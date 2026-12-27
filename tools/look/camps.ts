@@ -3,18 +3,18 @@
  *   SAVE=island.txt node tools/look/camps.ts OUT [--day=5] [--hour=18.5] [--half=60,150] [--only=kettle,gramophone] [--no-night] [--no-day] [--press]
  * By day one picture of each camp that is out and each `half`, metres from the middle of the view to its top; `--day`: so many days on from the save's (0). `--press`: and what each of them says as he is pressed. By night the first road that
  * leads to each, he on it with his lamp on what lies there, and what is over as he comes out of its gate. SAVE: the browser's items as JSON, between SAVE and END or bare, standing on the island. `DRIVE_NO_BUILD=1` where dist/ is built.
- *   node tools/look/camps.ts OUT --after=Reyes,Dana [--island='seed=5&days=16'] [--back=3,9] [--post]
- * The same people on so many evenings after a scripted island's big night, from which these men came home; `--post`: and the morning the finished picture comes with the post, and his wall.
- *   node tools/look/camps.ts OUT --build=bench,lamp,roof,flowers [--island='seed=5&days=9'] [--only=kettle] [--press]
- * With the garden's own hand he sets these for one of them on a scripted island (each in the hand, and then all of it); the next evening they are out; and the night, with what he set beside what they left.
+ *   node tools/look/camps.ts OUT --after=Reyes,Dana [--island='seed=5&days=16'] [--back=3,9] [--wall]
+ * The same people on so many evenings after a scripted island's big night, from which these men came home; `--wall`: and his wall, once the painter's picture hangs there.
+ *   node tools/look/camps.ts OUT --build=bench,lamp,roof,flowers [--island='seed=5&days=9'] [--only=kettle]
+ * He presses one of them on a scripted island and sets these for them from the card that opens; the bench first, and whoever goes over to it is seen on the way and there; and the night, with what he set beside what they left.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { BreachState } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { CampKind, Goal, RoadKind } from '../../src/contract/journey.ts'
-import { campsAt, campsNow, pictureComes, type CampOut } from '../../src/core/areas/campsOut.ts'
-import { roadAfter, roadSpots, type RoadAct } from '../../src/core/areas/roadThings.ts'
+import { campsAt, campsNow, pictureHangs, type CampOut } from '../../src/core/areas/campsOut.ts'
+import { roadAfter, type RoadAct } from '../../src/core/areas/roadThings.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { yawOf } from '../../src/core/breach/animals/prowlRounds.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
@@ -131,27 +131,22 @@ await driveBuild(3000, async (page, url) => {
       await goTo(d, hour)
       return campsNow(await whole(), hour).find((c) => only === undefined || only.includes(c.kind))!
     }
-    const c = await evening(0), spots = roadSpots(c.by), was = (await whole()).cashM
-    // The Garden is there once he has come down from over the whole island.
+    const c = await evening(0), was = (await whole()).cashM, where = (): Promise<ReturnType<AreasHooks['camps']>> => page.evaluate(() => window.__areas!.camps())
     await page.evaluate(({ at, half }) => window.__areas!.look({ x: at.x, z: at.z, half }), { at: c.at, half: 45 })
     await step(0.5)
-    await page.locator('[data-a="tab"][data-v="garden"]').first().evaluate((e) => (e as HTMLElement).click(), undefined, { timeout: 30_000 })
-    await step(0.3)
+    const one = (await where()).filter((x) => distance(x, c.at) < 60)[0]!
+    await page.mouse.move(one.on.x - 6, one.on.y - 3); await page.mouse.move(one.on.x, one.on.y); await step(0.1); await page.mouse.down(); await page.mouse.up(); await step(0.4)
+    await shot(`${c.kind}-card`)
     for (const kind of build) {
-      const on = await page.evaluate(({ x, z }) => window.__areas!.pageOf(x, z), c.at)
-      await page.locator(`[data-action="shelf"][data-id="${kind}"]`).first().evaluate((e) => (e as HTMLElement).click())
-      await step(0.2)
-      await page.mouse.move(on.x - 8, on.y - 5); await page.mouse.move(on.x, on.y); await step(0.4)
-      await shot(`${c.kind}-in-hand-${kind}`)
-      await page.mouse.down(); await page.mouse.up(); await step(0.4)
-      await page.keyboard.press('Escape'); await step(0.2)
+      const button = page.locator(`[data-a="forThem"][data-v="${kind}"]`)
+      if (!(await button.isVisible())) { console.log(`NO BUTTON for a ${kind}`); continue }
+      await button.click()
+      await step(1.2)
+      if (kind === 'bench') { await shot(`${c.kind}-goes`); await step(4); await shot(`${c.kind}-sits`) }
     }
     const set = await whole()
-    console.log(`he set ${set.byRoad?.map((t) => t.kind).join(', ') ?? 'NOTHING'} before ${c.by}; $${((was - set.cashM) * 1e6).toFixed(0)}`, JSON.stringify(spots))
-    await look('built')
-    const next = await evening(1)
-    await look('after')
-    console.log(`for the ${next.kind} before ${next.by}`)
+    console.log(`he set ${set.byRoad?.map((t) => t.kind).join(', ') ?? 'NOTHING'} before ${c.by} for the ${c.kind}; $${((was - set.cashM) * 1e6).toFixed(0)}; the hour ${(7 + (await page.evaluate(() => window.__areas!.run().tick % 1080)) / 70).toFixed(1)}`)
+    await shot(`${c.kind}-built`)
     return
   }
   // The clock stands while a picture is taken: an evening is over in twenty seconds, and one takes a second or two here.
@@ -160,11 +155,15 @@ await driveBuild(3000, async (page, url) => {
   /** On to an evening after the night, the first being 1. */
   const evening = async (n: number, h: number): Promise<void> => goTo(came + n - 1 - (await page.evaluate(() => Math.floor(window.__areas!.run().tick / 1080))), h)
   for (const n of (flag('back') ?? '3').split(',').map(Number)) { await evening(n, hour); await look(`back-${n}`) }
-  if (flag('post') === undefined) return
-  const first = Array.from({ length: 40 }, (_, i) => i + 1), start = await isleNow(), n = first.find((k) => pictureComes({ ...start, day: came + k - 1 }) !== null)!
+  if (flag('wall') === undefined) return
+  const start = await isleNow(), n = Array.from({ length: 40 }, (_, i) => i + 1).find((k) => pictureHangs({ ...start, day: came + k - 1 }))!
   await evening(n, 8)
-  let gone = 0
-  for (let i = 0; i < 1400; i++) { await step(0.5); gone = i / 216; if (await page.evaluate(() => document.querySelector('.town-note') !== null)) break }
-  console.log(`${gone.toFixed(1)} days on from morning ${n} after it:`, await page.evaluate(() => document.querySelector<HTMLElement>('.town-note')?.innerText.replace(/\s+/g, ' ') ?? 'NO NOTE'))
-  await shot('post')
+  await step(1)
+  // By whatever button of the page leads there: the hotel's, or his book's.
+  const press = (...of: string[]): Promise<boolean> => page.evaluate((all) => { const b = all.map((s) => document.querySelector<HTMLElement>(s)).find((e) => e !== null); b?.click(); return b != null }, of)
+  const wall = ['[data-a="wall"]', '[data-b="page"][data-v="wall"]']
+  if (!(await press(...wall))) { await press('[data-b="want"]'); await step(0.5); if (!(await press(...wall))) console.log('NO BUTTON leads to the wall') }
+  await step(0.5)
+  console.log(`the wall on morning ${n} after it:`, await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.his-wall figcaption')].map((e) => e.innerText).join(' | ') || 'NOTHING'))
+  await shot('wall')
 })

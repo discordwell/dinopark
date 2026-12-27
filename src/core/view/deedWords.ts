@@ -14,6 +14,9 @@ export const whoRemembers = (s: SeenWhy): { readonly as: 'nurse' | 'keeper' | 'm
 export const LED = (name: string, slept: boolean, hatch: boolean): string =>
   `${name} ${slept ? 'slept through it' : 'is well'}. ${hatch ? 'There are claw marks on the hatch.' : 'There are tracks right through its pen, and they are not its own.'}`
 
+/** R433, the head nurse, the morning after he fed the young one of the hatchery's hall: this sentence and no more, as it was asked for (2026-12-27). She does not know who it was. */
+export const AT_THE_BOTTLES = 'Somebody has been at the bottles.'
+
 export function remembers(s: SeenWhy): string {
   const d = s.deed
   switch (d.what) {

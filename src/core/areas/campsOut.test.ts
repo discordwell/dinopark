@@ -1,4 +1,4 @@
-/** R432: who sits by the island's roads, on which evenings: before the big night, on its own evening, and some days after it (playtest day-6: "I want lamps, huts and somebody's kettle there when it is day again"). */
+/** R432: who sits by the island's roads, and when: before the big night, as it begins, and some while after it (playtest day-6: "I want lamps, huts and somebody's kettle there when it is day again"). */
 import { describe, expect, it } from 'vitest'
 import type { CampKind } from '../../contract/journey.ts'
 import { CAMPS, CAMP_TURNS } from '../data/camps.ts'
@@ -6,9 +6,9 @@ import { SITS } from '../data/landmarks.ts'
 import { startJourney } from '../journey/areas.ts'
 import { campsOf } from '../journey/camps.ts'
 import { wokenAfter } from '../testing/wokenAfter.ts'
-import { CAMP_AGAIN, CAMP_SAYS, campSays, PICTURE, thirdSays } from '../view/campWords.ts'
+import { CAMP_SAYS, campSays, PICTURE_SAYS, thirdSays } from '../view/campWords.ts'
 import { spoilersIn } from '../view/spoilers.ts'
-import { campsAt, campsNow, campsThis, pictureComes, withCamps } from './campsOut.ts'
+import { campsAt, campsNow, campsThis, pictureHangs, withCamps } from './campsOut.ts'
 import { playIsle } from './play.ts'
 import type { Isle } from './state.ts'
 import { landingZoo } from './zoo.ts'
@@ -59,14 +59,12 @@ describe('after it', () => {
     const kept = withCamps(island, island), fewer = { ...kept, areas: kept.areas.slice(0, 2) }
     expect(campsAt(fewer)).toEqual(campsOf(night))
   })
-  it('has the picture done on the painter’s third evening, and with the post a morning or two later, once', () => {
+  it('has the picture done on the painter’s third evening, and on his wall from the next day on', () => {
     const all = Array.from({ length: 30 }, (_, i) => evening(i + 1)), out = all.filter((i) => kinds(i).includes('easel')), stage = (i: Isle): number => campsThis(i).find((c) => c.kind === 'easel')!.picture!
     expect(out.slice(0, 4).map(stage)).toEqual([4, 4, 5, 0])
-    const comes = all.filter((i) => pictureComes(i) !== null).map((i) => i.day - out[2]!.day)
-    expect(comes).toEqual([1, 2, 3, 4, 5, 6, 7])
-    // Two mornings it waits for a quiet one, and then for nothing.
-    expect([1, 2, 3, 7].map((d) => pictureComes(on(out[2]!.day + d, big))!.loud)).toEqual([false, false, true, true])
-    expect(pictureComes(on(20))).toBeNull()
+    // A day or two are for a game that was not played on it; one he has taken down stays down.
+    expect(all.filter(pictureHangs).map((i) => i.day - out[2]!.day)).toEqual([1, 2, 3])
+    expect(pictureHangs(on(20))).toBe(false)
   })
   it('has a third mug on one evening, for one of the men who came home, and whose it was', () => {
     const { run } = wokenAfter(island, ['Reyes', 'Dana'])
@@ -81,16 +79,19 @@ describe('after it', () => {
 })
 
 describe('what they say', () => {
-  const before = Object.values(CAMP_SAYS).flat(2), after = Object.values(CAMP_AGAIN).flat(2)
-  it('is one short line, another on another evening, and gives nothing away', () => {
-    for (const line of [...before, ...after]) { expect(line.length, line).toBeLessThan(76); expect(line, line).toMatch(/^[A-Z].*[.!?]$/) }
-    expect(new Set([...before, ...after]).size).toBe(before.length + after.length)
-    for (const line of before) { expect(spoilersIn(line), line).toEqual([]); expect(line, line).not.toMatch(/night|dark|afraid|siren|escape|animals? (is|are) out/i) }
-    for (const kind of CAMP_TURNS) { const lines = DAYS.map((n) => campSays(kind, 0, n, false)); lines.slice(1).forEach((l, i) => expect(l).not.toBe(lines[i])) }
+  const before = CAMP_TURNS.map((k) => CAMP_SAYS[k].line), after = [...CAMP_TURNS.flatMap((k) => CAMP_SAYS[k].back ?? []), thirdSays('Okafor'), thirdSays(null), PICTURE_SAYS]
+  it('is mostly nothing: one of them has one short line, on one evening of three (R443)', () => {
+    for (const line of [...before, ...after]) { expect(line.length, line).toBeLessThan(40); expect(line, line).toMatch(/^[A-Z].*[.!?]$/) }
+    for (const kind of CAMP_TURNS) for (const later of [false, true]) {
+      const said = DAYS.flatMap((n) => [0, 1].map((who) => campSays(kind, who, n, later))).filter((l) => l !== null)
+      expect(said.length, kind).toBeLessThanOrEqual(DAYS.length / CAMPS.says)
+    }
   })
-  it('says not a word after it of where they were', () => {
-    for (const line of [...after, thirdSays('Okafor'), thirdSays(null), PICTURE.from, PICTURE.says('the high land')]) expect(line).not.toMatch(/that night|we ran|ran away|hid\b|left it|the siren|loose/i)
-    expect(campSays('gramophone', 0, 0, true)).toBe(CAMP_AGAIN.gramophone[0]![0])
-    expect(campSays('gramophone', 0, 2, true)).toBe(CAMP_SAYS.gramophone[0]![0])
+  it('gives nothing away before the night, and says not a word after it of where they were', () => {
+    for (const line of before) { expect(spoilersIn(line), line).toEqual([]); expect(line, line).not.toMatch(/night|dark|afraid|siren|escape|animals? (is|are) out/i) }
+    for (const line of after) expect(line).not.toMatch(/that night|we ran|ran away|hid\b|left it|the siren|loose/i)
+    expect([0, 3].map((n) => campSays('kettle', 0, n, true))).toEqual([CAMP_SAYS.kettle.back, CAMP_SAYS.kettle.line])
+    // They have another record by then.
+    expect(DAYS.map((n) => campSays('gramophone', 0, n, true)).every((l) => l === null)).toBe(true)
   })
 })

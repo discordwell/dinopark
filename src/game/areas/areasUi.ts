@@ -16,6 +16,7 @@ import { worksHere } from '../../core/view/crewWords.ts'
 import { icons } from '../../assets/looks/brochure/ui/icons.ts'
 import { CRATE_INKS } from '../../assets/looks/brochure/crate-look.ts'
 import { CRATE_WOODS } from '../../core/data/theMove.ts'
+import type { Goal } from '../../contract/journey.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 
 import { AREAS, DEARER, HEART, HEARTS, HOLD, ISLE_DAY, LOAN, LOTS, NET, NURSERY, OURS, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
@@ -52,6 +53,7 @@ import { createStillLists } from './stillList.ts'
 import { headsOf } from './isleView.ts'
 import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab, type YoungUse } from './broodUi.ts'
 import { SAY_BROOD } from './broodWords.ts'
+import { cardFrom, roadCard } from './roadHand.ts'
 import { PLACE } from '../../core/view/runWords.ts'
 import { LOST_CSS, emptyCard, lostRow, spotAt } from './lostUi.ts'
 import { HOST_CSS, hostBill, hostSwitch, offerRow, roomsHtml } from './hostUi.ts'
@@ -90,7 +92,7 @@ export type Tool =
   /** The cliffs' (R275): a mast for the net, a lookout to watch it from. */
   | { readonly kind: 'mast' }
   | { readonly kind: 'lookout'; readonly moving?: number }
-export type Inspect = { readonly kind: 'pen' | 'range' | 'resort' | 'building' | 'flyer' | 'mast' | 'lookout' | 'young' | 'nursery' | 'empty'; readonly id: number } | { readonly kind: 'loop' } | { readonly kind: 'heart'; readonly key: string }
+export type Inspect = { readonly kind: 'pen' | 'range' | 'resort' | 'building' | 'flyer' | 'mast' | 'lookout' | 'young' | 'nursery' | 'empty'; readonly id: number } | { readonly kind: 'loop' } | { readonly kind: 'heart'; readonly key: string } | { readonly kind: 'camp'; readonly key: Goal }
 
 export interface UiModel {
   readonly isle: Isle
@@ -610,7 +612,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
    * meant for who lives there sold the other back (day-3, D99). So it lies over nothing that is clicked, and goes with the first press on anything else.
    */
   const drawJust = (m: UiModel): void => {
-    const s = m.justSet, own = m.inspect && m.inspect.kind !== 'loop' && m.inspect.kind !== 'heart' && m.inspect.id === s?.id
+    const s = m.justSet, own = m.inspect && 'id' in m.inspect && m.inspect.id === s?.id
     setNow = s?.key ?? null
     hidden(just, !s || s.key === leftAlone || m.tool !== null || m.whole || m.looking !== null || own === true)
     // The list takes its room back once the hand has left it: its names stood two lines higher under a click that was on its way (day-5, D212).
@@ -754,6 +756,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     const x = '<button class="x" data-a="x" aria-label="Close">✕</button>'
     if (a && i && !m.whole && !m.looking) {
       const place = (cx: number, cz: number): void => { at = m.toScreen(s.x + cx * 24, s.z + cz * 24) }
+      if (i.kind === 'camp') { const p = cardFrom(i.key); at = m.toScreen(p.x, p.z); html = roadCard(m.isle, i.key, x) }
       if (i.kind === 'young' && a.brood) {
         const n = a.area.nursery, y = a.area.brood!.young.find((q) => q.key === i.id)
         if (n) place((n.corner % 30) + NURSERY.side, Math.floor(n.corner / 30)); else place(17, 7)

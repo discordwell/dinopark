@@ -7,9 +7,9 @@ import { CAMPERS } from '../../assets/looks/brochure/assets/person.camp.ts'
 import { CAMP_RECORDS, CAMP_SOUND, phraseSeconds } from '../../core/data/campSound.ts'
 import { PHRASES } from '../../core/data/eveningTune.ts'
 import type { CampOut } from '../../core/areas/campsOut.ts'
-import { CAMP_AGAIN, CAMP_SAYS, thirdSays } from '../../core/view/campWords.ts'
+import { CAMP_SAYS, thirdSays } from '../../core/view/campWords.ts'
 import { createCamps, type Camps } from './camps.ts'
-import { painting, paintingUrl } from './painting.ts'
+import { painting } from './painting.ts'
 
 const KINDS: readonly CampKind[] = ['kettle', 'gramophone', 'easel', 'kite']
 const out = (kind: CampKind, more: Partial<CampOut> = {}): CampOut => ({ kind, by: 'high', at: { x: 1464, z: 534 }, nth: 0, after: false, ...more })
@@ -94,43 +94,43 @@ describe('from close by', () => {
 })
 
 describe('a press', () => {
-  it('has the one under it say his own line, for a while, and nobody where there is nobody', () => {
-    const camp = out('kettle'), c = shown(camp), to = page(14)
-    const said = c.where().map((w) => { const p = to(w.x, w.z, 1.7); expect(c.press(p, to)).toBe(true); return c.says()!.text })
-    expect(said).toEqual([`“${CAMP_SAYS.kettle[0]![0]}”`, `“${CAMP_SAYS.kettle[1]![0]}”`])
-    c.frame([camp], 10, 10, 60, false)
+  it('has the one under it look up, and one of them say his line for a while; and nobody where there is nobody', () => {
+    const camp = out('kettle'), c = shown(camp), to = page(14), him = () => c.views().find((v) => v.key === 'camp:kettle:him')!, was = him()
+    const said = c.where().map((w) => { const p = to(w.x, w.z, 1.7); expect(c.press(p, to)).toBe('high'); return c.says()?.text ?? null })
+    expect(said).toEqual([`“${CAMP_SAYS.kettle.line}”`, null])
+    expect(him().facing).not.toBe(was.facing)
+    c.frame([camp], 10, 0, 60, false)
     expect(c.says()).toBeNull()
-    expect(c.press({ x: 40, y: 40 }, to)).toBe(false)
+    expect(him().facing).toBe(was.facing)
+    // On most evenings none of them has one.
+    const quiet = shown(out('kettle', { nth: 1 }))
+    expect(quiet.where().map((w) => { quiet.press(to(w.x, w.z, 1.7), to); return quiet.says() })).toEqual([null, null])
+    expect(c.press({ x: 40, y: 40 }, to)).toBeNull()
     // From so far off that they are a few points nobody is hit.
-    expect(c.press(page(1)(c.where()[0]!.x, c.where()[0]!.z, 1), page(1))).toBe(false)
+    expect(c.press(page(1)(c.where()[0]!.x, c.where()[0]!.z, 1), page(1))).toBeNull()
   })
   it('on two who stand one before the other has first the one and then the other answer', () => {
     const c = shown(out('gramophone')), to = page(5), [a, b] = c.where().map((w) => to(w.x, w.z, 1.7)), mid = { x: (a!.x + b!.x) / 2, y: (a!.y + b!.y) / 2 }
-    const said = [0, 1, 2].map(() => { c.press(mid, to); return c.says()!.text })
-    expect(new Set(said.slice(0, 2))).toEqual(new Set([`“${CAMP_SAYS.gramophone[0]![0]}”`, `“${CAMP_SAYS.gramophone[1]![0]}”`]))
+    const said = [0, 1, 2].map(() => { c.press(mid, to); return c.says()?.text ?? null })
+    expect(new Set(said.slice(0, 2))).toEqual(new Set([`“${CAMP_SAYS.gramophone.line}”`, null]))
     expect(said[2]).toBe(said[0])
   })
-  it('after the night: a line of that evening; and the man with the third mug by his name', () => {
+  it('after the night: the man with the third mug has a word, by his name', () => {
     const c = shown(out('kettle', { after: true, nth: 1, third: { man: 'Reyes', of: 'Marsh' } })), to = page(14), at = c.where().find((w) => w.who === 'third')!
     expect(c.man()).toBe('Reyes')
     c.press(to(at.x, at.z, 1.7), to)
     expect(c.says()!.text).toBe(`Reyes: “${thirdSays('Marsh')}”`)
-    const him = c.where().find((w) => w.who === 'him')!
-    c.press(to(him.x, him.z, 1.7), to)
-    // She is the first of the two, in their lines as on the ground.
+    // She is the first of the two.
     expect(c.where().map((w) => w.who)).toEqual(['her', 'him', 'third'])
-    expect(c.says()!.text).toBe(`“${CAMP_AGAIN.kettle[1]![1]}”`)
   })
 })
 
-it('the picture that comes is the one on the easel, small enough to keep, and says where the easel stands', () => {
-  const svg = decodeURIComponent(paintingUrl().split(',')[1]!)
+it('the picture on his wall is the one on the easel, small enough to keep', () => {
+  const { url } = painting(), svg = decodeURIComponent(url.split(',')[1]!)
   expect(svg).toMatch(/^<svg [^>]*viewBox="-552 22 1090 700">/)
   expect(svg).not.toMatch(/NaN|undefined/)
   // Its moon and its animal.
   expect(svg).toContain('#f76636')
   expect(svg).toContain('#184658')
-  expect(paintingUrl().length).toBeLessThan(60_000)
-  expect(painting('high').says).toContain('the high land')
-  expect(painting('town').says).toContain('the town')
+  expect(url.length).toBeLessThan(60_000)
 })

@@ -233,7 +233,8 @@ export const ASSETS = [
   { name: 'keeper.way.sign', size: [3, 4.6, 1.6], pivot: 'base', clips: [], what: "The board by an area's house that shows its own way down, both faces the same picture." },
   { name: 'keeper.way.sleeper', size: [1.4, 1.6, 1.4], pivot: 'base', clips: ['idle', 'hold'], what: 'Who sleeps along that way: 0 to 3 a heap of small ones (frilled, plated, long-necked, runners), 9 one that hangs head down, its feet at 0. hold how far from sleep, 0 to 1.' },
   { name: 'keeper.own.wall', size: [4, 5, 0.4], pivot: 'span', clips: [], what: "Four metres of that hall's wall, front +Z into it." },
-  { name: 'keeper.own.piece', size: [3.4, 3.2, 1.7], pivot: 'base', clips: [], what: "What stands along that hall's walls, back on the wall, front +Z: 10 x the hall and its own number." },
+  { name: 'keeper.own.piece', size: [3.4, 3.2, 1.7], pivot: 'base', clips: [], what: "What stands along that hall's walls, back on the wall, front +Z: 10 x the hall and its own number; on the hatchery's shelves (0) a hundred times the bottles he has taken, a bit for each." },
+  { name: 'keeper.bottle', size: [0.12, 0.3, 0.12], pivot: 'base', clips: [], what: 'A feeding bottle of the hatchery, standing where he put it down: 0 empty to 6 full.' },
   { name: 'keeper.own.thing', size: [34, 8, 34], pivot: 'base', clips: ['hold', 'on'], what: 'The one thing in it that is done by hand and what that sets going, in the hall\'s frame: hold 0 to 1, on the seconds since.' },
   { name: 'keeper.behind', size: [0.4, 1.7, 0.4], pivot: 'span', clips: [], what: "R418: what moves of the thing each hall has of its own while its siren is wound, by its own pivot, front +Z: 0 the hand of the stables' scale, a metre's face." },
   { name: 'keeper.wall', size: [4, 5, 0.4], pivot: 'span', clips: [], what: 'Four metres of the keeper room wall, front +Z into the room: a painted dado, a rail, conduit, an old tide line.' },
@@ -340,7 +341,7 @@ export const ASSETS = [
   { name: 'prop.unasked', size: [1.2, 1.5, 0.9], pivot: 'base', clips: ['hold', 'on'], what: 'R389: what an area has for him to do for an animal, unasked. 0 the hollow of the great tree of the old woods with a board nailed over it; 1 what is left of the net over a wing, 2 the pteranodon under it; 3 a transport crate by the road, its bar across; 4 the pipe in a tunnel that somebody knocks on, 5 with his lamp by it; 6 a coat on a bench and over a small one; 7 the grate over the high ground hall\'s shaft, and the neck that comes down it; 8 a bundle of muslin with something in it.' },
   { name: 'prop.print', size: [1, 0.02, 1], pivot: 'base', clips: [], what: 'One print of a foot in wet ground, its toes to +Z, a metre long to be scaled to whose it is: 0 a raptor, 1 a dilophosaurus, 2 a heavy plant-eater, 3 the tyrannosaurus.' },
   { name: 'prop.trodden', size: [2, 0.04, 2.4], pivot: 'base', clips: [], what: 'A piece of wet ground a great many of them went over, all of them to +Z; four ways (variant 0 to 3), laid one behind another.' },
-  { name: 'prop.drops', size: [0.5, 0.02, 0.5], pivot: 'base', clips: [], what: 'Where the player bled as he went: a drop or three on the ground, four ways (variant 0 to 3).' },
+  { name: 'prop.drops', size: [0.5, 0.02, 0.5], pivot: 'base', clips: [], what: 'Where the player bled as he went: a drop or three on the ground, four ways (variant 0 to 3); and milk that ran over (4 to 7).' },
   { name: 'prop.radio', size: [0.3, 0.4, 0.2], pivot: 'base', clips: [], what: 'The radio by the bunker door that gives the roll call.' },
   { name: 'prop.jeep', size: [2.70, 2.10, 4.5], drawn: [2.80, 2.46, 4.9], pivot: 'base', clips: ['idle', 'wreck'], what: 'Park jeep: response team vehicle on the console, a wreck in the breach.' },
 

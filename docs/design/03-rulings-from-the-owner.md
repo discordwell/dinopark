@@ -6,6 +6,38 @@ A `[...]` in the owner's notes marks a passage he set aside on purpose. Nothing 
 
 Each ruling says whose it is: **Owner** quotes him, **Reading** is the coordinator's interpretation and can be changed.
 
+## The owner's direction of 2026-12-27: three games, each to stand alone
+
+His words whole are in `docs/owner-notes.md`. Where an older ruling says otherwise, these hold. "The coordinating session's" is said where a line is not his.
+
+**R440. Three parts, each a finished game.** The park builder, the first-person horror, the containment game. Each is looked at, polished and judged by itself, "a polished game that works as a standalone". The horror's look is right and stays.
+
+**R441. The park runs in months.** "It's like rollercoaster tycoon, they don't show you the individual day!" The player sees a month and a year. No day number, no clock of hours, no morning report, nothing that asks for him day by day.
+
+**R442. The builder keeps out of the way.** "It feels overly intrusive"; "there's still too much slop text". He had said it on the 17th ("There's way too much text", R35), and between the two the text had grown. A card opens because he clicked. What must be told him is short, and is told once. Zooming from the whole park to one bench is loved and stays.
+
+**R443. Small scenes are found, not served.** "Being able to zoom in and see a school trip, or visitors saying things, is cool!" A visitor, a keeper, a class has something of its own to do, and he may build something for each. He finds it by looking. None of it praises him, the park or the game. "Check them for slop" is said of `The Brambling` and of the forty flowers called Wren.
+
+**R444. After the night he may walk in his own park.** From then on he switches as he likes between building from above and walking in first person, "during park hours or night hours", and rides what he has built: coaster, train, whatever carries people between the parts of the park.
+
+**R445. The night's map is the park he built.** "The map *must* match the park." Where the two differ an animal has done it, and he scribbles over the map with his pen once he is near enough to see it.
+
+**R446. How the night begins.** The command centre has blast shutters. The animal has to tear its way through them, "really ripping the metal", and that gives him time to find his bearings and the door. A couple of other people are in the room; they run out ahead of him into the night and are not seen again. When he comes out, one of his larger animals eats a man, as a scene that always plays.
+
+**R447. No crank.** "It doesn't fit the setting." In a zone's hub he presses a button (E), reaches behind a terminal and rips out wiring, and that disconnects the sensor. This takes the place of the all-clear that was wound by hand. The coordinating session's: what else is worked by a large hand wheel is looked at by the same measure.
+
+**R448. Hubs differ.** Each is "a bit unique, or at least changes slightly based on what kind of zone it is". At least one has an incubator right beside the terminal. The scene with the eggs, where he keeps glancing back over his shoulder, stays.
+
+**R449. The island is squares, and he makes the zones.** Squares are combined into a zone of a kind he chooses. Some kinds have a least size: to breed the large, valuable animals takes more room. He may build twenty zoo zones; he is told that visitors want variety; and if he makes it work all the same, his night leads through dozens of hubs "each stuffed with deadly, territorial predators". "The game will let you play your way!"
+
+**R450. A small break.** It has fewer options than the other two parts, plays well, looks good, and belongs. Tranquillisers save an animal that would have to be replaced; live rounds are right where guests are in danger or the team is too small. What a death does to the park depends on what he could have done:
+- nobody could have prevented it: little;
+- his people could not get there in time: more;
+- his people were there, firing tranquillisers, and somebody died: the park's rating falls hard.
+It does not end a park that is doing well. It weighs on visitor numbers and wears off slowly.
+
+**R451. Maneater.** An animal that has killed a guest carries the tag `Maneater`, from the second one on `Maneater x 2` and so on, and a very high danger rating. One that kills in two separate escapes is put down, whatever he wants; when it is over the adviser says so plainly: "We had to put <name> down." Some visitors come for the thrill of a maneater, and whoever arranges for one on purpose is playing the game.
+
 ## The two halves
 
 **R31. Until the break the player has no body (Owner).** "As a person you don't really exist in the game world until breakout." "until the big break you never see your character in the world." Every first-person moment before the breach is removed: the demo walk into the pen, the pen inspections, the test ride (rules 5 and 42 of the mechanics), any view of the founder, any hands, any first-person camera.
@@ -836,17 +868,19 @@ giving null. `src/core/data/landmarks.ts`, `src/game/areas/roadside.ts`.
 night and found three camps there with nobody at them: "PEOPLE WERE OUT ALONG MY ROAD HAVING A GOOD NIGHT WHEN IT BEGAN, AND THEY ARE GONE ... I never once wondered who sits by the road at half past six. I want lamps, huts and somebody's
 kettle there when it is day again." Of the ten things that still go at the lights by a road four belong to people now, always the same ones: two with a kettle, two who dance to a gramophone, a painter at an easel, a child with a kite and
 whoever holds its coat. **By day** one or two of these camps are out from six until the last ferry, now here, now there, small, for whoever looks: no letter, no line at the foot of the page, no mark, no money. A press on one of them and he
-says one short line about his own evening. The dancers are the two in the lid; the mugs are in the colours of those who drink from them; the picture on the easel gets on from week to week. **By night** what they had lies where they sat.
+looks up; mostly nobody says a word, and on one evening of three one of them has one short line, about what he is doing (R443; until 2026-12-27 each had four). The dancers are the two in the lid; the mugs are in the colours of those who drink from them; the picture on the easel gets on from week to week. **By night** what they had lies where they sat.
 The one place of a road that the day and every night have alike is the tall thing before an area's gate, so each camp has one of those, and the child the ribs before the town: whichever way a night goes, it comes by all of them.
 A road has two gates. As he comes out of one again what stood by it is there still, and over: the kettle has boiled dry, the record has run out. The area the night begins in has whoever is left over. A road has three of the six other things
 beside them, and none of those is on the next. From close by, by day, one hears them, very low: the kettle beginning to sing, and a waltz of their own on a scratched record, for the one in the game is by then the goodbye's. **On the evening of the night itself** all are out whom its roads will have, and as the siren goes only their things are there. **After it** nobody is
 there for two evenings; then the kettle, the painter, the two who dance and the child come back one after another, where they were, and nobody says where they have been. The two have a new record; the kettle has three mugs on one evening,
-and one of the men who came home sits there, with the mug of one who did not, if there is one; the painter finishes the picture as the rain left it, legs and all, and it comes with the post and hangs on his wall. By day there stands before
-each gate the tall thing that stands there at night (the weather mast, the mounting steps, the flue), as R394 has it; till then it had been another. **He may build for them.** With a bench, a lamp, a roof or flowers of the Garden's in his
-hand, over one of them or the ground beside them, it stands there, at the garden's price, one of each at each place, and can be taken up again for what the garden gives back. Nothing says so before he tries it. From the day after they use
-it, and on the first evening one of them says so in one line; nobody comes for it and it pays nothing. On a road of the night it stands beside what they left: the kettle under his roof, his bench empty, his lamp burning or gone out. Undo: `campsOf` (src/core/journey/camps.ts) giving nothing, and `camps` left out of
-`roadFrom`. `src/core/areas/campsOut.ts` says who is out, `src/core/view/campWords.ts` has their lines, `src/game/areas/camps.ts` how they are seen; what he sets is `src/core/areas/roadThings.ts` by day, `src/core/journey/roadThings.ts` by night and
-`src/game/areas/roadHand.ts` in the hand (undo: `placeUnder` giving null).
+and one of the men who came home sits there, with the mug of one who did not, if there is one; the painter finishes the picture as the rain left it, legs and all, and one day it hangs on his wall, which nobody tells him. Every number of theirs that is of time stands in `src/core/data/camps.ts`, and `turnNow` there alone knows
+that a turn is a day: when the park runs in months (R441) it is changed there. By day there stands before
+each gate the tall thing that stands there at night (the weather mast, the mounting steps, the flue), as R394 has it; till then it had been another. **He may build for them** (the owner, 2026-12-27: "I like the concept of people doing their own
+things and you have an option for each one to build something for them"). Beside the one he has pressed opens a small card with four things and their prices: a bench, a lamp, a small roof, flowers, the garden's own and at its price, one of each
+at each place, taken up again from the same card. Whoever would like to sit gets up and goes over to the bench there and then; nobody thanks him, nobody comes for it, it pays nothing. The garden's hand does the same over them, in any of its
+colours. On a road of the night it stands beside what they left: the kettle under his roof, his bench empty, his lamp burning or gone out. Undo: `campsOf` (src/core/journey/camps.ts) giving nothing, and `camps` left out of
+`roadFrom`. `src/core/areas/campsOut.ts` says who is out, `src/core/view/campWords.ts` has their lines, `src/game/areas/camps.ts` how they are seen; what he sets is `src/core/areas/roadThings.ts` by day, `src/core/journey/roadThings.ts` by
+night and `src/game/areas/roadHand.ts` on the card and in the hand (undo: no `inspect` of a `camp`, and `placeUnder` giving null).
 
 **R395. No letter asks for what the last one asked.** The coordinating session's (2026-12-26, `home/late`), reversible; it amends R281 and R378. A playtester put the game away for good on the island's day 32 over "the cruise line ... wants 485
 guests for $55M. The television people had wanted 485 the week before, the airline 440, the investors 345"; what all three of the third week had laughed at and done at once was the forty with their tents, who came a third time to sing to the
@@ -1259,6 +1293,18 @@ And three things it said of its own stables the same day. A gate's letters say, 
 close on it and slide off, heard once (`SLIPS`); at a hatch's wheel seven tenths of a second is still a tap, and his hands go on by themselves. In the barns ("dark as a sack") the dark stays, and there is one thing to go to: a small lantern on
 a nail inside each door that leads on, a point of light from the barn's other end (`byDoor`, a lamp of the kind `nail`), and one joint in three of the boards has shrunk open, with the strip of sky of R416 in it (`GAPS` in
 `src/assets/looks/brochure/built/walls.ts`). `tools/look/barns.ts` measures the doors in the finished picture, `tools/play/barnLamps.ts` the floor from which no lamp is seen. The halls and the open are as they were.
+
+**R433. He can feed the one who cries.** The coordinating session's (2026-12-27, `home/bottle`), reversible; it goes on from R389. A playtester who mends lifts (far-11) came down into the hatchery's hall, the best picture of its night, and stood
+before "a wall of 16 feeding bottles with teats and a hungry young one crying behind me: E does nothing. The one I minded most." Now E takes the bottle he looks at off its shelf, and there is a gap where it stood; his gun is down for as long as he
+has it. The young one hears the glass and comes, from wherever in the hall it is, out of the straw of its warm tub too. NOTHING MORE IS PRESSED: he stands still with it, and it goes out to its mouth by itself; it drinks, pushes against his hand,
+spills, some ten seconds; the bottle is empty, it wipes its head on his sleeve, and he sets the bottle down. It cries no more. It stays a step behind him, makes room when he turns, and lies down by a warm tub after a while or once he has gone; out
+of the hall it does not come. A gun's key, E at anything else and the hall's door make him put the bottle down where he stands; not fed, it goes back to its cold tub and cries there, and nobody reproaches him. The young one is somebody: the
+youngest of the player's own hatchery yard that is not grown and is no hunter, in its colours, and its name is on the label of the cold tub; where he has none there, it is of the kind there is most of, as before. In the morning the head nurse has
+one sentence, once: "Somebody has been at the bottles." It leads to that young one, and nobody explains. It knows him from then on (`Young.knows`): it comes to the rail when he looks into the yard from near, and in whatever pen it comes to it does
+what whoever knows him since the night does (R389, R429). No count, no pay, no word in the night. Undo: `bottleAt` giving null; `yardIn` giving nothing. `src/core/breach/bottleAt.ts`, `bottles.ts`, `youngOne.ts`, `hallWay.ts`,
+`src/core/data/bottles.ts`, `src/core/view/bottleView.ts`, `src/core/journey/yard.ts`; `tools/look/bottle.ts` has the pictures.
+And the same player's trolley ("22 s and four tries to get hold; a second E took me off again"): from wherever he stands within some two metres of it and looks at any of it, his hand goes to its bar, and E has him go round it to his place by himself;
+for the first two seconds on it a further E does not let go (`TROLLEY.reach`, `round`, `holds`).
 
 **R357. A night by lamplight is seen to be full.** The coordinating session's (2026-12-24, `home/zoo-fair`), reversible; "the crowd is missing: small letdown on the
 night I waited two months for". From dusk till long past one up to 160 people more are drawn, three deep along the star's fence, on the walk to it and before the late

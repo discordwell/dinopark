@@ -343,8 +343,10 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
     if (off > 0.6 * k * scale) held.head.copy(place)
   }
   if (over !== undefined) {
-    // R385: over him who lies there its eye is where that says, and its head turned so.
-    headOver(over, build.eye, root.scale, held)
+    // R385: over him who lies there its eye is where that says, and its head turned so. R433: or its mouth, at a teat, to which it comes in a moment.
+    const was = over.mouth === true && !fresh ? { at: held.head.clone(), aim: held.aim.clone() } : null
+    headOver(over, over.mouth === true ? [0, ...(build.mouth ?? [0, 0])] : build.eye, root.scale, held)
+    if (was !== null) { held.head.lerpVectors(was.at, held.head.clone(), go(16, dt)); held.aim.slerpQuaternions(was.aim, held.aim.clone(), go(12, dt)) }
     gape = over.gape
   }
   const head = v[9]!.copy(held.head).applyMatrix4(inverse)
@@ -519,8 +521,8 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
 
 const between = (a: Hold, b: Hold, k: number): Hold => Object.fromEntries((Object.keys(a) as (keyof Hold)[]).map((key) => [key, a[key] + (b[key] - a[key]) * k])) as unknown as Hold
 
-/** The skull's hinge and its turn in the world for an eye that is where `over` has it. */
-function headOver(over: OverView, eye: readonly [number, number, number, number], scale: T.Vector3, held: Held): void {
+/** The skull's hinge and its turn in the world for an eye (its place from that hinge), or a mouth, that is where `over` has it. */
+export function headOver(over: OverView, eye: readonly [number, number, number, ...number[]], scale: T.Vector3, held: Pick<Held, 'aim' | 'aimT' | 'head' | 'headT'>): void {
   const z = v[20]!.set(over.nose.x, over.nose.y, over.nose.z).normalize(), y = v[21]!.set(over.crown.x, over.crown.y, over.crown.z)
   const x = v[22]!.crossVectors(y, z).normalize()
   held.aim.setFromRotationMatrix(m.makeBasis(x, y.crossVectors(z, x), z))

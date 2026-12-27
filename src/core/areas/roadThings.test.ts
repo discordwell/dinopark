@@ -15,8 +15,6 @@ import { roadNight } from '../journey/road.ts'
 import { offLine, pointAlong } from '../journey/roadLine.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { hisByRoad, hisLampsByRoad } from '../view/findsView.ts'
-import { CAMP_TOLD } from '../view/campWords.ts'
-import { spoilersIn } from '../view/spoilers.ts'
 import { tryAct } from './acts.ts'
 import { campsThis } from './campsOut.ts'
 import { playIsle } from './play.ts'
@@ -62,17 +60,13 @@ describe('by day', () => {
     expect(tryAct({ ...isle, cashM: 0.01 }, { do: 'byRoad', by: 'high', kind: 'roof', ink: 0 }).ok).toBe(false)
   })
 
-  it('is used from the day after on, and one of them says so on the first evening they have it, once', () => {
-    const kettle = campsThis({ ...isle, day: 0 }).length, all = Array.from({ length: 30 }, (_, d) => d), by = [...campsThisAll(isle)].find((c) => c.kind === 'kettle')!.by
-    expect(kettle).toBeGreaterThan(0)
-    const set = done(isle, by, 'lamp', 1), out = all.filter((d) => d >= 4).flatMap((d) => campsThis({ ...set, day: d }).filter((c) => c.kind === 'kettle').map((c) => ({ d, c })))
-    const first = out.find((o) => o.d > 4)!
-    for (const { d, c } of out) { expect(c.has, `day ${d}`).toEqual(d > 4 ? ['lamp'] : undefined); expect(c.told, `day ${d}`).toBe(d === first.d ? 'lamp' : undefined) }
-    for (const lines of Object.values(CAMP_TOLD)) for (const line of Object.values(lines)) { expect(line.length, line).toBeLessThan(76); expect(spoilersIn(line), line).toEqual([]) }
+  it('is theirs from the moment it stands there, whichever evening they are out, and nobody else’s', () => {
+    const evenings = (i: Isle): ReturnType<typeof campsThis> => Array.from({ length: 14 }, (_, d) => campsThis({ ...i, day: d })).flat(), { by } = evenings(isle).find((c) => c.kind === 'kettle')!
+    const out = evenings(done(isle, by, 'lamp', 1))
+    expect(out.length).toBeGreaterThan(14)
+    for (const c of out) expect(c.has, c.kind).toEqual(c.kind === 'kettle' ? ['lamp'] : undefined)
   })
 })
-/** Every camp of an island, on some evening of its first two weeks. */
-function campsThisAll(i: Isle): ReturnType<typeof campsThis> { return Array.from({ length: 14 }, (_, d) => campsThis({ ...i, day: d })).flat() }
 
 describe('on a road of the night', () => {
   const from = oneNight('compact'), order = ['landing', 'stables', 'high', 'hatchery'] as const satisfies readonly HeartId[]
