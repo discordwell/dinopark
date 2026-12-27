@@ -4,6 +4,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { BOARD, BREED, HATCHERY, LAB } from '../data/areas.ts'
 import { bornCoat, lacksOf, shown, statsOf, type Genes } from '../data/genes.ts'
 import { cellOf, penById, sideOf } from '../frontback/park.ts'
+import { createRng } from '../rng.ts'
 import { likelies } from '../running/escapes.ts'
 import { areaAct, landIsle, sentM, tryAct, type AreaAct } from './acts.ts'
 import { breedToName, forSale, isFamily, ownedOf } from './bred.ts'
@@ -179,6 +180,22 @@ describe('the animal he wants', () => {
     expect(daysLeft(herd(strong, strong, violet), tiger)!).toBeLessThanOrEqual(daysLeft(herd(strong, violet), tiger)!)
     // What nobody here has and nobody can say how to get: no days are promised.
     expect(daysLeft(herd(a, b), { ...goal, genes: { crown: ['frill', 'frill'] } })).toBeNull()
+  })
+  // day-7, 2026-12-27 (D360): "about 22 days", then 24, then "two months or more", as he had kept the egg that the nurse called a step to Heather.
+  it('takes no longer for one more that carries something of it, whoever is there', () => {
+    const heather: Want = { species: 'triceratops', name: 'Heather', genes: { size: ['small', 'small'], coat: ['ash', 'slate'] } }
+    const herd = (...all: Genes[]): Isle => landIsle(1, { cashM: 0, crates: all.map((genes, i) => ({ species: 'triceratops', name: `N${i}`, genes })) })
+    const bramble: Genes = { marking: ['stripes', null] }, moss: Genes = { size: ['small', null], coat: [null, 'ochre'] }, egg: Genes = { size: [null, 'small'] }
+    const was = daysLeft(herd(bramble, moss), heather)!
+    expect(was).toBeLessThan(35)
+    expect(daysLeft(herd(bramble, moss, egg), heather)!).toBeLessThanOrEqual(was + 2)
+    expect(daysLeft(herd(bramble, moss, egg, bramble, { size: ['small', 'small'] }), heather)!).toBeLessThanOrEqual(was + 2)
+    const rng = createRng(7), copy = (c: 'small' | 'ash' | 'slate', on: boolean): Genes => (!on ? {} : c === 'small' ? { size: ['small', rng.next() < 0.3 ? 'small' : null] } : { coat: [null, c] }), one = (): Genes => ({ ...copy('small', rng.next() < 0.6), ...copy(rng.next() < 0.5 ? 'ash' : 'slate', rng.next() < 0.5) })
+    for (let i = 0; i < 40; i++) {
+      const some = Array.from({ length: 2 + rng.int(3) }, one), more = one(), before = daysLeft(herd(...some), heather)!, after = daysLeft(herd(...some, more), heather)!
+      // The middle one of a few ways it may go: a clutch or two either way is chance.
+      expect(after, JSON.stringify([some, more])).toBeLessThanOrEqual(before + 2 * HATCHERY.seasonDays)
+    }
   })
 
   // Played by hand: two gallimimus nobody had asked for filled lamps and yard, and the pair the plan named waited for days.

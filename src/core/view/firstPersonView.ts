@@ -1691,7 +1691,7 @@ const breachEvents = (events: readonly GameEvent[]): BreachEvent[] =>
 // Edited by the actors lane, 2026-12-19 (round eleven): every kind of the breach's events, named once per kind, so one added
 // to BreachEvent fails the build here instead of being dropped from the frame (the rules' `guardSaves` was, found wiring R140).
 const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
-  climbs: true, handSlips: true, trolley: true, chest: true, jeep: true, find: true, gateUnder: true, manHeard: true, ofTheirs: true, unasked: true, fed: true, pipeKnocked: true, phoneLifted: true, gateStill: true, clearLetGo: true, shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, grazed: true, hit: true,
+  climbs: true, handSlips: true, trolley: true, chest: true, jeep: true, find: true, gateUnder: true, manHeard: true, ofTheirs: true, unasked: true, fed: true, bottle: true, pipeKnocked: true, phoneLifted: true, gateStill: true, clearLetGo: true, shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, grazed: true, hit: true,
   memberJoined: true, clawTear: true, grab: true, raptorDrop: true, doorSlam: true, chomp: true, attention: true,
   noise: true, steppedIn: true, scatter: true, memberWaits: true, reloaded: true, animalLooks: true, pairLooks: true,
   saved: true, refilled: true, holdProgress: true, relayOn: true, jobPulled: true, lastSocket: true, doorOpen: true,
@@ -2531,6 +2531,8 @@ function coatsOf(act: BreachAct): Pick<FirstPersonView, 'coats'> {
   // R221: and so it does in the opening, the same animal (the owner, 2026-12-19: "that painted dinosaur should show up a lot").
   if (big !== undefined) coats.headline = coats['opening:large'] = big
   Object.assign(coats, dearCoats(level, b), fieldCoats(level), homeCoats(level, b))
+  // R433: the young one of the player's own yard, in the hatchery's hall (hallView.ts has its key).
+  if (level.yard?.coat !== undefined) level.rooms?.forEach((r, z) => { if (r.hall === 'hatchery') coats[`zone${z}:room:young`] = level.yard!.coat! })
   return Object.keys(coats).length === 0 ? {} : { coats }
 }
 

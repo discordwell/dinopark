@@ -17,7 +17,7 @@ import type { EntityView } from '../../contract/view.ts'
 import type { Look as Traits } from '../../core/data/genes.ts'
 import { Cutter, ringAt, skinSpine, type Body, type Ring, type Section, type Tone } from './body.ts'
 import { filled, grow, liesOf, type Own } from './own.ts'
-import { joint, limb, seedOf } from './pose.ts'
+import { headOver, joint, limb, seedOf } from './pose.ts'
 
 export interface Beast {
   /** Its hips' height standing, which the cut's heights are from. */
@@ -44,6 +44,8 @@ export interface Beast {
   readonly cut: (c: Cutter, bone: { readonly head: number; readonly back: (z: number) => readonly (readonly [number, number])[] }, look?: Traits) => void
   /** Where it carries its head, from its hips: at rest, as it goes, down at its food, and up when it listens. */
   readonly head: { readonly rest: Carry; readonly walk: Carry; readonly feed: Carry; readonly up: Carry }
+  /** R433: the end of its muzzle from the skull's hinge. */
+  readonly mouth: readonly [y: number, z: number]
   /** Its neck and tail go joint by joint as the day's rig bends them, where that has joints (`userData.joints`). */
   readonly jointed?: true
 }
@@ -349,11 +351,24 @@ export function poseBeast(body: Body<Beast>, bones: readonly T.Bone[], held: Car
     at.copy(day)
     skull.copy(puppet.skull)
   }
+  // R433: its mouth at a teat, and its head goes with that; a neck of joints is swung over there whole, from its root.
+  const sucks = e.over?.mouth === true
+  let joints = puppet.neckJoints
+  if (sucks) {
+    const to = { head: new T.Vector3(), aim: new T.Quaternion(), headT: 1, aimT: 1 }
+    headOver(e.over!, [0, ...build.mouth], root.scale, to)
+    at.copy(to.head).applyMatrix4(inverse)
+    skull.setFromRotationMatrix(m.extractRotation(root.matrixWorld)).invert().multiply(to.aim)
+    if (joints !== null) {
+      const from = new T.Vector3().setFromMatrixPosition(joints[0]!), was = day.clone().sub(from), now_ = at.clone().sub(from), k = now_.length() / Math.max(1e-6, was.length()), swing = new T.Quaternion().setFromUnitVectors(was.normalize(), now_.normalize())
+      joints = joints.map((joint_) => { const [p, turn, size] = [new T.Vector3(), new T.Quaternion(), new T.Vector3()]; joint_.decompose(p, turn, size); return new T.Matrix4().compose(p.sub(from).applyQuaternion(swing).multiplyScalar(k).add(from), turn.premultiply(swing), size) })
+    }
+  }
   // Held in the world: what the body does under it does not reach it at once.
   const place = v[10]!.copy(at).applyMatrix4(root.matrixWorld)
   const rootTurn = q[2]!.setFromRotationMatrix(m.extractRotation(root.matrixWorld))
   const faced = q[3]!.copy(rootTurn).multiply(skull)
-  const rate = f > 0.5 || running > 0.5 ? 26 : 5
+  const rate = f > 0.5 || running > 0.5 ? 26 : sucks ? 15 : 5
   held.head.lerp(place, fresh || f > 0.98 ? 1 : go(rate, dt))
   held.skull.slerp(faced, fresh || f > 0.98 ? 1 : go(rate, dt))
   // Never so far behind that the neck shows it.
@@ -379,7 +394,7 @@ export function poseBeast(body: Body<Beast>, bones: readonly T.Bone[], held: Car
   set(B.chest, chest, chestTurn, v[14]!.set(1 + 0.016 * breath * (1 - f), 1 + 0.02 * breath * (1 - f), 1))
 
   // ---- the neck: a curve that leaves the shoulders the way they lie and comes to the nape the way the head is turned
-  if (puppet.neckJoints !== null) for (let i = 0; i < build.neck; i++) bones[B.neck + i]!.matrixWorld.copy(puppet.neckJoints[i]!).multiply(offsets(body)[B.neck + i]!)
+  if (joints !== null) for (let i = 0; i < build.neck; i++) bones[B.neck + i]!.matrixWorld.copy(joints[i]!).multiply(offsets(body)[B.neck + i]!)
   else {
     const p0 = v[14]!.copy(span(B.chest, B.neck, v[15]!)).applyQuaternion(chestTurn).add(chest)
     const l = p0.distanceTo(head)

@@ -171,6 +171,16 @@ export function chanceSays(s: Step, species: SpeciesId, want: Genes): string {
 
 /** Why the whole of it takes longer than it did: who has gone since; whom it has to wait for till it is grown; or that the last eggs were no nearer. */
 export type Longer = { readonly days: number } & ({ readonly gone: string } | { readonly waits: string } | { readonly eggs: true })
+/** How it was last reckoned: the days, who of its kind was here, and what had come of the lamps (one more hatched, or another egg kept, is another word). */
+export interface Reckoned { readonly days: number; readonly names: readonly string[]; readonly eggs: string }
+/**
+ * Why it takes longer than it did. Null where nothing has happened that could be why: the days are the middle one of a few ways it may go, and that much is chance; so it goes on saying what it said
+ * (day-7, D360: "about 22 days", then 24, "the last eggs were no nearer", on a morning without any).
+ */
+export function longerBy(was: Reckoned, now: Reckoned, waits: string | null): Longer | null {
+  const gone = was.names.find((n) => !now.names.includes(n))
+  return gone ? { days: was.days, gone } : waits ? { days: was.days, waits } : now.eggs !== was.eggs ? { days: was.days, eggs: true } : null
+}
 /** How long the whole of it will take as he is going (goal.ts daysLeft), and why it is longer than it was (day-2, 2026-12-24: from 8 to 10 days after a better egg was kept, and nothing said why). */
 export const DAYS_LEFT = (days: number, was: Longer | null): string => {
   const n = days >= 60 ? 'two months or more' : days >= 28 ? 'a month or so' : `${days} days`
