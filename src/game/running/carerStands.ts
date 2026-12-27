@@ -41,6 +41,23 @@ function gateOfPen(pen: FbPen): Place {
   return { x: x + to.x * 4 + to.z * 5, z: z + to.z * 4 - to.x * 5, facing: Math.atan2(to.x, to.z) }
 }
 
+const keeperView = (key: string, who: number, at: Place, half: number, time: number): EntityView => ({
+  key, asset: 'person.keeper', variant: KEEPER_SIX + who, at: { x: at.x, y: 0.12, z: at.z }, facing: at.facing,
+  clip: 'idle', clipTime: time + who, scale: Math.max(SIZE, Math.min(3.2, half / 30)), length: null, tint: 'none',
+})
+
+/** Metres from the middle of a crate to whoever waits beside it. */
+const BESIDE = 13
+/** While an animal waits in its crate its keeper is beside it; one who has several, by the first of them. `away`: those who are on a lane with the feed just now. */
+export function byTheCrates(crates: readonly { readonly crate: { readonly carer?: number }; readonly x: number; readonly z: number }[], away: ReadonlySet<number | undefined>, half: number, time: number): readonly EntityView[] {
+  const seen = new Set(away)
+  return crates.flatMap(({ crate: { carer }, x, z }) => {
+    if (carer === undefined || seen.has(carer)) return []
+    seen.add(carer)
+    return [keeperView(`carer:crate:${carer}`, carer, { x: x + BESIDE, z: z + 3, facing: -Math.PI / 2 }, half, time)]
+  })
+}
+
 export function createCarerStands(): CarerStands {
   let all: Stand[] = [], shown: string | null = null, speaks: Stand | null = null
   return {
@@ -57,9 +74,6 @@ export function createCarerStands(): CarerStands {
     },
     says: () => (speaks?.text ? { who: ROSTER[speaks.who]!, text: `${ROSTER[speaks.who]!}: “${speaks.text}”`, at: { x: speaks.x, z: speaks.z, y: 4.6 } } : null),
     man: () => { const s = all.find((x) => x.on === shown); return s ? ROSTER[s.who]! : null },
-    views: (half, time) => all.filter((s) => s.on === shown).map((s): EntityView => ({
-      key: `carer:stands:${s.on}:${s.pen}`, asset: 'person.keeper', variant: KEEPER_SIX + s.who, at: { x: s.x, y: 0.12, z: s.z }, facing: s.facing,
-      clip: 'idle', clipTime: time + s.who, scale: Math.max(SIZE, Math.min(3.2, half / 30)), length: null, tint: 'none',
-    })),
+    views: (half, time) => all.filter((s) => s.on === shown).map((s) => keeperView(`carer:stands:${s.on}:${s.pen}`, s.who, s, half, time)),
   }
 }

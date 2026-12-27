@@ -993,6 +993,16 @@ down elsewhere than on the assistant's gold square and was no worse off for it (
 me for this. Call me." His key (F), held, or his button under the list has both back at once, for what is in hand, and pressed once more for good. One set on the gold takes one back from the count, so whoever goes by it never sees a difference
 (`game/running/ownWay.ts`, `view/goodSpot.ts` `judged`). It goes with the browser, as the keys do. Undo: `OWN_TIMES` Infinity.
 
+**R410. Who looks after whom.** The coordinating session's (2026-12-27, `home/own-way`), reversible; day-6, on the days before the closing letter on which nobody asks for anything: "21M and nothing I want." It lacked no thing to buy; it lacked
+somebody who wanted something of him. On the first morning without a letter, with three animals or more, the six keepers stand by their yard (or the lab, where there is none), and Okafor asks: "There are six of us and five of them. Who goes to
+whom?" A press on one, and he says a line of himself; a press on an animal, and it is his; from its card at any time after. No card lies over the map for it, there is no goal, no mark, no money and no number: a test holds that a zoo in which he
+chose and one in which he did not are the same to the last guest and dollar. What he leaves open they settle at nightfall, as evenly as it goes, and so in every game begun before this. From then on it is that one who walks its lane with the feed,
+whose face and name are on its card with something that is true of this animal in this game, who leads it to the van when it is sold or given away and has one sentence for it, who is at its gate as it comes home and at the gate of one that does
+not; who waits beside its crate on the island and looks after it there. What is new on the island they share out as well (`core/running/carers.ts`, `core/areas/carers.ts`, `core/view/carerWords.ts`, `game/running/yardMorning.ts`,
+`game/running/carerStands.ts`). BY DAY THEY ARE KEEPERS AND NOTHING ELSE: no gun, no radio, no word that points anywhere, and no help text says that it matters. Their faces are the heads they have in the night in keepers' clothes
+(`brochure/ui/detail.ts` `keeperFace`), by which a player is meant to know them again and is never told so. The morning after the night no animal is looked after by one who did not come back: it is somebody else's at once, and of one of them it is
+said ("Moss was Dana's. I have it now."); and "You two never met" is said no more. Undo: `carersMorning` and `carersEvening` do nothing.
+
 **R391. One that is given or sold away is fetched.** The coordinating session's (2026-12-26, `home/evening`), reversible; for "I would like them to really want to continue" and for day-5, who let Juniper go to a triceratops that sat
 by itself: "Her pen, fence, copper tree, walk colours: gone in one blink, bare grass, no farewell, no van, no word. The coldest second of the game", and a month on "no word of how Juniper fares". One he made something of (a name of his own,
 a statue of it, or on the island one that came over with him) leaves its place as it was, with nobody in it, until he takes that up himself; a van comes over the keepers' lane to the back of its pen, a keeper leads it in, people at the rail look

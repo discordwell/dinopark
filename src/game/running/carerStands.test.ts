@@ -4,7 +4,7 @@ import { ROSTER } from '../../core/data/risk.ts'
 import { playRunning } from '../../core/running/play.ts'
 import { SPOILERS } from '../../core/view/spoilers.ts'
 import { carerParts, type Parted } from '../../core/view/carerWords.ts'
-import { createCarerStands } from './carerStands.ts'
+import { byTheCrates, createCarerStands } from './carerStands.ts'
 
 const { run } = playRunning(2, 'optimiser', { days: 5 }), [one, two] = run.park.pens
 
@@ -39,6 +39,11 @@ it('has one speak at a time, only in what is in view, and nobody once it is had 
   stands.frame('zoo', 1, 1, () => true)
   expect(stands.says()).toBeNull()
   expect(stands.views(40, 0)).toHaveLength(1)
+})
+
+it('has each beside the first of his that waits in its crate, and nobody there who is on a lane', () => {
+  const crates = [2, 2, 5, undefined, 0].map((carer, i) => ({ crate: carer === undefined ? {} : { carer }, x: 0, z: i * 27 }))
+  expect(byTheCrates(crates, new Set([0]), 40, 0).map((e) => [e.key, e.at.z])).toEqual([['carer:crate:2', 3], ['carer:crate:5', 57]])
 })
 
 it('each of the six parts in his own words, and none of them points to the night', () => {

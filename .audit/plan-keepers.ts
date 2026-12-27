@@ -17,8 +17,10 @@ export async function plan(h: See): Promise<void> {
   await h.step(0.3)
   h.log('said', await h.says('.run-said'))
   await h.shot('six')
-  // Everybody is given somebody by the rules' own act; the last word is Marsh's.
-  await h.js((run) => { run.run().park.pens.forEach((p: any, i: number) => run.act({ type: 'carer', id: p.id, who: [2, 5, 4, 0, 1, 3][i % 6] })) })
+  // He is given the pen that is on the page, all others by the rules' own act; the last word is Marsh's.
+  const pen = await h.js((run) => { const r = run.run().park; for (let c = 0; c < r.owner.length; c++) { if (!r.pens.some((p: any) => p.id === r.owner[c])) continue; const q = run.screenAt(c); if (q && q.x > 230 && q.x < 1040 && q.y > 170 && q.y < 660 && document.elementFromPoint(q.x, q.y)?.tagName === 'CANVAS') return { id: r.owner[c], x: q.x, y: q.y } } return null }) as any
+  if (pen) { await h.click([pen.x, pen.y]); await h.step(0.4); h.log('takes', await h.says('.run-said')) } else { await h.click([over[5].x, over[5].y]); h.log('no pen on the page') }
+  await h.js((run) => { run.run().park.pens.forEach((p: any, i: number) => { if (p.carer === undefined) run.act({ type: 'carer', id: p.id, who: [2, 5, 4, 0, 1, 3][i % 6] }) }) })
   await h.step(9)
   h.log('last word', await h.says('.run-said'))
   // To a cell of the zoo, from near.
