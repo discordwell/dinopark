@@ -45,7 +45,8 @@ export function cableEntities(level: BreachLevel, b: BreachState): EntityView[] 
         const clip = k !== n.cabin ? 'dead' : n.phase === 'stuck' ? 'hold' : doorOpenOf(n, k) ? 'open' : cabinLit(n, k) ? 'on' : 'dead'
         return entity(`own:cabin:${i}:${k}`, 'line.cabin', v3(at.x, at.y, at.z), { facing: at.facing, clip, clipTime: clip === 'open' || clip === 'hold' ? since : seconds + swing(n, k), variant })
       }),
-      ...c.stations.map((s, j) => {
+      // 632 (playtest day-6, "the machine with four dark screens, a loudspeaker and two arrows on the platform": it could not tell what that was): the high land's goes by its own weight, and nothing on its decks starts it.
+      ...(n.chair !== undefined ? [] : c.stations).map((s, j) => {
         const pull = n.phase === 'horn' && n.station === j ? 1 : n.pull?.station === j ? n.pull.seconds / JOB.pullSeconds : 0
         return entity(`own:lever:${i}:${j}`, 'relay.box', v3(s.lever.at.x, s.deck, s.lever.at.z), { facing: s.lever.facing, variant: 10, clip: pull > 0 ? 'hold' : motorRuns(n) ? 'on' : 'dead', clipTime: pull })
       }),
@@ -79,10 +80,13 @@ export function carriedEye(b: BreachState, eye: Vec3): Vec3 {
   const { up, pitch, yaw } = b.player
   if (up?.on !== 'cabin' || b.cables === undefined) return eye
   const n = b.cables[up.line]!, t = ((b.tick as number) - (n.phase === 'stuck' ? (n.since as number) : 0)) / TICK_HZ
-  const [much, hz] = n.phase === 'stuck' ? [0.13 * (0.35 + 0.65 * Math.max(0, 1 - t / 20)), 1.12] : n.phase === 'carries' ? [0.045, 1.7] : [0.012, 1.5]
+  // 629: as he has just stepped in it goes a little under him, and is still again.
+  const in_ = n.chair?.does === 'stands' ? (n.chair.aboard ?? 0) : null
+  const [much, hz] = in_ !== null ? [0.05 * Math.max(0.24, 1 - in_ / 3) * Math.min(1, in_ * 3), 1.9] : n.phase === 'stuck' ? [0.13 * (0.35 + 0.65 * Math.max(0, 1 - t / 20)), 1.12] : n.phase === 'carries' ? [0.045, 1.7] : [0.012, 1.5]
   const by = much * exact.sin(t * hz), [s, c] = [exact.sin(up.facing), exact.cos(up.facing)]
   const pose = { ...up.at, facing: up.facing }, at = intoCabin(pose, eye), way = intoCabin({ x: 0, z: 0, y: 0, facing: up.facing }, forward(yaw))
-  const down = share((-pitch - LEANS.from) / LEANS.over) * (1 - share(b.player.stoop ?? 0))
+  // 628: not while its door stands open at a deck: there is no depth under it to look into, and with his eye over its side he saw himself come through that.
+  const down = doorOpenOf(n, up.cabin) ? 0 : share((-pitch - LEANS.from) / LEANS.over) * (1 - share(b.player.stoop ?? 0))
   const lean = (k: 'x' | 'z'): number => {
     const room = CABIN.half[k] + LEANS.beyond - Math.abs(at[k]), side = at[k] * way[k] > 0 ? share((Math.abs(at[k]) - (CABIN.half[k] - CABIN.wall - PLAYER.radius - LEANS.near)) / LEANS.near) : 0
     return way[k] * down * side * Math.min(LEANS.most, Math.max(0, room))
@@ -123,7 +127,8 @@ export function ownMoments(level: BreachLevel, b: BreachState, seconds: number):
 
 const HEARD: Readonly<Record<CableEvent['what'], readonly [SoundCue['sound'], number]>> = {
   horn: ['cable.horn', 1], starts: ['cable.starts', 1], stops: ['cable.stops', 0.9], stands: ['cable.clunk', 0.8], goes: ['cable.clunk', 0.7], mast: ['cable.mast', 1], dies: ['cable.dies', 1], wakes: ['cable.starts', 1], rung: ['cable.rung', 0.6],
-  // R402, the high land's.
+  // R402, the high land's. 629: his weight in it, and the strap off its crank.
+  aboard: ['cable.creak', 1], strap: ['cable.rung', 0.5],
   lets: ['lift.lets', 1], bites: ['lift.bites', 1], hangs: ['lift.hangs', 1], tooth: ['lift.tooth', 1], lamp: ['cable.rung', 0.35], lowers: ['lift.bites', 0.9], lands: ['lift.lands', 1],
   looks: ['animal.breath', 1], warns: ['animal.growl', 1], draws: ['animal.rise', 1], knock: ['lift.knock', 1], leaves: ['animal.breath', 0.7], sky: ['lift.thunder', 1], gate: ['gate.clack', 1],
 }
