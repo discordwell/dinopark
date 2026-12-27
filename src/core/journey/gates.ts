@@ -34,6 +34,7 @@ import { offLook } from '../breach/usable.ts'
 import { armsOnIsle, placeOnIsle } from '../paper/onIsle.ts'
 import { begunAgain, leftDone, litFor, penOf } from './deeds.ts'
 import { NONE_YET, hadAfter, legNumber } from './hunters.ts'
+import { cameBy } from '../breach/field.ts'
 import { leavesLying } from './leavesLying.ts'
 import { roadLies } from './roadLies.ts'
 import { wayBetween } from './shutGates.ts'
@@ -127,9 +128,9 @@ export function through(act: BreachAct, b: BreachState, to: Goal | 'road', event
   const { leg } = j, had = j.hunters === undefined ? {} : { hunters: hadAfter(j.hunters, act.level, b, legNumber(j)) }
   const way = gateTo(act.level, to), gate = way.town.gate.at, inward = leg.kind === 'area' && gateFrame(way, b.player.at).out > 0, by = inward ? undefined : after(act.level, b, gate)
   events.push({ kind: 'gatePassed', at: b.player.at }, { kind: 'gateCloses', at: gate })
-  const did = didHere(act, b, to)
+  const did = didHere(act, b, to), field = [...(j.field ?? []), ...cameBy(act.level, b)]
   const journey: Journey = {
-    ...j, ...had, ...(did === undefined ? {} : { did }), through: { to, at: b.tick, ...(by === undefined ? {} : { after: by }), ...(inward ? { goes: b.tick, inward } : {}) },
+    ...j, ...had, ...(did === undefined ? {} : { did }), ...(field.length === 0 ? {} : { field }), through: { to, at: b.tick, ...(by === undefined ? {} : { after: by }), ...(inward ? { goes: b.tick, inward } : {}) },
     ...(leg.kind === 'area' ? { done: [...j.done, leg.area], past: [...j.past, leftAs({ ...act, breach: b }, leg.area)] } : fellOn({ ...act, breach: b }, leg.road, j.fell)),
   }
   const lies = leavesLying({ ...act, breach: b }), kept: Journey = lies.length ? { ...journey, litter: [...(j.litter ?? []), ...lies] } : journey

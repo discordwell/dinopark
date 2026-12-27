@@ -257,8 +257,8 @@ export interface HisOutAt extends HisOut { readonly at: Vec2; readonly facing: n
 export interface FieldLevel { readonly things: readonly FieldThing[]; readonly his: readonly HisOutAt[]; readonly prints: TideLevel['prints'] }
 /** What it does: feeds or sleeps where it stands; has its head up and looks at him; goes along beside him; stands again, where it has come to; runs from a shot, and is gone. */
 export interface HisOutNight { readonly does: 'feeds' | 'looks' | 'along' | 'stands' | 'runs' | 'gone'; readonly since: Tick; readonly at: Vec2; readonly facing: number; /** Metres it has gone beside him; the side of him it goes on (1: his right). */ readonly went: number; readonly hand?: 1 | -1; /** When it first had him in its eye. */ readonly met?: Tick }
-/** `gates`: by the thing's number, how far the leaf stands open, 0 to 1, to which side (1: toward its front), and since when he is out of its swing. */
-export interface FieldNight { readonly his: readonly HisOutNight[]; readonly gates: Readonly<Record<number, { readonly open: number; readonly to: 1 | -1; readonly left?: Tick }>>; /** The things he has come by, by their numbers. */ readonly by: readonly number[] }
+/** `gates`: by the thing's number, how far the leaf stands open, 0 to 1, to which side (1: toward its front), since when it gave; since when he is out of its swing; and when it fell to again. */
+export interface FieldNight { readonly his: readonly HisOutNight[]; readonly gates: Readonly<Record<number, { readonly open: number; readonly to: 1 | -1; readonly gave: Tick; readonly left?: Tick; readonly fell?: Tick }>>; /** The things he has come by, by their numbers. */ readonly by: readonly number[] }
 
 /** R418: how many cars he has driven tonight, and whether one with its battery all but flat has died as he turned the key. */
 export interface CarsHad { readonly drove: number; readonly died?: true }

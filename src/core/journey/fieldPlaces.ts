@@ -12,6 +12,7 @@ import { WILD_PLACES } from '../data/wild.ts'
 import { PLAYER } from '../data/breach.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
+import type { Collider } from '../geom/shapes.ts'
 import { groundOf, surfaceAt } from '../land/ground.ts'
 import { standOf } from '../land/place/dress.ts'
 import { createRng, type Rng } from '../rng.ts'
@@ -121,13 +122,18 @@ export function layField(spec: RoadSpec, lies: Lies, ends: LandEnds, bare: LandL
 
   // ---- what he has of a thing on a walk: how far along it he first hears it, and first sees it
   const walks = walksOf(lies, ends, (p) => high(p) + PLAYER.eyeHeight)
+  // What stands about hides what is behind it: by the square of ground it stands on.
+  const about = new Map<number, LandStand[]>(), square = (x: number, z: number): number => Math.floor(x / 8) * 1000 + Math.floor(z / 8)
+  for (const s of bare.stands) if (s.top > 1) { const r = reach(s); for (let x = Math.floor((s.at.x - r) / 8); x <= Math.floor((s.at.x + r) / 8); x++) for (let z = Math.floor((s.at.z - r) / 8); z <= Math.floor((s.at.z + r) / 8); z++) { const q = x * 1000 + z, had = about.get(q); if (had === undefined) about.set(q, [s]); else had.push(s) } }
+  const hidden = (q: Vec2, y: number, of: Vec2): boolean => (about.get(square(q.x, q.z)) ?? []).some((s) => distance(s.at, q) < s.radius * 0.9 && distance(s.at, of) > reach(s) + 0.3 && high(s.at) + s.top > y)
   const sees = (w: Walk, i: number, k: Known, foot: number): boolean => {
     const [p, on] = [w.at[i]!, w.on[i]!], d = distance(k.at, p), near = d - k.reach <= F.seen
     if (!near && (k.high < F.tall || d > F.sky)) return false
     if (d > 3 + k.reach && ((k.at.x - p.x) * on.x + (k.at.z - p.z) * on.z) / d < F.within) return false
     const eye = w.eye[i]!, top = foot + k.high * 0.85
     if (!near && top - eye < d * 0.035) return false
-    for (let m = 2; m < d - k.reach - 0.5; m += 2.5) { const t = m / d, q = { x: p.x + (k.at.x - p.x) * t, z: p.z + (k.at.z - p.z) * t }; if (high(q) > eye + (top - eye) * t || ends.inside(q) < -0.5) return false }
+    for (let m = 2; m < d - k.reach - 0.5; m += 2.5) { const t = m / d, q = { x: p.x + (k.at.x - p.x) * t, z: p.z + (k.at.z - p.z) * t }; const y = eye + (top - eye) * t; if (high(q) > y || ends.inside(q) < -0.5) return false }
+    for (let m = 1.5; m < d - k.reach - 0.3; m += 1) { const t = m / d; if (hidden({ x: p.x + (k.at.x - p.x) * t, z: p.z + (k.at.z - p.z) * t }, eye + (top - eye) * t, k.at)) return false }
     return true
   }
   const momentsOf = (w: Walk, k: Known): number[] => {
@@ -243,4 +249,14 @@ export function layField(spec: RoadSpec, lies: Lies, ends: LandEnds, bare: LandL
     take((v) => momentsOf(v, spot.k))
   }
   return { land: { ...land, stands }, field: { things, his, prints } }
+}
+
+/** What of the things stops a body, as it is drawn; an eye by a hay rick alone, for one sees over the others or round them; and one gets over what is no higher than his waist. */
+export function fieldBodies(land: LandLevel, field: FieldLevel): Collider[] {
+  const g = groundOf(land)
+  return field.things.flatMap((t, i) => FIELD_MAKES[t.kind].bodies.map((b, k): Collider => {
+    const [c, s] = [exact.cos(t.facing), exact.sin(t.facing)], put = ([x, z]: readonly [number, number]): Vec2 => ({ x: t.at.x + x * c + z * s, z: t.at.z - x * s + z * c })
+    const shape: Collider['shape'] = 'at' in b ? { kind: 'circle', center: put(b.at), radius: b.radius } : { kind: 'wall', a: put(b.a), b: put(b.b), thickness: b.thick }, ends = 'at' in b ? [put(b.at)] : [put(b.a), put(b.b)], foot = ends.map((p) => surfaceAt(g, p.x, p.z))
+    return { id: `field:${i}:${k}`, shape, blocksMove: true, blocksSight: 'at' in b && b.radius > 1, band: { from: Math.min(...foot) - 0.5, to: Math.max(...foot) + b.high } }
+  }))
 }

@@ -34,7 +34,7 @@ const SEEN = 25, LOW = 12, HEARD = 60, SKY = 60, CONE = Math.cos((46 * Math.PI) 
 /** Something one can come upon: what it is, where, how high, and from how far it is heard. `own`: its colliders, which hide nothing of it. */
 export interface Thing { readonly what: string; readonly at: Vec2; readonly high: number; readonly lit?: true; readonly heard?: number; readonly own?: string; readonly reach?: number }
 export interface Moment { readonly s: number; readonly what: string; readonly how: 'seen' | 'heard' | 'sky' | 'on' }
-export interface Walk { readonly from: string; readonly to: string; readonly seconds: number; readonly moments: readonly Moment[]; readonly stretches: readonly { readonly seconds: number; readonly from: string; readonly to: string; readonly at: Vec2 }[] }
+export interface Walk { readonly from: string; readonly to: string; readonly seconds: number; readonly moments: readonly Moment[]; readonly places: readonly Vec2[]; readonly stretches: readonly { readonly seconds: number; readonly from: string; readonly to: string; readonly at: Vec2 }[] }
 
 /** Everything on a road that is something, and not only ground. */
 export function thingsOf(level: BreachLevel): Thing[] {
@@ -107,7 +107,7 @@ export function walkOf(level: BreachLevel, things: readonly Thing[], from: strin
     if (distance(p, end) < SEEN) { moments.push({ s, what: 'the gate', how: 'seen' }); at.push(p); break }
   }
   const marks = [{ s: 0, what: 'sets out', at: places[0]! }, ...moments.map((m, i) => ({ s: m.s, what: m.what, at: at[i]! }))]
-  return { from, to, seconds: moments.at(-1)?.s ?? 0, moments, stretches: marks.slice(1).map((m, i) => ({ seconds: m.s - marks[i]!.s, from: marks[i]!.what, to: m.what, at: marks[i]!.at })) }
+  return { from, to, seconds: moments.at(-1)?.s ?? 0, moments, places, stretches: marks.slice(1).map((m, i) => ({ seconds: m.s - marks[i]!.s, from: marks[i]!.what, to: m.what, at: marks[i]!.at })) }
 }
 
 /** Every such walk on a road. */
@@ -144,13 +144,13 @@ export function isleKept(seed: number): Isle {
 
 if (process.argv[1]?.endsWith('openLand.ts')) {
   if (has('one')) {
-    const island = Number(arg('islands', '1')), kinds = new Set<string>(FIELD_KINDS), met: FieldKind[] = []
+    const island = Number(arg('islands', '1')), met: FieldKind[] = []
     // What he comes by on his way to the first gate a road leads to.
-    const had = (road: BreachLevel, to: Goal): readonly FieldKind[] => { const w = walksOver(road).find((x) => x.from === road.road!.spec.from && x.to === to), by = [...new Set((w?.moments ?? []).flatMap((m) => (kinds.has(m.what) ? [m.what as FieldKind] : [])))]; met.push(...by); return by }
+    const had = (road: BreachLevel, to: Goal): readonly FieldKind[] => { const w = walksOver(road).find((x) => x.from === road.road!.spec.from && x.to === to), by = (road.road!.field?.things ?? []).filter((t) => w?.places.some((p) => distance(p, t.at) <= 14) === true).map((t) => t.kind); met.push(...by); return by }
     for (const [leg, lay] of legsOfIsle(isleKept(island), { bare: has('bare'), had })) if (leg.startsWith('road')) {
       const from = performance.now(), { level } = lay(), laid = performance.now() - from
       console.error(`${island} ${leg}: laid in ${(laid / 1000).toFixed(1)} s; ${(level.road!.field?.things ?? []).map((t) => t.kind).join(', ')}; his: ${(level.road!.field?.his ?? []).map((h) => `${h.name} the ${h.species}`).join(', ')}; ${level.road!.field?.prints.length ?? 0} prints; ${level.land!.mounds.length} mounds`)
-      console.log(`ROW ${JSON.stringify({ island, leg, walks: walksOver(level) })}`)
+      console.log(`ROW ${JSON.stringify({ island, leg, walks: walksOver(level).map((w) => ({ ...w, places: [] })) })}`)
     }
     const often = FIELD_KINDS.map((k) => met.filter((m) => m === k).length)
     console.error(`${island} a night by the first gate each time: ${met.length} of these things, ${often.filter((n) => n > 0).length} kinds, the oftenest ${Math.max(...often)} times`)
