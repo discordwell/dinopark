@@ -101,7 +101,7 @@ import * as exact from '../geom/exactMath.ts'
 import { cableEntities, cableLamps, carriedEye, ownMoments } from './cableView.ts'
 import { deckGateEntity, liftBelow, liftEntities, liftJolt, liftLamp, liftMoments, liftSees, skyLit, underEyes, underSeen } from './liftView.ts'
 import { ridesIt } from '../breach/seat.ts'
-import { bigWatches, bitesSeen, ridesSeat, seatCamera, seatMoments, seatSees, seatSky, springsSeen } from './seatView.ts'
+import { bigWatches, bitesSeen, inTheTrainsLamps, ridesSeat, seatCamera, seatMoments, seatSees, seatSky, springsSeen } from './seatView.ts'
 import { rideEye, ridesOn } from './trolleyView.ts'
 import { glassGaps, panePose } from './glassNightView.ts'
 import { coasterEntities, coasterLamps, coasterMoments, heardFromHigh, lampsFromHigh, seesOver } from './trainView.ts'
@@ -2026,7 +2026,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   for (const a of b.actors) {
     const e = entityOf(level, b, a, seconds)
     entities.push(e)
-    glints.push(...glintsOf(b, a, e))
+    const eyes = glintsOf(b, a, e)
+    // R438: the lamps of his train come back out of the eyes of whatever stands or runs before it.
+    glints.push(...(eyes.length === 0 && inTheTrainsLamps(b, a) ? eyesOf(e, 'look', b.player.at, 115) : eyes))
   }
 
   // 2026-12-23: the small ones that run across where nothing hunts near you (stirs.ts).

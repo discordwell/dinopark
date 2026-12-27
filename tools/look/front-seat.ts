@@ -1,7 +1,7 @@
 // Usage: node tools/look/front-seat.ts <out dir> --kept <file> [--at 0.6,12,45:-40:-10,...] [--size 480x270] [--coaster 0] [--states]
 // R438, the front seat of his own coaster by night, through his own eyes on the built page, in a player's own kept night (`SAVE{...}END`): he throws the lever, gets in and rides.
 //   --at   seconds since the bar's click, each a picture; `:yaw:pitch`, his head turned so many degrees to the left and up from the way the car goes. `beside`: on the platform by the brake; `car`: before the front car, his hand out to it;
-//          `gate`: over the gate; `home`: a second after it stands; `fall`, `sky`: at the head of the largest fall, and half a second into the light before it
+//          `:big`, `:spring`, `:near`: his head turned to the night's big one, to what springs at him, to the hunter nearest to him; `gate`: over the gate; `home`: a second after it stands; `fall`, `sky`: at the head of the largest fall, and half a second into the light before it
 //   --states only writes dist/look-states/seat-AT.json, to be played from (tools/proof/hand.ts)
 // DRIVE_NO_BUILD=1 serves the dist/ already built.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { coastersOf } from '../../src/core/breach/train.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
+import { groundAt } from '../../src/core/ground/world.ts'
 import { layLeg } from '../../src/core/journey/legs.ts'
 import { openIsle } from '../../src/core/keep/isleKeep.ts'
 import { journeyIn, openNight } from '../../src/core/keep/nightKeep.ts'
@@ -19,15 +20,28 @@ const args = process.argv.slice(2), flag = (name: string, or = ''): string => { 
 const out = args[0] ?? 'shots/front-seat', [width, height] = flag('--size', '480x270').split('x').map(Number) as [number, number], coaster = Number(flag('--coaster', '0'))
 const text = readFileSync(flag('--kept'), 'utf8'), all = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)) as Record<string, string>, { stands } = JSON.parse(all['dinopark.game']!) as { stands: { isle: string; night: string } }
 const { isle } = openIsle(stands.isle)!.run, act: BreachAct = atBrake(openNight(stands.night, layLeg(isle, journeyIn(stands.night, isle)!))!, coaster)
-const asked = flag('--at', 'beside,car,0.6,12,45,sky,fall,91,96,121,150,home').split(',').map((a) => { const [when, yaw = '0', pitch = '0'] = a.split(':') as [string, string?, string?]; return { name: a.replaceAll(':', '_'), when, yaw: (Number(yaw) * Math.PI) / 180, pitch: (Number(pitch) * Math.PI) / 180 } })
+const asked = flag('--at', 'beside,car,0.6,12,45,sky,fall,91,96,121,150,home').split(',').map((a) => { const [when, yaw = '0', pitch = '0'] = a.split(':') as [string, string?, string?]; return { name: a.replaceAll(':', '_'), when, look: yaw, yaw: ((Number(yaw) || 0) * Math.PI) / 180, pitch: (Number(pitch) * Math.PI) / 180 } })
 
 const moments = new Map<string, BreachAct>(), c = coastersOf(act.level)[coaster]!, fall = c.ride.find((p) => p.m >= c.falls.m)!.t
 let click = -1, off = -1
-const take = (when: string, now: BreachAct): void => { for (const a of asked) if (a.when === when && !moments.has(a.name)) { const p = now.breach.player; moments.set(a.name, { ...now, breach: { ...now.breach, player: { ...p, yaw: p.yaw + a.yaw, pitch: p.pitch + a.pitch } } }) } }
+/** Where a look `at` something goes to: the night's big one, what springs at him, or the hunter nearest to him; null: as asked. */
+const seen = (at: string, now: BreachAct): { readonly x: number; readonly z: number; readonly y: number } | null => {
+  const b = now.breach, { actor } = b.coasters![coaster]!.springs ?? { actor: -1 }, off = (a: { at: { x: number; z: number } }): number => Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z)
+  if (at === 'big') return { ...b.headline.at, y: groundAt(now.level, b.headline.at) + 3.4 }
+  const a = at === 'spring' ? b.actors.find((x) => x.id === actor) : at === 'near' ? b.actors.filter((x) => x.mode !== 'dead' && x.pack !== null && x.kind !== 'compy').sort((x, y) => off(x) - off(y))[0] : undefined
+  return a === undefined ? null : { ...a.at, y: groundAt(now.level, a.at) + (at === 'spring' ? 2.6 : 1) }
+}
+const take = (when: string, now: BreachAct): void => {
+  for (const a of asked) if (a.when === when && !moments.has(a.name)) {
+    const p = now.breach.player, to = seen(a.look, now), by = to === null ? null : { yaw: Math.atan2(-(to.x - p.at.x), -(to.z - p.at.z)), pitch: Math.atan2(to.y - (p.feet ?? 0) - 1.62, Math.hypot(to.x - p.at.x, to.z - p.at.z)) }
+    if (by !== null) console.log(`${a.name}: ${(((Math.atan2(Math.sin(by.yaw - p.yaw), Math.cos(by.yaw - p.yaw))) * 180) / Math.PI).toFixed(0)} degrees to the left, ${((by.pitch * 180) / Math.PI).toFixed(0)} up`)
+    moments.set(a.name, { ...now, breach: { ...now.breach, player: { ...p, yaw: by?.yaw ?? p.yaw + a.yaw, pitch: by?.pitch ?? p.pitch + a.pitch } } })
+  }
+}
 take('beside', act)
 ride(act, { coaster }, ({ now, n, events }) => {
   const b = now.breach, up = b.player.up?.on === 'seat' ? b.player.up : null
-  if (up === null && b.coasters![coaster]!.phase === 'rings' && b.tick - (b.coasters![coaster]!.since as number) > 38) take('car', now)
+  if (up === null && b.coasters![coaster]!.phase === 'rings' && b.tick - (b.coasters![coaster]!.since as number) > 24) take('car', now)
   if (up?.does === 'in' && b.tick - (up.since as number) === 14) take('gate', now)
   for (const e of events) if (e.kind === 'coaster') { if (e.what === 'bar') click = n; if (e.what === 'off') off = n; console.log(`${click < 0 ? '-' : ((n - click) / TICK_HZ).toFixed(1)} s ${e.what}`) }
   if (click >= 0) for (const a of asked) if (/^[\d.]+$/.test(a.when) && n === click + Math.round(Number(a.when) * TICK_HZ)) take(a.when, now)

@@ -2,7 +2,7 @@
  * The front seat of his own coaster by night (R438; src/core/breach/seat.ts) in the night's frame: how his eye goes with the car, his two hands on the bar over his knees, the sky before the largest fall and the second in which nothing is
  * heard at its head. No tricks with the picture but what the front seat by day does (game/areas/rideSeat.ts): he goes with the car's nose and half of its lean, his head his own.
  */
-import type { BreachState } from '../../contract/breach.ts'
+import type { Actor, BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { CoasterNight, CoasterWay } from '../../contract/ownPark.ts'
 import type { EntityView, FirstPersonView, OpeningMoment, SeatPose, Vec3 } from '../../contract/view.ts'
@@ -113,6 +113,14 @@ export function bitesSeen(level: BreachLevel, b: BreachState, all: EntityView[])
   })
 }
 const BITES = { seconds: 1.3, metres: 1.4 } as const
+/** Whether an animal of the night stands or runs in what light his train throws before it. */
+export function inTheTrainsLamps(b: BreachState, a: Actor): boolean {
+  const up = seatOf(b)
+  if (up === null || !ridesIt(b) || a.mode === 'dead' || a.pack === null) return false
+  const x = a.at.x - b.player.at.x, z = a.at.z - b.player.at.z, on = x * exact.sin(up.facing) + z * exact.cos(up.facing), off = exact.hypot2(x, z)
+  return off < TRAIN_LAMPS.metres && on > off * TRAIN_LAMPS.wide
+}
+const TRAIN_LAMPS = { metres: 46, wide: 0.35 } as const
 /** Its eyes: those of the big one that has come back for his train are on him, and mostly they are all he has of it. */
 export const bigWatches = (b: BreachState): boolean => ridesIt(b) && b.headline.hunt?.leg === 'train' && distance(b.headline.at, b.player.at) < BIG_EYES
 const BIG_EYES = 55

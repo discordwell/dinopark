@@ -67,7 +67,7 @@ export const nightHead: LitDef = define('coaster.head', (press, variant) => {
 })
 
 /** His eyes in the car (SEAT_NIGHT.eye) and how steeply under them all of the head stays, a slope; how much smaller it is there, and where its back lies, metres ahead of the car's middle. */
-const LOW = { under: 0.36, back: 0.74, hunter: 0.62, other: 0.6 } as const
+const LOW = { under: 0.29, back: 0.78, hunter: 0.52, other: 0.5 } as const
 /** How a head has to lie for every point of it to be under that slope. */
 function laidLow(root: Group, neck: Group, scale: number): { readonly scale: number; readonly y: number; readonly z: number } {
   const at = new Vector3(), points: (readonly [number, number])[] = []
