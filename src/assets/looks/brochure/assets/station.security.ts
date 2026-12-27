@@ -571,11 +571,9 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certi
       // 578, 612 (two players of three upright ones: "flames"; "not known till I had been there"): one large cartridge on its side: its rim, its case, and its ball with light between. As from afar (frontage.ts).
       const dark = lit ? '#0b171e' : '#161f22', y = 3.9, f = z + .03
       m.panel(dark, -x - .7, y, f, .14, .78)
-      m.panel(dark, -x - .6, y, f, .08, .42)
-      m.panel(dark, -x - .19, y, f, .76, .64)
-      m.quad(dark, [-x + .26, y - .3, f], [-x + .5, y - .26, f], [-x + .5, y + .26, f], [-x + .26, y + .3, f])
-      m.quad(dark, [-x + .5, y - .26, f], [-x + .7, y - .14, f], [-x + .7, y + .14, f], [-x + .5, y + .26, f])
-      m.tri(dark, [-x + .7, y - .14, f], [-x + .8, y, f], [-x + .7, y + .14, f])
+      m.panel(dark, -x - .18, y, f, .78, .64)
+      m.quad(dark, [-x + .28, y - .3, f], [-x + .6, y - .22, f], [-x + .6, y + .22, f], [-x + .28, y + .3, f])
+      m.tri(dark, [-x + .6, y - .22, f], [-x + .82, y, f], [-x + .6, y + .22, f])
       m.surface = aid ? tile.counterSign : tile.leaflet
       m.panel(aid ? SIGN_INK.aid : '#2b3334', x, 3.9, z + .02, 1.8, 1.26)
       m.panel(aid ? CROSS : '#161f22', x, 3.9, z + .03, 1.02, .3)
