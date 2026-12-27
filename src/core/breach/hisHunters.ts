@@ -65,8 +65,8 @@ function filled(places: readonly Place[], come: Coming, his: HisHunters): readon
   // Where he has too few for all of them the pens' are the last to have somebody.
   for (const i of places.map((_, k) => k).sort((a, b) => (alone ? Number(places[a]!.kept === true) - Number(places[b]!.kept === true) : 0) || a - b))
     leads[i] ??= (places[i]!.range === undefined ? null : come.next(undefined, places[i]!.range)) ?? come.next() ?? again.next() ?? (places[i]!.kept !== true && led() < LEAST ? rest.next() : null)
-  /** What nobody is at yet is laid for the largest of his kinds, so that each of his has room there. */
-  const most: PackSpecies = !alone ? his.most : [...his.here, ...his.come.flat(), ...his.back, ...his.again!.rest].some((h) => h.species === 'dilophosaurus') ? 'dilophosaurus' : 'velociraptor'
+  /** What nobody is at yet is laid for the largest of those that are free on this ground, so that each of them has room there. */
+  const most: PackSpecies = !alone ? his.most : leads.some((l, i) => l?.species === 'dilophosaurus' && places[i]!.kept !== true) ? 'dilophosaurus' : 'velociraptor'
   const turn = (i: number): number => (places[i]!.shut ? 2 : leads[i]?.is.name === undefined ? 1 : 0), out: RoadPair[] = []
   for (const i of places.map((_, k) => k).sort((a, b) => turn(a) - turn(b) || a - b)) {
     const lead = leads[i] ?? null, species = lead?.species ?? most, who: (HunterIs | null)[] = [lead?.is ?? null]

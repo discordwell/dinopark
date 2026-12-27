@@ -317,8 +317,8 @@ export const AGAIN = {
   ahead: { least: 55, best: 85, farther: 0.5, gain: 45, road: 180 },
   /** By a road he is on it within so many metres. */
   offRoad: 40,
-  /** Its way keeps so far off him: a metre of it nearer counts for so many more. So many of the best pairs and places are tried by turns, one a second. */
-  wide: 34, dear: 30, tries: 4,
+  /** Its way keeps so far off him: a metre of it nearer counts for so many more. So many of the best pairs and places are tried by turns, one every `sets` seconds, over so many places of the net. */
+  wide: 34, dear: 30, tries: 4, sets: 2, looksFor: 40000,
   /** There it stands so many seconds before it takes up the round. */
   stands: 2,
   /** One that has lost him is wary for so long. */

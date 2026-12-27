@@ -41,7 +41,7 @@ export function stepAgain(level: BreachLevel, given: BreachState): BreachState {
   // After the last siren none of them stays on this ground (R377).
   if (b.tide !== undefined) return b
   if (every(b.tick, A.looks, 7) && b.actors.some((a) => a.gone?.until !== undefined)) b = come(level, b)
-  if (level.prowl?.open !== undefined && every(b.tick, TICK_HZ, 11)) b = goesOn(level, b)
+  if (level.prowl?.open !== undefined && every(b.tick, A.sets * TICK_HZ, 11)) b = goesOn(level, b)
   return b
 }
 
@@ -109,21 +109,23 @@ export function couldGo(level: BreachLevel, b: BreachState): { readonly left: re
   return { left, goes }
 }
 
-/** A calm pair he has left behind sets off for a place ahead of him. One way is looked for in a tick, and each second another where that one had none. */
+/** A calm pair he has left behind sets off for a place ahead of him. One way is looked for at a time, and the next time another where that one had none. */
 function goesOn(level: BreachLevel, b: BreachState): BreachState {
   const { goes } = couldGo(level, b), you = b.player.at
-  const turn = goes[Math.floor((b.tick as number) / TICK_HZ) % Math.max(1, Math.min(A.tries, goes.length))]
+  const turn = goes[Math.floor((b.tick as number) / (A.sets * TICK_HZ)) % Math.max(1, Math.min(A.tries, goes.length))]
   if (turn === undefined) return b
   // Round him, and not by him.
   const by = (p: Vec2): number => (distance(p, you) < A.wide + 3 ? A.dear : 0)
-  const { m, first, round } = turn, at = round.places[0]?.at ?? round.ring[0]!, way = wayBetween(level, HUNTER(first.kind, true), spotOf(level, first), at, PROWLERS.looksFor, by)
+  const { m, first, round } = turn, at = round.places[0]?.at ?? round.ring[0]!, way = wayBetween(level, HUNTER(first.kind, true), spotOf(level, first), at, A.looksFor, by)
   if (way === null || !way.there || offWay(way.at, you) < A.wide) return b
   const quick = Math.max(0, way.metres - PASSES.walksMetres) / PASSES.hurryPace, { stands: _s, sensed: _a, heading: _b, hadYou: _c, senser: _d, gun: _g, ...rest } = m
   const sent: PairMind = {
     ...rest, knows: 'unaware', ...(m.knows === 'unaware' ? {} : { since: b.tick }), on: round.pack, along: nearestAlong(round.ring, at), ...(hasLostHim(m) ? { wary: after(b.tick, A.waryMinutes * 60) } : {}),
     visits: { at, by: after(b.tick, quick + PASSES.walksMetres / PROWLERS.visits.pace + 20), stands: A.stands, hurries: after(b.tick, quick) },
   }
-  return { ...b, prowl: b.prowl!.map((x) => (x.pack === m.pack ? sent : x)) }
+  // The way that was found is the one they take, both of them: looked for again from where each stands it led by him, or came to its end in a cutting (`PROWLERS.looksFor`).
+  const goes_ = b.actors.map((a): Actor => (a.pack !== m.pack || a.mode === 'dead' ? a : { ...a, prowl: { does: 'walks', since: b.tick, way: [...way.at, at] } }))
+  return { ...b, actors: goes_, prowl: b.prowl!.map((x) => (x.pack === m.pack ? sent : x)) }
 }
 
 /** Whether it has been after him tonight, and he got away. */
