@@ -10,6 +10,7 @@
  */
 import type { Actor, PlayerState } from '../../../contract/breach.ts'
 import type { Tick } from '../../../contract/ids.ts'
+import type { HandsState } from '../../../contract/ownHands.ts'
 import type { MadeSound, PairMind } from '../../../contract/prowl.ts'
 import { BANG, KNOWS_HIM as K } from '../../data/prowl.ts'
 import { TICK_HZ } from '../../data/scale.ts'
@@ -34,8 +35,10 @@ export const knowsHim = (m: Pick<PairMind, 'his'>, need: number = K.times): bool
 export const takesHim = (m: PairMind, player: Pick<PlayerState, 'stance' | 'jeep'>, need: number = K.times): 'greets' | 'letsBe' | null =>
   !knowsHim(m, need) || player.stance === 'sprint' || player.jeep !== undefined ? null : m.his?.met === undefined ? 'greets' : 'letsBe'
 
-/** How many bangs that hit nobody it has had near it of late. */
-export const bangsOf = (m: Pick<PairMind, 'his'>, tick: Tick): number => (m.his?.bangs !== undefined && tick - m.his.bangs.at <= BANG.tires * TICK_HZ ? m.his.bangs.n : 0)
+/** How many shots that hit nobody he has fired of late. */
+export const bangsNow = (h: Pick<HandsState, 'bangs'> | undefined, tick: Tick): number => (h?.bangs !== undefined && tick - h.bangs.at <= BANG.tires * TICK_HZ ? h.bangs.n : 0)
+/** Whether it is off, or back, from a bang. */
+export const banged = (m: Pick<PairMind, 'his' | 'ends'>, tick: Tick): boolean => m.ends?.how === 'flees' && m.his?.bang !== undefined && tick - m.his.bang <= 30 * TICK_HZ
 /** Whether his shot goes by close to one of them, from where he looks. */
 const goesBy = (you: PlayerState, a: Actor): boolean => {
   const d = sub(a.at, you.at), f = { x: -exact.sin(you.yaw), z: -exact.cos(you.yaw) }, along = d.x * f.x + d.z * f.z, M = BANG.misses
@@ -46,8 +49,8 @@ const goesBy = (you: PlayerState, a: Actor): boolean => {
 export function kept(was: PairMind, now: PairMind, pair: readonly Actor[], player: PlayerState, loud: MadeSound | undefined, tick: Tick, hits = false): PairMind {
   if (!K.on) return now
   const his = now.his ?? NONE, put = (to: His): PairMind => (to === his ? now : { ...now, his: to }), off = loud?.kind !== 'shot' ? Infinity : Math.min(...pair.map((a) => distance(a.at, loud.at)))
-  const bangs = off <= BANG.metres ? { bangs: { n: bangsOf(was, tick) + 1, at: tick } } : his.bangs === undefined ? {} : { bangs: his.bangs }
-  if (loud?.kind === 'shot' && off <= loud.metres) return put({ times: 0, ...bangs, ...(his.hurt === true || hits || pair.some((a) => goesBy(player, a)) ? { hurt: true as const } : {}) })
+  const bang = loud?.kind === 'shot' && now.knows === 'ending' && now.ends?.how === 'flees' && now.ends.since === tick ? { bang: tick } : his.bang === undefined ? {} : { bang: his.bang }
+  if (loud?.kind === 'shot' && off <= loud.metres) return put({ times: 0, ...bang, ...(his.hurt === true || hits || pair.some((a) => goesBy(player, a)) ? { hurt: true as const } : {}) })
   if (his.hurt === true) return now
   if (now.knows === 'ending' && now.ends?.how === 'greets' && his.met === undefined) return put({ ...without(his), met: tick })
   // After him, and it has given him up.

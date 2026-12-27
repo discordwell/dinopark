@@ -42,6 +42,7 @@ import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/party.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { stepFirstTimes } from '../breach/firstTimes.ts'
+import { bangsNow } from '../breach/animals/knowsHim.ts'
 import { phoneSpeaks, pipeAnswers, stepMenHeard } from '../breach/menHeard.ts'
 import { lifts } from '../breach/phone.ts'
 import { stepStirs } from '../breach/stirs.ts'
@@ -338,7 +339,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(b.prowl !== undefined && haveSeenIt(b) ? { wary: true as const } : {}),
     ...((learned) => (learned === undefined ? {} : { learned }))(level.prowl === undefined ? undefined : learnedOf(level, b, (at) => inTheLight(level, act.park, b, { ...at, y: at.y + 1 }, b.tick))),
     ...(act.journey === undefined ? {} : { area: act.journey.seen.length }),
-    ...(b.hands !== undefined && b.hands.hurtOne !== true && b.armed ? { quiet: true as const } : {}),
+    ...(b.hands !== undefined && b.hands.hurtOne !== true && b.armed ? { quiet: true as const } : {}), ...(bangsNow(b.hands, b.tick) > 0 ? { bangs: bangsNow(b.hands, b.tick) } : {}),
     ...(b.prowl === undefined ? {} : { prowl: b.prowl, trail: b.trail, sounds: [...drowned(soundsOf(level, before, player, b.rooms?.acts ?? [], events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }), trains, player.at), ...hornHeard(events), ...jeepHeard(events)] }),
     ...(b.cables === undefined ? {} : { hums: humsOf(level, b)! }),
     ...(trains === undefined ? {} : { trains }),
@@ -395,6 +396,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (fell > 0) b = { ...b, hands: taught(b.hands!, fell, b.tick) }
   // R401: and that he has hurt one is known of him, not that he has fired.
   if ((shotHit !== null || shotBigOne) && b.hands !== undefined && b.hands.hurtOne !== true) b = { ...b, hands: { ...b.hands, hurtOne: true } }
+  else if (shotFrom !== null && shotHit === null && !shotBigOne && b.hands !== undefined) b = { ...b, hands: { ...b.hands, bangs: { n: bangsNow(b.hands, b.tick) + 1, at: b.tick } } }
   // R351: the glass he is in, and what it has taken; one that goes is heard about the park.
   if (b.glass !== undefined) {
     const from = events.length

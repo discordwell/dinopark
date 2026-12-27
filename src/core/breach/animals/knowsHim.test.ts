@@ -84,7 +84,7 @@ describe('a pair that finds one who has never fired', () => {
     const shot = (metres: number, hits: boolean, you: Partial<BreachState['player']>) => kept(m, m, two, { ...b.player, ...you }, { kind: 'shot', at: b.player.at, metres }, b.tick, hits).his, past = { yaw: yawOf(b.player.at, at), pitch: 0 }, sky = { ...past, pitch: 1.2 }, away = { yaw: past.yaw + Math.PI, pitch: 0 }
     expect(shot(60, true, sky)?.hurt).toBe(true)
     expect(shot(60, false, past)?.hurt, 'meant for it').toBe(true)
-    for (const you of [sky, away]) expect(shot(60, false, you)).toEqual({ times: 0, bangs: { n: 1, at: b.tick } })
+    for (const you of [sky, away]) expect(shot(60, false, you)).toEqual({ times: 0 })
     expect(shot(4, true, sky)?.hurt, 'out of its hearing').toBeUndefined()
     // Later the same night it may know him all the same.
     expect(knowsHim({ his: { ...shot(60, false, sky)!, times: KNOWS_HIM.times } })).toBe(true)
@@ -92,7 +92,7 @@ describe('a pair that finds one who has never fired', () => {
   it('a shot at the sky sends off a pair that comes for him; the next one soon after not so far; and the third it is used to', () => {
     /** Bangs so far of late, and the pair on its way to him: how far off it is six seconds after he fires up. */
     const fires = (n: number): { readonly far: number; readonly ends: string | undefined } => {
-      const from = before(), b = from.breach, coming: BreachAct = { ...from, breach: { ...b, armed: true, prowl: b.prowl!.map((m): PairMind => (m.pack !== pack ? m : { ...m, knows: 'coming', since: b.tick, sure: 1, hadYou: b.tick, sensed: spot(b.player.at), senser: b.actors.find((a) => a.pack === pack)!.id, ...(n === 0 ? {} : { his: { times: 0, bangs: { n, at: b.tick } } }) })) } }
+      const from = before(), b = from.breach, coming: BreachAct = { ...from, breach: { ...b, armed: true, hands: { ...b.hands!, ...(n === 0 ? {} : { bangs: { n, at: b.tick } }) }, prowl: b.prowl!.map((m): PairMind => (m.pack !== pack ? m : { ...m, knows: 'coming', since: b.tick, sure: 1, hadYou: b.tick, sensed: spot(b.player.at), senser: b.actors.find((a) => a.pack === pack)!.id })) } }
       let act = play(coming, 0.1, () => ({ pitchDelta: 0.5 })).act, fired = false
       for (let i = 0; i < 40 && !fired; i++) { const s = stepNight(act, { ...IDLE_INPUT, fire: i % 4 < 2 }); act = s.act; fired = s.events.some((e) => e.kind === 'shot') }
       expect(fired).toBe(true)

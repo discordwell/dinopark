@@ -34,7 +34,7 @@ import { aloft } from '../aloft.ts'
 import { overTheSide } from '../cabin.ts'
 import { hearsFar, onHigh } from '../train.ts'
 import { followTrains, runOn } from './alongside.ts'
-import { bangsOf, kept, knowsHim, needs, takesHim } from './knowsHim.ts'
+import { banged, kept, knowsHim, needs, takesHim } from './knowsHim.ts'
 import { endOn, fleesFrom, goesBackTo, greets, lastEnd, leavesOff, ownWay, thinkEnds, type EndNow } from './ends.ts'
 import { temperOf } from './temper.ts'
 import { followCables, followOn } from './follows.ts'
@@ -308,11 +308,11 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   // R401: a bang near by that hits nobody, and it is off, whatever it was about; those that know his gun know better (learned.ts), and what is kept in a pen has nowhere to go.
   if (now.loud?.kind === 'shot' && !now.hits && pen === null && !asleepIn && learned === undefined && (m.knows === 'coming' || m.knows === 'searching' || m.knows === 'curious' || (m.knows === 'ending' && m.ends!.how !== 'flees'))
     && !pair.some((a) => a.mode === 'leap') && pair.some((a) => distance(a.at, now.loud!.at) <= BANG.metres)) {
-    const far = BANG.runs[bangsOf(m, tick)], off = far === undefined ? null : fleesFrom(level, calmed(m), endNow(undefined), spot(now.loud.at), far)
+    const far = BANG.runs[input.bangs ?? 0], off = far === undefined ? null : fleesFrom(level, calmed(m), endNow(undefined), spot(now.loud.at), far)
     if (off !== null) return off
   }
   // And it runs till it is there, whatever it sees of him on the way.
-  if (m.knows === 'ending' && m.ends!.how === 'flees' && m.ends!.leg === 0 && bangsOf(m, tick) > 0 && (tick as number) - (m.ends!.since as number) < ticks(BANG.holds)) return thinkEnds(level, m, endNow(m.ends!.lead)) ?? { ...calmed(m), knows: 'givingUp', since: tick }
+  if (m.knows === 'ending' && m.ends!.how === 'flees' && m.ends!.leg === 0 && banged(m, tick) && (tick as number) - (m.ends!.since as number) < ticks(BANG.holds)) return thinkEnds(level, m, endNow(m.ends!.lead)) ?? { ...calmed(m), knows: 'givingUp', since: tick }
   // R386: once it has run off, a pair goes its own way (temper.ts); it bites nobody till those seconds are over all the same.
   // Done with it, it is off as the kind that leaves is: left where that ended, a dozen metres from him, it was on him again as soon as it minded him (2026-12-26: nights begun again on the roads, 1 in 23 and then 8 in 24).
   if (letBe && m.knows === 'ending') return thinkEnds(level, m, endNow(m.ends!.lead)) ?? (m.ends!.how === 'flees' || m.ends!.how === 'greets' ? null : fleesFrom(level, calmed(m), endNow(m.ends!.lead), here)) ?? { ...calmed(m), knows: 'givingUp', since: tick }
@@ -473,7 +473,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
       }
       if (calling) return at
       // R401: from a bang it is back to see, every second time.
-      if (m.knows === 'ending') return thinkEnds(level, at, endNow(m.ends!.lead)) ?? (m.ends!.how === 'flees' && bangsOf(m, tick) > 0 && ((m.pack as number) + bangsOf(m, tick)) % 2 === 0 ? searching(tick, calmed(m), m.ends!.from, pair, events) : null) ?? (m.ends!.how === 'waits' || m.ends!.how === 'circles' ? fleesFrom(level, calmed(m), endNow(m.ends!.lead), here) : null) ?? { ...calmed(m), knows: 'givingUp', since: tick, ...(m.gun === undefined ? {} : { gun: m.gun }) }
+      if (m.knows === 'ending') return thinkEnds(level, at, endNow(m.ends!.lead)) ?? (banged(m, tick) && ((m.pack as number) + (input.bangs ?? 0)) % 2 === 0 ? searching(tick, calmed(m), m.ends!.from, pair, events) : null) ?? (m.ends!.how === 'waits' || m.ends!.how === 'circles' ? fleesFrom(level, calmed(m), endNow(m.ends!.lead), here) : null) ?? { ...calmed(m), knows: 'givingUp', since: tick, ...(m.gun === undefined ? {} : { gun: m.gun }) }
       if (at.up === true && liesAgain(round) && pair.every((a) => distance(a.at, homeSpot(level, round, a, tick)) <= 1.5)) {
         const { up: _up, ...lies } = at
         return { ...lies, knows: 'unaware', since: tick, lay: tick }

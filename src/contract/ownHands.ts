@@ -151,6 +151,8 @@ export interface HandsState {
   readonly fellAt?: Tick
   /** R401: a shot of his has hit an animal tonight. Absent: none has. */
   readonly hurtOne?: true
+  /** R401: how many shots of his that hit nobody have gone off of late, and when the last did (data/prowl.ts `BANG`): all that hunt him have heard them, one by one or from one another. Absent: none. */
+  readonly bangs?: { readonly n: number; readonly at: Tick }
   /** The last taking: when, what. Absent: none. */
   readonly took?: { readonly tick: Tick; readonly what: LooseRounds['what']; readonly rounds: number }
 }

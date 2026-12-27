@@ -1174,6 +1174,8 @@ export interface AnimalTickInput {
   readonly learned?: Learned
   /** R375: something of theirs has fallen to his gun lately (animals/ducks.ts). */
   readonly wary?: true
+  /** R401: how many shots that hit nobody he has fired of late, before this tick. Absent: none. */
+  readonly bangs?: number
   /** R372: which area of the night this is, the first 1; on a road the one he comes from. Absent: a night on one park. */
   readonly area?: number
   /** 266 (animals/knowsHim.ts): he carries a gun and has hurt nothing with it all night (R401: that it has spoken is no matter). Absent: he has, or it is no night with his own hands. */
