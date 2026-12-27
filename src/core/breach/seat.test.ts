@@ -18,7 +18,8 @@ import { atTheDoor } from '../testing/cut.ts'
 import { headed } from '../testing/ownZoo.ts'
 import { looksFrom } from '../view/seatView.ts'
 import { viewOf } from '../view/screen.ts'
-import { coasterWayOf, onPlan, onRails } from './coasters.ts'
+import { cellCentreWorld, cellOfWorld } from '../ids.ts'
+import { coasterWayOf, onPlan, onRails, withoutRocks } from './coasters.ts'
 import { withOneNight } from './oneNight.ts'
 import { feetOf } from '../ground/world.ts'
 import { besideCar, gunwaleOf, ridesIt } from './seat.ts'
@@ -157,6 +158,32 @@ test('where something stands in his way tonight the bar stays shut and his hand 
   expect(solidsInHisWay(level, c)).toEqual([])
   const at = onRails(c, c.long / 2), post: Collider = { id: 'test:post', shape: { kind: 'circle', center: { x: at.x, z: at.z }, radius: 0.5 }, blocksMove: true, blocksSight: true, band: { from: at.y, to: at.y + 2 } }
   expect(solidsInHisWay({ ...level, geometry: { ...level.geometry, colliders: [...level.geometry.colliders, post] } }, c).map((w) => w.what)).toEqual(['test:post'])
+}, 60_000)
+
+test('no bent stands with its feet to either side of rails that pass lower: its braces would be before his face; and no leg where the rails lie lower than its foot', () => {
+  const looped = playRunning(7, 'follower', { days: 16, leaves: true, lines: 'good', coasters: 'good' }).run.park, nights = [level, withOneNight(atTheDoor(nightOf(looped, 7 as Seed).act)).level]
+  let two = 0
+  for (const own of nights.flatMap((l) => l.own!.coasters!)) for (const q of own.bents) {
+    const top = onRails(own, q.m).y, [a, b] = q.feet as readonly [Vec2, Vec2 | undefined]
+    expect(top + K.rider.from).toBeGreaterThan(q.ground + K.foot.high)
+    if (b === undefined) continue
+    two++
+    for (const [i, p] of own.path.entries()) {
+      const n = own.path[(i + 1) % own.path.length]!, off = Math.min(Math.abs(p.m - q.m), own.long - Math.abs(p.m - q.m)), d = { x: b.x - a.x, z: b.z - a.z }, e = { x: n.x - p.x, z: n.z - p.z }, det = d.x * e.z - d.z * e.x
+      if (off < 8 || p.y > top - 0.3 || Math.abs(det) < 1e-9) continue
+      const t = ((p.x - a.x) * e.z - (p.z - a.z) * e.x) / det, u = ((p.x - a.x) * d.z - (p.z - a.z) * d.x) / det
+      expect(t >= 0 && t <= 1 && u >= 0 && u <= 1, `the bent at ${q.m.toFixed(0)} m stands over ${p.m.toFixed(0)} m`).toBe(false)
+    }
+  }
+  expect(two).toBeGreaterThan(10)
+}, 120_000)
+
+test('a rock that by day was lower than his rails and by night is higher is not there', () => {
+  const on = onRails(c, c.long / 2), at = cellOfWorld({ x: on.x, z: on.z }, level.cellWorldMetres)!, far = level.grid.findIndex((_, k) => level.own!.coasters!.every((o) => o.path.every((p) => distance(cellCentreWorld(k as never, level.cellWorldMetres), p) > 30)))
+  const rock = (cell: number) => ({ key: `crag${cell}`, what: 'crag', cells: [cell] }), solid = (cell: number) => ({ id: `stand:crag${cell}` })
+  const act = { ...night, park: { ...night.park, stands: [rock(at), rock(far)] }, level: { ...level, geometry: { ...level.geometry, colliders: [solid(at), solid(far)] } } } as unknown as BreachAct, left = withoutRocks(act)
+  expect(left.park.stands!.map((x) => x.key)).toEqual([`crag${far}`])
+  expect(left.level.geometry.colliders.map((x) => x.id)).toEqual([`stand:crag${far}`])
 }, 60_000)
 
 test('with more trains than one they follow him round, no one runs into another, and all stand as they stood', () => {
