@@ -60,6 +60,10 @@ export interface Habits {
   readonly orders?: boolean
   /** The areas in the order he buys them, before the cheapest. */
   readonly order?: readonly HeartId[]
+  /** A person's pace: no more than so many clicks a day. */
+  readonly aDay?: number
+  /** From this day on he saves for the town: nothing dearer than a few millions, but for what is asked by letter, and what he owes is paid back first. */
+  readonly saves?: number
 }
 export const ISLE_PLAYERS: readonly IslePlayer[] = ['sensible', 'zookeeper', 'hasty']
 
@@ -281,8 +285,21 @@ function forWish(isle: Isle, area: Area, wish: WishId, rng: Rng, tries: number):
 export function nextClick(isle: Isle, player: IslePlayer, breeds: Breeds = 'none', habits: Habits = {}): AreaAct | null {
   H = habits
   if (isle.day === 0 && isle.areas.length === 1 && isle.areas[0]!.site.pens.length === 0) rideFound.clear()
+  if (H.aDay !== undefined) {
+    if (clicked.seed !== isle.seed || clicked.day !== isle.day) clicked = { seed: isle.seed, day: isle.day, n: 0 }
+    if (clicked.n >= H.aDay) return null
+  }
+  const act = nextOf(isle, player, breeds)
+  if (act) clicked = { ...clicked, n: clicked.n + 1 }
+  return act
+}
+let clicked = { seed: -1, day: -1, n: 0 }
+/** $M he still spends at one click while he saves. */
+const SMALL_CHANGE = 4
+function nextOf(isle: Isle, player: IslePlayer, breeds: Breeds): AreaAct | null {
   const said = H.parties === false ? null : partyClick(isle)
   if (said) return said
+  if (H.saves !== undefined && isle.day >= H.saves) return isle.loanM > 0 && isle.cashM > LOAN.stepM + IDLE ? { do: 'loan', take: false } : choose({ ...isle, cashM: Math.min(isle.cashM, SMALL_CHANGE) }, player)
   if (H.loan === 'all' && isle.loanM + LOAN.stepM <= loanMostM(isle)) return { do: 'loan', take: true }
   if (H.orders) { const a = orderClick(isle); if (a) return a }
   if (H.loan === 'never') return choose(isle, player)

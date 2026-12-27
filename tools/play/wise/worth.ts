@@ -30,7 +30,7 @@ const mid = (xs: readonly number[]): number => { const s = [...xs].sort((a, b) =
 const mean = (xs: readonly number[]): number => xs.reduce((n, x) => n + x, 0) / Math.max(1, xs.length)
 
 if (who === 'table') {
-  const [was, is] = args.map((f) => readFileSync(f, 'utf8').trim().split('\n').map((l) => JSON.parse(l) as Row))
+  const [was, is] = args.map((f) => readFileSync(f, 'utf8').trim().split('\n').filter((l) => l).map((l) => JSON.parse(l) as Row))
   for (const way of new Set(was!.map((r) => r.way))) {
     const [a, b] = [was!, is ?? []].map((rows) => rows.filter((r) => r.way === way)) as [Row[], Row[]], both = (f: (rows: Row[]) => string): string => `${f(a)} -> ${b.length ? f(b) : '-'}`
     console.log(`\n${way}: ${a.length} -> ${b.length} islands`)
