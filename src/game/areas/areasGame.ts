@@ -672,7 +672,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         }
         // Whoever got away leaves its pen empty (R331): nobody new has it.
         const by = broughtBy(huntToday(r.isle))
-        line$ = { who: null, text: BACK_HOME(result, () => null, by), since: clock, until: clock + FB_VIEW.reactSeconds * (by.length ? 2.1 : 1.6) }
+        line$ = { who: null, text: BACK_HOME(result, by), since: clock, until: clock + FB_VIEW.reactSeconds * (by.length ? 2.1 : 1.6) }
         for (const a of result.animals) tipped.delete(a.name)
         const at = middleOf(area, result.pen) ?? emptyMid(area, result.pen)
         if (at) float(at, moneyDelta(-result.billM), false)

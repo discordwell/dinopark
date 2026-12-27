@@ -234,7 +234,7 @@ export function playWay(seed: number, name: string, how: How, seen?: (run: Run) 
     return ok
   }
   while (run.park.day < 60 && run.stage !== 'moved' && !run.cut) {
-    if (run.escape && !runs(run)) { const result = playedBy(run, run.escape, how.desk ?? 'good'); escapes.push(result); put({ tick: run.tick, kind: 'result', result }); quiet = run.tick; continue }
+    if (run.escape && !runs(run)) { const result = playedBy(run, run.escape, how.desk ?? 'good'); escapes.push(result); put({ tick: run.tick, kind: 'result', result }); continue }
     if (run.sealed && how.post !== 'waits' && !(how.post === 'last' && run.sealed.round === ENDS_AT)) put({ tick: run.tick, kind: 'open' })
     if (news.tick < 0 && run.stage === 'closing') { news.tick = run.tick; news.cash = cashOf(run); news.guests = run.past.at(-1)?.guests ?? 0; news.pens = run.park.pens.length }
     if (run.tick >= due && !run.escape) {

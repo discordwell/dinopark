@@ -3,6 +3,7 @@
  * into a house if one is near; those who have only heard of it get clear, hide or stand stock still. Told to clear a place they walk out
  * of it or to the nearest door, and every house is a door (D402, 2026-12-27: only the area's own way in had counted, two minutes off).
  */
+import { MANEATER } from '../data/breaks.ts'
 import { CLEAR, CONTROL_TICKS, GUESTS, QUIET, ticks } from '../data/control.ts'
 import { cos, sin } from '../geom/exactMath.ts'
 import { along, cellMiddle, clear, far, footing, inSite, lengthOf, paceOn, standable, toward, wayTo, type Shun, type Spot } from './ground.ts'
@@ -68,7 +69,7 @@ export function guest(e: Escape, g: Guest): void {
   if (g.mood === 'run') {
     if (e.tick >= g.screamAt) { e.events.push({ kind: 'scream', at: g.at }); g.screamAt = e.tick + ticks(2 + e.rng.next() * 2.4) }
     if (e.tick >= g.until) { g.mood = 'clear'; g.way = [] } else if (!g.way.length) flee(e, g, g.place)
-  } else if (called && g.mood !== 'go' && e.tick - e.cleared[ring]!.tick > (g.id * 7) % 16) { g.mood = 'go'; g.way = []; g.until = 0 }
+  } else if (called && g.mood !== 'go' && e.tick - e.cleared[ring]!.tick > (g.id * 7) % 16 + (g.thrill ? ticks(MANEATER.rail.lateSeconds) : 0)) { g.mood = 'go'; g.way = []; g.until = 0 }
   if (g.mood === 'go' && !g.way.length && e.tick >= g.until) {
     if (!called) { g.mood = 'stroll'; g.place = g.at; g.until = e.tick + ticks(3) } else {
       const out = wayOut(e, g, e.cleared[ring]!.at)
@@ -77,7 +78,9 @@ export function guest(e: Escape, g: Guest): void {
       else g.until = e.tick + ticks(1.5)
     }
   }
-  if (!called && turn && g.mood !== 'run' && g.mood !== 'go') heeds(e, g)
+  if (!called && turn && !g.thrill && g.mood !== 'run' && g.mood !== 'go') heeds(e, g)
+  // They shout at it while it is in sight.
+  if (g.thrill && g.mood !== 'run' && e.tick >= g.screamAt && e.beasts.some((b) => loose(b) && far(b.at, g.at) < 70)) { e.events.push({ kind: 'shout', at: g.at }); g.screamAt = e.tick + ticks(1.5 + e.rng.next() * 3) }
   if (g.mood === 'clear' && !g.way.length) { g.mood = 'stroll'; g.place = g.at; g.until = e.tick + ticks(3) }
   if (g.mood === 'stroll' && !called) strolls(e, g)
   if (!g.way.length) return
@@ -91,7 +94,7 @@ export function guest(e: Escape, g: Guest): void {
 
 /** Whether he runs from it: from what hunts as soon as he sees it, from a quiet one only as it comes at him. */
 function frightens(e: Escape, b: Beast, g: Guest): boolean {
-  const metres = hunts(b) ? GUESTS.sees * (b.wild.large ? 1.3 : 1) : b.mood === 'bolt' ? GUESTS.dodges : 0
+  const metres = hunts(b) ? (g.thrill ? MANEATER.rail.seesM : GUESTS.sees * (b.wild.large ? 1.3 : 1)) : b.mood === 'bolt' ? GUESTS.dodges : 0
   return metres > 0 && sees(e, g.at, b.at, metres)
 }
 

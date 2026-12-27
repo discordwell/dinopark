@@ -35,6 +35,7 @@ import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
 import type { More } from '../running/advice.ts'
 import { nextNow } from '../running/escapes.ts'
 import { restless } from '../running/unrest.ts'
+import { MANEATER_DANGER, MANEATER_TAG } from './controlWords.ts'
 import { UNREST } from '../data/breaks.ts'
 import { nextBill } from '../running/keepers.ts'
 import { askOf } from '../running/rounds.ts'
@@ -187,7 +188,7 @@ export function calendarOf(run: Run, behind = 3, ahead = 3): CalendarDay[] {
 
 // ---------------------------------------------------------------- better or worse, and why
 
-export type WhyKind = 'cabins' | 'trains' | 'new' | 'again' | 'fed' | 'clear' | 'tower' | 'hungry' | 'works' | 'gone' | 'hurt' | 'calm' | 'star' | 'goodbye' | 'lamps' | GaveUp
+export type WhyKind = 'cabins' | 'trains' | 'new' | 'again' | 'fed' | 'clear' | 'tower' | 'hungry' | 'works' | 'gone' | 'hurt' | 'calm' | 'led' | 'star' | 'goodbye' | 'lamps' | GaveUp
 
 export interface Why {
   /** Guests so far today less yesterday's by this hour; null on the first day, and until the morning has shown which way it goes. */
@@ -231,7 +232,7 @@ export function whyToday(run: Run): Why {
   const all = sightsOf(park).reduce((n, s) => n + s.guests, 0)
   // What is said of the last escape, against everything the zoo draws.
   const talk = talkNow(run) - 1
-  if (run.talk && Math.abs(talk) > 0.01) put(run.talk.pen, talk < 0 ? 'hurt' : 'calm', talk * all)
+  if (run.talk && Math.abs(talk) > 0.01) put(run.talk.pen, talk < 0 ? 'hurt' : run.talk.led ? 'led' : 'calm', talk * all)
   // The closing year's own reasons, each for the whole zoo.
   const tonight = eveningNow(run)
   if (tonight && (ahead ?? 0) >= 0) return { ahead, pen: tonight.pen, kind: 'lamps', text: WHY_LINE.lamps(tonight.name) }
@@ -239,7 +240,7 @@ export function whyToday(run: Run): Why {
   if (staysOn(run) < 1) return { ahead, pen: null, kind: null, text: LEAVING }
   for (const s of sightsOf(park)) if (fameOf(run, s.pen) > 1) put(s.pen, 'star', s.guests * (fameOf(run, s.pen) - 1))
   const found = top as { pen: number; kind: WhyKind; by: number } | null
-  return { ahead, pen: found?.pen ?? null, kind: found?.kind ?? null, text: found ? found.kind === 'hurt' ? TALK_OF(run.talk!) : WHY_LINE[found.kind](found.kind === 'calm' ? run.talk!.name : nameOf(park, found.pen) || 'A pen', found.kind === 'far' ? wayTo(park, found.pen).length : undefined) : '' }
+  return { ahead, pen: found?.pen ?? null, kind: found?.kind ?? null, text: found ? found.kind === 'hurt' ? TALK_OF(run.talk!, -talk) : WHY_LINE[found.kind](found.kind === 'calm' || found.kind === 'led' ? run.talk!.name : nameOf(park, found.pen) || 'A pen', found.kind === 'far' ? wayTo(park, found.pen).length : undefined) : '' }
 }
 
 /** The advisor's line when the stars promise the ask and the walk keeps it from coming: null when it comes. */
@@ -251,7 +252,7 @@ export function shortOf(run: Run, more: More | null): string | null {
     // Twice in one game the pens promised 440, 434 and 436 came, and he said "That should do" to the last (played by hand, 2026-12-23).
     const by = expected(run), why = whyToday(run)
     // While they talk of the hurt it is known in the morning already: "That should do", and 719 of 1040 came (played by hand, 2026-12-23).
-    if (run.talk && talkNow(run) < 0.99 && by < ask) return SHORT_TODAY(by, ask, TALK_OF(run.talk), ofDay(run.tick) >= GATE_TO)
+    if (run.talk && talkNow(run) < 0.99 && by < ask) return SHORT_TODAY(by, ask, TALK_OF(run.talk, 1 - talkNow(run)), ofDay(run.tick) >= GATE_TO)
     return ofDay(run.tick) > (GATE_FROM + GATE_TO) / 2 && by < ask ? SHORT_TODAY(by, ask, why.kind !== null && HOLDS_BACK.has(why.kind) ? why.text : '', ofDay(run.tick) >= GATE_TO) : null
   }
   if (more) return SHORT_DRAW(draws, ask, WOULD_BRING(animalName(more.species).toLowerCase(), Math.round(more.gain)))
@@ -324,6 +325,7 @@ export function guestSays(run: Run, p: Party): Says {
     const kind = penById(park, p.pen)?.species
     if (s?.lack === 'bowl') return { icon: 'bowl', text: GUEST_SAYS.hungry(name(p.pen)) }
     if (s?.lack === 'eye') return { icon: 'eye', text: GUEST_SAYS.works }
+    if (p.thrill) return { icon: 'heart', text: GUEST_SAYS.thrilled(name(p.pen)) }
     const dressed = p.id % 2 ? cornerSays(cornersOf(park), p.at, p.id >> 1, (q) => q.name) : null
     if (dressed) return { icon: 'flower', text: dressed }
     if (s && s.nth > 1 && kind) return { icon: 'same', text: GUEST_SAYS.same(animalName(kind).toLowerCase()) }
@@ -340,7 +342,7 @@ export function guestSays(run: Run, p: Party): Says {
   }
   const dressed = p.doing === 'walk' ? cornerSays(cornersOf(park), p.at, p.id, (q) => q.name) : null
   if (dressed) return { icon: 'flower', text: dressed }
-  return p.pen === p.came && !p.answered ? { icon: 'walk', text: GUEST_SAYS.came(name(p.pen)) } : { icon: 'walk', text: GUEST_SAYS.next(name(p.pen)) }
+  return p.pen === p.came && !p.answered ? { icon: 'walk', text: (p.thrill ? GUEST_SAYS.thrill : GUEST_SAYS.came)(name(p.pen)) } : { icon: 'walk', text: GUEST_SAYS.next(name(p.pen)) }
 }
 
 /** The animal a rider's cabin is over or beside at this tick, by name; '' between them. */
@@ -696,7 +698,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     // In the zoo from the morning on on which they asked; on the island from the first day.
     ...(here.length && (run.carers || run.offers) ? { carer: ((by) => ({ who: by ? p.carer! : null, name: by?.name ?? '', text: well || !by ? '' : by.text, of: here }))(carerSays(run, p)) } : {}),
     moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare, furnish: railOffer(run.park, pen, cash, elsewhere),
-    ...(well || kin.length ? { notes: [...(kin.length ? [{ good: true, text: KIN.sees(namesOf(kin)) }] : []), ...(well ? [{ good: null, text: well }] : [])] } : {}),
+    ...(well || kin.length || p.killed ? { notes: [...(p.killed ? [{ good: false, text: `${MANEATER_TAG(p.killed.people)}. ${MANEATER_DANGER}.` }] : []), ...(kin.length ? [{ good: true, text: KIN.sees(namesOf(kin)) }] : []), ...(well ? [{ good: null, text: well }] : [])] } : {}),
   }
 }
 

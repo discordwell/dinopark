@@ -74,6 +74,8 @@ export interface Party {
   pen: number
   /** The pen it came for. */
   readonly came: number
+  /** It came for the Maneater there and for nothing else (R451), and pays for it. */
+  readonly thrill?: true | undefined
   /** While it looks at one on its way: the pen it goes on to. */
   theirs?: number | undefined
   /** Whether it has had, or missed, what it came for. */
@@ -203,9 +205,10 @@ export interface Talk {
   /** The animal it is about: its pen, and the name it had. */
   readonly pen: number
   readonly name: string
-  /** How many guests it hurt; or it was the island's big night. */
+  /** How many guests it killed; or it was the island's big night; or all of them walked home behind their keepers. */
   readonly hurt?: number
   readonly night?: true
+  readonly led?: true
 }
 
 /** What one month of the closing year offers (offers.ts). */
@@ -376,6 +379,8 @@ export interface Run {
   nextParty: number
   /** Guests the draw owes the gate, a fraction of a party among them. */
   owed: number
+  /** The same of those who come for a Maneater alone (R451). */
+  thrills: number
   readonly draw: Map<number, Draw>
   /** Pens shut until a tick. */
   readonly shut: Map<number, number>

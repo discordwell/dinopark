@@ -20,6 +20,7 @@ import { ridesChanged, rideTick } from '../running/ride.ts'
 import { keepersTick } from '../running/keepers.ts'
 import { doorOf, penById } from '../frontback/park.ts'
 import { emptyDay, spend, type Run } from '../running/state.ts'
+import { maneatersOf, thrillFor } from '../running/weight.ts'
 import { areaAct, type AreaAct, type AreaOutcome } from './acts.ts'
 import { asksNow } from './ask.ts'
 import { bigComes, bigSettled, morningAfterBig } from './bigOne.ts'
@@ -108,10 +109,17 @@ function walked(r: IsleRun): void {
 }
 export const walkOf = (r: IsleRun, area: HeartId): Run | undefined => r.walks.get(area)?.run
 
+/** Those on the island now who came for a Maneater and nothing else (R451), of all of them; whatever weighs on the rest does not keep them away. */
+const thrillsOn = (isle: Isle, read: IsleReading): number => Math.min(isle.guests, read.guests * thrillFor(isle.areas.reduce((n, a) => n + maneatersOf(a.site).length, 0)))
+/** And of these, those who are there for this area's. */
+function thrillsFor(isle: Isle, read: IsleReading, a: AreaReading): number {
+  const here = maneatersOf(a.area.site).length, all = here && isle.areas.reduce((n, x) => n + maneatersOf(x.site).length, 0)
+  return all ? (thrillsOn(isle, read) * here) / all : 0
+}
 /** Guests on the island now who are there for this area. */
-export const hereFor = (isle: Isle, read: IsleReading, a: AreaReading): number => (read.guests > 0 ? (isle.guests * a.guests) / read.guests : 0)
+export const hereFor = (isle: Isle, read: IsleReading, a: AreaReading): number => (read.guests > 0 ? ((isle.guests - thrillsOn(isle, read)) * a.guests) / read.guests : 0) + thrillsFor(isle, read, a)
 /** Those who would come, less or more by what people say. */
-export const comingTo = (r: Pick<IsleRun, 'isle' | 'tick'>): number => Math.round(comeOn(r.isle, readIsle(r.isle)) * talkOf(r.isle, r.tick))
+export const comingTo = (r: Pick<IsleRun, 'isle' | 'tick'>): number => ((read) => Math.round(comeOn(r.isle, read) * talkOf(r.isle, r.tick) + thrillsOn({ ...r.isle, guests: Infinity }, read)))(readIsle(r.isle))
 
 /** Whether the clock moves: not while an animal is out, but for the moment people run from it, nor once the big one has come, which begins the same way. */
 export const isleRuns = (r: IsleRun): boolean => (r.escape === null ? !r.cut : r.tick < r.escape.tick + RUN_ESCAPE.beforeTicks)
@@ -150,7 +158,7 @@ export function tickIsle(r: IsleRun): void {
     const { run } = r.walks.get(a.area.id)!
     run.tick = r.tick
     for (const [pen, until] of run.shut) if (r.tick >= until) run.shut.delete(pen)
-    setOut(run, hereFor(r.isle, read, a), read.roomM)
+    setOut(run, hereFor(r.isle, read, a), read.roomM, thrillsFor(r.isle, read, a))
     rideTick(run)
     walkTick(run)
     keepersTick(run)

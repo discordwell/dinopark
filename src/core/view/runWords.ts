@@ -32,9 +32,9 @@ export const namesOf = (names: readonly string[]): string =>
   names.length <= 1 ? (names[0] ?? '') : names.length === 2 ? `${names[0]} and ${names[1]}` : `${names[0]}, ${names[1]} and ${names.length - 2} more`
 
 /** The one thing that made today what it is, beside the sign of better or worse. */
-/** What they talk about when fewer come: with how many were hurt, or that it was the big night (far-8, D273: "nobody ever tells me what Sorrel did or who was hurt"). */
-export const TALK_OF = (t: { readonly name: string; readonly hurt?: number; readonly night?: true }): string =>
-  t.night ? `They talk about the night ${t.name} got out` : t.hurt ? `They talk about ${t.name}, who got out: ${t.hurt === 1 ? 'one guest is' : `${t.hurt} guests are`} dead` : WHY_LINE.hurt(t.name)
+/** What keeps them away, as one thing with a name and a size (weight.ts): who killed how many, and the share that stays at home for it today; or that it was the big night (far-8, D273: "nobody ever tells me what Sorrel did or who was hurt"). */
+export const TALK_OF = (t: { readonly name: string; readonly hurt?: number; readonly night?: true }, away?: number): string =>
+  t.night ? `They talk about the night ${t.name} got out` : t.hurt ? `${t.name} killed ${t.hurt === 1 ? 'one guest' : `${t.hurt} guests`}${away !== undefined && away >= 0.01 ? `: ${Math.round(away * 100)}% stay at home` : ''}` : WHY_LINE.hurt(t.name)
 export const WHY_LINE: Readonly<Record<WhyKind, (pen: string, squares?: number) => string>> = {
   new: (p) => `${p} is new`,
   fed: (p) => `${p} is fed`,
@@ -51,6 +51,8 @@ export const WHY_LINE: Readonly<Record<WhyKind, (pen: string, squares?: number) 
   trains: (p) => `${p} is full: it wants one more train`,
   shut: (p) => `${p}’s pen was shut`,
   hurt: (p) => `They talk about ${p} and the dead`,
+  /** One that walked home behind its keepers, and no dart in it (TOLD.led). */
+  led: (p) => `They tell how ${p} walked home`,
   /** "Bramble is in the papers" told nobody that it is why more come (day-3). */
   calm: (p) => `They read about ${p} in the papers`,
   star: (p) => `They come for ${p}, from the films`,
@@ -115,6 +117,9 @@ export const AT_THE_RAIL: Readonly<Record<'film' | 'class', readonly (readonly (
 /** What a guest thinks. */
 export const GUEST_SAYS = {
   came: (pen: string): string => `We came to see ${pen}.`,
+  /** Who came for a Maneater and nothing else (R451), on the way to it and at its rail. */
+  thrill: (pen: string): string => `Which one is ${pen}? Is it true?`,
+  thrilled: (pen: string): string => `${pen}! Over here!`,
   next: (pen: string): string => `${pen} next!`,
   lovely: (pen: string): string => `Look at ${pen}!`,
   hungry: (pen: string): string => `${pen} won’t come out. Hungry, I think.`,
@@ -420,17 +425,20 @@ const both = (names: readonly string[]): string => names.join(' and ')
 export const IS_OUT = (names: readonly string[]): string => `${both(names)} ${names.length > 1 ? 'are' : 'is'} out!`
 /**
  * The advisor as the chair turns back: what became of each animal, who died and what it cost (three strangers looked
- * for a stun's price in the day's sum). `newcomer`: the name of the animal that has a lost one's pen now; null on the island, where it stands empty (R331).
- * `by`: whom the four brought home, by their names (R412, areas/hunt.ts). Facts and counts: no line of it praises him, and none scolds (the coordinating session's, 2026-12-27).
+ * for a stun's price in the day's sum). A lost one's pen stands empty.
+ * `by`: whom the four brought home, by their names (R412, areas/hunt.ts). The owner, 2026-12-27, of one that killed in two separate escapes: "once the incident is resolved your advisor will straight up tell you
+ * 'we had to put <dinosaur name> down'": then that, and nothing beside it. Facts and counts: no line of it praises him, and none scolds (the coordinating session's, 2026-12-27).
  */
-export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | null, by: readonly Brought[] = []): string => {
+export const BACK_HOME = (r: EscapeResult, by: readonly Brought[] = []): string => {
+  const down = r.animals.filter((a) => a.putDown).map((a) => a.name)
+  if (down.length) return PUT_DOWN(both(down))
   const named = new Set(by.flatMap((b) => b.animals))
   const home = r.animals.filter((a) => a.fate !== 'dead' && a.fate !== 'gone' && !named.has(a.name)).map((a) => a.name)
   return [
     ...broughtHome(by),
     ...(home.length ? [`${both(home)} ${home.length > 1 ? 'are' : 'is'} home${r.killed || r.menHurt || by.length ? '.' : ', and nobody was hurt.'}`] : []),
     ...(by.length && !r.killed && !r.menHurt ? ['Nobody was hurt.'] : []),
-    ...r.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => { const now = newcomer(a.pen); return `${a.name} ${a.fate === 'dead' ? 'is dead' : 'got away'}. ${now === null ? 'Its pen stands empty.' : `${now} has the pen now.`}` }),
+    ...r.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => `${a.name} ${a.fate === 'dead' ? 'is dead' : 'got away'}. Its pen stands empty.`),
     ...(r.killed ? [`${count(r.killed, 'guest is', 'guests are')} dead.`] : []),
     ...(r.menHurt ? [`${count(r.menHurt, 'of ours was', 'of ours were')} hurt.`] : []),
     `That cost ${sum(r.billM)}.`,

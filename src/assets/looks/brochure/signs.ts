@@ -152,6 +152,9 @@ function worksPlate(m: Cut, animal: Portrait, name: string, need: Stars) {
   })
 }
 
+/** The words of core/view/controlWords.ts MANEATER_TAG, in the sign's capitals. */
+export const signTag = (killed: number): string => (killed > 1 ? `MANEATER X ${killed}` : 'MANEATER')
+
 export function namedBoard(press: Press, variant: number) {
   const { name, animal, stars, pennant: flag, need, look } = readGate(variant)
   const own = look ? PEN_LOOKS.sign[look] : null, { field, line, ground } = own ? { ...own, ground: own.field } : { field: sea, line: gold, ground: ink }
@@ -201,6 +204,14 @@ export function namedBoard(press: Press, variant: number) {
     if (!m.night && stars < 3 && flag) m.at([1.15, 0, 0], 0, () => pennant(m, need ?? stars))
   }
   m.at([shift, 0, 0], 0, print)
+  // R451: the red board over the name of one that has killed.
+  const killed = m.night ? 0 : press.traits?.killed ?? 0
+  if (killed) {
+    const says = signTag(killed)
+    m.panel(ink, shift + 0.05, 4.16, 0.1, 7.88, 1.5)
+    m.panel(red, shift + 0.05, 4.16, 0.13, 7.6, 1.24)
+    lettering(m, says, shift + 0.05, 4.16, 0.16, Math.min(7.1, says.length * 0.66), 0.86, paper)
+  }
   if (m.night) m.at([0, 0, 0], PI, print)
   else starRow(m, stars, shift + 1.35, 1.02, 0.21, 1.47)
   const board = m.finish(false)

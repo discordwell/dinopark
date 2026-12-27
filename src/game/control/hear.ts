@@ -46,6 +46,7 @@ export function createControlSound(): ControlSound {
       for (const h of events) switch (h.kind) {
         case 'shot': cue(h.arms === 'lethal' ? 'rifle.shot' : 'dart.pop', h.from, h.arms === 'lethal' ? 1 : 0.9); break
         case 'scream': if (now_('gasp', 0.9)) cue('park.gasp', h.at, 0.8); break
+        case 'shout': if (now_('shout', 1.4)) cue('park.crowd', h.at, 0.8); break
         case 'killed': cue('desk.tone', null, 1); cue('park.gasp', h.at, 0.9); if (now_('hurt', 1.5)) cue('radio.chatter', null, 0.6, { after: 1.2 }); break
         case 'manHurt': cue('member.shout', h.at, 1); break
         case 'call': {

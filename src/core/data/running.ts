@@ -143,17 +143,6 @@ export const RUN_ESCAPE = {
   scareCells: 5,
 } as const
 
-/** What people say of an escape: the share of its guests the zoo loses or gains the next hours, going back to nothing over so many days. [guess] */
-export const RUN_TALK = {
-  /** For each guest hurt, and at most. */
-  aHurt: 0.035,
-  most: 0.3,
-  hurtDays: 5,
-  /** For one that was over with nobody hurt and every animal home; and for a fence that held before everybody's eyes (R373: with nothing to tell of it a fence kept people away). */
-  clean: 0.08,
-  cleanDays: 1,
-} as const
-
 /**
  * The closing year once the island is named: word is out that the zoo is leaving, and each month it stays on draws this
  * much less, down to `least`. Four fresh players on the year by the button all waited it out for the money, and called it

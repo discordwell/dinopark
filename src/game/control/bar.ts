@@ -2,7 +2,7 @@
  * The control screen's own furniture: along the bottom a card for each team, the switch between darts and live rounds, the button that
  * clears a part of the park; at the top who has died and what it has cost. All of it answers on the press, and has a key.
  */
-import { ARMS_KEY, ARMS_SMALL, ARMS_WORD, CALLS, CLEAR, COUNT_WORD, GUARDS, LAB_CREW, LEAVE_REST, NO_DART, TEAM_IS, TEAM_WORD } from '../../core/view/controlWords.ts'
+import { ARMS_KEY, ARMS_SMALL, ARMS_WORD, CALLS, CLEAR, COUNT_WORD, DEATH_SAYS, GUARDS, LAB_CREW, LEAVE_REST, NO_DART, TEAM_IS, TEAM_WORD } from '../../core/view/controlWords.ts'
 import { CLEAR as CLEARS, ticks } from '../../core/data/control.ts'
 import { arrives } from '../../core/control/forecast.ts'
 import type { EscapeResult } from '../../core/control/result.ts'
@@ -73,6 +73,8 @@ export const CSS = `
 .ctl-bill canvas{width:calc(110px*var(--u));height:calc(88px*var(--u))}
 .ctl-bill .a{flex-direction:column;gap:calc(6px*var(--u));font-size:calc(15px*var(--u))}
 .ctl-bill .a em{font:600 calc(13px*var(--u))/1 ${LOOK.font};letter-spacing:0;text-transform:none;opacity:.85}
+.ctl-bill .ctl-deaths{flex-direction:column;gap:calc(9px*var(--u))}
+.ctl-bill .ctl-deaths p{margin:0;font:600 calc(17px*var(--u))/1.25 ${LOOK.font};letter-spacing:0;text-transform:none;color:${LOOK.people}}
 .ctl-bill strong{font-size:calc(30px*var(--u));font-variant-numeric:tabular-nums;color:${LOOK.line}}
 `
 
@@ -138,10 +140,11 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
   const root = document.createElement('div')
   const make = (cls: string, html = '', tag = 'div'): HTMLElement => { const el = document.createElement(tag); el.className = cls; el.innerHTML = html; return el }
   const bar = make(e.units.length > 4 ? 'ctl-bar many' : 'ctl-bar'), cards = new Map<number, HTMLElement>()
+  const teamWord = (u: Unit): string => TEAM_OF[doorOf(e, u)] ?? TEAM_WORD
   const teams = e.units.filter((u) => u.kind === 'team').sort((p, q) => (numbers.get(p.id) ?? '').localeCompare(numbers.get(q.id) ?? ''))
   for (const u of teams) {
     const card = make('ctl-card')
-    card.append(portrait(figures, 'truck', 'ride', 'crew', 66, 66, 78, SIDE), make('', `<b>${TEAM_OF[doorOf(e, u)] ?? TEAM_WORD}${numbers.has(u.id) ? ` <q>${numbers.get(u.id)}</q>` : ''}</b><i></i>`), make('', '', 'span'))
+    card.append(portrait(figures, 'truck', 'ride', 'crew', 66, 66, 78, SIDE), make('', `<b>${teamWord(u)}${numbers.has(u.id) ? ` <q>${numbers.get(u.id)}</q>` : ''}</b><i></i>`), make('', '', 'span'))
     card.dataset.unit = String(u.id)
     bar.append(card)
     cards.set(u.id, card)
@@ -209,7 +212,11 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
         animals.append(box)
       })
       const people = make('', `<span style="color:${r.killed ? LOOK.people : LOOK.dim}">${ICON.dead}${r.killed} ${COUNT_WORD.dead}</span>${r.menHurt ? `<span style="color:${LOOK.crew}">${ICON.man}${r.menHurt} ${COUNT_WORD.men}</span>` : ''}`)
-      bill.append(animals, people, make('', money(r.billM), 'strong'))
+      // Whose fault each was, a line for each.
+      const says = (r.deaths ?? []).map((d) => DEATH_SAYS(d, r.animals.find((a) => a.pen === d.pen)?.name ?? '', ((u) => (u ? `${teamWord(u)}${numbers.has(u.id) ? ` ${numbers.get(u.id)}` : ''}` : ''))(teams.find((u) => u.building === d.team))))
+      const lines = make('ctl-deaths')
+      for (const text of says) { const p = document.createElement('p'); p.textContent = text; lines.append(p) }
+      bill.append(animals, people, ...(says.length ? [lines] : []), make('', money(r.billM), 'strong'))
     },
   }
 }

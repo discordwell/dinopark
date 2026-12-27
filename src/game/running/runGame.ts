@@ -1211,7 +1211,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       case 'back': {
         const r = e.result, p = penById(run.park, r.pen)
         for (const a of r.animals) tipped.delete(a.name)
-        voice.say(BACK_HOME(r, (id) => penById(run.park, id)?.name ?? ''), FB_VIEW.reactSeconds * 1.6)
+        voice.say(BACK_HOME(r), FB_VIEW.reactSeconds * 1.6)
         if (p) over_.money(`bill:${e.tick}`, (xOf(p.corner) + sideOf(p) / 2) * M, (yOf(p.corner) + sideOf(p) / 2) * M, -r.billM)
         break
       }

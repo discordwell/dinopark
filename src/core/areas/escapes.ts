@@ -11,6 +11,7 @@ import type { EscapeResult } from '../control/result.ts'
 import type { Case, Fate } from '../control/state.ts'
 import { buildingsOf, penById, type FbPen } from '../frontback/park.ts'
 import { breakOut, endEscape } from '../running/escapes.ts'
+import { talkShare } from '../running/weight.ts'
 import { STEP_TICKS, breakOf, moment, nextOf, owedOf, quieted, steppedOn, type Herd, type Next, type Unrest } from '../running/unrest.ts'
 import { withDeeds } from './deeds.ts'
 import { leftEmpty } from './empty.ts'
@@ -24,8 +25,8 @@ import type { IsleRun } from './run.ts'
 import { moves, tell, walkOf } from './run.ts'
 import { withArea, areaOf, type Area, type Isle } from './state.ts'
 
-/** What people say of the last escape, on the island as in the zoo: 1 when nobody speaks of it. */
-export const talkOf = (isle: Isle, tick: number): number => (isle.talk ? 1 + isle.talk.share * Math.max(0, 1 - (tick - isle.talk.from) / isle.talk.ticks) : 1)
+/** What people say of the last break, on the island as in the zoo: 1 when nobody speaks of it. */
+export const talkOf = (isle: Isle, tick: number): number => talkShare(isle.talk, tick)
 
 /** The unrest of an area's animals. */
 export const unrestIn = (isle: Isle, area: HeartId): Unrest => new Map((isle.unrest ?? []).filter((u) => u.area === area).map((u) => [u.pen, u.at]))

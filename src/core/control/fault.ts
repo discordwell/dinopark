@@ -8,25 +8,12 @@
  * well-kept park could have dropped it, measured against that station and not against his own, so that having none is no excuse.
  * Moderate: everything between, his men too few, too far off or sent too late.
  */
-import { CONTROL_TICKS, GUNS, TEAM, ticks } from '../data/control.ts'
-import { FAULT, type Fault } from '../data/breaks.ts'
+import { CONTROL_TICKS, GUNS, TEAM, ticks, type Wild } from '../data/control.ts'
+import { FAULT } from '../data/breaks.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { hasIt } from './crew.ts'
 import { far } from './ground.ts'
-import { armed, loose, onFoot, type Beast, type Escape, type Wild } from './state.ts'
-
-/** One death, as it is told afterwards. */
-export interface Death {
-  /** The pen of the animal it was. */
-  readonly pen: number
-  readonly fault: Fault
-  /** Hard: the building of the team that had it, how many seconds, and whether it was firing darts. */
-  readonly team?: number
-  readonly seconds?: number
-  readonly darts?: true
-  /** Otherwise: metres to the nearest men of his who could still fire; absent where there were none. */
-  readonly metres?: number
-}
+import { armed, loose, onFoot, type Beast, type Death, type Escape } from './state.ts'
 
 /** Seconds a team needs to drop an animal with live rounds, from having it in reach. */
 export const drops = (w: Wild): number => FAULT.aims + (w.rounds - 1) * GUNS.lethal.every

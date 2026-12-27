@@ -5,7 +5,7 @@
  */
 import { DAY } from '../data/frontBack.ts'
 import { MONTH_TICKS, UNREST } from '../data/breaks.ts'
-import { RUN_ESCAPE, RUN_OFFERS, RUN_TALK } from '../data/running.ts'
+import { RUN_ESCAPE, RUN_OFFERS } from '../data/running.ts'
 import { createRng } from '../rng.ts'
 import { afterEscape, cleanEnd, type EscapeResult } from '../control/result.ts'
 import { happenedTo } from '../frontback/moments.ts'
@@ -17,6 +17,7 @@ import { scatter } from './guests.ts'
 import { lastDayNow } from './lastDay.ts'
 import { setPark, settled } from './rounds.ts'
 import { tell, type Run } from './state.ts'
+import { talkAfter } from './weight.ts'
 import { STEP_TICKS, breakOf, moment, nextOf, owedOf, quieted, steppedOn, type Herd, type Next } from './unrest.ts'
 
 /**
@@ -72,8 +73,8 @@ export function breakOut(run: Run, c: Case): boolean {
 
 /**
  * It is over, however it was played: the one place an escape touches the park. The bill is paid; the pens stand shut for
- * an hour, or broken when somebody was hurt or an animal was; a lost animal's place has a new one (control/result.ts);
- * and what people tell of it brings fewer, or more, for a day or two.
+ * an hour, or broken when somebody was hurt or an animal was; a lost animal's stands empty (control/result.ts);
+ * and what people tell of it brings fewer, or more, for some months (weight.ts).
  */
 export function endEscape(run: Run, r: EscapeResult, where: { readonly on: string; readonly when: string } = { on: 'zoo', when: calledDay(run, run.park.day) }): boolean {
   if (!run.escape || run.escape.case.pens[0] !== r.pen) return false
@@ -85,8 +86,7 @@ export function endEscape(run: Run, r: EscapeResult, where: { readonly on: strin
   setPark(run, afterEscape(draft, r))
   run.today.escapesM += r.billM
   if (clean) for (const a of r.animals) run.shut.set(a.pen, run.tick + RUN_ESCAPE.shutTicks)
-  if (r.killed > 0) run.talk = { share: -Math.min(RUN_TALK.most, r.killed * RUN_TALK.aHurt), from: run.tick, ticks: RUN_TALK.hurtDays * DAY_TICKS, pen: r.pen, name: r.animals[0]!.name, hurt: r.killed }
-  else if (clean) run.talk = { share: RUN_TALK.clean, from: run.tick, ticks: RUN_TALK.cleanDays * DAY_TICKS, pen: r.pen, name: r.animals[0]!.name }
+  run.talk = talkAfter(run.talk, run.tick, r)
   run.escape = null
   run.lastOver = run.tick
   run.unrest = quieted(run.unrest, r.animals.map((a) => a.pen))
