@@ -79,7 +79,7 @@ const LAMP_OUT = held(v(-0.215, -0.082, -0.41), v(0.3, 0.02, -0.95), v(0.2, -0.9
 const LAMP_FOUND = held(v(-0.075, 0, -0.38), v(0.34, 0.04, -0.94), v(0.2, -0.97, -0.05), HAND.fist)
 
 /** R433: a feeding bottle in his left hand: as he carries it; where its middle lies in the hand, its neck past the thumb; and with its teat at a place and pointing a way (eye space), the hand under it. */
-const BOTTLE_CARRIED = held(v(-0.2, -0.2, -0.4), v(0.42, 0.1, -0.9), v(0.9, 0, 0.42), HAND.bottle)
+const BOTTLE_CARRIED = held(v(-0.255, -0.225, -0.43), v(0.42, 0.1, -0.9), v(0.9, 0, 0.42), HAND.bottle)
 const IN_HAND = { at: v(0, 0.062, 0.078), turn: new Quaternion().setFromUnitVectors(v(0, 1, 0), v(-1, 0, 0)) } as const
 function bottleOut(at: { readonly x: number; readonly y: number; readonly z: number }, way: { readonly x: number; readonly y: number; readonly z: number }): Wrist {
   const to = v(way.x, way.y, way.z).normalize(), palm = v(0, 1, 0).addScaledVector(to, -to.y).normalize()

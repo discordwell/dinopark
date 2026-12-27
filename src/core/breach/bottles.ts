@@ -9,8 +9,10 @@ import type { BottlesNight } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { BOTTLES as B } from '../data/bottles.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import * as exact from '../geom/exactMath.ts'
 import { add, forward, right, scale } from '../geom/vec2.ts'
-import { bottleRoom } from './bottleAt.ts'
+import { eyeHeightOf } from '../ground/sight.ts'
+import { bottleRoom, offered } from './bottleAt.ts'
 import { openFloor } from './hallWay.ts'
 import { comingUp } from './ownHands.ts'
 import { usableOf } from './usable.ts'
@@ -45,5 +47,8 @@ export function withBottle(level: BreachLevel, b: BreachState, input: FirstPerso
   const over = held.empty !== undefined && b.tick - held.empty > B.wipes * TICK_HZ
   // The press that put it down fires nothing.
   if (gun || other || over || bottleRoom(level, b) === undefined) return [putDown(level, b, events), { ...input, fire: false, swap: false }]
-  return [b, input]
+  // As it takes the teat his look comes down to its mouth, once, if it was not there; from then on it is his own.
+  const teat = held.sucks !== undefined && b.tick - held.sucks > B.looks.seconds * TICK_HZ ? null : offered(level, b)
+  const to = teat === null ? 0 : exact.atan2(teat.y - eyeHeightOf(b.player) + B.looks.bends, B.hold + B.looks.over)
+  return [b, teat === null || b.player.pitch <= to ? input : { ...input, pitchDelta: input.pitchDelta + (to - b.player.pitch) * B.looks.comes }]
 }

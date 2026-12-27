@@ -15,6 +15,8 @@ export const BOTTLES = {
   hears: 0.6, pace: 2.7, round: 0.55,
   /** The teat is so far before him, and he holds it out as soon as its mouth is so near to that, no farther off his look than this, radians. */
   hold: 0.66, offers: 0.8, look: 0.95,
+  /** His look comes down to that so quickly a tick, till so long after it has the teat: from an eye bent down `bends` (game/fp/ownHands.ts), to so far beyond the teat. */
+  looks: { comes: 0.09, seconds: 0.5, bends: 0.4, over: 0.22 },
   /** It drinks while he goes no faster than `still` and it is before him, no farther off its place than `slack`; a whole bottle in `drinks`. */
   still: 0.5, slack: 0.3, drinks: 10,
   /** It pushes against his hand as a calf does, every so often, for so long, so far; and at each push some of it runs over: so many places of it on the floor. */
@@ -29,8 +31,8 @@ export const BOTTLES = {
 
 /** Where a young one's mouth is as it drinks: so far before the middle of it, and so high. */
 export const DRINKS: Readonly<Record<Grown, { readonly ahead: number; readonly high: number }>> = {
-  gallimimus: { ahead: 0.62, high: 1.02 },
-  triceratops: { ahead: 0.86, high: 0.62 },
-  stegosaurus: { ahead: 0.8, high: 0.52 },
+  gallimimus: { ahead: 0.6, high: 0.98 },
+  triceratops: { ahead: 0.86, high: 0.66 },
+  stegosaurus: { ahead: 0.82, high: 0.52 },
   diplodocus: { ahead: 1.1, high: 0.86 },
 }

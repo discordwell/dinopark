@@ -69,7 +69,7 @@ await driveBuild(3700, async (page, url) => {
     const is: Record<string, (x: Now) => boolean> = { '': () => false, near: (x) => x.young?.out === true && Math.hypot(x.young.at.x - x.player.at.x, x.young.at.z - x.player.at.z) < 4.5, sucks: (x) => x.bottles?.held?.sucks !== undefined, third: (x) => (x.bottles?.held?.milk ?? 1) < 0.45, last: (x) => (x.bottles?.held?.milk ?? 1) < 0.12, fed: (x) => x.young?.fed !== undefined, lies: (x) => x.young?.lies !== undefined }
     for (let i = 0; i < (s as number) * 30 && !is[t as string]!(now()); i++) {
       const x = now(), { at, yaw, pitch } = x.player, to = l === 'young' ? x.young?.at : undefined, far = to === undefined ? 1 : Math.hypot(to.x - at.x, to.z - at.z)
-      const turn = to === undefined ? { yawDelta: 0, pitchDelta: 0 } : { yawDelta: most(wrap(Math.atan2(-(to.x - at.x), -(to.z - at.z)) - yaw), 0.09), pitchDelta: most(Math.atan2(-0.75, far) * 0.8 - pitch, 0.03) }
+      const turn = to === undefined ? { yawDelta: 0, pitchDelta: 0 } : { yawDelta: most(wrap(Math.atan2(-(to.x - at.x), -(to.z - at.z)) - yaw), 0.09), pitchDelta: far < 2.6 ? 0 : most(Math.atan2(-0.75, far) - pitch, 0.03) }
       window.__dino!.act({ hold: { moveX: 0, moveZ: 0, use: false, ...turn, ...(k as object) } } as never)
       window.__dino!.step(1 / 30)
     }
