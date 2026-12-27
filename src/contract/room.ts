@@ -132,6 +132,8 @@ export interface RoomView {
   readonly at?: readonly { readonly x: number; readonly z: number }[]
   /** R371: what of their current the lamps have left, 0 to 1 (breach/silences.ts). Absent: all of it. */
   readonly current?: number
+  /** R447: how far his eyes are used to a terminal's glass, 0 to 1, so that he makes out less in the dark (data/terminal.ts `dark`). Absent: not at all. */
+  readonly dazed?: number
   /** R371: the last sensor's quiet: nothing is heard of the place itself, below or above. */
   readonly still?: true
   /** R384: he stands on the trolley's board for the first time tonight: its keys are told once. Absent: not. */

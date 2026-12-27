@@ -181,6 +181,9 @@ describe('the rooms in the frame', () => {
     expect(p.act.breach.rooms!.zones[zone]!.thrownAt).toBeDefined()
     expect([handOf(p), breachView(p.act, []).hands!.torn !== undefined]).toEqual([null, true])
     expect(seen(p).find((e) => e.asset === 'keeper.terminal')?.clip).toBe('dead')
+    // His eyes are used to the glass: for a while after it is dark he makes out little.
+    const dazed = (q: Played): number => breachView(q.act, []).room!.dazed ?? 0
+    expect([dazed(p), dazed(hold(p, TERMINAL.dark.stays + TERMINAL.dark.back))]).toEqual([1, 0])
     expect(breachView(hold(p, 4).act, []).hands!.torn).toBeUndefined()
   })
 })

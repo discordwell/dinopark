@@ -39,7 +39,7 @@ import { entity, v3 } from './parkPlan.ts'
 import { breathes, DRESSES } from './roomDress.ts'
 import { withGaps } from './bottleView.ts'
 import { hallLife, hallMoments } from './hallView.ts'
-import { terminalEntities, terminalMoments, terminalReach } from './hubView.ts'
+import { dazedBy, terminalEntities, terminalMoments, terminalReach } from './hubView.ts'
 import { slingNow } from './unaskedView.ts'
 import { lampOut, tunnelMoments, tunnelThings } from './belowView.ts'
 import { hoistNow, mouthVariant, pastTheNet, wayLit, wayMoments, waySigns, wayThings } from './wayInView.ts'
@@ -337,6 +337,7 @@ export function roomViewOf(level: BreachLevel, b: BreachState): RoomView | undef
     deeper: depthUnder(level, room),
     ...(asksPush(b) ? { pushes: true as const } : {}),
     ...(currentIn(room, night, b.tick) === 1 ? {} : { current: currentIn(room, night, b.tick) }),
+    ...((dazed) => (dazed > 0 && below ? { dazed } : {}))(dazedBy(night, b.tick)),
     ...(nothingAtAll(level, b) ? { still: true as const } : {}),
     hatches: room.hatches.map((h, i) => ({ turn: Math.min(1, (night.wheels[i] ?? 0) / ROOM.wheelSeconds), ajar: night.hatches[i]?.state === 'ajar', watched: watched(h.at, b.actors) })),
     lever: { share: Math.min(1, night.lever / TERMINAL.seconds), thrown: night.thrownAt !== undefined },

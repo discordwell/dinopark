@@ -21,6 +21,11 @@ export const TERMINAL = {
    * `quick` a second it closes on where it goes, and never faster than `most` radians a second. He has moved the mouse: it is his for `his` seconds.
    */
   looks: { back: [[0.8, 2.9], [4.7, 7]] as readonly (readonly [from: number, till: number])[], turn: 2.75, quick: 3.6, most: 2.6, his: 2.2, /** On the glass, and the gap beside it: this far round to its left, and down. */ aside: 0.1, down: -0.21, /** The wires out, on the little gate to its right, where a slat falls: so far round, and from when till when after it, unless he does anything at all. */ gate: { aside: -0.52, down: -0.02, from: 0.5, till: 2.7 } },
+  /**
+   * His eyes are used to the glass (the coordinating session's word on the trial, 2026-12-27: looking over the shoulder means looking into the dark; and when the screen goes black, for a second or two there is only what the hall has): as he
+   * works at it, `from` seconds on, what he makes out without a lamp is `eyes` of what it was, and the light with no lamp to it `air`. The glass dark, it stays so for `stays` seconds and comes back in `back`.
+   */
+  dark: { from: 1.2, eyes: 0.22, air: 0.5, stays: 1.7, back: 2.6 },
   /** Where he stands to it, off its wall and along it (to its right); from so near that place his hand is behind it; and no longer on his way there than so many seconds. */
   stands: { offWall: 1.62, aside: 0, near: 0.3, within: 2.5, pace: 0.7 },
   /** A step to one side lets go of it as well, once his hand has been out so long: he may have come up aslant. */

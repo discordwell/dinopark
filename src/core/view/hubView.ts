@@ -68,6 +68,12 @@ export function areasHeld({ areas, done, seen }: Pick<Journey, 'areas' | 'done' 
   return { held: heldBy(areas.filter((a) => a === here || !done.includes(a)).map(nth)), own: nth(here) }
 }
 
+/** How far his eyes are used to its glass, 0 to 1 (TERMINAL.dark). */
+export function dazedBy(night: ZoneNight, tick: number): number {
+  const D = TERMINAL.dark, held = heldFor(night, tick)
+  return held === null ? ease(night.lever / D.from) : 1 - ease((held - D.stays) / D.back)
+}
+
 // ---------------------------------------------------------------- his hand
 
 /** The way of his wrist in the terminal's frame: open at the edge of the casing, along its side, and round behind it; and how long it takes to be in. */
