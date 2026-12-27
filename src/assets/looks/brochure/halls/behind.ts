@@ -200,8 +200,6 @@ export const moves = (m: Cut, variant: number): void => {
     case 1: return egg(m, 0, 0, 0, 1.17, 0)
     case 2: return m.at([0, -HANGS, 0], 0, () => swinging(m))
     case 3: return pilot(m)
-    // A lamp far off in the rain (view/lidView.ts): its glass, and what shines round it. A pixel out there is a hand and a half.
-    case 5: return lit(m, () => [['#3a3026', 0.58], ['#8d6d42', 0.36], ['#fff1cd', 0.17]].forEach(([ink, r], i) => m.at([0, 0, 0.02 * i], 0, () => m.disc(ink as string, 0, 0, 0, r as number, r as number, 10), 1, 0, PI / 2)))
     // 4, and whatever is none of these.
     default: return card(m)
   }

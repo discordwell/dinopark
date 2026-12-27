@@ -14,8 +14,6 @@ import { entity, v3 } from './parkPlan.ts'
 
 /** The facing of an entity that looks from `p` to `q`. */
 const toward = (p: Vec2, q: Vec2): number => exact.atan2(q.x - p.x, q.z - p.z)
-/** Which of keeper.behind's pieces is a far lamp's glass (assets/looks/brochure/halls/behind.ts `moves`). */
-const GLASS = 5
 /** Farther than this he sees nothing of a ball that lies there. */
 const LIES_SEEN = 40
 
@@ -39,11 +37,6 @@ export function lidEntities(level: BreachLevel, b: BreachState): EntityView[] {
   if (on === null) return out
   const { now, t } = on
   if (now.what === 'warm' && t < LIDS.warm.seconds) put(now, 'steam', 'prop.steam', now.off, 0, { facing: toward(outFrom(now, now.off, 0), now.from), clip: 'on', clipTime: t }, 0.08)
-  if (now.what === 'lamp') {
-    // Its glass, in the rain that shines round it: larger as he turns it this way.
-    const at = lampAt(t), L = LIDS.lamp, p = outFrom(now, now.off, now.hand * at.along)
-    if (at.burns) put(now, 'glass', 'keeper.behind', now.off, now.hand * at.along, { facing: toward(p, now.from), variant: GLASS, scale: 1 + L.flares * at.toward }, L.high + at.bob)
-  }
   if (now.what === 'nose') {
     const at = noseAt(t)
     if (at === null) return out
@@ -65,9 +58,16 @@ export function lidEntities(level: BreachLevel, b: BreachState): EntityView[] {
 export function lidLamps(level: BreachLevel, b: BreachState): LampView[] {
   const on = lidNow(b)
   if (on?.now.what !== 'lamp') return []
-  const { now, t } = on, L = LIDS.lamp, at = lampAt(t), p = outFrom(now, now.off, now.hand * at.along), y = groundAt(level, p)
-  return at.burns ? [{ key: 'lamp:lid', at: v3(p.x, y, p.z), lightY: y + L.high + at.bob, colour: 0xffe2b0, on: true, light: { power: L.power * (1 + 1.6 * at.toward) }, far: true }] : []
+  const { now, t } = on, L = LIDS.lamp, F = L.flares, at = lampAt(t), ground = groundAt(level, outFrom(now, now.off, now.hand * at.along)), apart = F.apart * now.off
+  if (!at.burns) return []
+  const round = at.toward < F.near ? [[0, 0]] as const : at.toward < F.wide ? CROSS : STAR
+  return round.map(([aside, up], i): LampView => {
+    const p = outFrom(now, now.off, now.hand * at.along + aside * apart)
+    return { key: `lamp:lid:${i}`, at: v3(p.x, ground, p.z), lightY: ground + L.high + at.bob + up * apart, colour: 0xffe2b0, on: true, light: { power: i === 0 ? L.power * (1 + 1.6 * at.toward) : 0.01 }, far: true }
+  })
 }
+const CROSS = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const
+const STAR = [...CROSS, [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [-2, 0], [0, 2], [0, -2], [3.4, 0], [-3.4, 0]] as const
 
 /** How bright lightning stands over what he sees from under the lid (FirstPersonView.sky). */
 export function lidSky(b: BreachState): number {
