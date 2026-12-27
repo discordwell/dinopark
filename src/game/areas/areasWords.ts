@@ -12,6 +12,7 @@ import type { Shy } from '../../core/areas/rideHere.ts'
 import type { IsleRun } from '../../core/areas/run.ts'
 import type { Show } from '../../core/areas/net.ts'
 import { PIECE_ID } from '../../core/areas/site.ts'
+import { looseBy } from '../../core/areas/roamers.ts'
 import type { Area } from '../../core/areas/state.ts'
 import { HEART, HOLD, NET, RATING, areaSpec, type AreaId, type HeartId, type LetterId, type PieceKind, type WishId } from '../../core/data/areas.ts'
 import type { Tag } from '../../core/data/frontBack.ts'
@@ -80,6 +81,14 @@ export const ANIMAL_NOTE = {
   near: (names: readonly string[]): string => `From its platform you also see ${names.slice(0, 3).join(', ')}. With three kinds that go together, like three hunters, a button here raises a viewing tower: more guests for all three.`,
   loud: (by: 'strip' | 'guns'): string => (by === 'strip' ? 'The planes scare it off its front.' : 'The guns scare it off its front.'),
   walk: (back: number): string => `${Math.round(back * 100)}% turn back: too far from their beds and from the road.`,
+} as const
+
+/** On the card of one that runs loose on a range (R425). */
+export const LOOSE_SAYS = {
+  does: { walks: 'Out for a walk', runs: 'Running', eats: 'Grazing', looks: 'Looking about' },
+  where: (jeeps: boolean, others: number): string => `Runs free on the ${jeeps ? 'jeep range' : 'range'}${others > 1 ? `, with ${others} others` : others === 1 ? ', with one other' : ''}.`,
+  seen: (guests: number): string => (guests > 0 ? `${guests} ${guests === 1 ? 'guest comes' : 'guests come'} to look over that fence each day.` : 'Nobody comes by that range yet.'),
+  led: 'The herd takes after it.',
 } as const
 
 /** What would hold an animal that is about to try its fence. */
@@ -294,6 +303,7 @@ export const REFUSED = (r: AreaRefusal, area?: Area, anyWay = false): string => 
     case 'other': return `${animalName(r.kind)} live here`
     case 'open-loop': return 'Bring it home to the blue arch'
     case 'no-jeeps': return 'Only at the jeep gate'
+    case 'nothing-to-eat': return 'Nothing here for it to eat'
     case 'net': return 'Under the net'
     case 'rock': return 'A mast stands on rock'
     case 'rope': return r.squares > NET.reach ? `Rope for ${NET.reach} squares. This is ${r.squares}` : 'Another mast hangs from it'
@@ -352,14 +362,15 @@ export const SIGHT_NAME: Readonly<Record<Sight, string>> = {
 /** What guests see the pteranodons do, as the end of "They ...". */
 export const SHOW_SAYS: Readonly<Record<Show, string>> = { circle: 'circle', hang: 'hang from the rocks', dive: 'dive for fish', glide: 'glide the length of it', flock: 'fly as a flock' }
 /** `Rook`, `Rook and Moss`, `Rook, Moss and Fig`; nothing for none. */
-const inARow = (names: readonly string[]): string => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0] ?? '')
+export const inARow = (names: readonly string[]): string => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0] ?? '')
 export const showsSay = (shows: readonly Show[]): string => inARow(shows.map((s) => SHOW_SAYS[s]))
 export const VIEW_NAME = (v: string): string => (v.startsWith('ride:') ? esc(v.slice(5)) : v === 'herd' ? 'a herd' : v === 'pack' ? 'the pack among it' : v === 'flyers' ? 'the pteranodons' : v === 'water' ? 'water' : v === 'voice' ? 'an animal with a high voice' : `a ${v}`)
 /** What a resort has before its windows, each by the name it goes by here: an animal's own, two of a kind together, for a window counts a kind once (day-3, D88: "what counts as a thing to look at?"). */
 export const WINDOWS = (area: Area, r: Pick<ResortReading, 'views' | 'sees' | 'sings'>): string[] => r.views.map((v) => {
   const at = windowSees(v)
   if (at) return esc(BROUGHT_TO[at.kind]?.(area.site.pens.find((p) => p.id === at.pen)?.name ?? '') ?? '')
-  const who = r.sees.flatMap((id) => area.site.pens.find((p) => p.id === id && p.species === v)?.name ?? [])
+  const who = r.sees.flatMap((id) => area.site.pens.find((p) => p.id === id && p.species === v)?.name ?? []), out = v === 'herd' ? r.sees.flatMap((id) => looseBy(area, id)?.who.name ?? []) : []
+  if (out.length) return `${VIEW_NAME(v)} with ${esc(inARow(out))} in it`
   return v === 'voice' ? `${esc(area.site.pens.find((p) => p.id === r.sings)?.name ?? '')}’s high voice` : who.length ? esc(two(who)) : VIEW_NAME(v)
 })
 /** Under a resort in the hand and on its card, while there is room for one more: what a window counts and what it does not. */
@@ -475,10 +486,16 @@ export const SAY = {
   /** In the hand while a second range is fenced, before it is paid for (day-4, D156: $5.4M for a tyrannosaurus, and then "Only where the jeeps go"). */
   offJeeps: 'For herds and raptors: a tyrannosaurus and hunting only where the jeeps go',
   eatsLarge: 'It eats triceratops',
-  founds: (name: string, second: boolean): string => (second ? `Let ${name} loose here: the herd takes after both` : `Let ${name} loose here: the whole herd takes after it`),
-  /** Said while the range is empty: what comes first keeps it. */
-  oneHerd: 'No other kind can join it there',
-  noHerd: 'No herd takes after one of these',
+  /** R425: of one let loose before whoever ran on a range kept its name; its keeper's, once. The coordinating session's own line, 2026-12-27 (named-brief.md). */
+  back: (name: string): string => `${name} has been asking for you.`,
+  /** R425: true of it, and all of it. The line before this one was read as a kindness, and cost somebody five animals (day-7, 2026-12-27). */
+  founds: (name: string, second: boolean): string => `Let ${name} run free here. It stays ${name}, and the herd takes after ${second ? 'them both' : 'it'}.`,
+  /** Under it: nothing is done that cannot be undone. */
+  foundsHome: 'You can fetch it home from its card.',
+  /** Among a herd of another kind; and one that hunts, with what it does there: `n` of them a night. */
+  foundsAmong: (name: string, herd: string): string => `Let ${name} run free here. It stays ${name}, among the ${herd}.`,
+  foundsHunter: (name: string): string => `Let ${name} run free here. It stays ${name}.`,
+  huntsThere: (name: string, herd: string, n: number): string => `${name} will hunt the ${herd}, ${n === 1 ? 'one' : `${n} of them`} a night. Whoever has a name is safe.`,
   wrongMeat: 'It wants triceratops. There is nothing else on that range it will touch.',
   noRooms: 'No rooms for them yet',
   noSeats: 'No seats on the planes for them',
@@ -496,7 +513,7 @@ export const SAY = {
   onLoop: 'Out on the loop, with somebody on its back',
   /** Over what was just set down, while the clock stands (R359). */
   /** On the open range's sign (day-4, D147): how many go, what they bring, all of them, and those of today had back. */
-  herd: { sell: 'Sell', all: (n: number): string => `All ${n}`, back: (n: number, what: string, m: number): string => `Take the ${n} ${what} back −${money(m)}` },
+  herd: { sell: 'Sell', /** Where some on it have a name: they are not in the count (R425). */ named: 'Nobody with a name is sold.', home: (names: string, many: boolean): string => `Taken down, ${names} ${many ? 'go' : 'goes'} into ${many ? 'their crates' : 'its crate'}.`, all: (n: number): string => `All ${n}`, back: (n: number, what: string, m: number): string => `Take the ${n} ${what} back −${money(m)}` },
   justSet: { turn: 'Turn it', back: (m: number): string => (Math.abs(m) >= 0.05 ? `Take it back, ${moneyDelta(m)}` : 'Take it back'), no: 'It can stand no other way here' },
   /** Beside a ride in hand: what it is to the place besides those who ride it (R358), and why hardly anybody would come for it there. */
   ride: {

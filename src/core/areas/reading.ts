@@ -13,7 +13,7 @@ import { middleOf } from '../frontback/pieces.ts'
 import { FB_FENCE, FB_SPECIES } from '../data/frontBack.ts'
 import { isMixed } from '../data/coatMix.ts'
 import { along, bornCoat, statsOf, type Stats } from '../data/genes.ts'
-import { HUNTER, PREY } from '../data/island.ts'
+import { HUNTER, PREY, isHunterKind, type PreyKind } from '../data/island.ts'
 import { LINE_DRAW } from '../data/gondola.ts'
 import { reading as readSite } from '../frontback/hand.ts'
 import { coasterById, readCoastersAs } from '../frontback/coasterRead.ts'
@@ -25,7 +25,8 @@ import type { SpeciesId } from '../../contract/park.ts'
 import type { Lack, ParkReading } from '../frontback/rules.ts'
 import { asFirst, coatShare, isHunter, newLook, readBrood, type BroodReading } from './hatchery.ts'
 import { readSky, shadeOf, stairOf, type SkyReading } from './net.ts'
-import { atJeepGate, herdLook, holds, rangeLand, starvesIn, suggestedKeep, type RangeLand } from './range.ts'
+import { atJeepGate, herdLook, holds, landLeft, rangeLand, starvesIn, suggestedKeep, type RangeLand } from './range.ts'
+import { guestsIn } from './roamers.ts'
 import { readRide, type RideReading } from './ride.ts'
 import { reachShare, wordShare } from '../running/sights.ts'
 import { groundOf, lent, pieceCells, resortDoor } from './site.ts'
@@ -225,6 +226,8 @@ export function lookedAt(area: Area, rides: ReturnType<typeof ridesOver> = rides
   for (const p of area.site.pens) animals.set(p.id, { view: p.species, pen: p.id })
   for (const g of area.ranges) if (g.prey || g.pack) animals.set(g.id, { view: 'herd', pen: null })
   // A pack among a herd is a second thing out of a window, as it is from a cabin (R383).
+  // Whoever has a name in it is seen as itself (R425).
+  const his = new Map(area.ranges.map((g) => [g.id, (g.named ?? []).map((n) => ({ view: 'herd', pen: n.id }))]))
   const packs = new Set(area.ranges.flatMap((g) => (g.prey && g.pack ? [g.id] : [])))
   const own = new Map<number, string>()
   for (const kind of FURNITURE) for (const p of area.site.decor ?? []) if (p.kind === kind) {
@@ -234,7 +237,7 @@ export function lookedAt(area: Area, rides: ReturnType<typeof ridesOver> = rides
   const shade = area.sky?.flyers.length ? shadeOf(area) : null
   return (n) => {
     const a = animals.get(area.site.owner[n]!)
-    return [...(shade?.[n] ? [{ view: 'flyers', pen: null }] : []), ...(area.site.terrain[n] === 'water' ? [{ view: 'water', pen: null }] : []), ...(a ? [a] : []), ...(packs.has(area.site.owner[n]!) ? [{ view: 'pack', pen: null }] : []), ...(own.has(n) ? [{ view: own.get(n)!, pen: null }] : []), ...[...(rides.get(n) ?? [])].map((name) => ({ view: `ride:${name}`, pen: null }))]
+    return [...(shade?.[n] ? [{ view: 'flyers', pen: null }] : []), ...(area.site.terrain[n] === 'water' ? [{ view: 'water', pen: null }] : []), ...(a ? [a] : []), ...(his.get(area.site.owner[n]!) ?? []), ...(packs.has(area.site.owner[n]!) ? [{ view: 'pack', pen: null }] : []), ...(own.has(n) ? [{ view: own.get(n)!, pen: null }] : []), ...[...(rides.get(n) ?? [])].map((name) => ({ view: `ride:${name}`, pen: null }))]
   }
 }
 
@@ -255,13 +258,15 @@ function readResort(area: Area, r: Resort, loud: ReturnType<typeof loudCells>, l
 
 function readRange(area: Area, range: Range, steps: Int16Array): RangeReading {
   const ground = groundOf(area, range.id)!
-  const land = rangeLand(area, ground.cells)
+  const all = rangeLand(area, ground.cells), land = landLeft(range, all), along_ = guestsIn(range)
   const jeeps = atJeepGate(area, ground)
   const heads = (n: number): number => Math.min(n, RANGE.countMost)
   // A herd draws as its founders would, and one of two colours as nobody has seen before.
   const look = herdLook(range.founders), wears = !look || !range.prey ? 1 : statsOf(range.prey.kind, look, false).guests * (isMixed(bornCoat(look)) ? RANGE.newCoat : 1)
   const draw = (range.prey ? PREY[range.prey.kind].draw * heads(range.prey.n) * wears : 0) + (range.pack ? HUNTER[range.pack.kind].draw * heads(range.pack.n) : 0)
-  const room = Math.min(1, land.cells / RANGE.roomCells)
+    // Those of another kind that run along are each looked at for themselves (R425).
+    + along_.reduce((n, g) => n + (isHunterKind(g.species) ? HUNTER[g.species] : PREY[g.species as PreyKind]).draw * statsOf(g.species, g.genes, isHunterKind(g.species)).guests, 0)
+  const room = Math.min(1, all.cells / RANGE.roomCells)
   const reached = jeeps || (ground.front >= 0 && isPath(area.site.kind[ground.front]!))
   const keep = range.keep ?? suggestedKeep(land, range.prey?.kind)
   const over = range.pack ? Math.max(0, range.pack.n - keep) : 0
@@ -271,8 +276,8 @@ function readRange(area: Area, range: Range, steps: Int16Array): RangeReading {
   const front = jeeps ? boardAt(area, 'jeepYard', steps) : ground.front
   const walk = front >= 0 && steps[front]! >= 0 ? reachShare(steps[front]!) : 0
   return {
-    front, walk, range, ground, land, holds: holds(land, range.prey?.kind ?? 'gallimimus'), keep, suggests: suggestedKeep(land, range.prey?.kind), jeeps,
-    wanted: reached ? (draw * share * (range.hunted ? 0.7 : 1) + hunters) * wordShare(walk) : 0, hunters, feeM: jeeps ? RANGE.driveFeeM : RANGE.lookFeeM, starvesIn: starvesIn(range, land),
+    front, walk, range, ground, land: all, holds: holds(land, range.prey?.kind ?? 'gallimimus'), keep, suggests: suggestedKeep(land, range.prey?.kind), jeeps,
+    wanted: reached ? (draw * share * (range.hunted ? 0.7 : 1) + hunters) * wordShare(walk) : 0, hunters, feeM: jeeps ? RANGE.driveFeeM : RANGE.lookFeeM, starvesIn: starvesIn(range, all),
   }
 }
 
@@ -281,7 +286,7 @@ export const underNet = (area: Area, p: Pick<FbPen, 'corner' | 'species'>): bool
 
 /** The rating: hunters loose and behind wire take from it, stations and the command center add. */
 export function ratingOf(area: Area): number {
-  const loose = area.ranges.reduce((n, r) => n + (r.pack?.n ?? 0), 0)
+  const loose = area.ranges.reduce((n, r) => n + (r.pack?.n ?? 0) + guestsIn(r).filter((g) => isHunterKind(g.species)).length, 0)
   const stations = buildingsOf(area.site, 'station').length
   const wire = area.site.pens.filter((p) => p.fence === 'wire' && FB_SPECIES[p.species].tags.includes('hunter') && !underNet(area, p)).length
   const r = RATING.base + (loose > 0 ? RATING.loose : 0) + (loose > RATING.many ? RATING.manyLoose : 0) + Math.max(RATING.wireHunterMost, RATING.wireHunter * wire)

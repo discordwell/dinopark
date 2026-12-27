@@ -18,6 +18,8 @@ import { lent } from '../areas/site.ts'
 import type { Area, Crate, Isle } from '../areas/state.ts'
 import { onItsHeart } from './heartKeep.ts'
 import { isleRunShape, isleShape } from './isleShape.ts'
+import { namesBack } from './namedKeep.ts'
+import { allHome } from '../areas/roamers.ts'
 import { KEPT, backOf, counting, fitted, type Gone } from './keep.ts'
 import { fightShape } from './runShape.ts'
 import { TODAY, maybe } from './shape.ts'
@@ -45,8 +47,8 @@ export const encodeIsle = ({ run, fight, night }: IsleAsLeft, savedAt: number): 
 const crated = (p: FbPen, area: Area, key: number): Crate => ({ key, ...animalIn(area, p), ...(area.id === 'landing' ? {} : { at: area.id }) })
 
 /** An island read, made to fit today's rules; `stirred`: the areas something moved in. */
-function fits(read: Isle): { readonly isle: Isle; readonly gone: readonly Gone[]; readonly stirred: ReadonlySet<string> } {
-  const gone: Gone[] = [], stirred = new Set<string>()
+function fits(old: Isle): { readonly isle: Isle; readonly gone: readonly Gone[]; readonly stirred: ReadonlySet<string> } {
+  const gone: Gone[] = [], stirred = new Set<string>(), read = namesBack(old)
   let isle = read
   for (const was of read.areas) {
     const heart = onItsHeart(read.seed, was), { area } = heart, fit = fitted(area.site, (site) => lent({ ...area, site }))
@@ -61,6 +63,8 @@ function fits(read: Isle): { readonly isle: Isle; readonly gone: readonly Gone[]
       crates: [...isle.crates, ...f.pens.map((p, i) => crated(p, was, isle.nextCrate + i))], nextCrate: isle.nextCrate + f.pens.length,
     }
   }
+  // Whoever had a name on a range whose ground is another's now is in its crate (R425).
+  for (const was of read.areas) for (const r of was.ranges) if (r.named?.length && !isle.areas.find((a) => a.id === was.id)!.ranges.some((x) => x.id === r.id)) isle = allHome(isle, was, r)
   return { isle: { ...isle, cashM: isle.cashM + backOf(gone) }, gone, stirred }
 }
 

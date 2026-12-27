@@ -18,7 +18,10 @@ type Sample = ReturnType<typeof sampleAt>
 /** How far along from where one is due a board may hang: there, then a metre to either side, and so on. */
 const ASIDE = Array.from({ length: PEN_SIGN.every }, (_, i) => (i % 2 === 0 ? -i / 2 : (i + 1) / 2))
 
-const wordsOf = (p: PaperPen): Pick<PenSignView, 'name' | 'kind'> => {
+/** `n`: which of its boards; along a range the names of those that run there take turns (R425). */
+const wordsOf = (p: PaperPen, n = 0): Pick<PenSignView, 'name' | 'kind'> => {
+  const his = p.named?.[n % p.named.length]
+  if (his) return { name: his.name, kind: SPECIES[his.species].name }
   const kind = p.breed === undefined ? SPECIES[p.species].name : `${p.breed} ${SPECIES[p.species].name}`
   return p.name === null ? { name: kind, kind: null } : { name: p.name, kind }
 }
@@ -34,7 +37,7 @@ export function penSignsOf(level: BreachLevel, still: readonly EntityView[]): Pe
     const pit = land.pits.find((q) => (q.pen as number | undefined) === pen.id)
     const open = land.haha.find((h) => (h.pen as number) === pen.id)?.sides ?? []
     const fenced = pen.kind === 'pen' && !still.some((e) => e.key.startsWith(`pen:${pen.id}:broken:`))
-    const words = wordsOf(pen)
+    let hung = 0
     return pen.outline.flatMap((a, i) => {
       const b = pen.outline[(i + 1) % pen.outline.length]!
       const long = distance(a, b)
@@ -54,7 +57,7 @@ export function penSignsOf(level: BreachLevel, still: readonly EntityView[]): Pe
           // Out over the walk where one goes along it; flat to the fence where a bank's foot or a hedge comes up to it.
           const flat = Math.abs(near.top - far.top) > 0.9 || !fitsAt(w, add(at, scale(out, (look[0] + look[1]) / 2)), near.top, clear, tall)
           const post = !fenced || (pit !== undefined && open.includes(sideOf(pit, at)))
-          return [{ at: v3(at.x, near.top, at.z), out: exact.atan2(out.x, out.z), from: post ? 0 : PEN_SIGN.fence[pen.fence], post, flat, ...words }]
+          return [{ at: v3(at.x, near.top, at.z), out: exact.atan2(out.x, out.z), from: post ? 0 : PEN_SIGN.fence[pen.fence], post, flat, ...wordsOf(pen, hung++) }]
         }
         return []
       })

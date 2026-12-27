@@ -17,7 +17,7 @@ const same = (a: Had, b: Had): boolean => a.what === b.what && a.when === b.when
 /** A day of the island's, which began to count anew: Sorrel got out on day 7 of the zoo and on day 7 there. */
 export const isleDay = (day: number): string => `Day ${day} of the island`
 /** The animals of a park with one thing more behind them. */
-export const happenedTo = <P extends FbPen>(pens: readonly P[], id: number, had: Had): P[] =>
+export const happenedTo = <P extends Pick<FbPen, 'id' | 'had'>>(pens: readonly P[], id: number, had: Had): P[] =>
   pens.map((p) => (p.id === id && !p.had?.some((h) => same(h, had)) ? { ...p, had: [...(p.had ?? []), had] } : p))
 
 /** The square of the track where the best of an answer is. */
