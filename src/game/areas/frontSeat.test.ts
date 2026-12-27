@@ -80,7 +80,7 @@ describe('while he sits', () => {
     car.position.set(40, 6, 30)
     const now = (): CarNow => ({ car: car.rotateZ(lean - car.rotation.z), kind: 'train', stands, v: stands ? 0 : 12, slope: 0, chain: false, falls: 0, riders: 4 }) as unknown as CarNow
     seat = createFrontSeat({
-      ...page, headless: true, view: () => had, origin: () => ({ x: 1000, z: 2000 }), cue: (c) => heard.push(c.sound), first: () => told.firsts++ === 0, down() {}, hangs: () => frame, up: (v) => told.ups.push(v),
+      ...page, headless: true, ground: () => 0, view: () => had, origin: () => ({ x: 1000, z: 2000 }), cue: (c) => heard.push(c.sound), first: () => told.firsts++ === 0, down() {}, hangs: () => frame, up: (v) => told.ups.push(v),
       rides: () => ({ car: now, next: () => ({ k: 0, at: { x: 40, z: 30 } }), mine: (m: unknown) => void told.mine.push(m), waits: (w: number | null) => void told.waits.push(w) }) as never,
     })
   })
@@ -180,7 +180,7 @@ describe('under the lid of a pen (R429)', () => {
     const ups: unknown[] = [], heard: string[] = [], in3 = new Object3D()
     let firsts = 0
     const seat = createFrontSeat({
-      ...fakePage(), headless: true, view: () => had, origin: () => ({ x: 1000, z: 2000 }), cue: (c) => heard.push(c.sound), first: () => firsts++ === 0, down() {}, hangs: () => true, up: (v) => ups.push(v),
+      ...fakePage(), headless: true, ground: () => 0, view: () => had, origin: () => ({ x: 1000, z: 2000 }), cue: (c) => heard.push(c.sound), first: () => firsts++ === 0, down() {}, hangs: () => true, up: (v) => ups.push(v),
       rides: () => { throw new Error('it is no ride') }, lid: (pen) => (pen === 3 ? underLid(WAYS, in3, FOV, () => 0.2, () => ({ x: 209, z: 200 })) : null),
     })
     return { seat, ups, heard, in3, on: (seconds: number) => { let f = null; for (let i = 0; i < Math.round(seconds * 30); i++) f = seat.frame(1 / 30); return f }, firsts: () => firsts }

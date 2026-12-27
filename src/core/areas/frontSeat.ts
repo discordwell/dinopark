@@ -5,6 +5,9 @@
  */
 import type { IsleRun } from './run.ts'
 
+/** On his feet in the park by day (R444): what the island's clock goes at, in times the first speed, so that people walk beside him at 1.5 metres a second. */
+export const FEET = { pace: 0.08 } as const
+
 /** The night has come to this island and is over: also on one it came to long ago, before there was a seat. */
 export const hasSeat = (r: Pick<IsleRun, 'isle' | 'cut'>): boolean => !r.cut && typeof r.isle.big?.came === 'number' && r.isle.big.came <= r.isle.day
 

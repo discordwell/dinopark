@@ -17,6 +17,8 @@ export interface Perch {
   sits(): void
   /** How far the island has slowed to a person's pace, 0 to 1. */
   slow(): number
+  /** On his own feet (onFoot.ts): the people round him go at the pace of people, and the animals at theirs. */
+  readonly afoot?: true
   /** Where his eyes are, in the area's metres, and the way the place itself looks (its +Z ahead); gives back what shakes his look, radians. `pitch`: how far up he looks. */
   eyes(yaw: number, pitch: number, seconds: number, eye: Vector3, turn: Quaternion): number
   /** What is heard of it from in it. */

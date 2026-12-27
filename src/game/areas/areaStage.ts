@@ -72,7 +72,9 @@ export interface About {
   readonly more?: readonly EntityView[]
   /** An evening of his own, or its rehearsal (ownDayShow.ts). */
   readonly walking?: Walking | null
-  /** He looks out from a hatch here (R429): the animals of the pens are as large as life, and not as the plan has them to be seen from above; and nothing grows before his eyes. */
+  /** He is among them, under a hatch's lid (R429) or on his feet (R444): every animal is as large as life, and not as the plan has them to be seen from above. */
+  readonly lifeSize?: boolean
+  /** He looks out from a hatch here: nothing grows before his eyes. */
   readonly under?: { readonly x: number; readonly z: number } | undefined
 }
 
@@ -264,7 +266,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
         if (lived) {
           // One that calls to its young leaves what it was about for it (brood.ts).
           const called = to && open && callers.has(pen.pen as number) ? callPose(pen, time, lived, to) : null
-          const at = livedAt(e, pen, called ?? lived, half, time, about?.under ? gone(e.key, lived) : undefined)
+          const at = livedAt(e, pen, called ?? lived, half, time, about?.lifeSize ? gone(e.key, lived) : undefined)
           bodies.set(e.key, at.body)
           if (e.traits?.glow === 2) lights.push({ x: at.body.x, z: at.body.z, r: at.body.long * 0.85 })
           return e.key === close ? { ...at.entity, variant: 0 } : at.entity
@@ -302,7 +304,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       laidTrail(held?.trail ? null : a.area.ride, true)
       heldTrail(held?.trail?.line ?? null, held?.trail?.home ?? false)
       const grow = Math.min(PLAN_LOOK.guestScale, Math.max(1, half / PLAN_LOOK.guestLifeSizeBelow))
-      const herdsChanged = herds.draw(a, seconds, grow, half, open, about?.walking?.loose.length ? [...(about.out ?? []), ...about.walking.loose] : about?.out, about?.trains), smallChanged = small.draw(a, seconds, grow, open, up), yardChanged = yard.draw(a, seconds, grow, open, looks === undefined ? null : { ...looks, half }) || smallChanged
+      const herdsChanged = herds.draw(a, seconds, grow, half, open, about?.walking?.loose.length ? [...(about.out ?? []), ...about.walking.loose] : about?.out, about?.trains, about?.lifeSize), smallChanged = small.draw(a, seconds, grow, open, up), yardChanged = yard.draw(a, seconds, grow, open, looks === undefined ? null : { ...looks, half }) || smallChanged
       const flockChanged = cliffs?.move(a, seconds, 1 + (grow - 1) * 1.45, guestScale(half), chasedBy(about?.trains ?? [])) ?? false
       const flagsChanged = flutter.draw(day.flags, time)
       // In a picture of the area its gondolas stand still.

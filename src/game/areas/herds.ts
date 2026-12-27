@@ -58,9 +58,9 @@ export interface Herds {
    * Moves everything on by `seconds` and draws it, the jeeps and the riders home when it is not `open`, animals `grow` times life size and one that carries somebody of
    * the size it has in its pen at `half` (half the view's height, metres); true when who is drawn changed. `loose`: the pens whose animals have got out, which carry nobody, and
    * whoever of a range goes round on a day of his own meanwhile.
-   * `trains`: those on their way, with who answers each.
+   * `trains`: those on their way, with who answers each. `lifeSize`: one that carries somebody is as large as life too, for whoever stands beside it.
    */
-  draw(area: AreaReading, seconds: number, grow: number, half: number, open: boolean, loose?: readonly number[], trains?: readonly TrainNow[]): boolean
+  draw(area: AreaReading, seconds: number, grow: number, half: number, open: boolean, loose?: readonly number[], trains?: readonly TrainNow[], lifeSize?: boolean): boolean
   /** Whether a pack is after its herd now. */
   chasing(): boolean
   /** Those out on the riding loop now, by their pens, and where each is: it is not in its pen meanwhile (day-2, 2026-12-24: "Not my Sorrel"). */
@@ -244,7 +244,7 @@ export function createHerds(parent: Object3D): Herds {
     riding: () => riding,
     roaming: () => roaming,
     chasing: () => flocks.some((f) => clock < f.chase),
-    draw(a, seconds, grow, half, open, loose = [], trains = []) {
+    draw(a, seconds, grow, half, open, loose = [], trains = [], lifeSize = false) {
       const changed = sync(a)
       clock += seconds
       roaming.clear()
@@ -271,7 +271,7 @@ export function createHerds(parent: Object3D): Herds {
         for (const m of f.movers) {
           const dx = m.tx - m.x, dz = m.tz - m.z, d = Math.hypot(dx, dz)
           const [, , long] = assetSpec(m.species ? SPECIES[m.species].asset : 'prop.jeep').size, runs = chase && m.kind !== 'jeep', hunts = runs && m.kind === 'hunter'
-          const s = m.kind === 'jeep' ? (open ? 0.21 * Math.max(1.2, grow) : 0) : m.who && loose.includes(m.who.id) ? 0 : grow * (long > 8 ? 0.75 : 1) * (m.who ? drawnScale(m.who.genes) : 1)
+          const s = m.kind === 'jeep' ? (open ? 0.21 * Math.max(1.2, grow) : 0) : m.who && loose.includes(m.who.id) ? 0 : grow * (long > 8 && !lifeSize ? 0.75 : 1) * (m.who ? drawnScale(m.who.genes) : 1)
           const is = (does: Roams['does']): void => { if (m.who && s > 0) { const [, tall] = assetSpec(SPECIES[m.who.species].asset).size; roaming.set(m.who.id, { x: m.x, z: m.z, long: long * s, tall: tall * s, does }) } }
           if (trains.length && withTrain(f, m, trains, seconds, s)) { is('runs'); continue }
           let walking = false
@@ -306,7 +306,7 @@ export function createHerds(parent: Object3D): Herds {
           const i = Math.floor(s), a0 = mid(line[i]!), a1 = mid(line[Math.min(line.length - 1, i + 1)]!), k = s - i
           const x = a0.x + (a1.x - a0.x) * k, z = a0.z + (a1.z - a0.z) * k
           if (!home) { r.asset.root.position.set(x, 0.1, z); const want = Math.atan2(a1.x - a0.x, a1.z - a0.z), was = r.asset.root.rotation.y; r.asset.root.rotation.y = was + Math.atan2(Math.sin(want - was), Math.cos(want - was)) * Math.min(1, seconds * 5) }
-          const scale = planScale(r.species, half) * ON_THE_LOOP * r.size
+          const scale = (lifeSize ? 1 : planScale(r.species, half) * ON_THE_LOOP) * r.size
           if (!home) riding.set(r.pen, { x, z, long: r.is[2] * scale, tall: r.is[1] * scale * 1.25 })
           r.asset.root.scale.setScalar(home ? 0 : scale)
           r.asset.setPose(home ? 'idle' : 'walk', clock * 1.1 + r.phase * 9)

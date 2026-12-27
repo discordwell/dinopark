@@ -5,7 +5,7 @@
  */
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three'
 import type { SoundCue } from '../../contract/view.ts'
-import { SEAT } from '../../core/areas/frontSeat.ts'
+import { FEET, SEAT } from '../../core/areas/frontSeat.ts'
 import { COMFORT } from '../../core/view/comfort.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
 import { RUN_CLOCK } from '../../core/data/running.ts'
@@ -13,6 +13,7 @@ import type { Listener } from '../sound/engine.ts'
 import { settings } from '../front/settings.ts'
 import type { RideHand } from '../running/rideHand.ts'
 import type { IslandView } from './areasScene.ts'
+import { onFoot } from './onFoot.ts'
 import { eased, type Perch } from './perch.ts'
 import { rideSeat } from './rideSeat.ts'
 import type { UnderLid } from './underLid.ts'
@@ -25,6 +26,8 @@ export interface SeatHost {
   rides(): Pick<RideHand, 'car' | 'next' | 'mine' | 'waits'>
   /** The hatch of a pen of the area in view; null where it has none. */
   lid?(pen: number): UnderLid | null
+  /** Metres the ground is drawn over the lawn at a place of the area in view. */
+  ground(x: number, z: number): number
   /** The corner of the area in view, in the island's metres. */
   origin(): { readonly x: number; readonly z: number }
   view(): IslandView
@@ -45,14 +48,20 @@ export interface SeatFrame {
   readonly ears: Listener | null
   /** The pen he looks out in, from under its lid. */
   readonly under?: UnderLid
+  /** He is on his own feet. */
+  readonly afoot?: true
 }
 export interface FrontSeat {
   take(ride: number): void
   /** Under the lid of a pen's hatch. */
   lift(pen: number): void
+  /** On his feet at a place of the area in view, in its metres, looking that way (R444). */
+  stand(x: number, z: number, yaw: number): void
   on(): boolean
   /** He sits in it, and is not only waiting. */
   rides(): boolean
+  /** He is on his own feet: what lives goes by his seconds then, and not by the island's clock, which nearly stands. */
+  afoot(): boolean
   /** Ticks a second of the island's clock while he has the seat; null at any other time. */
   pace(): number | null
   /** After the rides have been laid for this frame. */
@@ -183,12 +192,14 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
   const seat: FrontSeat = {
     take(ride) { if (!now) begin(rideSeat(host.rides, ride), null) },
     lift(pen) { if (!now) { const lid = host.lid?.(pen) ?? null; begin(lid, lid) } },
+    stand(x, z, yaw) { if (!now) begin(onFoot({ x, z }, yaw, host.ground), null) },
     on: () => now !== null,
     rides: () => now?.sits === true,
+    afoot: () => now?.sits === true && now.at.afoot === true,
     pace() {
       if (!now) return null
       const first = RUN_CLOCK.ticksASecond
-      return now.sits ? first * (1 + (SEAT.pace - 1) * now.at.slow()) : first * now.at.waits
+      return now.sits ? first * (1 + ((now.at.afoot ? FEET.pace : SEAT.pace) - 1) * now.at.slow()) : first * now.at.waits
     },
     frame(seconds) {
       if (!now) return null
@@ -209,7 +220,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
           now.sits = true; now.t = 0
           document.documentElement.classList.add('rides')
           at.sits()
-          now.first = lid === null && host.first()
+          now.first = lid === null && !at.afoot && host.first()
           hint.textContent = [...(host.hangs() ? [SEAT_WORDS.takes] : []), lid ? SEAT_WORDS.shuts : SEAT_WORDS.up].join(' ')
           sound(lid ? 'hatch.ajar' : 'line.open', lid ? 0.8 : 0.5)
         })
@@ -225,7 +236,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
       words.classList.toggle('on', speaks)
       at.hears(sound)
       place(at, seconds)
-      return { view: { x: o.x + eye.x, z: o.z + eye.z, half: NEAR }, lens, ears, ...(lid ? { under: lid } : {}) }
+      return { view: { x: o.x + eye.x, z: o.z + eye.z, half: NEAR }, lens, ears, ...(lid ? { under: lid } : {}), ...(at.afoot ? { afoot: true as const } : {}) }
     },
     key(e) {
       if (!now) return
