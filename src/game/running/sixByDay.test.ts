@@ -6,8 +6,7 @@ import { hourAt } from '../../core/running/clock.ts'
 import { HURRIED, playRunning } from '../../core/running/play.ts'
 import { runs, tickRun } from '../../core/running/step.ts'
 import type { Run } from '../../core/running/state.ts'
-import type { Sentence } from '../../core/view/keeperTalk.ts'
-import { bucketOn, createReads, createSixByDay, lanesOf, ownPen, pairOn, quoted, sceneOf, type Ground } from './sixByDay.ts'
+import { bucketOn, createSixByDay, lanesOf, ownPen, pairOn, sceneOf, visitAt, type Ground } from './sixByDay.ts'
 
 const { run } = playRunning(2, 'optimiser', { pace: HURRIED, days: 9 })
 const groundOf = (r: Run, more: Partial<Ground> = {}): Ground => ({ on: 'zoo', site: r.park, seed: r.seed, day: r.park.day, hour: hourAt(r.tick), lanes: lanesOf(r, 0), usual: true, out: new Set(), visit: false, away: null, ...more })
@@ -33,7 +32,7 @@ it('has each of them with what is his by his own animal, and all six are met so 
 describe('through the days, before the player\'s eyes', () => {
   /** Three days from the ninth on, a quarter of a second at a time; what was drawn each time. */
   const days = (() => {
-    const { run } = playRunning(2, 'optimiser', { pace: HURRIED, days: 9 }), six = createSixByDay(() => {}), out: { hour: number; day: number; views: ReturnType<typeof six.views> }[] = []
+    const { run } = playRunning(2, 'optimiser', { pace: HURRIED, days: 9 }), six = createSixByDay(), out: { hour: number; day: number; views: ReturnType<typeof six.views> }[] = []
     const from = run.park.day
     for (let i = 0; runs(run) && run.park.day < from + 3 && i < 3 * 1100; i++) {
       tickRun(run)
@@ -69,21 +68,16 @@ describe('through the days, before the player\'s eyes', () => {
 })
 
 it('has him who is pressed on his way stop to speak, and go on with his round after', () => {
-  const { run } = playRunning(2, 'optimiser', { pace: HURRIED, days: 9 }), heard: Sentence[] = [], six = createSixByDay((s) => heard.push(s)), page = (x: number, z: number, y: number) => ({ x: x * 15, y: z * 15 - y * 13 })
+  const { run } = playRunning(2, 'optimiser', { pace: HURRIED, days: 9 }), six = createSixByDay(), page = (x: number, z: number, y: number) => ({ x: x * 15, y: z * 15 - y * 13 })
   const frame = () => { tickRun(run); six.frame(groundOf(run), 0.1, 0.1, 30, () => true) }, at = (who: string) => six.where().find((m) => m.who === who)
   while (hourAt(run.tick) < 8.8 || hourAt(run.tick) > 9) frame()
-  const goer = six.where().find((m) => m.moves)!, who = ROSTER.indexOf(goer.who), says: Sentence = { who: goer.who, text: 'x', told: { who, line: '1' } }
+  const goer = six.where().find((m) => m.moves)!, who = ROSTER.indexOf(goer.who), says = { who: goer.who, text: 'x' }
   expect(six.at({ x: goer.x * 15, y: goer.z * 15 - 13 }, page)).toBe(who)
-  // Under a letter nobody reads it, and it is not taken for heard.
-  six.speaks(who, says)
-  for (let i = 0; i < 30; i++) six.frame(groundOf(run), 0, 0.1, 30, () => true, 0)
-  expect(heard).toEqual([])
   six.speaks(who, says)
   for (let i = 0; i < 30; i++) frame()
   expect(at(goer.who)).toMatchObject({ moves: false })
   expect(Math.hypot(at(goer.who)!.x - goer.x, at(goer.who)!.z - goer.z)).toBeLessThan(3)
   expect(six.says()?.text).toBe(`${goer.who}: “x”`)
-  expect(heard).toEqual([says])
   for (let i = 0; i < 80; i++) frame()
   expect(six.says()).toBeNull()
   expect(Math.hypot(at(goer.who)!.x - goer.x, at(goer.who)!.z - goer.z)).toBeGreaterThan(20)
@@ -98,30 +92,13 @@ it('has Dana take the other side of the bucket on some days, and one bucket betw
   expect(two.flatMap((s) => s!.props).filter((p) => p.key === 'bucket')).toHaveLength(1)
 })
 
-it('has a small one beside Lindqvist on her one forenoon, and on no other', () => {
+it('has a small one beside Lindqvist on the forenoons she comes, one day in nine', () => {
+  const days = Array.from({ length: 18 }, (_, d) => d).filter((d) => visitAt(d, 3, 10))
+  expect(days).toHaveLength(2)
+  expect(visitAt(days[0]!, 3, 13)).toBe(false)
   if (!ownPen(bare, LINDQVIST)) return
-  const views = (visit: boolean) => { const six = createSixByDay(() => {}); for (let i = 0; i < 600; i++) six.frame({ ...bare, hour: 10, visit }, 0.1, 0.1, 30, () => true); return six.views(30, 0) }
+  const views = (visit: boolean) => { const six = createSixByDay(); for (let i = 0; i < 600; i++) six.frame({ ...bare, hour: 10, visit }, 0.1, 0.1, 30, () => true); return six.views(30, 0) }
   expect(views(true).filter((v) => v.variant === SMALL_ONE)).toHaveLength(1)
   expect(views(true).find((v) => v.variant === KEEPER_SIX + LINDQVIST)!.clip).toBe('hold')
   expect(views(false).some((v) => v.variant === SMALL_ONE)).toBe(false)
-})
-
-it('takes a sentence on a card for read once it has stood there a moment, and once', () => {
-  const out: Sentence[] = [], reads = createReads((s) => out.push(s)), says = { who: 'Marsh', text: 'x', told: { who: 3, line: '1' } }
-  for (let i = 0; i < 10; i++) reads(says, 0.1)
-  reads(null, 0.1)
-  for (let i = 0; i < 10; i++) reads(says, 0.1)
-  expect(out).toEqual([])
-  for (let i = 0; i < 4; i++) reads(says, 0.1)
-  expect(out).toEqual([says])
-  // One that he may say again tomorrow is that card's at once: whoever goes through four of them quickly has another on each.
-  out.length = 0
-  const usual = { ...says, told: { who: 3, line: '~takes', on: 'zoo', pen: 1 } }
-  for (let i = 0; i < 3; i++) reads(usual, 0.1)
-  expect(out).toEqual([usual])
-  out.length = 1
-  // What was heard has nothing to be told any more.
-  for (let i = 0; i < 60; i++) reads({ ...says, told: null }, 0.1)
-  expect(out).toHaveLength(1)
-  expect(quoted('“Hm.” That is all.')).toBe('“Hm.” That is all.')
 })

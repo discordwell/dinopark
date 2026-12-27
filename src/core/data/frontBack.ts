@@ -400,12 +400,12 @@ export const START = {
 
 /**
  * Default names for animals (04 10: "every animal has a name on its gate sign, one click to
- * change"). None is a member of the detail (src/core/data/risk.ts ROSTER).
+ * change"): plain short ones, as people give them (R443). None is a member of the detail (src/core/data/risk.ts ROSTER).
  */
 export const ANIMAL_NAMES: readonly string[] = [
-  'Pebble', 'Clover', 'Bramble', 'Juniper', 'Moss', 'Tansy', 'Rook', 'Sorrel', 'Fennel', 'Basil',
-  'Hazel', 'Quill', 'Nettle', 'Pippin', 'Wren', 'Saffron', 'Tumble', 'Marrow', 'Thistle', 'Copper',
-  'Biscuit', 'Fig', 'Puddle', 'Sprout', 'Ember', 'Gravel', 'Olive', 'Plum', 'Rusty', 'Sage',
+  'Max', 'Molly', 'Bruno', 'Daisy', 'Oscar', 'Ruby', 'Toby', 'Greta', 'Hugo', 'Rosie',
+  'Charlie', 'Nell', 'Archie', 'Penny', 'Otto', 'Millie', 'Frank', 'Lola', 'Gus', 'Martha',
+  'Jack', 'Edie', 'Walter', 'Ida', 'Felix', 'Dora', 'Leo', 'Tilly', 'Barney', 'Stella',
 ]
 
 /** Longest name the gate sign takes: art/signs draws up to eight characters (coordinator, 07:08Z). A longer name is refused with the code 'name'. [art] */

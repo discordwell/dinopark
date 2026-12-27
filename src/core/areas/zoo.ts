@@ -15,7 +15,7 @@ import type { Run } from '../running/state.ts'
 import { givenOf } from './given.ts'
 import type { ZooLeft } from './state.ts'
 
-export const zooLeft = (park: FbPark, cashM: number, met: readonly CaseKind[] = [], more: Pick<ZooLeft, 'councilM' | 'given' | 'heard' | 'month'> = {}): ZooLeft => ({
+export const zooLeft = (park: FbPark, cashM: number, met: readonly CaseKind[] = [], more: Pick<ZooLeft, 'councilM' | 'given' | 'month'> = {}): ZooLeft => ({
   cashM, met, ...more, ...((c) => (c ? { gondola: c } : {}))(crateOf(park)), ...((d) => (d.length ? { drawings: d } : {}))(drawingsLeft(park)),
   ...((k) => (k.length ? { kept: k } : {}))(packingOf(park).kept), ...((g) => (g.length ? { garden: g } : {}))(packingOf(park).garden),
   // Whoever went before, and whoever stands there yet and does not come along.
@@ -31,7 +31,7 @@ export const zooLeft = (park: FbPark, cashM: number, met: readonly CaseKind[] = 
 export function leftOf(run: Run): ZooLeft {
   const { cashM, councilM, waited } = run.move!.moved!, given = givenOf(run)
   // The ship lands with the next month; and those the crates stood packed have gone by as well.
-  return zooLeft(run.park, cashM, run.met, { councilM, month: run.park.day + 1 + waited,...(given.length ? { given } : {}), ...(run.heard ? { heard: run.heard } : {}) })
+  return zooLeft(run.park, cashM, run.met, { councilM, month: run.park.day + 1 + waited, ...(given.length ? { given } : {}) })
 }
 
 /** The running zoo of a scripted builder at its last card: `?areas=1`, and the measuring tools. */

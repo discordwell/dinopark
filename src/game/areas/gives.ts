@@ -56,7 +56,7 @@ export const isMuchGiven = (g: Gives | null, cashM: number): g is Gives => g !==
 /** What the box beside the button asks. */
 export function givesAsks(isle: Isle, a: AreaAct, g: Gives): string {
   const out = tryAct({ ...isle, cashM: LENT_M }, a), back = out.ok ? -out.priceM : 0
-  return `${a.do === 'pullDown' ? 'Pull down' : a.do === 'send' ? 'Send' : 'Sell'} ${g.what}${back > 0.05 ? ` for ${money(back)}` : ''}? Click once more.`
+  return `${a.do === 'pullDown' ? 'Pull down' : a.do === 'send' ? 'Send' : 'Sell'} ${g.what}${back > 0.05 ? ` for ${money(back)}` : ''}? Click again.`
 }
 /** Several at one press: the young nobody has a use for. */
-export const GIVES_YOUNG = (n: number, m: number): string => `Sell ${n} young ones for ${money(m)}? Click once more.`
+export const GIVES_YOUNG = (n: number, m: number): string => `Sell ${n} young ones for ${money(m)}? Click again.`
