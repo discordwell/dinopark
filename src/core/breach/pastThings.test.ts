@@ -83,6 +83,15 @@ it('a gap beside what stands about lets him through though it is narrower than h
   expect(walks(hedge(0.3), { seconds: 6 }).z).toBeGreaterThan(0.3)
   expect(walks([box('fence:3:1:2', -5, -0.25, -0.1, 0.1, 2.6), box('gate:3:shut', 0.25, 5, -0.1, 0.1, 2.6)], { seconds: 6 }).z).toBeGreaterThan(0.2)
 })
+// Playtest far-11, 2026-12-27 (552): ten seconds and fifteen wedged between a pen's fence and three cypresses half a metre off it, walking a little into the fence; "fence shakes as loud as an alarm and nothing came".
+it('along a fence he goes through half a metre beside a tree, though he looks a little into the fence; and pushed at, a fence is heard once', () => {
+  const fence = box('fence:3:1:2', 0.5, 0.7, -9, 9, 2.6), tree: Collider = { id: 'own:trees:1#1', shape: { kind: 'circle', center: add(spot, { x: -0.9, z: 0 }), radius: 0.85 }, blocksMove: true, blocksSight: true, band: { from: y - 0.5, to: y + 7 } }
+  for (const turn of [0, -0.12, -0.28, 0.2]) {
+    const past = walks([fence, tree], { aside: 0.1, seconds: 6, moveZ: Math.cos(turn), moveX: -Math.sin(turn) })
+    expect(past.z, `${turn}`).toBeLessThan(-1.2)
+  }
+  expect(walks([box('fence:3:1:2', -9, 9, -0.1, 0.1, 2.6)], { seconds: 10 }).knocks).toBe(1)
+})
 it('whatever he has got into he gets out of', () => {
   const gap = [box('land:rock:1', -3, -0.25, -0.8, 0.8, 2), box('land:rock:2', 0.25, 3, -0.8, 0.8, 2)]
   // In, and back out by the same way.

@@ -1,6 +1,6 @@
 /** The garden drawn: sturdy shapes with their light on top, since they are looked at from above and mostly small. */
 import { arc, type Cut, gold, green, ink as dark, lime, paper, PI, random, sea, tau, tile, type V } from '../ink.ts'
-import { broadleaf, cup, shrub, spray } from '../foliage.ts'
+import { broadleaf, clump, cup, shrub, spray } from '../foliage.ts'
 import { lampLight, type GardenHand, type Joins } from './seam.ts'
 
 const LEAF = ['#0f5b47', '#1c7f4c', '#4aa643', '#93cf3f'] as const
@@ -136,18 +136,27 @@ export const garden: GardenHand = {
     if (!edge[2]) sill(0, -2.82, 6, 0.36)
     if (!edge[3]) sill(0, 2.82, 6, 0.36)
     // Tufts of green, then heads in drifts: most in the bed's colour, some paler, a gold eye here and there.
-    for (let i = 0; i < 12; i++) { const x = (roll() - 0.5) * 5, z = (roll() - 0.5) * 5; m.lathe(i % 2 ? LEAF[2] : LEAF[3], [[0.3, 0.62, 0.62, x, z], [0.62 + roll() * 0.2, 0.2, 0.2, x, z]], 5, false) }
+    // By night he lies down among them (551): leaves then, and no head as high as his eyes.
+    for (let i = 0; i < 12; i++) {
+      const x = (roll() - 0.5) * 5, z = (roll() - 0.5) * 5, up = roll() * 0.2
+      if (m.night) clump(m, x, 0.28, z, 0.5, 0.66, i * 5 + 3, 5)
+      else m.lathe(i % 2 ? LEAF[2] : LEAF[3], [[0.3, 0.62, 0.62, x, z], [0.62 + up, 0.2, 0.2, x, z]], 5, false)
+    }
     const pale = col === '#fff5d5' ? '#ffe49a' : '#fff5d5'
     for (let j = 0; j < 6; j++) for (let i = 0; i < 6; i++) {
-      const x = (i - 2.5) * 0.88 + (roll() - 0.5) * 0.5, z = (j - 2.5) * 0.88 + (roll() - 0.5) * 0.5, h = 0.62 + roll() * 0.42, k = roll(), c = k < 0.68 ? col : k < 0.88 ? pale : gold
-      const w = 0.34 + roll() * 0.13
+      const x = (i - 2.5) * 0.88 + (roll() - 0.5) * 0.5, z = (j - 2.5) * 0.88 + (roll() - 0.5) * 0.5, tall = roll(), h = m.night ? 0.42 + tall * 0.16 : 0.62 + tall * 0.42, k = roll(), c = k < 0.68 ? col : k < 0.88 ? pale : gold
+      const w = (0.34 + roll() * 0.13) * (m.night ? 0.62 : 1)
       m.lathe((_, n) => (n ? c : LEAF[1]), [[0.34, 0.1, 0.1, x, z], [h, w, w, x, z], [h + 0.16, w * 0.5, w * 0.5, x, z]], 5, false)
       m.disc(c === gold ? '#ed4034' : k < 0.3 ? pale : gold, x, h + 0.165, z, w * 0.5, w * 0.5, 5)
     }
     m.shadowShape((c) => c.box(dark, 0, 0.4, 0, 5.8, 0.8, 5.8))
   },
   trees(m, look) {
-    for (const [x, z] of [[-1.7, 1.6], [1.7, 1.5], [-1.6, -1.6], [1.7, -1.7], [0, 0]] as const) m.at([x, 0, z], x * 3, () => cup(m, 1.3, 1.25, 0.2))
+    for (const [x, z] of [[-1.7, 1.6], [1.7, 1.5], [-1.6, -1.6], [1.7, -1.7], [0, 0]] as const) {
+      // 551 (playtest far-11, 2026-12-27: "creeping left behind the clump I went INTO the rock and saw it from inside, hollow, painted walls"): one creeps into the shrubs round them by night (OWN_SOLIDS), so they are leaves then.
+      if (m.night) clump(m, x, -0.05, z, 1.1, 1.35, Math.round(x * 7 + z * 13) + 60, 8)
+      else m.at([x, 0, z], x * 3, () => cup(m, 1.3, 1.25, 0.2))
+    }
     if (look === 0) {
       for (const [x, z, h] of [[-1.45, 0.3, 9], [1.45, -0.3, 8.3], [0, 0.1, 8.7]] as const) {
         m.post(WOOD, x, 0.5, z, 0.2, 1, 0.18, 5)

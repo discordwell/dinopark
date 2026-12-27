@@ -34,7 +34,9 @@ import { triedAs } from './locked.ts'
 import { usableOf, type Usable, type UsableFrom } from './usable.ts'
 import { IGNORING } from './animals/step.ts'
 import { sprung, standGuard, startMinds } from './animals/prowl.ts'
-import { feetOf, groundAt } from '../ground/world.ts'
+import { PLAYER } from '../data/breach.ts'
+import { HEIGHTS } from '../data/ground.ts'
+import { feetOf, fitsAt, groundAt, worldOf } from '../ground/world.ts'
 import { netOf, PERSON, walksStraight } from '../ground/ways.ts'
 import { hurtStill } from './animals/grazed.ts'
 import { indexInPack, spawnActors, startHeadline } from './animals/spawn.ts'
@@ -196,7 +198,9 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     const way = tunnelWay(x.h)
     const still = ticks(moveSeconds(move)) + 1 - (tick - move.since), looks = move.first === true && still > ticks(FIRST_DOWN.turns)
     const turn = down && !looks ? wrapAngle(exact.atan2(-way.x, -way.z) - s.player.yaw) / Math.max(1, still) : 0
-    go({ at: movedTo(move, x.h, share), ...(down ? { yaw: wrapAngle(s.player.yaw + turn) } : {}), ...(move.kind === 'peek' ? { pitch: s.player.pitch * (1 - share) } : {}) })
+    // 565: out of it his face is not left in the lid that stands open behind the hatch.
+    const lids = move.kind === 'up' ? offTheLid(x.h, s.player.yaw) / Math.max(1, still) : 0
+    go({ at: movedTo(move, x.h, share), ...(down || lids !== 0 ? { yaw: wrapAngle(s.player.yaw + turn + lids) } : {}), ...(move.kind === 'peek' ? { pitch: s.player.pitch * (1 - share) } : {}) })
     if (share >= 1) {
       const { move: _done, ...still } = n
       n = still
@@ -221,7 +225,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     go({ pitch: levelled(s.player.pitch) })
     if (pressed) {
       n = down
-      start('up', x, outAt(x.h))
+      start('up', x, outTo(level, x.h, s.player.yaw))
     } else if (n.peek.low === true && asked.moveZ >= 0) {
       if (!asked.crouch) {
         const { low: _let, ...peek } = n.peek
@@ -334,6 +338,23 @@ const levelled = (pitch: number): number => Math.max(-HATCH_PEEK.pitchMost, Math
 
 /** Where you come up: past the hatch toward its keeper's gate, clear of its block. */
 const outAt = (h: ZoneHatch): Vec2 => add(h.at, scale(forward(h.facing), ROOM.hatchBodyMetres + ROOM.upStepMetres / 2))
+/** How far round from the hatch's front he may look as he comes out: farther, he faces its lid and the block behind it, radians. */
+const FREE_LOOK = 1.75
+/** The turn that takes his look off the lid, by the nearer side; 0: he looks clear of it. */
+function offTheLid(h: ZoneHatch, yaw: number): number {
+  const off = wrapAngle(yaw - h.facing)
+  return Math.abs(off) <= FREE_LOOK ? 0 : Math.sign(off) * FREE_LOOK - off
+}
+/**
+ * Where he comes out: before the hatch; or, where he looks back over its lid, beside it on the side he looks to, if there is room (565; playtest day-6, 2026-12-27: "after the hatch my way was blocked by the open lid itself
+ * and I walked into it in the dark", a triceratops at his back: he had turned from her and climbed out, and came out on her side with his face to the lid).
+ */
+function outTo(level: BreachLevel, h: ZoneHatch, yaw: number): Vec2 {
+  const before = outAt(h), off = wrapAngle(yaw - h.facing)
+  if (Math.abs(off) <= FREE_LOOK || level.heights === undefined) return before
+  const front = sub(before, h.at), beside = add(h.at, off > 0 ? { x: front.z, z: -front.x } : { x: -front.z, z: front.x }), w = worldOf(level), y = groundAt(level, before)
+  return Math.abs(groundAt(level, beside) - y) <= HEIGHTS.step && [0.4, 0.7, 1].every((k) => fitsAt(w, lerp(before, beside, k), y, PLAYER.radius, HEIGHTS.you.stand)) ? beside : before
+}
 
 /** One tick more of a hold toward `full` seconds at `pace`, landing on `full` exactly (ticks of 1/30 s do not sum to it in floats). */
 const upTo = (full: number, now: number, pace = 1): number => (now + TICK_SECONDS * pace >= full - (TICK_SECONDS * pace) / 2 ? full : now + TICK_SECONDS * pace)

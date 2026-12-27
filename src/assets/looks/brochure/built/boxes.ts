@@ -1,53 +1,12 @@
 /** Round eleven, the built world: the solid blocks of a plan, each filling its box as the rules have it (src/contract/houses.ts). */
 import type { Part } from '../../../../contract/houses.ts'
-import { gold, ink, paper, random, tile, type Cut, type V } from '../ink.ts'
+import { clump } from '../foliage.ts'
+import { gold, ink, paper, random, tile, type Cut } from '../ink.ts'
 import { heartBlock } from './hearts.ts'
 import { ledgeBlock, netBlock } from './places.ts'
 import { cream, deep, steel, teal } from './walls.ts'
 
 type BoxPart = Extract<Part, { readonly k: 'box' }>
-const LEAF = ['#2f6b34', '#3f8040', '#26562f', '#54913f', '#1f4a2b'] as const
-
-/** Broad leaves thrown up from a point, filling a height and a radius. */
-/** A cut leaf from its foot out: along its rib, how high and how broad it is at each joint. */
-const RIB = [[0.02, 0, 0.35], [0.4, 0.84, 0.9], [0.76, 0.94, 0.8], [1, 0.62, 0.06]] as const
-
-export function clump(m: Cut, x: number, y: number, z: number, r: number, h: number, seed: number, n = 12, foot = y): void {
-  const rng = random(seed)
-  // By night a player stands with his face in it: cut leaves, as the land's ferns have (2026-12-23, playtest one-1, 111: "the bushes look like cut stones").
-  if (m.night) {
-    const was = m.surface
-    m.surface = tile.sedge
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + rng() * 0.6
-      const [up, out] = ([[1, 0.6], [0.5, 1.15], [0.78, 1], [0.34, 0.9]] as const)[i % 4]!
-      const [tall, wide] = [h * up * (0.85 + rng() * 0.25), r * out * (0.9 + rng() * 0.3)]
-      const [sn, cs] = [Math.sin(a), Math.cos(a)]
-      const broad = 0.09 + r * 0.16
-      const at = (j: number, side: number): readonly [V, number, number] => {
-        const [t, v, b] = RIB[j]!
-        const by = side * broad * b
-        return [[x + sn * wide * t + cs * by, y + v * tall - Math.abs(by) * 0.45, z + cs * wide * t - sn * by], t, side]
-      }
-      for (const side of [-1, 1]) for (let j = 0; j + 1 < RIB.length; j++) m.frond(LEAF[(i + seed + (side > 0 ? 2 : 0)) % LEAF.length]!, foot, [at(j, 0), at(j, side), at(j + 1, side), at(j + 1, 0)])
-    }
-    m.surface = was
-    return
-  }
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + rng() * 0.6
-    const out = r * (0.6 + 0.5 * rng())
-    const up = h * (0.55 + 0.45 * rng())
-    const w = 0.09 + r * 0.15
-    const [dx, dz] = [Math.sin(a), Math.cos(a)]
-    const c = LEAF[(i + seed) % LEAF.length]!
-    const mid = [x + dx * out * 0.5, y + up, z + dz * out * 0.5] as const
-    const tip = [x + dx * out, y + up * 0.62, z + dz * out] as const
-    m.tri(c, [x, y, z], [mid[0] - dz * w, mid[1], mid[2] + dx * w], [mid[0] + dz * w, mid[1] - 0.05, mid[2] - dx * w])
-    m.tri(LEAF[(i + seed + 2) % LEAF.length]!, [mid[0] - dz * w, mid[1], mid[2] + dx * w], [...tip], [mid[0] + dz * w, mid[1] - 0.05, mid[2] - dx * w])
-  }
-}
-
 export function block(m: Cut, p: BoxPart, seed: number): void {
   const w = p.max.x - p.min.x
   const d = p.max.z - p.min.z

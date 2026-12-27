@@ -3,6 +3,9 @@ import { expect, it } from 'vitest'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import { getAsset } from '../../registry.ts'
 import { Cut, lookStock, tile, worldLights } from './index.ts'
+import { OWN_CYPRESS, OWN_SOLIDS } from '../../../core/data/ownNight.ts'
+import { PROWLERS } from '../../../core/data/prowl.ts'
+import { garden } from './garden/hand.ts'
 import { habitats, rosette } from './habitat.ts'
 
 function specimen(name: AssetName, variant = 0) {
@@ -203,4 +206,24 @@ it('points both side walls towards local +Z and keeps the sign out of the landin
     expect(draw(1.62, 20).count).toBeGreaterThan(near.count)
   }
   a.dispose()
+})
+
+// Playtest far-11, 2026-12-27 (551): "creeping left behind the clump I went INTO the rock and saw it from inside, hollow, painted walls": the shrubs round his trees, which are walked through (OWN_SOLIDS `soft`) and were drawn shut.
+it('draws what he creeps into round his trees and in his beds as leaves by night, and nothing shut as high as his eyes', () => {
+  const built = (draw: (m: Cut) => void) => { const m = new Cut(lookStock('breach')); draw(m); return m.finish(false).geometry }
+  for (let look = 0; look < 4; look++) {
+    const g = built((m) => garden.trees(m, look)), at = g.getAttribute('position'), paint = g.getAttribute('paint'), stems = (look === 0 ? OWN_CYPRESS : OWN_SOLIDS.trees).filter((s) => s.soft !== true)
+    let leaves = 0
+    for (let i = 0; i < at.count; i += 3) {
+      const [x, y, z] = [0, 1, 2].map((k) => (at.getComponent(i, k) + at.getComponent(i + 1, k) + at.getComponent(i + 2, k)) / 3) as [number, number, number]
+      if (paint.getW(i) === tile.sedge) { leaves++; continue }
+      // What is shut there is a trunk, or the foot of a tree that holds him.
+      if (y < 1.5) expect(Math.min(...stems.map((s) => Math.hypot(x - s.at[0], z - s.at[1]) - (s.radius ?? 0))), `${look}: ${x.toFixed(1)}, ${y.toFixed(1)}, ${z.toFixed(1)}`).toBeLessThan(0.45)
+    }
+    expect(leaves).toBeGreaterThan(100)
+    g.dispose()
+  }
+  const bed = built((m) => garden.flowers(m, { north: false, south: false, east: false, west: false }, '#ff6fa3')), at = bed.getAttribute('position'), paint = bed.getAttribute('paint')
+  for (let i = 0; i < at.count; i++) if (paint.getW(i) !== tile.sedge) expect(at.getY(i)).toBeLessThan(PROWLERS.stoop.eyeHeight)
+  bed.dispose()
 })

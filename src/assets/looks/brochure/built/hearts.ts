@@ -5,7 +5,7 @@
 import type { BoxSkin, DressName, PropName } from '../../../../contract/houses.ts'
 import { gold, ink, random, tile, type Cut, type V } from '../ink.ts'
 import { lettering } from '../lettering.ts'
-import { clump } from './boxes.ts'
+import { clump } from '../foliage.ts'
 
 const steel = '#6f8283'
 const wood = '#6b5136'

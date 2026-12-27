@@ -154,6 +154,33 @@ describe('one let loose on a range', () => {
     expect(range(i).pack!.n).toBeGreaterThanOrEqual(1)
   })
 
+  // day-7, 2026-12-27 (D373): two new gallimimus beside Basil and Tumble, and "has Basil a child?"
+  it('has young that are known for its own, one a night at the most, and that are somebody once they have a name', () => {
+    let i = out(free, 'Tumble'), born = 0
+    for (let n = 0; n < 6; n++) {
+      const m = night(i), calves = m.happened.filter((h) => h.kind === 'born' && h.calf)
+      expect(calves.length).toBeLessThanOrEqual(1)
+      born += calves.length
+      i = { ...m.isle, day: i.day + 1 }
+    }
+    const { young, prey, named } = range(i), last = young!.at(-1)!
+    expect(born).toBeGreaterThan(2)
+    expect(young!.length).toBeLessThanOrEqual(4)
+    expect(new Set([...young!.map((c) => c.key), ...named!.map((n) => n.id)]).size).toBe(young!.length + 3)
+    expect(last.of.some((w) => named!.some((n) => n.who === w))).toBe(true)
+    expect(namelessIn(range(i), 'prey')).toBe(prey!.n - 3)
+    const all = act(i, { do: 'nameCalf', area: 'landing', range: range(i).id, key: last.key, name: ' Pim ' }).isle, pim = loose(all, 'Pim')
+    expect(range(all).prey).toEqual(prey)
+    expect(pim).toMatchObject({ id: last.key, genes: last.genes, species: 'gallimimus' })
+    expect(all.bred.kin.find((k) => k.who === pim.who)).toMatchObject({ name: 'Pim', of: last.of })
+    expect(range(all).young!.some((c) => c.key === last.key)).toBe(false)
+    expect(areaAct(i, { do: 'nameCalf', area: 'landing', range: range(i).id, key: last.key, name: '  ' }).ok).toBe(false)
+    // Without a name it is of the herd, and goes with it.
+    const sold = act(all, { do: 'clear', area: 'landing', range: range(all).id, what: 'prey' }).isle
+    expect(looseIn(areaOf(sold, 'landing')!).map((l) => l.who.name)).toEqual(['Robin', 'Basil', 'Tumble', 'Pim'])
+    expect(range(sold).young).toEqual([])
+  })
+
   it('outlives the game being closed', () => {
     const run = startIsle(free), back = openIsle(encodeIsle({ run }, 0))!.run.isle
     expect(areaOf(back, 'landing')!.ranges).toEqual(areaOf(free, 'landing')!.ranges)

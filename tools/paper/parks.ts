@@ -1,4 +1,5 @@
 // The parks the printed map is looked at and checked on: the three reference parks, the scripted players' own at their cuts, and an area of a breeder's island.
+import { readFileSync } from 'node:fs'
 import type { ParkPaper } from '../../src/contract/paper.ts'
 import type { Seed } from '../../src/contract/ids.ts'
 import { cutArea } from '../../src/core/areas/night.ts'
@@ -9,6 +10,7 @@ import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
 import { layLeg } from '../../src/core/journey/legs.ts'
 import type { HeartId } from '../../src/core/data/areas.ts'
+import { openIsle } from '../../src/core/keep/isleKeep.ts'
 import { nightOf } from '../../src/core/frontback/night.ts'
 import type { FbPark } from '../../src/core/frontback/park.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
@@ -35,6 +37,13 @@ export function paperNamed(name: string): ParkPaper {
   if (leg) {
     const seed = Number(leg[1]), id = leg[2] as HeartId, played = playIsle(seed, landingZoo(seed), 'sensible', 16, { desk: 'good' }).isle, isle = areaOf(played, id) === undefined ? { ...played, areas: [...played.areas, newArea(seed, id, 0)] } : played, j = startJourney(isle), first = j.areas[0]!
     return layLeg(isle, { ...j, areas: [first, id], seen: [first, id], done: [first], leg: { kind: 'area', area: id } }).level.paper!
+  }
+  // `kept-landing`: that area of the kept game SAVE names (tools/look/loose.ts), with whoever has a name on its ranges (R425).
+  const own = /^kept-([a-z]+)$/.exec(name)
+  if (own) {
+    const items = JSON.parse(readFileSync(process.env.SAVE!, 'utf8').replace(/^SAVE/, '').replace(/END\s*$/, '')) as Record<string, string>
+    const cut = cutArea(openIsle((JSON.parse(items['dinopark.game']!) as { stands: { isle: string } }).stands.isle)!.run.isle, own[1] as HeartId)!
+    return withOneNight(atTheDoor(cut.act), { built: cut.park }).level.paper!
   }
   const isle = /^isle-(\d+)-([a-z]+)$/.exec(name)
   if (isle) {

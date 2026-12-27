@@ -11,7 +11,7 @@ import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { moveCircle, type Blocks } from '../geom/move.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { LAND } from '../data/land.ts'
-import { feetOf, fitsAt, floorAt, roofAt, settled, stopsAt, underFoot, worldOf, type World } from '../ground/world.ts'
+import { feetOf, fitsAt, floorAt, isEdge, roofAt, settled, stopsAt, underFoot, worldOf, type World } from '../ground/world.ts'
 import { wadedStep, wades } from '../ground/wade.ts'
 import { footingOf } from '../ground/ways.ts'
 import { walkBelow, zoneBelow, type Barred } from './roomPlace.ts'
@@ -148,6 +148,8 @@ export function insideOf(level: BreachLevel, at: Vec2): SiteCell | null {
 const blocksMove: Blocks = (c) => c.blocksMove
 
 const NONE: ReadonlySet<string> = new Set()
+/** A post on a drop's rim: he goes up between two of them, or round one. */
+const isBollard = (c: Collider): boolean => c.id.startsWith('bollard:')
 
 /** Whether there is room for him so `tall` where he is: under nothing low, though he is between two things or on top of one. */
 function fitsSo(level: BreachLevel, player: PlayerState, tall: number): boolean {
@@ -174,13 +176,15 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
   const tall = Math.min(input.crouch ? HEIGHTS.you.crouch : HEIGHTS.you.stand, sillUnder(world, from, was, HEIGHTS.you.stand) ?? Infinity)
   const stopped = stopsAt(world, from, was, tall), stops: Blocks = gone.size === 0 ? stopped : (c) => !gone.has(c.id) && stopped(c)
   // What only stands about gives, is led round or squeezed past (pastThings.ts). A top no more than a step over his feet is a floor to him.
-  const ground = underFoot(world, from, was), R = PLAYER.radius, meets: Blocks = (c) => stops(c) && !bearsHim(world, c, was)
+  const ground = underFoot(world, from, was), R = PLAYER.radius, onRim = (c: Collider): boolean => isEdge(c) && was > ground + 0.03 && topOf(c) <= was + 0.05, meets: Blocks = (c) => stops(c) && !bearsHim(world, c, was) && !onRim(c)
   const asked = length(delta), ahead = asked > 0 ? add(from, scale(delta, 0.12 / asked)) : from
   // On what is low he leans first, and is not led round it; then he is up on it before he goes on. Until 2026-12-25 he went on at half his pace while his feet came up, and so through whatever it was.
-  const against = input.crouch || asked === 0 ? [] : collidersIn(world.set, { min: { x: ahead.x - R, z: ahead.z - R }, max: { x: ahead.x + R, z: ahead.z + R } }, meets).filter((c) => signedDistance(c.shape, ahead).distance < R)
+  const against = input.crouch || asked === 0 ? [] : collidersIn(world.set, { min: { x: ahead.x - R, z: ahead.z - R }, max: { x: ahead.x + R, z: ahead.z + R } }, meets).filter((c) => signedDistance(c.shape, ahead).distance < R).filter((c, _, all) => !isBollard(c) || !all.some(isEdge))
   // Only where there is room for him on it: with a bridge over it or a second thing behind he came up, met that, and sank, again and again.
   const up = Math.max(...against.map(topOf)), low = Math.min(tall, ...against.map((c) => sillsOf(world).get(c) ?? Infinity)), upThere = stopsAt(world, from, up, low)
-  const leans = against.length > 0 && against.every((c) => getsOver(world, c, ground)) && roofAt(world.land, from, was) >= up + low && collidersIn(world.set, { min: { x: ahead.x - R, z: ahead.z - R }, max: { x: ahead.x + R, z: ahead.z + R } }, (c) => upThere(c) && !bearsHim(world, c, up) && !gone.has(c.id)).every((c) => signedDistance(c.shape, ahead).distance >= R - 0.02)
+  // Up a cut's edge he looks a step farther: the rail or the fence that stands on it is what holds him, from below.
+  const onto = asked > 0 && against.some(isEdge) ? add(from, scale(delta, 0.4 / asked)) : ahead
+  const leans = against.length > 0 && against.every((c) => getsOver(world, c, ground)) && roofAt(world.land, from, was) >= up + low && collidersIn(world.set, { min: { x: onto.x - R, z: onto.z - R }, max: { x: onto.x + R, z: onto.z + R } }, (c) => upThere(c) && !bearsHim(world, c, up) && !gone.has(c.id) && !(isEdge(c) && topOf(c) <= up + HEIGHTS.step) && !(isBollard(c) && against.some(isEdge))).every((c) => signedDistance(c.shape, onto).distance >= R - 0.02)
   if (leans && ((player.stoppedMetres ?? 0) >= HEIGHTS.past.leans || (player.leant ?? 0) >= HEIGHTS.past.along)) return { at: from, underground: null, feet: Math.min(up, was + HEIGHTS.clamber.speed * dt), leant: player.leant }
   const gap = squeezed(world.set, from, meets)
   const plain = gap ? moveCircle(world.set, from, scale(delta, HEIGHTS.past.pace), HEIGHTS.past.slim, meets).position : slideStep(world.set, from, delta, meets)
@@ -191,7 +195,11 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
   const at = distance(went, from) < 1e-6 && asked > 0 ? (letOut(world, from, was, tall) ?? went) : went
   // On top of what he got over, as on ground of that height, until no part of him is over it; and then he lets himself down from it, and does not fall.
   const stands = player.fell === undefined && ground < was - HEIGHTS.step, off = (p: Vec2): boolean => stands && was - Math.max(underFoot(world, p, was), lowTop(world, p, was)) <= HEIGHTS.past.down.metres
+  // 564: up at a cut's low edge, and going over it, he does not sink before a foot of his is on the ground there.
+  const rim = asked === 0 || was < ground + 0.03 ? -Infinity : Math.max(...collidersIn(world.set, { min: { x: ahead.x - R, z: ahead.z - R }, max: { x: ahead.x + R, z: ahead.z + R } }, (c) => isEdge(c) && getsOver(world, c, ground) && topOf(c) > ground + 0.03 && was >= topOf(c) - HEIGHTS.step - 1e-6)
+    .filter((c) => signedDistance(c.shape, ahead).distance < Math.min(R, signedDistance(c.shape, from).distance + 1e-9)).map(topOf))
   const settles = (p: Vec2): number => {
+    if (rim > underFoot(world, p, was) + 0.1) return Math.min(rim, was + HEIGHTS.clamber.speed * dt)
     const top = lowTop(world, p, was)
     if (off(p) && Math.max(top, underFoot(world, p, was)) < was - HEIGHTS.step) return Math.max(top, underFoot(world, p, was), was - HEIGHTS.past.down.speed * dt)
     if (top <= underFoot(world, p, was)) return settled(world, p, was, dt)
@@ -463,5 +471,7 @@ export function stoppedShort(level: BreachLevel, before: PlayerState, after: Pla
   // Round twenty-one (sound's 17:39Z ask): the kind of the nearest of them, so a shut pen gate can rattle on its latch.
   const nearest = near.map((c) => ({ c, d: signedDistance(c.shape, after.at).distance })).sort((a, b) => a.d - b.d)[0]
   const blocker = nearest === undefined ? undefined : blockerKindOf(nearest.c)?.kind
+  // 552 (playtest far-11, 2026-12-27: "fence shakes as loud as an alarm and nothing came", four times a second for as long as he pushed): what does not give he shakes once, until he has let go of it or come on.
+  if (level.heights !== undefined && !first && !water) return { stoppedMetres: now, bump: null }
   return { stoppedMetres: now, bump: water ? 'water' : 'solid', ...(blocker === undefined ? {} : { blocker }), ...(blocker === 'penFence' ? { pen: Number(nearest!.c.id.split(':')[1]) } : {}) }
 }

@@ -17,11 +17,10 @@ const sentOff = (isle: Isle, area: Isle['areas'][number]['id'], f: Found): numbe
 
 describe('a place for one that is grown', () => {
   it('is never that of a parent or of somebody he has made his own; and it is one somewhere else before anybody goes into a crate', () => {
-    const { isle } = playIsle(3, landingZoo(3), 'sensible', 12, { breeds: 'goal' })
     let elsewhere = 0, stock = 0
     // Each area filled up with runners first, so that nobody large has a place left.
-    const full = (id: Isle['areas'][number]['id']): Isle => {
-      let i: Isle = { ...isle, cashM: 1e6 }
+    const full = (built: Isle, id: Isle['areas'][number]['id']): Isle => {
+      let i: Isle = { ...built, cashM: 1e6 }
       for (let n = 0; n < 40; n++) {
         const f = placeFor(i, id, child(undefined))
         if (!f.best || f.best.way.fed === 0) return i
@@ -31,8 +30,16 @@ describe('a place for one that is grown', () => {
       }
       return i
     }
-    for (const { id } of isle.areas.slice(0, 3)) {
-      const isle = full(id), area = areaOf(isle, id)!
+    // A few islands, till there has been both: a full area with a place somewhere else, and one where somebody would go into a crate.
+    const each = function* (): Generator<{ readonly isle: Isle; readonly id: Isle['areas'][number]['id'] }> {
+      for (const seed of [3, 5, 7, 9]) {
+        if (elsewhere && stock) return
+        const { isle } = playIsle(seed, landingZoo(seed), 'sensible', 12, { breeds: 'goal' })
+        for (const { id } of isle.areas.slice(0, 3)) yield { isle: full(isle, id), id }
+      }
+    }
+    for (const { isle, id } of each()) {
+      const area = areaOf(isle, id)!
       // As it is, and with every animal here named by him.
       const named: Isle = { ...isle, areas: isle.areas.map((a) => (a === area ? { ...a, site: { ...a.site, pens: a.site.pens.map((p) => ({ ...p, named: true as const })) } } : a)) }
       for (const i of [isle, named]) {
