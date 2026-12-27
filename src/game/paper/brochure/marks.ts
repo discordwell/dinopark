@@ -220,7 +220,7 @@ export function wayMark(ctx: Ctx, [x, y]: Point, way: WayIn, r = 11.5): Box {
   ctx.restore()
   return { x: x - r, y: y - r, w: 2 * r, h: 2 * r }
 }
-/** The keepers' hatch: a round steel lid with its wheel. */
+/** The keepers' hatch: a round steel lid with its hand wheel, five spokes and a hub (built/lantern.ts says why not three). */
 export function hatch(ctx: Ctx, [x, y]: Point, r = 6.4): Box {
   ctx.beginPath()
   ctx.arc(x, y, r, 0, Math.PI * 2)
@@ -231,14 +231,19 @@ export function hatch(ctx: Ctx, [x, y]: Point, r = 6.4): Box {
   ctx.fillStyle = '#c9d6d8'
   ctx.fill()
   ctx.strokeStyle = INK.navy
-  ctx.lineWidth = r * 0.17
+  ctx.lineWidth = r * 0.12
   ctx.beginPath()
-  ctx.arc(x, y, r * 0.44, 0, Math.PI * 2)
-  for (const a of [Math.PI / 2, Math.PI / 2 + (Math.PI * 2) / 3, Math.PI / 2 + (Math.PI * 4) / 3]) {
+  ctx.arc(x, y, r * 0.52, 0, Math.PI * 2)
+  for (let i = 0; i < 5; i++) {
+    const a = Math.PI / 2 + (i * Math.PI * 2) / 5
     ctx.moveTo(x, y)
-    ctx.lineTo(x + Math.cos(a) * r * 0.44, y - Math.sin(a) * r * 0.44)
+    ctx.lineTo(x + Math.cos(a) * r * 0.52, y - Math.sin(a) * r * 0.52)
   }
   ctx.stroke()
+  ctx.beginPath()
+  ctx.arc(x, y, r * 0.17, 0, Math.PI * 2)
+  ctx.fillStyle = INK.navy
+  ctx.fill()
   return { x: x - r, y: y - r, w: 2 * r, h: 2 * r }
 }
 

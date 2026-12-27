@@ -39,6 +39,23 @@ export function fromAfar(away: number, dot: number, facing: number, to: number):
   const want = (away * PIXEL) / dot, share = Math.max(0, Math.min(1, (want - 0.7) / 0.5)), off = Math.atan2(Math.sin(to - facing), Math.cos(to - facing)), side = Math.abs(off) > Math.PI / 2 ? off - Math.sign(off) * Math.PI : off
   return { scale: Math.max(1, want), turn: facing + side * share * share * (3 - 2 * share), behind: Math.abs(off) > Math.PI / 2 }
 }
+/** What a name takes of the sky, radians: the way to its middle and half its width, its foot and its head over the eye's level; `after`: it gives way first (a hut's number), and then how far off it is. */
+export interface OnSky { readonly to: number; readonly half: number; readonly low: number; readonly high: number; readonly away: number; readonly after?: boolean }
+/**
+ * 470, 477 (playtests far-9 and far-10, 2026-12-27: TOWN GATE over CALDERA "one muddle from the seat"; "the letters stand one behind the other: HATC STABLES"): one name to a piece of the sky. Which of them stand there: the nearest,
+ * and of the others each that is clear of those.
+ */
+export function clearOnSky(all: readonly OnSky[]): readonly boolean[] {
+  const shown = all.map(() => false), kept: OnSky[] = [], order = all.map((_, i) => i).sort((a, b) => Number(all[a]!.after ?? false) - Number(all[b]!.after ?? false) || all[a]!.away - all[b]!.away || a - b)
+  for (const i of order) {
+    const x = all[i]!, over = kept.some((k) => Math.abs(Math.atan2(Math.sin(x.to - k.to), Math.cos(x.to - k.to))) < x.half + k.half + SKY.beside && x.low < k.high + SKY.over && k.low < x.high + SKY.over)
+    if (!over) { shown[i] = true; kept.push(x) }
+  }
+  return shown
+}
+/** So much clear sky between two names, radians; and how quickly one goes and comes, a second. */
+const SKY = { beside: 0.012, over: 0.006, fades: 2.5 } as const
+
 /** The letters over an entrance that is shut tonight are no light: seen from so near, black on the sky. */
 const DEAD = { from: 58 } as const
 /** A hut's number (R375): so much smaller, its foot over the hut's own signs. */
@@ -86,19 +103,19 @@ export function lettered(text: string, own?: { readonly dot: number; readonly le
 export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly object: T.Object3D; frame(eye: T.Vector3, seconds: number, under: boolean): void; dispose(): void } {
   const object = new T.Group(), clock = { value: 0 }
   const each = all.map(({ text, at, facing, fails, hut, dark, turn, ribs }) => {
-    const { position, lit, dot } = lettered(text, turn ? { dot: TURN.dot, legs: TURN.foot } : undefined), geometry = new T.BufferGeometry()
+    const { position, lit, dot, width } = lettered(text, turn ? { dot: TURN.dot, legs: TURN.foot } : undefined), geometry = new T.BufferGeometry()
     geometry.setAttribute('position', new T.BufferAttribute(position, 3))
     geometry.setAttribute('lit', new T.BufferAttribute(lit, 1))
-    const far = { value: 0 }, back = { value: 0 }
+    const far = { value: 0 }, back = { value: 0 }, hid = { value: 0 }
     const material = new T.ShaderMaterial({
       side: T.DoubleSide,
       // The letter whose tubes are going, where the area has fared badly.
-      uniforms: { ...lookStock('breach').lightUniforms, clock, far, back, dims: { value: hut ? HUT.haze : turn ? TURN.haze : 0.26 }, reach: { value: hut ? HUT.from : turn ? TURN.seen : N.from }, tube: { value: dark ? new T.Vector3(0.03, 0.036, 0.042) : hut ? new T.Vector3(0.62, 0.86, 0.94) : new T.Vector3(1, 0.63, 0.27) }, fails: { value: fails ? 1 + (text.length * 7) % text.length + Math.floor(text.length / 3) : -1 } },
+      uniforms: { ...lookStock('breach').lightUniforms, clock, far, back, hid, dims: { value: hut ? HUT.haze : turn ? TURN.haze : 0.26 }, reach: { value: hut ? HUT.from : turn ? TURN.seen : N.from }, tube: { value: dark ? new T.Vector3(0.03, 0.036, 0.042) : hut ? new T.Vector3(0.62, 0.86, 0.94) : new T.Vector3(1, 0.63, 0.27) }, fails: { value: fails ? 1 + (text.length * 7) % text.length + Math.floor(text.length / 3) : -1 } },
       vertexShader: 'attribute float lit; varying vec3 world; varying float of; void main(){ vec4 w=modelMatrix*vec4(position,1.); world=w.xyz; of=lit; gl_Position=projectionMatrix*viewMatrix*w; }',
       fragmentShader: `
         ${wetGLSL}
         ${stripGLSL}
-        uniform float clock, far, fails, dims, reach, back; uniform vec3 tube; varying vec3 world; varying float of;
+        uniform float clock, far, fails, dims, reach, back, hid; uniform vec3 tube; varying vec3 world; varying float of;
         void main() {
           vec3 eye=normalize(world-cameraPosition), air=stripAt(eye);
           float beat=floor(clock*11.), on=abs(of-fails)<.5 ? step(.62,fract(sin(beat*12.9898)*43758.5453))*.8+.12 : 1.;
@@ -109,8 +126,9 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
           if (of>-.5 && of<.5 && far>${N.whole.toFixed(1)}) discard;
           // Darker than the air before them till they are gone in it with the name.
           if (of<-.5) haze=.35+.65*smoothstep(${N.whole.toFixed(1)},reach,far);
-          // Lit, it says so to the last pass, which then lays no air on it (dark.ts).
-          gl_FragColor=vec4(screen(mix(c,air,haze),.5),of>.5 && back<.5 ? .5 : 1.);
+          // Lit, it says so to the last pass, which then lays no air on it, and how far it gives way to another (dark.ts).
+          bool lit=of>.5 && back<.5;
+          gl_FragColor=vec4(screen(mix(c,air,lit ? haze : max(haze,hid)),.5),lit ? .5+.5*hid : 1.);
         }`,
     })
     const mesh = new T.Mesh(geometry, material)
@@ -118,17 +136,29 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
     mesh.rotation.y = facing
     mesh.name = 'gate name'
     object.add(mesh)
-    return { mesh, at, facing, dot, far, back, material, foot: hut ? HUT.foot : turn ? TURN.foot : ribs ? MARK_BOARD.ribsFoot : N.foot, size: hut ? HUT.size : ribs ? 0.42 : 1, from: dark ? DEAD.from : hut ? HUT.from : turn ? TURN.seen : N.from, turn: turn === true }
+    return { mesh, at, facing, dot, far, back, hid, width, hut: hut === true, was: { seen: false }, material, foot: hut ? HUT.foot : turn ? TURN.foot : ribs ? MARK_BOARD.ribsFoot : N.foot, size: hut ? HUT.size : ribs ? 0.42 : 1, from: dark ? DEAD.from : hut ? HUT.from : turn ? TURN.seen : N.from, turn: turn === true }
   })
   return {
     object,
     frame(eye, seconds, under) {
       object.visible = !under
+      const dt = Math.max(0, Math.min(0.2, seconds - clock.value))
       clock.value = seconds
-      for (const { mesh, at, facing, dot, far, back, foot, size, from, turn } of each) {
+      const seen = each.filter(({ at, from }) => Math.hypot(at.x - eye.x, at.z - eye.z) < from)
+      const clear = clearOnSky(seen.map(({ at, facing, dot, foot, size, width, turn, hut }): OnSky => {
+        const [dx, dz] = [at.x - eye.x, at.z - eye.z], away = Math.hypot(dx, dz) || 1, dy = Math.max(at.y + foot - eye.y, size === 1 && !turn ? Math.min(away, N.from) * UP : 0), to = Math.atan2(-dx, -dz), as = fromAfar(away, dot * size, facing, to), k = (size * as.scale) / away
+        return { to, half: (width / 2) * k * Math.abs(Math.cos(to - as.turn)), low: dy / away, high: dy / away + N.rows * dot * k, away, after: hut }
+      }))
+      for (const n of each) {
+        const i = seen.indexOf(n), hides = i >= 0 && !clear[i]
+        // One that comes into sight behind another was never there; one that goes behind another goes out over a moment.
+        n.hid.value = !n.was.seen || i < 0 ? Number(hides) : Math.max(0, Math.min(1, n.hid.value + (hides ? 1 : -1) * SKY.fades * dt))
+        n.was.seen = i >= 0
+      }
+      for (const { mesh, at, facing, dot, far, back, hid, foot, size, from, turn } of each) {
         const [dx, dz] = [at.x - eye.x, at.z - eye.z], away = Math.hypot(dx, dz) || 1, dy = Math.max(at.y + foot - eye.y, size === 1 && !turn ? Math.min(away, N.from) * UP : 0), k = Math.min(1, DRAWN / away)
         far.value = away
-        mesh.visible = away < from
+        mesh.visible = away < from && hid.value < 0.99
         mesh.position.set(eye.x + dx * k, eye.y + dy * k, eye.z + dz * k)
         const as = fromAfar(away, dot * size, facing, Math.atan2(-dx, -dz))
         mesh.scale.setScalar(k * size * as.scale)

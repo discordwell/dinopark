@@ -168,12 +168,12 @@ export const darkGLSL = `
       }
       vec3 dark(vec3 c, Here h){
         if(h.r<1.25) return c;
-        // The letters over the gates burn of themselves, and say so (skyNames.ts): players steer by them. They stand before the strip and before what burns, neither softened nor dulled by how far off they are.
-        vec4 own=texelFetch(frame,ivec2(gl_FragCoord.xy),0);
-        if(own.a<.8) return own.rgb*vec3(.68,.75,1.);
         vec2 bearing=h.ray.xz/max(length(h.ray.xz),.0001);
         vec3 light=skyFrom(h.ray,bearing);
         // Under the horizon the land goes on, and is darker than the strip it ends at.
+        // The letters over the gates burn of themselves, and say so (skyNames.ts): players steer by them. They stand before the strip and before what burns, neither softened nor dulled by how far off they are.
+        vec4 own=texelFetch(frame,ivec2(gl_FragCoord.xy),0);
+        if(own.a<.99) return mix(laid(light),own.rgb*vec3(.68,.75,1.),clamp(2.-2.*own.a,0.,1.));
         // Down in a keepers' lane its walls stand before the strip: there it stays as it was, under the sky it had.
         float feet=lie(origin.xz).r;
         if(h.sky){

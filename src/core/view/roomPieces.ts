@@ -62,8 +62,8 @@ export function plateOf(level: Pick<BreachLevel, 'animals'>, h: RoomHatch): numb
   return Math.max(0, species === undefined ? 0 : PLATES.indexOf(species))
 }
 
-/** A tunnel bay's variant: its kind (0 and 1 plain, 2 the pen's sign, 3 a leak), its pen's plate and id. The pen's name hangs on it (nameSpots). */
-export const tunnelVariant = (kind: 0 | 1 | 2 | 3, plate: number, pen: number): number => kind + 10 * plate + 100 * pen
+/** A tunnel bay's variant: its kind (0 plain, 1 a valve and a fuse box, 2 the pen's sign, 3 a leak; 4 to 6 plain, of the old brick works, glazed, and plated), its pen's plate and id. The pen's name hangs on it (nameSpots). */
+export const tunnelVariant = (kind: 0 | 1 | 2 | 3 | 4 | 5 | 6, plate: number, pen: number): number => kind + 10 * plate + 100 * pen
 
 /** An entity's facing (local +Z turned) that looks along `dir`, and the one that lays its local +X along `dir`. */
 export const facingAlong = (dir: Vec2): number => exact.atan2(dir.x, dir.z)
@@ -280,6 +280,13 @@ export function freeBay(level: Pick<BreachLevel, 'rooms' | 'animals'>, h: RoomHa
   return found.length === 0 ? null : found.reduce((a, b) => (b.off < a.off ? b : a))
 }
 
+/** 463: what bay `n` of `all` is lined with, in a hall's tunnel `i`: as every keepers' way at both ends and about the sign half way; in the two stretches between, a long one is of two other makings (keeper.tunnel's 4 to 6), another two in the next. */
+export function liningOf(all: number, n: number, i: number): 0 | 4 | 5 | 6 {
+  if (all < ROOM_ART.tunnel.signsAgainBays) return 0
+  const half = Math.floor(all / 2), first = n >= Math.round(all * 0.14) && n < half - 1, second = n > half + 1 && n < Math.round(all * 0.86)
+  return first ? ((4 + (i % 3)) as 4 | 5 | 6) : second ? ((4 + ((i + 1) % 3)) as 4 | 5 | 6) : 0
+}
+
 /** One tunnel: its bays from the wall to the hatch's foot round its corner, what stands along it, its lamps, the foot itself. `i`: which of its room's. */
 function tunnel(level: BreachLevel, h: RoomHatch, key: string, i: number, free: boolean): EntityView[] {
   // R402: an area's own way down is all its own.
@@ -297,7 +304,9 @@ function tunnel(level: BreachLevel, h: RoomHatch, key: string, i: number, free: 
       const thing = along?.get(n)
       // The pen's sign by the room, and once more half way along a long one; one leak in a zone; a valve now and then.
       const signed = n === Math.min(1, all - 1) || (all >= T.signsAgainBays && n === Math.floor(all / 2) && thing === undefined)
-      const kind = signed ? 2 : thing !== undefined ? 0 : i === 0 && n === Math.min(3, all - 1) ? 3 : n % 7 === 4 ? 1 : 0
+      // 463 (far-10, 2026-12-27: "valve wheel and fuse box come by 4 times: COPY-PASTE WALL"): the valve and its box stand once in a hall's tunnels, in the second as the leak does in the first; and a
+      // long one goes through other works than the plain ones on its way (keeper.tunnel's linings), so that no stretch of it comes by twice.
+      const kind = signed ? 2 : i === 0 && n === Math.min(3, all - 1) && thing === undefined ? 3 : i === 1 && n === Math.min(4, all - 1) && thing === undefined ? 1 : liningOf(all, n, i)
       const bay = (to - from) / bays
       const at = at3(on(leg.from, leg.dir, from + (j + 0.5) * bay), FLOOR_Y)
       out.push(entity(`${key}:bay:${n}`, ART.tunnel, at, { facing: spanAlong(leg.dir), length: bay, variant: tunnelVariant(kind, plate, h.pen) }))

@@ -14,6 +14,7 @@ import type { PassingKind } from '../core/data/passing.ts'
 import type { PackSpecies, ParkStray, SpeciesId } from './park.ts'
 import type { LandCharacter, LandWay } from './land.ts'
 import type { ActorId, PenId, Tick } from './ids.ts'
+import type { Joke } from './houses.ts'
 import type { FirstTime, MetBelow } from './room.ts'
 import type { LevelAnimal } from './level.ts'
 
@@ -65,6 +66,8 @@ export interface Journey {
   readonly met?: readonly HeartId[]
   /** What he has been told the first time (RoomsNight.first): it is not said again in the next area. */
   readonly told?: readonly FirstTime[]
+  /** R415: the houses' jokes that have been told tonight (RoomsNight.jokes). Absent: none. */
+  readonly jokes?: readonly Joke[]
   /** R354: what has happened to him in the tunnels (RoomsNight.below): none of it a second time tonight. */
   readonly below?: MetBelow
   /**
@@ -201,7 +204,8 @@ export interface RoadSpec {
 
 /** An area of his that the night does not go through, and whoever of its animals he has done most for; `dear` absent: it has come to him tonight already, or the area has none. */
 export interface ShutArea { readonly area: HeartId; readonly dear?: Dear }
-export interface Dear { readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes }
+/** `carer`: which of his men looks after it by day, by his place in the roster (R410). */
+export interface Dear { readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes; readonly carer?: number }
 
 /**
  * R381: what he built, as it stands from a road (core/journey/skyline.ts): bars (a coaster's rails and posts, towers, masts and the ropes between them, metres from end to end), blocks (his houses, a rock) and

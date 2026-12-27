@@ -79,7 +79,7 @@ export function townFrame(level: BreachLevel, b: BreachState): { readonly entiti
       // R403: one of them takes it up when he has come among them, and holds it to where he stands: they see one another.
       const down = pastGate(town.gate, T.lamp.s + SET_DOWN.s, T.lamp.side + SET_DOWN.side), who = owedOf(b).find((o) => o.how === 'lamp')!, up = Math.max(0, Math.min(1, (amongFor(b) - who.at) / SET_DOWN.up)), man = manAt(town, b, who.member).at
       const to = Math.max(0.5, distance(man, b.player.at)), hand = { x: man.x + ((b.player.at.x - man.x) / to) * 0.42, z: man.z + ((b.player.at.z - man.z) / to) * 0.42 }, at = { x: down.x + (hand.x - down.x) * up, z: down.z + (hand.z - down.z) * up }, y = groundAt(level, at) + SET_DOWN.high * up
-      entities.push(entity('town:handlamp', 'prop.handlamp', v3(at.x, SET_DOWN.high * up, at.z), { facing: exact.atan2(town.gate.at.x - at.x, town.gate.at.z - at.z) + 2.2 }))
+      entities.push(entity('town:handlamp', 'prop.handlamp', v3(at.x, SET_DOWN.high * up, at.z), { facing: up > 0 ? exact.atan2(b.player.at.x - at.x, b.player.at.z - at.z) : exact.atan2(town.gate.at.x - at.x, town.gate.at.z - at.z) + 2.2 }))
       if (woke >= T.lampAt + SET_DOWN.after) lamps.push({ key: 'town:handlamp', at: v3(at.x, y, at.z), lightY: y + 0.75 - 0.4 * up, colour: 0xffe2b0, on: true, light: { power: SET_DOWN.power } })
     }
     // They are there before the lamp is; he sees them by it.

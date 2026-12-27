@@ -25,7 +25,7 @@ import { bigOneLeavesTheDoor, bigOneStirs, huntsTheNight, stepBigOne, warmHome }
 import { endingCard } from '../breach/ending.ts'
 import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
 import { doorOpen, holdSecondsOf, jobsLeft, wayOut, packsInEarshot, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
-import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
+import { climbs, insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { aloft } from '../breach/aloft.ts'
 import { armWants, handIsAt, heldFor, usableOf } from '../breach/usable.ts'
 import { opensChest } from '../breach/keeperChest.ts'
@@ -43,8 +43,10 @@ import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/party.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { stepFirstTimes } from '../breach/firstTimes.ts'
+import { stepJokes } from '../breach/houseMovers.ts'
 import { bangsNow } from '../breach/animals/knowsHim.ts'
 import { phoneSpeaks, pipeAnswers, stepMenHeard } from '../breach/menHeard.ts'
+import { beginsTheirs, stepOfTheirs } from '../breach/ofTheirs.ts'
 import { lifts } from '../breach/phone.ts'
 import { stepStirs } from '../breach/stirs.ts'
 import { stepFinds } from '../journey/finds.ts'
@@ -195,6 +197,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // R213 as amended (2026-12-22; the cold check: a moat pen's concrete wall sounded as "a wire fence shaking").
   const walled = stop.pen !== undefined && act.park.pens.find((p) => p.id === stop.pen)?.tier === 3
   const blocker = walled ? 'penWall' : stop.blocker
+  if (climbs(level, before, player)) events.push({ kind: 'climbs' })
   if (stop.bump !== null) events.push({ kind: 'blocked', stance: player.stance, against: stop.bump, ...(blocker === undefined ? {} : { blocker }), ...(locked ? { locked: true as const } : {}) })
   const { fireHeld: _held, stoppedMetres: _stopped, ...walked } = player
   player = { ...walked, ...(stop.stoppedMetres === undefined ? {} : { stoppedMetres: stop.stoppedMetres }), ...(level.prowl === undefined ? {} : stooped(before, player.stance)), cooldown: Math.max(0, before.cooldown - 1) }
@@ -507,7 +510,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     if (zone >= 0) b = { ...b, rooms: { ...b.rooms, last: { zone, snapshot: snapshotOf(b), gun: night?.gun ?? 'rifle', hands: b.hands!, ...(night?.holstered === undefined ? {} : { holstered: night.holstered }) } } }
   }
   // R266: what you meet for the first time.
-  b = stepMenHeard(stepFirstTimes(level, b, events), level.seed, events)
+  b = stepJokes(level, stepMenHeard(stepFirstTimes(level, b, events), level.seed, events))
+  // R413: and what his men say of the animals they look after by day, once everybody else has had the word.
+  b = stepOfTheirs(level, b, events)
   // R339: on the journey an area's gate leads to a road, and a road's far ends to the next area.
   const on = act.journey === undefined ? null : wentThrough(level, b)
   if (on !== null) return { ok: true, state: through(act, b, on, events), events }
@@ -678,6 +683,8 @@ function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): Br
   const sneak: BreachState = {
     ...b, player, armed: true, rounds: level.start.rounds, phase: 'crossing', opening: null, doorSince: b.tick, map: pickUpMap(level, b.tick),
     ...detailAtDoor(level, b.waiting),
+    // R413: from here on his men know their own animals by night.
+    ...beginsTheirs(level, b.tick),
     // R219: on the map's night the opening's animal is seen and heard walking off from its bite, not gone.
     ...(huntsTheNight(level) ? { headline: bigOneLeavesTheDoor(level, b.tick) } : {}),
   }

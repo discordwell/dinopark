@@ -46,7 +46,7 @@ function stood(act: BreachAct, at: string, s: number, side: number): BreachAct {
   const b = act.breach, tick = T0 as Tick, ago = (sec: number): Tick => (T0 - Math.round(sec * TICK_HZ)) as Tick, into = gate.yaw + Math.PI, p = pastGate(gate, s, side)
   const him = { ...b.player, at: p, feet: groundAt(act.level, p), yaw: into, pitch: 0, inside: null, underground: null }
   const night = { ...b.mapNight!, armedAt: 1 as Tick, gateFound: ago(6), gateOpens: ago(5), gateUnlocked: ago(30), radioAt: ago(300) }
-  if (at.startsWith('before')) return { ...act, breach: { ...b, tick, player: him, mapNight: { ...night, gateOpens: ago(0.5) }, ...(at === 'before' ? { actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), headline: { ...b.headline, phase: 'away' as const } } : { headline: { ...b.headline, phase: 'striking' as const, at: pastGate(gate, -26, 1), facing: into, unseenFor: 0 } }) } }
+  if (at.startsWith('before')) return { ...act, breach: { ...b, men: { since: ago(300), calm: ago(300), heard: b.withYou.slice(1, 3) as number[] }, pipe: { at: ago(300), by: b.withYou[0]! as number, away: true as const }, tick, player: him, mapNight: { ...night, gateOpens: ago(0.5) }, ...(at === 'before' ? { actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), headline: { ...b.headline, phase: 'away' as const } } : { headline: { ...b.headline, phase: 'striking' as const, at: pastGate(gate, -26, 1), facing: into, unseenFor: 0 } }) } }
   const after = struck ? { after: 'headline' as const } : {}, dark = darkFor(after)
   const [what, n] = at.split(':'), num = Number(n ?? at)
   const call = TOWN_END.lampAt + TOWN_END.call.after + 1

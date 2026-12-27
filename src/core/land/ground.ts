@@ -345,7 +345,7 @@ function build(land: LandLevel): Ground {
       if (inPit(land, w)) continue
       for (const s of stretchesOf(w.at)) for (let q = 0, end = along(s, w.half + REACH); q < end; q++) {
         const k = near.k[q]!, y = near.y[q]!, o = max(0, near.d[q]! - w.half)
-        valley[k] = min(valley[k]!, y + o * LAND.streamSlope)
+        valley[k] = min(valley[k]!, y + (w.deep === undefined ? o : max(-w.deep / LAND.streamSlope, near.d[q]! - w.half)) * LAND.streamSlope)
         open[k] = min(open[k]!, max(0, o + y / LAND.streamSlope))
       }
       continue
@@ -841,7 +841,7 @@ export function surfaceKind(g: Ground, p: Vec2, y: number): LandSurface {
     const { d, y: at } = alongWay(w, p.x, p.z)
     const gap = d - w.half
     if (w.kind === 'stream' ? gap > 0.6 : gap > 0) continue
-    if (w.kind === 'stream' && Math.abs(at - y) < 1) return 'water'
+    if (w.kind === 'stream' && (Math.abs(at - y) < 1 || (w.deep !== undefined && y < at))) return 'water'
     if (cut !== walled(w)) continue
     const kind: LandSurface = w.kind === 'walk' ? 'paving' : w.kind === 'track' ? 'earth' : 'gravel'
     if (best === null || gap < best.gap) best = { gap, kind }

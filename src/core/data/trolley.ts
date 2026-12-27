@@ -32,15 +32,22 @@ export const TROLLEY = {
   radius: 1.25,
   /**
    * 441 (three players ran into its stop at full speed: "the striped board shows only 3 s before"): boards on the tunnel's wall before either end, as before a station: three stripes, two, one, so far before the stop. From
-   * full speed it stands in twelve metres with the brake on.
+   * full speed it stands in thirteen metres with the brake on.
    */
-  counts: [66, 44, 22],
+  counts: [54, 36, 18],
+  /**
+   * 463 (playtest far-10, 2026-12-27, three rides of 28, 24 and 31 seconds: "6 to 8 s too long in the middle", "8 too many", "the same in yellow instead of green, I MINDED: 15 s too long"): it was nine metres a second all
+   * the way and four at a corner. In the middle, with nothing before him, the rails fall away and it runs as fast as `middle.most`; it eases by `eases` a second, so that it is at `top` by the first board and before a corner, and at
+   * `meets` where something of this ride happens, which is to be seen.
+   */
   pace: {
-    top: 9,
+    top: 12, middle: { most: 18, eases: 3, meets: 9 },
+    /** R415 (the coordinating session, 2026-12-27: each ride of a night after the first is another one, "half as long, or with a thing in it no other has"): it is both. He knows by now how it goes, and throws his weight on it. */
+    again: { top: 15, most: 24, eases: 4.5, meets: 11, gathers: 5.5 },
     /** Leaning on it, metres a second a second; let run; and braked, his boot on the brake. */
-    gathers: 2.6, runsDown: 0.5, brakes: 3.3,
+    gathers: 3.1, runsDown: 0.5, brakes: 7,
     /** At a corner the flanges bite: no faster than this from so far before it to so far after it, whatever he does. */
-    corner: { most: 3.4, metres: 2.4, bites: 14 },
+    corner: { most: 4.6, metres: 4.6, bites: 14 },
     /** Slower than this it stands. */
     stands: 0.12,
   },

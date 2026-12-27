@@ -138,9 +138,12 @@ export function looseNow(level: BreachLevel, b: Pick<BreachState, 'hits' | 'tick
   const left = b.hits.flatMap((h): LooseRounds[] => {
     if (h.takenBy === 'player' || !h.died || h.fell === undefined || (h.tick as number) < 0 || (h.downAt ?? h.tick) > b.tick) return []
     const { at, yaw } = h.fell
-    if (h.feet !== undefined && Math.abs(h.feet - groundAt(level, at)) > 0.6) return []
-    const beside = [0.75, -0.75, 1.1, -1.1].map((m) => add(at, scale(right(yaw), m))).find((p) => lies(level, p, at)) ?? at
-    return [{ id: LEFT_BY + h.takenBy, at: beside, facing: yaw, what: 'rounds', rounds: LOOSE.byTheFallen }]
+    // On a floor or a bridge they lie on that, as he does (firstPersonView.ts). Till 2026-12-27 one who fell more than half a metre higher or lower than the player stood left nothing at all.
+    const floor = h.feet === undefined || level.heights === undefined ? undefined : floorAt(worldOf(level), at, h.feet), over = floor !== undefined && floor > groundAt(level, at) + 0.15 ? { on: floor } : {}
+    // 500 (playtest far-10, 2026-12-27, 3183 and 3195: "HIS GUN LIES UNDER MY HAND AND I CANNOT TAKE IT ... MINDED, WITH 0 ROUNDS, MORE THAN ANY OTHER FAULT"): his gun falls by his left as he lies (staff.ts, his last pose), and what was in it
+    // lay on his other side, a metre and a half from it, where nobody looks. It lies by the gun's own breech, and his hand goes there.
+    const beside = [-0.633, -0.85, -1.1, 0.75, 1.1].map((m) => add(at, scale(right(yaw), m))).find((p) => lies(level, p, at)) ?? at
+    return [{ id: LEFT_BY + h.takenBy, at: beside, ...over, his: [at, add(at, scale(right(yaw), -0.633)), add(at, scale(right(yaw), 0.633))], facing: yaw, what: 'rounds', rounds: LOOSE.byTheFallen }]
   }).filter((r) => r.rounds > 0)
   return left.length === 0 ? laid : [...laid, ...left]
 }
