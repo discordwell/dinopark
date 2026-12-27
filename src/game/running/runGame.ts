@@ -5,7 +5,6 @@
  */
 import { FB_VIEW, TOWER_MARK_COLOUR } from '../../core/data/fbLook.ts'
 import { ICE_AGE, LAND, ROUNDS, TOWER, type PartyId } from '../../core/data/frontBack.ts'
-import { HEARTS, areaSpec } from '../../core/data/areas.ts'
 import { MOVE_LINES } from '../../core/data/theMove.ts'
 import { RUN_CLOCK, RUN_EVENING, RUN_ROUNDS } from '../../core/data/running.ts'
 import { act, withLanesToCome, type Action, type Refusal } from '../../core/frontback/actions.ts'
@@ -211,8 +210,6 @@ const SUM_SECONDS = 7
 const PASS_SECONDS = 3
 /** People turned back from one pen in a day, tired, at which the assistant thinks of a gondola. */
 const FAR_PEOPLE = 8
-/** $M of the island's cheapest area with a heart, the first he can buy there. */
-const NEXT_PIECE_M = Math.min(...HEARTS.flatMap((id) => areaSpec(id).priceM || []))
 /** Seconds the pointer has lain still before the view may go anywhere by itself. */
 const HAND_RESTS = 1.2
 /** Seconds the place of a fence that held is pointed at. */
@@ -1316,7 +1313,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const landsWith = (early: boolean): string => {
     // What is paid for a last day he would not see comes back as he goes.
     const cashM = cashOf(run) + lastDayBackM(run), { councilM, startM } = landingOf(cashM, councilOf(run).m)
-    return early ? MOVE_WORDS.leaveDoes(cashM, councilM, startM) : `${MOVE_WORDS.moveDoes(cashM, councilM, startM)} ${MOVE_WORDS.next(NEXT_PIECE_M)}`
+    return early ? MOVE_WORDS.leaveDoes(cashM, councilM, startM) : `${MOVE_WORDS.moveDoes(cashM, councilM, startM)} ${MOVE_WORDS.next(MOVE_WORDS.nextPieceM)}`
   }
 
   /** While nobody asks for anything the advisor has no "that should do" to say. */
