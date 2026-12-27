@@ -57,7 +57,7 @@ const FOG_METRES = 26
 /** The flock stops feeding and looks at you from this near; it runs when the rules say. */
 const NOTICES_METRES = 15
 /** How large the dark place is where a round went in: metres on a hunter with hips at 0.88, and a share of a large one's hips' height. */
-const WOUND = { hunter: 0.075, large: 0.085 } as const
+const WOUND = { hunter: 0.075, /** R423: in a foot or a tail it goes round the limb. */ limb: 0.12, large: 0.085 } as const
 /** The clips a scene stages against somebody, whose reach is the day's animal's. */
 const TOUCHING = /^(save|struggle|seize)/
 /** Where the raptor waits on the control room's desk: metres up, toward you, along it, and its body's turn from facing you. */
@@ -436,7 +436,7 @@ export const makeHorror: MakeHorror = (stage) => {
     }
     if (lines.has(e.key)) {
       d.head?.updateMatrixWorld(true)
-      wound(e.key, d.mesh, d.head, WOUND.hunter * (build.hip / 0.88), r.position.y)
+      wound(e.key, d.mesh, d.head, (e.hurt === undefined ? WOUND.hunter : WOUND.limb) * (build.hip / 0.88), r.position.y)
     }
     const marks = wounds.get(e.key)
     d.own.wounds.value.forEach((w, i) => (marks?.[i] ? w.copy(marks[i]!) : w.set(0, 0, 0, 0)))
