@@ -47,6 +47,8 @@ export const LINES: Readonly<Record<string, SpokenLine>> = {
   'you.hatch': { by: 'you', text: 'There. The hatch. That is the way down.' },
   // R447 (2026-12-27): what is to be done at a hall's terminal, and what holds the gates: its sensor.
   'you.room': { by: 'you', text: 'The sensor. The wires are round the back. Tear them out.' },
+  // R447: his hand bitten behind the high land's terminal, what bit it: the rain comes down the shaft till its louvres are shut.
+  'you.wet': { by: 'you', text: 'It is wet back there. The rain gets in.' },
   'you.last': { by: 'you', text: "That's the last of them. The gate. Go to the gate." },
   // R339, DRAFT: on the night across the island, what holds an area's gate, found at it or heard from the airfield's radio; and the first sensor seen to.
   // 453 (2026-12-27, far-10: "THAT IS THE STRING SHOWING: A RULE READ OUT", and begun again from the start when he had bumped into something; "but clear"): it was one breath of thirteen seconds. He finds it out
@@ -110,6 +112,8 @@ export const SPEECH = {
   /** R413: after an animal has called, whoever looks after it by day. */
   answeredAfter: 1.8,
   roomAfter: 0.9,
+  /** The wires have bitten him. */
+  bitAfter: 1.1,
   /** The wires let go of before they were out. */
   letGoAfter: 0.7,
   /** R348: how a gun is held, this long after nothing hunts you any more. */

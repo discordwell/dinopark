@@ -69,6 +69,7 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
         break
       case 'wires':
         if (e.bids === true) out.push(say('you.room', SPEECH.letGoAfter))
+        if (e.what === 'stings') out.push(say('you.wet', SPEECH.bitAfter))
         break
       case 'gateStill':
         // 475: the whole of it is said once a night. At the landing's own gate, who was told at the airfield says what he has his hand on; in the areas after it he knows, and its chain rattles and that is all.

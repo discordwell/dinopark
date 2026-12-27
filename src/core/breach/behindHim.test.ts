@@ -191,6 +191,23 @@ describe("the stables' scale", () => {
   })
 })
 
+// R447, in place of the wind that tore the siren's crank out of his hand (R354).
+describe('the high land', () => {
+  it('has the rain behind its terminal: it bites him at the first pull, and he says what it was; its louvres shut, the wires come out', () => {
+    const wet = atSiren('high', { left: true }), told: string[] = []
+    let act = wet
+    for (let i = 0; i < 6 * TICK_HZ; i++) {
+      const next = advanceBreach(act, { ...IDLE_INPUT, use: i < 3 })
+      if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
+      act = next.state
+      told.push(...next.events.flatMap((e) => (e.kind === 'wires' && e.what !== 'feels' ? [e.what] : [])), ...breachView(act, next.events).sounds.flatMap((c) => (c.line === undefined ? [] : [c.line])))
+    }
+    expect(told).toEqual(['in', 'stings', 'you.wet'])
+    expect([act.breach.rooms!.arm, act.breach.rooms!.zones[0]!.thrownAt, act.breach.rooms!.zones[0]!.lever]).toEqual([undefined, undefined, 0])
+    expect(goes(atSiren('high'), TERMINAL.seconds + 0.2, { use: true }).act.breach.rooms!.zones[0]!.thrownAt).toBeDefined()
+  })
+})
+
 // 585 (playtest far-11, 2026-12-27: "WISHED TO PUNCH A CARD").
 describe('the time clock under the town road', () => {
   it('takes his card: a stroke, into the rack that points down, and punched again into the one that points up; and nothing else comes of it', () => {

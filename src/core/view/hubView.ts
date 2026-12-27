@@ -11,6 +11,7 @@ import type { EntityView, OpeningMoment, SoundCue, Vec3 } from '../../contract/v
 import { isWet } from '../breach/terminal.ts'
 import { heldFor } from '../breach/silences.ts'
 import { inTheRoom } from '../breach/roomPlace.ts'
+import { HALL_WORK } from '../data/halls.ts'
 import { HALL_SOUND } from '../data/hallSound.ts'
 import { gateVariant, HUBS, HUB_KINDS, KIND_OF, hubVariant, ONE_PARK, type HubKind } from '../data/hubs.ts'
 import { WARNING } from '../data/look.ts'
@@ -53,7 +54,7 @@ export function besideOf(level: BreachLevel, zone: number, seen: Journey['seen']
 
 export function terminalEntities(level: BreachLevel, b: BreachState, room: ZoneRoom, night: ZoneNight, zone: number, key: string, floor: number, journey?: Pick<Journey, 'areas' | 'done' | 'seen'>): EntityView[] {
   const { at, facing } = placeOf(room), seconds = b.tick / TICK_HZ, p = v3(at.x, floor, at.z)
-  const clip = night.thrownAt !== undefined ? { clip: 'dead' as const, clipTime: heldFor(night, b.tick)! } : night.lever > 0 ? { clip: 'hold' as const, clipTime: night.lever } : { clip: 'on' as const, clipTime: seconds % 60 }
+  const clip = night.thrownAt !== undefined ? { clip: 'dead' as const, clipTime: heldFor(night, b.tick)! } : night.lever > 0 ? { clip: 'hold' as const, clipTime: night.lever } : { clip: 'on' as const, clipTime: seconds % (20 * HALL_WORK.wet.every) }
   return [
     entity(`${key}:panel`, 'keeper.terminal', p, { variant: gateVariant({ ...(journey === undefined ? { held: heldBy(b.rooms!.zones.filter((n, z) => z === zone || n.thrownAt === undefined).map(() => ONE_PARK)), own: ONE_PARK } : areasHeld(journey)), wet: isWet(level, b, zone) }), facing, ...clip }),
     entity(`${key}:beside`, 'keeper.beside', p, { variant: besideOf(level, zone, journey?.seen), facing, clip: 'idle', clipTime: seconds % 60 }),

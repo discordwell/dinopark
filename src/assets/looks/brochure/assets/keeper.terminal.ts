@@ -2,6 +2,7 @@ import { Group } from 'three'
 import { Cut, clamp, define, ease, instance, random, tile, type V } from '../kit.ts'
 import { K, stencil, streak } from '../keeper.ts'
 import { gateHeld, HUB_KINDS, kindName } from '../../../../core/data/hubs.ts'
+import { HALL_WORK } from '../../../../core/data/halls.ts'
 import { TERMINAL as T } from '../../../../core/data/terminal.ts'
 
 // R447. The owner, 2026-12-27: "We don't need a big, obvious crank; it doesn't fit the setting. It should be a button you press and you'll reach behind a terminal and rip out some wiring, disconnecting the sensor."
@@ -181,13 +182,19 @@ export default define('keeper.terminal', (press, given) => {
   // The rain that runs down the wall behind it (the high land's, till its louvres are shut).
   const rain = new Cut(press)
   rain.surface = tile.pond
-  if (wet) for (let i = 0; i < 9; i++) { const x = -0.42 + i * 0.1 + rand() * 0.05, wide = 0.02 + rand() * 0.05; rain.quad('#5f8d99', [x, 0.02, -0.69], [x + wide, 0.02, -0.69], [x + wide * 0.8, 4.35, -0.69], [x + wide * 0.2, 4.35, -0.69]) }
+  if (wet) {
+    for (let i = 0; i < 11; i++) { const x = -0.44 + i * 0.13 + rand() * 0.05, wide = 0.025 + rand() * 0.06; rain.quad(i % 3 ? '#6fa3b0' : '#a9d3dc', [x, 0.02, -0.69], [x + wide, 0.02, -0.69], [x + wide * 0.8, 4.35, -0.69], [x + wide * 0.2, 4.35, -0.69]) }
+    // Over its head and down the side his arm goes by, and off the shelf.
+    rain.quad('#8fc2cd', [EDGE - 0.004, 0.96, -0.36], [EDGE - 0.004, 0.96, -0.1], [EDGE - 0.004, 1.645, -0.06], [EDGE - 0.004, 1.645, -0.4])
+    for (let i = 0; i < 5; i++) { const x = EDGE + 0.05 + i * 0.14 + rand() * 0.06; rain.quad('#8fc2cd', [x, 1.553, 0.122], [x + 0.03, 1.553, 0.122], [x + 0.05, 1.652, 0.122], [x - 0.01, 1.652, 0.122]) }
+    rain.quad('#8fc2cd', [EDGE, 1.653, -0.4], [EDGE + 0.4, 1.653, -0.4], [EDGE + 0.3, 1.653, 0.11], [EDGE, 1.653, 0.11])
+  }
   if (wet) rain.disc('#2f5560', 0.05, 0.012, -0.1, 0.95, 0.5, 14, 0.2)
 
   // The scene stands the outer one in its place; what jolts is the casing in it.
   const casing = m.finish(false), root = new Group()
   root.add(casing, hung, wires, torn, picture, line, spark, ...drops, ...(wet ? [rain.finish(false)] : []))
-  const a = instance(root, { on: 60, hold: T.seconds, dead: 4 }, (clip, t) => {
+  const a = instance(root, { on: 20 * HALL_WORK.wet.every, hold: T.seconds, dead: 4 }, (clip, t) => {
     const at = clip === 'hold' ? t : 0, out = clip === 'dead' ? t : null
     const gave = out === null ? T.pulls.filter((p) => at >= p).length : T.pulls.length, since = gave === 0 || out !== null ? Infinity : at - T.pulls[gave - 1]!
     const jolts = since < 0.45 ? 1 - since / 0.45 : 0
@@ -210,7 +217,7 @@ export default define('keeper.terminal', (press, given) => {
     wires.visible = out === null
     wires.position.set(-0.03 * gave - 0.03 * jolts, -0.012 * gave, 0.05 * gave + 0.05 * jolts)
     torn.visible = out !== null
-    const flies = out ?? since, bright = out === null ? 0.1 : 0.34
+    const flies = out ?? (wet && clip === 'on' ? t % HALL_WORK.wet.every : since), bright = out === null ? 0.1 : 0.34
     spark.visible = flies < bright
     spark.scale.setScalar(spark.visible ? (out === null ? 0.5 : 1.5) * (0.6 + 0.4 * Math.sin(flies * 90)) : 0.01)
     spark.rotation.z = spark.visible ? flies * 40 : 0
@@ -234,7 +241,9 @@ export default define('keeper.terminal', (press, given) => {
   })
   a.setPose('on', 0)
   return a
-}, (clip, t) => {
+}, (clip, t, variant) => {
+  // The wet that spits behind it by itself, till its rain is shut out.
+  if (clip === 'on' && t % HALL_WORK.wet.every < 0.12 && gateHeld(variant).wet) return [[GLASS.x, GLASS.y, 0.36, 0.4, undefined, 'glass'], [EDGE - 0.1, 1.25, -0.2, 0.7, undefined, 'spit']]
   const out = clip === 'dead', gave = clip === 'hold' ? T.pulls.filter((p) => t >= p).length : 0, since = gave === 0 ? Infinity : t - T.pulls[gave - 1]!
   // The tube is the light he has at it: on his sleeve, on the side of the casing his arm goes by. It goes with the wires, and for a while there is only what the hall has.
   if (out) return t < 0.3 ? [[EDGE - 0.1, 1.25, -0.2, 1 - t / 0.3, undefined, 'spit']] : []
