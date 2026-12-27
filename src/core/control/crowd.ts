@@ -31,19 +31,21 @@ export const inPart = (e: Escape, part: number): number => e.guests.reduce((n, g
 /** What is out that nobody is to be sent past. */
 const wild = (e: Escape): Shun[] => e.beasts.filter((b) => loose(b) && b.wild.nature !== 'runner').map((b) => ({ at: b.at, metres: hunts(b) ? PARTS.shunM : QUIET.pressM, more: 8 }))
 
-/** The nearest way out of the part he is in, by a door or over its edge, that does not lead past what is out; none where he is shut in with it. */
-function wayOut(e: Escape, g: Guest, part: number): { readonly way: Spot[]; readonly door: boolean } | null {
-  const shun = wild(e), safe = (s: Spot): boolean => shun.every((z) => far(z.at, s) > z.metres)
-  const goals = [...e.doors.map((at) => ({ at, door: true })), ...partsOf(e.park).parts[part]!.edges.filter((s) => !isCleared(e, partOf(e, s))).map((at) => ({ at, door: false }))]
-    .filter((x) => safe(x.at)).sort((p, q) => far(p.at, g.at) - far(q.at, g.at)).slice(0, 5)
-  let best: { readonly way: Spot[]; readonly door: boolean } | null = null, least = Infinity
-  for (const { at, door } of goals) {
-    const way = wayTo(e.closed, 'foot', g.at, at, -1, shun)
-    if (!way.length || far(way.at(-1)!, at) > 8) continue
-    const long = lengthOf(g.at, way)
-    if (long < least) { least = long; best = { way, door } }
+/** The way out of the part he is in that does not lead past what is out: over its nearest edge, or to a house where that is not much farther; none where he is shut in with it. */
+function wayOut(e: Escape, g: Guest, part: number): Spot[] | null {
+  const shun = wild(e)
+  const nearest = (goals: readonly Spot[]): { readonly way: Spot[]; readonly long: number } | null => {
+    let best: { readonly way: Spot[]; readonly long: number } | null = null
+    for (const at of goals.filter((s) => shun.every((z) => far(z.at, s) > z.metres)).sort((p, q) => far(p, g.at) - far(q, g.at)).slice(0, 3)) {
+      const way = wayTo(e.closed, 'foot', g.at, at, -1, shun)
+      if (!way.length || far(way.at(-1)!, at) > 8) continue
+      const long = lengthOf(g.at, way)
+      if (!best || long < best.long) best = { way, long }
+    }
+    return best
   }
-  return best
+  const edge = nearest(partsOf(e.park).parts[part]!.edges.filter((s) => !isCleared(e, partOf(e, s)))), house = nearest(e.doors)
+  return (house && (!edge || house.long < edge.long + PARTS.houseM) ? house : edge)?.way ?? null
 }
 
 /** A live round near them, or anything else that sends them running from `at`. */
@@ -71,7 +73,7 @@ export function guest(e: Escape, g: Guest): void {
   if (g.mood === 'go' && !g.way.length && e.tick >= g.until) {
     if (!called) { g.mood = 'stroll'; g.place = g.at; g.until = e.tick + ticks(3) } else {
       const out = wayOut(e, g, part)
-      if (out) g.way = out.way
+      if (out) g.way = out
       // Shut in, he waits for a gate to open.
       else g.until = e.tick + ticks(1.5)
     }

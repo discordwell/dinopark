@@ -31,7 +31,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 it('draws nothing as it is made, a few strips in a frame, and waits for none it was given time for', async () => {
   const { asked, renderer } = card(), pens = [{ id: 1, species: 'velociraptor' as const }, { id: 2, species: 'triceratops' as const }]
-  const figures = createFigures(renderer, pens, [1], 1, false)
+  const figures = createFigures(renderer, pens, [1], 1)
   expect(asked.drawn).toBe(0)
   let most = 0, still = 0
   for (let frame = 0; frame < 2000 && still < 20; frame++) {
@@ -54,10 +54,10 @@ it('draws nothing as it is made, a few strips in a frame, and waits for none it 
 
 // Seen in play-tests and then in real time (tools/proof/crewCards.check.ts): the crews' cards were empty, taken as the chair turned with strips still on their way.
 it('takes a picture that is wanted at once whole, while strips are on their way', async () => {
-  const { asked, renderer } = card(), figures = createFigures(renderer, [{ id: 1, species: 'dilophosaurus' }], [1], 1, false)
+  const { asked, renderer } = card(), figures = createFigures(renderer, [{ id: 1, species: 'dilophosaurus' }], [1], 1)
   for (let frame = 0; frame < 6; frame++) { figures.more(4); await Promise.resolve() }
   expect(asked.drawn).toBeGreaterThan(0)
-  figures.get('helicopter', 'post', 0, { x: 1, y: -1 }, 'crew')
+  figures.get('truck', 'ride', 0, { x: 1, y: -1 }, 'crew')
   expect(asked.waited).toBe(1)
   expect(asked.refused).toBe(0)
 })

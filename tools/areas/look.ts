@@ -194,7 +194,7 @@ await driveBuild(3000, async (page, url) => {
     let there = false, n = 0, home = false
     for (let i = 0; i < 4000; i++) {
       // With nobody sent it calms down and goes home by itself: what the room says of it.
-      if (!home && await page.evaluate(() => window.__control?.escape().beasts.some((b) => b.mood === 'in' && b.fate === null && b.seen) ?? false)) { home = true; await shot('goes-home') }
+      if (!home && await page.evaluate(() => window.__control?.escape().beasts.some((b) => b.mood === 'in' && b.fate === null) ?? false)) { home = true; await shot('goes-home') }
       const now = await page.evaluate(() => { const g = window.__areas!; let k = 0; const was = g.control() !== null; do g.step(0.1); while (++k < 10 && (g.control() !== null) === was); return g.control() !== null })
       if (now) there = true
       if (there && !now) { await shot(`after${n++}`); if (n > 2) break }

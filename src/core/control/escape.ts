@@ -76,7 +76,7 @@ export function startEscape(park: FbPark, c: Case): Escape {
     // One that runs has been running: it is a good way from the gate out, wherever its pen stands.
     if (b.wild.nature === 'runner') {
       const [least, most] = RUNNER.fromGate, now = lengthOf(b.out, wayTo(ground, 'small', b.out, exit))
-      const at = now >= least ? undefined : places.map((p) => ({ s: p.s, out: lengthOf(p.s, wayTo(ground, 'small', p.s, exit)), d: far(p.s, b.out) })).filter((p) => p.out > least && p.out < most).sort((p, q) => p.d - q.d)[0]
+      const at = now >= least && now <= most ? undefined : places.map((p) => ({ s: p.s, out: lengthOf(p.s, wayTo(ground, 'small', p.s, exit)), d: far(p.s, b.out) })).filter((p) => p.out > least && p.out < most).sort((p, q) => p.d - q.d)[0]
       if (at) b.at = at.s
     }
   }

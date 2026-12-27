@@ -85,6 +85,8 @@ const cueRows: readonly Row[] = [
   { id: 'park.month', sound: 'park.month', cue: one('park.month'), tells: 'A month gone', event: "the calendar's month turns (asked of the builder)", deserves: 4 },
   // Sound sixteen (R188 (2); 09 sections 7.1, 7.4 and 8): prototype 2, the second screen. Its alarm is park.siren; its radio radio.chatter.
   { id: 'chair.roll', sound: 'chair.roll', cue: one('chair.roll'), tells: '(nothing said: the view moved)', event: "the chair's move, each way (7.4: 0.8 to 1.4 s)", deserves: 5 },
+  { id: 'desk.tone', sound: 'desk.tone', cue: one('desk.tone'), seconds: 3, tells: 'Somebody has died', event: 'a small break: an animal has killed a guest', deserves: 5 },
+  { id: 'desk.tick', sound: 'desk.tick', cue: one('desk.tick'), tells: 'It is nearly on him', event: 'a small break: the red number under six, once a second', deserves: 4 },
   { id: 'radio.chatter', sound: 'radio.chatter', cue: one('radio.chatter', 0.6), tells: 'Your people, talking', event: 'an order given or answered (wordless)', deserves: 4 },
   { id: 'truck.arrive', sound: 'truck.arrive', cue: one('truck.arrive'), seconds: 4, tells: 'The station is there', event: 'the station truck stops where it was sent', deserves: 3 },
   { id: 'rotor.pass', sound: 'rotor.pass', cue: one('rotor.pass'), seconds: 5, tells: 'The helicopter is there', event: 'the helicopter sent', deserves: 3 },

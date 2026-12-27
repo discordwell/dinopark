@@ -9,14 +9,14 @@ import { words } from '../front/words.ts'
 import { COMFORT } from '../../core/view/comfort.ts'
 import { isStopped } from '../front/stopped.ts'
 import { CONTROL_TICKS } from '../../core/data/control.ts'
-import { aimsAt, waitsFor, wouldFollow, type Waits } from '../../core/control/crew.ts'
-import { CREW_AIMS, CREW_CALLS, CREW_HIT, CREW_WAITS } from '../../core/view/controlWords.ts'
-import { giveOrder, resumeEscape, startEscape, stepEscape, type Fight } from '../../core/control/escape.ts'
+import { secondsTo } from '../../core/control/crew.ts'
+import { CALLS } from '../../core/view/controlWords.ts'
+import { giveOrder, resumeEscape, startEscape, stepEscape, takes, type Fight } from '../../core/control/escape.ts'
+import { partAt } from '../../core/control/gates.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { SITE_X, SITE_Y, type Spot } from '../../core/control/ground.ts'
-import { evacuationOf, type Evacuated } from '../../core/control/evacuated.ts'
 import { resultOf, type EscapeResult } from '../../core/control/result.ts'
-import { about, armed, loose, nobodyLeft, type Case, type Escape, type Order } from '../../core/control/state.ts'
+import { about, armed, loose, nobodyLeft, type Arms, type Beast, type Case, type Escape, type Order } from '../../core/control/state.ts'
 import { sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { drawnWhole } from '../tech/drawnWhole.ts'
@@ -26,7 +26,7 @@ import { createControlSound } from './hear.ts'
 import { lensOf, meantOn, onGround, onScreen, widened, type Box, type Lens } from '../../core/view/controlFrame.ts'
 import { drawMap, type Standing } from './map.ts'
 import { createChoice } from './choice.ts'
-import { createPicture, type Hand, type Picture, type Shown } from './picture.ts'
+import { createPicture, threatsOf, type Hand, type Picture, type Shown, type Threat } from './picture.ts'
 import { BEATS, TURN_CSS, TURN_SECONDS, createTurn, readyRoom, type Turn } from './turn.ts'
 
 export interface ControlHost {
@@ -63,21 +63,13 @@ export interface ControlView {
 const BILL = { stands: 2.9 } as const
 /** Once nothing is loose: seconds before the rest is hurried, and how much. */
 const QUICK = { after: 1.5, rate: 3 } as const
-/** Pixels a unit or an animal is taken from. */
-const GRAB = 30
-/** And an animal, which does not stand still for the hand. */
-const GRAB_BEAST = 46
+/** Pixels a team is taken from, a gate, and an animal, which does not stand still for the hand. */
+const GRAB = 30, GRAB_GATE = 26, GRAB_BEAST = 52
 /** Seconds from what a player sees to the click it brings. */
 const REACTS = 0.4
 /** No nearer than this, in pixels a metre at 720 high. */
 const NEAREST = 2.75
 
-/** Seconds men wait before it says for what, seconds a runner keeps out of their reach before they say so, and how long that stands. */
-const WAITS = { shown: 1.2, outrun: 5, says: 9, shot: 2.6 } as const
-/** A shot of which it may be said that it is sure: in the rain none is. */
-const SURE_SHOT = 0.88
-/** Seconds the keepers' word that it would follow them stands, for one who knows the room. */
-const FEEDS_SAYS = 14
 /** When it is no small escape (R274): seconds into it that the first of ours is gone, the next ones after, when the picture goes, and when there is none. */
 const GOES = { first: 3, every: 0.45, breaks: 4.9, black: 6.3 } as const
 
@@ -94,7 +86,7 @@ export interface ControlOptions {
 
 /** Milliseconds of a frame that may go to what this screen will need: while its host still plays, and once it is up. */
 const AHEAD = { host: 5, here: 4 } as const
-const figuresFor = (stage: Stage, park: FbPark, e: Escape): Figures => createFigures(stage.renderer, park.pens, e.beasts.map((b) => b.pen), 3, e.units.some((u) => u.kind === 'helicopter'))
+const figuresFor = (stage: Stage, park: FbPark, e: Escape): Figures => createFigures(stage.renderer, park.pens, e.beasts.map((b) => b.pen), 3)
 /** The window as this screen has it: its glass, the room the ground has on it, and what a pixel of 720 high is there. Its own glass is drawn to the window, and its words with it as large as the player asks for. */
 function paneNow(): { readonly width: number; readonly height: number; readonly u: number; readonly box: Box } {
   const width = window.innerWidth, height = window.innerHeight, u = Math.max(0.6, Math.min(width / 1280, height / 760)) * words()
@@ -126,7 +118,7 @@ export function readyControl(stage: Stage, park: FbPark, c: Case): void {
   } else coming.figures.more(AHEAD.host)
 }
 
-export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: EscapeResult, out: Evacuated | null) => void, { big, left, first = false, ordered }: ControlOptions = {}): ControlView {
+export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: EscapeResult) => void, { big, left, first = false, ordered }: ControlOptions = {}): ControlView {
   const { stage } = host
   const canvas = stage.renderer.domElement
   const style = document.createElement('style')
@@ -139,7 +131,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   let beat: Beat = 'there'
   /** Seconds into the beat, seconds since it opened, seconds since the last tick of the rules. */
   let t = 0, clock = 0, acc = 0
-  let result: EscapeResult | null = null, sentOut: Evacuated | null = null
+  let result: EscapeResult | null = null
   /** Seconds with nothing loose. */
   let calm = 0
   let closed = false
@@ -237,20 +229,36 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
 
   // ---- the hand: take a unit by its card or by itself on the map, let go where it is to go; or a click and a click.
   let held: number | null = null
-  const choice = createChoice()
+  const choice = createChoice(), mine = e.units.filter((x) => x.kind === 'team')
+  /** With one team it is always the one. */
+  const only = mine.length === 1 ? mine[0]!.id : null
+  const chosen = (): number | null => choice.now() ?? (only !== null && usable(only) ? only : null)
+  /** He has pressed the button that clears, and is to say which part. */
+  let clears = false
+  /** What each animal is about to do, once a tick: for the picture, the sound and the bar. */
+  let threats: readonly Threat[] = threatsOf(e)
   /** Where on the page the button went down, and where the pointer is on it now; `point`: that on this screen's own picture. */
   let pressed: { readonly x: number; readonly y: number } | null = null, page = { x: 0, y: 0 }
   let point: { x: number; y: number } | null = null
   let overBar = false
   let over: number | null = null
-  const usable = (id: number): boolean => { const x = e.units[id]; return x !== undefined && !x.grounded && armed(x) }
+  const usable = (id: number): boolean => { const x = e.units[id]; return x !== undefined && x.kind === 'team' && armed(x) }
   const beastNear = (p: { x: number; y: number }): number | null => {
-    const b = e.beasts.filter((x) => x.fate === null).map((x) => ({ x, at: picture.beastAt(e, x, 1) })).map((q) => ({ id: q.x.id, d: Math.hypot(q.at.x - p.x, q.at.y - 10 * u - p.y) })).sort((m, n) => m.d - n.d)[0]
+    const b = e.beasts.filter(loose).map((x) => ({ x, at: picture.beastAt(e, x, 1) })).map((q) => ({ id: q.x.id, d: Math.hypot(q.at.x - p.x, q.at.y - 14 * u - p.y) })).sort((m, n) => m.d - n.d)[0]
     return b && b.d < GRAB_BEAST * u ? b.id : null
   }
   const unitNear = (p: { x: number; y: number }): number | null => {
-    const q = e.units.filter((x) => usable(x.id)).map((x) => ({ id: x.id, at: picture.unitAt(e, x, 1) })).map((x) => ({ id: x.id, d: Math.hypot(x.at.x - p.x, x.at.y - 8 * u - p.y) })).sort((m, n) => m.d - n.d)[0]
+    const q = mine.filter((x) => usable(x.id)).map((x) => ({ id: x.id, at: picture.unitAt(e, x, 1) })).map((x) => ({ id: x.id, d: Math.hypot(x.at.x - p.x, x.at.y - 8 * u - p.y) })).sort((m, n) => m.d - n.d)[0]
     return q && q.d < GRAB * u ? q.id : null
+  }
+  const gateNear = (p: { x: number; y: number }): number | null => {
+    const q = e.gates.map((_, id) => ({ id, at: picture.gateAt(e, id) })).map((x) => ({ id: x.id, d: Math.hypot(x.at.x - p.x, x.at.y - p.y) })).sort((m, n) => m.d - n.d)[0]
+    return q && q.d < GRAB_GATE * u ? q.id : null
+  }
+  /** Who goes to an animal that is clicked with no team chosen: whoever can fire at it soonest and is not after it already. */
+  const soonest = (b: Beast): number | null => {
+    const free = mine.filter((x) => usable(x.id)), fresh = free.filter((x) => !(x.aim && 'beast' in x.aim && x.aim.beast === b.id))
+    return (fresh.length ? fresh : free).map((x) => ({ id: x.id, s: secondsTo(e, x, b) })).sort((p, q) => p.s - q.s)[0]?.id ?? null
   }
   /** This screen has the glass, or is coming up in it: a click counts from here on, where it looks to be. */
   const inside = (): boolean => beat === 'fight' || (beat === 'there' && t >= BEATS.into[0])
@@ -266,9 +274,9 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     if (!inside()) return false
     const ok = giveOrder(e, order)
     if (order.kind === 'send') sound.play(ok ? 'radio.chatter' : 'ui.refuse', 0.8)
-    else if (order.kind === 'arms' && ok) sound.play('ui.click')
-    else if (ok) sound.play('park.chime')
-    if (ok) ordered?.()
+    else if (!ok) sound.play('ui.refuse', 0.6)
+    else sound.play(order.kind === 'clear' ? 'park.chime' : order.kind === 'arms' ? 'revolver.shut' : 'ui.click')
+    if (ok) { threats = threatsOf(e); ordered?.() }
     return ok
   }
   const sendTo = (id: number, p: { x: number; y: number }): void => {
@@ -279,10 +287,17 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       give({ kind: 'send', unit: id, aim: { spot: { x: Math.min(SITE_X - 4, Math.max(4, s.x)), y: Math.min(SITE_Y - 4, Math.max(4, s.y)) } } })
     }
   }
-  const sends = (id: number, p: { x: number; y: number }): void => { sendTo(id, p); choice.sent() }
+  /** What the switch shows: the chosen team's, or what most of them have. */
+  const armsNow = (): Arms => { const id = held ?? chosen(); return id !== null ? e.units[id]!.arms : mine.filter((x) => armed(x) && x.arms === 'lethal').length * 2 > mine.filter(armed).length ? 'lethal' : 'stun' }
+  /** The one key: the chosen team changes over, or all of them. */
+  const changes = (): void => { const id = held ?? choice.now(), arms = armsNow() === 'stun' ? 'lethal' : 'stun'; give({ kind: 'arms', arms, ...(id === null ? {} : { unit: id }) }) }
+  const callsPart = (): void => { clears = !clears; held = null; sound.play('ui.pick', 0.6) }
+  /** He has said which. */
+  const clearsAt = (p: { x: number; y: number }): void => {
+    const part = partAt(park, onGround(lens, p))
+    if (takes(e, { kind: 'clear', part })) { give({ kind: 'clear', part }); clears = false } else sound.play('ui.refuse', 0.6)
+  }
   const inBar = (target: EventTarget | null): boolean => target instanceof Element && target.closest('.ctl-bar') !== null
-  /** Until when, on the clock, the crew says that one of them is to be clicked first. */
-  let whom = -1
   /** Whether a point of this screen's own picture is on a thing of its bar. */
   const isOn = (el: HTMLElement, p: { x: number; y: number }): boolean => {
     let x = 0, y = 0
@@ -290,45 +305,52 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     return p.x >= x && p.x <= x + el.offsetWidth && p.y >= y && p.y <= y + el.offsetHeight
   }
   /** The card at such a point. */
-  const cardAt = (p: { x: number; y: number }): HTMLElement | undefined => bar.cards.find((el) => isOn(el, p))
+  const cardAt = (p: { x: number; y: number }): HTMLElement | undefined => [...bar.cards.values()].find((el) => isOn(el, p))
   /**
    * 530 (far-11, 2026-12-27: the first press on EVACUATE "was refused and did not say why"): as the glass comes up it hangs in a layer that no pointer reaches, and a button waited there for a click of the page's that
    * never came. So these two are pressed as the cards are, by where they look to be. `answered`: the one just pressed so; the page's own click on it, if there is one after all, is the same press.
    */
   let answered: HTMLElement | null = null
-  const presses = (el: HTMLElement): void => { if (el === bar.evacuate) give({ kind: 'evacuate' }); else give({ kind: 'arms', arms: e.arms === 'stun' ? 'lethal' : 'stun' }) }
+  const presses = (el: HTMLElement): void => { if (el === bar.clear) callsPart(); else changes() }
   const clicked = (el: HTMLElement): void => { if (answered !== el) presses(el); answered = null }
   const onDown = (ev: PointerEvent): void => {
     if (!holder.contains(ev.target as Node)) return
     // While the chair turns there is nothing under the hand: heard, and no more.
     if (!inside()) { if (beat === 'there' || beat === 'back') sound.play('ui.refuse', 0.35); return }
     ev.preventDefault()
-    const may = means(ev), p = may.find((q) => cardAt(q) !== undefined || unitNear(q) !== null || beastNear(q) !== null) ?? may[0]!, here = { x: ev.clientX, y: ev.clientY }
+    const may = means(ev), p = may.find((q) => cardAt(q) !== undefined || unitNear(q) !== null || beastNear(q) !== null || gateNear(q) !== null) ?? may[0]!, here = { x: ev.clientX, y: ev.clientY }
     point = p
     page = here
     answered = null
     if (rising() && ev.button === 0) {
-      const button = [bar.evacuate, bar.arms].find((el) => may.some((q) => isOn(el, q)))
+      const button = [bar.clear, bar.arms].find((el) => may.some((q) => isOn(el, q)))
       if (button) { answered = button; presses(button); return }
     }
     const card = rising() ? cardAt(p) : ev.target instanceof Element ? ev.target.closest<HTMLElement>('.ctl-card') : null
     if (card) {
       const id = Number(card.dataset.unit)
       if (!usable(id)) { sound.play('ui.refuse', 0.5); return }
+      clears = false
       held = id
       pressed = here
       if (choice.now() !== id) choice.letGo()
       sound.play('ui.pick', 0.6)
       return
     }
-    if (inBar(ev.target) && unitNear(p) === null && beastNear(p) === null) return
-    const unit = unitNear(p), chosen = choice.now()
-    if (ev.button === 2) { if (chosen !== null) sends(chosen, p); return }
-    // Another of them, or itself again: no order for the one that was chosen.
-    if (chosen !== null && (beastNear(p) !== null || unit === null)) return sends(chosen, p)
-    if (unit !== null) { held = unit; pressed = here; sound.play('ui.pick', 0.6) }
-    else if (beastNear(p) !== null) { whom = clock + 3.5; sound.play('ui.refuse', 0.5) }
-    else if (beat === 'there') sound.play('ui.refuse', 0.35)
+    if (inBar(ev.target)) return
+    if (clears) return ev.button === 2 ? void (clears = false) : clearsAt(p)
+    const unit = unitNear(p), beast = beastNear(p), gate = gateNear(p), id = choice.now()
+    if (ev.button === 2) { if (id !== null) { sendTo(id, p); choice.sent() } return }
+    if (beast !== null) {
+      const who = id ?? soonest(e.beasts[beast]!)
+      if (who === null) return sound.play('ui.refuse', 0.5)
+      give({ kind: 'send', unit: who, aim: { beast } })
+      if (id !== null) choice.sent()
+      return
+    }
+    if (gate !== null) return void give({ kind: 'gate', gate, shut: !e.gatesNow[gate]!.shut })
+    if (unit !== null && unit !== id) { held = unit; pressed = here; sound.play('ui.pick', 0.6); return }
+    if (id !== null) { sendTo(id, p); choice.sent() } else if (beat === 'there') sound.play('ui.refuse', 0.35)
   }
   const onMove = (ev: PointerEvent): void => {
     point = onRoot(ev)
@@ -351,12 +373,12 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   }
   const onKey = (ev: KeyboardEvent): void => {
     if (beat !== 'fight' || ev.repeat || ev.metaKey || ev.ctrlKey) return
-    // The cards' own keys, from the left.
+    // The teams' own keys, from the left.
     const id = Number(bar.root.querySelectorAll<HTMLElement>('.ctl-card')[Number(ev.key) - 1]?.dataset.unit ?? NaN)
-    if (usable(id)) choice.press(id)
-    else if (ev.key === 'Escape') { held = null; choice.letGo() }
+    if (ev.code === 'Space') { ev.preventDefault(); changes() } else if (ev.code === 'KeyC') callsPart()
+    else if (usable(id)) { clears = false; choice.press(id) } else if (ev.key === 'Escape') { held = null; clears = false; choice.letGo() }
   }
-  for (const el of [bar.arms, bar.evacuate]) el.addEventListener('click', () => clicked(el))
+  for (const el of [bar.arms, bar.clear]) el.addEventListener('click', () => { clicked(el); el.blur() })
   /** He goes back to his desk: what is left of it is worked out at once, to the end it would have had. */
   bar.leave.addEventListener('click', () => {
     if (beat !== 'fight' || big || e.beasts.some(loose)) return
@@ -382,81 +404,44 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   window.addEventListener('resize', onResize)
 
   const hand = (): Hand => {
-    const id = held ?? choice.now()
-    const moved = held === null || !pressed || Math.hypot(page.x - pressed.x, page.y - pressed.y) >= 8 * u
-    if (id === null || !point || overBar || !moved) return { unit: id, at: null, beast: null, dragging: held !== null, over, waits: waitsNow() }
-    return { unit: id, at: onGround(lens, point), beast: beastNear(point), dragging: held !== null, over, waits: waitsNow() }
+    const moved = held === null || !pressed || Math.hypot(page.x - pressed.x, page.y - pressed.y) >= 8 * u, p = point && !overBar && moved && beat === 'fight' ? point : null
+    const beast = p && !clears ? beastNear(p) : null, gate = p && !clears && held === null && beast === null ? gateNear(p) : null, id = held ?? choice.now()
+    return {
+      unit: id ?? (beast !== null ? soonest(e.beasts[beast]!) : null), at: p && gate === null && (id !== null || beast !== null) ? onGround(lens, p) : null, beast, gate,
+      clears, part: p && clears ? partAt(park, onGround(lens, p)) : null, over,
+    }
   }
-  /** On a park's first escape, until a unit has been sent: the keepers' card to the animal (his, 2026-12-19: tutorials only as they are needed; no words). */
+  /** On a park's first break, until he has done it: what a hand does here (his, 2026-12-19: tutorials only as they are needed; no words). For one that hunts the click on it; for a quiet one the button that clears, and the part it stands in. */
   const teaches = park.breakouts.length === 0 || c.kind === 'first'
+  const quietOne = (): Beast | undefined => e.beasts.find((b) => loose(b) && b.wild.nature === 'grazer')
   const shown = (): Shown | null => {
-    if (!teaches || beat !== 'fight' || t < 1.6 || held !== null || choice.now() !== null || e.orders.some((o) => o.order.kind === 'send')) return null
-    const unit = e.units.find((x) => x.kind === 'keepers')!, card = bar.cards[unit.id]!.getBoundingClientRect()
-    return { from: { x: card.left + card.width / 2, y: card.top }, unit: unit.id, beast: 0, t: ((t - 1.6) % 2.4) / 2.4 }
+    if (!teaches || beat !== 'fight' || t < 1.6 || held !== null) return null
+    const calm = quietOne(), hunts = e.beasts.find((b) => loose(b) && b !== calm), from = { x: width / 2, y: height - 120 * u }, at = ((t - 1.6) % 2.4) / 2.4
+    if (hunts) return e.orders.some((o) => o.order.kind === 'send') ? null : { from, to: picture.beastAt(e, hunts, 1), t: at }
+    if (!calm || e.orders.some((o) => o.order.kind === 'clear')) return null
+    if (clears) return { from, to: picture.beastAt(e, calm, 1), t: at }
+    const b = bar.clear.getBoundingClientRect()
+    return { from: { x: b.left - 180 * u, y: b.top - 120 * u }, to: { x: b.left + b.width / 2, y: b.top + b.height / 2 }, t: at }
   }
-  /** Till when, on the clock, the keepers say that the men frighten it: once. */
-  let scaredTill = 0
-  /** What the crew calls: the first time, until one of them is sent; and whenever the animal was clicked with nobody chosen. */
-  const calls = (): ReadonlyMap<number, string> | null => {
+  /** What is called: the first time, until it is done; and of a quiet one always, till its people are sent away from it. */
+  const calls = (): { readonly over: number | 'clear'; readonly text: string } | null => {
     if (beat !== 'fight' || big) return null
-    const it = (e.beasts.find(loose) ?? e.beasts[0]!).name, id = held ?? choice.now(), able = e.units.filter((x) => usable(x.id))
-    if (outrun && clock < outrun.until && usable(outrun.unit)) return new Map([[outrun.unit, CREW_CALLS.outrun(it)]])
-    if (id === null && clock < whom) return new Map(able.map((x) => [x.id, CREW_CALLS.whom]))
-    const keepers = able.find((x) => x.kind === 'keepers'), follows = keepers ? wouldFollow(e) : null, sent = e.orders.some((o) => o.order.kind === 'send')
-    if (follows && sent && scaredTill === 0 && (follows.mood === 'startle' || follows.mood === 'run')) scaredTill = clock + WAITS.says
-    if (follows && clock < scaredTill) return new Map([[keepers!.id, CREW_CALLS.scared(follows.name)]])
-    // Not only the first time: whoever has sat here before has met another animal, or was never told.
-    if (!first && follows && !sent && id === null && t < FEEDS_SAYS) return new Map([[keepers!.id, CREW_CALLS.feeds(follows.name)]])
-    if (!first || sent) return null
-    return new Map(id !== null ? [[id, CREW_CALLS.chosen(it)]] : able.filter((x) => first === true || (x.kind === 'team' && park.buildings.find((b) => b.id === x.building)?.kind === 'control')).map((x) => [x.id, callOf(e, x, it)]))
+    const calm = quietOne()
+    if (calm && !e.orders.some((o) => o.order.kind === 'clear')) return { over: 'clear', text: CALLS.quiet(calm.name) }
+    const it = e.beasts.find((b) => loose(b) && b !== calm), sent = e.orders.some((o) => o.order.kind === 'send')
+    if (!first || sent || !it) return null
+    const able = mine.filter((x) => usable(x.id) && (first === true || park.buildings.find((b) => b.id === x.building)?.kind === 'control'))[0]
+    return able ? { over: able.id, text: callOf(e, able, it.name) } : null
   }
-  /** Since when each of them waits, on the screen's clock, and for what: said once it has lasted a moment, for they are often in reach again at the next step. */
-  const idles = new Map<number, { readonly why: Waits; readonly since: number }>()
-  /** What was last said of a unit's shot, till when; and whether a sure one has been told of. */
-  const shots = new Map<number, { readonly text: string; readonly until: number }>()
-  let sureTold = false
-  let outrun: { readonly unit: number; readonly until: number } | null = null, outran = false
-  const waitsNow = (): ReadonlyMap<number, string> => {
-    const out = new Map<number, string>()
-    if (beat !== 'fight' || big) return out
-    for (const u of e.units) {
-      const why = waitsFor(e, u), was = idles.get(u.id)
-      if (!why) { idles.delete(u.id); continue }
-      if (was?.why !== why) idles.set(u.id, { why, since: clock })
-      const since = was?.why === why ? was.since : clock
-      if (clock - since < WAITS.shown) continue
-      out.set(u.id, why === 'far' ? CREW_WAITS.far[e.arms] : CREW_WAITS[why])
-      const b = u.aim && 'beast' in u.aim ? e.beasts[u.aim.beast]! : null
-      if (!outran && u.kind === 'team' && why === 'far' && b?.wild.nature === 'runner' && clock - since > WAITS.outrun) { outran = true; outrun = { unit: u.id, until: clock + WAITS.says } }
-    }
-    for (const u of e.units) {
-      if (!sureTold && u.kind === 'team') {
-        const at = aimsAt(e, u)
-        if (at?.unseen && at.chance >= SURE_SHOT && at.gait < 2) { sureTold = true; shots.set(u.id, { text: CREW_AIMS.sure, until: clock + WAITS.shot }) }
-      }
-      const said = shots.get(u.id)
-      if (said && clock < said.until && !out.has(u.id)) out.set(u.id, said.text)
-    }
-    // Men have no more to do with one whose dart is in: whoever of them stands nearest says what comes of it.
-    for (const b of e.beasts) {
-      if (b.fate !== null || b.darts === 0 || b.rounds > 0 || !(b.downAt > e.tick || (b.downAt < 0 && b.darts < b.wild.darts))) continue
-      const near = e.units.filter((u) => u.kind !== 'keepers' || !b.wild.large).map((u) => ({ u, d: Math.hypot(u.at.x - b.at.x, u.at.y - b.at.y) })).sort((p, q) => p.d - q.d)[0]
-      if (near && !out.has(near.u.id)) out.set(near.u.id, b.downAt < 0 ? CREW_HIT.more(b.darts, b.wild.darts) : b.wild.large ? CREW_HIT.slows : CREW_HIT.soon)
-    }
-    return out
-  }
-  let rolled = 0
   const paint = (): void => {
     // A play-test's step shows its last frame alone (tools/proof/stepClock.ts).
     if (beat === 'fight' && (window as { __handClock?: { readonly unseen?: boolean } }).__handClock?.unseen) return
     const k = mapEl.getContext('2d')!
     const ratio = mapEl.width / width
     k.setTransform(ratio, 0, 0, ratio, 0, 0)
-    picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), shown())
-    bar.sync(e, held ?? choice.now())
+    picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), threats, shown())
+    bar.sync(e, held ?? chosen(), armsNow(), clears)
     bar.calls(calls())
-    bar.roll(e, clock - rolled)
-    rolled = clock
   }
   paint()
 
@@ -520,16 +505,17 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
         }
       } else if (beat === 'fight') {
         // Nothing loose any more and no hand on anything: what is left (the fetching, the walk home) runs by quickly.
-        // Nor with nobody left to send and nobody to get out (day-4, D149: "a minute and a half with nothing left to do").
-        if (!e.beasts.some(loose)) choice.rests()
-        calm = nobodyLeft(e) && (e.evacuated || !e.guests.some(about)) ? calm + seconds : e.beasts.some(loose) || held !== null || choice.now() !== null ? 0 : calm + seconds
+        // Nor with nobody left to send and nobody to be had (day-4, D149: "a minute and a half with nothing left to do").
+        if (!e.beasts.some(loose)) { choice.rests(); clears = false }
+        calm = nobodyLeft(e) && !e.guests.some(about) ? calm + seconds : 0
         acc += seconds * (calm > QUICK.after ? QUICK.rate : 1)
         while (acc >= 1 / CONTROL_TICKS && !e.over) {
           picture.before(e)
           stepEscape(e)
           picture.take(e.events, clock)
           sound.happenings(e, e.events)
-          for (const h of e.events) if (h.kind === 'shot') { if (h.hit) shots.delete(h.unit); else shots.set(h.unit, { text: CREW_AIMS.missed[h.gait], until: clock + WAITS.shot }) }
+          threats = threatsOf(e)
+          sound.red(threats.reduce<number | null>((n, x) => (x.danger && x.danger.guests.length && x.danger.kind !== 'out' ? Math.min(n ?? Infinity, x.danger.seconds) : n), null))
           acc -= 1 / CONTROL_TICKS
         }
         // Never under a hand that is holding something: the ground would slide away from where it points.
@@ -541,7 +527,6 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
           held = null
           choice.letGo()
           result = resultOf(e)
-          sentOut = evacuationOf(e)
           sound.play('island.coin')
         }
         bar.leave.hidden = !!big || e.over || e.beasts.some(loose)
@@ -558,7 +543,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
           waiting = true
           stage.setPrint(null)
           host.overlay.style.visibility = ''
-          done(result!, sentOut)
+          done(result!)
         }
       } else if (!waiting && t >= TURN_SECONDS) {
         closed = true

@@ -1,21 +1,23 @@
 /**
- * The control screen's rules (R248 to R250): an escape is the same every time from the same orders, it ends by itself in
- * its time whatever is done, nobody is put where they cannot stand or where an animal has them before a hand can move,
- * and orders matter. The balance itself is tools/play/control.ts's to measure; the bounds here are wide.
+ * The rules of a small break (R450): the same every time from the same orders, over by itself in its time; the three numbers are true; what one
+ * does matters; and clearing a part empties it, however large the ground is. The balance itself is tools/play/control.ts's to measure: the bounds here are wide.
  */
 import { describe, expect, it } from 'vitest'
 import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.ts'
 import { parkAtRound } from '../frontback/play.ts'
 import { act } from '../frontback/actions.ts'
 import { newFbPark, type FbPark } from '../frontback/park.ts'
-import { KEEPERS, LASTS, WILD, ticks } from '../data/control.ts'
+import { GATES, GUNS, KEEPERS, LASTS, WILD, ticks } from '../data/control.ts'
 import { ORDER, caseOf, nextCase } from './cases.ts'
 import { commander, type Bent, type CommanderName } from './commanders.ts'
-import { giveOrder, playEscape, startEscape, stepEscape, takes } from './escape.ts'
-import { aimsAt, stopFor, wouldFollow } from './crew.ts'
-import { GROUND, clear, far, footing, lengthOf, middleOf, squareAt, wayTo } from './ground.ts'
+import { inPart } from './crowd.ts'
+import { giveOrder, playEscape, resumeEscape, startEscape, stepEscape, takes } from './escape.ts'
+import { dangerOf, stopOf } from './forecast.ts'
+import { gatesOf, partAt } from './gates.ts'
+import { isShut } from './gateWork.ts'
+import { GROUND, far, lengthOf, squareAt, wayTo } from './ground.ts'
 import { resultOf, type EscapeResult } from './result.ts'
-import { about, loose, type CaseKind } from './state.ts'
+import { about, loose, type CaseKind, type Escape } from './state.ts'
 
 const LATE = REFERENCE_PARK_NAMES.map((n) => referencePark(n).park)
 /** A zoo with its first keepers, and one a round on. */
@@ -27,106 +29,43 @@ const each = (kinds: readonly CaseKind[], parks: readonly FbPark[], seeds: reado
 const played = (who: CommanderName, kinds: readonly CaseKind[], parks: readonly FbPark[], seeds: readonly number[], bent: Bent = {}): EscapeResult[] =>
   each(kinds, parks, seeds).map(({ park, c }) => resultOf(playEscape(park, c, commander(who, bent))))
 const mean = (rs: readonly EscapeResult[], f: (r: EscapeResult) => number): number => rs.reduce((n, r) => n + f(r), 0) / rs.length
+const killed = (r: EscapeResult): number => r.killed
+/** On, till `done` or its end. */
+const until = (e: Escape, done: () => boolean, most: number = LASTS.most): void => { for (let i = 0; i < ticks(most) && !e.over && !done(); i++) stepEscape(e) }
 
-describe('a small escape', () => {
-  // day-5, 2026-12-26 (D197): "So the gentle way was there all along and nobody had told me."
-  it('has the keepers say of one that only eats that it would follow them, and it does', () => {
-    let hunts = 0
-    const hurt = { keepers: [] as number[], team: [] as number[] }
-    for (const { park, c } of each(['first', 'hunter'], YOUNG, [1, 2, 3])) {
-      const e = startEscape(park, c), calm = e.beasts.every((b) => b.wild.nature === 'grazer')
-      expect(wouldFollow(e) !== null).toBe(calm)
-      if (!calm) { hunts++; continue }
-      for (const kind of ['keepers', 'team'] as const) {
-        const f = startEscape(park, c), unit = f.units.find((u) => u.kind === kind)!
-        while (!f.over) { if (f.tick >= ticks(3) && f.tick % ticks(9) === 0 && unit.mode !== 'lead' && loose(f.beasts[0]!)) giveOrder(f, { kind: 'send', unit: unit.id, aim: { beast: 0 } }); stepEscape(f) }
-        hurt[kind].push(resultOf(f).hurt)
-        if (kind === 'keepers') expect([f.beasts[0]!.fate, f.beasts[0]!.darts]).toEqual(['home', 0])
-      }
-    }
-    expect(hunts).toBeGreaterThan(0)
-    expect(hurt.keepers.length).toBeGreaterThan(5)
-    // tools: 70 such escapes of young zoos hurt 1.8 people each behind the keepers, 2.8 behind the men with darts.
-    const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0)
-    expect(sum(hurt.keepers)).toBeLessThan(sum(hurt.team))
-  })
-  it('is the same from the same orders', () => {
+describe('a small break', () => {
+  it('is the same from the same orders, and goes on from where it was left', () => {
     for (const { park, c } of each(['first', 'pair', 'rain', 'two'], LATE.slice(0, 2), [11])) {
-      const once = playEscape(park, c, commander('good'))
-      const again = playEscape(park, c, once.orders)
+      const once = playEscape(park, c, commander('good')), again = playEscape(park, c, once.orders)
       expect(resultOf(again)).toEqual(resultOf(once))
       expect(again.beasts.map((b) => b.at)).toEqual(once.beasts.map((b) => b.at))
+      const half = resumeEscape(park, c, { orders: once.orders, tick: 90 })
+      expect(half.tick).toBe(90)
+      let next = half.orders.length
+      while (!half.over) { while (next < once.orders.length && once.orders[next]!.tick <= half.tick) giveOrder(half, once.orders[next++]!.order); stepEscape(half) }
+      expect(resultOf(half)).toEqual(resultOf(once))
     }
   })
-
-  // isle-3, 2026-12-22: "The keepers set out after him, turned round, came back and set out again", and he was out at the gate.
-  it("sends the keepers after what runs without their turning back for a cart nobody sees: it is with them", () => {
-    let back = 0, chased = 0
-    for (const { park, c } of each(['runner'], PARKS, [1, 2, 3])) {
-      const e = startEscape(park, c), keepers = e.units[0]!
-      giveOrder(e, { kind: 'send', unit: 0, aim: { beast: 0 } })
-      while (!e.over && e.tick < 900) {
-        const on = keepers.mode === 'walk' || keepers.mode === 'board', from = keepers.at, goal = e.beasts[0]!.shown
-        stepEscape(e)
-        if (!on) continue
-        chased++
-        // A tick on which they went away from it by more than they would round a corner.
-        if (keepers.mode === 'board' && far(keepers.at, goal) > far(from, goal) + 0.3) back++
-      }
-    }
-    expect(chased).toBeGreaterThan(100)
-    expect(back).toBe(0)
-  })
-
-  // zoo-2, steps 1236 to 1246: the lab's car stood by Karen, asleep, at a dart's reach, till she woke.
-  it("has the men who are sent to an animal asleep walk up to it and rope it", () => {
-    let slept = 0, came = 0
-    for (const { park, c } of each(['hunter'], PARKS, [1, 2, 3])) {
-      const e = startEscape(park, c), men = e.units.find((u) => u.kind === 'team')
-      if (!men) continue
-      while (!e.over && e.tick < 1800) {
-        const b = e.beasts[0]!
-        if (e.tick % 20 === 0 && b.fate === null) giveOrder(e, { kind: 'send', unit: men.id, aim: { beast: b.id } })
-        if (b.mood === 'asleep' && b.fate === null) { slept++; break }
-        stepEscape(e)
-      }
-      const b = e.beasts[0]!
-      if (b.mood !== 'asleep') continue
-      let near = far(men.at, b.at)
-      // Nobody else fetches it: whoever would is held where he is, and the men are seen to go to it.
-      const others = e.units.filter((u) => u !== men).map((u) => ({ u, at: u.at }))
-      while (!e.over && b.mood === 'asleep' && b.fate === null) {
-        stepEscape(e)
-        for (const { u, at } of others) u.at = at
-        near = Math.min(near, far(men.at, b.at))
-      }
-      if (near < KEEPERS.loadM) came++
-    }
-    expect(slept).toBeGreaterThan(3)
-    expect(came).toBe(slept)
-  }, 60_000)
 
   it('is over by itself when nobody touches anything, and never runs past its time', () => {
-    for (const r of played('idle', ORDER, PARKS, [5])) expect(r.seconds).toBeLessThanOrEqual(LASTS.most + 2)
+    for (const r of played('idle', ORDER, PARKS, [5])) expect(r.seconds).toBeLessThanOrEqual(LASTS.most + LASTS.after + 1)
   })
 
-  it('begins with time to move a hand: no guest near what hunts, everyone on ground they can stand on', () => {
+  it('begins with time to move a hand: everybody on ground he can stand on, nobody near what hunts, nobody dead in the first eight seconds', () => {
     for (const { park, c } of each(ORDER, PARKS, [5, 6])) {
       const e = startEscape(park, c)
       for (const g of e.guests) {
         expect([GROUND.open, GROUND.road, GROUND.trees]).toContain(e.ground.kind[squareAt(g.at)])
         for (const b of e.beasts) if (b.wild.nature === 'hunter' || b.wild.nature === 'tyrant') expect(far(g.at, b.at), `${c.kind}: a guest by ${b.name}`).toBeGreaterThan(55)
       }
-      // Six seconds in, with nobody at the screen, nobody has been hurt.
-      for (let i = 0; i < 60; i++) stepEscape(e)
-      expect(e.guestsHurt).toBe(0)
+      for (let i = 0; i < ticks(8); i++) stepEscape(e)
+      expect(e.killed, c.kind).toBe(0)
     }
   })
 
   it('keeps animals and people out of walls, fences and buildings', () => {
     for (const { park, c } of each(['hunter', 'pair', 'large', 'runner'], LATE, [3])) {
-      const e = startEscape(park, c)
-      const orders = commander('first-timer')
+      const e = startEscape(park, c), orders = commander('first-timer')
       while (!e.over) {
         for (const o of orders(e)) giveOrder(e, o)
         stepEscape(e)
@@ -137,111 +76,201 @@ describe('a small escape', () => {
       }
     }
   })
+})
 
-  it('never leaves a hunter standing about while there are people (a hiding place kept as where it was going held it for a minute)', () => {
-    for (const { park, c } of each(['hunter', 'pair'], LATE, [7919])) {
-      const e = startEscape(park, c)
-      const orders = commander('good')
-      const from = new Map(e.beasts.map((b) => [b.id, { at: b.at, tick: 0 }]))
-      while (!e.over) {
-        for (const o of orders(e)) giveOrder(e, o)
-        stepEscape(e)
-        for (const b of e.beasts) {
-          const was = from.get(b.id)!
-          const waits = b.fate !== null || ['asleep', 'follow', 'in', 'wake', 'show'].includes(b.mood) || !e.guests.some(about)
-          if (waits || far(was.at, b.at) > 4) from.set(b.id, { at: b.at, tick: e.tick })
-          else expect(e.tick - was.tick, `${b.name} ${b.mood}`).toBeLessThan(120)
-        }
-      }
-    }
-  })
-
-  it('answers whoever is at the screen: far fewer are hurt than when nobody is', () => {
+describe('what one does', () => {
+  it('matters: far fewer die than with nobody at the desk', () => {
     for (const kind of ['hunter', 'pair', 'rain'] as const) {
-      const nobody = played('idle', [kind], LATE, [1, 2]), first = played('first-timer', [kind], LATE, [1, 2])
-      expect(mean(first, (r) => r.hurt), kind).toBeLessThan(mean(nobody, (r) => r.hurt) * 0.6)
+      const nobody = mean(played('idle', [kind], LATE, [1, 2]), killed)
+      expect(nobody, kind).toBeGreaterThan(2)
+      expect(mean(played('good', [kind], LATE, [1, 2]), killed), kind).toBeLessThan(nobody * 0.3)
     }
   })
 
-  it('makes rounds quicker and dearer than darts', () => {
-    const darts = played('first-timer', ['hunter'], LATE, [1, 2, 3]), rounds = played('first-timer', ['hunter'], LATE, [1, 2, 3], { arms: 'lethal' })
-    expect(mean(rounds, (r) => r.seconds)).toBeLessThan(mean(darts, (r) => r.seconds) * 0.75)
-    expect(mean(rounds, (r) => r.billM)).toBeGreaterThan(mean(darts, (r) => r.billM) + 1)
-    expect(rounds.some((r) => r.animals[0]!.fate === 'dead')).toBe(true)
+  it('is a choice: darts keep the animal and cost lives, live rounds the other way about', () => {
+    const only = (arms: 'stun' | 'lethal'): EscapeResult[] => played('good', ['hunter', 'rain'], PARKS, [1, 2, 3], { arms, gates: false, clears: false })
+    const darts = only('stun'), rounds = only('lethal')
+    expect(mean(rounds, killed)).toBeLessThan(mean(darts, killed) * 0.85)
+    expect(mean(rounds, (r) => r.seconds)).toBeLessThan(mean(darts, (r) => r.seconds) * 0.8)
+    expect(darts.every((r) => r.animals.every((a) => a.fate !== 'dead'))).toBe(true)
+    expect(rounds.filter((r) => r.animals[0]!.fate === 'dead').length).toBeGreaterThan(rounds.length * 0.8)
   })
 
-  it('drives a team to the near side of what it is sent to (exposed: a wood by the crowd was reached round half the park)', () => {
-    const { park, c } = each(['two'], [LATE[2]!], [LATE[2]!.mapSeed * 31 + 10 + LATE[2]!.breakouts.length])[0]!
-    const e = startEscape(park, c)
-    for (const u of e.units.filter((x) => x.kind === 'team')) for (let y = 150; y < 420; y += 30) for (let x = 60; x < 480; x += 30) {
-      const spot = { x, y }
-      if (e.ground.kind[squareAt(spot)] !== GROUND.trees) continue
-      const stop = stopFor(e.ground, u.at, spot)
-      const seconds = (s: { x: number; y: number }): number => lengthOf(u.at, wayTo(e.ground, 'truck', u.at, s)) / 24 + lengthOf(s, wayTo(e.ground, 'foot', s, spot)) / 5.2
-      expect(seconds(stop)).toBeLessThanOrEqual(seconds(footing(e.ground, 'truck', spot)) + 0.5)
-    }
+  it('changes darts for live rounds in a second and a half, for one team or for all, and a dart that is in still counts', () => {
+    const { park, c } = each(['hunter'], [LATE[0]!], [3])[0]!, e = startEscape(park, c), teams = e.units.filter((u) => u.kind === 'team')
+    expect(teams.length).toBeGreaterThan(1)
+    expect(giveOrder(e, { kind: 'arms', arms: 'lethal', unit: teams[0]!.id })).toBe(true)
+    expect(teams.map((u) => u.arms)).toEqual(teams.map((_, i) => (i ? 'stun' : 'lethal')))
+    expect(teams[0]!.readyAt).toBe(e.tick + ticks(GUNS.changes))
+    expect(giveOrder(e, { kind: 'arms', arms: 'lethal' })).toBe(true)
+    expect(giveOrder(e, { kind: 'arms', arms: 'lethal' })).toBe(false)
+    expect(teams.every((u) => u.arms === 'lethal')).toBe(true)
   })
 
-  it('lets men lying in a wood shoot out of it (they lay in one, the animal in the open before them, and never fired)', () => {
-    let tried = 0, fired = 0
-    for (const { park, c } of each(['hunter'], LATE, [3])) {
-      const ground = startEscape(park, c).ground
-      let here = 0
-      for (let k = 0; k < ground.kind.length && here < 6; k++) {
-        const men = middleOf(k), open = { x: men.x + 26, y: men.y }
-        // Trees thicker than a look goes through, all of them the men's own wood; then open ground, in a dart's reach.
-        const line = [6, 12, 18, 24].map((m) => ground.kind[squareAt({ x: men.x + m, y: men.y })])
-        if (ground.kind[k] !== GROUND.trees || line[0] !== GROUND.trees || line[1] !== GROUND.trees || line.slice(2).some((g) => g !== GROUND.open) || clear(ground, men, open)) continue
-        here++
-        const e = startEscape(park, c)
-        const u = e.units.find((o) => o.kind === 'team')!, b = e.beasts[0]!
-        Object.assign(u, { at: men, mode: 'stand', covered: true, readyAt: 0 })
-        tried++
-        for (let i = 0; i < 12; i++) {
-          b.at = open
-          stepEscape(e)
-          if (e.events.some((h) => h.kind === 'shot')) { fired++; break }
-        }
-      }
-    }
-    expect(tried).toBeGreaterThan(3)
-    expect(fired).toBe(tried)
-  })
-
-  // day-4, 2026-12-26 (D129): he never learned what makes a dart hit, nor why one grew calm and went home. The screen draws the one and says the other from these.
-  it('tells before a shot what it will be fired at and how that goes, and gives its reason to each that walks home by itself', () => {
-    let shots = 0, homes = 0
-    const hits = [0, 0, 0], of = [0, 0, 0]
-    for (const { park, c } of each(['hunter', 'runner', 'large'], LATE.slice(0, 4), [1, 2])) {
-      const e = startEscape(park, c), play = commander('good')
-      const was = new Map(e.beasts.map((b) => [b.id, b.mood]))
+  it('lands every volley that is fired in reach, by the count each kind takes', () => {
+    const fired = { stun: 0, lethal: 0 }
+    for (const arms of ['stun', 'lethal'] as const) for (const { park, c } of each(['hunter', 'large'], LATE, [2])) {
+      const e = startEscape(park, c), play = commander('good', { arms, gates: false, clears: false }), b = e.beasts[0]!
       while (!e.over) {
         for (const o of play(e)) giveOrder(e, o)
+        const before = arms === 'stun' ? b.darts : b.rounds
         stepEscape(e)
-        for (const h of e.events) if (h.kind === 'shot') { shots++; of[h.gait]! += 1; if (h.hit) hits[h.gait]! += 1 }
-        for (const b of e.beasts) { if (b.mood === 'in' && was.get(b.id) !== 'in') { homes++; expect(b.homeFor, b.name).not.toBeNull() } was.set(b.id, b.mood) }
-        for (const u of e.units) { const at = aimsAt(e, u); if (at) { expect(at.chance).toBeGreaterThan(0); expect(at.chance).toBeLessThanOrEqual(1) } }
+        const shots = e.events.filter((h) => h.kind === 'shot')
+        for (const h of shots) if (h.kind === 'shot') { fired[arms]++; expect(far(h.from, h.to)).toBeLessThanOrEqual(GUNS[arms].metres) }
+        expect(arms === 'stun' ? b.darts : b.rounds).toBe(before + shots.length)
       }
+      if (b.fate === 'dead') expect(b.rounds).toBe(b.wild.rounds)
+      if (b.fate === 'carried') expect(b.darts).toBeGreaterThanOrEqual(b.wild.darts)
     }
-    expect(shots).toBeGreaterThan(20)
-    expect(homes).toBeGreaterThan(0)
-    // One that stands is hit more often than one that runs.
-    expect(hits[0]! / Math.max(1, of[0]!)).toBeGreaterThan(hits[2]! / Math.max(1, of[2]!))
-  })
-
-  it('never kills a large animal', () => {
-    for (const r of played('first-timer', ['first', 'large'], PARKS, [1, 2], { arms: 'lethal' })) for (const a of r.animals) expect(a.fate).not.toBe('dead')
-  })
-
-  it('keeps the helicopter on its pad in the rain', () => {
-    const { park, c } = each(['rain'], LATE, [1])[0]!
-    const e = startEscape(park, c)
-    const heli = e.units.find((u) => u.kind === 'helicopter')!
-    expect(takes(e, { kind: 'send', unit: heli.id, aim: { beast: 0 } })).toBe(false)
+    expect(fired.stun).toBeGreaterThan(5)
+    expect(fired.lethal).toBeGreaterThan(5)
   })
 })
 
-describe('which escape comes next', () => {
+describe('the three numbers', () => {
+  it('are true: five seconds before a death the red one says about five, with nobody at the desk', () => {
+    const off: number[] = []
+    for (const { park, c } of each(['hunter', 'pair', 'large', 'first'], LATE, [1, 2])) {
+      const e = startEscape(park, c), said = new Map<string, number>()
+      while (!e.over) {
+        for (const b of e.beasts) { const d = dangerOf(e, b); if (d?.guests.length) said.set(`${b.id}:${e.tick}`, d.seconds) }
+        stepEscape(e)
+        for (const h of e.events) if (h.kind === 'killed') { const was = said.get(`${h.beast}:${e.tick - 1 - ticks(5)}`); if (was !== undefined) off.push(Math.abs(was - 5)) }
+      }
+    }
+    off.sort((a, b) => a - b)
+    expect(off.length).toBeGreaterThan(30)
+    expect(off[off.length >> 1]).toBeLessThan(1.5)
+    expect(off[Math.floor(off.length * 0.8)]).toBeLessThan(3)
+  })
+
+  it('and the blue one: from the first dart on it falls asleep when it was said to', () => {
+    let n = 0
+    for (const { park, c } of each(['hunter', 'large'], LATE, [1, 2, 3])) {
+      const e = startEscape(park, c), play = commander('good', { arms: 'stun', gates: false, clears: false }), b = e.beasts[0]!
+      let said = -1
+      while (!e.over) {
+        for (const o of play(e)) giveOrder(e, o)
+        stepEscape(e)
+        if (said < 0 && b.darts === b.wild.darts - 1 && b.mood !== 'charge') said = e.tick + ticks(stopOf(e, b)!.seconds)
+        if (said >= 0 && b.mood === 'asleep') { if (Math.abs(e.tick - said) < ticks(1)) n++; break }
+      }
+    }
+    expect(n).toBeGreaterThan(4)
+  })
+})
+
+describe('gates', () => {
+  it('stand where a path runs between two things and the way round is long, as many as a park has, and always the same', () => {
+    for (const park of LATE) {
+      const gates = gatesOf(park)
+      expect(gates.length).toBeGreaterThan(2)
+      expect(gates.length).toBeLessThanOrEqual(GATES.most)
+      for (const g of gates) expect(g.round).toBeGreaterThanOrEqual(GATES.roundM)
+      expect(gatesOf({ ...park })).toEqual(gates)
+    }
+  })
+
+  it('shut in two seconds, stop a small animal and guests, and hold the tyrannosaur ten seconds before it is through', () => {
+    const { park, c } = each(['hunter'], [LATE[0]!], [3])[0]!, e = startEscape(park, c)
+    e.gates.forEach((g, n) => {
+      const [p, q] = [e.closed, e.ground]
+      expect(p).toBe(q)
+      expect(giveOrder(e, { kind: 'gate', gate: n, shut: true })).toBe(true)
+      expect(isShut(e, n)).toBe(false)
+      for (let i = 0; i <= ticks(GATES.moves); i++) stepEscape(e)
+      expect(isShut(e, n)).toBe(true)
+      for (const i of g.line) expect(e.closed.kind[i]).toBe(GROUND.rock)
+      expect(giveOrder(e, { kind: 'gate', gate: n, shut: false })).toBe(true)
+      for (let i = 0; i <= ticks(GATES.moves); i++) stepEscape(e)
+      expect(isShut(e, n)).toBe(false)
+    })
+    let held = 0
+    const { park: p, c: rex } = each(['large'], LATE, [1])[0]!
+    for (const n of gatesOf(p).keys()) {
+      const x = startEscape(p, rex), b = x.beasts[0]!, g = x.gates[n]!, [a, z] = g.posts, d = far(a, z), beyond = (m: number) => ({ x: g.at.x + ((z.y - a.y) / d) * m, y: g.at.y - ((z.x - a.x) / d) * m })
+      giveOrder(x, { kind: 'gate', gate: n, shut: true })
+      // It on the one side of it, everybody on the other.
+      b.at = beyond(-30)
+      for (const o of x.guests) o.at = beyond(40)
+      until(x, () => b.mood === 'held', 30)
+      if (b.mood !== 'held') continue
+      held++
+      const from = x.tick, gate = b.preyUnit
+      until(x, () => b.mood !== 'held')
+      expect(x.tick - from).toBeGreaterThanOrEqual(ticks(GATES.holds) - 1)
+      expect(x.gatesNow[gate]!.broken).toBe(true)
+      expect(giveOrder(x, { kind: 'gate', gate, shut: true })).toBe(false)
+    }
+    expect(held).toBeGreaterThan(0)
+  })
+})
+
+/** The part most people are in. */
+const fullest = (e: Escape): number => { const n = e.parts.map((_, i) => inPart(e, i)); return n.indexOf(Math.max(...n)) }
+
+describe('clearing a part', () => {
+  // D402, 2026-12-27 (day-7, step 5740): after Evacuate all 26 guests were "still here" to the end. They had obeyed; but only the area's way in counted, two minutes off.
+  it('empties it, by the nearest house or over its edge, in twenty-five seconds', () => {
+    let far_ = 0
+    for (const { park, c } of each(['hunter', 'first', 'rain'], PARKS, [1, 2])) {
+      const e = startEscape(park, c), part = fullest(e), before = inPart(e, part)
+      expect(before).toBeGreaterThan(5)
+      expect(giveOrder(e, { kind: 'clear', part })).toBe(true)
+      const goes = e.guests.filter((g) => partAt(park, g.at) === part)
+      // Nothing stops them: the animal is held at its gate.
+      for (const b of e.beasts) { b.mood = 'wake'; b.until = 1e9 }
+      for (let i = 0; i < ticks(25); i++) stepEscape(e)
+      expect(inPart(e, part), `${c.kind} of ${before}`).toBeLessThanOrEqual(before * 0.15)
+      far_ = Math.max(far_, ...goes.map((g) => lengthOf(g.at, wayTo(e.ground, 'foot', g.at, e.exit))))
+      // And nobody comes back into it.
+      for (let i = 0; i < ticks(20); i++) stepEscape(e)
+      expect(inPart(e, part)).toBe(0)
+    }
+    // Some of them were as far from the way in as day-7's.
+    expect(far_).toBeGreaterThan(350)
+  })
+  it('is one part at a time, and none twice', () => {
+    const { park, c } = each(['hunter'], LATE, [1])[0]!, e = startEscape(park, c), part = fullest(e)
+    expect(giveOrder(e, { kind: 'clear', part })).toBe(true)
+    const other = e.parts.findIndex((_, n) => n !== part && inPart(e, n) > 0)
+    if (other >= 0) expect(takes(e, { kind: 'clear', part: other })).toBe(false)
+    until(e, () => e.tick >= e.callsAt)
+    expect(takes(e, { kind: 'clear', part })).toBe(false)
+  })
+})
+
+describe('a quiet one', () => {
+  it('bolts when it is pressed, and walks home behind the keepers with no dart where its part is cleared', () => {
+    const idle = played('idle', ['first'], PARKS, [1, 2, 3])
+    expect(mean(idle, killed)).toBeGreaterThan(0.4)
+    let led = 0, n = 0
+    for (const { park, c } of each(['first'], PARKS, [1, 2, 3])) {
+      const r = resultOf(playEscape(park, c, (e) => (e.tick >= ticks(4) && e.tick % 10 === 0 && loose(e.beasts[0]!) ? [{ kind: 'clear', part: partAt(park, e.beasts[0]!.at) }] : [])))
+      n++
+      if (r.killed === 0 && r.animals[0]!.led) led++
+      expect(r.team).toBe(-1)
+    }
+    expect(led / n).toBeGreaterThan(0.8)
+  })
+  it('is waited for by the keepers while people stand round it', () => {
+    const { park, c } = each(['first'], LATE, [1])[0]!, e = startEscape(park, c), b = e.beasts[0]!, keepers = e.units.find((u) => u.kind === 'keepers')!
+    until(e, () => keepers.mode === 'stand' || b.mood !== 'quiet', 40)
+    if (b.mood === 'quiet') expect(far(keepers.at, b.at)).toBeGreaterThan(KEEPERS.feedM - 6)
+  })
+})
+
+describe('a runner', () => {
+  it('is gone if nobody stops it, and is stopped by what one does', () => {
+    const idle = played('idle', ['runner'], PARKS, [1, 2])
+    expect(idle.every((r) => r.killed === 0)).toBe(true)
+    expect(idle.filter((r) => r.animals[0]!.fate === 'gone').length).toBeGreaterThan(idle.length * 0.8)
+    const good = played('good', ['runner'], PARKS, [1, 2])
+    expect(good.filter((r) => r.animals[0]!.fate === 'gone').length).toBeLessThan(good.length * 0.7)
+  })
+})
+
+describe('which break comes next', () => {
   it('is a quiet one first, then each kind the park has the animals for, and none twice before all have come', () => {
     for (const park of PARKS) {
       const met: CaseKind[] = []
@@ -278,16 +307,6 @@ describe('which escape comes next', () => {
       expect(c.pens).not.toContain(shutIn.id)
       expect(() => startEscape(park, c)).not.toThrow()
     }
-  })
-
-  // A hunter that had broken through a man and then lay in wait looked up a unit that is none: the page stopped (2026-12-22, one island in ten in an hour).
-  it('goes on when a hunter that has run a man over lies in wait for somebody', () => {
-    const [{ park, c }] = each(['hunter'], LATE, [3]) as [{ park: FbPark; c: NonNullable<ReturnType<typeof caseOf>> }]
-    const e = startEscape(park, c), b = e.beasts[0]!, u = e.units[0]!
-    b.mood = 'lurk'
-    b.until = 1e9
-    b.knows.set(-1 - u.id, { at: b.at, tick: e.tick })
-    expect(() => { for (let i = 0; i < 40; i++) stepEscape(e) }).not.toThrow()
   })
 
   it('leaves a pen of no weight shut, and a zoo of quiet animals has more than one kind', () => {

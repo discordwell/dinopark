@@ -1,6 +1,7 @@
 /**
  * What a park's ground gives whoever sits at the screen: its gates and its parts. Nobody builds them. A gate stands wherever a path runs
- * between two solid things and the way round is long; a part is the ground that is nearer to one rail (or to the way in) than to any other.
+ * between two solid things and the way round is long; a part is the ground that is nearer to one rail (or to the way in, or to a place on a
+ * path far from both) than to any other.
  * Both are functions of the park alone, made once and kept, so that a player finds them where they were.
  */
 import { GATES, PARTS } from '../data/control.ts'
@@ -73,7 +74,7 @@ function foundGates(park: FbPark): Gate[] {
 const PER = 24
 
 export interface Part {
-  /** Whose rail it is at; empty by the way in. */
+  /** Whose rail it is at; empty by the way in, and between. */
   readonly pens: readonly number[]
   /** Where its number stands. */
   readonly at: Spot
@@ -93,7 +94,7 @@ export function partsOf(park: FbPark): Parts {
   return out
 }
 function foundParts(park: FbPark): Parts {
-  const g = groundOf(park), of = new Int8Array(FW * FH).fill(-1)
+  const g = groundOf(park), of = new Int8Array(FW * FH).fill(-1), steps = new Int32Array(FW * FH).fill(1e9)
   const seeds: { readonly pens: number[]; readonly at: Spot[] }[] = [{ pens: [], at: buildingsOf(park, 'visitorCenter').map((b) => cellMiddle(doorOf(b))) }]
   for (const p of park.pens) {
     const { front } = penEnds(p)
@@ -101,28 +102,41 @@ function foundParts(park: FbPark): Parts {
     const at = cellMiddle(front), with_ = seeds.find((s) => s.pens.length > 0 && s.at.some((o) => far(o, at) < PARTS.joinsM))
     if (with_) { with_.pens.push(p.id); with_.at.push(at) } else seeds.push({ pens: [p.id], at: [at] })
   }
-  let queue: number[] = []
-  seeds.forEach((s, n) => { for (const at of s.at) { const i = squareAt(footing(g, 'foot', at)); if (of[i] === -1) { of[i] = n; queue.push(i) } } })
-  while (queue.length) {
-    const next: number[] = []
-    for (const i of queue) {
-      const x = i % FW, y = Math.floor(i / FW)
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-        const nx = x + dx, ny = y + dy, n = ny * FW + nx
-        if (nx < 0 || ny < 0 || nx >= FW || ny >= FH || of[n] !== -1 || !goes(g, 'foot', n)) continue
-        of[n] = of[i]!
-        next.push(n)
+  /** Every square that is nearer to these than to any before them is part `n`. */
+  const spreads = (n: number, at: readonly Spot[]): void => {
+    let queue = at.map((s) => squareAt(footing(g, 'foot', s)))
+    for (const i of queue) { of[i] = n; steps[i] = 0 }
+    while (queue.length) {
+      const next: number[] = []
+      for (const i of queue) {
+        const x = i % FW, y = Math.floor(i / FW)
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const nx = x + dx, ny = y + dy, n_ = ny * FW + nx
+          if (nx < 0 || ny < 0 || nx >= FW || ny >= FH || steps[n_]! <= steps[i]! + 1 || !goes(g, 'foot', n_)) continue
+          of[n_] = n
+          steps[n_] = steps[i]! + 1
+          next.push(n_)
+        }
       }
+      queue = next
     }
-    queue = next
+  }
+  seeds.forEach((s, n) => spreads(n, s.at))
+  // No part is so large that one is long in getting out of it: where a path is far from every rail there is another.
+  for (;;) {
+    let most = -1
+    for (let i = 0; i < FW * FH; i++) if (g.path[i] && of[i] !== -1 && (most < 0 || steps[i]! > steps[most]!)) most = i
+    if (most < 0 || steps[most]! * FINE <= PARTS.mostM || seeds.length >= 40) break
+    seeds.push({ pens: [], at: [middleOf(most)] })
+    spreads(seeds.length - 1, [middleOf(most)])
   }
   const parts = seeds.map((s, n): Part => {
     const edges: Spot[] = []
     for (let i = 0; i < FW * FH; i++) {
       if (!g.path[i] || of[i] === n || of[i] === -1) continue
       const x = i % FW, y = Math.floor(i / FW)
-      // Three squares over the edge, so that whoever stops there is out of it.
-      if (![[3, 0], [-3, 0], [0, 3], [0, -3]].some(([dx, dy]) => { const nx = x + dx!, ny = y + dy!; return nx >= 0 && ny >= 0 && nx < FW && ny < FH && of[ny * FW + nx] === n })) continue
+      // Two squares over the edge, so that whoever stops there is out of it.
+      if (![[2, 0], [-2, 0], [0, 2], [0, -2]].some(([dx, dy]) => { const nx = x + dx!, ny = y + dy!; return nx >= 0 && ny >= 0 && nx < FW && ny < FH && of[ny * FW + nx] === n })) continue
       const at = middleOf(i)
       if (edges.every((o) => far(o, at) > 20)) edges.push(at)
     }

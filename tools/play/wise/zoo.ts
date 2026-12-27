@@ -269,7 +269,7 @@ export function playWay(seed: number, name: string, how: How, seen?: (run: Run) 
     row: {
       way: name, seed, met: run.park.record.map((r) => (r.met ? r.day : -r.day)), asks: ROUNDS.slice(0, 3).map((r) => r.guests), newsDay: Math.floor(news.tick / DAY_TICKS) + 1, newsCash: news.cash, newsGuests: news.guests, newsPens: news.pens,
       month: run.move?.month ?? 0, day: run.park.day + 1, minutes: run.tick / S / 60, cash, animals: animals.length, animalsM, worth: cash + animalsM, council: councilM, landed: Math.max(0, cash) + councilM + animalsM, goodbye: councilOf(run).goodbye ?? 0, best: Math.max(0, ...run.past.map((d) => d.guests)),
-      clicks, n, spent, escapes: escapes.length, held: run.holds?.length ?? 0, hurt: escapes.reduce((m, e) => m + e.hurt, 0), bill: escapes.reduce((m, e) => m + e.billM, 0), longest, open: open / Math.max(1, looks), rich: rich / Math.max(1, looks), taken: run.past.reduce((m, d) => m + d.takenM, 0), kept: run.past.reduce((m, d) => m + d.keptM, 0), days,
+      clicks, n, spent, escapes: escapes.length, held: run.holds?.length ?? 0, hurt: escapes.reduce((m, e) => m + e.killed, 0), bill: escapes.reduce((m, e) => m + e.billM, 0), longest, open: open / Math.max(1, looks), rich: rich / Math.max(1, looks), taken: run.past.reduce((m, d) => m + d.takenM, 0), kept: run.past.reduce((m, d) => m + d.keptM, 0), days,
     },
   }
 }

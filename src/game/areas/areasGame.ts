@@ -57,7 +57,6 @@ import { towerNext, whereOf, type Where } from '../../core/areas/where.ts'
 import { wishNow } from '../../core/areas/wishes.ts'
 import { commander } from '../../core/control/commanders.ts'
 import { playEscape } from '../../core/control/escape.ts'
-import { evacuationOf, type Evacuated } from '../../core/control/evacuated.ts'
 import { resultOf, type EscapeResult } from '../../core/control/result.ts'
 import { atItsRail } from '../../core/frontback/furnish.ts'
 import { isRide } from '../../core/frontback/rides.ts'
@@ -662,7 +661,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         }
         // Whoever got away leaves its pen empty (R331): nobody new has it.
         const by = broughtBy(huntToday(r.isle))
-        line$ = { who: null, text: BACK_HOME(result, () => null, sentOut, by, { nth: r.isle.met.length - 1, named: result.animals.find((a) => tipped.has(a.name))?.name ?? null }), since: clock, until: clock + FB_VIEW.reactSeconds * ((sentOut ? 2.4 : 1.6) + (by.length ? 0.5 : 0)) }
+        line$ = { who: null, text: BACK_HOME(result, () => null, by), since: clock, until: clock + FB_VIEW.reactSeconds * (by.length ? 2.1 : 1.6) }
         for (const a of result.animals) tipped.delete(a.name)
         const at = middleOf(area, result.pen) ?? emptyMid(area, result.pen)
         if (at) float(at, moneyDelta(-result.billM), false)
@@ -808,11 +807,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (r.isle.cashM < 0) once('debt', null, () => (r.isle.cashM >= 0 ? null : r.isle.loanM < loanMostM(r.isle) ? SAY.debt : SAY.debtFull))
     return paused ? 0 : (seconds * ticks) / RUN_CLOCK.ticksASecond
   }
-  /** Whether sending everybody out was needed, of the escape that has just ended. */
-  let sentOut: Evacuated | null = null
-  const finish = (result: EscapeResult, out: Evacuated | null = null): void => {
+  const finish = (result: EscapeResult): void => {
     quiet = 0
-    sentOut = out
     enterNow({ tick: r.tick, kind: 'result', result })
     // The builder as it was left.
     if (before) { view = before; before = null; glide = null }
@@ -2853,7 +2849,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     act: (a) => asked_(() => doAct(a)),
     enterLog: (e) => enterNow({ ...e, tick: r.tick }),
     skip(ticks) { for (let i = 0; i < ticks && isleRuns(r); i++) tickIsle(r) },
-    answer() { if (!r.escape || control) return; const e = playEscape(fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, commander('good')); finish(resultOf(e), evacuationOf(e)) },
+    answer() { if (!r.escape || control) return; finish(resultOf(playEscape(fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, commander('good')))) },
     control: () => control,
     speed: setSpeed,
     step,

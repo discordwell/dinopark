@@ -57,7 +57,7 @@ describe('before the door (R412)', () => {
 })
 
 describe('after a hunt (R412)', () => {
-  const hunt: Hunt = { day: 10, back: NOON + 24, hurt: 6, told: [], animals: [{ name: 'Sprout', species: 'velociraptor', fate: 'carried', by: 'keepers' }], trucks: [{ kind: 'team', men: ['Reyes', 'Dana', 'Marsh', 'Abara'], hurt: [], fired: 2, hits: 1, took: [0], brought: [] }] }
+  const hunt: Hunt = { day: 10, back: NOON + 24, hurt: 6, told: [], animals: [{ name: 'Sprout', species: 'velociraptor', fate: 'carried', by: 'keepers' }], trucks: [{ kind: 'team', men: ['Reyes', 'Dana', 'Marsh', 'Abara'], hurt: [], fired: 2, took: [0], brought: [] }] }
   const s = stationed('south'), hunted: Isle = { ...s.isle, crew: { ...s.isle.crew!, hunt } }
   it('nobody is there while the truck is out; then they get down at the door, and stand there, all four, until night', () => {
     const c = createCrewWalk(), on = (): boolean => true

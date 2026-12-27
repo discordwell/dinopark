@@ -149,8 +149,8 @@ export const GUESTS = {
   about: 26,
   walk: 1,
   /** Cleared out of a part they go so fast; and run, from what they see. */
-  leaves: 2.3,
-  runs: 3.5,
+  leaves: 3.4,
+  runs: 4.2,
   /** They see what hunts so far off, and one that bolts at them. */
   sees: 44,
   dodges: 14,
@@ -167,7 +167,7 @@ export const GUESTS = {
   hides: 4,
   nearer: 25,
   off: 150,
-  hurries: 2.4,
+  hurries: 2.6,
 } as const
 
 export const GATES = {
@@ -183,8 +183,11 @@ export const GATES = {
 } as const
 
 export const PARTS = {
-  /** Fronts nearer to each other than this are one part. */
-  joinsM: 70,
+  /** Rails nearer to each other than this are one part, and no path in a part is farther from its middle than that. */
+  joinsM: 50,
+  mostM: 64,
+  /** Those who are sent out of one go so much farther for a house than for its edge. */
+  houseM: 35,
   /** Seconds from one call to the next. */
   every: 6,
   /** Metres round what hunts that nobody is sent through. */
