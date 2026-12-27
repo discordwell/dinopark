@@ -105,7 +105,8 @@ describe('a Maneater', () => {
     const none = day(park, 0), light = day(eater, 0), heavy = day(eater, -0.6)
     expect(none.thrills).toBe(0)
     expect(light.thrills).toBeGreaterThan(0)
-    expect(heavy.thrills).toBe(light.thrills)
+    // But for the last party, of one to five.
+    expect(Math.abs(heavy.thrills - light.thrills)).toBeLessThan(6)
     expect(heavy.others).toBeLessThan(0.6 * light.others)
     expect(light.each).toBeCloseTo(3 * light.other, 9)
   }, 120_000)

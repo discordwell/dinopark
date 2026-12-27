@@ -29,7 +29,7 @@ const zoo = (seed: number): Run => {
 /** Months until somebody of this park is at its top, all of them fenced alike, with nothing owed; Infinity where nobody ever is. */
 function until(run: Run, fence: FenceKind, fed: boolean): Map<string, number> {
   const park = { ...run.park, pens: run.park.pens.map((p) => ({ ...p, fence })), ...(fed ? {} : { buildings: run.park.buildings.filter((b) => b.kind !== 'yard') }) }
-  return new Map(stirsOf(park).filter((s) => fed === (s.why !== 'hungry')).map((s) => [penById(park, s.pen)!.species, s.rise > 0 ? s.top / s.rise : Infinity]))
+  return new Map(stirsOf(park).filter((s) => (fed ? s.why === 'wire' || s.why === 'strong' : s.why === 'hungry')).map((s) => [penById(park, s.pen)!.species, s.rise > 0 ? s.top / s.rise : Infinity]))
 }
 
 describe('unrest', () => {
@@ -50,7 +50,7 @@ describe('unrest', () => {
     const bare = { ...park, buildings: park.buildings.filter((b) => b.kind !== 'yard') }
     let unrest: Herd['unrest'] = new Map()
     for (let i = 0; i < 15; i++) unrest = steppedOn(herd(bare, unrest))
-    const calm = stirsOf(park).find((s) => s.rise < 0)!, high = unrest.get(calm.pen)!
+    const calm = stirsOf(park).find((s) => s.rise < 0 && stirsOf(bare).some((q) => q.pen === s.pen && q.why === 'hungry'))!, high = unrest.get(calm.pen)!
     expect(high).toBeGreaterThan(0)
     unrest = steppedOn(herd(park, unrest))
     expect(unrest.get(calm.pen)).toBeLessThan(high)
@@ -104,7 +104,8 @@ describe('who THREAT names', () => {
     const card = (): string => animalView(run, t.pen!, null, frame, 0, keeperIn(run, t.pen!))!.notes?.map((n) => n.text).join() ?? ''
     expect(t.well).toContain(`A keeper: “${name} is well. `)
     expect(card()).toBe(t.well)
-    run.unrest = new Map()
+    // Once the first has been, and nobody is near the top, he has nothing to say of it.
+    Object.assign(run, { met: ['first'], lastOver: -1e6, unrest: new Map() })
     expect(card()).toBe('')
     // day-7, 2026-12-27 (D304): "the keeper with one sentence for all of them". Of each animal another, and where somebody looks after it, by him, in words nobody else has.
     const { pens } = run.park, twelve = { ...run.park, pens: Array.from({ length: 12 }, (_, i) => ({ ...pens[0]!, id: 900 + i, name: `N${i}` })) }
