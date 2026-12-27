@@ -3,6 +3,7 @@ import { commander } from '../src/core/control/commanders.ts'
 import { giveOrder, startEscape, stepEscape } from '../src/core/control/escape.ts'
 import { groundOf, squareAt } from '../src/core/control/ground.ts'
 import type { Case } from '../src/core/control/state.ts'
+import { roadTo } from '../src/core/areas/escapes.ts'
 import { fieldOf } from '../src/core/areas/night.ts'
 import { playIsle } from '../src/core/areas/play.ts'
 import { landingZoo } from '../src/core/areas/zoo.ts'
@@ -20,7 +21,7 @@ for (let seed = from; seed <= to; seed++) {
       if (how === 'over') g.yard.fill(0)
       if (!yards) continue
       for (const pen of hunters) for (const rain of [false, true]) for (const desk of ['good', 'first-timer'] as const) for (const s of [1, 2]) {
-        const c: Case = { kind: 'hunter', pens: [pen.id], rain, seed: s * 97 + pen.id, road: 0 }, e = startEscape(field, c), hand = commander(desk), t = sum[how]
+        const c: Case = { kind: 'hunter', pens: [pen.id], rain, seed: s * 97 + pen.id, road: roadTo(isle, area.id) }, e = startEscape(field, c), hand = commander(desk), t = sum[how]
         while (!e.over) {
           for (const o of hand(e)) giveOrder(e, o)
           stepEscape(e)

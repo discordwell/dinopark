@@ -135,6 +135,7 @@ import { createTownCard } from './ourTown.ts'
 import { createCrewWalk, type CrewWalk } from './crewWalk.ts'
 import { SPOT } from '../../core/data/scenery.ts'
 import { asideFor, goesFor } from './aside.ts'
+import { townLights } from './townLife.ts'
 import { createWhoWasThere } from './whoWasThere.ts'
 import { goodMorning, lateMorning } from '../../core/view/crewWords.ts'
 import { huntToday, menOut } from '../../core/areas/crew.ts'
@@ -2125,7 +2126,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // Whoever has a rail for the day stands at it.
     const theirs = run && folk ? atTheRail(isle, active, run.park, clock, open) : []
     scene.frame({
-      seconds, life, areas: read.areas, forSale: forSale(), active: lookingAt() ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, level: tool !== null, plane: flight(), tail: tailOf(isle), fell: isle.fell, lies: litterNow(isle, hourAt(r.tick)), town: isle.town ? isle.townIs ?? AS_IT_WAS : null, open, crates: isle.crates,
+      seconds, life, areas: read.areas, forSale: forSale(), active: lookingAt() ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, level: tool !== null, plane: flight(), tail: tailOf(isle), fell: isle.fell, lies: litterNow(isle, hourAt(r.tick)), town: isle.town ? isle.townIs ?? AS_IT_WAS : null, hour: hourAt(r.tick), open, crates: isle.crates,
       also: going,
       about: run && !looking ? { ...seen, guests: theirs.length ? [...theirs, ...seen.guests] : seen.guests, poses, trains: lines.has(active) ? lines.now().trains() : [], out: r.escape?.area === active ? r.escape.case.pens : [], more: [...leaving.flatMap((f) => f.views), ...wasThere.views(view.half, clock), ...crewWalk.views(view.half, clock)], walking } : null,
     })
@@ -2275,7 +2276,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (r.escape?.case.rain) dryAt = clock + SHOWER
     rain = Math.max(0, Math.min(1, rain + (clock < dryAt ? seconds / 0.8 : -seconds / 5)))
     const light = ownDay.light(hourAt(r.tick + owed), lights(), seconds)
-    dusk.frame(light.hour, light.lights, rain, seconds, scene.stageOf(lookingAt() ?? active)?.shining())
+    // The town's as well (D288): from the hour its first window lights, else its gate's lamp alone.
+    const o = areaSpec(active), inTown = townLights(light.hour, r.isle.big?.came != null).map((l) => ({ ...l, x: l.x - o.x, z: l.z - o.z }))
+    dusk.frame(light.hour, [...light.lights, ...inTown], rain, seconds, scene.stageOf(lookingAt() ?? active)?.shining())
     // The pteranodons are heard where they are, and only from near enough to see them do it.
     const near = Math.max(0, 1 - view.half / SKY_SOUND.fromHalfM), here = areaSpec(lookingAt() ?? active)
     for (const h of scene.stageOf(lookingAt() ?? active)?.heard() ?? []) if (near > 0) cues.push({ sound: h.sound, at: { x: here.x + h.x, y: 0, z: here.z + h.z }, volume: 0.35 + 0.65 * near })
