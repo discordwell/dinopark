@@ -3,7 +3,7 @@
  *
  *   node tools/play/whose.ts <seed[-seed]> [days=18] [player=sensible]     scripted islands, a row of JSON a night
  *   node tools/play/whose.ts --kept FILE...                                games of players as the page keeps them (`SAVE{...}END`, or the browser's text); --first: their first leg alone
- *   node tools/play/whose.ts --play <sneak|driver|shoot> <seed> [days=18]  one night played by a scripted player: what it cost him and whom he met; --trace: where his are, every ten seconds
+ *   node tools/play/whose.ts --play <sneak|driver|shoot> <seed> [days=18]  one night played by a scripted player: what it cost him and whom he met; --trace: where his are, every ten seconds; --before: by the rules before R431
  *   node tools/play/whose.ts --table FILE...                               the rows of either as a table
  *
  * `own`: [raptors, crested ones] of the whole island, those with a name and those of the ranges. `legs`: each leg's pairs, its animals, and how many more those are than he owns.
@@ -18,6 +18,7 @@ import { readFileSync } from 'node:fs'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
+import { HIS_HUNTERS } from '../../src/core/data/journey.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { couldGo } from '../../src/core/breach/animals/again.ts'
 import { whoIs } from '../../src/core/breach/animals/spawn.ts'
@@ -33,6 +34,8 @@ interface Row { readonly isle: string; readonly day: number; readonly can: numbe
 interface Played { readonly way: string; readonly seed: number; readonly ended: string | null; readonly minutes: number; readonly hurts: number; readonly again: number; readonly fired: number; readonly found: number; readonly down: number; readonly met: number; readonly kinds: readonly number[]; readonly by: readonly Leg1[]; readonly wrong: readonly string[]; readonly went: number; readonly came: number; readonly gap: number; readonly gapAll: number; readonly rings: number; readonly rung: number; readonly twos: number; readonly learnt: number; readonly greets: number; /** Who hurt him, and on which leg. */ readonly hurtBy: readonly string[]; /** What became of each time one came for him: `rings|lies|plain, one|two`: [times, bit him, fell, lost him]; and of those shot, what they were about: `fell`. */ readonly hunts: Readonly<Record<string, readonly number[]>>; readonly fell: Readonly<Record<string, number>> }
 interface Leg1 { readonly leg: string; readonly minutes: number; readonly hurts: number; readonly again: number; readonly meets: number }
 const TRACE = process.argv.includes('--trace')
+// By the rules before R431.
+if (process.argv.includes('--before')) (HIS_HUNTERS as { again: boolean }).again = false
 /** So long out of it, a pair that is about him again has come again. */
 const AGAIN_TICKS = 60 * TICK_HZ
 
