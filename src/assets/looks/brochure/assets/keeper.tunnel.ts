@@ -9,7 +9,7 @@ const LINED: readonly ((m: Cut) => void)[] = [
   // The old works: brick in courses between broad piers, a cast main low along one side, soot under the crown.
   (m) => {
     const wall = -S.wall
-    shell(m, -2, 2, false, { wall: '#8a5644', dado: '#5f3a30', ceiling: '#4a3029', silt: '#3a2a26', crust: '#a98a6c' })
+    shell(m, -2, 2, false, { wall: '#8a5644', dado: '#5f3a30', ceiling: '#4a3029', silt: '#3a2a26', crust: '#a98a6c', bare: true })
     both(m, () => {
       for (let i = 0; i < 6; i++) m.panel('#5a362b', 0, S.dado + 0.13 + i * 0.22, wall + 0.012, 4, 0.03)
       for (let i = 0; i < 15; i++) m.panel(i % 3 ? '#9c6650' : '#6e4335', -1.86 + ((i * 1.37) % 3.7), S.dado + 0.24 + (i % 5) * 0.22, wall + 0.014, 0.3, 0.17)
@@ -24,7 +24,7 @@ const LINED: readonly ((m: Cut) => void)[] = [
   // Glazed: pale tiles with a dark blue foot and an ochre line, two thin rails for a hose, no rib at all; a strip of the ceiling is glass brick, black.
   (m) => {
     const wall = -S.wall
-    shell(m, -2, 2, false, { wall: '#c4c9b4', dado: '#2c4f63', ceiling: '#9aa394', silt: '#22384a', crust: '#8fa6a4' })
+    shell(m, -2, 2, false, { wall: '#c4c9b4', dado: '#2c4f63', ceiling: '#9aa394', silt: '#22384a', crust: '#8fa6a4', bare: true })
     both(m, () => {
       m.panel(K.ochre, 0, S.dado + 0.11, wall + 0.012, 4, 0.1)
       for (let i = 0; i < 4; i++) m.panel('#98a08c', 0, S.dado + 0.38 + i * 0.27, wall + 0.012, 4, 0.02)

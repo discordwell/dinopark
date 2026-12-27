@@ -213,6 +213,11 @@ export const JEEP = {
    * up to it by his scent only every second one puts its head in. Undo: Infinity (seen in it as if there were no jeep).
    */
   ducked: { window: 3.1 },
+  /**
+   * 468 (playtest far-9, 2026-12-27: "the car was dead, no time to get out and nowhere to go: that one happened TO me"; its growl came 1.6 s before) and 491 (far-10: "I heard it all and sat at the wheel. NOTHING I COULD DO IN THE SEAT"):
+   * whatever growls at one who sits in a jeep waits so many seconds before its blow. In them he is down on its floor, where nothing large gets its head to him, or out of it: by the side nothing stands at within `clear` metres.
+   */
+  sits: { growls: 3, clear: 12 },
   /** How near its side he is to get in, and what lies on the ground for it to take that up; and how near his middle comes to it. */
   reach: 2.3,
   body: 0.36,

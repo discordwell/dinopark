@@ -84,7 +84,7 @@ export function rungs(m: Cut, x: number, z: number, y0: number, y1: number, wide
 export const SECTION = { wall: 1.5, dado: 1.15, turn: 2.45, ceiling: 3, flat: 0.95 } as const
 
 /** What a tunnel's shell is painted: its walls and the slope over them, the foot of them, its ceiling, and the two marks high water has left. */
-export interface Lining { readonly wall: string; readonly dado: string; readonly ceiling: string; readonly silt: string; readonly crust: string }
+export interface Lining { readonly wall: string; readonly dado: string; readonly ceiling: string; readonly silt: string; readonly crust: string; /** No bolted sheets on its walls. */ readonly bare?: true }
 const PLAIN: Lining = { wall: K.concrete, dado: K.green, ceiling: K.shade, silt: K.moss, crust: K.lagging }
 
 /** A tunnel's shell between two points along local X: both walls, chamfers, ceiling and the wet floor with its grille; `square` walls stand straight up and carry no ceiling (a hatch's foot). */
@@ -97,7 +97,7 @@ export function shell(m: Cut, a: number, b: number, square = false, ink: Lining 
   for (const s of [-1, 1]) {
     const z = s * S.wall
     const face = (f: () => void) => m.at([0, 0, 0], s === 1 ? PI : 0, f)
-    m.surface = tile.cladding
+    m.surface = ink.bare === true ? tile.enamel : tile.cladding
     m.quad(ink.wall, [a, S.dado, z], [b, S.dado, z], [b, turn, z], [a, turn, z])
     m.surface = tile.enamel
     if (!square) m.quad(ink.wall, [a, S.turn, z], [b, S.turn, z], [b, S.ceiling, s * S.flat], [a, S.ceiling, s * S.flat])
