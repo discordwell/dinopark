@@ -21,6 +21,7 @@ import { IGNORING } from '../breach/animals/step.ts'
 import { startMapNight } from '../breach/mapNight.ts'
 import { startBreach } from '../breach/start.ts'
 import { onThing, wayColliders } from '../breach/wayBodies.ts'
+import { FIELD } from '../data/field.ts'
 import { JEEP, ROAD_LIES, ROAD_LIFE } from '../data/journey.ts'
 import { WAY_BODIES } from '../data/mapNight.ts'
 import { RULES_VERSION } from '../data/rules.ts'
@@ -208,7 +209,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
     named: [...huts.map((c) => ({ kind: 'station' as const, at: cellCentreWorld(c, M) })), ...(town === undefined ? [] : [{ kind: 'town' as const, at: town.at }])],
     ...(town === undefined ? {} : { signs: [{ place: 'town' as const, at: town.at, yaw: town.yaw }] }),
   }
-  const packs = pairsOf(spec, lies, huts, jeeps.blocks.map((b) => b.at), shut, (p) => ends.inside(p) > 6)
+  const packs = pairsOf(spec, lies, huts, jeeps.blocks.map((b) => b.at), shut, (p) => ends.inside(p) > 6 && (open?.field.his ?? []).every((h) => distance(h.at, p) > FIELD.his.shuns))
   const lead: SpeciesId = 'velociraptor'
   const big = town === undefined || spec.big === undefined ? null : bigOn(spec.big, lies)
   const road: RoadLevel = { spec, ends: lies.ends, fork: lies.fork, lines: lies.lines, country: countryOf(spec), jeeps: jeeps.jeeps, blocks: jeeps.blocks, posts, ...(turns.length === 0 ? {} : { turns }), labels, ...(shut.length === 0 ? {} : { shut }), ...(past === undefined ? {} : { town: past }), ...(open === null ? {} : { field: open.field }) }

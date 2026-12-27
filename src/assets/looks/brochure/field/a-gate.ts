@@ -4,7 +4,7 @@ import { ash, chalk, dark, iron, oak, oval, rail, salt, sides, tape, tar, wrap, 
 export function gate(m: Cut) {
   for (const s of sides) {
     const x = s * 1.37
-    m.box(oak, x, .61, 0, .224, 1.56, .227)
+    m.box(oak, x, .295, 0, .224, 2.19, .227)
     wrap(m, iron, x, 1.295, 0, .235, .09, .235)
     m.box(salt, x, 1.373, 0, .24, .058, .24)
     for (const face of sides) {
@@ -12,9 +12,9 @@ export function gate(m: Cut) {
       m.tri(tar, [x + .04, 1.34, face * .116], [x + .058, 1.042, face * .116], [x + .082, 1.34, face * .116])
     }
     let last = x
-    for (let j = 1; j <= 3; j++) {
+    for (let j = 1; j <= 2; j++) {
       const u = (1.35 + j * 2.044) * s, shift = ((j % 3) - 1) * .06, y = 1.19 - .042 * j
-      m.beam(j === 2 ? ash : oak, [u, -.18, 0], [u + shift, y, 0], .151)
+      m.beam(j === 2 ? ash : oak, [u, -.9, 0], [u + shift, y, 0], .151)
       for (const face of sides) m.panel(tar, u, .116, .077 * face, .15, .36)
       for (const v of [.451, 1.026]) {
         const end: V = [u + shift, v - .038 * j, .047]

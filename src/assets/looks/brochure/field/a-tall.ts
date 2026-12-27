@@ -78,7 +78,7 @@ const left = -8, right = 5.548, span = 5.75
 export function poles(m: Cut) {
   for (const [x, h] of [[-8, left], [6.5, right]] as const) {
     m.surface = held
-    m.beam(tar, [x, -.231, 0], [x, .679, 0], .249)
+    m.beam(tar, [x, -1.4, 0], [x, .679, 0], .249)
     const bend = x + (h - x) * .052
     m.beam(oak, [x, .641, 0], [bend, 1.784, 0], .202)
     m.beam(oak, [bend, 1.716, 0], [h, 6.161, 0], .217)

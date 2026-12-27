@@ -5,7 +5,7 @@ const red = '#ef4b27', teal = '#157e86'
 export function washing(m: Cut) {
   for (const s of sides) {
     const x = 3.2 * s
-    m.beam(oak, [x, -.16, 0], [x, 2.092, 0], .149)
+    m.beam(oak, [x, -.7, 0], [x, 2.092, 0], .149)
     wrap(m, tar, x, .175, 0, .16, .499, .161)
     wrap(m, iron, x, 1.94, 0, .169, .206, .176)
     m.box(ash, x, 1.955, 0, .127, .123, .714)
@@ -66,7 +66,7 @@ export function linen(m: Cut) {
 
 export function fenceEnd(m: Cut) {
   for (const [x, top, h] of [[-1.9, -1.868, 1.111], [.7, .7, 1.129], [1.9, 1.976, .727]] as const) {
-    m.beam(oak, [x, -.194, 0], [top, h, 0], .149)
+    m.beam(oak, [x, -.6, 0], [top, h, 0], .149)
     wrap(m, tar, x, .083, 0, .16, .326, .163)
   }
   m.beam(ash, [-1.944, .993, .046], [.976, .947, .046], .147, .064)
@@ -104,7 +104,7 @@ export function balloon(m: Cut) {
 export function posts(m: Cut) {
   for (const [i, x] of [-1.6, 0, 1.6].entries()) {
     const shift = [-.048, .062, 0][i]!, h = [1.11, 1.193, 1.2][i]!
-    m.beam(ash, [x, -.163, 0], [x + shift, h, 0], .153)
+    m.beam(ash, [x, -.6, 0], [x + shift, h, 0], .153)
     wrap(m, tar, x, .144, 0, .161, .431, .161)
     m.tri(tar, [x + .02, .335, .081], [x - .04, .336, .081], [x - .019, .663, .081])
     wrap(m, i === 2 ? tar : salt, x + shift, h - .098, 0, .162, .114, .161)

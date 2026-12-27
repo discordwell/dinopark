@@ -101,21 +101,23 @@ function walksOf(lies: Lies, ends: LandEnds, eyeAt: (p: Vec2) => number): Walk[]
  * How much of a thing one sees by night, 0 to 1 of its height: what stands clear of the ground and the growth before it and behind it, and so before the sky. In this dark a thing 13 m off with a bank behind it is black on black (looked at on
  * the page, 2026-12-27: a scarecrow and nobody saw it).
  */
+const CROWN = 2.6
 export function shownBy(land: LandLevel): (eye: Vec2 & { readonly y: number }, at: Vec2, tall: number, reach?: number) => { readonly clear: number; readonly open: number } {
   const g = groundOf(land), about = new Map<number, LandStand[]>(), square = (x: number, z: number): number => Math.floor(x / 8) * 1000 + Math.floor(z / 8)
-  for (const s of land.stands) if (s.top > 0.8 && s.kind !== 'mark') { const r = s.radius + (s.half ?? 0); for (let x = Math.floor((s.at.x - r) / 8); x <= Math.floor((s.at.x + r) / 8); x++) for (let z = Math.floor((s.at.z - r) / 8); z <= Math.floor((s.at.z + r) / 8); z++) { const q = x * 1000 + z, had = about.get(q); if (had === undefined) about.set(q, [s]); else had.push(s) } }
+  // What is behind a thing hides its outline, and a tree does that by its crown.
+  for (const s of land.stands) if (s.top > 0.8) { const r = Math.max(s.kind === 'tree' ? CROWN : 0, Math.min(s.radius, s.kind === 'mark' ? 2 : 9) + (s.half ?? 0)); for (let x = Math.floor((s.at.x - r) / 8); x <= Math.floor((s.at.x + r) / 8); x++) for (let z = Math.floor((s.at.z - r) / 8); z <= Math.floor((s.at.z + r) / 8); z++) { const q = x * 1000 + z, had = about.get(q); if (had === undefined) about.set(q, [s]); else had.push(s) } }
   return (eye, at, tall, own = 0) => {
     const d = Math.max(0.5, distance(eye, at)), ux = (at.x - eye.x) / d, uz = (at.z - eye.z) / d, foot = surfaceAt(g, at.x, at.z), [low, top] = [(foot - eye.y) / d, (foot + tall - eye.y) / d]
     /** The highest that anything stands to the eye at so many metres on. */
-    const stands = (m: number, growth: boolean): number => {
+    const stands = (m: number, growth: boolean, behind: boolean): number => {
       const x = eye.x + ux * m, z = eye.z + uz * m
       let y = surfaceAt(g, x, z)
-      if (growth) for (const s of about.get(square(x, z)) ?? []) if (exact.hypot2(s.at.x - x, s.at.z - z) < s.radius * 0.9 && exact.hypot2(s.at.x - at.x, s.at.z - at.z) > s.radius + 0.3 + own) y = Math.max(y, surfaceAt(g, s.at.x, s.at.z) + s.top)
+      if (growth) for (const s of about.get(square(x, z)) ?? []) if (exact.hypot2(s.at.x - x, s.at.z - z) < (behind && s.kind === 'tree' ? CROWN : Math.min(s.radius, s.kind === 'mark' ? 2 : 9) * 0.9) && exact.hypot2(s.at.x - at.x, s.at.z - at.z) > Math.min(s.radius, 2) + 0.3 + own) y = Math.max(y, surfaceAt(g, s.at.x, s.at.z) + s.top)
       return (y - eye.y) / m
     }
     let front = low, back = low
-    for (let m = 1.5; m < d - own - 0.4; m += 1.3) front = Math.max(front, stands(m, true))
-    if (front < top) for (let m = d + own + 1.2; m < d + 70; m += m < d + 14 ? 1.8 : 6) back = Math.max(back, stands(m, m < d + 9))
+    for (let m = 1.5; m < d - own - 0.4; m += 1.3) front = Math.max(front, stands(m, true, false))
+    if (front < top) for (let m = d + own + 1.2; m < d + 70; m += m < d + 14 ? 1.8 : 6) back = Math.max(back, stands(m, m < d + 12, true))
     const share = (from: number): number => Math.max(0, Math.min(1, (top - from) / (top - low)))
     return { open: share(front), clear: share(Math.max(front, back)) }
   }
@@ -145,8 +147,10 @@ export function layField(spec: RoadSpec, lies: Lies, ends: LandEnds, bare: LandL
   const stands: LandStand[] = [...bare.stands], mounds = [...bare.mounds], things: FieldThing[] = [], his: HisOutAt[] = [], prints: FieldLevel['prints'][number][] = [], set: { readonly at: Vec2; readonly radius: number }[] = []
   let land = bare, ground = groundOf(land)
   const high = (p: Vec2): number => surfaceAt(ground, p.x, p.z)
-  const free = (p: Vec2, r: number): boolean => ends.inside(p) > r + F.clear.end && offRoad(p) > r + F.clear.road && water.every((w) => offLine(w.line, p).d > w.half + r + F.clear.river) && ditches.every((w) => offLine(w.line, p).d > w.half + r + F.clear.ditch)
-    && stands.every((s) => distance(s.at, p) > reach(s) + r + F.clear.stand) && taken.every((k) => distance(k.at, p) > k.radius + r) && [...finds.map((f) => f.at), ...rounds].every((q) => distance(q, p) > r + 4) && land.lamps.every((l) => distance(l.at, p) > r + 1) && set.every((s) => distance(s.at, p) > s.radius + r + 3)
+  /** What grows there by itself makes way for what was set there: a gate in its fence finds no fifteen metres without a fern. */
+  const wild = (s: LandStand): boolean => /^(over|beside):/.test(s.id) && s.kind !== 'tree' && s.look === undefined
+  const free = (p: Vec2, r: number, clears = false): boolean => ends.inside(p) > r + F.clear.end && offRoad(p) > r + F.clear.road && water.every((w) => offLine(w.line, p).d > w.half + r + F.clear.river) && ditches.every((w) => offLine(w.line, p).d > w.half + r + F.clear.ditch)
+    && stands.every((s) => (clears && wild(s)) || distance(s.at, p) > reach(s) + r + F.clear.stand) && taken.every((k) => distance(k.at, p) > k.radius + r) && [...finds.map((f) => f.at), ...rounds].every((q) => distance(q, p) > r + 4) && land.lamps.every((l) => distance(l.at, p) > r + 1) && set.every((s) => distance(s.at, p) > s.radius + r + 3)
 
   // ---- what he has of a thing on a walk: how far along it he first hears it, and first sees it
   const walks = walksOf(lies, ends, (p) => high(p) + PLAYER.eyeHeight)
@@ -203,31 +207,41 @@ export function layField(spec: RoadSpec, lies: Lies, ends: LandEnds, bare: LandL
   walks.forEach((w) => w.at.forEach((p, i) => { (w.eye as number[])[i] = high(p) + PLAYER.eyeHeight }))
 
   /** Whether a thing's foot fits there, turned that way: free round it, and level. A long one is asked for along its own bodies. */
-  const fits = (p: Vec2, facing: number, radius: number, bodies: readonly FieldBody[]): boolean => {
+  const feetOf = (p: Vec2, facing: number, radius: number, bodies: readonly FieldBody[]): readonly Vec2[] => {
     const [c, s] = [exact.cos(facing), exact.sin(facing)], put = ([x, z]: readonly [number, number]): Vec2 => ({ x: p.x + x * c + z * s, z: p.z - x * s + z * c })
-    const feet = radius < 3 ? [p] : bodies.flatMap((b): Vec2[] => { if ('at' in b) return [put(b.at)]; const n = Math.ceil(Math.abs(b.b[0] - b.a[0]) / 1.8); return Array.from({ length: n + 1 }, (_, i) => put([b.a[0] + ((b.b[0] - b.a[0]) * i) / n, 0])) })
-    if (!feet.every((q) => free(q, radius < 3 ? radius : 0.9))) return false
+    return radius < 3 ? [p] : bodies.flatMap((b): Vec2[] => { if ('at' in b) return [put(b.at)]; const n = Math.ceil(Math.abs(b.b[0] - b.a[0]) / 1.8); return Array.from({ length: n + 1 }, (_, i) => put([b.a[0] + ((b.b[0] - b.a[0]) * i) / n, 0])) })
+  }
+  const fits = (p: Vec2, facing: number, radius: number, bodies: readonly FieldBody[], clears = radius >= 3, level: number = F.level): boolean => {
+    const feet = feetOf(p, facing, radius, bodies)
+    if (!feet.every((q) => free(q, radius < 3 ? radius : 0.9, clears))) return false
     const ys = [...feet, ...(radius < 3 ? [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => ({ x: p.x + x! * radius * 0.8, z: p.z + z! * radius * 0.8 })) : [])].map(high)
-    return Math.max(...ys) - Math.min(...ys) < (radius < 3 ? F.level : F.level * 2)
+    return Math.max(...ys) - Math.min(...ys) < level
+  }
+  /** It is set there, and what grew in its place is gone. */
+  const lay = (kind: FieldKind, p: Vec2, facing: number): void => {
+    const make = FIELD_MAKES[kind], feet = feetOf(p, facing, make.radius, make.bodies), r = make.radius < 3 ? make.radius : 0.9
+    for (let i = stands.length - 1; i >= 0; i--) if (wild(stands[i]!) && feet.some((q) => distance(stands[i]!.at, q) <= reach(stands[i]!) + r + F.clear.stand)) stands.splice(i, 1)
+    things.push({ kind, at: p, facing })
+    set.push({ at: p, radius: make.radius })
   }
   /** Whether it stands before the sky for a while as he comes to it on that walk, some twenty metres to eight from it, and not only as he is on it. */
-  const reads = (w: Walk, s: number, k: Known): boolean => {
+  const reads = (w: Walk, s: number, k: Known, least: number = F.reads): boolean => {
     let n = 0
     for (let i = Math.max(0, Math.round(s / STEP) - 9); i <= Math.round(s / STEP) + 2 && i < w.at.length; i++) { const p = w.at[i]!, d = distance(p, k.at) - k.reach; if (d > 6 && d < F.seen && shown({ x: p.x, z: p.z, y: w.eye[i]! }, k.at, k.high, Math.min(k.reach, 3)).clear >= F.clearOf) n++ }
-    return n >= F.reads
+    return n >= least
   }
   /** The best place for one: beside the emptiest ways or across them, where it does the most for all of them. */
-  const placeFor = (radius: number, aside: readonly number[], bodies: readonly FieldBody[], as: (p: Vec2) => Known, no: (p: Vec2, w: Walk) => boolean = () => false): { readonly at: Vec2; readonly facing: number; readonly w: Walk; readonly s: number; readonly k: Known } | null => {
-    const hand = rng.next() < 0.5 ? 1 : -1, turn = (rng.next() - 0.5) * 0.7
+  const placeFor = (radius: number, aside: readonly number[], bodies: readonly FieldBody[], as: (p: Vec2) => Known, no: (p: Vec2, w: Walk) => boolean = () => false, level?: number): { readonly at: Vec2; readonly facing: number; readonly w: Walk; readonly s: number; readonly k: Known } | null => {
+    const hand = rng.next() < 0.5 ? 1 : -1, turn = (rng.next() - 0.5) * 0.7, long = aside[0] === 0
     for (let n = 0; n < walks.length; n += F.looks) {
     const all = along(n).flatMap(({ w, s }) => aside.flatMap((m) => (m === 0 ? [0] : [m * hand, -m * hand])).flatMap((off) => {
         const { p, on } = at(w, s), q = add(p, scale(side(on), off))
         if (ends.inside(q) < F.clear.end + 1 || no(q, w)) return []
-        const to = off === 0 ? scale(on, -1) : unit(add(scale(on, -0.8), scale(side(on), -Math.sign(off)))), k = as(q)
-        return [{ at: q, facing: exact.atan2(to.x, to.z) + (off === 0 ? 0 : turn), w, s, k, n: gain((v) => momentsOf(v, k)) }]
+        const to = long ? scale(on, -1) : unit(add(scale(on, -0.8), scale(side(on), -Math.sign(off)))), k = as(q)
+        return [{ at: q, facing: exact.atan2(to.x, to.z) + (long ? 0 : turn), w, s, k, n: gain((v) => momentsOf(v, k)) }]
       }))
       // Of two as good the first; the ground is asked last, for that is dear.
-      const best = all.filter((x) => x.n > 0).sort((a, b) => b.n - a.n).find((x) => reads(x.w, x.s, x.k) && fits(x.at, x.facing, radius, bodies))
+      const best = all.filter((x) => x.n > 0).sort((a, b) => b.n - a.n).find((x) => reads(x.w, x.s, x.k) && fits(x.at, x.facing, radius, bodies, undefined, level))
       if (best !== undefined) return best
     }
     return null
@@ -262,15 +276,14 @@ export function layField(spec: RoadSpec, lies: Lies, ends: LandEnds, bare: LandL
   if (top !== null) {
     const { p, on } = walks.filter((w) => w.out).flatMap((w) => w.at.map((p, i) => ({ p, on: w.on[i]! }))).reduce((a, b) => (distance(b.p, top!) < distance(a.p, top!) ? b : a)), make = FIELD_MAKES.bench
     const spot = [1, -1].flatMap((h) => [2.6, 3.6, 4.8].map((m) => add(p, scale(side(on), m * h)))).find((q) => fits(q, exact.atan2(on.x, on.z), make.radius, []))
-    if (spot !== undefined) { things.push({ kind: 'bench', at: spot, facing: exact.atan2(on.x, on.z) }); set.push({ at: spot, radius: make.radius }); take((v) => momentsOf(v, { at: spot, high: make.high, reach: 1 })) }
+    if (spot !== undefined) { lay('bench', spot, exact.atan2(on.x, on.z)); take((v) => momentsOf(v, { at: spot, high: make.high, reach: 1 })) }
   }
 
   // ---- the things: before each gate what belongs there, then what was left, as the night deals it: each once, and another of a kind only far from the first and on no walk that goes by it
   const put = (kind: FieldKind, no: (p: Vec2, w: Walk) => boolean): Known | null => {
-    const make = FIELD_MAKES[kind], spot = placeFor(make.radius, make.aside, make.bodies, (p) => ({ at: p, high: make.high, reach: Math.min(2, make.radius), ...(make.sound === undefined ? {} : { heard: make.sound.metres }) }), no)
+    const make = FIELD_MAKES[kind], spot = placeFor(make.radius, make.aside, make.bodies, (p) => ({ at: p, high: make.high, reach: Math.min(2, make.radius), ...(make.sound === undefined ? {} : { heard: make.sound.metres }) }), no, make.level)
     if (spot === null) return null
-    things.push({ kind, at: spot.at, facing: spot.facing })
-    set.push({ at: spot.at, radius: make.radius })
+    lay(kind, spot.at, spot.facing)
     take((v) => momentsOf(v, spot.k))
     return spot.k
   }
@@ -279,13 +292,13 @@ export function layField(spec: RoadSpec, lies: Lies, ends: LandEnds, bare: LandL
     const area = e.to ?? spec.from
     if (area === 'town') continue
     const kind = FIELD_HOME[area], make = FIELD_MAKES[kind], as = (p: Vec2): Known => ({ at: p, high: make.high, reach: Math.min(2, make.radius), ...(make.sound === undefined ? {} : { heard: make.sound.metres }) })
-    const all = walks.flatMap((w) => w.at.flatMap((p, i) => (i % 4 === 0 && distance(p, e.at) > F.home[0] && distance(p, e.at) < F.home[1] ? make.aside.flatMap((m) => (m === 0 ? [0] : [m, -m])).map((off) => ({ w, s: i * STEP, off, p: add(p, scale(side(w.on[i]!), off)), on: w.on[i]! })) : [])))
-      .filter(({ p }) => ends.inside(p) > F.clear.end + 1).map((x) => ({ ...x, k: as(x.p) })).map((x) => ({ ...x, n: gain((v) => momentsOf(v, x.k), F.known) })).sort((a, b) => b.n - a.n)
-    const spot = all.find((x) => { const to = x.off === 0 ? scale(x.on, -1) : unit(add(scale(x.on, -0.8), scale(side(x.on), -Math.sign(x.off)))); return reads(x.w, x.s, x.k) && fits(x.p, exact.atan2(to.x, to.z), make.radius, make.bodies) })
+    const all = walks.flatMap((w) => w.at.flatMap((p, i) => (i % 4 === 0 && distance(p, e.at) < F.home[1] + 16 ? make.aside.flatMap((m) => (m === 0 ? [0] : [m, -m])).map((off) => ({ w, s: i * STEP, off, p: add(p, scale(side(w.on[i]!), off)), on: w.on[i]! })) : [])))
+      .filter(({ p }) => ends.inside(p) > F.clear.end + 1 && distance(p, e.at) > F.home[0] && distance(p, e.at) < F.home[1]).map((x) => ({ ...x, k: as(x.p) })).map((x) => ({ ...x, n: gain((v) => momentsOf(v, x.k), F.known) })).sort((a, b) => b.n - a.n)
+    const turned = (x: (typeof all)[number]): number => { const to = make.aside[0] === 0 ? scale(x.on, -1) : unit(add(scale(x.on, -0.8), scale(side(x.on), -Math.sign(x.off)))); return exact.atan2(to.x, to.z) }
+    // Where nowhere is as good as it should be, the best there is: it is what the land there is known by.
+    const spot = [F.reads, 1, 0].reduce<(typeof all)[number] | undefined>((had_, least) => had_ ?? all.find((x) => reads(x.w, x.s, x.k, least) && fits(x.p, turned(x), make.radius, make.bodies, true, make.level)), undefined)
     if (spot === undefined) continue
-    const to = spot.off === 0 ? scale(spot.on, -1) : unit(add(scale(spot.on, -0.8), scale(side(spot.on), -Math.sign(spot.off))))
-    things.push({ kind, at: spot.p, facing: exact.atan2(to.x, to.z) })
-    set.push({ at: spot.p, radius: make.radius })
+    lay(kind, spot.p, turned(spot))
     take((v) => momentsOf(v, spot.k))
   }
   const deck = fieldFor(spec), most = F.each * walks.filter((w) => w.out).length + F.more, by = new Map<FieldKind, Known[]>()
@@ -294,7 +307,8 @@ export function layField(spec: RoadSpec, lies: Lies, ends: LandEnds, bare: LandL
     const had_ = by.get(kind) ?? [], k = put(kind, (p, w) => had_.some((q) => distance(q.at, p) < F.again || momentsOf(w, q).length > 0))
     if (k !== null) by.set(kind, [...had_, k])
   }
-  return { land: { ...land, stands }, field: { things, his, prints } }
+  // What hunts goes round his own: no round stops by it.
+  return { land: { ...land, stands, stops: land.stops.filter((s) => his.every((h) => distance(h.at, s.at) > F.his.shuns)) }, field: { things, his, prints } }
 }
 
 /** What of the things stops a body, as it is drawn; an eye by a hay rick alone, for one sees over the others or round them; and one gets over what is no higher than his waist. */
