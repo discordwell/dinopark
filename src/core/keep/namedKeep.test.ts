@@ -17,7 +17,7 @@ function before(names: readonly { readonly name: string; readonly coat?: string 
   const isle = flat({ ...landIsle(4, { cashM: 0, crates: names.map((n, i) => ({ species: G, ...n, carer: i % 6 })) }), cashM: 900 })
   return nameless(done(isle, { do: 'range', area: 'landing', range: null, from: cellOf(8, 6), to: cellOf(17, 13) }))
 }
-const nameless = (isle: Isle): Isle => ({ ...isle, areas: isle.areas.map((a) => ({ ...a, ranges: a.ranges.map(({ named: _, ...r }) => r) })) })
+const nameless = (isle: Isle): Isle => ({ ...isle, areas: isle.areas.map((a) => ({ ...a, ranges: a.ranges.map(({ named: _, young: _y, ...r }) => r) })) })
 const range = (i: Isle): Range => areaOf(i, 'landing')!.ranges[0]!
 /** What letting one loose did then (acts.ts `found`, 226). */
 function lost(isle: Isle, name: string): Isle {
@@ -68,6 +68,15 @@ describe('an island whose animals lost their names on a range', () => {
       bred: { ...was.bred, kin: [...was.bred.kin, { who: 20, name: 'Fern', species: G, genes: {}, of: null, born: 1 }, young(21, one), young(22, two)] },
     }
     expect(there(opened(later).isle)).toEqual(['Robin', 'Basil', 'Tumble'])
+  })
+
+  it('knows the young born to them since then, and takes nobody for one that came with a lot', () => {
+    const more = (n: number): Isle => ({ ...was, areas: was.areas.map((a) => ({ ...a, ranges: a.ranges.map((r) => ({ ...r, prey: { kind: G, n } })) })) }), young = (n: number) => range(opened(more(n)).isle).young!
+    expect(young(3)).toEqual([])
+    // Whom the herd takes after: the last two let loose.
+    expect(young(5).map((c) => c.of)).toEqual([[2, 3], [2, 3]])
+    expect(new Set([...young(5).map((c) => c.key), ...looseIn(areaOf(opened(more(5)).isle, 'landing')!).map((l) => l.who.id)]).size).toBe(5)
+    expect(young(3 + 12)).toEqual([])
   })
 
   it('has nobody on a range whose herd came by the lot', () => {

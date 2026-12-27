@@ -11,7 +11,7 @@ import type { TownIs } from '../areas/ourTown.ts'
 import type { SeatTold } from '../areas/seatTold.ts'
 import type { StoneAsked } from '../areas/stone.ts'
 import {
-  NO_BROOD, type Area, type Bred, type Breed, type Brood, type Clutch, type Courting, type Crate, type Egg, type FirstKey, type Flyer, type Friend, type Given, type Head, type Isle, type Jar, type Kin, type LetterOutcome, type Lookout, type Lost, type Night, type Nursery, type Order, type Party, type PartyOutcome, type Range,
+  NO_BROOD, type Area, type Bred, type Breed, type Brood, type Calf, type Clutch, type Courting, type Crate, type Egg, type FirstKey, type Flyer, type Friend, type Given, type Head, type Isle, type Jar, type Kin, type LetterOutcome, type Lookout, type Lost, type Night, type Nursery, type Order, type Party, type PartyOutcome, type Range,
   type Resort, type Roamer, type Said, type Sky, type Want, type Young,
   type SmallOne,
 } from '../areas/state.ts'
@@ -44,7 +44,7 @@ const brood = later(thing<Brood>({ courting: list(courting), clutches: list(clut
 const nursery = thing<Nursery>({ id: num, corner: num, turn })
 const sky = thing<Sky>({ masts: list(num), flyers: list(thing<Flyer>({ id: num, name: str, coat: maybe(str) })), lookouts: list(thing<Lookout>({ id: num, corner: num, turn })) })
 const animal = { species, name: str, coat: maybe(str), genes: maybe(genes), who: maybe(num), zoo: flag, strong: flag, care: maybe(attention), look: maybe(penLook), casts: maybe(list(cast)), had: maybe(list(had)), carer: maybe(num), wood: maybe(num), own: maybe(list(thing<Furnished>({ kind: namesOf(SCENERY), dx: num, dy: num, turn, look: num, ink: num }))), raised: flag, fence: maybe(fence) }
-const range = thing<Range>({ id: num, prey: headOf(prey), pack: headOf(hunter), keep: orNull(num), founders: maybe(list(genes)), named: maybe(list(thing<Roamer>({ id: num, lately, ...animal }))), hunted: bool })
+const range = thing<Range>({ id: num, prey: headOf(prey), pack: headOf(hunter), keep: orNull(num), founders: maybe(list(genes)), named: maybe(list(thing<Roamer>({ id: num, lately, ...animal }))), young: maybe(list(thing<Calf>({ key: num, species, of: pair(num, num), genes, born: num }))), hunted: bool })
 const area = thing<Area>({
   id: heart, site: parkShape, resorts: list(resort), ranges: list(range), ride: orNull(whole(num)), sky: orNull(sky), shot: maybe(recordOf(hunter, num)), since: num, brood: maybe(brood), nursery: maybe(nursery), small: maybe(list(namesOf<SmallOne>({ sling: 1, hollow: 1, net: 1, crate: 1, coat: 1 }))),
 })

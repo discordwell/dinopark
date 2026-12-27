@@ -314,7 +314,7 @@ function fillPen(c: SheetContext, p: PaperPen, near: readonly Box[]): { readonly
   const { ctx } = c
   const of = animalOf(p)
   const tall = shapeOf(c, of)
-  const kinds = p.kind === 'ground' ? [`${p.head} ${((s) => (s.endsWith('s') || p.head === 1 ? s : `${s}s`))(SPECIES[p.species].name.toLowerCase())}`] : [p.breed === undefined ? SPECIES[p.species].name : `${p.breed} ${SPECIES[p.species].name.toLowerCase()}`]
+  let kinds = p.kind === 'ground' ? [`${p.head} ${((s) => (s.endsWith('s') || p.head === 1 ? s : `${s}s`))(SPECIES[p.species].name.toLowerCase())}`] : [p.breed === undefined ? SPECIES[p.species].name : `${p.breed} ${SPECIES[p.species].name.toLowerCase()}`]
   const cells = p.cells.map((q) => cellBox(c, q))
   const edge = p.fence === 'moat' ? MOAT + 3 : 4.2
   // The fence's own line, along every side of a cell that is the pen's edge.
@@ -344,7 +344,9 @@ function fillPen(c: SheetContext, p: PaperPen, near: readonly Box[]): { readonly
   const offer = (f: Fit): void => void (best = best === null || f.score > best.score ? f : best)
   const worth = (w: number, size: number): number => Math.min(w, 96) * 1.5 + size * 9
   const inRoom = (r: Box, w: number): Box => ({ x: r.x + (r.w - w) / 2, y: r.y + (r.h - w * tall) / 2, w, h: w * tall })
-  const names = p.name === null ? [[]] : linesOf(strong(p.name))
+  // Those with a name on a range may stand one under another (R425).
+  const names = p.name === null ? [[]] : [...linesOf(strong(p.name)), ...(p.named && p.named.length > 1 ? [p.named.slice(0, 4).map((n) => strong(n.name))] : [])]
+  const search = (): void => {
   for (const lines of names)
     for (const size of p.name === null ? [0] : [15, 14, 13, 12, 11, 10, 9, 8]) {
       const b = block(size, lines)
@@ -378,6 +380,10 @@ function fillPen(c: SheetContext, p: PaperPen, near: readonly Box[]): { readonly
           }
         }
       }
+  }
+  search()
+  // A strip of ground too narrow for the word of their kind has their names all the same, and their picture says the rest.
+  if (best === null && p.named) { kinds = []; search() }
   const fit = best as Fit | null
   if (fit === null) return { animal: null, words: [] }
   let animal: Box | null = null
