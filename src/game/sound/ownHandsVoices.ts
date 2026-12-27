@@ -72,7 +72,7 @@ function cases(s: Strike): void {
   }
 }
 
-export type HandsCue = Extract<SoundName, `revolver.${string}` | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give' | 'aid.lid' | 'aid.wind' | 'aid.tight' | 'lamp.on' | 'lamp.out'>
+export type HandsCue = Extract<SoundName, `revolver.${string}` | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give' | 'aid.lid' | 'aid.wind' | 'aid.tight' | 'aid.none' | 'lamp.on' | 'lamp.out'>
 
 /** Cloth drawn over cloth: air through a band that rises, its threads in it. */
 function drawnCloth(s: Strike, [low, high]: readonly [number, number], q: number, seconds: number, much: number, threadHz: number, thread: number): void {
@@ -148,6 +148,8 @@ export const HANDS_VOICE: Readonly<Record<HandsCue, (s: Strike) => void>> = {
     const [s, v] = [into(given, H.wind.level), H.wind]
     drawnCloth(s, v.hz, v.q, v.seconds, v.gain, v.threadHz, v.thread)
   },
+  // 608: the coat's own cloth, twice, lower than a dressing's.
+  'aid.none': (given) => { const [s, v] = [into(given, H.wind.level * 0.7), H.wind]; for (const at of [0, 0.34]) drawnCloth(later(s, at), [v.hz[0]! * 0.6, v.hz[1]! * 0.45], v.q, v.seconds * 0.9, v.gain, v.threadHz * 0.6, v.thread) },
   'aid.tight': (given) => {
     const [s, v] = [into(given, H.tight.level), H.tight]
     drawnCloth(s, v.tearHz, 1.1, v.tearSeconds, v.tear, 90, 0.8)

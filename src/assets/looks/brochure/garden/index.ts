@@ -23,10 +23,12 @@ import { cutLines } from '../../../../core/view/momentWords.ts'
 import { PIECE_WEARS } from '../../../../core/data/corners.ts'
 import { corner, dressAt, type Dress } from '../corner/index.ts'
 import { garden } from './hand.ts'
+import { coats, sandpit, seesaw, seesawPlank, swing, swingSeat } from './play.ts'
 import { GARDEN_INKS, lampLight, type Joins } from './seam.ts'
 import { stone } from './stone.ts'
 import { heap, hedgeTorn, wallTorn } from './torn.ts'
 
+export { PLAY_SHAPE } from './play.ts'
 export { GARDEN_INKS } from './seam.ts'
 /** The light of one of the player's lamps on the ground at dusk, where its glass is coloured. */
 export const lampInk = (p: Pick<FbPiece, 'ink'>): { readonly ink?: string } => { const ink = lampLight(GARDEN_INKS[p.ink % 6]!); return ink ? { ink } : {} }
@@ -45,6 +47,10 @@ const drawn = (name: AssetName, draw: (m: Cut, look: number, col: string, joins:
     draw(m, look, col, joins)
     return instance(m.finish())
   })
+
+/** One in a single colour: its own, or its corner's. */
+const inItsCorner = (name: AssetName, draw: (m: Cut, col: string) => void): LitDef =>
+  define(name, (press, variant) => { const { own, worn } = wears(variant), m = new Cut(press); draw(m, worn?.cloth[0] ?? read(own).col); return instance(m.finish()) })
 
 /** The animals a beast can be cut like, by its look. */
 export const TOPIARY: readonly SpeciesId[] = ['stegosaurus', 'triceratops', 'gallimimus', 'tyrannosaurus']
@@ -91,7 +97,9 @@ export function gardenAssets(animals: ReadonlyMap<string, LitDef>): readonly Lit
     drawn('garden.roof', (m, _look, _col, joins) => garden.roof(m, joins)),
     drawn('garden.flowers', (m, _look, col, joins) => garden.flowers(m, joins, col)),
     drawn('garden.trees', (m, look) => garden.trees(m, look)),
-    define('garden.bench', (press, variant) => { const { own, worn } = wears(variant), m = new Cut(press); garden.bench(m, worn?.cloth[0] ?? read(own).col); return instance(m.finish()) }),
+    inItsCorner('garden.bench', garden.bench),
+    inItsCorner('garden.swing', swing), inItsCorner('garden.swingSeat', swingSeat), inItsCorner('garden.seesaw', seesaw), inItsCorner('garden.seesawPlank', seesawPlank), inItsCorner('garden.sandpit', sandpit),
+    drawn('garden.coats', (m) => coats(m)),
     define('garden.stall', (press, variant) => {
       const { own, worn } = wears(variant), { look, col } = read(own), m = new Cut(press)
       garden.stall(m, look, col, worn && ((g) => corner.roof(m, worn, g)))
@@ -111,8 +119,10 @@ export function gardenAssets(animals: ReadonlyMap<string, LitDef>): readonly Lit
       glass.surface = tile.lit
       if (worn) corner.lampGlass(glass, worn)
       else garden.lampGlass(glass, col)
-      root.add(m.finish(), glass.finish(false))
-      return instance(root)
+      const shines = glass.finish(false)
+      root.add(m.finish(), shines)
+      // `dead`: one that has gone out by a road of the night (R432).
+      return instance(root, { dead: 1 }, (clip) => { shines.visible = clip !== 'dead' })
     }),
     define('garden.topiary', (press, variant) => {
       const m = new Cut(press), greens = garden.leaves.map(hex)

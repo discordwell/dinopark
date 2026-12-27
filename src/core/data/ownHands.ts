@@ -185,7 +185,7 @@ export const EARS_RING = { db: -13, holdSeconds: 0.5, backSeconds: 2.6 } as cons
  * What his hand has just taken up is looked at in it, and a roll of bandage nearly twice as long as rounds are: from the seat of a jeep he had one with nothing but the clap of
  * its box, and drove on bleeding with it in his coat (playtest day-3, 2026-12-26).
  */
-export const tookFor = (what: string, own = false): number => (own ? OWN_ROLL.seconds : what === 'roll' || what === 'lamp' || what === 'treats' ? 1.8 : 1)
+export const tookFor = (what: string, own = false): number => (own ? OWN_ROLL.seconds : what === 'roll' || what === 'lamp' || what === 'treats' ? 1.8 : /* 609 (day-6: what a box had given it was not seen): long enough to be counted. It was 1. */ 1.6)
 /** 430 (far-9, twice: "I now think: I carry one already. Would be plain if it told me"): at a dressing he has no room for, his hand goes into his coat and comes up with his own, and that one stays where it lies. In shares of so many seconds: in, up, down again. */
 export const OWN_ROLL = { seconds: 2.8, in: 0.2, up: 0.42, down: 0.76 } as const
 

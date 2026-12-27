@@ -6,7 +6,7 @@
 import { Group, Vector3 } from 'three'
 import { lookStock } from '../../assets/looks/brochure/index.ts'
 import { Cut, type V } from '../../assets/looks/brochure/ink.ts'
-import { nightBent, nightRails, nightStop, nightWalk } from '../../assets/looks/brochure/coaster/night.ts'
+import { nightBent, nightGirder, nightRails, nightStop, nightWalk } from '../../assets/looks/brochure/coaster/night.ts'
 import type { TrackSpot } from '../../assets/looks/brochure/coaster/index.ts'
 import { statueVariant } from '../../assets/looks/brochure/garden/index.ts'
 import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
@@ -57,6 +57,10 @@ export function drawCoasters(own: OwnLevel | undefined): CoastersDrawn {
       put('coaster.rails', o, (m) => {
         nightRails(m, look, spots, chained, ink, o)
         for (const b of c.bents) if (b.m >= from && b.m < from + long) nightBent(m, look, spotOn(c, b.m), b, ink, o)
+        for (const g of c.girders) for (let i = 0, n = g.deep.length - 1; i < n; i++) {
+          const at = (j: number): number => g.from + ((g.to - g.from) * j) / n
+          if (at(i) >= from && at(i) < from + long) nightGirder(m, [spotOn(c, at(i)), spotOn(c, at(i + 1))], [g.deep[i]!, g.deep[i + 1]!], i % 2 === 1, ink, o)
+        }
       })
     }
     // The stair beside the climb, in lengths too; its head and the ladder down go with the last.

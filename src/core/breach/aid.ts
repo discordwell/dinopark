@@ -8,7 +8,7 @@ import type { GameEvent } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { AID } from '../data/breach.ts'
-import { BIND_ASKS, BINDING } from '../data/ownHands.ts'
+import { BIND_ASKS, BINDING, tookFor } from '../data/ownHands.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -66,9 +66,9 @@ export function knowsOfOne(b: BreachState): boolean {
 
 /** R377: whether his heart is up for something by him: what he knows of, and one that has just asked after him or looks for him, stand it as still as it may. One that lies silent for him is not told of: his heart would give it away. */
 export const heartUp = (b: BreachState): boolean =>
-  knowsOfOne(b) || (b.player.underground === null && b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, b.player.at) <= BINDING.own.hearsMetres && ['curious', 'searching'].includes(b.prowl?.find((m) => m.pack === a.pack)?.knows ?? '')))
+  knowsOfOne(b) || (b.player.underground === null && b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, b.player.at) <= BINDING.own.hearsMetres && ['curious', 'searching', 'atGlass'].includes(b.prowl?.find((m) => m.pack === a.pack)?.knows ?? '')))
 
-const OWN = Math.round(BINDING.own.seconds * TICK_HZ), OWN_TIGHT = Math.round(BINDING.tightAt * OWN)
+const OWN = Math.round(BINDING.own.seconds * TICK_HZ), OWN_TIGHT = Math.round(BINDING.tightAt * OWN), FEELS = Math.round(0.35 * TICK_HZ)
 /** 624: so far round, ticks, nothing but its last pull is left. */
 const LAST_PULL = OWN_TIGHT - Math.round(BINDING.own.pullSeconds * TICK_HZ)
 /** One tick of E held on his arm (`held`): the dressing he carries goes round it, and is undone if he lets go before only its last pull is left; without one he only presses on it. */
@@ -78,7 +78,13 @@ export function stepArm(b: BreachState, held: boolean, events: GameEvent[]): Bre
   const { arm, nearly, ...hands } = h, stays = h.roll === true && b.hurt !== undefined && (nearly !== undefined || (arm ?? 0) >= LAST_PULL)
   if (!held || b.hurt === undefined) return arm === undefined && (nearly !== undefined) === stays ? b : { ...b, hands: { ...hands, ...(stays ? { nearly: true as const } : {}) } }
   const now = (arm ?? (stays ? LAST_PULL : 0)) + 1
-  if (h.roll !== true) return { ...b, hands: { ...hands, arm: now } }
+  if (h.roll !== true) {
+    // 608 (playtest day-6, 2026-12-27: "tried to bind the arm three times (E held): nothing; I had no bandage, or it was not allowed; nobody says which"): his hand goes into his coat for one, and comes out empty.
+    // Once while he holds it, as soon as his hand is free.
+    const { took } = h, feels = now >= FEELS && (took === undefined || (b.tick - took.tick >= tookFor(took.what, took.own) * TICK_HZ && !(took.what === 'nothing' && b.tick - took.tick <= now)))
+    if (feels) events.push({ kind: 'binds', did: 'none' })
+    return { ...b, hands: { ...hands, arm: now, ...(feels ? { took: { tick: b.tick, what: 'nothing', rounds: 0, own: true } } : {}) } }
+  }
   if (windsAt(OWN).includes(now)) events.push({ kind: 'binds', did: 'wind' })
   if (now < OWN_TIGHT) return { ...b, hands: { ...hands, arm: now } }
   events.push({ kind: 'binds', did: 'tight' }, { kind: 'mended', why: 'quiet' })

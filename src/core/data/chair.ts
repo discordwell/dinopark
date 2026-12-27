@@ -51,6 +51,14 @@ export const CHAIR = {
   over: 0.95,
   opens: 0.9,
   steps: 0.8,
+  /**
+   * 629 (playtest day-6, 2026-12-27: "a counter with a lamp in it", half a minute): at its first station it is seen to hang. Its floor is so far over the deck, and so far with him in it, and it is down to the cable's own height
+   * so many metres on its way; he steps up into it.
+   */
+  floats: { empty: 0.17, laden: 0.11, over: 2.5 },
+  /** His feet go round to where one stands at the brake, in the cabin's frame, at this pace, as he takes hold of it from anywhere in there; and how soon the crank's strap is off once it hangs. */
+  stands: { x: 0.06, z: 0.62, pace: 2.2 },
+  strap: 1.1,
 } as const
 
 /**

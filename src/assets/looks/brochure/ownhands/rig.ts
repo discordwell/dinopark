@@ -495,7 +495,7 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
         const t = h.took.seconds / tookFor(h.took.what, true), show = held(v(-0.085, -0.17, -0.33), v(0.55, 0.42, -0.72), v(0.05, 0.92, 0.42), HAND.cup)
         const up = between(t, OWN_ROLL.in, OWN_ROLL.up) * (1 - between(t, OWN_ROLL.down, 1))
         want = { at: DOWN.at.clone().lerp(show.at, up), turn: DOWN.turn.clone().slerp(show.turn, up), pose: blend(HAND.fist, HAND.cup, up) }
-        rolled = t > OWN_ROLL.in && t < 0.97
+        rolled = h.took.what === 'roll' && t > OWN_ROLL.in && t < 0.97
         near = 0.05
       } else if (h.took !== null && h.took.own !== true && h.took.seconds < 1.05 * tookFor(h.took.what)) {
         // Brought up before the eye with what it took lying in it, looked at, and away into the coat.

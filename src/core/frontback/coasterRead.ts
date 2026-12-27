@@ -8,7 +8,7 @@ import { LINE, LINE_DRAW } from '../data/gondola.ts'
 import { RUN_CLOCK } from '../data/running.ts'
 import { GLASS_ANSWERS } from '../data/tunnel.ts'
 import { answerOf, answersTo, herdKey, type Answer, type Quiet } from './answers.ts'
-import { roundOf, roundsADay, runFor, trainsMost, type TrackPoint, type TrackRun } from './coaster.ts'
+import { roughIn, roundOf, roundsADay, runFor, trainsMost, type TrackPoint, type TrackRun } from './coaster.ts'
 import { fareShare, readLines } from './line.ts'
 import type { FbCoaster, FbPark } from './park.ts'
 import { STEP, showsOf, type RideReading, type Sample } from './rideSight.ts'
@@ -19,7 +19,7 @@ export interface ThrillAt {
   readonly why: 'fall' | 'speed' | 'lift' | 'press' | 'rough' | 'answer'
   readonly at: number
   readonly worth: number
-  /** Of an answer, which it is; of a rough curve, the piece it is on; of a fall, its metres; of the top speed, that. */
+  /** Of an answer, which it is; of a rough curve, the piece it is on and by how many kilometres an hour it is too fast; of a fall, its metres; of the top speed, that. */
   readonly answer?: Answer
   readonly piece?: number
   readonly m?: number
@@ -67,11 +67,12 @@ function feels(run: TrackRun): ThrillAt[] {
   }
   lifts.sort((a, b) => a.least - b.least || a.at - b.at).forEach((l, i) => { const worth = T.lifts[i]; if (worth) out.push({ why: 'lift', at: l.at, worth }) })
   let pressed = 0
+  const rough = roughIn(run)
+  for (const r of rough) out.push({ why: 'rough', at: r.at, worth: -T.roughs, piece: r.piece, m: Math.max(1, Math.round(r.over)) })
   pieces.forEach((q, k) => {
     let most = 0, at = q.a
     for (let i = q.a + 1; i < q.b; i++) { const p = points[i]!, g = (p.v * p.v * Math.abs(p.bend)) / COASTER_RUN.g; if (g > most) { most = g; at = i } }
-    if (most > T.rough) out.push({ why: 'rough', at: points[at]!.s, worth: -T.roughs, piece: k })
-    else if (most > T.press && pressed < T.pressedMost - 1e-9) { pressed += T.pressed; out.push({ why: 'press', at: points[at]!.s, worth: T.pressed, piece: k }) }
+    if (!rough.some((r) => r.piece === k) &&most > T.press && pressed < T.pressedMost - 1e-9) { pressed += T.pressed; out.push({ why: 'press', at: points[at]!.s, worth: T.pressed, piece: k }) }
   })
   return out
 }
