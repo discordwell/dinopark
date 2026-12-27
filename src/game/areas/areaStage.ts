@@ -35,6 +35,7 @@ import { createEntityLayer } from '../render/entities.ts'
 import { cutKey } from '../../core/data/genes.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import { areaEntities, areaPieces, rideLine, type PlacedPiece } from './areaEntities.ts'
+import { boardOf } from './breedBoard.ts'
 import type { TrainNow } from '../running/coasterHand.ts'
 import { chasedBy, createCliffs } from './cliffs.ts'
 import { areaDay } from './dayOf.ts'
@@ -279,10 +280,10 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const day = dayOf(still, fbExhibits(stands), fbMeadow(stands), posed)
       field = day.field
       stock.setGround(day.field)
-      const pieceSet = areaPieces(a.area, full, crates)
+      const pieceSet = areaPieces(a.area, full, crates, boardOf(a.area, a.breeds))
       const waysKey = far ? day.key : ''
       const cliffKey = cliffs?.still(a.area, stillRoot) ?? ''
-      const standing = `${about?.under ? `${about.under.x},${about.under.z}` : ''}${cliffKey}${day.key}#${walking?.keys.still ?? ''}#${linesKey(also, site)}#${pieceSet.map((p) => `${p.key}${p.x},${p.z},${p.turn}${p.variant.full}`).join()}`
+      const standing = `${about?.under ? `${about.under.x},${about.under.z}` : ''}${cliffKey}${day.key}#${walking?.keys.still ?? ''}#${linesKey(also, site)}#${pieceSet.map((p) => `${p.key}${p.x},${p.z},${p.turn}${p.variant.full}${p.variant.board ? JSON.stringify(p.variant.board) : ''}`).join()}`
       if (ways && (ways.key !== waysKey || standing !== pass.stillKey)) { ways.batch.dispose(); ways = null }
       const banked = groundOf(a)
       stand(level ? null : banked)

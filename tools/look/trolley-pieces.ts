@@ -26,7 +26,7 @@ const trolley = (x: number): Object3D => {
   const g = new Group(), axle = cut(hand.axle, 'an axle', 160), flame = cut(hand.flame, 'its flame', 60)
   const bar = cut(hand.bar, 'its bar', 160)
   bar.position.set(T.hinge.x, T.hinge.y, 0)
-  g.add(cut(hand.body, 'the trolley', 620), bar)
+  g.add(cut((m) => hand.body(m, 17), 'the trolley', 620), bar)
   for (const a of T.axles) { const w = axle.clone(); w.position.set(a, RAILS.top + T.wheel, 0); g.add(w) }
   flame.position.set(T.lantern.x, T.lantern.y, T.lantern.z); g.add(flame)
   g.position.set(x, 0, OFF)

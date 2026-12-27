@@ -144,4 +144,5 @@ export const SPOKEN_SECONDS: Readonly<Record<string, number>> = {
   'you.gates': 3.62,
   'you.below': 2.73,
   'you.pen': 2.18,
+  'you.roll': 1.89,
 }

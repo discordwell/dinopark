@@ -33,9 +33,12 @@ export function shade(m: Cut, x: number, z: number, c: string) {
   )
 }
 
+/** The frame over a resort's roof: how wide it is for a name, and its top, metres. */
+export const roofSignWide = (name: string): number => Math.min(62, Math.max(22, inLetters(name).length * 4.5)) + 4
+export const ROOF_SIGN = { z: -3, top: 48 } as const
 /** Its name in large letters on a frame over the roof, as hotels have it, read from before the house and from behind it (D363). */
 function roofSign(m: Cut, name: string) {
-  const text = inLetters(name), wide = Math.min(62, Math.max(22, text.length * 4.5)), [y, z] = [43, -3]
+  const text = inLetters(name), wide = roofSignWide(name) - 4, [y, z] = [43, ROOF_SIGN.z]
   for (const x of [-8, 8, -wide / 2 + 2, wide / 2 - 2]) { const foot = Math.abs(x) < 9 ? 35 : 25; m.box(ink, x, (foot + y) / 2, z, 0.9, y - foot, 0.9) }
   m.box(ink, 0, y, z, wide + 4, 9.4, 1)
   m.box(sea, 0, y, z, wide + 2.6, 8, 1.4)

@@ -107,8 +107,8 @@ export function stepFinds(level: BreachLevel, b: BreachState, events: GameEvent[
   const first = b.stopped === undefined ? finds.findIndex((f, i) => canStop(f.kind) && (met[i] ?? null) === null && now[i] !== null) : -1
   return { ...b, finds: now, ...(first < 0 ? {} : { stopped: first }) }
 }
-/** Whether it goes on by itself and may stop as he comes to it: what somebody left at a light, and the set that plays; a telephone is answered (breach/phone.ts). */
-export const canStop = (k: FindKind): boolean => k === 'radio' || (k !== 'telephone' && (STILL_KINDS as readonly FindKind[]).includes(k))
+/** Whether it goes on by itself and may stop as he comes to it: what somebody left at a light, and the set that plays; a telephone is hung up and a tap turned off by his hand (byHand.ts). */
+export const canStop = (k: FindKind): boolean => k === 'radio' || (k !== 'telephone' && k !== 'tap' && (STILL_KINDS as readonly FindKind[]).includes(k))
 
 /** Seconds since he came to the `i`th; null: he has not. */
 export const metFor = (b: Pick<BreachState, 'finds' | 'tick'>, i: number): number | null => { const t = b.finds?.[i] ?? null; return t === null ? null : (b.tick - t) / TICK_HZ }

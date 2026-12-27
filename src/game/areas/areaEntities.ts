@@ -4,6 +4,7 @@
  * Drawn only: every rule is the core's.
  */
 import type { AreaPiece, AreaVariant } from '../../assets/looks/brochure/areas/hearts.ts'
+import type { NameBoard } from '../../assets/looks/brochure/areas/nameBoard.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { HEART, NURSERY, type HeartId } from '../../core/data/areas.ts'
@@ -43,17 +44,17 @@ export const crateStands = (id: HeartId, crates: readonly Crate[]): readonly { r
   return cratesAt(id, crates).slice(0, 11).map((crate, i) => ({ crate, ...(id === 'landing' ? { x: 2.72 * M, z: (4.1 + i * 1.12) * M } : { x: (halt.x + (east ? 0.6 : 3) + i * 1.1) * M, z: (halt.y + (east ? 2.7 : 0.6)) * M }) }))
 }
 
-/** The heart's pieces, the resorts and the gates. `full`: the beds are taken (the resorts' lights and parasols). */
-export function areaPieces(area: Area, full: boolean, crates: readonly Crate[] = []): PlacedPiece[] {
-  const h = HEART[area.id]
+/** The heart's pieces, the resorts and the gates. `full`: the beds are taken (the resorts' lights and parasols); `board`: what is painted over the nursery's door (breedBoard.ts). */
+export function areaPieces(area: Area, full: boolean, crates: readonly Crate[] = [], board: NameBoard | null = null): PlacedPiece[] {
+  const h = HEART[area.id], over = board ? { board } : {}
   // The gorge is under the ground, and drawn with the cliffs (cliffs.ts).
   const out: PlacedPiece[] = h.pieces.flatMap((p) => p.what === 'gorge' ? [] : [{
-    key: `piece:${p.key}`, name: p.what, variant: p.what === 'hotel' ? { full, ...signed(area.resorts.find((r) => r.given)?.name) } : {},
+    key: `piece:${p.key}`, name: p.what, variant: p.what === 'hotel' ? { full, ...signed(area.resorts.find((r) => r.given)?.name) } : p.what === 'incubator' ? over : {},
     x: (p.x + p.w / 2) * M, z: (p.y + p.d / 2) * M, turn: p.what === 'strip' || p.what === 'rideYard' || p.what === 'jeepYard' ? 0 : YAW[p.turn], scale: 1,
   }])
   if (area.id !== 'landing') out.push({ key: 'halt', name: 'halt', variant: {}, x: (h.halt.x + 1) * M, z: (h.halt.y + 1) * M, turn: YAW[h.halt.turn], scale: 1 })
   for (const r of area.resorts) if (!r.given) out.push(resortPiece(r, `resort:${r.id}`, full))
-  if (area.nursery) out.push(nurseryPiece(area.nursery, 'ownNursery'))
+  if (area.nursery) out.push({ ...nurseryPiece(area.nursery, 'ownNursery'), variant: over })
   for (const { crate: c, x, z } of crateStands(area.id, crates)) out.push({ key: `crate:${c.key}`, name: 'crate', variant: { name: c.name, ...(c.wood ? { wood: c.wood } : {}) }, turn: Math.PI / 2, scale: 0.92, x, z })
   const gates = rideGates(area.id)
   if (gates) for (const [c, home] of [[gates.out, false], [gates.home, true]] as const) out.push({ key: `ride:${home}`, name: 'rideGate', variant: { home }, x: mid(c).x, z: yOf(c) * M + 2, turn: 0, scale: 1 })
