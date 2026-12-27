@@ -170,7 +170,7 @@ export const darkGLSL = `
         if(h.r<1.25) return c;
         // The letters over the gates burn of themselves, and say so (skyNames.ts): players steer by them. They stand before the strip and before what burns, neither softened nor dulled by how far off they are.
         vec4 own=texelFetch(frame,ivec2(gl_FragCoord.xy),0);
-        if(own.a<.8) return max(c,own.rgb*vec3(.68,.75,.62));
+        if(own.a<.8) return own.rgb*vec3(.68,.75,1.);
         vec2 bearing=h.ray.xz/max(length(h.ray.xz),.0001);
         vec3 light=skyFrom(h.ray,bearing);
         // Under the horizon the land goes on, and is darker than the strip it ends at.
