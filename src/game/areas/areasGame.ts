@@ -1679,7 +1679,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return tool && place && p && area ? ROOM_SAYS(callIt(tool), area, place, 'pen' in p.part ? partSide(p.part) : null, 'pen' in p.part && (tool.kind !== 'pen' || r.isle.bred.want?.species === p.part.pen), ((to) => to && SAY.runsOn(to.area === active ? null : areaSpec(to.area).name.replace(/^The /, 'the ')))(rangeFor(tool)), askedRoom(tool)) : null
   }
   /** Whoever has written about what is in hand, for what the panel says of its place. */
-  const askedRoom = (t: Tool): Parameters<typeof ROOM_SAYS>[7] => {
+  const askedRoom = (t: Tool): Parameters<typeof ROOM_SAYS>[6] => {
     const p = r.isle.party
     if (!placeAsked || p?.kind !== 'sees') return null
     const own = t.kind === 'move' ? areaOf(r.isle, t.from)?.site.pens.find((x) => x.id === t.id)?.who : t.kind === 'crate' ? r.isle.crates.find((x) => x.key === t.key)?.who : undefined, other = p.who.find((w) => w !== own)
