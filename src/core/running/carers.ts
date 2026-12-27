@@ -24,8 +24,8 @@ export const carersAsk = (run: Pick<Run, 'carers' | 'park'>): boolean => run.car
 
 /** All six, by their places in ROSTER. */
 export const SIX: readonly number[] = ROSTER.map((_, i) => i)
-/** Everybody has somebody: whoever has nobody goes to the one with the fewest of those who are `here`, the pens in the order they were built. The same pens where nothing is open, or nobody is here. */
-export function sharedOut<P extends Pick<FbPen, 'id' | 'carer'>>(pens: readonly P[], seed: number, here: readonly number[] = SIX): readonly P[] {
+/** Everybody has somebody, from this `day` on: whoever has nobody goes to the one with the fewest of those who are `here`, the pens in the order they were built. The same pens where nothing is open, or nobody is here. */
+export function sharedOut<P extends Pick<FbPen, 'id' | 'carer' | 'lately'>>(pens: readonly P[], seed: number, day: number, here: readonly number[] = SIX): readonly P[] {
   if (!here.length || pens.every((p) => p.carer !== undefined)) return pens
   const has = ROSTER.map((_, i) => pens.filter((p) => p.carer === i).length)
   return pens.map((p) => {
@@ -33,14 +33,14 @@ export function sharedOut<P extends Pick<FbPen, 'id' | 'carer'>>(pens: readonly 
     // Of those with as few, each zoo begins with another.
     const carer = here.map((_, i) => here[(i + seed + p.id) % here.length]!).reduce((a, i) => (has[i]! < has[a]! ? i : a))
     has[carer]!++
-    return { ...p, carer }
+    return { ...p, carer, lately: { ...p.lately, carer: day } }
   })
 }
 /** Nightfall: what is open they settle among themselves, once they have been asked about, or in the year the zoo has to close. */
 export function carersEvening(run: Run): void {
   if (!run.carers && run.stage !== 'closing') return
   if (!run.carers?.over) run.carers = { on: run.carers?.on ?? run.park.day + 1, over: true }
-  const pens = sharedOut(run.park.pens, run.seed)
+  const pens = sharedOut(run.park.pens, run.seed, run.park.day)
   if (pens !== run.park.pens) setPark(run, settled(run, { pens }))
 }
 

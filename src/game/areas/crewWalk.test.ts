@@ -4,13 +4,13 @@ import type { Isle } from '../../core/areas/state.ts'
 import { CREW } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { KIND, N, W, doorOf, type FbPark } from '../../core/frontback/park.ts'
-import { wayOnFoot } from '../../core/areas/onFoot.ts'
+import { wayOnFoot } from '../../core/frontback/onFoot.ts'
 import type { Hunt } from '../../core/areas/crew.ts'
 import type { FbPiece } from '../../core/frontback/park.ts'
 import { spotUnder } from '../../core/frontback/pieces.ts'
 import { DAY_TICKS, tickAt } from '../../core/running/clock.ts'
 import { createCrewWalk } from './crewWalk.ts'
-import { beforeDoor, inSight, stands } from './standing.ts'
+import { beforeDoor, inSight, stands } from '../running/standing.ts'
 
 /** Open ground with a wall of pens down column 12, a gap in it at the bottom; a yard at the left, the command center at the right with Okafor's wreath. */
 const kind = Array.from({ length: N }, (_, c) => (c % W === 12 && Math.floor(c / W) < 17 ? KIND.pen : KIND.free))

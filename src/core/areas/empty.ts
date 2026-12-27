@@ -29,7 +29,7 @@ export const theirs = (x: { readonly look?: PenLook | undefined; readonly casts?
 export type Mover = Pick<Crate, 'species' | 'name' | 'coat' | 'genes' | 'who' | 'zoo' | 'care' | 'fence' | 'look' | 'casts' | 'wood' | 'had' | 'carer'>
 /** The pen as it stands with somebody else in it from this day on, and what the fence it brought along is worth. */
 export function housed(pen: FbPen, who: Mover, day: number): { readonly pen: FbPen; readonly backM: number } {
-  const { coat: _c, genes: _g, who: _w, zoo: _z, named: _n, casts: _s, wood: _p, had: _h, carer: _k, ...stands } = pen, { fence, backM } = fencesMet(pen.fence, who.fence)
+  const { coat: _c, genes: _g, who: _w, zoo: _z, named: _n, casts: _s, wood: _p, had: _h, carer: _k, lately: _l, ...stands } = pen, { fence, backM } = fencesMet(pen.fence, who.fence)
   return { backM, pen: { ...stands, stands: day, fence, species: who.species, name: who.name, ...(who.coat ? { coat: who.coat } : {}), ...(who.genes ? { genes: who.genes } : {}), ...(who.who === undefined ? {} : { who: who.who }), ...(who.zoo ? { zoo: true as const } : {}), ...theirs(who) } }
 }
 /** Whether it is a pen of the size this animal needs. */

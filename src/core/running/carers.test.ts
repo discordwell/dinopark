@@ -72,12 +72,12 @@ describe('the morning at the yard', () => {
 })
 
 it('shares out as evenly as it goes, and leaves alone who has somebody', () => {
-  const pens = Array.from({ length: 13 }, (_, id) => ({ id, ...(id < 4 ? { carer: 0 } : {}) })), out = sharedOut(pens, 7)
+  const pens = Array.from({ length: 13 }, (_, id) => ({ id, ...(id < 4 ? { carer: 0 } : {}) })), out = sharedOut(pens, 7, 3)
   expect(out.slice(0, 4).every((p) => p.carer === 0)).toBe(true)
   const many = ROSTER.map((_, i) => out.filter((p) => p.carer === i).length)
   expect(many[0]).toBe(4)
   expect(Math.max(...many.slice(1)) - Math.min(...many.slice(1))).toBeLessThanOrEqual(1)
-  expect(sharedOut(out, 7)).toBe(out)
+  expect(sharedOut(out, 7, 4)).toBe(out)
 })
 
 // The coordinating session, 2026-12-27: by day they are keepers, and that is all they are; whoever does not know the rest must notice nothing at all.

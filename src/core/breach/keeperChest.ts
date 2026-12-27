@@ -28,10 +28,19 @@ export const chestOf = (room: ZoneRoom): Furniture | undefined => (CHEST.on && r
 export const onChest = ({ at, front }: Pick<Furniture, 'at' | 'front'>, x: number, z: number): Vec2 => ({ x: at.x + front.z * x + front.x * z, z: at.z - front.x * x + front.z * z })
 const floorOf = (level: BreachLevel, room: ZoneRoom): number => -ROOM.floorDepthMetres - depthUnder(level, room)
 
-/** What is in each of the three: the cartridges in one, and in each other one of the things that somebody left. */
-export function holdsOf(level: Pick<BreachLevel, 'seed'>, room: Pick<ZoneRoom, 'hall'>): readonly ('rounds' | number)[] {
+/**
+ * What is in each of the three: the cartridges in one, and in each other one of the things that somebody left. Those of the keepers whose animals live in this area come first (R417, `whose`); nobody ever says
+ * so. With none of theirs left, and in a night that began before it knew its keepers (`b.theirs`), it is dealt as it always was: what he has seen in an open drawer stays that.
+ */
+export function holdsOf(level: Pick<BreachLevel, 'seed' | 'kept'>, room: Pick<ZoneRoom, 'hall'>, b: Pick<BreachState, 'theirs'> = {}): readonly ('rounds' | number)[] {
   const rng = createRng(level.seed).fork(`chest:${room.hall}`), use = rng.int(CHEST.opens.length), things = Array.from({ length: CHEST.left }, (_, i) => i)
-  return CHEST.opens.map((_, i) => (i === use ? 'rounds' : things.splice(rng.int(things.length), 1)[0]!))
+  const theirs = new Set(b.theirs === undefined ? [] : level.kept?.map((k) => (CHEST.whose as readonly number[])[k.carer ?? -1]))
+  return CHEST.opens.map((_, i) => {
+    if (i === use) return 'rounds'
+    const here = things.filter((t) => theirs.has(t)), from = here.length ? here : things, thing = from[rng.int(from.length)]!
+    things.splice(things.indexOf(thing), 1)
+    return thing
+  })
 }
 
 /** What lies in reach of a hand in them now: the roll in the tin, and the cartridges where he has opened on them. */

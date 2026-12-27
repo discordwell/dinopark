@@ -47,6 +47,21 @@ describe("the cupboard in a keepers' hall", () => {
       expect(new Set(holds).size).toBe(3)
     }
   })
+  // R417: whoever knows by day whose they are finds them where their animals live; nobody says so.
+  it('holds what belongs to the keepers of this area\'s animals before anything else, and moves no cartridge for it', () => {
+    const kept = (...who: number[]) => who.map((carer, i) => ({ pen: i as never, species: 'stegosaurus' as const, name: 'x', carer })), theirs = { theirs: { said: [], until: 0 as never } }
+    for (let seed = 1; seed < 40; seed++) {
+      const level = { seed: seed as never }, room = { hall: 'stables' as const }, was = holdsOf(level, room)
+      const things = (...who: number[]) => { const now = holdsOf({ ...level, kept: kept(...who) }, room, theirs); expect(now.indexOf('rounds')).toBe(was.indexOf('rounds')); expect(new Set(now).size).toBe(3); return now.filter((h) => h !== 'rounds') }
+      // Marsh and Abara: the glasses on the book, and the cards. Okafor twice: his tin, and something of somebody's.
+      expect(things(3, 4).sort()).toEqual([4, 5])
+      expect(things(0, 0)).toContain(2)
+      expect(things(0, 1, 2, 3, 4, 5).length).toBe(2)
+      // With nobody's animals there, and in a night that began before it knew them, as it always was.
+      expect(holdsOf({ ...level, kept: [] }, room, theirs)).toEqual(was)
+      expect(holdsOf({ ...level, kept: kept(3, 4) }, room)).toEqual(was)
+    }
+  })
   it('opens to his hand, each once, and gives what is in it', () => {
     const at = asHall('landing'), which = holdsOf(at.level, at.level.rooms![0]! as ZoneRoom).indexOf('rounds'), had = at.breach.hands!.loose
     let { act } = { act: before(at, CHEST.opens[which]!.x) }

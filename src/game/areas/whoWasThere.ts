@@ -8,7 +8,7 @@ import type { DeedKind, SeenWhy } from '../../core/areas/deeds.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import { remembers, whoRemembers } from '../../core/view/deedWords.ts'
-import { besideIt } from './standing.ts'
+import { besideIt } from '../running/standing.ts'
 
 /** Half the view's height within which he is near enough, how long he stands there first, and how long his words stay: a man reading them aloud takes six. */
 const NEAR = 190, FIRST = 1.6, STAYS = 8
