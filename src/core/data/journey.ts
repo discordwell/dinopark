@@ -109,7 +109,7 @@ export const ROAD_LIES = {
    * R386: the arms' names in lit letters where they part (roadTurns.ts): one of the dots a letter is made of, metres; how high their foot stands; so far past the fork, the nearest that fits; read from so far before
    * it. The night's picture is 180 rows high, so a dot of .17 is a row of it at 31 m; no smaller to the eye than from there, up to so many times (skyNames.ts).
    */
-  turns: { dot: 0.17, foot: 2.5, past: [12, 40], read: 30, /** From so far before the fork nothing stands between him and them. */ clears: [30, 22, 14], seen: 95, as: 31, most: 1.7 },
+  turns: { dot: 0.17, foot: 2.5, past: [12, 40], read: 30, /** From so far before the fork nothing stands between him and them. */ clears: [30, 22, 14], seen: 95 },
   /** Its ditches: how far out from its edge their middle lies, half their width, how deep, how long a stretch and the gaps between, metres. */
   ditch: { out: 2.7, half: 0.85, deep: 1.15, long: [34, 62], gap: [10, 26] },
   /** The river it crosses: half its bed. */

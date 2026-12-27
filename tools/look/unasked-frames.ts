@@ -21,6 +21,7 @@ import { groundAt } from '../../src/core/ground/world.ts'
 import { pipeIn, withHallPipe } from '../../src/core/breach/knocker.ts'
 import { alongTunnel, tunnelMetres } from '../../src/core/breach/tunnelHappens.ts'
 import { cellCentreWorld } from '../../src/core/ids.ts'
+import { railAt, railEnds } from '../../src/core/breach/rails.ts'
 import { TUBS } from '../../src/core/data/halls.ts'
 import { clearBelow, hallPoint } from '../../src/core/breach/roomPlace.ts'
 import { onHut } from '../../src/level/hutTurn.ts'
@@ -61,6 +62,15 @@ async function stood(spec: string): Promise<BreachAct> {
   if (when === 'hut') {
     const o = [...level.stations].map((s) => ({ s, c: cellCentreWorld(s.cell, level.cellWorldMetres) })).sort((x, y) => Math.hypot(x.c.x - b.player.at.x, x.c.z - b.player.at.z) - Math.hypot(y.c.x - b.player.at.x, y.c.z - b.player.at.z))[0]!
     return him(onHut(o.c, o.s.turn, Number(side), Number(far)), o.c, 1.3)
+  }
+  // `counts`: on the rails of the longest tunnel, FAR metres before its stop by the ladder (441); `name`: on open ground FAR metres before the area's gate, SIDE metres aside, his eye on its name (438).
+  if (when === 'counts') {
+    const all = level.rooms!.flatMap((r) => r.hatches), h = all.reduce((x, y) => (tunnelMetres(y) > tunnelMetres(x) ? y : x)), end = railEnds(h)[1], p = railAt(h, end - Number(far)).at
+    return him(p, railAt(h, end - Number(far) + 12).at, 1.7, h.pen)
+  }
+  if (when === 'name') {
+    const g = level.way!.town.gate, i = { x: Math.sin(g.yaw), z: Math.cos(g.yaw) }, p = { x: g.at.x + i.x * Number(far) + i.z * Number(side), z: g.at.z + i.z * Number(far) - i.x * Number(side) }
+    return him(p, g.at, groundAt(level, p) + 1.62 + Number(far) * 0.03)
   }
   // `lane`: outside the FARth keepers' gate of the area, his face SIDE degrees round from the wall over against it (433).
   if (when === 'lane') {

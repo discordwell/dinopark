@@ -18,9 +18,23 @@ const DRAWN = NIGHT_PRINT.far * 0.9
 const N = { foot: 8.5, high: 2.3, wide: 17, from: 400, whole: 60, rows: 7, cols: 5, gap: 1.7 } as const
 /**
  * And from afar no lower on the sky than this, radians over the eye's level: the banks by the road, a few metres off, hid them from its fork on (at 300 m they stood a degree and a half up). From under
- * 180 m they stand where they stand. Nor are they smaller to the eye than from `as` metres, till `most` times as large as they are: farther off they were a row of the picture high and nobody saw them.
+ * 180 m they stand where they stand. Nor is a dot of them ever smaller to the eye than a dot of the
+ * picture, and from there on they turn their face to it.
+ *
+ * 438, 405 (playtest far-9: the letters of far signs "flicker and garble"): until 2026-12-27 they shrank on till 95 m, where a dot of theirs was half a dot of the picture high, and stood aslant besides: whole strokes fell between
+ * two lines of it, others with each step. One board, and one coarse picture.
  */
-const UP = 0.047, FAR = { as: 95, most: 3.4 } as const
+const UP = 0.047
+/** The angle a dot of the picture takes in its middle, radians. */
+const PIXEL = (2 * Math.tan((NIGHT_PRINT.fovDegrees * Math.PI) / 360)) / NIGHT_PRINT.rows
+/**
+ * How many times as large as they are the letters stand, `away` metres off, a dot of them `dot` metres: as large as they are till that is one of the picture's own, and so large to the eye from there on. And how far they have turned
+ * to it by then, `facing` theirs and `to` the way to the eye: from behind too they are read from behind.
+ */
+export function fromAfar(away: number, dot: number, facing: number, to: number): { readonly scale: number; readonly turn: number } {
+  const want = (away * PIXEL) / dot, share = Math.max(0, Math.min(1, (want - 0.7) / 0.5)), off = Math.atan2(Math.sin(to - facing), Math.cos(to - facing)), side = Math.abs(off) > Math.PI / 2 ? off - Math.sign(off) * Math.PI : off
+  return { scale: Math.max(1, want), turn: facing + side * share * share * (3 - 2 * share) }
+}
 /** The letters over an entrance that is shut tonight are no light: seen from so near, black on the sky. */
 const DEAD = { from: 58 } as const
 /** A hut's number (R375): so much smaller, its foot over the hut's own signs. */
@@ -41,7 +55,7 @@ const DOTS: Readonly<Record<string, readonly number[]>> = {
 }
 
 /** The lit strips of a name and the rail and posts it stands on, in metres round the middle of its foot. */
-export function lettered(text: string, own?: { readonly dot: number; readonly legs: number }): { readonly position: Float32Array; readonly lit: Float32Array; readonly width: number } {
+export function lettered(text: string, own?: { readonly dot: number; readonly legs: number }): { readonly position: Float32Array; readonly lit: Float32Array; readonly width: number; readonly dot: number } {
   const name = text.toUpperCase().replace(/[^A-Z0-9 ]/g, ''), across = name.length * (N.cols + N.gap) - N.gap
   const dot = own?.dot ?? Math.min(N.high / N.rows, N.wide / across), width = across * dot, high = N.rows * dot
   const position: number[] = [], lit: number[] = []
@@ -60,13 +74,13 @@ export function lettered(text: string, own?: { readonly dot: number; readonly le
   for (const y of [-0.24, high * 0.52]) quad(-width / 2 - 0.3, y, width / 2 + 0.3, y + 0.11, -0.1, 0)
   if (own === undefined) for (let x = -width / 2; x <= width / 2 + 0.01; x += width / 4) quad(x - 0.06, -0.95, x + 0.06, high, -0.12, 0)
   else for (const s of [-0.8, 0.8]) quad((s * width) / 2 - 0.08, -own.legs - 0.4, (s * width) / 2 + 0.08, high + 0.1, -0.12, 0)
-  return { position: new Float32Array(position), lit: new Float32Array(lit), width }
+  return { position: new Float32Array(position), lit: new Float32Array(lit), width, dot }
 }
 
 export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly object: T.Object3D; frame(eye: T.Vector3, seconds: number, under: boolean): void; dispose(): void } {
   const object = new T.Group(), clock = { value: 0 }
   const each = all.map(({ text, at, facing, fails, hut, dark, turn, ribs }) => {
-    const { position, lit } = lettered(text, turn ? { dot: TURN.dot, legs: TURN.foot } : undefined), geometry = new T.BufferGeometry()
+    const { position, lit, dot } = lettered(text, turn ? { dot: TURN.dot, legs: TURN.foot } : undefined), geometry = new T.BufferGeometry()
     geometry.setAttribute('position', new T.BufferAttribute(position, 3))
     geometry.setAttribute('lit', new T.BufferAttribute(lit, 1))
     const far = { value: 0 }
@@ -93,19 +107,21 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
     mesh.rotation.y = facing
     mesh.name = 'gate name'
     object.add(mesh)
-    return { mesh, at, far, material, foot: hut ? HUT.foot : turn ? TURN.foot : ribs ? MARK_BOARD.ribsFoot : N.foot, size: hut ? HUT.size : ribs ? 0.42 : 1, from: dark ? DEAD.from : hut ? HUT.from : turn ? TURN.seen : N.from, turn: turn === true }
+    return { mesh, at, facing, dot, far, material, foot: hut ? HUT.foot : turn ? TURN.foot : ribs ? MARK_BOARD.ribsFoot : N.foot, size: hut ? HUT.size : ribs ? 0.42 : 1, from: dark ? DEAD.from : hut ? HUT.from : turn ? TURN.seen : N.from, turn: turn === true }
   })
   return {
     object,
     frame(eye, seconds, under) {
       object.visible = !under
       clock.value = seconds
-      for (const { mesh, at, far, foot, size, from, turn } of each) {
+      for (const { mesh, at, facing, dot, far, foot, size, from, turn } of each) {
         const [dx, dz] = [at.x - eye.x, at.z - eye.z], away = Math.hypot(dx, dz) || 1, dy = Math.max(at.y + foot - eye.y, size === 1 && !turn ? Math.min(away, N.from) * UP : 0), k = Math.min(1, DRAWN / away)
         far.value = away
         mesh.visible = away < from
         mesh.position.set(eye.x + dx * k, eye.y + dy * k, eye.z + dz * k)
-        mesh.scale.setScalar(k * size * (turn ? Math.max(1, Math.min(TURN.most, away / TURN.as)) : size === 1 && from === N.from ? Math.max(1, Math.min(FAR.most, away / FAR.as)) : 1))
+        const as = fromAfar(away, dot * size, facing, Math.atan2(-dx, -dz))
+        mesh.scale.setScalar(k * size * as.scale)
+        mesh.rotation.y = as.turn
       }
     },
     dispose() {

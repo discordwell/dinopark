@@ -30,6 +30,11 @@ export const TROLLEY = {
   ends: { door: 2.4, ladder: 3.4, short: 8 },
   /** The radius of the rails' own turn at a corner (TROLLEY_BODY's art has it so). */
   radius: 1.25,
+  /**
+   * 441 (three players ran into its stop at full speed: "the striped board shows only 3 s before"): boards on the tunnel's wall before either end, as before a station: three stripes, two, one, so far before the stop. From
+   * full speed it stands in twelve metres with the brake on.
+   */
+  counts: [66, 44, 22],
   pace: {
     top: 9,
     /** Leaning on it, metres a second a second; let run; and braked, his boot on the brake. */
