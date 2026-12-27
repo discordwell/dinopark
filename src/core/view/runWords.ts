@@ -598,13 +598,14 @@ export const HELD_TODAY = (name: string, at: string): string => `${HELD_AT(name,
 export const PAYS = (m: number): string => `+${sum(m)} when met`
 
 /** After the Ministry's news, of land bought in the last days before it. */
-export const LAND_BACK = (m: number): string => `The land next door: that sale was not through yet. ${sum(m)} is ours again, and we have the use of it till we go.`
+/** Nothing is sold: what was paid for land in the last days comes back, and the land stays (rounds.ts landBackM). "They sold my yellow strip behind my back, then 'that sale was not through yet'" (day-7, D332): one thing, said once and as it is. */
+export const LAND_BACK = (m: number): string => `What we paid for the land next door has come back to us, ${sum(m)}. The land stays ours till we go.`
 /** The lab clicked: where they come from, and what to do about it (day-2 hoped to hatch something there, and had a line of text). */
 export const LAB_CLICKED = 'They all hatch in here. Choose the next one on the left, and set it down.'
 
 /** Money that came with the post, beside the purse for a while: the sum, and whose. */
 export const WITH_THE_POST = {
-  land: (m: number) => ({ m: `+${sum(m)}`, for: 'for the land next door' }),
+  land: (m: number) => ({ m: `+${sum(m)}`, for: 'back: what the land cost us' }),
   party: (from: string, m: number) => ({ m: `+${sum(m)}`, for: `from ${from.charAt(0).toLowerCase()}${from.slice(1)}` }),
 } as const
 

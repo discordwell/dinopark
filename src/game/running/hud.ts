@@ -21,6 +21,7 @@ import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import { isPressed } from '../builder/press.ts'
+import { inARead, standsAt, tallest } from '../builder/steadyCards.ts'
 
 const CSS = `
 .run-ask{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:586px;color:#123849;font:15px Arial,sans-serif;pointer-events:none}
@@ -110,6 +111,7 @@ const CSS = `
 /* The print gives way where the year's buttons stand over the card: its own button lay under the sound's at 800 px. */
 .run-post .run-card .print svg{display:block;width:100%;height:auto;max-height:clamp(64px,calc(var(--room,600px) - 250px),190px);border-radius:8px}
 .run-post .run-card p{margin:0}
+.run-post .run-card>.left{margin-top:auto}
 .run-post .run-card.party .who{display:flex;align-items:center;gap:9px}.run-post .run-card.party .who svg{width:46px;height:38px;flex:none}
 .run-post .run-card.party .costs{font-size:13px;color:#7a4a21}.run-post .run-card.party .pays{font-weight:800;color:#0b6b3a}
 /* Under the stamp's sheet, whose OK hangs over its edge. */
@@ -147,6 +149,8 @@ export interface Note {
   readonly clears?: boolean
   /** It asks something, for as long as this holds: after that it is put away. */
   readonly holds?: () => boolean
+  /** One of several read one after the other: their buttons stand in one place (builder/steadyCards.ts). */
+  readonly chain?: true
 }
 
 /** What the strip at the top says, where it is not a party of the zoo's: whose paper it is, who asks and what, what is counted, and the date. */
@@ -390,6 +394,8 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     }
   }
   let waits = false
+  /** How tall the cards of one read stand, all of them. */
+  let stands = 0
   const postFrame = (seconds: number): void => {
     if (waits) return
     if (goingFor > 0 && (goingFor -= seconds) <= 0) {
@@ -401,7 +407,10 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const note = queue.shift()!
       up = { note, left: note.seconds }
       hurried = false
+      if (!note.chain) stands = 0
+      else if (!stands) stands = tallest(post, inARead(note, queue).map((n) => n.html), '.run-card')
       post.innerHTML = note.html
+      standsAt(post, '.run-card', stands)
       fitLines(post, [['.fb-letter strong', 326], ['.fb-letter .says', 334]])
       note.shown?.()
     }
