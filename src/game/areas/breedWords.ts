@@ -26,6 +26,12 @@ const SEEN: Readonly<Partial<Record<Copy, readonly [string, string]>>> = {
   lean: ['a little lean', 'lean'], stout: ['a little stout', 'stout'],
   red: ['a pink throat', 'a red throat'], pale: ['a pale belly', 'a belly that shines at dusk'],
 }
+/** Under an egg: what the red light in it will be good for. */
+export const THROAT = ['A pink throat: will lay four at a time', 'A red throat: will lay four, and two may be kept'] as const
+/** A breed by the name he gave it, which may have its own article (day-5, D253: "The THE HOURS"); and one of them. */
+const hasThe = (name: string): boolean => /^the\s/i.test(name)
+export const THE_BREED = (name: string): string => (hasThe(name) ? name : `The ${name}`)
+export const ONE_OF = (name: string): string => (hasThe(name) ? `one of ${name}` : `a ${name}`)
 /** The second of two different markings (genes.ts atShoulders). */
 const SHOULDERS: Readonly<Partial<Record<Copy, string>>> = { stripes: 'stripes over its shoulders', spots: 'spots over its shoulders', back: 'dark shoulders' }
 const markSays = (species: SpeciesId, g: Genes, t: Trait, copy: Copy, n: 1 | 2): string => (t === 'marking' && atShoulders(g) === copy && SHOULDERS[copy]) || copySays(species, copy, n)
@@ -188,7 +194,7 @@ export const SALE_SAYS = {
 } as const
 
 /** What a guest at the rail says of one of a breed. */
-export const BREED_QUOTE: readonly ((breed: string) => string)[] = [(b) => `So that is a ${b}.`, (b) => `Nobody else has a ${b}. I asked.`, (b) => `My cousin said the ${b} first, and lunch after.`]
+export const BREED_QUOTE: readonly ((breed: string) => string)[] = [(b) => `So that is ${ONE_OF(b)}.`, (b) => `Nobody else has ${ONE_OF(b)}. I asked.`, (b) => `My cousin said ${THE_BREED(b).replace(/^The /, 'the ')} first, and lunch after.`]
 
 /** Under the next step, what it wants of him now: where the two stand to each other. `tonight`: they lay already. */
 export const WAY_SAYS = {
@@ -345,5 +351,5 @@ export const SAY_LAB = {
 export const jarSays = (t: Trait, c: Copy): string => (t === 'coat' ? `${COPY_NAME[c]} coat` : COPY_NAME[c])
 export const SAY_BREEDS = {
   ready: (names: readonly string[]): string => `${names.slice(0, 3).join(', ')}. Three, and anybody would know them for a family. A breed ought to have a name.`,
-  named: (name: string): string => `The ${name}. I have had it painted on the door. People will come for every one of them now.`,
+  named: (name: string): string => `${THE_BREED(name)}. I have had it painted on the door. People will come for every one of them now.`,
 } as const

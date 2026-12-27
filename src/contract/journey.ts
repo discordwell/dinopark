@@ -49,6 +49,12 @@ export interface Journey {
   readonly crossed?: true
   /** R390: the pens whose animal has stood before him in the area he is in (core/journey/stood.ts). */
   readonly stood?: readonly number[]
+  /** R399, of the area he is in (core/journey/deeds.ts): the rounds he has fired in it, the squares he has gone over on foot, and the pens whose animal stood before him while his gun was loaded. */
+  readonly shots?: number
+  readonly trod?: readonly number[]
+  readonly faced?: readonly number[]
+  /** The pen of one of his that eats plants, into which he had something after him that came in there too, and how its own took it. */
+  readonly led?: LedInto
   /** R381: the areas whose animal has come to their fence to him tonight: each once. */
   readonly met?: readonly HeartId[]
   /** What he has been told the first time (RoomsNight.first): it is not said again in the next area. */
@@ -62,6 +68,8 @@ export interface Journey {
   readonly through?: { readonly to: Goal | 'road'; readonly at: Tick; readonly goes?: Tick; /** What was close behind him, which runs into the shut leaves. */ readonly after?: 'headline' | ActorId; /** He came under it from its outer side: it is dark at once, for beyond it lies the ground he knows. */ readonly inward?: true }
 }
 
+/** `slept`: whoever lives there lay asleep from then on, as far as he was in that area; `hatch`: one of them stood over its hatch while he was down there. */
+export interface LedInto { readonly pen: number; readonly slept: boolean; readonly hatch: boolean }
 /** R389: what he can have done for an animal that nobody asked of him: the lamp of the hatchery (core/data/halls.ts), and an area's own (`UnaskedWhat`). */
 export type Deed = 'lamp' | UnaskedWhat
 
@@ -72,9 +80,15 @@ export interface LeftArea {
   readonly area: HeartId
   readonly broken: readonly number[]
   readonly dead: readonly { readonly home: number; readonly count: number }[]
-  readonly fallen: readonly { readonly name: string; readonly at: Vec2 | null }[]
+  /** `forHim`: he took what was meant for the player. */
+  readonly fallen: readonly { readonly name: string; readonly at: Vec2 | null; readonly forHim?: true }[]
   /** R390: the pens whose animal stood before him, and lived as he left. Absent: none, or a night from before 2026-12-26. */
   readonly seen?: readonly number[]
+  /** R399: the squares he went over on foot; the pens he faced with a loaded gun, and fired none of it there; and what lay by the cold nest whose lamp he lit. */
+  readonly trod?: readonly number[]
+  readonly held?: readonly number[]
+  readonly lamp?: SpeciesId
+  readonly led?: LedInto
 }
 
 /** How an area of the journey is laid, where that is not as the night of one level is (src/core/breach/oneNight.ts). */

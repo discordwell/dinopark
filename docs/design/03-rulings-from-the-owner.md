@@ -818,7 +818,9 @@ this, a second like it among them. Under a small one stands no price; the one he
 not. A bit ashamed"; "the young ones have become stock"). The head nurse can be told once what he looks for, on a card of her own and in words he would use: what he drew and any step to it, a colour, small or big, what somebody has written
 for, all the eggs of a pair, or none for now. Then she calls him only for a clutch with something of it in a shell, and says what ("Fern and Basil have laid, and there is violet in one of those shells"), or for one nobody has ever seen
 the like of. The others lie on their lamps for whoever wants to look, and go to other parks when they are due; what has anything of the animal he drew, or was written in the laboratory, she raises all the same. Until he tells her something
-every clutch is his to choose from, as it was; she offers it once, after ten clutches. Undo: `Bred.looks` never set. `src/core/areas/looksFor.ts`, `src/game/areas/nurseUi.ts`; `tools/areas/eggs.ts` counts the calls.
+every clutch is his to choose from, as it was; she offers it once, after ten clutches. Told once, she also finds a home for each grown one that nobody has a use for, a day after it is grown and for what a buyer pays, and now and then word
+comes from there ("The farmer beside the railway writes that Quill knows the timetable. It only looks up for the express"); none goes that he has named, painted or drawn, that he looks for, or that an order wants, and he can bid them
+stay. And two that lay can be let rest, on the same card. Undo: `Bred.looks` never set. `src/core/areas/looksFor.ts`, `homes.ts`, `src/game/areas/nurseUi.ts`; `tools/areas/eggs.ts` counts the calls.
 
 **R394. What stands by the roads at night stands there by day.** The coordinating session's (2026-12-26, `home/late`), reversible; for a playtester who bought the town road because of its night: "Nothing of that night to be seen, no
 bridge, no letters, no place where ABARA lay ... I had half expected one stone I knew." From the first morning on there stands by the road of each area one tall thing of its own (a wind pump, a dead tree, a long rock, a digger, a
@@ -839,9 +841,21 @@ father's place, and an order's "Basil, just what they want, +$11.6M". For one th
 into a crate comes last, and never a parent of it, nor one with a name, a coat or a stone he gave it, nor one he drew (`src/core/areas/dear.ts`). "In X's place" stays the button it is, under "In a new pen". No order names one of those,
 the yard's "Sell" for those nobody has a use for leaves them out, and every order can be told "No, thank you". Undo: `isHis` and `keepsPlace` false.
 
-**R398. The town he owns opens.** `home/late`'s (2026-12-26), not the owner's word, reversible; two playtesters of two who bought the town for 604M found that it "cannot be entered", and after it "money was a score". A click on it brings
+**R398. The town he owns opens.** The coordinating session's (2026-12-26, `home/late`), reversible; two playtesters of two who bought the town for 604M found that it "cannot be entered", and after it "money was a score". A click on it brings
 him there, with a card: what it is called (on the map, and on the gate where the island's road ends), the colour of its roofs, and which of his animals stands on its square, cast as it is that day. It costs nothing, pays nothing, and nobody
 asks for it. The gate of the night keeps its letters. Undo: no `ourTown` in `areasGame.ts`; the town is drawn as it was. `src/core/areas/ourTown.ts`, `src/game/areas/ourTown.ts`.
+
+**R399. Somebody sees why.** The coordinating session's (2026-12-26, `home/late`), reversible; a playtester set five warm lamps round the pen of a young one, "because of the lamp I lit that night. Nobody asked, nobody will ever see why".
+Now one who was there stops at such a thing some days later and says what he remembers, once in a game for each of six: lamps round a young one, after he lit the lamp over the cold nest (the head nurse); a statue of one that stood before
+him while his gun was loaded and he did not fire (a man who was with him: "We were all waiting for the shot. There was none"); a ride along the way he went that night; a bench or flowers where a man fell for him; a statue where one was
+caught that went home behind a keeper's bucket; words of his by one that hatched. It has to be true: the night and the day write down what happened (`src/core/areas/deeds.ts`), only somebody who was there and lives speaks, and where nothing
+true can be said nobody comes. Nothing points to him, no line at the foot of the page, no money, no count; he stands there only when the view comes that way, and speaks when nobody else does. Undo: `whoWasThere` giving null.
+`src/core/view/deedWords.ts` has the words, `src/game/areas/whoWasThere.ts` how he stands there.
+
+**R400. The frame beside it.** The coordinating session's (2026-12-26, `home/late`), reversible; a playtester who had raised the animal it drew was offered a second drawing, "the last wish over again, only longer", and took it back.
+On the nurse's wall, a page beside the family's, hang the animals he drew; and once the first of them is grown there is a frame beside it with nothing in it. It is for a picture he takes himself: he looks at his island as he likes, takes it,
+writes one line of his own under it or none, and hangs it. Then there is another empty frame, and never two. Nobody asks for one, nothing says what to take, nothing is counted, and none of it is ever spoken of. What hangs goes with his
+game and into its file. Undo: `hasWall` false in `breedGame.ts`. `src/game/areas/hisWall.ts`, `src/game/app/gameSave.ts` (`Hung`).
 
 **R381. They are his own animals, in the dark too.** The coordinating session's (2026-12-26, `home/his-own`), reversible; a playtester who walked the night of the island he had built over twelve days. Over each door below,
 on its tunnel's signs and on the hall's board hangs that pen's own animal, in its coat and with its marks, as the printed map draws it, and not one picture for a kind ("Rook is purple on the map, green on his door"; twice he

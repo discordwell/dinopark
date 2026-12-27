@@ -169,3 +169,22 @@ Never seriously. The nearest was after the death in the jeep, four of ten; I wok
 
 ## If I had seen it by day
 I had not. I saw a cheerful title and a dark plan with six names on it, and a friend's twenty days were behind that. The names did help: Moss, Quill and Copper on the signposts told me where I was. I went to Moss trusting it was a kind old cow. I wish the friend had built Moss's pen with a second gate, on the road's side.
+
+## The morning
+I pressed the button, and the dark street became a toy island in a turquoise sea; I laughed (`4805-first-morning.jpg`).
+The first words were "We lost Okafor in the night, and Lindqvist as it began." I had never heard of Lindqvist, and nobody told me more.
+A mason offered a stone. I set it before the dome where I had woken, wrote "We wound all four. It is morning." on it, and planted flowers that nobody had asked for (`4851-stone-and-flowers.jpg`).
+I looked first for Reyes, Dana, Marsh and Abara, and never found them, by face, name or word. That is the worst thing about the morning.
+The town lies where I walked to it, but it has no gate, no lamp and nobody in the square (`4889-town-by-day.jpg`).
+I knew the hotel, Moss, Quill, Copper and the bends of the road at once. In the cliffs' gorge there is a round steel door, and the things that hung outside my window are bright pink, with a crowd watching them: nine of ten for joy (`4903-gorge-by-day.jpg`).
+Some fences had claw marks and a hole, and that was all I saw left of the night. I saw no wreck and no siren, and no card I opened knew that its animal had been out.
+Then I saw that the raptors have children, and that "Sprout calls to it from the fence." After my night that went deep.
+From four eggs I kept the one that was "Like any other", because I thought nobody else would (`4863-four-eggs.jpg`). The other three were sold at once, and that stung.
+I bought hedges so that the young could not see the raptor they feared, and all six came out into the sun (`4868-six-come-out.jpg`).
+My egg hatched at noon, and I named it Dana, since the real one was nowhere (`4945-dana.jpg`). That was the best minute.
+I gave a grown one a pen instead of selling it, stopped the guests' raptor hunt, and built a keepers' yard so that a small lonely tyrannosaur called Basil got its fence mended.
+I did not understand why no keeper could reach Basil, or why my egg "waited for room" with a place free. Money rained on me and I seldom knew why.
+At dusk the lamps came on along the paths where I had crept, and I put one beside the stone (`4966-lamp-by-the-stone.jpg`). I never saw anybody go there.
+The next night was quiet, but I listened for steps all the same.
+I stayed one whole day, to seven the next morning, and stopped when I heard "Basil's fence stands again."
+I would go on, seven of ten: for Dana and Basil, and because I now know what comes through a wire fence. I would go on more gladly if one of the four said good morning.

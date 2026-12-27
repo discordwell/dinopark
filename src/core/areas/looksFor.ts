@@ -23,6 +23,8 @@ export interface LooksFor {
   readonly sizes: readonly ('small' | 'big')[]
   /** Pairs all of whose clutches he wants to see: the two, by their numbers among the kin, the lower first. */
   readonly pairs: readonly (readonly [number, number])[]
+  /** The grown ones nobody has a use for stay in the yard. Absent: she finds them homes (homes.ts). */
+  readonly stay?: true
 }
 /** None for now: only what nobody has seen before. */
 export const NOTHING: LooksFor = { drawn: false, letters: false, coats: [], sizes: [], pairs: [] }
