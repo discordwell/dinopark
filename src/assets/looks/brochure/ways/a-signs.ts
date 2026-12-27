@@ -23,7 +23,8 @@ function picture(m: Cut, way: WayIn, face: string, ink: string) {
   if (way === 'feed') {
     // A cinched flour sack listing downhill, its double stripe and three escaping grains.
     stroke([-1.29, -.055], [1.19, -.82], .126)
-    poly(ink, .021, [.78, -.86], [1.29, -.85], [1.1, -.47])
+    // The chute ends in a heap of what came down it. No arrow stands on any of the boards: nothing of the night points him his way (the owner's).
+    poly(ink, .021, [.7, -.9], [1.36, -.9], [1.24, -.7], [1.06, -.58], [.86, -.68])
     poly(ink, .024, [-.96, .12], [-.9, .36], [-.64, .61], [-.4, .53], [-.25, .17], [-.29, -.02], [-.39, -.09], [-.88, .045])
     poly(ink, .025, [-.64, .63], [-.72, .824], [-.28, .78], [-.41, .56])
     stroke([-.69, .605], [-.37, .52], .046, .032, face)
@@ -41,9 +42,6 @@ function picture(m: Cut, way: WayIn, face: string, ink: string) {
       stroke([.84 * s, -.6], [-.28 * s, -.47], .088, s < 0 ? .03 : .035)
     }
     stroke([-.22, -.69], [.22, -.69], .112)
-    stroke([.74, .444], [.65, .015], .128)
-    poly(ink, .026, [.422, .209], [.867, .123], [.59, -.214])
-    for (const s of sides) stroke([.747, .42], [.77 + s * .145, .574 - s * .03], .067)
   } else {
     // A swept wing caught across two diamonds. Scalloped membrane under the long finger.
     for (const s of sides) for (let i = 0; i < 5; i++)
@@ -61,7 +59,6 @@ function picture(m: Cut, way: WayIn, face: string, ink: string) {
     poly(face, .037, [.244, .56], [-.101, -.082], [-.24, -.075])
     poly(face, .037, [.284, .522], [.487, -.055], [.605, -.07])
     stroke([-.777, .167], [-.658, .47], .059, .039, face)
-    poly(ink, .04, [-.2, -.454], [.2, -.454], [0, -.947])
   }
 }
 
@@ -91,6 +88,8 @@ export function sign(m: Cut, way: WayIn) {
     m.box(way === 'feed' ? K.rust : K.iron, s * 1.056, 1.984, 0, .125, 3.232, .11)
     m.box(K.iron, s * 1.056, .25, 0, .21, .5, .22)
     m.box(boards[way][1], s * 1.056, 2.28, 0, .144, .13, .132)
+    // Bands that give a light back all the way down its posts: from the gate it hung in the sky by itself (seen on the page, 2026-12-27; far-8, 400).
+    shine(m, () => { for (const y of [.62, 1.12, 1.62]) m.box(boards[way][1], s * 1.056, y, 0, .15, .17, .14) })
     m.box(K.iron, 0, 2.22, s * .34, .08, .08, .68)
     m.box(K.soot, 0, 2.277, s * .66, .67, .123, .22)
     shine(m, () => m.box(boards[way][1], 0, 2.35, s * .66, .56, .033, .146))

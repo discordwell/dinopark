@@ -241,16 +241,15 @@ function gateAndHatch(level: BreachLevel, nav: NavGrid, door: number, sq: Bounds
   return { hatch, gate: { at, facing: yawTo(at, add(at, out)), inside: add(at, scale(out, -KEEPER_GATE.stepMetres)), outside: add(at, scale(out, KEEPER_GATE.stepMetres)) } }
 }
 
-/** The mast's foot over a zone's room: a clear corner of the open cell nearest its pens' middle that the night's door is walked to from, and that cell. */
-function mastOf(level: BreachLevel & { readonly way: WayLevel }, nav: NavGrid, door: number, middle: Vec2, pens: ReadonlySet<SiteCell>, taken: ReadonlySet<SiteCell>): { readonly at: Vec2; readonly cell: SiteCell } | null {
+/** The mast's foot over a zone's room: a clear corner of the open cell nearest its pens' middle that the night's door is walked to from, and that cell; the `many` nearest, the nearest first. */
+function mastsOf(level: BreachLevel & { readonly way: WayLevel }, nav: NavGrid, door: number, middle: Vec2, pens: ReadonlySet<SiteCell>, taken: ReadonlySet<SiteCell>, many = 1): readonly { readonly at: Vec2; readonly cell: SiteCell }[] {
   const m = level.cellWorldMetres
   const found = level.grid
     .map((kind, c) => ({ kind, cell: c as SiteCell, at: cellCentreWorld(c as SiteCell, m) }))
     .filter(({ kind, cell, at }) => (kind === 'open' || kind === 'path') && !pens.has(cell) && !taken.has(cell) && cell !== level.door && cell !== level.strongpointStep &&
       Math.abs(gateFrame(level.way, at).out) > TOWN_GATE.way.out && regionAt(nav, at) === door)
-    .sort((a, b) => distance(a.at, middle) - distance(b.at, middle) || a.cell - b.cell)[0]
-  if (found === undefined) return null
-  return { cell: found.cell, at: relayBox(levelColliders(level), level.grid, found.cell, null, m) }
+    .sort((a, b) => distance(a.at, middle) - distance(b.at, middle) || a.cell - b.cell).slice(0, many)
+  return found.map((f) => ({ cell: f.cell, at: relayBox(levelColliders(level), level.grid, f.cell, null, m) }))
 }
 
 /** How near two tunnels' middles may pass: their walls (ROOM_LOOK's 3.2 m) apart. */
@@ -270,14 +269,15 @@ function gapBetween(a: readonly [Vec2, Vec2], b: readonly [Vec2, Vec2]): number 
  * places it can leave by, the shortest whose way keeps clear of the room, of the other tunnels and of their mouths.
  */
 export function tunnelsOf(room: Bounds, hatches: readonly Vec2[], how: DoorWalls = {}): readonly Way[] {
-  const first = hatches.map((_, i) => i).sort((a, b) => distance(hatches[a]!, middleOf(room)) - distance(hatches[b]!, middleOf(room)) || a - b)
+  const before = (order: readonly number[]): number[] => (how.own === undefined ? [...order] : [how.own, ...order.filter((i) => i !== how.own)])
+  const first = before(hatches.map((_, i) => i).sort((a, b) => distance(hatches[a]!, middleOf(room)) - distance(hatches[b]!, middleOf(room)) || a - b))
   let best = laidIn(room, hatches, first, how)
   if (how.siren === undefined) return best
   // R354: with a wall the poorer the nearest first is not always how they fit. While two run through each other, one of them is laid before all the rest, and the best of what was tried is kept.
   const asked = new Set([first.join()])
   let bad = faults(room, hatches, best)
   for (let order = first, n = 0; n < TRIES && bad.of.length > 0; n++) {
-    const next = bad.of.map((i) => [i, ...order.filter((x) => x !== i)]).find((o) => !asked.has(o.join()))
+    const next = bad.of.map((i) => before([i, ...order.filter((x) => x !== i)])).find((o) => !asked.has(o.join()))
     if (next === undefined) break
     asked.add(next.join())
     const ways = laidIn(room, hatches, next, how), now = faults(room, hatches, ways)
@@ -289,7 +289,7 @@ export function tunnelsOf(room: Bounds, hatches: readonly Vec2[], how: DoorWalls
 
 type Way = Pick<ZoneHatch, 'mouth' | 'bend'>
 /** Which walls of a hall have doors. `siren`: the way out of the wall that stands against, and how far to each side of its middle no door is: all of it in an area's own hall. `corner`: no door's middle is nearer to one. */
-interface DoorWalls { readonly siren?: { readonly out: Vec2; readonly clear: number }; readonly corner?: number }
+interface DoorWalls { /** R402: this one is laid before all others, whatever they have to go round for it. */ readonly own?: number; readonly siren?: { readonly out: Vec2; readonly clear: number }; readonly corner?: number }
 /** How many orders of laying a hall's tunnels are tried. */
 const TRIES = 60
 
@@ -353,7 +353,7 @@ export function halfFacing(plan: HallPlan | undefined, faces: number): Vec2 {
 }
 
 /** Where a hall that faces so has its doors. */
-export const doorsOf = (plan: HallPlan | undefined, faces: number): DoorWalls => ({ siren: sirenWall(plan, faces), ...(plan === undefined ? {} : { corner: plan.corner }) })
+export const doorsOf = (plan: HallPlan | undefined, faces: number, own?: number): DoorWalls => ({ ...(own === undefined ? {} : { own }), siren: sirenWall(plan, faces), ...(plan === undefined ? {} : { corner: plan.corner }) })
 
 /** Whether a tunnel to `h` runs back through the hall it comes from. */
 export const throughHall = (box: Bounds, h: Vec2, { mouth, bend }: Pick<ZoneHatch, 'mouth' | 'bend'>): boolean => {
@@ -364,11 +364,20 @@ export const throughHall = (box: Bounds, h: Vec2, { mouth, bend }: Pick<ZoneHatc
 /** The wall a hall's siren stands against, and how much of it is the siren's: the machine and half a door's frame to each side of it, or the whole of it. */
 const sirenWall = (plan: HallPlan | undefined, faces: number): { readonly out: Vec2; readonly clear: number } => ({ out: forward(faces), clear: plan === undefined ? ROOM.panel.acrossMetres / 2 + ROOM_ART.tunnel.wide / 2 + 0.5 : Infinity })
 
+/** R402: how far from `want` metres an area's own way to `mouth` comes out from a hall on `at`, by whichever way the hall faces best; its own siren's wall has no door. */
+function ownOff(plan: HallPlan | undefined, at: Vec2, mouth: Vec2, want: readonly [number, number]): number {
+  return Math.min(...[0, Math.PI, Math.PI / 2, -Math.PI / 2].map((faces) => ownLongOff(plan, at, faces, mouth, want)))
+}
+function ownLongOff(plan: HallPlan | undefined, at: Vec2, faces: number, mouth: Vec2, [least, most]: readonly [number, number]): number {
+  const half = halfFacing(plan, faces), box = { min: sub(at, half), max: add(at, half) }, way = tunnelsOf(box, [mouth], doorsOf(plan, faces))[0]!, long = legsTo(mouth, way).reduce((s, [a, b]) => s + distance(a, b), 0)
+  return (throughHall(box, mouth, way) ? 500 : 0) + (long < least ? 2 * (least - long) : Math.max(0, long - most))
+}
+
 /** R354: which way a hall lies: with its siren's wall where no tunnel then runs through the hall, and they are the shortest. `to`: the hatches of a hall that stands on `box`. Ties go north, south, west, east. */
-export function hallFaces(plan: HallPlan | undefined, at: Vec2, hatches: (box: Bounds) => readonly Vec2[]): number {
+export function hallFaces(plan: HallPlan | undefined, at: Vec2, hatches: (box: Bounds) => readonly Vec2[], own?: { readonly mouth: Vec2; readonly want: readonly [number, number]; /** Its place among the hatches. */ readonly nth: number }): number {
   const cost = (faces: number): number => {
     const half = halfFacing(plan, faces), box = { min: sub(at, half), max: add(at, half) }, to = hatches(box)
-    return faults(box, to, tunnelsOf(box, to, doorsOf(plan, faces))).cost
+    return faults(box, to, tunnelsOf(box, to, doorsOf(plan, faces, own?.nth))).cost + (own === undefined ? 0 : 25 * ownLongOff(plan, at, faces, own.mouth, own.want))
   }
   return [0, Math.PI, Math.PI / 2, -Math.PI / 2].map((faces) => ({ faces, cost: cost(faces) })).reduce((a, b) => (b.cost < a.cost - 1e-6 ? b : a)).faces
 }
@@ -562,22 +571,26 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     // R402: a hall with a way of its own lies as far from that as the way is to be long.
     const mouth = ownWay === undefined ? undefined : stalls[0]!.hatch, off = mouth === undefined ? 0 : distance(mean, mouth), [least, most] = ownWay === undefined ? [0, Infinity] : WAY_LAID.reach[ownWay], reach = Math.max(least, Math.min(most, off))
     const middle = mouth === undefined || off < 1 || reach === off ? mean : add(mouth, scale(sub(mean, mouth), reach / off))
-    const mast = heart ? { at: mastAt, cell: cellOfWorld(mastAt, m)! } : mastOf(bare as BreachLevel & { readonly way: WayLevel }, nav, door, middle, penCellsAll, masts)
-    if (mast === null) return null
+    const stands = heart ? [{ at: mastAt, cell: cellOfWorld(mastAt, m)! }] : mastsOf(bare as BreachLevel & { readonly way: WayLevel }, nav, door, middle, penCellsAll, masts, mouth === undefined ? 1 : WAY_LAID.tries)
+    // R402: of the places near there the one from which its own way comes out as long as it is to be, with that way laid before all others.
+    const mast = mouth === undefined ? stands[0] : [...stands].map((s) => ({ s, off: ownOff(hallOf(hall), s.at, mouth, WAY_LAID.long[ownWay!]) })).reduce<{ s: (typeof stands)[number]; off: number } | undefined>((a, b) => (a === undefined || b.off < a.off - 1 ? b : a), undefined)?.s
+    if (mast === undefined) return null
     masts.add(mast.cell)
+    // Its hatch is the first after the pens'.
+    const ownAt = () => (mouth === undefined ? undefined : { mouth, want: WAY_LAID.long[ownWay!], nth: group.length })
     // R354: a small hall has doors for the nearest of its pens; and on the journey a pen whose tunnel could only be dug through another, or back through the hall, has none, the farthest of them first.
     const doors = hallOf(hall), hatchAt = (of: readonly number[]) => (box: Bounds): Vec2[] => [...of.map((i) => gateAndHatch(bare, nav, door, squares[i]!, given.houses?.gates[pens[i]!.pen], mainGate(gateInside(park, park.pens.find((x) => x.id === pens[i]!.pen)!), m), box, hall !== undefined).hatch), ...stalls.map((s) => s.hatch)]
     if (hall !== undefined) {
       const least = Math.max(1, 2 - stalls.length)
       if (doors?.most !== undefined) group = [...group].sort((a, b) => distance(mids[a]!, mast.at) - distance(mids[b]!, mast.at) || a - b).slice(0, Math.max(least, doors.most - stalls.length)).sort((a, b) => a - b)
       for (let bad: number | undefined = 0; bad !== undefined && group.length > least; ) {
-        const faces = hallFaces(doors, mast.at, hatchAt(group)), half = halfFacing(doors, faces), box = { min: sub(mast.at, half), max: add(mast.at, half) }, to = hatchAt(group)(box)
-        bad = faults(box, to, tunnelsOf(box, to, doorsOf(doors, faces))).of.find((k) => k < group.length)
+        const faces = hallFaces(doors, mast.at, hatchAt(group), ownAt()), half = halfFacing(doors, faces), box = { min: sub(mast.at, half), max: add(mast.at, half) }, to = hatchAt(group)(box)
+        bad = faults(box, to, tunnelsOf(box, to, doorsOf(doors, faces, ownAt()?.nth))).of.find((k) => k < group.length)
         if (bad !== undefined) { const gone = bad; group = group.filter((_, k) => k !== gone) }
       }
     }
     // R354: on the journey a hall's siren never stands before a door (on one landing of six it did, and that tunnel led nowhere); an area's own hall is as large as it is, and has no door in that wall at all.
-    const plan = hallOf(hall), faces = hall === undefined ? undefined : hallFaces(plan, mast.at, hatchAt(group))
+    const plan = hallOf(hall), faces = hall === undefined ? undefined : hallFaces(plan, mast.at, hatchAt(group), ownAt())
     const half = halfFacing(plan, faces ?? 0)
     const roomBox: Bounds = { min: sub(mast.at, half), max: add(mast.at, half) }
     const choices = group.map(choiceOf)
@@ -619,7 +632,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
       }
     })
     if (heart || one) hatches.push(...stalls.map(stallHatch))
-    const tunnels = tunnelsOf(roomBox, hatches.map((h) => h.at), faces === undefined ? {} : doorsOf(plan, faces))
+    const tunnels = tunnelsOf(roomBox, hatches.map((h) => h.at), faces === undefined ? {} : doorsOf(plan, faces, ownAt()?.nth))
     const joined = hatches.map((h, k): ZoneHatch => ({ ...h, ...tunnels[k]! }))
     const zoneSquares = [...group.map((i) => squares[i]!), ...(heart || one ? [...stalls.map((s) => s.box), shrink({ min: mast.at, max: mast.at }, -6)] : [])]
     const zone: Bounds = { min: { x: Math.min(...zoneSquares.map((s) => s.min.x)), z: Math.min(...zoneSquares.map((s) => s.min.z)) }, max: { x: Math.max(...zoneSquares.map((s) => s.max.x)), z: Math.max(...zoneSquares.map((s) => s.max.z)) } }

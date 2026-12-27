@@ -32,6 +32,10 @@ export const WAY_BAYS = { plain: [0, 1, 2], thing: 3 } as const
 export const WAY_LAID = {
   /** The hall is laid no nearer to its own way's mouth than the first and no farther than the second, middle to mouth: so long is the passage, less the hall's half and a little more where it turns. */
   reach: { feed: [66, 82], nest: [44, 50], nets: [66, 82] } as Readonly<Record<WayIn, readonly [least: number, most: number]>>,
+  /** How many places the hall is tried on. */
+  tries: 14,
+  /** So long it is to be, from the hall's door to its outer end: of the places the hall can stand and the ways it can face the one that comes nearest to that. */
+  long: { feed: [55, 92], nest: [34, 54], nets: [55, 92] } as Readonly<Record<WayIn, readonly [least: number, most: number]>>,
   /** One bay; its outer end and the square where it turns are pieces of their own, so far each from their middles. */
   bay: 4,
   foot: 1.5,
@@ -41,6 +45,9 @@ export const WAY_LAID = {
   first: 2,
   last: 2,
 } as const
+
+/** Its boards from the gate to the house (journey/waySigns.ts): metres along the way to the first, from each to the next, and from the last to the house's own gate or door; how far off the way's middle they are tried; how far back along it whoever comes reads one; drawn so large; its posts, by its middle. */
+export const WAY_SIGN = { first: 24, every: 78, last: 30, off: [2.7, 3.3, 4, 4.8] as readonly number[], reads: 24, scale: 0.82, half: 0.87, post: 0.1, high: 3.8 } as const
 
 /** What he does along any of them: how loud he is a second, by how he goes; standing still he is not heard. */
 export const WAY_LOUD = { crouch: 0.12, walk: 1, sprint: 3 } as const

@@ -101,7 +101,7 @@ export function shouldered(level: BreachLevel, before: Pick<BreachState, 'actors
   const { species } = level.bigOne ?? level.headline
   if (trunkOf(species) !== null && (headline.phase === 'striking' || headline.phase === 'called' || headline.hunt !== undefined)) {
     const was = before.headline.at
-    meet({ at: headline.at, was, facing: headline.facing, kind: species, feet: headline.feet ?? groundAt(level, headline.at) }, () => { headline = { ...headline, at: was, facing: before.headline.facing } })
+    meet({ at: headline.at, was, facing: headline.facing, kind: species, feet: headline.feet ?? groundAt(level, headline.at) }, () => { headline = { ...headline, at: was, facing: before.headline.facing } }, headline.phase !== 'striking' ? undefined : () => { headline = { ...headline, shoves: (headline.shoves ?? 0) + 1 } })
   }
   return { player, actors, headline }
 }

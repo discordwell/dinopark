@@ -12,7 +12,7 @@ import { HALL_SOUND } from '../data/hallSound.ts'
 import { WARNING } from '../data/look.ts'
 import { ROOM } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { NEST, NETS, WAY_IDS, WAY_LAID, WAY_SHAPE, type WayIn } from '../data/waysIn.ts'
+import { NEST, NETS, WAY_IDS, WAY_LAID, WAY_SHAPE, WAY_SIGN, type WayIn } from '../data/waysIn.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
@@ -78,7 +78,7 @@ function heapKind(level: Pick<BreachLevel, 'animals'>, room: ZoneRoom): number {
 }
 const YOUNG_SCALE = [0.24, 0.23, 0.11, 0.33] as const, KINDS = ['triceratops', 'stegosaurus', 'diplodocus', 'gallimimus'] as const
 /** The boards a hunter walks on over the feed's way, over its floor; and how it stands with its head in at a hole: back from it, and nose down. */
-const BOARDS = 2.4, HEAD = { back: { velociraptor: 1.05, dilophosaurus: 1.75 }, tilt: -0.62, down: 0.35 } as const
+const BOARDS = 2.4, HEAD = { back: { velociraptor: 1.6, dilophosaurus: 3 }, tilt: -1.12, down: 0.3 } as const
 
 /** What lives in it, or is after him out of it, while he is below. */
 export function wayThings(level: BreachLevel, b: BreachState, room: ZoneRoom, key: string): EntityView[] {
@@ -165,7 +165,7 @@ const CARRIES = { to: 520, every: 9, sound: { feed: 'way.hoist', nest: 'way.broo
 /** Its boards along the way from the gate, each on its two posts (journey/waySigns.ts lays them). */
 export const waySigns = (level: BreachLevel, near: (p: Vec2) => boolean): EntityView[] => {
   const { waySigns: signs } = level, own = signs === undefined ? null : ownWay(level)
-  return own === null ? [] : signs!.filter((s) => near(s.at)).map((s, i) => entity(`way:sign:${i}`, 'keeper.way.sign', v3(s.at.x, groundAt(level, s.at), s.at.z), { facing: s.facing, variant: variantOf(own.way, 0) }))
+  return own === null ? [] : signs!.filter((s) => near(s.at)).map((s, i) => entity(`way:sign:${i}`, 'keeper.way.sign', v3(s.at.x, groundAt(level, s.at), s.at.z), { facing: s.facing, scale: WAY_SIGN.scale, variant: variantOf(own.way, 0) }))
 }
 /** Bays a way has; for the tools. */
 export const wayLong = (h: RoomHatch): number => tunnelMetres(h) / WAY_LAID.bay

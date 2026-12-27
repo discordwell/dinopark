@@ -5,14 +5,12 @@
 import type { BreachLevel } from '../../contract/level.ts'
 import { ownWay } from '../breach/wayPlaces.ts'
 import { HEIGHTS } from '../data/ground.ts'
+import { WAY_SIGN as SIGNS } from '../data/waysIn.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { Collider } from '../geom/shapes.ts'
 import { add, distance, scale, sub, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { openNear, PERSON, wayBetween } from '../ground/ways.ts'
 import { fitsAt, groundAt, inTheWay, worldOf } from '../ground/world.ts'
-
-/** Metres along the way from the gate to the first, from each to the next, and from the last to the house's own gate or door; how far off the way's middle; half a board's width. */
-const SIGNS = { first: 24, every: 78, last: 30, off: [2.7, 3.3, 4, 4.8], half: 1.3, post: 0.12, high: 4.6 } as const
 
 /** The place `metres` along a way of places, and the way it goes there. */
 function along(at: readonly Spot[], metres: number): { readonly at: Vec2; readonly dir: Vec2 } | null {
@@ -39,7 +37,9 @@ export function withWaySigns(level: BreachLevel): BreachLevel {
       const across = { x: -on.dir.z, z: on.dir.x }, y = groundAt(level, at)
       return [-SIGNS.half, 0, SIGNS.half].every((s) => { const p = add(at, scale(across, s)), g = groundAt(level, p); return Math.abs(g - y) < 0.35 && fitsAt(world, p, g, 0.5, HEIGHTS.you.stand) && !level.geometry.colliders.some((c) => inTheWay(c, g + 2.4, 2) && nearTo(c, p, 0.4)) }) && signs.every((s) => distance(s.at, at) > 20)
     })
-    if (found !== undefined) signs.push({ at: found.at, facing: exact.atan2(-found.on.dir.x, -found.on.dir.z) })
+    // Its face to where he comes from: a way that turns there had one edge on to him (seen on the page).
+    const back = along(way.at, Math.max(0, m - SIGNS.reads))!.at
+    if (found !== undefined) signs.push({ at: found.at, facing: exact.atan2(back.x - found.at.x, back.z - found.at.z) })
   }
   if (signs.length === 0) return level
   const posts = signs.flatMap((s, i) => [-1, 1].map((side): Collider => {

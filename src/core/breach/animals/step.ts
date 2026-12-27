@@ -13,7 +13,7 @@ import type { GlassBlow } from '../../../contract/ownPark.ts'
 import { aloft, jawsReach } from '../aloft.ts'
 import { collidersIn } from '../../geom/colliders.ts'
 import { signedDistance } from '../../geom/shapes.ts'
-import { ANIMAL_UNSEEN, ANIMAL_WAY, BIG_ONE, BIG_ONE_NIGHT, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, LETS_BE, LONG, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
+import { ANIMAL_UNSEEN, ANIMAL_WAY, BIG_ONE, BIG_ONE_NIGHT, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, LETS_BE, LONG, MEANS_IT, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { createRng } from '../../rng.ts'
 import { COMPANION, FLARE, HOLDS, JOB, PLAYER, SAVE, SCENE_HOLD } from '../../data/breach.ts'
@@ -1612,13 +1612,13 @@ const inLight = (t: Tick): boolean => t.input.inLight?.() ?? t.input.lit
 
 /** It goes home, or with `until` feeds or rests first where it stands; after the siren it stays deaf to horns. */
 function goHome(h: HeadlineState, until: TickNo | null): HeadlineState {
-  const { goal: _g, until: _u, hits: _h, framed: _f, toldAt: _t, toldSeen: _s, ...rest } = h
+  const { goal: _g, until: _u, hits: _h, framed: _f, toldAt: _t, toldSeen: _s, shoves: _p, means: _m, ...rest } = h
   return { ...rest, phase: 'away', unseenFor: 0, ...(until !== null ? { until } : {}) }
 }
 
 function startCharge(t: Tick, h: HeadlineState, hits: number): HeadlineState {
   t.events.push({ kind: 'strikeStart', from: h.at })
-  const { until: _u, turnedAt: _limp, ...rest } = h
+  const { until: _u, turnedAt: _limp, shoves: _p, means: _m, ...rest } = h
   // R220: on the map's night it rears first.
   const hunt = h.hunt === undefined ? {} : { hunt: { ...h.hunt, rears: ticksAfter(t, BIG_ONE_NIGHT.rears.seconds) } }
   return tellIfUnseen(t, 'headline', { ...rest, ...hunt, phase: 'striking', hits, facing: yawTo(h.at, t.player.at), unseenFor: 0 })
@@ -1648,6 +1648,17 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   const speed = headlineSpeed(t)
   if (unseenFor >= (h.hunt === undefined ? HEADLINE.loseSightSeconds : rearing ? BIG_ONE_NIGHT.rears.losesSeconds : BIG_ONE_NIGHT.rears.runsOnSeconds) - EPSILON) return lostYou(t, h, 'lostSight')
   if (rearing) return withFramed({ ...h, hits, unseenFor, ...(seen ? { facing: yawTo(h.at, p.at) } : {}) }, framedNext(t, h.framed, h.at))
+  // 422: it has put him aside often enough. It stops and rears, and that is no shove; then it has him, or he is out of its reach and it goes.
+  if (h.hunt !== undefined && (h.shoves ?? 0) >= MEANS_IT.shoves) {
+    if (h.means !== true) {
+      t.events.push({ kind: 'strikeStart', from: h.at })
+      return told(t, 'headline', { ...h, hits, unseenFor, means: true, hunt: { ...h.hunt, rears: ticksAfter(t, MEANS_IT.warns) }, facing: yawTo(h.at, p.at) })
+    }
+    const has = seen && distance(h.at, p.at) <= (trunkOf(t.level.bigOne!.species)?.half ?? 0) + MEANS_IT.reach && open(t) && !spelled(t, 'headline', null)
+    if (has) t.hits.push({ by: 'headline', at: h.at, cause: { kind: 'headline' }, large: true })
+    t.events.push({ kind: 'strikeEnd', why: !has ? 'lostSight' : (t.input.landing ?? 'hurts') === 'hurts' ? 'hurt' : 'member' })
+    return goHome(h, ticksAfter(t, BIG_ONE.restSeconds))
+  }
   // It runs at you while it sees you, and on along its line to where it last saw you when not. R154: come up on you
   // unseen, it does not stand at your back: it goes on past into your frame and comes from there.
   // That near, it keeps in front of you: in your frame, at the middle of its reach; out of it, `BIG_ONE.cutInMetres` on.
@@ -1677,7 +1688,7 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
 /** r91: the charge lost you; it searches where it was (after the siren, it goes back to the shelter's door). */
 function lostYou(t: Tick, h: HeadlineState, why: 'lostSight' | 'underground' | 'station'): HeadlineState {
   t.events.push({ kind: 'strikeEnd', why })
-  const { until: _u, hits: _h, framed: _f, toldAt: _t, toldSeen: _s, ...rest } = h
+  const { until: _u, hits: _h, framed: _f, toldAt: _t, toldSeen: _s, shoves: _p, means: _m, ...rest } = h
   // R220: on the map's night it looks round where it lost you, then goes on with its errands.
   if (h.hunt !== undefined) {
     const { sets: _x, by: _b, over: _o, rears: _r, ...hunt } = h.hunt

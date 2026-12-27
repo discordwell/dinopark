@@ -28,7 +28,7 @@ function nests(mother: boolean): Plan {
   const x0 = mother ? B : X0
   const first = mother ? 1 : 0
   return {
-    day: mother ? 'the nest house east of the yard, where the one that lays is brought in' : 'a nest house that comes with the hatchery: five nests down an aisle, its roof open along its length',
+    day: mother ? 'the nest house north of the yard, where the one that lays is brought in' : 'a nest house that comes with the hatchery: five nests down an aisle, its roof open along its length',
     parts: [
       ground(0, 0, 144, Z0, 'dirt'), ground(0, Z1, 144, 48, 'paving'), ground(0, Z0, X0, Z1, 'dirt'), ground(X1, Z0, 144, Z1, 'dirt'),
       // Under the boards: a skirt of slats with low ways in on every side, the piers, and the footings of the nests.
@@ -133,7 +133,8 @@ const DOORS: PieceNight['doors'] = [{ at: { x: 104, z: 48 }, out: { x: 0, z: 1 }
 
 export const HATCHERY_NIGHTS: Readonly<Record<string, PieceNight>> = {
   nestHouse: { houses: HOUSE('nestHouse'), doors: DOORS, rounds: AISLE, cartridges: [{ at: { x: 74, z: 28 }, rounds: 2 }] },
-  nestsB: {
+  // R402: the one nearest the gate, for her straw is where the area's own way goes down (till 2026-12-27 it was the one east of the yard, 430 m off, and hardly anybody came to it).
+  nestsA: {
     houses: HOUSE('motherHouse'), doors: DOORS, rounds: AISLE,
     stalls: [{ key: 'mother', box: { min: { x: 4.2, z: 8.2 }, max: { x: 31.2, z: 39.8 } }, gate: { x: 31.4, z: 24 }, out: { x: 1, z: 0 }, hatch: { x: 8.6, z: 12.8 }, bed: { x: 19, z: 22 }, who: 'mount' }],
   },
