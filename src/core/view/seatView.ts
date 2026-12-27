@@ -110,7 +110,7 @@ export function bitesSeen(level: BreachLevel, b: BreachState, all: EntityView[])
   const key = by.by === null ? 'headline' : `actor:${by.by}`, lands = ALONGSIDE.his.bites.seconds, g = level.own!.glass![by.glass]!
   const kind = by.by === null ? (level.bigOne?.species ?? level.headline.species) : b.actors[by.by]!.kind, stands = (GLASS_NIGHT.stands as Partial<Record<string, number>>)[kind] ?? BITES.stands
   // It draws back first, and as the pane goes it stands where its jaws are at it, and not through it; then it goes back to its own place.
-  const there = t < lands ? t / lands : Math.max(0, Math.min(1, (BITES.seconds - t) / (BITES.seconds - lands - 0.2))), draws = t < lands ? BITES.draws * exact.sin((Math.PI * t) / lands) : 0
+  const there = t < lands ? t / lands : Math.max(0, Math.min(1, (BITES.seconds - t) / (BITES.seconds - lands - BITES.holds))), draws = t < lands ? BITES.draws * exact.sin((Math.PI * t) / lands) : 0
   return all.map((e) => {
     if (e.key !== key) return e
     const to = { x: s.car.at.x - e.at.x, z: s.car.at.z - e.at.z }, far = Math.max(1e-6, exact.hypot2(to.x, to.z)), off = Math.max(1e-6, Math.abs(alongGlass(g, { x: e.at.x, z: e.at.z }).off))
@@ -118,8 +118,8 @@ export function bitesSeen(level: BreachLevel, b: BreachState, all: EntityView[])
     return { ...e, at: v3(e.at.x + (to.x / far) * on, e.at.y, e.at.z + (to.z / far) * on), facing: exact.atan2(to.x, to.z), clip: 'attack', clipTime: 0.25 + t }
   })
 }
-/** How long it is at it; metres it draws back before; how much nearer the glass it is with its head thrown at it than where it stands to strike at one who walks there (GLASS_NIGHT.stands); and that for one with no place of its own. */
-const BITES = { seconds: 1.3, draws: 0.4, leans: 1.1, stands: 4 } as const
+/** How long it is at it, and how long of that it stays with its head at the pane, as he goes by; metres it draws back before; how much nearer the glass it is with its head thrown at it than where it stands to strike at one who walks there (GLASS_NIGHT.stands); and that for one with no place of its own. */
+const BITES = { seconds: 1.6, holds: 0.6, draws: 0.4, leans: 1.1, stands: 4 } as const
 /**
  * The lamp at the foot of the glass where that is struck: it burns up once, a third of a second, and what is over it is lit from beneath, teeth, eye and wet pane; then it is dark again. His tunnels have one at every fourth rib of each
  * side (assets/looks/brochure/tunnel/a.ts footlight), dead tonight but for their glasses; it is the one nearest the pane.

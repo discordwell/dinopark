@@ -231,7 +231,7 @@ export const ALONGSIDE = {
     looks: { hurries: 7, stands: 15, by: 45 },
     /** The large one at the glass of its pen strikes at the pane before its nose: it begins so many `seconds` before its jaws are there (0.46: where they stand widest in its attack, animal.apex, from 0.25 on), so that the front car is then so many
      *  metres short of it (`ahead`), where he sees it without turning his head; up to so `late`, if it is no farther than `reach` from the middle of the glass; so hard (GLASS_NIGHT.holds: the pane is all cracks, and holds). */
-    bites: { ahead: 2.5, seconds: 0.46, late: 6, reach: 12, hard: 3 } },
+    bites: { ahead: 8, seconds: 0.46, late: 6, reach: 12, hard: 3 } },
 } as const
 
 /**
