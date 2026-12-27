@@ -1,6 +1,6 @@
 /** R429: where the hatches are is asked beside the page, one question at a time, and the page never shows the answer to another. */
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { PenWays } from '../../core/areas/hatches.ts'
+import type { HatchesOf, PenWays } from '../../core/areas/hatches.ts'
 import type { Area } from '../../core/areas/state.ts'
 import { createHatches, type Hatches } from './hatchAsk.ts'
 import type { HatchAnswer, HatchAsk } from './hatches.worker.ts'
@@ -22,18 +22,24 @@ describe('where the hatches are', () => {
 
   it('nothing is started before the first question', () => { expect(made).toBe(0) })
 
-  it('of what stands: nothing till it is known; then the last known, while something else there is worked out', () => {
-    const one = ask(5), two = ask(6)
+  it('of what stands: nothing till it is known; then the last known, while something else there is worked out, but of no pen that has been moved', () => {
+    const one = ask(5), two = ask(6), away = { ...one, lost: [{ from: { area: 'landing', pen: 9 } }] } as unknown as HatchesOf
     expect(all.standing(one)).toBeNull()
     all.standing(one)
     expect(asked).toHaveLength(1)
     answer([at(5)])
     expect(all.standing(one)).toEqual([at(5)])
-    expect(all.standing(two)).toEqual([at(5)])
+    // One has got away, and the night is laid otherwise.
+    expect(all.standing(away)).toEqual([at(5)])
+    expect(asked).toHaveLength(2)
+    answer([at(4)])
+    expect(all.standing(away)).toEqual([at(4)])
+    all.standing(one)
+    expect(all.standing(two)).toEqual([])
     answer([at(6)])
     expect(all.standing(two)).toEqual([at(6)])
     expect(all.standing(one), 'he has moved it back').toEqual([at(5)])
-    expect([asked.length, made]).toEqual([2, 1])
+    expect([asked.length, made]).toEqual([3, 1])
   })
 
   it('of a pen in his hand: asked once it is held still, and what comes back for another place is not shown for this one', () => {

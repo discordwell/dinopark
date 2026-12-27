@@ -11,13 +11,14 @@ import { landingZoo } from './zoo.ts'
 
 let isle: Isle, area: Area, day: readonly PenWays[]
 beforeAll(() => {
-  isle = playIsle(5, landingZoo(5), 'sensible', 6).isle
+  isle = playIsle(5, landingZoo(5), 'sensible', 12, { desk: 'good' }).isle
   area = areaOf(isle, 'landing')!
-  day = hatchesOf({ seed: isle.seed, area })
+  day = hatchesOf({ seed: isle.seed, area, lost: isle.lost })
 }, 240_000)
 
 describe('the hatches by day', () => {
-  it('stand where the night on that island has them, with their gates and beds', () => {
+  it('stand where the night on that island has them, with their gates and beds, one of his still out', () => {
+    expect(isle.lost?.some((l) => l.from.area === 'landing')).toBe(true)
     const night = layLeg(isle, startJourney(isle)).level.rooms!.flatMap((r) => r.hatches).filter((h) => h.stall === undefined && penById(area.site, h.pen))
     expect(night.length).toBeGreaterThan(1)
     for (const h of night) {

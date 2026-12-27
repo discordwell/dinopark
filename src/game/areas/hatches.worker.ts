@@ -1,8 +1,7 @@
 /** Where an area's pens have their hatches (core/areas/hatches.ts), off the page's own thread. */
-import { hatchesOf, type PenWays } from '../../core/areas/hatches.ts'
-import type { GroundOf } from '../../core/areas/relief.ts'
+import { hatchesOf, type HatchesOf, type PenWays } from '../../core/areas/hatches.ts'
 
-export interface HatchAsk { readonly key: string; readonly of: GroundOf }
+export interface HatchAsk { readonly key: string; readonly of: HatchesOf }
 export interface HatchAnswer { readonly key: string; readonly ways: readonly PenWays[] }
 
 const thread = self as unknown as { onmessage: ((e: MessageEvent<HatchAsk>) => void) | null; postMessage(answer: HatchAnswer): void }

@@ -1276,11 +1276,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const answers = createSeatAnswers(), atLid = createAtLid()
   /** Where the night has the hatches of the area in view (R429): asked only once his night has been. */
   const hatches = createHatches(() => new Worker(new URL('./hatches.worker.ts', import.meta.url), { type: 'module' }))
-  const hatchesNow = (): readonly PenWays[] => { const area = hasSeat(r) ? areaOf(r.isle, active) : undefined; return (area && hatches.standing({ seed: r.isle.seed, area })) ?? [] }
+  const hatchesNow = (): readonly PenWays[] => { const area = hasSeat(r) ? areaOf(r.isle, active) : undefined; return (area && hatches.standing({ seed: r.isle.seed, area, lost: r.isle.lost })) ?? [] }
   const hatchOf = (pen: number): PenWays | undefined => hatchesNow().find((h) => h.pen === pen)
   /** Those to show on the ground: of the pen in his hand where he holds it, or, with nothing in it, of the one whose card is open. */
   const hatchShown = (now: HandNow): PenWays | null => {
-    if (tool) { const after = hasSeat(r) && now.tried?.ok && now.pen !== undefined ? areaOf(now.tried.isle, active) : undefined; return after && hatches.held({ seed: r.isle.seed, area: after }, now.pen!) || null }
+    if (tool) { const after = hasSeat(r) && now.tried?.ok && now.pen !== undefined ? areaOf(now.tried.isle, active) : undefined; return after && hatches.held({ seed: r.isle.seed, area: after, lost: r.isle.lost }, now.pen!) || null }
     return inspect?.kind === 'pen' && !breed.isOpen() ? hatchOf(inspect.id) ?? null : null
   }
   /** The clock as he had it when he sat down. */

@@ -11,6 +11,7 @@ import { distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { NO_BRED } from './bred.ts'
 import { cutArea } from './night.ts'
 import type { GroundOf } from './relief.ts'
+import type { Isle } from './state.ts'
 
 /** A pen's places by night, in its area's metres. */
 export interface PenWays {
@@ -22,8 +23,11 @@ export interface PenWays {
   readonly bed: Vec2
 }
 
-export function hatchesOf({ seed, area }: GroundOf): readonly PenWays[] {
-  const cut = cutArea({ seed, areas: [area], bred: NO_BRED }, area.id)
+/** An area with who of the island is out and gone: the pen one has left stands there by night too, and the keepers' hall lies among them all. */
+export interface HatchesOf extends GroundOf { readonly lost?: Isle['lost'] }
+
+export function hatchesOf({ seed, area, lost }: HatchesOf): readonly PenWays[] {
+  const cut = cutArea({ seed, areas: [area], bred: NO_BRED, ...(lost ? { lost } : {}) }, area.id)
   if (!cut) return []
   const { park, level } = cut.act, how = { halls: 1, hall: area.id, late: 0 } as const, his = new Set(area.site.pens.map((p) => p.id))
   const inPens = (all: readonly ZoneHatch[]): readonly ZoneHatch[] => all.filter((h) => h.stall === undefined && his.has(h.pen))
