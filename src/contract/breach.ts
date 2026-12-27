@@ -646,7 +646,7 @@ export interface NightThen {
 
 /** R436: a thing above ground that he can name and has come to (src/core/breach/reached.ts), with the night as he left it there. */
 export interface Reached extends NightThen {
-  readonly what: 'hut' | 'camp' | 'jeep' | 'fork' | 'gate' | 'hatch' | 'house' | 'bridge' | 'stall' | 'mark' | 'lamp'
+  readonly what: 'hut' | 'camp' | 'jeep' | 'fork' | 'gate' | 'hatch' | 'house' | 'bridge' | 'stall' | 'mark' | 'lamp' | 'sign' | 'flags' | 'table'
   /** Which: one of its kind on this level. */
   readonly id: string
   /** What he sees of it as he wakes: a hut's door, the camp's own thing. */
