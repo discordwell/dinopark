@@ -7,6 +7,23 @@ import { cellOf, draftOf, type FbPark } from '../frontback/park.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { secondsOf, type CaseKind, type Escape, type Fate } from './state.ts'
 
+/** A truck or a cart that was sent, and what those in it did (R412). */
+export interface Went {
+  readonly kind: 'team' | 'keepers'
+  /** The building it answers from; `road`: men of another area, who came over the road. */
+  readonly building: number
+  readonly road?: true
+  readonly men: number
+  /** How many of them were hurt. */
+  readonly down: number
+  /** Volleys they fired, and those that hit. */
+  readonly fired: number
+  readonly hits: number
+  /** By their pens: whom their last dart or round settled, and whom they roped, loaded or walked home. */
+  readonly took: readonly number[]
+  readonly brought: readonly number[]
+}
+
 /**
  * The result of an escape. The first five names are the running day's own (its Result): it can take this whole. The run
  * keeps this and not the orders, so a rule changed later never changes a day already played.
@@ -27,6 +44,8 @@ export interface EscapeResult {
   readonly menHurt: number
   readonly sentHome: number
   readonly animals: readonly { readonly pen: number; readonly name: string; readonly fate: Fate; readonly led?: true; readonly hurt: boolean; /** The square people will say it happened on (R349); absent in one written before. */ readonly at?: number }[]
+  /** Those who were sent, on wheels (R412); absent in one written before. */
+  readonly went?: readonly Went[]
 }
 
 export function resultOf(e: Escape): EscapeResult {
@@ -42,6 +61,10 @@ export function resultOf(e: Escape): EscapeResult {
     team: first && first.order.kind === 'send' ? e.units[first.order.unit]!.building : -1,
     hurt: e.guestsHurt, kind: e.case.kind, rain: e.case.rain, seconds: Math.round(secondsOf(e)), menHurt: e.menHurt, sentHome: e.sentHome,
     animals: e.beasts.map((b) => ({ pen: b.pen, name: b.name, fate: b.fate ?? 'home', ...(b.led ? { led: true as const } : {}), hurt: b.rounds > 0 && b.fate !== 'dead', at: cellOf(Math.floor(b.mark.x / CELL_WORLD_METRES), Math.floor(b.mark.y / CELL_WORLD_METRES)) })),
+    went: e.units.flatMap((u): Went[] => (u.kind === 'helicopter' || !u.used ? [] : [{
+      kind: u.kind, building: u.building, ...(u.kind === 'team' && e.case.road ? { road: true as const } : {}), men: u.men, down: u.down, fired: u.fired, hits: u.hits,
+      took: e.beasts.filter((b) => b.tookBy === u.id).map((b) => b.pen), brought: e.beasts.filter((b) => b.fetchedBy === u.id).map((b) => b.pen),
+    }])),
   }
 }
 

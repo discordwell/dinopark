@@ -876,6 +876,13 @@ the roads, the jeep he left where it stopped, and the trees across a road, each 
 helicopters have a day more. What stood below ground nobody sees by day. By the town's gate its lamp stands, and the street behind it has its walls. Undo: `LITTER.lies` 0 and no `litter` in the morning's entry. `src/core/areas/litter.ts`,
 `src/core/journey/leavesLying.ts`.
 
+**R412. They were the ones in the truck.** The coordinating session's (2026-12-27, `home/after`), reversible; a playtester set the station on an animal that was out, the second dart hit, and it went to the four "to thank them: nobody on the
+grass ... Not a line about the hunt from any of them. A little let down." So the report of an escape says who brought it home, by name, where men of the four work at the house that went ("Reyes and Marsh brought Sprout home."), and only what
+they did: put to sleep by them and fetched by the keepers is said so. When they are back all of them stand before their door till the next morning, and each pointed at tells his part of it once: who had the wheel, who the darts, what it did.
+Where people were hurt or it died none of them makes light of it; nothing is a reproach, and nothing is advice. By day there is always somebody before a door they work at, in sight and not behind their house; one who works alone goes to the
+stone or the wreath in the evening. While the truck is out the house's card says "Out with the truck." Nothing of it is pointed to. Whoever stands on a slope stands on it, and so does what the player sets there. Undo: `huntOf` null.
+`src/core/areas/hunt.ts`, `src/core/view/crewWords.ts`, `src/game/areas/crewWalk.ts`, `src/game/areas/standing.ts`.
+
 **R381. They are his own animals, in the dark too.** The coordinating session's (2026-12-26, `home/his-own`), reversible; a playtester who walked the night of the island he had built over twelve days. Over each door below,
 on its tunnel's signs and on the hall's board hangs that pen's own animal, in its coat and with its marks, as the printed map draws it, and not one picture for a kind ("Rook is purple on the map, green on his door"; twice he
 was wrong about who was out). Who it was that he has shot nobody tells him: not the board, not a voice. Beside it, with a light on it, he sees. For that there is a hand lamp (he had turned the great lamp in the cliffs' hall and

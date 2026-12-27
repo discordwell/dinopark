@@ -135,7 +135,9 @@ import { createTownCard } from './ourTown.ts'
 import { createCrewWalk, type CrewWalk } from './crewWalk.ts'
 import { createWhoWasThere } from './whoWasThere.ts'
 import { goodMorning, lateMorning } from '../../core/view/crewWords.ts'
+import { huntToday, menOut } from '../../core/areas/crew.ts'
 import { ledLastNight, whoWasThere } from '../../core/areas/deeds.ts'
+import { broughtBy } from '../../core/areas/hunt.ts'
 import { litterNow } from '../../core/areas/litter.ts'
 import { LED } from '../../core/view/deedWords.ts'
 import { forTheSquare, townAfter, type TownIs } from '../../core/areas/ourTown.ts'
@@ -542,7 +544,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       case 'back': {
         const { result, area } = h
         // Whoever got away leaves its pen empty (R331): nobody new has it.
-        line$ = { who: null, text: BACK_HOME(result, () => null, sentOut), since: clock, until: clock + FB_VIEW.reactSeconds * (sentOut ? 2.4 : 1.6) }
+        const by = broughtBy(huntToday(r.isle))
+        line$ = { who: null, text: BACK_HOME(result, () => null, sentOut, by), since: clock, until: clock + FB_VIEW.reactSeconds * ((sentOut ? 2.4 : 1.6) + (by.length ? 0.5 : 0)) }
         const at = middleOf(area, result.pen) ?? emptyMid(area, result.pen)
         if (at) float(at, moneyDelta(-result.billM), false)
         break
@@ -1121,7 +1124,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const pointOf = (p: { x: number; y: number } | null): { x: number; z: number } | null => { const g = p && scene.groundAt(p.x, p.y), s = areaSpec(active); return g && { x: g.x - s.x, z: g.z - s.z } }
   const people = new Map<HeartId, ReturnType<typeof createPeople>>()
   const alouds = new Map<HeartId, ReturnType<typeof createAloud>>()
-  const crewWalk = createCrewWalk()
+  const crewWalk = createCrewWalk((man) => void enterNow({ tick: r.tick, kind: 'act', act: { do: 'toldHunt', man } }))
   // He is greeted before a letter comes, and before anybody speaks of money.
   if (morn) own.quiet(16)
   const wasThere = createWhoWasThere((what) => void enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what } }))
@@ -1130,7 +1133,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let heardOn: number | undefined
   const of = <T>(all: Map<HeartId, T>, id: HeartId, make: (id: HeartId) => T): T => { let x = all.get(id); if (!x) all.set(id, (x = make(id))); return x }
   const toPage = (x: number, z: number, y = 0): { x: number; y: number } | null => {
-    const s = areaSpec(active), p = scene.toScreen(s.x + x, s.z + z, y)
+    const s = areaSpec(active), p = scene.toScreen(s.x + x, s.z + z, y + scene.up(x, z))
     return p.x < 0 || p.y < 0 || p.x > innerWidth || p.y > innerHeight ? null : p
   }
   const over_ = createOverheads(overlay, toPage, (action) => { if (lines.has(active)) lines.now().shelfDid(action, {}) })
@@ -2161,7 +2164,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const g = pointer && scene.groundAt(pointer.x, pointer.y)
     const wishes: Ask[] = HEARTS.flatMap((h) => { const w = wishNow(isle, h), at = w && whereOf(isle, h, w.id); return w && at ? [{ ...w, at }] : [] })
     const model: UiModel = {
-      isle, reading: read, active, whole, looking: lookingAt() && areaOf(isle, lookingAt()!) ? null : looking, tab, tool, garden: whole || looking || !areaOf(isle, active) ? null : tab === 'garden' ? gardenShelf() : tab === 'rides' ? ridesShelf() : null, wanted: whole || looking || !areaOf(isle, active) ? null : hedgeAsked() ? 'garden' : tab !== 'build' && breed.wants() ? 'build' : tab === 'build' && boxed ? 'animals' : null, inspect, wishes, ring, line: line$ && line$.text === leads?.text ? { ...line$, goes: true } : line$,
+      isle, outMen: menOut(isle, r.tick), reading: read, active, whole, looking: lookingAt() && areaOf(isle, lookingAt()!) ? null : looking, tab, tool, garden: whole || looking || !areaOf(isle, active) ? null : tab === 'garden' ? gardenShelf() : tab === 'rides' ? ridesShelf() : null, wanted: whole || looking || !areaOf(isle, active) ? null : hedgeAsked() ? 'garden' : tab !== 'build' && breed.wants() ? 'build' : tab === 'build' && boxed ? 'animals' : null, inspect, wishes, ring, line: line$ && line$.text === leads?.text ? { ...line$, goes: true } : line$,
 
  watching: watch, under: right,
       tip: planting ? (planting.lines.length && pointer ? { held: around(pointer), clear: panelsNow(), lines: planting.lines, bad: planting.bad } : null)
@@ -2195,8 +2198,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // One who was there, at something he has made of it (R399): after everybody else, and for nobody but who comes near.
     const near_ = run && !whole && !looking && !r.escape && !control ? areaOf(isle, active)! : null
     const why = wasThere.frame({ seen: near_ && open ? whoWasThere(isle, near_) : null, site: near_?.site ?? null, half: view.half, free: !answer && !builds && !hushed && !hud.slows() && !paused && !breed.isOpen(), quiet: !line$, on: (x, z) => toPage(x, z) !== null, time: clock }, seconds)
-    crewWalk.frame(isle, near_ ? active : null, hourAt(r.tick), clock, (x, z) => toPage(x, z) !== null, life, wasThere.man())
-    const man = near_ && !builds && view.half <= 330 ? crewWalk.under(pointer, (x, z, y) => toPage(x, z, y), isle) : null
+    crewWalk.frame(isle, near_ ? active : null, r.tick, clock, (x, z) => toPage(x, z) !== null, life, wasThere.man())
+    const man = crewWalk.under(near_ && !builds && view.half <= 330 ? pointer : null, (x, z, y) => toPage(x, z, y), isle, over_.saying() ? seconds : 0)
     const saidHere = man ? { says: { icon: null, text: man.text }, at: { ...man.at, y: 6 } } : why ? { says: { icon: null, text: why.text }, at: { ...why.at, y: 6 } } : said
     over_.say(saidHere?.says ?? null)
     // The dial, pointed at: who goes next and what would hold it (R332).

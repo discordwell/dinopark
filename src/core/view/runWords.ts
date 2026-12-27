@@ -8,6 +8,8 @@ import { RUN_KEEPERS } from '../data/running.ts'
 import type { GoneTo } from '../frontback/left.ts'
 import type { Need } from '../frontback/players.ts'
 import { livesNow } from './givenWords.ts'
+import type { Brought } from '../areas/hunt.ts'
+import { broughtHome } from './crewWords.ts'
 import type { Evacuated } from '../control/evacuated.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Fate } from '../control/state.ts'
@@ -409,14 +411,18 @@ export const IS_OUT = (names: readonly string[]): string => `${both(names)} ${na
 /**
  * The advisor as the chair turns back: what became of each animal, who was hurt and what it cost (three strangers looked
  * for a stun's price in the day's sum). `newcomer`: the name of the animal that has a lost one's pen now; null on the island, where it stands empty (R331).
+ * `by`: whom the four brought home, by their names (R412, areas/hunt.ts).
  */
-export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | null, out: Evacuated | null = null): string => {
+export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | null, out: Evacuated | null = null, by: readonly Brought[] = []): string => {
+  const named = new Set(by.flatMap((b) => b.animals))
   const of = (fates: readonly Fate[]): string[] => r.animals.filter((a) => fates.includes(a.fate)).map((a) => a.name)
   const are = (names: readonly string[]): string => (names.length > 1 ? 'are' : 'is')
-  const home = of(['home', 'carried']), shot = of(['shot'])
+  const home = of(['home', 'carried']).filter((n) => !named.has(n)), shot = of(['shot'])
   const hurt = r.hurt + r.menHurt
   return [
-    ...(home.length ? [`${both(home)} ${are(home)} home${hurt ? '.' : ', and nobody was hurt.'}`] : []),
+    ...broughtHome(by),
+    ...(home.length ? [`${both(home)} ${are(home)} home${hurt || by.length ? '.' : ', and nobody was hurt.'}`] : []),
+    ...(by.length && !hurt ? ['Nobody was hurt.'] : []),
     ...(shot.length ? [`${both(shot)} ${are(shot)} home, with a bullet in it.`] : []),
     ...r.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => { const now = newcomer(a.pen); return `${a.name} ${a.fate === 'dead' ? 'is dead' : 'got away'}. ${now === null ? 'Its pen stands empty.' : `${now} has the pen now.`}` }),
     ...(r.hurt ? [`${count(r.hurt, 'guest was', 'guests were')} hurt.`] : []),
@@ -425,10 +431,13 @@ export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | n
     ...(out ? [SENT_OUT(out, r.hurt)] : []),
   ].join(' ')
 }
-/** After an escape in which he sent everybody out: what that was for, and whether it was needed (R387; day-5: "nobody told me whether it was needed"). */
-const SENT_OUT = ({ billM, spared }: Evacuated, hurt: number): string =>
+/**
+ * After an escape in which he sent everybody out: what that was for, and whether it was needed (R387; day-5: "nobody told me whether it was needed"), as the escape played again without it
+ * has it. No fault of anybody's: at "This time it changed nothing" far-8 felt it had sent them into its way (D293, 2026-12-26).
+ */
+const SENT_OUT = ({ billM, spared, fewer }: Evacuated, hurt: number): string =>
   (spared > 0 ? `Sending everybody out was right: it kept ${count(spared, 'guest')} from being hurt.`
-    : `Everybody was sent out${billM >= 0.05 ? ` for ${sum(billM)} of it` : ''}, to be out of its way. This time ${hurt ? 'it changed nothing' : 'nobody needed it'}.`)
+    : `Everybody was sent out${billM >= 0.05 ? ` for ${sum(billM)} of it` : ''}, to be out of its way. ${!hurt ? 'This time nobody needed it.' : fewer > 0 ? 'Nobody could have known which way it would run.' : hurt > 1 ? 'It would have caught as many without that.' : 'It would have caught somebody without that too.'}`)
 
 /**
  * The THREAT needle, said when it is clicked: which animal gets out next as the zoo stands, and what would change that. The

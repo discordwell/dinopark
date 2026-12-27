@@ -276,6 +276,7 @@ function load(e: Escape, u: Unit): void {
   if (b.mood !== 'asleep') { u.beast = -1; go(u, 'stand'); return }
   if (e.tick < u.until) return
   b.fate = 'carried'
+  b.fetchedBy = u.id
   u.beast = -1
   u.aim = null
   go(u, 'stand')
@@ -304,6 +305,7 @@ function lead(e: Escape, u: Unit): void {
   } else b.pace = 0
   if (home && far(b.at, b.gate) < 14) {
     b.fate = 'home'
+    b.fetchedBy = u.id
     if (u.kind === 'keepers' && b.darts === 0 && b.rounds === 0) b.led = true
     u.beast = -1
     u.aim = null
@@ -396,6 +398,8 @@ export function shoot(e: Escape, u: Unit): void {
   const slow = u.kind === 'keepers' ? 1.7 : 1 + 0.25 * u.down
   u.readyAt = e.tick + ticks((air ? ARMS.door[arms] : ARMS[arms]).every * slow)
   const hit = e.rng.next() < chance
+  u.fired++
+  if (hit) u.hits++
   if (!air) turnTo(u, b.at)
   e.events.push({ kind: 'shot', unit: u.id, from: u.at, to: b.at, arms, hit, beast: b.id, gait })
   // They have shown themselves.
@@ -408,12 +412,13 @@ export function shoot(e: Escape, u: Unit): void {
   if (arms === 'stun') {
     b.darts++
     e.events.push({ kind: 'call', at: b.at, beast: b.id, why: 'dart' })
-    if (b.darts >= b.wild.darts && b.downAt < 0) b.downAt = e.tick + ticks(DRUG.takes)
+    if (b.darts >= b.wild.darts && b.downAt < 0) { b.downAt = e.tick + ticks(DRUG.takes); b.tookBy = u.id }
     struck(e, b, u.at, false)
     return
   }
   b.rounds++
   if (b.rounds < b.wild.rounds) return struck(e, b, u.at, true)
+  b.tookBy = u.id
   if (!b.wild.large) {
     b.fate = 'dead'
     b.pace = 0
@@ -441,6 +446,7 @@ export function drugs(e: Escape, b: Beast): void {
   }
   if ((b.mood === 'asleep' || b.mood === 'slowed') && e.tick >= b.wakesAt && !e.units.some((u) => u.beast === b.id && u.mode === 'load')) {
     b.darts = 0
+    b.tookBy = -1
     b.mood = b.wild.nature === 'grazer' ? 'graze' : 'seek'
     b.until = e.tick
     b.heard = null

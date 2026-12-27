@@ -1,7 +1,7 @@
 /** The shapes (shape.ts) of the zoo's clock as it is kept, with everybody on their feet; the island's areas walk by the same. How to change one: keep.ts. */
 import type { Aim, Case, CaseKind, Order, TimedOrder } from '../control/state.ts'
 import type { Fight } from '../control/escape.ts'
-import type { EscapeResult } from '../control/result.ts'
+import type { EscapeResult, Went } from '../control/result.ts'
 import { LANDING, type MoveLineId } from '../data/theMove.ts'
 import { SCENERY_DOES } from '../data/scenery.ts'
 import type { Carried, MoveState } from '../frontback/move.ts'
@@ -30,6 +30,7 @@ export const fightShape: Shape<Fight> = thing<Fight>({ orders: list(thing<TimedO
 export const resultShape: Shape<EscapeResult> = thing<EscapeResult>({
   pen: num, billM: num, rounds: oneOf('stun', 'lethal'), team: num, hurt: num, kind: caseKind, rain: bool, seconds: num, menHurt: num, sentHome: num,
   animals: list(thing<EscapeResult['animals'][number]>({ pen: num, name: str, fate: oneOf('home', 'carried', 'shot', 'dead', 'gone'), led: flag, hurt: bool, at: maybe(num) })),
+  went: maybe(list(thing<Went>({ kind: oneOf('team', 'keepers'), building: num, road: flag, men: num, down: num, fired: num, hits: num, took: list(num), brought: list(num) }))),
 })
 
 const ride = thing<PartyRide>({ line: num, from: num, to: num, cabin: num, tour: bool, on: num, done: flag })

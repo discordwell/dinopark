@@ -41,7 +41,8 @@ export function createSmallOnes(root: Object3D) {
     return true
   }
   return {
-    draw(a: AreaReading, seconds: number, grow: number, open: boolean): boolean {
+    /** `up`: metres the ground stands over the lawn at a place. */
+    draw(a: AreaReading, seconds: number, grow: number, open: boolean, up: (x: number, z: number) => number): boolean {
       const changed = sync(a)
       clock += seconds
       ones.forEach((o, i) => {
@@ -49,7 +50,8 @@ export function createSmallOnes(root: Object3D) {
         // A little way, a stop, a little way.
         const goes = (u: number): { readonly x: number; readonly z: number } => ({ x: Math.sin(u) * w.strays, z: Math.sin(u * 1.7 + 0.6) * w.strays * 0.6 }), stops = Math.sin(t * 2.3) > 0.2, u = t - (stops ? 0 : 0.0), p = goes(u), q = goes(u + 0.05)
         const { root: r } = o.asset
-        r.position.set(o.x + (open ? p.x : 0), 0.12, o.z + (open ? p.z : 0))
+        const x = o.x + (open ? p.x : 0), z = o.z + (open ? p.z : 0)
+        r.position.set(x, 0.12 + up(x, z), z)
         r.rotation.y = open && w.strays > 0 ? Math.atan2(q.x - p.x, q.z - p.z) : 0.7 + i
         r.scale.setScalar(w.scale * big)
         if (o.what === 'net') o.asset.setPose('hold', clock)
