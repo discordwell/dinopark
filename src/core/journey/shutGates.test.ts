@@ -34,7 +34,7 @@ describe('the entrances of his areas that are shut tonight', () => {
       const act = roadNight(specOf(seed, of, to, areas.map((area) => ({ area, dear: BRAMBLE }))), from), { level } = act, road = level.road!, gates = road.shut!
       const arms = armsOnIsle(road.lines, road.fork, to.map((t) => wayBetween(of, t))), keys = breachScenery(level, act.park).entities.map((e) => e.key)
       expect(new Set(gates.map((g) => g.area)), `${of} to ${to.join()}`).toEqual(new Set(areas))
-      const you = reached(level, PERSON, openNear(level, 'person', { ...road.ends[0]!.at, y: groundAt(level, road.ends[0]!.at) }, 5)!)
+      const start = add(road.ends[0]!.at, scale(forward(road.ends[0]!.yaw), 5)), you = reached(level, PERSON, openNear(level, 'person', { ...start, y: groundAt(level, start) }, 3)!)
       gates.forEach((g, i) => {
         const by = add(g.at, scale(forward(g.yaw), g.off - 2)), halt = ISLE_HALTS[g.area]
         // On the printed sheet a road is some five times as long as out here: this is under forty metres of his walk.

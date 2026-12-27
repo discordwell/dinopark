@@ -56,7 +56,7 @@ function comesBy(level: BreachLevel, b: BreachState): readonly Vec2[] {
   const you = b.player.at
   if (level.road !== undefined) return level.road.lines.flatMap((l) => { const at = offLine(l, you); return at.d > 14 ? [] : [30, -30].map((m) => pointAlong(l, Math.max(0, Math.min(metresOf(l), at.along + m))).at) })
   const left = (level.rooms ?? []).flatMap((r, z) => (b.rooms?.zones[z]?.thrownAt === undefined ? r.hatches.map((h) => (h.fence === 'broken' ? h.at : h.gate.outside)) : []))
-  return left.length > 0 || level.way === undefined ? left : [level.way.town.gate.at]
+  return left.length > 0 || level.way === undefined ? left : [level.way.town.at]
 }
 
 /** One of a pair that knows his gun is sure of him, or has heard it, at `from`: they go out of his sight, and about him. */

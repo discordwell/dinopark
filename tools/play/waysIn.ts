@@ -40,7 +40,7 @@ for (const [n, seed] of seeds.entries()) {
   for (const [k, area] of j.areas.entries()) {
     met.set(area, [...(met.get(area) ?? []), k])
     const { level } = layLeg(isle, { ...j, seen: j.areas.slice(0, k + 1), done: j.areas.slice(0, k), leg: { kind: 'area', area } })
-    const gate = level.way!.town.gate.at, from = openNear(level, 'person', { ...gate, y: groundAt(level, gate) }, 14)
+    const gate = level.way!.town.at, from = openNear(level, 'person', { ...gate, y: groundAt(level, gate) }, 14)
     for (const room of level.rooms ?? []) {
       const rows = room.hatches.map((h) => {
         const to = h.fence === 'whole' ? h.gate.outside : h.at, goal = from === null ? null : openNear(level, 'person', { ...to, y: groundAt(level, to) }, 6), way = from === null || goal === null ? null : wayBetween(level, PERSON, from, goal, 600_000)

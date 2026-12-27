@@ -30,7 +30,8 @@ function along(at: readonly Spot[], metres: number): { readonly at: Vec2; readon
 }
 
 export function withWaySigns(level: BreachLevel): BreachLevel {
-  const own = level.road === undefined ? wayMouth(level) : null, gate = level.way?.town.gate.at
+  // From where he stands before it on the inside: behind it lies ground that is shut off (597), as near to its middle.
+  const own = level.road === undefined ? wayMouth(level) : null, gate = level.way?.town.at
   if (own === null || gate === undefined) return level
   const spot = (p: Vec2): Spot => ({ x: p.x, z: p.z, y: groundAt(level, p) }), from = openNear(level, 'person', spot(gate), 14), to = openNear(level, 'person', spot(own.from), 6), way = from === null || to === null ? null : wayBetween(level, PERSON, from, to, 600_000)
   if (way === null || !way.there) return level

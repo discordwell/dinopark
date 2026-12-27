@@ -58,7 +58,8 @@ const bodyOf = ([a, b]: readonly [Vec2, Vec2], i: number): Collider => ({ id: `w
 /** The walls at a road's gates. */
 export const roadWalls = (ends: readonly RoadEnd[], ground: Bounds): Collider[] => ends.flatMap((e) => wallAcross(e, ground, e.to === 'town' ? Infinity : ROAD_WINGS)).map(bodyOf)
 
-export function townWall(level: BreachLevel, park: ParkState): Collider[] {
+/** `last`: it is the area whose siren is the night's last. */
+export function townWall(level: BreachLevel, park: ParkState, last = false): Collider[] {
   const { way, cellWorldMetres: m } = level
   if (way === undefined || park.visitorCenter === null) return []
   const { at, yaw } = way.town.gate
@@ -81,7 +82,8 @@ export function townWall(level: BreachLevel, park: ParkState): Collider[] {
   // 597: one sees from before the gate that it stands in a wall: on each hand it runs on from the gate's own line for a square, where nothing stands there, and goes back from there. Else it goes back from the gate's end.
   const back = open ? far : edge, sides = ([[-1, left], [1, rightmost]] as const).map(([hand, wide]) => {
     if (Math.abs(wide) > G) return bare(0, hand) ? { wide, line: [[0, hand * G], [0, wide], [far, wide]] } : { wide, line: [[0, hand * G], [near, hand * G], [near, wide], [far, wide]] }
-    const all = Array.from({ length: Math.ceil((back - m / 2) / m) + 1 }, (_, k) => k * m).every((u) => bare(u, hand)), w = all ? hand * (G + m) : wide
+    // In the night's last area that ground is theirs: beside the gate stands the wire they went over (R377, journey/tide.ts).
+    const all = !last && Array.from({ length: Math.ceil((back - m / 2) / m) + 1 }, (_, k) => k * m).every((u) => bare(u, hand)), w = all ? hand * (G + m) : wide
     return { wide: w, line: all ? [[0, hand * G], [0, w], [far, w]] : [[0, w], [far, w]] }
   }) as { readonly wide: number; readonly line: (readonly [number, number])[] }[]
   const lines = [...sides.map((s) => s.line), ...(open ? [[[far, sides[0]!.wide], [far, sides[1]!.wide]] as (readonly [number, number])[]] : [])]
