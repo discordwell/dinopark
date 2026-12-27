@@ -60,18 +60,23 @@ export const trolleyOf = (b: Pick<BreachState, 'rooms'>, pen: PenId): TrolleyNig
 /** The one he rides. */
 export const ridden = (b: Pick<BreachState, 'rooms'>): TrolleyNight | undefined => (b.rooms?.ride === undefined ? undefined : trolleyOf(b, b.rooms.ride.pen))
 
-/** What E would do at a trolley where he stands: nothing out of reach; and where his hand goes. */
-export function trolleyAt(level: BreachLevel, b: Pick<BreachState, 'rooms' | 'player' | 'tick'>): { readonly pen: PenId; readonly does: 'takes' | 'leaves'; readonly at: Vec2; readonly high: number } | null {
+/**
+ * The way it goes with whoever takes it from `metres` along the tunnel. 462 (far-10, 2026-12-27: "overshot the trolley, took it from the wrong side, I nearly rode back; 25 s of fumbling round it: cut"): one that nobody has
+ * ridden yet goes on, away from the end he came in at, from whichever side he takes it: he goes round to its bar. Ridden, it goes from the side he takes it from.
+ */
+export const wayFrom = (t: TrolleyNight, metres: number): 1 | -1 => (t.rolled === 0 ? t.way : metres < t.metres ? 1 : -1)
+
+/** What E would do at a trolley where he stands: nothing out of reach; where his hand goes; and, along its middle, all there is of it to be looked at. */
+export function trolleyAt(level: BreachLevel, b: Pick<BreachState, 'rooms' | 'player' | 'tick'>): { readonly pen: PenId; readonly does: 'takes' | 'leaves'; readonly at: Vec2; readonly high: number; readonly body: readonly Vec2[] } | null {
   const his = ridden(b), room = zoneBelow(level, b.player)
   if (room === undefined || b.rooms?.trolleys === undefined) return null
-  if (his !== undefined) return { pen: his.pen, does: 'leaves', at: railAt(hatchOfPen(level, his.pen)!.at, his.metres + his.way * BODY.bar.x).at, high: BODY.bar.y }
+  if (his !== undefined) return { pen: his.pen, does: 'leaves', at: railAt(hatchOfPen(level, his.pen)!.at, his.metres + his.way * BODY.bar.x).at, high: BODY.bar.y, body: [] }
   const here = inTunnel(room, b.player.at), h = here === null ? undefined : room.hatches[here.hatch], t = h === undefined ? undefined : trolleyOf(b, h.pen)
   // One that rolls by itself nobody gets on.
   if (here === null || h === undefined || t === undefined || t.pace > T.pace.stands) return null
-  const from = here.metres < t.metres ? -1 : 1, end = t.metres + from * (BODY.long / 2)
-  if (Math.abs(here.metres - end) > T.reach && Math.abs(here.metres - t.metres) > BODY.long / 2) return null
-  // The bar stands over the end it is set for: from the other he reaches to where it will be.
-  return { pen: t.pen, does: 'takes', at: railAt(h, t.metres + from * Math.abs(BODY.bar.x)).at, high: BODY.bar.y }
+  if (Math.abs(here.metres - t.metres) > BODY.long / 2 + T.reach) return null
+  // To its bar; where that swings over to him, to where it will be.
+  return { pen: t.pen, does: 'takes', at: railAt(h, t.metres + wayFrom(t, here.metres) * BODY.bar.x).at, high: BODY.bar.y, body: [-0.5, -0.25, 0, 0.25, 0.5].map((k) => railAt(h, t.metres + k * BODY.long).at) }
 }
 
 /** On it both his hands are on the bar: no gun, no paper, and his feet are its own. */

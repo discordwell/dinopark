@@ -10,7 +10,7 @@ import type { Rumble } from '../core/breach/animals/alongside.ts'
 import type { HomePlace } from '../core/breach/atHome.ts'
 import type { Aloft, CableEvent, CableNight, CoasterEvent, CoasterNight, GlassBlow, GlassEvent, GlassNight } from './ownPark.ts'
 import type { Motor } from '../core/journey/jeepCalls.ts'
-import type { CallNight, YoungNight, FindEvent, HomeNight, InJeep, JeepEvent, JeepNight, JeepWant, PassingNight, DearNight, TideNight, UnaskedEvent, UnaskedNight } from './journey.ts'
+import type { BottleEvent, BottlesNight, CallNight, HandledFind, YoungNight, FindEvent, HomeNight, InJeep, JeepEvent, JeepNight, JeepWant, PassingNight, DearNight, TideNight, UnaskedEvent, UnaskedNight } from './journey.ts'
 import type { Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
@@ -274,6 +274,11 @@ export interface Actor {
   readonly prowl?: Prowling
   /** R423: a round went into its tail, or a foot of it, and it lives, hurt for the rest of the night. Absent: whole. */
   readonly grazed?: Grazed
+  /**
+   * R431: it is not here (mode 'dead', and nowhere on this ground: again.ts `GONE`): it fell since this ground was laid; or, with `until`, it was on the last one, and cannot be here before that tick, by the
+   * way it has to come. Absent: here.
+   */
+  readonly gone?: { readonly until?: Tick }
 }
 
 /** R423: what a round has met of an animal: its trunk, neck or head, or a thigh (`trunk`), its tail behind the hips, or a foot below the knee, the one on its own left or right. */
@@ -683,6 +688,8 @@ export interface BreachState extends BreachSnapshot {
   readonly jeeps?: readonly JeepNight[]
   /** When he came to each of `BreachLevel.finds`, null: not yet. Absent: to none. */
   readonly finds?: readonly (Tick | null)[]
+  /** 570, 602, 560: what he has had his hand at of them (journey/byHand.ts). Absent: nothing. */
+  readonly handled?: readonly HandledFind[]
   /** R377: the crates he has come up to, and which of them somebody had been at by then (breach/crates.ts). Absent: none. */
   readonly racksSeen?: readonly { readonly station: SiteCell; readonly robbed?: true }[]
   /** R377: how `BreachLevel.passing` goes. Absent: not yet, or it has none. */
@@ -815,6 +822,8 @@ export interface BreachState extends BreachSnapshot {
   readonly pipe?: { readonly at: Tick; readonly by: number | null; readonly away?: true }
   /** R389, 407: the young one in the hatchery's hall, once he has come near it. Absent: he has not. */
   readonly young?: YoungNight
+  /** R433: the feeding bottles of that hall, once he has taken one. Absent: he has not. */
+  readonly bottles?: BottlesNight
   /** R389, 392: the last telephone he has lifted on this leg (breach/phone.ts). Absent: none. */
   readonly call?: CallNight
   /** 392: the one thing of a night that stopped as he came to it, by its number among the leg's finds (journey/finds.ts); -1: on a leg before. Absent: none has yet. */
@@ -1167,6 +1176,7 @@ export type BreachEvent =
   | CableEvent
   | JeepEvent
   | UnaskedEvent
+  | BottleEvent
   | FindEvent
   | CoasterEvent
   | GlassEvent

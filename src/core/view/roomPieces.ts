@@ -14,7 +14,8 @@ import type { RoomHatch, RoomLevel, ZoneHatch } from '../../contract/room.ts'
 import type { EntityView, NameSpot, Vec3 } from '../../contract/view.ts'
 import { hasDinner, leftAt } from '../breach/dinnerAt.ts'
 import { furnitureOf, rightOf, sidesOf } from '../breach/roomFurniture.ts'
-import { depthUnder, tunnelLegs } from '../breach/roomPlace.ts'
+import { depthUnder, hallFacing, hallPoint, tunnelLegs } from '../breach/roomPlace.ts'
+import { TUBS } from '../data/halls.ts'
 import { ROOM } from '../data/room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import { SPECIES } from '../data/species.ts'
@@ -193,6 +194,11 @@ export function nameSpots(level: BreachLevel): NameSpot[] {
         hang(pen, e.at, e.facing, 0, -0.16 * k, 0.215 * k, 0.52 * k, 0.15 * k)
         beast(pen, e, [x * k, y * k, z * k, side * k])
       }
+    }
+    // R433: on the label of the cold tub, whose it is: the young one's that cries by it, where it is one of the player's own yard. Both its labels, as the tub has them (halls/a-hatchery.ts `cradle`).
+    if (level.yard !== undefined && room.hall === 'hatchery') {
+      const tub = hallPoint(room, TUBS.dark), f = hallFacing(room)
+      for (const turn of [0, Math.PI]) hang(-1, v3(tub.x, FLOOR_Y, tub.z), f, 0, 0.52, 0.712, 0.34, 0.14, turn, { name: level.yard.name, kind: null, home: null })
     }
     return spots
   })

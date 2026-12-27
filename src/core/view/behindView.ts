@@ -5,6 +5,7 @@ import type { ZoneNight, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, OpeningMoment } from '../../contract/view.ts'
 import { behindShare, cardsStruck, clockIn, comesBehind, hookSwings, scaleHand, WARM } from '../breach/behindHim.ts'
 import { sirenOwnOf } from '../breach/hallAt.ts'
+import { byClock, cardNow } from '../breach/timeClock.ts'
 import { hallFacing, hallPoint, inTheRoom } from '../breach/roomPlace.ts'
 import { BASIN, HALL_WORK, LARDER, TRUNK } from '../data/halls.ts'
 import { WARNING } from '../data/look.ts'
@@ -15,7 +16,7 @@ import type { Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
 
 /** The pieces' variants in the art, and the first of the larder's bundles. */
-const HAND = 0, EGG = 1, LAMP = 2, STROKE = 3, CARD = 4, BUNDLE = 10
+const HAND = 0, EGG = 1, LAMP = 2, STROKE = 3, CARD = 4, HIS = 5, BUNDLE = 10
 /** Where the largest egg of a warm tub lies in it, how it leans, and by how much each tub's is turned from the last (halls/a-hatchery.ts `cradle`). */
 const LAIN = { x: -0.25, z: -0.07, high: 0.8, lean: 0.32, turn: 1.97 } as const
 /** Where the larder's bundles hang from (halls/a-safari.ts RAIL), and how far the hoist takes them up. */
@@ -50,7 +51,7 @@ export function behindEntities(level: BreachLevel, b: Night, room: ZoneRoom, z: 
       const at = { x: TRUNK.x + LANTERN.out * exact.sin(LANTERN.turn), z: TRUNK.z + LANTERN.out * exact.cos(LANTERN.turn) }, T = BEHIND.tree
       return [piece('lantern', at, LANTERN.high, 0, { variant: LAMP, roll: T.swings * behindShare(room, n, b.tick) * exact.sin(2 * Math.PI * T.hertz * seconds) })]
     }
-    case 'cards': return cards(b, room, n, key, floor)
+    case 'cards': return [...cards(b, room, n, key, floor), ...hisCard(b, room, z, key, floor)]
     default: return []
   }
 }
@@ -72,6 +73,14 @@ function cards(b: Night, room: ZoneRoom, n: ZoneNight, key: string, floor: numbe
     ...CARDS.lie.slice(0, CARDS.of - b.withYou.length).map(([along, out, turned], i) => entity(`${key}:behind:card:${i}`, 'keeper.behind', place(along, out, 0.004), { facing: facing + turned, variant: CARD })),
     ...(lit ? [entity(`${key}:behind:stroke`, 'keeper.behind', place(0.3, 0.42, 2), { facing, variant: STROKE })] : []),
   ]
+}
+
+/** 585: his own card, in his hand, in the clock's mouth, or in its rack. */
+function hisCard(b: Night, room: ZoneRoom, z: number, key: string, floor: number): EntityView[] {
+  const card = cardNow(b, z), clock = clockIn(room)
+  if (card === null || clock === undefined) return []
+  const p = byClock(clock, card.at)
+  return [entity(`${key}:behind:his`, 'keeper.behind', v3(p.x, floor + card.at[1], p.z), { facing: exact.atan2(clock.front.x, clock.front.z), variant: HIS })]
 }
 
 /** What of it is heard by itself, with no step of its own (sounds.ts has those): the rain down the high land's shaft, till something stands over it. */

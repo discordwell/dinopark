@@ -6,6 +6,38 @@ A `[...]` in the owner's notes marks a passage he set aside on purpose. Nothing 
 
 Each ruling says whose it is: **Owner** quotes him, **Reading** is the coordinator's interpretation and can be changed.
 
+## The owner's direction of 2026-12-27: three games, each to stand alone
+
+His words whole are in `docs/owner-notes.md`. Where an older ruling says otherwise, these hold. "The coordinating session's" is said where a line is not his.
+
+**R440. Three parts, each a finished game.** The park builder, the first-person horror, the containment game. Each is looked at, polished and judged by itself, "a polished game that works as a standalone". The horror's look is right and stays.
+
+**R441. The park runs in months.** "It's like rollercoaster tycoon, they don't show you the individual day!" The player sees a month and a year. No day number, no clock of hours, no morning report, nothing that asks for him day by day.
+
+**R442. The builder keeps out of the way.** "It feels overly intrusive"; "there's still too much slop text". He had said it on the 17th ("There's way too much text", R35), and between the two the text had grown. A card opens because he clicked. What must be told him is short, and is told once. Zooming from the whole park to one bench is loved and stays.
+
+**R443. Small scenes are found, not served.** "Being able to zoom in and see a school trip, or visitors saying things, is cool!" A visitor, a keeper, a class has something of its own to do, and he may build something for each. He finds it by looking. None of it praises him, the park or the game. "Check them for slop" is said of `The Brambling` and of the forty flowers called Wren.
+
+**R444. After the night he may walk in his own park.** From then on he switches as he likes between building from above and walking in first person, "during park hours or night hours", and rides what he has built: coaster, train, whatever carries people between the parts of the park.
+
+**R445. The night's map is the park he built.** "The map *must* match the park." Where the two differ an animal has done it, and he scribbles over the map with his pen once he is near enough to see it.
+
+**R446. How the night begins.** The command centre has blast shutters. The animal has to tear its way through them, "really ripping the metal", and that gives him time to find his bearings and the door. A couple of other people are in the room; they run out ahead of him into the night and are not seen again. When he comes out, one of his larger animals eats a man, as a scene that always plays.
+
+**R447. No crank.** "It doesn't fit the setting." In a zone's hub he presses a button (E), reaches behind a terminal and rips out wiring, and that disconnects the sensor. This takes the place of the all-clear that was wound by hand. The coordinating session's: what else is worked by a large hand wheel is looked at by the same measure.
+
+**R448. Hubs differ.** Each is "a bit unique, or at least changes slightly based on what kind of zone it is". At least one has an incubator right beside the terminal. The scene with the eggs, where he keeps glancing back over his shoulder, stays.
+
+**R449. The island is squares, and he makes the zones.** Squares are combined into a zone of a kind he chooses. Some kinds have a least size: to breed the large, valuable animals takes more room. He may build twenty zoo zones; he is told that visitors want variety; and if he makes it work all the same, his night leads through dozens of hubs "each stuffed with deadly, territorial predators". "The game will let you play your way!"
+
+**R450. A small break.** It has fewer options than the other two parts, plays well, looks good, and belongs. Tranquillisers save an animal that would have to be replaced; live rounds are right where guests are in danger or the team is too small. What a death does to the park depends on what he could have done:
+- nobody could have prevented it: little;
+- his people could not get there in time: more;
+- his people were there, firing tranquillisers, and somebody died: the park's rating falls hard.
+It does not end a park that is doing well. It weighs on visitor numbers and wears off slowly.
+
+**R451. Maneater.** An animal that has killed a guest carries the tag `Maneater`, from the second one on `Maneater x 2` and so on, and a very high danger rating. One that kills in two separate escapes is put down, whatever he wants; when it is over the adviser says so plainly: "We had to put <name> down." Some visitors come for the thrill of a maneater, and whoever arranges for one on purpose is playing the game.
+
 ## The two halves
 
 **R31. Until the break the player has no body (Owner).** "As a person you don't really exist in the game world until breakout." "until the big break you never see your character in the world." Every first-person moment before the breach is removed: the demo walk into the pen, the pen inspections, the test ride (rules 5 and 42 of the mechanics), any view of the founder, any hands, any first-person camera.
@@ -1042,7 +1074,9 @@ leads by it, a gate house says GATE on its walls, and a pen whose lit gate name 
 found: it is the one of his men who is near in that area, the same who comes when he is taken by the arm, who has gone before him all night and left the flares, the rounds and the lanterns. Whoever goes back to the pipe the last knocks came
 from finds his lamp by it, knocks, and is answered by his one recorded line; where that man has fallen or none is left there is no lamp, and it is an animal that listens at the other end. It is told nowhere else. Where he has not gone back to it, the knocks come again in the hall of each later area, a little after
 he has come in, until he has. What goes on by itself where somebody has just been (a tap, a kite, a tune) stops as he comes once in a night, the first he comes to, and no other does (far-8: "the fifth of the kind"). A telephone that rings
-rings till he answers it, and somebody is there: one of his men he has not heard of yet, by the recorded line; or else the sound of the next place he comes to, and steps that go away from it; or, where none of them lives, breath.
+rings till he answers it, and somebody is there: one of his men he has not heard of yet, by the recorded line (far-8: "it rang once more and stopped as I came, I wanted so much that somebody be there"); or else, where all of them have
+been heard of or none of them lives, one breath at his ear that is not his, the click, and the purr, and nothing after it (the coordinating session's, 2026-12-27; far-11: "whoever rang has hung up. Believed. Wished for one breath on the
+line"; till then it was the sound of the next place he comes to and steps, or an animal's breath, and far-11 heard "only the purr").
 The young one of the hatchery's hall answers whoever comes to it before he has found its lamp (far-8: "it stands like a statue, no reply to anything"): it turns to him, is quiet while he is down by it, comes close, goes some steps after
 him as he goes, and lies down by him where he stays. And no leg of a footbridge stands before a stair out of a sunk way (far-9, held there three times: "I saw the stairs and could not step on them"): `tools/play/ups.ts`.
 Undo: `unaskedIn` gives undefined; `hutTurns` left out; `withStiles` as given; `pipeIn` null; `withHallPipe` as given; `phoneAt` null; `canStop` false.
@@ -1184,6 +1218,15 @@ of the kind he has most of, whom nobody can tell from his own: over 24 scripted 
 was; one that goes alone takes the place of one that went alone. Nothing is said of it: whoever built it sees it. A night that began before goes on with the hunters it has. `src/core/journey/hunters.ts` says who can come,
 `src/core/breach/hisHunters.ts` who goes with whom; `tools/play/whose.ts` counts them. Undo: `HIS_HUNTERS.on` false (`src/core/data/journey.ts`).
 
+**R431. The same ones come again.** The coordinating session's (2026-12-27, `home/again`), reversible; it finishes R427. "I own one Basil: where do the others come from?" (day-6), who had met his own yellow raptor by night: "When the yellow one stood there I was
+proud of him first and afraid second." Where he owned too few, R427 filled the night up with some whom he does not know: over 24 scripted islands at their fourteenth day 1135 of 2221 animals, on ten of them nearly all. Now no hunter by night is a stranger. **The
+places stay, and stand open**: each has its round, and nobody is at it. **Whoever he has left behind** (out of his sight and hearing for twenty seconds) takes an open one that lies ahead of him and goes there on its own feet, by a way there is, wide of him, at a run
+while he cannot hear it. So each is in one place, is there no sooner than it can be, and never appears before his eyes. **Who fell lies where it fell**, and its places are empty; who was hurt limps on the next ground as on this one (R423). **What it has had of him it
+has not forgotten** (R401, 266), from leg to leg: one that was after him and lost him goes to look at the first thing it notices. One with a name has one way of its own all night (R386). From one leg to the next it comes over once it has had the time from where he last
+saw or heard it. A pen or a stall that has nobody to keep it stands shut and empty. Whoever lives in an area still to come waits there as before, but where a leg would have fewer than three about. **All of his down, it is quiet**: he has paid for it, and the morning
+shows him with whom. **Who owns none that can walk** meets the raptor and the crested one that stood on the landing that day to be bought, as their cards had them; one that falls is not for sale in the morning, another stands in its place. A night begun before it keeps
+the hunters it has. `src/core/breach/animals/again.ts` (on one ground), `src/core/journey/cameAlong.ts` (from one to the next), numbers in `AGAIN` (`src/core/data/prowl.ts`); `tools/play/whose.ts --play` follows each of them tick by tick. Undo: `HIS_HUNTERS.again` false.
+
 **R421. The island begins with who came.** The coordinating session's (2026-12-27, `home/garden`), reversible; the same playtester, on its first sight of the island: "Words: rooms, planes, loan, '-$2.9M a day'. My heart sank a little: this smells of a
 business. Then the list 'Off the plane' with my thirteen names, and it was all right." So as the page opens the names stand there at once, each on its crate, over the ground they could have, and the strip says how many of his came over with him.
 What the rest of the island costs is on it once he looks at the whole of it, and what can be bought stands under the crates once the first of them has a place. Then the council writes (after a minute and a half in any case), and the letter is the
@@ -1254,6 +1297,18 @@ And three things it said of its own stables the same day. A gate's letters say, 
 close on it and slide off, heard once (`SLIPS`); at a hatch's wheel seven tenths of a second is still a tap, and his hands go on by themselves. In the barns ("dark as a sack") the dark stays, and there is one thing to go to: a small lantern on
 a nail inside each door that leads on, a point of light from the barn's other end (`byDoor`, a lamp of the kind `nail`), and one joint in three of the boards has shrunk open, with the strip of sky of R416 in it (`GAPS` in
 `src/assets/looks/brochure/built/walls.ts`). `tools/look/barns.ts` measures the doors in the finished picture, `tools/play/barnLamps.ts` the floor from which no lamp is seen. The halls and the open are as they were.
+
+**R433. He can feed the one who cries.** The coordinating session's (2026-12-27, `home/bottle`), reversible; it goes on from R389. A playtester who mends lifts (far-11) came down into the hatchery's hall, the best picture of its night, and stood
+before "a wall of 16 feeding bottles with teats and a hungry young one crying behind me: E does nothing. The one I minded most." Now E takes the bottle he looks at off its shelf, and there is a gap where it stood; his gun is down for as long as he
+has it. The young one hears the glass and comes, from wherever in the hall it is, out of the straw of its warm tub too. NOTHING MORE IS PRESSED: he stands still with it, and it goes out to its mouth by itself; it drinks, pushes against his hand,
+spills, some ten seconds; the bottle is empty, it wipes its head on his sleeve, and he sets the bottle down. It cries no more. It stays a step behind him, makes room when he turns, and lies down by a warm tub after a while or once he has gone; out
+of the hall it does not come. A gun's key, E at anything else and the hall's door make him put the bottle down where he stands; not fed, it goes back to its cold tub and cries there, and nobody reproaches him. The young one is somebody: the
+youngest of the player's own hatchery yard that is not grown and is no hunter, in its colours, and its name is on the label of the cold tub; where he has none there, it is of the kind there is most of, as before. In the morning the head nurse has
+one sentence, once: "Somebody has been at the bottles." It leads to that young one, and nobody explains. It knows him from then on (`Young.knows`): it comes to the rail when he looks into the yard from near, and in whatever pen it comes to it does
+what whoever knows him since the night does (R389, R429). No count, no pay, no word in the night. Undo: `bottleAt` giving null; `yardIn` giving nothing. `src/core/breach/bottleAt.ts`, `bottles.ts`, `youngOne.ts`, `hallWay.ts`,
+`src/core/data/bottles.ts`, `src/core/view/bottleView.ts`, `src/core/journey/yard.ts`; `tools/look/bottle.ts` has the pictures.
+And the same player's trolley ("22 s and four tries to get hold; a second E took me off again"): from wherever he stands within some two metres of it and looks at any of it, his hand goes to its bar, and E has him go round it to his place by himself;
+for the first two seconds on it a further E does not let go (`TROLLEY.reach`, `round`, `holds`).
 
 **R357. A night by lamplight is seen to be full.** The coordinating session's (2026-12-24, `home/zoo-fair`), reversible; "the crowd is missing: small letdown on the
 night I waited two months for". From dusk till long past one up to 160 people more are drawn, three deep along the star's fence, on the walk to it and before the late

@@ -4,6 +4,7 @@
  * dusk, over the area where the command center stands. Nothing on the island's screens reads this but the clock.
  */
 import { BIG_ONE, HEARTS, MORNING, type HeartId } from '../data/areas.ts'
+import { FOR_SALE } from '../data/journey.ts'
 import { WILD } from '../data/control.ts'
 import { leadsOut } from '../control/cases.ts'
 import type { Case } from '../control/state.ts'
@@ -19,6 +20,7 @@ import { ownDayNow } from './ownDay.ts'
 import { stoneFor } from './stone.ts'
 import { carersAfterNight } from './carers.ts'
 import { withCrew, type CameHome } from './crew.ts'
+import { cryingOne } from './crying.ts'
 import { withDeeds, type Deed } from './deeds.ts'
 import { withLitter } from './litter.ts'
 import type { LitterThing } from '../../contract/journey.ts'
@@ -107,6 +109,9 @@ export function morningAfterBig(r: IsleRun, report: NightReport, others: readonl
   let isle: Isle = out_.length ? { ...r.isle, fell: [...(r.isle.fell ?? []), ...out_] } : r.isle
   // R339: every area the night went through has a morning of its own.
   for (const m of [{ area: chair, report }, ...others]) isle = withArea(isle, wokenTo(areaOf(isle, m.area)!, m.report, isleDay(r.isle.day + 1), r.isle.day))
+  // R431: one that stood there to be bought, and fell, is not to be bought any more: another stands in its place, as when it is sold.
+  const lost = new Set([report, ...others.map((o) => o.report)].flatMap((m) => (m.dead ?? []).map((d) => d.home)))
+  for (const kind of ['velociraptor', 'dilophosaurus'] as const) if (lost.has(FOR_SALE[kind])) isle = { ...isle, bred: { ...isle.bred, bought: { ...isle.bred.bought, [kind]: (isle.bred.bought[kind] ?? 0) + 1 } } }
   r.isle = {
     ...isle,
     guests: Math.round(r.isle.guests * MORNING.guests), letter: { ...r.isle.letter, by: r.isle.letter.by + MORNING.days },
@@ -138,15 +143,16 @@ function wokenTo(area: Area, report: NightReport, day: string, today: number): A
     return !lives || left === lives.n ? g : settledRange({ ...g, [what]: left ? { ...lives, n: left } : null })
   })
   // R389, 332: seen by day, and never said: whoever knows him since the night stands and looks at him; whoever he did something for is there yet.
-  const knows = new Set(report.knows ?? []), did = report.did ?? [], small = did.filter((d): d is SmallOne => d !== 'lamp' && d !== 'grate' && d !== 'sack')
+  const knows = new Set(report.knows ?? []), did = report.did ?? [], small = did.filter((d): d is SmallOne => d !== 'lamp' && d !== 'bottle' && d !== 'grate' && d !== 'sack')
   // R390: and of one that stood before him and lives the mason can cut that night.
   const met = (report.seen ?? []).reduce((all, id) => happenedTo(all, id, { what: 'night', when: day, on: area.id }), site.pens)
   const knew = knows.size === 0 ? met : met.map((p) => (knows.has(p.id) ? { ...p, knows: true as const } : p))
   // Its card says so for some days (far-8, D270: "no card I opened knew that its animal had been out").
   const out = new Set(report.broken), dead_ = new Set((report.dead ?? []).map((d) => d.home)), had = (all: readonly number[] | undefined, id: number): boolean => all?.includes(id) === true
   const pens = knew.map((p) => { const thatNight = { day: today + 1, ...(out.has(p.id) ? { out: true as const } : {}), ...(had(report.seen, p.id) ? { met: true as const } : {}), ...(had(report.held, p.id) ? { held: true as const } : {}), ...(had(report.struck, p.id) ? { struck: true as const } : {}) }; return Object.keys(thatNight).length > 1 && !dead_.has(p.id) ? { ...p, thatNight } : p })
-  // The one under the lamp is the youngest there is, or the next that hatches.
-  const { brood } = area, lamp = did.includes('lamp') && brood !== undefined ? { ...brood, lamp: brood.young.reduce<number>((k, y) => Math.max(k, y.key), -1) >= 0 ? Math.max(...brood.young.map((y) => y.key)) : brood.next } : brood
+  // The one under the lamp is the one that lay by it in the night (R433), else the youngest there is, or the next that hatches; and whoever had a bottle from him knows him.
+  const cried = cryingOne(area.brood)?.key, brood = area.brood !== undefined && cried !== undefined && did.includes('bottle') ? { ...area.brood, young: area.brood.young.map((y) => (y.key === cried ? { ...y, knows: true as const } : y)) } : area.brood
+  const lamp = did.includes('lamp') && brood !== undefined ? { ...brood, lamp: cried ?? (brood.young.length > 0 ? Math.max(...brood.young.map((y) => y.key)) : brood.next) } : brood
   const loose = ranges.map((r): Range => (r.named?.length ? { ...r, named: (report.seen ?? []).reduce((all, id) => happenedTo(all, id, { what: 'night', when: day, on: area.id }), [...r.named]) } : r))
   return { ...area, ranges: loose, ...(lamp === undefined ? {} : { brood: lamp }), ...(small.length === 0 && area.small === undefined ? {} : { small: [...new Set([...(area.small ?? []), ...small])] }), site: { ...site, pens, broken, fallen } }
 }

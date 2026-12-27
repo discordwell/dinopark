@@ -16,7 +16,8 @@ export interface RailsHand {
   /** Where they end: a buffer at x 0 that a trolley coming along +X runs up against, all of it at x 0 to 0.5: at most 160. */
   readonly stop: (m: Cut) => void
   /** The trolley without its bar, its wheels and its light, the same turned half round about Y (its paint may differ): at most 620. */
-  readonly body: (m: Cut) => void
+  /** `n`: the number on its ends (data/trolleys.ts numberOf). */
+  readonly body: (m: Cut, n: number) => void
   /** The bar and the frame it is on, about its hinge (TROLLEY_BODY.hinge at 0, 0, 0), as it stands with the bar toward -X: at most 160. It goes over from one end to the other, so nothing of it is lower than the hinge. */
   readonly bar: (m: Cut) => void
   /** One axle with its two wheels, about its own middle, turning about Z: at most 160. */

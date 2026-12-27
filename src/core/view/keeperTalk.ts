@@ -27,8 +27,6 @@ export interface Talk {
   readonly hour: number
   /** His animals, the first first. */
   readonly of: (who: number) => readonly Stands[]
-  /** His line of himself (R410). */
-  readonly self: (who: number) => string
   /** The island's night has been: whether it is long enough ago for this, who did not come back, and an animal of that one's that is here still. */
   readonly after?: { readonly speaks: boolean; readonly lost: readonly number[]; readonly theirs: (who: number) => string | null }
 }
@@ -50,10 +48,22 @@ const ago = (day: number, since: number | undefined): number => (since === undef
 /** How long an animal has been with whoever looks after it. */
 export const nightsWith = (pen: Pick<FbPen, 'lately'>, day: number): number => ago(day, pen.lately?.carer)
 
+/** Whether his words on a plate name this one. */
+const names = (words: string, { name }: Pick<FbPen, 'name'>): boolean => { const plain = (s: string): string => ` ${s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ')} `; return plain(words).includes(plain(name)) }
+/** The plate that is an animal's: on its statue, or one by its rail that names it, or that names nobody and is by no other rail nearer (D391: what a keeper reads out at one is not another's). */
+export function plateOf(park: Pick<FbPark, 'decor' | 'pens'>, pen: FbPen): NonNullable<FbPark['decor']>[number] | undefined {
+  const far = (p: FbPen, at: number): number => { const { front } = penEnds(p); return front >= 0 ? cheb(at, front) : Infinity }
+  return park.decor?.findLast((d) => {
+    if (!d.plate) return false
+    if (d.of) return d.of.pen === pen.id
+    const at = cellOfSpot(d.spot), mine = far(pen, at)
+    return mine <= NEAR && (names(d.plate, pen) || park.pens.every((q) => q.id === pen.id || (far(q, at) >= mine && !names(d.plate!, q))))
+  })
+}
+
 /** What the player did for an animal that stands in a park, but for what only the zoo or the island knows (`more`). */
 export function deedsOf(park: FbPark, pen: FbPen, on: Where, heard: readonly Heard[], day: number, more: Dids = {}): Dids {
-  const front = penEnds(pen).front, who = pen.carer ?? -1, { look, lately } = pen
-  const plate = park.decor?.findLast((d) => d.plate && (d.of ? d.of.pen === pen.id : front >= 0 && cheb(cellOfSpot(d.spot), front) <= NEAR))
+  const who = pen.carer ?? -1, { look, lately } = pen, plate = plateOf(park, pen)
   const b = kinOf(park).get(pen.id)?.map((id) => penById(park, id)).find((p) => p !== undefined), was = heard.findLast((h) => h.who === who && h.on === on && h.pen === pen.id)
   return {
     ...(plate?.plate ? { plate: { w: plate.plate, nights: ago(day, plate.plated) } } : {}), ...(pen.had?.some((h) => h.what === 'out') && hasHeard(heard, who, 'out') ? { home: { w: '', nights: Infinity } } : {}),
@@ -69,7 +79,7 @@ export function zooTalk(run: Run): Talk {
   /** Whoever had its rail for a month has gone again. */
   const month = (kind: 'film' | 'class', pen: number): Dids => { const o = run.offered.findLast((x) => x.kind === kind && x.pen === pen && x.taken !== undefined && run.tick >= x.until && (kind === 'class' || x.nth === 0)); return o ? { [kind]: { w: '', nights: Math.floor((run.tick - o.until) / DAY_TICKS) + 1 } } : {} }
   return {
-    heard, day, hour: hourAt(run.tick), self: (who) => carerSelf(who, park),
+    heard, day, hour: hourAt(run.tick),
     of: (who) => park.pens.filter((p) => p.carer === who && !run.escape?.case.pens.includes(p.id)).map((pen) => ({
       on: 'zoo', pen, nights: nightsWith(pen, day), about: aboutOf(run, pen),
       // Printed with a morning's post, it has been read by then.
@@ -105,7 +115,8 @@ export function saysToday(t: Talk, who: number, at: Asked | null): Sentence | nu
   if (name === undefined || (at && !asked)) return null
   const textOf = (line: string, s: Stands | undefined): string | null => {
     const bare = isUsual(line) ? line.slice(USUAL.length) : line, l = THREADS[who]!.find((x) => x.id === bare), late = AFTER.find((x) => afterId(x) === bare)
-    if (bare === 'self') return t.self(who)
+    // Of himself, and by the name of the one he stands at if it hunts: never of another (day-7, D391: "I am not afraid of Hazel", on Puddle's card).
+    if (bare === 'self') return carerSelf(who, { pens: s ? [s.pen] : [] })
     if (bare === 'takes') return s ? carerTakes(who, s.pen) : null
     if (l) return l.a && !s ? null : l.says(s?.pen.name ?? '')
     if (late) { const a = late.of === undefined ? s?.pen.name : t.after?.theirs(late.of); return late.a && !a ? null : late.says(a ?? '') }
@@ -135,7 +146,9 @@ function nextNew(t: Talk, who: number, asked: Stands | null, known: readonly Sta
   if (here && !t.heard.some((h) => h.who === who && isAbout(h.line))) return tells(here.about[0]!.what, here)
   const isSo = (s: Stands, x: Deed | About | Loosely): boolean => (isDeed(x) ? (s.did[x]?.nights ?? -1) >= nightsSince(who, x) : s.about.some((a) => a.what === x))
   const deed = FIRST.flatMap((x) => { const s = hasHeard(t.heard, who, x) ? undefined : (asked ? (here ? [here] : []) : known).find((y) => isSo(y, x)); return s ? [{ x, s }] : [] })[0]
-  const late = t.after && nextAfter(t.heard, who, with_ !== undefined, t.after.lost, t.after.theirs), next = t.after ? late && afterId(late) : nextOf(t.heard, who, with_?.nights ?? -1, t.day)?.id
+  // At an animal's rail he speaks of the one that was a dead man's only where it is this one (D391).
+  const theirs = (w: number): string | null => { const a = t.after?.theirs(w) ?? null; return asked && a !== asked.pen.name ? null : a }
+  const late = t.after && nextAfter(t.heard, who, with_ !== undefined, t.after.lost, theirs), next = t.after ? late && afterId(late) : nextOf(t.heard, who, with_?.nights ?? -1, t.day)?.id
   // While she stands beside him he does not say yet that she came.
   const visit = visitOn(t.heard), waits = !t.after && who === VISIT.who && next === VISIT.came && visit !== null && (visit > t.day || (visit === t.day && t.hour < 12))
   // Turn about; and after the night what they have to say of that goes first.
@@ -144,5 +157,13 @@ function nextNew(t: Talk, who: number, asked: Stands | null, known: readonly Sta
   return next === undefined || waits ? null : tells(next, with_)
 }
 
-/** What he says who is pressed: by his animal what he says there, and where he is quiet there what he has said today. */
-export const saysMet = (t: Talk, who: number, by: Asked | null): Sentence | null => { const there = by && saysToday(t, who, by); return there?.text ? there : saysToday(t, who, null) }
+/** What he says who is pressed: by his animal what he says there, and where he is quiet there what he has said today; but he does not stand before one and speak of another (D391): then he has a word of himself. */
+export function saysMet(t: Talk, who: number, by: Asked | null): Sentence | null {
+  const there = by && saysToday(t, who, by)
+  if (there?.text) return there
+  const met = saysToday(t, who, null)
+  if (!by || !met) return met
+  const his = t.of(who), here = his.find((s) => s.on === by.on && s.pen.id === by.pen), theirs = (t.after?.lost ?? []).flatMap((w) => t.after!.theirs(w) ?? [])
+  const another = [...his.flatMap((s) => (s === here ? [] : [s.pen.name])), ...theirs.filter((a) => a !== here?.pen.name)].some((name) => names(met.text, { name }))
+  return !another ? met : here && !t.after ? { who: met.who, text: carerSelf(who, { pens: [here.pen] }), told: null } : null
+}

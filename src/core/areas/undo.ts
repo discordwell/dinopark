@@ -87,6 +87,12 @@ export function numbered(isle: Isle, as: Isle): Isle {
   return out
 }
 
+/** What came in with click `i` besides its own price, $M: for a wish it met, or from somebody who had written. It goes back with the click, and is said there (day-7, D393: "Take it back, −$1.6M", of an animal of his own). */
+export function paidWith({ clicks, isle }: Stood, i: number): number {
+  const d = clicks[i]!, out = areaAct(d.before, d.act)
+  return out.ok ? Math.max(0, (clicks[i + 1]?.before ?? isle).cashM - out.isle.cashM) : 0
+}
+
 /** The island without click `i`, whole: its money back, what was in a crate in its crate again. */
 export function takenBack(done: readonly Done[], i: number): Undone | null {
   const d = done[i]!, s = setBy(d), after = step(d.before, d.act), later = done.slice(i + 1).map((x) => x.act).filter((act) => !s || !isAbout(act, s))
