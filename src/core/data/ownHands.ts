@@ -199,5 +199,10 @@ export const BINDING = { seconds: 3, turns: 4, from: 0.2, to: 0.78, tightAt: 0.8
 export const BIND_ASKS = 14
 /** R404: that line (playtest far-8, 2026-12-27, who had carried a bandage for three hours: "found by guessing"). */
 export const bindSays = (key: string): string => `Hold ${key} to bind the wound.`
+/**
+ * 461 (2026-12-27, far-10, who believed that a click had shut the night's first door, clicked at the next thing with a wheel, and "FIRED THE GUN through the bars"): the key that works everything is named
+ * where it is first wanted, for as long as he stands at that door and does not hold it (DOOR_TRIES.tells).
+ */
+export const doorSays = (key: string): string => `Hold ${key} to shut the door.`
 /** R381: the one line that names the lamp's key, as LESSON.key names the map's. */
 export const lampSays = (key: string): string => `Press ${key} to put out the lamp.`

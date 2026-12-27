@@ -576,6 +576,8 @@ export interface OpeningState {
   readonly thrown?: { readonly from: Vec2; readonly to: Vec2; readonly at: number }
   /** He has pushed the door himself (OPENING_HUNT.door): his own arm does it for him no more. */
   readonly pushed?: true
+  /** 461: he has clicked at the open door, and it goes to as if he held E, once. Absent: he has not, or the leaf was flung back since. */
+  readonly tapped?: true
   /** When its jaws closed on his arm in the gap of the door he pushed too late, `sinceCut`. */
   readonly bitten?: number
 }
@@ -932,7 +934,8 @@ export type BreachEvent =
   | { readonly kind: 'doorBites'; readonly at: Vec2 }
   /** R334: the raptor in the dome, each thing it does in the voice the night's hunters do it in (ProwlEvent.what). */
   | { readonly kind: 'domeHunter'; readonly at: Vec2; readonly what: ProwlEvent['what'] }
-  | { readonly kind: 'doorSlam'; readonly at: Vec2 }
+  /** `alone`: with nothing at it yet, what follows is still running down the tunnel; its blow on the leaf is heard as it comes (view/opening.ts). */
+  | { readonly kind: 'doorSlam'; readonly at: Vec2; readonly alone?: true }
   | { readonly kind: 'chomp'; readonly at: Vec2 }
   /** R54, R59, R61, R62: an actor's attention changed this tick (a pack's animals one event each), and why. */
   | { readonly kind: 'attention'; readonly actor: ActorId; readonly at: Vec2; readonly state: AttentionState; readonly by: ActorAttention['by'] }

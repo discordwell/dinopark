@@ -281,6 +281,8 @@ export function doorTry(o: OpeningState): DoorTry | null {
   const back = smooth01((t - T.heaves) / 0.3), slip = smooth01((t - T.heaves) / (T.slips - T.heaves)) * (1 - smooth01((t - T.slips) / (T.again - T.slips)))
   return { grip: holds, slip, strain: 0.35 + holds * pulls, leaf: T.leaf * pulls * (1 - back), nth, from }
 }
+/** Whether the key that shuts it is named to him now: his hand has tried it by itself for a moment, and nobody stands in the doorway for him. */
+const asksForTheDoor = (o: OpeningState): boolean => { const t = doorTry(o); return t !== null && (t.nth > 0 || (t.nth === 0 && o.sinceCut - t.from >= DOOR_TRIES.tells)) }
 /** How far shut the leaf is drawn: as far as the rules have it, or as far as his own hand has it for the moment. */
 const leafOf = (o: OpeningState): number => (o.doorShut > 0 ? o.doorShut : (doorTry(o)?.leaf ?? 0))
 
@@ -356,7 +358,12 @@ function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean
   // The raptor drops through the tear and runs at you. Behind the shut door it is at the little window for as long as he looks that way: its face was in the glass, and in the next picture the
   // corridor was empty (446; far-10, 082 and 083).
   const r = o.raptor === null ? null : o.bitten !== undefined && o.doorShut < 1 ? o.raptor : behindLeaf(level, o.raptor, o.doorShut)
-  if (r && o.beat === 'outside') out.push({ ...sceneAnimal(raptorKey(o), { ...r, at: openingPoint(level, { u: 0, v: planPoint(level, r.at).v }), facing: level.opening.outward }, 0, 'feint'), clipTime: r.clipSeconds % CLAW_WAIT.feintSeconds })
+  if (r && o.beat === 'outside') {
+    // It throws itself at the leaf, and stands back from it with its head up at the glass.
+    const hits = r.clip === 'attack' && r.clipSeconds < CLAW_WAIT.feintSeconds, back = smooth01((r.clipSeconds - CLAW_WAIT.feintSeconds) / 0.4)
+    if (r.clip !== 'attack') out.push(sceneAnimal(raptorKey(o), r))
+    else out.push({ ...sceneAnimal(raptorKey(o), { ...r, at: openingPoint(level, { u: 0, v: LONG.velociraptor.nose + 0.15 + (hits ? 0 : 0.5 * back) }), facing: level.opening.outward }, 0, hits ? 'feint' : 'warn'), clipTime: hits ? r.clipSeconds : (r.clipSeconds - CLAW_WAIT.feintSeconds) % CLAW_WAIT.warnSeconds })
+  }
   if (r && o.doorShut < 1) {
     const dropping = r.clipSeconds < SET.dropSeconds && planPoint(level, r.at).v > SET.domeCentre && (o.hunter === undefined || (o.hunter.place < 0 && o.hunter.does === 'sniffs'))
     const y = dropping ? SET.tearHeight * (1 - r.clipSeconds / SET.dropSeconds) : 0
@@ -442,6 +449,8 @@ function momentsOf(level: BreachLevel, o: OpeningState): OpeningMoment[] {
   const after = (name: string, then: number, cues: readonly SoundCue[]) => {
     if (o.beat !== 'dome' && o.beat !== 'tunnel' && o.beat !== 'door' && recent(outside, then)) cues.forEach((c, i) => out.push({ key: `${name}:${i}`, cue: c }))
   }
+  // What followed him comes to the shut door later than he shut it: its blow on it, as it comes.
+  if (o.raptor?.clip === 'attack' && outside - o.raptor.clipSeconds > 0.05) after('door-blow', outside - o.raptor.clipSeconds, [cue('animal.charge', at(level, { u: 0, v: 0 }, 1))])
   if (pair) {
     // Sound fifteen: each in its own voice, the large one's roar and the small one's death (`by`), heard where both stand.
     after('lunge', CHOMP.lungeSeconds + PAIR_LAG, [{ ...cue('animal.roar', { ...pair.bite.mark, y: 3 }), by: pair.large.kind }])
@@ -523,6 +532,7 @@ export function openingFrame(act: BreachAct, base: FirstPersonView): FirstPerson
     moments: o ? momentsOf(level, o) : [],
     ...(pair ? { bite: pair.bite } : {}),
     ...(o?.hunter === undefined && o?.fallen === undefined ? {} : { perched: o.hunter !== undefined && o.hunter.place < 0 }),
+    ...(o !== null && asksForTheDoor(o) ? { asks: true as const } : {}),
   }
   const entities = [...heldParts(world, o, raisedFor, level.way !== undefined), ...set]
   // No rain under the dome or in the tunnel.

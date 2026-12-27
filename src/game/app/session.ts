@@ -67,9 +67,13 @@ export function createSession(start: GameState, advance: (state: GameState, inpu
       case 'operations':
         run({ act: 'operations', input: { kind: 'tick', input: { command: commands.shift() ?? null } } })
         return
-      case 'breach':
+      case 'breach': {
+        const { jeep } = game.breach.player
         run({ act: 'breach', input: breachInput(game.breach, taken) })
+        // 450: whoever gets into a jeep sits up in it, and the next press of C has him duck.
+        if (jeep === undefined && game.act === 'breach' && game.breach.player.jeep !== undefined) input.stands(false)
         return
+      }
       case 'seed':
       case 'build':
       case 'demoDay':

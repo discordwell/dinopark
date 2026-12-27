@@ -219,7 +219,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'raptorDrop':
       return [cue('pack.chitter', ground(event.at))]
     case 'doorSlam':
-      return [cue('animal.charge', ground(event.at)), cue('door.open', ground(event.at), 0.6)]
+      return [...(event.alone === true ? [] : [cue('animal.charge', ground(event.at))]), cue('door.open', ground(event.at), 0.6)]
     case 'chomp':
       // Heard when the drawn jaws close, which the view stages after the rules' bite (opening.ts momentsOf, 'bite').
       return []

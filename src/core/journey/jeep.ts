@@ -163,13 +163,14 @@ export function stepJeeps(level: BreachLevel, given: BreachState, asked: FirstPe
       if (brings) { const { part: _p, ...rest } = b; b = rest; set(use.id, { ...n, has: true }) }
       // Into a dead one with a key of his feet still down he is not out of it again at once.
       if (n.dead !== undefined) set(use.id, { ...n, asks: true })
-      return { ...b, player: { ...b.player, jeep: { id: use.id, since: b.tick, door: b.player.at } } }
+      return { ...b, player: { ...b.player, jeep: { id: use.id, since: b.tick, door: b.player.at, ...(input.crouch ? { sits: true as const } : {}) } } }
     }
     return b
   }
 
   // ---- in it
-  const s = b.player.jeep
+  if (b.player.jeep.sits === true && !input.crouch) { const { sits: _s, ...seat } = b.player.jeep; b = { ...b, player: { ...b.player, jeep: seat } } }
+  const s = b.player.jeep!
   let n = b.jeeps![s.id]!
   if (s.leaves !== undefined) {
     if (seconds(b, s.leaves as number) < J.outSeconds) return b
@@ -341,7 +342,7 @@ export function jeepStep(level: BreachLevel, b: BreachState, input: FirstPersonI
   // As he sits down he comes round to look where it points; from then on his look is his own.
   // And as he gets down, unless he looks back over his shoulder: he stands on the road with the way it goes before him.
   const comes = k < 1 && (s.leaves === undefined || Math.abs(wrapAngle(n.yaw - yaw)) < 2.2) ? 0.15 : 0
-  return { player: { ...rest, yaw: wrapAngle(yaw + wrapAngle(n.yaw - yaw) * comes), pitch: pitch * (1 - comes), sprintLeft, at, feet: topAt(level, at), inside: null, stance: input.crouch ? 'crouch' : 'walk' }, walkedCells: 0 }
+  return { player: { ...rest, yaw: wrapAngle(yaw + wrapAngle(n.yaw - yaw) * comes), pitch: pitch * (1 - comes), sprintLeft, at, feet: topAt(level, at), inside: null, stance: input.crouch && s.sits !== true ? 'crouch' : 'walk' }, walkedCells: 0 }
 }
 
 /** The jeep that is heard, for what comes to it (jeepCalls.ts); undefined: none is. */
