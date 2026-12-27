@@ -7,6 +7,11 @@ import { createWhoWasThere, type Now } from './whoWasThere.ts'
 const site = { kind: new Array(N).fill(KIND.free), terrain: new Array(N).fill('grass'), decor: [] } as unknown as FbPark
 const seen: SeenWhy = { deed: { what: 'fell', area: 'stables', day: 3, name: 'Abara', x: 300, z: 200, by: 'Dana' }, area: 'stables', at: { x: 300, z: 200 }, since: 4 }
 
+it('stands on a keepers\' lane where there is no other ground, and in no pen', () => {
+  const on = (kind: number): number => { const who = createWhoWasThere(() => {}); who.frame({ seen, site: { ...site, kind: new Array(N).fill(kind) } as unknown as FbPark, half: 120, free: true, quiet: true, on: () => false, time: 0 }, 0.5); return who.views(120, 0).length }
+  expect([on(KIND.lane), on(KIND.pen)]).toEqual([1, 0])
+})
+
 it('stands there when the view comes, says it once nobody else speaks, and is gone when it has been elsewhere', () => {
   const heard: string[] = [], who = createWhoWasThere((what) => heard.push(what))
   let page = false
