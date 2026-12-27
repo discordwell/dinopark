@@ -44,6 +44,8 @@ const GRIPS = {
 /** What the free hand goes to: the one thing use works (usable.ts), the lid you look out from under, the tunnel door's wheel in the opening. */
 function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, shut: number | null): WorldReach | null {
   const { breach: b, level } = act
+  // 531: the opening's door shut, he winds its wheel, before all else: that door is a locked one as well by now, and his hand lay on it.
+  if (winds(b.opening)) return { grip: 'wheel', at: doorWheel(level, 1), done: wheelTurned(b.opening), strain: 0.6, rim: DOGS.rim }
   const usable = usableOf(level, b)
   // What it has tried and found shut it does not go out to again.
   // Nor to a wreck, by a hut or on the road: a jeep that goes has its bell and its lamps, and the hand is for that one (R369, R370; far-5, 149: "wasted"). E at a wreck is answered all the same.
@@ -111,8 +113,6 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
     const look = forward(b.player.yaw)
     return { grip: 'lever', at: { x: b.player.at.x + look.x * 0.62, y: groundAt(level, b.player.at) + HATCH_PEEK.eyeMetres + 0.17, z: b.player.at.z + look.z * 0.62 }, done: null, strain: 0 }
   }
-  // 531: the opening's door shut, he winds its wheel.
-  if (winds(b.opening)) return { grip: 'wheel', at: doorWheel(level, 1), done: wheelTurned(b.opening), strain: 0.6, rim: DOGS.rim }
   // The opening's door: what the other nights drew an E on.
   const cap = caps.find((c) => c.keys.includes('E') && c.at !== null)
   if (cap === undefined || cap.at === null || b.opening === null) return null

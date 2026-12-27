@@ -188,9 +188,11 @@ test.each([true, false])('the wheel of the staff door goes round with his hand, 
     if (typeof t.hand === 'number') expect(t.hand).toBeCloseTo(t.wheel, 5)
   }
   expect(pulled.filter((t) => typeof t.hand === 'number').length).toBeGreaterThan(pulled.length * 0.9)
-  // Till then his face is to it.
-  const closed = pulled.filter((t) => t.wheel > DOGS.pull)
-  for (const t of closed) expect(t.yaw).toBeCloseTo(closed[0]!.yaw, 5)
+  // Till then his face is to it, but for the shake of the slam; and then the look goes off.
+  const closed = pulled.filter((t) => t.wheel > DOGS.pull), faces = closed.at(-1)!.yaw, off = (yaw: number): number => Math.abs(Math.atan2(Math.sin(yaw - faces), Math.cos(yaw - faces)))
+  for (const t of closed) expect(off(t.yaw)).toBeLessThan(0.1)
+  for (let i = 0; i < 3 * TICK_HZ; i++) act = stepNight(act, IDLE_INPUT).act
+  expect(off(breachView(act, []).camera.yaw)).toBeGreaterThan(0.5)
 })
 
 test('nothing of it goes through the eye: drawn, it keeps off you as it goes round and as it comes', () => {
