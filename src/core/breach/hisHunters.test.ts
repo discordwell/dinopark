@@ -1,6 +1,6 @@
 /** Who walks there by night is his (R427). A player with one crested one by name met eleven pairs of them on its landing: "I own one Basil: where do the others come from?" (day-6, 2026-12-27). */
 import { expect, it } from 'vitest'
-import type { EndingCard } from '../../contract/game.ts'
+import type { BreachAct, EndingCard } from '../../contract/game.ts'
 import type { HisHunters, HuntersOf } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { morningAfterBig } from '../areas/bigOne.ts'
@@ -71,8 +71,8 @@ const owner = (): Isle => {
 it('is so over a whole night, as it is laid, kept and opened again, and in the morning', () => {
   const isle = owner(), cut = cutJourney(isle)!, first = { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
   const met = new Map<string, number>()
-  const heads = new Map(isle.areas.flatMap((a) => a.ranges.flatMap((r) => (r.pack ? [[`${a.id}${r.id}`, r.pack.n] as const] : []))))
-  let act = first
+  const heads = new Map<string, number>(isle.areas.flatMap((a) => a.ranges.flatMap((r) => (r.pack ? [[`${a.id}${r.id}`, r.pack.n] as const] : []))))
+  let act: BreachAct = first
   for (let leg = 0; leg < 3; leg++) {
     const here = new Map<string, number>()
     for (const p of act.level.packs) {
