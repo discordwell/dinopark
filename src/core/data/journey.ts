@@ -155,7 +155,7 @@ export const AS_PRINTED = {
 } as const
 
 /** R445: he strikes a road out on the island's sheet that he has seen to be shut: no farther from what lies there, so near the middle of his look (radians), for so long together; seen a little before it and so high over the ground. */
-export const STRUCK_OUT = { metres: 34, look: 0.8, seconds: 0.7, before: 9, over: 1.1 } as const
+export const STRUCK_OUT = { metres: 26, look: 0.8, seconds: 0.7, before: 9, over: 1.1 } as const
 
 /** A road between two areas: how it lies. */
 export const ROAD_LIES = {
