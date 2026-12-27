@@ -47,8 +47,9 @@ import { byRoad } from '../journey/byRoad.ts'
 import { darkened, deadOf, thrownDown, stocked } from '../journey/worse.ts'
 import { cableTops, withCableways, withPostsOf } from './cableways.ts'
 import { withLift } from './liftLine.ts'
+import { withFreeSeats } from './seatWay.ts'
 import { WAY_OF } from '../data/waysIn.ts'
-import { clearWalks, railTops, withCoasters } from './coasters.ts'
+import { clearOfTrains, clearWalks, railTops, withCoasters } from './coasters.ts'
 import { ownAbout, ownLamps, ownOpened, ownStands, topsOf, withOwnPieces } from './ownScenery.ts'
 import { withDecks } from './decks.ts'
 import { withStiles } from './stiles.ts'
@@ -97,7 +98,7 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
   const dug = (own: ReturnType<typeof built>): ReturnType<typeof built> & { readonly land: LandLevel | null } => {
     const { housed } = own
     const whole = landOf(housed, park, [...open.raised, ...glassPens(park).filter((p) => !open.raised.has(p))])
-    const laid = whole === null || how === undefined ? whole : clearLanes(passable(lowHedges(openUnder(whole))))
+    const laid = whole === null || how === undefined ? whole : clearOfTrains(housed, park, clearLanes(passable(lowHedges(openUnder(whole)))))
     // 446: the lamp he sees the bite under, from the tunnel's door, is one of the night's.
     const lamps = [...ownLamps(housed), ...(how === undefined || how.chair === true ? [{ at: biteStage(housed).post.at, on: true, bite: true as const }] : [])]
     return { ...own, land: laid === null || lamps.length === 0 ? laid : { ...laid, lamps: [...laid.lamps, ...lamps] } }
@@ -132,7 +133,7 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
     ;({ tall } = stood(ground))
   }
   const { roomed } = ground
-  return { roomed, tall }
+  return { roomed, tall: withFreeSeats(tall) }
 }
 
 /** The ground alone of the one night on a cut, for the day to show (view/dayRelief.ts). */

@@ -171,6 +171,8 @@ export const COASTER_STANDS = {
   front: 8.5,
   /** From one car's middle to the next, and how long, wide and high one is. */
   car: { apart: 2.7, long: 2.4, wide: 1.5, high: 0.95 },
+  /** R438: the room of whoever sits in the front one, an arm's length about his head with it: over the rails from and to, and to each side of their middle. */
+  rider: { from: 0.35, to: 1.95, wide: 0.8 },
   /** The stair beside the first climb: how far out from the track its middle runs, half its width, its treads over the rails, its rail; and from how high over the ground it `clears` what stands under it, which reaches down to `deepest`. */
   walk: { out: 2.25, half: 0.8, overRail: 0.15, rail: 1.05, every: 3, clears: 3, deepest: -30 },
   /** The widened place at its head, and how far it goes on. */

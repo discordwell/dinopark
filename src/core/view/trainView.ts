@@ -43,7 +43,7 @@ export function coasterEntities(level: BreachLevel, b: BreachState): EntityView[
     return [
       ...cars.flatMap(({ k, j, p }): EntityView[] => {
         // R438: with him in the first the others follow it, lit as it is. The bar over a front seat is as far down as `clipTime` says.
-        const burns = lit && (k === out || n.his === true), bar = j > 0 ? seconds : k === n.first ? barDown(b, i) : 1
+        const burns = lit && (k === out || n.his === true), bar = j > 0 ? seconds : k === n.first && c.free === true ? barDown(b, i) : 1
         const at = v3(p.x, p.y, p.z), car = carPose(c, p.m), pose = { facing: facingOfCar(car), tilt: car.climbs, roll: p.lean, clip: burns ? ('on' as const) : ('dead' as const), clipTime: bar }
         const drawn = entity(`own:car:${i}:${k}:${j}`, 'coaster.car', at, { ...pose, variant: carVariant(j === 0, COASTER_LOOKS.indexOf(look), inks) })
         if (j > 0 || c.of.head === undefined) return [drawn]

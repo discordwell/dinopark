@@ -5,6 +5,8 @@
  *
  * Laid twice, as the gondolas are (cableways.ts): its footprints before the land, which goes round them, and the whole of it on the land that lies.
  */
+import { assetSpec } from '../../contract/asset-names.ts'
+import type { LandLevel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Aloft, Bent, CoasterStop, CoasterWay, OwnCoaster, OwnFloor, OwnLevel, OwnTunnel, RailPlace } from '../../contract/ownPark.ts'
 import type { ParkState } from '../../contract/park.ts'
@@ -16,6 +18,7 @@ import * as exact from '../geom/exactMath.ts'
 import { signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
 import { add, distance, dot, normalize, scale, sub, type Bounds, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { groundAt, worldOf } from '../ground/world.ts'
+import { groundOf, surfaceAt } from '../land/ground.ts'
 import { cellOfWorld } from '../ids.ts'
 import { STRIP_LAPS } from '../../level/built.ts'
 import { OUT, stairSolids } from './cableways.ts'
@@ -128,6 +131,16 @@ function isFree(level: BreachLevel, park: Coasters, pens: ReadonlySet<number>, p
 /** The same, or a ridge of the site's own: where the land may be laid low under the rails. */
 const mayLieLow = (level: BreachLevel, park: Coasters, pens: ReadonlySet<number>, p: Vec2): boolean => { const c = cellOfWorld(p, level.cellWorldMetres); return isFree(level, park, pens, p) || (c !== null && park.terrain[c] === 'ridge' && !pens.has(c)) }
 
+/** R438: whether a leg that goes up at `p` to the rails `m` metres along, `y` high, stands in the way of a train where the track (`mine`, as it lies tonight), or another of his, passes lower. */
+const inTheWay = (park: Coasters, of: OwnCoaster, mine: Rails['path'], m: number, y: number, p: Vec2): boolean => (park.coasters ?? []).some((o) => (o === of ? mine : o.path.map((q) => ({ ...q, y: K.high * q.y + K.over }))).some((a, i, path) => {
+  const b = path[i + 1], off = Math.abs(a.m - m)
+  if (b === undefined || Math.min(a.y, b.y) > y - 0.3 || (o === of && Math.min(off, of.long - off) < 7)) return false
+  const d = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(p, a), d) / Math.max(1e-9, dot(d, d))))
+  return distance(p, add(a, scale(d, t))) < K.car.wide / 2 + LEG_OFF
+}))
+/** Metres a leg keeps from the side of a car. */
+const LEG_OFF = 0.7
+
 const plans = new WeakMap<OwnCoaster, { readonly grid: BreachLevel['grid']; readonly plan: Plan }>()
 function planOf(of: OwnCoaster, level: BreachLevel, park: Coasters): Plan {
   const had = plans.get(of)
@@ -146,8 +159,8 @@ function planOf(of: OwnCoaster, level: BreachLevel, park: Coasters): Plan {
   const top = { at: { ...add(a, scale(end.way, K.top.long / 2)), y: headY }, a, b, half: K.top.half }
 
   // ---- what holds it up
-  const feetAt = (m: number, stands: (p: Vec2) => boolean): Vec2[] => {
-    const r = onRails(rails, m)
+  const feetAt = (m: number, may: (p: Vec2) => boolean): Vec2[] => {
+    const r = onRails(rails, m), stands = (p: Vec2): boolean => may(p) && !inTheWay(park, of, path, m, r.y, p)
     if (glass.length > 0 && byGlass(r)) return []
     const by = feetApart(of.look, r.y / K.art) * K.art, across = rightOf(r.way)
     const two = by === 0 ? [] : [add(r, scale(across, by)), add(r, scale(across, -by))]
@@ -229,6 +242,26 @@ export const railsNear = (level: BreachLevel, park: ParkState, at: Vec2, by: num
   const { path } = planOf(of, level, park)
   return path.some((p, i) => { const q = path[(i + 1) % path.length]!, d = sub(q, p), t = Math.max(0, Math.min(1, dot(sub(at, p), d) / Math.max(1e-9, dot(d, d)))); return Math.min(p.y, q.y) < under && distance(at, add(p, scale(d, t))) < by })
 })
+
+/**
+ * R438: the land with nothing of its own left where a train of his comes through: a lamp, a sign, a sunshade, a bush, a boulder that by day stood under rails higher than tonight's. Whoever sits in the train has an arm's length free about him.
+ */
+export function clearOfTrains(level: BreachLevel, park: ParkState, land: LandLevel): LandLevel {
+  if (level.own === undefined || (park.coasters ?? []).length === 0) return land
+  const g = groundOf(land), rails = (park.coasters ?? []).flatMap((of) => { const { path } = planOf(of, level, park); return path.map((p, i) => [p, path[(i + 1) % path.length]!] as const) }), R = K.rider
+  const struck = (at: Vec2, wide: number, tall: number): boolean => {
+    const ground = surfaceAt(g, at.x, at.z)
+    return rails.some(([p, q]) => {
+      if (Math.min(p.y, q.y) + R.from > ground + tall || Math.max(p.y, q.y) + R.to < ground || Math.abs(p.x - at.x) > wide + 8 || Math.abs(p.z - at.z) > wide + 8) return false
+      const d = sub(q, p), t = Math.max(0, Math.min(1, dot(sub(at, p), d) / Math.max(1e-9, dot(d, d))))
+      return distance(at, add(p, scale(d, t))) < wide + R.wide
+    })
+  }
+  const along = (at: Vec2, half: number, yaw: number): Vec2[] => (half === 0 ? [at] : [-1, -0.5, 0, 0.5, 1].map((k) => ({ x: at.x + exact.cos(yaw) * half * k, z: at.z - exact.sin(yaw) * half * k })))
+  const stands = land.stands.filter((s) => s.kind === 'mark' || s.kind === 'place' || !along(s.at, s.half ?? 0, s.yaw).some((p) => struck(p, s.radius, s.top)))
+  const things = land.things.filter((t) => { const [w, h, d] = assetSpec(t.asset).size; return !struck(t.at, Math.max(w, d) / 2, h) }), lamps = land.lamps.filter((l) => l.own !== undefined || !struck(l.at, 0.7, assetSpec('prop.lamp').size[1]))
+  return stands.length === land.stands.length && things.length === land.things.length && lamps.length === land.lamps.length ? land : { ...land, stands, things, lamps }
+}
 
 // ---------------------------------------------------------------- on the land
 
@@ -348,7 +381,8 @@ export function coasterSolids(c: CoasterWay): Collider[] {
     ...walkRails(c).map((r, i) => solid(`rail#w${i}`, { kind: 'wall', a: r.a, b: r.b, thickness: 0.1 }, r.low - 0.3, r.high + K.walk.rail, false)),
     ...c.bents.flatMap((q, i) => q.feet.flatMap((f, k) => [
       solid(`foot${i}#${k}a`, round(f, K.foot.radius), q.ground - 0.6, q.ground + K.foot.high),
-      solid(`foot${i}#${k}b`, round(f, K.foot.leg), q.ground + K.foot.high, q.ground + 5),
+      // R438: it leans in under the rails, and ends there.
+      solid(`foot${i}#${k}b`, round(f, K.foot.leg), q.ground + K.foot.high, Math.max(q.ground + K.foot.high, Math.min(q.ground + 5, onRails(c, q.m).y - 0.3))),
     ])),
   ]
 }

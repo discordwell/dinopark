@@ -125,10 +125,10 @@ export function footLamp(level: BreachLevel, b: BreachState): LampView | null {
   const at = { x: (r.at.x + q.at.x) / 2 + r.right.x * off, z: (r.at.z + q.at.z) / 2 + r.right.z * off }, k = t / FOOT_LAMP.seconds
   // Up at once, a flutter, and out.
   const power = FOOT_LAMP.power * (k < 0.12 ? k / 0.12 : k > 0.42 && k < 0.5 ? 0.45 : k > 0.86 ? (1 - k) / 0.14 : 1)
-  return { key: 'lamp:own:foot', at: v3(at.x, r.y, at.z), lightY: r.y + FOOT_LAMP.high, colour: 0xffb866, on: true, light: { power, pool: 'torch' } }
+  return { key: 'lamp:own:foot', at: v3(at.x, r.y, at.z), lightY: r.y + FOOT_LAMP.high, colour: 0xffb866, on: true, light: { power, pool: 'hall' } }
 }
 /** Seconds after the blow has begun, and how long; how far off the middle of the glass and how high over its floor, metres. */
-const FOOT_LAMP = { after: 0.1, seconds: 0.36, off: 3.25, high: 0.45, power: 9 } as const
+const FOOT_LAMP = { after: 0.07, seconds: 0.4, off: 3.7, high: 0.7, power: 17 } as const
 /** Whether an animal of the night stands or runs in what light his train throws before it. */
 export function inTheTrainsLamps(b: BreachState, a: Actor): boolean {
   const up = seatOf(b)
@@ -136,7 +136,7 @@ export function inTheTrainsLamps(b: BreachState, a: Actor): boolean {
   const x = a.at.x - b.player.at.x, z = a.at.z - b.player.at.z, on = x * exact.sin(up.facing) + z * exact.cos(up.facing), off = exact.hypot2(x, z)
   return off < TRAIN_LAMPS.metres && on > off * TRAIN_LAMPS.wide
 }
-const TRAIN_LAMPS = { metres: 105, wide: 0.35 } as const
+const TRAIN_LAMPS = { metres: 120, wide: 0.35 } as const
 /** The pair that has come up to the platform to look for him (alongside.ts `looks`): since when the first of it stands by the front car, and whether he is still not found. Null: nobody does. */
 function lookers(b: BreachState): { readonly pack: number; readonly lead: number; readonly t: number } | null {
   if (!hidesInSeat(b)) return null

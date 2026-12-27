@@ -214,7 +214,7 @@ function upUsable(level: BreachLevel, b: UsableFrom): { readonly u: UpUsable; re
       if (bar !== null && gap(at, bar) <= ARM.metres.lever * (held ? 1.25 : 1)) add({ kind: 'brake', coaster, at: { ...bar, y: bar.y + s.deck } }, held ? -1 : offLook(at, yaw, bar))
     }
     // R438: the front car, while it stands with its bar up: before the lever, or while its bell rings.
-    if ((n.phase === 'stands' || n.phase === 'rings') && Math.abs(feet - s.deck) < 0.6) { const side = gunwaleOf(c); if (gap(at, side) <= SEAT_NIGHT.reach) add({ kind: 'seat', coaster, at: side }) }
+    if (c.free === true && (n.phase === 'stands' || n.phase === 'rings') && Math.abs(feet - s.deck) < 0.6) { const side = gunwaleOf(c); if (gap(at, side) <= SEAT_NIGHT.reach) add({ kind: 'seat', coaster, at: side }) }
     for (const l of c.ladders) {
       const y = groundAt(level, l.foot)
       if (Math.abs(feet - l.top.y) < 0.6 && gap(at, l.top) <= CLIMBS.reach) add({ kind: 'rungs', line: -1, up: false, to: { ...l.foot, y }, mast: null, at: { x: l.top.x, y: l.top.y + 0.9, z: l.top.z } }, offLook(at, yaw, l.foot))

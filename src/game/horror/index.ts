@@ -67,7 +67,7 @@ const PERCH = { height: 0.92, near: 0.1, along: -0.35, turn: 1.15 } as const
 const EYESHINE = {
   metres: 34, fromMetres: 2.6, spread: 24, least: 0.1, ink: new T.Color(0.68, 0.66, 0.36),
   /** R438, in the lamps of his train: `wide`, metres across for each metre off: no less than a point of the picture. */
-  train: { metres: 110, fades: 0.35, wide: 0.006, ink: new T.Color(1, 0.93, 0.55) },
+  train: { metres: 125, fades: 0.2, wide: 0.011, ink: new T.Color(1, 0.93, 0.55) },
 } as const
 
 interface Hunter {

@@ -401,6 +401,8 @@ export interface CoasterWay {
   readonly round: readonly { readonly m: number; readonly t: number }[]
   /** R438: the same with him in it: home to the platform, however many trains there are. */
   readonly ride: readonly { readonly m: number; readonly t: number }[]
+  /** R438 (src/core/breach/seatWay.ts): nothing of the night stands in the way of who sits in its front car. Absent: something does, and the seat does not offer itself. */
+  readonly free?: true
   /** R438: where its largest fall begins, metres along the rails, and how far down that goes. */
   readonly falls: { readonly m: number; readonly metres: number }
 }

@@ -29,6 +29,7 @@ import { pulledBy, sprungBack } from './ownHands.ts'
 import { movePlayer, stride, wrapAngle } from './player.ts'
 import { droppedMetres } from './animals/prowl.ts'
 import { carried, readyToGo, stepSeat, type SeatInput } from './seat.ts'
+import { cabinInHisWay } from './seatWay.ts'
 import { stepCoasters } from './train.ts'
 import { usableOf, type UsableFrom } from './usable.ts'
 
@@ -38,7 +39,15 @@ export const linesOf = (level: Pick<BreachLevel, 'own'>): readonly Cableway[] =>
 /** Every line still, its cabins hanging where they stopped: none in a station. */
 export function startCables(level: BreachLevel, tick: Tick): readonly CableNight[] | undefined {
   if (linesOf(level).length === 0) return undefined
-  return linesOf(level).map((c, i): CableNight => (isLift(c) ? startChair(c, tick) : { run: (0.25 + 0.5 * hash(level.seed, c.line.id * 7 + i)) * (c.long / c.line.cabins), speed: 0, phase: 'still', since: tick, station: 0, cabin: 0, to: 0, rides: 0 }))
+  return linesOf(level).map((c, i): CableNight => (isLift(c) ? startChair(c, tick) : { run: stoppedAt(level, c, (0.25 + 0.5 * hash(level.seed, c.line.id * 7 + i)) * (c.long / c.line.cabins)), speed: 0, phase: 'still', since: tick, station: 0, cabin: 0, to: 0, rides: 0 }))
+}
+/** R438: where its cabins stopped: at `run`, or as near that as none of them hangs over the rails of a coaster of his at the height of who sits in it. */
+function stoppedAt(level: BreachLevel, c: Cableway, run: number): number {
+  const rails = level.own?.coasters ?? [], apart = c.long / c.line.cabins
+  if (rails.length === 0) return run
+  const free = (at: number): boolean => Array.from({ length: c.line.cabins }, (_, k) => cabinSpot(c, at, k)).every((p) => !rails.some((q) => cabinInHisWay(q, p)))
+  for (let by = 0; by < apart / 2; by += 1.5) for (const at of by === 0 ? [run] : [run + by, run - by]) if (free(at)) return at
+  return run
 }
 
 /** Whether its door stands open: only the one that waits at a deck. */

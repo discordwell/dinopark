@@ -39,15 +39,17 @@ export function* nightsOf(name: string, made: unknown): Generator<{ readonly whe
 
 if (process.argv[1]!.endsWith('seatWays.ts')) {
   const only = flag('only')?.split(','), told = new Map<string, number>()
-  let coasters = 0, bad = 0
+  let coasters = 0, bad = 0, free = 0
   for (const [name, made] of Object.entries(keptParks())) {
     if (only !== undefined && !only.includes(name)) continue
     try {
       for (const { where, act } of nightsOf(name, made)) {
         const own = coastersOf(act.level), struck = inHisWay(act.level)
         coasters += own.length
-        for (const w of struck) { bad++; told.set(w.what, (told.get(w.what) ?? 0) + 1); console.log(`${where}: ${w.coaster}: ${w.what} at ${w.m} m of ${own.find((c) => c.of.name === w.coaster)!.long.toFixed(0)}, ${w.up} m over the ground`) }
+        for (const w of struck) { bad++; told.set(w.what, (told.get(w.what) ?? 0) + 1); console.log(`${where}: ${w.coaster}: ${w.told}`) }
+        free += own.filter((c) => c.free === true).length
         if (process.argv.includes('--rides')) own.forEach((c, coaster) => {
+          if (c.free !== true) return
           const seen: string[] = []
           let hurt = 0, ticks = 0
           try {
@@ -59,5 +61,5 @@ if (process.argv[1]!.endsWith('seatWays.ts')) {
       }
     } catch (e) { console.log(`${name}: no night: ${String(e).slice(0, 200)}`) }
   }
-  console.log(`${coasters} coasters, ${bad} things in the way:`, [...told].sort((a, b) => b[1] - a[1]).map(([w, n]) => `${w} ${n}`).join('; '))
+  console.log(`${coasters} coasters, ${free} of them free to ride, ${bad} things in the way:`, [...told].sort((a, b) => b[1] - a[1]).map(([w, n]) => `${w} ${n}`).join('; '))
 }

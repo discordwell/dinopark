@@ -39,7 +39,7 @@ const take = (when: string, now: BreachAct): void => {
   }
 }
 take('beside', act)
-const sits = Math.max(0, ...asked.map((a) => (a.when.startsWith('home+') ? Number(a.when.slice(5)) : 0)))
+const sits = Math.max(0, ...asked.map((a) => (a.when.startsWith('sits') ? Number(a.when.slice(4)) : 0)))
 ride(act, { coaster, up: sits === 0 }, ({ now, n, events }) => {
   if (sits > 0 && now.breach.coasters![coaster]!.phase === 'fills' && now.breach.tick - now.breach.coasters![coaster]!.since > (sits + 0.5) * TICK_HZ) return true
   const b = now.breach, up = b.player.up?.on === 'seat' ? b.player.up : null
@@ -51,8 +51,8 @@ ride(act, { coaster, up: sits === 0 }, ({ now, n, events }) => {
   const { sky, phase, since } = b.coasters![coaster]!
   if (sky !== undefined && b.tick - sky === 14) take('sky', now)
   if (phase === 'fills' && b.tick - since === TICK_HZ) take('home', now)
-  // `home+12`: he sits on, so many seconds after it stands.
-  if (phase === 'fills') for (const a of asked) if (a.when.startsWith('home+') && b.tick - since === Math.round(Number(a.when.slice(5)) * TICK_HZ)) take(a.when, now)
+  // `sits12`: he sits on, so many seconds after it stands.
+  if (phase === 'fills') for (const a of asked) if (a.when.startsWith('sits') && b.tick - since === Math.round(Number(a.when.slice(4)) * TICK_HZ)) take(a.when, now)
 })
 
 mkdirSync(join(root, 'dist', 'look-states'), { recursive: true })
