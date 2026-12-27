@@ -1,6 +1,6 @@
 /**
  * How much that is lower than his chest holds whoever walks upright (447, 452; far-10, 2026-12-27: "stuck twice, 6 s each, sliding along low hedges I could see over but not climb"; "between a pillar and
- * the hotel's desk, 4 s"). By the ways of each area of many islands, and in their houses, he is stood every few metres and walks each of twelve ways for as long as it takes to have gone three
+ * the hotel's desk, 4 s"). By the ways of each area of many islands, and in their houses, he is stood every few metres and walks each of eight ways for as long as it takes to have gone three
  * metres: where he has not come half as far that way as he walked, and all that he then stands against is no higher over his feet than `--chest`, it held him.
  *
  *   node tools/play/lowThings.ts --islands=1-24 [--part=0/3] [--areas=landing,stables] [--chest=1.4] [--rows]
@@ -29,7 +29,7 @@ import { seedsOf } from './one-night.ts'
 
 const args = process.argv.slice(2), said = (name: string, or: string): string => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? or
 const seeds = seedsOf(said('islands', '1-4')).filter((n) => n !== undefined), only = said('areas', '').split(',').filter(Boolean), chest = Number(said('chest', '1.4'))
-const [part, of] = said('part', '0/1').split('/').map(Number) as [number, number], EVERY = 4, WAYS = 12, METRES = 3
+const [part, of] = said('part', '0/1').split('/').map(Number) as [number, number], EVERY = 6, WAYS = 8, METRES = 3
 
 function isleOf(seed: number, day: number): Isle {
   const dir = process.env.ISLES, file = `${dir}/${seed}-${day}.v8`
@@ -69,8 +69,12 @@ for (const [n, seed] of seeds.entries()) {
       const yaw = (q * 2 * Math.PI) / WAYS, dir = forward(yaw)
       let p = { ...act.breach.player, at: s.at, feet: s.feet, yaw, pitch: 0, underground: null, inside: null, stance: 'walk' as const }
       row.walks++
+      // With nothing low by the line he walks, nothing low can hold him.
+      const to = { x: s.at.x + dir.x * METRES, z: s.at.z + dir.z * METRES }, wide = PLAYER.radius + 0.4
+      if (collidersIn(world.set, { min: { x: Math.min(s.at.x, to.x) - wide, z: Math.min(s.at.z, to.z) - wide }, max: { x: Math.max(s.at.x, to.x) + wide, z: Math.max(s.at.z, to.z) + wide } }, (c) => c.blocksMove && topOf(c) > s.feet + 0.4 && topOf(c) <= s.feet + chest + 0.6).length === 0) continue
       const ticks = Math.round((METRES / PLAYER.walk) * TICK_HZ)
-      for (let t = 0; t < ticks * 2; t++) {
+      // Up on it and down again takes him about a second: three times what the open ground does.
+      for (let t = 0; t < ticks * 3; t++) {
         const given = { ...IDLE_INPUT, moveZ: 1 }, next = movePlayer(level, p, given, TICK_SECONDS).player, stop = stoppedShort(level, p, next, given, TICK_SECONDS), { stoppedMetres: _s, ...rest } = next
         p = { ...rest, ...(stop.stoppedMetres === undefined ? {} : { stoppedMetres: stop.stoppedMetres }) } as typeof p
         if ((p.at.x - s.at.x) * dir.x + (p.at.z - s.at.z) * dir.z >= METRES * 0.8) break

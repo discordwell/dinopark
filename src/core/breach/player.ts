@@ -39,7 +39,7 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
 
   // lane/room (src/contract/room.ts): under the room, below ground is the room and its tunnels; you leave it by a hatch (room.ts).
   const below = zoneBelow(level, player)
-  const moved: { readonly at: Vec2; readonly underground: PenId | null; readonly feet?: number; readonly fell?: number; readonly lip?: number } = player.underground === null
+  const moved: { readonly at: Vec2; readonly underground: PenId | null; readonly feet?: number; readonly fell?: number; readonly lip?: number; readonly leant?: number | undefined } = player.underground === null
     ? walkAboveGround(level, player, scale(dir, metres), input, dt, gone, flees)
     : below !== undefined
       ? { at: walkBelow(below, player.at, scale(dir, metres), bolted), underground: player.underground }
@@ -47,7 +47,7 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
 
   const inside = moved.underground === null && !aloft(level, moved) ? insideOf(level, moved.at) : null
   const step = distance(player.at, moved.at)
-  const { winded: _was, feet: _feet, fell: _fell, lip: _lip, brink: _brink, ...body } = player
+  const { winded: _was, feet: _feet, fell: _fell, lip: _lip, brink: _brink, leant: _leant, ...body } = player
   // R371: he knows of the edge while he is by it, and once he has let go of the key the next push is meant.
   const known = moved.lip !== undefined && player.brink === undefined ? { at: player.at } : player.brink, brink = known === undefined || moved.fell !== undefined || distance(known.at, moved.at) > HEIGHTS.lip.knows ? undefined : (moved.lip ?? 0) > 0 ? known : { ...known, anew: true as const }
   const next: PlayerState = {
@@ -64,6 +64,7 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
     ...(moved.feet === undefined ? {} : { feet: moved.feet }),
     ...(moved.fell === undefined ? {} : { fell: moved.fell }),
     ...(moved.lip === undefined ? {} : { lip: moved.lip }),
+    ...(moved.leant === undefined ? {} : { leant: moved.leant }),
     ...(brink === undefined ? {} : { brink }),
   }
   // r89: only walking above ground outside stations counts toward the headline's next strike.
@@ -135,7 +136,7 @@ function fitsSo(level: BreachLevel, player: PlayerState, tall: number): boolean 
   return roofAt(w.land, player.at, feet) >= feet + tall && (clear(PLAYER.radius) || (squeezed(w.set, player.at, rest) && clear(HEIGHTS.past.slim)))
 }
 
-function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, input: FirstPersonInput, dt: number, gone: ReadonlySet<string>, flees: boolean): { at: Vec2; underground: PenId | null; feet?: number; fell?: number; lip?: number } {
+function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, input: FirstPersonInput, dt: number, gone: ReadonlySet<string>, flees: boolean): { at: Vec2; underground: PenId | null; feet?: number; fell?: number; lip?: number; leant?: number | undefined } {
   const from = player.at
   // r73: holding use at an open tunnel's hatch or lab door takes you underground.
   if (input.use) {
@@ -157,21 +158,25 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
   // Only where there is room for him on it: with a bridge over it or a second thing behind he came up, met that, and sank, again and again.
   const up = Math.max(...against.map(topOf)), upThere = stopsAt(world, from, up, tall)
   const leans = against.length > 0 && against.every((c) => getsOver(c, ground)) && roofAt(world.land, from, was) >= up + tall && collidersIn(world.set, { min: { x: ahead.x - R, z: ahead.z - R }, max: { x: ahead.x + R, z: ahead.z + R } }, (c) => upThere(c) && !bearsHim(c, up) && !gone.has(c.id)).every((c) => signedDistance(c.shape, ahead).distance >= R - 0.02)
-  if (leans && (player.stoppedMetres ?? 0) >= HEIGHTS.past.leans) return { at: from, underground: null, feet: Math.min(up, was + HEIGHTS.clamber.speed * dt) }
+  if (leans && ((player.stoppedMetres ?? 0) >= HEIGHTS.past.leans || (player.leant ?? 0) >= HEIGHTS.past.along)) return { at: from, underground: null, feet: Math.min(up, was + HEIGHTS.clamber.speed * dt), leant: player.leant }
   const gap = squeezed(world.set, from, meets)
   const plain = gap ? moveCircle(world.set, from, scale(delta, HEIGHTS.past.pace), HEIGHTS.past.slim, meets).position : slideStep(world.set, from, delta, meets)
+  // 447: come at aslant it had him slide along it at his whole pace, a low hedge he looked over, for six seconds and twice: pushed at so far and not merely gone along, he is up on it all the same.
+  const slid = leans ? distance(plain, from) : 0, leant = leans && (slid < 1e-9 || dot(sub(plain, from), delta) / (slid * asked) < HEIGHTS.past.aslant) ? (player.leant ?? 0) + asked : undefined
   const by = asked > 0 && !leans && dot(sub(plain, from), delta) / asked < asked * 0.3 ? pastThings(world.set, from, delta, meets, !input.crouch) : null
   const went = clampToBounds(level, by === null ? plain : add(from, by))
   const at = distance(went, from) < 1e-6 && asked > 0 ? (letOut(world, from, was, tall) ?? went) : went
-  // On top of what he got over, as on ground of that height, until no part of him is over it.
+  // On top of what he got over, as on ground of that height, until no part of him is over it; and then he lets himself down from it, and does not fall.
+  const stands = player.fell === undefined && ground < was - HEIGHTS.step, off = (p: Vec2): boolean => stands && was - Math.max(underFoot(world, p, was), lowTop(world.set, p, was)) <= HEIGHTS.past.down.metres
   const settles = (p: Vec2): number => {
     const top = lowTop(world.set, p, was)
+    if (off(p) && Math.max(top, underFoot(world, p, was)) < was - HEIGHTS.step) return Math.max(top, underFoot(world, p, was), was - HEIGHTS.past.down.speed * dt)
     if (top <= underFoot(world, p, was)) return settled(world, p, was, dt)
     return top < was - HEIGHTS.step ? Math.max(top, was - HEIGHTS.fall.speed * dt) : Math.min(top, was + 2 * HEIGHTS.clamber.speed * dt)
   }
   // Up nothing higher than your waist, where a cut's side has no wall of its own either (a stream's bank by a yard's corner).
   if (underFoot(world, at, was) > was + HEIGHTS.clamber.metres + 1e-6 && underFoot(world, from, was) <= was + HEIGHTS.step) return { at: from, underground: null, feet: settles(from) }
-  const drops = (p: Vec2): boolean => Math.max(underFoot(world, p, was), lowTop(world.set, p, was)) < was - HEIGHTS.lip.from
+  const drops = (p: Vec2): boolean => !off(p) && Math.max(underFoot(world, p, was), lowTop(world.set, p, was)) < was - HEIGHTS.lip.from
   if (player.fell === undefined && drops(at) && !drops(from)) {
     const lip = input.moveZ > 0 && Math.abs(input.moveX) <= input.moveZ ? (player.lip ?? 0) + dt : 0
     const L = HEIGHTS.lip, runs = input.sprint && !input.crouch && player.sprintLeft > 0
@@ -182,8 +187,8 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
       return { at: held, underground: null, feet: settles(held), lip }
     }
   }
-  const feet = settles(at), falling = feet > Math.max(lowTop(world.set, at, was), underFoot(world, at, feet)) + HEIGHTS.step
-  return { at, underground: null, feet, ...(falling ? { fell: (player.fell ?? 0) + was - feet } : {}) }
+  const feet = settles(at), falling = !off(at) && feet > Math.max(lowTop(world.set, at, was), underFoot(world, at, feet)) + HEIGHTS.step
+  return { at, underground: null, feet, ...(falling ? { fell: (player.fell ?? 0) + was - feet } : {}), leant }
 }
 
 /**

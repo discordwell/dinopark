@@ -19,6 +19,8 @@ export const REVOLVER = {
   againSeconds: 0.62,
   /** A press this long before the gun is down again still counts, seconds; an earlier one is lost. Undo: 1. */
   earlySeconds: 0.13,
+  /** 465: a press that waits for the gun, coming down from a shot or up to the eye, waits so long and no longer; and not once he has turned so far from where he pressed it. */
+  kept: { seconds: 0.2, degrees: 5 },
   /** Held at the eye this long with nothing pulled, the thumb draws the hammer back, in `cockSeconds`: the next pull falls at once and does not drag the sights. */
   cockAfterSeconds: 0.35,
   cockSeconds: 0.22,

@@ -111,6 +111,22 @@ describe('six rounds, counted by whoever fires them', () => {
     // From the hip it is as it was: at once.
     expect(kinds(run(step(out, { fire: true }).act, {}, ticks(REVOLVER.pullSeconds) + 1).events, 'shot')).toHaveLength(1)
   })
+  // far-10, 2026-12-27 (887): "Pressed again, gun not ready; the shot went off 0.6 s LATER when it had already turned its head away; it died. I did not want that one any more."
+  it('a press that waits is forgotten in a fifth of a second, and at once where the gun is taken off what it was on', () => {
+    const aims = { aim: true }, up = (left: number): BreachAct => { let act = out; while (1 - act.breach.hands!.raised > left / AIM.raiseSeconds.pistol) act = step(act, aims).act; return act }
+    const shots = (left: number, turn = 0): number => {
+      const pressed = step(up(left), { ...aims, fire: true })
+      return kinds([...pressed.events, ...run(step(pressed.act, { ...aims, yawDelta: turn }).act, aims, 2 * TICK_HZ).events], 'shot').length
+    }
+    expect(shots(0.15)).toBe(1)
+    expect(shots(0.36)).toBe(0)
+    expect(shots(0.15, 0.03)).toBe(1)
+    expect(shots(0.15, 0.2)).toBe(0)
+    // And so with the press that waits for the gun to come down from a shot.
+    const fired = run(step(out, { fire: true }).act, {}, ticks(1), (_, e) => kinds(e, 'shot').length > 0).act, last = run(fired, {}, fired.breach.player.cooldown - 3).act
+    expect(kinds(run(step(last, { fire: true }).act, {}, ticks(0.5)).events, 'shot')).toHaveLength(1)
+    expect(kinds(run(step(step(last, { fire: true }).act, { yawDelta: 0.3 }).act, {}, ticks(0.5)).events, 'shot')).toHaveLength(0)
+  })
   it('is heard farther than the rifle, and wakes no more than one shot does', () => {
     const { events } = run(step(out, { fire: true }).act, {}, ticks(0.5))
     const noise = kinds(events, 'noise').map((e) => (e.kind === 'noise' ? e.noise : null)).find((n) => n?.kind === 'shot')

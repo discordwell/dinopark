@@ -104,6 +104,8 @@ export interface PlayerState {
   readonly fireHeld?: true
   /** Metres of asked travel stopped short in a row (`blocked`, sound's ask of 03:40Z). Absent: the last step went. */
   readonly stoppedMetres?: number
+  /** Metres of his walk pushed against something low that he slid along, in a row: soon he is up on it (breach/player.ts, HEIGHTS.past). Absent: none. */
+  readonly leant?: number
   /** R233 (`&night=one`): how far down you are, 0 standing to 1 crouched: your eye sinks with it (shot.ts eyeHeightOf). Absent: 0. */
   readonly stoop?: number
   /** How high your feet stand, world metres (src/core/ground, 0 the guests' ground), on a night with heights. Absent: on the ground where you are. */

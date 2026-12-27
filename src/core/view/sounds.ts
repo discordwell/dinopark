@@ -27,6 +27,7 @@ import { cue } from './daySounds.ts'
 import { wayOf } from '../breach/taken.ts'
 import { WAKE } from '../data/breach.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
+import { SPEECH, secondsOf } from '../data/speech.ts'
 import { TAKEN, TAKEN_HEARD } from '../data/taken.ts'
 import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -336,7 +337,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'checkpoint':
       return event.beat === 'pistol' ? [cue('pistol.take')] : event.beat === 'map' ? [cue('map.up')] : []
     case 'rings':
-      return [cue('map.pencil')]
+      // 453: what holds the gates he writes down between the first piece of it and the next (view/speech.ts), and is not heard to write it while he speaks.
+      return [event.why === 'lockdown' ? { ...cue('map.pencil'), after: SPEECH.heldAfter + secondsOf('you.roads') + SPEECH.penAfter } : cue('map.pencil')]
     case 'wrecksFound':
       return [cue('wreck.creak', ground(event.at))]
     // The town's gate found locked down: its chain against a hand, the locked door's own rattle, from the gate.

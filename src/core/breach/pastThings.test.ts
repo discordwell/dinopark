@@ -18,17 +18,18 @@ const y = groundAt(level, spot)
 const box = (id: string, x0: number, x1: number, z0: number, z1: number, tall: number, top?: number): Collider => ({ id, shape: { kind: 'box', min: add(spot, { x: x0, z: z0 }), max: add(spot, { x: x1, z: z1 }) }, blocksMove: true, blocksSight: false, band: { from: y - 0.5, to: y + tall }, ...(top === undefined ? {} : { top: y + top }) })
 
 /** He walks north at what stands there for `seconds`, `aside` of its middle: how far past it he came, how high he stood, and the knocks. */
-function walks(things: readonly Collider[], { seconds = 4, aside = 0, ...input }: Partial<FirstPersonInput> & { readonly seconds?: number; readonly aside?: number } = {}): { readonly z: number; readonly x: number; readonly high: number; readonly knocks: number } {
+function walks(things: readonly Collider[], { seconds = 4, aside = 0, ...input }: Partial<FirstPersonInput> & { readonly seconds?: number; readonly aside?: number } = {}): { readonly z: number; readonly x: number; readonly high: number; readonly knocks: number; /** Ticks he was falling. */ readonly fell: number } {
   const on = { ...level, geometry: { ...level.geometry, colliders: [...level.geometry.colliders, ...things] } }, from: Vec2 = add(spot, { x: aside, z: 2 })
-  let p = { ...breach.player, at: from, feet: groundAt(level, from), yaw: 0, underground: null, inside: null }, [high, knocks] = [0, 0]
+  let p = { ...breach.player, at: from, feet: groundAt(level, from), yaw: 0, underground: null, inside: null }, [high, knocks, fell] = [0, 0, 0]
   for (let t = 0; t < seconds * TICK_HZ; t++) {
     const given = { ...IDLE_INPUT, moveZ: 1, ...input }, next = movePlayer(on, p, given, 1 / TICK_HZ).player, stop = stoppedShort(on, p, next, given, 1 / TICK_HZ)
     if (stop.bump !== null) knocks++
     const { stoppedMetres: _s, ...rest } = next
     p = { ...rest, ...(stop.stoppedMetres === undefined ? {} : { stoppedMetres: stop.stoppedMetres }) } as typeof p
     high = Math.max(high, feetOf(on, p) - groundAt(level, p.at))
+    if (p.fell !== undefined) fell++
   }
-  return { z: p.at.z - spot.z, x: p.at.x - spot.x, high, knocks }
+  return { z: p.at.z - spot.z, x: p.at.x - spot.x, high, knocks, fell }
 }
 
 it('he gets over what is no higher than his waist without a knock, and crouched he stays behind it', () => {
@@ -39,6 +40,22 @@ it('he gets over what is no higher than his waist without a knock, and crouched 
   expect(over.high).toBeGreaterThan(0.8)
   expect(over.knocks).toBe(0)
   expect(walks(bench, { crouch: true }).z).toBeGreaterThan(0.6)
+})
+// far-10, 2026-12-27 (204 to 212: "stuck twice, 6 s each, sliding along low hedges I could see over but not climb"; 516 to 521: "4 s between a pillar and the reception desk").
+it('and over what reaches to his chest, a long hedge or a desk, come at straight or aslant, without a fall; along it he goes as he walks, and crouched he is hidden by it', () => {
+  const hedge = [box('land:hedge:1', -9, 9, -0.55, 0.55, 1.32)], desk = [{ ...box('built:inn:hall:box:4', -9, 9, -0.4, 0.4, 1.2), band: { from: y, to: y + 1.2 } }]
+  for (const things of [hedge, desk]) for (const turn of [0, 0.5, -0.9]) {
+    // `turn` off straight at it, so that he slides.
+    const over = walks(things, { moveZ: Math.cos(turn), moveX: Math.sin(turn), seconds: 5 })
+    expect(over.z, `${things[0]!.id} ${turn}`).toBeLessThan(-1)
+    expect(over.high).toBeGreaterThan(1)
+    expect(over.fell).toBe(0)
+  }
+  const along = walks(hedge, { moveZ: Math.cos(1.35), moveX: Math.sin(1.35), seconds: 3 })
+  expect([along.z > 0.6, along.high < 0.3]).toEqual([true, true])
+  expect(walks(hedge, { crouch: true }).z).toBeGreaterThan(0.6)
+  // Higher than that it is what it looks: no way over.
+  expect(walks([box('land:hedge:1', -9, 9, -0.55, 0.55, 1.6)], { moveZ: 0.8, moveX: 0.6, seconds: 2.4 }).z).toBeGreaterThan(0.6)
 })
 it('he is led round what is higher, straight at its middle too, and a long one holds him', () => {
   const bins = [box('land:walk:bin', -1.1, 1.1, -0.6, 0.6, 1.3)]

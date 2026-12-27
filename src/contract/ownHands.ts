@@ -113,6 +113,8 @@ export interface HandsState {
   readonly hammer: number
   /** A double-action pull under way: ticks since it began. Absent: none. */
   readonly pull?: number
+  /** A press that waits for the gun to be ready (`PlayerState.fireHeld`): since when, and where he looked as he pressed. Absent: none does. */
+  readonly kept?: { readonly since: Tick; readonly yaw: number; readonly pitch: number }
   /** How much your walking stirs them, 0 standing to 1 walking, eased. */
   readonly stir: number
   /** Where the kick still has the sights, radians, yaw left and pitch up. */
