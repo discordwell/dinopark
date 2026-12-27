@@ -1,7 +1,7 @@
 /** Unit `breach-animals`. The actors and the headline when the breach starts, and where each pen is. */
 import { onOwnSide } from '../tunnels.ts'
 import type { Actor, HeadlineState } from '../../../contract/breach.ts'
-import type { PenId, SiteCell } from '../../../contract/ids.ts'
+import type { PackId, PenId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, LevelPack } from '../../../contract/level.ts'
 import { FODDER, LONG, STANDS_CLEAR } from '../../data/animals.ts'
 import { PACKS, SPECIES } from '../../data/species.ts'
@@ -126,6 +126,9 @@ export function feedingNow(level: BreachLevel, pack: LevelPack, a: Actor, tick: 
   const angle = (2 * Math.PI * i) / Math.max(1, pack.count)
   return { x: a.feedsAt.x + exact.cos(angle) * FODDER.feedSpreadMetres, z: a.feedsAt.z + exact.sin(angle) * FODDER.feedSpreadMetres }
 }
+
+/** Whose an animal is, away from them with a round of his in it or not (R423). For who hunts with whom ask `Actor.pack`. */
+export const packOf = (a: Pick<Actor, 'pack' | 'grazed'>): PackId | null => a.pack ?? a.grazed?.away?.pack ?? null
 
 /** A pack animal's place in its pack (ids run in spawn order, a pack's together); 0 for any other. */
 export function indexInPack(level: BreachLevel, a: Actor): number {

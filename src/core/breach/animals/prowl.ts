@@ -15,7 +15,7 @@ import { PLAYER } from '../../data/breach.ts'
 import { PASSES } from '../../data/stirs.ts'
 import { ALONGSIDE, ON_HIGH } from '../../data/ownNight.ts'
 import { FODDER } from '../../data/animals.ts'
-import { BANG, KNOWS_HIM, PROWLERS } from '../../data/prowl.ts'
+import { BANG, GRAZE, KNOWS_HIM, PROWLERS } from '../../data/prowl.ts'
 import { HATCH_WATCH, KEEPER_EARS, PEN_WAYS } from '../../data/room.ts'
 import { HEIGHTS } from '../../data/ground.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
@@ -163,7 +163,7 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
   const eyes = new Set<ActorId>()
   const events: BreachEvent[] = []
   const members = new Map<PackId, Actor[]>()
-  // Whom this tick's shot fells (step.ts, once all have thought): what is left of its pair thinks without it.
+  // Whom this tick's shot fells, or sends off with a round in its tail or a foot (step.ts, once all have thought): what is left of its pair thinks without it.
   const struck = input.shotHit === null ? undefined : input.actors[input.shotHit], felled = struck !== undefined && struck.pack !== null && struck.rounds === 1 && struck.mode !== 'dead' ? struck : undefined
   for (const a of input.actors) if (a.pack !== null && a.mode !== 'dead' && a.id !== felled?.id && input.out?.has(a.id) !== true) members.set(a.pack, [...(members.get(a.pack) ?? []), a])
   const sounds = input.sounds ?? []
@@ -193,7 +193,8 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
     const { gun, ...rest } = was, mind: PairMind = gun !== undefined && was.knows === 'unaware' && !mindsGun(was, gun.at, input.tick) ? rest : was
     const m: PairMind = pen !== undefined && was.up !== true && isUp(input.rooms, pen) ? upNow(mind) : mind
     const pair = members.get(m.pack) ?? []
-    if (pair.length === 0) return m
+    // R423: the last of a pair, gone off hurt, has done with him.
+    if (pair.length === 0) return felled?.pack === m.pack && input.shotPart !== undefined ? { ...calmed(m), knows: 'givingUp', since: input.tick } : m
     // While one of them is on the man who stepped in, the pair thinks no further; but the other, which lets you be, goes (it turned about every
     // tick, half the one and half the other: scripted nights, 2026-12-23).
     if (pair.some((a) => a.busy !== undefined)) return m.knows === 'coming' && pair.some((a) => (a.standoff ?? 0) < 0) ? { ...calmed(m), knows: 'givingUp', since: input.tick, sensed: { ...player.at, y: feetOf(level, player) } } : m
@@ -327,6 +328,8 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   // It has had its blood, or has given you up for a while (FODDER.standoffSeconds): back to its round, and it minds nothing till then.
   if (letBe) return m.knows === 'givingUp' ? resting(level, round, m, pair, tick) : m.knows === 'unaware' ? onRound(level, round, m, pair, tick, events) : { ...calmed(m), knows: 'givingUp', since: tick, sensed: here }
 
+  // R423: alone, and a round of his in it once.
+  const careful = pair.every((a) => a.grazed !== undefined)
   // ---- its eyes
   const coming = m.knows === 'coming'
   const reach = reachOf(player, now.inLight, now.speed < 0.4, coming)
@@ -338,7 +341,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
       const seen = eyesOn(level, a, player, reach)
       if (seen === null) continue
       eyes.add(a.id)
-      const rate = seen.share * (P.sure.slow + (P.sure.quick - P.sure.slow) * seen.near * seen.near)
+      const rate = seen.share * (P.sure.slow + (P.sure.quick - P.sure.slow) * seen.near * seen.near) * (careful && !coming ? GRAZE.sure : 1)
       if (best === null || rate > best.rate) best = { a, rate }
     }
   }
@@ -384,7 +387,8 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
     const D = P.learns.ducks, rushes = input.wary === true && coming && !beyond && ((tick as number) + (pair[0]!.id as number)) % 2 === 0 && distance(pair[0]!.at, player.at) <= D.rushMetres && walksStraight(netOf(level), HUNTER(pair[0]!.kind), spotOf(level, pair[0]!), here)
     if (knows && !rushes && !(coming && !beyond && pressesOn(level, pair, here))) {
       // R386: what is left of a pair has a way of its own too: back to the one that lies there, or off for good.
-      const own = now.felled.pack === m.pack && pair.length === 1 && pen === null ? (temperOf(level, m.pack)?.fall ?? 'shy') : 'shy', gun = spot(now.loud.at)
+      // R423: where the other only went off screaming nothing lies there to come back to, and it stays.
+      const own = now.felled.pack === m.pack && pair.length === 1 && pen === null && input.shotPart === undefined ? (temperOf(level, m.pack)?.fall ?? 'shy') : 'shy', gun = spot(now.loud.at)
       if (own === 'stays') { const back = goesBackTo(level, calmed(m), endNow(pair[0]!.id), now.felled.at, gun); if (back !== null) return back }
       if (own === 'runs') { const off = fleesFrom(level, calmed(m), endNow(pair[0]!.id), gun); if (off !== null) return off }
       if (own === 'runs') { const { until: _u, ...off } = goesShy(tick, m, gun); return { ...off, knows: 'givingUp', sure: 0 } }
@@ -448,6 +452,8 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
     if (up !== null) return up
     // Where it does not come up to him from here it has had its look at him from where it stands.
     if (takes !== null) return { ...goes(at, best.a, 'letsGo'), his: { times: 0, ...m.his, met: m.his?.met ?? tick } }
+    // R423: it knows that gun in its own flesh, and goes about him where he does not see it.
+    if (careful && pen === null && distance(best.a.at, player.at) > P.gun.springsMetres) return goesShy(tick, at, you)
     say(events, m, best.a, 'bark')
     const { until: _u, stands: _s, visits: _v, guards: _g, ends: _e, leads: _l, ...rest } = at
     return { ...rest, knows: 'coming', since: tick, senser: best.a.id, sure: 1 }
@@ -811,14 +817,14 @@ export function attentionOf(m: PairMind, was: ActorAttention | undefined): Actor
 }
 
 /** Turned toward `want` by at most `degrees` a second. */
-function turned(from: number, want: number, degrees: number): number {
+export function turned(from: number, want: number, degrees: number): number {
   const off = wrap(want - from)
   const most = degrees * DEGREES * TICK_SECONDS
   return Math.abs(off) <= most ? wrap(want) + 0 : wrap(from + Math.sign(off) * most) + 0
 }
 
 /** One tick down its way at `speed`: it turns its body to the way before it walks it. */
-function down(level: BreachLevel, a: Actor, way: readonly Spot[], speed: number, turn: number, tick: Tick): { readonly a: Actor; readonly way: readonly Spot[] } {
+export function down(level: BreachLevel, a: Actor, way: readonly Spot[], speed: number, turn: number, tick: Tick): { readonly a: Actor; readonly way: readonly Spot[] } {
   let left = way
   while (left.length > 0 && distance(a.at, left[0]!) <= 0.35) left = left.slice(1)
   const to = left[0]

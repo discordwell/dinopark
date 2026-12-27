@@ -39,6 +39,8 @@ export const COASTER_TILES = {
 
 export const COASTER_HAND = {
   first: 'Its station: beside a path. R sends the train the other way.',
+  /** Over land without a ring. */
+  notOurs: { sale: 'This land is not ours. It is for sale: click its sign.', later: 'This land is not ours.' },
   shutIn: 'No train could come home here. It wants more room.',
   next: 'Point where the next piece should end. The wheel lifts it.',
   high: (m: number, kmh: number): string => `${m} m up, ${kmh} km/h`,

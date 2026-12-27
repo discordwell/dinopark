@@ -258,7 +258,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     aimKey = ''
     if (a.closes || a.station) host.play('build.station')
     host.play('line.tower', 1, { count: posts.length })
-    if (!a.closes) return
+    if (!a.closes) return host.clears(postCells(posts.at(-1)!)[0]!)
     inHand = false
     // What is added to a standing line is built by the click that ends it, as the hand has said. A new one lies whole on the
     // ground, still only drawn, until "Build it" on its card: with the money there it had been paid the moment its last station

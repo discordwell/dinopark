@@ -45,7 +45,7 @@ export function partyOffer(isle: Isle): OfferView | null {
 /** One who wants to see something: what he says, what it costs, what it pays and by when, once, as it comes; its row stays. */
 export function partyNote(isle: Isle, p: Party): string {
   const s = kindOf(isle, p), names = partyNames(isle, p)
-  return `<div class="run-card party"><div class="who">${s ? glyph({ tool: 'pen', species: s }) ?? '' : ''}<b>${esc(PARTY_FROM(p))}</b></div><p>${esc(PARTY_SAYS(p, names))}</p><p class="costs">${esc(PARTY_COSTS(p, null))}</p><p class="pays">${moneyDelta(p.paysM)}, by the night of day ${p.by}</p><div class="left"><i></i></div><button>OK</button></div>`
+  return `<div class="run-card party"><div class="who">${s ? glyph({ tool: 'pen', species: s }) ?? '' : ''}<b>${esc(PARTY_FROM(p))}</b></div><p>${esc(PARTY_SAYS(p, names))}</p><p class="costs">${esc(PARTY_COSTS(p, null))}</p><p class="pays">${moneyDelta(p.paysM)} as soon as it is so, till the night of day ${p.by}</p><div class="left"><i></i></div><button>OK</button></div>`
 }
 
 /** Its row under the purse: while it is to be done, or is promised, or is on. `at`: what a click on it leads to, the first of those it is about. */

@@ -8,7 +8,9 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { animalPriceM } from '../../core/areas/acts.ts'
 import { forSale } from '../../core/areas/bred.ts'
 import { fenceM, fitsIn, type EmptyPen } from '../../core/areas/empty.ts'
+import { signHangs } from '../../core/frontback/left.ts'
 import { livesNow } from '../../core/view/givenWords.ts'
+import { PLACE } from '../../core/view/runWords.ts'
 import { isGrown } from '../../core/areas/hatchery.ts'
 import { comesHome, fetchM } from '../../core/areas/lost.ts'
 import { fedIn } from '../../core/areas/places.ts'
@@ -91,5 +93,5 @@ export function emptyCard(isle: Isle, area: HeartId, g: EmptyPen, close: string,
     (out?.seen ? `<div class="r"><button data-lost="letter" data-id="${out.key}">${out.sent === null ? esc(LOST_SAYS.fetch(pen.name, fetchM(pen.species))) : 'The letter'}</button></div>` : '') +
     (from.length ? `<div class="sub">Somebody of ours, ${money(MOVE_IN.crateM)}</div><div class="r">${from.slice(0, 6).map((f) => `<button data-a="moveIn" data-pen="${g.id}" data-at='${JSON.stringify(f.at)}'>${esc(f.name)}${hungry(f.who.species)}</button>`).join('')}</div>` : '') +
     `<div class="sub">Somebody new</div>${kinds.map((s) => { const m = animalPriceM(isle, s), genes = forSale(isle, s); return `<button class="tile${asks(`refill:${g.id}:${s}`) ? ' on' : ''}" data-a="refill" data-asks="refill:${g.id}:${s}" data-much="${m}" data-pen="${g.id}" data-kind="${s}" ${m > isle.cashM ? unpaid(m) : ''}><div class="ic">${animalHead(s, bornCoat(genes) ?? null, genes)}</div><span>${asks(`refill:${g.id}:${s}`) ? SURE(money(m)) : esc(animalName(s))}${hungry(s)}</span><span class="pr n">$${m}M</span></button>` }).join('')}` +
-    `<div class="r"><button data-a="pullDown" data-id="${g.id}">Take the pen down${back ? ` +${money(back)}` : ''}</button></div>`
+    `<div class="r">${to ? `<button data-a="placeSign" data-id="${g.id}" data-up="${signHangs(g) ? '' : '1'}">${esc(signHangs(g) ? PLACE.signDown : PLACE.signUp)}</button>` : ''}<button data-a="pullDown" data-id="${g.id}">Take the pen down${back ? ` +${money(back)}` : ''}</button></div>`
 }
