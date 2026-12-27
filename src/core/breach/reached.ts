@@ -175,7 +175,7 @@ function about(level: BreachLevel, b: BreachState, fell: PlayerState, killer: Pa
   if (round !== undefined && round.pen === undefined && fell.underground === null && pair.length > 0) {
     const d = distance(fell.at, you), way = scale(sub(fell.at, you), 1 / Math.max(1e-6, d)), side = { x: -way.z, z: way.x }
     const spots = pair.map((a, i): Spot | null => {
-      const p = add(add(you, scale(way, Math.max(d, R.off))), scale(side, i === 0 ? 1.5 : -1.5)), at = openNear(level, fitOf(a.kind), { ...p, y: groundAt(level, p) }, 9)
+      const p = add(add(you, scale(way, Math.max(d + R.past, R.off))), scale(side, i === 0 ? 1.5 : -1.5)), at = openNear(level, fitOf(a.kind), { ...p, y: groundAt(level, p) }, 9)
       return at === null || distance(at, you) < R.off - 8 ? null : at
     })
     if (spots.every((s) => s !== null)) {

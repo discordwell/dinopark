@@ -309,9 +309,10 @@ export const REACHED = {
   stands: [6, 5, 7, 4, 3],
   rounds: 6,
   /**
-   * Those that killed him look for him where he fell, no nearer to where he wakes than `off`, and half sure of him already (`sure`). What walks a round is `clear` metres off or as far as its round goes;
+   * Those that killed him come from `past` metres beyond where he fell to look for him there, no nearer to where he wakes than `off`, and half sure of him already (`sure`). What walks a round is `clear` metres off or as far as its round goes;
    * with a hunter nearer than `tooNear` a place is none to wake at.
    */
+  past: 10,
   off: 42,
   sure: 0.45,
   clear: 45,
