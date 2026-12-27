@@ -50,7 +50,9 @@ try {
   const toHour = (hour: number, dawn: boolean): Promise<void> => page.evaluate(([to, day, next]) => { const g = (window as unknown as Page).__areas, t = g.run().tick, at = Math.floor(t / day!) * day! + to! + (next ? day! : 0); for (let i = 0; i < 40 && g.run().tick < at; i++) { g.answer(); g.skip(at - g.run().tick) } }, [tickAt(hour), DAY_TICKS, dawn ? 1 : 0])
 
   await set({ cashM: 400, planes: 2 })
-  if (await wait('.run-offer', 150)) {
+  await page.evaluate(() => (window as unknown as Page).__areas.enter('landing'))
+  // What the nurse has to say comes first, each half a day after the last (core/areas/pace.ts).
+  if (await wait('.run-offer', 600)) {
     console.log(`He asks: ${await text('.run-offer')}`)
     await shot('1-asks')
     await press('.run-offer [data-do="yes"]')
@@ -113,7 +115,7 @@ try {
   await shot('10-names')
   const names = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .chips .area.mine')].map((e) => {
     const b = e.querySelector('.nm')!.getBoundingClientRect(), id = e.dataset.v
-    const at = [0.1, 0.5, 0.9].flatMap((x) => [0.08, 0.35, 0.65, 0.92, 1.03].map((y) => document.elementFromPoint(b.left + b.width * x, b.top + b.height * y)?.closest<HTMLElement>('[data-a]')?.dataset))
+    const at = [0.05, 0.5, 0.95].flatMap((x) => [0.06, 0.3, 0.5, 0.7, 0.94].map((y) => document.elementFromPoint(b.left + b.width * x, b.top + b.height * y)?.closest<HTMLElement>('[data-a]')?.dataset))
     return { id, bottom: Math.round(b.bottom), rows: Math.round(((e.querySelector('.ours') as HTMLElement | null)?.offsetHeight ?? 0) / 26), miss: at.filter((d) => d?.a !== 'enter' || d.v !== id).length }
   }))
   console.log(`Names: ${JSON.stringify(names)}`)
