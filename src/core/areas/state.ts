@@ -20,6 +20,7 @@ import type { Furnished } from '../frontback/packing.ts'
 import type { Attention, Cast, Drawing, FbPark, FbPiece, Had, PenLook, Turn } from '../frontback/park.ts'
 import type { Hold, Offer, Talk } from '../running/state.ts'
 import type { EscapeResult } from '../control/result.ts'
+import type { Crew } from './crew.ts'
 import type { Deed, DeedKind } from './deeds.ts'
 import type { Home } from './homes.ts'
 import type { OwnDay } from './ownDay.ts'
@@ -317,6 +318,8 @@ export interface Isle {
   readonly parties?: readonly PartyOutcome[]
   /** Where one of the men fell on a road between two areas (R394), metres of the island. */
   readonly fell?: readonly { readonly name: string; readonly x: number; readonly z: number }[]
+  /** The men who came home with him from the night, and those who did not (crew.ts, R408). Absent: no night yet, or one from before it was kept. */
+  readonly crew?: Crew
   /** What happened with him in it, for whoever was there (deeds.ts, R399); and of what one of them has spoken. */
   readonly deeds?: readonly Deed[]
   readonly seenWhy?: readonly DeedKind[]

@@ -1,10 +1,10 @@
 import { Cut, arc, define, instance, gold, paper, ink, green, lettering, tile, type V } from '../kit.ts'
-import { readName, round } from '../signs.ts'
+import { readWreath, round } from '../signs.ts'
 
 // A florist's easel, turned towards the walk. A black bow below a ring
 // of daisies. The name is pinned to the ribbon, low among the stems.
 export default define('prop.wreath', (press, variant) => {
-  const name = readName(Math.abs(variant))
+  const name = readWreath(variant)
   const m = new Cut(press)
   // Two votives in ruby glass beside the easel.
   for (const [x, h] of [

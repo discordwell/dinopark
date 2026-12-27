@@ -32,6 +32,12 @@ function gate(m: Cut, name: string): void {
   }
   m.box('#6d8288', 0, 15.2, 0, 29, 1.4, 2)
   m.box('#123849', 0, 18.4, 0, 27, 5, 0.9)
+  // The street behind it goes to the first houses between two walls, and the lamp is the one that burns there at night (far-8, D277: "no letters, no walled street, no lamp").
+  for (const s of [-1, 1]) { m.box('#d8c9a4', s * 15.5, 2.6, 17, 1.6, 5.2, 31); m.box('#b9a67e', s * 15.5, 5.4, 17, 2.4, 0.7, 31.6) }
+  m.box('#123849', -10.5, 8, 8, 0.9, 16, 0.9)
+  m.box('#123849', -8.6, 15.6, 8, 4.6, 0.7, 0.7)
+  m.box('#ffdf7e', -6.8, 14.2, 8, 2.2, 2.2, 2.2)
+  m.box('#123849', -6.8, 15.5, 8, 2.9, 0.6, 2.9)
   const wide = Math.min(24, name.length * 2.7)
   for (const turn of [0, Math.PI]) m.at([0, 0, 0], turn, () => lettering(m, name, 0, 18.4, 0.55, wide, 3.4))
 }

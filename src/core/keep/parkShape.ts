@@ -35,6 +35,7 @@ const plated = thing<Exclude<Cast, number>>({ cast: num, plate: str })
 /** A statue on its way: a number, or with its plate. */
 export const cast: Shape<Cast> = { is: `number or ${plated.is}`, read: (raw, on) => (typeof raw === 'number' ? num.read(raw, on) : plated.read(raw, on)), write: (v) => (typeof v === 'number' ? v : plated.write(v)) }
 const pen = thing<FbPen>({
+  thatNight: maybe(thing<NonNullable<FbPen['thatNight']>>({ day: num, out: flag, met: flag, held: flag, struck: flag })),
   id: num, species, corner: num, turn, fence, name: str, named: flag, tower: maybe(oneOf(3, 5)), coat: maybe(str), genes: maybe(genes), who: maybe(num), breed: notKept, zoo: flag,
   look: maybe(penLook), casts: maybe(list(cast)), wood: maybe(num), had: maybe(list(had)), stands: maybe(num), knows: flag,
 })

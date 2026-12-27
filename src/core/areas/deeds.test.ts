@@ -101,7 +101,7 @@ describe('what he does in a night', () => {
   const start: Journey = { areas: [area.id], owns: [area.id], seen: [area.id], done: [], leg: { kind: 'area', area: area.id }, before: 0, past: [] } as unknown as Journey
   const tick = (j: Journey, cell: number, more: { armed?: boolean; frames?: number; shot?: boolean; below?: boolean } = {}): Journey => {
     const b = { tick: 9, armed: more.armed !== false, player: { at: at(cell), underground: more.below ? {} : null }, actors: more.frames === undefined ? [] : [{ pen: more.frames, framed: { at: 9, seconds: STRIKE_WARNING.framedSeconds } }] } as unknown as BreachState
-    return doneBy(j, stoodBefore(j, b), { animals: [] }, b, more.shot ? [{ kind: 'shot' } as unknown as GameEvent] : [])
+    return doneBy(j, stoodBefore(j, b), { animals: [], packs: [] }, b, more.shot ? [{ kind: 'shot' } as unknown as GameEvent] : [])
   }
   it('is the squares he went over above ground, each once, and whom he faced with a loaded gun and did not fire at', () => {
     let j = tick(tick(tick(tick(start, 40), 40), 41), 42, { below: true })

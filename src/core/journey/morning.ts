@@ -37,7 +37,7 @@ export function morningsOf(isle: Pick<Isle, 'areas'>, journey: Journey, card: En
     .map((f) => ({ name: f.name, building: -1, ...((at) => (at ? { road: at } : {}))(journey.fell?.find((x) => x.name === f.name)?.at), ...(f.fate === 'culled' && f.shown === false ? { cut: true as const } : {}) }))
   return journey.past.map((p, i): AreaMorning => ({
     area: p.area,
-    report: { ending: card.ending, broken: p.broken, dead: p.dead, ...(p.seen ? { seen: p.seen } : {}), fallen: [...(i === 0 ? first : []), ...p.fallen.map((f) => ({ name: f.name, building: nearest(isle, p.area, f.at) }))], ...(p.knows === undefined ? {} : { knows: p.knows }), ...((did) => (did.length === 0 ? {} : { did }))((journey.did ?? []).filter((d) => d.area === p.area).map((d) => d.what)) },
+    report: { ending: card.ending, broken: p.broken, dead: p.dead, ...(p.seen ? { seen: p.seen } : {}), ...(p.held ? { held: p.held } : {}), ...(p.struck ? { struck: p.struck } : {}), fallen: [...(i === 0 ? first : []), ...p.fallen.map((f) => ({ name: f.name, building: nearest(isle, p.area, f.at) }))], ...(p.knows === undefined ? {} : { knows: p.knows }), ...((did) => (did.length === 0 ? {} : { did }))((journey.did ?? []).filter((d) => d.area === p.area).map((d) => d.what)) },
   }))
 }
 

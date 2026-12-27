@@ -19,7 +19,13 @@ const NEAR = 190, FIRST = 1.6, STAYS = 8
 const FAR = 240
 
 /** Where one of the park's own may stand: where guests do, and on the keepers' lanes, where they do not (a bench with nothing but lanes about it had nobody, looked at 2026-12-27). */
-const stands = (site: FbPark, x: number, z: number): boolean => { const c = cellOf(Math.floor(x / M), Math.floor(z / M)); return standsOpen(site, x, z) || (c >= 0 && site.kind[c] === KIND.lane) }
+export const stands = (site: FbPark, x: number, z: number): boolean => { const c = cellOf(Math.floor(x / M), Math.floor(z / M)); return standsOpen(site, x, z) || (c >= 0 && site.kind[c] === KIND.lane) }
+
+/** A place beside a thing, to stand at it: the nearest first. Null: there is none. */
+export function besideIt(site: FbPark, at: { readonly x: number; readonly z: number }): { readonly x: number; readonly z: number } | null {
+  for (const out of OUT) for (const [dx, dz] of SIDES) { const k = out / Math.hypot(dx, dz), x = at.x + dx * k, z = at.z + dz * k; if (stands(site, x, z)) return { x, z } }
+  return null
+}
 
 export interface Now {
   /** Who would stand in the area in view; null for nobody, or where no area is in view from near. */
@@ -39,6 +45,8 @@ export interface WhoWasThere {
   frame(now: Now, seconds: number): { readonly text: string; readonly at: { readonly x: number; readonly z: number } } | null
   /** He is about to speak, or speaks: whoever has a line waits with it. On an island where something is said all day he had never come to a word (looked at, 2026-12-26). */
   floor(): boolean
+  /** The man of the night who stands there now, by his name: he is not at his post meanwhile (crewWalk.ts). */
+  man(): string | null
   views(half: number, time: number): readonly EntityView[]
 }
 
@@ -48,6 +56,7 @@ export function createWhoWasThere(said: (what: DeedKind) => void): WhoWasThere {
   const keyOf = (s: SeenWhy): string => `${s.deed.what}:${s.area}:${s.at.x}:${s.at.z}`
   return {
     floor: () => here !== null && !over && stood >= FIRST,
+    man() { const w = here && whoRemembers(here.seen); return w?.as === 'man' ? w.name : null },
     frame({ seen, site, half, free, quiet, on }, seconds) {
       if (here) {
         const there = seen !== null && keyOf(seen) === here.key, sees = site !== null && half <= FAR && on(here.x, here.z)
@@ -56,11 +65,8 @@ export function createWhoWasThere(said: (what: DeedKind) => void): WhoWasThere {
         else if (!there && !over) here = null
       }
       if (!here && seen && site && (half > FAR || !on(seen.at.x, seen.at.z))) {
-        for (const out of OUT) for (const [dx, dz] of SIDES) {
-          const k = out / Math.hypot(dx, dz), x = seen.at.x + dx * k, z = seen.at.z + dz * k
-          if (here || !stands(site, x, z)) continue
-          here = { seen, key: keyOf(seen), x, z, facing: Math.atan2(seen.at.x - x, seen.at.z - z) }
-        }
+        const p = besideIt(site, seen.at)
+        if (p) here = { seen, key: keyOf(seen), ...p, facing: Math.atan2(seen.at.x - p.x, seen.at.z - p.z) }
         stood = spoke = 0
         over = false
       }
