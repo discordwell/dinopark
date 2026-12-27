@@ -77,7 +77,7 @@ export const TOLD = { led: { share: 0.12, months: 2 }, clean: { share: 0.05, mon
 export const MANEATER = {
   putDownAfter: 2,
   /** Those who come for nothing else while one lives: so many more visitors, who pay so many times the price, whom the weight does not keep away; for each further Maneater half as many again of the one before. */
-  thrill: { more: 0.05, pays: 3, next: 0.5 },
+  thrill: { more: 0.03, pays: 3, next: 0.5 },
   /** At its rail as it gets out, so many of them stand; they run only once it is this near, and go so many seconds after the others when they are sent. */
   rail: { stand: 7, seesM: 16, lateSeconds: 5 },
 } as const
