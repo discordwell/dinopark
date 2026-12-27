@@ -1,6 +1,9 @@
 /** What is seen of the children at what he set for them (R439): on the seat and not beside it, and nothing goes to and fro with nobody on it. */
 import { beforeAll, expect, it } from 'vitest'
-import { gardenPiece } from '../../assets/looks/brochure/garden/index.ts'
+import { Box3, Vector3, type Object3D } from 'three'
+import personGuest from '../../assets/looks/brochure/assets/person.guest.ts'
+import { gardenAssets, gardenPiece } from '../../assets/looks/brochure/garden/index.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
 import type { PlayKind } from '../../core/data/scenery.ts'
 import { act } from '../../core/frontback/actions.ts'
 import { cellOf, newFbPark, penEnds, type FbPark, type FbPiece } from '../../core/frontback/park.ts'
@@ -80,6 +83,18 @@ it('a see-saw goes with two on it; one alone sits at its low end and waits', () 
   expect(Math.max(...seen)).toBeGreaterThan(0.2)
   expect(Math.min(...seen)).toBeLessThan(-0.2)
   expect([...stays]).toEqual([-0.27])
+})
+
+it('is as large as it is listed, by day and by night, and a guest sits the same whatever he did before', () => {
+  const defs = gardenAssets(new Map()).filter((d) => /swing|seesaw|sandpit|coats/.test(d.name)), size = new Vector3(), corner = (g: Object3D): readonly number[] => { g.updateMatrixWorld(true); const out: number[] = []; g.traverse((o) => out.push(...o.matrixWorld.elements)); return out }
+  expect(defs).toHaveLength(6)
+  for (const look of ['builder', 'breach'] as const) for (const d of defs) {
+    const box = new Box3().setFromObject(d.make(32, look).root, true)
+    box.getSize(size).toArray().forEach((v, i) => expect(v, `${d.name} ${look} ${i}`).toBeLessThanOrEqual(assetSpec(d.name).size[i]! + 0.005))
+    if (/swing$|seesaw$|sandpit$/.test(d.name)) expect(Math.abs(box.min.y), d.name).toBeLessThan(0.3)
+  }
+  const guest = personGuest.make(3, 'builder')
+  for (const clip of ['sit', 'hold'] as const) { guest.setPose(clip, 0.7); const was = corner(guest.root); guest.setPose('flee', 0.2); guest.setPose('panic', 0.3); guest.setPose(clip, 0.7); expect(corner(guest.root)).toEqual(was) }
 })
 
 it('has the child on it in a full zoo too, where a party is drawn as one figure', () => {
