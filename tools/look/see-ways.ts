@@ -3,6 +3,7 @@
 //   node tools/look/see-ways.ts KEPT.json.gz OUT [--ways=was,now,game,NAME] [--was=KEPT.json.gz] [--from=FOLDER] [--only=NAME,NAME] [--scale=2] [--clock=SECONDS] [--rows] [--watch]
 // `now`: the pass as it was kept; `game`: with this checkout's `dark`; `was`: the same places as another checkout kept them (--was); any other: with FOLDER/NAME.glsl, which holds `vec3 dark(vec3 c, Here h)`.
 // Writes OUT/NAME-WAY.png and OUT/NAME.png, all ways of a place on one sheet; --rows: OUT/sheet-WAY.png, all places of a way on one.
+// --hangs: also what hangs in the air: all that is seen before the sky and touches neither the ground nor anything that does, six points and more of it and plainly told from what is behind it.
 // --watch: stays, and draws a way again whenever its file changes; what it says goes to OUT/told-WAY.txt too, the last line `done` and the hour.
 // The numbers (lightness is CIE L*, 0 black to 100 white; five apart is plainly seen):
 //   mean     of all points, 0 to 255, and how many of a hundred are under 32
@@ -159,6 +160,34 @@ function placesOf(v: View): { readonly far: Float32Array; readonly kind: Uint8Ar
 }
 
 const placed = new Map<string, ReturnType<typeof placesOf>>()
+/** What is drawn before the sky with nothing under it: its box in the picture, how many points, how far, how plain. */
+function hangs(v: View, seen: Uint8Array): string[] {
+  if (!placed.has(v.name)) placed.set(v.name, placesOf(v))
+  const { width: W, height: H } = v.kept, { far, kind, burns } = placed.get(v.name)!, of = new Int32Array(W * H).fill(-1), out: string[] = []
+  const light = (i: number): number => lightness(seen[i * 4]!, seen[i * 4 + 1]!, seen[i * 4 + 2]!)
+  for (let s = 0; s < W * H; s++) {
+    if (of[s] !== -1 || far[s] === 999 || burns[s] === 1) continue
+    const all = [s], sky: number[] = []
+    let stands = false
+    of[s] = s
+    for (let n = 0; n < all.length; n++) {
+      const i = all[n]!, x = i % W, j = Math.floor(i / W)
+      // The lowest rows are his own ground; at the sides a thing may stand on what is out of the picture.
+      if (kind[i]! > 0 || j < 3 || x === 0 || x === W - 1) stands = true
+      for (const [dx, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const) {
+        const q = (j + dj) * W + x + dx
+        if (x + dx < 0 || x + dx >= W || j + dj < 0 || j + dj >= H || of[q] !== -1) continue
+        if (far[q] === 999) { sky.push(q); continue }
+        if (burns[q] === 1) { stands = true; continue }
+        of[q] = s; all.push(q)
+      }
+    }
+    if (stands || all.length < 6 || sky.length === 0) continue
+    const told = middle(sky.map(light)) - middle(all.map(light)), xs = all.map((i) => i % W), js = all.map((i) => H - 1 - Math.floor(i / W))
+    if (Math.abs(told) >= PLAIN) out.push(`${v.name}: ${all.length} points at ${Math.min(...xs)}-${Math.max(...xs)},${Math.min(...js)}-${Math.max(...js)}, ${middle(all.map((i) => far[i]!)).toFixed(0)} m, ${told.toFixed(0)} ${told > 0 ? 'darker' : 'lighter'}`)
+  }
+  return out
+}
 function told(v: View, seen: Uint8Array): Record<string, number> {
   if (!placed.has(v.name)) placed.set(v.name, placesOf(v))
   const { width: W, height: H } = v.kept, { far, kind, body, burns } = placed.get(v.name)!, light = new Float32Array(W * H)
@@ -224,6 +253,7 @@ async function draw(way: string): Promise<void> {
     const at = rows.findIndex((r) => r.way === way && r.name === v.name)
     if (at >= 0) rows.splice(at, 1)
     rows.push({ way, name: v.name, told: told(v, seen) })
+    if (flags.has('hangs')) for (const line of hangs(v, seen)) console.log(`${way} hangs in the air, ${line}`)
   }
   if (flags.has('rows')) execFileSync('magick', ['montage', ...shown.map((v) => join(out, `${v.name}-${way}.png`)), '-tile', '3x', '-filter', 'point', '-geometry', `${shown[0]!.kept.width}x${shown[0]!.kept.height}+3+3`, '-background', '#303030', join(out, `sheet-${way}.png`)], { stdio: 'ignore' })
 }

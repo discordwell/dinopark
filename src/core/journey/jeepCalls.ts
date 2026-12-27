@@ -13,6 +13,7 @@ import { JEEP } from '../data/journey.ts'
 import * as exact from '../geom/exactMath.ts'
 import { inAJeep } from './jeep.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { isLone } from '../breach/animals/lonely.ts'
 import { roundOf } from '../breach/animals/prowlRounds.ts'
 import { topAt } from '../ground/world.ts'
 import { add, distance, scale, type Spot, type Vec2 } from '../geom/vec2.ts'
@@ -37,6 +38,8 @@ export interface Motor {
   readonly fork?: number
   /** Who has drawn in to his window. */
   readonly sill?: ActorId
+  /** R418: it is not the first he drives tonight (journey/carScenes.ts): nothing takes it up, nor comes to where it stands. Whoever was at him as he got in falls back from it. */
+  readonly quiet?: true
 }
 
 /** R375: whether one that ran with it `since` then has run itself out: no more of it than for so long, and over its last stretch two pairs come on all the same, to where he gets down. */
@@ -61,7 +64,8 @@ export const byMotor = (m: Pick<PairMind, 'knows' | 'follows'>): boolean => m.kn
 export function followMotor(level: BreachLevel, tick: Tick, motor: Motor | undefined, minds: readonly PairMind[], pairs: Pairs, eyes: ReadonlySet<number>, you: Vec2, onFoot: boolean, inLight: boolean, search: (m: PairMind, at: Spot, pair: readonly Actor[]) => PairMind, events: BreachEvent[]): readonly PairMind[] {
   if (motor === undefined && !minds.some(byMotor)) return minds
   const say = (m: PairMind, what: Extract<BreachEvent, { kind: 'prowl' }>['what'], a = pairs.get(m.pack)?.[0]): void => { if (a !== undefined) events.push({ kind: 'prowl', pack: m.pack, actor: a.id, at: a.at, what }) }
-  const free = (m: PairMind): boolean => roundOf(level, m.pack)?.pen === undefined && (pairs.get(m.pack)?.length ?? 0) > 0 && !pairs.get(m.pack)!.some((a) => a.busy !== undefined || (a.standoff ?? 0) < 0)
+  // R418: one alone runs with no car: it waits for the other.
+  const free = (m: PairMind): boolean => !isLone(level, m.pack) && roundOf(level, m.pack)?.pen === undefined && (pairs.get(m.pack)?.length ?? 0) > 0 && !pairs.get(m.pack)!.some((a) => a.busy !== undefined || (a.standoff ?? 0) < 0)
   const spot = (p: Vec2): Spot => ({ x: p.x, z: p.z, y: topAt(level, p) })
   const goes = motor !== undefined && motor.dead === undefined
   // "Hide fairly quickly once you get out": for so long after it stops it is the jeep they look at, its lamps in their eyes, and nobody who gets down from it unless he walks into them.
@@ -80,11 +84,11 @@ export function followMotor(level: BreachLevel, tick: Tick, motor: Motor | undef
     if (onFoot && m.sure >= 1 - 1e-9) { const seer = pair.find((a) => eyes.has(a.id) && (dazzled ? distance(a.at, you) <= JEEP.smash.bumps : inLight || distance(a.at, you) <= JEEP.smash.sees)); if (seer !== undefined) { say(m, 'bark', seer); return { ...lets(m, 'coming'), senser: seer.id, sure: 1 } } }
     const k = m.follows!.rank ?? 0
     // It is dark and still at last: the first of them looks about for whoever was in it, back along the way it came, and the rest go home.
-    if (motor.struck >= JEEP.smash.blows) { if (k === 0) return search(lets(m, 'searching'), spot(add(motor.at, scale(motor.ahead, -JEEP.smash.back))), pair); say(m, 'givesUp'); return lets(m, 'givingUp') }
+    if (motor.struck >= JEEP.smash.blows || (motor.quiet === true && motor.dead !== undefined)) { if (k === 0) return search(lets(m, 'searching'), spot(add(motor.at, scale(motor.ahead, -JEEP.smash.back))), pair); say(m, 'givesUp'); return lets(m, 'givingUp') }
     const side = { x: -motor.ahead.z, z: motor.ahead.x }, gap = near(pair, motor.at)
     if (goes) {
       // It is near its end, or a large one is in the way: they hang back, and lose it by degrees.
-      const ran = ((tick as number) - (m.since as number)) / TICK_HZ, drawnIn = motor.sill !== undefined && pair.some((a) => a.id === motor.sill), back = (ran > J.seconds && !drawnIn) || motor.left < J.last || motor.held === true
+      const ran = ((tick as number) - (m.since as number)) / TICK_HZ, drawnIn = motor.sill !== undefined && pair.some((a) => a.id === motor.sill), back = motor.quiet === true || (ran > J.seconds && !drawnIn) || motor.left < J.last || motor.held === true
       // R375: one that is ahead of it on its last stretch stands and looks into its lamps, and not where he will get down: there one stood three metres off in the dark, and he ran into its teeth.
       const first = pair[0], on = first === undefined ? 0 : (first.at.x - motor.at.x) * motor.ahead.x + (first.at.z - motor.at.z) * motor.ahead.z
       if (first !== undefined && motor.left < J.last && (m.follows!.waits !== undefined || on > 4)) return { ...m, follows: { line: MOTOR_LINE, rank: k, at: spot(motor.at), waits: m.follows!.waits ?? spot(clearOf(stopOf(motor), first.at)) } }
@@ -101,7 +105,7 @@ export function followMotor(level: BreachLevel, tick: Tick, motor: Motor | undef
   })
   // Where none came on with it to its end, one that was left behind comes up the road to it once it has its breath.
   const alone = motor?.dead !== undefined && !next.some(byMotor)
-  if (motor === undefined || (motor.dead ?? 0) > (alone ? JEEP.smash.late : 6) || motor.struck > 0) return next
+  if (motor === undefined || motor.quiet === true || (motor.dead ?? 0) > (alone ? JEEP.smash.late : 6) || motor.struck > 0) return next
   // Who hears it and is free comes too, the nearest first.
   const calm = (m: PairMind): boolean => (m.knows === 'unaware' || m.knows === 'curious' || m.knows === 'searching' || m.knows === 'givingUp') && free(m)
   // Those that have run themselves out are with it no more: others take it up from there (far-4, 1494 to 1541: "forty seconds in which nothing can happen").

@@ -70,7 +70,10 @@ function liftLook(isle: Pick<Cuttable, 'areas' | 'bred'>, hall: HeartId): LiftLo
 /** The journey with what the night knows of the opening's animal, which has the last road (R335), as soon as the leg it is on has one. */
 function remembering(act: BreachAct): Journey {
   const { level } = act, met = metOnRoad(level, act.breach), before = act.journey!, was: Journey = met.length === 0 ? before : { ...before, met: [...new Set([...(before.met ?? []), ...met])] }
-  const j: Journey = was.crossed !== true && act.breach.jeeps?.some((n) => n.met?.actor != null) === true ? { ...was, crossed: true } : was
+  // R418: the car of this road is one of the night's once its motor has run, and one has died under his hand.
+  const { jeeps } = act.breach, drove = jeeps?.some((n) => n.road !== undefined) === true ? 1 : 0, died = jeeps?.some((n) => n.dead === undefined ? n.flat !== undefined || n.has === true : n.has === true) === true
+  const had: Journey = drove === 0 && !died ? was : { ...was, cars: { drove: (was.cars?.drove ?? 0) + drove, ...(died || was.cars?.died === true ? { died: true as const } : {}) } }
+  const j: Journey = had.crossed !== true && jeeps?.some((n) => n.met?.actor != null) === true ? { ...had, crossed: true } : had
   if (j.big !== undefined || level.road !== undefined || level.bigOne === undefined) return j
   const { species, coat, genes } = level.animals.find((a) => a.pen === level.bigOne!.pen) ?? { ...level.bigOne, coat: undefined, genes: undefined }
   return { ...j, big: { species, ...(coat === undefined ? {} : { coat }), ...(genes === undefined ? {} : { genes }) } }
@@ -157,6 +160,7 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   const { fireHeld: _h, stoppedMetres: _s, feet: _f, fell: _l, landed: _d, shoved: _v, brink: _b, lip: _e, up: _u, stoop: _p, ...body } = was.player
   const player = { ...body, at, yaw: inAt.yaw, pitch: 0, stance: 'walk' as const, underground: null, inside: null, cooldown: 0 }
   const { armed, rounds, withYou, dead, reloads, grabSeen, longerWindow, lostNights, hurt, hurtTold, flares, hands, mapNight, rooms } = was
+  const lids = rooms?.lids?.had ?? last.journey!.lids
   const jokes = jokesTold(was, last.journey!.jokes), told = rooms?.first ?? last.journey!.told, met = rooms?.below === undefined ? last.journey!.below : { met: rooms.below.met, stood: rooms.below.stood, ...(rooms.below.rode === undefined ? {} : { rode: rooms.below.rode }), ...(rooms.below.pushes === undefined ? {} : { pushes: rooms.below.pushes }) }
   // What his hand last took is in the coat by now: with the old clock's time on it the hand would hold it up till the end of the night.
   const { took: _k, nearly: _n, ...rest } = hands ?? ({} as Partial<HandsState>), held = { ...rest, ...(rest.fills === undefined ? {} : { fills: { ...rest.fills, from: 0 } }), ...(rest.lamp === undefined ? {} : { lamp: moved(rest.lamp, ['at'], by) }) }
@@ -171,19 +175,19 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
     // R413: what has been said of theirs is said; what one of them was about to say of an animal he has left behind is not said any more.
     ...(was.theirs === undefined ? {} : { theirs: { said: was.theirs.said, ...(was.theirs.last === undefined ? {} : { last: tickOf(was.theirs.last - by) }) } }),
     // R389: who knocked has been found, and one thing has stopped as he came: neither is again.
-    ...(was.pipe === undefined ? {} : { pipe: { ...moved(was.pipe, ['at'], by), away: true as const } }), ...(was.stopped === undefined ? {} : { stopped: -1 }),
+    ...(was.pipe === undefined ? {} : { pipe: { ...moved(was.pipe, ['at'], by), away: true as const } }), ...(was.stopped === undefined ? {} : { stopped: -1 }), ...(was.moon === undefined ? {} : { moon: { ...was.moon, from: -1 } }),
     ...(hurt === undefined ? {} : { hurt: moved(hurt, ['at', 'mindedAt'], by) }), ...(hurtTold === undefined ? {} : { hurtTold: tickOf(hurtTold - by) }), ...(flares === undefined ? {} : { flares }),
     ...(hands === undefined ? {} : { hands: { ...moved(held as HandsState, ['shotAt', 'fellAt'], by), taken: [], tried: kindsTried(hands), raised: 0, steady: 0, hammer: 0, open: 0, looked: 0 } }),
     ...(mapNight === undefined ? {} : { mapNight: nightCarried(mapNight, fresh.breach.mapNight!, by, level) }),
   }
   const b: BreachState = {
     ...fresh.breach, ...him, phase: 'crossing', opening: null, tick: tickOf(0), map: { raisedSeconds: (was.map?.raisedSeconds ?? 0) > 0 ? TICK_SECONDS : 0, circle: null, notes: [], ...(was.map?.heldOnce === true ? { heldOnce: true as const } : {}) }, doorSince: null,
-    ...(fresh.breach.rooms === undefined ? {} : { rooms: { ...fresh.breach.rooms, ...(told === undefined ? {} : { first: told }), ...(jokes.length === 0 ? {} : { jokes: jokesOver(jokes) }), ...(met === undefined ? {} : { below: { ...met, things: [] } }) } }),
+    ...(fresh.breach.rooms === undefined ? {} : { rooms: { ...fresh.breach.rooms, ...(told === undefined ? {} : { first: told }), ...(jokes.length === 0 ? {} : { jokes: jokesOver(jokes) }), ...(met === undefined ? {} : { below: { ...met, things: [] } }), ...(lids === undefined ? {} : { lids: { had: lids } }) } }),
   }
   const snapshot: BreachSnapshot = snapshotOf(b)
   const arrived = { snapshot, gun: b.mapNight!.gun, hands: b.hands!, ...(b.mapNight!.holstered === undefined ? {} : { holstered: b.mapNight!.holstered }) }
   const { through: _t, ...gone } = remembering(last)
-  const journey: Journey = { ...gone, ...(told === undefined ? {} : { told }), ...(jokes.length === 0 ? {} : { jokes }), ...(met === undefined ? {} : { below: met }), seen: fresh.journey!.seen, leg: fresh.journey!.leg, before: tickOf((gone.before as number) + by) as Tick }
+  const journey: Journey = { ...gone, ...(told === undefined ? {} : { told }), ...(jokes.length === 0 ? {} : { jokes }), ...(met === undefined ? {} : { below: met }), ...(lids === undefined ? {} : { lids }), seen: fresh.journey!.seen, leg: fresh.journey!.leg, before: tickOf((gone.before as number) + by) as Tick }
   return { ...fresh, journey, breach: { ...b, save: { at: 'door', snapshot }, arrived } }
 }
 

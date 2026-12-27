@@ -15,7 +15,7 @@ const LEFT = 10
 export function chestThings(level: BreachLevel, b: BreachState, room: ZoneRoom, zone: number, key: string, floor: number): EntityView[] {
   const chest = chestOf(room)
   if (chest === undefined) return []
-  const facing = exact.atan2(chest.front.x, chest.front.z), opened = b.rooms!.zones[zone]!.opened ?? [], holds = holdsOf(level, room)
+  const facing = exact.atan2(chest.front.x, chest.front.z), opened = b.rooms!.zones[zone]!.opened ?? [], holds = holdsOf(level, room, b)
   return CHEST.opens.flatMap((part, i): EntityView[] => {
     const o = opened.find((x) => x.which === i), share = o === undefined ? 0 : Math.min(1, (b.tick - o.at) / TICK_HZ / CHEST.seconds[part.what]), has = holds[i]!
     const moves = entity(`${key}:chest:${i}`, 'keeper.chest', v3(chest.at.x, floor, chest.at.z), { facing, variant: 1 + i, clip: 'open', clipTime: share })

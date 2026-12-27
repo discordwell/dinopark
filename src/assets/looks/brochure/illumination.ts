@@ -2,6 +2,11 @@ import { tile, type V } from './ink.ts'
 import { FAR_GROUND, LAWN_SHEEN, NIGHT_PRINT as print } from '../../../core/data/look.ts'
 
 export const lampSlots = 16
+/**
+ * What a thing says of itself in the frame's fourth number, which no eye sees, to the last pass (game/horror/dark.ts); 1 else. `shines`: a letter that burns, and by how much more than that it gives way to another, to `gone`.
+ * `far`: it stands past the last of what is drawn and is only drawn at its edge; and by how much more than that the air has it already, to `lost`. `lives`: a body. A drop of rain before any of them takes a little of it.
+ */
+export const SAYS = { shines: 0.5, gone: 0.9, far: 0.905, lost: 0.935, lives: 0.95 } as const
 export const nightDefaults = {
   /** The fog closes radially from `near` to `far` metres into the black, where a low bank of mist (`bank` at the horizon, thinning by `sharpness` above and below `at`) is all that shows. */
   fog: { near: 10, far: 34, bank: .246, sharpness: 3.84, at: .042, colour: [0, 0, 0] as Readonly<V> },

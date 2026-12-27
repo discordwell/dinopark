@@ -49,7 +49,7 @@ export interface Packing {
 export const isDressed = (p: Pick<FbPen, 'look'>): boolean => p.look !== undefined && (p.look.fence > 0 || p.look.ground > 0 || p.look.plants > 0 || p.look.sign > 0 || p.look.walk !== undefined)
 
 /** A piece as it is on the way to another ground: nobody's there yet, and what it shows happened elsewhere. */
-function goesAlong({ of, ...p }: FbPiece): FbPiece {
+function goesAlong({ of, plated: _, ...p }: FbPiece): FbPiece {
   if (!of) return { ...p, came: true }
   const { moment, ...who } = of, { at: _at, ...told } = moment ?? {}
   return { ...p, came: true, of: { ...who, pen: -1, ...(moment ? { moment: told as Moment } : {}) } }

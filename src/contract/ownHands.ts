@@ -17,7 +17,7 @@ export type Chamber = 'live' | 'spent' | 'empty'
 
 /** What the free hand does at the thing it goes out to: closes on a bar and pulls it down, turns a wheel, goes round with a knob or a crank's handle (`at` is where that is now), picks up, presses. */
 /** `arm`: on his own other forearm, wherever `at` is. */
-export type Grip = 'arm' | 'lever' | 'wheel' | 'crank' | 'take' | 'press' | /** R389: his open palm held out, a treat on it. */ 'offer'
+export type Grip = 'arm' | 'lever' | 'wheel' | 'crank' | 'take' | 'press' | /** R389: his open palm held out, a treat on it. */ 'offer' | /** 555: laid on the edge of what holds him, his weight on it: E does nothing there. */ 'lean'
 
 /** The free (left) hand gone out toward a thing it can use. */
 export interface Reach {

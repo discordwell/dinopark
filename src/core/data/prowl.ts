@@ -4,6 +4,8 @@
  * tool can turn one for a run. The night without the switch reads none of it.
  */
 export const PROWLERS = {
+  /** R418 (animals/lonely.ts): one alone calls as he comes within `heard`, or notices him, waits so long for the other, and then minds nothing. Nearer than `upon`, coming, it is as any other. */
+  lone: { heard: 38, waits: 8.5, upon: 4 },
   /** R231: which pairs walk a round and which eat or sleep: of every `of`, counted along the night's ways, these eat and these sleep. */
   habits: { of: 7, eats: [3], sleeps: [5] },
   round: {
