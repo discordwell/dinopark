@@ -72,6 +72,22 @@ describe('R436: he wakes at the last thing he came to', () => {
     for (const m of looks) for (const a of woke.breach.actors.filter((x) => x.pack === m.pack && x.mode !== 'dead')) expect(distance(a.at, player.at)).toBeGreaterThan(REACHED.off - 9)
   })
 
+  it('with nothing new for a while a camp he only sees counts too, and he wakes where he saw it from', () => {
+    const start = road(seeds[0]!), at = camp(start), { level } = start, metres = REACHED.near.camp * 1.6
+    const from = Array.from({ length: 24 }, (_, i): Vec2 => ({ x: at.x + Math.cos((i * Math.PI) / 12) * metres, z: at.z + Math.sin((i * Math.PI) / 12) * metres })).find((p) => {
+      const o = openNear(level, 'person', { ...p, y: groundAt(level, p) }, 1)
+      return o !== null && openBetween(level, o, at, 1) && level.finds!.every((f) => distance(f.at, o) > REACHED.near.camp + 1)
+    })!
+    const sees = (tick: number): BreachAct => { const there = goTo(start, from, 1); return step(calm({ ...there, breach: { ...there.breach, tick: (tick - 1) as BreachState['tick'] } })) }
+    const soon = sees(30 * 20), late = sees(30 * (REACHED.wide.after + 15))
+    expect(soon.breach.reached?.some((r) => r.what === 'camp') ?? false).toBe(false)
+    const it = late.breach.reached?.at(-1)
+    if (it?.what === 'camp') expect(distance(it.came, late.breach.player.at)).toBeLessThan(1)
+    expect(it, 'something he sees from there').toBeDefined()
+    const far = along(start, metresOf(level.road!.lines[0]!) * 0.9)
+    expect(distance(dies(late, far).breach.player.at, it!.came)).toBeLessThan(9)
+  })
+
   it('what he took there he has, what he took after it lies there again, and the one he shot before it stays where it fell', () => {
     const seed = seeds.find((s) => road(s).level.stations.length > 0)!
     const start = road(seed), shot = start.breach.actors.find((a) => a.pack !== null)!
