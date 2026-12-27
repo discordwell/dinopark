@@ -17,11 +17,12 @@ import { HEART, HOLD, NET, RATING, areaSpec, type AreaId, type HeartId, type Let
 import type { Tag } from '../../core/data/frontBack.ts'
 import type { NightReport } from '../../core/frontback/morning.ts'
 import type { Shelf, Tile, Where } from '../../core/areas/where.ts'
-import { KIND, isPath } from '../../core/frontback/park.ts'
+import { KIND, isPath, type FbPen } from '../../core/frontback/park.ts'
 import { daysAt } from '../../core/running/clock.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { PLATE } from '../../core/view/gardenWords.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
+import { ONE_OF } from './breedWords.ts'
 
 export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', paper: 'The Sunday paper', investors: 'The investors', airline: 'The airline', television: 'The television people', cruise: 'The cruise line', record: 'The Book of Records' }
 
@@ -65,11 +66,16 @@ export const GUESTS_AT_ONCE = 'guests at once'
 export const ANIMAL_NOTE = {
   zoo: 'Came with us from the zoo.',
   saddle: 'The grooms can saddle it.',
+  /** For some days after the big night: whether it was out, and what it and he had with each other. */
+  thatNight: (n: NonNullable<FbPen['thatNight']>): string => {
+    const was = n.struck ? 'You shot at it, and it lived.' : n.held ? 'It stood before you, and you did not shoot.' : n.met ? 'It stood before you.' : ''
+    return n.out ? `Out in the night of day ${n.day}.${was ? ` ${was}` : ''}` : `In its pen in the night of day ${n.day}. ${was}`
+  },
   coat: 'Nobody has seen a coat like it: it draws as a first.',
   look: 'No other of its kind here looks like this: it draws as a first.',
   pair: 'They come to see the two of them.',
   drawn: 'You drew it, and nobody else has one: half as many more come for it.',
-  breed: (name: string): string => `They come to see a ${name}: it draws as a first.`,
+  breed: (name: string): string => `They come to see ${ONE_OF(name)}: it draws as a first.`,
   sees: (what: string): string => `A tower here would see ${what}.`,
   near: (names: readonly string[]): string => `From its platform you also see ${names.slice(0, 3).join(', ')}. With three kinds that go together, like three hunters, a button here raises a viewing tower: more guests for all three.`,
   loud: (by: 'strip' | 'guns'): string => (by === 'strip' ? 'The planes scare it off its front.' : 'The guns scare it off its front.'),
@@ -411,7 +417,9 @@ export const SAY = {
   mended: (name: string): string => `${name}’s fence stands again.`,
   gate: 'They leave their beds when it is light, and pay as they arrive.',
   night: 'They sleep where there are rooms. The planes bring more in the morning.',
-  /** The first words after the night: who is not there to hear them. Those the cut took were on no card of the night's (R160), so it says when. */
+  /** The morning after, once one of those who came home has said good morning; or where none of them lives, and nobody has (R408). */
+  mending: 'The keepers are out mending the fences.',
+  /** The first words after a night from before the men were kept: who is not there to hear them. Those the cut took were on no card of the night's (R160), so it says when. */
   morning: (fallen: NightReport['fallen']): string => {
     const [died, before] = [fallen.filter((f) => !f.cut), fallen.filter((f) => f.cut)].map((of) => inARow(of.map((f) => f.name)))
     const lost = died && before ? ` We lost ${died} in the night, and ${before} as it began.` : died ? ` We lost ${died}.` : before ? ` We lost ${before} as the night began.` : ''

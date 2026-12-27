@@ -65,6 +65,8 @@ export interface FbPen {
   readonly stands?: number
   /** R389: on the island, it knows him since the night: it comes to its fence and looks at him, longer than the others do. */
   readonly knows?: true
+  /** What it was to him in the big night, of `day` as the calendar had it: it was out; it stood before him; he had a loaded gun and fired none of it there; he hit it, and it lives (far-8, D270). */
+  readonly thatNight?: { readonly day: number; readonly out?: true; readonly met?: true; readonly held?: true; readonly struck?: true }
 }
 
 /** A statue on its way in its animal's crate: its look and its moment as one number (pieces.ts `castOf`), and the plate that is on it. */

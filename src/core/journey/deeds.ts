@@ -1,0 +1,92 @@
+/** What he did in the areas of a night, as he does it (R399), and what is written of it in the morning (core/areas/deeds.ts): where he went on his feet, whether he fired, whom he faced with a loaded gun, and the lamp he lit in the hatchery's hall. Pure. */
+import type { BreachState } from '../../contract/breach.ts'
+import type { EndingCard, GameEvent } from '../../contract/game.ts'
+import type { Journey, LedInto, LeftArea } from '../../contract/journey.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { SpeciesId } from '../../contract/park.ts'
+import type { Deed } from '../areas/deeds.ts'
+import { areaOf, type Isle } from '../areas/state.ts'
+import { YOUNG_OF } from '../data/halls.ts'
+import { CELL_WORLD_METRES as M } from '../data/scale.ts'
+import { pensOfPacks } from '../breach/animals/alongside.ts'
+import { nothingAfterHim } from '../breach/mapNight.ts'
+import { distance } from '../geom/vec2.ts'
+import { cellOfWorld } from '../ids.ts'
+
+/** The journey after a tick in an area; the same one while nothing of it has changed. */
+export function doneBy(was: Journey, stood: Journey, level: Pick<BreachLevel, 'animals' | 'rooms' | 'packs'>, b: Pick<BreachState, 'player' | 'armed' | 'actors' | 'prowl' | 'hurt'>, events: readonly GameEvent[]): Journey {
+  if (stood.leg.kind !== 'area') return stood
+  const led = ledInto(stood.led, level, b), j = led === stood.led ? stood : { ...stood, led: led! }
+  const shots = events.reduce((n, e) => n + (e.kind === 'shot' ? 1 : 0), 0), cell = b.player.underground === null ? cellOfWorld(b.player.at, M) : null
+  const fresh = j.stood === was.stood || !b.armed ? [] : j.stood!.filter((p) => !was.stood?.includes(p)), steps = cell !== null && !j.trod?.includes(cell)
+  const hit = events.flatMap((e) => (e.kind === 'shot' && e.hit !== null ? [penOf(level, b, e.hit)] : [])).filter((p): p is number => p !== null && !j.struck?.includes(p))
+  if (!shots && !steps && !fresh.length) return j
+  return { ...j, ...(shots ? { shots: (j.shots ?? 0) + shots } : {}), ...(steps ? { trod: [...(j.trod ?? []), cell] } : {}), ...(fresh.length ? { faced: [...(j.faced ?? []), ...fresh] } : {}), ...(hit.length ? { struck: [...(j.struck ?? []), ...hit] } : {}) }
+}
+
+/** Whose animal an actor is: of the pen it lived in, itself or its pair. */
+function penOf(level: Pick<BreachLevel, 'animals' | 'packs'>, b: Pick<BreachState, 'actors'>, id: number): number | null {
+  const a = b.actors.find((x) => (x.id as number) === id)
+  return a === undefined ? null : ((a.pen ?? (a.pack === null ? null : (pensOfPacks(level).get(a.pack) ?? null))) as number | null)
+}
+/** He fell, and the area begins again at its door: what he had done in it has not happened, and nobody tells of it. */
+export const begunAgain = (j: Journey): Journey => { const { shots: _s, trod: _t, faced: _f, struck: _k, led: _l, ...rest } = j; return rest }
+
+/** How near one of them is to stand over a hatch, metres. */
+const OVER = 3.5
+/**
+ * far-9, 2026-12-27, who had fled into Quill's pen with two hunters behind it: "I fear for Quill: I brought them to him ... unknown." The first such pen of an area, from the moment one that is
+ * after him is inside its fence with him, or over him there: never a pen he only went by, nor one of his that hunts, nor an empty one.
+ */
+function ledInto(was: LedInto | undefined, level: Pick<BreachLevel, 'animals' | 'rooms'>, b: Pick<BreachState, 'player' | 'actors' | 'prowl' | 'hurt'>): LedInto | undefined {
+  const below = b.player.underground, here = below === null ? cellOfWorld(b.player.at, M) : null
+  const sleeps = (pen: number): boolean => { const own = b.actors.filter((a) => a.pen === pen && a.pack === null); return own.length > 0 && own.every((a) => a.penned === 'lies') }
+  let now = was
+  if (!now && !nothingAfterHim(b as BreachState)) {
+    const pen = level.animals.find((a) => a.state === 'held' && a.night !== 'out' && YOUNG_OF[a.species] !== undefined && (below === null ? here !== null && a.cells.includes(here) : (below as number) === (a.pen as number)))
+    const after = new Set((b.prowl ?? []).filter((m) => m.knows !== 'unaware' && m.knows !== 'guarding' && m.knows !== 'givingUp').map((m) => m.pack))
+    if (pen && b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && after.has(a.pack) && ((c) => c !== null && pen.cells.includes(c))(cellOfWorld(a.at, M)))) now = { pen: pen.pen as number, slept: sleeps(pen.pen as number), hatch: false }
+  }
+  if (!now) return was
+  const hatch = level.rooms?.flatMap((r) => r.hatches).find((h) => (h.pen as number) === now!.pen)
+  const over = now.hatch || ((below as number | null) === now.pen && hatch !== undefined && b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, hatch.at) <= OVER)), slept = now.slept && sleeps(now.pen)
+  return over === now.hatch && slept === now.slept ? now : { ...now, hatch: over, slept }
+}
+
+/** What lay by the cold nest of the hatchery's hall: the kind there is most of over it, as the hall is drawn (view/hallView.ts); null where his hand lit no lamp there. */
+export function litFor(level: BreachLevel, b: Pick<BreachState, 'rooms'>): SpeciesId | null {
+  const z = (level.rooms ?? []).findIndex((r) => r.hall === 'hatchery')
+  return z < 0 || b.rooms?.zones[z]?.own?.done === undefined ? null : youngBy(level, level.rooms![z]!)
+}
+export function youngBy(level: BreachLevel, room: NonNullable<BreachLevel['rooms']>[number]): SpeciesId {
+  const count = new Map<SpeciesId, number>()
+  for (const h of room.hatches) { const s = level.animals.find((a) => a.pen === h.pen)?.species, y = s === undefined ? undefined : YOUNG_OF[s]; if (y !== undefined) count.set(y, (count.get(y) ?? 0) + 1) }
+  return [...count].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] ?? 'triceratops'
+}
+
+/** What of an area he leaves is written with it. */
+export const leftDone = (j: Journey, young: SpeciesId | null): Pick<LeftArea, 'trod' | 'held' | 'struck' | 'lamp' | 'led'> => ({
+  ...(j.struck?.length ? { struck: j.struck } : {}),
+  ...(j.led ? { led: j.led } : {}),
+  ...(j.trod?.length ? { trod: j.trod } : {}), ...(j.faced?.length && !j.shots ? { held: j.faced } : {}), ...(young ? { lamp: young } : {}),
+})
+
+/** The night's deeds, for the island; `day`: isle.day of the evening it was cut. Whoever says one of them lives, and was with him: those the card has as saved, and who stood in the town. */
+export function nightDeeds(isle: Pick<Isle, 'areas'>, journey: Journey, card: Pick<EndingCard, 'fates' | 'there'>, day: number): readonly Deed[] {
+  const live = card.fates.filter((f) => f.fate === 'survived' || card.there?.includes(f.member) === true).map((f) => f.name), fell = new Set(journey.past.flatMap((p) => p.fallen.map((f) => f.name)))
+  const men = live.filter((n) => !fell.has(n)), by = (i: number): string => men[i % men.length]!
+  return journey.past.flatMap((p, i): Deed[] => {
+    const site = areaOf(isle, p.area)?.site, on = { area: p.area, day }
+    if (!site) return []
+    return [
+      ...(p.lamp ? [{ ...on, what: 'lamp' as const, young: p.lamp }] : []),
+      // It is at home in the morning, and lives: nothing that hunts at night has a meal of one in its pen.
+      ...(p.led && !p.broken.includes(p.led.pen) && !p.dead.some((d) => d.home === p.led!.pen) && site.pens.some((q) => q.id === p.led!.pen) ? [{ ...on, what: 'led' as const, ...p.led }] : []),
+      ...(men.length === 0 ? [] : [
+        ...(p.held ?? []).flatMap((id): Deed[] => { const who = site.pens.find((q) => q.id === id)?.who; return who === undefined ? [] : [{ ...on, what: 'held', who, by: by(i) }] }),
+        ...(p.trod?.length ? [{ ...on, what: 'way' as const, cells: p.trod, by: by(i + 1) }] : []),
+        ...p.fallen.flatMap((f): Deed[] => (f.at && f.name && f.forHim ? [{ ...on, what: 'fell', name: f.name, x: f.at.x, z: f.at.z, by: by(i + 2) }] : [])),
+      ]),
+    ]
+  })
+}

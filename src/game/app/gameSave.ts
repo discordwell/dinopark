@@ -17,6 +17,7 @@ export const SLOTS: readonly Slot[] = [1, 2, 3]
 const keyOf = (n: Slot): string => (n === 1 ? 'dinopark.game' : `dinopark.game.${n}`)
 const picturesOf = (n: Slot): string => `dinopark.picture.${n}`
 const keepsakeOf = (n: Slot): string => `dinopark.keepsake.${n}`
+const wallOf = (n: Slot): string => `dinopark.wall.${n}`
 /** The photograph of the last day of his own on the island (R388). */
 const ownDayOf = (n: Slot): string => `dinopark.ownday.${n}`
 /** The game played last. */
@@ -43,6 +44,8 @@ export interface Says { readonly where: string; readonly guests?: string }
 export interface Photo { readonly seen: string; readonly whole: string }
 /** The photograph of the town's last day (R382), as a data address, and what is written under it. It goes with the game from the zoo to the island. */
 export interface Keepsake { readonly url: string; readonly says: string }
+/** A picture he took of his island and hung on the nurse's wall (R400), as a data address; what he wrote under it, or nothing; and the island's day. */
+export interface Hung { readonly url: string; readonly says: string; readonly day: number }
 
 export type Found = { readonly ok: true; readonly stands: Left; readonly savedAt: number; readonly says?: Says } | { readonly ok: false }
 
@@ -65,6 +68,10 @@ export interface GameSave {
   keeps(k: Keepsake | null): void
   /** And the one of the last day of his own, on the island. */
   readonly ownDay: Keepsake | null
+  /** The pictures on his wall, in their order. */
+  readonly wall: readonly Hung[]
+  /** All that hang there now. False: there is no room for them, and the wall is as it was. */
+  hangs(all: readonly Hung[]): boolean
   keepsOwnDay(k: Keepsake): void
 }
 export interface Games {
@@ -115,6 +122,10 @@ const keepsakeIn = (text: string | null): Keepsake | null => {
   try { const k = JSON.parse(text ?? 'null') as Keepsake | null; return k && isPicture(k.url) && typeof k.says === 'string' ? { url: k.url, says: k.says } : null } catch { return null }
 }
 
+const wallIn = (text: string | null): Hung[] => {
+  try { const all = JSON.parse(text ?? '[]') as unknown; return Array.isArray(all) ? (all as Hung[]).filter((h) => isPicture(h?.url) && typeof h.says === 'string' && typeof h.day === 'number').map((h) => ({ url: h.url, says: h.says, day: h.day })) : [] } catch { return [] }
+}
+
 /** The island of the game played last in this browser, for the test page: read, and nothing written. */
 export function islandKept(): string | null {
   const last = openGames(() => {}).last()
@@ -153,7 +164,7 @@ export function openGames(onFail: () => void): Games {
     const text = read(keyOf(n))
     if (text === null) return
     // One too large to be had twice is let go before the new game is kept from being saved.
-    try { store!.removeItem(keyOf(n)); store!.removeItem(picturesOf(n)); store!.removeItem(keepsakeOf(n)); store!.removeItem(ownDayOf(n)); store!.setItem(ASIDE, text) } catch { /* it is gone, then */ }
+    try { store!.removeItem(keyOf(n)); store!.removeItem(picturesOf(n)); store!.removeItem(keepsakeOf(n)); store!.removeItem(ownDayOf(n)); store!.removeItem(wallOf(n)); store!.setItem(ASIDE, text) } catch { /* it is gone, then */ }
   }
   // What is no save at all makes room at once.
   for (const n of SLOTS) if (read(keyOf(n)) !== null && game(n) === null) { spoilt = true; putAside(n) }
@@ -179,20 +190,22 @@ export function openGames(onFail: () => void): Games {
         keeps: (k) => { try { if (k === null) store?.removeItem(keepsakeOf(n)); else if (works && !cleared.has(n)) store?.setItem(keepsakeOf(n), JSON.stringify(k)) } catch { /* it lives in this page alone, then */ } },
         get ownDay() { return keepsakeIn(read(ownDayOf(n))) },
         keepsOwnDay: (k) => { try { if (works && !cleared.has(n)) store?.setItem(ownDayOf(n), JSON.stringify(k)) } catch { /* it lives in this page alone, then */ } },
+        get wall() { return wallIn(read(wallOf(n))) },
+        hangs: (hung) => { if (!store || !works || cleared.has(n)) return true; try { if (hung.length) store.setItem(wallOf(n), JSON.stringify(hung)); else store.removeItem(wallOf(n)); return true } catch { return false } },
       }
     },
-    clear: (n) => { cleared.add(n); attempt((s) => { s.removeItem(keyOf(n)); s.removeItem(picturesOf(n)); s.removeItem(keepsakeOf(n)); s.removeItem(ownDayOf(n)) }) },
+    clear: (n) => { cleared.add(n); attempt((s) => { s.removeItem(keyOf(n)); s.removeItem(picturesOf(n)); s.removeItem(keepsakeOf(n)); s.removeItem(ownDayOf(n)); s.removeItem(wallOf(n)) }) },
     putAside,
     file(n) {
       const text = read(keyOf(n))
-      return text === null ? null : JSON.stringify({ dinopark: 1, game: text, picture: photoOf(read(picturesOf(n))), keepsake: keepsakeIn(read(keepsakeOf(n))), ownDay: keepsakeIn(read(ownDayOf(n))) })
+      return text === null ? null : JSON.stringify({ dinopark: 1, game: text, picture: photoOf(read(picturesOf(n))), keepsake: keepsakeIn(read(keepsakeOf(n))), ownDay: keepsakeIn(read(ownDayOf(n))), wall: wallIn(read(wallOf(n))) })
     },
     putIn(n, text) {
       try {
-        const file = JSON.parse(text) as { dinopark?: unknown; game?: unknown; picture?: unknown; keepsake?: unknown; ownDay?: unknown }
+        const file = JSON.parse(text) as { dinopark?: unknown; game?: unknown; picture?: unknown; keepsake?: unknown; ownDay?: unknown; wall?: unknown }
         if (file.dinopark !== 1 || typeof file.game !== 'string' || !decodeGame(file.game).ok) return false
         const photo = photoOf(JSON.stringify(file.picture ?? null)), kept = keepsakeIn(JSON.stringify(file.keepsake ?? null)), own = keepsakeIn(JSON.stringify(file.ownDay ?? null))
-        attempt((s) => { s.setItem(keyOf(n), file.game as string); if (photo) s.setItem(picturesOf(n), JSON.stringify(photo)); else s.removeItem(picturesOf(n)); if (kept) s.setItem(keepsakeOf(n), JSON.stringify(kept)); else s.removeItem(keepsakeOf(n)); if (own) s.setItem(ownDayOf(n), JSON.stringify(own)); else s.removeItem(ownDayOf(n)) })
+        attempt((s) => { s.setItem(keyOf(n), file.game as string); if (photo) s.setItem(picturesOf(n), JSON.stringify(photo)); else s.removeItem(picturesOf(n)); if (kept) s.setItem(keepsakeOf(n), JSON.stringify(kept)); else s.removeItem(keepsakeOf(n)); if (own) s.setItem(ownDayOf(n), JSON.stringify(own)); else s.removeItem(ownDayOf(n)); const hung = wallIn(JSON.stringify(file.wall ?? null)); if (hung.length) s.setItem(wallOf(n), JSON.stringify(hung)); else s.removeItem(wallOf(n)) })
         return works
       } catch {
         return false

@@ -8,6 +8,7 @@ import { bigDue, chairIn } from '../../core/areas/bigOne.ts'
 import { areaNight } from '../../core/areas/night.ts'
 import { enterIsle, type IsleRun } from '../../core/areas/run.ts'
 import { encodeIsle, openIsle, type IsleAsLeft } from '../../core/keep/isleKeep.ts'
+import { cameHome } from '../../core/areas/crew.ts'
 import type { Isle, ZooLeft } from '../../core/areas/state.ts'
 import type { Journey } from '../../contract/journey.ts'
 import type { HeartId } from '../../core/data/areas.ts'
@@ -15,8 +16,8 @@ import { encodeNight, journeyIn } from '../../core/keep/nightKeep.ts'
 import { heartAssets } from '../../assets/looks/brochure/areas/nightHeart.ts'
 import { registerAssets } from '../../assets/registry.ts'
 import type { Stage } from '../../gfx/stage.ts'
-import { allTheFallen, dropUnready, journeyOn, keptBy, layIsleAhead, layIsleLeft, layOnIsle, legsOf, morningsOf, nightReportOf, playNight, startJourney, whileItIsLaid } from '../app/nightPage.ts'
-import type { Keepsake, Photo, Says } from '../app/gameSave.ts'
+import { allTheFallen, dropUnready, journeyOn, keptBy, layIsleAhead, layIsleLeft, layOnIsle, legsOf, morningsOf, nightDeeds, nightReportOf, playNight, startJourney, whileItIsLaid } from '../app/nightPage.ts'
+import type { Hung, Keepsake, Photo, Says } from '../app/gameSave.ts'
 import { hasNowBeen } from '../front/settings.ts'
 import { SAYS_ISLE, SAYS_NIGHT } from './areasWords.ts'
 import { openAreas, type AreasHooks } from './areasGame.ts'
@@ -32,6 +33,9 @@ export interface IsleKeeper {
   readonly night: (isle: string, night: string, says: Says) => void
   /** What it looks like, each morning. */
   readonly picture?: (photo: Photo) => void
+  /** The pictures he took and hung (R400); and all that hang now, false where there is no room for them. */
+  readonly wall?: () => readonly Hung[]
+  readonly hangs?: (all: readonly Hung[]) => boolean
   /** The photograph of the last day of his own (R388): the one there is, and one as it is taken. */
   readonly ownDay?: () => Keepsake | null
   readonly keepsOwnDay?: (kept: Keepsake) => void
@@ -79,7 +83,7 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
   const textOf = (isle: IsleAsLeft): string => encodeIsle(isle, Date.now())
   let game: AreasHooks | null = null, taken: Keepsake | null = keep?.ownDay?.() ?? null
   const play = (from: Pick<IsleDayStart, 'zoo' | 'isle' | 'left'>): void => {
-    game = openAreas(stage, { seed: start.seed, headless: start.headless, ...from, keepsake: start.keepsake ?? null, ownDay: taken, onOwnDay: (kept) => { taken = kept; keep?.keepsOwnDay?.(kept) }, ...(keep ? { onKeep: (isle) => keep.island(textOf(isle), SAYS_ISLE(isle.run)), onPicture: keep.picture } : {}), towerTold: start.towerTold, onCut: toNight, ...(start.headless ? {} : { onSoon: workAhead }) })
+    game = openAreas(stage, { seed: start.seed, headless: start.headless, ...from, keepsake: start.keepsake ?? null, ownDay: taken, onOwnDay: (kept) => { taken = kept; keep?.keepsOwnDay?.(kept) }, ...(keep ? { onKeep: (isle) => keep.island(textOf(isle), SAYS_ISLE(isle.run)), onPicture: keep.picture, wall: keep.wall?.() ?? [], onHang: keep.hangs } : {}), towerTold: start.towerTold, onCut: toNight, ...(start.headless ? {} : { onSoon: workAhead }) })
     window.__areas = game
   }
   const toNight = (r: IsleRun): void => {
@@ -106,7 +110,7 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
           // R339: of every area the night went through.
           const mornings = journey === undefined ? [] : morningsOf(r.isle, journey, card), [first, ...others] = mornings
           const report = first?.report ?? nightReportOf(areaNight(r.isle, chairIn(r.isle))!.park, level, card)
-          enterIsle(r, { tick: r.tick, kind: 'morning', report, ...(others.length === 0 ? {} : { others }) })
+          enterIsle(r, { tick: r.tick, kind: 'morning', report, ...(others.length === 0 ? {} : { others }), ...(journey === undefined ? {} : { deeds: nightDeeds(r.isle, journey, card, r.isle.day) }), crew: cameHome(card, journey) })
           if (!start.headless) hasNowBeen('through')
           after = { run: r, night: first === undefined ? report : { ...report, fallen: allTheFallen(mornings) } }
           keep?.island(textOf(after), SAYS_ISLE(r))
