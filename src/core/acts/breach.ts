@@ -517,7 +517,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const lead = level.way === undefined ? leadOf(level, b) : null
   if (lead !== null) b = { ...b, leadHeld: { place: leadPlaceOf(lead), via: lead.toward } }
 
-  return { ok: true, state: { ...act, breach: b, ...(act.journey === undefined ? {} : { journey: doneBy(act.journey, stoodBefore(act.journey, b), b, events) }) }, events }
+  return { ok: true, state: { ...act, breach: b, ...(act.journey === undefined ? {} : { journey: doneBy(act.journey, stoodBefore(act.journey, b), level, b, events) }) }, events }
 }
 
 /** What a save stores: the breach less its save, hit log, reloads, phase, hold and ending. */

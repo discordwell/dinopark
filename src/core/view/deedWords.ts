@@ -10,6 +10,10 @@ const HOUR: Readonly<Record<number, string>> = { 8: 'eight in the morning', 11: 
 export const whoRemembers = (s: SeenWhy): { readonly as: 'nurse' | 'keeper' | 'man'; readonly name: string } =>
   s.deed.what === 'lamp' || s.deed.what === 'hatched' ? { as: 'nurse', name: 'The head nurse' } : s.deed.what === 'home' ? { as: 'keeper', name: 'A keeper' } : { as: 'man', name: s.deed.by }
 
+/** The head keeper, the morning after he led hunters into a pen: how the one who lives there is, and what they left. */
+export const LED = (name: string, slept: boolean, hatch: boolean): string =>
+  `${name} ${slept ? 'slept through it' : 'is well'}. ${hatch ? 'There are claw marks on the hatch.' : 'There are tracks right through its pen, and they are not its own.'}`
+
 export function remembers(s: SeenWhy): string {
   const d = s.deed
   switch (d.what) {

@@ -97,7 +97,7 @@ export function fellOn({ park, breach }: Pick<BreachAct, 'park' | 'breach'>, spe
 
 /** He is through: the journey with what he leaves behind written down. */
 export function through(act: BreachAct, b: BreachState, to: Goal | 'road', events: GameEvent[]): BreachAct {
-  const { stood: _, shots: _s, trod: _t, faced: _f, ...j } = act.journey!
+  const { stood: _, shots: _s, trod: _t, faced: _f, led: _l, ...j } = act.journey!
   const { leg } = j
   const way = gateTo(act.level, to), gate = way.town.gate.at, inward = leg.kind === 'area' && gateFrame(way, b.player.at).out > 0, by = inward ? undefined : after(act.level, b, gate)
   events.push({ kind: 'gatePassed', at: b.player.at }, { kind: 'gateCloses', at: gate })

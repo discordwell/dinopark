@@ -51,6 +51,8 @@ export interface Journey {
   readonly shots?: number
   readonly trod?: readonly number[]
   readonly faced?: readonly number[]
+  /** The pen of one of his that eats plants, into which he had something after him that came in there too, and how its own took it. */
+  readonly led?: LedInto
   /** R381: the areas whose animal has come to their fence to him tonight: each once. */
   readonly met?: readonly HeartId[]
   /** What he has been told the first time (RoomsNight.first): it is not said again in the next area. */
@@ -64,6 +66,8 @@ export interface Journey {
   readonly through?: { readonly to: Goal | 'road'; readonly at: Tick; readonly goes?: Tick; /** What was close behind him, which runs into the shut leaves. */ readonly after?: 'headline' | ActorId; /** He came under it from its outer side: it is dark at once, for beyond it lies the ground he knows. */ readonly inward?: true }
 }
 
+/** `slept`: whoever lives there lay asleep from then on, as far as he was in that area; `hatch`: one of them stood over its hatch while he was down there. */
+export interface LedInto { readonly pen: number; readonly slept: boolean; readonly hatch: boolean }
 /** An area as he left it: whose pens stood open, who died there of its own, and which of the men fell and where. */
 export interface LeftArea {
   readonly area: HeartId
@@ -77,6 +81,7 @@ export interface LeftArea {
   readonly trod?: readonly number[]
   readonly held?: readonly number[]
   readonly lamp?: SpeciesId
+  readonly led?: LedInto
 }
 
 /** How an area of the journey is laid, where that is not as the night of one level is (src/core/breach/oneNight.ts). */

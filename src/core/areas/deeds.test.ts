@@ -10,9 +10,9 @@ import { SW, middleOf } from '../frontback/pieces.ts'
 import { doneBy, leftDone, nightDeeds } from '../journey/deeds.ts'
 import { stoodBefore } from '../journey/stood.ts'
 import { STRIKE_WARNING } from '../data/animals.ts'
-import { remembers, whoRemembers } from '../view/deedWords.ts'
+import { LED, remembers, whoRemembers } from '../view/deedWords.ts'
 import { areaAct } from './acts.ts'
-import { alongWay, saidWhy, whoWasThere, withDeeds, type Deed } from './deeds.ts'
+import { alongWay, ledLastNight, saidWhy, whoWasThere, withDeeds, type Deed } from './deeds.ts'
 import { playIsle } from './play.ts'
 import { areaOf, withArea, type Isle } from './state.ts'
 import { landingZoo } from './zoo.ts'
@@ -101,7 +101,7 @@ describe('what he does in a night', () => {
   const start: Journey = { areas: [area.id], owns: [area.id], seen: [area.id], done: [], leg: { kind: 'area', area: area.id }, before: 0, past: [] } as unknown as Journey
   const tick = (j: Journey, cell: number, more: { armed?: boolean; frames?: number; shot?: boolean; below?: boolean } = {}): Journey => {
     const b = { tick: 9, armed: more.armed !== false, player: { at: at(cell), underground: more.below ? {} : null }, actors: more.frames === undefined ? [] : [{ pen: more.frames, framed: { at: 9, seconds: STRIKE_WARNING.framedSeconds } }] } as unknown as BreachState
-    return doneBy(j, stoodBefore(j, b), b, more.shot ? [{ kind: 'shot' } as unknown as GameEvent] : [])
+    return doneBy(j, stoodBefore(j, b), { animals: [] }, b, more.shot ? [{ kind: 'shot' } as unknown as GameEvent] : [])
   }
   it('is the squares he went over above ground, each once, and whom he faced with a loaded gun and did not fire at', () => {
     let j = tick(tick(tick(tick(start, 40), 40), 41), 42, { below: true })
@@ -111,6 +111,36 @@ describe('what he does in a night', () => {
     expect(leftDone(j, null)).toEqual({ trod: [40, 41], held: [pen.id] })
     expect(leftDone(tick(j, 41, { shot: true }), null).held).toBeUndefined()
     expect(leftDone(tick(start, 40, { frames: pen.id, armed: false }), null).held).toBeUndefined()
+  })
+  it('is the pen he led hunters into, and whether its own slept: never one he came to alone, only went by, or where nobody of his that eats plants lives', () => {
+    const level = { animals: [{ pen: 7, species: 'triceratops', state: 'held', cells: [40, 41] }, { pen: 8, species: 'velociraptor', state: 'held', cells: [50] }], rooms: [{ hatches: [{ pen: 7, at: at(41) }] }] } as unknown as Parameters<typeof doneBy>[2]
+    const night = (j: Journey, me: number, his: number, more: { after?: boolean; own?: string; below?: number } = {}): Journey => doneBy(j, j, level, {
+      armed: false, player: { at: at(me), underground: more.below ?? null }, prowl: [{ pack: 1, knows: more.after === false ? 'unaware' : 'coming' }],
+      actors: [{ pen: 7, pack: null, mode: 'home', at: at(40), penned: more.own ?? 'lies' }, { pen: null, pack: 1, mode: 'prowl', at: at(his) }],
+    } as unknown as BreachState, [])
+    expect(night(start, 40, 60).led).toBeUndefined()
+    expect(night(start, 40, 41, { after: false }).led).toBeUndefined()
+    expect(night(start, 60, 41).led).toBeUndefined()
+    expect(night(start, 50, 50).led).toBeUndefined()
+    const led = night(start, 40, 41)
+    expect(led.led).toEqual({ pen: 7, slept: true, hatch: false })
+    expect(night(led, 40, 41, { below: 7 }).led).toEqual({ pen: 7, slept: true, hatch: true })
+    // It lifts its head once, and has not slept through it.
+    expect(night(night(led, 60, 61, { own: 'listens' }), 60, 61).led).toEqual({ pen: 7, slept: false, hatch: false })
+  })
+  it('is told of that pen in the morning by its keeper, where the one who lives there is at home and lives', () => {
+    const past = (more: object) => [{ area: area.id, broken: [], dead: [], fallen: [], led: { pen: pen.id, slept: true, hatch: true }, ...more }], none = { fates: [] } as unknown as Pick<EndingCard, 'fates' | 'there'>
+    const deeds = nightDeeds(base, { ...start, past: past({}) }, none, NIGHT)
+    expect(deeds).toEqual([{ what: 'led', area: area.id, day: NIGHT, pen: pen.id, slept: true, hatch: true }])
+    expect(nightDeeds(base, { ...start, past: past({ broken: [pen.id] }) }, none, NIGHT)).toEqual([])
+    expect(nightDeeds(base, { ...start, past: past({ dead: [{ home: pen.id, count: 1 }] }) }, none, NIGHT)).toEqual([])
+    // A night from before it was kept says nothing.
+    expect(nightDeeds(base, { ...start, past: past({ led: undefined }) }, none, NIGHT)).toEqual([])
+    const isle = withDeeds({ ...base, deeds: [], seenWhy: [] }, deeds), told = ledLastNight(isle)!
+    expect(LED(told.name, told.deed.slept, told.deed.hatch)).toBe(`${pen.name} slept through it. There are claw marks on the hatch.`)
+    expect(ledLastNight({ ...isle, day: base.day + 1 })).toBeNull()
+    expect(ledLastNight(saidWhy(isle, 'led')!)).toBeNull()
+    expect(whoWasThere(isle, areaOf(isle, area.id)!)).toBeNull()
   })
   it('is told by nobody who died, and by nobody where all of them did', () => {
     const past = [{ area: area.id, broken: [], dead: [], fallen: [{ name: 'Abara', at: { x: 100, z: 100 }, forHim: true as const }], trod: [40, 41], held: [pen.id], lamp: pen.species }]

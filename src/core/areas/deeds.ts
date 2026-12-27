@@ -28,13 +28,15 @@ export type Deed = { readonly area: HeartId; readonly day: number } & (
   | { readonly what: 'fell'; readonly name: string; readonly x: number; readonly z: number; readonly by: string }
   /** One got out by day, hurt nobody, and went home behind a keeper's feed; the farthest square it came to. */
   | { readonly what: 'home'; readonly pen: number; readonly at: number }
+  /** He had hunters after him, and they came after him into the pen of one of his (LedInto): the head keeper says in the morning how it is. */
+  | { readonly what: 'led'; readonly pen: number; readonly slept: boolean; readonly hatch: boolean }
   /** One came out of its shell; `hour`: of that day. */
   | { readonly what: 'hatched'; readonly who: number; readonly hour: number }
 )
 export type DeedKind = Deed['what']
 
 /** Somebody who was there, at something of his that shows it. `at`: the thing, metres of its area; `since`: isle.day of the last of it set down. */
-export interface SeenWhy { readonly deed: Deed; readonly area: HeartId; readonly at: { readonly x: number; readonly z: number }; readonly since: number; /** The animal it is about, by the name it has now. */ readonly name?: string }
+export interface SeenWhy { readonly deed: Exclude<Deed, { readonly what: 'led' }>; readonly area: HeartId; readonly at: { readonly x: number; readonly z: number }; readonly since: number; /** The animal it is about, by the name it has now. */ readonly name?: string }
 
 /** With these written down as well; what is too long past to be shown in anything he makes is dropped. */
 export const withDeeds = (isle: Isle, more: readonly Deed[]): Isle => {
@@ -74,7 +76,7 @@ export function alongWay(ride: readonly number[], his: readonly number[]): reado
 const FOR_HIM: ReadonlySet<SceneryKind> = new Set(['flowers', 'bench', 'lamp', 'statue', 'stone', 'fountain', 'trees'])
 
 /** What in an area shows this, or null. */
-function shows(isle: Isle, area: Area, d: Deed): Seen | null {
+function shows(isle: Isle, area: Area, d: SeenWhy['deed']): Seen | null {
   const decor = area.site.decor ?? [], piece = (p: FbPiece, name?: string): Seen => ({ at: middleOf(p), since: p.day, ...(name === undefined ? {} : { name }) })
   switch (d.what) {
     case 'lamp': {
@@ -123,10 +125,16 @@ function shows(isle: Isle, area: Area, d: Deed): Seen | null {
   }
 }
 
+/** The pen he led hunters into in the night just past, and the name of whoever lives there; null where there was none, or it has gone since. */
+export function ledLastNight(isle: Isle): { readonly deed: Extract<Deed, { readonly what: 'led' }>; readonly name: string } | null {
+  const deed = isle.deeds?.find((d) => d.what === 'led' && isle.day - d.day <= DEEDS.days.led), name = deed?.what === 'led' ? isle.areas.find((a) => a.id === deed.area)?.site.pens.find((p) => p.id === deed.pen)?.name : undefined
+  return deed?.what === 'led' && name !== undefined ? { deed, name } : null
+}
 /** Who stands in an area today at something of his, because he was there; null for nobody. Some days after it was set, and none on the day itself. */
 export function whoWasThere(isle: Isle, area: Area): SeenWhy | null {
   for (const d of isle.deeds ?? []) {
-    if (isle.seenWhy?.includes(d.what)) continue
+    // Into whose pen he led them is said in the morning, and not at anything he makes.
+    if (d.what === 'led' || isle.seenWhy?.includes(d.what)) continue
     const s = shows(isle, area, d)
     if (s && isle.day >= s.since + 1 + ((isle.seed + d.day) % DEEDS.waits)) return { deed: d, area: area.id, ...s }
   }

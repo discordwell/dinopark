@@ -132,7 +132,8 @@ import { isDone, type Sets } from '../../core/areas/setBy.ts'
 import { createLastSet } from './lastSet.ts'
 import { createTownCard } from './ourTown.ts'
 import { createWhoWasThere } from './whoWasThere.ts'
-import { whoWasThere } from '../../core/areas/deeds.ts'
+import { ledLastNight, whoWasThere } from '../../core/areas/deeds.ts'
+import { LED } from '../../core/view/deedWords.ts'
 import { forTheSquare, townAfter, type TownIs } from '../../core/areas/ourTown.ts'
 import { createOwnCard, createOwnMoment, hisOwnIn, stillThere, type HisOwn } from './hisOwn.ts'
 import { huntersOf } from '../../core/areas/hatchery.ts'
@@ -2099,6 +2100,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     hud.waits(hushed)
     if (!hushed && heldPost.length) { for (const n of heldPost) hud.post(n); heldPost = [] }
     const floor = wasThere.floor()
+    // He brought hunters into the pen of one of his, and does not know what became of it (far-9): the head keeper has been there first thing.
+    const led = !line$ && !hushed && !hud.slows() && !r.escape && !control && !paused ? ledLastNight(isle) : null
+    if (led) {
+      const { deed: d, name } = led, text = LED(name, d.slept, d.hatch)
+      say(d.area, text, 10, undefined, undefined, 'The head keeper')
+      leads = { text, go: () => find(d.area, d.pen) }
+      enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what: 'led' } })
+    }
     if (!line$ && !hud.slows() && !hushed && !floor && waiting.length) speak(waiting.shift()!)
     if (!whole && slides.frame({ seconds, half: view.half, at: { x: view.x, z: view.z }, slid, star: pointsOff(overlay) })) say(null, RUN_FIRST.slide, 9)
     if (!line$ && !r.escape && !hud.slows() && !hushed && !floor && !control) { lostLetters(); warnNow() }
