@@ -1,6 +1,6 @@
 // Usage: node tools/look/walk-frames.ts OUT --at="SEED/AREA/PLAN/X,Z/X,Z/SECONDS,SECONDS,..[/KEYS];..." [--size=800x500] [--days=16]
 // What one sees who walks at something (555, 551): he stands at the first place, in the frame of the area's first house of that PLAN (`world`: in the world's own metres), looks toward the second and walks at it;
-// a picture at each of the SECONDS (0: before he sets out). KEYS: `crouch`, `sprint`, `left`, `right`, `stand` (he does not walk), `map` (he holds the map up), `down20` (his look so many degrees down), joined by +. Every hunter is dead.
+// a picture at each of the SECONDS (0: before he sets out). KEYS: `crouch`, `sprint`, `left`, `right`, `stand` (he does not walk), `map` (he holds the map up; `face`: at his face, over where he is), `down20` (his look so many degrees down), joined by +. Every hunter is dead.
 // ISLES: a folder islands are kept in, as tools/play/lowThings.ts has them. A sheet of them all: OUT/sheet-N.jpg by whoever has a tool for it.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -32,7 +32,7 @@ function isleOf(seed: number): Isle {
   return isle
 }
 
-interface Walk { readonly act: BreachAct; readonly hold: Partial<FirstPersonInput>; readonly seconds: readonly number[] }
+interface Walk { readonly face: readonly [number, number] | null; readonly act: BreachAct; readonly hold: Partial<FirstPersonInput>; readonly seconds: readonly number[] }
 function walkOf(spec: string): Walk {
   const [seed, area, plan, from, to, when, keys = ''] = spec.split('/') as [string, string, string, string, string, string, string?]
   const owned = isleOf(Number(seed)), own = startJourney(owned), there = own.areas.includes(area as never)
@@ -45,6 +45,7 @@ function walkOf(spec: string): Walk {
   const p = at(from), q = at(to), ks = keys.split('+'), down = Number(ks.find((x) => x.startsWith('down'))?.slice(4) ?? 0), feet = house === null ? groundAt(level, p) : floorAt(worldOf(level), p, Number(from.split(',')[2] ?? 1))
   const player = { ...b.player, at: p, feet, yaw: Math.atan2(-(q.x - p.x), -(q.z - p.z)), pitch: (-down * Math.PI) / 180, underground: null, inside: null, sprintLeft: 6 }
   return {
+    face: ks.includes('face') ? [p.x / 24, p.z / 24] : null,
     act: { ...act, breach: { ...b, actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const, at: { x: -400, z: -400 } })), opening: null, phase: 'crossing', armed: true, tick: tickOf(TICK_HZ * 20), player } } as BreachAct,
     hold: { ...(ks.includes('stand') ? {} : { moveZ: 1 }), ...(ks.includes('crouch') ? { crouch: true } : {}), ...(ks.includes('sprint') ? { sprint: true } : {}), ...(ks.includes('map') ? { map: true } : {}), ...(ks.includes('left') ? { moveX: -1 } : ks.includes('right') ? { moveX: 1 } : {}) },
     seconds: when.split(',').map(Number),
@@ -66,19 +67,22 @@ await driveBuild(3600, async (page, url) => {
     await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
     await page.evaluate(() => { window.__dino!.step(1 / 30); window.__dino!.step(0) })
     await page.waitForTimeout(1500)
+    // The sheet is printed between frames.
+    if (w.hold.map === true) for (let k = 0; k < 600 && !(await page.evaluate(() => '__paperLook' in window)); k++) { await page.evaluate(() => window.__dino!.step(0)); await page.waitForTimeout(500) }
     // His eyes and the page's have settled before he sets out.
     await page.evaluate((h) => { window.__dino!.act({ hold: h }); for (let k = 0; k < 20; k++) window.__dino!.step(1 / 30) }, { ...w.hold, moveZ: 0, moveX: 0, sprint: false })
     let gone = 0
     for (const s of w.seconds) {
       const ticks = Math.round((s - gone) * TICK_HZ)
       gone = s
-      const said = await page.evaluate(([h, n]) => {
+      const said = await page.evaluate(([h, n, f]) => {
         window.__dino!.act({ hold: h as object })
         for (let k = 0; k < (n as number); k++) window.__dino!.step(1 / 30)
+        if (f !== null) { (window as unknown as { __paperLook(c: unknown): void }).__paperLook({ x: (f as number[])[0], y: (f as number[])[1], lean: 1 }); for (let k = 0; k < 8; k++) window.__dino!.step(1 / 30) }
         window.__dino!.step(0)
         const g = window.__dino!.state().game
         return g.act === 'breach' ? `at ${g.breach.player.at.x.toFixed(2)}, ${g.breach.player.at.z.toFixed(2)}, feet ${(g.breach.player.feet ?? 0).toFixed(2)}, ${g.breach.player.stance}, stopped ${(g.breach.player.stoppedMetres ?? 0).toFixed(2)}` : g.act
-      }, [w.hold, ticks] as const)
+      }, [w.hold, ticks, w.face] as const)
       console.log(`${i} ${specs[i]} ${s}: ${said}`)
       await page.screenshot({ path: join(out, `${String(i).padStart(2, '0')}-${s.toFixed(2)}.jpg`), type: 'jpeg', quality: 85, timeout: 300_000 })
     }
