@@ -4,15 +4,21 @@
  */
 import { ink, tile, type Cut } from '../ink.ts'
 
-/** The keepers' mark for a hatch, as on its own block and on the map: a ring, and a wheel's three spokes; lying flat, `r` across half. */
+/**
+ * The keepers' mark for a hatch, as on its own wheel and on the map: a hand wheel, five spokes, its hub, and the knob one turns it by; lying flat, `r` across half. (Till 2026-12-27 a ring and three spokes: lit on a
+ * lantern that was a car maker's star.)
+ */
 function lidMark(m: Cut, r: number): void {
   for (let i = 0; i < 12; i++) {
     const [a, b] = [(i / 12) * Math.PI * 2, ((i + 1) / 12) * Math.PI * 2]
     const p = (t: number, by: number): [number, number, number] => [Math.sin(t) * by, 0.004, Math.cos(t) * by]
     m.quad(ink, p(a, r), p(b, r), p(b, r * 0.76), p(a, r * 0.76))
   }
-  for (let i = 0; i < 3; i++) {
-    const a = Math.PI + (i * Math.PI * 2) / 3, [s, c] = [Math.sin(a), Math.cos(a)], w = r * 0.13
+  const disc = (x: number, z: number, by: number): void => { for (let i = 0; i < 8; i++) { const [a, b] = [(i / 8) * Math.PI * 2, ((i + 1) / 8) * Math.PI * 2]; m.quad(ink, [x, 0.007, z], [x, 0.007, z], [x + Math.sin(a) * by, 0.007, z + Math.cos(a) * by], [x + Math.sin(b) * by, 0.007, z + Math.cos(b) * by]) } }
+  disc(0, 0, r * 0.27)
+  disc(r * 0.72, -r * 0.72, r * 0.2)
+  for (let i = 0; i < 5; i++) {
+    const a = Math.PI + (i * Math.PI * 2) / 5, [s, c] = [Math.sin(a), Math.cos(a)], w = r * 0.085
     m.quad(ink, [c * w, 0.006, -s * w], [s * r * 0.8 + c * w, 0.006, c * r * 0.8 - s * w], [s * r * 0.8 - c * w, 0.006, c * r * 0.8 + s * w], [-c * w, 0.006, s * w])
   }
 }
