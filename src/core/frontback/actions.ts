@@ -31,7 +31,7 @@ import { likeIt } from './brought.ts'
 import { unsell, withSold } from './sold.ts'
 import { emptied, emptyOf, isDearToHim, type GoneTo } from './left.ts'
 import { CRATE_WOODS } from '../data/theMove.ts'
-import { carried, castIs, castOf, hasCome, isDear, isKept, refusedAt, remembered, settled, settledSince, worthM, type Settled, type Unfit } from './pieces.ts'
+import { carried, castIs, castOf, costNothing, hasCome, isDear, isKept, refusedAt, remembered, settled, settledSince, worthM, type Settled, type Unfit } from './pieces.ts'
 
 export type PlaceableBuilding = Exclude<BuildingKind, 'visitorCenter' | 'lab'>
 
@@ -616,8 +616,8 @@ function rule(park: FbPark, action: Action): Outcome {
         const p = park.decor?.find((x) => x.id === id)
         if (!p) return refuse({ code: 'unknown', id })
         // Nor is one that came over and is no animal's here sold: it waits to be stood somewhere else.
-        if (isKept(p) && (action.crate === true || GIVEN.has(p.kind) || (action.crate === 'dear' && isDear(p)) || (p.came && !pens.some((q) => q.id === p.of?.pen)))) { crated = [...crated, p]; continue }
-        if (p.brought !== undefined) up.push(p)
+        if (isKept(p) && (action.crate === true || GIVEN.has(p.kind) || (action.crate === 'dear' && isDear(p)) || (costNothing(p) &&!pens.some((q) => q.id === p.of?.pen)))) { crated = [...crated, p]; continue }
+        if (p.from !== undefined) up.push(p)
         priceM -= worthM(park, p)
         if (p.came && p.of) pens = pens.map((q) => (q.id === p.of!.pen ? { ...q, casts: [...(q.casts ?? []), castOf(q, p)] } : q))
       }
@@ -643,14 +643,14 @@ function rule(park: FbPark, action: Action): Outcome {
         // What it does beside a ride is written on the animal once it is cut in stone: the statue goes where it goes, and the ride may not.
         if (pen && !cast && put.moment) pens = happenedTo(pens, pen.id, put.moment.had)
         const moment = cast ? cast.moment : put.moment && cutOn(put.moment.had, put.moment.on), shows = moment ? { moment } : {}
-        const same = up.findIndex((p) => p.kind === put.kind), line = same < 0 ? likeIt(brought, put)?.key : up.splice(same, 1)[0]!.brought
-        if (same < 0 && line !== undefined) brought = brought!.map((b) => (b.key === line ? { ...b, n: b.n - 1 } : b))
+        const same = up.findIndex((p) => p.kind === put.kind), from = same < 0 ? likeIt(brought, put)?.key : up.splice(same, 1)[0]!.from
+        if (same < 0 && from !== undefined) brought = brought!.map((b) => (b.key === from ? { ...b, n: b.n - 1 } : b))
         decor = [...decor, {
-          id: draft.nextPiece ?? 1, kind: put.kind, spot: put.spot, turn: put.turn, look: cast?.look ?? put.look, ink: put.ink, day: park.day, ...(put.plate || cast?.plate ? { plate: put.plate ?? cast!.plate! } : {}), ...(cast === undefined && line === undefined ? {} : { came: true as const }), ...(line === undefined ? {} : { brought: line }),
+          id: draft.nextPiece ?? 1, kind: put.kind, spot: put.spot, turn: put.turn, look: cast?.look ?? put.look, ink: put.ink, day: park.day, ...(put.plate || cast?.plate ? { plate: put.plate ?? cast!.plate! } : {}), ...(cast === undefined ? {} : { came: true as const }), ...(from === undefined ? {} : { from }),
           ...(pen ? { of: { pen: pen.id, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}), ...shows } } : put.kind === 'statue' ? { of: { pen: -1, ...put.model!, ...shows } } : {}),
         }]
         draft.nextPiece = (draft.nextPiece ?? 1) + 1
-        if (cast === undefined && line === undefined && !forLooks(park, put.kind)) priceM += spec.priceM
+        if (cast === undefined && from === undefined && !forLooks(park, put.kind)) priceM += spec.priceM
       }
       draft.decor = decor
       if (crated.length || park.crated) draft.crated = crated.length ? crated : undefined

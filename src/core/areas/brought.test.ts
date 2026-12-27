@@ -78,7 +78,7 @@ it('turned, coloured or moved it stays his, for nothing', () => {
   const set = lay(landed(), { kind: 'topiary', look: 1 }).isle, piece = last(set)
   const next = does(set, { do: 'site', area: 'landing', action: { type: 'decor', take: [piece.id], put: [put({ kind: 'topiary', look: 3, turn: 'west' }, piece.spot)] } })
   expect(next.priceM).toBeCloseTo(0, 9)
-  expect(last(next.isle)).toMatchObject({ look: 3, turn: 'west', came: true })
+  expect(last(next.isle)).toMatchObject({ look: 3, turn: 'west' })
   expect(left(next.isle, 'topiary')).toBe(0)
   // And with his words on it, it goes into a crate and is not there twice.
   const said = does(next.isle, { do: 'site', area: 'landing', action: { type: 'plate', id: last(next.isle).id, text: 'Ours' } }).isle

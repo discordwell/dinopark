@@ -126,8 +126,8 @@ export interface FbPiece {
   readonly plate?: string
   /** On the island: a statue that came over in its animal's crate (R329). It cost nothing here and brings nothing back: taken up, it waits to be stood somewhere else. */
   readonly came?: true
-  /** R420: on the island, the line of the zoo's garden it is one of (`Brought.key`), whatever it looks like by now. */
-  readonly brought?: number
+  /** R420: on the island, the line of the zoo's garden it is from (`Brought.key`), whatever it looks like by now. It cost nothing either, and lies there again when it is taken up. */
+  readonly from?: number
 }
 /** R420: so many of one kind, look, colour and turn, out of the zoo's garden (brought.ts). */
 export interface Brought { readonly key: number; readonly kind: SceneryKind; readonly look: number; readonly ink: number; readonly turn: Turn; readonly n: number }

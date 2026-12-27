@@ -12,7 +12,8 @@ import {
   type FbPark, type FbPen, type FbPiece, type FbPlot, type Had, type LineBack, type LinePost, type Moment, type PastBreakout, type PenLook, type RoundRecord, type Sale, type Security, type Sold, type SoldSquare, type TrackNode, type WalkLook,
 } from '../frontback/park.ts'
 import type { GoneTo } from '../frontback/left.ts'
-import { bool, cellsOf, digits, either, flag, list, maybe, namedCells, namesOf, notKept, num, oneOf, orNull, pair, priced, recordOf, str, thing, whole, type Maybe, type Shape } from './shape.ts'
+import { costNothing } from '../frontback/pieces.ts'
+import { asRow, bool, cellsOf, digits, either, flag, list, maybe, namedCells, namesOf, notKept, num, oneOf, orNull, pair, priced, recordOf, str, thing, whole, type Maybe, type Shape } from './shape.ts'
 
 export const species: Shape<SpeciesId> = namesOf<SpeciesId>(FB_SPECIES)
 export const turn = oneOf(...TURNS)
@@ -42,12 +43,13 @@ const pen = thing<FbPen>({
 const building = thing<FbBuilding>({ id: num, kind: namesOf(FB_BUILDING), corner: num, turn, armoury: bool, weapons: num })
 const piece = thing<FbPiece>({
   id: num, kind: namesOf(SCENERY), spot: num, turn, look: num, ink: num, day: num,
-  names: maybe(list(str)), of: maybe(thing<NonNullable<FbPiece['of']>>({ pen: num, species, name: str, coat: maybe(str), genes: maybe(genes), moment: maybe(thing<Moment>(momentIn)) })), plate: maybe(str), came: flag, brought: maybe(num),
+  names: maybe(list(str)), of: maybe(thing<NonNullable<FbPiece['of']>>({ pen: num, species, name: str, coat: maybe(str), genes: maybe(genes), moment: maybe(thing<Moment>(momentIn)) })), plate: maybe(str), came: flag, from: maybe(num),
 })
-export const brought = thing<Brought>({ key: num, kind: namesOf(SCENERY), look: num, ink: num, turn, n: num })
+/** A player with a garden brings some twenty of them. */
+export const brought = asRow(thing<Brought>({ key: num, kind: namesOf(SCENERY), look: num, ink: num, turn, n: num }), ['key', 'kind', 'look', 'ink', 'turn', 'n'])
 
 /** What a piece is given back for when it cannot stay: all of its price. */
-export const pieceM = (p: FbPiece): number => (p.came ? 0 : SCENERY[p.kind].priceM)
+export const pieceM = (p: FbPiece): number => (costNothing(p) ? 0 : SCENERY[p.kind].priceM)
 
 const cells = list(num)
 const roundRecord = thing<RoundRecord>({ round: num, firstDeadline: bool, met: bool, bridged: bool, late: bool, day: num, guests: num })
