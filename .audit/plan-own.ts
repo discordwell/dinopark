@@ -2,6 +2,8 @@
 import type { See } from './see.ts'
 
 export async function plan(h: See): Promise<void> {
+  // Every frame drawn, however far behind the machine's drawing is.
+  await h.page.addInitScript(() => { (window as any).__handClock = undefined })
   const open = async (n: string): Promise<void> => {
     await h.page.evaluate((v) => localStorage.setItem('dinopark.ownWay', v), n)
     await h.page.reload()

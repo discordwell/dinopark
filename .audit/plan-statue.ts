@@ -5,6 +5,7 @@ import type { See } from './see.ts'
 
 export async function plan(h: See): Promise<void> {
   const kept = JSON.parse(readFileSync('.audit/month2.json', 'utf8')) as Record<string, string>
+  await h.page.addInitScript(() => { (window as any).__handClock = undefined })
   await h.page.evaluate((all) => { for (const [k, v] of Object.entries(all)) localStorage.setItem(k, v) }, kept)
   await h.page.goto(h.page.url().replace(/index\.html.*$/, 'index.html'))
   await h.page.waitForTimeout(6000)
