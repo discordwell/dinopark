@@ -138,7 +138,9 @@ function onOtherGround(was: BreachState, act: BreachAct): BreachState {
   // Still in its first scene: that begins again.
   if (was.phase === 'bunker') return laid
   const fresh = { ...laid, player: begins(level, laid.player) }
-  const you = standing(level, was.player, fresh.player), player = goes(level, you) ? you : { ...fresh.player, yaw: was.player.yaw }
+  // 553 (playtest far-11, 2026-12-27): whoever had a lid up and looked out from under it is under it still, where that pen's hatch is still there; he had stood at the ladder's foot, in the dark, each time a new version opened his night.
+  const p = was.rooms?.peek, lid = p === undefined ? undefined : level.rooms?.[p.zone]?.hatches[p.hatch], peek = p !== undefined && lid !== undefined && lid.pen === was.player.underground && distance(lid.at, was.player.at) < 1 ? p : undefined
+  const you = standing(level, was.player, fresh.player), player = peek !== undefined ? { ...you, at: lid!.at, underground: lid!.pen, inside: null } : goes(level, you) ? you : { ...fresh.player, yaw: was.player.yaw }
   const actors = fresh.actors.map((a): Actor => {
     const then = was.actors[a.id]
     if (then === undefined || then.kind !== a.kind || packOf(then) !== a.pack) return a
@@ -162,7 +164,7 @@ function onOtherGround(was: BreachState, act: BreachAct): BreachState {
     ...(was.arrived ? { arrived: { ...was.arrived, snapshot: snapshot(was.arrived.snapshot) } } : {}),
     ...(fresh.jeeps ? { jeeps: fresh.jeeps } : {}),
     ...(was.cut ? { cut: { ...was.cut, player: standing(level, was.cut.player, fresh.player) } } : {}),
-    ...(zones ? { rooms: { ...kept, zones, ...(last && last.zone < zones.length ? { last: { ...last, snapshot: snapshot(last.snapshot) } } : {}) } } : {}),
+    ...(zones ? { rooms: { ...kept, zones, ...(peek === undefined ? {} : { peek }), ...(last && last.zone < zones.length ? { last: { ...last, snapshot: snapshot(last.snapshot) } } : {}) } } : {}),
     ...(fresh.prowl ? { prowl: fresh.prowl.map((m) => ({ ...m, since: was.tick })) } : {}),
     ...(fresh.cables ? { cables: fresh.cables } : {}),
     ...(fresh.coasters ? { coasters: fresh.coasters } : {}),

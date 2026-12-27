@@ -1193,6 +1193,14 @@ machines that stay shut answer E in their own sound (`src/core/breach/shutThings
 always seen to be out, and two rounds before his feet at the guard post are the first thing it goes to. C held is down while it is held, C pressed stays; R pressed loads
 as R held does. The rounds laid through an area's houses are walked outside them by a pair too big for the doors, two at the least. Undo: each by itself, at its R369.
 
+**R428. What looks open is open, and what holds him is seen to hold him.** The coordinating session's (2026-12-27, `home/through`), reversible; it goes on from R369. A playtester stood in the dark kitchen of the
+hotel before "a wide open doorway into the dining hall that lets nobody through: a shoulder against a wall 12 times", two hunters by the wall; it was the kitchen's hatch, and its sill lay under his look. Over a sill to his chest he goes: a
+window without glass, a hatch, a half door, a low wall, wherever the floor beyond it is no more than a man's height lower (`HEIGHTS.sill`, `src/core/ground/sills.ts`); it takes him about two seconds, he ducks under its head, and he is heard
+once, as a step is. A cut's edge he looks over he gets up on (`HEIGHTS.clamber.looksOver`). Out of an upper floor's window he does not go. What does hold him between knee and chest has his free hand on it (`src/core/breach/leansOn.ts`).
+Pushed at, a wall or a fence is heard once and not four times a second. What he creeps into is leaves, and no closed shell that has an inside. A gap beside a fence that is wide enough to look open lets him through, though he looks a little
+into the fence. Hunters go by none of these ways. The class is held by `src/core/ground/sills.test.ts`, every opening of every house from both sides; `tools/play/sills.ts` walks at those of an island as it is laid. Undo: `HEIGHTS.sill.wide` 99,
+`looksOver` 0.95, each by itself.
+
 **R357. A night by lamplight is seen to be full.** The coordinating session's (2026-12-24, `home/zoo-fair`), reversible; "the crowd is missing: small letdown on the
 night I waited two months for". From dusk till long past one up to 160 people more are drawn, three deep along the star's fence, on the walk to it and before the late
 ride; they are the picture's alone and pay nothing (`src/game/running/eveningCrowd.ts`). Measured in one page: no draw call more, 45,000 triangles more (a tenth),

@@ -67,6 +67,18 @@ describe('a night left in the middle', () => {
     }
   }, 240_000)
 
+  // Playtest far-11, 2026-12-27 (553): "opened again it stood at the foot of the ladder and not under the lid": a new version had opened it.
+  it('one left looking out from under a lid is under it still, on the same ground and on another version\'s', () => {
+    const zone = laid.level.rooms!.findIndex((r) => r.hatches.length > 1), hatch = 1, h = laid.level.rooms![zone]!.hatches[hatch]!, rooms = left.breach.rooms!
+    const zones = rooms.zones.map((z, i) => (i === zone ? { ...z, hatches: z.hatches.map((x, k) => (k === hatch ? { state: 'ajar' as const, since: left.breach.tick } : x)) } : z))
+    const { feet: _f, ...you } = left.breach.player, under = { ...left, breach: { ...left.breach, player: { ...you, at: h.at, underground: h.pen, inside: null }, rooms: { ...rooms, zones, peek: { zone, hatch, since: left.breach.tick } } } } as BreachAct
+    for (const ground of [laid, { ...laid, ground: 'another' }]) {
+      const back = openNight(encodeNight(under, 0), ground)!.breach
+      expect(back.rooms!.peek).toEqual({ zone, hatch, since: left.breach.tick })
+      expect([back.player.at, back.player.underground, back.rooms!.zones[zone]!.hatches[hatch]!.state]).toEqual([h.at, h.pen, 'ajar'])
+    }
+  }, 240_000)
+
   it('one from before a field was there has the fresh night\'s', () => {
     const file = JSON.parse(encodeNight(left, 0)) as { breach: { stirs?: unknown; hands: { stir?: unknown }; actors: { rounds?: unknown }[] } }
     delete file.breach.stirs
