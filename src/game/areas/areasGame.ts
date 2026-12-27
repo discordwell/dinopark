@@ -145,7 +145,7 @@ import { createWhoWasThere } from './whoWasThere.ts'
 import { byTheCrates, createCarerStands } from '../running/carerStands.ts'
 import { carerParts, carerSays } from '../../core/view/carerWords.ts'
 import { isleTalk } from '../../core/view/isleTalk.ts'
-import { saysToday, visitNow, withTalk, type Sentence } from '../../core/view/keeperTalk.ts'
+import { saysMet, saysToday, visitNow, withTalk, type Sentence } from '../../core/view/keeperTalk.ts'
 import { createReads, createSixByDay, lanesOf } from '../running/sixByDay.ts'
 import { goodMorning, lateMorning } from '../../core/view/crewWords.ts'
 import { huntToday, menOut } from '../../core/areas/crew.ts'
@@ -1784,7 +1784,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // One of the six, where he walks or sits: he says what he has to say today (R417).
     const man = pointer && !tool && view.half <= WHOLE_FROM && !looking && !r.escape && garden.hand.holding() === null && !(lines.has(active) && lines.now().holding()) ? six.at(pointer, (x, z, y) => toPage(x, z, y)) : null
     if (man !== null) {
-      const by = six.by(man), says = saysToday(talkNow(), man, by === null ? null : { on: active, pen: by }), site = areaOf(r.isle, active)!.site
+      const by = six.by(man), says = saysMet(talkNow(), man, by === null ? null : { on: active, pen: by }), site = areaOf(r.isle, active)!.site
       const of = site.pens.find((p) => (by === null ? p.carer === man : p.id === by)), usual = says || !of ? null : carerSays({ park: site, holds: r.isle.holds?.filter((h) => h.area === active) }, of)
       six.speaks(man, says ?? (usual && { who: usual.name, text: usual.text, told: null }))
       staying = watch = null

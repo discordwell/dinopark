@@ -10,9 +10,9 @@ import { cellOfSpot } from '../frontback/pieces.ts'
 import { kinOf } from '../frontback/looksOver.ts'
 import { cheb, penById, penEnds, type FbPark, type FbPen } from '../frontback/park.ts'
 import { DAY_TICKS, hourAt } from '../running/clock.ts'
-import { hasHeard, heardOn, type Heard, type Told, type Where } from '../running/keeperTalk.ts'
+import { USUAL, hasHeard, heardOn, isUsual, type Heard, type Told, type Where } from '../running/keeperTalk.ts'
 import type { Run } from '../running/state.ts'
-import { aboutOf, aboutSays, carerTakes, type About } from './carerWords.ts'
+import { aboutOf, aboutSays, carerSelf, carerTakes, type About } from './carerWords.ts'
 import { AFTER, ANSWERS, NIGHTS, THREADS, VISIT, afterId, nextAfter, nextOf, nightsSince, type Deed, type Of } from './talkWords.ts'
 
 /** What the player did: the words a sentence needs of it (his plate, or the name of the one that calls), and how many nights ago; Infinity: nobody knows any more. */
@@ -26,6 +26,8 @@ export interface Talk {
   readonly hour: number
   /** His animals, the first first. */
   readonly of: (who: number) => readonly Stands[]
+  /** His line of himself (R410). */
+  readonly self: (who: number) => string
   /** The island's night has been: whether it is long enough ago for this, who did not come back, and an animal of that one's that is here still. */
   readonly after?: { readonly speaks: boolean; readonly lost: readonly number[]; readonly theirs: (who: number) => string | null }
 }
@@ -66,7 +68,7 @@ export function zooTalk(run: Run): Talk {
   /** Whoever had its rail for a month has gone again. */
   const month = (kind: 'film' | 'class', pen: number): Dids => { const o = run.offered.findLast((x) => x.kind === kind && x.pen === pen && x.taken !== undefined && run.tick >= x.until && (kind === 'class' || x.nth === 0)); return o ? { [kind]: { w: '', nights: Math.floor((run.tick - o.until) / DAY_TICKS) + 1 } } : {} }
   return {
-    heard, day, hour: hourAt(run.tick),
+    heard, day, hour: hourAt(run.tick), self: (who) => carerSelf(who, park),
     of: (who) => park.pens.filter((p) => p.carer === who && !run.escape?.case.pens.includes(p.id)).map((pen) => ({
       on: 'zoo', pen, nights: nightsWith(pen, day), about: aboutOf(run, pen),
       // Printed with a morning's post, it has been read by then.
@@ -89,41 +91,57 @@ const words = (who: number, s: Stands, line: string): string | null => {
   return about ? aboutSays(who, s.pen, about) : null
 }
 
-/** `at`: the animal whose card it is, or by which he stands; null: he was met on his way, or where he sits. Null: he has nothing new, and has said nothing today. */
-export function saysToday(t: Talk, who: number, at: { readonly on: Where; readonly pen: number } | null): Sentence | null {
-  const name = ROSTER[who], own = t.of(who), says = (text: string, told: Told | null): Sentence => ({ who: name!, text, told })
-  const asked = at && own.find((s) => s.on === at.on && s.pen.id === at.pen)
+type Asked = { readonly on: Where; readonly pen: number }
+/**
+ * `at`: the animal whose card it is, or by which he stands; null: he was met on his way. Null: he has nothing new, and has said nothing today; an empty sentence: on this card he is quiet.
+ *
+ * One sentence a day is new. Where the player goes on to another of his animals he says there what is always true of it, and never on one day the same of two of them (a player on 221, who gave keepers to seven
+ * in one sitting "for no reason but to hear them": "after a while Reyes and Marsh began to say the same thing about different animals"): then a line of himself, then the next he has, and when there is none left nothing.
+ */
+export function saysToday(t: Talk, who: number, at: Asked | null): Sentence | null {
+  const name = ROSTER[who], own = t.of(who), find = (p: { readonly on?: Where; readonly pen?: number } | null | undefined): Stands | undefined => own.find((s) => s.on === p?.on && s.pen.id === p?.pen)
+  const asked = find(at) ?? null, today = heardOn(t.heard, who, t.day), says = (text: string, told: Told | null): Sentence => ({ who: name!, text, told })
   if (name === undefined || (at && !asked)) return null
-  // Of one that has only just come to him. After the night it was somebody else's until then, and he says nothing.
-  if (asked && asked.nights < NIGHTS) return says(t.after ? '' : carerTakes(who, asked.pen), null)
-  const known = own.filter((s) => s.nights >= NIGHTS), here = asked ?? known[0], thread = THREADS[who]!
-  // His thread goes on with the animal it began with.
-  const began = t.heard.find((h) => h.who === who && h.pen !== undefined && thread.some((l) => l.id === h.line)), with_ = known.find((s) => s.on === began?.on && s.pen.id === began?.pen) ?? here
-  const lineOf = (line: string): string | null => {
-    const l = thread.find((x) => x.id === line), late = AFTER.find((x) => afterId(x) === line)
-    if (l) return l.a && !with_ ? null : l.says(with_?.pen.name ?? '')
-    if (late) { const a = late.of === undefined ? with_?.pen.name : t.after?.theirs(late.of); return late.a && !a ? null : late.says(a ?? '') }
-    return null
+  const textOf = (line: string, s: Stands | undefined): string | null => {
+    const bare = isUsual(line) ? line.slice(USUAL.length) : line, l = THREADS[who]!.find((x) => x.id === bare), late = AFTER.find((x) => afterId(x) === bare)
+    if (bare === 'self') return t.self(who)
+    if (bare === 'takes') return s ? carerTakes(who, s.pen) : null
+    if (l) return l.a && !s ? null : l.says(s?.pen.name ?? '')
+    if (late) { const a = late.of === undefined ? s?.pen.name : t.after?.theirs(late.of); return late.a && !a ? null : late.says(a ?? '') }
+    return s ? words(who, s, bare) : null
   }
-  const today = heardOn(t.heard, who, t.day)
-  if (today) {
-    const of = own.find((s) => s.on === today.on && s.pen.id === today.pen)
-    // On another animal's card what he said of this one would be out of place.
-    const text = isDeed(today.line) || isAbout(today.line) ? (of && (!at || of === here) ? words(who, of, today.line) : null) : lineOf(today.line)
-    return text === null ? null : says(text, null)
+  // What he has said here today, or met on his way what was new of it.
+  const said = asked ? today.find((h) => h.on === asked.on && h.pen === asked.pen.id) : today.findLast((h) => !isUsual(h.line)), again = said && textOf(said.line, find(said))
+  if (typeof again === 'string') return says(again, null)
+  // One that has only just come to him; after the night it was somebody else's until then, and he says nothing.
+  const comes = asked !== null && asked.nights < NIGHTS
+  if (comes && t.after) return says('', null)
+  const tells = (line: string, s: Stands | undefined): Sentence => says(textOf(line, s)!, { who, line, ...(s ? { pen: s.pen.id, on: s.on, at: s.pen.corner } : {}) })
+  const usual = (): Sentence | null => {
+    if (!asked) return null
+    const said = today.map((h) => (isUsual(h.line) ? h.line.slice(USUAL.length) : h.line)), kind = [...(comes ? ['takes'] : asked.about.map((a) => a.what)), ...(t.after ? [] : ['self'])].find((k) => !said.includes(k))
+    return kind === undefined ? null : tells(USUAL + kind, asked)
   }
-  if (t.after && !t.after.speaks) return null
-  const told = (line: string, s: Stands | undefined): Told => ({ who, line, ...(s ? { pen: s.pen.id, on: s.on, at: s.pen.corner } : {}) })
+  const fresh = (): Sentence | null => (t.after && !t.after.speaks ? null : nextNew(t, who, asked, own.filter((s) => s.nights >= NIGHTS), tells))
+  if (comes) return usual() ?? fresh() ?? says('', null)
+  return (today.some((h) => !isUsual(h.line)) ? null : fresh()) ?? usual() ?? (asked ? fresh() ?? says('', null) : null)
+}
+
+/** The next that he has not said yet, of the animal he is `asked` at, or of any that he knows. */
+function nextNew(t: Talk, who: number, asked: Stands | null, known: readonly Stands[], tells: (line: string, s: Stands | undefined) => Sentence): Sentence | null {
+  const last = t.heard.findLast((h) => h.who === who && !isUsual(h.line)), here = asked ? (asked.nights >= NIGHTS ? asked : undefined) : known.find((s) => s.on === last?.on && s.pen.id === last?.pen) ?? known[0], with_ = asked ?? here
   // The first of his animal is what R410 has him say.
-  if (here && !t.heard.some((h) => h.who === who && isAbout(h.line))) { const about = here.about[0]!; return says(aboutSays(who, here.pen, about), told(about.what, here)) }
-  // Of the animal he is asked at; met on his way, of any of his.
+  if (here && !t.heard.some((h) => h.who === who && isAbout(h.line))) return tells(here.about[0]!.what, here)
   const isSo = (s: Stands, x: Deed | About): boolean => (isDeed(x) ? (s.did[x]?.nights ?? -1) >= nightsSince(who, x) : s.about.some((a) => a.what === x))
-  const deed = FIRST.flatMap((x) => { const s = hasHeard(t.heard, who, x) ? undefined : (asked ? [asked] : known).find((y) => isSo(y, x)); return s ? [{ x, s }] : [] })[0]
-  const late = t.after && nextAfter(t.heard, who, with_ !== undefined, t.after.lost, t.after.theirs), next = t.after ? late && afterId(late) : nextOf(t.heard, who, with_?.nights ?? -1)?.id
+  const deed = FIRST.flatMap((x) => { const s = hasHeard(t.heard, who, x) ? undefined : (asked ? (here ? [here] : []) : known).find((y) => isSo(y, x)); return s ? [{ x, s }] : [] })[0]
+  const late = t.after && nextAfter(t.heard, who, with_ !== undefined, t.after.lost, t.after.theirs), next = t.after ? late && afterId(late) : nextOf(t.heard, who, with_?.nights ?? -1, t.day)?.id
   // While she stands beside him he does not say yet that she came.
   const visit = visitOn(t.heard), waits = !t.after && who === VISIT.who && next === VISIT.came && visit !== null && (visit > t.day || (visit === t.day && t.hour < 12))
   // Turn about; and after the night what they have to say of that goes first.
-  const last = t.heard.findLast((h) => h.who === who), answered = t.after ? !last?.line.startsWith('after.') : last !== undefined && last.line !== 'none' && (isDeed(last.line) || isAbout(last.line))
-  if (deed && (next === undefined || waits || !answered)) return says(words(who, deed.s, deed.x)!, told(deed.x, deed.s))
-  return next === undefined || waits ? null : says(lineOf(next)!, told(next, with_))
+  const answered = t.after ? !last?.line.startsWith('after.') : last !== undefined && last.line !== 'none' && (isDeed(last.line) || isAbout(last.line))
+  if (deed && (next === undefined || waits || !answered)) return tells(deed.x, deed.s)
+  return next === undefined || waits ? null : tells(next, with_)
 }
+
+/** What he says who is pressed: by his animal what he says there, and where he is quiet there what he has said today. */
+export const saysMet = (t: Talk, who: number, by: Asked | null): Sentence | null => { const there = by && saysToday(t, who, by); return there?.text ? there : saysToday(t, who, null) }

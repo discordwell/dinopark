@@ -106,14 +106,20 @@ it('has a small one beside Lindqvist on her one forenoon, and on no other', () =
   expect(views(false).some((v) => v.variant === SMALL_ONE)).toBe(false)
 })
 
-it('takes a sentence for heard once it has stood for two seconds, and once', () => {
+it('takes a sentence on a card for read once it has stood there a moment, and once', () => {
   const out: Sentence[] = [], reads = createReads((s) => out.push(s)), says = { who: 'Marsh', text: 'x', told: { who: 3, line: '1' } }
-  for (let i = 0; i < 15; i++) reads(says, 0.1)
+  for (let i = 0; i < 10; i++) reads(says, 0.1)
   reads(null, 0.1)
-  for (let i = 0; i < 15; i++) reads(says, 0.1)
+  for (let i = 0; i < 10; i++) reads(says, 0.1)
   expect(out).toEqual([])
-  for (let i = 0; i < 6; i++) reads(says, 0.1)
+  for (let i = 0; i < 4; i++) reads(says, 0.1)
   expect(out).toEqual([says])
+  // One that he may say again tomorrow is that card's at once: whoever goes through four of them quickly has another on each.
+  out.length = 0
+  const usual = { ...says, told: { who: 3, line: '~takes', on: 'zoo', pen: 1 } }
+  for (let i = 0; i < 3; i++) reads(usual, 0.1)
+  expect(out).toEqual([usual])
+  out.length = 1
   // What was heard has nothing to be told any more.
   for (let i = 0; i < 60; i++) reads({ ...says, told: null }, 0.1)
   expect(out).toHaveLength(1)

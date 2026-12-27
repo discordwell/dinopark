@@ -222,9 +222,9 @@ export const AFTER: readonly After[] = [
 /** An after-line as it is kept: apart from the threads' numbers and the answers' names. */
 export const afterId = (l: Pick<After, 'id'>): string => `after.${l.id}`
 
-/** The next of his thread; `nights`: how many the animal he would speak of has been with him, -1 where he has none. */
-export const nextOf = (heard: readonly Heard[], who: number, nights: number): Said | undefined =>
-  THREADS[who]!.find((l) => !hasHeard(heard, who, l.id) && (!l.a || nights >= (l.nights ?? NIGHTS)) && (l.after === undefined || hasHeard(heard, who, l.after)))
+/** The next of his thread; `nights`: how many the animal he would speak of has been with him, -1 where he has none. What comes after another comes on a later `day`: the glasses are not found in the minute they are missed. */
+export const nextOf = (heard: readonly Heard[], who: number, nights: number, day: number): Said | undefined =>
+  THREADS[who]!.find((l) => !hasHeard(heard, who, l.id) && (!l.a || nights >= (l.nights ?? NIGHTS)) && (l.after === undefined || hasHeard(heard, who, l.after, day)))
 
 /**
  * The next that he has to say after the night: of himself and of the others turn about. `lost`: who did not come back; `theirs`: an animal that was that one's and is here still, by its name.

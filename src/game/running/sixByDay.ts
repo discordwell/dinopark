@@ -18,6 +18,7 @@ import { ROSTER } from '../../core/data/risk.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { doorOf, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../core/frontback/park.ts'
 import { yardOf } from '../../core/running/carers.ts'
+import { isUsual } from '../../core/running/keeperTalk.ts'
 import type { Run } from '../../core/running/state.ts'
 import type { Sentence } from '../../core/view/keeperTalk.ts'
 import { inSight, stands } from '../areas/standing.ts'
@@ -305,12 +306,15 @@ export function createSixByDay(heard: (says: Sentence) => void): SixByDay {
 /** In quotation marks, but for one that begins with somebody else's words in them. */
 export const quoted = (text: string): string => (text.startsWith('“') ? text : `“${text}”`)
 
+/** Seconds a sentence has to have stood on a card to have been read; and one that he may say again tomorrow is that card's as soon as it is seen, so that the next card he opens has another. */
+const READ = { new: 1.2, usual: 0.2 } as const
 /** What stands on a card as his sentence is heard once it has stood there long enough: told each frame what stands there. */
 export function createReads(heard: (says: Sentence) => void): (says: Sentence | null, seconds: number) => void {
-  let line: string | null = null, stood = 0
+  let on: string | null = null, stood = 0
   return (says, seconds) => {
-    if (says?.told?.line !== line) { line = says?.told?.line ?? null; stood = 0 }
-    if (says?.told && (stood += seconds) >= HEARD) { stood = 0; heard(says) }
+    const told = says?.told ?? null, key = told && `${told.who}:${told.line}:${told.on}:${told.pen}`
+    if (key !== on) { on = key; stood = 0 }
+    if (says && told && (stood += seconds) >= (isUsual(told.line) ? READ.usual : READ.new)) { stood = 0; heard(says) }
   }
 }
 

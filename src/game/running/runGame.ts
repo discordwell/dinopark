@@ -47,7 +47,7 @@ import { PAGE } from '../../core/view/pageWords.ts'
 import { carersAsk, yardOf } from '../../core/running/carers.ts'
 import type { Heard } from '../../core/running/keeperTalk.ts'
 import { CARERS, carerParts, carerSays } from '../../core/view/carerWords.ts'
-import { saysToday, visitNow, withTalk, zooTalk, type Sentence } from '../../core/view/keeperTalk.ts'
+import { saysMet, saysToday, visitNow, withTalk, zooTalk, type Sentence } from '../../core/view/keeperTalk.ts'
 import { createReads, createSixByDay, lanesOf, type Ground } from './sixByDay.ts'
 import { needAt } from '../../core/view/needAt.ts'
 import { NOTHING_BACK, NO_NOW, noSays, purseOf } from '../../core/view/noWords.ts'
@@ -497,7 +497,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       // One of the six, where he walks or sits: he says what he has to say today (R417).
       const man = held || rides.holding() || run.escape ? null : six.at(pointer, (x, z, y) => screen.screenOf(x, z, y))
       if (man !== null) {
-        const by = six.by(man), says = saysToday(zooTalk(run), man, by === null ? null : { on: 'zoo', pen: by }), of = run.park.pens.find((p) => (by === null ? p.carer === man : p.id === by)), usual = says || !of ? null : carerSays(run, of)
+        const by = six.by(man), says = saysMet(zooTalk(run), man, by === null ? null : { on: 'zoo', pen: by }), of = run.park.pens.find((p) => (by === null ? p.carer === man : p.id === by)), usual = says || !of ? null : carerSays(run, of)
         six.speaks(man, says ?? (usual && { who: usual.name, text: usual.text, told: null }))
         naming = asked = null
         inspecting = null
