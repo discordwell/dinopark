@@ -153,6 +153,8 @@ export interface AreaReading {
   /** For each cell of path, the door its guests set out from (walks.ts). */
   readonly homes: Int16Array
   readonly brood: BroodReading | null
+  /** Those he has named, where there is a nurse's door to paint them over (D390); none elsewhere. */
+  readonly breeds: readonly Breed[]
   /** The places along the nursery's rail a path reaches, while there are young to see. */
   readonly rail: readonly RailRow[]
   readonly sky: SkyReading | null
@@ -342,6 +344,7 @@ function withoutLooks(site: FbPark): FbPark {
   return out
 }
 
+const NONE_NAMED: readonly Breed[] = []
 /** `drawn`: the kind of the animal he wants, whose eggs the nurse keeps a place for; `breeds`: those he named; `got`: the animals he had drawn and has. */
 function readArea(area: Area, drawn: SpeciesId | null, breeds: readonly Breed[], got: Bred['got']) {
   const known = kept.get(area)
@@ -403,7 +406,7 @@ function readArea(area: Area, drawn: SpeciesId | null, breeds: readonly Breed[],
     + site.pens.reduce((n, p) => n + big(p.pen.species) * statsOf(p.pen.species, p.pen.genes, false).food + (p.lack === 'bowl' ? HOLD.vetM : 0), 0)
     + rides.reduce((n, l) => n + l.upkeepM, 0)
     + (sky ? sky.cells.length * NET.upkeepM.cell + area.sky!.flyers.length * NET.upkeepM.flyer + area.sky!.lookouts.length * NET.upkeepM.lookout : 0)
-  const r = { area, site, pens, resorts, ranges, ride, sky, lines, knownFor, decks, brood, rail, riders, rideFront, homes: door, rating, comfort, wanted: plain * comfort, costsM, guardsM, plain, feesM }
+  const r = { area, site, pens, resorts, ranges, ride, sky, lines, knownFor, decks, brood, breeds: brood ? breeds : NONE_NAMED, rail, riders, rideFront, homes: door, rating, comfort, wanted: plain * comfort, costsM, guardsM, plain, feesM }
   kept.set(area, { drawn, breeds, got, r })
   return r
 }

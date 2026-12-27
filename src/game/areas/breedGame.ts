@@ -74,6 +74,8 @@ export interface BreedHost {
   readonly written: (name: string) => void
   /** The view goes to an animal of his, wherever it is. */
   readonly find: (at: Owned['at']) => void
+  /** What takes the view to the nurse's door, over which the breeds stand painted (D390); null while no nursery stands. */
+  readonly door: () => (() => void) | null
 }
 /** What a breed shows, as a record to be drawn or named by. */
 const genesOfShown = (shows: readonly Asked[]): Genes => Object.fromEntries(shows.map(([t, c]) => [t, [c, c]])) as unknown as Genes
@@ -219,6 +221,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     const a = areaOf(isle(), area), { want } = bred()
     return (a?.site.pens ?? []).filter((p) => p.species === y.species && sideOf(p) === sideOf({ species: y.species, genes: y.genes })).sort((p, q) => (want?.species === y.species ? lacksOf(want.genes, q.genes ?? {}) - lacksOf(want.genes, p.genes ?? {}) : 0) || p.id - q.id).slice(0, 3).map((p) => ({ pen: p.id, name: p.name }))
   }
+  const toDoor = (): void => { open(null); on.door()?.() }
   const clickOn = (t: HTMLElement): void => {
     const d = t.dataset
     switch (d.b) {
@@ -290,9 +293,16 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       case 'fly': { const at = JSON.parse(d.at!) as Owned['at']; open(null); on.find(at); break }
       case 'nameBreed': {
         const b = breedToName(isle(), HATCHERY.growDays)
-        if (b && on.act({ do: 'breed', species: b.species, shows: b.shows, name: naming || calledBy(genesOfShown(b.shows)) })) { on.sound('verdict.met'); on.hush(SAY_BREEDS.ready(b.who.map((o) => o.name))); on.say(NURSE, SAY_BREEDS.named(bred().breeds.at(-1)!.name), 8); naming = '' }
+        if (!b || !on.act({ do: 'breed', species: b.species, shows: b.shows, name: naming || calledBy(genesOfShown(b.shows)) })) break
+        naming = ''
+        on.sound('verdict.met')
+        on.hush(SAY_BREEDS.ready(b.who.map((o) => o.name)))
+        const text = SAY_BREEDS.named(bred().breeds.at(-1)!.name, on.door() !== null)
+        on.say(NURSE, text, 12)
+        if (on.door()) on.leads(text, toDoor)
         break
       }
+      case 'door': toDoor(); break
       case 'idea': if (draft) { redraw(idea(draft.species)); on.sound('ui.click') } break
       case 'kind': if (draft) { draft = { ...draft, species: d.v as SpeciesId }; on.sound('ui.click') } break
       case 'copy': if (draft) { redraw(clicked(draft.genes, d.t as Trait, d.v as Copy)); on.sound('ui.click'); if (d.t === 'voice') on.hear(draft.species, draft.genes, false) } break
@@ -377,7 +387,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     const b = breedToName(i, HATCHERY.growDays)
     if (b && !naming) naming = calledBy(genesOfShown(b.shows))
     return familyHtml(kin.filter((k) => shows.has(k.who)).slice(-42).map((k) => ({ k, row: generationOf(bred(), k.who), now: here.get(k.who) })), b ? { names: b.who.map((o) => o.name), says: SAY_BREEDS.ready(b.who.map((o) => o.name)) } : null,
-      bred().breeds.map((breed) => ({ breed, n: own.filter((o) => breedOf(bred(), o.species, o.genes)?.name === breed.name).length })), naming, picture, kinds, kind)
+      bred().breeds.map((breed) => ({ breed, n: own.filter((o) => breedOf(bred(), o.species, o.genes)?.name === breed.name).length })), naming, picture, kinds, kind, on.door() !== null)
   }
   /** Under the next step on the strip: what the two it names want of him now, with the click that does it where one does. */
   const wayHtml = (s: Step): string => {

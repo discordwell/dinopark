@@ -114,6 +114,7 @@ import { createSoundPlayer } from '../sound/sound.ts'
 import { repainted } from '../../core/data/coatMix.ts'
 import { bornCoat, drawnScale, voiceCents, type Genes } from '../../core/data/genes.ts'
 import { forSale as forSaleNow, isFamily, kinOf } from '../../core/areas/bred.ts'
+import { boardAt, nurseHouse } from './breedBoard.ts'
 import { createBreedGame } from './breedGame.ts'
 import { ONE_OF, SAY_OWN } from './breedWords.ts'
 import { createPortraits } from './portrait.ts'
@@ -1437,6 +1438,18 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     isle: () => r.isle, active: () => active, act: (a) => doAct(a), say: (who, line, seconds) => say(who, line, seconds), once, looked, heard: (key) => said.has(key), leads: (text, go) => { leads = { text, go } }, hush, sound,
     hear: (species, genes, small) => void cues.push({ sound: 'animal.call', at: null, volume: small ? 0.2 : 0.28, by: species, cents: voiceCents(genes) + (small ? YOUNG_CENTS : 0) }),
     float: (id, text, good) => float(localOf(id, yardOf(areaOf(r.isle, id))), text, good), portraits: createPortraits(stage.renderer),
+    door() {
+      const all = r.isle.areas.filter((a) => nurseHouse(a) !== null), id = (all.find((a) => a.id === active) ?? all[0])?.id
+      return id === undefined ? null : () => {
+        const at = boardAt(areaOf(r.isle, id)!, r.isle.bred.breeds), s = areaSpec(id)
+        if (!at) return
+        setActive(id)
+        putDown()
+        inspect = asked = staying = null
+        glideTo({ x: s.x + at.x, z: s.z + at.z, half: Math.max(FOUND, at.half) }, 1.1)
+        sound('ui.card', 0.7)
+      }
+    },
     written(name) {
       // The last of it is in the egg: said over everybody else, and nobody after it for a while.
       if (speed > 0) speed = 0

@@ -361,5 +361,6 @@ export const SAY_LAB = {
 export const jarSays = (t: Trait, c: Copy): string => (t === 'coat' ? `${COPY_NAME[c]} coat` : COPY_NAME[c])
 export const SAY_BREEDS = {
   ready: (names: readonly string[]): string => `${names.slice(0, 3).join(', ')}. Three, and anybody would know them for a family. A breed ought to have a name.`,
-  named: (name: string): string => `${THE_BREED(name)}. I have had it painted on the door. People will come for every one of them now.`,
+  /** `door`: a nursery stands, and there it is (D390; breedBoard.ts). */
+  named: (name: string, door: boolean): string => `${THE_BREED(name)}. ${door ? 'I have had it painted over the door. ' : ''}People will come for every one of them now.`,
 } as const
