@@ -71,6 +71,10 @@ describe('the second', () => {
     expect(with_.some((a) => breachView(a, []).entities.some((e) => e.key === 'jeep:alone:0' && e.asset === 'animal.velociraptor'))).toBe(true)
     expect(d.events.filter((e) => e.kind === 'hurt')).toEqual([])
     expect(d.seen.some((a) => a.breach.prowl!.some((m) => m.knows === 'following'))).toBe(false)
+    // As it looks in its head is beside him, not on by the bonnet (its picture, 2026-12-27: the mirror hid it).
+    const looks = with_.map((a) => aloneAt(a.breach.jeeps![0]!, a.breach.tick)!).filter((x) => x.looks > 0.9)
+    expect(looks.length).toBeGreaterThan(3)
+    for (const x of looks) expect(Math.abs(x.ahead + CARS.alone.head - JEEP.seat.ahead)).toBeLessThan(0.6)
   })
   it('has nobody come to where it stands, and its lamps go down by themselves', () => {
     expect(over(d.act)).toBe(true)

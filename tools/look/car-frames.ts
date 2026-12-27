@@ -43,7 +43,7 @@ for (const car of (flags.get('cars') ?? '1,2,3').split(',').map(Number)) {
     for (const t of [1.6, 3.2, 5, 6.9, 9.6]) {
       act = later(act, t - was, { moveZ: 1 }); was = t
       const at = aloneAt(jeep(act), act.breach.tick)
-      add(`alone-${t}`, looking(act, at === null ? 0 : Math.atan2(-(at.aside + 0.44), at.ahead + 0.2)))
+      add(`alone-${t}`, looking(act, at === null ? 0 : Math.atan2(-(at.aside + 0.44), at.ahead + CARS.alone.head + 0.2)))
     }
     act = till(act, { moveZ: 1 }, (a) => jeep(a).dead !== undefined)
     for (const [t, name] of [[1, 'stands'], [CARS.dims.after + 2.5, 'dims'], [CARS.dims.after + 6, 'dark']] as const) add(name, later(act, t, {}))
