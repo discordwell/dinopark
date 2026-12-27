@@ -16,6 +16,7 @@ import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
+import { encodeNight, openNight } from '../keep/nightKeep.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { cabinNow } from './cableways.ts'
 import { handAt, isLift, type LiftLine } from './chair.ts'
@@ -189,6 +190,20 @@ describe("the high land's cable (R402)", () => {
     const after = goes({ ...shut, breach: { ...shut.breach, actors: b.actors.map((x, i) => (i === who ? { ...x, at: below, feet: groundAt(night.level, below) + 3.6 } : x.pack === null ? x : { ...x, mode: 'dead' as const })), prowl: shut.breach.prowl!.map((m) => (m.pack === pack ? { ...m, knows: 'coming' as const, sure: 1, senser: b.actors[who]!.id, sensed: { ...on, y: g.at.y } } : m)) } }, 6, () => ({ moveZ: -1 }))
     const it_ = after.act.breach.actors[who]!
     expect((it_.at.x - g.at.x) * g.out.x + (it_.at.z - g.at.z) * g.out.z, 'and it is on the stair still').toBeGreaterThan(0.5)
+  }, 60_000)
+
+  it('a night left in the cabin over the land goes on there, and one kept before the cable went to the hall opens with it', () => {
+    let left = night
+    goes(aboard(night), 40, (a) => { left = a; return chair(a).does === 'goes' && a.breach.cables![line]!.run > lift.starts + 30 ? null : chair(a).does === 'stands' ? at(a, 'brake') : {} })
+    const back = openNight(encodeNight(left, 0), night)!
+    expect(back.breach.cables![line]).toEqual(left.breach.cables![line])
+    expect(back.breach.player.up).toEqual(left.breach.player.up)
+    const on = goes(back, 90, (a) => (chair(a).does === 'hangs' ? null : {}))
+    expect(chair(on.act).does).toBe('hangs')
+    // His own line hung there already, and nothing of a chair was in it.
+    const before = { ...night, breach: { ...night.breach, cables: night.breach.cables!.map(({ chair: _none, ...n }) => n) } }, opened = openNight(encodeNight(before, 0), night)!
+    expect(chair(opened).does).toBe('stands')
+    expect(() => breachView(opened, [])).not.toThrow()
   }, 60_000)
 
   it('from the first high tower he sees farther than from the ground, and by lightning the whole area', () => {
