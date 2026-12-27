@@ -222,6 +222,9 @@ export type SoundName =
   | 'find.tune' | 'find.dies' | 'find.flare' | 'find.lets'
   // R386: what somebody left a minute ago under a lamp by the road, going on; and the moment it stops.
   | `still.${StillKind}` | 'still.stops' | 'still.record' | 'still.again'
+  // R434: in the open land between the roads, in the wind: hives, a raincoat on a scarecrow, washing, water into a trough, rain on a boat's bottom, a gate's latch, a balloon against a rail, a weathercock, the sheet over a rick, a slack wire,
+  // doves, an umbrella over the grass, a cart's wheel, paper windmills, a cage's door; the irons of an empty saddle; the gate as it gives, and as it falls to behind him.
+  | 'field.hives' | 'field.coat' | 'field.washing' | 'field.trough' | 'field.skiff' | 'field.latch' | 'field.balloon' | 'field.vane' | 'field.sheet' | 'field.wire' | 'field.doves' | 'field.umbrella' | 'field.cart' | 'field.whirls' | 'field.cage' | 'field.irons' | 'field.gives' | 'field.falls'
   // R355: past the town's gate, the houses' shutters and a door; and behind it what he left there.
   | 'town.shutter' | 'town.door' | 'gate.scrapes' | 'gate.leans'
   // R354: an area's own keepers' hall: what it sounds like by itself, the thing done by hand in it, what is small in it, what gathers over it; and what happens once in a tunnel.
