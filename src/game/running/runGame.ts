@@ -112,7 +112,7 @@ import { COASTER } from '../../core/data/coaster.ts'
 import { COASTER_AGAIN, COASTER_COMES } from '../../core/view/coasterWords.ts'
 import { CHAIRS_COME, LINE_COMES, LINE_FOR_FAR } from '../../core/view/lineWords.ts'
 import { beenNote, createHud, furtherNote, letterNote, newsNote, partySends, stampNote } from './hud.ts'
-import { furtherRow, furtherSaid, furtherStill, furtherView } from '../../core/view/furtherWords.ts'
+import { FURTHER_WORDS, furtherRow, furtherSaid, furtherStill, furtherView } from '../../core/view/furtherWords.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
 import { screenKind, screenWanted, type Screen } from '../../core/frontback/screen.ts'
 import { attentionOrder } from '../../core/frontback/attention.ts'
@@ -960,7 +960,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const more = e.stamp === 'met' ? furtherView(run) : null
     stampedLast = e
     hud.post({
-      html: stampNote(partySends(ROUNDS[e.round]!.partyId), e.stamp, e.counted, e.demand, STAMP_UNDER[e.stamp](e.byDay, nearMissNeeds(e.demand), e.paysM)) + (more ? furtherNote(more) : ''),
+      html: stampNote(partySends(ROUNDS[e.round]!.partyId), e.stamp, e.counted, e.demand, more && run.further?.goes ? FURTHER_WORDS.brings : STAMP_UNDER[e.stamp](e.byDay, nearMissNeeds(e.demand), e.paysM)) + (more ? furtherNote(more) : ''),
       seconds: more ? 18 : 8, slows: more !== null, ...(more ? { holds: () => furtherView(run) !== null } : {}),
     })
   }

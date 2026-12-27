@@ -81,6 +81,8 @@ export const FURTHER_WORDS = {
   come: (day: number): string => `Come on day ${day}`,
   back: (m: number): string => `No, send the ${sum(m)}`,
   coming: (day: number): string => `They come on day ${day}.`,
+  /** Under the stamp, once he has asked them to. */
+  brings: 'They keep the money till they come.',
 } as const
 
 const aboutOf = (run: Pick<Run, 'park'>, f: Further): About => ({ day: f.by, n: 'n' in f.want ? f.want.n : 0, who: f.want.kind === 'kin' ? nameOf(run.park, f.want.pen) || 'the last one' : '' })
