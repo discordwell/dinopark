@@ -11,12 +11,14 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, LampView, OpeningMoment, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
 import { eaterAt, manAt, sinceHad, sinceOver, REACHES } from '../breach/outThere.ts'
 import { EATS, OUT_THERE as O } from '../data/openingNight.ts'
+import { LAND } from '../data/land.ts'
 import { SPECIES } from '../data/species.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, forward, lerp, right, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { lampBurns } from './landView.ts'
+import { boltAt } from './liftView.ts'
 import { crownOf, headAt, mixed, plus, unit, v3 } from './headAt.ts'
 import { SET } from './openingSet.ts'
 
@@ -166,7 +168,15 @@ const HIS = { colour: 0xffe2b0, power: 7 } as const
 const burning = (at: Vec3, power: number): LampView => ({ key: 'lamp:his', at, lightY: at.y + 0.35, colour: HIS.colour, on: true, far: true, light: { power, pool: 'torch' } })
 export function outLamps(level: BreachLevel, o: OpeningState): LampView[] {
   const { out } = level.opening
-  return out === undefined || o.out === undefined ? [] : [burning(plus(lampAt(level, out, o.out).at, v3(0, 0, 0)), HIS.power)]
+  if (out === undefined || o.out === undefined) return []
+  const y = groundAt(level, out.lamp.at) + LAND.lamp.head, power = O.lamp * (1 - smooth(sinceOver(o.out) / O.over_.goes))
+  return [burning(lampAt(level, out, o.out).at, HIS.power), ...(power > 0 ? [{ key: 'lamp:over', at: { ...out.lamp.at, y }, lightY: y - 0.2, colour: 0xffd7a0, on: true, far: true as const, light: { power } }] : [])]
+}
+
+/** How bright lightning stands behind it (FirstPersonView.sky). */
+export function outSky(o: OpeningState): number {
+  const n = o.out
+  return n === undefined || n.comes !== undefined ? 0 : boltAt(sinceHad(n), O.bolt.beats)
 }
 
 /** How much farther one sees over the open ground while it plays (OUT_THERE.over_). */
@@ -208,6 +218,7 @@ export function outMoments(level: BreachLevel, o: OpeningState): OpeningMoment[]
     push('cries', -O.bolts.before + 0.08, [{ sound: 'member.shout', at: at(out.stands, 1.6), volume: 1 }])
     for (let k = 0; k < 4; k++) push(`feet${k}`, -O.bolts.before + 0.12 + k * 0.29, [{ sound: 'member.step', at: at(lerp(out.stands, out.mark, k / 4), 0), volume: 1 }])
     push('has', 0.02, [its('eat.takes', 1.1, at(out.mark, 1.2)), { sound: 'member.die', at: at(out.mark, 1.4), volume: 0.9 }])
+    push('thunder', O.bolt.thunder, [{ sound: 'lift.thunder', at: null, volume: 0.7 }])
     push('lamp', 0.5, [{ sound: 'lamp.falls', at: liesThere(level, out).lamp, volume: 0.9 }])
     if (how === 'swallows') { push('gulp', 1.68, [its('eat.swallows', 1, at(out.mark, 5))]); push('gulp2', 2.3, [its('eat.swallows', 0.85, at(out.mark, 5))]) }
     if (how === 'carries') for (const [k, u] of [0.66, 0.94, 1.22, 1.5].entries()) push(`shakes${k}`, u, [its('eat.shakes', 0.9 - 0.12 * k, at(out.mark, 2.2))])

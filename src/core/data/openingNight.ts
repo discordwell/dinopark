@@ -120,6 +120,13 @@ export const OUT_THERE = {
   hears: { runs: 1.3, fades: 0.5, lifts: 0.45, lets: 1.7, pace: 10, most: 2 },
   /** How much farther than at night one sees over open ground while it plays (FirstPersonView.over), and how quickly that comes and goes, seconds. */
   over_: { most: 0.85, comes: 1.4, goes: 3 },
+  /**
+   * At thirty metres and by night neither of them could be made out by the walk lamp alone (first pictures of it, 2026-12-27): the lamp stands on his side of them and burns so
+   * much stronger while it plays, and lightning stands behind it while it has him up: from `has`, when, how bright, how long, and when it is gone (liftView.ts boltAt); the
+   * thunder after it.
+   */
+  lamp: 8.4,
+  bolt: { beats: [[0.62, 0.6, 0.05, 0.2], [0.92, 1, 0.22, 1.15]], thunder: 2.6 },
 } as const
 
 /** What each does with him. `swallows`: he goes down whole; `carries`: it lifts him, shakes him, and goes off with him; `runsDown`: it eats no meat: it runs him down, and stands over him. */
@@ -138,5 +145,5 @@ export const OUT_PLACE = {
   far: [29, 27, 31, 25, 23, 21, 19, 17, 15],
   degrees: [0, 8, -8, 16, -16, 24, -24, 32, -32, 40, -40, 48, -48, 56, -56, 63, -63, 70, -70, 76, -76],
   room: 4.6, sight: 1.6, way: 1.9, in_: 15, out: 17,
-  lamp: { side: -3.6, toward: -1.5 },
+  lamp: { side: -3, toward: 3.4 },
 } as const
