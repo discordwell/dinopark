@@ -8,8 +8,10 @@ export async function plan(h: See): Promise<void> {
   const look = (area: string, x: number, z: number, half: number): Promise<void> => h.js((run, v: any) => { run.enter(v.area); run.step(0.1); run.look(v); for (let i = 0; i < 4; i++) run.step(0.1) }, { area, x: AT[area]![0] + x, z: AT[area]![1] + z, half } as any)
   const press = (sel: string, has = ''): Promise<string | null> => h.js((_r, v: any) => { const b = [...document.querySelectorAll<HTMLElement>(v.sel)].find((e) => e.getClientRects().length > 0 && e.innerText.includes(v.has)); b?.click(); return b?.innerText.replace(/\s+/g, ' ') ?? null }, { sel, has } as any)
   const page = (area: string, x: number, z: number): Promise<{ x: number; y: number }> => h.js((run, v: any) => run.pageOf(v.x, v.z), { x: AT[area]![0] + x, z: AT[area]![1] + z } as any)
-  await h.js((run) => { const r = run.run(); r.isle = { ...r.isle, cashM: 900, big: null } })
+  await h.js((run) => { const r = run.run(); r.isle = { ...r.isle, cashM: 900, big: null }; const w = window as any; w.__errs = []; console.error = (...a: unknown[]) => { w.__errs.push(`${a.map(String).join(' ').slice(0, 160)} ${new Error().stack?.split('\n').slice(2, 9).map((l) => l.trim().replace(/https?:\S+\/assets\//, '')).join(' < ')}`) } })
+  const errs = async (at: string): Promise<void> => { const e = await h.js(() => { const w = window as any, out = w.__errs; w.__errs = []; return [...new Set(out)] }) as string[]; for (const x of e.slice(0, 3)) h.log('ERROR', at, x.slice(0, 700)) }
   await step(20, 0.5)
+  await errs('start')
   await h.js(() => { for (const b of document.querySelectorAll<HTMLElement>('.run-card button, .fb-letter button')) b.click() })
   h.log('areas', await h.js((run) => run.isle().areas.map((a: any) => `${a.id} pens ${a.site.pens.map((p: any) => p.name)} resorts ${a.resorts.length} lines ${a.site.lines?.length ?? 0} coasters ${a.site.coasters?.length ?? 0}`)))
 
@@ -20,7 +22,7 @@ export async function plan(h: See): Promise<void> {
   const foot = (): Promise<unknown> => h.js(() => { const f = document.querySelector<HTMLElement>('.own-day .foot'); return f && { top: Math.round(f.getBoundingClientRect().top), says: f.innerText.replace(/\s+/g, ' ') } })
   h.log('foot', JSON.stringify(await foot()))
   h.log('past', await press('.own-day [data-action="points"]', 'Past what'))
-  await step(3)
+  await step(30)
   const who = await h.js((run) => { const n = document.querySelector<HTMLSelectElement>('.own-day select')!.value; const [area, pen] = n.split(':'); const p = run.isle().areas.find((a: any) => a.id === area).site.pens.find((x: any) => x.id === Number(pen)); return { area, name: p.name, corner: p.corner } }) as { area: string; name: string; corner: number }
   const own = await page(who.area, ((who.corner % 30) + 1.5) * 24, (Math.floor(who.corner / 30) + 1.5) * 24)
   h.log('its own pen', JSON.stringify(who), JSON.stringify(own))
@@ -30,9 +32,10 @@ export async function plan(h: See): Promise<void> {
   await h.shot('day-past')
   await press('.own-day [data-action="points"]', 'Who goes')
   await step(2)
-  for (let i = 0; i < 6; i++) { await press('.own-day .pick [data-action="who"]'); await step(2); h.log('foot', JSON.stringify(await foot())) }
+  for (let i = 0; i < 6; i++) { await press('.own-day .pick [data-action="who"]'); await step(2); h.log('foot', JSON.stringify(await foot())); await errs(`walker ${i}`) }
   await press('.own-day [data-action="go"]')
   await step(6)
+  await errs('named')
   await press('[data-do="lastDay"]')
   await step(6)
   h.log('named', JSON.stringify(await foot()))
@@ -42,6 +45,7 @@ export async function plan(h: See): Promise<void> {
   await h.shot('day-off')
   await press('.own-day [data-action="x"]')
   await step(3)
+  await errs('closed')
 
   // Five fountains for lamps, hours between, and Z.
   await look('landing', 360, 216, 200)
