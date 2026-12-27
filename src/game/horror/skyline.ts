@@ -8,6 +8,7 @@ import type { Skyline } from '../../contract/journey.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { SKYLINE as K } from '../../core/data/skyline.ts'
+import { stripGLSL } from './dark.ts'
 import { wetGLSL } from './wetSkin.ts'
 
 /** Behind the smoke's and the names' own distance, inside the clip planes. */
@@ -37,14 +38,14 @@ export function drawnSkyline({ bars, blocks }: Pick<Skyline, 'bars' | 'blocks'>)
   return { position: new Float32Array(position), other: new Float32Array(other), by: new Float32Array(by) }
 }
 
-export function skyline(of: Skyline, viewport: T.Vector2): { readonly object: T.Object3D; frame(seconds: number, under: boolean): void; dispose(): void } {
-  const { position, other, by } = drawnSkyline(of), geometry = new T.BufferGeometry(), clock = { value: 0 }
+export function skyline(of: Skyline, viewport: T.Vector2): { readonly object: T.Object3D; frame(under: boolean): void; dispose(): void } {
+  const { position, other, by } = drawnSkyline(of), geometry = new T.BufferGeometry()
   geometry.setAttribute('position', new T.BufferAttribute(position, 3))
   geometry.setAttribute('other', new T.BufferAttribute(other, 3))
   geometry.setAttribute('by', new T.BufferAttribute(by, 2))
   const material = new T.ShaderMaterial({
     side: T.DoubleSide,
-    uniforms: { ...lookStock('breach').lightUniforms, clock, rows: { value: viewport } },
+    uniforms: { ...lookStock('breach').lightUniforms, rows: { value: viewport } },
     vertexShader: `
       attribute vec3 other; attribute vec2 by; uniform vec2 rows; varying vec3 world; varying float away;
       // Where it is drawn: on its bearing at the edge of what is drawn, no lower to the eye than from ${K.as} m, its foot on the last of the ground.
@@ -68,11 +69,12 @@ export function skyline(of: Skyline, viewport: T.Vector2): { readonly object: T.
       }`,
     fragmentShader: `
       ${wetGLSL}
-      uniform float clock; varying vec3 world; varying float away;
+      ${stripGLSL}
+      varying vec3 world; varying float away;
       void main() {
-        vec3 eye=normalize(world-cameraPosition), air=horizon(eye,clock)+dp.fog.colour;
+        vec3 eye=normalize(world-cameraPosition), air=stripAt(eye);
         // Blacker than the sky it stands on, and the farther the more of the night's air before it.
-        float haze=mix(.08,.42,smoothstep(120.,${K.far.toFixed(1)},away));
+        float haze=.24*smoothstep(120.,${K.far.toFixed(1)},away);
         gl_FragColor=vec4(screen(mix(vec3(.004,.006,.008),air,haze),.5),1.);
       }`,
   })
@@ -82,9 +84,8 @@ export function skyline(of: Skyline, viewport: T.Vector2): { readonly object: T.
   object.name = 'his skyline'
   return {
     object,
-    frame(seconds, under) {
+    frame(under) {
       object.visible = !under
-      clock.value = seconds
     },
     dispose() {
       object.removeFromParent()
