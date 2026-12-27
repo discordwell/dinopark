@@ -76,7 +76,8 @@ export const SHED = {
  * for" (day-2, 2026-12-24). Whoever sits down there or stops to look reads it out.
  */
 export const PLATES: ReadonlySet<SceneryKind> = new Set<SceneryKind>(['bench', 'statue', 'fountain', 'arch', 'topiary', 'trees', 'stone'])
-export const PLATE_MAX = 44
+/** 44 until 2026-12-27: "She wanted to see the other side. Then she walked home." was cut off at the forty-fourth (day-7, D313). */
+export const PLATE_MAX = 72
 export const FURNITURE = ['rack', 'pool', 'shade', 'post'] as const satisfies readonly SceneryKind[]
 /**
  * On the island a pen's own things cost nothing and are there for looks (D101). There all four of them, $0.9M, brought 0.7 of a guest and $53K a day, one part in two

@@ -296,8 +296,19 @@ export function createPanel(overlay: HTMLElement, className: string, onAction: (
 /** Whether what is typed would run past the end of a name box. */
 export const isFull = (box: { readonly value: string; readonly maxLength: number; readonly selectionStart: number | null; readonly selectionEnd: number | null }, typed: string): boolean =>
   box.maxLength > 0 && box.value.length - ((box.selectionEnd ?? 0) - (box.selectionStart ?? 0)) + typed.length > box.maxLength
-/** What a box of so many letters says with `left` of them to come: a long one from the last ten on (day-5, D185: a plate "cuts without a word"); a short one nothing. */
-export const boxSays = (most: number, left: number): string | null => (most < 20 || left > 10 ? null : left > 0 ? `${left} ${left === 1 ? 'letter' : 'letters'} left` : `That is all: it takes ${most} letters.`)
+/** A box for a line of his own (a plate, the first page): it takes `most` letters, and he can write past them, for nothing he writes is cut off; what is too long is not used till it fits (D313). */
+export const roomFor = (most: number): string => `maxlength="${most + 80}" data-most="${most}"`
+/** The letters of a line as it will stand there. */
+export const lettersOf = (text: string): number => text.replace(/\s+/g, ' ').trim().length
+/**
+ * What a box of so many letters says with `left` of them to come: one for a line of his own from the first on (day-7, D313: "cut off after 43 letters without a word"), a long name
+ * from the last ten on (day-5, D185); a short one nothing.
+ */
+export const boxSays = (most: number, left: number): string | null => {
+  if (most < 20 || (left > 10 && most < 40)) return null
+  const n = Math.abs(left), letters = `${n} ${n === 1 ? 'letter' : 'letters'}`
+  return left > 0 ? `${letters} left` : left < 0 ? `${letters} too many` : `That is all: it takes ${most} letters.`
+}
 /** Under a name box that takes no more letters, why: SUPERGRAPE came out as SUPERGRA without a word (breeds-2, and the zoo's gondola board). */
 function tellsFull(overlay: HTMLElement): () => void {
   const note = Object.assign(document.createElement('div'), { className: 'dp-full', hidden: true })
@@ -321,9 +332,9 @@ function tellsFull(overlay: HTMLElement): () => void {
   const onTyped = (e: Event): void => {
     const box = e.target
     if (!(box instanceof HTMLInputElement) || box.maxLength <= 0) return
-    const text = boxSays(box.maxLength, box.maxLength - box.value.length)
+    const most = Number(box.dataset.most) || box.maxLength, text = box.value === '' ? null : boxSays(most, most - box.value.length)
     if (text) say(box, text)
-    else if (box.maxLength >= 20) hide()
+    else if (most >= 20) hide()
   }
   overlay.addEventListener('beforeinput', onInput)
   overlay.addEventListener('input', onTyped)

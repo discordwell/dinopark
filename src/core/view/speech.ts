@@ -95,6 +95,10 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
         // Down the pipe he stands at, out loud; else by the radio, or the piece at his ear.
         out.push(e.there === true ? say(`there.${e.by}`, 0, { x: act.breach.player.at.x, y: 1.4, z: act.breach.player.at.z }) : say(`still.${e.by}`, 0))
         break
+      case 'ofTheirs':
+        // R413: on his radio. After a call the animal has done first; with the gun coming up at one of his there is no moment to lose.
+        out.push(say(e.of !== undefined ? `${e.line}.${e.of}.${e.by}` : e.line.startsWith('own.') ? e.line : `${e.line}.${e.by}`, e.call === true ? SPEECH.answeredAfter : e.line === 'mine' ? 0 : SPEECH.seenAfter))
+        break
       case 'townName':
         // R355: nobody says why there is a silence. He says the name into the end of it.
         out.push(e.lost === true ? say(`gone.${e.member}`, nameAfter(e.member)) : say(`there.${e.member}`, 0, { x: e.at.x, y: groundAt(act.level, e.at) + 1.6, z: e.at.z }))

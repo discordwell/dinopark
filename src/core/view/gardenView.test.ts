@@ -11,7 +11,7 @@ import { screenFor, screenWanted } from '../frontback/screen.ts'
 import { hiddenBy, seenFrom } from '../frontback/scenery.ts'
 import { playRunning } from '../running/play.ts'
 import { settled } from '../running/rounds.ts'
-import { darkWalk, goldRow, plantSays, type Decor } from './gardenView.ts'
+import { darkWalk, gardenList, goldRow, plantSays, type Decor } from './gardenView.ts'
 import { GARDEN_SAYS, HEDGE_FIRST, HEDGE_NEED } from './gardenWords.ts'
 
 const put = (kind: SceneryKind, spot: number): Put => ({ kind, spot, turn: 'south', look: 0, ink: 0 })
@@ -101,6 +101,13 @@ describe('the gold spots', () => {
     expect(asked).toBeGreaterThan(1)
     expect(other).toBeGreaterThan(0)
   }, 60_000)
+})
+
+// day-6, 2026-12-27 (D308): with the first thing it stood up "Take up" came into the list and moved the rack on by one; it pressed where the rack had been, and took its own photograph away.
+it('the Garden has "Take up" at its place from the first thing it offers, before what goes in a pen', () => {
+  expect(gardenList([])).toEqual([])
+  expect(gardenList(['flowers', 'bench'])).toEqual(['flowers', 'bench', 'take'])
+  expect(gardenList(['flowers', 'bench', 'rack', 'post', 'stone'])).toEqual(['flowers', 'bench', 'take', 'rack', 'post', 'stone'])
 })
 
 describe('a roof in hand', () => {
