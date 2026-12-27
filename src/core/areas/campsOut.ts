@@ -1,9 +1,9 @@
 /**
  * Who sits by the island's roads of an evening (R432; journey/camps.ts has where): two with a kettle, two who dance to a gramophone, a painter, a child with a kite and whoever holds its coat. One or two of them on an
- * evening, now here, now there, always the same people. Nobody speaks of them, nothing leads to them, they cost and bring nothing. On the evening of the big night all are out whom its roads will have.
- * Functions of the island alone; how they are drawn and what they say is game/areas/camps.ts's.
+ * evening, now here, now there, always the same people. Nobody speaks of them, nothing leads to them, they cost and bring nothing. On the evening of the big night all are out whom its roads will have; after it each is there
+ * again some days later, one after another, where they were. Functions of the island alone; how they are drawn and what they say is game/areas/camps.ts's.
  */
-import type { CampKind, Goal } from '../../contract/journey.ts'
+import type { Camp, CampKind, Goal } from '../../contract/journey.ts'
 import { CAMPS, CAMP_TURNS } from '../data/camps.ts'
 import { SITS } from '../data/landmarks.ts'
 import type { Vec2 } from '../geom/vec2.ts'
@@ -11,23 +11,48 @@ import { areasOfTheNight } from '../journey/areas.ts'
 import { campsOf } from '../journey/camps.ts'
 import type { Isle } from './state.ts'
 
-/** One of them now: before whose gate, and how many evenings it has been out before this one. */
-export interface CampOut { readonly kind: CampKind; readonly by: Goal; readonly at: Vec2; readonly nth: number }
+/** The third at the kettle, one evening: one of the men who came home; `of`: whose mug it was, of those who fell. */
+export interface ThirdMug { readonly man: string; readonly of: string | null }
+/** One of them now: before whose gate, and how many evenings it has been out before this one, since the night where that has been. */
+export interface CampOut { readonly kind: CampKind; readonly by: Goal; readonly at: Vec2; readonly nth: number; readonly after: boolean; readonly third?: ThirdMug }
 
 /** Whether it is one of the evenings of a kind, by the island's own turns. */
 function turnOf(seed: number, day: number, kind: CampKind): boolean {
   const n = CAMP_TURNS.length, first = (day + seed) % n
   return CAMP_TURNS[first] === kind || ((day + seed) % 3 !== CAMPS.alone && CAMP_TURNS[(first + 2) % n] === kind)
 }
-const nights = (isle: Isle): boolean => isle.big?.came === null && isle.day + 1 >= isle.big.on
+type Dated = Pick<Isle, 'seed' | 'big'>
+/** Whether a kind is out on the evening of a day (isle.day). */
+function outOn({ seed, big }: Dated, day: number, kind: CampKind): boolean {
+  if (!big || day + 1 < big.on) return turnOf(seed, day, kind)
+  // The evening it comes on, or could; and none of them on the first after it.
+  if (big.came === null || day + 1 <= big.came) return true
+  const since = day + 1 - big.came, back = CAMPS.back[kind]
+  return since === back || (since > back && turnOf(seed, day, kind))
+}
+/** The evenings of a kind before this day's: since the big night where that has been. */
+function evenings(isle: Dated & Pick<Isle, 'day'>, kind: CampKind): number[] {
+  const from = isle.big?.came ?? 0
+  return Array.from({ length: Math.max(0, isle.day - from) }, (_, i) => from + i).filter((d) => outOn(isle, d, kind))
+}
+
+/** Where each of them has its place: where the night had them, once that has been. */
+export const campsAt = (isle: Isle): readonly Camp[] => isle.camps ?? campsOf(areasOfTheNight(isle))
+/** The island on the morning after the big night, with their places as that night had them: whatever he builds from then on, they stay where they were. */
+export const withCamps = (isle: Isle, before: Isle): Isle => ({ ...isle, camps: campsOf(areasOfTheNight(before)) })
+
+function thirdOf({ crew, seed }: Isle): ThirdMug | undefined {
+  const man = crew?.men[seed % Math.max(1, crew.men.length)]
+  return man && { man: man.name, of: crew!.lost.find((l) => l.how === 'fell')?.name ?? null }
+}
 
 /** Those who are out this evening, whatever the hour. */
 export function campsThis(isle: Isle): readonly CampOut[] {
   if (isle.areas.length === 0) return []
-  const all = nights(isle), { seed, day } = isle
-  return campsOf(areasOfTheNight(isle)).filter((c) => all || turnOf(seed, day, c.kind)).map(({ kind, by }) => {
-    const [x, z] = SITS[by]
-    return { kind, by, at: { x, z }, nth: Array.from({ length: day }, (_, d) => turnOf(seed, d, kind)).filter(Boolean).length }
+  const came = isle.big?.came ?? null, after = came !== null && isle.day >= came
+  return campsAt(isle).filter((c) => outOn(isle, isle.day, c.kind)).map(({ kind, by }) => {
+    const [x, z] = SITS[by], nth = evenings(isle, kind).length, third = after && kind === 'kettle' && nth === CAMPS.third ? thirdOf(isle) : undefined
+    return { kind, by, at: { x, z }, nth, after, ...(third ? { third } : {}) }
   })
 }
 
@@ -35,7 +60,20 @@ let asked: { readonly of: readonly unknown[]; readonly out: readonly CampOut[] }
 /** Those who are out now. Asked every frame, and worked out again when something of the island has changed that it hangs on. */
 export function campsNow(isle: Isle, hour: number): readonly CampOut[] {
   if (hour < CAMPS.hours[0] || hour >= CAMPS.hours[1]) return []
-  const of = [isle.areas, isle.day, isle.big, isle.bred]
+  const of = [isle.areas, isle.day, isle.big, isle.bred, isle.camps, isle.crew?.men]
   if (asked === null || of.some((o, i) => o !== asked!.of[i])) asked = { of, out: campsThis(isle) }
   return asked.out
+}
+
+/** How far the painter's picture is on the `nth` evening: before the night from a moon in pencil to all but done; after it what the rain left, done, and then the next one. */
+export function pictureOn({ nth, after }: Pick<CampOut, 'nth' | 'after'>): number {
+  const { every, after: left } = CAMPS.picture
+  if (!after) return Math.min(3, Math.floor(nth / every))
+  return nth < left - 1 ? 4 : nth === left - 1 ? 5 : Math.min(3, Math.floor((nth - left) / every))
+}
+/** Whether the finished picture may come with this morning's post, and from before whose gate; `last`: on a morning as loud as it likes, for it is the last it waits for. Null: it does not come. */
+export function pictureComes(isle: Isle): { readonly by: Goal; readonly last: boolean } | null {
+  if (isle.big?.came == null || isle.day < isle.big.came) return null
+  const done = evenings(isle, 'easel')[CAMPS.picture.after - 1], { comes } = CAMPS.picture, by = campsAt(isle).find((c) => c.kind === 'easel')?.by
+  return done === undefined || by === undefined || isle.day - done > comes ? null : { by, last: isle.day - done === comes }
 }

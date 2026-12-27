@@ -20,6 +20,7 @@ import { stoneFor } from './stone.ts'
 import { carersAfterNight } from './carers.ts'
 import { withCrew, type CameHome } from './crew.ts'
 import { withDeeds, type Deed } from './deeds.ts'
+import { withCamps } from './campsOut.ts'
 import { withLitter } from './litter.ts'
 import type { LitterThing } from '../../contract/journey.ts'
 import { givenMasts } from './net.ts'
@@ -101,6 +102,8 @@ export function bigComes(r: IsleRun): boolean {
  */
 export function morningAfterBig(r: IsleRun, report: NightReport, others: readonly { readonly area: HeartId; readonly report: NightReport }[] = [], deeds: readonly Deed[] = [], crew?: CameHome, litter: readonly LitterThing[] = []): boolean {
   if (!r.cut) return false
+  // The island the night was cut from.
+  const before = r.isle
   // They talk of the one the siren named, not of the first pen that broke (day-3, D166: "Juniper and the hurt", when it was Basil who got out).
   const chair = chairIn(r.isle), out = (r.escape?.case ?? bigCase(r.isle))?.pens[0], leader = ((site) => [out, report.broken[0]].map((id) => site.pens.find((p) => p.id === id)).find((p) => p) ?? site.pens[0])(areaOf(r.isle, chair)!.site)
   const out_ = [report, ...others.map((o) => o.report)].flatMap((m) => m.fallen.flatMap((f) => (f.road ? [{ name: f.name, x: f.road.x, z: f.road.z }] : [])))
@@ -115,7 +118,7 @@ export function morningAfterBig(r: IsleRun, report: NightReport, others: readonl
   }
   // R390: the next dawn is day + 1's, and that whole day the mason waits for an answer.
   r.isle = stoneFor(r.isle, [report, ...others.map((o) => o.report)].flatMap((m) => m.fallen.map((f) => f.name)), r.isle.day + 1)
-  r.isle = withLitter(withDeeds(crew ? carersAfterNight(withCrew(r.isle, crew)) : r.isle, deeds), litter, r.isle.day + 1)
+  r.isle = withCamps(withLitter(withDeeds(crew ? carersAfterNight(withCrew(r.isle, crew)) : r.isle, deeds), litter, r.isle.day + 1), before)
   r.cut = false
   r.escape = null
   // The night the player had was this day's.

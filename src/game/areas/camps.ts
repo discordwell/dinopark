@@ -4,12 +4,13 @@
  */
 import { CAMP_DAY } from '../../assets/looks/brochure/assets/camp.day.ts'
 import { CAMPERS, type Camper } from '../../assets/looks/brochure/assets/person.camp.ts'
-import { EASEL_STAGES } from '../../assets/looks/brochure/still/a-easel.ts'
+import { KEEPER_SIX } from '../../assets/looks/brochure/assets/person.keeper.ts'
 import type { AssetName, ClipName } from '../../contract/asset-names.ts'
 import { STILL_KINDS, type CampKind } from '../../contract/journey.ts'
 import type { EntityView } from '../../contract/view.ts'
-import type { CampOut } from '../../core/areas/campsOut.ts'
-import { campSays } from '../../core/view/campWords.ts'
+import { pictureOn, type CampOut } from '../../core/areas/campsOut.ts'
+import { ROSTER } from '../../core/data/risk.ts'
+import { campSays, thirdSays } from '../../core/view/campWords.ts'
 import type { Light } from '../running/dusk.ts'
 
 /** They face whoever looks at them, as what is on the page does. */
@@ -21,7 +22,7 @@ const PICK = 24, TALL = 9, SAYS = 9, LIT = 13
 
 /** A place in a camp's own frame: metres to the right on the page, and toward whoever looks. */
 interface Spot { readonly x: number; readonly z: number; readonly turn?: number; readonly up?: number }
-interface Person extends Spot { readonly who: Camper; readonly clip: ClipName; readonly after?: number }
+interface Person extends Spot { readonly who: Camper | 'third'; readonly clip: ClipName; /** Seconds he is behind the others in what he does. */ readonly after?: number }
 interface Thing extends Spot { readonly key: string; readonly asset: AssetName; readonly variant: number }
 interface Scene { readonly people: readonly Person[]; readonly things: readonly Thing[] }
 
@@ -32,20 +33,27 @@ const LAMP: Thing = { key: 'lamp', asset: 'prop.handlamp', variant: 0, x: 1.15, 
 
 /** One turn of the two who dance round each other, seconds; how far each is from the middle. */
 const ROUND = 13, APART = 0.33
-function sceneOf({ kind, nth }: Pick<CampOut, 'kind' | 'nth'>, time: number): Scene {
+function sceneOf(camp: CampOut, time: number): Scene {
+  const { kind, after, third } = camp
   switch (kind) {
     case 'kettle': return {
-      people: [{ who: 'him', clip: 'sit', x: -1.02, z: -0.1, turn: 0.95 }, { who: 'her', clip: 'sit', x: 1.06, z: -0.14, turn: -0.95, after: 1.9 }],
-      things: [still('kettle'), day('stool:0', CAMP_DAY.stool, { x: -1.02, z: -0.14, turn: 0.95 }), day('stool:1', CAMP_DAY.stool, { x: 1.06, z: -0.18, turn: -0.95 })],
+      people: [{ who: 'him', clip: 'sit', x: -1.02, z: -0.1, turn: 0.95 }, { who: 'her', clip: 'sit', x: 1.06, z: -0.14, turn: -0.95, after: 1.9 }, ...(third ? [{ who: 'third', clip: 'sit', x: 0.1, z: -0.98, turn: 0.05, after: 3.1 } as const] : [])],
+      things: [
+        still('kettle'), day('stool:0', CAMP_DAY.stool, { x: -1.02, z: -0.14, turn: 0.95 }), day('stool:1', CAMP_DAY.stool, { x: 1.06, z: -0.18, turn: -0.95 }),
+        ...(third ? [day('stool:2', CAMP_DAY.stool, { x: 0.1, z: -1.02, turn: 0.05 }), day('mug', CAMP_DAY.mug, { x: 0.4, z: -0.16, up: 0.312 })] : []),
+      ],
     }
     case 'gramophone': {
       const a = (time / ROUND) * 2 * Math.PI, x = 0.85, z = 0.1, [dx, dz] = [Math.sin(a) * APART, Math.cos(a) * APART]
-      return { people: [{ who: 'leads', clip: 'dance', x: x - dx, z: z - dz, turn: a }, { who: 'follows', clip: 'dance', x: x + dx, z: z + dz, turn: a + Math.PI }], things: [still('gramophone', -0.75, -0.1)] }
+      return {
+        people: [{ who: 'leads', clip: 'dance', x: x - dx, z: z - dz, turn: a }, { who: 'follows', clip: 'dance', x: x + dx, z: z + dz, turn: a + Math.PI }],
+        things: [after ? day('still', CAMP_DAY.newRecord, { x: -0.75, z: -0.1 }) : still('gramophone', -0.75, -0.1)],
+      }
     }
     case 'easel': {
       // He steps back now and then, and looks.
       const t = time % 17, back = t > 12
-      return { people: [{ who: 'painter', clip: back ? 'idle' : 'paint', x: back ? -1.15 : -0.82, z: back ? 0.95 : 0.42, turn: back ? 2.3 : 1.95 }], things: [day('still', CAMP_DAY.easel + Math.min(EASEL_STAGES - 3, Math.floor(nth / 2)), { x: 0.1, z: 0 })] }
+      return { people: [{ who: 'painter', clip: back ? 'idle' : 'paint', x: back ? -1.15 : -0.82, z: back ? 0.95 : 0.42, turn: back ? 2.3 : 1.95 }], things: [day('still', CAMP_DAY.easel + pictureOn(camp), { x: 0.1, z: 0 })] }
     }
     case 'kite': return { people: [{ who: 'child', clip: 'fly', x: 0, z: 0, turn: 1.1 }, { who: 'coat', clip: 'hold', x: -1.05, z: -0.2, turn: 0.9 }], things: [day('still', CAMP_DAY.kite, { x: 0.2, z: 0.1, up: 0.78 })] }
   }
@@ -60,8 +68,10 @@ export interface Camps {
   says(): { readonly text: string; readonly at: { readonly x: number; readonly z: number; readonly y: number } } | null
   /** Their lamps, for the evening's light. */
   lights(): readonly Light[]
+  /** Which of the men who came home sits with them, by his name: he is not at his post meanwhile (crewWalk.ts). */
+  man(): string | null
   /** Where each is, for whoever plays the page by script. */
-  where(): readonly { readonly who: Camper; readonly x: number; readonly z: number }[]
+  where(): readonly { readonly who: Camper | 'third'; readonly x: number; readonly z: number }[]
 }
 
 /** `sizeAt`: how many times life size people are drawn in a view so many metres half-high. */
@@ -85,7 +95,7 @@ export function createCamps(sizeAt: (half: number) => number): Camps {
       if (talk && ((talk.for += seconds) >= SAYS || !people().some((p) => p.key === talk!.key))) talk = null
     },
     views: () => [
-      ...people().map(({ key, camp, p }) => entity(key, 'person.camp', camp, p, CAMPERS.indexOf(p.who), p.clip, time + (p.after ?? 0))),
+      ...people().map(({ key, camp, p }) => (p.who === 'third' ? entity(key, 'person.keeper', camp, p, KEEPER_SIX + Math.max(0, ROSTER.indexOf(camp.third!.man)), p.clip, time + p.after!) : entity(key, 'person.camp', camp, p, CAMPERS.indexOf(p.who), p.clip, time + (p.after ?? 0)))),
       ...shown.flatMap((c) => [...sceneOf(c, time).things, LAMP].map((t) => entity(`camp:${c.kind}:${t.key}`, t.asset, c, t, t.variant, t.asset === 'prop.handlamp' || t.variant === CAMP_DAY.stool && t.asset === 'camp.day' ? null : 'on', time))),
     ],
     press(p, page) {
@@ -97,7 +107,10 @@ export function createCamps(sizeAt: (half: number) => number): Camps {
         const high = Math.hypot(head.x - foot.x, head.y - foot.y), d = Math.hypot(p.x - (foot.x + head.x) / 2, p.y - (foot.y + head.y) / 2)
         if (high >= TALL && d < Math.min(near, Math.max(TALL, high * 0.7))) { near = d; best = one }
       }
-      if (best) talk = { key: best.key, text: `“${campSays(best.camp.kind, best.nth, best.camp.nth)}”`, for: 0 }
+      if (best) {
+        const { third, kind, nth, after } = best.camp
+        talk = { key: best.key, text: best.p.who === 'third' && third ? `${third.man}: “${thirdSays(third.of)}”` : `“${campSays(kind, best.nth, nth, after)}”`, for: 0 }
+      }
       return best !== null
     },
     says() {
@@ -105,6 +118,7 @@ export function createCamps(sizeAt: (half: number) => number): Camps {
       return one && talk ? { text: talk.text, at: { x: one.x, z: one.z, y: tall() + 0.4 } } : null
     },
     lights: () => shown.flatMap((c) => { const p = placed(c, LAMP); return [{ ...p, r: LIT }, { ...p, r: LIT / 2 }] }),
+    man: () => (empty ? null : shown.find((c) => c.third)?.third!.man ?? null),
     where: () => people().map(({ p, x, z }) => ({ who: p.who, x, z })),
   }
 }

@@ -151,7 +151,9 @@ import { LOST_SAYS, lostNote, spotAt } from './lostUi.ts'
 import { SAY_HOST, createOfferSeek, hostAsk, seatsToo } from './hostUi.ts'
 import { hostSees } from '../../core/areas/host.ts'
 import type { ResortOffer } from '../../core/areas/hostOffer.ts'
-import { postComes, townNote } from './townPost.ts'
+import { painting } from './painting.ts'
+import { postComes, TOWN_POST, townNote } from './townPost.ts'
+import { PICTURE } from '../../core/view/campWords.ts'
 import { ARRIVAL, inTheWay, onlyThey, tellsMoney, tellsRooms } from './arrival.ts'
 import { createSeek } from './placeSeek.ts'
 import { isDone, type Sets } from '../../core/areas/setBy.ts'
@@ -174,7 +176,7 @@ import { huntToday, menOut } from '../../core/areas/crew.ts'
 import { ledLastNight, whoWasThere } from '../../core/areas/deeds.ts'
 import { broughtBy } from '../../core/areas/hunt.ts'
 import { litterNow } from '../../core/areas/litter.ts'
-import { campsNow } from '../../core/areas/campsOut.ts'
+import { campsNow, pictureComes } from '../../core/areas/campsOut.ts'
 import { createCamps } from './camps.ts'
 import { LED } from '../../core/view/deedWords.ts'
 import { forTheSquare, townAfter, type TownIs } from '../../core/areas/ourTown.ts'
@@ -453,6 +455,15 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     hangs([...onWall, { ...picture, day: r.isle.day + 1 }])
     post({ html: townNote(picture), seconds: 30, slows: true })
     sound('ui.letter')
+  }
+  /** The painter's by the road, on a quiet morning once it is done (R432); one that hangs there has come. */
+  const paintingComes = (): boolean => {
+    const comes = hourAt(r.tick) < TOWN_POST.till ? pictureComes(r.isle) : null, picture = comes && (comes.last || !heardToday) ? painting(comes.by) : null
+    if (!picture || onWall.some((h) => h.url === picture.url)) return false
+    hangs([...onWall, { ...picture, day: r.isle.day + 1 }])
+    post({ html: townNote(picture, PICTURE.from), seconds: 30, slows: true })
+    sound('ui.letter')
+    return true
   }
   /** Puts a line up now, unless its reason is gone. */
   const speak = (s: Said): void => {
@@ -2624,7 +2635,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!line$ && !hud.slows() && !hushed && !floor && waiting.length) speak(waiting.shift()!)
     if (!whole && slides.frame({ seconds, half: view.half, at: { x: view.x, z: view.z }, slid, star: pointsOff(overlay) })) say(null, RUN_FIRST.slide, 9)
     if (!line$ && !r.escape && !hud.slows() && !hushed && !floor && !control) { lostLetters(); warnNow() }
-    if (!alone && !line$ && !r.escape && !hud.slows() && !hushed && !floor && clock > lastSaid + BREATH) { if (townPicture && !control && postComes({ day: isle.day, hour: hourAt(r.tick), said: heardToday })) townComes(townPicture); else hint(read) }
+    if (!alone && !line$ && !r.escape && !hud.slows() && !hushed && !floor && clock > lastSaid + BREATH) { if (townPicture && !control && postComes({ day: isle.day, hour: hourAt(r.tick), said: heardToday })) townComes(townPicture); else if (control || !paintingComes()) hint(read) }
     { const m = r.escape || control ? null : own.up(); ownCard.frame(m, m && m.kind !== 'egg' ? (m.kind === 'grown' ? breed.grown : breed.young)(m.species, m.genes, m.coat) : null, EGG) }
     floats = floats.map((f) => ({ ...f, age: f.age + seconds })).filter((f) => f.age < 2.6)
 
@@ -2680,7 +2691,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // One who was there, at something he has made of it (R399): after everybody else, and for nobody but who comes near.
     const near_ = run && !whole && !looking && !r.escape && !control ? areaOf(isle, active)! : null
     const why = wasThere.frame({ seen: near_ && open ? whoWasThere(isle, near_) : null, site: near_?.site ?? null, half: view.half, free: !answer && !builds && !hushed && !hud.slows() && !paused && !breed.isOpen(), quiet: !line$, on: (x, z) => toPage(x, z) !== null, time: clock }, seconds)
-    crewWalk.frame(isle, near_ ? active : null, r.tick, clock, (x, z) => toPage(x, z) !== null, life, wasThere.man() ?? keeperStands.man())
+    crewWalk.frame(isle, near_ ? active : null, r.tick, clock, (x, z) => toPage(x, z) !== null, life, wasThere.man() ?? keeperStands.man() ?? camps.man())
     const man = crewWalk.under(near_ && !builds && view.half <= 330 ? pointer : null, (x, z, y) => toPage(x, z, y), isle, over_.saying() ? seconds : 0)
     const parts = near_ && !builds ? six.says() ?? keeperStands.says() : null, sitter = near_ && !builds ? camps.says() : null, corner_ = areaSpec(active)
     const saidHere = sitter ? { says: { icon: null, text: sitter.text }, at: { x: sitter.at.x - corner_.x, z: sitter.at.z - corner_.z, y: sitter.at.y } } : man ? { says: { icon: null, text: man.text }, at: { ...man.at, y: 6 } } : why ? { says: { icon: null, text: why.text }, at: { ...why.at, y: 6 } } : parts ? { says: { icon: null, text: parts.text, who: parts.who }, at: parts.at } : said

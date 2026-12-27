@@ -23,7 +23,7 @@ const BESIDE: Readonly<Record<HeartId, readonly [number, number]>> = {
 }
 /** R432: between each of them and its road, on the side it does not hide from the view, the place where somebody sits of an evening (areas/campsOut.ts). */
 export const SITS: Readonly<Record<HeartId | 'town', readonly [x: number, z: number]>> = {
-  landing: [140, 546], aviary: [614, 490], high: [1464, 534], woods: [2275, 474], stables: [842, 818], hatchery: [1716, 816], safari: [362, 1164], townroad: [2254, 1146], town: [2600, 896],
+  landing: [134, 546], aviary: [614, 490], high: [1464, 534], woods: [2275, 474], stables: [842, 818], hatchery: [1716, 816], safari: [362, 1164], townroad: [2254, 1146], town: [2600, 896],
 }
 export const LANDMARKS: readonly Landmark[] = [
   ...(Object.keys(ISLE_HALTS) as HeartId[]).map((id): Landmark => ({ what: LANDMARK[id], of: id, x: BESIDE[id][0], z: BESIDE[id][1], turn: 0.4 })),

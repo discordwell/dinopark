@@ -12,6 +12,7 @@ export const postComes = (now: { readonly day: number; readonly hour: number; re
   now.day >= TOWN_POST.from && now.hour < TOWN_POST.till && (!now.said || now.day >= TOWN_POST.by)
 
 export const TOWN_WORDS = { from: 'With the post, from home', hang: 'Hang it up', wall: 'Your pictures' } as const
-export const townNote = ({ url, says }: Keepsake): string =>
-  `<div class="lost-note town-note"><img src="${esc(url)}" alt=""><b class="from">${esc(TOWN_WORDS.from)}</b><q>${esc(says)}</q><div class="two"><button class="yes">${esc(TOWN_WORDS.hang)}</button></div><div class="left"><i></i></div></div>`
+/** `from`: who sends it, where it is not the town. */
+export const townNote = ({ url, says }: Keepsake, from: string = TOWN_WORDS.from): string =>
+  `<div class="lost-note town-note"><img src="${esc(url)}" alt=""><b class="from">${esc(from)}</b><q>${esc(says)}</q><div class="two"><button class="yes">${esc(TOWN_WORDS.hang)}</button></div><div class="left"><i></i></div></div>`
 export const TOWN_CSS = '.town-note img{display:block;width:100%;aspect-ratio:1.6;object-fit:cover;border-radius:2px;margin:-2px 0 2px}'
