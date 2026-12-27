@@ -53,7 +53,7 @@ export function breath(m: Cut, stage: 0 | 1 | 2): void {
     const r = Math.hypot(x / rx, (y + 0.1 * ry) / ry) + 0.16 * Math.sin(5 * Math.atan2(y, x) + stage), full = 1.06 - r
     if (rand() > full * 1.25) continue
     const [u, v, w] = [x + step * 0.5 * (rand() - 0.5), y + step * 0.5 * (rand() - 0.5), h * (0.85 + 0.6 * rand())]
-    m.quad(full > 0.55 ? (rand() < 0.3 ? white : wet) : rand() < 0.5 ? dew : glint, [u - w, v - w, 0], [u + w, v - w, 0], [u + w, v + w, 0], [u - w, v + w, 0])
+    m.quad(full > 0.55 ? (rand() < 0.35 ? wet : dew) : rand() < 0.4 ? dew : glint, [u - w, v - w, 0], [u + w, v - w, 0], [u + w, v + w, 0], [u - w, v + w, 0])
   }
 }
 

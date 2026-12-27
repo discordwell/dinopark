@@ -139,6 +139,9 @@ function called(level: BreachLevel, b: BreachState): BreachState {
 export function atTheGlass(level: BreachLevel, given: BreachState, events: GameEvent[]): { readonly state: BreachState; readonly hits: Hits } {
   if (given.jeeps === undefined || given.prowl === undefined) return { state: given, hits: [] }
   given = called(level, given)
+  // A night kept while they were at it opens with him on the road and nobody at the car: they go home.
+  const at = given.jeeps!.flatMap((n) => (n.looks === undefined ? [] : [n.looks.pack]))
+  if (given.prowl!.some((m) => m.knows === 'atGlass' && !at.includes(m.pack))) given = { ...given, prowl: given.prowl!.map((m) => (m.knows === 'atGlass' && !at.includes(m.pack) ? { ...calmed(m), knows: 'givingUp', since: given.tick } : m)) }
   const shut = shutIn(given), id = given.jeeps!.findIndex((n, i) => n.looks !== undefined || i === shut?.id)
   if (id < 0) return { state: given, hits: [] }
   let b = given

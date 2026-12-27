@@ -108,6 +108,12 @@ describe('behind the shut door of a car that does not go (R430)', () => {
     expect(does(sitting(comes, 50, () => ({ use: true })).act)).toBe('out')
   }, 30_000)
 
+  it('a night kept while they are at the glass and opened again has nobody stand there for ever', () => {
+    // He is on the road then, and the road's car as it was found (keep/nightKeep.ts).
+    const act = looked(two), { jeep: _in, ...you } = act.breach.player, opened: BreachAct = { ...act, breach: { ...act.breach, player: you, jeeps: act.breach.jeeps!.map(({ looks: _l, ...n }) => n) } }
+    expect(sitting(opened, 2, () => ({ crouch: true })).act.breach.prowl!.map((m) => m.knows)).not.toContain('atGlass')
+  }, 30_000)
+
   it('a large one at his window already, a door is nothing to it: E gets him down by the other side (468)', () => {
     const r = sitting(inDeadCar({ seed: 1, large: 6 }), 40, (t) => (t > 2 && t < 6 ? { use: true } : {}))
     expect([r.act.breach.player.jeep, bitten(r.events)]).toEqual([undefined, 0])
