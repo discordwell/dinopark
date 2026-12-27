@@ -271,6 +271,9 @@ export type SoundName =
   // lane/no-screen, 2026-12-22 (R238): the revolver, your hands on it, the rounds you pick up, and a lever's bar that fights back.
   | 'revolver.shot' | 'revolver.click' | 'revolver.cock' | 'revolver.open' | 'revolver.shut' | 'revolver.cases' | 'revolver.round'
   | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give' | 'aid.lid' | 'aid.wind' | 'aid.tight' | 'lamp.on' | 'lamp.out'
+  // R446: how the one night begins: the blast shutters fall, are struck, found, bent, give, are peeled and burst, their screws; the mug; and outside, a man taken, shaken, swallowed, and his lamp.
+  | 'shutter.falls' | 'shutter.blow' | 'shutter.screw' | 'shutter.finds' | 'shutter.bends' | 'shutter.gives' | 'shutter.peels' | 'shutter.bursts' | 'mug.breaks'
+  | 'eat.takes' | 'eat.shakes' | 'eat.swallows' | 'lamp.falls'
   // lane/no-screen (R239): a line spoken aloud (`SoundCue.line`): the player's, a guard's, the radio's.
   | 'voice.say'
 

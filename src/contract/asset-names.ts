@@ -36,7 +36,7 @@ export type ClipName =
   | 'idle' | 'walk' | 'run' | 'attack' | 'roar' | 'death' | 'stunned' | 'eat' | 'seize' | 'warn' | 'charge' | 'leap'
   | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'sit' | 'tackle' | 'wait' | 'wave' | 'panic' | 'flutter' | 'flee'
   | 'open' | 'closed' | 'dead' | 'on' | 'hold' | 'stir' | 'breached' | 'takeoff' | 'burn' | 'wreck'
-  | 'turn' | 'bent'
+  | 'turn' | 'bent' | 'torn' | 'drops'
 
 export interface AssetSpec {
   readonly name: string
@@ -89,6 +89,7 @@ export const ASSETS = [
   { name: 'person.guest', size: [0.68, 1.7, 0.4], pivot: 'base', clips: [...PERSON_CLIPS, 'wave', 'panic', 'flee'], what: 'A guest on the walk in the builder and the console, panicking in an incident.' },
   { name: 'person.keeper', size: [0.61, 1.75, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'interact', 'sit', 'hold'], what: 'A keeper at the lab and the pens in the builder; bodies at feeding sites in the breach. From 2 on by day the six by name, on a stool with `sit`, a hand held out low with `hold`; 8 a small girl in a hood.' },
   { name: 'keeper.day', size: [1.7, 0.9, 0.55], pivot: 'base', clips: [], what: "What stands about the six keepers by day (R417): 0 a stool, 1 an upturned feed box, 2 a feed bucket, 3 a bench; from 10 what lies in the night's cupboards (keeper.chest), with those it belongs to." },
+  { name: 'person.desk', size: [0.62, 1.78, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'interact', 'sit', 'hold'], what: 'R446: the two at the screens of the command center as the night begins: 0 a man in his shirt sleeves, 1 a woman with a mug.' },
   { name: 'person.founder', size: [0.62, 1.8, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'wave'], what: 'The player seen from outside: on the test-ride deck in the builder and on the ending card.' },
 
   // Terrain and ground, one tile per site cell.
@@ -184,6 +185,8 @@ export const ASSETS = [
   { name: 'opening.tunnel', size: [7.2, 3.6, 24], pivot: 'base', clips: [], what: 'The 24 m tunnel, 2.4 m wide inside, at the back of the dome that you entered by, origin at the middle of its floor; outside, an earth berm with the doorway at its end.' },
   { name: 'opening.door', size: [3.2, 3.2, 0.6], pivot: 'base', clips: ['open', 'closed'], what: "The heavy door at the tunnel's end in its frame: standing open, then swung shut (closed at time 0 to 1 is how far), shaking as the raptor hits it." },
   { name: 'opening.wheel', size: [0.76, 0.76, 0.26], pivot: 'centre', clips: [], what: "The wheel on the outer face of that door, which turns under his hand: its hub at the origin, its face to +Z." },
+  { name: 'opening.shutters', size: [6, 4.4, 3], pivot: 'base', clips: ['torn'], what: "R446: the blast shutters over the great window in the frame it has them in, in the dome's own frame (origin at the middle of its floor), so many seconds into being torn (src/core/data/openingNight.ts TEARS). What tears them: 0 talons, 1 horns, 2 a tail's spikes, 3 weight alone." },
+  { name: 'opening.mug', size: [0.4, 0.1, 0.4], pivot: 'base', clips: ['drops'], what: 'The mug one of the two lets fall: red with a white band; the seconds since it left the hand, a metre over the floor.' },
   { name: 'opening.claw', size: [1.8, 2.4, 6], pivot: 'base', clips: ['attack'], what: "The claw that tears through the dome and takes a member: the talons' grip at the origin, the arm behind along -Z; attack at time 0 to 1 opens the talons, closes them at half, holds." },
   { name: 'opening.map', size: [0.42, 0.06, 0.3], pivot: 'base', clips: [], what: 'The folded park map for the opening set. Omit on automatic issue at the door (R151).' },
 
