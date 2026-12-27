@@ -1,3 +1,4 @@
+import { SHELF } from '../../../../core/data/bottles.ts'
 import { TUBS } from '../../../../core/data/halls.ts'
 import { Cut, PI, arc, random, tile, type V } from '../ink.ts'
 import { K, round, streak } from '../keeper.ts'
@@ -156,7 +157,7 @@ function wall(m: Cut) {
   for (let i = 0; i < 5; i++) streak(m, 1.78 - i * .12, 3.3, .025, .09, .3 + .4 * Math.sin(i + 1) ** 2, '#83745a')
 }
 
-function piece(m: Cut, own: number) {
+function piece(m: Cut, own: number, gone = 0) {
   if (own === 3) {
     // Flat painted growth marks, the last one almost at the ceiling.
     for (let i = 0; i < 12; i++) m.panel(K.iron, -.9, .3 * i + .34, 0, i % 3 ? .23 : .65, .055)
@@ -173,10 +174,12 @@ function piece(m: Cut, own: number) {
       m.lathe(K.bright, [[1.18, .22, .17, 0, .4], [1.3, .49, .3, 0, .4]], 10)
       m.at([0, .3, 0], 0, () => egg(m, .78, .37, -.22, .85))
     } else {
-      for (const y of [.9, 1.55]) {
-        m.box(K.iron, 0, y, .34, 3.14, .07, .55)
-        for (let i = 0; i < 8; i++) {
-          const x = i * .38 - 1.33
+      for (const [row, y] of SHELF.rows.entries()) {
+        m.box(K.iron, 0, y, SHELF.out, 3.14, .07, .55)
+        for (let i = 0; i < SHELF.each; i++) {
+          // He has taken this one (R433).
+          if (Math.floor(gone / 2 ** (row * SHELF.each + i)) % 2 === 1) continue
+          const x = i * SHELF.apart + SHELF.first
           m.lathe((_, j) => [K.bone, K.bone, K.ochre, rust][j]!, [[y, .115, .115, x, .34], [y + .28, .115, .115, x, .34], [y + .35, .069, .069, x, .34], [y + .4, .08, .08, x, .34], [y + .47, .029, .029, x, .34]], 7)
           m.panel(duck, x, y + .17, .458, .114, .098)
         }

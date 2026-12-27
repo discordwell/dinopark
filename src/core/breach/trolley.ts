@@ -18,7 +18,7 @@ import { tickOf } from '../ids.ts'
 import { createRng } from '../rng.ts'
 import { bringsNear, goesAlong } from './animals/prowl.ts'
 import { stride, wrapAngle } from './player.ts'
-import { cornerOf, railAt, railed, railEnds, railSide as side, ridden, trolleyAt, trolleyOf } from './rails.ts'
+import { cornerOf, railAt, railed, railEnds, railSide as side, ridden, trolleyAt, trolleyOf, wayFrom } from './rails.ts'
 import { hatchOfPen, zoneBelow } from './roomPlace.ts'
 import { waitAt } from './rooms.ts'
 import { inTunnel, tunnelMetres } from './tunnelHappens.ts'
@@ -82,19 +82,36 @@ function handAt(level: BreachLevel, b: BreachState, room: ZoneRoom, events: Game
   const u = trolleyAt(level, b), h = u === null ? undefined : room.hatches.find((x) => x.pen === u.pen), t = u === null ? undefined : trolleyOf(b, u.pen)
   if (u === null || h === undefined || t === undefined) return b
   if (u.does === 'leaves') {
+    // 619: a second press, before he has seen that the first had him on it.
+    if (ago(b, b.rooms!.ride!.since) < T.holds) return b
     say(events, h, t, t.pace > T.jumps ? 'jumps' : 'leaves')
     return offIt(b, h, t, t.pace > T.jumps)
   }
-  // 462 (far-10, 2026-12-27: "overshot the trolley, took it from the wrong side, I nearly rode back; 25 s of fumbling round it: cut"): one that nobody has ridden yet goes on, away from the end he came in at, from whichever side he
-  // takes it: he climbs over to its bar. Ridden, it goes from the side he takes it from.
-  const here = inTunnel(room, b.player.at)!, way = t.rolled === 0 ? t.way : here.metres < t.metres ? 1 : -1, swings = way !== t.way
+  const here = inTunnel(room, b.player.at)!, way = wayFrom(t, here.metres), swings = way !== t.way
   const set: TrolleyNight = { ...t, way, pace: 0, ...(swings ? { swings: b.tick } : {}), ...(t.rolled === 0 && (b.rooms!.below?.rode?.length ?? 0) > 0 ? { again: true as const } : {}) }, { happens: _was, ...plain } = set
   // What lies on the rails lies there until it is out of the way, whoever rides.
   const happens = set.happens?.what === 'sacks' && set.happens.over === undefined ? set.happens : dealt(level, b, room, h, set)
   const next: TrolleyNight = happens === undefined ? plain : { ...plain, happens }
   say(events, h, next, swings ? 'swings' : 'takes')
-  const since = tickOf(b.tick + (swings ? Math.round(T.swingSeconds * TICK_HZ) : 0))
-  return { ...put(b, next), rooms: { ...put(b, next).rooms!, ride: { pen: t.pen, since, from: t.metres } } }
+  const by = roundTo(h, next, b.player.at, here.metres), walks = by.reduce((m, p, i) => (i === 0 ? 0 : m + distance(by[i - 1]!, p)), 0) / T.round
+  const since = tickOf(b.tick + Math.round(Math.max(swings ? T.swingSeconds : 0, walks) * TICK_HZ))
+  return { ...put(b, next), rooms: { ...put(b, next).rooms!, ride: { pen: t.pen, since, from: t.metres, ...(by.length === 0 ? {} : { round: { at: b.tick, by } }) } } }
+}
+
+/** 619: the places he goes by to its board from `you`, `metres` along the tunnel, round it by the side it leaves open; none: he is as good as there. */
+function roundTo(h: ZoneHatch, t: TrolleyNight, you: Vec2, metres: number): readonly Vec2[] {
+  const board = railAt(h, onBoard(t)).at, off = -(BODY.wide / 2 + PLAYER.radius)
+  const beside = (m: number): Vec2 => { const { at, dir } = railAt(h, m); return add(at, scale(side(dir), off)) }
+  // So far past its board, the way it goes, he is still beside it or before it.
+  const over = (metres - onBoard(t)) * t.way
+  if (over <= 0.2) return distance(you, board) < 0.6 ? [] : [you, board]
+  return [you, beside(Math.min(Math.max(metres, t.metres - BODY.long / 2), t.metres + BODY.long / 2)), beside(onBoard(t)), board]
+}
+/** Where he is on that way at `tick`. */
+function goingRound({ at, by }: { readonly at: Tick; readonly by: readonly Vec2[] }, tick: Tick): Vec2 {
+  let left = (tick - at) * TICK_SECONDS * T.round
+  for (let i = 1; i < by.length; i++) { const d = distance(by[i - 1]!, by[i]!); if (left <= d) return add(by[i - 1]!, scale(sub(by[i]!, by[i - 1]!), d < 1e-6 ? 1 : left / d)); left -= d }
+  return by.at(-1)!
 }
 
 /** He is off it, behind it, on his feet or on a knee. */
@@ -207,9 +224,9 @@ export function trolleyStep(level: BreachLevel, b: BreachState, input: FirstPers
   const turn = wrapAngle(exact.atan2(-now.dir.x, -now.dir.z) - exact.atan2(-was.dir.x, -was.dir.z))
   // As he gets on he comes round to look along it; from then on his look is his own.
   const along = exact.atan2(-now.dir.x * t.way, -now.dir.z * t.way), gets = ago(b, ride.since) < T.onSeconds, k = gets ? 0.12 : 0
-  const at = gets ? add(b.player.at, scale(sub(now.at, b.player.at), 0.16)) : now.at
+  const walks = ride.round !== undefined && b.tick < ride.since, at = walks ? goingRound(ride.round!, b.tick) : gets ? add(b.player.at, scale(sub(now.at, b.player.at), 0.16)) : now.at
   const { fell: _f, ...rest } = b.player
-  return { player: { ...rest, at, yaw: wrapAngle(yaw + turn + wrapAngle(along - yaw) * k), pitch, sprintLeft: Math.max(sprintLeft, b.player.sprintLeft), stance: input.crouch ? 'crouch' : 'walk', inside: null }, walkedCells: 0 }
+  return { player: { ...rest, at, walkedMetres: b.player.walkedMetres + (walks ? distance(at, b.player.at) : 0), yaw: wrapAngle(yaw + turn + wrapAngle(along - yaw) * k), pitch, sprintLeft: Math.max(sprintLeft, b.player.sprintLeft), stance: input.crouch ? 'crouch' : 'walk', inside: null }, walkedCells: 0 }
 }
 
 /** On foot he goes round one, by the side it leaves open. `was`: where he stood. */

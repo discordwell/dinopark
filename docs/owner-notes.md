@@ -435,6 +435,48 @@ A few minutes later:
 
 > basically the "build" game needs to have a lot of depth to it; people have to play through it to get to the horror and I would like them to really want to continue!
 
+## Notes on the three parts, 2026-12-27
+
+After candidate 250 and the film of the night (`the-night-now`):
+
+> okay, horror aesthetic is on-point, I love it!
+>
+> I like the concept of people doing their own things and you have an option for each one to build something for them, though it's not something I specifically requested!
+>
+> First,
+>
+> A couple of things I noticed; also the game needs a bit of polish overall! For this pass I'd like you to ramp that claude and separate into the individual components: the park builder, the FPS horror, and the dino containment RTS.
+>
+> First, and most important: overall polish. The interface for the city-builder is a bit off; it feels overly intrusive where the midgame is intended to be a polished city-builder that works as a standalone game! There's still too much slop text; the timeframe should measured in months it's like rollercoaster tycoon they don't show you the individual day! I do like the zoom-in zoom-out, where you can see your whole park but zoom in to build individual things.
+>
+> The "player" interactive moments are good things to try and turn into optional encounters or capabilities for the player. Being able to zoom in and see a school trip, or visitors saying things, is cool!  Just don't let them get too far up their own asses glazing the game. "The Brambling" and "all fourty flowers are named Wren" like check them for slop. I am, however, incorporating some of the concepts because they aboslutely add flavor.
+>
+> I'm worried about simulated players getting too deep into their own recursive AI slop but some of these ideas are good! Once you've survived the night you can switch between first-person exploration (you can choose whether to visit during park hours or night hours) and 3rd person builder mode, but it simply doesn't exist. If you build a roller coaster (or a train) you can ride it. I already talked about building transport between the park areas; if you have the time you should be able to do things like customize the pens and build rollercoasters that give you a closer look over the dinosaur pens.
+>
+> ---For the FPS---
+>
+> The main thing we're trying to build that is idiosyncratic is the park -> FPS transition. Your players are correct; the map *must* match the park. Where it doesn't, this is because of dinosaur activity and the player character will scribble over it with their pen once they're close enough to see it.
+>
+> I get that the guy being eaten in front of you is kind of iconic horror moment but in lore the command center has blast shutters. So the dinosaur has to tear its way through it, really ripping the metal, giving you the player some time to get your bearings and head for the door. There are going to be a couple other people in the command center; they run off ahead of you through the exit into the night and you won't see them again. When you get out let's have a scripted encounter where one of your bigger dinosaurs eats a dude.
+>
+> Some minor things I noticed, like clipping and loading bullets into the revolver being off. Again, the FPS needs to be a polished game that works as a standalone.
+>
+> We don't need a big, obvious crank; it doesn't fit the setting. It should be a button you press and you'll reach behind a terminal and rip out some wiring, disconnecting the sensor.
+>
+> I like the scene with the eggs where the character keeps glancing back over their shoulder. At least one zone hub should have there be an incubator right next to the terminal. Each zone hub can be a bit unique, or at least change slightly based on what kind of zone it.
+>
+> ------
+>
+> More misc. dicretions: the island should be grid squares, and you will want to combine them into zones. There will be minimum space requirements for some of these, like dinosaur breeding if you want to breed the big, valuable ones you'll need to allocate more space. Like you can create 20 individual zoo zones; the game will tell you that visitors want variety; if you're a great park manager and determined, so like a 2nd playthrough, you can still force something where your horror segment ends up being, like, going through dozens of indivudual hubs each stuffed with deadly, territorial predators! The game will let you play your way!"
+>
+> The containment RTS is going to be the least seen IMO, so you don't need the same depth of interactability and options, but even that needs to play well, look good, and fit into the rest of the game (so, like, you have to decide what triggers a minor break and what the gameplay/strategy is. At some level if the dinosaur is an immediate threat to guests or your security team is understaffed you should be using lethals to take it out quickly; if you can take it/them out nonlethally then it'll save you having to replace it.
+>
+> Guests dying is bad, but in terms of gameplay sometimes it's good to have a dinosaur break out and rampage. Or, like, your security detail gets there and it's already killed someone. The game will punish you harshly if you *could* have saved somebody but didn't, because you didn't want to kill your dinosaur. If somebody dies unaviodably the game is lenient, if you can't get there fast enough it's moderate, if you are shooting them with tranqs but it's taking a while and they're attacking somebody well you'd better switch to lethal fast or your park rating is going to take a hit. If you're doing okay this shouldn't be game-ending by itself; it's like a hefty moodlet that will tank your guest numbers until it slowly resolves.
+>
+> If it kills a guest, it gains a tag "Maneater/ Maneater x <number of people it's killed>" and a very high danger rating; the basic strategy is that if it's going to kill guests you should shoot it; if somebody dies *while* you're engaging it with nonlethals this will tank your park rating. If it kills a guest in two separate escapes, you're forced to put it down; once the incident is resolved your advisor will straight up tell you "we had to put <dinosaur name> down" your dino is gone.
+>
+> but there are people who want thrills and there's probably going to be a cheese where you intentionally set it up so that a dinosaur can get maneater then when everyone else has scattered you move in.
+
 ## Build instructions
 
 From 2026-12-16:
