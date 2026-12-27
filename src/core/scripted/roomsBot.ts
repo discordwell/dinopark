@@ -81,7 +81,7 @@ function pastItsBody(level: BreachLevel, b: BreachState, h: ZoneHatch, to: Vec2)
     // Along the line that just touches a circle round each point of its back, the outermost of them to either hand.
     const clear = wide + 0.3
     const by = [1, -1].map((hand) => spine.map((p) => {
-      const far = Math.sqrt(Math.max(0, distance(at, p) ** 2 - clear ** 2)), off = turn(straight, yawTo(at, p)) + hand * exact.atan2(clear, far)
+      const far = Math.sqrt(Math.max(0, exact.square(distance(at, p)) - exact.square(clear))), off = turn(straight, yawTo(at, p)) + hand * exact.atan2(clear, far)
       return { off, past: add(at, scale(forward(straight + off), Math.max(1.5, far))) }
     }).reduce((x, y) => (hand * y.off > hand * x.off ? y : x))).filter(({ past }) => within(past, squareOf(level, h)))
     if (by.length > 0) return by.reduce((x, y) => (Math.abs(y.off) < Math.abs(x.off) ? y : x)).past
