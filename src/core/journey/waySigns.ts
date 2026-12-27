@@ -32,7 +32,7 @@ export function withWaySigns(level: BreachLevel): BreachLevel {
   const world = worldOf(level), signs: { readonly at: Vec2; readonly facing: number }[] = [], wanted: number[] = []
   for (let m = SIGNS.first as number; m < way.metres - SIGNS.last - SIGNS.every / 2; m += SIGNS.every) wanted.push(m)
   wanted.push(Math.max(SIGNS.first, way.metres - SIGNS.last))
-  for (const m of wanted) {
+  const put = (m: number): void => {
     // Where there is room for it, a little farther on or back if there is none; and the first where nothing the gate is dressed with stands before it (seen on the page: a banner did).
     const found = [0, 3, -3, 6, -6, 9, -9, 12, -12].flatMap((by) => { const on = along(way.at, m + by); return on === null ? [] : SIGNS.off.flatMap((off) => [1, -1].map((side) => ({ on, at: add(on.at, scale({ x: -on.dir.z, z: on.dir.x }, side * off)) }))) }).find(({ on, at }) => {
       const across = { x: -on.dir.z, z: on.dir.x }, y = groundAt(level, at)
@@ -42,6 +42,9 @@ export function withWaySigns(level: BreachLevel): BreachLevel {
     const back = along(way.at, Math.max(0, m - SIGNS.reads))!.at
     if (found !== undefined) signs.push({ at: found.at, facing: exact.atan2(back.x - found.at.x, back.z - found.at.z) })
   }
+  wanted.forEach(put)
+  // The way to a house near the gate has few places for one: any other, then, the nearest the gate first (the high land's cable; on two islands of three it had none).
+  for (let m = SIGNS.near as number; signs.length === 0 && m < way.metres - 4; m += 3) put(m)
   if (signs.length === 0) return level
   const posts = signs.flatMap((s, i) => [-1, 1].map((side): Collider => {
     const center = add(s.at, scale({ x: exact.cos(s.facing), z: -exact.sin(s.facing) }, side * SIGNS.half)), y = groundAt(level, s.at)
