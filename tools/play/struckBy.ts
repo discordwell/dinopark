@@ -13,12 +13,12 @@ import { cabinPlace } from '../../src/game/builder/gondolaScene.ts'
 /** The room a train takes, metres to each side of the middle of its track, from over the rails to over the riders' heads; and a cabin, from under its floor to under its grip. */
 export const ROOM = { train: { wide: 1.45, from: 0.5, to: 2.9 }, cabin: { wide: 2.0, from: -4.1, to: -1.1 }, long: 1 } as const
 
-interface Slot { readonly ride: number; readonly s: number; readonly at: Vector3; readonly x: Vector3; readonly y: Vector3; readonly z: Vector3; readonly half: Vector3 }
+export interface Slot { readonly ride: number; readonly s: number; readonly at: Vector3; readonly x: Vector3; readonly y: Vector3; readonly z: Vector3; readonly half: Vector3 }
 const slot = (ride: number, s: number, foot: Vector3, x: Vector3, y: Vector3, z: Vector3, room: { readonly wide: number; readonly from: number; readonly to: number }): Slot =>
   ({ ride, s, at: foot.clone().addScaledVector(y, (room.from + room.to) / 2), x, y, z, half: new Vector3(room.wide, (room.to - room.from) / 2, ROOM.long) })
 
 /** The room of every ride that stands, as boxes one after another along its way. */
-function slotsOf(park: FbPark): Slot[] {
+export function slotsOf(park: FbPark): Slot[] {
   const out: Slot[] = []
   for (const c of park.coasters ?? []) {
     const run = runFor(c)
@@ -50,7 +50,7 @@ function slotsOf(park: FbPark): Slot[] {
 
 const e1 = new Vector3(), e2 = new Vector3(), e3 = new Vector3(), n = new Vector3(), axis = new Vector3()
 /** Whether a triangle, in a box's own axes with the box at the middle, reaches into it. */
-function reaches(a: Vector3, b: Vector3, c: Vector3, h: Vector3): boolean {
+export function reaches(a: Vector3, b: Vector3, c: Vector3, h: Vector3): boolean {
   for (const k of ['x', 'y', 'z'] as const) if (Math.min(a[k], b[k], c[k]) > h[k] || Math.max(a[k], b[k], c[k]) < -h[k]) return false
   e1.subVectors(b, a); e2.subVectors(c, b); e3.subVectors(a, c)
   n.crossVectors(e1, e2)
