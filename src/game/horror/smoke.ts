@@ -60,9 +60,10 @@ export function smokes(all: NonNullable<SceneryView['smoke']>): { readonly objec
           float heat=clamp(1.12-up*1.05+(n-.5)*.95,0.,1.);
           vec3 fire=mix(vec3(.2,.022,.008),vec3(.95,.3,.045),smoothstep(.12,.66,heat));
           fire=mix(fire,vec3(1.,.74,.3),smoothstep(.72,1.,heat));
-          c=fire*flicker;
+          // A light, and no painted thing with the night's air before it.
+          c=fire*flicker*(1.5+1.1*heat); hot=1.;
         }
-        float haze=mix(.34,.12,smoothstep(0.,.5,high))*(1.-.8*smoothstep(.12,.5,hot));
+        float haze=mix(.34,.12,smoothstep(0.,.5,high))*(1.-.86*smoothstep(.12,.5,hot));
         gl_FragColor=vec4(screen(mix(c,air,haze),.6),1.);
       }`,
   })
