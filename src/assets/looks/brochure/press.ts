@@ -556,7 +556,10 @@ function printShop(night: boolean) {
           // The sealed service side of the station. Repeat its wayfinding
           // shield between real seams, on both faces of the wall.
           if(kind==${tile.security}) {
-            float x=axis.x>axis.z?-sign(n.x)*local.z:sign(n.z)*local.x;
+            // 534 (far-11, 2026-12-27: "the word SECURITY and its shield stand MIRRORED"): the wall's front as it was cut, and not as the hut stands: the huts are turned to their
+            // ways since 2026-12-26, and by the world's normal the word ran backwards on every one that stood the other way round.
+            vec3 own=cross(dFdx(local),dFdy(local));
+            float x=abs(own.x)>abs(own.z)?-sign(own.x)*local.z:sign(own.z)*local.x;
             // The short gun rack has its own UV, one little badge per bay.
             vec2 uv=printUV.x>0.?vec2(printUV.x*3.-.115,(local.y-1.65)/.34+.5):
                                   vec2(x/1.28,(local.y-1.65)/.57+.5);
