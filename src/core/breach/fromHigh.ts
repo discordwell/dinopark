@@ -14,12 +14,12 @@ import { aidAt, rackAt } from './power.ts'
 import { seatOf } from './seat.ts'
 
 /** As far as one walks there black on the lit ground, and a hut's roof sign is read; and how high over the ground each is looked for, metres. */
-const SEES = { hunters: 190, huts: 240, over: { hunter: 1.4, hut: 3.6 }, apart: 7 } as const
+const SEES = { hunters: 190, huts: 240, over: { hunter: 1.4, hut: 3.6 }, apart: 18 } as const
 
 export function seenFromHigh(level: BreachLevel, b: BreachState, events: readonly GameEvent[]): BreachState {
   if (b.mapNight === undefined || seatOf(b) === null || !events.some((e) => e.kind === 'coaster' && e.what === 'sky')) return b
   const eye = yourEye(level, b.player), inView = (at: { readonly x: number; readonly z: number }, y: number, far: number): boolean => distance(at, eye) < far && clear(level, eye, { x: at.x, z: at.z, y }, 'coaster:')
-  // Two of a pair that stand together are one mark.
+  // Two that stand together are one mark: nearer than that their claws ran into each other on the paper.
   const hunters: Sighted['hunters'][number][] = []
   for (const a of b.actors) if (a.pack !== null && a.mode !== 'dead' && a.kind !== 'compy' && !hunters.some((h) => distance(h.at, a.at) < SEES.apart) && inView(a.at, feetOf(level, a) + SEES.over.hunter, SEES.hunters)) hunters.push({ at: { x: a.at.x, z: a.at.z } })
   const big = b.headline
