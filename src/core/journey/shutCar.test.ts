@@ -114,6 +114,10 @@ describe('behind the shut door of a car that does not go (R430)', () => {
     expect(does(sitting(inDeadCar({ seed: 1 }), 3, () => ({ crouch: true })).act), 'down in the seat he hides').toBe('shut')
     const comes = sitting(inDeadCar(two), 3, () => ({})).act
     expect(does(comes)).toBe('shut')
+    // Hurt and with a dressing on him, one going by who knows nothing of him: the door first, and then his arm.
+    const bleeds = inDeadCar({ seed: 1, hurt: true, pair: { knows: 'unaware', metres: 20 } }), roll = (a: BreachAct): BreachAct => ({ ...a, breach: { ...a.breach, hands: { ...a.breach.hands!, roll: true } } })
+    expect(does(sitting(roll(bleeds), 3, () => ({})).act)).toBe('shut')
+    expect(usableOf(bleeds.level, sitting(roll(inDeadCar({ seed: 1, hurt: true })), 3, () => ({})).act.breach)?.kind).toBe('arm')
     expect(does(sitting(comes, 50, () => ({ use: true })).act)).toBe('out')
   }, 30_000)
 
