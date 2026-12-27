@@ -387,6 +387,8 @@ export interface Run {
   talk: Talk | null
   /** Every time an electric fence held, the oldest first; absent until one has. */
   holds?: readonly Hold[] | undefined
+  /** The tick each strong fence was put up, by its pen (escapes.ts triedFrom); absent until one is. */
+  fenced?: ReadonlyMap<number, number> | undefined
   /** The closing year's month: its offer while it stands, and every one there has been, DinoTopia's sales among them. */
   offer: Offer | null
   readonly offered: Offer[]

@@ -3,6 +3,7 @@
  * warning: the THREAT card had only spoken of Juniper"; "Nobody says WHY she wants out, whether she is unhappy" (R387).
  */
 import { describe, expect, it } from 'vitest'
+import { RUN_CLOCK, RUN_ESCAPE } from '../data/running.ts'
 import { penById } from '../frontback/park.ts'
 import { animalView, keeperIn, threatView } from '../view/runView.ts'
 import { DAY_TICKS } from './clock.ts'
@@ -22,26 +23,35 @@ const zoo = (seed: number): Run => {
 describe('who THREAT names', () => {
   it('is everybody who goes that day: with a new fence round the first, the one after it too', () => {
     let after = 0
+    const tried = new Set<number>()
     for (const seed of [101, 102, 103, 104]) {
       const run = zoo(seed), first = threatView(run, 1e6)!
       // Behind wire it is out, and then there is a rest: nobody else goes that day.
       expect(first.then).toHaveLength(0)
       expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'fence', id: first.pen!, fence: 'electric' } })).toBe(true)
-      const card = threatView(run, 1e6)!, named = [...card.pens, ...card.then]
+      const card = threatView(run, 1e6)!, named = [...card.pens, ...card.then], bought = run.tick
       for (const id of named) expect(card.says).toContain(penById(run.park, id)!.name)
       let from = -1e6
-      for (let t = run.tick; t < 5 * DAY_TICKS; t++) {
+      // Some hour of that day or the next (D251), and who goes after it the same day or the morning after that.
+      for (let t = run.tick; t < 6 * DAY_TICKS; t++) {
         run.tick = t
         if (!run.parties.length) run.parties.push({} as never)
         const due = dueEscape(run, (t - from) / 10)
         if (!due) continue
         for (const id of due.case.pens) expect(named).toContain(id)
+        if (due.held !== null) {
+          expect(t - bought).toBeGreaterThanOrEqual(RUN_ESCAPE.freshHours * RUN_CLOCK.hourTicks)
+          expect(Math.floor(t / DAY_TICKS) - Math.floor(bought / DAY_TICKS)).toBeLessThanOrEqual(1)
+          tried.add(t - bought)
+        }
         from = t
         if (due.held === null) { after++; break }
         expect(enter(run, { tick: t, kind: 'held', pen: due.held, case: due.case.kind })).toBe(true)
       }
     }
     expect(after).toBe(4)
+    // Not every one at the same hour after it was bought.
+    expect(tried.size).toBeGreaterThan(1)
   }, 60_000)
 
   it('is well, says a keeper on THREAT and on its card, before and for a day after; not of one that is hungry', () => {

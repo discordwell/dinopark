@@ -2,7 +2,7 @@
  * Would he go further (R406)? The same zoo played twice by the same builder: the party's money taken as its ask is met, and the party asked to come and
  * look on the letter's own day, for one letter at a time. Which was right, how often, and for whom.
  *
- *   node tools/play/wise/further.ts play [builders=careless,follower,optimiser] [seeds=40] [first=1] [--pace=hurried] [--set=FURTHER.dusk.more=80]
+ *   node tools/play/wise/further.ts play [builders=careless,follower,optimiser] [seeds=40] [first=1] [--pace=hurried] [--wish=dusk] [--set=FURTHER.dusk.more=80]
  *   node tools/play/wise/further.ts table FILE...
  *
  * `play` prints a line of JSON a letter of a zoo: { player, seed, round, want, day, by, cash, net, shown, now, asked }, `now` and `asked` each what he has two
@@ -12,11 +12,13 @@
 import { readFileSync } from 'node:fs'
 import '../../areas/numbers.ts'
 import { HURRIED, PERSON, playRunning, type Builder } from '../../../src/core/running/play.ts'
+import { wishesOf } from '../../../src/core/running/further.ts'
 import { cashOf, type Further, type Run } from '../../../src/core/running/state.ts'
 
 interface Side { readonly cash: number; readonly net: number; readonly end: number }
 interface Row { readonly player: string; readonly seed: number; readonly round: number; readonly want: string; readonly day: number; readonly by: number; readonly nowM: number; readonly cash: number; readonly net: number; readonly shown: boolean; readonly now: Side; readonly asked: Side }
 
+const wish = process.argv.find((a) => a.startsWith('--wish='))?.slice(7)
 const netOf = (run: Run): number => { const d = run.past.at(-1); return d ? d.takenM - d.keptM : 0 }
 /** The day after which both sides are compared: they have been paid two mornings before. */
 const AFTER = 2
@@ -30,7 +32,14 @@ function play(player: Builder, seed: number, pace: typeof PERSON, goes: number |
   let shown: boolean | null = null, day = -1, told = 0
   playRunning(seed, player, {
     pace, days, leaves: STAYS, lines: player === 'careless' ? 'careless' : 'good', ...(player === 'careless' ? {} : { coasters: 'good' as const }),
-    further(f, run) { offers.push({ ...f, day: run.park.day + 1, cash: cashOf(run), net: netOf(run) }); return f.round === goes },
+    further(f, run) {
+      // --wish=close: that one in place of the first of the party's.
+      const want = wish ? wishesOf(run).find((w) => w.kind === wish) : f.want
+      if (!want) return false
+      offers.push({ ...f, want, day: run.park.day + 1, cash: cashOf(run), net: netOf(run) })
+      if (f.round === goes) run.further = { ...f, want }
+      return f.round === goes
+    },
     onTick(run) {
       if (run.told > told) { for (const e of run.events.slice(told - run.told)) if (e.kind === 'further') shown = e.further.shown === true; told = run.told }
       if (run.park.day === day || run.tick % 1080 < 20) return

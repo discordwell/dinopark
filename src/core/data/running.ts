@@ -129,6 +129,8 @@ export const RUN_ESCAPE = {
   /** Before the first of all is out: the chance at each half hour that the animal it would have been goes for its new strong fence, ahead of the first one's hour; and the seconds of play from a fence that held to the first, time to hear who is next. */
   firstTry: 0.35,
   nextSeconds: 20,
+  /** Hours a new strong fence stands at least before anybody tries it. When it is tried is some hour from then to the end of the next day. */
+  freshHours: 3,
   /** And so many fences hold before it at the most: then it is one behind wire, or where there is none one whose fence has held. */
   heldBefore: 2,
   /** Ticks the zoo goes on after an animal is out, before the chair turns: guests are seen to run. */
@@ -237,9 +239,9 @@ export const RUN_MISSED = { nextGrantShare: 0.3 } as const
  */
 export const FURTHER = {
   pays: {
-    founders: { more: 1.5, less: 0.8 },
+    founders: { more: 1.7, less: 0.8 },
     welfare: { more: 1.5, less: 0.8 },
-    investors: { more: 1.5, less: 0.8 },
+    investors: { more: 1.35, less: 0.75 },
   } as Readonly<Partial<Record<PartyId, { readonly more: number; readonly less: number }>>>,
   /** The hour at which those who are still here are counted, and how many more than on his best evening. */
   dusk: { at: 19, more: 100 },

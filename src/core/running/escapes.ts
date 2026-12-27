@@ -119,6 +119,19 @@ export const heldBy = (park: FbPark, pens: readonly number[], tried: (pen: numbe
 /** The throws of a tick's fences, one after another. */
 export const throwsOf = (seed: number, tick: number): (() => number) => { const rng = createRng(seed).fork(`holds:${tick}`); return () => rng.next() }
 
+/**
+ * The tick from which a strong fence nobody has tried may be tried: some hour of that day or the next, its own for each. Two of day-6's (2026-12-26, D251) were
+ * tried seventeen minutes and two hours after they were bought: "felt a bit too well timed". 0 for one that has stood since before that was kept.
+ */
+export function triedFrom(run: Pick<Run, 'seed' | 'fenced'>, pen: number): number {
+  const since = run.fenced?.get(pen)
+  if (since === undefined) return 0
+  const first = tickAt(RUN_ESCAPE.from), last = tickAt(RUN_ESCAPE.to), morning = Math.floor(since / DAY_TICKS) * DAY_TICKS
+  const today = Math.max(first, since - morning + RUN_ESCAPE.freshHours * RUN_CLOCK.hourTicks), left = Math.max(0, last - today)
+  const at = Math.floor(createRng(run.seed).fork(`fresh:${pen}:${since}`).next() * (left + last - first))
+  return morning + (at < left ? today + at : DAY_TICKS + first + at - left)
+}
+
 /** Whether an animal goes for its fence at this tick, and what comes of it, `quiet` seconds of play after the last was over; asked at every tick, answered on the half hours. The first of all, and the first two of the closing year, are held by nothing but a fence nobody has tried. */
 export function dueEscape(run: Run, quiet: number): Try | null {
   const t = ofDay(run.tick), half = RUN_CLOCK.hourTicks / 2
@@ -127,8 +140,9 @@ export function dueEscape(run: Run, quiet: number): Try | null {
   const c = caseNow(run)
   if (!c) return null
   const sure = run.met.length === 0 || owed(run), roll = createRng(run.seed).fork(`out:${run.tick}`).next(), fresh = untried(run.park, c.pens, hasHeld(run))
-  // What he bought for the first of all is tried in the hours before it, so that the first still comes about when it would have.
-  const early = run.met.length === 0 && fresh !== null && roll < RUN_ESCAPE.firstTry
+  if (fresh !== null && run.tick < triedFrom(run, fresh)) return null
+  // Before the first of all what he bought is tried as its hour comes, and does not wait for the first's.
+  const early = run.met.length === 0 && fresh !== null && (run.fenced?.has(fresh) || roll < RUN_ESCAPE.firstTry)
   if (!early && (sure ? t < tickAt(hourOf(run)) : roll >= (RUN_ESCAPE.anHour + RUN_ESCAPE.threatAdds * triesNow(run, quiet)) / 2)) return null
   return { case: c, held: sure ? fresh : heldBy(run.park, c.pens, hasHeld(run), throwsOf(run.seed, run.tick)) }
 }
