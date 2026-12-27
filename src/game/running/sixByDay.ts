@@ -166,8 +166,8 @@ export function sceneOf(g: Ground, who: number, set: boolean): Scene | null {
 
 interface Man extends At { x: number; z: number; facing: number; way: At[]; to: string; moves: boolean; /** He goes with the keeper of the lane. */ lane: boolean; idle: boolean; /** He has stopped to speak. */ halts: boolean }
 export interface SixByDay {
-  /** `g`: what is in view, null: none of it; `life`: seconds its day went on, `seconds` of the player's; `on`: whether a place is on the page. */
-  frame(g: Ground | null, life: number, seconds: number, half: number, on: (x: number, z: number) => boolean): void
+  /** `g`: what is in view, null: none of it; `life`: seconds its day went on, `seconds` of the player's; `on`: whether a place is on the page; `seen`: seconds in which words over a head could be read there. */
+  frame(g: Ground | null, life: number, seconds: number, half: number, on: (x: number, z: number) => boolean, seen?: number): void
   views(half: number, time: number): readonly EntityView[]
   /** Which of them is under a point of the page, by his place in ROSTER. */
   at(p: { readonly x: number; readonly y: number }, page: (x: number, z: number, y: number) => { readonly x: number; readonly y: number } | null): number | null
@@ -187,10 +187,10 @@ const cellMid = (cell: number): At => ({ x: (xOf(cell) + 0.5) * M, z: (yOf(cell)
 export function createSixByDay(heard: (says: Sentence) => void): SixByDay {
   const men = new Map<number, Man>()
   let ground: Ground | null = null, scenes = new Map<number, Scene>(), tall = 1.75, last = { on: '', day: -1, at: 0 }, set = false
-  let talk: { readonly who: number; readonly says: Sentence; for: number } | null = null
+  let talk: { readonly who: number; readonly says: Sentence; for: number; seen: number } | null = null
   const clear = (): void => { men.clear(); scenes.clear(); talk = null }
   return {
-    frame(g, life, seconds, half, on) {
+    frame(g, life, seconds, half, on, seen = seconds) {
       ground = g
       tall = 1.75 * sizeAt(half)
       if (!g) return clear()
@@ -243,9 +243,10 @@ export function createSixByDay(heard: (says: Sentence) => void): SixByDay {
         if (who === OKAFOR && scene?.carries) set = true
       }
       if (talk) {
-        const was = talk.for
+        const was = talk.seen
         talk.for += seconds
-        if (was < HEARD && talk.for >= HEARD) heard(talk.says)
+        talk.seen += seen
+        if (was < HEARD && talk.seen >= HEARD) heard(talk.says)
         if (talk.for >= SAYS || !men.has(talk.who)) talk = null
       }
     },
@@ -292,7 +293,7 @@ export function createSixByDay(heard: (says: Sentence) => void): SixByDay {
       return best
     },
     by(who) { const g = ground, m = men.get(who), pen = g && ownPen(g, who); if (!m || m.moves || m.lane || !pen) return null; const at = placeBy(g.site, pen); return Math.hypot(at.x - m.x, at.z - m.z) < 8 ? pen.id : null },
-    speaks(who, says) { talk = says && men.has(who) ? { who, says, for: 0 } : null },
+    speaks(who, says) { talk = says && men.has(who) ? { who, says, for: 0, seen: 0 } : null },
     says() {
       const m = talk && men.get(talk.who)
       return m && talk ? { who: talk.says.who, text: `${talk.says.who}: ${quoted(talk.says.text)}`, at: { x: m.x, z: m.z, y: tall + 0.4 } } : null

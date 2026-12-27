@@ -74,6 +74,10 @@ it('has him who is pressed on his way stop to speak, and go on with his round af
   while (hourAt(run.tick) < 8.8 || hourAt(run.tick) > 9) frame()
   const goer = six.where().find((m) => m.moves)!, who = ROSTER.indexOf(goer.who), says: Sentence = { who: goer.who, text: 'x', told: { who, line: '1' } }
   expect(six.at({ x: goer.x * 15, y: goer.z * 15 - 13 }, page)).toBe(who)
+  // Under a letter nobody reads it, and it is not taken for heard.
+  six.speaks(who, says)
+  for (let i = 0; i < 30; i++) six.frame(groundOf(run), 0, 0.1, 30, () => true, 0)
+  expect(heard).toEqual([])
   six.speaks(who, says)
   for (let i = 0; i < 30; i++) frame()
   expect(at(goer.who)).toMatchObject({ moves: false })

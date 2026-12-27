@@ -26,7 +26,9 @@ export async function plan(h: See): Promise<void> {
   await h.skipTo(9.6); await h.step(0.2); await h.skipTo(9.6); await h.step(0.2)
   // The tin on its way.
   for (let i = 0; i < 60; i++) { const s = await h.js((run) => { run.step(0.25); return (run.run().tick % 1080) / 70 + 7 }); const m = (await six()).find((x) => x.who === 'Okafor'); if (i % 10 === 0) h.log('hour', (s as number).toFixed(1), JSON.stringify(m)); if ((s as number) > 11.6) break }
-  let m = await on('Okafor', 1, 5)
+  const away = async (): Promise<void> => { for (let i = 0; i < 6 && (await h.says('.run-post button')); i++) { await h.js(() => document.querySelector<HTMLElement>('.run-post button')?.click()); await h.step(0.1) } }
+  await away()
+  let m = await on('Okafor', 0, 5)
   if (m?.on) await h.shot('tin-on-its-way', cut(m.on, 480, 330))
   // As a player sees it, from the usual height.
   await h.js((run) => { run.step(0.1) })
@@ -36,8 +38,10 @@ export async function plan(h: See): Promise<void> {
   await h.step(0.6)
   await h.shot('from-the-usual-height')
   await h.skipTo(16.8); await h.step(6)
+  await away()
   m = await on('Okafor', 1)
-  h.log('okafor', JSON.stringify(m))
+  await away()
+  h.log('okafor', JSON.stringify(m), await h.says('.run-post'))
   if (m?.on) { await h.click([m.on.x, m.on.y - 6]); await h.step(0.4); h.log('says', await h.says('.run-said')); await h.shot('long-plate', cut(m.on, 620, 420)); await h.step(3) }
   h.log('heard', JSON.stringify(await h.js((run) => run.heardOf().slice(-2))))
   await h.page.keyboard.press('Escape')

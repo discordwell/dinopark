@@ -1488,7 +1488,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const inSight = (x: number, z: number): boolean => { const p = screen.screenOf(x, z); return p !== null && !screen.covered(p.x, p.y) }
     yard.frame(run, life, seconds, screen.half(), inSight)
     keeperStands.frame('zoo', run.park.day, seconds, inSight)
-    six.frame(sixAre(frac), life, seconds, screen.half(), inSight)
+    six.frame(sixAre(frac), life, seconds, screen.half(), inSight, over_.saying() ? seconds : 0)
     const others = [...fetched, ...keeperStands.views(screen.half(), clock), ...(run.escape ? [] : yard.views(screen.half(), clock)), ...six.views(screen.half(), clock)]
     const moved = others.length ? { moved: goes?.moved ?? NONE_MOVED, aside: goes?.aside ?? (() => false), more: [...(goes?.more ?? []), ...others] } : goes
     // The last ride of all: the view goes with it.
