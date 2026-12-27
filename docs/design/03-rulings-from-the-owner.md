@@ -985,8 +985,8 @@ stations' and the till are silent for it; the photograph is held up through the 
 games and met every ask of the zoo two to four days early: "is this a phone game?", "nice, funny, probably done by tonight". Under a stamp set before the letter's own day its party says, in its own voice, what it would come to see on that day,
 and three sums: what comes now, what the morning after if it is there, what if it is not. The founders would see all three kinds they have hatched, or stand before one; the Welfare Board a pool, shade and a post at every rail, or company for
 one that has none of its kind; the investors one kind more from one ride, or a hundred more still here at seven (`running/further.ts`, `view/furtherWords.ts`; what each asks and why: `round-15/further.md`). The money now is what "OK" is, and saying
-nothing; the next letter comes the next morning either way. Measured over forty zoos and three scripted builders (`tools/play/wise/further.ts`): going further was right in 38, 58 and 67 of a hundred for the three letters, more often for whoever
-had money lying about (51, 63, 75) than for whoever had none (25, 53, 58), and what they wanted was there in 69, 95 and 79. Undo: `FURTHER.pays` empty.
+nothing; the next letter comes the next morning either way. Measured over forty zoos and three scripted builders (`tools/play/wise/further.ts`): going further was right in 38, 55 and 67 of a hundred for the three letters, more often for whoever
+had money lying about (51, 63, 75) than for whoever had none (25, 47, 58), and what they wanted was there in 69, 95 and 79. Undo: `FURTHER.pays` empty.
 
 **R407. The gold steps back for whoever does well without it.** The coordinating session's (2026-12-26, `home/own-way`), reversible; day-6: "The gold square and the gold frame play the game for me if I let them." Whoever has set three animals
 down elsewhere than on the assistant's gold square and was no worse off for it (as well fed, as clear a view, nine tenths of the guests for the money) no longer sees the square, nor the gold frame round the animal he would buy: "You do not need

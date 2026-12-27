@@ -5,6 +5,7 @@
  */
 import { FB_VIEW, TOWER_MARK_COLOUR } from '../../core/data/fbLook.ts'
 import { ICE_AGE, LAND, ROUNDS, TOWER, type PartyId } from '../../core/data/frontBack.ts'
+import { HEARTS, areaSpec } from '../../core/data/areas.ts'
 import { MOVE_LINES } from '../../core/data/theMove.ts'
 import { RUN_CLOCK, RUN_EVENING, RUN_ROUNDS } from '../../core/data/running.ts'
 import { act, withLanesToCome, type Action, type Refusal } from '../../core/frontback/actions.ts'
@@ -28,7 +29,7 @@ import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/
 import { rodeIn } from '../../core/running/ride.ts'
 import { stationBy } from '../../core/frontback/lineAct.ts'
 import { drawsOf, gateOf, walkTo, wayTo } from '../../core/running/sights.ts'
-import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, keeperIn, offerView, pathSays, shortOf, thoughtSays, threatView, threatensView, wellOf, whyToday, type Says } from '../../core/view/runView.ts'
+import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, keeperIn, offerUnread, offerView, pathSays, shortOf, thoughtSays, threatView, threatensView, wellOf, whyToday, type Says } from '../../core/view/runView.ts'
 import { FETCHED, NO_ROOM, BACK_HOME, CLOSING_LINE, FENCE_HELD, FIRST_STAR_IS, GIFT_SAYS, IS_OUT, KIN, LAB_CLICKED, LAND_BACK, LANES_COME, LANES_PAID, NOBODY_ASKS, LOBBY_SAYS, OFFER_GOES, OWN_WAY, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, TOWER_WORDS, SOLD, STAMP_UNDER, STILL_ASKS, THREAT_IS, THREAT_POINTED, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { COUNCIL_SAYS, LETTER_WAITS, closingSays, type Told } from '../../core/view/councilView.ts'
@@ -205,10 +206,10 @@ const SUM_SECONDS = 7
 const PASS_SECONDS = 3
 /** People turned back from one pen in a day, tired, at which the assistant thinks of a gondola. */
 const FAR_PEOPLE = 8
+/** $M of the island's cheapest area with a heart, the first he can buy there. */
+const NEXT_PIECE_M = Math.min(...HEARTS.flatMap((id) => areaSpec(id).priceM || []))
 /** Seconds the pointer has lain still before the view may go anywhere by itself. */
 const HAND_RESTS = 1.2
-/** Seconds a month's offer has to have been before him to be read. */
-const OFFER_READ = 6
 /** Seconds the place of a fence that held is pointed at. */
 const HELD_SEEN = 9
 /** Seconds a line of the assistant's chat stands before the next. */
@@ -1286,7 +1287,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const landsWith = (early: boolean): string => {
     // What is paid for a last day he would not see comes back as he goes.
     const cashM = cashOf(run) + lastDayBackM(run), { councilM, startM } = landingOf(cashM, councilOf(run).m)
-    return (early ? MOVE_WORDS.leaveDoes : MOVE_WORDS.moveDoes)(cashM, councilM, startM)
+    return early ? MOVE_WORDS.leaveDoes(cashM, councilM, startM) : `${MOVE_WORDS.moveDoes(cashM, councilM, startM)} ${MOVE_WORDS.next(NEXT_PIECE_M)}`
   }
 
   /** While nobody asks for anything the advisor has no "that should do" to say. */
@@ -1475,8 +1476,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       ask: askView(run), between: betweenAsks(run), shut: shut ? shutLine(park, shut) : null, calendar: comes ? calendarOf(run).map((d) => (d.day === comes.day ? { ...d, asked: { says: comes.title, given: true } } : d)) : calendarOf(run), today: Math.min(1, ofDay(run.tick) / DAY_TICKS), hour: hourAt(run.tick),
       byNow: yesterday ? byNow(yesterday, run.tick) : null, why: whyToday(run), counted: run.stage === 'rounds' ? run.today.counted : run.today.guests,
       cashM: cashOf(run), bills: billRows(run), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: run.park.pens.length ? threatNow(run, quiet) : null, threatIs: THREAT_IS, day: run.park.day + 1, month: closing && run.move ? run.move.month + 1 : null, speed: paused ? -1 : hud.slows() ? 0 : speed,
-      // The question waits while something is in hand: it lay over the ground being built on (play-run-3).
-      closing, evening: closing && eveningLine(), lastDay: closing && lastDayLine(run), offer: closing && !held && !evening.isOpen() && !lastDay.isOpen() ? offerView(run) : null, came: sums[0] ?? null, landing: closing?.canMove ? landsWith(closing.early) : null, stampedNow: stamped,
+      // The question waits while something is in hand, of the garden's and the rides' too, or a pen is being dressed: it lay over the ground being built on (play-run-3; day-6, D279). Unseen it does not run out (offerWaits).
+      closing, evening: closing && eveningLine(), lastDay: closing && lastDayLine(run), offer: closing && !handFull() && !card.isDressing() && !evening.isOpen() && !lastDay.isOpen() ? offerView(run) : null, came: sums[0] ?? null, landing: closing?.canMove ? landsWith(closing.early) : null, stampedNow: stamped,
     }, seconds)
     if (run.offer) offerUp = { month: run.offer.month, seconds: (offerUp.month === run.offer.month ? offerUp.seconds : 0) + (hud.offers() ? seconds : 0) }
     if (offerWaits()) once(`offer:${run.offer!.month}`, OFFER_GOES, FB_VIEW.reactSeconds * 1.6, offerWaits)
@@ -1549,7 +1550,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** The month's offer and the seconds its card has stood before him: not while the post lies over its place, nor while something is in his hand. */
   let offerUp = { month: -1, seconds: 0 }
   /** The day is nearly out, and he has hardly seen it. */
-  const offerWaits = (): boolean => run.offer !== null && run.offer.taken === undefined && ofDay(run.tick) > OPEN_TICKS * 0.7 && ofDay(run.tick) < OPEN_TICKS && (offerUp.month === run.offer.month ? offerUp.seconds : 0) < OFFER_READ
+  const offerWaits = (): boolean => offerUnread(run, offerUp.month === run.offer?.month ? offerUp.seconds : 0)
   /** The rest of a month of the closing year goes by at one click: since which day, and what the purse held. An animal that gets out stops it. */
   let passing: { readonly day: number; readonly guests: () => number; readonly had: number } | null = null
   const passed = (): void => {

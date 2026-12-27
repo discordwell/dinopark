@@ -50,6 +50,9 @@ export const ADVISOR_CSS = `
 /** A line of more letters than this is a long one; seconds it stands whole after it can have been read; and pixels round his words that still count as under them. */
 const LONG = 90, READ_ON = 6, NEAR = 26
 
+/** Whether a line is only one row of itself: a long one, once it has been up to be read, or while something else is being built. */
+export const isFolded = (line: string, stood: number, builds: boolean): boolean => line.length > LONG && (builds || stood > line.length / FB_VIEW.readCharsPerSecond + READ_ON)
+
 export interface Advisor {
   /**
    * The round's instruction: shown whenever no reaction is; with `act`, a click on it does that. `pic` is
@@ -65,8 +68,8 @@ export interface Advisor {
   reaction(): string | null
   /** Puts the reaction away, so the instruction (or silence) shows at once. */
   hush(): void
-  /** While something is in the player's hand what the line covers is still the ground: clicks go through it, and where the pointer or one of `works` (the page) is under it, it is seen through. */
-  through(yes: boolean, works?: readonly { readonly x: number; readonly y: number }[]): void
+  /** While something is in the player's hand what the line covers is still the ground: clicks go through it, and where the pointer or one of `works` (the page) is under it, it is seen through. `own`: the line is about what is in hand. */
+  through(yes: boolean, works?: readonly { readonly x: number; readonly y: number }[], own?: boolean): void
   /** Moves the reactions' clocks on. */
   frame(seconds: number): void
   dispose(): void
@@ -90,7 +93,9 @@ export function createAdvisor(overlay: HTMLElement): Advisor {
 
   /** Seconds the instruction has been up to be read, and whether it is only one row of it now. */
   let stood = 0
-  const folds = (): boolean => instruction.length > LONG && stood > instruction.length / FB_VIEW.readCharsPerSecond + READ_ON
+  /** Something is in his hand: a long line that is not about it is one row at once (day-6, D279). */
+  let builds = false
+  const folds = (): boolean => isFolded(instruction, stood, builds)
   const pointer = { x: -1, y: -1 }
   const onPointer = (e: PointerEvent): void => { pointer.x = e.clientX; pointer.y = e.clientY }
   window.addEventListener('pointermove', onPointer, { capture: true })
@@ -157,7 +162,8 @@ export function createAdvisor(overlay: HTMLElement): Advisor {
       reaction = null
       show()
     },
-    through(yes, works = []) {
+    through(yes, works = [], own = false) {
+      builds = yes && !own
       el.classList.toggle('through', yes)
       const box = yes && el.style.visibility === '' ? el.getBoundingClientRect() : null
       el.classList.toggle('faint', box !== null && [pointer, ...works].some((p) => p.x > box.left - NEAR && p.x < box.right + NEAR && p.y > box.top - NEAR && p.y < box.bottom + NEAR))
