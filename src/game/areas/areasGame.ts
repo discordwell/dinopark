@@ -147,6 +147,7 @@ import { OWN_DAY_SAYS, ownDayIs } from '../../core/view/ownDayView.ts'
 import { DUSK_THANKS, PARTY_ENDS, PARTY_FROM, PARTY_GROUND, PARTY_HAND, PARTY_PAST, PARTY_THANKS, PRINT_SAYS, TILL_DUSK, givesOf } from '../../core/view/partyWords.ts'
 import { atTheRail, heardThere, partyLacks, partyNames, partyNote, partyOffer, printNote, printOf, partyRow, stoneOffer, tailOf } from './partyView.ts'
 import { footOf, footSmall, mountAreasUi, type Ask, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
+import { askedAlready, wordOfRanges } from './fromRanges.ts'
 import { ANIMAL_PLURAL, NEAREST_SAYS, askerOf, FOR_TOWER, GUESTS_AT_ONCE, LETTER_FROM, PAID_BY, REFUSED, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, SAFER, SAY_TOWN, STAMPED, THING, WINDOWS, WINDOW_OVER, WINDOW_WANTS, WISH_ASKED, wishMet } from './areasWords.ts'
 import { LOST_SAYS, lostNote, spotAt } from './lostUi.ts'
 import { SAY_HOST, createOfferSeek, hostAsk, seatsToo } from './hostUi.ts'
@@ -666,14 +667,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         break
       }
       case 'born': {
-        const g = groundIn(h.area, h.range), { calf, area, range } = h, of = calf?.of.flatMap((w) => looseWho(r.isle, w) ?? []) ?? []
+        const g = groundIn(h.area, h.range)
         if (g) float(g, `${h.n} born`, true)
         sound('island.young', 0.6)
-        // Whose it is, by whoever looks after them: the first of each pair (D373).
-        if (of.length) {
-          const text = SAY.calf([...new Set(of.map((l) => l.who.name))]), by = ROSTER[of[0]!.who.carer ?? -1]
-          if (once(`calf:${text}`, null, text, 9, by ?? 'A keeper')) leads = { text, go: () => { enter(area); lastSet.to({ card: range }); inspect = { kind: 'range', id: range } } }
-        }
         break
       }
       case 'starved': once(`starved:${h.area}:${h.range}:${Math.floor(r.isle.day / 7)}`, h.area, SAY.starved(h.n, ANIMAL_PLURAL[h.of] ?? h.of), 7); break
@@ -955,6 +951,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const fresh = r.told > toldTo ? r.events.slice(toldTo - r.told) : []
     toldTo = r.told
     for (const h of fresh) tell(h)
+    const word = fresh.some((h) => h.kind === 'dawn') && !askedAlready(r.isle, fresh) ? wordOfRanges(r.isle, (key) => said.has(key)) : null
+    if (!word) return
+    const { key, text, who, as, area, range } = word
+    once(key, who, text, 10, as)
+    leads = { text, go: () => { enter(area); lastSet.to({ card: range }); inspect = { kind: 'range', id: range } } }
   }
   /** What is in hand may be set down in another area: one of ours in its crate, or taken up with its pen. */
   const carries = (t: Tool | null): boolean => t?.kind === 'crate' || (t?.kind === 'move' && areaOf(r.isle, t.from)?.site.pens.some((p) => p.id === t.id) === true)

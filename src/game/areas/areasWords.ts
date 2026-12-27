@@ -130,11 +130,27 @@ export const WANT_LESS: Readonly<Record<'young' | 'hungry' | 'gone' | 'rating' |
   worse: (n, name) => `${n} fewer than this morning want to come: ${name} is seen less well`,
 }
 
+/** Where a jeep range is opened for hunting, with somebody on it who has a name: before anything else (day-7, D395: "'Hunting: guests come to shoot' under the names of Basil's children: shuddered"). */
+export const HUNT_SPARES = 'Nobody with a name is ever shot, and nobody of the herd.'
 /** Under the two buttons of a jeep range: what hunting is (breeds-4 left the button alone for seventeen days). `pack`: the hunters on it, by name, and how many he keeps; `headM`: what a guest pays for one. */
 export const HUNT_SAYS = (on: boolean, pack: { readonly name: string; readonly keep: number } | null, headM: number): string =>
-  !pack ? 'Hunting: guests come to shoot, and pay for each head. It wants raptors or other hunters on this range first.'
+  !pack ? 'Hunting: guests shoot raptors, or whatever hunts here, and pay for each. Nothing here hunts yet.'
     : on ? `Guests shoot the ${pack.name} over the ${pack.keep} you keep, ${money(headM)} each. Fewer come to look, and beds and pens near by mind the guns.`
       : `Hunting: guests shoot the ${pack.name} over the ${pack.keep} you keep, and pay ${money(headM)} for each. Fewer come to look, and beds and pens near by mind the guns.`
+
+/**
+ * Some days before a herd is as many as its ground feeds, what comes then (D396; home/door, 2026-12-27): by whoever looks after the first of those with a name on it, in the order of ROSTER, or by the guide.
+ * All of it is so (range.ts herdNight): they breed toward that number, reach it, and nobody has to go.
+ */
+export const HERD_FULL: readonly ((n: number) => string)[] = [
+  (n) => `There is grass out there for ${n}. When they are that many they stop having young. Nobody goes without dinner.`,
+  (n) => `I have told them that there is grass for ${n}, and then no more young. They took it better than I did.`,
+  (n) => `Nobody has to be sent away. There is grass for ${n}, and when it is full they stop having young by themselves.`,
+  (n) => `${n}, and then no more young. The grass has decided it, not I. It is in the book.`,
+  (n) => `When there are ${n} of them out there, no more are born. Then they wait. So do I.`,
+  (n) => `There is grass for ${n}, and then they stop having young. I asked twice, to be sure.`,
+]
+export const HERD_FULL_GUIDE = (n: number): string => `There is grass here for ${n}. When they are that many they stop having young, and nobody goes hungry.`
 
 /** Who speaks for a heart, and what each asks for. */
 export const HEAD: Readonly<Record<HeartId, string>> = { landing: 'Hotel manager', stables: 'Head groom', safari: 'Safari guide', aviary: 'Falconer', hatchery: 'Head nurse', high: 'Head keeper', woods: 'Head keeper', townroad: 'Head keeper' }
@@ -229,7 +245,7 @@ export const WISH_ASKED = (wish: WishId, at: Where | null, toothed = false): str
 export const WISH_SHORT_NOW = (wish: WishId, at: Where): string => (at.on === 'tower' ? `A tower that sees ${KIND_SEEN[at.tower.tag]}` : WISH_SHORT[wish])
 /** The tools' shelves, as their tabs say. */
 export const SHELF_NAME: Readonly<Record<Shelf | 'garden' | 'rides', string>> = { animals: 'Animals', build: 'Build', range: 'Range', loop: 'Loop', net: 'Net', young: 'Young', garden: 'Garden', rides: 'Rides' }
-const TILE_NAME = (t: Tile): string => (t.startsWith('lot:') ? (ANIMAL_PLURAL[t.slice(4)] ?? t.slice(4)) : { resort: 'a resort', station: 'a guard station', fence: 'a new range', loop: 'draw a loop', mast: 'a mast', lookout: 'a lookout', flyer: 'a pteranodon' }[t as Exclude<Tile, `lot:${string}`>])
+const TILE_NAME = (t: Tile): string => (t.startsWith('lot:') ? (ANIMAL_PLURAL[t.slice(4)] ?? t.slice(4)) : { resort: 'a resort', station: 'a guard station', fence: 'a new range', hunting: 'open it for hunting', loop: 'draw a loop', mast: 'a mast', lookout: 'a lookout', flyer: 'a pteranodon' }[t as Exclude<Tile, `lot:${string}`>])
 /** Under an ask, where it is done: a click leads there. */
 export const WHERE_SAYS = (at: Where, area: Area): string =>
   at.on === 'shelf' ? (at.tile ? `${SHELF_NAME[at.shelf]}: ${TILE_NAME(at.tile)}` : SHELF_NAME[at.shelf])
@@ -557,6 +573,8 @@ export const SAY = {
   onLoop: 'Out on the loop, with somebody on its back',
   /** Over what was just set down, while the clock stands (R359). */
   /** On the open range's sign (day-4, D147): how many go, what they bring, all of them, and those of today had back. */
+  /** What becomes of a herd nothing hunts, under its count (day-7, D396: "I ask myself what I do when it is full"). */
+  fills: (n: number): string => `At ${n} they stop having young. Nobody goes hungry.`,
   herd: { sell: 'Sell', /** Where some on it have a name: they are not in the count (R425). */ named: 'Nobody with a name is sold.', home: (names: string, many: boolean): string => `Taken down, ${names} ${many ? 'go' : 'goes'} into ${many ? 'their crates' : 'its crate'}.`, all: (n: number): string => `All ${n}`, back: (n: number, what: string, m: number): string => `Take the ${n} ${what} back −${money(m)}` },
   justSet: { turn: 'Turn it', back: (m: number): string => (Math.abs(m) >= 0.05 ? `Take it back, ${moneyDelta(m)}` : 'Take it back'), no: 'It can stand no other way here' },
   /** Beside a ride in hand: what it is to the place besides those who ride it (R358), and why hardly anybody would come for it there. */

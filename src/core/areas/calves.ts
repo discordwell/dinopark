@@ -10,8 +10,16 @@ import { bornCoat, childOf, givesOf, type Genes } from '../data/genes.ts'
 import type { Rng } from '../rng.ts'
 import { enrolled } from './bred.ts'
 import { herdLook } from './range.ts'
-import { CALVES, namelessIn } from './roamers.ts'
+import { CALVES, looseWho, namelessIn } from './roamers.ts'
 import { withArea, type Area, type Calf, type Isle, type Range, type Roamer } from './state.ts'
+
+/** A young one without a name, by those of its parents who run there still: whoever looks after the first of them may say so (D373). */
+export interface Unnamed { readonly area: Area; readonly range: Range; readonly of: readonly Roamer[] }
+/** All of them, the longest waiting first. */
+export const unnamedIn = (isle: Pick<Isle, 'areas'>): readonly Unnamed[] => isle.areas.flatMap((area) => area.ranges.flatMap((range) => (range.young ?? []).flatMap((c) => {
+  const of = c.of.flatMap((w) => looseWho(isle, w)?.who ?? [])
+  return of.length ? [{ area, range, of, born: c.born }] : []
+}))).sort((a, b) => a.born - b.born)
 
 /** What one of the parents gives it: one of the herd, what the herd wears. */
 const gives = (r: Range, who: Roamer | null): Genes => (who ? givesOf(who) : herdLook(r.founders) ?? {})
