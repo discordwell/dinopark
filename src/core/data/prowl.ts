@@ -310,12 +310,15 @@ export const AGAIN = {
   looks: 15, hears: 46, sees: 110, below: 20,
   /** Out of that for so many seconds it is left behind. */
   behind: 20,
-  /** A place ahead: no nearer to him and no farther than this, best so far; and it goes only where that lies so much better than where it is, in metres out of his way. */
-  ahead: { metres: [55, 175], best: 85, gain: 45 },
+  /**
+   * A place ahead: no nearer to him than this, best so far, and each metre farther counts so much; and it goes only where that lies so much better than where it is, in metres out of his way. On a road he is
+   * bound for so far along it.
+   */
+  ahead: { least: 55, best: 85, farther: 0.5, gain: 45, road: 180 },
   /** By a road he is on it within so many metres. */
   offRoad: 40,
-  /** Its way keeps so far off him. So many of the best pairs and places are tried by turns, one a second. */
-  wide: 34, tries: 4,
+  /** Its way keeps so far off him: a metre of it nearer counts for so many more. So many of the best pairs and places are tried by turns, one a second. */
+  wide: 34, dear: 30, tries: 4,
   /** There it stands so many seconds before it takes up the round. */
   stands: 2,
   /** One that has lost him is wary for so long. */

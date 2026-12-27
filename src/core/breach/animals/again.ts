@@ -35,9 +35,11 @@ export const comesInAt = (level: BreachLevel): Vec2 => level.road?.ends[0]!.at ?
 
 /** One tick of it, after the animals have stepped. `level` with its `prowl`; a night whose hunters are made up for him never asks. */
 export function stepAgain(level: BreachLevel, given: BreachState): BreachState {
-  if (given.prowl === undefined || given.phase !== 'crossing' || given.opening !== null || given.tide !== undefined) return given
+  if (given.prowl === undefined || given.phase !== 'crossing' || given.opening !== null) return given
   let b = given
   if (every(b.tick, A.looks, 0)) b = { ...b, prowl: aboutHim(level, b) }
+  // After the last siren none of them stays on this ground (R377).
+  if (b.tide !== undefined) return b
   if (every(b.tick, A.looks, 7) && b.actors.some((a) => a.gone?.until !== undefined)) b = come(level, b)
   if (level.prowl?.open !== undefined && every(b.tick, TICK_HZ, 11)) b = goesOn(level, b)
   return b
@@ -66,14 +68,13 @@ function aboutHim(level: BreachLevel, b: BreachState): readonly PairMind[] {
 /** Where whoever goes through this ground is bound for from here. */
 function boundFor(level: BreachLevel, b: BreachState): readonly Vec2[] {
   if (level.road === undefined) return comesByHere(level, b)
-  return level.road.lines.flatMap((l) => { const on = offLine(l, b.player.at); return on.d > A.offRoad ? [] : [pointAlong(l, Math.min(metresOf(l), on.along + A.ahead.metres[1])).at] })
+  return level.road.lines.flatMap((l) => { const on = offLine(l, b.player.at); return on.d > A.offRoad ? [] : [pointAlong(l, Math.min(metresOf(l), on.along + A.ahead.road)).at] })
 }
 
-/** How little a place lies ahead of him: the metres it is out of his way, and how much nearer or farther off than is best; none that he is at already, or that is far beyond. */
+/** How little a place lies ahead of him: the metres it is out of his way, and how much nearer or farther off it is than is best. */
 function off(place: Vec2, you: Vec2, bound: readonly Vec2[]): number {
-  const [least, most] = A.ahead.metres, d = distance(place, you)
-  if (d < least || d > most) return Infinity
-  return Math.min(Infinity, ...bound.map((to) => d + distance(place, to) - distance(you, to))) + Math.abs(d - A.ahead.best) * 0.3
+  const d = distance(place, you), out = bound.length === 0 ? 0 : Math.min(...bound.map((to) => d + distance(place, to) - distance(you, to)))
+  return out + Math.abs(d - A.ahead.best) * (d > A.ahead.best ? A.ahead.farther : 0.3)
 }
 
 /** The rounds one can take up, wide enough for `fit`, that no living pair has. */
@@ -94,15 +95,16 @@ export function couldGo(level: BreachLevel, b: BreachState): { readonly left: re
   const you = b.player.at, bound = boundFor(level, b)
   const left = b.prowl!.flatMap((m) => {
     const pair = b.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead'), first = pair[0]
-    if (first === undefined || m.knows !== 'unaware' || m.visits !== undefined || (b.tick as number) - ((m.about ?? 0) as number) < ticks(A.behind)) return []
+    // Calm, on its round or on its way back to it.
+    if (first === undefined || (m.knows !== 'unaware' && m.knows !== 'givingUp') || first.prowl?.does === 'calls' || m.visits !== undefined || (b.tick as number) - ((m.about ?? 0) as number) < ticks(A.behind)) return []
     const round = roundOf(level, m)!
     return round.pen !== undefined || isLone(level, m.pack) || pair.some((a) => (a.standoff ?? 0) < 0 || a.busy !== undefined) ? []
       // Whose place lies near him already stays by it.
-      : [{ m, first, now: distance(round.home, you) < A.ahead.metres[0] ? 0 : off(round.home, you, bound) }]
+      : [{ m, first, now: distance(round.home, you) < A.ahead.least ? 0 : off(round.home, you, bound) }]
   })
   const goes = left.flatMap(({ m, first, now }) => free(level, b, first.kind).flatMap((round) => {
     const to = off(round.home, you, bound)
-    return to === Infinity || to + A.ahead.gain > now ? [] : [{ m, first, round, cost: to + distance(first.at, round.home) * 0.15 + (offWay([first.at, round.home], you) < A.wide ? 50 : 0) }]
+    return distance(round.home, you) < A.ahead.least || to + A.ahead.gain > now ? [] : [{ m, first, round, cost: to + distance(first.at, round.home) * 0.15 + (offWay([first.at, round.home], you) < A.wide ? 50 : 0) }]
   })).sort((p, q) => p.cost - q.cost || (p.m.pack as number) - (q.m.pack as number) || (p.round.pack as number) - (q.round.pack as number))
   return { left, goes }
 }
@@ -112,11 +114,13 @@ function goesOn(level: BreachLevel, b: BreachState): BreachState {
   const { goes } = couldGo(level, b), you = b.player.at
   const turn = goes[Math.floor((b.tick as number) / TICK_HZ) % Math.max(1, Math.min(A.tries, goes.length))]
   if (turn === undefined) return b
-  const { m, first, round } = turn, at = round.places[0]?.at ?? round.ring[0]!, way = wayBetween(level, HUNTER(first.kind, true), spotOf(level, first), at, PROWLERS.looksFor)
+  // Round him, and not by him.
+  const by = (p: Vec2): number => (distance(p, you) < A.wide + 3 ? A.dear : 0)
+  const { m, first, round } = turn, at = round.places[0]?.at ?? round.ring[0]!, way = wayBetween(level, HUNTER(first.kind, true), spotOf(level, first), at, PROWLERS.looksFor, by)
   if (way === null || !way.there || offWay(way.at, you) < A.wide) return b
-  const quick = Math.max(0, way.metres - PASSES.walksMetres) / PASSES.hurryPace, { stands: _s, ...rest } = m
+  const quick = Math.max(0, way.metres - PASSES.walksMetres) / PASSES.hurryPace, { stands: _s, sensed: _a, heading: _b, hadYou: _c, senser: _d, gun: _g, ...rest } = m
   const sent: PairMind = {
-    ...rest, on: round.pack, along: nearestAlong(round.ring, at), ...(hasLostHim(m) ? { wary: after(b.tick, A.waryMinutes * 60) } : {}),
+    ...rest, knows: 'unaware', ...(m.knows === 'unaware' ? {} : { since: b.tick }), on: round.pack, along: nearestAlong(round.ring, at), ...(hasLostHim(m) ? { wary: after(b.tick, A.waryMinutes * 60) } : {}),
     visits: { at, by: after(b.tick, quick + PASSES.walksMetres / PROWLERS.visits.pace + 20), stands: A.stands, hurries: after(b.tick, quick) },
   }
   return { ...b, prowl: b.prowl!.map((x) => (x.pack === m.pack ? sent : x)) }
@@ -139,7 +143,7 @@ function come(level: BreachLevel, given: BreachState): BreachState {
     const longer = (r: ProwlRound): number => ticks((Math.max(0, distance(r.home, from) - distance(own.home, from)) * A.winds) / PASSES.hurryPace)
     const bound = own.pen === undefined && !unseen(own) ? boundFor(level, b) : []
     const round = unseen(own) ? own : own.pen !== undefined ? undefined
-      : [...free(level, b, kind)].map((r) => ({ r, to: off(r.home, b.player.at, bound) })).filter(({ r, to }) => to < Infinity && until + longer(r) <= (b.tick as number) && unseen(r)).sort((p, q) => p.to - q.to || (p.r.pack as number) - (q.r.pack as number))[0]?.r
+      : [...free(level, b, kind)].map((r) => ({ r, to: off(r.home, b.player.at, bound) })).filter(({ r }) => until + longer(r) <= (b.tick as number) && unseen(r)).sort((p, q) => p.to - q.to || (p.r.pack as number) - (q.r.pack as number))[0]?.r
     if (round === undefined) continue
     b = standsAt(level, b, m.pack, pair, round, own)
   }
