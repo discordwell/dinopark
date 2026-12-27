@@ -4,6 +4,7 @@
  * nothing waits for it, nobody has to watch, and a game opened again has it behind it. For the zoo and the island alike. Pure.
  */
 import { RAMP_SECONDS } from '../../assets/looks/brochure/assets/vehicle.box.ts'
+import { KEEPER_SIX } from '../../assets/looks/brochure/assets/person.keeper.ts'
 import { WALKS_AT, animalRoom, planScale } from '../../assets/looks/brochure/day-pen.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { drawnScale, lookOf } from '../../core/data/genes.ts'
@@ -66,6 +67,9 @@ export interface FetchNow {
   readonly leaves: boolean
   readonly at: At
   readonly done: boolean
+  /** It is in the van, and whoever led it stands here, looking after it. */
+  readonly shut: boolean
+  readonly keeper: At & { readonly facing: number }
 }
 /** All there is to see of it, `t` seconds in; `half`: half the view's height in metres, by which the plan draws an animal larger from afar, and so all that is with it. */
 export function fetchAt(f: Fetch, t: number, half: number): FetchNow {
@@ -89,7 +93,7 @@ export function fetchAt(f: Fetch, t: number, half: number): FetchNow {
     // Before its head goes the keeper; and beside the ramp he waits.
     const ahead = (animalRoom(pen.species)[0] * born) * 0.6 + 4, by = up > 0 ? 1 : u, k = { x: at.x + (foot.x - from.x) / (walk || 1) * ahead * (1 - up), z: at.z + (foot.z - from.z) / (walk || 1) * ahead * (1 - up) }
     const side = { x: gate.x + out.z * 7, z: gate.z - out.x * 7 }, hold = eased((by * walk - (walk - ahead - 6)) / 8)
-    if (t > times.there) view('keeper', 'person.keeper', { x: k.x + (side.x - k.x) * hold, z: k.z + (side.z - k.z) * hold }, goes, { scale: Math.max(KEEPER.size, Math.min(3.2, half / 30)), clip: led && hold < 1 ? 'walk' : 'idle', clipTime: led ? (walk * u) / (KEEPER.size * KEEPER.walks) : t })
+    if (t > times.there) view('keeper', 'person.keeper', { x: k.x + (side.x - k.x) * hold, z: k.z + (side.z - k.z) * hold }, goes, { variant: pen.carer === undefined ? 0 : KEEPER_SIX + pen.carer, scale: Math.max(KEEPER.size, Math.min(3.2, half / 30)), clip: led && hold < 1 ? 'walk' : 'idle', clipTime: led ? (walk * u) / (KEEPER.size * KEEPER.walks) : t })
   }
-  return { views, leaves: t < times.in + 4, at, done: t >= times.gone }
+  return { views, leaves: t < times.in + 4, at, done: t >= times.gone, shut: up >= 1, keeper: { x: gate.x + out.z * 7, z: gate.z - out.x * 7, facing: back } }
 }

@@ -26,7 +26,10 @@ export interface Crew {
   readonly lost: readonly LostMan[]
   /** Nobody has said good morning yet: their night was before they were kept (crewSince), and one of them does with the next morning. */
   readonly owes?: true
+  /** An animal one of the lost had looked after, and who does from this morning on (R410). */
+  readonly passed?: Passed
 }
+export interface Passed { readonly animal: string; readonly was: string; readonly now: string }
 /** What the night says of them. */
 export type CameHome = Pick<Crew, 'lost'> & { readonly men: readonly string[] }
 

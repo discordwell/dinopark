@@ -3,17 +3,23 @@
  * what they say over their heads, and each on his way along the lane to the animal that is his now. Whose it is, is the rules' (core/running/carers.ts); the words
  * are core/view/carerWords.ts's. No page in it but the points it is told.
  */
+import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { KEEPER_SIX } from '../../assets/looks/brochure/assets/person.keeper.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { cellOf, doorOf, isLane, penById, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
+import { SCENERY } from '../../core/data/scenery.ts'
+import { H, KIND, W, cellOf, doorOf, isLane, penById, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
+import { middleOf } from '../../core/frontback/pieces.ts'
 import { carersAsk, yardOf } from '../../core/running/carers.ts'
 import { laneTo } from '../../core/running/keepers.ts'
 import type { Run } from '../../core/running/state.ts'
 import { CARERS, carerSelf, carerTakes } from '../../core/view/carerWords.ts'
+import { walkRadius } from '../../core/view/walkLife.ts'
 import { SCREEN_RIGHT, SCREEN_UP } from '../../gfx/rigs/iso.ts'
+import { fbMeadow } from '../builder/fbScene.ts'
+import { dayGround } from '../builder/island.ts'
 import { standsOpen } from './eveningCrowd.ts'
 
 /** Metres between two of them, and from the door to their row; metres a second he walks; pixels round one that are him, and between two that cannot be told apart. */
@@ -45,7 +51,7 @@ export interface YardMorning {
   again(): void
   /** He was given that pen's animal. */
   goes(run: Run, who: number, pen: number): void
-  says(run: Run): { readonly text: string; readonly at: { readonly x: number; readonly z: number; readonly y: number } } | null
+  says(run: Run): { readonly who: string; readonly text: string; readonly at: { readonly x: number; readonly z: number; readonly y: number } } | null
   views(half: number, time: number): readonly EntityView[]
 }
 
@@ -54,22 +60,43 @@ const sizeAt = (half: number): number => Math.min(PLAN_LOOK.guestScale, Math.max
 const middle = (cell: number): At => ({ x: (xOf(cell) + 0.5) * M, z: (yOf(cell) + 0.5) * M })
 const backOf = (park: FbPark, pen: number | null): number => { const p = pen === null ? undefined : penById(park, pen); return p ? penEnds(p).back : -1 }
 
+/** Something that stands on the ground: its middle, how far it reaches to each side and how high, metres. */
+interface Thing extends At { readonly r: number; readonly h: number }
+const walksOwn = dayGround({ width: W, height: H, cellWorldMetres: M })
+/** What there is about the walks: their own banners, sunshades and stands, and what the player laid there. */
+const thingsOf = (park: FbPark): readonly Thing[] => [
+  ...walksOwn(fbMeadow(park)).life.map((e): Thing => ({ x: e.at.x, z: e.at.z, r: walkRadius(e.asset), h: assetSpec(e.asset).size[1] * e.scale })),
+  ...(park.decor ?? []).filter((d) => SCENERY[d.kind].place === 'open').map((d): Thing => ({ ...middleOf(d), r: 3, h: 5 })),
+]
+/** Metres the line to the player's eye rises with each metre of ground, and as high up as a man has to be seen. */
+const RISES = Math.tan((PLAN_LOOK.iso.pitchDegrees * Math.PI) / 180), CHEST = 0.9
+/** Whether something stands between that place and the player: two of the six had stood behind a banner (seen on the page, 2026-12-27). */
+export function hiddenAt(park: FbPark, things: readonly Thing[], p: At): boolean {
+  const kindAt = (down: number): number => { const c = cellOf(Math.floor((p.x - SCREEN_UP.x * down) / M), Math.floor((p.z - SCREEN_UP.z * down) / M)); return c < 0 ? -1 : park.kind[c]! }
+  if (kindAt(3) === KIND.pen || [6, 12, 18].some((down) => kindAt(down) === KIND.building)) return true
+  return things.some((t) => {
+    const dx = t.x - p.x, dz = t.z - p.z, side = Math.abs(dx * SCREEN_RIGHT.x + dz * SCREEN_RIGHT.z), down = -(dx * SCREEN_UP.x + dz * SCREEN_UP.z)
+    return side < t.r + 0.5 && down > -t.r && t.h > CHEST + Math.max(0, down - t.r) * RISES
+  })
+}
+
 /**
- * Six places by the door of their yard, on what one can stand on: a row from the left of the page to its right, with their faces to the player. A row that ran up
- * the page had what one of them said lying over the other five (seen on the page, 2026-12-27).
+ * Six places by the door of their yard, on what one can stand on and where nothing hides him: a row from the left of the page to its right, with their faces to the
+ * player. A row that ran up the page had what one of them said lying over the other five (seen on the page, 2026-12-27).
  */
-export function rowOf(park: FbPark): readonly (At & { readonly facing: number })[] {
+export function rowOf(park: FbPark, things: readonly Thing[] = thingsOf(park)): readonly (At & { readonly facing: number })[] {
   const yard = yardOf(park)
   if (!yard) return []
   const door = middle(doorOf(yard)), cx = (xOf(yard.corner) + 1) * M, cz = (yOf(yard.corner) + 1) * M, out = Math.hypot(door.x - cx, door.z - cz) || 1, dx = (door.x - cx) / out, dz = (door.z - cz) / out
   const stands = (p: At): boolean => { const c = cellOf(Math.floor(p.x / M), Math.floor(p.z / M)); return standsOpen(park, p.x, p.z) || (c >= 0 && isLane(park.kind[c]!)) }
   const place = (mid: At, i: number, up = 0): At => { const across = (i - (ROSTER.length - 1) / 2) * APART; return { x: mid.x + SCREEN_RIGHT.x * across + SCREEN_UP.x * up, z: mid.z + SCREEN_RIGHT.z * across + SCREEN_UP.z * up } }
+  const seen = (p: At): boolean => stands(p) && !hiddenAt(park, things, p)
   // Before the door, and to all sides of that: where the most of them find room, the nearest of those.
-  const mids = [0, 6, 12, 18, 24].flatMap((off) => (off ? [0, 1, 2, 3, 4, 5, 6, 7] : [0]).map((k): At => ({ x: door.x + dx * OUT + Math.sin((k * Math.PI) / 4) * off, z: door.z + dz * OUT + Math.cos((k * Math.PI) / 4) * off })))
-  const room = (mid: At): number => ROSTER.filter((_, i) => stands(place(mid, i))).length
+  const mids = [0, 6, 12, 18, 24, 32, 40].flatMap((off) => (off ? [0, 1, 2, 3, 4, 5, 6, 7] : [0]).map((k): At => ({ x: door.x + dx * OUT + Math.sin((k * Math.PI) / 4) * off, z: door.z + dz * OUT + Math.cos((k * Math.PI) / 4) * off })))
+  const room = (mid: At): number => ROSTER.filter((_, i) => seen(place(mid, i))).length
   const mid = mids.reduce((a, b) => (room(b) > room(a) ? b : a))
   // Whoever has a hedge there stands a step before or behind the others.
-  return ROSTER.map((_, i) => ({ ...(([0, 4, -4, 8, -8, 12, -12].map((up) => place(mid, i, up)).find(stands)) ?? place(mid, i)), facing: Math.atan2(-SCREEN_UP.x, -SCREEN_UP.z) }))
+  return ROSTER.map((_, i) => { const near = [0, 4, -4, 8, -8, 12, -12].map((up) => place(mid, i, up)); return { ...(near.find(seen) ?? near.find(stands) ?? near[0]!), facing: Math.atan2(-SCREEN_UP.x, -SCREEN_UP.z) } })
 }
 
 export function createYardMorning(): YardMorning {
@@ -146,7 +173,7 @@ export function createYardMorning(): YardMorning {
       line = { who, text: carerTakes(who, p), left: SAYS }
     },
     says(run) {
-      const over = (who: number, text: string): ReturnType<YardMorning['says']> => { const one = six[who]; return one ? { text: `${ROSTER[who]!}: “${text}”`, at: { x: one.x, z: one.z, y: tall + 0.4 } } : null }
+      const over = (who: number, text: string): ReturnType<YardMorning['says']> => { const one = six[who]; return one ? { who: ROSTER[who]!, text: `${ROSTER[who]!}: “${text}”`, at: { x: one.x, z: one.z, y: tall + 0.4 } } : null }
       if (!open) return null
       if (spoken !== null) return over(spoken, carerSelf(spoken, run.park))
       if (line) return over(line.who, line.text)

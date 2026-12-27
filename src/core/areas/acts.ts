@@ -34,6 +34,7 @@ import { readIsle, type IsleReading } from './reading.ts'
 import { isLoop, rideGates } from './ride.ts'
 import { LENT_M, dropGround, freeName, fromDraft, groundOf, layPath, lent, newArea, noneLaid, onSite, resortDoor, gateCells, siteDraft } from './site.ts'
 import { asksNow } from './ask.ts'
+import { carersHere } from './carers.ts'
 import { answered } from './parties.ts'
 import { ownDayAhead, ownDayM, ownDayNamed, ownDayOff, ownDayOpen, ownDayRefused, type OwnDayAsked, type OwnDayRefused } from './ownDay.ts'
 import { townAfter, type TownAct } from './ourTown.ts'
@@ -332,6 +333,8 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
   }
   switch (a.do) {
     case 'site': {
+      // Whoever did not come back from the night looks after nobody (R410).
+      if (a.action.type === 'carer' && !carersHere(isle).includes(a.action.who)) return no({ code: 'unknown', id: a.action.id })
       // What he keeps on paper is the island's, whichever area he looks at.
       if (a.action.type === 'coaster') {
         const out = onSite({ ...area, site: { ...area.site, ...(isle.drawings ? { drawings: isle.drawings } : {}) } }, a.action, isle.day)

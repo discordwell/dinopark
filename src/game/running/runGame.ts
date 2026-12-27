@@ -37,8 +37,9 @@ import { goodSpot, judged } from '../../core/view/goodSpot.ts'
 import { SEEN_EDGE, createGoldEdge } from './goldEdge.ts'
 import { createOwnWay } from './ownWay.ts'
 import { createYardMorning } from './yardMorning.ts'
+import { createCarerStands } from './carerStands.ts'
 import { carersAsk, yardOf } from '../../core/running/carers.ts'
-import { CARERS } from '../../core/view/carerWords.ts'
+import { CARERS, carerParts } from '../../core/view/carerWords.ts'
 import { needAt } from '../../core/view/needAt.ts'
 import { NOTHING_BACK, NO_NOW, noSays, purseOf } from '../../core/view/noWords.ts'
 import { towerNeed, towerNote } from '../../core/view/towerSays.ts'
@@ -319,6 +320,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // What was sold can be had back (D68): on a card that says so, and by the key that takes back what was last laid, whichever of the two was later.
     if (action.type === 'sell') { saleLast = true; const s = lastSold(run.park); if (s) sold.show(s) }
     else if (action.type === 'decor' && action.put.length) saleLast = false
+    // No van comes for one he made nothing of (fetchedNow): its keeper is at the gate all the same (R410). Had back, it is his again.
+    const went = action.type === 'sell' ? penById(before, action.id) : undefined
+    if (went?.carer !== undefined && !emptyOf(run.park, went.id)) keeperStands.stand(went.carer, went, 'zoo', run.park.day, carerParts(went.carer, went, 'fetched', run.tick))
+    if (action.type === 'unsell') for (const p of run.park.pens) if (!penById(before, p.id)) keeperStands.drop('zoo', p.id)
     // What the click earned, said once: a star more on a standing pen, or the first pen's.
     const was = new Map(reading(before).pens.map((r) => [r.pen.id, r.stars]))
     const now = reading(run.park).pens
@@ -690,7 +695,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (wore?.of !== park) wore = { of: park, park: { ...park, coasters: park.coasters.map((c) => (c.id === d.ride ? { ...c, head: { pen: p.id, species: p.species, name: p.name, ...(p.coat ? { coat: p.coat } : {}), ...(p.genes ? { genes: p.genes } : {}) } } : c)) } }
     return wore.park
   }
-  const yard = createYardMorning()
+  const yard = createYardMorning(), keeperStands = createCarerStands()
   /** They stand at the yard, and somebody has nobody yet. */
   const keepersWait = (): boolean => carersAsk(run) && run.park.pens.some((p) => p.carer === undefined)
   /** What the assistant says of it: where they stand. */
@@ -817,7 +822,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** The place one of his has left: its card, and it taken up. */
   const place = createPlaceCard(overlay, (id) => { if (doAct({ type: 'sell', id })) sound?.play('ui.place') })
   /** Those that are being fetched (R391), each so many seconds in; and how many had gone when that was last looked at. A game opened again has it behind it. */
-  let fetches: { readonly of: Fetch; t: number; said: boolean }[] = [], goneSeen = run.gone?.length ?? 0
+  let fetches: { readonly of: Fetch; readonly tick: number; t: number; said: boolean; shut?: true }[] = [], goneSeen = run.gone?.length ?? 0
   /** Where each animal stood last. */
   let stoodAt: ReadonlyMap<string, AnimalPose> = new Map()
   const fetchedNow = (life: number): readonly EntityView[] => {
@@ -826,7 +831,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       const left = emptyOf(run.park, g.pen), was = stoodAt.get(`pen:${g.pen}:animal`)
       if (!left) continue
       const { pen } = left.empty, half = (sideOf(pen) * M) / 2, of = fetchOf(run.park, pen, was ? { x: was.x, z: was.z, facing: was.facing } : { x: xOf(pen.corner) * M + half, z: yOf(pen.corner) * M + half, facing: 0 })
-      if (of) { fetches.push({ of, t: 0, said: false }); voice.say(FETCHED(g.name, g.to), FB_VIEW.reactSeconds * 2) }
+      if (of) { fetches.push({ of, tick: run.tick, t: 0, said: false }); voice.say(FETCHED(g.name, g.to), FB_VIEW.reactSeconds * 2) }
     }
     goneSeen = all.length
     // Taken back, it is in its pen and no van comes.
@@ -835,6 +840,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       f.t += life
       const now = fetchAt(f.of, f.t, screen.half())
       if (now.leaves) waved.add(f.of.pen.id)
+      // Whoever looked after it led it there, and stays till he has said a word about it (R410).
+      if (now.shut && !f.shut) { f.shut = true; const { pen } = f.of; if (pen.carer !== undefined) keeperStands.stand(pen.carer, pen, 'zoo', run.park.day, carerParts(pen.carer, pen, 'fetched', f.tick), now.keeper) }
       if (!f.said && f.t > f.of.times.led) { f.said = true; if (screen.screenOf(now.at.x, now.at.z)) { sound?.call(f.of.pen.species, now.at.x, now.at.z); sound?.play('park.crowd', 0.35) } }
       return now.views
     })
@@ -1182,7 +1189,13 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const finish = (result: EscapeResult, out: Evacuated | null = null): void => {
     quiet = 0
     sentOut = out
+    const were = result.animals.map(({ pen }) => penById(run.park, pen))
     take({ tick: run.tick, kind: 'result', result })
+    // Its keeper is by its gate as it comes home, whoever brought it, and by the gate of one that does not (R410).
+    result.animals.forEach(({ fate }, i) => {
+      const pen = were[i]
+      if (pen?.carer !== undefined) keeperStands.stand(pen.carer, pen, 'zoo', run.park.day, fate === 'dead' || fate === 'gone' ? carerParts(pen.carer, pen, fate === 'dead' ? 'dead' : 'off', run.tick) : null)
+    })
   }
   const giveEscape = (): void => {
     if (options.headless) return
@@ -1408,7 +1421,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     walkers = goes?.walkers ?? []
     stoodAt = poses
     yard.frame(run, life, seconds, screen.half(), (x, z) => screen.screenOf(x, z) !== null)
-    const others = [...fetched, ...(run.escape ? [] : yard.views(screen.half(), clock))]
+    keeperStands.frame('zoo', run.park.day, seconds, (x, z) => screen.screenOf(x, z) !== null)
+    const others = [...fetched, ...keeperStands.views(screen.half(), clock), ...(run.escape ? [] : yard.views(screen.half(), clock))]
     const moved = others.length ? { moved: goes?.moved ?? NONE_MOVED, aside: goes?.aside ?? (() => false), more: [...(goes?.more ?? []), ...others] } : goes
     // The last ride of all: the view goes with it.
     const by = goes?.part === 'ride' && lastTrain ? { x: lastTrain.x - lastTrain.y * Math.sqrt(1.5), z: lastTrain.z - lastTrain.y * Math.sqrt(1.5), half: 28 } : goes?.focus ?? null
@@ -1527,8 +1541,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // With something in hand nobody speaks over the ground he builds on, and what he had asked is over (day-5, D178: a guest's answer lay on it through a whole pen and its pause).
     const builds = held !== null || rides.holding() || garden.holding() !== null
     if (builds) asked = null
-    const six = builds || run.escape ? null : yard.says(run)
-    const answer = saidNow(), other = answer ?? (six && { says: { icon: null, text: six.text }, at: six.at }) ?? (builds ? null : crewSays(run, life) ?? aloud(run.park, people.at(), life)), first = firsts.says(run, people.at(), life, other === null && free && !held && !rides.holding() && garden.holding() === null), said = other ?? first
+    const six = builds || run.escape ? null : yard.says(run) ?? keeperStands.says()
+    const answer = saidNow(), other = answer ?? (six && { says: { icon: null, text: six.text, who: six.who }, at: six.at }) ?? (builds ? null : crewSays(run, life) ?? aloud(run.park, people.at(), life)), first = firsts.says(run, people.at(), life, other === null && free && !held && !rides.holding() && garden.holding() === null), said = other ?? first
     if (!answer) asked = null
     over_.say(said?.says ?? null)
     no.frame(seconds)

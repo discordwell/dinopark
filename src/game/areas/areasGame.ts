@@ -134,6 +134,8 @@ import { createLastSet } from './lastSet.ts'
 import { createTownCard } from './ourTown.ts'
 import { createCrewWalk, type CrewWalk } from './crewWalk.ts'
 import { createWhoWasThere } from './whoWasThere.ts'
+import { createCarerStands } from '../running/carerStands.ts'
+import { carerParts } from '../../core/view/carerWords.ts'
 import { goodMorning, lateMorning } from '../../core/view/crewWords.ts'
 import { ledLastNight, whoWasThere } from '../../core/areas/deeds.ts'
 import { litterNow } from '../../core/areas/litter.ts'
@@ -541,6 +543,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       }
       case 'back': {
         const { result, area } = h
+        // Its keeper is by its gate as it comes home, whoever brought it, and by the gate of one that does not (R410).
+        for (const a of result.animals) {
+          const site = areaOf(r.isle, area)?.site, lost = a.fate === 'dead' || a.fate === 'gone', pen = site && (lost ? emptyOf(site, a.pen)?.empty.pen : penById(site, a.pen))
+          if (pen?.carer !== undefined) keeperStands.stand(pen.carer, pen, area, r.isle.day, lost ? carerParts(pen.carer, pen, a.fate === 'dead' ? 'dead' : 'off', r.tick) : null)
+        }
         // Whoever got away leaves its pen empty (R331): nobody new has it.
         line$ = { who: null, text: BACK_HOME(result, () => null, sentOut), since: clock, until: clock + FB_VIEW.reactSeconds * (sentOut ? 2.4 : 1.6) }
         const at = middleOf(area, result.pen) ?? emptyMid(area, result.pen)
@@ -713,12 +720,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return true
   }
   /** Those on their way out, each so many seconds in; and where each animal of the area in view stood last. */
-  let fetches: { readonly area: HeartId; readonly of: Fetch; t: number }[] = [], stoodAt: ReadonlyMap<string, AnimalPose> = new Map()
+  let fetches: { readonly area: HeartId; readonly of: Fetch; readonly tick: number; t: number; shut?: true }[] = [], stoodAt: ReadonlyMap<string, AnimalPose> = new Map()
+  /** Whoever looked after one that went, or that has come home, where it stood (R410). */
+  const keeperStands = createCarerStands()
   function isFetched(area: HeartId, pen: number): void {
     const site = areaOf(r.isle, area)?.site, left = site && emptyOf(site, pen)
     if (!site || !left?.empty.to) return
     const p = left.empty.pen, was = area === active ? stoodAt.get(`pen:${pen}:animal`) : undefined, half = (sideOf(p) * M) / 2, f = fetchOf(site, p, was ? { x: was.x, z: was.z, facing: was.facing } : { x: xOf(p.corner) * M + half, z: yOf(p.corner) * M + half, facing: 0 })
-    if (f) { fetches.push({ area, of: f, t: 0 }); say(null, FETCHED(p.name, left.empty.to), 9) }
+    if (f) { fetches.push({ area, of: f, tick: r.tick, t: 0 }); say(null, FETCHED(p.name, left.empty.to), 9) }
   }
   /** Where the last sale was, and that it was later than the last thing laid. */
   let saleLast = false, soldIn: HeartId | null = null
@@ -1217,6 +1226,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     unfence: (id) => { if (site$({ type: 'fence', id, fence: 'wire' })) sound('island.coin') },
     furnish(id) { const all = atItsRail(areaOf(r.isle, active)!.site, id); if (all && site$(all)) sound('ui.place') },
     dress: (id, look) => { if (site$({ type: 'dress', id, look })) sound('ui.click') },
+    // The one it has already is no refusal.
+    carer: (id, who) => { if (penById(areaOf(r.isle, active)!.site, id)?.carer !== who && site$({ type: 'carer', id, who })) sound('ui.click') },
     dressing(id, card) {
       const pen = penById(areaOf(r.isle, active)!.site, id)
       if (pen && view.half <= WHOLE_FROM) aside([...squareCells(pen.corner, sideOf(pen)) ?? [], penEnds(pen).front].filter((c) => c >= 0), card)
@@ -2066,14 +2077,21 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const called = lived?.called() ?? []
     stoodAt = poses
     fetches = fetches.filter((f) => f.t < f.of.times.gone && areaOf(isle, f.area) && emptyOf(areaOf(isle, f.area)!.site, f.of.pen.id))
-    const leaving = fetches.flatMap((f) => { f.t += life; return f.area === active ? [{ pen: f.of.pen.id, ...fetchAt(f.of, f.t, view.half) }] : [] })
+    const leaving = fetches.flatMap((f) => {
+      f.t += life
+      const at = fetchAt(f.of, f.t, view.half), { pen } = f.of
+      if (at.shut && !f.shut) { f.shut = true; if (pen.carer !== undefined) keeperStands.stand(pen.carer, pen, f.area, isle.day, carerParts(pen.carer, pen, 'fetched', f.tick), at.keeper) }
+      return f.area === active ? [{ pen: pen.id, ...at }] : []
+    })
+    keeperStands.frame(run && !looking ? active : null, isle.day, seconds, (x, z) => toPage(x, z) !== null)
     const seen = run && folk ? folk.frame(run, paused ? 0 : Math.min(1, owed), life, new Set([...called.map((c) => c.pen), ...leaving.filter((f) => f.leaves).map((f) => f.pen)])) : { guests: [], keepers: [] }
     // Whoever has a rail for the day stands at it.
     const theirs = run && folk ? atTheRail(isle, active, run.park, clock, open) : []
     scene.frame({
       seconds, life, areas: read.areas, forSale: forSale(), active: lookingAt() ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, level: tool !== null, plane: flight(), tail: tailOf(isle), fell: isle.fell, lies: litterNow(isle, hourAt(r.tick)), town: isle.town ? isle.townIs ?? AS_IT_WAS : null, open, crates: isle.crates,
       also: going,
-      about: run && !looking ? { ...seen, guests: theirs.length ? [...theirs, ...seen.guests] : seen.guests, poses, trains: lines.has(active) ? lines.now().trains() : [], out: r.escape?.area === active ? r.escape.case.pens : [], more: [...leaving.flatMap((f) => f.views), ...wasThere.views(view.half, clock), ...crewWalk.views(view.half, clock)], walking } : null,
+      // After the night each of them has his post by day (crewWalk.ts): on the lanes goes nobody in particular then, or one man would be in two places.
+      about: run && !looking ? { ...seen, keepers: isle.crew ? seen.keepers.map((k) => ({ ...k, variant: 0 })) : seen.keepers, guests: theirs.length ? [...theirs, ...seen.guests] : seen.guests, poses, trains: lines.has(active) ? lines.now().trains() : [], out: r.escape?.area === active ? r.escape.case.pens : [], more: [...leaving.flatMap((f) => f.views), ...keeperStands.views(view.half, clock), ...wasThere.views(view.half, clock), ...crewWalk.views(view.half, clock)], walking } : null,
     })
     // The clicked pen's animal: its card, and the window in it, drawn after the frame.
     // One page at a time: under the breeding pages it is put away (breeds-3).
@@ -2195,9 +2213,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // One who was there, at something he has made of it (R399): after everybody else, and for nobody but who comes near.
     const near_ = run && !whole && !looking && !r.escape && !control ? areaOf(isle, active)! : null
     const why = wasThere.frame({ seen: near_ && open ? whoWasThere(isle, near_) : null, site: near_?.site ?? null, half: view.half, free: !answer && !builds && !hushed && !hud.slows() && !paused && !breed.isOpen(), quiet: !line$, on: (x, z) => toPage(x, z) !== null, time: clock }, seconds)
-    crewWalk.frame(isle, near_ ? active : null, hourAt(r.tick), clock, (x, z) => toPage(x, z) !== null, life, wasThere.man())
+    crewWalk.frame(isle, near_ ? active : null, hourAt(r.tick), clock, (x, z) => toPage(x, z) !== null, life, wasThere.man() ?? keeperStands.man())
     const man = near_ && !builds && view.half <= 330 ? crewWalk.under(pointer, (x, z, y) => toPage(x, z, y), isle) : null
-    const saidHere = man ? { says: { icon: null, text: man.text }, at: { ...man.at, y: 6 } } : why ? { says: { icon: null, text: why.text }, at: { ...why.at, y: 6 } } : said
+    const parts = near_ && !builds ? keeperStands.says() : null
+    const saidHere = man ? { says: { icon: null, text: man.text }, at: { ...man.at, y: 6 } } : why ? { says: { icon: null, text: why.text }, at: { ...why.at, y: 6 } } : parts ? { says: { icon: null, text: parts.text, who: parts.who }, at: parts.at } : said
     over_.say(saidHere?.says ?? null)
     // The dial, pointed at: who goes next and what would hold it (R332).
     const dial = overlay.querySelector('.threat:hover')?.getBoundingClientRect()

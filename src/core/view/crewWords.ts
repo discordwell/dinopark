@@ -8,8 +8,8 @@ const row = (names: readonly string[]): string => (names.length > 1 ? `${names.s
 const named = (lost: readonly LostMan[], how: LostMan['how']): string[] => lost.filter((l) => l.how === how).map((l) => l.name)
 
 /** The first words of the morning after, and who says them; null where none of them lives. */
-export function goodMorning(crew: Pick<Crew, 'men' | 'lost'>, by: number): { readonly by: string; readonly text: string } | null {
-  const { men, lost } = crew, me = men[by % Math.max(1, men.length)]
+export function goodMorning(crew: Pick<Crew, 'men' | 'lost' | 'passed'>, by: number): { readonly by: string; readonly text: string } | null {
+  const { men, lost, passed } = crew, me = men[by % Math.max(1, men.length)]
   if (!me) return null
   const others = men.filter((m) => m !== me).map((m) => m.name), fell = named(lost, 'fell'), room = named(lost, 'room'), first = named(lost, 'first')
   const here = others.length ? `Morning. ${me.name} here, with ${row(others)}.` : `Morning. ${me.name} here. There is only me.`
@@ -17,7 +17,9 @@ export function goodMorning(crew: Pick<Crew, 'men' | 'lost'>, by: number): { rea
   return { by: me.name, text: [here,
     ...(fell.length ? [`${row(fell)} did not come back.`] : []),
     ...(room.length ? [`${row(room)} was in the room with you as it began.`] : []),
-    ...(first.length ? [`${row(first)} went before any of us knew that it had begun. ${first.length > 1 ? 'You never met them.' : 'You two never met.'}`] : []),
+    // "You two never met" is no longer so: by day he has known all six since the morning at the yard (R410).
+    ...(first.length ? [`${row(first)} went before any of us knew that it had begun.`] : []),
+    ...(passed ? [`${passed.animal} was ${passed.was}’s. ${passed.now === me.name ? 'I have' : `${passed.now} has`} it now.`] : []),
   ].join(' ') }
 }
 

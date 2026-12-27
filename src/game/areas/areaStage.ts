@@ -12,6 +12,7 @@ import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, GuestView, PenPlan } from '../../contract/view.ts'
 import { HEART, areaSpec } from '../../core/data/areas.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
+import { ROSTER } from '../../core/data/risk.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
@@ -122,7 +123,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   const heldLayer = createEntityLayer(heldRoot, { shareStill: true, instanced: new Set(), placed: (e, instance) => { if (e.tint === 'none') setCoat(instance, heldCoat) } })
   const stock = lookStock('builder')
   const guests = createCrowd(movingRoot, 'person.guest', guestOutfits, PLAN_LOOK.maxGuests)
-  const keepers = createCrowd(movingRoot, 'person.keeper', 2, 24)
+  const keepers = createCrowd(movingRoot, 'person.keeper', 2 + ROSTER.length, 24)
   const flutter = createFlutter(movingRoot)
   const garden = createGardenLayer(root)
   const herds = createHerds(movingRoot)

@@ -4,11 +4,17 @@ import { define, cream, gold, ink, paper, red, sea, sides, staff, type Cut } fro
 /** Variants 0 and 1 are nobody in particular; from this one on, by day, the six by name (R410), in the order of core/data/risk's ROSTER. */
 export const KEEPER_SIX = 2
 /**
- * What each of them has on his head at work: the hair, the beard and the colour are those person.detail.ts has him by, and there is nothing else of that here. Okafor
- * wears the keepers' own straw hat; the others a cap, a knot, a flat cap, curls under a band, and a watch cap.
+ * What each of them has on his head at work: the hair, the beard, the shape and the colour are those person.detail.ts has him by, and there is nothing else of that
+ * here: a beret, a peaked cap, a knot, a flat cap, curls under a band, and a watch cap. By face and cap he is known again.
  */
 const HEADS: readonly ((m: Cut, hair: string, own: string) => void)[] = [
-  () => {},
+  (m, hair, own) => {
+    m.post(hair, 0, 0.1, 0, 0.148, 0.092, 0.13)
+    m.at([0, 0.152, 0], 0, () => {
+      m.post(own, 0, 0, 0, 0.176, 0.091, 0.196)
+      m.post(own, 0, 0.053, 0, 0.196, 0.039, 0.107)
+    }, 1, 0.175)
+  },
   (m, hair, own) => {
     m.post(hair, 0, 0.044, -0.067, 0.113, 0.193, 0.126, 7)
     m.post(own, 0, 0.142, 0, 0.164, 0.154, 0.136)
@@ -48,7 +54,7 @@ export default define('person.keeper', (press, variant) => {
     accent: own?.[2] ?? cream,
     beard: v === 3 || v === 5,
     hat(m) {
-      if (own && v > 0) return HEADS[v]!(m, own[1], own[2])
+      if (own) return HEADS[v]!(m, own[1], own[2])
       m.post('#60372e', 0, 0.031, -0.063, 0.128, 0.164, 0.134)
       m.post(cream, 0, 0.098, 0, 0.234, 0.029, 0.227, 10)
       m.post(gold, 0, 0.156, 0, 0.15, 0.109, 0.123)

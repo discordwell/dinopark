@@ -22,14 +22,16 @@ export function carersMorning(run: Run): void {
 /** They stand there and can be spoken to. */
 export const carersAsk = (run: Pick<Run, 'carers' | 'park'>): boolean => run.carers !== undefined && !run.carers.over && run.park.day + 1 === run.carers.on
 
-/** Everybody has somebody: whoever has nobody goes to the one of the six with the fewest, the pens in the order they were built. The same pens where nothing is open. */
-export function sharedOut<P extends Pick<FbPen, 'id' | 'carer'>>(pens: readonly P[], seed: number): readonly P[] {
-  if (pens.every((p) => p.carer !== undefined)) return pens
+/** All six, by their places in ROSTER. */
+export const SIX: readonly number[] = ROSTER.map((_, i) => i)
+/** Everybody has somebody: whoever has nobody goes to the one with the fewest of those who are `here`, the pens in the order they were built. The same pens where nothing is open, or nobody is here. */
+export function sharedOut<P extends Pick<FbPen, 'id' | 'carer'>>(pens: readonly P[], seed: number, here: readonly number[] = SIX): readonly P[] {
+  if (!here.length || pens.every((p) => p.carer !== undefined)) return pens
   const has = ROSTER.map((_, i) => pens.filter((p) => p.carer === i).length)
   return pens.map((p) => {
     if (p.carer !== undefined) return p
     // Of those with as few, each zoo begins with another.
-    const carer = ROSTER.map((_, i) => (i + seed + p.id) % ROSTER.length).reduce((a, i) => (has[i]! < has[a]! ? i : a))
+    const carer = here.map((_, i) => here[(i + seed + p.id) % here.length]!).reduce((a, i) => (has[i]! < has[a]! ? i : a))
     has[carer]!++
     return { ...p, carer }
   })

@@ -22,6 +22,7 @@ import { PEN_WORDS } from '../../core/view/gardenWords.ts'
 import { CARD_WORDS } from '../../core/view/runWords.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { CARERS } from '../../core/view/carerWords.ts'
+import { keeperFace } from '../../assets/looks/brochure/ui/detail.ts'
 import { clearOf, type Rect } from '../builder/boxPlace.ts'
 import { cannot, unpaid } from '../builder/no.ts'
 import { MOST } from '../../core/view/noWords.ts'
@@ -58,7 +59,10 @@ export const CARD_CSS = `
 /* The buttons under it stand still while its lines change, and where they stood on the last animal's card: room for three lines of guests, and four of what holds it back (three cut the first sentence of a new zoo at top and bottom: day-5, 2026-12-26; PEN_SAYS keeps to four). */
 .run-animal .row .run-count{height:48px;overflow:hidden}.run-animal .run-held{height:66px;overflow:hidden}
 .run-animal .run-by{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.run-animal .run-by i{font:600 12px system-ui,sans-serif;color:#45616a;flex:1 1 100%}
-.run-animal .run-by button{font-size:12.5px;font-weight:600;padding:3px 9px}.run-animal .run-by button.on{background:var(--gold)}
+.run-animal .run-by button{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;padding:2px 10px 2px 4px}.run-animal .run-by button.on{background:var(--gold)}
+.run-animal .run-by svg{display:block;width:34px;height:34px;flex:none}.run-animal .run-by button.none{padding:5px 10px}
+.run-animal .run-by.six{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.run-animal .run-by.six i{grid-column:1/-1}
+.run-animal .run-by.six button{flex-direction:column;gap:1px;padding:4px 2px 3px;min-width:0}
 .run-animal .run-by p{margin:1px 0 0;flex:1 1 100%;font:italic 600 13px/1.3 Georgia,serif;color:#123849}
 .run-animal .quote{min-height:34px;font:italic 600 13px/1.3 Georgia,serif;color:#45616a}
 .run-animal .coats{gap:5px}
@@ -324,8 +328,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : unpaid(v.tower.offer.priceM)}>${esc(v.tower.offer.label)} ${money(v.tower.offer.priceM)}<small>${esc(CARD_WORDS.towerDoes(v.towerBrings))}</small>${v.towerShares ? `<small>${esc(CARD_WORDS.towerShares(v.towerShares))}</small>` : ''}</button>` : spent('tower'),
       ].join('')
       // Which of the six looks after it, and what he says of it (R410); his name pressed, the six to choose from.
-      const by = !v.carer ? '' : shares ? `<div class="run-by"><i>${esc(CARERS.by)}</i>${ROSTER.map((n, i) => `<button class="${i === v.carer!.who ? 'on' : ''}" data-action="carer" data-who="${i}">${esc(n)}</button>`).join('')}</div>`
-        : `<div class="run-by"><button data-action="carers">${esc(CARERS.by)} <b>${esc(v.carer.name)}</b></button>${v.carer.text ? `<p>&ldquo;${esc(v.carer.text)}&rdquo;</p>` : ''}</div>`
+      const by = !v.carer ? '' : shares ? `<div class="run-by six"><i>${esc(CARERS.by)}</i>${v.carer.of.map((i) => `<button class="${i === v.carer!.who ? 'on' : ''}" data-action="carer" data-who="${i}">${keeperFace[ROSTER[i]!]!}${esc(ROSTER[i]!)}</button>`).join('')}</div>`
+        : `<div class="run-by">${v.carer.who === null ? `<button class="none" data-action="carers">${esc(CARERS.nobody)}</button>` : `<button data-action="carers">${keeperFace[v.carer.name]!}<span>${esc(CARERS.by)} <b>${esc(v.carer.name)}</b></span></button>`}${v.carer.text ? `<p>&ldquo;${esc(v.carer.text)}&rdquo;</p>` : ''}</div>`
       // While its pen is being dressed the card is about nothing else.
       if (opened) set(paper, `<div class="do">${pens}</div>`)
       else set(paper, `${near ? `<div class="does">${esc(v.does)}</div>` : ''}<div class="row">${stars}<span class="run-count">${esc(v.count)}</span></div>${held}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)

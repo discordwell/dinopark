@@ -26,7 +26,7 @@ describe('who came home', () => {
   })
   it('is said good morning by one of them, by name, with everybody who is there and everybody who is not; and by nobody where none lives', () => {
     const said = goodMorning(withCrew(base, cameHome(FAR8)).crew!, 1)!
-    expect(said).toEqual({ by: 'Dana', text: 'Morning. Dana here, with Reyes, Marsh and Abara. Okafor was in the room with you as it began. Lindqvist went before any of us knew that it had begun. You two never met.' })
+    expect(said).toEqual({ by: 'Dana', text: 'Morning. Dana here, with Reyes, Marsh and Abara. Okafor was in the room with you as it began. Lindqvist went before any of us knew that it had begun.' })
     expect(goodMorning({ men: [{ name: 'Marsh' }], lost: [{ name: 'Abara', how: 'fell' }] }, 5)!.text).toBe('Morning. Marsh here. There is only me. Abara did not come back.')
     expect(goodMorning({ men: [{ name: 'Marsh' }, { name: 'Dana' }], lost: [] }, 0)!.text).toBe('Morning. Marsh here, with Dana. That is everybody. We have counted twice.')
     expect(goodMorning({ men: [], lost: [{ name: 'Abara', how: 'fell' }] }, 0)).toBeNull()

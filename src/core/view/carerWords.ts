@@ -92,6 +92,46 @@ const SIX: readonly Voice[] = [
   },
 ]
 
+/** How an animal is his no more: fetched, for whoever bought it or was given it; dead in an escape; or got away from one. */
+export type Parted = 'fetched' | 'dead' | 'off'
+interface Part { readonly a: string; /** The hour. */ readonly when: string; readonly hunts: boolean }
+/**
+ * And what he says that day, once, by its gate: in the order of ROSTER, one each. The van has just shut on it as the first is said (game/builder/fetched.ts), and he led
+ * it there. Nothing in the other two is a reproach.
+ */
+const PARTS: readonly Readonly<Record<Parted, (x: Part) => string>>[] = [
+  {
+    fetched: ({ a }) => `I have put a bucket in with ${a}. Nobody should travel hungry.`,
+    dead: ({ a }) => `I had ${a}’s bucket filled already.`,
+    off: ({ a }) => `I leave a bucket out for ${a}. One never knows.`,
+  },
+  {
+    fetched: ({ a }) => `I told ${a} all about it. It did not say a word. It never does.`,
+    dead: ({ a }) => `I went to talk to ${a}, out of habit. I stood there a good while.`,
+    off: ({ a }) => `If ${a} can hear me, it knows where the food is.`,
+  },
+  {
+    fetched: ({ a }) => `${a} walked behind me to the ramp, and went up by itself.`,
+    dead: ({ a }) => `${a} was only frightened. I should like somebody to know that.`,
+    off: ({ a }) => `${a} will be frightened out there. After that it will be curious.`,
+  },
+  {
+    fetched: ({ a, when }) => `${a} left at ${when}. The van was on time. I was not ready.`,
+    dead: ({ a, when }) => `${a}. ${when}. I have written nothing else.`,
+    off: ({ a }) => `${a} is late. I have never had to say that of an animal.`,
+  },
+  {
+    fetched: ({ a }) => `${a} looked round once, at the ramp. I waved. You do that.`,
+    dead: ({ a }) => `I sat down by ${a}’s fence all the same.`,
+    off: ({ a }) => `${a} is seeing the other side. I hope it is a good one.`,
+  },
+  {
+    fetched: ({ a, hunts }) => (hunts ? `${a} is gone, and I still have ten fingers. I counted them twice.` : `I said goodbye to ${a} from quite near. I think we both noticed.`),
+    dead: ({ a }) => `I was never afraid of ${a}. I only said so.`,
+    off: ({ a }) => `I looked for ${a} as far as I dared to. Tomorrow I shall dare a little farther.`,
+  },
+]
+
 const COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
 const hunts = (p: Pick<FbPen, 'species'>): boolean => FB_SPECIES[p.species].tags.includes('hunter')
 
@@ -104,9 +144,13 @@ export const CARERS = {
   done: 'That is everybody. We are late already.',
   /** On an animal's card. */
   by: 'Looked after by',
+  /** The same for one that has nobody yet. */
+  nobody: 'Who looks after it?',
 } as const
 export const carerSelf = (who: number, park: Pick<FbPark, 'pens'>): string => SIX[who]!.self(park.pens.find(hunts)?.name ?? null)
 export const carerTakes = (who: number, pen: Pick<FbPen, 'name' | 'species'>): string => SIX[who]!.takes(pen.name, hunts(pen))
+/** `tick`: when it was, on the clock of the run. */
+export const carerParts = (who: number, pen: Pick<FbPen, 'name' | 'species'>, how: Parted, tick: number): string => PARTS[who]![how]({ a: pen.name, when: clockText(hourAt(tick)), hunts: hunts(pen) })
 
 /** What whoever looks after an animal has to say of it, on its card: the newest thing that is true of it. Null while nobody looks after it. */
 export function carerSays(run: Pick<Run, 'park' | 'holds' | 'evenings'>, pen: FbPen): { readonly name: string; readonly text: string } | null {
