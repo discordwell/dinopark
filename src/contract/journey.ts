@@ -14,7 +14,7 @@ import type { SirenPlace } from '../core/data/sirens.ts'
 import type { PassingKind } from '../core/data/passing.ts'
 import type { PackSpecies, ParkStray, SpeciesId } from './park.ts'
 import type { LandCharacter, LandWay } from './land.ts'
-import type { ActorId, PenId, Tick } from './ids.ts'
+import type { ActorId, PackId, PenId, Tick } from './ids.ts'
 import type { Joke } from './houses.ts'
 import type { FirstTime, MetBelow } from './room.ts'
 import type { LevelAnimal } from './level.ts'
@@ -99,6 +99,13 @@ export interface Journey {
   /** R418: what he has had from under a lid (RoomsNight.lids): each once tonight. */
   readonly lids?: readonly LidSight[]
   /**
+   * R434, 650 (playtest day-7, of the hall under the stables, where one trestle has no saddle and scrapes lead away from it: "somebody took that saddle in a hurry and rode. Nobody says a word of it"): the one of his that the grooms can
+   * saddle on whose back that was. Its pen stands open tonight, and on one road of the night it is met, with nobody on it. `met`: he has. Absent: he has no such animal, or a night from before that.
+   */
+  readonly rode?: HisOut & { readonly met?: true }
+  /** R434: what of the open land's things he has come by on the roads behind him, once for each time: none is met a third time. Absent: none. */
+  readonly field?: readonly FieldKind[]
+  /**
    * He is through the gate at the leg's end, on the way to `to`, since `at`: its leaves shut behind him. He may stand there and look about as long as he likes; once
    * they are shut and he goes on along the road, `goes`, it grows dark, and the next leg begins as soon as it is laid (src/core/journey/legs.ts `nextLeg`). Absent: he is on the leg.
    */
@@ -131,6 +138,8 @@ export interface LeftArea {
   readonly led?: LedInto
   /** R433: whom he gave a bottle in the hatchery's hall; `who`: his number, where it is one of the player's own yard. */
   readonly fed?: { readonly young: SpeciesId; readonly who?: number }
+  /** R435: the pen whose animal had its dinner that night, for he took it to her. */
+  readonly dined?: number
 }
 
 /** How an area of the journey is laid, where that is not as the night of one level is (src/core/breach/oneNight.ts). */
@@ -154,8 +163,8 @@ export interface Laying {
   /** R427: whose its hunters are. Absent: a night from before that. */
   readonly his?: HisHunters
 }
-/** R402: the name, cabins and colours of the line he hung elsewhere on the island, and the head of the animal of the high land he did most for (src/core/journey/legs.ts). */
-export type LiftLook = Partial<Pick<OwnLine, 'name' | 'cabin' | 'ink'>> & { readonly head?: NonNullable<LiftOf['head']> }
+/** R402: the cabins and colours of the line he hung elsewhere on the island, and the head of the animal of the high land he did most for (src/core/journey/legs.ts). 630: not its name, which is that line's own, where it hangs. */
+export type LiftLook = Partial<Pick<OwnLine, 'cabin' | 'ink'>> & { readonly head?: NonNullable<LiftOf['head']> }
 
 /** A battery lamp left burning by a pushchair on its side; a set somebody left playing; a flare that has just been lit; a balloon under the one lamp that stands alone. */
 export type FindKind = 'lamp' | 'radio' | 'flare' | 'balloon' | StillKind | 'brood'
@@ -165,6 +174,18 @@ export type FindKind = 'lamp' | 'radio' | 'flare' | 'balloon' | StillKind | 'bro
  */
 export const STILL_KINDS = ['bicycle', 'kettle', 'swing', 'telephone', 'raincoat', 'telescope', 'easel', 'gramophone', 'tap', 'kite'] as const
 export type StillKind = (typeof STILL_KINDS)[number]
+/** R432: those of them that belong to somebody who is there on ordinary evenings (core/journey/camps.ts). */
+export type CampKind = Extract<StillKind, 'kettle' | 'gramophone' | 'easel' | 'kite'>
+/** Where theirs lies: at the tall thing by the road before the gate of `by`, by day and by night. */
+export interface Camp { readonly kind: CampKind; readonly by: Goal }
+/** Theirs on a road of the night. `over`: he has come out of that gate again, and what went on there as he went in has come to its end. */
+export interface CampOnRoad extends Camp { readonly over?: true }
+/** What of the garden he may set for them by the road (core/areas/roadThings.ts), one of each at each place of theirs. */
+export type RoadKind = 'bench' | 'lamp' | 'roof' | 'flowers'
+/** `ink`: its colour, by its place in the garden's inks; `day`: isle.day it was set on. */
+export interface RoadThing { readonly by: Goal; readonly kind: RoadKind; readonly ink: number; readonly day: number }
+/** The same as it stands on a road of the night. `burns`: a lamp that has not gone out. */
+export interface RoadThingAt extends Pick<RoadThing, 'by' | 'kind' | 'ink'> { readonly at: Vec2; /** As an entity's. */ readonly facing: number; readonly burns?: true }
 /** Those of them his hand can do something for (journey/byHand.ts). */
 export type LeftKind = Extract<StillKind, 'telephone' | 'tap' | 'gramophone'>
 /** One he has had his hand at, by its number among the finds: how far it is wound or shut, 0 to 1; since when it is done. */
@@ -174,6 +195,8 @@ export interface Find {
   readonly at: Vec2
   /** As an entity's: 0 leaves its front at +Z. */
   readonly facing: number
+  /** R432: it had come to its end before he came: the kettle has boiled dry, the record has run out. */
+  readonly over?: true
 }
 
 /** R377: a place on his way where one of the small things may happen (src/core/journey/passing.ts): where, which way his way goes there, and to which side of it. */
@@ -184,7 +207,7 @@ export interface PassingLevel { readonly places: readonly PassingPlace[]; readon
 export interface PassingNight { readonly quiet: Tick; readonly met: readonly { readonly what: PassingKind; readonly place: number; readonly since: Tick; readonly from: number; readonly back: boolean }[] }
 
 /** The opening's animal as it goes from its own area to the last road: its kind and what he gave it. */
-export type BigOut = Pick<LevelAnimal, 'species' | 'coat' | 'genes'>
+export type BigOut = Pick<LevelAnimal, 'species' | 'coat' | 'genes'> & { /** R435: she has had her dinner, for he took it to her. */ readonly fed?: true }
 
 /** Whose print it is: a raptor's, one of the crested ones', a plant-eater's, a tyrannosaur's; `many`: a piece of ground that a great many of them went over. */
 export type PrintOf = 'raptor' | 'crested' | 'heavy' | 'king' | 'many'
@@ -246,7 +269,36 @@ export interface RoadSpec {
   readonly strays: readonly ParkStray[]
   /** R381: his areas that are not the night's: where the road goes by one its entrance stands shut (shutGates.ts). Absent: he has none, or a night from before. */
   readonly shut?: readonly ShutArea[]
+  /** R432: what those left who sat by it in the evening (camps.ts). Absent: a night from before 2026-12-27, whose stills lie wherever its road's number has them. */
+  readonly camps?: readonly CampOnRoad[]
+  /** R432: what he had set for them there. Absent: nothing. */
+  readonly things?: readonly RoadThing[]
+  /** R434: its open land has something on every straight way (fieldPlaces.ts), and whom of his is out there. Absent: a night from before that, whose land is as it was. */
+  readonly field?: FieldSpec
 }
+
+/**
+ * R434: what stands by itself in the open land between the roads (data/field.ts): hives, a scarecrow in a visitor's raincoat, a line of washing, a horse trough, a boat turned over, a field gate, a balloon caught on a fence, a hat put on a
+ * post, a weathercock, a hay rick, two poles with a wire that sings, a dovecote, a visitor's umbrella that the wind turns over; `bench`, on the one rise a road has; a hay
+ * cart on its shafts, a child's paper windmills in the grass, an empty cage on a pole.
+ */
+export const FIELD_KINDS = ['umbrella', 'hives', 'scarecrow', 'washing', 'trough', 'skiff', 'gate', 'balloon', 'hat', 'vane', 'rick', 'poles', 'doves', 'bench', 'cart', 'whirls', 'cage'] as const
+export type FieldKind = (typeof FIELD_KINDS)[number]
+/** `facing` as an entity's: 0 leaves its front at +Z. */
+export interface FieldThing { readonly kind: FieldKind; readonly at: Vec2; readonly facing: number }
+/** Those of his that eat plants and stood OUT on the board of the hall he comes from: each by its area and pen there. */
+/** `saddled`: the one that somebody rode away on (Journey.rode). */
+export interface HisOut extends Dear { readonly area: HeartId; readonly pen: number; readonly saddled?: true }
+/** `had`: what of it he has come by tonight, once for each time (Journey.field). */
+export interface FieldSpec { readonly his: readonly HisOut[]; readonly had?: readonly FieldKind[] }
+/** Where one of them stands, and the way its body looks; `along`: it goes beside him for a bit. */
+export interface HisOutAt extends HisOut { readonly at: Vec2; readonly facing: number; readonly along?: true }
+/** The same laid. */
+export interface FieldLevel { readonly things: readonly FieldThing[]; readonly his: readonly HisOutAt[]; readonly prints: TideLevel['prints'] }
+/** What it does: feeds or sleeps where it stands; has its head up and looks at him; goes along beside him; stands again, where it has come to; runs from a shot, and is gone. */
+export interface HisOutNight { readonly does: 'feeds' | 'looks' | 'along' | 'stands' | 'runs' | 'gone'; readonly since: Tick; readonly at: Vec2; readonly facing: number; /** Metres it has gone beside him; the side of him it goes on (1: his right). */ readonly went: number; readonly hand?: 1 | -1; /** When it first had him in its eye. */ readonly met?: Tick }
+/** `gates`: by the thing's number, how far the leaf stands open, 0 to 1, to which side (1: toward its front), since when it gave; since when he is out of its swing; and when it fell to again. */
+export interface FieldNight { readonly his: readonly HisOutNight[]; readonly gates: Readonly<Record<number, { readonly open: number; readonly to: 1 | -1; readonly gave: Tick; readonly left?: Tick; readonly fell?: Tick }>>; /** The things he has come by, by their numbers. */ readonly by: readonly number[] }
 
 /** R418: how many cars he has driven tonight, and whether one with its battery all but flat has died as he turned the key. */
 export interface CarsHad { readonly drove: number; readonly died?: true }
@@ -382,6 +434,10 @@ export interface RoadLevel {
   readonly shut?: readonly ShutGate[]
   /** What lies past the town's gate, on the road that goes to it (R355). */
   readonly town?: TownEnd
+  /** R432: what he had set by day for those who sat here. Absent: nothing. */
+  readonly things?: readonly RoadThingAt[]
+  /** R434: what its open land has. */
+  readonly field?: FieldLevel
 }
 
 /** A house of the town (R355): what it is drawn as (its place in data/townEnd.ts TOWN_HOUSES), its foot, and its front's facing, as an entity's. */
@@ -515,6 +571,45 @@ export interface JeepNight {
   /** Blows it has had from what came to it, and the tick of the last. */
   readonly struck: number
   readonly struckAt?: Tick
+  /** R430 (journey/shutCar.ts): the door at his side in one that does not go: how far it is to, 0 standing open to 1 shut, since when it is shut; `swings`: he has let go of it on the way, and it goes by itself. Absent: as it was found, open. */
+  readonly door?: { readonly shut: number; readonly at?: Tick; readonly swings?: true }
+  /** Something comes: his hand goes to that door. */
+  readonly comes?: true
+  /** A pair that lives near has been sent to look at it since its battery gave out, or none was there to be sent. */
+  readonly called?: true
+  /** Behind it: how far he has stirred (`SHUT_CAR.stir`), and for how many seconds he has held the key that gets him down. */
+  readonly stir?: number
+  readonly holdsOut?: number
+  /** The glass of that door is gone, since then: it hides nobody any more. */
+  readonly broken?: Tick
+  /** It was knocked against, stepped on or off: it rocks on its springs since then, as hard as that, 0 to 1. */
+  readonly rocked?: { readonly at: Tick; readonly hard: number }
+  /** Who looks in at him through it (journey/atTheGlass.ts). */
+  readonly looks?: AtGlass
+  /** What they left on the glass: a breath and where along the window, a streak and how far along it is drawn. */
+  readonly breath?: readonly { readonly at: Tick; readonly ahead: number }[]
+  readonly streak?: { readonly at: Tick; readonly share: number }
+}
+
+/** R430: a pair, or one alone, that looks for him in a car whose door is shut (journey/atTheGlass.ts). */
+export interface AtGlass {
+  readonly pack: PackId
+  /** Who: the one at his window, and the other. */
+  readonly who: readonly ActorId[]
+  /** Since when it makes for the car; the seconds of the scene gone by, from when the first of them is there (absent: on their way); and after how many it is over. */
+  readonly since: Tick
+  readonly gone?: number
+  readonly lasts: number
+  /** They have stopped and look at him, since then: he stirred. */
+  readonly stares?: Tick
+  /** They have him, since then. */
+  readonly found?: Tick
+  /** It has looked in at him through a car's glass before tonight: it does not look for long. */
+  readonly knows?: true
+  /** How long the hand lamp has burned in there with one of them at the glass, seconds. */
+  readonly lamp?: number
+  /** The last of them has turned to look back at the car, since then. */
+  readonly turns?: Tick
 }
 
 /** He is in it: which, since when, and the tick he began to get down (PlayerState.jeep). */
@@ -543,4 +638,6 @@ export type JeepEvent = {
   readonly id: number
   readonly at: Vec2
   readonly what: 'in' | 'out' | 'part' | 'fits' | 'turns' | 'dead' | 'coughs' | 'catches' | 'brakes' | 'held' | 'stops' | 'struck' | 'dark' | 'bites' | 'verge' | 'horn'
+    /** R430: the starter of a flat one, the key held on; its door shut with a bang, or drawn to till it clicks; his hand closes on its handle; one of them gets up on its bonnet, treads about there, gets down; claws at the door's edge; a snort on the glass; that cracks, and goes. */
+    | 'groans' | 'shuts' | 'clicks' | 'grips' | 'mounts' | 'treads' | 'dismounts' | 'claws' | 'fogs' | 'cracks' | 'breaks'
 }

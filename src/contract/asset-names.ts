@@ -36,7 +36,8 @@ export type ClipName =
   | 'idle' | 'walk' | 'run' | 'attack' | 'roar' | 'death' | 'stunned' | 'eat' | 'seize' | 'warn' | 'charge' | 'leap'
   | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'sit' | 'tackle' | 'wait' | 'wave' | 'panic' | 'flutter' | 'flee'
   | 'open' | 'closed' | 'dead' | 'on' | 'hold' | 'stir' | 'breached' | 'takeoff' | 'burn' | 'wreck'
-  | 'turn' | 'bent'
+  | 'turn' | 'bent' | 'board'
+  | 'dance' | 'paint' | 'fly'
 
 export interface AssetSpec {
   readonly name: string
@@ -86,9 +87,12 @@ export const ASSETS = [
   // Breach 12–17 hides the rifle at the end of death. At the starting door, leave only the body and stain.
   { name: 'person.detail', size: [0.88, 1.8, 0.81], pivot: 'base', clips: [...PERSON_CLIPS, 'aim', 'fire', 'tackle', 'wait', 'wave', 'panic', ...SAVE_CLIPS, 'saveApex', 'struggleApex', 'thrown', 'trampled'], what: 'A member of the security detail: a dot on the console, beside you or waiting at a station in the breach, stepping in front of a lethal hit.' },
   // Guest outfits 0–11. Four hat shapes in each of three colourways.
-  { name: 'person.guest', size: [0.68, 1.7, 0.4], pivot: 'base', clips: [...PERSON_CLIPS, 'wave', 'panic', 'flee'], what: 'A guest on the walk in the builder and the console, panicking in an incident.' },
+  { name: 'person.guest', size: [0.68, 1.7, 0.4], pivot: 'base', clips: [...PERSON_CLIPS, 'wave', 'panic', 'flee', 'sit', 'hold'], what: 'A guest on the walk in the builder and the console, panicking in an incident; seated (`sit`), or seated with both hands up on two ropes (`hold`, its legs drawn in at its start and stretched at its end).' },
   { name: 'person.keeper', size: [0.61, 1.75, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'interact', 'sit', 'hold'], what: 'A keeper at the lab and the pens in the builder; bodies at feeding sites in the breach. From 2 on by day the six by name, on a stool with `sit`, a hand held out low with `hold`; 8 a small girl in a hood.' },
   { name: 'keeper.day', size: [1.7, 0.9, 0.55], pivot: 'base', clips: [], what: "What stands about the six keepers by day (R417): 0 a stool, 1 an upturned feed box, 2 a feed bucket, 3 a bench; from 10 what lies in the night's cupboards (keeper.chest), with those it belongs to." },
+  { name: 'person.camp', size: [0.68, 1.85, 0.5], pivot: 'base', clips: [...PERSON_CLIPS, 'interact', 'sit', 'hold', 'dance', 'paint', 'fly'], what: 'R432: the people who are out by the island’s roads of an evening, by day alone, in the order of CAMPERS (looks/brochure/assets/person.camp.ts): two at a kettle, two who dance, a painter, a child with a kite, whoever holds its coat.' },
+  { name: 'camp.day', size: [1.7, 1.9, 1], drawn: [6, 11, 1.2], pivot: 'base', clips: ['on'], what: 'R432: what stands about them that the night has not: 0 a folding stool, 1 a third mug, 2 the kite on its line from a hand, 3 the gramophone with another record, from 10 the easel, its picture so many evenings on.' },
+  { name: 'camp.roof', size: [4.9, 3.1, 3.4], pivot: 'base', clips: [], what: 'R432: the garden’s roof as it stands over those who sit by a road of the island, by day and by night: small, planted, on four posts.' },
   { name: 'person.founder', size: [0.62, 1.8, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'wave'], what: 'The player seen from outside: on the test-ride deck in the builder and on the ending card.' },
 
   // Terrain and ground, one tile per site cell.
@@ -222,11 +226,13 @@ export const ASSETS = [
   { name: 'keeper.happens', size: [4, 3, 3.2], pivot: 'base', clips: ['idle', 'on'], what: 'What happens once in a keeper tunnel: 0 a pipe that bursts, 1 a loudspeaker, 2 a telephone, 3 a barrow with a lit lantern, by its own middle; `on` the seconds since.' },
   { name: 'keeper.rails', size: [4, 0.9, 1.6], drawn: [4, 2.4, 3], pivot: 'base', clips: [], what: 'The rails of a long keeper tunnel about their own middle, local +X along them: 0 four metres, 1 the turn at a corner, 2 the stop at their end, 3 feed sacks across them; 4 to 9 the boards on the wall before a stop.' },
   { name: 'keeper.handcar', size: [2.5, 1.3, 1], pivot: 'base', clips: ['on', 'hold'], what: "The keepers' trolley, going toward local +X: on the metres it has rolled, hold its bar going over from the other end, 0 to 1. Lantern low 0, out 1, bright 2." },
+  { name: 'keeper.dinner', size: [3.2, 3, 1.4], pivot: 'base', clips: ['hold'], what: "R435, the dinner of the large hunter that is out, going toward local +X, its wall at +Z: 0 its trolley with all of it on, 1 half, 2 the bones (the clip the metres it has rolled); 3 the frame of its lift, the hatch over that open by the clip, 4 the lift's platform, 5 its lever, down by the clip; 6 the trap in the pen, open by the clip." },
   { name: 'keeper.chest', size: [1.8, 2, 1], pivot: 'base', clips: ['open'], what: "The cupboard in a keepers' hall that opens to his hand, back on the wall, front +Z: 0 the cupboard, 1 its tall door, 2 and 3 its drawers (open, 0 to 1), from 10 what somebody left in it." },
   { name: 'keeper.own.hall', size: [34, 8, 34], pivot: 'base', clips: ['idle', 'on'], what: "An area's own keepers' hall: floor, ceiling, what stands free in it and its lamps, +Z to its siren. `on`: something stands over its shaft, 0 to 1." },
   { name: 'keeper.way.bay', size: [4, 6, 4.4], pivot: 'base', clips: ['idle', 'on'], what: "R402: an area's own way down to its keepers' hall, ten variants a way (feed, nest, nets): 0 to 3 four metres of it, local +X outward, 4 and 5 where it turns (toward +Z, -Z), 6 its outer end, front +Z to the passage, 7 what is seen past the net. `on` lightning over it, 0 to 1." },
   { name: 'keeper.way.mouth', size: [4, 3.5, 3], pivot: 'base', clips: ['turn', 'open'], what: "Where that way goes down, in a hatch's place, front +Z, ten variants a way, its board's picture lit on four sides over it: turn how far it is worked loose, open how far it stands open." },
   { name: 'keeper.way.door', size: [3.24, 4.5, 1], pivot: 'base', clips: ['open'], what: "The hall's end of that way, front +Z into the hall: what hangs in it, 0 shut to 1 pushed aside." },
+  { name: 'barn.hoist', size: [7.2, 11.8, 2.6], pivot: 'base', clips: ['on'], what: "The hoist over the feed's way down in the stables' second barn, front +Z to its aisle: a wheel under the ridge, an endless chain, one empty sack, a belt to its drum; on: seconds into its round (HOIST)." },
   { name: 'keeper.way.sign', size: [3, 4.6, 1.6], pivot: 'base', clips: [], what: "The board by an area's house that shows its own way down, both faces the same picture." },
   { name: 'keeper.way.sleeper', size: [1.4, 1.6, 1.4], pivot: 'base', clips: ['idle', 'hold'], what: 'Who sleeps along that way: 0 to 3 a heap of small ones (frilled, plated, long-necked, runners), 9 one that hangs head down, its feet at 0. hold how far from sleep, 0 to 1.' },
   { name: 'keeper.own.wall', size: [4, 5, 0.4], pivot: 'span', clips: [], what: "Four metres of that hall's wall, front +Z into it." },
@@ -261,7 +267,13 @@ export const ASSETS = [
   { name: 'garden.flowers', size: [6, 1.4, 6], pivot: 'base', clips: [], what: 'A bed of flowers.' },
   { name: 'garden.trees', size: [6, 9.5, 6], pivot: 'base', clips: [], what: 'A stand of trees, green to the ground.' },
   { name: 'garden.bench', size: [6, 3, 4], pivot: 'base', clips: [], what: 'A bench between two planters.' },
-  { name: 'garden.lamp', size: [4, 7.4, 2], pivot: 'base', clips: [], what: 'A park lamp of three lights.' },
+  { name: 'garden.lamp', size: [4, 7.4, 2], pivot: 'base', clips: ['dead'], what: 'A park lamp of three lights; `dead`: its glass is dark (R432, by a road of the night).' },
+  { name: 'garden.swing', size: [5.8, 4.1, 4.6], pivot: 'base', clips: [], what: 'A swing for two children, without its seats (R439).' },
+  { name: 'garden.swingSeat', size: [0.84, 2.71, 0.4], pivot: 'base', clips: [], what: 'One seat of it on its ropes, its pivot at the bar.' },
+  { name: 'garden.seesaw', size: [5.6, 1.1, 2.7], pivot: 'base', clips: [], what: 'What a see-saw stands on.' },
+  { name: 'garden.seesawPlank', size: [5.2, 0.8, 0.62], pivot: 'base', clips: [], what: 'Its plank, its pivot at the axle.' },
+  { name: 'garden.sandpit', size: [6.1, 3, 6.1], pivot: 'base', clips: [], what: 'A sandpit with a small wooden dinosaur in it to climb on.' },
+  { name: 'garden.coats', size: [1.2, 0.65, 0.5], pivot: 'base', clips: [], what: "Children's coats on a bench." },
   { name: 'garden.stall', size: [5.6, 7.4, 5], pivot: 'base', clips: [], what: 'A stall under a striped awning.' },
   { name: 'garden.fountain', size: [12, 7, 12], pivot: 'base', clips: [], what: 'A fountain in a round basin.' },
   { name: 'garden.arch', size: [13, 10, 3], pivot: 'base', clips: [], what: 'An arch over a walk.' },
@@ -281,13 +293,14 @@ export const ASSETS = [
   // R340, R341: the night across the island (src/assets/looks/brochure/journey).
   { name: 'jeep.road', size: [2.4, 2.1, 4.5], pivot: 'base', clips: [], what: 'The jeep on a road at night that runs, by its variant: its door open or shut, seen from its seat, its lamps, what was done to it.' },
   { name: 'jeep.wheel', size: [0.44, 0.44, 0.08], pivot: 'base', clips: ['turn'], what: 'Its steering wheel, its hub at the pivot, turned by the clip: half a turn of the clock is straight ahead.' },
-  { name: 'jeep.part', size: [0.94, 0.36, 0.94], pivot: 'base', clips: [], what: 'What a jeep on the road wants, lying near by: variant 0 its battery, 1 a wheel; 2 and 3 the lit arrow of its dashboard, to the left and to the right; 4 the wiper before its wheel, standing up from its pivot.' },
+  { name: 'jeep.part', size: [0.94, 0.36, 0.94], pivot: 'base', clips: [], what: 'What a jeep on the road wants, lying near by: variant 0 its battery, 1 a wheel; 2 and 3 the lit arrow of its dashboard, to the left and to the right; 4 the wiper before its wheel, standing up from its pivot; 5 to 7 a breath on the glass of its door, 8 to 10 the streak of a nose along it, standing in the plane of that.' },
+  { name: 'jeep.door', size: [1.31, 1.34, 0.39], pivot: 'base', clips: [], what: 'R430: the driver’s door of a jeep that does not go, from its hinge along +X, its outside to +Z: variant 0 its glass whole, 1 cracked, 2 gone.' },
   { name: 'smoke.far', size: [60, 170, 8], pivot: 'base', clips: [], what: 'The smoke over an area of the island, seen from its road; variants 1 to 3 by how bad it is.' },
   { name: 'bridge.out', size: [6.4, 3.8, 17], pivot: 'base', clips: [], what: 'A timber road bridge over the river, its middle gone.' },
-  { name: 'line.cabin', size: [2.5, 3.5, 3.3], pivot: 'base', clips: ['on', 'open', 'dead', 'hold'], what: 'A gondola cabin one stands in, in the player’s colours.' },
+  { name: 'line.cabin', size: [2.5, 3.5, 3.3], pivot: 'base', clips: ['on', 'open', 'board', 'dead', 'hold'], what: 'A gondola cabin one stands in, in the player’s colours. `board`: its door open, and it swings, for somebody has just got in.' },
   // R402: the high land's lift, whose cabin goes down into the keepers' hall (src/assets/looks/brochure/lift).
-  { name: 'line.works', size: [1.6, 1.9, 2.8], pivot: 'base', clips: ['on', 'open', 'dead', 'hold'], what: "What is fixed in the lift's cabin: its brake's quadrant and its lamp at the front, the crank's housing at the back. Variant 1: its lamp burns." },
-  { name: 'line.handle', size: [0.6, 0.7, 0.2], pivot: 'base', clips: ['hold'], what: "What his hand moves of them: variant 0 the brake's lever, 1 the crank, turned about its axle by the clip, radians." },
+  { name: 'line.works', size: [1.6, 1.9, 2.8], pivot: 'base', clips: ['on', 'open', 'board', 'dead', 'hold'], what: "What is fixed in the lift's cabin: its brake's quadrant and its lamp at the front, the crank's housing at the back. Variant 1: its lamp burns." },
+  { name: 'line.handle', size: [0.6, 0.7, 0.2], pivot: 'base', clips: ['hold'], what: "What his hand moves of them: variant 0 the brake's lever, 1 the crank, turned about its axle by the clip, radians; 2 the straps round the crank's arm as it is folded down, fallen open by the clip, 0 to 1." },
   { name: 'line.gate', size: [2.35, 1.55, 0.2], pivot: 'base', clips: ['hold'], what: "The gate at the head of the stair to the lift's first station, turned about its hinge by the clip, radians: 0 it is shut." },
   { name: 'line.claws', size: [0.5, 1.1, 0.5], pivot: 'base', clips: [], what: "What gets hold of the edge of the lift's cabin from outside: variant 0 a raptor's claws, 1 a crested one's, 2 a large one's horn and beak." },
   { name: 'line.well', size: [3.6, 6, 3.6], pivot: 'base', clips: [], what: "The shaft from the ground down to the ceiling of the high land's hall; its variant is its length in centimetres." },
@@ -331,6 +344,10 @@ export const ASSETS = [
   { name: 'prop.debris', size: [2.86, 1.04, 3], pivot: 'base', clips: [], what: 'Wreckage at the bunker door and a broken fence.' },
   // prop.still variants: twice a thing's place in STILL_KINDS (contract/journey.ts), and one more once it has stopped.
   { name: 'prop.still', size: [2.4, 2.2, 2.4], pivot: 'base', clips: ['on', 'dead'], what: 'What somebody left a minute ago under a lamp by a night road, still going.' },
+  // prop.field variants: a thing's place in FIELD_KINDS (contract/journey.ts); the size is the first one's.
+  { name: 'prop.field', size: [1.7, 1.2, 1.35], pivot: 'base', clips: ['on'], what: 'What stands by itself in the open land between the roads of the night (R434): hives, a scarecrow, washing, a trough, a boat turned over, a field gate and more.' },
+  // prop.saddle variants: which animal wears it (assets/looks/brochure/field/saddle.ts SADDLED).
+  { name: 'prop.saddle', size: [3.4, 3.7, 5.4], pivot: 'base', clips: ['idle', 'walk'], what: 'The stables\' saddle, slipped to one side on one of his that stands alone in the open land by night, its rein on the ground (R434).' },
   { name: 'prop.flare', size: [0.4, 0.42, 0.52], pivot: 'base', clips: ['burn'], what: 'A thrown flare burning on the ground; draws the headline.' },
   // lane/no-screen, 2026-12-22 (R238): variant 1 to 6, so many loose .44 rounds; 7, a small carton on its side.
   { name: 'prop.rounds', size: [0.36, 0.09, 0.3], pivot: 'base', clips: [], what: 'Revolver rounds dropped on the ground beside a belt pouch, or a small carton of them, taken by hand in the breach; 8, a roll of dressing.' },

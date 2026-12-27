@@ -81,6 +81,15 @@ describe('what somebody left by the road, under his hand', () => {
     for (const a of [waits.act, plays.act]) for (const l of findLamps(a.level, a.breach).filter((x) => x.key.startsWith(`lamp:find:${i}:`))) expect(l.on, l.key).toBe(true)
   }, 60_000)
 
+  it('and so is one whose record had run out before he came out of the gate it stands by (R432)', () => {
+    const stands = before('gramophone', { handled: [{ find: i, share: 0.97 }] }), level = { ...stands.level, finds: stands.level.finds!.map((x, k) => (k === i ? { ...x, over: true as const } : x)) }
+    const waits = goes({ ...stands, level }, 3)
+    expect([drawn(waits.act).clip, waits.heard]).toEqual(['dead', []])
+    const plays = goes(waits.act, 4, (t) => t < 0.4)
+    expect(drawn(plays.act).clip).toBe('on')
+    expect(plays.heard).toContain('still.record')
+  }, 60_000)
+
   it('and whoever is near enough to hear it goes to look at it, and not at him', () => {
     const wound = before('gramophone', { stopped: i, handled: [{ find: i, share: 0.97 }] }, true), pack = wound.breach.prowl![0]!.pack
     // One pair, calm, forty metres off by the road.

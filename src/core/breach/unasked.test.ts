@@ -7,16 +7,16 @@ import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../contr
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Seed, Tick } from '../../contract/ids.ts'
 import type { HeartId } from '../data/areas.ts'
-import { UNASKED } from '../data/unasked.ts'
+import { KNOCKER, UNASKED } from '../data/unasked.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
 import { distance } from '../geom/vec2.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { stepNight } from '../testing/oneNight.ts'
 import { referencePark } from '../testing/referenceParks.ts'
-import { pipeMoments, slingNow, unaskedEntities, unaskedMoments } from '../view/unaskedView.ts'
+import { pipeEntities, pipeMoments, slingNow, unaskedEntities, unaskedMoments } from '../view/unaskedView.ts'
 import { spoken } from '../view/speech.ts'
-import { pipeAt, pipeIn, withHallPipe } from './knocker.ts'
+import { doorsThatSee, pipeAt, pipeIn, withHallPipe } from './knocker.ts'
 import { alongTunnel, tunnelMetres } from './tunnelHappens.ts'
 import { withOneNight } from './oneNight.ts'
 import { NETS } from '../data/halls.ts'
@@ -87,11 +87,12 @@ it.each([['one of his men is near', true], ['nobody of his is left', false]] as 
     for (const e of r.events) if (e.kind === 'manHeard') said.push(e.by)
     for (const m of pipeMoments(a.level, a.breach)) heard.add(m.key)
   }
-  expect([...heard]).toContain('unasked:pipe:answers')
+  // 646: where nobody lives who could, one knock comes back, late, and no more.
+  expect([...heard]).toEqual(['unasked:pipe:he', lives ? 'unasked:pipe:answers' : 'unasked:pipe:late'])
+  expect(KNOCKER.late).toBeGreaterThan(KNOCKER.says)
   expect(said).toEqual(lives ? [3] : [])
   // Out loud, from there: what he said at the roll call.
   if (lives) expect(spoken({ ...a, breach: a.breach }, [{ kind: 'manHeard', by: 3, there: true }], []).map((c) => c.line)).toEqual(['there.3'])
-  expect(heard.has('unasked:pipe:sniffs')).toBe(!lives)
   expect(usableOf(level, a.breach)?.kind).not.toBe('pipe')
 })
 
@@ -132,9 +133,33 @@ it('where nobody has knocked back, the knocks come again in the hall of a later 
     expect(new Set(knocks).size, `${area}: knocks`).toBe(3)
     expect(pipeAt(level, after(7 + 8.3)), area).not.toBeNull()
     expect(pipeAt(level, after(3)), area).toBeNull()
+    // 646 (playtest far-11, 2026-12-27, a minute after them, three metres before it: "my hand does not rise"): it waits for him, from the first knocks on and for as long as he is there, and from as far off as that where he looks at it.
+    const from = (out: number, seconds: number, turned = 0): string | undefined => {
+      const b = after(7 + seconds), stood = { x: p!.at.x + p!.front.x * out, z: p!.at.z + p!.front.z * out }
+      return usableOf(level, { ...b, hands: b.hands!, player: { ...b.player, at: stood, yaw: b.player.yaw + turned } })?.kind
+    }
+    for (const seconds of [2, 9, 60, 600]) expect([from(1, seconds), from(3, seconds)], `${area}, ${seconds} s after the first knock`).toEqual(['pipe', 'pipe'])
+    expect(from(3, 60, Math.PI / 2), `${area}: he looks elsewhere`).not.toBe('pipe')
+    expect(from(6, 60), area).not.toBe('pipe')
+    // Most of the doors he may come in by have it in sight, and his man's lamp on it.
+    expect(doorsThatSee(room, p!) / room.hatches.length, `${area}: seen from its doors`).toBeGreaterThan(0.6)
+    expect(pipeEntities(level, after(0.5)).map((e) => e.variant), area).toEqual([5])
+    // One that waits for him down a tunnel whose door stands open behind him does not take this one from him.
+    const down = after(20), open = { ...down, rooms: { ...down.rooms!, below: { met: [], stood: [], at: 0, things: [{ hatch: 0, what: 'knock' as const, metres: 27, out: true }] } } }
+    expect(pipeIn(level, open)?.hall, area).toBe(true)
     // Found on a leg before, nobody knocks here, and no pipe is his.
     expect(pipeIn(level, after(16, { pipe: { at: 0 as Tick, by: 3, away: true } })), area).toBeNull()
   }
+}, 180_000)
+
+// All four of them had said on the radio that they were there when far-11 stood before it: he who is near answers all the same.
+it('whoever is near answers his knocks, whether he has been heard of or not', () => {
+  const { level: bare, breach: b0 } = hallOf('stables'), level = withHallPipe(bare, 1), p = level.hallPipe!, room = level.rooms![p.zone]!
+  let a: BreachAct = { ...hallOf('stables'), level, breach: { ...b0, opening: null, phase: 'crossing', armed: true, tick: 6000 as Tick, actors: b0.actors.map((x) => ({ ...x, mode: 'dead' as const })), withYou: [3, 1] as unknown as BreachState['withYou'], men: { since: 0 as Tick, calm: 0 as Tick, heard: [1, 3] },
+    rooms: { ...b0.rooms!, zones: b0.rooms!.zones.map((z, i) => (i === p.zone ? { ...z, enteredAt: 3000 as Tick } : z)) }, player: { ...b0.player, at: { x: p.at.x + p.front.x * 3, z: p.at.z + p.front.z * 3 }, yaw: Math.atan2(p.front.x, p.front.z), inside: null, underground: room.hatches[0]!.pen } } }
+  const said: number[] = []
+  for (let t = 0; t < 6 * TICK_HZ; t++) { const r = stepNight(a, { ...IDLE_INPUT, use: t > 2 && t < 6 }); a = r.act; for (const e of r.events) if (e.kind === 'manHeard') said.push(e.by) }
+  expect(said).toEqual([3])
 }, 180_000)
 
 it('the cliffs: at neither of the barred windows does his head go through', () => {

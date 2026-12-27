@@ -45,8 +45,15 @@ export function askOf(run: Pick<Run, 'park' | 'stage' | 'letterAt' | 'sealed'>):
 /** The park with the clock's money settled into its cash. */
 export const settled = (run: Run, change: Partial<FbPark> = {}): FbPark => ({ ...run.park, cashM: cashOf(run), ...change })
 export function setPark(run: Run, park: FbPark): void {
-  run.park = park
+  run.park = remembering(run.park, park)
   run.flowM = 0
+}
+/** The park with the names of those who were in the one before and are in it no more, sold, given away or dead: nobody who comes gets one of them (day-7, D389: "a little stab"). One he has only called something else is there still. */
+function remembering(was: FbPark, now: FbPark): FbPark {
+  if (was.pens === now.pens && was.ahead === now.ahead) return now
+  const here = new Set([...now.pens, ...(now.ahead ?? [])].map((p) => p.name)), called = new Set(now.pens.flatMap((p) => (p.named ? [p.id] : [])))
+  const left = [...was.pens.filter((p) => !called.has(p.id)), ...(was.ahead ?? [])].map((p) => p.name).filter((n) => !here.has(n) && !now.gone?.includes(n))
+  return left.length ? { ...now, gone: [...(now.gone ?? []), ...left] } : now
 }
 
 const record = (run: Run, met: boolean, counted: number): RoundRecord => ({

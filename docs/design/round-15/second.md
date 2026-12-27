@@ -18,7 +18,7 @@ What somebody left in the cupboards of the island's night (`keeper.chest` 10 to 
 | a child's drawing of the one with the long neck | Lindqvist | on a box beside his bucket |
 | the kettle on a crate, and two mugs | whoever sat there | at noon, between two of them on a bench, on each day another two |
 
-Nobody's, and not seen by day: the net half mended with orange rope, the bunk with the saw, the night chair with the tea, what lies in the hall under the town road, and what stands by the road's lamps.
+Nobody's, and not seen by day: the net half mended with orange rope, the bunk with the saw, the night chair with the tea, what lies in the hall under the town road, and what stands by the road's lamps but for four of those things (R432: the kettle, the gramophone, the easel and the kite out there belong to people who are there of an evening, and are none of the six).
 
 Of the two things in a hall's cupboard, those of the keepers whose animals live in that area come first; the rest is dealt as it was. That is all that was changed in the night.
 
