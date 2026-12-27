@@ -10,7 +10,10 @@ import { HEIGHTS } from '../data/ground.ts'
 import { WAY_SIGN as SIGNS } from '../data/waysIn.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { Collider } from '../geom/shapes.ts'
-import { add, distance, scale, sub, type Spot, type Vec2 } from '../geom/vec2.ts'
+import { LEG_GATE } from '../data/journey.ts'
+import { collidersIn } from '../geom/colliders.ts'
+import { signedDistance } from '../geom/shapes.ts'
+import { add, distance, forward, scale, sub, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { clear } from '../ground/sight.ts'
 import { openNear, PERSON, wayBetween } from '../ground/ways.ts'
 import { fitsAt, groundAt, inTheWay, worldOf } from '../ground/world.ts'
@@ -45,6 +48,9 @@ export function withWaySigns(level: BreachLevel): BreachLevel {
     // Its face to where he comes from: a way that turns there had one edge on to him (seen on the page).
     if (found !== undefined) signs.push({ at: found.at, facing: exact.atan2(back.x - found.at.x, back.z - found.at.z) })
   }
+  // The cable's first board is looked for from where he stands as he comes in, for its station is no house one makes for: laid by the way alone it was hidden from there on seven islands of ten, behind a rise or a hedge, or stood
+  // farther off than the mist lets one see (2026-12-27).
+  if (own.way === 'cable') { const first = fromTheGate(level, world, way.at); if (first !== null) signs.push(first) }
   wanted.forEach((m) => put(m))
   // The way to a house near the gate has few places for one: any other, then, the nearest the gate first (the high land's cable; on two islands of three it had none). And where the strip before the gate has none at all, the first farther on (three islands of ten had no board, 2026-12-27).
   for (const far of [false, true]) for (let m = SIGNS.near as number; signs.length === 0 && m < way.metres - 4; m += 3) put(m, far)
@@ -54,6 +60,24 @@ export function withWaySigns(level: BreachLevel): BreachLevel {
     return { id: `waysign:${i}:${side}`, shape: { kind: 'circle', center, radius: SIGNS.post }, blocksMove: true, blocksSight: false, band: { from: y - 0.5, to: y + SIGNS.high } }
   }))
   return { ...level, waySigns: signs, geometry: { ...level.geometry, colliders: [...level.geometry.colliders, ...posts] } }
+}
+
+/** A place for a board in plain sight of whoever has come in by the area's gate: beside the way he will go, its face to him, and nothing before it that stands higher than his knee. Null: there is none. */
+function fromTheGate(level: BreachLevel, world: ReturnType<typeof worldOf>, way: readonly Spot[]): { readonly at: Vec2; readonly facing: number } | null {
+  const { gate } = level.way!.town, F = SIGNS.fromTheGate, inside = add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres)), eye = { ...inside, y: groundAt(level, inside) + HEIGHTS.you.stand - 0.15 }
+  const offWay = (p: Vec2): number => way.slice(1).reduce((least, b, i) => { const a = way[i]!, d = sub(b, a), t = Math.max(0, Math.min(1, ((p.x - a.x) * d.x + (p.z - a.z) * d.z) / Math.max(1e-6, d.x * d.x + d.z * d.z))); return Math.min(least, distance(p, add(a, scale(d, t)))) }, Infinity)
+  let best: { readonly at: Vec2; readonly facing: number; readonly cost: number } | null = null
+  for (let turn = -F.aside; turn <= F.aside + 1e-9; turn += F.aside / 10) for (let off = F.near; off <= F.far; off += 1.5) {
+    const look = forward(gate.yaw + turn), at = add(inside, scale(look, off)), aside = offWay(at), cost = Math.abs(off - F.wants) * 0.4 + Math.max(0, aside - 3) + Math.abs(turn) * 4
+    if (aside < SIGNS.off[0]! - 0.6 || (best !== null && cost >= best.cost) || gateFrame(level.way!, at).out <= SIGNS.inside) continue
+    const across = { x: -look.z, z: look.x }, y = groundAt(level, at)
+    if (![-SIGNS.half, 0, SIGNS.half].every((s) => { const p = add(at, scale(across, s)), g = groundAt(level, p); return Math.abs(g - y) < 0.35 && fitsAt(world, p, g, 0.5, HEIGHTS.you.stand) })) continue
+    // Its foot and its top, and a hand's breadth to each side.
+    if (![0.5, SIGNS.high - 0.2].every((up) => clear(level, eye, { ...at, y: y + up }))) continue
+    const stands = Array.from({ length: Math.floor(off) - 1 }, (_, i) => add(inside, scale(look, i + 1))).some((p) => { const g = groundAt(level, p); return collidersIn(world.set, { min: { x: p.x - 1, z: p.z - 1 }, max: { x: p.x + 1, z: p.z + 1 } }, (c) => (c.band?.to ?? Infinity) > g + 0.6 && (c.band?.from ?? -Infinity) < g + 2.6).some((c) => signedDistance(c.shape, p).distance < 0.7) })
+    if (!stands) best = { at, facing: exact.atan2(-look.x, -look.z), cost }
+  }
+  return best === null ? null : { at: best.at, facing: best.facing }
 }
 
 /** Whether something of a collider is within `metres` of `p` (its box is enough to keep a board out of a crown or a roof). */

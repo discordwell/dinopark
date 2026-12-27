@@ -182,10 +182,10 @@ function liftOn(line: OwnLine, lift: LiftOf, c: Pick<Cableway, 'path' | 'long'>,
   const last = line.posts.length - 1, ends = passes[last]![0]!, past = (m: number, from: number): number => (((m - from) % c.long) + c.long) % c.long
   // Of a station on the way the cabin on its way out, which has the shorter way to go.
   const starts = [...passes[lift.from]!].sort((a, b) => past(ends, a) - past(ends, b))[0]!, way = past(ends, starts)
-  /** Where the cable hangs lowest in the long span. */
-  const out = (post: number): number => Math.min(...passes[post]!.map((m) => past(m, starts))), [from, to] = [lift.dips === lift.from ? 0 : out(lift.dips), out(lift.dips + 1)]
+  // Where the cable hangs lowest in the long span, and well off a station, whose deck is as high as it is there: beside one, what came up under him came through the planks (his own line, 2026-12-27).
+  const out = (post: number): number => Math.min(...passes[post]!.map((m) => past(m, starts))), [from, to] = [lift.dips === lift.from ? 0 : out(lift.dips), out(lift.dips + 1)], off = (post: number): number => (line.posts[post]!.what === 'station' ? C.deck.half * 1.5 + 9 : 6)
   let dips = (from + to) / 2, low = Infinity
-  for (let m = from; m <= to; m += 0.5) { const p = onCable(c, starts + m); if (p.y < low - 1e-9) { low = p.y; dips = m } }
+  for (let m = from + off(lift.dips); m <= to - off(lift.dips + 1); m += 0.5) { const p = onCable(c, starts + m); if (p.y < low - 1e-9) { low = p.y; dips = m } }
   const [slow, fast] = CHAIR.pace, stations = line.posts.flatMap((p, i) => (p.what === 'station' ? [i] : []))
   return {
     station: stations.indexOf(lift.from), starts, dips: starts + dips, ends: starts + way, pace: Math.max(slow, Math.min(fast, way / CHAIR.seconds)),

@@ -15,7 +15,7 @@ export const LIFT = {
   /** A tower stands no nearer to a station, to the shaft or to another than the first, and no farther than the second; the long span, the one with the dip in it, is so long; a tower is tried every so many metres, with so much free ground round it. */
   spans: { least: 24, most: 160, dips: [70, 140] as readonly [number, number], shortDips: [36, 160] as readonly [number, number], ownDips: 40, step: 6, free: 2.4 },
   /** What makes one way better than another, in metres of anything else: a pen that is passed over; the dip over a large animal's own ground, or so near it; a tower on a walk; a metre more to walk. */
-  worth: { pen: 14, over: 55, beside: 30, besideMetres: 9, /** Less, for a dip over a house. */ house: 90, onWalk: 7, walk: 0.45, short: 0.9, long: 0.35 },
+  worth: { pen: 14, over: 55, beside: 30, besideMetres: 9, /** Less, for a dip over a house, and for each end of it that is a station. */ house: 90, byStation: 18, onWalk: 7, walk: 0.45, short: 0.9, long: 0.35 },
   /** At the bottom of the dip its floor hangs so high over the ground: higher than a hunter bounds (HEIGHTS.bound.most), and no higher than a great head comes. */
   dipM: 4.9,
   /** The hall lies so much deeper than others do, so that he is a while in the shaft; and how high over its floor that shaft opens (looks/brochure/halls/a-high.ts). */

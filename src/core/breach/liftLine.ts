@@ -161,7 +161,7 @@ function hisLine(level: Zoned, g: Ground, shaft: Vec2, lift: Pick<LiftOf, 'shaft
       const way = all.slice(from), metres = long(way)
       if (metres < L.rides.least || metres > L.rides.most) return
       // The dip is between two posts he goes over, the first of them no station if that can be: it is seen before it is come to.
-      const dips = way.slice(0, -2).flatMap((a, i) => { const b = way[i + 1]!, d = distance(a, b); return d < L.spans.ownDips || (i === 0 && way.length > 3) ? [] : [{ i: from + i, worth: dipWorth(g, a, b) + Math.min(20, d * 0.15) - Math.abs(long(way.slice(0, i + 1)) + d / 2 - metres / 2) * 0.1 }] }).sort((a, b) => b.worth - a.worth || a.i - b.i)[0]
+      const dips = way.slice(0, -2).flatMap((a, i) => { const b = way[i + 1]!, d = distance(a, b); return d < L.spans.ownDips || (i === 0 && way.length > 3) ? [] : [{ i: from + i, worth: dipWorth(g, a, b) + Math.min(20, d * 0.15) - (a.what === 'station' ? L.worth.byStation : 0) - (b.what === 'station' ? L.worth.byStation : 0) - Math.abs(long(way.slice(0, i + 1)) + d / 2 - metres / 2) * 0.1 }] }).sort((a, b) => b.worth - a.worth || a.i - b.i)[0]
       if (dips === undefined) return
       const worth = dips.worth + pensUnder(g, way) + ridden(metres) - distance(p, gate) * L.worth.walk
       if (best === null || worth > best.worth) best = { worth, line: lineOf(his, his.id, all, { ...lift, from, dips: dips.i }) }
