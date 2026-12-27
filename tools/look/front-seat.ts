@@ -75,6 +75,8 @@ if (!args.includes('--states')) {
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
       await page.addStyleTag({ content: '.bare-hud{display:none!important}' })
       // A few ticks for what the page eases (the hands, the haze); the moment itself is a sixth of a second later than its name.
+      // The printed map is loaded beside the game, and drawn by pieces: till then he holds a stand-in.
+      if (name.startsWith('paper')) for (let k = 0; k < 40; k++) { await page.evaluate(() => { window.__dino!.act({ hold: { map: true } } as never); window.__dino!.step(1 / 30) }); await page.waitForTimeout(500) }
       const cost = await page.evaluate((map) => {
         for (let i = 0; i < (map ? 90 : 5); i++) { window.__dino!.act({ hold: { moveX: 0, moveZ: 0, use: false, map } } as never); window.__dino!.step(1 / 30) }
         return (window as unknown as { __fpCost?: () => { calls: number; triangles: number } }).__fpCost?.() ?? null
