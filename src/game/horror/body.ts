@@ -28,6 +28,8 @@ export interface Build extends Frame {
   /** How the cut skull (skull.ts) is stretched and set on the hinge, none for one whose head is in its skin (`mark.cut`); its eyes from that hinge. */
   readonly skull?: { readonly scale: readonly [number, number, number]; readonly at: readonly [number, number, number] }
   readonly eye: readonly [x: number, y: number, z: number, r: number]
+  /** R433: the end of its beak from the skull's hinge, for one that is ever fed by hand. */
+  readonly mouth?: readonly [y: number, z: number]
   /** The shoulder and the two lengths of the arm; none for one whose arms are lost in its breast. */
   readonly arm: { readonly at: readonly [x: number, y: number, z: number]; readonly upper: number; readonly fore: number; readonly thick: number; readonly claw: number } | null
   readonly coat: { readonly back: Tone; readonly flank: Tone; readonly belly: Tone }
