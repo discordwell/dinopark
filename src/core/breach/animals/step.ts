@@ -1649,11 +1649,8 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   if (unseenFor >= (h.hunt === undefined ? HEADLINE.loseSightSeconds : rearing ? BIG_ONE_NIGHT.rears.losesSeconds : BIG_ONE_NIGHT.rears.runsOnSeconds) - EPSILON) return lostYou(t, h, 'lostSight')
   if (rearing) return withFramed({ ...h, hits, unseenFor, ...(seen ? { facing: yawTo(h.at, p.at) } : {}) }, framedNext(t, h.framed, h.at))
   // 422: it has put him aside often enough. It stops and rears, and that is no shove; then it has him, or he is out of its reach and it goes.
-  if (h.hunt !== undefined && (h.shoves ?? 0) >= MEANS_IT.shoves) {
-    if (h.means !== true) {
-      t.events.push({ kind: 'strikeStart', from: h.at })
-      return told(t, 'headline', { ...h, hits, unseenFor, means: true, hunt: { ...h.hunt, rears: ticksAfter(t, MEANS_IT.warns) }, facing: yawTo(h.at, p.at) })
-    }
+  if (h.hunt !== undefined && h.means !== true && (h.shoves ?? 0) >= MEANS_IT.shoves) return meansIt(t, { ...h, hits, unseenFor }, h.hunt)
+  if (h.hunt !== undefined && h.means === true) {
     const has = seen && distance(h.at, p.at) <= (trunkOf(t.level.bigOne!.species)?.half ?? 0) + MEANS_IT.reach && open(t) && !spelled(t, 'headline', null)
     if (has) t.hits.push({ by: 'headline', at: h.at, cause: { kind: 'headline' }, large: true })
     t.events.push({ kind: 'strikeEnd', why: !has ? 'lostSight' : (t.input.landing ?? 'hurts') === 'hurts' ? 'hurt' : 'member' })
@@ -1677,12 +1674,20 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   if (t.growls && t.resting) return growled
   // R139: unwarned, it stands over you, roaring, until its hit may land.
   if (!warned(t, growled)) return told(t, 'headline', growled)
+  // 422: nor has it one whom it has only put aside so far, without that warning first (one who ran had the third shove and the blow in one tick, 2026-12-27).
+  if (h.hunt !== undefined && (h.shoves ?? 0) > 0) return meansIt(t, moved, h.hunt)
   t.hits.push({ by: 'headline', at: moved.at, cause: { kind: 'headline' }, large: true })
   // 05 rule 3, Addendum 15: its hit hurt you and it goes home to rest as when turned; or a man's shot stunned it
   // where it met him (breach-core's resolveHits lays it down: Headline.stunned).
   const hurts = (t.input.landing ?? 'hurts') === 'hurts'
   t.events.push({ kind: 'strikeEnd', why: hurts ? 'hurt' : 'member' })
   return goHome(moved, ticksAfter(t, BIG_ONE.restSeconds))
+}
+
+/** 422: it stops before him, rears and roars, and that is no shove. */
+function meansIt(t: Tick, h: HeadlineState, hunt: NonNullable<HeadlineState['hunt']>): HeadlineState {
+  t.events.push({ kind: 'strikeStart', from: h.at })
+  return told(t, 'headline', { ...h, means: true, hunt: { ...hunt, rears: ticksAfter(t, MEANS_IT.warns) }, facing: yawTo(h.at, t.player.at) })
 }
 
 /** r91: the charge lost you; it searches where it was (after the siren, it goes back to the shelter's door). */

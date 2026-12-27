@@ -45,10 +45,10 @@ const awayFrom = (a: BreachAct): Partial<FirstPersonInput> => { const { at, yaw 
 
 describe('422: the big one that puts him aside', () => {
   it('is a triceratops on the road to the town', () => { expect(met.level.bigOne?.species).toBe('triceratops'); expect(distance(met.breach.headline.at, met.breach.player.at)).toBeCloseTo(14, 0); expect(forward(0).z).toBe(-1) })
-  it.each([['stands', () => ({})], ['walks away', awayFrom], ['runs away', (a: BreachAct) => ({ ...awayFrom(a), sprint: true })]] as const)('one who %s: shoved %# no more than so often, warned as no shove warns, and then it is over', (_name, how) => {
+  it.each([['stands', () => ({}), 1], ['walks away', awayFrom, 0], ['runs away', (a: BreachAct) => ({ ...awayFrom(a), sprint: true }), 0]] as const)('one who %s: shoved no more than so often, warned as no shove warns, and then it has whoever still stands there and nobody else', (_name, how, bites) => {
     const w = runs(how)
     expect(w.shoves).toBeLessThanOrEqual(MEANS_IT.shoves)
-    expect(w.bites).toBeLessThanOrEqual(1)
+    expect(w.bites).toBe(bites)
     expect(w.seconds, 'it is over').not.toBeNull()
     expect(w.seconds!).toBeLessThan(25)
     if (w.warned !== null) expect(w.warned).toBeGreaterThanOrEqual(MEANS_IT.warns - 0.1)
