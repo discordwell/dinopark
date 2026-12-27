@@ -16,6 +16,7 @@ import { MOST } from '../../core/view/noWords.ts'
 import { createPanel, esc, marksWhole, money } from '../builder/panels.ts'
 import { createTwice } from './twice.ts'
 import { isPressed } from '../builder/press.ts'
+import type { Rect } from '../builder/boxPlace.ts'
 
 const CSS = `
 .run-ride{left:8px;z-index:3;width:300px;padding:0;overflow:hidden;isolation:isolate;background:none!important}
@@ -143,6 +144,12 @@ const PIECE_ROWS = 96
  * enough again, so that it jumped aside and back under the hand (isle-4b, step 1921).
  */
 export const besideBy = (was: boolean | null, left: number): boolean => (was === null ? left < PIECE_ROWS : was || left < 0)
+/**
+ * How high the card stands beside the list: under the letter and the days, where it is under them at all, for they are read while a ride is ridden (day-7, D375); and higher, over them, only as far as it
+ * must to stay on the window. `most`: how tall it may be; `x`: its left and right edge.
+ */
+export const besideTop = (tall: number, most: number, strip: number, x: readonly [number, number], board: Rect | null): number =>
+  Math.max(8, Math.min(board && x[0] < board.right && x[1] > board.left ? Math.max(strip, board.bottom + 8) : strip, 8 + most - tall))
 /** Pixels the card stands off its place for what the pointer is on: `slipped`, how far the button under it has gone from there with the card in its place; null where it is on no button, or that one is gone. */
 export const liftedBy = (lifted: number, over: boolean, slipped: number | null): number => (over ? slipped ?? lifted : 0)
 
@@ -232,8 +239,9 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
       const whole = (paper.offsetTop + paper.scrollHeight + 4) * words(), list = !(beside = besideBy(beside, (innerHeight - 8 - topRoom - whole) / words())) ? undefined : overlay.querySelector(LIST)?.getBoundingClientRect()
       const most = innerHeight - 16 - (list ? ADVISOR * words() : 0)
       paper.style.maxHeight = whole > most ? px(most - paper.offsetTop * words()) : ''
-      el.style.left = px(list ? list.right + 8 : 8 * words())
-      const room = `${v.id}:${Math.round(topRoom)}:${Math.round(most)}:${!!list}`, fits = (tall: number): number => Math.max(8, list ? Math.min(STRIP * words(), 8 + most - tall) : Math.min(topRoom, innerHeight - tall - 8))
+      const left = list ? list.right + 8 : 8 * words(), board = list ? overlay.querySelector('.run-ask')?.getBoundingClientRect() ?? null : null
+      el.style.left = px(left)
+      const room = `${v.id}:${Math.round(topRoom)}:${Math.round(most)}:${!!list}`, fits = (tall: number): number => (list ? besideTop(tall, most, STRIP * words(), [left, left + 300 * words()], board) : Math.max(8, Math.min(topRoom, innerHeight - tall - 8)))
       high = { room, y: Math.min(fits(whole), high.room === room ? high.y : fits(whole + PIECE_ROWS * words())) }
       const { y } = high
       el.style.top = px(y)

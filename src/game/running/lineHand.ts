@@ -688,7 +688,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     },
     window() {
       const box = lineCard.window(), p = scene.testAt()
-      return box && p && test ? { box, at: { x: p.x, y: p.y - 5, z: p.z, half: RIDE.half } } : null
+      return box && p && test ? { box, card: lineCard.el.getBoundingClientRect(), at: { x: p.x, y: p.y - 5, z: p.z, half: RIDE.half } } : null
     },
     dispose() {
       window.removeEventListener('keydown', onKey)

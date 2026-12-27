@@ -2456,7 +2456,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const snap = seat.on() ? null : roped?.snap()
     if (snap) roped!.took(snap.id, photograph(stage, (box) => scene.closeUp(snap.at, box)))
     const cabin = roped?.window()
-    hud.clears(cabin?.box ?? null)
+    hud.clears(cabin?.card ?? null)
     if (cabin) scene.closeUp(cabin.at, cabin.box)
     const window_ = card.window()
     // The window is a hole to the animal: a card so long that it starts beside the letter would show the letter in it, so that waits.
