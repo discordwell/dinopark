@@ -2531,7 +2531,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const read = readIsle(asTried(isle)), run = walkOf(r, active), t = ofDay(r.tick), open = t > GATE_FROM && t < OPEN_TICKS
     // Everyone in the area in view, as the zoo's own screens have them.
     const lived = run && !looking ? of(lives, active, createLife) : null, folk = run && !looking ? of(people, active, (id) => createPeople((l, cabin, k) => lines.seat(id, l, cabin, k))) : null
-    const poses = run && lived ? lived.frame(run, life, lines.has(active) ? lines.now().trains() : [], seconds, lines.has(active) ? lines.now().glass() : [], threatOf(r, quiet)?.soon.flatMap((g) => (g.area === active ? [g.pen] : []))) : new Map()
+    const poses = run && lived ? lived.frame(run, life, lines.has(active) ? lines.now().trains() : [], seconds, lines.has(active) ? lines.now().glass() : [], threatOf(r, quiet)?.soon.flatMap((g) => (g.area === active ? [g.pen] : [])), sits?.afoot && sits.lens ? sits.lens.position : null) : new Map()
     // Whoever he comes by looks up at him, and one that knows him calls.
     const under = sits?.under, own_ = under && run ? penById(run.park, under.pen) : undefined, its = under && hatchOf(under.pen)
     // Under the lid of its hatch it is the pen's own animal that comes to him, and nobody else knows that he is there.
