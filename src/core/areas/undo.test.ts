@@ -7,7 +7,11 @@ import { areaAct, type AreaAct } from './acts.ts'
 import { wishesMet } from './day.ts'
 import { playIsle } from './play.ts'
 import { areaOf, type Isle } from './state.ts'
-import { clickOf, goneOn, numberOf, setBy, takenBack, turnedRound, type Done } from './undo.ts'
+import { SCENERY } from '../data/scenery.ts'
+import { SH, SW } from '../frontback/pieces.ts'
+import { DAY_TICKS } from '../running/clock.ts'
+import { actOn, restood, startIsle, tickIsle } from './run.ts'
+import { clickOf, goneOn, lastStep, numberOf, numbered, setBy, takenBack, turnedRound, type Done, type Stood } from './undo.ts'
 import { landingZoo } from './zoo.ts'
 
 const start: Isle = { ...playIsle(3, landingZoo(3), 'sensible', 0.5).isle, cashM: 200 }
@@ -63,7 +67,7 @@ it('turned where it stands it costs what it would have cost so from the first', 
 })
 
 /** day-4, 2026-12-26 (D137): "clicked before I read", $9.7M; a ride just built could be taken back for some seconds with the clock on, and nothing else could. */
-it('is still taken back whole after the clock has gone on a little, with the money of those moments kept; and not once more has happened', () => {
+it('is still taken back whole after the clock has gone on, with the money of those hours kept; and not on another day', () => {
   const done: Done[] = [], after = put(done, start, (corner, turn) => ({ do: 'resort', area: 'landing', corner, turn })), stood = { tick: 100, clicks: done, isle: after }
   const later: Isle = { ...after, cashM: after.cashM + 1.5, guests: after.guests + 2 }, on = goneOn(stood, later, 160)!
   expect(on).toMatchObject({ tick: 160, isle: later })
@@ -72,8 +76,36 @@ it('is still taken back whole after the clock has gone on a little, with the mon
   expect(back.guests).toBe(later.guests)
   expect(areaOf(back, 'landing')!.resorts).toHaveLength(areaOf(start, 'landing')!.resorts.length)
   expect(goneOn(stood, { ...later, day: later.day + 1 }, 160)).toBeNull()
-  // The young that grow meanwhile go on growing; anything else in an area ends it.
-  const other = later.areas.find((a) => a.brood) ?? null
-  if (other) expect(goneOn(stood, { ...later, areas: later.areas.map((a) => (a === other ? { ...a, brood: { ...a.brood! } } : a)) }, 160)).not.toBeNull()
-  expect(goneOn(stood, { ...later, areas: later.areas.map((a) => ({ ...a, resorts: [...a.resorts] })) }, 160)).toBeNull()
+})
+
+// day-6, 2026-12-27 (D319): "took fountains for lamps, and Z takes back only one step now: 4.8M".
+it('Z goes back over the whole day, past the letters, the planes and the young of it, a step each press', () => {
+  const r = startIsle({ ...start, cashM: 300 })
+  let done: Stood | null = null
+  const does = (make: (isle: Isle) => AreaAct): void => {
+    const act = make(r.isle), before = r.isle, clicks = done ? goneOn(done, before, r.tick)?.clicks ?? [] : []
+    if (!actOn(r, act).ok) throw new Error(act.do)
+    done = { tick: r.tick, clicks: [...clicks, { act, before }], isle: r.isle }
+  }
+  const laid = (kind: 'fountain' | 'lamp') => (isle: Isle): AreaAct => { const list: Done[] = []; for (let spot = 0; spot < SW * SH; spot++) { const act: AreaAct = { do: 'site', area: 'landing', action: { type: 'decor', take: [], put: [{ kind, spot, turn: 'south', look: 0, ink: 0 }] } }; if (areaAct(isle, act).ok) { list.push({ act, before: isle }); return act } } throw new Error('no ground') }
+  const decor = (): number => site(r.isle).decor?.length ?? 0, had = decor(), resorts = areaOf(r.isle, 'landing')!.resorts.length, hours = (): void => { for (let i = 0; i < DAY_TICKS / 24; i++) tickIsle(r) }
+  for (let i = 0; i < 5; i++) { does(laid('fountain')); hours() }
+  does((isle) => { const list: Done[] = []; put(list, isle, (corner, turn) => ({ do: 'resort', area: 'landing', corner, turn })); return list[0]!.act })
+  hours()
+  // A look at an animal, and what the page does by itself, are no steps.
+  does(() => ({ do: 'site', area: 'landing', action: { type: 'look', id: site(r.isle).pens[0]!.id } }))
+  hours()
+  expect(r.isle.day).toBe(start.day)
+  const spent = (): number => r.isle.cashM - r.inM + r.outM, all = spent()
+  const back = (): Done => {
+    const s = goneOn(done!, r.isle, r.tick)!, i = lastStep(s.clicks), out = takenBack(s.clicks, i)!, isle = numbered(out.isle, r.isle)
+    restood(r, isle)
+    done = { tick: r.tick, clicks: out.done, isle }
+    return s.clicks[i]!
+  }
+  expect(back().act.do).toBe('resort')
+  expect(areaOf(r.isle, 'landing')!.resorts).toHaveLength(resorts)
+  for (let n = 4; n >= 0; n--) { hours(); expect(back().act.do).toBe('site'); expect(decor()).toBe(had + n) }
+  expect(goneOn(done!, r.isle, r.tick) === null || lastStep(done!.clicks) === -1).toBe(true)
+  expect(spent()).toBeGreaterThan(all + 5 * SCENERY.fountain.priceM)
 })

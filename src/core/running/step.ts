@@ -11,6 +11,7 @@ import { nightAhead } from '../frontback/iceAge.ts'
 import type { NightReport } from '../frontback/morning.ts'
 import { N, newFbPark, type FbPark } from '../frontback/park.ts'
 import { FB_RULES_STAMP, stampOf } from '../frontback/stamp.ts'
+import { takeBack } from './back.ts'
 import { DAY_TICKS } from './clock.ts'
 import { arrivals, drawTick, walkTick } from './guests.ts'
 import { keepersTick } from './keepers.ts'
@@ -66,6 +67,8 @@ export function tickRun(run: Run): void {
 /** What the player did, at the tick it was done. Pausing and the speeds are not rules and are not kept. */
 export type Entry = { readonly tick: number } & (
   | { readonly kind: 'act'; readonly action: Action }
+  /** The last thing he did today taken back (back.ts, D319). */
+  | { readonly kind: 'back' }
   /** An animal got out (escapes.ts dueEscape: when it does is asked in the player's own seconds, so it is kept here). */
   | { readonly kind: 'out'; readonly case: Case }
   /** One tried its electric fence, and it held (escapes.ts). */
@@ -108,6 +111,7 @@ export interface RunLog {
 export function enter(run: Run, e: Entry): boolean {
   switch (e.kind) {
     case 'act': return actNow(run, e.action).ok
+    case 'back': return takeBack(run)
     case 'out': return breakOut(run, e.case)
     case 'held': return fenceHeld(run, e.pen, e.case)
     case 'result': return endEscape(run, e.result)

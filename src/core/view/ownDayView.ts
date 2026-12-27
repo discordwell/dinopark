@@ -13,10 +13,13 @@ import { asPen, looseIn, type Living } from '../areas/roamers.ts'
 import { areaOf, type Area, type Given, type Isle } from '../areas/state.ts'
 import { OWN_DAY, type HeartId, type LetterId } from '../data/areas.ts'
 import { bornCoat, type Genes } from '../data/genes.ts'
-import { penById, type FbPen } from '../frontback/park.ts'
+import { CELL_WORLD_METRES as M } from '../data/scale.ts'
+import { KIND, cellOf, isPath, penById, penEnds, xOf, yOf, type FbPen, type FbPiece } from '../frontback/park.ts'
+import { middleOf } from '../frontback/pieces.ts'
 import { rideById } from '../frontback/rides.ts'
 import { ridesOpen } from '../running/evening.ts'
-import { walkWay } from '../running/walkWay.ts'
+import { hidesWay, walkWay } from '../running/walkWay.ts'
+import { CALLED } from './gardenWords.ts'
 import { inARow } from './momentWords.ts'
 
 export interface Beast extends Lives { readonly name: string; readonly species: SpeciesId; readonly coat?: string; readonly genes?: Genes }
@@ -43,8 +46,32 @@ export interface OwnDayView {
   readonly named: OwnDay | null
   readonly same: boolean
   readonly way: readonly number[]
+  /** What he has pointed at for them to go past, by its number in `asked.past`, and whether they do: `far` is more than one walk takes in, `cut` has no walk to it. */
+  readonly stops: readonly { readonly id: number; readonly name: string; readonly is: 'past' | 'far' | 'cut' }[]
+  /** The houses and stations that stand before the way as the evening is seen: a square of each, and how many squares of the way are gone behind it. */
+  readonly hides: readonly { readonly what: string; readonly at: number; readonly squares: number }[]
 }
 
+/** A house before the way, as a sentence begins with it. */
+function houseOf(a: Area, id: number): string {
+  const ride = rideById(a.site, id), house = a.site.buildings.find((b) => b.id === id)
+  return a.resorts.some((r) => r.id === id) ? 'The resort' : ride ? `The station of ${ride.name}` : a.nursery?.id === id ? 'The nursery' : house?.kind === 'station' ? 'The guard station' : house?.kind === 'yard' || house?.kind === 'lab' ? 'The keepers’ yard' : 'A house'
+}
+/** The square in the middle of all that is this one's. */
+function middleOfHouse(site: Area['site'], id: number): number {
+  const all = [...site.owner.keys()].filter((c) => site.owner[c] === id && site.kind[c] === KIND.building), mid = (of: (c: number) => number): number => (Math.min(...all.map(of)) + Math.max(...all.map(of))) >> 1
+  return cellOf(mid(xOf), mid(yOf))
+}
+/** The square a piece of his garden stands on, and those beside it: from there it is gone past (running/walkWay.ts). */
+function round(piece: FbPiece): number[] { const { x, z } = middleOf(piece), i = Math.floor(x / M), j = Math.floor(z / M); return [-1, 0, 1].flatMap((dj) => [-1, 0, 1].map((di) => cellOf(i + di, j + dj))) }
+/** Each thing he has pointed at, in his order. */
+function stopsOf(a: Area, past: readonly number[], met: readonly number[]): OwnDayView['stops'] {
+  return past.flatMap((id): OwnDayView['stops'][number][] => {
+    const pen = penById(a.site, id), ride = rideById(a.site, id), piece = a.site.decor?.find((d) => d.id === -id)
+    const name = pen ? `${pen.name}’s rail` : ride?.name ?? (piece && CALLED(piece))
+    return name === undefined ? [] : [{ id, name, is: met.includes(id) ? 'past' : (pen ? [penEnds(pen).front] : piece ? round(piece) : ride!.stops.map((s) => s.door)).some((c) => c >= 0 && isPath(a.site.kind[c]!)) ? 'far' : 'cut' }]
+  })
+}
 const beast = (area: HeartId, p: Living): Beast => { const coat = p.coat ?? bornCoat(p.genes); return { area, pen: p.id, name: p.name, species: p.species, ...(coat ? { coat } : {}), ...(p.genes ? { genes: p.genes } : {}) } }
 /** How much of him is in one of them. */
 const much = (isle: Isle, a: Area, p: FbPen): number =>
@@ -80,6 +107,7 @@ export function ownDayView(isle: Isle, tick: number, picked: OwnDayAsked | null)
   const asked: OwnDayAsked = { ...base, who: { area: whom.area, pen: whom.pen }, walk, sky: base.sky.filter(stands), ride: rides.some((r) => r.id === base.ride) ? base.ride : null, ahead: can.includes(base.ahead) ? base.ahead : can[0] ?? base.ahead }
   const costM = ownDayM(isle, asked), read = readIsle(isle), goers = asked.walk.map((w) => ({ ...beast(w.area, livesAt(isle, w)!), float: w.float, m: goesM(isle, livesAt(isle, w)!.species, w.float) }))
   const more = read.wanted * drawsOn({ walk: goers, sky: asked.sky, water: asked.water, ride: asked.ride })
+  const way = walkWay(site, asked.past), before = way ? hidesWay(site, way.cells) : []
   const inIt = new Set(asked.walk.map((w) => `${w.area}:${w.pen}`)), cost = ownDayM(isle, { walk: [], sky: [], water: [], ride: null }), each = (d: Partial<OwnDayAsked>): number => ownDayM(isle, { walk: [], sky: [], water: [], ride: null, ...d }) - cost
   return {
     asked, who: beast(whom.area, livesAt(isle, whom)!), walk: goers,
@@ -87,7 +115,8 @@ export function ownDayView(isle: Isle, tick: number, picked: OwnDayAsked | null)
     places: asked.sky.map((id) => ({ id, name: penById(site, id)?.name ?? rideById(site, id)!.name })), rides, waters: asked.water.length, areas: isle.areas.map((a) => ({ id: a.id, way: a === area || walkWay(a.site) !== null })),
     days: can.map((ahead) => ({ ahead, day: isle.day + ahead + 1 })), more: Math.round(more),
     costM, moreM: costM - (named?.paidM ?? 0), prices: { foot: (s) => goesM(isle, s, false), sky: each({ sky: [0] }), water: each({ water: [0] }), ride: each({ ride: 0 }) },
-    refused: ownDayRefused(isle, tick, asked), named, same: named !== null && alike(asked, asAsked(named, isle.day)), way: walkWay(site, asked.past)?.cells ?? [],
+    refused: ownDayRefused(isle, tick, asked), named, same: named !== null && alike(asked, asAsked(named, isle.day)), way: way?.cells ?? [],
+    stops: stopsOf(area, asked.past, way?.met ?? []), hides: before.map((h) => ({ what: houseOf(area, h.id), at: middleOfHouse(site, h.id), squares: h.cells.length })),
   }
 }
 
@@ -121,6 +150,7 @@ export function ownDayPicks(v: Pick<OwnDayView, 'asked' | 'who' | 'walk' | 'rest
   }
 }
 const people = (n: number): string => n.toLocaleString('en-US')
+const great = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
 const T = {
   /** The button that opens it, under the clock. */
   button: 'A day of your own',
@@ -132,6 +162,11 @@ const T = {
   where: 'Where',
   hint: { who: 'Click any of yours, here or on the island.', past: 'Click what they shall go past: a pen, a ride, a statue.', sky: 'Click a pen or a ride. Rockets go up over it.', water: 'Click any water. Lanterns go out on it.' },
   tools: { who: 'Who goes', past: 'Past what', sky: 'Rockets', water: 'Lanterns' },
+  /** What a thing he has pointed at does to the way, beside its name and over it on the island. */
+  stop: { past: (name: string): string => `Past ${name}`, far: (name: string): string => `${great(name)}: too far for one walk`, cut: (name: string): string => `${great(name)}: no walk leads there` },
+  /** What stands before the way, on the card; and over it on the island. */
+  hides: (what: string, squares: number): string => `${what} stands before ${squares === 1 ? 'one square' : `${squares} squares`} of the way: nobody sees them there. Point at something else, and they may go another way.`,
+  behind: 'Behind this nobody sees them',
   each: (m: string): string => `${m} each`,
   free: 'free',
   foot: 'On foot',
@@ -162,7 +197,8 @@ export const OWN_DAY_SAYS = {
   today: (d: OwnDay): string => `${d.name}. At a quarter past six ${d.walk.length === 1 ? `${d.walk[0]!.name} goes` : 'they go'} round.${d.words ? ` It says on every wall: “${d.words}”` : ''}`,
   /** Nobody is left to go round, or no way to go. */
   off: (d: OwnDay): string => `Nobody can go round today, so there is no ${d.name}. What was paid for it is yours again.`,
-  over: (d: OwnDay): string => `${people(d.guests ?? 0)} people were here for ${d.name}. The picture hangs in the hotel.`,
+  /** `picture`: one was taken; `wall`: it hangs on the nurse's wall too, where he comes by (D325: "looked for it in both hotels, not there"). The words are the coordinating session's, 2026-12-27. */
+  over: (d: OwnDay, picture = true, wall = false): string => `${people(d.guests ?? 0)} people were here for ${d.name}.${picture ? ` The picture hangs in the hotel${wall ? ', and one on your wall' : ''}.` : ''}`,
 } as const
 /**
  * Those who have written to him and were given what they asked for: they are in the crowd, and as it goes by each says one thing. Whoever never wrote is not there, and nobody
@@ -187,8 +223,10 @@ export function writersThere(isle: Isle, most = 5): readonly { readonly from: st
   const given = inTheHall(isle).map((g) => WROTE[g.kind](calledNow(isle, g))), letters = isle.letter.decided.filter((l) => l.how === 'met').map((l) => ASKED[l.id]).reverse()
   return [...given, ...letters].slice(0, most).map(([from, says]) => ({ from, says }))
 }
+/** Which day a photograph is of: what is written under it begins with this. */
+export const ownDayIs = (d: Pick<OwnDay, 'name' | 'on'>): string => `${d.name}, day ${d.on + 1}.`
 /** Under its photograph. */
-export const ownDayPrint = (d: OwnDay, guests: number): string => `${d.name}, day ${d.on + 1}. ${people(guests)} people, and ${inARow(d.walk.map((w) => w.name))}.${d.words ? ` “${d.words}”` : ''}`
+export const ownDayPrint = (d: OwnDay, guests: number): string => `${ownDayIs(d)} ${people(guests)} people, and ${inARow(d.walk.map((w) => w.name))}.${d.words ? ` “${d.words}”` : ''}`
 /** What stands for it under the clock; null where there is nothing to say and nothing to open. */
 export function ownDayLine(isle: Isle, tick: number): { readonly can: boolean; readonly says: string | null } | null {
   const d = ownDayAhead(isle)

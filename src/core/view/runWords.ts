@@ -289,6 +289,9 @@ export const HAND_SAYS = {
   tooFar: (steps: number, reach: number): string => `Hungry here: ${steps} squares from the keepers, who go ${reach}. The light ground they reach.`,
   /** The gold square, where it would be fed. */
   toGold: (m: number, clear: boolean): string => `Hungry here. On the gold square they feed it${clear ? ', with a clear view' : ''}: $${m.toFixed(1)}M in all.`,
+  /** Where a yard would have to stand for it to be fed just here (yardSpot.ts, D314): marked in blue. */
+  yardHere: (m: number): string => `Another keepers’ yard on the blue ground would feed it here: $${m.toFixed(1)}M.`,
+  yardThere: (m: number): string => `And it would go hungry here, unless a keepers’ yard stood on the blue ground: $${m.toFixed(1)}M.`,
   clear: 'A clear view.',
   /** The red lines on the ground are named with it (stranger I lost about 15 minutes over them; N read them as lane crosses). */
   works: 'Guests would see the works, crossed out in red.',
@@ -565,6 +568,8 @@ export const LOBBY_SAYS = {
   answer: (says: string): string => `“${says}”. They lost, so the zoo still has to close.`,
 } as const
 /** A month passed with one click (R329): the button, while it goes by, and what it brought. */
+/** The row the cards are folded to while something is in his hand (D311): whose they are. */
+export const FOLDED = { who: (from: readonly string[]): string => (from.length > 2 ? `${from[0]!}, and ${from.length - 1} more` : from.join(', and ').replace(/, and (An?|The|Two|Somebody)\b/g, (s) => s.toLowerCase())), when: 'When your hands are free.' } as const
 export const PASS = { button: 'On to next month', brought: (guests: number, month: number): string => `and ${count(guests, 'guest')} in month ${month}` } as const
 
 /** A letter that lies there, not opened (R308): on the strip, and the assistant's words as the first one comes. */

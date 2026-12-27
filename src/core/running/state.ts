@@ -7,6 +7,7 @@
  * the same acts at the same ticks give the same zoo on every machine, so a save is the log (log.ts).
  */
 import type { SpeciesId } from '../../contract/park.ts'
+import type { Today } from './back.ts'
 import type { FirstPage } from './firstPage.ts'
 import type { MoveState } from '../frontback/move.ts'
 import type { GoneTo } from '../frontback/left.ts'
@@ -362,6 +363,8 @@ export interface Run {
   offers: Offers | null
   /** The park as the last act left it. Its cash is that moment's: `cashOf` adds what has come and gone since. */
   park: FbPark
+  /** What he has clicked since this morning, for Z (back.ts); it goes with no save. */
+  did?: Today
   /** $M come in and gone out since the last act. */
   flowM: number
   stage: Stage

@@ -8,6 +8,7 @@ import type { LooksFor } from '../areas/looksFor.ts'
 import type { IsleRun } from '../areas/run.ts'
 import type { Goer, OwnDay } from '../areas/ownDay.ts'
 import type { TownIs } from '../areas/ourTown.ts'
+import type { SeatTold } from '../areas/seatTold.ts'
 import type { StoneAsked } from '../areas/stone.ts'
 import {
   NO_BROOD, type Area, type Bred, type Breed, type Brood, type Clutch, type Courting, type Crate, type Egg, type FirstKey, type Flyer, type Friend, type Given, type Head, type Isle, type Jar, type Kin, type LetterOutcome, type Lookout, type Lost, type Night, type Nursery, type Order, type Party, type PartyOutcome, type Range,
@@ -60,7 +61,7 @@ const kin = thing<Kin>({ who: num, name: str, species, genes, of: orNull(pair(nu
 const order = thing<Order>({ key: num, id: str, whom, wants: whole(asked), gives: maybe(asked) })
 const jar = thing<Jar>({ trait, copy, of: orNull(str) })
 const breed = thing<Breed>({ name: str, species, shows: whole(asked) })
-const looks = thing<LooksFor>({ drawn: bool, letters: bool, coats: list(oneOf(...COPIES.coat)), sizes: list(oneOf('small', 'big')), pairs: list(pair(num, num)), stay: flag })
+const looks = thing<LooksFor>({ drawn: bool, letters: bool, coats: list(oneOf(...COPIES.coat)), sizes: list(oneOf('small', 'big')), pairs: list(pair(num, num)), homes: flag })
 const homes = thing<NonNullable<Bred['homes']>>({ sent: list(thing<Home>({ name: orNull(str), species, to: num, day: num })), n: num, word: num })
 const bred = thing<Bred>({
   looks: maybe(orNull(looks)), seen: maybe(list(str)), homes: maybe(homes),
@@ -91,7 +92,7 @@ const sets = thing<Sets>({ piece: oneOf<Sets['piece']>('ride', ...(Object.keys(S
 const friend = thing<Friend>({ kind: offerKind, nth: num })
 const party = thing<Party>({ friend: maybe(friend), kind: partyKind, nth: num, on: num, by: num, paysM: num, who: whole(num), how: maybe(oneOf('water', 'window', 'rail', 'loop')), sets: maybe(sets), said: maybe(said), ride: maybe(str), way: maybe(oneOf('animal', 'resort', 'built', 'set')), costM: num, fewer: maybe(num), most: maybe(num), yes: flag })
 export const isleShape: Shape<Isle> = thing<Isle>({
-  seed: num, day: num, cashM: num, loanM: num, guests: num, planes: num, most: maybe(num), sat: maybe(num), town: bool, townIs: maybe(thing<TownIs>({ name: maybe(str), roofs: maybe(str), statue: maybe(thing<NonNullable<TownIs['statue']>>({ species, name: str, coat: maybe(str), genes: maybe(genes) })) })), areas: list(area), crates: list(priced(crate, (c) => FB_SPECIES[c.species].priceM), 'animal'), nextCrate: num, gondola: maybe(thing<LineCrate>(lineCrate)), drawings: maybe(list(drawing)), brought: maybe(list(brought)),
+  seed: num, day: num, cashM: num, loanM: num, guests: num, planes: num, most: maybe(num), sat: maybe(num), brought: maybe(list(brought)), seat:maybe(thing<SeatTold>({ since: num, on: maybe(num), said: flag })), town: bool, townIs: maybe(thing<TownIs>({ name: maybe(str), roofs: maybe(str), statue: maybe(thing<NonNullable<TownIs['statue']>>({ species, name: str, coat: maybe(str), genes: maybe(genes) })) })), areas: list(area), crates: list(priced(crate, (c) => FB_SPECIES[c.species].priceM), 'animal'), nextCrate: num, gondola: maybe(thing<LineCrate>(lineCrate)), drawings: maybe(list(drawing)),
   letter: thing<Isle['letter']>({ open: num, by: num, late: bool, waits: flag, decided: list(thing<LetterOutcome>({ id: letter, day: num, how: oneOf('met', 'late', 'missed') })), from: maybe(num), ask: maybe(num), paysM: maybe(num) }),
   ownDays: maybe(list(thing<OwnDay>({
     on: num, hung: num, name: str, words: str, area: heart, who: thing<OwnDay['who']>({ area: heart, pen: num, name: str, species, coat: maybe(str) }), walk: list(thing<Goer>({ area: heart, pen: num, name: str, species, float: bool })),

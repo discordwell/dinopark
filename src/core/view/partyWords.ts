@@ -136,6 +136,14 @@ const about = (p: Party, names: readonly string[]): About => ({ a: names[0] ?? '
 export const PARTY_FROM = (p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend' | 'said'>): string => voiceOf(p).from
 export const PARTY_SAYS = (p: Party, names: readonly string[]): string => voiceOf(p).says(about(p, names))
 export const PARTY_THANKS = (p: Party, names: readonly string[]): string => voiceOf(p).thanks(about(p, names))
+/**
+ * What is only so once it is dark is said at nightfall, and in its place comes what is so now: nine million people had watched Wren go to sleep at a quarter past three, with the clock
+ * standing still (day-3b, D328). Its money comes at once.
+ */
+export const TILL_DUSK = (said: PartyOutcome['said']): string | null => (said === 'great:television' ? 'That will do. We go out live at dusk.' : null)
+/** At the nightfall of a day: who says it then, of those who were served on it. `day`: as the island counts them, from one. */
+export const DUSK_THANKS = (parties: readonly PartyOutcome[], day: number, name: (who: number) => string): readonly { readonly from: string; readonly text: string }[] =>
+  parties.filter((p) => p.how === 'met' && p.day === day && TILL_DUSK(p.said) !== null && p.who.length > 0).map((p) => { const v = saidBy(p.said as Said); return { from: v.from, text: v.thanks({ a: name(p.who[0]!), b: '', day, to: day, most: 0, ride: '' }) } })
 /** Of those who have a rail for a day, how many stand at it. */
 export const PARTY_STANDS = (p: Party): Heads => voiceOf(p).stand ?? { all: 6 }
 /** And of those who have turned up for an animal he gave them once, on the day their letter says that they are here. */
@@ -208,6 +216,11 @@ export const PARTY_HAND = {
 /** With one of the things somebody asks for in the hand: how many there would be with it; and where it does not count, where it would. */
 export const PARTY_COUNTS = (p: Party, has: number): string => (p.sets!.n === 1 ? `${PARTY_FROM(p)} would have it so: +${sum(p.paysM)}` : `For ${low(PARTY_FROM(p))}: ${Math.min(has, p.sets!.n)} of ${p.sets!.n}`)
 export const PARTY_VIOLET = (p: Party): string => `Not for ${low(PARTY_FROM(p))} there: on the violet it counts`
+/** With one in the hand that would not count anywhere he looks now: it is asked for in another part of the island (`where`: "the landing"), or it is of somebody else (D317). */
+export const PARTY_ELSEWHERE = (p: Party, a: string, where: string): string => `For ${low(PARTY_FROM(p))} it has to stand ${p.sets!.at === 'landing' ? 'near the arrivals hall' : `by ${a}’s pen`}, at ${where}`
+export const PARTY_OF_OTHER = (p: Party, a: string): string => `${PARTY_FROM(p)} asked for one of ${a}`
+/** While a loop or a ride is drawn that does not go by yet. */
+export const PARTY_PAST = (from: string, a: string): string => `${from} would have it go past ${a}`
 /** In its row: what is still missing (day-4, D151: "the two stand side by side and nothing happens, do not know what is missing"). `name`: by its number among the kin; `area`: the heart's name. */
 export function PARTY_MISSING(m: Missing, name: (who: number) => string, area: (id: HeartId) => string): string {
   switch (m.what) {

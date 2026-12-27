@@ -115,7 +115,7 @@ const ALIKE = 40
 /** A yes or a no under the hand's lines, where nothing under the pointer is what the click would take. */
 export interface HandAsk { readonly action: string; readonly says: string; readonly main?: boolean }
 /** What stands at the window's top, and at its right: the letter that has just come among them. */
-const TOP = '.run-ask, .run-why', RIGHT = '.run-money, .run-offer, .wantstrip, .run-post .fb-letter, .run-post .run-card'
+const TOP = '.run-ask, .run-why', RIGHT = '.run-money, .run-offer, .run-fold, .wantstrip, .run-post .fb-letter, .run-post .run-card'
 /** A box on the page, in pixels. */
 export interface Box { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }
 /** The middle of the window, in shares of it: no tip of the hand's lies over it. */

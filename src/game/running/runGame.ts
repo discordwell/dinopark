@@ -4,7 +4,7 @@
  * This holds what is in hand, the pause and the speed, and what was clicked; the rules are the core's.
  */
 import { FB_VIEW, TOWER_MARK_COLOUR } from '../../core/data/fbLook.ts'
-import { ICE_AGE, LAND, ROUNDS, TOWER, type PartyId } from '../../core/data/frontBack.ts'
+import { BUILDING_SIDE, ICE_AGE, LAND, ROUNDS, TOWER, type PartyId } from '../../core/data/frontBack.ts'
 import { MOVE_LINES } from '../../core/data/theMove.ts'
 import { RUN_CLOCK, RUN_EVENING, RUN_ROUNDS } from '../../core/data/running.ts'
 import { act, withLanesToCome, type Action, type Refusal } from '../../core/frontback/actions.ts'
@@ -47,10 +47,13 @@ import { PAGE } from '../../core/view/pageWords.ts'
 import { carersAsk, yardOf } from '../../core/running/carers.ts'
 import { CARERS, carerParts } from '../../core/view/carerWords.ts'
 import { needAt } from '../../core/view/needAt.ts'
-import { NOTHING_BACK, NO_NOW, noSays, purseOf } from '../../core/view/noWords.ts'
+import { BACK_STUCK, NOTHING_BACK, NO_NOW, noSays, purseOf } from '../../core/view/noWords.ts'
+import { squareOf } from '../../core/frontback/since.ts'
+import { backNow } from '../../core/running/back.ts'
 import { towerNeed, towerNote } from '../../core/view/towerSays.ts'
 import { NOTHING_SPOKEN, reasonOf, spokenNext } from '../../core/view/voice.ts'
-import { FB_IDLE, fbFrame, heldAction, heldCorner, penClickedThrough, saleSign, screenAdvice, sectionsOpening, shutOf, towerCard, towerTurn, towerWay, type FbFrame, type Held } from '../../core/view/fbView.ts'
+import { FB_IDLE, fbFrame, heldAction, heldCorner, penClickedThrough, saleSign, screenAdvice, sectionsOpening, shutOf, towerCard, towerTurn, towerWay, type FbFrame, type HandFrame, type Held } from '../../core/view/fbView.ts'
+import { yardForHand, type YardSpot } from '../../core/view/yardSpot.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { gardenerSays } from '../../core/view/broughtWords.ts'
 import { cratedBy, cutBy } from '../../core/view/cutSays.ts'
@@ -233,6 +236,8 @@ const PASS_SECONDS = 3
 const FAR_PEOPLE = 8
 /** Seconds the pointer has lain still before the view may go anywhere by itself. */
 const HAND_RESTS = 1.2
+/** And over one place, before it is looked for where a yard would feed it there. */
+const YARD_RESTS = 0.3
 /** Seconds the place of a fence that held is pointed at. */
 const HELD_SEEN = 9
 /** Seconds a line of the assistant's chat stands before the next. */
@@ -339,9 +344,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
     acted = true
     if (action.type === 'pen') pictured = true
-    // What was sold can be had back (D68): on a card that says so, and by the key that takes back what was last laid, whichever of the two was later.
-    if (action.type === 'sell') { saleLast = true; const s = lastSold(run.park); if (s) sold.show(s) }
-    else if (action.type === 'decor' && action.put.length) saleLast = false
+    // What was sold can be had back (D68): on a card that says so, and by the key that takes back whatever he did last.
+    if (action.type === 'sell') { const s = lastSold(run.park); if (s) sold.show(s) }
     // No van comes for one he made nothing of (fetchedNow), and nothing of its pen is left: its keeper stands on that ground (R410). Had back, it is his again.
     const went = action.type === 'sell' ? penById(before, action.id) : undefined
     if (went?.carer !== undefined && !emptyOf(run.park, went.id)) keeperStands.stand(went.carer, went, 'zoo', run.park.day, carerParts(went.carer, went, 'sold', run.tick), { x: (xOf(went.corner) + sideOf(went) / 2) * M, z: (yOf(went.corner) + sideOf(went) / 2) * M, facing: Math.atan2(-SCREEN_UP.x, -SCREEN_UP.z) })
@@ -363,6 +367,14 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // Kept for the night's order of who was cared for (R150); a park that takes no acts any more refuses it, and nobody need hear that.
     if (id !== null && run.park.pens.some((p) => p.id === id)) take({ tick: run.tick, kind: 'act', action: { type: 'look', id } })
   }
+  /** Where another yard would feed what is held just there (view/yardSpot.ts, D314): looked for once the hand has rested, for it takes some tens of milliseconds. */
+  let yardAt: { readonly key: string; readonly since: number } | null = null
+  const yardNow = (park: FbPark, hand: HandFrame): YardSpot | null => {
+    const key = `${JSON.stringify(hand.held)}:${hand.corner}:${hand.turn}`
+    if (yardAt?.key !== key) yardAt = { key, since: clock }
+    return clock - yardAt.since < YARD_RESTS ? null : yardForHand(park, hand)
+  }
+  const yardMarks = (park: FbPark, hand: HandFrame): { readonly cell: number; readonly colour: string; readonly opacity: number }[] => { const y = yardNow(park, hand); return y ? (squareCells(y.corner, BUILDING_SIDE) ?? []).map((cell) => ({ cell, colour: '#1fb6e0', opacity: 0.85 })) : [] }
   /** The pen a gondola has been advised for. */
   let farPen: number | null = null
   /** The ground its station would fit on, while that is being said. */
@@ -370,8 +382,6 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const p = farPen === null ? undefined : penById(run.park, farPen), s = p && screen.reacting() === LINE_FOR_FAR(p.name) ? stationBy(run.park, p.id) : null
     return s ? squareCells(s.post.corner, LINE.side) ?? [] : []
   }
-  /** The last thing he did that can be taken back is a sale, and not something laid. */
-  let saleLast = false
   const unsell = (): void => {
     const s = lastSold(run.park)
     if (!s) return no.say(NOTHING_BACK)
@@ -383,7 +393,18 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
   }
   // A ride that is drawn or open is what he is at: "There is nothing to take back" was said over a tower he had just pulled out of the cable (day-6, D250).
-  const undo = (): void => { if (rides.undo()) return; if (saleLast && lastSold(run.park)) unsell(); else if (!garden.undo()) unsell() }
+  // Else the last thing he did today goes back, and with the next press the one before it (D319).
+  const undo = (): void => {
+    if (rides.undo()) return
+    const next = backNow(run)
+    if (!next || next.type === 'sell') return unsell()
+    const cell = squareOf(next, run.park), at = cell >= 0 ? cellCentre(cell) : null, had = cashOf(run)
+    if (!take({ tick: run.tick, kind: 'back' })) return no.say(BACK_STUCK)
+    acted = true
+    const m = cashOf(run) - had
+    if (at && Math.abs(m) >= 0.05) over_.money(`back:${run.told}:${cell}`, at.x, at.z, m)
+    sound?.play(Math.abs(m) >= 0.05 ? 'ui.cash' : 'ui.pick')
+  }
   /** Anything lifted is the core's pickUp (04 8.4), sent only where it does something. */
   const lift = (): boolean => {
     const out = act({ ...run.park, cashM: cashOf(run) }, { type: 'pickUp' })
@@ -1570,7 +1591,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const speaksOfIt = !spoken.quiet && words === needSays() && need.kind === 'eye' && !screen.speaks() && screen.reacting() === null
     const crossed = free && !held ? crossedOut(park, inspecting, speaksOfIt ? need.pen : null, screen.spoilt()) : []
     crossing = crossed
-    const ahead = free ? lanesAhead() : null, pr = free && held ? frame.hand?.preview : undefined, cuts = pr?.ok ? cutBy(park, pr.after, pr.laid)?.cells ?? [] : []
+    // The lanes to come lie on the ground while they are spoken of, and while an animal is held whose place they decide: else they were brown squares in the grass, and nobody knew of what (day-7, D307).
+    const lanes = free ? lanesAhead() : null, ahead = lanes && (saying?.text === lanes.says || (held !== null && held.kind !== 'stake')) ? lanes : null, pr = free && held ? frame.hand?.preview : undefined, cuts = pr?.ok ? cutBy(park, pr.after, pr.laid)?.cells ?? [] : []
     // With a keepers' yard in hand, how far its keepers walk (D337).
     const yardGround = free && held && frame.hand ? reachOfHeld(park, frame.hand) : null
     const planting = free ? garden.frame(screen.pointer()) : null
@@ -1580,7 +1602,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     drawnLast = {
       park: asTried(park), frame, phase, inspecting, guests: last === null ? seen.guests : [...seen.guests, ...lastRiders(last, track ? car : null)], held: free ? held : null, turn, naming: inspecting === null ? null : naming,
-      running: { panels: [...hud.panels, ...rides.els, threatens.el, sold.el, place.el, leaving.el, paper.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, still: handBusy(), ask: own.button(), keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also: all, walking: moved, marks: free ? [...(threatens.isOpen() && seen_ ? (squareCells(seen_.corner, sideOf(seen_)) ?? []).map((cell) => ({ cell, colour: '#ed4034', opacity: 0.32 })) : []), ...rides.marks(), ...lastDay.way().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.55 })), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(yardGround?.all ?? []).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.4 })), ...(yardGround?.grazers ?? []).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.24 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? []), ...farStation().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.85, through: true as const }))] : [], gain, anyWay: turnsItself(), asked: wordAsked ?? (leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } }) },
+      running: { panels: [...hud.panels, ...rides.els, threatens.el, sold.el, place.el, leaving.el, paper.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, still: handBusy(), ask: own.button(), keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also: all, walking: moved, marks: free ? [...(threatens.isOpen() && seen_ ? (squareCells(seen_.corner, sideOf(seen_)) ?? []).map((cell) => ({ cell, colour: '#ed4034', opacity: 0.32 })) : []), ...rides.marks(), ...lastDay.way().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.55 })), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(yardGround?.all ?? []).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.4 })), ...(yardGround?.grazers ?? []).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.24 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? []), ...(free && frame.hand ? yardMarks(park, frame.hand) : []), ...farStation().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.85, through: true as const }))] : [], gain, anyWay: turnsItself(), asked: wordAsked ?? (leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } }) },
     }
     screen.draw(drawnLast, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
@@ -1599,7 +1621,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       const goldAt = inHand && golden && gold?.fed && gold.corner !== inHand.corner ? [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => screen.screenOf((xOf(gold.corner) + i! * inHand.side) * M, (yOf(gold.corner) + j! * inHand.side) * M)) : []
       const seen = goldAt.flatMap((p) => p ?? [])
       const goldBox = seen.length === 4 ? { x0: Math.min(...seen.map((p) => p.x)), y0: Math.min(...seen.map((p) => p.y)), x1: Math.max(...seen.map((p) => p.x)), y1: Math.max(...seen.map((p) => p.y)) } : null
-      over_.hand(inHand ? handSays(run, park, inHand, turnsItself(), golden) : null, cornerAt(1, 1), cornerAt(1, 0), false, goldBox)
+      over_.hand(inHand ? handSays(run, park, inHand, turnsItself(), golden, yardNow(park, inHand)) : null, cornerAt(1, 1), cornerAt(1, 0), false, goldBox)
     }
     if (free) rides.card((overlay.querySelector('.fb-pal')?.getBoundingClientRect().bottom ?? 60) + 8)
     else rides.card(null)

@@ -3,8 +3,9 @@ import { palette } from '../frontback/view.ts'
 import { act } from '../frontback/actions.ts'
 import { H, TURNS, W, cellOf, plotOnOffer, sideOf, type FbPark } from '../frontback/park.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { animalName, LAND_TAKES } from './fbWords.ts'
+import { animalName, LAND_HUNGRY, LAND_TAKES } from './fbWords.ts'
 import { richOf } from './bestTurn.ts'
+import { hungryThere } from './yardSpot.ts'
 
 let last: { readonly of: FbPark; readonly says: string } | null = null
 /** Which of the animals he can have would find a place that lies on it, at least in part, with what is his beside it; empty where nothing is for sale. */
@@ -22,7 +23,8 @@ export function landSays(park: FbPark): string {
       return false
     }
     const names = (of: readonly SpeciesId[]): string[] => of.map((s) => animalName(s).toLowerCase())
-    says = LAND_TAKES(names(all.filter(takes)), names(all.filter((s) => !takes(s))))
+    const fits = all.filter(takes)
+    says = `${LAND_TAKES(names(fits), names(all.filter((s) => !fits.includes(s))))} ${LAND_HUNGRY(names(hungryThere(park, fits)), fits.length)}`.trim()
   }
   last = { of: rich, says }
   return says

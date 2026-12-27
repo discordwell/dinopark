@@ -12,6 +12,8 @@ import { areaSpec, type HeartId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { lastTrain as lastOfTrains, runFor } from '../../core/frontback/coaster.ts'
 import { penEnds, xOf, yOf } from '../../core/frontback/park.ts'
+import { middleOf as pieceMiddle } from '../../core/frontback/pieces.ts'
+import { rideById } from '../../core/frontback/rides.ts'
 import { pieceUnder } from '../../core/view/gardenView.ts'
 import { RUN_CLOCK } from '../../core/data/running.ts'
 import { ofDay } from '../../core/running/clock.ts'
@@ -66,6 +68,8 @@ export interface OwnDayPage {
   goes(seconds: number): IslandView | null
   /** He has moved the view. */
   letGo(): void
+  /** What stands over the island while the card is open. */
+  signs(): readonly { readonly key: string; readonly text: string; readonly gold: boolean; readonly x: number; readonly z: number }[]
   /** A click on the ground, in the area's metres; true when it was for the day. */
   click(at: { readonly x: number; readonly z: number } | null, cell: number | null): boolean
   frame(frac: number, seconds: number, life: number, poses: Map<string, AnimalPose>, top: number): Walking | null
@@ -116,6 +120,18 @@ export function createOwnDayPage(scene: Scene, overlay: HTMLElement, host: OwnDa
     if (pen) { const { front, back } = penEnds(pen), a = front >= 0 ? front : pen.corner, b = back >= 0 ? back : a; return { x: ((xOf(a) + xOf(b)) / 2 + 0.5) * M, z: ((yOf(a) + yOf(b)) / 2 + 0.5) * M } }
     const at = site && host.seat(id, 0, 0)
     return at ? { x: at.x, z: at.z } : null
+  }
+  /** Over the island while he lays it out: at each thing he has pointed at whether they go past it, and over a house before the way that it is (D320). */
+  const signs = (): { key: string; text: string; gold: boolean; x: number; z: number }[] => {
+    const v = card.view(), site = v && areaOf(host.run().isle, v.asked.area)?.site
+    if (!site || host.active() !== v.asked.area) return []
+    const s = areaSpec(v.asked.area), cell = (c: number): { x: number; z: number } => ({ x: (xOf(c) + 0.5) * M, z: (yOf(c) + 0.5) * M })
+    const over = (id: number): { x: number; z: number } | null => {
+      const piece = id < 0 ? site.decor?.find((d) => d.id === -id) : undefined, pen = site.pens.find((p) => p.id === id), front = pen ? penEnds(pen).front : -1, door = rideById(site, id)?.stops[0]?.door
+      return piece ? pieceMiddle(piece) : pen ? cell(front >= 0 ? front : pen.corner) : door !== undefined && door >= 0 ? cell(door) : null
+    }
+    const sign = (key: string, text: string, gold: boolean, at: { x: number; z: number } | null) => (at ? [{ key, text, gold, x: s.x + at.x, z: s.z + at.z }] : [])
+    return [...v.stops.flatMap((t) => sign(`stop:${t.id}`, OWN_DAY_WORDS.stop[t.is](t.name), t.is === 'past', over(t.id))), ...v.hides.flatMap((h, i) => sign(`hides:${i}`, OWN_DAY_WORDS.behind, false, cell(h.at)))]
   }
   /** What he has pointed at goes into the day, or comes out of it; false where it is nothing of what the card asks for. */
   const pointed = (v: OwnDayView, at: { readonly x: number; readonly z: number } | null, cell: number | null): boolean => {
@@ -172,6 +188,7 @@ export function createOwnDayPage(scene: Scene, overlay: HTMLElement, host: OwnDa
       return { x: next.target.x, z: next.target.z, half: halfHeight(next.step) }
     },
     letGo() { along = null; way = null },
+    signs,
     click(at, cell) {
       const v = card.view()
       if (!v || host.busy()) return false

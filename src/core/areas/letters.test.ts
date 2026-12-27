@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { AGAIN, GREAT, LETTERS, LETTER_ONCE, PARTY, type AgainKey, type GreatKey } from '../data/areas.ts'
-import { CAME_TO_SEE, PARTY_COSTS, PARTY_FROM, PARTY_SAYS, PARTY_SHORT, PARTY_THANKS } from '../view/partyWords.ts'
+import { CAME_TO_SEE, DUSK_THANKS, PARTY_COSTS, PARTY_FROM, PARTY_SAYS, PARTY_SHORT, PARTY_THANKS, TILL_DUSK } from '../view/partyWords.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { areaAct, landIsle } from './acts.ts'
 import { letterDawn, lettersMet } from './day.ts'
@@ -125,6 +125,16 @@ describe('what is asked for instead', () => {
     for (const k of Object.keys(GREAT) as GreatKey[]) says(`great:${k}`, GREAT[k])
     expect(CAME_TO_SEE('again:rail:1')!.heads).toEqual({ all: 41, small: 40 })
     expect(CAME_TO_SEE('rail:1')).toBeNull()
+  })
+
+  // day-3b, 2026-12-27 (D328): "Nine million people watched Wren go to sleep", at a quarter past three with the clock standing still.
+  it('is thanked at nightfall for what is only seen then, once, and for nothing of another day', () => {
+    const on = (day: number, said: Said, how: 'met' | 'missed' = 'met') => ({ kind: 'sets' as const, day, how, who: [7], said })
+    expect(TILL_DUSK('great:television')).toMatch(/dusk/)
+    expect(TILL_DUSK('great:airline')).toBeNull()
+    expect(DUSK_THANKS([on(8, 'great:television'), on(9, 'great:airline')], 9, () => 'WREN')).toEqual([])
+    expect(DUSK_THANKS([on(9, 'great:television', 'missed')], 9, () => 'WREN')).toEqual([])
+    expect(DUSK_THANKS([on(9, 'great:airline'), on(9, 'great:television')], 9, () => 'WREN')).toEqual([{ from: 'The television people', text: 'Nine million people watched WREN go to sleep. Nobody changed the channel.' }])
   })
 })
 

@@ -5,6 +5,9 @@
  */
 import type { SoundName } from '../../contract/view.ts'
 import { tryAct } from '../../core/areas/acts.ts'
+import { seenSo, standing } from '../../core/areas/parties.ts'
+import { ridePast } from '../../core/areas/setBy.ts'
+import { PARTY_FROM, PARTY_HAND, PARTY_PAST } from '../../core/view/partyWords.ts'
 import { readIsle } from '../../core/areas/reading.ts'
 import { rideGives, rideStands } from '../../core/areas/rideHere.ts'
 import { lent } from '../../core/areas/site.ts'
@@ -81,7 +84,10 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
         if (!t.ok) return { guests: 0, loses: [], no: isleNo(host.isle(), { do: 'site', area: id, action }, t.refusal) }
         const stars = new Map(t.before.areas.find((a) => a.area.id === id)!.site.pens.map((p) => [p.pen.id, p.stars]))
         const id_ = 'id' in action && action.id !== null ? action.id : areaOf(host.isle(), id)!.site.nextId, g = rideGives(t, id, id_), row = (icon: HandRow['icon'], text: string, bad = false): HandRow => ({ icon, text, bad })
-        const says = [...(g.shy ? [row(null, `${SAY.ride.shy[g.shy]}.`, true)] : []), ...(g.held ? [row(null, `${g.held === 'beds' ? SAY.noRooms : SAY.noSeats}.`, true)] : []), ...(g.roomsM >= 0.05 ? [row('view', `${SAY.ride.windows(g.rooms, g.roomsM)}.`)] : []), ...(g.far >= 1 ? [row(null, `${SAY.ride.far(g.far, areaSpec(id).name)}.`)] : [])]
+        // Somebody waits for a ride past one of his (D317): whether this one is it.
+        const p = host.isle().party, asked = p?.sets?.piece === 'ride' && !seenSo(host.isle(), p) ? standing(host.isle(), p.who[0]!) : null
+        const past = p && asked?.area.id === id ? [row(null, `${ridePast(areaOf(t.isle, id)!, asked.pen.id, host.isle().day, true) ? PARTY_HAND.does(PARTY_FROM(p)) : PARTY_PAST(PARTY_FROM(p), asked.pen.name)}.`)] : []
+        const says = [...past, ...(g.shy ? [row(null, `${SAY.ride.shy[g.shy]}.`, true)] : []), ...(g.held ? [row(null, `${g.held === 'beds' ? SAY.noRooms : SAY.noSeats}.`, true)] : []), ...(g.roomsM >= 0.05 ? [row('view', `${SAY.ride.windows(g.rooms, g.roomsM)}.`)] : []), ...(g.far >= 1 ? [row(null, `${SAY.ride.far(g.far, areaSpec(id).name)}.`)] : [])]
         const site = areaOf(host.isle(), id)!.site
         return { guests: g.guests, says, cuts: cutBy(site, areaOf(t.isle, id)!.site, t.laid), loses: t.after.areas.find((a) => a.area.id === id)!.site.pens.filter((p) => p.stars < (stars.get(p.pen.id) ?? 0)).map((p) => p.pen.name) }
       },
