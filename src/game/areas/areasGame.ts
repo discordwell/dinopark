@@ -1454,7 +1454,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** What comes of one of his let loose on a range, said before he does it (R425): it stays who it is; and one that hunts takes so many of the herd a night. */
   const letsLoose = (area: Area, r: Range, after: Isle, { name, species }: Pick<Crate, 'name' | 'species'>): string[] => {
     const herd = r.prey ? ANIMAL_PLURAL[r.prey.kind] ?? r.prey.kind : '', land = rangeLand(area, groundOf(area, r.id)!.cells), now = areaOf(after, area.id)!.ranges.find((q) => q.id === r.id)!
-    if (!isHunterKind(species)) return [`<span class="good">${esc(r.prey && r.prey.kind !== species ? SAY.foundsAmong(name, herd) : SAY.founds(name, (r.founders?.length ?? 0) > 0))}</span>`]
+    if (!isHunterKind(species)) return [`<span class="good">${esc(r.prey && r.prey.kind !== species ? SAY.foundsAmong(name, herd) : SAY.founds(name, !r.prey ? 'none' : r.founders?.length ? 'second' : 'first'))}</span>`]
     const eats = rangeNight(now, land).eaten - rangeNight(r, land).eaten
     return [`<span class="good">${esc(SAY.foundsHunter(name))}</span>`, ...(eats > 0 ? [`<span class="bad">${esc(SAY.huntsThere(name, herd, eats))}</span>`] : [])]
   }

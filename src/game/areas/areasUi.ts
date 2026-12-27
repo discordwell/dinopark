@@ -243,7 +243,9 @@ const CSS = `
 .isle-foot .net{font-size:13px;width:100%}.isle-foot .net.good{color:#007b4f}.isle-foot .net.bad{color:#b3261e}
 .isle-foot .loan{display:flex;align-items:center;gap:4px;font-size:12.5px}.isle-foot .loan span{flex:1}.isle-foot .loan button{padding:1px 9px;font-weight:800}
 /* The page's own .card (index.html) stands in the middle of the window by a transform: here a card stands beside its thing. */
-.ar .card{transform:none;width:246px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:4}
+.ar .card{transform:none;box-sizing:border-box;overflow-y:auto;scrollbar-width:thin;width:270px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:4}
+.ar .card>*{flex-shrink:0}
+.ar .card .crates{grid-template-columns:repeat(3,1fr)}.ar .card .crates .tile{min-height:30px;padding:2px}.ar .card .crates .tile .ic{width:22px;height:22px}
 .ar .card .h{display:flex;align-items:center;gap:8px}
 .ar .card .h .ic{width:36px;height:36px;flex:none}
 .ar .card .h b{flex:1;font:700 16px Georgia,serif}
@@ -799,6 +801,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     card.style.left = px(left)
     // Clear of the calendar, which hangs from the middle of the window's top (running/hud.ts).
     const highest = (Math.abs(left + 123 * words() - innerWidth / 2) < (293 + 130) * words() ? 172 : 66) * words()
+    // With many names on a range it is longer than the window: it scrolls.
+    card.style.maxHeight = px(innerHeight - highest - 10)
     card.style.top = px(Math.max(highest, Math.min(innerHeight - tall(card) - 10, p.y - 30)))
   }
 

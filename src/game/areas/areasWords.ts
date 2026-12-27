@@ -87,7 +87,7 @@ export const ANIMAL_NOTE = {
 export const LOOSE_SAYS = {
   does: { walks: 'Out for a walk', runs: 'Running', eats: 'Grazing', looks: 'Looking about' },
   where: (jeeps: boolean, others: number): string => `Runs free on the ${jeeps ? 'jeep range' : 'range'}${others > 1 ? `, with ${others} others` : others === 1 ? ', with one other' : ''}.`,
-  seen: (guests: number): string => (guests > 0 ? `${guests} ${guests === 1 ? 'guest comes' : 'guests come'} to look over that fence each day.` : 'Nobody comes by that range yet.'),
+  seen: (guests: number, jeeps: boolean): string => (guests > 0 ? `${guests} ${guests === 1 ? 'guest' : 'guests'} a day ${jeeps ? (guests === 1 ? 'drives by it in a jeep' : 'drive by it in the jeeps') : guests === 1 ? 'looks over that fence' : 'look over that fence'}.` : jeeps ? 'No jeep has driven by it yet.' : 'Nobody comes by that range yet.'),
   led: 'The herd takes after it.',
 } as const
 
@@ -489,7 +489,7 @@ export const SAY = {
   /** R425: of one let loose before whoever ran on a range kept its name; its keeper's, once. The coordinating session's own line, 2026-12-27 (named-brief.md). */
   back: (name: string): string => `${name} has been asking for you.`,
   /** R425: true of it, and all of it. The line before this one was read as a kindness, and cost somebody five animals (day-7, 2026-12-27). */
-  founds: (name: string, second: boolean): string => `Let ${name} run free here. It stays ${name}, and the herd takes after ${second ? 'them both' : 'it'}.`,
+  founds: (name: string, herd: 'none' | 'first' | 'second'): string => `Let ${name} run free here. It stays ${name}, and ${herd === 'none' ? 'a herd you buy here takes after it' : `the herd takes after ${herd === 'second' ? 'them both' : 'it'}`}.`,
   /** Under it: nothing is done that cannot be undone. */
   foundsHome: 'You can fetch it home from its card.',
   /** Among a herd of another kind; and one that hunts, with what it does there: `n` of them a night. */
