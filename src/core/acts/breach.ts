@@ -780,20 +780,20 @@ function fireRay(
   // 05 rule 8: the big one is shot as an animal is, its body as wide as its kind's.
   // R135 (1): its body up and down as well as across, as its kind is drawn.
   const bigT = level.bigOne === undefined ? null : level.heights === undefined ? shotMeets(player, bigOneBody(level.bigOne, big), big.at, best?.t ?? wall) : (met(drawnBigOne(level, b), best?.t ?? wall)?.t ?? null)
-  /** Where it ended `metres` along the ground, and in what, for the eye and the ear; the leaves it went through on the way. */
-  const ends = (metres: number, met: boolean): { ends?: RoundEnds } => {
+  /** Where it ended `metres` along the ground, and in what or in whom, for the eye and the ear; the leaves it went through on the way. */
+  const ends = (metres: number, of: ActorId | 'headline' | null): { ends?: RoundEnds } => {
     if (stop === null) return {}
     const over = { x: eye.x + dir.x * metres, z: eye.z + dir.z * metres }, y = eye.y + slope * metres
     // The line is felt along in steps: where it went into the ground is on it, and not under it.
-    const at: Spot = { ...over, y: !met && stop.by === 'ground' ? Math.max(y, groundAt(level, over)) : y }
+    const at: Spot = { ...over, y: of === null && stop.by === 'ground' ? Math.max(y, groundAt(level, over)) : y }
     const through = leavesOnTheWay(level, eye, dir, slope, metres)
-    return { ends: { from: eye, at, in: met ? null : roundIn(level, stop, at), ...(through === null ? {} : { leaves: through }) } }
+    return { ends: { from: eye, at, ...(of === null ? { in: roundIn(level, stop, at) } : { in: null, of }), ...(through === null ? {} : { leaves: through }) } }
   }
-  if (sure !== undefined && (bigT === null || distance(player.at, sure.at) < bigT)) return { to: sure.at, hit: sure.id, bigOne: false, ...ends(distance(player.at, sure.at), true) }
-  if (bigT !== null) return { to: add(player.at, scale(dir, bigT)), hit: null, bigOne: true, ...ends(bigT, true) }
+  if (sure !== undefined && (bigT === null || distance(player.at, sure.at) < bigT)) return { to: sure.at, hit: sure.id, bigOne: false, ...ends(distance(player.at, sure.at), sure.id) }
+  if (bigT !== null) return { to: add(player.at, scale(dir, bigT)), hit: null, bigOne: true, ...ends(bigT, 'headline') }
   // R423: a round in the tail or a foot of one it would have felled.
   const part = GRAZE.on && best !== null && best.part !== 'trunk' && actors[best.id]!.rounds > 0 ? { part: best.part } : {}
-  return { to: add(player.at, scale(dir, best?.t ?? wall)), hit: best?.id ?? null, ...part, bigOne: false, ...ends(best?.t ?? wall, best !== null) }
+  return { to: add(player.at, scale(dir, best?.t ?? wall)), hit: best?.id ?? null, ...part, bigOne: false, ...ends(best?.t ?? wall, best?.id ?? null) }
 }
 
 /** The yaw that faces from `from` to `to` (as `PlayerState.yaw`: 0 faces -z). */

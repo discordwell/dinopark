@@ -910,8 +910,8 @@ export interface CompanionSignal {
 /** Things that happened during one tick, for sound, effects and the HUD. Not stored in state. */
 /** What a round goes into where it ends. */
 export type RoundIn = 'earth' | 'water' | 'stone' | 'wood' | 'metal'
-/** 2026-12-24 (playtest far-2: three rounds and "no sign why"): a round's way in the world, `from` the eye to `at`; `in` null where it met a body or flew out of its range. */
-export interface RoundEnds { readonly from: Vec3; readonly at: Vec3; readonly in: RoundIn | null; readonly leaves?: Vec3 }
+/** 2026-12-24 (playtest far-2: three rounds and "no sign why"): a round's way in the world, `from` the eye to `at`; `in` null where it met a body or flew out of its range; `of` (R423): whose body. */
+export interface RoundEnds { readonly from: Vec3; readonly at: Vec3; readonly in: RoundIn | null; readonly leaves?: Vec3; readonly of?: ActorId | 'headline' }
 
 export type BreachEvent =
   /** `bigOne`: the round hit the big one (05 rule 8); `hit` is then null. */

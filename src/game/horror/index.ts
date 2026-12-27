@@ -16,6 +16,7 @@ import * as T from 'three'
 import { animalGaze, coatInk, setCoat, type Coat } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
+import type { RoundEnds } from '../../contract/breach.ts'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { coatParts } from '../../core/data/coatMix.ts'
 import { bornScale, cutKey } from '../../core/data/genes.ts'
@@ -27,8 +28,9 @@ import { SPECIES } from '../../core/data/species.ts'
 import { createBlood } from './blood.ts'
 import { beastBones, carriedFor, cutBeast, poseBeast, type Beast, type BeastPuppet, type Carried } from './beast.ts'
 import { HORNED, LONGNECK, PLATED } from './beasts.ts'
-import { BONE, BONES, cutBody, ringAt, type Body, type Build } from './body.ts'
+import { BONE, BONES, cutBody, type Body, type Build } from './body.ts'
 import { bull, seized } from './bull.ts'
+import { entryOf, type Entry } from './entry.ts'
 import { createEyes, type EyePair } from './eyes.ts'
 import { hide, wear, type HideUniforms } from './hide.ts'
 import type { HorrorLook, MakeHorror } from './look.ts'
@@ -54,6 +56,8 @@ const KIND: Readonly<Record<string, SpeciesId | undefined>> = Object.fromEntries
 const FOG_METRES = 26
 /** The flock stops feeding and looks at you from this near; it runs when the rules say. */
 const NOTICES_METRES = 15
+/** How large the dark place is where a round went in: metres on a hunter with hips at 0.88, and a share of a large one's hips' height. */
+const WOUND = { hunter: 0.075, large: 0.085 } as const
 /** The clips a scene stages against somebody, whose reach is the day's animal's. */
 const TOUCHING = /^(save|struggle|seize)/
 /** Where the raptor waits on the control room's desk: metres up, toward you, along it, and its body's turn from facing you. */
@@ -115,6 +119,12 @@ export const makeHorror: MakeHorror = (stage) => {
   const met = new Set<string>()
   /** The rounds already shown: a frame drawn twice shows each once. */
   const flown = new WeakSet<object>()
+  /** R423: by which line a round came to each animal it has just met, till that is drawn. */
+  const lines = new Map<string, Pick<RoundEnds, 'from' | 'at'>>()
+  /** The dark place on a skull, which has a skin of its own: a flat bead, a metre across. */
+  const spot = new T.IcosahedronGeometry(1, 1).scale(1, 1, 0.7)
+  spot.setAttribute('flesh', new T.Float32BufferAttribute(Array.from({ length: spot.attributes.position!.count }, () => [0.075, 0.012, 0.01, 0.55]).flat(), 4))
+  spot.setAttribute('mark', new T.Float32BufferAttribute(Array.from({ length: spot.attributes.position!.count }, () => 0), 1))
   const dripped = new Map<string, T.Vector3>()
   let pairs: EyePair[] = []
   let view: FirstPersonView | null = null
@@ -225,28 +235,36 @@ export const makeHorror: MakeHorror = (stage) => {
   }
   const [dress, clothe, bleed] = [dressed(press.stock), dressed(cloth), dressed(spilt)]
 
-  /** A round's place on the hide, from where you stood when it met it, and what falls from it. */
-  const wound = (e: EntityView, instance: AssetInstance, k: number, hip: number, beast: Beast | undefined): void => {
-    const list = wounds.get(e.key) ?? []
-    wounds.set(e.key, list)
-    const seed = seedOf(`${e.key}${hitAt.size}${list.length}`)
-    const to = p.copy(camera.position).applyMatrix4(inverse.copy(instance.root.matrixWorld).invert())
-    const flank = Math.abs(to.x) > 0.45 * Math.abs(to.z)
-    const side = Math.sign(to.x) || 1
-    const z = flank ? (0.12 + 0.44 * seed) * k : to.z > 0 ? 0.62 * k : -0.24 * k
-    const at = new T.Vector4(side * (flank ? 0.14 : 0.06) * k, (-0.1 + 0.16 * seed) * k, z, (0.075 + 0.02 * seed) * k)
-    if (beast) {
-      // On a flank as broad as a door it is a small dark place, where it went in.
-      const [, y, w] = ringAt(beast.spine, beast.at[beast.tail]! + 1 + 2 * seed)
-      at.set(side * w * 0.92, y - 0.3 * w * (seed - 0.3), 0.1 * hip + (seed - 0.5) * 0.7 * hip, 0.085 * hip)
+  /** It gives on the side a round has met it from. */
+  const jolted = (e: EntityView, instance: AssetInstance): void => {
+    const to = p.copy(camera.position).applyMatrix4(inverse.copy(instance.root.matrixWorld).invert()), h = held.get(e.key) ?? grazers.get(e.key)?.held
+    if (h) h.hit = { at: now, side: Math.sign(to.x) || 1 }
+  }
+  /**
+   * R423: where the round went in, on the skin as this frame has it, dust and dark fly off it, and the dark stays there: on its hide, or on the skull that is set on it. (Until then a place was thought of for it on the
+   * flank he saw, whichever part of it he had shot: "the sights were NOT on it", far-11.) `radius`: how large it is on that hide, metres.
+   */
+  const wound = (key: string, mesh: T.SkinnedMesh, skull: T.Mesh | null, radius: number, floor: number): void => {
+    const line = lines.get(key)
+    if (!line) return
+    lines.delete(key)
+    const seed = seedOf(`${key}${line.at.x}`), from = new T.Vector3(line.from.x, line.from.y, line.from.z), way = new T.Vector3(line.at.x, line.at.y, line.at.z).sub(from).normalize()
+    const hide_ = entryOf(mesh, from, way), head = skull && skull.visible ? entryOf(skull, from, way) : null, near = (m: Entry): number => new T.Vector3().subVectors(m.at, from).addScaledVector(way, -m.metres).length()
+    // On the skull where the line meets that first, or goes nearer by it.
+    const onSkull = head !== null && (near(head) < 1e-3 ? near(hide_) > 1e-3 || head.metres < hide_.metres : near(head) < near(hide_)), { at, cut } = onSkull ? head : hide_
+    if (onSkull) {
+      const mark = new T.Mesh(spot, stainHide.material)
+      mark.position.copy(cut)
+      mark.scale.setScalar(0.022 / Math.max(1e-6, skull!.matrixWorld.getMaxScaleOnAxis()))
+      skull!.add(mark)
+    } else {
+      const list = wounds.get(key) ?? [], place = new T.Vector4(cut.x, cut.y, cut.z, radius)
+      wounds.set(key, list)
+      if (list.length < 3) list.push(place)
+      else list[2] = place
     }
-    if (list.length < 3) list.push(at)
-    else list[2] = at
-    const h = held.get(e.key) ?? grazers.get(e.key)?.held
-    if (h) h.hit = { at: now, side }
-    const from = new T.Vector3(at.x, at.y + hip, at.z).applyMatrix4(instance.root.matrixWorld)
-    const away = from.clone().sub(camera.position).setY(0).normalize()
-    blood.burst(from, away, instance.root.position.y, seed, now)
+    strikes.off(at, camera.position, way, seed, now)
+    blood.burst(at, way.clone().setY(0).normalize(), floor, seed, now)
   }
 
   const look: HorrorLook = {
@@ -260,6 +278,7 @@ export const makeHorror: MakeHorror = (stage) => {
       for (const key of met) if (!struck.has(key)) met.delete(key)
       for (const [i, ends] of (v.flights ?? []).entries()) if (!flown.has(ends)) {
         flown.add(ends)
+        if (ends.of !== undefined) lines.set(ends.of === 'headline' ? ends.of : `actor:${ends.of}`, ends)
         strikes.flown(ends, seedOf(`${ends.at.x}|${ends.at.z}|${i}`), seconds, v.rain, v.hands?.raised ?? 0)
       }
       pairs = []
@@ -284,8 +303,12 @@ export const makeHorror: MakeHorror = (stage) => {
         met.add(e.key)
         hitAt.set(e.key, now)
         r.updateMatrixWorld(true)
-        wound(e, instance, hip / 0.88, hip, beast)
+        jolted(e, instance)
+        // A night that does not say where its rounds go: at its middle.
+        if (!lines.has(e.key)) lines.set(e.key, { from: camera.position.clone(), at: r.position.clone().setY(r.position.y + hip * e.scale) })
       }
+      // Out in the fog it is not drawn, and no more is what flies off it.
+      if (!seen) lines.delete(e.key)
       if (build) {
         // The opening's small one hangs in the large one's jaws by the day's own rig.
         const caught = e.key === 'opening:small' && view?.opening?.bite
@@ -303,6 +326,13 @@ export const makeHorror: MakeHorror = (stage) => {
           if (e.over?.foot) footDown(instance, e.over.foot)
         }
         r.traverseVisible(dress)
+        const line = lines.get(e.key)
+        if (line) {
+          lines.delete(e.key)
+          const at = new T.Vector3(line.at.x, line.at.y, line.at.z), way = at.clone().sub(p.set(line.from.x, line.from.y, line.from.z)).normalize(), seed = seedOf(`${e.key}${line.at.x}`)
+          strikes.off(at, camera.position, way, seed, now)
+          blood.burst(at, way.setY(0).normalize(), r.position.y, seed, now)
+        }
       }
       // R402: by lightning, from over the high land, each throws its shadow however far off it is.
       if (seen && metres < (thrown !== null ? 150 : 16) && r.position.y - weather.ground.height(r.position.x, r.position.z) < 0.4 && e.scale > 0) weather.shade(build ? under : r, width * e.scale, length * e.scale * 0.52, thrown === null ? undefined : { half: Math.min(9, assetSpec(e.asset).size[1] * e.scale * BOLT.long), way: thrown })
@@ -336,6 +366,7 @@ export const makeHorror: MakeHorror = (stage) => {
       blood.dispose()
       strikes.dispose()
       stainHide.material.dispose()
+      spot.dispose()
       press.stock.dispose()
       cloth.dispose()
       spilt.dispose()
@@ -391,8 +422,6 @@ export const makeHorror: MakeHorror = (stage) => {
     d.mesh.matrix.copy(frame.matrixWorld)
     d.mesh.matrixWorld.copy(frame.matrixWorld)
     d.mesh.visible = true
-    const marks = wounds.get(e.key)
-    d.own.wounds.value.forEach((w, i) => (marks?.[i] ? w.copy(marks[i]!) : w.set(0, 0, 0, 0)))
     dye(e.key, d.own, build.mark.ink)
     if (d.head) setCoat({ root: d.head }, worn(e.key))
     headAt.multiplyMatrices(frame.matrixWorld, d.bones[BONE.head]!.matrixWorld)
@@ -404,6 +433,12 @@ export const makeHorror: MakeHorror = (stage) => {
       d.head.matrixWorldNeedsUpdate = true
       d.jaw.rotation.x = 0.004 + h.gape
     }
+    if (lines.has(e.key)) {
+      d.head?.updateMatrixWorld(true)
+      wound(e.key, d.mesh, d.head, WOUND.hunter * (build.hip / 0.88), r.position.y)
+    }
+    const marks = wounds.get(e.key)
+    d.own.wounds.value.forEach((w, i) => (marks?.[i] ? w.copy(marks[i]!) : w.set(0, 0, 0, 0)))
     if (!build.gentle && e.clip !== 'death' && e.clip !== 'sleep' && e.clip !== 'dartFall') shine(d, h, headAt, frame.position.distanceTo(camera.position))
   }
 
@@ -436,6 +471,8 @@ export const makeHorror: MakeHorror = (stage) => {
     g.mesh.matrix.copy(frame.matrixWorld)
     g.mesh.matrixWorld.copy(frame.matrixWorld)
     g.mesh.visible = true
+    // On a flank as broad as a door it is a small dark place, where it went in.
+    if (lines.has(e.key)) wound(e.key, g.mesh, null, WOUND.large * build.hip, r.position.y)
     const marks = wounds.get(e.key)
     g.own.wounds.value.forEach((w, i) => (marks?.[i] ? w.copy(marks[i]!) : w.set(0, 0, 0, 0)))
     dye(e.key, g.own, build.markInk)
