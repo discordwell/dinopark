@@ -128,7 +128,7 @@ function lends(kind: string, { copy, donor }: Missing, species: SpeciesId): stri
   const other = animalName(donor.species).toLowerCase(), [a, b] = donor.have
   return a && b ? `For ${what}: ${a} with ${b}, one egg in four gives the sample.`
     : a ? `For ${what}: ${a} with another ${other} like it, for its sample.`
-      : `For ${what}: breed a ${other} that shows it all over, for the sample.`
+      : `For ${what}: breed a ${other} that shows it all over.`
 }
 /** The next step toward the animal he wants, in a line; `short`: that step alone, without the one after it. `lab`: the hatchery is ours, and the laboratory in it. */
 export function stepSays(s: Step, species: SpeciesId, lab: boolean, short = false): string {
@@ -190,7 +190,7 @@ export const DAYS_LEFT = (days: number, was: Longer | null): string => {
 export const WISH_SAYS = {
   asks: 'What animal would you want?',
   begins: (name: string): string => `${name} begins here`,
-  nest: (m: string): string => `It begins at the hatchery, or in a nursery of our own for ${m}.`,
+  nest: (m: string): string => `It begins at the hatchery, or in a nursery for ${m}.`,
 } as const
 
 /** Of the animals for sale (day-4, D146: taller horns were there on the one day he was too poor for them, and nothing had said that it was one day). */
@@ -221,23 +221,23 @@ export const SAY_BREED = {
   /** Two of a kind stand in sight of each other, and there is nowhere for an egg. */
   nursery: (a: string, b: string): string => `${a} and ${b} see each other: a nursery here brings eggs.`,
   /** The same two, and a hunter that looks at one of them (R310): what stops them, and the way out. */
-  watched: (a: string, b: string, hunter: string, seen: string): string => `${hunter} sees ${seen}: with a hedge between them ${a} and ${b} would lay.`,
+  watched: (a: string, b: string, hunter: string, seen: string): string => `${hunter} sees ${seen}: with a hedge between, ${a} and ${b} would lay.`,
   /** Two of a kind and a nursery, and a house or a wood between the two. */
   apart: (a: string, b: string): string => `${a} and ${b} cannot see each other: move one, for eggs.`,
-  noPair: 'Two of a kind that see each other, near a nursery, lay eggs.',
+  noPair: 'Two of a kind that see each other near a nursery lay.',
   /** The first clutch: they differ in size alone. */
-  first: (a: string, b: string): string => `${a} and ${b} have laid: choose one of three eggs at the lamp.`,
+  first: (a: string, b: string): string => `${a} and ${b} laid three eggs: choose one at the lamp.`,
   /** The rule, once, when the first marking shows (11 section 4). */
-  rule: 'Breed two with this tail: one egg in four is marked all over.',
+  rule: 'Breed two with this tail: one egg in four shows it all.',
   /** After the first one kept: the page of the animal he wants. */
   want: 'Draw the animal you want, and I say whom to breed.',
   hatched: (name: string, looks: string): string => `${name} has hatched: ${looks.charAt(0).toLowerCase()}${looks.slice(1)}.`,
   /** A trait nobody had named till now, as it shows in one of the shells: said once of each. */
   met: (species: SpeciesId, t: Trait, c: Copy): string => t === 'crown' ? `One egg has ${copySays(species, c, 1)}, more than either parent.`
-    : t === 'coat' ? `One egg is ${COPY_NAME[c]}: body and back take the colours of the parents.`
+    : t === 'coat' ? `One egg is ${COPY_NAME[c]}: body and back take the parents’ colours.`
       : c === 'fierce' ? 'One egg is fierce: it will draw more and get out more.' : c === 'gentle' ? 'One egg is gentle: it can be ridden, and leaves fences alone.'
         : c === 'deep' ? 'One egg has a deep voice, which is heard far off.' : c === 'high' ? 'One egg has a high voice, which resorts like near them.'
-          : t === 'brood' ? 'One egg has a red throat: it will lay four at a time.'
+          : t === 'brood' ? 'One egg has a red throat, and will lay four at once.'
             : c === 'stout' ? 'One egg is stout: it eats more and sells for more.' : c === 'lean' ? 'One egg is lean: it eats less and sells for less.' : 'One egg has a shining belly: guests come for it at dusk.',
   lamp: { title: (a: string, b: string): string => `${a} and ${b}'s`, keep: 'Keep this one', others: (paid: string, n: number): string => (n === 1 ? `The other goes to another park, for ${paid}.` : `The others go to other parks, ${paid} each.`), twice: 'Two of these may stay.', waits: 'Choose any time today, or I shall.' },
   swap: (name: string): string => `It takes ${name}'s pen and mate, and ${name} goes into a crate.`,
@@ -285,7 +285,7 @@ export function askedSays(species: SpeciesId, wants: readonly Asked[]): string {
 }
 export const WHOM_SAYS = (w: Whom): string => (w === 'any' ? 'Any kind' : w === 'hunter' ? 'A hunter' : w === 'grazer' ? 'A plant-eater' : cap(`a ${animalName(w).toLowerCase()}`))
 export const SAY_ORDER = {
-  first: (from: string): string => `${from} would like to buy an animal: the letter is on the board.`,
+  first: (from: string): string => `${from} would buy an animal: the letter is on the board.`,
   /** One that the animal he has drawn would do for (R373): as it comes, and on the board. */
   like: (from: string, name: string): string => `${from} would buy one like ${name}: the letter is on the board.`,
   drawn: (name: string): string => `${name} will do, or a brother or sister that shows this.`,
@@ -305,18 +305,18 @@ export const SAY_LAB = {
   // Owner's wording, 2026-12-17, kept verbatim (docs/owner-notes.md): what the laboratory says of itself.
   dart: 'What, you thought we could clone dinosaurs with zero idea of what we’re doing? Oh, no no no. They say biology is like throwing darts blindfolded but we know at least something!',
   extra: (what: string): string => `It has ${what} as well.`,
-  far: 'The laboratory is in the hatchery, with a drawer for each of these.',
+  far: 'The laboratory is in the hatchery.',
   /** The hatchery is ours, and an egg is on a lamp. */
   open: 'The laboratory in my hall puts a jar’s colour into an egg.',
   /** Before it is paid for (breeds-2: "$10M for a shining belly: did it work?"). */
-  oneGlow: 'One alone is pale; of two, one egg in four shines at dusk.',
+  oneGlow: 'One alone is pale; of two, one egg in four shines.',
   /** Over the eggs on the lamps, and under one that has had its jar (day-4, D167: it went grey, and nothing said why). */
   one: 'One jar to an egg.', had: 'It has had its jar',
-  noEggs: 'No egg is on a lamp: the next clutch can be written in.',
+  noEggs: 'No egg is on a lamp now.',
   write: (days: number): string => `It lies a day longer: ${days} in all.`,
   done: (days: number): string => `That is written in, and shows ${days === 1 ? 'tomorrow' : `in ${days} days`}.`,
   borrowed: (species: SpeciesId): string => `No ${animalName(species).toLowerCase()} has it by nature, so it costs more.`,
-  twin: (name: string, days: number): string => `Another ${name}, the same to the last scale: ${days} days on the lamp.`,
+  twin: (name: string, days: number): string => `Another ${name}, the same in all: ${days} days on the lamp.`,
   /** Paid for: the pair's next clutch, all of it. */
   nudge: (what: string): string => `Every egg of the next clutch: ${what}.`,
 } as const

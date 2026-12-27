@@ -113,9 +113,9 @@ export const BOWL_MOVE = (name: string): string => `${name} is hungry, and no ya
  * Round twenty-three: no new pen opens a themed tower, and moving one of the park's own does (7 parks of 20 at the
  * investors' letter, round twenty-two); the advisor names the pen to move and the scene it completes.
  */
-export const TOWER_MOVE = (name: string, tag: Tag): string => `Move ${name} by the ${SCENE_NAME[tag]}: three of a kind make a viewing tower.`
+export const TOWER_MOVE = (name: string, tag: Tag): string => `Move ${name} by the ${SCENE_NAME[tag]}: three make a viewing tower.`
 /** The same where the move is a turn where it stands: its platform to the side that sees the other two. */
-export const TOWER_TURN = (name: string, tag: Tag): string => `Turn ${name} to the ${SCENE_NAME[tag]}: three of a kind make a viewing tower.`
+export const TOWER_TURN = (name: string, tag: Tag): string => `Turn ${name} to the ${SCENE_NAME[tag]}: three make a viewing tower.`
 /** Where s.11's armoury is made, said after the section. */
 export const ARMOURY_WHERE = 'Click a station to certify it.'
 
@@ -133,7 +133,7 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
   // Core (13:59Z): where the animal completes a scene, the advisor names the scene.
   animal: (n) => (n.kind !== 'animal' ? '' : n.scene
     // R144: the player never reads "scene"; R148: three of a kind in a platform's view let it be upgraded to a tower.
-    ? `A ${speciesName(n.species).toLowerCase()} by the ${SCENE_NAME[n.scene.tag]} makes three of a kind, for a viewing tower.`
+    ? `A ${speciesName(n.species).toLowerCase()} by the ${SCENE_NAME[n.scene.tag]} makes three, for a viewing tower.`
     : `A ${speciesName(n.species).toLowerCase()} would bring more guests.`),
   'no-room': () => 'No room left here: move a pen, or wait for more land.',
   save: () => 'Save up: run a day and the gate pays.',
@@ -257,7 +257,7 @@ export const MENDS_IN = (days: number): string => `Keepers mend it in ${days} ${
 /** The hammer on a pen's board and the number on it, or the crossed boards there, pointed at (day-1 learned what they are after days). `days`: until the keepers mend it; null where the boards hang, since they cannot. */
 export const HAMMER_SAYS = (name: string, days: number | null): string => (days === null
   ? `${name}’s fence is down until a keeper and guests can get there.`
-  : `${name}’s fence is down, and mended in ${days} ${days === 1 ? 'day' : 'days'}, or now on its card.`)
+  : `${name}’s fence is down: ${MENDS_IN(days).replace(/^K/, 'k')}`)
 
 /** Round twenty-one, stranger U: the advisor's word when a pen is mended now: mended, not "is fed" or "view is clear". */
 export const MENDED_NOW = (name: string, stars: number): string => `${name} is mended ${'★'.repeat(stars)}`
@@ -349,7 +349,7 @@ export const LAND_TAKES = (fits: readonly string[], not: readonly string[]): str
 }
 /** Those that would have a place there and nobody to feed them (yardSpot.ts, D314), of so many that have a place; '' for none. */
 export const LAND_HUNGRY = (kinds: readonly string[], of: number): string =>
-  (kinds.length && kinds.length === of ? 'No keeper gets there yet: it wants a keepers’ yard beside it.' : kinds.length ? `It wants a keepers’ yard beside it for ${kinds.length > 1 ? `${kinds.slice(0, -1).map((n) => `a ${n}`).join(', ')} or a ${kinds.at(-1)!}` : `a ${kinds[0]!}`}: it wants another keepers’ yard beside it.` : '')
+  (kinds.length && kinds.length === of ? 'No keeper gets there yet: it wants a keepers’ yard beside it.' : kinds.length ? `It wants another keepers’ yard beside it, for ${kinds.length > 1 ? `${kinds.slice(0, -1).map((n) => `a ${n}`).join(', ')} or a ${kinds.at(-1)!}` : `a ${kinds[0]!}`}.` : '')
 export const LAND_YES = 'Buy it'
 export const LAND_FIRST = 'The land next door is for sale: click its sign.'
 

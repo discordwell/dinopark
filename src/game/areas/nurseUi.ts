@@ -46,7 +46,7 @@ export const SAY_NURSE = {
     }
   },
   /** On a clutch he is not called to: in the list, and under it at the lamp. */
-  quiet: (n: number, when: string): string => `${n} eggs, to look at. They go ${when}`,
+  quiet: (n: number, when: string): string => `${n} eggs to look at, gone ${when}`,
   others: (paid: string): string => `Nothing you look for: unless kept, they sell for ${paid} each.`,
   /** Under an egg nobody has seen the like of. */
   unseen: 'Nobody has seen one',

@@ -581,7 +581,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
 
   const rideRows = (a: AreaReading): string => {
     const r = a.ride!
-    return `<div class="sub">${Math.round(Math.min(r.wanted, r.saddles))} riders a day</div><div>${Math.round(r.wanted)} want to ride, and ${r.saddled.length} ${r.saddled.length === 1 ? 'animal carries' : 'animals carry'} ${r.saddles}.</div><div class="dim">Passes ${r.sights.length ? r.sights.map((s) => SIGHT_NAME[s.sight]).join(', ') : 'nothing'}${r.crossings ? `, crossed ${r.crossings} times` : ''}.</div>`
+    return `<div class="sub">${Math.round(Math.min(r.wanted, r.saddles))} riders a day</div><div>${Math.round(r.wanted)} want to ride; ${r.saddled.length} ${r.saddled.length === 1 ? 'animal carries' : 'animals carry'} ${r.saddles}.</div><div class="dim">Passes ${r.sights.length ? r.sights.map((s) => SIGHT_NAME[s.sight]).join(', ') : 'nothing'}${r.crossings ? `, crossed ${r.crossings} times` : ''}.</div>`
   }
 
   const drawAcct = (m: UiModel): void => {
@@ -837,7 +837,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         if (b) {
           place((b.corner % 30) + 2, Math.floor(b.corner / 30))
           const name = b.kind === 'control' ? 'Command center' : b.kind === 'lab' ? 'Keeper yard' : b.kind === 'visitorCenter' ? 'Arrivals' : PART_NAME[b.kind as keyof typeof PART_NAME] ?? b.kind
-          html = `<div class="h"><b>${esc(name)}</b>${x}</div>` + (b.kind === 'station' ? `<div>Its men answer what gets out here, for ${money(HOLD.station)} a day.</div><div class="n">Safety here is ${a.rating} of 10. Guests like it from 3 to 7.</div>` : b.kind === 'lab' || b.kind === 'yard' ? '<div>Feeds the animals its lanes reach.</div>' : b.kind === 'control' ? '<div>Your own desk is in here.</div>' : '') + ((names) => (names.length ? `<div class="men">${names.map((n) => `<span class="face">${detail[n]?.day ?? ''}</span>`).join('')}<b>${esc(worksHere(names, names.filter((n) => m.outMen.includes(n))))}</b></div>` : ''))(menAt(m.isle, a.area.id, b.id)) + (b.kind === 'yard' || b.kind === 'station' ? `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="move" data-id="${i.id}">Move $1M</button>${b.kind === 'station' ? `<button data-a="guardsGo" data-id="${i.id}">${esc(SAY.guardsGo)} +${money(FB_BUILDING.station.priceM * MOVE.sellShare)}</button>` : ''}`}</div>` : '')
+          html = `<div class="h"><b>${esc(name)}</b>${x}</div>` + (b.kind === 'station' ? `<div>Its men catch what gets out, for ${money(HOLD.station)} a day.</div><div class="n">Safety here is ${a.rating} of 10; guests like 3 to 7.</div>` : b.kind === 'lab' || b.kind === 'yard' ? '<div>Feeds the animals its lanes reach.</div>' : b.kind === 'control' ? '<div>Your own desk is in here.</div>' : '') + ((names) => (names.length ? `<div class="men">${names.map((n) => `<span class="face">${detail[n]?.day ?? ''}</span>`).join('')}<b>${esc(worksHere(names, names.filter((n) => m.outMen.includes(n))))}</b></div>` : ''))(menAt(m.isle, a.area.id, b.id)) + (b.kind === 'yard' || b.kind === 'station' ? `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="move" data-id="${i.id}">Move $1M</button>${b.kind === 'station' ? `<button data-a="guardsGo" data-id="${i.id}">${esc(SAY.guardsGo)} +${money(FB_BUILDING.station.priceM * MOVE.sellShare)}</button>` : ''}`}</div>` : '')
         }
       }
     }

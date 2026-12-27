@@ -21,7 +21,7 @@ export const nth = (n: number): string => NTH[n - 1] ?? `${n}th`
 export const LINE_COMES = 'New under Rides: a gondola, for people who would not walk.'
 
 /** The same where a pen stands further than people's legs last: the line answers what turned them back. */
-export const LINE_FOR_FAR = (pen: string): string => `${pen} is a long walk: a gondola from the gold ground carries them.`
+export const LINE_FOR_FAR = (pen: string): string => `${pen} is a long walk: put a gondola on the gold ground.`
 
 /** The same, once, with the third letter, where a line is open: its other cabins. */
 export const CHAIRS_COME = 'New on the gondola’s card: open chairs, wilder than cabins.'
@@ -58,12 +58,12 @@ export const LINE_HAND = {
   takes: (station: boolean): string => `Pull it, and the ${station ? 'station' : 'tower'} goes along.`,
   takesCable: (m: number): string => `Pull the cable here for one more tower: ${sum(m)}.`,
   /** Where a tower is in hand over a path: what would stand there is a station, and it has no room (zoo-3: "No room for a station here", placing a tower). */
-  onPath: 'No room for a tower or a station: the lit squares take one.',
+  onPath: 'No room for a tower or station: the lit squares take one.',
   /** Over a path, before the first press and before the second (day-7, D372: "a press near a path ends the line as a station"). */
   beside: 'A tower beside the path: press twice for the last station.',
   /** Where none stands as he points: the nearest that would, shown there; or that none would. */
   gold: 'The gold tower is the nearest that would do.',
-  nowhere: 'Nothing in reach takes a tower: right-click takes the last one back.',
+  nowhere: 'Nothing in reach takes a tower: right-click takes one back.',
   /** Why no station stands here, and where the nearest does (R330; co-new-2 was refused eight times without a reason). */
   noStation: (why: string, gold: boolean): string => `${why} ${gold ? 'The gold squares are the nearest that take one.' : 'No ground of ours takes one now.'}`,
   inTheWay: (what: string): string => `${what.charAt(0).toUpperCase()}${what.slice(1)} is in the way: a station takes ${LINE.side} by ${LINE.side} squares.`,
@@ -88,9 +88,9 @@ export const LINE_REFUSED: Readonly<Partial<Record<Refusal['code'], string>>> = 
   'door-blocked': 'No room before its stairs.',
   'no-path': 'No way for a path to its stairs.',
   span: TOO_FAR(false),
-  house: 'Too low to pass over that roof: a high tower would clear it.',
+  house: 'Too low to pass that roof: a high tower would clear it.',
   tall: 'No cable goes over that: go round it.',
-  'half-line': `A ride goes from one station to another, ${LINE.least} squares off at the least.`,
+  'half-line': `Its two stations stand apart, ${LINE.least} squares off at the least.`,
   low: 'Too low over what stands there.',
   turn: 'No cabin turns that sharply: put another tower on the way round.',
   glass: 'No glass goes through there.',

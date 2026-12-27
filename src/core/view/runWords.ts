@@ -242,7 +242,7 @@ export const CARD_WORDS = {
   /** Said where it is bought, and true to the throw (core/running/escapes.ts): two strangers paid for it again and again, and saw the very animal get out. */
   fenceDoes: `${sum(FB_FENCE.electric.dayM)} a day: it stops the first try, then one in two.`,
   /** Under THREAT's own words, where they say what it does already; where they do not, `fenceDoes` stands by the button that buys it (day-5, 2026-12-26: she read "one try in two" only once it had failed; D198). */
-  fenceKeeps: `An electric fence costs ${sum(FB_FENCE.electric.dayM)} a day for as long as it stands.`,
+  fenceKeeps: `An electric fence costs ${sum(FB_FENCE.electric.dayM)} a day while it stands.`,
   /** Once it has done so. */
   fenceHeld: (n: number): string => `${sum(FB_FENCE.electric.dayM)} a day, and it has stopped ${n === 1 ? 'one try' : `${n} tries`} so far.`,
   /** Beside the guests a second tower brings: the pen whose tower it takes from. */
@@ -296,7 +296,7 @@ export const HAND_SAYS = {
   again: (animal: string, share: number): string => `We have a ${animal}: another draws ${Math.round(share * 100)}%.`,
   feeds: (names: string): string => `Feeds ${names}.`,
   /** A yard that feeds nobody it finds hungry: whom it is still too far from, or that nobody is; and what the gold ground round it is (yardReach.ts). */
-  short: (name: string, steps: number, reach: number): string => `${name} is ${steps} squares off, they walk ${reach}: the gold feeds one more.`,
+  short: (name: string, steps: number, reach: number): string => `${name} is ${steps} squares off, of ${reach}: the gold feeds one more.`,
   noLane: (name: string): string => `No lane reaches ${name}: the gold feeds one more.`,
   allFed: 'All are fed: the gold feeds one more.',
   spoils: (names: string): string => `Spoils the view of ${names}.`,
@@ -367,7 +367,7 @@ const TOWER_GROUND: Readonly<Record<Tag, string>> = { hunter: 'orange', grazer: 
 export const TOWER_WORDS = {
   here: (platform: string | null, tag: Tag, gain: number): string => `A viewing tower ${platform === null ? 'here' : `at ${platform}’s rail`} would show three ${SCENE_NAME[tag]}: +${gain} guests a day.`,
   there: (tag: Tag): string => `On the ${TOWER_GROUND[tag]} ground it makes three ${SCENE_NAME[tag]}: a viewing tower pays.`,
-  next: (animal: string, tag: Tag): string => `A ${animal} on the ${TOWER_GROUND[tag]} ground makes three ${SCENE_NAME[tag]}: a viewing tower pays.`,
+  next: (animal: string, tag: Tag): string => `A ${animal} on ${TOWER_GROUND[tag]} makes three ${SCENE_NAME[tag]}: a viewing tower pays.`,
   // Three lines on the sheet (FB_VIEW.tallNoteChars): a longer one ran under its button.
   note: (take: string, tag: Tag): string => `New: a viewing tower, with ${take} on the ${TOWER_GROUND[tag]} ground: +${Math.round(SCENE_BONUS * 100)}% guests.`,
   /** Only one he has named, painted or dressed could stand where it makes one: that is his to think of (day-4, D118). */
@@ -452,14 +452,14 @@ export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both' | 
   there: ' Click THREAT to put one up.',
   /** After an animal behind wire: what an electric fence round it would change (zoo-3 wired Clover and met Juniper; zoo-2: "what did the electric fence do for me?"). */
   fenced: ' An electric fence stops the first try, then one in two.',
-  hungry: (p) => `Next to try the fence: ${both(p)}, hungry until a keepers’ yard is near.`,
+  hungry: (p) => `Next to try the fence: ${both(p)}, hungry without a keepers’ yard near.`,
   stirred: (p) => `Next to try the fence: ${both(p)}, stirred up by the trains.`,
   cabins: (p) => `Next to try the fence: ${both(p)}, stirred up by the cabins.`,
   hunter: (p) => `Next to try the fence: ${both(p)}, ${p.length > 1 ? 'hunters' : 'a hunter'} behind plain wire.`,
   wire: (p) => `Next to try the fence: ${both(p)}, behind plain wire.`,
-  strong: (p) => `Next to try the electric fence: ${both(p)}. It stops one in two.`,
+  strong: (p) => `Next to try the electric fence: ${both(p)}; it stops half.`,
   /** The same while nothing has tried that fence. */
-  untried: (p) => `Next to try the electric fence: ${both(p)}. It stops the first.`,
+  untried: (p) => `Next to try the electric fence: ${both(p)}; it stops the first.`,
   rest: (p) => `Nothing tries the fence for a while; ${both(p)} would be first.`,
   /** Two that go for two reasons. */
   both: (p) => `Next to try the fence: ${both(p)}.`,
@@ -663,9 +663,9 @@ export const RUN_FIRST = {
   /** The purse under nothing (day-1 waited for something bad to come of it): what it stops, and what ends it. */
   debt: 'We are in debt, and can build nothing until guests repay it.',
   heart: 'A heart over a guest: they liked what they saw.',
-  click: 'Click a guest, a pen or a path to hear what they think.',
+  click: 'Click a guest, a pen or a path to hear about it.',
   /** R387: once, where he first needs it (src/game/builder/slides.ts). */
-  slide: 'Slide the map with the arrow keys, or pull it with the mouse.',
+  slide: 'Slide the map with the arrow keys or the mouse.',
 } as const
 
 /** The first screen's Continue card for a run saved on this clock. */

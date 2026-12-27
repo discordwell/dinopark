@@ -35,7 +35,7 @@ const THING: Readonly<Partial<Record<SceneryKind, string>>> = { rack: 'the rack'
 export const TUNNEL_HAND = {
   tile: 'Glass tunnel',
   /** Under it, once it is chosen. */
-  says: 'Point at a pen, at water or at a herd to go through.',
+  says: 'Point at a pen, water or a herd to go through.',
   get offer() { return `Or right through, in glass: ${KEY.glass}` },
   through: (name: string, squares: number, m: number): string => `${name ? `Through ${whose(name)} home` : 'Through the water'}: ${Math.max(1, Math.round(squares))} ${Math.round(squares) > 1 ? 'squares' : 'square'} of glass, ${sum(m)}`,
   empty: 'Nobody lives here now.',
@@ -48,7 +48,7 @@ export const TUNNEL_HAND = {
 type Why = Extract<Refusal, { readonly code: 'glass' }>['why']
 /** Why it will not go there. `ride`: whose glass is in the way; `what`: what else is (day-4, 2026-12-26: "something stands in its way" at fourteen places, and never what). */
 export const TUNNEL_REFUSED: Readonly<Record<Why, (ride: string, what?: string | null) => string>> = {
-  none: () => 'Nobody lives here: point at a pen, at water or at a herd.',
+  none: () => 'Nobody lives here: point at a pen, water or a herd.',
   two: () => 'It would go through two homes at once.',
   long: () => `Too long: ${TUNNEL.most} squares of glass at most.`,
   taken: (ride) => `${ride || 'A ride'} goes through here already: one to a home.`,
@@ -58,11 +58,11 @@ export const TUNNEL_REFUSED: Readonly<Record<Why, (ride: string, what?: string |
   half: () => 'A tunnel wants a way in and a way out.',
   home: (ride) => `${ride || 'A ride'} goes through here in glass: take that out first.`,
   /** `ride`: whose cable. */
-  cable: (ride) => `${whose(ride || 'A gondola')} cable hangs too low there: go farther off, or raise its towers.`,
+  cable: (ride) => `${whose(ride || 'A gondola')} cable hangs too low there: raise its towers or keep off.`,
 }
 
 export const TUNNEL_CARD = {
-  worn: (names: string, many: boolean, trains: boolean): string => `${names} ${many ? 'have' : 'has'} had enough of the glass: run fewer ${trains ? 'trains' : 'cabins'}, or lower the blinds.`,
+  worn: (names: string, many: boolean, trains: boolean): string => `${names} ${many ? 'have' : 'has'} had enough: run fewer ${trains ? 'trains' : 'cabins'}, or lower the blinds.`,
   wears: (names: string, many: boolean): string => `${names} ${many ? 'are' : 'is'} getting tired of the glass.`,
   /** A tunnel of a standing gondola, picked. */
   out: 'Take the glass out',

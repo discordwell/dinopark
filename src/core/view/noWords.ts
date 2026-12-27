@@ -110,7 +110,7 @@ const NO: { readonly [C in Refusal['code']]: By<C> } = {
   over: () => 'Nothing more is built here.',
   out: () => 'It is out, and has to come home first.',
   'not-broken': () => 'Nothing of it is broken.',
-  lacks: (r) => (r.lack === 'path' ? 'Guests cannot get to it: first it wants a way to its front.' : 'It is hungry: first it wants a keepers’ yard near by.'),
+  lacks: (r) => (r.lack === 'path' ? 'Guests cannot get to it: it wants a way to its front.' : 'It is hungry: first it wants a keepers’ yard near by.'),
   'walls-in': () => 'It would leave no room for the next one.',
   'no-view': (r) => (r.want === 3 ? 'It would see no three that go together.' : 'It would see no five that go together.'),
   span: (_, { park, action }) => (changes(park, action) === 'out' ? `Without it the cable is too long: one reaches ${LINE.reach} squares.` : `${TOO_FAR((park.about?.herds.length ?? 0) > 0)} A tower between would do.`),

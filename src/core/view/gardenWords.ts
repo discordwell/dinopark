@@ -70,7 +70,7 @@ export const GARDEN_SAYS = {
   soldTo: 'They have all been to a stall by then.',
   lit: (names: string): string => `The walk to ${names} is lit: people stay later.`,
   // In squares, since one lamp lights one to four of them: "10 more lamps" stood at ten after six (zoo-3).
-  lamps: (name: string, lit: number, wants: number): string => `The walk to ${name}: ${lit} squares lit, and ${wants} make a lit walk.`,
+  lamps: (name: string, lit: number, wants: number): string => `The walk to ${name}: ${lit} squares lit of ${wants} it wants.`,
   litTwice: 'A lamp lights these squares already.',
   closeBy: (name: string, does: string): string => `${name} will ${does} here, right at the rail.`,
   /** It stays in his hand: a second by the same rail brings nobody more. */

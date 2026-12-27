@@ -3,5 +3,5 @@ import type { HisRide } from '../areas/seatTold.ts'
 
 export const SEAT_TOLD: Readonly<Record<HisRide['what'], string>> = {
   coaster: 'You can ride in front: the button is on the coaster’s card.',
-  gondola: 'You can ride in a cabin: the button is on the gondola’s card.',
+  gondola: 'You can take a cabin: the button is on the gondola’s card.',
 }

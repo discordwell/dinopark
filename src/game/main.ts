@@ -78,7 +78,7 @@ let toldNoSave = false
 function tellNoSave(): void {
   if (toldNoSave) return
   toldNoSave = true
-  tell('This browser does not let Dinopark save: a closed tab ends the game.')
+  tell('This browser cannot save Dinopark: a closed tab ends the game.')
 }
 
 say(null)

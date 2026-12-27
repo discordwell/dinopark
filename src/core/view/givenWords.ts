@@ -16,7 +16,7 @@ const SAYS: Readonly<Record<Given['kind'], readonly [Words, ...Words[]]>> = {
   buyer: [picture], company: [picture], park: [picture], order: [picture],
   sign: [{ comes: (n) => `The two with ${n}’s old sign are here to see it.`, hall: (n) => `a wedding under ${n}’s old sign` }],
   film: [{ comes: (n) => `The film with ${n} is out, and more guests come for it.`, hall: (n) => `the poster of ${n}’s film` }, { comes: null, hall: (n) => `the record with ${n} on the cover` }],
-  museum: [{ comes: (n) => `The museum sent a gold statue of ${n}: it is in the Garden.`, hall: (n) => `the museum’s hall, with ${n}` }],
+  museum: [{ comes: (n) => `The museum sent a gold statue of ${n}, now in the Garden.`, hall: (n) => `the museum’s hall, with ${n}` }],
   class: [{ comes: (n) => `Class 3b is here to see ${n}.`, hall: (n) => `a drawing of ${n} by class 3b` }, { comes: (n) => `The old couple with their chairs are here to see ${n}.`, hall: (n) => `the old couple with ${n}` }],
   camp: [{ comes: (n) => `The forty with their tents are here to see ${n}.`, hall: (n) => `forty tents by ${n}’s fence` }, { comes: (n) => `The choir is here to see ${n}.`, hall: (n) => `the choir with ${n}` }],
 }
