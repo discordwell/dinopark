@@ -1,4 +1,4 @@
-// Usage: node tools/look/hall-chest.ts <out dir> <island seed> [--days 16] [--leg 0] [--size 480x270] [--well 1: not hurt]
+// Usage: node tools/look/hall-chest.ts <out dir> <island seed> [--days 16] [--leg 0] [--size 480x270] [--well 1: not hurt] [--pitch -1: how far down he looks at what he opens]
 // The cupboard in a keepers' hall on the page (src/core/breach/keeperChest.ts): seen from across the hall, from before it, its three parts opened one after another by his own hand, what is in them taken,
 // and the dressing out of its tin; in the landing's hall the medicine rack as well. ISLES: the folder the islands are kept in. DRIVE_NO_BUILD=1 serves the dist/ already built.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -45,10 +45,9 @@ await driveBuild(3600, async (page, url) => {
   if (board !== undefined) { await open(stands(board, 0, 3.4, 0.12)); await shot('board') }
   await open(stands(chest, CHEST.opens[0].x, 1.35, -0.2)); await shot('before')
   for (const [i, part] of CHEST.opens.entries()) {
-    await open(stands(chest, part.x, 1.35, i === 0 ? -0.25 : -0.55)); await shot(`${part.what}-${i}-hand`)
+    await open(stands(chest, part.x, 1.35, Number(flag('--pitch', i === 0 ? '-0.25' : '-0.55')))); await shot(`${part.what}-${i}-hand`)
     await step({ use: true }, 0.1); await step({}, 0.35); await shot(`${part.what}-${i}-opens`)
     await step({}, 0.9); await shot(`${part.what}-${i}-open`)
-    await step({ pitchDelta: -0.03 }, 0.4); await shot(`${part.what}-${i}-in`); await step({ pitchDelta: 0.03 }, 0.4)
     const was = await now()
     await step({ use: true }, 0.1); await step({}, 0.6)
     const is = await now()

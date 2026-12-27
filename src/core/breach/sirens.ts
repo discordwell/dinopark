@@ -1,4 +1,4 @@
-/** R371: what goes by a siren's place in his night (data/sirens.ts): the current the lamps have left, the door that goes up by itself, the quiet of the last and who keeps it. */
+/** R371, R418: what goes by a siren's hall and by its place in his night (data/sirens.ts): the current the lamps have left, the door that goes up by itself, the quiet of the last and who keeps it. */
 import type { PenId } from '../../contract/ids.ts'
 import type { Actor, BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -10,6 +10,7 @@ import { distance, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
 import { standGuard } from './animals/prowl.ts'
 import { hushes } from './felt.ts'
+import { sirenOwnOf } from './hallAt.ts'
 import { keptPenOf } from './roomPlace.ts'
 import { waits } from './rooms.ts'
 
@@ -19,24 +20,26 @@ const wound = (n: ZoneNight): number => Math.min(1, n.lever / ALL_CLEAR.seconds)
 export const heldFor = (n: ZoneNight, tick: number): number | null => (n.thrownAt === undefined ? null : (tick - n.thrownAt) / TICK_HZ)
 
 /** What of their current the lamps of a hall and its tunnels have, 0 to 1. */
-export function currentIn(room: Pick<ZoneRoom, 'siren'>, n: ZoneNight, tick: number): number {
-  const held = heldFor(n, tick)
-  if (room.siren === 'dark') {
-    if (held !== null) return SIREN.dark.back.reduce((lit, [at, share]) => (held >= at ? share : lit), 0)
-    const [from, to] = SIREN.dark.sinks, t = Math.max(0, Math.min(1, (wound(n) - from) / (to - from)))
-    return 1 - t * t * (3 - 2 * t)
-  }
-  if (room.siren === 'answered' && held !== null) {
-    const F = SIREN.answered.flinch, t = held - SIREN.answered.last - F.from
-    return t < 0 || t > F.seconds ? 1 : F.to + (1 - F.to) * (t / F.seconds) * (t / F.seconds)
-  }
-  return 1
+export const currentIn = (room: Pick<ZoneRoom, 'siren' | 'hall'>, n: ZoneNight, tick: number): number => Math.min(sirenOwnOf(room) === 'lamps' ? sinks(n, heldFor(n, tick)) : 1, room.siren === 'answered' ? flinches(heldFor(n, tick)) : 1)
+
+/** The cliffs' own (R418): the siren takes it as he winds, and it comes back by steps once the note holds. */
+function sinks(n: ZoneNight, held: number | null): number {
+  if (held !== null) return SIREN.lamps.back.reduce((lit, [at, share]) => (held >= at ? share : lit), 0)
+  const [from, to] = SIREN.lamps.sinks, t = Math.max(0, Math.min(1, (wound(n) - from) / (to - from)))
+  return 1 - t * t * (3 - 2 * t)
+}
+
+/** The last answer, right over him: they give for a moment. */
+function flinches(held: number | null): number {
+  if (held === null) return 1
+  const F = SIREN.answered.flinch, t = held - SIREN.answered.last - F.from
+  return t < 0 || t > F.seconds ? 1 : F.to + (1 - F.to) * (t / F.seconds) * (t / F.seconds)
 }
 
 /** The pen whose door stands up by itself in the dark: the farthest from the siren that is not the one he came by. Once it is light, it comes down before he is at it. */
 export function swungIn(room: ZoneRoom, n: ZoneNight, tick: number, came: PenId | null, you: Vec2): PenId | undefined {
-  const held = heldFor(n, tick), D = SIREN.dark.door
-  if (room.siren !== 'dark' || (held === null ? wound(n) < D.at : held > D.stays)) return undefined
+  const held = heldFor(n, tick), D = SIREN.lamps.door
+  if (sirenOwnOf(room) !== 'lamps' || (held === null ? wound(n) < D.at : held > D.stays)) return undefined
   const door = room.hatches.filter((h) => h.pen !== came && h.pen !== n.bolted).sort((a, b) => distance(b.mouth, room.lever.at) - distance(a.mouth, room.lever.at))[0]
   return door === undefined || (held !== null && distance(door.mouth, you) < D.shyMetres) ? undefined : door.pen
 }

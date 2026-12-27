@@ -68,7 +68,7 @@ function called(s: Strike, { hz, rasp, seconds }: { readonly hz: readonly number
 /** As it comes down through the ground. */
 const buried = (s: Strike, hz = 420): Strike => { const f = filter(s.ctx, 'lowpass', hz, 0.7); f.connect(s.out); return { ...s, out: f } }
 
-export type HallCue = Extract<SoundName, `hall.${string}` | `over.${string}` | `way.${string}` | 'crank.torn' | `felt.${string}` | 'animal.shoulders' | 'far.call'>
+export type HallCue = Extract<SoundName, `hall.${string}` | `over.${string}` | `way.${string}` | `behind.${string}` | `lid.${string}` | 'crank.torn' | `felt.${string}` | 'animal.shoulders' | 'far.call'>
 
 export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
   // ---- what each hall sounds like by itself
@@ -210,6 +210,78 @@ export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
       tick(s, at, 1700, 1.5, 0.7, 0.04)
       note(s, at + 0.02, 'sawtooth', v.hz, v.hum * (0.4 + 0.2 * i), i === 2 ? 0.3 : 0.7, 0.03, 0.3)
     })
+  },
+  // ---- R418: what a hall has of its own while he winds
+  'behind.tooth': (given) => {
+    const v = V.behind.tooth, s = into(given, v.level), k = 0.95 + 0.1 * s.rng()
+    tick(s, 0, v.hz * k, 6, 1, v.seconds)
+    ring(s, 0, 'triangle', v.bodyHz * k, v.bodyHz * k * 0.94, 0.25, 0.06)
+  },
+  'behind.bears': (given) => {
+    const v = V.behind.bears, s = into(given, v.level)
+    ring(s, 0, 'sine', v.thudHz * 1.6, v.thudHz, 1, 0.5)
+    creak(s, 0.08, v.hz, v.bandHz, v.groans, v.seconds)
+    for (let i = 0; i < v.rattles; i++) tick(s, 0.05 + 0.7 * s.rng() * s.rng(), v.rattleHz * (0.7 + 0.7 * s.rng()), 6, 0.16, 0.04)
+  },
+  'behind.off': (given) => {
+    const v = V.behind.off, s = into(given, v.level)
+    creak(s, 0, v.springHz, 380, 0.6, 0.4)
+    ring(s, 0.3, 'triangle', v.ringHz, v.ringHz * 0.98, 0.35, v.seconds)
+    step(s, v.padAt, v.padHz, v.dustHz, 1)
+  },
+  'behind.rain': (given) => {
+    const v = V.behind.rain, s = into(given, v.level), [low, high] = v.dropHz as unknown as [number, number]
+    air(s, 0, v.seconds, 'bandpass', v.hz, 0.6, v.body, 0.5, 0.7)
+    for (let i = 0; i < v.drops; i++) { const at = 0.1 + s.rng() * (v.seconds - 0.4), hz = low + (high - low) * s.rng(); ring(s, at, 'sine', hz, hz * 1.5, 0.1 + 0.12 * s.rng(), 0.05) }
+  },
+  'behind.drop': (given) => {
+    const v = V.behind.drop, s = into(given, v.level), [from, to] = v.hz as unknown as [number, number]
+    tick(s, 0, 2400, 2, 0.4, 0.02)
+    ring(s, 0.02, 'sine', from, to, 1, v.ringSeconds)
+    ring(s, 0.05, 'sine', to * 0.8, to * 0.78, 0.18, v.tail)
+  },
+  'behind.leans': (given) => {
+    const v = V.behind.leans, s = into(given, v.level)
+    creak(s, 0, v.hz, v.bandHz, 1, v.seconds)
+    creak(s, 0.25, [v.hz[0] * 2.7, v.hz[1] * 2.9], v.bandHz * 1.9, 0.35, v.seconds * 0.7)
+    for (let i = 0; i < v.cracks; i++) tick(s, 0.2 + s.rng() * v.seconds * 0.7, v.crackHz * (0.8 + 0.6 * s.rng()), 3, 0.5, 0.05)
+    air(s, 0.7, v.earthSeconds, 'highpass', v.earthHz, 0.7, v.earth, 0.3, 1.1)
+  },
+  'behind.stamps': (given) => {
+    const v = V.behind.stamps, s = into(given, v.level)
+    ring(s, 0, 'triangle', v.leverHz, v.leverHz * 0.6, 0.5, 0.08)
+    ring(s, 0.05, 'sine', v.thudHz * 1.6, v.thudHz, 1, 0.12)
+    tick(s, 0.05, v.clackHz, 2, 1, 0.04)
+    v.bellHz.forEach((hz, i) => ring(s, v.bellAt, 'sine', hz, hz * 0.999, 0.34 / (i + 1), v.rings / (1 + 0.6 * i)))
+    tick(s, 0.42, v.clackHz * 0.7, 2, 0.35, 0.05)
+  },
+  // ---- R418: from under a lid
+  'lid.trot': (given) => {
+    const v = V.lid.trot, s = into(given, v.level)
+    for (const at of [0, v.apart + 0.03 * s.rng()]) { tick(s, at, v.hz * (0.8 + 0.4 * s.rng()), 1.4, 0.55, 0.05); ring(s, at, 'sine', v.padHz, v.padHz * 0.7, 0.5, 0.05) }
+  },
+  'lid.sniffs': (given) => {
+    const v = V.lid.sniffs, s = into(given, v.level)
+    for (const at of v.at) air(s, at, v.long, 'bandpass', v.hz * (0.92 + 0.16 * s.rng()), 1.6, 0.8, 0.03, 0.06)
+    air(s, 0.72, 0.3, 'bandpass', v.outHz, 1.2, 0.5, 0.04, 0.2)
+  },
+  'lid.sneezes': (given) => {
+    const v = V.lid.sneezes, s = into(given, v.level), [from, to] = v.hz as unknown as [number, number]
+    air(s, 0, 0.1, 'bandpass', v.inHz, 1.4, 0.35, 0.07, 0.02)
+    air(s, 0.12, v.seconds, 'bandpass', from, 0.9, 1, 0.005, 0.12)
+    ring(s, 0.12, 'triangle', from * 0.5, to * 0.5, 0.45, v.seconds)
+    for (let i = 0; i < v.shakes; i++) tick(s, 0.36 + i * 0.055, 1800, 1.5, 0.28, 0.03)
+  },
+  'lid.rolls': (given) => {
+    const v = V.lid.rolls, s = into(given, v.level)
+    air(s, 0, v.seconds, 'bandpass', v.hz, 0.7, 0.42, 0.4, v.seconds * 0.6)
+    // Its bumps come farther and farther apart as it slows.
+    for (let i = 0; i < v.bumps; i++) ring(s, v.seconds * (i / v.bumps) ** 1.9 * 0.96, 'sine', v.bumpHz * (0.9 + 0.3 * s.rng()), v.bumpHz * 0.7, 0.5 * (1 - 0.6 * (i / v.bumps)), 0.09)
+  },
+  'lid.touches': (given) => {
+    const v = V.lid.touches, s = into(given, v.level), [from, to] = v.hz as unknown as [number, number]
+    ring(s, 0, 'sine', from, to, 1, 0.16)
+    ring(s, 0.01, 'triangle', v.ringHz, v.ringHz * 0.99, 0.22, v.seconds)
   },
   'over.answer': (given) => {
     const v = V.answers, voice = v.voices[((given.count ?? 1) - 1) % v.voices.length]!, s = into(given, v.level)

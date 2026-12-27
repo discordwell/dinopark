@@ -46,6 +46,7 @@ import { stepFirstTimes } from '../breach/firstTimes.ts'
 import { stepJokes } from '../breach/houseMovers.ts'
 import { bangsNow } from '../breach/animals/knowsHim.ts'
 import { phoneSpeaks, pipeAnswers, stepMenHeard } from '../breach/menHeard.ts'
+import { inMoon, stepMoon } from '../breach/moon.ts'
 import { beginsTheirs, stepOfTheirs } from '../breach/ofTheirs.ts'
 import { lifts } from '../breach/phone.ts'
 import { stepStirs } from '../breach/stirs.ts'
@@ -54,6 +55,7 @@ import { stepPassing } from '../journey/passing.ts'
 import { barredUnder, roomsHold, roomsInput, stepRooms, stepsUp, turnsOn, windAllClear } from '../breach/rooms.ts'
 import { atLeaf, hatchesOf } from '../breach/roomPlace.ts'
 import { roundYoung } from '../breach/hallAt.ts'
+import { stepBehind } from '../breach/behindHim.ts'
 import { stepHallWork } from '../breach/hallWork.ts'
 import { roundCart, stepTunnels } from '../breach/tunnelHappens.ts'
 import { roundSleepers, stepWayIn, wayInput } from '../breach/wayIn.ts'
@@ -68,6 +70,7 @@ import { stepsInto, stepThrough, through, wentThrough } from '../journey/gates.t
 import { stoodBefore } from '../journey/stood.ts'
 import { trailOn } from '../breach/shotTrail.ts'
 import { byJeeps, crossing, inJeepLight, jeepHolds, jeepStep, motorOf, jeepHeard, stepJeeps, struckBy } from '../journey/jeep.ts'
+import { stepCarScene } from '../journey/carScenes.ts'
 import { atTheJeep } from '../journey/jeepCalls.ts'
 import { atTheWindow } from '../journey/jeepWindow.ts'
 import { rackRifle } from '../breach/hands.ts'
@@ -80,6 +83,7 @@ import { lampBurns, stepLamp } from '../breach/handLamp.ts'
 import { inItsPeace, stepDears } from '../breach/dear.ts'
 import { homePlaces, stepHomes } from '../breach/atHome.ts'
 import { stepUnasked } from '../breach/unasked.ts'
+import { stepUnderLid } from '../breach/underLid.ts'
 import { stepPalm } from '../breach/treats.ts'
 import { stepYoung } from '../breach/youngOne.ts'
 import { knocks } from '../breach/knocker.ts'
@@ -212,6 +216,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     b = layTrolley(level, stepTunnels(level, stepRooms(level, act.breach, { ...b, player }, asked, events), act.journey === undefined ? 1 : act.journey.areas.length - act.journey.seen.length + 1, events))
     // R402: what lives in the area's own way down.
     b = stepUnder(level, stepWayIn(level, b, before, events), before, events)
+    // R418: what there is to see from under a lid.
+    b = stepUnderLid(level, b)
     player = b.player
   }
 
@@ -365,13 +371,13 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...((learned) => (learned === undefined ? {} : { learned }))(level.prowl === undefined ? undefined : learnedOf(level, b, (at) => inTheLight(level, act.park, b, { ...at, y: at.y + 1 }, b.tick))),
     ...(act.journey === undefined ? {} : { area: act.journey.seen.length }),
     ...(b.hands !== undefined && b.hands.hurtOne !== true && b.armed ? { quiet: true as const } : {}), ...(bangsNow(b.hands, b.tick) > 0 ? { bangs: bangsNow(b.hands, b.tick) } : {}),
-    ...(b.prowl === undefined ? {} : { prowl: b.prowl, trail: b.trail, sounds: [...drowned(soundsOf(level, before, player, b.rooms?.acts ?? [], events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }), trains, player.at), ...hornHeard(events), ...jeepHeard(events)] }),
+    ...(b.prowl === undefined ? {} : { prowl: b.prowl, trail: b.trail, sounds: [...drowned(soundsOf(level, before, player, b.rooms?.acts ?? [], events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }), trains, player.at), ...hornHeard(events), ...jeepHeard(events, level.road)] }),
     ...(b.cables === undefined ? {} : { hums: humsOf(level, b)! }),
     ...(trains === undefined ? {} : { trains }),
     ...((homes) => (homes === undefined ? {} : { homes }))(homePlaces(level, b)),
     ...((chair) => (chair === undefined ? {} : { chair }))(chairOver(level, b)),
     ...((motor) => (motor === undefined ? {} : { motor }))(motorOf(level, b)),
-    ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => (level.heights === undefined ? inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) : inCabinLight(b) || inBrakeLight(level, b.player) || inJeepLight(b) || inTheLight(level, act.park, b, topOfYou(level, player), b.tick)) } : {}),
+    ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => (level.heights === undefined ? inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) : inCabinLight(b) || inBrakeLight(level, b.player) || inJeepLight(b) || inTheLight(level, act.park, b, topOfYou(level, player), b.tick) || inMoon(level, b, topOfYou(level, player))) } : {}),
     ...(lampBurns(b) && b.player.underground === null ? { beam: b.player.yaw } : {}),
     ...(b.longerWindow === true ? { longerWindow: true } : {}),
     ...(shield ? { shielded: true } : {}),
@@ -433,7 +439,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   events.push(...packEventsOf(unstepped, b))
 
   // R340: no blow lands on one who is driven; and what came to the jeep where it stands strikes that.
-  b = crossing(level, b)
+  b = stepCarScene(level, crossing(level, b), events)
   const his = b.player.jeep === undefined ? undefined : b.jeeps![b.player.jeep.id]!
   const driven = his !== undefined && (Math.abs(his.road?.pace ?? 0) > 1.5 || (his.met !== undefined && his.met.gone !== true))
   b = struckBy(b, atTheJeep(motorOf(level, b), b.prowl, b.actors), events)
@@ -480,7 +486,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const heardBefore = events.length
   b = holdRelay(level, b, relay, events)
   // home/rooms (R236): a zone's all-clear, wound by hand in its room, is its job.
-  b = stepHallWork(level, windAllClear(level, b, input.use, events), input.use, events)
+  b = stepHallWork(level, stepBehind(level, b, windAllClear(level, b, input.use, events), events), input.use, events)
   // ---- 05 rules 8 and 11: the big one hears the pulled job's horn, and the last socket's siren wakes the way home
   for (const e of events.slice(heardBefore)) {
     if (e.kind !== 'jobPulled') continue
@@ -521,6 +527,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
   // R266: what you meet for the first time.
   b = stepJokes(level, stepMenHeard(stepFirstTimes(level, b, events), level.seed, events))
+  b = stepMoon(level, b, act.journey)
   // R413: and what his men say of the animals they look after by day, once everybody else has had the word.
   b = stepOfTheirs(level, b, events)
   // R339: on the journey an area's gate leads to a road, and a road's far ends to the next area.

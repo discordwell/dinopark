@@ -11,7 +11,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import type { Look as Traits } from '../../core/data/genes.ts'
 import { lookStock } from '../../assets/looks/brochure/index.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
-import { SAYS } from './dark.ts'
+import { SAYS } from '../../assets/looks/brochure/illumination.ts'
 import { wetGLSL } from './wetSkin.ts'
 
 const f = (n: number) => n.toFixed(4)

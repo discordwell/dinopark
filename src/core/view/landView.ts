@@ -272,8 +272,8 @@ const WALK_LAMPS = /^lamp:\d+$/
 /** Where the eye's own effects are reckoned from the eye already, so the ground lifts nothing. */
 const FROM_EYE = /:(muzzle|tracer|spark|blood)$/
 
-/** What gives its own height already: the keeper rooms' pieces, above and below (roomView.ts), the houses with what moves in them (builtView.ts), what the player built (ownView.ts), and the small ones that run across (stirs.ts). */
-const OWN_HEIGHT = /^(zone\d|room:|way:sign:|built:|mover:|own:|stir:|jeep:|find:|tide:|dear:|home:|unasked:|stile:|lamp:(bed|hatch|mast|built|own):)/
+/** What gives its own height already: the keeper rooms' pieces, above and below (roomView.ts), the houses with what moves in them (builtView.ts), what the player built (ownView.ts), the small ones that run across (stirs.ts), and what is seen from under a lid (lidView.ts). */
+const OWN_HEIGHT = /^(zone\d|room:|way:sign:|built:|mover:|own:|stir:|jeep:|lid:|find:|tide:|dear:|home:|unasked:|stile:|lamp:(bed|hatch|mast|built|own):)/
 
 /** The light of a corner's lamp, where its glass has a colour. */
 function tinted(l: LandLevel['lamps'][number], worn: ReturnType<typeof wornOn>, own: BreachLevel['own']): Pick<LampView, 'tint'> {

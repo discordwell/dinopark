@@ -21,6 +21,7 @@ import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { coatParts } from '../../core/data/coatMix.ts'
 import { bornScale, cutKey } from '../../core/data/genes.ts'
 import { EYES, NIGHT_PRINT } from '../../core/data/look.ts'
+import { MOON } from '../../core/data/moon.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { CHOMP } from '../../core/data/opening.ts'
 import { COMES_ROUND, wantsToLie } from '../../core/breach/nightBody.ts'
@@ -336,7 +337,7 @@ export const makeHorror: MakeHorror = (stage) => {
         }
       }
       // R402: by lightning, from over the high land, each throws its shadow however far off it is.
-      if (seen && metres < (thrown !== null ? 150 : 16) && r.position.y - weather.ground.height(r.position.x, r.position.z) < 0.4 && e.scale > 0) weather.shade(build ? under : r, width * e.scale, length * e.scale * 0.52, thrown === null ? undefined : { half: Math.min(9, assetSpec(e.asset).size[1] * e.scale * BOLT.long), way: thrown })
+      if (seen && metres < (thrown !== null ? 150 : view?.moon ? 40 : 16) && r.position.y - weather.ground.height(r.position.x, r.position.z) < 0.4 && e.scale > 0) weather.shade(build ? under : r, width * e.scale, length * e.scale * 0.52, thrown !== null ? { half: Math.min(9, assetSpec(e.asset).size[1] * e.scale * BOLT.long), way: thrown, wide: BOLT.wide } : view?.moon ? { half: (assetSpec(e.asset).size[1] * e.scale * MOON.high.along) / MOON.high.up / 2, way: view.moon.yaw, wide: 0.3 } : undefined)
       trail(e, r, hip, seen)
     },
     person: (e, instance) => instance.root.traverseVisible(e.asset === 'prop.fall' ? bleed : clothe),
