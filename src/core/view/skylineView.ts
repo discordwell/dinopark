@@ -4,11 +4,12 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { LampView, Vec3 } from '../../contract/view.ts'
 import { SKYLINE as K } from '../data/skyline.ts'
 import * as exact from '../geom/exactMath.ts'
+import { standsHigher } from '../journey/skyline.ts'
 import type { Spot } from '../geom/vec2.ts'
 import { clear } from '../ground/sight.ts'
 
-/** No higher to the eye than it is, but from afar no lower than from `as` metres (game/horror/skyline.ts draws its house so). */
-export const raised = (high: number, metres: number): number => high * Math.max(1, Math.min(K.most, metres / K.as))
+/** As high as its house is drawn from there. */
+export const raised = (high: number, metres: number): number => high * standsHigher(metres)
 /** What stands before it is looked for so far out, and the point is set down so far off, metres. */
 const LOOKS = 34, SET = 110
 /** Asked again once he has gone so far. */
