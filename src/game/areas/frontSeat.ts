@@ -60,6 +60,8 @@ export interface FrontSeat {
   key(e: KeyboardEvent): void
   /** Turns his head by so many pixels of the mouse, as it does at night. */
   look(dx: number, dy: number): void
+  /** Checks only: his head turned just so, radians from the way the place itself looks. */
+  faces(yaw: number, pitch: number): void
   /** He has just taken a picture: true once, in the frame that is it. */
   snaps(): boolean
   end(): void
@@ -238,6 +240,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
       yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw))
       pitch = Math.min(now.at.up, Math.max(now.at.down, pitch - dy * k * (s.upTurned ? -1 : 1)))
     },
+    faces(y, p) { yaw = y; pitch = p },
     snaps() { const is = snap; snap = false; return is },
     end,
     dispose() {
