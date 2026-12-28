@@ -205,8 +205,11 @@ function walkable(nav: NavGrid, door: number, p: Vec2): boolean {
   return !nav.blocked[k] && nav.region[k] === door
 }
 
-/** A pen's keeper's gate and the hatch inside it: the place along its fence nearest the room whose outside the night's door is walked to from, clear of the big gate and of anything solid. `struck`: where it stood and was barred by what was laid after it (opened.ts). */
-function gateAndHatch(level: BreachLevel, nav: NavGrid, door: number, sq: Bounds, said: HeartGate | undefined, big: { readonly at: Vec2; readonly out: Vec2 }, room: Bounds, journey: boolean, struck: readonly Vec2[] = []): { readonly hatch: Vec2; readonly gate: ZoneHatch['gate'] } {
+/**
+ * A pen's keeper's gate and the hatch inside it: where his `lane` comes to that pen by day (R445). Where none does, or something bars it there: the place along its fence nearest the room whose outside the night's door is
+ * walked to from, clear of the big gate and of anything solid. `struck`: where it stood and was barred by what was laid after it (opened.ts).
+ */
+function gateAndHatch(level: BreachLevel, nav: NavGrid, door: number, sq: Bounds, said: HeartGate | undefined, big: { readonly at: Vec2; readonly out: Vec2 }, room: Bounds, journey: boolean, lane: SiteCell | undefined, struck: readonly Vec2[] = []): { readonly hatch: Vec2; readonly gate: ZoneHatch['gate'] } {
   if (said !== undefined) return { hatch: said.hatch, gate: { at: said.gate, facing: yawTo(said.gate, add(said.gate, said.out)), inside: add(said.gate, scale(said.out, -KEEPER_GATE.stepMetres)), outside: add(said.gate, scale(said.out, KEEPER_GATE.stepMetres)) } }
   const m = level.cellWorldMetres
   const toward = middleOf(room)
@@ -229,24 +232,33 @@ function gateAndHatch(level: BreachLevel, nav: NavGrid, door: number, sq: Bounds
     { out: { x: -1, z: 0 }, a: sq.min, b: { x: sq.min.x, z: sq.max.z } },
     { out: { x: 1, z: 0 }, a: { x: sq.max.x, z: sq.min.z }, b: sq.max },
   ]
-  let best: { at: Vec2; out: Vec2; hatch: Vec2; cost: number } | null = null
-  for (const s of sides) {
+  interface Place { readonly at: Vec2; readonly out: Vec2; readonly hatch: Vec2; /** What bars one there: none, it is as good as any. */ readonly bars: number }
+  /** The gate at a place of one side; null in the bay the big gate hangs in, which is laid as that gate's (zoneFences) with no gap for this one. */
+  const hung = (out: Vec2, at: Vec2): Place | null => {
+    if (big.out.x === out.x && big.out.z === out.z && distance(at, big.at) < Math.max(KEEPER_GATE.clearOfGateMetres, (m + KEEPER_GATE.widthMetres) / 2)) return null
+    const hatch = clampTo(add(at, scale(out, -ROOM.hatchInsetMetres)), shrink(sq, ROOM.hatchInsetMetres))
+    const before = add(at, scale(out, KEEPER_GATE.stepMetres + 1)), reached = walkable(nav, door, before) && !townSide(level, before)
+    return { at, out, hatch, bars: (struck.some((p) => distance(p, at) < m) ? 2000 : 0) + (reached ? 0 : 1000) + (overRoom(hatch) ? 500 : 0) + (clearOf(hatch, 2) && clearOf(add(at, scale(out, -KEEPER_GATE.stepMetres)), 0.8) ? 0 : 300) + (clearOf(add(at, scale(out, KEEPER_GATE.stepMetres)), 0.8) ? 0 : 300) }
+  }
+  // R445: where his lane comes to it by day, in the middle of that square's edge, as the day has it.
+  const from = lane === undefined ? null : cellCentreWorld(lane, m), by = from === null ? undefined : sides.find(({ out }) => { const p = add(from, scale(out, -m)); return p.x > sq.min.x && p.x < sq.max.x && p.z > sq.min.z && p.z < sq.max.z })
+  let best: { place: Place; cost: number } | null = null
+  const his = by === undefined ? null : hung(by.out, add(from!, scale(by.out, -m / 2)))
+  if (his !== null && his.bars === 0) best = { place: his, cost: 0 }
+  else for (const s of sides) {
     const long = distance(s.a, s.b)
     const u = scale(sub(s.b, s.a), 1 / long)
     for (let d = ROOM.hatchInsetMetres; d <= long - ROOM.hatchInsetMetres; d += ZONES.gateStepMetres) {
       // The whole gate in one cell's edge of the fence, so one edge holds its gap (zoneFences).
       const k = Math.floor(d / m)
       const along = Math.min((k + 1) * m - KEEPER_GATE.widthMetres, Math.max(k * m + KEEPER_GATE.widthMetres, d))
-      const at = add(s.a, scale(u, along))
-      // Not in the bay the big gate hangs in either: that bay is laid as the gate's (zoneFences), with no gap for this one.
-      if (big.out.x === s.out.x && big.out.z === s.out.z && distance(at, big.at) < Math.max(KEEPER_GATE.clearOfGateMetres, (m + KEEPER_GATE.widthMetres) / 2)) continue
-      const hatch = clampTo(add(at, scale(s.out, -ROOM.hatchInsetMetres)), shrink(sq, ROOM.hatchInsetMetres))
-      const before = add(at, scale(s.out, KEEPER_GATE.stepMetres + 1)), reached = walkable(nav, door, before) && !townSide(level, before)
-      const cost = distance(at, toward) + (struck.some((p) => distance(p, at) < m) ? 2000 : 0) + (reached ? 0 : 1000) + (overRoom(hatch) ? 500 : 0) + (clearOf(hatch, 2) && clearOf(add(at, scale(s.out, -KEEPER_GATE.stepMetres)), 0.8) ? 0 : 300) + (clearOf(add(at, scale(s.out, KEEPER_GATE.stepMetres)), 0.8) ? 0 : 300) + (hidden(add(at, scale(s.out, KEEPER_GATE.stepMetres + 1.5))) ? 45 : 0)
-      if (best === null || cost < best.cost) best = { at, out: s.out, hatch, cost }
+      const place = hung(s.out, add(s.a, scale(u, along)))
+      if (place === null) continue
+      const cost = distance(place.at, toward) + place.bars + (hidden(add(place.at, scale(s.out, KEEPER_GATE.stepMetres + 1.5))) ? 45 : 0)
+      if (best === null || cost < best.cost) best = { place, cost }
     }
   }
-  const { at, out, hatch } = best!
+  const { at, out, hatch } = best!.place
   return { hatch, gate: { at, facing: yawTo(at, add(at, out)), inside: add(at, scale(out, -KEEPER_GATE.stepMetres)), outside: add(at, scale(out, KEEPER_GATE.stepMetres)) } }
 }
 
@@ -591,7 +603,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     // Its hatch is the first after the pens'.
     const ownAt = () => (mouth === undefined ? undefined : { mouth, want: WAY_LAID.long[ownWay!], nth: group.length })
     // R354: a small hall has doors for the nearest of its pens; and on the journey a pen whose tunnel could only be dug through another, or back through the hall, has none, the farthest of them first.
-    const doors = hallOf(hall), hatchAt = (of: readonly number[]) => (box: Bounds): Vec2[] => [...of.map((i) => gateAndHatch(standing, gateNav, gateDoor, squares[i]!, given.houses?.gates[pens[i]!.pen], mainGate(gateInside(park, park.pens.find((x) => x.id === pens[i]!.pen)!), m), box, hall !== undefined, struck?.get(pens[i]!.pen)).hatch), ...stalls.map((s) => s.hatch)]
+    const doors = hallOf(hall), hatchAt = (of: readonly number[]) => (box: Bounds): Vec2[] => [...of.map((i) => { const pen = park.pens.find((x) => x.id === pens[i]!.pen)!; return gateAndHatch(standing, gateNav, gateDoor, squares[i]!, given.houses?.gates[pen.id], mainGate(gateInside(park, pen), m), box, hall !== undefined, pen.lane, struck?.get(pen.id)).hatch }), ...stalls.map((s) => s.hatch)]
     if (hall !== undefined) {
       const least = Math.max(1, 2 - stalls.length)
       if (doors?.most !== undefined) group = [...group].sort((a, b) => distance(mids[a]!, mast.at) - distance(mids[b]!, mast.at) || a - b).slice(0, Math.max(least, doors.most - stalls.length)).sort((a, b) => a - b)
@@ -613,7 +625,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
       const sq = squares[i]!
       const { animal } = c
       const role = SPECIES[animal.species].breach.role.kind
-      const { hatch, gate } = gateAndHatch(standing, gateNav, gateDoor, sq, given.houses?.gates[c.pen.id], mainGate(gateInside(park, c.pen), m), roomBox, hall !== undefined, struck?.get(c.pen.id))
+      const { hatch, gate } = gateAndHatch(standing, gateNav, gateDoor, sq, given.houses?.gates[c.pen.id], mainGate(gateInside(park, c.pen), m), roomBox, hall !== undefined, c.pen.lane, struck?.get(c.pen.id))
       const broken = hold === 'out' && (c.big || (role === 'large' && animal.state === 'loose'))
       const glass = park.own?.tunnels?.find((x) => x.pen === animal.pen)?.path
       // The pair that keeps it, or eats in it; a hunter held today as one exhibit is a pair as every pen of its kind is.
