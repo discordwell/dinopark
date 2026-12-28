@@ -22,7 +22,7 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { createCheckpoint, inTheHands } from './checkpoint.ts'
 
-type Frame = { readonly act: BreachAct; readonly camera: CameraView; readonly held: readonly string[]; readonly shelf: readonly string[]; readonly scene: number | null }
+type Frame = { readonly act: BreachAct; readonly camera: CameraView; readonly made: readonly string[]; readonly held: readonly string[]; readonly shelf: readonly string[]; readonly scene: number | null }
 
 /** Every frame from the door until `after` seconds past the opening's end, staged as the screen stages it. */
 function played(park: 'compact' | 'sprawling' | 'exposed', after: number, fire = false): Frame[] {
@@ -39,8 +39,9 @@ function played(park: 'compact' | 'sprawling' | 'exposed', after: number, fire =
     act = next.state
     if (act.breach.opening === null) left--
     const { view, shelf } = stage(breachView(act, next.events), 1 / TICK_HZ)
-    const held = view.entities.filter((e) => assetSpec(e.asset).pivot === 'eye').map((e) => e.asset)
-    frames.push({ act, camera: view.camera, held, shelf: shelf.map((e) => e.asset), scene: view.way?.scene?.seconds ?? null })
+    // What is made ready far under him is in nobody's hands (R446).
+    const eyes = view.entities.filter((e) => assetSpec(e.asset).pivot === 'eye'), held = eyes.filter((e) => e.at.y > -10).map((e) => e.asset)
+    frames.push({ act, camera: view.camera, made: eyes.map((e) => `${e.key}|${e.asset}`), held, shelf: shelf.map((e) => e.asset), scene: view.way?.scene?.seconds ?? null })
   }
   return frames
 }
@@ -55,6 +56,9 @@ describe('the checkpoint\'s scene, staged (R179 (2))', () => {
       for (const f of frames.filter((x) => x.act.breach.opening !== null)) {
         for (const asset of ['fp.pistol', 'fp.map']) expect([f.held.includes(asset), f.shelf.includes(asset)].filter(Boolean)).toHaveLength(1)
       }
+      // R446: nothing of it is made in the picture that first shows it, or it holds that picture up.
+      const first = new Set(frames[0]!.made)
+      expect(inScene.flatMap((f) => f.made).filter((k) => !first.has(k))).toEqual([])
       const taken = (asset: string) => inScene.findIndex((f) => f.held.includes(asset))
       expect(taken('fp.pistol')).toBeGreaterThan(0)
       expect(taken('fp.map')).toBeGreaterThan(taken('fp.pistol'))
