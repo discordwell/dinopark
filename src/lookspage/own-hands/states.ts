@@ -19,6 +19,12 @@ export const STATES: Readonly<Record<string, Partial<OwnHands>>> = {
   rise1: { raised: 0.3 },
   rise2: { raised: 0.6 },
   eye: { raised: 1 },
+  // The owner, 2026-12-27 ("Fix clipping"): a wall so far before him, at the hip, at the eye, with the long gun; and his left arm across him.
+  ...Object.fromEntries([0.8, 0.6, 0.4].map((ahead) => [`wall${ahead * 10}`, { ahead }])),
+  walleye: { raised: 1, ahead: 0.5 },
+  wallrifle: { gun: 'rifle', ahead: 0.7 },
+  wallrifle4: { gun: 'rifle', ahead: 0.4 },
+  acrosswheel: { reach: { grip: 'wheel', at: at(0.02, -0.02, -0.62), share: 1, done: 0.3, strain: 0.4, rim: 0.2 }, ahead: 0.6 },
   cocked: { raised: 1, hammer: 1 },
   pull: { raised: 1, trigger: 0.7 },
   shot0: { raised: 1, shot: 0, aim: { yaw: -0.02, pitch: 0.16 }, chambers: ['live', 'live', 'live', 'live', 'live', 'spent'] },

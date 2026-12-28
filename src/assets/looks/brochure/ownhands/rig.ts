@@ -42,6 +42,16 @@ const CROUCHED: Readonly<Record<'pistol' | 'rifle', { readonly at: readonly [num
   pistol: { at: [-0.08, -0.004, 0.045], turn: [-0.1, 0.12, 0.62] },
   rifle: { at: [-0.065, -0.015, 0.05], turn: [-0.08, 0.1, 0.5] },
 }
+/**
+ * The owner, 2026-12-27: "Fix clipping." With a wall before him, or his left arm across him to a wheel, he draws the gun in: its muzzle up by his right shoulder, where he still sees that he has it. From how much room before his eye on he begins to, at the
+ * hip and at the eye, and by how much less he has it in, metres: nothing of it is farther out than a man standing against a wall has room.
+ */
+const DRAWN_IN: Readonly<Record<'pistol' | 'rifle', Hang & { readonly from: readonly [hip: number, eye: number]; readonly by: number }>> = {
+  pistol: { at: v(0.178, -0.158, -0.272), turn: turnOf(1.27, 0.24, 0.1), from: [0.92, 0.76], by: 0.42 },
+  rifle: { at: v(0.185, -0.2, -0.225), turn: turnOf(1.3, 0.2, 0.12), from: [1.36, 1.12], by: 0.62 },
+}
+/** Across him: from where his hand goes to, metres to his right, to where the gun is wholly out of its way. */
+const ACROSS = { from: -0.12, to: 0.1 } as const
 const TIPPED: Hang = { at: v(0.27, -0.27, -0.36), turn: turnOf(0.1, 0.5, -0.5) }
 const MAGAZINE = { at: v(-0.035, -0.022, -0.29), turn: turnOf(0.12, 0.16, -0.16) } as const
 
@@ -51,6 +61,8 @@ const LATCH = 0.12
 const FREE_HAND = 3.4
 /** The most the muzzle goes up or down, shares of the way a second. */
 const TIPS = 6.5
+/** The gun drawn in and out again, shares of the way a second. */
+const IN = 5
 
 /** A hand that shakes, a unit each way at the most. */
 const shaking = (s: number, k: number): Vector3 => v((Math.sin(s * 57 + k) + Math.sin(s * 41 + 3 * k)) / 2, (Math.sin(s * 63 + 1.7 * k) + Math.sin(s * 37 + k + 2)) / 2, 0)
@@ -278,7 +290,7 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
   /** The left hand as it was, and the gun's swing, from frame to frame. */
   let leftWas: Wrist | null = null, rightWas: Wrist | null = null, lampWas = false
   /** At the open cylinder: what he was at, and how far the hand was from where that has it as it began, which goes to nothing in a moment. So it is exactly where it has to be, and never jumps. */
-  let atWas: AtCylinder['at'] | null = null, offAt = v(0, 0, 0), offTurn = new Quaternion(), poseWas: HandPose = HAND.rest, since_ = 0, loaded = false, upWas = 0, nerves = 0
+  let atWas: AtCylinder['at'] | null = null, offAt = v(0, 0, 0), offTurn = new Quaternion(), poseWas: HandPose = HAND.rest, since_ = 0, loaded = false, upWas = 0, nerves = 0, inWas = 0
   /** The rounds he had in his hand as he left the cylinder: they go to the coat with it. */
   let took_: { readonly n: number; readonly fingers: Matrix4 | null } = { n: 0, fingers: null }
   const lag = v(0, 0, 0)
@@ -353,6 +365,10 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
         hang.at.add(shaking(s, 0).multiplyScalar(0.0006 * nerves * open))
       }
       if (mag > 0) hang = mix(hang, TIPPED, mag)
+      const close = DRAWN_IN[pistol ? 'pistol' : 'rifle'], r = h.reach, crosses = r === null || r.grip === 'arm' ? 0 : r.share * between(r.at.x + (r.grip === 'wheel' ? 0.8 * (r.rim ?? 0.175) : 0), ACROSS.from, ACROSS.to)
+      const inFrom = close.from[0] + (close.from[1] - close.from[0]) * up, drawnIn = Math.max(h.ahead === undefined ? 0 : between(inFrom - h.ahead, 0, close.by), crosses) * (1 - open) * (1 - mag)
+      // A hand's time to it and back, whatever it is that comes before him.
+      inWas = seconds <= 0 ? drawnIn : inWas + clamp(drawnIn - inWas, -IN * seconds, IN * seconds)
       // R271: taken up off the counter.
       if (h.lies) hang = mix({ at: v(h.lies.at.x, h.lies.at.y, h.lies.at.z), turn: turnOf(...h.lies.turn) }, hang, smooth(h.lies.share))
       // Down (2026-12-23: a player could not tell from the picture): drawn in to the chest, low, and laid over to the left with its muzzle dipped, still or moving.
@@ -361,6 +377,7 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
       const { at: inBy, turn: over } = CROUCHED[pistol ? 'pistol' : 'rifle']
       hang.at.add(v(...inBy).multiplyScalar(low))
       hang.turn.multiply(turnOf(over[0] * low, over[1] * low, over[2] * low))
+      if (inWas > 0) hang = mix(hang, close, smooth(inWas))
       // It lags behind the walk's swing: it is heavy.
       const k = seconds <= 0 ? 1 : 1 - Math.exp(-seconds / 0.09)
       lag.lerp(sway, k)
