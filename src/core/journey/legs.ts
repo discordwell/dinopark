@@ -5,7 +5,7 @@
  */
 import type { BreachAct } from '../../contract/game.ts'
 import type { Goal, Journey, Laying, LiftLook } from '../../contract/journey.ts'
-import type { BreachSnapshot, BreachState, Hit } from '../../contract/breach.ts'
+import type { BreachState, Hit } from '../../contract/breach.ts'
 import type { Tick } from '../../contract/ids.ts'
 import type { HandsState } from '../../contract/ownHands.ts'
 import type { MapNight } from '../../contract/way.ts'
@@ -16,8 +16,8 @@ import { wayOutWhole } from '../breach/animals/bigOneNight.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { placeCell } from '../breach/mapNight.ts'
 import { doorRelaysOf } from '../breach/power.ts'
+import { nightNow } from '../breach/begunAgain.ts'
 import { letDown } from '../breach/cylinder.ts'
-import { snapshotOf } from '../acts/breach.ts'
 import { LEG_GATE } from '../data/journey.ts'
 import { MAP_LIE } from '../data/mapNight.ts'
 import { silenceOf } from '../data/silences.ts'
@@ -203,11 +203,10 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
     ...fresh.breach, ...him, ...cameAlong(last, fresh), phase: 'crossing', opening: null, tick: tickOf(0), map: { raisedSeconds: (was.map?.raisedSeconds ?? 0) > 0 ? TICK_SECONDS : 0, circle: null, notes: [], ...(was.map?.heldOnce === true ? { heldOnce: true as const } : {}) }, doorSince: null,
     ...(fresh.breach.rooms === undefined ? {} : { rooms: { ...fresh.breach.rooms, ...(told === undefined ? {} : { first: told }), ...(jokes.length === 0 ? {} : { jokes: jokesOver(jokes) }), ...(met === undefined ? {} : { below: { ...met, things: [] } }), ...(lids === undefined ? {} : { lids: { had: lids } }) } }),
   }
-  const snapshot: BreachSnapshot = snapshotOf(b)
-  const arrived = { snapshot, gun: b.mapNight!.gun, hands: b.hands!, ...(b.mapNight!.holstered === undefined ? {} : { holstered: b.mapNight!.holstered }) }
+  const arrived = nightNow(b)
   const { through: _t, ...gone } = remembering(last)
   const journey: Journey = { ...gone, ...(told === undefined ? {} : { told }), ...(jokes.length === 0 ? {} : { jokes }), ...(met === undefined ? {} : { below: met }), ...(lids === undefined ? {} : { lids }), seen: fresh.journey!.seen, leg: fresh.journey!.leg, before: tickOf((gone.before as number) + by) as Tick }
-  return { ...fresh, journey, breach: { ...b, save: { at: 'door', snapshot }, arrived } }
+  return { ...fresh, journey, breach: { ...b, save: { at: 'door', snapshot: arrived.snapshot }, arrived } }
 }
 
 /**

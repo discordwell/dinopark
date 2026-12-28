@@ -20,7 +20,7 @@ interface At { readonly x: number; readonly z: number }
 export interface SeatAnswers {
   /** Turns them to him in `poses`; `known`: the pens of those that know him. Gives back whoever calls to him now. */
   animals(poses: Map<string, AnimalPose>, eye: At, known: ReadonlySet<number>, seconds: number): readonly { readonly pen: number; readonly x: number; readonly z: number }[]
-  people<G extends GuestView & { readonly y?: number }>(guests: readonly G[], eye: At): readonly G[]
+  people<G extends GuestView & { readonly y?: number; readonly sits?: true }>(guests: readonly G[], eye: At): readonly G[]
   /** He is up again: the next ride is a new one. */
   over(): void
 }
@@ -45,7 +45,8 @@ export function createSeatAnswers(): SeatAnswers {
     people: (guests, eye) => guests.map((g) => {
       const dx = eye.x - g.x, dz = eye.z - g.z
       // Not everybody: one in four goes on looking at what he came to see.
-      return g.clip === undefined || (g.y ?? 0) > STANDS || dx * dx + dz * dz > WAVES * WAVES || Math.abs(Math.floor(g.x * 3 + g.z * 5)) % 4 === 0 ? g : { ...g, clip: 'wave' as const, facing: Math.atan2(dx, dz) }
+      // And whoever sits, sits: those behind him in his own jeep got up and waved at him.
+      return g.clip === undefined || g.sits || (g.y ?? 0) > STANDS || dx * dx + dz * dz > WAVES * WAVES || Math.abs(Math.floor(g.x * 3 + g.z * 5)) % 4 === 0 ? g : { ...g, clip: 'wave' as const, facing: Math.atan2(dx, dz) }
     }),
     over() { share.clear(); called.clear() },
   }

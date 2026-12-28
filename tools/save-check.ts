@@ -1,8 +1,9 @@
-// Usage: node tools/save-check.ts [older|zoo|escape|move|island|night|morning|journey|games|versions|seat ...]   (all of them with none named)
+// Usage: node tools/save-check.ts [older|before|zoo|escape|move|island|night|morning|journey|games|versions|seat ...]   (all of them with none named)
 // One save from end to end (R313, R314): on the built page, at the plain address, the game is left in the middle of each of its parts by a
 // reload and goes on from there. What a part begins from is worked out here by the rules and written into the browser as the page
 // writes it (src/game/app/gameSave.ts), so that each takes a minute or two and not the hours a person plays to it.
 //   older    a save of the older game: said in one line, a new zoo, and the old save still there
+//   before   an island from before land was sold by the square (R449): the card that says so, what comes after it, and a zoo beside it that goes on; its pictures in $SHOTS
 //   zoo      a pen placed, the reload, the same zoo at the same tick
 //   escape   an order given on the control screen, the reload, the same animals in the same places with the same order under way
 //   move     the last card, the reload, the card again, and the island with every crate
@@ -25,13 +26,13 @@ import { bigNow, chairIn } from '../src/core/areas/bigOne.ts'
 import { tryAct } from '../src/core/areas/acts.ts'
 import { cutArea } from '../src/core/areas/night.ts'
 import { lent } from '../src/core/areas/site.ts'
-import { areaOf } from '../src/core/areas/state.ts'
+import { areaOf, beforeSquares } from '../src/core/areas/state.ts'
 import { createRng } from '../src/core/rng.ts'
 import { goodCoaster } from '../src/core/running/coasterBuilders.ts'
 import { goodLine } from '../src/core/running/lineBuilders.ts'
 import { playIsle } from '../src/core/areas/play.ts'
 import { enterIsle, isleRuns, startIsle, tickIsle, type IsleRun } from '../src/core/areas/run.ts'
-import { encodeIsle } from '../src/core/keep/isleKeep.ts'
+import { encodeIsle, openIsle } from '../src/core/keep/isleKeep.ts'
 import { keepZoo, zooOf } from '../src/core/keep/zooKeep.ts'
 import type { OldGame } from '../src/core/keep/old.ts'
 import { dueOut } from '../src/core/areas/escapes.ts'
@@ -54,13 +55,14 @@ import { SEAT_WORDS } from '../src/core/view/seatWords.ts'
 import type { AreasHooks } from '../src/game/areas/areasGame.ts'
 import type { IslandView } from '../src/game/areas/areasScene.ts'
 import type { ControlHooks } from '../src/game/control/controlScreen.ts'
-import { encodeGame, type Stands } from '../src/game/app/gameSave.ts'
+import { decodeGame, encodeGame, type Stands } from '../src/game/app/gameSave.ts'
 import type { RunHooks } from '../src/game/running/runGame.ts'
+import { stairsIn } from '../src/game/running/stairs.ts'
 import { driveBuild } from './drive.ts'
 
 type Win = Window & { __run?: RunHooks; __areas?: AreasHooks; __dino?: DinoHooks; __control?: ControlHooks }
 const KEY = 'dinopark.game'
-const PARTS = ['older', 'zoo', 'escape', 'move', 'island', 'night', 'morning', 'journey', 'games', 'versions', 'seat'] as const
+const PARTS = ['older', 'before', 'zoo', 'escape', 'move', 'island', 'night', 'morning', 'journey', 'games', 'versions', 'seat'] as const
 type Part = (typeof PARTS)[number]
 const asked = process.argv.slice(2) as Part[]
 const wanted = (p: Part): boolean => asked.length === 0 || asked.includes(p)
@@ -83,7 +85,7 @@ const zooAt = (upTo: number): Stands => {
   return { at: 'zoo', zoo: keepZoo(zooOf({ seed: SEED, endsAt: 3, entries, tick: upTo < zoo.entries.length ? entries.at(-1)!.tick : zoo.run.tick })) }
 }
 /** An island a scripted player built, on the morning after `days`. */
-const island = (days: number) => playIsle(SEED, landingZoo(SEED), 'sensible', days).isle
+const island = (days: number) => playIsle(SEED, landingZoo(SEED), 'squares', days).isle
 /** Its clock at the first escape after, or at the big one. */
 function until(kind: 'out' | 'big'): IsleRun {
   const isle = island(kind === 'big' ? 16 : 6)
@@ -333,13 +335,44 @@ await driveBuild(3000, async (page, url) => {
     check((await page.locator('.plate').count()) === 0 && JSON.stringify(await there()) === JSON.stringify(two), 'and opened from the list, straight, with the other as it was')
   }
 
+  const OLD = new URL('../src/core/keep/old/', import.meta.url)
+  const oldGames = (): readonly (readonly [string, OldGame['parts']])[] => readdirSync(OLD).filter((x) => x.endsWith('.json.gz')).map((f) => [f.replace('.json.gz', ''), (JSON.parse(gunzipSync(readFileSync(new URL(f, OLD))).toString()) as OldGame).parts])
+  /** An island, or a night on one, begun before land was sold by the square (R449). */
+  const isBefore = (save: string): boolean => { const found = decodeGame(save), left = found.ok && found.stands.at !== 'zoo' ? openIsle(found.stands.isle) : null; return left !== null && beforeSquares(left.run.isle) }
+  /** The card he is told by, and what he presses on it. */
+  const told = async (picture: string): Promise<string> => {
+    await page.goto(url('index.html'))
+    const card = page.locator('.panel.card.first')
+    await card.waitFor()
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${picture}.jpg`, type: 'jpeg', quality: 88 })
+    const text = await card.innerText()
+    await card.locator('button.primary').click()
+    return text
+  }
+  if (wanted('before')) {
+    console.log('before')
+    const [, parts] = oldGames().find(([, p]) => Object.entries(p).some(([k, { save }]) => k.startsWith('island') && isBefore(save)))!, was = Object.entries(parts).find(([k, { save }]) => k.startsWith('island') && isBefore(save))![1]
+    await lay({ [KEY]: was.save, 'dinopark.last': '1' })
+    const alone = await told('before-alone')
+    check(/begin with a new one/.test(alone), `he is told: ${alone.split('\n').filter(Boolean).join(' / ')}`)
+    await page.waitForFunction(() => (window as Win).__run !== undefined)
+    check((await page.evaluate(() => (window as Win).__run!.run().park.pens.length)) === 0 && (await page.locator('.plate').count()) === 0, 'a new zoo begins, with nothing asked')
+    check(await page.evaluate(() => (localStorage.getItem('dinopark.game.aside') ?? '').length > 1000), 'and the island is still in this browser')
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/before-then.jpg`, type: 'jpeg', quality: 88 })
+    // A zoo of his in another place goes on.
+    await lay({ [KEY]: was.save, 'dinopark.game.2': encodeGame(zooAt(12), Date.now()), 'dinopark.last': '1' })
+    // Until 2026-12-28 it said that he begins with a new zoo, and then this one opened.
+    const beside = await told('before-with-a-zoo')
+    check(/other zoo goes on/.test(beside) && !/begin/i.test(beside), `with a zoo of his in another place: ${beside.split('\n').filter(Boolean).join(' / ')}`)
+    await page.locator('.plate').waitFor()
+    check(/zoo/i.test(await page.locator('.plate p').innerText()), `then the title says "${(await page.locator('.plate p').innerText()).split('\n').filter(Boolean).join(', ')}"`)
+  }
   if (wanted('versions')) {
-    const dir = new URL('../src/core/keep/old/', import.meta.url)
-    for (const f of readdirSync(dir).filter((x) => x.endsWith('.json.gz'))) {
-      const { parts } = JSON.parse(gunzipSync(readFileSync(new URL(f, dir))).toString()) as OldGame
+    for (const [f, parts] of oldGames()) {
       for (const [part, { save, facts }] of Object.entries(parts) as [string, { save: string; facts: { animals?: string[]; tick: number; rounds?: number } }][]) {
-        console.log(`${f.replace('.json.gz', '')} ${part}`)
+        console.log(`${f} ${part}`)
         await lay({ [KEY]: save })
+        if (isBefore(save)) { check(/before the squares/.test(await told('versions')), 'is from before the squares, and he is told'); continue }
         await goOn(part === 'night' ? /the night of day/ : part.startsWith('island') ? /The island, day/ : /The zoo, (day|month)/)
         if (part === 'night') {
           await page.waitForFunction(() => (window as Win).__dino?.ready === true)
@@ -366,7 +399,7 @@ await driveBuild(3000, async (page, url) => {
       const of = (n: Element): string => (n.tagName === 'SCRIPT' || n.tagName === 'STYLE' ? '' : [...n.attributes].filter((a) => /^(title|alt|placeholder|aria-|data-(says|tip|hint))/.test(a.name)).map((a) => a.value).join(' | ') + [...n.childNodes].map((c) => (c instanceof Element ? of(c) : c.nodeType === 3 ? c.textContent : '')).join(' '))
       return of(document.documentElement)
     })
-    const HINTS = /front seat|cabin yourself|down here since|gets you up|takes a picture|from its hatch|shuts the lid|hatch is by|back to building|where you want to stand/i
+    const HINTS = /front seat|cabin yourself|down here since|gets you up|takes a picture|from its hatch|shuts the lid|hatch is by|back to building|where you want to stand|gets on\.|gets off\./i
     const sign = (): Promise<string | null> => page.evaluate(() => document.querySelector<HTMLElement>('[data-a="walk"]')?.innerText ?? null)
     const press = (sel: string): Promise<boolean> => page.evaluate((s) => { const b = document.querySelector<HTMLElement>(s); b?.click(); return b !== null }, sel)
     /** All of it that one can open: the title's settings, the shelves, the card of each ride, the page Escape stops at. */
@@ -398,7 +431,7 @@ await driveBuild(3000, async (page, url) => {
     all += z.all
     check(z.cards.length > 0 && !HINTS.test(all), `the zoo has ${z.cards.length} rides and not a word of it in ${all.length} letters`)
 
-    let isle = playIsle(SEED, landingZoo(SEED), 'sensible', 2).isle
+    let isle = island(2)
     for (const lays of [(p: FbPark) => goodCoaster(p, createRng(SEED), 90), (p: FbPark) => goodLine(p, createRng(SEED), 60)]) {
       const id = isle.areas[0]!.id, a = lays(lent(areaOf(isle, id)!, isle.day)), t = a && tryAct({ ...isle, cashM: 900 }, { do: 'site', area: id, action: a })
       if (t && t.ok) isle = t.isle
@@ -406,7 +439,7 @@ await driveBuild(3000, async (page, url) => {
     const at = isle.areas[0]!, rides = ridesOf(at.site)
     const goThere = async (big: IsleRun['isle']['big']): Promise<void> => {
       // Nothing has just got out, and nothing does for a while.
-      const run = startIsle({ ...isle, big, lastOver: isle.day * DAY_TICKS })
+      const run = startIsle({ ...isle, big, outs: Math.max(1, isle.outs), lastOver: isle.day * DAY_TICKS })
       await lay(stands({ at: 'island', isle: encodeIsle({ run }, Date.now()) }))
       all = await settingsToo()
       await goOn(/The island, day/)
@@ -420,7 +453,8 @@ await driveBuild(3000, async (page, url) => {
     all += before.all
     check(before.cards.length > 0 && !HINTS.test(all), `the island before its night has ${before.cards.length} rides and not a word of it in ${all.length} letters`)
     await page.evaluate((id) => (window as Win).__areas!.seat.take(id), Number(rides[0]!.split(':')[1]))
-    check(await page.evaluate(() => { const g = (window as Win).__areas!; return !g.seat.on() && g.run().escape === null }), 'and nothing gives it to him')
+    const given = await page.evaluate(() => { const g = (window as Win).__areas!; return { on: g.seat.on(), out: g.run().escape } })
+    check(!given.on && given.out === null, `and nothing gives it to him${given.out ? `; but at tick ${given.out.tick} of the island ${given.out.case.kind} has got out of ${given.out.area}` : ''}`)
     // On his own feet (R444).
     check((await sign()) === null, 'there is no sign to walk there')
     await page.evaluate(() => (window as Win).__areas!.seat.stand(200, 200))
@@ -513,6 +547,35 @@ await driveBuild(3000, async (page, url) => {
     const up = await view()
     check(!(await seat()).on && Math.hypot(up.x - where!.x - spec.x, up.z - where!.z - spec.z) < 1, 'Escape takes him up over the place he stood at')
     check((await pace()) === fast, 'with his clock as he had it')
+
+    // And up the stairs of a station of his, by E into what comes in there, and by E out of it again.
+    const stop = stairsIn([], at.site).find((q) => q.of)
+    check(stop !== undefined, 'a ride of his has a station')
+    if (stop) {
+      const legs = (to: { readonly x: number; readonly z: number }, near: number): Promise<number> => page.evaluate(({ to, near }) => {
+        const g = (window as Win).__areas!
+        let n = 0
+        for (g.seat.press('KeyW', true); n < 400; n++) { const w = g.seat.where()!; if (Math.hypot(w.x - to.x, w.z - to.z) < near) break; g.seat.faces(Math.atan2(to.x - w.x, to.z - w.z), 0); g.step(1 / 15) }
+        g.seat.press('KeyW', false)
+        return n
+      }, { to, near }), hint = (): Promise<string> => page.evaluate(() => { const b = document.querySelector('.run-seat b'); return b?.classList.contains('on') ? (b.textContent ?? '') : '' })
+      const till = async (says: string, most: number): Promise<boolean> => { for (let i = 0; i < most * 4; i++) { if ((await hint()) === says) return true; await page.evaluate(() => (window as Win).__areas!.step(1 / 4)) } return false }
+      await page.evaluate(({ x, z }) => (window as Win).__areas!.seat.stand(x, z), stop.foot)
+      for (let i = 0; i < 90 && !(await feet()); i++);
+      for (const to of [stop.foot, stop.top, stop.on]) await legs(to, 0.7)
+      check(await till(SEAT_WORDS.on, 130), `on its deck it says: ${SEAT_WORDS.on}`)
+      await page.keyboard.press('KeyE')
+      check(await till('', 40), 'and he goes off in it')
+      const went = (await feet())!
+      check(await till(SEAT_WORDS.off, 400), `at a station it says: ${SEAT_WORDS.off}`)
+      await page.keyboard.press('KeyE')
+      for (let i = 0; i < 60; i++) where = await feet()
+      const down = stairsIn([], at.site).some((q) => q.of && Math.hypot(q.of.x - where!.x, q.of.z - where!.z) < 24)
+      check(down, `he stands on the deck of one of his stations, ${Math.hypot(went.x - where!.x, went.z - where!.z).toFixed(0)} m from where he was under way`)
+      await page.keyboard.press('Escape')
+      for (let i = 0; i < 90 && (await seat()).on; i++);
+      check(!(await seat()).on, 'and Escape takes him up from there')
+    }
   }
   console.log('all of it goes on from where it was left')
 })

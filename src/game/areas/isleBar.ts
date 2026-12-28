@@ -13,7 +13,7 @@ import { areaOf, letterNow, type Isle } from '../../core/areas/state.ts'
 import type { OfferView } from '../../core/view/runView.ts'
 import { PAYS } from '../../core/view/runWords.ts'
 import type { Letter } from '../bar/inbox.ts'
-import { SIGN_ART, type Sign } from '../bar/look.ts'
+import { look, type Sign } from '../bar/look.ts'
 import { count, dateNow } from '../bar/reads.ts'
 import type { TrayPage } from '../bar/seam.ts'
 import { unpaid } from '../builder/no.ts'
@@ -56,12 +56,12 @@ export function isleLetters(isle: Isle, offers: readonly (readonly [key: string,
 const UNDER: Readonly<Record<Exclude<Sign, 'land' | 'evenings'>, readonly Tab[]>> = { animals: ['animals', 'range', 'young'], houses: ['build', 'net'], rides: ['rides', 'loop'], garden: ['garden'] }
 /** What is under a sign, over the area in view. */
 export function islePages(sign: Sign, isle: Isle, area: AreaReading | undefined, ownDay: { readonly can: boolean; readonly title: string } | null): readonly TrayPage[] {
-  if (sign === 'evenings') return ownDay?.can ? [{ id: 'evenings', name: 'Evenings', tiles: [{ id: 'ownDay', name: ownDay.title, price: '', icon: SIGN_ART.evenings }] }] : []
+  if (sign === 'evenings') return ownDay?.can ? [{ id: 'evenings', name: 'Evenings', tiles: [{ id: 'ownDay', name: ownDay.title, price: '', icon: look().signs.evenings }] }] : []
   if (sign === 'land') {
     const from = nextLandM(isle), tiles = [
       // The grid over the island is where land is seen, priced and bought (landTool.ts): never refused, for looking costs nothing.
-      ...(from === null ? [] : [{ id: 'squares', name: LAND.squaresTile, price: LAND.from(money(from)), icon: SIGN_ART.land }]),
-      ...(isle.town ? [] : [{ id: 'town', name: 'The town', price: money(TOWN.priceM), icon: SIGN_ART.land, sure: SURE(money(TOWN.priceM)), ...(TOWN.priceM > isle.cashM ? { no: unpaid(TOWN.priceM) } : {}) }]),
+      ...(from === null ? [] : [{ id: 'squares', name: LAND.squaresTile, price: LAND.from(money(from)), icon: look().signs.land }]),
+      ...(isle.town ? [] : [{ id: 'town', name: 'The town', price: money(TOWN.priceM), icon: look().signs.land, sure: SURE(money(TOWN.priceM)), ...(TOWN.priceM > isle.cashM ? { no: unpaid(TOWN.priceM) } : {}) }]),
     ]
     return tiles.length ? [{ id: 'land', name: 'Land', tiles }] : []
   }

@@ -66,7 +66,11 @@ export async function toIsland(stage: Stage, run: Run, headless: boolean, keep: 
     at: run.move!, headless, photo: photo && keepsake ? { seen: photo.seen, whole: keepsake.url } : photo, evenings: [lastDayTold(run.lastDay), eveningsTold((run.evenings ?? []).filter((e) => e.guests !== null))].filter(Boolean).join(' '), council: COUNCIL_SAYS.paidFor(councilOf(run)),
     days: { open: run.past.length, guests: run.past.reduce((n, d) => n + d.guests, run.today.guests), best: Math.max(run.park.best?.guests ?? 0, run.today.guests) },
     onBack: back && stayed(run.move!) ? () => { if (enter(run, stay)) back({ run, entries: [...entries, stay] }) } : null,
-    onIsland: () => playIsleDay(stage, { seed: run.seed, headless, zoo: leftOf(run), keep, keepsake, fromTown, towerTold: run.park.nearSpot !== null }),
+    onIsland() {
+      // The zoo's letters stay behind.
+      keep?.keepsInbox?.(null)
+      playIsleDay(stage, { seed: run.seed, headless, zoo: leftOf(run), keep, keepsake, fromTown, towerTold: run.park.nearSpot !== null })
+    },
   })
 }
 
@@ -79,6 +83,7 @@ const keeperIn = (save: GameSave): IsleKeeper => ({
   hangs: (all) => save.hangs(all),
   ownDay: () => save.ownDay, keepsOwnDay: (kept) => save.keepsOwnDay(kept), keeps: (kept) => save.keeps(kept),
   left: () => save.left, keepsLeft: (left) => save.keepsLeft(left),
+  inbox: () => save.inbox, keepsInbox: (text) => save.keepsInbox(text),
 })
 
 /** What the title says of a zoo. */
@@ -100,6 +105,7 @@ export async function playGame(stage: Stage, start: RunDayStart): Promise<void> 
       onKeep: (z) => { if (z.entries?.length !== 0) save?.put({ at: 'zoo', zoo: keepZoo(z) }, saysOf(z.run)) },
       onPicture: save ? (photo) => save.picture(photo) : undefined,
       keepsake: save?.keepsake ?? null, onKeepsake: save ? (kept) => save.keeps(kept) : undefined,
+      inbox: save?.inbox ?? null, onInbox: save ? (text) => save.keepsInbox(text) : undefined,
       onMoved: (run) => void toIsland(stage, run, start.headless, save ? keeperIn(save) : undefined, game, (z) => {
         // The zoo once more, as it stood: kept as that at once, or the next visit would open on the farewell again.
         save?.put({ at: 'zoo', zoo: keepZoo(z) }, saysOf(z.run))
@@ -113,7 +119,8 @@ export async function playGame(stage: Stage, start: RunDayStart): Promise<void> 
       if (went === true) return
       // This build can make nothing of it.
       games.putAside(last.n)
-      await (went === 'before squares' ? refusedIsle() : refusedRun())
+      const other = games.last()?.stands.at ?? null
+      await (went === 'before squares' ? refusedIsle(other === 'night' ? 'island' : other) : refusedRun())
     }
     if (games.spoilt) await refusedRun()
   }
@@ -122,6 +129,7 @@ export async function playGame(stage: Stage, start: RunDayStart): Promise<void> 
   // Nothing of the game that was in this place before.
   fresh?.keeps(null)
   fresh?.keepsLeft(null)
+  fresh?.keepsInbox(null)
   fresh?.hangs([])
   zooIn(fresh)({ seed: start.seed, endsAt: ZOO_ENDS_AT })
   if (!start.headless) nameOver()

@@ -127,6 +127,9 @@ export interface Journey {
   readonly through?: { readonly to: Goal | 'road'; readonly at: Tick; readonly goes?: Tick; /** What was close behind him, which runs into the shut leaves. */ readonly after?: 'headline' | ActorId; /** He came under it from its outer side: it is dark at once, for beyond it lies the ground he knows. */ readonly inward?: true }
 }
 
+/** R399, R436: what he has done in the area he is in: what is taken back of it when he falls there. */
+export type Deeds = Pick<Journey, 'shots' | 'trod' | 'faced' | 'struck' | 'led' | 'train'>
+
 /** `slept`: whoever lives there lay asleep from then on, as far as he was in that area; `hatch`: one of them stood over its hatch while he was down there. */
 export interface LedInto { readonly pen: number; readonly slept: boolean; readonly hatch: boolean }
 /** R389: what he can have done for an animal that nobody asked of him: the lamp of the hatchery (core/data/halls.ts), a bottle there (R433, core/data/bottles.ts), and an area's own (`UnaskedWhat`). */

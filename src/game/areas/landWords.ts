@@ -28,6 +28,8 @@ export const LAND = {
   back: (m: string): string => `Sell for ${m}`,
   /** On a zone he has pressed: the squares it can take are lit. */
   grows: 'Drag over the light squares to add them.',
+  /** In a breeding zone, on the row of a kind that lays only in a larger one. */
+  breeds: (n: number): string => `Needs ${n} squares to breed`,
   /** Once, as a kind of animal is shown in a second zone: the owner's thought (2026-12-27: "the game will tell you that visitors want variety"), the design's words. */
   variety: 'Visitors want variety.',
   /** A guest on the way through an arch. */

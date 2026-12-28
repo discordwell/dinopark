@@ -75,6 +75,8 @@ export interface GardenHost {
   /** The map goes from under the list, where any of these places of the ground lies under it, by no more than it must. */
   aside(places: readonly Point[]): void
   covered(x: number, y: number): boolean
+  /** Where the pointer is on the page. */
+  pointer?(): { readonly x: number; readonly y: number } | null
   /** The view is so far off that a piece is a few pixels. */
   far?(): boolean
 }
@@ -142,6 +144,8 @@ const GOLD_PULLS_PX = 26
 const GOLD_CLEAR = 60
 /** Pixels a metre has on the page from which a plate can be read. */
 const PLATE_PX = 1.5
+/** Pixels round a plate that are pointing at it. */
+const POINTED = 70
 /** Spots round the pointer whose ground is shown free. */
 const NEAR = 4
 
@@ -492,7 +496,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   overlay.prepend(plates)
   plates.addEventListener('click', () => { if (invited !== null) { tool.open(invited); host.play('ui.card', 0.7) } })
   const drawPlates = (): void => {
-    const seen = new Set<number>()
+    const seen = new Set<number>(), pointer = host.pointer?.()
     for (const p of host.park().decor ?? []) {
       const asks = !p.plate && p.id === invited
       if (!p.plate && !asks) continue
@@ -503,7 +507,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       if (!el) { el = document.createElement('div'); plates.append(el); brass.set(p.id, el) }
       const text = p.plate ?? PLATE.bare
       if (el.textContent !== text) el.textContent = text
-      el.className = asks ? 'bare' : ''
+      // On the page with a bar one is read from afar only where the pointer is (src/game/bar/style.ts).
+      el.className = asks ? 'bare' : pointer && Math.hypot(pointer.x - at.x, pointer.y - at.y) < POINTED ? 'at' : ''
       el.style.transform = `translate(${Math.round(at.x)}px,${Math.round(at.y + 6)}px) translate(-50%,0)`
     }
     for (const [id, el] of brass) if (!seen.has(id)) { el.remove(); brass.delete(id) }

@@ -67,7 +67,7 @@ minutes in and out; a cold player spent 5.5 minutes on one hidden approach (Adde
 8. **The room inside.** Safe; a hurt mends on entry. The sensor: a lever held 3 s. Darts: "all the tranq ammo that you
    can carry" (his), which is 6, refilled in every room. Two flares (his: "Flares are totally fine."); an animal that
    sees one burning searches there. A lost night restarts in the last room reached, the zone as he found it on coming
-   up, every watch ended, the pairs a shot drew back in place.
+   up, every watch ended, the pairs a shot drew back in place; above ground nearer, at the last thing he came to (R436).
 9. **Jeeps.** One at the checkpoint, at each weapon station and at each resort, three under a safari's shed, none at a
    room (his: "There are a lot of Jeeps"). An engine is heard across the zone, half as far in a storm; each hunter
    that heard comes at its own pace and smashes a jeep left there (sim: the first in a median 27 s). A drive ends with
