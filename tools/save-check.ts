@@ -318,7 +318,7 @@ await driveBuild(3000, async (page, url) => {
     check(built, 'something is built in it')
     const there = (): Promise<(string | null)[]> => page.evaluate(() => ['dinopark.game', 'dinopark.game.2', 'dinopark.game.3'].map((k) => (JSON.parse(localStorage.getItem(k) ?? 'null') as { says?: { where: string } } | null)?.says?.where ?? (localStorage.getItem(k) ? 'a game' : null)))
     const two = await there()
-    check(two[0] !== null && /day 1, with 1 animal/.test(two[1] ?? '') && two[2] === null, `two games: ${two.join(' | ')}`)
+    check(two[0] !== null && /, year 1, with 1 animal/.test(two[1] ?? '') && two[2] === null, `two games: ${two.join(' | ')}`)
     await page.goto(url('index.html'))
     await page.locator('.plate [data-c=games]').click()
     await page.locator('.gm li').first().waitFor()
