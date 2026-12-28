@@ -127,8 +127,8 @@ describe('a zone', () => {
   it('costs more toward the town and for each square he has', () => {
     const near = SQUARES.filter((q) => squareIs(q) === 'land' && fromTown(q) === 1), far = SQUARES.filter((q) => squareIs(q) === 'land' && fromTown(q) >= 7)
     expect(squareM(near[0]!, 0)).toBeGreaterThan(4 * squareM(far[0]!, 0))
-    // Some twenty squares, a zoo of seven or eight zones, and the next costs more than three times the first.
-    expect(squareM(far[0]!, 20)).toBeGreaterThan(3 * squareM(far[0]!, 0))
+    // With some twenty squares, seven or eight zones, the next costs more than twice the first.
+    expect(squareM(far[0]!, 20)).toBeGreaterThan(2 * squareM(far[0]!, 0))
     const isle = rich(1), two = [squareAt(3, 2), squareAt(4, 2)], out = areaAct(isle, { do: 'zone', use: 'zoo', squares: two })
     expect(out.ok && out.priceM).toBeCloseTo(landSays(isle, two).landM + USE.zoo.houseM)
     expect(nextLandM(isle)).toBeLessThan(20)

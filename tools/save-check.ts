@@ -13,7 +13,7 @@
 //   journey  the night across the island (R339) left on its first road and in its second area, the same place and hour after the reload; and out by the
 //            last gate, the next morning with what became of every area
 //   games    a second zoo beside the first, one opened, one thrown away, one taken out as a file and put back
-//   versions a game of every version kept in src/core/keep/old, in each of its parts, opened from the browser's own text and played on
+//   versions a game of every version kept in src/core/keep/old, in each of its parts, opened from the browser's own text and played on, or its card where it is not carried over; `VERSIONS=cand` in front: those whose name begins so
 //   seat     the front seat of his own rides (R405): not a word of it on any page of a zoo, or of an island before its night; on the same island after
 //            its night it is on the cards of his rides, is taken by its button, and gives him his view and his clock back; the hatch of a pen likewise (R429), and walking in it on his own feet (R444)
 import { readdirSync, readFileSync } from 'node:fs'
@@ -33,7 +33,7 @@ import { goodLine } from '../src/core/running/lineBuilders.ts'
 import { playIsle } from '../src/core/areas/play.ts'
 import { enterIsle, isleRuns, startIsle, tickIsle, type IsleRun } from '../src/core/areas/run.ts'
 import { encodeIsle, openIsle } from '../src/core/keep/isleKeep.ts'
-import { keepZoo, zooOf } from '../src/core/keep/zooKeep.ts'
+import { keepZoo, openZooLog, zooOf } from '../src/core/keep/zooKeep.ts'
 import type { OldGame } from '../src/core/keep/old.ts'
 import { dueOut } from '../src/core/areas/escapes.ts'
 import { landingZoo } from '../src/core/areas/zoo.ts'
@@ -337,6 +337,8 @@ await driveBuild(3000, async (page, url) => {
 
   const OLD = new URL('../src/core/keep/old/', import.meta.url)
   const oldGames = (): readonly (readonly [string, OldGame['parts']])[] => readdirSync(OLD).filter((x) => x.endsWith('.json.gz')).map((f) => [f.replace('.json.gz', ''), (JSON.parse(gunzipSync(readFileSync(new URL(f, OLD))).toString()) as OldGame).parts])
+  /** A zoo that kept its log alone, from before saves held one as it stands, and that today's rules refuse a thing of (keep/old.test.ts). */
+  const isTooOld = (save: string): boolean => { const found = decodeGame(save); return found.ok && found.stands.at === 'zoo' && 'log' in found.stands && openZooLog(found.stands.log, found.stands.rules) === null }
   /** An island, or a night on one, begun before land was sold by the square (R449). */
   const isBefore = (save: string): boolean => { const found = decodeGame(save), left = found.ok && found.stands.at !== 'zoo' ? openIsle(found.stands.isle) : null; return left !== null && beforeSquares(left.run.isle) }
   /** The card he is told by, and what he presses on it. */
@@ -368,10 +370,11 @@ await driveBuild(3000, async (page, url) => {
     check(/zoo/i.test(await page.locator('.plate p').innerText()), `then the title says "${(await page.locator('.plate p').innerText()).split('\n').filter(Boolean).join(', ')}"`)
   }
   if (wanted('versions')) {
-    for (const [f, parts] of oldGames()) {
+    for (const [f, parts] of oldGames().filter(([f]) => f.startsWith(process.env.VERSIONS ?? ''))) {
       for (const [part, { save, facts }] of Object.entries(parts) as [string, { save: string; facts: { animals?: string[]; tick: number; rounds?: number } }][]) {
         console.log(`${f} ${part}`)
         await lay({ [KEY]: save })
+        if (isTooOld(save)) { check(/too old/.test(await told('versions')), 'is a log that today\'s rules refuse, and he is told'); continue }
         if (isBefore(save)) { check(/before the squares/.test(await told('versions')), 'is from before the squares, and he is told'); continue }
         await goOn(part === 'night' ? /the night of day/ : part.startsWith('island') ? /The island, day/ : /The zoo, (day|month)/)
         if (part === 'night') {
