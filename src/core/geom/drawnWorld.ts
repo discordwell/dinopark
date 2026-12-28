@@ -51,8 +51,12 @@ export interface DrawnWorld {
 }
 export interface WorldMaker {
   add(ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, sort: Sort, da?: number, db?: number, dc?: number): void
+  /** Sorts them by the ground they lie over, a piece at each asking; and at once. */
+  finish(): Generator<undefined, DrawnWorld>
   done(): DrawnWorld
 }
+/** Triangles in a piece of that. */
+const PIECE = 12_000
 
 /** `box`: the ground he can be on, metres. */
 export function worldMaker(box: { readonly x0: number; readonly z0: number; readonly x1: number; readonly z1: number }): WorldMaker {
@@ -76,19 +80,21 @@ export function worldMaker(box: { readonly x0: number; readonly z0: number; read
       deep[n * 3] = da; deep[n * 3 + 1] = db; deep[n * 3 + 2] = dc
       sort[n++] = s
     },
-    done() {
-      const wet = new Uint8Array(cols * rows), count = new Uint32Array(cols * rows + 1), kept = new Uint8Array(n)
+    *finish() {
+      const wet = new Uint8Array(cols * rows), from = new Uint32Array(cols * rows + 1), rests = (t: number): boolean => t % PIECE === PIECE - 1
       for (let t = 0; t < n; t++) if (sort[t] === SORT.water) squares(t, (c) => { wet[c] = 1 })
-      for (let t = 0; t < n; t++) {
-        if (isPaper(t)) { let over = false; squares(t, (c) => { over ||= wet[c] === 1 }); if (!over) continue }
-        kept[t] = 1
-        squares(t, (c) => { count[c + 1]!++ })
-      }
-      for (let c = 0; c < cols * rows; c++) count[c + 1]! += count[c]!
-      const list = new Uint32Array(count[cols * rows]!), next = count.slice()
-      for (let t = 0; t < n; t++) if (kept[t]) squares(t, (c) => { list[next[c]!++] = t })
-      return { at: at.slice(0, n * 9), sort: sort.slice(0, n), deep: deep.slice(0, n * 3), x0: box.x0, z0: box.z0, cols, rows, from: count, list }
+      yield
+      // Paper on the lawn is of use where there is water under it: a bridge.
+      const mine = (t: number, each: (c: number) => void): void => { if (isPaper(t)) squares(t, (c) => { if (wet[c] === 1) each(c) }); else squares(t, each) }
+      const counts = (c: number): void => { from[c + 1]!++ }
+      for (let t = 0; t < n; t++) { mine(t, counts); if (rests(t)) yield }
+      for (let c = 0; c < cols * rows; c++) from[c + 1]! += from[c]!
+      yield
+      const list = new Uint32Array(from[cols * rows]!), next = from.slice()
+      for (let t = 0; t < n; t++) { mine(t, (c) => { list[next[c]!++] = t }); if (rests(t)) yield }
+      return { at: at.subarray(0, n * 9), sort: sort.subarray(0, n), deep: deep.subarray(0, n * 3), x0: box.x0, z0: box.z0, cols, rows, from, list }
     },
+    done() { const it = this.finish(); let r = it.next(); while (!r.done) r = it.next(); return r.value },
   }
 }
 

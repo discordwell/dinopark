@@ -1355,6 +1355,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const walkedOn = createGround()
   const nearTalk = createNearTalk()
   let inHisWay: readonly Round[] = [], toWalk = false
+  /** Pictures since he took up the sign. */
+  let readied = 0
   /** The rides' own ticks they have gone on for beyond the island's clock since he is on his feet. */
   let ridden = 0
   /** The front seat of his own rides, once he has lived through the night (R405). */
@@ -2630,6 +2632,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       // After the night each of them has his post by day (crewWalk.ts): on the lanes goes nobody in particular then, or one man would be in two places.
       about: run && !looking ? { ...seen, keepers: isle.crew ? seen.keepers.map((k) => ({ ...k, variant: 0 })) : seen.keepers, guests: !sits?.lens || sits.afoot ? about : under ? atLid.people(about) : answers.people(about, sits.lens.position), lifeSize: under ? 1 : sits?.life ?? 0, afoot: sits?.afoot === true && (seat.where() ?? { x: view.x - areaSpec(active).x, z: view.z - areaSpec(active).z }), under: under?.at, poses, trains: lines.has(active) ? lines.now().trains() : [], out: r.escape?.area === active ? r.escape.case.pens : [], more: [...leaving.flatMap((f) => f.views), ...keeperStands.views(view.half, clock), ...six.views(view.half, clock), ...(isle.crew ? [] : byTheCrates(crateStands(active, isle.crates), new Set(six.where().map((m) => ROSTER.indexOf(m.who))), view.half, clock)), ...wasThere.views(view.half, clock), ...crewWalk.views(view.half, clock)], walking } : null,
     })
+    // What only he sees who walks there is made while he looks for the place, a thing in a picture.
+    readied = toWalk ? readied + 1 : 0
+    if (readied > 1) scene.stageOf(active)?.ready(readied - 2)
     if (sits?.afoot) walkedOn.frame(scene.stageOf(active)!, READS_MS)
     // Whoever is before him and near says what is in his mind.
     if (seat.on()) seat.hears(nearTalk.frame(seconds, seat.where(), seat.yaw(), () => (folk && with_ ? folk.at().flatMap((p) => { const s = with_.at(p.slot); return s ? [{ party: p.party, x: s.x, y: s.feet, z: s.z }] : [] }) : []), (p) => (run ? guestSays(run, p).text : '')))

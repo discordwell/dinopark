@@ -120,6 +120,8 @@ export interface AreaStage {
   flyers(): readonly { readonly id: number; readonly x: number; readonly y: number; readonly z: number }[]
   /** What the pteranodons were heard doing since it was last asked. */
   heard(): readonly { readonly sound: 'sky.cry' | 'sky.plunge'; readonly x: number; readonly z: number }[]
+  /** Makes the `n`th thing, from 0, of what only he sees who walks there, before he does. */
+  ready(n: number): void
   /** What stands there as it was last drawn, in one word: another word, and something else stands there. */
   laid(): string
   /** The gate boards as the last frame seated them. */
@@ -239,16 +241,22 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     lowered.set(views, { in: drops, out })
     return out
   }
-  const dig = (on: DayGround | null, site: FbPark | null): void => {
-    if (drops && drops.of === on && drops.site === site) return
-    for (const m of drops ? [drops.mesh, drops.rope] : []) { m.removeFromParent(); m.geometry.dispose() }
-    drops?.of.life().removeFromParent()
-    drops = null
-    if (!on || !site) return
+  /** The last that were made, whether they hang there now or not: he goes down and up again, and nothing else has been built. */
+  let dug: Drops | null = null
+  const dugFor = (on: DayGround, site: FbPark): Drops => {
+    if (dug?.of === on && dug.site === site) return dug
+    for (const m of dug ? [dug.mesh, dug.rope] : []) { m.removeFromParent(); m.geometry.dispose() }
     const pens = sunkPens(on.relief, site), deep = new Set(pens.map((p) => p.pen))
-    drops = { of: on, site, pens, fenced: new Set(on.relief.drops.flatMap((d) => (deep.has(d.pen) ? [] : [d.pen]))), mesh: sunkMesh(pens), rope: siteRope(on.up, (x, z) => { const k = site.kind[Math.floor(z / M) * W + Math.floor(x / M)]; return k !== KIND.building && k !== KIND.pen }) }
-    root.add(drops.mesh, drops.rope)
-    stillRoot.add(on.life())
+    return (dug = { of: on, site, pens, fenced: new Set(on.relief.drops.flatMap((d) => (deep.has(d.pen) ? [] : [d.pen]))), mesh: sunkMesh(pens), rope: siteRope(on.up, (x, z) => { const k = site.kind[Math.floor(z / M) * W + Math.floor(x / M)]; return k !== KIND.building && k !== KIND.pen }) })
+  }
+  const dig = (on: DayGround | null, site: FbPark): void => {
+    const next = on && dugFor(on, site)
+    if (next === drops) return
+    for (const m of drops ? [drops.mesh, drops.rope, drops.of.life()] : []) m.removeFromParent()
+    drops = next
+    if (!next) return
+    root.add(next.mesh, next.rope)
+    stillRoot.add(next.of.life())
   }
   /** The banks, standing while nothing is in the hand. */
   let banks: DayGround | null = null, shown: Object3D | null = null
@@ -397,11 +405,13 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     flyers: () => cliffs?.all() ?? [],
     heard: () => cliffs?.heard() ?? [],
     laid: () => pass.stillKey,
+    // One thing a call: together they were a tenth of a second in the picture in which he goes down.
+    ready(n) { if (!banks || !entityFor) return; if (n === 0) banks.banks(); else if (n === 1) banks.life(); else if (n === 2) dugFor(banks, entityFor.site as FbPark) },
     boards: () => seated,
     dispose() {
       pieces([]); heldPieces([]); laidTrail(null, false); heldTrail(null, false)
       ways?.batch.dispose()
-      dig(null, null)
+      for (const m of dug ? [dug.mesh, dug.rope] : []) m.geometry.dispose()
       for (const p of [pass.still, pass.moving]) { p?.mesh.removeFromParent(); p?.dispose() }
       layer.dispose(); flowers.dispose(); movers.dispose(); heldLayer.dispose()
       guests.dispose(); keepers.dispose(); flutter.dispose(); garden.dispose(); herds.dispose(); yard.dispose(); small.dispose(); cliffs?.dispose(); ownLines?.dispose()

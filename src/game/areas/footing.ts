@@ -15,14 +15,16 @@ const GROWS = /^(plant\.|corner\.plant|garden\.(flowers|trees)|prop\.flowerbed)/
 /** How deep the water is drawn at a place (press.ts, `tile.water`): its bed's red less the mark of the sandbar there; below nothing it is sand. */
 export const waterOver = (red: number, x: number, z: number): number => red - 0.18 - 0.42 * (0.5 + 0.32 * Math.sin(0.084 * x + 0.13 * z) + 0.18 * Math.cos(0.163 * x - 0.091 * z))
 
-type Attribute = BufferAttribute | InterleavedBufferAttribute
+/** Corners of one mesh read in one piece. */
+const PIECE = 9000
+type Attribute =BufferAttribute | InterleavedBufferAttribute
 const at = new Matrix4(), one = new Matrix4()
 
 /** One mesh, or one copy of it, as triangles of the site. */
-function lay(maker: WorldMaker, p: Attribute, paint: Attribute | undefined, index: Attribute | null, count: number, m: Matrix4, sort: Sort): void {
+function lay(maker: WorldMaker, p: Attribute, paint: Attribute | undefined, index: Attribute | null, from: number, count: number, m: Matrix4, sort: Sort): void {
   const e = m.elements, a = e[0]!, b = e[4]!, c = e[8]!, d = e[12]!, f = e[1]!, g = e[5]!, h = e[9]!, i = e[13]!, j = e[2]!, k = e[6]!, l = e[10]!, n = e[14]!
   const v = [0, 0, 0, 0, 0, 0, 0, 0, 0], who = [0, 0, 0]
-  for (let t = 0; t + 2 < count; t += 3) {
+  for (let t = from; t + 2 < count; t += 3) {
     for (let q = 0; q < 3; q++) {
       const o = (who[q] = index ? index.getX(t + q) : t + q), x = p.getX(o), y = p.getY(o), z = p.getZ(o)
       v[q * 3] = a * x + b * y + c * z + d; v[q * 3 + 1] = f * x + g * y + h * z + i; v[q * 3 + 2] = j * x + k * y + l * z + n
@@ -54,10 +56,10 @@ export function* footing(root: Object3D, box: { readonly x0: number; readonly z0
     const count = Math.min(g.index?.count ?? p.count, g.drawRange.count)
     if (o instanceof InstancedMesh) for (let i = 0; i < o.count; i++) {
       o.getMatrixAt(i, one)
-      lay(maker, p, paint, g.index, count, at.multiplyMatrices(o.matrixWorld, one), sort)
+      lay(maker, p, paint, g.index, 0, count, at.multiplyMatrices(o.matrixWorld, one), sort)
       if (i % 40 === 39) yield
-    } else lay(maker, p, paint, g.index, count, o.matrixWorld, sort)
+    } else for (let from = 0; from < count; from += PIECE) { lay(maker, p, paint, g.index, from, Math.min(count, from + PIECE), o.matrixWorld, sort); if (from + PIECE < count) yield }
     yield
   }
-  return maker.done()
+  return yield* maker.finish()
 }
