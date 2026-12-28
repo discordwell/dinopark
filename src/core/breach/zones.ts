@@ -13,7 +13,7 @@ import type { WayLevel } from '../../contract/way.ts'
 import type { HeartGate, HeartStall } from '../../contract/houses.ts'
 import { HEART_ZONE, KEEPER_GATE, PEN_WAYS, ROOM, ZONES } from '../data/room.ts'
 import { SPECIES } from '../data/species.ts'
-import { HALL, WORSE } from '../data/journey.ts'
+import { HALL, LEG_GATE, WORSE } from '../data/journey.ts'
 import { RIDE, type Kind } from '../data/areas.ts'
 import { BASIN, hallOf, type HallPlan } from '../data/halls.ts'
 import { WAY_LAID, WAY_OF, wayBelowOf } from '../data/waysIn.ts'
@@ -515,8 +515,9 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
   // Nor does the wall of the great gate, which is laid when all this stands: a gate whose way out it barred held whoever came up there (islands 194 and 43 on squares, 2026-12-28; oneNight.ts).
   const wall = given.heights === true ? townWall({ ...bare, geometry: { ...bare.geometry, colliders: [...noBoxes, ...inTheHouses] } }, park, silence === 'nobody') : []
   const solid: BreachLevel = { ...bare, geometry: { ...bare.geometry, colliders: [...noBoxes, ...inTheHouses, ...dayHouseBodies(park), ...wall] } }
-  // So whether a gate's outside is come to is asked with all of these standing.
-  const gateNav = levelNav(solid), gateDoor = regionAt(gateNav, doorAt)
+  // So whether a gate's outside is come to is asked with all of these standing; and from inside the great gate, for in an area he comes to by road nobody comes out of the night's door, which may lie behind that wall
+  // (island 3's safari, 2026-12-28: no place along any fence was come to from there, and each gate went where it was nearest to the hall).
+  const { gate } = given.way.town, gateNav = levelNav(solid), gateDoor = regionAt(gateNav, wall.length === 0 ? doorAt : add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres)))
 
   // ---- what each pen holds
   const packAt = (p: LevelPack): Vec2 => p.at ?? cellCentreWorld(p.cell, m)
