@@ -24,6 +24,7 @@ import type { Does, PairMind } from '../../contract/prowl.ts'
 import { AGAIN, GRAZE, PROWLERS, PROWL_LOOK, PROWL_VOICES } from '../data/prowl.ts'
 import { eyeHeightOf, lineReach, yourEye } from '../ground/sight.ts'
 import { feetOf, floorAt, isEdge, groundAt, worldOf } from '../ground/world.ts'
+import { dealt } from '../journey/dealt.ts'
 import { brinkBy, groundOf } from '../land/ground.ts'
 import type { RoomView } from '../../contract/room.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER, QUIET_SENDS } from '../data/breach.ts'
@@ -1796,14 +1797,15 @@ function heldEntities(walked: number, sprinting: boolean, holding: number | null
 
 /**
  * Which page of the watch's log lies in a hut: over a whole night's journey (R339) two in each area and one on each road, in the huts he comes to first, and none
- * twice; in the others a bare pad.
+ * twice; in the others a bare pad. In a night of more areas than four they lie farther apart, the first at its beginning.
  */
 function logAt({ level, journey }: BreachAct, cell: SiteCell): number {
   const m = level.cellWorldMetres, from = level.road?.ends[0]!.at ?? (level.byRoad === true ? level.way!.town.gate.at : level.opening.door)
   const near = (c: SiteCell): number => { const at = cellCentreWorld(c, m); return exact.hypot2(at.x - from.x, at.z - from.z) }
   const k = level.stations.filter((s) => s.dark !== true).map((s) => s.cell).sort((a, b) => near(a) - near(b) || a - b).indexOf(cell), leg = journey?.seen.length ?? 1
-  const page = level.road !== undefined ? (k === 0 ? 8 + leg : 0) : k === 0 || k === 1 ? 2 * (leg - 1) + 1 + k : 0
-  return page >= 1 && page <= STATION_ROOM.logs ? page : STATION_ROOM.logs + 1
+  const n = Math.max(4, journey?.areas.length ?? 0), roads = 4, inAreas = STATION_ROOM.logs - roads
+  const page = level.road !== undefined ? dealt(roads, n, leg - 1).map((i) => inAreas + 1 + i)[k] : dealt(inAreas, n, leg - 1).map((i) => 1 + i)[k]
+  return page ?? STATION_ROOM.logs + 1
 }
 
 /** The breach's frame, with the opening scene drawn into it while it plays (src/core/view/opening.ts). */

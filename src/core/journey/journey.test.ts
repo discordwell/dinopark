@@ -42,7 +42,7 @@ import { layLooseRounds, looseNow } from '../breach/looseRounds.ts'
 import { cutJourney, headedFor, layingOf, layLeg, legAfter, nextLeg, onToLeg } from './legs.ts'
 import { morningsOf } from './morning.ts'
 import { findsOf, metFor } from './finds.ts'
-import { FINDS } from '../data/journey.ts'
+import { FINDS, JOURNEY } from '../data/journey.ts'
 
 const step = (act: BreachAct, input = IDLE_INPUT): BreachAct => {
   const n = advanceBreach(act, input)
@@ -192,11 +192,14 @@ describe('the night across the island', () => {
     }
   })
 
-  it('has one hall in an area, and a road to every area that has not sounded', () => {
+  it('has one hall in an area, and a road to the nearest three of those he has still to see to', () => {
     expect(landing.level.rooms).toHaveLength(1)
     expect(landing.level.rooms![0]!.hatches.length).toBeGreaterThanOrEqual(2)
     expect(road.journey!.done).toEqual(['landing'])
-    expect(road.level.road!.ends.map((e) => e.to)).toEqual([null, ...startJourney(isle).areas.slice(1)])
+    const left = startJourney(isle).areas.slice(1), to = road.level.road!.ends.slice(1).map((e) => e.to), ways = waysOn(isle), far = (a: (typeof left)[number]): number => metresOf(ways.between('landing', a))
+    expect(road.level.road!.ends[0]!.to).toBeNull()
+    expect(to).toHaveLength(Math.min(JOURNEY.arms, left.length))
+    expect(Math.max(...to.map((a) => far(a as (typeof left)[number])))).toBeLessThanOrEqual(Math.min(Infinity, ...left.filter((a) => !to.includes(a)).map(far)))
   })
 
   it('takes him on to the next leg as he was, by its gate', () => {
@@ -313,7 +316,9 @@ describe('the night across the island', () => {
   it('sets something where an area\'s ways are emptiest, each kind once in the whole night, and it does its one thing as he comes', () => {
     const { areas } = startJourney(isle), kinds = areas.flatMap((_, i) => findsOf(isle, { areas, seen: areas.slice(0, i + 1) }))
     expect([...kinds].sort()).toEqual([...FINDS.kinds].sort())
-    for (let i = 0; i < areas.length; i++) expect(findsOf(isle, { areas, seen: areas.slice(0, i + 1) }).length, 'every area has one').toBeGreaterThan(0)
+    // Every area has one, or, where they are more than there are kinds, one in so many has, over the whole of the night.
+    const none = areas.map((_, i) => findsOf(isle, { areas, seen: areas.slice(0, i + 1) }).length === 0), apart = Math.ceil(areas.length / FINDS.kinds.length)
+    for (let i = 0; i + apart <= areas.length; i++) expect(none.slice(i, i + apart), `areas ${i} to ${i + apart}`).toContain(false)
     const { finds } = landing.level, lit = landing.level.land!.lamps.filter((l) => l.on)
     expect(finds!.length).toBeGreaterThan(0)
     finds!.forEach((f, i) => {

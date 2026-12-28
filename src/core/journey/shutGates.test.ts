@@ -113,8 +113,9 @@ describe('the one of his behind it', () => {
   }, 120_000)
 })
 
+// Of a night begun before 2026-12-28, which went through four areas at the most: since then every one with an animal in it is the night's.
 it('it is the one he has done most for; and one that has come tonight stands on no later road', () => {
-  const played = playIsle(8, landingZoo(8), 'squares', 16, { breeds: 'none' }).isle, j: Journey = { ...startJourney(played), done: ['landing'] }, out = played.areas.filter((a) => !j.areas.includes(a.id) && a.site.pens.length > 0)
+  const played = playIsle(8, landingZoo(8), 'squares', 16, { breeds: 'none' }).isle, all = startJourney(played), j: Journey = { ...all, areas: all.areas.slice(0, 4), done: ['landing'] }, out = played.areas.filter((a) => !j.areas.includes(a.id) && a.site.pens.length > 0)
   expect(out.length).toBeGreaterThan(0)
   const id = out[0]!.id, loved = out[0]!.site.pens.at(-1)!
   const isle = { ...played, areas: played.areas.map((a) => (a.id !== id ? a : { ...a, site: { ...a.site, pens: a.site.pens.map((p) => (p.id === loved.id ? { ...p, name: 'Bramble', named: true as const, coat: 'plum' } : { ...p, named: undefined as never, coat: undefined as never, zoo: undefined as never, tower: undefined as never })) } })) }
