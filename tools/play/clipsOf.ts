@@ -278,7 +278,8 @@ export function clipper(first: BreachAct, clips: Clips) {
         own.root.traverseVisible((o) => { const mesh = o as T.Mesh; if (!mesh.isMesh || /flash|smoke|fallen/.test(mesh.name) || mesh.name === '') return; const at = mesh.geometry.getAttribute('position'); for (let i = 0; i < at.count; i++) { p.fromBufferAttribute(at, i).applyMatrix4(mesh.matrixWorld); mine.tri.push(p.x, p.y, p.z); if (i % 3 === 0) mine.what.push('') } })
         own.root.traverseVisible((o) => {
           const mesh = o as T.Mesh
-          if (!mesh.isMesh || /flash|smoke|fallen/.test(mesh.name) || mesh.name === '') return
+          // His arm in behind a terminal is drawn at the depth it is at (R447), and hidden as anything is.
+          if (!mesh.isMesh || /flash|smoke|fallen/.test(mesh.name) || mesh.name === '' || (mesh.userData.unheld !== undefined && mesh.material === mesh.userData.unheld)) return
           const at = mesh.geometry.getAttribute('position')
           for (let i = 0; i < at.count; i += Math.max(1, Math.floor(at.count / 220))) {
             p.fromBufferAttribute(at, i).applyMatrix4(mesh.matrixWorld)
