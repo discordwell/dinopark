@@ -2,6 +2,8 @@ IDLE: nothing to build
 
 # Status
 
+**From home, 2026-12-28T19:05Z.** Live: candidate 287. **The books** (`home/bar`, R441, R442): one window of three pages, Money, Guests and Goals. The last twelve months stand as bars, and a press on a month shows what it was made of, in and out; fewer guests have their reason beside them; the goals are all that somebody wants of him, each with its zone and what it pays, and a press leads there. **Mended:** on the island, with an animal in his hand, a press on Money or Guests did nothing.
+
 **From home, 2026-12-28T18:28Z.** Live: candidate 286. **The night's tests play the islands players have** (`home/true-ground`, first steps), and what they found: at the end of the night his men stand no longer in one another; the levelled ground at a zone's way in ends at his own edge; the landing keeps its arches when a version moves its house.
 
 **From home, 2026-12-28T17:26Z.** Live: candidate 285. **One name for a zone, by day and by night** (`home/plain-ids`, third part): the gates, their plates, the road's boards, the slats and the screen of a terminal say what the zone's arch says: the name he gave it, or the game's; none is cut. **No stretch of a keepers' lane holds him** (`home/sunk-edge`): where his guests' walk goes along a lane the lane stays level, and any stretch that would hold him once everything stands is laid level.
