@@ -14,6 +14,7 @@ import { layLeg, stepInto } from '../journey/legs.ts'
 import { encodeNight, journeyIn, openNight } from '../keep/nightKeep.ts'
 import { goalsOf, reachOf, unreached } from '../testing/landReach.ts'
 import { isleWith } from '../testing/isleWith.ts'
+import { breachView } from '../view/firstPersonView.ts'
 import { mapNightViewOf } from '../view/wayView.ts'
 import { pickUpMap } from './map.ts'
 
@@ -83,6 +84,10 @@ describe('his pen', () => {
     const at = stands(night, bridge, 6), busy = run({ ...at, breach: { ...at.breach, hands: { ...at.breach.hands!, roll: true, binding: 1 } } }, 1.5)
     expect(busy.act.breach.mapNight!.struck!.map((s) => s.id)).toEqual([bridge.id])
     expect(busy.act.breach.hands!.took?.what).not.toBe('pen')
+    // And one that has it out puts it away at once for the gun at his eye.
+    const { act: writes } = run(stands(night, bridge, 6), 1.2), seen = (act: BreachAct) => breachView(act, []).hands?.took?.what
+    expect(seen(writes)).toBe('pen')
+    expect(seen({ ...writes, breach: { ...writes.breach, hands: { ...writes.breach.hands!, raised: 1 } } })).toBeUndefined()
   })
 
   it('strikes one side of a pen and its animal’s name, and no other side of it after', () => {

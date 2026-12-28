@@ -46,10 +46,15 @@ export function strikesHarm(level: BreachLevel, b: Pick<BreachState, 'player' | 
   return { ...rest, struck: [...(night.struck ?? []), { id: harm.id, at: b.tick }] }
 }
 
-/** His free hand with the pen out for a moment, as he strikes out a road or what an animal has done; as he was where it has something else to do: something he took is in it, a gun is open or changed, a wound is wound, the map is up. */
-export function penOut(b: BreachState): BreachState {
+/** Whether his left hand can be at the paper: no gun is at his eye, open or changed, no wound is wound, he holds nothing out, the map is down and he does not run. The pen comes out only then, and is gone at once where it is so no more (view/ownHands.ts). */
+export const handFree = (b: Pick<BreachState, 'hands' | 'map' | 'player' | 'bottles'>): boolean => {
   const h = b.hands
-  const busy = h === undefined || b.map?.circle != null || h.open > 0 || h.binding !== undefined || h.arm !== undefined || h.swap !== undefined || h.offers !== undefined ||
-    (h.took !== undefined && (b.tick as number) - (h.took.tick as number) <= tookFor(h.took.what, h.took.own) * TICK_HZ)
-  return busy ? b : { ...b, hands: { ...h, took: { tick: b.tick, what: 'pen', rounds: 0, own: true } } }
+  return h !== undefined && b.map?.circle == null && b.player.stance !== 'sprint' && b.bottles?.held === undefined && h.open <= 0 && h.raised < 0.2 && h.binding === undefined && h.arm === undefined && h.swap === undefined && h.offers === undefined
+}
+
+/** His free hand with the pen out for a moment, as he strikes out a road or what an animal has done; as he was where it has something else to do. */
+export function penOut(b: BreachState): BreachState {
+  const took = b.hands?.took
+  if (!handFree(b) || (took !== undefined && (b.tick as number) - (took.tick as number) <= tookFor(took.what, took.own) * TICK_HZ)) return b
+  return { ...b, hands: { ...b.hands!, took: { tick: b.tick, what: 'pen', rounds: 0, own: true } } }
 }
