@@ -33,6 +33,7 @@ import { gateFrame } from './gateWay.ts'
 import { penSquare, ringLength } from './roomPlace.ts'
 import { leverOf, mainGate, yawTo, zoneFences } from './room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
+import { townSide } from './townWall.ts'
 import { besideGlass, ringBeside } from './tunnels.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { GLASS_STANDS } from '../data/ownNight.ts'
@@ -235,7 +236,7 @@ function gateAndHatch(level: BreachLevel, nav: NavGrid, door: number, sq: Bounds
       // Not in the bay the big gate hangs in either: that bay is laid as the gate's (zoneFences), with no gap for this one.
       if (big.out.x === s.out.x && big.out.z === s.out.z && distance(at, big.at) < Math.max(KEEPER_GATE.clearOfGateMetres, (m + KEEPER_GATE.widthMetres) / 2)) continue
       const hatch = clampTo(add(at, scale(s.out, -ROOM.hatchInsetMetres)), shrink(sq, ROOM.hatchInsetMetres))
-      const reached = walkable(nav, door, add(at, scale(s.out, KEEPER_GATE.stepMetres + 1)))
+      const before = add(at, scale(s.out, KEEPER_GATE.stepMetres + 1)), reached = walkable(nav, door, before) && !townSide(level, before)
       const cost = distance(at, toward) + (reached ? 0 : 1000) + (overRoom(hatch) ? 500 : 0) + (clearOf(hatch, 2) && clearOf(add(at, scale(s.out, -KEEPER_GATE.stepMetres)), 0.8) ? 0 : 300) + (clearOf(add(at, scale(s.out, KEEPER_GATE.stepMetres)), 0.8) ? 0 : 300) + (hidden(add(at, scale(s.out, KEEPER_GATE.stepMetres + 1.5))) ? 45 : 0)
       if (best === null || cost < best.cost) best = { at, out: s.out, hatch, cost }
     }
