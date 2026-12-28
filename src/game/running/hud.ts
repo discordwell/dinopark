@@ -41,7 +41,7 @@ export interface HudView {
   /** The months of the money and of the guests, the one that runs last; and what guests thought in it, counted. */
   readonly money: readonly MoneyMonth[]
   readonly guests: readonly GuestMonth[]
-  readonly thoughts: { readonly away: readonly Said[]; readonly says: readonly Said[] }
+  readonly thoughts: readonly Said[]
   /** What the clock will take besides its bills, said before it goes (R327). */
   readonly bills?: readonly BillRow[]
   /** A party he has asked to come: the day, what for, and how much of it is there. */
