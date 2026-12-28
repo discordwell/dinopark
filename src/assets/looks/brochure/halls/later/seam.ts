@@ -7,8 +7,9 @@
  * doors (keeper.door, 3.24 wide, a lit board over each up to 4.5) come in at any place of the other three walls: nothing of `shell` stands within two metres of those, below 4.6, but what the plan's solids say.
  */
 import type { Object3D } from 'three'
-import type { Cut, V } from '../../ink.ts'
+import type { Cut, Press, V } from '../../ink.ts'
 import type { Light } from '../../press.ts'
+import type { Moving } from '../seam.ts'
 
 export interface LaterRoom {
   /**
@@ -22,6 +23,14 @@ export interface LaterRoom {
   piece(m: Cut): void
   /** The lamp of that piece, if it has one. */
   readonly pieceLamps?: readonly Light[]
+  /**
+   * Where the plan has `work`: what is done by hand, in the room's own frame and at its own place there, with whatever it sets going: the lever, cord, catch or switch under his hand (the hand is at `hand.high` over the floor and
+   * `hand.out` before `at`, the way `turn` looks), and the wheel, the drum, the gate or the target. `pose(share, since)`: how far it is held, 0 to 1, and the seconds since it was done (null: it is not). A `drum` runs for
+   * HALL_WORK.runs.drum seconds and stands again. What moves here is not in `shell`. At most 2500 triangles and six meshes.
+   */
+  thing?(press: Press): Moving
+  /** Its lamps, by how far it is held and since when it is done; at most one. */
+  thingLamps?(share: number, since: number | null): readonly Light[]
   /** The one thing in it that goes on by itself: a mesh of at most 500 triangles about its own origin, where that stands in the room, and what the clock does to it. */
   readonly stirs?: { readonly at: V; draw(m: Cut): void; pose(it: Object3D, seconds: number): void }
 }

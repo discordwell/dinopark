@@ -102,7 +102,10 @@ export function hallMoments(level: BreachLevel, b: BreachState, room: ZoneRoom, 
   // R371: over the last nobody does; over the one that is answered, only once it has been. R418: over the high land's shaft it is one, that comes once (behindHim.ts).
   const held = night.thrownAt === undefined ? (sounded(night) ? 0 : null) : (b.tick - night.thrownAt) / TICK_HZ, since = over === undefined || over === 'looks' || room.silence === 'nobody' || (room.silence === 'answered' && (held ?? 0) < SILENCE.answered.last + 2) ? null : held
   // Warm, the young one's mother is not heard; the herd goes to its feed, and is heard no more over him; what the hoist sent up keeps the pack there, louder for it.
-  const quiet = done !== undefined && (over === 'mother' || (over === 'herd' && (b.tick - done) / TICK_HZ > 3) || (over === 'wings' && night.thrownAt === undefined))
+  const what = plan.work?.what, quiet = done !== undefined && (what === 'lamp' || ((what === 'feed' || what === 'smoke') && (b.tick - done) / TICK_HZ > 3) || (what === 'beam' && night.thrownAt === undefined))
+  // A later zone's machine, while it runs, down the tunnels as well.
+  const goes = plan.work?.sounds?.goes
+  if (goes !== undefined && done !== undefined && (b.tick - done) / TICK_HZ < HALL_WORK.runs[what!] && metres < HALL_WORK.wet.metres) every('goes', goes[1], () => ({ sound: goes[0], at: at(plan.work!.at.x, plan.work!.at.z, 1), volume: 1 }))
   if (since !== null && since < OVER_STAYS && !quiet && metres < 60) every('over', night.thrownAt === undefined ? 3.4 : 5.2, () => { const p = hallPoint(room, { x: some(b.tick + 3) * plan.half.wide, z: some(b.tick + 11) * plan.half.long * 0.7 }); return { sound: overSound(over!), at: v3(p.x, 0, p.z), volume: 1, over: ROOM.floorDepthMetres } })
   return out
 }

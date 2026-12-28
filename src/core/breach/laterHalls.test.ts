@@ -6,6 +6,9 @@ import { LATER, LATER_IDS, laterFor, type LaterId, type LaterKind } from '../dat
 import { ROOM } from '../data/room.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { penId } from '../ids.ts'
+import type { BreachState } from '../../contract/breach.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import { hallWorkAt, workPlace } from './hallAt.ts'
 import { furnitureOf } from './roomFurniture.ts'
 import { clearBelow } from './roomPlace.ts'
 
@@ -56,6 +59,13 @@ describe('the small rooms under the later zones of a kind', () => {
     }
     expect(shut).toEqual([])
     expect(own / tried, 'the piece that is its own has room by its walls').toBeGreaterThan(0.8)
+  })
+  it.each(LATER_IDS.filter((id) => LATER[id].work !== undefined))('is come to where his hand does what is done by hand in it: %s', (plan) => {
+    const room = roomOf(plan, [0, 0, 0]), work = LATER[plan].work!, { at, facing } = workPlace(room, work), before = { x: at.x + Math.sin(facing) * (work.hand.out + 0.6), z: at.z + Math.cos(facing) * (work.hand.out + 0.6) }
+    expect(clearBelow(room, before), 'he stands before it').toBe(true)
+    expect(crossed({ ...room, lever: { ...room.lever, at: before } }), 'and comes there from every door').toBe(true)
+    const level = { rooms: [room] } as unknown as BreachLevel, b = { player: { at: before, underground: penId(1) }, rooms: { zones: [{}] }, tick: 0 } as unknown as BreachState
+    expect(hallWorkAt(level, b)?.zone).toBe(0)
   })
   it('leave him a way of his own width between any two things that stand in them', () => {
     for (const plan of LATER_IDS) {

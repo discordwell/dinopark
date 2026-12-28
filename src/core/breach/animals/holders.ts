@@ -15,6 +15,7 @@ import { GLASS_NIGHT } from '../../data/ownNight.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
 import { aloft } from '../aloft.ts'
+import { underDin } from '../hallAt.ts'
 import { isUp, keptPenOf, layAt, onRound, penGround, within } from '../roomPlace.ts'
 import { glassAt } from '../tunnels.ts'
 import type { HomePlace } from '../atHome.ts'
@@ -88,6 +89,7 @@ export function stepPens(level: BreachLevel, before: Pick<PlayerState, 'at'>, b:
   const above = you.underground === null
   const moved = above && distance(before.at, you.at) > 0.01
   const shots = b.noises.filter((n) => n.kind === 'shot')
+  const covered = underDin(level, b, you.at)
   let actors = b.actors
   let attention = b.attention
   let noises = b.noises
@@ -134,7 +136,7 @@ export function stepPens(level: BreachLevel, before: Pick<PlayerState, 'at'>, b:
         (inGlass === null || level.own!.glass![inGlass]!.of.pen !== h.pen ? 0 : GLASS_NIGHT.stirs * (you.stance === 'crouch' ? GLASS_NIGHT.crouched : 1) * TICK_SECONDS)
       const did = loud.reduce((s, x) => s + heard(KEEPER_EARS[x.what], near(x.at)) * (x.what === 'gate' || x.what === 'lid' ? 1 : TICK_SECONDS), 0)
       const was = stirred[i]!
-      const now = shot !== undefined ? 1 : Math.min(1, Math.max(0, step + did > 0 ? was + step + did : was - KEEPER_EARS.settlesPerSecond * TICK_SECONDS))
+      const now = shot !== undefined ? 1 : Math.min(1, Math.max(0, step + did > 0 ? was + (step + did) * covered : was - KEEPER_EARS.settlesPerSecond * TICK_SECONDS))
       if (now === was) return
       const lead = mine[0]!
       if (now >= 1) {

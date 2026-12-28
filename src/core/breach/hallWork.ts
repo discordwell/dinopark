@@ -8,6 +8,7 @@
  * - `beam`: the wings go up all at once, and what lay at the hatches with them.
  * - `smoke`: it goes up by the hatches; what is kept in the woods' pens goes from it to where it is fed, as at the stables.
  * - `bell`: the hunters that walk about the town's road come to where it rings, over the hall, and are nowhere else. It rings as often as it is pulled, and fewer of them come each time (598).
+ * - `drum`: a machine in a later zone's room runs, and what he does by the hatches is hardly heard for its din (hallAt.ts `underDin`). It stops by itself, and is set going as often as he likes.
  */
 import type { Actor, BreachState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
@@ -22,7 +23,7 @@ import { groundAt } from '../ground/world.ts'
 import { tickOf } from '../ids.ts'
 import { standGuard } from './animals/prowl.ts'
 import { IGNORING } from './animals/step.ts'
-import { hallWorkOf, workOver, workPlace } from './hallAt.ts'
+import { AGAIN, hallWorkOf, workOver, workPlace } from './hallAt.ts'
 import { keptPenOf, layAt } from './roomPlace.ts'
 import { waits } from './rooms.ts'
 import { usableOf } from './usable.ts'
@@ -57,9 +58,9 @@ export function stepHallWork(level: BreachLevel, b: BreachState, use: boolean, e
       s = withOwn(s, z, { ...rang, share: now })
       return
     }
-    events.push({ kind: 'hallDone', what: work.what, zone: z, at })
+    events.push({ kind: 'hallDone', what: work.what, zone: z, at, ...(work.sounds === undefined ? {} : { sound: work.sounds.done }) })
     const times = (rang.rung ?? 0) + 1
-    s = changed(level, withOwn(s, z, work.what === 'bell' ? { share: 0, done: b.tick, rung: times, held: true } : { share: 1, done: b.tick }), room, z, work.what, times)
+    s = changed(level, withOwn(s, z, AGAIN[work.what] !== undefined ? { share: 0, done: b.tick, rung: times, held: true } : { share: 1, done: b.tick }), room, z, work.what, times)
   })
   return s
 }
@@ -70,7 +71,7 @@ const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
 function changed(level: BreachLevel, s: BreachState, room: ZoneRoom, z: number, what: NonNullable<ReturnType<typeof hallWorkOf>>['what'], times: number): BreachState {
   const until = tickOf(s.tick + ticks(HALL_WORK.keepsAway))
   const calm = (a: Actor): boolean => a.mode !== 'dead' && a.mode !== 'stunned' && a.mode !== 'rest' && a.busy === undefined && s.prowl?.find((m) => m.pack === a.pack)?.knows !== 'coming'
-  if (what === 'damper') return s
+  if (what === 'damper' || what === 'drum') return s
   const feeds = what === 'feed' || what === 'smoke'
   if (!feeds) s = letGo(s, z)
   if (feeds) {

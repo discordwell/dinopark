@@ -1,5 +1,5 @@
 /** The drawing of the small rooms (R448, R449) against their plans (core/data/laterHalls.ts): what stops his feet is drawn, what is drawn at his height stops them, and each is within its budget (./seam.ts). */
-import type { BufferAttribute, Mesh } from 'three'
+import { Vector3, type BufferAttribute, type Mesh } from 'three'
 import { describe, expect, it } from 'vitest'
 import { LATER, LATER_IDS } from '../../../../../core/data/laterHalls.ts'
 import { Cut, type Press } from '../../ink.ts'
@@ -34,6 +34,21 @@ describe.each(LATER_IDS)('the room %s', (id) => {
       const across = Math.max(...on.map(([x]) => x)) - Math.min(...on.map(([x]) => x)), deep = Math.max(...on.map(([, , z]) => z)) - Math.min(...on.map(([, , z]) => z))
       expect([across > 0.7 * s.w, deep > 0.7 * s.d], `${s.x}, ${s.z}: ${across.toFixed(1)} by ${deep.toFixed(1)} of ${s.w} by ${s.d}`).toEqual([true, true])
     }
+  })
+  it.skipIf(LATER[id].work === undefined)('has what is done by hand where his hand goes to it, and something of it moves', () => {
+    const { at, turn, hand, what } = LATER[id].work!, it = room.thing!(press), corners = (): Vector3[] => {
+      const out: Vector3[] = []
+      it.root.updateMatrixWorld(true)
+      it.root.traverse((o) => { const p = (o as Mesh).geometry?.attributes.position; if (p !== undefined && o.visible) for (let i = 0; i < p.count; i++) out.push(new Vector3(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(o.matrixWorld)) })
+      return out
+    }
+    it.pose(0, null)
+    const rest = corners(), palm = new Vector3(at.x + Math.sin(turn) * hand.out, hand.high, at.z + Math.cos(turn) * hand.out)
+    expect(rest.length / 3).toBeLessThanOrEqual(2500)
+    expect(Math.min(...rest.map((p) => p.distanceTo(palm))), 'metres from his palm to it').toBeLessThan(0.2)
+    it.pose(1, 1.1)
+    const done = corners()
+    expect(done.length !== rest.length || done.some((p, i) => p.distanceTo(rest[i]!) > 0.05), what).toBe(true)
   })
   it('keeps its one piece in its place by the wall', () => {
     for (const f of facets((m) => room.piece(m))) for (const [x, y, z] of f) {

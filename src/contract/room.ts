@@ -10,6 +10,7 @@ import type { NightThen } from './breach.ts'
 import type { ActorId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { PackSpecies } from './park.ts'
 import type { Joke } from './houses.ts'
+import type { SoundName } from './view.ts'
 import type { Kind } from '../core/data/areas.ts'
 import type { Dress } from '../core/data/dresses.ts'
 import type { LaterId } from '../core/data/laterHalls.ts'
@@ -412,7 +413,7 @@ export type RoomsEvent =
   | { readonly kind: 'wires'; readonly what: 'in' | 'feels' | 'gives' | 'stings' | 'letsGo'; readonly zone: number; readonly n?: number; readonly at: Vec2; readonly mast: Vec2; readonly bids?: true }
   /** R354: the thing of a hall under his hand this tick, how far; and done. */
   | { readonly kind: 'hallHold'; readonly what: HallWork; readonly share: number; readonly at: Vec2 }
-  | { readonly kind: 'hallDone'; readonly what: HallWork; readonly zone: number; readonly at: Vec2 }
+  | { readonly kind: 'hallDone'; readonly what: HallWork; readonly zone: number; readonly at: Vec2; /** What this one sounds like (HallPlan.work `sounds`). Absent: as such a thing does. */ readonly sound?: SoundName }
   /** R354: he has come to something that happens in a tunnel, there. */
   | { readonly kind: 'tunnel'; readonly what: Happens; readonly at: Vec2 }
   /** R384: the trolley: he takes its bar, or swings it over to him; steps off, or jumps; it is braked, bites in the corner, runs against its stop or what lies on the rails, or pushes that aside; and what happens on a ride begins. `hard`: 0 to 1. */

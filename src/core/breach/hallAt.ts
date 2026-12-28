@@ -32,6 +32,12 @@ export function overOf(level: Pick<BreachLevel, 'animals'>, room: Pick<ZoneRoom,
 /** Whether what is done by hand in the `z`th zone's hall is `what`, and done. */
 export const doneIn = (level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState, 'rooms'>, z: number, what: HallWork): boolean => b.rooms?.zones[z]?.own?.done !== undefined && hallWorkOf(level, z)?.what === what
 
+/** What is left of what he does near a hatch of a hall whose machine runs (`drum`), to whatever has ears there: a share of how far it is heard. It comes up by every one of them. */
+export function underDin(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState, 'rooms' | 'tick'>, at: Vec2): number {
+  const runs = (level.rooms ?? []).some((r, z) => doneIn(level, b, z, 'drum') && b.tick - b.rooms!.zones[z]!.own!.done! < HALL_WORK.runs.drum * TICK_HZ && r.hatches.some((h) => distance(h.at, at) <= HALL_WORK.din.metres))
+  return runs ? HALL_WORK.din.leaves : 1
+}
+
 /** Where a hall's thing stands, and the way its front looks (an entity's facing). */
 export function workPlace(room: ZoneRoom, work: NonNullable<HallPlan['work']>): { readonly at: Vec2; readonly facing: number } {
   return { at: hallPoint(room, work.at), facing: hallFacing(room) + work.turn }
@@ -48,10 +54,12 @@ export function workHand(room: ZoneRoom, work: NonNullable<HallPlan['work']>, yo
 /** Farther than this from the hand's place on it he does not reach it. */
 const REACH = 2.1
 
-/** Whether the thing of the `z`th zone's hall is done for the night, or as good as: a bell (598) is so for the moment its rope swings, and while the hand that rang it has not let go. */
+/** What is done as often as he likes, and how many seconds after the last time: a bell (598) once its rope hangs still, a machine once it has stopped. */
+export const AGAIN: Readonly<Partial<Record<HallWork, number>>> = { bell: HALL_WORK.again.seconds, drum: HALL_WORK.runs.drum }
+/** Whether the thing of the `z`th zone's hall is done for the night, or as good as: till it can be done anew, and while the hand that did it has not let go. */
 export function workOver(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState, 'rooms' | 'tick'>, z: number): boolean {
-  const own = b.rooms?.zones[z]?.own
-  return own?.done !== undefined && (hallWorkOf(level, z)?.what !== 'bell' || own.held === true || b.tick - own.done < HALL_WORK.again.seconds * TICK_HZ)
+  const own = b.rooms?.zones[z]?.own, work = hallWorkOf(level, z), again = work === undefined ? undefined : AGAIN[work.what]
+  return own?.done !== undefined && (again === undefined || own.held === true || b.tick - own.done < again * TICK_HZ)
 }
 /** What he can do by hand from where he stands in an area's own hall; null: nothing, or it is done. */
 export function hallWorkAt(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms' | 'tick'>): { readonly zone: number; readonly hand: Vec3 } | null {

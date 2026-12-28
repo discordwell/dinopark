@@ -1,5 +1,5 @@
-// The small rooms under the later zones of a kind (src/assets/looks/brochure/halls/later) photographed in Node with no browser, in seconds: node tools/look/later-pieces.ts [folder] [trays,nursery] [eyes: door,side,back,over,piece] [--seconds=1]
-// ROOM-EYE.png. `door`: as he comes in at the far wall; `side`: at a side wall's; `back`: from the terminal over his shoulder; `over`: the whole of it from above, without its ceiling's lamps' glare; `piece`: its one piece against a wall.
+// The small rooms under the later zones of a kind (src/assets/looks/brochure/halls/later) photographed in Node with no browser, in seconds: node tools/look/later-pieces.ts [folder] [trays,nursery] [eyes: door,side,back,over,piece,thing,done] [--seconds=1]
+// ROOM-EYE.png. `door`: as he comes in at the far wall; `side`: at a side wall's; `back`: from the terminal over his shoulder; `over`: the whole of it from above, without its ceiling's lamps' glare; `piece`: its one piece against a wall; `thing`: what is done by hand, from where he does it, and `done`: `--seconds` after.
 // The walls are its own kind's; the terminal a grey block with the green of its tube. Says each one's triangles and lamps. What the night's own light does to it is not here: tools/look/hall-frames.ts.
 import { Group, type Object3D } from 'three'
 import { shoot, type View } from './cut-view.ts'
@@ -46,7 +46,19 @@ for (const id of only.split(',').filter((x): x is LaterId => (LATER_IDS as reado
     door: { eye: [0.3, 1.68, -half.long + 0.9], at: [0, 1.4, half.long], fov: 62 }, side: { eye: [half.wide - 0.9, 1.68, -half.long * 0.35], at: [-half.wide * 0.6, 1.2, half.long * 0.4], fov: 62 },
     back: { eye: [0.4, 1.68, half.long - 2.4], at: [-0.4, 1.3, -half.long], fov: 62 }, over: { eye: [half.wide * 0.9, 4.7, -half.long * 0.95], at: [-half.wide * 0.2, 0, half.long * 0.2], fov: 78 },
   }
+  const { work } = LATER[id], thing = room.thing?.(press)
+  if (thing !== undefined) things.push(thing.root)
   for (const eye of eyes.split(',')) {
+    if (eye === 'thing' || eye === 'done') {
+      if (work === undefined || thing === undefined) { if (work !== undefined) console.log(`${id}: nothing drawn for its ${work.what}`); continue }
+      const n = (o: Object3D): number => { let t = 0; o.traverse((x) => { const g = (x as { geometry?: { attributes: { position?: { count: number } } } }).geometry; if (g?.attributes.position) t += g.attributes.position.count / 3 }); return t }
+      thing.pose(eye === 'done' ? 1 : 0, eye === 'done' ? seconds : null)
+      console.log(`${id} ${work.what}: ${n(thing.root)} triangles of 2500`)
+      const out = (d: number, side: number): readonly [number, number, number] => [work.at.x + Math.sin(work.turn) * d + Math.cos(work.turn) * side, 1.62, work.at.z + Math.cos(work.turn) * d - Math.sin(work.turn) * side]
+      shoot(`${dir}/${id}-${eye}.png`, things, { ...S, eye: out(1.9, 0.5), at: [work.at.x, work.hand.high, work.at.z], fov: 62 })
+      thing.pose(0, null)
+      continue
+    }
     if (eye !== 'piece') { shoot(`${dir}/${id}-${eye}.png`, things, { ...S, ...at[eye]! }); continue }
     const alone = new Group()
     alone.add(own, cut((m) => { m.panel('#5a5f55', 0, 2.5, -0.01, 6, 5); m.quad('#4a463c', [-3, 0, 4], [3, 0, 4], [3, 0, 0], [-3, 0, 0]) }, 'behind it', 9))
