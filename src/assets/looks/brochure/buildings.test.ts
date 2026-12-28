@@ -76,8 +76,7 @@ for (const look of ['builder', 'breach'] as const)
       }
     })
 
-    it('places the lookout lights on a rotated cell and moves the single red tail light with its rotorcraft', () => {
-      if (look !== 'breach') return
+    it.runIf(look === 'breach')('places the lookout lights on a rotated cell and moves the single red tail light with its rotorcraft', () => {
       const lookout = make('platform.viewing')
       lookout.root.position.set(12, 0, 36)
       lookout.root.rotation.y = Math.PI / 2

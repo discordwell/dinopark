@@ -181,7 +181,7 @@ await driveBuild(3000, async (page, url) => {
     const hold = (t: Tool): Promise<boolean> => page.evaluate((v) => { const b = [...document.querySelectorAll<HTMLElement>('.ar .tools [data-a="hold"]')].find((x) => x.dataset.v === v); b?.click(); return b !== undefined }, JSON.stringify(t))
     const hand = (): Promise<string> => words('.ar .tip, .run-hand')
     /** What is in the hand put down; with nothing in it Escape would open the menu over everything. */
-    const drop = async (): Promise<void> => { for (let i = 0; i < 3 && (await words('.ar .tools .tile.on, .ar .tip, .run-hand')) !== ''; i++) { await page.keyboard.press('Escape'); await step(0.3) } }
+    const drop = async (): Promise<void> => { for (let i = 0; i < 3 && (await words('.ar .tools .tile.on, .ar .tools [data-action="shelf"].on, .ar .tip, .run-hand')) !== ''; i++) { await page.keyboard.press('Escape'); await step(0.3) } }
     const seen = new Set<string>(), some = flag('only', ''), only = (what: string): boolean => wants('tools') && (some === '' || some.split(',').some((w) => what.includes(w)))
     for (const { id } of first.areas) {
       const kind = kindOf(id), asked = flag('kinds', '')
@@ -327,6 +327,21 @@ await driveBuild(3000, async (page, url) => {
       await drop()
       if (wants('tools')) await shot(`tools-${kind}`)
       if (!wants('stands')) continue
+      // With `stands` alone the things are set down by the rules, so that there is room left to move them to: that each can be laid by hand is what `tools` asks.
+      if (!wants('tools') && args.includes('--fresh')) {
+        const lay = async (make: (corner: number, turn: Turn) => AreaAct): Promise<void> => { const { i, cells } = await now(); for (const c of cells) for (const turn of TURNS) if (tryAct(i, make(c, turn)).ok) { await act(make(c, turn)); return } }
+        const site = (action: Extract<AreaAct, { do: 'site' }>['action']): AreaAct => ({ do: 'site', area: id, action })
+        for (const species of ['gallimimus', 'gallimimus', 'triceratops'] as const) await lay((corner, turn) => site({ type: 'pen', species, corner, turn, fence: 'wire' }))
+        for (const kind_ of ['yard', 'station'] as const) await lay((corner, turn) => site({ type: 'building', kind: kind_, corner, turn }))
+        await lay((corner, turn) => ({ do: 'resort', area: id, corner, turn }))
+        if (!(await area(id)).brood) await lay((corner, turn) => ({ do: 'nursery', area: id, corner, turn }))
+        if ((await area(id)).sky) { await lay((cell) => ({ do: 'mast', area: id, cell })); await lay((corner, turn) => ({ do: 'lookout', area: id, corner, turn })) }
+        { const { i, cells } = await now(), at = cells.find((c) => xOf(c) + 5 < W && yOf(c) + 5 < H && tryAct(i, { do: 'range', area: id, range: null, from: c, to: cellOf(xOf(c) + 5, yOf(c) + 5) }).ok); if (at !== undefined) await act({ do: 'range', area: id, range: null, from: at, to: cellOf(xOf(at) + 5, yOf(at) + 5) }) }
+        for (const build of [(p: ReturnType<typeof lent>) => [1, 2, 3, 4, 5, 6].map((k) => goodLine(p, createRng(k), 60, 0)).find((l) => l !== null), (p: ReturnType<typeof lent>) => goodCoaster(p, createRng(5), 90, 60)]) { const { a } = await now(), ride = build({ ...lent(a), cashM: 900 }); if (ride) await act(site(ride)) }
+        const h = holds(await area(id))
+        console.log(`      ${id}: set down by the rules: ${Object.entries(h).filter(([, n]) => n > 0).map(([k, n]) => `${k} ${n}`).join(', ')}`)
+        await look(id, 230)
+      }
 
       // ---------------------------------------------------------------- what stands: chosen with a click, moved, taken back, taken down, and what comes back for it
       const money = async (): Promise<number> => (await isle()).cashM
@@ -346,9 +361,15 @@ await driveBuild(3000, async (page, url) => {
         return at.says
       }
       const shows = (sel: string): Promise<boolean> => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].some((e) => e.getBoundingClientRect().width > 0), sel)
+      /** A cell brought into the middle of the window, whatever is in the hand. */
+      const pan = async (c: number): Promise<void> => { await page.evaluate((v) => (window as Hooked).__areas!.look(v as never), { x: areaSpec(id).x + (xOf(c) + 0.5) * M, z: areaSpec(id).z + (yOf(c) + 0.5) * M, half: 200 }); await step(0.3) }
       /** Its card open, by a click on one of its cells. */
       const chosen = async (cells: readonly number[], sel: string): Promise<boolean> => {
         await drop()
+        // The card of the last thing first: "is sold … Take it back" lies over the map until it is shut.
+        await page.evaluate(() => { for (const b of document.querySelectorAll<HTMLElement>('.run-ride [aria-label="Close"], .run-piece [aria-label="Close"], .run-animal [aria-label="Close"], .ar [aria-label="Close"]')) if (b.getBoundingClientRect().width > 0) b.click() })
+        await step(0.3)
+        await pan(cells[0]!)
         for (const c of cells) { await click(id, c); await step(0.4); if (await shows(sel)) return true }
         return false
       }
@@ -363,12 +384,15 @@ await driveBuild(3000, async (page, url) => {
         if (at.length === 0) return console.log(`      ${id}: ${what}: the rules know no other place for it here`)
         if (!(await chosen(under(was.corner, was.side), sel))) { await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`); return says(false, `${id}: ${what}: no card with a button to move it; the page shows ${(await words(CARD)).slice(0, 160)}`) }
         const label = await button(sel)
-        let heard = await hand()
+        let heard = ''
         for (const c of at) {
-          await click(id, cellOf(xOf(c) + (was.side >> 1), yOf(c) + (was.side >> 1)))
-          const is = find(await area(id))
-          if (is && is.corner !== was.corner) return says(true, `${id}: ${what} ("${label}") from ${xOf(was.corner)},${yOf(was.corner)} to ${xOf(is.corner)},${yOf(is.corner)}, for $${(i.cashM - (await money())).toFixed(2)}M`)
+          await pan(c)
+          // The ways to it are paid for with it: what the hand says before the click is what he goes by, and not the button's round sum.
+          await over(id, cellOf(xOf(c) + (was.side >> 1), yOf(c) + (was.side >> 1)))
           heard = await hand()
+          await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3)
+          const is = find(await area(id)), paid = i.cashM - (await money())
+          if (is && is.corner !== was.corner) return says(true, `${id}: ${what} ("${label}") from ${xOf(was.corner)},${yOf(was.corner)} to ${xOf(is.corner)},${yOf(is.corner)}, for $${paid.toFixed(2)}M; the hand had said: ${heard || 'nothing'}`)
         }
         await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`)
         says(false, `${id}: ${what} ("${label}"); the hand said: ${heard || 'nothing'}`)
@@ -410,8 +434,10 @@ await driveBuild(3000, async (page, url) => {
       await drop()
       await page.evaluate((n) => (window as Hooked).__areas!.skip(n), MONTH_TICKS + 5); await step(0.5)
       await look(id, 230)
-      { const { a } = await now()
-        await moves('a pen moved', penOf(0), '.run-animal [data-action="move"]', siteMove(penOf(0), a))
+      { const { i, a, cells } = await now()
+        // The first that has another place at all: a full zone has none for most.
+        const free = Math.max(0, a.site.pens.findIndex((p) => cells.some((c) => Math.max(Math.abs(xOf(c) - xOf(p.corner)), Math.abs(yOf(c) - yOf(p.corner))) >= sideOf(p) && TURNS.some((turn) => tryAct(i, { do: 'site', area: id, action: { type: 'move', id: p.id, corner: c, turn } }).ok))))
+        await moves('a pen moved', penOf(free), '.run-animal [data-action="move"]', siteMove(penOf(free), a))
         await moves('a yard moved', houseOf('yard'), '.ar [data-a="move"]', siteMove(houseOf('yard'), a))
         await moves('a station moved', houseOf('station'), '.ar [data-a="move"]', siteMove(houseOf('station'), a))
         await moves('a resort moved', resortOf, '.ar [data-a="moveResort"]', (corner, turn) => ({ do: 'resort', area: id, corner, turn, moving: resortOf(a)!.id }))
@@ -419,6 +445,10 @@ await driveBuild(3000, async (page, url) => {
         const deck = (x: Area) => { const l = x.sky?.lookouts.at(-1); return l && { corner: l.corner, turn: l.turn, side: NET.lookoutSide } }
         if (a.sky) await moves('a lookout moved', deck, '.ar [data-a="moveLookout"]', (corner, turn) => ({ do: 'lookout', area: id, corner, turn, moving: a.sky!.lookouts.at(-1)!.id }))
       }
+      // One that was moved has its other buttons again a day later.
+      await drop()
+      await page.evaluate((n) => (window as Hooked).__areas!.skip(n), MONTH_TICKS + 5); await step(0.5)
+      await look(id, 230)
       const { a: full } = await now(), gone = <T extends { readonly id: number }>(list: (a: Area) => readonly T[], one: T | undefined, cells: (t: T) => readonly number[]) => (a: Area): readonly number[] | undefined => { const t = one && list(a).find((x) => x.id === one.id); return t && cells(t) }
       const pens = (a: Area) => a.site.pens, whole = (p: Area['site']['pens'][number]): readonly number[] => under(p.corner, sideOf(p))
       await goes('an animal sold', gone(pens, full.site.pens.at(-1), whole), '.run-animal [data-action="sell"]')
@@ -437,11 +467,13 @@ await driveBuild(3000, async (page, url) => {
       if (!lot) console.log(`      ${id}: ground of a range given back: there is no range`)
       else if (some === '' || some.split(',').some((w) => 'a range'.includes(w))) {
         const { i, a } = await now(), cells = groundOf(a, lot.id)!.cells, open_ = '.ar [data-a="give"]'
-        const cut = cells.flatMap((from) => cells.filter((to) => xOf(to) >= xOf(from) && yOf(to) >= yOf(from)).map((to) => [from, to] as const)).find(([from, to]) => { const t = tryAct(i, { do: 'range', area: id, range: lot.id, from, to, give: true }); return t.ok && t.isle.areas.find((x) => x.id === id)!.ranges.some((r) => r.id === lot.id) })
+        // More than one square, for from a square to itself is a click and no drag.
+        const cut = cells.flatMap((from) => cells.filter((to) => xOf(to) >= xOf(from) && yOf(to) >= yOf(from) && xOf(to) + yOf(to) > xOf(from) + yOf(from)).map((to) => [from, to] as const)).find(([from, to]) => { const t = tryAct(i, { do: 'range', area: id, range: lot.id, from, to, give: true }); return t.ok && t.isle.areas.find((x) => x.id === id)!.ranges.some((r) => r.id === lot.id) })
         if (!cut) console.log(`      ${id}: ground of a range given back: the rules let none go`)
         else if (!(await chosen(cells, open_))) says(false, `${id}: ground of a range given back: no card with that button; the page shows ${(await words(CARD)).slice(0, 160)}`)
         else {
           await button(open_)
+          await pan(cut[0])
           const [p, q] = [await spot(id, cut[0]), await spot(id, cut[1])]
           await page.mouse.move(p.x - 5, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.2); await page.mouse.down(); await step(0.1); await page.mouse.move((p.x + q.x) / 2, (p.y + q.y) / 2); await step(0.2); await page.mouse.move(q.x, q.y); await step(0.3)
           const heard = await hand()
@@ -456,7 +488,7 @@ await driveBuild(3000, async (page, url) => {
       await drop(); await tray('garden')
       const shelf = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .tools [data-action="shelf"]')].map((b) => b.dataset.id ?? ''))
       const on = async (s: Placed): Promise<{ x: number; y: number }> => { const m = middleOf(s); return page.evaluate(([x, z]) => (window as Hooked).__areas!.pageOf(x!, z!), [areaSpec(id).x + m.x, areaSpec(id).z + m.z]) }
-      const clicks = async (s: Placed): Promise<void> => { const p = await on(s); await page.mouse.move(p.x - 6, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.3); await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3) }
+      const clicks = async (s: Placed): Promise<void> => { await pan(cellOf(sxOf(s.spot) >> 2, syOf(s.spot) >> 2)); const p = await on(s); await page.mouse.move(p.x - 6, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.3); await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3) }
       for (const piece of shelf.filter((k): k is SceneryKind => k in SCENERY)) {
         const what = `the garden's ${piece}`
         if (some !== '' && !some.split(',').some((w) => what.includes(w))) continue

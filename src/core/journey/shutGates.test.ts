@@ -27,7 +27,7 @@ import { behindGate, byGate } from './shutGates.ts'
 const from = oneNight('compact')
 const BRAMBLE = { species: 'triceratops', name: 'Bramble', coat: 'plum', genes: { size: ['big', 'big'], marking: ['stripes', 'stripes'] } } as const
 const specOf = (seed: number, of: Goal, to: readonly Goal[], shut: RoadSpec['shut']): RoadSpec => ({ seed: seed * 16 + 2, zones: ZONES, from: of as RoadSpec['from'], to, late: 1, bad: to.map(() => 1), hunters: ['velociraptor', 'dilophosaurus'], wild: 'stegosaurus', strays: [], ...(shut === undefined ? {} : { shut }) })
-const ROADS: readonly (readonly [Goal, readonly Goal[], readonly RoadSpec['from'][]])[] = [[AT.safari, [AT.aviary, AT.hatchery], [AT.stables]], [AT.woods, [AT.safari, 'town'], [AT.stables, AT.high]], ['landing', ['town'], [AT.hatchery]]]
+const ROADS: readonly (readonly [Goal, readonly Goal[], readonly RoadSpec['from'][]])[] = [[AT.hatchery, [AT.stables, AT.safari], [AT.aviary]], ['landing', [AT.woods, 'town'], [AT.stables, AT.aviary]], [AT.townroad, ['landing'], [AT.aviary]]]
 
 describe('the entrances of his areas that are shut tonight', () => {
   it.each([1, 2, 3, 4])('%i: each stands where his map has it, shut, with nobody behind its fence, and there is no way in', (seed) => {
@@ -58,7 +58,7 @@ describe('the entrances of his areas that are shut tonight', () => {
 
 /** On that road he stands so far before the fence of its one shut gate, to the side of its leaves; every hunter far off. */
 function before(metres: number, hunters = false): { act: BreachAct; at: (m: number) => Vec2 } {
-  const act = roadNight(specOf(1, AT.safari, [AT.aviary, AT.hatchery], [{ area: AT.stables, dear: BRAMBLE }]), from), g = act.level.road!.shut![0]!, at = (m: number): Vec2 => byGate(g, 17, m), b = act.breach
+  const act = roadNight(specOf(1, AT.hatchery, [AT.stables, AT.safari], [{ area: AT.aviary, dear: BRAMBLE }]), from), g = act.level.road!.shut![0]!, at = (m: number): Vec2 => byGate(g, 17, m), b = act.breach
   return { at, act: { ...act, breach: { ...b, tick: 4000 as Tick, opening: null, armed: true, actors: hunters ? b.actors : b.actors.map((a) => ({ ...a, mode: 'dead' as const })), headline: { ...b.headline, phase: 'away' }, player: stood(b.player, act, at(metres), g.yaw) } } }
 }
 const stood = (p: BreachAct['breach']['player'], act: BreachAct, at: Vec2, yaw: number): BreachAct['breach']['player'] => ({ ...p, at, yaw: yaw + Math.PI, pitch: 0, inside: null, underground: null, feet: groundAt(act.level, at) })
@@ -91,7 +91,7 @@ describe('the one of his behind it', () => {
     expect(breachView(left, []).entities.some((e) => e.key === 'dear:0')).toBe(false)
     const again = run({ ...left, breach: { ...left.breach, player: stood(left.breach.player, left, at(3), g.yaw) } }, 20)
     expect(again.breach.dears![0]!.does).toBe('gone')
-    expect(metOnRoad(again.level, again.breach)).toEqual([AT.stables])
+    expect(metOnRoad(again.level, again.breach)).toEqual([AT.aviary])
   }, 120_000)
 
   it('runs from a shot; and while it stands there no hunter sees him', () => {

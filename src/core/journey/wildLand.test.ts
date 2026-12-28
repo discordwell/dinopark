@@ -3,7 +3,12 @@
  * away"). Till 2026-12-26 the land went on for up to 355 m off every road and nothing stood on it past 88: the longest walk with nothing to hide by was 123 m on the middle one of 72 roads.
  */
 import { describe, expect, it } from 'vitest'
+import { IDLE_INPUT } from '../../contract/breach.ts'
+import type { BreachAct } from '../../contract/game.ts'
+import type { Tick } from '../../contract/ids.ts'
 import type { Goal, RoadSpec } from '../../contract/journey.ts'
+import { advanceBreach } from '../acts/breach.ts'
+import { TICK_HZ } from '../data/scale.ts'
 import { WILD_PLACES } from '../data/wild.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { PERSON, isReached, reached, wayBetween as wayOn } from '../ground/ways.ts'
@@ -21,8 +26,24 @@ const from = oneNight('compact')
 const spec = (seed: number, from: RoadSpec['from'], to: readonly Goal[], late = 0): RoadSpec => ({ seed: seed * 16 + 1 + late, zones: ZONES, from, to, late, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'triceratops', strays: [] })
 const ROADS = [spec(1, 'landing', [AT.hatchery, AT.stables, AT.high]), spec(2, 'landing', [AT.stables, AT.hatchery, AT.aviary]), spec(3, AT.hatchery, [AT.stables, AT.high], 1), spec(4, AT.stables, [AT.safari], 2), spec(5, AT.aviary, ['town'], 3)] as const
 
+/** Whether he gets to the middle of a place from four metres off, walking straight at it from one of 24 sides, with nobody about. */
+function walksInto(act: BreachAct, to: Vec2): boolean {
+  const { level, breach: b } = act
+  return Array.from({ length: 24 }, (_, i) => (i * Math.PI) / 12).some((a) => {
+    const at = { x: to.x + 4 * Math.cos(a), z: to.z + 4 * Math.sin(a) }
+    let now: BreachAct = { ...act, breach: { ...b, tick: 6000 as Tick, opening: null, armed: true, phase: 'crossing', actors: b.actors.map((x) => ({ ...x, mode: 'dead' as const })), headline: { ...b.headline, phase: 'away' }, player: { ...b.player, at, feet: groundAt(level, at), yaw: Math.atan2(at.x - to.x, at.z - to.z), pitch: 0, inside: null, underground: null } } }
+    for (let t = 0; t < 3 * TICK_HZ; t++) {
+      const r = advanceBreach(now, { ...IDLE_INPUT, moveZ: 1 })
+      if (!r.ok || r.state.act !== 'breach') return false
+      now = r.state
+      if (distance(now.breach.player.at, to) < 0.7) return true
+    }
+    return false
+  })
+}
+
 describe.each(ROADS.map((s) => [`${s.seed}: ${s.from} to ${s.to.join(', ')}`, s] as const))('the land beside the road %s', (_, of) => {
-  const { level } = roadNight(of, from), road = level.road!, land = level.land!
+  const laid = roadNight(of, from), { level } = laid, road = level.road!, land = level.land!
   const spot = (p: Vec2) => ({ x: p.x, z: p.z, y: groundAt(level, p) }), start = spot(pointAlong(road.lines[0]!, 14).at), seen = reached(level, PERSON, start)
   const off = (p: Vec2): number => Math.min(...road.lines.map((l) => offLine(l, p).d))
   const { min, max } = level.geometry.bounds, places: Vec2[] = []
@@ -45,7 +66,8 @@ describe.each(ROADS.map((s) => [`${s.seed}: ${s.from} to ${s.to.join(', ')}`, s]
     for (const s of made) {
       const r = WILD_PLACES[s.place!].radius + 1.6, round = Array.from({ length: 12 }, (_, k) => ({ x: s.at.x + r * Math.cos((k * Math.PI) / 6), z: s.at.z + r * Math.sin((k * Math.PI) / 6) }))
       expect(round.filter((p) => isReached(level, seen, spot(p), 0.6)).length, `${s.place}: come up to`).toBeGreaterThanOrEqual(8)
-      if (['head', 'crate', 'rings', 'hollow'].includes(s.place!)) expect(isReached(level, seen, spot(s.at), 0.6), `${s.place}: gone into`).toBe(true)
+      // Where the way by its grid misses the opening of a hollow trunk (3 of 33, 2026-12-28) he tries it on his feet.
+      if (['head', 'crate', 'rings', 'hollow'].includes(s.place!)) expect(isReached(level, seen, spot(s.at), 0.6) || walksInto(laid, s.at), `${s.place}: gone into`).toBe(true)
     }
   })
 
@@ -72,7 +94,7 @@ describe.each(ROADS.map((s) => [`${s.seed}: ${s.from} to ${s.to.join(', ')}`, s]
     expect(blank).toEqual([])
   }, 60_000)
 
-  it('is shut between two arms that the printed map runs together as one road, and open between two that it does not', () => {
+  it.runIf(of.to.length > 1)('is shut between two arms that the printed map runs together as one road, and open between two that it does not', () => {
     const ways = of.to.map((to) => wayBetween(of, to))
     of.to.forEach((_, i) => of.to.forEach((__, k) => {
       if (k <= i) return

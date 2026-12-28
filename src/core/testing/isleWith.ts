@@ -26,10 +26,10 @@ export function isleWith(has: (isle: Isle) => boolean, days = 14, from = 5, opti
 }
 
 export interface ZoneThere { readonly isle: Isle; readonly id: HeartId; readonly area: Area }
-/** The island with a zone of a kind that has so many pens at the least: the first of his own of that kind, or one bought for it as he buys one, on four squares or as few as it takes; what pens it is short of are of gallimimus. His purse stays as it was. */
-export function withKind(isle: Isle, kind: Kind, pens = 1): ZoneThere {
+/** The island with a zone of a kind that has so many pens at the least: the first of his own of that kind, or one bought for it as he buys one, on four squares or as few as it takes (or on the first of `sizes` there is ground for); what pens it is short of are of gallimimus. His purse stays as it was. */
+export function withKind(isle: Isle, kind: Kind, pens = 1, sizes?: readonly number[]): ZoneThere {
   const rich: Isle = { ...isle, cashM: 1e5 }, own = inOrder(isle).filter((a) => kindOf(a.id) === kind).sort((a, b) => Math.min(pens, b.site.pens.length) - Math.min(pens, a.site.pens.length))[0]
-  let now = own === undefined ? bought(rich, kind) : rich
+  let now = own === undefined ? bought(rich, kind, sizes) : rich
   const id = own?.id ?? now.areas.at(-1)!.id
   while (areaOf(now, id)!.site.pens.length < pens) now = withPen(now, id, 'gallimimus')
   return { isle: { ...now, cashM: isle.cashM }, id, area: areaOf(now, id)! }
@@ -58,10 +58,10 @@ export function legInto(isle: Isle, kind: Kind, pens = 1): ZoneThere & { readonl
   const there = kind === 'landing' ? { isle, id: kind, area: areaOf(isle, kind)! } : withKind(isle, kind, pens)
   return { ...there, act: legTo(there.isle, there.id) }
 }
-function bought(isle: Isle, kind: Kind): Isle {
+function bought(isle: Isle, kind: Kind, sizes?: readonly number[]): Isle {
   const use = useOf(kind)
   if (use === null) throw new Error('the landing is given, and there is one')
-  for (const n of [4, 3, USE[use].least]) for (const squares of squareSets(isle, n)) {
+  for (const n of sizes ?? [4, 3, USE[use].least]) for (const squares of squareSets(isle, n)) {
     if (kindFor(use, mostly(groundsOf(isle.seed, squares))) !== kind) continue
     const out = areaAct(isle, { do: 'zone', use, squares })
     if (out.ok) return out.isle

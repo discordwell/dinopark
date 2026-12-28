@@ -86,12 +86,15 @@ test('nothing of it cuts a place off, and one walks between its feet', () => {
 
 test('no stretch of its rails hangs in the sky: over the height of a man\'s reach something is always seen to hold them', () => {
   const near = c.of.look === 'timber' ? 17 : 46, P = COASTER_STANDS.platform.half, S = 3
+  let high_ = 0
   for (let m = 0; m < c.long; m += 2) {
     const p = onRails(c, m), high = p.y - groundAt(level, p)
     if (high < 4 || m < P + 1 || m > c.long - P - 1 || (level.own!.glass ?? []).some((g) => g.ribs.some((r) => distance(r.at, p) < S))) continue
     const held = c.bents.some((q) => Math.min(Math.abs(q.m - m), c.long - Math.abs(q.m - m)) <= near) || c.girders.some((g) => m >= g.from - 0.1 && m <= g.to + 0.1)
     if (!held) throw new Error(`nothing holds the rails at ${m} m, ${high.toFixed(1)} m up, over ${p.x.toFixed(0)},${p.z.toFixed(0)}`)
+    high_++
   }
+  expect(high_, 'places over a man\'s reach').toBeGreaterThan(10)
 }, 120_000)
 
 test('the brake takes both hands; the train goes round once, empty, and stands again; and not until its brake is full does it go again', () => {
