@@ -647,10 +647,12 @@ interface Scratch {
   size: number
 }
 let scratch: Scratch | null = null
-function scratchFor(n: number): Scratch {
-  if (scratch === null || scratch.stamp.length < n) scratch = { stamp: new Int32Array(n), done: new Int32Array(n), cost: new Float64Array(n), from: new Int32Array(n), turn: 0, heap: new Float64Array(4096), what: new Int32Array(4096), size: 0 }
-  scratch.turn++
-  return scratch
+/** And one for the search that is carried on from tick to tick (`wayInSteps`), beside which others are made. */
+let slow: Scratch | null = null
+const scratchOf = (was: Scratch | null, n: number): Scratch => {
+  const s = was === null || was.stamp.length < n ? { stamp: new Int32Array(n), done: new Int32Array(n), cost: new Float64Array(n), from: new Int32Array(n), turn: 0, heap: new Float64Array(4096), what: new Int32Array(4096), size: 0 } : was
+  s.turn++
+  return s
 }
 
 /** How many nodes an animal's search looks at before it takes the nearest it has found. */
@@ -666,10 +668,16 @@ interface Found {
 /** What a step off a place costs over the walk itself, metres of walking: 0 for nothing. */
 export type Price = (at: Spot) => number
 
+/** A search as it stands: what it goes by, and the node nearest its goal so far. */
+interface Search { readonly net: Net; readonly g: Gait; readonly goal: number; readonly most: number; readonly price: Price | undefined; readonly s: Scratch; readonly turn: number; near: number; nearBy: number; looked: number }
+
 /** The cheapest way over the net from one node to another; where there is none, to the node found nearest it in plan. */
-function search(net: Net, g: Gait, start: number, goal: number, most: number, price?: Price): Found {
-  const s = scratchFor(net.nodes), { turn, stamp, done, cost, from } = s
-  const to = nodeCentre(net, goal), of = stepsOf(net, g), { cols, rows, cell, y, footing, origin } = net, cells = cols * rows, ways = g.ways === true
+const search = (net: Net, g: Gait, start: number, goal: number, most: number, price?: Price): Found => lookOn({ net, g, goal, most, price, s: (scratch = scratchOf(scratch, net.nodes)), turn: scratch.turn, near: start, nearBy: -1, looked: 0 }, Infinity)!
+
+/** So many nodes more of a search; null: it is not over yet. */
+function lookOn(q: Search, more: number): Found | null {
+  const { net, g, goal, most, price, s, turn } = q, { stamp, done, cost, from } = s
+  const to = nodeCentre(net, goal), of = stepsOf(net, g), { cols, cell, y, footing, origin } = net, cells = cols * net.rows, ways = g.ways === true
   // With a price it hastens a little toward the goal: the cheapest way or one near it, over far fewer places.
   const haste = price === undefined ? 1 : 1.3
   /** How far a cell is from the goal's at the least. */
@@ -677,16 +685,21 @@ function search(net: Net, g: Gait, start: number, goal: number, most: number, pr
     const dx = Math.abs(origin.x + (i + 0.5) * S - to.x) / S, dz = Math.abs(origin.z + (j + 0.5) * S - to.z) / S
     return haste * (10 * Math.max(dx, dz) + 4 * Math.min(dx, dz))
   }
-  const at = (n: number): number => left(cell[n]! % cols, Math.floor(cell[n]! / cols))
-  stamp[start] = turn
-  cost[start] = 0
-  from[start] = -1
-  s.size = 0
-  pushOn(s, start, at(start))
-  let near = start
-  let nearBy = at(start)
-  let looked = 0
+  let { near, nearBy, looked } = q
+  if (nearBy < 0) {
+    stamp[near] = turn
+    cost[near] = 0
+    from[near] = -1
+    s.size = 0
+    nearBy = left(cell[near]! % cols, Math.floor(cell[near]! / cols))
+    pushOn(s, near, nearBy)
+  }
+  const till = looked + more
   while (s.size > 0) {
+    if (looked >= till) {
+      Object.assign(q, { near, nearBy, looked })
+      return null
+    }
     const n = popOff(s)
     if (done[n] === turn) continue
     done[n] = turn
@@ -803,8 +816,21 @@ export function wayBetween(level: BreachLevel, g: Gait, from: Spot, to: Spot, mo
   if (g.ways !== true && price === undefined && walksStraight(net, g, from, to)) return { at: [from, to], there: true, metres: distance(from, to) }
   const start = beginsAt(net, g, from)
   const goal = nodeNear(net, g.fit, to, 6)
-  if (start === -1 || goal === -1) return null
-  const found = search(net, g, start, goal, most, price)
+  return start === -1 || goal === -1 ? null : wayOf(net, g, from, to, search(net, g, start, goal, most, price), price)
+}
+
+/** The same, so many places of the net at a time: each call looks at so many more, and gives the way once it has it; undefined: not yet. One at a time: whoever begins another has done with this one. */
+export function wayInSteps(level: BreachLevel, g: Gait, from: Spot, to: Spot, most: number, price: Price): (more: number) => Way | null | undefined {
+  const net = netOf(level), start = beginsAt(net, g, from), goal = nodeNear(net, g.fit, to, 6)
+  if (start === -1 || goal === -1) return () => null
+  slow = scratchOf(slow, net.nodes)
+  const q: Search = { net, g, goal, most, price, s: slow, turn: slow.turn, near: start, nearBy: -1, looked: 0 }
+  let way: Way | undefined
+  return (more) => { if (way === undefined) { const found = lookOn(q, more); if (found !== null) way = wayOf(net, g, from, to, found, price) } return way }
+}
+
+/** What was found as places a body walks straight between. */
+function wayOf(net: Net, g: Gait, from: Spot, to: Spot, found: Found, price?: Price): Way {
   const out: Spot[] = [from]
   // A corner is cut only over ground no dearer than the way round it.
   const paid = [0]

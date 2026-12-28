@@ -315,17 +315,46 @@ export const AGAIN = {
    * bound for so far along it.
    */
   ahead: { least: 55, best: 85, farther: 0.5, gain: 45, road: 180 },
+  /** Once he has hurt one they do not stand in his way any more: no nearer than this, best so far; from there each comes after him by itself (quiet.ts), and is behind him as soon as its nose has him. */
+  shuns: { least: 90, best: 120 },
   /** By a road he is on it within so many metres. */
   offRoad: 40,
-  /** Its way keeps so far off him: a metre of it nearer counts for so many more. So many of the best pairs and places are tried by turns, one every `sets` seconds, over so many places of the net. */
-  wide: 34, dear: 30, tries: 4, sets: 2, looksFor: 40000,
+  /** Its way keeps so far off him: a metre of it nearer counts for so many more. So many of the best pairs and places are tried by turns, one every `sets` seconds, over so many places of the net, no farther than `hop` at a time. */
+  wide: 34, dear: 30, tries: 4, sets: 2, looksFor: 14000, hop: 230,
+  /** That is done in so many ticks: in one it was 27 ms of a picture (2026-12-27, tools/look/again-frames.ts). */
+  spread: 14,
   /** There it stands so many seconds before it takes up the round. */
   stands: 2,
   /** One that has lost him is wary for so long. */
   waryMinutes: 12,
+  /**
+   * One that has had him before it, and he got away, has learnt: it notices him from so many times as far, by eye and by ear; looks for him so many times as long, behind so many things more, and first behind the one he hid by
+   * the last time, where that is within `near` of there; and his lamp shows him to it from every side. How it warns before it strikes is as it was.
+   */
+  learnt: { farther: 1.33, longer: 1.5, things: 2, near: 24 },
+  /**
+   * One alone that is sure of him keeps behind him, so far off, a step at a time to one of these sides of his back and to the other (radians), calling at every so many; so many steps at the most. As he turns to it, by more
+   * than `turns` degrees, it goes round again, at `flits` where he has it in his picture (`picture` degrees to each side). It comes as he has his hands full, runs, or is as near as `upon`; and after so many steps in
+   * which he has not looked round, more of them where he creeps. Its nose has him from `nose` metres, and one who lies still and low from `still`; without him for `loses` seconds, it looks for him. So much of being sure of him sends it round him, no
+   * farther off than `from`; and coming, he turned to it before it was as near as `breaks` and had growled, it is off round him again: walking up to him before his eyes it was shot, 13 times in 14 (whose.ts `hunts`, 2026-12-27).
+   */
+  rings: { on: true as boolean, metres: [7.5, 10.5], sides: [0.35, 1.05], calls: 2, most: 18, upon: 4.2, patient: { upright: 3, low: 9 }, turns: 50, picture: 55, flits: 8.5, nose: 24, still: 7, loses: 5, sure: 0.4, from: 32, breaks: 5 },
+  /** Two of a kind that have lost each its other, he having left both behind, find each other: from no farther than this; within `together` they are two. */
+  twos: { on: true as boolean, from: 230, together: 14, /** It goes about him no longer than so many seconds, and sets off as soon as he does not see it; he may hear it go. */ leaves: 5 },
+  /** With fewer than four of his on their feet on a ground with open places, one that was only hurt is up again after so much of its time. */
+  fewUp: 0.5,
+  /** And one that falls to his gun there counts for so many: of five, one is a fifth (PROWLERS.learns.after). */
+  fewTeach: 4,
+  /**
+   * Where he owns too few for a ground, and has hurt one of them, one that has bitten him lets him be for so much of its time (YOU_HURT.packLetsBeSeconds): elsewhere the next is on him by then. Whoever has hurt none
+   * has all of it: the same one had him twice on one ground, and that was most of what a hider's night began again for (2026-12-28).
+   */
+  letsBe: 0.5,
+  /** From the second time he falls on one ground on, the pair that had him lets him be for so long as he begins again. */
+  fillSeconds: 180,
   /** From the last ground on to this one: a way is so much longer than the straight line, and none comes within so many metres of him. */
   winds: 1.25, comes: 60,
-} as const
+}
 
 /**
  * 266 (animals/knowsHim.ts): what a pair does that finds him, has had him by it `times` before (within `byMetres` with nothing of him on its mind, and off again past `offMetres`; or after him and given him

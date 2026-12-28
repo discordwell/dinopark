@@ -31,7 +31,7 @@ import { add, distance, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.
 import { groundAt, isEdge, worldOf } from '../ground/world.ts'
 import { aloft } from './aloft.ts'
 import { pensOfPacks } from './animals/alongside.ts'
-import { packOf } from './animals/spawn.ts'
+import { laidWith } from './animals/spawn.ts'
 import { bigComesTo } from './animals/bigWay.ts'
 import { homeward } from './animals/bigOneNight.ts'
 import { comesHome, setLooking } from './animals/prowl.ts'
@@ -82,7 +82,9 @@ export function whereIs(level: BreachLevel, b: Pick<BreachState, 'actors' | 'hea
     // The nearest of them to its pen that lives.
     const mid = { x: (ground.min.x + ground.max.x) / 2, z: (ground.min.z + ground.max.z) / 2 }
     let first: { readonly at: Vec2; readonly pack: LevelPack } | null = null
-    for (const pack of packs) { const a = b.actors.find((x) => packOf(x) === pack.id && x.mode !== 'dead'); if (a !== undefined && (first === null || distance(a.at, mid) < distance(first.at, mid))) first = { at: a.at, pack } }
+    for (const pack of packs) { const a = b.actors.find((x) => laidWith(x) === pack.id && x.mode !== 'dead'); if (a !== undefined && (first === null || distance(a.at, mid) < distance(first.at, mid))) first = { at: a.at, pack } }
+    // R431: it is on its way over from the last ground, and not here yet.
+    if (first === null && b.actors.some((x) => x.gone?.until !== undefined && packs.some((p) => p.id === x.pack))) return { is: 'away' }
     return first === null ? { is: 'dead' } : kept === undefined ? { is: 'pair', ...first } : { is: 'kept', ground, ...first }
   }
   if (level.bigOne?.pen === l.pen && b.headline.hunt !== undefined) return { is: 'big', at: b.headline.at }

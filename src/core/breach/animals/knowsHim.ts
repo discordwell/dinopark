@@ -46,15 +46,15 @@ const goesBy = (you: PlayerState, a: Actor): boolean => {
 }
 
 /** What it keeps of him after this tick: `was` before it, `now` as it thinks. `loud`: a shot this tick; `hits`: it hit an animal. */
-export function kept(was: PairMind, now: PairMind, pair: readonly Actor[], player: PlayerState, loud: MadeSound | undefined, tick: Tick, hits = false): PairMind {
+export function kept(was: PairMind, now: PairMind, pair: readonly Actor[], player: PlayerState, loud: MadeSound | undefined, tick: Tick, hits = false, learns = false): PairMind {
   if (!K.on) return now
   const his = now.his ?? NONE, put = (to: His): PairMind => (to === his ? now : { ...now, his: to }), off = loud?.kind !== 'shot' ? Infinity : Math.min(...pair.map((a) => distance(a.at, loud.at)))
   const bang = loud?.kind === 'shot' && now.knows === 'ending' && now.ends?.how === 'flees' && now.ends.since === tick ? { bang: tick } : his.bang === undefined ? {} : { bang: his.bang }
   if (loud?.kind === 'shot' && off <= loud.metres) return put({ times: 0, ...bang, ...(his.hurt === true || hits || pair.some((a) => goesBy(player, a)) ? { hurt: true as const } : {}) })
   if (his.hurt === true) return now
   if (now.knows === 'ending' && now.ends?.how === 'greets' && his.met === undefined) return put({ ...without(his), met: tick })
-  // After him, and it has given him up.
-  if (now.knows === 'givingUp' && was.knows !== 'givingUp' && (was.knows === 'searching' || was.knows === 'coming' || (was.knows === 'ending' && was.ends?.how !== 'greets'))) return put({ ...without(his), times: his.times + 1 })
+  // After him, and it has given him up. R431: that is nothing it comes to know him by any more, but by which it learns (prowl.ts `learnt`): with the same few again and again all of them knew him by the second area.
+  if (now.knows === 'givingUp' && was.knows !== 'givingUp' && (was.knows === 'searching' || was.knows === 'coming' || (was.knows === 'ending' && was.ends?.how !== 'greets'))) return put({ ...without(his), times: his.times + (learns ? 0 : 1) })
   if (now.knows === 'coming' || now.knows === 'searching') return his.by === true ? put(without(his)) : now
   const near = player.underground !== null || player.inside !== null ? Infinity : Math.min(...pair.map((a) => distance(a.at, player.at)))
   if (his.by !== true) return near <= K.byMetres && now.knows === 'unaware' ? put({ ...his, by: true }) : now

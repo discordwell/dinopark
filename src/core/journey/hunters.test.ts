@@ -51,6 +51,21 @@ it('has the same ones again where the night makes nobody up (R431): on the next 
   expect(hisHunters(isle, NIGHT, { ...had, fell: [{ area: 'landing', home: 12, n: 1 }] }, null, 3, dear).back.map((h) => h.name)).toEqual(['Brindle'])
 })
 
+it('keeps one back for each area still to come that has none of its own, and has those for sale with fewer than four on their feet (R431)', () => {
+  const few = { areas: [area('landing', [pen(12, 'Basil', 'dilophosaurus')]), area('hatchery', [pen(9, 'Nettle')]), area('stables', []), area('aviary', [pen(6, 'Brindle'), pen(8, 'Fennel')]), area('high', [pen(5, 'Russet')])] }, begun = asItBegins(few)
+  const sale = [{ area: 'landing', home: -1, species: 'velociraptor', n: 1, genes: {} }, { area: 'landing', home: -2, species: 'dilophosaurus', n: 1, genes: {} }] as const, night: readonly HeartId[] = ['landing', 'hatchery', 'stables']
+  const of = (had: HadHunters, at: HeartId | null, leg: number, ahead: readonly HeartId[]) => hisHunters(few, night, had, at, leg, dear, sale, ahead)
+  // Four are on their feet: Basil here, Brindle and Russet who come, Nettle who waits. The two for sale are as good as kept back, so both come.
+  const first = of(begun, 'landing', 0, ['hatchery', 'stables'])
+  expect([first.come.flat().map((h) => h.name), first.again!.most, first.again!.rest]).toEqual([['Brindle', 'Russet'], 2, []])
+  // Basil and Brindle fell: those for sale come, and of three one stays for the stables, which has none of its own; out on the road nobody goes in its stead.
+  const had: HadHunters = { ...begun, came: [{ area: 'landing', home: 12, n: 1, leg: 0 }, { area: 'aviary', home: 6, n: 1, leg: 0 }], fell: [{ area: 'landing', home: 12, n: 1 }, { area: 'aviary', home: 6, n: 1 }] }, road = of(had, null, 1, ['hatchery', 'stables'])
+  expect([road.come.flat().map((h) => h.name ?? h.home), road.again!.most]).toEqual([['Russet', -1, -2], 2])
+  // One is left of all: it is kept for the stables on the road before, and is there.
+  const last: HadHunters = { ...had, fell: [...had.fell, { area: 'high', home: 5, n: 1 }, { area: 'landing', home: -1, n: 1 }, { area: 'hatchery', home: 9, n: 1 }] }
+  expect([of(last, null, 3, ['stables']).again!.most, of(last, 'stables', 4, []).again!.most]).toEqual([0, 1])
+})
+
 it('has the two that were for sale for one who owns none that can walk, and nobody once they fell', () => {
   const none = { areas: [area('landing', [pen(1, 'Wren', 'tyrannosaurus'), pen(7, 'Russet', 'velociraptor', 'moat')]), area('aviary', [pen(8, 'Fennel')])] }, sale = [{ area: 'landing', home: -1, species: 'velociraptor', n: 1, genes: {} }, { area: 'landing', home: -2, species: 'dilophosaurus', n: 1, genes: {} }] as const
   const of = (had: HadHunters, at: HeartId | null, leg: number) => hisHunters(none, ['landing'], had, at, leg, dear, sale)

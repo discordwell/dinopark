@@ -20,7 +20,7 @@ import type { ParkStand, ParkState, PenState, RiskRecord, SpeciesId } from '../.
 import type { EntityView, FirstPersonView, Glint, GuardScene, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, TurnedView, Vec3 } from '../../contract/view.ts'
 import type { WayView } from '../../contract/way.ts'
 import type { Does, PairMind } from '../../contract/prowl.ts'
-import { GRAZE, PROWLERS, PROWL_LOOK, PROWL_VOICES } from '../data/prowl.ts'
+import { AGAIN, GRAZE, PROWLERS, PROWL_LOOK, PROWL_VOICES } from '../data/prowl.ts'
 import { eyeHeightOf, lineReach, yourEye } from '../ground/sight.ts'
 import { feetOf, floorAt, isEdge, groundAt, worldOf } from '../ground/world.ts'
 import { brinkBy, groundOf } from '../land/ground.ts'
@@ -1005,7 +1005,7 @@ function prowlHeard(level: BreachLevel, b: BreachState, seconds: number): Openin
     } else if (a.prowl?.does === 'walks') {
       if (metres <= S.walks) beat(PROWL_LOOK.stepMetres.walks / (away ? GRAZE.limps.pace : paceOf(roundOf(level, mind)!)),'step', 'animal.step', V.step.walks)
     } else if (a.prowl?.does === 'goes') {
-      if (metres <= S.goes) beat(PROWL_LOOK.stepMetres.goes / (mind.knows === 'curious' ? PROWLERS.curious.pace : mind.knows === 'shy' ? shyPace(mind, a, b.tick) : PROWLERS.search.pace), 'step', 'animal.step', V.step.goes)
+      if (metres <= S.goes) beat(PROWL_LOOK.stepMetres.goes / (mind.knows === 'curious' ? PROWLERS.curious.pace : mind.knows === 'shy' ? shyPace(mind, a, b.tick) : mind.ends?.flits === true ? AGAIN.rings.flits : PROWLERS.search.pace), 'step', 'animal.step', V.step.goes)
     } else if (a.prowl?.does === 'runs') {
       if (metres <= S.goes + 8) beat(PROWL_LOOK.stepMetres.runs / (mind.knows === 'shy' ? shyPace(mind, a, b.tick) : speedOf(a.kind) * (away ? GRAZE.runs.share : 1)),'step', 'animal.step', V.step.runs)
     }
