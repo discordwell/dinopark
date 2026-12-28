@@ -39,6 +39,10 @@ export const BAR_CSS = `
 .b-bar .b-time{width:28px;padding:0}.b-bar .b-time .ic{width:15px;height:15px}
 .b-bar .menu{width:44px;padding:0}
 
+/* Each reading has room for its longest, so that no key moves from under the pointer as a number grows. */
+.b-bar .b-purse{width:104px}.b-bar .b-guests{width:148px}.b-bar .b-rating{width:68px}.b-bar .b-shield{width:40px}.b-bar .b-date{width:142px;box-sizing:border-box;justify-content:center}.b-bar .post{width:52px}
+.b-bar .none{visibility:hidden}
+
 /* The tray: over the bar at the left, from the sign that was pressed. Its pages, where it has more than one, stand on its edge. */
 .b-tray{position:absolute;left:0;bottom:${BAR_HIGH}px;height:${TRAY_HIGH}px;max-width:100%;box-sizing:border-box;display:flex;background:var(--b-paper);border-top:3px solid var(--hue);box-shadow:var(--b-shade);z-index:2;animation:b-rise var(--b-comes);overflow:auto hidden;scrollbar-width:thin}
 @keyframes b-rise{from{transform:translateY(100%)}}
@@ -120,6 +124,7 @@ export const BAR_CSS = `
 @container page (max-width:${NARROWER}px){
   .b-bar .b-sign{width:36px}.b-sign i{width:25px;height:25px}
   .b-bar>.b-key{padding:0 6px;gap:4px}.b-goal small{display:none}
+  .b-bar .b-purse{width:82px}.b-bar .b-guests{width:92px}.b-bar .b-rating{width:56px}.b-bar .b-shield{width:32px}.b-bar .b-date{width:82px}.b-bar .post{width:44px}
   .b-date{padding:0 5px}.b-date .short{display:inline}.b-date .long{display:none}
   .b-bar .b-time{width:23px}.b-bar .menu{width:36px}
 }

@@ -68,7 +68,7 @@ function createPage(overlay: HTMLElement): BarPage {
   const news = el('b-news')
   news.setAttribute('role', 'status')
   bar.append(news, el('gap'))
-  const post = key('post', 'book:inbox', BOOK_NAME.inbox), purse = key('', 'book:money', BOOK_NAME.money), guests = key('', 'book:guests', BOOK_NAME.guests), rating = key('', 'book:guests', 'Rating, of 100'), shield = key('', 'do:threat', THREAT_NAME)
+  const post = key('post', 'book:inbox', BOOK_NAME.inbox), purse = key('b-purse', 'book:money', BOOK_NAME.money), guests = key('b-guests', 'book:guests', BOOK_NAME.guests), rating = key('b-rating', 'book:guests', 'Rating, of 100'), shield = key('b-shield', 'do:threat', THREAT_NAME)
   const date = el('b-date')
   bar.append(date)
   const clock = [CLOCK_WORDS.pause, ...CLOCK_WORDS.speeds].map((name, i) => { const b = key('b-time', `clock:${i}`, name); b.innerHTML = ic(i ? ART.go : ART.pause); return b })
@@ -273,9 +273,10 @@ function createPage(overlay: HTMLElement): BarPage {
     set(purse, `<span class="${r.low ? 'low' : ''}">${r.money}</span>${way(r.moneyWay)}`)
     set(guests, `${ic(ART.guests)}<span class="b-goal"><b>${r.guests}${r.goal ? `<small>of ${r.goal.of}</small>` : ''}</b>${r.goal ? `<span class="run"><i style="width:${Math.round(r.goal.share * 100)}%"></i></span>` : ''}</span>${way(r.guestsWay)}`)
     guests.dataset.tip = r.goal ? `${r.goal.of} guests by ${r.goal.by}` : BOOK_NAME.guests
-    rating.hidden = r.rating === null
+    // What is not there yet keeps its place: the keys beside it stay where they are.
+    rating.classList.toggle('none', r.rating === null)
     if (r.rating !== null) set(rating, `${ic(ART.rating)}${r.rating}`)
-    shield.hidden = r.danger === null
+    shield.classList.toggle('none', r.danger === null)
     if (r.danger !== null) { set(shield, ic(ART.shield[r.danger - 1]!)); shield.classList.toggle('danger-2', r.danger === 2); shield.classList.toggle('danger-3', r.danger === 3) }
     set(date, `<span class="long">${r.date.long}</span><span class="short">${r.date.short}</span>`)
     clock.forEach((b, i) => { const is = v.speed === i - 1; b.classList.toggle('on', is); b.setAttribute('aria-pressed', String(is)) })
