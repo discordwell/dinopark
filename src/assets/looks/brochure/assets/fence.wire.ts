@@ -39,7 +39,7 @@ export default define('fence.wire', (press, variant) => {
   // fence it hid the heads of the herd that had come over to him. Nothing wide between 1.3 and 2.6 m.
   for (const y of [2.2, 2.89]) {
     if (m.night) for (const s of [-1,1]) m.panel(band,0,y,s*.13,7.54,.12)
-    else m.box(band,0,y,0,7.54,.12,.263)
+    else m.box(band,0,y,0,7.54,.09,.263)
   }
   m.quad(crest,[-3.77,2.952,.13],[3.77,2.952,.13],[3.77,2.952,-.13],[-3.77,2.952,-.13])
   for (let i = 0; i < 3; i++) {
