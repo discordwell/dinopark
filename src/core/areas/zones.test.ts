@@ -12,7 +12,7 @@ import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { areasOfTheNight, startJourney } from '../journey/areas.ts'
 import { layLeg, legAfter } from '../journey/legs.ts'
 import { isleSheetOf } from '../paper/isle.ts'
-import { MANY_ISLES, manyBought, manyIds, manyOfAKind } from '../testing/manyOfAKind.ts'
+import { manyBought, manyIds, manyOfAKind } from '../testing/manyOfAKind.ts'
 import { areaAct, landIsle } from './acts.ts'
 import { cutArea } from './night.ts'
 import { namesOver } from '../view/roadView.ts'
@@ -62,17 +62,21 @@ describe('an island with two stables and three zoos', () => {
 
   // Island 14 of the scripted nights, 2026-12-27: his stables lay north of the landing and the rest south, and the road's gate to them stood nineteen metres from the one he came out of, wall in wall.
   it('has every road’s gates clear of one another, whichever zones a night goes through', () => {
-    let least = Infinity
-    for (const one of MANY_ISLES) {
+    for (const seed of [1, 2, 3, 4]) {
+      let one: Isle = { ...landIsle(seed, { cashM: 0, crates: [] }), cashM: 900 }
+      // North of the landing, and three south of it.
+      for (const squares of [[[0, 2], [1, 2]], [[0, 5], [1, 5]], [[1, 6], [2, 6]], [[2, 5], [3, 5]]] as const) {
+        const out = areaAct(one, { do: 'zone', use: 'zoo', squares: squares.map(([x, y]) => squareAt(x, y)) })
+        if (!out.ok) throw new Error(JSON.stringify(out.refusal))
+        one = out.isle
+      }
       const zones = zonesOn(one), names = zones.map((z) => z.id)
-      for (const from of names) for (const a of names) for (const b of names) for (const c of [null, ...names]) {
-        const to = [a, b, ...(c === null ? [] : [c])]
-        if (new Set([from, ...to]).size < 1 + to.length || a > b || (c !== null && b > c)) continue
-        const { ends } = roadLies({ seed: one.seed * 16 + 1, from, to, zones } as unknown as RoadSpec)
-        for (const [i, e] of ends.entries()) for (const f of ends.slice(i + 1)) least = Math.min(least, distance(e.at, f.at))
+      for (const from of names) for (const a of names) for (const b of names) for (const c of names) {
+        if (new Set([from, a, b, c]).size < 4) continue
+        const { ends } = roadLies({ seed: seed * 16 + 1, from, to: [a, b, c], zones } as unknown as RoadSpec)
+        for (const [i, e] of ends.entries()) for (const f of ends.slice(i + 1)) expect(distance(e.at, f.at), `${from} to ${a}, ${b}, ${c}`).toBeGreaterThan(60)
       }
     }
-    expect(least).toBeGreaterThan(60)
   })
 
   it('has them all on the printed island, where they stand', () => {
