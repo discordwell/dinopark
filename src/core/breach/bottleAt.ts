@@ -10,12 +10,12 @@ import { distance, forward, sub, type Vec2 } from '../geom/vec2.ts'
 import { eyeHeightOf } from '../ground/sight.ts'
 import { youngBy } from './hallAt.ts'
 import { furnitureOf } from './roomFurniture.ts'
-import { inTheRoom, zoneBelow } from './roomPlace.ts'
+import { hallKind, inTheRoom, zoneBelow } from './roomPlace.ts'
 
 /** The hatchery's hall, where he is in it; undefined: he is elsewhere. */
 export function bottleRoom(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState, 'player' | 'rooms'>): ZoneRoom | undefined {
   const room = b.rooms === undefined ? undefined : zoneBelow(level, b.player)
-  return room !== undefined && room.hall === 'hatchery' && inTheRoom(room, b.player.at) ? room : undefined
+  return room !== undefined && hallKind(room) === 'hatchery' && inTheRoom(room, b.player.at) ? room : undefined
 }
 
 /** The foot of the `slot`th bottle, its height over the hall's floor; null: the wall with them found no place in this hall. */

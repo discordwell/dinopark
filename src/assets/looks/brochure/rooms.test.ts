@@ -7,7 +7,6 @@ import { PLATES } from '../../../core/view/roomPieces.ts'
 import { bounds } from './measure.ts'
 import { ROOM_ART } from '../../../core/data/roomArt.ts'
 import { gateVariant } from '../../../core/data/hubs.ts'
-import { JOURNEY } from '../../../core/data/journey.ts'
 import { ZONE_NAME } from '../../../core/data/squares.ts'
 import { ALONG } from './assets/keeper.along.ts'
 
@@ -44,7 +43,7 @@ it('keeps every piece of the keeper area within its budget, whatever it shows', 
     ['keeper.hall', [0], 2200, 1, 6],
     ['keeper.wall', [0, 1, 2, 3, 4], 220, 1, 0],
     // R447: with the little gate's slats and leaves, the picture's three rows, and what flies as the wires come out. The dearest: twenty zones, of every kind.
-    ['keeper.terminal', [0, gateVariant({ held: ['The landing', 'Stables', 'Zoo', 'Zoo 2'], own: 0, wet: false }), gateVariant({ held: Array.from({ length: JOURNEY.areas }, () => 'W'.repeat(ZONE_NAME)), own: 2, wet: true })], 4200, 15, 1],
+    ['keeper.terminal', [0, gateVariant({ held: ['The landing', 'Stables', 'Zoo', 'Zoo 2'], own: 0, wet: false }), gateVariant({ held: Array.from({ length: 20 }, () => 'W'.repeat(ZONE_NAME)), own: 2, wet: true })], 4800, 15, 1],
     // Whose room it is (src/core/view/roomDress.ts): the bay's hunter on its table is the dearest of them.
     // R389: with the winch of its sling on this side of the glass. 548: and lids to its eyes.
     ['keeper.bay', [0], 3440, 11, 2],

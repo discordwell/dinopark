@@ -21,7 +21,7 @@ const drawn = (n: ZoneNight): number => Math.min(1, n.lever / TERMINAL.seconds)
 export const heldFor = (n: ZoneNight, tick: number): number | null => (n.thrownAt === undefined ? null : (tick - n.thrownAt) / TICK_HZ)
 
 /** What of their current the lamps of a hall and its tunnels have, 0 to 1. */
-export const currentIn = (room: Pick<ZoneRoom, 'silence' | 'hall'>, n: ZoneNight, tick: number): number => Math.min(hallOwnOf(room) === 'lamps' ? sinks(n, heldFor(n, tick)) : 1, room.silence === 'answered' ? flinches(heldFor(n, tick)) : 1)
+export const currentIn = (room: Pick<ZoneRoom, 'silence' | 'hall' | 'plan'>, n: ZoneNight, tick: number): number => Math.min(hallOwnOf(room) === 'lamps' ? sinks(n, heldFor(n, tick)) : 1, room.silence === 'answered' ? flinches(heldFor(n, tick)) : 1)
 
 /** The cliffs' own (R418): the lamps hang on the same wires and go as those come, and it comes back by steps, by another way, once they are out. */
 function sinks(n: ZoneNight, held: number | null): number {
