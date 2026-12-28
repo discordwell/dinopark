@@ -65,7 +65,8 @@ export function cutTreat(m: Cut): void {
 
 export function cutRound(m: Cut): void {
   m.surface = tile.lens
-  turned(m, ['#5d615f', '#767a76', '#8d6326', '#b07d33', '#c9953f', '#c9953f'], [[0.0012, -0.0215], [0.0042, -0.0165], [0.0058, -0.0075], [0.0058, 0.006], [0.0059, 0.0175], [0.0072, 0.0178], [0.0072, 0.021]])
+  // Its nose is copper with a little lead: grey as it was, half of every round in his palm was the night's own grey, and six could not be counted (2026-12-27).
+  turned(m, ['#77726a', '#a55a34', '#8d6326', '#b07d33', '#c9953f', '#c9953f'], [[0.0012, -0.0215], [0.0042, -0.0165], [0.0058, -0.0075], [0.0058, 0.006], [0.0059, 0.0175], [0.0072, 0.0178], [0.0072, 0.021]])
   const n = 6
   for (let i = 0; i < n; i++) m.tri('#8f6424', [0, 0, 0.0211], [Math.sin((tau * (i + 1)) / n) * 0.0072, Math.cos((tau * (i + 1)) / n) * 0.0072, 0.0211], [Math.sin((tau * i) / n) * 0.0072, Math.cos((tau * i) / n) * 0.0072, 0.0211])
 }

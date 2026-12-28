@@ -9,11 +9,12 @@
  */
 import type { Seed } from '../../contract/ids.ts'
 import type { GameState } from '../../contract/game.ts'
+import type { AreaDay } from '../../contract/paper.ts'
 import type { LevelPack } from '../../contract/level.ts'
 import type { PackSpecies, ParkRoamer, ParkStand, ParkState, ParkStray, SpeciesId } from '../../contract/park.ts'
 import { penId } from '../ids.ts'
 import { startBreach } from '../breach/start.ts'
-import { HEART, NURSERY, type HeartId } from '../data/areas.ts'
+import { NURSERY, heartOf, type HeartId } from '../data/areas.ts'
 import { BUILDING_SIDE, ROUNDS } from '../data/frontBack.ts'
 import { PACKS } from '../data/species.ts'
 import { act, type PlaceableBuilding } from '../frontback/actions.ts'
@@ -33,7 +34,7 @@ import { areaOf, type Area, type Isle, type Resort } from './state.ts'
 const calledSo = (r: Resort | undefined): Pick<ParkStand, 'name'> => (r?.name === undefined ? {} : { name: r.name })
 /** The things that stand in an area besides pens and the zoo's own buildings, as the night is told of them. */
 export function standsOf(area: Area): ParkStand[] {
-  const pieces = HEART[area.id].pieces.map((p): ParkStand => ({ key: p.key, what: p.what, cells: pieceCells(p), x: p.x, y: p.y, w: p.w, d: p.d, turn: p.turn, walls: p.walls, storeys: p.storeys, highM: p.highM, inside: p.inside, ...(p.what === 'hotel' ? calledSo(area.resorts.find((r) => r.given)) : {}) }))
+  const pieces = heartOf(area).pieces.map((p): ParkStand => ({ key: p.key, what: p.what, cells: pieceCells(p), x: p.x, y: p.y, w: p.w, d: p.d, turn: p.turn, walls: p.walls, storeys: p.storeys, highM: p.highM, inside: p.inside, ...(p.what === 'hotel' ? calledSo(area.resorts.find((r) => r.given)) : {}) }))
   const resorts = area.resorts.filter((r) => !r.given).map((r): ParkStand => ({
     key: `resort${r.id}`, what: 'resort', cells: squareCells(r.corner, r.side)!, x: r.corner % W, y: Math.floor(r.corner / W), w: r.side, d: r.side, turn: r.turn,
     walls: 'rooms', storeys: 3, highM: 36, inside: 'a lobby, a kitchen, corridors of rooms, shutters', ...calledSo(r),
@@ -119,7 +120,7 @@ export function nightPark(area: Area, empty: readonly FbPen[] = []): FbPark {
   if (!park.pens.length) park = standPen(park, grounds[0]?.species ?? 'gallimimus', door)
   if (!buildingsOf(park, 'control').length) park = stand(park, 'control', door, 4)
   // The way off by air: beside the area's own strip where it has one (R280), else in the far corner.
-  const strip = HEART[area.id].pieces.find((p) => p.what === 'strip')
+  const strip = heartOf(area).pieces.find((p) => p.what === 'strip')
   // Nearest to any of the strip, its two ends too: asked of its middle alone, one whose player had filled the ground there had its helicopters 230 metres off.
   const beside = strip && ((c: number): number => Math.max(strip.x - xOf(c) - BUILDING_SIDE, xOf(c) - strip.x - strip.w, strip.y - yOf(c) - BUILDING_SIDE, yOf(c) - strip.y - strip.d, 0))
   if (!buildingsOf(park, 'shelter').length) park = strip === undefined ? stand(park, 'shelter', cellOf(W - 4, H - 4)) : stand(park, 'shelter', cellOf(strip.x + strip.w, strip.y + Math.floor(strip.d / 2)), 0, beside)
@@ -154,12 +155,12 @@ export function areaNight(isle: Cuttable, heart: HeartId): AreaNight | null {
  * The night on an area, cut now. It is cut as a park past its bell is, so that the cut supplies nothing: the old rules
  * it places a missing station by do not know what else stands on the ground, and stood one inside the lodge.
  */
-export function cutArea(isle: Cuttable, heart: HeartId): (Cut & { readonly park: FbPark }) | null {
+export function cutArea(isle: Cuttable, heart: HeartId): (Cut & { readonly park: FbPark & { readonly asLeft: AreaDay } }) | null {
   const night = areaNight(isle, heart)
   if (!night) return null
   const cut = cutAt({ version: 1, act: 'ipo', seed: isle.seed as Seed, park: night.state, risk: newRisk() } as unknown as GameState)
-  const level = { ...cut.act.level, packs: ownPacks(isle, areaOf(isle, heart)!, cut.act.level.packs) }
-  return { ...cut, park: night.park, act: { ...cut.act, level, breach: startBreach(cut.act.park, cut.act.risk, level) } }
+  const area = areaOf(isle, heart)!, level = { ...cut.act.level, packs: ownPacks(isle, area, cut.act.level.packs) }
+  return { ...cut, park: { ...night.park, asLeft: { seed: isle.seed, area, breeds: isle.bred.breeds } }, act: { ...cut.act, level, breach: startBreach(cut.act.park, cut.act.risk, level) } }
 }
 
 const hunterOf = (s: SpeciesId | undefined): PackSpecies[] => (s === 'velociraptor' || s === 'dilophosaurus' ? [s] : [])

@@ -14,6 +14,8 @@ export const whoRemembers = (s: SeenWhy): { readonly as: 'nurse' | 'keeper' | 'm
 export const LED = (name: string, slept: boolean, hatch: boolean): string =>
   `${name} ${slept ? 'slept through it' : 'is well'}. ${hatch ? 'There are claw marks on the hatch.' : 'There are tracks right through its pen, and they are not its own.'}`
 
+/** R438, one of the four, the morning after he rode his own coaster in the dark: this sentence and no more, as it was asked for (2026-12-27). He has not understood who sat in it, or does not say so. */
+export const HEARD_IT_GO = 'I heard the coaster go, and there was nobody left to ride it.'
 /** R434, 650: the head groom, the morning after he met the one that somebody had ridden away on: this sentence and no more, as it was asked for (2026-12-27). Who that was nobody knows, and nobody says. */
 export const RODE = 'She came home by herself, with the saddle on.'
 /** R435, her own keeper, the morning after he took her the dinner nobody had brought her: this sentence and no more, as it was asked for (2026-12-27). He does not know who it was. */

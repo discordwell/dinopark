@@ -78,8 +78,8 @@ export function stepTunnels(level: BreachLevel, b: BreachState, areas: number, e
     const h = room.hatches[hatch]!, long = tunnelMetres(h), out = here === null || here.metres < long / 2, things = [...below.things], dealt = decks(level, room, below, things)
     // R435: nothing else on wheels where her dinner stands, and nothing in its way.
     const dinner = hasDinner(level, room, h) ? leftAt(h) : null, cards = dinner === null ? dealt : { ...dealt, happens: dealt.happens.filter((w) => w !== 'cart') }
-    // R377: with the last siren wound it is quiet down there, but for one thing.
-    const last = room.siren === 'nobody' && rooms.zones[z!]!.thrownAt !== undefined
+    // R377: with the last sensor out it is quiet down there, but for one thing.
+    const last = room.silence === 'nobody' && rooms.zones[z!]!.thrownAt !== undefined
     if (last && out && !below.met.includes('goes') && long >= HAPPENS.goes.least && !things.some((t) => t.what === 'goes')) things.push({ hatch, what: 'goes', metres: Math.max(HAPPENS.goes.from, long * HAPPENS.goes.share), out })
     const laidHere = things.filter((t) => t.what !== 'stands' && t.what !== cards.own && t.what !== 'over').length
     let may = Math.ceil((cards.happens.length + laidHere) / Math.max(1, areas)) - laidHere, lately: 'happens' | 'stands' = 'stands', own = last ? null : cards.own

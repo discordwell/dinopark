@@ -57,7 +57,7 @@ describe('before the door (R412)', () => {
 })
 
 describe('after a hunt (R412)', () => {
-  const hunt: Hunt = { day: 10, back: NOON + 24, hurt: 6, told: [], animals: [{ name: 'Sprout', species: 'velociraptor', fate: 'carried', by: 'keepers' }], trucks: [{ kind: 'team', men: ['Reyes', 'Dana', 'Marsh', 'Abara'], hurt: [], fired: 2, hits: 1, took: [0], brought: [] }] }
+  const hunt: Hunt = { day: 10, back: NOON + 24, hurt: 6, told: [], animals: [{ name: 'Sprout', species: 'velociraptor', fate: 'carried', by: 'keepers' }], trucks: [{ kind: 'team', men: ['Reyes', 'Dana', 'Marsh', 'Abara'], hurt: [], fired: 2, took: [0], brought: [] }] }
   const s = stationed('south'), hunted: Isle = { ...s.isle, crew: { ...s.isle.crew!, hunt } }
   it('nobody is there while the truck is out; then they get down at the door, and stand there, all four, until night', () => {
     const c = createCrewWalk(), on = (): boolean => true
@@ -78,7 +78,7 @@ describe('after a hunt (R412)', () => {
     c.frame(hunted, 'landing', hunt.back + 1, 0, () => false, 0.1)
     const dana = c.where().find((m) => m.name === 'Dana')!, over = { x: dana.x * 10, y: dana.z * 10 }
     const says = c.under(over, page, hunted, 0.5)!.text
-    expect(says).toBe('Dana: “My first dart went past it. The second did not. I wish it had been the other way round.”')
+    expect(says).toBe('Dana: “Two darts, and Sprout lay down. I wish it had been sooner.”')
     // Gone over in passing he has not been heard.
     expect(c.under(null, page, hunted, 0.5)).toBeNull()
     expect(told).toEqual([])

@@ -39,7 +39,6 @@ export const ART = {
   shaft: 'keeper.shaft',
   corner: 'keeper.corner',
   door: 'keeper.door',
-  clear: 'keeper.clear',
   floor: 'keeper.hall',
   wall: 'keeper.wall',
   bay: 'keeper.bay',
@@ -113,7 +112,7 @@ export function roomPieces(level: BreachLevel, room: RoomLevel, key = 'room'): E
 const TAG = { apart: 0.64, rail: 2.9, hangs: 0.74, board: 3.3 } as const
 export const tagSize = (pens: number): number => Math.min(1, TAG.board / (pens * TAG.apart))
 
-/** What breathes and lights in a room: the animal asleep in its bay, a tag a pen on the board with its gate shut, or open and red where its animals are out: the siren does not bring them home. */
+/** What breathes and lights in a room: the animal asleep in its bay, a tag a pen on the board with its gate shut, or open and red where its animals are out. */
 export function roomLife(level: BreachLevel, room: RoomLevel, seconds: number, key = 'room', sling: Pick<EntityView, 'clip' | 'clipTime'> | null = null, /** R435: whose own has come home to its dinner. */ home: number | null = null): EntityView[] {
   return furnitureOf(room).flatMap((f): EntityView[] => {
     const facing = facingAlong(f.front)
@@ -132,20 +131,20 @@ const atHome = (h: RoomHatch): boolean => h.hold !== 'out'
 
 /** What the map prints where a hatch comes up: the pen's name and its kind, or the house it lies in (far-4, 95: "the barn has no name"). */
 export function doorWords(level: BreachLevel, h: Pick<ZoneHatch, 'pen' | 'at' | 'whose'>): { readonly name: string; readonly kind: string | null } {
-  const house = level.paper?.buildings.find((x) => x.hatch !== undefined && x.heart !== undefined && Math.abs(x.hatch.x - h.at.x) + Math.abs(x.hatch.z - h.at.z) < 0.5)
+  const house = level.paper?.houses.find((x) => x.hatch !== undefined && Math.abs(x.hatch.x - h.at.x) + Math.abs(x.hatch.z - h.at.z) < 0.5)
   const species = level.animals.find((a) => a.pen === h.pen)?.species, kind = species === undefined ? null : SPECIES[species].name
-  const name = house?.heart?.name ?? level.paper?.pens.find((p) => p.id === h.pen)?.name ?? null
+  const name = house?.name ?? level.paper?.pens.find((p) => p.id === h.pen)?.name ?? null
   // A stall's own, by its name (R370).
   const own = h.whose === undefined ? undefined : level.paper?.pens.find((p) => p.id === h.whose!.pen)?.name
   return name === null ? { name: kind ?? '', kind: null } : { name, kind: own ?? kind }
 }
 
 /** The doors of a room, each as far up as `up` says (RoomsNight.doors); the one that is `bolted` with its lamp red. */
-export function roomDoors(level: BreachLevel, room: RoomLevel, up: readonly number[] | undefined, key = 'room', bolted?: number, dogs?: readonly number[]): EntityView[] {
+export function roomDoors(level: BreachLevel, room: RoomLevel, up: readonly number[] | undefined, key = 'room', bolted?: number, plates?: readonly number[]): EntityView[] {
   return room.hatches.map((h, i) => {
     const { dir } = legsOf(h)[0]!
     if (h.own !== undefined) return entity(`${key}:door:${i}`, 'keeper.way.door', at3(h.mouth, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), variant: mouthVariant(h), clip: 'open', clipTime: up?.[i] ?? 0 })
-    return entity(`${key}:door:${i}`, ART.door, at3(h.mouth, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), variant: tunnelVariant(((atHome(h) ? 0 : 1) + (h.pen === bolted ? 2 : 0)) as 0 | 1 | 2 | 3, plateOf(level, h), h.pen), ...((up?.[i] ?? 0) > 0 || (dogs?.[i] ?? 0) <= 0 ? { clip: 'open', clipTime: up?.[i] ?? 0 } : { clip: 'turn', clipTime: dogs![i]! }) })
+    return entity(`${key}:door:${i}`, ART.door, at3(h.mouth, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), variant: tunnelVariant(((atHome(h) ? 0 : 1) + (h.pen === bolted ? 2 : 0)) as 0 | 1 | 2 | 3, plateOf(level, h), h.pen), ...((up?.[i] ?? 0) > 0 || (plates?.[i] ?? 0) <= 0 ? { clip: 'open', clipTime: up?.[i] ?? 0 } : { clip: 'hold', clipTime: plates![i]! }) })
   })
 }
 

@@ -46,6 +46,10 @@ export function glassGaps(level: BreachLevel, entities: readonly EntityView[]): 
     if (m === null || e.length === null || !pens.has(Number(m[1]))) return e.asset.startsWith('ground.') || !inHisWay(level, { x: e.at.x, z: e.at.z }) ? [e] : []
     const x = exact.cos(e.facing) * (e.length / 2), z = -exact.sin(e.facing) * (e.length / 2)
     const left = besideGates(level, Number(m[1]) as never, { x: e.at.x - x, z: e.at.z - z }, { x: e.at.x + x, z: e.at.z + z })
-    return left.length === 1 && Math.abs(distance(left[0]![0], left[0]![1]) - e.length) < 1e-3 ? [e] : left.map(([a, b], i) => ({ ...e, key: `${e.key}:glass${i}`, at: v3((a.x + b.x) / 2, e.at.y, (a.z + b.z) / 2), length: distance(a, b) }))
+    return left.length === 1 && Math.abs(distance(left[0]![0], left[0]![1]) - e.length) < 1e-3 ? [e] : left.map(([a, b], i) => {
+      // What goes on to a gateway's pier leaves the fence's own line.
+      const long = distance(a, b), on = ((b.x - a.x) * x + (b.z - a.z) * z) / Math.max(1e-6, long * (e.length! / 2)), facing = Math.abs(on) > 0.999 ? e.facing : exact.atan2(-(b.z - a.z), b.x - a.x)
+      return { ...e, key: `${e.key}:glass${i}`, at: v3((a.x + b.x) / 2, e.at.y, (a.z + b.z) / 2), facing, length: long }
+    })
   })
 }

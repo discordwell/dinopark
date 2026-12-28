@@ -1,5 +1,5 @@
 /**
- * R377: the night after its last siren (data/tide.ts; what it leaves behind is laid by journey/tide.ts). As the note stands, he below and nobody with an eye on them, all that hunts in the area and is not kept in a pen
+ * R377: the night after the last of its sensors (data/tide.ts; what it leaves behind is laid by journey/tide.ts). As it is out, he below and nobody with an eye on them, all that hunts in the area and is not kept in a pen
  * is gone from it, to the town. One of them is still there: it stands before the gate with its face to where the others went over the wire, and minds what it hears and sees as any does; left alone it calls once and goes
  * after them. What the pens keep stands at the far end of them. He hears the rest far off (view/tideView.ts).
  */
@@ -41,7 +41,7 @@ export function goneNow(level: Pick<BreachLevel, 'tide'>, b: Pick<BreachState, '
   return b.tide === undefined || wire === undefined ? panes : new Set([...panes, wireBay(wire.over)])
 }
 
-/** The area as the last siren leaves it. */
+/** The area as the last sensor leaves it. */
 function goneOut(level: BreachLevel, b: BreachState, z: number): BreachState {
   const T = level.tide!, room = level.rooms![z]!, gate = level.way!.town.gate.at, until = tickOf(b.tick + ticks(LONG))
   const free = (a: Actor): boolean => a.mode !== 'dead' && a.mode !== 'stunned' && (a.pack === null ? level.animals.find((x) => x.pen === a.pen)?.state !== 'held' && keptPenOf(level, a) === null : ((r) => r !== undefined && r.pen === undefined)(roundOf(level, a.pack)))
@@ -80,17 +80,17 @@ function bare(a: Actor): Actor {
   return { ...rest, timer: 0 }
 }
 
-/** A night opened on ground laid anew, everything alive back at its place: after the last siren they are gone from there as well (keep/nightKeep.ts). `was`: as it was left. */
+/** A night opened on ground laid anew, everything alive back at its place: after the last sensor they are gone from there as well (keep/nightKeep.ts). `was`: as it was left. */
 export function goneAgain(level: BreachLevel, b: BreachState, was: TideNight | undefined): BreachState {
-  const z = level.rooms?.findIndex((r) => r.siren === 'nobody') ?? -1
+  const z = level.rooms?.findIndex((r) => r.silence === 'nobody') ?? -1
   if (level.tide === undefined || z < 0 || b.rooms?.zones[z]?.thrownAt === undefined) return b
   const gone = goneOut(level, b, z)
   return b.player.underground !== null ? gone : { ...gone, tide: { ...gone.tide!, up: was?.up ?? b.tick } }
 }
 
-/** One tick of it, in the area whose siren was the last. */
+/** One tick of it, in the area whose sensor was the last. */
 export function stepTide(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState {
-  const T = level.tide, z = level.rooms?.findIndex((r) => r.siren === 'nobody') ?? -1
+  const T = level.tide, z = level.rooms?.findIndex((r) => r.silence === 'nobody') ?? -1
   if (T === undefined || z < 0 || b.rooms?.zones[z]!.thrownAt === undefined) return b
   // A night kept from before it was so, he above ground by then, goes on as it was.
   if (b.tide === undefined) return b.player.underground === null || b.rooms.move !== undefined || b.rooms.peek !== undefined ? b : goneOut(level, b, z)

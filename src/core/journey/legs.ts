@@ -16,10 +16,11 @@ import { wayOutWhole } from '../breach/animals/bigOneNight.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { placeCell } from '../breach/mapNight.ts'
 import { doorRelaysOf } from '../breach/power.ts'
+import { letDown } from '../breach/cylinder.ts'
 import { snapshotOf } from '../acts/breach.ts'
 import { LEG_GATE } from '../data/journey.ts'
 import { MAP_LIE } from '../data/mapNight.ts'
-import { sirenOf } from '../data/sirens.ts'
+import { silenceOf } from '../data/silences.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { metOnRoad } from '../breach/dear.ts'
 import { rodeMet } from '../breach/field.ts'
@@ -27,7 +28,7 @@ import { jokesOver, jokesTold } from '../breach/houseMovers.ts'
 import { kindsTried } from '../breach/locked.ts'
 import { add, forward, scale } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
-import type { HeartId } from '../data/areas.ts'
+import { kindOf, type HeartId } from '../data/areas.ts'
 import { lent } from '../areas/site.ts'
 import { postersOf } from '../frontback/line.ts'
 import { WAY_OF } from '../data/waysIn.ts'
@@ -58,16 +59,16 @@ export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly buil
 
 /** How an area is laid on the journey, by how many he saw to before it. */
 export function layingOf(isle: Pick<Cuttable, 'areas' | 'seed' | 'bred' | 'day'>, j: Journey): Laying {
-  const nth = j.seen.length - 1, hall = j.seen.at(-1)!, siren = sirenOf(nth, j.areas.length), his = j.leg.kind === 'area' ? hisOn(isle, j, j.leg) : undefined
-  return { halls: 1, hall, ...(his === undefined ? {} : { his }), finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, hall, nth), ...(siren === undefined ? {} : { siren }), ...(nth === 0 ? { chair: true as const } : {}), ...(WAY_OF[hall] === 'cable' ? { lift: liftLook(isle, hall) } : {}) }
+  const nth = j.seen.length - 1, area = j.seen.at(-1)!, hall = kindOf(area), silence = silenceOf(nth, j.areas.length), his = j.leg.kind === 'area' ? hisOn(isle, j, j.leg) : undefined
+  return { halls: 1, area, hall, ...(his === undefined ? {} : { his }), finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, area, nth), ...(silence === undefined ? {} : { silence }), ...(nth === 0 ? { chair: true as const } : {}), ...(WAY_OF[hall] === 'cable' ? { lift: liftLook(isle, area) } : {}) }
 }
 /**
  * R402: what the high land's cable wears: the cabins and inks of the best line he hung, on the high land itself before any other area; and on its cabin's front the head of the animal he chose for that line, which is the first
  * of those on its posters (frontback/line.ts `postersOf`), as he has it, or, of a line that is for no animals, of the one on the high land he did most for.
  */
-function liftLook(isle: Pick<Cuttable, 'areas' | 'bred'>, hall: HeartId): LiftLook {
-  const hung = isle.areas.flatMap((a) => (a.site.lines ?? []).map((line) => ({ a, line }))).sort((p, q) => Number(q.a.id === hall) - Number(p.a.id === hall) || q.line.best - p.line.best || p.line.id - q.line.id)[0]
-  const line = hung?.line, area = isle.areas.find((a) => a.id === hall), chose = hung === undefined ? undefined : postersOf(lent(hung.a), hung.line)[0]
+function liftLook(isle: Pick<Cuttable, 'areas' | 'bred'>, at: HeartId): LiftLook {
+  const hung = isle.areas.flatMap((a) => (a.site.lines ?? []).map((line) => ({ a, line }))).sort((p, q) => Number(q.a.id === at) - Number(p.a.id === at) || q.line.best - p.line.best || p.line.id - q.line.id)[0]
+  const line = hung?.line, area = isle.areas.find((a) => a.id === at), chose = hung === undefined ? undefined : postersOf(lent(hung.a), hung.line)[0]
   const its = chose === undefined ? undefined : dearestIn(isle, { ...hung!.a, site: { ...hung!.a.site, pens: hung!.a.site.pens.filter((p) => p.species === chose) } }), head = its ?? (area === undefined ? undefined : dearestIn(isle, area))
   // 630 (playtest day-6, 2026-12-27: "The Lullaby Line on the high land although I built that line at the hatchery"): no name. One he hung on the high land itself is that line, with its own (liftLine.ts `hisLine`).
   return { ...(line === undefined ? {} : { cabin: line.cabin, ink: line.ink }), ...(head === undefined ? {} : { head }) }
@@ -98,9 +99,11 @@ export function legAfter(isle: Parameters<typeof roadFrom>[0], j: Journey, to: G
 }
 
 /** The leg `j.leg` laid fresh, nobody on it yet: from the island and the journey and nothing else, so that a night left on it is laid again the same. */
+/** Every area of his as he left it, for the back of the paper (R445). */
+const withIsle = (isle: Cuttable, level: BreachLevel): BreachLevel => ({ ...level, isleAsLeft: isle.areas.map((area) => ({ seed: isle.seed, area, breeds: isle.bred.breeds })) })
 export function layLeg(isle: Cuttable, j: Journey): BreachAct {
   const plain = laid(isle, j)
-  const act = { ...plain, level: { ...withWaySigns(withTreats(withHallPipe(withUnasked(plain.level), j.done.length))), ...(j.leg.kind === 'road' ? {} : { loved: lovedIn(isle, j.leg.area), kept: keptIn(isle, j.leg.area), ...yardIn(isle, j.leg.area) }) } }
+  const act = { ...plain, level: { ...withIsle(isle, withWaySigns(withTreats(withHallPipe(withUnasked(plain.level), j.done.length)))), ...(j.leg.kind === 'road' ? {} : { loved: lovedIn(isle, j.leg.area), kept: keptIn(isle, j.leg.area), ...yardIn(isle, j.leg.area) }) } }
   // The big one's way out is known whole from the first, on the night as it is laid and as it is laid again.
   wayOutWhole(act.level)
   return act
@@ -179,7 +182,7 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   const lids = rooms?.lids?.had ?? last.journey!.lids
   const jokes = jokesTold(was, last.journey!.jokes), told = rooms?.first ?? last.journey!.told, met = rooms?.below === undefined ? last.journey!.below : { met: rooms.below.met, stood: rooms.below.stood, ...(rooms.below.rode === undefined ? {} : { rode: rooms.below.rode }), ...(rooms.below.pushes === undefined ? {} : { pushes: rooms.below.pushes }) }
   // What his hand last took is in the coat by now: with the old clock's time on it the hand would hold it up till the end of the night.
-  const { took: _k, ...rest } = hands ?? ({} as Partial<HandsState>), held = { ...rest, ...(rest.fills === undefined ? {} : { fills: { ...rest.fills, from: 0 } }), ...(rest.lamp === undefined ? {} : { lamp: moved(rest.lamp, ['at'], by) }) }
+  const { took: _k, dropped: _c, ...rest } = hands ?? ({} as Partial<HandsState>), held = { ...rest, ...(rest.fills === undefined ? {} : { fills: { ...rest.fills, from: 0 } }), ...(rest.lamp === undefined ? {} : { lamp: moved(rest.lamp, ['at'], by) }) }
   // Who is with him is with him, and nobody waits anywhere further on. (Till 2026-12-26 all five waited at the first hut of the next area, the dead too: day-4,
   // 7885, "'MARSH. Still here.' MARSH? I saw him die at the landing ... If it forgot, it spoils the best sad thing it had".)
   const waiting = fresh.breach.waiting.map((w) => ({ ...w, members: [] }))
@@ -193,7 +196,7 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
     // R389: who knocked has been found, and one thing has stopped as he came: neither is again.
     ...(was.pipe === undefined ? {} : { pipe: { ...moved(was.pipe, ['at'], by), away: true as const } }), ...(was.stopped === undefined ? {} : { stopped: -1 }), ...(was.moon === undefined ? {} : { moon: { ...was.moon, from: -1 } }),
     ...(hurt === undefined ? {} : { hurt: moved(hurt, ['at', 'mindedAt'], by) }), ...(hurtTold === undefined ? {} : { hurtTold: tickOf(hurtTold - by) }), ...(flares === undefined ? {} : { flares }),
-    ...(hands === undefined ? {} : { hands: { ...moved(held as HandsState, ['shotAt', 'fellAt'], by), taken: [], tried: kindsTried(hands), raised: 0, steady: 0, hammer: 0, open: 0, looked: 0 } }),
+    ...(hands === undefined ? {} : { hands: { ...moved(letDown(held as HandsState), ['shotAt', 'fellAt'], by), taken: [], tried: kindsTried(hands) } }),
     ...(mapNight === undefined ? {} : { mapNight: nightCarried(mapNight, fresh.breach.mapNight!, by, level) }),
   }
   const b: BreachState = {

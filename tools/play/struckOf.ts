@@ -15,6 +15,7 @@ import { goodCoaster } from '../../src/core/running/coasterBuilders.ts'
 import { goodLine } from '../../src/core/running/lineBuilders.ts'
 import { playRunning, type Builder } from '../../src/core/running/play.ts'
 import { tunnelCoaster, tunnelLine } from '../../src/core/running/tunnelBuilders.ts'
+import { readPark } from './readPark.ts'
 import { standingInArea, standingInZoo } from './standing.ts'
 import { struckBy, type Struck } from './struckBy.ts'
 
@@ -41,9 +42,6 @@ export function isleWithRides(seed: number): Isle {
   for (const { id } of isle.areas) for (const lay of RIDES) { const a = lay(lent(areaOf(isle, id)!, isle.day), seed), t = a && tryAct({ ...isle, cashM: 900 }, { do: 'site', area: id, action: a }); if (t && t.ok) isle = t.isle }
   return isle
 }
-/** A site's squares are kept in typed arrays, which a file has as plain ones. */
-const SQUARES: Readonly<Record<string, typeof Uint8Array | typeof Int16Array>> = { kind: Uint8Array, owner: Int16Array, pathParent: Int16Array, laneParent: Int16Array }
-export const readPark = <T>(text: string): T => JSON.parse(text, (key, v) => (key in SQUARES && typeof v === 'object' && v !== null ? SQUARES[key]!.from(Object.values(v) as number[]) : v)) as T
 const writePark = (made: unknown): string => JSON.stringify(made, (_, v) => (ArrayBuffer.isView(v) ? [...(v as Int16Array)] : v))
 /** `dir`: where such a park lies made, or is put once it is: laying the rides takes a minute, looking at them a second. */
 function kept<T>(dir: string, name: string, make: () => T): T {

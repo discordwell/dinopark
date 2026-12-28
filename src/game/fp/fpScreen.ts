@@ -48,7 +48,7 @@ import { drawTunnels } from '../scene/tunnelNight.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
 import { GARDEN_INSTANCED } from '../../assets/looks/brochure/garden/index.ts'
 import { INSTANCED } from '../render/instanced.ts'
-import { createNightEye, type ProbeEye } from './eye.ts'
+import { createNightEye, eyeAtScope, type ProbeEye } from './eye.ts'
 import { createCheckpoint } from './checkpoint.ts'
 import { createDeathBeat } from './death.ts'
 import { createHud, type Hud } from './hud.ts'
@@ -173,7 +173,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
       return hit ? [hit.distance, owner(hit.object)] : null
     })
   }
-  const points = printer ? createFarPoints(printer.viewport, printer.depth) : null
+  const points = printer ? createFarPoints(printer) : null
   // art/night-life: the eyes on you are a level pair read from each animal's own posed head (actors.ts).
   const eyes = printer ? eyePairs(printer.viewport, printer.depth) : null
   const relief = scenery.land === undefined ? undefined : groundOf(scenery.land)
@@ -259,7 +259,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
   let picture: ParkPicture | null = null
   // art/exhibits: the paper shows each pen as the exhibit built by day.
   // Where the printed map is coming, nobody has today's in his hands before it: its picture is not made (0.3 s of the night's first frame).
-  const plan = scenery.paper === undefined && scenery.plan !== undefined ? { ...scenery.plan, entities: exhibitsOnPaper(scenery.plan.entities, scenery.pens) } : undefined
+  const plan = scenery.paper?.asLeft === undefined && scenery.plan !== undefined ? { ...scenery.plan, entities: exhibitsOnPaper(scenery.plan.entities, scenery.pens) } : undefined
   const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] }, { northUp: MAP_FACE.northUp })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
   // home/paper-map (R240): the printed map in the hands, where the level has one: loaded only then, and until it
   // is printed the night holds today's.
@@ -267,16 +267,12 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
   let gone = false
   /** What holds it is ready before the night is shown, whatever has been printed by then. */
   let stands: Promise<unknown> = Promise.resolve()
-  if (scenery.paper || scenery.isle) {
-    const { paper: survey, isle } = scenery
+  if (scenery.paper?.asLeft || scenery.isle?.asLeft) {
     const held = import('../paper/held.ts'), standing = held.then(({ createPaperStand }) => (gone ? null : createPaperStand(renderer.domElement)))
     stands = standing.then((stand) => stand?.ready).catch(() => null)
-    void Promise.all([held, standing]).then(async ([{ sheetOf, isleOf, createHeldPaper }, stand]) => {
+    void Promise.all([held, standing]).then(async ([{ sheetsOf, createHeldPaper }, stand]) => {
       if (stand === null) return
-      // The area he is in on top, the island on the back; on a road the island alone (R342).
-      const area = survey === undefined ? [] : [await sheetOf(renderer, survey)]
-      const back = isle === undefined ? [] : [await isleOf(renderer, isle)]
-      const [top, ...rest] = [...area, ...back]
+      const [top, ...rest] = await sheetsOf(renderer, scenery.paper, scenery.isle)
       if (gone || top === undefined) return stand.dispose()
       mapFace.printed(top.canvas)
       paper = createHeldPaper(renderer.domElement, stand, [top, ...rest])
@@ -396,7 +392,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
       // A look tool may draw the night without its rain, to weigh what it costs (tools/look/door-parts.ts); play never sets it.
       if (lighting.scene.rain) lighting.scene.rain.visible = view.rain && (window as unknown as { __fpNoRain?: boolean }).__fpNoRain !== true
 
-      const fov = printer ? NIGHT_PRINT.fovDegrees : eye.fovDegrees
+      const scope = view.scope === undefined ? null : eyeAtScope(view.scope, time), fov = scope?.fov ?? (printer ? NIGHT_PRINT.fovDegrees : eye.fovDegrees)
       if (camera.fov !== fov) {
         camera.fov = fov
         camera.updateProjectionMatrix()
@@ -405,14 +401,17 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
       // Look round twenty-three: the camera is the rules' eye, unbobbed and unshaken, so the sight is the round's line (eye.ts).
       // lane/no-screen (R237): your weight goes on to a lever's bar and down with it, and your eye with it; no round is fired then.
       const bent = lean(view.hands ?? null, eye.at, frameSeconds)
-      eyeOn(bent === null ? eye : { ...eye, at: { x: eye.at.x + bent.x, y: eye.at.y + bent.y, z: eye.at.z + bent.z } }, (window as unknown as { __fpEye?: ProbeEye }).__fpEye)
+      eyeOn(scope !== null ? scope.eye : bent === null ? eye : { ...eye, at: { x: eye.at.x + bent.x, y: eye.at.y + bent.y, z: eye.at.z + bent.z } }, (window as unknown as { __fpEye?: ProbeEye }).__fpEye)
 
       // lane/no-screen (R237): your own hands, but through the guard post's scene, whose clips have theirs until the gun is in them (R271).
       if (view.hands !== undefined) own ??= createOwnHandsLayer(eyeGroup, (rig) => {
         night?.apply(rig, 'fp.own')
         overWorld.over(rig)
+      }, (fallen) => {
+        night?.apply(fallen, 'prop.rounds')
+        root.add(fallen)
       })
-      own?.draw(staged.hands ?? (view.hands === undefined || view.way?.scene != null ? null : view.hands), camera, frameSeconds)
+      own?.draw(scope !== null ? null : staged.hands ?? (view.hands === undefined || view.way?.scene != null ? null : view.hands), camera, frameSeconds)
       const inEye: EntityView[] = []
       const inWorld: EntityView[] = []
       // Reading the night: a relay held part way poses its box and beacon at the hold's share (relayHold.ts).
@@ -425,7 +424,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
       for (const e of horror?.entities?.(entities) ?? entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(his(e))
       inWorld.push(...shelf.map(his))
       if (breach && view.room?.below !== true) inWorld.push(...ownParts(scenery.own, scenery.corners, camera.position, time))
-      eyeGroup.visible = !unheld
+      eyeGroup.visible = !unheld && scope === null
       actors.begin(view, time)
       // A member dead for you lies as the prone cut, with his mark and his rifle once he is down (actors.ts).
       moving.sync(breach ? figures.sync(fallen(inWorld, view.intercept), view) : inWorld, frameSeconds)
@@ -486,6 +485,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
           inRoom: view.room?.inRoom === true,
           ...(view.room?.behindDoor === undefined ? {} : { behindDoor: view.room.behindDoor }),
           ...(buried && view.room?.current !== undefined ? { current: view.room.current } : {}),
+          ...(buried && view.room?.dazed !== undefined ? { dazed: view.room.dazed } : {}),
           ...(feet === null ? {} : { feet }),
           ...(g === null ? {} : { ground: (x: number, z: number) => surfaceAt(g, x, z) }),
           roofed: view.roofed === true,

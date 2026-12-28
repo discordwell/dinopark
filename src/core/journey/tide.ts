@@ -1,6 +1,6 @@
 /**
- * R377: where they went after the night's last siren (data/tide.ts), laid with the ground: in the last area their trails over his ways to its gate, all one way, a run of wire beside that gate with the bay they went over,
- * and the place one of them stands; on the road to the town their trails along it, till they leave it a little before the town, and what they left lying. What of it is there before the siren stands (the wire) has its body
+ * R377: where they went after the last of the night's sensors (data/tide.ts), laid with the ground: in the last area their trails over his ways to its gate, all one way, a run of wire beside that gate with the bay they went over,
+ * and the place one of them stands; on the road to the town their trails along it, till they leave it a little before the town, and what they left lying. What of it is there before the last sensor is out (the wire) has its body
  * from the first; the rest is seen from then on (breach/tide.ts). Pure, from the level alone.
  */
 import type { PrintOf, TideLevel } from '../../contract/journey.ts'
@@ -77,14 +77,14 @@ function byTheGate(level: BreachLevel, kinds: readonly Kind[], ways: readonly (r
   /** What stands in a strip, by the land's ids; null: something that stays. */
   const inTheWay = (a: Vec2, b: Vec2, room: number): ReadonlySet<string> | null => {
     const out = new Set<string>()
-    for (const c of collidersIn(set, { min: { x: Math.min(a.x, b.x) - room, z: Math.min(a.z, b.z) - room }, max: { x: Math.max(a.x, b.x) + room, z: Math.max(a.z, b.z) + room } }, (c) => c.blocksMove && !/^(way:gate|seen:way:gate)/.test(c.id))) {
+    for (const c of collidersIn(set, { min: { x: Math.min(a.x, b.x) - room, z: Math.min(a.z, b.z) - room }, max: { x: Math.max(a.x, b.x) + room, z: Math.max(a.z, b.z) + room } }, (c) => c.blocksMove && !/^(way:(gate|wall)|seen:way:gate)/.test(c.id))) {
       const id = ofTheLand(c.id)
       if (id === null) return null
       out.add(id)
     }
     return out
   }
-  const fit = fitOf(kinds.includes('dilophosaurus') ? 'dilophosaurus' : 'velociraptor'), tried: Site[] = []
+  const fit = fitOf(kinds.includes('dilophosaurus') ? 'dilophosaurus' : 'velociraptor'), tried: Site[] = [], walls = level.geometry.colliders.filter((c) => c.id.startsWith('way:wall:'))
   for (const hand of [1, -1]) {
     const at = (across: number, out: number): Vec2 => fromGateFrame(way, hand * across, out), bays: { at: Vec2; facing: number }[] = [], clears = new Set<string>()
     for (let i = 0; i < W.bays; i++) {
@@ -94,7 +94,9 @@ function byTheGate(level: BreachLevel, kinds: readonly Kind[], ways: readonly (r
       const u = sub(b, a)
       bays.push({ at: scale(add(a, b), 0.5), facing: exact.atan2(-u.z, u.x) })
     }
-    const over = Math.min(1, bays.length - 1), mid = W.from + (Math.max(0, over) + 0.5) * long
+    const over = Math.min(1, bays.length - 1), mid = W.from + (Math.max(0, over) + 0.5) * long, goes = [at(mid, 2), at(mid, -3), at(mid + 4, -16), at(mid + 14, -TIDE.one.beyond)]
+    // 597: the gate stands in a wall. On the hand where that runs across their way out they did not go.
+    if (goes.slice(1).some((q, i) => walls.some((c) => { const p = goes[i]!, n = Math.ceil(distance(p, q)); return Array.from({ length: n + 1 }, (_, k) => add(p, scale(sub(q, p), k / n))).some((v) => signedDistance(c.shape, v).distance < 0.6) }))) continue
     // Some strides open before it and behind it, for who goes over.
     const run = bays.length === 0 ? null : inTheWay(at(mid, 5), at(mid, -6), 0.5)
     for (const id of run ?? []) clears.add(id)
@@ -105,7 +107,7 @@ function byTheGate(level: BreachLevel, kinds: readonly Kind[], ways: readonly (r
       if (its === null || spot === null || Math.abs(spot.y - gateY) > 2.6) continue
       // Seen by whoever comes by any of the ways, its legs too, the sooner the better: best of all up on the bank, black before the sky.
       const seen = from.reduce((n, p) => n + (openBetween(level, p, spot, 2.2) ? 0.4 : 0) + (openBetween(level, p, spot, 0.9) ? 0.6 : 0), 0) / Math.max(1, from.length)
-      tried.push({ found: { ...wire, stands: { at: { x: spot.x, z: spot.z }, goes: [at(mid, 2), at(mid, -3), at(mid + 4, -16), at(mid + 14, -TIDE.one.beyond)] } }, clears: new Set([...clears, ...its]), score: seen * 14 + Math.max(-1, Math.min(2, spot.y - gateY)) + bays.length * 1.5 - (clears.size + its.size) * 0.5 - Math.abs(aside - 10) * 0.15 - Math.abs(before - 12) * 0.12 })
+      tried.push({ found: { ...wire, stands: { at: { x: spot.x, z: spot.z }, goes } }, clears: new Set([...clears, ...its]), score: seen * 14 + Math.max(-1, Math.min(2, spot.y - gateY)) + bays.length * 1.5 - (clears.size + its.size) * 0.5 - Math.abs(aside - 10) * 0.15 - Math.abs(before - 12) * 0.12 })
     }
     if (bays.length > 0) tried.push({ found: wire, clears, score: bays.length - 100 })
   }
@@ -119,9 +121,9 @@ function without(level: BreachLevel, clears: ReadonlySet<string>): BreachLevel {
   return { ...level, land: { ...land, stands: land.stands.filter((s) => !clears.has(s.id)), things: land.things.filter((t) => !clears.has(t.id)) }, geometry: { ...level.geometry, colliders: level.geometry.colliders.filter((c) => { const id = ofTheLand(c.id); return id === null || !clears.has(id) }) } }
 }
 
-/** What the last area has of it: for a level whose siren is the last (`nobody`), once its ways are laid. */
+/** What the last area has of it: for a level whose sensor is the last (`nobody`), once its ways are laid. */
 export function withTide(given: BreachLevel): BreachLevel {
-  const { way, rooms } = given, room = rooms?.find((r) => r.siren === 'nobody')
+  const { way, rooms } = given, room = rooms?.find((r) => r.silence === 'nobody')
   if (way === undefined || room === undefined || given.land === undefined) return given
   const gate = way.town.gate.at, kinds = kindsOf(given), rng = createRng(given.seed).fork('tide'), T = TIDE.trails
   // From outside the keeper's gate of each pen; what lies within it is that pen's own.

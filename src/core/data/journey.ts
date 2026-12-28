@@ -3,7 +3,8 @@
  * under `BreachAct.journey`. Every number a [guess] until a tool or a player has tried it. Metres and seconds.
  */
 
-import type { FindKind, Goal, StillKind } from '../../contract/journey.ts'
+import type { FindKind, Goal, StillKind, ZoneNames } from '../../contract/journey.ts'
+import { KINDS, zoneId, zoneOf, type HeartId, type Kind } from './areas.ts'
 
 export const JOURNEY = {
   /** How many areas the night goes through at most, the landing among them ("up to four areas"). */
@@ -19,12 +20,19 @@ export const HALL = {
 } as const
 
 /** What stands on a gate's lintel, by where it leads, nine letters at the most (view/placeName.ts), and `road` on an area's own from inside. The paper has the same words. */
-export const GATE_NAMES: Readonly<Record<Goal | 'road', string>> = {
+const GATE_NAMES: Readonly<Record<Kind | 'town' | 'road', string>> = {
   road: 'The road', town: 'Town gate', landing: 'Landing', stables: 'Stables', safari: 'Range', aviary: 'Cliffs', hatchery: 'Hatchery', high: 'High land', woods: 'Old woods', townroad: 'Town road',
 }
 
-/** The areas by the numbers a bolt of the siren's machine is told them by, from 1 (keeper.clear's variant). */
-export const BOLT_AREAS: readonly Exclude<Goal, 'town'>[] = ['landing', 'stables', 'safari', 'aviary', 'hatchery', 'high', 'woods', 'townroad']
+/** The same for the second of its kind and those after it, with its number: nine letters with it. */
+const GATE_NTH: Readonly<Record<Kind, string>> = { landing: 'Landing', stables: 'Stables', safari: 'Range', aviary: 'Cliffs', hatchery: 'Nursery', high: 'Zoo', woods: 'Zoo', townroad: 'Zoo' }
+/** What stands over a gate: what he called the zone, or its kind. */
+export function gateName(to: Goal | 'road', names?: ZoneNames): string {
+  if (to === 'town' || to === 'road') return GATE_NAMES[to]
+  const { kind, n, at } = zoneOf(to)
+  return names?.[to] ?? (at === null ? GATE_NAMES[kind] : `${GATE_NTH[kind]} ${n}`)
+}
+
 
 /** A gate between a leg and the next (the area's gate on its road, and the road's own ends). */
 export const LEG_GATE = {

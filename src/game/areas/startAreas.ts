@@ -21,6 +21,7 @@ import { openIsle, type IsleOpened } from '../../core/keep/isleKeep.ts'
 import { newArea } from '../../core/areas/site.ts'
 import { areaOf, type Isle } from '../../core/areas/state.ts'
 import { atTheDoor } from '../../core/testing/cut.ts'
+import { manyOfAKind } from '../../core/testing/manyOfAKind.ts'
 import { wellBred } from '../../core/testing/wellBred.ts'
 import { wokenAfter } from '../../core/testing/wokenAfter.ts'
 import { ROSTER } from '../../core/data/risk.ts'
@@ -70,7 +71,8 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
   // `&cash=123`: with so many millions in hand at the landing, whatever that zoo brought.
   const left = landingZoo(seed, undefined, params.get('coasters') === 'good' ? 'good' : undefined), cash = params.get('cash')
   const zoo = cash === null ? left : { ...left, cashM: Number(cash), councilM: 0 }
-  let built: Isle | undefined = days > 0 ? playIsle(seed, zoo, (params.get('player') ?? 'sensible') as IslePlayer, days, { breeds: (params.get('breeds') ?? 'none') as Breeds }).isle : undefined
+  // `&many=1`: with a second stables and three zoos from the first day (core/testing/manyOfAKind.ts).
+  let built: Isle | undefined = params.get('many') === '1' ? manyOfAKind(seed, days) : days > 0 ? playIsle(seed, zoo, (params.get('player') ?? 'sensible') as IslePlayer, days, { breeds: (params.get('breeds') ?? 'none') as Breeds }).isle : undefined
   if (built && params.get('big') === '1') built = { ...built, big: { on: built.day + 1, came: null }, lastOver: built.day * DAY_TICKS }
   // `&bred=1`: its animals bred with care, to look at (core/testing/wellBred.ts).
   if (built && params.get('bred') === '1') built = wellBred(built)

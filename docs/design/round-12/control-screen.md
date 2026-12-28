@@ -1,5 +1,7 @@
 # The control screen: a small escape, and the turn of the chair
 
+**The fight described here is gone since 2026-12-27 (home/contain): [round-15/small-break.md](../round-15/small-break.md). The turn of the chair, the call and the look of the glass stand.**
+
 Made behind `?desk=2` (`home/control-screen`, 2026-12-22; rulings R248, R249, R250). Since `home/one-day` it is where the
 running zoo's small escapes are played, and nothing else opens it: `/?day=run`, or `/?day=run&park=compact&escape=hunter` for
 one kind after another (`first`, `hunter`, `runner`, `pair`, `rain`, `large`, `two`; also `sprawling`, `exposed`). The response

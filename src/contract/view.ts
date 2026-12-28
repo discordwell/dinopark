@@ -229,15 +229,17 @@ export type SoundName =
   | 'town.shutter' | 'town.door' | 'gate.scrapes' | 'gate.leans'
   // R354: an area's own keepers' hall: what it sounds like by itself, the thing done by hand in it, what is small in it, what gathers over it; and what happens once in a tunnel.
   | 'hall.warm' | 'hall.grain' | 'hall.wind' | 'hall.cold' | 'hall.sea' | 'hall.give' | 'hall.cord' | 'hall.feed' | 'hall.damper' | 'hall.hoist' | 'hall.beam' | 'hall.smoke' | 'hall.bell' | 'crank.torn' | 'hall.bolts' | 'hall.dims' | 'hall.lit'
-  | 'hall.tap' | 'hall.peep' | 'hall.turns' | 'hall.hooks' | 'hall.wing' | 'over.herd' | 'over.mother' | 'over.looks' | 'over.pack' | 'over.wings' | 'over.answer' | 'over.roof'
-  // R418: what a hall has of its own while he winds: a tooth of the scale's small face, the steel of its plate giving under something, and that stepping off it; the rain down a shaft, and one drop; the great
+  | 'hall.tap' | 'hall.peep' | 'hall.hooks' | 'hall.wing' | 'over.herd' | 'over.mother' | 'over.looks' | 'over.pack' | 'over.wings' | 'over.answer' | 'over.roof'
+  // R447: a hall's terminal: what it sounds like by itself, his hand behind it, the wires as they give and come out, a relay in the wall, and the slat with its place's name; and over the ground the horns of its sensor.
+  | 'wire.hum' | 'wire.bell' | 'wire.in' | 'wire.feels' | 'wire.gives' | 'wire.stings' | 'wire.spits' | 'wire.slides' | 'wire.out' | 'wire.relay' | 'wire.slat' | 'mast.drone' | 'mast.barks' | 'mast.dies'
+  // R418: what a hall has of its own while he is at them: a tooth of the scale's small face, the steel of its plate giving under something, and that stepping off it; the rain down a shaft, and one drop; the great
   // tree leaned on; a card struck in the time clock.
   | 'behind.tooth' | 'behind.bears' | 'behind.off' | 'behind.rain' | 'behind.drop' | 'behind.leans' | 'behind.stamps'
   // R433: a feeding bottle off its shelf among others, and put down on stone; one that sucks at it, and pushes against the hand that holds it; and nothing left in it.
   | 'bottle.taken' | 'bottle.down' | 'bottle.sucks' | 'bottle.butts' | 'bottle.empty'
   // R418: from under a lid: a small one's feet in the wet grass, its nose at the gap, its sneeze; a ball that rolls through grass, and touches steel.
   | 'lid.trot' | 'lid.sniffs' | 'lid.sneezes' | 'lid.rolls' | 'lid.touches'
-  // R377: after the last siren, on open ground: one of them calling, far off (count: 1 a raptor, 2 a dilophosaurus, 3 one of the heavy ones, 4 the tyrannosaurus).
+  // R377: after the last sensor, on open ground: one of them calling, far off (count: 1 a raptor, 2 a dilophosaurus, 3 one of the heavy ones, 4 the tyrannosaurus).
   | 'far.call'
   // R384: the keepers' trolley: rolling (count: how fast, 1 to 5), over a joint, its bar taken and swung over, its shriek, run against its stop, against what lies on the rails, and that pushed aside.
   | 'trolley.rolls' | 'trolley.joint' | 'trolley.takes' | 'trolley.swings' | 'trolley.shrieks' | 'trolley.bangs' | 'trolley.strikes' | 'trolley.aside'
@@ -252,6 +254,8 @@ export type SoundName =
   | 'cable.horn' | 'cable.starts' | 'cable.stops' | 'cable.dies' | 'cable.hum' | 'cable.idles' | 'cable.motor' | 'cable.clunk' | 'cable.mast' | 'cable.creak' | 'cable.rung' | 'cable.rain' | 'fountain.falls'
   // R326, his coaster at night: its brake let off, its bell; the chain, the wheels, the rush of it, over a crest, braked home; the compressor, its valve; timber that gives, and the wind at the head of the climb.
   | 'train.off' | 'train.bell' | 'train.chain' | 'train.rolls' | 'train.rush' | 'train.falls' | 'train.brakes' | 'train.fills' | 'train.ready' | 'train.creaks' | 'train.wind'
+  /** R438, from its front seat: he sits down in it, the bar shut over his knees, the second at the top with nothing in it, all of its weight, and what springs at it from below and shuts its jaws on nothing. */
+  | 'train.sits' | 'train.bar' | 'train.still' | 'train.down' | 'train.snaps'
   // Sound ten (the builder, 10:44Z): the Ministry's seal pressed on the notice under the move's noDice line.
   | 'move.seal'
   // Sound fifteen (R177 (1), R182 (2)): the growl every bite comes after, from where the animal stands (the rules' `tell`),
@@ -259,19 +263,19 @@ export type SoundName =
   | 'animal.growl' | 'animal.prowl'
   // Sound sixteen (R188 (2), 09 section 12): prototype 1's room (the room lane's events) and prototype 2's second screen.
   // From below, an animal's feet overhead and one at a hatch through the steel are the engine's own (scene `below`).
-  | 'gate.bell' | 'gate.clack' | 'gate.falls' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies'
+  | 'gate.bell' | 'gate.clack' | 'gate.falls' | 'hatch.ratchet' | 'hatch.handle' | 'door.plate' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum'
   | 'dart.pop' | 'dart.reload' | 'animal.stumble' | 'animal.slur' | 'animal.overhead' | 'hatch.rumble'
-  // home/rooms, 2026-12-22 (R235, R236): the all-clear's siren wound by hand (`share` its note), its steady note, and a pen's sleeper: its breath, and its sigh as it stirs.
-  | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh'
+  // home/rooms, 2026-12-22 (R235, R236): a pen's sleeper: its breath, and its sigh as it stirs.
+  | 'animal.sleep' | 'animal.sigh'
   // Branch home/room-art: a tunnel's pressure door, water falling in a tunnel, the bay's monitor.
   | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor'
-  // 2026-12-23: the town's gate's bolt dropping on the all-clear's own little gate; rain on a hatch's steel lid; stones your boots send over an edge.
-  | 'clear.bolt' | 'hatch.rain' | 'edge.stones'
+  // 2026-12-23: rain on a hatch's steel lid; stones your boots send over an edge.
+  | 'hatch.rain' | 'edge.stones'
   // 2026-12-24: a round going in where it ends (RoundEnds, breach.ts): earth, water, stone, wood, tin, and the leaves it goes through.
   | 'round.earth' | 'round.water' | 'round.stone' | 'round.wood' | 'round.metal' | 'round.leaves'
   // 2026-12-23 (STIRS): the night where nothing hunts near you: a stall's tune running down, a flag's rope on its pole, a bin gone over, a bough down, a lamp guttering, the small ones running.
   | 'stir.stall' | 'stir.flag' | 'stir.bin' | 'stir.bough' | 'stir.lamp' | 'stir.small'
-  | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
+  | 'desk.tone' | 'desk.tick' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
   // R222: the town's gate shutting behind you: its leaves rolling, meeting, and what was after you against them: a large animal, a pack.
   | 'gate.roll' | 'gate.under' | 'gate.slam' | 'gate.hit' | 'gate.claws'
   // R232 (`&night=one`): what a prowling pair says (src/game/sound/prowlVoices.ts).
@@ -280,7 +284,7 @@ export type SoundName =
   | 'animal.huhShort' | 'animal.barkOnce'
   | 'animal.contact' | 'animal.huh' | 'animal.sniff' | 'animal.snort' | 'animal.seek' | 'animal.bark' | 'animal.longCall' | 'animal.asleep' | 'animal.summons' | 'animal.lies' | 'animal.breath'
   // lane/no-screen, 2026-12-22 (R238): the revolver, your hands on it, the rounds you pick up, and a lever's bar that fights back.
-  | 'revolver.shot' | 'revolver.click' | 'revolver.cock' | 'revolver.open' | 'revolver.shut' | 'revolver.cases' | 'revolver.round'
+  | 'revolver.shot' | 'revolver.click' | 'revolver.cock' | 'revolver.open' | 'revolver.shut' | 'revolver.cases' | 'revolver.round' | 'revolver.turn'
   | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give' | 'aid.lid' | 'aid.wind' | 'aid.tight' | 'aid.none' | 'lamp.on' | 'lamp.out'
   // lane/no-screen (R239): a line spoken aloud (`SoundCue.line`): the player's, a guard's, the radio's.
   | 'voice.say'
@@ -323,6 +327,9 @@ export interface SoundCue {
 
 // ---------------------------------------------------------------- first person: the breach
 
+/** How a seat stands (R438): a yaw, how far its front is up, and how far it lies over to its left; or how one looks who sits in it. Radians. */
+export interface SeatPose { readonly yaw: number; readonly pitch: number; readonly roll: number }
+
 export interface CameraView {
   readonly at: Vec3
   readonly yaw: number
@@ -332,8 +339,18 @@ export interface CameraView {
   readonly walked: number
   /** Seconds since a hit to shake for, or null. */
   readonly hitSecondsAgo: number | null
-  /** R385: how far his head is laid over to its left, radians: only as he falls. Absent: upright. */
+  /** R385: how far his head is laid over to its left, radians: only as he falls, and in the front seat of his coaster (R438). Absent: upright. */
   readonly roll?: number
+}
+
+/** R439, 651: the round picture in a telescope: what it is turned on, seconds since his eye went to it, from where and which way it is seen, and degrees from its middle to its edge. */
+export interface ScopeView {
+  readonly shows: 'moon' | 'fire' | 'hunter' | 'cloud'
+  readonly seconds: number
+  readonly at: Vec3
+  readonly yaw: number
+  readonly pitch: number
+  readonly degrees: number
 }
 
 /** R97: the strongpoint choice's card, in $M of the founder's share: two sums and one risk. */
@@ -594,7 +611,12 @@ export interface FirstPersonView {
   /** The one night (src/contract/room.ts): the zone's room you are under, or the nearest. Absent on every other night. */
   readonly room?: RoomView
   /** What carries him as it drives (R340), by its entities' keys and how its lamps' begin: between two ticks it is drawn with the eye, or the eye would hang back into its seat. */
-  readonly rides?: { readonly entities: readonly string[]; readonly lamps: string }
+  readonly rides?: {
+    readonly entities: readonly string[]
+    readonly lamps: string
+    /** R438: it turns as it goes, and his head in it: how his seat stands now, how much of that is this tick's, and how much higher it came to be in it. Absent: he stands in it as on the ground. */
+    readonly seat?: { readonly pose: SeatPose; readonly turned: SeatPose; readonly rose: number }
+  }
   /**
    * Round nineteen, step 5 (BreachState.boarding): seconds since you reached the helicopter's pad, of `of`
    * (HELI_BOARD.seconds), while your input is ignored before the night ends; the view draws the climb and the
@@ -614,6 +636,8 @@ export interface FirstPersonView {
   readonly sky?: number
   /** R424: a tear in the cloud: how far it is open, 0 to 1, where the middle of its light lies on the land, and which way the moon stands (a yaw). Absent: it is shut. */
   readonly moon?: { readonly open: number; readonly at: Vec2; readonly yaw: number }
+  /** R439, 651: his eye is at a telescope: the picture in it, in place of what his own eye sees. Absent: it is not. */
+  readonly scope?: ScopeView
   /** R355: what of the town past its gate is lit and open. Absent: this ground has no town. */
   readonly town?: TownView
   /** R351: the glass of his tunnels as it is. Absent: he has none. */
@@ -816,7 +840,7 @@ export interface GatePost {
  * The still parts of a level: ground tiles, fences, buildings, trees. Built once per level by
  * `breachScenery(level, park)`, so a renderer adds them once and only diffs FirstPersonView.entities.
  */
-/** Where a pen's name hangs below: on the plate over its door, on the signs along its tunnel, at the corner, at the foot of its ladder and on the board by the all-clear. */
+/** Where a pen's name hangs below: on the plate over its door, on the signs along its tunnel, at the corner, at the foot of its ladder and on the board by the terminal. */
 export interface NameSpot {
   readonly pen: number
   readonly at: Vec3

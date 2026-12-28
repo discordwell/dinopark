@@ -33,9 +33,9 @@ import { areaOf, type Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { nightLost } from '../../src/core/breach/hits.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
-import { clearBelow, crankAt, ladderAt, machineAt, tunnelLegs } from '../../src/core/breach/roomPlace.ts'
+import { clearBelow, casingAt, ladderAt, terminalAt, tunnelLegs } from '../../src/core/breach/roomPlace.ts'
 import { shutOff, walksOf } from '../../src/core/breach/wayThrough.ts'
-import { HEART, type HeartId } from '../../src/core/data/areas.ts'
+import { HEART, kindOf, type HeartId } from '../../src/core/data/areas.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { collidersIn } from '../../src/core/geom/colliders.ts'
 import { signedDistance } from '../../src/core/geom/shapes.ts'
@@ -115,14 +115,14 @@ function floorFrom(room: ZoneRoom, from: Vec2, bolted: PenId | undefined): (p: V
   }
   return (p, within) => { const [ci, cj, r] = [Math.round((p.x - from.x) / FINE), Math.round((p.z - from.z) / FINE), Math.ceil(within / FINE)]; for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) if (seen.has(key(i, j)) && Math.hypot(from.x + i * FINE - p.x, from.z + j * FINE - p.z) <= within) return true; return false }
 }
-/** What he does not get to below from where he stands: the siren's wheel, each ladder but the bolted. */
+/** What he does not get to below from where he stands: the terminal, each ladder but the bolted. */
 function shutBelow(act: BreachAct, room: ZoneRoom, bolted: PenId | undefined): string[] {
   const at = act.breach.player.at
   if (!clearBelow(room, at, bolted)) return ['he stands inside something']
   const gets = floorFrom(room, at, bolted), out: string[] = []
-  // At the wheel, or as near as one winds it from (machineAt).
-  const wheel = crankAt(room), winds = Array.from({ length: 24 }, (_, k) => add(wheel, { x: Math.cos((k * Math.PI) / 12) * 0.9, z: Math.sin((k * Math.PI) / 12) * 0.9 })).some((p) => gets(p, 0.2) && machineAt(act.level, { ...act.breach, player: { ...act.breach.player, at: p } }) !== null)
-  if (!winds) out.push('no way to the siren’s wheel')
+  // Before it, or as near as it answers from (terminalAt).
+  const wheel = casingAt(room), winds = Array.from({ length: 24 }, (_, k) => add(wheel, { x: Math.cos((k * Math.PI) / 12) * 0.9, z: Math.sin((k * Math.PI) / 12) * 0.9 })).some((p) => gets(p, 0.2) && terminalAt(act.level, { ...act.breach, player: { ...act.breach.player, at: p } }) !== null)
+  if (!winds) out.push('no way to the terminal')
   for (const h of room.hatches) if (h.pen !== bolted && !gets(ladderAt(h), 1.3)) out.push(`no way to the ladder of pen ${h.pen}`)
   return out
 }
@@ -206,7 +206,7 @@ function covers(act: BreachAct): Found[] {
 /** The high land's cable (R402), from its gate with nobody about: by plain steps and E to its stair, over the land, down into the hall and to the siren's wheel, wound. And that he is shown the way. */
 function cable(act: BreachAct): Found[] {
   const { level } = act, leg = act.journey?.leg
-  if (leg?.kind !== 'area' || WAY_OF[leg.area] !== 'cable') return []
+  if (leg?.kind !== 'area' || WAY_OF[kindOf(leg.area)] !== 'cable') return []
   const line = level.own?.lines?.find(isLift), gate = level.way!.town.gate
   if (line === undefined) return [{ what: 'no cable goes to the hall', at: gate.at, why: `${level.own?.lines?.length ?? 0} lines of his own` }]
   const { foot } = line.stations[line.lift.station]!.stair, from = add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres))

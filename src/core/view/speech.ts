@@ -6,9 +6,9 @@
  */
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { SoundCue } from '../../contract/view.ts'
-import { REVOLVER, TAKING_UP } from '../data/ownHands.ts'
-import { ALL_CLEAR } from '../data/room.ts'
+import { LOOK_IN, REVOLVER, TAKING_UP } from '../data/ownHands.ts'
 import { SPEECH, secondsOf } from '../data/speech.ts'
+import { TERMINAL } from '../data/terminal.ts'
 import { nameAfter } from '../breach/townRoad.ts'
 import { groundAt } from '../ground/world.ts'
 
@@ -32,7 +32,9 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
   // And the revolver taken from the guard post has no slide to check: its six go in one by one and it is shut (R271).
   const out = cues.filter((c) => !(c.sound === 'radio.rollCall' && c.count !== 0) && !(c.sound === 'radio.chatter' && has('radio')))
     .flatMap((c): SoundCue[] => (c.sound !== 'pistol.take' ? [c] : !TAKING_UP.on ? [{ ...c, sound: 'revolver.open', after: 0.25 }, { ...c, sound: 'revolver.shut', after: 0.95 }]
-      : [...Array.from({ length: REVOLVER.chambers }, (_, i): SoundCue => ({ ...c, sound: 'revolver.round', after: TAKING_UP.liftSeconds + (i + 0.8) * TAKING_UP.roundSeconds })), { ...c, sound: 'revolver.shut', after: TAKING_UP.liftSeconds + REVOLVER.chambers * TAKING_UP.roundSeconds + 0.8 * TAKING_UP.shutSeconds }]))
+      : [...Array.from({ length: REVOLVER.chambers }).flatMap((_, i): SoundCue[] => [
+          { ...c, sound: 'revolver.round', after: TAKING_UP.liftSeconds + (i + TAKING_UP.home) * TAKING_UP.roundSeconds - LOOK_IN.slideSeconds }, { ...c, sound: 'revolver.turn', after: TAKING_UP.liftSeconds + (i + 1) * TAKING_UP.roundSeconds },
+        ]), { ...c, sound: 'revolver.shut', after: TAKING_UP.liftSeconds + REVOLVER.chambers * TAKING_UP.roundSeconds + 0.8 * TAKING_UP.shutSeconds }]))
   /** Those with you now, one after another, from `after`; returns when the last has done. */
   const each = (kind: 'here' | 'still', after: number): number => {
     let t = after
@@ -67,8 +69,9 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
         if ((act.journey?.done.length ?? 0) > 0) break
         out.push(...(act.journey === undefined ? [say(e.at === 'town' ? 'you.locked' : 'you.lockdown', SPEECH.heldAfter)] : findsOut(HELD_BY[e.at === 'town' ? 'gate' : 'radio'])))
         break
-      case 'clearLetGo':
-        out.push(say('you.room', SPEECH.letGoAfter))
+      case 'wires':
+        if (e.bids === true) out.push(say('you.room', SPEECH.letGoAfter))
+        if (e.what === 'stings') out.push(say('you.wet', SPEECH.bitAfter))
         break
       case 'gateStill':
         // 475: the whole of it is said once a night. At the landing's own gate, who was told at the airfield says what he has his hand on; in the areas after it he knows, and its chain rattles and that is all.
@@ -84,7 +87,7 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
         // R339: on the journey it is the areas that are counted, and the last of them is the last.
         const j = act.journey, [done, needed] = j === undefined ? [e.done, e.needed] : [j.done.length + 1, j.areas.length]
         const line = j !== undefined && done === 1 && needed > 1 ? 'you.road' : done >= needed ? 'you.last' : (['you.one', 'you.two', 'you.three', 'you.four'] as const)[done - 1]
-        if (line !== undefined) out.push(say(line, has('allClear') ? ALL_CLEAR.answerSeconds + SPEECH.boltAfter : SPEECH.jobAfter))
+        if (line !== undefined) out.push(say(line, has('sensorOut') ? TERMINAL.slat + SPEECH.boltAfter : SPEECH.jobAfter))
         break
       }
       case 'firstTime':

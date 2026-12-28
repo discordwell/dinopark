@@ -1,5 +1,5 @@
 /**
- * The gates between the legs of the journey (R339): an area's own, which its hall's all-clear opens, and those at a road's far ends, which
+ * The gates between the legs of the journey (R339): an area's own, which opens as its hall's sensor is torn out, and those at a road's far ends, which
  * stand open. He walks through by himself, the leaves come together behind him, and nothing on this side of them can reach him any more:
  * what is after him runs to them. He stands there some seconds as he likes, and as long as his hands are at work; as he goes on along the road it grows dark, and the next leg begins once
  * it is laid (legs.ts).
@@ -46,7 +46,7 @@ export function wentThrough(level: BreachLevel, b: BreachState): Goal | 'road' |
   for (const e of road.ends) {
     if (e.to === null || e.to === 'town') continue
     const { across, out } = gateFrame(asWay(e), b.player.at)
-    // Between its piers or round them: no wall stands beside a road's gate.
+    // A wall stands on both sides of it since 597 (breach/townWall.ts `roadWalls`); as wide as this for a night kept from before, on which he had walked round its piers.
     if (Math.abs(across) <= ROAD_LIES.beyond.noFence && out <= -TOWN_GATE.comes.past && out > -ROAD_LIES.gateIn) return e.to
   }
   return null
@@ -59,7 +59,8 @@ const fromBeyond = (level: BreachLevel, b: BreachState, side: 1 | -1): boolean =
   return last !== undefined && last.out * side >= -TOWN_GATE.comes.beyond - 2
 }
 /**
- * An area's gate stands free amid its paths, by the visitors' center, and on one area in eight the way from below comes to its OUTER side (2026-12-26, 23 areas).
+ * Till 597 (2026-12-27) an area's gate stood free amid its paths, by the visitors' center, and on one area in eight the way from below came to its OUTER side (2026-12-26, 23 areas); now it stands in a wall, and
+ * nobody comes there but through it.
  * Whoever came so was taken for out four metres before it, and it shut in his face: far-7, 2147 to 2169, "I stand INSIDE the park again with my nose on the shut
  * gate ... No idea what happened. 12 s lost." Now the gate is the way to the road from whichever side one goes under it. `comesInward`: he is on its outer side,
  * not from under it, and heads for it.
@@ -169,7 +170,7 @@ export function stepThrough(act: BreachAct, given: FirstPersonInput, events: Gam
   const own = Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)
   if (own || (gone.goes !== undefined && stepsInTheDark(b.tick - gone.goes, before, player))) events.push({ kind: 'footstep', stance: player.stance })
   const animals = stepPackAnimals(level, { tick: b.tick, player, from: before.at, shotFrom: null, shotHit: null, noises: [], actors: b.actors, attention: b.attention, headline: b.headline, walkedCells: 0, unarmed: !b.armed, doorGrace: false, lit: litAt(level, player.at), helpless: true }, b.fight, preyOf(b))
-  // Nor does anything come out after him: not between the leaves, nor round the gate, beside which no wall runs (by hand, 2026-12-24: one stood on his side of it).
+  // Nor does anything come out after him between the leaves (by hand, 2026-12-24: one stood on his side of it).
   // On the ground he came from they stand on his side too: it is dark, and nothing lands.
   const behind = (p: Vec2, kind: Parameters<typeof reach>[0]): Vec2 => { if (inward) return p; const { across, out } = gateFrame(way, p), least = reach(kind); return out >= least || Math.abs(across) > LEG_GATE.wide ? p : fromGateFrame(way, across, least) }
   const actors = animals.actors.map((a) => (a.mode === 'dead' ? a : { ...a, at: behind(a.at, a.kind) }))

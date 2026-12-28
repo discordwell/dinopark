@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Seed, Tick } from '../../contract/ids.ts'
-import type { HeartId } from '../data/areas.ts'
+import type { Kind } from '../data/areas.ts'
 import { KNOCKER, UNASKED } from '../data/unasked.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
@@ -26,11 +26,11 @@ import { usableOf } from './usable.ts'
 
 // A hall takes some seconds to lay, and half a minute on a machine that is busy.
 vi.setConfig({ testTimeout: 180_000 })
-const nights = new Map<HeartId, BreachAct>()
+const nights = new Map<Kind, BreachAct>()
 /** The compact park as the area `hall` of a journey, as it is laid. */
-const hallOf = (hall: HeartId): BreachAct => { const found = referencePark('compact'); return withOneNight(atTheDoor(nightOf(found.park, found.seed as Seed).act), { how: { halls: 1, hall, late: 0, ...(hall === 'landing' ? { chair: true as const } : {}) } }) }
+const hallOf = (hall: Kind): BreachAct => { const found = referencePark('compact'); return withOneNight(atTheDoor(nightOf(found.park, found.seed as Seed).act), { how: { halls: 1, hall, late: 0, ...(hall === 'landing' ? { chair: true as const } : {}) } }) }
 /** The compact park as the area `hall` of a journey, he below ground at its thing, his face to it and every hunter dead. */
-function at(hall: HeartId): BreachAct {
+function at(hall: Kind): BreachAct {
   let act = nights.get(hall)
   if (act === undefined) {
     const laid = hallOf(hall)
@@ -97,7 +97,7 @@ it.each([['one of his men is near', true], ['nobody of his is left', false]] as 
 })
 
 // 584 (playtest far-11, 2026-12-27): "the sleeper SLEPT THROUGH a hand siren at 12 m: that I do not believe."
-it('the one that lies cold under the town road lifts its head as the siren of its hall stands, looks about, and lies down again', () => {
+it('the one that lies cold under the town road lifts its head as the terminal of its hall goes dumb, looks about, and lies down again', () => {
   const from = at('townroad'), { level } = from, z = level.unasked!.zone!, zones = from.breach.rooms!.zones
   const after = (seconds: number | null): { readonly clip: string | null; readonly heard: readonly string[] } => {
     const b: BreachState = seconds === null ? from.breach : { ...from.breach, rooms: { ...from.breach.rooms!, zones: zones.map((n, i) => (i === z ? { ...n, thrownAt: (from.breach.tick - Math.round(seconds * TICK_HZ)) as Tick } : n)) } }

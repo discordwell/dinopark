@@ -47,7 +47,6 @@ export interface Truck {
   /** Those of them it hurt. */
   readonly hurt: readonly string[]
   readonly fired: number
-  readonly hits: number
   /** Whom their last dart or round settled, and whom they brought home, by their place among `animals`. */
   readonly took: readonly number[]
   readonly brought: readonly number[]

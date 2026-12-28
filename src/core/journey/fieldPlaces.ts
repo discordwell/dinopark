@@ -9,6 +9,7 @@
 import type { FieldKind, FieldLevel, FieldThing, HisOutAt, RoadLevel, RoadSpec } from '../../contract/journey.ts'
 import { FIELD_KINDS } from '../../contract/journey.ts'
 import type { LandLevel, LandStand } from '../../contract/land.ts'
+import { kindOf } from '../data/areas.ts'
 import { FIELD as F, FIELD_HOME, FIELD_MAKES, type FieldBody } from '../data/field.ts'
 import { AT_LIGHTS, ROAD_LIES } from '../data/journey.ts'
 import { WILD_PLACES } from '../data/wild.ts'
@@ -322,7 +323,7 @@ export function layField(spec: RoadSpec, lies: Lies, ends: LandEnds, bare: LandL
   for (const e of lies.ends) {
     const area = e.to ?? spec.from
     if (area === 'town') continue
-    const kind = FIELD_HOME[area], make = FIELD_MAKES[kind], as = (p: Vec2): Known => ({ at: p, high: make.high, reach: Math.min(2, make.radius), ...(make.sound === undefined ? {} : { heard: make.sound.metres }) })
+    const kind = FIELD_HOME[kindOf(area)], make = FIELD_MAKES[kind], as = (p: Vec2): Known => ({ at: p, high: make.high, reach: Math.min(2, make.radius), ...(make.sound === undefined ? {} : { heard: make.sound.metres }) })
     const all = besideWays(make.aside, as, (_w, _s, p) => distance(p, e.at) > F.home[0] && distance(p, e.at) < F.home[1], (v) => weight(v) * F.known)
     const turned = (x: (typeof all)[number]): number => { const to = make.aside[0] === 0 ? scale(x.on, -1) : unit(add(scale(x.on, -0.8), scale(side(x.on), -Math.sign(x.off)))); return exact.atan2(to.x, to.z) }
     // Where nowhere is as good as it should be, the best there is: it is what the land there is known by.

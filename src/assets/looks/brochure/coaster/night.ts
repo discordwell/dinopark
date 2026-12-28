@@ -45,10 +45,11 @@ export function nightStop(m: Cut, s: CoasterStop, ink: CoasterInks, name: string
     // The gates along the rails, one for each car, shut, a chain through every two.
     const wide = K.car.apart
     for (let k = 0; k < 7; k++) {
-      const x = sx * (K.front - k * wide), z = P.from + 0.08
-      m.box(paper, x, D + 0.62, z, wide - 0.24, 0.72, 0.05)
-      m.box(ink.train, x, D + 0.62, z, wide - 0.4, 0.56, 0.065)
-      lettering(m, String(k + 1), x, D + 0.62, z + 0.045, 0.24, 0.36, paper)
+      // R438: the first is low, for one to step over, and for whoever sits in the front car to see over.
+      const x = sx * (K.front - k * wide), z = P.from + 0.08, [mid, high] = k === 0 ? [0.36, 0.46] : [0.62, 0.72]
+      m.box(paper, x, D + mid, z, wide - 0.24, high, 0.05)
+      m.box(ink.train, x, D + mid, z, wide - 0.4, high - 0.16, 0.065)
+      lettering(m, String(k + 1), x, D + mid, z + 0.045, 0.24, high / 2, paper)
       m.box(STEEL, x - wide / 2, D + P.rail / 2, z, 0.1, P.rail, 0.1)
       for (let q = 0; q < 5; q++) m.box(coal, x - wide / 2 + (q - 2) * 0.075, D + 0.78 - (q % 2 ? 0.02 : 0) - (2 - Math.abs(q - 2)) * 0.03, z + 0.07, 0.06, 0.05, 0.04)
       m.box(WARN, x - wide / 2, D + 0.62, z + 0.08, 0.1, 0.12, 0.05)

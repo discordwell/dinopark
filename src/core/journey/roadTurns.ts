@@ -5,7 +5,7 @@
  * the left stands by the way to the left. From how the road lies alone. Pure.
  */
 import type { RoadTurn } from '../../contract/journey.ts'
-import { GATE_NAMES, ROAD_LIES } from '../data/journey.ts'
+import { gateName, ROAD_LIES } from '../data/journey.ts'
 import type { RoadSpec } from '../../contract/journey.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -19,7 +19,7 @@ const right = (d: Vec2): Vec2 => ({ x: -d.z, z: d.x })
 /** How wide a name stands, metres, at this size (skyNames.ts `lettered`: five dots a letter and a gap of 1.7). */
 export const nameWide = (text: string): number => (text.length * 6.7 - 1.7) * T.dot
 
-export function layTurns(spec: Pick<RoadSpec, 'to'>, lies: Lies, kept: readonly Kept[]): readonly RoadTurn[] {
+export function layTurns(spec: Pick<RoadSpec, 'to' | 'names'>, lies: Lies, kept: readonly Kept[]): readonly RoadTurn[] {
   const { fork, lines } = lies
   if (fork === null || lines.length < 2) return []
   const trunk = offLine(lines[0]!, fork).along, from = pointAlong(lines[0]!, Math.max(0, trunk - T.read)).at, look = unit(sub(fork, from)), aside = right(look)
@@ -28,7 +28,7 @@ export function layTurns(spec: Pick<RoadSpec, 'to'>, lies: Lies, kept: readonly 
   // From the left to the right, as the arms go off.
   const order = lines.map((l, arm) => ({ arm, way: bears(pointAlong(l, trunk + 40).at) })).sort((a, b) => a.way - b.way || a.arm - b.arm), out: RoadTurn[] = []
   for (const { arm } of order) {
-    const line = lines[arm]!, half = nameWide(GATE_NAMES[spec.to[arm]!]) / 2
+    const line = lines[arm]!, half = nameWide(gateName(spec.to[arm]!, spec.names)) / 2
     let best: { readonly turn: RoadTurn; readonly cost: number } | undefined
     for (let s = T.past[0]; s <= T.past[1]; s += 2) for (const hand of [-1, 1] as const) for (let o = ROAD_LIES.half + half + 0.8; o < ROAD_LIES.half + half + 8; o += 1) {
       const q = pointAlong(line, Math.min(metresOf(line) - 20, trunk + s)), at = add(q.at, scale(right(q.along), hand * o)), face = unit(sub(from, at)), across = right(face)

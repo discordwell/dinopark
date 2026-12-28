@@ -13,6 +13,7 @@
  * by a ramp, steps or a stream's bank. Everything here is data; src/core/land/ground.ts turns it into the grids that the
  * rules and the picture both read.
  */
+import type { Kind } from '../core/data/areas.ts'
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
 import type { PenId } from './ids.ts'
 import type { Goal } from './journey.ts'
@@ -104,7 +105,7 @@ export interface LandStand {
 export type WildPlace = 'head' | 'crate' | 'truck' | 'bones' | 'camp' | 'rings' | 'mast' | 'hollow' | 'house' | 'boat'
 
 /** `long`, `block`, `round`: something people of that area had out there, as long and low as a log, as a stack of slabs, as a boulder; `wild`: what grows or lies there by itself; `mark`: its one tall thing; `lamp`: what hangs on a lamp's post. */
-export interface RoadsideLook { readonly of: Exclude<Goal, 'town'>; readonly piece: 'long' | 'block' | 'round' | 'wild' | 'mark' | 'lamp' }
+export interface RoadsideLook { readonly of: Kind; readonly piece: 'long' | 'block' | 'round' | 'wild' | 'mark' | 'lamp' }
 
 /**
  * A length of something that stands along a line, from `a` to `b` (home/world-enclosure's pieces): `hedge`: clipped, over your
@@ -122,6 +123,8 @@ export interface LandRun {
   /** Half its depth, and how high it stands over the ground at its foot, metres. */
   readonly half: number
   readonly top: number
+  /** 614: rock one comes to from either side; else it has a face to the land and a back that is only an outline against the sky. */
+  readonly both?: true
 }
 
 /** A way of earth out of a pit, from its `foot` inside to its `head` on the wall's line: behind a pen's big gate, or a stretch of wall that fell (`fallen`). */
@@ -227,6 +230,8 @@ export interface LandLevel {
    * guests' alone, which have the wall and no fence by day too.
    */
   readonly haha: readonly { readonly pen: PenId; readonly sides: readonly LandSide[]; readonly looks: readonly LandSide[] }[]
+  /** 631, 643: the green lamp by each way out of a pen (src/core/land/outs.ts), the one that burns at the stairs out of a lane: its post, and its glass on an arm over the way, so high over the post's foot. */
+  readonly outs?: readonly { readonly pen: PenId; readonly post: Vec2; readonly glass: Vec2; readonly high: number }[]
 }
 
 export type LandSide = 'north' | 'south' | 'west' | 'east'

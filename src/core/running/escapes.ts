@@ -19,7 +19,7 @@ import { breakoutChance } from '../frontback/day.ts'
 import { reading } from '../frontback/hand.ts'
 import { draftOf, penById, penEnds, type FbPark } from '../frontback/park.ts'
 import { DAY_TICKS, ofDay, tickAt } from './clock.ts'
-import { scatter, sendHome } from './guests.ts'
+import { scatter } from './guests.ts'
 import { lastDayNow } from './lastDay.ts'
 import { setPark, settled } from './rounds.ts'
 import { tell, type Run, type Talk } from './state.ts'
@@ -239,7 +239,7 @@ export function breakOut(run: Run, c: Case): boolean {
 /**
  * It is over, however it was played: the one place an escape touches the park. The bill is paid; the pens stand shut for
  * an hour, or broken when somebody was hurt or an animal was; a lost animal's place has a new one (control/result.ts);
- * people sent out are gone, and what they tell the rest brings fewer, or more, for a day or two.
+ * and what people tell of it brings fewer, or more, for a day or two.
  */
 export function endEscape(run: Run, r: EscapeResult, where: { readonly on: string; readonly when: string } = { on: 'zoo', when: calledDay(run, run.park.day) }): boolean {
   if (!run.escape || run.escape.case.pens[0] !== r.pen) return false
@@ -251,8 +251,7 @@ export function endEscape(run: Run, r: EscapeResult, where: { readonly on: strin
   setPark(run, afterEscape(draft, r))
   run.today.escapesM += r.billM
   if (clean) for (const a of r.animals) run.shut.set(a.pen, run.tick + RUN_ESCAPE.shutTicks)
-  if (r.sentHome > 0) sendHome(run)
-  if (r.hurt > 0) run.talk = { share: -Math.min(RUN_TALK.most, r.hurt * RUN_TALK.aHurt), from: run.tick, ticks: RUN_TALK.hurtDays * DAY_TICKS, pen: r.pen, name: r.animals[0]!.name, hurt: r.hurt }
+  if (r.killed > 0) run.talk = { share: -Math.min(RUN_TALK.most, r.killed * RUN_TALK.aHurt), from: run.tick, ticks: RUN_TALK.hurtDays * DAY_TICKS, pen: r.pen, name: r.animals[0]!.name, hurt: r.killed }
   else if (clean) run.talk = { share: RUN_TALK.clean, from: run.tick, ticks: RUN_TALK.cleanDays * DAY_TICKS, pen: r.pen, name: r.animals[0]!.name }
   run.escape = null
   run.lastOver = run.tick
