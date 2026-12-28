@@ -9,7 +9,7 @@ import { esc } from '../builder/panels.ts'
 import { ago } from './ago.ts'
 import { morning } from './morning.ts'
 import { TITLE_WORDS as W } from './titleWords.ts'
-import { stop } from './stopped.ts'
+import { stop, wait } from './stopped.ts'
 
 export const plateStyle = `
 .name{position:absolute;left:50%;top:52%;width:min(700px,86cqw,90cqh);transform:translate(-50%,-50%);pointer-events:none!important;filter:drop-shadow(0 10px 0 rgb(3 38 51 / .18));animation:name-comes .7s cubic-bezier(.2,1.3,.5,1) both;transition:opacity .45s,transform .45s}
@@ -64,32 +64,41 @@ const root = (): HTMLElement => {
 const GOES = 0.5
 const later = (seconds: number, fn: () => void): void => void setTimeout(fn, seconds * 1000)
 
-/** Seconds the morning is seen with nothing on it but the name, unless the mouse is moved. */
-const ALONE = 5
-/** The name over the first morning, until the first click or key, which goes to the game as any other does: the panels are there as soon as the mouse is moved, for that click to be aimed at one. */
+/** Seconds the name stands, unless he presses something. */
+export const NAME_STANDS = 4
+/**
+ * The name over the first morning, until the first click or key, which goes to the game as any other does, or until it has stood: the panels are there as soon as the mouse is moved, for that click to be aimed at one.
+ * Gone by itself, it leaves the clock waiting for that first press, so that nobody who only looks loses a month.
+ */
 export function nameOver(): void {
-  const layer = root(), goOn = stop(true), el = Object.assign(document.createElement('div'), { className: 'name', innerHTML: name }), light = morning(), bare = document.documentElement.classList
+  const layer = root(), goOn = stop(true), begins = wait(), el = Object.assign(document.createElement('div'), { className: 'name', innerHTML: name }), light = morning(), bare = document.documentElement.classList
   el.setAttribute('role', 'img')
   el.setAttribute('aria-label', 'Dinopark')
   layer.append(el)
   bare.add('fronted')
-  let moved = 0
+  let moved = 0, stands = true
   const panels = (): void => { bare.remove('fronted'); window.removeEventListener('pointermove', onMove) }
   const onMove = (e: PointerEvent): void => { if ((moved += Math.abs(e.movementX) + Math.abs(e.movementY)) > 12) panels() }
   window.addEventListener('pointermove', onMove)
-  later(ALONE, panels)
-  const gone = (e: Event): void => {
-    // The corner of the page is no play: the settings and the sound are there before anything is.
-    if (e.target instanceof Element && e.target.closest('.corner,.set-back,.gm-back')) return
-    if (e instanceof KeyboardEvent && (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Shift')) return
-    for (const type of ['pointerdown', 'keydown'] as const) window.removeEventListener(type, gone, { capture: true })
+  const away = (): void => {
+    if (!stands) return
+    stands = false
     el.classList.add('gone')
     light()
     panels()
     goOn()
     later(GOES, () => layer.remove())
   }
-  for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, gone, { capture: true })
+  later(NAME_STANDS, away)
+  const first = (e: Event): void => {
+    // The corner of the page is no play: the settings and the sound are there before anything is.
+    if (e.target instanceof Element && e.target.closest('.corner,.set-back,.gm-back')) return
+    if (e instanceof KeyboardEvent && (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Shift')) return
+    for (const type of ['pointerdown', 'keydown'] as const) window.removeEventListener(type, first, { capture: true })
+    away()
+    begins()
+  }
+  for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, first, { capture: true })
 }
 
 /** The plate itself, with its words and buttons; whoever stands it somewhere hears what is chosen. */
