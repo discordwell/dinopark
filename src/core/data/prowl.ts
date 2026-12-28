@@ -350,6 +350,8 @@ export const AGAIN = {
    * has all of it: the same one had him twice on one ground, and that was most of what a hider's night began again for (2026-12-28).
    */
   letsBe: 0.5,
+  /** From the second time he falls on one ground on, the pair that had him lets him be for so long as he begins again. */
+  fillSeconds: 180,
   /** From the last ground on to this one: a way is so much longer than the straight line, and none comes within so many metres of him. */
   winds: 1.25, comes: 60,
 }

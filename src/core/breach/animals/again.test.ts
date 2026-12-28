@@ -19,6 +19,7 @@ import { cutJourney, layLeg, layingOf, legAfter, onToLeg, stepInto } from '../..
 import { atTheDoor } from '../../testing/cut.ts'
 import { isleWith } from '../../testing/isleWith.ts'
 import { withOneNight } from '../oneNight.ts'
+import { nightLost } from '../hits.ts'
 import { inTheLight } from '../wayLamps.ts'
 import { sameOnes } from './again.ts'
 import { bringsNear, setLooking } from './prowl.ts'
@@ -201,6 +202,18 @@ it('sends whoever has lost its other to one that has lost its own before it goes
   expect(sameOnes(pairs, at(one!.kind, AGAIN.twos.from + 20)).seekers.size).toBe(0)
   expect(sameOnes(pairs, at(one!.kind === 'velociraptor' ? 'dilophosaurus' : 'velociraptor', 40)).seekers.size).toBe(0)
   expect(sameOnes(level, at(one!.kind, 40)).seekers.size).toBe(0)
+}, 300_000)
+
+it('lets him by the second time the same one had him on a ground, and not the first', () => {
+  const { breach: b, level } = landing, by = b.actors.find((a) => a.pack === freeOnes(landing)[0]!.pack)!, tick = tickOf(5000)
+  const died = (lostNights: readonly number[]): BreachState => ({ ...b, tick, lostNights: lostNights.map(tickOf), prowl: b.prowl!.map((m) => ({ ...m, about: tick })), hits: [...b.hits, { tick, takenBy: 'player', died: true, by: by.id, cause: { kind: 'scatter' } } as unknown as BreachState['hits'][number]] })
+  const lets = (s: BreachState): readonly number[] => nightLost(s, level).actors.filter((a) => a.pack !== null).map((a) => Math.min(0, a.standoff ?? 0))
+  // The first time, and where he had only fallen on the leg before (its ticks are below nothing here), all are as they were.
+  expect(Math.min(...lets(died([]))), 'the first time').toBe(0)
+  expect(Math.min(...lets(died([-900]))), 'the first time on this ground').toBe(0)
+  const again = nightLost(died([2000]), level)
+  expect(again.actors.filter((a) => (a.standoff ?? 0) < 0).map((a) => a.pack)).toEqual(b.actors.filter((a) => a.pack === by.pack).map((a) => a.pack))
+  expect(again.actors.find((a) => a.id === by.id)!.standoff).toBe(-AGAIN.fillSeconds)
 }, 300_000)
 
 it('has none run over him in the tunnel that cannot have come there (R384): not one he had by him just now, far off', () => {

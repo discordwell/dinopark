@@ -38,6 +38,7 @@ import { netOf, PERSON, walksStraight } from '../ground/ways.ts'
 import { floorAt, spotOf, worldOf } from '../ground/world.ts'
 import { bigOneNear } from './animals/bigOneNight.ts'
 import { knowTheGun } from './animals/learned.ts'
+import { packOf } from './animals/spawn.ts'
 import { AGAIN } from '../data/prowl.ts'
 import { prowlersMind, startMinds } from './animals/prowl.ts'
 import { atTheRoomAgain } from './rooms.ts'
@@ -393,7 +394,18 @@ export const playerDied = (before: BreachState, after: BreachState): boolean =>
  * (what you know). R30: the door's grace again.
  */
 export function nightLost(died: BreachState, level: BreachLevel): BreachState {
-  return { ...atTheDoorAgain(died, level), reloads: died.reloads + 1, lostNights: [...(died.lostNights ?? []), died.tick], wokeAt: died.tick }
+  return { ...hadItsFill(died, atTheDoorAgain(died, level)), reloads: died.reloads + 1, lostNights: [...(died.lostNights ?? []), died.tick], wokeAt: died.tick }
+}
+
+/**
+ * R431: from the second time he falls on one ground on, the pair that had him lets him be for a while. All of it is back as it was each time, and he with it: with an empty gun the same two bit him after forty-five
+ * seconds and had him after fifty more, seventeen times over (a scripted night on island 29, 2026-12-28).
+ */
+function hadItsFill(died: BreachState, again: BreachState): BreachState {
+  // A tick below nothing is of a leg before this one (journey/legs.ts `stepInto`).
+  const last = died.hits.findLast((h) => h.takenBy === 'player'), by = typeof last?.by === 'number' ? died.actors[last.by] : undefined, pack = by === undefined ? null : packOf(by)
+  if (pack === null || !(died.lostNights ?? []).some((t) => t >= 0) || died.prowl?.some((m) => m.about !== undefined) !== true) return again
+  return { ...again, actors: again.actors.map((a) => (a.pack === pack ? letsBe(a, AGAIN.fillSeconds) : a)) }
 }
 
 /**
