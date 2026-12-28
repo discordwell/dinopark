@@ -79,6 +79,8 @@ export interface Site {
   /** Ground something else lays (`BreachLevel.houses`), and the openings in its wall. */
   readonly kept: readonly Bounds[]
   readonly doors: readonly { readonly at: Vec2; readonly out: Vec2 }[]
+  /** Where his last steps go, out between the leaves of the gate he leaves by: a parasol of the walk stood in them. */
+  readonly leaves: Bounds | undefined
   /** The squares of his keepers' lanes that are sunk, all but where the gate he leaves by stands on one: behind its leaves was a pit with no way out (islands 2 and 7, day-6's high land); and those before the doors they begin at. */
   readonly lanes: ReadonlySet<number>
   readonly doorsOfLanes: readonly number[]
@@ -244,7 +246,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
   const free = (c: number): boolean => use[c] === 'open'
   return {
     m, bounds: { min: { x: 0, z: 0 }, max: { x: SITE.width * m, z: SITE.height * m } }, use, pens, zones, steps, spots, pads, kept, doors: level.houses?.doors ?? [],
-    lanes: new Set([...lane].filter((c) => (use[c] === 'lane' || use[c] === 'walk') && (way === undefined || distance(centre(c as SiteCell), way.town.gate.at) > m / 2))), doorsOfLanes: laid?.doors ?? [], burn: new Set<number>(way?.lamps ?? []), wet: overWater(use),
+    lanes: new Set([...lane].filter((c) => (use[c] === 'lane' || use[c] === 'walk') && (way === undefined || distance(centre(c as SiteCell), way.town.gate.at) > m / 2))), doorsOfLanes: laid?.doors ?? [], burn: new Set<number>(way?.lamps ?? []), wet: overWater(use), leaves: way && lastSteps(way.town.gate),
     day: laid ?? { walk: use.flatMap((u, c) => (u === 'walk' || u === 'square' ? [c as SiteCell] : [])), lane: [...lane] as SiteCell[], ride: [], growth: growsOn(park, free), lamps: [], beside: [], houses: [] },
     ridges: use.flatMap((u, c) => ((u === 'open' || u === 'forest') && park.terrain[c] === 'ridge' ? [centre(c as SiteCell)] : [])),
     cables: level.own === undefined ? [] : [...lowRails(level, park), ...(park.own?.lines ?? []).flatMap(({ posts, ring }) => posts.flatMap((p, i) => { const q = posts[i + 1] ?? (ring ? posts[0] : undefined); return q === undefined ? [] : [[p, q] as const] }))],
@@ -254,7 +256,8 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
       const at = centre(v.cells[0]!), to = middleOf(boundsOf(cellsOfPen(pen).map(cellBox))), off = viewBenchSpot(atan2(to.x - at.x, to.z - at.z))
       return [{ x: at.x + off.x, z: at.z + off.z }]
     }),
-    trees: laid?.trees ?? level.geometry.colliders.flatMap((c) => (c.id.startsWith('trunk:') && c.shape.kind === 'circle' ? [c.shape.center] : [])),
+    // None where the night has a hut of its own, on a park made by hand.
+    trees: laid?.trees.filter((p) => { const u = use[cellAt(Math.floor(p.x / m), Math.floor(p.z / m)) ?? 0]; return u !== 'square' && u !== 'building' }) ?? level.geometry.colliders.flatMap((c) => (c.id.startsWith('trunk:') && c.shape.kind === 'circle' ? [c.shape.center] : [])),
   }
 }
 
@@ -262,6 +265,12 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
 function overWater(use: readonly Use[]): Set<number> {
   const wet = (c: number, dx: number, dz: number): boolean => { const n = cellAt(cellX(c as SiteCell) + dx, cellY(c as SiteCell) + dz); return n !== null && use[n] === 'water' }
   return new Set(use.flatMap((u, c) => (['water', 'pen', 'building', 'kept'].includes(u) || !((wet(c, 1, 0) && wet(c, -1, 0)) || (wet(c, 0, 1) && wet(c, 0, -1))) ? [] : [c])))
+}
+
+/** From the middle of the gate he leaves by, 5.5 m to either side and out as far as he is seen to go. */
+function lastSteps({ at, yaw }: { readonly at: Vec2; readonly yaw: number }): Bounds {
+  const out = scale(sideStep(yaw), -14), wide = { x: out.z === 0 ? 0 : 5.5, z: out.x === 0 ? 0 : 5.5 }
+  return boundsOf([at, add(at, out)].map((p) => ({ min: { x: p.x - wide.x, z: p.z - wide.z }, max: { x: p.x + wide.x, z: p.z + wide.z } })))
 }
 
 /** The guests' building and the ground behind it, away from its door, as far as the site's edge. */

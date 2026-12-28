@@ -21,7 +21,7 @@ export function escaped(site: Site, land: LandLevel, cuts: Cuts, solids: Collide
   const near = (p: Vec2): number => Math.min(...from.map((q) => distance(p, q))), roll = (p: Vec2, k: number): number => hash(Math.round(p.x) + k * 131 + (seed & 1023), Math.round(p.z))
   const laid: LandThing[] = []
   const room = (p: Vec2, r: number): boolean =>
-    inside(site.bounds, p, -r - 3) && !site.kept.some((b) => inside(b, p, r + 0.5)) && outOfCuts(cuts, p) > r + 0.6 && land.ways.every((w) => w.bare === true || alongWay(w, p.x, p.z).d > w.half + r * 0.8) &&
+    inside(site.bounds, p, -r - 3) && !site.kept.some((b) => inside(b, p, r + 0.5)) && !(site.leaves && inside(site.leaves, p, r)) && outOfCuts(cuts, p) > r + 0.6 && land.ways.every((w) => w.bare === true || alongWay(w, p.x, p.z).d > w.half + r * 0.8) &&
     collidersIn(solids, { min: { x: p.x - r - 1, z: p.z - r - 1 }, max: { x: p.x + r + 1, z: p.z + r + 1 } }, (c) => c.blocksMove).every((c) => signedDistance(c.shape, p).distance > r + 0.4) &&
     [...land.things, ...laid].every((t) => distance(t.at, p) > r + 2) && land.stands.every((s) => distance(s.at, p) > r + s.radius + (s.half ?? 0) + 0.5) && land.lamps.every((l) => distance(l.at, p) > r + 0.6)
   const put = (asset: LandThing['asset'], at: Vec2, facing: number, more: Partial<LandThing> = {}): void => void laid.push({ id: `escape:${asset}:${laid.length}`, asset, at, facing, ...more })

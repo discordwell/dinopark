@@ -43,10 +43,12 @@ import { ownCells, ownCoastersOf, ownCornersOf, ownParkOf } from './ownPark.ts'
 import { withoutRides } from './rides.ts'
 import { reading } from './hand.ts'
 import type { NightReport } from './morning.ts'
-import { KIND, N, W, buildingsOf, cheb, doorOf, doorSide, isLane, isPath, penEnds, squareCells, type FbBuilding, type FbPark } from './park.ts'
+import { KIND, N, W, buildingsOf, cellOf, cheb, doorOf, doorSide, isLane, isPath, isSolid, penEnds, squareCells, xOf, yOf, type FbBuilding, type FbPark } from './park.ts'
 import * as exact from '../geom/exactMath.ts'
 
 const TIER: Readonly<Record<FenceKind, FenceTier>> = { wire: 1, electric: 2, moat: 3 }
+
+const HUT_TURNS = { south: 0, east: 1, north: 2, west: 3 } as const
 
 const cell = (c: number): SiteCell => c as SiteCell
 
@@ -178,8 +180,10 @@ export function parkStateOf(built: FbPark): ParkState {
   // Where nothing of his stands, while there is such a place.
   const near = (opens?: (c: number, onto: number) => boolean): SiteCell | null => freeNear(park, doorOf(vc), onWalk, taken, opens) ?? freeNear(park, doorOf(vc), onWalk, supplied, opens)
   const supplied = new Set<number>()
-  // Not where its dome would lie on the town's gate.
-  const bunker = controls[0] ? doorSide(controls[0]) : (near((c, onto) => !domeOnGate(cell(doorOf(vc)), { inside: cell(c), outside: cell(onto) })) ?? near())
+  // Not where its dome, over the square behind it, would lie in a house of his, nor on the town's gate.
+  const inAHouse = (c: number, onto: number): boolean => { const n = cellOf(2 * xOf(c) - xOf(onto), 2 * yOf(c) - yOf(onto)); return n >= 0 && (isSolid(park.kind[n]!) || taken.has(n)) }
+  const offTheGate = (c: number, onto: number): boolean => !domeOnGate(cell(doorOf(vc)), { inside: cell(c), outside: cell(onto) })
+  const bunker = controls[0] ? doorSide(controls[0]) : (near((c, onto) => offTheGate(c, onto) && !inAHouse(c, onto)) ?? near(offTheGate) ?? near())
   if (bunker !== null) for (const on of [taken, supplied]) on.add(bunker)
   const strongpoint = shelter ? doorSide(shelter) : near()
   // Of the ground as he left it: a ride's stations go below, and its squares are his by night too.
@@ -200,6 +204,8 @@ export function parkStateOf(built: FbPark): ParkState {
     otherCenters: controls.slice(1).map(doorSide),
     strongpoint,
     stations: buildingsOf(park, 'station').map(doorSide),
+    // Each with its door where it has it by day.
+    hutTurns: Object.fromEntries(buildingsOf(park, 'station').map((b) => [doorSide(b) as number, HUT_TURNS[b.turn]])),
     pens,
     views,
     walk,

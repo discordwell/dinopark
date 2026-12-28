@@ -73,7 +73,7 @@ export function furnish(site: Site, cuts: Cuts, ways: readonly LandWay[], crossi
   const offDecks = (p: Vec2, by: number): boolean => crossings.every((c) => fromSegment([c.a.x, c.a.z], [c.b.x, c.b.z], p) > c.half + by)
   const offSolids = (p: Vec2, by: number): boolean => collidersIn(solids, { min: { x: p.x - by, z: p.z - by }, max: { x: p.x + by, z: p.z + by } }, (c) => c.blocksMove).every((c) => signedDistance(c.shape, p).distance > by)
   /** Where the night has dug, bridged or built there is no room for it; else it stands where it stood. */
-  const room = (p: Vec2, r: number): boolean => outOfCuts(cuts, p) > r + 0.4 && offDecks(p, r + 0.2) && offSolids(p, r) && !site.kept.some((b) => inside(b, p, r)) && ways.every((w) => (w.kind !== 'stream' && w.kind !== 'steps') || onto(w.at, p).d > w.half + r)
+  const room = (p: Vec2, r: number): boolean => outOfCuts(cuts, p) > r + 0.4 && offDecks(p, r + 0.2) && offSolids(p, r) && !site.kept.some((b) => inside(b, p, r)) && !(site.leaves && inside(site.leaves, p, r)) && ways.every((w) => (w.kind !== 'stream' && w.kind !== 'steps') || onto(w.at, p).d > w.half + r)
 
   for (const e of site.day.beside) {
     if (e.asset === 'prop.flowerbed') {
