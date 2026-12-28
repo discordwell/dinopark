@@ -7,6 +7,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { GateLeave, MapNight, MapNightView, WayLevel, WaySign, WayView } from '../../contract/way.ts'
+import { struckHarm } from '../breach/struck.ts'
 import { atAPlace, drawnBearings, nothingAfterHim, radioWhy } from '../breach/mapNight.ts'
 import { gateParted } from '../breach/gateWay.ts'
 import { lampsOut, leavesGive, leavesOf, leavesOpen, leavingFade, leavingFor } from '../breach/gateLeave.ts'
@@ -113,6 +114,10 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
     points,
     // R438: a hut whose rack he has asked the paper for already is noted there by that.
     ...(night.sighted === undefined ? {} : { sighted: { hunters: night.sighted.hunters.map((h) => ({ x: h.at.x / m, y: h.at.z / m, large: h.large === true })), huts: night.sighted.huts.map((h) => ({ x: cellX(h.cell) + 0.5, y: cellY(h.cell) + 0.5, rounds: h.rounds && points === null, aid: h.aid })) } }),
+    ...((struck) => (struck.length === 0 ? {} : { struck: struck.map(({ harm: h, at }) => {
+      const name = h.pen === undefined ? null : level.paper?.pens.find((p) => p.kind === 'pen' && p.id === h.pen)?.name ?? null
+      return { what: h.what, a: { x: h.a.x / m, y: h.a.z / m }, b: { x: h.b.x / m, y: h.b.z / m }, since: (b.tick - at) / TICK_HZ, ...(name === null ? {} : { name }) }
+    }) }))(struckHarm(level, night)),
     lesson,
     pressM,
     pointsAsked: night.pointsAsked === true,

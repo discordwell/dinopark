@@ -6,6 +6,7 @@
  * map's prompt, the first-aid mark over a station, a tracer. Its marks are gone; the facts stay in the frame's HUD for the tools
  * that play the night without looking at it (tools/play), which no screen draws.
  */
+import { handFree } from '../breach/struck.ts'
 import { robbedAt } from '../breach/crates.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { BreachState } from '../../contract/breach.ts'
@@ -220,7 +221,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     ...((bottle) => (bottle === undefined || paper ? {} : { bottle }))(bottleHand(act.level, b)),
     reach: paper || binding !== null || b.bottles?.held !== undefined || b.rooms?.ride !== undefined || b.rooms?.dinner?.held !== undefined || h.open > 0 || h.raised > 0.5 || (sits && !wound && b.jeeps![b.player.jeep!.id]!.dead === undefined && b.jeeps![b.player.jeep!.id]!.flat === undefined) ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
     ...tornNow(act.level, b),
-    took: took === null || h.took === undefined || took > 1.2 * tookFor(h.took.what, h.took.own) ? null : { seconds: took, what: h.took.what, rounds: h.took.rounds, ...(h.took.own === undefined ? {} : { own: true as const }) },
+    took: took === null || h.took === undefined || took > 1.2 * tookFor(h.took.what, h.took.own) || (h.took.what === 'pen' && !(handFree(b) && !paper)) ? null : { seconds: took, what: h.took.what, rounds: h.took.rounds, ...(h.took.own === undefined ? {} : { own: true as const }) },
     binding,
     bound: h.bound === true,
     ...(h.nearly === undefined ? {} : { nearly: true as const }),
