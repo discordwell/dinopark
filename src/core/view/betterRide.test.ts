@@ -14,9 +14,9 @@ import { betterRideOf } from './betterRide.ts'
 import { lullOf, quietIn } from './coasterView.ts'
 
 it('speaks of a hump or a dip only where the ride laid so is better by what its card shows, and by just as much as it says', () => {
-  const isle = playIsle(5, landingZoo(5), 'sensible', 10).isle
   let spoken = 0, silent = 0, worse = 0
-  for (const area of isle.areas.filter((a) => a.id === 'landing' || a.id === 'stables')) {
+  // The first of the islands with room for a ride.
+  for (const n of [5, 1, 2, 3]) if (spoken < 4 || worse === 0) for (const isle of [playIsle(n, landingZoo(n), 'sensible', 10).isle]) for (const area of isle.areas.filter((a) => a.id === 'landing' || a.id === 'stables')) {
     const site = { ...lent(area, isle.day), cashM: 1000 }, lay = goodCoaster(site, createRng(3).fork('better'), 300, 20), out = lay && act(site, lay)
     if (!out?.ok) continue
     const own = out.park.coasters!.at(-1)!, n = own.track.length
