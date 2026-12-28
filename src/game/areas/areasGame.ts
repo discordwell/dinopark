@@ -2818,7 +2818,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     else if (his && !stillThere(his, isle)) own.over(clock, false)
     const hushed = hushes()
     const full = !hushed && handFull()
-    hud.waits(hushed || full)
+    // Not for what is in his hand: a window of the bar's is there only when he pressed for it, and with an animal in hand that press did nothing he could see (2026-12-28).
+    hud.waits(hushed)
     if (!hushed && heldPost.length) { for (const l of heldPost) hud.post(...l); heldPost = [] }
     // He brought hunters into the pen of one of his, and does not know what became of it (far-9): the head keeper has been there first thing.
     // Those let loose while the game forgot them (R425): who looks after the first of them says so, once.
