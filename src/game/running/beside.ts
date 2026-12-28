@@ -37,6 +37,8 @@ export interface Beside {
    * `ground`: metres the lawn is raised at a place.
    */
   frame(run: Run, frac: number, seconds: number, real: readonly Walker[], him: Stand, world: DrawnWorld | null, stairs: readonly Stairs[], ground: (x: number, z: number) => number): readonly Walker[]
+  /** Where one of the park's own stands on his feet now, by his place among the `real`. */
+  at(slot: number): Stand | null
   /** Whoever is so near him that he goes round them. */
   rounds(): readonly Round[]
   over(): void
@@ -174,6 +176,7 @@ export function createBeside(people: Pick<People, 'aims'>): Beside {
       }
       return out
     },
+    at: (slot) => figures.get(slot)?.s ?? null,
     rounds: () => near,
     over: forget,
   }

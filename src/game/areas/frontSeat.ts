@@ -64,6 +64,10 @@ export interface FrontSeat {
   where(): Stand | null
   /** A key came up. */
   released(e: KeyboardEvent): void
+  /** What somebody beside him says, over that one's head, in the metres of the area in view; null: nobody. */
+  hears(said: { readonly text: string; readonly at: { readonly x: number; readonly y: number; readonly z: number } } | null): void
+  /** The way he looks, radians: he faces (sin, cos) of it. */
+  yaw(): number
   on(): boolean
   /** He sits in it, and is not only waiting. */
   rides(): boolean
@@ -109,16 +113,18 @@ html.seated.rides canvas{cursor:none}
 .run-seat .light{background:#fffdf2}
 .run-seat p{position:absolute;left:50%;bottom:19%;translate:-50% 0;margin:0;max-width:min(680px,80vw);text-align:center;font:italic 600 21px/1.35 Georgia,serif;color:#fffbea;text-shadow:0 1px 2px #0a2027,0 0 12px #0a2027cc;opacity:0;transition:opacity .6s}
 .run-seat p.on{opacity:1}
+.run-seat q{position:absolute;translate:-50% -100%;width:max-content;max-width:270px;text-align:center;font:italic 600 17px/1.3 Georgia,serif;color:#fffbea;text-shadow:0 1px 2px #0a2027,0 0 10px #0a2027,0 0 3px #0a2027;opacity:0;transition:opacity .3s}
+.run-seat q.on{opacity:1}
 .run-seat small{position:absolute;right:18px;bottom:14px;font:600 14px/1.3 system-ui,sans-serif;color:#fffbea;text-shadow:0 1px 2px #0a2027,0 0 8px #0a2027;opacity:0;transition:opacity .6s}
 .run-seat small.on{opacity:.92}
 `
 
 export function createFrontSeat(host: SeatHost): FrontSeat {
   const el = Object.assign(document.createElement('div'), { className: 'run-seat', hidden: true }), style = document.createElement('style')
-  el.innerHTML = '<div class="light"></div><div class="dark"></div><p></p><small></small>'
+  el.innerHTML = '<div class="light"></div><div class="dark"></div><p></p><q></q><small></small>'
   style.textContent = CSS
   host.overlay.append(style, el)
-  const dark = el.querySelector<HTMLElement>('.dark')!, light = el.querySelector<HTMLElement>('.light')!, words = el.querySelector('p')!, hint = el.querySelector('small')!
+  const dark = el.querySelector<HTMLElement>('.dark')!, light = el.querySelector<HTMLElement>('.light')!, words = el.querySelector('p')!, talk = el.querySelector('q')!, hint = el.querySelector('small')!
 
   interface Now {
     readonly at: Perch
@@ -162,7 +168,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
     letGo()
     at.out()
     show(false)
-    words.classList.remove('on'); hint.classList.remove('on')
+    words.classList.remove('on'); hint.classList.remove('on'); talk.classList.remove('on')
     dark.style.opacity = '0'
     host.up(from)
   }
@@ -254,6 +260,18 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
     stand(x, z, yaw = PLAN_AHEAD) { if (!now && host.underfoot) { const foot = onFoot({ x, z }, yaw, host.underfoot); begin(foot, null, foot) } },
     where: () => (now?.foot && !now.flies ? now.foot.where() : null),
     released: (e) => void now?.foot?.hold(e.code, false),
+    yaw: () => yaw,
+    hears(said) {
+      const on = said !== null && now?.foot !== null && now?.sits === true
+      if (on) way.set(said.at.x, said.at.y, said.at.z).project(lens)
+      const shows = on && way.z < 1 && Math.abs(way.x) < 1.05
+      talk.classList.toggle('on', shows)
+      if (!shows) return
+      if (talk.textContent !== said!.text) talk.textContent = said!.text
+      // Over the head, and never off the page's edge.
+      talk.style.left = `${Math.min(innerWidth - 150, Math.max(150, ((way.x + 1) / 2) * innerWidth))}px`
+      talk.style.top = `${Math.min(innerHeight - 90, Math.max(70, ((1 - way.y) / 2) * innerHeight))}px`
+    },
     on: () => now !== null,
     rides: () => now?.sits === true,
     afoot: () => now !== null && now.foot !== null,

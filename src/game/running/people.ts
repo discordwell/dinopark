@@ -71,6 +71,8 @@ interface Drawn {
 
 export interface PartyAt {
   readonly party: Party
+  /** Its first figure's place among the guests drawn. */
+  readonly slot: number
   readonly x: number
   readonly y: number
   readonly z: number
@@ -292,7 +294,7 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
           }
         })
         const first = d.figures[0]
-        if (first) places.push({ party: p, x: first.x, y: first.y, z: first.z })
+        if (first) places.push({ party: p, slot: first.slot, x: first.x, y: first.y, z: first.z })
       }
       if (clear) for (let i = 0; i < people.length; i++) { const p = people[i]!; if (p !== HIDDEN && clear(p.x, p.z, p.y ?? 0)) people[i] = HIDDEN }
       for (let i = 0; i < people.length; i++) if (people[i] === HIDDEN) people[i] = { ...HIDDEN, variant: i }

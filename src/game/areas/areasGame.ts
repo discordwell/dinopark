@@ -141,6 +141,7 @@ import { hatchToTell } from '../../core/areas/hatchTold.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
 import type { Round, Stand } from '../../core/geom/drawnWorld.ts'
 import { FOV, createFrontSeat } from './frontSeat.ts'
+import { createNearTalk } from './nearTalk.ts'
 import { createGround } from './underfoot.ts'
 import { createSeatAnswers } from './seatAnswers.ts'
 import { createAtLid, heardUnder } from './atLid.ts'
@@ -1352,6 +1353,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let had = { speed: 0, paused: false }
   /** The ground he walks on (R444), and who is in his way there. */
   const walkedOn = createGround()
+  const nearTalk = createNearTalk()
   let inHisWay: readonly Round[] = [], toWalk = false
   /** The rides' own ticks they have gone on for beyond the island's clock since he is on his feet. */
   let ridden = 0
@@ -2629,6 +2631,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       about: run && !looking ? { ...seen, keepers: isle.crew ? seen.keepers.map((k) => ({ ...k, variant: 0 })) : seen.keepers, guests: !sits?.lens || sits.afoot ? about : under ? atLid.people(about) : answers.people(about, sits.lens.position), lifeSize: under ? 1 : sits?.life ?? 0, afoot: sits?.afoot === true && (seat.where() ?? { x: view.x - areaSpec(active).x, z: view.z - areaSpec(active).z }), under: under?.at, poses, trains: lines.has(active) ? lines.now().trains() : [], out: r.escape?.area === active ? r.escape.case.pens : [], more: [...leaving.flatMap((f) => f.views), ...keeperStands.views(view.half, clock), ...six.views(view.half, clock), ...(isle.crew ? [] : byTheCrates(crateStands(active, isle.crates), new Set(six.where().map((m) => ROSTER.indexOf(m.who))), view.half, clock)), ...wasThere.views(view.half, clock), ...crewWalk.views(view.half, clock)], walking } : null,
     })
     if (sits?.afoot) walkedOn.frame(scene.stageOf(active)!, READS_MS)
+    // Whoever is before him and near says what is in his mind.
+    if (seat.on()) seat.hears(nearTalk.frame(seconds, seat.where(), seat.yaw(), () => (folk && with_ ? folk.at().flatMap((p) => { const s = with_.at(p.slot); return s ? [{ party: p.party, x: s.x, y: s.feet, z: s.z }] : [] }) : []), (p) => (run ? guestSays(run, p).text : '')))
     if (seat.snaps()) { const wide = Math.min(innerWidth, innerHeight * PRINT.shape), high = wide / PRINT.shape; shot = pictureIn(stage, { x: (innerWidth - wide) / 2, y: (innerHeight - high) / 2, width: wide, height: high }, PRINT.wide) }
     // The clicked pen's animal: its card, and the window in it, drawn after the frame.
     // One page at a time: under the breeding pages it is put away (breeds-3).
