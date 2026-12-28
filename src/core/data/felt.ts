@@ -37,7 +37,7 @@ export const FELT = {
   shown: {
     /** Looked for from so many seconds after he has come into the area; what is awake and knows nothing of him keeps so many metres off meanwhile. */
     first: 12, clearMetres: 20,
-    shut: 25, open: 54, clear: [40, 50], begins: [33, 60], ahead: 24, over: [18, 12, 26, 36], deeper: [0, 8, -8, 16, -16, 24], metres: [24, 66], nearest: 22, picture: 0.56, least: [1.6, 2.8], every: 0.8, sky: 2, enough: 6,
+    shut: 25, open: 54, clear: [40, 50], begins: [33, 60], ahead: 24, over: [18, 12, 26, 36], deeper: [0, 8, -8, 16, -16, 24], metres: [24, 66], nearest: 18, picture: 0.56, least: [1.6, 2.8], every: 0.8, sky: 2, enough: 6,
     /** How high its legs, its head and its shoulders are over its feet, and its head and its tail so far from its middle, metres. */
     bodies: { tyrannosaurus: { legs: 1.9, head: 4.6, shoulders: 3.2, long: 2.8 }, triceratops: { legs: 1.1, head: 2.6, shoulders: 2.4, long: 2.7 } },
     /** A tree's crown, a tall mark: so wide about its middle, from so high over its foot to so high. A bridge's boards and rails: from so far under what one walks on to so far over it. */
@@ -46,6 +46,11 @@ export const FELT = {
     lead: 2, heard: [0, 1.15], loud: [0.55, 0.75],
     /** To be before him it is set down, out of his hearing (`unheard` metres) from where to where, by one of these `places`, metres down the way he is on (within `onWay` of it; else straight before him, `straightOn` at most), `waits` metres ahead of and beside it, and stands there `seconds`. */
     unheard: 65, places: [40, 80, 60, 100, 50, 120, 70, 140, 30], onWay: 14, straightOn: 30, waits: { ahead: [40, 34, 46], aside: [-20, 20, -30, 30, -12, 12], seconds: 60 },
+    /**
+     * Or it is set down there and then where it can set out from: so many metres before him as he looks and to a side, `unseen` metres from him at the least, which is far beyond what the mist lets see of it. (2026-12-28: in ten
+     * whole nights he hardly ever came by where it stood as he had been thought to: he hides, waits, looks at his map and goes another way.)
+     */
+    atOnce: { ahead: [44, 50, 38, 55], aside: [14, -14, 24, -24, 32, -32], unseen: 42 },
     /** Standing there within reach of his eyes and not to be shown, it takes some strides one of so many `ways`, so many `metres`. */
     aside: { ways: 12, metres: [13, 22] },
     /** He has come upon it: off it goes, so many metres straight away from him or turned so far from that, radians. */
@@ -58,7 +63,7 @@ export const FELT = {
      */
     strides: { over: 1.7, planted: 3.4, bank: 2.6, wide: 1.1, tall: 5, every: 0.75, long: 1.2, climbs: 4, turns: 110 },
     /** He has come to stand this near the line it walks: it goes another way; within `again` seconds of having begun, it is shown another time. */
-    turnsAside: 20, again: 5,
+    turnsAside: 16, again: 5,
   },
   /** A tree this near its middle as it walks shakes, for him within `seen`. */
   trees: { metres: 5.5, seen: 80, roll: 0.075, hertz: 1.35 },

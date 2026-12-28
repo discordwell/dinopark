@@ -12,8 +12,9 @@ import { feetOf } from '../ground/world.ts'
 import { tickOf } from '../ids.ts'
 import { createRng } from '../rng.ts'
 import { bigOneWalks, crossesOver, huntsTheNight } from './animals/bigOneNight.ts'
-import { shownFrom } from './animals/bigShown.ts'
+import { setsOutBefore, shownFrom } from './animals/bigShown.ts'
 import { standGuard } from './animals/prowl.ts'
+import { yawOf } from './animals/prowlRounds.ts'
 import { HAPPENS } from '../data/tunnelHappens.ts'
 import { nothingAfterHim } from './mapNight.ts'
 import { goesOver } from './tunnelHappens.ts'
@@ -39,6 +40,9 @@ export function stepFelt(level: BreachLevel, b: BreachState, journey: Journey | 
     if (felt.way !== 'crosses' || h.hunt?.shows !== true || h.phase !== 'called' || !quietly(b, true)) return b
     const line = shownFrom(level, player, h.at, ((b.tick as number) / 6) % 2 === 0 ? 0 : 1)
     if (line !== null) return { ...b, headline: crossesOver(b, h, h.hunt, line), felt: { ...felt, went: true } }
+    // From where it is there is none: from somewhere before him, where it is set down unseen.
+    const now = setsOutBefore(level, player, h.at, (b.tick as number) / 6)
+    if (now !== null) { const { feet: _f, ...off } = h; return { ...b, headline: crossesOver(b, { ...off, at: now.from, facing: yawOf(now.from, now.line.to) }, h.hunt, now.line), felt: { ...felt, went: true } } }
     if (secondsSince(b, felt.since) < FELT.crossSeconds) return b
     const { shows: _s, ...hunt } = h.hunt
     events.push({ kind: 'bigOneCalls', from: h.at })

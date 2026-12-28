@@ -4,7 +4,7 @@
  * along a rim, behind a fence, at the end of a lane, it is all one here. Until 2026-12-25 such places were looked for on the flat night's grid, on which every slope and sunk pen is solid: over 12 islands
  * it crossed in 5 areas of 15 within 200 s, and in one of them he had it before him for three seconds.
  */
-import type { BreachState, HeadlineState } from '../../../contract/breach.ts'
+import type { BreachState, HeadlineState, PlayerState } from '../../../contract/breach.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import { FELT, type GoesBy } from '../../data/felt.ts'
 import { BIG_ONE_NIGHT } from '../../data/animals.ts'
@@ -30,8 +30,9 @@ const eased = (x: number): number => { const t = Math.max(0, Math.min(1, x)); re
 /** How far off it is seen, metres, so many seconds into its walk and so far from its end (breach/felt.ts opensFor). */
 export const seenTo = (seconds: number, left: number): number => S.shut + (S.open - S.shut) * eased(seconds / FELT.opens.seconds) * eased(left / FELT.opens.metres)
 
-/** One who stands at a place and looks a way. */
-export interface Looks { readonly at: Vec2; readonly yaw: number }
+/** One who stands at a place and looks a way; low, he goes on at half the pace. */
+export interface Looks { readonly at: Vec2; readonly yaw: number; readonly stance?: PlayerState['stance'] }
+const paceOf = ({ stance }: Looks): number => (stance === 'crouch' ? PLAYER.crouch : PLAYER.walk)
 export interface Shown { readonly to: Vec2; readonly at: Vec2; readonly worth: number }
 
 /** The best line it can walk from `from` so that he, looking as he does, sees it whole; null: none good enough. `half`: only every second of them, for one who asks again and again. */
@@ -84,7 +85,7 @@ const PACE = BIG_ONE_NIGHT.pace.crosses
 /** It comes no nearer to him than it may, whether he stands or walks on as he looks. */
 function keepsOff(he: Looks, ahead: Vec2, from: Vec2, to: Vec2, long: number): boolean {
   for (let m = 0; m <= long; m += 3) {
-    const p = add(from, scale(sub(to, from), m / long)), on = add(he.at, scale(ahead, PLAYER.walk * (S.lead + m / PACE)))
+    const p = add(from, scale(sub(to, from), m / long)), on = add(he.at, scale(ahead, paceOf(he) * (S.lead + m / PACE)))
     if (distance(p, he.at) < S.nearest || distance(p, on) < S.nearest) return false
   }
   return true
@@ -149,7 +150,7 @@ function worthOf(level: BreachLevel, he: Looks, ahead: Vec2, from: Vec2, to: Vec
       return clearly
     }
     stands += sees(he.at) * S.every
-    walks += sees(add(he.at, scale(ahead, PLAYER.walk * (S.lead + t)))) * S.every
+    walks += sees(add(he.at, scale(ahead, paceOf(he) * (S.lead + t)))) * S.every
     // What is left cannot be enough.
     const left = (n - k) * S.every
     if (stands + left < S.least[0]! || walks + left < S.least[1]!) return null
@@ -204,6 +205,16 @@ export function placeAhead(level: BreachLevel, b: Pick<BreachState, 'player' | '
   if (distance(p, you) < S.unheard) return null
   const at = bigComesTo(level, p)
   return at === null || shownFrom(level, he, at) === null ? null : { x: at.x, z: at.z }
+}
+
+/** A place it can set out from before him now, as he stands and looks, and the line it walks from there: one looked at each time it is asked, `turn` by turn. Null: not that one. */
+export function setsOutBefore(level: BreachLevel, he: Looks, big: Vec2, turn: number): { readonly from: Vec2; readonly line: Shown } | null {
+  const { ahead, aside, unseen } = S.atOnce, k = turn % (ahead.length * aside.length), f = ahead[Math.floor(k / aside.length)]!, r = aside[k % aside.length]!
+  if (distance(big, he.at) < unseen) return null
+  const at = bigComesTo(level, add(he.at, add(scale(forward(he.yaw), f), scale(right(he.yaw), r))))
+  if (at === null || distance(at, he.at) < unseen) return null
+  const from = { x: at.x, z: at.z }, line = shownFrom(level, he, from)
+  return line === null ? null : { from, line }
 }
 
 /** From where it stands before him and he sees no line of it, a few strides to a place near by from which he will: one looked at a tick. */
