@@ -25,6 +25,8 @@ export const LAND = {
   needs: (use: Use): string => (USE[use].rock ? `${USE[use].least} squares, one of rock` : `${USE[use].least} squares`),
   squares: (n: number): string => (n === 1 ? '1 square' : `${n} squares`),
   back: (m: string): string => `Sell for ${m}`,
+  /** On a zone he has pressed: the squares it can take are lit. */
+  grows: 'Drag over the light squares to add them.',
   /** Once, as a kind of animal is shown in a second zone: the owner's thought (2026-12-27: "the game will tell you that visitors want variety"), the design's words. */
   variety: 'Visitors want variety.',
   /** On a pen not yet put down: its kind is shown in so many of his other zones, and draws so much of a first. */
