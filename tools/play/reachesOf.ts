@@ -3,11 +3,15 @@ import { readFileSync } from 'node:fs'
 import * as T from 'three'
 import { IDLE_INPUT } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
-import type { FirstPersonView } from '../../src/contract/view.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
 import { picture, sheet } from '../look/cut-view.ts'
 import { clipper, type Sight } from './clipsOf.ts'
-import { clipsOfNight } from './clipsNight.ts'
+import { begun } from './clipsNight.ts'
+import { usableOf } from '../../src/core/breach/usable.ts'
+import { TICK_HZ } from '../../src/core/data/scale.ts'
+import { legOver } from '../../src/core/journey/clock.ts'
+import { nextLeg } from '../../src/core/journey/legs.ts'
+import { FRESH_DRIVER, nextDriverStep } from '../../src/core/scripted/driverBot.ts'
 
 const arg = (name: string, or: string): string => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? or
 const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? '.audit/reaches', each = Number(arg('each', '2')), w = Number(arg('width', '480')), h = Math.round((w * 9) / 16)
@@ -61,36 +65,47 @@ function drawn({ view, camera, hands, world }: Sight): Uint8Array {
 }
 
 const seen = new Map<string, number>(), pictures: { readonly said: string; readonly rgb: Uint8Array }[] = []
-for (const night of nights) {
-  let [was, for_]: [string | null, number] = [null, 0], taken = false
-  clipsOfNight(night, Number(arg('minutes', '8')), (s) => {
-    const now = doing(s)
-    if (now !== was) { was = now; for_ = 0; taken = false }
-    for_++
-    // Half a second into it his hand is there; what is taken goes by sooner.
-    if (now === null || taken || for_ < (now.startsWith('has taken') ? 3 : 6)) return
-    taken = true
-    const n = seen.get(now) ?? 0
-    seen.set(now, n + 1)
-    if (n >= each) return
-    const at = (s.view as FirstPersonView).camera.at
-    pictures.push({ said: `${now} (${night.slice(-26)} at ${at.x.toFixed(1)},${at.y.toFixed(1)},${at.z.toFixed(1)})`, rgb: drawn(s) })
-  })
+/** What E would do for him here, by its kind and what of it. */
+function usedNow({ level, breach }: BreachAct): string | null {
+  const u = usableOf(level, breach) as ({ readonly kind: string } & Readonly<Record<string, unknown>>) | null
+  if (u === null) return breach.rooms?.move === undefined ? null : 'on a ladder'
+  const more = ['part', 'what', 'does', 'piece'].map((k) => u[k]).filter((x) => typeof x === 'string')
+  return [u.kind, ...more].join(' ')
 }
-// States a page tool has kept (tools/look/lift-frames.ts --states and the like): he stands there a second, and then holds E for one and a half.
-for (const file of arg('states', '').split(',').filter((x) => x !== '')) {
-  let act = JSON.parse(readFileSync(file, 'utf8')) as BreachAct, last: Sight | null = null
-  const looks = clipper(act, new Map(), (s) => { last = s })
-  for (let t = 0; t < 75; t++) {
-    const next = advanceBreach(act, t < 30 ? IDLE_INPUT : { ...IDLE_INPUT, use: true })
-    if (!next.ok || next.state.act !== 'breach') break
-    act = next.state
-    looks.looks(act, next.events, file)
-    if ((t === 29 || t === 74) && last !== null) pictures.push({ said: `${file.split('/').at(-1)!}, ${t === 29 ? 'before it' : 'E held'}: ${doing(last) ?? 'nothing'}`, rgb: drawn(last) })
-  }
+/** That moment, apart from the night: he stands so for a second, and then holds E for `held` seconds; drawn at the end of each. */
+function apart(act: BreachAct, said: string, held = [0.35, 1.2]): void {
+  let last: Sight | null = null, now = act
+  const looks = clipper(act, new Map(), (s) => { last = s }), step = (use: boolean): boolean => { const next = advanceBreach(now, { ...IDLE_INPUT, use }); if (!next.ok || next.state.act !== 'breach') return false; now = next.state; looks.looks(now, next.events, said); return true }
+  const keep = (when: string): void => { if (last !== null) pictures.push({ said: `${said}, ${when}: ${doing(last) ?? 'nothing in hand'}`, rgb: drawn(last) }) }
+  const waits = said.startsWith('on a ladder') ? 1 : 24
+  for (let t = 0; t < waits && step(false); t++);
+  keep('before it')
+  let t = 0
+  for (const until of held) { for (; t < until * TICK_HZ && step(true); t++); keep(`E held ${until} s`) }
   looks.dispose()
 }
-const columns = Number(arg('columns', '5'))
+for (const night of nights) {
+  const start = begun(night)
+  let { act } = start, mind = FRESH_DRIVER, was: string | null = null
+  for (let t = 0; t < Number(arg('minutes', '8')) * 60 * TICK_HZ; t++) {
+    const s = nextDriverStep(act, 0.7, mind, start.isle !== null)
+    mind = s.mind
+    const next = advanceBreach(act, s.input)
+    if (!next.ok || next.state.act !== 'breach') break
+    act = next.state
+    if (start.isle !== null && legOver(act)) { act = nextLeg(start.isle, act); mind = FRESH_DRIVER; was = null; continue }
+    const now = act.breach.opening === null ? usedNow(act) : null
+    if (now !== null && now !== was && (arg('only', '') === '' || arg('only', '').split(',').some((o) => now.includes(o)))) {
+      const n = seen.get(now) ?? 0
+      seen.set(now, n + 1)
+      if (n < each) { const { x, y, z } = { y: act.breach.player.feet ?? 0, ...act.breach.player.at }; apart(act, `${now} (${night.slice(-22)} at ${x.toFixed(0)},${y.toFixed(0)},${z.toFixed(0)})`) }
+    }
+    was = now
+  }
+}
+// States a page tool has kept (tools/look/lift-frames.ts --states and the like).
+for (const file of arg('states', '').split(',').filter((x) => x !== '')) apart(JSON.parse(readFileSync(file, 'utf8')) as BreachAct, file.split('/').at(-1)!, [1.5])
+const columns = Number(arg('columns', '6'))
 sheet(`${out}/sheet.png`, pictures.map((x) => x.rgb), w, h, columns)
 pictures.forEach((x, i) => console.log(`${Math.floor(i / columns) + 1}.${(i % columns) + 1}  ${x.said}`))
 console.log([...seen].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} x ${k}`).join('; '))
