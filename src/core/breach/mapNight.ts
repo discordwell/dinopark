@@ -32,7 +32,7 @@ import { openingPoint } from './opening.ts'
 import { penCentre, spawnActors, startHeadline } from './animals/spawn.ts'
 import { IGNORING } from './animals/step.ts'
 import { groundWaysOut, mendApproaches } from './wayApproach.ts'
-import type { HeartId } from '../data/areas.ts'
+import type { Kind } from '../data/areas.ts'
 import type { Silence } from '../data/silences.ts'
 import { layZones } from './zones.ts'
 import { startRooms } from './rooms.ts'
@@ -181,7 +181,7 @@ export function startMapNight(tick: Tick, seed: number): MapNight {
  * level's things. The plain address never calls it. Called on a night at its cut or at the door (the opening not yet
  * over); `way` absent leaves the act as it is.
  */
-export function withWay(given: BreachAct, way: Way | undefined, more: { readonly rooms?: boolean; /** One keepers' hall for the whole of it (R339). */ readonly halls?: 1; /** Whose hall that is (R354). */ readonly hall?: HeartId; /** How late he comes to it (R341). */ readonly late?: number; /** What its silence does to him (R371). */ readonly silence?: Silence | undefined } = {}): BreachAct {
+export function withWay(given: BreachAct, way: Way | undefined, more: { readonly rooms?: boolean; /** One keepers' hall for the whole of it (R339). */ readonly halls?: 1; /** Whose hall that is (R354). */ readonly hall?: Kind; /** How late he comes to it (R341). */ readonly late?: number; /** What its silence does to him (R371). */ readonly silence?: Silence | undefined } = {}): BreachAct {
   if (way === undefined) return given
   const act = withBigOne(given)
   // 08 section 3.3: the night starts with the pistol's rounds (level.start, read where the door's load is: startSneak, doorSnapshot).

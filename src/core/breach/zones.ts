@@ -14,7 +14,7 @@ import type { HeartGate, HeartStall } from '../../contract/houses.ts'
 import { HEART_ZONE, KEEPER_GATE, PEN_WAYS, ROOM, ZONES } from '../data/room.ts'
 import { SPECIES } from '../data/species.ts'
 import { HALL, WORSE } from '../data/journey.ts'
-import { RIDE, type HeartId } from '../data/areas.ts'
+import { RIDE, type Kind } from '../data/areas.ts'
 import { BASIN, hallOf, type HallPlan } from '../data/halls.ts'
 import { WAY_LAID, WAY_OF, wayBelowOf } from '../data/waysIn.ts'
 import { LIFT } from '../data/chair.ts'
@@ -476,9 +476,9 @@ export interface LaidZones {
  * animals where they spend it, and one job a zone in place of the park's sensors, whose boxes go. Null for a park with
  * no pen, or none whose middle can be walked to: the night then keeps its sensors.
  *
- * `halls` 1 (R339): one zone, its hall in the middle of the area, with a tunnel to every pen near enough (HALL) and to the heart's stalls. `hall`: whose it is (R354). `siren`: what it does to him (R371).
+ * `halls` 1 (R339): one zone, its hall in the middle of the area, with a tunnel to every pen near enough (HALL) and to the heart's stalls. `hall`: whose it is (R354). `silence`: what it does to him (R371).
  */
-export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { readonly way: WayLevel }, halls?: 1, late = 0, hall?: HeartId, silence?: Silence): (BreachLevel & { readonly way: WayLevel }) | null {
+export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { readonly way: WayLevel }, halls?: 1, late = 0, hall?: Kind, silence?: Silence): (BreachLevel & { readonly way: WayLevel }) | null {
   const { park } = act
   const m = given.cellWorldMetres
   if (given.animals.length === 0) return null
@@ -612,7 +612,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
         if (bad !== undefined) { const gone = bad; group = group.filter((_, k) => k !== gone) }
       }
     }
-    // R354: on the journey a hall's siren never stands before a door (on one landing of six it did, and that tunnel led nowhere); an area's own hall is as large as it is, and has no door in that wall at all.
+    // R354: on the journey a hall's terminal never stands before a door (on one landing of six it did, and that tunnel led nowhere); an area's own hall is as large as it is, and has no door in that wall at all.
     const plan = hallOf(hall), faces = hall === undefined ? undefined : hallFaces(plan, mast.at, hatchAt(group), ownAt())
     const half = halfFacing(plan, faces ?? 0)
     const roomBox: Bounds = { min: sub(mast.at, half), max: add(mast.at, half) }

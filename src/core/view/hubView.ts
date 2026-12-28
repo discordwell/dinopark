@@ -13,7 +13,7 @@ import { heldFor } from '../breach/silences.ts'
 import { inTheRoom } from '../breach/roomPlace.ts'
 import { HALL_WORK } from '../data/halls.ts'
 import { HALL_SOUND } from '../data/hallSound.ts'
-import { gateVariant, HUBS, HUB_KINDS, KIND_OF, hubVariant, ONE_PARK, type HubKind } from '../data/hubs.ts'
+import { gateVariant, HUB_KINDS, HUB_OF, hubOf, HUBS, hubVariant, ONE_PARK, type HubKind } from '../data/hubs.ts'
 import { WARNING } from '../data/look.ts'
 import { ROOM } from '../data/room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
@@ -42,12 +42,12 @@ function pointOf(room: Pick<ZoneRoom, 'lever'>, floor: number, [x, y, z]: readon
 // ---------------------------------------------------------------- the terminal, and what is beside it
 
 /** What kind of zone a hall is under: by its area on the island; in a night of one park by what its keepers were at (roomDress.ts). */
-export const kindOf = (level: BreachLevel, room: ZoneRoom): HubKind => (room.hall !== undefined ? KIND_OF[room.hall] : dressOf(level, room) === 'eggs' ? 'breeding' : 'arrivals')
+export const kindOf = (level: BreachLevel, room: ZoneRoom): HubKind => (room.hall !== undefined ? HUB_OF[room.hall] : dressOf(level, room) === 'eggs' ? 'breeding' : 'arrivals')
 
 /** Its plan and what is wrong with it: by the night's seed and by how many of its kind he has come to before, so that nine of them pass before one comes again. */
 export function besideOf(level: BreachLevel, zone: number, seen: Journey['seen'] | undefined): number {
   const kind = kindOf(level, level.rooms![zone]!), first = Math.abs(Math.imul(level.seed ^ 0x5bd1e995, HUB_KINDS.indexOf(kind) + 3) >> 7) % 9
-  const nth = seen === undefined ? level.rooms!.slice(0, zone).filter((r) => kindOf(level, r) === kind).length : seen.slice(0, -1).filter((a) => KIND_OF[a] === kind).length
+  const nth = seen === undefined ? level.rooms!.slice(0, zone).filter((r) => kindOf(level, r) === kind).length : seen.slice(0, -1).filter((a) => hubOf(a) === kind).length
   const [plans, wrongs] = [HUBS[kind].plans.length, HUBS[kind].wrong.length]
   return hubVariant(kind, (first + nth) % plans, (Math.floor(first / plans) + nth + Math.floor(nth / plans)) % wrongs)
 }
@@ -65,7 +65,7 @@ export function terminalEntities(level: BreachLevel, b: BreachState, room: ZoneR
 const heldBy = (kinds: readonly number[]): number[] => Array.from({ length: ONE_PARK + 1 }, (_, k) => kinds.filter((x) => x === k).length)
 /** What still holds the town's gate on the journey, by kind: every area of the night he has not seen to, and the one he is in, whose slat falls before his eyes. */
 export function areasHeld({ areas, done, seen }: Pick<Journey, 'areas' | 'done' | 'seen'>): { readonly held: readonly number[]; readonly own: number } {
-  const here = seen.at(-1)!, nth = (a: Journey['areas'][number]): number => HUB_KINDS.indexOf(KIND_OF[a])
+  const here = seen.at(-1)!, nth = (a: Journey['areas'][number]): number => HUB_KINDS.indexOf(hubOf(a))
   return { held: heldBy(areas.filter((a) => a === here || !done.includes(a)).map(nth)), own: nth(here) }
 }
 
