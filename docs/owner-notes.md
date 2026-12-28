@@ -526,3 +526,12 @@ Some minutes later:
 And then:
 
 > we also have a lot of tools for difficulty--we can adjust the number of dinosaurs on the map & how active they are while still providing a completely unaltered map.
+
+---
+
+## Words that make sense to people, and fewer of them, 2026-12-28
+
+Sent at about 18:52Z. He quotes a line of a report first: the board "20 of 40 rooms: the planes" over a hotel, which meant that the hotel stands too near the airstrip, had been read wrongly by the agent who looked at the page as a stranger ("I first read it as 'the planes bring too few'"); it would have bought planes for $28M.
+
+> I'm glad that agents are now catching claudeslop. Because you've worked on so much of this more or less autonomously, it's worth doing a pass for excess text / words that don't make sense to people. It's a videogame; you generally want to have fewer words or put them into, like, a mechanics wiki for those who want to read.
+
