@@ -83,7 +83,7 @@ export interface Site {
   readonly lanes: ReadonlySet<number>
   readonly doorsOfLanes: readonly number[]
   /** What of the day stands beside his ways and on the open ground (contract/park.ts). */
-  readonly day: Pick<LaidByDay, 'walk' | 'lane' | 'ride' | 'growth' | 'lamps' | 'beside'>
+  readonly day: Pick<LaidByDay, 'walk' | 'lane' | 'ride' | 'growth' | 'lamps' | 'beside' | 'houses'>
   /** The squares whose walk lamp burns tonight. */
   readonly burn: ReadonlySet<number>
   /** The middles of the cells the site's own ridges run through, where nothing was built over them. */
@@ -243,7 +243,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
   return {
     m, bounds: { min: { x: 0, z: 0 }, max: { x: SITE.width * m, z: SITE.height * m } }, use, pens, zones, steps, spots, pads, kept, doors: level.houses?.doors ?? [],
     lanes: new Set([...lane].filter((c) => use[c] === 'lane' || use[c] === 'walk')), doorsOfLanes: laid?.doors ?? [], burn: new Set<number>(way?.lamps ?? []),
-    day: laid ?? { walk: use.flatMap((u, c) => (u === 'walk' || u === 'square' ? [c as SiteCell] : [])), lane: [...lane] as SiteCell[], ride: [], growth: growsOn(park, free), lamps: [], beside: [] },
+    day: laid ?? { walk: use.flatMap((u, c) => (u === 'walk' || u === 'square' ? [c as SiteCell] : [])), lane: [...lane] as SiteCell[], ride: [], growth: growsOn(park, free), lamps: [], beside: [], houses: [] },
     ridges: use.flatMap((u, c) => ((u === 'open' || u === 'forest') && park.terrain[c] === 'ridge' ? [centre(c as SiteCell)] : [])),
     cables: level.own === undefined ? [] : [...lowRails(level, park), ...(park.own?.lines ?? []).flatMap(({ posts, ring }) => posts.flatMap((p, i) => { const q = posts[i + 1] ?? (ring ? posts[0] : undefined); return q === undefined ? [] : [[p, q] as const] }))],
     benches: park.views.flatMap((v) => {

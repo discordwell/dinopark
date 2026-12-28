@@ -26,6 +26,7 @@ import type { SiteCell } from '../../contract/ids.ts'
 import { alongWay, groundOf, isThick, outOfBox, sampleAt, sideOf, surfaceAt, type Ground } from './ground.ts'
 import { bridgedOver, dig, outOfCuts, type Cuts } from './place/cuts.ts'
 import { furnish, grown, zoneAt } from './place/dress.ts'
+import { escaped } from './place/escape.ts'
 import { layDoors, layLevelLanes, layRide, layTracks, layWalks, rolled, streamsOf, type Paths } from './place/paths.ts'
 import { Tiles } from './place/route.ts'
 import { SIDES, siteOf, type Site, type SitePen } from './place/site.ts'
@@ -146,7 +147,9 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
   // Ferns filled the open gate and a boulder lay in the road beyond (two nights by hand, 2026-12-23).
   const off = (s: LandStand): boolean => level.way === undefined || !onTheTownsRoad(level.way, s.at, s.radius)
   const stands = [...flat.stands, ...planted.filter(off)]
-  return { ...flat, stands, outs: outsOf(site.pens, flat.ramps, stands) }
+  const grownLand: LandLevel = { ...flat, stands, outs: outsOf(site.pens, flat.ramps, stands) }
+  // A park made by hand has no escape to have left anything.
+  return park.laid === undefined ? grownLand : { ...grownLand, things: escaped(site, grownLand, cuts, solids, level.way?.town.at ?? cellCentreWorld(level.door, site.m), level.seed as number) }
 }
 
 /**

@@ -12,7 +12,7 @@ function trunk(m: Cut, half: number, r: number): void {
     m.lathe('#6d3d2d', [[-0.5, r * 1.5, r * 1.35], [0.25, r * 0.95, r * 0.9]], 7)
   }, 1, Math.PI / 2)
   m.beam('#874e37', [-half * 0.3, r * 1.4, 0], [-half * 0.48, r * 2.3, r * 0.7], r * 0.42)
-  for (const [x, z] of [[-0.62, 0.55], [0.1, -0.6], [0.55, 0.5]] as const) m.post('#7fbf3f', half * x, r * 1.72, z * r, r * 0.55, 0.16, r * 0.4, 6)
+  for (const [x, z] of [[-0.7, 0.55], [-0.2, -0.5], [0.2, 0.6], [0.6, -0.4]] as const) m.post('#7fbf3f', half * x, r * 1.72, z * r, r * 0.55, 0.16, r * 0.4, 6)
 }
 
 export default define('growth.clump', (press, variant) => {

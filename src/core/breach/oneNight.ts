@@ -47,6 +47,8 @@ import { byRoad } from '../journey/byRoad.ts'
 import { darkened, deadOf, thrownDown, stocked } from '../journey/worse.ts'
 import { cableTops, withCableways, withPostsOf } from './cableways.ts'
 import { withLift } from './liftLine.ts'
+import { LIFT } from '../data/chair.ts'
+import type { OwnPost } from '../../contract/ownPark.ts'
 import { withFreeSeats } from './seatWay.ts'
 import { WAY_OF } from '../data/waysIn.ts'
 import { clearOfTrains, clearWalks, railTops, withCoasters, withoutRocks } from './coasters.ts'
@@ -143,8 +145,12 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
   return { roomed, tall: withFreeSeats(tall) }
 }
 
-/** The ground alone of the one night on a cut, for the day to show (view/dayRelief.ts). */
-export const landUnder = (cut: BreachAct, how?: Laying): LandLevel | undefined => { const act = withoutRocks(cut); return laidOut(act, heartOf(act.level, act.park), how).tall.land }
+/** The ground alone of the one night on a cut, for the day to show (view/dayRelief.ts), and on the high land the posts of its old cable (R402, liftLine.ts), where that is no line of his. */
+export function groundUnder(cut: BreachAct, how?: Laying): { readonly land: LandLevel | undefined; readonly cable: readonly OwnPost[] | undefined } {
+  const act = withoutRocks(cut), { tall } = laidOut(act, heartOf(act.level, act.park), how)
+  return { land: tall.land, cable: tall.own?.lines?.find((l) => l.line.id === LIFT.id)?.line.posts }
+}
+export const landUnder = (cut: BreachAct, how?: Laying): LandLevel | undefined => groundUnder(cut, how).land
 /** The hatches of a night on a cut and nothing else of it, for the day to show (areas/hatches.ts): they are chosen before any ground is dug. `stalled` false: a night in which none of his is brought to a stall. */
 export function hatchesUnder(cut: BreachAct, how: Laying, stalled = true): readonly ZoneHatch[] {
   const act = withoutRocks(cut), heart = heartOf(act.level, act.park), as = stalled || !heart?.stalls ? heart : { ...heart, stalls: heart.stalls.map((s) => ({ ...s, who: 'sleepers' as const })) }

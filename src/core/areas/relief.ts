@@ -1,6 +1,6 @@
 /** The ground a night would have, for the day to show (game/builder/dayGround.ts): cut as the night is cut, its land laid, read as banks and drops. */
 import type { Laying } from '../../contract/journey.ts'
-import { landUnder } from '../breach/oneNight.ts'
+import { groundUnder } from '../breach/oneNight.ts'
 import { kindOf } from '../data/areas.ts'
 import { buildingsOf, cellOf, xOf, yOf } from '../frontback/park.ts'
 import { reliefOf, type Relief } from '../view/dayRelief.ts'
@@ -15,8 +15,9 @@ export interface GroundOf { readonly seed: number; readonly area: Area }
 export function reliefUnder({ seed, area }: GroundOf): Relief | null {
   // The rest of the island has no part in this area's ground, nor what has been bred.
   const isle: Cuttable = { seed, areas: [area], bred: NO_BRED }
-  const cut = cutArea(isle, area.id), land = cut ? landUnder(cut.act, asFirstLaid(area)) : undefined
-  return land ? reliefOf(land, area.site, [...(areaNight(isle, area.id)!.state.stands?.flatMap((s) => s.cells) ?? []), ...(area.ride ?? []), ...roundTheDome(area)]) : null
+  const cut = cutArea(isle, area.id), { land, cable } = cut ? groundUnder(cut.act, asFirstLaid(area)) : { land: undefined, cable: undefined }
+  const relief = land ? reliefOf(land, area.site, [...(areaNight(isle, area.id)!.state.stands?.flatMap((s) => s.cells) ?? []), ...(area.ride ?? []), ...roundTheDome(area)]) : null
+  return relief && cable !== undefined ? { ...relief, cable } : relief
 }
 /** An area's night as its first leg lays it: his chair is on the landing alone, and every other is come to by road (journey/byRoad.ts). */
 export const asFirstLaid = (area: Area): Laying => ({ halls: 1, hall: kindOf(area.id), late: 0, ...(buildingsOf(area.site, 'control').length > 0 ? { chair: true as const } : {}) })

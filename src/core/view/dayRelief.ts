@@ -4,6 +4,7 @@
  * building stands, so that everything the day lays flat stays flat. What the keepers dig for themselves (their yards and roads) is
  * left out: a lane or a yard in sight costs a pen its star, and the day may not show one that counts for nothing.
  */
+import type { OwnPost } from '../../contract/ownPark.ts'
 import type { LandLevel, LandSide } from '../../contract/land.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
@@ -30,6 +31,8 @@ export interface Relief {
   readonly rows: number
   /** Metres over the lawn at node (i, j). */
   readonly height: Float32Array
+  /** The posts of the high land's old cable, where one stands (areas/relief.ts). */
+  readonly cable?: readonly OwnPost[]
   /** The sides of sunk pens guests look in from: the wall's top edge, and how deep the floor lies. */
   readonly drops: readonly { readonly pen: number; readonly side: LandSide; readonly x0: number; readonly z0: number; readonly x1: number; readonly z1: number; readonly deep: number }[]
 }

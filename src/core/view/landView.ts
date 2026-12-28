@@ -99,7 +99,7 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
     return v === 0 ? {} : { variant: v }
   }
   entities.push(...edgesOf(land, g, flat.corners, level.cellWorldMetres))
-  for (const t of land.things) if (signposts === undefined || t.asset !== 'prop.sign.pip') entities.push(rested(over, entity(`land:thing:${t.id}`, t.asset, v3(t.at.x, 0, t.at.z), { facing: t.facing, ...variantOf(t), ...(t.asset === 'prop.jeep' ? { clip: 'wreck' as const } : {}) })))
+  for (const t of land.things) if (signposts === undefined || t.asset !== 'prop.sign.pip') entities.push(knocked(t, over, entity(`land:thing:${t.id}`, t.asset, v3(t.at.x, 0, t.at.z), { facing: t.facing, ...(t.variant === undefined ? {} : { variant: t.variant }), ...variantOf(t), ...(t.asset === 'prop.jeep' ? { clip: 'wreck' as const } : {}) })))
   return {
     ...flat,
     entities: gone.size === 0 ? entities : entities.filter((e) => !gone.has(e.key)),
@@ -119,6 +119,10 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
     ...(level.own === undefined ? {} : { own: level.own, roofs: [...(flat.roofs ?? []), ...ownRoofs(level.own)] }),
   }
 }
+
+/** A thing as it rests on the ground, or lies on its side where the escape knocked it over. */
+const knocked = (t: LandLevel['things'][number], over: (x: number, z: number) => number, e: EntityView): EntityView =>
+  (t.roll === undefined ? rested(over, e) : { ...e, roll: t.roll, at: { ...e.at, y: over(e.at.x, e.at.z) + (t.up ?? 0) } })
 
 type WornCell = NonNullable<SceneryView['corners']>['walk'][number]
 const wornCells = new WeakMap<NonNullable<SceneryView['corners']>, ReadonlyMap<number, WornCell>>()

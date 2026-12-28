@@ -94,6 +94,8 @@ export const LAND = {
     'prop.carcass': null,
     'prop.balloons': null,
     'prop.left': null,
+    'prop.escape': { half: 0.9, radius: 0.95, top: 1.4 },
+    'prop.dropped': null,
   },
   /** The bodies of the keepers' hatch (its concrete block, `back` metres behind the wheel toward the fence), the mast's foot and a lamp's post. */
   hatch: { back: 1.05, half: 1.2, radius: 0.7, top: 1.15 },
@@ -152,6 +154,15 @@ export const LAND = {
   deckThick: 0.25,
   /** A flock in a sunk pen bolts from you at this many metres, and stays in its pen. */
   flockMetres: 13,
+} as const
+
+/** What the escape has left on the ground of an area (land/place/escape.ts, R452): how many of each, how far apart, and how what is knocked over lies. Few and large. */
+export const ESCAPE = {
+  carts: 2, stores: 2, dropped: 3, apart: 50,
+  /** On its side, its foot so far over the ground. */
+  jeep: { roll: 1.5, up: 1.2 },
+  /** Of his stands, within so many metres of a pen that broke, so many at most. */
+  knocked: { metres: 90, most: 2, roll: 1.42, up: 1.2 },
 } as const
 
 /** What a signpost's boards name (src/core/view/signposts.ts, 2026-12-23): the two ways out, and this many of the pens nearest it by their own names; nothing you stand within `hereMetres` of already. */

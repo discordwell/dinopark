@@ -8,6 +8,7 @@ import type { EntityView } from '../../contract/view.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import { onRelief, reliefAt, type Relief } from '../../core/view/dayRelief.ts'
 import { reliefMesh } from './dayRelief.ts'
+import { oldCable } from './oldCable.ts'
 import type { GroundOf } from '../../core/areas/relief.ts'
 import type { GroundAnswer, GroundAsk } from './dayGround.worker.ts'
 
@@ -37,7 +38,8 @@ const newWorker = (): Worker => new Worker(new URL('./dayGround.worker.ts', impo
 type Made = DayGround & { dispose(): void }
 /** What is drawn of a ground, where it has been worked out already. */
 export function made(relief: Relief): Made {
-  const group = reliefMesh(relief), laid = new WeakMap<readonly EntityView[], readonly EntityView[]>()
+  const group = reliefMesh(relief), old = relief.cable && oldCable(relief.cable, (x, z) => reliefAt(relief, x, z)), laid = new WeakMap<readonly EntityView[], readonly EntityView[]>()
+  if (old) group.add(old)
   return {
     group,
     on(views) {
@@ -49,6 +51,7 @@ export function made(relief: Relief): Made {
     dispose() {
       group.removeFromParent()
       group.geometry.dispose()
+      old?.geometry.dispose()
     },
   }
 }

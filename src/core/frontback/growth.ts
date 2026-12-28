@@ -1,11 +1,11 @@
 /**
- * What grows and lies on ground nobody has built on: a clump of ferns, rocks or a fallen trunk in the middle of one open
- * square in a few, by the map's seed and the shape of its land alone. The day draws these (assets/looks/brochure/assets/growth.clump.ts)
+ * What grows and lies on ground nobody has built on: a thicket, a group of boulders or a great fallen trunk in the middle of one open
+ * square in six or seven, by the map's seed and the shape of its land alone. The day draws these (assets/looks/brochure/assets/growth.clump.ts)
  * and the night has these and no others to hide behind (land/lay.ts), so what he creeps into at night is what he saw from above.
  * Whatever is built on a square takes its clump away, by day and by night.
  */
 import type { Growth } from '../../contract/park.ts'
-import { CLUMPS, GROWTH, type ClumpPart } from '../data/growth.ts'
+import { CLUMPS, GROWTH, LOOKS, type ClumpPart, type GrowthKind } from '../data/growth.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { cos, sin } from '../geom/exactMath.ts'
 import { hash, noise } from '../land/ground.ts'
@@ -23,14 +23,33 @@ function wildOf({ terrain, mapSeed }: Pick<Ground, 'terrain' | 'mapSeed'>): read
   // Two areas of one island have one seed: the land itself tells them apart.
   let salt = mapSeed | 0
   for (let c = 0; c < N; c++) if (terrain[c] !== 'open') salt = Math.imul(salt ^ (c + 1), 0x01000193)
-  const all: Growth[] = [], { every, gather, stray } = GROWTH
-  for (let c = 0; c < N; c++) {
-    if (terrain[c] !== 'open') continue
-    const [x, y] = [xOf(c), yOf(c)], roll = (k: number): number => hash(salt + k, c)
-    // It gathers: here a few squares of it together, there a clearing.
-    if (roll(1) > every * (1 - gather + 2 * gather * noise((x + (salt & 255)) / 3.1, (y + ((salt >> 8) & 255)) / 3.1))) continue
-    all.push({ cell: c, at: { x: (x + 0.5) * M + stray * (2 * roll(2) - 1), z: (y + 0.5) * M + stray * (2 * roll(3) - 1) }, yaw: roll(4) * 6.283, look: Math.floor(roll(5) * CLUMPS.length) })
+  const { every, gather, second, stray, about, ridge, wet, plain } = GROWTH, begun = new Map<number, GrowthKind>(), roll = (k: number, c: number): number => hash(salt + k, c)
+  const kindAt = (c: number): GrowthKind => {
+    const weight = { rock: 0.2, thicket: 0.2, wood: plain }, [x, y] = [xOf(c), yOf(c)]
+    for (let j = Math.max(0, y - about); j <= Math.min(H - 1, y + about); j++) for (let i = Math.max(0, x - about); i <= Math.min(W - 1, x + about); i++) {
+      const t = terrain[j * W + i], near = 1 / Math.max(1, Math.abs(i - x) + Math.abs(j - y) - 1)
+      if (t === 'ridge') weight.rock += ridge * near
+      if (t === 'water' || t === 'forest') weight.thicket += wet * near
+    }
+    let left = roll(6, c) * (weight.rock + weight.thicket + weight.wood)
+    for (const k of ['rock', 'thicket'] as const) if ((left -= weight[k]) < 0) return k
+    return 'wood'
   }
+  for (let c = 0; c < N; c++) {
+    if (terrain[c] !== 'open' || begun.has(c)) continue
+    const [x, y] = [xOf(c), yOf(c)]
+    // It gathers: here some of it, there a long stretch with nothing.
+    if (roll(1, c) > every * (1 - gather + 2 * gather * noise((x + (salt & 255)) / 4.3, (y + ((salt >> 8) & 255)) / 4.3))) continue
+    const kind = kindAt(c)
+    begun.set(c, kind)
+    // And now and then a second one beside it, of its own kind, to go to from the first.
+    const beside = x + 1 < W && roll(7, c) < 0.5 ? c + 1 : y + 1 < H ? c + W : c
+    if (roll(8, c) < second && beside !== c && terrain[beside] === 'open') begun.set(beside, kind)
+  }
+  const all = [...begun].sort((a, b) => a[0] - b[0]).map(([c, kind]): Growth => {
+    const of = LOOKS[kind]
+    return { cell: c, at: { x: (xOf(c) + 0.5) * M + stray * (2 * roll(2, c) - 1), z: (yOf(c) + 0.5) * M + stray * (2 * roll(3, c) - 1) }, yaw: roll(4, c) * 6.283, look: of[Math.floor(roll(5, c) * of.length)]! }
+  })
   wild.set(terrain, { seed: mapSeed, all })
   return all
 }
