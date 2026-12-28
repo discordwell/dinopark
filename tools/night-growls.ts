@@ -1,4 +1,4 @@
-// Usage: node tools/night-growls.ts [--places compact,sprawling,exposed,thin,rich,fenced] [--who firstTimer,skilled]
+// Usage: node tools/night-growls.ts [--places compact,sprawling,exposed] [--who firstTimer,skilled]
 //          [--seeds 1-10] [--batch 1-8] [--rows] [--check] [--flare off|draw|hold] [--way map]
 // R177 (2), R182 (1), 08 section 10.1 (rules 2, 5, 6 and 7): every bite of a night (a hit that lands on the player or on
 // a man: a hurt, a man's scene, a death), and for each: did its striker growl first (the rules' `tell` event, the growl
@@ -315,7 +315,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const i = args.indexOf(name)
     return i >= 0 ? (args[i + 1] ?? or) : or
   }
-  const places = (flag('--places', 'compact,sprawling,exposed,thin,rich,fenced') as string).split(',').filter((x) => x !== '' && x !== 'none') as ReferenceParkName[]
+  const places = (flag('--places', 'compact,sprawling,exposed') as string).split(',').filter((x) => x !== '' && x !== 'none') as ReferenceParkName[]
   const whos = (flag('--who', 'firstTimer,skilled') as string).split(',') as BreachProfile[]
   const [s0, s1] = (flag('--seeds', '1-10') as string).split('-').map(Number) as [number, number]
   const batch = flag('--batch', null)

@@ -255,12 +255,12 @@ export const CARD_WORDS = {
   towerShares: (pen: string): string => `It shares two animals with ${pen}’s tower, which loses a quarter.`,
   towerDoes: (guests: number): string => (guests > 0 ? `${guests} more guests a month, who see them all at once.` : 'No more guests for it.'),
   crate: 'Crate it up',
-  crateDoes: 'To stand in another area.',
+  crateDoes: 'To stand in another zone.',
   /** R425: one that runs on a range, off it and into the hand. */
   home: 'Fetch it home',
   homeDoes: 'Into a pen, or onto another range.',
   /** With an electric fence round it (breeds-2: $3M gone without a word). */
-  crateFenced: 'To another area, its fence with it.',
+  crateFenced: 'To another zone, its fence with it.',
   /** R376: shade, post, rack and pool set at once, once he has furnished two rails by hand. */
   furnish: 'Furnish its rail',
   furnishDoes: (what: string, guests: number): string => `${what.charAt(0).toUpperCase()}${what.slice(1)}, as last time${guests > 0 ? `: ${guests} more guests a month` : ''}.`,

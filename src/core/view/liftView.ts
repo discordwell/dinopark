@@ -5,7 +5,7 @@
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { CableNight, ChairNight } from '../../contract/ownPark.ts'
-import type { EntityView, Glint, LampView, OpeningMoment, SoundCue } from '../../contract/view.ts'
+import type { EntityView, Glint, LampView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
 import { intoCabin, outOfCabin, type Pose } from '../breach/cabin.ts'
 import { deckGate } from '../breach/deckGate.ts'
 import { cabinNow } from '../breach/cableways.ts'
@@ -84,18 +84,37 @@ function hung(pose: Pose, sway: { readonly across: number; readonly along: numbe
   return v3(p.x, pose.y + y, p.z)
 }
 
+/** How far the strap is off the crank and its arm up: not till it hangs; from then on it is. */
+const freed = (x: ChairNight, tick: number, from: number, over: number): number => { const hangs = x.does === 'hangs' ? (tick - (x.since as number)) / TICK_HZ : x.wound !== undefined ? Infinity : 0, t = Math.max(0, Math.min(1, (hangs - from) / over)); return t * t * (3 - 2 * t) }
+/** How the crank and the brake's lever stand turned, radians about their axles. */
+const crankTurn = (x: ChairNight, tick: number): number => FOLDED * (1 - freed(x, tick, CHAIR.strap, 0.5)) + (x.wound ?? 0) * CRANK_TURNS * 2 * Math.PI
+const brakeTurn = (x: ChairNight): number => BRAKE.on + (BRAKE.off - BRAKE.on) * (x.does === 'stands' ? Math.min(1, (x.pull ?? 0) / CHAIR.pull) : x.does === 'goes' ? 1 : 0)
+/** How far out from its axle the crank's grip is, and how far that stands in to him; and how long the brake's lever is (assets/looks/brochure/lift/seam.ts). */
+const GRIPS = { crank: 0.3, in: 0.15, brake: 0.62 } as const
+
+/**
+ * Where the grip of its crank or its brake is drawn now, and the line it lies along, a unit long. The coordinating session, 2026-12-27: his hand holds what it works: it had turned in the air over the crank's axle while the crank
+ * went round beside it, and pulled a hand's breadth off the lever.
+ */
+export function liftGrip(level: BreachLevel, b: BreachState, part: 'crank' | 'brake'): { readonly at: Vec3; readonly line: Vec3 } | null {
+  const now = liftNow(level, b), x = now?.n.chair
+  if (now === null || x === undefined) return null
+  const { c, n } = now, pose = cabinNow(c, n, n.cabin), sway = swayOf(liftClip(n).clip, liftClock(n, b.tick)), hand = HANDS[part]
+  const crank = part === 'crank', turn = crank ? crankTurn(x, b.tick) : brakeTurn(x), foot = hung(pose, sway, hand.x, hand.y - (crank ? 0 : BRAKE.axle), hand.z), f = pose.facing + (crank ? Math.PI : 0), [s, k] = [exact.sin(f), exact.cos(f)]
+  // In the handle's own frame, as the picture turns it (assets/looks/brochure/lift/index.ts).
+  const [px, py, pz] = crank ? [GRIPS.crank * exact.cos(turn), -GRIPS.crank * exact.sin(turn), -GRIPS.in] : [0, GRIPS.brake * exact.cos(turn), GRIPS.brake * exact.sin(turn)]
+  return { at: v3(foot.x + px * k + pz * s, foot.y + py, foot.z - px * s + pz * k), line: crank ? v3(s, 0, k) : v3(k, 0, -s) }
+}
+
 /** What of it moves: its fittings, the lever and the crank as his hand has them, the head on its front. */
 export function liftEntities(level: BreachLevel, b: BreachState, heads: number): EntityView[] {
   const now = liftNow(level, b)
   if (now === null) return []
   const { c, n, line } = now, x = n.chair!, pose = cabinNow(c, n, n.cabin), { clip } = liftClip(n), clipTime = liftClock(n, b.tick), sway = swayOf(clip, clipTime)
-  // How far the strap is off and its arm up: not till it hangs; from then on it is.
-  const hangs = x.does === 'hangs' ? (b.tick - x.since) / TICK_HZ : x.wound !== undefined ? Infinity : 0, share = (from: number, over: number): number => { const t = Math.max(0, Math.min(1, (hangs - from) / over)); return t * t * (3 - 2 * t) }
-  const strap = share(CHAIR.strap - 0.4, 0.4), free = share(CHAIR.strap, 0.5)
-  const pull = x.does === 'stands' ? Math.min(1, (x.pull ?? 0) / CHAIR.pull) : x.does === 'goes' ? 1 : 0, out = [
+  const strap = freed(x, b.tick, CHAIR.strap - 0.4, 0.4), out = [
     entity(`own:works:${line}`, 'line.works', v3(pose.x, pose.y, pose.z), { facing: pose.facing, variant: x.lit ? 1 : 0, clip, clipTime }),
-    entity(`own:brakeLever:${line}`, 'line.handle', hung(pose, sway, HANDS.brake.x, HANDS.brake.y - BRAKE.axle, HANDS.brake.z), { facing: pose.facing, variant: 0, clip: 'hold', clipTime: BRAKE.on + (BRAKE.off - BRAKE.on) * pull }),
-    entity(`own:crank:${line}`, 'line.handle', hung(pose, sway, HANDS.crank.x, HANDS.crank.y, HANDS.crank.z), { facing: pose.facing + Math.PI, variant: 1, clip: 'hold', clipTime: FOLDED * (1 - free) + (x.wound ?? 0) * CRANK_TURNS * 2 * Math.PI }),
+    entity(`own:brakeLever:${line}`, 'line.handle', hung(pose, sway, HANDS.brake.x, HANDS.brake.y - BRAKE.axle, HANDS.brake.z), { facing: pose.facing, variant: 0, clip: 'hold', clipTime: brakeTurn(x) }),
+    entity(`own:crank:${line}`, 'line.handle', hung(pose, sway, HANDS.crank.x, HANDS.crank.y, HANDS.crank.z), { facing: pose.facing + Math.PI, variant: 1, clip: 'hold', clipTime: crankTurn(x, b.tick) }),
     // 629 (playtest day-6: the crank "looks like the thing to use and gives no sign that it is not its turn"): till it hangs its arm is folded down and strapped; then the strap falls open and it comes up.
     entity(`own:strap:${line}`, 'line.handle', hung(pose, sway, HANDS.crank.x, HANDS.crank.y, HANDS.crank.z), { facing: pose.facing + Math.PI, variant: 2, clip: 'hold', clipTime: strap }),
   ]

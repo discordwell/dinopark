@@ -40,3 +40,8 @@ export function across(level: BreachLevel, a: Pick<Actor, 'kind' | 'at' | 'feet'
     c.blocksMove && c.lets === undefined && !isBore(c) && (edges || !isEdge(c)) && (c.band === undefined || (c.band.from < feet + high && c.band.to > feet + low)))
   return hit === null || long - hit.distance < 1e-6 ? null : { past: long - hit.distance, by: hit.id }
 }
+/** How much of its nose or its tail lies in a cut's wall that rises beside it, metres; 0 where none does, or where something else stands before that. */
+export function edgeAcross(level: BreachLevel, a: Pick<Actor, 'kind' | 'at' | 'feet'>, facing: number, way: 1 | -1): number {
+  const hit = across(level, a, facing, way, true)
+  return hit !== null && hit.by.startsWith('edge:') ? hit.past : 0
+}

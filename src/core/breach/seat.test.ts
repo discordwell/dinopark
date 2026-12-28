@@ -131,7 +131,8 @@ test('home, whoever has come up to look for him does not find him while he sits 
   const still = goes(home, 10 * TICK_HZ)
   expect(near(still), 'it is there all the while').toBeLessThan(7)
   expect([up(still)?.does, up(still)?.stir ?? 0, eventsOf(still, 'hurt').length]).toEqual(['open', 0, 0])
-  expect(eventsOf(goes(goes(home, 2 * TICK_HZ), 9 * TICK_HZ, { yawDelta: 0.12 }), 'hurt').length).toBeGreaterThan(0)
+  // Twelve seconds, not nine (2026-12-28): four of them on that platform no longer stand in one another, and the first spring may not come off; it bit at 8.6 and now bites at 10.1.
+  expect(eventsOf(goes(goes(home, 2 * TICK_HZ), 12 * TICK_HZ, { yawDelta: 0.12 }), 'hurt').length).toBeGreaterThan(0)
 }, 400_000)
 
 test('from the head of its largest fall he has seen who walks the land and what the huts have left, and his pen has it on the paper; and the second time tonight nobody comes in with him', () => {
