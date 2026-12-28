@@ -41,8 +41,8 @@ export const BAR_CSS = `
 .b .way{display:inline-block;width:9px;height:9px;flex:none}.b .way.up{color:var(--b-up)}.b .way.down{color:var(--b-down)}.b .on .way{color:inherit}
 .b .low{color:var(--b-down)}
 /* The owner's own lines: beside his head, as wide as they need, over the bar. */
-.b-told{position:absolute;bottom:${BAR_HIGH + 10}px;z-index:3;display:flex;align-items:center;gap:12px;box-sizing:border-box;max-width:min(560px,calc(100% - 16px));padding:10px 16px 10px 12px;background:var(--b-paper);color:var(--b-ink);border-radius:var(--b-round);box-shadow:var(--b-shade);cursor:pointer;pointer-events:auto!important;animation:b-says var(--b-comes)}
-.b-told[hidden]{display:none}.b-told .face{flex:none;width:52px;height:52px;border-radius:50%;overflow:hidden;background:var(--b-face)}.b-told .face svg{width:100%;height:100%;display:block}.b-told p{margin:0;font-size:var(--b-large);line-height:1.4}
+.b-owner{position:absolute;bottom:${BAR_HIGH + 10}px;z-index:3;display:flex;align-items:center;gap:12px;box-sizing:border-box;max-width:min(560px,calc(100% - 16px));padding:10px 16px 10px 12px;background:var(--b-paper);color:var(--b-ink);border-radius:var(--b-round);box-shadow:var(--b-shade);cursor:pointer;pointer-events:auto!important;animation:b-says var(--b-comes)}
+.b-owner[hidden]{display:none}.b-owner .face{flex:none;width:52px;height:52px;border-radius:50%;overflow:hidden;background:var(--b-face)}.b-owner .face svg{width:100%;height:100%;display:block}.b-owner p{margin:0;font-size:var(--b-large);line-height:1.4}
 .b-win .why{margin:-3px 0 4px;padding:0 12px;color:var(--b-dim)}
 .b-news{flex:1;min-width:0;display:flex;align-items:center;padding:0 12px 0 16px;overflow:hidden}
 .b-news button{background:none;display:flex;align-items:center;gap:9px;min-width:0;max-width:100%;cursor:default;animation:b-says var(--b-comes)}.b-news.alarm button{animation:none}

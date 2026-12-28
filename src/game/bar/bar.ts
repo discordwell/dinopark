@@ -100,7 +100,7 @@ function createPage(overlay: HTMLElement): BarPage {
   root.append(hours)
   const news = el('b-news')
   /** The owner's own lines (core/data/advisor.ts OWNER_LINES), said whole over the bar and not in its news, where the first of them stood as half a sentence (the coordinator, 2026-12-28). */
-  const told = el('b-told')
+  const told = el('b-owner')
   told.hidden = true
   root.append(told)
   news.setAttribute('role', 'status')
