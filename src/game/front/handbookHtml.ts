@@ -5,7 +5,7 @@ import { esc } from '../builder/panels.ts'
 /** The picture of an animal by its name in the text, or null for a word that is none. */
 export type Pictures = (name: string) => string | null
 
-const inline = (text: string): string => esc(text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[(.+?)\]\(#([\w-]+)\)/g, '<a href="#" data-article="$2">$1</a>').replace(/★+/g, '<span class="st">$&</span>')
+const inline = (text: string): string => esc(text).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\[(.+?)\]\(#([\w-]+)\)/g, '<a href="#" data-article="$2">$1</a>').replace(/★+/g, '<span class="st">$&</span>')
 const cells = (row: string): readonly string[] => row.slice(1, -1).split('|').map((c) => c.trim())
 /** A column whose every cell is a number, or says that there is none. */
 const NUMBER = /^(?:[+−$]?[\d.,½]+[%KM]?|for good|never|)$/

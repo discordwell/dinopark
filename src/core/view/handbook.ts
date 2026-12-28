@@ -76,7 +76,7 @@ export const HANDBOOK = [
       `The second animal of a kind brings ${share(NOVELTY[1])} as many guests, every later one ${share(NOVELTY[2])}. [Breeds and rare looks](#traits) are exceptions.`,
       `A new pen brings all its guests after ${share(RUN_DRAW.rises)} of a month.`,
       `If guests do not get to see the animal they came for, it brings fewer, down to ${percent(RUN_DRAW.least)}.`,
-      '**Park rating**: of 100 guests, how many saw the animal they came for.')),
+      '*Park rating*: of 100 guests, how many saw the animal they came for.')),
 
   article('how-far-guests-walk', 'How far guests walk',
     `Everybody can walk to a pen ${farthest((x) => x === 1)} squares from the entrance, half of the guests to one at ${halfWalk} squares, nobody beyond ${farthest((x) => x > 0)}. On the island they start at the nearest hotel door or the zone's entrance.`,
@@ -119,7 +119,7 @@ export const HANDBOOK = [
       `On the island, short by less than ${percent(LATE.near)}: ${LATE.days} more months, for ${percent(LATE.share)}.`)),
 
   article('when-animals-escape', 'When animals escape',
-    `**Threat** shows how near the next escape is. A wire fence holds an animal for so many months, an electric fence ${times(UNREST.height.electric / UNREST.height.wire)} as long:`,
+    `*Threat* shows how near the next escape is. A wire fence holds an animal for so many months, an electric fence ${times(UNREST.height.electric / UNREST.height.wire)} as long:`,
     table(['Animal', 'Fed', 'Hungry', 'Disturbed by a ride'], heldRow('gallimimus', 'triceratops'), heldRow('stegosaurus'), heldRow('diplodocus'), heldRow('dilophosaurus'), heldRow('velociraptor'), heldRow('tyrannosaurus')),
     points(
       '[Coasters](#coasters) disturb most animals that react to them, glass tunnels those inside. A tunnel is as strong as the fence.',
@@ -135,7 +135,7 @@ export const HANDBOOK = [
       [kinds('diplodocus'), 'people', ...shots('diplodocus')],
       [kinds('gallimimus'), 'the exit, then it is missing', ...shots('gallimimus')]),
     points(
-      `**Stun** reaches ${GUNS.stun.metres} m, and the animal sleeps ${andHalf(GUNS.takes)} seconds after the last shot. **Lethal** reaches ${GUNS.lethal.metres} m.`,
+      `*Stun* reaches ${GUNS.stun.metres} m, and the animal sleeps ${andHalf(GUNS.takes)} seconds after the last shot. *Lethal* reaches ${GUNS.lethal.metres} m.`,
       'Plant-eaters harm nobody until a crowd, a truck or shots frighten them. Calm ones follow the keepers home.',
       `Guards come from the ${TEAM.most} nearest security stations, in the zoo from the lab.`,
       `Predators go home after ${HUNT.bores} seconds with nobody in reach or ${HUNT.enough} people killed, a tyrannosaurus after ${TYRANT.enough}; all animals after ${LASTS.most / 60} minutes.`)),
@@ -145,30 +145,30 @@ export const HANDBOOK = [
     `Each guest killed keeps others away, at most ${percent(WEIGHT.most)}:`,
     table(['', 'First', 'Each further', 'Gone after'],
       faultRow('Guards could have shot the animal in time', WEIGHT.hard), faultRow('Guards were too late or too few', WEIGHT.moderate), faultRow('No guards could have been in time', WEIGHT.little)),
-    `A **Maneater** has killed somebody. It grows restless ${times(UNREST.maneater)} as fast, but ${percent(MANEATER.thrill.more)} more guests come and pay ${times(MANEATER.thrill.pays)} the price for it. After killing in ${inWords(MANEATER.putDownAfter)} escapes it is put down.`,
+    `A *Maneater* has killed somebody. It grows restless ${times(UNREST.maneater)} as fast, but ${percent(MANEATER.thrill.more)} more guests come and pay ${times(MANEATER.thrill.pays)} the price for it. After killing in ${inWords(MANEATER.putDownAfter)} escapes it is put down.`,
     `In the zoo a missing animal is gone for good. On the island it is seen after ${LOST.seenAfter.join(' or ')} months; once caught it goes back to its pen, or into a crate.`),
 
   article('gondolas', 'Gondolas',
-    `Each point of **View** brings ${LINE_DRAW.aPoint} guests a month.`,
+    `Each point of *View* brings ${LINE_DRAW.aPoint} guests a month.`,
     table(['In sight', 'From a low cable', 'From a high one'],
       ['Animal', SEES.animal.close, SEES.animal.far], ['Herd in a [field](#fields)', ROAMS.herd.close, ROAMS.herd.far], ['Predators in a field', ROAMS.pack.close, ROAMS.pack.far], ['Pteranodons', ROAMS.flock.close, ROAMS.flock.far]),
     points(
       `Low cables see animals ${RIDE_SEES.live.near} squares to each side, high ones ${RIDE_SEES.live.far}.`,
       `The second animal of a kind counts ${share(RIDE_SEES.again[1])}, later ones ${share(RIDE_SEES.again[2])}.`,
       `A staff building in sight costs ${RIDE_SEES.works.house}, a square of staff path ${RIDE_SEES.works.lane}.`),
-    `**Thrill**: low over a tyrannosaurus +${OVER.over.largeHunter}, another predator +${OVER.over.hunter}, a large plant-eater +${OVER.over.large}; ${OVER.longFrom} squares of cable between high pylons +${OVER.long}; drop to a low pylon +${OVER.fall}; open chairs +${OVER.cabin.chair}, glass floors +${OVER.cabin.glass}.`,
+    `*Thrill*: low over a tyrannosaurus +${OVER.over.largeHunter}, another predator +${OVER.over.hunter}, a large plant-eater +${OVER.over.large}; ${OVER.longFrom} squares of cable between high pylons +${OVER.long}; drop to a low pylon +${OVER.fall}; open chairs +${OVER.cabin.chair}, glass floors +${OVER.cabin.glass}.`,
     `A free ride brings ${percent(LINE_DRAW.free - 1)} more guests, one at half its worth ${percent(LINE_DRAW.good - 1)} more, one at twice its worth none.`),
 
   article('coasters', 'Coasters',
-    `Each point of **Thrill** brings ${COASTER_DRAW.thrill} guests a month, each point of View ${COASTER_DRAW.view}.`,
+    `Each point of *Thrill* brings ${COASTER_DRAW.thrill} guests a month, each point of View ${COASTER_DRAW.view}.`,
     `The longest drop gives ${r1(best.best * 10)} for every 10 m, other drops ${r1(best.other * 10)}, speed ${r1((best.speed * 10) / 3.6)} for every 10 km/h above ${Math.round(best.speedFrom * 3.6)}, rises that lift riders off their seats up to ${best.lifts[0]}, fast curves ${r1(best.pressed)}.`,
-    `Animals react to a track within ${COASTER_ANSWER.near} square of their fence. In a **glass tunnel** they come to the glass.`,
+    `Animals react to a track within ${COASTER_ANSWER.near} square of their fence. In a *glass tunnel* they come to the glass.`,
     table(['Animal', 'Thrill up to', 'In a tunnel', 'Trains a month it bears'], ...(['velociraptor', 'tyrannosaurus', 'pteranodon', 'dilophosaurus', 'gallimimus', 'triceratops', 'diplodocus', 'stegosaurus'] as const)
       .map((s) => [kinds(s), r1(COASTER_ANSWERS[s].worth + COASTER_ANSWERS[s].aSquare * COASTER_ANSWERS[s].squares), GLASS_ANSWERS[s].worth, Math.round(GLASS_ANSWERS[s].bears)])),
     points(
       'Animals that run or fly along give more the longer they keep up; a train that is too fast outruns them.',
       'Triceratops and stegosaurus react beside their pen, not under the track. Hungry animals never do.',
-      `The second animal of a kind counts ${share(COASTER_ANSWER.again)}, the third ${share(COASTER_ANSWER.again ** 2)}.`,
+      `The second animal of a kind counts ${share(COASTER_ANSWER.again)}, the third ${share(COASTER_ANSWER.again * COASTER_ANSWER.again)}.`,
       `With too many trains (or ${Math.round(1 / GLASS_TIRES.cabin)} times as many cabins) an animal tires of a tunnel, turns its back and gives less Thrill. It recovers when fewer run, ${times(GLASS_TIRES.blinds / GLASS_TIRES.rests)} as fast behind closed blinds. Blinds open again at the end of the month.`)),
 
   article('the-zoos-last-year', "The zoo's last year",
@@ -182,8 +182,8 @@ export const HANDBOOK = [
   article('guests-on-the-island', 'Guests on the island',
     `The smallest of three numbers counts: guests who want to come, rooms, plane seats. One guest here stands for ${PEN.per} of the zoo's: divide the guests above by ${PEN.per}.`,
     points(
-      `**Variety**: a kind of animal brings ${percent(SEEN_BEFORE[1])} of its guests in the second zone that shows it, ${percent(SEEN_BEFORE[2])} in the third, ${percent(SEEN_BEFORE[3])} in later ones.`,
-      `**Distance**: ${percent(ROAD.share[1])} come if their hotel is in another zone up to 1 plot away, ${percent(ROAD.share[2])} at 2 or 3 plots, ${percent(ROAD.share[3])} at 4 or 5, ${percent(ROAD.share[4])} beyond. A popular ride wins back up to ${share(RIDES_GIVE.knownMost)} of the rest.`,
+      `*Variety*: a kind of animal brings ${percent(SEEN_BEFORE[1])} of its guests in the second zone that shows it, ${percent(SEEN_BEFORE[2])} in the third, ${percent(SEEN_BEFORE[3])} in later ones.`,
+      `*Distance*: ${percent(ROAD.share[1])} come if their hotel is in another zone up to 1 plot away, ${percent(ROAD.share[2])} at 2 or 3 plots, ${percent(ROAD.share[3])} at 4 or 5, ${percent(ROAD.share[4])} beyond. A popular ride wins back up to ${share(RIDES_GIVE.knownMost)} of the rest.`,
       'A hotel manager who looks after rooms and planes buys larger planes with your money. You can change this under Buildings.')),
 
   article('safety-of-a-zone', 'Safety of a zone',
@@ -213,7 +213,7 @@ export const HANDBOOK = [
       'A herd stops breeding when the field is full. Half of the hungry predators starve each month.',
       `By jeep ${percent(RANGE.drive)} of these guests come to a field of ${RANGE.roomCells} squares, fewer to a smaller one, along the path ${percent(RANGE.look)}. Only ${RANGE.countMost} animals of a kind count.`,
       'A herd takes its looks and traits from the last two named animals of its kind that you released.',
-      `**Hunters** shoot predators down to the number you keep, ${RANGE.huntersMost} a month at most. A field without jeeps beside it sends over the predators above its own limit.`)),
+      `*Hunters* shoot predators down to the number you keep, ${RANGE.huntersMost} a month at most. A field without jeeps beside it sends over the predators above its own limit.`)),
 
   article('riding-trails', 'Riding trails',
     `A trail of ${RIDE.full} squares brings ${RIDE.base} riders a month and ${RIDE.sight} more for each different sight, up to ${RIDE.sightsMost}: animals, a herd or water within ${RIDE.sightCells} squares, woods and rocks right beside it. Each crossing with a path costs ${percent(RIDE.crossing)}.`,
@@ -231,7 +231,7 @@ export const HANDBOOK = [
       `A baby brings ${percent(HATCHERY.draw)} of a grown animal's guests, ${percent(HATCHERY.calls - 1)} more while a grown one of its kind sees the nursery from its pen.`,
       `The second of a breeding pair brings ${share(HATCHERY.couple)} of the first one's guests.`,
       `Grown-up babies sell for ${share(HATCHERY.sellShare.grazer)} their price, predators for ${percent(HATCHERY.sellShare.hunter)}, and ${share(1 - HATCHERY.sellLess)} less for each of the kind sold in the last ${HATCHERY.sellDays} months.`,
-      '**Spare animals**: grown-up babies with no name or paint of yours that fit no order, design or breed.')),
+      '*Spare animals*: grown-up babies with no name or paint of yours that fit no order, design or breed.')),
 
   article('traits', 'Traits',
     table(['Full trait', 'Guests', 'Food', 'Escapes', 'Also'],
@@ -256,12 +256,12 @@ export const HANDBOOK = [
     points(
       `The lab adds a trait to an egg, which then takes a month longer. A trait its kind never has costs ${millions(LAB.borrowM)} instead of ${millions(LAB.writeM)}. All but colors need a DNA sample, left by a baby that grows up with the full trait.`,
       `The dealer's animals change every ${MARKET.days} months, with random traits. For a fee he finds one with a trait its kind can have; it stays until you buy it.`,
-      `**Orders** pay the animal's price and up to ${millions(BOARD.paysM[0])} for one trait, ${millions(BOARD.paysM[1])} for two, ${millions(BOARD.paysM[2])} for three, for predators ${percent(BOARD.hunter - 1)} more. Weak traits pay half. Animals you named, painted, designed or have a statue of are never offered.`)),
+      `*Orders* pay the animal's price and up to ${millions(BOARD.paysM[0])} for one trait, ${millions(BOARD.paysM[1])} for two, ${millions(BOARD.paysM[2])} for three, for predators ${percent(BOARD.hunter - 1)} more. Weak traits pay half. Animals you named, painted, designed or have a statue of are never offered.`)),
 
   article('money-on-the-island', 'Money on the island',
     points(
-      `**Lease**: ${millions(HOLD.leaseM)} a month, ${percent(HOLD.leaseShare)} of monthly income between ${millions(HOLD.clearM)} and ${millions(HOLD.richM)}, ${percent(HOLD.richShare)} of all above. None once you own the town.`,
-      `**Prices**: each animal of a kind you have adds ${percent(DEARER.animal)} to the price of the next, each resort ${millions(DEARER.resortM)}, each plot ${percent(LAND_M.more)}. An empty plot sells for ${share(LAND_M.back)}.`)),
+      `*Lease*: ${millions(HOLD.leaseM)} a month, ${percent(HOLD.leaseShare)} of monthly income between ${millions(HOLD.clearM)} and ${millions(HOLD.richM)}, ${percent(HOLD.richShare)} of all above. None once you own the town.`,
+      `*Prices*: each animal of a kind you have adds ${percent(DEARER.animal)} to the price of the next, each resort ${millions(DEARER.resortM)}, each plot ${percent(LAND_M.more)}. An empty plot sells for ${share(LAND_M.back)}.`)),
 ] as const
 
 export type ArticleId = (typeof HANDBOOK)[number]['id']

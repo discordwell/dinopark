@@ -6,7 +6,7 @@ import { articleHtml, begins, found, plainText } from './handbookHtml.ts'
 const titles = (asked: string): readonly string[] => found(DAY_PART.articles, asked).map((a) => a.title)
 
 describe('an article of the handbook', () => {
-  const one = article('x', 'Tom & Sue', 'A **bold** word and [a way](#there).', table(['Animal', 'Shots'], ['Velociraptor, dilophosaurus', 2], ['★★', 'never']), points('one', 'two < three'))
+  const one = article('x', 'Tom & Sue', 'A *bold* word and [a way](#there).', table(['Animal', 'Shots'], ['Velociraptor, dilophosaurus', 2], ['★★', 'never']), points('one', 'two < three'))
   it('is drawn from its marks, and nothing in it is mark-up of its own', () => {
     const html = articleHtml(one, (name) => (name === 'velociraptor' || name === 'dilophosaurus' ? `<svg id="${name}"></svg>` : null))
     expect(html).toContain('<h2>Tom &amp; Sue</h2><p>A <b>bold</b> word and <a href="#" data-article="there">a way</a>.</p>')
@@ -15,7 +15,7 @@ describe('an article of the handbook', () => {
     expect(html).toContain('<ul><li>one</li><li>two &lt; three</li></ul>')
   })
   it('leaves no mark standing in any of them', () => {
-    for (const a of DAY_PART.articles) expect(articleHtml(a).replace(/<[^>]*>/g, ' '), a.title).not.toMatch(/\*\*|\]\(|\|/)
+    for (const a of DAY_PART.articles) expect(articleHtml(a).replace(/<[^>]*>/g, ' '), a.title).not.toMatch(/\*|\]\(|\|/)
   })
 })
 
@@ -37,5 +37,5 @@ describe('the search in the handbook', () => {
     expect(titles('(.*')).toHaveLength(DAY_PART.articles.length)
     expect(titles('a+b)')).toBeInstanceOf(Array)
   })
-  it('does not find what is only a mark', () => { expect(plainText('| a | [b c](#traits) |\n- **d**')).toBe('a b c d') })
+  it('does not find what is only a mark', () => { expect(plainText('| a | [b c](#traits) |\n- *d*')).toBe('a b c d') })
 })

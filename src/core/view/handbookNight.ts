@@ -46,7 +46,7 @@ const NIGHT = [
       'Predators with a pen or a name were only stunned. Others you shot are dead, and so are the guards you lost.')),
 
   article('walking-in-your-park', 'Walking in your park',
-    `Only at night with **predators loose** can you be hurt. You have ${REVOLVER.chambers} rounds, and the second bite brings you back. The island loses nothing.`),
+    `Only at night with *predators loose* can you be hurt. You have ${REVOLVER.chambers} rounds, and the second bite brings you back. The island loses nothing.`),
 ] as const
 
 export const NIGHT_PART = { title: 'The night', articles: NIGHT } as const

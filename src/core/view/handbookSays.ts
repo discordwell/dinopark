@@ -1,6 +1,6 @@
 /**
  * What the handbook is written with (handbook.ts, handbookNight.ts): its articles, and how a number of the game's tables is said in one. An article's text has a line for a paragraph,
- * `- ` before a point, `| a | b |` for the row of a table (the first one is its head), `**word**` for the word somebody looks for, and `[words](#article)` for the way to another article.
+ * `- ` before a point, `| a | b |` for the row of a table (the first one is its head), `*word*` for the word somebody looks for, and `[words](#article)` for the way to another article.
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { animalName } from './fbWords.ts'
