@@ -265,6 +265,8 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
         rises.place(shown, instance, now, false, PROWL_LOOK.easesSeconds)
         // As any other: not through your eye, whatever it is about (two-2, 043 and 1626).
         giveGround(e, instance, eye)
+        // Shot as it goes about its night, it falls as any other does.
+        hits.stood(e, instance, now)
         const at = instance.root
         drawn.set(e.key, { x: at.position.x, y: at.position.y, z: at.position.z, yaw: at.rotation.y })
         if (looking.has(e.key)) {
@@ -314,7 +316,8 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
         // again (lane/actors round two); one first seen already lying stays where the rules lay it.
         let fell = fallen.get(e.key)
         if (fell === undefined) fallen.set(e.key, (fell = facing && e.clipTime < instance.clipLength('death') ? gap : Infinity))
-        if (fell < Infinity) approachFace(instance, e.asset, fell)
+        // One laid where there is room for it is not in his face either.
+        if (fell < Infinity && e.tilt === undefined) approachFace(instance, e.asset, fell)
       } else {
         // Alive again (a reload went back past its death): its next fall is a new one.
         fallen.delete(e.key)
@@ -1061,17 +1064,21 @@ const easeOut = (t: number): number => 1 - (1 - t) * (1 - t)
  * down along the shot where it was standing rather than being lying flat under the hands in the next frame.
  * Round thirteen (stranger S: a triceratops shot "showed nothing"): every animal hit and still standing turns its head to
  * you. Round fourteen: a large animal or the big one recoils in Astra's `flinch` (art/answers) before it turns its head.
+ * One that the rules have laid where there is room for it (Actor.rests; its `tilt` is there) falls from where it was last seen standing to there.
  */
 export function hitRead(): {
   begin(view: FirstPersonView, now: number): void
+  /** It lives, and stands so in this frame. */
+  stood(e: EntityView, instance: AssetInstance, now: number): void
   place(e: EntityView, instance: AssetInstance, now: number): void
   flash(e: EntityView, instance: AssetInstance, now: number): void
 } {
   /** Per animal: when a round last hit it and along which line (from the eye, on the ground), and its fall. */
   const struck = new Map<string, { at: number; x: number; z: number; drawn: boolean; from: { x: number; z: number }; yaw?: number; thrown?: number; lands?: Lands }>()
-  const falls = new Map<string, { at: number; x: number; z: number; thrown?: number; lands?: Lands }>()
-  const upright = new Vector3(0, 1, 0), lies = new Quaternion(), level = new Quaternion()
-  const standing = new Map<string, number>()
+  interface Stood { readonly at: number; readonly place: Vector3; readonly turn: Quaternion }
+  const falls = new Map<string, { at: number; x: number; z: number; thrown?: number; lands?: Lands; stood: Stood }>()
+  const upright = new Vector3(0, 1, 0), lies = new Quaternion(), level = new Quaternion(), rested = new Vector3()
+  const standing = new Map<string, Stood>()
   const flashed = new WeakMap<AssetInstance, { mesh: Mesh; was: Material | Material[] }[]>()
   const material = new MeshBasicMaterial({ color: HIT_READ.colour, fog: false })
   let eye: Vec3 = { x: 0, y: 0, z: 0 }
@@ -1087,14 +1094,18 @@ export function hitRead(): {
         struck.set(key, { at: now, x: dx / d, z: dz / d, drawn: false, from: { x: a.at.x, z: a.at.z }, ...(view.thrown?.[key] === undefined ? {} : { thrown: view.thrown[key] }), ...(view.lands?.[key] === undefined ? {} : { lands: view.lands[key] }) })
       }
     },
+    stood(e, { root }, now) {
+      // As its body lies, which is not always the way it faces (Actor.lies).
+      standing.set(e.key, { at: now, place: root.position.clone(), turn: new Quaternion().setFromAxisAngle(upright, e.lies ?? root.rotation.y) })
+      falls.delete(e.key)
+    },
     place(e, instance, now) {
       const { root } = instance
       for (const { mesh, was } of flashed.get(instance) ?? []) mesh.material = was
       flashed.delete(instance)
       const hit = struck.get(e.key)
       if (e.clip !== 'death') {
-        standing.set(e.key, now)
-        falls.delete(e.key)
+        this.stood(e, instance, now)
         const into = hit ? now - hit.at : Infinity
         if (hit && hurtPack(e)) return void wounded(instance, hit, into, Math.hypot(hit.from.x - eye.x, hit.from.z - eye.z))
         // Round fourteen (art/answers, "A round lands at frame 0"): a rig with Astra's own flinch recoils over its planted
@@ -1117,11 +1128,11 @@ export function hitRead(): {
       }
       let fall = falls.get(e.key)
       const last = standing.get(e.key)
-      if (!fall && last !== undefined && now - last <= HIT_READ.aliveWithinSeconds) {
+      if (!fall && last !== undefined && now - last.at <= HIT_READ.aliveWithinSeconds) {
         const dx = e.at.x - eye.x
         const dz = e.at.z - eye.z
         const d = Math.hypot(dx, dz) || 1
-        fall = hit && now - hit.at <= HIT_READ.aliveWithinSeconds ? { at: last, x: hit.x, z: hit.z, ...(hit.thrown === undefined ? {} : { thrown: hit.thrown }), ...(hit.lands === undefined ? {} : { lands: hit.lands }) } : { at: last, x: dx / d, z: dz / d }
+        fall = hit && now - hit.at <= HIT_READ.aliveWithinSeconds ? { at: last.at, stood: last, x: hit.x, z: hit.z, ...(hit.thrown === undefined ? {} : { thrown: hit.thrown }), ...(hit.lands === undefined ? {} : { lands: hit.lands }) } : { at: last.at, stood: last, x: dx / d, z: dz / d }
         falls.set(e.key, fall)
         standing.delete(e.key)
       }
@@ -1130,6 +1141,12 @@ export function hitRead(): {
       const length = instance.clipLength('death')
       // The rules' clock runs the death clip as time remaining: its length is standing, 0 is down.
       if (share < 1 && length > 0) instance.setPose('death', length * (1 - HIT_READ.fallsFrom) * (1 - share))
+      if (e.tilt !== undefined) {
+        const { place, turn } = fall.stood
+        root.position.lerpVectors(place, rested.copy(root.position), easeOut(share))
+        root.quaternion.slerpQuaternions(turn, level.copy(root.quaternion), easeOut(share))
+        return
+      }
       // 523: and never through what stands behind it.
       const thrown = (fall.thrown ?? HIT_READ.throwMetres) * easeOut(share)
       root.position.x += fall.x * thrown

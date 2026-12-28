@@ -420,7 +420,8 @@ export const makeHorror: MakeHorror = (stage) => {
     pose(d.body, d.bones, h, e, puppet, frame, camera.position, looking.has(e.key) || (build.gentle === true && e.clip !== 'eat' && frame.position.distanceTo(camera.position) < NOTICES_METRES) || e.key === 'opening:raptor' || (e.key === 'opening:large' && e.clip === 'watch'), now, view?.prowls?.[e.key], weather.ground.height, view?.hands?.seconds)
     under.position.setFromMatrixPosition(im.multiplyMatrices(frame.matrixWorld, d.bones[BONE.pelvis]!.matrixWorld).multiply(new T.Matrix4().setPosition(d.body.bind[BONE.pelvis]!)))
     under.rotation.copy(frame.rotation)
-    if (e.clip === 'death') {
+    // One the rules have laid lies on its own ground already (Actor.rests).
+    if (e.clip === 'death' && e.tilt === undefined) {
       const by = layBy(r.position, r.position.y, under.position, weather.ground.height)
       p.set(by.x, by.y, by.z).multiplyScalar(h.follow)
       frame.position.add(p)
