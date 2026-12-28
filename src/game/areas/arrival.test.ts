@@ -6,7 +6,6 @@ import { DAY_TICKS } from '../../core/running/clock.ts'
 import { startIsle, tickIsle } from '../../core/areas/run.ts'
 import type { Isle } from '../../core/areas/state.ts'
 import { inTheWay, onlyThey, tellsMoney, tellsRooms } from './arrival.ts'
-import { cameStrip } from './isleView.ts'
 
 const landed: Isle = landIsle(3, { cashM: 90, crates: [{ species: 'triceratops', name: 'Bramble' }, { species: 'gallimimus', name: 'Robin' }] })
 const set = (isle: Isle, key: number): Isle => {
@@ -16,7 +15,6 @@ const set = (isle: Isle, key: number): Isle => {
 }
 it('is only they till the first has its place', () => {
   expect(onlyThey(landed)).toBe(true)
-  expect(cameStrip(landed)).toMatchObject({ says: '2 of yours came over with you.', byDay: null })
   expect(onlyThey(set(landed, landed.crates[0]!.key))).toBe(false)
   expect(onlyThey({ ...landed, day: 1 })).toBe(false)
   // A plant-eater let loose on a range has a place as well.

@@ -1,11 +1,11 @@
 /**
- * The page with one bar at its foot (R442) in place of the strip, the purse, the post, the open list and the one who speaks. main.ts puts it here before a game opens; with
- * `?bar=0` in the address it does not, and the panels of before are there until the last of them has been replaced (FIT 2 of home/bar), and then deleted. The zoo and the
- * island ask for theirs by their overlay, and hand it the same things as those panels: HudView each frame, notes, lines.
+ * The page with one bar at its foot (R442): what the zoo and the island hand it, and what it does for them. Each asks for the page of its overlay (bar.ts barPage) and
+ * gives it HudView each frame, letters as they come, and lines.
  */
 import type { SoundCue } from '../../contract/view.ts'
 import type { Advisor } from '../builder/advisor.ts'
 import type { Hud, HudHandlers } from '../running/hud.ts'
+import { cannot } from '../builder/no.ts'
 import type { Sign } from './look.ts'
 
 /** One thing in a tray that the bar draws itself. */
@@ -17,6 +17,8 @@ export interface BarTile {
   readonly icon: string
   /** Why it cannot be had, as attributes (builder/no.ts `cannot`, `unpaid`): it is grey, and the pointer says it. */
   readonly no?: string
+  /** What there is to say of it, on the pointer. */
+  readonly says?: string
   /** Much money: its first press asks, by these words. */
   readonly sure?: string
 }
@@ -28,6 +30,9 @@ export interface TrayPage {
   /** What the game calls its list there (`at`), where that is not `id`. */
   readonly list?: string
 }
+/** Something held of an evening. It keeps its tile once it is planned and nothing more can be chosen: grey then, and it says when it is. */
+export const eveningTile = (id: string, name: string, icon: string, e: { readonly can: boolean; readonly says: string | null } | null): readonly BarTile[] =>
+  !e || (!e.can && e.says === null) ? [] : [{ id, name, price: '', icon, ...(e.can ? (e.says === null ? {} : { says: e.says }) : { no: cannot(e.says!) }) }]
 export interface BarHandlers {
   /** What a sign has under it here and now; nothing: it is grey. */
   pages(sign: Sign): readonly TrayPage[]
@@ -72,10 +77,10 @@ export interface BarPage {
   learns(yes: boolean): void
   /** So far off that nothing is read over the ground: boards by the houses, thoughts and voices are for whoever is near. */
   far(yes: boolean): void
-  /** A card of the game's is open: the bar's own window goes. */
-  card(open: boolean): void
+  /** A card of the game's is open: the bar's own window goes, and as it opens the tray, unless he `builds` with something in his hand. */
+  card(open: boolean, builds: boolean): void
+  /** The inbox, with this letter open. */
+  reads(letter: string): void
 }
 /** Half the height of the view, metres, up to which one is near (docs/design/13-the-park-builder.md). */
 export const NEAR_HALF = 130
-export const BAR: { of: ((overlay: HTMLElement) => BarPage) | null } = { of: null }
-export const barOf = (overlay: HTMLElement): BarPage | null => BAR.of?.(overlay) ?? null

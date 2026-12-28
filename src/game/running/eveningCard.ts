@@ -3,6 +3,8 @@
  * late and which night, each a click that changes the poster at once. It draws core's view and decides nothing.
  */
 import { px, words } from '../front/words.ts'
+import { pageHigh } from '../bar/style.ts'
+import { pageFrame } from '../bar/window.ts'
 import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import type { SpeciesId } from '../../contract/park.ts'
@@ -16,7 +18,7 @@ import { createPanel, esc, money } from '../builder/panels.ts'
 const CSS = `
 .run-eve{left:50%;transform:translateX(-50%);width:520px;box-sizing:border-box;padding:10px 12px 12px;z-index:4}
 .run-eve[hidden]{display:none!important}
-.run-eve .head{display:flex;align-items:center;gap:8px;font:700 17px Georgia,serif;margin-bottom:8px}
+.run-eve .head{display:flex;align-items:center;gap:8px;font:700 17px var(--b-type);margin-bottom:8px}
 .run-eve .head span{flex:1}
 .run-eve .head button{padding:0 8px;height:26px}
 .run-eve .two{display:grid;grid-template-columns:190px 1fr;gap:14px}
@@ -28,16 +30,16 @@ const CSS = `
 .run-eve .poster b{font:800 26px/1 Georgia,serif;text-transform:uppercase;overflow-wrap:anywhere}
 .run-eve .poster i{font:italic 600 14px/1.2 Georgia,serif}
 .run-eve .poster em{margin-top:auto;font:600 12px system-ui,sans-serif;color:#cfe3ee}
-.run-eve h4{margin:0 0 4px;font:700 13px system-ui,sans-serif}
+.run-eve h4{margin:0 0 4px;font:700 13px var(--b-type)}
 .run-eve .pick{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px;max-height:128px;overflow:auto}
 .run-eve .pick button{padding:3px 8px;min-height:27px;font-size:13px}
 .run-eve .pick button.on{background:var(--gold);border-color:var(--ink)}
-.run-eve .pick button small{display:block;font-size:11px;font-weight:600;color:#45616a}
+.run-eve .pick button small{display:block;font-size:11px;font-weight:600;color:var(--b-dim)}
 .run-eve .pick button.on small{color:#123849}
-.run-eve .say{font-size:12px;line-height:1.3;color:#45616a;margin:-4px 0 9px}
+.run-eve .say{font-size:12px;line-height:1.3;color:var(--b-dim);margin:-4px 0 9px}
 .run-eve .go{width:100%;min-height:36px;font-size:15px;background:var(--gold);border-color:var(--ink)}
 .run-eve .go:disabled{background:none}
-.run-eve .unhung{margin:14px 0 0;padding:6px 9px;border:2px solid #c0341f;border-radius:7px;background:#ffe9df;color:#8d1f10;font:700 13px/1.3 system-ui,sans-serif}
+.run-eve .unhung{margin:14px 0 0;padding:6px 9px;border:2px solid #c0341f;border-radius:7px;background:#ffe9df;color:#8d1f10;font:700 13px/1.3 var(--b-type)}
 .run-eve .go.calls{box-shadow:0 0 0 3px #c0341f}
 `
 
@@ -82,6 +84,7 @@ export function createEveningCard(overlay: HTMLElement, go: (asked: EveningAsked
   })
   const { el } = panel
   el.hidden = true
+  pageFrame(el)
   return {
     el,
     toggle() { open = !open },
@@ -99,7 +102,7 @@ export function createEveningCard(overlay: HTMLElement, go: (asked: EveningAsked
       el.hidden = !shown
       if (!shown) return
       el.style.top = px(top)
-      el.style.maxHeight = px(innerHeight - top - 84 * words())
+      el.style.maxHeight = px(pageHigh())
       panel.set(eveningHtml(shown, notHung))
     },
     dispose() { panel.dispose(); style.remove() },

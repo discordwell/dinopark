@@ -6,6 +6,7 @@
  */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { openList } from '../onBar.ts'
 import { areaAct, type AreaAct } from '../../src/core/areas/acts.ts'
 import { besideIt, spotsFor } from '../../src/core/areas/partyAsks.ts'
 import { seenSo } from '../../src/core/areas/parties.ts'
@@ -42,7 +43,7 @@ await driveBuild(3000, async (page, url) => {
     return true
   }
   const shot = async (n: string): Promise<void> => { await page.screenshot({ path: join(out, `${n}.jpg`), type: 'jpeg', quality: 80 }); console.log('shot', n) }
-  const open = async (query: string): Promise<void> => { await page.goto(url(`index.html?${query}&headless=1&bar=0`)); await page.waitForFunction(() => window.__areas !== undefined, undefined, { timeout: 180_000 }); await step(0.8) }
+  const open = async (query: string): Promise<void> => { await page.goto(url(`index.html?${query}&headless=1`)); await page.waitForFunction(() => window.__areas !== undefined, undefined, { timeout: 180_000 }); await step(0.8) }
   const act = (a: AreaAct): Promise<boolean> => page.evaluate((x) => window.__areas!.act(x), a)
   /** Where a place of an area, in its squares, is on the page. */
   const at = (id: HeartId, x: number, y: number): Promise<{ x: number; y: number }> => page.evaluate(([a, b]) => window.__areas!.pageOf(a!, b!), [areaSpec(id).x + x * 24, areaSpec(id).z + y * 24])
@@ -67,7 +68,7 @@ await driveBuild(3000, async (page, url) => {
     await press('.breed.book [data-b="tin"][data-side="0"][data-v="violet"]'); await press('.breed.book [data-b="tin"][data-side="1"][data-v="rust"]')
     await step(0.6); console.log('page', await words('.breed.book')); await shot('wish-page')
     await press('.breed.book [data-b="pin"]'); await step(1)
-    console.log('pinned', await words('.ar .area .wish'), '|', await words('.breed.wantstrip')); await shot('wish-pinned')
+    console.log('pinned', await words('.ar .area .wish')); await shot('wish-pinned')
   }
   if (things.includes('shop')) {
     await open('areas=1&days=3&seed=2')
@@ -75,7 +76,7 @@ await driveBuild(3000, async (page, url) => {
     await with_('return { ...isle, cashM: arg, loanM: 0 }', 9)
     await act({ do: 'want', want: { species: 'gallimimus', name: 'Kevzilla', genes: { crown: ['crest', 'crest'], marking: ['stripes', 'stripes'] } } } as never)
     await look('landing', 15, 10, 200)
-    await press('.ar .tools [data-a="tab"][data-v="animals"]')
+    await openList(page, 'animals', () => step(0.2))
     console.log('shop', await words('.ar .tools'))
     await press('.ar .tools .tile', 'Gallimimus'); await step(1)
     console.log('in hand', await words('.ar .tools .foot')); await shot('shop')
@@ -110,7 +111,7 @@ await driveBuild(3000, async (page, url) => {
       await with_('return { ...arg.isle, crates: arg.isle.crates, cashM: 90, areas: isle.areas, party: { kind: "sees", nth: 0, how: "rail", on: isle.day + 1, by: isle.day + 5, paysM: 25, costM: 3, who: arg.who, friend: { kind: "film", nth: 0 } } }', { who: [a.who, b.who], isle: JSON.parse(JSON.stringify({ ...whole_, areas: [] })) })
       await act({ do: 'crate', area: 'landing', pen: a.id })
       await look('landing', 15, 10, 230)
-      await press('.ar .tools [data-a="tab"][data-v="animals"]'); await press('.ar .tools .crates .tile', a.name)
+      await openList(page, 'animals', () => step(0.2)); await press('.ar .tools .crates .tile', a.name)
       for (let i = 0; i < 40; i++) await step(0.1)
       console.log('room', kind, a.name, 'by', b.name, await words('.ar .tools .foot'), '| signs', await words('.ar .chip.here')); await shot(`room-${kind}`)
     }
@@ -119,7 +120,7 @@ await driveBuild(3000, async (page, url) => {
     await with_('return { ...isle, party: { kind: "sees", nth: 0, how: "rail", on: isle.day + 1, by: isle.day + 5, paysM: 25, costM: 3, who: arg, friend: { kind: "film", nth: 0 } } }', [pens[0]!.who, pens.at(-1)!.who])
     await act({ do: 'crate', area: 'landing', pen: pens[0]!.id })
     await look('landing', 15, 10, 230)
-    await press('.ar .tools [data-a="tab"][data-v="animals"]')
+    await openList(page, 'animals', () => step(0.2))
     await press('.ar .tools .crates .tile', pens[0]!.name)
     for (let i = 0; i < 25; i++) await step(0.1)
     console.log('room', await words('.ar .tools .foot'), '| signs', await words('.ar .chip.here')); await shot('room')
@@ -134,7 +135,7 @@ await driveBuild(3000, async (page, url) => {
     await page.keyboard.press('Space')
     await with_('return { ...isle, cashM: arg, loanM: 0 }', 60)
     await look('landing', 15, 10, 150)
-    await press('.ar .tools [data-a="tab"][data-v="garden"]')
+    await openList(page, 'garden', () => step(0.2))
     console.log('garden', await words('.ar .tools'))
     await press('.ar .tools button', 'Pool'); await step(0.5); await shot('window-hand')
     const a = await areaNow('landing')
@@ -149,7 +150,7 @@ await driveBuild(3000, async (page, url) => {
 
   if (things.includes('thought')) {
     // In the zoo: what a small picture over a head means, said over that head the first time (R380).
-    await page.goto(url('index.html?day=run&played=follower&days=2&seed=5&headless=1&bar=0')); await page.waitForFunction(() => window.__run !== undefined, undefined, { timeout: 180_000 })
+    await page.goto(url('index.html?day=run&played=follower&days=2&seed=5&headless=1')); await page.waitForFunction(() => window.__run !== undefined, undefined, { timeout: 180_000 })
     const said = new Set<string>()
     for (let i = 0; i < 700 && said.size < 6; i++) {
       await page.evaluate(() => { for (let k = 0; k < 5; k++) window.__run!.step(0.1) })
@@ -169,19 +170,19 @@ await driveBuild(3000, async (page, url) => {
       const { areas } = await wholeNow(), grown = areas.find((a) => (a.brood?.young.filter((y) => y.days >= HATCHERY.growDays).length ?? 0) > 1), eggs = areas.find((a) => a.brood?.clutches.some((x) => !x.settled))
       if (grown && !sold) {
         sold = true
-        await look(grown.id, 14, 10, 190); await press('.ar .tools [data-a="tab"][data-v="young"]')
+        await look(grown.id, 14, 10, 190); await openList(page, 'young', () => step(0.2))
         console.log('young', await words('.ar .tools'))
         if (await press('.ar .tools button', 'Sell')) { console.log('asked', await words('.dp-no, .ar .tools')); await shot('young') }
       }
       if (!eggs || lit) continue
       lit = true
-      await look(eggs.id, 14, 10, 190); await press('.ar .tools [data-a="tab"][data-v="young"]')
+      await look(eggs.id, 14, 10, 190); await openList(page, 'young', () => step(0.2))
       // An animal drawn that one of the eggs is a step to.
       const c = eggs.brood!.clutches.find((x) => !x.settled)!
       const g = c.eggs.map((e) => e.genes).sort((x, y) => Object.keys(y).length - Object.keys(x).length)[0]!
       await act({ do: 'want', want: { species: c.species, name: 'Kevzilla', genes: g } } as never)
       await press(`.ar .tools [data-b="lamp"][data-id="${c.key}"]`); await step(0.6)
-      console.log('lamp', await words('.breed.lampcard'), '|', await words('.breed.wantstrip')); await shot('lamp')
+      console.log('lamp', await words('.breed.lampcard')); await shot('lamp')
     }
   }
   if (things.includes('after')) {
@@ -208,7 +209,7 @@ await driveBuild(3000, async (page, url) => {
     await act({ do: 'buy', area: 'safari' })
     await act({ do: 'range', area: 'safari', range: null, from: cellOf(4, 6), to: cellOf(14, 12) })
     await look('safari', 16, 11, 190); await step(0.5)
-    await press('.ar .tools [data-a="tab"][data-v="range"]'); await press('.ar .tools .tile', 'Fence new range')
+    await openList(page, 'range', () => step(0.2)); await press('.ar .tools .tile', 'Fence new range')
     const from = await at('safari', 17.5, 9.5), to = await at('safari', 24.5, 15.5)
     await page.mouse.move(from.x, from.y); await step(0.2); await page.mouse.down(); await step(0.1); await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2); await step(0.2); await page.mouse.move(to.x, to.y); await step(0.4)
     console.log('second range', await words('.ar .tip')); await shot('fence'); await page.mouse.up(); await step(0.3)
@@ -222,7 +223,7 @@ await driveBuild(3000, async (page, url) => {
     for (const kind of ['gallimimus', 'gallimimus', 'velociraptor', 'velociraptor'] as const) await act({ do: 'lot', area: 'safari', range, kind })
     await look('safari', 13, 9.5, 190)
     await step(1)
-    await press('.ar .tools [data-a="tab"][data-v="rides"]')
+    await openList(page, 'rides', () => step(0.2))
     console.log('tiles', await words('.ar .tools button'))
     await press('.ar .tools button', 'Gondola')
     const go = async (x: number, y: number): Promise<void> => { const p = await at('safari', x, y); await click(p.x, p.y) }

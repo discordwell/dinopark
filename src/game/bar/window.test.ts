@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest'
+import type { Rect } from '../builder/boxPlace.ts'
+import { WINDOW } from './style.ts'
+import { besideIt } from './window.ts'
+
+const PAGE: Rect = { left: 8, top: 8, right: 1272, bottom: 748 }, { wide: W, high: H } = WINDOW
+const box = (x: number, y: number, side: number): Rect => ({ left: x, top: y, right: x + side, bottom: y + side })
+const lies = (at: { readonly x: number; readonly y: number }, of: Rect): boolean => at.x < of.right && at.x + W > of.left && at.y < of.bottom && at.y + H > of.top
+
+describe('where a window opens', () => {
+  it('never lies over the thing it speaks of while a side of it has room, and is always whole on the page', () => {
+    for (let x = 0; x <= 1160; x += 40) for (let y = 0; y <= 700; y += 50) {
+      const of = box(x, y, 120), at = besideIt(W, H, of, PAGE), where = `${x},${y}`
+      expect(lies(at, of), where).toBe(false)
+      expect(at.x >= PAGE.left && at.x + W <= PAGE.right && at.y >= PAGE.top && at.y + H <= PAGE.bottom, where).toBe(true)
+    }
+  })
+
+  it('stands at the right of it first, its head level with the thing’s', () => {
+    expect(besideIt(W, H, box(300, 120, 100), PAGE)).toEqual({ x: 414, y: 120 })
+    expect(besideIt(W, H, box(1000, 120, 100), PAGE).x).toBeLessThan(1000 - W)
+  })
+
+  it('is on the page with a thing larger than the page, or off it', () => {
+    for (const of of [{ left: -400, top: -200, right: 1700, bottom: 1200 }, box(-900, 300, 100), box(2000, -500, 100)]) {
+      const at = besideIt(W, H, of, PAGE)
+      expect(at.x >= PAGE.left && at.x + W <= PAGE.right && at.y >= PAGE.top && at.y + H <= PAGE.bottom).toBe(true)
+    }
+  })
+
+  it('fits the smallest page the game is made for', () => {
+    const small: Rect = { left: 8, top: 8, right: 1092, bottom: 648 }, at = besideIt(W, H, box(500, 300, 90), small)
+    expect(at.y + H).toBeLessThanOrEqual(small.bottom)
+  })
+})

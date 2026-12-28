@@ -682,12 +682,12 @@ export function createLineHand(host: OneRideHost): LineHand {
       const keys = scene.frame({ park, face: host.face?.() ?? null, lines: shown, drawn, clock: ridden, mine: mine && { line: mine.ride, cabin: mine.k }, test: test ? { line: test.line, s: Math.min(test.s, 1e6), way: 1 } : null, resting: new Set(lines().filter((l) => !l.open).map((l) => l.id)), half, mpp }, seconds)
       return { still: scene.still, moving: scene.moving, keys }
     },
-    card(topRoom) {
-      if (topRoom === null) {
+    card(on, seconds) {
+      if (!on) {
         over.clear()
-        return lineCard.frame(null, 0, false)
+        return lineCard.frame(null, false, seconds)
       }
-      lineCard.frame(cardView(), topRoom, card !== null && test !== null)
+      lineCard.frame(cardView(), card !== null && test !== null, seconds)
       const line = bring ? openLine() ?? (card === 'drawn' && draft.closed ? draft : null) : null
       bring = false
       if (line) host.aside(line.posts.flatMap(postCells), lineCard.el.getBoundingClientRect())

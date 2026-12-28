@@ -7,6 +7,7 @@
  */
 import { mkdirSync } from 'node:fs'
 import type { Page } from 'playwright'
+import { answers, openList } from '../onBar.ts'
 import type { RunHooks } from '../../src/game/running/runGame.ts'
 import { driveBuild } from '../drive.ts'
 declare global { interface Window { __run?: RunHooks } }
@@ -20,7 +21,7 @@ await driveBuild(3000, async (page, url) => {
   const moved = new Map<string, number[]>(), others = new Map<string, number[]>(), slides = new Map<string, number[]>()
   const put = (to: Map<string, number[]>, key: string, n: number): void => void to.set(key, [...(to.get(key) ?? []), n])
   for (const query of queries) {
-    await page.goto(url(`index.html?${query}&headless=1&escape=none&bar=0`))
+    await page.goto(url(`index.html?${query}&headless=1&escape=none`))
     await page.waitForFunction(() => window.__run !== undefined, undefined, { timeout: 180_000 })
     const step = (s: number): Promise<void> => page.evaluate((n) => { for (let left = n; left > 0.001;) { const d = Math.min(left, 0.2); window.__run!.step(d); left -= d } }, s)
     const middle = (): Promise<{ x: number; y: number }> => page.evaluate(() => { const p = window.__run!.run().park.pens.map((q) => window.__run!.screenAt(q.corner)).find((q) => q !== null); return p ?? { x: 0, y: 0 } })
@@ -72,9 +73,11 @@ async function run(page: Page, step: (s: number) => Promise<void>, at: (selector
     if (went) console.log(`${name}: ${went}`)
   }
   await page.evaluate(() => window.__run!.speed(2))
-  const pens = await page.evaluate(() => [...document.querySelectorAll('.fb-name')].filter((b) => b.getBoundingClientRect().width > 4).length)
-  for (let i = 0; i < Math.min(pens, 5); i++) {
-    if (!(await opens("an animal's card", '.fb-name', i))) continue
+  // By their ground, on a mark put there for it: from far few of them wear a board.
+  await page.evaluate(() => { for (const p of window.__run!.run().park.pens.slice(0, 5)) { const at = window.__run!.screenAt(p.corner + 1), e = document.createElement('i'); if (!at) continue; e.className = 'pen-mark'; e.style.cssText = `position:fixed;left:${at.x - 4}px;top:${at.y - 4}px;width:8px;height:8px;pointer-events:none`; document.body.append(e) } })
+  const pens = await page.evaluate(() => document.querySelectorAll('.pen-mark').length)
+  for (let i = 0; i < pens; i++) {
+    if (!(await opens("an animal's card", '.pen-mark', i))) continue
     await page.keyboard.press('Tab')
     await rests('.run-animal', '[data-action="fence"],.run-animal [data-action="paint"]', "an animal's card: its fence or a colour", 0)
     if (await opens('its pen laid open', '.run-animal [data-action="leaf"][data-of="pen"]')) await rests('.run-animal', '[data-action="dress"][data-of="ground"]:not(:disabled)', 'its pen: a ground', 1)
@@ -82,14 +85,14 @@ async function run(page: Page, step: (s: number) => Promise<void>, at: (selector
     await step(0.3)
   }
   for (const [what, tab, tile] of [['a first piece for the garden in hand', 'garden', '[data-id="hedge"]'], ['a pen in hand', 'animals', '[data-id^="pen."]']] as const) {
-    if (!(await click(`.fb-pal [data-tab="${tab}"]`))) continue
+    await openList(page, tab, () => step(0.2))
     await opens(what, `.fb-pal ${tile}`)
     await page.keyboard.press('Escape')
     await step(0.2)
   }
   // Whatever asks twice: its button before the first click and after it, and the list of what goes along open for its own.
-  await click('.run-ask .strip')
-  for (const on of ['.run-pack [data-action="ship"]', '.run-pack [data-action="ahead"]', '.run-money [data-do="lobby"]', '.run-offer [data-do="yes"]']) {
+  await answers(page, 'closing', 'list', () => step(0.3))
+  for (const on of ['.run-pack [data-action="ship"]', '.run-pack [data-action="ahead"]', '.b-letter [data-b="answer:lobby:closing"]', '.b-letter [data-b^="answer:yes:offer"]']) {
     const box = (): Promise<number[] | null> => page.evaluate((s) => { const b = document.querySelector<HTMLElement>(s); if (!b || b.getBoundingClientRect().width < 4 || b.matches(':disabled,[data-needs]')) return null; const r = b.getBoundingClientRect(); return [r.left, r.top, r.width, r.height] }, on), from = await box()
     if (!from) continue
     await page.mouse.click(from[0]! + from[2]! / 2, from[1]! + from[3]! / 2)
@@ -101,7 +104,7 @@ async function run(page: Page, step: (s: number) => Promise<void>, at: (selector
   }
   await page.keyboard.press('Escape')
   await step(0.3)
-  if (!(await click('.fb-pal [data-tab="rides"]'))) return
+  await openList(page, 'rides', () => step(0.2))
   for (let i = 0; i < 3; i++) {
     const kind = await page.evaluate((k) => ([...document.querySelectorAll<HTMLElement>('.fb-pal [data-id^="line:"], .fb-pal [data-id^="coaster:"]')].filter((b) => /:\d+$/.test(b.dataset.id ?? ''))[k]?.dataset.id ?? null), i)
     if (kind === null) break
@@ -112,6 +115,6 @@ async function run(page: Page, step: (s: number) => Promise<void>, at: (selector
     await rests('.run-ride', '.strip', `${what}: beside the buttons`, 0)
     await page.keyboard.press('Escape')
     await step(0.3)
-    await click('.fb-pal [data-tab="rides"]')
+    await openList(page, 'rides', () => step(0.2))
   }
 }

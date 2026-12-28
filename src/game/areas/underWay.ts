@@ -7,7 +7,7 @@ import { calls } from '../../core/areas/looksFor.ts'
 import { areaOf, type Happened, type Isle } from '../../core/areas/state.ts'
 import type { IslandView } from './areasScene.ts'
 
-/** Whether he is asked something about an animal of his now: eggs to choose one from, that he is called to; somebody who writes about one. The clock goes back to its first speed for it. */
+/** Whether he is asked something about an animal of his now: eggs to choose one from, that he is called to; somebody who writes about one. */
 export function asksHim(isle: Isle, h: Happened): boolean {
   if (h.kind === 'party') return h.how === 'comes' && h.party.who.length > 0
   const clutch = h.kind === 'laid' ? areaOf(isle, h.area)?.brood?.clutches.find((c) => c.key === h.key) : undefined

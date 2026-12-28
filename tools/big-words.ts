@@ -12,6 +12,10 @@ import { keepZoo, zooOf } from '../src/core/keep/zooKeep.ts'
 import { playRunning } from '../src/core/running/play.ts'
 import { encodeGame } from '../src/game/app/gameSave.ts'
 import { WORD_SIZES } from '../src/game/front/settings.ts'
+import { playIsle } from '../src/core/areas/play.ts'
+import { startIsle } from '../src/core/areas/run.ts'
+import { landingZoo } from '../src/core/areas/zoo.ts'
+import { encodeIsle } from '../src/core/keep/isleKeep.ts'
 import { driveBuild } from './drive.ts'
 
 const [out = '.', size = '1280x800', ...only] = process.argv.slice(2)
@@ -24,6 +28,8 @@ const old = JSON.parse(gunzipSync(readFileSync(new URL(readdirSync(dir).filter((
 const saves: Record<string, string | null> = { first: null, settings: null }
 for (const [part, { save }] of Object.entries(old.parts)) saves[part] = save
 const zoo = playRunning(5, 'careful', { leaves: true })
+// An island kept before it was laid out in squares does not go on (home/squares): one of today, played by rule.
+saves.island = encodeGame({ at: 'island', isle: encodeIsle({ run: startIsle(playIsle(3, landingZoo(3), 'squares', 12, { breeds: 'goal', host: true }).isle) }, Date.now()) }, Date.now())
 saves.move = encodeGame({ at: 'zoo', zoo: keepZoo(zooOf({ seed: 5, endsAt: 3, entries: zoo.entries, tick: zoo.run.tick })) }, Date.now())
 
 interface Fault { readonly what: 'out of the window' | 'cut' | 'under'; readonly text: string; readonly at: string }
@@ -82,11 +88,11 @@ await driveBuild(3400, async (page, url) => {
         localStorage.setItem('dinopark.settings', JSON.stringify({ words }))
         if (through) localStorage.setItem('dinopark.been', 'night')
       }, [saves[part] ?? null, words, part === 'settings' || part === 'night'] as const)
-      await page.goto(url('index.html?bar=0'))
+      await page.goto(url('index.html'))
       await page.waitForFunction(() => '__run' in window || '__areas' in window || '__dino' in window)
       await page.waitForTimeout(part === 'move' ? 9000 : 2500)
       if (part === 'first') { await page.mouse.click(width / 2, height * 0.7); await page.waitForTimeout(1500) }
-      if (part === 'settings') { await page.locator('.corner .gear').click(); await page.locator('.set').waitFor() }
+      if (part === 'settings') { await page.locator('.b-bar [data-b="book:menu"]').click(); await page.locator('.b-win [data-b="set:settings"]').click(); await page.locator('.set').waitFor() }
       let shots = 0
       const pictured = async (name: string): Promise<void> => { writeFileSync(join(out, `${part}-${words}-${String(shots++).padStart(2, '0')}-${name.replace(/[^a-z0-9]+/gi, '-').slice(0, 30)}.jpg`), await page.screenshot({ type: 'jpeg', quality: 70 })) }
       const look = async (after: string): Promise<void> => {
@@ -95,7 +101,7 @@ await driveBuild(3400, async (page, url) => {
           const id = `${f.what}|${f.text.replace(/\d+/g, '#')}|${f.at}`
           if (known.has(id)) continue
           known.add(id)
-          if (words === 1) continue
+          if (words === 1) { console.log(`${part} at the ordinary size, after ${after}: ${f.what}: "${f.text}" (${f.at})`); continue }
           found++; bad++
           console.log(`${part} at ${words}, after ${after}: ${f.what}: "${f.text}" (${f.at})`)
         }
@@ -121,7 +127,7 @@ await driveBuild(3400, async (page, url) => {
         if (!next) {
           // A sheet may lie over the rest: shut, and on with what is under it.
           const shut = await page.evaluate(() => {
-            const b = [...document.querySelectorAll<HTMLElement>('button')].filter((x) => /^(✕|×|x|close|done|back)$/i.test((x.textContent ?? '').trim()) || /^close$/i.test(x.getAttribute('aria-label') ?? '')).find((x) => { const r = x.getBoundingClientRect(); return r.width > 4 && document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)?.closest('button') === x })
+            const b = [...document.querySelectorAll<HTMLElement>('button')].filter((x) => /^(✕|×|x|close|done|back)$/i.test((x.textContent ?? '').trim()) || /^(close|shut)$/i.test(x.getAttribute('aria-label') ?? '')).find((x) => { const r = x.getBoundingClientRect(); return r.width > 4 && document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)?.closest('button') === x })
             b?.click()
             return b !== undefined
           })
