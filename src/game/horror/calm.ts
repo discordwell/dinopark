@@ -7,7 +7,7 @@
 import { SAYS } from '../../assets/looks/brochure/illumination.ts'
 
 /**
- * `high`: how high the moon stands, the sine and cosine of it; `moon`: how strong its light is; `sees`: how far he sees, by FirstPersonView.over; `ambient`, `sky`: the light that lies on everything, and
+ * `high`: how high the moon stands, the sine and cosine of it; `ambient`, `sky`: the light that lies on everything, and
  * that from above; `fog`: metres between which what is drawn goes out; `away`: metres by which the air has two thirds of a thing; `eye`: what the light every eye carries is of the great night's; `wet`:
  * how much of the rain's shine is left; `glow`: the halo round a lamp. Colours as they are seen: `light`: the moon's; `low` and `over`: the air's where the land ends, and over him.
  */
