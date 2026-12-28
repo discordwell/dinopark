@@ -12,7 +12,7 @@ import { PLAYER } from '../../data/breach.ts'
 import { TICK_SECONDS } from '../../data/scale.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { add, distance, forward, right, scale, sub, type Spot, type Vec2 } from '../../geom/vec2.ts'
-import { clear } from '../../ground/sight.ts'
+import { clear, eyeHeightOf } from '../../ground/sight.ts'
 import { wayDown } from '../../ground/ways.ts'
 import { groundAt, isEdge, worldOf } from '../../ground/world.ts'
 import { collidersIn } from '../../geom/colliders.ts'
@@ -30,8 +30,8 @@ const eased = (x: number): number => { const t = Math.max(0, Math.min(1, x)); re
 /** How far off it is seen, metres, so many seconds into its walk and so far from its end (breach/felt.ts opensFor). */
 export const seenTo = (seconds: number, left: number): number => S.shut + (S.open - S.shut) * eased(seconds / FELT.opens.seconds) * eased(left / FELT.opens.metres)
 
-/** One who stands at a place and looks a way; low, he goes on at half the pace. */
-export interface Looks { readonly at: Vec2; readonly yaw: number; readonly stance?: PlayerState['stance'] }
+/** One who stands at a place and looks a way; low, he goes on at half the pace, and does not see over a bank (a scripted night's went by behind one, 2026-12-28). */
+export interface Looks extends Pick<PlayerState, 'stoop'> { readonly at: Vec2; readonly yaw: number; readonly stance?: PlayerState['stance'] }
 const paceOf = ({ stance }: Looks): number => (stance === 'crouch' ? PLAYER.crouch : PLAYER.walk)
 export interface Shown { readonly to: Vec2; readonly at: Vec2; readonly worth: number }
 
@@ -128,7 +128,7 @@ function hidden({ trees, decks }: Over, eye: Spot, at: Spot): boolean {
 
 /** Whether he has it before him now: in his picture, near enough for the air that is open to him, and nothing before its shoulders. */
 export function hasItBefore(level: BreachLevel, he: Looks, big: Vec2): boolean {
-  const off = distance(big, he.at), foot = groundAt(level, big), eye: Spot = { x: he.at.x, z: he.at.z, y: groundAt(level, he.at) + PLAYER.eyeHeight }
+  const off = distance(big, he.at), foot = groundAt(level, big), eye: Spot = { x: he.at.x, z: he.at.z, y: groundAt(level, he.at) + eyeHeightOf(he) }
   return off < S.open - 4 && Math.abs(wrapAngle(yawOf(he.at, big) - he.yaw)) <= S.sees && clear(level, eye, { ...big, y: foot + bodyOf(level).shoulders })
 }
 /** Whether he has turned away from a line it is to walk, now that it sets out: neither where it stands nor the middle of its way is anywhere before him. */
@@ -148,7 +148,7 @@ function worthOf(level: BreachLevel, he: Looks, ahead: Vec2, from: Vec2, to: Vec
     const sees = (eyeAt: Vec2): number => {
       const off = distance(at, eyeAt), clearly = Math.min(1, (body.clear[1]! - off) / (body.clear[1]! - body.clear[0]!))
       if (clearly <= 0 || off > far - 2 || Math.abs(wrapAngle(yawOf(eyeAt, at) - he.yaw)) > S.picture) return 0
-      const eye: Spot = { x: eyeAt.x, z: eyeAt.z, y: groundAt(level, eyeAt) + PLAYER.eyeHeight }
+      const eye: Spot = { x: eyeAt.x, z: eyeAt.z, y: groundAt(level, eyeAt) + eyeHeightOf(he) }
       if (!clear(level, eye, { ...at, y: foot + body.legs }) || !clear(level, eye, { ...at, y: foot + body.head }) || hidden(over, eye, { ...at, y: foot + body.shoulders })) return 0
       // From its head to its tail, or it is a dark place in a gap.
       for (const m of [body.long, -body.long]) { const end = { ...add(at, scale(goes, m)), y: foot + body.shoulders }; if (!clear(level, eye, end) || hidden(over, eye, end)) return 0 }
