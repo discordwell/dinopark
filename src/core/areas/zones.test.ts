@@ -3,8 +3,12 @@ import { describe, expect, it } from 'vitest'
 import type { RoadLevel, RoadSpec } from '../../contract/journey.ts'
 import { distance } from '../geom/vec2.ts'
 import { roadLies } from '../journey/roadLies.ts'
-import { KIND } from '../frontback/park.ts'
-import { SQUARE_M, kindOf } from '../data/areas.ts'
+import { KIND, TURNS, cellOf } from '../frontback/park.ts'
+import { SQUARE_M, heartOf, kindOf } from '../data/areas.ts'
+import { withOneNight } from '../breach/oneNight.ts'
+import { townSide } from '../breach/townWall.ts'
+import { atTheDoor } from '../testing/cut.ts'
+import { reachOf, unreached } from '../testing/landReach.ts'
 import { gateName } from '../data/journey.ts'
 import { colOf, rowOf, squareAt } from '../data/squares.ts'
 import { skylineOf } from '../journey/skyline.ts'
@@ -12,8 +16,8 @@ import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { areasOfTheNight, startJourney } from '../journey/areas.ts'
 import { layLeg, legAfter } from '../journey/legs.ts'
 import { isleSheetOf } from '../paper/isle.ts'
-import { manyBought, manyIds, manyOfAKind } from '../testing/manyOfAKind.ts'
-import { areaAct, landIsle } from './acts.ts'
+import { MANY_ISLES, manyBought, manyIds, manyOfAKind } from '../testing/manyOfAKind.ts'
+import { areaAct, landIsle, tryAct } from './acts.ts'
 import { cutArea } from './night.ts'
 import { namesOver } from '../view/roadView.ts'
 import { startIsle } from './run.ts'
@@ -60,6 +64,26 @@ describe('an island with two stables and three zoos', () => {
     const road: RoadLevel = layLeg(isle, legAfter(isle, { ...startJourney(isle), done: ['landing'] }, 'road')).level.road!
     expect(() => skylineOf(small, { ...road, spec: { ...road.spec, from: 'landing' }, ends: road.ends.slice(0, 1), shut: [{ area: full.id, at: { x: 0, z: 0 }, yaw: 0, arm: 0, along: 0, off: 0, from: 1 }] })).not.toThrow()
   }, 120_000)
+
+  // Island 11 of the scripted nights, 2026-12-28: his velociraptor's pen stood beside the breeding zone's gatehouse, its keepers' gate opened on the town's side of the great gate, and whoever came up through its hatch
+  // was shut in between that gate's wall, the fence and a tree: fifty minutes.
+  it('lets him out of a pen that stands against the gatehouse', () => {
+    let stood = 0
+    for (const isle of MANY_ISLES.slice(0, 2)) for (const id of manyIds(isle)) {
+      const area = areaOf(isle, id)!, { x, y, turn } = heartOf(area).halt, along = turn === 'north' || turn === 'south'
+      // On either hand of it, over the line of its gate.
+      for (const hand of [-3, 2]) {
+        const corners = [-3, -2, -1, 0, 1].map((k) => (along ? [x + hand, y + k] : [x + k, y + hand]) as [number, number]).filter(([a, b]) => a >= 0 && b >= 0 && a < 28 && b < 18)
+        const built = corners.flatMap(([a, b]) => TURNS.map((t) => tryAct({ ...isle, cashM: 900 }, { do: 'site', area: id, action: { type: 'pen', species: 'velociraptor', corner: cellOf(a, b), turn: t, fence: 'electric' } }))).find((t) => t.ok)
+        if (!built?.ok) continue
+        stood++
+        const { level } = withOneNight(atTheDoor(cutArea(built.isle, id)!.act)), shut = unreached(level, reachOf(level))
+        for (const h of level.rooms!.flatMap((r) => r.hatches)) expect(townSide(level, h.gate.outside), `${id}, island ${isle.seed}: the gate of pen ${h.pen}`).toBe(false)
+        expect(shut.filter((n) => /pen/.test(n)), `${id}, island ${isle.seed}`).toEqual([])
+      }
+    }
+    expect(stood).toBeGreaterThan(4)
+  }, 240_000)
 
   // Island 14 of the scripted nights, 2026-12-27: his stables lay north of the landing and the rest south, and the road's gate to them stood nineteen metres from the one he came out of, wall in wall.
   it('has every road’s gates clear of one another, whichever zones a night goes through', () => {
