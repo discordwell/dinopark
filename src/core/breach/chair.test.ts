@@ -36,7 +36,7 @@ function high(of: Isle): BreachAct {
 const night = high(isle), line = night.level.own!.lines!.findIndex(isLift), c = night.level.own!.lines![line] as LiftLine, { lift } = c
 const chair = (a: BreachAct): ChairNight => a.breach.cables![line]!.chair!
 const yawTo = (a: Vec2, b: Vec2): number => Math.atan2(-(b.x - a.x), -(b.z - a.z)), turn = (from: number, to: number): number => Math.atan2(Math.sin(to - from), Math.cos(to - from))
-const noHunters = (a: BreachAct): BreachAct => ({ ...a, breach: { ...a.breach, actors: a.breach.actors.map((x) => (x.pack === null ? x : { ...x, mode: 'dead' as const })) } })
+const noHunters = (a: BreachAct): BreachAct => ({ ...a, breach: { ...a.breach, actors: a.breach.actors.map((x) => ({ ...x, mode: 'dead' as const })) } })
 
 /** In its cabin at the first station, as he steps in. */
 function aboard(a: BreachAct): BreachAct {
@@ -232,7 +232,8 @@ describe("the high land's cable (R402)", () => {
     goes(hanging(night), 12, (a) => {
       const grip = breachView(a, []).entities.find((e) => e.asset === 'line.claws'), p = a.breach.player
       if (grip !== undefined) seen.push(Math.abs(turn(p.yaw, yawTo(p.at, grip.at))))
-      return seen.length > 20 || chair(a).does === 'goes' ? null : at(a, 'crank')
+      // He leaves off winding short of the end: the blow winds it on, and it was free before he had looked.
+      return seen.length > 20 || chair(a).does === 'goes' ? null : (chair(a).wound ?? 0) < 0.6 ? at(a, 'crank') : {}
     })
     expect(seen.length / TICK_HZ, 'seconds of its claws on the edge').toBeGreaterThan(0.4)
     expect(Math.max(...seen), 'radians from the middle of his look').toBeLessThan(0.7)

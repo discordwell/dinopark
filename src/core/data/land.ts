@@ -85,7 +85,7 @@ export const LAND = {
     'prop.ices': { half: 1.1, radius: 1.45, top: 4 },
     'prop.parasol': { half: 0, radius: 1.85, top: 0 },
     'prop.bench': { half: 0.75, radius: 0.32, top: 0 },
-    'prop.bin': { half: 0.55, radius: 0.55, top: 1.1 },
+    'prop.bin': { half: 0.5, radius: 0.7, top: 1.1 },
     'prop.sign.pip': { half: 0.6, radius: 0.2, top: 0 },
     'prop.sign.exhibit': { half: 0.9, radius: 0.3, top: 1.35 },
     'prop.flags': null,

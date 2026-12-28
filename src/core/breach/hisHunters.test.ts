@@ -108,11 +108,13 @@ it('is so over a whole night, as it is laid, kept and opened again, and in the m
   let act: BreachAct = first
   for (let leg = 0; leg < 3; leg++) {
     const here = new Map<string, number>()
+    // Two of his may have one name, in two areas.
+    const key = (h: { readonly name?: string; readonly area: string; readonly home: number }): string => (h.name === undefined ? `${h.area}${h.home}` : `${h.name} of ${h.area}`)
     for (const p of act.level.packs) {
       if (p.species === 'compy') continue
       expect(p.who?.length, 'each of them is told').toBe(p.count)
       expect(p.who!.every((h) => h !== null), 'and there is nobody he does not know').toBe(true)
-      for (const h of p.who!) if (h !== null) here.set(h.name ?? `${h.area}${h.home}`, (here.get(h.name ?? `${h.area}${h.home}`) ?? 0) + 1)
+      for (const h of p.who!) if (h !== null) here.set(key(h), (here.get(key(h)) ?? 0) + 1)
     }
     // Nobody twice at once, and of a range no more than it has.
     for (const [who, n] of here) { expect(n, who).toBeLessThanOrEqual(heads.get(who) ?? 1); met.set(who, (met.get(who) ?? 0) + 1) }
