@@ -98,13 +98,25 @@ export function createNightVisit(host: NightVisitHost): NightVisit {
       host.overlay.style.display = display
     }
   }
-  const begin = (from: VisitAt, { laid, plays }: Asked): void => {
+  const begin = (from: VisitAt, mine: Asked): void => {
+    const { laid, plays } = mine
     host.seat.rests()
     host.hushed()
-    const behind = aside(), is: Playing = { behind, up: false, ends: null, visit: plays!(host.stage, laid!, { ...from, yaw: other(from.yaw) }, host.headless, (how, at) => { is.ends ??= { how, at } }) }
-    playing = is
+    const behind = aside(), ends = (how: 'left' | 'caught', at: VisitAt): void => { over ??= { how, at }; if (playing) playing.ends = over }
+    let over: Playing['ends'] = null
     asked = null
-    void is.visit.settled.then(() => { is.up = true })
+    try {
+      const visit = plays!(host.stage, laid!, { ...from, yaw: other(from.yaw) }, host.headless, ends), is: Playing = (playing = { behind, up: false, ends: over, visit })
+      void visit.settled.then(() => { is.up = true }, () => { ends('left', { ...from, yaw: other(from.yaw) }); host.fails() })
+    } catch (why) {
+      // Laid, and it would not begin: he stands in his park as he stood, and it is day (till 2026-12-28 the page stayed black).
+      console.error('no night could be begun', why)
+      behind()
+      goes = false
+      cannot = mine
+      host.seat.back(from)
+      host.fails()
+    }
   }
   const end = ({ visit, behind, ends }: Playing): void => {
     visit.dispose()

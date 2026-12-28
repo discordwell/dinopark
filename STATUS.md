@@ -2,6 +2,10 @@ IDLE: nothing to build
 
 # Status
 
+**From home, 2026-12-28T13:48Z.** Live: candidate 278. **Visits by night, mended** (`home/visit-mend`, live since 273): with the hunters out a safari with pens could not be laid on 6 of 48 islands, nor could a resort of one square with no free square beside its walk; both are laid now. And whatever the reason a night cannot be laid for, he is put back where he was and sits before no dark screen.
+
+**From home, 2026-12-28T13:24Z.** Live: candidate 277. **A dead end closed, live since 272** (`home/yard-gate`): the night could put a pen's keepers' gate where a yard, an arch or a house of his stands right before it, and whoever came up through that pen's hatch was held there. The place of a gate is chosen now with all that he built standing.
+
 **From home, 2026-12-28T12:58Z.** Live: candidate 276. **What an animal has done is not as his map has it** (`home/match`, R445, third part): near the pens that broke a footbridge of his walks is down, a tree lies across a walk, wire is dragged over one, a pen's own fence is torn, three to five in an area, never one that shuts off a way. When he is near enough to see it his free hand has the pen out over the folded map for a second and a half, and on the sheet stands a cross, or a jagged line and the name struck through. **Mended, live since 272:** where something stood across a round laid by hand through his stables the night could not be laid at all.
 
 **From home, 2026-12-28T12:14Z.** Live: candidate 275. **The high land's way is open again** (`home/match`, live since 272): where a keepers' lane of his ran under the stair of the old cable, the ground was sunk there and the stair's foot hung over the cut, the only way to that hall. And nothing the escape has left lies within 14 m of the gate he leaves by: a jeep on its side had barred the middle of one.
