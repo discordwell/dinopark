@@ -148,9 +148,8 @@ export const HELD_BY: Readonly<Record<GaveUp, (n: number) => string>> = {
 
 /** What a pen's card says of its month. */
 export const PEN_SAYS = {
-  /** Whoever is still on the way to it counts too: early on a far pen has seen hardly anybody (day-1: "19 came to look today, 447 yesterday", with 988 in). */
-  looked: (now: number, coming: number, before: number | null): string =>
-    `${now} so far this month${coming > 0 ? `, ${coming} on their way` : ''}${before === null ? '' : `, ${before} last month`}.`,
+  /** One number, a whole month's as soon as there is one: three of them side by side judged nothing (the coordinator, 2026-12-28). */
+  looked: (now: number, before: number | null): string => (before === null ? `${now} so far this month.` : `${before} last month.`),
   shut: 'Shut while its keepers settle it.',
   filmed: 'The film crew has its platform this month.',
   path: 'No path to its front.',
@@ -245,7 +244,7 @@ export const CARD_WORDS = {
   unpaint: 'Its own colours again',
   /** The card's two leaves: this and PEN_WORDS.open. */
   itself: 'The animal',
-  rail: (now: number, looked: string): string => (now > 0 ? `${count(now, 'guest')} at the rail. ${looked}` : looked),
+  colour: 'Color',
   fence: 'Electric fence',
   /** Said where it is bought, and true to the rule (data/breaks.ts UNREST.height): two strangers paid for it again and again, and saw the very animal get out. */
   fenceDoes: `${sum(FB_FENCE.electric.dayM)} a month: it holds an animal twice as long as wire.`,
@@ -512,10 +511,6 @@ export const WAITS_YET: Readonly<Record<'buyer' | 'company' | 'sign' | 'museum',
   sign: (who) => `The two still ask for ${who}’s sign`,
   museum: (who) => `The museum still asks for the statue of ${who}`,
 }
-/** "On to next month" with a yes pressed once and not again. */
-export const STILL_ASKS = 'They still wait for a yes or a no.'
-/** The assistant, as time runs out for an offer he has hardly had before him (day-6, D267: "do not let a cheap offer pass unread"). */
-export const OFFER_GOES = 'Somebody waits for a yes or a no, and not much longer.'
 /** Under the price of what goes for half of it, in the list. */
 export const SALE_TILL = 'this month'
 /** The advisor, at the first of DinoTopia's animals. */
@@ -538,17 +533,8 @@ export const SEALED = {
   says: 'It asks nothing until you open it.',
   open: 'Open',
 } as const
-/** Months that bring no letter, once the zoo's last ask is met: the strip, with the best month there has been. */
-export const NO_LETTER = {
-  from: 'No letter',
-  best: (guests: number): string => `Our best month: ${guests} guests.`,
-} as const
 /** The strip while no party asks. */
 export const RUN_STRIP = {
-  /** Beside the guests who came in the last 1,080 ticks. */
-  counts: 'a month',
-  /** The closing year: whose strip it is, and what the year is for (two players of 2026-12-22 asked "Keep earning for what?"). */
-  closed: 'Closing within the year',
   closing: (animals: number): string => (animals === 0 ? 'The money goes with us.' : `${count(animals, 'animal')}, all that is theirs, and the money go with us.`),
 } as const
 
@@ -650,11 +636,6 @@ export const CLOCK_WORDS = {
   pause: 'Pause (Space)', paused: 'Paused', speeds: ['Play (1)', 'Faster (2)', 'Fastest (3)'],
 } as const
 
-/** The month's money, under the cash. */
-export const MONTH_MONEY = (inM: number, outM: number): string => {
-  const m = (x: number): string => `$${x.toFixed(x >= 99.95 ? 0 : 1)}M`
-  return `This month +${m(inM)}${outM >= 0.05 ? ` −${m(outM)}` : ''}`
-}
 
 /** The advisor, once each: what the clock changes for a player, when they first meet it. */
 export const RUN_FIRST = {

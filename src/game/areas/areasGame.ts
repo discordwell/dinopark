@@ -105,9 +105,9 @@ import { barPage } from '../bar/bar.ts'
 import { BACK } from '../bar/books.ts'
 import { thoughtsOf } from '../../core/view/booksView.ts'
 import { NEAR_HALF, type BarHandlers } from '../bar/seam.ts'
-import { isleLetters, islePages, lostKey } from './isleBar.ts'
+import { isleLetters, islePages, isleWhen, lostKey } from './isleBar.ts'
 import { nearOnIsle } from '../../core/view/nearIsle.ts'
-import { ratingOf } from '../../core/view/ratingView.ts'
+import { raisesOf, ratingOf } from '../../core/view/ratingView.ts'
 import { createLife } from '../running/life.ts'
 import { KNOCKS } from '../running/atGlass.ts'
 import { besidePanel, createOverheads } from '../running/overheads.ts'
@@ -1321,6 +1321,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const garden: AreaGarden = createAreaGarden(overlay, { pointer: () => pointer, isle: () => r.isle, active: () => active, run: () => walkOf(r, active), act: plants, play: (s, v) => sound(s, v), screenOf: (x, z, y) => toPage(x, z, y), others: elsewhere, moments: lived, pageOf: (x, z) => scene.toScreen(areaSpec(active).x + x, areaSpec(active).z + z), look: (x, z) => glideTo({ x: areaSpec(active).x + x, z: areaSpec(active).z + z, half: view.half }, 0.7), aside(places) { const list = ui.panels[1]?.getBoundingClientRect(); if (list && list.width > 0) asideAt(places, list) }, covered: covers })
   const slides = createSlides({ known: knowsToSlide, learnt: nowKnowsToSlide })
   let slid = 0
+  /** What `slid` was as the page last moved the view by itself, out from under a card or to keep the end of a track in sight. */
+  let movedFor = -1
   /** The zoo's own gondola over the areas (areaLine.ts): it too holds what it holds apart from `tool`. */
   const lines: AreaLines = createAreaLines(overlay, {
     isle: () => r.isle, active: () => active, run: (id) => walkOf(r, id), act: (area, action) => asked_(() => doAct({ do: 'site', area, action })), no: (why) => no.say(why),
@@ -1410,7 +1412,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** The map by so many pixels, right and down. */
   function slide({ dx, dy }: { readonly dx: number; readonly dy: number }): void {
     const from = scene.groundAt(innerWidth / 2, innerHeight / 2), to = scene.groundAt(innerWidth / 2 - dx, innerHeight / 2 - dy)
-    if (from && to && (Math.abs(dx) >= 1 || Math.abs(dy) >= 1)) glideTo(clampView({ x: view.x + to.x - from.x, z: view.z + to.z - from.z, half: view.half }), 0.7)
+    if (from && to && (Math.abs(dx) >= 1 || Math.abs(dy) >= 1)) { movedFor = slid; glideTo(clampView({ x: view.x + to.x - from.x, z: view.z + to.z - from.z, half: view.half }), 0.7) }
   }
   /** The garden's tab; with a hedge in hand that would shut a hunter out, the whole row of it for one click. */
   const gardenShelf = (): Shelf => {
@@ -1501,6 +1503,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let wantsNow: Tab | null = null
   const barDoes: BarHandlers = {
     pages: (sign) => (r.escape || r.cut || control ? [] : islePages(sign, r.isle, readIsle(r.isle).areas.find((a) => a.area.id === active), ownDay.line())),
+    when: (sign) => (r.escape || r.cut || control ? null : isleWhen(sign)),
     at: () => tab,
     wants: () => wantsNow,
     opens(sign, id) {
@@ -2471,6 +2474,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const followView = (): void => {
     if (view.half > WHOLE_FROM) looked('area')
     if (glide || view.half > WHOLE_FROM || staying !== null || beside !== null || seat.on()) return
+    // Not where the page moved it for what he has open or in his hand: the middle lay over the next zone then, whose turn it was, and the card of a coaster shut before he could sell it (2026-12-28).
+    if (movedFor === slid && (inspect !== null || (lines.has(active) && (lines.now().showing() || lines.now().holding())))) return
     const h = hoverArea({ x: view.x, z: view.z })
     if (h && (h !== active || looking)) setActive(h)
     else if (looking === 'town' && Math.hypot(view.x - TOWN.x, view.z - TOWN.z) > 420) looking = null
@@ -2899,7 +2904,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     page.far(view.half > NEAR_HALF)
     page.card(inspect !== null || threatens.isOpen() || breed.isOpen() || ownDay.isOpen() || (lines.has(active) && lines.now().showing()), handFull())
     hud.frame({
-      alarm: goesNow(), passing: passing !== null, letters: isleLetters(isle, [['stone', stoneOffer(isle)], ['asks', partyOffer(isle)], ['host', hostAsk(isle)]], wishes, partyRow(isle), offered ? null : offer, letterOf), rating: ratingOf([...r.walks.values()].map((w) => w.run)),
+      alarm: goesNow(), passing: passing !== null, letters: isleLetters(isle, [['stone', stoneOffer(isle)], ['asks', partyOffer(isle)], ['host', hostAsk(isle)]], wishes, partyRow(isle), offered ? null : offer, letterOf), rating: ratingOf([...r.walks.values()].map((w) => w.run)), raises: raisesOf([...r.walks.values()].map((w) => w.run)), restless: threat?.all.map((g) => penById(areaOf(isle, g.area)!.site, g.pen)?.name ?? '').filter(Boolean) ?? [],
       walk: mayWalk() ? { sign: SEAT_WORDS.walk, where: toWalk ? SEAT_WORDS.where : null, hours: (['park', 'calm', 'hunted'] as const).map((id) => ({ id, name: SEAT_WORDS.hours[id], on: nights.hours() === id })) } : null,
       ask, shut: null, since: isle.since, why: rooms ? whyNow : { ...whyNow, text: '' }, counted: isle.guests,
       cashM: isle.cashM, money: [...isle.nights.slice(1 - BACK).map((n) => ({ n: isle.since + n.day, inM: n.inM, outM: n.outM, by: n.by })), { n: isle.since + isle.day + 1, inM: r.inM, outM: r.outM, by: booksOf(r) }], guests: [...isle.nights.slice(1 - BACK).map((n) => ({ n: isle.since + n.day, guests: n.beds })), { n: isle.since + isle.day + 1, guests: isle.guests }], thoughts: thoughtsOf([...r.walks.values()].map((w) => w.run.today.thoughts)),

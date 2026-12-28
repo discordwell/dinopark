@@ -56,3 +56,11 @@ describe('what the bar reads', () => {
     expect(readsOf(view({ threat: 0.1, alarm: { names: ['Basil'], at: null } })).danger).toBe(3)
   })
 })
+
+it('says on the shield who may go next, or that all fences hold', () => {
+  const says = (over: Partial<HudView>): string | null => readsOf(view(over)).dangerIs
+  expect(says({ threat: 0, restless: ['Rosie'] })).toBe('All fences hold')
+  expect(says({ threat: 1, restless: ['Rosie', 'Otto'] })).toBe('Rosie and Otto grow restless')
+  expect(says({ threat: 1, restless: ['Rosie'] })).toBe('Rosie grows restless')
+  expect(says({ threat: null })).toBeNull()
+})

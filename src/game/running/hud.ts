@@ -27,6 +27,8 @@ export interface HudView {
   readonly inM: number
   readonly outM: number
   readonly threat: number | null
+  /** Who may go for a fence next, by name (core/view/threatWords). */
+  readonly restless?: readonly string[]
   /** The sign to walk in his park (R444), and what is said while he looks for the place; null: there is none, and not a word of it. */
   readonly walk?: { readonly sign: string; readonly where: string | null; /** When he goes, to choose from while he looks. */ readonly hours?: readonly { readonly id: string; readonly name: string; readonly on: boolean }[] } | null
   /** Which month it is, from 1. */
@@ -47,6 +49,8 @@ export interface HudView {
   /** What stands in the inbox now, and the park's rating of 100. */
   readonly letters: readonly Letter[]
   readonly rating: number | null
+  /** What would raise it most (core/view/ratingView.ts). */
+  readonly raises?: string | null
   /** The month runs to its end at once (HudHandlers.pass). */
   readonly passing: boolean
   /** Who goes for its fence just now, with the place over its pen on the page. */

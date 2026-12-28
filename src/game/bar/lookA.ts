@@ -64,6 +64,7 @@ export const LOOK_A: Look = {
     guests: small(`<g ${I}><circle cx="8.6" cy="6.6" r="3.9"/><path d="M1.4 20.4C1.4 14.6 4.5 12 8.6 12S15.8 14.6 15.8 20.4Z"/><circle cx="17" cy="7.6" r="3.1"/><path d="M17.7 20.4H22.8C22.8 15.4 20.8 12.7 17 12.7 16.3 12.7 15.7 12.8 15.2 13 16.9 14.8 17.7 17.2 17.7 20.4Z"/></g>`),
     rating: small(`<g ${I}><path d="M7.4 14.6 4.8 23 8.9 21.4 11.4 24 12 17ZM16.6 14.6 19.2 23 15.1 21.4 12.6 24 12 17Z"/><circle cx="12" cy="8.6" r="8.2"/></g><path fill="var(--b-paper)" d="M12 3.4 13.6 7 17.5 7.4 14.6 10 15.4 13.8 12 11.8 8.6 13.8 9.4 10 6.5 7.4 10.4 7Z"/>`),
     letter: small(`<path ${I} d="M1.5 4.5H22.5V19.5H1.5Z"/><path stroke="var(--b-paper)" stroke-width="2" fill="none" d="M2 5.4 12 13 22 5.4"/>`),
+    goals: small(`<path ${I} d="M4 1.5H6.6V22.5H4ZM8 3H21.5L18 8.2 21.5 13.4H8Z"/>`),
     pause: small(`<path ${I} d="M5 4H10V20H5ZM14 4H19V20H14Z"/>`),
     speeds: [small(`<path ${I} d="M7 4 19 12 7 20Z"/>`), small(`<path ${I} d="M2.5 5 12 12 2.5 19ZM12 5 21.5 12 12 19Z"/>`), small(`<path ${I} d="M0 6 8 12 0 18ZM8 6 16 12 8 18ZM16 6 24 12 16 18Z"/>`)],
     // The three stripes: the menu.

@@ -58,7 +58,9 @@ export const LOOK_B: Look = {
 .with-bar .fb-pal .dp-tile:hover,.with-bar .ar .tools .dp-tile:hover,.with-bar .ar .tools .tile:hover{background:#fff1bb;box-shadow:inset 0 0 0 3px #ffae18,${RIM}}
 .with-bar .fb-pal .dp-tile.on,.with-bar .ar .tools .dp-tile.on,.with-bar .ar .tools .tile.on{background:${LAMP};box-shadow:${LIT};color:${SEAM}}
 .with-bar .fb-pal .dp-tile:has(.no-room),.with-bar .fb-pal .roomless,.with-bar .ar .tools .tile:has(.bad),.with-bar .ar .tools .tile.poor{background:#b6c6c9;color:#475c63;box-shadow:inset 0 2px #0002}
-.with-bar .ar .tools>.sub{color:#c0d8db}
+.with-bar .ar .tools>.sub,.with-bar .fb-pal .dp-tiles>i,.with-bar .ar .tools .gd>i,.with-bar .ar .tools .rd>i{color:#c0d8db;text-indent:3px;line-height:15px!important}
+/* The tiles are plates here: the word stands on the metal over them and not on the first of them. */
+.with-bar :is(.dp-tiles,.gd,.rd):has(>i)>:is(.dp-tile,.tile),.with-bar .ar .tools:has(>.sub) .tile{margin-top:16px;padding-top:3px!important;height:calc(100% - 16px)!important}
 `,
   signs: {
     land: one('<path fill="#103347" d="M1 20 15 12 31 19V24L17 31 1 24Z"/><path fill="#38b9a3" d="M4 20 15 14 28 19 17 24.5Z"/><path fill="#a8efe0" d="m4 21 13 5 11-5-11 7Z"/><path d="M13 18V2H15.5V18Z" fill="#103347"/><path fill="#ff6928" stroke="#103347" stroke-width="1.6" stroke-linejoin="round" d="M14.4 3Q18 1 21 3T29 3L27 7 29 11Q25 13 21 11T14.4 11Z"/>'),
@@ -73,6 +75,7 @@ export const LOOK_B: Look = {
     guests: one('<g fill="currentColor"><circle cx="12" cy="10" r="6"/><circle cx="24" cy="11" r="4.8"/><path d="M1 29V26C1 14 22 14 22 26V29ZM21 18Q31 16 31 26V28H25Q25 21 21 18Z"/></g>'),
     rating: one('<g fill="currentColor"><path d="M16 1 20.4 11 31 12 23 19.5 25.5 30 16 24.5 6.5 30 9 19.5 1 12 11.6 11Z"/></g>'),
     letter: one('<g fill="currentColor"><path d="M2 7V6H30V7L16 17ZM1 10 16 21 31 10V26H1Z"/></g>'),
+    goals: one('<g fill="currentColor"><path d="M6 2H9.4V30H6ZM11 4H28L23.6 11 28 18H11Z"/></g>'),
     pause: one('<g fill="currentColor"><path d="M8 6H14V26H8ZM19 6H25V26H19Z"/></g>'),
     speeds: [one('<g fill="currentColor"><path d="M9 5 26 16 9 27Z"/></g>'), one('<g fill="currentColor"><path d="M3 5 16 16 3 27ZM16 5 29 16 16 27Z"/></g>'), one('<g fill="currentColor"><path d="M0 5 10.6 16 0 27ZM10.6 5 21.2 16 10.6 27ZM21.2 5 32 16 21.2 27Z"/></g>')],
     walk: one('<circle cx="18" cy="5" r="4" fill="#ff9d17" stroke="#103347" stroke-width="1.4"/><path fill="#103347" d="M13.5 10 20 9.4 22.6 15 27 17 25.8 20 20 17.6 19 15.6 17.8 19.8 22 24 23.4 30.6H19.6L18.4 26 14.2 22 12.2 26.2 7.4 30.8 5 28.4 9.4 24.2 12.6 13.6 10.4 15.2 9.2 19.4 6 18.6 7.8 13Z"/>'),

@@ -449,6 +449,12 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const tile = (t: Tool, icon: string, name: string, priceM: number | null, m: UiModel, cls = '', about = ''): string =>
     `<button class="tile ${cls}${rung(m, tileOf(t))}${sameTool(m.tool, t) ? ' on' : ''}${priceM !== null && priceM > m.isle.cashM ? ' poor' : ''}" data-a="hold" data-v='${JSON.stringify(t)}' title="${esc(name)}"><div class="ic">${icon}</div><span>${esc(name)}${about}${noRoomOn(t, m)}</span>${priceM === null ? '' : `<span class="pr n">$${priceM.toFixed(0)}M</span>`}</button>`
 
+  /** What is for sale, those he can pay for first; while the pointer is on the list each keeps its place. */
+  let forPurse: readonly SpeciesId[] = []
+  const byPurse = (m: UiModel): readonly SpeciesId[] => {
+    if (!forPurse.length || !over(tools)) { const all = Object.keys(FB_SPECIES) as SpeciesId[], can = (s: SpeciesId): boolean => animalPriceM(m.isle, s) <= m.isle.cashM; forPurse = [...all.filter(can), ...all.filter((s) => !can(s))] }
+    return forPurse
+  }
   const about = (text: string): string => `<small class="dim" style="display:block;line-height:1.2">${esc(text)}</small>`
   /** Where young are raised, on the row of a kind that lays only in a larger zone (hatchery.ts roomLacks): said before he buys two of them. Not `bad`, which is for what cannot be had: the bar draws that grey. */
   const lays = (a: AreaReading, s: SpeciesId): string => { const n = a.brood ? roomLacks(a.area, s) : null; return n === null ? '' : `<small style="display:block;line-height:1.2">${esc(LAND.breeds(n))}</small>` }
@@ -490,9 +496,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       if (m.isle.crates.length) body += `<div class="sub">${m.isle.crates.some((c) => c.at) ? 'In their crates' : 'Off the plane'}</div><div class="crates">${crateSlots(m.isle).map((c) => (c === null ? '<div class="tile gone"></div>' : `<button class="tile${m.tool?.kind === 'crate' && m.tool.key === c.key ? ' on' : ''}" data-a="hold" data-v='${JSON.stringify({ kind: 'crate', key: c.key })}' title="${esc(names(c.species))}"${c.wood ? ` style="box-shadow:inset 6px 0 0 ${CRATE_INKS[CRATE_WOODS[c.wood]!].panel}"` : ''}><div class="ic">${head(c.species, c.coat, c.genes)}</div><span>${esc(c.name)}</span></button>`)).join('')}</div>${also}`
       const ours = zooPens(m.isle)
       // What can be bought comes once one of his own has a place (R421).
-      if (!m.alone) body += `<div class="sub">New animals <small>${esc(m.saleTill())}</small></div>` + (Object.keys(FB_SPECIES) as SpeciesId[]).map((s) => tile({ kind: 'pen', species: s }, head(s, bornCoat(forSale(m.isle, s)), forSale(m.isle, s)), names(s), animalPriceM(m.isle, s), m, '', lays(a, s) + m.shows(s, forSale(m.isle, s)))).join('')
+      if (!m.alone) body += `<div class="sub">New animals <small>${esc(m.saleTill())}</small></div>` + byPurse(m).map((s) => tile({ kind: 'pen', species: s }, head(s, bornCoat(forSale(m.isle, s)), forSale(m.isle, s)), names(s), animalPriceM(m.isle, s), m, '', lays(a, s) + m.shows(s, forSale(m.isle, s)))).join('')
       // Below what can be bought: a zoo of fifteen would push the prices out of sight.
-      if (ours.length) body += `<div class="sub">From the zoo</div><div class="crates">${zooPlaces(m.isle).map((o) => o === null ? '<div class="tile gone"></div>' : `<button class="tile" data-a="find" data-area="${o.area}" data-id="${o.pen.id}" title="${esc(`${names(o.pen.species)}${o.area === m.active ? '' : `, at ${inWords(areaName(m.isle, o.area))}`}`)}"><div class="ic">${head(o.pen.species, o.pen.coat, o.pen.genes)}</div><span>${esc(o.pen.name)}</span></button>`).join('')}</div>`
+      if (ours.length) body += `<div class="sub">Already here</div><div class="crates">${zooPlaces(m.isle).map((o) => o === null ? '<div class="tile gone"></div>' : `<button class="tile" data-a="find" data-area="${o.area}" data-id="${o.pen.id}" title="${esc(`${names(o.pen.species)}${o.area === m.active ? '' : `, at ${inWords(areaName(m.isle, o.area))}`}`)}"><div class="ic">${head(o.pen.species, o.pen.coat, o.pen.genes)}</div><span>${esc(o.pen.name)}</span></button>`).join('')}</div>`
       // Of those that never were in the zoo a pen has a board to be found by; one that runs loose has this (R425).
       const free = m.isle.areas.flatMap((q) => looseIn(q)).filter((l) => !l.who.zoo)
       if (free.length) body += `<div class="sub">${esc(SAY.runFree)}</div><div class="crates">${free.map((l) => `<button class="tile" data-a="find" data-area="${l.area.id}" data-id="${l.who.id}" title="${esc(`${names(l.who.species)}${l.area.id === m.active ? '' : `, at ${inWords(nameOf(l.area))}`}`)}"><div class="ic">${head(l.who.species, l.who.coat, l.who.genes)}</div><span>${esc(l.who.name)}</span></button>`).join('')}</div>`
@@ -649,7 +655,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           const full = m.reading.heldBy === 'beds'
           // A resort says something only while it has something to say: rooms nobody takes, no path, or no room left.
           if (!full && (!r.loud || !m.rooms) && r.joined) continue
-          pin(`resort:${r.resort.id}`, `chip${r.loud || !r.joined ? ' warn' : ''}`, `<div class="ic">${buildIcon('resort')}</div><span class="n">${r.resort.name ? `${esc(r.resort.name)}: ` : ''}${r.joined ? `${r.rooms}${r.rooms < r.beds ? ` of ${r.beds}` : ''} rooms${full && !r.loud ? ', full' : ''}${r.loud === 'strip' ? ': the planes' : r.loud === 'guns' ? ': the guns' : ''}` : 'No path to it'}</span>`, p, { a: 'inspect', kind: 'resort', id: String(r.resort.id) })
+          pin(`resort:${r.resort.id}`, `chip${r.loud || !r.joined ? ' warn' : ''}`, `<div class="ic">${buildIcon('resort')}</div><span class="n">${r.resort.name ? `${esc(r.resort.name)}: ` : ''}${r.joined ? (r.loud ? `${r.beds - r.rooms} of ${r.beds} rooms empty: too close to ${r.loud === 'strip' ? 'the airstrip' : 'hunting'}` : `${r.rooms}${r.rooms < r.beds ? ` of ${r.beds}` : ''} rooms${full ? ', full' : ''}`) : 'No path to it'}</span>`, p, { a: 'inspect', kind: 'resort', id: String(r.resort.id) })
         }
         for (const r of a.ranges) {
           const c = r.ground.cells
@@ -666,7 +672,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         if (a.sky) {
           const c = a.sky.cells, n = Math.round(a.sky.wanted * a.comfort * a.road), x = c.reduce((t, q) => t + (q % 30) + 0.5, 0) / c.length, z = Math.min(...c.map((q) => Math.floor(q / 30)))
           pin('sky', `chip${a.sky.wanted > 0 ? '' : ' warn'}`, `<div class="ic">${flyerHead()}</div><span class="n">${a.sky.wanted > 0 ? `${n} come to see them` : 'Nobody can see them'}</span>`, on3(x * 24, z * 24, 64), { a: 'tab', v: 'net' })
-          for (const l of a.sky.lookouts) if (l.under || !l.sees.length) { const q = l.lookout.corner; pin(`deck:${l.lookout.id}`, 'chip warn', `<span>${l.under ? 'Under the net: they see rope' : 'Sees none of the net'}</span>`, on3(((q % 30) + 1) * 24, (Math.floor(q / 30) + 1) * 24, 30), { a: 'inspect', kind: 'lookout', id: String(l.lookout.id) }) }
+          for (const l of a.sky.lookouts) if (l.under || !l.sees.length) { const q = l.lookout.corner; pin(`deck:${l.lookout.id}`, 'chip warn', `<span>${l.under ? 'It stands under the net' : 'No view of the net'}</span>`, on3(((q % 30) + 1) * 24, (Math.floor(q / 30) + 1) * 24, 30), { a: 'inspect', kind: 'lookout', id: String(l.lookout.id) }) }
         }
         if (a.ride) {
           const n = Math.round(Math.min(a.ride.wanted, a.ride.saddles) * a.comfort * a.road)
@@ -686,11 +692,12 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
 
   const arrow = (n: number): string => (n > 0 ? '<span class="good">▲</span>' : n < 0 ? '<span class="bad">▼</span>' : '')
   const rangeChip = (r: RangeReading): string => {
-    if (!r.range.prey && !r.range.pack) return `<div class="ic">${FENCE}</div><span>Empty: feeds ${r.land.feeds}</span>`
+    if (!r.range.prey && !r.range.pack) return `<div class="ic">${FENCE}</div><span>Empty: feeds ${r.land.feeds} plant-eaters</span>`
     const n = rangeNight(r.range, r.land)
     const one = (k: PreyKind | HunterKind, now: number, next: number): string => `<div class="ic">${head(k)}</div><span class="n">${now}${arrow(next - now)}</span>`
     const along = guestsIn(r.range), kinds = [...new Set(along.map((g) => g.species as PreyKind | HunterKind))]
-    return `${r.range.prey ? one(r.range.prey.kind, r.range.prey.n, n.prey) : ''}${r.range.pack ? one(r.range.pack.kind, r.range.pack.n, n.hunters) : ''}${kinds.map((k) => { const m = along.filter((g) => g.species === k).length; return one(k, m, m) }).join('')}`
+    const short = r.starvesIn !== null && r.starvesIn < 4 ? '<span>: too few plant-eaters</span>' : ''
+    return `${r.range.prey ? one(r.range.prey.kind, r.range.prey.n, n.prey) : ''}${r.range.pack ? one(r.range.pack.kind, r.range.pack.n, n.hunters) : ''}${kinds.map((k) => { const m = along.filter((g) => g.species === k).length; return one(k, m, m) }).join('')}${short}`
   }
 
   /** How many of a herd its button would sell, by range and herd: what is over his "keep at most", else one, until he steps it. */

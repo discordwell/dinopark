@@ -11,9 +11,10 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { cellOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { rideById } from '../../core/frontback/rides.ts'
 import type { HandRow, LineDoes } from '../../core/view/lineView.ts'
+import { RIDE_GROUPS } from '../../core/view/lineWords.ts'
 import type { SoundName } from '../../contract/view.ts'
 import type { Placed } from '../builder/gondolaScene.ts'
-import type { Shelf } from '../builder/shelves.ts'
+import { grouped, type Shelf } from '../builder/shelves.ts'
 import { tuneSeconds } from '../sound/lineVoices.ts'
 import { createCoasterHand, type Snap, type TrainNow } from './coasterHand.ts'
 import type { GlassNow } from './atGlass.ts'
@@ -190,9 +191,9 @@ export function createRideHand(host: RideHost): AllRides {
     drawnOn: () => new Set([...line.drawnOn(), ...coaster.drawnOn()]),
     shelf() {
       const a = line.shelf(), b = host.coasters() || host.park().coasters?.length ? coaster.shelf() : null
-      if (!b) return a
+      if (!b) return { ...a, tiles: grouped(a.tiles, RIDE_GROUPS) }
       const under = (coaster.holding() ? b : a).under
-      return { tab: 'rides', tiles: [...a.tiles, ...b.tiles], ...(under ? { under } : {}) }
+      return { tab: 'rides', tiles: grouped([...a.tiles, ...b.tiles], RIDE_GROUPS), ...(under ? { under } : {}) }
     },
     shelfDid(action, data) {
       const of = action === 'shelf' ? (data.id?.startsWith('coaster') ? coaster : line) : action.startsWith('co-') ? coaster : line

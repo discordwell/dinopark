@@ -195,12 +195,12 @@ describe('the first sentences of a new zoo', () => {
   it('say what a first animal is for, and of the second that it brings more', () => {
     expect(entries.length).toBeGreaterThan(3)
     const none = parkWhen((p) => p.pens.length === 0), one = parkWhen((p) => p.pens.length === 1)
-    expect(fbFrame(none, FB_IDLE).line).toMatch(/^Guests come for dinosaurs: start with a [a-z]+\.$/)
+    expect(fbFrame(none, FB_IDLE).line).toMatch(/^Buy a [a-z]+ to bring guests\.$/)
     expect(fbFrame(one, FB_IDLE).line).toMatch(/would bring more guests\.$/)
   })
   it('say what a first yard is for, and of the next where it goes', () => {
     const none = parkWhen((p) => advice(p).need.kind === 'bowl' && !p.buildings.some((b) => b.kind === 'yard'))
-    expect(fbFrame(none, FB_IDLE).line).toMatch(/is hungry: build a keepers’ yard to feed it\.$/)
+    expect(fbFrame(none, FB_IDLE).line).toMatch(/is hungry: build a keeper yard\.$/)
     const next = parkWhen((p) => advice(p).need.kind === 'bowl' && p.buildings.some((b) => b.kind === 'yard') && advice(p).click?.type !== 'move')
     expect(fbFrame(next, FB_IDLE).line).toMatch(/beside its lane\.$/)
   })

@@ -10,6 +10,8 @@ export type ShelfTab = 'rides' | 'garden'
 export type PaletteTab = 'animals' | ShelfTab
 
 export interface ShelfTile {
+  /** It stands already, and a press opens its card: with the others of his, before what can be had (grouped). */
+  readonly his?: true
   /** Handed back by a click (`data.id`). */
   readonly id: string
   readonly name: string
@@ -52,6 +54,12 @@ export function tabsShown(shelves: readonly Shelf[]): readonly PaletteTab[] {
 
 /** The tab that is open: the one chosen while it stands, else the animals'. */
 export const tabOpen = (shelves: readonly Shelf[], chosen: PaletteTab): PaletteTab => (tabsShown(shelves).includes(chosen) ? chosen : 'animals')
+
+/** Under two words where he has some already: his by their names, and what can be had. One group needs none. */
+export function grouped(tiles: readonly ShelfTile[], words: { readonly his: string; readonly fresh: string }): readonly ShelfTile[] {
+  const his = tiles.filter((t) => t.his), rest = tiles.filter((t) => !t.his), first = (of: readonly ShelfTile[], under: string): readonly ShelfTile[] => of.map((t, i) => (i ? t : { ...t, under }))
+  return his.length && rest.length ? [...first(his, words.his), ...first(rest, words.fresh)] : tiles
+}
 
 /** The row of tabs; one that holds something the assistant named is ringed while another is open. */
 export const tabRow = (shelves: readonly Shelf[], open: PaletteTab, animalsWanted: boolean): string => {
