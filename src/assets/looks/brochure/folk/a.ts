@@ -1,4 +1,4 @@
-import { bandstand, booth, disc, handset, hook, spindle } from './a-square.ts'
+import { bandstand, booth, disc, handset, hook, onHook, spindle } from './a-square.ts'
 import { bandmaster, gardener, minder, postman, reporter, small, walker } from './a-clothes.ts'
 import { poses } from './a-poses.ts'
 import { aloft, fall, lantern, meadow, peg, plots, reel, running, shelter, sock, swivel } from './a-walk.ts'
@@ -25,6 +25,7 @@ const pieces: Record<keyof FolkHand['motion'], { stands: Draw; moves: Draw }> = 
 export const handA: FolkHand = {
   stands(m, thing, col) { pieces[thing].stands(m, col) },
   moves(m, thing, col) { pieces[thing].moves(m, col) },
+  over: { phone: onHook, tap: null },
   also: { kites: { motion: { pivot: reel, how: 'swings', axis: 'z', by: .13, beat: 3.7 }, draw: aloft } },
   motion: {
     cycles: { pivot: hub, how: 'swings', axis: 'x', by: .108, beat: FOLK_BEATS.steady },

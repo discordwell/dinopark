@@ -61,7 +61,9 @@ By day, as built (R443, home/people, 2026-12-28; the numbers are `src/core/data/
 - Three places for people at once, in the zoo and on all of the island together; one is about for three turns of the calendar, and each of the three changes on another one. The ten come in an order of each park's own. Nothing of who is about is kept: it follows from the park and the turn (`src/core/running/folk.ts`).
 - For whom nothing is built yet stands on the grass by a walk of his, where the view sees him, and does what he is about badly, for want of something: the wind takes the painter's sheet and he goes after it. Building elsewhere does not move him. When an animal is out he runs.
 - A click: he looks up, and beside him stands the one window with a line and a button. The button puts the thing into the garden's hand. From the first one on the kind is in the Garden's tray, on the island too. Who has his thing is at it whenever he is about; a click has him look up, and no window opens.
-- **The nine things are pieces of the garden** (`SCENERY`; the swing was one already): $60K to $600K, turned, moved, coloured, taken up for half as any other. Each is what a bench is to whoever has walked a while: 22 ticks longer in the park, ten squares more on his legs. One party in four that comes past an empty one stops at it for 18 ticks, which pays nothing.
+- **The nine things are pieces of the garden** (`SCENERY`; the swing was one already): $60K to $600K, turned, moved, coloured, taken up for half as any other. Every other party that comes past one stops at it, once, for 28 ticks, two at a time. That is a minute more in the park and nothing else: it draws nobody and rests no legs (as a bench one had brought $590K a day on the island).
+- One comes into the hand with its front to the player, and what the walk has of its own before it, a lamp, a banner, a sunshade, makes way, by night too (`laidGround`).
+- Whoever comes along is there as well: his wife at the camper's fire, two who dance before the bandstand, whoever holds the boy's coat. The bandstand's record and the kettle are heard from close by.
 
 ## The rating
 

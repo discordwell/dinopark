@@ -1,6 +1,6 @@
 import { arc, type Cut, gold, ink, mint, paper, PI, red, type V } from '../ink.ts'
-import { bone, brass, end, join, oak, petrol, rail, sides, tape, tar } from '../still/a-common.ts'
-import { gramophone, receiver, record, telephone } from '../still/a-field.ts'
+import { bone, brass, end, join, oak, petrol, rail, sides, tar } from '../still/a-common.ts'
+import { gramophone, hungUp, receiver, record, telephone } from '../still/a-field.ts'
 import { steps } from './a-decks.ts'
 
 const stage = .83, scale = 1.96
@@ -63,13 +63,12 @@ export function bandstand(m: Cut, col: string) {
   m.at([-.06, 0, .755], 0, () => horn(m))
 }
 
-const floor = .103, phone: V = [-.237, floor, -.564]
-export const hook: V = [.102, 1.805, .084]
-export function handset(m: Cut) {
-  // The cable clip can turn on the bracket. By day the receiver stays at the caller's ear.
-  m.box(brass, 0, -.027, 0, .081, .112, .083)
-  if (m.night) receiver(m)
-}
+const floor = .103, phone: V = [-.237, floor, -.564], bell = 1.18
+/** Where its cord comes out of the telephone, as on the one by the road (still/seam.ts): off its hook the receiver hangs from there. */
+export const hook: V = [phone[0] + .24 * bell, phone[1] + .78 * bell, phone[2] + .12 * bell]
+export function handset(m: Cut) { m.at([0, 0, 0], 0, () => receiver(m), bell) }
+/** And on it, from the same place. */
+export function onHook(m: Cut) { m.at([-.24 * bell, -.78 * bell, -.12 * bell], 0, () => hungUp(m), bell) }
 
 // Negative space for the clear panes. The broken diagonal is the reflection of the sky.
 function glazing(m: Cut, col: string, width: number, reflection = true) {
@@ -121,10 +120,5 @@ export function booth(m: Cut, col: string) {
       m.box(brass, .581, 1.17, .081, .148, .4, .119)
     })
   })
-  m.at(phone, 0, () => telephone(m), 1.18)
-  tape(m, tar, [.045, 1.02, -.423], [.486, .781, -.297], .036)
-  tape(m, tar, [.486, .781, -.297], [.56, 1.805, -.277], .036)
-  tape(m, tar, [.56, 1.805, -.277], hook, .036)
-  if (!m.night) m.at(hook, 0, () => receiver(m))
-  m.box(brass, .431, 1.844, .083, .712, .081, .094)
+  m.at(phone, 0, () => telephone(m), bell)
 }

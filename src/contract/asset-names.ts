@@ -97,7 +97,7 @@ export const ASSETS = [
   { name: 'camp.day', size: [1.7, 1.9, 1], drawn: [6, 11, 1.2], pivot: 'base', clips: ['on'], what: 'What three of them have by them: 0 a folding stool, 1 the kite on its line from a hand, from 10 the easel, its picture so far on.' },
   { name: 'person.folk', size: [1.05, 1.86, 1.24], pivot: 'base', clips: [...PERSON_CLIPS, 'dance', 'paint', 'fly', 'gaze', 'peer', 'conduct', 'phone', 'write', 'water', 'strike', 'swung', 'swings', 'steady', 'ropes', 'interact', 'sit', 'hold'], what: 'People with something of their own to do, by day (13, "People"): their variant is their place in FOLK_FIGURES (looks/brochure/folk/seam.ts).' },
   { name: 'folk.prop', size: [1.85, 1.85, 1.3], pivot: 'base', clips: ['on'], what: 'What stands by one of them for whom nothing is built yet: its variant is its place in FOLK_PROPS.' },
-  { name: 'folk.part', size: [4.1, 1.7, 1.8], pivot: 'base', clips: ['on'], what: 'What moves of a thing built for one of them, about its pivot: a telescope, a record, a wind sock. Its variant is its place in FOLK_THINGS, times six, and its colour.' },
+  { name: 'folk.part', size: [5.4, 3.7, 2.4], pivot: 'base', clips: ['on', 'dead'], what: 'What moves of a thing built for one of them, about its pivot: a telescope, a record, a wind sock. Its variant is its place in FOLK_THINGS, times six, and its colour.' },
   { name: 'camp.roof', size: [4.9, 3.1, 3.4], pivot: 'base', clips: [], what: 'R432: the garden’s roof as it stands over those who sit by a road of the island, by day and by night: small, planted, on four posts.' },
   { name: 'person.founder', size: [0.62, 1.8, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'wave'], what: 'The player seen from outside: on the test-ride deck in the builder and on the ending card.' },
 
@@ -284,7 +284,7 @@ export const ASSETS = [
   { name: 'garden.seesaw', size: [5.6, 1.1, 2.7], pivot: 'base', clips: [], what: 'What a see-saw stands on.' },
   { name: 'garden.seesawPlank', size: [5.2, 0.8, 0.62], pivot: 'base', clips: [], what: 'Its plank, its pivot at the axle.' },
   { name: 'garden.sandpit', size: [6.1, 3, 6.1], pivot: 'base', clips: [], what: 'A sandpit with a small wooden dinosaur in it to climb on.' },
-  { name: 'garden.easel', size: [6, 3.6, 6], pivot: 'base', clips: [], what: "A painter's deck with an easel." },
+  { name: 'garden.easel', size: [6, 3.8, 6], pivot: 'base', clips: [], what: "A painter's deck with an easel." },
   { name: 'garden.telescope', size: [6, 3.3, 6.3], pivot: 'base', clips: [], what: 'A deck with a telescope; its tube is folk.part.' },
   { name: 'garden.bandstand', size: [12, 8, 12], pivot: 'base', clips: [], what: 'A bandstand with a gramophone on it.' },
   { name: 'garden.kites', size: [12, 6, 12], pivot: 'base', clips: [], what: 'A mown meadow for kites, with a pole for the wind sock.' },

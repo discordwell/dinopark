@@ -21,7 +21,15 @@ export default define('folk.part', (press, variant) => {
   part.surface = tile.enamel
   if (also) also.draw(part, col)
   else folkHand.moves(part, thing, col)
-  const moves = part.finish()
+  const moves = part.finish(), over = also ? undefined : folkHand.over?.[thing]
   root.add(moves)
-  return instance(root, { on: 60 }, (_clip, seconds) => movedBy(moves, motion, seconds))
+  const rests = new Group()
+  root.add(rests)
+  if (over) { const rest = new Cut(press); rest.surface = tile.enamel; over(rest); rests.add(rest.finish()) }
+  // `dead`: it is over.
+  return instance(root, { on: 60, dead: 1 }, (clip, seconds) => {
+    moves.visible = clip !== 'dead' || over === undefined
+    rests.visible = clip === 'dead'
+    movedBy(moves, motion, clip === 'dead' ? 0 : seconds)
+  })
 })

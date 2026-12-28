@@ -32,6 +32,8 @@ export interface FolkHand {
   stands(m: Cut, thing: FolkThing, col: string): void
   moves(m: Cut, thing: FolkThing, col: string): void
   readonly motion: Readonly<Record<FolkThing, FolkMotion>>
+  /** What is there in place of what moves when it is over, from the same pivot: the receiver on its hook, and of a tap that is shut nothing. The others stand still as they are. */
+  readonly over?: Readonly<Partial<Record<FolkThing, ((m: Cut) => void) | null>>>
   /** A second thing that moves of one: the kite that is up. */
   readonly also?: Readonly<Partial<Record<FolkThing, { readonly motion: FolkMotion; draw(m: Cut, col: string): void }>>>
   readonly places: Readonly<Record<FolkThing, readonly FolkPlace[]>>
@@ -42,4 +44,4 @@ export interface FolkHand {
   readonly poses: Readonly<Record<FolkClip, (a: number) => FolkPose>>
 }
 /** The most triangles: of a thing standing and moving, of a prop, and of a figure's hat and gear. */
-export const FOLK_COST = { stands: 760, moves: 240, prop: 200, figure: 300 } as const
+export const FOLK_COST = { stands: 760, moves: 340, prop: 200, figure: 300 } as const

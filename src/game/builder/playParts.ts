@@ -20,13 +20,13 @@ export const swayKey = (at: { readonly x: number; readonly z: number }): string 
 const STILL: Readonly<Partial<Record<AssetName, Sway>>> = { 'garden.swing': [0, 0], 'garden.seesaw': [-PLAY_SHAPE.seesaw.tilt] }
 
 const FOLKS: ReadonlyMap<string, FolkThing> = new Map(FOLK_THINGS.map((t) => [`garden.${t}`, t]))
-/** What hangs on this piece of the garden; nothing on most. `time`: seconds, for what goes on by itself: a telescope turns, a record (data/folk.ts). */
-export function partsOf(e: EntityView, sways?: Sways, time = 0): EntityView[] {
+/** What hangs on this piece of the garden; nothing on most. `time`: seconds, for what goes on by itself: a telescope turns, a record (data/folk.ts). `goes`: whether it does; by day all do but a telephone, which is on its hook. */
+export function partsOf(e: EntityView, sways?: Sways, time = 0, goes = e.asset !== 'garden.phone'): EntityView[] {
   const thing = FOLKS.get(e.asset)
   if (thing) {
     const c = Math.cos(e.facing), s = Math.sin(e.facing)
     return folkParts(thing, Math.floor((e.variant ?? 0) / 16) % 6).map(({ variant, pivot: [x, y, z] }, i) => (
-      { ...e, key: `${e.key}:part${i}`, asset: 'folk.part', variant, clip: 'on', clipTime: time, at: { x: e.at.x + (x * c + z * s) * e.scale, y: e.at.y + y * e.scale, z: e.at.z + (z * c - x * s) * e.scale } }))
+      { ...e, key: `${e.key}:part${i}`, asset: 'folk.part', variant, clip: goes ? 'on' : 'dead', clipTime: goes ? time : 0, at: { x: e.at.x + (x * c + z * s) * e.scale, y: e.at.y + y * e.scale, z: e.at.z + (z * c - x * s) * e.scale } }))
   }
   const still = STILL[e.asset]
   if (!still) return []

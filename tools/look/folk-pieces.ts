@@ -77,7 +77,7 @@ if (parts.includes('scenes')) {
 }
 // And each at what was built for him, as the page lays it, five times four seconds apart.
 if (parts.includes('there')) {
-  const garden = new Map(gardenAssets(new Map()).map((d) => [d.name as string, d])), DEFS = new Map<string, { make: typeof personFolk.make }>([['person.folk', personFolk], ['person.camp', personCamp]])
+  const garden = new Map(gardenAssets(new Map()).map((d) => [d.name as string, d])), DEFS = new Map<string, { make: typeof personFolk.make }>([['person.folk', personFolk], ['person.camp', personCamp], ['folk.prop', folkProp]])
   const W = 340, H = 240, rows: Uint8Array[] = []
   for (const who of FOLK.filter((f) => !some || some.includes(f))) {
     const kind = FOLK_WANTS[who], piece: FbPiece = { id: 1, kind, spot: spotAt(20, 20), turn: 'south', look: 0, ink: INK_COMES[kind] ?? 0, day: 0 }, mid = middleOf(piece), show = createFolkShow()

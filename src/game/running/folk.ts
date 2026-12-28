@@ -154,6 +154,8 @@ const SWINGS = { beat: 2.1, most: 0.6, grows: 9 } as const
 /** Her hip over her feet as she sits, metres (staff.ts sits a figure so high). */
 const HIP = 0.53 * folkHand.kits.small.size[1]
 
+/** From the reporter's feet to where the receiver's cord comes in, metres of her own size, in the frame of the box. */
+const EAR = [0.067, 1.7, -0.13] as const
 /** Which seat of a swing is hers: one no family's child has just now; null: she waits. */
 const seatFree = (taken: readonly boolean[]): number | null => (!taken[1] ? 1 : !taken[0] ? 0 : null)
 const swayAt = (t: number): number => SWINGS.most * Math.min(1, 0.25 + t / SWINGS.grows) * Math.sin((2 * Math.PI * t) / SWINGS.beat)
@@ -297,6 +299,8 @@ export function createFolkShow(): FolkShow {
           const f = front + p.turn, ahead = (p.ahead ?? 0) * size, stands = { x: spot.x + Math.sin(f) * ahead, z: spot.z + Math.cos(f) * ahead, y: (p.y ?? 0) * large - (p.below ?? 0) * size }
           const one = figure(i ? `${key}:${p.fig}` : key, p.fig, stands, turned ? TO_VIEW : f, turned && p.clip !== 'sit' ? 'idle' : p.clip, p.clip === 'swung' || p.clip === 'swings' ? clock : p.clip === 'ropes' ? m.for : clock + i * 1.3)
           out.push(p.tilt === undefined ? one : { ...one, tilt: p.tilt })
+          // The receiver at the reporter's ear, where her pose has that hand.
+          if (one.clip === 'phone') { const [x, y, z] = EAR; out.push({ ...one, key: `${key}:receiver`, asset: 'folk.prop', variant: LOOSE.receiver, clip: 'on', facing: front, at: { x: one.at.x + (x * Math.cos(front) + z * Math.sin(front)) * size, y: one.at.y + y * size, z: one.at.z + (z * Math.cos(front) - x * Math.sin(front)) * size } }) }
         })
         for (const t of things) {
           const spot = onGrass(m.out, t)
