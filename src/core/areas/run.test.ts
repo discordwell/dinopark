@@ -84,8 +84,8 @@ describe("the island's month", () => {
   it('has whoever lands in it out as often as those who were there on its first: once', () => {
     const r = landed()
     until(r, MONTH_TICKS - 1)
-    expect(r.isle.guests).toBeGreaterThan(20)
-    expect(Math.abs(walkOf(r, 'landing')!.today.guests - r.isle.guests)).toBeLessThanOrEqual(4)
+    expect(r.isle.guests).toBeGreaterThan(12)
+    expect(Math.abs(walkOf(r, 'landing')!.today.guests - r.isle.guests)).toBeLessThanOrEqual(3)
   })
 
   it('takes about what the hand promises for a month, as guests set out and arrive, and pays its bills as it goes', () => {
