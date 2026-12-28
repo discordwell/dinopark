@@ -8,13 +8,14 @@ import { FOR_SALE } from '../data/journey.ts'
 import { WILD } from '../data/control.ts'
 import { leadsOut } from '../control/cases.ts'
 import type { Case } from '../control/state.ts'
-import { RUN_ESCAPE } from '../data/running.ts'
+import { RUN_CLOCK, RUN_ESCAPE } from '../data/running.ts'
 import type { NightReport } from '../frontback/morning.ts'
 import { buildingsOf, penById, penEnds, type FbPen } from '../frontback/park.ts'
 import { scatter } from '../running/guests.ts'
 import { createRng } from '../rng.ts'
 import { MONTH_TICKS, months } from '../running/clock.ts'
-import { roadTo } from './escapes.ts'
+import { UNREST } from '../data/breaks.ts'
+import { owesOne, roadTo, unrestIn, withUnrest } from './escapes.ts'
 import { happenedTo } from '../frontback/moments.ts'
 import { isleLight, ownDayNow } from './ownDay.ts'
 import { stoneFor } from './stone.ts'
@@ -65,14 +66,14 @@ export const bigDue = ({ big, day }: Pick<Isle, 'big' | 'day'>): boolean => big 
 /** It comes this month or the next: what it needs is worked out from now on. */
 export const bigSoon = ({ big, day }: Pick<Isle, 'big' | 'day'>): boolean => bigDue({ big, day: day + 1 })
 
-/** The seconds of play that must have gone by since a small escape. */
+/** The seconds of play that must have gone by since a small break. */
 const CALM = 60
-/** Whether it comes at this tick: at a moment of its month that is its own, or as soon after that as nothing else is out and he has no evening on. */
-export function bigNow(r: IsleRun, quiet: number): boolean {
+/** Whether it comes at this tick: at a moment of its month that is its own, or as soon after that as nothing else is out and he has no evening on. Never before he has met a small one on the island (escapes.ts owesOne). */
+export function bigNow(r: IsleRun): boolean {
   const { seed, big } = r.isle
-  if (!big || !bigDue(r.isle) || ownDayNow(r.isle) || r.escape || r.cut || quiet < CALM) return false
+  if (!big || !bigDue(r.isle) || ownDayNow(r.isle) || r.escape || r.cut || r.tick - r.isle.lastOver < CALM * RUN_CLOCK.ticksASecond) return false
   const [from, to] = BIG_ONE.moment
-  return r.tick >= months(big.on - 1 + from + createRng(seed).fork('the big one').next() * (to - from))
+  return r.tick >= months(big.on - 1 + from + createRng(seed).fork('the big one').next() * (to - from)) && !owesOne(r.isle, r.tick)
 }
 
 /** The most animals the control screen shows out at once as it goes. */
@@ -121,6 +122,8 @@ export function morningAfterBig(r: IsleRun, report: NightReport, others: readonl
   let isle: Isle = out_.length ? { ...r.isle, fell: [...(r.isle.fell ?? []), ...out_] } : r.isle
   // R339: every area the night went through has a morning of its own.
   for (const m of [{ area: chair, report }, ...others]) isle = withArea(isle, wokenTo(areaOf(isle, m.area)!, m.report, isleDate(r.isle, r.isle.day), r.isle.day))
+  // Whoever was out in it is half way to its top.
+  for (const m of [{ area: chair, report }, ...others]) isle = withUnrest(isle, m.area, new Map([...unrestIn(isle, m.area), ...m.report.broken.flatMap((id): [number, number][] => { const p = penById(areaOf(isle, m.area)!.site, id); return p ? [[id, UNREST.height[p.fence] * UNREST.night]] : [] })]))
   // R431: one that stood there to be bought, and fell, is not to be bought any more: another stands in its place, as when it is sold.
   const lost = new Set([report, ...others.map((o) => o.report)].flatMap((m) => (m.dead ?? []).map((d) => d.home)))
   for (const kind of ['velociraptor', 'dilophosaurus'] as const) if (lost.has(FOR_SALE[kind])) isle = { ...isle, bred: { ...isle.bred, bought: { ...isle.bred.bought, [kind]: (isle.bred.bought[kind] ?? 0) + 1 } } }

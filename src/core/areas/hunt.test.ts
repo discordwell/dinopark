@@ -50,14 +50,14 @@ describe('who brought it home', () => {
     expect(menAt(r.isle, 'landing', STATION)).toEqual(FOUR)
     expect(went.building).toBe(STATION)
     expect([...hunt.trucks.find((t) => t.kind === 'team')!.men].sort()).toEqual([...FOUR].sort())
-    const by = broughtBy(hunt), text = BACK_HOME(result, () => null, by), handled = result.animals.filter((a) => went.took.includes(a.pen) || went.brought.includes(a.pen))
+    const by = broughtBy(hunt), text = BACK_HOME(result, by), handled = result.animals.filter((a) => went.took.includes(a.pen) || went.brought.includes(a.pen))
     expect(by.flatMap((b) => b.animals)).toEqual(handled.filter((a) => a.fate === 'carried' || a.fate === 'home').map((a) => a.name))
     expect(handled.length).toBeGreaterThan(0)
     expect(text).toMatch(/^(\w+, \w+, \w+ and \w+) (brought|put) /)
     // Without the men of the night the same escape names nobody.
     const { crew: _, ...before } = stationed, plain = hunted(commander('first-timer', { arms: 'stun' }), before)
     expect(huntToday(plain.r.isle)).toBeNull()
-    expect(FOUR.some((n) => BACK_HOME(plain.result, () => null).includes(n))).toBe(false)
+    expect(FOUR.some((n) => BACK_HOME(plain.result).includes(n))).toBe(false)
   }, 60_000)
   it('is nobody of them where the station was not sent', () => {
     const { r, result } = hunted(commander('idle'))
@@ -106,7 +106,7 @@ describe('what they tell of it', () => {
 
   it('has their names in the report', () => {
     const { hunt, name, result } = told({}, {}, 'carried', [cart([pen])]), { men } = hunt.trucks[0]!
-    expect(BACK_HOME(result, () => null, broughtBy(hunt))).toBe(`${men[0]}, ${men[1]}, ${men[2]} and ${men[3]} put ${name} to sleep, and the keepers brought it home. Nobody was hurt. That cost $4.9M.`)
+    expect(BACK_HOME(result, broughtBy(hunt))).toBe(`${men[0]}, ${men[1]}, ${men[2]} and ${men[3]} put ${name} to sleep, and the keepers brought it home. Nobody was hurt. That cost $4.9M.`)
   })
   it('goes over the last of them first, and never over the one at the wheel before the others', () => {
     const { hunt } = told({ menHurt: 1 }, { down: 1 }, 'carried', [cart([pen])])

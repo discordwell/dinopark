@@ -60,6 +60,7 @@ const CSS = `
 .run-cal{display:block;width:586px;height:76px;margin-top:3px;filter:drop-shadow(1px 3px 0 #03263355);pointer-events:auto}
 .run-why{display:flex;justify-content:center;margin-top:3px}
 .run-why button{pointer-events:auto;font:700 13px Arial,sans-serif;color:#123849;background:#fff5d5;border:2px solid #123849;border-radius:12px;padding:1px 11px;cursor:pointer;box-shadow:1px 2px 0 #03263355}
+.run-why i{display:block;height:4px;margin:2px 0 1px;border-radius:2px;background:#c0341f}
 .run-why .up{color:#0b6b3a}.run-why .down{color:#c0341f}
 .run-money{top:8px;right:8px;width:206px;padding:8px 12px 10px;display:flex;flex-direction:column;gap:5px}
 .run-money .m{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
@@ -468,7 +469,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       set(cal, calendarSvg(v))
       const n = v.why.ahead
       const sign = n === null || n === 0 ? '' : n > 0 ? `<b class="up">&#9650; ${n} on last month</b>` : `<b class="down">&#9660; ${-n} on last month</b>`
-      set(why, sign || v.why.text ? `<button data-pen="${v.why.pen ?? ''}" data-kind="${v.why.kind ?? ''}">${sign}${sign && v.why.text ? ' · ' : ''}${esc(v.why.text)}</button>` : '')
+      set(why, sign || v.why.text ? `<button data-pen="${v.why.pen ?? ''}" data-kind="${v.why.kind ?? ''}">${sign}${sign && v.why.text ? ' · ' : ''}${esc(v.why.text)}${v.why.left === undefined ? '' : `<i style="width:${Math.round(v.why.left * 50) * 2}%"></i>`}</button>` : '')
       const threat = v.threat === null ? '' : `<button class="threat" data-do="threat" aria-label="${esc(THREAT_NAME)}"${v.threatIs ? '' : ` title="${esc(THREAT_IS)}"`}>${threatMeter(Math.round(v.threat * 50) / 50)}</button>`
       const keys = `<div class="keys"><button data-do="pause" class="${v.speed < 0 ? 'on' : ''}" title="${esc(CLOCK_WORDS.pause)}" aria-label="${esc(CLOCK_WORDS.pause)}">${PAUSE}</button>${[0, 1, 2].map((i) => `<button data-do="speed" data-i="${i}" class="${v.speed === i ? 'on' : ''}" title="${esc(CLOCK_WORDS.speeds[i]!)}" aria-label="${esc(CLOCK_WORDS.speeds[i]!)}">${PLAY(i + 1)}</button>`).join('')}</div>`
       const c = v.closing

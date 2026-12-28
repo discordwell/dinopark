@@ -719,15 +719,8 @@ export const WISHES: Readonly<Record<Kind, readonly { readonly id: WishId; reado
 }
 export const WISH = { loopCells: 24, loopSights: 4, rangeCells: 40, saddled: 3, stars: 3, preyHeads: 24, views: 2, viewsMore: 3, starsMore: 6, manyRiders: 50, grandSights: 7, rating: 5, greatCells: 150, callers: 2, away: 3, raptorHeads: 10, netCells: 150, shows: 5, young: 6 } as const
 
-/**
- * Small escapes on the island (R273): when one comes and from where. How it goes is the control screen's
- * (data/control.ts); how long none can come after one is the zoo's (RUN_ESCAPE.restSeconds).
- */
+/** Small breaks on the island (R273). When one comes is the animals' unrest (data/breaks.ts); how it goes is the control screen's (data/control.ts). */
 export const ISLE_ESCAPE = {
-  /** Seconds of play on the island before the first. */
-  firstSeconds: 210,
-  /** The pens' chances of a day over the whole island that make the THREAT needle full. The zoo's is 0.25, on one site. */
-  fullThreat: 0.4,
   /** Seconds the nearest team drives for each road between its station and an area that has none, before it is at the halt. */
   roadSeconds: 24,
 } as const

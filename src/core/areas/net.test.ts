@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest'
 import { NET, WISHES } from '../data/areas.ts'
 import type { Terrain } from '../../contract/park.ts'
-import { breakoutChance } from '../frontback/day.ts'
 import { N, cellOf, xOf, yOf } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { areaAct, flyerPriceM, landIsle, tryAct, type AreaAct } from './acts.ts'
@@ -10,7 +9,7 @@ import { namesWorn } from './names.ts'
 import { skyClick } from './cliffPlayers.ts'
 import { MONTH_TICKS } from '../running/clock.ts'
 import { askable, wishesMet } from './day.ts'
-import { nextOut } from './escapes.ts'
+import { nextOn } from './escapes.ts'
 import { coveredBy, fanOf, flightOf, ropeTo, takesMast } from './net.ts'
 import { radioWhy, wayLevelOf } from '../breach/mapNight.ts'
 import { RADIO } from '../data/mapNight.ts'
@@ -88,11 +87,10 @@ describe('the net', () => {
     const dark = readIsle(hung).areas.find((a) => a.area.id === 'aviary')!
     expect(dark.pens[0]!.guests).toBeCloseTo(open.pens[0]!.guests * NET.dark, 9)
     expect(ratingOf(at(hung))).toBe(ratingOf(at(isle)) + 1)
-    // The zoo's own rules would let it out sooner or later; under the net nobody asks for it, day after day.
-    expect(breakoutChance(at(hung).site, raptor.id, true)).toBeGreaterThan(0)
-    const out = (from: Isle): number => Array.from({ length: 60 }, (_, d) => nextOut({ ...from, outs: d }, d * MONTH_TICKS + 400)).filter((x) => x?.area === 'aviary').length
-    expect(out(isle)).toBeGreaterThan(0)
-    expect(out(hung)).toBe(0)
+    // Without the net it gets out sooner or later; under it nobody is restless.
+    const next = (from: Isle) => nextOn({ ...from, unrest: from.areas.flatMap((a) => a.site.pens.map((p) => ({ area: a.id, pen: p.id, at: a.id === 'aviary' ? 0.9 : 0 }))) }, 400)?.area
+    expect(next(isle)).toBe('aviary')
+    expect(next(hung)).not.toBe('aviary')
   })
 })
 

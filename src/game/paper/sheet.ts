@@ -1,6 +1,6 @@
 /**
  * home/paper-map, 2026-12-22 (R240), and R445: the printed map as a sheet, a picture from the builder's own angle (core/paper/slant.ts): the area he
- * is in (areaSheet.ts), and on the back of it the island (island.ts). It is measured in units, drawn once at SHEET.pixels across, far finer than the
+ * is in (areaSheet.ts), and on the back of it the island (island.ts). It is measured in units, printed once at SHEET.pixels across (print.ts), far finer than the
  * night's picture, so that every line and letter is there when the sheet is brought to the face (held.ts).
  */
 import type { Vec2 } from '../../core/geom/vec2.ts'
@@ -81,7 +81,10 @@ export interface SheetContext {
 export interface SheetDrawing {
   readonly shape: SheetShape
   readonly faces: readonly Face[]
-  draw(c: SheetContext): Printed
+  /** The paper before anything is printed on it. */
+  bare(c: SheetContext): void
+  /** The whole of it. `day`: the picture of the ground, as large as the sheet. */
+  draw(c: SheetContext, day: HTMLCanvasElement): Printed
 }
 
 /** Where a place, metres, lies on a sheet of `shape`, in its units, `up` metres over the lawn. */
@@ -110,17 +113,6 @@ export async function loadFaces(faces: readonly Face[]): Promise<void> {
       return loaded
     }),
   )
-}
-
-/** The sheet drawn, `pixels` across. */
-export function printSheet(drawing: SheetDrawing, pixels: number = SHEET.pixels): { readonly canvas: HTMLCanvasElement; readonly printed: Printed } {
-  const { shape } = drawing, canvas = document.createElement('canvas')
-  canvas.width = pixels
-  canvas.height = Math.round((pixels * shape.height) / shape.width)
-  const ctx = canvas.getContext('2d')!
-  ctx.scale(pixels / shape.width, pixels / shape.width)
-  ctx.imageSmoothingQuality = 'high'
-  return { canvas, printed: drawing.draw({ ctx, at: onSheet(shape) }) }
 }
 
 /** Numbers between 0 and 1 from a seed and a place in a series: the same sheet every time it is drawn. */

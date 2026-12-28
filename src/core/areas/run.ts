@@ -19,12 +19,13 @@ import { keepersTick } from '../running/keepers.ts'
 import { mendTick } from '../running/mends.ts'
 import { penById } from '../frontback/park.ts'
 import { emptyDay, type Run } from '../running/state.ts'
+import { maneatersOf, thrillFor } from '../running/weight.ts'
 import { areaAct, type AreaAct, type AreaOutcome } from './acts.ts'
 import { bigComes, bigSettled, morningAfterBig } from './bigOne.ts'
 import { broods } from './broods.ts'
 import { carersMet } from './carers.ts'
 import { askable, billsM, guns, herds, leaseTakes, letterComes, letterDue, lettersMet, recordComes, wishesMet, type Passed } from './day.ts'
-import { escapeOver, heldOn, isOut, talkOf } from './escapes.ts'
+import { escapeOver, isOut, talkOf, unrestOn } from './escapes.ts'
 import { givenComes } from './given.ts'
 import { hostDawn, hostPays } from './host.ts'
 import { lostHour } from './lost.ts'
@@ -106,10 +107,17 @@ function walked(r: IsleRun): void {
 }
 export const walkOf = (r: IsleRun, area: HeartId): Run | undefined => r.walks.get(area)?.run
 
+/** Those on the island now who came for a Maneater and nothing else (R451), of all of them; whatever weighs on the rest does not keep them away. */
+const thrillsOn = (isle: Isle, read: IsleReading): number => Math.min(isle.guests, read.guests * thrillFor(isle.areas.reduce((n, a) => n + maneatersOf(a.site).length, 0)))
+/** And of these, those who are there for this area's. */
+function thrillsFor(isle: Isle, read: IsleReading, a: AreaReading): number {
+  const here = maneatersOf(a.area.site).length, all = here && isle.areas.reduce((n, x) => n + maneatersOf(x.site).length, 0)
+  return all ? (thrillsOn(isle, read) * here) / all : 0
+}
 /** Guests on the island now who are there for this area. */
-export const hereFor = (isle: Isle, read: IsleReading, a: AreaReading): number => (read.guests > 0 ? (isle.guests * a.guests) / read.guests : 0)
+export const hereFor = (isle: Isle, read: IsleReading, a: AreaReading): number => (read.guests > 0 ? ((isle.guests - thrillsOn(isle, read)) * a.guests) / read.guests : 0) + thrillsFor(isle, read, a)
 /** Those who would come, less or more by what people say. */
-export const comingTo = (r: Pick<IsleRun, 'isle' | 'tick'>): number => Math.round(comeOn(r.isle, readIsle(r.isle)) * talkOf(r.isle, r.tick))
+export const comingTo = (r: Pick<IsleRun, 'isle' | 'tick'>): number => ((read) => Math.round(comeOn(r.isle, read) * talkOf(r.isle, r.tick) + thrillsOn({ ...r.isle, guests: Infinity }, read)))(readIsle(r.isle))
 
 /** Whether the clock moves: not while an animal is out, but for the moment people run from it, nor once the big one has come, which begins the same way. */
 export const isleRuns = (r: IsleRun): boolean => (r.escape === null ? !r.cut : r.tick < r.escape.tick + (r.cut ? BIG_ONE.goes.ticks : RUN_ESCAPE.beforeTicks))
@@ -119,6 +127,7 @@ export function tickIsle(r: IsleRun): void {
   r.tick++
   const { tick } = r
   if (ofMonth(tick) === 0) turn(r)
+  unrestOn(r)
   if (isStep(tick)) r.isle = askable(r.isle, tick)
   if (r.isle.letter.at !== undefined && tick >= r.isle.letter.at) posts(r, letterComes(r.isle, tick))
   // Each guest goes out once in every month he is here, the one he lands in as well: the share of it that is gone goes out as the plane is down. Without that a young island, which grows with every
@@ -137,7 +146,7 @@ export function tickIsle(r: IsleRun): void {
     run.tick = tick
     for (const [pen, until] of run.shut) if (tick >= until) run.shut.delete(pen)
     if (landed > 0 && read.guests > 0) run.owed += (landed * a.guests) / read.guests
-    setOut(run, hereFor(r.isle, read, a), read.roomM, own?.area === a.area.id)
+    setOut(run, hereFor(r.isle, read, a), read.roomM, thrillsFor(r.isle, read, a), own?.area === a.area.id)
     rideTick(run)
     walkTick(run)
     keepersTick(run)
@@ -263,7 +272,7 @@ export type IsleEntry = { readonly tick: number } & (
   /** An animal got out (escapes.ts: when is asked in the player's own seconds, so it is kept here), and what became of it. */
   | { readonly kind: 'out'; readonly area: HeartId; readonly case: Case }
   | { readonly kind: 'result'; readonly result: EscapeResult }
-  /** One tried its electric fence, and it held. */
+  /** In a game from before 2026-12-27: one tried its electric fence, and it held. Nothing comes of it any more. */
   | { readonly kind: 'held'; readonly area: HeartId; readonly pen: number; readonly case: CaseKind }
   /** The big one has come (bigOne.ts), and the night is over. */
   | { readonly kind: 'big' }
@@ -291,7 +300,7 @@ export function enterIsle(r: IsleRun, e: IsleEntry): boolean {
   switch (e.kind) {
     case 'act': return actOn(r, e.act).ok
     case 'out': return isOut(r, e.area, e.case)
-    case 'held': return heldOn(r, e.area, e.pen, e.case)
+    case 'held': return true
     case 'result': return escapeOver(r, e.result)
     case 'big': return bigComes(r)
     case 'morning': return morningAfterBig(r, e.report, e.others, e.deeds, e.crew, e.litter)

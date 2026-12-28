@@ -12,7 +12,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { HomeOf, HunterMark } from '../../contract/journey.ts'
 import type { PackId } from '../../contract/ids.ts'
 import { comesInAt } from '../breach/animals/again.ts'
-import { packOf } from '../breach/animals/spawn.ts'
+import { laidWith, packOf } from '../breach/animals/spawn.ts'
 import { AGAIN } from '../data/prowl.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { PASSES } from '../data/stirs.ts'
@@ -30,12 +30,12 @@ interface Left { readonly ready: number; readonly mark: HunterMark | null }
 function leftThere({ level, breach: b }: BreachAct): ReadonlyMap<string, readonly Left[]> {
   const out = new Map<string, Left[]>(), now = b.tick as number
   for (const p of level.packs) {
-    const bodies = b.actors.filter((a) => packOf(a) === p.id).sort((x, y) => x.id - y.id), about = b.prowl?.find((m) => m.pack === p.id)?.about as number | undefined
+    const bodies = b.actors.filter((a) => laidWith(a) === p.id).sort((x, y) => x.id - y.id)
     p.who?.forEach((h, i) => {
       const a = bodies[i]
       if (h === null || a === undefined || a.mode === 'dead') return
       // One that lies hurt somewhere lies there till it is over that (R423). `now` 0: nobody has walked that ground (`onToLeg`), and they have had all the time there is.
-      const lies = a.grazed?.away === undefined ? Infinity : now - (a.grazed.away.back as number), had = about !== undefined ? now - about : now === 0 ? Infinity : now
+      const about = b.prowl?.find((m) => m.pack === packOf(a))?.about as number | undefined, lies = a.grazed?.away === undefined ? Infinity : now - (a.grazed.away.back as number), had = about !== undefined ? now - about : now === 0 ? Infinity : now
       // After the last sensor they went out before him, by the gate he takes (R377).
       const back = b.tide !== undefined && a.at.x === NOWHERE.x && a.at.z === NOWHERE.z ? 0 : distance(a.at, b.player.at)
       const ready = Math.min(lies, had) / TICK_HZ - (back * AGAIN.winds) / PASSES.hurryPace
@@ -71,8 +71,8 @@ export function cameAlong(last: BreachAct, { level, breach: fresh }: BreachAct):
     return { ...rest, ...hurt, at: NOWHERE, mode: 'dead', gone: fell.has(a.id) ? {} : { until: tickOf(Math.ceil(until! * TICK_HZ)) } }
   })
   const prowl = fresh.prowl?.map((m) => {
-    const his = fresh.actors.flatMap((a) => (a.pack === m.pack && !fell.has(a.id) ? [marks.get(a.id)?.his] : [])).find((x) => x !== undefined)
-    return his === undefined ? m : { ...m, his: { times: his.times, ...(his.hurt ? { hurt: true as const } : {}), ...(his.met ? { met: LONG_AGO } : {}) } }
+    const of = fresh.actors.flatMap((a) => (a.pack === m.pack && !fell.has(a.id) ? [marks.get(a.id)] : [])), his = of.find((x) => x?.his !== undefined)?.his, times = Math.max(0, ...of.map((x) => x?.had ?? 0))
+    return { ...m, ...(times === 0 ? {} : { had: times }), ...(his === undefined ? {} : { his: { times: his.times, ...(his.hurt ? { hurt: true as const } : {}), ...(his.met ? { met: LONG_AGO } : {}) } }) }
   })
   return { actors, ...(prowl === undefined ? {} : { prowl }) }
 }

@@ -73,6 +73,8 @@ export interface Party {
   pen: number
   /** The pen it came for. */
   readonly came: number
+  /** It came for the Maneater there and for nothing else (R451), and pays for it. */
+  readonly thrill?: true | undefined
   /** While it looks at one on its way: the pen it goes on to. */
   theirs?: number | undefined
   /** Whether it has had, or missed, what it came for. */
@@ -193,9 +195,6 @@ export interface Offers {
   readonly fares?: number
 }
 
-/** An electric fence held (escapes.ts): whose, when, and the kind of escape it would have been; `met`: how many there had been by then, so that kinds go on taking turns. */
-export interface Hold { readonly pen: number; readonly tick: number; readonly kind: CaseKind; readonly met: number }
-
 /** What people say of the last escape: its share of the draw as it was over, and the ticks it takes to be forgotten. */
 export interface Talk {
   readonly share: number
@@ -204,9 +203,10 @@ export interface Talk {
   /** The animal it is about: its pen, and the name it had. */
   readonly pen: number
   readonly name: string
-  /** How many guests it hurt; or it was the island's big night. */
+  /** How many guests it killed; or it was the island's big night; or all of them walked home behind their keepers. */
   readonly hurt?: number
   readonly night?: true
+  readonly led?: true
 }
 
 /** What one month of the closing year offers (offers.ts). */
@@ -334,8 +334,6 @@ export type RunEvent =
   | { readonly kind: 'pay'; readonly cell: number; readonly m: number }
   | { readonly kind: 'gaveUp'; readonly pen: number; readonly why: GaveUp }
   | { readonly kind: 'out'; readonly pen: number }
-  /** One went for its electric fence, and it held. */
-  | { readonly kind: 'held'; readonly pen: number }
   | { readonly kind: 'back'; readonly result: EscapeResult }
   | { readonly kind: 'news'; readonly news: 'closure' | 'noDice' | 'nothingGreat' | 'lease' | 'resorts' }
   | { readonly kind: 'offer'; readonly offer: Offer }
@@ -378,6 +376,8 @@ export interface Run {
   nextParty: number
   /** Guests the draw owes the gate, a fraction of a party among them. */
   owed: number
+  /** The same of those who come for a Maneater alone (R451). */
+  thrills: number
   readonly draw: Map<number, Draw>
   /** Pens shut until a tick. */
   readonly shut: Map<number, number>
@@ -407,10 +407,8 @@ export interface Run {
   /** The day the first can come; null before the first round with keepers. */
   firstEscapeOn: number | null
   talk: Talk | null
-  /** Every time an electric fence held, the oldest first; absent until one has. */
-  holds?: readonly Hold[] | undefined
-  /** The tick each strong fence was put up, by its pen (escapes.ts triedFrom); absent until one is. */
-  fenced?: ReadonlyMap<number, number> | undefined
+  /** How restless each animal is, by its pen (unrest.ts). */
+  unrest: ReadonlyMap<number, number>
   /** The closing year's month: its offer while it stands, and every one there has been, DinoTopia's sales among them. */
   offer: Offer | null
   readonly offered: Offer[]

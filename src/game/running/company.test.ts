@@ -13,10 +13,10 @@ import type { Run } from '../../core/running/state.ts'
 import { animalView } from '../../core/view/runView.ts'
 import { createLife } from './life.ts'
 
-/** A zoo with its keepers, and a second of the first animal's kind within its sight, or out of it. */
+/** A zoo at eleven, with a second of the first animal's kind within its sight, or out of it. */
 function zoo(near: boolean): { readonly run: Run; readonly a: FbPen; readonly b: FbPen } {
   for (const seed of [101, 102, 103, 104, 105, 106]) {
-    const { run } = playRunning(seed, 'follower', { days: 6 }), rich: FbPark = { ...run.park, cashM: 500 }, [a] = rich.pens
+    const { run } = playRunning(seed, 'follower', { days: 4, answers: 'closed' }), rich: FbPark = { ...run.park, cashM: 500 }, [a] = rich.pens
     for (const option of penOptions(rich, [a!.species], () => 'wire', 400, false, false)) {
       const out = act(rich, option)
       if (!out.ok) continue

@@ -3,7 +3,8 @@
  * 2026-12-22 (play-run-2, play-run-3), or, in the last, never came.
  */
 import { describe, expect, it } from 'vitest'
-import { RUN_ESCAPE } from '../data/running.ts'
+import { UNREST } from '../data/breaks.ts'
+import { RUN_CLOCK } from '../data/running.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import { preview } from '../frontback/hand.ts'
 import { penOptions } from '../frontback/players.ts'
@@ -14,12 +15,13 @@ import { lineUpkeepM } from '../frontback/rides.ts'
 import { billRows, handSays, shortOf, threatView } from '../view/runView.ts'
 import { drawsOf } from './sights.ts'
 import { BACK_HOME, LAND_BACK, WITH_THE_POST } from '../view/runWords.ts'
-import { DAY_TICKS, isLast } from './clock.ts'
+import { MONTH_TICKS, isLast } from './clock.ts'
 import { readLine } from '../frontback/line.ts'
 import { billsOf } from './keepers.ts'
 import { createRng } from '../rng.ts'
 import { LINE_BUILDER } from './lineBuilders.ts'
-import { heldBy, throwsOf } from './escapes.ts'
+import { nextNow } from './escapes.ts'
+import { stirsOf } from './unrest.ts'
 import { HURRIED, PERSON, playRunning } from './play.ts'
 import { askOf, setPark, settled } from './rounds.ts'
 import { enter, runs, startRun, tickRun } from './step.ts'
@@ -51,7 +53,7 @@ describe('an animal at half its price', () => {
   const onSale = (spareM: number): { run: Run; place: Extract<Action, { type: 'pen' }>; billM: number } => {
     const { run } = playRunning(2, 'optimiser')
     run.escape = null
-    for (let i = 0; i < 2 * DAY_TICKS && runs(run) && !run.park.sale; i++) { tickRun(run); run.escape = null }
+    for (let i = 0; i < 2 * MONTH_TICKS && runs(run) && !run.park.sale; i++) { tickRun(run); run.escape = null }
     expect(run.park.sale).toBeDefined()
     for (const p of run.park.pens.slice(0, 3)) enter(run, { tick: run.tick, kind: 'act', action: { type: 'sell', id: p.id } })
     run.park = { ...run.park, cashM: 500 }
@@ -166,26 +168,23 @@ it('gives back what land cost that was bought in the last days before the zoo is
 // play-run-2: "That cost $0.1M" after a card that said $150K.
 it('says what an escape cost as the control screen counted it', () => {
   const home = { pen: 1, billM: 0.15, rounds: 'stun', team: 1, killed: 0, kind: 'first', rain: false, seconds: 40, menHurt: 0, animals: [{ pen: 1, name: 'Moss', fate: 'home', hurt: false }] } as const
-  expect(BACK_HOME(home, () => '')).toContain('$150K')
-  expect(BACK_HOME({ ...home, billM: 2.9 }, () => '')).toContain('$2.9M')
+  expect(BACK_HOME(home)).toContain('$150K')
+  expect(BACK_HOME({ ...home, billM: 2.9 })).toContain('$2.9M')
 })
 
 // zoo-3, step 687: Clover was named, "only wire holds it", and wired; Juniper came. Day-1 and breeds-4 wired the one that was named, and it got out all the same.
-it('promises of the fence it speaks of what that fence then does: the one named still tries, the first time in vain, and after that one try in two is stopped', () => {
+it('promises of the fence it speaks of what that fence then does: the one named takes twice as long', () => {
   let told = 0
-  for (const seed of [1, 2, 3, 4, 5, 6]) for (const days of [4, 6]) {
-    const { run } = playRunning(seed, 'follower', { days }), t = threatView(run, RUN_ESCAPE.restSeconds)
+  for (const seed of [1, 2, 3, 4, 5, 6]) for (const days of [8, 12]) {
+    const { run } = playRunning(seed, 'follower', { days }), t = threatView(run)
     // Of one that goes alone.
-    if (!t?.says.includes('An electric fence stops the first try') || t.pen === null || t.pens.length > 1) continue
+    if (!t?.says.includes('An electric fence would hold twice as long') || t.pens.length !== 1 || !run.met.length) continue
+    const height = (): number => stirsOf(run.park).find((s) => s.pen === t.pen)!.top, was = height()
     run.park = { ...run.park, cashM: 50 }
     run.flowM = 0
-    expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'fence', id: t.pen, fence: 'electric' } })).toBe(true)
-    expect(threatView(run, RUN_ESCAPE.restSeconds)!.pen).toBe(t.pen)
-    expect(threatView(run, RUN_ESCAPE.restSeconds)!.says).toContain('it stops the first')
-    const stopping = (tried: boolean): number => Array.from({ length: 400 }, (_, i) => heldBy(run.park, [t.pen!], () => tried, throwsOf(seed, i))).filter((x) => x === t.pen).length, stopped = stopping(true)
-    expect(stopping(false)).toBe(400)
-    expect(stopped / 400).toBeGreaterThan(0.42)
-    expect(stopped / 400).toBeLessThan(0.58)
+    expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'fence', id: t.pen!, fence: 'electric' } })).toBe(true)
+    expect(height()).toBe(2 * was)
+    expect(nextNow(run)!.pens[0] !== t.pen || nextNow(run)!.months > 1).toBe(true)
     told++
   }
   expect(told).toBeGreaterThan(1)
@@ -213,7 +212,7 @@ describe('the small escapes', () => {
             // Something he builds in the very tick changes who is likeliest, and THREAT with it.
             if (run.park === of) { looked++; expect(run.escape!.case.pens[0]).toBe(named) }
           }
-          if (!run.escape) { named = threatView(run, RUN_ESCAPE.restSeconds)?.pen ?? null; of = run.park }
+          if (!run.escape) { named = threatView(run)?.pen ?? null; of = run.park }
         },
       })
     }
@@ -221,12 +220,13 @@ describe('the small escapes', () => {
   }, 300_000)
 
   // play-run-2: "I left Bramble and the second Velociraptor without a fence on purpose. Nothing came. That was a pity."
-  it('come twice, of two kinds, before the zoo can be left, however fast it is run; and never twice in four minutes to one who lets it run', () => {
+  it('come once at least before the zoo can be left, however fast it is run, and never twice within a month', () => {
     for (const seed of [1, 2, 3, 4]) {
       const fast = playRunning(seed, 'follower', { leaves: { builds: false, lobby: true, takes: () => true, buys: true, goodbye: false, stays: 0 }, pace: HURRIED })
-      expect(new Set(fast.run.met).size).toBeGreaterThanOrEqual(2)
+      expect(fast.run.met.length).toBeGreaterThanOrEqual(1)
+      expect(fast.run.met[0]).toBe('first')
       const slow = playRunning(seed, 'follower', { leaves: true, pace: PERSON }).escapes
-      for (let i = 1; i < slow.length; i++) expect(slow[i]!.at - slow[i - 1]!.at).toBeGreaterThanOrEqual(RUN_ESCAPE.restSeconds)
+      for (let i = 1; i < slow.length; i++) expect(slow[i]!.at - slow[i - 1]!.at).toBeGreaterThanOrEqual((UNREST.rests * MONTH_TICKS) / RUN_CLOCK.ticksASecond)
     }
   }, 240_000)
 })
@@ -281,10 +281,10 @@ it('names the rides in the bill they are in, and says what one costs by the mont
 it('does not say that it will do on a day the talk of the hurt keeps them away', () => {
   let looked = 0
   for (const [seed, days] of [2, 3, 4, 5].flatMap((s) => [3, 4, 5].map((d) => [s, d] as const))) {
-    const { run } = playRunning(seed, 'follower', { days }), ask = askOf(run), draws = drawsOf(run.park)
+    const { run } = playRunning(seed, 'follower', { days, answers: 'closed' }), ask = askOf(run), draws = drawsOf(run.park)
     if (ask === null || draws < ask || draws * 0.7 >= ask) continue
     looked++
-    const morning: Run = { ...run, talk: { share: -0.3, from: run.tick, ticks: 2 * DAY_TICKS, pen: run.park.pens[0]!.id, name: 'Bramble' }, today: { ...run.today, guests: 0 } }
+    const morning: Run = { ...run, talk: { share: -0.3, from: run.tick, ticks: 2 * MONTH_TICKS, pen: run.park.pens[0]!.id, name: 'Bramble' }, today: { ...run.today, guests: 0 } }
     expect(shortOf(morning, null)).toMatch(/Bramble/)
   }
   expect(looked).toBeGreaterThan(0)

@@ -14,6 +14,8 @@ import { FALL_TICKS, enters } from '../running/guests.ts'
 import { coasterById } from '../frontback/coasterRead.ts'
 import { BARE, stepsTo, type Sight } from '../running/sights.ts'
 import { emptyDay, pay, type Offers, type Run } from '../running/state.ts'
+import { maneatersOf } from '../running/weight.ts'
+import { MANEATER } from '../data/breaks.ts'
 import type { AreaReading } from './reading.ts'
 import { resortDoor } from './site.ts'
 import type { Area, Isle } from './state.ts'
@@ -76,17 +78,18 @@ export function offersOf(a: AreaReading): Offers {
 /** An area's own run: nobody about yet, its site as it stands. */
 export function areaRun(isle: Isle, area: Area, tick: number): Run {
   return {
-    seed: createRng(isle.seed).fork(`walks:${area.id}`).int(2147483647), endsAt: null, tick, offers: null, park: area.site, flowM: 0, stage: 'rounds', move: null, parties: [], nextParty: isle.day * 1000, owed: 0,
+    seed: createRng(isle.seed).fork(`walks:${area.id}`).int(2147483647), endsAt: null, tick, offers: null, park: area.site, flowM: 0, stage: 'rounds', move: null, parties: [], nextParty: isle.day * 1000, owed: 0, thrills: 0,
     draw: new Map(), shut: new Map(isle.shut.filter((s) => s.area === area.id).map((s) => [s.pen, s.until])), keepers: [], nextKeeper: 0, came: 0, cameAt: new Uint16Array(MONTH_TICKS), today: emptyDay(isle.day + 1), past: [], passed: new Uint16Array(N), used: new Map(),
-    escape: null, met: [], lastOut: -1, lastOver: tick, firstEscapeOn: null, talk: null, offer: null, offered: [], sales: [], fame: new Map(), campers: -1, goodbye: null, letterAt: null, sealed: null, openedOn: 1, cut: false, events: [], told: 0,
+    escape: null, met: [], unrest: new Map(), lastOut: -1, lastOver: tick, firstEscapeOn: null, talk: null, offer: null, offered: [], sales: [], fame: new Map(), campers: -1, goodbye: null, letterAt: null, sealed: null, openedOn: 1, cut: false, events: [], told: 0,
   }
 }
 
 /**
  * The guests set out, a party at a time and all through the month: of the `here` who sleep on the island for this area each goes out once
- * in it. Each pays its room as it leaves the door it slept behind. `evening`: the light has gone, on a day of his own.
+ * in it. Each pays its room as it leaves the door it slept behind. `thrills`: how many of them came for a Maneater there and nothing else; `evening`: the light has
+ * gone, on a day of his own.
  */
-export function setOut(run: Run, here: number, roomM: number, evening = false): void {
+export function setOut(run: Run, here: number, roomM: number, thrills = 0, evening = false): void {
   if (!run.offers?.sights.length) return
   run.owed += here / MONTH_TICKS
   if (run.owed < 1) return
@@ -100,9 +103,11 @@ export function setOut(run: Run, here: number, roomM: number, evening = false): 
   // One that shines is come for when the light has gone.
   const now = (s: Sight): number => s.guests * (evening && s.dusk ? 1 + s.dusk : 1)
   let left = rng.next() * sights.reduce((n, s) => n + now(s), 0)
-  const came = sights.find((s) => (left -= now(s)) < 0) ?? sights.at(-1)!
+  const eaters = thrills > 0 ? maneatersOf(run.park) : [], its = eaters.length && rng.next() < thrills / here ? sights.find((s) => s.pen === eaters[run.nextParty % eaters.length]) : undefined
+  const came = its ?? sights.find((s) => (left -= now(s)) < 0) ?? sights.at(-1)!
   const [least, most] = RUN_GUESTS.legs
-  const p = enters(run, { id: run.nextParty++, size, home: run.offers.homes[came.front]!, came: came.pen, wants: ISLE_MONTH.wants[rng.int(ISLE_MONTH.wants.length)]!, legs: least + rng.int(most - least + 1) })
-  p.spentM += size * roomM
-  pay(run, size * roomM, p.home)
+  const p = enters(run, { id: run.nextParty++, size, home: run.offers.homes[came.front]!, came: came.pen, ...(its ? { thrill: true as const } : {}), wants: its ? 1 : ISLE_MONTH.wants[rng.int(ISLE_MONTH.wants.length)]!, legs: least + rng.int(most - least + 1) })
+  const m = size * roomM * (its ? MANEATER.thrill.pays : 1)
+  p.spentM += m
+  pay(run, m, p.home)
 }

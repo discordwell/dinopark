@@ -121,55 +121,16 @@ export const RUN_KEEPERS = {
   vetM: 0.4,
 } as const
 
-/**
- * When a small escape comes (R268). The page keeps the seconds of play since the last one was over, so the spacing is a
- * person's own time at any speed; everything else is the park's. [the session's; measured by tools/play/running.ts]
- */
+/** What the clock does about a small break. When one comes is the animals' unrest (data/breaks.ts); how it goes is the control screen's (data/control.ts). */
 export const RUN_ESCAPE = {
-  /** Seconds of play after an escape before another can come: never more than one in four minutes. */
-  restSeconds: 240,
-  /** And after a try that a fence held, which cost him nothing: half of it, so that strong fences do not end the escapes. */
-  heldSeconds: 120,
-  /** The first comes in this month of the first round with keepers, the one its letter was opened in the first, once so many seconds have been played. [measured: about the sixth minute, as it was] */
-  firstMonth: 3,
-  firstSeconds: 150,
-  /** At a moment of its own, a share of its month: the earliest, and so much later at the most; and the first of the closing year, so that a hurried player's second falls in the third month. */
-  moment: { from: 0.1, spread: 0.8, closing: 0.25 },
-  /** After the rest, the chance a month with the THREAT needle at nothing, and what a full needle adds; each step of the month has its share of it (RUN_CLOCK.steps). */
-  aMonth: 0.245,
-  threatAdds: 0.77,
-  /** The pens' chances of a month (frontback/day.ts breakoutChance) added up that make the needle full: two hungry hunters and a fed one. */
-  fullThreat: 0.25,
-  /** The needle at least, once the first two are due and need only their hour. */
-  dueThreat: 0.6,
-  /** The animal that was out last is this much less likely to be the next. */
-  again: 0.1,
-  /** The share of the tries at an electric fence that it holds after the first, which it always does: of those at wire it holds none. An animal behind it is no less likely to try than behind wire, one alone of its kind as much as one of many. */
-  holds: 0.5,
-  /** Before the first of all is out: the chance at each step that the animal it would have been goes for its new strong fence, ahead of the first one's moment; and the seconds of play from a fence that held to the first, time to hear who is next. */
-  firstTry: 0.16,
-  nextSeconds: 20,
-  /** Months a new strong fence stands before anybody tries it: some moment between these two, its own for each. */
-  fresh: [0.2, 1.4],
-  /** And so many fences hold before it at the most: then it is one behind wire, or where there is none one whose fence has held. */
-  heldBefore: 2,
+  /** The first can come from this month of the first round with keepers on, the one its letter was opened in the first. */
+  firstMonth: 2,
   /** Ticks the zoo goes on after an animal is out, before the chair turns: guests are seen to run. */
   beforeTicks: 16,
   /** Months the pen stays shut after its animal was led home and nobody was hurt. Any other end leaves it broken (control/result.ts). */
   shut: 0.1,
   /** Guests within this many path cells of an animal that is out run for the gate. */
   scareCells: 5,
-} as const
-
-/** What people say of an escape: the share of its guests the zoo loses or gains, going back to nothing over so many months. [guess] */
-export const RUN_TALK = {
-  /** For each guest hurt, and at most. */
-  aHurt: 0.035,
-  most: 0.3,
-  hurtMonths: 5,
-  /** For one that was over with nobody hurt and every animal home; and for a fence that held before everybody's eyes (R373: with nothing to tell of it a fence kept people away). */
-  clean: 0.08,
-  cleanMonths: 1,
 } as const
 
 /**

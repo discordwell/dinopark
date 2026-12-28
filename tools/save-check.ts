@@ -87,10 +87,10 @@ const island = (days: number) => playIsle(SEED, landingZoo(SEED), 'sensible', da
 /** Its clock at the first escape after, or at the big one. */
 function until(kind: 'out' | 'big'): IsleRun {
   const isle = island(kind === 'big' ? 16 : 6)
-  const r = startIsle(kind === 'big' ? { ...isle, big: { on: isle.day + 1, came: null }, lastOver: isle.day * DAY_TICKS } : isle)
-  for (let quiet = 240; ; quiet += 1 / 30) {
+  const r = startIsle(kind === 'big' ? { ...isle, outs: 1, big: { on: isle.day + 1, came: null }, lastOver: isle.day * DAY_TICKS } : isle)
+  for (;;) {
     tickIsle(r)
-    const out = kind === 'big' ? (bigNow(r, quiet) ? ({ tick: r.tick, kind: 'big' } as const) : null) : ((c) => (c && c.held === null ? ({ tick: r.tick, kind: 'out', area: c.area, case: c.case } as const) : null))(dueOut(r, quiet))
+    const out = kind === 'big' ? (bigNow(r) ? ({ tick: r.tick, kind: 'big' } as const) : null) : ((due) => due && ({ tick: r.tick, kind: 'out', ...due } as const))(dueOut(r))
     if (!out || !enterIsle(r, out)) continue
     while (kind === 'big' && isleRuns(r)) tickIsle(r)
     return r

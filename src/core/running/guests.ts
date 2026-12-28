@@ -22,6 +22,8 @@ import { eveningFame, eveningLit, eveningNow, eveningPull } from './evening.ts'
 import { lastDayPull } from './lastDay.ts'
 import { childrenOf, playFor } from './playground.ts'
 import { strollFor, type Stroll } from './stroll.ts'
+import { MANEATER } from '../data/breaks.ts'
+import { maneatersOf, talkShare, thrillFor } from './weight.ts'
 import { pay, penDay, tell, type GaveUp, type Party, type Run, type Thought } from './state.ts'
 
 const roll = (run: Run, label: string): number => createRng(run.seed).fork(label).next()
@@ -38,11 +40,8 @@ export function staysOn(run: Run): number {
   return Math.max(RUN_CLOSING.least, left) + once
 }
 
-/** What people say of the last escape: 1 when nobody speaks of it, less while they tell of the hurt, more after one well handled (RUN_TALK). */
-export function talkNow(run: Run): number {
-  const { talk } = run
-  return talk ? 1 + talk.share * Math.max(0, 1 - (run.tick - talk.from) / talk.ticks) : 1
-}
+/** What people say of the last break: 1 when nobody speaks of it, less while the dead weigh on them, more after one that went well (weight.ts). */
+export const talkNow = (run: Run): number => talkShare(run.talk, run.tick)
 /** The share of what its pens promise that the zoo draws now. */
 export const pull = (run: Run): number => staysOn(run) * talkNow(run) + eveningPull(run) + lastDayPull(run)
 /** The share a pen draws of what its stars promise: more once it has been in the films, and in the month it is on the posters. */
@@ -77,12 +76,20 @@ export function drawNow(run: Run): number {
   return n
 }
 
-/** The gate: those the draw owes come in, a party at a time, all through the month. */
+/** How many times the price a party pays for what it came for. */
+const pays = (p: Pick<Party, 'thrill'>): number => (p.thrill ? MANEATER.thrill.pays : 1)
+
+/** The gate: those the draw owes come in, a party at a time, all through the month; and those who come for a Maneater alone, of all its pens promise, whatever weighs on the rest. */
 export function arrivals(run: Run): void {
   // Whoever came a whole month ago this tick is no longer among those of the last month.
   const slot = ofMonth(run.tick), sizes = RUN_GUESTS.party
   run.came -= run.cameAt[slot]!
   run.cameAt[slot] = 0
+  const eaters = maneatersOf(run.park)
+  if (eaters.length) {
+    run.thrills += (sightsOf(run.park).reduce((n, s) => n + s.guests, 0) * staysOn(run) * thrillFor(eaters.length)) / MONTH_TICKS
+    for (let size: number; (size = sizes[Math.floor(roll(run, `party:${run.nextParty}:size`) * sizes.length)]!) <= run.thrills; ) { run.thrills -= size; comeIn(run, size, eaters[run.nextParty % eaters.length]) }
+  } else run.thrills = 0
   run.owed += drawNow(run) / MONTH_TICKS
   for (;;) {
     const size = sizes[Math.floor(roll(run, `party:${run.nextParty}:size`) * sizes.length)]!
@@ -92,16 +99,17 @@ export function arrivals(run: Run): void {
 }
 
 /** A party comes in at its home and sets out for what it came for, counted in the month. */
-export function enters(run: Run, p: Pick<Party, 'id' | 'size' | 'home' | 'came' | 'wants' | 'legs'>): Party {
+export function enters(run: Run, p: Pick<Party, 'id' | 'size' | 'home' | 'came' | 'thrill' | 'wants' | 'legs'>): Party {
   const party: Party = { ...p, at: p.home, to: p.home, step: 0, of: 1, doing: 'walk', until: 0, slot: 0, pen: p.came, answered: false, seen: [], used: [], trod: [], since: 0, pretty: [], piece: -1, seat: -1, bought: false, spentM: 0, thought: null, thoughtAt: 0 }
   run.parties.push(party)
   run.today.guests += p.size
   return party
 }
 
-function comeIn(run: Run, size: number): void {
+/** `eater`: the pen of the Maneater they come for. */
+function comeIn(run: Run, size: number, eater?: number): void {
   const id = run.nextParty++
-  run.owed -= size
+  if (eater === undefined) run.owed -= size
   const sights = sightsOf(run.park)
   if (!sights.length) return
   const gate = gateOf(run.park)
@@ -109,18 +117,19 @@ function comeIn(run: Run, size: number): void {
   // One of those that are open, by what each draws now. A pen beyond their legs is one they came for all the same, and miss.
   const lit = sights.filter((s) => !tooDark(run, s)), open = lit.length ? lit : sights
   let left = rng.next() * open.reduce((n, s) => n + (run.draw.get(s.pen)?.now ?? 0), 0)
-  const came = open.find((s) => (left -= run.draw.get(s.pen)?.now ?? 0) < 0) ?? open.at(-1)!
+  const its = eater === undefined ? undefined : sights.find((s) => s.pen === eater)
+  const came = its ?? open.find((s) => (left -= run.draw.get(s.pen)?.now ?? 0) < 0) ?? open.at(-1)!
   const [least, most] = RUN_GUESTS.legs
   const legs = least + rng.int(most - least + 1)
   const wants = RUN_GUESTS.wants[rng.int(RUN_GUESTS.wants.length)]!
-  const p = enters(run, { id, size, home: gate, came: came.pen, wants, legs })
+  const p = enters(run, { id, size, home: gate, came: came.pen, ...(its ? { thrill: true as const } : {}), wants: its ? 1 : wants, legs })
   if (reading(run.park).breaches.length === 0) {
     run.today.counted += size
     run.came += size
     run.cameAt[ofMonth(run.tick)]! += size
   }
-  p.spentM += size * RUN_MONEY.gateM
-  pay(run, size * RUN_MONEY.gateM, gate)
+  p.spentM += size * RUN_MONEY.gateM * pays(p)
+  pay(run, size * RUN_MONEY.gateM * pays(p), gate)
 }
 
 /** Parties standing at a pen's platform, or waiting for it. */
@@ -224,7 +233,7 @@ function looked(run: Run, p: Party, s: Sight): void {
   const theirs = s.pen === p.came && !p.answered
   if (theirs) answer(run, p, true)
   // The zoo's stalls take a little after each look; on the island a guest pays once, for what it came for.
-  const m = p.size * (s.feeM === undefined ? RUN_MONEY.treatM[s.stars]! : theirs ? s.feeM : 0)
+  const m = pays(p) * p.size * (s.feeM === undefined ? RUN_MONEY.treatM[s.stars]! : theirs ? s.feeM : 0)
   day.earnedM += m
   p.spentM += m
   if (m > 0) pay(run, m, s.front)

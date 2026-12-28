@@ -155,7 +155,7 @@ describe('an island written down and read back', () => {
   it('in the middle of an escape has it still, and its end is the same', () => {
     const r = on(startIsle(isle), DAY_TICKS)
     let out: ReturnType<typeof dueOut> = null
-    for (let quiet = 240; !out; quiet += 1 / 30) { tickIsle(r); out = dueOut(r, quiet) }
+    while (!out) { tickIsle(r); out = dueOut(r) }
     enterIsle(r, { tick: r.tick, kind: 'out', ...out })
     on(r, 500)
     const back = openIsle(again(r, (f) => { f.stamp = 'other rules' }))!
