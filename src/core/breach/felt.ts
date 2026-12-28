@@ -20,16 +20,19 @@ import { goesOver } from './tunnelHappens.ts'
 
 const secondsSince = (b: Pick<BreachState, 'tick'>, t: number): number => ((b.tick as number) - t) / TICK_HZ
 
-/** The way it is felt in the area he is in: each area by road another, and the last, where nobody comes to the horns, not the one that shows it. */
-export function feltWayOf(level: Pick<BreachLevel, 'seed'>, { areas, seen }: Pick<Journey, 'areas' | 'seen'>): FeltWay {
-  const nth = seen.length - 2, last = areas.length - 2, rng = createRng(level.seed).fork('felt'), quiet: FeltWay[] = rng.next() < 0.5 ? ['treads', 'hush'] : ['hush', 'treads']
-  const shows = last <= 0 ? 0 : rng.int(last), order = Array.from({ length: 3 }, (_, i): FeltWay => (i === shows ? 'crosses' : quiet.shift() ?? 'calls'))
-  return order[Math.max(0, Math.min(2, nth))]!
+/** The way it is felt in the area he is in: where it is to go by before him (journey/goesBy.ts) that, and in each other area by road another. */
+export function feltWayOf(level: Pick<BreachLevel, 'seed' | 'goesBy'>, { seen, goneBy }: Pick<Journey, 'seen' | 'goneBy'>): FeltWay {
+  if (level.goesBy === true) return 'crosses'
+  const quiet: readonly FeltWay[] = createRng(level.seed).fork('felt').next() < 0.5 ? ['treads', 'hush', 'calls'] : ['hush', 'treads', 'calls']
+  return quiet[Math.max(0, Math.min(2, seen.length - 2 - (goneBy === true ? 1 : 0)))]!
 }
+/** Whether it has gone by before him on this ground: it was to, and waits for it no more. */
+export const hasGoneBy = (b: Pick<BreachState, 'felt' | 'headline'>): boolean => b.felt?.way === 'crosses' && b.headline.hunt?.shows !== true
 
 /** One tick of it, on the journey alone. */
 export function stepFelt(level: BreachLevel, b: BreachState, journey: Journey | undefined, events: GameEvent[]): BreachState {
-  if (journey === undefined || level.byRoad !== true || level.bigOne?.species !== 'tyrannosaurus' || !huntsTheNight(level) || (b.tick as number) % 6 !== 0) return b
+  // Another than a tyrannosaur is only ever seen (FELT.goesBy): its tread and its breath are a tyrannosaur's.
+  if (journey === undefined || level.byRoad !== true || (level.bigOne?.species !== 'tyrannosaurus' && level.goesBy !== true) || !huntsTheNight(level) || (b.tick as number) % 6 !== 0) return b
   const { headline: h, player, felt } = b
   if (felt !== undefined) {
     // It was to cross his way: it has; or it does as soon as he would see it whole from where he is; or after so long it only calls.

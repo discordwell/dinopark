@@ -6,7 +6,7 @@
  */
 import type { BreachState, HeadlineState } from '../../../contract/breach.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
-import { FELT } from '../../data/felt.ts'
+import { FELT, type GoesBy } from '../../data/felt.ts'
 import { BIG_ONE_NIGHT } from '../../data/animals.ts'
 import { PLAYER } from '../../data/breach.ts'
 import { TICK_SECONDS } from '../../data/scale.ts'
@@ -127,7 +127,7 @@ function hidden({ trees, decks }: Over, eye: Spot, at: Spot): boolean {
 
 /** What the line is worth, seconds: how long he has it whole in his picture, walking on and, for half as long, standing, and more where the sky is behind it. Null: not long enough. */
 function worthOf(level: BreachLevel, he: Looks, ahead: Vec2, from: Vec2, to: Vec2): number | null {
-  const long = distance(from, to), step = PACE * S.every, n = Math.floor(long / step), all = oversOf(level)
+  const long = distance(from, to), step = PACE * S.every, n = Math.floor(long / step), all = oversOf(level), body = S.bodies[level.bigOne?.species as GoesBy] ?? S.bodies.tyrannosaurus
   const near = (p: Vec2): boolean => distance(p, he.at) < S.open + 4
   const over: Over = { trees: all.trees.filter((t) => near(t.at)), decks: all.decks.filter((c) => near(c.a) || near(c.b)) }
   const goes = scale(sub(to, from), 1 / long)
@@ -139,13 +139,13 @@ function worthOf(level: BreachLevel, he: Looks, ahead: Vec2, from: Vec2, to: Vec
       const off = distance(at, eyeAt), clearly = Math.min(1, (S.clear[1]! - off) / (S.clear[1]! - S.clear[0]!))
       if (clearly <= 0 || off > far - 2 || Math.abs(wrapAngle(yawOf(eyeAt, at) - he.yaw)) > S.picture) return 0
       const eye: Spot = { x: eyeAt.x, z: eyeAt.z, y: groundAt(level, eyeAt) + PLAYER.eyeHeight }
-      if (!clear(level, eye, { ...at, y: foot + S.legs }) || !clear(level, eye, { ...at, y: foot + S.head }) || hidden(over, eye, { ...at, y: foot + S.shoulders })) return 0
+      if (!clear(level, eye, { ...at, y: foot + body.legs }) || !clear(level, eye, { ...at, y: foot + body.head }) || hidden(over, eye, { ...at, y: foot + body.shoulders })) return 0
       // From its head to its tail, or it is a dark place in a gap.
-      for (const m of [S.long, -S.long]) { const end = { ...add(at, scale(goes, m)), y: foot + S.shoulders }; if (!clear(level, eye, end) || hidden(over, eye, end)) return 0 }
+      for (const m of [body.long, -body.long]) { const end = { ...add(at, scale(goes, m)), y: foot + body.shoulders }; if (!clear(level, eye, end) || hidden(over, eye, end)) return 0 }
       looks++
       // The ground behind its shoulders, as far as the air is open: none.
       const past = S.open / off, end = { x: eyeAt.x + (at.x - eyeAt.x) * past, z: eyeAt.z + (at.z - eyeAt.z) * past }
-      if (groundAt(level, end) < eye.y + (foot + S.shoulders - eye.y) * past) sky++
+      if (groundAt(level, end) < eye.y + (foot + body.shoulders - eye.y) * past) sky++
       return clearly
     }
     stands += sees(he.at) * S.every
