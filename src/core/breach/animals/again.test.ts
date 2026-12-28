@@ -32,7 +32,7 @@ const canWalk = (i: Isle): number => i.areas.reduce((n, a) => n + a.site.pens.fi
 
 let isle: Isle, landing: BreachAct
 beforeAll(() => {
-  isle = isleWith((i) => canWalk(i) >= 3 && canWalk(i) < 8)
+  isle = isleWith((i) => canWalk(i) >= 3 && canWalk(i) < 10)
   const cut = cutJourney(isle)!, laid = { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
   // Armed and out in the crossing, as from the guard post; nobody large about him.
   landing = onToLeg(isle, laid, 0)

@@ -18,6 +18,7 @@ import { linePads } from '../../breach/cableways.ts'
 import { coasterPads, lowRails } from '../../breach/coasters.ts'
 import { tunnelPads } from '../../breach/tunnels.ts'
 import { SITE } from '../../data/scale.ts'
+import { SQUARE_CELLS } from '../../data/squares.ts'
 import { atan2 } from '../../geom/exactMath.ts'
 import { penCells as cellsOfPen } from '../../park/footprint.ts'
 import { shapeBounds, type Collider } from '../../geom/shapes.ts'
@@ -283,14 +284,17 @@ function lastSteps({ at, yaw }: { readonly at: Vec2; readonly yaw: number }): Bo
   return boundsOf([at, add(at, out)].map((p) => ({ min: { x: p.x - wide.x, z: p.z - wide.z }, max: { x: p.x + wide.x, z: p.z + wide.z } })))
 }
 
-/** The guests' building and the ground behind it, away from its door, as far as the site's edge. */
+/**
+ * The guests' building and the ground behind it, away from its door, as far as the edge of the square of the grid it stands in (squares.ts SQUARE_CELLS). In the zoo that is the site's own edge, beside which it stands; a
+ * zone's house stands with its back to the outside, and what lies beyond is not his: until 2026-12-28 a strip of level ground 54 m wide ran on from there to the end of the block.
+ */
 function entrance(park: ParkState, corner: SiteCell, m: number): Bounds {
-  const [x, z] = [cellX(corner), cellY(corner)]
+  const [x, z] = [cellX(corner), cellY(corner)], from = (c: number): number => Math.floor(c / SQUARE_CELLS) * SQUARE_CELLS, to = (c: number): number => from(c + 1) + SQUARE_CELLS
   const door = buildingDoor(park, 'visitorCenter', corner)
   const [dx, dz] = [cellX(door.inside) - cellX(door.outside), cellY(door.inside) - cellY(door.outside)]
   return {
-    min: { x: (dx < 0 ? 0 : x) * m, z: (dz < 0 ? 0 : z) * m },
-    max: { x: (dx > 0 ? SITE.width : x + 2) * m, z: (dz > 0 ? SITE.height : z + 2) * m },
+    min: { x: (dx < 0 ? from(x) : x) * m, z: (dz < 0 ? from(z) : z) * m },
+    max: { x: (dx > 0 ? to(x) : x + 2) * m, z: (dz > 0 ? to(z) : z + 2) * m },
   }
 }
 

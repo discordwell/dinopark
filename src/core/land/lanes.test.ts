@@ -2,9 +2,11 @@
 import { expect, it } from 'vitest'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
-import { kindOf } from '../data/areas.ts'
 import { CELL_WORLD_METRES as M, SITE } from '../data/scale.ts'
-import { isleWith } from '../testing/isleWith.ts'
+import { isleWith, legInto, withKind } from '../testing/isleWith.ts'
+import { playIsle } from '../areas/play.ts'
+import { landingZoo } from '../areas/zoo.ts'
+import type { BreachAct } from '../../contract/game.ts'
 import { isLift } from '../breach/chair.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import { alongWay, groundOf, surfaceAt } from './ground.ts'
@@ -12,7 +14,7 @@ import { landOf } from './lay.ts'
 import { bends } from './place/paths.ts'
 import { fromSegment } from './place/route.ts'
 import { LAND } from '../data/land.ts'
-import { areaAct, landIsle } from '../areas/acts.ts'
+import { landIsle } from '../areas/acts.ts'
 import { layVisit } from '../visit/lay.ts'
 
 it('are sunk along his own squares, and level at the doors they begin at', () => {
@@ -31,8 +33,8 @@ it('are sunk along his own squares, and level at the doors they begin at', () =>
 }, 180_000)
 
 it('are not sunk where a cable’s stair comes down', () => {
-  const isle = isleWith((i) => startJourney(i).areas.some((id) => kindOf(id) === 'high')), j = startJourney(isle), n = j.areas.findIndex((id) => kindOf(id) === 'high')
-  const { level, park } = layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area: j.areas[n]! } })
+  // A zoo on high ground, whose own way to its hall is a cable (9 of 10 islands have it, 2026-12-28).
+  const { level, park } = [5, 6, 7, 8].reduce<BreachAct | null>((found, n) => { if (found) return found; const { act } = legInto(playIsle(n, landingZoo(n), 'sensible', 14).isle, 'high'); return act.level.own?.lines?.some(isLift) === true ? act : null }, null)!
   const line = level.own!.lines!.find(isLift)!, { stair: { foot }, turn } = line.stations[line.lift.station]!, under = Math.floor(foot.z / M) * SITE.width + Math.floor(foot.x / M)
   // A lane of his that goes on under the stair's foot to the station itself, from the side the stair comes down to; and the cable as the night has it (breach/liftLine.ts).
   const away = { west: -1, east: 1, north: -SITE.width, south: SITE.width }[turn], lane = [3, 2, 1, 0, -1].map((k) => (under + k * away) as SiteCell), grid = level.grid.map((k, c) => (lane.includes(c as SiteCell) ? ('path' as const) : k))
@@ -44,9 +46,8 @@ it('are not sunk where a cable’s stair comes down', () => {
 
 // Island 42 of the scripted ones, 2026-12-28: his riding trail went along a lane behind his barns, and round the corner. The lane lay sunk, and the trail went over all of it on one footbridge, straight through both barns.
 it('are level where his riders’ trail goes along one, and no footbridge goes through a house of his', () => {
-  const isle = areaAct({ ...landIsle(3, { cashM: 900, crates: [] }), cashM: 900 }, { do: 'buy', area: 'stables' })
-  if (!isle.ok) throw new Error(JSON.stringify(isle.refusal))
-  const { level, park } = layVisit(isle.isle, 'stables', 'calm'), barns = park.stands!.filter((s) => s.what === 'barn'), [x0, x1, y0, y1] = [Math.min(...barns.map((b) => b.x)) - 1, Math.max(...barns.map((b) => b.x + b.w)), Math.min(...barns.map((b) => b.y)) - 1, Math.max(...barns.map((b) => b.y + b.d)) - 1]
+  const { isle, id } = withKind({ ...landIsle(3, { cashM: 900, crates: [] }), cashM: 900 }, 'stables', 0)
+  const { level, park } = layVisit(isle, id, 'calm'), barns = park.stands!.filter((s) => s.what === 'barn'), [x0, x1, y0, y1] = [Math.min(...barns.map((b) => b.x)) - 1, Math.max(...barns.map((b) => b.x + b.w)), Math.min(...barns.map((b) => b.y)) - 1, Math.max(...barns.map((b) => b.y + b.d)) - 1]
   // Up one side of them, along behind and down the other: a lane, and the trail on it.
   const round = [...Array.from({ length: y1 - y0 + 1 }, (_, i) => [x0, y1 - i]), ...Array.from({ length: x1 - x0 - 1 }, (_, i) => [x0 + 1 + i, y0]), ...Array.from({ length: y1 - y0 + 1 }, (_, i) => [x1, y0 + i])] as [number, number][], lane = round.map(([x, y]) => (y * SITE.width + x) as SiteCell)
   expect(x0 >= 0 && y0 >= 0 && x1 < SITE.width).toBe(true)
