@@ -7,7 +7,7 @@ import { photoAt, photoFits } from './keepsake.ts'
 
 /** Open ground with a pen down column 10. */
 const site = { kind: Uint8Array.from({ length: N }, (_, c) => (c % W === 10 ? KIND.pen : KIND.free)), terrain: new Array(N).fill('open'), decor: [] } as unknown as FbPark
-const isle = (on: FbPark): Isle => ({ areas: [{ id: 'stables', site: on }] }) as unknown as Isle, kept = { url: 'data:image/jpeg;base64,', says: 'Our last day with the town.' }
+const isle = (on: FbPark): Isle => ({ areas: [{ id: 'stables1@1,1', site: on }] }) as unknown as Isle, kept = { url: 'data:image/jpeg;base64,', says: 'Our last day with the town.' }
 
 it('stands on free ground with room for both its posts, and on nothing that is planted there', () => {
   expect(photoFits(site, 100, 100)).toBe(true)
@@ -17,7 +17,7 @@ it('stands on free ground with room for both its posts, and on nothing that is p
   expect(photoFits({ ...site, decor: [bench] }, 100, 100)).toBe(false)
 })
 it('is where he stood it, and on the hotel again where that ground is taken or that land is not his', () => {
-  const at = { area: 'stables', x: 100, z: 100 }
+  const at = { area: 'stables1@1,1', x: 100, z: 100 }
   expect(photoAt({ ...kept, at }, isle(site))).toEqual(at)
   expect(photoAt(kept, isle(site))).toBeNull()
   expect(photoAt({ ...kept, at: { ...at, area: 'moon' } }, isle(site))).toBeNull()
