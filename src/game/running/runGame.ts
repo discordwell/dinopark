@@ -1706,7 +1706,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     page?.card(inspecting !== null || rides.showing() !== false || threatens.isOpen() || evening.isOpen() || lastDay.isOpen() || !pack.el.hidden)
     hud.frame({
       // Who goes for its fence is asked first: that ends the pass.
-      ...(page ? { alarm: goesNow(), passing: passing !== null, letters: zooLetters(run), rating: ratingOf([run]) } : {}),
+      ...(page ? { alarm: goesNow(), passing: passing !== null, letters: zooLetters(run, lanesPaid?.round === run.park.round ? lanesPaid.text : null), rating: ratingOf([run]) } : {}),
       more: furtherView(run) !== null, comes,
       ask: askView(run), between: betweenAsks(run), shut: shut ? shutLine(park, shut) : null, calendar: comes ? calendarOf(run).map((d) => (d.day === comes.day ? { ...d, asked: { says: comes.title, given: true } } : d)) : calendarOf(run), today: Math.min(1, ofDay(run.tick) / DAY_TICKS), hour: hourAt(run.tick),
       byNow: yesterday ? byNow(yesterday, run.tick) : null, why: whyToday(run), counted: run.stage === 'rounds' ? run.today.counted : run.today.guests,

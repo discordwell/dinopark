@@ -4,12 +4,13 @@
  */
 import { seal } from '../../assets/looks/brochure/ui/letters.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
-import { ROUNDS } from '../../core/data/frontBack.ts'
+import { ROUNDS, SECTIONS, TOWER } from '../../core/data/frontBack.ts'
 import { RUN_ROUNDS } from '../../core/data/running.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import type { Run, RunEvent } from '../../core/running/state.ts'
 import { EVENING_WORDS } from '../../core/view/eveningView.ts'
-import { saleSign } from '../../core/view/fbView.ts'
+import { saleSign, sectionsOpening } from '../../core/view/fbView.ts'
+import { towerNote } from '../../core/view/towerSays.ts'
 import { LETTER, STAMP, nearMissNeeds } from '../../core/view/fbWords.ts'
 import { furtherView, type furtherSaid } from '../../core/view/furtherWords.ts'
 import { LAST_DAY_WORDS } from '../../core/view/lastDayView.ts'
@@ -25,12 +26,17 @@ import type { PaletteTab, Shelf } from '../builder/shelves.ts'
 import { SURE, isMuch } from './twice.ts'
 import type { HudView } from './hud.ts'
 
-/** What stands in the zoo's inbox now: the ask, a letter not opened yet, the question under a stamp, and everybody who waits for a yes or a no. */
-export function zooLetters(run: Run): Letter[] {
+/** The rest of a party's letter: what it wants, how this park makes its tower or what the keepers' lanes took (`lanes`), and the sections of the Act that open with it. */
+function restOf(run: Run, says: string, lanes: string | null): string {
+  const note = lanes ?? (run.park.round === TOWER.round ? towerNote(run.park) : null)
+  return `<p>${esc(says)}</p>${note ? `<p>${esc(note)}</p>` : ''}${sectionsOpening(run.park).map((id) => `<p><b>s.${id.slice(1)}</b> ${esc(SECTIONS[id].text)}</p>`).join('')}`
+}
+/** What stands in the zoo's inbox now: the ask, a letter not opened yet, the question under a stamp, and everybody who waits for a yes or a no. `lanes`: what is said of the keepers' lanes that came with the letter. */
+export function zooLetters(run: Run, lanes: string | null = null): Letter[] {
   const out: Letter[] = [], ask = askView(run), round = run.park.round, further = furtherView(run)
   if (ask) {
     const { from, says } = LETTER[ask.party], grantM = RUN_ROUNDS[round]!.grantM * run.park.grantShare
-    out.push({ key: `ask:${round}`, from, says: `${count(ask.ask)} guests by ${dateNow(ask.byDay).long.split(',')[0]}.`, picture: seal(ask.party), whole: `<p>${esc(says)}</p>`, ...(grantM > 0 ? { pays: PAYS(grantM) } : {}) })
+    out.push({ key: `ask:${round}`, from, says: `${count(ask.ask)} guests by ${dateNow(ask.byDay).long.split(',')[0]}.`, picture: seal(ask.party), whole: restOf(run, says, lanes), ...(grantM > 0 ? { pays: PAYS(grantM) } : {}) })
   }
   if (run.stage === 'rounds' && run.sealed) {
     const party = ROUNDS[run.sealed.round]!.partyId
