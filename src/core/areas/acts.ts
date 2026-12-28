@@ -31,7 +31,7 @@ import { animalIn, fetchM } from './lost.ts'
 import { fills, orderPaysM } from './orders.ts'
 import { givenHere, goneBefore, goneFrom } from './given.ts'
 import { goodName, isGrown, isGreat, isHunter, mayPair, settledWith, withYoung, yardFull, youngPriceM } from './hatchery.ts'
-import { namesWorn } from './names.ts'
+import { goneInZoo, namesWorn } from './names.ts'
 import { coveredBy, givenMasts, roomOf, ropeTo, shadeOf, stairOf, takesMast } from './net.ts'
 import { RANGE_FENCE, atJeepGate, fenceSides, huntsIn, rectCells, reshaped, touching } from './range.ts'
 import { readIsle, type IsleReading } from './reading.ts'
@@ -45,6 +45,7 @@ import { answered } from './parties.ts'
 import { hatchSaid } from './hatchTold.ts'
 import { ownDayAhead, ownDayM, ownDayNamed, ownDayOff, ownDayOpen, ownDayRefused, type OwnDayAsked, type OwnDayRefused } from './ownDay.ts'
 import { townAfter, type TownAct } from './ourTown.ts'
+import { roadAfter, type RoadAct } from './roadThings.ts'
 import { seatSaid } from './seatTold.ts'
 import { withBrought } from './brought.ts'
 import { STONE_BOX, stoneAnswered, stoneStands, withStone } from './stone.ts'
@@ -127,6 +128,8 @@ export type AreaAct =
   /** The town bought out. */
   | { readonly do: 'town' }
   | TownAct
+  /** R432: something for those who sit by a road. */
+  | RoadAct
   /** One who was there has said so (R399). The page's own, and nobody clicks it. */
   | { readonly do: 'seenWhy'; readonly what: DeedKind }
   /** A keeper has said that those let loose have their names again (R425). The page's own too. */
@@ -233,7 +236,7 @@ export function landIsle(seed: number, zoo: ZooLeft): Isle {
   return asksNow({
     seed, day: 0, cashM: landedM(zoo.cashM, zoo.councilM), loanM: 0, guests: 0, planes: 0, town: false,
     areas: [landingWith(newArea(seed, 'landing', 0), zoo.kept ?? [])], ...(zoo.garden?.length ? { brought: zoo.garden } : {}),
-    crates, nextCrate: crates.length + 1, ...(zoo.heard?.length ? { heard: carriedOver(zoo.heard) } : {}), ...(zoo.given?.length ? { given: givenHere(zoo.given, crates) } : {}), ...(zoo.gondola ? { gondola: zoo.gondola } : {}), ...(zoo.drawings ? { drawings: zoo.drawings.map((d) => ({ ...d, zoo: true as const })) } : {}),
+    crates, nextCrate: crates.length + 1, ...(zoo.heard?.length ? { heard: carriedOver(zoo.heard) } : {}), ...(zoo.given?.length ? { given: givenHere(zoo.given, crates) } : {}), ...(zoo.gondola ? { gondola: zoo.gondola } : {}), ...(zoo.drawings ? { drawings: zoo.drawings.map((d) => ({ ...d, zoo: true as const })) } : {}), ...((g) => (g.length ? { gone: g } : {}))(goneInZoo(zoo)),
     letter: { open: 0, by: LETTERS[0]!.days, late: false, decided: [] },
     wishes: { landing: 0 }, asks: {}, nights: [], shut: [], talk: null, met: zoo.met ?? [], outs: 0, lastOut: null, lastOver: 0, big: null, bred,
   })
@@ -346,6 +349,7 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
   if (a.do === 'saidBack') { const { back, ...rest } = isle; return back ? pay(rest, 0) : no({ code: 'same' }) }
   if (a.do === 'toldHunt') { const told = toldHunt(isle, a.man); return told ? pay(told, 0) : no({ code: 'same' }) }
   if (a.do === 'heard') { const heard = hears(isle.heard, a.told, isle.day); return heard ? pay({ ...isle, heard }, 0) : no({ code: 'same' }) }
+  if (a.do === 'byRoad') { const set = roadAfter(isle, a); return set ? pay(set.isle, set.priceM) : no({ code: 'same' }) }
   if (a.do === 'ourTown') { const townIs = townAfter(isle, a); return townIs ? pay({ ...isle, townIs }, 0) : no({ code: 'same' }) }
   if (a.do === 'buy') {
     if (areaOf(isle, a.area)) return no({ code: 'same' })
@@ -483,7 +487,7 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
       if (!isGrown(y)) return no({ code: 'young' })
       const brood = area.brood!, left = { ...brood, young: brood.young.filter((q) => q !== y) }
       if (a.to === 'sell') return done({ ...area, brood: { ...left, sold: [...brood.sold, { species: y.species, days: 0 }] } }, -youngPriceM(brood, y.species, y.genes))
-      const crate = { key: isle.nextCrate, species: y.species, name: y.name, ...(y.coat ? { coat: y.coat } : {}), genes: y.genes, who: y.who, at: area.id, raised: true as const, ...(y.named ? { care: { named: 1, painted: 0, moved: 0, looked: 0, tower: 0 } } : {}) }
+      const crate = { key: isle.nextCrate, species: y.species, name: y.name, ...(y.coat ? { coat: y.coat } : {}), genes: y.genes, who: y.who, at: area.id, raised: true as const, ...(y.knows ? { knows: true as const } : {}), ...(y.named ? { care: { named: 1, painted: 0, moved: 0, looked: 0, tower: 0 } } : {}) }
       return pay({ ...withArea(isle, { ...area, brood: left }), crates: [...isle.crates, crate], nextCrate: isle.nextCrate + 1 }, 0)
     }
     case 'nursery': return nursery(area, a, done)

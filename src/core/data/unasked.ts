@@ -15,25 +15,28 @@ export const TREATS = {
 
 /**
  * R389, 357: the pipe the last knocks come from (breach/knocker.ts): so far behind the place where he met them (view/belowView.ts `knock`), so far off the tunnel's middle. It is there for his hand once they have been
- * heard to the end, so many seconds on; the lamp of whoever stood there burns by it from the last of them (`lamp`). He knocks; so long after it comes back, and so long after that a man says who he is; where none of his lives, something else is at the other end, and it has found his.
+ * heard to the end, so many seconds on; the lamp of whoever stood there burns by it from the last of them (`lamp`). He knocks; so long after it comes back, and so long after that a man says who he is; where there is none who could, one knock comes back, `late`, and no more (646).
  */
-export const KNOCKER = { behind: 14, off: 1.36, high: 1.18, /** 502 (playtest far-10, 2026-12-27: it stood by the pipe twice as it knocked, "I want an answer", and never knew that it could give one): from two steps off, and so far round to either side, degrees, his hand is on it. */ reach: 2.4, round: 80, lamp: 7.3, after: 8.2, answers: 2.3, says: 4.4, breathes: 5.2, comes: 7.4,
-  /** In the hall of a later area: so many seconds after he has come into it, all three from the one pipe; off the wall, and how far from a tunnel's door, the siren and what else he can do there; the best distance from the siren. */
+export const KNOCKER = { behind: 14, off: 1.36, high: 1.18, /** 502 (playtest far-10, 2026-12-27: it stood by the pipe twice as it knocked, "I want an answer", and never knew that it could give one): from two steps off, and so far round to either side, degrees, his hand is on it. */ reach: 2.4, round: 80,
+  /** 646 (playtest far-11, 2026-12-27, in its third hall with them, three metres before the pipe and its lantern: "my hand does not rise. 12 s, sorry for it"): and from so far off where he looks at it. */ looks: 3.8,
+  lamp: 7.3, after: 8.2, answers: 2.3, says: 4.4, late: 6.5,
+  /**
+   * In the hall of a later area: so many seconds after he has come into it, all three from the one pipe, and his hand goes to it from the first of them on (`heard`), for as long as he is there; off the wall, and how far from a tunnel's door,
+   * the siren and what else he can do there; the best distance from the siren, and how many metres of that it is worth that one more of the doors he may come in by has it in sight (646: the lantern on it is what one sees from where one first
+   * hears them).
+   */
   hall: {
-    after: 7, off: 0.27, door: 1.9, siren: 2.6, other: 2.6, best: 6,
+    after: 7, heard: 1.3, off: 0.27, door: 1.9, siren: 2.6, other: 2.6, best: 6, sight: 4,
     /** So far to either side of what stands or hangs on the wall (roomFurniture.ts); and what is only drawn on it, in the hall's own frame, and how far from its middle (looked at on the page). */
     clear: 0.5, drawn: { high: [{ x: 4.12, z: 8.5, r: 2.1 }], /** Its barred windows, one to either side of the siren (data/halls.ts `NETS.bars`). */ aviary: [{ x: 4.8, z: 12, r: 3.1 }, { x: -4.8, z: 12, r: 3.1 }] },
   },
 } as const
 
 /**
- * R389, 392: a telephone that rings, answered (breach/phone.ts). Seconds after he has it off its hook: the hum of the line, whoever has rung, or the place it is rung from and who is there; and it is put down. Farther than
- * `away` from it he hears no more of it. What each area sounds like down a line.
+ * R389, 392, 625: a telephone that rings, answered (breach/phone.ts). Farther than `away` from it he hears no more of it. Seconds after he has it off its hook, where one of his men has rung: the hum of the line, what he
+ * says, and it is put down; and where there is none (`nobody`): one breath, at his ear, the click of its being put down, and the purr of the line, over and over, as long as he stands by it.
  */
-export const CALL = {
-  reach: 1.9, away: 2.8, hum: 0.5, place: 1.7, says: 2.6, goes: 3.9, ends: 6.4,
-  from: { landing: 'room.monitor', hatchery: 'hall.warm', stables: 'hall.grain', high: 'hall.wind', safari: 'hall.cold', aviary: 'hall.sea', woods: 'hall.smoke', townroad: 'hall.bell', town: 'room.drip' },
-} as const
+export const CALL = { reach: 1.9, away: 2.8, hum: 0.5, says: 2.6, ends: 6.4, nobody: { breathes: 0.7, clicks: 3.1, purrs: 3.6, every: 2 } } as const
 
 /**
  * R389 (playtest day-4, of the lamp over the crying young one: "Now I know I can be kind in here as well, and the game does not tell me so, it lets me find it"): the one thing of an area he can do for an animal and

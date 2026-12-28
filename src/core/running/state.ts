@@ -17,6 +17,7 @@ import type { EscapeResult } from '../control/result.ts'
 import type { Case, CaseKind } from '../control/state.ts'
 import type { Lack } from '../frontback/rules.ts'
 import type { Sight } from './sights.ts'
+import type { Play } from './playground.ts'
 import type { Stroll } from './stroll.ts'
 import type { SceneryKind, Worth } from '../data/scenery.ts'
 
@@ -96,6 +97,9 @@ export interface Party {
   thoughtAt: number
   /** Off a ride and about its garden, while it rests (running/stroll.ts). */
   stroll?: Stroll | undefined
+  /** Its children play at `seat`, or wait there for their turn, while it rests (running/playground.ts); and once they have had their turn, that they had it. */
+  play?: Play | undefined
+  played?: true | undefined
   /** The gondola it waits for or rides in (running/ride.ts): the posts it goes from and to, its cabin, the tick it got on. */
   ride?: PartyRide | undefined
   /** It would not wait for a cabin, and walks till this tick whatever the way. */

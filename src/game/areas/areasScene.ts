@@ -21,6 +21,8 @@ import type { AreaReading } from '../../core/areas/reading.ts'
 import type { Area, Crate, Isle } from '../../core/areas/state.ts'
 import type { TownIs } from '../../core/areas/ourTown.ts'
 import { roadsShut, type LitterNow } from '../../core/areas/litter.ts'
+import type { EntityView } from '../../contract/view.ts'
+import { createEntityLayer } from '../render/entities.ts'
 import { createTown } from './ourTown.ts'
 import { createRoadside } from './roadside.ts'
 import { createIsoCamera, isoGroundAt, isoPictureCamera, isoScreenAt } from '../../gfx/rigs/iso.ts'
@@ -73,6 +75,8 @@ export interface AreasScene {
     readonly fell?: Isle['fell']
     /** What the big night left lying, as it is now. */
     readonly lies?: readonly LitterNow[]
+    /** Whoever sits by the roads this evening, and what they have with them (camps.ts), in the island's metres. */
+    readonly camps?: readonly EntityView[]
     /** What he has made of the town; null while it is not his. */
     readonly town?: TownIs | null
     /** The hour on the clock, 0 to 24. */
@@ -171,6 +175,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   // What stands by its roads, the bridges, and the wreaths of those who fell out there (R394); and the town (R398).
   const roadside = createRoadside(), theTown = createTown(island)
   island.add(roadside.root)
+  const camping = createEntityLayer(island, { instanced: new Set() })
   const layIsland = (drawn: ReadonlySet<AreaId>): void => {
     const key = [...drawn].sort().join()
     if (made?.key === key) return
@@ -188,7 +193,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   // ---------------------------------------------------------------- the areas: one whole, the rest their pictures
   const stages = new Map<HeartId, AreaStage>()
   const grounds = createDayGrounds()
-  const pictures = new Map<HeartId, { of: unknown; ground: unknown; crates: string; full: boolean; mesh: Mesh; target: WebGLRenderTarget }>()
+  const pictures = new Map<HeartId, { of: unknown; ground: unknown; breeds: unknown; crates: string; full: boolean; mesh: Mesh; target: WebGLRenderTarget }>()
   const studio = new Scene()
   /** A picture's sheet: `rough`, the large plate it is taken on with its edges smoothed; else the plain one it is kept on. */
   const sheet = (rough: boolean): WebGLRenderTarget => new WebGLRenderTarget(PICTURE_WIDTH, PICTURE_HEIGHT, { depthBuffer: rough, stencilBuffer: rough, samples: rough ? 4 : 0, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false })
@@ -217,7 +222,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       // Over the island's ground and its woods; of two pictures, the nearer over the farther.
       mesh.renderOrder = 6 + (spec.x + spec.z) / 10000
       island.add(mesh)
-      p = { of: null, ground: null, crates: '', full, mesh, target }
+      p = { of: null, ground: null, breeds: null, crates: '', full, mesh, target }
       pictures.set(id, p)
     }
     const was = { home: s.root.parent, target: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), colour: renderer.getClearColor(new Color()) }
@@ -243,6 +248,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     else s.root.removeFromParent()
     p.of = a.area
     p.ground = s.ground(a)
+    p.breeds = a.breeds
     p.crates = cratesAt(id, crates).map((c) => c.key).join()
     p.full = full
   }
@@ -366,12 +372,13 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, tail, fell, lies, town, hour, open, life, crates, about, also, level, lens = null, dark = 0, lamps = [] }) {
+    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, tail, fell, lies, camps = [], town, hour, open, life, crates, about, also, level, lens = null, dark = 0, lamps = [] }) {
       const seated = lens === 'soon' ? null : lens
       clock += seconds
       paintTail(tail ?? null)
       roadside.fell(fell)
       roadside.lies(lies ?? [])
+      camping.sync(camps, seconds)
       shut = roadsShut(lies ?? [])
       theTown.set(town ?? null)
       theTown.live(hour, view.half, lived)
@@ -386,7 +393,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       for (const a of shown) {
         if (a.area.id === active) continue
         const p = pictures.get(a.area.id)
-        if (p && p.of === a.area && p.ground === stageFor(a.area.id).ground(a) && (p.full === full || !a.area.resorts.length) && p.crates === cratesAt(a.area.id, crates).map((c) => c.key).join()) continue
+        if (p && p.of === a.area && p.breeds === a.breeds && p.ground === stageFor(a.area.id).ground(a) && (p.full === full || !a.area.resorts.length) && p.crates === cratesAt(a.area.id, crates).map((c) => c.key).join()) continue
         photograph(a, full, crates)
         break
       }
@@ -403,7 +410,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       fly(flight)
       drive(areas, open)
       haul(life)
-      st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open, level, wall: seconds })
+      st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z } })
       place()
       if (seated) stage.useCamera(seated)
       stage.render()
@@ -474,6 +481,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       made?.dispose()
       plane.dispose()
       roadside.dispose()
+      camping.dispose()
       theTown.dispose()
       for (const j of jeeps) j.dispose()
       for (const v of vans) v.dispose()

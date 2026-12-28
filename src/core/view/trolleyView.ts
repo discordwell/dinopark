@@ -9,7 +9,7 @@ import { ofFull } from '../breach/trolley.ts'
 import { alongTunnel } from '../breach/tunnelHappens.ts'
 import { ROOM } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { TROLLEY as T, TROLLEY_BODY as BODY } from '../data/trolley.ts'
+import { numberOf, TROLLEY as T, TROLLEY_BODY as BODY } from '../data/trolley.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
@@ -94,12 +94,15 @@ function smallOnes(b: BreachState, h: ZoneHatch, t: TrolleyNight, key: string): 
   })
 }
 
+/** 587: what is painted on its ends. */
+const itsNumber = (room: ZoneRoom, t: TrolleyNight): number => numberOf(room.hall!, Math.max(0, room.hatches.filter((h) => railed(room, h)).findIndex((h) => h.pen === t.pen)))
+
 /** What stands on the rails of the tunnel he is in or looks down. */
 export function trolleyThings(b: BreachState, room: ZoneRoom, key: string): EntityView[] {
   const hatch = b.rooms?.below?.at, h = hatch === undefined ? undefined : room.hatches[hatch], t = h === undefined ? undefined : trolleyOf(b, h.pen)
   if (h === undefined || t === undefined) return []
   const { at, dir } = railAt(h, t.metres), way = { x: dir.x * t.way, z: dir.z * t.way }, swings = t.swings === undefined ? 1 : Math.min(1, ago(b, t.swings) / T.swingSeconds)
-  const out = [entity(`${key}:trolley`, 'keeper.handcar', v3(at.x, FLOOR_Y, at.z), { facing: spanAlong(way), variant: lantern(b, t), ...(swings < 1 ? { clip: 'hold' as const, clipTime: swings } : { clip: 'on' as const, clipTime: t.rolled }) })]
+  const out = [entity(`${key}:trolley`, 'keeper.handcar', v3(at.x, FLOOR_Y, at.z), { facing: spanAlong(way), variant: lantern(b, t) + 10 * itsNumber(room, t), ...(swings < 1 ? { clip: 'hold' as const, clipTime: swings } : { clip: 'on' as const, clipTime: t.rolled }) })]
   const w = t.happens
   if (w?.what === 'sacks') {
     // Run down or pushed they lie by the open side, off the rails.

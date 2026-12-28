@@ -1,4 +1,5 @@
 /** The shapes (shape.ts) of the island as it is kept, with everybody on it. How to change one: keep.ts. */
+import type { Camp, RoadThing } from '../../contract/journey.ts'
 import type { Crew, CrewMan, Hunt, Hunted, LostMan, Passed, Post, Truck } from '../areas/crew.ts'
 import type { Deed, DeedKind } from '../areas/deeds.ts'
 import type { Home } from '../areas/homes.ts'
@@ -39,11 +40,11 @@ const courting = thing<Courting>({ a: num, b: num, days: num, nudge: maybe(asked
 const egg = thing<Egg>({ genes, wrote: maybe(trait), extra: maybe(trait) })
 const names2 = pair(str, str)
 const clutch = thing<Clutch>({ key: num, species, parents: names2, of: pair(num, num), eggs: whole(egg), keep: num, news: maybe(whole(thing<NonNullable<Clutch['news']>[number]>({ egg: num, copy }))), kept: whole(num), settled: bool, now: flag, days: num, needs: num })
-const young = thing<Young>({ key: num, who: num, species, name: str, coat: maybe(str), genes, parents: names2, days: num, named: flag })
+const young = thing<Young>({ key: num, who: num, species, name: str, coat: maybe(str), genes, parents: names2, days: num, named: flag, knows: flag })
 const brood = later(thing<Brood>({ courting: list(courting), clutches: list(clutch), young: list(young), sold: list(thing<Brood['sold'][number]>({ species, days: num })), away: num, next: num, lamp: maybe(num) }), NO_BROOD)
 const nursery = thing<Nursery>({ id: num, corner: num, turn })
 const sky = thing<Sky>({ masts: list(num), flyers: list(thing<Flyer>({ id: num, name: str, coat: maybe(str) })), lookouts: list(thing<Lookout>({ id: num, corner: num, turn })) })
-const animal = { species, name: str, coat: maybe(str), genes: maybe(genes), who: maybe(num), zoo: flag, strong: flag, care: maybe(attention), look: maybe(penLook), casts: maybe(list(cast)), had: maybe(list(had)), carer: maybe(num), wood: maybe(num), own: maybe(list(thing<Furnished>({ kind: namesOf(SCENERY), dx: num, dy: num, turn, look: num, ink: num }))), raised: flag, fence: maybe(fence) }
+const animal = { species, name: str, coat: maybe(str), genes: maybe(genes), who: maybe(num), zoo: flag, strong: flag, care: maybe(attention), look: maybe(penLook), casts: maybe(list(cast)), had: maybe(list(had)), carer: maybe(num), wood: maybe(num), own: maybe(list(thing<Furnished>({ kind: namesOf(SCENERY), dx: num, dy: num, turn, look: num, ink: num }))), raised: flag, knows: flag, fence: maybe(fence) }
 const range = thing<Range>({ id: num, prey: headOf(prey), pack: headOf(hunter), keep: orNull(num), founders: maybe(list(genes)), named: maybe(list(thing<Roamer>({ id: num, lately, ...animal }))), young: maybe(list(thing<Calf>({ key: num, species, of: pair(num, num), genes, born: num }))), hunted: bool })
 const area = thing<Area>({
   id: heart, site: parkShape, resorts: list(resort), ranges: list(range), ride: orNull(whole(num)), sky: orNull(sky), shot: maybe(recordOf(hunter, num)), since: num, brood: maybe(brood), nursery: maybe(nursery), small: maybe(list(namesOf<SmallOne>({ sling: 1, hollow: 1, net: 1, crate: 1, coat: 1 }))),
@@ -74,12 +75,16 @@ const hunt = thing<Hunt>({
   trucks: list(thing<Truck>({ kind: oneOf('team', 'keepers'), men: list(str), hurt: list(str), fired: num, hits: num, took: list(num), brought: list(num) })),
 })
 const crew = thing<Crew>({ hunt: maybe(hunt), theirs: maybe(list(thing<NonNullable<Crew['theirs']>[number]>({ animal: str, was: str }))), day: num, men: list(thing<CrewMan>({ name: str, post: maybe(thing<Post>({ area: heart, building: num })) })), lost: list(thing<LostMan>({ name: str, how: oneOf('room', 'first', 'fell') })), owes: flag, passed: maybe(thing<Passed>({ animal: str, was: str, now: str })) })
+const goal = oneOf<Camp['by']>(...(Object.keys(HEART) as HeartId[]), 'town')
+const camp = thing<Camp>({ kind: oneOf('kettle', 'gramophone', 'easel', 'kite'), by: goal })
+const roadThing = thing<RoadThing>({ by: goal, kind: oneOf('bench', 'lamp', 'roof', 'flowers'), ink: num, day: num })
 type Did<K extends DeedKind> = Extract<Deed, { readonly what: K }>
 const deed: Shape<Deed> = either<'what', Deed>('what', {
   lamp: thing<Did<'lamp'>>({ what: oneOf('lamp'), area: heart, day: num, young: species }), held: thing<Did<'held'>>({ what: oneOf('held'), area: heart, day: num, who: num, by: str }),
   way: thing<Did<'way'>>({ what: oneOf('way'), area: heart, day: num, cells: list(num), by: str }), fell: thing<Did<'fell'>>({ what: oneOf('fell'), area: heart, day: num, name: str, x: num, z: num, by: str }),
   home: thing<Did<'home'>>({ what: oneOf('home'), area: heart, day: num, pen: num, at: num }), hatched: thing<Did<'hatched'>>({ what: oneOf('hatched'), area: heart, day: num, who: num, hour: num }),
-  led: thing<Did<'led'>>({ what: oneOf('led'), area: heart, day: num, pen: num, slept: bool, hatch: bool }),
+  dinner: thing<Did<'dinner'>>({ what: oneOf('dinner'), area: heart, day: num, pen: num }),
+  led: thing<Did<'led'>>({ what: oneOf('led'), area: heart, day: num, pen: num, slept: bool, hatch: bool }), rode: thing<Did<'rode'>>({ what: oneOf('rode'), area: heart, day: num, pen: num }), bottle: thing<Did<'bottle'>>({ what: oneOf('bottle'), area: heart, day: num, young: species, who: maybe(num) }),
 })
 const heldThere = thing<NonNullable<Isle['holds']>[number]>({ area: heart, pen: num, tick: num, kind: caseKind, met: num })
 const wish: Shape<WishId> = oneOf<WishId>(...Object.values(WISHES).flatMap((all) => all.map((w) => w.id)))
@@ -98,7 +103,8 @@ export const isleShape: Shape<Isle> = thing<Isle>({
     on: num, hung: num, name: str, words: str, area: heart, who: thing<OwnDay['who']>({ area: heart, pen: num, name: str, species, coat: maybe(str) }), walk: list(thing<Goer>({ area: heart, pen: num, name: str, species, float: bool })),
     past: whole(num), sky: whole(num), water: whole(num), ride: orNull(num), rideName: orNull(str), paidM: num, came: maybe(num), guests: orNull(num),
   }))),
-  host: maybe(thing<Host>({ says: oneOf('asks', 'later', 'yes', 'no'), on: num, planes: flag, left: maybe(num) })), stone: maybe(thing<StoneAsked>({ names: list(str), on: num, yes: flag })), litter: maybe(list(thing<Litter>({ what: oneOf('helicopter', 'jeep', 'tree'), x: num, z: num, turn: num, day: num }))), crew: maybe(crew), heard: maybe(heard), deeds: maybe(list(deed)), seenWhy: maybe(list(oneOf<DeedKind>('lamp', 'held', 'way', 'fell', 'home', 'hatched', 'led'))), fell: maybe(list(thing<NonNullable<Isle['fell']>[number]>({ name: str, x: num, z: num }))), party: maybe(party), parties: maybe(list(thing<PartyOutcome>({ kind: partyKind, day: num, how: oneOf('met', 'missed', 'no'), who: whole(num), friend: maybe(friend), said: maybe(wrote) }))),
+  camps: maybe(list(camp)), byRoad: maybe(list(roadThing)),
+  host: maybe(thing<Host>({ says: oneOf('asks', 'later', 'yes', 'no'), on: num, planes: flag, left: maybe(num) })), stone: maybe(thing<StoneAsked>({ names: list(str), on: num, yes: flag })), litter: maybe(list(thing<Litter>({ what: oneOf('helicopter', 'jeep', 'tree'), x: num, z: num, turn: num, day: num }))), crew: maybe(crew), heard: maybe(heard), deeds: maybe(list(deed)), seenWhy: maybe(list(oneOf<DeedKind>('lamp', 'held', 'way', 'fell', 'home', 'hatched', 'led', 'bottle', 'dinner'))), fell: maybe(list(thing<NonNullable<Isle['fell']>[number]>({ name: str, x: num, z: num }))), party: maybe(party), parties: maybe(list(thing<PartyOutcome>({ kind: partyKind, day: num, how: oneOf('met', 'missed', 'no'), who: whole(num), friend: maybe(friend), said: maybe(wrote) }))),
   wishes: recordOf(namesOf<HeartId>(WISHES), num), order: maybe(recordOf(heart, list(wish))), asks: recordOf(heart, num), nights: list(thing<Night>({ day: num, beds: num, inM: num, outM: num })), shut: list(thing<Isle['shut'][number]>({ area: heart, pen: num, until: num })),
   talk: later(orNull(talk), null), met: list(caseKind), outs: num, holds: maybe(list(heldThere)), lastOut: later(orNull(thing<NonNullable<Isle['lastOut']>>({ area: heart, pen: num })), null), lastOver: num, big: orNull(thing<NonNullable<Isle['big']>>({ on: num, came: orNull(num) })), bred, gone: maybe(list(str)), lost: maybe(list(lost)), lostKeys: maybe(num), back: maybe(list(num)),
   given: maybe(list(thing<Given>({ kind: givenKind, nth: num, species, name: str, who: maybe(num), on: num, came: flag }))),

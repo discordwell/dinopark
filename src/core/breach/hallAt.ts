@@ -6,7 +6,8 @@ import type { BreachState, PlayerState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ZoneRoom } from '../../contract/room.ts'
 import type { Vec3 } from '../../contract/view.ts'
-import { HALL_WORK, TUBS, YOUNG_ONE, type HallId, type HallPlan, type HallWork } from '../data/halls.ts'
+import type { SpeciesId } from '../../contract/park.ts'
+import { HALL_WORK, TUBS, YOUNG_OF, YOUNG_ONE, type HallId, type HallPlan, type HallWork } from '../data/halls.ts'
 import { OWN_OF, type SirenOwn } from '../data/sirens.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -48,7 +49,14 @@ export function hallWorkAt(level: BreachLevel, b: Pick<BreachState, 'player' | '
   return distance(hand, b.player.at) <= REACH ? { zone, hand } : null
 }
 
-/** The way from a hall's middle to its siren, and that wall's right as he faces it. */
+/** What the young one of the hatchery's hall is: the player's own (R433), else the kind there is most of over it. */
+export function youngBy(level: Pick<BreachLevel, 'animals' | 'yard'>, room: Pick<ZoneRoom, 'hatches'>): SpeciesId {
+  if (level.yard !== undefined) return level.yard.species
+  const count = new Map<SpeciesId, number>()
+  for (const h of room.hatches) { const s = level.animals.find((a) => a.pen === h.pen)?.species, y = s === undefined ? undefined : YOUNG_OF[s]; if (y !== undefined) count.set(y, (count.get(y) ?? 0) + 1) }
+  return [...count].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] ?? 'triceratops'
+}
+
 /** Where the hatchery's young one is on the floor, in the hall's frame, `share` of its way from where it stood (`from`) to the straw. */
 export function youngOnItsWay(tick: number, done: number | undefined, from: Vec2 = TUBS.young.hides): { readonly share: number; readonly at: { readonly x: number; readonly z: number } } {
   const since = done === undefined ? 0 : (tick - done) / TICK_HZ - HALL_WORK.runs.lamp, share = Math.max(0, Math.min(1, since / YOUNG_ONE.walks))
@@ -62,9 +70,9 @@ export function roundYoung(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachStat
   if (player.underground === null || b.rooms === undefined) return player
   for (const [z, room] of (level.rooms ?? []).entries()) {
     if (hallWorkOf(level, z)?.what !== 'lamp') continue
-    const { share, at } = youngOnItsWay(b.tick, b.rooms.zones[z]!.own?.done, b.young === undefined ? undefined : inHallFrame(room, b.young.at))
-    if (share > YOUNG_ONE.up) return player
-    const young = hallPoint(room, at), off = sub(player.at, young), d = distance(player.at, young)
+    const { share, at } = youngOnItsWay(b.tick, b.rooms.zones[z]!.own?.done, b.young === undefined ? undefined : inHallFrame(room, b.young.at)), out = b.young?.out === true
+    if (share > YOUNG_ONE.up && !out) return player
+    const young = out ? b.young!.at : hallPoint(room, at), off = sub(player.at, young), d = distance(player.at, young)
     // Whoever it came up to may go away from it.
     if (d >= YOUNG_ONE.keeps || d >= distance(was, young) - 1e-6) return player
     const by = d < 1e-6 ? was : add(young, scale(off, YOUNG_ONE.keeps / d))
@@ -72,4 +80,5 @@ export function roundYoung(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachStat
   }
   return player
 }
+/** The way from a hall's middle to its siren, and that wall's right as he faces it. */
 export const hallAxes = (room: Pick<ZoneRoom, 'lever'>): { readonly ahead: Vec2; readonly right: Vec2 } => ({ ahead: forward(room.lever.facing), right: right(room.lever.facing) })

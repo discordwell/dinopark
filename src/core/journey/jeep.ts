@@ -25,6 +25,9 @@ import { carOf } from './carScenes.ts'
 import type { Motor } from './jeepCalls.ts'
 import { byArm, paceFor, rolls, steers } from './jeepDrive.ts'
 import { asideRoom } from './jeepRoom.ts'
+import { doorShare, goesNoMore, hidesHim, holdsOut, pullsDoor, startles, stepDoor } from './shutCar.ts'
+import { SHUT_CAR } from '../data/shutCar.ts'
+import { tookFor } from '../data/ownHands.ts'
 export { signals } from './jeepDrive.ts'
 import { metresOf, offLine, pointAlong, yawAlong } from './roadLine.ts'
 import { inLampsOf } from './roadJeeps.ts'
@@ -75,7 +78,7 @@ export const wantOf = (road: RoadLevel, n: JeepNight, id: number): JeepWant | nu
 /** What use does about a jeep from where he is (usable.ts): its door, what it wants lying on the ground, the key and the way out. */
 export type JeepUse =
   | { readonly does: 'in' | 'fits' | 'part'; readonly id: number; readonly at: Vec2; readonly high: number }
-  | { readonly does: 'key' | 'out'; readonly id: number; readonly at: Vec2; readonly high: number }
+  | { readonly does: 'key' | 'out' | /** R430: the open door beside him, in one that does not go. */ 'shut'; readonly id: number; readonly at: Vec2; readonly high: number }
 
 export function jeepUses(level: BreachLevel, b: Pick<BreachState, 'player' | 'jeeps' | 'part'>): readonly JeepUse[] {
   const { road } = level
@@ -85,6 +88,8 @@ export function jeepUses(level: BreachLevel, b: Pick<BreachState, 'player' | 'je
     const n = b.jeeps[sits.id]!
     if (sits.leaves !== undefined) return []
     const hand = (p: { readonly ahead: number; readonly right: number }): Vec2 => onJeep(n, p)
+    if (pullsDoor(n, player.stance === 'crouch')) { const { hand: open, handle } = SHUT_CAR.door, k = doorShare(n), at = { ahead: open.ahead + (handle.ahead - open.ahead) * k, right: open.right + (handle.right - open.right) * k }; return [{ does: 'shut', id: sits.id, at: hand(at), high: open.high + (handle.high - open.high) * k }] }
+    if (goesNoMore(n) && doorShare(n) >= 1) return [{ does: 'out', id: sits.id, at: hand(SHUT_CAR.door.handle), high: SHUT_CAR.door.handle.high }]
     return n.runs || n.dead !== undefined || n.flat !== undefined ? [{ does: 'out', id: sits.id, at: hand({ ahead: 0.1, right: -1.15 }), high: 1.05 }] : [{ does: 'key', id: sits.id, at: hand({ ahead: 0.55, right: -0.1 }), high: 1.12 }]
   }
   // A wreck is none of these (playtest far-5, 149: "wasted": his hand came up at one and it answered as a jeep that might go): it rattles as what is shut does (shutThings.ts).
@@ -112,12 +117,13 @@ export function jeepWaits(b: Pick<BreachState, 'tick' | 'player' | 'jeeps'>): bo
 /** Where his eye is on the way into the seat or out of it: 0 at the door, 1 in it. */
 export const seatedShare = (b: Pick<BreachState, 'tick'>, s: InJeep): number => (s.leaves !== undefined ? 1 - smooth(seconds(b, s.leaves as number) / J.outSeconds) : smooth(seconds(b, s.since as number) / J.inSeconds))
 
-/** Whether the wheel and the key have both his hands: no gun. They leave it for one only where he asks for that, and the jeep stands or creeps (R375). */
-export const jeepHolds = (b: Pick<BreachState, 'player' | 'jeeps'>, input: Pick<FirstPersonInput, 'use' | 'aim' | 'open' | 'swap'>): boolean => {
+/** Whether the wheel and the key have both his hands: no gun. They leave it for one only where he asks for that, and the jeep stands or creeps (R375); and an open
+ * cylinder keeps them till it is shut (568, far-11, 2026-12-27: "R in the car does nothing and said nothing": the wheel had them back as soon as his finger was off the key, before it was open). */
+export const jeepHolds = (b: Pick<BreachState, 'player' | 'jeeps' | 'hands'>, input: Pick<FirstPersonInput, 'use' | 'aim' | 'open' | 'swap'>): boolean => {
   const s = b.player.jeep
   if (s === undefined) return false
   const n = b.jeeps![s.id]!
-  return s.leaves !== undefined || Math.abs(n.road?.pace ?? 0) > J.creeps || (input.use && !n.runs) || (input.aim !== true && input.open !== true && input.swap !== true)
+  return s.leaves !== undefined || Math.abs(n.road?.pace ?? 0) > J.creeps || (input.use && !n.runs) || (input.aim !== true && input.open !== true && input.swap !== true && (b.hands?.open ?? 0) === 0)
 }
 
 /** How long what stands across the road looks into the lamps: not for long once the horn has sounded. */
@@ -180,13 +186,19 @@ export function stepJeeps(level: BreachLevel, given: BreachState, asked: FirstPe
     return { ...b, player: { ...player, at: s.door, feet: topAt(level, s.door) } }
   }
   if (seconds(b, s.since as number) < J.inSeconds) return b
+  // 568: as it goes R brings his right hand to the gun, and back to the wheel: once for each press.
+  const goes = Math.abs(n.road?.pace ?? 0) > J.creeps
+  if (s.feels === undefined ? goes && input.open === true : input.open !== true && seconds(b, s.feels as number) >= J.feels) {
+    const { feels: _f, ...seat } = s
+    b = { ...b, player: { ...b.player, jeep: s.feels === undefined ? { ...seat, feels: b.tick } : seat } }
+  }
   // R375: a wound got at this wheel would be with him till he found a dressing, and no road had one: there is a roll on the seat, and his hand has it as he sits down.
   if (shellsOn(b, n)) {
     set(s.id, { ...n, shells: true })
     events.push({ kind: 'roundsTaken', what: 'rounds', rounds: J.shells.rounds, at: onJeep(n, J.shells) })
     return fillsWith({ ...b, hands: { ...b.hands!, loose: b.hands!.loose + J.shells.rounds, took: { tick: b.tick, what: 'rounds', rounds: J.shells.rounds } } }, 'rounds')
   }
-  if (n.took !== true && b.hands !== undefined && b.hands.roll !== true && (b.hands.took === undefined || seconds(b, b.hands.took.tick) > 1.1)) {
+  if (n.took !== true && b.hands !== undefined && b.hands.roll !== true && (b.hands.took === undefined || seconds(b, b.hands.took.tick) > tookFor(b.hands.took.what))) {
     const at = onJeep(n, J.roll)
     events.push({ kind: 'tried', what: 'aid', at: { x: at.x, y: topAt(level, at) + J.roll.high, z: at.z } })
     set(s.id, { ...n, took: true })
@@ -196,12 +208,31 @@ export function stepJeeps(level: BreachLevel, given: BreachState, asked: FirstPe
     say(s.id, 'horn', onJeep(n, { ahead: J.half.long, right: 0 }))
     if (n.met !== undefined && n.met.gone !== true) { n = { ...n, met: hornAt(n.met, b.tick) }; set(s.id, n) }
   }
+  // R430: the door beside him in one that does not go, and how still he sits behind it (shutCar.ts).
+  const wasShut = doorShare(n) >= 1, door = stepDoor(b, n, s.id, input, say)
+  if (door !== n) { n = door; set(s.id, n) }
+  const pulls = doorShare(n) < 1 ? n.door !== undefined && n.door.shut > 0 : !wasShut
   const leave = (): BreachState => {
     say(s.id, 'out')
+    if (goesNoMore(n)) { const { comes: _w, stir: _s, holdsOut: _h, ...rest } = n; n = { ...rest, door: { shut: 0, at: b.tick } }; set(s.id, n) }
     if (!n.runs && n.dead === undefined) { const { over: _o, asks: _a, coughed: _c, lean: _l, ...rest } = n; set(s.id, { ...rest, turned: 0 }) }
     return { ...b, player: { ...b.player, jeep: { ...s, leaves: b.tick, door: downBeside(level, b, b.jeeps![s.id]!, b.player.yaw) } } }
   }
   const still = (n.road?.pace ?? 0) < 0.4
+  if (pulls) return b
+  if (goesNoMore(n) && doorShare(n) >= 1) {
+    // Both his hands off everything: his gun coming up, the horn and the key are none of that.
+    const asks = input.use || input.moveX !== 0 || input.moveZ < 0 || (n.dead !== undefined && input.moveZ !== 0), held = holdsOut(n)
+    if (input.aim === true || input.fire || input.open === true || input.swap === true) { n = startles(n); set(s.id, n) }
+    // A tap at the key is a click, and they look; only held on does it groan (below), and then they have him.
+    if (n.flat !== undefined && input.moveZ > 0 && n.asks !== true) { n = startles(n, (n.stir ?? 0) + SHUT_CAR.stir.starts); set(s.id, n) }
+    // With one of them at the glass it is no slip of a finger that opens the door to it.
+    if (held !== null) {
+      if (!asks) { if (n.holdsOut !== undefined) { const { holdsOut: _h, ...rest } = n; n = rest; set(s.id, n) } }
+      else if (held >= SHUT_CAR.out) return leave()
+      else { if (held === 0) { say(s.id, 'grips'); n = startles(n, (n.stir ?? 0) + SHUT_CAR.stir.starts) } n = { ...n, holdsOut: held + TICK_SECONDS }; set(s.id, n); return b }
+    }
+  }
   // Stopped for good, he gets down when he asks for it: by E, or by a key of his feet pressed anew. One he has held since he drove is none ("he is put out of the seat without pressing anything", far-6, 2724).
   if (n.dead !== undefined) {
     const feet = input.moveX !== 0 || input.moveZ !== 0
@@ -216,7 +247,14 @@ export function stepJeeps(level: BreachLevel, given: BreachState, asked: FirstPe
     const { over, asks: asked, ...rest } = n, held = { ...rest, lean, ...(asks ? { asks: true as const } : {}) }, want = wantOf(road, n, s.id)
     if (want === 'battery') {
       // One turn is all that is left in it: the starter groans, and the lamps and the bell go with it. From then on the key only clicks, and his hand is for the door.
-      if (n.flat !== undefined) { if (pressed) return leave(); if (go && asked !== true) say(s.id, 'dead'); set(s.id, held); return b }
+      if (n.flat !== undefined) {
+        if (pressed) return leave()
+        if (go && asked !== true) say(s.id, 'dead')
+        const turned = go ? n.turned + TICK_SECONDS : 0, groans = turned >= SHUT_CAR.out && n.turned < SHUT_CAR.out
+        if (groans) say(s.id, 'groans')
+        set(s.id, { ...(groans ? startles(held) : held), turned })
+        return b
+      }
       const goes = over === true || (asks && asked !== true)
       if (goes && over !== true) say(s.id, 'turns')
       const turned = goes ? n.turned + TICK_SECONDS : 0
@@ -298,7 +336,7 @@ function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, 
   if (met === undefined && on && carOf(road) === 0 && road.spec.crossed !== true && was.along < across && across - along <= J.across.ahead) { next = { ...next, met: { at: b.tick, ...whoCrosses(b) } }; say(id, 'held') }
   else if (met !== undefined && met.gone !== true && seconds(b, met.at as number) >= J.across.comes + looksFor(met) + J.across.goes) next = { ...next, met: { ...met, gone: true } }
   // ---- the end of its road
-  if (on && now_.back !== true && now_.goes === undefined && block.along - J.stop.short - along < 0.25 && pace < 0.3) { next = { ...next, dead: b.tick, runs: false, ...(input.moveX !== 0 || input.moveZ !== 0 ? { asks: true as const } : {}), road: { ...next.road!, pace: 0 } }; set(id, next); say(id, block.what === 'feeds' ? 'brakes' : 'stops') }
+  if (on && now_.back !== true && now_.goes === undefined && block.along - J.stop.short - along < 0.25 && pace < 0.3) { next = { ...next, dead: b.tick, runs: false, door: { shut: 1 }, ...(input.moveX !== 0 || input.moveZ !== 0 ? { asks: true as const } : {}), road: { ...next.road!, pace: 0 } }; set(id, next); say(id, block.what === 'feeds' ? 'brakes' : 'stops') }
   else { if (braked && was.pace > 3 && most < was.pace - 0.4) say(id, 'brakes'); set(id, next) }
   const moved = now()
   const seat = onJeep(next, J.seat)
@@ -360,7 +398,13 @@ export function motorOf(level: Pick<BreachLevel, 'road'>, b: Pick<BreachState, '
 const ends = (level: Pick<BreachLevel, 'road'>, n: JeepNight): number => (n.road!.back === true ? Infinity : level.road!.blocks[n.road!.arm]!.along - n.road!.along)
 
 /** The starter and the horn, as far as an animal hears them. */
-export const jeepHeard = (events: readonly GameEvent[], road?: RoadLevel): readonly MadeSound[] => (road !== undefined && carOf(road) !== 0 && !events.some((e) => e.kind === 'jeep' && e.what === 'horn') ? [] : events).flatMap((e): readonly MadeSound[] => (e.kind !== 'jeep' ? [] : e.what === 'horn' ? [{ kind: 'horn', at: e.at, metres: J.horn.metres }] : e.what === 'turns' || e.what === 'coughs' ? [{ kind: 'run', at: e.at, metres: J.calls.starter }] : []))
+export const jeepHeard = (events: readonly GameEvent[], road: RoadLevel | undefined, jeeps: readonly JeepNight[] | undefined): readonly MadeSound[] => events.flatMap((e): readonly MadeSound[] => {
+  if (e.kind !== 'jeep') return []
+  if (e.what === 'horn') return [{ kind: 'horn', at: e.at, metres: J.horn.metres }]
+  // R418: what hunts takes up the starter of none but the first; but R430: that of one with its battery all but flat, which only groans, is a sound like any other.
+  const first = road === undefined || carOf(road) === 0, n = jeeps?.[e.id], groans = e.what === 'groans' || (e.what === 'turns' && road !== undefined && n !== undefined && wantOf(road, n, e.id) === 'battery')
+  return groans || (first && (e.what === 'turns' || e.what === 'coughs')) ? [{ kind: 'run', at: e.at, metres: J.calls.starter }] : []
+})
 
 /** Whether he stands in a jeep's lamps or in the glow round it. */
 export const inJeepLight = (b: Pick<BreachState, 'jeeps' | 'player'>): boolean => b.jeeps?.some((n) => lampsOf(n) > 0 && inLampsOf(n.at, n.yaw, b.player.at)) ?? false
@@ -374,6 +418,8 @@ export function struckBy(b: BreachState, by: number, events: GameEvent[]): Breac
   const id = b.jeeps.findIndex((n) => n.dead !== undefined && n.struck < J.smash.blows)
   const n = b.jeeps[id]
   if (n === undefined || (n.struckAt !== undefined && seconds(b, n.struckAt as number) < J.smash.every)) return b
+  // R430: he sits still in there behind its door: once its lamps are out it is dark and still, and they look for him (atTheGlass.ts). Struck on it was torn open over his head, and he had done nothing.
+  if (n.struck >= Math.max(...J.smash.dark) && hidesHim(b)) return b
   const struck = n.struck + 1
   events.push({ kind: 'jeep', id, at: n.at, what: 'struck' })
   if ((J.smash.dark as readonly number[]).includes(struck)) events.push({ kind: 'jeep', id, at: n.at, what: 'dark' })

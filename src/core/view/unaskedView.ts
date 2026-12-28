@@ -9,6 +9,8 @@ import { manNear } from '../breach/hits.ts'
 import { pipeIn } from '../breach/knocker.ts'
 import { ahead } from '../breach/unaskedAt.ts'
 import { depthUnder, zoneBelow } from '../breach/roomPlace.ts'
+import { heldFor } from '../breach/sirens.ts'
+import { STIRS } from '../data/sirens.ts'
 import { grateDown } from './liftView.ts'
 import { CALL as C, KNOCKER as K, UNASKED as U } from '../data/unasked.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -60,29 +62,30 @@ export function pipeMoments(level: BreachLevel, b: BreachState): OpeningMoment[]
   if (k === undefined) return !p.hall || p.since === null ? [] : [0, 3.6, 7.4].flatMap((when, i) => (p.since! >= when && p.since! < when + 0.4 ? [{ key: `unasked:pipe:knocks:${i}`, cue: { sound: 'way.knock' as const, at: v3(p.at.x, floorUnder(level, zoneBelow(level, b.player)!) + K.high, p.at.z), volume: 1 } }] : []))
   if (k.away === true || distance(p.at, b.player.at) > 20) return []
   const t = (b.tick - k.at) / TICK_HZ, at = v3(p.at.x, floorUnder(level, zoneBelow(level, b.player)!) + K.high, p.at.z), out: OpeningMoment[] = []
-  const once = (name: string, when: number, sound: SoundCue['sound'], volume: number, more: Partial<SoundCue> = {}): void => { if (t >= when && t < when + 0.4) out.push({ key: `unasked:pipe:${name}`, cue: { sound, at, volume, ...more } }) }
+  const once = (name: string, when: number, sound: SoundCue['sound'], volume: number): void => { if (t >= when && t < when + 0.4) out.push({ key: `unasked:pipe:${name}`, cue: { sound, at, volume } }) }
   once('he', 0.05, 'way.knock', 0.8)
-  once('answers', K.answers, 'way.knock', 0.9)
-  // Nobody of his is left to say who it is. It has its nose to the pipe.
-  if (k.by === null) { once('sniffs', K.says, 'animal.sniff', 0.9); once('breathes', K.breathes, 'animal.breath', 0.8, { by: 'velociraptor' }); once('claws', K.comes, 'gate.claws', 0.7) }
+  // 646: nobody of his is left to say who it is, and one knock comes back, late, and no more.
+  if (k.by === null) once('late', K.late, 'way.tap', 0.7)
+  else once('answers', K.answers, 'way.knock', 0.9)
   return out
 }
 
-/** R389, 392: what he hears with the piece of a telephone at his ear (breach/phone.ts); the man's own line is the rules' (`manHeard`). */
+/** R389, 392, 625: what he hears with the piece of a telephone at his ear (breach/phone.ts); the man's own line is the rules' (`manHeard`), and where there is none the breath is in his ear, and nowhere in the tunnel. */
 export function callMoments(level: BreachLevel, b: BreachState): OpeningMoment[] {
   const c = b.call
   if (c === undefined || distance(c.place, b.player.at) > C.away) return []
   const t = (b.tick - c.at) / TICK_HZ, foot = b.player.underground === null ? groundAt(level, c.place) : floorUnder(level, zoneBelow(level, b.player)!), at = v3(c.place.x, foot + 1.45, c.place.z), out: OpeningMoment[] = []
-  const once = (name: string, when: number, sound: SoundCue['sound'], volume: number, more: Partial<SoundCue> = {}): void => { if (t >= when && t < when + 0.4) out.push({ key: `unasked:call:${name}`, cue: { sound, at, volume, ...more } }) }
+  const once = (name: string, when: number, sound: SoundCue['sound'], volume: number, from: SoundCue['at'] = at): void => { if (t >= when && t < when + 0.4) out.push({ key: `unasked:call:${name}`, cue: { sound, at: from, volume } }) }
   once('lifted', 0, 'lamp.on', 0.8)
-  once('hum', C.hum, 'still.telephone', 0.4)
-  if (c.who === null) {
-    once('place', C.place, C.from[c.from ?? 'town'], 0.7)
-    // Somebody stands there and goes away from it; and where none of them is left, it is not somebody.
-    if (c.left) once('goes', C.goes, 'way.paces', 0.5)
-    else once('breathes', C.goes, 'animal.breath', 0.7, { by: 'velociraptor' })
+  if (c.who !== null) {
+    once('hum', C.hum, 'still.telephone', 0.4)
+    once('down', C.ends, 'station.dead', 0.5)
+    return out
   }
-  once('down', C.ends, 'station.dead', 0.5)
+  const N = C.nobody, purrs = Math.max(0, Math.floor((t - N.purrs) / N.every))
+  once('breathes', N.breathes, 'way.breath', 1, null)
+  once('clicks', N.clicks, 'station.dead', 0.5)
+  once(`purrs:${purrs}`, N.purrs + purrs * N.every, 'still.telephone', 0.4)
   return out
 }
 
@@ -121,6 +124,15 @@ function sackRuns(level: BreachLevel, u: Unasked, b: BreachState, t: number | nu
 const tooFar = (u: Unasked, b: BreachState): boolean => distance(u.at, b.player.at) > 60 && (b.unasked?.small === undefined || distance(b.unasked.small.at, b.player.at) > 60)
 
 /** What of it stands by itself: the hollow with its board, and who comes out of it. */
+/**
+ * 584 (playtest far-11, 2026-12-27, of the young plated one between the benches: "it SLEPT THROUGH a hand siren at 12 m: that I do not believe"): as the siren of its hall stands, whoever lies there is up out of its sleep
+ * and looks about for the note, and lies down again, as the one in the first hall's slings does (data/sirens.ts STIRS). Seconds since it is up; null: it lies. No harm in it.
+ */
+function wakened(b: BreachState, u: Unasked): number | null {
+  const n = u.zone === undefined ? undefined : b.rooms?.zones[u.zone], note = n === undefined ? null : heldFor(n, b.tick)
+  return note === null || note < STIRS.up[0] || note > STIRS.down[1] ? null : note - STIRS.up[0]
+}
+
 export function unaskedEntities(level: BreachLevel, b: BreachState): EntityView[] {
   const u = level.unasked
   if (u === undefined || u.what === 'sling' || tooFar(u, b)) return []
@@ -142,10 +154,10 @@ export function unaskedEntities(level: BreachLevel, b: BreachState): EntityView[
   if (u.what === 'coat') {
     const C = U.coat, at = add(u.at, scale(front, -C.hand.out)), side = { x: front.z, z: -front.x }, cold = t === null ? 1 : 1 - smooth(t / C.still)
     // It shivers in fits; warm, it lifts its head and looks, and puts it down.
-    const fit = 0.35 + 0.65 * Math.max(0, exact.sin(seconds * 1.1)), off = C.shivers * cold * fit * exact.sin(seconds * C.hz * 2 * Math.PI), p = add(at, scale(side, off)), looks = t !== null && t > C.looks && t < C.down
+    const fit = 0.35 + 0.65 * Math.max(0, exact.sin(seconds * 1.1)), off = C.shivers * cold * fit * exact.sin(seconds * C.hz * 2 * Math.PI), p = add(at, scale(side, off)), looks = t !== null && t > C.looks && t < C.down, up = wakened(b, u)
     return [
       entity('unasked:coat', 'prop.unasked', v3(at.x, foot, at.z), { facing: u.facing, variant: 6, ...done }),
-      entity('unasked:cold', 'animal.stegosaurus', v3(p.x, foot, p.z), { facing: u.facing + Math.PI / 2, scale: C.scale, clip: looks ? 'idle' : 'stunned', clipTime: looks ? t : 60 }),
+      entity('unasked:cold', 'animal.stegosaurus', v3(p.x, foot, p.z), { facing: u.facing + Math.PI / 2 + (up === null ? 0 : 0.35 * exact.sin(up * 1.3)), scale: C.scale, clip: looks || up !== null ? 'idle' : 'stunned', clipTime: looks ? t : (up ?? 60) }),
     ]
   }
   if (u.what === 'grate') {
@@ -215,7 +227,9 @@ export function unaskedMoments(level: BreachLevel, b: BreachState): OpeningMomen
   }
   const seconds = b.tick / TICK_HZ, now = (name: string, period: number, sound: SoundCue['sound'], volume: number, more: Partial<SoundCue> = {}): void => { const k = Math.floor(seconds / period); if (seconds - k * period < 0.4) say(`${name}:${k}`, sound, hand, volume, more) }
   if (u.what === 'coat') {
-    const C = U.coat, low = v3(hand.x, foot + 0.3, hand.z), young = { by: 'stegosaurus', cents: 800 } as const
+    const C = U.coat, low = v3(hand.x, foot + 0.3, hand.z), young = { by: 'stegosaurus', cents: 800 } as const, up = wakened(b, u)
+    if (up !== null && up < 0.4) say('wakes', 'animal.snort', low, 0.7, young)
+    if (up !== null && up > STIRS.down[0] - STIRS.up[0] && up < STIRS.down[0] - STIRS.up[0] + 0.4) say('sinks', 'animal.breath', low, 0.6, young)
     if (t === null) { if (n.share === 0) now('shivers', 3.7, 'animal.breath', 0.5, young); else say(`cloth:${Math.floor(n.share * 3)}`, 'hall.give', hand, 0.35); return out }
     once('sighs', C.still, 'animal.breath', low, 0.8, young)
     once('looks', C.looks + 0.6, 'animal.snort', low, 0.45, young)

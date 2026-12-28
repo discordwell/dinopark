@@ -179,10 +179,12 @@ export function CAME_TO_SEE(said: PartyOutcome['said']): { readonly heads: Heads
   const v = said && (said.startsWith('again:') || said.startsWith('great:')) ? saidBy(said as Said) : null
   return v?.stand ? { heads: v.stand, there: v.there ?? [] } : null
 }
+/** The cruise line's, who have missed the boat, as it has come back for them (D399). */
+export const THE_SHIP = 'There it is! Wait for us!'
 
 /** So many of a thing, as a sentence has them, in the words of the garden's list. */
 const THINGS: Readonly<Record<Sets['piece'], readonly [string, string]>> = {
-  flowers: ['bed of flowers', 'beds of flowers'], hedge: ['hedge', 'hedges'], trees: ['tree', 'trees'], bench: ['bench', 'benches'], lamp: ['lamp', 'lamps'], wall: ['piece of wall', 'pieces of wall'], stall: ['stall', 'stalls'], fountain: ['fountain', 'fountains'],
+  flowers: ['bed of flowers', 'beds of flowers'], hedge: ['hedge', 'hedges'], trees: ['tree', 'trees'], bench: ['bench', 'benches'], lamp: ['lamp', 'lamps'], swing: ['swing', 'swings'], seesaw: ['see-saw', 'see-saws'], sandpit: ['sandpit', 'sandpits'], wall: ['piece of wall', 'pieces of wall'], stall: ['stall', 'stalls'], fountain: ['fountain', 'fountains'],
   arch: ['arch over a walk', 'arches over a walk'], topiary: ['bush of the topiary', 'bushes of the topiary'], statue: ['statue', 'statues'], roof: ['roof', 'roofs'], rack: ['rack', 'racks'], pool: ['pool', 'pools'], shade: ['shade tree', 'shade trees'], post: ['post to scratch on', 'posts to scratch on'], stone: ['stone', 'stones'], ride: ['ride', 'rides'],
 }
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']

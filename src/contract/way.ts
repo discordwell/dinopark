@@ -213,6 +213,8 @@ export interface PenOnRoad {
   readonly fork: Vec2 | null
   readonly at: Vec2
   readonly radius: number
+  /** R434, 616: he stands at something he can name (breach/mapNight.ts `atAPlace`): the ring is drawn in to it, however far off the road it lies. */
+  readonly knows?: true
   readonly share: number
   readonly angle: number
   readonly yaw: number
@@ -298,6 +300,8 @@ export interface WayView {
    * lamps under its lintel out for an instant at a large one's blow. Absent before.
    */
   /** R339: through a gate on the journey, `to` where, its leaves coming together behind you, `open` 1 in the piers to 0. Absent: no. */
+  /** 558: the lamp on that gate's pier turns, so many turns since its bell struck first (view/gateWarns.ts). Absent: it is dark. */
+  readonly warns?: number
   readonly shutting?: { readonly to: Goal | 'road'; readonly open: number }
   readonly leaving?: { readonly seconds: number; readonly open: number; readonly give: number; readonly dark: boolean; /** R335: his look stays the mouse's; and how far the picture has gone to black, 0 to 1. */ readonly free?: true; readonly fade?: number }
   /**
@@ -407,6 +411,8 @@ export type WayEvent =
   /** R222: you are out through the town's gate and the night is closing (GateLeave). */
   | { readonly kind: 'gatePassed'; readonly at: Vec2 }
   /** R222: its leaves start to slide shut behind you, and meet. */
+  /** 558: the lamp on its pier begins to turn and its bell strikes, before its leaves move, to open or to shut. */
+  | { readonly kind: 'gateWarns'; readonly at: Vec2 }
   | { readonly kind: 'gateCloses'; readonly at: Vec2 }
   | { readonly kind: 'gateSlams'; readonly at: Vec2 }
   /** He steps onto the steel in an open gate's road, going out by it. */

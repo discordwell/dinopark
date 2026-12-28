@@ -191,7 +191,7 @@ function card(m: Cut): void {
 
 /**
  * The pieces that move, by their variant in `keeper.behind`: 0 the scale's hand, a metre long, its pivot the origin, pointing up at rest; 1 an egg, lying; 2 the old woods' lantern on its hook, burning;
- * 3 the time clock's small lamp, burning; 4 a card on the floor; from 10 the larder's bundles, over the floor's place under them (a pivot up at their rail would be over the ground, and nothing over that is drawn below: fpScreen.ts `roof`).
+ * 3 the time clock's small lamp, burning; 4 a card on the floor; 5 his own, by its middle (585); from 10 the larder's bundles, over the floor's place under them (a pivot up at their rail would be over the ground, and nothing over that is drawn below: fpScreen.ts `roof`).
  */
 export const moves = (m: Cut, variant: number): void => {
   if (variant >= 10) return shroud(m, variant - 10)
@@ -200,6 +200,14 @@ export const moves = (m: Cut, variant: number): void => {
     case 1: return egg(m, 0, 0, 0, 1.17, 0)
     case 2: return m.at([0, -HANGS, 0], 0, () => swinging(m))
     case 3: return pilot(m)
+    // 585: a card that stands in a rack, or in a hand, by its middle, front +Z: as those are, and nobody's name on its line; the hole the clock bit out of it.
+    case 5: {
+      m.box('#f1e9cd', 0, 0, 0, .174, .09, .008)
+      m.panel('#9f6931', 0, .034, .0045, .174, .014)
+      m.panel('#8d8973', -.02, .008, .0045, .108, .004)
+      m.panel('#8d8973', -.02, -.016, .0045, .108, .004)
+      return m.panel(K.soot, .066, -.026, .0045, .016, .016)
+    }
     // 4, and whatever is none of these.
     default: return card(m)
   }

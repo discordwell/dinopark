@@ -159,6 +159,8 @@ export type RoomEvent =
   | { readonly kind: 'roomDoor'; readonly hatch: number; readonly opens: boolean; readonly at: Vec2 }
   /** 545: its wheel goes round under his hand, so far. */
   | { readonly kind: 'doorWheel'; readonly hatch: number; readonly share: number; readonly at: Vec2 }
+  /** 585: he has punched his card at the time clock, in or out. */
+  | { readonly kind: 'punched'; readonly rack: 'down' | 'up'; readonly at: Vec2 }
   /** He has opened a door or a drawer of a hall's cupboard (breach/keeperChest.ts). */
   | { readonly kind: 'chest'; readonly what: 'door' | 'drawer'; readonly at: Vec2 }
   /** You came into the room: lit, safe; a hurt mends here (the mend's own event says so). */
@@ -236,6 +238,8 @@ export interface ZoneNight extends RoomNight {
   readonly bolted?: PenId
   /** On the journey: the doors he has come to, by hatch: each went up by itself then, and has stayed up (breach/roomDoors.ts doorsLeft). Absent: none. */
   readonly left?: readonly number[]
+  /** 585: his own card at the time clock: punched last then, and the rack it goes to (breach/timeClock.ts). Absent: he has none. */
+  readonly card?: { readonly at: Tick; readonly rack: 'down' | 'up' }
   /** What he has opened of the hall's cupboard (breach/keeperChest.ts), when, and the cartridges that were in it. Absent: nothing. */
   readonly opened?: readonly { readonly which: number; readonly at: Tick; readonly rounds?: number }[]
 }
@@ -244,7 +248,7 @@ export interface ZoneNight extends RoomNight {
  * R266: what you say to yourself the first time you meet it: a hunter that has not seen you, a pen's hatch, a room's siren (src/core/breach/firstTimes.ts). R348, `eye`: a man says
  * how a gun is held, or you have held it so already and nobody need.
  */
-export type FirstTime = 'low' | 'hatch' | 'room' | 'eye'
+export type FirstTime = 'low' | 'hatch' | 'room' | 'eye' | 'roll'
 
 /** R354: something that happens in one of a hall's tunnels: which, how far along it from its door, whether he set out from the door (`out`) or from the ladder; when he came to it, and when it was over by him. */
 export interface TunnelThing {
@@ -284,6 +288,23 @@ export interface TrolleyNight {
   readonly shrieks?: true
   /** What happens on this ride, where along the tunnel, since when, and when it was over (what lay on the rails is out of the way). */
   readonly happens?: { readonly what: RideHappens; readonly metres: number; readonly since?: Tick; readonly over?: Tick }
+}
+
+/** R435: the dinner of the large hunter that is out (src/core/data/dinner.ts), from when he first had his hands on it. */
+export interface DinnerNight {
+  readonly pen: PenId
+  /** Its middle, metres along the tunnel from the hall's door; metres a second; and how far it has rolled in all. */
+  readonly metres: number
+  readonly pace: number
+  readonly rolled: number
+  /** Since when he has hold of its bar. Absent: he has not. */
+  readonly held?: Tick
+  /** On the lift: the seconds its lever has been held; and the tick it went up. */
+  readonly pull?: number
+  readonly sent?: Tick
+  /** The seconds she has been eating of it; and the tick she had done. */
+  readonly ate?: number
+  readonly eaten?: Tick
 }
 
 /** R402: an area's own way down as this night has it (src/core/breach/wayIn.ts), from when he first set foot in it. */
@@ -330,7 +351,9 @@ export interface RoomsNight {
   readonly below?: MetBelow & { readonly things: readonly TunnelThing[]; readonly at?: number; readonly looks?: true }
   /** R384: the trolleys of this area's long tunnels, each from when he first saw it; and the one he is on: he is on its board from `since` on, and got on at `from`. Absent: none. */
   readonly trolleys?: readonly TrolleyNight[]
-  readonly ride?: { readonly pen: PenId; readonly since: Tick; readonly from: number }
+  /** R435: her dinner. Absent: he has not touched it. */
+  readonly dinner?: DinnerNight
+  readonly ride?: { readonly pen: PenId; readonly since: Tick; readonly from: number; /** 619: he goes round to its board first: from when, and by which places. Absent: he stood by it. */ readonly round?: { readonly at: Tick; readonly by: readonly Vec2[] } }
   /** R402: the area's own way down. Absent: it has none, or he has not been in it. */
   readonly way?: WayNight
   /** R402: he was let down into the hall he is in by the high land's cable, and came by none of its doors. Absent: he did. */
@@ -380,6 +403,8 @@ export type RoomsEvent =
   | { readonly kind: 'tunnel'; readonly what: Happens; readonly at: Vec2 }
   /** R384: the trolley: he takes its bar, or swings it over to him; steps off, or jumps; it is braked, bites in the corner, runs against its stop or what lies on the rails, or pushes that aside; and what happens on a ride begins. `hard`: 0 to 1. */
   | { readonly kind: 'trolley'; readonly what: 'takes' | 'swings' | 'leaves' | 'jumps' | 'brakes' | 'corner' | 'bangs' | 'strikes' | 'aside' | 'happens'; readonly of?: RideHappens; readonly at: Vec2; readonly hard: number }
+  /** R435, her dinner: he takes its bar, or lets go; its wheel squeaks; it is on the lift (`docks`); the lever is home and it goes `up`; it is `there`, in her pen; she is at it (`eats`), and has done (`done`). */
+  | { readonly kind: 'dinner'; readonly what: 'takes' | 'leaves' | 'squeaks' | 'docks' | 'up' | 'there' | 'eats' | 'done'; readonly at: Vec2 }
   /**
    * R402, in an area's own way down: one that sleeps lifts its head, wakes, throws him down with its wing, or goes over his back; the heap's mother stamps over him; a hunter comes on the boards, has its head in at a hole,
    * has his arm, or lets it be; a small one goes after him.

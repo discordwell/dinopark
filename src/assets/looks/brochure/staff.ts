@@ -22,6 +22,8 @@ export interface Staff {
   beard?: boolean
   /** Sleeves down to the wrist, bare hands, and no brass at the belt (R413). */
   jacket?: boolean
+  /** R432: somebody out by the road of an evening, in bare hands: one who leads a dance, one who follows, or neither. */
+  evening?: 'leads' | 'follows' | 'neither'
 }
 const boot = '#242838'
 const cloth = '#3a6874'
@@ -160,7 +162,7 @@ export function staff(press: Press, kit: Staff) {
     7,
   )
   hand.lathe(
-    (_, j) => (kit.jacket ? [skin, accent, shirt, shirt] : [keeper ? gold : boot, keeper ? cream : boot, skin, skin])[j]!,
+    (_, j) => (kit.jacket || kit.evening ? [skin, accent, shirt, shirt] : [keeper ? gold : boot, keeper ? cream : boot, skin, skin])[j]!,
     [
       [-0.346, 0.047, 0.05],
       [-0.235, 0.058, 0.052],
@@ -170,7 +172,7 @@ export function staff(press: Press, kit: Staff) {
     ],
     6,
   )
-  hand.box(kit.jacket ? skin : keeper ? gold : boot, 0, -0.296, 0.037, 0.071, 0.076, 0.062)
+  hand.box(kit.jacket || kit.evening ? skin : keeper ? gold : boot, 0, -0.296, 0.037, 0.071, 0.076, 0.062)
   for (const part of [sleeve, hand]) part.shadowShape((p) => p.panel(ink, 0, -0.148, 0, 0.148, 0.32))
   const arms = twins(press, body, [sleeve, hand])
   const down = new T.Vector3(0, -1, 0),
@@ -185,6 +187,7 @@ export function staff(press: Press, kit: Staff) {
     walk: 1.04,
     run: 0.645,
     death: 1.14,
+    ...(kit.evening ? { dance: 1.7, paint: 3.4, fly: 3.1 } : {}),
     ...(keeper ? { interact: 1.66, sit: 4.1, hold: 2.9 } : { aim: 1.34, fire: 0.51, tackle: 0.86, wait: 3.55, wave: 1.69, panic: 2.2, ...saveLengths,
       thrown: saveLengths.saveApex, trampled: saveLengths.saveApex }),
   }
@@ -361,6 +364,15 @@ export function staff(press: Press, kit: Staff) {
       body.rotation.x = .1
       head.rotation.x = .16
     }
+    // R432: a slow dance from foot to foot, a brush at work, a kite looked up to.
+    const dances = clip === 'dance', paints = clip === 'paint', flies = clip === 'fly', lead = kit.evening === 'follows' ? -1 : 1
+    if (dances) {
+      pelvis.position.y = 0.872 + 0.014 * Math.cos(2 * a)
+      body.rotation.set(0.03, 0.05 * lead, 0.075 * lead * Math.sin(a))
+      head.rotation.set(lead > 0 ? 0.12 : -0.1, 0.3 * lead, -0.05 * lead * Math.sin(a))
+    }
+    if (paints) { body.rotation.set(0.07, -0.12, 0.03 * Math.sin(a)); head.rotation.set(0.02 + 0.07 * Math.sin(a), 0.1, 0.09) }
+    if (flies) { body.rotation.set(-0.09, 0, 0.04 * Math.sin(a)); head.rotation.set(-0.5, 0.12 * Math.sin(a), 0) }
     if (intercept) {
       body.rotation.z += 0.34 * Math.sin(stepIn * PI) + 0.56 * blow
       body.rotation.x -= 0.66 * blow
@@ -377,10 +389,11 @@ export function staff(press: Press, kit: Staff) {
       // Keep the trailing boot in place through the tackle. The lead
       // boot steps out, catches the weight, then pushes back off.
       const lunge = s > 0 ? ease(lean * 1.59) : 0
-      const leg = moving
+      const sway = Math.sin(a + (s * lead > 0 ? 0 : PI))
+      const leg = dances ? 0.1 * lead * sway : moving
         ? forward * (running ? 0.409 : 0.307)
         : s * (0.102 + 0.096 * aim) + 0.364 * lunge - 0.21 * lean
-      const rise = moving ? lift * (running ? 0.248 : 0.12) : 0.117 * Math.sin(PI * lunge)
+      const rise = dances ? 0.05 * Math.max(0, sway) : moving ? lift * (running ? 0.248 : 0.12) : 0.117 * Math.sin(PI * lunge)
       knee(
         hip,
         knot,
@@ -452,6 +465,10 @@ export function staff(press: Press, kit: Staff) {
       if (sits) wrist.set(s * .1, .13, .33)
       // A hand held out low before him: on somebody's hood, or on the bow of a bucket.
       if (s > 0 && keeper && clip === 'hold') wrist.set(.14, .16 + .008 * Math.sin(a), .46)
+      // One hand of each in the other's, out to the side; his other at her back, hers on his shoulder.
+      if (dances) { if (s === -lead) wrist.set(s * .46, .42, .3); else wrist.set(s * .1, lead > 0 ? .24 : .45, .47) }
+      if (paints) { if (s > 0) wrist.set(.17 + .08 * Math.sin(3 * a), .44 + .1 * Math.sin(2 * a), .47); else wrist.set(-.17, .19, .33) }
+      if (flies) wrist.set(s * .05, .34 + s * .05 + .035 * Math.sin(a * 2 + s), .34)
       if (s < 0 && wave) wrist.lerp(target.set(-0.408 + 0.16 * Math.sin(a * 3), 0.921, 0.193), wave)
       if (s > 0 && reach) wrist.lerp(target.set(0.139 + 0.072 * Math.sin(a * 3), 0.291, 0.552), reach)
       if (s < 0 && lean) wrist.lerp(target.set(-0.253, 0.438, 0.572), lean)

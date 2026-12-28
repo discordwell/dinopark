@@ -10,6 +10,7 @@ import { YOUNG_OF } from '../data/halls.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { pensOfPacks } from '../breach/animals/alongside.ts'
 import { laidWith } from '../breach/animals/spawn.ts'
+import { youngBy } from '../breach/hallAt.ts'
 import { nothingAfterHim } from '../breach/mapNight.ts'
 import { distance } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
@@ -61,11 +62,14 @@ export function litFor(level: BreachLevel, b: Pick<BreachState, 'rooms'>): Speci
   const z = (level.rooms ?? []).findIndex((r) => r.hall === 'hatchery')
   return z < 0 || b.rooms?.zones[z]?.own?.done === undefined ? null : youngBy(level, level.rooms![z]!)
 }
-export function youngBy(level: BreachLevel, room: NonNullable<BreachLevel['rooms']>[number]): SpeciesId {
-  const count = new Map<SpeciesId, number>()
-  for (const h of room.hatches) { const s = level.animals.find((a) => a.pen === h.pen)?.species, y = s === undefined ? undefined : YOUNG_OF[s]; if (y !== undefined) count.set(y, (count.get(y) ?? 0) + 1) }
-  return [...count].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] ?? 'triceratops'
+/** R433: whom he gave a bottle there, and which of the player's own it was. */
+export function fedIn(level: BreachLevel, b: Pick<BreachState, 'young'>): Pick<LeftArea, 'fed'> {
+  const room = b.young?.fed === undefined ? undefined : level.rooms?.find((r) => r.hall === 'hatchery')
+  return room === undefined ? {} : { fed: { young: youngBy(level, room), ...(level.yard === undefined ? {} : { who: level.yard.who }) } }
 }
+
+/** R435: whom he sent her dinner up to; she had begun on it, or will. */
+export const dinedIn = (b: Pick<BreachState, 'rooms'>): Pick<LeftArea, 'dined'> => (b.rooms?.dinner?.sent === undefined ? {} : { dined: b.rooms.dinner.pen as number })
 
 /** What of an area he leaves is written with it. */
 export const leftDone = (j: Journey, young: SpeciesId | null): Pick<LeftArea, 'trod' | 'held' | 'struck' | 'lamp' | 'led'> => ({
@@ -78,11 +82,15 @@ export const leftDone = (j: Journey, young: SpeciesId | null): Pick<LeftArea, 't
 export function nightDeeds(isle: Pick<Isle, 'areas'>, journey: Journey, card: Pick<EndingCard, 'fates' | 'there'>, day: number): readonly Deed[] {
   const live = card.fates.filter((f) => f.fate === 'survived' || card.there?.includes(f.member) === true).map((f) => f.name), fell = new Set(journey.past.flatMap((p) => p.fallen.map((f) => f.name)))
   const men = live.filter((n) => !fell.has(n)), by = (i: number): string => men[i % men.length]!
-  return journey.past.flatMap((p, i): Deed[] => {
+  const rode = journey.rode?.met === true && areaOf(isle, journey.rode.area)?.site.pens.some((q) => q.id === journey.rode!.pen) === true ? [{ area: journey.rode.area, day, what: 'rode' as const, pen: journey.rode.pen }] : []
+  return [...rode, ...journey.past.flatMap((p, i): Deed[] => {
     const site = areaOf(isle, p.area)?.site, on = { area: p.area, day }
     if (!site) return []
     return [
       ...(p.lamp ? [{ ...on, what: 'lamp' as const, young: p.lamp }] : []),
+      // R435: she lives, and has her pen yet.
+      ...(p.dined !== undefined && !p.dead.some((d) => d.home === p.dined) && site.pens.some((q) => q.id === p.dined) ? [{ ...on, what: 'dinner' as const, pen: p.dined }] : []),
+      ...(p.fed ? [{ ...on, what: 'bottle' as const, ...p.fed }] : []),
       // It is at home in the morning, and lives: nothing that hunts at night has a meal of one in its pen.
       ...(p.led && !p.broken.includes(p.led.pen) && !p.dead.some((d) => d.home === p.led!.pen) && site.pens.some((q) => q.id === p.led!.pen) ? [{ ...on, what: 'led' as const, ...p.led }] : []),
       ...(men.length === 0 ? [] : [
@@ -91,5 +99,5 @@ export function nightDeeds(isle: Pick<Isle, 'areas'>, journey: Journey, card: Pi
         ...p.fallen.flatMap((f): Deed[] => (f.at && f.name && f.forHim ? [{ ...on, what: 'fell', name: f.name, x: f.at.x, z: f.at.z, by: by(i + 2) }] : [])),
       ]),
     ]
-  })
+  })]
 }

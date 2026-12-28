@@ -1,4 +1,5 @@
 // Usage: node tools/look/trolley-frames.ts <out dir> <island seed> [--days 16] [--leg 1] [--happens ahead|dark|sacks|small|steam|heavy|phone] [--from door|ladder] [--tunnel N] [--walk] [--size 480x270] [--list]
+// --takes: only how he gets hold of it, from behind it, beside it and in front of it (619).
 // --tunnel: that one of the hall's instead of the longest. --walk: he goes by it on foot, looking back at it, and no farther.
 // R384: a keepers' trolley ridden on the page. Takes the longest tunnel with rails of the hall of the island's area number --leg (0 the landing), stands him at one end of it, takes the bar, pushes, brakes
 // before the end, and photographs what he sees on the way as <out>/<seed>-<happens>-<NN>-<what>.jpg. --list only says how long the tunnels of all its halls are, and which have rails. ISLES: the folder the islands
@@ -40,6 +41,24 @@ await driveBuild(3600, async (page, url) => {
   writeFileSync(join(root, 'dist', 'look-states', 'trolley.json'), JSON.stringify(state))
   await page.goto(url('index.html?headless=1&seed=1&state=look-states/trolley.json'))
   await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+  if (args.includes('--takes')) {
+    // 619: his hand at its bar from two metres behind it, from beside it and from in front of it, and how he goes round to his place.
+    for (const [name, m, aside] of [['behind', place - way * (0.85 + 1.9), 0], ['beside', place + way * 0.2, 0.62], ['before', place + way * (0.85 + 1.7), 0.3]] as const) {
+      const { at: p, dir } = alongTunnel(h, m), mid = alongTunnel(h, place).at, stood = { x: p.x - dir.z * aside, z: p.z + dir.x * aside }
+      writeFileSync(join(root, 'dist', 'look-states', 'trolley.json'), JSON.stringify({ ...state, breach: { ...state.breach, player: { ...state.breach.player, at: stood, yaw: Math.atan2(-(mid.x - stood.x), -(mid.z - stood.z)), pitch: -0.3 } } }))
+      await page.goto('about:blank')
+      await page.goto(url(`index.html?headless=1&seed=1&state=look-states/trolley.json&n=${name}`))
+      await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+      const go = (keys: object, ticks: number): Promise<void> => page.evaluate(([k, s]) => { window.__dino!.act({ hold: { moveZ: 0, use: false, ...(k as object) } } as never); for (let t = 0; t < (s as number); t++) window.__dino!.step(1 / 30) }, [keys, ticks] as const)
+      const take = async (what: string): Promise<void> => void (await page.screenshot({ path: join(out, `takes-${name}-${what}.jpg`), type: 'jpeg', quality: 88, timeout: 300_000 }))
+      await go({}, 25); await take('0-hand')
+      await go({ use: true }, 3); await go({}, 12); await take('1-half')
+      await go({}, 15); await take('2-one')
+      // A second press, as he pressed it.
+      await go({ use: true }, 3); await go({}, 20); await take('3-on')
+    }
+    return
+  }
   let n = 0
   const shot = async (what: string): Promise<void> => void (await page.screenshot({ path: join(out, `${seed}-${happens}-${String(n++).padStart(2, '0')}-${what}.jpg`), type: 'jpeg', quality: 88, timeout: 300_000 }))
   const step = (keys: object, seconds: number): Promise<void> => page.evaluate(([k, s]) => { window.__dino!.act({ hold: { moveZ: 0, use: false, ...(k as object) } } as never); for (let t = 0; t < (s as number) - 1e-6; t += 1 / 30) window.__dino!.step(1 / 30) }, [keys, seconds] as const)

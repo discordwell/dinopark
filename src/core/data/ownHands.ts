@@ -107,7 +107,7 @@ export const ARM = {
   /** The keeper rooms' things are as wide as you: worked with any of them in the frame. */
   roomDegrees: 48,
   /** And how wide each is to either side of its middle, metres. */
-  half: { wheel: 0.45, crank: 0.55, ladder: 0.35, gate: 0.5 },
+  half: { wheel: 0.45, crank: 0.55, ladder: 0.35, gate: 0.5, trolley: 0.4 },
 } as const
 
 /**
@@ -172,7 +172,7 @@ export const EARS_RING = { db: -13, holdSeconds: 0.5, backSeconds: 2.6 } as cons
  * What his hand has just taken up is looked at in it, and a roll of bandage nearly twice as long as rounds are: from the seat of a jeep he had one with nothing but the clap of
  * its box, and drove on bleeding with it in his coat (playtest day-3, 2026-12-26).
  */
-export const tookFor = (what: string, own = false): number => (own ? OWN_ROLL.seconds : what === 'roll' || what === 'lamp' || what === 'treats' ? 1.8 : 1)
+export const tookFor = (what: string, own = false): number => (own ? OWN_ROLL.seconds : what === 'roll' || what === 'lamp' || what === 'treats' ? 1.8 : /* 609 (day-6: what a box had given it was not seen): long enough to be counted. It was 1. */ 1.6)
 /** 430 (far-9, twice: "I now think: I carry one already. Would be plain if it told me"): at a dressing he has no room for, his hand goes into his coat and comes up with his own, and that one stays where it lies. In shares of so many seconds: in, up, down again. */
 export const OWN_ROLL = { seconds: 2.8, in: 0.2, up: 0.42, down: 0.76 } as const
 
@@ -194,7 +194,11 @@ export const BINDING = { seconds: 3, turns: 4, from: 0.2, to: 0.78, tightAt: 0.8
    * arm winds the dressing he carries, so long, the gun down and his eyes on it; let go of, it is undone. Without one the hand only presses on it, and no drop falls meanwhile.
    */
   own: { seconds: 6, /** His look comes down to it, radians and how quickly, and turns so much less. */ pitch: -0.5, comes: 0.07, turns: 0.3, /** On its feet and so near, one of them is heard. */ hearsMetres: 14,
-    /** 486 (playtest far-10, 2026-12-27: "I let go of E half a second early, the winding starts again from nothing"): so much of it done, it stays round his arm for so long, and is gone on with. */ stays: { from: 0.62, seconds: 4 } },
+    /**
+     * 486, 624 (playtests far-10 and far-11, 2026-12-27: "I let go of E half a second early, the winding starts again from nothing"; the whole of it once more 45 s later: "fair, and rather good; the second full scene too much"):
+     * let go of with no more than its last pull left, so long, it stays round his arm till he has seen to it, and that pull is what is left to do.
+     */
+    pullSeconds: 1.5 },
   /** While he bleeds a drop lies at every so many metres of his way; so many metres of it are kept, and drawn so near. */
   drops: { every: 2, points: 96, seenMetres: 26 } } as const
 

@@ -7,12 +7,13 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { GateLeave, MapNight, MapNightView, WayLevel, WaySign, WayView } from '../../contract/way.ts'
-import { drawnBearings, nothingAfterHim, radioWhy } from '../breach/mapNight.ts'
+import { atAPlace, drawnBearings, nothingAfterHim, radioWhy } from '../breach/mapNight.ts'
 import { gateParted } from '../breach/gateWay.ts'
-import { lampsOut, leavesGive, leavesOpen, leavingFade, leavingFor } from '../breach/gateLeave.ts'
+import { lampsOut, leavesGive, leavesOf, leavesOpen, leavingFade, leavingFor } from '../breach/gateLeave.ts'
+import { lampTurns } from './gateWarns.ts'
 import { townBlack } from '../breach/townRoad.ts'
 import { rackAt } from '../breach/power.ts'
-import { BEARINGS, LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SIGNS, RADIO } from '../data/mapNight.ts'
+import { BEARINGS, GATE_WARNS, LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SIGNS, RADIO } from '../data/mapNight.ts'
 import { ZONE_NAME } from '../data/room.ts'
 import { isleSheetOf } from '../paper/isle.ts'
 import { LEG_GATE } from '../data/journey.ts'
@@ -78,8 +79,8 @@ const radiusOf = (level: BreachLevel): { readonly radius?: number } => (PLACE_SI
  * R354 (two playtesters: "I do not know which way along the road I walk"): what the pen's ring on the island's sheet is drawn from. R386 (far-7: "its arrow points another way each time ... 60 to
  * 100 degrees wrong"): between two areas its arrow is the way he looks, as true as he can draw it; how wide it is says how sure he is.
  */
-const penOnRoad = ({ road }: BreachLevel, from: string, { at, yaw }: BreachState['player'], { off }: MapNight['bearings'], drawn: ReturnType<typeof drawnBearings>): Pick<NonNullable<MapNightView['isle']>, 'pen'> =>
-  road === undefined ? {} : { pen: { from, to: road.spec.to, lines: road.lines, fork: road.fork, at, radius: drawn.radiusMetres, share: off.share, angle: off.angle, yaw, halfAngle: Math.min(drawn.halfAngle, (BEARINGS.offRoadDegrees * Math.PI) / 180) } }
+const penOnRoad = (level: BreachLevel, from: string, { at, yaw }: BreachState['player'], { off }: MapNight['bearings'], drawn: ReturnType<typeof drawnBearings>): Pick<NonNullable<MapNightView['isle']>, 'pen'> =>
+  level.road === undefined ? {} : { pen: { from, to: level.road.spec.to, lines: level.road.lines, fork: level.road.fork, at, radius: drawn.radiusMetres, ...(atAPlace(level, at) ? { knows: true as const } : {}), share: off.share, angle: off.angle, yaw, halfAngle: Math.min(drawn.halfAngle, (BEARINGS.offRoadDegrees * Math.PI) / 180) } }
 
 /** MapView.way: the fan from the circle's centre, the rings, the points of interest while shown, the lesson on this raise. */
 export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
@@ -150,8 +151,16 @@ function leavingViewOf(b: BreachState, l: GateLeave, town: boolean): NonNullable
 
 /** R339: a leg's gate as its leaves come together behind him: 1 in the piers, 0 together. */
 function shuttingOf(t: NonNullable<Journey['through']>, tick: number, parted: number): NonNullable<WayView['shutting']> {
-  const come = Math.max(0, Math.min(1, secondsSince(tick, t.at) / (LEG_GATE.shutSeconds * 0.8)))
+  const come = Math.max(0, Math.min(1, (secondsSince(tick, t.at) - GATE_WARNS.shuts) / (LEG_GATE.slams - GATE_WARNS.shuts)))
   return { to: t.to, open: Math.min(parted, 1 - come * come) }
+}
+
+/** WayView.warns (558): as it opens to him, and as it shuts behind him. */
+function warnsOf({ breach: b, journey }: BreachAct): number | null {
+  const { leaving: l } = b, through = journey?.through, opens = b.mapNight?.gateOpens
+  if (l !== undefined) { const from = leavesOf(l).from - GATE_WARNS.shuts; return lampTurns(leavingFor(b, l) - from, leavesOf(l).to - from) }
+  if (through !== undefined) return lampTurns(secondsSince(b.tick, through.at), LEG_GATE.slams)
+  return opens === undefined ? null : lampTurns(secondsSince(b.tick, opens), GATE_WARNS.seconds + MAP_LIE.gateOpenSeconds)
 }
 
 /** FirstPersonView.way: the things in the level, the prompt, the lowered gun and the gun, and the scene while it plays. */
@@ -160,7 +169,7 @@ export function wayViewOf(act: BreachAct, way: WayLevel = act.level.way as WayLe
   const night = b.mapNight
   if (night === undefined || act.level.way === undefined) return undefined
   const up = b.map !== null && b.map.raisedSeconds > 0
-  const open = gateParted(b)
+  const open = gateParted(b), warns = warnsOf(act)
   const prompt = b.opening === null && night.armedAt !== undefined && (night.readAt === undefined || night.readAt < night.newAt)
   // R197 (D): the character's line stands with the moment, as long as it takes to read.
   const line = lockdownLine(act.level.rooms !== undefined, night.lockdown?.at)
@@ -184,6 +193,7 @@ export function wayViewOf(act: BreachAct, way: WayLevel = act.level.way as WayLe
     }),
     ...(b.leaving === undefined ? {} : { leaving: leavingViewOf(b, b.leaving, act.level.road?.town !== undefined) }),
     ...(act.journey?.through === undefined ? {} : { shutting: shuttingOf(act.journey.through, b.tick, act.level.road === undefined ? gateParted(b) : 1) }),
+    ...(warns === null ? {} : { warns }),
     ...lockdown,
     ...answer,
     prompt: prompt && b.leaving === undefined,

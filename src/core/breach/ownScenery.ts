@@ -195,7 +195,7 @@ function clearPlaces(level: BreachLevel): { readonly at: Vec2; readonly metres: 
 }
 
 /** How high what stands of his comes, over its box: what a cabin has to clear (cableways.ts). As the art draws them. */
-const TOPS: Readonly<Partial<Record<OwnPiece['kind'], number>>> = { trees: 9, wall: 4.7, stall: 5, fountain: 6, arch: 9, topiary: 6.2, statue: 11.8, roof: 7, shade: 11.5, post: 4.5, lamp: 7 }
+const TOPS: Readonly<Partial<Record<OwnPiece['kind'], number>>> = { trees: 9, wall: 4.7, stall: 5, fountain: 6, arch: 9, topiary: 6.2, statue: 11.8, roof: 7, shade: 11.5, post: 4.5, lamp: 7, swing: 4.1, sandpit: 2.9 }
 /** Half as wide as it is drawn, at its widest. */
 const widthOf = (p: OwnPiece): number => (p.kind === 'shade' ? 4.5 : p.kind === 'statue' ? 5 : Math.max(...SCENERY[p.kind].spots) * 3 - 0.5)
 export const topsOf = (level: BreachLevel): { readonly box: { readonly min: Vec2; readonly max: Vec2 }; readonly top: number }[] => (level.own?.pieces ?? []).flatMap((p) => {

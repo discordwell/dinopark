@@ -150,6 +150,12 @@ export function rangeNight(r: Pick<Range, 'prey' | 'pack' | 'named'>, land: Rang
   return more ? { ...m, prey: m.prey - more, eaten: m.eaten + more } : m
 }
 
+/** How many a herd that nothing hunts grows to, which is as many as its ground feeds (D396); null for one that is hunted, or is more than that. */
+export function fillsTo(r: Pick<Range, 'prey' | 'pack' | 'named'>, land: RangeLand): number | null {
+  const heads = holds(landLeft(r, land), r.prey?.kind)
+  return !r.prey || r.pack || r.prey.n > heads || guestsIn(r).some((g) => huntsIn(g.species, r.prey)) ? null : heads
+}
+
 /**
  * How long the hunters would be fed if nobody touched the range but for its keep: the nights until one first starves,
  * within twelve; null when none does (R161's "too soon", which a red head alone cannot say).

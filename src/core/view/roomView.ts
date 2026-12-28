@@ -16,6 +16,8 @@ import { watched } from '../breach/room.ts'
 import { moveSeconds, moveShare, rimShares } from '../breach/rooms.ts'
 import type { RoomUsable } from '../breach/usable.ts'
 import { atWheel, fromDoor } from '../breach/roomDoors.ts'
+import { byClock, cardNow } from '../breach/timeClock.ts'
+import { clockIn } from '../breach/behindHim.ts'
 import { furnitureOf } from '../breach/roomFurniture.ts'
 import { liftFloor } from '../breach/chair.ts'
 import { depthUnder, hatchAt, hatchesOf, hatchOfPen, inTheRoom, atLeaf, ladderAt, machineAt, planOf, tunnelLegs, zoneBelow } from '../breach/roomPlace.ts'
@@ -35,14 +37,18 @@ import { add, distance, forward, length, right, scale, sub, type Vec2 } from '..
 import { acrossWheel } from './acrossWheel.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { breathes, DRESSES } from './roomDress.ts'
+import { withGaps } from './bottleView.ts'
 import { hallLife, hallMoments, windTurns } from './hallView.ts'
 import { slingNow } from './unaskedView.ts'
 import { lampOut, tunnelMoments, tunnelThings } from './belowView.ts'
-import { mouthVariant, pastTheNet, wayLit, wayMoments, waySigns, wayThings } from './wayInView.ts'
+import { hoistNow, mouthVariant, pastTheNet, wayLit, wayMoments, waySigns, wayThings } from './wayInView.ts'
 import { onTheWay, wayMouth } from '../breach/wayPlaces.ts'
 import { WAY_SHAPE } from '../data/waysIn.ts'
 import { chestThings } from './chestView.ts'
 import { asksPush, rodeDark, rodeHeavy, trolleyMoments, trolleyThings } from './trolleyView.ts'
+import { DINNER } from '../data/dinner.ts'
+import { isAtIt } from '../breach/dinner.ts'
+import { dinnerThings } from './dinnerView.ts'
 import { inTunnel } from '../breach/tunnelHappens.ts'
 import { currentIn, heldFor, nothingAtAll } from '../breach/sirens.ts'
 import { sirenMoments } from './sirenView.ts'
@@ -154,9 +160,9 @@ export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<
       if (under?.zone !== z) return []
       let inside = insideMemo.get(room)
       if (inside === undefined) insideMemo.set(room, (inside = sunk(level, room, roomPieces(level, room, key))))
-      return [...pastTheNet(level, b, key, [...darkened(b, room, room.hatches.some((h) => h.own !== undefined) ? inside.map((e) => wayLit(level, b, e)) : inside, key), ...sunk(level, room, [
+      return [...pastTheNet(level, b, key, [...withGaps(b, darkened(b, room, room.hatches.some((h) => h.own !== undefined) ? inside.map((e) => wayLit(level, b, e)) : inside, key)), ...sunk(level, room, [
         ...room.hatches.map((h, i) => hatchOf(level, b, h, night, z, i, key, true)),
-        ...roomDoors(level, room, b.rooms!.doors, key, (heldFor(night, b.tick) ?? 0) >= HALL_SOUND.work.bolts.after ? night.bolted : undefined, b.rooms!.dogs), ...roomLife(level, room, b.tick / TICK_HZ, key, slingNow(level, b, z) ?? stirNow(level, b, room, z)),
+        ...roomDoors(level, room, b.rooms!.doors, key, (heldFor(night, b.tick) ?? 0) >= HALL_SOUND.work.bolts.after ? night.bolted : undefined, b.rooms!.dogs), ...roomLife(level, room, b.tick / TICK_HZ, key, slingNow(level, b, z) ?? stirNow(level, b, room, z), isAtIt(b) ? (level.bigOne!.pen as number) : null), ...dinnerThings(level, b, room, key),
         ...hallLife(level, b, room, z, key, FLOOR_Y), ...tunnelThings(level, b, room, key, FLOOR_Y), ...trolleyThings(b, room, key), ...wayThings(level, b, room, key), ...chestThings(level, b, room, z, key, FLOOR_Y), allClear(level, b, room, night, z, key, journey),
       ])])]
     }
@@ -173,7 +179,8 @@ export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<
       // The bed and its heat lamp, in every pen whose fence stands (ZoneHatch.bed): turned so the lamp hangs in from the far side.
       if (h.bed !== undefined && near(h.bed)) out.push(entity(`${key}:bed:${i}`, ART.bed, at3(h.bed, groundAt(level, h.bed)), { facing: facingAlong({ x: h.at.x - h.bed.x, z: h.at.z - h.bed.z }) }))
     })
-    out.push(...waySigns(level, (p) => distance(p, b.player.at) <= WAY_SIGN_SEEN))
+    const afar = (p: Vec2): boolean => distance(p, b.player.at) <= WAY_SIGN_SEEN
+    out.push(...waySigns(level, afar), ...hoistNow(level, b, afar))
     if (near(room.mast.at)) out.push(entity(`${key}:mast`, ART.mast, at3(room.mast.at, groundAt(level, room.mast.at)), { variant: night.thrownAt === undefined ? 1 : 0 }))
     return out
   })
@@ -376,6 +383,8 @@ export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): 
     const foot = FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!)
     return { grip: 'lever', at: v3(u.at.x, foot + G.rungMetres, u.at.z), done: null, strain: 0 }
   }
+  // R433: to the bottle he looks at.
+  if (u.kind === 'bottle') return { grip: 'take', at: v3(u.at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + u.at.y, u.at.z), done: null, strain: 0 }
   // R354: the cord, the lever, the lamp of an area's own hall: it goes with the hand, and gives with a will.
   if (u.kind === 'own') {
     const own = b.rooms!.zones[u.zone]!.own?.share ?? 0, work = hallWorkOf(level, u.zone)!, at = workHand(level.rooms![u.zone]!, work, b.player.at)
@@ -383,7 +392,13 @@ export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): 
   }
   // R384: to the trolley's bar.
   if (u.kind === 'chest') return { grip: 'lever', at: v3(u.at.x, FLOOR_Y - depthUnder(level, level.rooms![u.use.zone]!) + u.at.y, u.at.z), done: null, strain: 0 }
+  if (u.kind === 'card') return { grip: 'take', at: v3(u.at.x, FLOOR_Y - depthUnder(level, level.rooms![u.use.zone]!) + u.at.y, u.at.z), done: null, strain: 0 }
   if (u.kind === 'trolley') return { grip: 'lever', at: v3(u.at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + u.at.y, u.at.z), done: null, strain: 0 }
+  // R435: to the bar of the other one, or its edge; and the lever of its lift, which goes down with the hand.
+  if (u.kind === 'dinner') {
+    const pull = u.part === 'lever' ? Math.min(1, (b.rooms!.dinner?.pull ?? 0) / DINNER.lift.pull) : 0
+    return { grip: 'lever', at: v3(u.at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + u.at.y - 0.42 * pull, u.at.z), done: b.useHeld && pull > 0 ? pull : null, strain: b.useHeld && pull > 0 ? 0.5 : 0 }
+  }
   const share = b.useHeld ? roomHoldShare(level, b) : null
   if (u.kind === 'wheel') {
     const { h } = u.x
@@ -443,6 +458,14 @@ export function ladderHand(level: BreachLevel, b: BreachState): WorldReach | nul
   const k = (u * FIRST_DOWN.rungs) / 2, held = Math.floor(k), goes = (k - held - 0.72) / 0.28, rung = (2 * (held + ease(goes)) + 0.75) / FIRST_DOWN.rungs
   const eye = eyeDrop(level, b) + eyeHeightOf(b.player), side = right(b.player.yaw)
   return { grip: 'lever', at: v3(hangs.x - 0.12 * side.x, eye + FLOOR_Y * rung - downTheLadder(b) - 0.06, hangs.z - 0.12 * side.z), done: goes > 0 ? null : 1, strain: 0.3 }
+}
+
+/** 585: his hand with his card, on its way through the clock and into the rack (breach/timeClock.ts). Null: it is not in it. */
+export function cardHand(level: BreachLevel, b: BreachState): WorldReach | null {
+  const room = zoneBelow(level, b.player), zone = room === undefined ? -1 : level.rooms!.indexOf(room), card = room === undefined ? null : cardNow(b, zone), clock = room === undefined ? undefined : clockIn(room as ZoneRoom)
+  if (card === null || !card.held || clock === undefined) return null
+  const p = byClock(clock, card.at)
+  return { grip: 'take', at: v3(p.x, FLOOR_Y - depthUnder(level, room!) + card.at[1], p.z), done: 1, strain: 0 }
 }
 
 /** How far down the hand has each hall's thing when it is done, metres. */

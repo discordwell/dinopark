@@ -12,8 +12,10 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { RoomHatch, RoomLevel, ZoneHatch } from '../../contract/room.ts'
 import type { EntityView, NameSpot, Vec3 } from '../../contract/view.ts'
+import { hasDinner, leftAt } from '../breach/dinnerAt.ts'
 import { furnitureOf, rightOf, sidesOf } from '../breach/roomFurniture.ts'
-import { depthUnder, tunnelLegs } from '../breach/roomPlace.ts'
+import { depthUnder, hallFacing, hallPoint, tunnelLegs } from '../breach/roomPlace.ts'
+import { TUBS } from '../data/halls.ts'
 import { ROOM } from '../data/room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import { SPECIES } from '../data/species.ts'
@@ -112,7 +114,7 @@ const TAG = { apart: 0.64, rail: 2.9, hangs: 0.74, board: 3.3 } as const
 export const tagSize = (pens: number): number => Math.min(1, TAG.board / (pens * TAG.apart))
 
 /** What breathes and lights in a room: the animal asleep in its bay, a tag a pen on the board with its gate shut, or open and red where its animals are out: the siren does not bring them home. */
-export function roomLife(level: BreachLevel, room: RoomLevel, seconds: number, key = 'room', sling: Pick<EntityView, 'clip' | 'clipTime'> | null = null): EntityView[] {
+export function roomLife(level: BreachLevel, room: RoomLevel, seconds: number, key = 'room', sling: Pick<EntityView, 'clip' | 'clipTime'> | null = null, /** R435: whose own has come home to its dinner. */ home: number | null = null): EntityView[] {
   return furnitureOf(room).flatMap((f): EntityView[] => {
     const facing = facingAlong(f.front)
     if (f.kind === 'bay') return [entity(`${key}:bay`, ART.bay, at3(f.at, FLOOR_Y), { facing, variant: DRESSES.indexOf(dressOf(level, room)), ...(sling ?? { clip: 'idle' as const, clipTime: seconds % 2.5 }) })]
@@ -120,7 +122,7 @@ export function roomLife(level: BreachLevel, room: RoomLevel, seconds: number, k
     const u = rightOf({ x: -f.front.x, z: -f.front.z }), size = tagSize(room.hatches.length)
     return room.hatches.map((h, i) => {
       const at = on(f.at, u, (i - (room.hatches.length - 1) / 2) * TAG.apart * size)
-      return entity(`${key}:tag:${i}`, ART.board, at3(at, FLOOR_Y + TAG.rail - TAG.hangs * size), { facing, scale: size, variant: 1000 + tunnelVariant(0, plateOf(level, h), h.pen), clip: atHome(h) ? 'dead' : 'on' })
+      return entity(`${key}:tag:${i}`, ART.board, at3(at, FLOOR_Y + TAG.rail - TAG.hangs * size), { facing, scale: size, variant: 1000 + tunnelVariant(0, plateOf(level, h), h.pen), clip: atHome(h) || (h.pen as number) === home ? 'dead' : 'on' })
     })
   })
 }
@@ -193,6 +195,11 @@ export function nameSpots(level: BreachLevel): NameSpot[] {
         beast(pen, e, [x * k, y * k, z * k, side * k])
       }
     }
+    // R433: on the label of the cold tub, whose it is: the young one's that cries by it, where it is one of the player's own yard. Both its labels, as the tub has them (halls/a-hatchery.ts `cradle`).
+    if (level.yard !== undefined && room.hall === 'hatchery') {
+      const tub = hallPoint(room, TUBS.dark), f = hallFacing(room)
+      for (const turn of [0, Math.PI]) hang(-1, v3(tub.x, FLOOR_Y, tub.z), f, 0, 0.52, 0.712, 0.34, 0.14, turn, { name: level.yard.name, kind: null, home: null })
+    }
     return spots
   })
 }
@@ -231,12 +238,20 @@ function stretchOf(legs: readonly Leg[], k: number): { readonly from: number; re
   return { from, to, bays: to - from > 0.05 ? Math.max(1, Math.round((to - from) / T.bay)) : 0 }
 }
 
+/** The middle of bay `n` of a tunnel, metres from its door. */
+function bayMetres(legs: readonly Leg[], n: number): number {
+  let before = 0, k = 0, left = n
+  for (; k < legs.length - 1 && left >= stretchOf(legs, k).bays; k++) { left -= stretchOf(legs, k).bays; before += legs[k]!.length }
+  const { from, to, bays } = stretchOf(legs, k)
+  return before + from + ((left + 0.5) * (to - from)) / Math.max(1, bays)
+}
+
 /**
  * What stands along each hatch's tunnel and along no other of its zone, by the number of its bay from the room: the piece of keeper.along. Nearest the pen what is
  * given to the animal over it, or what that left; nearer the room the keepers' own things, each once in a park while there are any left.
  */
 const alongMemo = new WeakMap<object, ReadonlyMap<RoomHatch, ReadonlyMap<number, number>>>()
-export function alongOf(level: Pick<BreachLevel, 'rooms' | 'animals'>): ReadonlyMap<RoomHatch, ReadonlyMap<number, number>> {
+export function alongOf(level: Pick<BreachLevel, 'rooms' | 'animals' | 'bigOne'>): ReadonlyMap<RoomHatch, ReadonlyMap<number, number>> {
   const { rooms } = level
   if (rooms === undefined) return new Map()
   let all = alongMemo.get(rooms)
@@ -251,8 +266,8 @@ export function alongOf(level: Pick<BreachLevel, 'rooms' | 'animals'>): Readonly
       const bays = legs.reduce((n, _, k) => n + stretchOf(legs, k).bays, 0)
       const things = bays < 3 ? 0 : Math.max(1, Math.floor((bays * ROOM_ART.tunnel.bay) / apartMetres))
       laid.set(h, new Map())
-      // The first from the pen is the last of these. Never in the bay with the pen's sign (1), nor two in one.
-      return Array.from({ length: things }, (_, i) => Math.max(2, Math.min(bays - 1, Math.round(((i + 1) * bays) / (things + 1)))))
+      // The first from the pen is the last of these. Never in the bay with the pen's sign (1), nor two in one; R435: nor where her dinner stands, which he may push on.
+      return Array.from({ length: things }, (_, i) => Math.max(2, Math.min(bays - 1, Math.round(((i + 1) * bays) / (things + 1))))).filter((n) => !hasDinner(level, room, h) || Math.abs(bayMetres(legs, n) - leftAt(h)) > ROOM_ART.tunnel.bay)
     })
     const lay = (i: number, piece: number): void => {
       const bay = slots[i]!.pop()!
@@ -261,7 +276,7 @@ export function alongOf(level: Pick<BreachLevel, 'rooms' | 'animals'>): Readonly
       used[piece]!++
     }
     const least = (from: readonly number[]): number | undefined => from.filter((p) => !here.has(p)).sort((a, b) => used[a]! - used[b]! || a - b)[0]
-    const his = (i: number): readonly number[] => { const p = plateOf(level, room.hatches[i]!); return [2 * p, 2 * p + 1] }
+    const his = (i: number): readonly number[] => { const p = plateOf(level, room.hatches[i]!); return hasDinner(level, room, room.hatches[i]!) ? [2 * p + 1] : [2 * p, 2 * p + 1] }
     // One of its own animal's for each first, then a second where there is room for it, then the keepers'.
     for (const again of [false, true]) room.hatches.forEach((_, i) => {
       const piece = least(his(i))

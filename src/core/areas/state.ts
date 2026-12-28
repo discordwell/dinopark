@@ -7,7 +7,7 @@
  */
 import type { LineCrate } from '../frontback/lineAct.ts'
 import type { Sets } from './setBy.ts'
-import type { UnaskedWhat } from '../../contract/journey.ts'
+import type { Camp, RoadThing, UnaskedWhat } from '../../contract/journey.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { CaseKind } from '../control/state.ts'
 import { AREAS, DEARER, HEARTS, LETTERS, WILDS, areaSpec, type AgainKey, type AreaId, type GreatKey, type HeartId, type LetterId, type PartyKind, type SeenHow, type SpotId, type WishId } from '../data/areas.ts'
@@ -93,7 +93,7 @@ export interface Clutch {
   readonly needs: number
 }
 /** A young one in the nursery yard, and the days since it hatched. */
-export interface Young { readonly key: number; readonly who: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes: Genes; readonly parents: readonly [string, string]; readonly days: number; /** He gave it its name. */ readonly named?: true }
+export interface Young { readonly key: number; readonly who: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes: Genes; readonly parents: readonly [string, string]; readonly days: number; /** He gave it its name. */ readonly named?: true; /** R433: he gave it a bottle in the night, and it knows him since, here and in whatever pen it comes to (FbPen.knows). */ readonly knows?: true }
 /** What lies and grows in a hatchery or a nursery, and what was sold within the year, by the days since. */
 export interface Brood {
   readonly courting: readonly Courting[]
@@ -206,6 +206,8 @@ export interface Crate {
   readonly at?: HeartId
   /** The hatchery raised it. */
   readonly raised?: true
+  /** It knows him since the night (FbPen.knows). */
+  readonly knows?: true
   /** In the zoo an electric fence stood round it, and stayed there: it is said, and another offered, as it is set down (day-2, 2026-12-25: he thought it had come along). */
   readonly strong?: true
   /** The fence that was paid for round its last pen: it comes along, and stands round the next. */
@@ -313,6 +315,8 @@ export interface ZooLeft {
   readonly kept?: readonly FbPiece[]
   /** The rest of its garden, in crates and cuttings (R420, frontback/brought.ts). */
   readonly garden?: readonly Brought[]
+  /** Names of those that were his there and do not come along: nobody on the island gets one of them (names.ts, D389). */
+  readonly gone?: readonly string[]
 }
 
 export interface Isle {
@@ -351,6 +355,10 @@ export interface Isle {
   readonly fell?: readonly { readonly name: string; readonly x: number; readonly z: number }[]
   /** What the big night left lying about, till it is towed away (litter.ts, R409). */
   readonly litter?: readonly Litter[]
+  /** R432: before whose gates the people of the evenings sat as that night began, and sit again (campsOut.ts). Absent: no night yet, or one from before 2026-12-27. */
+  readonly camps?: readonly Camp[]
+  /** What he has set for them by the roads (roadThings.ts), the oldest first. Absent: nothing. */
+  readonly byRoad?: readonly RoadThing[]
   /** The men who came home with him from the night, and those who did not (crew.ts, R408). Absent: no night yet, or one from before it was kept. */
   readonly crew?: Crew
   /** What he has heard of the keepers, there and here, the oldest first (running/keeperTalk.ts, R417). */

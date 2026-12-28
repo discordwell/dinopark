@@ -9,7 +9,7 @@ export interface Room {
   shell(m: Cut): void
   lamps(seconds: number, shade: number): Light[]
   wall(m: Cut): void
-  piece(m: Cut, own: number): void
+  piece(m: Cut, own: number, gone?: number): void
   local(own: number): Light[]
   work(p: Press): Moving
   light(share: number, since: number | null): Light[]

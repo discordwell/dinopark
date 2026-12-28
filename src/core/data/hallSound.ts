@@ -40,6 +40,17 @@ export const HALL_SOUND = {
     wing: { level: 0.9, hz: 760, rate: 13, seconds: 0.6 },
   },
   /**
+   * R433: a feeding bottle, heavy glass with milk in it: `taken`, off an iron shelf and against its neighbours; `down`, on stone; `sucks`, so many pulls at the teat, each a wet click and what goes down after it, and the air
+   * that goes up through the milk; `butts`, a small skull against a hand, and the slap of the milk; `empty`, air through the teat, and the smack as it lets go.
+   */
+  bottle: {
+    taken: { level: 0.5, scrapeHz: 1900, scrape: 0.3, glassHz: [2380, 3140, 1870], at: [0.1, 0.17, 0.33], rings: 0.42 },
+    down: { level: 0.6, thudHz: 150, glassHz: 1720, rings: 0.24 },
+    sucks: { level: 0.55, at: [0, 0.27, 0.53], clickHz: 1500, gulpHz: [210, 118], gulps: 0.13, bubbleHz: [420, 760], bubble: 0.22 },
+    butts: { level: 0.55, thudHz: 96, slapHz: 640, seconds: 0.26 },
+    empty: { level: 0.55, airHz: 1250, seconds: 0.95, gurgleHz: [330, 520], gurgles: 6, smackHz: 1900 },
+  },
+  /**
    * R402: the areas' own ways down (data/waysIn.ts). `hoist`, `brood` and `bells` carry over the ground to the gate, by `law`: a chain over a wheel and a belt that slaps; three or four small voices one after another and one low
    * breath under them; three bells on a net the wind has hold of. `claw`: a foot on hollow boards close over him, and dust. `gust`: it comes up, has the net, and drops. `scream`, `beats`: one that hung there. `treads`: her weight on the roof.
    * `straw`: he goes through it on his hands.
@@ -101,9 +112,13 @@ export const HALL_SOUND = {
     paces: { level: 1.1, hz: 50, dustHz: 340, seconds: 0.5 },
     scurry: { level: 1.8, hz: 900, ringHz: 1750, taps: 11, seconds: 1.05 },
     knock: { level: 1.05, at: [0, 0.42, 0.84], hz: [612, 1420], seconds: 0.5 },
+    /** 646: one of them, from far down the pipe: so much of its loudness, its upper note so much the weaker. */
+    tap: { level: 0.62, dull: 4, seconds: 0.95 },
     steam: { level: 0.42, shriekHz: 2900, hz: 3600, seconds: 3.4 },
     speaker: { level: 0.8, clickHz: 1900, notes: [[0.5, 523.3], [1.15, 659.3], [1.8, 587.3], [2.45, 392]] as readonly (readonly [number, number])[], long: 0.95, speakerHz: 1350, wowCents: 45, breathAt: 3.9, breath: 0.5, seconds: 6 },
     cart: { level: 1.6, squeakHz: [1150, 1480], everySeconds: 0.62, rollHz: 150, roll: 0.5, seconds: 3.1 },
     phone: { level: 0.7, hz: [1240, 1560], beatHz: 21, rings: [[0, 0.75], [0.95, 0.75]] as readonly (readonly [number, number])[], seconds: 1.9 },
+    /** 625: one breath down the line, in and, a moment later, out: each [at, seconds, level, from hertz, to hertz], through the piece's own narrow band; the line's hiss under it. */
+    breath: { level: 0.75, lineHz: 1150, in: [0.05, 0.8, 0.8, 1300, 1900], out: [1.05, 0.95, 1, 1200, 760], hiss: 0.035, seconds: 2.2 },
   },
 } as const
