@@ -65,6 +65,8 @@ As built (2026-12-28, home/match): the night's ground, its walks eight metres br
 
 **R456. How many hunters, and how active they are, come before any change to the map.** "We can adjust the number of dinosaurs on the map & how active they are while still providing a completely unaltered map" (his, 2026-12-28). So where a night has to be easier or harder, that is the first thing to turn; the map stays the park he built. They stay his own animals (R431): fewer or more of them are out, and nobody's strangers are added.
 
+**R457. Fewer words, and none that puzzle.** "It's a videogame; you generally want to have fewer words or put them into, like, a mechanics wiki for those who want to read" (his, 2026-12-28, on a board that said "20 of 40 rooms: the planes" and meant that the hotel stands too near the airstrip). It goes on from R35 and R442. A line stays on the screen only if a stranger understands it at once and needs it there; what explains how the game works stands in a handbook that is opened from the menu, in two parts, the second of which (the night) opens only after he has had it. A line is tried on people who know nothing, by its picture, before it is kept. His own lines stay as he wrote them.
+
 ## The two halves
 
 **R31. Until the break the player has no body (Owner).** "As a person you don't really exist in the game world until breakout." "until the big break you never see your character in the world." Every first-person moment before the breach is removed: the demo walk into the pen, the pen inspections, the test ride (rules 5 and 42 of the mechanics), any view of the founder, any hands, any first-person camera.
