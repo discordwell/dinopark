@@ -157,7 +157,7 @@ export function parkStateOf(built: FbPark): ParkState {
   const lab = buildingsOf(park, 'lab')[0]!
   const controls = buildingsOf(park, 'control')
   const shelter = buildingsOf(park, 'shelter')[0]
-  const pens: PenState[] = park.pens.map((p) => { const { back } = penEnds(p); return { id: penId(p.id), species: p.species, corner: cell(p.corner), tier: TIER[p.fence], dve: 0, ...(p.coat ? { coat: p.coat } : {}), ...(p.genes ? { genes: p.genes } : {}), ...(back >= 0 && isLane(park.kind[back]!) ? { lane: cell(back) } : {}) } })
+  const pens: PenState[] = park.pens.map((p) => { const { front, back } = penEnds(p); return { id: penId(p.id), species: p.species, corner: cell(p.corner), tier: TIER[p.fence], dve: 0, ...(p.coat ? { coat: p.coat } : {}), ...(p.genes ? { genes: p.genes } : {}), ...(front >= 0 ? { front: cell(front) } : {}), ...(back >= 0 && isLane(park.kind[back]!) ? { lane: cell(back) } : {}) } })
   let nextId = park.nextId
   const views: ViewState[] = []
   for (const r of reading(park).pens) {

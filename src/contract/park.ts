@@ -36,6 +36,8 @@ export interface PenState {
   readonly genes?: Genes
   /** R331: its animal got away by day and has not come home: the pen stands empty at the cut, and the animal is out, whatever its fence. */
   readonly strayed?: true
+  /** R445: the square before its big gate by day, where its deck stands; it is the same gate by night. Absent: a park of the old builder, whose gate is by its walk (r13). */
+  readonly front?: SiteCell
   /** R445: the square of his keepers' lane that comes to it by day, where its keepers' gate stands by night too (breach/zones.ts). Absent: no lane comes to it, and the night chooses. */
   readonly lane?: SiteCell
   // derived (src/core/park/facts.ts): cells, gate (r13), habitat (r14), hungry (r15),
