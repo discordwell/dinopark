@@ -56,7 +56,7 @@ import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { ownWay } from '../breach/wayPlaces.ts'
 import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomMoments, roomViewOf, zonePen } from './roomView.ts'
 import { landFrame, landScenery } from './landView.ts'
-import { besideRoad, leavesOf, roadGates, shutLeaves } from './roadView.ts'
+import { besideRoad, leavesOf, roadGates, stubPrints, shutLeaves } from './roadView.ts'
 import { gateLamps } from './gateWarns.ts'
 import { skylineLamps } from './skylineView.ts'
 import { dearCoats, dearEntities, dearMoments, shutEntrances } from './dearView.ts'
@@ -647,7 +647,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
 
   const building = (key: string, asset: AssetName, cells: readonly SiteCell[], more: Partial<EntityView> = {}) =>
     out.push(entity(key, asset, on(cellsCentre(cells, m)), more))
-  if (level.road !== undefined) out.push(...roadGates(level.road), ...shutEntrances(level.road))
+  if (level.road !== undefined) out.push(...roadGates(level.road), ...shutEntrances(level.road), ...stubPrints(level))
   else if (park.visitorCenter !== null) building('building:visitorCenter', 'building.visitor-center', buildingCells('visitorCenter', park.visitorCenter))
   // An area he comes to by road has its keepers' yard there, as by day; the laboratory and what was hatched in it are the landing's, and are met once (R339).
   if (level.road === undefined) building('building:lab', level.byRoad === true ? 'building.yard' : 'building.lab', park.lab !== null ? buildingCells('lab', park.lab) : [level.lab])

@@ -17,6 +17,7 @@ import { BEARINGS, GATE_WARNS, LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SI
 import { ZONE_NAME } from '../data/room.ts'
 import { hallMarks, type HallMarks } from '../paper/hallMarks.ts'
 import { isleSheetOf } from '../paper/isle.ts'
+import { struckOut } from '../journey/struckOut.ts'
 import { LEG_GATE } from '../data/journey.ts'
 import type { Journey } from '../../contract/journey.ts'
 import type { Vec2 } from '../geom/vec2.ts'
@@ -77,7 +78,7 @@ const radiusOf = (level: BreachLevel): { readonly radius?: number } => (PLACE_SI
  * 100 degrees wrong"): between two areas its arrow is the way he looks, as true as he can draw it; how wide it is says how sure he is.
  */
 const penOnRoad = (level: BreachLevel, from: string, { at, yaw }: BreachState['player'], { off }: MapNight['bearings'], drawn: ReturnType<typeof drawnBearings>): Pick<NonNullable<MapNightView['isle']>, 'pen'> =>
-  level.road === undefined ? {} : { pen: { from, to: level.road.spec.to, lines: level.road.lines, fork: level.road.fork, at, radius: drawn.radiusMetres, ...(atAPlace(level, at) ? { knows: true as const } : {}), share: off.share, angle: off.angle, yaw, halfAngle: Math.min(drawn.halfAngle, (BEARINGS.offRoadDegrees * Math.PI) / 180) } }
+  level.road === undefined ? {} : { pen: { from, to: level.road.spec.to, lines: level.road.lines, fork: level.road.fork, ...(level.road.prints === undefined ? {} : { prints: level.road.prints }), at, radius: drawn.radiusMetres, ...(atAPlace(level, at) ? { knows: true as const } : {}), share: off.share, angle: off.angle, yaw, halfAngle: Math.min(drawn.halfAngle, (BEARINGS.offRoadDegrees * Math.PI) / 180) } }
 
 /** MapView.way: the fan from the circle's centre, the rings, the points of interest while shown, the lesson on this raise. */
 export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
@@ -117,7 +118,7 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
     pointsAsked: night.pointsAsked === true,
     ways: (level.way.opened ?? []).map((o) => ({ x: o.at.x / m, y: o.at.z / m })),
     blocks: paperBlocks(level, act.park),
-    ...(act.journey === undefined ? {} : { isle: { sheet: isleSheetOf(act.journey), done: act.journey.done, came: b.leaving !== undefined && level.road?.town !== undefined ? [...act.journey.seen, 'town'] : act.journey.seen, on: level.road !== undefined, ...penOnRoad(level, act.journey.seen.at(-1)!, b.player, night.bearings, drawn) } }),
+    ...(act.journey === undefined ? {} : { isle: { sheet: isleSheetOf(act.journey), done: act.journey.done, came: b.leaving !== undefined && level.road?.town !== undefined ? [...act.journey.seen, 'town'] : act.journey.seen, on: level.road !== undefined, ...((shutRoads) => (shutRoads.length === 0 ? {} : { shutRoads }))(struckOut(act.journey, level, night)), ...penOnRoad(level, act.journey.seen.at(-1)!, b.player, night.bearings, drawn) } }),
   }
 }
 
