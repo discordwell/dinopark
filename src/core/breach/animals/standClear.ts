@@ -26,12 +26,13 @@ import { byJeeps, inAJeep } from '../../journey/jeep.ts'
 type Standing = Pick<BreachState, 'jeeps' | 'actors'>
 type Body = Pick<Actor, 'kind' | 'at' | 'feet'>
 const forward = (facing: number): Vec2 => ({ x: -exact.sin(facing), z: -exact.cos(facing) })
-/** How far over its ground one is that is in its bound, metres. */
-const BOUNDS = 0.3
+/** How far over its ground, or under it, one is that is in its bound, metres. */
+const BOUNDS = 0.12
+const inBound = (level: BreachLevel, a: Actor): boolean => a.feet !== undefined && Math.abs(a.feet - groundAt(level, a.at)) > BOUNDS
 
-/** Whether it takes a cut's wall in a bound now: it is in the air, or its way goes at one or comes from one. */
-function bounds(level: BreachLevel, a: Actor, went: Vec2, goes: boolean): boolean {
-  if (a.feet !== undefined && Math.abs(a.feet - groundAt(level, a.at)) > BOUNDS) return true
+/** Whether it takes a cut's wall in a bound now: it is in the air, or was a tick ago, or its way goes at one or comes from one. */
+function bounds(level: BreachLevel, was: Actor, a: Actor, went: Vec2, goes: boolean): boolean {
+  if (inBound(level, a) || inBound(level, was)) return true
   const course = exact.atan2(-went.x, -went.z)
   return goes && ([1, -1] as const).some((way) => edgeAcross(level, a, course, way) > 0)
 }
@@ -107,7 +108,7 @@ export function standClear(level: BreachLevel, { jeeps, actors: before }: Standi
     }
     changed = true
     const near = settled.filter((m) => distance(m.at, now.at) < 2 * LONG.dilophosaurus.tail && Math.abs((m.feet ?? 0) - (now.feet ?? 0)) < 1.2)
-    if (now.busy === undefined && near.some((m) => atTheTail(was, now, before[m.id]!, m)) && Math.abs(groundAt(level, now.at) - groundAt(level, was.at)) < BOUNDS) now = { ...now, at: { x: was.at.x + (now.at.x - was.at.x) * STANDS_CLEAR.drops, z: was.at.z + (now.at.z - was.at.z) * STANDS_CLEAR.drops } }
+    if (now.busy === undefined && near.some((m) => atTheTail(was, now, before[m.id]!, m)) && !inBound(level, now) && !inBound(level, was)) now = { ...now, at: { x: was.at.x + (now.at.x - was.at.x) * STANDS_CLEAR.drops, z: was.at.z + (now.at.z - was.at.z) * STANDS_CLEAR.drops } }
     const lies_ = lain(level, { jeeps: stand, mates: near.map(bodyOf) }, was, now)
     if (lies_.mode !== 'leap') settled.push(lies_)
     return lies_
@@ -127,7 +128,7 @@ function lain(level: BreachLevel, about: About, was: Actor, a: Actor): Actor {
   const sleeps = a.mode === 'prowl' && a.prowl?.does === 'sleeps', had = was.lies ?? was.facing, went = scale(sub(a.at, was.at), TICK_HZ), goes = exact.hypot2(went.x, went.z) >= STANDS_CLEAR.goes
   const wants = a.mode === 'crouch' || a.mode === 'leap' || sleeps ? a.facing : wrapAngle(wantsToLie(a.facing + Math.PI, went) - Math.PI)
   const left = wrapAngle(wants - had), next = wrapAngle(had + left * STANDS_CLEAR.share)
-  const edges = !bounds(level, a, went, goes)
+  const edges = !bounds(level, was, a, went, goes)
   // One that goes past another does not swing about for it.
   if (goes) about = { ...about, mates: [] }
   const over = (at: Body, lies: number): number => Math.max(past(level, about, at, lies, 1, edges), past(level, about, at, lies, -1, edges))
