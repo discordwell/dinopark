@@ -24,6 +24,8 @@ export const STILE = {
   step: 0.3,
   /** It is moved along the fence so far at most from where he comes to it, a step at a time; clear of everything by so much. */
   slides: 21, by: 1.5, clear: 0.2,
+  /** Its middle is no nearer to the middle of a keepers' gate: half of each, a man between them, and the way out from the gate to one side. */
+  offGate: 4.5,
   /** No longer than so many steps on either side. */
   most: 24,
 } as const
@@ -38,7 +40,7 @@ export interface Stile { readonly at: Vec2; readonly facing: number; readonly y:
 export function withStiles(level: BreachLevel): BreachLevel {
   const gate = level.way?.town.gate, S = STILE
   if (gate === undefined || level.rooms === undefined) return level
-  const name = { x: gate.at.x - exact.sin(gate.yaw) * 1.5, z: gate.at.z - exact.cos(gate.yaw) * 1.5, y: groundAt(level, gate.at) + S.name }, w = worldOf(level), stiles: Stile[] = []
+  const name = { x: gate.at.x - exact.sin(gate.yaw) * 1.5, z: gate.at.z - exact.cos(gate.yaw) * 1.5, y: groundAt(level, gate.at) + S.name }, w = worldOf(level), stiles: Stile[] = [], gates = level.rooms.flatMap((r) => r.hatches).map((h) => h.gate.at)
   for (const h of level.rooms.flatMap((r) => r.hatches)) {
     if (h.stall !== undefined || h.fence !== 'whole' || distance(h.at, gate.at) > S.seen || !clear(level, { ...h.at, y: groundAt(level, h.at) + 1.62 }, name)) continue
     const g = penGround(level, h), d = { x: gate.at.x - h.at.x, z: gate.at.z - h.at.z }
@@ -50,7 +52,10 @@ export function withStiles(level: BreachLevel): BreachLevel {
     for (let k = 0; k <= (2 * S.slides) / S.by; k++) {
       const off = (k % 2 === 1 ? 1 : -1) * Math.ceil(k / 2) * S.by, on = own + off * sign
       if (on < lo + 3 || on > hi - 3) continue
-      const at = add(meets, scale(along, off)), y = Math.max(groundAt(level, add(at, scale(out, -1))), groundAt(level, add(at, scale(out, 1)))) + S.high
+      const at = add(meets, scale(along, off))
+      // Nor in a keepers' gateway (2026-12-28): that is of the fence, which may lie under a stile. There its rails stood across the gate, the gate in the way of its steps, and whoever came up in the pen was held in it.
+      if (gates.some((q) => distance(q, at) < S.offGate)) continue
+      const y = Math.max(groundAt(level, add(at, scale(out, -1))), groundAt(level, add(at, scale(out, 1)))) + S.high
       // Down on each side for as many steps as it takes to stand on the ground there, which rises and falls.
       const down = (side: 1 | -1): number => { let n = 1; while (n < S.most && y - n * S.step > groundAt(level, add(at, scale(out, side * (n * S.step + S.board)))) + S.step * 0.6) n++; return n }
       const within = down(-1), without = down(1), feet = [-(within * S.step + S.board + 0.6), without * S.step + S.board + 0.6]

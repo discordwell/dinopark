@@ -145,7 +145,7 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     search,
     shielded: input.shielded === true,
     shownPacks: new Set(input.actors.filter((a) => a.pack !== null && (a.struck === true || a.mode === 'crouch' || a.mode === 'leap' || (a.mode === 'dead' && a.gone === undefined))).map((a) => a.pack as PackId)),
-    strikers: strikersOf(input),
+    strikers: strikersOf(input, (a) => (prowl === null ? 0 : prowl.eyes.has(a.id) ? (openTo({ level, player }, a) ? 2 : 1) : 0)),
     playerSpeed: input.from === undefined ? 0 : distance(input.from, player.at) / TICK_SECONDS,
     growls: !ANIMAL_UNSEEN.walksIntoView,
     began: { id: null },
@@ -701,8 +701,8 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       if (unseen >= FODDER.forgetSeconds - EPSILON) return { ...a, mode: 'feeding', timer: 0 }
       // R125, R154: what leaps has stood in your frame first; of a pack only its striker comes in, and the rest close round
       // you. The first of a pack stands there `FODDER.showSeconds`; once one has leapt, the next crouches as it comes into view.
-      const viewed = inView(t, a)
-      const shown = viewed ? (a.shown ?? 0) + dt : 0
+      const viewed = inView(t, a), lapsed = a.framed === undefined ? Infinity : ((t.input.tick as number) - (a.framed.at as number)) * dt
+      const shown = viewed ? (a.shown ?? 0) + dt : lapsed <= FODDER.lapseSeconds ? (a.shown ?? 0) : 0
       const flank = a.pack !== null && t.shownPacks.has(a.pack)
       // Once one has leapt the pack comes in company: every one of it is a striker, each coming into your frame. R182 (1),
       // rule 6: one bites at a time, the one longest in your view first (`strikersOf`); the rest wait where you can see them.
@@ -748,7 +748,9 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       const goes = faces ?? (beside ? sidling(t, sensed, there ? spot : a.at, PROWLERS.hunt.sidlePace) : there ? sensed : walkTo(t, sensed, clearOf(t, spot), inSight ? Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind)) : speedOf(a.kind)))
       // Held by what stands between it and its place (a yard's tank), it goes from side to side where it is and does not stand like a post.
       const held = paces && !beside && !there && distance(goes.at, a.at) < PROWLERS.hunt.sidlePace * TICK_SECONDS * 0.3
-      const moved = held ? sidling(t, sensed, a.at, PROWLERS.hunt.sidlePace) : goes
+      const beats = held ? sidling(t, sensed, a.at, PROWLERS.hunt.sidlePace) : goes
+      // Where there is nothing to either side (the stair of his coaster, a gallery) the one whose turn it is comes on by the way there is: a pair that was sure of him stood on that stair ten metres below him for good.
+      const moved = paces && striker && seen && !inReach && wire === null && distance(beats.at, a.at) < PROWLERS.hunt.sidlePace * TICK_SECONDS * 0.3 ? walkTo(t, sensed, t.player.at, speedOf(a.kind)) : beats
       const waits = t.growls && !striker && !far ? { how: there ? ('edge' as const) : ('circle' as const), side: sideOf(t, spot) } : undefined
       return withWaits({ ...moved, facing: yawTo(moved.at, t.player.at), shown, timer: unseen }, waits)
     }
@@ -915,10 +917,10 @@ function inView(t: Tick, a: Actor): boolean {
 
 /**
  * R154 (an animal earns the frame before it strikes): each hunting pack's striker, the one that shows itself. One
- * already crouched or in the air stays it; otherwise the one longest in your view, then the one nearest your line of
- * look, then the lowest id. Read from the tick's input, so every animal of a pack agrees.
+ * already crouched or in the air stays it; otherwise one that has you before its eyes with open ground to you (`able`: until 2026-12-28 the turn could be one's that did not see you, and the other stood 3.5 m from you beside a
+ * thicket for as long as you did); then the one longest in your view, then the one nearest your line of look, then the lowest id. Read from the tick's input, so every animal of a pack agrees.
  */
-function strikersOf(input: AnimalTickInput): Map<PackId, ActorId> {
+function strikersOf(input: AnimalTickInput, able: (a: Actor) => number): Map<PackId, ActorId> {
   const p = input.player
   // R372: the one that lay for him has the first bite.
   const leads = new Set((input.prowl ?? []).flatMap((m) => (m.knows === 'coming' && m.leads !== undefined ? [m.leads as number] : [])))
@@ -929,6 +931,7 @@ function strikersOf(input: AnimalTickInput): Map<PackId, ActorId> {
     // R423: one that has had a round of his in it leaves it to the other.
     if ((x.grazed === undefined) !== (y.grazed === undefined)) return x.grazed === undefined
     if (leads.has(x.id) !== leads.has(y.id)) return leads.has(x.id)
+    if (able(x) !== able(y)) return able(x) > able(y)
     if ((x.shown ?? 0) !== (y.shown ?? 0)) return (x.shown ?? 0) > (y.shown ?? 0)
     if (Math.abs(off(x) - off(y)) > EPSILON) return off(x) < off(y)
     return x.id < y.id
@@ -1903,7 +1906,7 @@ const bigEyes = (t: Tick, at: Vec2): Pick<Actor, 'at' | 'feet' | 'kind'> => ({ a
 const bigReaches = (t: Tick, at: Vec2): boolean => jawsReach(t.level, bigEyes(t, at), t.player)
 
 /** Whether its feet are near enough yours, up and down, for a bite. */
-const nearInHeight = (t: Tick, a: Pick<Actor, 'at' | 'feet'>, metres: number): boolean => t.level.heights === undefined || Math.abs(feetOf(t.level, a) - feetOf(t.level, t.player)) <= metres
+const nearInHeight = (t: Pick<Tick, 'level' | 'player'>, a: Pick<Actor, 'at' | 'feet'>, metres: number): boolean => t.level.heights === undefined || Math.abs(feetOf(t.level, a) - feetOf(t.level, t.player)) <= metres
 
 /** Whether something higher than its jaws stands between it at `from` and you, a shut gate or a fence: it bites over what is lower, and through nothing (new-2, 19:45). */
 function walledOff(t: Tick, a: Actor, from: Vec2): boolean {
@@ -1921,7 +1924,7 @@ function walledOff(t: Tick, a: Actor, from: Vec2): boolean {
 const JAWS = 1.3
 
 /** Whether a hunter runs straight in at you: open ground for its body all the way but the last step. True on every night without heights. */
-function openTo(t: Tick, a: Actor): boolean {
+function openTo(t: Pick<Tick, 'level' | 'player'>, a: Actor): boolean {
   if (t.level.heights === undefined) return true
   const you = spotOf(t.level, t.player)
   const gap = distance(a.at, t.player.at)
