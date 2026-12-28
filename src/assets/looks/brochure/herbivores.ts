@@ -298,12 +298,14 @@ export function animal(press: Press, spec: Animal) {
       ? cycle < 0.5 ? ease((cycle - 0.08) / 0.42) : 1 - (2 * cycle - 1) ** 2
       : clip === 'attack' ? (spec.swing ? ease(1 - time / duration) : Math.sin(phase / 2) ** 6) : 0
     const fall = clip === 'death' ? ease(cycle / 0.88) : 0
+    // Down on its folded legs. By night it lies as src/game/horror/sleeper.ts has it.
+    const asleep = Number(clip === 'sleep')
     const dazed = clip === 'stunned' ? 0.87 + wave * 0.05 + Math.sin(phase * 7) * 0.03 : 0
     const h = spec.height
     const bob = moving ? (running ? 0.061 : 0.027) * Math.cos(phase * 2 + 0.4) : 0.014 * wave
     trunk.position.set(
       (moving ? 0.047 : 0.014) * h * wave,
-      h * (1 + bob - 0.32 * dazed - 0.3 * fall - 0.043 * alert),
+      h * (1 + bob - 0.32 * dazed - 0.3 * fall - 0.043 * alert - 0.62 * asleep),
       0,
     )
     trunk.rotation.set(
@@ -445,7 +447,7 @@ export function animal(press: Press, spec: Animal) {
       parts[2]!.setMatrixAt(i, matrix.compose(ankle, rotation, size.set(w, sole, w)))
     })
     parts.forEach(refresh)
-    if (fall || stun || clip === 'stumble') restOnFloor(stance)
+    if (fall || stun || asleep || clip === 'stumble') restOnFloor(stance)
   })
   model.setPose('idle', 0)
   return model
