@@ -48,15 +48,13 @@ export function createBeside(people: Pick<People, 'aims'>): Beside {
   const trails = new Map<number, { from: number; readonly states: Party[] }>(), places = new Map<number, { readonly pen: number; readonly slot: number }>()
   let noted = -1, of: Run | null = null, figures = new Map<number, Figure>(), slots = new Map<number, number>(), near: Round[] = [], clock = 0
 
-  /** Those who come along behind: `n` of them at most. */
-  const behind = (run: Run, frac: number, n: number): Target[] => {
+  /** All who could come along behind: one behind every party, a second one behind each, and so on. */
+  const behind = (run: Run, frac: number): Target[] => {
     const out: Target[] = [], taken = new Map<number, Set<number>>(), seen = new Set<number>()
-    if (n <= 0) return out
     for (const p of run.parties) if (p.doing === 'look') taken.set(p.pen, (taken.get(p.pen) ?? new Set()).add(p.slot))
-    // Round after round: one behind every party, then a second one behind each.
-    for (let c = 1; c * BEHIND < KEEPS && out.length < n; c++) for (const [id, { from, states }] of trails) {
+    for (let c = 1; c * BEHIND < KEEPS; c++) for (const [id, { from, states }] of trails) {
       const at = run.tick - c * BEHIND - ((id * 7 + c * 5) % 9) - from, p = states[at]
-      if (!p || out.length >= n) continue
+      if (!p) continue
       const key = 1000 + id * 8 + c
       // A cabin has its seats, a swing its children, a bench its two: nobody is on them twice.
       if (p.doing === 'ride' || p.doing === 'wait' || (p.doing === 'rest' && (p.play !== undefined || !p.stroll))) continue
@@ -71,7 +69,7 @@ export function createBeside(people: Pick<People, 'aims'>): Beside {
       }
       const like: Party = { ...p, id: id + c * 3, slot }
       const size = Math.min(3, p.size)
-      for (let k = 0; k < size && out.length < n; k++) {
+      for (let k = 0; k < size; k++) {
         const to = people.aims(run, like, k, size, frac)
         out.push({ key: key * 4 + k, x: to.x, y: to.y, z: to.z, facing: to.facing ?? 0, variant: 0, ...(p.doing === 'walk' ? {} : { clip: 'idle' as const }), ...(size === 3 && k === 2 ? { size: CHILD } : {}) })
       }
@@ -151,9 +149,10 @@ export function createBeside(people: Pick<People, 'aims'>): Beside {
     },
     frame(run, frac, seconds, real, him, world, stairs, ground) {
       clock += seconds
-      const theirs: Target[] = real.flatMap((w, i) => (w.hidden ? [] : [{ ...w, key: i }])), all = [...theirs, ...behind(run, frac, seenBeside(guestsHere(run)) - theirs.length)]
-      // The crowd has so many copies: those nearest to him have them.
-      const shown = all.length <= COPIES ? all : all.map((t) => ({ t, d: Math.hypot(t.x - him.x, t.z - him.z) })).sort((a, b) => a.d - b.d).slice(0, COPIES).map(({ t }) => t)
+      // So many as his guests make; and of those who come along behind, and of all where the crowd has not so many copies, the ones nearest to him. Whoever is seen already stays a little longer.
+      const nearest = (all: Target[], n: number): Target[] => (all.length <= n ? all : all.map((t) => ({ t, d: Math.hypot(t.x - him.x, t.z - him.z) * (figures.has(t.key) ? 0.85 : 1) })).sort((a, b) => a.d - b.d).slice(0, Math.max(0, n)).map(({ t }) => t))
+      const theirs: Target[] = real.flatMap((w, i) => (w.hidden ? [] : [{ ...w, key: i }])), more = seenBeside(guestsHere(run)) - theirs.length
+      const shown = nearest(more > 0 ? [...theirs, ...nearest(behind(run, frac), more)] : theirs, COPIES)
       const live = new Set(shown.map((t) => t.key)), out: Walker[] = Array.from({ length: COPIES }, (_, i) => ({ x: -500, z: -500, facing: 0, variant: i, hidden: true }))
       for (const key of figures.keys()) if (!live.has(key)) { figures.delete(key); slots.delete(key) }
       const used = new Set(slots.values())
