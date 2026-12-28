@@ -141,11 +141,11 @@ describe('feet', () => {
   }, 60_000)
   // Four hunters stood for half an hour at a bridge's rail over a yard they meant to leap into (exposed, seed 4): the net knew a bridge's rails on its planks and not where they run on over the bank.
   it('nor is a hunter held at a bridge or a cut\'s lip', () => {
-    const { level: l } = oneNight('exposed')
     const g = HUNTER('velociraptor')
     const held: string[] = []
     let asked = 0
-    for (const [i, s] of l.land!.crossings.flatMap((c) => [c.a, c.b]).entries()) {
+    // On all three: where a walk goes along a lane there is no bridge any more, and one of them alone had too few.
+    for (const l of (['exposed', 'compact', 'sprawling'] as const).map((name) => oneNight(name).level)) for (const [i, s] of l.land!.crossings.flatMap((c) => [c.a, c.b]).entries()) {
       // Each end one way, the next the other.
       const [gx, gz] = i % 2 === 0 ? [17, 9] : [-8, -18]
       const goal = openNear(l, 'small', at(s.x + gx, s.z + gz, groundAt(l, { x: s.x + gx, z: s.z + gz })), 3)
