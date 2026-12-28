@@ -8,7 +8,7 @@ import { reading } from './hand.ts'
 import { lastSold } from './sold.ts'
 
 /** A scripted builder's zoo with a gondola and a coaster, and money. */
-const { run } = playRunning(4, 'careful', { days: 9, leaves: true, lines: 'good', coasters: 'good' })
+const { run } = playRunning(4, 'careful', { days: 9, leaves: true, lines: 'good', coasters: 'good', answers: 'closed' })
 const zoo: FbPark = { ...settled(run), cashM: 200 }
 const does = (park: FbPark, action: Action): FbPark => { const out = act(park, action); if (!out.ok) throw new Error(`${action.type}: ${out.refusal.code}`); return out.park }
 /** The ground, whose it is and where its ways lead, and all that stands on it. */
