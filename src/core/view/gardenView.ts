@@ -5,6 +5,7 @@
 import { MASON, inARow, momentSays } from './momentWords.ts'
 import { onTheSpot } from '../frontback/moments.ts'
 import { GIVEN, SCENERY, SCENERY_DOES, isPlay, type SceneryKind, type Worth } from '../data/scenery.ts'
+import { isFolkThing } from '../data/folk.ts'
 import { hypot2 } from '../geom/exactMath.ts'
 import type { Action, Outcome } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
@@ -183,7 +184,7 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
     if ([...by].some((c) => along.rest[c] && !before.rest[c])) said.push(line('flower', GARDEN_SAYS.garden))
     else if (beds && beds < SCENERY_DOES.gardenBeds) said.push(line(null, GARDEN_SAYS.beds(beds)))
   }
-  if ((kind === 'bench' || kind === 'stall') && put.length) {
+  if ((kind === 'bench' || kind === 'stall' || isFolkThing(kind)) && put.length) {
     const by = put.flatMap((p) => reaches(after, middleOf(p)))
     const home = seenCells(after), rested = now.filter((p) => p.walk.rests > was.get(p.pen.id)!.walk.rests)
     const past = now.filter((p) => cellsTo(home, penEnds(p.pen).front).some((c) => by.includes(c))).reduce((n, p) => n + p.guests, 0)
@@ -191,7 +192,7 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
     else {
       if (kind === 'stall') said.push(line('walk', GARDEN_SAYS.passes(past)), ...(past && !sells ? [line(null, GARDEN_SAYS.soldTo, true)] : []))
       if (rested.length) said.push(line('heart', GARDEN_SAYS.rests(names(rested.map((p) => p.pen.id)))))
-      else if (kind === 'bench') said.push(line('walk', by.every((c) => home[c]! >= 0 && home[c]! < SCENERY_DOES.restEvery) ? GARDEN_SAYS.tooSoon : GARDEN_SAYS.sits))
+      else if (kind === 'bench' || isFolkThing(kind)) said.push(line('walk', by.every((c) => home[c]! >= 0 && home[c]! < SCENERY_DOES.restEvery) ? GARDEN_SAYS.tooSoon : GARDEN_SAYS.sits))
     }
   }
   if (kind === 'lamp' && put.length) {
@@ -262,6 +263,7 @@ export function pieceUnder(park: FbPark, x: number, z: number): FbPiece | null {
 /** How high each is drawn, for a click on it. */
 const TALL: Readonly<Record<SceneryKind, number>> = {
   flowers: 1, hedge: 2.8, trees: 8, bench: 1.6, lamp: 6, swing: 3.6, seesaw: 1.4, sandpit: 2.6, wall: 4.6, stall: 5, fountain: 3.5, arch: 7, topiary: 5.5, statue: 10, roof: 6.5, rack: 3, pool: 0.5, shade: 8, post: 4, stone: 2.4,
+  easel: 3, telescope: 3.4, bandstand: 6, kites: 2, phone: 2.8, tap: 1.4, shelter: 3, cycles: 1, fireplace: 1,
 }
 
 export interface PieceView {
@@ -276,7 +278,7 @@ export function pieceSays(run: Run, park: FbPark, p: FbPiece, backM: number): Pi
   const n = run.used.get(p.id) ?? 0
   const of = statueOf(park, p)
   let says: string | null = null
-  if (p.kind === 'bench') says = PIECE_SAYS.sat(n)
+  if (p.kind === 'bench' || isFolkThing(p.kind)) says = p.kind === 'bench' ? PIECE_SAYS.sat(n) : PIECE_SAYS.used(n)
   else if (p.kind === 'stall') says = PIECE_SAYS.bought(n, small(n * SCENERY_DOES.stallM))
   else if ((SCENERY_DOES.worth as readonly string[]).includes(p.kind)) says = PIECE_SAYS.looked(n)
   else if (hiding(p.kind) && park.round >= STAR_ROUND.unspoilt) {

@@ -56,6 +56,16 @@ export const OWN_SOLIDS: Readonly<Record<Exclude<SceneryKind, 'hedge' | 'wall'>,
   pool: FOOTPRINTS['garden.pool']!.map(([x0, x1, z0, z1]) => ({ at: [(x0 + x1) / 2, (z0 + z1) / 2] as const, half: [(x1 - x0) / 2, (z1 - z0) / 2] as const, from: 0, to: 0.9, open: true as const })),
   shade: [{ at: [0, 0], radius: 0.55, from: 0, to: 6 }],
   post: [{ at: [0, 0], radius: 0.95, from: 0, to: 4 }],
+  // What he built for those with something of their own to do (data/folk.ts).
+  easel: [{ at: [0, 0], half: [2.3, 2.1], from: 0, to: 0.8 }, { at: [0, -2.05], half: [2.3, 0.1], from: 0.8, to: 3 }],
+  telescope: [{ at: [0, 0], half: [2.3, 2.3], from: 0, to: 1.4 }, { at: [0, 0], radius: 0.5, from: 1.4, to: 3.4, open: true }],
+  bandstand: [{ at: [0, 0], radius: 5, from: 0, to: 1 }],
+  kites: [{ at: [-4.4, -4.4], radius: 0.15, from: 0, to: 5.2, open: true }],
+  phone: [{ at: [0, -0.7], half: [0.75, 0.08], from: 0, to: 2.8 }, { at: [-0.7, 0], half: [0.08, 0.7], from: 0, to: 2.8 }, { at: [0.7, 0], half: [0.08, 0.7], from: 0, to: 2.8 }],
+  tap: [{ at: [-1.95, 0], half: [0.8, 2.3], from: 0, to: 0.55 }, { at: [1.95, 0], half: [0.8, 2.3], from: 0, to: 0.55 }],
+  shelter: [{ at: [0, -1.5], half: [2.25, 0.1], from: 0, to: 2.3 }],
+  cycles: [{ at: [0, 0], half: [2, 0.35], from: 0, to: 0.9, open: true }],
+  fireplace: [{ at: [0, 0], radius: 1.1, from: 0, to: 0.4, open: true }],
 }
 /** The second look of a scratching post is a boulder. */
 export const OWN_BOULDER: readonly OwnSolid[] = [{ at: [0, 0], radius: 1.65, from: 0, to: 3.4 }]

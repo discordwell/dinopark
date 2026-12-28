@@ -3,6 +3,7 @@
  * sit on, which walks are lit, and what brings an animal to its rail. All of it is read from where the pieces stand, by
  * real lines of sight and metres; a kind counts once for a walk. Hedges and walls do their work in hides.ts.
  */
+import { isFolkThing, type FolkThing } from '../data/folk.ts'
 import { FURNITURE, PLATES, SCENERY, SCENERY_DOES, type SceneryKind, type Worth } from '../data/scenery.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { gardenOf, hides, type Hider } from './hides.ts'
@@ -71,8 +72,9 @@ export function reaches(park: Pick<FbPark, 'kind'>, at: { readonly x: number; re
   return out
 }
 
-type AtHand = FbPiece & { readonly kind: 'bench' | 'stall' | 'lamp' | 'flowers' }
-const isAtHand = (p: FbPiece): p is AtHand => p.kind === 'bench' || p.kind === 'stall' || p.kind === 'lamp' || p.kind === 'flowers'
+type AtHand = FbPiece & { readonly kind: 'bench' | 'stall' | 'lamp' | 'flowers' | FolkThing }
+/** What was built for one with something of his own to do is used by others too, as a bench is: whoever has walked a while stops there. */
+const isAtHand = (p: FbPiece): p is AtHand => p.kind === 'bench' || p.kind === 'stall' || p.kind === 'lamp' || p.kind === 'flowers' || isFolkThing(p.kind)
 const byWalks = new WeakMap<FbPiece, readonly number[]>()
 /** The stretches a piece is within reach of, were they all walk. */
 function reachable(p: FbPiece): readonly number[] {
