@@ -13,7 +13,7 @@ import { startIsle } from './run.ts'
 import { readIsle } from './reading.ts'
 import { areaOf } from './state.ts'
 
-const seed = 3, isle = manyOfAKind(seed, 12)
+const seed = 3, isle = manyOfAKind(seed, 14)
 
 describe('an island with a second stables and three zoos', () => {
   it('is built on, earns and is kept', () => {

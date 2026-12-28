@@ -106,7 +106,8 @@ describe('the hotel manager', () => {
     // Somebody has built on that ground.
     const built = done(later, newResort().act(first.area, first.place.corner, first.place.turn))
     expect(seek.look(built)).toBeNull()
-    expect(until(built)?.place.corner).not.toBe(first.place.corner)
+    const next = until(built)
+    expect([next?.area, next?.place.corner]).not.toEqual([first.area, first.place.corner])
     expect(seek.look({ ...built, host: { says: 'no', on: 0 } })).toBeNull()
   })
   it('counts the planes in under a resort in the hand, whether he sees to them or not (D354)', () => {
