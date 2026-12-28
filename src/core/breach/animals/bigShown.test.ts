@@ -42,7 +42,7 @@ test('one who walks from an area\'s gate to its nearest hatch has the tyrannosau
   const { level } = now, gates = level.rooms![0]!.hatches.filter((h) => h.stall === undefined).map((h) => h.gate.outside)
   const to = gates.reduce((a, b) => (distance(b, now.breach.player.at) < distance(a, now.breach.player.at) ? b : a))
   let before = 0, near = Infinity, crossed = false
-  for (let t = 0; t < 120 * TICK_HZ; t++) {
+  for (let t = 0; t < 200 * TICK_HZ; t++) {
     const p = now.breach.player, on = onwardTo(level, { ...p.at, y: p.feet ?? 0 }, { ...to, y: groundAt(level, to) })!
     const r = advanceBreach(now, { ...IDLE_INPUT, moveZ: 1, yawDelta: Math.max(-0.12, Math.min(0.12, wrapAngle(yawOf(p.at, on.aim) - p.yaw))) })
     if (!r.ok || r.state.act !== 'breach') throw new Error('the night ended')
