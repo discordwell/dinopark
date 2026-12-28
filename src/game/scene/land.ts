@@ -149,6 +149,7 @@ export function createLand(land: Ground['land'], wells: SceneryView['wells'] = [
   for (const l of land.lamps) if (l.look !== undefined) put(l.at.x, l.at.z, (m) => m.at([l.at.x, surfaceAt(g, l.at.x, l.at.z) - 1.7, l.at.z], l.along ?? 0, () => roadside.draw(m, l.look!.of, 'lamp', Math.round(l.at.x * 7) % 997), LAMP_SIGN))
   for (const s of land.stakes ?? []) put(s.at.x, s.at.z, (m) => stake(m, surfaceAt(g, s.at.x, s.at.z), s))
   for (const c of land.crossings) put((c.a.x + c.b.x) / 2, (c.a.z + c.b.z) / 2, (m) => footbridge(m, g, c))
+  for (const { deck: c } of land.harm ?? []) if (c !== undefined) put((c.a.x + c.b.x) / 2, (c.a.z + c.b.z) / 2, (m) => bridgeInTheCut(m, c))
   for (const r of land.runs) put((r.a.x + r.b.x) / 2, (r.a.z + r.b.z) / 2, (m) => run(m, g, r))
   for (const r of land.ramps) if (r.fallen === true) put(r.head[0], r.head[1], (m) => {
     const [dx, dz] = [r.foot[0] - r.head[0], r.foot[1] - r.head[1]]
@@ -759,6 +760,31 @@ function footbridge(m: Cut, g: Ground, c: LandCrossing): void {
         m.beam(INK.timber[0], [s * c.half, -0.75, z], [s * (c.half - 0.6), -0.3, z], 0.1)
       }
     }
+  })
+}
+
+/** R445: what an animal left of a footbridge: at either end the beams broken off short over the cut, a few boards and a rail on them hanging, and the rest of it flat on the ground below. */
+function bridgeInTheCut(m: Cut, c: LandCrossing): void {
+  const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z], l = Math.hypot(ux, uz), deep = c.upper - c.lower, r = random(Math.round(c.a.x * 31 + c.a.z * 17))
+  m.surface = tile.enamel
+  m.at([(c.a.x + c.b.x) / 2, c.upper, (c.a.z + c.b.z) / 2], Math.atan2(ux, uz), () => {
+    for (const e of [-1, 1]) {
+      const end = (e * l) / 2, long = l * (e < 0 ? 0.2 : 0.14) + 0.5
+      for (const s of [-1, 1]) {
+        const x = s * (c.half - 0.1), out = long * (0.7 + 0.5 * r())
+        m.beam(INK.timber[1], [x, -0.22, end + e * 0.3], [x + 0.12 * s, -0.34 - 0.2 * r(), end - e * out], 0.25)
+        m.beam('#d8b98a', [x + 0.12 * s, -0.36, end - e * out], [x + 0.13 * s, -0.42 - 0.1 * r(), end - e * (out + 0.22 + 0.2 * r())], 0.11)
+        // The rail's end post leans out, and what is left of the rail hangs from it.
+        const px = s * (c.half + 0.12), lean = 0.16 + 0.2 * r()
+        m.beam(INK.timber[0], [px, -0.05, end], [px + s * lean, 1.08, end - e * 0.12], 0.13)
+        m.beam(INK.timber[2], [px + s * lean, 1.02, end - e * 0.1], [px + s * (lean + 0.25), -0.5 - 0.7 * r(), end - e * (long + 0.5)], 0.1)
+      }
+      const boards = Math.max(2, Math.round((long * 0.8) / 0.42))
+      for (let i = 0; i < boards; i++) if (i === 0 || r() > 0.3) m.at([0.1 * (r() - 0.5), -0.03 - 0.05 * i, end - e * (0.2 + i * 0.42)], (0.1 + 0.12 * i) * (r() - 0.5), () => m.box(INK.timber[i % 3]!, 0, 0, 0, c.half * 2 + 0.36, 0.09, 0.36), 1, 0.05 * i * (r() - 0.5))
+    }
+    // Below: its beams, one across the other, and boards.
+    for (const s of [-1, 1]) m.at([s * c.half * 0.8, -deep + 0.14, s * l * 0.06], s * 0.5 + 0.5 * (r() - 0.5), () => m.box(INK.timber[1], 0, 0, 0, 0.22, 0.28, l * 0.42))
+    for (let i = 0; i < 9; i++) m.at([(r() - 0.5) * (c.half * 2 + 3), -deep + 0.07 + 0.02 * (i % 3), (r() - 0.5) * l * 0.5], r() * 3.1, () => m.box(INK.timber[i % 3]!, 0, 0, 0, 1.5 + r() * (c.half * 2 - 1.3), 0.08, 0.34), 1, 0.05 * (r() - 0.5))
   })
 }
 

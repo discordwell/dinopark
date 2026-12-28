@@ -52,9 +52,10 @@ const sceneryKey = (c: Pick<Collider, 'id'>): string => c.id.replace(/^(seen|tor
 
 export function landOpened(land: LandLevel, o: Opened): LandLevel {
   if (o.land.size === 0 && o.gone.size === 0 && o.ramps.length === 0 && o.fills.length === 0) return land
-  const stays = (s: { readonly id: string }): boolean => !o.land.has(s.id)
+  const undone = (land.harm ?? []).filter((h) => h.stand !== undefined && o.land.has(h.stand)).map((h) => h.id)
+  const stays = (s: { readonly id: string }): boolean => !o.land.has(s.id) && !undone.some((id) => s.id === `${id}:marks`)
   return {
-    ...land, stands: [...land.stands.filter(stays), ...o.fills], things: land.things.filter(stays), runs: land.runs.filter(stays), lamps: land.lamps.filter((_, i) => !o.land.has(`lamp:${i}`)),
+    ...land, ...(land.harm === undefined ? {} : { harm: land.harm.filter((h) => !undone.includes(h.id)) }), stands: [...land.stands.filter(stays), ...o.fills], things: land.things.filter(stays), runs: land.runs.filter(stays), lamps: land.lamps.filter((_, i) => !o.land.has(`lamp:${i}`)),
     ...(o.ramps.length === 0 ? {} : { ramps: [...land.ramps, ...o.ramps] }), ...(o.gone.size === 0 ? {} : { gone: [...o.gone] }),
   }
 }

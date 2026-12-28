@@ -74,6 +74,7 @@ export const LAND = {
     'prop.left': null,
     'prop.escape': { half: 0.9, radius: 0.95, top: 1.4 },
     'prop.dropped': null,
+    'prop.spoor': null,
   },
   /** How thick a lamp's post is. */
   post: 0.28,
@@ -109,10 +110,25 @@ export const LAND = {
 /** What the escape has left on the ground of an area (land/place/escape.ts, R452): how many of each, how far apart, and how what is knocked over lies. Few and large. */
 export const ESCAPE = {
   carts: 2, stores: 2, dropped: 3, apart: 50,
+  /** Nothing so near the gate he leaves by: the jeep lay four metres before one, and he got out by its side alone (island 11 on squares, 2026-12-28). */
+  offGate: 14,
   /** On its side, its foot so far over the ground. */
   jeep: { roll: 1.5, up: 1.2 },
   /** Of his stands, within so many metres of a pen that broke, so many at most. */
   knocked: { metres: 90, most: 2, roll: 1.42, up: 1.2 },
+} as const
+
+/** What an animal has done to his ways (land/place/harm.ts, R445): with the pens that lie broken `all` of them, between `least` and `most` on the ways; so far apart, and so far from the gate he leaves by; `dice`: what a throw weighs against metres from a broken pen. */
+export const HARM = {
+  all: 5, ways: { least: 1, most: 3 }, apart: 45, offGate: 40, dice: 60,
+  /** The torn ground's middle, so far before it; and the place by which he sees the thing. */
+  marks: 2.6, before: 1.8,
+  /** No longer than this, and over a lane only where a stair goes up within so many metres on either side. */
+  bridge: { long: 16, stair: 45 },
+  /** One that stood so far from the middle of a walk, torn out and lying across it. */
+  tree: { off: [4.7, 24], long: 10.8, radius: 0.62, top: 1.3 },
+  /** So far from the pen it was dragged from; half as long as it lies (data/wild.ts `tangle`). */
+  wire: { off: [2, 24], half: 4.9, body: { radius: 5.4, top: 1.9 } },
 } as const
 
 /** What a signpost's boards name (src/core/view/signposts.ts, 2026-12-23): the two ways out, and this many of the pens nearest it by their own names; nothing you stand within `hereMetres` of already. */

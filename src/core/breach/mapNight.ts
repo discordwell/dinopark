@@ -27,6 +27,7 @@ import { stairFootOf } from './lead.ts'
 import { doorRelaysOf, rackPoint, socketsDone, socketsOf } from './power.ts'
 import { openBetween } from '../ground/sight.ts'
 import { strikesOut } from '../journey/struckOut.ts'
+import { penOut, strikesHarm } from './struck.ts'
 import { moveCircle } from '../geom/move.ts'
 import { costFrom, fieldTo } from './way.ts'
 import { openingPoint } from './opening.ts'
@@ -631,7 +632,8 @@ export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachS
   const drawn = drawnBearings(bearings, b.player.at, b.player.yaw)
   const circle = up ? { at: drawn.centre, radiusMetres: drawn.radiusMetres } : null
   const lie = next.armedAt === undefined ? next : stepLie(level, way, b, next, pressedUse, events)
-  return { ...b, mapNight: strikesOut(level, b, lie, events), map: { ...b.map, circle } }
+  const heard = events.length, mapNight = strikesHarm(level, b, strikesOut(level, b, lie, events), events), out = { ...b, mapNight, map: { ...b.map, circle } }
+  return events.length > heard ? penOut(out) : out
 }
 
 // ---------------------------------------------------------------- the lie (08 section 4, R175 (3), R178)

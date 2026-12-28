@@ -28,6 +28,11 @@ How the paper is made (the coordinating session's, 2026-12-27, reversible; it ta
   the same way (R342). What the day does not draw is not on it.
 - Few words: his animals, what he has named himself, the command center, the airfield, the way on. What a house or a yard is, its picture says.
 - What is below the ground is in his own ink: a small mark at every hatch that leads down to a hall, and a larger one, "Keepers' room", where the way down to it is.
+- What an animal has done (the coordinating session's, 2026-12-28, reversible; `src/core/land/place/harm.ts`, `HARM`) is three to five things an area, near the pens that broke: such a pen's own fence, a footbridge
+  of his walks down in the cut it crossed, a tree torn out across a walk, wire dragged over one, each with the torn ground of whoever did it. Only what changes where he can walk counts, and what would shut
+  anything off is not done. Once he has had one before his eyes for 0.7 s, in the open and within 26 m, his free hand has the pen out over the folded map for a second and a half and he is heard to write
+  (`src/core/breach/struck.ts`; a road that is shut the same, `struckOut.ts`). The hand gives way at once to a gun, a dressing, the map or a run, and the mark is made all the same: a cross on a path, a jagged
+  line along a fence, two strokes through the animal's name.
 - A pin stands where he is, his ring and the way he looks lie on the ground; no word of his own lies under them.
 - Its printing is begun in the dark before each part of the night, beside the page (`src/game/paper/print.worker.ts`), and never stops the picture: what is not done when he plays goes on a few
   milliseconds of the card at a time, and who raises the map sees it as far as it is printed, the names last.
