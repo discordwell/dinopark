@@ -106,7 +106,7 @@ export function figuresOf(species: SpeciesId, g: Genes, hunts: boolean): Figure[
   return [
     { key: 'guests', name: 'Guests', way: way(s.guests), good: s.guests > 1, why: said('Guests who come for it', 'guests') },
     { key: 'food', name: 'Food', way: way(s.food), good: s.food < 1, why: said('What it eats', 'food') },
-    { key: 'temper', name: 'Tries the fence', way: way(s.out), good: s.out < 1, why: said('How often it tries the fence', 'out') },
+    { key: 'temper', name: 'Gets out', way: way(s.out), good: s.out < 1, why: said('How soon it gets out', 'out') },
     { key: 'pen', name: 'Pen', way: s.pen ? -1 : 0, good: true, why: s.pen ? 'Small all over: its pen is a square less each way.' : `It wants the pen of any ${kind}.` },
     { key: 'eggs', name: 'Eggs', way: s.eggs > 3 ? 1 : 0, good: true, why: s.keep > 1 ? 'A red throat: four eggs, and two of them may be kept.' : s.eggs > 3 ? 'A pink throat: four eggs to choose from.' : 'Three eggs, and one to keep.' },
   ]
@@ -114,7 +114,7 @@ export function figuresOf(species: SpeciesId, g: Genes, hunts: boolean): Figure[
 /** What each trait is for, under its name on the page of the animal he wants. */
 export const TRAIT_FOR: Readonly<Record<Trait, string>> = {
   size: 'Big draws more and eats more. Small wants a smaller pen.', coat: 'Two colours nobody has seen draw like a first.', marking: 'Guests like it. Nobody sees it over a moat.',
-  crown: 'Guests like it. Pride tries the fence.', voice: 'Deep is heard far off, by its young and by whoever sleeps near. High is nice to wake to.',
+  crown: 'Guests like it. Pride gets out sooner.', voice: 'Deep is heard far off, by its young and by whoever sleeps near. High is nice to wake to.',
   temper: 'Gentle can be ridden. A fierce hunter draws more, and gets out more.', build: 'Stout eats more and sells for more.', brood: 'More eggs to choose from.', glow: 'Guests come for it at dusk.',
 }
 
