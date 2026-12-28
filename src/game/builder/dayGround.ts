@@ -7,6 +7,7 @@ import type { Object3D } from 'three'
 import type { EntityView } from '../../contract/view.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import { onRelief, reliefAt, type Relief } from '../../core/view/dayRelief.ts'
+import { bankLife } from './bankLife.ts'
 import { reliefMesh } from './dayRelief.ts'
 import type { GroundOf } from '../../core/areas/relief.ts'
 import type { GroundAnswer, GroundAsk } from './dayGround.worker.ts'
@@ -16,10 +17,34 @@ const SETTLED = 0.6
 
 export interface DayGround {
   readonly group: Object3D
-  /** The day's scenery on it. The same views give the same answer. */
-  on(views: readonly EntityView[]): readonly EntityView[]
+  readonly relief: Relief
+  /** The banks alone, for one on his feet (R444). Made when it is first asked for. */
+  banks(): Object3D
+  /** And the stones and the grass on them, for him (bankLife.ts). */
+  life(): Object3D
+  /** The day's scenery on it, with a fence on every side of the pens of `fenced`. The same views and the same set give the same answer. */
+  on(views: readonly EntityView[], fenced?: ReadonlySet<number>): readonly EntityView[]
   /** Metres it stands over the lawn at a place: whoever is there stands so much higher (D287). */
   up(x: number, z: number): number
+}
+/** What is drawn of a ground, where it has been worked out already. */
+export function made(relief: Relief): DayGround & { dispose(): void } {
+  const group = reliefMesh(relief), laid = new WeakMap<readonly EntityView[], { readonly fenced: ReadonlySet<number> | undefined; readonly out: readonly EntityView[] }>()
+  let alone: ReturnType<typeof reliefMesh> | null = null, grown: ReturnType<typeof bankLife> | null = null
+  return {
+    group, relief,
+    banks: () => (alone ??= reliefMesh(relief, false)),
+    life: () => (grown ??= bankLife(relief.on)).root,
+    on(views, fenced) {
+      const was = laid.get(views)
+      if (was && was.fenced === fenced) return was.out
+      const out = onRelief(relief, views, fenced)
+      laid.set(views, { fenced, out })
+      return out
+    },
+    up: (x, z) => reliefAt(relief, x, z),
+    dispose() { for (const m of [group, alone]) { m?.removeFromParent(); m?.geometry.dispose() } grown?.dispose() },
+  }
 }
 
 export interface DayGrounds {
@@ -34,24 +59,7 @@ export const shapeOf = (p: Pick<FbPark, 'pens' | 'kind' | 'decor'>): string =>
 
 const newWorker = (): Worker => new Worker(new URL('./dayGround.worker.ts', import.meta.url), { type: 'module' })
 
-type Made = DayGround & { dispose(): void }
-/** What is drawn of a ground, where it has been worked out already. */
-export function made(relief: Relief): Made {
-  const group = reliefMesh(relief), laid = new WeakMap<readonly EntityView[], readonly EntityView[]>()
-  return {
-    group,
-    on(views) {
-      let out = laid.get(views)
-      if (out === undefined) laid.set(views, (out = onRelief(relief, views)))
-      return out
-    },
-    up: (x, z) => reliefAt(relief, x, z),
-    dispose() {
-      group.removeFromParent()
-      group.geometry.dispose()
-    },
-  }
-}
+type Made = ReturnType<typeof made>
 
 /** The ground of one place, once, for a picture of it; null where it is level. */
 export const groundOnce = (of: GroundOf): Promise<Made | null> => new Promise((done) => {
@@ -68,9 +76,7 @@ export function createDayGrounds(): DayGrounds {
     const at = places.get(data.id)
     if (!at || at.turn !== data.turn) return
     at.ground?.dispose()
-    at.ground = null
-    if (data.relief === null) return
-    at.ground = made(data.relief)
+    at.ground = data.relief && made(data.relief)
   }
   return {
     of(id, shape, asked) {

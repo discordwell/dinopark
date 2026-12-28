@@ -1,6 +1,7 @@
 /** The night's ground as the day shows it (R315): banks where nothing was placed, all that was placed still flat and in sight, and a drop where guests look in. */
 import { describe, expect, it } from 'vitest'
 import type { Seed } from '../../contract/ids.ts'
+import type { EntityView } from '../../contract/view.ts'
 import { landUnder } from '../breach/oneNight.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
@@ -78,5 +79,10 @@ describe('the day\'s ground', () => {
     const open = relief.drops.filter((d) => d.pen === drop!.pen).map((d) => d.side as string)
     expect(out.filter((e) => e.key.includes('fence')).map((e) => e.key.split(':')[3])).toEqual(['north', 'south', 'west', 'east'].filter((s) => !open.includes(s)))
     expect(out.at(-1)!.at.y).toBeCloseTo(relief.height[at]!)
+    // Seen at eye height, 2026-12-27: a fence he had chosen himself (`:look1`) stood on across the drop, and a wood's flat floor hung in the air over its bank.
+    const keys = (from: readonly EntityView[], fenced?: ReadonlySet<number>): string[] => onRelief(relief, from, fenced).map((e) => e.key), own = { ...entity, key: `pen:${drop!.pen}:fence:${drop!.side}:a:look1` }
+    expect(keys([own])).toEqual([])
+    expect(keys([own], new Set([drop!.pen]))).toEqual([own.key])
+    expect(onRelief(relief, [{ ...tree, asset: 'ground.forest' }])[0]!.at.y).toBe(0)
   })
 })

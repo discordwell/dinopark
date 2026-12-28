@@ -163,8 +163,8 @@ export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' 
   out.push(entity(`pen:${p.id}:ground`, 'ground.pen', v3(x0 + span / 2, LAYER.pen, z0 + span / 2), { length: span, scale: span / gd, tint, variant: fbPenNumber(p.id) }))
   const ends = fbPenEnds(p)
   const front = p.turn, back = TURNS[(turnIndex(p.turn) + 2) % 4]!
-  // Which cell along a side the gate faces, counted from the low corner: the rules' middle.
-  const along = (side - 1) >> 1
+  // Which cell along a side the gate faces, counted from the low corner: the rules' middle (endsOf), the higher of an even side's two.
+  const along = side >> 1
   const LAY: Readonly<Record<Turn, { facing: number; start: readonly [number, number]; dir: readonly [number, number] }>> = {
     north: { facing: Math.PI, start: [x0, z0], dir: [1, 0] },
     south: { facing: 0, start: [x0, z0 + span], dir: [1, 0] },

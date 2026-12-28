@@ -5,7 +5,7 @@
  */
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three'
 import type { SoundCue } from '../../contract/view.ts'
-import { SEAT } from '../../core/areas/frontSeat.ts'
+import { FEET, SEAT } from '../../core/areas/frontSeat.ts'
 import { COMFORT } from '../../core/view/comfort.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
 import { RUN_CLOCK } from '../../core/data/running.ts'
@@ -13,6 +13,9 @@ import type { Listener } from '../sound/engine.ts'
 import { settings } from '../front/settings.ts'
 import type { RideHand } from '../running/rideHand.ts'
 import type { IslandView } from './areasScene.ts'
+import type { Stand } from '../../core/geom/drawnWorld.ts'
+import { PLAN_AHEAD, fly } from './flight.ts'
+import { onFoot, type OnFoot, type Underfoot } from './onFoot.ts'
 import { eased, type Perch } from './perch.ts'
 import { rideSeat } from './rideSeat.ts'
 import type { UnderLid } from './underLid.ts'
@@ -25,6 +28,8 @@ export interface SeatHost {
   rides(): Pick<RideHand, 'car' | 'next' | 'mine'>
   /** The hatch of a pen of the area in view; null where it has none. */
   lid?(pen: number): UnderLid | null
+  /** The ground he walks on in the area in view, in its metres; absent: he cannot. */
+  readonly underfoot?: Underfoot
   /** The corner of the area in view, in the island's metres. */
   origin(): { readonly x: number; readonly z: number }
   view(): IslandView
@@ -45,14 +50,29 @@ export interface SeatFrame {
   readonly ears: Listener | null
   /** The pen he looks out in, from under its lid. */
   readonly under?: UnderLid
+  /** He is on his own feet, or on his way to them or up from them; and how far what is drawn has come from the plan's size to life's, 0 to 1. */
+  readonly afoot?: true
+  readonly life?: number
 }
 export interface FrontSeat {
   take(ride: number): void
   /** Under the lid of a pen's hatch. */
   lift(pen: number): void
+  /** Down to his feet at a place of the area in view, in its metres, looking that way, or as the plan looked (R444). */
+  stand(x: number, z: number, yaw?: number): void
+  /** Where he stands on them; null while he does not. */
+  where(): Stand | null
+  /** A key came up. */
+  released(e: KeyboardEvent): void
+  /** What somebody beside him says, over that one's head, in the metres of the area in view; null: nobody. */
+  hears(said: { readonly text: string; readonly at: { readonly x: number; readonly y: number; readonly z: number } } | null): void
+  /** The way he looks, radians: he faces (sin, cos) of it. */
+  yaw(): number
   on(): boolean
   /** He sits in it, and is not only waiting. */
   rides(): boolean
+  /** He is on his own feet: what lives goes by his seconds then, and not by the island's clock, which nearly stands. */
+  afoot(): boolean
   /** Ticks a second of the island's clock while he has the seat; null at any other time. */
   pace(): number | null
   /** After the rides have been laid for this frame. */
@@ -76,6 +96,10 @@ const NEAR = 24
 /** Seconds the view takes to where he will be. */
 const GOES = 1.1
 const FADE = 0.38
+/** Down to his feet and up from them, seconds; and half the plan's height over the place he went up from, metres. */
+const FALLS = 1.5, RISES = 1.2, UP_TO = { least: 60, most: 150 } as const
+/** The shares of that way between which an animal comes from the size the plan draws it at to its own. */
+const LIFE = { from: 0.15, to: 0.8 } as const
 /** The seconds for which he is told how he gets up. */
 const HINT = 5
 
@@ -87,16 +111,18 @@ html.seated.rides canvas{cursor:none}
 .run-seat{position:absolute;inset:0;pointer-events:none;z-index:9;visibility:visible}
 .run-seat .dark,.run-seat .light{position:absolute;inset:0;background:#06141a;opacity:0}
 .run-seat .light{background:#fffdf2}
+.run-seat q{position:absolute;translate:-50% -100%;width:max-content;max-width:270px;text-align:center;font:italic 600 17px/1.3 Georgia,serif;color:#fffbea;text-shadow:0 1px 2px #0a2027,0 0 10px #0a2027,0 0 3px #0a2027;opacity:0;transition:opacity .3s}
+.run-seat q.on{opacity:1}
 .run-seat small{position:absolute;right:18px;bottom:14px;font:600 14px/1.3 system-ui,sans-serif;color:#fffbea;text-shadow:0 1px 2px #0a2027,0 0 8px #0a2027;opacity:0;transition:opacity .6s}
 .run-seat small.on{opacity:.92}
 `
 
 export function createFrontSeat(host: SeatHost): FrontSeat {
   const el = Object.assign(document.createElement('div'), { className: 'run-seat', hidden: true }), style = document.createElement('style')
-  el.innerHTML = '<div class="light"></div><div class="dark"></div><small></small>'
+  el.innerHTML = '<div class="light"></div><div class="dark"></div><q></q><small></small>'
   style.textContent = CSS
   host.overlay.append(style, el)
-  const dark = el.querySelector<HTMLElement>('.dark')!, light = el.querySelector<HTMLElement>('.light')!, hint = el.querySelector('small')!
+  const dark = el.querySelector<HTMLElement>('.dark')!, light = el.querySelector<HTMLElement>('.light')!, talk = el.querySelector('q')!, hint = el.querySelector('small')!
 
   interface Now {
     readonly at: Perch
@@ -110,6 +136,9 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
     readonly from: IslandView
     /** How dark it is, and what it goes to; what is done when it is dark. */
     dark: number; to: number; then: (() => void) | null
+    /** On his feet (R444), and the way down to them or up from them: no dark between, one fall (flight.ts). */
+    readonly foot: OnFoot | null
+    flies: { t: number; readonly up: IslandView | null } | null
   }
   let now: Now | null = null, yaw = 0, pitch = 0, locked = false
   const lens = new PerspectiveCamera(FOV, 1, 0.2, 9000), turn = new Quaternion(), eye = new Vector3(), way = new Vector3(), bend = new Quaternion(), level = new Vector3(0, 1, 0), across = new Vector3(1, 0, 0)
@@ -126,9 +155,9 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
     if (!on) document.documentElement.classList.remove('rides')
   }
   const darken = (then: () => void): void => { if (now) { now.to = 1; now.then = then } }
-  const over = (): void => {
-    if (!now) return
-    const { from, at } = now
+  const over = (from = now?.from): void => {
+    if (!now || !from) return
+    const { at } = now
     // The lid comes down over him.
     if (now.lid && now.sits) sound('hatch.ajar', 0.5)
     now = null
@@ -136,12 +165,25 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
     letGo()
     at.out()
     show(false)
-    hint.classList.remove('on')
+    hint.classList.remove('on'); talk.classList.remove('on')
     dark.style.opacity = '0'
     host.up(from)
   }
   /** Up he gets, wherever he is. */
-  const end = (): void => { if (now && now.then === null) darken(over); else if (now) { now.then = over; now.to = 1 } }
+  const end = (): void => {
+    if (!now) return
+    if (!now.foot) { now.to = 1; now.then = () => over(); return }
+    if (now.flies?.up) return
+    // Up from where he stands, to the plan over that place, as near as he had it before; from the middle of his fall, back the same way.
+    const o = host.origin(), up: IslandView = { x: o.x + eye.x, z: o.z + eye.z, half: Math.min(UP_TO.most, Math.max(UP_TO.least, now.from.half)) }
+    now.foot.out()
+    now.sits = false
+    now.flies = now.flies ? { t: 1 - now.flies.t, up: now.from } : { t: 0, up }
+    document.documentElement.classList.remove('rides')
+    hint.classList.remove('on')
+    letGo()
+    sound('ui.click', 0.5)
+  }
 
   const onMove = (e: MouseEvent): void => { if (now?.sits) seat.look(e.movementX, e.movementY) }
   const onLock = (): void => {
@@ -150,26 +192,58 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
     if (locked && !is && now && document.hasFocus()) end()
     locked = is
   }
-  const onPress = (): void => { if (!now?.sits) return; if (locked) take(); else hold() }
+  const onPress = (): void => { if (!now?.sits) return; if (!locked) hold(); else if (!now.foot) take() }
+  // The window left with a key down never hears that it came up.
+  const onBlur = (): void => now?.foot?.out()
+  window.addEventListener('blur', onBlur)
   document.addEventListener('mousemove', onMove)
   document.addEventListener('pointerlockchange', onLock)
   host.canvas.addEventListener('pointerdown', onPress)
 
-  /** Puts the lens at his eyes. */
-  const place = (at: Perch, seconds: number): void => {
-    const shakes = at.eyes(yaw, pitch, seconds, eye, turn)
-    lens.position.copy(eye)
-    lens.quaternion.copy(turn).multiply(bend.setFromAxisAngle(level, Math.PI + yaw)).multiply(bend.setFromAxisAngle(across, pitch + shakes))
+  /** Puts the lens at his eyes; or, on his way to his feet or up from them, at that share of the way: half the height it shows there. */
+  const place = (at: Perch, seconds: number, down = 1, view?: IslandView): number => {
+    const shakes = at.eyes(yaw, pitch, seconds, eye, turn), o = host.origin()
+    turn.multiply(bend.setFromAxisAngle(level, Math.PI + yaw)).multiply(bend.setFromAxisAngle(across, pitch + shakes))
+    let half = NEAR
+    if (view && down < 1) half = fly(lens, down, view, o, eye, turn, FOV)
+    else { lens.position.copy(eye); lens.quaternion.copy(turn); lens.fov = FOV; lens.near = 0.2 }
+    lens.far = 9000 + lens.position.y * 2
     lens.aspect = innerWidth / Math.max(1, innerHeight)
     lens.updateProjectionMatrix()
     lens.updateMatrixWorld()
-    const o = host.origin()
     way.set(0, 0, -1).applyQuaternion(lens.quaternion)
     ears = { x: o.x + eye.x, y: eye.y, z: o.z + eye.z, yaw: Math.atan2(-way.x, -way.z) }
+    return half
   }
-  const begin = (at: Perch | null, lid: UnderLid | null): void => {
+  /** On his feet, or on his way to them or up from them. */
+  const onFeet = (is: Now, foot: OnFoot, seconds: number): SeatFrame | null => {
+    const o = host.origin(), { flies } = is
+    if (flies) {
+      flies.t = Math.min(1, flies.t + seconds / (flies.up ? RISES : FALLS))
+      const down = eased(flies.up ? 1 - flies.t : flies.t)
+      if (!flies.up) foot.comes(flies.t)
+      if (flies.up && flies.t >= 1) { over(flies.up); return null }
+      if (flies.t < 1) {
+        const plan = flies.up ?? is.from, half = place(foot, 0, down, plan)
+        // What is drawn changes from the plan's size to life's on the way.
+        return { view: { x: plan.x + (o.x + eye.x - plan.x) * down, z: plan.z + (o.z + eye.z - plan.z) * down, half: Math.max(NEAR, half) }, lens, ears, afoot: true, life: eased((down - LIFE.from) / (LIFE.to - LIFE.from)) }
+      }
+      is.flies = null
+      is.sits = true
+      is.t = 0
+      foot.sits()
+      document.documentElement.classList.add('rides')
+      hint.textContent = [SEAT_WORDS.walks, ...(host.hangs() ? [SEAT_WORDS.takes] : []), SEAT_WORDS.back].join(' ')
+      sound('step.walk', 0.4)
+    }
+    hint.classList.toggle('on', is.t < HINT)
+    foot.hears(sound)
+    place(foot, seconds)
+    return { view: { x: o.x + eye.x, z: o.z + eye.z, half: NEAR }, lens, ears, afoot: true, life: 1 }
+  }
+  const begin = (at: Perch | null, lid: UnderLid | null, foot: OnFoot | null = null): void => {
     if (!at) return
-    now = { at, lid, sits: false, t: 0, from: host.view(), dark: 0, to: 0, then: null }
+    now = { at, lid, sits: false, t: 0, from: host.view(), dark: 0, to: 0, then: null, foot, flies: foot && { t: 0, up: null } }
     ;({ yaw, pitch } = at.ahead)
     show(true)
     host.down()
@@ -180,11 +254,28 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
   const seat: FrontSeat = {
     take(ride) { if (!now) begin(rideSeat(host.rides, ride), null) },
     lift(pen) { if (!now) { const lid = host.lid?.(pen) ?? null; begin(lid, lid) } },
+    stand(x, z, yaw = PLAN_AHEAD) { if (!now && host.underfoot) { const foot = onFoot({ x, z }, yaw, host.underfoot); begin(foot, null, foot) } },
+    where: () => (now?.foot && !now.flies ? now.foot.where() : null),
+    released: (e) => void now?.foot?.hold(e.code, false),
+    yaw: () => yaw,
+    hears(said) {
+      const on = said !== null && now?.foot !== null && now?.sits === true
+      if (on) way.set(said.at.x, said.at.y, said.at.z).project(lens)
+      const shows = on && way.z < 1 && Math.abs(way.x) < 1.05
+      talk.classList.toggle('on', shows)
+      if (!shows) return
+      if (talk.textContent !== said!.text) talk.textContent = said!.text
+      // Over the head, and never off the page's edge.
+      talk.style.left = `${Math.min(innerWidth - 150, Math.max(150, ((way.x + 1) / 2) * innerWidth))}px`
+      talk.style.top = `${Math.min(innerHeight - 90, Math.max(70, ((1 - way.y) / 2) * innerHeight))}px`
+    },
     on: () => now !== null,
     rides: () => now?.sits === true,
+    afoot: () => now !== null && now.foot !== null,
     pace() {
       if (!now) return null
       const first = RUN_CLOCK.ticksASecond
+      if (now.foot) return first * FEET.pace
       return now.sits ? first * (1 + (SEAT.pace - 1) * now.at.slow()) : first * now.at.waits
     },
     frame(seconds) {
@@ -196,6 +287,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
       light.style.opacity = String(flash * 0.7 * COMFORT.flash)
       if (now.then && now.dark >= 1) { const { then } = now; now.then = null; now.to = 0; then() }
       if (!now) return null
+      if (now.foot) return onFeet(now, now.foot, seconds)
       const { at, lid } = now, is = at.now(seconds), o = host.origin()
       if (is === null) { over(); return null }
       const waits = now.then === null && now.to === 0
@@ -225,6 +317,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
       if (!now) return
       if (e.code === 'Escape') return end()
       if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) take(); return }
+      if (now.foot) { if (now.foot.hold(e.code, !now.flies?.up)) e.preventDefault(); return }
       // The arrows turn his head too, where there is no mouse to do it.
       const by = 90, to = { ArrowLeft: [-by, 0], ArrowRight: [by, 0], ArrowUp: [0, -by], ArrowDown: [0, by] }[e.code]
       if (to) { e.preventDefault(); seat.look(to[0]!, to[1]!) }
@@ -241,6 +334,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
     end,
     dispose() {
       if (now) { now.at.out(); now = null; letGo(); show(false) }
+      window.removeEventListener('blur', onBlur)
       document.removeEventListener('mousemove', onMove)
       document.removeEventListener('pointerlockchange', onLock)
       host.canvas.removeEventListener('pointerdown', onPress)
