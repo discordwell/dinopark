@@ -111,7 +111,7 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
       if (!h) return
       h.putDown()
       h.close()
-      h.card(null)
+      h.card(false, 0)
     },
     has,
     frame: (seconds, half, mpp, runs, tick) => (areaOf(host.isle(), host.active()) && has(host.active()) ? of(host.active()).frame(tick, seconds, half, mpp, runs && lineClock(tick) > lineClock(tick - 1)) : null),

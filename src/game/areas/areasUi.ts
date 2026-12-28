@@ -49,6 +49,7 @@ import { SURE, createTwice, isMuch, steady } from '../running/twice.ts'
 import type { PartyRow } from './partyView.ts'
 import { shelfTiles, type Shelf } from '../builder/shelves.ts'
 import { barPage } from '../bar/bar.ts'
+import { boxOf, windowPlace } from '../bar/window.ts'
 import { clearOf } from './clearOf.ts'
 import { createStillLists } from './stillList.ts'
 import { headsOf } from './isleView.ts'
@@ -236,15 +237,9 @@ const CSS = `
 .isle-foot .net{font-size:13px;width:100%}.isle-foot .net.good{color:#007b4f}.isle-foot .net.bad{color:#b3261e}
 .isle-foot .loan{display:flex;align-items:center;gap:4px;font-size:12.5px}.isle-foot .loan span{flex:1}.isle-foot .loan button{padding:1px 9px;font-weight:800}
 /* The page's own .card (index.html) stands in the middle of the window by a transform: here a card stands beside its thing. */
-.ar .card{transform:none;box-sizing:border-box;overflow-y:auto;scrollbar-width:thin;width:270px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:4}
-.ar .card>*{flex-shrink:0}
+.ar .card{transform:none}
 .ar .card .calf{flex-wrap:nowrap}.ar .card .calf .ic{width:24px;height:24px;flex:none}.ar .card .calf input{width:88px;box-sizing:border-box;font:700 14px system-ui;padding:2px 6px;border:1.5px solid var(--ink);border-radius:6px;background:#fffaea;color:var(--ink);text-transform:uppercase}.ar .card .calf input::placeholder{text-transform:none;font-weight:600;color:#123849a0}
 .ar .card .crates{display:flex;flex-wrap:wrap}.ar .card .crates .tile{width:auto;min-height:30px;padding:2px 7px 2px 3px}.ar .card .crates .tile .ic{width:22px;height:22px}
-.ar .card .h{display:flex;align-items:center;gap:8px}
-.ar .card .h .ic{width:36px;height:36px;flex:none}
-.ar .card .h b{flex:1;font:700 16px Georgia,serif}
-.ar .card .h input{flex:1;min-width:0;font:700 16px system-ui;padding:2px 6px;border:1.5px solid var(--ink);border-radius:6px;background:#fffaea;color:var(--ink);text-transform:uppercase}.ar .card .h input[data-house]{font:700 15px Georgia,serif;text-transform:none}
-.ar .card .x{border:0;background:none;padding:0 4px}
 .ar .card .r{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .ar .card .r>span{flex:1}
 .ar .card .stars{font-size:18px;letter-spacing:1px;color:#507883;flex:none!important}
@@ -361,6 +356,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (!(e.target instanceof Element && e.target.closest('[data-asks]'))) twice.letGo()
   }
   window.addEventListener('pointerdown', turnsAway, { capture: true })
+  const stands = windowPlace(card, '.h', true)
   acct.hidden = true
   let acctOpen = false
   // It lay over the letters and stayed there (day-4, D154): it goes with the next press on anything else.
@@ -708,26 +704,26 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const drawCard = (m: UiModel): void => {
     const a = m.reading.areas.find((x) => x.area.id === m.active), i = m.inspect
     const s = areaSpec(m.active)
-    let html = '', at: { x: number; y: number } | null = null
+    let html = '', at: Rect | null = null
     const x = '<button class="x" data-a="x" aria-label="Close">✕</button>'
     if (a && i && !m.whole && !m.looking) {
-      const place = (cx: number, cz: number): void => { at = m.toScreen(s.x + cx * 24, s.z + cz * 24) }
-      if (i.kind === 'camp') { const p = cardFrom(i.key); at = m.toScreen(p.x, p.z); html = roadCard(m.isle, i.key, x) }
+      const place = (corner: number, w: number, h = w): void => { const cx = corner % 30, cz = Math.floor(corner / 30); at = boxOf([[0, 0], [w, 0], [0, h], [w, h]].map(([i, j]) => m.toScreen(s.x + (cx + i!) * 24, s.z + (cz + j!) * 24))) }
+      if (i.kind === 'camp') { const p = cardFrom(i.key); at = boxOf([m.toScreen(p.x - 8, p.z), m.toScreen(p.x + 8, p.z)]); html = roadCard(m.isle, i.key, x) }
       if (i.kind === 'young' && a.brood) {
         const n = a.area.nursery, y = a.area.brood!.young.find((q) => q.key === i.id)
-        if (n) place((n.corner % 30) + NURSERY.side, Math.floor(n.corner / 30)); else place(17, 7)
+        place(n ? n.corner : 7 * 30 + 15, NURSERY.side)
         html = y ? youngCard(a, i.id, x, m.picture(y.species, y.genes, y.coat), m.born(y.species, y.genes), m.places({ species: y.species, genes: y.genes, at: { kind: 'young', area: a.area.id, key: y.key, grown: true } }), m.isle.bred.got.some((g) => g.who === y.who)) : ''
       } else if (i.kind === 'empty') {
         const g = emptyOf(a.area.site, i.id)
-        if (g) { place((g.empty.pen.corner % 30) + sideOf(g.empty.pen), Math.floor(g.empty.pen.corner / 30)); html = emptyCard(m.isle, a.area.id, g, x, twice.asks) }
+        if (g) { place(g.empty.pen.corner, sideOf(g.empty.pen)); html = emptyCard(m.isle, a.area.id, g, x, twice.asks) }
       } else if (i.kind === 'nursery' && a.area.nursery) {
         const n = a.area.nursery, empty = !a.area.brood!.clutches.length && !a.area.brood!.young.length
-        place((n.corner % 30) + NURSERY.side, Math.floor(n.corner / 30))
+        place(n.corner, NURSERY.side)
         html = `<div class="h"><div class="ic">${EGG}</div><b>Nursery</b>${x}</div><div>${esc(SAY_BROOD.about)}</div><div class="r">${justSetRow(m, n.id) ?? `<button data-a="moveNursery" data-id="${n.id}">Move $1M</button><button data-a="pullDown" data-id="${n.id}" ${empty ? '' : cannot(isleNo(m.isle, { do: 'pullDown', area: a.area.id, resort: n.id }, { code: 'lived-in' }))}>Pull down +$${(NURSERY.priceM * NURSERY.back).toFixed(1)}M</button>`}</div>`
       } else if (i.kind === 'resort') {
         const r = a.resorts.find((q) => q.resort.id === i.id)
         if (r) {
-          place((r.resort.corner % 30) + r.resort.side, Math.floor(r.resort.corner / 30))
+          place(r.resort.corner, r.resort.side)
           html = `<div class="h"><div class="ic">${buildIcon('resort')}</div><input data-house="${i.id}" maxlength="${RESORT_NAME_MAX}" value="${esc(r.resort.name ?? '')}" placeholder="${r.resort.given ? 'The hotel' : 'Resort'}" aria-label="Name" spellcheck="false">${x}</div><div class="n">${r.rooms} rooms let of ${r.beds}, $${r.roomM.toFixed(2)}M a night each</div>` +
             roomsHtml(m.isle, a, r) +
             `<div class="${r.views.length ? 'good' : 'dim'}">${r.views.length ? `Out of its windows: ${WINDOWS(a.area, r).join(', ')}.` : 'Looks out on nothing.'}</div>${r.views.length < RESORT.viewsMost ? `<div class="dim">${WINDOW_WANTS(r.views.length, r.rooms * RESORT.viewM)}</div>` : ''}` +
@@ -737,7 +733,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         const r = a.ranges.find((q) => q.range.id === i.id)
         if (r) {
           const c = r.ground.cells
-          place(Math.max(...c.map((q) => q % 30)) + 1, Math.min(...c.map((q) => Math.floor(q / 30))))
+          const xs = c.map((q) => q % 30), ys = c.map((q) => Math.floor(q / 30)), x0 = Math.min(...xs), y0 = Math.min(...ys)
+          place(y0 * 30 + x0, Math.max(...xs) - x0 + 1, Math.max(...ys) - y0 + 1)
           const n = rangeNight(r.range, r.land), his = r.range.named ?? []
           const pack = r.range.pack, prey = r.range.prey, fills = fillsTo(r.range, r.land)
           html = `<div class="h"><div class="ic">${FENCE}</div><b>${r.jeeps ? 'Jeep range' : 'Range'}</b>${x}</div><div class="n">${r.land.cells} squares feed ${r.land.feeds} small plant-eaters${r.land.water ? ', more for the water' : '. Water would feed more'}.</div>` +
@@ -756,50 +753,42 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       } else if (i.kind === 'flyer' && a.area.sky) {
         const f = a.area.sky.flyers.find((q) => q.id === i.id)
         if (f) {
-          // It never keeps still, so its card does: beside the tools.
-          at = { x: 236, y: 96 }
+          // It never keeps still, so its card does: where he clicked it.
           html = `<div class="h"><div class="ic">${flyerHead(f.coat)}</div><input data-pen="${f.id}" data-flyer="1" maxlength="8" value="${esc(f.name)}" aria-label="Name" spellcheck="false">${x}</div>` +
             `<div class="r">${FB_PLAYERS.coats.filter((c): c is Coat => c in coatInk).map((c) => `<button class="coat${f.coat === c ? ' on' : ''}" data-a="paintFlyer" data-id="${f.id}" data-v="${c}" style="background:${coatInk[c]}" aria-label="${c}"></button>`).join('')}</div>` +
             `<div class="r"><button data-a="watch" data-id="${f.id}" class="${m.watching === f.id ? 'on' : ''}">${m.watching === f.id ? 'Stop watching' : 'Watch it fly'}</button><button data-a="sellFlyer" data-id="${f.id}">Sell +$${(NET.flyerM * NET.flyerBack).toFixed(0)}M</button></div>`
         }
       } else if (i.kind === 'mast' && a.area.sky?.masts.includes(i.id)) {
-        place((i.id % 30) + 1, Math.floor(i.id / 30))
+        place(i.id, 1)
         const given = givenMasts(a.area).includes(i.id)
         html = `<div class="h"><div class="ic">${MAST_ICON}</div><b>Mast</b>${x}</div>${netRows(a)}` + (given ? '' : `<div class="r"><button data-a="unmast" data-id="${i.id}">Take it down +$${(NET.mastM * NET.mastBack).toFixed(0)}M</button></div>`)
       } else if (i.kind === 'lookout' && a.sky) {
         const l = a.sky.lookouts.find((q) => q.lookout.id === i.id)
         if (l) {
-          place((l.lookout.corner % 30) + NET.lookoutSide, Math.floor(l.lookout.corner / 30))
+          place(l.lookout.corner, NET.lookoutSide)
           const twice = l.sees.length - l.fresh
           html = `<div class="h"><div class="ic">${LOOKOUT_ICON}</div><b>Lookout</b>${x}</div>` + (l.under ? '<div class="bad">The net hangs over it now, and they see rope.</div>' : l.sees.length ? `<div class="n">Sees ${l.sees.length} of the ${a.sky.cells.length} squares of net${twice ? `, ${twice} of them seen from another lookout too` : ''}.</div>` : '<div class="bad">None of the net is in its view.</div>') +
             `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="moveLookout" data-id="${i.id}">Move $1M</button><button data-a="pullDown" data-id="${i.id}">Pull down +$${NET.lookoutM / 2}M</button>`}</div>`
         }
       } else if (i.kind === 'loop' && a.ride) {
         const g = a.area.ride![0]!
-        place((g % 30) + 4, Math.floor(g / 30))
+        place(g, 4)
         html = `<div class="h"><div class="ic">${LOOP}</div><b>Riding loop</b>${x}</div>${rideRows(a)}<div class="n">$${a.ride.feeM.toFixed(2)}M a ride, ${a.ride.cells} squares long${a.ride.cells < RIDE.full ? `. ${RIDE.full} is a proper ride` : ''}.</div><div class="r"><button data-a="hold" data-v='{"kind":"loop"}'>Draw it again</button></div>`
       } else if (i.kind === 'building') {
         const b = a.area.site.buildings.find((q) => q.id === i.id)
         if (b) {
-          place((b.corner % 30) + 2, Math.floor(b.corner / 30))
+          place(b.corner, 2)
           const name = b.kind === 'control' ? 'Command center' : b.kind === 'lab' ? 'Keeper yard' : b.kind === 'visitorCenter' ? 'Arrivals' : PART_NAME[b.kind as keyof typeof PART_NAME] ?? b.kind
           html = `<div class="h"><b>${esc(name)}</b>${x}</div>` + (b.kind === 'station' ? `<div>Its men catch what gets out, for ${money(HOLD.station)} a day.</div><div class="n">Safety here is ${a.rating} of 10; guests like 3 to 7.</div>` : b.kind === 'lab' || b.kind === 'yard' ? '<div>Feeds the animals its lanes reach.</div>' : b.kind === 'control' ? '<div>Your own desk is in here.</div>' : '') + ((names) => (names.length ? `<div class="men">${names.map((n) => `<span class="face">${detail[n]?.day ?? ''}</span>`).join('')}<b>${esc(worksHere(names, names.filter((n) => m.outMen.includes(n))))}</b></div>` : ''))(menAt(m.isle, a.area.id, b.id)) + (b.kind === 'yard' || b.kind === 'station' ? `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="move" data-id="${i.id}">Move $1M</button>${b.kind === 'station' ? `<button data-a="guardsGo" data-id="${i.id}">${esc(SAY.guardsGo)} +${money(FB_BUILDING.station.priceM * MOVE.sellShare)}</button>` : ''}`}</div>` : '')
         }
       }
     }
-    hidden(card, html === '' || !at)
-    if (!html || !at) return
+    hidden(card, html === '')
+    if (!html) return stands.shut()
     // While he writes a name on it, it is not written anew under his letters: the rooms let change with every plane.
     if (!(card.contains(document.activeElement) && document.activeElement instanceof HTMLInputElement)) set(card, html)
-    const p = at as { x: number; y: number }
-    // Beside the panels down the window's right side, never over them.
-    const left = Math.max(248 * words(), Math.min(innerWidth - 222 * words() - wide(card), p.x + 10))
-    card.style.left = px(left)
-    // Clear of the calendar, which hangs from the middle of the window's top (running/hud.ts).
-    const highest = (Math.abs(left + 123 * words() - innerWidth / 2) < (293 + 130) * words() ? 172 : 66) * words()
-    // With many names on a range it is longer than the window: it scrolls.
-    card.style.maxHeight = px(innerHeight - highest - 10)
-    card.style.top = px(Math.max(highest, Math.min(innerHeight - tall(card) - 10, p.y - 30)))
+    // Drawn once a frame.
+    stands.at(`${m.active}:${JSON.stringify(i)}`, at, 1 / 60)
   }
 
   return {
@@ -819,7 +808,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       } else tipSide = 0
     },
     account() { acctOpen = !acctOpen },
-    dispose() { window.removeEventListener('pointerdown', turnsAway, { capture: true }); window.removeEventListener('pointerdown', onElsewhere, { capture: true }); el.remove() },
+    dispose() { window.removeEventListener('pointerdown', turnsAway, { capture: true }); window.removeEventListener('pointerdown', onElsewhere, { capture: true }); stands.dispose(); el.remove() },
   }
 }
 export { HEARTS, HUNTER, PREY, readIsle }

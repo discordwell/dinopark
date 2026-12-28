@@ -2864,9 +2864,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const rope = r.escape || control ? null : roped?.hand() ?? null
     over_.hand(rope?.rows ?? null, rope?.foot ?? null, rope?.at ?? null, rope?.left, null, rope?.asks, rope?.works)
     if (inspect || tool || roped?.showing() || roped?.holding() || garden.hand.holding() !== null || whole) sold.close()
-    { const s = control || r.escape ? null : soldNow(); sold.frame(s, soldM, 8, TOP) }
-    if (roped) roped.card(control || r.escape ? null : TOP)
-    else if (lines.has(active)) lines.now().card(null)
+    { const s = control || r.escape ? null : soldNow(); sold.frame(s, soldM, seconds) }
+    if (roped) roped.card(!control && !r.escape, seconds)
+    else if (lines.has(active)) lines.now().card(false, 0)
     const lying = [...hud.panels, ...ui.panels, ...breed.panels].map((el) => el.getBoundingClientRect())
     over_.frame(whole ? 99 : seconds, (id) => where.get(id) ?? null, saidHere?.at ?? null, (x, y) => underPanel(lying, x, y), [], whole ? 99 : paused ? 0 : seconds)
     // A shower comes with an escape in the rain, and passes a while after.

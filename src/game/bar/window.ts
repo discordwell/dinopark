@@ -33,17 +33,17 @@ export function boxOf(points: readonly { readonly x: number; readonly y: number 
 export interface WindowPlace {
   /**
    * Each frame it is open. `key`: what it is about; another key is another window. `of`: the thing's box on the page, or null where only the click that opened it says where
-   * it is.
+   * it is. `over`: it is a reading of the bar's, and the window stands on the bar over it.
    */
-  at(key: string, of: Rect | null, seconds: number): void
+  at(key: string, of: Rect | null, seconds: number, over?: boolean): void
   /** It was shut: the next opens anew. */
   shut(): void
   dispose(): void
 }
 
-/** Makes `el` a window: its head is `head`, a selector in it. */
-export function windowPlace(el: HTMLElement, head: string): WindowPlace {
-  el.dataset.win = ''
+/** Makes `el` a window: its head is `head`, a selector in it. `whole`: under the head there are loose rows, and all of it scrolls; else it has a paper of its own that does. */
+export function windowPlace(el: HTMLElement, head: string, whole = false): WindowPlace {
+  el.dataset.win = whole ? 'whole' : ''
   let key: string | null = null, age = 0, taken = false, x = 0, y = 0, from: Rect | null = null
   const pointer = { x: -1, y: -1 }
   const onPointer = (e: PointerEvent): void => { pointer.x = e.clientX; pointer.y = e.clientY }
@@ -68,7 +68,7 @@ export function windowPlace(el: HTMLElement, head: string): WindowPlace {
   }
   el.addEventListener('pointerdown', onHead)
   return {
-    at(now, of, seconds) {
+    at(now, of, seconds, over = false) {
       if (key !== now) {
         key = now
         age = 0
@@ -76,7 +76,10 @@ export function windowPlace(el: HTMLElement, head: string): WindowPlace {
         from = pointer.x < 0 ? null : { left: pointer.x - ABOUT, right: pointer.x + ABOUT, top: pointer.y - ABOUT, bottom: pointer.y + ABOUT }
       } else age += seconds
       const b = el.getBoundingClientRect(), under = pointer.x >= b.left && pointer.x <= b.right && pointer.y >= b.top && pointer.y <= b.bottom
-      if (!taken && (age === 0 || (age < SETTLES && !under))) {
+      if (!taken && over && of) {
+        x = Math.max(EDGE, Math.min(innerWidth - EDGE - b.width, (of.left + of.right - b.width) / 2))
+        y = innerHeight - (BAR_HIGH + 11) * words() - b.height
+      } else if (!taken && (age === 0 || (age < SETTLES && !under))) {
         const k = words(), page = { left: EDGE, top: TOP, right: innerWidth - EDGE, bottom: innerHeight - (BAR_HIGH + EDGE) * k }, thing = of ?? from ?? { left: page.right, right: page.right, top: page.top, bottom: page.top }
         // With room for all of its height, however much it says now: it grows downward and never has to move.
         const to = besideIt(b.width, Math.min(Math.max(b.height, WINDOW.high * k), page.bottom - page.top), thing, page)
@@ -112,6 +115,9 @@ export const WINDOW_CSS = `
 [data-win] button:not(${HEAD} button,.ink,.coat,.glass,.leaves button):hover:not(:disabled){background:var(--b-act-over)}
 [data-win] button:is(.on,.sure,.yes,.buy,.go):not(${HEAD} button,.ink,.coat,.glass,.leaves button){background:var(--b-act-on);color:var(--b-act-on-ink);box-shadow:var(--b-act-on-edge);animation:none}
 [data-win] button:is(:disabled,[aria-disabled=true]){opacity:.5;cursor:default}
+[data-win=whole]{overflow:hidden auto!important;scrollbar-width:thin;padding:0 10px 10px!important;gap:7px!important}
+[data-win=whole]>*{flex-shrink:0}[data-win=whole]>p{margin:0}
+[data-win=whole]>${HEAD}{position:sticky;top:0;z-index:2;margin:0 -10px}
 /* What it does, and what it costs at the right; the sentence to it is on the pointer. */
 [data-win] .do{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 [data-win] .do>button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left}

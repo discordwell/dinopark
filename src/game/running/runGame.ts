@@ -4,7 +4,7 @@
  * This holds what is in hand, the pause and the speed, and what was clicked; the rules are the core's.
  */
 import { FB_VIEW, TOWER_MARK_COLOUR } from '../../core/data/fbLook.ts'
-import { BUILDING_SIDE, ICE_AGE, LAND, ROUNDS, TOWER, type PartyId } from '../../core/data/frontBack.ts'
+import { BUILDING_SIDE, ICE_AGE, LAND, ROUNDS, TOWER } from '../../core/data/frontBack.ts'
 import { MOVE_LINES } from '../../core/data/theMove.ts'
 import { RUN_CLOCK, RUN_EVENING, RUN_ROUNDS } from '../../core/data/running.ts'
 import { act, withLanesToCome, type Action, type Refusal } from '../../core/frontback/actions.ts'
@@ -315,7 +315,6 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const told: Told = new Map()
   /** The closing year shows on the strip once its notice has been read out, not before the good news (four fresh players saw the joke spoiled). */
   let closingShown = run.stage !== 'rounds'
-  let stamped: { stamp: 'met' | 'late' | 'bridge' | 'missed'; party: PartyId; until: number } | null = null
   /** The advisor's lines that wait for the post to be read; one that no longer `holds` by then is not said. */
   const chat: { readonly text: string; readonly holds?: () => boolean }[] = []
   let saying: (typeof chat)[number] | null = null
@@ -1130,7 +1129,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // In the inbox it is one letter, all of it in its order; the closing year shows with it, whenever it is read.
     if (cards.length) {
       hud.post(newsLetter(cards, CLOSING_LINE), () => sound?.play('move.bad'))
-      if (cards.some((c) => c.id === 'clock')) { closingShown = true; stamped = null }
+      if (cards.some((c) => c.id === 'clock')) closingShown = true
     }
     for (const s of saidInOrder(heard)) if ('chat' in s) chat.push({ text: s.chat.text })
   }
@@ -1160,10 +1159,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const hear = (e: Timed<RunEvent>): void => {
     switch (e.kind) {
       case 'letter':
-        stamped = null
         break
       case 'sealed':
-        stamped = null
         sound?.play('ui.letter')
         if (lanesAhead()) chat.unshift({ text: lanesAhead()!.says, holds: () => lanesAhead() !== null })
         break
@@ -1176,7 +1173,6 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         break
       }
       case 'party':
-        stamped = null
         sums.push(WITH_THE_POST.party(LETTER[ROUNDS[e.round]!.partyId].from, e.m))
         sound?.play('ui.cash')
         break
@@ -1192,12 +1188,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         // That there is no room is said once, and again only after something was for sale. The first is told, and the one that comes as another is bought; what a month's turn brings stands in the list (R328).
         if (e.species && e.why !== 'month') chat.push({ text: (e.why === 'first' ? SALE_FIRST : SALE_SAYS)(animalName(e.species).toLowerCase()), holds: () => run.park.sale?.species === e.species })
         break
-      case 'stamp': {
-        const party = ROUNDS[e.round]!.partyId
-        stamped = { stamp: e.stamp, party, until: e.stamp === 'met' || e.stamp === 'missed' ? Infinity : clock + 9 }
+      case 'stamp':
         hud.post(stampLetter(e))
         break
-      }
       // They have been and looked, on the evening of the letter's own day (R406).
       case 'further': {
         const { further } = e
@@ -1638,17 +1631,15 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       const goldBox = seen.length === 4 ? { x0: Math.min(...seen.map((p) => p.x)), y0: Math.min(...seen.map((p) => p.y)), x1: Math.max(...seen.map((p) => p.x)), y1: Math.max(...seen.map((p) => p.y)) } : null
       over_.hand(inHand ? handSays(run, park, inHand, turnsItself(), golden, yardNow(park, inHand)) : null, cornerAt(1, 1), cornerAt(1, 0), false, goldBox)
     }
-    if (free) rides.card((overlay.querySelector('.fb-pal')?.getBoundingClientRect().bottom ?? 60) + 8)
-    else rides.card(null)
+    rides.card(free, seconds)
     // One card at a time.
     if (inspecting !== null || rides.showing() || held || garden.holding() !== null || rides.holding() || !pack.el.hidden || evening.isOpen()) { sold.close(); place.close() }
-    const gone = free ? lastSold(run.park) : null, list = overlay.querySelector('.fb-pal')?.getBoundingClientRect()
-    if (free) place.frame((id) => emptyOf(run.park, id) ?? null, (list?.right ?? 0) + 8, TOP)
-    if (free) sold.frame(gone, () => gone?.priceM ?? 0, (list?.right ?? 0) + 8, TOP)
+    const gone = free ? lastSold(run.park) : null
+    if (free) place.frame((id) => emptyOf(run.park, id) ?? null, (g) => penBox(g.empty.pen), seconds)
+    if (free) sold.frame(gone, () => gone?.priceM ?? 0, seconds)
     if (inspecting !== null || rides.showing() || evening.isOpen()) threatens.close()
     const threat = free ? dial : null
-    threatens.frame(threat && { says: threat.says, well: threat.well, next: threat.pens.map(String), of: (key) => { const v = threatensView(run, Number(key)); return v && { key, ...v } } }, innerWidth - hud.right[0]!.getBoundingClientRect().left + 8, TOP)
-    if (stamped && clock > stamped.until) stamped = null
+    threatens.frame(threat && { says: threat.says, well: threat.well, next: threat.pens.map(String), of: (key) => { const v = threatensView(run, Number(key)); return v && { key, ...v } } }, seconds)
     const closing = closingShown ? closingView(run) : null
     const shut = shutOf(park)
     const comes = furtherRow(run)
@@ -1705,8 +1696,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const snap = control ? null : rides.snap()
     if (snap) rides.took(snap.id, photograph(stage, (box) => screen.closeUp(snap.at, box)))
     if (!control) {
-      const list = overlay.querySelector('.fb-pal')?.getBoundingClientRect(), top = hud.panels[0]?.getBoundingClientRect().bottom ?? 0
-      paper.frame(run, (list?.right ?? 0) + 8, top + 8)
+      paper.frame(run, TOP, TOP)
       pageAt.frame(run.park, run.page, () => paper.picture(run), screen.half())
     }
     drawn = true

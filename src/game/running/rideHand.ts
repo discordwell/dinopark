@@ -117,7 +117,7 @@ export interface RideHand {
   /** Lays the rides for this frame: `tick` the run's with its fraction. */
   frame(tick: number, seconds: number, half: number, mpp: number, runs: boolean): { readonly still: Object3D; readonly moving: Object3D; readonly keys: { readonly still: string; readonly moving: string } }
   /** After the plan is drawn: the card, under `top` on the page; null while an escape has the screen (it is there again after). */
-  card(top: number | null): void
+  card(on: boolean, seconds: number): void
   /** The window on the empty cabin or train: where on the page and what it looks at. */
   window(): { readonly box: DOMRect; /** The card it is in. */ readonly card: DOMRect; readonly at: { x: number; y: number; z: number; half: number } } | null
   /** Where the `k`th person of a cabin or a train sits. */
@@ -224,7 +224,7 @@ export function createRideHand(host: RideHost): AllRides {
       }
       return { still, moving, keys: { still: drawn.map((d) => d.keys.still).join('&'), moving: drawn.map((d) => d.keys.moving).join('&') } }
     },
-    card(top) { for (const h of both) h.card(top) },
+    card(on, seconds) { for (const h of both) h.card(on, seconds) },
     window: () => line.window() ?? coaster.window(),
     seat: (ride, car, k) => of(ride).seat(ride, car, k),
     car: (ride, k) => of(ride).car(ride, k),

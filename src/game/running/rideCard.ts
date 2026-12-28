@@ -4,7 +4,9 @@
  * laid out from: numbers with their change, rows of settings, colours, the fare. A gondola's own paper is lineCard.ts's, a
  * coaster's coasterCard.ts's.
  */
-import { px, words } from '../front/words.ts'
+import { words } from '../front/words.ts'
+import { TOP, WINDOW } from '../bar/style.ts'
+import { windowPlace } from '../bar/window.ts'
 import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
 import { LINE_INKS, LINE_NAME_MAX, LINE_TUNES, type LineInk, type LineTune } from '../../core/data/gondola.ts'
 import type { RideReading } from '../../core/frontback/rideSight.ts'
@@ -16,7 +18,6 @@ import { MOST } from '../../core/view/noWords.ts'
 import { createPanel, esc, marksWhole, money } from '../builder/panels.ts'
 import { createTwice } from './twice.ts'
 import { isPressed } from '../builder/press.ts'
-import type { Rect } from '../builder/boxPlace.ts'
 
 const CSS = `
 .run-ride{isolation:isolate;background:none!important}
@@ -78,8 +79,6 @@ export const CROSSED = '<rect width="30" height="30" rx="6" fill="#ed4034"/><pat
 export const PAW = '<rect width="30" height="30" rx="6" fill="#ff9a3a"/><path d="M15 27c-3 0-4-4-3-8L6 8c-1-3 2-4 3-1l5 7V4c0-3 3-3 3 0v10l5-7c1-3 4-2 3 1l-6 11c1 4-1 8-4 8z" fill="#123849"/>'
 export const markPicture = (good: boolean, picture = good ? EYE : CROSSED): string => `<svg viewBox="0 0 30 30" aria-hidden="true">${picture}</svg>`
 
-/** What the advisor's line takes at the window's foot, and the strip of days at its head. */
-const ADVISOR = 84, STRIP = 118
 export interface RideCardBase {
   /** The ride it is of, or one that is only drawn. */
   readonly id: number | 'drawn'
