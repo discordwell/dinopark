@@ -20,6 +20,7 @@ import { reading } from '../../core/frontback/hand.ts'
 import { glyph, icons } from '../../assets/looks/brochure/ui/icons.ts'
 import { LETTER_CSS } from './letterCss.ts'
 import { FB_VIEW, TOWER_MARK_COLOUR } from '../../core/data/fbLook.ts'
+import { isStopped } from '../front/stopped.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { OWNER_LINES } from '../../core/data/advisor.ts'
 import { withEmpty } from '../../core/frontback/left.ts'
@@ -1081,7 +1082,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let offeredBefore: { x: number; columns: number; bought: number } | null = null
   let soldBoard: { x: number; columns: number; until: number } | null = null
   let layingFrom: number | null = null
-  let owner: { moment: OwnerMoment; pens: number; day: number; from: number; shown: boolean; times: number; shownAt?: number; readFor: number } | null = null
+  let owner: { moment: OwnerMoment; pens: number; day: number; from: number; shown: boolean; times: number; readFor: number } | null = null
   let speaking = false
   const speaksOf = (): ReturnType<FbScreen['speaksOf']> => (speaking && !advisor.reacting() ? owner?.moment ?? null : null)
   /** Seconds his hands have been free: a long line begins where it is not cut off at once. */
@@ -1169,17 +1170,12 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // line covered the map while the player worked), and waits while a part is in hand.
       // Said, it goes at the next part, a part in hand, or a day run (seed 1 after core round eleven: "Underwhelmed?" stood
       // from the headline into the IPO in place of the Ice Age's sentence, no part placed after the tyrannosaur).
-      if (owner?.shown && (m.park.pens.length !== owner.pens || m.held !== null || m.park.day !== owner.day || m.inspecting !== null)) {
+      if (owner?.shown && (m.park.pens.length !== owner.pens || m.held !== null || m.inspecting !== null)) {
         // Each is said once: one cut off before a word of it was read waits, and is said whole (day-3 had the viewing platforms three times, word for word; zoo-3 the darts joke four or five).
         if (owner.readFor < FB_VIEW.ownerBegunSeconds && owner.times < 2) owner = { ...owner, shown: false }
         else { ownerSaid.add(owner.moment); owner = null }
       }
-      // Round twenty-four (round twenty-three's dull list: his "Personally I recommend..." stood over the advisor's tower
-      // move until a part went down): his line first, kept word for word, then the move's line after it.
-      if (owner?.shown && f.towerMove && clock - (owner.shownAt ?? clock) >= FB_VIEW.ownerThenMoveSeconds) { ownerSaid.add(owner.moment); owner = null }
-      // His line lay over the clicked animal's card and stood all day (play-run-2, 2026-12-22): it gives way
-      // to a card, and is gone for good once it has been up as long as it takes to read.
-      if (owner && owner.readFor >= OWNER_LINES[owner.moment].length / FB_VIEW.readCharsPerSecond) { ownerSaid.add(owner.moment); owner = null }
+      // How long it stands is the bar's to say, which knows whether it is seen (bar/ownLine.ts); it gives way to a card.
       const behindCard = m.inspecting !== null
       idle = m.held === null && !behindCard && m.running.holding !== true ? idle + seconds : 0
       // The eye is named before the owner's raptor line (and a lack before his tower line) that comes with it (the words lane's item 3; stranger N met
@@ -1190,10 +1186,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // same click stood over it until the next part dropped it unread (first-half-check, seed 1's tyrannosaur
       // after core round eleven: "Biscuit is fed" in place of "Underwhelmed?").
       if (ownerNow && owner && !owner.shown) {
-        owner = { ...owner, shown: true, times: owner.times + 1, shownAt: clock, pens: m.park.pens.length, day: m.park.day }
+        owner = { ...owner, shown: true, times: owner.times + 1, pens: m.park.pens.length, day: m.park.day }
         advisor.hush()
       }
-      if (ownerNow && owner && !advisor.reacting()) owner.readFor += seconds
+      if (ownerNow && owner && !isStopped()) owner.readFor += seconds
       speaking = ownerNow !== null
       // Nowhere this way round: said only when no other way round fits either (stranger I, 227, 261, 266: "No room
       // for a tyrannosaurus" stood while a spot fitted, turned).
@@ -1234,7 +1230,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       if (`${leads}${said.text}${said.pic}` !== lineShown) {
         lineShown = `${leads}${said.text}${said.pic}`
         const moment = ownerNow && said.text === ownerNow ? owner?.moment : undefined
-        advisor.instruct({ key: said.text, text: said.text, pic: said.pic, go: leads ? () => { if (!askedAt) return; askedAt.there(); if (askedAt.cells.length) glideClear(askedAt.cells) } : null, ...(moment ? { close: () => { ownerSaid.add(moment); owner = null } } : {}) })
+        advisor.instruct({ key: said.text, text: said.text, pic: said.pic, go: leads ? () => { if (!askedAt) return; askedAt.there(); if (askedAt.cells.length) glideClear(askedAt.cells) } : null, ...(moment ? { waits: moment === 'clone', close: () => { ownerSaid.add(moment); owner = null } } : {}) })
       }
       advisor.through(m.held !== null || m.running.holding === true, (m.held !== null ? f.suggested : m.running.garden?.marks.flatMap((x) => (x.colour === '#ffb928' ? [x.cell as number] : [])) ?? []).map((c) => { const at = cellCentre(c); return scene.pageAt(at.x, at.z) }), said.text !== f.line)
       // With something in hand a click by a name board is for the ground under it (with a track in hand it opened the card).
