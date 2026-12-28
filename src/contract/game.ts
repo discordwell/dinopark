@@ -15,7 +15,7 @@
  */
 import type { BreachEvent, BreachState, FirstPersonInput, Hit } from './breach.ts'
 import type { BuilderCommand, Refusal } from './builder.ts'
-import type { AlarmId, MemberId, PenId, Seed, SiteCell, ViewId } from './ids.ts'
+import type { AlarmId, MemberId, PenId, Seed, SiteCell, Tick, ViewId } from './ids.ts'
 import type { BreachLevel, Cause } from './level.ts'
 import type { OperationsState, OpsRefusal, OpsTickInput } from './operations.ts'
 import type { OpenPark, ParkState, PublicPark, RiskActKind, Rounds, RiskRecord, SpeciesId } from './park.ts'
@@ -95,6 +95,8 @@ export interface BreachAct extends ActBase {
    * `hunted`: his hunters are out as on the great night's first area. Absent: a night of the game's.
    */
   readonly visit?: 'calm' | 'hunted'
+  /** On the calm one, its keeper: so many seconds he has been on his round, less those he stood by the visitor; and since when he greets him, or when he last did. Absent: he sets out. */
+  readonly keeper?: { readonly seconds: number; readonly greets?: Tick }
 }
 
 /** The ending card (r94). The founder share is only its score line (R1). */

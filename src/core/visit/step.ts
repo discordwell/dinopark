@@ -12,7 +12,7 @@ import { SITE, TICK_HZ } from '../data/scale.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { usableOf } from '../breach/usable.ts'
 import { startHeadline } from '../breach/animals/spawn.ts'
-import { calmTick } from './calm.ts'
+import { calmTick, keeperTick } from './calm.ts'
 
 /** What his hand can be put to: his rides, and the arm he binds. */
 const HIS: ReadonlySet<string> = new Set(['cable', 'rungs', 'rope', 'brake', 'seat', 'arm', 'rounds', 'aid', 'rack'])
@@ -25,7 +25,9 @@ export function visitTick(act: BreachAct, input: FirstPersonInput, tick: (act: B
   if (!out.ok || out.state.act !== 'breach') return out
   const now = out.state, { gateOpens: _o, gateUnlocked: _u, ...mapNight } = now.breach.mapNight ?? {}
   const breach: BreachState = now.breach.mapNight === undefined ? now.breach : { ...now.breach, mapNight: mapNight as NonNullable<typeof now.breach.mapNight> }
-  return calm ? { ...out, state: { ...now, breach: atPeace(b, breach, now) }, events: out.events.filter(isCalm) } : { ...out, state: { ...now, breach } }
+  if (!calm) return { ...out, state: { ...now, breach } }
+  const peace = atPeace(b, breach, now)
+  return { ...out, state: { ...now, breach: peace, keeper: keeperTick(level, act.keeper, peace.player.at, peace.tick) }, events: out.events.filter(isCalm) }
 }
 /** What is heard of itself on a calm night: a call from a pen, a flag's rope, the last of a stall's tune; and no thunder over a coaster's fall. */
 const STIRS: ReadonlySet<string> = new Set(['call', 'flag', 'stall'])
@@ -43,5 +45,5 @@ function atPeace(was: BreachState, now: BreachState, { level }: Pick<BreachAct, 
   const player = off ? { ...stands, at: was.player.at, ...(was.player.feet === undefined ? {} : { feet: was.player.feet }) } : held ? body : { ...body, ...(lip === undefined ? {} : { lip }), ...(brink === undefined ? {} : { brink }) }
   // Nor do the small ones run by, or a lamp of his gutter.
   const { on: _on, ...stirs } = now.stirs ?? {}
-  return { ...well, ...(now.stirs === undefined ? {} : { stirs: stirs as StirsState }), player: { ...player, sprintLeft: PLAYER.sprintSeconds }, actors: calmTick(was.actors, player.at, 1 / TICK_HZ), attention: was.attention, headline: startHeadline(level), prowl: [], hits: [], noises: [] }
+  return { ...well, ...(now.stirs === undefined ? {} : { stirs: stirs as StirsState }), player: { ...player, sprintLeft: PLAYER.sprintSeconds }, actors: calmTick(was.actors, player.at, now.tick), attention: was.attention, headline: startHeadline(level), prowl: [], hits: [], noises: [] }
 }

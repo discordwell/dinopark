@@ -4,10 +4,11 @@
  */
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { Actor } from '../../contract/breach.ts'
-import type { SiteCell } from '../../contract/ids.ts'
+import type { BreachAct } from '../../contract/game.ts'
+import type { SiteCell, Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState, SpeciesId } from '../../contract/park.ts'
-import { SITE } from '../data/scale.ts'
+import { SITE, TICK_HZ } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { lineReach } from '../ground/sight.ts'
@@ -61,9 +62,28 @@ export function calmActors(level: BreachLevel, park: ParkState, herds: readonly 
   return out
 }
 
-/** A tick of theirs: whoever is on its feet and near him turns to him. */
-export function calmTick(actors: readonly Actor[], him: Vec2, seconds: number): Actor[] {
+/** One that sleeps hears him from so near, metres; and does so again only once he has been so far away. */
+const HEARS = { from: 13, again: 20 } as const
+/** Its head: seconds in which it comes up, till when it stays so, and by when it lies again. */
+const HEAD = { up: 1.3, stays: 6, down: 8.2 } as const
+/** How far it has lifted it, 0 to 1. */
+export function headUp(a: Pick<Actor, 'heardHim'>, tick: number): number {
+  if (a.heardHim === undefined) return 0
+  const t = (tick - a.heardHim) / TICK_HZ, k = t < HEAD.up ? t / HEAD.up : t < HEAD.stays ? 1 : Math.max(0, (HEAD.down - t) / (HEAD.down - HEAD.stays))
+  return k * k * (3 - 2 * k)
+}
+
+/** A tick of theirs: whoever is on its feet and near him turns to him, and one that sleeps lifts its head as he goes by. */
+export function calmTick(actors: readonly Actor[], him: Vec2, tick: Tick): Actor[] {
+  const seconds = 1 / TICK_HZ
   return actors.map((a) => {
+    if (a.penned === 'lies') {
+      const off = distance(a.at, him)
+      if (a.heardHim === undefined) return off < HEARS.from ? { ...a, heardHim: tick } : a
+      if (off <= HEARS.again || headUp(a, tick) > 0) return a
+      const { heardHim: _heard, ...sleeps } = a
+      return sleeps
+    }
     if (a.penned !== 'listens' || distance(a.at, him) > LOOKS.from) return a
     const to = exact.atan2(a.at.x - him.x, a.at.z - him.z), off = exact.atan2(exact.sin(to - a.facing), exact.cos(to - a.facing)), by = LOOKS.turns * seconds
     return Math.abs(off) < 0.02 ? a : { ...a, facing: a.facing + Math.max(-by, Math.min(by, off)) }
@@ -81,6 +101,21 @@ const wayOf = (level: BreachLevel): readonly Vec2[] => {
   if (!way) { const there = level.tour.cells.map((c) => cellCentreWorld(c, level.cellWorldMetres)); ways.set(level, (way = [...there, ...there.slice(1, -1).reverse()])) }
   return way
 }
+/** He stops for somebody so near him, metres, turns to him, and nods between those seconds, no word said; and does not again for so long. */
+const GREETS = { from: 4.6, stands: 3, nods: [1, 1.9], bows: 0.2, again: 45 } as const
+/** A tick of his. */
+export function keeperTick(level: BreachLevel, was: BreachAct['keeper'], him: Vec2, tick: Tick): NonNullable<BreachAct['keeper']> {
+  const { seconds, greets } = was ?? { seconds: 0 }, since = greets === undefined ? Infinity : (tick - greets) / TICK_HZ
+  if (since < GREETS.stands) return was!
+  const k = since > GREETS.again ? keeperNow(level, seconds) : null
+  return k !== null && distance(k.at, him) < GREETS.from ? { seconds, greets: tick } : { seconds: seconds + 1 / TICK_HZ, ...(greets === undefined ? {} : { greets }) }
+}
+/** How far he bows his head to him now, radians; null: he goes his round. */
+export function greeting(keeper: BreachAct['keeper'], tick: number): number | null {
+  const t = keeper?.greets === undefined ? Infinity : (tick - keeper.greets) / TICK_HZ, [from, to] = GREETS.nods
+  return t >= GREETS.stands ? null : t < from || t > to ? 0 : GREETS.bows * exact.sin(((t - from) / (to - from)) * Math.PI)
+}
+
 /** Where he is at a time of the night, the way he goes, and whether he stands. Null where there is no walk. */
 export function keeperNow(level: BreachLevel, seconds: number): { readonly at: Vec2; readonly yaw: number; readonly stands: boolean; readonly walked: number } | null {
   const way = wayOf(level)
