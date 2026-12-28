@@ -73,6 +73,8 @@ function createPage(overlay: HTMLElement): BarPage {
 
   const key = (cls: string, what: string, name: string): HTMLButtonElement => { const b = el(`b-key ${cls}`, 'button') as HTMLButtonElement; b.type = 'button'; b.dataset.b = what; b.setAttribute('aria-label', name); b.dataset.tip = name; bar.append(b); return b }
   const signs = new Map(SIGNS.map((s) => { const b = key('b-sign', `sign:${s}`, SIGN_NAME[s]); b.dataset.sign = s; b.innerHTML = `<i>${signArt[s]}</i>`; return [s, b] }))
+  /** The sign to walk: made with the first day on which he may, and never spoken of before (R444). */
+  let walks: HTMLButtonElement | null = null
   const news = el('b-news')
   news.setAttribute('role', 'status')
   bar.append(news, el('gap'))
@@ -106,7 +108,7 @@ function createPage(overlay: HTMLElement): BarPage {
   /** Of the island's voice, of what the assistant answers, of the one thing to do next: the first there is. */
   let voice: News | null = null, answer: { readonly text: string; readonly from: number; readonly till: number } | null = null, next: { readonly news: News; readonly since: number } | null = null
   let learns = true, alarmed: string | null = null
-  const newsNow = (): News | null => (voice ?? (answer && time >= answer.from && time < answer.till ? { text: answer.text, face: faces.neutral } : null) ?? (view?.came ? { text: `${view.came.m} ${view.came.for}` } : null) ?? (next && next.news.text !== '' && (learns || time < next.since + Math.max(STANDS, next.news.text.length / FB_VIEW.readCharsPerSecond)) ? next.news : null))
+  const newsNow = (): News | null => ((view?.walk?.where ? { text: view.walk.where } : null) ?? voice ?? (answer && time >= answer.from && time < answer.till ? { text: answer.text, face: faces.neutral } : null) ?? (view?.came ? { text: `${view.came.m} ${view.came.for}` } : null) ?? (next && next.news.text !== '' && (learns || time < next.since + Math.max(STANDS, next.news.text.length / FB_VIEW.readCharsPerSecond)) ? next.news : null))
   /** The line that is up, and since when: a long one is read a page at a time. */
   let paged = { of: '', since: 0 }
   const drawNews = (): void => {
@@ -187,7 +189,7 @@ function createPage(overlay: HTMLElement): BarPage {
     switch (b) {
       case 'inbox': return `${box.list().map(letterHtml).join('') || '<p>No letters.</p>'}${host?.books?.().length ? `<div class="acts">${host.books().map((k) => `<button class="b-act b-key" data-b="page-of:${k.id}">${esc(k.name)}${k.n ? ` ${k.n}` : ''}</button>`).join('')}</div>` : ''}`
       case 'money': return `<div class="figure${r.low ? ' low' : ''}">${money(v.cashM)}</div><p>${esc(TODAY_MONEY(v.inM, v.outM))}</p>${(v.bills ?? []).map((x) => row(x.what, esc(BILL_NEXT.m(x.m)), x.m > v.cashM ? 'low' : '')).join('')}${v.foot ? `<div class="rows">${v.foot}</div>` : ''}`
-      case 'guests': return `<div class="figure">${r.guests}${r.goal ? ` <small>of ${r.goal.of} by ${r.goal.by}</small>` : ''}</div>${r.goal ? `<span class="run"><i style="width:${(r.goal.share * 100).toFixed(1)}%"></i></span>` : ''}${months(v)}` +
+      case 'guests': return `<div class="figure">${r.guests}${r.goal ? ` <small>of ${r.goal.of} by ${r.goal.by}</small>` : ''}</div>${r.goal ? `<span class="run"><i style="width:${(r.goal.share * 100).toFixed(1)}%"></i></span>` : ''}${v.ask?.says ? `<p>${esc(v.ask.says)}</p>` : ''}${months(v)}` +
         `${v.why.text ? `<div class="acts">${act('why', v.why.text)}</div>` : ''}${r.rating === null ? '' : row('Rating, of 100', String(r.rating))}${v.comes ? row(v.comes.what, esc(v.comes.has)) : ''}${v.shut ? `<p class="low">${esc(v.shut)}</p>` : ''}`
       case 'menu': return `<div class="b-list"><button class="b-key" data-b="set:settings">Settings</button><button class="b-key" data-b="set:sound">Sound<span>${settings().muted ? 'off' : 'on'}</span></button><button class="b-key" data-b="set:ears">Heard through<span>${settings().ears}</span></button></div>`
     }
@@ -229,6 +231,7 @@ function createPage(overlay: HTMLElement): BarPage {
     if (b.getAttribute('aria-disabled') === 'true') return kind === 'sign' ? play('refuses') : undefined
     switch (kind) {
       case 'sign': { const s = of as Sign, shut = sign === s; openSign(shut ? null : s); openBook(null); play(shut ? 'shuts' : 'opens'); break }
+      case 'walk': openBook(null); openSign(null); on.walk?.(); break
       case 'page': openSign(sign, of); play('press'); break
       case 'tile': {
         const t = host.pages(sign!).find((p) => p.id === page)?.tiles?.find((x) => x.id === of)
@@ -246,7 +249,7 @@ function createPage(overlay: HTMLElement): BarPage {
       }
       case 'page-of': openBook(null); host.book?.(of); break
       // The fastest again, while it runs: the month to its end at once, and once more stops it.
-      case 'clock': if (of === '0') on.pause(); else if (view.passing || (of === '3' && view.speed === 2)) on.pass?.(); else on.speed(Number(of) - 1); break
+      case 'clock': if (of === '0') on.pause(); else if (view.passing || (of === '3' && view.speed === 2)) on.pass(); else on.speed(Number(of) - 1); break
       case 'news': if (alarmed) { openBook(null); on.threat() } else newsNow()?.go?.(); break
       // The window first: what this opens is a card of the game's, and one would shut the other.
       case 'do': openBook(null); if (of === 'threat') on.threat(); else if (view.why.pen !== null) on.why(view.why.pen); break
@@ -283,7 +286,7 @@ function createPage(overlay: HTMLElement): BarPage {
   // Escape shuts what is open, the window before the tray; what is in the hand and the game's own cards go first, by their own keys. Heard before those, or one press would do both.
   const onKey = (e: KeyboardEvent): void => {
     if (e.code !== 'Escape' || e.repeat || e.target instanceof HTMLInputElement || !host) return
-    if (view?.passing) { e.stopImmediatePropagation(); on?.pass?.(); return }
+    if (view?.passing) { e.stopImmediatePropagation(); on?.pass(); return }
     if (host.busy()) return
     if (book) openBook(null)
     else if (sign) openSign(null)
@@ -305,6 +308,8 @@ function createPage(overlay: HTMLElement): BarPage {
   // ---------------------------------------------------------------- each frame
 
   const drawBar = (r: Reads, v: HudView): void => {
+    if (v.walk && !walks) { walks = key('b-sign', 'walk', v.walk.sign); walks.dataset.sign = 'walk'; walks.innerHTML = `<i>${art.walk}</i>`; bar.insertBefore(walks, news) }
+    if (walks) { walks.hidden = !v.walk; walks.classList.toggle('on', !!v.walk?.where); walks.setAttribute('aria-pressed', String(!!v.walk?.where)) }
     const unread = box.unread()
     set(post, `${ic(art.letter)}${unread ? `<em>${unread}</em>` : ''}`)
     set(purse, `<span class="${r.low ? 'low' : ''}">${r.money}</span>${way(r.moneyWay)}`)
@@ -318,11 +323,11 @@ function createPage(overlay: HTMLElement): BarPage {
     set(date, `<span class="long">${r.date.long}</span><span class="short">${r.date.short}</span>`)
     clock.forEach((b, i) => { const is = v.speed === i - 1; b.classList.toggle('on', is); b.setAttribute('aria-pressed', String(is)) })
     fastest.classList.toggle('runs', v.passing === true)
-    fastest.dataset.tip = v.speed === 2 && on?.pass ? PASS.button : CLOCK_WORDS.speeds[2]!
+    fastest.dataset.tip = v.speed === 2 ? PASS.button : CLOCK_WORDS.speeds[2]!
     for (const [b, of] of [[post, 'inbox'], [purse, 'money'], [guests, 'guests'], [menu, 'menu']] as const) { b.classList.toggle('on', book === of); b.setAttribute('aria-expanded', String(book === of)) }
   }
   const drawAlarm = (v: HudView): void => {
-    const a = v.alarm ?? null
+    const a = v.alarm
     const who = a?.names.join(' and ') ?? '', says = a ? `${who} ${a.names.length > 1 ? 'are' : 'is'} at the fence.` : null
     if (says && says !== alarmed) play('alarm')
     alarmed = says
@@ -344,7 +349,7 @@ function createPage(overlay: HTMLElement): BarPage {
     frame(v, seconds) {
       time += seconds
       view = v
-      box.stands([...closingLetter(v), ...(v.letters ?? [])], v.day)
+      box.stands([...closingLetter(v), ...v.letters], v.day)
       if (box.came() > 0) play('letter')
       drawAlarm(v)
       drawBar(readsOf(v), v)
@@ -352,19 +357,8 @@ function createPage(overlay: HTMLElement): BarPage {
       drawTray()
       drawBook()
     },
-    post(note) {
-      // What stands in the inbox by itself is not told a second time.
-      if (note.letter) box.post(note.letter, note.shown)
-      else note.shown?.()
-    },
-    slows: () => false,
-    hurry() {},
-    asking: () => false,
-    offers: () => false,
-    empty: () => true,
+    post: (letter, shown) => box.post(letter, shown),
     waits(yes) { waits = yes },
-    folds() {},
-    clears() {},
     putAway() { openBook(null) },
     dispose() {
       window.removeEventListener('keydown', onKey, { capture: true })
@@ -412,6 +406,7 @@ function createPage(overlay: HTMLElement): BarPage {
     learns(yes) { learns = yes },
     far(yes) { if (yes !== body.hasAttribute('data-far')) body.toggleAttribute('data-far', yes) },
     card(open) { if (open && book) openBook(null) },
+    reads(letter) { openBook('inbox'); if (box.list().some((l) => l.key === letter && !l.open)) box.press(letter) },
   }
 }
 

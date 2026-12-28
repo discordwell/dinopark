@@ -8,7 +8,7 @@ import { AREAS, TOWN, kindOf, type HeartId } from '../../core/data/areas.ts'
 import type { ResortOffer } from '../../core/areas/hostOffer.ts'
 import { fetchM } from '../../core/areas/lost.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
-import { areaPriceM, letterNow, type Isle } from '../../core/areas/state.ts'
+import { areaPriceM, letterNow, type Isle, type Lost } from '../../core/areas/state.ts'
 import type { OfferView } from '../../core/view/runView.ts'
 import { PAYS } from '../../core/view/runWords.ts'
 import type { Letter } from '../bar/inbox.ts'
@@ -22,14 +22,17 @@ import { SURE } from '../running/twice.ts'
 import { GUESTS_AT_ONCE, HEAD, LETTER_FROM, SHELF_NAME, WISH_SHORT_NOW, askerOf } from './areasWords.ts'
 import { HERO, tabsOf, type Ask, type Tab } from './areasUi.ts'
 import { SAY_HOST } from './hostUi.ts'
-import { senderOf } from './isleView.ts'
 import { LOST_SAYS } from './lostUi.ts'
 import type { PartyRow } from './partyView.ts'
 
+/** The letter about one who got away: a new one once somebody has seen it. */
+export const lostKey = (l: Lost): string => `lost:${l.key}${l.seen ? ':seen' : ''}`
+const pictured = (url: string | null): string => (url ? `<img src="${esc(url)}" alt="">` : '')
+
 /** Those who wait for a yes or a no, each under a key of its own (`offers`), and what the people who run a place would like. */
-export function isleLetters(isle: Isle, offers: readonly (readonly [key: string, view: OfferView | null])[], wishes: readonly Ask[], party: PartyRow | null, resort: ResortOffer | null): Letter[] {
+export function isleLetters(isle: Isle, offers: readonly (readonly [key: string, view: OfferView | null])[], wishes: readonly Ask[], party: PartyRow | null, resort: ResortOffer | null, portrait: (l: Lost) => string | null): Letter[] {
   const out: Letter[] = [], ask = letterNow(isle)
-  if (ask) out.push({ key: `ask:${ask.id}`, from: LETTER_FROM[ask.id], says: `${count(ask.ask)} ${GUESTS_AT_ONCE} by ${dateNow(isle.letter.by).long.split(',')[0]}.`, picture: senderOf(ask.id).mark, whole: `<p>${esc(senderOf(ask.id).says)}</p>`, pays: PAYS(ask.paysM) })
+  if (ask) out.push({ key: `ask:${ask.id}`, from: LETTER_FROM[ask.id], says: `${count(ask.ask)} ${GUESTS_AT_ONCE} by ${dateNow(isle.letter.by).long.split(',')[0]}.`, mark: ask.id, pays: PAYS(ask.paysM) })
   for (const [key, v] of offers) {
     if (!v) continue
     out.push({
@@ -37,13 +40,13 @@ export function isleLetters(isle: Isle, offers: readonly (readonly [key: string,
       answers: [...(v.yes === null ? [] : [{ what: 'yes', says: v.yes, ...(v.sure ? { sure: v.sure } : {}) }]), ...(v.later ? [{ what: 'later', says: v.later }] : []), { what: 'no', says: v.no }],
     })
   }
-  if (party) out.push({ key: 'party', from: party.from, says: party.text, pays: `+${money(party.paysM)}`, ...(party.species ? { picture: animalHead(party.species) } : {}), ...(party.missing || party.gives ? { whole: `<p>${esc([party.gives, party.missing].filter(Boolean).join(' '))}</p>` } : {}), goes: true })
+  if (party) out.push({ key: 'party', from: party.from, says: party.text, pays: `+${money(party.paysM)}`, ...(party.species ? { picture: animalHead(party.species) } : {}), ...(party.costs || party.missing || party.gives ? { whole: `<p>${esc([party.costs, party.gives, party.missing].filter(Boolean).join(' '))}</p>` } : {}), goes: true })
   if (resort) out.push({ key: `resort:${resort.area}`, from: HEAD.landing, says: `${SAY_HOST.wanting(resort.beds)}. ${SAY_HOST.one(resort.area, resort.planes)}: ${money(resort.priceM)}.`, picture: buildIcon('resort'), answers: [{ what: 'show', says: 'Go there' }, { what: 'leave', says: SAY_HOST.leave }] })
   for (const l of isle.lost ?? []) {
     const m = fetchM(l.animal.species)
     out.push({
-      key: `lost:${l.key}`, from: l.animal.name, says: LOST_SAYS.row(l.seen?.at ?? null, l.sent !== null), picture: animalHead(l.animal.species, l.animal.coat ?? null, l.animal.genes),
-      ...(l.seen && l.sent === null ? { whole: `<p>${esc(LOST_SAYS.risk(l))}</p>`, answers: [{ what: 'fetch', says: LOST_SAYS.fetch(l.animal.name, m), ...(isle.cashM < m ? { no: unpaid(m) } : {}) }, { what: 'map', says: 'On the map' }] } : {}),
+      key: lostKey(l), from: l.animal.name, says: LOST_SAYS.row(l.seen?.at ?? null, l.sent !== null), picture: animalHead(l.animal.species, l.animal.coat ?? null, l.animal.genes),
+      ...(l.seen && l.sent === null ? { whole: `${pictured(portrait(l))}<p>${esc(LOST_SAYS.risk(l))}</p>`, answers: [{ what: 'fetch', says: LOST_SAYS.fetch(l.animal.name, m), ...(isle.cashM < m ? { no: unpaid(m) } : {}) }, { what: 'map', says: 'On the map' }] } : {}),
     })
   }
   for (const w of wishes) out.push({ key: `wish:${w.heart}:${w.id}`, from: askerOf(w.heart, w.id), says: `${WISH_SHORT_NOW(w.id, w.at)}${w.need === null ? '' : `: ${Math.floor(w.have ?? 0)} of ${w.need}`}`, pays: `+$${w.paysM}M`, picture: HERO[kindOf(w.heart)], goes: true })

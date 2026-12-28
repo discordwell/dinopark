@@ -34,14 +34,14 @@ import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { blockedUnder, nearFit } from '../../core/view/nearFit.ts'
 import { GOLD_EDGE, createEdgeButton, offWindow } from './edgeMark.ts'
 import { buildingEntities, builtEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
-import { armouryOutOfReachM, gateRound, heldPaid, heldPriceM, fitsKept, lostLines, openFirst, ownerMoment, repeatKind, saleSign, towersOpened, towerSpots, shortOfCash, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, HAMMER_SAYS, OPEN_FIRST, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, MEND_BOWL, MEND_PATH, FITS_CASH, FITS_WAY_CASH, FITS_NOWHERE, FITS_TURNED, LACK_FIRST, LAND_ASKS, LAND_FIRST, LAND_YES, LANES_LAID, NO_STATION_SPOT, PART_NAME, LIT_GROUND, REPEAT_KIND, SHUT_LINE, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { armouryOutOfReachM, gateRound, heldPaid, heldPriceM, fitsKept, lostLines, openFirst, ownerMoment, saleSign, towersOpened, towerSpots, shortOfCash, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
+import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, HAMMER_SAYS, OPEN_FIRST, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, MEND_BOWL, MEND_PATH, FITS_CASH, FITS_WAY_CASH, FITS_NOWHERE, FITS_TURNED, LACK_FIRST, LAND_ASKS, LAND_FIRST, LAND_YES, LANES_LAID, NO_STATION_SPOT, PART_NAME, LIT_GROUND, SHUT_LINE, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, ICE_AGE, MOVE, SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { Stage } from '../../gfx/stage.ts'
-import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
-import { barOf } from '../bar/seam.ts'
+import { ADVISOR_CSS } from './advisor.ts'
+import { barPage } from '../bar/bar.ts'
 import { wheelThrough } from './wheelThrough.ts'
 import { cannot, unpaid } from './no.ts'
 import { NO_ROOM_FOR, createRoomWatch, type NoRoom } from '../../core/view/roomFor.ts'
@@ -391,7 +391,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   onLand.append(towerMoveArrow)
   let towerEdgeKey = ''
   const scene = createTopDownScene(host, { width: W, height: H, cellWorldMetres: M }, (cell) => on.pick(cell), { draws: () => on.draws?.() ?? false, onDraw: (_, done) => on.drawn?.(done) })
-  const page = barOf(overlay), advisor = page?.advisor() ?? createAdvisor(overlay)
+  const advisor = barPage(overlay).advisor()
   let askedAt: NonNullable<RunningPart['asked']> | null = null
 
   const pal = createPanel(overlay, 'fb-pal', (action, data) => {
@@ -1267,12 +1267,6 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       if (heldNow !== null && f.suggested.length > 0 && fitsNow(m).length > 0 && !firstSaid.has('lit')) {
         firstSaid.add('lit')
         advisor.react(LIT_GROUND, FB_VIEW.reactSeconds)
-      }
-      const repeat = heldNow !== null && heldNow !== lastHeld ? repeatKind(m.park, m.held) : null
-      // On the page with a bar the hand's own words say it at the pointer, and nothing is said twice (R442).
-      if (repeat && !page && !firstSaid.has('repeat')) {
-        firstSaid.add('repeat')
-        advisor.react(REPEAT_KIND(animalName(repeat.species), repeat.nth, repeat.share), FB_VIEW.reactSeconds)
       }
       lastHeld = heldNow
       // R146 (2): when a section first shuts the park, the view goes to the place when none of it is in view

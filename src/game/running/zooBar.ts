@@ -24,7 +24,6 @@ import { cannot, unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import type { PaletteTab, Shelf } from '../builder/shelves.ts'
 import { SURE, isMuch } from './twice.ts'
-import type { HudView } from './hud.ts'
 
 /** The rest of a party's letter: what it wants, how this park makes its tower or what the keepers' lanes took (`lanes`), and the sections of the Act that open with it. */
 function restOf(run: Run, says: string, lanes: string | null): string {
@@ -69,8 +68,11 @@ export function newsLetter(cards: readonly { readonly id: string; readonly head:
 }
 export const beenLetter = (b: ReturnType<typeof furtherSaid>, tick: number): Plain => ({ key: `been:${tick}`, from: b.from, says: b.says, pays: b.pays, mark: b.party })
 
-/** What is under a sign in the zoo. `v`: what the hud was given last. */
-export function zooPages(sign: Sign, park: FbPark, shelves: readonly Shelf[], houses: boolean, v: Pick<HudView, 'evening' | 'lastDay'>): readonly TrayPage[] {
+/** What can be put on of an evening now, a night by lamplight and the town's last day; null: nothing of it. */
+interface Evening { readonly can: boolean; readonly says: string | null }
+export interface Evenings { readonly evening: Evening | null; readonly lastDay: Evening | null }
+/** What is under a sign in the zoo. */
+export function zooPages(sign: Sign, park: FbPark, shelves: readonly Shelf[], houses: boolean, v: Evenings): readonly TrayPage[] {
   const list = (tab: PaletteTab, name: string): TrayPage => ({ id: sign, name, list: tab }), full = (tab: PaletteTab): boolean => shelves.some((s) => s.tab === tab && s.tiles.length > 0)
   switch (sign) {
     case 'land': {

@@ -3,8 +3,8 @@ import type { HudView } from '../running/hud.ts'
 import { dateNow, moneyShort, readsOf } from './reads.ts'
 
 const view = (over: Partial<HudView> = {}): HudView => ({
-  ask: null, shut: null, calendar: [], today: 0, hour: 0, byNow: null, why: { ahead: null, pen: null, kind: null, text: '' }, counted: 0, cashM: 0, inM: 0, outM: 0, threat: null,
-  day: 1, month: null, speed: 0, closing: null, offer: null, landing: null, came: null, stampedNow: null, ...over,
+  ask: null, shut: null, calendar: [], why: { ahead: null, pen: null, kind: null, text: '' }, counted: 0, cashM: 0, inM: 0, outM: 0, threat: null,
+  day: 1, speed: 0, closing: null, came: null, letters: [], rating: null, passing: false, alarm: null, ...over,
 })
 
 describe('what the bar reads', () => {
@@ -28,8 +28,8 @@ describe('what the bar reads', () => {
 
   it('has the goal at the guests, and never more than the whole of it', () => {
     expect(readsOf(view()).goal).toBeNull()
-    expect(readsOf(view({ counted: 450, ask: { party: 'founders', ask: 1800, byDay: 7 } })).goal).toEqual({ of: '1,800', by: 'September', share: 0.25 })
-    expect(readsOf(view({ counted: 4000, ask: { party: 'founders', ask: 1800, byDay: 7 } })).goal!.share).toBe(1)
+    expect(readsOf(view({ counted: 450, ask: { ask: 1800, byDay: 7 } })).goal).toEqual({ of: '1,800', by: 'September', share: 0.25 })
+    expect(readsOf(view({ counted: 4000, ask: { ask: 1800, byDay: 7 } })).goal!.share).toBe(1)
   })
 
   it('is red only while somebody goes for its fence', () => {

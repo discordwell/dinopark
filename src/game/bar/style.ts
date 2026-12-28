@@ -1,10 +1,17 @@
 /** Where things are on the page with the bar, and how large. How they look is look.ts's: every colour, type and edge here is one of its values. */
 
+import type { Rect } from '../builder/boxPlace.ts'
+import { words } from '../front/words.ts'
+
 /** CSS pixels of the bar, of a tray, and of a window at the most. */
 export const BAR_HIGH = 44, TRAY_HIGH = 112
 /** A tray goes along under the pointer's wheel past this width: with its pages on it, it covers 12 of a hundred at 1280 by 800, and no more. */
 const TRAY_WIDE = 1040
 const WINDOW = { wide: 320, high: 420 }
+/** Pixels kept clear at the window's top. */
+export const TOP = 8
+/** The window without the bar, a tray and its pages, in pixels of the page: where he builds. */
+export const roomOver = (): Rect => ({ left: 8, top: TOP, right: innerWidth - 8, bottom: innerHeight - (BAR_HIGH + TRAY_HIGH + 34) * words() })
 /** Under so many pixels of page (the size of the words counted in) the news lies on the bar in place of in it, and then the bar draws closer together. */
 export const NARROW = 1180
 const NARROWER = 1000
@@ -101,7 +108,7 @@ export const BAR_CSS = `
 /* The game's own list as a tray, till one is drawn for both halves; and what the bar has taken the place of. */
 .with-bar .fb-pal,.with-bar .ar .tools{top:auto!important;left:0;bottom:${BAR_HIGH}px;width:auto;max-width:min(100%,${TRAY_WIDE}px);height:${TRAY_HIGH}px;max-height:none!important;box-sizing:border-box;padding:0 6px;flex-direction:row;align-items:stretch;gap:0;overflow:auto hidden;scrollbar-width:thin;background:var(--b-tray);color:var(--b-tray-ink);font-family:var(--b-type);border:0;border-top:var(--b-tray-edge) solid var(--hue);border-radius:0;box-shadow:var(--b-shade);z-index:6}
 .with-bar:not([data-tray=list]) .fb-pal,.with-bar:not([data-tray=list]) .ar .tools{display:none!important}
-.with-bar .fb-tabs,.with-bar .ar .tabs,.with-bar .corner,.with-bar .ar .home,.with-bar .ar .wish,.with-bar .ar .say,.with-bar .dp-advisor,.with-bar .run-float,.with-bar .ar .float,.with-bar .wantstrip{display:none!important}
+.with-bar .fb-tabs,.with-bar .ar .tabs,.with-bar .corner,.with-bar .run-float,.with-bar .ar .float,.with-bar .wantstrip{display:none!important}
 .with-bar[data-page=animals] .fb-pal [data-sort=house],.with-bar[data-page=houses] .fb-pal [data-sort=pen]{display:none}
 .with-bar .fb-pal .dp-tiles,.with-bar .fb-pal .dp-tiles.small,.with-bar .ar .tools .gd,.with-bar .ar .tools .rd,.with-bar .ar .tools .crates{display:flex;flex-direction:row;flex-wrap:nowrap;gap:0}
 .with-bar .fb-pal .dp-tile,.with-bar .ar .tools .dp-tile,.with-bar .ar .tools .tile{flex:none;width:auto;min-width:88px;max-width:132px;min-height:0;height:100%;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 5px;text-align:center;font:500 var(--b-size)/1.15 var(--b-type);color:inherit;background:none;border:0;border-radius:0;box-shadow:none;animation:none}

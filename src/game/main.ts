@@ -16,6 +16,7 @@ import { createStage, type Stage } from '../gfx/stage.ts'
 import { mindKeys } from './front/keys.ts'
 import { onSettings, readSettings } from './front/settings.ts'
 import { isTheGames } from './app/pageError.ts'
+import { chooseLook } from './bar/look.ts'
 
 const params = new URLSearchParams(location.search)
 const headless = params.get('headless') === '1'
@@ -84,12 +85,8 @@ function tellNoSave(): void {
 
 say(null)
 try {
-  // The page with one bar at its foot (src/game/bar/seam.ts), in the look the address asks for; `?bar=0`: the panels of before, until none of them is left.
-  if (params.get('bar') !== '0') {
-    const [{ BAR }, { chooseLook }, { barPage }] = await Promise.all([import('./bar/seam.ts'), import('./bar/look.ts'), import('./bar/bar.ts')])
-    chooseLook(params.get('look'))
-    BAR.of = barPage
-  }
+  // Which of the two looks the page's bar has (src/game/bar): the one the address asks for, before anything of it is drawn.
+  chooseLook(params.get('look'))
   if (params.has('areas')) {
     const { startAreas } = await import('./areas/startAreas.ts')
     await startAreas(stage, params, { headless, save: !headless, tellNoSave })

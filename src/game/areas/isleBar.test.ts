@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { landingZoo } from '../../core/areas/zoo.ts'
 import { playIsle } from '../../core/areas/play.ts'
 import { readIsle } from '../../core/areas/reading.ts'
-import { letterNow } from '../../core/areas/state.ts'
+import { letterNow, type Lost } from '../../core/areas/state.ts'
+import type { Letter } from '../bar/inbox.ts'
 import { SIGNS } from '../bar/look.ts'
 import { LETTER_FROM } from './areasWords.ts'
 import { tabsOf } from './areasUi.ts'
@@ -28,15 +29,28 @@ describe('what lies under a sign on the island', () => {
   })
 })
 
+const none = (): null => null
 describe('what stands in the island’s inbox', () => {
+  // On the page with a bar nobody saw the picture of one who got away: it was posted as a card, and a card is not a letter (found 2026-12-27).
+  it('has the picture of one who got away once somebody has seen it, as a letter that is new again', () => {
+    const lost: Lost = { key: 5, from: { area: 'landing', pen: 1 }, day: 3, due: 4, sent: null, tries: 0, seen: null, animal: { species: 'gallimimus', name: 'Robin' } }
+    const letter = (l: Lost): Letter => isleLetters({ ...isle, lost: [l] }, [], [], null, null, () => 'data:image/png;base64,AA').find((x) => x.key.startsWith('lost:'))!
+    const before = letter(lost), after = letter({ ...lost, seen: { at: 'lake', day: 4 } })
+    expect(before.whole ?? '').not.toContain('<img')
+    expect(after.whole).toContain('<img src="data:image/png;base64,AA"')
+    expect(after.key).not.toBe(before.key)
+    // Its answers still know whom they are about.
+    expect(after.key.split(':').slice(0, 2)).toEqual(['lost', '5'])
+  })
+
   it('has the letter that counts guests, and nobody’s offer while there is none', () => {
-    const ask = letterNow(isle), letters = isleLetters(isle, [['stone', null], ['asks', null], ['host', null]], [], null, null)
+    const ask = letterNow(isle), letters = isleLetters(isle, [['stone', null], ['asks', null], ['host', null]], [], null, null, none)
     expect(letters.filter((l) => l.key.startsWith('ask:')).map((l) => l.from)).toEqual(ask ? [LETTER_FROM[ask.id]] : [])
     expect(letters.filter((l) => ['stone', 'asks', 'host'].includes(l.key))).toEqual([])
   })
 
   it('has an offer with its answers, the one that puts it off among them', () => {
-    const [host] = isleLetters(isle, [['host', { kind: 'host', species: null, from: 'Hotel manager', says: 'Shall I?', yes: 'Please do', no: 'No', later: 'Later' }]], [], null, null).filter((l) => l.key === 'host')
+    const [host] = isleLetters(isle, [['host', { kind: 'host', species: null, from: 'Hotel manager', says: 'Shall I?', yes: 'Please do', no: 'No', later: 'Later' }]], [], null, null, none).filter((l) => l.key === 'host')
     expect(host!.answers!.map((a) => a.what)).toEqual(['yes', 'later', 'no'])
   })
 })

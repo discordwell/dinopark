@@ -1,7 +1,6 @@
 /**
- * The page with one bar at its foot (R442) in place of the strip, the purse, the post, the open list and the one who speaks. main.ts puts it here before a game opens; with
- * `?bar=0` in the address it does not, and the panels of before are there until the last of them has been replaced (FIT 2 of home/bar), and then deleted. The zoo and the
- * island ask for theirs by their overlay, and hand it the same things as those panels: HudView each frame, notes, lines.
+ * The page with one bar at its foot (R442): what the zoo and the island hand it, and what it does for them. Each asks for the page of its overlay (bar.ts barPage) and
+ * gives it HudView each frame, letters as they come, and lines.
  */
 import type { SoundCue } from '../../contract/view.ts'
 import type { Advisor } from '../builder/advisor.ts'
@@ -74,8 +73,8 @@ export interface BarPage {
   far(yes: boolean): void
   /** A card of the game's is open: the bar's own window goes. */
   card(open: boolean): void
+  /** The inbox, with this letter open. */
+  reads(letter: string): void
 }
 /** Half the height of the view, metres, up to which one is near (docs/design/13-the-park-builder.md). */
 export const NEAR_HALF = 130
-export const BAR: { of: ((overlay: HTMLElement) => BarPage) | null } = { of: null }
-export const barOf = (overlay: HTMLElement): BarPage | null => BAR.of?.(overlay) ?? null

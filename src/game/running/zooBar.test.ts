@@ -43,7 +43,7 @@ describe('what stands in the zoo’s inbox', () => {
 
 describe('what lies under a sign in the zoo', () => {
   it('is the zoo’s own list for the animals, and nothing for what is not there yet', () => {
-    const { park } = zoo(1), under = (sign: (typeof SIGNS)[number]) => zooPages(sign, park, [], false, {})
+    const { park } = zoo(1), under = (sign: (typeof SIGNS)[number]) => zooPages(sign, park, [], false, { evening: null, lastDay: null })
     expect(under('animals')).toEqual([{ id: 'animals', name: 'Animals', list: 'animals' }])
     for (const sign of ['houses', 'rides', 'garden', 'evenings'] as const) expect(under(sign)).toEqual([])
   })

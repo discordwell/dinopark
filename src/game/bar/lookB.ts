@@ -74,6 +74,7 @@ export const LOOK_B: Look = {
     letter: one('<g fill="currentColor"><path d="M2 7V6H30V7L16 17ZM1 10 16 21 31 10V26H1Z"/></g>'),
     pause: one('<g fill="currentColor"><path d="M8 6H14V26H8ZM19 6H25V26H19Z"/></g>'),
     speeds: [one('<g fill="currentColor"><path d="M9 5 26 16 9 27Z"/></g>'), one('<g fill="currentColor"><path d="M3 5 16 16 3 27ZM16 5 29 16 16 27Z"/></g>'), one('<g fill="currentColor"><path d="M0 5 10.6 16 0 27ZM10.6 5 21.2 16 10.6 27ZM21.2 5 32 16 21.2 27Z"/></g>')],
+    walk: one('<circle cx="18" cy="5" r="4" fill="#ff9d17" stroke="#103347" stroke-width="1.4"/><path fill="#103347" d="M13.5 10 20 9.4 22.6 15 27 17 25.8 20 20 17.6 19 15.6 17.8 19.8 22 24 23.4 30.6H19.6L18.4 26 14.2 22 12.2 26.2 7.4 30.8 5 28.4 9.4 24.2 12.6 13.6 10.4 15.2 9.2 19.4 6 18.6 7.8 13Z"/>'),
     menu: one('<g fill="currentColor"><path d="M3 5H29V9H3ZM3 14H29V18H3ZM3 23H29V27H3Z"/></g>'),
     shut: one('<g fill="currentColor"><path d="M7 4 16 13 25 4 28 7 19 16 28 25 25 28 16 19 7 28 4 25 13 16 4 7Z"/></g>'),
     // The shield says how it stands by what is on it: a tick, a mark, a mark on red.
