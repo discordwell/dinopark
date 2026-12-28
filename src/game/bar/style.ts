@@ -26,7 +26,7 @@ export const BAR_CSS = `
 .b-bar .way{width:9px;height:9px;flex:none}.b .way.up{color:var(--b-up)}.b .way.down{color:var(--b-down)}.b .on .way{color:inherit}
 .b .low{color:var(--b-down)}
 .b-news{flex:1;min-width:0;display:flex;align-items:center;padding:0 12px 0 16px;overflow:hidden}
-.b-news button{display:flex;align-items:center;gap:9px;min-width:0;max-width:100%;cursor:default;animation:b-says var(--b-comes)}.b-news.alarm button{animation:none}
+.b-news button{background:none;display:flex;align-items:center;gap:9px;min-width:0;max-width:100%;cursor:default;animation:b-says var(--b-comes)}.b-news.alarm button{animation:none}
 .b-news button.goes{cursor:pointer}.b-news button.goes:hover p{text-decoration:underline;text-underline-offset:3px}
 .b-news .face{flex:none;width:34px;height:34px;border-radius:50%;overflow:hidden;background:var(--b-face)}
 .b-news p{margin:0;line-height:17px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
