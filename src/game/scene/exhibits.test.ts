@@ -22,6 +22,13 @@ describe('art/exhibits at night (round eight step 4)', () => {
     expect(exhibit.scale).toBe(3)
   })
 
+  it('keeps the squares his glass goes through free of what stands in the pen, as by day (R438)', () => {
+    const rib = (x: number) => ({ at: { x, z: 84 }, right: { x: 0, z: 1 } }), own = { glass: [{ of: { pen: 3 }, ribs: [50, 53, 56, 59, 62, 65, 68, 71, 74, 77].map(rib) }] } as unknown as Parameters<typeof exhibitsAtNight>[2]
+    const variant = (o?: typeof own, more: EntityView[] = []): number => exhibitsAtNight([e('pen:3:ground', 'ground.pen', 84, 84), ...more], pens, o).find((x) => x.asset === 'ground.exhibit')!.variant!
+    expect(variant(own)).toBe(variant(undefined, [e('t:0', 'tunnel.glass', 60, 84), e('t:1', 'tunnel.glass', 76, 84)]))
+    expect(variant(own)).not.toBe(variant())
+  })
+
   it('puts each building on its service court in place of its walk square', () => {
     const night = exhibitsAtNight([e('pave:square:44', 'ground.path', 12 + 24 * 14, 12 + 24), e('pave:9', 'ground.path')], pens)
     expect(night.find((x) => x.key === 'pave:square:44:pad')).toMatchObject({ asset: 'ground.service-road', variant: 16 })

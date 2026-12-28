@@ -105,9 +105,12 @@ import { cableEntities, cableLamps, carriedEye, ownMoments } from './cableView.t
 import { isAtIt } from '../breach/dinner.ts'
 import { dinnerAbove, dinnerEye, dinnerMoments } from './dinnerView.ts'
 import { deckGateEntity, liftBelow, liftEntities, liftJolt, liftLamp, liftMoments, liftSees, skyLit, underEyes, underSeen } from './liftView.ts'
+import { seatOf } from '../breach/seat.ts'
+import { bigWatches, bitesSeen, footLamp, inTheTrainsLamps, lookedFor, ridesSeat, seatCamera, seatMoments, seatSees, seatSky, springsSeen } from './seatView.ts'
 import { rideEye, ridesOn } from './trolleyView.ts'
 import { glassGaps, panePose } from './glassNightView.ts'
 import { coasterEntities, coasterLamps, coasterMoments, heardFromHigh, lampsFromHigh, seesOver } from './trainView.ts'
+import { inTheTrainsRoom } from '../breach/coasters.ts'
 import { hearsFar } from '../breach/train.ts'
 import { pensOfPacks } from '../breach/animals/alongside.ts'
 import { jeepEntities, jeepEye, jeepLamps, jeepMoments, ridesIn } from './jeepView.ts'
@@ -605,7 +608,9 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   const named = level.way
   // R214: nor anything it lays for the look in the town gate's way (gateWay.ts), the paving and the forest's trees apart.
   const inGatesWay = (e: EntityView): boolean => named !== undefined && !e.asset.startsWith('ground.') && !e.key.startsWith('tree:') && entityReach(e).some((p) => inTheGatesWay(named, p))
-  out.push(...glassGaps(level, dressLevel(level, park)).filter((e) => !inGatesWay(e) && (named === undefined || !e.asset.startsWith('plant.') || e.key.startsWith('tree:') || e.key.startsWith('under:') || !hidesAName(named, e.asset, e.at, e.scale))))
+  // R438: nor what is thrown about there on his rails.
+  const onRails = (e: EntityView): boolean => e.key.startsWith('wreck:') && inTheTrainsRoom(level, e.at, 1, assetSpec(e.asset).size[1])
+  out.push(...glassGaps(level, dressLevel(level, park)).filter((e) => !inGatesWay(e) && !onRails(e) && (named === undefined || !e.asset.startsWith('plant.') || e.key.startsWith('tree:') || e.key.startsWith('under:') || !hidesAName(named, e.asset, e.at, e.scale))))
   // Where a pack feeds: its carcass, and at the lab's hatchery or an incident a keeper who did not get out.
   for (const p of level.packs) {
     if (p.behaviour !== 'feeding') continue
@@ -2041,7 +2046,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     if (a.gone !== undefined) continue
     const own = entityOf(level, b, a, seconds), over = heads.get(own.key), e = over === undefined ? own : { ...own, over }
     entities.push(e)
-    glints.push(...glintsOf(b, a, e))
+    const eyes = glintsOf(b, a, e)
+    // R438: the lamps of his train come back out of the eyes of whatever stands or runs before it.
+    glints.push(...(eyes.length === 0 && inTheTrainsLamps(b, a) ? eyesOf(e, 'look', b.player.at, 115) : eyes))
   }
 
   // 2026-12-23: the small ones that run across where nothing hunts near you (stirs.ts).
@@ -2053,6 +2060,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities.push(big)
     // Striking, it hunts you: its eyes are on you.
     if (hl.phase === 'striking') glints.push(...eyesOf(big, 'marked', b.player.at))
+    else if (bigWatches(b)) glints.push(...eyesOf(big, 'marked', b.player.at, 100))
   }
 
   // R108: nobody of the detail is drawn following you (the rules' party is empty, rule 139).
@@ -2366,8 +2374,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   if (b.rooms?.lids !== undefined && !belowRoom(level, b)) { entities.push(...lidEntities(level, b)); lamps.push(...lidLamps(level, b)) }
   if (level.tide !== undefined && !belowRoom(level, b)) entities.push(...tideEntities(level, b))
   if (b.coasters !== undefined && b.player.underground === null) {
+    if (seatOf(b) !== null) entities.splice(0, entities.length, ...lookedFor(level, b, bitesSeen(level, b, springsSeen(level, b, entities))))
     entities.push(...coasterEntities(level, b))
-    lamps.push(...coasterLamps(level, b))
+    const foot = footLamp(level, b)
+    lamps.push(...coasterLamps(level, b), ...(foot === null ? [] : [foot]))
   }
   // The houses' lamps hang in them, no post of their own; below ground none of them shows.
   if (level.houses !== undefined && !belowRoom(level, b)) {
@@ -2423,11 +2433,13 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // camera shakes for a hit you take, never for one a man takes for you.
   const hurt = hurtOf(b)
   const roofed = underRoof(level, b) || underTheCenter(level, act.park, b.player.at)
-  const breathing = townBreath(level, b), rides = ridesIn(b) ?? ridesOn(level, b)
+  // R438: in the front seat of his coaster his eye goes with the car, its nose and half its lean.
+  const seat = seatCamera(level, b, eye)
+  const breathing = townBreath(level, b), rides = seat !== null ? { ...ridesSeat(level, b)!, seat: seat.seat } : (ridesIn(b) ?? ridesOn(level, b))
   return {
     ...(rides === undefined ? {} : { rides }),
     ...(b.boarding === undefined ? {} : { boarding: { seconds: (b.tick - b.boarding) / TICK_HZ, of: HELI_BOARD.seconds } }),
-    camera: { at: eye, yaw: b.player.yaw, ...((roll) => (roll === 0 ? {} : { roll }))(headTips(b).roll), pitch: b.player.pitch + headTips(b).pitch - LANDS.pitch * landing(b) - SHOULDER.pitch * reeling(b) - Math.min(PEERS.pitch, Math.max(0, b.player.pitch + PEERS.pitch * 2)) * peers + (b.cables === undefined ? 0 : liftJolt(level, b)), fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null, ...(b.boarding === undefined ? {} : boardingEye(level, b)) },
+    camera: { at: eye, yaw: b.player.yaw, ...((roll) => (roll === 0 ? {} : { roll }))(headTips(b).roll), pitch: b.player.pitch + headTips(b).pitch - LANDS.pitch * landing(b) - SHOULDER.pitch * reeling(b) - Math.min(PEERS.pitch, Math.max(0, b.player.pitch + PEERS.pitch * 2)) * peers + (b.cables === undefined ? 0 : liftJolt(level, b)), fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null, ...(b.boarding === undefined ? {} : boardingEye(level, b)), ...(seat === null ? {} : { at: seat.at, yaw: seat.yaw, pitch: seat.pitch, roll: seat.roll }) },
     // Round nineteen (05 rule 3, art/stun): hurt, the hands and the rifle wear the kit's blood (HURT_HELD.variant).
     // Look round twenty-nine: the pistol's hands hurt are their own variant on from the pistol's (art/checkpoint: 4, hurt 6).
     entities: hurt.hurt ? entities.map((e) => (e.key === 'held:hands' || e.key === 'held:rifle' ? { ...e, variant: (e.variant === PISTOL_HELD.hands ? PISTOL_HELD.hands : 0) + HURT_HELD.variant } : e)) : entities,
@@ -2437,9 +2449,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     ...(!belowRoom(level, b) && (roofed || underGate(level, b) !== null) ? { roofed: true as const } : {}),
     hud,
     sounds: stillness(level, b, b.coasters === undefined ? sounds(events, b, level) : heardFromHigh(level, b, sounds(events, b, level))),
-    moments: [...truceMoments(b), ...(belowRoom(level, b) ? [] : lidMoments(level, b)), ...liftMoments(level, b, seconds), ...dinnerMoments(level, b, seconds), ...dearMoments(level, b), ...fieldMoments(level, b, seconds), ...homeMoments(level, b), ...unaskedMoments(level, b), ...pipeMoments(level, b), ...callMoments(level, b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b), ...feltMoments(level, b), ...tideMoments(level, b), ...passingMoments(level, b)],
-    ...((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null ? (airOf(level, b) > 0 ? { over: airOf(level, b) } : {}) : { over: Math.max(liftSees(level, b) ?? seesOver(level, b), airOf(level, b)) }),
-    ...((sky) => (sky > 0 ? { sky } : {}))(Math.max(b.cables === undefined ? 0 : skyLit(level, b), belowRoom(level, b) ? 0 : lidSky(b))),
+    moments: [...truceMoments(b), ...(belowRoom(level, b) ? [] : lidMoments(level, b)), ...liftMoments(level, b, seconds), ...dinnerMoments(level, b, seconds), ...seatMoments(level, b), ...dearMoments(level, b), ...fieldMoments(level, b, seconds),...homeMoments(level, b), ...unaskedMoments(level, b), ...pipeMoments(level, b), ...callMoments(level, b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b), ...feltMoments(level, b), ...tideMoments(level, b), ...passingMoments(level, b)],
+    ...((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null ? (airOf(level, b) > 0 ? { over: airOf(level, b) } : {}) : { over: seatSees(b, Math.max(liftSees(level, b) ?? seesOver(level, b), airOf(level, b))) }),
+    ...((sky) => (sky > 0 ? { sky } : {}))(Math.max(b.cables === undefined ? 0 : skyLit(level, b), b.coasters === undefined ? 0 : seatSky(b), belowRoom(level, b) ? 0 : lidSky(b))),
     ...((moon) => (moon === null || belowRoom(level, b) ? {} : { moon }))(moonNow(b)),
     ...(level.road?.town === undefined ? {} : { town: townViewOf(level, b)! }),
     ...(b.glass === undefined ? {} : { glass: b.glass }),
