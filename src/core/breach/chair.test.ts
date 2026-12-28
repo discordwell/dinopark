@@ -36,20 +36,21 @@ function high(of: Isle): BreachAct {
 const night = high(isle), line = night.level.own!.lines!.findIndex(isLift), c = night.level.own!.lines![line] as LiftLine, { lift } = c
 const chair = (a: BreachAct): ChairNight => a.breach.cables![line]!.chair!
 const yawTo = (a: Vec2, b: Vec2): number => Math.atan2(-(b.x - a.x), -(b.z - a.z)), turn = (from: number, to: number): number => Math.atan2(Math.sin(to - from), Math.cos(to - from))
-const noHunters = (a: BreachAct): BreachAct => ({ ...a, breach: { ...a.breach, actors: a.breach.actors.map((x) => (x.pack === null ? x : { ...x, mode: 'dead' as const })) } })
+/** Nobody about, the large one of a pen beside the dip neither: on some islands one lives there and comes under him (6 of 40, 2026-12-28), on others none. */
+const noHunters = (a: BreachAct): BreachAct => ({ ...a, breach: { ...a.breach, actors: a.breach.actors.map((x) => ({ ...x, mode: 'dead' as const })) } })
 
 /** In its cabin at the first station, as he steps in. */
 function aboard(a: BreachAct): BreachAct {
   const p = cabinNow(c, a.breach.cables![line]!, 0)
   return { ...a, breach: { ...a.breach, player: { ...a.breach.player, at: { x: p.x, z: p.z }, yaw: p.facing + Math.PI, pitch: 0, feet: p.y, inside: null, underground: null, up: { on: 'cabin', line, cabin: 0, at: { x: p.x, z: p.z, y: p.y }, facing: p.facing } } } }
 }
-/** At the bottom of the dip, hanging these many seconds already, a pair of the night's by it that has gone along under it. */
+/** At the bottom of the dip, hanging these many seconds already, a pair of the night's by it that has gone along under it, and nobody else about. */
 function hanging(a: BreachAct, more: Partial<ChairNight> = {}): BreachAct {
   const on = aboard(a), b = on.breach, n = { ...b.cables![line]!, run: lift.dips, chair: { ...b.cables![line]!.chair!, does: 'hangs' as const, wound: 0, since: (b.tick - 3 * TICK_HZ) as Tick, ...more } }, p = cabinNow(c, n, 0)
   const pack = b.prowl!.find((m) => b.actors.some((x) => x.pack === m.pack && x.mode !== 'dead') && night.level.prowl!.rounds.find((r) => r.pack === m.pack)?.pen === undefined)!.pack
   const by = { x: Math.cos(p.facing), z: -Math.sin(p.facing) }
   let k = 0
-  const actors = b.actors.map((x) => { if (x.pack !== pack) return x.pack === null ? x : { ...x, mode: 'dead' as const }; const at = add(p, scale(by, (k++ % 2 === 0 ? 1 : -1) * 5)); return { ...x, at, feet: groundAt(a.level, at) } })
+  const actors = b.actors.map((x) => { if (x.pack !== pack) return { ...x, mode: 'dead' as const }; const at = add(p, scale(by, (k++ % 2 === 0 ? 1 : -1) * 5)); return { ...x, at, feet: groundAt(a.level, at) } })
   const prowl = b.prowl!.map((m) => (m.pack === pack ? { ...m, knows: 'following' as const, since: b.tick, follows: { line, at: { x: p.x, z: p.z, y: p.y }, side: by, rank: 0 } } : m))
   return { ...on, breach: { ...b, actors, prowl, cables: b.cables!.map((m, i) => (i === line ? n : m)), player: { ...on.breach.player, at: { x: p.x, z: p.z }, feet: p.y, up: { on: 'cabin', line, cabin: 0, at: { x: p.x, z: p.z, y: p.y }, facing: p.facing } } } }
 }
@@ -178,6 +179,16 @@ describe("the high land's cable (R402)", () => {
     expect(went.did.map((d) => d.what)).toEqual(expect.arrayContaining(['lets', 'sky', 'hangs', 'tooth', 'lowers', 'lands']))
   }, 60_000)
 
+  // On this island the pen by the dip has a stegosaurus (2026-12-28): the ride by E alone with everything alive as it is laid.
+  it('takes him there with everything alive too: nothing strikes at him that has not growled three seconds before, and he is hurt once at the most', () => {
+    const went = goes(aboard(night), 220, (a) => (a.breach.rooms!.lift === true ? null : chair(a).does === 'stands' ? at(a, 'brake') : chair(a).does === 'hangs' ? at(a, 'crank') : {}))
+    expect(inTheRoom(night.level.rooms![0]!, went.act.breach.player.at)).toBe(true)
+    for (const [i, blow] of went.did.entries()) if (blow.what === 'draws') expect(blow.at - went.did.slice(0, i).findLast((d) => d.what === 'warns')!.at, 'seconds from its growl to its rearing').toBeGreaterThan(UNDER.warned - 0.01)
+    expect(went.did.filter((d) => d.what === 'knock').length).toBeLessThanOrEqual(went.did.filter((d) => d.what === 'draws').length)
+    expect(went.events.filter((e) => e.kind === 'hurt').length).toBeLessThanOrEqual(1)
+    expect(went.events.some((e) => e.kind === 'fell')).toBe(false)
+  }, 60_000)
+
   it('stands on the brake when he presses it, and goes on when he presses again', () => {
     const off = goes(noHunters(aboard(night)), 12, (a) => (chair(a).does === 'stands' ? at(a, 'brake') : {})).act
     expect(off.breach.cables![line]!.speed).toBeGreaterThan(1)
@@ -232,7 +243,8 @@ describe("the high land's cable (R402)", () => {
     goes(hanging(night), 12, (a) => {
       const grip = breachView(a, []).entities.find((e) => e.asset === 'line.claws'), p = a.breach.player
       if (grip !== undefined) seen.push(Math.abs(turn(p.yaw, yawTo(p.at, grip.at))))
-      return seen.length > 20 || chair(a).does === 'goes' ? null : at(a, 'crank')
+      // As the blow puts the cabin out of the dip its claws are on the edge still.
+      return seen.length > 20 || (chair(a).does === 'goes' && grip === undefined) ? null : at(a, 'crank')
     })
     expect(seen.length / TICK_HZ, 'seconds of its claws on the edge').toBeGreaterThan(0.4)
     expect(Math.max(...seen), 'radians from the middle of his look').toBeLessThan(0.7)

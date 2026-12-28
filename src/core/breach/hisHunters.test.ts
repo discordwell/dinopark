@@ -98,10 +98,12 @@ it('makes nobody up where he has too few (R431): those places are open, the pens
   expect(roadPairs({ ...his, here: [] }, [], 4).map((p) => p.who.map((h) => h!.name ?? h!.home))).toEqual([[3], ['Fennel'], ['Nettle'], []])
 })
 
+/** The name of the one the whole night is about: none the game gives (areas/site.ts `freeName`), or the island may have another of that name, as it had of "Basil" (2026-12-28: a raptor at the hatchery). */
+const HIS_OWN = 'Old Basil'
 /** An island of a scripted player with one crested one of his own on the landing, painted, and ninety raptors on each range that has a pack: enough for a whole night. */
 const owner = (): Isle => {
   const played = isleWith((i) => i.areas.some((a) => a.ranges.some((r) => r.pack))), isle: Isle = { ...played, areas: played.areas.map((x) => ({ ...x, ranges: x.ranges.map((r) => (r.pack ? { ...r, pack: { kind: 'velociraptor' as const, n: 90 } } : r)) })) }, a = areaOf(isle, 'landing')!, i = a.site.pens.findIndex((p) => p.species === 'velociraptor' || p.species === 'dilophosaurus'), at = i < 0 ? 0 : i
-  return withArea(isle, { ...a, site: { ...a.site, pens: a.site.pens.map((p, k) => (k === at ? { ...p, species: 'dilophosaurus' as const, name: 'Basil', coat: 'violet', fence: 'wire' as const } : p)) } })
+  return withArea(isle, { ...a, site: { ...a.site, pens: a.site.pens.map((p, k) => (k === at ? { ...p, species: 'dilophosaurus' as const, name: HIS_OWN, coat: 'violet', fence: 'wire' as const } : p)) } })
 }
 
 it('is so over a whole night, as it is laid, kept and opened again, and in the morning', () => {
@@ -128,7 +130,7 @@ it('is so over a whole night, as it is laid, kept and opened again, and in the m
   for (const [who, n] of met) if (!heads.has(who)) expect(n, who).toBe(1)
 
   // He wears by night what he wears by day, and nobody else does.
-  const his = first.breach.actors.filter((a) => whoIs(first.level, a)?.name === 'Basil'), { coats } = breachView(first, [])
+  const his = first.breach.actors.filter((a) => whoIs(first.level, a)?.name === HIS_OWN), { coats } = breachView(first, [])
   for (const a of his) expect(coats?.[`actor:${a.id}`]).toBe('violet')
   expect(Object.entries(coats ?? {}).filter(([k, c]) => k.startsWith('actor:') && c === 'violet')).toHaveLength(first.breach.actors.some((a) => (a.pen as number | null) !== null && coats?.[`actor:${a.id}`] === 'violet') ? 1 : his.length)
 
