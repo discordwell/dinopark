@@ -202,6 +202,9 @@ const CSS = `
 .ar .home .ic{width:24px;height:24px}
 .ar .home .dearer{max-width:128px;font-size:12px;line-height:1.2;color:#123849a6;padding-right:4px}
 .ar .home .where{max-width:150px;font:600 14px/1.2 system-ui,sans-serif;padding:0 8px 0 2px}
+/* On the page with a bar (bar/style.ts) this panel is gone but for the sign to walk, till the bar has one of its own. */
+.with-bar .ar .home:has([data-a="walk"]){display:flex!important}
+.with-bar .ar .home>:not([data-a="walk"],.where){display:none}
 .ar .home b{padding:0 8px 0 4px;font:700 17px Georgia,serif;white-space:nowrap}
 .ar .tools{top:62px;left:8px;width:214px;padding:7px;display:flex;flex-direction:column;gap:5px;max-height:calc(100% - 150px);overflow:auto;scrollbar-width:thin}
 /* What is chosen for the piece in hand stays in sight, as in the zoo: what the mason asks lay below the window's foot. */
