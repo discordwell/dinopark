@@ -177,7 +177,7 @@ const drawn = (since: number): number => (since >= INKED.drawSeconds ? 1 : Math.
 
 /** What the marks' picture hangs on: drawn again only when this changes. */
 export function marksKey(night: MapNightView): string {
-  return JSON.stringify([night.rings.map((r) => [r.kind, r.x, r.y, r.crossed, drawn(r.since).toFixed(2)]), night.points])
+  return JSON.stringify([night.rings.map((r) => [r.kind, r.x, r.y, r.crossed, drawn(r.since).toFixed(2)]), night.points, night.sighted])
 }
 
 /** Every lasting mark, on a white ground the sheet's size; `ctx`'s unit is the sheet's. Gives back where he has written names. */
@@ -246,8 +246,13 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
     ctx.fillText(r.name!, 0, 0)
     ctx.restore()
   })
-  // The stations that keep rounds, each noted in the first clear place beside its picture.
-  const kept = night.points ?? []
+  // R438: where they walked as he saw them from the head of his coaster: three claws, the large one's larger.
+  for (const s of night.sighted?.hunters ?? []) {
+    const [x, y] = at(s), long = s.large ? 11 : 7
+    for (const k of [-1, 0, 1]) pen(ctx, [[x + k * long * 0.42 + long * 0.22, y - long], [x + k * long * 0.42 - long * 0.04, y - long * 0.1], [x + k * long * 0.42 - long * 0.32, y + long * 0.8]], s.large ? 2.3 : 1.7)
+  }
+  // The stations that keep rounds, each noted in the first clear place beside its picture; and what he saw on the others' roofs from up there: rounds, a dressing, or that there is nothing in it any more.
+  const kept = [...(night.points ?? []).map((p) => ({ x: p.x, y: p.y, emptied: p.emptied, aid: false })), ...(night.sighted?.huts ?? []).flatMap((s) => (s.rounds ? [{ x: s.x, y: s.y, emptied: false, aid: false }] : []).concat(s.aid ? [{ x: s.x, y: s.y, emptied: false, aid: true }] : [], !s.rounds && !s.aid && night.points === null ? [{ x: s.x, y: s.y, emptied: true, aid: false }] : []))]
   const [w, h] = [17, 15]
   const noted = placeWords(
     kept.map((p, i): Wish => {
@@ -261,9 +266,16 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
   )
   kept.forEach((p, i) => {
     const box = noted.get(String(i))!.box
-    rounds(ctx, box.x + 0.5, box.y + box.h, p.emptied)
+    if (p.aid) dressing(ctx, box.x + box.w / 2, box.y + box.h / 2)
+    else rounds(ctx, box.x + 0.5, box.y + box.h, p.emptied)
   })
   return [...places.values()].map((p) => p.box)
+}
+
+/** R438: a hut with a dressing in its box: the cross on its roof. */
+function dressing(ctx: Ctx, x: number, y: number): void {
+  const [a, b] = [6.2, 2.2]
+  pen(ctx, [[x - b, y - a], [x + b, y - a], [x + b, y - b], [x + a, y - b], [x + a, y + b], [x + b, y + b], [x + b, y + a], [x - b, y + a], [x - b, y + b], [x - a, y + b], [x - a, y - b], [x - b, y - b], [x - b, y - a]], 1.4)
 }
 
 /** A station that keeps rounds, as he notes it: three of them stood in a row, their feet on `foot`; struck through once he has emptied it. */

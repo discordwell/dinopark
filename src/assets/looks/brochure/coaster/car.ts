@@ -18,7 +18,7 @@ function wheel(m: Cut, side: number, z: number, trim: string) {
     for (let i = 1; i < 5; i++) m.tri(color, hex(0, x, r), hex(i, x, r), hex(i + 1, x, r))
 }
 
-function bench(m: Cut, z: number, trim: string) {
+function bench(m: Cut, z: number, trim: string, barred: boolean) {
   const back = z - 0.24
   m.quad(cushion, [-1.25, 0.69, back], [1.25, 0.69, back], [1.21, 1.83, back - 0.16], [-1.21, 1.83, back - 0.16])
   m.quad(ink, [-1.25, 0.69, back - 0.2], [1.25, 0.69, back - 0.2], [1.21, 1.83, back - 0.36], [-1.21, 1.83, back - 0.36])
@@ -27,6 +27,7 @@ function bench(m: Cut, z: number, trim: string) {
     m.quad(trim, [a, 1.83, back - 0.16], [b, 1.83, back - 0.16], [b, 1.83, back - 0.36], [a, 1.83, back - 0.36])
     m.quad(cushion, [a, 0.98, back - 0.06], [b, 0.98, back - 0.06], [b, 0.98, z + 0.26], [a, 0.98, z + 0.26])
   }
+  if (!barred) return
   // The safety bar clips straight into the two sides.
   const bar = (x: number, h: number, d: number): V => [x, 1.57 + h, z + 0.34 + d]
   for (const [a, b, c, d, color] of [[-0.08, -0.08, 0.08, 0, chrome], [0.08, 0, -0.08, 0.08, paper], [-0.08, 0.08, -0.08, -0.08, ink]] as const)
@@ -46,9 +47,9 @@ function lid(m: Cut, ring: V[], color: string) {
 
 export const car: CoasterHand['car'] = (press, front, ink) => cut(press, front ? 'front' : 'behind', ink)
 /** The front car as he sees it who sits in it (R405): the same boat, its bow drawn down out of his sight of the rails, and nothing on it. */
-export const seat: CoasterHand['seat'] = (press, ink) => cut(press, 'seat', ink)
+export const seat: CoasterHand['seat'] = (press, ink, barless = false) => cut(press, 'seat', ink, barless)
 
-function cut(press: Press, as: 'front' | 'behind' | 'seat', { train, rails }: CoasterInks) {
+function cut(press: Press, as: 'front' | 'behind' | 'seat', { train, rails }: CoasterInks, barless = false) {
   const front = as === 'front', m = new Cut(press)
   const flash = train === paper ? ink : paper
   const star = rails === paper ? ink : paper
@@ -82,7 +83,7 @@ function cut(press: Press, as: 'front' | 'behind' | 'seat', { train, rails }: Co
   join(m, inside, floor, ink)
   lid(m, floor, tyre)
   lid(m, top.slice(2, -2), train)
-  for (const z of rows) bench(m, z, rails)
+  rows.forEach((z, k) => bench(m, z, rails, !(barless && k === 0)))
   for (const s of [-1, 1]) {
     for (const z of [-1.49, 1.49]) wheel(m, s, z, chrome)
     // Swept tips on the coach line, like the fins of a '59 convertible.

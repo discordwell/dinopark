@@ -116,6 +116,8 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
       }),
     ],
     points,
+    // R438: a hut whose rack he has asked the paper for already is noted there by that.
+    ...(night.sighted === undefined ? {} : { sighted: { hunters: night.sighted.hunters.map((h) => ({ x: h.at.x / m, y: h.at.z / m, large: h.large === true })), huts: night.sighted.huts.map((h) => ({ x: cellX(h.cell) + 0.5, y: cellY(h.cell) + 0.5, rounds: h.rounds && points === null, aid: h.aid })) } }),
     lesson,
     pressM,
     pointsAsked: night.pointsAsked === true,

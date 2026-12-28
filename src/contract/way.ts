@@ -198,6 +198,15 @@ export interface MapNight {
   readonly asksAgainAt?: Tick
   /** Seconds the map has been up since the checkpoint, in all (for the night's record, `op=played`). */
   readonly upSeconds: number
+  /** R438: what he saw of the area from the head of his own coaster. Absent: he has not ridden it here tonight. */
+  readonly sighted?: Sighted
+}
+
+/** R438 (src/core/breach/fromHigh.ts): where they walked as the sky lit up, world metres; and what was still in each hut in view. */
+export interface Sighted {
+  readonly at: Tick
+  readonly hunters: readonly { readonly at: Vec2; readonly large?: true }[]
+  readonly huts: readonly { readonly cell: SiteCell; readonly rounds: boolean; readonly aid: boolean }[]
 }
 
 // ---------------------------------------------------------------- the view (for look and actors)
@@ -257,6 +266,8 @@ export interface MapNightView {
    * rack), at its cell's middle; `emptied` once you have drawn its rack dry. Off until asked for.
    */
   readonly points: readonly { readonly kind: 'rack'; readonly x: number; readonly y: number; readonly emptied: boolean }[] | null
+  /** R438: what he saw from the head of his coaster, site cells. Absent: nothing. */
+  readonly sighted?: { readonly hunters: readonly { readonly x: number; readonly y: number; readonly large: boolean }[]; readonly huts: readonly { readonly x: number; readonly y: number; readonly rounds: boolean; readonly aid: boolean }[] }
   /** R342, on the journey: the second sheet, the island, with what he has put on it: the halls that have sounded struck out, the place he is in, and the way he has come. `on`: it is the one that comes up, for he is on a road. */
   readonly isle?: { readonly sheet: IslePaper; readonly done: readonly string[]; readonly came: readonly string[]; readonly on: boolean; /** On a road: its arms on the ground, and where his pen has him. */ readonly pen?: PenOnRoad }
   /** 08 section 2.5: the lesson's line and the margin's two drawings show on this raise (R206: never "Press M to bring up the map."). */
