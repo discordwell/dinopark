@@ -2,6 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
+import type { Seed } from '../../contract/ids.ts'
 import { playIsle } from '../areas/play.ts'
 import type { Isle } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
@@ -18,6 +19,7 @@ import { screenOf, viewOf, IDLE_UI } from '../view/screen.ts'
 import { breachScenery } from '../view/firstPersonView.ts'
 import { keeperNow } from './calm.ts'
 import { layVisit, visitFrom } from './lay.ts'
+import { lampsOfCalm } from './life.ts'
 import { visitScenery } from './notHere.ts'
 
 let isle: Isle, calm: BreachAct, hunted: BreachAct
@@ -100,6 +102,18 @@ describe('a calm night', () => {
       }
     }
     expect(tried).toBeGreaterThan(3)
+  })
+
+  // 2026-12-28: a resort had every window of three of its walls lit, and none of the others.
+  it('lights a window here and there in his hotels, and not all of a wall', () => {
+    let [lit, whole] = [0, 0]
+    for (let seed = 1; seed <= 40; seed++) {
+      const act = { ...calm, level: { ...calm.level, seed: seed as Seed, houses: { ...calm.level.houses! } } }, walls = new Map<string, number>()
+      for (const { key } of lampsOfCalm(act, [])) if (key.startsWith('lamp:visit:window:')) { const wall = key.slice(0, key.lastIndexOf(':')); walls.set(wall, (walls.get(wall) ?? 0) + 1) }
+      for (const n of walls.values()) { lit++; if (n >= 3) whole++ }
+    }
+    expect(lit).toBeGreaterThan(40)
+    expect(whole / lit).toBeLessThan(0.1)
   })
 
   it('shows a dry night with a moon and every lamp of his, a keeper on his round, and not a thing of the story', () => {

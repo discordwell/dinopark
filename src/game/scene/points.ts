@@ -82,7 +82,7 @@ export interface FarPoints {
 /**
  * The points over the printed frame. Each reads the scene's depth (`depth`) at its own centre: it
  * shows whole when nothing drawn stands in front of that centre, and not at all otherwise, so a
- * light is hidden by a trunk in front of it and never by its own lamp. R438: that depth is read by the planes of the
+ * light is hidden by a trunk in front of it and never by its own lamp; a kind that is `clear` is not asked. R438: that depth is read by the planes of the
  * frame it was drawn with (`clip`): from high up the far one lies farther out, and by the fixed one every lamp of the
  * land below counted as hidden by the ground it stands on (marks.ts had the same fault, R402).
  */
@@ -120,6 +120,7 @@ export function createFarPoints({ viewport, depth, clip }: Pick<NightPrint, 'vie
       const float blinks[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => k.blinkHz))});
       const float bigger[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => k.bigger))});
       const float eyes[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => (k.eye ? 1 : 0)))});
+      const float clears[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => ('clear' in k ? 1 : 0)))});
       const float skies[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => (k.sky ? 1 : 0)))});
       varying vec3 tint;
       varying float size;
@@ -136,7 +137,7 @@ export function createFarPoints({ viewport, depth, clip }: Pick<NightPrint, 'vie
         vec2 at = clip.xy / clip.w * .5 + .5;
         float z = texture2D(depth, at).r;
         float scene = near * far / (far - z * (far - near));
-        if (clip.w <= 0. || (z < 1. && scene < -view.z - ${f(F.pull)})) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
+        if (clip.w <= 0. || (clears[k] == 0. && z < 1. && scene < -view.z - ${f(F.pull)})) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
         clip.z = 0.;
         size = eyes[k] > 0. ? (d < ${f(EYES.nearMetres)} ? ${f(EYES.nearPixels)} : 1.) : (d < ${f(nearMetres)} ? ${f(nearSize)} : d < ${f(midMetres)} ? ${f(midSize)} : 1.) + bigger[k];
         // On whole frame pixels, so a point is a hard square of them.

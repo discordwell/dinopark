@@ -44,7 +44,8 @@ function windowsOf(level: BreachLevel): readonly LampView[] {
   return all
 }
 
-const share = (text: string): number => { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return ((h ^ (h >>> 13)) >>> 0) / 4294967296 }
+/** 0 to 1 by a name. Stirred at the end: names that differ in their last letter alone lay side by side, and all the windows of a wall were lit or none. */
+const share = (text: string): number => { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296 }
 
 /** His lamps as they burn there: every one on its post, of the houses' some; the red ones of the great night are out; and a coaster is dark till he has pulled its lever. */
 export function lampsOfCalm(act: BreachAct, lamps: readonly LampView[]): LampView[] {
