@@ -422,7 +422,6 @@ export const SAY = {
   dayCosts: 'What a day costs',
   crates: 'Guests come up the path at the front. Keepers come by the lane at the back.',
   firstBeds: (rooms: number): string => `They sleep where there are rooms, and only ${rooms} are let. Build a resort.`,
-  wild: 'That is every place on the island with something on it. The council will sell us the bare ground now: no barn, no net, no nurse. Whatever we like.',
   /** What was made for an animal in the zoo, as its crate is opened (R329): the first pen put up as it was, and the first statue that is in there with it. */
   itsPen: (name: string): string => `They put ${name}’s pen up the way you had it. No charge.`,
   itsStatue: (name: string): string => `${name}’s statue was in the crate too. It is in the Garden, and it costs nothing to stand it up.`,
@@ -443,7 +442,7 @@ export const SAY = {
     plate: PLATE.offer,
     garden: (name: string): string => `While we save: there is nothing to look at on the walk to ${name}. A bed of flowers is $30K.`,
   },
-  buy: 'We can afford the next piece of the island. Zoom out and have a look.',
+  buy: 'We can afford more land.',
   /** Who answers a siren in an area with no station of its own. */
   farOff: 'No station stands there: ours come by the road.',
   onTheSpot: (road: number): string => `Men on the spot. Now they come by the road, ${road} seconds`,
@@ -460,7 +459,6 @@ export const SAY = {
   },
   starved: (n: number, what: string): string => `${n} ${what} starved. They ate faster than the herd breeds.`,
   tooMany: (what: string, nights: number): string => (nights <= 0 ? `Too many ${what} for this herd: some starve tonight.` : `Too many ${what} for this herd: some starve in ${nights} nights.`),
-  dearer: (byM: number): string => `Once it is ours the others cost $${byM}M more.`,
   /** Over the purse, until they are paid: three players were in debt by them before they knew there were any (2026-12-22). */
   billsAt: (hour: number): string => `Bills at ${hour}:00`,
   /** Their own row, so that whoever wants money back finds it (R373); and on a station's card, what sends its men away. */

@@ -161,6 +161,9 @@ import { ARRIVAL, inTheWay, onlyThey, tellsMoney, tellsRooms } from './arrival.t
 import { createSeek } from './placeSeek.ts'
 import { isDone, type Sets } from '../../core/areas/setBy.ts'
 import { createLastSet } from './lastSet.ts'
+import { SEEN_BEFORE } from '../../core/data/squares.ts'
+import { shownTwice } from '../../core/areas/variety.ts'
+import { LAND } from './landWords.ts'
 import { LAND_CARD_PX, createLandTool, type LandTool } from './landTool.ts'
 import { createTownCard } from './ourTown.ts'
 import { createCrewWalk, type CrewWalk } from './crewWalk.ts'
@@ -856,7 +859,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const gives = asksItself ? null : givesAway(r.isle, a)
     if (isMuchGiven(gives, r.isle.cashM) && !no.ask(JSON.stringify(a), givesAsks(r.isle, a, gives))) { sound('ui.click', 0.6); return false }
     const stood = 'area' in a ? areaOf(r.isle, a.area as HeartId)?.site : undefined
+    const same = shownTwice(r.isle)
     if (!enterNow({ tick: r.tick, kind: 'act', act: a })) return false
+    if (!same && shownTwice(r.isle)) once('variety', null, LAND.variety, 7)
     const boxed = stood && 'area' in a && !(a.do === 'site' && a.action.type === 'decor' && a.action.crate !== 'dear') ? cratedBy(stood, areaOf(r.isle, a.area as HeartId)!.site) : null
     if (boxed) say(null, CRATED.did(boxed.names, boxed.n), 7)
     // As in the zoo: what was sold can be had back while the day lasts (D68).
@@ -1970,6 +1975,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         else if (row.own === 'pair') lines.push(`<span class="good">${after!.site.pens.some((q) => q.id !== fresh.pen.id && q.species === fresh.pen.species && isFamily(t.isle.bred, q.who, fresh.pen.who)) ? 'Two of one family' : 'One of a pair'}: they come to see the two of them</span>`)
         else if (row.breed && fresh.nth > 1) lines.push(`<span class="good">${esc(ONE_OF(row.breed).replace(/^./, (c) => c.toUpperCase()))}: it draws as a first</span>`)
         else if (fresh.nth > 1) lines.push(`<span class="dim">The ${fresh.nth === 2 ? 'second' : 'third'} here draws less</span>`)
+        if (row.seenIn > 0) lines.push(`<span class="dim">${esc(LAND.seen(row.seenIn, SEEN_BEFORE[Math.min(row.seenIn, SEEN_BEFORE.length - 1)]!))}</span>`)
         const rated = readIsle(r.isle).areas.find((q) => q.area.id === active)!.rating
         if (read.rating < rated && read.rating <= 3) lines.push(`<span class="bad">${SAY.lessSafe(rated, read.rating)}</span>`)
         else if (read.comfort < 0.8) lines.push(`<span class="bad">${Math.round((1 - read.comfort) * 100)}% keep away: safety here is ${read.rating} of 10</span>`)

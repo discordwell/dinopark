@@ -39,6 +39,8 @@ try {
     if (n === 0 && flags.includes('--open')) await shoot('land-open')
     await drag(squares)
     if (n === 0 && flags.includes('--open')) await shoot('land-drawn')
+    const lacks = await page.evaluate((use) => { const b = document.querySelector<HTMLButtonElement>(`.land-card [data-v="${use}"]`); return b === null ? 'no card' : b.disabled ? b.innerText.replace(/\s+/g, ' ') : null }, use!)
+    if (lacks !== null) { console.log(`NOT BOUGHT: ${buy}: ${lacks}`); await page.click('.land-card [data-l="x"]'); await step(8); continue }
     await page.click(`.land-card [data-v="${use}"]`)
     await step(1, 0.05)
     if (name) await page.fill('.land-card input', name)

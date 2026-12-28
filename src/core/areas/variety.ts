@@ -4,7 +4,7 @@
  */
 import { SEEN_BEFORE } from '../data/squares.ts'
 import { breedOf } from './bred.ts'
-import type { Area, Breed } from './state.ts'
+import type { Area, Breed, Isle } from './state.ts'
 import type { FbPen } from '../frontback/park.ts'
 
 /** What it counts as: its breed where that has a name, else its kind. */
@@ -29,5 +29,7 @@ export function seenBefore(areas: readonly Area[], breeds: readonly Breed[]): re
     return seen
   })
 }
+/** Whether two of his zones show the same kind. */
+export const shownTwice = (isle: Pick<Isle, 'areas' | 'bred'>): boolean => seenBefore(isle.areas, isle.bred.breeds).some((s) => s.size > 0)
 /** How much of it a kind still draws where so many zones show it already. */
 export const drawsStill = (seen: Seen, kind: string): number => SEEN_BEFORE[Math.min(seen.get(kind) ?? 0, SEEN_BEFORE.length - 1)]!
