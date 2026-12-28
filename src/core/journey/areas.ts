@@ -84,7 +84,7 @@ export function goalsOf(j: Journey): readonly Goal[] {
   return left.length === 0 ? ['town'] : left
 }
 
-/** Whether every area's hall has given the all-clear: the town's gate stands open. */
+/** Whether every area's sensor is torn out: the town's gate stands open. */
 export const allDone = (j: Journey): boolean => j.areas.every((a) => j.done.includes(a))
 
 /** How far the night has gone by the time he comes into the next area: 0 on the landing, then one more for each (R341). */

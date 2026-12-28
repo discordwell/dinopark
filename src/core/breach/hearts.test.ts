@@ -252,9 +252,9 @@ describe('a heart by night', () => {
       const reach = reachOf(level)
       expect(level.houses!.cartridges!.length, h).toBeGreaterThan(0)
       for (const c of level.houses!.cartridges!) expect(reach.reaches(c.at, 0.8), `${h} ${c.at.x},${c.at.z}`).toBe(true)
-      // On its floor, whatever that stands on, and a siren's in its room.
+      // On its floor, whatever that stands on, and a sensor's in its room.
       expect(lostRounds(night[h]!), h).toEqual([])
-      expect(level.loose!.some((r) => r.zone !== undefined), `${h}: some by a siren`).toBe(true)
+      expect(level.loose!.some((r) => r.zone !== undefined), `${h}: some by a terminal`).toBe(true)
     }
     for (const [h, act] of Object.entries(other)) expect(lostRounds(act!), `${h}, another island's`).toEqual([])
   }, 240_000)

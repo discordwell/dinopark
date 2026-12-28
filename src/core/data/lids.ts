@@ -16,7 +16,7 @@ export type LidSight =
   | 'warm'
   /** The pen's own has broken out: lightning stands over the fence it went through, and then it calls, from where it is by now. */
   | 'torn'
-  /** The night's last siren has sounded, and nobody comes: lightning over a pen's keepers' gate, drawn open. */
+  /** The last of the night's sensors is out, and nobody comes: lightning over a pen's keepers' gate, drawn open. */
   | 'open'
 
 export const LID_SIGHTS: readonly LidSight[] = ['nose', 'ball', 'crest', 'lamp', 'warm', 'torn', 'open']
@@ -32,7 +32,7 @@ export const LIDS = {
   round: { after: 2, aside: Array.from({ length: 20 }, (_, i) => (i % 2 === 0 ? 1 : -1) * (0.72 + 0.26 * Math.floor(i / 2))) },
   /** No longer than this, any of them. */
   most: 14,
-  /** Those in which something lives: none of them after the night's last siren. */
+  /** Those in which something lives: none of them after the last of the night's sensors. */
   lives: ['nose', 'crest'] as readonly LidSight[],
   nose: {
     /** Heard from there while it is not seen yet, and then comes on so fast; stands so far off, and so long; comes up to the lid; its nose is in the gap; and off it goes. */

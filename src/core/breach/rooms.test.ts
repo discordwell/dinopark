@@ -9,7 +9,8 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
 import type { PenHold, ZoneHatch } from '../../contract/room.ts'
 import { BINDING } from '../data/ownHands.ts'
-import { ALL_CLEAR, KEEPER_EARS, ROOM, ROOM_MOVES, ZONES } from '../data/room.ts'
+import { KEEPER_EARS, ROOM, ROOM_MOVES, ZONES } from '../data/room.ts'
+import { TERMINAL } from '../data/terminal.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -24,7 +25,9 @@ import { fromGateFrame } from './gateLeave.ts'
 import { waitsAt } from './rooms.ts'
 import { withWay } from './mapNight.ts'
 import { withOneNight } from './oneNight.ts'
-import { clearBelow, crankAt, tunnelLegs } from './roomPlace.ts'
+import { clearBelow, casingAt, tunnelLegs } from './roomPlace.ts'
+import { wrapAngle } from './player.ts'
+import { standsAt } from './terminal.ts'
 import { usableOf } from './usable.ts'
 import { zonesFor } from './zones.ts'
 
@@ -310,30 +313,53 @@ it('off a ladder you face along its tunnel; its rungs are behind you, and under 
   expect(usableOf(p.act.level, tick(p, { ...using(p), use: false }).act.breach)?.kind).toBe('ladder')
 })
 
-describe('the all-clear (R236)', () => {
+describe('the terminal of a zone\'s sensor (R236, R447)', () => {
   const { z, h } = find(compact, 'out')
   const room = rooms[z]!
-  it('wound whole it is signalled; let go it runs down; it calls from the mast, and the pens\' animals go to their hatches', () => {
-    let p = placed(night(compact), room.lever.at, h)
-    p = hold(p, ALL_CLEAR.seconds / 2, { use: true })
+  it('one press, and its wires come out by themselves; let go of they slide back; the horns bark from the mast at each pull, and the pens\' animals go to their hatches', () => {
+    let p = hold(press(placed(night(compact), room.lever.at, h)), 5)
+    expect(eventsOf(p, 'wires').map((e) => e.what).filter((w) => w !== 'feels')).toEqual(['in', 'gives'])
     const half = zoneOf(p, z).lever
-    p = hold(p, 2)
-    expect(zoneOf(p, z).lever).toBeCloseTo(half - 2 * ALL_CLEAR.fallsShare, 1)
-    p = hold(p, ALL_CLEAR.seconds, { use: true })
+    expect(half).toBeGreaterThan(TERMINAL.pulls[0]!)
+    // Pressed again, he lets go, and by that press nothing begins.
+    p = hold(p, 0.5, { use: true })
+    expect([p.act.breach.rooms!.arm, eventsOf(p, 'wires').at(-1)!.what]).toEqual([undefined, 'letsGo'])
+    expect(zoneOf(p, z).lever).toBeCloseTo(half - 0.5 * TERMINAL.slides, 0)
+    p = hold(press(hold(p, 3)), TERMINAL.seconds + 1.5)
     expect(zoneOf(p, z).thrownAt).toBeDefined()
     expect(p.act.breach.relaysOn[z]).toBe(true)
-    expect(eventsOf(p, 'allClear').map((e) => [e.done, e.needed])).toEqual([[1, rooms.length]])
+    expect(eventsOf(p, 'sensorOut').map((e) => [e.done, e.needed])).toEqual([[1, rooms.length]])
     expect(p.events.filter((e) => e.kind === 'noise' && e.noise.kind === 'relay').length).toBeGreaterThanOrEqual(3)
     for (const [k, x] of room.hatches.entries()) if (x.keeps !== undefined) expect(keepers(p, x).filter((a) => a.mode !== 'dead').every((a) => waitsAt(p.act.breach, a, { zone: z, hatch: k }))).toBe(true)
     expect(eventsOf(p, 'gateOpens')).toEqual([])
   })
+  it('a step back lets go of it as well, his gun is silent while his arm is behind it, and he stands still there', () => {
+    const p = hold(press(placed(night(compact), room.lever.at, h)), 2.5), at = p.act.breach.player.at
+    const shoots = tick(hold(p, 0.5, { fire: true }), IDLE_INPUT)
+    expect([shoots.act.breach.rounds, shoots.act.breach.rooms!.arm?.zone]).toEqual([p.act.breach.rounds, z])
+    expect(distance(hold(p, 0.5, { moveZ: 1 }).act.breach.player.at, at)).toBeLessThan(0.05)
+    expect(hold(p, 0.2, { moveZ: -1 }).act.breach.rooms!.arm).toBeUndefined()
+  })
+  // The owner, 2026-12-27: "I like the scene with the eggs where the character keeps glancing back over their shoulder."
+  it('his head goes round over his shoulder by itself, twice, and is on the glass as the last of it gives; a mouse that moves has it for itself', () => {
+    const off = (q: Played): number => Math.abs(wrapAngle(q.act.breach.player.yaw - room.lever.facing))
+    let p = press(placed(night(compact), room.lever.at, h)), turns = 0, was = false
+    for (let i = 0; i < 14 * TICK_HZ && zoneOf(p, z).thrownAt === undefined; i++) { p = tick(p, IDLE_INPUT); const back = off(p) > 1.9; if (back && !was) turns += 1; was = back }
+    expect([turns, zoneOf(p, z).thrownAt !== undefined, off(p) < 0.35]).toEqual([2, true, true])
+    // He looks to his left and stays there.
+    let q = hold(press(placed(night(compact), room.lever.at, h)), 1.2)
+    for (let i = 0; i < 10; i++) q = tick(q, { ...IDLE_INPUT, yawDelta: 0.1 })
+    const his = q.act.breach.player.yaw
+    expect(Math.abs(wrapAngle(hold(q, 1).act.breach.player.yaw - his))).toBeLessThan(1e-6)
+  })
   // Playtest day-3, 2026-12-26: he let go after six of the ten seconds, with the bolt drawn apart before him, took it for done, and stood at the shut gate a quarter of an hour later. Nothing had said a word.
-  it('let go of before it holds, he tells himself that it has to; and at a gate that is still shut, what holds it', () => {
-    let p = hold(placed(night(compact), room.lever.at, h), 6, { use: true })
-    expect(eventsOf(p, 'clearLetGo')).toHaveLength(0)
-    p = hold(p, 4)
-    expect(eventsOf(p, 'clearLetGo')).toHaveLength(1)
-    expect(eventsOf(p, 'allClear')).toEqual([])
+  it('let go of with the wires half out, he tells himself that they have to come out; and at a gate that is still shut, what holds it', () => {
+    const bids = (q: Played): number => eventsOf(q, 'wires').filter((e) => e.bids === true).length
+    let p = hold(press(placed(night(compact), room.lever.at, h)), 6)
+    expect(bids(p)).toBe(0)
+    p = hold(press(p), 4)
+    expect(bids(p)).toBe(1)
+    expect(eventsOf(p, 'sensorOut')).toEqual([])
     const b = p.act.breach, told: Played = { ...p, act: { ...p.act, breach: { ...b, mapNight: { ...b.mapNight!, lockdown: { tick: b.tick, at: 'airfield' } } } } }
     p = hold(placed(told, fromGateFrame(p.act.level.way!, 0, 1.5)), 30)
     expect(eventsOf(p, 'gateStill')).toHaveLength(1)
@@ -343,16 +369,16 @@ describe('the all-clear (R236)', () => {
     const base = nightWith('asleep'), { z, i, h } = find(base, 'asleep')
     const act: BreachAct = { ...base, level: { ...base.level, prowl: { ...base.level.prowl!, rounds: base.level.prowl!.rounds.map((r) => (r.pack === h.keeps!.pack ? { ...r, metres: 22 } : r)) } } }
     const room = act.level.rooms![z]!
-    let p = hold(placed(night(act), room.lever.at, h), ALL_CLEAR.seconds, { use: true })
+    let p = waitUntil(press(placed(night(act), room.lever.at, h)), (q) => zoneOf(q, z).thrownAt !== undefined, TERMINAL.seconds + 4)
     expect(zoneOf(p, z).thrownAt).toBeDefined()
     const left = new Map<number, number>()
-    for (let s = 1; s <= ALL_CLEAR.hatchSeconds[1] + 1; s++) {
+    for (let s = 1; s <= TERMINAL.hatchSeconds[1] + 1; s++) {
       p = hold(p, 1)
       for (const [k, x] of room.hatches.entries()) if (x.keeps !== undefined && !left.has(k) && !keepers(p, x).some((q) => waitsAt(p.act.breach, q, { zone: z, hatch: k }))) left.set(k, s)
     }
     const at = [...left.values()].sort((x, y) => x - y)
     expect(at.length).toBe(room.hatches.filter((x) => x.keeps !== undefined).length)
-    expect(at[0]).toBeGreaterThanOrEqual(ALL_CLEAR.hatchSeconds[0])
+    expect(at[0]).toBeGreaterThanOrEqual(TERMINAL.hatchSeconds[0])
     expect(at.slice(1).every((s, k) => s - at[k]! >= 3)).toBe(true)
     p = hold(p, 25)
     expect(keepers(p, h).every((q) => q.prowl?.does === 'sleeps')).toBe(true)
@@ -419,19 +445,20 @@ describe('the all-clear (R236)', () => {
       expect(usableOf(p.act.level, tick(p, { ...using(p), use: false }).act.breach)?.kind, `pen ${x.pen}`).toBe('ladder')
     }
   })
-  // Found playing it (2026-12-22): against the machine at its wheel's left, the wheel filling the frame, E did nothing.
-  it('is wound from either side of its wheel too', () => {
-    const wheel = crankAt(room)
+  // Found playing it (2026-12-22): against the siren's machine of then, at its wheel's left, E did nothing.
+  it('answers from either side of it too, and brings him before it', () => {
+    const wheel = casingAt(room)
     const right = forward(room.lever.facing - Math.PI / 2)
     for (const side of [-1.5, 1.5]) {
       const p = placed(night(compact), add(wheel, scale(right, side)), h)
-      expect(usableOf(p.act.level, tick(p, { ...using(p), use: false }).act.breach)?.kind, `${side} m`).toBe('crank')
+      expect(usableOf(p.act.level, tick(p, { ...using(p), use: false }).act.breach)?.kind, `${side} m`).toBe('terminal')
+      expect(distance(hold(press(p), 2.6).act.breach.player.at, standsAt(room)), `${side} m`).toBeLessThan(TERMINAL.stands.near)
     }
   })
   it('the last one opens the town\'s gate, and the night ends there', () => {
     let p = placed(night(compact, h), room.lever.at, h)
     p = { ...p, act: { ...p.act, breach: { ...p.act.breach, relaysOn: p.act.breach.relaysOn.map((_, i) => i !== z) } } }
-    p = hold(p, ALL_CLEAR.seconds + 0.2, { use: true })
+    p = waitUntil(press(p), (q) => zoneOf(q, z).thrownAt !== undefined, TERMINAL.seconds + 4)
     // R335: its bolts are drawn far off, it opens as you come to it, and you walk out over its line on your own feet.
     expect(eventsOf(p, 'gateUnlocks').length).toBe(1)
     expect(eventsOf(p, 'gateOpens')).toEqual([])
@@ -447,7 +474,7 @@ describe('the all-clear (R236)', () => {
 })
 
 describe('a lost night (R236; 09 rule 8)', () => {
-  it('begins again in the last room reached, with the rounds and men you came into it with and the all-clears signalled kept', () => {
+  it('begins again in the last room reached, with the rounds and men you came into it with and the sensors that are out still out', () => {
     const { z, h } = find(compact, 'out')
     const room = rooms[z]!
     let p = placed(night(compact), h.at, h)

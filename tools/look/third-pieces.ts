@@ -11,7 +11,7 @@ import bed from '../../src/assets/looks/brochure/assets/keeper.bed.ts'
 import ball from '../../src/assets/looks/brochure/assets/prop.ball.ts'
 import steam from '../../src/assets/looks/brochure/assets/prop.steam.ts'
 import { wiper } from '../../src/assets/looks/brochure/journey/wiper.ts'
-import { SCALE } from '../../src/core/data/sirens.ts'
+import { SCALE } from '../../src/core/data/silences.ts'
 
 const press = { night: true, stock: undefined } as unknown as Press
 const [dir = 'shots/third', only = 'scale,small,ball,steam,wiper,card,lantern'] = process.argv.slice(2), wants = new Set(only.split(','))

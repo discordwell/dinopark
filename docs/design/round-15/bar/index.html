@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two bars</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#22292c;color:#f1f1ec;font:16px/1.45 system-ui,sans-serif;padding:16px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;align-items:center}
+button{font:inherit;color:inherit;background:#39444a;border:0;padding:7px 13px;cursor:pointer}
+button.on{background:#f1f1ec;color:#22292c}
+.both{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:900px){.both{grid-template-columns:1fr}}
+h2{font-size:17px;margin-bottom:6px}
+h2 a{color:inherit;font-weight:400;margin-left:12px}
+.frame{position:relative;overflow:hidden;width:100%}
+iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
+p{max-width:75ch;margin-top:12px;color:#c4cccd}
+</style>
+<nav id="scenes"></nav>
+<nav id="sizes"></nav>
+<div class="both">
+  <section><h2>A, by Claude: the white margin of the picture<a target="_blank" data-who="claude">open large</a></h2><div class="frame"><iframe data-who="claude" title="A"></iframe></div></section>
+  <section><h2>B, by Astra: the control desk<a target="_blank" data-who="astra">open large</a></h2><div class="frame"><iframe data-who="astra" title="B"></iframe></div></section>
+</div>
+<p>Both are alive: press the signs, the money, the guests, the inbox; Escape shuts. The park behind them is a picture and stands still.</p>
+<script>
+const SCENES = { rest: 'At rest', tray: 'The tray', animal: 'An animal', money: 'The money', inbox: 'The inbox', island: 'The whole island', danger: 'An animal at its fence' }
+const SIZES = { '1280 by 800': [1280, 800], '1920 by 1080': [1920, 1080], '1100 by 700': [1100, 700] }
+let scene = location.hash.slice(1) || 'rest', size = '1280 by 800'
+const row = (id, all, now, set) => { const el = document.getElementById(id); el.replaceChildren(...all.map(([k, name]) => { const b = document.createElement('button'); b.textContent = name; b.className = k === now() ? 'on' : ''; b.onclick = () => { set(k); show() }; return b })) }
+function show() {
+  row('scenes', Object.entries(SCENES), () => scene, (k) => (scene = k))
+  row('sizes', Object.keys(SIZES).map((k) => [k, k]), () => size, (k) => (size = k))
+  const [w, h] = SIZES[size]
+  for (const f of document.querySelectorAll('iframe')) {
+    const src = `${f.dataset.who}/index.html?scene=${scene}`, wide = f.parentElement.clientWidth
+    f.style.width = `${w}px`; f.style.height = `${h}px`; f.style.transform = `scale(${wide / w})`
+    f.parentElement.style.height = `${(wide / w) * h}px`
+    const key = src + size
+    if (f.dataset.key !== key) { f.dataset.key = key; f.src = src; f.contentWindow.location.replace(new URL(src, location.href)) }
+  }
+  for (const a of document.querySelectorAll('a[data-who]')) a.href = `${a.dataset.who}/index.html?scene=${scene}`
+}
+addEventListener('resize', show)
+show()
+</script>
+</html>

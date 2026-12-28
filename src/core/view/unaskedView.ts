@@ -9,8 +9,8 @@ import { manNear } from '../breach/hits.ts'
 import { pipeIn } from '../breach/knocker.ts'
 import { ahead } from '../breach/unaskedAt.ts'
 import { depthUnder, zoneBelow } from '../breach/roomPlace.ts'
-import { heldFor } from '../breach/sirens.ts'
-import { STIRS } from '../data/sirens.ts'
+import { heldFor } from '../breach/silences.ts'
+import { STIRS } from '../data/silences.ts'
 import { grateDown } from './liftView.ts'
 import { CALL as C, KNOCKER as K, UNASKED as U } from '../data/unasked.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -125,8 +125,8 @@ const tooFar = (u: Unasked, b: BreachState): boolean => distance(u.at, b.player.
 
 /** What of it stands by itself: the hollow with its board, and who comes out of it. */
 /**
- * 584 (playtest far-11, 2026-12-27, of the young plated one between the benches: "it SLEPT THROUGH a hand siren at 12 m: that I do not believe"): as the siren of its hall stands, whoever lies there is up out of its sleep
- * and looks about for the note, and lies down again, as the one in the first hall's slings does (data/sirens.ts STIRS). Seconds since it is up; null: it lies. No harm in it.
+ * 584 (playtest far-11, 2026-12-27, of the young plated one between the benches: "it SLEPT THROUGH a hand siren at 12 m: that I do not believe"): as the terminal of its hall goes dumb, whoever lies there is up out of its sleep
+ * and looks about for what has stopped, and lies down again, as the one in the first hall's slings does (data/silences.ts STIRS). Seconds since it is up; null: it lies. No harm in it.
  */
 function wakened(b: BreachState, u: Unasked): number | null {
   const n = u.zone === undefined ? undefined : b.rooms?.zones[u.zone], note = n === undefined ? null : heldFor(n, b.tick)

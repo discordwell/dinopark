@@ -1,8 +1,8 @@
 /**
  * R354: one tick of the thing done by hand in an area's keepers' hall, and what it changes over his head. Held it goes on, let go it falls back, done it is done for the
- * night. None of it is needed to get out but the damper, which has the siren turning in the wind; each of the others does something for whoever has to come up again:
+ * night. None of it is needed to get out but the damper, for the rain runs down behind the terminal; each of the others does something for whoever has to come up again:
  *
- * - `lamp`: the young one is warm. What stands over the hatches of the hatchery goes, and its large ones come to no siren (rooms.ts `calledUp`).
+ * - `lamp`: the young one is warm. What stands over the hatches of the hatchery goes, and its large ones come to no bark of the horns (rooms.ts `calledUp`).
  * - `feed`: what is kept in the stables' pens goes to where it is fed, head down, and leaves the hatches.
  * - `hoist`: the hunters that walk the range come to what was sent up, over the hall, and are nowhere else.
  * - `beam`: the wings go up all at once, and what lay at the hatches with them.
