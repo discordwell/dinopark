@@ -1,0 +1,36 @@
+/**
+ * R434, 650 (playtest day-7, of the hall under the stables: "one trestle has no saddle, a girth hangs over it, scrapes in the straw lead away: somebody took that saddle in a hurry and rode. Nobody says a word of it ... Cared about: the rider
+ * and the beast he took (unknown)"): the beast is met once in the night, and is home in the morning.
+ */
+import { expect, it } from 'vitest'
+import { rodeHome, withDeeds } from '../areas/deeds.ts'
+import { saddlesOf } from '../areas/ride.ts'
+import { areaOf } from '../areas/state.ts'
+import { isleWith } from '../testing/isleWith.ts'
+import { startJourney } from './areas.ts'
+import { nightDeeds } from './deeds.ts'
+import { leftAs } from './gates.ts'
+import { layLeg, legAfter } from './legs.ts'
+
+it('one of his that the grooms can saddle is gone from its pen in the stables, stands on the road out of them with the saddle on, and is home in the morning', () => {
+  const isle = isleWith((i) => { const j = startJourney(i); return j.rode !== undefined && j.areas.includes('stables') })
+  const j = startJourney(isle), rode = j.rode!, stables = areaOf(isle, 'stables')!
+  expect(saddlesOf(stables).pens).toContain(rode.pen)
+  expect(stables.site.pens.find((p) => p.id === rode.pen)!.name).toBe(rode.name)
+  const seen = [...j.areas.filter((a) => a !== 'stables').slice(0, 1), 'stables' as const], there = { ...j, seen, done: seen.slice(0, 1), leg: { kind: 'area' as const, area: 'stables' as const, had: j.hunters! } }
+  const act = layLeg(isle, there), its = act.level.animals.find((a) => (a.pen as number) === rode.pen)!
+  expect(its.away).toBe(true)
+  expect(act.breach.actors.some((a) => (a.pen as number | null) === rode.pen)).toBe(false)
+  // Somebody rode it out by its gate: the morning has no fence of it to mend.
+  const left = leftAs(act, 'stables')
+  expect(left.broken).not.toContain(rode.pen)
+  const road = legAfter(isle, { ...there, done: seen, past: [left] }, 'road'), on = road.leg.kind === 'road' ? road.leg.road.field!.his : []
+  expect(on.filter((h) => h.saddled)).toEqual([{ ...rode }])
+  expect(layLeg(isle, road).level.road!.field!.his.some((h) => h.saddled && h.name === rode.name)).toBe(true)
+  // Only on that road; and the head groom has something to say of it only where he met it.
+  const next = legAfter(isle, { ...road, seen: [...seen, 'landing'], past: [left] }, 'road')
+  expect(next.leg.kind === 'road' && next.leg.road.field!.his.some((h) => h.saddled)).toBe(false)
+  const card = { fates: [], there: [] }, day = isle.day
+  expect(rodeHome(withDeeds(isle, nightDeeds(isle, road, card, day)))).toBeNull()
+  expect(rodeHome(withDeeds(isle, nightDeeds(isle, { ...road, rode: { ...rode, met: true } }, card, day)))).toEqual({ area: 'stables', pen: rode.pen, name: rode.name })
+}, 300_000)
