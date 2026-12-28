@@ -20,7 +20,7 @@ import { v3 } from '../view/parkPlan.ts'
 /** Of a house's lamps so many of a hundred burn; from so far, metres, to so far each is a point of light, where nothing stands between. */
 const WINDOWS = { lit: 34, from: 24, to: 118 } as const
 /** The lamps along a track: metres from one to the next and over the rails, how strong, and how fast they come on from the platform outward, metres a second; how far one sees them. */
-const TRACK = { every: 9, over: 1.15, power: 3.1, runs: 95, to: 125, /** What is left of the train's own lamps. */ bow: 0.45 } as const
+const TRACK = { every: 9, over: 1.15, power: 1.8, runs: 95, to: 125, /** What is left of the train's own lamps. */ bow: 0.25 } as const
 /** An owl calls about every so many seconds, from so far, so high. */
 const OWL = { every: 34, luck: 0.7, from: 22, to: 46, high: 9, volume: 0.8 } as const
 

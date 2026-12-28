@@ -91,9 +91,10 @@ By day, as built (R444, home/walk, 2026-12-27; the numbers are to start from):
 By night, as built (R444, home/walk, 2026-12-28):
 
 - Beside the sign he chooses the hour as he looks for the place: in park hours, at night, or at night with the hunters out. It gets dark as he falls, the guests have gone home, and **the great night's own engine takes over where he stands** (`src/core/visit`, `src/game/areas/nightVisit.ts`). The island stands still behind it and loses nothing.
-- **Calm:** everybody is in its pen, six in ten asleep; one that is awake turns its head after him. All his lamps burn, the cloud is a little open for the moon, and a keeper goes round with a lamp. Nothing of the great night's story is there: no rain, no thunder, no gate, no terminal, no gun. Nothing can hurt him, and at the edge of a sunk pen his foot is held.
+- **Calm:** everybody is in its pen, six in ten asleep; one that is awake turns its head after him. One that sleeps lifts its head as he goes by and lays it down again. A keeper goes round with a lamp and has a nod for him. The lamps on his walks burn, and here and there a window. It is dry, the crickets sing and an owl calls. Nothing of the great night's story is there: no rain, no thunder, no gate, no terminal, no gun. Nothing can hurt him, and at the edge of a sunk pen his foot is held.
+- Its light is its own (`src/game/horror/calm.ts`): a moon that lies evenly and cool on all the land, the far land going over into blue air, and nothing warm but what he has lit. It is his park as he keeps it: whole banners and panes, no trunk or wreck lying about, every pen standing.
 - **The hunters out:** the great night's first area as it would be laid there, with its numbers and six rounds, and none of its story. There is no measure of difficulty of its own. One of them has him, and he is over his plan again, with one line.
-- His rides go at night as they do in the great night: he pulls the lever himself. On the calm night no cabin stops between two towers.
+- His rides go at night as they do in the great night: he pulls the lever himself. On the calm night a coaster is dark till he pulls its lever; then its lamps come on along the track, from the platform outward. No cabin stops between two towers.
 
 ## Words
 

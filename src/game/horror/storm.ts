@@ -150,6 +150,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       ...(calm && !interior ? {
         fog: { near: CALM.fog.near, far: CALM.fog.far, at: 0.025, sharpness: 2.55, ...airAt(false, 0) },
         ambient: CALM.ambient, lambert: CALM.sky,
+        // Dry air has next to no halo round a lamp.
+        glow: { strength: CALM.glow, from: 6, by: 23 },
         wet: { strength: 0.56 * CALM.wet, exponent: 76 }, rain: { film: 0, held: 0, fill: 0.05 },
         mist: { height: lie + 0.53, sharpness: 1.35, strength: 0, from: 5, by: 16, pool: 0 },
         eye: carried({ power: EYE.power * CALM.eye, spread: EYE.spread, by: EYE.by }, 0, lantern.value),

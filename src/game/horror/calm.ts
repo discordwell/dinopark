@@ -9,10 +9,10 @@ import { SAYS } from '../../assets/looks/brochure/illumination.ts'
 /**
  * `high`: how high the moon stands, the sine and cosine of it; `moon`: how strong its light is; `sees`: how far he sees, by FirstPersonView.over; `ambient`, `sky`: the light that lies on everything, and
  * that from above; `fog`: metres between which what is drawn goes out; `away`: metres by which the air has two thirds of a thing; `eye`: what the light every eye carries is of the great night's; `wet`:
- * how much of the rain's shine is left. Colours as they are seen: `light`: the moon's; `low` and `over`: the air's where the land ends, and over him.
+ * how much of the rain's shine is left; `glow`: the halo round a lamp. Colours as they are seen: `light`: the moon's; `low` and `over`: the air's where the land ends, and over him.
  */
 export const CALM = {
-  high: { up: 0.6, along: 0.8 }, ambient: 0.045, sky: 0.12, fog: { near: 70, far: 126 }, away: 52, eye: 0.35, wet: 0.12,
+  high: { up: 0.6, along: 0.8 }, ambient: 0.045, sky: 0.12, fog: { near: 70, far: 126 }, away: 52, eye: 0.35, wet: 0.12, glow: 0.016,
   light: [0.205, 0.268, 0.33], low: [0.078, 0.13, 0.2], over: [0.016, 0.026, 0.054],
   ...((globalThis as { __calm?: object }).__calm ?? {}),
 }
