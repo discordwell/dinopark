@@ -24,7 +24,7 @@ import { EVENING, LAST_TRAIN, LOOKS_TO, MOUTH, eveningPace, finaleAt, isSeen, la
 
 let run: Run
 beforeAll(() => {
-  run = playRunning(5, 'careful', { days: 12, leaves: true, coasters: 'good', lines: 'good' }).run
+  run = playRunning(5, 'careful', { days: 12, leaves: true, coasters: 'good', lines: 'good', answers: 'closed' }).run
   while (run.move!.month < LAST_DAY.from) tickRun(run)
   run.park = { ...run.park, cashM: 200 }
   const { pens } = run.park
