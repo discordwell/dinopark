@@ -141,7 +141,9 @@ describe('with the hunters out', () => {
     const of = (a: BreachAct) => a.breach.actors.filter((x) => x.mode !== 'home').map((x) => x.kind).sort()
     expect(of(hunted).length).toBeGreaterThan(0)
     expect(of(hunted)).toEqual(of(first))
-    expect(hunted.level.packs).toEqual(first.level.packs)
+    // As many packs as strong, though one or another begins a few steps aside of something that stands there for the story alone.
+    const packs = (a: BreachAct) => a.level.packs.map((p) => [p.species, p.count, p.strength, p.behaviour])
+    expect(packs(hunted)).toEqual(packs(first))
     expect(hunted.breach.rounds).toBe(first.breach.rounds || 6)
     expect(hunted.breach.armed).toBe(true)
   })
@@ -156,7 +158,8 @@ describe('with the hunters out', () => {
 
 describe('where he goes down', () => {
   it('is where he stood by day, or the nearest place there is room', () => {
-    const at = gate(calm), free = visitFrom(calm, { ...at, yaw: 1.2 }).breach.player
+    // In the middle of a walk, where the keeper goes too.
+    const { at } = keeperNow(calm.level, 25)!, free =visitFrom(calm, { ...at, yaw: 1.2 }).breach.player
     expect(free.at).toEqual(at)
     expect(free.yaw).toBe(1.2)
     const wall = calm.level.geometry.colliders.flatMap((c) => (c.blocksMove && c.shape.kind === 'circle' && c.shape.radius > 0.6 && !('band' in c && c.band) ? [c.shape] : []))[0]!
