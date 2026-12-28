@@ -16,12 +16,13 @@ import { alongWay } from '../land/ground.ts'
 import { dayHouses, standsOf } from './night.ts'
 import type { Area } from './state.ts'
 
-/** What brought a thing onto the night's ground: the land itself, he, or the escape; `night`: none of these. */
+/** What brought a thing onto the night's ground: the land itself, he, or the escape (what an animal has done is its); `night`: none of these. */
 export type From = 'land' | 'his' | 'escape' | 'night'
 export interface Matched {
   readonly kind: string
   readonly at: Vec2
-  readonly how: 'same' | 'moved' | 'missing' | 'added'
+  /** `harmed`: an animal has been at it (land/place/harm.ts). */
+  readonly how: 'same' | 'moved' | 'missing' | 'added' | 'harmed'
   /** How far it was moved, metres. */
   readonly by?: number
   /** Of an added thing: what brought it. */
@@ -77,8 +78,8 @@ function nightOf(level: BreachLevel, park: ParkState): (Thing & { readonly from:
     ...(own?.pieces ?? []).map((p) => of('his', SCENERY[p.kind].place === 'works' ? 'roof' : `garden.${p.kind}`, { x: p.x, z: p.z })),
     ...[...clump.values()].map((at) => of('land', 'clump', at)),
     ...(land?.stands ?? []).flatMap((s) => (s.id.startsWith('grown:') ? [] : s.id.startsWith('tree:day:') ? [of('land', 'tree', s.at)] : s.id.startsWith('bed:') ? [of('his', 'prop.flowerbed', s.at)]
-      : s.id.startsWith('escape:') ? [of('escape', s.kind, s.at)] : land!.pits.some((p) => p.pen !== undefined && s.at.x > p.box.min.x && s.at.x < p.box.max.x && s.at.z > p.box.min.z && s.at.z < p.box.max.z) ? [of('land', `in a pen: ${s.kind}`, s.at)] : [of('night', s.kind, s.at)])),
-    ...(land?.things ?? []).map((t) => of(t.id.startsWith('escape:') ? 'escape' : 'his', t.asset, t.at)),
+      : s.id.startsWith('escape:') || s.id.startsWith('harm:') ? [of('escape', s.kind === 'place' ? s.place ?? 'place' : s.kind, s.at)] : land!.pits.some((p) => p.pen !== undefined && s.at.x > p.box.min.x && s.at.x < p.box.max.x && s.at.z > p.box.min.z && s.at.z < p.box.max.z) ? [of('land', `in a pen: ${s.kind}`, s.at)] : [of('night', s.kind, s.at)])),
+    ...(land?.things ?? []).map((t) => of(t.id.startsWith('escape:') || t.id.endsWith(':marks') ? 'escape' : 'his', t.asset, t.at)),
     ...(land?.lamps ?? []).filter((l) => l.own === undefined).map((l) => (l.bite === true ? of('night', 'lamp over the bite', l.at) : of('his', 'walk lamp', l.at))),
     ...(laid?.walk ?? []).filter((c) => lies('walk', centre(c)) || (laid!.lane.includes(c) && lies('road', centre(c)))).map((c) => of('his', 'walk', centre(c))),
     ...(laid?.lane ?? []).filter((c) => !laid!.walk.includes(c) && (lies('road', centre(c)) || lies('drive', centre(c)))).map((c) => of('his', 'lane', centre(c))),
@@ -109,7 +110,9 @@ export function matchesOf(area: Area, { level, park }: { readonly level: BreachL
     return near.d
   }
   for (const t of dayOf(area)) if (take(t, HOUSES.has(t.kind) ? NEAR.house : NEAR.same) === null) waits.push(t); else out.push({ ...t, how: 'same' })
-  for (const t of waits) { const by = take(t, NEAR.moved); out.push(by === null ? { ...t, how: 'missing' } : { ...t, how: 'moved', by }) }
+  // The trees that were torn out and lie across a walk.
+  let felled = (level.land?.harm ?? []).filter((h) => h.what === 'tree').length
+  for (const t of waits) if (t.kind === 'tree' && felled > 0) { felled--; out.push({ ...t, how: 'harmed' }) } else { const by = take(t, NEAR.moved); out.push(by === null ? { ...t, how: 'missing' } : { ...t, how: 'moved', by }) }
   for (const all of left.values()) for (const t of all) out.push({ kind: t.kind, at: t.at, how: 'added', from: t.from })
   return out
 }

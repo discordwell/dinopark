@@ -1,11 +1,12 @@
 import { Euler, Group, type Mesh, Matrix4, type Object3D, Quaternion, type Vector3 } from 'three'
 import type { OwnHands, Reach } from '../../../../contract/ownHands.ts'
-import { BINDING, LAMP, OWN_ROLL, tookFor } from '../../../../core/data/ownHands.ts'
+import { BINDING, LAMP, OWN_ROLL, PEN_OUT, tookFor } from '../../../../core/data/ownHands.ts'
 import { Cut, PI, random, tau, tile, type Press, type V } from '../ink.ts'
 import { GRIP, ROUND_SIZE, type Grip } from './grip.ts'
 import { blend, HAND, SKIN, type HandMesh, type HandPose } from './hand.ts'
 import { between, clamp, DOWN, frameOf, hangOpen, held, inChamber, leftAtCylinder, muzzleUp, mixed, palmed as palmedRounds, rodAt, ROUND, smooth, turnOf, v, type AtCylinder, type Hang, type Wrist } from './loading.ts'
 import { createRevolver, CYLINDER, HAMMER, MUZZLE, OPENS, ROD, SIGHT_LINE, TRIGGER } from './revolver.ts'
+import { atPaper, cutFolded, cutPen, penShare } from './pen.ts'
 import { createPieces, cutCarton, cutCase, cutRound, cutTreat } from './rounds.ts'
 import { createRifle, RIFLE } from './rifle.ts'
 import { COMES_TO_IT, FORE_HOLD, MAGAZINE_HOLD, wristOn } from './rifleHold.ts'
@@ -292,7 +293,8 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
   const fired = createPieces(press, 6, cutCase)
   const carton = createPieces(press, 1, cutCarton)
   const cake = createPieces(press, 1, cutTreat)
-  root.add(palmed.mesh, inFingers.mesh, fired.mesh, carton.mesh, cake.mesh)
+  const penned = createPieces(press, 1, cutPen), folded = createPieces(press, 1, cutFolded)
+  root.add(palmed.mesh, inFingers.mesh, fired.mesh, carton.mesh, cake.mesh, penned.mesh, folded.mesh)
   const wires = handful(press)
   root.add(wires)
   const lamps = [false, true].map((burns) => {
@@ -525,7 +527,7 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
       const underFore = (): Wrist => ({ at: inGun(FORE_HOLD.at.clone()), turn: gunTurn.clone().multiply(FORE_HOLD.turn), pose: FORE_HOLD.pose })
       let want: Wrist | null = null
       let near = 0.075, inHand: Pick<AtCylinder, 'shut' | 'fingers'> & { readonly n: number } | null = null
-      let palmful = 0, rolled = false, lamped = false
+      let palmful = 0, rolled = false, lamped = false, writes: ReturnType<typeof atPaper> | null = null
       if (winds !== null) {
         want = winds.roll
         near = 0.03
@@ -547,6 +549,12 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
         want = { at: LAMP_FOUND.at.clone().lerp(to.at, away), turn: LAMP_FOUND.turn.clone().slerp(to.turn, away), pose: HAND.fist }
         lamped = true
         near = 0.06
+      } else if (h.took?.what === 'pen' && h.took.seconds < PEN_OUT.seconds) {
+        // R445: out of his coat with the pen, to and fro over the folded map, and away.
+        writes = atPaper(h.took.seconds / PEN_OUT.seconds)
+        const k = penShare(h.took.seconds / PEN_OUT.seconds), { wrist } = writes
+        want = { at: DOWN.at.clone().lerp(wrist.at, k), turn: DOWN.turn.clone().slerp(wrist.turn, Math.min(1, 2 * k)), pose: wrist.pose }
+        near = 0.02
       } else if (h.took?.own === true && h.took.seconds < tookFor(h.took.what, true)) {
         // 430: into his coat, and up out of it with the dressing he carries, looked at, and back.
         const t = h.took.seconds / tookFor(h.took.what, true), show = held(v(-0.085, -0.17, -0.33), v(0.55, 0.42, -0.72), v(0.05, 0.92, 0.42), HAND.cup)
@@ -675,6 +683,9 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
         wrap.roll.visible = true
         hand.clone().multiply(new Matrix4().compose(v(0, 0.062, 0.045), new Quaternion().setFromEuler(new Euler(0, 0.15, 0.2)), v(1.5, 1.35, 1.35))).decompose(wrap.roll.position, wrap.roll.quaternion, wrap.roll.scale)
       }
+      // The pen goes with the hand, wherever it has got to.
+      penned.put(writes === null || !seen ? [] : [hand.clone().multiply(new Matrix4().compose(writes.wrist.at, writes.wrist.turn, v(1, 1, 1)).invert()).multiply(writes.pen)])
+      folded.put(writes === null || !seen ? [] : [writes.sheet])
       const inPalm = (i: number): Matrix4 => {
         const [x, y] = PALMED[i]!
         // Lying across the palm, their points toward the fingers, each a little askew.

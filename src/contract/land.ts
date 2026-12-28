@@ -166,7 +166,7 @@ export interface LandZone {
 /** One of the park's own pieces, as the day places it, put on the land: a kiosk, a bench, a sign, a jeep. */
 export interface LandThing {
   readonly id: string
-  readonly asset: 'prop.ices' | 'prop.parasol' | 'prop.bench' | 'prop.bin' | 'prop.sign.exhibit' | 'prop.sign.pip' | 'prop.flags' | 'prop.jeep' | 'prop.crate' | 'prop.carcass' | 'prop.balloons' | 'prop.left' | 'prop.escape' | 'prop.dropped'
+  readonly asset: 'prop.ices' | 'prop.parasol' | 'prop.bench' | 'prop.bin' | 'prop.sign.exhibit' | 'prop.sign.pip' | 'prop.flags' | 'prop.jeep' | 'prop.crate' | 'prop.carcass' | 'prop.balloons' | 'prop.left' | 'prop.escape' | 'prop.dropped' | 'prop.spoor'
   readonly at: Vec2
   /** Its facing, as an entity's (0 leaves its front at +Z). */
   readonly facing: number
@@ -188,6 +188,21 @@ export interface LandLamp {
   readonly bite?: true
 }
 
+/** R445: what an animal has done to something the paper prints whole (core/land/place/harm.ts). He strikes it out once he has any of `seen` before his eyes (core/breach/struck.ts): a cross on a path, from `a` to `b` over it; a jagged line along a pen's side, and its animal's name through. */
+export interface LandHarm {
+  readonly id: string
+  readonly what: 'bridge' | 'tree' | 'wire' | 'pen'
+  readonly seen: readonly Vec2[]
+  readonly a: Vec2
+  readonly b: Vec2
+  /** A `bridge`: the footbridge that lies in the cut. */
+  readonly deck?: LandCrossing
+  /** A `tree` or a `wire`: the stand that it is (`LandLevel.stands`). */
+  readonly stand?: string
+  /** A `pen`: whose side it is. */
+  readonly pen?: PenId
+}
+
 /** A place on the land worth a pause to whoever walks a round there (src/core/breach/animals/prowlRounds.ts): what it is, and the way one looks from it (as Actor.facing). */
 export interface LandStop {
   readonly at: Vec2
@@ -196,6 +211,8 @@ export interface LandStop {
 }
 
 export interface LandLevel {
+  /** What an animal has done here to what he built. Absent: nothing, as on a road and in a park made by hand. */
+  readonly harm?: readonly LandHarm[]
   /** The ground laid: everything outside it is the park as it was, and out of reach. */
   readonly bounds: Bounds
   /** The ground the held map's sheet shows: the zone, not the whole park. */

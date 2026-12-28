@@ -17,7 +17,7 @@ import { compiled } from '../../gfx/compiled.ts'
 import { MAP_FACE } from '../../core/data/look.ts'
 import { LESSON } from '../../core/data/mapNight.ts'
 import { AREA_SHAPE } from './areaSheet.ts'
-import { drawGuess, drawLesson, drawMarks, guessOf, guessReach, guessTakes, leaning, marksKey, type Guess } from './ink.ts'
+import { crossesOf, drawGuess, drawLesson, drawMarks, guessOf, guessReach, guessTakes, leaning, marksKey, type Guess } from './ink.ts'
 import { overlap } from './labels.ts'
 import { sizesOf } from './print.ts'
 import type { MadeSheet } from './sheets.ts'
@@ -443,7 +443,8 @@ export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, she
       return
     }
     const guess = guessOf(shape, map), printed = made.printed()
-    guessNow = guess && leaning(guess, printed.words.map((w) => w.box))
+    const reach = guess === null ? 0 : guessReach(guess), spares = guess === null ? [] : crossesOf(shape, night2).map(([x, y]) => [x - guess.x, y - guess.y] as const).filter(([x, y]) => Math.hypot(x, y) < reach)
+    guessNow = guess && leaning({ ...guess, ...(spares.length === 0 ? {} : { spares }) }, printed.words.map((w) => w.box))
     taught = night2.lesson ? (taught ?? guessNow) : null
     // Once its names are printed his own words keep clear of them.
     const key = `${marksKey(night2)}${taught === null ? '' : 'lesson'}${printed.words.length}`
@@ -463,7 +464,7 @@ export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, she
   /** The pen's guess where it stands now, drawn again when its shape has changed; none. */
   const penned = (g: Guess | null): void => {
     if (g === null) { u.uGuessAt!.value = [0, 0, 1, 0]; return }
-    const now = `${g.r.toFixed(1)},${g.facing.toFixed(2)},${g.half.toFixed(2)},${g.lean ?? 0},${g.says ?? ''}`
+    const now = `${g.r.toFixed(1)},${g.facing.toFixed(2)},${g.half.toFixed(2)},${g.lean ?? 0},${g.says ?? ''},${(g.spares ?? []).map((p) => p.map((v) => v.toFixed(1))).join(' ')}`
     if (now !== guessed) {
       guessed = now
       drawGuess(guess, guess.canvas.width, g)
