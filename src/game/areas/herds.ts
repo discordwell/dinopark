@@ -75,7 +75,7 @@ export interface Herds {
    */
   saddles(at: { readonly x: number; readonly z: number } | null, sees: (x: number, y: number, z: number) => boolean): void
   /** That one, while it waits or carries him: `eyes` over its middle and behind it, in its own metres; `ends`: it has come home. */
-  mount(): { readonly root: Object3D; readonly eyes: readonly [number, number]; readonly went: number; readonly ends: boolean } | null
+  mount(): { readonly root: Object3D; readonly eyes: readonly [number, number]; readonly long: number; readonly went: number; readonly ends: boolean } | null
   /** He gets on it, and off. */
   mounts(on: boolean): void
   /** A jeep with him in it is there: whoever is before it gets out of its way. Null: none is. Told before each `draw`. */
@@ -309,7 +309,7 @@ export function createHerds(parent: Object3D): Herds {
     },
     mount() {
       const r = his && riders.find((q) => q.pen === his!.pen)
-      return r && loop && his && loop.at.get(his.pen) !== null && loop.at.has(his.pen) ? { root: r.asset.root, eyes: r.eyes, went: his.s * M, ends: his.s >= loop.line.length - 1 } : null
+      return r && loop && his && loop.at.get(his.pen) !== null && loop.at.has(his.pen) ? { root: r.asset.root, eyes: r.eyes, long: r.is[2] * r.asset.root.scale.z, went: his.s * M, ends: his.s >= loop.line.length - 1 } : null
     },
     mounts(on) { if (his) his = { ...his, on, t: 0 } },
     makeWay(at) { parts = at },

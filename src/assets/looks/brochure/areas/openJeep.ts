@@ -36,7 +36,13 @@ export function openJeep(m: Cut): void {
   for (const x of [-0.62, -0.44, -0.26]) m.box(gold, x, 1.0, 0.515, 0.1, 0.1, 0.01)
   for (const s of [-1, 1]) m.beam(cream, [s * 0.92, 1.08, 0.68], [s * 0.88, 1.3, 0.62], 0.05)
   m.beam(cream, [-0.9, 1.3, 0.62], [0.9, 1.3, 0.62], 0.045)
-  m.at([0.44, 1.1, 0.36], 0, () => { m.lathe(ink, [[-0.015, 0.19, 0.19], [0, 0.21, 0.21], [0.015, 0.19, 0.19]], 12); m.post(gold, 0, 0.02, 0, 0.05, 0.03, 0.05, 6) }, 1, 0, -0.95)
+  m.beam(ink, [0.44, 0.96, 0.56], [0.44, 1.1, 0.36], 0.045)
+  m.at([0.44, 1.11, 0.35], 0, () => {
+    const at = (k: number): [number, number, number] => [0.19 * Math.cos((k * Math.PI) / 5), 0, 0.19 * Math.sin((k * Math.PI) / 5)]
+    for (let k = 0; k < 10; k++) m.beam(ink, at(k), at(k + 1), 0.032)
+    for (const k of [0, 5, 7.5]) m.beam(cream, [0, 0, 0], at(k), 0.028)
+    m.post(gold, 0, 0.01, 0, 0.04, 0.03, 0.04, 6)
+  }, 1, 0, -0.95)
   // Two seats before, a bench behind, and the bar over it.
   for (const s of [-1, 1]) { m.box(bench, s * 0.44, 0.78, -0.3, 0.52, 0.16, 0.5); m.box(back, s * 0.44, 1.04, -0.58, 0.52, 0.5, 0.1) }
   m.box(bench, 0, 0.78, -1.26, 1.6, 0.16, 0.48)

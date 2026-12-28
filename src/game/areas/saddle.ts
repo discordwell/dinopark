@@ -5,8 +5,8 @@ import { COMFORT } from '../../core/view/comfort.ts'
 import type { Herds } from './herds.ts'
 import type { Carries, Spot } from './perch.ts'
 
-/** Metres from its middle within which he gets on, and how far beside it he stands when he has got off. */
-const ON = 7, BESIDE = 2.4
+/** Metres from its body's length within which he gets on, and how far beside it he stands when he has got off. */
+const ON = 4, BESIDE = 2.4
 /** Metres of a step of its, how far his eyes rise and sway with one, and how fast his look follows its turning, shares a second. */
 const STEP = 2.2, SWAY = { up: 0.055, side: 0.05 }, FOLLOWS = 3
 
@@ -17,7 +17,10 @@ export interface SaddleHost {
 }
 export function saddleAt(host: SaddleHost, s: Stand): (() => Carries) | null {
   const m = host.saddle()?.mount()
-  if (!m || Math.hypot(m.root.position.x - s.x, m.root.position.z - s.z) > ON) return null
+  if (!m) return null
+  // How far he is from its body, from its nose to its tail.
+  const f = m.root.rotation.y, dx = s.x - m.root.position.x, dz = s.z - m.root.position.z, along = Math.max(-m.long / 2, Math.min(m.long / 2, dx * Math.sin(f) + dz * Math.cos(f)))
+  if (Math.hypot(dx - Math.sin(f) * along, dz - Math.cos(f) * along) > ON) return null
   return () => {
     const turns = m.root.quaternion.clone(), side = new Vector3()
     let clock = 0, stepped = Math.floor(m.went / STEP)

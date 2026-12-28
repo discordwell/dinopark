@@ -329,5 +329,7 @@ describe('what answers him', () => {
     expect(wave.slice(0, 10).filter(Boolean).length).toBeGreaterThan(5)
     expect(wave.slice(11).some(Boolean)).toBe(false)
     expect(createSeatAnswers().people([{ x: 2, z: 2, y: 9, facing: 0, clip: 'idle' }] as never, { x: 0, z: 0 })[0]).toMatchObject({ clip: 'idle' })
+    // Those who sit behind him in a jeep stay seated (they stood up in it: looked at, 2026-12-27).
+    expect(createSeatAnswers().people([1, 2, 3, 4].map((x) => ({ x, z: 2, y: 0.4, facing: 0, clip: 'sit', sits: true })) as never, { x: 0, z: 0 }).map((g: { clip?: string }) => g.clip)).toEqual(['sit', 'sit', 'sit', 'sit'])
   })
 })

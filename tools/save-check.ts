@@ -407,7 +407,7 @@ await driveBuild(3000, async (page, url) => {
     const at = isle.areas[0]!, rides = ridesOf(at.site)
     const goThere = async (big: IsleRun['isle']['big']): Promise<void> => {
       // Nothing has just got out, and nothing does for a while.
-      const run = startIsle({ ...isle, big, lastOver: isle.day * DAY_TICKS })
+      const run = startIsle({ ...isle, big, outs: Math.max(1, isle.outs), lastOver: isle.day * DAY_TICKS })
       await lay(stands({ at: 'island', isle: encodeIsle({ run }, Date.now()) }))
       all = await settingsToo()
       await goOn(/The island, day/)
