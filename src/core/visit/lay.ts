@@ -33,13 +33,14 @@ function layingFor(isle: Parameters<typeof startJourney>[0], area: HeartId, kind
   const { opens: _opens, chair: _chair, silence: _silence, finds: _finds, passing: _passing, his, ...how } = layingOf(isle, j)
   return { ...how, ...(kind === 'hunted' && his !== undefined ? { his } : {}) }
 }
-/** Whoever is out in the cut is in again. */
-const allIn = (level: BreachLevel): BreachLevel => { const { bigOne: _big, ...rest } = level; return { ...rest, packs: [], animals: level.animals.map(({ night: _night, ...a }) => ({ ...a, state: 'held' as const })) } }
+/** Nobody hunts, and whoever has a pen is in it: the night's laying has every hunter of a zone behind its hatch as good as out (breach/zones.ts). */
+const allIn = (level: BreachLevel): Pick<BreachLevel, 'packs' | 'animals'> => ({ packs: [], animals: level.animals.map((a) => { const { night: _night, ...stays } = a; return a.roams || a.away ? a : { ...stays, state: 'held' as const } }) })
+const calmed = (level: BreachLevel): BreachLevel => { const { bigOne: _big, ...rest } = level; return { ...rest, ...allIn(level) } }
 
 export function layVisit(isle: Parameters<typeof startJourney>[0] & Cuttable, area: HeartId, kind: VisitKind): BreachAct {
   const cut = cutArea(isle, area, kind === 'calm')
   if (cut === null) throw new Error(`there is no ${area} on this island`)
-  const { level } = cut.act, act: BreachAct = { ...cut.act, level: { ...(kind === 'calm' ? allIn(level) : level), detail: { injured: [], culled: [], inRoom: null, scattered: [] }, stations: level.stations.map((s) => ({ ...s, waiting: [] })) } }
+  const { level } = cut.act, act: BreachAct = { ...cut.act, level: { ...(kind === 'calm' ? calmed(level) : level), detail: { injured: [], culled: [], inRoom: null, scattered: [] }, stations: level.stations.map((s) => ({ ...s, waiting: [] })) } }
   const night = withOneNight(act, { built: cut.park, how: layingFor(isle, area, kind) }), { level: laid, breach } = night
   // Those of a range that nobody has named are nobody's in the cut.
   const own = areaOf(isle, area)!, herds = own.ranges.flatMap((r) => {
@@ -49,7 +50,7 @@ export function layVisit(isle: Parameters<typeof startJourney>[0] & Cuttable, ar
   const actors = kind === 'calm' ? calmActors(laid, night.park, herds) : breach.actors
   return {
     ...night, visit: kind,
-    level: { ...laid, geometry: { ...laid.geometry, colliders: laid.geometry.colliders.filter((c) => !notHere(kind, c.id)) }, ...(kind === 'calm' ? { packs: [], loose: [], prowl: { ...laid.prowl!, rounds: [], open: [] } } : {}) },
+    level: { ...laid, geometry: { ...laid.geometry, colliders: laid.geometry.colliders.filter((c) => !notHere(kind, c.id)) }, ...(kind === 'calm' ? { ...allIn(laid), loose: [], prowl: { ...laid.prowl!, rounds: [], open: [] } } : {}) },
     // On the calm night no cabin dies between two towers.
     breach: { ...breach, ...(kind === 'calm' && breach.cables ? { cables: breach.cables.map((n) => ({ ...n, died: true as const })) } : {}), opening: null, phase: 'crossing', armed: kind === 'hunted', rounds: kind === 'hunted' ? REVOLVER.chambers : 0, waiting: [], withYou: [], ...(kind === 'calm' ? { actors, attention: actors.map(() => IGNORING), prowl: [] } : {}) },
   }

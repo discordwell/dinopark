@@ -5,7 +5,6 @@ import type { BreachAct } from '../../contract/game.ts'
 import { playIsle } from '../areas/play.ts'
 import type { Isle } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
-import { inHisWay } from '../breach/tunnels.ts'
 import { PLAYER } from '../data/breach.ts'
 import { SITE, TICK_HZ } from '../data/scale.ts'
 import { advanceGame } from '../game.ts'
@@ -48,6 +47,10 @@ describe('a calm night', () => {
   it('has every animal in its own pen, and nobody out', () => {
     expect(calm.level.packs).toEqual([])
     expect(calm.level.bigOne).toBeUndefined()
+    // Nobody had got out when it was laid either: no fence of a pen lies broken, no wall of one has fallen in.
+    expect(calm.level.animals.filter((a) => a.state !== 'held' && a.roams !== true)).toEqual([])
+    expect(calm.level.land!.ramps.filter((r) => r.fallen)).toEqual([])
+    expect(hunted.level.land!.ramps.some((r) => r.fallen)).toBe(true)
     expect(calm.breach.actors.length).toBeGreaterThan(3)
     for (const a of calm.breach.actors) {
       expect(a.mode).toBe('home')
@@ -88,9 +91,10 @@ describe('a calm night', () => {
         const start = visitFrom(calm, { ...from, yaw: Math.atan2(-(mid.x - from.x), -(mid.z - from.z)) })
         if (cells.has(cellOf(calm, start.breach.player.at))) continue
         tried++
-        const { player } = goes(start, 7, { moveZ: 1 }).act.breach
-        // Where a ride of his goes through a pen in glass he may walk under it, as on the great night (R351).
-        expect(cells.has(cellOf(calm, player.at)) && (player.feet ?? 0) < -0.5 && !inHisWay(calm.level, player.at), `pen ${a.pen} from ${from.x},${from.z}`).toBe(false)
+        let at = start, fell = false
+        for (let s = 0; s < 14; s++) { at = goes(at, 0.5, { moveZ: 1 }).act; fell ||= at.breach.player.fell !== undefined }
+        const { player } = at.breach
+        expect(fell || (cells.has(cellOf(calm, player.at)) && (player.feet ?? 0) < -0.5), `pen ${a.pen} from ${from.x},${from.z}`).toBe(false)
       }
     }
     expect(tried).toBeGreaterThan(3)

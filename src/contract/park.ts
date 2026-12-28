@@ -245,6 +245,8 @@ export interface ParkState {
    * night, where the fence decides.
    */
   readonly penNights?: readonly { readonly pen: PenId; readonly state: 'held' | 'den' | 'out' }[]
+  /** R444: a calm night, visited: nobody has got out, and every fence stands. Never kept: a visit is in no save. */
+  readonly shut?: true
   /**
    * Round twenty, gameplay (07 rule 17, section 12: "the other two patrol between their pens and the jobs"): an island's
    * leaders after the first whose pens the night placed. Absent: none patrol.
