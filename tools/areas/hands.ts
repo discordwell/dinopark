@@ -406,7 +406,10 @@ await driveBuild(3000, async (page, url) => {
         if (!(await chosen(cells, sel))) { await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`); return says(false, `${id}: ${what}: no card with that button; the page shows ${(await words(CARD)).slice(0, 160)}`) }
         // Pressed again where something came between the question and its answer (a wish paid out in the woods), and the purse counted from the last press.
         let label = '', had = i.cashM
-        for (let k = 0; k < 4 && find(await area(id)) !== undefined; k++) { had = await money(); label = (await button(sel)) ?? label }
+        for (let k = 0; k < 4 && find(await area(id)) !== undefined; k++) {
+          if (!(await shows(sel))) { console.log(`      ${id}: ${what}: after "${label}" its card was gone; the page said: ${await words('.b-news p')}`); await shot(`gone-${kind}-${what.replace(/\W+/g, '-')}`); if (!(await chosen(cells, sel))) break }
+          had = await money(); label = (await button(sel)) ?? label
+        }
         const back = (await money()) - had, told = /([+−-]?)\s*\$([\d.]+)(M|K)/i.exec(label), sum = told ? Number(told[2]) * (told[3] === 'K' ? 0.001 : 1) * (told[1] === '+' || told[1] === '' ? 1 : -1) : null
         const gone = find(await area(id)) === undefined, right = sum === null || Math.abs(Math.abs(back) - Math.abs(sum)) < 0.11
         if (!gone || !right) await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`)
