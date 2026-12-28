@@ -113,8 +113,8 @@ export async function playGame(stage: Stage, start: RunDayStart): Promise<void> 
       if (went === true) return
       // This build can make nothing of it.
       games.putAside(last.n)
-      const next = games.last()?.stands.at ?? null
-      await (went === 'before squares' ? refusedIsle(next === 'night' ? 'island' : next) : refusedRun())
+      const other = games.last()?.stands.at ?? null
+      await (went === 'before squares' ? refusedIsle(other === 'night' ? 'island' : other) : refusedRun())
     }
     if (games.spoilt) await refusedRun()
   }
