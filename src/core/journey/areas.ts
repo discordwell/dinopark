@@ -60,7 +60,8 @@ export function areasOfTheNight(isle: Isle): readonly HeartId[] {
   const first = chairIn(isle)
   // A hall has two ways in at the least: a heart has a stall with a hatch of its own.
   const ways = (a: Area): number => a.site.pens.length + (heartOf(a).pieces.length > 0 ? 1 : 0)
-  const rest = isle.areas.filter((a) => a.id !== first && ways(a) >= 2)
+  // And a night wants ground to go round somebody on: a resort on one square has none.
+  const rest = isle.areas.filter((a) => a.id !== first && ways(a) >= 2 && a.squares?.length !== 1)
     .map((a) => ({ id: a.id, dear: caredFor(isle, a) }))
     .sort((a, b) => b.dear - a.dear || areaOrder(a.id) - areaOrder(b.id))
   return [first, ...rest.slice(0, JOURNEY.areas - 1).map((a) => a.id)]

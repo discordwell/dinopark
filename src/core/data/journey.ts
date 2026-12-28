@@ -121,6 +121,8 @@ export const ROAD_LIES = {
   beyond: { metres: 24, noFence: 16, trees: { every: 3.4, out: [4.6, 12] } },
   /** Two arms' ends are no nearer each other than this, round the middle (radians). */
   apart: 0.95,
+  /** And no arm goes farther round than this from straight on: beyond it lies the gate he comes out of. */
+  widest: 1.9,
   /** Its fork lies this far along the way from the gate he comes out of to the middle of the ground. */
   forkShare: 0.72,
   /** How far its bends go off the straight line, and one for every so many metres. */

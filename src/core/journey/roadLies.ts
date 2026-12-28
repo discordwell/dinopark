@@ -73,9 +73,13 @@ export function roadLies(spec: RoadSpec): Lies {
   const angle = (v: Vec2): number => { const a = exact.atan2(v.z, v.x) - exact.atan2(mean.z, mean.x); return exact.atan2(exact.sin(a), exact.cos(a)) }
   const order = ways.map((_, i) => i).sort((a, b) => angle(ways[a]!) - angle(ways[b]!) || a - b)
   const angles = order.map((i) => angle(ways[i]!))
-  for (let round = 0; round < 24; round++) for (let k = 0; k + 1 < angles.length; k++) {
-    const short = L.apart - (angles[k + 1]! - angles[k]!)
-    if (short > 0) { angles[k] = angles[k]! - short / 2; angles[k + 1] = angles[k + 1]! + short / 2 }
+  for (let round = 0; round < 24; round++) {
+    for (let k = 0; k + 1 < angles.length; k++) {
+      const short = L.apart - (angles[k + 1]! - angles[k]!)
+      if (short > 0) { angles[k] = angles[k]! - short / 2; angles[k + 1] = angles[k + 1]! + short / 2 }
+    }
+    // One that lies back the way he comes from goes off to the side: its gate stood in the wall of the one he comes out of, and nobody got through it (island 14, 2026-12-27).
+    for (let k = 0; k < angles.length; k++) angles[k] = Math.max(-L.widest, Math.min(L.widest, angles[k]!))
   }
   const start = gateAt(scale(mean, -1))
   const gates = spec.to.map((_, i) => gateAt(turned(mean, angles[order.indexOf(i)]!)))

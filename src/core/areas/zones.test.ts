@@ -1,6 +1,8 @@
 /** R449: a zone's id says its kind, its number and its place, so there may be two stables and three zoos, by day and by night. */
 import { describe, expect, it } from 'vitest'
-import type { RoadLevel } from '../../contract/journey.ts'
+import type { RoadLevel, RoadSpec } from '../../contract/journey.ts'
+import { distance } from '../geom/vec2.ts'
+import { roadLies } from '../journey/roadLies.ts'
 import { KIND } from '../frontback/park.ts'
 import { SQUARE_M, kindOf } from '../data/areas.ts'
 import { gateName } from '../data/journey.ts'
@@ -10,13 +12,13 @@ import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { areasOfTheNight, startJourney } from '../journey/areas.ts'
 import { layLeg, legAfter } from '../journey/legs.ts'
 import { isleSheetOf } from '../paper/isle.ts'
-import { manyBought, manyIds, manyOfAKind } from '../testing/manyOfAKind.ts'
+import { MANY_ISLES, manyBought, manyIds, manyOfAKind } from '../testing/manyOfAKind.ts'
 import { areaAct, landIsle } from './acts.ts'
 import { cutArea } from './night.ts'
 import { namesOver } from '../view/roadView.ts'
 import { startIsle } from './run.ts'
 import { readIsle } from './reading.ts'
-import { areaName, areaOf, waysOn, type Isle } from './state.ts'
+import { areaName, areaOf, waysOn, zonesOn, type Isle } from './state.ts'
 
 const isle = manyOfAKind(3, 12), ids = manyIds(isle), [stables, second, , oak] = ids
 
@@ -57,6 +59,21 @@ describe('an island with two stables and three zoos', () => {
     const road: RoadLevel = layLeg(isle, legAfter(isle, { ...startJourney(isle), done: ['landing'] }, 'road')).level.road!
     expect(() => skylineOf(small, { ...road, spec: { ...road.spec, from: 'landing' }, ends: road.ends.slice(0, 1), shut: [{ area: full.id, at: { x: 0, z: 0 }, yaw: 0, arm: 0, along: 0, off: 0, from: 1 }] })).not.toThrow()
   }, 120_000)
+
+  // Island 14 of the scripted nights, 2026-12-27: his stables lay north of the landing and the rest south, and the road's gate to them stood nineteen metres from the one he came out of, wall in wall.
+  it('has every road’s gates clear of one another, whichever zones a night goes through', () => {
+    let least = Infinity
+    for (const one of MANY_ISLES) {
+      const zones = zonesOn(one), names = zones.map((z) => z.id)
+      for (const from of names) for (const a of names) for (const b of names) for (const c of [null, ...names]) {
+        const to = [a, b, ...(c === null ? [] : [c])]
+        if (new Set([from, ...to]).size < 1 + to.length || a > b || (c !== null && b > c)) continue
+        const { ends } = roadLies({ seed: one.seed * 16 + 1, from, to, zones } as unknown as RoadSpec)
+        for (const [i, e] of ends.entries()) for (const f of ends.slice(i + 1)) least = Math.min(least, distance(e.at, f.at))
+      }
+    }
+    expect(least).toBeGreaterThan(60)
+  })
 
   it('has them all on the printed island, where they stand', () => {
     const sheet = isleSheetOf(startJourney(isle)), ways = waysOn(isle)
