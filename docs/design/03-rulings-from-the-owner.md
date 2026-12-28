@@ -46,6 +46,8 @@ It does not end a park that is doing well. It weighs on visitor numbers and wear
 
 **R455. It gets harder from hub to hub, and what he built serves him for a while.** A tram that joins all his hubs may carry him to the first few, "but then, oh no! the dinosaurs have smashed up the track!" He is to benefit from what he designed, and a little from knowing what is coming; he is not to be able to ride past the night. The means are the coordinating session's to choose ("use these or figure out your own defaults I'm not attached").
 
+**R456. How many hunters, and how active they are, come before any change to the map.** "We can adjust the number of dinosaurs on the map & how active they are while still providing a completely unaltered map" (his, 2026-12-28). So where a night has to be easier or harder, that is the first thing to turn; the map stays the park he built. They stay his own animals (R431): fewer or more of them are out, and nobody's strangers are added.
+
 ## The two halves
 
 **R31. Until the break the player has no body (Owner).** "As a person you don't really exist in the game world until breakout." "until the big break you never see your character in the world." Every first-person moment before the breach is removed: the demo walk into the pen, the pen inspections, the test ride (rules 5 and 42 of the mechanics), any view of the founder, any hands, any first-person camera.

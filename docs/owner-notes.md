@@ -522,3 +522,7 @@ Sent at about 01:24Z (the evening of the 27th where he is). He quotes a line of 
 Some minutes later:
 
 > we can hold off on this for now until we have a firm idea of "what a good vs. bad level looks like"
+
+And then:
+
+> we also have a lot of tools for difficulty--we can adjust the number of dinosaurs on the map & how active they are while still providing a completely unaltered map.
