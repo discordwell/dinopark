@@ -27,6 +27,7 @@ import { H, KIND, TURNS, W, cellOf, penEnds, sideOf, xOf, yOf, type Turn } from 
 import { SH, SW, middleOf, sxOf, syOf, type Placed } from '../../src/core/frontback/pieces.ts'
 import { createRng } from '../../src/core/rng.ts'
 import { MONTH_TICKS } from '../../src/core/running/clock.ts'
+import { stationCells } from '../../src/core/frontback/coasterAct.ts'
 import { goodCoaster } from '../../src/core/running/coasterBuilders.ts'
 import { goodLine } from '../../src/core/running/lineBuilders.ts'
 import { groundsOf } from '../../src/core/squares/ground.ts'
@@ -369,8 +370,8 @@ await driveBuild(3000, async (page, url) => {
         // The card of the last thing first: "is sold … Take it back" lies over the map until it is shut.
         await page.evaluate(() => { for (const b of document.querySelectorAll<HTMLElement>('[data-action="x"][aria-label="Close"], .ar [aria-label="Close"]')) if (b.getBoundingClientRect().width > 0) b.click() })
         await step(0.3)
-        await pan(cells[0]!)
-        for (const c of cells) { await click(id, c); await step(0.4); if (await shows(sel)) return true }
+        // Over each anew: a click that went by it may have taken the view elsewhere.
+        for (const c of cells) { await pan(c); await click(id, c); await step(0.4); if (await shows(sel)) return true }
         return false
       }
       const under = (corner: number, side: number): readonly number[] => { const all = Array.from({ length: side * side }, (_, k) => cellOf(xOf(corner) + (k % side), yOf(corner) + Math.floor(k / side))), mid = cellOf(xOf(corner) + (side >> 1), yOf(corner) + (side >> 1)); return [mid, ...all.filter((c) => c !== mid)] }
@@ -461,7 +462,7 @@ await driveBuild(3000, async (page, url) => {
         await goes('a mast taken down', (a) => { const m = full.sky!.masts.at(-1)!; return a.sky!.masts.includes(m) ? [m] : undefined }, '.ar [data-a="unmast"]')
       }
       await goes('a gondola sold', gone((a) => a.site.lines ?? [], full.site.lines?.at(-1), (l) => l.posts.filter((p) => p.what === 'station').flatMap((p) => under(p.what === 'station' ? p.corner : 0, 4))), '.run-ride [data-action="sell"]')
-      await goes('a coaster sold', gone((a) => a.site.coasters ?? [], full.site.coasters?.at(-1), (l) => under(l.station.corner, 4)), '.run-ride [data-action="sell"]')
+      await goes('a coaster sold', gone((a) => a.site.coasters ?? [], full.site.coasters?.at(-1), (l) => stationCells(l.station)), '.run-ride [data-action="sell"]')
       // Ground given back out of a range with the button down, and the whole of it taken down.
       const lot = full.ranges.at(-1)
       if (!lot) console.log(`      ${id}: ground of a range given back: there is no range`)
