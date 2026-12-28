@@ -60,6 +60,11 @@ export const STATES: Readonly<Record<string, Partial<OwnHands>>> = {
   ownrollup: { took: { seconds: 0.95, what: 'roll', rounds: 0, own: true } },
   ownroll: { took: { seconds: 1.7, what: 'roll', rounds: 0, own: true } },
   ownrollaway: { took: { seconds: 2.5, what: 'roll', rounds: 0, own: true } },
+  // R445: his pen, out by itself over the folded map.
+  penin: { took: { seconds: 0.15, what: 'pen', rounds: 0, own: true } },
+  pen: { took: { seconds: 0.55, what: 'pen', rounds: 0, own: true } },
+  penover: { took: { seconds: 0.8, what: 'pen', rounds: 0, own: true } },
+  penaway: { took: { seconds: 1.36, what: 'pen', rounds: 0, own: true } },
   hurt: { hurt: true },
   ...Object.fromEntries([0.12, 0.22, 0.33, 0.45, 0.58, 0.7, 0.8, 0.86, 0.94].map((t) => [`bind${Math.round(t * 100)}`, { drawn: 0, binding: t, bound: t > 0.84, hurt: t < 0.84 }])),
   boundhand: { bound: true, reach: { grip: 'take', at: at(-0.05, -0.3, -0.9), share: 1, done: null, strain: 0 } },

@@ -12,6 +12,7 @@
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { PrintedRoad, Goal } from './journey.ts'
+import type { LandHarm } from './land.ts'
 import type { IslePaper } from './paper.ts'
 import type { WayIn } from '../core/data/waysIn.ts'
 
@@ -154,6 +155,9 @@ export interface MapNight {
   /** R445 (journey/struckOut.ts): the roads off this one that he has struck out on the paper, by their places in RoadLevel.stubs; and the one he has before his eyes, since when. Absent: none. */
   readonly shutRoads?: readonly number[]
   readonly shutSince?: { readonly stub: number; readonly at: Tick }
+  /** R445: what an animal has done here that he has struck out on the area's sheet, by its id (`LandLevel.harm`), in the order he saw it; and what he has before his eyes and since when. Absent: nothing. */
+  readonly struck?: readonly { readonly id: string; readonly at: Tick }[]
+  readonly struckSince?: { readonly id: string; readonly at: Tick }
   /**
    * The first objective turned at each (R195, ruling B, MAP_LIE.seen): a wreck seen or the radio reached; the town's gate
    * seen or reached. The tick. Absent: not yet.
@@ -274,6 +278,8 @@ export interface MapNightView {
   readonly points: readonly { readonly kind: 'rack'; readonly x: number; readonly y: number; readonly emptied: boolean }[] | null
   /** R438: what he saw from the head of his coaster, site cells. Absent: nothing. */
   readonly sighted?: { readonly hunters: readonly { readonly x: number; readonly y: number; readonly large: boolean }[]; readonly huts: readonly { readonly x: number; readonly y: number; readonly rounds: boolean; readonly aid: boolean }[] }
+  /** R445: what he has struck out on this sheet (`MapNight.struck`), each since when, seconds: from `a` to `b`, site cells, over a path or along a pen's side; `name`: the pen's, whose animal is not in it. Absent: nothing. */
+  readonly struck?: readonly { readonly what: LandHarm['what']; readonly a: { readonly x: number; readonly y: number }; readonly b: { readonly x: number; readonly y: number }; readonly since: number; readonly name?: string }[]
   /** R342, on the journey: the second sheet, the island, with what he has put on it: the halls that have sounded struck out, the place he is in, and the way he has come. `on`: it is the one that comes up, for he is on a road. */
   readonly isle?: { readonly sheet: IslePaper; readonly done: readonly string[]; readonly came: readonly string[]; readonly on: boolean; /** R445: the roads he has struck out. Absent: none. */ readonly shutRoads?: readonly PrintedRoad[]; /** On a road: its arms on the ground, and where his pen has him. */ readonly pen?: PenOnRoad }
   /** 08 section 2.5: the lesson's line and the margin's two drawings show on this raise (R206: never "Press M to bring up the map."). */
