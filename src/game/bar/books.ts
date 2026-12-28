@@ -50,15 +50,15 @@ export function moneyHtml(cashM: number, all: readonly MoneyMonth[], picked: num
 }
 
 /** `ask`: how many are wanted, a line across the bars. */
-export function guestsHtml(all: readonly GuestMonth[], picked: number | null, ask: number | null, away: readonly Said[], says: readonly Said[], head: string, rows: string): string {
+export function guestsHtml(all: readonly GuestMonth[], picked: number | null, ask: number | null, says: readonly Said[], head: string, rows: string): string {
   const months = all.slice(-BACK), at = monthAt(months, picked), most = Math.max(20, ask ?? 0, ...months.map((m) => m.guests)) * 1.04, runs = at === months.at(-1)
   const told = (name: string, of: readonly Said[]): string => {
-    const top = [...of].filter((s) => s.n > 0).sort((a, b) => b.n - a.n).slice(0, 4)
+    const top = [...of].filter((s) => s.n > 0).sort((a, b) => b.n - a.n).slice(0, 2)
     return top.length ? `<div class="b-told"><h3>${name}</h3>${top.map((s) => `<p><span>${esc(s.what)}</span><b>${count(s.n)}</b></p>`).join('')}</div>` : ''
   }
   return head + (!at ? '' :
     `<div class="b-chart">${months.map((m) => `<button class="b-key${m === at ? ' on' : ''}" data-b="month:${m.n}" aria-label="${esc(`${monthNamed(m.n)}: ${count(m.guests)} guests`)}"><i class="of" style="height:${share(m.guests, most)}"></i><span>${letterOf(m.n)}</span></button>`).join('')}${ask === null ? '' : `<em style="bottom:calc(18px + (100% - 18px) * ${(ask / most).toFixed(4)})"><span>${count(ask)}</span></em>`}</div>` +
-    (runs ? '' : `<p class="b-month">${esc(monthNamed(at.n))} <b>${count(at.guests)}</b></p>`)) + rows + told('What keeps them away', away) + told('What they say', says)
+    (runs ? '' : `<p class="b-month">${esc(monthNamed(at.n))} <b>${count(at.guests)}</b></p>`)) + rows + told('What they say', says)
 }
 
 /** Whose letters say what somebody would have him do. */

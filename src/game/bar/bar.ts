@@ -16,6 +16,7 @@ import { KEPT } from '../front/next.ts'
 import { change, settings } from '../front/settings.ts'
 import { words } from '../front/words.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
+import { isStopped } from '../front/stopped.ts'
 import { SEALS, sealOf, type Hud, type HudHandlers, type HudView } from '../running/hud.ts'
 import { SURE, createTwice } from '../running/twice.ts'
 import { PAGES, goalsHtml, guestsHtml, moneyHtml, pagesHtml, type BookPage } from './books.ts'
@@ -23,6 +24,7 @@ import { createInbox, type Letter, type Lying } from './inbox.ts'
 import { SIGNS, look, lookCss, type Heard, type Sign } from './look.ts'
 import { count, readsOf, type Reads } from './reads.ts'
 import type { BarHandlers, BarPage, News, TrayPage } from './seam.ts'
+import { createOwnLine } from './ownLine.ts'
 import { BAR_CSS, NARROW, NEWS_WIDE } from './style.ts'
 
 const SIGN_NAME: Readonly<Record<Sign, string>> = { land: 'Land', animals: 'Animals', houses: 'Buildings', rides: 'Rides', garden: 'Garden', evenings: 'Evenings' }
@@ -136,7 +138,7 @@ function createPage(overlay: HTMLElement): BarPage {
   /** Of the island's voice, of what the assistant answers, of the one thing to do next: the first there is. */
   let voice: News | null = null, answer: { readonly text: string; readonly from: number; readonly till: number } | null = null, next: { readonly news: News; readonly since: number } | null = null
   let learns = true, alarmed: string | null = null
-  let own: { readonly text: string; readonly close: () => void } | null = null
+  const own = createOwnLine(), ownSeen = (): boolean => alarmed === null && !isStopped()
   const newsNow = (): News | null => ((view?.walk?.where ? { text: view.walk.where } : null) ?? voice ?? (answer && time >= answer.from && time < answer.till ? { text: answer.text, face: faces.neutral } : null) ?? (view?.came ? { text: `${view.came.m} ${view.came.for}` } : null) ?? (next && next.news.text !== '' && (learns || time < next.since + Math.max(STANDS, next.news.text.length / FB_VIEW.readCharsPerSecond)) ? next.news : null))
   /** The line that is up, and since when: a long one is read a page at a time. */
   let paged = { of: '', since: 0 }
@@ -150,9 +152,10 @@ function createPage(overlay: HTMLElement): BarPage {
     return cut.parts
   }
   const drawNews = (): void => {
-    const tells = alarmed === null ? own : null, n = tells ? null : newsNow(), says = alarmed ?? n?.text ?? ''
-    told.hidden = tells === null
-    if (tells) { set(told, `<span class="face">${faces.neutral}</span><p>${esc(tells.text)}</p>`); told.style.left = `${Math.max(8, news.offsetLeft)}px` }
+    // While there is one of the owner's to come nobody else speaks, though the game's name lies over it yet.
+    const his = own.text(), n = his === null ? newsNow() : null, says = alarmed ?? n?.text ?? ''
+    told.hidden = his === null || !ownSeen()
+    if (!told.hidden) { set(told, `<span class="face">${faces.neutral}</span><p>${esc(his!)}</p>`); told.style.left = `${Math.max(8, news.offsetLeft)}px` }
     news.classList.toggle('alarm', alarmed !== null)
     // Two rows of it, by the room there is: in the bar what the readings leave, in a narrow page the news lies on the bar and has its own.
     const parts = pagesHere(says, !alarmed && n?.face !== undefined), who = n?.who && !alarmed && parts.length === 1 && says.length + n.who.length < 60 ? n.who : null
@@ -240,7 +243,7 @@ function createPage(overlay: HTMLElement): BarPage {
     switch (b) {
       case 'inbox': return `${box.list().map(letterHtml).join('') || '<p>No letters.</p>'}${host?.books?.().length ? `<div class="acts">${host.books().map((k) => `<button class="b-act b-key" data-b="page-of:${k.id}">${esc(k.name)}${k.n ? ` ${k.n}` : ''}</button>`).join('')}</div>` : ''}`
       case 'money': return moneyHtml(v.cashM, v.money, month, (v.bills ?? []).map((x) => row(x.what, esc(BILL_NEXT.m(x.m)), r.low ? 'low' : '')).join(''), v.foot ? `<div class="rows">${v.foot}</div>` : '')
-      case 'guests': return guestsHtml(v.guests, month, v.ask?.ask ?? null, v.thoughts.away, v.thoughts.says,
+      case 'guests': return guestsHtml(v.guests, month, v.ask?.ask ?? null, v.thoughts,
         `<div class="figure">${r.guests}${r.goal ? ` <small>of ${r.goal.of} by ${r.goal.by}</small>` : ''}</div>${r.onLast === null ? '' : `<p class="${r.onLast > 0 ? 'up' : 'low'}">${way(r.guestsWay)} ${count(Math.abs(r.onLast))} on last month</p>`}${v.ask?.says ? `<p>${esc(v.ask.says)}</p>` : ''}`,
         `${r.weight ? `<p class="low">${esc(r.weight.says)}</p><span class="run weight">${weightHtml(r)}</span>` : v.why.text ? `<div class="acts">${act('why', v.why.text)}</div>` : ''}${r.rating === null ? '' : `${row('Rating, of 100', String(r.rating))}${v.raises ? `<p class="why">${esc(v.raises)}</p>` : ''}`}${r.comes ? row(r.comes.what, esc(r.comes.has)) : ''}${v.shut ? `<p class="low">${esc(v.shut)}</p>` : ''}`)
       case 'goals': return goalsHtml(v.letters, r.goal?.share ?? null, v.closing?.monthsLeft ?? null)
@@ -363,8 +366,8 @@ function createPage(overlay: HTMLElement): BarPage {
     down = null
     if (book || sign) { openBook(null); openSign(null) }
   }
-  // The first press goes on from what he said, and does besides what it does.
-  const heard = (): void => { if (own && !told.hidden) { own.close(); own = null } }
+  // A press goes on from what he said, and does besides what it does.
+  const heard = (e: Event): void => { if (!(e instanceof KeyboardEvent && (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.key === 'Shift')) && ownSeen()) own.press() }
   window.addEventListener('pointerdown', heard, { capture: true })
   window.addEventListener('keydown', heard, { capture: true })
   window.addEventListener('pointerdown', onDown, { capture: true })
@@ -418,6 +421,7 @@ function createPage(overlay: HTMLElement): BarPage {
     right: [right],
     frame(v, seconds) {
       time += seconds
+      own.frame(seconds, ownSeen())
       view = v
       box.stands([...closingLetter(v), ...v.letters], v.day)
       if (box.came() > 0) play('letter')
@@ -461,9 +465,9 @@ function createPage(overlay: HTMLElement): BarPage {
   }
 
   const news_: Advisor = {
-    instruct(line: AdvisorLine & { readonly go?: (() => void) | null; readonly close?: () => void }, act_) {
-      own = line.close && line.text ? { text: line.text, close: line.close } : null
-      if (own) return
+    instruct(line: AdvisorLine & { readonly go?: (() => void) | null; readonly close?: () => void; readonly waits?: boolean }, act_) {
+      own.tell(line.close && line.text ? { text: line.text, waits: line.waits === true, close: line.close } : null)
+      if (own.text() !== null) return
       const go = act_ ?? line.go ?? undefined, was = next?.news.text === line.text
       next = { news: { text: line.text, face: faces.neutral, ...(go ? { go } : {}) }, since: was ? next!.since : time }
     },

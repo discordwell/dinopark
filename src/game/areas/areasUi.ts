@@ -56,6 +56,7 @@ import { clearOf } from './clearOf.ts'
 import { createStillLists } from './stillList.ts'
 import { headsOf } from './isleView.ts'
 import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab, type YoungUse } from './broodUi.ts'
+import { WISH_SAYS } from './breedWords.ts'
 import { SAY_BROOD, when } from './broodWords.ts'
 import { folkHtml } from '../running/folkCard.ts'
 import type { Folk } from '../../core/data/folk.ts'
@@ -150,8 +151,10 @@ export interface UiModel {
   readonly watching: number | null
   /** What an animal for sale or in its crate shows, in a line; and what one was born with, for its card (breedGame.ts). */
   readonly shows: (species: SpeciesId, genes: Genes) => string
-  /** The animal he wants, for his breeding zone's sign on the island's map (breedUi.ts wishSignHtml). */
+  /** The animal he breeds toward, for his breeding zone's sign on the island's map (breedUi.ts wishSignHtml). */
   readonly wishSign: () => string
+  /** What he breeds toward, and the way to choose it (breedUi.ts goalHtml). */
+  readonly goal: () => string
   /** Until when the animals for sale are those, and what is said under one of them in hand (breedGame.ts). */
   readonly saleTill: () => string
   readonly saleFoot: (species: SpeciesId) => string
@@ -518,7 +521,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     } else if (m.tab === 'garden') {
       if (m.garden) body = `<div class="gd">${shelfTiles(m.garden)}</div>${m.garden.under ? `<div class="beneath">${m.garden.under}</div>` : ''}`
     } else if (m.tab === 'young') {
-      if (a.brood) body = youngTab(a, m.young, youngSlots(a))
+      if (a.brood) body = youngTab(a, m.young, youngSlots(a), m.goal())
     } else {
       body = tile({ kind: 'loop' }, LOOP, a.ride ? 'Draw it again' : 'Draw a loop', null, m)
       if (a.ride) body += rideRows(a)
@@ -729,10 +732,10 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       } else if (i.kind === 'empty') {
         const g = emptyOf(a.area.site, i.id)
         if (g) { place(g.empty.pen.corner, sideOf(g.empty.pen)); html = emptyCard(m.isle, a.area.id, g, x, twice.asks) }
-      } else if (i.kind === 'nursery' && a.area.nursery) {
+      } else if (i.kind === 'nursery' && a.brood) {
         const n = a.area.nursery, empty = !a.area.brood!.clutches.length && !a.area.brood!.young.length
-        place(n.corner, NURSERY.side)
-        html = `<div class="h"><div class="ic">${EGG}</div><b>Nursery</b>${x}</div><div>${esc(SAY_BROOD.about)}</div><div class="r">${justSetRow(m, n.id) ?? `<button data-a="moveNursery" data-id="${n.id}">Move $1M</button><button data-a="pullDown" data-id="${n.id}" ${empty ? '' : cannot(isleNo(m.isle, { do: 'pullDown', area: a.area.id, resort: n.id }, { code: 'lived-in' }))}>Pull down +$${(NURSERY.priceM * NURSERY.back).toFixed(1)}M</button>`}</div>`
+        place(n ? n.corner : 7 * 30 + 15, NURSERY.side)
+        html = `<div class="h"><div class="ic">${EGG}</div><b>Nursery</b>${x}</div><div>${esc(SAY_BROOD.about(a.brood.holds.nests, a.brood.holds.room))}</div><div class="dim">${WISH_SAYS.toward}</div>${m.goal()}${!n ? '' : `<div class="r">${justSetRow(m, n.id) ?? `<button data-a="moveNursery" data-id="${n.id}">Move $1M</button><button data-a="pullDown" data-id="${n.id}" ${empty ? '' : cannot(isleNo(m.isle, { do: 'pullDown', area: a.area.id, resort: n.id }, { code: 'lived-in' }))}>Pull down +$${(NURSERY.priceM * NURSERY.back).toFixed(1)}M</button>`}</div>`}`
       } else if (i.kind === 'resort') {
         const r = a.resorts.find((q) => q.resort.id === i.id)
         if (r) {

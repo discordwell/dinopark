@@ -12,7 +12,7 @@ import { COPIES, DRAWN, TRAITS, copiesOf, givesOf, lacksOf, ofItsKind, shown, wi
 import type { Asked } from '../../core/data/breeding.ts'
 import { sentM, type AreaAct } from '../../core/areas/acts.ts'
 import { breedOf, breedToName, forSale, generationOf, kinOf, ownedOf, staysFor, type Owned } from '../../core/areas/bred.ts'
-import { daysLeft, hopeOf, nextStep, towards, type Step } from '../../core/areas/goal.ts'
+import { daysLeft, hopeOf, mayChoose, nextStep, towards, type Step } from '../../core/areas/goal.ts'
 import { isHis } from '../../core/areas/dear.ts'
 import { mayPair, restsNow, watcherOf, yardFull, type PairReading } from '../../core/areas/hatchery.ts'
 import { hasLab, isBorrowed, mayNudge, twinM, writeM, written } from '../../core/areas/laboratory.ts'
@@ -34,7 +34,7 @@ import { spareIn } from '../../core/areas/homes.ts'
 import type { Hung } from '../app/gameSave.ts'
 import { WALL_CSS, wallHtml } from './hisWall.ts'
 import { HOME_FOUND, NURSE_CSS, SAY_NURSE, nurseHtml, type Couple } from './nurseUi.ts'
-import { BREED_CSS, bookHtml, bornHtml, clicked, familyHtml, labHtml, lampHtml, matchHtml, nearHtml, ordersHtml, pairsNow, stripHtml, tinned, wantHtml, wishSignHtml, TAB, type Tab } from './breedUi.ts'
+import { BREED_CSS, bookHtml, bornHtml, clicked, familyHtml, labHtml, lampHtml, matchHtml, nearHtml, ordersHtml, pairsNow, stripHtml, goalHtml, tinned, wantHtml, wishSignHtml, TAB, type Tab } from './breedUi.ts'
 import type { Portraits } from './portrait.ts'
 
 /** The nurse speaks for every nursery, wherever it stands. */
@@ -102,8 +102,10 @@ export interface BreedGame {
   readonly use: YoungUse
   /** What one for sale or in its crate shows, in a line with the breed it is one of and how near it comes; nothing for one like any other. */
   shows(species: SpeciesId, genes: Genes): string
-  /** On his breeding zone's sign on the island's map: the animal he wants, once it is drawn (R383). */
+  /** On his breeding zone's sign on the island's map: the animal he breeds toward, once he has chosen one. */
   sign(): string
+  /** What he breeds toward, to be chosen where he breeds: in the zone's list and in its nursery's window, from the day either stands. Nothing asks him for it (fault 692). */
+  goal(): string
   /** Until when the animals for sale are those; and under one of them in hand, how long it is there, whether the like of it comes again and who would find one. */
   saleTill(): string
   saleFoot(species: SpeciesId): string
@@ -152,8 +154,10 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     const kind = [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'triceratops'
     return { species: kind, name: 'Dream', genes: {} }
   }
-  /** The box for the animal he wants: from when he was asked for it, or a day after the first of his own was out. */
-  const wantOpen = (): boolean => bred().kin.some((k) => k.of !== null && (on.heard('want') || isle().day > k.born))
+  /** The book's first page: from the day he has a place to breed. */
+  const wantOpen = (): boolean => mayChoose(isle())
+  /** The family's: a month after the first of his own was out. */
+  const familyOpen = (): boolean => bred().kin.some((k) => k.of !== null && isle().day > k.born)
   const penOwned = (area: HeartId, id: number): Owned | undefined => ownedOf(isle(), HATCHERY.growDays).find((o) => o.at.kind === 'pen' && o.at.area === area && o.at.pen === id)
   const inSight = (area: HeartId, id: number): Owned[] => {
     const a = areaOf(isle(), area), p = a && penById(a.site, id)
@@ -166,7 +170,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     if (p?.kind === 'book' && p.tab === 'lab') labSeen = true
     // He has her card before him: she need not ask him for it any more.
     if (p?.kind === 'nurse') { on.looked('looks'); if (bred().looks === undefined) on.act({ do: 'looks', looks: null }) }
-    if (p?.kind === 'book' && (p.tab !== 'wall' || wantOpen())) on.looked(({ lab: 'laboratory', want: 'want', orders: 'orders', family: 'family', wall: 'family' } as const)[p.tab])
+    if (p?.kind === 'book' && p.tab !== 'want' && (p.tab !== 'wall' || familyOpen())) on.looked(({ lab: 'laboratory', orders: 'orders', family: 'family', wall: 'family' } as const)[p.tab])
     wrote = null
     why = null
     sends.letGo()
@@ -435,9 +439,8 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   /** Which pages there are: each from the time there is something on it. */
   const tabs = (): readonly { tab: Tab; n: number }[] => {
     const { orders, lastOrder, jars } = bred()
-    // Whoever has bred nothing yet comes here from the hotel, for the town's picture, and there is nothing else in it (R420).
-    const onlyWall = page?.kind === 'book' && page.tab === 'wall' && !wantOpen() && !bred().want
-    return [...(!onlyWall ? [{ tab: 'want' as const, n: 0 }] : []), ...(lastOrder > 0 ? [{ tab: 'orders' as const, n: orders.filter((o) => mayGo(isle(), o).length > 0).length }] : []), ...(jars.length || hasLab(isle()) ? [{ tab: 'lab' as const, n: 0 }] : []), ...(wantOpen() ? [{ tab: 'family' as const, n: breedToName(isle(), HATCHERY.growDays) ? 1 : 0 }] : []), ...(hasWall() || hangsAny() ? [{ tab: 'wall' as const, n: 0 }] : [])]
+    // Whoever has no place to breed comes here from the hotel, for the town's picture, and there is nothing else in it (R420).
+    return [...(wantOpen() ? [{ tab: 'want' as const, n: 0 }] : []), ...(lastOrder > 0 ? [{ tab: 'orders' as const, n: orders.filter((o) => mayGo(isle(), o).length > 0).length }] : []), ...(jars.length || hasLab(isle()) ? [{ tab: 'lab' as const, n: 0 }] : []), ...(familyOpen() ? [{ tab: 'family' as const, n: breedToName(isle(), HATCHERY.growDays) ? 1 : 0 }] : []), ...(hasWall() || hangsAny() ? [{ tab: 'wall' as const, n: 0 }] : [])]
   }
   /** Since the first he drew is grown (R400): what hangs there, and the frame beside it. */
   const hasWall = (): boolean => bred().got.some((g) => isle().day + 1 - g.day >= HATCHERY.growDays)
@@ -486,7 +489,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
 
   return {
     hasWall,
-    mayWall: () => hasWall() || bred().want !== null || wantOpen(),
+    mayWall: () => hasWall() || bred().want !== null || familyOpen(),
     tell(h) {
       const i = isle()
       switch (h.kind) {
@@ -557,7 +560,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       if (page && !now) { page = null; now = null }
       sheet.hidden = now === null
       if (now) set(sheet, now[0], now[1])
-      const { want } = bred(), shows = !quiet && (want !== null || (wantOpen() && !whole))
+      const { want } = bred(), shows = !quiet && want !== null
       strip.hidden = !shows
       if (!shows) return
       const step = want && nextStep(isle(), want)
@@ -621,6 +624,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       return `<div class="room good">${esc(till)}. ${esc(SALE_SAYS.again)}<button data-b="ask" data-s="${species}" data-t="${top.t}" data-v="${top.copy}" ${isle().cashM >= MARKET.askM ? '' : unpaid(MARKET.askM)}>${esc(SALE_SAYS.find(species, top.copy, money(MARKET.askM)))}</button></div>`
     },
     sign: () => wishSignHtml(bred().want, picture),
+    goal: () => goalHtml(bred().want, picture),
     hint() {
       const i = isle(), a = areaOf(i, on.active())
       if (!a) return false
@@ -641,7 +645,6 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
         // What the hall of the hatchery has besides nests; the animal he would make, once one of his own is out of its shell; a family that has earned a name.
         case 'looks': { if (!on.once('looks', NURSE, SAY_NURSE.offer, 14)) return false; on.leads(SAY_NURSE.offer, () => open({ kind: 'nurse' })); return true }
         case 'laboratory': return !labSeen && on.once('lab', NURSE, SAY_LAB.open, 12)
-        case 'want': return on.once('want', NURSE, () => (bred().want ? null : SAY_BREED.want), 9)
         case 'family': { const kin = breedToName(i, HATCHERY.growDays); return kin !== null && on.once(`family:${kin.species}:${kin.shows.map((s) => s[1]).join()}`, NURSE, SAY_BREEDS.ready(kin.who.map((o) => o.name)), 10) }
         case 'nursery': { const pair = freePair(i, on.active()); return pair ? ask('nursery', SAY_BREED.nursery(...pair), 11, () => isle().areas.some((x) => x.brood)) : on.once('nursery', NURSE, SAY_BREED.noPair, 11) }
         default: return false
