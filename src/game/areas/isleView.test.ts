@@ -16,7 +16,7 @@ it('names who goes next, where, and what would hold it, and says so aloud only a
   const r = startIsle({ ...isle, areas: isle.areas.map((a) => ({ ...a, site: { ...a.site, terrain: a.site.terrain.map(() => 'open' as const) } })) })
   expect(actOn(r, { do: 'uncrate', area: 'landing', crate: 1, corner: cellOf(12, 4), turn: 'west' }).ok).toBe(true)
   const pen = areaOf(r.isle, 'landing')!.site.pens[0]!, calm = threatOf(r)!, restless = (at: number): void => { r.isle = { ...r.isle, unrest: [{ area: 'landing', pen: pen.id, at }] } }
-  expect(calm.says).toMatch(/Fennel, at the landing, in about (a|\d+) month/)
+  expect(calm.says).toMatch(/Fennel, at the landing, not for a year/)
   expect(calm.warns).toBeNull()
   restless(0.95)
   const soon = threatOf(r)!

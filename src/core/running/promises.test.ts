@@ -277,7 +277,7 @@ it('names the rides in the bill they are in, and says what one costs by the day 
 it('does not say that it will do on a day the talk of the hurt keeps them away', () => {
   let looked = 0
   for (const seed of [2, 3, 4, 5, 6, 7, 8, 9]) {
-    const { run } = playRunning(seed, 'follower', { days: 4, answers: 'closed' }), ask = askOf(run), draws = drawsOf(run.park)
+    const { run } = playRunning(seed, 'follower', { days: 5, answers: 'closed' }), ask = askOf(run), draws = drawsOf(run.park)
     if (ask === null || draws < ask || draws * 0.7 >= ask) continue
     looked++
     const morning: Run = { ...run, talk: { share: -0.3, from: run.tick, ticks: 2 * DAY_TICKS, pen: run.park.pens[0]!.id, name: 'Bramble' }, today: { ...run.today, guests: 0 } }
