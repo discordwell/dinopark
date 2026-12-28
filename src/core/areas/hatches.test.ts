@@ -11,7 +11,7 @@ import { landingZoo } from './zoo.ts'
 
 let isle: Isle, area: Area, day: readonly PenWays[]
 beforeAll(() => {
-  isle = playIsle(5, landingZoo(5), 'sensible', 12, { desk: 'good' }).isle
+  isle = playIsle(6, landingZoo(6), 'sensible', 14, { desk: 'first-timer' }).isle
   area = areaOf(isle, 'landing')!
   day = hatchesOf({ seed: isle.seed, area, lost: isle.lost })
 }, 240_000)

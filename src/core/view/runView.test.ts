@@ -87,7 +87,7 @@ it('offers a tower for the cash the clock has earned, not the cash of the last c
 it('says of a second tower whose tower it takes from, and what it brings with that taken off', () => {
   const frame = { signs: [], mends: [], need: { kind: 'open' } } as const
   let shared = 0
-  for (const seed of [3, 5, 7, 9, 11, 13]) {
+  for (const seed of [15, 17, 19, 3, 5, 7]) {
     if (shared) break
     const { run } = playRunning(seed, 'optimiser', { leaves: true })
     const built = { ...run.park, cashM: 1000 }

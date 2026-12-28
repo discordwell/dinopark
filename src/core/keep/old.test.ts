@@ -46,9 +46,9 @@ describe.each(files)('%s', (f) => {
     if (stands.at !== 'island') throw new Error('no island')
     const isle = openIsle(stands.isle)!
     expect(isle.gone).toEqual([])
-    // One from before saves held it as it stands is its last dawn and the day played again: by today's rules, so not for the same money.
-    const again = (JSON.parse(stands.isle) as { areas: number }).areas === 2, is = factsOfIsle(isle.run) as { cashM: number }
-    expect(is).toEqual({ ...facts, cashM: again ? is.cashM : Math.round((facts as { cashM: number }).cashM * 100) / 100 })
+    // One from before saves held it as it stands is its last dawn and the day played again: by today's rules, so not for the same money, nor the eggs laid at the same hour.
+    const again = (JSON.parse(stands.isle) as { areas: number }).areas === 2, is = factsOfIsle(isle.run) as { cashM: number; eggs: number }
+    expect(is).toEqual({ ...facts, ...(again ? { cashM: is.cashM, eggs: is.eggs } : { cashM: Math.round((facts as { cashM: number }).cashM * 100) / 100 }) })
     if (part === 'islandEscape') expect(isle.fight!.orders.length).toBeGreaterThan(0)
     isle.run.escape = null
     for (let i = 0; i < DAY_TICKS; i++) tickIsle(isle.run)

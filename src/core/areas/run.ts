@@ -231,8 +231,8 @@ function turn(r: IsleRun): void {
   r.inM = r.outM = 0
   tell(r, { kind: 'month', day: r.isle.day + 1 })
   const own = ownDayDawn(r.isle)
-  r.isle = own.isle
-  if (own.backM) moves(r, own.backM)
+  // What was paid for it and comes back is no income: the lease has nothing of it.
+  r.isle = { ...own.isle, cashM: own.isle.cashM + own.backM }
   if (own.told) tell(r, { kind: 'ownDay', day: own.told })
   r.isle = bigSettled(r.isle)
   for (const { run } of r.walks.values()) {

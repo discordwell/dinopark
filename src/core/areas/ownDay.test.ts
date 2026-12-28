@@ -16,7 +16,8 @@ import { actOn, isleRuns, startIsle, tickIsle, type IsleRun } from './run.ts'
 import { areaOf, type Isle } from './state.ts'
 import { landingZoo } from './zoo.ts'
 
-const PLAYED = playIsle(5, landingZoo(5), 'sensible', 12).isle
+// Nobody has asked for a quiet month there.
+const PLAYED: Isle = (() => { const { party: _, ...isle } = playIsle(5, landingZoo(5), 'sensible', 12).isle; return isle })()
 /** An island of three areas and more, with money, at a dawn. */
 const rich = (): IsleRun => startIsle({ ...PLAYED, cashM: 900, big: null })
 const view = (r: IsleRun, picked: OwnDayAsked | null = null): OwnDayView => ownDayView(r.isle, r.tick, picked)!

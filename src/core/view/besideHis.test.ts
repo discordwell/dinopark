@@ -22,7 +22,7 @@ function planted(seed: number): { park: FbPark; a: LinePost } {
 
 it('stands a tower or a station beside his trees where there is room, and on them only where there is none', () => {
   let trees = 0, beside = 0, stations = 0
-  for (const seed of [5, 7, 101]) {
+  for (const seed of [5, 7, 101, 103, 104]) {
     const { park, a } = planted(seed), his = plantedOn(park), hold: Hold = { posts: [a], next: 'low' }, lit = litFor(park, hold)
     expect(his.size).toBeGreaterThan(3)
     for (const cell of lit) {

@@ -17,7 +17,10 @@ const morning = (): Run => {
 }
 const till = (run: Run, day: number, t: number): void => { while (runs(run) && (run.park.day + 1 < day || ofDay(run.tick) < t)) tickRun(run) }
 
-it('is asked on the morning after the keepers\', and printed with the next post, with his line under it', () => {
+/** On to the post that brings it. */
+const printed = (run: Run): void => { while (runs(run) && run.page!.printed === undefined) tickRun(run) }
+
+it('is asked a month after the keepers\', and printed with the next post, with his line under it', () => {
   const run = morning(), day = run.park.day + 1, pen = run.park.pens.at(-1)!, had = cashOf(run)
   expect(run.carers!.on).toBeLessThan(day)
   expect(pageAsks(run)).toBe(true)
@@ -27,7 +30,7 @@ it('is asked on the morning after the keepers\', and printed with the next post,
   // Changed as often as he likes, till it is printed.
   expect(enter(run, { tick: run.tick, kind: 'page', pen: pen.id, line: '  Come and  see for yourself ' })).toBe(true)
   expect(cashOf(run)).toBeCloseTo(had, 9)
-  till(run, day + 1, 60)
+  printed(run)
   expect(run.page).toMatchObject({ on: day, printed: day + 1, of: { pen: pen.id, name: pen.name, line: 'Come and see for yourself' } })
   expect(pageAsks(run)).toBe(false)
   expect(enter(run, { tick: run.tick, kind: 'page', pen: pen.id, line: 'too late' })).toBe(false)
@@ -39,8 +42,10 @@ it('is asked on the morning after the keepers\', and printed with the next post,
 }, 60_000)
 
 it('left alone it takes the one most people went to see, brings nobody more and is never asked again', () => {
-  const run = morning(), day = run.park.day + 1, looked = run.past.at(-1)!.pens
-  till(run, day + 1, 60)
+  const run = morning(), day = run.park.day + 1
+  while (runs(run) && run.letterAt! > run.tick + 1) tickRun(run)
+  const looked = run.past.at(-1)!.pens
+  printed(run)
   const { of, own } = run.page!
   expect(own).toBe(true)
   for (const p of run.park.pens) expect(looked.get(p.id)?.looked ?? 0).toBeLessThanOrEqual(looked.get(of!.pen)!.looked)

@@ -72,7 +72,7 @@ describe('one he made something of, given or sold away', () => {
     expect(emptyOf(run.park, dear.id)).toBeUndefined()
     expect(run.gone).toEqual([])
   })
-  it('writes once, some mornings on, from where it was let go to', () => {
+  it('writes once, some months on, from where it was let go to', () => {
     const { run, dear } = zoo()
     run.offer = { kind: 'company', month: run.move!.month, until: run.tick + 900, pen: dear.id, species: dear.species, m: 10, nth: 0 }
     run.offered.push(run.offer)
@@ -82,7 +82,7 @@ describe('one he made something of, given or sold away', () => {
     till(run, 1)
     expect(heard()).toBe(0)
     let n = 0
-    for (let d = 1; d < 5 && run.stage === 'closing'; d++) { const at = run.told; till(run, 1); n += run.events.slice(at - run.told).filter((e) => e.kind === 'fares').length }
+    for (let t = 0; t < 4 * DAY_TICKS && run.stage === 'closing'; t++) { const at = run.told; tickRun(run); if (run.told > at) n += run.events.slice(at - run.told).filter((e) => e.kind === 'fares').length }
     expect(n).toBe(1)
     expect(run.gone![0]!.told).toBe(true)
     // Nobody writes how it fares there (R443).
