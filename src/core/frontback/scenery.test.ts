@@ -174,12 +174,14 @@ test('the night is cut on a park with scenery and dressed pens as on the same pa
   const decor: FbPiece[] = own.map(({ of: _, ...p }, i) => ({ ...p, id: i + 1, day: 0 }))
   const furnished: FbPark = { ...park, decor, nextPiece: 201, pens: park.pens.map((p) => ({ ...p, look: { fence: 1, ground: 2, plants: 3, sign: 1 } })) }
   expect(decor.length).toBeGreaterThan(100)
-  const { own: stands, ...rest } = parkStateOf(furnished)
-  expect(rest).toEqual(parkStateOf(park))
+  // What he set down stands in the place of the walk's own things and of what grows there: that part of it is the day's, and differs by day too.
+  const { own: stands, laid: _his, ...rest } = parkStateOf(furnished), { laid: _bare, ...without } = parkStateOf(park)
+  expect(rest).toEqual(without)
   expect(stands!.pieces.map((p) => p.id)).toEqual(decor.map((p) => p.id))
   const cut = nightOf(furnished, seed as Seed).act
   if (cut.act !== 'breach') throw new Error('no breach')
-  expect({ ...cut, park: { ...cut.park, own: undefined } }).toEqual(nightOf(park, seed as Seed).act)
+  const plain = nightOf(park, seed as Seed).act
+  expect({ ...cut, park: { ...cut.park, own: undefined, laid: undefined } }).toEqual({ ...plain, park: { ...plain.park, laid: undefined } })
   const morning = morningAfter(furnished, { ending: 'escape', broken: [furnished.pens[0]!.id], fallen: [] })
   expect(morning.decor).toEqual(decor)
 }, 120_000)
