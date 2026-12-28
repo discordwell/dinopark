@@ -277,11 +277,16 @@ function underfoot(level: BreachLevel, you: BreachState['player']): Surface {
 }
 
 export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
-  const scene = asPlaced(game, view)
+  const placed = asPlaced(game, view), scene = game.act === 'breach' && game.visit === 'calm' && placed.kind === 'night' ? atPeace(placed) : placed
   if (scene.kind !== 'night' && scene.kind !== 'room') return scene
   // R307: one that was bred has its own voice in the dark as in its pen; what it was born with is on the frame's drawing of it.
   const born = new Map(view?.screen === 'firstPerson' ? view.view.entities.flatMap((e) => (e.traits ? [[e.key, centsOf(e.traits)] as const] : [])) : [])
   return born.size ? { ...scene, animals: scene.animals.map((a) => { const cents = born.get(a.key ?? ''); return cents ? { ...a, cents } : a }) } : scene
+}
+
+/** R444, a calm night: it is dry, the crickets sing whoever is near, for nobody hunts, and nothing broken makes itself heard. */
+function atPeace({ rain: _rain, posts: _posts, speaks: _speaks, ...night }: Extract<SoundScene, { readonly kind: 'night' }>): SoundScene {
+  return { ...night, animals: night.animals.map((a) => ({ ...a, hunts: false })), hunterMetres: Infinity, visitorCenter: null }
 }
 
 function asPlaced(game: GameState, view: ScreenView | null): SoundScene {

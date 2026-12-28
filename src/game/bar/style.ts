@@ -76,6 +76,8 @@ export const BAR_CSS = `
 .b-pages{position:absolute;left:0;bottom:${BAR_HIGH + TRAY_HIGH}px;display:flex;z-index:2}
 .b-pages button{padding:0 12px;height:26px;background:var(--b-sunk);box-shadow:inset 0 0 0 .5px var(--b-edge);font-weight:600;color:var(--b-dim)}
 .b-pages button.on{background:var(--hue);color:var(--b-on-ink)}
+/* When he goes to walk (R444), over its sign: no tray lies under them. */
+.b-hours{--hue:var(--b-ink);bottom:${BAR_HIGH}px}.b-hours button{height:34px;padding:0 14px}
 
 .b .b-more{position:absolute;bottom:${BAR_HIGH}px;left:0;height:${TRAY_HIGH - 4}px;width:30px;display:grid;place-items:center;background:var(--b-tray);color:var(--b-tray-ink);box-shadow:-10px 0 12px -4px var(--b-tray);z-index:3}.b .b-more.back{box-shadow:10px 0 12px -4px var(--b-tray)}.b .b-more.back .ic{scale:-1 1}.b-more .ic{width:18px;height:18px}
 
