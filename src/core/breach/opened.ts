@@ -1,11 +1,11 @@
 /**
  * No night sends him where he cannot walk, and none holds him (2026-12-23). What the land digs and stands, what the night draws, the town's wall and what he built for pleasure are each laid
  * by a rule of its own that knows little of the others, and between them they shut a hut, a hatch or the town's gate off, or held him in a court or behind a pile, on one night of eight. So the whole is asked (wayThrough.ts), and where
- * something is shut off or holds him the way with the least in it is opened: a rock or a pile less, a hedge or a torn bay's rails gone, a bay of an open ground's fence broken, one of his own
+ * something is shut off or holds him the way with the least in it is opened: a rock or a pile less, a torn bay's rails gone, a bay of an open ground's fence broken, one of his own
  * things lying in a heap, a stretch of a cut's wall fallen in, which is walked up. Where none of that helps a pen is not sunk, or something stands in a slot nobody gets out of. Laid again with that before anybody sees it, so the picture, the walls and the printed map are one.
  * A shut pen's fence, a house, a hut and the town's wall are never opened.
  */
-import type { LandCrossing, LandLevel, LandRamp, LandStand } from '../../contract/land.ts'
+import type { LandLevel, LandRamp, LandStand } from '../../contract/land.ts'
 import type { PenId } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState, RiskRecord } from '../../contract/park.ts'
@@ -14,7 +14,7 @@ import { LAND } from '../data/land.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
 import { add, distance, scale, type Spot, type Vec2 } from '../geom/vec2.ts'
-import { groundAt, inTheWay, isBore, isEdge } from '../ground/world.ts'
+import { groundAt, inTheWay, isEdge } from '../ground/world.ts'
 import { isReached, netOf, nodeCentre, type Net } from '../ground/ways.ts'
 import { groundOf, intoTheCut, type Ground, type LandEdge } from '../land/ground.ts'
 import { fromSegment } from '../land/place/route.ts'
@@ -24,7 +24,7 @@ import { endsOf, heldIn, onGround, sentTo, walksOf, wayThrough, type Climb, type
 
 /** What of a night is left out or thrown down. */
 export interface Opened {
-  /** The land's own, by their ids: what stands on it, its things, hedges and lamps (`lamp:<n>`). */
+  /** The land's own, by their ids: what stands on it, its things and lamps (`lamp:<n>`). */
   readonly land: ReadonlySet<string>
   /** Scenery by its key (`LandLevel.gone`). */
   readonly gone: ReadonlySet<string>
@@ -80,24 +80,12 @@ function fallenAt(level: BreachLevel, g: Ground, edges: readonly LandEdge[], c: 
   const off = (p: Vec2): number => fromSegment([back.x, back.z], [foot.x, foot.z], p)
   const F = FALLEN.half + FALLEN.clear
   if ((level.rooms ?? []).some((r) => off(r.mast.at) < F || r.hatches.some((h) => [h.at, ...(h.stall === undefined && h.fence === 'whole' ? [h.gate.at] : [])].some((p) => off(p) < F)))) return null
-  if (g.land.crossings.some((x) => (x.kind === 'pipe' ? [x.a, x.b] : [0, 0.25, 0.5, 0.75, 1].map((t) => ({ x: x.a.x + (x.b.x - x.a.x) * t, z: x.a.z + (x.b.z - x.a.z) * t }))).some((p) => off(p) < x.half + FALLEN.half + 0.6))) return null
+  if (g.land.crossings.some((x) => [0, 0.25, 0.5, 0.75, 1].map((t) => ({ x: x.a.x + (x.b.x - x.a.x) * t, z: x.a.z + (x.b.z - x.a.z) * t })).some((p) => off(p) < x.half + FALLEN.half + 0.6))) return null
   // Nor on to what is not taken away: a hut, a deck's legs, a wreck.
   const span = { min: { x: Math.min(back.x, foot.x) - F, z: Math.min(back.z, foot.z) - F }, max: { x: Math.max(back.x, foot.x) + F, z: Math.max(back.z, foot.z) + F } }
-  if (collidersIn(netOf(level).world.set, span, (s) => s.blocksMove && !isEdge(s) && !isBore(s) && !stays(s) && inTheWay(s, edge!.low, edge!.high - edge!.low + HEIGHTS.you.crouch)).some((s) => [0, 0.2, 0.4, 0.6, 0.8, 1].some((t) => signedDistance(s.shape, { x: back.x + (foot.x - back.x) * t, z: back.z + (foot.z - back.z) * t }).distance < FALLEN.half))) return null
+  if (collidersIn(netOf(level).world.set, span, (s) => s.blocksMove && !isEdge(s) && !stays(s) && inTheWay(s, edge!.low, edge!.high - edge!.low + HEIGHTS.you.crouch)).some((s) => [0, 0.2, 0.4, 0.6, 0.8, 1].some((t) => signedDistance(s.shape, { x: back.x + (foot.x - back.x) * t, z: back.z + (foot.z - back.z) * t }).distance < FALLEN.half))) return null
   if (g.land.ways.some((w) => w.kind === 'steps' && w.at.some(([x, z]) => off({ x, z }) < w.half + FALLEN.half + 0.6))) return null
   return { head, foot, edge }
-}
-
-/** What stands before the mouths of the culvert held ground lies in: there the ground's own way does not go. */
-function beforeMouths(level: BreachLevel, net: Net, nodes: readonly number[]): Collider[] {
-  const lies = (c: LandCrossing): boolean => c.kind === 'pipe' && nodes.some((n) => n >= net.cols * net.rows && Math.abs(net.y[n]! - c.lower) < 0.2 && fromSegment([c.a.x, c.a.z], [c.b.x, c.b.z], nodeCentre(net, n)) < c.half)
-  return (level.land?.crossings ?? []).filter(lies).flatMap((c) => {
-    const along = scale({ x: c.b.x - c.a.x, z: c.b.z - c.a.z }, 1 / distance(c.a, c.b))
-    return ([[c.a, -1], [c.b, 1]] as const).flatMap(([end, out]) => [-0.6, 0, 0.6, 1.2, 1.8].flatMap((m) => {
-      const p = add(end, scale(along, out * m))
-      return collidersIn(net.world.set, { min: { x: p.x - 0.5, z: p.z - 0.5 }, max: { x: p.x + 0.5, z: p.z + 0.5 } }, (s) => s.blocksMove && inTheWay(s, c.lower, HEIGHTS.you.crouch)).filter((s) => signedDistance(s.shape, p).distance < 0.45)
-    }))
-  })
 }
 
 /** What more has to be opened of a night so laid; null when it can be finished, or nothing more helps. */
@@ -115,7 +103,7 @@ export function toOpen(level: BreachLevel, park: ParkState, risk: RiskRecord | u
   const prices: Prices = {
     solid: (c) => {
       const [kind] = c.id.split(':')
-      if (kind === 'land') return /^land:(chute|slip)/.test(c.id) ? null : /^land:(mark|shed|tank)/.test(c.id) ? PRICE.mark : /^land:lamp/.test(c.id) ? PRICE.lamp : PRICE.stand
+      if (kind === 'land') return /^land:mark/.test(c.id) ? PRICE.mark : /^land:lamp/.test(c.id) ? PRICE.lamp : PRICE.stand
       if (kind === 'own') return PRICE.own
       if (kind === 'seen' || kind === 'torn' || kind === 'hide') return keys.has(sceneryKey(c)) ? PRICE.scenery : null
       if (/^prop\.(jeep|crate):/.test(c.id)) return PRICE.body
@@ -137,7 +125,6 @@ export function toOpen(level: BreachLevel, park: ParkState, risk: RiskRecord | u
     else if (kind === 'seen' || kind === 'torn' || kind === 'hide') more.gone.add(sceneryKey(c))
     else more.solids.add(c.id)
   }
-  for (const h of held) for (const s of beforeMouths(level, net, h.nodes)) if (prices.solid(s) !== null) leaveOut(s)
   const ways = [...lost.map((q) => wayThrough(level, w.seen, endsOf(level, q), false, prices)), ...held.map((h) => wayThrough(level, h.pen === undefined ? w.back : w.home, h.nodes.map((n) => net.cell[n]!), true, prices))]
   for (const way of ways) {
     way?.solids.forEach(leaveOut)

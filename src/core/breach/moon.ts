@@ -36,7 +36,7 @@ export function topsOf(land: LandLevel): { readonly cols: number; readonly rows:
       if (exact.square(min.x + i - x) + exact.square(min.z + j - z) <= r * r) high[j * cols + i] = Math.max(high[j * cols + i]!, h)
   }
   for (const s of land.stands) if (s.kind === 'tree') stands(s.at.x, s.at.z, 2.3, 6.5); else stands(s.at.x, s.at.z, Math.max(0.8, s.half ?? s.radius), s.top)
-  for (const r of land.runs) if (r.kind === 'hedge' || r.kind === 'crag') {
+  for (const r of land.runs) if (r.kind === 'crag') {
     const l = exact.hypot2(r.b.x - r.a.x, r.b.z - r.a.z)
     for (let t = 0; t <= l; t += 0.7) stands(r.a.x + ((r.b.x - r.a.x) * t) / l, r.a.z + ((r.b.z - r.a.z) * t) / l, Math.max(0.8, r.half), r.top)
   }
@@ -80,7 +80,7 @@ export function worthAMoon(land: LandLevel, at: Vec2, yaw: number, road: number)
 /** Whether there is something near him to go behind from its light (MOON.cover); on a bridge there is not. */
 export function coverBy(land: LandLevel, at: Vec2, yaw: number): boolean {
   const g = groundOf(land), C = M.cover
-  if (land.crossings.some((c) => c.kind === 'deck' && onCrossing(c, at.x, at.z) !== null)) return false
+  if (land.crossings.some((c) => onCrossing(c, at.x, at.z) !== null)) return false
   let n = 0
   for (let i = 0; i < C.bearings; i++) for (const r of C.at) {
     const to = forward((i * 2 * Math.PI) / C.bearings), p = { x: at.x + to.x * r, z: at.z + to.z * r }

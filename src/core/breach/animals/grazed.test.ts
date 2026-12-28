@@ -11,7 +11,7 @@ import { AMMO } from '../../data/breach.ts'
 import { GRAZE } from '../../data/prowl.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
-import { lineReach, yourEye } from '../../ground/sight.ts'
+import { clear, lineReach, yourEye } from '../../ground/sight.ts'
 import { HUNTER, netOf, walksStraight } from '../../ground/ways.ts'
 import { groundAt } from '../../ground/world.ts'
 import { oneNight } from '../../testing/oneNight.ts'
@@ -20,13 +20,13 @@ import { bodyOf, type Bar } from '../nightBody.ts'
 
 const night = oneNight('exposed'), { level } = night
 
-/** A place of this park with nothing in the way between him and where one runs by, that a raptor walks over to from there. */
+/** A place of this park with nothing in the way between him and where one runs by, no bush either (2026-12-28: behind one a pair that came at him stood about, the one that saw him not the one whose turn it was), that a raptor walks over to from there. */
 const open = ((): Vec2 => {
   const net = netOf(level), gait = HUNTER('velociraptor'), stands = (p: Vec2) => ({ ...p, y: groundAt(level, p) })
   for (let x = 80; x < 900; x += 6) for (let z = 80; z < 900; z += 6) {
     const at = { x, z }, eye = { ...at, y: groundAt(level, at) + 1.4 }
     const before = [-3, -2, -1, 0, 1, 2, 3].map((dx) => ({ x: x + dx, z: z - 7 }))
-    if (before.every((p) => lineReach(level, eye, { x: (p.x - x) / distance(p, at), z: (p.z - z) / distance(p, at) }, 0, 10) >= 10 && Math.abs(groundAt(level, p) - eye.y + 1.4) < 0.1 && walksStraight(net, gait, stands(p), stands(at)))) return at
+    if (before.every((p) => clear(level, eye, { ...p, y: groundAt(level, p) + 0.6 }) && lineReach(level, eye, { x: (p.x - x) / distance(p, at), z: (p.z - z) / distance(p, at) }, 0, 10) >= 10 && Math.abs(groundAt(level, p) - eye.y + 1.4) < 0.1 && walksStraight(net, gait, stands(p), stands(at)))) return at
   }
   throw new Error('no open place')
 })()

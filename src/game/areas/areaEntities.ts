@@ -13,12 +13,13 @@ import { inBlock, squareOfCell } from '../../core/squares/zones.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { beside } from '../../core/areas/range.ts'
-import { rideGates } from '../../core/areas/ride.ts'
+import { dayHouses } from '../../core/areas/night.ts'
+import { YAW } from '../../core/frontback/meadow.ts'
 import { groundOf } from '../../core/areas/site.ts'
 import type { Area, Crate, Nursery } from '../../core/areas/state.ts'
 import { W, cellOf, xOf, yOf, type FbGround, type Turn } from '../../core/frontback/park.ts'
 import { clearOfRides } from '../builder/clearOfRides.ts'
-import { buildingEntities, fbEntities } from '../builder/fbScene.ts'
+import { buildingEntities, fbEntities, growthKey } from '../builder/fbScene.ts'
 
 /** A piece of art's areas/ in an area, in the site's metres. */
 export interface PlacedPiece {
@@ -32,7 +33,6 @@ export interface PlacedPiece {
 }
 
 /** The yaw that turns a piece's front (+Z) to the side it faces. */
-export const YAW: Readonly<Record<Turn, number>> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }
 export const mid = (c: number): { x: number; z: number } => ({ x: (xOf(c) + 0.5) * M, z: (yOf(c) + 0.5) * M })
 
 const entity = (key: string, asset: EntityView['asset'], x: number, z: number, extra: Partial<EntityView> = {}): EntityView => ({
@@ -55,16 +55,10 @@ export function areaPieces(area: Area, full: boolean, crates: readonly Crate[] =
     key: `piece:${p.key}`, name: p.what, variant: p.what === 'hotel' ? { full, ...signed(area.resorts.find((r) => r.given)?.name) } : p.what === 'incubator' ? over : {},
     x: (p.x + p.w / 2) * M, z: (p.y + p.d / 2) * M, turn: p.what === 'strip' || p.what === 'rideYard' || p.what === 'jeepYard' ? 0 : YAW[p.turn], scale: 1,
   }])
-  if (area.id !== 'landing') out.push({ key: 'halt', name: 'halt', variant: {}, x: (h.halt.x + 1) * M, z: (h.halt.y + 1) * M, turn: YAW[h.halt.turn], scale: 1 })
   for (const r of area.resorts) if (!r.given) out.push(resortPiece(r, `resort:${r.id}`, full))
   if (area.nursery) out.push({ ...nurseryPiece(area.nursery, 'ownNursery'), variant: over })
   for (const { crate: c, x, z } of crateStands(area, crates)) out.push({ key: `crate:${c.key}`, name: 'crate', variant: { name: c.name, ...(c.wood ? { wood: c.wood } : {}) }, turn: Math.PI / 2, scale: 0.92, x, z })
-  const gates = rideGates(area)
-  if (gates) for (const [c, home] of [[gates.out, false], [gates.home, true]] as const) out.push({ key: `ride:${home}`, name: 'rideGate', variant: { home }, x: mid(c).x, z: yOf(c) * M + 2, turn: 0, scale: 1 })
-  if (h.jeepGate) {
-    const [x, y] = h.jeepGate[0]!
-    out.push({ key: 'jeepGate', name: 'jeepGate', variant: {}, x: (x + h.jeepGate.length / 2) * M, z: y * M + 1, turn: 0, scale: 1 })
-  }
+  for (const h of dayHouses(area)) if (h.what !== 'yard') out.push({ key: h.key, name: h.what, variant: h.what === 'rideGate' ? { home: h.key === 'rideGate:1' } : {}, x: h.at.x, z: h.at.z, turn: h.facing, scale: h.scale })
   return out
 }
 
@@ -89,7 +83,9 @@ function onHisSquares(id: HeartId, squares: readonly number[], all: readonly Ent
 
 /** The site's entities: the zoo's own drawing, the keepers' yard as a yard, and each range's fence. */
 export function areaEntities(area: Area, skip = -1): EntityView[] {
-  const all = fbEntities(area.site, skip).filter((e) => !LEFT_OUT(e.key)), out = area.squares === undefined ? all : onHisSquares(area.id, area.squares, all)
+  // The riders' way is the area's, and not the site's: nothing grows on it.
+  const ridden = new Set(area.ride?.map(growthKey))
+  const all = fbEntities(area.site, skip).filter((e) => !LEFT_OUT(e.key) && !ridden.has(e.key)), out = area.squares === undefined ? all : onHisSquares(area.id, area.squares, all)
   for (const b of area.site.buildings) {
     if (b.kind === 'lab') out.push(...buildingEntities({ ...b, kind: 'yard' }))
     if (b.kind === 'visitorCenter' && area.id === 'landing') out.push(...buildingEntities(b).map((e) => ({ ...e, key: 'arrivals' })))
@@ -128,11 +124,4 @@ export function rangeFence(g: Pick<FbGround, 'id' | 'cells' | 'front'>, area: He
     }
   }
   return out
-}
-
-/** The riders' line in the site's metres, its ends run up into the yard. */
-export function rideLine(line: readonly number[], home: boolean): (readonly [number, number])[] {
-  const at = line.map((c) => { const p = mid(c); return [p.x, p.z] as const })
-  const first = at[0]!, last = at[at.length - 1]!
-  return [[first[0], first[1] - 20], ...at, ...(home ? [[last[0], last[1] - 20] as const] : [])]
 }

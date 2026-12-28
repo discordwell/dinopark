@@ -795,7 +795,7 @@ function seenPlaces(level: BreachLevel): readonly Vec2[] {
     all = land === undefined ? [] : [
       ...land.lamps.filter((l) => l.on).map((l) => l.at),
       ...level.stations.map((s) => cellCentreWorld(s.cell, level.cellWorldMetres)),
-      ...land.crossings.filter((c) => c.kind === 'deck').map((c) => scale(add(c.a, c.b), 0.5)),
+      ...land.crossings.map((c) => scale(add(c.a, c.b), 0.5)),
       ...land.mounds.map((m) => m.at),
       ...land.things.filter((t) => t.asset === 'prop.ices').map((t) => t.at),
       ...land.stops.map((s) => s.at),

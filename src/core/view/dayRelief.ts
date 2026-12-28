@@ -4,6 +4,7 @@
  * building stands, so that everything the day lays flat stays flat. What the keepers dig for themselves (their yards and roads) is
  * left out: a lane or a yard in sight costs a pen its star, and the day may not show one that counts for nothing.
  */
+import type { OwnPost } from '../../contract/ownPark.ts'
 import type { LandLevel, LandSide } from '../../contract/land.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
@@ -30,15 +31,12 @@ export interface Relief {
   readonly rows: number
   /** Metres over the lawn at node (i, j). */
   readonly height: Float32Array
+  /** The posts of the high land's old cable, where one stands (areas/relief.ts). */
+  readonly cable?: readonly OwnPost[]
   /** The sides of sunk pens guests look in from: the wall's top edge, and how deep the floor lies. */
   readonly drops: readonly { readonly pen: number; readonly side: LandSide; readonly x0: number; readonly z0: number; readonly x1: number; readonly z1: number; readonly deep: number }[]
-  /** What is on its banks for one who walks there (R444): some of the night's own boulders, and grass where the night has thickets, each where the night has it. */
-  readonly on: readonly { readonly kind: 'stone' | 'tuft'; readonly x: number; readonly y: number; readonly z: number; readonly r: number; readonly high: number; readonly yaw: number }[]
 }
-/** One of so many of the night's boulders, and of its thickets, stands there by day as well: by night they are a wood of cover, and by day a lawn. */
-const ALSO = { stone: 7, tuft: 3 } as const
 /** Not where the bank is lower than this, metres: at its foot a stone would lie in the walk. */
-const UP_ON = 0.5
 
 /** `level`: cells the heart's pieces stand on, and any other the day keeps level. */
 export function reliefOf(land: LandLevel, park: Pick<FbPark, 'kind' | 'terrain' | 'decor'>, level: readonly number[] = []): Relief {
@@ -82,14 +80,7 @@ export function reliefOf(land: LandLevel, park: Pick<FbPark, 'kind' | 'terrain' 
     const line = { north: [a.x, a.z, b.x, a.z], south: [a.x, b.z, b.x, b.z], west: [a.x, a.z, a.x, b.z], east: [b.x, a.z, b.x, b.z] } as const
     return looks.map((side) => { const [x0, z0, x1, z1] = line[side]; return { pen: pen as number, side, x0, z0, x1, z1, deep: -pit.y } })
   })
-  const laid = { step: STEP, cols, rows, height, drops, on: [] }, count = { stone: 0, tuft: 0 }
-  const on = land.stands.flatMap((s): Relief['on'] => {
-    const kind = s.kind === 'rock' ? 'stone' : s.kind === 'thicket' ? 'tuft' : null
-    if (!kind || count[kind]++ % ALSO[kind]) return []
-    const y = reliefAt(laid, s.at.x, s.at.z)
-    return y < UP_ON ? [] : [{ kind, x: s.at.x, y, z: s.at.z, r: s.radius, high: s.top, yaw: s.yaw }]
-  })
-  return { ...laid, on }
+  return { step: STEP, cols, rows, height, drops }
 }
 
 /** A square of it: the heights of its corners round from the north-west one, and whether it is drawn folded from that one to the south-east, or the other way: along the shorter way over, so that a crest is a line and not a saw. Null where it is lawn. */

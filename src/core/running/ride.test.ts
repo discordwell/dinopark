@@ -104,8 +104,9 @@ it('the night finds open ground where a gondola stood, with the gondola to put b
   const park = done(farPark(), lay()), at = lineCells(park.lines![0]!)
   const dark = withoutRides(park)
   expect(at.every((c) => park.kind[c] === KIND.building && dark.kind[c] === KIND.free)).toBe(true)
-  const { act, ...rest } = nightOf(park, 3 as Seed), { own, ...cut } = act.park
-  expect({ ...rest, act: { ...act, park: cut } }).toEqual(nightOf(dark, 3 as Seed))
+  // Nothing grows under its masts by day either: that part of the night's ground is each park's own.
+  const { act, ...rest } = nightOf(park, 3 as Seed), { own, laid: _his, ...cut } = act.park, other = nightOf(dark, 3 as Seed), { laid: _bare, ...without } = other.act.park
+  expect({ ...rest, act: { ...act, park: cut } }).toEqual({ ...other, act: { ...other.act, park: without } })
   expect(own!.lines!.map((l) => [l.id, l.posts.length])).toEqual(park.lines!.map((l) => [l.id, l.posts.length]))
 })
 
