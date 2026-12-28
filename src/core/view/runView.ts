@@ -602,6 +602,8 @@ export interface AnimalView {
   readonly sellM: number
   /** What its keeper says of it (R387), and on the island what else is true of it there; and what crating it up for another area costs. */
   readonly notes?: readonly { readonly text: string; readonly good: boolean | null }[]
+  /** It has killed (R451): what it is called for it, and how dangerous it is, over everything else. */
+  readonly tag?: { readonly says: string; readonly danger: string }
   /** Which of the six looks after it, and what he says of it (R410). */
   /** `who` null: nobody yet, and it can be said; `of`: whoever could. */
   readonly carer?: { readonly who: number | null; readonly name: string; readonly text: string; readonly of: readonly number[] }
@@ -703,7 +705,8 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     // In the zoo from the morning on on which they asked; on the island from the first day.
     ...(here.length && (run.carers || run.offers) ? { carer: ((by) => ({ who: by ? p.carer! : null, name: by?.name ?? '', text: well || !by ? '' : by.text, of: here }))(carerSays(run, p)) } : {}),
     moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare, furnish: railOffer(run.park, pen, cash, elsewhere),
-    ...(well || kin.length || p.killed ? { notes: [...(p.killed ? [{ good: false, text: `${MANEATER_TAG(p.killed.people)}. ${MANEATER_DANGER}.` }] : []), ...(kin.length ? [{ good: true, text: KIN.sees(namesOf(kin)) }] : []), ...(well ? [{ good: null, text: well }] : [])] } : {}),
+    ...(p.killed ? { tag: { says: MANEATER_TAG(p.killed.people), danger: MANEATER_DANGER } } : {}),
+    ...(well || kin.length ? { notes: [...(kin.length ? [{ good: true, text: KIN.sees(namesOf(kin)) }] : []), ...(well ? [{ good: null, text: well }] : [])] } : {}),
   }
 }
 

@@ -56,6 +56,8 @@ export const CARD_CSS = `
 .run-animal .row{display:flex;align-items:center;gap:8px}
 .run-animal .stars{font-size:19px;letter-spacing:2px;color:#507883;line-height:1}
 .run-animal .stars b{color:#ffca28;-webkit-text-stroke:1px #123849}
+.run-animal .eater{display:flex;justify-content:space-between;align-items:center;margin:0 0 6px;padding:5px 9px;background:#b3261e;color:#fff5d5;font:600 13px/1.2 system-ui,sans-serif}
+.run-animal .eater b{font:800 15px/1.2 system-ui,sans-serif}
 .run-animal .row .run-count{display:flex;align-items:center}
 /* The buttons under it stand still while its lines change, and where they stood on the last animal's card: room for three lines of guests, and four of what holds it back (three cut the first sentence of a new zoo at top and bottom: day-5, 2026-12-26; PEN_SAYS keeps to four). */
 .run-animal .row .run-count{height:48px;overflow:hidden}.run-animal .run-held{height:66px;overflow:hidden}
@@ -342,7 +344,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         : `<div class="run-by">${v.carer.who === null ? `<button class="none" data-action="carers">${esc(CARERS.nobody)}</button>` : `<button data-action="carers">${keeperFace[v.carer.name]!}<span>${esc(CARERS.by)} <b>${esc(v.carer.name)}</b></span></button>`}${v.carer.text ? `<p>${esc(quoted(v.carer.text))}</p>` : ''}</div>`
       // While its pen is being dressed the card is about nothing else.
       if (opened) set(paper, `<div class="do">${pens}</div>`)
-      else set(paper, `${near ? `<div class="does">${esc(v.does)}</div>` : ''}<div class="row">${stars}<span class="run-count">${esc(v.count)}</span></div>${held}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
+      else set(paper, `${near ? `<div class="does">${esc(v.does)}</div>` : ''}${v.tag ? `<div class="eater"><b>${esc(v.tag.says)}</b>${esc(v.tag.danger)}</div>` : ''}<div class="row">${stars}<span class="run-count">${esc(v.count)}</span></div>${held}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
       // Under the hand, and while its pen keeps its place on the page, the card lies where it lay: its lines change, and nothing that is clicked moves
       // (day-3, 2026-12-25: he chose colours beside what he meant). What it has no more room for scrolls under the name and the window on it.
       const docked = born !== undefined && !near, anchor = near || !at ? null : at.y, margin = anchor === null ? 8 : ADVISOR * words(), head = paper.offsetTop * words()
