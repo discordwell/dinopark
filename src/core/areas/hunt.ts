@@ -27,21 +27,21 @@ function whoGoes(isle: Isle, area: HeartId, w: Went): readonly string[] {
 export function huntOf(isle: Isle, area: HeartId, r: EscapeResult, tick: number): Hunt | null {
   if (!isle.crew?.men.length || !r.went) return null
   const { site } = areaOf(isle, area)!, { animals, went } = r, nth = (pens: readonly number[]): number[] => pens.map((p) => animals.findIndex((a) => a.pen === p)).filter((i) => i >= 0)
-  // One they had put to sleep or slowed is theirs only where somebody then fetched it, and it had not walked home by itself.
+  // One they had put to sleep is theirs only where somebody then fetched it, and it had not walked home by itself.
   const settled = (pen: number): boolean => { const f = animals.find((a) => a.pen === pen)?.fate; return f === 'dead' || f === 'shot' || went.some((w) => w.brought.includes(pen)) }
   const trucks = went.flatMap((w): Truck[] => {
     const men = whoGoes(isle, area, w)
     // Of those it went over the hired men are counted first, and the one of ours at the wheel last.
-    return men.length ? [{ kind: w.kind, men, hurt: [...men].reverse().slice(0, Math.max(0, w.down - (w.men - men.length))).reverse(), fired: w.fired, hits: w.hits, took: nth(w.took.filter(settled)), brought: nth(w.brought) }] : []
+    return men.length ? [{ kind: w.kind, men, hurt: [...men].reverse().slice(0, Math.max(0, w.down - (w.men - men.length))).reverse(), fired: w.fired, took: nth(w.took.filter(settled)), brought: nth(w.brought) }] : []
   })
   return {
     day: isle.day, back: tick + (trucks.length ? (went.some((w) => w.road) ? CREW.hunt.road : CREW.hunt.near) : 0), trucks,
-    animals: animals.map((a) => ({ name: a.name, species: site.pens.find((p) => p.id === a.pen)!.species, fate: a.fate, by: went.find((w) => w.brought.includes(a.pen))?.kind ?? null })), hurt: r.hurt + r.menHurt,
+    animals: animals.map((a) => ({ name: a.name, species: site.pens.find((p) => p.id === a.pen)!.species, fate: a.fate, by: went.find((w) => w.brought.includes(a.pen))?.kind ?? null })), hurt: r.killed + r.menHurt,
   }
 }
 
-/** Some of the four, and the animals that are home by their hands: `brought` whole, or put to sleep or slowed where others, `then`, fetched them. */
-export interface Brought { readonly men: readonly string[]; readonly animals: readonly string[]; readonly how: 'brought' | 'asleep' | 'slowed'; readonly then: Went['kind'] | null }
+/** Some of the four, and the animals that are home by their hands: `brought` whole, or put to sleep where others, `then`, fetched them. */
+export interface Brought { readonly men: readonly string[]; readonly animals: readonly string[]; readonly how: 'brought' | 'asleep'; readonly then: Went['kind'] | null }
 /** Whom the four brought home, for the report: those who fetched it, and those who had settled it where others fetched it. What nobody of them had a hand in is not in it. */
 export function broughtBy(hunt: Hunt | null): readonly Brought[] {
   const out: { men: readonly string[]; animals: string[]; how: Brought['how']; then: Brought['then'] }[] = []
@@ -49,7 +49,7 @@ export function broughtBy(hunt: Hunt | null): readonly Brought[] {
     if (a.fate !== 'home' && a.fate !== 'carried') return
     const brought = hunt.trucks.find((t) => t.brought.includes(nth)), took = hunt.trucks.find((t) => t.took.includes(nth)), t = brought ?? took
     if (!t) return
-    const men = brought && took && took !== brought ? [...took.men, ...brought.men] : t.men, how = brought ? 'brought' : a.fate === 'carried' ? 'asleep' : 'slowed'
+    const men = brought && took && took !== brought ? [...took.men, ...brought.men] : t.men, how = brought ? 'brought' : 'asleep'
     const then = brought ? null : a.by, same = out.find((o) => o.how === how && o.then === then && o.men.join() === men.join())
     if (same) same.animals.push(a.name); else out.push({ men, animals: [a.name], how, then })
   })

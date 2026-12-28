@@ -8,7 +8,7 @@ import { playRunning } from '../running/play.ts'
 import { yardReach, yardSays } from './yardReach.ts'
 
 /** A zoo in which only the yard of the test feeds anybody new: the ground each yard that fits would light, and what stands on it. */
-const zoo = (seed: number): FbPark => ({ ...playRunning(seed, 'careful', { days: 7 }).run.park, cashM: 400 })
+const zoo = (seed: number): FbPark => ({ ...playRunning(seed, 'careful', { days: 7, answers: 'closed' }).run.park, cashM: 400 })
 const yardAt = (park: FbPark, corner: number): FbPark | null => { for (const turn of TURNS) { const out = act(park, { type: 'building', kind: 'yard', corner, turn }); if (out.ok) return { ...out.park, cashM: 400 } } return null }
 
 it('lights the ground on which a pen would be fed and was not, and no other', () => {

@@ -127,14 +127,15 @@ await driveBuild(3000, async (page, url) => {
   const throughAnEscape = async (on: (s: number) => Promise<void>, where: RegExp, ground: () => Promise<Parameters<typeof resumeEscape>[0]>, c: Parameters<typeof resumeEscape>[1]): Promise<void> => {
     await toTheFight(on)
     await on(2)
-    check(await page.evaluate(() => (window as Win).__control!.order({ kind: 'send', unit: 0, aim: { beast: 0 } })), 'the keepers are sent')
+    check(await page.evaluate(() => (window as Win).__control!.order({ kind: 'send', unit: (window as Win).__control!.escape().units.findIndex((u) => u.kind === 'team'), aim: { beast: 0 } })), 'a team is sent')
+    check(await page.evaluate(() => (window as Win).__control!.order({ kind: 'arms', arms: 'lethal' })), 'with live rounds')
     await on(3)
     const before = await fight()
     await goOn(where)
     await toTheFight(on)
     const after = await fight()
     check(after.tick >= before.tick && before.tick > 30, `it goes on at tick ${after.tick}, left at ${before.tick}`)
-    same(after.orders, before.orders, 'with the same order under way')
+    same(after.orders, before.orders, 'with the same orders under way')
     same(resumeEscape(await ground(), c, after).beasts.map((b) => [b.at.x, b.at.y, b.mood]), after.at, 'and every animal where the rules have it')
   }
 

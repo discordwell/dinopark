@@ -173,7 +173,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
       return hit ? [hit.distance, owner(hit.object)] : null
     })
   }
-  const points = printer ? createFarPoints(printer.viewport, printer.depth) : null
+  const points = printer ? createFarPoints(printer) : null
   // art/night-life: the eyes on you are a level pair read from each animal's own posed head (actors.ts).
   const eyes = printer ? eyePairs(printer.viewport, printer.depth) : null
   const relief = scenery.land === undefined ? undefined : groundOf(scenery.land)
@@ -259,7 +259,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
   let picture: ParkPicture | null = null
   // art/exhibits: the paper shows each pen as the exhibit built by day.
   // Where the printed map is coming, nobody has today's in his hands before it: its picture is not made (0.3 s of the night's first frame).
-  const plan = scenery.paper === undefined && scenery.plan !== undefined ? { ...scenery.plan, entities: exhibitsOnPaper(scenery.plan.entities, scenery.pens) } : undefined
+  const plan = scenery.paper?.asLeft === undefined && scenery.plan !== undefined ? { ...scenery.plan, entities: exhibitsOnPaper(scenery.plan.entities, scenery.pens) } : undefined
   const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] }, { northUp: MAP_FACE.northUp })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
   // home/paper-map (R240): the printed map in the hands, where the level has one: loaded only then, and until it
   // is printed the night holds today's.
@@ -267,16 +267,12 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
   let gone = false
   /** What holds it is ready before the night is shown, whatever has been printed by then. */
   let stands: Promise<unknown> = Promise.resolve()
-  if (scenery.paper || scenery.isle) {
-    const { paper: survey, isle } = scenery
+  if (scenery.paper?.asLeft || scenery.isle?.asLeft) {
     const held = import('../paper/held.ts'), standing = held.then(({ createPaperStand }) => (gone ? null : createPaperStand(renderer.domElement)))
     stands = standing.then((stand) => stand?.ready).catch(() => null)
-    void Promise.all([held, standing]).then(async ([{ sheetOf, isleOf, createHeldPaper }, stand]) => {
+    void Promise.all([held, standing]).then(async ([{ sheetsOf, createHeldPaper }, stand]) => {
       if (stand === null) return
-      // The area he is in on top, the island on the back; on a road the island alone (R342).
-      const area = survey === undefined ? [] : [await sheetOf(renderer, survey)]
-      const back = isle === undefined ? [] : [await isleOf(renderer, isle)]
-      const [top, ...rest] = [...area, ...back]
+      const [top, ...rest] = await sheetsOf(renderer, scenery.paper, scenery.isle)
       if (gone || top === undefined) return stand.dispose()
       mapFace.printed(top.canvas)
       paper = createHeldPaper(renderer.domElement, stand, [top, ...rest])
@@ -411,6 +407,9 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
       if (view.hands !== undefined) own ??= createOwnHandsLayer(eyeGroup, (rig) => {
         night?.apply(rig, 'fp.own')
         overWorld.over(rig)
+      }, (fallen) => {
+        night?.apply(fallen, 'prop.rounds')
+        root.add(fallen)
       })
       own?.draw(scope !== null ? null : staged.hands ?? (view.hands === undefined || view.way?.scene != null ? null : view.hands), camera, frameSeconds)
       const inEye: EntityView[] = []

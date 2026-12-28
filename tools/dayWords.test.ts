@@ -6,15 +6,16 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { OWNER_LINES } from '../src/core/data/advisor.ts'
 import { MOVE_LINES } from '../src/core/data/theMove.ts'
+import { HEARD_IT_GO } from '../src/core/view/deedWords.ts'
 import { WISH_SAYS } from '../src/game/areas/areasWords.ts'
 import { MOST, dayLines, linesOf, sentencesOf, tooLong } from './dayWords.ts'
 
 /** Words a person can read by day, all of them together. Whoever adds some takes others out; whoever has to lift this says in the commit what for. */
-const CEILING = 18_000
-/** The owner's own lines, which stay as he wrote them, however long. */
-const HIS = new Set<string>([...Object.values(OWNER_LINES), ...Object.values(MOVE_LINES).map((l) => l.text), ...Object.values(WISH_SAYS)])
-/** Files another lane was writing as this rule came (2026-12-27), and how many lines of each are still too long. Each number only goes down; at nought its row goes. */
-const STILL: Readonly<Record<string, number>> = { 'src/core/view/coasterWords.ts': 25, 'src/core/view/controlWords.ts': 16 }
+const CEILING = 17_800
+/** The owner's own lines, which stay as he wrote them, however long; and the one sentence of a ruling that was asked for word for word (R438). */
+const HIS = new Set<string>([...Object.values(OWNER_LINES), ...Object.values(MOVE_LINES).map((l) => l.text), ...Object.values(WISH_SAYS), HEARD_IT_GO])
+/** Files another lane was writing as this rule came (2026-12-27), and how many lines of each may still be too long. Each number only goes down; at nought its row goes. */
+const STILL: Readonly<Record<string, number>> = { 'src/core/view/coasterWords.ts': 25, 'src/core/view/controlWords.ts': 4 }
 
 const lines = dayLines(join(import.meta.dirname, '..'))
 
@@ -29,7 +30,7 @@ describe('the words by day', () => {
   it(`are in lines of one sentence and ${MOST} words at the most`, () => {
     const long = lines.filter((l) => tooLong(l) && !HIS.has(l.text)), of = (file: string): number => long.filter((l) => l.file === file).length
     expect(long.filter((l) => !(l.file in STILL)).map((l) => `${l.file}:${l.line} (${l.words}) ${l.text}`)).toEqual([])
-    for (const [file, n] of Object.entries(STILL)) expect(of(file), `${file}: fewer now, so its number in STILL goes down; or more, and then they are too long`).toBe(n)
+    for (const [file, n] of Object.entries(STILL)) expect(of(file), `${file}: more long lines than it had`).toBeLessThanOrEqual(n)
   })
 
   it('are counted as a person reads them', () => {

@@ -23,5 +23,5 @@ export const worksHere = (names: readonly string[], out: readonly string[] = [])
 /** Who brought them home, for the report of an escape: a sentence for each lot of them by the same hands, the names of the animals in it. */
 export const broughtHome = (by: readonly Brought[]): string[] => by.map(({ men, animals, how, then }, i) => {
   const they = i > 0 && by[i - 1]!.men.join() === men.join() ? 'They' : row(men), it = animals.length > 1 ? 'them' : 'it', others = then === 'team' ? 'the other truck' : 'the keepers'
-  return how === 'brought' ? `${they} brought ${row(animals)} home.` : how === 'asleep' ? `${they} put ${row(animals)} to sleep, and ${others} brought ${it} home.` : `${they} slowed ${row(animals)} down, and ${others} walked ${it} home.`
+  return how === 'brought' ? `${they} brought ${row(animals)} home.` : `${they} put ${row(animals)} to sleep, and ${others} brought ${it} home.`
 })

@@ -188,7 +188,7 @@ export interface GlassEvent {
   readonly at: Spot
   readonly what: 'struck' | 'gives' | 'gone'
   readonly broken: 0 | 1 | 2 | 3
-  readonly by: ActorId | 'you' | 'itself'
+  readonly by: ActorId | 'headline' | 'you' | 'itself'
 }
 
 export interface OwnFloor {
@@ -350,6 +350,22 @@ export type Aloft =
   | { readonly on: 'tower'; readonly line: number; readonly mast: number }
   /** On a ladder, or hand over hand along the cable: from one place to another, and where that leaves him (null: on the ground, or a deck). */
   | { readonly on: 'climb'; readonly how: 'up' | 'down' | 'along'; readonly line: number; readonly from: Spot; readonly to: Spot; readonly since: Tick; readonly ticks: number; readonly mast: number | null }
+  | InSeat
+
+/**
+ * R438, in the front seat of his own coaster (src/core/breach/seat.ts). `in`: over the low gate and down into it. `barred`: the bar is shut over his knees. `open`: it has let him go, and he may stand up. `out`: over the gate again,
+ * onto the platform. `from`: where on the platform he came from, his feet; `facing`: the way the car goes now, which his look is carried round with.
+ */
+export interface InSeat {
+  readonly on: 'seat'
+  readonly coaster: number
+  readonly does: 'in' | 'barred' | 'open' | 'out'
+  readonly since: Tick
+  readonly from: Spot
+  readonly facing: number
+  /** Home again, with somebody looking for him on the platform: how far he has stirred (SEAT_NIGHT.stir). Absent: he sits still. */
+  readonly stir?: number
+}
 
 /** What a gondola does that is seen and heard. */
 export interface CableEvent {
@@ -387,6 +403,12 @@ export interface CoasterWay {
   /** Where the front car of each train stands, the first at the platform; and of the one that is out, the metres it has gone by the seconds since it was let off. */
   readonly stands: readonly number[]
   readonly round: readonly { readonly m: number; readonly t: number }[]
+  /** R438: the same with him in it: home to the platform, however many trains there are. */
+  readonly ride: readonly { readonly m: number; readonly t: number }[]
+  /** R438 (src/core/breach/seatWay.ts): nothing of the night stands in the way of who sits in its front car. Absent: something does, and the seat does not offer itself. */
+  readonly free?: true
+  /** R438: where its largest fall begins, metres along the rails, and how far down that goes. */
+  readonly falls: { readonly m: number; readonly metres: number }
 }
 
 export interface RailPlace {
@@ -429,8 +451,11 @@ export interface CoasterStop {
 
 /** One of his coasters as it stands or runs tonight (src/core/breach/train.ts), by its place in `OwnLevel.coasters`. */
 export interface CoasterNight {
-  /** `stands`: the brake holds the train in the station. `runs`: it is out. `fills`: home again, and the brake has no air yet: the lever comes back up as it fills. */
-  readonly phase: 'stands' | 'runs' | 'fills'
+  /**
+   * `stands`: the brake holds the train in the station. `rings` (R438): the lever is home, and the bell rings before the brake lets go: time to get in, or not to. `runs`: it is out. `fills`: home again, and the brake has no air yet:
+   * the lever comes back up as it fills.
+   */
+  readonly phase: 'stands' | 'rings' | 'runs' | 'fills'
   readonly since: Tick
   /** Which of its trains stands in the station; the next stands behind it. */
   readonly first: number
@@ -438,12 +463,26 @@ export interface CoasterNight {
   readonly pull?: number
   /** Times it was let off tonight. */
   readonly runs: number
+  /** R438: he sits in the one that is out, or came home in it; and how often he has ridden it tonight. */
+  readonly his?: true
+  readonly rode?: number
+  /** R438: the sky lit up, before its largest fall. */
+  readonly sky?: Tick
+  /** R438: one of a pair that runs beneath has sprung at the car he sits in: who, and when; it falls short. */
+  readonly springs?: { readonly actor: ActorId; readonly at: Tick }
+  /** R438: the large animal whose pen it goes through in glass has struck at the pane beside him: who (null: the night's big one, come back for it), when, and which pane of which of his tunnels (GlassEvent). */
+  readonly bites?: { readonly by: ActorId | null; readonly at: Tick; readonly glass: number; readonly pane: number }
 }
 
-/** What a coaster does that is seen and heard: the brake lets go (`off`), the bell (`goes`), the train over a crest (`falls`), home (`stands`), and its brake full again (`ready`). */
+/**
+ * What a coaster does that is seen and heard: the bell begins (`rings`), the brake lets go (`off`), the train over a crest (`falls`), home (`stands`), and its brake full again (`ready`). R438, with him in it: he sits down (`sits`), the bar
+ * comes down over his knees (`bar`) and lets him go again (`opens`), the brakes take hold of it before the platform (`brakes`), the `sky` lights up, something beneath `springs` at it.
+ */
 export interface CoasterEvent {
   readonly kind: 'coaster'
   readonly coaster: number
   readonly at: Spot
-  readonly what: 'off' | 'goes' | 'falls' | 'stands' | 'ready'
+  readonly what: 'rings' | 'off' | 'falls' | 'stands' | 'ready' | 'sits' | 'bar' | 'opens' | 'brakes' | 'sky' | 'springs'
+  /** Whose doing it is. */
+  readonly by?: PackSpecies
 }

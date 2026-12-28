@@ -104,7 +104,12 @@ describe('feet', () => {
     while (edge.lip === undefined) edge = to(edge, { moveZ: 1 }, TICK_SECONDS / 2)
     expect(to(edge, { moveZ: 1 }, 1).feet!).toBeGreaterThan(-0.5)
     expect(to(to(edge, {}, 5), {}, 1).feet!).toBeGreaterThan(-0.5)
-    expect(to(to(edge, {}, 0.5), { moveZ: 1 }, 0.8).feet!).toBeLessThan(-1)
+    expect(to(to(edge, {}, 0.5), { moveZ: 1 }, 1).feet!).toBeLessThan(-1)
+    // 599 (far-11, three falls in a night): and one that is only another try, because something held him, does not throw him in; with something after him it does.
+    const again = to(to(edge, {}, 0.5), { moveZ: 1 }, 0.5)
+    expect(again.feet!).toBeGreaterThan(-0.5)
+    // As he pushes he looks over it, and stands up again as he lets go.
+    expect([again.peers, to(again, {}, 0.5).peers]).toEqual([1, undefined])
     // Along the lip he goes on.
     expect(Math.abs(go({ moveZ: -1 }, 0.7, 6).at.x - 50)).toBeGreaterThan(3)
   })
