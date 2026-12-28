@@ -181,9 +181,12 @@ export function parkStateOf(built: FbPark): ParkState {
   // Not where its dome, over the square behind it, would lie in a house of his, nor on the town's gate.
   const inAHouse = (c: number, onto: number): boolean => { const n = cellOf(2 * xOf(c) - xOf(onto), 2 * yOf(c) - yOf(onto)); return n >= 0 && (isSolid(park.kind[n]!) || taken.has(n)) }
   const offTheGate = (c: number, onto: number): boolean => !domeOnGate(cell(doorOf(vc)), { inside: cell(c), outside: cell(onto) })
-  const bunker = controls[0] ? doorSide(controls[0]) : (near((c, onto) => offTheGate(c, onto) && !inAHouse(c, onto)) ?? near(offTheGate) ?? near())
-  if (bunker !== null) for (const on of [taken, supplied]) on.add(bunker)
-  const strongpoint = shelter ? doorSide(shelter) : near()
+  // A small zone may have a free square beside its ways for one of them or for neither, and no night went into it (a resort of one square, 2026-12-28). Neither stands there by night (`noShelter`, journey/byRoad.ts), but the cut asks where:
+  // the far end of his ways, then, and one square for both.
+  const farEnd = walk.reduce((a, b) => (cheb(b, doorOf(vc)) > cheb(a, doorOf(vc)) ? b : a))
+  const bunker = controls[0] ? doorSide(controls[0]) : (near((c, onto) => offTheGate(c, onto) && !inAHouse(c, onto)) ?? near(offTheGate) ?? near() ?? farEnd)
+  for (const on of [taken, supplied]) on.add(bunker)
+  const strongpoint = shelter ? doorSide(shelter) : (near() ?? bunker)
   // Of the ground as he left it: a ride's stations go below, and its squares are his by night too.
   const own = ownParkOf(built), coasters = ownCoastersOf(built), corners = ownCornersOf(built)
   return {
