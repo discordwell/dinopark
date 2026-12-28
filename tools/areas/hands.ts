@@ -404,6 +404,9 @@ await driveBuild(3000, async (page, url) => {
         const { i, a } = await now(), cells = find(a)
         if (!cells) return console.log(`      ${id}: ${what}: none stands here`)
         if (!(await chosen(cells, sel))) { await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`); return says(false, `${id}: ${what}: no card with that button; the page shows ${(await words(CARD)).slice(0, 160)}`) }
+        // As it opens the card may move the view aside: it has to be there still when that is done.
+        await step(1.2)
+        if (!(await shows(sel))) { await shot(`shut-${kind}-${what.replace(/\W+/g, '-')}`); return says(false, `${id}: ${what}: its card opened and shut by itself; the view stands over ${await page.evaluate(() => { const g = (window as Hooked).__areas!, v = g.view(); return `${v.x.toFixed(0)},${v.z.toFixed(0)}` })}`) }
         // Pressed again where something came between the question and its answer (a wish paid out in the woods), and the purse counted from the last press.
         let label = '', had = i.cashM
         for (let k = 0; k < 4 && find(await area(id)) !== undefined; k++) {
