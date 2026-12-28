@@ -23,6 +23,7 @@ import { AMMO, JOB } from '../data/breach.ts'
 import { STATION_ROOM } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { inPalm, roundTakes } from '../breach/cylinder.ts'
+import { GUN_ROOM, roomAhead } from '../breach/gunRoom.ts'
 import { aimOf, pulledBy } from '../breach/ownHands.ts'
 import { triedAs } from '../breach/locked.ts'
 import { asksToBind, heartUp } from '../breach/aid.ts'
@@ -41,6 +42,7 @@ import { jeepHands } from './jeepView.ts'
 import { onTheBar } from '../breach/ride.ts'
 import { seatHands } from './seatView.ts'
 import { barHands } from './trolleyView.ts'
+import { liftGrip } from './liftView.ts'
 import { dinnerHands } from './dinnerView.ts'
 import { belowRoom, cardHand, doorHand, eyeDrop, ladderHand, roomReachOf } from './roomView.ts'
 import { TREATS } from '../data/unasked.ts'
@@ -125,8 +127,10 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
       case 'chair': {
         const x = b.cables![u.line]!.chair!
         if (u.part === 'lamp') return { grip: 'press', at: u.at, done: b.useHeld ? 1 : null, strain: 0 }
-        if (u.part === 'crank') return { grip: 'wheel', at: u.at, done: b.useHeld ? (x.wound ?? 0) : null, strain: b.useHeld ? 0.7 : 0 }
-        return { grip: 'lever', at: x.does === 'stands' ? inFrame(b, u.at) : u.at, done: b.useHeld && (x.pull ?? 0) > 0 ? Math.min(1, x.pull! / CHAIR.pull) : null, strain: x.does === 'stands' && b.useHeld ? 0.5 : 0 }
+        const grip = u.part === 'gate' ? null : liftGrip(level, b, u.part), at = grip?.at ?? u.at
+        if (u.part === 'crank') return { grip: 'crank', at, done: b.useHeld ? (x.wound ?? 0) : null, strain: b.useHeld ? 0.7 : 0, ...(grip === null ? {} : { across: grip.line }) }
+        // Till he pulls it his hand is shown him before it, in the frame; pulling, it has hold of it.
+        return { grip: 'lever', at: x.does === 'stands' && !(b.useHeld && (x.pull ?? 0) > 0) ? inFrame(b, at) : at, done: b.useHeld && (x.pull ?? 0) > 0 ? Math.min(1, x.pull! / CHAIR.pull) : null, strain: x.does === 'stands' && b.useHeld ? 0.5 : 0 }
       }
       // R389: what nobody asks of him.
       case 'unasked':
@@ -221,6 +225,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     bound: h.bound === true,
     ...(h.nearly === undefined ? {} : { nearly: true as const }),
     walk: { metres: b.player.walkedMetres, pace: h.stir < 0.15 ? 'still' : b.player.stance === 'sprint' ? 'run' : b.player.stance === 'crouch' ? 'crouch' : 'walk' },
+    ...((room) => (room < GUN_ROOM ? { ahead: room } : {}))(gun === null ? GUN_ROOM : roomAhead(act.level, b)),
     low: b.player.stoop ?? 0,
     seconds: b.tick / TICK_HZ,
     hurt: b.hurt !== undefined,

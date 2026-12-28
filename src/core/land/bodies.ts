@@ -91,6 +91,33 @@ export function bedsOf(s: Pick<LandStand, 'at' | 'radius' | 'top'>): readonly Be
   return out
 }
 
+/** How far a rock's beds lie tilted, all one way: so much higher for each metre toward +X. */
+export const dipOf = (s: Pick<LandStand, 'at'>): number => [0.18, 0.05, 0.26, 0.12][rockMake(s.at)]! * (0.6 + 0.8 * hash(Math.round(s.at.x * 53) + 7, Math.round(s.at.z * 53) + 3))
+
+/**
+ * One bed as a body. 642 (far-1: "I walk through the thin trunks and rocks now and then, a trunk or rock fills the picture"): it was one round, level piece, and the bed is drawn tilted and, split off square, has corners standing
+ * out of that round: a man got a quarter to half a metre into 377 of a park's rocks. Of few corners it is a thick line from its middle to each, as high as the bed is there; rounder, a round one and a second, higher, on
+ * the side it goes up to, by its own tilt and the `slope` the rock leans with together. One no broader than `SMALL` is within a hand of its round.
+ */
+const SMALL = 0.8
+function bedBody(b: Bed, lowest: boolean, dip: number, slope: Vec2): Piece[] {
+  const n = b.corners.length, from = lowest ? -0.5 : b.from
+  // How much higher than `b` says it is drawn `far` from its middle the way (x, z), where its body stands `at` from it: that far whoever lays it takes it up the slope himself (lay.ts).
+  const up = (x: number, z: number, far: number, at: number): { readonly from: number; readonly to: number } => { const by = (b.x + x * far) * dip + (x * slope.x + z * slope.z) * (far - at); return { from: lowest ? -0.5 : b.from + Math.min(0, by), to: b.to + by } }
+  if (b.wide <= SMALL) return [{ shape: round(b.x, b.z, b.wide * 0.95), from, to: b.to }]
+  if (n > 5) {
+    const [x, z] = [dip + slope.x, slope.z], tilt = Math.sqrt(x * x + z * z)
+    if (b.wide * tilt <= 0.12) return [{ shape: round(b.x, b.z, b.wide * 0.95), from, to: b.to }]
+    const [ux, uz] = [x / tilt, z / tilt]
+    return [{ shape: round(b.x, b.z, b.wide * 0.95), from, to: b.to }, { shape: round(b.x + ux * b.wide * 0.4, b.z + uz * b.wide * 0.4, b.wide * 0.57), ...up(ux, uz, b.wide * 0.7, b.wide * 0.4) }]
+  }
+  return b.corners.map((e, i) => {
+    // As thick as has its side on the straight between two corners.
+    const a = b.turn + (i / n) * 6.28318, far = b.wide * e, thick = 0.5 * far * sin(6.28318 / n), end = far - thick
+    return { shape: line(b.x, b.z, b.x + sin(a) * end, b.z + cos(a) * end, thick), ...up(sin(a), cos(a), far * 0.75, end / 2) }
+  })
+}
+
 /** A feed bale, as the keepers stack them. */
 export const BALE = { long: 1.15, high: 0.62, deep: 0.8 } as const
 
@@ -142,7 +169,7 @@ const HEAPED = { x: 1.37, z: 0.91 } as const
 const heaped = (s: LandStand): boolean => s.look?.piece === 'block' && s.half === undefined
 
 /** What a stand is on the ground, in its own frame. */
-function ofStand(s: LandStand): Piece[] {
+function ofStand(s: LandStand, slope: Vec2): Piece[] {
   const half = s.half ?? 0
   const r = s.radius
   // R370: what an area had there in place of a boulder is as broad and stands straight up; its tall thing has its own foot.
@@ -152,7 +179,7 @@ function ofStand(s: LandStand): Piece[] {
   if (s.look !== undefined && s.kind === 'rock') return [{ shape: round(0, 0, 0.92 * r) }]
   if (s.look !== undefined && s.kind === 'mark') return tallBodies(s.look.of)
   switch (s.kind) {
-    case 'rock': return bedsOf(s).map((b, i) => ({ shape: round(b.x, b.z, b.wide * 0.95), from: i === 0 ? -0.5 : b.from, to: b.to }))
+    case 'rock': return bedsOf(s).flatMap((b, i) => bedBody(b, i === 0, dipOf(s), slope))
     case 'crates': {
       const { first, boxes, gap } = coursesOf(s)
       const reach = half + 0.87 * r
@@ -204,5 +231,6 @@ function set(shape: Shape, at: Vec2, yaw: number): Shape {
 }
 
 const placed = (pieces: readonly Piece[], at: Vec2, yaw: number): readonly Piece[] => pieces.map((q) => ({ ...q, shape: set(q.shape, at, yaw) }))
-export const standBodies = (s: LandStand): readonly Piece[] => placed(ofStand(s), s.at, s.kind === 'rock' && !heaped(s) ? 0 : s.yaw)
+/** `slope`: how much higher it is drawn for each metre toward +X and +Z, leaning with its ground (rests.ts standLies). */
+export const standBodies = (s: LandStand, slope: Vec2 = { x: 0, z: 0 }): readonly Piece[] => placed(ofStand(s, slope), s.at, s.kind === 'rock' && !heaped(s) ? 0 : s.yaw)
 export const thingPieces = (asset: keyof typeof LAND.things, at: Vec2, facing: number): readonly Piece[] => placed(thingBodies(asset), at, facing)

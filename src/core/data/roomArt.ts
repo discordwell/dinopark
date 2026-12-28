@@ -34,9 +34,9 @@ export const ROOM_ART = {
   clearBack: 0.7,
   /**
    * The handle your free hand has a hatch open by (zone.hatch; R447, until then a wheel), sunk in its lid: in the lid's own frame its middle, the lid's `slope`, where on it the hand is, from its middle; it comes up by `lifts` in the first
-   * `by` of the whole, and then goes round by `turns`, toward him. `rung`: the rung of a ladder a hand goes to, over the floor.
+   * `by` of the whole, and then goes round by `turns`, toward him. `rungs`: a ladder's rungs, over the floor: one every so many metres, and between which a hand goes to the one he looks at.
    */
-  grip: { handle: { turns: 0.25, hub: [0, 0.13, 1.38], slope: 0.61, radius: 0.19, lifts: 0.17, by: 0.2 }, rungMetres: 1.5,
+  grip: { handle: { turns: 0.25, hub: [0, 0.13, 1.38], slope: 0.61, radius: 0.19, lifts: 0.17, by: 0.2 }, rungs: { every: 0.3, from: 0.6, to: 2.1 },
     /** Its handle turned, the hand goes in under the lid's edge (in the lid's own frame) and tries its weight: so far more open, so often. That E lifts it now is said by the hand. */
     rim: { at: [-0.5, -0.03, 1.8], lifts: 0.022, everySeconds: 1.5 } },
   /** The window in the hatch's lid, in the hatch's frame (kit porthole.ts hatchSight): the eye under it and what it looks at. */
