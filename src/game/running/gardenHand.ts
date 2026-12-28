@@ -108,8 +108,10 @@ export interface GardenHand {
   draws(): boolean
   /** A click in the tab. */
   pressed(action: string, data: DOMStringMap): void
-  /** `once`: it is put down when one of it stands. */
+  /** `once`: it is built for somebody, and is put down when one of it stands. */
   hold(kind: Held | null, once?: boolean): void
+  /** Such a thing is in hand. */
+  forOne(): boolean
   /** One out of its crate, into the hand. */
   unbox(id: number): void
   turn(): void
@@ -562,6 +564,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       return { tab: 'garden', small: true, tiles, ...(under ? { under } : {}) }
     },
     holding: () => held,
+    forOne: () => forOne && held !== null,
     ink: () => (held && held !== 'take' ? inkOf(held) : 0),
     draws: () => held === 'take' || (held !== null && moving === null && boxed(host.park()) === undefined && EVERY[held] !== undefined),
     pressed(action, data) {

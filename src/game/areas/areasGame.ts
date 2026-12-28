@@ -1014,7 +1014,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     lastSet.to('area')
     active = id
     inspect = asked = null
-    garden.hand.putDown()
+    // What is built for one of the ten may stand on any of his land: it stays in the hand from one zone to the next.
+    if (!garden.hand.forOne()) garden.hand.putDown()
     // An animal taken up goes along by road (breeds-3: "Move" let go of it on the island's map); a yard stays in its area.
     if (tool && (['range', 'loop', 'mast', 'lookout'].includes(tool.kind) || (tool.kind === 'move' && !carries(tool)))) putDown()
     if ((tab === 'loop' && kindOf(id) !== 'stables') || (tab === 'young' && !areaOf(r.isle, id)?.brood)) tab = 'animals'
