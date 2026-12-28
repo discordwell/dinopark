@@ -90,6 +90,11 @@ export interface BreachAct extends ActBase {
   readonly ground?: string
   /** The night across the island (R339, src/contract/journey.ts): which leg of it this level is. Absent: a night of one level. */
   readonly journey?: Journey
+  /**
+   * R444: he is only visiting his own park at night (src/core/visit): there is nothing to do here and nowhere to get to, and he goes back to building when he likes. `calm`: nobody hunts;
+   * `hunted`: his hunters are out as on the great night's first area. Absent: a night of the game's.
+   */
+  readonly visit?: 'calm' | 'hunted'
 }
 
 /** The ending card (r94). The founder share is only its score line (R1). */
