@@ -7,7 +7,8 @@
  *   throwing it back farther and longer than the rifle's (`echoes`, `roll`). The ears it leaves ringing are the engine's (EARS_RING).
  * - `click`: the hammer on a fired case: the same fall of steel as a shot's, and nothing after it: a hard dead snap and the frame's short ring.
  * - `cock`: two catches, the second the harder; `open`: the latch and the cylinder's arm coming round; `shut`: home, one flat clap;
- *   `cases`: the rod struck and up to six fired cases on the paving, each its own small bell; `round`: brass sliding into a chamber, its rim seating.
+ *   `cases`: the rod struck and up to six fired cases on the paving, each its own small bell; `round`: brass sliding into a chamber, its rim seating;
+ *   `turn`: the ratchet as the cylinder is turned on by one, lighter than the hammer's catches.
  * - `take`: rounds picked up: brass on brass in a palm, as many as there are; `carton`: card and a dull rattle.
  * - `stick`, `give`: a lever's bar stopping against its catch, a groan of iron under a load; and letting go with a jolt.
  */
@@ -24,8 +25,9 @@ export const HANDS_SOUND = {
   cock: { level: 1.5, at: [0, 0.085], hz: [1500, 1050], gain: [0.7, 1.2], seconds: 0.026, q: 5 },
   open: { level: 1.4, latch: { hz: 2300, gain: 1, seconds: 0.02, q: 6 }, arm: { at: 0.08, hz: 900, seconds: 0.16, gain: 0.45, q: 1.2 }, stop: { at: 0.26, hz: 700, gain: 0.9, seconds: 0.04, q: 3 } },
   shut: { level: 1.2, hz: 820, gain: 1.4, seconds: 0.045, q: 2.4, latchAt: 0.03, latchHz: 2100, latch: 0.8 },
-  cases: { level: 0.12, rod: { hz: 620, gain: 6, seconds: 0.05, q: 2.5 }, fallAt: 0.34, spread: 0.5, bellHz: [3100, 4600], bellQ: 24, bell: 1.1, bellSeconds: 0.22, bounce: 0.13 },
+  cases: { level: 0.12, rod: { hz: 620, gain: 6, seconds: 0.05, q: 2.5 }, fallAt: 0.5, spread: 0.34, bellHz: [3100, 4600], bellQ: 24, bell: 1.1, bellSeconds: 0.22, bounce: 0.13 },
   round: { level: 1.7, slide: { hz: 2600, seconds: 0.09, gain: 0.35, q: 1.4 }, seat: { at: 0.1, hz: 1750, gain: 1, seconds: 0.022, q: 6 } },
+  turn: { level: 1.25, at: [0, 0.028], hz: [2500, 1700], gain: [0.55, 0.9], seconds: 0.016, q: 7 },
   take: { level: 1.4, apart: 0.07, hz: [2700, 3900], q: 14, gain: 0.9, seconds: 0.09 },
   carton: { level: 1.2, card: { hz: 1400, seconds: 0.12, gain: 0.5, q: 0.8 }, rattles: 5, apart: 0.05, hz: [1500, 2300], q: 5, gain: 0.6 },
   stick: { level: 0.95, knockHz: 260, knock: 1, groanHz: [92, 74], groanSeconds: 0.42, groan: 0.5, grainHz: 17 },

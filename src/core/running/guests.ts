@@ -493,14 +493,3 @@ export function scatter(run: Run, front: number, cells: number): void {
   }
 }
 
-/** Everyone inside is sent home (the control screen's Evacuate): the zoo is empty until the next come in. */
-export function sendHome(run: Run): void {
-  for (const p of run.parties) {
-    if (p.pen < 0) continue
-    p.theirs = undefined
-    // Whoever hangs over it all is brought down first.
-    if (p.doing === 'ride') p.to = p.at
-    p.ride = undefined
-    goHome(run, p, 'scared')
-  }
-}

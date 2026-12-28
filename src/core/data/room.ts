@@ -162,9 +162,6 @@ export const ZONES = {
   mostPens: 5,
   /** A park whose zones lie far apart has fewer: while the straight way from the airstrip through them to the town's gate is longer than this. */
   tourMetres: 1250,
-  /** The pencil's loop runs this far outside the zone's pens, its corners cut this long. */
-  loopOutMetres: 9,
-  loopCornerMetres: 22,
   /** Points tried along a fence for its keeper's gate, this far apart; its outside is ground the night's door can be walked to from. */
   gateStepMetres: 3,
 } as const
@@ -288,5 +285,5 @@ export const FIRST_TIMES = { /** 594: so long after his hand has closed on it he
 /** 342, 361: how one of his men is heard of before any has come for him (breach/menHeard.ts): so many seconds of his night after the roll call, or after the one before; with nothing after him for `calm` seconds, no hunter nearer than `clear` metres, and not so soon after he has woken. [guess] all. */
 export const MEN_HEARD = { after: [150, 420, 600, 720], calm: 15, clear: 30, woke: 25 } as const
 
-/** R234, R266: what is written by a zone's loop on the paper: the thing itself, as you say it at the lockdown. [mine] */
+/** R234, R266: what he writes on the paper where the way down to a zone's room is: the thing itself, as you say it at the lockdown. [mine] */
 export const ZONE_NAME = "Keepers' room"

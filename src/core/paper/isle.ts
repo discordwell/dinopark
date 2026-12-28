@@ -4,11 +4,16 @@
  */
 import type { Journey } from '../../contract/journey.ts'
 import type { IslePaper } from '../../contract/paper.ts'
-import type { Vec2 } from '../geom/vec2.ts'
+import type { Bounds, Vec2 } from '../geom/vec2.ts'
 import { AREAS, TOWN, areaSpec, kindOf, zoneOf, type HeartId } from '../data/areas.ts'
 import { isleRoads } from '../data/isleRoads.ts'
 import { WAY_OF } from '../data/waysIn.ts'
 import * as exact from '../geom/exactMath.ts'
+
+const SHORE = 110
+/** Every area's ground and the town's, and the shore round them, as far as the picture of the island goes. */
+export const ISLAND_BOUNDS: readonly Bounds[] = [...AREAS.map((a) => ({ min: { x: a.x, z: a.z }, max: { x: a.x + 720, z: a.z + 480 } })), { min: { x: TOWN.x - 170, z: TOWN.z - 120 }, max: { x: TOWN.x + 170, z: TOWN.z + 120 } }]
+  .map(({ min, max }) => ({ min: { x: min.x - SHORE, z: min.z - SHORE }, max: { x: max.x + SHORE, z: max.z + SHORE } }))
 
 const known = new WeakMap<Journey['areas'], IslePaper>()
 

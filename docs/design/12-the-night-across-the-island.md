@@ -68,8 +68,8 @@ stables." Quiet, quick, and it is one of them: hunters let it pass until it is a
 
 ## 5. The paper (R342)
 
-Two sheets on one board. The first is the area he is in, as now. The second is the island: his areas by their names with their halls
-marked and struck out as they are done, the roads, the town, drawn by the hand that drew the first. `M` raises the one that is on top;
+Two sheets on one board, both pictures from the builder's own angle (R445). The first is the area he is in. The second is the island: his areas
+as they stand, by their names, with their halls marked and struck out as they are done, the roads, the town. `M` raises the one that is on top;
 the wheel turns the sheet over. Jeeps, trails and smoke are not on it.
 
 ## 6. What must hold
@@ -108,6 +108,8 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   goes through it himself: it opens as he comes, he walks out between its leaves wherever he fits, two steps past them they shut behind him, and what was close on his heels hits
   them. Once they are shut it grows dark as he goes on along the road, and not for looking about (a playtester of 2026-12-24 went out by both of its gates "by accident");
   or by itself after six seconds (`LEG_GATE.stays`; 386: far-8 stood ten before a shut gate and thought he had come out on the wrong side), though not while his hands are at work, and after eight at the most while he has the visitor center before his eyes, which stands past every area's gate (`LEG_GATE.looks`; 507). The town's gate shuts in the same way, and what comes after it is below.
+  Every such gate stands in a wall (`src/core/breach/townWall.ts`): an area's runs on from the gate's line where there is room and back round the visitor center to the site's edge, a road's into the reserve's wire on both sides; the only way past it is
+  through it, for him and for what hunts him (2026-12-27; till then all but the town's stood free, and far-11, who mends lifts, walked round one: "That shook me more than any raptor"). `tools/play/gates.ts` asks it of every gate, the keepers' and the pens' too.
 - **An area** has one hall with tunnels to its eight nearest pens. Come to by road it has no chair of his and no airfield. How far it has gone
   (0 to 3) is its place in his order, a step sooner where it was rated unsafe by day and a step later where it was very safe (`areas.ts` `gone`).
   No more than 7 or 8 pairs of hunters walk free there. Of the huts nearest his ways from the gate to the hatches at least three hold 3 to 5 rounds.
@@ -204,7 +206,7 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   them that can be there comes as he reaches a place, having heard nothing living for `quiet` seconds and with nobody after him; a sound only where what makes it would be out of his sight. The road to the town has none.
 - **Whose door it is** (R381; `nameSpots` in `src/core/view/roomPieces.ts`, `src/game/horror/namePlates.ts`): wherever a pen's name hangs below, its own animal hangs beside it, from the printed map's pictures; the kit's plate of the
   kind is under it till they are drawn. A stall has its own animal's, a hatch in no pen of his the map's hatch.
-- **The hand lamp** (R381; `src/core/breach/handLamp.ts`, `LAMP` in `src/core/data/ownHands.ts`): one in each area's own hall past the landing until he has one. Its beam is the light every eye carries, turned up (`storm.ts` `carried`): it costs
+- **The hand lamp** (R381; `src/core/breach/handLamp.ts`, `LAMP` in `src/core/data/ownHands.ts`): one in each area's own hall past the landing until he has one, and under the landing one on the wall by the foot of every ladder (2026-12-27; far-11 found its first after thirty-six minutes, by chance). Its beam is the light every eye carries, turned up (`storm.ts` `carried`): it costs
   no light more. With the revolver it is in his left hand, with the long gun at his coat. `tools/play/ways.ts --lamp=on|found` plays nights with it burning.
 - **An area of his that the night does not go through** (R381; `src/core/journey/shutGates.ts` finds the place the way his pen on the map is found, `src/core/data/dear.ts` has every number, `src/core/breach/dear.ts` steps the animal behind
   the fence, `src/core/view/dearView.ts` shows it) has its shut entrance by each road that goes by it on the map. The woods and the open range lie at the end of roads of their own, and no road of the night goes by them.

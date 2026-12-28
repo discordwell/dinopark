@@ -10,6 +10,7 @@ import { hurtStill } from './animals/grazed.ts'
 import { startMinds } from './animals/prowl.ts'
 import { spawnActors, startHeadline } from './animals/spawn.ts'
 import { IGNORING } from './animals/step.ts'
+import { letDown } from './cylinder.ts'
 import { knowsStill } from './ownHands.ts'
 import { stoodAgain } from './train.ts'
 
@@ -54,7 +55,7 @@ export function againFrom(level: BreachLevel, b: BreachState, then: NightThen, p
     map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null },
     doorSince: null,
     // R238: the gun lowered, with the rounds it and the coat had; what lay loose and was taken since lies there again.
-    hands: knowsStill(b.hands, { ...then.hands, raised: 0, steady: 0, hammer: 0, open: 0, looked: 0 }),
+    hands: knowsStill(b.hands, letDown(then.hands)),
     ...(b.rooms === undefined ? {} : { rooms: asLeft(level, b, b.rooms) }),
     ...(night === undefined ? {} : { mapNight: { ...(hands as typeof night), gun: then.gun, ...(then.holstered === undefined ? {} : { holstered: then.holstered }) } }),
   }

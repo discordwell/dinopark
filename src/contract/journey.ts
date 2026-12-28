@@ -90,6 +90,8 @@ export interface Journey {
   readonly struck?: readonly number[]
   /** The pen of one of his that eats plants, into which he had something after him that came in there too, and how its own took it. */
   readonly led?: LedInto
+  /** R438: the coaster of his that he has ridden in the area he is in, once he was home on it. */
+  readonly train?: number
   /** R381: the areas whose animal has come to their fence to him tonight: each once. */
   readonly met?: readonly HeartId[]
   /** What he has been told the first time (RoomsNight.first): it is not said again in the next area. */
@@ -117,7 +119,7 @@ export interface Journey {
 }
 
 /** R399, R436: what he has done in the area he is in: what is taken back of it when he falls there. */
-export type Deeds = Pick<Journey, 'shots' | 'trod' | 'faced' | 'struck' | 'led'>
+export type Deeds = Pick<Journey, 'shots' | 'trod' | 'faced' | 'struck' | 'led' | 'train'>
 
 /** `slept`: whoever lives there lay asleep from then on, as far as he was in that area; `hatch`: one of them stood over its hatch while he was down there. */
 export interface LedInto { readonly pen: number; readonly slept: boolean; readonly hatch: boolean }
@@ -147,6 +149,8 @@ export interface LeftArea {
   readonly fed?: { readonly young: SpeciesId; readonly who?: number }
   /** R435: the pen whose animal had its dinner that night, for he took it to her. */
   readonly dined?: number
+  /** R438: the coaster of his that he rode there. Absent: none. */
+  readonly train?: number
 }
 
 /** How an area of the journey is laid, where that is not as the night of one level is (src/core/breach/oneNight.ts). */

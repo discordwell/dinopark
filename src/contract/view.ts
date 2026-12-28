@@ -252,6 +252,8 @@ export type SoundName =
   | 'cable.horn' | 'cable.starts' | 'cable.stops' | 'cable.dies' | 'cable.hum' | 'cable.idles' | 'cable.motor' | 'cable.clunk' | 'cable.mast' | 'cable.creak' | 'cable.rung' | 'cable.rain' | 'fountain.falls'
   // R326, his coaster at night: its brake let off, its bell; the chain, the wheels, the rush of it, over a crest, braked home; the compressor, its valve; timber that gives, and the wind at the head of the climb.
   | 'train.off' | 'train.bell' | 'train.chain' | 'train.rolls' | 'train.rush' | 'train.falls' | 'train.brakes' | 'train.fills' | 'train.ready' | 'train.creaks' | 'train.wind'
+  /** R438, from its front seat: he sits down in it, the bar shut over his knees, the second at the top with nothing in it, all of its weight, and what springs at it from below and shuts its jaws on nothing. */
+  | 'train.sits' | 'train.bar' | 'train.still' | 'train.down' | 'train.snaps'
   // Sound ten (the builder, 10:44Z): the Ministry's seal pressed on the notice under the move's noDice line.
   | 'move.seal'
   // Sound fifteen (R177 (1), R182 (2)): the growl every bite comes after, from where the animal stands (the rules' `tell`),
@@ -271,7 +273,7 @@ export type SoundName =
   | 'round.earth' | 'round.water' | 'round.stone' | 'round.wood' | 'round.metal' | 'round.leaves'
   // 2026-12-23 (STIRS): the night where nothing hunts near you: a stall's tune running down, a flag's rope on its pole, a bin gone over, a bough down, a lamp guttering, the small ones running.
   | 'stir.stall' | 'stir.flag' | 'stir.bin' | 'stir.bough' | 'stir.lamp' | 'stir.small'
-  | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
+  | 'desk.tone' | 'desk.tick' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
   // R222: the town's gate shutting behind you: its leaves rolling, meeting, and what was after you against them: a large animal, a pack.
   | 'gate.roll' | 'gate.under' | 'gate.slam' | 'gate.hit' | 'gate.claws'
   // R232 (`&night=one`): what a prowling pair says (src/game/sound/prowlVoices.ts).
@@ -280,7 +282,7 @@ export type SoundName =
   | 'animal.huhShort' | 'animal.barkOnce'
   | 'animal.contact' | 'animal.huh' | 'animal.sniff' | 'animal.snort' | 'animal.seek' | 'animal.bark' | 'animal.longCall' | 'animal.asleep' | 'animal.summons' | 'animal.lies' | 'animal.breath'
   // lane/no-screen, 2026-12-22 (R238): the revolver, your hands on it, the rounds you pick up, and a lever's bar that fights back.
-  | 'revolver.shot' | 'revolver.click' | 'revolver.cock' | 'revolver.open' | 'revolver.shut' | 'revolver.cases' | 'revolver.round'
+  | 'revolver.shot' | 'revolver.click' | 'revolver.cock' | 'revolver.open' | 'revolver.shut' | 'revolver.cases' | 'revolver.round' | 'revolver.turn'
   | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give' | 'aid.lid' | 'aid.wind' | 'aid.tight' | 'aid.none' | 'lamp.on' | 'lamp.out'
   // lane/no-screen (R239): a line spoken aloud (`SoundCue.line`): the player's, a guard's, the radio's.
   | 'voice.say'
@@ -323,6 +325,9 @@ export interface SoundCue {
 
 // ---------------------------------------------------------------- first person: the breach
 
+/** How a seat stands (R438): a yaw, how far its front is up, and how far it lies over to its left; or how one looks who sits in it. Radians. */
+export interface SeatPose { readonly yaw: number; readonly pitch: number; readonly roll: number }
+
 export interface CameraView {
   readonly at: Vec3
   readonly yaw: number
@@ -332,7 +337,7 @@ export interface CameraView {
   readonly walked: number
   /** Seconds since a hit to shake for, or null. */
   readonly hitSecondsAgo: number | null
-  /** R385: how far his head is laid over to its left, radians: only as he falls. Absent: upright. */
+  /** R385: how far his head is laid over to its left, radians: only as he falls, and in the front seat of his coaster (R438). Absent: upright. */
   readonly roll?: number
 }
 
@@ -604,7 +609,12 @@ export interface FirstPersonView {
   /** The one night (src/contract/room.ts): the zone's room you are under, or the nearest. Absent on every other night. */
   readonly room?: RoomView
   /** What carries him as it drives (R340), by its entities' keys and how its lamps' begin: between two ticks it is drawn with the eye, or the eye would hang back into its seat. */
-  readonly rides?: { readonly entities: readonly string[]; readonly lamps: string }
+  readonly rides?: {
+    readonly entities: readonly string[]
+    readonly lamps: string
+    /** R438: it turns as it goes, and his head in it: how his seat stands now, how much of that is this tick's, and how much higher it came to be in it. Absent: he stands in it as on the ground. */
+    readonly seat?: { readonly pose: SeatPose; readonly turned: SeatPose; readonly rose: number }
+  }
   /**
    * Round nineteen, step 5 (BreachState.boarding): seconds since you reached the helicopter's pad, of `of`
    * (HELI_BOARD.seconds), while your input is ignored before the night ends; the view draws the climb and the

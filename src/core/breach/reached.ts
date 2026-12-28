@@ -197,7 +197,7 @@ export function atTheLastThing(b: BreachState, level: BreachLevel, base: BreachS
   for (let i = things.length - 1; i >= 0; i--) {
     const r = things[i]!
     if (r.fell !== undefined && distance(r.fell, fell.at) < R.same) continue
-    const { up: _up, jeep: _jeep, fell: _fell, lip: _lip, brink: _brink, landed: _landed, shoved: _shoved, stoop: _stoop, stoppedMetres: _stopped, fireHeld: _held, ...body } = r.snapshot.player
+    const { up: _up, jeep: _jeep, fell: _fell, lip: _lip, peers: _peers, brink: _brink, landed: _landed, shoved: _shoved, stoop: _stoop, stoppedMetres: _stopped, fireHeld: _held, ...body } = r.snapshot.player
     const player: PlayerState = { ...body, ...standsAt(level, r), pitch: 0, stance: 'walk', inside: null, cooldown: 0 }
     if (distance(player.at, fell.at) < R.least) continue
     const { part: _part, aidUsed: _aid, jeeps: _jeeps, ...then } = againFrom(level, b, r, player)

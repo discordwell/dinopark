@@ -14,7 +14,17 @@ export const HEIGHTS = {
    * R371 (far-5, 2113 s: the key held along a black path, over the rim of a pit, "angry with myself, also with the dark"; it was 0.7 s, and none at a run): his foot finds the edge, he checks and
    * stones go down, and one who only walked on has time to let go. Let go of and pushed `anew` there, he means it, and is over at once; at a run it is `run`. With something after him it is as it was: `flees`, and nothing at a run.
    */
-  lip: { from: 1.3, seconds: 1.7, run: 0.55, flees: 0.7, anew: 0.12, /** So near the place where it was found he still knows of it. */ knows: 1.2 },
+  lip: {
+    from: 1.3, seconds: 1.7, run: 0.55, flees: 0.7,
+    /**
+     * 599 (far-11, 3240: "held by an edge with posts I could not step over, then stepped off it and FELL INTO THE LANE again. Third fall of the night into the same kind of hole"): a careful man let go because something held him,
+     * and tried again; it was 0.12 s, and he was over at once. Now such a push has its time as well, short of what holds him the first time; with something after him it is as it was (`anewFlees`).
+     */
+    anew: 0.6, anewFlees: 0.12,
+    /** And as his foot feels for the edge he leans out over it and looks down, so that he sees what it is: within so many seconds, up straight again in as many; the eye goes `out` and `down` so far and tips by `pitch`. */
+    peers: { seconds: 0.3, back: 0.4, out: 0.24, down: 0.1, pitch: 0.36 },
+    /** So near the place where it was found he still knows of it. */ knows: 1.2,
+  },
   /**
    * 2026-12-23: a cut's edge no higher than your waist is got up on, at this pace, and slower on the way: where a ditch or a ramp runs out its wall was half a metre of grass bank you looked
    * over and could not get up (two-4, 133 to 139 and 2831: "Grass banks that look walkable: some are, some are a wall. I never learned which"). Higher, one drops off it and does not climb it.

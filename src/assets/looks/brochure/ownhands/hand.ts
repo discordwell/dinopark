@@ -20,6 +20,7 @@ export interface HandPose {
   readonly thumb: readonly [out: number, across: number, second: number, third: number]
 }
 const FINGERS = ['index', 'middle', 'ring', 'little'] as const
+export const DIGITS = [...FINGERS, 'thumb'] as const
 
 const mixOf = <T extends readonly number[]>(a: T, b: T, k: number): T => a.map((x, i) => x + (b[i]! - x) * k) as unknown as T
 /** `k` of the way from one pose to another. */
@@ -41,6 +42,16 @@ export const HAND = {
   cup: { index: [0.03, 0.3, 0.42, 0.3], middle: [0, 0.34, 0.45, 0.32], ring: [-0.03, 0.4, 0.5, 0.34], little: [-0.08, 0.5, 0.55, 0.36], thumb: [0.72, 0.3, 0.25, 0.2] },
   /** Thumb and first finger together, on something the size of a round. */
   pinch: { index: [0.0, 0.75, 0.75, 0.35], middle: [0, 0.85, 0.9, 0.45], ring: [-0.03, 0.95, 1.05, 0.5], little: [-0.08, 1.0, 1.1, 0.5], thumb: [0.55, 0.95, 0.35, 0.25] },
+  /** 2026-12-27: the rim of a round between the ends of the thumb and the first finger, out from the hand, its point out of the palm; the other three shut on the rest. Found by search over the joints. */
+  hold: { index: [0.02, 0.05, 0.817, 0.8], middle: [0, 1.0, 1.25, 0.9], ring: [-0.02, 1.02, 1.25, 0.9], little: [-0.05, 1.06, 1.25, 0.9], thumb: [0.347, 1.278, 0.065, 0.065] },
+  /** The same with the finger lifted off it: the thumb presses the round home. */
+  press: { index: [0.06, 0.02, 0.42, 0.5], middle: [0, 1.0, 1.25, 0.9], ring: [-0.02, 1.02, 1.25, 0.9], little: [-0.05, 1.06, 1.25, 0.9], thumb: [0.347, 1.278, 0.065, 0.065] },
+  /** Half shut on a palm of rounds, the next one coming to the finger and the thumb. */
+  keeps: { index: [0.04, 0.42, 0.7, 0.5], middle: [0, 0.72, 0.95, 0.7], ring: [-0.02, 0.8, 1.0, 0.7], little: [-0.05, 0.86, 1.05, 0.7], thumb: [0.45, 0.95, 0.2, 0.15] },
+  /** Laid along the cylinder. */
+  lays: { index: [0.03, 0.22, 0.3, 0.2], middle: [0, 0.24, 0.32, 0.2], ring: [-0.03, 0.26, 0.34, 0.22], little: [-0.08, 0.3, 0.36, 0.24], thumb: [0.42, -0.2, 0.1, 0.05] },
+  /** Flat and stiff, the thumb along it: to strike with. */
+  flat: { index: [0.01, 0.05, 0.1, 0.06], middle: [0, 0.04, 0.1, 0.06], ring: [-0.01, 0.06, 0.12, 0.08], little: [-0.03, 0.1, 0.14, 0.1], thumb: [0.12, 0.1, 0.1, 0.05] },
   /** Round a revolver's grip, the first finger inside the guard. */
   grip: { index: [0.06, 0.38, 0.85, 0.5], middle: [0, 1.12, 1.35, 0.8], ring: [0, 1.16, 1.38, 0.8], little: [-0.02, 1.18, 1.35, 0.8], thumb: [0.35, 1.02, 0.28, 0.12] },
   /** The other hand, shut over the first. */
@@ -77,15 +88,51 @@ export const SKIN = { light: '#dcb8a2', skin: '#bb917c', joint: '#8d6354', nail:
 
 const x = new Vector3(), y = new Vector3(), z = new Vector3()
 
+interface FingerAt { readonly at: Vector3; readonly along: Vector3; readonly up: Vector3; readonly long: readonly number[]; readonly thick: readonly number[]; readonly bends: readonly number[] }
+
+/** The four fingers and the thumb of a pose as they leave the hand (the right one's; the left has x negated). */
+function fingersOf(pose: HandPose): FingerAt[] {
+  const four = FINGERS.map((name): FingerAt => {
+    const b = BONES[name]
+    const [spread, ...bends] = pose[name]
+    // Bent, the fingers draw together.
+    const s = spread * Math.max(0, 1 - bends[0]! / 1.4)
+    return { at: new Vector3(...b.at), along: new Vector3(Math.sin(s), Math.cos(s), 0), up: new Vector3(0, 0, -1), long: b.long, thick: b.thick, bends }
+  })
+  const [out, over, second, third] = pose.thumb
+  // Out to the side at `out`, then swung in front of the palm by `over`.
+  const along = new Vector3(Math.sin(out) * Math.cos(over), Math.cos(out), Math.sin(out) * Math.sin(over))
+  const up = new Vector3(Math.cos(over) * 0.55 + Math.sin(over) * 0.2, 0.1, -0.85 * Math.cos(over) + Math.sin(over) * 0.1)
+  up.addScaledVector(along, -up.dot(along))
+  return [...four, { at: new Vector3(...THUMB.at), along, up, long: THUMB.long, thick: THUMB.thick, bends: [0, second, third] }]
+}
+
+/** The joints of each finger (index, middle, ring, little, thumb) from its root to its tip, and how thick it is at each: what holds a thing, and what goes through one. */
+export function jointsOf(pose: HandPose, side: 1 | -1): { readonly at: readonly Vector3[]; readonly thick: readonly number[] }[] {
+  return fingersOf(pose).map(({ at, along, up, long, thick, bends }) => {
+    const across = new Vector3().crossVectors(along, up).normalize(), dir = along.clone().normalize(), p = at.clone(), joints = [p.clone()]
+    for (let k = 0; k < 3; k++) joints.push(p.addScaledVector(dir.applyQuaternion(new Quaternion().setFromAxisAngle(across, -bends[k]!)), long[k]!).clone())
+    for (const j of joints) j.x *= side
+    return { at: joints, thick }
+  })
+}
+
 /** One hand's mesh: `write` bends it. */
+export type Digit = (typeof FINGERS)[number] | 'thumb'
 export interface HandMesh {
   readonly mesh: Mesh
+  /** Which of the mesh's corners are each digit's, from and to. */
+  readonly digits: Readonly<Record<Digit, readonly [number, number]>>
   write(pose: HandPose): void
 }
 
 export function createHand(press: Press, side: 1 | -1, surface: number = tile.enamel): HandMesh {
   // The same calls lay the colours once and the corners every time.
-  const lay = (pose: HandPose, tri: (colour: string, a: Vector3, b: Vector3, c: Vector3) => void): void => {
+  const digits = {} as Record<Digit, readonly [number, number]>
+  let laid = 0
+  const lay = (pose: HandPose, out: (colour: string, a: Vector3, b: Vector3, c: Vector3) => void): void => {
+    laid = 0
+    const tri = (colour: string, a: Vector3, b: Vector3, c: Vector3): void => { laid += 3; out(colour, a, b, c) }
     const quad = (colour: string, a: Vector3, b: Vector3, c: Vector3, d: Vector3): void => {
       tri(colour, a, b, c)
       tri(colour, a, c, d)
@@ -146,19 +193,11 @@ export function createHand(press: Press, side: 1 | -1, surface: number = tile.en
         was = end
       }
     }
-    for (const name of FINGERS) {
-      const b = BONES[name]
-      const [spread, ...bends] = pose[name]
-      // Bent, the fingers draw together.
-      const s = spread * Math.max(0, 1 - bends[0]! / 1.4)
-      finger(new Vector3(...b.at), new Vector3(Math.sin(s), Math.cos(s), 0), new Vector3(0, 0, -1), b.long, b.thick, bends)
-    }
-    const [out, over, second, third] = pose.thumb
-    // Out to the side at `out`, then swung in front of the palm by `over`.
-    const along = new Vector3(Math.sin(out) * Math.cos(over), Math.cos(out), Math.sin(out) * Math.sin(over))
-    const up = new Vector3(Math.cos(over) * 0.55 + Math.sin(over) * 0.2, 0.1, -0.85 * Math.cos(over) + Math.sin(over) * 0.1)
-    up.addScaledVector(along, -up.dot(along))
-    finger(new Vector3(...THUMB.at), along, up, THUMB.long, THUMB.thick, [0, second, third])
+    fingersOf(pose).forEach((f, i) => {
+      const from = laid
+      finger(f.at, f.along, f.up, f.long, f.thick, f.bends)
+      digits[DIGITS[i]!] = [from, laid]
+    })
   }
 
   const cut = new Cut(press)
@@ -172,6 +211,7 @@ export function createHand(press: Press, side: 1 | -1, surface: number = tile.en
   const turned = normal.array as Float32Array
   return {
     mesh,
+    digits,
     write(pose) {
       let n = 0
       lay(pose, (_c, a, b, c) => {
