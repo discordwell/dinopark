@@ -63,6 +63,16 @@ describe('the stiles', () => {
     return []
   })
   it('there is one', () => expect(all.length).toBeGreaterThan(0))
+  // Island 9 of the search for places that hold him, 2026-12-28: one stood in a pen's own keepers' gateway, which is of the fence as the rest of it is. Its rails barred the gate, the gate barred its steps, and nobody got out of that pen.
+  it('none stands in a keepers\' gateway, though its way over the fence leads just there', () => {
+    for (const { act: { level }, s } of all) {
+      // As it was before one was laid: without its rails, or it keeps clear of itself.
+      const { stiles: _s, ...laid } = level, bare = { ...laid, geometry: { ...level.geometry, colliders: level.geometry.colliders.filter((c) => !c.id.startsWith('stile:')) } }, hatches = level.rooms!.flatMap((r) => r.hatches), its = hatches.reduce((a, b) => (distance(b.at, s.at) < distance(a.at, s.at) ? b : a))
+      const moved = withStiles({ ...bare, rooms: level.rooms!.map((r) => ({ ...r, hatches: r.hatches.map((h) => (h === its ? { ...h, gate: { ...h.gate, at: s.at } } : h)) })) } as BreachLevel)
+      // Half the gate's leaf, half the stile and its rails, and a man between them.
+      for (const h of moved.rooms!.flatMap((r) => r.hatches)) for (const x of moved.stiles ?? []) expect(distance(x.at, h.gate.at), `a stile at the gate of pen ${h.pen}`).toBeGreaterThan(3)
+    }
+  })
   it('whoever walks at one from the pen comes down outside it', () => {
     for (const { act, s } of all) {
       const f = ahead(s.facing), foot = s.within * 0.3 + 1.2, from = { x: s.at.x - f.x * foot, z: s.at.z - f.z * foot }, { level, breach: b } = act
