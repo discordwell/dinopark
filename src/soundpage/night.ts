@@ -179,8 +179,10 @@ const cueRows: readonly Row[] = [
   { id: 'sting.ending', sound: 'sting.ending', cue: mine('sting.ending'), seconds: 5, tells: 'It is over', event: 'ended', reach: 'you', deserves: 3 },
   // Sound sixteen (R188 (2), 09 section 12): prototype 1's room (the room lane's events, src/contract/room.ts on lane/room).
   { id: 'gate.clack', sound: 'gate.clack', cue: ahead('gate.clack', 1, LEVER_METRES), tells: 'A gate, through it', event: 'keeperGate', reach: 'at your hand', deserves: 4 },
-  { id: 'hatch.ratchet:0', sound: 'hatch.ratchet', cue: { ...ahead('hatch.ratchet', 1, 1), share: 0 }, tells: 'The wheel turns', event: 'wheel (one pawl; the engine lets one in each ROOM_SOUND.ratchet.everySeconds)', reach: 'at your hand', deserves: 4 },
-  { id: 'hatch.ratchet:1', sound: 'hatch.ratchet', cue: { ...ahead('hatch.ratchet', 1, 1), share: 1 }, tells: 'The wheel is nearly round', event: 'wheel, share 1', reach: 'at your hand', deserves: 4 },
+  { id: 'hatch.handle:0', sound: 'hatch.handle', cue: { ...ahead('hatch.handle', 1, 1), share: 0 }, tells: 'The handle comes up out of its lid', event: 'wheel (one grain; the engine lets one in each ROOM_SOUND.handle.everySeconds)', reach: 'at your hand', deserves: 4 },
+  { id: 'hatch.handle:1', sound: 'hatch.handle', cue: { ...ahead('hatch.handle', 1, 1), share: 1 }, tells: 'It is nearly round', event: 'wheel, share 1', reach: 'at your hand', deserves: 4 },
+  { id: 'door.plate', sound: 'door.plate', cue: ahead('door.plate', 1, 1), tells: 'The door takes your hand', event: 'doorPlate', reach: 'at your hand', deserves: 4 },
+  { id: 'hatch.ratchet', sound: 'hatch.ratchet', cue: { ...ahead('hatch.ratchet', 1, 1), share: 0 }, tells: 'The staff door is dogged home', event: 'opening (its wheel), a sling wound down (unaskedView.ts)', reach: 'at your hand', deserves: 4 },
   { id: 'hatch.ajar', sound: 'hatch.ajar', cue: ahead('hatch.ajar', 1, 1), tells: 'It is open a crack', event: 'hatchAjar', reach: 'at your hand', deserves: 3 },
   { id: 'hatch.open', sound: 'hatch.open', cue: ahead('hatch.open', 1, 1), seconds: 3, tells: 'It is open: a way down', event: 'hatchDown, hatchUp (before the ladder)', reach: 'at your hand', deserves: 3 },
   { id: 'ladder.climb', sound: 'ladder.climb', cue: mine('ladder.climb'), seconds: 4, tells: 'Climbing', event: 'hatchDown, hatchUp (after the lid, ROOM_SOUND.open.clangAt)', reach: 'you', deserves: 5 },

@@ -159,8 +159,8 @@ export type RoomEvent =
   | { readonly kind: 'keeperGate'; readonly hatch: number; readonly at: Vec2 }
   /** Branch home/room-art: the pressure door at a tunnel's mouth started open before you, or came home behind you (roomDoors.ts). */
   | { readonly kind: 'roomDoor'; readonly hatch: number; readonly opens: boolean; readonly at: Vec2 }
-  /** 545, R447: its plate is in under his hand and fills, so far. */
-  | { readonly kind: 'doorPlate'; readonly hatch: number; readonly share: number; readonly at: Vec2 }
+  /** 545, R447: its plate goes in under his hand. */
+  | { readonly kind: 'doorPlate'; readonly hatch: number; readonly at: Vec2 }
   /** 585: he has punched his card at the time clock, in or out. */
   | { readonly kind: 'punched'; readonly rack: 'down' | 'up'; readonly at: Vec2 }
   /** He has opened a door or a drawer of a hall's cupboard (breach/keeperChest.ts). */

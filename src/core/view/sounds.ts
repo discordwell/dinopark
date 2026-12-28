@@ -411,9 +411,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       if (own !== null) return [cue(own === 'nets' ? 'gate.clack' : own === 'nest' ? 'way.straw' : 'hall.wing', ground(event.at), 0.8)]
       return [cue(event.opens ? 'bulkhead.open' : 'bulkhead.shut', ground(event.at))]
     }
-    // 545, R447: its plate under his hand: once, as it goes in.
     case 'doorPlate':
-      return event.share < 0.075 ? [cue('door.plate', ground(event.at))] : []
+      return [cue('door.plate', ground(event.at))]
     // R447: his hand behind a hall's terminal; at each pull the horns over his head, through the ground.
     case 'wires': {
       const at = ground(event.at)

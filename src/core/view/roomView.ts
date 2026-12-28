@@ -25,7 +25,7 @@ import { groundAt } from '../ground/world.ts'
 import { eyeHeightOf } from '../ground/sight.ts'
 import { PLAYER } from '../data/breach.ts'
 import { FIRST_DOWN, HATCH_PEEK, KEEPER_GATE, LADDER, ROOM, ROOM_LOOK } from '../data/room.ts'
-import { FURNITURE, HATCH_OPEN, ROOM_ART } from '../data/roomArt.ts'
+import { FURNITURE, handleAt, HATCH_OPEN, ROOM_ART } from '../data/roomArt.ts'
 import { HAPPENS } from '../data/tunnelHappens.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { WARNING } from '../data/look.ts'
@@ -437,9 +437,6 @@ export function cardHand(level: BreachLevel, b: BreachState): WorldReach | null 
   const p = byClock(clock, card.at)
   return { grip: 'take', at: v3(p.x, FLOOR_Y - depthUnder(level, room!) + card.at[1], p.z), done: 1, strain: 0 }
 }
-
-/** R447: how far up a hatch's handle is out of its lid, and how far round, 0 to 1 each, `share` of the whole of it (ROOM_ART.grip.handle): as the art has it (zone.hatch). */
-export const handleAt = (share: number): { readonly up: number; readonly round: number } => { const { by } = ROOM_ART.grip.handle, s = Math.max(0, Math.min(1, share)); return { up: Math.min(1, s / by), round: Math.max(0, (s - 0.6 * by) / (1 - 0.6 * by)) } }
 
 /** How far down the hand has each hall's thing when it is done, metres. */
 const HALL_PULL = { lamp: 0.22, feed: 0.62, damper: 0.62, hoist: 0.55, beam: 0, smoke: 0.5, bell: 0.34 } as const

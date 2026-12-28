@@ -88,7 +88,8 @@ export function doorsMoved(room: RoomLevel, was: DoorsNow | undefined, at: Vec2,
       turned = had
       if (h.pen !== bolted && atPlate(h, at) && had < 1 && (goesFor(h, at, goes) || (had > 0 && (goes === undefined || length(goes) < 1e-9)))) {
         turned = Math.min(1, had + dt / (runs === true ? P.runs : P.seconds))
-        events.push({ kind: 'doorPlate', hatch, share: turned, at: h.mouth })
+        // Heard as it goes in, and once.
+        if (had === 0) events.push({ kind: 'doorPlate', hatch, at: h.mouth })
       }
     }
     const seconds = h.own === undefined ? P.lifts : D.seconds, means = goesFor(h, at, goes) || gap <= D.near

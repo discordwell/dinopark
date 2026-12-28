@@ -144,7 +144,7 @@ export function roomDoors(level: BreachLevel, room: RoomLevel, up: readonly numb
   return room.hatches.map((h, i) => {
     const { dir } = legsOf(h)[0]!
     if (h.own !== undefined) return entity(`${key}:door:${i}`, 'keeper.way.door', at3(h.mouth, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), variant: mouthVariant(h), clip: 'open', clipTime: up?.[i] ?? 0 })
-    return entity(`${key}:door:${i}`, ART.door, at3(h.mouth, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), variant: tunnelVariant(((atHome(h) ? 0 : 1) + (h.pen === bolted ? 2 : 0)) as 0 | 1 | 2 | 3, plateOf(level, h), h.pen), ...((up?.[i] ?? 0) > 0 || (plates?.[i] ?? 0) <= 0 ? { clip: 'open', clipTime: up?.[i] ?? 0 } : { clip: 'turn', clipTime: plates![i]! }) })
+    return entity(`${key}:door:${i}`, ART.door, at3(h.mouth, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), variant: tunnelVariant(((atHome(h) ? 0 : 1) + (h.pen === bolted ? 2 : 0)) as 0 | 1 | 2 | 3, plateOf(level, h), h.pen), ...((up?.[i] ?? 0) > 0 || (plates?.[i] ?? 0) <= 0 ? { clip: 'open', clipTime: up?.[i] ?? 0 } : { clip: 'hold', clipTime: plates![i]! }) })
   })
 }
 

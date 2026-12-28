@@ -346,4 +346,7 @@ character keeps glancing back over their shoulder. At least one zone hub should 
   is the incubator. Drawn in `src/assets/looks/brochure/hubs`.
 - **The light.** The tube's green is the light he has at it, on his sleeve and on the side of the casing; the lamp over it is a third of a hall's. It goes with the wires.
   His eyes are used to the glass while he works: what he makes out without a lamp is a fifth of what it was, till 1.7 seconds after the wires are out, and is back in 2.6 (`TERMINAL.dark`), so that over his shoulder he looks into the dark.
+- **No hand wheel either.** The steel doors between a hall and its tunnels have a push plate, lit, on either side (`ROOM_ART.door.plate`): he walks at it, his hand has it in, it fills with light in a second, in half of one at a run, and the leaf goes up. Red: its bolts
+  are home. A pen's hatch has a yellow handle sunk in its lid (`ROOM_ART.grip.handle`): up out of its dish, and a quarter round. Both take as long as their wheels did, and what hears them is the same. What is still turned: the crank of the cabin that hangs over the
+  wood, a gramophone's, the landing's sling, and the staff door of the opening.
 - `tools/look/hub-frames.ts` photographs it by his own eyes in any hall, `tools/look/hub-pieces.ts` its pieces in Node.

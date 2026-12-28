@@ -82,3 +82,9 @@ export const FURNITURE = {
 }
 /** What a piece of furniture is put near. */
 export type StandsBy = 'far' | 'lever' | 'bay' | 'bench' | 'mouth'
+
+/** R447: how far up a hatch's handle is out of its lid, and how far round, 0 to 1 each, `share` of the whole of it (ROOM_ART.grip.handle). Its art (zone.hatch) and his hand (view/roomView.ts) both go by it. */
+export function handleAt(share: number): { readonly up: number; readonly round: number } {
+  const { by } = ROOM_ART.grip.handle, s = Math.max(0, Math.min(1, share)), from = 0.6 * by
+  return { up: Math.min(1, s / by), round: Math.max(0, (s - from) / (1 - from)) }
+}
