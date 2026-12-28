@@ -78,7 +78,7 @@ function stood(night: BreachAct, [x, z, degrees, up]: readonly number[], out: nu
 
 export async function openOwnNight(stage: Stage, q: URLSearchParams, headless: boolean): Promise<void> {
   const { park, seed } = ownZooOf(q), from = q.get('cut') ?? 'door'
-  const cut = nightOf(park, seed as Seed).act
+  const cut = nightOf(park, seed as Seed, true).act
   const start = (night: BreachAct, due: Promise<void>): Promise<void> => {
     const at = atGlass(night.level, from) ?? onCoasterAt(night.level, from) ?? from.split(',').map(Number)
     const app = createApp(stage, { headless, start: at.length > 1 ? stood(night, at, q.has('out') ? Number(q.get('out')) : null) : night, saving: undefined, cutByClick: false, behind: due })

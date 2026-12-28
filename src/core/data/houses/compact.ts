@@ -39,8 +39,7 @@ export const COMPACT_HEART: Heart = {
    */
   gates: {
     2: { gate: { x: 168, z: 300 }, out: { x: 1, z: 0 }, hatch: { x: 157, z: 304 }, hold: 'kept' },
-    // In the bay beside the big gate's, which stands at the pen's front, where the day has it (R445; at 355.5 till 2026-12-28, and in that gate's own bay since it moved there).
-    18: { gate: { x: 192, z: 366 }, out: { x: -1, z: 0 }, hatch: { x: 200, z: 366 }, hold: 'out' },
+    18: { gate: { x: 192, z: 355.5 }, out: { x: -1, z: 0 }, hatch: { x: 200, z: 352 }, hold: 'out' },
     6: { gate: { x: 96, z: 393 }, out: { x: 1, z: 0 }, hatch: { x: 86, z: 398 }, hold: 'held' },
   },
   /** The rounds, each for the nearest pair that fits it. */
