@@ -120,10 +120,10 @@ export function fbPenEnds(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn'>, 
  * A pen broken in the night hangs art's broken board (`brokenSign`): tipped, every socket empty, and the
  * need that keeps it from mending, or none when it mends at the day's end (04 8.5).
  */
-export function gateSignEntity(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'name' | 'look' | 'genes'>, stars: Stars, lack: Lack, broken = false): EntityView {
+export function gateSignEntity(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'name' | 'look' | 'genes' | 'killed'>, stars: Stars, lack: Lack, broken = false): EntityView {
   const gate = fbPenEnds(p).pieces.find((e) => e.asset === 'gate.pen')!
   const variant = broken ? brokenSign(p.species, p.name, lack) : gateSign(p.species, p.name, stars, lack !== null, p.look?.sign)
-  return entity(`pen:${p.id}:sign`, 'prop.sign.gate', v3(gate.at.x, gate.at.y + FB_VIEW.signLift, gate.at.z), { facing: gate.facing, clip: 'idle', variant, ...(p.genes ? { traits: lookOf(p.species, p.genes) } : {}) })
+  return entity(`pen:${p.id}:sign`, 'prop.sign.gate', v3(gate.at.x, gate.at.y + FB_VIEW.signLift, gate.at.z), { facing: gate.facing, clip: 'idle', variant, ...(p.genes || p.killed ? { traits: { ...lookOf(p.species, p.genes), ...(p.killed ? { killed: p.killed.people } : {}) } } : {}) })
 }
 
 /**
@@ -167,8 +167,8 @@ export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' 
   out.push(entity(`pen:${p.id}:ground`, 'ground.pen', v3(x0 + span / 2, LAYER.pen, z0 + span / 2), { length: span, scale: span / gd, tint, variant: fbPenNumber(p.id) }))
   const ends = fbPenEnds(p)
   const front = p.turn, back = TURNS[(turnIndex(p.turn) + 2) % 4]!
-  // Which cell along a side the gate faces, counted from the low corner: the rules' middle.
-  const along = (side - 1) >> 1
+  // Which cell along a side the gate faces, counted from the low corner: the rules' middle (endsOf), the higher of an even side's two.
+  const along = side >> 1
   const LAY: Readonly<Record<Turn, { facing: number; start: readonly [number, number]; dir: readonly [number, number] }>> = {
     north: { facing: Math.PI, start: [x0, z0], dir: [1, 0] },
     south: { facing: 0, start: [x0, z0 + span], dir: [1, 0] },

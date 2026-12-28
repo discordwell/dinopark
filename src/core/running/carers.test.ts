@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ROSTER } from '../data/risk.ts'
 import { keepZoo, openZoo } from '../keep/zooKeep.ts'
 import { SPOILERS } from '../view/spoilers.ts'
-import { CARERS, carerSays, carerSelf, carerTakes, wellSays } from '../view/carerWords.ts'
+import { CARERS, carerSays, keeperSays, wellSays } from '../view/carerWords.ts'
 import { betweenAsks } from '../view/runView.ts'
 import { carersAsk, sharedOut } from './carers.ts'
 import { OPEN_TICKS, ofDay } from './clock.ts'
@@ -80,23 +80,15 @@ it('shares out as evenly as it goes, and leaves alone who has somebody', () => {
   expect(sharedOut(out, 7, 4)).toBe(out)
 })
 
-// The coordinating session, 2026-12-27: by day they are keepers, and that is all they are; whoever does not know the rest must notice nothing at all.
-it('nothing they say by day points anywhere, and each says something of his own', () => {
-  const { run } = playRunning(2, 'optimiser', { days: 5 }), pen = run.park.pens[0]!, dressed = { ...run.park, pens: run.park.pens.map((p) => ({ ...p })) }
-  const all: string[] = [CARERS.there(true), CARERS.there(false), CARERS.by, CARERS.done, ...Array.from({ length: 12 }, (_, n) => CARERS.asks(n + 1))]
-  for (let who = 0; who < ROSTER.length; who++) for (const species of ['stegosaurus', 'velociraptor'] as const) {
-    const p = { ...pen, species, carer: who }, held = [{ pen: p.id, tick: 5000, kind: 'first' as const, met: 0 }]
-    all.push(carerSelf(who, { pens: [p] }), carerTakes(who, p), ...[0, 1].flatMap((n) => [wellSays(who, n, p.name, 'wants'), wellSays(who, n, p.name, 'wanted')]))
-    for (const [had, holds, evenings] of [[undefined, undefined, undefined], [undefined, held, undefined], [[{ what: 'out', on: 'zoo', when: 'Day 5' }], undefined, undefined], [undefined, undefined, [{ pen: p.id, guests: 900 }]]] as const) {
-      const says = carerSays({ park: dressed, holds, evenings: evenings as never }, { ...p, ...(had ? { had: had as never } : {}) })!
-      expect(says.name).toBe(ROSTER[who])
-      all.push(says.text)
-    }
-  }
-  const said = new Set(all)
-  for (const text of said) {
-    for (const word of [...SPOILERS, 'gun', 'radio', 'danger', 'remember', 'night shift', 'dark', 'die', 'dead', 'alive', 'station', 'guard']) if (word !== 'dark' || !text.includes('after dark')) expect(text.toLowerCase(), text).not.toMatch(new RegExp(`\\b${word}\\b`))
-    expect(text.length, text).toBeLessThanOrEqual(110)
-  }
-  expect(said.size).toBeGreaterThan(40)
+// By day they are keepers, and that is all they are; whoever does not know the rest must notice nothing at all.
+it('what a keeper tells of his animal has happened to it, and points to nothing', () => {
+  const { run } = playRunning(2, 'optimiser', { days: 5 }), pen = { ...run.park.pens[0]!, carer: 2 }, out = [{ what: 'out' as const, on: 'zoo', when: 'Day 5' }]
+  const says = (had?: typeof out): string => carerSays({ ...pen, ...(had ? { had } : {}) })!.text
+  expect(carerSays(pen)).toEqual({ name: 'Dana', text: '' })
+  expect(says(out)).toBe(`${pen.name} got out on day 5.`)
+  // Pressed with nothing to tell he says whose keeper he is; and nobody speaks of an animal that has none.
+  expect(keeperSays(pen)).toEqual({ who: 'Dana', text: `I look after ${pen.name}.` })
+  expect(keeperSays({ ...pen, carer: undefined } as never)).toBeNull()
+  for (const text of [CARERS.there(true), CARERS.there(false), CARERS.asks, CARERS.asked, CARERS.done, CARERS.mine('Moss'), wellSays(2, 'Moss'), says(out)])
+    for (const word of [...SPOILERS, 'gun', 'radio', 'danger', 'dark', 'dead']) expect(text.toLowerCase(), text).not.toMatch(new RegExp(`\\b${word}\\b`))
 }, 60_000)

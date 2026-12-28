@@ -2,24 +2,19 @@
  * R381: where on a road the entrance of an area stands that is his and not one of the night's: where the printed map has it, as near as the ground lets it (data/dear.ts). A road out here is a fifth of the
  * printed one and its arms part once, so the place is found the way his pen's is (paper/onIsle.ts), the other way round. From the road's spec and how it lies alone. Pure.
  */
-import type { Goal, RoadPost, RoadSpec, ShutGate } from '../../contract/journey.ts'
-import { TOWN } from '../data/areas.ts'
+import type { RoadPost, RoadSpec, ShutGate } from '../../contract/journey.ts'
 import { SHUT_GATE as S } from '../data/dear.ts'
-import { haltAt, isleRoads } from '../data/isleRoads.ts'
 import { WAY_BODIES } from '../data/mapNight.ts'
 import { onThing } from '../breach/wayBodies.ts'
 import type { Collider } from '../geom/shapes.ts'
 import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
-import { alongRoads } from '../paper/isle.ts'
 import { together } from '../paper/onIsle.ts'
+import { onTheGround } from '../paper/print.ts'
+import { haltOf, wayBetween } from './isleWays.ts'
 import type { Kept } from './roadLand.ts'
 import { ROAD_GROUND, type Lies } from './roadLies.ts'
 import { metresOf, offLine, pointAlong, yawAlong } from './roadLine.ts'
 import { beside } from './roadPosts.ts'
-
-const haltOf = (g: Goal): Vec2 => (g === 'town' ? { x: TOWN.x - 160, z: TOWN.z } : { x: haltAt(g)[0], z: haltAt(g)[1] })
-/** The way by the island's roads from one area's halt to another's, or to the town. */
-export const wayBetween = (from: Goal, to: Goal): readonly Vec2[] => alongRoads(isleRoads([from, to]).map((l) => l.map(([x, z]) => ({ x, z }))), haltOf(from), haltOf(to))
 
 const across = (v: Vec2): Vec2 => ({ x: -v.z, z: v.x })
 /** A place of a gate's own frame on the ground. */
@@ -45,7 +40,7 @@ export function shutGates(spec: RoadSpec, lies: Lies, kept: readonly Kept[]): re
     lies.lines.forEach((line, arm) => {
       const o = offLine(ways[arm]!, halt), far = metresOf(ways[arm]!), long = metresOf(line), parts = lies.fork === null ? 0 : offLine(line, lies.fork).along
       if (o.d > S.passes || o.along < S.clearIsle || far - o.along < S.clearIsle) return
-      const m = o.along < shared ? (o.along / shared) * parts : parts + ((o.along - shared) / Math.max(1, far - shared)) * (long - parts)
+      const m = lies.prints !== undefined ? onTheGround(lies.prints[arm]!, o.along) : o.along < shared ? (o.along / shared) * parts : parts + ((o.along - shared) / Math.max(1, far - shared)) * (long - parts)
       // Before the fork the arms are one.
       if (m < parts && arm > 0) return
       for (let k = 0; k <= 2 * S.slides; k++) for (const hand of [o.hand, -o.hand] as const) for (const off of S.off) {

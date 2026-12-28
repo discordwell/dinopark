@@ -4,7 +4,7 @@
  */
 import type { Party, Run, Thought } from '../../core/running/state.ts'
 import { thoughtSays } from '../../core/view/runView.ts'
-import type { Said } from './aloud.ts'
+import type { Said } from './crewSays.ts'
 import { THOUGHT_ICON } from './overheads.ts'
 
 /** Seconds one stands, and the least between two of them. */

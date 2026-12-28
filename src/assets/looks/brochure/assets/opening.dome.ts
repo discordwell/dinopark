@@ -1,4 +1,5 @@
-import { Mesh } from 'three'
+import { Group, Mesh } from 'three'
+import { WINDOW } from '../../../../core/data/openingNight.ts'
 import { cellX, cellY } from '../../../../core/ids.ts'
 import type { BreachLevel } from '../../../../contract/level.ts'
 import type { AssetInstance } from '../../../../contract/assets.ts'
@@ -11,6 +12,7 @@ import {
   Cut,
   PI,
   arc,
+  instance,
   switchPose,
   type V,
   paper,
@@ -33,7 +35,8 @@ import {
 } from '../kit.ts'
 
 const black = '#071d27'
-function shell(m: Cut, broken: boolean) {
+/** `window`: the great window over the desk stands open in it (R446), behind its shutters (opening.shutters). */
+function shell(m: Cut, broken: boolean, window = false) {
   // The door and the tear are opposite, between meridians. The lower
   // courses are nearly vertical so the tunnel can butt against the seal.
   const profile = [
@@ -56,10 +59,10 @@ function shell(m: Cut, broken: boolean) {
     return [s * (r + offset), y, c * (r + offset)]
   }
   for (let i = 0; i < 32; i++) {
-    const cut = broken && i >= 14 && i < 18
+    const cut = (broken || window) && i >= 14 && i < 18
     const mouth = i === 0 || i === 31
     for (let j = 0; j < 10; j++) {
-      if ((mouth && j < 6) || (cut && j >= 4 && j < 8)) continue
+      if ((mouth && j < 6) || (cut && (window ? j >= 3 && j < 7 : j >= 4 && j < 8))) continue
       m.quad(colors[j]!, point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1))
       if (j >= 6 && !m.night) {
         m.quad(
@@ -88,6 +91,7 @@ function shell(m: Cut, broken: boolean) {
       m.tri(paper, point(i + 0.21, 7, 0.035), point(i + 0.58, 7, 0.035), point(i + 1.04, 8, 0.05))
     }
   }
+  if (window) reveal(m, point)
   m.post(gold, 0, 7.88, 0, 1.52, 0.185, 1.32, 16)
   m.post(red, 0, 8.02, 0, 1.23, 0.13, 1.08, 16)
   for (const s of [-1, 1])
@@ -120,6 +124,22 @@ function shell(m: Cut, broken: boolean) {
       16,
     ),
   )
+}
+
+/** The cheeks between the window's frame and the edge of the hole the shell has for it. */
+function reveal(m: Cut, point: (i: number, j: number) => V) {
+  const { half, sill, head } = WINDOW, z = SET.domeCentre - WINDOW.v, was = m.surface
+  m.surface = tile.leaflet
+  for (const s of [-1, 1]) {
+    const at = (y: number): V => [s * (half + 0.36), y, z + 0.1], edge = (j: number): V => point(s < 0 ? 18 : 14, j), rows = [sill - 0.2, 2.05, 2.81, 3.15, head + 0.52]
+    for (let k = 0; k < 4; k++) m.quad(k % 2 ? sea : ink, at(rows[k]!), edge(3 + k), edge(4 + k), at(rows[k + 1]!))
+  }
+  for (let k = 0; k < 4; k++) {
+    const x = (i: number): number => -(half + 0.36) * (1 - i / 2)
+    m.quad(ink, [x(k), head + 0.52, z + 0.1], [x(k + 1), head + 0.52, z + 0.1], point(17 - k, 7), point(18 - k, 7))
+    m.quad(ink, [x(k), sill - 0.2, z + 0.1], [x(k + 1), sill - 0.2, z + 0.1], point(17 - k, 3), point(18 - k, 3))
+  }
+  m.surface = was
 }
 
 function exit(m: Cut) {
@@ -455,16 +475,31 @@ function torn(m: Cut) {
 export function breachChart(dome: AssetInstance, level: Pick<BreachLevel, 'animals'>) {
   const wall = dome.root.children[0]
   if (!(wall instanceof Mesh) || wall.material !== lookStock('breach').stock) return
-  const m = new Cut(lookStock('breach'))
-  shell(m, false)
+  const m = new Cut(lookStock('breach')), window = dome.root.userData.window === true
+  shell(m, false, window)
   exit(m)
   wings(m, false)
-  chart(m, level.animals)
+  if (window) aside(m, () => chart(m, level.animals))
+  else chart(m, level.animals)
   wall.geometry.dispose()
   wall.geometry = m.finish(false).geometry
 }
 
-export default define('opening.dome', (press) => {
+/** The chart hangs on the wall beside the window: where the first drawing had it the shutters are. */
+const aside = (m: Cut, draw: () => void) => m.at([-1.62, 0.1, 0.62], PI * 0.3, draw)
+
+/** `variant` 1: the room of the one night, its great window behind blast shutters (R446). */
+export default define('opening.dome', (press, variant) => {
+  if (variant === 1) {
+    const m = new Cut(press), root = new Group()
+    shell(m, false, true)
+    exit(m)
+    wings(m, false)
+    aside(m, () => chart(m))
+    root.add(m.finish())
+    root.userData.window = true
+    return instance(root, { idle: 1, breached: 1 })
+  }
   return switchPose('idle', 'breached', (breached) => {
     const m = new Cut(press)
     shell(m, breached)

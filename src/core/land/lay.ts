@@ -16,7 +16,7 @@ import { createColliderSet, type ColliderSet } from '../geom/colliders.ts'
 import { gapTo, shapeBounds, signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
 import { partsOfGrowth } from '../frontback/growth.ts'
 import { onTheTownsRoad } from '../breach/gateWay.ts'
-import { biteGround } from '../breach/biteStage.ts'
+import { openingGround } from '../breach/outPlace.ts'
 import { townGround } from '../breach/townWall.ts'
 import { standBodies, thingPieces } from './bodies.ts'
 import { standLies } from './rests.ts'
@@ -32,9 +32,7 @@ import { Tiles } from './place/route.ts'
 import { SIDES, siteOf, type Site, type SitePen } from './place/site.ts'
 import { LAND_ENDS } from '../data/wild.ts'
 import { outsOf } from './outs.ts'
-
-/** What of the flat night never stands on the land: the river is waded, and what grew or stood along the walk is laid again. */
-const GONE = /^(water|trunk|body):/
+import { GONE_ON_LAND } from './gone.ts'
 
 /** The site with these pens level with the ground round them. */
 function standingLevel(site: Site, pens: readonly SitePen['id'][]): Site {
@@ -52,7 +50,7 @@ function unbrokenOf(level: BreachLevel, park: ParkState): Unbroken {
   const had = unbroken.get(level)
   if (had !== undefined && had.park === park) return had
   const site = siteOf(level, park)
-  const stays = level.geometry.colliders.filter((c) => c.blocksMove && !GONE.test(c.id))
+  const stays = level.geometry.colliders.filter((c) => c.blocksMove && !GONE_ON_LAND.test(c.id))
   // The benches the night draws beside its decks have their bodies only once all of it is laid (heights.ts): a kiosk stood round one, sunshades over others, and one in the mouth of a drain.
   const benches = site.benches.map((at, i): Collider => ({ id: `bench:${i}`, shape: { kind: 'circle', center: at, radius: BENCH }, blocksMove: true, blocksSight: false }))
   const solids = createColliderSet([...stays.filter((c) => !c.id.startsWith('site:')), ...benches])
@@ -253,7 +251,7 @@ function chuteIn(land: LandLevel, c: Collider): { readonly run: LandRun; readonl
 
 /** Whether something of the flat night still stands on the land: not the river, nor what the land lays again, nor a fence on a side guests look in from. */
 export function flatKept(_level: BreachLevel, land: LandLevel, c: Collider): boolean {
-  if (GONE.test(c.id)) return false
+  if (GONE_ON_LAND.test(c.id)) return false
   const [kind, pen] = c.id.split(':')
   const b = shapeBounds(c.shape)
   const middle = { x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 }

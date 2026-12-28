@@ -1,14 +1,14 @@
 /** The shapes (shape.ts) of the zoo's clock as it is kept, with everybody on their feet; the island's areas walk by the same. How to change one: keep.ts. */
-import type { Aim, Case, CaseKind, Order, TimedOrder } from '../control/state.ts'
+import type { Fault } from '../data/breaks.ts'
+import type { Aim, Case, CaseKind, Death, Order, TimedOrder } from '../control/state.ts'
 import type { Fight } from '../control/escape.ts'
 import type { EscapeResult, Went } from '../control/result.ts'
 import { LANDING, type MoveLineId } from '../data/theMove.ts'
 import { SCENERY_DOES } from '../data/scenery.ts'
 import type { Carried, MoveState } from '../frontback/move.ts'
 import { N } from '../frontback/park.ts'
-import type { DayTally, Draw, Evening, Further, GaveUp, Gone, Hold, Keeper, LastDay, Offer, Party, PartyRide, PenDay, Run, Sealed, Stage, Talk, Thought, Want } from '../running/state.ts'
+import type { DayTally, Draw, Evening, Further, GaveUp, Gone, Keeper, LastDay, Offer, Party, PartyRide, PenDay, Run, Sealed, Stage, Talk, Thought, Want } from '../running/state.ts'
 import type { FirstPage, OnPage } from '../running/firstPage.ts'
-import type { Heard } from '../running/keeperTalk.ts'
 import type { Play } from '../running/playground.ts'
 import type { Stroll } from '../running/stroll.ts'
 import { goneTo, parkShape, species } from './parkShape.ts'
@@ -33,14 +33,15 @@ const order: Shape<Order> = either<'kind', Order>('kind', {
 export const fightShape: Shape<Fight> = thing<Fight>({ orders: list(thing<TimedOrder>({ tick: num, order })), tick: num })
 export const resultShape: Shape<EscapeResult> = thing<EscapeResult>({
   pen: num, billM: num, rounds: oneOf('stun', 'lethal'), team: num, killed: num, kind: caseKind, rain: bool, seconds: num, menHurt: num,
-  animals: list(thing<EscapeResult['animals'][number]>({ pen: num, name: str, fate: oneOf('home', 'carried', 'shot', 'dead', 'gone'), led: flag, hurt: bool, at: maybe(num) })),
+  animals: list(thing<EscapeResult['animals'][number]>({ pen: num, name: str, fate: oneOf('home', 'carried', 'shot', 'dead', 'gone'), led: flag, hurt: bool, at: maybe(num), killed: maybe(num), putDown: flag })),
+  deaths: maybe(list(thing<Death>({ pen: num, fault: namesOf<Fault>({ hard: 1, moderate: 1, little: 1 }), team: maybe(num), seconds: maybe(num), darts: flag, metres: maybe(num) }))),
   went: maybe(list(thing<Went>({ kind: oneOf('team', 'keepers'), building: num, road: flag, men: num, down: num, fired: num, took: list(num), brought: list(num) }))),
   // Until 2026-12-27 nobody died of one, and it counted those who were hurt.
 }, (raw) => ('killed' in raw ? raw : { ...raw, killed: raw.hurt }))
 
 const ride = thing<PartyRide>({ line: num, from: num, to: num, cabin: num, tour: bool, on: num, done: flag })
 const party = thing<Party>({
-  id: num, size: num, home: num, at: num, to: num, step: num, of: num, doing: oneOf('walk', 'look', 'wait', 'rest', 'ride'), until: num, slot: num, pen: num, came: num, theirs: maybe(num), answered: bool, seen: list(num), used: list(num), trod: list(num), wants: num, legs: num, since: num,
+  id: num, size: num, home: num, at: num, to: num, step: num, of: num, doing: oneOf('walk', 'look', 'wait', 'rest', 'ride'), until: num, slot: num, pen: num, came: num, thrill: flag, theirs: maybe(num), answered: bool, seen: list(num), used: list(num), trod: list(num), wants: num, legs: num, since: num,
   pretty: list(oneOf(...SCENERY_DOES.worth)), piece: num, seat: num, bought: bool, spentM: num, thought: later(orNull(thought), null), thoughtAt: num, ride: maybe(ride), walksTill: maybe(num), missed: maybe(num), about: maybe(num), stroll: maybe(thing<Stroll>({ from: num, pieces: list(num) })), play: maybe(thing<Play>({ out: num, from: num, to: num, places: list(num) })), played: flag,
 })
 const keeper = thing<Keeper>({ id: num, yard: num, who: maybe(num), route: whole(thing<Keeper['route'][number]>({ cell: num, feeds: num })), i: num, step: num, feedUntil: num })
@@ -50,7 +51,7 @@ const penDay = thing<PenDay>({
 const tally = thing<DayTally>({
   day: num, guests: num, counted: num, byHalf: counts, takenM: num, keptM: num, escapesM: num, pens: mapOf(num, penDay), thoughts: recordOf(thought, num) as Shape<DayTally['thoughts']>, carried: maybe(mapOf(num, mapOf(num, num))), dusk: maybe(num),
 })
-export const talk = thing<Talk>({ share: num, from: num, ticks: num, pen: num, name: str, hurt: maybe(num), night: flag })
+export const talk = thing<Talk>({ share: num, from: num, ticks: num, pen: num, name: str, hurt: maybe(num), night: flag, led: flag })
 export const offerKind = namesOf<Offer['kind']>({ buyer: 1, company: 1, sign: 1, film: 1, class: 1, museum: 1, camp: 1 })
 const offer = thing<Offer>({ kind: offerKind, month: num, until: num, pen: num, species, m: num, nth: num, taken: maybe(str) })
 const sealed = thing<Sealed>({ round: num, opensOn: num })
@@ -64,10 +65,8 @@ const want: Shape<Want> = either<'kind', Want>('kind', {
 })
 const further = thing<Further>({ round: num, by: num, want, nowM: num, moreM: num, elseM: num, goes: bool, shown: maybe(bool) })
 const page = thing<FirstPage>({ on: num, of: maybe(thing<OnPage>({ pen: num, name: str, species, line: str })), printed: maybe(num), own: flag })
-export const heard = list(thing<Heard>({ who: num, line: str, day: num, pen: maybe(num), on: maybe(str), at: maybe(num) }))
 
 const moveLine = namesOf<MoveLineId>({ goodNews: 1, badNews: 1, clock: 1, noDice: 1, nothingGreat: 1, lease: 1, resorts: 1 })
-export const hold = thing<Hold>({ pen: num, tick: num, kind: caseKind, met: num })
 const evening = thing<Evening>({ on: num, hung: num, month: num, pen: num, name: str, species, ride: orNull(num), rideName: orNull(str), guests: orNull(num) })
 const lastDay = thing<LastDay>({
   on: num, hung: num, month: num, walk: list(thing<LastDay['walk'][number]>({ pen: num, name: str, species, float: bool })), sky: list(num), past: maybe(list(num)), water: maybe(list(num)), ride: orNull(num), rideName: orNull(str), face: orNull(num), paidM: num, guests: orNull(num),
@@ -82,13 +81,13 @@ const year = thing<YearLeft>({
 export type RunKept = Omit<Run, 'move' | 'offers' | 'events' | 'told' | 'did'> & { readonly year: YearLeft | null }
 
 const walking = {
-  seed: num, tick: num, flowM: num, endsAt: orNull(num), parties: list(party), nextParty: num, owed: num, draw: mapOf(num, thing<Draw>({ now: num, word: num })), shut: mapOf(num, num), keepers: list(keeper), nextKeeper: num,
+  seed: num, tick: num, flowM: num, endsAt: orNull(num), parties: list(party), nextParty: num, owed: num, thrills: later(num, 0), draw: mapOf(num, thing<Draw>({ now: num, word: num })), shut: mapOf(num, num), keepers: list(keeper), nextKeeper: num,
   today: tally, past: list(tally), passed: cellsOf(Uint16Array, N), used: mapOf(num, num), escape: orNull(thing<NonNullable<Run['escape']>>({ case: caseShape, tick: num })), talk: later(orNull(talk), null),
 }
 export const runShape: Shape<RunKept> = thing<RunKept>({
   ...walking, park: parkShape, stage: namesOf<Stage>({ rounds: 1, closing: 1, moved: 1 }), year: orNull(year),
   met: list(caseKind), lastOut: num, lastOver: num, firstEscapeOn: orNull(num), offer: later(orNull(offer), null), offered: list(offer), waiting: maybe(list(offer)), gone: maybe(list(thing<Gone>({ pen: num, species, name: str, to: goneTo, on: num, told: flag }))),
-  holds: maybe(list(hold)), fenced: maybe(mapOf(num, num)), sales: list(species), fame: mapOf(num, thing<{ readonly share: number; readonly from: number }>({ share: num, from: num })), campers: num, goodbye: orNull(num), letterAt: orNull(num), sealed: orNull(sealed), further: maybe(further), evenings: maybe(list(evening)), lastDay: maybe(lastDay), carers: maybe(thing<NonNullable<Run['carers']>>({ on: num, over: flag })), page: maybe(page), heard: maybe(heard), coaster: maybe(num), openedOn: num, cut: bool,
+  unrest: later(mapOf(num, num), () => new Map()), sales: list(species), fame: mapOf(num, thing<{ readonly share: number; readonly from: number }>({ share: num, from: num })), campers: num, goodbye: orNull(num), letterAt: orNull(num), sealed: orNull(sealed), further: maybe(further), evenings: maybe(list(evening)), lastDay: maybe(lastDay), carers: maybe(thing<NonNullable<Run['carers']>>({ on: num, over: flag })), page: maybe(page), coaster: maybe(num), openedOn: num, cut: bool,
 })
 
 /** One area's guests and keepers on their feet; the rest of its run is the island's to say. */

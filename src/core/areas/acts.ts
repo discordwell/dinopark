@@ -23,9 +23,7 @@ import { emptyOf, fenceM, fitsIn, housed, movedIn, theirs, type Mover } from './
 import { hasJar, hasLab, mayNudge, twinM, writeEgg, writeM, written } from './laboratory.ts'
 import { saidWhy, type DeedKind } from './deeds.ts'
 import { hostTold, withPlanes, withSeats } from './host.ts'
-import { toldHunt } from './hunt.ts'
 import { christened } from './calves.ts'
-import { carriedOver, hears, type Told } from '../running/keeperTalk.ts'
 import { coupleOf, type LooksFor } from './looksFor.ts'
 import { animalIn, fetchM } from './lost.ts'
 import { fills, orderPaysM } from './orders.ts'
@@ -134,12 +132,8 @@ export type AreaAct =
   | { readonly do: 'seenWhy'; readonly what: DeedKind }
   /** A keeper has said that those let loose have their names again (R425). The page's own too. */
   | { readonly do: 'saidBack' }
-  /** One of the four has told him of the hunt he comes home from (R412). The page's own as well. */
-  | { readonly do: 'toldHunt'; readonly man: string }
   /** One of them has told him of the front seat (seatTold.ts, D326). The page's own too. */
   | { readonly do: 'toldSeat' }
-  /** He went to one of the keepers, and heard what he had to say (R417). */
-  | { readonly do: 'heard'; readonly told: Told }
   /** The cliffs' net (R275): a mast on a rock or off it, a pteranodon bought, sold, named or painted, a lookout set or moved. */
   | { readonly do: 'mast'; readonly area: HeartId; readonly cell: number; readonly down?: true }
   | { readonly do: 'flyer'; readonly area: HeartId }
@@ -236,7 +230,7 @@ export function landIsle(seed: number, zoo: ZooLeft): Isle {
   return asksNow({
     seed, day: 0, cashM: landedM(zoo.cashM, zoo.councilM), loanM: 0, guests: 0, planes: 0, town: false,
     areas: [landingWith(newArea(seed, 'landing', 0), zoo.kept ?? [])], ...(zoo.garden?.length ? { brought: zoo.garden } : {}),
-    crates, nextCrate: crates.length + 1, ...(zoo.heard?.length ? { heard: carriedOver(zoo.heard) } : {}), ...(zoo.given?.length ? { given: givenHere(zoo.given, crates) } : {}), ...(zoo.gondola ? { gondola: zoo.gondola } : {}), ...(zoo.drawings ? { drawings: zoo.drawings.map((d) => ({ ...d, zoo: true as const })) } : {}), ...((g) => (g.length ? { gone: g } : {}))(goneInZoo(zoo)),
+    crates, nextCrate: crates.length + 1, ...(zoo.given?.length ? { given: givenHere(zoo.given, crates) } : {}), ...(zoo.gondola ? { gondola: zoo.gondola } : {}), ...(zoo.drawings ? { drawings: zoo.drawings.map((d) => ({ ...d, zoo: true as const })) } : {}), ...((g) => (g.length ? { gone: g } : {}))(goneInZoo(zoo)),
     letter: { open: 0, by: LETTERS[0]!.days, late: false, decided: [] },
     wishes: { landing: 0 }, asks: {}, nights: [], shut: [], talk: null, met: zoo.met ?? [], outs: 0, lastOut: null, lastOver: 0, big: null, bred,
   })
@@ -347,8 +341,6 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
   if (a.do === 'seenWhy') { const said = saidWhy(isle, a.what); return said ? pay(said, 0) : no({ code: 'same' }) }
   if (a.do === 'toldSeat') { const said = seatSaid(isle); return said ? pay(said, 0) : no({ code: 'same' }) }
   if (a.do === 'saidBack') { const { back, ...rest } = isle; return back ? pay(rest, 0) : no({ code: 'same' }) }
-  if (a.do === 'toldHunt') { const told = toldHunt(isle, a.man); return told ? pay(told, 0) : no({ code: 'same' }) }
-  if (a.do === 'heard') { const heard = hears(isle.heard, a.told, isle.day); return heard ? pay({ ...isle, heard }, 0) : no({ code: 'same' }) }
   if (a.do === 'byRoad') { const set = roadAfter(isle, a); return set ? pay(set.isle, set.priceM) : no({ code: 'same' }) }
   if (a.do === 'ourTown') { const townIs = townAfter(isle, a); return townIs ? pay({ ...isle, townIs }, 0) : no({ code: 'same' }) }
   if (a.do === 'buy') {

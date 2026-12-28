@@ -647,7 +647,7 @@ function run(m: Cut, g: Ground, w: LandRun): void {
   }
   // R386: where a road's land ends. Rock and wire stand with their faces to the land, which lies on the right of the line they run along (their +Z, as they are turned; half a turn more, and one stood before the rock's
   // blank back, 2026-12-26); the water is drawn as water.
-  if (w.kind === 'deep') return
+  if (w.kind === 'deep' || w.torn === true) return
   if (w.kind === 'crag' || w.kind === 'wire') {
     const from = m.vertexCount, n = Math.abs(seed * 7 + Math.round(z * 3)) % 997
     m.at([x, surfaceAt(g, x, z), z], yaw, () => {

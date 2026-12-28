@@ -14,7 +14,7 @@ import { SURE, createTwice, steady } from './twice.ts'
 import { EVENING_WORDS } from '../../core/view/eveningView.ts'
 import { FURTHER_WORDS, type FurtherRow, type FurtherView } from '../../core/view/furtherWords.ts'
 import { LAST_DAY_WORDS } from '../../core/view/lastDayView.ts'
-import { BILL_NEXT, CLOCK_WORDS, FOLDED, NEWS, NO_LETTER, PAYS, PACK_WORDS, PASS, RUN_STRIP, clockText, SEALED, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
+import { BILL_NEXT, CLOCK_WORDS, FOLDED, NO_LETTER, PAYS, PACK_WORDS, PASS, RUN_STRIP, clockText, SEALED, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
 import { LETTER, PER_DAY, STAMP, THREAT_NAME } from '../../core/view/fbWords.ts'
 import type { AskView, Between, BillRow, CalendarDay, ClosingView, OfferView, Why } from '../../core/view/runView.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
@@ -60,6 +60,7 @@ const CSS = `
 .run-cal{display:block;width:586px;height:76px;margin-top:3px;filter:drop-shadow(1px 3px 0 #03263355);pointer-events:auto}
 .run-why{display:flex;justify-content:center;margin-top:3px}
 .run-why button{pointer-events:auto;font:700 13px Arial,sans-serif;color:#123849;background:#fff5d5;border:2px solid #123849;border-radius:12px;padding:1px 11px;cursor:pointer;box-shadow:1px 2px 0 #03263355}
+.run-why i{display:block;height:4px;margin:2px 0 1px;border-radius:2px;background:#c0341f}
 .run-why .up{color:#0b6b3a}.run-why .down{color:#c0341f}
 .run-money{top:8px;right:8px;width:206px;padding:8px 12px 10px;display:flex;flex-direction:column;gap:5px}
 .run-money .m{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
@@ -472,7 +473,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     frame(v, seconds) {
       const between = v.between ?? null, sealed = between?.kind === 'sealed' ? between : null
       const party = v.closing ? 'ministry' : v.ask?.party ?? sealed?.party ?? (between?.kind === 'news' ? 'ministry' : null)
-      const L = v.closing ? { from: RUN_STRIP.closed, says: RUN_STRIP.closing(v.closing.packing.animals.length) } : sealed ? { from: LETTER[sealed.party].from, says: SEALED.says } : between?.kind === 'none' ? { from: NO_LETTER.from, says: NO_LETTER.best(between.best) } : between?.kind === 'news' ? { from: LETTER.ministry.from, says: NEWS } : party ? LETTER[party] : { from: v.stampedNow ? LETTER[v.stampedNow.party].from : '', says: RUN_STRIP.between }
+      const L = v.closing ? { from: RUN_STRIP.closed, says: RUN_STRIP.closing(v.closing.packing.animals.length) } : sealed ? { from: LETTER[sealed.party].from, says: SEALED.says } : between?.kind === 'none' ? { from: NO_LETTER.from, says: NO_LETTER.best(between.best) } : between?.kind === 'news' ? { from: LETTER.ministry.from, says: '' } : party ? LETTER[party] : { from: v.stampedNow ? LETTER[v.stampedNow.party].from : '', says: '' }
       const tile = v.closing ? `<button class="open list">${esc(PACK_WORDS.open)}</button><div class="date">${dater('ministry')}<b>MONTHS</b><span>${v.closing.monthsLeft}</span></div>` : v.ask ? `<div class="date">${dater(v.ask.party)}<b>BY DAY</b><span>${v.ask.byDay}</span></div>` : sealed ? `<div class="sealed">${envelope(sealed.party)}</div><button class="open">${esc(SEALED.open)}</button>` : v.more ? `<button class="open">${esc(FURTHER_WORDS.open)}</button>` : ''
       const stamped = v.stampedNow ? `<div class="stamped ${v.stampedNow.stamp}">${STAMP[v.stampedNow.stamp]}</div>` : ''
       const s: Strip = v.strip ?? { paper: v.stampedNow?.party ?? party ?? 'founders', mark: v.stampedNow || party ? seal(v.stampedNow?.party ?? party!) : guestsMark, from: L.from, says: L.says, counts: RUN_STRIP.today, byDay: null }
@@ -483,7 +484,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       set(cal, calendarSvg(v))
       const n = v.why.ahead
       const sign = n === null || n === 0 ? '' : n > 0 ? `<b class="up">&#9650; ${n} on yesterday</b>` : `<b class="down">&#9660; ${-n} on yesterday</b>`
-      set(why, sign || v.why.text ? `<button data-pen="${v.why.pen ?? ''}" data-kind="${v.why.kind ?? ''}">${sign}${sign && v.why.text ? ' · ' : ''}${esc(v.why.text)}</button>` : '')
+      set(why, sign || v.why.text ? `<button data-pen="${v.why.pen ?? ''}" data-kind="${v.why.kind ?? ''}">${sign}${sign && v.why.text ? ' · ' : ''}${esc(v.why.text)}${v.why.left === undefined ? '' : `<i style="width:${Math.round(v.why.left * 50) * 2}%"></i>`}</button>` : '')
       const threat = v.threat === null ? '' : `<button class="threat" data-do="threat" aria-label="${esc(THREAT_NAME)}"${v.threatIs ? '' : ` title="${esc(THREAT_IS)}"`}>${threatMeter(Math.round(v.threat * 50) / 50)}</button>`
       const keys = `<div class="keys"><button data-do="pause" class="${v.speed < 0 ? 'on' : ''}" title="${esc(CLOCK_WORDS.pause)}" aria-label="${esc(CLOCK_WORDS.pause)}">${PAUSE}</button>${[0, 1, 2].map((i) => `<button data-do="speed" data-i="${i}" class="${v.speed === i ? 'on' : ''}" title="${esc(CLOCK_WORDS.speeds[i]!)}" aria-label="${esc(CLOCK_WORDS.speeds[i]!)}">${PLAY(i + 1)}</button>`).join('')}</div>`
       const c = v.closing

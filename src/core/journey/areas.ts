@@ -75,7 +75,7 @@ function namesOf(isle: Pick<Isle, 'areas'>): Pick<Journey, 'names'> {
 /** The journey as the night begins: in the first of its areas, nothing done. */
 export function startJourney(isle: Isle): Journey {
   const areas = areasOfTheNight(isle), on = Math.round(isle.guests), had = HIS_HUNTERS.on ? asItBegins(isle) : undefined, rode = FIELD.on ? takenBy(isle) : undefined
-  return { ...(rode === undefined ? {} : { rode }), ...(on > 0 ? { guests: { on, out: on - Math.round(on * MORNING.guests) } } : {}), ...(had === undefined ? {} : { hunters: had }), areas, owns: isle.areas.map((a) => a.id), ...namesOf(isle), seen: [areas[0]!], done: [], leg: { kind: 'area', area: areas[0]!, ...(had === undefined ? {} : { had }) }, before: 0 as Tick, past: [] }
+  return { opens: 'shutters', ...(rode === undefined ? {} : { rode }), ...(on > 0 ? { guests: { on, out: on - Math.round(on * MORNING.guests) } } : {}), ...(had === undefined ? {} : { hunters: had }), areas, owns: isle.areas.map((a) => a.id), ...namesOf(isle), seen: [areas[0]!], done: [], leg: { kind: 'area', area: areas[0]!, ...(had === undefined ? {} : { had }) }, before: 0 as Tick, past: [] }
 }
 
 /** Where he can still go from an area: those whose halls have not sounded; with none left, the town. */
@@ -110,7 +110,7 @@ export function huntersOnIsle(isle: Pick<Isle, 'areas'>): readonly PackSpecies[]
 /** R427: whom of his hunters the leg `leg` of the journey can have, from what the night had had of them as it was laid; undefined for a night from before that. */
 export function hisOn(isle: Pick<Isle, 'areas' | 'bred' | 'seed'> & Partial<Pick<Isle, 'day'>>, j: Pick<Journey, 'areas' | 'seen' | 'hunters'>, leg: Pick<Leg, 'kind'> & { readonly area?: HeartId; readonly had?: Journey['hunters'] }): HisHunters | undefined {
   const had = leg.kind === 'area' ? leg.had : j.hunters
-  return had === undefined ? undefined : hisHunters(isle, j.areas, had, leg.area ?? null, legNumber({ seen: j.seen, leg: { kind: leg.kind } as Leg }), (a) => dearestPen(isle, a)?.id, onSale({ ...isle, day: isle.day ?? 0 }))
+  return had === undefined ? undefined : hisHunters(isle, j.areas, had, leg.area ?? null, legNumber({ seen: j.seen, leg: { kind: leg.kind } as Leg }), (a) => dearestPen(isle, a)?.id, onSale({ ...isle, day: isle.day ?? 0 }), j.areas.filter((a) => !j.seen.includes(a)))
 }
 
 /** Those that got away by day, each on one of the night's roads, of which there are as many as areas. */

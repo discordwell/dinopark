@@ -19,7 +19,7 @@ import type { Isle } from '../areas/state.ts'
 import { startJourney } from '../journey/areas.ts'
 import { wayOutWhole } from '../breach/animals/bigOneNight.ts'
 import { hurtStill } from '../breach/animals/grazed.ts'
-import { packOf } from '../breach/animals/spawn.ts'
+import { laidWith } from '../breach/animals/spawn.ts'
 import { insideOf, movePlayer } from '../breach/player.ts'
 import { goneAgain } from '../breach/tide.ts'
 import { townGround } from '../breach/townWall.ts'
@@ -35,13 +35,19 @@ import { fitsAt, floorAt, groundAt, worldOf } from '../ground/world.ts'
 import { keepNegativeZero, restoreNegativeZero } from '../save.ts'
 import { KEPT } from './keep.ts'
 
-export const encodeNight = (act: BreachAct, savedAt: number): string => JSON.stringify({ night: 1, kept: KEPT, ground: act.ground, savedAt, ...(act.journey === undefined ? {} : { journey: act.journey }), breach: act.breach }, keepNegativeZero)
+/** Which writing of a night this is. 2, 2026-12-27: a road in it turns as the paper has it (R437), but one marked `byChance`; in 1 none did. */
+const WRITTEN = 2
+export const encodeNight = (act: BreachAct, savedAt: number): string => JSON.stringify({ night: WRITTEN, kept: KEPT, ground: act.ground, savedAt, ...(act.journey === undefined ? {} : { journey: act.journey }), breach: act.breach }, keepNegativeZero)
 
 /** The journey a night was left on (R339), with what one of an older version had not from one begun today on the same island; null: it was on the landing alone. */
 export function journeyIn(text: string, isle: Isle): Journey | null {
   try {
-    const { journey } = JSON.parse(text, restoreNegativeZero) as { journey?: Journey }
-    return journey === undefined || !Array.isArray(journey.areas) ? null : filled(journey, startJourney(isle), JOURNEY)
+    const { journey, breach, night } = JSON.parse(text, restoreNegativeZero) as { journey?: Journey; breach?: BreachState; night?: number }
+    if (journey === undefined || !Array.isArray(journey.areas)) return null
+    const kept = filled(journey, startJourney(isle), JOURNEY)
+    // R446: one left in the first scene as it was before the shutters begins again (`onOtherGround`), and so with them.
+    const was: Journey = breach?.phase === 'bunker' && kept.opens === undefined ? { ...kept, opens: 'shutters' } : kept
+    return (night ?? 1) < 2 && was.leg.kind === 'road' ? { ...was, leg: { ...was.leg, road: { ...was.leg.road, byChance: true } } } : was
   } catch { return null }
 }
 
@@ -159,7 +165,7 @@ function onOtherGround(was: BreachState, act: BreachAct): BreachState {
   const you = standing(level, was.player, fresh.player, out), player = peek !== undefined ? { ...you, at: lid!.at, underground: lid!.pen, inside: null } : goes(level, you) ? you : { ...fresh.player, yaw: was.player.yaw }
   const actors = fresh.actors.map((a): Actor => {
     const then = was.actors[a.id]
-    if (then === undefined || then.kind !== a.kind || packOf(then) !== a.pack) return a
+    if (then === undefined || then.kind !== a.kind || laidWith(then) !== a.pack) return a
     return then.mode === 'dead' ? { ...a, ...then } : { ...a, ...(then.damaged ? { damaged: true as const } : {}), ...hurtStill(then) }
   })
   const lives = { actors, attention: fresh.attention, headline: { ...fresh.headline, ...(was.headline.damaged ? { damaged: true as const } : {}) } }

@@ -123,6 +123,14 @@ export function cross(ctx: Ctx, x: number, y: number, s: number, seed: number): 
   pen(ctx, [[x - s + by(), y - s * 0.86 + by()], [x - s * 0.2, y - s * 0.06], [x + s + by(), y + s * 0.9 + by()]], 3)
   pen(ctx, [[x + s * 0.94 + by(), y - s + by()], [x + s * 0.1, y + s * 0.02], [x - s * 0.9 + by(), y + s * 0.94 + by()]], 3)
 }
+/** R445: over a road that is there no more, to and fro across it and back over that, as one strikes out what is wrong. */
+export function scribble(ctx: Ctx, a: Point, b: Point, wide: number, seed: number): void {
+  const next = scatter(seed), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, [ux, uy] = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]
+  for (const [every, lean] of [[4.2, 2.4], [6.4, -3]] as const) {
+    const n = Math.max(3, Math.round(d / every))
+    pen(ctx, Array.from({ length: n + 1 }, (_, i): Point => { const hand = i % 2 === 0 ? 1 : -1, s = (d * i) / n + hand * lean + (next() - 0.5) * 2, o = hand * wide * (0.78 + 0.4 * next()); return [a[0] + ux * s - uy * o, a[1] + uy * s + ux * o] }), 2.3)
+  }
+}
 /** The way he has come, along its corners, as a hand draws it that knows the way about: from a little off its first place to a little off its last. */
 export function trail(ctx: Ctx, way: readonly Point[], seed: number): void {
   const next = scatter(seed), out: Point[] = [], ends = 23, long = way.reduce((n, p, i) => (i === 0 ? 0 : n + Math.hypot(p[0] - way[i - 1]![0], p[1] - way[i - 1]![1])), 0)

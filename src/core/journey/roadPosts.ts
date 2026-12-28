@@ -32,13 +32,20 @@ export function layPosts(lies: Lies, huts: readonly Vec2[], blocks: readonly Pic
     const before = Array.from({ length: 8 }, (_, k) => trunk - P.beforeFork - 2 * k)
     out.push({ at: beside(lies, lies.lines[0]!, before, [1, -1]), fork: true, arms: lies.lines.map((_, i) => i) })
   }
+  // R437: where a road leaves that is shut tonight, just before it and across from it.
+  lies.stubs.forEach((s, stub) => {
+    const line = lies.lines[s.arm]!, hand = offLine(line, add(s.at, scale(s.out, 10))).hand, trunks = lies.fork !== null && s.along < trunk
+    out.push({ at: beside(lies, line, P.beforeStub.map((m) => s.along - m), [hand === 1 ? -1 : 1, hand]), fork: false, arms: trunks ? lies.lines.map((_, i) => i) : [s.arm], stub })
+  })
   lies.lines.forEach((line, arm) => {
     // Beyond what stops a jeep, in its lamps: the road goes on, and to where.
     if (blocks[arm]!.what !== 'gate') out.push({ at: beside(lies, line, [0, 2, 4, 6].map((m) => blocks[arm]!.along + P.pastBlock + m), [-1, 1]), fork: false, arms: [arm] })
     const by = huts.map((h) => offLine(line, h)).filter((o) => o.d < P.hutWithin && o.along > trunk + P.pastFork).sort((a, b) => a.along - b.along)[0]
     if (by === undefined) return
-    const from = Math.max(trunk + P.pastFork, by.along - P.beforeHut), tries = Array.from({ length: 6 }, (_, k) => from + 3 * k)
-    const at = beside(lies, line, tries.filter((s) => s < Math.min(by.along - 6, metresOf(line))), [by.hand, by.hand === 1 ? -1 : 1])
+    const from = Math.max(trunk + P.pastFork, by.along - P.beforeHut), tries = Array.from({ length: 6 }, (_, k) => from + 3 * k).filter((s) => s < Math.min(by.along - 6, metresOf(line)))
+    // A hut close by the fork is told by the fork's own.
+    if (tries.length === 0) return
+    const at = beside(lies, line, tries, [by.hand, by.hand === 1 ? -1 : 1])
     if (out.every((p) => distance(p.at, at) > 12)) out.push({ at, fork: false, arms: [arm] })
   })
   return out

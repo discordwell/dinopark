@@ -23,7 +23,8 @@ const STONE = { face: '#9c8f7a', foot: '#6f6552', coping: '#e6dabf' } as const
 /** Over all that lies on a pen's floor. */
 const OVER = 1.1
 
-export function reliefMesh(r: Relief): Mesh {
+/** `painted`: with the pens' drops, as they are seen from above; else the banks alone, for one on his feet, who has the drops themselves (sunkPens.ts). */
+export function reliefMesh(r: Relief, painted = true): Mesh {
   const m = new Cut(lookStock('builder'))
   const at = (i: number, j: number): V => [i * r.step, r.height[j * r.cols + i]!, j * r.step]
   const tri = (a: V, b: V, c: V): void => {
@@ -53,7 +54,7 @@ export function reliefMesh(r: Relief): Mesh {
     const [a, b, c, d] = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)]
     if (q.folds === 'ac') { tri(a, b, c); tri(a, c, d) } else { tri(a, b, d); tri(b, c, d) }
   }
-  for (const w of r.drops) {
+  for (const w of painted ? r.drops : []) {
     const [dx, dz] = [TO_EYE.x * COVERS * w.deep, TO_EYE.z * COVERS * w.deep]
     m.surface = tile.outcrop
     const p = (x: number, z: number, y = OVER): V => [x, y, z]

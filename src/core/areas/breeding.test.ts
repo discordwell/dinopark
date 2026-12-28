@@ -5,7 +5,8 @@ import { BOARD, BREED, HATCHERY, LAB } from '../data/areas.ts'
 import { bornCoat, lacksOf, shown, statsOf, type Genes } from '../data/genes.ts'
 import { cellOf, penById, sideOf } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
-import { likelies } from '../running/escapes.ts'
+import { stirsOf } from '../running/unrest.ts'
+import { UNREST } from '../data/breaks.ts'
 import { areaAct, landIsle, sentM, tryAct, type AreaAct } from './acts.ts'
 import { breedToName, forSale, isFamily, ownedOf } from './bred.ts'
 import { nextOut } from './escapes.ts'
@@ -108,9 +109,9 @@ describe('what a trait does', () => {
     expect(landing(isle).site.owner.filter((o) => o === ada!.id).length).toBe(9)
   })
 
-  it('has the fierce one try the fence more, so that THREAT names it first', () => {
+  it('makes the fierce one restless sooner, so that THREAT names it first', () => {
     // By the command center's side Ada is watched, and the likelier by nothing but her temper when that is taken away.
-    const chance = (g: Genes): number => { const { site } = landing(pairOn('velociraptor', {}, g)); return likelies(site).find((p) => penById(site, p.pen)!.name === 'Bea')!.chance }
+    const chance = (g: Genes): number => { const { site } = landing(pairOn('velociraptor', {}, g)); const s = stirsOf(site).find((p) => penById(site, p.pen)!.name === 'Bea')!; return s.rise + (s.why === 'hungry' ? 0 : UNREST.calms) }
     expect(chance({ temper: ['fierce', 'fierce'] }) / chance({})).toBeCloseTo(statsOf('velociraptor', { temper: ['fierce', 'fierce'] }, true).out, 9)
     const both = pairOn('velociraptor', { temper: ['gentle', 'gentle'] }, { temper: ['fierce', 'fierce'] })
     expect(penById(landing(both).site, nextOut(both, 0)!.case.pens[0]!)!.name).toBe('Bea')

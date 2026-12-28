@@ -5,7 +5,7 @@
  *
  * A line of JSON a game. `worth` is the money and the animals at their price as he leaves; compare two ways seed by seed.
  */
-// --set=RUN_TALK.hurtDays=2: other numbers for a run.
+// --set=WEIGHT.hard.months=6: other numbers for a run.
 import '../../areas/numbers.ts'
 import type { SpeciesId } from '../../../src/contract/park.ts'
 import { FB_SPECIES, ROUNDS } from '../../../src/core/data/frontBack.ts'
@@ -225,7 +225,7 @@ export function playWay(seed: number, name: string, how: How, seen?: (run: Run) 
   const run = startRun({ seed, endsAt: ENDS_AT }), S = RUN_CLOCK.ticksASecond, rng: Rng = createRng(seed).fork(`wise:${name}`)
   const mind: Mind = { laid: 0, coasters: 0, tried: new Set(), memo: newMemo() }, c: Closing = { ...LEAVES, ...how.closing }
   const spent: Partial<Record<Kind, number>> = {}, n: Partial<Record<Kind, number>> = {}, escapes: EscapeResult[] = [], days: { cash: number; guests: number; pens: number; draws: number }[] = [], entries: Entry[] = []
-  let quiet = run.tick, due = 8 * S, lastAct = 0, idle = 0, longest = 0, looks = 0, open = 0, rich = 0, clicks = 0
+  let due = 8 * S, lastAct = 0, idle = 0, longest = 0, looks = 0, open = 0, rich = 0, clicks = 0
   const news = { tick: -1, cash: 0, guests: 0, pens: 0 }
   const put = (e: Entry): boolean => {
     const before = cashOf(run), ok = enter(run, e)
@@ -234,7 +234,7 @@ export function playWay(seed: number, name: string, how: How, seen?: (run: Run) 
     return ok
   }
   while (run.park.day < 60 && run.stage !== 'moved' && !run.cut) {
-    if (run.escape && !runs(run)) { const result = playedBy(run, run.escape, how.desk ?? 'good'); escapes.push(result); put({ tick: run.tick, kind: 'result', result }); quiet = run.tick; continue }
+    if (run.escape && !runs(run)) { const result = playedBy(run, run.escape, how.desk ?? 'good'); escapes.push(result); put({ tick: run.tick, kind: 'result', result }); continue }
     if (run.sealed && how.post !== 'waits' && !(how.post === 'last' && run.sealed.round === ENDS_AT)) put({ tick: run.tick, kind: 'open' })
     if (news.tick < 0 && run.stage === 'closing') { news.tick = run.tick; news.cash = cashOf(run); news.guests = run.past.at(-1)?.guests ?? 0; news.pens = run.park.pens.length }
     if (run.tick >= due && !run.escape) {
@@ -248,8 +248,8 @@ export function playWay(seed: number, name: string, how: How, seen?: (run: Run) 
     }
     if (!runs(run)) continue
     tickRun(run)
-    const out = dueEscape(run, (run.tick - quiet) / S)
-    if (out && out.held !== null) { put({ tick: run.tick, kind: 'held', pen: out.held, case: out.case.kind }); quiet = run.tick } else if (out) put({ tick: run.tick, kind: 'out', case: out.case })
+    const out = dueEscape(run)
+    if (out) put({ tick: run.tick, kind: 'out', case: out })
     if (run.tick % (5 * S) === 0) {
       // Whether there is anything to buy that brings anybody, and money for it; and money that lies about.
       looks++
@@ -269,7 +269,7 @@ export function playWay(seed: number, name: string, how: How, seen?: (run: Run) 
     row: {
       way: name, seed, met: run.park.record.map((r) => (r.met ? r.day : -r.day)), asks: ROUNDS.slice(0, 3).map((r) => r.guests), newsDay: Math.floor(news.tick / DAY_TICKS) + 1, newsCash: news.cash, newsGuests: news.guests, newsPens: news.pens,
       month: run.move?.month ?? 0, day: run.park.day + 1, minutes: run.tick / S / 60, cash, animals: animals.length, animalsM, worth: cash + animalsM, council: councilM, landed: Math.max(0, cash) + councilM + animalsM, goodbye: councilOf(run).goodbye ?? 0, best: Math.max(0, ...run.past.map((d) => d.guests)),
-      clicks, n, spent, escapes: escapes.length, held: run.holds?.length ?? 0, hurt: escapes.reduce((m, e) => m + e.killed, 0), bill: escapes.reduce((m, e) => m + e.billM, 0), longest, open: open / Math.max(1, looks), rich: rich / Math.max(1, looks), taken: run.past.reduce((m, d) => m + d.takenM, 0), kept: run.past.reduce((m, d) => m + d.keptM, 0), days,
+      clicks, n, spent, escapes: escapes.length, hurt: escapes.reduce((m, e) => m + e.killed, 0), bill: escapes.reduce((m, e) => m + e.billM, 0), longest, open: open / Math.max(1, looks), rich: rich / Math.max(1, looks), taken: run.past.reduce((m, d) => m + d.takenM, 0), kept: run.past.reduce((m, d) => m + d.keptM, 0), days,
     },
   }
 }

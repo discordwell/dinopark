@@ -35,7 +35,13 @@ export interface Relief {
   readonly cable?: readonly OwnPost[]
   /** The sides of sunk pens guests look in from: the wall's top edge, and how deep the floor lies. */
   readonly drops: readonly { readonly pen: number; readonly side: LandSide; readonly x0: number; readonly z0: number; readonly x1: number; readonly z1: number; readonly deep: number }[]
+  /** What is on its banks for one who walks there (R444): some of the night's own boulders, and grass where the night has thickets, each where the night has it. */
+  readonly on: readonly { readonly kind: 'stone' | 'tuft'; readonly x: number; readonly y: number; readonly z: number; readonly r: number; readonly high: number; readonly yaw: number }[]
 }
+/** One of so many of the night's boulders, and of its thickets, stands there by day as well: by night they are a wood of cover, and by day a lawn. */
+const ALSO = { stone: 7, tuft: 3 } as const
+/** Not where the bank is lower than this, metres: at its foot a stone would lie in the walk. */
+const UP_ON = 0.5
 
 /** `level`: cells the heart's pieces stand on, and any other the day keeps level. */
 export function reliefOf(land: LandLevel, park: Pick<FbPark, 'kind' | 'terrain' | 'decor'>, level: readonly number[] = []): Relief {
@@ -79,7 +85,14 @@ export function reliefOf(land: LandLevel, park: Pick<FbPark, 'kind' | 'terrain' 
     const line = { north: [a.x, a.z, b.x, a.z], south: [a.x, b.z, b.x, b.z], west: [a.x, a.z, a.x, b.z], east: [b.x, a.z, b.x, b.z] } as const
     return looks.map((side) => { const [x0, z0, x1, z1] = line[side]; return { pen: pen as number, side, x0, z0, x1, z1, deep: -pit.y } })
   })
-  return { step: STEP, cols, rows, height, drops }
+  const laid = { step: STEP, cols, rows, height, drops, on: [] }, count = { stone: 0, tuft: 0 }
+  const on = land.stands.flatMap((s): Relief['on'] => {
+    const kind = s.kind === 'rock' ? 'stone' : s.kind === 'thicket' ? 'tuft' : null
+    if (!kind || count[kind]++ % ALSO[kind]) return []
+    const y = reliefAt(laid, s.at.x, s.at.z)
+    return y < UP_ON ? [] : [{ kind, x: s.at.x, y, z: s.at.z, r: s.radius, high: s.top, yaw: s.yaw }]
+  })
+  return { ...laid, on }
 }
 
 /** A square of it: the heights of its corners round from the north-west one, and whether it is drawn folded from that one to the south-east, or the other way: along the shorter way over, so that a crest is a line and not a saw. Null where it is lawn. */
@@ -100,11 +113,13 @@ export function reliefAt(r: Relief, x: number, z: number): number {
   return s + t <= 1 ? a + (d - a) * s + (b - a) * t : c + (b - c) * (1 - s) + (d - c) * (1 - t)
 }
 
-/** The day's scenery on it: what grows or stands on a bank at its height, and no fence where guests look in over a drop. */
-export function onRelief(r: Relief, views: readonly EntityView[]): readonly EntityView[] {
-  const open = new Set(r.drops.map((d) => `pen:${d.pen}:fence:${d.side}`))
+/** The day's scenery on it: what grows or stands on a bank at its height, and no fence where guests look in over a drop, but round the pens of `fenced`. */
+export function onRelief(r: Relief, views: readonly EntityView[], fenced?: ReadonlySet<number>): readonly EntityView[] {
+  const open = new Set(r.drops.flatMap((d) => (fenced?.has(d.pen) ? [] : [`pen:${d.pen}:fence:${d.side}`])))
   return views.flatMap((e) => {
-    if (open.size > 0 && e.key.includes(':fence:') && open.has(e.key.replace(/:[ab]$/, ''))) return []
+    if (open.size > 0 && e.key.includes(':fence:') && open.has(e.key.replace(/(:[ab])?(:look\d+)?$/, ''))) return []
+    // A wood's floor is a square of its own, 24 m across and flat: the bank goes over it. Lifted to the height of its middle it hung in the air (seen at eye height, 2026-12-27).
+    if (e.asset === 'ground.forest') return [e]
     const up = e.length === null ? reliefAt(r, e.at.x, e.at.z) : 0
     return up < 0.05 ? [e] : [{ ...e, key: `${e.key}^${up.toFixed(1)}`, at: { ...e.at, y: e.at.y + up } }]
   })

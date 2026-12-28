@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { HEARTS, WISHES } from '../../core/data/areas.ts'
 import { ofDay } from '../../core/running/clock.ts'
 import { act } from '../../core/frontback/actions.ts'
-import { SHELF_NAME, WHERE_SAYS, WISH_ASKED } from './areasWords.ts'
+import { SHELF_NAME, WHERE_SAYS, WISH_RULE } from './areasWords.ts'
 import { tabsOf } from './areasUi.ts'
 import { areaAct, landIsle } from '../../core/areas/acts.ts'
 import { askable } from '../../core/areas/day.ts'
@@ -99,7 +99,7 @@ describe('the tower', () => {
         ms.push(Math.round(performance.now() - from))
         if (t) {
           expect(wishNow(isle, 'landing')?.id).toBe('tower')
-          expect(WISH_ASKED('tower', whereOf(isle, 'landing', 'tower'))).not.toMatch(/undefined|null/)
+          expect(WISH_RULE('tower', whereOf(isle, 'landing', 'tower'))).toMatch(/^(With|From) (?!.*undefined).+ tower/)
           const done = t.with ? areaAct(rich(isle), t.with.act) : { ok: true as const, isle }
           expect(done.ok, `seed ${seed}`).toBe(true)
           if (!done.ok) continue

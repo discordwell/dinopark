@@ -410,7 +410,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
         break
       }
       for (const [id, p] of pictures) p.mesh.visible = !seated && id !== active && shown.some((a) => a.area.id === id)
-      around.show(lens, shown.filter((a) => a.area.id !== active), base, { dark, lamps, here: shown.find((a) => a.area.id === active)!.area })
+      around.show(lens, shown.filter((a) => a.area.id !== active), base, { dark, lamps, gently: Boolean(about?.afoot), here: shown.find((a) => a.area.id === active)!.area })
       for (const [id, s] of stages) if (id !== active) s.root.removeFromParent()
       if (island.position.x !== -base.x || island.position.z !== -base.z) {
         island.position.set(-base.x, 0, -base.z)

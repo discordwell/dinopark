@@ -75,6 +75,15 @@ A fence runs round each zone by itself. Where his path crosses into the next one
 
 The bar has one more sign: walk. Any zone, in park hours or at night, calm or hunted (his). He gets on whatever carries people and gets off at any station. Escape rises from where he stands, back to building.
 
+By day, as built (R444, home/walk, 2026-12-27; the numbers are to start from):
+
+- He clicks where he wants to stand and falls there in 1.5 seconds, with no dark between. He walks 3 m a second and runs 6, as at night, and is never out of breath.
+- **What stops and carries him is what is drawn**, triangle by triangle (`src/core/geom/drawnWorld.ts`, `src/game/areas/footing.ts`). Nobody keeps a list of what is solid, so whatever is built or drawn later stops him where he sees it. A leaf does not stop him, a trunk does.
+- The calendar goes at 0.08 of its first speed, so people walk 1.5 m a second beside him. Trains and cabins go at a third of it, which is their own speed. Animals go by his seconds, and are as large as life.
+- There are more people to be seen than from above: three for each guest the area has, 200 at most, nearest to him (`src/core/running/besideHim.ts`, the one place that says so). An area nobody comes to is empty.
+- An animal comes over to him who stands at its fence, and now and then a herd does.
+- A sunk pen lies 2.1 m deep, with its wall, as at night. The banks have some of the night's own boulders, and grass where the night has thickets.
+
 ## Words
 
 A line is one sentence of twelve words at most and says who, what and how much. At most 40 words on the page at rest, 90 with the tray; at most a hundred unasked in an hour; about 12,000 in the code by day (31,171). Nobody praises the player, the park or the game.

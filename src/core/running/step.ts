@@ -16,9 +16,8 @@ import { DAY_TICKS } from './clock.ts'
 import { arrivals, drawTick, walkTick } from './guests.ts'
 import { keepersTick } from './keepers.ts'
 import { rideTick } from './ride.ts'
-import { breakOut, endEscape, fenceHeld } from './escapes.ts'
+import { breakOut, endEscape, unrestTick } from './escapes.ts'
 import { pageOf } from './firstPage.ts'
-import { hears, type Told } from './keeperTalk.ts'
 import { answerFurther } from './further.ts'
 import { answerOffer, answerWaiting, sayGoodbye } from './offers.ts'
 import { actNow, checkMet, datesTick, moveAway, morningNow, openLetter, payLobby, turnBack } from './rounds.ts'
@@ -41,8 +40,8 @@ export function startRun(start: RunStart): Run {
   return {
     seed: start.seed, endsAt: start.endsAt, tick, offers: null,
     park: start.park ? { ...park, deadline: park.over ? park.deadline : Math.max(park.deadline, park.day + RUN_ROUNDS[Math.min(park.round, RUN_ROUNDS.length - 1)]!.days) } : park,
-    flowM: 0, stage: 'rounds', move: null, parties: [], nextParty: 0, owed: 0, draw: new Map(), shut: new Map(), keepers: [], nextKeeper: 0,
-    today: emptyDay(park.day + 1), past: [], passed: new Uint16Array(N), used: new Map(), escape: null, met: [], lastOut: -1, lastOver: tick,
+    flowM: 0, stage: 'rounds', move: null, parties: [], nextParty: 0, owed: 0, thrills: 0, draw: new Map(), shut: new Map(), keepers: [], nextKeeper: 0,
+    today: emptyDay(park.day + 1), past: [], passed: new Uint16Array(N), used: new Map(), escape: null, met: [], unrest: new Map(), lastOut: -1, lastOver: tick,
     firstEscapeOn: null, talk: null, offer: null, offered: [], sales: [], fame: new Map(), campers: -1, goodbye: null, letterAt: start.park ? null : RUN_LETTERS.postTicks, sealed: null, openedOn: park.day + 1, cut: nightAhead(park), events: [], told: 0,
   }
 }
@@ -55,6 +54,7 @@ export function tickRun(run: Run): void {
   datesTick(run)
   if (run.cut || run.stage === 'moved') return
   for (const [pen, until] of run.shut) if (run.tick >= until) run.shut.delete(pen)
+  unrestTick(run)
   drawTick(run)
   arrivals(run)
   rideTick(run)
@@ -82,8 +82,6 @@ export type Entry = { readonly tick: number } & (
   | { readonly kind: 'further'; readonly go: boolean }
   /** Whom the town's paper has on its first page tomorrow, and his line under it (firstPage.ts, R411). */
   | { readonly kind: 'page'; readonly pen: number; readonly line: string }
-  /** He went to one of the six keepers, and heard what he had to say (keeperTalk.ts, R417). */
-  | { readonly kind: 'heard'; readonly told: Told }
   | { readonly kind: 'lobby' }
   /** The closing year's month: its offer taken or let go, and the town told goodbye (offers.ts). */
   /** `waits`: not this month's, but the one of that month, which waits yet. */
@@ -116,12 +114,11 @@ export function enter(run: Run, e: Entry): boolean {
     case 'act': return actNow(run, e.action).ok
     case 'back': return takeBack(run)
     case 'out': return breakOut(run, e.case)
-    case 'held': return fenceHeld(run, e.pen, e.case)
+    case 'held': return true
     case 'result': return endEscape(run, e.result)
     case 'open': return openLetter(run)
     case 'further': return answerFurther(run, e.go)
     case 'page': return pageOf(run, e.pen, e.line)
-    case 'heard': { const heard = hears(run.heard, e.told, run.park.day); if (heard) run.heard = heard; return heard !== null }
     case 'lobby': return payLobby(run)
     case 'offer': return e.waits === undefined ? answerOffer(run, e.take) : answerWaiting(run, e.waits, e.take)
     case 'goodbye': return sayGoodbye(run)

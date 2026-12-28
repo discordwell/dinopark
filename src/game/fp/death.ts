@@ -101,7 +101,7 @@ export function createLastHearing<S, L>(quiet: (scene: S) => S): (view: FirstPer
 /** Presentation state kept from the frames: the last view, the beat while it runs, and the waking's line while it is read. */
 export function createDeathBeat(): { frame(view: FirstPersonView, frameSeconds: number): DeathFrame } {
   let last: FirstPersonView | null = null
-  let beat: { from: FirstPersonView; seconds: number; line: string; again: boolean; caught: boolean; taken?: TakenView } | null = null
+  let beat: { from: FirstPersonView; seconds: number; line: string | null; again: boolean; caught: boolean; taken?: TakenView } | null = null
   let read: Reading | null = null
   return {
     frame(view, frameSeconds) {
@@ -114,7 +114,7 @@ export function createDeathBeat(): { frame(view: FirstPersonView, frameSeconds: 
       }
       // Round ten (gameplay's 07:50Z ask, R119): the tunnel's catch is a death too, the raptor's lunge kept as the last sight.
       else if (last?.opening && view.opening && view.opening.caught > 0 && last.opening.caught === 0) {
-        beat = { from: last, seconds: 0, line: WAKE_LINES.caught, again: false, caught: true }
+        beat = { from: last, seconds: 0, line: view.opening.unsaid === true ? null : WAKE_LINES.caught, again: false, caught: true, ...(view.taken === undefined ? {} : { taken: view.taken }) }
         read = null
       } else if (beat) beat.seconds += frameSeconds
       last = view
@@ -131,11 +131,11 @@ export function createDeathBeat(): { frame(view: FirstPersonView, frameSeconds: 
       const woke = beat.seconds - WAKE.holdSeconds
       // The waking's line is read from the red beat's first frame; look round twenty: the tunnel's catch's too (stranger O
       // never saw it standing through the red beat alone).
-      if (read === null) read = { line: beat.line, plain: !beat.again && !beat.caught, seconds: 0, moved: 0, at: { x: view.camera.at.x, z: view.camera.at.z } }
-      const standing = reading(read, view, woke === 0 ? 0 : frameSeconds)
+      if (read === null && beat.line !== null) read = { line: beat.line, plain: !beat.again && !beat.caught, seconds: 0, moved: 0, at: { x: view.camera.at.x, z: view.camera.at.z } }
+      const standing = read !== null && reading(read, view, woke === 0 ? 0 : frameSeconds)
       const red = Math.min(1, Math.max(0, 1 - (woke - WAKE.darkSeconds) / WAKE.redSeconds))
       const line = standing ? beat.line : null
-      const plain = standing && read.plain
+      const plain = standing && read!.plain
       if (!standing) read = null
       if (woke >= WAKE.darkSeconds + WAKE.redSeconds) {
         beat = null

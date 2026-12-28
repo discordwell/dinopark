@@ -22,7 +22,6 @@ import { PEN_WORDS } from '../../core/view/gardenWords.ts'
 import { CARD_WORDS } from '../../core/view/runWords.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { CARERS } from '../../core/view/carerWords.ts'
-import { quoted } from './sixByDay.ts'
 import { keeperFace } from '../../assets/looks/brochure/ui/detail.ts'
 import { clearOf, type Rect } from '../builder/boxPlace.ts'
 import { cannot, unpaid } from '../builder/no.ts'
@@ -56,9 +55,11 @@ export const CARD_CSS = `
 .run-animal .row{display:flex;align-items:center;gap:8px}
 .run-animal .stars{font-size:19px;letter-spacing:2px;color:#507883;line-height:1}
 .run-animal .stars b{color:#ffca28;-webkit-text-stroke:1px #123849}
+.run-animal .eater{display:flex;justify-content:space-between;align-items:center;margin:0 0 6px;padding:5px 9px;background:#b3261e;color:#fff5d5;font:600 13px/1.2 system-ui,sans-serif}
+.run-animal .eater b{font:800 15px/1.2 system-ui,sans-serif}
 .run-animal .row .run-count{display:flex;align-items:center}
-/* The buttons under it stand still while its lines change, and where they stood on the last animal's card: room for three lines of guests, and four of what holds it back (three cut the first sentence of a new zoo at top and bottom: day-5, 2026-12-26; PEN_SAYS keeps to four). */
-.run-animal .row .run-count{height:48px;overflow:hidden}.run-animal .run-held{height:66px;overflow:hidden}
+/* The buttons under it stand still while its lines change, and where they stood on the last animal's card: room for three lines of guests, and three of what holds it back, which is a sentence of twelve words at the most (R442; when they were longer, three cut the first one of a new zoo at top and bottom: day-5, 2026-12-26). */
+.run-animal .row .run-count{height:48px;overflow:hidden}.run-animal .run-held{height:50px;overflow:hidden}
 .run-animal .run-by{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.run-animal .run-by i{font:600 12px system-ui,sans-serif;color:#45616a;flex:1 1 100%}
 .run-animal .run-by button{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;padding:2px 10px 2px 4px}.run-animal .run-by button.on{background:var(--gold)}
 .run-animal .run-by svg{display:block;width:34px;height:34px;flex:none}.run-animal .run-by button.none{padding:5px 10px}
@@ -307,7 +308,6 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       el.classList.toggle('docked', born !== undefined && !near)
       set(glass, `<i>${esc(v.does)}</i>`)
       const stars = v.broken || v.loose ? '' : `<span class="stars" aria-label="${v.stars} stars">${[0, 1, 2].map((i) => (i < v.stars ? '<b>&#9733;</b>' : '&#9734;')).join('')}</span>`
-      const fenceSays = v.stopped ? CARD_WORDS.fenceHeld(v.stopped) : CARD_WORDS.fenceDoes
       const held = `<div class="run-held">${picture(v.held.icon)}<span>${esc(v.broken && v.mendsIn !== null ? MENDS_IN(v.mendsIn) : v.held.text)}</span></div>`
       const worn = coatParts(v.coat).body
       const coats = `<div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${worn === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${worn === c ? 'disabled' : ''}></button>`).join('')}${v.painted ? `<button class="coat own" data-action="paint" data-coat="" title="${esc(CARD_WORDS.unpaint)}" aria-label="${esc(CARD_WORDS.unpaint)}">&#8634;</button>` : ''}</div>`
@@ -329,8 +329,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         v.mend ? `<button class="wide wanted" data-action="mend" ${v.mend.affordable ? '' : unpaid(v.mend.priceM)}>${esc(MEND_NOW)} ${money(v.mend.priceM)}</button>` : spent('mend'),
         v.fence ? `<button class="${wide}" data-action="fence" title="${esc(CARD_WORDS.fenceDoes)}" ${v.fence.affordable ? '' : unpaid(v.fence.priceM)}>${esc(CARD_WORDS.fence)} ${money(v.fence.priceM)}${small(CARD_WORDS.fenceDoes)}${v.fence.safety ? `<small class="${v.fence.safety.good ? 'good' : 'warn'}">${esc(v.fence.safety.text)}</small>` : ''}</button>`
           // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).
-          : v.fenced && v.unfenceM !== undefined ? `<button class="${wide}${twice.asks('unfence') ? ' sure' : ''}" data-action="unfence" title="${esc(CARD_WORDS.fenceDoes)}">${twice.asks('unfence') ? `${esc(CARD_WORDS.unfence)}${v.unfenceM > 0 ? ` +${money(v.unfenceM)}` : ''}` :`${esc(CARD_WORDS.fence)} &#10003;`}${small(fenceSays)}</button>`
-            : v.fenced ? `<button class="${wide}" disabled>${esc(CARD_WORDS.fence)} &#10003;${small(fenceSays)}</button>` : '',
+          : v.fenced && v.unfenceM !== undefined ? `<button class="${wide}${twice.asks('unfence') ? ' sure' : ''}" data-action="unfence" title="${esc(CARD_WORDS.fenceDoes)}">${twice.asks('unfence') ? `${esc(CARD_WORDS.unfence)}${v.unfenceM > 0 ? ` +${money(v.unfenceM)}` : ''}` :`${esc(CARD_WORDS.fence)} &#10003;`}${small(CARD_WORDS.fenceDoes)}</button>`
+            : v.fenced ? `<button class="${wide}" disabled>${esc(CARD_WORDS.fence)} &#10003;${small(CARD_WORDS.fenceDoes)}</button>` : '',
         v.furnish ? `<button class="${wide}" data-action="furnish" ${v.furnish.affordable ? '' : unpaid(v.furnish.priceM)}>${esc(CARD_WORDS.furnish)}${v.furnish.priceM > 0 ? ` ${money(v.furnish.priceM)}` : ''}${small(CARD_WORDS.furnishDoes(v.furnish.what, v.furnish.guests))}</button>` : spent('furnish'),
         v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" title="${esc(CARD_WORDS.crateDoes)}">${esc(CARD_WORDS.crate)} ${money(v.crateM)}${small(v.unfenceM ? CARD_WORDS.crateFenced : CARD_WORDS.crateDoes)}</button>`,
         ...(v.justSet ? [`<button data-action="turnSet" ${v.justSet.turns ? '' : cannot(MOST.turn)}>${esc(v.justSet.turn)}</button>`, `<button data-action="takeBack">${esc(v.justSet.back)}${v.justSet.why ? `<small>${esc(v.justSet.why)}</small>` : ''}</button>`] : [...(hadSet ? ['<span class="gone"></span>', '<span class="gone"></span>'] : []), `<button data-action="move">${esc(BUTTON.moveSure)} ${money(v.moveM)}</button>`]),
@@ -340,10 +340,10 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       ].join('')
       // Which of the six looks after it, and what he says of it (R410); his name pressed, the six to choose from.
       const by = !v.carer ? '' : shares ? `<div class="run-by six"><i>${esc(CARERS.by)}</i>${v.carer.of.map((i) => `<button class="${i === v.carer!.who ? 'on' : ''}" data-action="carer" data-who="${i}">${keeperFace[ROSTER[i]!]!}${esc(ROSTER[i]!)}</button>`).join('')}</div>`
-        : `<div class="run-by">${v.carer.who === null ? `<button class="none" data-action="carers">${esc(CARERS.nobody)}</button>` : `<button data-action="carers">${keeperFace[v.carer.name]!}<span>${esc(CARERS.by)} <b>${esc(v.carer.name)}</b></span></button>`}${v.carer.text ? `<p>${esc(quoted(v.carer.text))}</p>` : ''}</div>`
+        : `<div class="run-by">${v.carer.who === null ? `<button class="none" data-action="carers">${esc(CARERS.nobody)}</button>` : `<button data-action="carers">${keeperFace[v.carer.name]!}<span>${esc(CARERS.by)} <b>${esc(v.carer.name)}</b></span></button>`}${v.carer.text ? `<p>“${esc(v.carer.text)}”</p>` : ''}</div>`
       // While its pen is being dressed the card is about nothing else.
       if (opened) set(paper, `<div class="do">${pens}</div>`)
-      else set(paper, `${near ? `<div class="does">${esc(v.does)}</div>` : ''}<div class="row">${stars}<span class="run-count">${esc(v.count)}</span></div>${held}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
+      else set(paper, `${near ? `<div class="does">${esc(v.does)}</div>` : ''}${v.tag ? `<div class="eater"><b>${esc(v.tag.says)}</b>${esc(v.tag.danger)}</div>` : ''}<div class="row">${stars}<span class="run-count">${esc(v.count)}</span></div>${held}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
       // Under the hand, and while its pen keeps its place on the page, the card lies where it lay: its lines change, and nothing that is clicked moves
       // (day-3, 2026-12-25: he chose colours beside what he meant). What it has no more room for scrolls under the name and the window on it.
       const docked = born !== undefined && !near, anchor = near || !at ? null : at.y, margin = anchor === null ? 8 : ADVISOR * words(), head = paper.offsetTop * words()

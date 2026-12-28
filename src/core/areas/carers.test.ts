@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { ROSTER } from '../data/risk.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { OPEN_TICKS, ofDay } from '../running/clock.ts'
-import { goodMorning } from '../view/crewWords.ts'
 import { bigComes, morningAfterBig } from './bigOne.ts'
 import { tryAct } from './acts.ts'
 import { carersHere } from './carers.ts'
@@ -37,7 +36,7 @@ describe('who looks after whom on the island', () => {
     expect(pensOf(openIsle(encodeIsle({ run: r }, 0))!.run.isle).map((p) => p.carer)).toEqual(pens.map((p) => p.carer))
   }, 60_000)
 
-  it('is never one who did not come back: his are somebody else\'s in the morning, and one of the men says so', () => {
+  it('is never one who did not come back: his are somebody else\'s in the morning', () => {
     const r = startIsle({ ...isle, big: { on: 1, came: null } }), was = pensOf(r.isle).find((p) => p.carer !== undefined)!, name = ROSTER[was.carer!]!
     bigComes(r)
     r.cut = true
@@ -46,9 +45,6 @@ describe('who looks after whom on the island', () => {
     expect(here).toHaveLength(4)
     for (const p of pens) expect(here).toContain(p.carer)
     for (const c of r.isle.crates) if (c.carer !== undefined) expect(here).toContain(c.carer)
-    const { passed } = r.isle.crew!
-    expect(passed).toMatchObject({ was: name })
-    expect(goodMorning(r.isle.crew!, 0)!.text).toContain(`${passed!.animal} was ${name}’s. ${passed!.now === r.isle.crew!.men[0]!.name ? 'I have' : `${passed!.now} has`} it now.`)
     // Nor can he be given one.
     const p = pens[0]!
     expect(tryAct(r.isle, { do: 'site', area: p.area, action: { type: 'carer', id: p.id, who: ROSTER.indexOf(name) } }).ok).toBe(false)

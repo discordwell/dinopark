@@ -6,7 +6,7 @@ import { parted } from '../areas/names.ts'
 import { looseIn } from '../areas/roamers.ts'
 import { startIsle } from '../areas/run.ts'
 import { areaOf, withArea, type Isle, type Kin, type Range } from '../areas/state.ts'
-import { MORE_NAMES } from '../data/areas.ts'
+import { ISLE_NAMES_BEFORE } from './oldNames.ts'
 import { cellOf } from '../frontback/park.ts'
 import { done, flat } from '../testing/nursery.ts'
 import { encodeIsle, openIsle } from './isleKeep.ts'
@@ -61,7 +61,7 @@ describe('an island whose animals lost their names on a range', () => {
 
   it('does not bring back who went to somebody else, nor the young that were sold out of the yard', () => {
     const young = (who: number, name: string): Kin => ({ who, name, species: G, genes: { size: ['small', 'small'] }, of: [1, 2], born: 3 })
-    const area = areaOf(was, 'landing')!, [one, two] = MORE_NAMES as unknown as [string, string]
+    const area = areaOf(was, 'landing')!, [one, two] = ISLE_NAMES_BEFORE as unknown as [string, string]
     const later: Isle = {
       ...withArea(was, { ...area, ranges: [{ ...range(was), prey: { kind: G, n: 20 } }], brood: { courting: [], clutches: [], young: [], sold: [{ species: G, days: 1 }, { species: G, days: 1 }], away: 0, next: 1 } }),
       given: [{ kind: 'park', nth: 0, species: G, name: 'Fern', on: 9 }], gone: ['Fern', one, two, 'Robin', 'Basil', 'Tumble'],

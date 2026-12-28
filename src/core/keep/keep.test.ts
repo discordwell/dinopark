@@ -7,8 +7,8 @@ import { PIECE_ID, pieceCells } from '../areas/site.ts'
 import { areaOf } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { HEART } from '../data/areas.ts'
-import { FB_SPECIES } from '../data/frontBack.ts'
-import { act } from '../frontback/actions.ts'
+import { ANIMAL_NAMES, FB_SPECIES } from '../data/frontBack.ts'
+import { act, defaultName, namedFrom } from '../frontback/actions.ts'
 import { KIND, N, penEnds, sideOf, squareCells, type FbPark } from '../frontback/park.ts'
 import { DAY_TICKS } from '../running/clock.ts'
 import { playRunning } from '../running/play.ts'
@@ -16,6 +16,7 @@ import { cashOf, type Run } from '../running/state.ts'
 import { enter, replay, runs, tickRun, type Entry } from '../running/step.ts'
 import { encodeIsle, openIsle } from './isleKeep.ts'
 import { fitted } from './keep.ts'
+import { ZOO_NAMES_BEFORE } from './oldNames.ts'
 import { keepZoo, openZoo, openZooLog, type ZooKept } from './zooKeep.ts'
 
 const zoo = playRunning(5, 'careful', { leaves: true })
@@ -91,9 +92,12 @@ describe('a zoo written down and read back', () => {
     expect(openZoo(older(file(run), (r) => { r.park.cashM = 'much' }))).toBeNull()
   })
 
-  it('a log alone is played again where today\'s rules take all of it, and refused where they do not', () => {
-    const { entries, run } = upTo(20), log = { seed: 5, endsAt: 3, entries, tick: run.tick }
+  it('a log alone is played again where today\'s rules take all of it, by the names its animals had then, and refused where they do not', () => {
+    const { entries } = upTo(20), { run } = namedFrom(ZOO_NAMES_BEFORE, () => upTo(20)), log = { seed: 5, endsAt: 3, entries, tick: run.tick }
+    expect(run.park.pens.map((p) => p.name)).toContain('Bramble')
     expect(parts(text(openZooLog(log, 'other rules')!.run), text(run))).toBeNull()
+    // And whoever comes after that has a name of today's.
+    expect(ANIMAL_NAMES).toContain(defaultName(run.park))
     const at = entries.findIndex((e) => e.kind === 'act' && e.action.type === 'pen')
     expect(openZooLog({ ...log, entries: [...entries.slice(0, at + 1), entries[at]!, ...entries.slice(at + 1)] }, 'other rules')).toBeNull()
   })
@@ -151,7 +155,7 @@ describe('an island written down and read back', () => {
   it('in the middle of an escape has it still, and its end is the same', () => {
     const r = on(startIsle(isle), DAY_TICKS)
     let out: ReturnType<typeof dueOut> = null
-    for (let quiet = 240; !out; quiet += 1 / 30) { tickIsle(r); out = dueOut(r, quiet) }
+    while (!out) { tickIsle(r); out = dueOut(r) }
     enterIsle(r, { tick: r.tick, kind: 'out', ...out })
     on(r, 500)
     const back = openIsle(again(r, (f) => { f.stamp = 'other rules' }))!

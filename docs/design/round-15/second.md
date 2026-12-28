@@ -1,5 +1,7 @@
 # What the six keepers say, and whose things they are (R417)
 
+**The sentences are out of the game since 2026-12-27.** The reason is the owner's word of that day, "there's still too much slop text" (R442, R443): nobody in the game speaks of himself or of what he feels. The things, and who sits where with them, are as this page has them. The page stays as the record.
+
 The coordinating session's, 2026-12-27; words by home/second. Every sentence was read and approved as it stands here. NOT TO BE CHANGED WITHOUT A REASON, and the reason goes beside it. In the code: `src/core/view/talkWords.ts`; a test holds that there are as many as here and none twice.
 
 In the sentences {a} is his animal, {b} another one, {w} the player's own words on a plate. The five of R410 for each (nothing yet, out, its fence held, its evening by lamplight, its statue) are in `src/core/view/carerWords.ts`.

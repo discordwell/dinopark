@@ -20,7 +20,7 @@ import type { ParkStand, ParkState, PenState, RiskRecord, SpeciesId } from '../.
 import type { EntityView, FirstPersonView, Glint, GuardScene, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, TurnedView, Vec3 } from '../../contract/view.ts'
 import type { WayView } from '../../contract/way.ts'
 import type { Does, PairMind } from '../../contract/prowl.ts'
-import { GRAZE, PROWLERS, PROWL_LOOK, PROWL_VOICES } from '../data/prowl.ts'
+import { AGAIN, GRAZE, PROWLERS, PROWL_LOOK, PROWL_VOICES } from '../data/prowl.ts'
 import { eyeHeightOf, lineReach, yourEye } from '../ground/sight.ts'
 import { feetOf, floorAt, isEdge, groundAt, worldOf } from '../ground/world.ts'
 import { brinkBy, groundOf } from '../land/ground.ts'
@@ -56,7 +56,7 @@ import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { ownWay } from '../breach/wayPlaces.ts'
 import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomMoments, roomViewOf, zonePen } from './roomView.ts'
 import { landFrame, landScenery } from './landView.ts'
-import { besideRoad, leavesOf, roadGates, shutLeaves } from './roadView.ts'
+import { besideRoad, leavesOf, roadGates, stubPrints, shutLeaves } from './roadView.ts'
 import { gateLamps } from './gateWarns.ts'
 import { skylineLamps } from './skylineView.ts'
 import { dearCoats, dearEntities, dearMoments, shutEntrances } from './dearView.ts'
@@ -92,7 +92,7 @@ import { relayBoxGap } from '../../level/pads.ts'
 import { groundFences } from './groundFence.ts'
 import { bankRails, gatePosts, railCaps } from './railCaps.ts'
 import { inTheGatesWay } from '../breach/gateWay.ts'
-import { clearLine, fieldTo, navCellCentre, nextPoint, wayCells } from '../breach/way.ts'
+import { clearLine, fieldTo, navCellCentre, nextPoint, warmField, wayCells } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
 import { takenOf } from '../breach/taken.ts'
 import { actorAsset, headlineAsset, GUARD_SCENE_LONGEST, guardMeets, guardSceneOf, guardSceneSeconds, stunPose } from '../guardScene.ts'
@@ -647,7 +647,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
 
   const building = (key: string, asset: AssetName, cells: readonly SiteCell[], more: Partial<EntityView> = {}) =>
     out.push(entity(key, asset, on(cellsCentre(cells, m)), more))
-  if (level.road !== undefined) out.push(...roadGates(level.road), ...shutEntrances(level.road))
+  if (level.road !== undefined) out.push(...roadGates(level.road), ...shutEntrances(level.road), ...stubPrints(level))
   // Every yard, the halt and the arches stand as by day (`ParkState.laid`). A park made by hand says nothing of them, and has the visitor center and the laboratory of the first zoos.
   const byDay = level.road === undefined ? park.laid?.houses ?? [] : []
   if (level.road === undefined && park.visitorCenter !== null && !byDay.some((h) => h.what === 'halt')) building('building:visitorCenter', 'building.visitor-center', buildingCells('visitorCenter', park.visitorCenter))
@@ -1007,7 +1007,7 @@ function prowlHeard(level: BreachLevel, b: BreachState, seconds: number): Openin
     } else if (a.prowl?.does === 'walks') {
       if (metres <= S.walks) beat(PROWL_LOOK.stepMetres.walks / (away ? GRAZE.limps.pace : paceOf(roundOf(level, mind)!)),'step', 'animal.step', V.step.walks)
     } else if (a.prowl?.does === 'goes') {
-      if (metres <= S.goes) beat(PROWL_LOOK.stepMetres.goes / (mind.knows === 'curious' ? PROWLERS.curious.pace : mind.knows === 'shy' ? shyPace(mind, a, b.tick) : PROWLERS.search.pace), 'step', 'animal.step', V.step.goes)
+      if (metres <= S.goes) beat(PROWL_LOOK.stepMetres.goes / (mind.knows === 'curious' ? PROWLERS.curious.pace : mind.knows === 'shy' ? shyPace(mind, a, b.tick) : mind.ends?.flits === true ? AGAIN.rings.flits : PROWLERS.search.pace), 'step', 'animal.step', V.step.goes)
     } else if (a.prowl?.does === 'runs') {
       if (metres <= S.goes + 8) beat(PROWL_LOOK.stepMetres.runs / (mind.knows === 'shy' ? shyPace(mind, a, b.tick) : speedOf(a.kind) * (away ? GRAZE.runs.share : 1)),'step', 'animal.step', V.step.runs)
     }
@@ -1306,7 +1306,7 @@ const nightLost = (e: BreachEvent): boolean => e.kind === 'reloaded' && e.nightL
 /** R385: in the frame of his death, who took him and where he lies (breach/taken.ts). */
 function takenBy(level: BreachLevel, b: BreachState, happened: readonly BreachEvent[]): Pick<FirstPersonView, 'taken'> {
   const e = happened.find((h): h is Extract<BreachEvent, { kind: 'hit' }> => h.kind === 'hit' && h.hit.takenBy === 'player')
-  const taken = e === undefined ? null : takenOf(level, b, e)
+  const taken = e === undefined ? (happened.find((h) => h.kind === 'openingTakes')?.taken ?? null) : takenOf(level, b, e)
   return taken === null ? {} : { taken }
 }
 
@@ -1513,17 +1513,17 @@ const warmed = new WeakMap<BreachLevel, number>()
 /**
  * Look, round thirteen (step 6): the walk to each place the lead can name is a field over the whole nav grid, and the
  * first view with the map in hand made them all at once (a frame of most of a second at the pickup). While the opening
- * plays out of doors each view makes the next one not yet made, so the map comes up on fields already there. Round
+ * plays each view makes a part of the next one not yet made, so the map comes up on fields already there. Round
  * seventeen: the rules' fields (gameplay's way.ts, memoised per level): every job's lever, every rack's station, home.
+ * R446: from its first picture, a little at a time. A whole one a picture, from when the door was shut, was ten pictures of
+ * 50 to 110 ms just as the look goes round to what is outside, on a night the worker had not laid (one kept, or the test door's).
  */
 function warmLeads(act: BreachAct): void {
-  const beat = act.breach.opening?.beat
-  if (beat !== 'outside' && beat !== 'map') return
+  if (act.breach.opening === null) return
   const { level } = act, places = leadPlaces(level)
-  const done = warmed.get(level) ?? 0
-  if (done >= places.length) return
-  fieldTo(level, places[done]!, JOB.leadOffWalkCost)
-  warmed.set(level, done + 1)
+  let done = warmed.get(level) ?? 0, units: number = JOB.warmUnitsPerTick / 2
+  while (done < places.length && (units = warmField(level, places[done]!, JOB.leadOffWalkCost, undefined, units)) > 0) done++
+  warmed.set(level, done)
 }
 /** All of them at once, by the worker that lays the night (src/game/app/oneNight.worker.ts), which has the time. */
 export const warmAllLeads = (level: BreachLevel): void => leadPlaces(level).forEach((p) => fieldTo(level, p, JOB.leadOffWalkCost))
@@ -1705,7 +1705,7 @@ const breachEvents = (events: readonly GameEvent[]): BreachEvent[] =>
 // to BreachEvent fails the build here instead of being dropped from the frame (the rules' `guardSaves` was, found wiring R140).
 const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   climbs: true, handSlips: true, trolley: true, dinner: true, chest: true, punched: true, jeep: true, find: true, gateUnder: true, manHeard: true, ofTheirs: true, unasked: true, fed: true, pipeKnocked: true, phoneLifted: true, handled: true, winds: true, gateStill: true, shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, grazed: true, hit: true, bottle: true,
-  memberJoined: true, clawTear: true, grab: true, raptorDrop: true, doorSlam: true, chomp: true, attention: true,
+  memberJoined: true, clawTear: true, grab: true, raptorDrop: true, doorSlam: true, chomp: true, attention: true, eaten: true, openingTakes: true,
   noise: true, steppedIn: true, scatter: true, memberWaits: true, reloaded: true, animalLooks: true, pairLooks: true,
   saved: true, refilled: true, holdProgress: true, relayOn: true, jobPulled: true, lastSocket: true, doorOpen: true,
   doorBarred: true, stationDead: true, relayAlreadyOn: true, rackEmpty: true, rifleFull: true, armed: true, rollCall: true, headlineCall: true,
@@ -1732,7 +1732,7 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   // home/prowl: what a pair does that is seen and heard.
   prowl: true, cable: true, coaster: true, pane: true, fell: true,
   // R334: the opening's.
-  deskAsks: true, domeHunter: true, domeBlow: true, doorBites: true, landed: true, shouldered: true, brink: true, bounds: true,
+  deskAsks: true, domeBlow: true, doorBites: true, landed: true, shouldered: true, brink: true, bounds: true,
 }
 const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set(Object.keys(BREACH_EVENT_KIND))
 
@@ -2514,11 +2514,11 @@ function guardSaveOf(act: BreachAct, happened: readonly BreachEvent[]): Pick<Fir
   const save = happened.find((e) => e.kind === 'guardSaves')
   if (save === undefined) return {}
   const striker = typeof save.by === 'string' ? undefined : act.breach.actors[save.by]
-  const asset = save.by === 'opening' ? 'animal.velociraptor' : save.by === 'headline' ? headlineAsset(act.level) : striker && actorAsset(striker)
+  const asset = save.by === 'headline' ? headlineAsset(act.level) : striker && actorAsset(striker)
   const scene = asset === undefined ? null : guardSceneOf(save, asset)
   // Round fifteen: and where the striker stood (gameplay's `striker`), for a scene whose animal was not drawn the frame before.
   const stood = save.striker === undefined ? {} : { striker: on(save.striker.at) }
-  return scene === null ? {} : { guardSave: { member: `member:${save.member}`, by: save.by === 'opening' ? 'opening:raptor' : save.by === 'headline' ? 'headline' : `actor:${save.by}`, scene, ...stood } }
+  return scene === null ? {} : { guardSave: { member: `member:${save.member}`, by: save.by === 'headline' ? 'headline' : `actor:${save.by}`, scene, ...stood } }
 }
 
 /**

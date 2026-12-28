@@ -7,7 +7,7 @@ import type { CameraView, EntityView, FirstPersonView, OverView, TakenView, Vec3
 import { FOOT_ON_HIM, OVER_HIM, TAKEN, type OverAt } from '../data/taken.ts'
 import * as exact from '../geom/exactMath.ts'
 
-const { lies: L, fall: F, sky: S, hand: H, seat: SEAT } = TAKEN
+const { lies: L, fall: F, sky: S, hand: H, seat: SEAT, teeth: TEETH } = TAKEN
 const clamp = (x: number): number => Math.min(1, Math.max(0, x))
 const smooth = (x: number): number => { const t = clamp(x); return t * t * (3 - 2 * t) }
 const mix = (a: number, b: number, k: number): number => a + (b - a) * k
@@ -86,7 +86,8 @@ function overHim(e: EntityView, taken: TakenView, you: Vec3, t: number): { reado
 const GOING = /^(run|walk|charge|leap|attack|limp|limpRun|pace)$/
 
 /** The picture `t` seconds after the blow, from the last one he had. */
-export function takenView(from: FirstPersonView, taken: TakenView, t: number): FirstPersonView {
+export function takenView(from: FirstPersonView, taken: TakenView, since: number): FirstPersonView {
+  const t = taken.teeth === true && since > TEETH.from ? TEETH.from + TEETH.share * (since - TEETH.from) : since
   const had = from.entities.find((e) => e.key === taken.by)
   if (had === undefined) return from
   const start = taken.way === 'great' ? F.seconds : OVER_HIM[taken.way].from

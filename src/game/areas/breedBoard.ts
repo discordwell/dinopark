@@ -13,14 +13,13 @@ import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { xOf, yOf, type Turn } from '../../core/frontback/park.ts'
 import { YAW } from '../../core/frontback/meadow.ts'
 import { COVERS, housesOf, isBehind, type House } from './behind.ts'
-import { THE_BREED } from './breedWords.ts'
 
 const DARK = '#231e37'
 
 /** A breed as it is painted: of the colour all of them share, or of its kind's own, with what they wear at both ends. */
 export function plankOf(b: Breed): Plank {
   const of = (trait: string): string[] => b.shows.flatMap(([t, c]) => (t === trait ? [c] : [])), [body, back] = of('coat') as Coat[], wears = of('marking')[0] as Exclude<Plank['wears'], null> | undefined
-  return { text: THE_BREED(b.name), ground: body ? coatInk[body] : natural[b.species], mark: back ? coatInk[back] : DARK, wears: wears ?? null }
+  return { text: b.name, ground: body ? coatInk[body] : natural[b.species], mark: back ? coatInk[back] : DARK, wears: wears ?? null }
 }
 
 /** The house with the nurse's door in an area: its middle and its half side, metres of the site, and how it is turned; null where there is none. */

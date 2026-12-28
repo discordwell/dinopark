@@ -2,14 +2,15 @@
 import { describe, expect, it } from 'vitest'
 import { ROUNDS } from '../data/frontBack.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
-import { RUN_CLOCK, RUN_ESCAPE, RUN_ROUNDS, RUN_START_M, RUN_TALK } from '../data/running.ts'
+import { RUN_CLOCK, RUN_ESCAPE, RUN_ROUNDS, RUN_START_M } from '../data/running.ts'
 import { reading } from '../frontback/hand.ts'
 import type { Action } from '../frontback/actions.ts'
 import { newFbPark, penEnds } from '../frontback/park.ts'
 import { startEscape } from '../control/escape.ts'
 import { best, penSpots } from '../testing/runningSpots.ts'
 import { DAY_TICKS, OPEN_TICKS, tickAt } from './clock.ts'
-import { breakOut, caseNow, dueEscape, threatNow } from './escapes.ts'
+import { MONTH_TICKS, UNREST, WEIGHT } from '../data/breaks.ts'
+import { breakOut, caseNow } from './escapes.ts'
 import { pull } from './guests.ts'
 import { playRunning } from './play.ts'
 import { gateOf, stepsTo } from './sights.ts'
@@ -163,6 +164,7 @@ describe('an escape', () => {
     const run = zoo()
     put(run, 'triceratops')
     toDay(run, 1, tickAt(13))
+    run.park = { ...run.park, round: 1 }
     expect(breakOut(run, caseNow(run)!)).toBe(true)
     return run
   }
@@ -199,10 +201,11 @@ describe('an escape', () => {
     go(run, 500)
     enter(run, { tick: run.tick, kind: 'result', result: led(pen.id, pen.name, { killed: 4 }) })
     expect(run.park.broken).toEqual([pen.id])
-    expect(pull(run)).toBeCloseTo(1 - 4 * RUN_TALK.aHurt, 6)
-    go(run, 2 * DAY_TICKS + 5)
+    // Whose fault they were is not said of it: as if he had sent nobody (weight.test.ts has the rest).
+    expect(pull(run)).toBeCloseTo(1 - WEIGHT.moderate.first - 3 * WEIGHT.moderate.more, 6)
+    go(run, 2 * MONTH_TICKS + 5)
     expect(pull(run)).toBeLessThan(1)
-    go(run, (RUN_TALK.hurtDays - 2) * DAY_TICKS)
+    go(run, (WEIGHT.moderate.months - 2) * MONTH_TICKS)
     expect(pull(run)).toBe(1)
   })
 
@@ -215,28 +218,14 @@ describe('an escape', () => {
     expect(again.met).toEqual(run.met)
   })
 
-  it('comes first a day after the keepers do, then never within four minutes of play of the last, and none is like the one before', () => {
+  it('comes first a day after the keepers do, a quiet one and alone, and then never within a month of the last', () => {
     for (const seed of [1, 2, 3, 4]) {
-      const { run, escapes } = playRunning(seed, 'careful', { days: 14 })
+      const { escapes } = playRunning(seed, 'careful', { days: 14 })
       expect(escapes.length).toBeGreaterThanOrEqual(1)
-      expect(escapes[0]!.result.kind).toBe('first')
-      for (let i = 1; i < escapes.length; i++) expect(escapes[i]!.at - escapes[i - 1]!.at).toBeGreaterThanOrEqual(RUN_ESCAPE.restSeconds)
-      for (let i = 1; i < run.met.length; i++) expect(run.met[i]).not.toBe(run.met[i - 1])
+      expect(escapes[0]!.result).toMatchObject({ kind: 'first' })
+      expect(escapes[0]!.result.animals).toHaveLength(1)
+      for (let i = 1; i < escapes.length; i++) expect(escapes[i]!.at - escapes[i - 1]!.at).toBeGreaterThanOrEqual((UNREST.rests * MONTH_TICKS) / RUN_CLOCK.ticksASecond)
     }
-  })
-
-  it('cannot come while the THREAT needle is at nothing, and is likelier the higher it stands', () => {
-    const run = outAtNoon()
-    go(run, 500)
-    enter(run, { tick: run.tick, kind: 'result', result: led(run.park.pens[0]!.id, 'x') })
-    // None can come before the round with keepers, and the needle says so.
-    expect(threatNow(run, RUN_ESCAPE.restSeconds)).toBe(0)
-    run.park = { ...run.park, round: 1 }
-    let came = 0
-    for (let i = 0; i < 3 * DAY_TICKS; i++) { tickRun(run); if (dueEscape(run, RUN_ESCAPE.restSeconds - 1)) came++ }
-    expect(came).toBe(0)
-    expect(threatNow(run, 0)).toBe(0)
-    expect(threatNow(run, 120)).toBeLessThan(threatNow(run, 240))
   })
 })
 

@@ -16,6 +16,11 @@ export const TAKEN = {
   seat: { down: 0.34, aside: 0.32 },
   /** The gun is out of his hand by now; his empty one comes up against it from here, and is no use. */
   hand: { drops: 0.12, up: 0.9, gone: 1.45 },
+  /**
+   * The coordinating session's, 2026-12-27, on the pictures of the shutters: under a tyrannosaur one looked up into holes between its throat, its jaw and its foot; the picture to end on is the row of teeth with the eye
+   * over it. So there it comes down on him no farther than that (TakenView.teeth): from `from` seconds on it is so much slower.
+   */
+  teeth: { from: 1.02, share: 0.13 },
 } as const
 
 /**
