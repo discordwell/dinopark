@@ -341,6 +341,16 @@ export interface CameraView {
   readonly roll?: number
 }
 
+/** R439, 651: the round picture in a telescope: what it is turned on, seconds since his eye went to it, from where and which way it is seen, and degrees from its middle to its edge. */
+export interface ScopeView {
+  readonly shows: 'moon' | 'fire' | 'hunter' | 'cloud'
+  readonly seconds: number
+  readonly at: Vec3
+  readonly yaw: number
+  readonly pitch: number
+  readonly degrees: number
+}
+
 /** R97: the strongpoint choice's card, in $M of the founder's share: two sums and one risk. */
 export interface ContainStakes {
   /** Escape now, with the deaths so far. After a contain that went wrong, this is what that failed contain pays. */
@@ -624,6 +634,8 @@ export interface FirstPersonView {
   readonly sky?: number
   /** R424: a tear in the cloud: how far it is open, 0 to 1, where the middle of its light lies on the land, and which way the moon stands (a yaw). Absent: it is shut. */
   readonly moon?: { readonly open: number; readonly at: Vec2; readonly yaw: number }
+  /** R439, 651: his eye is at a telescope: the picture in it, in place of what his own eye sees. Absent: it is not. */
+  readonly scope?: ScopeView
   /** R355: what of the town past its gate is lit and open. Absent: this ground has no town. */
   readonly town?: TownView
   /** R351: the glass of his tunnels as it is. Absent: he has none. */

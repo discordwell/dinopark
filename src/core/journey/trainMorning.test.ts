@@ -3,7 +3,8 @@ import { expect, it } from 'vitest'
 import type { BreachState } from '../../contract/breach.ts'
 import type { EndingCard } from '../../contract/game.ts'
 import type { Journey } from '../../contract/journey.ts'
-import { saidWhy, trainLastNight, whoWasThere, withDeeds } from '../areas/deeds.ts'
+import { saidWhy, trainLastNight, whoWasThere, withDeeds, type DeedKind } from '../areas/deeds.ts'
+import { DEEDS } from '../data/areas.ts'
 import { playIsle } from '../areas/play.ts'
 import { startIsle } from '../areas/run.ts'
 import { areaOf, withArea, type Isle } from '../areas/state.ts'
@@ -31,6 +32,10 @@ it('is written down when he is home on it, not while he rides, not for a train t
   // The one that somebody rode away on (R434, 650) is out in the night all the same.
   const away = { area: 'stables', pen: 4 } as unknown as NonNullable<Journey['rode']>
   expect(begunAgain({ ...home, rode: away })).toMatchObject({ rode: away })
+})
+
+it('what has been told is told no more once the game was kept and opened, whichever deed it is: the kept list left out the saddled one (259), and it was told again', () => {
+  for (const kind of Object.keys(DEEDS.days) as DeedKind[]) expect(openIsle(encodeIsle({ run: startIsle({ ...isle, seenWhy: [kind] }) }, 0))?.run.isle.seenWhy, kind).toEqual([kind])
 })
 
 it('is said once in the morning by one who lives, and by nobody where none does or the coaster is gone; the island is kept with it before and after', () => {

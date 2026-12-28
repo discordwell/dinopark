@@ -16,7 +16,7 @@ import { PIECE_ID } from '../../core/areas/site.ts'
 import { looseBy } from '../../core/areas/roamers.ts'
 import { houseName } from '../../core/areas/resortNames.ts'
 import type { Area, Range } from '../../core/areas/state.ts'
-import { HEART, HOLD, NET, RATING, areaSpec, type AreaId, type HeartId, type LetterId, type PieceKind, type WishId } from '../../core/data/areas.ts'
+import { HOLD, NET, RATING, areaSpec, heartOf, kindOf, type AreaId, type HeartId, type LetterId, type PieceKind, type WishId, type Kind } from '../../core/data/areas.ts'
 import type { Tag } from '../../core/data/frontBack.ts'
 import type { NightReport } from '../../core/frontback/morning.ts'
 import type { Shelf, Tile, Where } from '../../core/areas/where.ts'
@@ -139,10 +139,10 @@ export const HUNT_SAYS = (on: boolean, pack: { readonly name: string; readonly k
       : `Hunting: guests shoot the ${pack.name} over the ${pack.keep} you keep, and pay ${money(headM)} for each. Fewer come to look, and beds and pens near by mind the guns.`
 
 /** Who speaks for a heart, and what each asks for. */
-export const HEAD: Readonly<Record<HeartId, string>> = { landing: 'Hotel manager', stables: 'Head groom', safari: 'Safari guide', aviary: 'Falconer', hatchery: 'Head nurse', high: 'Head keeper', woods: 'Head keeper', townroad: 'Head keeper' }
+export const HEAD: Readonly<Record<Kind, string>> = { landing: 'Hotel manager', stables: 'Head groom', safari: 'Safari guide', aviary: 'Falconer', hatchery: 'Head nurse', high: 'Head keeper', woods: 'Head keeper', townroad: 'Head keeper' }
 /** A wish somebody else asks for, though it is that heart's: the big game hunter who comes by the lodge (the owner's, 2026-12-19). */
 const ASKS: Partial<Readonly<Record<WishId, string>>> = { raptorHeads: 'Big game hunter', rexHead: 'Big game hunter' }
-export const askerOf = (heart: HeartId, wish: WishId | null): string => (wish && ASKS[wish]) || HEAD[heart]
+export const askerOf = (heart: HeartId, wish: WishId | null): string => (wish && ASKS[wish]) || HEAD[kindOf(heart)]
 export const WISH_SAYS: Readonly<Record<WishId, string>> = {
   quietBeds: "Nobody sleeps beside the runway. Build me a resort where you can't hear the planes.",
   roomView: 'Give a resort two things to wake up to. Water, an animal, a herd.',
@@ -289,7 +289,7 @@ export function THING(area: Area, id: number): string {
   if (area.sky?.lookouts.some((l) => l.id === id)) return 'the lookout'
   if (site.lines?.some((l) => l.id === id)) return 'the gondola'
   if (site.coasters?.some((l) => l.id === id)) return 'the coaster'
-  const piece = HEART[area.id].pieces[id - PIECE_ID]
+  const piece = heartOf(area).pieces[id - PIECE_ID]
   return piece ? PIECE[piece.what] : 'a house'
 }
 const capped = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
@@ -414,7 +414,7 @@ export const WINDOW_WANTS = (has: number, m: number): string => `${has === 0 ? '
 export const ROOMS_EMPTY = (held: IsleReading['heldBy'], wanted: number, rooms: number, seats: number): string => (held === 'seats' ? `They would stand empty: the planes seat ${seats}, and are full` : `They would stand empty: ${wanted} want to come, for ${rooms} rooms we have`)
 
 /** What stands in each heart, for the card of an area for sale. */
-export const HEART_SAYS: Readonly<Record<HeartId, string>> = {
+export const HEART_SAYS: Readonly<Record<Kind, string>> = {
   landing: 'The runway, the hotel, the command center.',
   stables: 'Two barns, a riding yard, a treat store and one gallimimus. It wants animals to saddle and a long way round.',
   safari: 'A lodge, a jeep yard and a gun room at the edge of open range. It wants room.',
