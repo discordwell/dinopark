@@ -1,6 +1,5 @@
 /** Whose place (R397): "Tumble fits nowhere here yet. With Bramble in a crate there would be room", of the child and its father; and an order's "Basil, just what they want" (day-5, D232, D233). */
 import { describe, expect, it } from 'vitest'
-import { OURS } from '../data/areas.ts'
 import { DAY, done, landing, pairOn, settled, until } from '../testing/nursery.ts'
 import { areaAct, type AreaAct } from './acts.ts'
 import { ownedOf, type Owned } from './bred.ts'
@@ -8,7 +7,7 @@ import { isHis, keepsPlace } from './dear.ts'
 import { mayGo } from './orders.ts'
 import { placeFor, type Found, type InHand } from './places.ts'
 import { playIsle } from './play.ts'
-import { areaOf, areaPriceM, type Isle, type Order } from './state.ts'
+import { areaOf, type Isle, type Order } from './state.ts'
 import { landingZoo } from './zoo.ts'
 
 const child = (who: number | undefined): InHand => ({ part: { pen: 'diplodocus' }, ignore: -1, who, act: (area, corner, turn) => ({ do: 'site', area, action: { type: 'pen', species: 'diplodocus', corner, turn, fence: 'wire' } }) })
@@ -46,8 +45,8 @@ describe('a place for one that is grown', () => {
         const f = placeFor(i, area.id, child(undefined)), off = sentOff(i, area.id, f)
         if (off !== null) { stock++; expect(keepsPlace(i, areaOf(i, area.id)!, areaOf(i, area.id)!.site.pens.find((p) => p.id === off)!, undefined)).toBe(false) }
         if (f.elsewhere) { elsewhere++; expect(f.makes).toBeNull() }
-        // Somebody goes into a crate only where no other area of his, nor one for sale, has a place.
-        if (f.makes?.what === 'crate') for (const other of OURS.filter((o) => o !== area.id && (areaOf(i, o) || areaPriceM(i, o) !== null))) expect(areaOf(i, other) && placeFor(i, other, child(undefined)).best?.way.fed).not.toBe(1)
+        // Somebody goes into a crate only where no other zone of his has a place.
+        if (f.makes?.what === 'crate') for (const other of i.areas.filter((o) => o.id !== area.id)) expect(placeFor(i, other.id, child(undefined)).best?.way.fed).not.toBe(1)
       }
       expect(sentOff(named, area.id, placeFor(named, area.id, child(undefined)))).toBeNull()
     }

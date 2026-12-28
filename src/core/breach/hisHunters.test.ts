@@ -13,13 +13,14 @@ import { morningsOf } from '../journey/morning.ts'
 import { encodeNight, journeyIn, openNight } from '../keep/nightKeep.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { isleWith } from '../testing/isleWith.ts'
+import { AT } from '../testing/zonesThere.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { pensOfPacks } from './animals/alongside.ts'
 import { whoIs } from './animals/spawn.ts'
 import { roadPairs, whoWalks } from './hisHunters.ts'
 import { withOneNight } from './oneNight.ts'
 
-const saf = (n: number, home = 3, species: HuntersOf['species'] = 'velociraptor'): HuntersOf => ({ area: 'safari', home, species, n })
+const saf = (n: number, home = 3, species: HuntersOf['species'] = 'velociraptor'): HuntersOf => ({ area: AT.safari, home, species, n })
 const named = (name: string, home: number, species: HuntersOf['species'], area: HuntersOf['area'] = 'landing'): HuntersOf => ({ area, home, species, n: 1, name, coat: name, genes: {} })
 const basil = named('Basil', 12, 'dilophosaurus')
 const pack = (id: number, cell: number, count = 2, cause: object = { kind: 'scatter' }) => ({ id, cell, count, species: 'dilophosaurus', strength: 2, behaviour: 'feeding', cause })
@@ -27,7 +28,7 @@ const level = (packs: readonly object[], animals: readonly object[] = [{ pen: 12
 const names = (l: BreachLevel): readonly string[] => l.packs.map((p) => `${p.species.slice(0, 5)} ${p.who!.map((h) => (h === null ? '?' : h.name ?? h.home)).join('+')}`)
 
 it('has the one he owns once, alone, and the others by the numbers he has', () => {
-  const his: HisHunters = { here: [basil], come: [[saf(5)], [named('Ivy', 6, 'velociraptor', 'aviary')]], back: [], most: 'velociraptor' }
+  const his: HisHunters = { here: [basil], come: [[saf(5)], [named('Ivy', 6, 'velociraptor', AT.aviary)]], back: [], most: 'velociraptor' }
   const night = whoWalks(level([pack(0, 5), pack(1, 9), pack(2, 1, 1), pack(3, 2), pack(4, 3), { ...pack(5, 4), species: 'compy' }]), his, 'landing')
   // He goes alone, so he has the place of the one that went alone; five of the range, Ivy with one of them, and where he has no more nobody he knows, of the kind he has most of.
   expect(names({ ...night, packs: night.packs.slice(0, 5) })).toEqual(['veloc 3+3', 'veloc 3+Ivy', 'dilop Basil', 'veloc 3+?', 'veloc 3+?'])
@@ -56,7 +57,7 @@ it('gives whoever has a name one of its own kind before the rest have theirs', (
 })
 
 it('has nobody a second time while there are others, nor as the second of a pair', () => {
-  const back = [named('Fennel', 9, 'dilophosaurus', 'hatchery')]
+  const back = [named('Fennel', 9, 'dilophosaurus', AT.hatchery)]
   // Basil has no other of his kind but Fennel, whom he has met: he goes alone, though the plain has raptors enough.
   expect(names(whoWalks(level([pack(0, 1), pack(1, 9)]), { here: [basil], come: [[saf(9)]], back, most: 'velociraptor' }, 'landing'))).toEqual(['dilop Basil', 'veloc 3+3'])
   // With nobody else left she comes again, and not somebody new in her place.
@@ -64,23 +65,23 @@ it('has nobody a second time while there are others, nor as the second of a pair
 })
 
 it('has one with a name on a range lead a pair of that range (R425)', () => {
-  const hazel: HuntersOf = { ...named('Hazel', 31, 'velociraptor', 'safari'), range: 3 }, his: HisHunters = { here: [hazel], come: [[saf(9)]], back: [], most: 'velociraptor' }
-  const night = whoWalks(level([pack(0, 1), pack(1, 9, 2, { kind: 'ground', ground: 3 })], []), his, 'safari')
+  const hazel: HuntersOf = { ...named('Hazel', 31, 'velociraptor', AT.safari), range: 3 }, his: HisHunters = { here: [hazel], come: [[saf(9)]], back: [], most: 'velociraptor' }
+  const night = whoWalks(level([pack(0, 1), pack(1, 9, 2, { kind: 'ground', ground: 3 })], []), his, AT.safari)
   expect(names(night)).toEqual(['veloc 3+3', 'veloc Hazel+3'])
   expect(night.packs[1]!.cause).toEqual({ kind: 'fence', pen: 31 })
 })
 
 it('meets two ranges by their numbers, and has who got away by day lead on the road', () => {
   const his: HisHunters = { here: [], come: [[saf(8), saf(2, 4, 'dilophosaurus')]], back: [], most: 'velociraptor' }
-  const road = roadPairs(his, [named('Quill', 902, 'dilophosaurus', 'aviary')], 5)
+  const road = roadPairs(his, [named('Quill', 902, 'dilophosaurus', AT.aviary)], 5)
   const told = (pairs: typeof road) => pairs.map((p) => p.who.map((h) => (h === null ? '?' : h.name ?? h.home)))
   expect(told(road)).toEqual([['Quill', 4], [3, 3], [3, 3], [3, 3], [3, 3]])
   // On the road that has one alone (R418) it is he, and nobody is told off to go with him.
-  expect(told(roadPairs(his, [named('Quill', 902, 'dilophosaurus', 'aviary')], 3, true))).toEqual([['Quill'], [3, 3], [3, 3]])
+  expect(told(roadPairs(his, [named('Quill', 902, 'dilophosaurus', AT.aviary)], 3, true))).toEqual([['Quill'], [3, 3], [3, 3]])
 })
 
 it('makes nobody up where he has too few (R431): those places are open, the pens are the last to have somebody, and an empty one stands shut', () => {
-  const his: HisHunters = { here: [basil], come: [[saf(1)]], back: [named('Fennel', 9, 'dilophosaurus', 'hatchery')], most: 'velociraptor', again: { rest: [named('Nettle', 4, 'velociraptor', 'stables')], most: 9 } }
+  const his: HisHunters = { here: [basil], come: [[saf(1)]], back: [named('Fennel', 9, 'dilophosaurus', AT.hatchery)], most: 'velociraptor', again: { rest: [named('Nettle', 4, 'velociraptor', AT.stables)], most: 9 } }
   const hatch = (pack: number) => ({ hold: 'asleep', keeps: { pack }, holder: { pack } })
   const night = whoWalks({ ...level([pack(0, 5), pack(1, 1), pack(2, 9), pack(3, 2), pack(4, 3)]), rooms: [{ hatches: [hatch(0)] }] } as unknown as BreachLevel, his, 'landing')
   // The first is a stall's: with three out and nobody more to come it has none, and Nettle, who waits at the stables, is not called.

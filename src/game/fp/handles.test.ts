@@ -10,19 +10,16 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
 import type { ChairNight } from '../../contract/ownPark.ts'
 import type { Vec3 } from '../../contract/view.ts'
-import { newArea } from '../../core/areas/site.ts'
 import { playIsle } from '../../core/areas/play.ts'
-import { areaOf } from '../../core/areas/state.ts'
 import { landingZoo } from '../../core/areas/zoo.ts'
 import { cabinNow } from '../../core/breach/cableways.ts'
 import { handAt, isLift, type LiftLine } from '../../core/breach/chair.ts'
 import { TICK_HZ } from '../../core/data/scale.ts'
-import { startJourney } from '../../core/journey/areas.ts'
-import { layLeg } from '../../core/journey/legs.ts'
+import { legInto } from '../../core/testing/isleWith.ts'
 import { breachView } from '../../core/view/firstPersonView.ts'
 
-const played = playIsle(4, landingZoo(4), 'sensible', 16, { desk: 'good' }).isle, isle = areaOf(played, 'high') === undefined ? { ...played, areas: [...played.areas, newArea(4, 'high', 0)] } : played, j = startJourney(isle), first = j.areas[0]!
-const laid = layLeg(isle, { ...j, areas: [first, 'high'], seen: [first, 'high'], done: [first], leg: { kind: 'area', area: 'high' } })
+// The first zoo on high ground whose own way to its hall is a cable (nine of ten have one, 2026-12-28).
+const laid = [4, 5, 6, 7].map((n) => () => legInto(playIsle(n, landingZoo(n), 'sensible', 16, { desk: 'good' }).isle, 'high').act).reduce<BreachAct | null>((found, lay) => { if (found) return found; const act = lay(); return act.level.own?.lines?.some(isLift) === true ? act : null }, null)!
 const night: BreachAct = { ...laid, breach: { ...laid.breach, tick: (120 * TICK_HZ) as Tick, armed: true, opening: null, phase: 'crossing', headline: { ...laid.breach.headline, phase: 'away' }, actors: laid.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) } }
 const line = night.level.own!.lines!.findIndex(isLift), c = night.level.own!.lines![line] as LiftLine
 

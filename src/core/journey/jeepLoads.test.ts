@@ -13,13 +13,14 @@ import { TICK_HZ } from '../data/scale.ts'
 import { distance } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { AT, ZONES } from '../testing/zonesThere.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { jeepHands } from '../view/jeepView.ts'
 import { jeepHolds, onJeep } from './jeep.ts'
 import { roadNight } from './road.ts'
 import { offLine, pointAlong, yawAlong } from './roadLine.ts'
 
-const road = roadNight({ seed: 2, from: 'stables', to: ['high', 'hatchery'], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [], crossed: true } satisfies RoadSpec, oneNight('compact'))
+const road = roadNight({ seed: 2, zones: ZONES, from: AT.stables, to: [AT.high, AT.hatchery], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [], crossed: true } satisfies RoadSpec, oneNight('compact'))
 
 /** He sits in one whose motor runs, at that pace, two rounds in his coat and three chambers fired. */
 function sits(pace: number) {

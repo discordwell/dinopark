@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { LITTER } from '../data/areas.ts'
 import { metresOf, offLine, pointAlong } from '../journey/roadLine.ts'
-import { newArea } from './site.ts'
+import { AT, LAND } from '../testing/zonesThere.ts'
 import { areaSpec } from '../data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { KIND, cellOf, xOf, yOf } from '../frontback/park.ts'
@@ -13,7 +13,7 @@ import { months } from '../running/clock.ts'
 import { waysOn, type Isle } from './state.ts'
 
 // Beside the road from the landing to the high land, on it farther along, and out on the wild ground.
-const areas = [newArea(1, 'landing', 0), newArea(1, 'high', 0)], ways = waysOn({ areas }), ROADS = ways.roads.map((r) => r.line), DAY = 14, far = ways.between('landing', 'high')
+const areas = LAND.areas.filter((a) => a.id === 'landing' || a.id === AT.high), ways = waysOn({ areas }), ROADS = ways.roads.map((r) => r.line), DAY = 14, far = ways.between('landing', AT.high)
 const by = pointAlong(far, metresOf(far) * 0.6).at, across = pointAlong(far, metresOf(far) * 0.85).at
 const lying = [{ what: 'jeep' as const, x: by.x + 5, z: by.z, turn: 2 }, { what: 'tree' as const, x: across.x, z: across.z, turn: 0 }, { what: 'helicopter' as const, x: 1900, z: 1500, turn: 1 }]
 const on = (days: number): Isle => ({ ...withLitter({ day: DAY, areas } as unknown as Isle, lying, DAY), day: DAY + days })

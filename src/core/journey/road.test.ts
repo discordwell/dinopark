@@ -16,6 +16,7 @@ import { groundAt, inTheWay, topAt, worldOf } from '../ground/world.ts'
 import { cellCentreWorld, tickOf } from '../ids.ts'
 import { onwardTo } from '../ground/ways.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { AT, ZONES } from '../testing/zonesThere.ts'
 import { breachScenery, breachView } from '../view/firstPersonView.ts'
 import { placeSign } from '../view/placeName.ts'
 import { fromGateFrame } from '../breach/gateLeave.ts'
@@ -24,8 +25,8 @@ import { onJeep } from './jeep.ts'
 import { roadNight } from './road.ts'
 import { metresOf, offLine, pointAlong } from './roadLine.ts'
 
-const TO: readonly (readonly Goal[])[] = [['stables', 'aviary', 'hatchery'], ['safari', 'hatchery'], ['town']]
-const specOf = (seed: number): RoadSpec => ({ seed, from: seed % 2 === 0 ? 'landing' : 'aviary', to: TO[seed % TO.length]!.filter((g) => g !== (seed % 2 === 0 ? 'landing' : 'aviary')), late: seed % 4, bad: [1, 2, 3], hunters: ['velociraptor'], wild: 'triceratops', strays: [] })
+const TO: readonly (readonly Goal[])[] = [[AT.stables, AT.aviary, AT.hatchery], [AT.safari, AT.hatchery], ['town']]
+const specOf = (seed: number): RoadSpec => ({ seed, zones: ZONES, from: seed % 2 === 0 ? 'landing' : AT.aviary, to: TO[seed % TO.length]!.filter((g) => g !== (seed % 2 === 0 ? 'landing' : AT.aviary)), late: seed % 4, bad: [1, 2, 3], hunters: ['velociraptor'], wild: 'triceratops', strays: [] })
 const from = oneNight('compact')
 
 describe('a road of the night', () => {

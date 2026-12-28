@@ -5,7 +5,9 @@ import * as reading from '../../core/areas/reading.ts'
 import { readIsle } from '../../core/areas/reading.ts'
 import { actOn, startIsle } from '../../core/areas/run.ts'
 import { areaOf, type Isle } from '../../core/areas/state.ts'
-import { cellOf } from '../../core/frontback/park.ts'
+import type { HeartId } from '../../core/data/areas.ts'
+import { N, TURNS, cellOf } from '../../core/frontback/park.ts'
+import { withKind, withPen, type ZoneThere } from '../../core/testing/isleWith.ts'
 import { parentSays } from './broodWords.ts'
 import { HELD_BY } from './areasWords.ts'
 import { fewerOf, headsOf, threatOf, whyOf } from './isleView.ts'
@@ -46,32 +48,34 @@ it('says why fewer want to come, and why rooms stand empty', () => {
 })
 
 const RICH = { cashM: 900, crates: [] } as const
-/** An island with this area, rich, its land open. */
-function owning(area: 'hatchery' | 'aviary'): Isle {
-  const out = areaAct({ ...landIsle(3, RICH), cashM: 900 }, { do: 'buy', area })
-  if (!out.ok) throw new Error(out.refusal.code)
-  return { ...out.isle, cashM: 900, areas: out.isle.areas.map((a) => (a.sky ? a : { ...a, site: { ...a.site, terrain: a.site.terrain.map(() => 'open' as const) } })) }
+/** An island with a zone of this kind on six squares, rich, its land open. */
+function owning(kind: 'hatchery' | 'aviary'): ZoneThere {
+  const there = withKind({ ...landIsle(3, RICH), cashM: 900 }, kind, 0, [6])
+  return { ...there, isle: { ...there.isle, areas: there.isle.areas.map((a) => (a.sky ? a : { ...a, site: { ...a.site, terrain: a.site.terrain.map(() => 'open' as const) } })) } }
 }
 const buys = (isle: Isle, act: AreaAct): Isle => { const out = areaAct(isle, act); if (!out.ok) throw new Error(`${act.do}: ${out.refusal.code}`); return { ...out.isle, cashM: 900 } }
 
 // isle-3, 575.jpg: "No other of its kind here", with a pair of its kind two pens away.
 it('says of an animal whose kind is paired already that they are, not that there are none', () => {
-  let isle = owning('hatchery')
-  const pen = (x: number, y: number): AreaAct => ({ do: 'site', area: 'hatchery', action: { type: 'pen', species: 'stegosaurus', corner: cellOf(x, y), turn: 'north', fence: 'wire' } })
-  const said = (i: Isle): string => { const a = readIsle(i).areas.find((q) => q.area.id === 'hatchery')!; return parentSays(a, a.area.site.pens.at(-1)!.id).map((l) => l.text).join(' ') }
-  isle = buys(isle, pen(24, 2))
-  expect(said(isle)).toMatch(/^With /)
-  isle = buys(isle, pen(24, 13))
-  expect(said(isle)).toContain('paired already')
+  const { isle: bare, id } = owning('hatchery'), brood = (i: Isle) => readIsle(i).areas.find((q) => q.area.id === id)!
+  const paired = (i: Isle): boolean => brood(i).brood!.pairs.length === 1
+  /** One more stegosaurus, at the first place after which `want` holds; null: there is none. */
+  const more = (i: Isle, want: (i: Isle) => boolean): Isle | null => {
+    for (let corner = 0; corner < N; corner++) for (const turn of TURNS) { const out = areaAct({ ...i, cashM: 900 }, { do: 'site', area: id, action: { type: 'pen', species: 'stegosaurus', corner, turn, fence: 'wire' } }); if (out.ok && want(out.isle)) return out.isle }
+    return null
+  }
+  const said = (i: Isle): string => { const a = brood(i); return parentSays(a, a.area.site.pens.at(-1)!.id).map((l) => l.text).join(' ') }
+  let two = null as Isle | null
+  more(bare, (one) => (two = more(one, paired)) !== null)
+  expect(said(two!)).toMatch(/^With /)
+  expect(said(more(two!, paired)!)).toContain('paired already')
 })
 
 // isle-3, 827.jpg: one head over the stables' four animals, none over the cliffs' ten.
 it('puts a head over an area for all that lives there', () => {
-  let isle = buys(owning('hatchery'), { do: 'site', area: 'hatchery', action: { type: 'pen', species: 'gallimimus', corner: cellOf(24, 13), turn: 'north', fence: 'wire' } })
-  const heads = (i: Isle, id: 'hatchery' | 'aviary') => headsOf(areaOf(i, id)!).map((h) => [h.species, h.n])
-  expect(heads(isle, 'hatchery')).toEqual([['stegosaurus', 1], ['gallimimus', 1]])
-  isle = buys(owning('aviary'), { do: 'flyer', area: 'aviary' })
-  expect(heads(isle, 'aviary')).toEqual([['pteranodon', 3]])
+  const heads = (i: Isle, id: HeartId) => headsOf(areaOf(i, id)!).map((h) => [h.species, h.n]), nests = owning('hatchery'), cliffs = owning('aviary')
+  expect(heads(withPen(withPen(nests.isle, nests.id, 'stegosaurus'), nests.id, 'gallimimus'), nests.id)).toEqual([['stegosaurus', 1], ['gallimimus', 1]])
+  expect(heads(buys(cliffs.isle, { do: 'flyer', area: cliffs.id }), cliffs.id)).toEqual([['pteranodon', 3]])
 })
 
 // isle-1 and isle-3: "11 guests keep away: the landing is too safe to be a thrill" stood for a week after two were carried off there.

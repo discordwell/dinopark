@@ -11,6 +11,7 @@ import { startIsle } from '../areas/run.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { waysOn } from '../areas/state.ts'
 import { MANY_ISLES, byOpenRoad, onZones } from '../testing/manyOfAKind.ts'
+import { AT, ZONES } from '../testing/zonesThere.ts'
 import { kindOf, type HeartId } from '../data/areas.ts'
 import { ROAD_LIES } from '../data/journey.ts'
 import { landmarkOf } from '../data/landmarks.ts'
@@ -25,10 +26,10 @@ import { metresOf, offLine, pointAlong } from './roadLine.ts'
 
 /** How far a place is from the nearest road, and which way that runs there. */
 const offRoad = (ways: IsleWays, p: { readonly x: number; readonly z: number }): { readonly d: number; readonly along: { readonly x: number; readonly z: number } } => ways.roads.filter((r) => !r.hidden).map(({ line: l }) => { const o = offLine(l, p); return { d: o.d, along: pointAlong(l, o.along).along } }).sort((a, b) => a.d - b.d)[0]!
-const specOf = (seed: number, from: HeartId, to: readonly Goal[]): RoadSpec => ({ seed, from, to, late: 1, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'stegosaurus', strays: [] })
+const specOf = (seed: number, from: HeartId, to: readonly Goal[]): RoadSpec => ({ seed, zones: ZONES, from, to, late: 1, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'stegosaurus', strays: [] })
 const SPECS: readonly RoadSpec[] = [
-  ...[16, 33, 50, 67, 84, 101].map((seed) => specOf(seed, 'landing', ['stables', 'aviary', 'hatchery'])), ...[17, 34, 51].map((seed) => specOf(seed, 'hatchery', ['town'])),
-  ...[18, 35, 52].map((seed) => specOf(seed, 'stables', ['safari', 'woods'])), ...[19, 36].map((seed) => specOf(seed, 'woods', ['townroad', 'town'])),
+  ...[16, 33, 50, 67, 84, 101].map((seed) => specOf(seed, 'landing', [AT.stables, AT.aviary, AT.hatchery])), ...[17, 34, 51].map((seed) => specOf(seed, AT.hatchery, ['town'])),
+  ...[18, 35, 52].map((seed) => specOf(seed, AT.stables, [AT.safari, AT.woods])), ...[19, 36].map((seed) => specOf(seed, AT.woods, [AT.townroad, 'town'])),
 ]
 
 describe('by day', () => {
@@ -68,15 +69,15 @@ describe('by night', () => {
 })
 
 describe('the morning after', () => {
-  const spec = specOf(33, 'hatchery', ['town']), lies = roadLies(spec), at = pointAlong(lies.lines[0]!, metresOf(lies.lines[0]!) * 0.5).at
+  const spec = specOf(33, AT.hatchery, ['town']), lies = roadLies(spec), at = pointAlong(lies.lines[0]!, metresOf(lies.lines[0]!) * 0.5).at
   const act = { park: { detail: [{ id: 'm4', name: 'Abara' }] }, breach: { hits: [{ died: true, takenBy: 'm4', tick: 40, fell: { at, yaw: 0 } }, { died: false, takenBy: 'm4', tick: 20 }, { died: true, takenBy: 'player', tick: 60, fell: { at, yaw: 0 } }] } } as unknown as Pick<BreachAct, 'park' | 'breach'>
   it('knows where on the island\'s own road a man fell', () => {
     const { fell } = fellOn(act, spec)
     expect(fell!.map((f) => f.name)).toEqual(['Abara'])
     const isle = waysFor(spec)
-    expect(offLine(isle.between('hatchery', 'town'), fell![0]!.at).d).toBeLessThan(25)
+    expect(offLine(isle.between(AT.hatchery, 'town'), fell![0]!.at).d).toBeLessThan(25)
     // On the way from the hatchery to the town, and at neither end of it.
-    for (const { x, z } of [isle.halt('hatchery'), isle.halt('town')]) expect(Math.hypot(fell![0]!.at.x - x, fell![0]!.at.z - z)).toBeGreaterThan(150)
+    for (const { x, z } of [isle.halt(AT.hatchery), isle.halt('town')]) expect(Math.hypot(fell![0]!.at.x - x, fell![0]!.at.z - z)).toBeGreaterThan(150)
     // Those of an earlier road are not forgotten on the next.
     const before: Journey['fell'] = [{ name: 'Dana', at: { x: 1, z: 2 } }]
     expect(fellOn(act, spec, before).fell!.map((f) => f.name)).toEqual(['Dana', 'Abara'])
