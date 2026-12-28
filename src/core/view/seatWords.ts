@@ -9,6 +9,9 @@ export const SEAT_WORDS = {
   /** On his feet (R444): the keys as the night's own sign has them, and how he goes back. The second is the coordinating session's, word for word, 2026-12-27. */
   walks: 'W A S D walks, Shift runs.',
   back: 'Esc: back to building.',
+  /** By what carries people, and in it, while it stands. */
+  on: 'E gets on.',
+  off: 'E gets off.',
   /** The sign for it, and what is said while he looks for the place. */
   walk: 'Walk',
   where: 'Click where you want to stand.',

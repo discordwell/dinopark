@@ -88,9 +88,10 @@ function pods(m: Cut) {
 
 export default define('gate.keeper', (press, variant) => {
   const m = new Cut(press)
-  backGate(m)
-  const side = variant === 1 ? -1 : 1
-  m.at([0, 0, 0], 0, () => pods(m), [side, 1, 1])
+  // 1: turned about; 2 more: low, where a ride of his passes over it by day (R444: his chairs went through its roof; builder/clearOfRides.ts).
+  const side = variant % 2 ? -1 : 1, low = variant >= 2
+  backGate(m, low)
+  m.at([0, 0, 0], 0, () => pods(m), [side, low ? 0.8 : 1, 1])
   if (m.night) {
     m.surface = tile.leaflet
     for (const x of [-3.57, 3.57]) m.panel(cream, x, 3.35, 0.56, 0.24, 1.76)
@@ -98,7 +99,7 @@ export default define('gate.keeper', (press, variant) => {
       m.tri('#a89878', [x, 0.051, 0.4], [x + 0.14, 0.051, 0.4], [x - 0.7, 0.051, 4.31 + x])
   }
   m.shadowShape((a) => {
-    a.box(ink, 0, 7.9, 0, 12.2, 2.08, 5.8)
+    if (!low) a.box(ink, 0, 7.9, 0, 12.2, 2.08, 5.8)
     a.box(ink, 7.1 * side, 5, 2.94, 5.3, 6.45, 4.31)
     a.box(ink, -6.42 * side, 1.73, 2.22, 4.67, 3.46, 2.09)
     for (const s of [-1, 1]) a.panel(ink, s * 3.58, 3.53, 0, 0.94, 7.06)
