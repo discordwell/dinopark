@@ -989,9 +989,16 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** The page with one bar at its foot, where the address asks for it (src/game/bar/seam.ts); and what it was given last. */
   const page = barOf(overlay)
   let given: Pick<HudView, 'evening' | 'lastDay'> = {}
+  /** As they were drawn last: they are asked for by every sign. */
+  const shelvesLast = (): readonly Shelf[] => drawnLast?.running.shelves ?? shelvesNow(run.park)
+  const housesNow = (): boolean => palette(run.park).some((p) => p.ready && p.part.type === 'building')
   const barDoes: BarHandlers = {
-    pages: (sign) => (building() ? zooPages(sign, parkNow(), shelvesNow(run.park), palette(run.park).some((p) => p.part.type === 'building'), given) : []),
+    pages: (sign) => (building() ? zooPages(sign, parkNow(), shelvesLast(), housesNow(), given) : []),
     at: () => tab,
+    wants() {
+      const tile = drawnLast?.frame.palette.find((t) => t.hinted), shelf = shelvesLast().find((s) => s.tiles.some((t) => t.wanted))
+      return held ? null : tile ? (tile.part.type === 'pen' ? 'animals' : 'houses') : shelf?.tab ?? null
+    },
     opens(_, id) { const to = id === 'rides' || id === 'garden' ? id : id === 'animals' || id === 'houses' ? 'animals' : null; if (to && to !== tab) turnsTo(to) },
     tile(_, __, id) {
       if (id === 'land') { held = null; if (doAct({ type: 'land' })) sound?.play('ui.place') }

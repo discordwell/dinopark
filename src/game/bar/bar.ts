@@ -141,9 +141,10 @@ function createPage(overlay: HTMLElement): BarPage {
     if (sign && !open) openSign(null)
     // The game's own list turns by itself where an ask was clicked: the sign goes with it.
     else if (open && !open.tiles && listOf(open) !== host!.at()) for (const [s, of] of under) { const to = of.find((p) => listOf(p) === host!.at()); if (to) { sign = s; page = to.id; break } }
-    const all = sign ? under.get(sign)! : [], now = all.find((p) => p.id === page)
+    const all = sign ? under.get(sign)! : [], now = all.find((p) => p.id === page), wants = host?.wants?.() ?? null
     for (const [s, b] of signs) {
       b.classList.toggle('on', s === sign)
+      b.classList.toggle('asks', s !== sign && wants !== null && under.get(s)!.some((p) => p.id === wants))
       b.setAttribute('aria-expanded', String(s === sign))
       b.setAttribute('aria-disabled', String(!under.get(s)!.length))
     }

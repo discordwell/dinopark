@@ -15,8 +15,9 @@ export const BAR_CSS = `
 .b :focus-visible{outline:2px solid var(--b-ink);outline-offset:-3px}
 .b-bar{position:absolute;left:0;right:0;bottom:0;height:${BAR_HIGH}px;display:flex;align-items:stretch;background:var(--b-paper);box-shadow:0 -1px 0 var(--b-edge);border-radius:var(--b-round);z-index:3}
 .b-bar>.b-key{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font-size:var(--b-large);font-weight:600;white-space:nowrap}
-.b-bar .b-sign{width:46px;padding:0}
+.b-bar .b-sign{position:relative;width:46px;padding:0}
 .b-sign i{width:30px;height:30px;display:block}
+.b-sign.asks::after{content:"";position:absolute;right:4px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--b-unread);box-shadow:0 0 0 2px var(--b-paper)}
 .b-sign[aria-disabled=true]{cursor:default}.b-sign[aria-disabled=true] i{filter:grayscale(1);opacity:.35}
 .b-bar .ic{width:20px;height:20px;flex:none}
 .b-bar .way{width:9px;height:9px;flex:none}.b .way.up{color:var(--b-up)}.b .way.down{color:var(--b-down)}.b .on .way{color:inherit}

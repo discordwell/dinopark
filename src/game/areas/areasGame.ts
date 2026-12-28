@@ -1478,9 +1478,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       else if (doAct({ do: 'loan', take: what === 'borrow' })) sound('island.coin')
     },
   }
+  /** The tab of the area's list on which lies what was just spoken of (UiModel.wanted). */
+  let wantsNow: Tab | null = null
   const barDoes: BarHandlers = {
     pages: (sign) => (r.escape || r.cut || control ? [] : islePages(sign, r.isle, readIsle(r.isle).areas.find((a) => a.area.id === active), looking, ownDay.line())),
     at: () => tab,
+    wants: () => wantsNow,
     opens(sign, id) {
       if (sign === 'land' || sign === 'evenings') { if (sign === 'land' && view.half <= WHOLE_FROM) { putDown(); inspect = asked = null; staying = null; glideTo(wholeIsle()) } return }
       if (view.half > WHOLE_FROM || looking) enter(active)
@@ -2793,6 +2796,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       alone, opens: alone && whole && glide !== null, rooms, pictures: onWall.length > 0, busy: planting !== null || roped?.holding() === true, road: roadTo(isle, active), room: roomNow(), herdSold: herdDay === r.isle.day ? herdSold : null, justSet: whole || looking ? null : justSet(), signs: whole || looking ? [] : ownDay.isOpen() ? ownDay.signs() : signsNow(),
       toScreen: scene.toScreen, shows: breed.shows, wishSign: breed.sign, saleTill: breed.saleTill, saleFoot: breed.saleFoot, born: breed.born, picture: breed.young, places: breed.places, young: breed.use, party: partyRow(isle), offer: offered ? null : offer, roaming: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.roaming() ?? NOBODY_RIDES, riding: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.riding() ?? NOBODY_RIDES,
     }
+    wantsNow = model.wanted
     ui.draw(model)
     const asked_ = ui.panels[2]!.getBoundingClientRect()
     breed.frame({ whole, right: asked_.height > 0 ? asked_.bottom : right, quiet: control !== null || looking !== null || (!whole && (tool !== null || planting !== null)) })

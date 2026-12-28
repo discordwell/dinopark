@@ -33,6 +33,8 @@ export interface BarHandlers {
   pages(sign: Sign): readonly TrayPage[]
   /** The page the game's own list is at: it turns by itself when he has clicked an ask. */
   at(): string
+  /** The page on which lies what he was just told of: its sign is marked while its tray is shut. */
+  wants?(): string | null
   opens(sign: Sign, page: string): void
   /** The tray was shut. */
   shuts?(): void
