@@ -4,7 +4,8 @@ import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { Goal } from '../../contract/journey.ts'
 import { playIsle } from '../areas/play.ts'
-import type { Isle } from '../areas/state.ts'
+import { areaAct, landIsle } from '../areas/acts.ts'
+import { areaName, type Isle } from '../areas/state.ts'
 import { startIsle } from '../areas/run.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { advanceBreach } from '../acts/breach.ts'
@@ -17,7 +18,7 @@ import { withOneNight } from '../breach/oneNight.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { encodeNight, journeyIn, openNight } from '../keep/nightKeep.ts'
 import { nightLost } from '../breach/hits.ts'
-import { LEG_GATE } from '../data/journey.ts'
+import { LEG_GATE, gateName } from '../data/journey.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, forward } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -26,7 +27,9 @@ import { breachView } from '../view/firstPersonView.ts'
 import { HALL_IDS } from '../data/halls.ts'
 import { waysAmong } from '../squares/ways.ts'
 import { metresOf } from './roadLine.ts'
-import { gateHeld, gateVariant, HUB_KINDS } from '../data/hubs.ts'
+import { gateHeld, gateVariant } from '../data/hubs.ts'
+import { squareAt } from '../data/squares.ts'
+import { placeSign, placeVariant } from '../view/placeName.ts'
 import { alongRoads } from '../paper/isle.ts'
 import { areasHeld } from '../view/hubView.ts'
 import { atTheDoor } from '../testing/cut.ts'
@@ -160,13 +163,20 @@ describe('the night across the island', () => {
     expect(again.withYou, 'and each of them once').toEqual(others)
   }, 60_000)
 
-  it('tells on the little gate by each terminal how many zones of each kind still hold the town\'s, his own among them till he leaves it', () => {
-    const areas = ['landing', 'stables', 'hatchery'] as const, of = (x: ReturnType<typeof areasHeld>): Record<string, number> => Object.fromEntries(x.held.flatMap((n, k) => (n > 0 ? [[HUB_KINDS[k]!, n]] : [])))
-    const first = areasHeld({ areas, done: [], seen: ['landing'] }), last = areasHeld({ areas, done: ['landing', 'hatchery', 'stables'], seen: ['landing', 'hatchery', 'stables'] })
-    expect([of(first), HUB_KINDS[first.own]]).toEqual([{ arrivals: 1, breeding: 1, riding: 1 }, 'arrivals'])
-    expect([of(last), HUB_KINDS[last.own]]).toEqual([{ riding: 1 }, 'riding'])
-    // Twenty zones, several of a kind, told in one number and read back whole.
-    const many = { held: [3, 1, 5, 0, 4, 2, 5, 0, 0], own: 4, wet: true }
+  it('tells on the little gate by each terminal which zones still hold the town\'s, each by the name its arch says by day, his own among them till he leaves it', () => {
+    let day: Isle = { ...landIsle(3, { cashM: 0, crates: [] }), cashM: 900 }
+    for (const [use, x, name] of [['zoo', 3, 'Raptor Hill'], ['hatchery', 6, undefined], ['zoo', 8, undefined]] as const) {
+      const out = areaAct(day, { do: 'zone', use, squares: [squareAt(x, 1), squareAt(x + 1, 1)], ...(name === undefined ? {} : { name }) })
+      if (!out.ok) throw new Error(JSON.stringify(out.refusal))
+      day = out.isle
+    }
+    const areas = day.areas.map((a) => a.id), arch = areas.map((id) => areaName(day, id)), names = Object.fromEntries(day.areas.flatMap((a) => (a.name === undefined ? [] : [[a.id, a.name]])))
+    expect(arch).toEqual(['The landing', 'Raptor Hill', 'Breeding', 'Zoo 2'])
+    expect(areasHeld({ areas, done: [], seen: [areas[0]!], names })).toEqual({ held: arch, own: 0 })
+    expect(areasHeld({ areas, done: areas, seen: areas, names })).toEqual({ held: ['Zoo 2'], own: 0 })
+    // Over the gates and on their plates the same, however long, and told in one number read back whole.
+    expect(areas.map((id) => placeSign(placeVariant(gateName(id, names)))!.name)).toEqual(arch.map((n) => n.toUpperCase()))
+    const many = { held: [...arch, 'Fourteen lette'], own: 3, wet: true }
     expect(gateHeld(gateVariant(many))).toEqual(many)
   })
 

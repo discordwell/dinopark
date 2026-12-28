@@ -4,7 +4,7 @@
  */
 
 import type { FindKind, Goal, StillKind, ZoneNames } from '../../contract/journey.ts'
-import { KINDS, zoneId, zoneOf, type HeartId, type Kind } from './areas.ts'
+import { areaSpec } from './areas.ts'
 
 export const JOURNEY = {
   /**
@@ -22,18 +22,14 @@ export const HALL = {
   reachMetres: 330,
 } as const
 
-/** What stands on a gate's lintel, by where it leads, nine letters at the most (view/placeName.ts), and `road` on an area's own from inside. The paper has the same words. */
-const GATE_NAMES: Readonly<Record<Kind | 'town' | 'road', string>> = {
-  road: 'The road', town: 'Town gate', landing: 'Landing', stables: 'Stables', safari: 'Range', aviary: 'Cliffs', hatchery: 'Hatchery', high: 'High land', woods: 'Old woods', townroad: 'Town road', resort: 'Resort',
-}
-
-/** The same for a zone he laid out himself and gave no name: nine letters with its number, which it has from the second of its kind on. */
-const GATE_NTH: Readonly<Record<Kind, string>> = { landing: 'Landing', stables: 'Stables', safari: 'Safari', aviary: 'Cliffs', hatchery: 'Nursery', high: 'Zoo', woods: 'Zoo', townroad: 'Zoo', resort: 'Resort' }
-/** What stands over a gate: what he called the zone, or its kind. */
+/** What stands on a gate that leads to no zone of his: the town's, and `road` on a zone's own from inside. */
+const GATE_NAMES = { road: 'The road', town: 'Town gate' } as const
+/**
+ * What stands over a gate, on a terminal's slats and on every board of the night: the zone's one name, which he gave it or the game did as he bought it, and the same that its arch says by
+ * day (areas/state.ts nameOf). Coordinator, 2026-12-28: a slat that says something the arch does not is the same fault as a map that does not match the park.
+ */
 export function gateName(to: Goal | 'road', names?: ZoneNames): string {
-  if (to === 'town' || to === 'road') return GATE_NAMES[to]
-  const { kind, n, at } = zoneOf(to)
-  return names?.[to] ?? (at === null ? GATE_NAMES[kind] : n === 1 ? GATE_NTH[kind] : `${GATE_NTH[kind]} ${n}`)
+  return to === 'town' || to === 'road' ? GATE_NAMES[to] : names?.[to] ?? areaSpec(to).name
 }
 
 

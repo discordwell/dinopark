@@ -19,6 +19,8 @@ export interface Sleeper {
   readonly head: Three
   readonly skull: Three
   readonly bow: Three
+  /** The same three with its head lifted off the ground to look at who goes by, all else of it lying as it lay. Absent: it does not. */
+  readonly up?: { readonly head: Three; readonly skull: Three; readonly bow: Three }
   /** The four lengths of the tail from the hips on, each turned by itself: down is below 0, and past a quarter turn to one side it comes forward again. */
   readonly tail: readonly [Three, Three, Three, Three]
   /** On the side it curls to, and on the other. */
@@ -28,7 +30,7 @@ export interface Sleeper {
   readonly arm: readonly [upper: Three, fore: Three]
 }
 
-/** By the kind's name in the kit. Both drawn by gpt-6.3-astra, 2026-12-27. */
+/** By the kind's name in the kit. The hunters drawn by gpt-6.3-astra, 2026-12-27; the gallimimus, as a swan lies, its head on its back, 2026-12-28. */
 export const SLEEPERS: Record<string, Sleeper> = {
   'animal.velociraptor': {
     hip: [0, 0.214, 0], back: [-0.039, 0, -0.166], chest: [0.484, -0.189, 0.123],
@@ -46,13 +48,26 @@ export const SLEEPERS: Record<string, Sleeper> = {
     off: { ankle: [-0.434, 0.081, -0.142], knee: [0.037, -0.096, 1], foot: [-0.255, -0.07, 1], toes: [0.045, -0.138, 1] },
     arm: [[0.425, 0.58, -0.79], [-0.382, -0.729, 1]],
   },
+  'animal.gallimimus': {
+    hip: [0, 0.386, 0], back: [-0.126, 0, -0.07], chest: [0.052, 0.217, 0.037],
+    head: [0.021, 0.846, 0.007], skull: [0.364, 3.25, -1.031], bow: [1, 0.958, 0.26],
+    tail: [[-0.609, -1.052, 0], [-0.026, -2.019, 0], [-0.097, -2.795, 0], [0, -3.411, 0]],
+    near: { ankle: [0.346, 0.061, -0.302], knee: [0.318, -0.39, 0.34], foot: [-0.246, -0.045, 1], toes: [-0.035, -0.126, 1] },
+    off: { ankle: [-0.328, 0.061, -0.322], knee: [-0.301, -0.386, 0.36], foot: [0.213, -0.045, 1], toes: [0.05, -0.125, 1] },
+    arm: [[0.89, 1.22, -1], [-0.5, -0.477, 1]],
+    up: { head: [0.447, 1.314, 1.534], skull: [-0.065, 0.226, -0.132], bow: [0.831, 0.28, 1] },
+  },
 }
 
 const turnOf = ([down, across, over]: Three, side: number): T.Quaternion => new T.Quaternion().setFromEuler(new T.Euler(down, across * side, over * side, 'YXZ'))
 const put = ([x, y, z]: Three, side: number): T.Vector3 => new T.Vector3(x * side, y, z)
 
-/** Sets every bone of `bones` as it lies, in the root's own frame. `side` 1: curled to its left; `breath` -1 to 1; `rise`: how much higher the ground is at a place of that frame than under it. */
-export function lieAsleep({ build, bind }: Body, bones: readonly T.Bone[], s: Sleeper, side: 1 | -1, breath: number, rise: (x: number, z: number) => number): void {
+const between = (a: Three, b: Three, t: number): Three => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+const raised = (s: Sleeper, t: number): Sleeper => (s.up === undefined || t <= 0 ? s : { ...s, head: between(s.head, s.up.head, t), skull: between(s.skull, s.up.skull, t), bow: between(s.bow, s.up.bow, t) })
+
+/** Sets every bone of `bones` as it lies, in the root's own frame. `side` 1: curled to its left; `breath` -1 to 1; `rise`: how much higher the ground is at a place of that frame than under it; `lifted`: how far its head is up, 0 to 1. */
+export function lieAsleep({ build, bind }: Body, bones: readonly T.Bone[], given: Sleeper, side: 1 | -1, breath: number, rise: (x: number, z: number) => number, lifted = 0): void {
+  const s = raised(given, lifted)
   const one = new T.Vector3(1, 1, 1), m = new T.Matrix4(), span = (a: number, b: number): T.Vector3 => bind[b]!.clone().sub(bind[a]!)
   const set = (bone: number, at: T.Vector3, turn: T.Quaternion, size = one): void => {
     // The skin was cut unturned about `bind`.

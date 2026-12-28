@@ -84,6 +84,9 @@ function lodge(m: Cut) {
   rail(m, [-28, 24.4], [-7, 24.4], dark, 7, 10); rail(m, [7, 24.4], [28, 24.4], dark, 7, 10)
   for (let j = 0; j < 4; j++) m.box(stone, 0, 0.9 + j * 1.5, 30 - j * 2.4, 13, 1.8, 2.6)
   m.box('#6e3420', 0, 12, 13.6, 9, 11, 1)
+  // The lantern over the steps, on a beam from post to post: by night it is what one sees of the house from afar.
+  for (const s of [-1, 1]) m.box(dark, s * 9, 14.6, 23, 1.7, 7, 1.7)
+  m.box(dark, 0, 17.6, 23, 21, 1.1, 1.3); m.box(dark, 0, 16.4, 23, 3.4, 0.7, 3.4); m.box('#ffd98a', 0, 14.7, 23, 2.6, 2.8, 2.6)
   // Horns over the door: what the lodge is for.
   for (const s of [-1, 1]) { m.beam(paper, [s * 2, 25, 15], [s * 8, 31, 17], 1.5); m.beam(paper, [s * 8, 31, 17], [s * 7, 36, 18], 1.1) }
   m.lathe(paper, [[21, 3, 2, 0, 15], [25, 4, 2.6, 0, 15], [28, 2, 1.6, 0, 15]], 7)

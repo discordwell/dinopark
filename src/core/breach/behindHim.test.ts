@@ -8,7 +8,7 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { playIsle } from '../areas/play.ts'
-import { newArea } from '../areas/site.ts'
+import { stocked } from '../testing/stocked.ts'
 import { areaOf } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import type { HeartId } from '../data/areas.ts'
@@ -33,7 +33,7 @@ beforeAll(() => {
   const played = playIsle(8, landingZoo(8), 'sensible', 22, { breeds: 'none' }).isle
   laid.set('landing', layLeg(played, startJourney(played)))
   for (const area of HALL_IDS) {
-    const isle = areaOf(played, area) === undefined ? { ...played, areas: [...played.areas, newArea(8, area, 0)] } : played, j = startJourney(isle), seen: HeartId[] = ['landing', area]
+    const isle = areaOf(played, area) === undefined ? { ...played, areas: [...played.areas, stocked(8, area)] } : played, j = startJourney(isle), seen: HeartId[] = ['landing', area]
     // The second of four, over whose hall what lives there gathers as over the first.
     laid.set(area, layLeg(isle, { ...j, areas: [...seen, ...HALL_IDS.filter((h) => h !== area).slice(0, 2)], seen, done: ['landing'], leg: { kind: 'area', area } }))
   }

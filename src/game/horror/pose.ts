@@ -526,7 +526,7 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
 
   if (held.asleep > 0 && sleeper !== undefined) {
     const by = smooth(held.asleep), rise = (x: number, z: number): number => { const at = v[0]!.set(x, 0, z).applyMatrix4(root.matrixWorld); return step(at.x, at.z) / scale }
-    lieAsleep(body, abed, sleeper, held.seed > 0.5 ? 1 : -1, Math.sin(now * 1.15 + held.seed * 7), rise)
+    lieAsleep(body, abed, sleeper, held.seed > 0.5 ? 1 : -1, Math.sin(now * 1.15 + held.seed * 7), rise, e.headUp)
     held.gape *= 1 - by
     for (let i = 0; i < BONES; i++) {
       const at = bones[i]!.matrixWorld, to = abed[i]!.matrixWorld

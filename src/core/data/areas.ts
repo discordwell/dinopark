@@ -50,21 +50,26 @@ export const WILDS: readonly WildId[] = ['high', 'woods', 'townroad']
 export type Kind = 'landing' | 'stables' | 'safari' | 'aviary' | 'hatchery' | WildId | 'resort'
 export const HEARTS: readonly Kind[] = ['landing', 'stables', 'safari', 'aviary', 'hatchery']
 export const KINDS: readonly Kind[] = [...HEARTS, ...WILDS, 'resort']
+/** The kinds that are ids as well, whole blocks at their kind's own place: none in the game (tsconfig.game.json). Tests and tools not yet moved to squares add theirs in core/testing/wholeAreas.ts. */
+export interface WholeAreas {}
 /**
- * A zone that can be the player's: its kind, its number among those of its kind, and its place, the square of the island its ground begins at (`SQUARE_M`): `stables2@4,3`. The kind alone is
- * the one that stands where AREAS has it: the landing, which is given, and the whole blocks of six that the tests and the first scripted players build on.
+ * A zone that can be the player's: its kind, its number among those of its kind, and its place, the square of the island its ground begins at (`SQUARE_M`): `stables2@4,3`; or the landing,
+ * which is given. A kind alone is no zone: `kindOf(id) === 'stables'` and `firstOf(isle, 'stables')` ask for one. (Ids that were kinds found nothing on an island of squares and said nothing
+ * of it: from 2026-12-27 to 28 no riding loop could be laid by hand.)
  */
-export type HeartId = Kind | `${Kind}${number}@${number},${number}`
-/** Every area of AREAS that can be bought or is had from the first: the hearts, then the bare ones. */
-export const OURS: readonly HeartId[] = [...HEARTS, ...WILDS]
+export type HeartId = 'landing' | `${Kind}${number}@${number},${number}` | keyof WholeAreas
+/** Every kind of AREAS that can be bought or is had from the first: the hearts, then the bare ones. */
+export const OURS: readonly Kind[] = [...HEARTS, ...WILDS]
 export type AreaId = HeartId
+/** Who says a line on the page: whoever runs that zone, or, where one speaks for every zone of a kind (the nurse), that kind. */
+export type Speaker = HeartId | Kind
 /** One square of the island, metres to a side: ten of a site's cells. */
 export const SQUARE_M = 240
 
 interface ZoneIs { readonly kind: Kind; readonly n: number; readonly at: { readonly x: number; readonly y: number } | null }
 const zones = new Map<string, ZoneIs>()
 /** What an id says. The kind alone is the first of its kind, at the plan's place. */
-export function zoneOf(id: HeartId): ZoneIs {
+export function zoneOf(id: HeartId | Kind): ZoneIs {
   let z = zones.get(id)
   if (z === undefined) {
     const said = /^([a-z]+)(\d+)@(-?\d+),(-?\d+)$/.exec(id)
@@ -73,7 +78,7 @@ export function zoneOf(id: HeartId): ZoneIs {
   }
   return z
 }
-export const kindOf = (id: HeartId): Kind => zoneOf(id).kind
+export const kindOf = (id: HeartId | Kind): Kind => zoneOf(id).kind
 export const zoneId = (kind: Kind, n: number, x: number, y: number): HeartId => `${kind}${n}@${x},${y}`
 /** Whether a word names a zone: a kind, or a kind with its number and its place. */
 export const isZone = (id: string): id is HeartId => (KINDS as readonly string[]).includes(zoneOf(id as HeartId).kind)
@@ -95,7 +100,7 @@ export interface AreaSpec {
  * Where a zone lies that is named by its kind alone, on the squares of the grid (squares.ts OUTLINE): the landing on the west shore, the town past the east one ("you basically start 3/4 of
  * the way across the island from the one town", the owner).
  */
-export const AREAS: readonly AreaSpec[] = [
+export const AREAS: readonly (Omit<AreaSpec, 'id'> & { readonly id: Kind })[] = [
   { id: 'aviary', name: 'The cliffs', x: 2 * SQUARE_M, z: 0, priceM: 36, land: 'cliff' },
   { id: 'high', name: 'The high land', x: 5 * SQUARE_M, z: 0, priceM: 2, land: 'high' },
   { id: 'woods', name: 'The old woods', x: 8 * SQUARE_M, z: 0, priceM: 6, land: 'forest' },
@@ -112,12 +117,10 @@ export const usualName = (kind: Kind, n: number): string => (n === 1 ? NTH[kind]
 const placed = new Map<HeartId, AreaSpec>()
 /** An area's row: that of AREAS, or for a zone with a place of its own its kind's, moved there. */
 export function areaSpec(id: AreaId): AreaSpec {
-  const row = AREAS.find((a) => a.id === id)
-  if (row !== undefined) return row
   let own = placed.get(id)
   if (own === undefined) {
     const { kind, n, at } = zoneOf(id), of = AREAS.find((a) => a.id === kind)!
-    placed.set(id, (own = { ...of, id, name: usualName(kind, n), x: at!.x * SQUARE_M, z: at!.y * SQUARE_M }))
+    placed.set(id, (own = at === null ? { ...of, id } : { ...of, id, name: usualName(kind, n), x: at.x * SQUARE_M, z: at.y * SQUARE_M }))
   }
   return own
 }
@@ -274,8 +277,8 @@ export const HEART: Readonly<Record<Kind, HeartSpec>> = {
   },
 }
 
-/** An area by what stands in it. */
-export interface Hearted { readonly id: HeartId; /** As it was fitted onto his squares (squares/heart.ts); absent: its kind's own, on a whole block. */ readonly heart?: HeartSpec }
+/** An area by what stands in it: the area itself and never its id alone, for that knows only the plan of its kind and not where his house was fitted (`site` is asked for nothing else). */
+export interface Hearted { readonly id: HeartId; readonly site: object; /** As it was fitted onto his squares (squares/heart.ts); absent: its kind's own, on a whole block. */ readonly heart?: HeartSpec }
 /** The heart an area has: its kind's. */
 export const heartOf = (a: Hearted): HeartSpec => a.heart ?? HEART[kindOf(a.id)]
 

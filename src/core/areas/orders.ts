@@ -12,7 +12,7 @@ import { createRng } from '../rng.ts'
 import { ownedOf, type Owned } from './bred.ts'
 import { isHis } from './dear.ts'
 import { isHunter } from './hatchery.ts'
-import { areaOf, type Isle, type Order, type Want } from './state.ts'
+import { firstOf, type Isle, type Order, type Want } from './state.ts'
 
 export const isWhom = (whom: Whom, species: SpeciesId): boolean => whom === 'any' || (whom === 'hunter' ? isHunter(species) : whom === 'grazer' ? !isHunter(species) : whom === species)
 /** How much of one thing an animal shows: 0, 1 (a little) or 2 copies. */
@@ -47,7 +47,7 @@ function drawn(isle: Isle, easy: boolean, lately: readonly string[]): Omit<Order
   const kinds = new Set(own.map((a) => a.species))
   // For kinds he has, and nothing that is not of any such kind by nature unless a jar of it stands in the drawer.
   const could = (whom: Whom, w: Asked): boolean => [...kinds].some((s) => isWhom(whom, s) && (ofItsKind(s, w[0]).includes(w[1]) || bred.jars.some((j) => j.copy === w[1])))
-  const more = ORDERS_MORE.filter((f) => !up.has(f.id) && f.wants.every((w) => known(w) && could(f.whom, w)) && (!f.needs || areaOf(isle, f.needs)) && (!f.gives || (bred.filled >= 2 && !bred.jars.some((j) => j.copy === f.gives![1]))))
+  const more = ORDERS_MORE.filter((f) => !up.has(f.id) && f.wants.every((w) => known(w) && could(f.whom, w)) && (!f.needs || firstOf(isle, f.needs)) && (!f.gives || (bred.filled >= 2 && !bred.jars.some((j) => j.copy === f.gives![1]))))
   // One that brings a sample comes as soon as it may.
   const f = more.find((x) => x.gives) ?? more[rng.int(Math.max(1, more.length))]
   return f ? { id: f.id, whom: f.whom, wants: f.wants, ...(f.gives ? { gives: f.gives } : {}) } : one()
@@ -61,7 +61,7 @@ export const forHis = (isle: Isle, o: Pick<Order, 'whom' | 'wants'>): boolean =>
 function alsoWanted(isle: Isle): Omit<Order, 'key'> | null {
   const { bred } = isle, wants = bred.want ? drawnAsks(bred.want) : [], up = new Set(bred.orders.map((o) => o.id)), late = bred.wrote ?? []
   if (!wants.length) return null
-  const form = ORDERS_MORE.find((f) => !f.gives && (!f.needs || areaOf(isle, f.needs)) && !up.has(f.id) && !late.includes(f.id) && forHis(isle, f))
+  const form = ORDERS_MORE.find((f) => !f.gives && (!f.needs || firstOf(isle, f.needs)) && !up.has(f.id) && !late.includes(f.id) && forHis(isle, f))
   if (form) return { id: form.id, whom: form.whom, wants: form.wants }
   const who = [...wants].sort((a, b) => Number(up.has(a[1])) - Number(up.has(b[1])) || late.indexOf(a[1]) - late.indexOf(b[1]))[0]!
   return { id: who[1], whom: wants.length > 1 ? bred.want!.species : 'any', wants }
