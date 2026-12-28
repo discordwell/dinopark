@@ -85,7 +85,9 @@ export function resort(m: Cut, full: boolean, far: boolean, name?: string) {
   for (const s of [-1, 1]) m.box(gold, s * 7, 18, 1.6, 1.6, 29, 1.2)
   m.box(sea, 0, 3, 2, 9, 6, 1.5)
   m.box(red, 0, 6, 3, 14, 1.6, 6)
-  flag(m, 0, 37, -10)
+  // Where its name stands over the roof its flag flies over the door: on the roof the pole stood before a letter of the name, seen from behind ("POPPY'S ULLABY", 2026-12-27).
+  if (name === undefined) flag(m, 0, 37, -10)
+  else flag(m, 0, 6.8, 5.2)
   if (full) for (const x of [-21, 21]) flag(m, x, 26, -13, gold)
   if (!far) {
     for (const s of [-1, 1]) {

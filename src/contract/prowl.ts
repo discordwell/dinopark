@@ -96,6 +96,8 @@ export type End = 'rounds' | 'returns' | 'calls' | 'lies' | 'trails' | 'gone'
 export type OwnEnd = 'waits' | 'circles' | 'mourns' | 'flees'
   /** 266 (animals/knowsHim.ts): it has gone by him before and nobody shot: it walks up to him, looks at him, has its nose at him, and goes. */
   | 'greets'
+  /** R431: one alone goes to and fro behind him, out of his reach, heard and hardly seen; it comes as he has his hands full, or runs, or has not looked round to it for too long. */
+  | 'rings'
 
 /** What a pair that leaves off does now: a leg of its end. `to`: where each goes (null: it stays); there it `does` that. Without `until` the leg is done once they are there. */
 export interface EndLeg {
@@ -111,6 +113,9 @@ export interface EndLeg {
   /** It hurries, or it walks; and it keeps wide of `from`. */
   readonly quick?: true
   readonly wide?: true
+  /** 'rings': the way he looked as it set out on this leg, and it goes where he does not see it; `flits`: it stood before his eyes, and is out of them as fast as it can. */
+  readonly look?: number
+  readonly flits?: true
   /** 'trails': what is left of the way you went. 'returns': the way it went off by, as a yaw from `from`. 'mourns': where the one lies that fell. */
   readonly along?: readonly Spot[]
   readonly off?: number
@@ -132,6 +137,12 @@ export interface PairMind {
   readonly pack: PackId
   /** R431: the place it has taken since: the round of this number, of the open ones or of another pair, and not its own. Absent: it is on its own. */
   readonly on?: PackId
+  /** R431: how often it has had him before it tonight, and he got away: from the first on it has learnt (`AGAIN.learnt`). Absent: never, or a night from before that. */
+  readonly had?: number
+  /** R431: where it lost him the last time, on this ground: by the thing he hid by it looks first. */
+  readonly lost?: Spot
+  /** R431: it is about to set off: from where to where, round him where he stood then, and the round it takes up there; the way is looked for from tick to tick, and it goes at the `until`th (animals/again.ts). */
+  readonly seeks?: { readonly from: Spot; readonly to: Spot; readonly him: Vec2; readonly on: PackId; readonly along: number; readonly until: Tick }
   /** R431: the last tick it was about him: it knew of him, or he could have seen or heard it. Absent: not since this ground began, or on a night whose places all have their pair. */
   readonly about?: Tick
   readonly knows: Knows

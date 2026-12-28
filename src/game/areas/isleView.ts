@@ -14,7 +14,9 @@ import { crateSellsM, tryAct } from '../../core/areas/acts.ts'
 import { breedOf, kinOf } from '../../core/areas/bred.ts'
 import { fenceM } from '../../core/areas/empty.ts'
 import { restsNow } from '../../core/areas/hatchery.ts'
-import { hasHeldIn, nextOut, restOn, roadTo, talkOf, thenOut, threatOn, type Goes } from '../../core/areas/escapes.ts'
+import { nextOn, roadTo, talkOf, threatOn } from '../../core/areas/escapes.ts'
+import { UNREST } from '../../core/data/breaks.ts'
+import { leftOf } from '../../core/running/weight.ts'
 import { ownDayNow, staying } from '../../core/areas/ownDay.ts'
 import { partyOn } from '../../core/areas/parties.ts'
 import { readIsle, type AreaReading, type IsleReading } from '../../core/areas/reading.ts'
@@ -28,11 +30,10 @@ import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
 import { furnished } from '../../core/frontback/furnish.ts'
 import { isleDay } from '../../core/frontback/moments.ts'
 import { penById, penEnds, xOf, yOf } from '../../core/frontback/park.ts'
-import { restlessAll, untried } from '../../core/running/escapes.ts'
 import { animalView, keeperOn, wellOf, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
 /** For so many days an animal's card tells of the big night. */
 const NIGHT_NOTE = 8
-import { HELD_AT, HELD_TODAY, PEN_SAYS, TALK_OF, THREAT_SAYS, THREAT_THEN, WHY_LINE, clockText } from '../../core/view/runWords.ts'
+import { PEN_SAYS, TALK_OF, THREAT_SAYS, WHY_LINE } from '../../core/view/runWords.ts'
 import type { Party as Paper } from '../../assets/looks/brochure/ui/letters.ts'
 import { sealOf, type Sender, type Strip } from '../running/hud.ts'
 import { BREED_QUOTE } from './breedWords.ts'
@@ -113,8 +114,8 @@ export function whyOf(r: IsleRun, safe: Map<HeartId, number> = new Map()): Why {
     return safe.get(a.area.id) === isle.day
   }).sort((p, q) => q.lost - p.lost)[0]
   return {
-    ahead: Math.abs(more) >= 2 ? more : null, pen: null, kind: null,
-    text: quiet?.kind === 'quiet' ? PARTY_QUIET(Math.round(read.guests)) : (talk < -0.01 || talk > 0.04) && isle.talk?.name ? (talk < 0 ? (_: string) => TALK_OF(isle.talk!) : WHY_LINE.calm)(isle.talk.name)
+    ahead: Math.abs(more) >= 2 ? more : null, pen: null, kind: null, ...(isle.talk?.hurt && talk < -0.005 && quiet?.kind !== 'quiet' ? { left: leftOf(isle.talk, r.tick) } : {}),
+    text: quiet?.kind === 'quiet' ? PARTY_QUIET(Math.round(read.guests)) : (talk < -0.005 || talk > 0.04) && isle.talk?.name ? (talk < 0 ? (_: string) => TALK_OF(isle.talk!, -talk) : isle.talk.led ? WHY_LINE.led : WHY_LINE.calm)(isle.talk.name)
       // While rooms or seats hold them back that comes first, unless a good part of them have gone.
       : (read.heldBy === 'wanted' || readIsle(r.began).wanted - read.wanted > read.wanted * MANY_FEWER ? fewerOf(readIsle(r.began), read) : null)
         ?? (read.heldBy === 'wanted' && kept ? KEPT_AWAY(nameOf(kept.a.area), Math.round(kept.lost), kept.a.rating) : HELD_BY(read)),
@@ -134,6 +135,8 @@ export function headsOf(a: Area): Head[] {
   return [...(pens.length > HEADS ? kinds : pens), ...(flyers.length ? [{ species: 'pteranodon' as const, coat: flyers[0]!.coat, name: flyers.map((f) => f.name).join(', '), pen: null, n: flyers.length }] : []), ...herds]
 }
 
+/** An animal, and the area it is in. */
+export interface Goes { readonly area: HeartId; readonly pen: number }
 /** `warns`: whoever looks after the animal, aloud, once it is about to begin (R332); null while nothing is. `why` is the reason and the cure in one word, for what is said again. */
 export interface IsleThreat {
   readonly needle: number; readonly at: { readonly area: HeartId; readonly pen: number } | null; readonly says: string
@@ -143,38 +146,27 @@ export interface IsleThreat {
   readonly soon: readonly Goes[]
   readonly why: string; readonly warns: string | null
 }
-/** Seconds of play before one may come at which its keeper has seen it begin. */
-const BEGINS = 45
 /** Worked out once a frame, however many ask: a fence tried on every pen it speaks of is a whole island read anew. */
 /** A keeper's word for these, here (runView.ts wellOf). */
 export const wellAt = (isle: Isle, area: HeartId, pens: readonly number[]): string | null => wellOf(areaOf(isle, area)!.site, pens)
-let asked: { readonly isle: Isle; readonly tick: number; readonly quiet: number; readonly out: IsleThreat | null } | null = null
+let asked: { readonly isle: Isle; readonly tick: number; readonly out: IsleThreat | null } | null = null
 /** Which animal goes next as the island stands, where it is, why, and what would hold it: the THREAT dial's words, pointed at and clicked (R332). */
-export function threatOf(r: IsleRun, quiet: number): IsleThreat | null {
-  if (asked?.isle !== r.isle || asked.tick !== r.tick || asked.quiet !== quiet) asked = { isle: r.isle, tick: r.tick, quiet, out: dialOf(r, quiet) }
+export function threatOf(r: IsleRun): IsleThreat | null {
+  if (asked?.isle !== r.isle || asked.tick !== r.tick) asked = { isle: r.isle, tick: r.tick, out: dialOf(r) }
   return asked.out
 }
-function dialOf(r: IsleRun, quiet: number): IsleThreat | null {
+function dialOf(r: IsleRun): IsleThreat | null {
   const { isle } = r
   if (!isle.areas.some((a) => a.site.pens.length)) return null
-  const next = nextOut(isle, r.tick)
-  if (!next) return { needle: 0, at: null, says: THREAT_SAYS.none([]), all: [], soon: [], why: 'none', warns: null }
-  const area = areaOf(isle, next.area)!, { site } = area, pens = next.case.pens.map((id) => penById(site, id)!), names = pens.map((p) => p.name)
-  const last = isle.holds?.at(-1), kept = last && Math.floor(last.tick / DAY_TICKS) === isle.day ? penById(areaOf(isle, last.area)?.site ?? site, last.pen) : undefined
-  const from = restOn(isle), rest = isle.outs > 0 && quiet < from * 0.5, why = restlessAll(site, next.case.pens)
-  // The one whose fence held today, until somebody else begins: that is what he paid for.
-  const goes = next.case.pens.map((pen): Goes => ({ area: next.area, pen })), nameAt = (g: Goes): string => `${penById(areaOf(isle, g.area)!.site, g.pen)!.name}, at ${inWords(areaName(isle, g.area))}`
-  if (kept && rest) {
-    const after = goes.filter((g) => g.area !== last!.area || g.pen !== kept.id)
-    return { needle: threatOn(isle, quiet), at: { area: last!.area, pen: kept.id }, all: [{ area: last!.area, pen: kept.id }, ...after], soon: [], says: HELD_TODAY(kept.name, clockText(hourAt(last!.tick))) + (after.length ? THREAT_THEN(after.map(nameAt)) : ''), why: 'held', warns: null }
-  }
-  const then = thenOut(isle, r.tick)
-  const wired = pens.filter((p) => p.fence === 'wire'), hungry = why === 'hungry', safe = wired.length ? tooSafeWith(isle, next.area, wired.map((p) => p.id)) : null, cure = hungry ? 'feed' : safe ? 'thrill' : wired.length ? 'fence' : roadTo(isle, next.area) > 0 ? 'station' : 'none', at = areaName(isle, next.area)
+  const next = nextOn(isle, r.tick), needle = threatOn(isle, r.tick)
+  if (!next || next.months === Infinity) return { needle, at: null, says: next ? THREAT_SAYS.calm : THREAT_SAYS.none, all: [], soon: [], why: 'none', warns: null }
+  const { site } = areaOf(isle, next.area)!, pens = next.pens.map((id) => penById(site, id)!), names = pens.map((p) => p.name), all = next.pens.map((pen): Goes => ({ area: next.area, pen }))
+  const wired = pens.filter((p) => p.fence === 'wire'), wires = wired.map((p) => p.name), safe = wired.length ? tooSafeWith(isle, next.area, wired.map((p) => p.id)) : null, soon = next.months <= UNREST.within
+  const cure = next.why === 'hungry' ? 'feed' : safe ? 'thrill' : wired.length ? 'fence' : roadTo(isle, next.area) > 0 ? 'station' : 'none'
   return {
-    needle: threatOn(isle, quiet), at: { area: next.area, pen: (wired[0] ?? pens[0]!).id }, why: `${next.area}:${next.case.pens.join()}:${cure}`,
-    // A fence that held before the first is out gives no rest: who is next is said with it.
-    says: `${kept && isle.outs === 0 ? `${HELD_AT(kept.name, clockText(hourAt(last!.tick)))} ` : ''}${THREAT_NEXT(names, at, rest, cure, fenceM('electric') * wired.length, untried(site, next.case.pens, hasHeldIn(isle, next.area)) !== null, wired.map((p) => p.name), safe)}${then.length ? THREAT_THEN(then.map(nameAt)) : ''}`,
-    all: [...goes, ...then], soon: rest ? [] : goes, warns: quiet >= from - BEGINS && cure !== 'thrill' ? THREAT_WARNS(names, cure, fenceM('electric'), wired.map((p) => p.name)) : null,
+    needle, at: { area: next.area, pen: (wired[0] ?? pens[0]!).id }, why: `${next.area}:${next.pens.join()}:${cure}`,
+    says: THREAT_NEXT(names, areaName(isle, next.area), next.months, next.why, cure, fenceM('electric') * wired.length, wires, safe),
+    all, soon: soon ? all : [], warns: soon && cure !== 'thrill' ? THREAT_WARNS(names, cure, fenceM('electric'), wires) : null,
   }
 }
 
@@ -199,10 +191,10 @@ export function towerAt(isle: Isle, area: HeartId, id: number): { readonly says:
 }
 
 /** What the keeper of an animal here has to say on its card (core/view/runView.ts keeperOn). */
-function keeperAt(r: IsleRun, area: HeartId, pen: number, quiet: number): string | null {
-  const { isle } = r, p = penById(areaOf(isle, area)!.site, pen), held = isle.holds?.at(-1), here = held?.tick === isle.lastOver
-  const last = !p || (!isle.outs && !held) || isle.lastOut?.area !== area ? null : { tick: isle.lastOver, held: here ? held!.pen : null, day: isleDay(Math.floor(isle.lastOver / DAY_TICKS) + 1) }
-  return p && keeperOn(p, r.tick, threatOf(r, quiet)?.soon.flatMap((g) => (g.area === area ? [g.pen] : [])) ?? [], last) ? wellAt(isle, area, [pen]) : null
+function keeperAt(r: IsleRun, area: HeartId, pen: number): string | null {
+  const { isle } = r, p = penById(areaOf(isle, area)!.site, pen)
+  const last = isle.outs && isle.lastOut?.area === area ? { tick: isle.lastOver, day: isleDay(Math.floor(isle.lastOver / DAY_TICKS) + 1) } : null
+  return p && keeperOn(p, r.tick, threatOf(r)?.soon.flatMap((g) => (g.area === area ? [g.pen] : [])) ?? [], last) ? wellAt(isle, area, [pen]) : null
 }
 const nthOf = (a: AreaReading, pen: number): number => a.site.pens.find((p) => p.pen.id === pen)?.nth ?? 1
 /** One that runs loose on a range (R425), as the same card says it: where it is, what it is about, who looks after it. It has no pen, and nothing is said of one. */
@@ -213,17 +205,17 @@ export function looseOf(r: IsleRun, area: HeartId, id: number, does: keyof typeo
   return {
     pen: id, name: who.name, species: who.species, coat: who.coat ?? null, painted: who.coat !== bornCoat(who.genes), look: null, walk: null, loose: true,
     does: does ? LOOSE_SAYS.does[does] : '', stars: 0, count: LOOSE_SAYS.where(read.jeeps, heads - 1), held: { icon: 'heart', text: LOOSE_SAYS.seen(Math.round(read.wanted), read.jeeps) }, quote: null,
-    broken: false, mendsIn: null, mend: null, fence: null, fenced: false, stopped: 0, tower: { sees: null, sharedWith: null, offer: null }, towerWanted: false, towerBrings: 0, towerShares: null, moveM: 0, sellM: 0, furnish: null,
+    broken: false, mendsIn: null, mend: null, fence: null, fenced: false, tower: { sees: null, sharedWith: null, offer: null }, towerWanted: false, towerBrings: 0, towerShares: null, moveM: 0, sellM: 0, furnish: null,
     notes: [...(led && heads > 1 ? [{ good: true, text: LOOSE_SAYS.led }] : []), ...(who.zoo ? [{ good: null, text: ANIMAL_NOTE.zoo }] : []), ...(parents.length ? [{ good: null, text: LOOSE_SAYS.of(parents) }] : [])],
     ...(here.length ? { carer: { who: who.carer ?? null, name: ROSTER[who.carer ?? -1] ?? '', text: '', of: here } } : {}),
   }
 }
 /** The animal of a clicked pen, as its card says it: the zoo's own card, with the island's numbers and its purse. */
-export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readonly what: Doing; readonly there: boolean } | null, quiet = 0): AnimalView | null {
+export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readonly what: Doing; readonly there: boolean } | null): AnimalView | null {
   const run = walkOf(r, area), at = areaOf(r.isle, area)
   if (!run || !at) return null
   const site = run.park
-  const v = animalView({ ...run, flowM: r.isle.cashM, holds: r.isle.holds?.filter((h) => h.area === area) }, pen, doing, { signs: gateSigns(site), mends: site.broken.length ? mendOrder(site) : [], need: { kind: 'open' } }, r.isle.areas.reduce((n, a) => n + (a.id === area ? 0 : furnished(a.site)), 0), keeperAt(r, area, pen, quiet), carersHere(r.isle))
+  const v = animalView({ ...run, flowM: r.isle.cashM }, pen, doing, { signs: gateSigns(site), mends: site.broken.length ? mendOrder(site) : [], need: { kind: 'open' } }, r.isle.areas.reduce((n, a) => n + (a.id === area ? 0 : furnished(a.site)), 0), keeperAt(r, area, pen), carersHere(r.isle))
   if (!v) return null
   const read = readIsle(r.isle).areas.find((a) => a.area.id === area)!, row = read.pens.find((p) => p.pen === pen)
   const own = site.pens.find((p) => p.id === pen)!

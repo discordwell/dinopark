@@ -4,7 +4,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { Object3D, Vector3 } from 'three'
+import { Object3D, Vector3, type OrthographicCamera } from 'three'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { lookStock } from '../../assets/looks/brochure/index.ts'
 import { SEAT } from '../../core/areas/frontSeat.ts'
@@ -15,9 +15,22 @@ import type { AnimalPose } from '../builder/roam.ts'
 import { seatRow } from '../running/rideCard.ts'
 import type { CarNow } from '../running/rideHand.ts'
 import type { PenWays } from '../../core/areas/hatches.ts'
-import { FOV, createFrontSeat, type FrontSeat } from './frontSeat.ts'
+import { SORT, worldMaker, type DrawnWorld } from '../../core/geom/drawnWorld.ts'
+import { createIsoCamera } from '../../gfx/rigs/iso.ts'
+import type { IslandView } from './areasScene.ts'
+import { FOV, createFrontSeat, type FrontSeat, type SeatFrame } from './frontSeat.ts'
 import { createSeatAnswers } from './seatAnswers.ts'
 import { underLid } from './underLid.ts'
+
+/** The plan's own camera over a view of the island, in the metres of the area whose corner this is (areasScene.ts `place`). */
+function applyIsoAt(camera: OrthographicCamera, view: IslandView, corner: { readonly x: number; readonly z: number }): void {
+  const back = new Vector3(Math.SQRT1_2 * Math.cos(Math.PI / 6), 0.5, Math.SQRT1_2 * Math.cos(Math.PI / 6)).multiplyScalar(9000), aspect = 1280 / 720
+  Object.assign(camera, { left: -view.half * aspect, right: view.half * aspect, top: view.half, bottom: -view.half, near: 1, far: 24000 })
+  camera.position.set(view.x - corner.x, 0, view.z - corner.z).add(back)
+  camera.lookAt(view.x - corner.x, 0, view.z - corner.z)
+  camera.updateProjectionMatrix()
+  camera.updateMatrixWorld()
+}
 
 const ROOT = join(import.meta.dirname, '..', '..', '..')
 
@@ -26,7 +39,7 @@ describe('before the night', () => {
     const files = (readdirSync(join(ROOT, 'src'), { recursive: true }) as string[]).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')), says: string[] = [], asks: string[] = []
     for (const f of [...files.map((f) => join('src', f)), 'index.html']) {
       const text = readFileSync(join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, '').replace(/(^|\s)\/\/.*$/gm, '')
-      if (/front seat|cabin yourself|down here since|gets you up|from its hatch|shuts the lid|hatch is by the fence/i.test(text)) says.push(f)
+      if (/front seat|cabin yourself|down here since|gets you up|from its hatch|shuts the lid|hatch is by the fence|back to building|where you want to stand/i.test(text)) says.push(f)
       for (const line of text.split('\n')) {
         if (/SEAT_WORDS\.(train|cabin)/.test(line)) asks.push(/host\.seat\?\.\(\) \? \{ seat: SEAT_WORDS/.test(line) ? 'asks' : `${f} does not ask`)
         if (/SEAT_WORDS\.lid/.test(line)) asks.push(/ && hatchOf\(shownPen\.id\) \? \{ \.\.\.clicked, hatch: SEAT_WORDS/.test(line) ? 'asks' : `${f} does not ask`)
@@ -39,6 +52,11 @@ describe('before the night', () => {
     expect(page.match(/hatches\.(standing|held)\(/g)).toHaveLength(2)
     expect(page).toMatch(/const area = hasSeat\(r\) \? areaOf\(r\.isle, active\) : undefined; return \(area && hatches\.standing\(/)
     expect(page).toMatch(/const after = hasSeat\(r\) && [^;]*; return after && hatches\.held\(/)
+    // Nor is there a sign to walk, nor any going down by it (R444).
+    expect(page).toMatch(/const mayWalk = \(\): boolean => hasSeat\(r\) && /)
+    expect(page).toMatch(/walk: mayWalk\(\) \? \{ sign: SEAT_WORDS\.walk/)
+    expect(page.match(/SEAT_WORDS\.(walk|where)\b/g)).toHaveLength(2)
+    expect(page.match(/seat\.stand\(/g)).toHaveLength(2)
     expect(seatRow(undefined)).toBe('')
     expect(seatRow(SEAT_WORDS.train)).toContain('Take the front seat')
   })
@@ -59,6 +77,7 @@ function fakePage(): { readonly overlay: HTMLElement; readonly canvas: HTMLCanva
     }
   }
   vi.stubGlobal('document', { createElement: el, documentElement: el(), addEventListener() {}, removeEventListener() {}, pointerLockElement: null, hasFocus: () => true })
+  vi.stubGlobal('window', { addEventListener() {}, removeEventListener() {} })
   vi.stubGlobal('innerWidth', 1280)
   vi.stubGlobal('innerHeight', 720)
   return { overlay: el() as unknown as HTMLElement, canvas: el() as unknown as HTMLCanvasElement }
@@ -221,6 +240,89 @@ describe('under the lid of a pen (R429)', () => {
     on(3)
     seat.key({ code: 'Space', preventDefault() {} } as KeyboardEvent)
     expect(seat.snaps()).toBe(true)
+  })
+})
+
+describe('on his own feet (R444)', () => {
+  const CORNER = { x: 1000, z: 2000 }, had = { x: 1100, z: 2090, half: 120 }
+  /** A lawn with a wall across it at x = 110 from z = 60 to 120, and a house over 80 to 90. */
+  const lawn = (): DrawnWorld => {
+    const m = worldMaker({ x0: 0, z0: 0, x1: 720, z1: 480 })
+    m.add(110, 0, 60, 110, 0, 120, 110, 3, 120, SORT.thing); m.add(110, 0, 60, 110, 3, 120, 110, 3, 60, SORT.thing)
+    return m.done()
+  }
+  const stand = (x = 100, z = 90) => {
+    const ups: IslandView[] = [], heard: string[] = [], world = lawn()
+    let known = false, down = 0
+    const seat = createFrontSeat({
+      ...fakePage(), headless: true, view: () => had, origin: () => CORNER, cue: (c) => heard.push(c.sound), first: () => { throw new Error('it is no ride') }, down: () => void down++, hangs: () => false, up: (v) => ups.push(v), rides: () => { throw new Error('it is no ride') },
+      underfoot: { world: (now) => (known ||= now === true) ? world : null, ground: () => 0, rounds: () => [], may: (px, pz) => !(px > 80 && px < 90 && pz > 60 && pz < 120) },
+    })
+    seat.stand(x, z)
+    let last: SeatFrame | null = null
+    const on = (seconds: number): SeatFrame | null => { for (let i = 0; i < Math.round(seconds * 60); i++) last = seat.frame(1 / 60); return last }
+    const key = (code: string, is: boolean): void => { const e = { code, preventDefault() {} } as KeyboardEvent; if (is) seat.key(e); else seat.released(e) }
+    return { seat, ups, heard, on, key, reads: () => { known = true }, downs: () => down }
+  }
+
+  it('begins with the plan as he had it, and is one way down without a jump to his eyes, where he clicked', () => {
+    const { seat, on, downs } = stand(), first = seat.frame(0)!, lens = first.lens!, plan = createIsoCamera()
+    expect(downs()).toBe(1)
+    // What lies on the ground is at the same place of the page as on the plan.
+    applyIsoAt(plan, had, CORNER)
+    for (const [x, z] of [[100, 90], [160, 90], [60, 20]] as const) {
+      const a = new Vector3(x, 0, z).project(lens), b = new Vector3(x, 0, z).project(plan)
+      expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(0.03)
+    }
+    // Each picture as much nearer as the last, to a tenth.
+    let was = lens.position.y, most = 0
+    for (let t = 0; t < 1.49; t += 1 / 60) { const y = seat.frame(1 / 60)!.lens!.position.y; most = Math.max(most, was / y); expect(y).toBeLessThanOrEqual(was + 1e-3); was = y }
+    expect(most).toBeLessThan(1.25)
+    const down = on(0.1)!
+    expect(down.life).toBe(1)
+    expect(down.lens!.position.y).toBeCloseTo(1.65, 5)
+    expect([down.lens!.position.x, down.lens!.position.z]).toEqual([100, 90])
+    expect(down.lens!.fov).toBe(FOV)
+    // He looks the way the plan looked: north-west.
+    const way = new Vector3(0, 0, -1).applyQuaternion(down.lens!.quaternion)
+    expect([way.x, way.y, way.z].map((v) => +v.toFixed(3))).toEqual([-0.707, 0, -0.707])
+  })
+  it('walks three metres a second the way he looks, runs six, and stops at a wall; the island nearly stands', () => {
+    const { seat, on, key, heard } = stand()
+    on(1.6)
+    seat.faces(Math.PI / 2, 0)
+    expect(seat.pace()).toBeCloseTo(RUN_CLOCK.ticksASecond * 0.08)
+    key('KeyW', true); on(2)
+    expect(seat.where()!.x).toBeGreaterThan(105.6)
+    expect(seat.where()!.x).toBeLessThan(106.1)
+    expect(heard.filter((s) => s === 'step.walk').length).toBeGreaterThan(5)
+    key('ShiftLeft', true); on(2)
+    expect(heard).toContain('step.sprint')
+    expect(seat.where()!.x).toBeCloseTo(110 - 0.35, 1)
+    key('KeyW', false); key('KeyS', true); on(1); key('KeyS', false); on(0.5)
+    const at = seat.where()!.x
+    on(1)
+    expect(seat.where()!.x).toBe(at)
+    expect(at).toBeLessThan(106)
+  })
+  it('sets him down beside a house he clicked on, the last of the way going there', () => {
+    const { seat, on, reads } = stand(82, 90)
+    on(0.5); reads(); on(1.2)
+    expect(seat.where()!.x).toBeLessThanOrEqual(80)
+    expect(seat.where()!.x).toBeGreaterThan(78)
+  })
+  it('goes up from where he stands to the plan over that place, and on Escape in his fall back to what he had', () => {
+    const a = stand()
+    a.on(1.6); a.seat.faces(Math.PI, 0); a.key('KeyW', true); a.on(4); a.key('Escape', true)
+    expect(a.ups).toHaveLength(0)
+    a.on(1.3)
+    const { x, z } = a.ups[0]!
+    expect(a.ups).toHaveLength(1)
+    expect([x, z - CORNER.z < 79, a.ups[0]!.half]).toEqual([CORNER.x + 100, true, had.half])
+    expect(a.seat.on()).toBe(false)
+    const b = stand()
+    b.on(0.7); b.key('Escape', true); b.on(1)
+    expect(b.ups).toEqual([had])
   })
 })
 
