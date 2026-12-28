@@ -52,7 +52,7 @@ export const BAR_CSS = `
 .b-bar .b-guests{position:relative}.b-weight{display:block;height:4px;background:var(--b-alarm)}.b-bar .b-weight{position:absolute;left:0;bottom:0}.b-win .run.weight{height:6px}.b-win .run.weight .b-weight{height:100%;background:var(--b-alarm)}
 .b-bar .post{position:relative;padding:0 14px 0 9px}
 .b-bar .post em{position:absolute;left:21px;top:5px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--b-unread);color:var(--b-unread-ink);font:700 12px/17px var(--b-type);text-align:center}
-.b-bar .danger-2{color:var(--b-restless)}.b-bar .danger-3{color:var(--b-alarm);animation:b-beat .8s steps(2,jump-none) infinite}
+.b-bar .danger-2{color:var(--b-restless)}.b-bar .danger-3{color:var(--b-low);animation:b-beat .8s steps(2,jump-none) infinite}
 @keyframes b-beat{to{background:var(--b-beat)}}
 .b-date{display:flex;align-items:center;padding:0 9px;font-weight:600;font-size:var(--b-large);white-space:nowrap}.b-date .short{display:none}
 .b-bar .b-time{width:28px;padding:0}.b-bar .b-time .ic{width:18px;height:18px}
@@ -111,7 +111,7 @@ export const BAR_CSS = `
 .b-letter .whole{padding:0 12px 4px 56px}.b-letter .whole img{max-width:100%;display:block}
 .b-letter .acts{padding-left:56px}
 .b-months{display:block;width:calc(100% - 24px)!important;height:72px!important;margin:4px 12px}
-.b-months rect{fill:var(--b-goal)}.b-months .now{fill:var(--b-ink)}.b-months path{stroke:var(--b-dim);stroke-dasharray:4 3}
+.b-months rect{fill:var(--b-bars)}.b-months .now{fill:var(--b-ink)}.b-months path{stroke:var(--b-dim);stroke-dasharray:4 3}
 .b-list button{display:flex;align-items:center;gap:10px;width:100%;height:34px;padding:0 12px;font-weight:600}.b-list span{margin-left:auto;color:var(--b-dim);font-weight:500}
 
 .b-tip{position:absolute;max-width:300px;padding:4px 9px 5px;background:var(--b-tip);color:var(--b-tip-ink);border-radius:var(--b-round-key);font-weight:600;pointer-events:none!important;z-index:9}

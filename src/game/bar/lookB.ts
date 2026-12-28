@@ -21,7 +21,7 @@ export const LOOK_B: Look = {
     up: '#61ead2', down: '#ff9060', good: '#007866', low: '#b5411f',
     act: METAL, 'act-ink': INK, 'act-edge': RIM, 'act-over': '#fff1bb', 'act-on': LAMP, 'act-on-ink': SEAM, 'act-on-edge': LIT,
     alarm: 'linear-gradient(100deg,#a62231,#741d2b 265px,#4d1d2c)', 'alarm-ink': '#ffffff', beat: '#e32d31', restless: AMBER,
-    goal: AMBER, unread: '#ffbf3f', 'unread-ink': SEAM, face: '#ffd374',
+    goal: AMBER, bars: AMBER, unread: '#ffbf3f', 'unread-ink': SEAM, face: '#ffd374',
     tip: '#082938', 'tip-ink': '#ffffff',
     type: '"Nunito Sans",system-ui,sans-serif', size: '14px', large: '17px', small: '13px', title: '18px', figure: '24px',
     round: '7px', 'round-key': '4px', 'round-tile': '4px', shade: '0 0 0 1px #092433,0 2px 0 1px #092433,0 8px 20px #09223655',

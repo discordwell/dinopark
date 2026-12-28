@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { OWNER_LINES } from '../../core/data/advisor.ts'
 import { linesOf, newsPages, pagesOf } from './bar.ts'
+import { LOOK_A } from './lookA.ts'
+import { LOOK_B } from './lookB.ts'
+import { BAR_CSS } from './style.ts'
+import { WINDOW_CSS } from './window.ts'
 
 describe('a line of news too long for the bar', () => {
   it('stands whole where it fits', () => {
@@ -41,4 +45,11 @@ describe('the news in its field', () => {
     expect(pages.join(' ').replaceAll(' … … ', ' ')).toBe(long)
   })
   it('turns between sentences without a mark', () => { expect(newsPages('Ida is hungry and has been for a while now. The yard is too far from her pen.', 192, wide)).toEqual(['Ida is hungry and has been for a while now.', 'The yard is too far from her pen.']) })
+})
+
+// Look A's `goal` is three stripes, a gradient: as the fill of the months' bars it is no colour at all, and they stood black in the Guests window (live from candidate 271 on; found 2026-12-28).
+it.each([['A', LOOK_A], ['B', LOOK_B]] as const)('look %s: what colours a drawing or a letter is a plain colour', (_, { values, css }) => {
+  const asked = [...`${BAR_CSS}${WINDOW_CSS}${css}`.matchAll(/(?<![-\w])(?:fill|stroke|color):var\(--b-([\w-]+)/g)].map((m) => m[1]!), of = values as unknown as Readonly<Record<string, string>>
+  expect(asked).toContain('bars')
+  expect([...new Set(asked)].filter((name) => !/^(#[0-9a-f]{3,8}|rgba?\([^)]*\))$/i.test(of[name] ?? ''))).toEqual([])
 })
