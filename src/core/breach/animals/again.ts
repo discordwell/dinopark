@@ -104,8 +104,10 @@ function free(level: BreachLevel, b: BreachState, kind: Actor['kind']): readonly
 const offWay = (at: readonly Vec2[], p: Vec2): number => offLine(at, p).d
 
 /** Calm, on its round or on its way back to it, awake, and out of his sight and hearing for a while. */
-const leftBehind = (b: BreachState, m: PairMind, first: Actor, seconds: number = A.behind): boolean =>
-  (m.knows === 'unaware' || m.knows === 'givingUp') && first.prowl?.does !== 'calls' && (b.tick as number) - ((m.about ?? 0) as number) >= ticks(seconds) && (first.standoff ?? 0) >= 0 && first.busy === undefined
+const leftBehind = (b: BreachState, m: PairMind, first: Actor): boolean => calm(m, first) && (b.tick as number) - ((m.about ?? 0) as number) >= ticks(A.behind)
+/** Calm, and not at anybody. */
+const calm = (m: PairMind, first: Actor): boolean =>
+  (m.knows === 'unaware' || m.knows === 'givingUp') && first.prowl?.does !== 'calls' && (first.standoff ?? 0) >= 0 && first.busy === undefined
 
 /** `m` on its way to `at`, by a way that was found, as fast as it can but for the last of it; `on`: the round it takes up there. Both of a pair take that way. */
 function sentTo(b: BreachState, m: PairMind, way: readonly Spot[], metres: number, at: Spot, on: Pick<PairMind, 'on' | 'along'>): BreachState {
@@ -132,7 +134,7 @@ function seekOn(level: BreachLevel, b: BreachState): BreachState {
   if (m === undefined) return b
   const s = m.seeks!, first = b.actors.find((a) => a.pack === m.pack && a.mode !== 'dead'), of = `${m.pack}:${s.until}`, over = b.tick >= s.until
   const { seeks: _s, ...rest } = m, without = (): BreachState => ({ ...b, prowl: b.prowl!.map((x) => (x.pack === m.pack ? rest : x)) })
-  if (first === undefined || m.visits !== undefined || !leftBehind(b, m, first, A.twos.behind)) return without()
+  if (first === undefined || m.visits !== undefined || !(leftBehind(b, m, first) || (widowed(level, b).some((w) => w.m.pack === m.pack) && goesUnseen(level, b, m, first)))) return without()
   let job = looking.get(level)
   if (job?.of !== of) looking.set(level, (job = { of, on: wayInSteps(level, HUNTER(first.kind, true), s.from, s.to, A.looksFor, (p) => (distance(p, s.him) < A.wide + 3 ? A.dear : 0)) }))
   // Whatever it has by then, it is over in that tick.
@@ -148,6 +150,8 @@ const widowed = (level: BreachLevel, b: BreachState): readonly Widowed[] => (b.p
   const all = b.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead'), one = all[0]
   return all.length !== 1 || one === undefined || (one.own === undefined && (level.packs.find((p) => p.id === m.pack)?.count ?? 0) < 2) || isLone(level, m.pack) || roundOf(level, m)?.pen !== undefined || b.actors.some((a) => a.grazed?.away?.pack === m.pack) ? [] : [{ m, one }]
 })
+/** Calm, and he does not see it now. */
+const goesUnseen = (level: BreachLevel, b: BreachState, m: PairMind, one: Actor): boolean => calm(m, one) && !near(level, b, eyeOf(level, one), 0)
 /** Two and two of a kind among them that are near enough to find each other, the nearest first. */
 const twosOf = (of: readonly Widowed[]): readonly { readonly p: Widowed; readonly q: Widowed; readonly d: number }[] =>
   of.flatMap((p, i) => of.slice(i + 1).flatMap((q) => (p.one.kind !== q.one.kind ? [] : [{ p, q, d: distance(p.one.at, q.one.at) }]))).filter((x) => x.d <= A.twos.from).sort((x, y) => x.d - y.d || (x.p.m.pack as number) - (y.p.m.pack as number))
@@ -155,7 +159,7 @@ const twosOf = (of: readonly Widowed[]): readonly { readonly p: Widowed; readonl
 /** Of two of a kind that have lost each its other the one goes to the other, and goes with it from then on; who each of them is stays as it was (`Actor.own`). */
 function findEachOther(level: BreachLevel, b: BreachState): BreachState {
   if (!A.twos.on) return b
-  const two = twosOf(widowed(level, b).filter(({ m, one }) => leftBehind(b, m, one, A.twos.behind)))[0]
+  const two = twosOf(widowed(level, b).filter(({ m, one }) => goesUnseen(level, b, m, one)))[0]
   if (two === undefined) return b
   // Who is on its way already goes on to the other; else the second of them.
   const [goes, stays] = two.p.m.visits !== undefined ? [two.p, two.q] : [two.q, two.p]

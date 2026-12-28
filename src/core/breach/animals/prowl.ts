@@ -406,6 +406,8 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   const lonely_ = input.same !== undefined && !input.same.seekers.has(m.pack) && AGAIN.rings.on && pair.length === 1 && pen === null && !isLone(level, m.pack) && !asleepIn && !hidden && pair[0]!.mode !== 'leap'
   /** Round behind him from where it is, if it is no farther off than that; null: it cannot. */
   const round_ = (was: PairMind): PairMind | null => (!lonely_ || distance(pair[0]!.at, player.at) > AGAIN.rings.from || distance(pair[0]!.at, player.at) <= AGAIN.rings.upon ? null : goesRound(level, { ...was, sensed: here, hadYou: tick }, endNow(pair[0]!.id), here))
+  // R431: with another to go to that has lost its own as well it does not stay about him.
+  if (input.same?.seekers.has(m.pack) === true && best === null && (m.knows === 'shy' || m.knows === 'ending') && (tick as number) - (m.since as number) > ticks(AGAIN.twos.leaves)) return { ...calmed(m), knows: 'givingUp', since: tick }
   // One falls to his gun, its own mate or one it hears fall as it comes, looks for him or is called: no more by that way.
   if (now.felled !== undefined && now.loud !== undefined && !asleepIn && (m.knows !== 'shy' || now.felled.pack === m.pack)) {
     const knows = now.felled.pack === m.pack || now.called === 'goes' || ((coming || m.knows === 'searching') && pair.some((a) => distance(a.at, now.loud!.at) <= now.loud!.metres))
