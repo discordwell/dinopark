@@ -58,7 +58,6 @@ import { towerNext, whereOf, type Where } from '../../core/areas/where.ts'
 import { wishNow } from '../../core/areas/wishes.ts'
 import { commander } from '../../core/control/commanders.ts'
 import { playEscape } from '../../core/control/escape.ts'
-import { evacuationOf, type Evacuated } from '../../core/control/evacuated.ts'
 import { resultOf, type EscapeResult } from '../../core/control/result.ts'
 import { atItsRail } from '../../core/frontback/furnish.ts'
 import { isRide } from '../../core/frontback/rides.ts'
@@ -180,7 +179,7 @@ import { createReads, createSixByDay, lanesOf } from '../running/sixByDay.ts'
 import { asPen, livingBy, livingIn, looseBy, looseIn, looseWho } from '../../core/areas/roamers.ts'
 import { goodMorning, lateMorning } from '../../core/view/crewWords.ts'
 import { huntToday, menOut } from '../../core/areas/crew.ts'
-import { dinedLastNight, fedLastNight, ledLastNight, rodeHome, whoWasThere } from '../../core/areas/deeds.ts'
+import { dinedLastNight, fedLastNight, ledLastNight, rodeHome, trainLastNight, whoWasThere } from '../../core/areas/deeds.ts'
 import { broughtBy } from '../../core/areas/hunt.ts'
 import { litterNow } from '../../core/areas/litter.ts'
 import { campsNow, pictureHangs } from '../../core/areas/campsOut.ts'
@@ -188,7 +187,7 @@ import { createCamps } from './camps.ts'
 import { TIMES } from './roadside.ts'
 import { cardAct, roadHand, roadThingLights, roadThingView } from './roadHand.ts'
 import { small } from '../../core/view/gardenView.ts'
-import { AT_THE_BOTTLES, LED, RODE, SEEN_TO } from '../../core/view/deedWords.ts'
+import { AT_THE_BOTTLES, HEARD_IT_GO, LED, RODE, SEEN_TO } from '../../core/view/deedWords.ts'
 import { forTheSquare, townAfter, type TownIs } from '../../core/areas/ourTown.ts'
 import { createOwnCard, createOwnMoment, hisOwnIn, stillThere, type HisOwn } from './hisOwn.ts'
 import { huntersOf } from '../../core/areas/hatchery.ts'
@@ -696,7 +695,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         }
         // Whoever got away leaves its pen empty (R331): nobody new has it.
         const by = broughtBy(huntToday(r.isle))
-        line$ = { who: null, text: BACK_HOME(result, () => null, sentOut, by, { nth: r.isle.met.length - 1, named: result.animals.find((a) => tipped.has(a.name))?.name ?? null }), since: clock, until: clock + FB_VIEW.reactSeconds * ((sentOut ? 2.4 : 1.6) + (by.length ? 0.5 : 0)) }
+        line$ = { who: null, text: BACK_HOME(result, () => null, by), since: clock, until: clock + FB_VIEW.reactSeconds * (by.length ? 2.1 : 1.6) }
         for (const a of result.animals) tipped.delete(a.name)
         const at = middleOf(area, result.pen) ?? emptyMid(area, result.pen)
         if (at) float(at, moneyDelta(-result.billM), false)
@@ -842,11 +841,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (r.isle.cashM < 0) once('debt', null, () => (r.isle.cashM >= 0 ? null : r.isle.loanM < loanMostM(r.isle) ? SAY.debt : SAY.debtFull))
     return paused ? 0 : (seconds * ticks) / RUN_CLOCK.ticksASecond
   }
-  /** Whether sending everybody out was needed, of the escape that has just ended. */
-  let sentOut: Evacuated | null = null
-  const finish = (result: EscapeResult, out: Evacuated | null = null): void => {
+  const finish = (result: EscapeResult): void => {
     quiet = 0
-    sentOut = out
     enterNow({ tick: r.tick, kind: 'result', result })
     // The builder as it was left.
     if (before) { view = before; before = null; glide = null }
@@ -2749,8 +2745,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       leads = { text: RODE, go: () => find(rode.area, rode.pen) }
       enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what: 'rode' } })
     }
+    // R438: and when those have been said, or there is nothing of them, the one of his men who heard his coaster go.
+    const went = !led && !dined && !fed && !rode && !line$ && !hushed && !hud.slows() && !r.escape && !control && !paused ? trainLastNight(isle) : null
+    if (went) {
+      say(went.area, HEARD_IT_GO, 9, undefined, undefined, went.by)
+      enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what: 'train' } })
+    }
     // Once, on a quiet morning after his night: one of them tells him of the seat in his own ride, and the line leads to its card (D326).
-    const tells = !led && !dined && !fed && !rode && !line$ && !waiting.length && !hushed && !hud.slows() && !floor && !r.escape && !control && !paused ? seatToTell(isle) : null
+    const tells = !led && !dined && !fed && !rode && !went && !line$ && !waiting.length && !hushed && !hud.slows() && !floor && !r.escape && !control && !paused ? seatToTell(isle) : null
     if (tells) {
       const text = SEAT_TOLD[tells.what]
       say(tells.by === null ? tells.area : null, text, 14, undefined, undefined, tells.by ?? 'The head keeper')
@@ -2989,7 +2991,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     act: (a) => asked_(() => doAct(a)),
     enterLog: (e) => enterNow({ ...e, tick: r.tick }),
     skip(ticks) { for (let i = 0; i < ticks && isleRuns(r); i++) tickIsle(r) },
-    answer() { if (!r.escape || control) return; const e = playEscape(fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, commander('good')); finish(resultOf(e), evacuationOf(e)) },
+    answer() { if (!r.escape || control) return; finish(resultOf(playEscape(fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, commander('good')))) },
     control: () => control,
     speed: setSpeed,
     step,

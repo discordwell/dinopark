@@ -6,13 +6,16 @@
 import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import { stepArm, stepAsked, stepBinding } from './aid.ts'
+import { keepsPress } from './keptPress.ts'
 import { mapUpNow } from './mapNight.ts'
 import { fillsOn, handsInput, pressedOpen, stepOwnHands } from './ownHands.ts'
 import { jeepHolds } from '../journey/jeep.ts'
 import { armWants } from './usable.ts'
 
 /** What he asks for, as his hands allow it: before his feet are stepped. */
-export function asksPast(was: BreachState, given: FirstPersonInput): readonly [BreachState, FirstPersonInput] {
+export function asksPast(past: BreachState, asked: FirstPersonInput): readonly [BreachState, FirstPersonInput] {
+  // No shot is fired here, and none is kept for the next ground.
+  const [was, given] = keepsPress(past, { ...asked, fire: false })
   if (was.hands === undefined) return [was, given]
   const { useDone, ...free } = was, done = useDone === true
   const [b, filled] = fillsOn(done && !given.use ? free : was, done ? { ...given, use: false } : given)

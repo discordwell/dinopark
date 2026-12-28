@@ -9,7 +9,6 @@ import { MOVE_LINES } from '../../core/data/theMove.ts'
 import { RUN_CLOCK, RUN_EVENING, RUN_ROUNDS } from '../../core/data/running.ts'
 import { act, withLanesToCome, type Action, type Refusal } from '../../core/frontback/actions.ts'
 import { caseOf } from '../../core/control/cases.ts'
-import type { Evacuated } from '../../core/control/evacuated.ts'
 import type { EscapeResult } from '../../core/control/result.ts'
 import type { Case, CaseKind } from '../../core/control/state.ts'
 import { cellOf, KIND, TURNS, buildingsOf, isLane, isPath, occupiedRoom, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
@@ -1274,10 +1273,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       }
       case 'back': {
         const r = e.result, p = penById(run.park, r.pen)
-        // Whoever had been named as the next to try its fence is no surprise (D340).
-        const before = { nth: run.met.length - 1, named: r.animals.find((a) => tipped.has(a.name))?.name ?? null }
         for (const a of r.animals) tipped.delete(a.name)
-        voice.say(BACK_HOME(r, (id) => penById(run.park, id)?.name ?? '', sentOut, [], before), FB_VIEW.reactSeconds * (sentOut ? 2.4 : 1.6))
+        voice.say(BACK_HOME(r, (id) => penById(run.park, id)?.name ?? ''), FB_VIEW.reactSeconds * 1.6)
         if (p) over_.money(`bill:${e.tick}`, (xOf(p.corner) + sideOf(p) / 2) * M, (yOf(p.corner) + sideOf(p) / 2) * M, -r.billM)
         break
       }
@@ -1373,11 +1370,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     quiet = 0
     take({ tick: run.tick, kind: 'held', pen: due.held, case: due.case.kind })
   }
-  /** Whether sending everybody out was needed, of the escape that has just ended. */
-  let sentOut: Evacuated | null = null
-  const finish = (result: EscapeResult, out: Evacuated | null = null): void => {
+  const finish = (result: EscapeResult): void => {
     quiet = 0
-    sentOut = out
     const were = result.animals.map(({ pen }) => penById(run.park, pen))
     take({ tick: run.tick, kind: 'result', result })
     // Its keeper is by its gate as it comes home, whoever brought it, and by the gate of one that does not (R410).
@@ -2011,10 +2005,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     enter: (e) => take({ ...e, tick: run.tick }),
     skip(ticks) { for (let i = 0; i < ticks && runs(run); i++) tickRun(run) },
     async answer() {
-      const [{ commander }, { playEscape }, { resultOf }, { evacuationOf }] = await Promise.all([import('../../core/control/commanders.ts'), import('../../core/control/escape.ts'), import('../../core/control/result.ts'), import('../../core/control/evacuated.ts')])
+      const [{ commander }, { playEscape }, { resultOf }] = await Promise.all([import('../../core/control/commanders.ts'), import('../../core/control/escape.ts'), import('../../core/control/result.ts')])
       if (!run.escape || control) return
-      const e = playEscape(run.park, run.escape.case, commander('good'))
-      finish(resultOf(e), evacuationOf(e))
+      finish(resultOf(playEscape(run.park, run.escape.case, commander('good'))))
     },
     control: () => control,
     speed: setSpeed,

@@ -40,7 +40,12 @@ export default define('fence.heavy', (press, variant) => {
   }, 1, 0, Math.PI / 2)
   m.surface = tile.enamel
   m.label(footprint, 0, 2.81, 0.582, 1.32, 1.32)
-  if (m.night && variant !== 1) {
+  if (m.night && variant === 2) {
+    // 597: a gate's wall. A white board at a man's hip runs along both its faces, as wet as the lip of a drop: who stands before it in the dark sees that it goes on.
+    m.surface = tile.lip
+    m.box(paper, 0, 1.52, 0, 8, 0.2, 1.4)
+    m.surface = tile.enamel
+  } else if (m.night && variant !== 1) {
     // Long parallel scores stop short of the coping on the pen side.
     for (const i of [-1, 0, 1]) {
       const x = 0.43 * i

@@ -49,5 +49,11 @@ export const OWN_SOUND = {
     ready: { level: 0.7 },
     creaks: { level: 1, every: 6.3, metres: 22, near: 0.8, hz: [96, 170], seconds: 1.1 },
     wind: { level: 1.1, every: 1.3, seconds: 2.3, hz: [210, 420] },
+    /** R438, from the front seat. `still`: how much of the world is left in the second at the top, decibels, and how quickly it goes and comes back. */
+    sits: { level: 0.6 },
+    bar: { level: 0.75, hz: 1150, teeth: 6, over: 0.38 },
+    still: { level: 0.7, db: -38, goes: 0.3, back: 0.12 },
+    down: { level: 0.9, seconds: 3.4 },
+    snaps: { level: 0.8 },
   },
 } as const

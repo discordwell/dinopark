@@ -12,15 +12,18 @@ import { BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, LinearFil
 import { lookStock } from '../../assets/looks/brochure/index.ts'
 import { createHand, handFrame, sleeve } from '../../assets/looks/brochure/ownHands.ts'
 import type { IslePaper, ParkPaper } from '../../contract/paper.ts'
-import { drawIsleMarks, guessOnIsle, isleMarksKey, islandSheet } from './island.ts'
+import { drawIsleMarks, guessOnIsle, ISLE_SHAPE, isleMarksKey, islandSheet } from './island.ts'
 import type { FirstPersonView } from '../../contract/view.ts'
 import { compiled } from '../../gfx/compiled.ts'
 import { MAP_FACE } from '../../core/data/look.ts'
 import { LESSON } from '../../core/data/mapNight.ts'
-import { brochure, SHEET_SHAPE } from './brochure.ts'
-import { drawGuess, drawLesson, drawMarks, guessOf, guessReach, marksKey, PEN_FACES, type Guess } from './ink.ts'
-import { drawAhead } from './pictures.ts'
-import { loadFaces, printSheet, scatter, SHEET, type SheetDrawing, type Printed } from './sheet.ts'
+import { AREA_SHAPE, areaSheet } from './areaSheet.ts'
+import { SHEET_FACES } from './brochure/ink.ts'
+import { drawGuess, drawLesson, drawMarks, guessOf, guessReach, guessTakes, leaning, marksKey, PEN_FACES, type Guess } from './ink.ts'
+import { overlap } from './labels.ts'
+import { loadFaces, onSheet, printSheet, scatter, SHEET, SIZE, type Box, type SheetDrawing, type Printed } from './sheet.ts'
+import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
+import { dayPicture, islePicture } from './dayPicture.ts'
 
 /** How the sheet is held. Lengths in shares of the window's height unless named otherwise. */
 export const HOLD = {
@@ -152,50 +155,35 @@ const HAND_FRAGMENT = `
     gl_FragColor = vec4(colour, 1.);
   }`
 
-/** One sheet a park in a page's life: a night begun again does not print it again. */
-const printedOnce = new WeakMap<ParkPaper, Promise<{ readonly canvas: HTMLCanvasElement; readonly printed: Printed; readonly drawing: SheetDrawing }>>()
-const drawnAhead = new WeakMap<ParkPaper, ReturnType<typeof drawAhead>>()
-
-/** The small pictures on a sheet, drawn one at a time between the page's frames: for a sheet that is wanted soon, asked for ahead of it. */
-export async function picturesFor(renderer: WebGLRenderer, paper: ParkPaper): Promise<Awaited<ReturnType<typeof drawAhead>>> {
-  let pictures = drawnAhead.get(paper)
-  if (pictures === undefined) {
-    // A task of the page's between two pictures: the night's frames go on.
-    const pause = (): Promise<void> => new Promise((done) => setTimeout(done))
-    pictures = loadFaces([...brochure.faces, ...PEN_FACES]).then(() => drawAhead(renderer, (blank) => void printSheet(brochure, paper, blank, 64), pause))
-    drawnAhead.set(paper, pictures)
-  }
-  return pictures
-}
-
-/** The sheet of `paper`, printed with the night's own graphics card (its pictures are the kit's models). */
-export async function sheetOf(renderer: WebGLRenderer, paper: ParkPaper): Promise<{ readonly canvas: HTMLCanvasElement; readonly printed: Printed; readonly drawing: SheetDrawing }> {
-  let made = printedOnce.get(paper)
-  if (made === undefined) {
-    const pixels = Math.min(SHEET.pixels, renderer.capabilities.maxTextureSize)
-    made = picturesFor(renderer, paper).then((pictures) => ({ ...printSheet(brochure, paper, pictures, pixels), drawing: brochure }))
-    printedOnce.set(paper, made)
-  }
-  return made
-}
-
 /** A sheet as it is printed: the area he is in, or on the back of it the island (R342). */
 export interface MadeSheet { readonly canvas: HTMLCanvasElement; readonly printed: Printed; readonly drawing: SheetDrawing; readonly isle?: true }
 
-const isles = new WeakMap<IslePaper, MadeSheet>()
-/** The back of the paper, printed once a night. */
-export async function isleOf(renderer: WebGLRenderer, isle: IslePaper): Promise<MadeSheet> {
-  const known = isles.get(isle)
-  if (known) return known
-  await loadFaces([...brochure.faces, ...PEN_FACES])
-  const drawing = islandSheet(isle), pixels = Math.min(SHEET.pixels * 0.75, renderer.capabilities.maxTextureSize)
-  const pause = (): Promise<void> => new Promise((done) => setTimeout(done))
-  // It is drawn in its own measure; what a sheet's drawing is told of a park is not asked.
-  const none = { site: { width: 720, height: 480, cell: 24 } } as ParkPaper
-  const pictures = await drawAhead(renderer, (blank) => void printSheet(drawing, none, blank, 64), pause)
-  const made: MadeSheet = { ...printSheet(drawing, none, pictures, pixels), drawing, isle: true }
-  isles.set(isle, made)
+/** A task of the page's between two pieces: whatever else is drawn goes on. */
+const pause = (): Promise<void> => new Promise((done) => setTimeout(done))
+const across = (renderer: WebGLRenderer): number => Math.min(SHEET.pixels, renderer.capabilities.maxTextureSize)
+const faces = (): Promise<void> => loadFaces([...SHEET_FACES, ...PEN_FACES])
+
+/** One sheet a park in a page's life: a night begun again does not print it again. */
+const areas = new WeakMap<ParkPaper, Promise<MadeSheet>>()
+/** The sheet of the ground he is on; asked for ahead of the night it is for, it is ready then. */
+export function sheetOf(renderer: WebGLRenderer, paper: ParkPaper): Promise<MadeSheet> {
+  let made = areas.get(paper)
+  if (made === undefined) areas.set(paper, (made = Promise.all([dayPicture(renderer, paper.asLeft!, AREA_SHAPE, across(renderer), pause), faces()]).then(([day]) => { const drawing = areaSheet(paper, day); return { ...printSheet(drawing, day.width), drawing } })))
   return made
+}
+
+/** The back of the paper, printed once a night: every leg of it is handed the same island anew. */
+let isle: { readonly of: string; readonly made: Promise<MadeSheet> } | null = null
+export function isleOf(renderer: WebGLRenderer, of: IslePaper): Promise<MadeSheet> {
+  const key = JSON.stringify(of)
+  if (isle?.of !== key) isle = { of: key, made: Promise.all([islePicture(renderer, of, ISLE_SHAPE, across(renderer), pause), faces()]).then(([day]) => { const drawing = islandSheet(of, day); return { ...printSheet(drawing, day.width), drawing, isle: true } }) }
+  return isle.made
+}
+
+/** What is on the board: the area he is in on top and the island on the back, on a road the island alone (R342). */
+export async function sheetsOf(renderer: WebGLRenderer, paper: ParkPaper | undefined, back: IslePaper | undefined): Promise<readonly MadeSheet[]> {
+  const top = paper?.asLeft === undefined ? [] : [await sheetOf(renderer, paper)]
+  return back?.asLeft === undefined ? top : [...top, await isleOf(renderer, back)]
 }
 
 export interface HeldPaper {
@@ -235,7 +223,7 @@ export interface PaperStand {
  * had never seen that frame stood 75 to 200 ms (far-faults 180, 2026-12-25).
  */
 export function createPaperStand(night: HTMLCanvasElement): PaperStand {
-  const { width: W, height: H } = SHEET_SHAPE
+  const { width: W, height: H } = SIZE
   const canvas = document.createElement('canvas')
   canvas.className = 'paper-map'
   canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;display:none'
@@ -335,7 +323,7 @@ export function createPaperStand(night: HTMLCanvasElement): PaperStand {
 export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, sheets: readonly [MadeSheet, ...MadeSheet[]]): HeldPaper {
   const { shape } = sheets[0].drawing
   let made: MadeSheet = sheets[0]
-  const [W, H] = [shape.width, shape.height]
+  const { width: W, height: H } = SIZE
   const { canvas, renderer, scene, camera, held, grips, fit, uniforms: u, pages: { marks, guess, wet }, textures: { marks: marksTexture, guess: guessTexture, wet: wetTexture } } = stand
   const prints = sheets.map((s) => stand.print(s.canvas))
   u.uSheet!.value = prints[0]
@@ -347,7 +335,7 @@ export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, she
   let step = 0
   let pressed = false
   /** The point of the sheet the eyes are on when it is at the face, sheet units. */
-  const eyes = { x: shape.map.x + shape.map.w / 2, y: shape.map.y + shape.map.h / 2 }
+  const eyes = { x: W / 2, y: H / 2 }
   const at = { ...eyes }
   let lean = 0
   let dragging = false
@@ -404,7 +392,8 @@ export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, she
   ;(window as unknown as { __paperLook?: unknown }).__paperLook = (cell: { x: number; y: number; lean?: number } | null): void => {
     step = lean = cell === null ? 0 : (cell.lean ?? 1)
     if (cell === null) return
-    Object.assign(eyes, { x: shape.map.x + (cell.x * shape.map.w) / 30, y: shape.map.y + (cell.y * shape.map.h) / 20 })
+    const [x, y] = onSheet(shape)({ x: cell.x * M, z: cell.y * M })
+    Object.assign(eyes, { x, y })
     Object.assign(at, onPaper(eyes, leaned()))
   }
   window.addEventListener('wheel', onWheel, { passive: false, capture: true })
@@ -415,7 +404,7 @@ export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, she
   window.addEventListener('blur', away)
 
   const farZoom = (): number => Math.min((HOLD.far.width * window.innerWidth) / W, (HOLD.far.tall * window.innerHeight) / H)
-  const nearZoom = (): number => (window.innerHeight / HOLD.near.cellsDown) / (shape.map.w / 30)
+  const nearZoom = (): number => (window.innerHeight / HOLD.near.cellsDown) / (AREA_SHAPE.k * M)
   /** Window pixels to a sheet unit at a lean: even steps in size look even. */
   const zoomAt = (l: number): number => farZoom() * (nearZoom() / farZoom()) ** l
   /** A point of the sheet as near `p` as the eyes go at a lean: the paper's edge never comes far into the window. */
@@ -432,6 +421,8 @@ export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, she
   /** Where the first look found him: the lesson's few words are written there while it lasts. */
   let taught: Guess | null = null
   let guessNow: Guess | null = null
+  /** Where his own words stand; and it has just come up. */
+  let written: readonly Box[] = [], fresh = true
   const ink = (view: FirstPersonView): void => {
     const map = view.hud.map
     const night2 = map?.way
@@ -446,14 +437,18 @@ export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, she
       marksTexture.needsUpdate = true
       return
     }
-    guessNow = guessOf(shape, map)
+    const guess = guessOf(shape, map)
+    guessNow = guess && leaning(guess, made.printed.words.map((w) => w.box))
     taught = night2.lesson ? (taught ?? guessNow) : null
     const key = marksKey(night2) + (taught === null ? '' : 'lesson')
-    if (key !== marked) {
+    // As it comes up none of his own words lies where he now is; while he walks on with it up they stand.
+    const takes = guessNow === null ? [] : guessTakes(guessNow), inTheWay = fresh && written.some((w) => takes.some((t) => overlap(w, t) > 0))
+    fresh = false
+    if (key !== marked || inTheWay) {
       marked = key
       const units = marks.canvas.width / W
       marks.setTransform(units, 0, 0, units, 0, 0)
-      const names = drawMarks(marks, shape, made.printed, night2)
+      const names = (written = drawMarks(marks, shape, made.printed, night2, takes))
       if (taught !== null) drawLesson(marks, shape, { ...made.printed, words: [...made.printed.words, ...names.map((box) => ({ text: '', of: 'pen', box }))] }, taught, LESSON.margin)
       marksTexture.needsUpdate = true
     }
@@ -462,7 +457,7 @@ export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, she
   /** The pen's guess where it stands now, drawn again when its shape has changed; none. */
   const penned = (g: Guess | null): void => {
     if (g === null) { u.uGuessAt!.value = [0, 0, 1, 0]; return }
-    const now = `${g.r.toFixed(1)},${g.facing.toFixed(2)},${g.half.toFixed(2)},${g.says ?? ""}`
+    const now = `${g.r.toFixed(1)},${g.facing.toFixed(2)},${g.half.toFixed(2)},${g.lean ?? 0},${g.says ?? ''}`
     if (now !== guessed) {
       guessed = now
       drawGuess(guess, guess.canvas.width, g)
@@ -530,6 +525,7 @@ export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, she
       if (raised <= 0) {
         canvas.style.display = 'none'
         lean = 0
+        fresh = true
         return
       }
       fit()

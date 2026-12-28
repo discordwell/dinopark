@@ -12,13 +12,16 @@ import { floorAt, underFoot, type World } from './world.ts'
 
 const kept = new WeakMap<World, ReadonlyMap<Collider, number>>()
 
+/** 657: a security hut's counter, open over it to the roof. He is over it off what stands before it (its ammunition chest), his head low; from the floor it holds him (breach/pastThings.ts getsOver). */
+export const isHutCounter = (c: Pick<Collider, 'id'>): boolean => /^stationBody:\d+#counter$/.test(c.id)
+
 /** Each with the room there is over it, metres. */
 export function sillsOf(w: World): ReadonlyMap<Collider, number> {
   const had = kept.get(w)
   if (had !== undefined) return had
   const out = new Map<Collider, number>()
   for (const c of w.set.colliders) {
-    if (c.band === undefined || !/^built:.+:sill:[\d.]+$/.test(c.id)) continue
+    if (c.band === undefined || !(/^built:.+:sill:[\d.]+$/.test(c.id) || isHutCounter(c))) continue
     const [mid, across] = acrossOf(c), top = c.band.to
     const [a, b] = [1, -1].map((s) => floorAt(w, { x: mid.x + across.x * s, z: mid.z + across.z * s }, top)) as [number, number]
     if (Math.abs(a - b) > HEIGHTS.sill.drop) continue

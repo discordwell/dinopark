@@ -156,7 +156,7 @@ describe('an island written down and read back', () => {
     on(r, 500)
     const back = openIsle(again(r, (f) => { f.stamp = 'other rules' }))!
     expect(back.run.escape).toEqual(r.escape)
-    const result = { pen: out.case.pens[0]!, billM: 1, rounds: 'stun' as const, team: -1, hurt: 0, kind: out.case.kind, rain: false, seconds: 60, menHurt: 0, sentHome: 0, animals: out.case.pens.map((pen) => ({ pen, name: 'it', fate: 'home' as const, hurt: false })) }
+    const result = { pen: out.case.pens[0]!, billM: 1, rounds: 'stun' as const, team: -1, killed: 0, kind: out.case.kind, rain: false, seconds: 60, menHurt: 0, animals: out.case.pens.map((pen) => ({ pen, name: 'it', fate: 'home' as const, hurt: false })) }
     for (const x of [r, back.run]) { expect(enterIsle(x, { tick: x.tick, kind: 'result', result })).toBe(true); on(x, DAY_TICKS) }
     expect(parts(encodeIsle(back, 0), encodeIsle({ run: r }, 0))).toBeNull()
   })

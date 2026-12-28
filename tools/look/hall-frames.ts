@@ -2,7 +2,7 @@
 // The areas' own keepers' halls (R354, src/core/data/halls.ts) on the built page, photographed from fixed places of a hall's own frame, he stood in it by hand; each with its draw calls and
 // triangles. The area is laid as he comes to it second (src/core/journey/legs.ts); one he does not own, as it stands when it opens.
 //   eyes: `door` a step in from the nearest tunnel's door, looking to the siren; `ahead` from the far end to it; `back` from the siren to the far end; `across` from one side; `thing` what is
-//   done by hand, from two steps; `over` straight up from the middle; `foot` a ladder from its tunnel; `foot-by` from beside it; `pieceN` the Nth thing along its walls; `x,z,y>x,z,y` any place
+//   done by hand, from two steps; `over` straight up from the middle; `foot` a ladder from its tunnel; `foot-by` from beside it; `foot-out` from its foot along the tunnel, as he is when he is down; `pieceN` the Nth thing along its walls; `x,z,y>x,z,y` any place
 //   --at  held 0.6 of the way; so many seconds after it was done; after the siren has held; `wound:S` the siren wound for S seconds and not held yet, `gone:S` and what the hall has of its own seen S seconds ago (R418); eye `siren`: he stands at its wheel, `over-shoulder`: and looks round, `clock`: the town road's time clock
 //   --at=tunnel:WHAT:SECONDS  he is in the longest tunnel, and that has been happening there for so long (core/data/tunnelHappens.ts); eyes: `along`, `along-near`
 //   --at=foot  he is at the foot of a ladder some twenty seconds off, and everything is alive: to be played from there
@@ -82,6 +82,7 @@ function eyeOf(act: BreachAct, name: string): Eye | null {
   if (name === 'clock') { const c = clockIn(room); return c === undefined ? null : look({ x: c.at.x + c.front.x * 3.6 + c.front.z * 1.1, z: c.at.z + c.front.z * 3.6 - c.front.x * 1.1 }, c.at, 1.68, 1.1) }
   if (name === 'over') return look(h(0, half.long * 0.3), h(0, -half.long * 0.2), 1.68, 6)
   if (name === 'thing') { const w = hallWorkOf(act.level, 0); if (w === undefined) return null; const { at, facing } = workPlace(room, w); return look({ x: at.x + Math.sin(facing) * 2.3 + Math.cos(facing) * 0.7, z: at.z + Math.cos(facing) * 2.3 - Math.sin(facing) * 0.7 }, at, 1.68, 1.5) }
+  if (name === 'foot-out') { const w = tunnelWay(near); return look(near.at, { x: near.at.x + w.x * 4, z: near.at.z + w.z * 4 }, 1.62, 1.5) }
   if (name.startsWith('foot')) { const w = tunnelWay(near), back = name === 'foot' ? 6 : 0.4, side = name === 'foot' ? 0.3 : 1.4; return look({ x: near.at.x + w.x * back + w.z * side, z: near.at.z + w.z * back - w.x * side }, { x: near.at.x - w.x * 0.8, z: near.at.z - w.z * 0.8 }, 1.68, 1.9) }
   const f = name.startsWith('piece') ? furnitureOf(room).filter((x) => x.kind === 'own')[Number(name.slice(5))] : undefined
   return f === undefined ? null : look({ x: f.at.x + f.front.x * 3.4 + f.front.z * 0.8, z: f.at.z + f.front.z * 3.4 - f.front.x * 0.8 }, f.at, 1.68, 1.1)

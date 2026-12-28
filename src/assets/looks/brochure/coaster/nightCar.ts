@@ -6,6 +6,7 @@ import { Group } from 'three'
 import { COASTER_LOOKS } from '../../../../core/data/coaster.ts'
 import { LINE_INKS } from '../../../../core/data/gondola.ts'
 import { COASTER_STANDS as K } from '../../../../core/data/ownNight.ts'
+import { SEAT_NIGHT } from '../../../../core/data/seat.ts'
 import { define } from '../definition.ts'
 import { lineInk } from '../gondola/index.ts'
 import { Cut, ink as coal, instance, paper, tile } from '../ink.ts'
@@ -26,14 +27,27 @@ const readCar = (v: number): { front: boolean; look: CoasterStyle; ink: CoasterI
 }
 
 export const nightCar: LitDef = define('coaster.car', (press, variant) => {
-  const { front, ink } = readCar(variant), root = new Group(), car = coaster.car(press, front, ink)
+  // R438: the front one has the low bow that one looks over from its seat, by night as by day (R405).
+  const { front, ink } = readCar(variant), root = new Group(), car = front ? coaster.seat(press, ink, true) : coaster.car(press, false, ink)
   car.root.scale.setScalar(A)
   root.add(car.root)
   // What a day's distance hid: the frame under it, the bars locked over the seats with a latch at each side, a number.
   const m = new Cut(press)
   m.box(coal, 0, 0.17, 0, 1.05, 0.1, K.car.long - 0.2)
   m.box(coal, 0, 0.16, -K.car.long / 2 - 0.08, 0.16, 0.1, 0.42)
-  for (const z of [0.3, -0.42]) for (const s of [-1, 1]) { m.box(STEEL, s * 0.73, 0.84, z, 0.07, 0.15, 0.13); m.box(WARN, s * 0.768, 0.84, z, 0.012, 0.07, 0.07) }
+  // R438: that over the front row stands up while the train does, and comes down over whoever gets in (SEAT_NIGHT.barAt).
+  const bar = new Group()
+  if (front) {
+    const { y, z, hinge: h } = SEAT_NIGHT.barAt, w = new Cut(press), [dy, dz] = [y - h.y, z - h.z]
+    for (const s of [-1, 1]) w.beam(STEEL, [s * 0.52, 0, 0], [s * 0.52, dy, dz], 0.045)
+    w.box(coal, 0, dy, dz, 1.1, 0.05, 0.05)
+    for (const s of [-1, 1]) w.box(paper, s * SEAT_NIGHT.barAt.hand, dy, dz, 0.3, 0.075, 0.075)
+    w.box(WARN, 0, dy + 0.005, dz, 0.09, 0.08, 0.08)
+    bar.add(w.finish())
+    bar.position.set(0, h.y, h.z)
+    root.add(bar)
+  }
+  for (const z of front ? [-0.42] : [0.3, -0.42]) for (const s of [-1, 1]) { m.box(STEEL, s * 0.73, 0.84, z, 0.07, 0.15, 0.13); m.box(WARN, s * 0.768, 0.84, z, 0.012, 0.07, 0.07) }
   root.add(m.finish())
   // Its lamps: two in the bow of the front car, and a string of bulbs along each side of every one.
   const glass = [true, false].map((lit) => {
@@ -41,12 +55,16 @@ export const nightCar: LitDef = define('coaster.car', (press, variant) => {
     if (lit) g.surface = tile.lit
     const bulb = lit ? '#ffd98a' : '#39413f'
     for (const s of [-1, 1]) for (let k = 0; k < 4; k++) g.box(bulb, s * 0.765, 0.6, -0.95 + k * 0.52, 0.03, 0.055, 0.055)
-    if (front) for (const s of [-1, 1]) g.at([s * 0.4, 0.5, K.car.long / 2 - 0.02], 0, () => g.disc(lit ? '#fff0c0' : '#4a514c', 0, 0, 0, 0.13, 0.13, 10), 1, 0, Math.PI / 2)
+    if (front) for (const s of [-1, 1]) g.at([s * 0.36, 0.25, K.car.long / 2 - 0.01], 0, () => g.disc(lit ? '#fff0c0' : '#4a514c', 0, 0, 0, 0.1, 0.1, 10), 1, 0, Math.PI / 2)
     const mesh = g.finish(false)
     root.add(mesh)
     return mesh
   })
-  return instance(root, { on: 1, dead: 1 }, (clip) => { glass[0]!.visible = clip === 'on'; glass[1]!.visible = clip !== 'on' })
+  return instance(root, { on: 1, dead: 1 }, (clip, t) => {
+    glass[0]!.visible = clip === 'on'
+    glass[1]!.visible = clip !== 'on'
+    if (front) bar.rotation.x = SEAT_NIGHT.barAt.turns * (1 - Math.max(0, Math.min(1, t)))
+  })
 })
 
 /** The brake (`hold`, 0 to 1: how far down it is drawn): a bar across two slotted posts, where every lever's bar of the night is (usable.ts LEVER_BAR), its rods, and the gauge of the air that has to bring it up again. */
