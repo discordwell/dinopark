@@ -10,7 +10,7 @@ export function fakePage(): { readonly overlay: HTMLElement; readonly canvas: HT
       querySelector(s: string) { if (!inside.has(s)) inside.set(s, el()); return inside.get(s) },
     }
   }
-  vi.stubGlobal('document', { createElement: el, documentElement: el(), addEventListener() {}, removeEventListener() {}, pointerLockElement: null, hasFocus: () => true })
+  vi.stubGlobal('document', { createElement: el, documentElement: el(), body: el(), addEventListener() {}, removeEventListener() {}, pointerLockElement: null, hasFocus: () => true })
   vi.stubGlobal('window', { addEventListener() {}, removeEventListener() {} })
   vi.stubGlobal('innerWidth', 1280)
   vi.stubGlobal('innerHeight', 720)

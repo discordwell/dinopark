@@ -37,4 +37,4 @@ export function visitView(act: BreachAct, view: FirstPersonView): FirstPersonVie
   }
 }
 /** How far the cloud is open: at 1 grass was snow (looked at, 2026-12-28); the way the moon stands; and how far one sees by it, as metres he would stand high for that (firstPersonView.ts `over`). */
-const MOON = 0.45, MOON_YAW = 2.4, OVER = 14
+const MOON = 0.36, MOON_YAW = 2.4, OVER = 14
