@@ -3,7 +3,7 @@ import { describe, expect, it, test } from 'vitest'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
-import type { RoadSpec, StillKind } from '../../contract/journey.ts'
+import { STILL_KINDS, type RoadSpec, type StillKind } from '../../contract/journey.ts'
 import type { NightPiece } from '../../contract/ownPark.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { FOLK_THINGS, type FolkThing } from '../data/folk.ts'
@@ -11,7 +11,12 @@ import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
 import { groundAt } from '../ground/world.ts'
 import { isReached } from '../ground/ways.ts'
+import { playIsle } from '../areas/play.ts'
+import type { Isle } from '../areas/state.ts'
+import { landingZoo } from '../areas/zoo.ts'
+import { startJourney } from '../journey/areas.ts'
 import { stillsFor } from '../journey/atLights.ts'
+import { layLeg, onToLeg } from '../journey/legs.ts'
 import { playRunning } from '../running/play.ts'
 import { reachOf, unreached } from '../testing/landReach.ts'
 import { withFolkThings } from '../testing/ownZoo.ts'
@@ -97,7 +102,17 @@ describe('what goes on there', () => {
   })
 })
 
-it('what stands on his land is by no road of the night', () => {
+it('on an island what he built is by none of the night’s roads, and on another of his land it goes on', () => {
+  const { isle } = playIsle(5, landingZoo(5), 'sensible', 14), own = { ...isle, areas: isle.areas.map((a) => (a.id === 'landing' ? { ...a, site: withFolkThings(a.site) } : a)) }
+  const legs = (i: Isle): BreachAct[] => { const first = layLeg(i, startJourney(i)) as BreachAct; return [first, onToLeg(i, first, 1)] }
+  const kinds = (a: BreachAct): string[] => (a.level.finds ?? []).filter((f) => (STILL_KINDS as readonly string[]).includes(f.kind)).map((f) => f.kind).sort()
+  const [, had] = legs(isle), [landing, road] = legs(own)
+  expect(kinds(had!).length).toBeGreaterThan(4)
+  expect(kinds(landing!)).toEqual(['bicycle', 'easel', 'gramophone', 'kettle', 'kite', 'tap', 'telephone', 'telescope'])
+  expect(kinds(road!).filter((k) => k !== 'swing')).toEqual([])
+}, 240_000)
+
+it('a road keeps what he has not built', () => {
   const spec = (seed: number, built?: readonly StillKind[]): Pick<RoadSpec, 'seed' | 'camps' | 'built'> => ({ seed, camps: [], ...(built ? { built } : {}) })
   for (let seed = 1; seed < 200; seed += 7) {
     const had = stillsFor(spec(seed)), left = stillsFor(spec(seed, ['tap', 'telephone']))
