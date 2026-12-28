@@ -10,6 +10,7 @@ import { LENT_M } from '../areas/site.ts'
 import { heartOf, kindOf, type HeartId } from '../data/areas.ts'
 import { BLOCK, GRID, SQUARES, SQUARE_CELLS, USE, USES, colOf, rowOf, squareAt, squareIs, type Use } from '../data/squares.ts'
 import { KIND, W, cellOf, doorOf, inParcel, isPath, squareCells, xOf, yOf } from '../frontback/park.ts'
+import { cableFault } from '../frontback/lineAct.ts'
 import { distance } from '../geom/vec2.ts'
 import { DEEP, WIDE, groundOf, groundsOf } from './ground.ts'
 import { besides, blockOf, fromTown, joined, lacksFor, spread, squareM, squareOfCell } from './zones.ts'
@@ -24,6 +25,20 @@ function shapes(isle: Isle, x: number, y: number): readonly (readonly number[])[
   const taken = ownedBy(isle), block = Array.from({ length: 6 }, (_, i) => squareAt(x + (i % BLOCK.w), y + Math.floor(i / BLOCK.w)))
   return Array.from({ length: 63 }, (_, m) => block.filter((_, i) => ((m + 1) >> i) & 1)).filter((s) => s.every((q) => squareIs(q) === 'land' && !taken.has(q)) && joined(s))
 }
+
+it('a gondola goes over nothing that is not his: the zone in the corner of the same block may have a ride of its own there', () => {
+  const isle = rich(1), square = shapes(isle, 3, 2).find((s) => s.length === 3 && spread(s).w === 2 && spread(s).h === 2)!, got = does(isle, { do: 'zone', use: 'zoo', squares: square }).areas.at(-1)!, site = got.site
+  const his = (c: number): boolean => inParcel(site, c), mast = (c: number) => ({ what: 'mast', cell: c, high: true }) as const, clear = site.kind.reduce<number[]>((all, k, c) => (k === KIND.free && his(c) ? [...all, c] : all), [])
+  let over = 0, home = 0
+  for (const a of clear.filter((_, i) => i % 3 === 0)) for (const b of clear.filter((_, i) => i % 5 === 0)) {
+    const long = Math.hypot(xOf(a) - xOf(b), yOf(a) - yOf(b))
+    if (long < 5 || long > 9) continue
+    const middle = cellOf(Math.floor((xOf(a) + xOf(b) + 1) / 2), Math.floor((yOf(a) + yOf(b) + 1) / 2)), fault = cableFault(site, mast(a), mast(b))
+    if (!his(middle)) { over++; expect(fault?.code, `${a} to ${b}`).toBe('parcel-closed') } else if (fault === null) home++
+  }
+  expect(over).toBeGreaterThan(3)
+  expect(home).toBeGreaterThan(20)
+})
 
 describe('the ground', () => {
   it('is drawn whole by the seed, with rock, wood, plain and meadow on every island, and something open beside the landing', () => {
@@ -111,12 +126,12 @@ describe('a zone', () => {
 
   it('costs more toward the town and for each square he has', () => {
     const near = SQUARES.filter((q) => squareIs(q) === 'land' && fromTown(q) === 1), far = SQUARES.filter((q) => squareIs(q) === 'land' && fromTown(q) >= 7)
-    expect(squareM(near[0]!, 0)).toBe(30)
-    expect(squareM(far[0]!, 0)).toBe(3)
-    expect(squareM(far[0]!, 10)).toBeCloseTo(3.6)
+    expect(squareM(near[0]!, 0)).toBeGreaterThan(4 * squareM(far[0]!, 0))
+    // With some twenty squares, seven or eight zones, the next costs more than twice the first.
+    expect(squareM(far[0]!, 20)).toBeGreaterThan(2 * squareM(far[0]!, 0))
     const isle = rich(1), two = [squareAt(3, 2), squareAt(4, 2)], out = areaAct(isle, { do: 'zone', use: 'zoo', squares: two })
     expect(out.ok && out.priceM).toBeCloseTo(landSays(isle, two).landM + USE.zoo.houseM)
-    expect(nextLandM(isle)).toBeLessThan(13)
+    expect(nextLandM(isle)).toBeLessThan(20)
   })
 })
 

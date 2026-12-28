@@ -6,7 +6,7 @@
 //               which reads the whole state each tick; `stand`, which only waits; or a module path (./my-policy.ts)
 //               whose default export takes each look and answers with an act's words (`do=walk&dir=12&ms=2000`), or
 //               null to end the night: it sees only what a player of the tool sees
-//     --places: any of compact, sprawling, exposed, thin, rich, fenced (default all); --seeds: 1-10, 1,4,9 or - for
+//     --places: any of compact, sprawling, exposed (default all); --seeds: 1-10, 1,4,9 or - for
 //               each place's own (default -); --fight=wound, --way=map, --night=one: as night.ts takes them; --reaction-ms: a
 //               module's or stand's (default 250); a scripted player keeps its own and the tool adds none
 //     --racks=empty: every rack holds nothing all night, so a player runs dry on the rounds it starts with and walks on

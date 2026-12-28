@@ -1,4 +1,4 @@
-// Usage: node tools/night-wakings.ts [--places compact,sprawling,exposed,thin,rich,fenced] [--who firstTimer,skilled] [--seeds 1-10] [--fight wound]
+// Usage: node tools/night-wakings.ts [--places compact,sprawling,exposed] [--who firstTimer,skilled] [--seeds 1-10] [--fight wound]
 // The coordinator's 04:47Z (stranger B, lane/proofpb nights-b n2-005 to n2-012, n2-042, n3-104: "waking into a pack already
 // killing my guards"): every waking after a lost night on the scripted players' nights, and whether a hunter (a pack's,
 // a large hunter or the big one, alive) stood within `NEAR_METRES` of the player in the first `FIRST_SECONDS` after the
@@ -83,7 +83,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const i = args.indexOf(name)
     return i >= 0 ? (args[i + 1] ?? or) : or
   }
-  const places = flag('--places', 'compact,sprawling,exposed,thin,rich,fenced').split(',') as ReferenceParkName[]
+  const places = flag('--places', 'compact,sprawling,exposed').split(',') as ReferenceParkName[]
   const whos = flag('--who', 'firstTimer,skilled').split(',') as BreachProfile[]
   const [s0, s1] = flag('--seeds', '1-10').split('-').map(Number) as [number, number]
   const all: Waking[] = []
