@@ -12,10 +12,11 @@ import { nightCrag, nightGorge, nightLookout, nightMast } from './cliffs/night.t
 import { incubator, nestHouse, nursery, silo } from './hatchery.ts'
 import { lampHouse } from './lampHouse.ts'
 import { nameBoard, type NameBoard } from './nameBoard.ts'
+import { openJeep } from './openJeep.ts'
 
 const timber = '#a4552d', plank = '#c98a4f', straw = '#edb635', dirt = '#d9a765', stone = '#8d97a5', dark = '#5b3a2a'
 
-export type AreaPiece = 'strip' | 'hotel' | 'resort' | 'barn' | 'treats' | 'rideYard' | 'lodge' | 'jeepYard' | 'gunRoom' | 'halt' | 'plane' | 'jeep' | 'rideGate' | 'jeepGate' | 'crate' | 'nestHouse' | 'incubator' | 'nursery' | 'silo' | 'lampHouse'
+export type AreaPiece = 'strip' | 'hotel' | 'resort' | 'barn' | 'treats' | 'rideYard' | 'lodge' | 'jeepYard' | 'gunRoom' | 'halt' | 'plane' | 'jeep' | 'openJeep' | 'rideGate' | 'jeepGate' | 'crate' | 'nestHouse' | 'incubator' | 'nursery' | 'silo' | 'lampHouse'
   // The cliffs' as the night stands them (R275); by day they are drawn together, by game/areas/cliffs.ts.
   | 'gorge' | 'crag' | 'mast' | 'lookout'
 
@@ -91,7 +92,9 @@ function lodge(m: Cut) {
   m.shadowShape((p) => { p.box(ink, 0, 11, -6, 56, 22, 40); p.box(ink, 0, 28, -6, 40, 12, 14) })
 }
 
-function jeepYard(m: Cut) {
+/** Where the three stand in their yard, metres from its middle, and how each is turned. */
+export const YARD_JEEPS = [[-27, -4, 0.06], [0, 6, -0.05], [26, -2, 0.1]] as const
+function jeepYard(m: Cut, empty: boolean) {
   flat(m, '#b98a57', 0, 0.02, 0, 96, 72)
   flat(m, '#c99c66', 0, 0.04, 0, 90, 66)
   for (const x of [-26, 0, 26]) for (const s of [-1, 1]) flat(m, '#a9794a', x + s * 4, 0.06, 6, 2.4, 60)
@@ -99,11 +102,11 @@ function jeepYard(m: Cut) {
   m.box(ink, 0, 7, -25, 82, 14, 14); m.box(cream, 0, 1, -18, 82, 2, 1)
   roof(m, gold, 0, 14, -24, 90, 24, 6)
   for (const x of [-40, -14, 14, 40]) m.box(paper, x, 7, -17.6, 2, 14, 2)
-  for (const [x, z, a] of [[-27, -4, 0.06], [0, 6, -0.05], [26, -2, 0.1]] as const) m.at([x, 0.1, z], a, () => taxi(m), 0.82)
+  if (!empty) for (const [x, z, a] of YARD_JEEPS) m.at([x, 0.1, z], a, () => taxi(m), 0.82)
   m.post(red, 40, 4.5, 16, 2.6, 9); m.box(paper, 40, 6, 18, 3.4, 3, 1); m.post(gold, 40, 9.6, 16, 2.6, 1)
   rail(m, [-46, 34], [-13, 34], paper, 8, 4); rail(m, [13, 34], [46, 34], paper, 8, 4)
   rail(m, [-46, -34], [-46, 34], paper, 8, 4); rail(m, [46, -34], [46, 34], paper, 8, 4)
-  m.shadowShape((p) => { p.box(ink, 0, 8, -25, 84, 16, 15); for (const [x, z] of [[-27, -4], [0, 6], [26, -2]] as const) p.box(ink, x, 4, z, 11, 8, 19) })
+  m.shadowShape((p) => { p.box(ink, 0, 8, -25, 84, 16, 15); if (!empty) for (const [x, z] of YARD_JEEPS) p.box(ink, x, 4, z, 11, 8, 19) })
 }
 
 function gunRoom(m: Cut) {
@@ -136,7 +139,7 @@ function arch(m: Cut, wide: number, color: string) {
   m.shadowShape((p) => { p.box(ink, 0, 11, 0, wide * 2 + 4, 3.4, 2); for (const s of [-1, 1]) p.box(ink, s * wide, 6, 0, 2.2, 12, 2.2) })
 }
 
-export interface AreaVariant { readonly far?: boolean; readonly full?: boolean; readonly home?: boolean; readonly name?: string; /** A crate's colour (CRATE_WOODS). */ readonly wood?: number; /** The plane's tail, in the colours of an animal of his: its body's and its back's. */ readonly tail?: readonly [string, string]; /** Over the nursery's door, the breeds he has named (D390). */ readonly board?: NameBoard }
+export interface AreaVariant { /** The jeeps' yard without its jeeps: beside a man they are as large as jeeps are, and drawn by themselves (game/areas/jeepTour.ts). */ readonly empty?: boolean; readonly far?: boolean; readonly full?: boolean; readonly home?: boolean; readonly name?: string; /** A crate's colour (CRATE_WOODS). */ readonly wood?: number; /** The plane's tail, in the colours of an animal of his: its body's and its back's. */ readonly tail?: readonly [string, string]; /** Over the nursery's door, the breeds he has named (D390). */ readonly board?: NameBoard }
 
 export const areaPiece = (name: AreaPiece, v: AreaVariant = {}): AssetInstance => drawPiece(lookStock('builder'), name, v)
 
@@ -151,11 +154,12 @@ export function drawPiece(press: Press, name: AreaPiece, v: AreaVariant = {}): A
     case 'treats': treats(m); break
     case 'rideYard': rideYard(m); break
     case 'lodge': lodge(m); break
-    case 'jeepYard': jeepYard(m); break
+    case 'jeepYard': jeepYard(m, v.empty === true); break
     case 'gunRoom': gunRoom(m); break
     case 'halt': halt(m); break
     case 'plane': plane(m, false, v.tail); break
     case 'jeep': taxi(m); break
+    case 'openJeep': openJeep(m); break
     case 'rideGate': arch(m, 9, v.home ? blue : red); break
     case 'jeepGate': arch(m, 20, gold); break
     case 'nestHouse': nestHouse(m); break

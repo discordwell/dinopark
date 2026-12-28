@@ -40,6 +40,8 @@ import type { Held } from './areaStage.ts'
 import type { Wash } from './groundMarks.ts'
 
 export interface AreaGardenHost {
+  /** Where the pointer is on the page. */
+  pointer(): { readonly x: number; readonly y: number } | null
   isle(): Isle
   active(): HeartId
   run(): Run | undefined
@@ -93,7 +95,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     kept = { isle, at, site: area.site, ride: area.ride, park: same ? kept!.park : withStone(isle, withBrought(isle, lent(area, isle.day, isle.cashM))) }
     return kept.park
   }
-  const hand = createGardenHand(overlay, { park, run: () => host.run()!, act: host.act, play: host.play, screenOf: host.screenOf, others: host.others, moments: host.moments, ground: host.active, pageOf: host.pageOf, look: host.look, aside: host.aside, covered: host.covered })
+  const hand = createGardenHand(overlay, { park, run: () => host.run()!, act: host.act, play: host.play, screenOf: host.screenOf, others: host.others, moments: host.moments, ground: host.active, pointer: host.pointer, pageOf: host.pageOf, look: host.look, aside: host.aside, covered: host.covered })
 
   const wanted = (): ReturnType<typeof hidesWanted> => hidesWanted(areaOf(host.isle(), host.active())!.site)
 

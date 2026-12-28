@@ -83,9 +83,15 @@ describe('three games in one browser', () => {
     const left = { url: jpeg, says: 'The town keeps your old zoo for a park. Somebody waters the blossom.' }
     expect(save.left).toBeNull()
     save.keepsLeft(left)
-    expect(openGames(() => {}).play(1)).toMatchObject({ keepsake: kept, ownDay: own, left })
+    // And the letters of his inbox: whoever has none kept yet is told so apart from one that is empty.
+    const inbox = '{"seen":["ask:2"],"posted":[]}'
+    expect(save.inbox).toBeNull()
+    save.keepsInbox(inbox)
+    expect(openGames(() => {}).play(1)).toMatchObject({ keepsake: kept, ownDay: own, left, inbox })
     expect(games.putIn(3, games.file(1)!)).toBe(true)
-    expect(games.play(3)).toMatchObject({ keepsake: kept, ownDay: own, left })
+    expect(games.play(3)).toMatchObject({ keepsake: kept, ownDay: own, left, inbox })
+    games.clear(3)
+    expect(games.play(3).inbox).toBeNull()
     save.keepsLeft(null)
     expect(openGames(() => {}).play(1).left).toBeNull()
     // With the place on the island where he has stood it (D295), and without one that is none.

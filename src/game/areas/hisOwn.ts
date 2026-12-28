@@ -27,6 +27,17 @@ export function hisOwnIn(h: Happened, isle: Isle): HisOwn | null {
   const y = areaOf(isle, h.area)?.brood?.young.find((q) => (h.kind === 'got' ? q.who === h.who : q.key === h.key)), g = y && isle.bred.got.find((x) => x.who === y.who)
   return y && g ? { kind: h.kind === 'got' ? 'hatched' : 'grown', area: h.area, key: y.key, name: y.name, drawn: g.want.name, species: y.species, genes: y.genes, coat: y.coat } : null
 }
+/** A name for it that a kept letter can have, and who that is on the island as it stands; null once there is nowhere to go for it. */
+export const ownKey = (m: HisOwn): string => `own:${m.kind}:${m.kind === 'egg' ? m.clutch : m.key}`
+export function ownBy(name: string, isle: Isle): HisOwn | null {
+  const [, kind, id] = name.split(':'), key = Number(id)
+  for (const { id: area, brood } of isle.areas) {
+    const h = kind === 'egg' ? ({ kind: 'laid', area, key } as const) : ({ kind: 'grown', area, key } as const), is = kind === 'egg' ? brood?.clutches.some((c) => c.key === key) : brood?.young.some((y) => y.key === key)
+    const m = is ? hisOwnIn(h as Happened, isle) : null
+    if (m) return m
+  }
+  return null
+}
 /** Whether there is still somewhere to go for it: the egg is not chosen yet, the young one has not left the yard. */
 export function stillThere(m: HisOwn, isle: Isle): boolean {
   const b = areaOf(isle, m.area)?.brood
