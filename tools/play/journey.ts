@@ -6,6 +6,7 @@
 //
 //   node tools/play/journey.ts [--seeds=1-10] [--days=8,14,24] [--policy=sneak|driver] [--minutes=90] [--jobs=4] [--json] [--trace] [--keep=DIR]
 //   --keep=DIR   the islands are kept there, for the next run of them
+//   --stuck=DIR  a night that is not out is kept there as it stood at the end (v8), to be opened and asked why
 //   --player=squares|zoos|breeder|sensible   who built the island: `sensible` takes whole areas at their old places
 //   --many       islands with two stables and three zoos (src/core/testing/manyOfAKind.ts)
 import { spawn } from 'node:child_process'
@@ -80,7 +81,7 @@ export function isleOf(seed: number, days: number, keep: string | undefined, pla
 }
 
 /** `hear`: told of every tick, as it was before it and with what happened in it; `hand`: what else his hands do in it. */
-export function playJourney(isle: Isle, seed: number, days: number, policy: string, most: number, say: (text: string) => void = () => {}, hear?: (act: BreachAct, events: readonly GameEvent[]) => void, hand?: (act: BreachAct) => Partial<FirstPersonInput>): JourneyRow {
+export function playJourney(isle: Isle, seed: number, days: number, policy: string, most: number, say: (text: string) => void = () => {}, hear?: (act: BreachAct, events: readonly GameEvent[]) => void, hand?: (act: BreachAct) => Partial<FirstPersonInput>, stuck?: (act: BreachAct) => void): JourneyRow {
   const cut = cutJourney(isle)
   if (cut === null) return { seed, days, policy, areas: [], legs: [], minutes: 0, hurts: 0, again: 0, slowest: 0, ended: 'no night' }
   let t0 = Date.now()
@@ -139,6 +140,7 @@ export function playJourney(isle: Isle, seed: number, days: number, policy: stri
     ;[mind, leg] = [FRESH_DRIVER, { ticks: 0, hurts: 0, again: 0, quiet: 0, longest: 0, headed: -1, drove: 0 }]
   }
   const { at } = act.breach.player
+  stuck?.(act)
   say(`   not out: at ${at.x.toFixed(0)},${at.z.toFixed(0)} ${act.breach.player.underground === null ? '' : 'below'} on ${nameOf(act)}`)
   done()
   return row(null)
@@ -162,7 +164,8 @@ if (process.argv[1]?.endsWith('journey.ts') === true) {
   const policy = flags.get('policy') ?? 'sneak', most = Number(flags.get('minutes') ?? 90), keep = flags.get('keep'), player = (flags.get('player') ?? 'squares') as IslePlayer
   const nights = (flags.get('days') ?? '24').split(',').flatMap((d) => seedsOf(flags.get('seeds') ?? '1-4').map((seed) => ({ seed, days: Number(d) })))
   const say = flags.has('trace') ? (t: string): void => console.error(t) : undefined
-  if (flags.has('one')) for (const n of nights) process.stdout.write(`${JSON.stringify(playJourney(flags.has('many') ? manyOfAKind(n.seed, n.days) : isleOf(n.seed, n.days, keep, player), n.seed, n.days, policy, most, say))}\n`)
+  const stuck = flags.get('stuck'), stuckAt = (n: { seed: number; days: number }) => (act: BreachAct): void => { if (stuck !== undefined) { mkdirSync(stuck, { recursive: true }); writeFileSync(`${stuck}/stuck-${n.seed}-${n.days}.v8`, serialize(act)) } }
+  if (flags.has('one')) for (const n of nights) process.stdout.write(`${JSON.stringify(playJourney(flags.has('many') ? manyOfAKind(n.seed, n.days) : isleOf(n.seed, n.days, keep, player), n.seed, n.days, policy, most, say, undefined, undefined, stuckAt(n)))}\n`)
   else {
     const rows: (JourneyRow | null)[] = []
     let next = 0
@@ -170,7 +173,7 @@ if (process.argv[1]?.endsWith('journey.ts') === true) {
       while (next < nights.length) {
         const k = next++, n = nights[k]!
         rows[k] = await new Promise<JourneyRow | null>((end) => {
-          const child = spawn(process.execPath, [...process.execArgv, process.argv[1]!, '--one', `--seeds=${n.seed}`, `--days=${n.days}`, `--policy=${policy}`, `--minutes=${most}`, `--player=${player}`, ...(keep === undefined ? [] : [`--keep=${keep}`]), ...(say === undefined ? [] : ['--trace']), ...(flags.has('many') ? ['--many'] : [])], { stdio: ['ignore', 'pipe', 'inherit'] })
+          const child = spawn(process.execPath, [...process.execArgv, process.argv[1]!, '--one', `--seeds=${n.seed}`, `--days=${n.days}`, `--policy=${policy}`, `--minutes=${most}`, `--player=${player}`, ...(keep === undefined ? [] : [`--keep=${keep}`]), ...(stuck === undefined ? [] : [`--stuck=${stuck}`]), ...(say === undefined ? [] : ['--trace']), ...(flags.has('many') ? ['--many'] : [])], { stdio: ['ignore', 'pipe', 'inherit'] })
           let text = ''
           child.stdout.on('data', (d: Buffer) => (text += d.toString()))
           child.on('close', (code, signal) => { if (code !== 0) console.error(`${n.seed} ${n.days}: its process ended with ${signal ?? code}; this night is not in the table`); end(text.trim() === '' ? null : (JSON.parse(text) as JourneyRow)) })
