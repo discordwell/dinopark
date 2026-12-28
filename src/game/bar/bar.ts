@@ -178,6 +178,8 @@ function createPage(overlay: HTMLElement): BarPage {
   const letterHtml = (l: Lying): string =>
     `<div class="b-letter${l.fresh ? ' new' : ' old'}${l.open ? ' open' : ''}"><button class="b-key" data-b="letter:${esc(l.key)}" aria-expanded="${l.open}"><span class="pic">${l.picture ?? (l.mark !== undefined && SEALS.has(l.mark) ? sealOf(l.mark) : art.letter)}</span>${l.from ? `<h3>${esc(l.from)}</h3>` : ''}${l.open && l.text?.length ? '' : `<span class="says${l.from ? '' : ' bare'}">${esc(l.says)}</span>`}${l.pays ? `<span class="pays">${esc(l.pays)}</span>` : ''}</button>` +
     `${l.open && (l.whole || l.text?.length || l.image) ? `<div class="whole">${l.whole ?? ''}${l.image ? `<img src="${esc(l.image)}" alt="">` : ''}${(l.text ?? []).map((t) => `<p>${t.head ? `<b>${esc(t.head)}</b> ` : ''}${esc(t.says)}</p>`).join('')}</div>` : ''}${l.open && l.answers?.length ? `<div class="acts">${l.answers.map((a) => { const id = `answer:${a.what}:${l.key}`; return `<button class="b-act b-key${twice.asks(id) ? ' on' : ''}" data-b="${esc(id)}" ${a.sure ? 'data-sure="1"' : ''} ${a.no ?? ''}>${esc(twice.asks(id) && a.sure ? a.sure : a.says)}</button>` }).join('')}</div>` : ''}</div>`
+  /** How much of it is left: it runs down. In steps of two of a hundred, so that it is not drawn anew each frame. */
+  const weightHtml = (r: Reads): string => (r.weight ? `<i class="b-weight" style="width:${Math.round(r.weight.left * 50) * 2}%"></i>` : '')
   const row = (what: string, much: string, cls = ''): string => `<div class="row"><span>${esc(what)}</span><b class="${cls}">${much}</b></div>`
   const act = (what: string, says: string, more = ''): string => `<button class="b-act b-key" data-b="do:${what}" ${more}>${esc(says)}</button>`
   /** The guests of each month (hud.ts calendar), with what is asked for as a line. */
@@ -190,7 +192,7 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'inbox': return `${box.list().map(letterHtml).join('') || '<p>No letters.</p>'}${host?.books?.().length ? `<div class="acts">${host.books().map((k) => `<button class="b-act b-key" data-b="page-of:${k.id}">${esc(k.name)}${k.n ? ` ${k.n}` : ''}</button>`).join('')}</div>` : ''}`
       case 'money': return `<div class="figure${r.low ? ' low' : ''}">${money(v.cashM)}</div><p>${esc(TODAY_MONEY(v.inM, v.outM))}</p>${(v.bills ?? []).map((x) => row(x.what, esc(BILL_NEXT.m(x.m)), x.m > v.cashM ? 'low' : '')).join('')}${v.foot ? `<div class="rows">${v.foot}</div>` : ''}`
       case 'guests': return `<div class="figure">${r.guests}${r.goal ? ` <small>of ${r.goal.of} by ${r.goal.by}</small>` : ''}</div>${r.goal ? `<span class="run"><i style="width:${(r.goal.share * 100).toFixed(1)}%"></i></span>` : ''}${v.ask?.says ? `<p>${esc(v.ask.says)}</p>` : ''}${months(v)}` +
-        `${v.why.text ? `<div class="acts">${act('why', v.why.text)}</div>` : ''}${r.rating === null ? '' : row('Rating, of 100', String(r.rating))}${v.comes ? row(v.comes.what, esc(v.comes.has)) : ''}${v.shut ? `<p class="low">${esc(v.shut)}</p>` : ''}`
+        `${r.weight ? `<p class="low">${esc(r.weight.says)}</p><span class="run weight">${weightHtml(r)}</span>` : v.why.text ? `<div class="acts">${act('why', v.why.text)}</div>` : ''}${r.rating === null ? '' : row('Rating, of 100', String(r.rating))}${v.comes ? row(v.comes.what, esc(v.comes.has)) : ''}${v.shut ? `<p class="low">${esc(v.shut)}</p>` : ''}`
       case 'menu': return `<div class="b-list"><button class="b-key" data-b="set:settings">Settings</button><button class="b-key" data-b="set:sound">Sound<span>${settings().muted ? 'off' : 'on'}</span></button><button class="b-key" data-b="set:ears">Heard through<span>${settings().ears}</span></button></div>`
     }
   }
@@ -316,8 +318,8 @@ function createPage(overlay: HTMLElement): BarPage {
     const unread = box.unread()
     set(post, `${ic(art.letter)}${unread ? `<em>${unread}</em>` : ''}`)
     set(purse, `<span class="${r.low ? 'low' : ''}">${r.money}</span>${way(r.moneyWay)}`)
-    set(guests, `${ic(art.guests)}<span class="b-goal"><b>${r.guests}${r.goal ? `<small>of ${r.goal.of}</small>` : ''}</b>${r.goal ? `<span class="run"><i style="width:${Math.round(r.goal.share * 100)}%"></i></span>` : ''}</span>${way(r.guestsWay)}`)
-    guests.dataset.tip = r.goal ? `${r.goal.of} guests by ${r.goal.by}` : BOOK_NAME.guests
+    set(guests, `${ic(art.guests)}<span class="b-goal"><b>${r.guests}${r.goal ? `<small>of ${r.goal.of}</small>` : ''}</b>${r.goal ? `<span class="run"><i style="width:${Math.round(r.goal.share * 100)}%"></i></span>` : ''}</span>${way(r.guestsWay)}${weightHtml(r)}`)
+    guests.dataset.tip = r.weight ? r.weight.says : r.goal ? `${r.goal.of} guests by ${r.goal.by}` : BOOK_NAME.guests
     // What is not there yet keeps its place: the keys beside it stay where they are.
     rating.classList.toggle('none', r.rating === null)
     if (r.rating !== null) set(rating, `${ic(art.rating)}${r.rating}`)

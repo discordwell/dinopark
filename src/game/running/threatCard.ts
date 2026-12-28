@@ -20,6 +20,7 @@ const CSS = `
 .run-threatens .who svg{width:34px;height:28px}
 /* A name is never broken: the button beside it takes two lines (day-4, D131: "St ab by"). */
 .run-threatens .who b{white-space:nowrap}
+.run-threatens .who button.name.name.name{padding:2px 4px;margin-left:-4px;background:none;box-shadow:none;font-weight:700;text-decoration:underline;text-decoration-color:var(--b-faint);text-underline-offset:3px}
 .run-threatens .who button{justify-self:end}
 `
 
@@ -85,7 +86,7 @@ export function createThreatCard(overlay: HTMLElement, on: { fence(key: string):
       for (const key of v.next) if (!named.includes(key)) { named.push(key); from = { ...pointer } }
       const rows = named.flatMap((key) => v.of(key) ?? [])
       panel.set(`<div class="head"><span>${esc(THREAT_NAME)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div><p>${esc(v.says)}</p>${v.well ? `<p class="well">${esc(v.well)}</p>` : ''}` +
-        rows.map((r) => `<div class="who">${glyph({ tool: 'pen', species: r.species }) ?? ''}<b>${esc(r.name)}</b>${r.fence ? `<button class="buy" data-action="fence" data-key="${esc(r.key)}" ${r.fence.affordable ? '' : unpaid(r.fence.priceM)}>${esc(CARD_WORDS.fence)} ${money(r.fence.priceM)}</button>` : r.fenced ? `<button disabled>${esc(CARD_WORDS.fence)} &#10003;</button>` : `<button data-action="open" data-key="${esc(r.key)}">${esc(CARD_WORDS.itself)}</button>`}</div>`).join('') +
+        rows.map((r) => `<div class="who">${glyph({ tool: 'pen', species: r.species }) ?? ''}<b><button class="name" data-action="open" data-key="${esc(r.key)}">${esc(r.name)}</button></b>${r.fence ? `<button class="buy" data-action="fence" data-key="${esc(r.key)}" ${r.fence.affordable ? '' : unpaid(r.fence.priceM)}>${esc(CARD_WORDS.fence)} ${money(r.fence.priceM)}</button>` : r.fenced ? `<button disabled>${esc(CARD_WORDS.fence)} &#10003;</button>` : ''}</div>`).join('') +
         (rows.some((r) => r.fence || r.fenced) ? `<small>${esc(v.says.includes(THREAT_SAYS.fenced) ? CARD_WORDS.fenceKeeps : CARD_WORDS.fenceDoes)}</small>` : ''))
       place.at('threat', overlay.querySelector('.b-shield')?.getBoundingClientRect() ?? null, seconds, true)
     },

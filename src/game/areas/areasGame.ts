@@ -92,6 +92,7 @@ import { openControl, readyControl, type ControlView } from '../control/controlS
 import { createAnimalCard } from '../running/animalCard.ts'
 import { asideFrom, intoRoom, underPanel } from '../builder/boxPlace.ts'
 import { roundIt } from '../running/rideHand.ts'
+import { createThreatCard } from '../running/threatCard.ts'
 import { createSoldCard } from '../running/soldCard.ts'
 import { lastSold, soldName } from '../../core/frontback/sold.ts'
 import { givenComes } from '../../core/view/givenWords.ts'
@@ -1445,12 +1446,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       putDown()
       inspect = { kind: 'resort', id: empty.h.resort.id }
     },
+    // The map stays where he has it (D249): whoever is next has a row there, and a press on that goes to it.
     threat() {
-      const t = threatOf(r)
-      if (!t) return
-      // As it stands from one moment to the next, with the cure; and there, with the card that has it.
-      say(null, () => threatOf(r)?.says ?? null, 12)
-      if (t.at) find(t.at.area, t.at.pen)
+      if (!threatOf(r)) return
+      threatens.toggle()
+      sound('ui.card', 0.7)
+      if (!threatens.isOpen()) return
+      inspect = asked = null
+      if (lines.has(active)) lines.now().close()
     },
     walk: () => walkSign(),
     letter() {},
@@ -1492,9 +1495,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       else if (kind === 'wish') uiDoes.act('wish', { v: of } as DOMStringMap)
       else if (kind === 'party') uiDoes.act('party', {} as DOMStringMap)
     },
-    busy: () => control !== null || r.escape !== null || handFull() || inspect !== null || asked !== null || staying !== null || looking === 'town' || breed.isOpen() || ownDay.shows() || ownDay.isOpen() || (lines.has(active) && lines.now().showing() !== false),
+    busy: () => control !== null || r.escape !== null || handFull() || inspect !== null || threatens.isOpen() || asked !== null || staying !== null || looking === 'town' || breed.isOpen() || ownDay.shows() || ownDay.isOpen() || (lines.has(active) && lines.now().showing() !== false),
     clears() {
       inspect = asked = null
+      threatens.close()
       staying = null
       breed.open(null)
       if (lines.has(active)) lines.now().close()
@@ -1557,6 +1561,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   })
   const ownCard = createOwnCard(overlay, { go: ownGoes, later: () => { own.over(clock, false); sound('ui.click') } })
   const sold = createSoldCard(overlay, unsell)
+  /** One the dial names, by its area and its pen. */
+  const goer = (key: string): { readonly area: HeartId; readonly pen: number } => { const [area, pen] = key.split(':') as [HeartId, string]; return { area, pen: Number(pen) } }
+  const threatens = createThreatCard(overlay, {
+    fence(key) { const { area, pen } = goer(key); if (doAct({ do: 'site', area, action: { type: 'fence', id: pen, fence: 'electric' } })) sound('ui.place') },
+    open(key) { const { area, pen } = goer(key); find(area, pen) },
+  })
   const card = createAnimalCard(overlay, {
     rename: (id, name) => void site$({ type: 'rename', id, name }),
     // One of two colours keeps its other parent's down its back (R278).
@@ -2154,6 +2164,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const click = (): void => {
     if (camera.on()) return
     if (toWalk) return walkTo()
+    threatens.close()
     const c = cellAt(pointer)
     if (carried) { if (carried.at) { photoTo(carried.at); sound('ui.place') } else sound('ui.click', 0.6); return }
     if (ownDay.isOpen() && view.half <= WHOLE_FROM && !looking && ownDay.click(pointOf(pointer), c)) return
@@ -2370,6 +2381,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (e.target instanceof HTMLInputElement || control || r.escape) return
     if (seat.on()) return seat.key(e)
     if (e.code === 'Escape' && toWalk) { toWalk = false; return }
+    if (e.code === 'Escape' && threatens.isOpen()) { threatens.close(); return }
     keys.add(e.code)
     if (e.repeat) return
     tapped.add(e.code)
@@ -2802,7 +2814,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const wishes: Ask[] = inOrder(isle).flatMap(({ id: h }) => { const w = asks(h) ? wishNow(isle, h) : null, at = w && whereOf(isle, h, w.id); return w && at ? [{ ...w, at }] : [] })
     page.learns(alone)
     page.far(view.half > NEAR_HALF)
-    page.card(inspect !== null || breed.isOpen() || ownDay.isOpen() || (lines.has(active) && lines.now().showing()), handFull())
+    page.card(inspect !== null || threatens.isOpen() || breed.isOpen() || ownDay.isOpen() || (lines.has(active) && lines.now().showing()), handFull())
     hud.frame({
       alarm: goesNow(), passing: passing !== null, letters: isleLetters(isle, [['stone', stoneOffer(isle)], ['asks', partyOffer(isle)], ['host', hostAsk(isle)]], wishes, partyRow(isle), offered ? null : offer, letterOf), rating: ratingOf([...r.walks.values()].map((w) => w.run)),
       walk: mayWalk() ? { sign: SEAT_WORDS.walk, where: toWalk ? SEAT_WORDS.where : null } : null,
@@ -2865,6 +2877,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     over_.hand(rope?.rows ?? null, rope?.foot ?? null, rope?.at ?? null, rope?.left, null, rope?.asks, rope?.works)
     if (inspect || tool || roped?.showing() || roped?.holding() || garden.hand.holding() !== null || whole) sold.close()
     { const s = control || r.escape ? null : soldNow(); sold.frame(s, soldM, seconds) }
+    if (inspect || tool || roped?.showing() || breed.isOpen() || ownDay.isOpen()) threatens.close()
+    threatens.frame(control || r.escape || r.cut || !threat ? null : {
+      says: threat.says, well: threat.at && !threat.warns ? wellAt(isle, threat.at.area, [threat.at.pen]) : null, next: threat.all.map((g) => `${g.area}:${g.pen}`),
+      of(key) {
+        const { area, pen } = goer(key), site = areaOf(isle, area)?.site, p = site && penById(site, pen), priceM = fenceM('electric')
+        return p ? { key, name: p.name, species: p.species, fence: p.fence === 'wire' ? { priceM, affordable: priceM <= isle.cashM } : null, fenced: p.fence !== 'wire' } : null
+      },
+    }, seconds)
     if (roped) roped.card(!control && !r.escape, seconds)
     else if (lines.has(active)) lines.now().card(false, 0)
     const lying = [...hud.panels, ...ui.panels, ...breed.panels].map((el) => el.getBoundingClientRect())
@@ -2992,6 +3012,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       card.dispose()
       ownCard.dispose()
       townCard.dispose()
+      threatens.dispose()
       camera.dispose()
       film.dispose()
       sold.dispose()

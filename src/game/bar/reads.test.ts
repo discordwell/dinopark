@@ -32,6 +32,12 @@ describe('what the bar reads', () => {
     expect(readsOf(view({ counted: 4000, ask: { ask: 1800, byDay: 7 } })).goal!.share).toBe(1)
   })
 
+  it('has the weight of the dead at the guests, with its words, for as long as it is there', () => {
+    const why = { ahead: null, pen: 3, kind: 'hurt' as const, text: 'Hazel killed 2 guests: 24% stay at home' }
+    expect(readsOf(view({ why })).weight).toBeNull()
+    expect(readsOf(view({ why: { ...why, left: 0.4 } })).weight).toEqual({ left: 0.4, says: why.text })
+  })
+
   it('is red only while somebody goes for its fence', () => {
     expect(readsOf(view()).danger).toBeNull()
     expect([0.1, 0.5, 0.99].map((threat) => readsOf(view({ threat })).danger)).toEqual([1, 2, 2])
