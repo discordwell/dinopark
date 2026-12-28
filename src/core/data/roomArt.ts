@@ -29,7 +29,7 @@ export const ROOM_ART = {
      * under it from `through` of its way on. `hub`: over the floor and into the bulkhead from the sill, the plate's own two sides `off` that; `sinks` so far. `lets`: so far up it is out of his hand. While it fills he is held `stands`
      * off the leaf: nearer, he saw its upper edge and no more (on the page).
      */
-    plate: { reach: 1.5, stands: 0.9, seconds: 1, runs: 0.5, lifts: 0.8, through: 0.6, lets: 0.3, hub: [1.24, 0.34], off: 0.11, sinks: 0.03, rises: 2.26 } },
+    plate: { reach: 1.5, stands: 0.9, seconds: 1, runs: 0.5, lifts: 0.8, through: 0.6, lets: 0.3, hub: [1.42, 0.34], off: 0.11, sinks: 0.03, rises: 2.26 } },
   /** The terminal stands this far out from its wall by its own origin (keeper.terminal: its back at Z -0.70). */
   clearBack: 0.7,
   /**

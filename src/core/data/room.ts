@@ -31,9 +31,12 @@ export const ROOM = {
   /** A ladder's foot or a tunnel's door, with a pen's name on it, is read from so near. */
   namedMetres: 3,
   mastBodyMetres: 0.6,
-  /** [guess] The hatch, its wheel and the lever are worked from within this many metres (the rack's, PLAYER.useRangeMetres). Undo: any. */
+  /** [guess] The hatch, its handle and the terminal are worked from within this many metres (the rack's, PLAYER.useRangeMetres). Undo: any. */
   reachMetres: PLAYER.useRangeMetres,
-  /** [09] rule 2, 08 section 5.3: "Turning the wheel takes time, about 3 seconds". It keeps its turn when let go. Undo: 0 (a press opens it). */
+  /**
+   * [09] rule 2, 08 section 5.3: "Turning the wheel takes time, about 3 seconds". It keeps its turn when let go. Undo: 0 (a press opens it). Since R447 it is a handle sunk in the lid (ROOM_ART.grip.handle), as long and as loud; `wheel`
+   * here, in the rules' names and in every kept game (`zones[].wheels`) is that handle.
+   */
   /** E let go within so long of going down at a wheel was a press, and they turn it to its end by themselves (far-4, 1012 to 1018 and 744: a gate wanted a press and a hatch wanted E held: "that cost me seconds twice"). */
   // 592 (day-6: a press of 0.4 seconds at the straw chute's rope counted as held and let go of, and nothing came of it): 0.7, it was 0.4.
   tapSeconds: 0.7,
@@ -114,7 +117,7 @@ export const ROOM_LOOK = {
   wicketSpanMetres: 8,
   /** Where his hand goes to a hall's terminal: the edge of its casing, so high over the floor. */
   leverKeyMetres: 1.2,
-  /** [guess] The wheel's E this high above the pen's ground (the hatch's wheel is at 0.8 m). */
+  /** [guess] The handle's E this high above the pen's ground (it lies at 0.8 m). */
   wheelKeyMetres: 1.1,
   /** home/rooms: a hatch, a keeper's gate or a mast is drawn this near you (the night's fog is black by about 30 m); the gate's E this high; a mast's lamp this high (prop.mast). */
   seenMetres: 64,

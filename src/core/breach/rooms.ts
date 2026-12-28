@@ -158,7 +158,7 @@ function movedTo(move: RoomMove, h: ZoneHatch, share: number): Vec2 {
  * One tick after you moved (acts/breach.ts). `asked` is the input as you gave it (a move takes your feet out of the walk's).
  *
  * - A keeper's gate: E, either side, takes you through it (ROOM_MOVES.gate), pressed at it or held as you come to it; once for each time it goes down.
- * - A hatch from its pen: E held, or pressed once (turnsOn), turns its wheel, which keeps its turn; crouched it turns KEEPER_EARS.quietWheel as fast and is
+ * - A hatch from its pen: E held, or pressed once (turnsOn), turns the handle in its lid (R447; `wheel` in the names), which keeps its turn; crouched it turns KEEPER_EARS.quietWheel as fast and is
  *   heard less far. Turned, the lid comes up a hand's width; E held on, or pressed, takes you down, and it shuts over you.
  * - From below: E takes you up the ladder to look out from under the lid (`peek`); E again, out; crouch, or a step back,
  *   down again. The lid shuts behind you either way, its wheel turned.
