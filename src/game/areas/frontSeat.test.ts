@@ -52,6 +52,11 @@ describe('before the night', () => {
     expect(page.match(/hatches\.(standing|held)\(/g)).toHaveLength(2)
     expect(page).toMatch(/const area = hasSeat\(r\) \? areaOf\(r\.isle, active\) : undefined; return \(area && hatches\.standing\(/)
     expect(page).toMatch(/const after = hasSeat\(r\) && [^;]*; return after && hatches\.held\(/)
+    // Nor is there a sign to walk, nor any going down by it (R444).
+    expect(page).toMatch(/const mayWalk = \(\): boolean => hasSeat\(r\) && /)
+    expect(page).toMatch(/walk: mayWalk\(\) \? \{ sign: SEAT_WORDS\.walk/)
+    expect(page.match(/SEAT_WORDS\.(walk|where)\b/g)).toHaveLength(2)
+    expect(page.match(/seat\.stand\(/g)).toHaveLength(2)
     expect(seatRow(undefined)).toBe('')
     expect(seatRow(SEAT_WORDS.train)).toContain('Take the front seat')
   })
