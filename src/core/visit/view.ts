@@ -7,9 +7,8 @@ import type { EntityView, FirstPersonView, LampView } from '../../contract/view.
 import { TICK_HZ } from '../data/scale.ts'
 import { groundAt } from '../ground/world.ts'
 import { keeperNow } from './calm.ts'
+import { notHere } from './notHere.ts'
 
-/** What stands by the night's ways that is there for its story alone. */
-const STORY = /^(way:|relay:|opening:|held:|room:(?!gate)|unasked|station:|left:|cable:lever)/
 /** The lamp in his hand: metres over the ground, ahead of him and to his side. */
 const LAMP = { high: 0.95, ahead: 0.35, side: 0.32, colour: 0xffc46b } as const
 
@@ -25,15 +24,15 @@ function keeper(act: BreachAct): { readonly entities: readonly EntityView[]; rea
 
 export function visitView(act: BreachAct, view: FirstPersonView): FirstPersonView {
   const calm = act.visit === 'calm', { hands, holds: _holds, ...rest } = view, round = calm ? keeper(act) : { entities: [], lamps: [] }
-  const entities = view.entities.filter((e) => !STORY.test(e.key) && !(calm && e.key.startsWith('loose:'))).map((e) => (calm && e.asset === 'prop.lamp' && e.clip === 'dead' ? { ...e, clip: 'on' as const } : e))
+  const entities = view.entities.filter((e) => !notHere(act.visit!, e.key)).map((e) => (calm && e.asset === 'prop.lamp' && e.clip === 'dead' ? { ...e, clip: 'on' as const } : e))
   const lamps = view.lamps.map((l) => (calm && !l.on && l.key.startsWith('lamp:') ? { ...l, on: true } : l))
   return {
     ...rest, ...(calm || hands === undefined ? {} : { hands }),
     entities: [...entities, ...round.entities], lamps: [...lamps, ...round.lamps],
     rain: false, moments: calm ? [] : view.moments, keycaps: [],
     hud: { ...view.hud, prompt: null, hold: null, map: null, caption: null, detail: [], ...(calm ? { crosshair: false, rounds: 0, roundsMax: 0 } : {}) } as FirstPersonView['hud'],
-    ...(calm ? { moon: { open: 1, at: { x: act.breach.player.at.x, z: act.breach.player.at.z }, yaw: MOON_YAW }, over: Math.max(view.over ?? 0, OVER) } : {}),
+    ...(calm ? { moon: { open: MOON, at: { x: act.breach.player.at.x, z: act.breach.player.at.z }, yaw: MOON_YAW }, over: Math.max(view.over ?? 0, OVER) } : {}),
   }
 }
-/** The way the moon stands, and how far one sees by it: metres he would stand high for that (firstPersonView.ts `over`). */
-const MOON_YAW = 2.4, OVER = 14
+/** How far the cloud is open: at 1 grass was snow (looked at, 2026-12-28); the way the moon stands; and how far one sees by it, as metres he would stand high for that (firstPersonView.ts `over`). */
+const MOON = 0.45, MOON_YAW = 2.4, OVER = 14

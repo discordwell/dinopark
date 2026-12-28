@@ -17,6 +17,7 @@ import { groundAt } from '../ground/world.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layingOf } from '../journey/legs.ts'
 import { calmActors } from './calm.ts'
+import { notHere } from './notHere.ts'
 
 export type VisitKind = NonNullable<BreachAct['visit']>
 /** Where he goes down: metres of the area, and the way he looks, radians as the night has them. */
@@ -32,7 +33,7 @@ function layingFor(isle: Parameters<typeof startJourney>[0], area: HeartId, kind
 const allIn = (level: BreachLevel): BreachLevel => { const { bigOne: _big, ...rest } = level; return { ...rest, packs: [], animals: level.animals.map(({ night: _night, ...a }) => ({ ...a, state: 'held' as const })) } }
 
 export function layVisit(isle: Parameters<typeof startJourney>[0] & Cuttable, area: HeartId, kind: VisitKind): BreachAct {
-  const cut = cutArea(isle, area)
+  const cut = cutArea(isle, area, kind === 'calm')
   if (cut === null) throw new Error(`there is no ${area} on this island`)
   const { level } = cut.act, act: BreachAct = { ...cut.act, level: { ...(kind === 'calm' ? allIn(level) : level), detail: { injured: [], culled: [], inRoom: null, scattered: [] }, stations: level.stations.map((s) => ({ ...s, waiting: [] })) } }
   const night = withOneNight(act, { built: cut.park, how: layingFor(isle, area, kind) }), { level: laid, breach } = night
@@ -44,7 +45,7 @@ export function layVisit(isle: Parameters<typeof startJourney>[0] & Cuttable, ar
   const actors = kind === 'calm' ? calmActors(laid, night.park, herds) : breach.actors
   return {
     ...night, visit: kind,
-    level: kind === 'calm' ? { ...laid, packs: [], prowl: { ...laid.prowl!, rounds: [] } } : laid,
+    level: { ...laid, geometry: { ...laid.geometry, colliders: laid.geometry.colliders.filter((c) => !notHere(kind, c.id)) }, ...(kind === 'calm' ? { packs: [], loose: [], prowl: { ...laid.prowl!, rounds: [], open: [] } } : {}) },
     breach: { ...breach, opening: null, phase: 'crossing', armed: kind === 'hunted', rounds: kind === 'hunted' ? REVOLVER.chambers : 0, waiting: [], withYou: [], ...(kind === 'calm' ? { actors, attention: actors.map(() => IGNORING), prowl: [] } : {}) },
   }
 }

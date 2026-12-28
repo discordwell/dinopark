@@ -155,10 +155,12 @@ export function areaNight(isle: Cuttable, heart: HeartId): AreaNight | null {
  * The night on an area, cut now. It is cut as a park past its bell is, so that the cut supplies nothing: the old rules
  * it places a missing station by do not know what else stands on the ground, and stood one inside the lodge.
  */
-export function cutArea(isle: Cuttable, heart: HeartId): (Cut & { readonly park: FbPark & { readonly asLeft: AreaDay } }) | null {
+export function cutArea(isle: Cuttable, heart: HeartId, shut = false): (Cut & { readonly park: FbPark & { readonly asLeft: AreaDay } }) | null {
   const night = areaNight(isle, heart)
   if (!night) return null
-  const cut = cutAt({ version: 1, act: 'ipo', seed: isle.seed as Seed, park: night.state, risk: newRisk() } as unknown as GameState)
+  // `shut`: with the power on, so that its ranges' fences stand (R444, a visit on a calm night).
+  const park = shut ? { ...night.state, ...(night.state.grounds ? { grounds: night.state.grounds.map((g) => ({ ...g, out: false })) } : {}) } : night.state
+  const cut = cutAt({ version: 1, act: 'ipo', seed: isle.seed as Seed, park, risk: newRisk() } as unknown as GameState)
   const area = areaOf(isle, heart)!, level = { ...cut.act.level, packs: ownPacks(isle, area, cut.act.level.packs) }
   return { ...cut, park: { ...night.park, asLeft: { seed: isle.seed, area, breeds: isle.bred.breeds } }, act: { ...cut.act, level, breach: startBreach(cut.act.park, cut.act.risk, level) } }
 }

@@ -17,6 +17,7 @@ import { faced } from '../../core/breach/nightFace.ts'
 import { postsOf } from '../../core/breach/posts.ts'
 import { breachScenery } from '../../core/view/firstPersonView.ts'
 import { screenOf, viewOf } from '../../core/view/screen.ts'
+import { visitScenery } from '../../core/visit/notHere.ts'
 import { helpLine } from '../../core/view/help.ts'
 import { soundsFor } from '../../core/view/sounds.ts'
 import type { Stage } from '../../gfx/stage.ts'
@@ -134,7 +135,8 @@ function sceneryOf(game: GameState): SceneryView {
   if (game.act !== 'breach') throw new Error(`no first-person scenery for the ${game.act} act`)
   // The posts the hunters keep off are read from the scenery once a night: here, not in the tick that first asks (posts.ts).
   postsOf(game)
-  return { ...breachScenery(game.level, game.park, game.risk), ...(faced(game.breach) ? { horror: true as const } : {}), ...(game.journey === undefined ? {} : { isle: { ...isleSheetOf(game.journey), ...(game.level.isleAsLeft === undefined ? {} : { asLeft: game.level.isleAsLeft }) } }) }
+  const stands = breachScenery(game.level, game.park, game.risk)
+  return { ...(game.visit === undefined ? stands : visitScenery(game.visit, stands)),...(faced(game.breach) ? { horror: true as const } : {}), ...(game.journey === undefined ? {} : { isle: { ...isleSheetOf(game.journey), ...(game.level.isleAsLeft === undefined ? {} : { asLeft: game.level.isleAsLeft }) } }) }
 }
 
 const ACT_TITLES: Readonly<Record<GameState['act'], string>> = {
