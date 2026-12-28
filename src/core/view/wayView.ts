@@ -23,6 +23,7 @@ import type { Vec2 } from '../geom/vec2.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cellX, cellY } from '../ids.ts'
 import { armedAt } from '../breach/opening.ts'
+import { sinceOver } from '../breach/outThere.ts'
 import { guardPostTimes } from '../breach/ownHands.ts'
 import { mapRaisedFor, paperGoingDown } from './opening.ts'
 import { OPENING } from '../data/opening.ts'
@@ -132,7 +133,7 @@ const xz = (p: { readonly x: number; readonly z: number }) => ({ x: p.x, z: p.z 
 export function checkpointSceneOf(act: BreachAct): WayView['scene'] {
   const o = act.breach.opening
   if (act.level.way === undefined || o === null || o.beat !== 'map') return null
-  const seconds = OPENING.viewTurnSeconds + o.beatSeconds - armedAt()
+  const seconds = o.out !== undefined ? sinceOver(o.out) : OPENING.viewTurnSeconds + o.beatSeconds - armedAt()
   if (seconds < 0) return null
   const { seconds: of, pistolAt, mapAt, loads } = guardPostTimes(act.breach)
   return { seconds: Math.min(seconds, of), of, pistolAt, mapAt, ...(loads === 0 ? {} : { loads }) }

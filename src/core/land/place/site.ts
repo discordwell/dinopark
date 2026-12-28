@@ -9,7 +9,7 @@ import type { LandSide } from '../../../contract/land.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { FenceTier, ParkState } from '../../../contract/park.ts'
 import { buildingDoor, gateInside, viewBenchSpot } from '../../../level/geometry.ts'
-import { biteGround } from '../../breach/biteStage.ts'
+import { openingGround } from '../../breach/outPlace.ts'
 import { penSquare } from '../../breach/roomPlace.ts'
 import { openingPoint } from '../../geom/planPoint.ts'
 import { ownInPen, ownSpots } from '../../breach/ownScenery.ts'
@@ -204,7 +204,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     { at: openingPoint(level, { u: 0, v: -17 }), radius: 6 },
     { at: openingPoint(level, { u: 0, v: 6 }), radius: 7 },
     // And where the opening's bite is played before it: a thicket, a stack of crates or rocks stood in the middle of it on 8 islands of 24 (446).
-    ...biteGround(level),
+    ...openingGround(level),
     { at: centre(level.strongpoint), radius: 13 },
     { at: centre(level.strongpointStep), radius: 11 },
     ...level.relays.flatMap((r) => (r.zone === undefined ? [{ at: r.box, radius: 4.5 }] : [])),

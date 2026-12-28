@@ -60,7 +60,7 @@ export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly buil
 /** How an area is laid on the journey, by how many he saw to before it. */
 export function layingOf(isle: Pick<Cuttable, 'areas' | 'seed' | 'bred' | 'day'>, j: Journey): Laying {
   const nth = j.seen.length - 1, area = j.seen.at(-1)!, hall = kindOf(area), silence = silenceOf(nth, j.areas.length), his = j.leg.kind === 'area' ? hisOn(isle, j, j.leg) : undefined
-  return { halls: 1, area, hall, ...(his === undefined ? {} : { his }), finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, area, nth), ...(silence === undefined ? {} : { silence }), ...(nth === 0 ? { chair: true as const } : {}), ...(WAY_OF[hall] === 'cable' ? { lift: liftLook(isle, area) } : {}) }
+  return { halls: 1, area, hall, ...(his === undefined ? {} : { his }), finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, area, nth), ...(silence === undefined ? {} : { silence }), ...(nth === 0 ? { chair: true as const, ...(j.opens === undefined ? {} : { opens: j.opens }) } : {}), ...(WAY_OF[hall] === 'cable' ? { lift: liftLook(isle, area) } : {}) }
 }
 /**
  * R402: what the high land's cable wears: the cabins and inks of the best line he hung, on the high land itself before any other area; and on its cabin's front the head of the animal he chose for that line, which is the first
@@ -76,7 +76,7 @@ function liftLook(isle: Pick<Cuttable, 'areas' | 'bred'>, at: HeartId): LiftLook
 
 /** The journey with what the night knows of the opening's animal, which has the last road (R335), as soon as the leg it is on has one. */
 function remembering(act: BreachAct): Journey {
-  const { level } = act, met = metOnRoad(level, act.breach), before = act.journey!, was: Journey = met.length === 0 ? before : { ...before, met: [...new Set([...(before.met ?? []), ...met])] }
+  const { level } = act, met = metOnRoad(level, act.breach), { out } = level.opening, before: Journey = out === undefined ? act.journey! : { ...act.journey!, eaten: out.eater.species }, was: Journey =met.length === 0 ? before : { ...before, met: [...new Set([...(before.met ?? []), ...met])] }
   // R418: the car of this road is one of the night's once its motor has run, and one has died under his hand.
   const { jeeps } = act.breach, drove = jeeps?.some((n) => n.road !== undefined) === true ? 1 : 0, died = jeeps?.some((n) => n.dead === undefined ? n.flat !== undefined || n.has === true : n.has === true) === true
   const had: Journey = drove === 0 && !died ? was : { ...was, cars: { drove: (was.cars?.drove ?? 0) + drove, ...(died || was.cars?.died === true ? { died: true as const } : {}) } }
