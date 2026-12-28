@@ -69,8 +69,8 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `step.bump.gate` | A held pen's gate: shut, no way through | blocked (penGate, walking) | at your feet | 4 | 1.03 | -13.2 | -30.3 | -26.0 | -23.8 | -25.2 | 1000 | 383 | 35 | `step.bump.metal` 3.7 + 3.9 | [png](night/step.bump.gate.png) |
 | `step.bump.water` | Water: no way on here | blocked (water, walking) | at your feet | 4 | 1.16 | -16.6 | -33.8 | -27.2 | -25.2 | -25.3 | 2000 | 1597 | 155 | `bottle.taken` 4.1 + 8.9 | [png](night/step.bump.water.png) |
 | `step.bump.fence` | A wire fence: a pen's or a ground's; along it to a gate | blocked (penFence, groundFence, groundGate, openGate, walking) | at your feet | 4 | 0.80 | -10.6 | -30.2 | -25.0 | -22.3 | -22.9 | 2000 | 1760 | 35 | `train.ready` 4.5 + 4.5 | [png](night/step.bump.fence.png) |
-| `step.bump.wall` | A wall: a building, a station, a booth, a kiosk, a moat pen's | blocked (building, station, penWall, booth, relayCase, stall, walking) | at your feet | 4 | 1.21 | -14.8 | -26.8 | -23.3 | -21.7 | -36.6 | 125 | 114 | 25 | `hatch.handle:0` 1.4 + 6.6 | [png](night/step.bump.wall.png) |
-| `step.bump.post` | A post, a trunk or a sign in the way | blocked (post, trunk, signpost, sign, platform, walking) | at your feet | 4 | 1.04 | -14.4 | -28.5 | -23.9 | -23.0 | -23.0 | 500 | 445 | 25 | `behind.drop` 5.5 + 6.1 | [png](night/step.bump.post.png) |
+| `step.bump.wall` | A wall: a building, a station, a booth, a kiosk, a moat pen's | blocked (building, station, penWall, booth, relayCase, stall, walking) | at your feet | 4 | 1.21 | -14.8 | -26.8 | -23.3 | -21.7 | -36.6 | 125 | 114 | 25 | `lift.lands` 2.0 + 7.0 | [png](night/step.bump.wall.png) |
+| `step.bump.post` | A post, a trunk or a sign in the way | blocked (post, trunk, signpost, sign, platform, walking) | at your feet | 4 | 1.04 | -14.4 | -28.5 | -23.9 | -23.0 | -23.0 | 500 | 445 | 25 | `hatch.handle:0` 5.4 + 5.2 | [png](night/step.bump.post.png) |
 | `step.bump.metal` | A wreck, a jeep or a crate in the way | blocked (wreck, cover, walking) | at your feet | 4 | 1.14 | -14.0 | -31.7 | -27.9 | -25.3 | -27.3 | 125 | 259 | 35 | `step.bump.gate` 3.7 + 3.9 | [png](night/step.bump.metal.png) |
 | `step.bump.glass` | Glass: a tunnel you see through | blocked (glass, walking) | at your feet | 4 | 0.91 | -17.7 | -33.9 | -26.4 | -24.4 | -25.3 | 4000 | 2694 | 30 | `way.straw` 8.7 + 4.8 | [png](night/step.bump.glass.png) |
 | `step.bump.rail` | The park's edge: its rail | blocked (siteEdge, walking) | at your feet | 4 | 1.43 | -19.2 | -29.5 | -24.4 | -22.3 | -22.4 | 1000 | 881 | 30 | `cable.creak` 3.7 + 7.6 | [png](night/step.bump.rail.png) |
@@ -87,7 +87,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `player.mend.station` | Safe here, and whole again | mended (station) | you, in a lit station | 3 | 1.69 | -9.1 | -28.1 | -25.1 | -22.4 | -25.2 | 125 | 229 | 626 | `animal.stumble:velociraptor` 4.0 + 3.7 | [png](night/player.mend.station.png) |
 | `player.mend.quiet` | You have your breath back | mended (quiet), and a man's scene ending | you, after 60 s with nothing landing | 3 | 1.48 | -13.4 | -31.3 | -27.5 | -25.3 | -26.2 | 1000 | 510 | 110 | `jeep.wipes` 4.5 + 4.3 | [png](night/player.mend.quiet.png) |
 | `member.rifle` | One of yours fired, there | guardSaves (his first shot, from shotFrom) | a shot wakes a pack 48 m off (TRUCE.noise.shot; 05: 48 m) | 1 | 1.15 | -0.5 | -23.8 | -19.1 | -15.1 | -17.9 | 125 | 386 | 0 | `animal.shoulders` 5.7 + 2.8 | [png](night/member.rifle.png) |
-| `member.boot` | Someone running in | guardSaves (his run) | beside you | 3 | 1.13 | -8.2 | -27.5 | -26.2 | -21.8 | -36.6 | 125 | 110 | 5 | `hatch.handle:0` 1.7 + 3.7 | [png](night/member.boot.png) |
+| `member.boot` | Someone running in | guardSaves (his run) | beside you | 3 | 1.13 | -8.2 | -27.5 | -26.2 | -21.8 | -36.6 | 125 | 110 | 5 | `cable.clunk` 2.6 + 2.9 | [png](night/member.boot.png) |
 | `animal.turn:velociraptor` | It turned off you, onto him | guardSaves (it turns) | at you | 2 | 1.20 | -2.0 | -25.0 | -20.8 | -18.3 | -18.8 | 1000 | 669 | 5 | `animal.hurt:velociraptor` 3.2 + 5.3 | [png](night/animal.turn_velociraptor.png) |
 | `animal.fall:triceratops` | It is down | guardSaves (a large animal, at both down) | beside you | 2 | 2.54 | -1.7 | -22.3 | -20.4 | -15.6 | -17.6 | 250 | 178 | 321 | `behind.bears` 3.3 + 3.5 | [png](night/animal.fall_triceratops.png) |
 | `animal.rise:triceratops` | It is getting up | the scene: a stunned animal, its last GUARD_SCENE.riseSeconds | where it lies | 1 | 4.95 | -0.5 | -16.9 | -15.2 | -10.2 | -12.2 | 250 | 180 | 1102 | `stun:triceratops@25m` 0.9 + 7.8 | [png](night/animal.rise_triceratops.png) |
@@ -96,7 +96,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `contain.failed` | The contain has failed | containFailed | you | 2 | 3.02 | -11.7 | -26.2 | -23.4 | -20.3 | -20.4 | 250 | 362 | 296 | `gate.leans` 2.4 + 4.4 | [png](night/contain.failed.png) |
 | `sting.ending` | It is over | ended | you | 3 | 2.72 | -12.7 | -27.6 | -23.2 | -20.0 | -20.4 | 250 | 293 | 291 | `field.doves` 2.9 + 4.1 | [png](night/sting.ending.png) |
 | `gate.clack` | A gate, through it | keeperGate | at your hand | 4 | 1.32 | -12.4 | -34.2 | -28.1 | -26.1 | -29.0 | 63 | 289 | 241 | `gate.claws` 2.1 + 8.8 | [png](night/gate.clack.png) |
-| `hatch.handle:0` | The handle comes up out of its lid | wheel (one grain; the engine lets one in each ROOM_SOUND.handle.everySeconds) | at your hand | 4 | 1.25 | -4.3 | -20.6 | -18.1 | -14.8 | -29.0 | 125 | 99 | 10 | `lift.lands` 1.9 + 3.4 | [png](night/hatch.handle_0.png) |
+| `hatch.handle:0` | The handle comes up out of its lid | wheel (one grain; the engine lets one in each ROOM_SOUND.handle.everySeconds) | at your hand | 4 | 1.25 | -10.1 | -27.7 | -24.9 | -21.7 | -29.8 | 125 | 116 | 15 | `lift.lands` 3.1 + 2.8 | [png](night/hatch.handle_0.png) |
 | `hatch.handle:1` | It is nearly round | wheel, share 1 | at your hand | 4 | 1.04 | -12.3 | -32.2 | -28.8 | -25.4 | -25.5 | 500 | 654 | 20 | `still.stops` 2.4 + 2.9 | [png](night/hatch.handle_1.png) |
 | `door.plate` | The door takes your hand | doorPlate | at your hand | 4 | 1.22 | -11.0 | -27.2 | -24.6 | -20.8 | -26.5 | 125 | 191 | 5 | `animal.shoulders` 3.1 + 2.7 | [png](night/door.plate.png) |
 | `hatch.ratchet` | The staff door is dogged home | opening (its wheel), a sling wound down (unaskedView.ts) | at your hand | 4 | 0.91 | -14.7 | -35.1 | -28.8 | -25.9 | -26.1 | 2000 | 1799 | 0 | `animal.step:scatter` 6.2 + 3.8 | [png](night/hatch.ratchet.png) |
@@ -105,7 +105,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `ladder.climb` | Climbing | hatchDown, hatchUp (after the lid, ROOM_SOUND.open.clangAt) | you | 5 | 2.60 | -12.8 | -34.2 | -30.9 | -28.1 | -28.2 | 500 | 700 | 431 | `member.die` 3.4 + 11.6 | [png](night/ladder.climb.png) |
 | `room.hum` | Inside, with power | the scene: below.inRoom (held; this row is six seconds of it) | the room | 5 | 6.55 | -16.9 | -23.5 | -23.0 | -22.4 | -33.2 | 63 | 80 | 621 | `hall.warm` 2.8 + 0.5 | [png](night/room.hum.png) |
 | `jeep.bell` | A jeep stands there with its door open and its key in it | every 2.6 s within 55 m of one nobody has started | 55 m | 3 | 1.65 | -12.6 | -26.7 | -22.3 | -20.4 | -20.4 | 1000 | 1172 | 0 | `still.telescope` 1.2 + 5.0 | [png](night/jeep.bell.png) |
-| `jeep.door` | In, or out | jeep in, out | at your side | 4 | 1.13 | -6.4 | -26.0 | -23.6 | -20.0 | -25.2 | 125 | 168 | 55 | `lift.lets` 3.2 + 5.2 | [png](night/jeep.door.png) |
+| `jeep.door` | In, or out | jeep in, out | at your side | 4 | 1.13 | -6.4 | -26.0 | -23.6 | -20.0 | -25.2 | 125 | 168 | 55 | `hatch.handle:0` 3.5 + 4.1 | [png](night/jeep.door.png) |
 | `jeep.fits` | What it wanted is in it | jeep fits | at your hands | 3 | 2.00 | -3.1 | -23.4 | -20.1 | -15.5 | -16.9 | 250 | 245 | 827 | `animal.charge:triceratops` 2.8 + 7.0 | [png](night/jeep.fits.png) |
 | `gate.under` | He is in the gate: steel under him, a roof of it over him | gateUnder, once as he goes out | at you | 3 | 1.73 | -5.5 | -18.0 | -16.6 | -14.2 | -20.9 | 63 | 108 | 15 | `gate.claws` 2.5 + 6.1 | [png](night/gate.under.png) |
 | `town.shutter` | There are people down there | townWindow, the first five | the town past its gate | 3 | 1.90 | -7.5 | -24.6 | -20.2 | -16.8 | -19.7 | 250 | 223 | 541 | `hall.damper` 2.4 + 6.6 | [png](night/town.shutter.png) |
@@ -417,17 +417,14 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 - `train.bar` and `animal.overhead:velociraptor`: colour 2.4 dB, shape 2.8 dB apart
 - `crank.torn` and `cable.clunk`: colour 3.6 dB, shape 1.6 dB apart
 - `hatch.handle:1` and `still.stops`: colour 2.4 dB, shape 2.9 dB apart
-- `hatch.handle:0` and `lift.lands`: colour 1.9 dB, shape 3.4 dB apart
 - `animal.roar:tyrannosaurus` and `lift.hangs`: colour 2.8 dB, shape 2.5 dB apart
 - `find.dies` and `still.again`: colour 2.1 dB, shape 3.2 dB apart
 - `animal.growl:velociraptor@9m-behind` and `breath.spent+growl`: colour 0.4 dB, shape 4.9 dB apart
-- `member.boot` and `hatch.handle:0`: colour 1.7 dB, shape 3.7 dB apart
 - `lid.touches` and `bottle.butts`: colour 3.5 dB, shape 1.8 dB apart
 - `pack.flee` and `bottle.taken`: colour 0.9 dB, shape 4.5 dB apart
 - `jeep.idles` and `cable.starts`: colour 0.5 dB, shape 4.9 dB apart
 - `fountain.falls` and `train.rush`: colour 3.7 dB, shape 1.7 dB apart
 - `cable.starts` and `lift.hangs`: colour 1.3 dB, shape 4.1 dB apart
-- `hatch.handle:0` and `lift.knock`: colour 1.1 dB, shape 4.4 dB apart
 - `member.boot` and `cable.clunk`: colour 2.6 dB, shape 2.9 dB apart
 - `jeep.idles` and `jeep.rolls`: colour 1.9 dB, shape 3.6 dB apart
 - `hall.warm` and `hall.hoist`: colour 3.9 dB, shape 1.7 dB apart
@@ -443,19 +440,18 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 - `animal.roar:tyrannosaurus` and `mast.dies`: colour 3.1 dB, shape 2.8 dB apart
 - `room.hum` and `wire.hum`: colour 2.3 dB, shape 3.6 dB apart
 - `member.step` and `jeep.horn`: colour 2.6 dB, shape 3.4 dB apart
+- `hatch.handle:0` and `lift.lands`: colour 3.1 dB, shape 2.8 dB apart
 - `cable.clunk` and `animal.overhead:velociraptor`: colour 3.5 dB, shape 2.5 dB apart
 - `jeep.catches` and `cable.starts`: colour 2.6 dB, shape 3.4 dB apart
 - `jeep.rolls` and `jeep.drives`: colour 2.3 dB, shape 3.8 dB apart
 - `hall.hoist` and `wire.hum`: colour 2.9 dB, shape 3.2 dB apart
 - `wire.gives` and `jeep.horn`: colour 2.9 dB, shape 3.2 dB apart
-- `hatch.handle:0` and `way.paces`: colour 2.6 dB, shape 3.5 dB apart
 - `member.boot` and `crank.torn`: colour 3.4 dB, shape 2.8 dB apart
 - `member.boot` and `lift.lands`: colour 2.2 dB, shape 4.1 dB apart
 - `way.gust` and `train.down`: colour 1.7 dB, shape 4.5 dB apart
 - `find.flare` and `wire.spits`: colour 3.8 dB, shape 2.5 dB apart
 - `relay.already` and `gate.hit`: colour 3.2 dB, shape 3.1 dB apart
 - `rifle.shot` and `trolley.strikes`: colour 3.0 dB, shape 3.3 dB apart
-- `hatch.handle:0` and `cable.clunk`: colour 2.6 dB, shape 3.7 dB apart
 - `mast.dies` and `cable.stops`: colour 1.5 dB, shape 4.9 dB apart
 - `jeep.coughs` and `jeep.struck`: colour 2.4 dB, shape 4.0 dB apart
 - `bottle.butts` and `lift.lets`: colour 3.7 dB, shape 2.7 dB apart
@@ -479,9 +475,11 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 - `member.boot` and `way.paces`: colour 3.1 dB, shape 3.7 dB apart
 - `animal.fall:triceratops` and `behind.bears`: colour 3.3 dB, shape 3.5 dB apart
 - `animal.growl:velociraptor@9m-behind-left` and `animal.growl:velociraptor@9m-ahead-left`: colour 2.8 dB, shape 3.9 dB apart
+- `hatch.handle:0` and `lift.knock`: colour 2.9 dB, shape 3.9 dB apart
 - `field.umbrella` and `field.whirls`: colour 2.0 dB, shape 4.7 dB apart
 - `member.boot` and `lift.lets`: colour 3.9 dB, shape 2.9 dB apart
 - `bottle.butts` and `train.still`: colour 3.3 dB, shape 3.5 dB apart
+- `hatch.handle:0` and `cable.clunk`: colour 2.9 dB, shape 3.9 dB apart
 - `contain.failed` and `gate.leans`: colour 2.4 dB, shape 4.4 dB apart
 - `animal.step:triceratops` and `jeep.struck`: colour 3.0 dB, shape 3.8 dB apart
 - `lift.lands` and `animal.overhead:triceratops`: colour 3.6 dB, shape 3.3 dB apart
@@ -489,6 +487,7 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 - `animal.roar:tyrannosaurus` and `cable.starts`: colour 3.3 dB, shape 3.6 dB apart
 - `member.boot` and `lift.knock`: colour 2.7 dB, shape 4.3 dB apart
 - `wire.feels` and `jeep.bites`: colour 2.2 dB, shape 4.8 dB apart
+- `hatch.handle:0` and `lift.lets`: colour 2.6 dB, shape 4.4 dB apart
 - `lid.touches` and `bottle.down`: colour 3.7 dB, shape 3.3 dB apart
 - `sting.ending` and `field.doves`: colour 2.9 dB, shape 4.1 dB apart
 - `cable.clunk` and `lift.lands`: colour 2.7 dB, shape 4.4 dB apart
@@ -523,9 +522,10 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 - `far.call` and `animal.slur:triceratops`: colour 2.9 dB, shape 4.6 dB apart
 - `trolley.bangs` and `jeep.coughs`: colour 3.2 dB, shape 4.4 dB apart
 - `wire.relay` and `cable.clunk`: colour 3.2 dB, shape 4.4 dB apart
+- `member.boot` and `hatch.handle:0`: colour 3.6 dB, shape 4.0 dB apart
 - `step.bump.gate` and `step.bump.metal`: colour 3.7 dB, shape 3.9 dB apart
-- `hatch.handle:0` and `lift.lets`: colour 3.6 dB, shape 4.0 dB apart
 - `wire.in` and `wire.feels`: colour 3.4 dB, shape 4.2 dB apart
+- `hatch.handle:0` and `jeep.door`: colour 3.5 dB, shape 4.1 dB apart
 - `field.falls` and `trolley.takes`: colour 3.4 dB, shape 4.3 dB apart
 - `job.horn` and `hall.hooks`: colour 3.3 dB, shape 4.3 dB apart
 - `gate.slam` and `gate.hit`: colour 3.0 dB, shape 4.7 dB apart
@@ -652,7 +652,7 @@ A row whose loudest moment is more than 3 LU over a row that deserves more, with
 - `contain.failed` is 8.2 LU over `way.straw` (and 0 more)
 - `sting.ending` is 23.8 LU over `field.skiff` (and 25 more)
 - `gate.clack` is 20.4 LU over `field.balloon` (and 24 more)
-- `hatch.handle:0` is 31.7 LU over `field.balloon` (and 151 more)
+- `hatch.handle:0` is 24.8 LU over `field.balloon` (and 57 more)
 - `hatch.handle:1` is 21.1 LU over `field.balloon` (and 26 more)
 - `door.plate` is 25.7 LU over `field.balloon` (and 69 more)
 - `hatch.ratchet` is 20.6 LU over `field.balloon` (and 24 more)
@@ -704,8 +704,8 @@ A row whose loudest moment is more than 3 LU over a row that deserves more, with
 - `hall.hoist` is 25.3 LU over `field.balloon` (and 67 more)
 - `hall.beam` is 21.6 LU over `field.skiff` (and 16 more)
 - `felt.tread` is 35.6 LU over `field.balloon` (and 282 more)
-- `felt.breath` is 30.4 LU over `field.balloon` (and 205 more)
-- `animal.shoulders` is 32.9 LU over `field.balloon` (and 244 more)
+- `felt.breath` is 30.4 LU over `field.balloon` (and 206 more)
+- `animal.shoulders` is 32.9 LU over `field.balloon` (and 245 more)
 - `hall.bolts` is 36.2 LU over `field.balloon` (and 195 more)
 - `hall.dims` is 30.0 LU over `field.balloon` (and 125 more)
 - `hall.lit` is 26.5 LU over `field.skiff` (and 39 more)
@@ -739,11 +739,11 @@ A row whose loudest moment is more than 3 LU over a row that deserves more, with
 - `wire.stings` is 29.0 LU over `field.balloon` (and 115 more)
 - `wire.spits` is 19.5 LU over `field.skiff` (and 9 more)
 - `wire.slides` is 4.6 LU over `way.straw` (and 0 more)
-- `wire.out` is 31.9 LU over `field.balloon` (and 232 more)
+- `wire.out` is 31.9 LU over `field.balloon` (and 233 more)
 - `wire.relay` is 27.7 LU over `field.balloon` (and 93 more)
 - `wire.slat` is 23.6 LU over `field.balloon` (and 43 more)
-- `mast.barks` is 30.7 LU over `field.balloon` (and 210 more)
-- `mast.dies` is 30.7 LU over `field.balloon` (and 212 more)
+- `mast.barks` is 30.7 LU over `field.balloon` (and 211 more)
+- `mast.dies` is 30.7 LU over `field.balloon` (and 213 more)
 - `hall.hooks` is 3.1 LU over `way.straw` (and 0 more)
 - `hall.wing` is 4.0 LU over `way.straw` (and 0 more)
 - `over.herd` is 31.8 LU over `field.balloon` (and 154 more)
@@ -759,11 +759,11 @@ A row whose loudest moment is more than 3 LU over a row that deserves more, with
 - `way.gust` is 8.4 LU over `way.straw` (and 0 more)
 - `way.scream` is 35.7 LU over `field.balloon` (and 282 more)
 - `way.beats` is 23.4 LU over `field.balloon` (and 41 more)
-- `way.treads` is 34.0 LU over `field.balloon` (and 257 more)
+- `way.treads` is 34.0 LU over `field.balloon` (and 258 more)
 - `way.scurry` is 17.2 LU over `field.skiff` (and 5 more)
 - `way.knock` is 28.5 LU over `field.balloon` (and 108 more)
 - `way.tap` is 19.3 LU over `field.skiff` (and 9 more)
-- `way.steam` is 31.4 LU over `field.balloon` (and 221 more)
+- `way.steam` is 31.4 LU over `field.balloon` (and 222 more)
 - `way.speaker` is 30.0 LU over `field.balloon` (and 125 more)
 - `dinner.squeaks` is 12.8 LU over `field.skiff` (and 3 more)
 - `dinner.eats` is 25.6 LU over `field.balloon` (and 111 more)
@@ -780,9 +780,9 @@ A row whose loudest moment is more than 3 LU over a row that deserves more, with
 - `jeep.starter` is 21.3 LU over `field.skiff` (and 13 more)
 - `jeep.coughs` is 25.4 LU over `field.skiff` (and 34 more)
 - `jeep.catches` is 17.5 LU over `way.straw` (and 13 more)
-- `jeep.idles` is 28.0 LU over `field.balloon` (and 160 more)
-- `jeep.rolls` is 30.5 LU over `field.balloon` (and 207 more)
-- `jeep.drives` is 32.8 LU over `field.balloon` (and 244 more)
+- `jeep.idles` is 28.0 LU over `field.balloon` (and 161 more)
+- `jeep.rolls` is 30.5 LU over `field.balloon` (and 208 more)
+- `jeep.drives` is 32.8 LU over `field.balloon` (and 245 more)
 - `jeep.bites` is 25.5 LU over `field.skiff` (and 34 more)
 - `jeep.wipes` is 18.2 LU over `field.balloon` (and 20 more)
 - `jeep.verge` is 26.6 LU over `field.skiff` (and 40 more)
