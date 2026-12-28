@@ -89,6 +89,8 @@ describe('R231: rounds', () => {
   it('a pair left alone comes round to the same places, and stands at each', () => {
     let act = night('compact')
     const round = act.level.prowl!.rounds.find((r) => r.habit === 'rounds' && r.pen === undefined && r.metres < 130)!
+    // Nobody else is about: he sits by the guard post for four minutes, and another pair found him there and the night began again (2026-12-28).
+    act = { ...act, breach: { ...act.breach, actors: act.breach.actors.map((a) => (a.pack === null || a.pack === round.pack ? a : { ...a, mode: 'dead' as const })) } }
     const stood: number[] = []
     for (let i = 0; i < 260 * TICK_HZ; i++) {
       const was = mindOf(act, round.pack).stands?.place

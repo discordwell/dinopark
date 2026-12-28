@@ -1,16 +1,27 @@
-/**
- * Unit `park-screens`. The advisor on screen (R36): Astra's portrait, whose face follows the line, and one line beside
- * it, always in the same place at the bottom of the window. It says the round's one instruction
- * (the view's `advice`) and, for a few seconds at a time, its reactions to what the player just did.
- */
+/** What the zoo's screen asks of whoever speaks for the assistant: the one thing to do next, and what he answers. The bar's news does it (bar/bar.ts). */
 import type { AdvisorLine } from '../../contract/view.ts'
-import { advisor } from '../../assets/looks/brochure/ui/advisor.ts'
-import { FB_VIEW } from '../../core/data/fbLook.ts'
-import { esc } from './panels.ts'
-import { createSpeaker } from './speaksBeside.ts'
 
-/** The advisor's four faces, Astra's (src/assets/looks/brochure/ui/README.md): neutral with instructions, the others with reactions. */
-export type Face = keyof typeof advisor
+export interface Advisor {
+  /**
+   * The round's instruction: shown whenever no reaction is; with `act`, a click on it does that. `pic` is
+   * markup drawn before the words (a gate sign's pennant, so the line and the sign are seen to be one). With `close`, a
+   * click on it calls that, and it carries a cross that says so; with `go`, a click goes to where it is done.
+   */
+  instruct(line: AdvisorLine & { readonly pic?: string; readonly close?: () => void; readonly go?: (() => void) | null }, act?: () => void): void
+  /** A reaction shown for `seconds`, after `delay` seconds of silence (a beat). A later reaction replaces it. */
+  react(text: string, seconds: number, delay?: number): void
+  /** A reaction is up, or its beat before it: the instruction is not seen. */
+  reacting(): boolean
+  /** Its words, or null. */
+  reaction(): string | null
+  /** Puts the reaction away, so the instruction (or silence) shows at once. */
+  hush(): void
+  /** While something is in the player's hand what the line covers is still the ground: clicks go through it, and where the pointer or one of `works` (the page) is under it, it is seen through. `own`: the line is about what is in hand. */
+  through(yes: boolean, works?: readonly { readonly x: number; readonly y: number }[], own?: boolean): void
+  /** Moves the reactions' clocks on. */
+  frame(seconds: number): void
+  dispose(): void
+}
 
 export const ADVISOR_CSS = `
 .dp-advisor{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);display:flex;align-items:flex-end;gap:8px;pointer-events:auto;max-width:min(620px,calc(100% - 24px));z-index:4}
@@ -46,138 +57,3 @@ export const ADVISOR_CSS = `
   .dp-advisor .say.long{font-size:12.5px}
 }
 `
-
-/** A line of more letters than this is a long one; seconds it stands whole after it can have been read; and pixels round his words that still count as under them. */
-const LONG = 90, READ_ON = 6, NEAR = 26
-
-/** Whether a line is only one row of itself: a long one, once it has been up to be read, or while something else is being built. */
-export const isFolded = (line: string, stood: number, builds: boolean): boolean => line.length > LONG && (builds || stood > line.length / FB_VIEW.readCharsPerSecond + READ_ON)
-
-export interface Advisor {
-  /**
-   * The round's instruction: shown whenever no reaction is; with `act`, a click on it does that. `pic` is
-   * markup drawn before the words (a gate sign's pennant, so the line and the sign are seen to be one). With `close`, a
-   * click on it calls that, and it carries a cross that says so; with `go`, a click goes to where it is done.
-   */
-  instruct(line: AdvisorLine & { readonly pic?: string; readonly close?: () => void; readonly go?: (() => void) | null }, act?: () => void): void
-  /** A reaction shown for `seconds`, after `delay` seconds of silence (a beat), with `face`. A later reaction replaces it. */
-  react(text: string, seconds: number, delay?: number, face?: Face): void
-  /** A reaction is up, or its beat before it: the instruction is not seen. */
-  reacting(): boolean
-  /** Its words, or null. */
-  reaction(): string | null
-  /** Puts the reaction away, so the instruction (or silence) shows at once. */
-  hush(): void
-  /** While something is in the player's hand what the line covers is still the ground: clicks go through it, and where the pointer or one of `works` (the page) is under it, it is seen through. `own`: the line is about what is in hand. */
-  through(yes: boolean, works?: readonly { readonly x: number; readonly y: number }[], own?: boolean): void
-  /** Moves the reactions' clocks on. */
-  frame(seconds: number): void
-  dispose(): void
-}
-
-export function createAdvisor(overlay: HTMLElement): Advisor {
-  const el = document.createElement('div')
-  el.className = 'dp-advisor'
-  el.setAttribute('role', 'status')
-  el.innerHTML = `<div class="face" title="Your advisor from the lab">${advisor.neutral}</div><div class="say"></div>`
-  overlay.append(el)
-  const speaker = createSpeaker(el, overlay)
-  const say = el.querySelector('.say') as HTMLDivElement
-  const faceEl = el.querySelector('.face') as HTMLDivElement
-  let face: Face = 'neutral'
-  let instruction = ''
-  let pic = ''
-  let reaction: { text: string; from: number; until: number; face: Face } | null = null
-  let time = 0
-  let shown: string | null = null
-
-  /** Seconds the instruction has been up to be read, and whether it is only one row of it now. */
-  let stood = 0
-  /** Something is in his hand: a long line that is not about it is one row at once (day-6, D279). */
-  let builds = false
-  const folds = (): boolean => isFolded(instruction, stood, builds)
-  const pointer = { x: -1, y: -1 }
-  const onPointer = (e: PointerEvent): void => { pointer.x = e.clientX; pointer.y = e.clientY }
-  window.addEventListener('pointermove', onPointer, { capture: true })
-  /** What a click on the instruction does, when it is also a button. */
-  let action: (() => void) | null = null
-  let close: (() => void) | null = null
-  let go: (() => void) | null = null
-  // A click on the line puts a reaction away, so the instruction comes back at once; a click on an instruction with an action does it.
-  say.addEventListener('click', () => {
-    if (reaction && time >= reaction.from) reaction = null
-    else if (folds()) stood = 0
-    else if (action) action()
-    else if (close) close()
-    else go?.()
-  })
-
-  const show = () => {
-    const live = reaction && time < reaction.until ? reaction : null
-    if (reaction && !live) reaction = null
-    // During a beat the advisor says nothing.
-    const silent = live !== null && time < live.from
-    const text = silent ? '' : live ? live.text : instruction
-    const picNow = silent || live ? '' : pic, fold = live === null && folds()
-    const key = `${silent}:${live !== null}:${fold}:${text}:${picNow}`
-    // The face follows the line, and goes back to neutral when the reaction ends.
-    const nextFace = live && !silent ? live.face : 'neutral'
-    if (nextFace !== face) {
-      face = nextFace
-      faceEl.innerHTML = advisor[face]
-    }
-    if (key === shown) return
-    shown = key
-    say.innerHTML = (picNow ? `<span class="pic" aria-hidden="true">${picNow}</span>` : '') + esc(text)
-    say.hidden = text === ''
-    // With nothing to say he is not there: over the lab his face alone stood in the way.
-    el.style.visibility = text === '' && !silent ? 'hidden' : ''
-    say.classList.toggle('react', live !== null)
-    say.classList.toggle('long', text.length > LONG)
-    say.classList.toggle('fold', fold)
-    say.title = fold ? text : ''
-    say.classList.toggle('act', live === null && action !== null)
-    say.classList.toggle('closes', live === null && close !== null)
-    say.classList.toggle('goes', live === null && close === null && action === null && go !== null)
-  }
-
-  return {
-    instruct(line, act) {
-      if (line.text !== instruction) stood = 0
-      instruction = line.text
-      pic = line.pic ?? ''
-      if ((act ?? null) !== action || !line.go !== !go) shown = null
-      action = act ?? null
-      close = line.close ?? null
-      go = line.go ?? null
-      show()
-    },
-    react(text, seconds, delay = 0, withFace = 'neutral') {
-      reaction = { text, from: time + delay, until: time + delay + seconds, face: withFace }
-      show()
-    },
-    reacting: () => reaction !== null && time < reaction.until,
-    reaction: () => (reaction !== null && time < reaction.until ? reaction.text : null),
-    hush() {
-      reaction = null
-      show()
-    },
-    through(yes, works = [], own = false) {
-      builds = yes && !own
-      el.classList.toggle('through', yes)
-      const box = yes && el.style.visibility === '' ? el.getBoundingClientRect() : null
-      el.classList.toggle('faint', box !== null && [pointer, ...works].some((p) => p.x > box.left - NEAR && p.x < box.right + NEAR && p.y > box.top - NEAR && p.y < box.bottom + NEAR))
-    },
-    frame(seconds) {
-      time += seconds
-      if (!(reaction && time < reaction.until)) stood += seconds
-      show()
-      // The animal's own card goes above him where it can (animalCard.ts); beside one that has to stay he goes himself.
-      if (el.style.visibility === '') speaker(`${say.textContent ?? ''}${say.classList.contains('fold') ? '…' : ''}`)
-    },
-    dispose() {
-      window.removeEventListener('pointermove', onPointer, { capture: true })
-      el.remove()
-    },
-  }
-}

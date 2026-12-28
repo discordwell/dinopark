@@ -3,6 +3,8 @@
  * on it, each a click that changes the poster at once, and what it comes to. It draws core's view and decides nothing.
  */
 import { px, words } from '../front/words.ts'
+import { pageHigh } from '../bar/style.ts'
+import { pageFrame } from '../bar/window.ts'
 import { LAST_DAY } from '../../core/data/running.ts'
 import type { LastDayAsked } from '../../core/running/lastDay.ts'
 import { LAST_DAY_WORDS as T, lastDayPicks, type LastDayView } from '../../core/view/lastDayView.ts'
@@ -16,7 +18,7 @@ import { createTwice } from './twice.ts'
 const CSS = `
 .run-last{left:50%;transform:translateX(-50%);width:min(724px,calc(100vw - 24px));box-sizing:border-box;padding:10px 12px 12px;z-index:4}
 .run-last[hidden]{display:none!important}
-.run-last .head{display:flex;align-items:center;gap:8px;font:700 17px Georgia,serif;margin-bottom:8px}
+.run-last .head{display:flex;align-items:center;gap:8px;font:700 17px var(--b-type);margin-bottom:8px}
 .run-last .head span{flex:1}
 .run-last .head button{padding:0 8px;height:26px}
 .run-last .two{display:grid;grid-template-columns:300px 1fr;gap:14px}
@@ -34,18 +36,18 @@ const CSS = `
 .run-last .poster .row .up{padding:2px 0}
 .run-last .poster .none{font:italic 600 14px/1.3 Georgia,serif;padding:20px 6px}
 .run-last .poster em{margin-top:auto;font:600 12px/1.35 system-ui,sans-serif;color:#f3dbe2}
-.run-last h4{margin:0 0 4px;font:700 13px system-ui,sans-serif}
-.run-last h4 small{font-weight:600;color:#45616a;margin-left:6px}
+.run-last h4{margin:0 0 4px;font:700 13px var(--b-type)}
+.run-last h4 small{font-weight:600;color:var(--b-dim);margin-left:6px}
 .run-last .pick{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;max-height:128px;overflow:auto}
 .run-last .pick button{padding:3px 8px;min-height:27px;font-size:13px}
 .run-last .pick button.on{background:var(--gold);border-color:var(--ink)}
-.run-last .pick button small{display:block;font-size:11px;font-weight:600;color:#45616a}
+.run-last .pick button small{display:block;font-size:11px;font-weight:600;color:var(--b-dim)}
 .run-last .pick button.on small{color:#123849}
 .run-last .pick label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
-.run-last .pick select{font:600 13px system-ui,sans-serif;color:#123849;background:#fffaea;border:2px solid #123849;border-radius:7px;padding:3px 5px}
-.run-last .say{font-size:12px;line-height:1.3;color:#45616a;margin:-3px 0 8px}
+.run-last .pick select{font:600 13px var(--b-type);color:#123849;background:var(--b-paper);border:2px solid #123849;border-radius:7px;padding:3px 5px}
+.run-last .say{font-size:12px;line-height:1.3;color:var(--b-dim);margin:-3px 0 8px}
 .run-last .go{width:100%;min-height:38px;font-size:15px;background:var(--gold);border-color:var(--ink)}
-.run-last .unhung{margin:0 0 7px;padding:6px 9px;border:2px solid #c0341f;border-radius:7px;background:#ffe9df;color:#8d1f10;font:700 13px/1.3 system-ui,sans-serif}
+.run-last .unhung{margin:0 0 7px;padding:6px 9px;border:2px solid #c0341f;border-radius:7px;background:#ffe9df;color:#8d1f10;font:700 13px/1.3 var(--b-type)}
 @media (max-width:640px){.run-last .two{grid-template-columns:1fr}}
 `
 
@@ -101,6 +103,7 @@ export function createLastDayCard(overlay: HTMLElement, name: (asked: LastDayAsk
   })
   const { el } = panel
   el.hidden = true
+  pageFrame(el)
   return {
     el,
     toggle() { open = !open; twice.letGo() },
@@ -114,8 +117,7 @@ export function createLastDayCard(overlay: HTMLElement, name: (asked: LastDayAsk
       el.hidden = !shown
       if (!shown) return
       el.style.top = px(top)
-      // The bar and its news stand at the foot of the page (R442): the button that ends the card lay under them in a window 700 high.
-      el.style.height = px(Math.min(TALL * words(), innerHeight - top - 94 * words()))
+      el.style.height = px(Math.min(TALL * words(), pageHigh()))
       panel.set(lastDayHtml(shown, twice.asks('off')))
     },
     dispose() { panel.dispose(); style.remove() },

@@ -58,7 +58,7 @@ export const HOME_FOUND = (name: string, species: SpeciesId, to: number): string
 
 export const NURSE_CSS = `
 .nursecard{left:50%;bottom:112px;transform:translateX(-50%);width:560px}
-.nursecard .q{margin:2px 14px 8px;font:italic 600 14.5px/1.4 Georgia,serif;color:#45616a}
+.nursecard .q{margin:2px 14px 8px;font:italic 600 14.5px/1.4 var(--b-type);color:var(--b-dim)}
 .nursecard .how{display:flex;gap:8px;padding:0 14px 8px}.nursecard .how button{flex:1;padding:7px 8px;font-size:15px}
 .nursecard .in{padding:2px 14px 4px;display:flex;flex-direction:column;gap:0}.nursecard .in.off{opacity:.55}
 .nursecard .ln{display:grid;grid-template-columns:132px 1fr;gap:10px;align-items:center;padding:6px 0;border-top:1.5px solid #1238491c}.nursecard .ln>b{font:700 15px Georgia,serif}
