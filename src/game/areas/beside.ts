@@ -9,6 +9,7 @@ import { SQUARE_M, type HeartId } from '../../core/data/areas.ts'
 import { colOf, rowOf } from '../../core/data/squares.ts'
 import type { createPeople } from '../running/people.ts'
 import type { createLife } from '../running/life.ts'
+import type { FolkNow, FolkShow } from '../running/folk.ts'
 import type { AreaLines } from './areaLine.ts'
 import type { About, Also } from './areaStage.ts'
 import type { IslandView } from './areasScene.ts'
@@ -56,14 +57,18 @@ export function createTurns(): (ids: readonly HeartId[], seconds: number, life: 
   }
 }
 
+/** Those of the ten who are in one (R443): their show, what there is of the zone for it, and whether a place of it is on the page. */
+export interface BesideTen { readonly show: FolkShow; readonly now: FolkNow | null; readonly on: (x: number, z: number) => boolean }
+
 /** Who is about in the zones beside, each with its own day; `life` and `folk` are the page's own, so that a zone gone into goes on as it was seen. `rides`: its gondolas and coasters, as they go. */
-export function aboutBeside(r: IsleRun, id: HeartId, at: { readonly life: number; readonly seconds: number; readonly owed: number; readonly half: number }, lives: ReturnType<typeof createLife>, folk: ReturnType<typeof createPeople>, rides: ReturnType<AreaLines['beside']>): Beside {
+export function aboutBeside(r: IsleRun, id: HeartId, at: { readonly life: number; readonly seconds: number; readonly owed: number; readonly half: number }, lives: ReturnType<typeof createLife>, folk: ReturnType<typeof createPeople>, rides: ReturnType<AreaLines['beside']>, ten: BesideTen): Beside {
   const run = walkOf(r, id), also = rides?.also ?? null
   const { life, seconds } = at
   if (!run) return { id, about: null, also, at: { life, seconds } }
   const out = r.escape?.area === id ? r.escape.case.pens : [], trains = rides?.trains ?? [], poses = lives.frame(run, at.life, trains, at.seconds, rides?.glass ?? [], [])
-  const seen = folk.frame(run, at.owed, at.life, new Set(lives.called().map((c) => c.pen)), undefined, !r.isle.crew, at.half)
+  ten.show.frame(ten.now, at.life, at.seconds, at.half, ten.on)
+  const seen = folk.frame(run, at.owed, at.life, new Set(lives.called().map((c) => c.pen)), undefined, !r.isle.crew, at.half, ten.show.has())
   // What is heard of them is heard in the zone he is in.
   lives.sparks(); lives.knocks(); lives.cries()
-  return { id, about: { ...seen, poses, out, trains }, also, at: { life, seconds } }
+  return { id, about: { ...seen, play: ten.show.swings(seen.play), poses, out, trains, more: ten.show.views() }, also, at: { life, seconds } }
 }
