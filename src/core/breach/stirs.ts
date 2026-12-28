@@ -15,7 +15,6 @@ import * as exact from '../geom/exactMath.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { HUNTER, openNear, wayBetween } from '../ground/ways.ts'
 import { groundAt, spotOf } from '../ground/world.ts'
-import { tickOf } from '../ids.ts'
 import { createRng, type Rng } from '../rng.ts'
 import { goesToLook } from './animals/prowl.ts'
 import { bigOneNear } from './animals/bigOneNight.ts'
@@ -33,7 +32,8 @@ function standing(level: BreachLevel): readonly Source[] {
     const land = level.land!
     known.set(level, (all = [
       ...land.things.flatMap((t): Source[] => (t.asset in kinds ? [{ id: t.id, kind: kinds[t.asset as keyof typeof kinds], at: t.at }] : [])),
-      ...land.stands.flatMap((s): Source[] => (s.kind === 'tree' ? [{ id: s.id, kind: 'bough', at: s.at }] : [])),
+      // And of a clump of leaves in the open, once for all of it.
+      ...land.stands.flatMap((s): Source[] => (s.kind === 'tree' || (s.kind === 'thicket' && /^grown:\d+:0$/.test(s.id)) ? [{ id: s.id, kind: 'bough', at: s.at }] : [])),
       ...level.geometry.colliders.flatMap((c): Source[] => (/^fence:\d+:\d+:\d+$/.test(c.id) && c.shape.kind === 'wall' ? [{ id: c.id, kind: 'fence', at: scale(add(c.shape.a, c.shape.b), 0.5) }] : [])),
       ...land.lamps.flatMap((l, i): Source[] => (l.on ? [{ id: `lamp:${i}`, kind: 'lamp', at: l.at, lamp: i }] : [])),
     ]))

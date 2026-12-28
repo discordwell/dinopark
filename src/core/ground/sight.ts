@@ -9,7 +9,6 @@ import type { Actor, PlayerState, RoundIn } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { PLAYER } from '../data/breach.ts'
-import { LAND } from '../data/land.ts'
 import { PROWLERS } from '../data/prowl.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { collidersIn } from '../geom/colliders.ts'
@@ -67,10 +66,7 @@ function overGround(land: Ground | null, a: Spot, b: Spot, flat: number): number
     let under = s.out < 0 ? s.floor : s.top
     for (const c of crossings) {
       if (onCrossing(c, x, z) === null) continue
-      if (c.kind === 'pipe') {
-        // Inside the culvert: its bore is clear, its earth is not.
-        if (y > c.lower && y < c.lower + LAND.pipeHigh) under = c.lower
-      } else if ((was - c.upper) * (y - c.upper) < 0) return t
+      if ((was - c.upper) * (y - c.upper) < 0) return t
     }
     if (y < under) return t
     was = y

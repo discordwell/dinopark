@@ -29,6 +29,7 @@ it('lays no page of the watch’s log twice in a night, and one or two in every 
     if (j.leg.kind === 'area') j = legAfter(isle, { ...j, done: [...j.done, j.leg.area] }, 'road')
     else { const to = goalsOf(j)[0]!; if (to === 'town') break; j = legAfter(isle, j, to) }
   }
-  expect(met.length).toBeGreaterThan(5)
+  // As many as he built huts for; an area where he built none has none (2026-12-27).
+  expect(met.length).toBeGreaterThan(2)
   expect(new Set(met).size, 'each of them once').toBe(met.length)
 }, 240_000)

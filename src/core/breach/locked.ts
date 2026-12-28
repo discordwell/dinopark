@@ -44,7 +44,7 @@ export function lockedOf(level: BreachLevel): readonly LockedThing[] {
   if (level.way !== undefined && !byRoad) {
     const [sp, step] = [centre(level.strongpoint), centre(level.strongpointStep)]
     const d = distance(sp, step)
-    if (d > 0) {
+    if (d > 0 && level.noShelter !== true) {
       const dir = { x: (step.x - sp.x) / d, z: (step.z - sp.z) / d }
       const half = (assetSpec('building.strongpoint').size[0] as number) / 2
       const p = { x: sp.x + dir.x * half, z: sp.z + dir.z * half }

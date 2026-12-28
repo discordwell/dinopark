@@ -97,7 +97,7 @@ function oversOf(level: BreachLevel): Over {
   let known = overs.get(level)
   if (known === undefined) overs.set(level, (known = {
     trees: (level.land?.stands ?? []).filter((s) => s.kind === 'tree' || s.kind === 'mark').map(({ at, kind }) => ({ at, foot: groundAt(level, at), ...S.hides[kind as 'tree' | 'mark'] })),
-    decks: (level.land?.crossings ?? []).filter((c) => c.kind === 'deck'),
+    decks: level.land?.crossings ?? [],
   }))
   return known
 }

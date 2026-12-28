@@ -22,7 +22,8 @@ import { pointAt } from '../../core/frontback/coaster.ts'
 import { N, cellOf, isPath, xOf, yOf } from '../../core/frontback/park.ts'
 import { createRng, type Rng } from '../../core/rng.ts'
 import type { TrainNow } from '../running/coasterHand.ts'
-import { YAW, mid } from './areaEntities.ts'
+import { mid } from './areaEntities.ts'
+import { YAW } from '../../core/frontback/meadow.ts'
 
 const HEAD = CLIFF.cragTopM + CLIFF.mastM
 export const pinOf = (cell: number): Pin => ({ ...mid(cell), y: HEAD })

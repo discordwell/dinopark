@@ -572,7 +572,7 @@ function entityReach(e: EntityView): Vec2[] {
 const FENCE_WIRE = { 1: 'wire', 2: 'electric', 3: 'heavy' } as const
 
 /** home/areas: the pieces `building.heart` draws, by its variant (src/assets/looks/brochure/areas/nightHeart.ts). */
-export const HEART_PIECES: readonly string[] = ['strip', 'hotel', 'resort', 'barn', 'treats', 'rideYard', 'lodge', 'jeepYard', 'gunRoom', 'gorge', 'crag', 'mast', 'lookout', 'nestHouse', 'incubator', 'nursery', 'silo', 'lampHouse']
+export const HEART_PIECES: readonly string[] = ['strip', 'hotel', 'resort', 'barn', 'treats', 'rideYard', 'lodge', 'jeepYard', 'gunRoom', 'gorge', 'crag', 'mast', 'lookout', 'nestHouse', 'incubator', 'nursery', 'silo', 'lampHouse', 'halt', 'rideGate', 'jeepGate']
 /** A floor lies as it was laid; a building's front faces its side. */
 const standFacing = (s: ParkStand): number => (s.walls === 'open' || s.walls === 'rail' ? 0 : { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[s.turn])
 
@@ -648,9 +648,11 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   const building = (key: string, asset: AssetName, cells: readonly SiteCell[], more: Partial<EntityView> = {}) =>
     out.push(entity(key, asset, on(cellsCentre(cells, m)), more))
   if (level.road !== undefined) out.push(...roadGates(level.road), ...shutEntrances(level.road), ...stubPrints(level))
-  else if (park.visitorCenter !== null) building('building:visitorCenter', 'building.visitor-center', buildingCells('visitorCenter', park.visitorCenter))
-  // An area he comes to by road has its keepers' yard there, as by day; the laboratory and what was hatched in it are the landing's, and are met once (R339).
-  if (level.road === undefined) building('building:lab', level.byRoad === true ? 'building.yard' : 'building.lab', park.lab !== null ? buildingCells('lab', park.lab) : [level.lab])
+  // Every yard, the halt and the arches stand as by day (`ParkState.laid`). A park made by hand says nothing of them, and has the visitor center and the laboratory of the first zoos.
+  const byDay = level.road === undefined ? park.laid?.houses ?? [] : []
+  if (level.road === undefined && park.visitorCenter !== null && !byDay.some((h) => h.what === 'halt')) building('building:visitorCenter', 'building.visitor-center', buildingCells('visitorCenter', park.visitorCenter))
+  if (level.road === undefined && !(park.stands !== undefined && byDay.some((h) => h.what === 'yard'))) building('building:lab', 'building.lab', park.lab !== null ? buildingCells('lab', park.lab) : [level.lab])
+  for (const h of byDay) out.push(entity(h.what === 'halt' ? 'building:visitorCenter' : `building:${h.key}`, h.what === 'yard' ? 'building.yard' : 'building.heart', v3(h.at.x, 0, h.at.z), { facing: h.facing, scale: h.scale, ...(h.what === 'yard' ? {} : { variant: HEART_PIECES.indexOf(h.what) }) }))
   // home/areas (R253): an area's heart and its resorts, each by its place in HEART_PIECES, its front to the side it faced by day.
   // What it has no piece for (the cliffs' net, R275) is told to whoever raises the hearts, and not drawn.
   const stands = (park.stands ?? []).filter((s) => HEART_PIECES.includes(s.what)).map((s) => entity(`stand:${s.key}`, 'building.heart', v3((s.x + s.w / 2) * m, 0, (s.y + s.d / 2) * m), { facing: standFacing(s), variant: HEART_PIECES.indexOf(s.what) }))
@@ -1951,7 +1953,7 @@ const peering = (b: BreachState): number => { const t = b.player.peers ?? 0; ret
 /** The visitor center's round hall and its return arch keep the rain off (a player, 7097 to 7108: "it rains inside under the roof"): `building.visitor-center`'s own measures, metres from its middle. */
 const CENTER_ROOF = { hall: { z: -0.3, radius: 5.5 }, arch: { z: -11.7, deep: 1.2, wide: 9.9 } } as const
 function underTheCenter(level: BreachLevel, park: BreachAct['park'], p: Vec2): boolean {
-  if (level.road !== undefined || park.visitorCenter === null) return false
+  if (level.road !== undefined || park.visitorCenter === null || park.laid?.houses.some((h) => h.what === 'halt') === true) return false
   const c = cellsCentre(buildingCells('visitorCenter', park.visitorCenter), level.cellWorldMetres), x = p.x - c.x, z = p.z - c.z, { hall, arch } = CENTER_ROOF
   return exact.hypot2(x, z - hall.z) <= hall.radius || (Math.abs(z - arch.z) <= arch.deep && Math.abs(x) <= arch.wide)
 }
@@ -2154,7 +2156,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // Its door is where the rules, the map and the airfield have it. It was read off the walls about it, of which the one night's ground keeps none, so there it was
   // always drawn to the south, and its bar stood on another side than the one that answers a hand (playtest new-1, 361 to 368; locked.ts).
   const spDoor = centreOf(level.strongpointStep, m)
-  if (!comesByRoad(level)) entities.push(entity('building:strongpoint', 'building.strongpoint', on(sp), {
+  if (!comesByRoad(level) && level.noShelter !== true) entities.push(entity('building:strongpoint', 'building.strongpoint', on(sp), {
     clip: allOn ? 'open' : 'closed',
     // Round sixteen: the kit's sockets on the door (shelterVariant); its lamps only where a job's shape is not the kit's.
     // Look round twenty-nine (08 section 2.1): under the map's night the door counts nothing (its sockets are the corner sign's count): a plain door.

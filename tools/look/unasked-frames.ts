@@ -61,12 +61,6 @@ async function stood(spec: string): Promise<BreachAct> {
     const h = hoistAt(level)!, on = him({ x: h.at.x + Math.sin(h.facing) * Number(far), z: h.at.z + Math.cos(h.facing) * Number(far) }, h.at, h.at.y + (Number(up) || 6))
     return { ...on, breach: { ...on.breach, tick: tickOf((2 * HOIST.every * 2 * HOIST.strokes + Number(side)) * TICK_HZ) } }
   }
-  // `bore`: in the middle of the area's first culvert, crouched, FAR metres along it, turned SIDE degrees from its line; `mouth`: FAR metres before it.
-  if (when === 'bore' || when === 'mouth') {
-    const c = level.land!.crossings.find((x) => x.kind === 'pipe')!, long = Math.hypot(c.b.x - c.a.x, c.b.z - c.a.z), u = { x: (c.b.x - c.a.x) / long, z: (c.b.z - c.a.z) / long }, m = when === 'bore' ? long / 2 + Number(far) : -Number(far)
-    const p = { x: c.a.x + u.x * m, z: c.a.z + u.z * m }, on = him(p, { x: p.x + u.x, z: p.z + u.z }, 1.6), low = c.lower
-    return { ...on, breach: { ...on.breach, player: { ...on.breach.player, ...(when === 'bore' ? { feet: low, crouched: true, eye: 1 } : {}), pitch: 0, yaw: on.breach.player.yaw + (Number(side) * Math.PI) / 180 } } } as BreachAct
-  }
   // `gate`: FAR metres before the area's gate house, SIDE along it, his eye on the wall ASIDE along it.
   if (when === 'gate') {
     const g = level.way!.town.gate, out = { x: -Math.sin(g.yaw), z: -Math.cos(g.yaw) }, by = { x: out.z, z: -out.x }, on = (o: number, s: number) => ({ x: g.at.x + out.x * o + by.x * s, z: g.at.z + out.z * o + by.z * s })

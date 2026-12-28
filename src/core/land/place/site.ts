@@ -7,7 +7,8 @@
 import type { PenId, SiteCell } from '../../../contract/ids.ts'
 import type { LandSide } from '../../../contract/land.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
-import type { FenceTier, ParkState } from '../../../contract/park.ts'
+import type { FenceTier, LaidByDay, ParkState } from '../../../contract/park.ts'
+import { growsOn } from '../../frontback/growth.ts'
 import { buildingDoor, gateInside, viewBenchSpot } from '../../../level/geometry.ts'
 import { openingGround } from '../../breach/outPlace.ts'
 import { penSquare } from '../../breach/roomPlace.ts'
@@ -23,7 +24,7 @@ import { shapeBounds, type Collider } from '../../geom/shapes.ts'
 import { add, distance, scale, type Bounds, type Vec2 } from '../../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../../ids.ts'
 
-export type Use = 'pen' | 'water' | 'building' | 'walk' | 'road' | 'square' | 'open' | 'forest' | 'kept'
+export type Use = 'pen' | 'water' | 'building' | 'walk' | 'lane' | 'square' | 'open' | 'forest' | 'kept'
 
 export interface SiteHatch {
   readonly at: Vec2
@@ -78,8 +79,17 @@ export interface Site {
   /** Ground something else lays (`BreachLevel.houses`), and the openings in its wall. */
   readonly kept: readonly Bounds[]
   readonly doors: readonly { readonly at: Vec2; readonly out: Vec2 }[]
-  /** Where the park's walk lamps stand by day, and whether each burns tonight. */
-  readonly lamps: readonly { readonly cell: SiteCell; readonly on: boolean }[]
+  /** Where his last steps go, out between the leaves of the gate he leaves by: a parasol of the walk stood in them. */
+  readonly leaves: Bounds | undefined
+  /** The squares of his keepers' lanes that are sunk, all but where the gate he leaves by stands on one: behind its leaves was a pit with no way out (islands 2 and 7, day-6's high land); and those before the doors they begin at. */
+  readonly lanes: ReadonlySet<number>
+  readonly doorsOfLanes: readonly number[]
+  /** What of the day stands beside his ways and on the open ground (contract/park.ts). */
+  readonly day: Pick<LaidByDay, 'walk' | 'lane' | 'ride' | 'growth' | 'lamps' | 'beside' | 'houses'>
+  /** The squares of water a way of his goes over. */
+  readonly wet: ReadonlySet<number>
+  /** The squares whose walk lamp burns tonight. */
+  readonly burn: ReadonlySet<number>
   /** The middles of the cells the site's own ridges run through, where nothing was built over them. */
   readonly ridges: readonly Vec2[]
   /** R294, R326: the ways of the player's gondolas from post to post, and the lower lengths of his coasters' rails: no tree of the land's grows into a cabin or a train. */
@@ -132,7 +142,9 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
   // ---- every cell's use
   const penCells = new Set<number>(level.animals.flatMap((a) => a.cells))
   const walked = new Set<number>(park.walk)
-  const stands = new Set<number>([...level.stations.map((s) => s.cell), level.strongpoint, level.bunker, level.door])
+  // On the journey an area has neither his chair nor the airfield's shelter: their squares are open ground (journey/byRoad.ts).
+  const stands = new Set<number>([...level.stations.map((s) => s.cell), ...(level.byRoad === true ? [] : [...(level.noShelter === true ? [] : [level.strongpoint]), level.bunker, level.door])])
+  const { laid } = park, walk = new Set<number>(laid?.walk ?? park.walk), lane = new Set<number>(laid?.lane ?? level.grid.flatMap((k, c) => (k === 'path' && !walked.has(c) ? [c] : [])))
   const use = level.grid.map((kind, i): Use => {
     const c = i as SiteCell
     if (kept.some((b) => inside(b, centre(c)))) return 'kept'
@@ -141,7 +153,8 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     if (park.terrain[c] === 'water') return 'water'
     if (stands.has(c) || kind === 'station' || kind === 'strongpoint') return 'square'
     if (kind === 'blocked' || kind === 'bunker') return 'building'
-    if (kind === 'path') return walked.has(c) ? 'walk' : 'road'
+    // What joins his ways for the rules' own walk (frontback/night.ts tourOf) is no way of his: open ground.
+    if (kind === 'path') return walk.has(c) ? 'walk' : lane.has(c) ? 'lane' : 'open'
     return kind === 'forest' ? 'forest' : 'open'
   })
 
@@ -205,8 +218,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     { at: openingPoint(level, { u: 0, v: 6 }), radius: 7 },
     // And where the opening's bite is played before it: a thicket, a stack of crates or rocks stood in the middle of it on 8 islands of 24 (446).
     ...openingGround(level),
-    { at: centre(level.strongpoint), radius: 13 },
-    { at: centre(level.strongpointStep), radius: 11 },
+    ...(level.byRoad === true ? [] : [...(level.noShelter === true ? [] : [{ at: centre(level.strongpoint), radius: 13 }]), { at: centre(level.strongpointStep), radius: 11 }]),
     ...level.relays.flatMap((r) => (r.zone === undefined ? [{ at: r.box, radius: 4.5 }] : [])),
     ...park.views.flatMap((v) => (v.kind === 'glass' ? [] : [{ at: centre(v.cells[0]!), radius: 5.5 }])),
     ...(level.closedCenters ?? []).map((c) => ({ at: centre(c.step), radius: 7 })),
@@ -231,10 +243,11 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     const next = park.walk[i + 1]
     if (next !== undefined && next !== c) steps.add(pairKey(c, next))
   })
-  const burn = new Set<number>(way?.lamps ?? [])
+  const free = (c: number): boolean => use[c] === 'open'
   return {
     m, bounds: { min: { x: 0, z: 0 }, max: { x: SITE.width * m, z: SITE.height * m } }, use, pens, zones, steps, spots, pads, kept, doors: level.houses?.doors ?? [],
-    lamps: use.flatMap((u, c) => (u === 'walk' || u === 'road' ? [{ cell: c as SiteCell, on: burn.has(c) }] : [])),
+    lanes: new Set([...lane].filter((c) => (use[c] === 'lane' || use[c] === 'walk') && (way === undefined || distance(centre(c as SiteCell), way.town.gate.at) > m / 2))), doorsOfLanes: laid?.doors ?? [], burn: new Set<number>(way?.lamps ?? []), wet: overWater(use), leaves: way && lastSteps(way.town.gate),
+    day: laid ? { ...laid, growth: laid.growth.filter((p) => free(p.cell)) } : { walk: use.flatMap((u, c) => (u === 'walk' || u === 'square' ? [c as SiteCell] : [])), lane: [...lane] as SiteCell[], ride: [], growth: growsOn(park, free), lamps: [], beside: [], houses: [] },
     ridges: use.flatMap((u, c) => ((u === 'open' || u === 'forest') && park.terrain[c] === 'ridge' ? [centre(c as SiteCell)] : [])),
     cables: level.own === undefined ? [] : [...lowRails(level, park), ...(park.own?.lines ?? []).flatMap(({ posts, ring }) => posts.flatMap((p, i) => { const q = posts[i + 1] ?? (ring ? posts[0] : undefined); return q === undefined ? [] : [[p, q] as const] }))],
     benches: park.views.flatMap((v) => {
@@ -243,8 +256,21 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
       const at = centre(v.cells[0]!), to = middleOf(boundsOf(cellsOfPen(pen).map(cellBox))), off = viewBenchSpot(atan2(to.x - at.x, to.z - at.z))
       return [{ x: at.x + off.x, z: at.z + off.z }]
     }),
-    trees: level.geometry.colliders.flatMap((c) => (c.id.startsWith('trunk:') && c.shape.kind === 'circle' ? [c.shape.center] : [])),
+    // None where the night has a hut of its own, on a park made by hand (nor a clump, above).
+    trees: laid?.trees.filter((p) => { const u = use[cellAt(Math.floor(p.x / m), Math.floor(p.z / m)) ?? 0]; return u !== 'square' && u !== 'building' }) ?? level.geometry.colliders.flatMap((c) => (c.id.startsWith('trunk:') && c.shape.kind === 'circle' ? [c.shape.center] : [])),
   }
+}
+
+/** The squares a walk, a lane or a strip of ground lies on over the river, which runs on under it. */
+function overWater(use: readonly Use[]): Set<number> {
+  const wet = (c: number, dx: number, dz: number): boolean => { const n = cellAt(cellX(c as SiteCell) + dx, cellY(c as SiteCell) + dz); return n !== null && use[n] === 'water' }
+  return new Set(use.flatMap((u, c) => (['water', 'pen', 'building', 'kept'].includes(u) || !((wet(c, 1, 0) && wet(c, -1, 0)) || (wet(c, 0, 1) && wet(c, 0, -1))) ? [] : [c])))
+}
+
+/** From the middle of the gate he leaves by, 5.5 m to either side and out as far as he is seen to go. */
+function lastSteps({ at, yaw }: { readonly at: Vec2; readonly yaw: number }): Bounds {
+  const out = scale(sideStep(yaw), -14), wide = { x: out.z === 0 ? 0 : 5.5, z: out.x === 0 ? 0 : 5.5 }
+  return boundsOf([at, add(at, out)].map((p) => ({ min: { x: p.x - wide.x, z: p.z - wide.z }, max: { x: p.x + wide.x, z: p.z + wide.z } })))
 }
 
 /** The guests' building and the ground behind it, away from its door, as far as the site's edge. */

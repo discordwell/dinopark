@@ -10,7 +10,7 @@ import { gapTo, shapeBounds, type Collider } from '../geom/shapes.ts'
 import { add, distance, forward, right, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
 import { groundOf, onCrossing, surfaceAt } from '../land/ground.ts'
 import { sillsOf } from '../ground/sills.ts'
-import { isBore, isEdge, worldOf } from '../ground/world.ts'
+import { isEdge, worldOf } from '../ground/world.ts'
 import { heightOn } from '../../level/built.ts'
 
 const CELL = 0.25
@@ -41,15 +41,13 @@ function askedOf(level: BreachLevel): Asked {
   const solids: Collider[] = [], head = new Int32Array(cells).fill(-1), what: number[] = [], next: number[] = [], stops = new Uint8Array(cells), sills = sillsOf(w)
   const climbed = (c: Collider): boolean => isEdge(c) || standsAbout(c) || sills.has(c)
   for (const c of w.set.colliders) {
-    if (!c.blocksMove || isBore(c) || c.lets === 'person') continue
+    if (!c.blocksMove || c.lets === 'person') continue
     const n = solids.push(c) - 1, low = climbed(c)
     each(shapeBounds(c.shape), BY.slim, (k) => { const p = at(k); if (gapTo(c.shape, p.x, p.z) >= BY.slim) return; what.push(n); next.push(head[k]!); head[k] = what.length - 1; if (!low) stops[k] = 1 })
   }
   const floors = new Map<number, number[]>(), floor = (k: number, y: number): void => { const had = floors.get(k); if (had === undefined) floors.set(k, [y]); else had.push(y) }
   for (const s of w.surfaces) each(s.box, 0, (k) => { const y = heightOn(s, at(k)); if (y !== -Infinity) floor(k, y) })
-  /** In a drain only its own walls are about him: always free. */
-  const bored = new Map<number, number>()
-  for (const c of w.land?.land.crossings ?? []) each({ min: { x: Math.min(c.a.x, c.b.x), z: Math.min(c.a.z, c.b.z) }, max: { x: Math.max(c.a.x, c.b.x), z: Math.max(c.a.z, c.b.z) } }, c.half, (k) => { const p = at(k); if (onCrossing(c, p.x, p.z) === null) return; if (c.kind === 'deck') floor(k, c.upper); else bored.set(k, c.lower) })
+  for (const c of w.land?.land.crossings ?? []) each({ min: { x: Math.min(c.a.x, c.b.x), z: Math.min(c.a.z, c.b.z) }, max: { x: Math.max(c.a.x, c.b.x), z: Math.max(c.a.z, c.b.z) } }, c.half, (k) => { const p = at(k); if (onCrossing(c, p.x, p.z) !== null) floor(k, c.upper) })
   const land = level.land === undefined ? null : groundOf(level.land), earth = (k: number): number => { if (land === null) return 0; const p = at(k); return surfaceAt(land, p.x, p.z) }
 
   const goes = ({ from, to, near, shut, gone, holes = true, within = Infinity }: Ask): Went => {
@@ -67,8 +65,6 @@ function askedOf(level: BreachLevel): Asked {
         ...all.filter(isEdge).map((c): Stand => ({ y: topOf(c), up: BY.bank, foot: earth(k) })),
         ...all.filter((c) => !isEdge(c) && climbed(c)).map((c): Stand => ({ y: topOf(c), up: BY.up })),
       ].filter(({ y }, i, them) => Number.isFinite(y) && them.findLastIndex((o) => o.y === y) === i && free(y))
-      const bore = holes ? bored.get(k) : undefined
-      if (bore !== undefined) ys.push({ y: bore, up: BY.bank })
       ys.sort((a, b) => a.y - b.y)
       heights.set(k, ys)
       return ys
@@ -127,6 +123,6 @@ export function goesRound(level: BreachLevel, { at, yaw }: GateAt, within = Infi
  * None of a stall: that is a room of a house, with the house's own doors and windows, and its gate a half door he gets over.
  */
 export function roundPens(level: BreachLevel): { readonly pen: number; readonly at: Vec2; readonly way: readonly Vec2[] | null }[] {
-  const grid = askedOf(level), laid = [...(level.stiles ?? []).map((s) => ({ at: s.at, by: 9 })), ...(level.land?.runs ?? []).filter((r) => r.kind === 'chute').map((r) => ({ at: scale(add(r.a, r.b), 0.5), by: distance(r.a, r.b) / 2 + 1 }))]
+  const grid = askedOf(level), laid = [...(level.stiles ?? []).map((s) => ({ at: s.at, by: 9 }))]
   return (level.rooms ?? []).flatMap((r) => r.hatches).filter((h) => h.fence === 'whole' && h.hold !== 'out' && h.stall === undefined).map((h) => ({ pen: h.pen as number, at: h.gate.at, way: grid.goes({ from: h.gate.inside, to: h.gate.outside, near: 0.9, holes: false, shut: (p) => laid.some((l) => distance(l.at, p) < l.by) }).way }))
 }

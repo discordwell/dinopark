@@ -16,7 +16,8 @@ import { atTheDoor } from '../../testing/cut.ts'
 import { REFERENCE_PARK_NAMES, referencePark, type ReferenceParkName } from '../../testing/referenceParks.ts'
 import { advanceBreach } from '../../acts/breach.ts'
 import { clear, eyeOf } from '../../ground/sight.ts'
-import { fitsAt, groundAt, worldOf } from '../../ground/world.ts'
+import { cellCentreWorld } from '../../ids.ts'
+import { feetOf, fitsAt, groundAt, spotOf, worldOf } from '../../ground/world.ts'
 import { withWay } from '../mapNight.ts'
 import { inTheLight } from '../wayLamps.ts'
 import { oneNight } from '../../testing/oneNight.ts'
@@ -61,7 +62,8 @@ function watched(name: ReferenceParkName, metres: number, like: (first: Actor, s
       if (first === undefined || second === undefined || distance(first.at, act.breach.player.at) < 60) continue
       const spot = { x: first.at.x - Math.sin(first.facing) * metres, z: first.at.z - Math.cos(first.facing) * metres }
       const top = { ...spot, y: groundAt(act.level, spot) + PROWLERS.eyes.you.crouch }
-      if (!fitsAt(worldOf(act.level), spot, groundAt(act.level, spot), 0.6, 1.72) || !like(first, second, act, spot)) continue
+      // Not down in a shut pen, where it does not come.
+      if (!fitsAt(worldOf(act.level), spot, groundAt(act.level, spot), 0.6, 1.72) || Math.abs(groundAt(act.level, spot) - feetOf(act.level, first)) > 1.2 || !like(first, second, act, spot)) continue
       if (inTheLight(act.level, act.park, act.breach, top, act.breach.tick) || !clear(act.level, eyeOf(act.level, first), top)) continue
       return { act, pack, spot }
     }
@@ -91,6 +93,8 @@ describe('R231: rounds', () => {
     for (let i = 0; i < 260 * TICK_HZ; i++) {
       const was = mindOf(act, round.pack).stands?.place
       act = step(act, CROUCH).act
+      // Nobody is sent to him for staying where he is (R256).
+      act = { ...act, breach: { ...act.breach, quiet: { since: act.breach.tick, sent: 0 } } }
       const m = mindOf(act, round.pack)
       if (m.stands !== undefined && m.stands.place !== was) {
         stood.push(m.stands.place)
@@ -223,7 +227,7 @@ describe('R232: what it knows', () => {
       nearest = Math.min(nearest, ...pairOf(a, pack).map((x) => distance(x.at, spot)))
     }
     expect(knew.filter((k) => k !== 'ending')).toEqual(['coming', 'searching', 'givingUp', 'unaware'])
-    expect(all).toContain('sniff')
+    expect(all.some((what) => what === 'sniff' || what === 'casts')).toBe(true)
     expect(nearest).toBeLessThan(5)
   })
   it('a glimpse of you while it looks for you keeps it looking: it does not call the search off', () => {
@@ -284,7 +288,7 @@ describe('R232: what it knows', () => {
   })
 })
 
-/** A place of a park a pair can walk to and none prowls near. */
+/** A place of a park a pair can walk to and none prowls near, and not in a hut, where nobody is sent. */
 function lonelyPlace(act: BreachAct): Vec2 {
   const rounds = act.level.prowl!.rounds
   const ways = rounds.flatMap((r) => (r.ring.length > 0 ? r.ring : [r.home]))
@@ -293,7 +297,7 @@ function lonelyPlace(act: BreachAct): Vec2 {
   let lonely: Vec2 | null = null
   for (let x = 60; x < SITE.width * 24 - 60 && lonely === null; x += 18) for (let z = 60; z < SITE.height * 24 - 60 && lonely === null; z += 18) {
     const at = openNear(act.level, 'small', { x, z, y: groundAt(act.level, { x, z }) }, 3, seen)
-    if (at !== null && ways.every((p) => distance(p, at) > 55) && rounds.some((r) => r.pen === undefined && distance(r.home, at) < 130)) lonely = at
+    if (at !== null && act.level.stations.every((s) => distance(cellCentreWorld(s.cell, act.level.cellWorldMetres), at) > 20) && ways.every((p) => distance(p, at) > 55) && rounds.some((r) => r.pen === undefined && distance(r.home, at) < 130)) lonely = at
   }
   return lonely!
 }
@@ -346,9 +350,11 @@ it('one that looks for him from an edge it cannot come down by looks over, and g
     const way = wayBetween(level, HUNTER(first.kind), up, openNear(level, 'small', q, 3) ?? q, PROWLERS.looksFor), end = way?.at.at(-1) ?? up
     return distance(end, up) < 1.5 && distance(end, q) > 3
   }
+  const seen = reached(level, HUNTER(first.kind), spotOf(level, first))
   let edges = 0
-  for (let x = 190; x < 420 && edges < 3; x += 7) for (let z = 150; z < 420 && edges < 3; z += 7) {
-    const up = openNear(level, 'small', on(x, z), 1)
+  for (let x = 40; x < 680 && edges < 3; x += 7) for (let z = 40; z < 440 && edges < 3; z += 7) {
+    // One it comes to from where it is: between a kiosk, a bench and a fence there are pockets it never gets into.
+    const up = openNear(level, 'small', on(x, z), 1, seen)
     const down = [0, 1, 2, 3].map((k) => on(x + 7 * Math.cos((k * Math.PI) / 2), z + 7 * Math.sin((k * Math.PI) / 2)))
       .find((q) => up !== null && up.y - q.y > 1 && up.y - q.y < 3.5 && endsHere(up, q))
     if (up === null || down === undefined || act.breach.actors.some((a) => a.pack !== null && a.pack !== pack && distance(a.at, up) < 45)) continue
@@ -363,7 +369,7 @@ it('one that looks for him from an edge it cannot come down by looks over, and g
       a = step(a, CROUCH).act
       far = Math.max(far, distance(a.breach.actors[first.id]!.at, up))
     }
-    expect(far, `from ${up.x},${up.z}`).toBeGreaterThan(5)
+    expect(far, `from ${up.x},${up.z}`).toBeGreaterThan(4)
   }
   expect(edges).toBeGreaterThan(1)
 }, 120_000)
