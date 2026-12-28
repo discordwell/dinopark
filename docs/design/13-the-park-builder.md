@@ -82,6 +82,10 @@ By day, as built (R444, home/walk, 2026-12-27; the numbers are to start from):
 - The calendar goes at 0.08 of its first speed, so people walk 1.5 m a second beside him. Trains and cabins go at a third of it, which is their own speed. Animals go by his seconds, and are as large as life.
 - There are more people to be seen than from above: three for each guest the area has, 200 at most, nearest to him (`src/core/running/besideHim.ts`, the one place that says so). An area nobody comes to is empty.
 - An animal comes over to him who stands at its fence, and now and then a herd does.
+- **By E he gets on what carries people, and off again**, and is told so only while something stands there. A train or a cabin: from the deck of any station, off at any (`src/game/areas/boards.ts`). Trains go at their own speed, cabins at 5 m a second. A track with one train has it come in as he goes up the stairs, if he would not see it jump. One of his own under a saddle stands ready where the riding loop begins, and he gets off it where he likes. A jeep of the open range takes him round it and home; out there nobody gets out.
+- Whoever sits with him sits there as long as he does: as many as the ride has, by the same count as the people round him.
+- A tree under a ride of his is drawn low enough to let it by, and so is a keepers' gate. The rules measure both as before.
+- Where a man looks in at animals nothing wide is between 1.3 and 2.6 m: a fence's top band is two rails, by day as at night.
 - A sunk pen lies 2.1 m deep, with its wall, as at night. The banks have some of the night's own boulders, and grass where the night has thickets.
 
 ## Words
