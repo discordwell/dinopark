@@ -72,6 +72,17 @@ describe('the front-and-back plan', () => {
     }
   })
 
+  // Seen at eye height, 2026-12-27: in every pen of four squares a side the fence ran across both gates, and stood open a square further along.
+  it('leaves each gate its gap in the fence, and no other gap', () => {
+    for (const p of park.pens) for (const end of ['gate', 'back']) {
+      const gate = entities.find((e) => e.key === `pen:${p.id}:${end}`)!, along = Math.abs(Math.sin(gate.facing)) > 0.5 ? 'z' as const : 'x' as const, across = along === 'z' ? 'x' as const : 'z' as const
+      const runs = entities.filter((e) => e.key.startsWith(`pen:${p.id}:fence:`) && Math.abs(e.at[across] - gate.at[across]) < 0.1 && Math.abs(Math.sin(e.facing) - Math.sin(gate.facing)) % 2 < 0.1)
+      const ends = runs.map((e) => [e.at[along] - e.length! / 2, e.at[along] + e.length! / 2] as const).sort((a, b) => a[0] - b[0])
+      expect(ends, `${p.species} ${p.turn} ${end}`).toHaveLength(2)
+      expect((ends[0]![1] + ends[1]![0]) / 2, `${p.species} ${p.turn} ${end}`).toBeCloseTo(gate.at[along], 3)
+    }
+  })
+
   it('hangs over each front gate the gate sign with the core\'s name and stars', () => {
     for (const sign of gateSigns(park)) {
       const board = entities.find((e) => e.key === `pen:${sign.pen}:sign`)!

@@ -23,6 +23,8 @@ import { createEntityLayer } from '../render/entities.ts'
 import { areaEntities, areaPieces } from './areaEntities.ts'
 import { boardOf } from './breedBoard.ts'
 
+/** Milliseconds of a picture that go to setting them up. */
+const SLICE_MS = 4
 /** Metres a facet has to be long to be seen from another area: what is shorter is left out. */
 const SEEN = 1.1
 const SKY = { far: 7000, high: '#58c3e6', low: '#fff2cc', sea: '#8fdfe0' } as const
@@ -30,8 +32,8 @@ const GREENS = ['#2f9a4c', '#3fb157', '#58bf4a', '#2a8a55'] as const
 
 export interface Around {
   /** `lens`: whoever sees it, or 'soon' while he waits, or null; `others`: the island's other areas; `base`: where the area in view stands. */
-  /** `night`: how dark it is, 0 to 1, what gives light on the ground, and the area he is in: its lamps burn, and there is a string of bulbs along every track. */
-  show(lens: PerspectiveCamera | 'soon' | null, others: readonly AreaReading[], base: { readonly x: number; readonly z: number }, night: { readonly dark: number; readonly lamps: readonly Light[]; readonly here: Area }): void
+  /** `night`: how dark it is, 0 to 1, what gives light on the ground, and the area he is in: its lamps burn, and there is a string of bulbs along every track. `gently`: no picture may wait for them, and one that is not there yet comes a moment later. */
+  show(lens: PerspectiveCamera | 'soon' | null, others: readonly AreaReading[], base: { readonly x: number; readonly z: number }, night: { readonly dark: number; readonly lamps: readonly Light[]; readonly here: Area; readonly gently?: boolean }): void
   dispose(): void
 }
 
@@ -39,24 +41,31 @@ export function createAround(root: Group): Around {
   const far = new Group(), made = new Map<HeartId, { readonly of: Area; readonly mesh: Mesh }>()
   far.visible = false
   root.add(far)
+  let making: { readonly of: Area; readonly steps: ReturnType<typeof standing> } | null = null
   let sky: Mesh<SphereGeometry, ShaderMaterial> | null = null
   let glow: { readonly lamps: readonly Light[]; readonly own: Area['site']['coasters']; readonly points: Points<BufferGeometry, ShaderMaterial> } | null = null
   const drop = (id: HeartId): void => { const m = made.get(id); if (m) { m.mesh.removeFromParent(); m.mesh.geometry.dispose(); made.delete(id) } }
   return {
-    show(lens, others, base, { dark, lamps, here: own }) {
+    show(lens, others, base, { dark, lamps, here: own, gently = false }) {
       far.visible = lens !== null && lens !== 'soon'
       if (glow) glow.points.visible = far.visible && dark > 0
       if (sky) sky.visible = far.visible
       if (lens === null) return
-      // One a frame while he waits; whatever is still wanting as he sits down, then. What changes in them while he rides he sees the next time: made anew under way it was a frame of 160 ms.
+      // A little of one in each picture while he waits, or goes down to his feet with nothing dark between (R444); whatever is still wanting as he sits down in a ride, then.
+      // What changes in them while he is there he sees the next time.
+      const until = lens === 'soon' || gently ? performance.now() + SLICE_MS : Infinity
       for (const { area, breeds } of others) {
         const is = made.get(area.id)?.of
         if (is === area || (is && lens !== 'soon')) continue
+        if (making?.of !== area) { making?.steps.return(undefined as never); making = { of: area, steps: standing(area, boardOf(area, breeds)) } }
+        let r = making.steps.next()
+        while (!r.done && performance.now() < until) r = making.steps.next()
+        if (!r.done) break
+        making = null
         drop(area.id)
-        const mesh = standing(area, boardOf(area, breeds))
-        far.add(mesh)
-        made.set(area.id, { of: area, mesh })
-        if (lens === 'soon') return
+        far.add(r.value)
+        made.set(area.id, { of: area, mesh: r.value })
+        if (performance.now() >= until) break
       }
       const lit = (): void => {
         glow?.points.removeFromParent()
@@ -140,8 +149,12 @@ function glows(lamps: readonly Light[], areas: readonly { readonly area: Area; r
 }
 
 /** An area's large things in one mesh, in the area's own metres. */
-function standing(area: Area, board: ReturnType<typeof boardOf>): Mesh {
-  const stock = lookStock('builder'), { site } = area, parts = new Group(), drops: (() => void)[] = []
+function* standing(area: Area, board: ReturnType<typeof boardOf>): Generator<undefined, Mesh> {
+  const drops: (() => void)[] = []
+  try { return yield* setUp(area, board, drops) } finally { for (const done of drops) done() }
+}
+function* setUp(area: Area, board: ReturnType<typeof boardOf>, drops: (() => void)[]): Generator<undefined, Mesh> {
+  const stock = lookStock('builder'), { site } = area, parts = new Group()
   const add = (o: Object3D, done: () => void): void => { parts.add(o); drops.push(done) }
   for (const p of areaPieces(area, true, [], board)) {
     if (p.name === 'crate') continue
@@ -150,26 +163,29 @@ function standing(area: Area, board: ReturnType<typeof boardOf>): Mesh {
     a.root.rotation.y = p.turn
     a.root.scale.setScalar(p.scale)
     add(a.root, a.dispose)
+    yield
   }
   const all = areaEntities(area), houses = new Group(), layer = createEntityLayer(houses, { instanced: new Set() })
-  layer.sync(all.filter((e) => /^(building|station)\./.test(e.asset)).map((e) => ({ ...e, clip: null })))
   add(houses, () => layer.dispose())
+  yield
+  const built = all.filter((e) => /^(building|station)\./.test(e.asset)).map((e) => ({ ...e, clip: null }))
+  for (let n = 1; n <= built.length; n++) { layer.sync(built.slice(0, n)); yield }
   const near = { half: 24, mpp: 0.07 }
   if (site.coasters?.length) { const s = createCoasterScene(); s.frame({ park: site, coasters: site.coasters, drawn: null, resting: new Set(site.coasters.map((c) => c.id)), clock: 0, test: null, ...near }, 0); add(s.still, () => s.dispose()) }
+  yield
   if (site.lines?.length) { const s = createGondolaScene(); s.frame({ park: site, lines: site.lines, drawn: null, resting: new Set(site.lines.map((l) => l.id)), clock: 0, test: null, ...near }, 0); add(s.still, () => s.dispose()) }
 
+  yield
   // The ground of its pens, its walks, its water and its ridges, and a tree for each of its trees.
   const m = new Cut(stock), square = (ink: string, c: number, y: number, n = 1): void => { const x = xOf(c) * M, z = yOf(c) * M, s = n * M; m.quad(ink, [x, y, z + s], [x + s, y, z + s], [x + s, y, z], [x, y, z]) }
   for (const p of site.pens) { const floor = PEN_LOOKS.ground[p.look?.ground ?? 0]?.floor ?? PLAN_COLOUR.paddock; square(floor, p.corner, 0.16, sideOf(p)); rail(m, xOf(p.corner) * M, yOf(p.corner) * M, sideOf(p) * M) }
   site.terrain.forEach((t, c) => { if (t === 'water') square('#2cb7cf', c, 0.12); else if (t === 'ridge') ridge(m, xOf(c) * M, yOf(c) * M) })
   for (let c = 0; c < site.kind.length; c++) if (isPath(site.kind[c]!)) square(PLAN_COLOUR.ghostPath, c, 0.14)
-  all.forEach((e, i) => { if (e.asset.startsWith('plant.')) tree(m, e.at.x, e.at.z, 7 * e.scale, GREENS[i % GREENS.length]!) })
+  for (const [i, e] of all.entries()) if (e.asset.startsWith('plant.')) { tree(m, e.at.x, e.at.z, 7 * e.scale, GREENS[i % GREENS.length]!); if (i % 24 === 0) yield }
   const land = instance(m.finish(false))
   add(land.root, land.dispose)
-
-  const out = merged(parts, stock.stock)
-  for (const done of drops) done()
-  return out
+  yield
+  return yield* merged(parts, stock.stock)
 }
 const rail = (m: Cut, x: number, z: number, s: number): void => {
   for (const [a, b] of [[[x, z], [x + s, z]], [[x + s, z], [x + s, z + s]], [[x + s, z + s], [x, z + s]], [[x, z + s], [x, z]]] as const) m.quad('#f6ead0', [a[0], 0.8, a[1]], [b[0], 0.8, b[1]], [b[0], 2.4, b[1]], [a[0], 2.4, a[1]])
@@ -182,17 +198,19 @@ const ridge = (m: Cut, x: number, z: number): void => {
 const tree = (m: Cut, x: number, z: number, high: number, ink: string): void => m.lathe(ink, [[high * 0.3, 0.7, 0.7, x, z], [high * 0.55, 3, 3, x, z], [high * 0.82, 2.6, 2.6, x, z], [high, 0.6, 0.6, x, z]], 5)
 
 /** Every facet of these that is large enough to be seen from afar, in one mesh of the look's own stock. */
-function merged(root: Object3D, stock: ShaderMaterial): Mesh {
+function* merged(root: Object3D, stock: ShaderMaterial): Generator<undefined, Mesh> {
   root.updateWorldMatrix(true, true)
   const place: number[] = [], paint: number[] = [], uv: number[] = [], normal: number[] = []
   const v = [new Vector3(), new Vector3(), new Vector3()] as const, n = new Vector3(), e = new Vector3(), at = new Matrix4(), one = new Matrix4()
-  root.traverseVisible((o) => {
-    if (!(o instanceof Mesh) || o.material !== stock) return
+  const all: Mesh[] = []
+  root.traverseVisible((o) => { if (o instanceof Mesh && o.material === stock) all.push(o) })
+  for (const o of all) {
     const g = o.geometry as BufferGeometry, p = g.getAttribute('position'), c = g.getAttribute('paint'), t = g.getAttribute('uv'), copies = o instanceof InstancedMesh ? o.count : 1
     for (let i = 0; i < copies; i++) {
       at.copy(o.matrixWorld)
       if (o instanceof InstancedMesh) { o.getMatrixAt(i, one); at.multiply(one) }
       for (let k = 0; k + 2 < p.count; k += 3) {
+        if (k % 6000 === 5997) yield
         for (let j = 0; j < 3; j++) v[j]!.fromBufferAttribute(p, k + j).applyMatrix4(at)
         if (Math.max(v[0].distanceToSquared(v[1]), v[1].distanceToSquared(v[2]), v[2].distanceToSquared(v[0])) < SEEN * SEEN) continue
         n.subVectors(v[1], v[0]).cross(e.subVectors(v[2], v[0])).normalize()
@@ -204,7 +222,8 @@ function merged(root: Object3D, stock: ShaderMaterial): Mesh {
         }
       }
     }
-  })
+    yield
+  }
   const g = new BufferGeometry()
   g.setAttribute('position', new Float32BufferAttribute(place, 3))
   g.setAttribute('normal', new Float32BufferAttribute(normal, 3))
