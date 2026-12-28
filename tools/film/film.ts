@@ -5,7 +5,7 @@
 //   node tools/film/film.ts shoot <url> <take dir> <from-to,from-to,...> - <out.mp4> [tape.json]   ticks; the pieces follow each other in the file
 //   node tools/film/film.ts tape <url> <take dir> <tape.json>      no pictures: only what the sound engine was given
 //   node tools/film/film.ts time <url> <take dir>                  what each picture of the take costs, the slowest named: drawn on this machine's graphics card and waited for till the card has done it, one after the other,
-//                                                                  so no less than a player's; with FILM_GL=swiftshader nothing is drawn, and it is the page's own work alone
+//                                                                  so no less than a player's. `its own`: the page's thread's own time, which other work on the machine does not lengthen. With FILM_GL=swiftshader nothing is drawn, and it is the page's own work alone
 // FILM_GL=swiftshader draws without a GPU; FILM_SCALE=1 draws a page's pixel as one of the film's (1.5); FILM_CODEC names ffmpeg's encoder (h264_videotoolbox).
 //
 // Commands (one a tick unless ticks is given; each is kept in take.jsonl as it was carried out):
@@ -143,12 +143,18 @@ if (mode === 'tape' || mode === 'time') {
     for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements'] as const) (WebGL2RenderingContext.prototype as any)[name] = () => {}
   })
   await load()
-  const began = performance.now()
+  const began = performance.now(), thread: number[] = []
+  if (mode === 'time') {
+    const cdp = await page.context().newCDPSession(page), busy = async (): Promise<number> => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'TaskDuration')!.value * 1000
+    await cdp.send('Performance.enable', { timeDomain: 'threadTicks' })
+    let was = await busy()
+    onFrame = async () => { const now = await busy(); thread[tick - 1] = now - was; was = now }
+  }
   let told = 0
   for (const beat of takes()) { await carry(beat); if (tick >= told + 1000) { told = tick - (tick % 1000); console.log(`tick ${tick}: ${await where()}`) } }
   if (mode === 'time') {
-    const [took, own] = await page.evaluate(() => [(window as any).__took, (window as any).__own] as [number[], number[]]), all = took.map((ms, i) => ({ ms, own: own[i]!, tick: i + 1 })), sorted = [...took].sort((a, b) => a - b)
-    console.log(`${took.length} pictures: median ${sorted[took.length >> 1]!.toFixed(1)} ms, 99 in 100 under ${sorted[Math.floor(took.length * 0.99)]!.toFixed(1)}; the slowest: ${all.sort((a, b) => b.ms - a.ms).slice(0, 30).map((x) => `${x.tick}: ${x.ms.toFixed(0)} (${x.own.toFixed(0)} the page's)`).join(', ')}`)
+    const [took, own] = await page.evaluate(() => [(window as any).__took, (window as any).__own] as [number[], number[]]), all = took.map((ms, i) => ({ ms, own: own[i]!, thread: thread[i] ?? 0, tick: i + 1 })), sorted = [...took].sort((a, b) => a - b), most = (by: 'ms' | 'thread', n: number): string => [...all].sort((a, b) => b[by] - a[by]).slice(0, n).map((x) => `${x.tick}: ${x.ms.toFixed(0)} (${x.own.toFixed(0)} the page's, ${x.thread.toFixed(0)} its own)`).join(', ')
+    console.log(`${took.length} pictures: median ${sorted[took.length >> 1]!.toFixed(1)} ms, 99 in 100 under ${sorted[Math.floor(took.length * 0.99)]!.toFixed(1)}; the slowest: ${most('ms', 24)}\nby its own time: ${most('thread', 24)}`)
     await browser.close()
     process.exit(0)
   }
