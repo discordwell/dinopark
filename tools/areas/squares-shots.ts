@@ -36,6 +36,24 @@ try {
     const [use, list, name] = buy.split(':'), squares = list!.split(';').map((s) => s.split(',').map(Number) as [number, number])
     await page.click('[data-a="land"]')
     await step(12)
+    if (use === 'grow') {
+      // `grow:x,y;x,y;...`: the first square is the zone's own and is pressed, the rest are drawn over and bought for it, or sold where they are its own.
+      const count = (): Promise<number> => page.evaluate(() => (window as unknown as { __areas: Hooks }).__areas.isle().areas.reduce((n, a) => n + (a.squares?.length ?? 6), 0)), had = await count()
+      const p = await on(...squares[0]!)
+      await page.mouse.move(p.x, p.y)
+      await page.mouse.down()
+      await page.mouse.up()
+      await step(2, 0.05)
+      await shoot(`zone-${n}-pressed`)
+      await drag(squares.slice(1))
+      await shoot(`zone-${n}-drawn`)
+      await page.click('.land-card [data-l="buy"]')
+      await step(3)
+      console.log(`grown by ${(await count()) - had} squares`)
+      await page.click('.land-card [data-l="x"]')
+      await step(8)
+      continue
+    }
     if (n === 0 && flags.includes('--open')) await shoot('land-open')
     await drag(squares)
     if (n === 0 && flags.includes('--open')) await shoot('land-drawn')
