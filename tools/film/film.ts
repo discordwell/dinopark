@@ -4,7 +4,8 @@
 //   node tools/film/film.ts play <url> <take dir> [port]        then POST a JSON list of commands to localhost:port
 //   node tools/film/film.ts shoot <url> <take dir> <from-to,from-to,...> - <out.mp4> [tape.json]   ticks; the pieces follow each other in the file
 //   node tools/film/film.ts tape <url> <take dir> <tape.json>      no pictures: only what the sound engine was given
-//   node tools/film/film.ts time <url> <take dir>                  no pictures: what each picture of the take costs the page itself, the slowest named (a graphics card's work is not in it)
+//   node tools/film/film.ts time <url> <take dir>                  what each picture of the take costs, the slowest named: drawn on this machine's graphics card and waited for till the card has done it, one after the other,
+//                                                                  so no less than a player's; with FILM_GL=swiftshader nothing is drawn, and it is the page's own work alone
 // FILM_GL=swiftshader draws without a GPU; FILM_SCALE=1 draws a page's pixel as one of the film's (1.5); FILM_CODEC names ffmpeg's encoder (h264_videotoolbox).
 //
 // Commands (one a tick unless ticks is given; each is kept in take.jsonl as it was carried out):
@@ -39,6 +40,7 @@ await page.addInitScript(() => {
   w.__heard = []
   w.__tape = []
   w.__took = []
+  w.__own = []
   // The page makes its sound's seed and small choices with Math.random: the same each time a take is played.
   let s = 20261221
   Math.random = () => ((s = (s * 1664525 + 1013904223) >>> 0), s / 2 ** 32)
@@ -64,6 +66,9 @@ await page.addInitScript(() => {
         // The page's clock is the tool's (stepClock.ts); the real one is under it.
         const from = Performance.prototype.now.call(performance)
         this.look(dx, dy); await w.__handClock.run(1, i < unseen ? 1 : 0)
+        const own = Performance.prototype.now.call(performance) - from
+        for (const gl of w.__cards ?? []) { gl.finish(); gl.getError() }
+        w.__own.push(own)
         w.__took.push(Performance.prototype.now.call(performance) - from)
       }
       const el = document.getElementById('__cursor')
@@ -128,8 +133,13 @@ const takeFile = join(dir, 'take.jsonl')
 const takes = (): Beat[] => (existsSync(takeFile) ? readFileSync(takeFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [])
 
 if (mode === 'tape' || mode === 'time') {
+  if (mode === 'time' && process.env.FILM_GL !== 'swiftshader') await page.addInitScript(() => {
+    const was = HTMLCanvasElement.prototype.getContext as (...a: unknown[]) => unknown, w = window as any
+    w.__cards = []
+    ;(HTMLCanvasElement.prototype as any).getContext = function (this: HTMLCanvasElement, ...a: unknown[]) { const c = was.apply(this, a); if (c instanceof WebGL2RenderingContext && !w.__cards.includes(c)) w.__cards.push(c); return c }
+  })
   // Nobody sees a tape: nothing is drawn, so a machine without a GPU runs it fast.
-  await page.addInitScript(() => {
+  else await page.addInitScript(() => {
     for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements'] as const) (WebGL2RenderingContext.prototype as any)[name] = () => {}
   })
   await load()
@@ -137,8 +147,8 @@ if (mode === 'tape' || mode === 'time') {
   let told = 0
   for (const beat of takes()) { await carry(beat); if (tick >= told + 1000) { told = tick - (tick % 1000); console.log(`tick ${tick}: ${await where()}`) } }
   if (mode === 'time') {
-    const took = await page.evaluate(() => (window as any).__took as number[]), all = took.map((ms, i) => ({ ms, tick: i + 1 })), sorted = [...took].sort((a, b) => a - b)
-    console.log(`${took.length} pictures: median ${sorted[took.length >> 1]!.toFixed(1)} ms, 99 in 100 under ${sorted[Math.floor(took.length * 0.99)]!.toFixed(1)}; the slowest: ${all.sort((a, b) => b.ms - a.ms).slice(0, 24).map((x) => `${x.tick}: ${x.ms.toFixed(0)}`).join(', ')}`)
+    const [took, own] = await page.evaluate(() => [(window as any).__took, (window as any).__own] as [number[], number[]]), all = took.map((ms, i) => ({ ms, own: own[i]!, tick: i + 1 })), sorted = [...took].sort((a, b) => a - b)
+    console.log(`${took.length} pictures: median ${sorted[took.length >> 1]!.toFixed(1)} ms, 99 in 100 under ${sorted[Math.floor(took.length * 0.99)]!.toFixed(1)}; the slowest: ${all.sort((a, b) => b.ms - a.ms).slice(0, 30).map((x) => `${x.tick}: ${x.ms.toFixed(0)} (${x.own.toFixed(0)} the page's)`).join(', ')}`)
     await browser.close()
     process.exit(0)
   }
