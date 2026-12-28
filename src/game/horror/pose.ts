@@ -7,7 +7,8 @@
  *   does, and what it looks at it looks at without a sway;
  * - the feet are planted where they fall and stay there until the body has passed over them;
  * - the arms are folded, the mouth is shut; both open only in the spring itself;
- * - falls, stuns and the guard's scenes keep the day's own timing and lie of the body (`follow`).
+ * - falls, stuns and the guard's scenes keep the day's own timing and lie of the body (`follow`);
+ * - asleep a hunter lies as sleeper.ts has it, and is eased into that and out of it (`asleep`).
  * Everything is a function of what it is given and the frame's clock.
  */
 import * as T from 'three'
@@ -15,6 +16,8 @@ import type { EntityView, FirstPersonView, OverView } from '../../contract/view.
 import { GRAZED_BODY, HOLDS } from '../../core/data/nightBodies.ts'
 import { AT_YOU, DOWN, bentOf, castsAbout, eyesYouFrom, headStirs, holdOf, leadsWith, looksRound, seedOf, type NightDoes } from '../../core/breach/nightBody.ts'
 import { BONE, BONES, type Body, type Hold, type HoldName } from './body.ts'
+import { joint, limb } from './limbs.ts'
+import { lieAsleep, SLEEPERS } from './sleeper.ts'
 
 const TAU = Math.PI * 2
 const clamp = (x: number, a = 0, b = 1): number => Math.min(b, Math.max(a, x))
@@ -72,6 +75,8 @@ export interface Held {
   cock: number
   readonly lag: [number, number, number]
   follow: number
+  /** How far it lies as it sleeps, 0 to 1. */
+  asleep: number
   drop: number
   roll: number
   /** R423: how far it gives on the foot it is lame on, 0 to 1; how much lower it holds a tail with a round in it, radians. */
@@ -91,7 +96,7 @@ const foot = (): Foot => ({ at: new T.Vector3(), yaw: 0, from: new T.Vector3(), 
 
 export const heldFor = (key: string): Held => ({
   last: -1, heading: NaN, grown: 1, perch: 0, gape: 0, pos: new T.Vector3(), yaw: 0, velocity: new T.Vector3(), turn: 0, hold: { ...HOLDS.ease }, feet: [foot(), foot()], head: new T.Vector3(), headFrom: new T.Vector3(), headT: 1,
-  aim: new T.Quaternion(), aimFrom: new T.Quaternion(), aimTo: new T.Quaternion(), aimT: 1, cock: 0, lag: [0, 0, 0], follow: 0, drop: 0, roll: 0, gives: 0, hangs: 0, hit: null, seed: seedOf(key), clip: null, since: 0,
+  aim: new T.Quaternion(), aimFrom: new T.Quaternion(), aimTo: new T.Quaternion(), aimT: 1, cock: 0, lag: [0, 0, 0], follow: 0, asleep: 0, drop: 0, roll: 0, gives: 0, hangs: 0, hit: null, seed: seedOf(key), clip: null, since: 0,
 })
 
 const v = Array.from({ length: 24 }, () => new T.Vector3())
@@ -131,7 +136,10 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   held.yaw = yaw
   const speed = held.velocity.length() / scale
 
-  const follows = (e.clip !== null && FOLLOWED.test(e.clip))
+  const sleeper = SLEEPERS[e.asset], sleeps = sleeper !== undefined && e.clip === 'sleep'
+  // It lets itself down slowly, and is up in a moment.
+  held.asleep = fresh ? Number(sleeps) : clamp(held.asleep + (sleeps ? dt / 0.9 : -dt / 0.4))
+  const follows = !sleeps && e.clip !== null && FOLLOWED.test(e.clip)
   held.follow = fresh ? Number(follows) : clamp(held.follow + (follows ? dt : -dt) / 0.16)
   const f = smooth(held.follow)
 
@@ -364,10 +372,8 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   if (f > 0) {
     // Its eyes where the day's are, so what it holds in its jaws there it holds here.
     const eyes = v[10]!.set(0, -build.eye[1], -build.eye[2]).applyQuaternion(puppet.skull).add(puppet.eyes)
-    // Asleep its chin is on the ground beside its forefeet, not held up as the day's sleeper holds it.
-    if (e.clip === 'sleep') eyes.set(0.16 * k * (held.seed > 0.5 ? 1 : -1), 0.17 * k, build.hinge[1] * 1.02)
     head.lerp(eyes, f)
-    skull.slerp(e.clip === 'sleep' ? q[7]!.setFromEuler(euler.set(0.06, 0.5 * (held.seed > 0.5 ? 1 : -1), 0.12, 'YXZ')) : puppet.skull, f)
+    skull.slerp(puppet.skull, f)
     gape += (puppet.gape * 0.8 - gape) * f
     head.y += Math.min(0, 0.13 * k - head.y) * lies
   }
@@ -517,7 +523,24 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
       limb(bones[bone + 1]!, elbow, wrist, v[17]!.set(0, 1, 0).applyQuaternion(chestTurn))
     }
   }
+
+  if (held.asleep > 0 && sleeper !== undefined) {
+    const by = smooth(held.asleep), rise = (x: number, z: number): number => { const at = v[0]!.set(x, 0, z).applyMatrix4(root.matrixWorld); return step(at.x, at.z) / scale }
+    lieAsleep(body, abed, sleeper, held.seed > 0.5 ? 1 : -1, Math.sin(now * 1.15 + held.seed * 7), rise)
+    held.gape *= 1 - by
+    for (let i = 0; i < BONES; i++) {
+      const at = bones[i]!.matrixWorld, to = abed[i]!.matrixWorld
+      if (by >= 1) { at.copy(to); continue }
+      // Between two places of a bone, by where it is cut and how it is turned.
+      const { x, y, z } = bind[i]!
+      m.copy(at).multiply(bound.makeTranslation(x, y, z)).decompose(v[1]!, q[0]!, v[2]!)
+      m.copy(to).multiply(bound).decompose(v[3]!, q[1]!, v[4]!)
+      at.compose(v[1]!.lerp(v[3]!, by), q[0]!.slerp(q[1]!, by), v[2]!.lerp(v[4]!, by)).multiply(bound.makeTranslation(-x, -y, -z))
+    }
+  }
 }
+const abed: readonly T.Bone[] = Array.from({ length: BONES }, () => new T.Bone())
+const bound = new T.Matrix4()
 
 const between = (a: Hold, b: Hold, k: number): Hold => Object.fromEntries((Object.keys(a) as (keyof Hold)[]).map((key) => [key, a[key] + (b[key] - a[key]) * k])) as unknown as Hold
 
@@ -537,32 +560,4 @@ function offsets(body: Body): T.Matrix4[] {
   let out = memo.get(body)
   if (!out) memo.set(body, (out = Array.from({ length: BONES }, (_, i) => new T.Matrix4().makeTranslation(-body.bind[i]!.x, -body.bind[i]!.y, -body.bind[i]!.z))))
   return out
-}
-
-const j = Array.from({ length: 4 }, () => new T.Vector3())
-/** The knee of a two-part limb from `a` to `c`, bent toward `pole`. */
-export function joint(a: T.Vector3, c: T.Vector3, upper: number, lower: number, pole: T.Vector3, out: T.Vector3): void {
-  const way = j[0]!.copy(c).sub(a)
-  const d = Math.max(1e-4, way.length())
-  way.multiplyScalar(1 / d)
-  const along = clamp((upper * upper - lower * lower + d * d) / (2 * d), -upper, upper)
-  const bend = Math.sqrt(Math.max(0, upper * upper - along * along))
-  const toward = j[1]!.copy(pole).addScaledVector(way, -pole.dot(way))
-  if (toward.lengthSq() < 1e-6) toward.set(0, 0, 1)
-  toward.normalize()
-  out.copy(a).addScaledVector(way, along).addScaledVector(toward, bend)
-}
-
-const lm = new T.Matrix4()
-/** A part that runs down -Y of its own bone from `a` to `b`, its front toward `front`. */
-export function limb(bone: T.Bone, a: T.Vector3, b: T.Vector3, front: T.Vector3): void {
-  const y = j[0]!.copy(a).sub(b)
-  const l = y.length()
-  if (l > 1e-6) y.multiplyScalar(1 / l)
-  else y.set(0, 1, 0)
-  const z = j[1]!.copy(front).addScaledVector(y, -front.dot(y))
-  if (z.lengthSq() < 1e-6) z.set(1, 0, 0)
-  z.normalize()
-  const x = j[2]!.crossVectors(y, z)
-  bone.matrixWorld.copy(lm.makeBasis(x, y, z)).setPosition(a)
 }
