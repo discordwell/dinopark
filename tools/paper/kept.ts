@@ -51,7 +51,9 @@ await driveBuild(3600, async (page, url) => {
     const shot = (name: string): Promise<unknown> => page.screenshot({ path: join(out, `${k}-${name}.jpg`), type: 'jpeg', quality: 88, timeout: 300_000 })
     if (flags.has('down')) { await page.waitForTimeout(1500); await page.evaluate(() => { window.__dino!.step(1 / 30); window.__dino!.step(0) }); await shot('down') }
     const began = Date.now()
-    for (let i = 0; i < 900 && !(await page.evaluate(() => '__paperLook' in window)); i++) { await page.evaluate(() => window.__dino!.step(0)); await page.waitForTimeout(400) }
+    // Both sheets of an area wholly printed (src/game/paper/sheets.ts): the paper itself is there from the first, as far as it has got.
+    const sheets = act.level.road === undefined ? 2 : 1
+    for (let i = 0; i < 900 && !(await page.evaluate((n) => ((window as unknown as { __paperDone?: number[] }).__paperDone ?? []).length >= n && '__paperLook' in window, sheets)); i++) { await page.evaluate(() => window.__dino!.step(0)); await page.waitForTimeout(400) }
     console.log(`${k}: printed after ${((Date.now() - began) / 1000).toFixed(1)} s`)
     // The pen has drawn its rings by then.
     await page.evaluate(() => { window.__dino!.act({ hold: { map: true } }); for (let i = 0; i < 75; i++) window.__dino!.step(1 / 30) })
