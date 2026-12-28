@@ -8,9 +8,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { cutArea } from '../areas/night.ts'
 import { playIsle } from '../areas/play.ts'
-import { newArea } from '../areas/site.ts'
-import { areaOf, type Isle } from '../areas/state.ts'
-import { HEART, kindOf, type HeartId } from '../data/areas.ts'
+import { HEART, kindOf, type Kind } from '../data/areas.ts'
 import { nightOfPiece } from '../data/houses/hearts/index.ts'
 import { KEEPER_GATE } from '../data/room.ts'
 import { SPECIES } from '../data/species.ts'
@@ -18,6 +16,7 @@ import { distance, lerp, type Vec2 } from '../geom/vec2.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { isReached, netOf, nodeCentre, openNear, PERSON, reached } from '../ground/ways.ts'
 import { groundAt } from '../ground/world.ts'
+import { withKind } from '../testing/isleWith.ts'
 import { goalsOf, reachOf, unreached } from '../testing/landReach.ts'
 import { lostRounds } from '../testing/roundsFound.ts'
 import { fromCheckpoint } from '../scripted/roomBot.ts'
@@ -36,20 +35,17 @@ import { breachView } from '../view/firstPersonView.ts'
 import { houseLampsOf, inTheLight, onTheBeat } from './wayLamps.ts'
 
 /** The hearts whose nights are written: every one that has pieces. */
-const HEARTS: readonly HeartId[] = ['landing', 'stables', 'safari', 'aviary', 'hatchery']
-const door: Partial<Record<HeartId, BreachAct>> = {}
-const night: Partial<Record<HeartId, BreachAct>> = {}
+const HEARTS = ['landing', 'stables', 'safari', 'aviary', 'hatchery'] as const
+const door: Partial<Record<Kind, BreachAct>> = {}
+const night: Partial<Record<Kind, BreachAct>> = {}
 /** The two that stand about most of what their player placed, on another island too: other rocks, masts and lookouts, other pens; and another's landing. */
-const other: Partial<Record<HeartId, BreachAct>> = {}
+const other: Partial<Record<Kind, BreachAct>> = {}
 /** Stables with somebody asleep in the stall, and some that two pairs walk through: a third of all have a single round (measured on 24 islands, 2026-12-24, and as many before). */
 let nest: BreachAct | undefined, spare: BreachAct, walked: { readonly door: BreachAct; readonly night: BreachAct }
 const throughOf = ({ level }: BreachAct) => level.prowl!.rounds.filter((r) => r.pen === undefined && r.ring.some((p) => inArea(level, p)))
-function islandOf(seed: number, hearts: readonly HeartId[], days: number): Partial<Record<HeartId, BreachAct>> {
-  let isle: Isle = playIsle(seed, landingZoo(seed), 'sensible', days).isle
-  return Object.fromEntries(hearts.map((h) => {
-    if (!areaOf(isle, h)) isle = { ...isle, areas: [...isle.areas, newArea(seed, h, 0)] }
-    return [h, atTheDoor(cutArea(isle, h)!.act)]
-  }))
+function islandOf(seed: number, hearts: readonly Kind[], days: number): Partial<Record<Kind, BreachAct>> {
+  const played = playIsle(seed, landingZoo(seed), 'sensible', days).isle
+  return Object.fromEntries(hearts.map((h) => { const { isle, id } = h === 'landing' ? { isle: played, id: h } : withKind(played, h); return [h, atTheDoor(cutArea(isle, id)!.act)] }))
 }
 beforeAll(() => {
   // Island 10: on two or three in fifty one heart has a single round, by which animals its player bought (island 5's hatchery since the letters come in the morning).
@@ -66,12 +62,12 @@ beforeAll(() => {
   for (const seed of [10, 2, 3, 5, 8, 4]) if (nest === undefined) { const it = seed === 10 ? night.hatchery! : withOneNight(islandOf(seed, ['hatchery'], 16).hatchery!); if (sleeps(it)) nest = it }
   walked = { door: stables[i]!, night: laid[i]! }
   // Island 11's player filled the ground by the middle of his strip: the helicopters had stood 130 metres from it (2026-12-24).
-  for (const [h, d] of Object.entries({ ...islandOf(3, ['aviary', 'hatchery'], 24), ...islandOf(11, ['landing'], 16) })) other[h as HeartId] = withOneNight(d!)
+  for (const [h, d] of Object.entries({ ...islandOf(3, ['aviary', 'hatchery'], 24), ...islandOf(11, ['landing'], 16) })) other[h as Kind] = withOneNight(d!)
 }, 240_000)
 
 describe('a heart by night', () => {
   it('has a night written for every piece that stands in it by day', () => {
-    for (const h of HEARTS) for (const p of HEART[kindOf(h)].pieces) expect(nightOfPiece(p), `${h} ${p.key}`).toBeDefined()
+    for (const h of HEARTS) for (const p of HEART[h].pieces) expect(nightOfPiece(p), `${h} ${p.key}`).toBeDefined()
   })
 
   it('stands on the cells its pieces stood on by day, and nowhere else', () => {
@@ -86,7 +82,7 @@ describe('a heart by night', () => {
   })
 
   it('leaves nobody stuck in it, and everything in it one goes to can be reached', () => {
-    for (const [h, { level }] of [...Object.entries(night), ...Object.entries(other)] as [HeartId, BreachAct][]) {
+    for (const [h, { level }] of [...Object.entries(night), ...Object.entries(other)] as [Kind, BreachAct][]) {
       const reach = reachOf(level)
       expect(reach.held.filter((p) => inArea(level, p)), h).toEqual([])
       const inside = goalsOf(level).filter((g) => inArea(level, g.at)).map((g) => g.name)
