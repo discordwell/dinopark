@@ -1,7 +1,7 @@
 /**
  * What each side of a decision gives: the same zoo at the same tick, gone on with twice, once each way, and nothing else done to it.
  *
- *   node tools/play/wise/choices.ts [seeds=24] [first=201] [--only=fence] [--set=RUN_TALK.hurtDays=2]
+ *   node tools/play/wise/choices.ts [seeds=24] [first=201] [--only=fence] [--set=WEIGHT.hard.months=6]
  *
  * A line of JSON a decision and a seed: { what, seed, a, b, ... }, `a` and `b` $M at the end of the days looked at (cash, and animals at their price), b - a in `more`.
  */
