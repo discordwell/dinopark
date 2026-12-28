@@ -9,6 +9,7 @@ const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n ==
 export const PIECE_NAME: Readonly<Record<SceneryKind, string>> = {
   flowers: 'Flowers', hedge: 'Hedge', trees: 'Trees', bench: 'Bench', lamp: 'Lamp', swing: 'Swing', seesaw: 'See-saw', sandpit: 'Sandpit', wall: 'Wall', stall: 'Stall', fountain: 'Fountain', arch: 'Arch',
   topiary: 'Topiary', statue: 'Statue', roof: 'Roof', rack: 'Rack', pool: 'Pool', shade: 'Shade', post: 'Post', stone: 'The stone',
+  easel: 'Painter’s deck', telescope: 'Telescope', bandstand: 'Bandstand', kites: 'Kite meadow', phone: 'Phone box', tap: 'Tap and beds', shelter: 'Shelter', cycles: 'Bicycle rack', fireplace: 'Fireplace',
 }
 /** Its styles, in the order they are drawn. */
 export const LOOK_NAME: Readonly<Partial<Record<SceneryKind, readonly string[]>>> = {
@@ -99,6 +100,7 @@ export const NO_CASH = (needM: string, haveM: string): string => `${needM}, and 
 export const PIECE_SAYS = {
   sat: (n: number): string => (n ? `${count(n, 'guest')} sat down here today.` : 'Nobody has sat here today.'),
   bought: (n: number, m: string): string => (n ? `${count(n, 'guest')} bought something here today: ${m}.` : 'Nobody has bought anything today.'),
+  used: (n: number): string => (n ? `${count(n, 'guest')} stopped here today.` : 'Nobody has stopped here today.'),
   looked: (n: number): string => (n ? `${count(n, 'guest')} stopped to look today.` : 'Nobody has stopped here today.'),
   hides: (names: string): string => `It hides the works from the guests at ${names}.`,
   statue: (name: string): string => `${name}, for good.`,

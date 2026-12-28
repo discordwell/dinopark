@@ -3,6 +3,7 @@
  * sit on, which walks are lit, and what brings an animal to its rail. All of it is read from where the pieces stand, by
  * real lines of sight and metres; a kind counts once for a walk. Hedges and walls do their work in hides.ts.
  */
+import { isFolkThing } from '../data/folk.ts'
 import { FURNITURE, PLATES, SCENERY, SCENERY_DOES, type SceneryKind, type Worth } from '../data/scenery.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { gardenOf, hides, type Hider } from './hides.ts'
@@ -29,6 +30,8 @@ export interface Beside {
   readonly rest: number[]
   readonly stall: number[]
   readonly worth: { readonly what: Worth; readonly id: number }[]
+  /** What was built for one with something of his own to do (data/folk.ts): others stop at it, and it draws nobody and rests no legs. As a bench each had brought $590K a day on the island (looked at, 2026-12-28), and it is to pay little. */
+  readonly tries: number[]
 }
 const NO_CELLS = new Uint8Array(N)
 const BARE: Along = { worth: NO_CELLS, rest: NO_CELLS, stall: NO_CELLS, lamp: NO_CELLS, by: new Map() }
@@ -130,9 +133,10 @@ export function alongOf(park: FbPark): Along {
 }
 function besides(decor: readonly FbPiece[], from: (p: FbPiece) => readonly number[], walk: (p: FbPiece) => readonly number[]): ReadonlyMap<number, Beside> {
   const beds = new Map<number, number[]>(), by = new Map<number, Beside>()
-  const at = (c: number): Beside => { let b = by.get(c); if (!b) by.set(c, (b = { rest: [], stall: [], worth: [] })); return b }
+  const at = (c: number): Beside => { let b = by.get(c); if (!b) by.set(c, (b = { rest: [], stall: [], worth: [], tries: [] })); return b }
   for (const p of decor) {
     if (isWorth(p.kind)) for (const c of from(p)) at(c).worth.push({ what: p.kind, id: p.id })
+    if (isFolkThing(p.kind)) for (const c of walk(p)) at(c).tries.push(p.id)
     if (isAtHand(p)) for (const c of walk(p)) {
       if (p.kind === 'flowers') beds.set(c, [...(beds.get(c) ?? []), p.id])
       else if (p.kind !== 'lamp') {

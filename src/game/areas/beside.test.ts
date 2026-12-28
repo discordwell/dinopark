@@ -1,8 +1,16 @@
 /** R449, "Side by side": which zones live beside the one in view, and that none of them loses a second by being drawn by turns. */
 import { expect, it } from 'vitest'
-import { areaSpec } from '../../core/data/areas.ts'
+import { folkOnIsle } from '../../core/areas/folk.ts'
+import { playIsle } from '../../core/areas/play.ts'
+import { startIsle } from '../../core/areas/run.ts'
+import { areaOf } from '../../core/areas/state.ts'
+import { landingZoo } from '../../core/areas/zoo.ts'
+import { areaSpec, type HeartId } from '../../core/data/areas.ts'
 import { MANY_ISLES } from '../../core/testing/manyOfAKind.ts'
-import { BESIDE, createTurns, zonesBeside } from './beside.ts'
+import { createFolkShow } from '../running/folk.ts'
+import { createLife } from '../running/life.ts'
+import { createPeople } from '../running/people.ts'
+import { BESIDE, aboutBeside, createTurns, zonesBeside } from './beside.ts'
 
 it('are those in the window but the one he is in, the nearest first, three at the most, and none from so high that nobody is drawn on his feet', () => {
   const isle = MANY_ISLES[0]!, ids = isle.areas.map((a) => a.id), s = areaSpec('landing'), over = (half: number, x = s.x + 600, z = s.z + 100) => zonesBeside(isle, 'landing', { x, z, half }, 1.6)
@@ -30,3 +38,14 @@ it('come to life one a frame, the nearest first, and are drawn by turns then, ea
   expect(turns(['stables'], 0.02, 0.05)[0]!.at).not.toBeNull()
   expect(turns(['stables', 'safari'], 0.02, 0.05).find((t) => t.id === 'safari')!.at).toEqual({ seconds: 0.02, life: 0.05 })
 })
+
+it('has those of the ten who are about in it, each where the rule has him, and none of another zone', () => {
+  const { isle } = playIsle(5, landingZoo(5), 'squares', 8, { breeds: 'none' }), all = folkOnIsle(isle), id = all[0]!.on as HeartId, r = startIsle(isle), its = all.filter((o) => o.on === id)
+  const ten = { show: createFolkShow(), now: { on: id, site: areaOf(isle, id)!.site, out: its, run: false, gate: { x: 0, z: 0 } }, on: () => true }
+  const { about } = aboutBeside(r, id, { life: 0.1, seconds: 0.1, owed: 0, half: 60 }, createLife(), createPeople(), null, ten)
+  for (const { who, at } of its) {
+    const him = about!.more!.find((e) => e.key === `folk:${who}`)!
+    expect(Math.hypot(him.at.x - at.x, him.at.z - at.z), who).toBeLessThan(6)
+  }
+  expect(about!.more!.filter((e) => /^folk:[a-z]+$/.test(e.key))).toHaveLength(its.length)
+}, 120_000)

@@ -18,6 +18,7 @@ import type { Vec2 } from '../geom/vec2.ts'
 import { penId } from '../ids.ts'
 import { ratingOf } from '../areas/reading.ts'
 import { saddlesOf } from '../areas/ride.ts'
+import { builtKinds } from '../breach/ownFolk.ts'
 import { campsOn } from './camps.ts'
 import { thingsFor } from './roadThings.ts'
 import { placeOnIsle } from './place.ts'
@@ -152,10 +153,11 @@ const WILD_LARGE = { shore: 'stegosaurus', meadow: 'triceratops', plain: 'tricer
 
 /** The road out of the area he is in, to every place he can still go. */
 export function roadFrom(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day' | 'bred' | 'byRoad'>, j: Journey): RoadSpec {
-  const camps = campsOn(j.areas, j.seen.at(-1)!, goalsOf(j)), things = thingsFor(isle.byRoad, camps)
+  // What he has built of them stands on his land and by no road (13 "People"); but where he had set a bench for those who sat there, they sat there.
+  const built = builtKinds(isle.areas), camps = campsOn(j.areas, j.seen.at(-1)!, goalsOf(j)).filter((c) => !built.includes(c.kind) || isle.byRoad?.some((t) => t.by === c.by)), things = thingsFor(isle.byRoad, camps)
   const from = j.seen.at(-1)!, shut = shutOn(isle, j), his = hisOn(isle, j, { kind: 'road' })
   const away = lostOn(isle, j).flatMap(({ from: at, animal: { species, name, coat, genes } }): HuntersOf[] => hunterOf(species).map((s) => ({ area: at.area, home: at.pen, species: s, n: 1, name, ...(coat ? { coat } : {}), ...(genes ? { genes } : {}) })))
   // R418: one of the night's roads has one alone on it, the first he comes by.
   const lone = j.seen.length === 1 + isle.seed % Math.max(1, j.areas.length - 1) && !allDone(j)
-  return { ...(j.names === undefined ? {} : { names: j.names }), ...(j.zones === undefined ? {} : { zones: j.zones }), ...(shut.length === 0 ? {} : { shut }), camps, ...(things.length === 0 ? {} : { things }), seed: isle.seed * 16 + j.seen.length, from, to: goalsOf(j), late: lateness(j), bad: goalsOf(j).map((g) => (g === 'town' ? 0 : gone(isle, g, j.seen.length))), hunters: huntersOnIsle(isle), ...(his === undefined ? {} : { pairs: roadPairs(his, away, ROAD_LIFE.pairs.most, lone) }), ...(j.big !== undefined && allDone(j) ? { big: j.big } : {}), ...(j.crossed === true ? { crossed: true as const } : {}), cars: j.cars ?? { drove: 0 }, ...(lone ? { lone: true as const } : {}), wild: WILD_LARGE[landOf(areaOf(isle, from) ?? { id: from })], strays: straysOn(isle, j), ...(FIELD.on ? { field: outBy(isle, j) } : {}) }
+  return { ...(j.names === undefined ? {} : { names: j.names }), ...(j.zones === undefined ? {} : { zones: j.zones }), ...(shut.length === 0 ? {} : { shut }), camps, ...(built.length === 0 ? {} : { built }), ...(things.length === 0 ? {} : { things }), seed: isle.seed * 16 + j.seen.length, from, to: goalsOf(j), late: lateness(j), bad: goalsOf(j).map((g) => (g === 'town' ? 0 : gone(isle, g, j.seen.length))), hunters: huntersOnIsle(isle), ...(his === undefined ? {} : { pairs: roadPairs(his, away, ROAD_LIFE.pairs.most, lone) }), ...(j.big !== undefined && allDone(j) ? { big: j.big } : {}), ...(j.crossed === true ? { crossed: true as const } : {}), cars: j.cars ?? { drove: 0 }, ...(lone ? { lone: true as const } : {}), wild: WILD_LARGE[landOf(areaOf(isle, from) ?? { id: from })], strays: straysOn(isle, j), ...(FIELD.on ? { field: outBy(isle, j) } : {}) }
 }

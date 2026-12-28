@@ -169,8 +169,11 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   `tools/look/field-frames.ts` photographs such a walk. A road of a night begun before has no `field` and is as it was.
 - **What lies at a light** (R386; `src/core/journey/atLights.ts`): each lamp that burns on a tall thing by a road has something at its foot, and the others are dead: five of ten things that are still going (`STILL_KINDS`; `prop.still`) and
   stop as he comes within five metres, two broods, one light with one round. By each stands the battery lamp of whoever left it. The tall things that do not say what they are have a keepers' board (`MARK_NAMES`).
-  Since R432 four of the ten (kettle, gramophone, easel, kite) belong to people who sit there of an evening by day, and lie at the last tall thing before a gate, one to a gate, on every arm that leads to it (`camps.ts`,
-  `RoadSpec.camps`), and once more, over, as he comes out of that gate; a road has three of the other six beside them.
+  Four of the ten (kettle, gramophone, easel, kite) lie at the last tall thing before a gate, one to a gate, on every arm that leads to it (R432; `camps.ts`, `RoadSpec.camps`), and once more, over, as he comes out of that gate; a road has
+  three of the other six beside them.
+- **What he built for the ten** (13 "People", R452; `src/core/breach/ownFolk.ts`, its numbers `src/core/data/ownFolk.ts`) stands by night where he put it, and what the night would have left by a road goes on there and by no road
+  (`RoadSpec.built`): the record on the bandstand, the telephone off its hook in its box, the tap, the kettle over the fire. He gets up on the painter's deck, the telescope's and the bandstand; hangs up, turns off, winds and looks through as by
+  a road; the fire and the shelter's lantern burn, and there is no battery lamp by them. One of all these stops as he comes, as before. On the calm night of a visit nothing goes on: it is all put away.
 - **Where a road parts** (R386; `src/core/journey/roadTurns.ts`) each arm's name stands in lit letters at its own mouth, and nothing between them and the road.
 - **To know where one is**: over every gate its name stands in lit letters, seen from some 110 m, and over an area's own gate, from within, THE ROAD. Every 95 m
   or so a tall mark stands by the road, no two of a make while there are makes left. Whose land it is what stands there tells (R370, `roadside.ts`): baggage by the landing's half of a road, bales and saddles

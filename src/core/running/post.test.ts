@@ -1,6 +1,7 @@
 /** The post that waits (R308) and the garden that fills a morning at a time (R309). */
 import { describe, expect, it } from 'vitest'
 import { RUN_LETTERS, RUN_ROUNDS } from '../data/running.ts'
+import { FOLK_THINGS } from '../data/folk.ts'
 import { GIVEN, SCENERY_KINDS, SHED } from '../data/scenery.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import { readLines } from '../frontback/line.ts'
@@ -94,7 +95,8 @@ describe('the garden', () => {
     expect(shedBrings({ ...before, round: 1 })).toBe('rack')
     // Everywhere but in the running zoo all of them are there.
     const island = { ...park, shed: undefined } as unknown as FbPark
-    expect(SCENERY_KINDS.filter((k) => !hasCome(island, k))).toEqual([...GIVEN])
+    // But for what is built for somebody first (data/folk.ts).
+    expect(SCENERY_KINDS.filter((k) => !hasCome(island, k))).toEqual([...GIVEN, ...FOLK_THINGS])
     expect(shedBrings(island)).toBeNull()
     // R439: what a zoo has from its beginning one kept from before that has as well.
     expect(['swing', 'seesaw', 'sandpit', 'lamp'].map((k) => hasCome({ shed: ['flowers', 'bench'] }, k as 'swing'))).toEqual([true, true, true, false])

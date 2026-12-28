@@ -223,6 +223,8 @@ export interface Find {
   readonly facing: number
   /** R432: it had come to its end before he came: the kettle has boiled dry, the record has run out. */
   readonly over?: true
+  /** It goes on where he built it (13 "People", breach/ownFolk.ts): of which piece of his, how high over the ground, how large beside the one by a road, and from how far his hand gets to it where that is not as by a road. Absent: the night set it there. */
+  readonly on?: { readonly piece: number; readonly up: number; readonly size: number; readonly reach?: number }
 }
 
 /** R377: a place on his way where one of the small things may happen (src/core/journey/passing.ts): where, which way his way goes there, and to which side of it. */
@@ -302,6 +304,8 @@ export interface RoadSpec {
   readonly byChance?: true
   /** R432: what those left who sat by it in the evening (camps.ts). Absent: a night from before 2026-12-27, whose stills lie wherever its road's number has them. */
   readonly camps?: readonly CampOnRoad[]
+  /** Those of the ten that stand on his land because he built them, and by none of its roads (breach/ownFolk.ts). Absent: he built none. */
+  readonly built?: readonly StillKind[]
   /** R432: what he had set for them there. Absent: nothing. */
   readonly things?: readonly RoadThing[]
   /** R434: its open land has something on every straight way (fieldPlaces.ts), and whom of his is out there. Absent: a night from before that, whose land is as it was. */

@@ -645,6 +645,8 @@ export interface FirstPersonView {
   readonly moon?: { readonly open: number; readonly at: Vec2; readonly yaw: number }
   /** R439, 651: his eye is at a telescope: the picture in it, in place of what his own eye sees. Absent: it is not. */
   readonly scope?: ScopeView
+  /** Pieces of his garden, by their ids, at which something still goes on: a record, a tap (breach/ownFolk.ts). Absent: none. */
+  readonly goes?: readonly number[]
   /** R355: what of the town past its gate is lit and open. Absent: this ground has no town. */
   readonly town?: TownView
   /** R351: the glass of his tunnels as it is. Absent: he has none. */

@@ -4,6 +4,7 @@
  * tried by playing, unless it is measured from the art's own meshes (src/assets/looks/brochure/garden/hand.ts).
  */
 import { FOOTPRINTS } from './footprints.ts'
+import { FOLK_SOLIDS } from './ownFolk.ts'
 import type { SceneryKind } from './scenery.ts'
 
 /** A solid part of a piece in its own frame: its front along +z. `from`, `to`: heights over its ground. */
@@ -56,6 +57,7 @@ export const OWN_SOLIDS: Readonly<Record<Exclude<SceneryKind, 'hedge' | 'wall'>,
   pool: FOOTPRINTS['garden.pool']!.map(([x0, x1, z0, z1]) => ({ at: [(x0 + x1) / 2, (z0 + z1) / 2] as const, half: [(x1 - x0) / 2, (z1 - z0) / 2] as const, from: 0, to: 0.9, open: true as const })),
   shade: [{ at: [0, 0], radius: 0.55, from: 0, to: 6 }],
   post: [{ at: [0, 0], radius: 0.95, from: 0, to: 4 }],
+  ...FOLK_SOLIDS,
 }
 /** The second look of a scratching post is a boulder. */
 export const OWN_BOULDER: readonly OwnSolid[] = [{ at: [0, 0], radius: 1.65, from: 0, to: 3.4 }]
