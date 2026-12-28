@@ -409,7 +409,10 @@ function passes(run: Run, p: Party): boolean {
     return true
   }
   if (!by.rest.length || p.since < SCENERY_DOES.restEvery || ofDay(run.tick) >= CLOSES) return false
-  const seat = by.rest[p.id % by.rest.length]!
+  // Round a telescope there is room for a few; whoever finds it taken goes on to the next place.
+  const free = by.rest.filter((id) => !isFolkThing(run.park.decor!.find((d) => d.id === id)!.kind) || run.parties.reduce((n, q) => n + (q.doing === 'rest' && q.seat === id ? 1 : 0), 0) < FOLK_USED.most)
+  if (!free.length) return false
+  const seat = free[p.id % free.length]!
   if (!by.stall.includes(seat)) use(seat)
   p.doing = 'rest'
   p.seat = seat

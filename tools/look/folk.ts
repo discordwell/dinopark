@@ -10,7 +10,7 @@ import { FOLK_WANTS, type Folk } from '../../src/core/data/folk.ts'
 import { areaSpec, type HeartId } from '../../src/core/data/areas.ts'
 import { PLAN_LOOK } from '../../src/core/data/planLook.ts'
 import { SPOT } from '../../src/core/data/scenery.ts'
-import { KIND, N, W, isPath, xOf, yOf, type FbPark, type Turn } from '../../src/core/frontback/park.ts'
+import { KIND, N, W, isPath, penEnds, xOf, yOf, type FbPark, type Turn } from '../../src/core/frontback/park.ts'
 import { SH, SW, middleOf, refusedAt } from '../../src/core/frontback/pieces.ts'
 import { seenCells } from '../../src/core/frontback/rules.ts'
 import { reaches } from '../../src/core/frontback/scenery.ts'
@@ -108,7 +108,9 @@ await driveBuild(3000, async (page, url) => {
   // On the island: by which stretches they come in a while.
   const by = passed ?? await page.evaluate(([a, n]) => { const on = Array<number>(n).fill(0); for (let i = 0; i < 50; i++) { window.__areas!.skip(4); for (const q of window.__areas!.parties(a as never)) if (q.doing === 'walk') on[q.at]!++ } return on }, [area, N] as const)
   const home = seenCells(site), far = Array.from({ length: N }, (_, c) => c).filter((c) => isPath(site.kind[c]!) && home[c]! >= (passed ? 11 : 3)).sort((a, b) => by[b]! - by[a]! || home[a]! - home[b]! || a - b)
-  const spots = far.slice(0, 40).flatMap((c) => {
+  // Not behind a platform.
+  const decks = new Set(site.pens.flatMap((p) => { const f = penEnds(p).front; return [f, f - 1, f + 1, f - W, f + W, f - W - 1] }))
+  const spots = far.filter((c) => !decks.has(c)).slice(0, 40).flatMap((c) => {
     const all: { spot: number; turn: Turn; d: number }[] = []
     for (let j = -2; j < 6; j++) for (let i = -2; i < 6; i++) {
       const x = xOf(c) * SPOT.aCell + i, y = yOf(c) * SPOT.aCell + j
