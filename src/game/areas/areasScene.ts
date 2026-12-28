@@ -78,10 +78,8 @@ export interface AreasScene {
     readonly camps?: readonly EntityView[]
     /** What he has made of the town; null while it is not his. */
     readonly town?: TownIs | null
-    /** The hour on the clock, 0 to 24. */
+    /** The hour whose light it is, 0 to 24: the day's but on an evening he has called (core/running/clock.ts lightAt). */
     readonly hour: number
-    /** By day the jeeps drive and the riders ride. */
-    readonly open: boolean
     /** Seconds of the island's life in this frame: nothing while it stands. */
     readonly life: number
     readonly crates: readonly Crate[]
@@ -342,8 +340,8 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     plane.root.rotation.set(y > 0 ? (t < 0 ? 0.06 : -0.16) : 0, 0, 0, 'YXZ')
     plane.root.scale.setScalar(Math.max(1, Math.min(2.4, view.half / 320)))
   }
-  const drive = (areas: readonly AreaReading[], open: boolean): void => {
-    const goes = areas.flatMap((a) => { const trip = open && a.area.id !== 'landing' && a.guests > 1 ? tripTo(a.area.id) : null; return trip ? [{ trip, n: a.guests }] : [] })
+  const drive = (areas: readonly AreaReading[]): void => {
+    const goes = areas.flatMap((a) => { const trip = a.area.id !== 'landing' && a.guests > 1 ? tripTo(a.area.id) : null; return trip ? [{ trip, n: a.guests }] : [] })
     const total = goes.reduce((n, g) => n + g.n, 0)
     // What the night left on the roads is not driven through (looked at, 2026-12-27).
     const want = shut ? 0 : Math.min(jeeps.length, Math.ceil(total / 9))
@@ -380,7 +378,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, active, full, skip, held, plane: flight, tail, fell, lies, camps = [], town, hour, open, life, crates, about, beside = [], also, level, lens = null, dark = 0, lamps = [], quiet = [] }) {
+    frame({ seconds, areas, active, full, skip, held, plane: flight, tail, fell, lies, camps = [], town, hour, life, crates, about, beside = [], also, level, lens = null, dark = 0, lamps = [], quiet = [] }) {
       const seated = lens === 'soon' ? null : lens, alive = new Map(seated ? [] : beside.map((b) => [b.id, b]))
       clock += seconds
       paintTail(tail ?? null)
@@ -419,9 +417,9 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       const st = stageFor(active)
       if (!st.root.parent) root.add(st.root)
       fly(flight)
-      drive(areas, open)
+      drive(areas)
       haul(life)
-      st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z }, quiet })
+      st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open: true, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z }, quiet })
       // Those beside it, each at its own corner: the ground under all of them is the island's one.
       for (const a of shown) {
         const its = alive.get(a.area.id)
@@ -429,7 +427,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
         const s = stageFor(a.area.id), at = areaSpec(a.area.id)
         // One whose turn it is not stands as it was drawn last (createTurns); one not here yet is drawn whatever its turn.
         const by = its.at ?? (s.root.parent === root ? null : { life, seconds })
-        if (by) s.draw(a, by.life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip: -1, held: null, occupied: false, crates, about: its.about, also: its.also, open, wall: by.seconds, looks: { x: view.x - at.x, z: view.z - at.z }, quiet: quietPens(a.area.site, view.half, []).map(boardHangs) })
+        if (by) s.draw(a, by.life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip: -1, held: null, occupied: false, crates, about: its.about, also: its.also, open: true, wall: by.seconds, looks: { x: view.x - at.x, z: view.z - at.z }, quiet: quietPens(a.area.site, view.half, []).map(boardHangs) })
         if (s.root.parent !== root) root.add(s.root)
         s.root.position.set(at.x - base.x, 0, at.z - base.z)
       }

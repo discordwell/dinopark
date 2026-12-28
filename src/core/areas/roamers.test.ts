@@ -7,7 +7,7 @@ import { done, flat } from '../testing/nursery.ts'
 import { areaAct, landIsle, type AreaAct } from './acts.ts'
 import { ownedOf } from './bred.ts'
 import { carersMet } from './carers.ts'
-import { guns, night } from './day.ts'
+import { guns, herds } from './day.ts'
 import { namesWorn } from './names.ts'
 import { livesAt } from './ownDay.ts'
 import { missingOf, seenSo } from './parties.ts'
@@ -97,7 +97,7 @@ describe('one let loose on a range', () => {
     i = done(i, { do: 'lot', area: 'landing', range: range(i).id, kind: 'gallimimus' })
     i = done(i, { do: 'lot', area: 'landing', range: range(i).id, kind: 'velociraptor' })
     for (let n = 0; n < 7; n++) {
-      i = night(i).isle
+      i = herds(i).isle
       expect(range(i).prey!.n).toBeGreaterThanOrEqual(3)
       expect(looseIn(areaOf(i, 'landing')!)).toHaveLength(3)
     }
@@ -147,7 +147,7 @@ describe('one let loose on a range', () => {
     expect(range(i).pack).toEqual({ kind: 'velociraptor', n: 1 })
     expect(rangeNight(range(i), land(i)).eaten).toBe(1)
     i = { ...i, areas: i.areas.map((a) => ({ ...a, ranges: a.ranges.map((r) => ({ ...r, keep: 0, prey: { ...r.prey!, n: 3 } })) })) }
-    for (let n = 0; n < 5; n++) i = guns(night(i).isle).isle
+    for (let n = 0; n < 5; n++) i = guns(herds(i).isle).isle
     // The herd is eaten down to those with names; she is there yet, neither starved nor sold for being over his keep.
     expect(looseIn(areaOf(i, 'landing')!).map((l) => l.who.name)).toEqual(['Robin', 'Basil', 'Hazel'])
     expect(range(i).prey!.n).toBeGreaterThanOrEqual(2)
@@ -155,10 +155,10 @@ describe('one let loose on a range', () => {
   })
 
   // day-7, 2026-12-27 (D373): two new gallimimus beside Basil and Tumble, and "has Basil a child?"
-  it('has young that are known for its own, one a night at the most, and that are somebody once they have a name', () => {
+  it('has young that are known for its own, one a month at the most, and that are somebody once they have a name', () => {
     let i = out(free, 'Tumble'), born = 0
     for (let n = 0; n < 6; n++) {
-      const m = night(i), calves = m.happened.filter((h) => h.kind === 'born' && h.calf)
+      const m = herds(i), calves = m.happened.filter((h) => h.kind === 'born' && h.calf)
       expect(calves.length).toBeLessThanOrEqual(1)
       born += calves.length
       i = { ...m.isle, day: i.day + 1 }

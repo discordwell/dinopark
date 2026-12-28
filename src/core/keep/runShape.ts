@@ -11,8 +11,10 @@ import type { DayTally, Draw, Evening, Further, GaveUp, Gone, Keeper, LastDay, O
 import type { FirstPage, OnPage } from '../running/firstPage.ts'
 import type { Play } from '../running/playground.ts'
 import type { Stroll } from '../running/stroll.ts'
+import { MONTH_TICKS } from '../running/clock.ts'
+import { cameDated, sealedDated, wantDated } from './dated.ts'
 import { goneTo, parkShape, species } from './parkShape.ts'
-import { bool, cellsOf, counts, either, flag, later, list, mapOf, maybe, namesOf, notKept, num, oneOf, orNull, recordOf, str, thing, whole, type Shape } from './shape.ts'
+import { bool, cellsOf, either, flag, later, list, mapOf, maybe, namesOf, notKept, num, oneOf, orNull, recordOf, str, thing, whole, type Shape } from './shape.ts'
 
 const thought = namesOf<Thought>({ lovely: 1, hungry: 1, works: 1, same: 1, far: 1, full: 1, shut: 1, scared: 1, rode: 1, tame: 1, wild: 1, dear: 1, pretty: 1, home: 1 })
 
@@ -49,20 +51,21 @@ const penDay = thing<PenDay>({
   looked: num, gaveUp: thing<Record<GaveUp, number>>({ far: num, full: num, shut: num }), earnedM: num, promised: num, stars: oneOf(0, 1, 2, 3), lack: later(orNull(oneOf('path', 'bowl', 'eye')), null), tower: later(orNull(oneOf(3, 5)), null),
 })
 const tally = thing<DayTally>({
-  day: num, guests: num, counted: num, byHalf: counts, takenM: num, keptM: num, escapesM: num, pens: mapOf(num, penDay), thoughts: recordOf(thought, num) as Shape<DayTally['thoughts']>, carried: maybe(mapOf(num, mapOf(num, num))), dusk: maybe(num),
+  day: num, guests: num, counted: num, takenM: num, keptM: num, escapesM: num, pens: mapOf(num, penDay), thoughts: recordOf(thought, num) as Shape<DayTally['thoughts']>, carried: maybe(mapOf(num, mapOf(num, num))), most: maybe(num),
 })
 export const talk = thing<Talk>({ share: num, from: num, ticks: num, pen: num, name: str, hurt: maybe(num), night: flag, led: flag })
 export const offerKind = namesOf<Offer['kind']>({ buyer: 1, company: 1, sign: 1, film: 1, class: 1, museum: 1, camp: 1 })
 const offer = thing<Offer>({ kind: offerKind, month: num, until: num, pen: num, species, m: num, nth: num, taken: maybe(str) })
-const sealed = thing<Sealed>({ round: num, opensOn: num })
-const want: Shape<Want> = either<'kind', Want>('kind', {
+const sealed = thing<Sealed>({ round: num, opensAt: num }, sealedDated)
+const wants: Shape<Want> = either<'kind', Want>('kind', {
   kinds: thing<Extract<Want, { kind: 'kinds' }>>({ kind: oneOf('kinds'), n: num }),
   close: thing<Extract<Want, { kind: 'close' }>>({ kind: oneOf('close') }),
   each: thing<Extract<Want, { kind: 'each' }>>({ kind: oneOf('each') }),
   kin: thing<Extract<Want, { kind: 'kin' }>>({ kind: oneOf('kin'), pen: num }),
   ride: thing<Extract<Want, { kind: 'ride' }>>({ kind: oneOf('ride'), n: num }),
-  dusk: thing<Extract<Want, { kind: 'dusk' }>>({ kind: oneOf('dusk'), n: num }),
+  inside: thing<Extract<Want, { kind: 'inside' }>>({ kind: oneOf('inside'), n: num }),
 })
+const want: Shape<Want> = { ...wants, read: (raw, on) => wants.read(wantDated(raw, on.from), on) }
 const further = thing<Further>({ round: num, by: num, want, nowM: num, moreM: num, elseM: num, goes: bool, shown: maybe(bool) })
 const page = thing<FirstPage>({ on: num, of: maybe(thing<OnPage>({ pen: num, name: str, species, line: str })), printed: maybe(num), own: flag })
 
@@ -82,13 +85,14 @@ export type RunKept = Omit<Run, 'move' | 'offers' | 'events' | 'told' | 'did'> &
 
 const walking = {
   seed: num, tick: num, flowM: num, endsAt: orNull(num), parties: list(party), nextParty: num, owed: num, thrills: later(num, 0), draw: mapOf(num, thing<Draw>({ now: num, word: num })), shut: mapOf(num, num), keepers: list(keeper), nextKeeper: num,
-  today: tally, past: list(tally), passed: cellsOf(Uint16Array, N), used: mapOf(num, num), escape: orNull(thing<NonNullable<Run['escape']>>({ case: caseShape, tick: num })), talk: later(orNull(talk), null),
+  came: later(num, 0), cameAt: later(cellsOf(Uint16Array, MONTH_TICKS), () => new Uint16Array(MONTH_TICKS)), today: tally, past: list(tally), passed: cellsOf(Uint16Array, N), used: mapOf(num, num), escape: orNull(thing<NonNullable<Run['escape']>>({ case: caseShape, tick: num })), talk: later(orNull(talk), null), mending: maybe(mapOf(num, num)),
 }
 export const runShape: Shape<RunKept> = thing<RunKept>({
   ...walking, park: parkShape, stage: namesOf<Stage>({ rounds: 1, closing: 1, moved: 1 }), year: orNull(year),
   met: list(caseKind), lastOut: num, lastOver: num, firstEscapeOn: orNull(num), offer: later(orNull(offer), null), offered: list(offer), waiting: maybe(list(offer)), gone: maybe(list(thing<Gone>({ pen: num, species, name: str, to: goneTo, on: num, told: flag }))),
   unrest: later(mapOf(num, num), () => new Map()), sales: list(species), fame: mapOf(num, thing<{ readonly share: number; readonly from: number }>({ share: num, from: num })), campers: num, goodbye: orNull(num), letterAt: orNull(num), sealed: orNull(sealed), further: maybe(further), evenings: maybe(list(evening)), lastDay: maybe(lastDay), carers: maybe(thing<NonNullable<Run['carers']>>({ on: num, over: flag })), page: maybe(page), coaster: maybe(num), openedOn: num, cut: bool,
-})
+  quiet: maybe(num), toSay: maybe(list(oneOf('noDice', 'nothingGreat', 'lease', 'resorts'))),
+}, cameDated)
 
 /** One area's guests and keepers on their feet; the rest of its run is the island's to say. */
 export type WalkKept = Pick<Run, keyof typeof walking>

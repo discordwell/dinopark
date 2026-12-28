@@ -45,7 +45,7 @@ for (const player of players) {
         // Something worth doing: a click the cash can pay that adds guests; else what the clock itself brings is news.
         looks++
         const click = sensibleClick({ ...run.park, cashM: cashOf(run) }) !== null
-        const news = run.events.some((e) => e.tick > lastEvent && (e.kind === 'letter' || e.kind === 'stamp' || e.kind === 'out' || e.kind === 'night'))
+        const news = run.events.some((e) => e.tick > lastEvent && (e.kind === 'letter' || e.kind === 'stamp' || e.kind === 'out'))
         lastEvent = run.tick
         if (click) doing++
         if (click || news) nothing = 0

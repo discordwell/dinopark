@@ -10,7 +10,7 @@
  * morning before.
  */
 import { cashOf } from '../../src/core/running/state.ts'
-import { DAY_TICKS, ofDay, tickAt } from '../../src/core/running/clock.ts'
+import { DAY_TICKS, isAt, ofDay } from '../../src/core/running/clock.ts'
 import { HURRIED, PERSON, playRunning, type Builder, type Pace } from '../../src/core/running/play.ts'
 import { threatView } from '../../src/core/view/runView.ts'
 
@@ -45,7 +45,7 @@ for (const [pace, how] of PACES) for (const player of players) {
           return
         }
         now = threatView(r)?.pen ?? null
-        if (ofDay(r.tick) === tickAt(8)) { before = today; today = now }
+        if (isAt(r.tick, 0.07)) { before = today; today = now }
       },
     })
     counts.push(escapes.length)

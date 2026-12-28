@@ -20,12 +20,12 @@ import { glassSays, thingAt } from './lineView.ts'
 import { IN_THE_WAY, REFUSED_WHY } from './runWords.ts'
 import { capital } from './tunnelWords.ts'
 
-/** What there is to spend, and what the last whole day brought, its costs taken off; null while no day is over. In the zoo's last year a day of the clock is a month. */
-export interface Purse { readonly cashM: number; readonly dayM: number | null; readonly per: 'day' | 'month' }
-export const purseOf = (run: Run): Purse => { const d = run.past.at(-1); return { cashM: cashOf(run), dayM: d ? d.takenM - d.keptM - d.escapesM : null, per: run.stage === 'closing' ? 'month' : 'day' } }
+/** What there is to spend, and what the last whole month brought, its costs taken off; null while none is over. */
+export interface Purse { readonly cashM: number; readonly monthM: number | null }
+export const purseOf = (run: Run): Purse => { const d = run.past.at(-1); return { cashM: cashOf(run), monthM: d ? d.takenM - d.keptM - d.escapesM : null } }
 
 /** Where money is not what is asked about. */
-export const NO_PURSE: Purse = { cashM: 0, dayM: null, per: 'day' }
+export const NO_PURSE: Purse = { cashM: 0, monthM: null }
 
 /** A sum as the garden's prices have it: "$1.8M", "$40K". */
 const sum = (m: number): string => (m < 0.0995 ? `$${Math.max(1, Math.ceil(m * 1000 - 1e-6))}K` : `$${(Math.ceil(m * 10 - 1e-6) / 10).toFixed(1)}M`)
@@ -39,8 +39,8 @@ export const NAME_FULL = (most: number): string => `The sign has room for ${most
 /** What is missing for a price, by itself: beside the price on a button that cannot be paid yet. */
 export const SHORT = (priceM: number, cashM: number): string => `${sum(priceM - cashM)} short`
 /** And how fast it comes. */
-export const shortOf = (priceM: number, { cashM, dayM, per }: Purse): string =>
-  `${SHORT(priceM, cashM)}.${dayM === null ? '' : dayM >= 0.05 ? ` A ${per} brings about ${sum(dayM)}.` : ` A ${per} costs more than it brings now.`}`
+export const shortOf = (priceM: number, { cashM, monthM }: Purse): string =>
+  `${SHORT(priceM, cashM)}.${monthM === null ? '' : monthM >= 0.05 ? ` A month brings about ${sum(monthM)}.` : ' A month costs more than it brings now.'}`
 
 /** On the small buttons of a card that are at their end: the same whether they are pointed at, pressed, or refused by the rules. */
 export const MOST = {
@@ -55,12 +55,12 @@ export const MOST = {
 
 /** Why the posters for a night by lamplight are not hung so; for want of money the button itself says it. */
 export const EVENING_NO: Readonly<Record<Exclude<EveningRefused, 'cash'>, string>> = {
-  closed: 'It is for the zoo’s last year.', planned: 'One is planned already.', late: 'It is too late for tonight: next month would do.', months: 'The zoo is closed by then.', lastDay: 'That month has the town’s last day: another would do.', pen: 'It is not here any more.', ride: 'That ride is not open.',
+  closed: 'It is for the zoo’s last year.', planned: 'One is planned already.', late: 'It is too late for this month: the next would do.', months: 'The zoo is closed by then.', lastDay: 'That month has the town’s last evening: another would do.', pen: 'It is not here any more.', ride: 'That ride is not open.',
 }
 
 /** Why the town's last day is not to be so; for want of money the button itself says it. */
 export const LAST_DAY_NO: Readonly<Record<Exclude<LastDayRefused, 'cash'>, string>> = {
-  closed: 'It is for the zoo’s last year.', early: 'The town asks for it from the fourth month on.', held: 'The town has said goodbye already.', late: 'It is too late for today: next month would do.', months: 'The zoo is closed by then.',
+  closed: 'It is for the zoo’s last year.', early: 'The town asks for it from the fourth month on.', held: 'The town has said goodbye already.', late: 'It is too late for this month: the next would do.', months: 'The zoo is closed by then.',
   evening: 'That month has a night by lamplight: another would do.', nobody: 'Somebody has to go round first.', way: 'No path here is long enough to go round on.', who: 'One of them is not here any more.', ride: 'That ride is not open.',
   many: 'One evening has no room for more: take another off first.',
 }

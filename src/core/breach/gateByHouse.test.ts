@@ -17,7 +17,7 @@ import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
 import { shutOff } from './wayThrough.ts'
 
-it.each<[number, number, readonly HeartId[]]>([[1088, 8, ['stables', 'aviary', 'hatchery']], [1020, 18, ['high']]])('island %i, day %i: nothing is stood where one goes in or out by a keepers’ gate, and one comes to each and to its hatch', (seed, days, ids) => {
+it.each<[number, number, readonly HeartId[]]>([[1088, 8, ['stables', 'aviary', 'hatchery']], [1020, 22, ['high']]])('island %i, day %i: nothing is stood where one goes in or out by a keepers’ gate, and one comes to each and to its hatch', (seed, days, ids) => {
   const isle = playIsle(seed, landingZoo(seed), 'sensible', days, { desk: 'good' }).isle, first = startJourney(isle).areas[0]!
   for (const id of ids) {
     const j: Journey = { ...startJourney(isle), areas: [first, id], seen: [first, id], done: [first], leg: { kind: 'area', area: id } }, { level } = layLeg(isle, j)

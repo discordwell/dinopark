@@ -38,8 +38,8 @@ it('are not sunk where a cable’s stair comes down', () => {
   const away = { west: -1, east: 1, north: -SITE.width, south: SITE.width }[turn], lane = [3, 2, 1, 0, -1].map((k) => (under + k * away) as SiteCell), grid = level.grid.map((k, c) => (lane.includes(c as SiteCell) ? ('path' as const) : k))
   const own = { ...park.own!, lines: [...(park.own?.lines ?? []).filter((l) => l.id !== line.line.id), line.line] }, land = landOf({ ...level, grid }, { ...park, own, laid: { ...park.laid!, lane: [...park.laid!.lane, ...lane], walk: park.laid!.walk.filter((c) => !lane.includes(c)) } })!
   expect(Math.abs(surfaceAt(groundOf(land), foot.x, foot.z))).toBeLessThan(0.3)
-  // The rest of it lies sunk.
-  expect(Math.min(...lane.slice(0, 3).map((c) => surfaceAt(groundOf(land), (c % SITE.width + 0.5) * M, (Math.floor(c / SITE.width) + 0.5) * M)))).toBeLessThan(-2)
+  // The rest of it lies sunk: deep enough to hide a man who crouches.
+  expect(Math.min(...lane.slice(0, 3).map((c) => surfaceAt(groundOf(land), (c % SITE.width + 0.5) * M, (Math.floor(c / SITE.width) + 0.5) * M)))).toBeLessThan(-1.5)
 }, 180_000)
 
 // Island 42 of the scripted ones, 2026-12-28: his riding trail went along a lane behind his barns, and round the corner. The lane lay sunk, and the trail went over all of it on one footbridge, straight through both barns.

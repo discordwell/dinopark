@@ -60,17 +60,17 @@ const turnedTo = (act: AreaAct, turn: Turn): AreaAct => (act.do === 'site' ? { .
 /** A click that does something to that very thing: looked at, painted, named. It goes with it. */
 const isAbout = (act: AreaAct, s: Set): boolean => (act.do === 'site' ? act.area === s.area && 'id' in act.action && act.action.id === s.id : (act.do === 'nameHouse' || act.do === 'spotters') && act.area === s.area && act.resort === s.id)
 
-/** One click and what follows from it at once (run.ts actOn); null where the rules refuse it. */
-function step(isle: Isle, act: AreaAct): Isle | null {
+/** One click and what follows from it at once (run.ts actOn), at a tick; null where the rules refuse it. */
+function step(isle: Isle, act: AreaAct, tick: number): Isle | null {
   const out = areaAct(isle, act)
-  return out.ok ? wishesMet(parted(isle, out.isle)).isle : null
+  return out.ok ? wishesMet(parted(isle, out.isle), tick).isle : null
 }
 /** These clicks done one after another on an island; null where one of them is refused now. */
-function again(isle: Isle, before: readonly Done[], acts: readonly AreaAct[]): Undone | null {
+function again(isle: Isle, before: readonly Done[], acts: readonly AreaAct[], tick: number): Undone | null {
   const done = [...before]
   let now = isle
   for (const act of acts) {
-    const next = step(now, act)
+    const next = step(now, act, tick)
     if (!next) return null
     done.push({ act, before: now })
     now = next
@@ -93,17 +93,17 @@ export function paidWith({ clicks, isle }: Stood, i: number): number {
   return out.ok ? Math.max(0, (clicks[i + 1]?.before ?? isle).cashM - out.isle.cashM) : 0
 }
 
-/** The island without click `i`, whole: its money back, what was in a crate in its crate again. */
-export function takenBack(done: readonly Done[], i: number): Undone | null {
-  const d = done[i]!, s = setBy(d), after = step(d.before, d.act), later = done.slice(i + 1).map((x) => x.act).filter((act) => !s || !isAbout(act, s))
-  return after && again(later.length ? numbered(d.before, after) : d.before, done.slice(0, i), later)
+/** The island without click `i`, whole: its money back, what was in a crate in its crate again. `tick`: now. */
+export function takenBack(done: readonly Done[], i: number, tick: number): Undone | null {
+  const d = done[i]!, s = setBy(d), after = step(d.before, d.act, tick), later = done.slice(i + 1).map((x) => x.act).filter((act) => !s || !isAbout(act, s))
+  return after && again(later.length ? numbered(d.before, after) : d.before, done.slice(0, i), later, tick)
 }
 /** The island with click `i` made another way round: the next way it can stand after the one it has. */
-export function turnedRound(done: readonly Done[], i: number): Undone | null {
+export function turnedRound(done: readonly Done[], i: number, tick: number): Undone | null {
   const d = done[i]!, now = setBy(d)?.turn, later = done.slice(i + 1).map((x) => x.act)
   if (now === undefined) return null
   for (let k = 1; k < TURNS.length; k++) {
-    const out = again(d.before, done.slice(0, i), [turnedTo(d.act, TURNS[(TURNS.indexOf(now) + k) % TURNS.length]!), ...later])
+    const out = again(d.before, done.slice(0, i), [turnedTo(d.act, TURNS[(TURNS.indexOf(now) + k) % TURNS.length]!), ...later], tick)
     if (out) return out
   }
   return null

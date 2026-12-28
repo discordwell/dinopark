@@ -24,7 +24,7 @@ const SEEN: Readonly<Partial<Record<Copy, readonly [string, string]>>> = {
   high: ['a higher voice', 'a high voice'], deep: ['a deeper voice', 'a deep voice'],
   gentle: ['calm', 'gentle'], fierce: ['restless', 'fierce'],
   lean: ['a little lean', 'lean'], stout: ['a little stout', 'stout'],
-  red: ['a pink throat', 'a red throat'], pale: ['a pale belly', 'a belly that shines at dusk'],
+  red: ['a pink throat', 'a red throat'], pale: ['a pale belly', 'a belly that shines in the dark'],
 }
 /** Under an egg: what the red light in it will be good for. */
 export const THROAT = ['A pink throat: will lay four at a time', 'A red throat: will lay four, and two may be kept'] as const
@@ -114,7 +114,7 @@ export function figuresOf(species: SpeciesId, g: Genes, hunts: boolean): Figure[
 export const TRAIT_FOR: Readonly<Record<Trait, string>> = {
   size: 'Big draws more and eats more, small wants a smaller pen.', coat: 'Two colours nobody has seen draw like a first.', marking: 'Guests like it, but nobody sees it over a moat.',
   crown: 'Guests like it, and it gets out sooner.', voice: 'Deep is heard far off, high is liked by the resorts.',
-  temper: 'Gentle can be ridden, fierce draws more and gets out more.', build: 'Stout eats more and sells for more.', brood: 'More eggs to choose from.', glow: 'Guests come for it at dusk.',
+  temper: 'Gentle can be ridden, fierce draws more and gets out more.', build: 'Stout eats more and sells for more.', brood: 'More eggs to choose from.', glow: 'It shines in the dark, and guests come for it.',
 }
 
 /** One of so many, in words a person says. */
@@ -136,7 +136,7 @@ export function stepSays(s: Step, species: SpeciesId, lab: boolean, short = fals
   const lacks = (m: Missing): string => {
     const is = m.trait === 'coat' ? `has ${COPY_NAME[m.copy]} on it` : does(species, m.copy, 1)
     return m.from === 'sale' ? `Buy the ${kind} for sale: it ${is}.` : m.from === 'jar' ? `${lab ? 'The laboratory' : 'The hatchery’s laboratory'} can make one that ${is}.`
-      : m.from === 'sent' ? `The dealer brings a ${kind} that ${is} tomorrow.`
+      : m.from === 'sent' ? `The dealer brings a ${kind} that ${is} next month.`
       : m.from === 'kind' ? `Ask the dealer for a ${kind} that ${is}.` : lends(kind, m, species)
   }
   switch (s.kind) {
@@ -180,9 +180,9 @@ export function longerBy(was: Reckoned, now: Reckoned, waits: string | null): Lo
   const gone = was.names.find((n) => !now.names.includes(n))
   return gone ? { days: was.days, gone } : waits ? { days: was.days, waits } : now.eggs !== was.eggs ? { days: was.days, eggs: true } : null
 }
-/** How long the whole of it will take as he is going (goal.ts daysLeft), and why it is longer than it was (day-2, 2026-12-24: from 8 to 10 days after a better egg was kept, and nothing said why). */
+/** How many months the whole of it will take as he is going (goal.ts daysLeft), and why it is longer than it was (day-2, 2026-12-24: from 8 to 10 days after a better egg was kept, and nothing said why). */
 export const DAYS_LEFT = (days: number, was: Longer | null): string => {
-  const n = days >= 60 ? 'two months or more' : days >= 28 ? 'a month or so' : `${days} days`
+  const n = days >= 24 ? 'two years or more' : days === 1 ? 'a month' : `${days} months`
   return `All of it: about ${n}${!was ? '' : 'gone' in was ? `, and it was ${was.days} with ${was.gone} here` : 'waits' in was ? `, for ${was.waits} has to grow first` : `, for the last eggs were no nearer`}.`
 }
 
@@ -195,17 +195,17 @@ export const WISH_SAYS = {
 
 /** Of the animals for sale (day-4, D146: taller horns were there on the one day he was too poor for them, and nothing had said that it was one day). */
 export const SALE_SAYS = {
-  till: (nights: number | null): string => (nights === null ? 'here till we buy it' : nights === 0 ? 'here till tonight' : nights === 1 ? 'here till tomorrow night' : `here for ${nights + 1} nights`),
+  till: (months: number | null): string => (months === null ? 'here till we buy it' : months === 0 ? 'here this month' : months === 1 ? 'here till the end of next month' : `here for ${months + 1} months`),
   again: 'The like of it comes now and then, by chance.',
   find: (species: SpeciesId, copy: Copy, m: string): string => `Have the dealer find another that ${does(species, copy, 1)}, ${m}`,
-  finds: 'The dealer brings another tomorrow, and that one waits for us.',
+  finds: 'The dealer brings another next month, and that one waits for us.',
   step: (name: string, it = false): string => (it ? `This is ${name}` : `A step to ${name}`),
 } as const
 
 /** What a guest at the rail says of one of a breed. */
 export const BREED_QUOTE = (breed: string): string => `So that is ${ONE_OF(breed)}.`
 
-/** Under the next step, what it wants of him now: where the two stand to each other. `tonight`: they lay already. */
+/** Under the next step, what it wants of him now: where the two stand to each other. */
 export const WAY_SAYS = {
   laying: (when: string): string => `Eggs ${when}.`,
   together: 'Put them together',
@@ -217,7 +217,7 @@ export const WAY_SAYS = {
 
 export const SAY_BREED = {
   /** The dealer, as he is paid to look for one: nothing had answered till the morning after (day-2, 2026-12-25). */
-  asked: (kind: string, is: string): string => `The dealer sells us a ${kind} tomorrow that is ${is}.`,
+  asked: (kind: string, is: string): string => `The dealer sells us a ${kind} next month that is ${is}.`,
   /** Two of a kind stand in sight of each other, and there is nowhere for an egg. */
   nursery: (a: string, b: string): string => `${a} and ${b} see each other: a nursery here brings eggs.`,
   /** The same two, and a hunter that looks at one of them (R310): what stops them, and the way out. */
@@ -238,8 +238,8 @@ export const SAY_BREED = {
       : c === 'fierce' ? 'One egg is fierce: it will draw more and get out more.' : c === 'gentle' ? 'One egg is gentle: it can be ridden, and leaves fences alone.'
         : c === 'deep' ? 'One egg has a deep voice, which is heard far off.' : c === 'high' ? 'One egg has a high voice, which resorts like near them.'
           : t === 'brood' ? 'One egg has a red throat, and will lay four at once.'
-            : c === 'stout' ? 'One egg is stout: it eats more and sells for more.' : c === 'lean' ? 'One egg is lean: it eats less and sells for less.' : 'One egg has a shining belly: guests come for it at dusk.',
-  lamp: { title: (a: string, b: string): string => `${a} and ${b}'s`, keep: 'Keep this one', others: (paid: string, n: number): string => (n === 1 ? `The other goes to another park, for ${paid}.` : `The others go to other parks, ${paid} each.`), twice: 'Two of these may stay.', waits: 'Choose any time today, or I shall.' },
+            : c === 'stout' ? 'One egg is stout: it eats more and sells for more.' : c === 'lean' ? 'One egg is lean: it eats less and sells for less.' : 'One egg has a shining belly: guests will come for it.',
+  lamp: { title: (a: string, b: string): string => `${a} and ${b}'s`, keep: 'Keep this one', others: (paid: string, n: number): string => (n === 1 ? `The other goes to another park, for ${paid}.` : `The others go to other parks, ${paid} each.`), twice: 'Two of these may stay.', waits: 'Choose before they hatch, or I shall.' },
   swap: (name: string): string => `It takes ${name}'s pen and mate, and ${name} goes into a crate.`,
   nurse: (n: number, paid: string): string => `I chose one, and ${n === 1 ? 'the other' : 'the others'} went to another park for ${paid}.`,
   nearest: (name: string, called: string, looks: string): string => `${name} has hatched, the nearest yet to ${called}: ${looks.charAt(0).toLowerCase()}${looks.slice(1)}.`,
@@ -301,7 +301,7 @@ export const SAY_LAB = {
   /** The first jar, before and after the hatchery is ours. */
   jarFar: (name: string, what: string): string => `We have a sample of ${name}, ${what}, for the hatchery’s laboratory.`,
   jarHere: (name: string, what: string): string => `We have a sample of ${name}, ${what}: it goes into any egg.`,
-  jarSent: (c: Copy): string => (c === 'pale' ? 'A jar came with the money: a belly that shines at dusk.' : `The falconer found a sample under the net: ${COPY_NAME[c]}.`),
+  jarSent: (c: Copy): string => (c === 'pale' ? 'A jar came as well: a belly that shines in the dark.' : `The falconer found a sample under the net: ${COPY_NAME[c]}.`),
   // Owner's wording, 2026-12-17, kept verbatim (docs/owner-notes.md): what the laboratory says of itself.
   dart: 'What, you thought we could clone dinosaurs with zero idea of what we’re doing? Oh, no no no. They say biology is like throwing darts blindfolded but we know at least something!',
   extra: (what: string): string => `It has ${what} as well.`,
@@ -313,10 +313,10 @@ export const SAY_LAB = {
   /** Over the eggs on the lamps, and under one that has had its jar (day-4, D167: it went grey, and nothing said why). */
   one: 'One jar to an egg.', had: 'It has had its jar',
   noEggs: 'No egg is on a lamp now.',
-  write: (days: number): string => `It lies a day longer: ${days} in all.`,
-  done: (days: number): string => `That is written in, and shows ${days === 1 ? 'tomorrow' : `in ${days} days`}.`,
+  write: (months: number): string => `It lies a month longer: ${months} in all.`,
+  done: (months: number): string => `That is written in, and shows ${months === 1 ? 'next month' : `in ${months} months`}.`,
   borrowed: (species: SpeciesId): string => `No ${animalName(species).toLowerCase()} has it by nature, so it costs more.`,
-  twin: (name: string, days: number): string => `Another ${name}, the same in all: ${days} days on the lamp.`,
+  twin: (name: string, months: number): string => `Another ${name}, the same in all: ${months} ${months === 1 ? 'month' : 'months'} on the lamp.`,
   /** Paid for: the pair's next clutch, all of it. */
   nudge: (what: string): string => `Every egg of the next clutch: ${what}.`,
 } as const

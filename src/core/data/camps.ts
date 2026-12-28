@@ -1,5 +1,5 @@
 /**
- * R432: whose things the night finds at the last tall thing before a gate (journey/camps.ts), and when the painter's picture is done after it (areas/campsOut.ts). `turnNow` alone knows what a turn is.
+ * R432: whose things the night finds at the last tall thing before a gate (journey/camps.ts), and when the painter's picture is done after it (areas/campsOut.ts). `turnNow` alone knows what a turn is, and it is a month.
  */
 import type { CampKind } from '../../contract/journey.ts'
 

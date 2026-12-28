@@ -61,7 +61,7 @@ export function youngTab(a: AreaReading, use: YoungUse, places: readonly (number
   })
   const eggs = b.clutches.map(({ clutch: c, warm }) => {
     const n = c.eggs.length, todo = !c.settled && use.calls(c)
-    return `<button class="brood${todo ? ' todo' : ''}" data-b="lamp" data-area="${a.area.id}" data-id="${c.key}"><div class="ic">${EGG}</div><span>${esc(c.parents[0])} and ${esc(c.parents[1])}'s<small class="${todo ? 'good' : 'dim'}">${todo ? `${n} eggs: choose ${c.keep > 1 ? 'two' : 'one'}` : !c.settled ? SAY_NURSE.quiet(n, when((1 - warm) * c.needs)) : warm >= 1 ? (c.now && b.room > 0 ? 'Hatches today' : b.first && c.species !== b.first && b.room > 0 ? `The room left is kept for a ${animalName(b.first).toLowerCase()}` : 'Waiting for room in the yard') : `Hatches ${when((1 - warm) * c.needs)}`}</small>${bar(warm)}</span></button>`
+    return `<button class="brood${todo ? ' todo' : ''}" data-b="lamp" data-area="${a.area.id}" data-id="${c.key}"><div class="ic">${EGG}</div><span>${esc(c.parents[0])} and ${esc(c.parents[1])}'s<small class="${todo ? 'good' : 'dim'}">${todo ? `${n} eggs: choose ${c.keep > 1 ? 'two' : 'one'}` : !c.settled ? SAY_NURSE.quiet(n, when((1 - warm) * c.needs)) : warm >= 1 ? (c.now && b.room > 0 ? 'Hatches now' : b.first && c.species !== b.first && b.room > 0 ? `The room left is kept for a ${animalName(b.first).toLowerCase()}` : 'Waiting for room in the yard') : `Hatches ${when((1 - warm) * c.needs)}`}</small>${bar(warm)}</span></button>`
   })
   // What waits for the place that is kept may have it, if he says so (day-2, 2026-12-24: two eggs waited two days, and he could not say otherwise).
   const anyway = b.clutches.filter(({ clutch: c, warm }) => warm >= 1 && c.settled && !c.now && b.first !== null && c.species !== b.first && b.room > 0).map(({ clutch: c }) => `<button class="tile" data-a="hatch" data-id="${c.key}"><span>Let ${esc(c.parents[0])} and ${esc(c.parents[1])}'s have it</span></button>`)
@@ -89,7 +89,7 @@ export function youngCard(a: AreaReading, key: number, close: string, picture: s
   const v = y.young, s = youngSays(a, y, his || v.named === true)
   return `<div class="h"><div class="ic">${animalHead(v.species, v.coat, v.genes)}</div><input data-young="${key}" maxlength="8" value="${esc(v.name)}" aria-label="Name" spellcheck="false">${close}</div><div class="small">${picture ? `<img src="${picture}" alt="">` : ''}</div>` +
     `<div>${animalName(v.species).replace(/^./, (c) => c.toUpperCase())}, of ${esc(v.parents[0])} and ${esc(v.parents[1])}.</div>${born}` +
-    `<div class="r"><span class="${tone(s)}">${esc(s.text)}</span></div><div class="n">${Math.round(y.guests) === 1 ? 'One guest a day comes' : `${Math.round(y.guests)} guests a day come`} for it</div>` +
+    `<div class="r"><span class="${tone(s)}">${esc(s.text)}</span></div><div class="n">${Math.round(y.guests) === 1 ? 'One guest a month comes' : `${Math.round(y.guests)} guests a month come`} for it</div>` +
     (y.calls === null ? '' : `<div class="good">${esc(whoIs(a, y.calls))} calls to it from the fence.</div>`) +
     `<div class="r">${FB_PLAYERS.coats.filter((c): c is Coat => c in coatInk).map((c) => `<button class="coat${v.coat?.split('+')[0] === c ? ' on' : ''}" data-a="paintYoung" data-id="${key}" data-v="${c}" style="background:${coatInk[c]}" aria-label="${c}"></button>`).join('')}</div>` +
     // Nothing is asked of a small one, and no price stands under it (day-5, D231: "beneath the baby: Sell +$5.0M"); under the one he drew it stands last, by itself.

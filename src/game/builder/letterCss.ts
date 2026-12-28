@@ -29,7 +29,7 @@ export const LETTER_CSS = `
 .fb-letter .date{left:253px;top:95px;width:76px;height:59px;transform:rotate(-6deg)}
 .fb-letter .date svg{position:absolute;inset:0;width:100%;height:100%}
 .fb-letter .date b{position:absolute;left:0;right:0;top:6px;text-align:center;color:#fff5d5;font-size:10px;letter-spacing:.06em}
-.fb-letter .date span{position:absolute;left:0;right:0;top:24px;text-align:center;font:800 28px Georgia,serif}
+.fb-letter .date span{position:absolute;left:0;right:0;top:26px;text-align:center;font:800 24px Georgia,serif}
 .fb-letter button.go{left:auto;right:-6px;bottom:-34px;font-size:14px;padding:4px 14px}
 /* Right of the guests line, not over it (stranger I, 126, 298: A DAY LATE covered the ask's number): on a
    verdict the line is set smaller, so the count and the ask end before the stamp. */

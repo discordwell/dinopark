@@ -28,7 +28,8 @@ import { inTheRoom } from './roomPlace.ts'
 import { usableOf } from './usable.ts'
 import { wayMouth } from './wayPlaces.ts'
 
-const played = playIsle(4, landingZoo(4), 'sensible', 16, { desk: 'good' }).isle, isle: Isle = areaOf(played, 'high') === undefined ? { ...played, areas: [...played.areas, newArea(4, 'high', 0)] } : played
+/** One on whose high land a gondola fits (tools/areas/seeds.ts line). */
+const played = playIsle(3, landingZoo(3), 'sensible', 16).isle, isle: Isle = areaOf(played, 'high') === undefined ? { ...played, areas: [...played.areas, newArea(2, 'high', 0)] } : played
 function high(of: Isle): BreachAct {
   const j = startJourney(of), first = j.areas[0]!, act = layLeg(of, { ...j, areas: [first, 'high'], seen: [first, 'high'], done: [first], leg: { kind: 'area', area: 'high' } })
   return { ...act, breach: { ...act.breach, tick: (120 * TICK_HZ) as Tick, armed: true, opening: null, phase: 'crossing', headline: { ...act.breach.headline, phase: 'away' } } }

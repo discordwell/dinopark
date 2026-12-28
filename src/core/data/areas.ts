@@ -486,22 +486,24 @@ export const GIVEN = { first: 2, every: 2, film: { share: 0.035, days: 2 } } as 
 export const MOVE_IN = { crateM: 1 } as const
 
 /**
- * The island's day (R272). The clock is the zoo's (data/running.ts RUN_CLOCK: its hours, its three speeds, its night of ten
- * seconds); here is what comes along it on the island. Hours of the zoo's clock.
+ * The island's month (R272, R441). The clock and its three speeds are the zoo's (data/running.ts RUN_CLOCK); here is what comes
+ * along it on the island. Its guests leave their beds at one steady rate, each once a month, and what it costs runs out tick by tick.
  */
-export const ISLE_DAY = {
-  /** The planes land at these, and each brings the guests on the island this share of the way to those who would come now. */
-  planes: [8.5, 12.5, 16.5],
+export const ISLE_MONTH = {
+  /** The planes land at these shares of the month, evenly, and each brings the guests on the island this share of the way to those who would come now. */
+  planes: [1 / 6, 1 / 2, 5 / 6],
   lands: 0.6,
-  /** Guests leave their beds between these; those a later plane brought, till `last`. */
-  outFrom: 7.4,
-  outTo: 11.5,
-  last: 16.8,
-  /** The hunters go out. */
-  guns: 15,
-  /** Each area pays for its day, half at each of these: once the morning's money is in. */
-  pays: [14, 17],
-  /** A guest would like to see this many things in a day: drawn from these. The zoo's guests stay an hour or two, these the day. */
+  /**
+   * What comes once a month, each at a moment of its own, a share of the month: nothing on the first. `greets`: one of the men says good morning;
+   * `crew`: they go to their posts, and the stone is offered no longer; `host`: the hotel manager looks to seats and beds, and `planes` he ordered are paid;
+   * `writes`: whoever has seen a lost one, or was sent for it; `herds`: they breed, eat and starve; `party`: somebody writes who wants something else than guests;
+   * `given`: word of what he gave away; `orders`: a new one on the board; `guns`: the hunters go out; `record`: the Book of Records, if it may write;
+   * `seat`: one of the men tells him of his ride.
+   */
+  when: { greets: 0.04, crew: 0.06, host: 0.1, writes: 0.2, planes: 0.24, party: 0.3, herds: 0.38, given: 0.45, orders: 0.56, guns: 0.62, record: 0.7, seat: 0.76 },
+  /** Months from a letter decided to the next, and from a heart's wish met to its next. */
+  post: 0.35,
+  /** A guest would like to see this many things in a visit: drawn from these. */
   wants: [2, 3, 3, 4, 4, 5],
   /** Parties a jeep yard or a riding yard takes out at once. */
   aboard: 40,
@@ -553,8 +555,8 @@ export const OWN_DAY = {
   /** $M the first time: an animal to go round, a place in the sky, a water with lanterns, the ride that goes last, the posters. The next costs so many times as much. */
   walkM: { foot: { usual: 4, large: 8 }, float: { usual: 8, large: 14 } }, skyM: 5, waterM: 3, rideM: 10, postersM: 10, dearer: 1.5,
   walkers: 8, places: 6,
-  /** Days from the one it is named on; and the hour until which it can still be changed. */
-  ahead: [2, 6], till: 12,
+  /** Months from the one it is named in. Until when it can still be changed, and when it falls in its month: data/running.ts EVENING_TIMES. */
+  ahead: [2, 6],
   /** The share more who want to come: once the posters hang, on the day itself for each $M of the first time's prices beside that, and at the most. [tools/play/ownDays.ts] */
   told: 0.02, perM: 0.004, most: 0.6,
   /** Letters. */
@@ -604,20 +606,20 @@ export const HOMES = { hunters: 3, others: 6, afterDays: 1, kept: 6 } as const
 /**
  * R422: once he has built so many resorts and bought larger planes so often, the hotel manager asks whether he shall see to the seats and the beds; told "later", again after `laterDays`.
  * He orders larger planes once so many have a bed and no seat (`seats`): when they had to bring their price back within twelve days first, everybody who played by rule ended a tenth
- * poorer, for it is the next resort they are bought for. Their bill stands from the dawn and is paid at `hour`: most of the morning's money is in, and the plane that lands next is a larger one. What he orders and what he offers leaves the next of the day's bills in the purse and `keepsM` over it. He speaks of one more resort once so
+ * poorer, for it is the next resort they are bought for. He orders at one moment of the month and pays at a later one (ISLE_MONTH.when), and the plane that lands next is a larger one. What he orders and what he offers leaves half a month's bills in the purse and `keepsM` over it. He speaks of one more resort once so
  * large a share of its beds would be slept in (`fills`), looks at so many places in each area for it, and does not speak of it again for `leftDays` when it was not wanted. [tools/areas/host.ts]
  */
-export const HOST = { resorts: 3, planes: 2, laterDays: 3, seats: 1, hour: 12, keepsM: 10, leftDays: 2, fills: 0.3, looks: 30 } as const
+export const HOST = { resorts: 3, planes: 2, laterDays: 3, seats: 1, keepsM: 10, leftDays: 2, fills: 0.3, looks: 30 } as const
 /**
- * R408: the hours of an afternoon in which one of them stands at a stone or a wreath, and those of the evening for one who works alone; for so many days every day, after that every so many.
+ * R408: the share of a month in which one of them stands at a stone or a wreath, and the shorter one of one who works alone; for so many months every month, after that every so many.
  * R412, `hunt`: ticks after an escape is over till the truck is back at their door, and with a road between.
  */
-export const CREW = { visits: { from: 13, to: 18 }, alone: { from: 19, to: 21 }, daily: 7, every: 3, hunt: { near: 24, road: 60 }, /** R417: from this day after the night on they go on with what they had to say. */ speaks: 4 } as const
+export const CREW = { visits: { from: 0.4, to: 0.72 }, alone: { from: 0.8, to: 0.92 }, daily: 7, every: 3, hunt: { near: 24, road: 60 }, /** R417: from this month after the night on they go on with what they had to say. */ speaks: 4 } as const
 /**
- * R409: for how many days after the first morning each lies there; on its last a lorry comes from this hour on, one after another so many hours apart, stands by it so long (hours) and so
- * many metres ahead, and tows it so many metres an hour of the day; so many a day, and then two at a time.
+ * R409: for how many months after the night's own each lies there; in its last a lorry comes from this share of the month on, one after another so much apart, stands by it so long and so
+ * many metres ahead, and tows it at so many metres a month; so many a month, and then two at a time.
  */
-export const LITTER = { lies: { helicopter: 2, jeep: 1, tree: 1 }, from: 8.5, apart: 1.1, aDay: 7, loads: 1.2, stands: 13, anHour: 190, /** So near to a road's middle it lies on it. */ onRoad: 11 } as const
+export const LITTER = { lies: { helicopter: 2, jeep: 1, tree: 1 }, from: 0.1, apart: 0.07, aMonth: 7, loads: 0.08, stands: 13, metres: 2930, /** So near to a road's middle it lies on it. */ onRoad: 11 } as const
 export const SETS = {
   /** How near a thing stands to a pen's fence to be by it, metres; and to the arrivals hall, where people come off the plane. */
   byPenM: 36, byHallM: 130,
@@ -659,8 +661,8 @@ export type SeenHow = 'water' | 'window' | 'rail' | 'loop'
 export const FRIEND_SEES = {
   sign: [['water', 'window']], film: [['rail'], ['loop']], museum: [[]], class: [['rail', 'loop'], ['water', 'window']], camp: [['loop', 'rail'], ['water']],
 } as const satisfies Readonly<Record<string, readonly (readonly SeenHow[])[]>>
-/** How soon the island brings the next new thing by itself (core/areas/pace.ts), in hours of its clock: once the last has been looked at, or where it was not. And from how much money each is spoken of. [guess, from two players' days] */
-export const PACE = { lookedHours: 5, stoodHours: 12, drawingFromM: 16, gondolaFromM: 14, areaOverM: 4, /** Days that somebody out of its shell is news. */ newsDays: 2, /** Clutches laid before the nurse asks what he looks for. */ looksClutches: 10 } as const
+/** How soon the island brings the next new thing by itself (core/areas/pace.ts), in months: once the last has been looked at, or where it was not. And from how much money each is spoken of. [guess, from two players' days] */
+export const PACE = { looked: 0.32, stood: 0.78, drawingFromM: 16, gondolaFromM: 14, areaOverM: 4, /** Days that somebody out of its shell is news. */ newsDays: 2, /** Clutches laid before the nurse asks what he looks for. */ looksClutches: 10 } as const
 /** A letter's date missed: more days once, and less money when it is met; of one that asks more than its own number (ASK) only where no more than `near` of it is wanting. [zoo] */
 export const LATE = { days: 2, share: 0.6, near: 0.1 } as const
 
@@ -733,33 +735,30 @@ export const SPOTS: readonly { readonly id: SpotId; readonly x: number; readonly
   { id: 'lake', x: 1170, z: 1080 }, { id: 'road', x: 1000, z: 1230 }, { id: 'beach', x: 520, z: 1860 }, { id: 'rocks', x: 1110, z: 90 }, { id: 'woods', x: 2290, z: 620 }, { id: 'town', x: 2370, z: 1240 },
 ]
 /**
- * One of the island's own that got away through a gate (R331): days until somebody sees it, the hour they write at, and what
+ * One of the island's own that got away through a gate (R331): months until somebody sees it and writes, and what
  * fetching it costs ($M, and a share of its kind's price). `comes`: how often it is brought home, by its nature; oftener by
- * `learns` for each time it was tried before. The men are back the morning after. [guess]
+ * `learns` for each time it was tried before. The men are back the month after. [guess]
  */
 export const LOST = {
-  seenAfter: [2, 3], hour: 9.5, fetchM: 2, fetchShare: 0.1, comes: { grazer: 0.8, runner: 0.7, hunter: 0.65, tyrant: 0.5 }, learns: 0.15,
+  seenAfter: [2, 3], fetchM: 2, fetchShare: 0.1, comes: { grazer: 0.8, runner: 0.7, hunter: 0.65, tyrant: 0.5 }, learns: 0.15,
 } as const
 
 /**
- * The big one (R274, R281). It comes once the island is what it was going to be: so many areas built, so many letters answered,
- * animals that hunt among them. From the dawn that is so it waits `wait` days, and a day more for each `safety` points of the island's middling
- * safety (the old cut's form, 07 rule 17: three parts of the Ice Age and one more for each 2.5 of the median rating).
+ * The big one (R274; docs/design/13-the-park-builder.md, "When it comes"). Not before this month on the island, nor before animals live in so many areas
+ * and so many kinds of them hunt. Then a count nobody hears of runs to `count`, and it comes in the month after.
  */
 export const BIG_ONE = {
+  from: 12,
   areas: 4,
-  /** Things of the player's own (pens, resorts, ranges, a loop) that make an area built. */
-  built: 4,
-  /** Or, since a letter asks what it does of whoever is ahead (R378), so many guests on one day, from so many days on: what the fourth letter had come to. */
-  letters: 4, guests: 165, from: 4,
-  hunters: 2,
-  /** From this day on it is enough that the landing is built and something hunts: whoever keeps a small island has his night too. */
-  late: 28,
-  wait: 3,
-  safety: 2.5,
-  most: 4,
-  /** The hour it comes at, drawn between these: the guests are on their way to bed. */
-  hour: [18.3, 19.4],
+  kinds: 2,
+  count: 36,
+  /** What each month adds, by the middle one of the areas' ratings: careless below the first of `safe` (hunters behind plain wire), kept very safe from the second on (two stations). */
+  aMonth: { careless: 12, usual: 6, safe: 1 },
+  safe: [4, 8],
+  /** The moment of its month it comes at, drawn between these shares of it: nothing announces it. */
+  moment: [0.15, 0.9],
+  /** It comes by daylight, which goes in so many ticks: from the last hour that is day to the first that is night. (the owner, 2026-12-27: no night of its own in the builder; 13: "in daylight that goes in seconds") */
+  goes: { ticks: 45, hours: [17, 24] },
 } as const
 
 /** The morning after it: guests who are still there, the letter's days given back, and what people say, for so many days. */

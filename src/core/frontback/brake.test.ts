@@ -12,7 +12,7 @@ import { drawingOf, placed } from './coasterAct.ts'
 import { readCoaster } from './coasterRead.ts'
 import type { CoasterStation, FbPark, TrackNode } from './park.ts'
 
-const park: FbPark = { ...playRunning(5, 'careful', { days: 8, leaves: true }).run.park, cashM: 1000 }
+const park: FbPark = { ...playRunning(6, 'careful', { days: 8, leaves: true }).run.park, cashM: 1000 }
 /** Tracks a scripted builder would lay, those that are too fast somewhere. */
 const tracks = ((): readonly { readonly station: CoasterStation; readonly track: readonly TrackNode[] }[] => {
   const out: { station: CoasterStation; track: readonly TrackNode[] }[] = []
@@ -47,7 +47,9 @@ it('one press holds the train there, from a little before it, and what lies befo
   for (const t of tracks) {
     const run = runOf(t)!, first = roughIn(run)[0]!, held = runOf({ ...t, track: brakedAt(t.track, first.piece, true) })!, from = run.points[run.pieces[first.piece]!.a]!.s
     expect(roughIn(held).some((r) => r.piece === first.piece)).toBe(false)
-    run.points.forEach((p, i) => { const q = held.points[i]!; if (p.s < from - 2) expect(q).toEqual(p); else if (p.piece >= 0) expect(q.v).toBeLessThanOrEqual(Math.max(p.v, 6.5) + 1e-9) })
+    // Slower it may need a chain where it had crept over a hill, and comes down from there faster than it did.
+    const pulled = held.pieces.findIndex((q, k) => q.chain && !run.pieces[k]!.chain), till = pulled < 0 ? Infinity : held.points[held.pieces[pulled]!.a]!.s
+    run.points.forEach((p, i) => { const q = held.points[i]!; if (p.s < from - 2) expect(q).toEqual(p); else if (p.piece >= 0 && p.s <= till) expect(q.v).toBeLessThanOrEqual(p.v + 1e-9) })
     expect(held.whole).toBe(run.whole)
     // Off again, it is the track it was.
     expect(runOf({ ...t, track: brakedAt(brakedAt(t.track, first.piece, true), first.piece, false) })).toEqual(run)

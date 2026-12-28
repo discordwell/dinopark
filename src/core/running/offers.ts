@@ -1,6 +1,6 @@
 /**
  * What the closing year asks each month (R269, R329): one offer about one of the player's own animals, from a person of a kind
- * who has not asked before, with a reason; taken or let go before the month is out. Each asks for something of what would go
+ * who has not asked before, with a reason; taken or let go before a month is over. Each asks for something of what would go
  * along: the animal, its sign, its statue, or its last months here. Beside them stands DinoTopia's sale, an animal at half its
  * price: put in a pen, the next comes at once (R285); bought straight into a crate, for which no ground is wanted, the next comes
  * with the next month. And once the island is named the town can be told goodbye, when the player says.
@@ -12,7 +12,7 @@ import { act, type Action } from '../frontback/actions.ts'
 import { fitsAnywhere } from '../frontback/players.ts'
 import { attentionOrder } from '../frontback/attention.ts'
 import { penById, type FbPark, type FbPen } from '../frontback/park.ts'
-import { DAY_TICKS, daysAt } from './clock.ts'
+import { MONTH_TICKS } from './clock.ts'
 import { goneNow } from './gone.ts'
 import { setPark, settled } from './rounds.ts'
 import { sightsOf } from './sights.ts'
@@ -72,7 +72,7 @@ export function offerOf(run: Run, month: number): Offer | null {
     // The one the player has done most with (attention.ts), of those nobody has asked about yet; then of those this one has not.
     const fits = cared.filter(about(run, kind)), mine = new Set(run.offered.filter((o) => o.kind === kind).map((o) => o.pen))
     const pen = fits.find((p) => !asked.has(p.id)) ?? fits.find((p) => !mine.has(p.id))
-    if (pen) return { kind, month, until: (daysAt(run.tick) + 1) * DAY_TICKS, pen: pen.id, species: pen.species, m: worthOf(kind, pen.species), nth: run.offered.filter((o) => o.kind === kind).length }
+    if (pen) return { kind, month, until: run.tick + MONTH_TICKS, pen: pen.id, species: pen.species, m: worthOf(kind, pen.species), nth: run.offered.filter((o) => o.kind === kind).length }
   }
   return null
 }
@@ -88,7 +88,7 @@ export function saleComes(run: Run): SpeciesId | null {
   return species
 }
 
-/** The month's offer comes with its dawn, and DinoTopia's animal beside it. */
+/** The month's offer comes (RUN_WHEN.offer), and DinoTopia's animal beside it. */
 export function offerComes(run: Run, month: number): void {
   const first = run.sales.length === 0
   tell(run, { kind: 'sale', species: saleComes(run), why: first ? 'first' : 'month' })

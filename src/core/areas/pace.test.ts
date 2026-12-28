@@ -1,41 +1,37 @@
 /** day-1, 2026-12-23: "On the island, new things came so fast that I hardly watched my animals." */
 import { describe, expect, it } from 'vitest'
-import { LETTERS, PACE } from '../data/areas.ts'
-import { RUN_CLOCK } from '../data/running.ts'
+import { ISLE_MONTH, LETTERS, PACE } from '../data/areas.ts'
+import { months } from '../running/clock.ts'
 import { landIsle } from './acts.ts'
 import { asksNow } from './ask.ts'
-import { lettersMet, letterDue } from './day.ts'
+import { letterComes, lettersMet, letterDue } from './day.ts'
 import { firstHatched, mayBring, thingsReady, type Brought } from './pace.ts'
 import { playIsle } from './play.ts'
 import { letterNow, type Isle } from './state.ts'
 import { landingZoo } from './zoo.ts'
 
-const hours = (n: number): number => n * RUN_CLOCK.hourTicks
-
 describe('new things on the island come one at a time', () => {
-  it('waits some hours after he has been to look at the last, and longer where he has not', () => {
+  it('waits a while after he has been to look at the last, and longer where he has not', () => {
     const last = (looked: boolean): Brought => ({ thing: 'drawing', at: 1000, looked })
     expect(mayBring(null, 0)).toBe(true)
-    expect(mayBring(last(true), 1000 + hours(PACE.lookedHours) - 1)).toBe(false)
-    expect(mayBring(last(true), 1000 + hours(PACE.lookedHours))).toBe(true)
-    expect(mayBring(last(false), 1000 + hours(PACE.lookedHours))).toBe(false)
-    expect(mayBring(last(false), 1000 + hours(PACE.stoodHours))).toBe(true)
+    expect(mayBring(last(true), 1000 + months(PACE.looked) - 1)).toBe(false)
+    expect(mayBring(last(true), 1000 + months(PACE.looked))).toBe(true)
+    expect(mayBring(last(false), 1000 + months(PACE.looked))).toBe(false)
+    expect(mayBring(last(false), 1000 + months(PACE.stood))).toBe(true)
   })
 
-  it('brings no second letter on the day one is met, however many guests there are, and the next with the morning', () => {
-    const full: Isle = { ...landIsle(3, { cashM: 0, crates: [] }), guests: LETTERS[1]!.ask + 5 }
-    const first = lettersMet(full)
+  it('brings no second letter as one is met, however many guests there are, and the next a while after', () => {
+    const full: Isle = { ...landIsle(3, { cashM: 0, crates: [] }), guests: LETTERS[1]!.ask + 5 }, met = 300, comes = met + months(ISLE_MONTH.post)
+    const first = lettersMet(full, met)
     expect(first.happened).toHaveLength(1)
     expect(letterNow(first.isle)).toBeNull()
-    // Met by noon, it is neither met nor missed again that day.
-    expect(lettersMet(first.isle).happened).toEqual([])
-    expect(letterDue(first.isle).happened).toEqual([])
-    const morning = { ...first.isle, day: first.isle.day + 1 }
-    expect(letterNow(morning)!.id).toBe(LETTERS[1]!.id)
-    expect(lettersMet(morning).happened).toMatchObject([{ id: LETTERS[1]!.id, how: 'met' }])
-    // An island kept before letters had a morning of their own has its letter open.
-    const { from: _, ...old } = morning.letter
-    expect(letterNow({ ...morning, letter: old })!.id).toBe(LETTERS[1]!.id)
+    // It is neither met nor missed again.
+    expect(lettersMet(first.isle, met + 1).happened).toEqual([])
+    expect(letterDue(first.isle, met + 1).happened).toEqual([])
+    expect(letterNow(letterComes(first.isle, comes - 1))).toBeNull()
+    const next = letterComes(first.isle, comes)
+    expect(letterNow(next)!.id).toBe(LETTERS[1]!.id)
+    expect(lettersMet(next, comes).happened).toMatchObject([{ id: LETTERS[1]!.id, how: 'met' }])
   })
 
   // day-3, 2026-12-25: 40, 100, 140 and 165 guests, each asked for on a morning that had them: "they do not move me at all".
@@ -55,7 +51,7 @@ describe('new things on the island come one at a time', () => {
     playIsle(6, landingZoo(6), 'sensible', 8, {
       breeds: 'random',
       onTick(r) {
-        if (r.tick % hours(3)) return
+        if (r.tick % months(1 / 5)) return
         const ready = [...thingsReady(r.isle, 'landing'), ...thingsReady(r.isle, 'hatchery')], eggs = ready.some((t) => t === 'want' || t === 'laboratory')
         if (firstHatched(r.isle)) { if (eggs) after++ } else { before++; expect(eggs).toBe(false) }
       },

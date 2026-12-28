@@ -21,10 +21,10 @@ describe('what an animal looks like, in words', () => {
 
 // day-7, 2026-12-27 (D360): "about 22 days", then 24, then "two months or more", and no word why that was one.
 it('says by what the animal he wants takes longer, and nothing where nothing has happened', () => {
-  const was: Reckoned = { days: 22, names: ['Bramble', 'Moss'], eggs: '1:4' }, now = (more: Partial<Reckoned>): Reckoned => ({ ...was, days: 24, ...more })
+  const was: Reckoned = { days: 9, names: ['Bramble', 'Moss'], eggs: '1:4' }, now = (more: Partial<Reckoned>): Reckoned => ({ ...was, days: 11, ...more })
   const said = (n: Reckoned, waits: string | null = null): string => { const w = longerBy(was, n, waits); return w ? DAYS_LEFT(n.days, w) : '' }
-  expect(said(now({ names: ['Bramble'] }))).toBe('All of it: about 24 days, and it was 22 with Moss here.')
-  expect(said(now({}), 'Pippin')).toBe('All of it: about 24 days, for Pippin has to grow first.')
-  expect(said(now({ eggs: '2:4' }))).toBe('All of it: about 24 days, for the last eggs were no nearer.')
+  expect(said(now({ names: ['Bramble'] }))).toBe('All of it: about 11 months, and it was 9 with Moss here.')
+  expect(said(now({}), 'Pippin')).toBe('All of it: about 11 months, for Pippin has to grow first.')
+  expect(said(now({ eggs: '2:4' }))).toBe('All of it: about 11 months, for the last eggs were no nearer.')
   expect(said(now({}))).toBe('')
 })

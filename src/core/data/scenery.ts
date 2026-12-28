@@ -156,9 +156,8 @@ export const SCENERY_DOES = {
   restLegs: 10,
   /** $M each guest spends at a stall he passes, once a visit. */
   stallM: 0.0008,
-  /** A walk with a lamp within reach of this share of it is lit: people stay on it this many ticks longer, and a share more come. */
+  /** A walk with a lamp within reach of this share of it is lit: a share more come, and on an evening of his people still set out along it once the light has gone. */
   litShare: 0.75,
-  litTicks: 45,
   litDraws: 0.04,
   /** In a pen, what stands this near the rail brings the animal to it, and each kind that does draws a share more. */
   closeM: 34,

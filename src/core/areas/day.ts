@@ -1,12 +1,14 @@
 /**
- * What a day does to the island besides its guests' walks (R254, R272): the herds breed and eat in the night, the hunters
- * go out in the afternoon, a letter is met as a plane fills the beds or decided at dusk, a wish is paid as what it asked for
- * stands. Each is a function from an island to the next; run.ts calls them at their hours.
+ * What a month does to the island besides its guests' walks (R254, R272, R441): the herds breed and eat, the hunters
+ * go out, a letter is met as a plane fills the beds or decided at the end of its month, a wish is paid as what it asked for
+ * stands. Each is a function from an island to the next; run.ts calls them at their moments (ISLE_MONTH).
  */
-import { HEARTS, HOLD, ISLE_DAY, LATE, LETTERS, LETTER_ONCE, LOAN, RANGE, type HeartId } from '../data/areas.ts'
+import { HEARTS, HOLD, ISLE_MONTH, LATE, LETTERS, LETTER_ONCE, LOAN, RANGE, type HeartId } from '../data/areas.ts'
 import { WISH_GIVES } from '../data/breeding.ts'
 import { HUNTER } from '../data/island.ts'
 import { createRng } from '../rng.ts'
+import { MONTH_TICKS, months, ofMonth } from '../running/clock.ts'
+import { asksNow } from './ask.ts'
 import { bornTo } from './calves.ts'
 import { withJars } from './laboratory.ts'
 import { rangeLand, rangeNight, suggestedKeep, touching } from './range.ts'
@@ -33,8 +35,8 @@ function overRanges(isle: Isle, each: (area: Area, happened: Happened[]) => read
   return { isle: next, happened, paidM }
 }
 
-/** The night: every herd breeds toward what its ground feeds, and what hunts it eats and has young, or starves. */
-export const night = (isle: Isle): Passed => overRanges(isle, (area, happened) => {
+/** Once a month every herd breeds toward what its ground feeds, and what hunts it eats and has young, or starves. */
+export const herds =(isle: Isle): Passed => overRanges(isle, (area, happened) => {
   let changed = false
   let key = area.site.nextId
   const ranges = area.ranges.map((r): Range => {
@@ -51,7 +53,7 @@ export const night = (isle: Isle): Passed => overRanges(isle, (area, happened) =
   return [changed ? { ...area, ranges, ...(key === area.site.nextId ? {} : { site: { ...area.site, nextId: key } }) } : area, 0]
 })
 
-/** The afternoon: what is over a breeding range's keep goes into the hunted one beside it, or is sold; then the guns go out. */
+/** Once a month: what is over a breeding range's keep goes into the hunted one beside it, or is sold; then the guns go out. */
 export const guns = (isle: Isle): Passed & { readonly paidM: number } => overRanges(isle, (area, happened) => {
   let paidM = 0, heads = area.shot
   const rows = new Map(area.ranges.map((r) => [r.id, { ...r }]))
@@ -89,57 +91,65 @@ export const guns = (isle: Isle): Passed & { readonly paidM: number } => overRan
   return [area.ranges.some((r) => rows.get(r.id)!.pack !== r.pack) ? { ...area, ranges: area.ranges.map((r) => rows.get(r.id)!), ...(heads ? { shot: heads } : {}) } : area, paidM]
 })
 
-/** What the island is held for, a day, besides the lease's share of what comes in: the lease, and the bank's of what is owed. */
+/** What the island is held for, a month, besides the lease's share of what comes in: the lease, and the bank's of what is owed. */
 export const heldFor = (isle: Isle): number => (isle.town ? 0 : HOLD.leaseM) + isle.loanM * LOAN.dayShare
-/** Each of the day's bills (ISLE_DAY.pays): the keepers of every area, the lease and the bank, $M. */
-export const billM = (isle: Isle): number => (heldFor(isle) + readIsle(isle).areas.reduce((n, a) => n + a.costsM, 0)) / ISLE_DAY.pays.length
-/** What the lease's share of `inM` of one day comes to, besides what it takes at any rate, $M. */
+/** What a month costs, $M: the keepers of every area, the lease and the bank. */
+export const billsM = (isle: Isle): number => heldFor(isle) + readIsle(isle).areas.reduce((n, a) => n + a.costsM, 0)
+/** What the lease's share of `inM` of one month comes to, besides what it takes at any rate, $M. */
 export const leaseShareOf = (isle: Isle, inM: number): number => (isle.town ? 0 : HOLD.leaseShare * Math.max(0, Math.min(inM, HOLD.richM) - HOLD.clearM) + HOLD.richShare * Math.max(0, inM - HOLD.richM))
-/** The lease's share of the next money in, `inM` having come in today. */
-export const leaseTakes = (isle: Isle, inM: number): number => (isle.town || inM < HOLD.clearM ? 0 : inM < HOLD.richM ? HOLD.leaseShare : HOLD.richShare)
+/** The money in of the last 1,080 ticks, about: this month's `inM`, and of the last month's what is not a month ago yet. */
+export const lastMonthM = (isle: Pick<Isle, 'nights'>, tick: number, inM: number): number => inM + (isle.nights.at(-1)?.inM ?? 0) * (1 - ofMonth(tick) / MONTH_TICKS)
+/** The lease's share of the next money in, $M of each: the same all through a month, by what came in over the last. */
+export const leaseTakes = (isle: Isle, tick: number, inM: number): number => { const m = lastMonthM(isle, tick, inM); return m > 0 ? leaseShareOf(isle, m) / m : 0 }
 
-/** Which letter that counts guests comes after the one that lies there: in the first week the next; after it the last of them alone, and none where this one was written in the second week or later (R395). */
+/** Which letter that counts guests comes after the one that lies there: in the first months the next; after them the last of them alone, and none where this one was written then or later (R395). */
 function after({ letter, day }: Isle): { readonly open: number; readonly waits?: true } {
   if (day + 2 < LETTER_ONCE.from) return { open: letter.open + 1 }
   const last = LETTERS.length - 1, counted = (letter.from ?? 0) + 1 >= LETTER_ONCE.from
   return counted || letter.open >= last ? { open: LETTERS.length } : { open: last, waits: true }
 }
-/** A dawn: the Book of Records writes on the first morning its number could be had. */
-export function letterDawn(isle: Isle): Isle {
-  const { waits, ...letter } = isle.letter, l = LETTERS[letter.open]
-  return waits && l && isle.guests >= l.ask * LETTER_ONCE.share ? { ...isle, letter: { ...letter, from: isle.day } } : isle
+/** The next letter is here: what it asks is set by what is here now (ask.ts), and the month that runs is counted, unless half of it is over. */
+function opens(isle: Isle, tick: number): Isle {
+  const { at: _, waits: __, ...letter } = isle.letter, next = asksNow({ ...isle, letter: { ...letter, from: isle.day } })
+  return ofMonth(tick) * 2 < MONTH_TICKS ? next : { ...next, letter: { ...next.letter, by: next.letter.by + 1 } }
+}
+/** Asked at every tick: the next letter, once its time has come. */
+export const letterComes = (isle: Isle, tick: number): Isle => (isle.letter.at !== undefined && tick >= isle.letter.at ? opens(isle, tick) : isle)
+/** Once a month: the Book of Records writes as soon as its number could be had. */
+export function recordComes(isle: Isle, tick: number): Isle {
+  const l = LETTERS[isle.letter.open]
+  return isle.letter.waits && l && isle.guests >= l.ask * LETTER_ONCE.share ? opens(isle, tick) : isle
 }
 
-function decided(isle: Isle, how: LetterOutcome['how'], happened: Happened[]): Isle {
-  const l = letterNow(isle)!, went = after(isle), next = LETTERS[went.open]
-  const paidM = how === 'met' ? l.paysM : how === 'late' ? l.paysM * LATE.share : 0
+function decided(isle: Isle, tick: number, how: LetterOutcome['how'], happened: Happened[]): Isle {
+  const l = letterNow(isle)!, went = after(isle), paidM = how === 'met' ? l.paysM : how === 'late' ? l.paysM * LATE.share : 0
   happened.push({ kind: 'letter', id: l.id, how, paidM, ask: l.ask })
   return {
     ...isle, cashM: isle.cashM + paidM,
-    letter: { ...went, late: false, by: isle.day + 1 + (next?.days ?? 0), from: isle.day + 1, decided: [...isle.letter.decided, { id: l.id, day: isle.day + 1, how }] },
+    letter: { ...went, late: false, by: isle.letter.by, from: isle.day, ...(went.waits || !LETTERS[went.open] ? {} : { at: tick + months(ISLE_MONTH.post) }), decided: [...isle.letter.decided, { id: l.id, day: isle.day + 1, how }] },
   }
 }
 
-/** The letter is met as the guests on the island reach its ask. The next comes with the morning (day-1 met the first by noon of his first day and had the second in the same breath). */
-export function lettersMet(isle: Isle): Passed {
+/** The letter is met as the guests on the island reach its ask. The next comes a while after (day-1 met the first soon after he had landed and had the second in the same breath). */
+export function lettersMet(isle: Isle, tick: number): Passed {
   const happened: Happened[] = [], l = letterNow(isle)
-  return { isle: l && staying(isle) >= l.ask ? decided(isle, isle.letter.late ? 'late' : 'met', happened) : isle, happened }
+  return { isle: l && staying(isle) >= l.ask ? decided(isle, tick, isle.letter.late ? 'late' : 'met', happened) : isle, happened }
 }
-/** Nightfall on its date: more days once, for less money (LATE); else missed, and the next one comes in the morning all the same. */
-export function letterDue(isle: Isle): Passed {
+/** The end of its month: more months once, for less money (LATE); else missed, and the next one comes all the same. */
+export function letterDue(isle: Isle, tick: number): Passed {
   const happened: Happened[] = [], l = letterNow(isle)
   if (!l || isle.day + 1 < isle.letter.by) return { isle, happened }
   const far = l.ask > LETTERS[isle.letter.open]!.ask && staying(isle) < l.ask * (1 - LATE.near)
-  if (isle.letter.late || far) return { isle: decided(isle, 'missed', happened), happened }
+  if (isle.letter.late || far) return { isle: decided(isle, tick, 'missed', happened), happened }
   happened.push({ kind: 'letter', id: l.id, how: 'more', paidM: 0, ask: l.ask })
   return { isle: { ...isle, letter: { ...isle.letter, late: true, by: isle.letter.by + LATE.days } }, happened }
 }
 
 /**
- * Each heart's wish, once what it asks for stands: paid, and the next one asked in the morning. One a day from each heart: a
- * loop drawn well stood for four of the groom's at once, and they were over before one was read (R281).
+ * Each heart's wish, once what it asks for stands: paid, and the next one asked a while after (ISLE_MONTH.post). One at a time from
+ * each heart: a loop drawn well stood for four of the groom's at once, and they were over before one was read (R281).
  */
-export function wishesMet(isle: Isle): Passed {
+export function wishesMet(isle: Isle, tick: number): Passed {
   const happened: Happened[] = []
   let next = isle
   for (const { id: heart } of inOrder(isle)) {
@@ -148,22 +158,23 @@ export function wishesMet(isle: Isle): Passed {
     happened.push({ kind: 'wish', heart, id: w.id, paidM: w.paysM })
     const gift = WISH_GIVES[w.id]
     if (gift && !next.bred.jars.some((j) => j.copy === gift[1])) next = { ...next, bred: withJars(next.bred, [{ trait: gift[0], copy: gift[1], of: null }], happened) }
-    next = { ...next, cashM: next.cashM + w.paysM, wishes: { ...next.wishes, [heart]: (next.wishes[heart] ?? 0) + 1 }, asks: { ...next.asks, [heart]: next.day + 1 } }
+    next = { ...next, cashM: next.cashM + w.paysM, wishes: { ...next.wishes, [heart]: (next.wishes[heart] ?? 0) + 1 }, asks: { ...next.asks, [heart]: tick + months(ISLE_MONTH.post) } }
   }
-  return { isle: askable(next), happened }
+  return { isle: askable(next, tick), happened }
 }
 
 /**
  * Nobody asks for what cannot be had (where.ts): a wish that nothing on its heart's ground lets stand waits behind the first that
- * can be done now; where none can, that heart is quiet till the morning.
+ * can be done now; where none can, that heart is quiet for a while. And whoever has been quiet long enough asks again.
  */
-export function askable(isle: Isle): Isle {
-  let next = isle
+export function askable(isle: Isle, tick: number): Isle {
+  const quiet = Object.entries(isle.asks).filter(([, till]) => till !== undefined && till > tick)
+  let next = quiet.length < Object.keys(isle.asks).length ? { ...isle, asks: Object.fromEntries(quiet) as Isle['asks'] } : isle
   for (const { id: heart } of inOrder(isle)) {
     const w = wishNow(next, heart)
     if (!w || w.done || whereOf(next, heart, w.id)) continue
     const at = next.wishes[heart] ?? 0, order = orderOf(next, heart), can = order.find((id, i) => i > at && whereOf(next, heart, id) !== null)
-    next = can ? { ...next, order: { ...next.order, [heart]: [...order.slice(0, at), can, ...order.slice(at).filter((id) => id !== can)] } } : { ...next, asks: { ...next.asks, [heart]: next.day + 1 } }
+    next = can ? { ...next, order: { ...next.order, [heart]: [...order.slice(0, at), can, ...order.slice(at).filter((id) => id !== can)] } } : { ...next, asks: { ...next.asks, [heart]: tick + months(ISLE_MONTH.post) } }
   }
   return next
 }

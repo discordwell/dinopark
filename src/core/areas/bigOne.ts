@@ -1,7 +1,7 @@
 /**
- * When the big one comes (R274). The rules know it days ahead and say it nowhere: once the player has built areas enough,
- * has answered letters or had guests enough and keeps animals that hunt (BIG_ONE), its day is settled, and it is the later the safer the island is (07 rule 17's form). It comes at
- * dusk, over the area where the command center stands. Nothing on the island's screens reads this but the clock.
+ * When the big one comes (R274; docs/design/13-the-park-builder.md, "When it comes"). The rules know it a month ahead and say it nowhere: from the island's first year on, once animals
+ * live in areas enough and kinds enough of them hunt (BIG_ONE), a count goes on month by month, the slower the safer he keeps the island. It comes at any moment of its month, by
+ * daylight, over the area where the command center stands. Nothing on the island's screens reads this but the clock.
  */
 import { BIG_ONE, HEARTS, MORNING, type HeartId } from '../data/areas.ts'
 import { FOR_SALE } from '../data/journey.ts'
@@ -13,11 +13,11 @@ import type { NightReport } from '../frontback/morning.ts'
 import { buildingsOf, penById, penEnds, type FbPen } from '../frontback/park.ts'
 import { scatter } from '../running/guests.ts'
 import { createRng } from '../rng.ts'
-import { DAY_TICKS, ofDay, tickAt } from '../running/clock.ts'
+import { MONTH_TICKS, months } from '../running/clock.ts'
 import { UNREST } from '../data/breaks.ts'
 import { owesOne, roadTo, unrestIn, withUnrest } from './escapes.ts'
-import { happenedTo, isleDay } from '../frontback/moments.ts'
-import { ownDayNow } from './ownDay.ts'
+import { happenedTo } from '../frontback/moments.ts'
+import { isleLight, ownDayNow } from './ownDay.ts'
 import { stoneFor } from './stone.ts'
 import { carersMet } from './carers.ts'
 import { withCrew, type CameHome } from './crew.ts'
@@ -26,52 +26,54 @@ import { withDeeds, type Deed } from './deeds.ts'
 import { withCamps } from './campsOut.ts'
 import { withLitter } from './litter.ts'
 import type { LitterThing } from '../../contract/journey.ts'
-import { givenMasts } from './net.ts'
 import { fieldOf } from './night.ts'
 import { ratingOf } from './reading.ts'
 import { tell, walkOf, type IsleRun } from './run.ts'
-import { namedIn, settledRange } from './roamers.ts'
-import { areaOf, mostEver, withArea, inOrder, type Area, type Isle, type Range, type SmallOne } from './state.ts'
+import type { SpeciesId } from '../../contract/park.ts'
+import { livingIn, namedIn, settledRange } from './roamers.ts'
+import { areaOf, inOrder, isleDate, withArea, type Area, type Isle, type Range, type SmallOne } from './state.ts'
 
-/** Things of the player's own in an area. */
-export const builtIn = (a: Area): number =>
-  a.site.pens.length + a.resorts.filter((r) => !r.given).length + a.ranges.filter((r) => r.prey || r.pack).length + (a.ride ? 1 : 0) + (a.sky ? a.sky.masts.length - givenMasts(a).length + a.sky.lookouts.length : 0) + a.site.buildings.filter((b) => b.kind === 'yard' || b.kind === 'station').length
+/** Animals of the player's live in it: in pens, on a range or under a net. */
+const lived = (a: Area): boolean => a.site.pens.length > 0 || a.ranges.some((r) => (r.prey?.n ?? 0) + (r.pack?.n ?? 0) + (r.named?.length ?? 0) > 0) || (a.sky?.flyers.length ?? 0) > 0
 
-/** The animals on the island that hunt: penned, and loose on the ranges. */
-export const hunters = (isle: Isle): number => isle.areas.reduce((n, a) =>
-  n + a.site.pens.filter((p) => { const { nature } = WILD[p.species]; return nature === 'hunter' || nature === 'tyrant' }).length + a.ranges.reduce((m, r) => m + (r.pack?.n ?? 0), 0), 0)
+/** The kinds on the island that hunt: penned, and loose on the ranges. */
+export function huntersOn(isle: Pick<Isle, 'areas'>): ReadonlySet<SpeciesId> {
+  const all = isle.areas.flatMap((a) => [...livingIn(a).map((p) => p.species), ...a.ranges.flatMap((r) => (r.pack && r.pack.n > 0 ? [r.pack.kind] : []))])
+  return new Set(all.filter((s) => { const { nature } = WILD[s]; return nature === 'hunter' || nature === 'tyrant' }))
+}
 
 /** The island is what it was going to be: the night has a park to be on, and somebody to meet there. */
-export function ripe(isle: Isle): boolean {
-  const built = isle.areas.filter((a) => builtIn(a) >= BIG_ONE.built)
-  if (isle.day + 1 >= BIG_ONE.late && hunters(isle) >= BIG_ONE.hunters && built.some((a) => a.id === chairIn(isle))) return true
-  const grown = isle.letter.decided.length >= BIG_ONE.letters || (isle.day >= BIG_ONE.from && mostEver(isle) >= BIG_ONE.guests)
-  return built.length >= BIG_ONE.areas && grown && (hunters(isle) >= BIG_ONE.hunters || isle.day + 1 >= BIG_ONE.late)
+export const ripe = (isle: Isle): boolean => isle.day + 1 >= BIG_ONE.from && isle.areas.filter(lived).length >= BIG_ONE.areas && huntersOn(isle).size >= BIG_ONE.kinds
+
+/** How much nearer a month brings it: the less, the safer he keeps the island, by the middle one of the areas animals live in. A resort on a square of its own has nothing to keep safe. */
+export function nearer(isle: Pick<Isle, 'areas'>): number {
+  const all = isle.areas.filter(lived).map(ratingOf).sort((a, b) => a - b), rating = all[all.length >> 1]!, { aMonth, safe } = BIG_ONE
+  return rating < safe[0] ? aMonth.careless : rating < safe[1] ? aMonth.usual : aMonth.safe
 }
 
-/** Days from the dawn it is ripe, more for the island's middling safety. */
-export function waits(isle: Isle): number {
-  const s = isle.areas.map(ratingOf).sort((a, b) => a - b)
-  return BIG_ONE.wait + Math.min(BIG_ONE.most, Math.round(s[s.length >> 1]! / BIG_ONE.safety))
+/** As a month begins: the count nobody is told of goes on, and once it is full the night comes in the month after, so that there is a month to lay it in. */
+export function bigSettled(isle: Isle): Isle {
+  if (isle.big || !ripe(isle)) return isle
+  const nears = (isle.nears ?? 0) + nearer(isle)
+  return nears >= BIG_ONE.count ? { ...isle, nears, big: { on: isle.day + 2, came: null } } : { ...isle, nears }
 }
-
-/** Each dawn: its day is settled on the first the island is ripe. */
-export const bigSettled = (isle: Isle): Isle => (isle.big || !ripe(isle) ? isle : { ...isle, big: { on: isle.day + 1 + waits(isle), came: null } })
 
 /** The area where the player's chair is: the command center's. */
 export const chairIn = (isle: Isle): HeartId => inOrder(isle).find((a) => buildingsOf(a.site, 'control').length > 0)!.id
 
-/** Whether it may come before the next dawn: its day is here, or has gone by with no calm evening. */
+/** Whether it may come this month: its own is here, or has gone by with no calm moment. */
 export const bigDue = ({ big, day }: Pick<Isle, 'big' | 'day'>): boolean => big !== undefined && big !== null && big.came === null && day + 1 >= big.on
+/** It comes this month or the next: what it needs is worked out from now on. */
+export const bigSoon = ({ big, day }: Pick<Isle, 'big' | 'day'>): boolean => bigDue({ big, day: day + 1 })
 
 /** The seconds of play that must have gone by since a small break. */
 const CALM = 60
-/** Whether it comes at this tick: on its day or the first calm evening after it, at an hour of its own. Never before he has met a small one on the island (escapes.ts owesOne). */
+/** Whether it comes at this tick: at a moment of its month that is its own, or as soon after that as nothing else is out and he has no evening on. Never before he has met a small one on the island (escapes.ts owesOne). */
 export function bigNow(r: IsleRun): boolean {
-  const { seed } = r.isle
-  if (!bigDue(r.isle) || ownDayNow(r.isle) || r.escape || r.cut || r.tick - r.isle.lastOver < CALM * RUN_CLOCK.ticksASecond || owesOne(r.isle, r.tick)) return false
-  const [from, to] = BIG_ONE.hour
-  return ofDay(r.tick) === tickAt(from + createRng(seed).fork('the big one').next() * (to - from))
+  const { seed, big } = r.isle
+  if (!big || !bigDue(r.isle) || ownDayNow(r.isle) || r.escape || r.cut || r.tick - r.isle.lastOver < CALM * RUN_CLOCK.ticksASecond) return false
+  const [from, to] = BIG_ONE.moment
+  return r.tick >= months(big.on - 1 + from + createRng(seed).fork('the big one').next() * (to - from)) && !owesOne(r.isle, r.tick)
 }
 
 /** The most animals the control screen shows out at once as it goes. */
@@ -84,7 +86,14 @@ export function bigCase(isle: Isle): Case | null {
   return pens.length ? { kind: 'two', pens, rain: false, seed: isle.seed, road: roadTo(isle, id) } : null
 }
 
-/** It has come. It begins as any escape does: the siren, one animal out, people who run, and the clock has a moment left. */
+/** The hour whose light lies on the island, `frac` of a tick on: the day's, that of an evening he has called, or, as the night comes, all of an evening's in a few seconds. */
+export function lightOn(r: Pick<IsleRun, 'isle' | 'tick' | 'cut' | 'escape'>, frac = 0): number {
+  if (!r.cut) return isleLight(r.isle, r.tick + frac)
+  const { ticks, hours: [from, to] } = BIG_ONE.goes
+  return from + (to - from) * (r.escape ? Math.min(1, (r.tick + frac - r.escape.tick) / ticks) : 1)
+}
+
+/** It has come. It begins as any escape does: the siren, one animal out, people who run, and the clock has a moment left, in which the daylight goes. */
 export function bigComes(r: IsleRun): boolean {
   if (r.cut || r.escape || !r.isle.big) return false
   r.isle = { ...r.isle, big: { ...r.isle.big, came: r.isle.day + 1 } }
@@ -99,15 +108,15 @@ export function bigComes(r: IsleRun): boolean {
   return true
 }
 
-/** No night can be laid on the island as it stands (a fault of ours): the evening goes on, everybody is in its pen, nothing is lost, and it comes again some days on, over an island that is another by then. */
+/** No night can be laid on the island as it stands (a fault of ours): the evening goes on, everybody is in its pen, nothing is lost, and it comes again in the month after, over an island that is another by then. */
 export function bigPutOff(r: IsleRun): void {
   r.cut = false
   r.escape = null
-  r.isle = { ...r.isle, big: { on: r.isle.day + 1 + BIG_ONE.wait, came: null } }
+  r.isle = { ...r.isle, big: { on: r.isle.day + 2, came: null } }
 }
 
 /**
- * The morning after: the next dawn on the same island. The pens the night broke stand open until the keepers mend them, the
+ * The morning after: the next month on the same island, for the night is the last of its own. The pens it broke stand open until the keepers mend them, the
  * dead are named where they fell, most guests have gone home, and the letter waits.
  */
 export function morningAfterBig(r: IsleRun, report: NightReport, others: readonly { readonly area: HeartId; readonly report: NightReport }[] = [], deeds: readonly Deed[] = [], crew?: CameHome, litter: readonly LitterThing[] = []): boolean {
@@ -119,7 +128,7 @@ export function morningAfterBig(r: IsleRun, report: NightReport, others: readonl
   const out_ = [report, ...others.map((o) => o.report)].flatMap((m) => m.fallen.flatMap((f) => (f.road ? [{ name: f.name, x: f.road.x, z: f.road.z }] : [])))
   let isle: Isle = out_.length ? { ...r.isle, fell: [...(r.isle.fell ?? []), ...out_] } : r.isle
   // R339: every area the night went through has a morning of its own.
-  for (const m of [{ area: chair, report }, ...others]) isle = withArea(isle, wokenTo(areaOf(isle, m.area)!, m.report, isleDay(r.isle.day + 1), r.isle.day))
+  for (const m of [{ area: chair, report }, ...others]) isle = withArea(isle, wokenTo(areaOf(isle, m.area)!, m.report, isleDate(r.isle, r.isle.day), r.isle.day))
   // Whoever was out in it is half way to its top.
   for (const m of [{ area: chair, report }, ...others]) isle = withUnrest(isle, m.area, new Map([...unrestIn(isle, m.area), ...m.report.broken.flatMap((id): [number, number][] => { const p = penById(areaOf(isle, m.area)!.site, id); return p ? [[id, UNREST.height[p.fence] * UNREST.night]] : [] })]))
   // R431: one that stood there to be bought, and fell, is not to be bought any more: another stands in its place, as when it is sold.
@@ -128,16 +137,17 @@ export function morningAfterBig(r: IsleRun, report: NightReport, others: readonl
   r.isle = {
     ...isle,
     guests: Math.round(r.isle.guests * MORNING.guests), letter: { ...r.isle.letter, by: r.isle.letter.by + MORNING.days },
-    talk: { share: MORNING.talk, from: (r.isle.day + 1) * DAY_TICKS, ticks: MORNING.talkDays * DAY_TICKS, pen: leader?.id ?? -1, name: leader?.name ?? '', night: true },
-    lastOver: (r.isle.day + 1) * DAY_TICKS,
+    talk: { share: MORNING.talk, from: (r.isle.day + 1) * MONTH_TICKS, ticks: MORNING.talkDays * MONTH_TICKS, pen: leader?.id ?? -1, name: leader?.name ?? '', night: true },
+    lastOver: (r.isle.day + 1) * MONTH_TICKS,
   }
   // R390: the next dawn is day + 1's, and that whole day the mason waits for an answer.
   r.isle = stoneFor(r.isle, [report, ...others.map((o) => o.report)].flatMap((m) => m.fallen.map((f) => f.name)), r.isle.day + 1)
   r.isle = withCamps(withLitter(withDeeds(crew ? carersMet(withCrew(r.isle, crew)) : r.isle, deeds), litter, r.isle.day + 1), before)
   r.cut = false
   r.escape = null
-  // The night the player had was this day's.
-  r.tick = (r.isle.day + 1) * DAY_TICKS - 1
+  // The night was this month's last: nobody is on his feet any more.
+  for (const { run } of r.walks.values()) { run.parties = []; run.keepers = []; run.owed = 0 }
+  r.tick = (r.isle.day + 1) * MONTH_TICKS - 1
   return true
 }
 

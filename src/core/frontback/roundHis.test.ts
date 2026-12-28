@@ -35,8 +35,8 @@ it('goes round a long row of trees, and through it only where there is no way ro
 
 it('marks in gold ground that costs him nothing of his own, while there is some where it is fed', () => {
   let kinds = 0, whole = 0
-  for (const seed of [101, 102, 103, 104]) {
-    let park: FbPark = { ...playRunning(seed, 'follower', { days: 7, gardens: 'none' }).run.park, cashM: 900 }
+  for (const seed of [101, 102, 103, 104, 105, 106]) {
+    let park: FbPark = { ...playRunning(seed, 'follower', { days: 7, gardens: 'none', answers: 'closed' }).run.park, cashM: 900 }
     // Trees wherever the first gold square would lay something: the place he had liked for his garden.
     const first = goodSpot(park, 'triceratops')
     if (!first) continue

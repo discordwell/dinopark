@@ -1,44 +1,49 @@
-/** R417: the six through a day, with their things and with each other; one figure each, and nobody who is looked at jumps. */
+/** R417: the six through a month, with their things and with each other; one figure each, and nobody who is looked at jumps. */
 import { describe, expect, it } from 'vitest'
 import { KEEPER_SIX, SMALL_ONE } from '../../assets/looks/brochure/assets/person.keeper.ts'
 import { ROSTER } from '../../core/data/risk.ts'
-import { hourAt } from '../../core/running/clock.ts'
+import { RUN_KEEPERS } from '../../core/data/running.ts'
+import { MONTH_TICKS, isAt, ofMonth } from '../../core/running/clock.ts'
 import { HURRIED, playRunning } from '../../core/running/play.ts'
 import { runs, tickRun } from '../../core/running/step.ts'
 import type { Run } from '../../core/running/state.ts'
-import { bucketOn, createSixByDay, lanesOf, ownPen, pairOn, sceneOf, visitAt, type Ground } from './sixByDay.ts'
+import { PARTS, bucketOn, createSixByDay, lanesOf, ownPen, pairOn, sceneOf, visitAt, type Ground } from './sixByDay.ts'
 
+/** The share of its month that is gone. */
+const partOf = (tick: number): number => ofMonth(tick) / MONTH_TICKS
+/** While two sit on the bench; before any of that, each by his own animal; while the two carry the bucket; while the small one is there. */
+const BENCH = (PARTS.bench[0] + PARTS.bench[1]) / 2, OWN = PARTS.visit[0] / 2, BUCKET = PARTS.bucket[0] + 0.05, VISIT = PARTS.visit[0] + 0.1
 const { run } = playRunning(2, 'optimiser', { pace: HURRIED, days: 9 })
-const groundOf = (r: Run, more: Partial<Ground> = {}): Ground => ({ on: 'zoo', site: r.park, seed: r.seed, day: r.park.day, hour: hourAt(r.tick), lanes: lanesOf(r, 0), usual: true, out: new Set(), visit: false, away: null, ...more })
+const groundOf = (r: Run, more: Partial<Ground> = {}): Ground => ({ on: 'zoo', site: r.park, seed: r.seed, day: r.park.day, part: partOf(r.tick), lanes: lanesOf(r, 0), usual: true, out: new Set(), visit: false, away: null, ...more })
 const bare = groundOf(run, { lanes: [] }), [OKAFOR, DANA, ABARA, LINDQVIST] = [0, 2, 4, 5] as const
 
-it('has every two of them on the bench within fifteen days, with one kettle', () => {
+it('has every two of them on the bench within fifteen months, with one kettle', () => {
   expect(new Set(Array.from({ length: 15 }, (_, day) => pairOn(day, 3).join())).size).toBe(15)
   for (let day = 0; day < 15; day++) {
-    const at = ROSTER.map((_, who) => sceneOf({ ...bare, day, hour: 12.5 }, who, true)), on = at.flatMap((s, who) => (s?.bench ? [who] : []))
+    const at = ROSTER.map((_, who) => sceneOf({ ...bare, day, part: BENCH }, who, true)), on = at.flatMap((s, who) => (s?.bench ? [who] : []))
     expect(on).toEqual([...pairOn(day, run.seed)])
     expect(at.flatMap((s) => s?.props ?? []).filter((p) => p.asset === 'prop.still')).toHaveLength(1)
   }
 })
 
-it('has each of them with what is his by his own animal, and all six are met so within a few days', () => {
+it('has each of them with what is his by his own animal, and all six are met so within a few months', () => {
   const met = new Set<number>()
-  for (let day = 0; day < 4; day++) ROSTER.forEach((_, who) => { if (sceneOf({ ...bare, day, hour: 15.5 }, who, false)?.props.some((p) => p.key === `thing:${who}`)) met.add(who) })
+  for (let day = 0; day < 4; day++) ROSTER.forEach((_, who) => { if (sceneOf({ ...bare, day, part: OWN }, who, false)?.props.some((p) => p.key === `thing:${who}`)) met.add(who) })
   expect([...met].sort()).toEqual(ROSTER.flatMap((_, who) => (ownPen(bare, who) ? [who] : [])))
-  // Nothing of it while one is out, or on a day of its own.
-  ROSTER.forEach((_, who) => expect(sceneOf({ ...bare, hour: 15.5, usual: false }, who, false)).toBeNull())
+  // Nothing of it while one is out, or in the month of an evening.
+  ROSTER.forEach((_, who) => expect(sceneOf({ ...bare, part: OWN, usual: false }, who, false)).toBeNull())
 })
 
-describe('through the days, before the player\'s eyes', () => {
-  /** Three days from the ninth on, a quarter of a second at a time; what was drawn each time. */
+describe('through the months, before the player\'s eyes', () => {
+  /** Three months from the ninth on, a tenth of a second at a time; what was drawn each time. */
   const days = (() => {
-    const { run } = playRunning(2, 'optimiser', { pace: HURRIED, days: 9 }), six = createSixByDay(), out: { hour: number; day: number; views: ReturnType<typeof six.views> }[] = []
+    const { run } = playRunning(2, 'optimiser', { pace: HURRIED, days: 9 }), six = createSixByDay(), out: { part: number; day: number; views: ReturnType<typeof six.views> }[] = []
     const from = run.park.day
     for (let i = 0; runs(run) && run.park.day < from + 3 && i < 3 * 1100; i++) {
       tickRun(run)
       if (run.escape) break
       six.frame(groundOf(run), 0.1, 0.1, 30, () => true)
-      out.push({ hour: hourAt(run.tick), day: run.park.day, views: six.views(30, i / 10) })
+      out.push({ part: partOf(run.tick), day: run.park.day, views: six.views(30, i / 10) })
     }
     return out
   })()
@@ -50,12 +55,12 @@ describe('through the days, before the player\'s eyes', () => {
       for (const v of views) if (v.asset === 'person.keeper') {
         const p = was.get(v.key), d = p && p.i === i - 1 ? Math.hypot(v.at.x - p.x, v.at.z - p.z) : 0
         // A step at his pace, or from the bench's middle to his seat on it.
-        expect(d, `${v.key} at ${days[i]!.hour.toFixed(1)}`).toBeLessThan(6)
+        expect(d, `${v.key} at ${days[i]!.part.toFixed(2)}`).toBeLessThan(6)
         was.set(v.key, { x: v.at.x, z: v.at.z, i })
       }
     })
   })
-  it('two of them do sit there together, and most days for a while', () => {
+  it('two of them do sit there together, and most months for a while', () => {
     const sat = days.filter((d) => d.views.some((v) => v.key === 'six:noon:kettle') && d.views.filter((v) => v.clip === 'sit' && v.key !== `six:${ABARA}`).length + Number(d.views.some((v) => v.key === `six:${ABARA}` && v.clip === 'sit' && !d.views.some((x) => x.key === `six:stool:${ABARA}`))) === 2)
     expect(new Set(sat.map((d) => d.day)).size).toBeGreaterThanOrEqual(2)
   })
@@ -70,7 +75,7 @@ describe('through the days, before the player\'s eyes', () => {
 it('has him who is pressed on his way stop to speak, and go on with his round after', () => {
   const { run } = playRunning(2, 'optimiser', { pace: HURRIED, days: 9 }), six = createSixByDay(), page = (x: number, z: number, y: number) => ({ x: x * 15, y: z * 15 - y * 13 })
   const frame = () => { tickRun(run); six.frame(groundOf(run), 0.1, 0.1, 30, () => true) }, at = (who: string) => six.where().find((m) => m.who === who)
-  while (hourAt(run.tick) < 8.8 || hourAt(run.tick) > 9) frame()
+  while (!isAt(run.tick, RUN_KEEPERS.rounds[0]! + 0.05)) frame()
   const goer = six.where().find((m) => m.moves)!, who = ROSTER.indexOf(goer.who), says = { who: goer.who, text: 'x' }
   expect(six.at({ x: goer.x * 15, y: goer.z * 15 - 13 }, page)).toBe(who)
   six.speaks(who, says)
@@ -85,19 +90,19 @@ it('has him who is pressed on his way stop to speak, and go on with his round af
   expect(six.at({ x: at(goer.who)!.x * 3, y: at(goer.who)!.z * 3 }, (x, z, y) => ({ x: x * 3, y: z * 3 - y * 3 }))).toBeNull()
 })
 
-it('has Dana take the other side of the bucket on some days, and one bucket between them', () => {
-  const day = [0, 1, 2].find((d) => bucketOn(d, run.seed))!, two = [DANA, LINDQVIST].map((who) => sceneOf({ ...bare, day, hour: 17 }, who, true))
+it('has Dana take the other side of the bucket in some months, and one bucket between them', () => {
+  const day = [0, 1, 2].find((d) => bucketOn(d, run.seed))!, two = [DANA, LINDQVIST].map((who) => sceneOf({ ...bare, day, part: BUCKET }, who, true))
   if (!ownPen(bare, LINDQVIST)) return
   expect(two.every((s) => s?.pose === 'hold')).toBe(true)
   expect(two.flatMap((s) => s!.props).filter((p) => p.key === 'bucket')).toHaveLength(1)
 })
 
-it('has a small one beside Lindqvist on the forenoons she comes, one day in nine', () => {
-  const days = Array.from({ length: 18 }, (_, d) => d).filter((d) => visitAt(d, 3, 10))
+it('has a small one beside Lindqvist while she comes, one month in nine', () => {
+  const days = Array.from({ length: 18 }, (_, d) => d).filter((d) => visitAt(d, 3, VISIT))
   expect(days).toHaveLength(2)
-  expect(visitAt(days[0]!, 3, 13)).toBe(false)
+  expect(visitAt(days[0]!, 3, PARTS.visit[1] + 0.01)).toBe(false)
   if (!ownPen(bare, LINDQVIST)) return
-  const views = (visit: boolean) => { const six = createSixByDay(); for (let i = 0; i < 600; i++) six.frame({ ...bare, hour: 10, visit }, 0.1, 0.1, 30, () => true); return six.views(30, 0) }
+  const views = (visit: boolean) => { const six = createSixByDay(); for (let i = 0; i < 600; i++) six.frame({ ...bare, part: VISIT, visit }, 0.1, 0.1, 30, () => true); return six.views(30, 0) }
   expect(views(true).filter((v) => v.variant === SMALL_ONE)).toHaveLength(1)
   expect(views(true).find((v) => v.variant === KEEPER_SIX + LINDQVIST)!.clip).toBe('hold')
   expect(views(false).some((v) => v.variant === SMALL_ONE)).toBe(false)

@@ -34,12 +34,12 @@ it('a resort among other clicks goes and leaves the rest as they are, each under
   const paint: AreaAct = { do: 'site', area: 'landing', action: { type: 'paint', id: pen.id, coat: 'azure' } }, painted = areaAct(both, paint)
   if (painted.ok) done.push({ act: paint, before: both })
 
-  const without = takenBack(done, clickOf(done, 'landing', id))!
+  const without = takenBack(done, clickOf(done, 'landing', id), 5)!
   expect(areaOf(without.isle, 'landing')!.resorts).toHaveLength(areaOf(start, 'landing')!.resorts.length)
   expect(site(without.isle).pens.at(-1)).toMatchObject({ id: pen.id, name: pen.name, species: kind })
   expect(without.done).toHaveLength(done.length - 1)
   // The pen went next: its coat goes with it, and nothing was paid for any of it.
-  const bare = takenBack(without.done, clickOf(without.done, 'landing', pen.id))!
+  const bare = takenBack(without.done, clickOf(without.done, 'landing', pen.id), 5)!
   expect(bare.done).toHaveLength(0)
   expect(bare.isle.cashM).toBeCloseTo(start.cashM, 6)
   expect(site(bare.isle).pens).toHaveLength(site(start).pens.length)
@@ -53,16 +53,16 @@ it('is the same setting down after a look at somebody else and as the clock goes
   const later = goneOn({ tick: 5, clicks: done, isle }, { ...isle, cashM: isle.cashM + 1 }, 6)!.clicks
   expect([numberOf(done[clickOf(done, 'landing', id)]!), numberOf(later[clickOf(later, 'landing', id)]!)]).toEqual([one, one])
   expect(numberOf(done[1]!)).not.toBe(one)
-  expect(numberOf(turnedRound(done, 0)!.done[0]!)).not.toBe(one)
+  expect(numberOf(turnedRound(done, 0, 5)!.done[0]!)).not.toBe(one)
 })
 
 it('turned where it stands it costs what it would have cost so from the first', () => {
   const done: Done[] = [], isle = put(done, start, (corner, turn) => ({ do: 'resort', area: 'landing', corner, turn }), true), was = setBy(done[0]!)!
-  const out = turnedRound(done, 0)!, now = setBy(out.done[0]!)!, again = areaAct(start, out.done[0]!.act)
+  const out = turnedRound(done, 0, 5)!, now = setBy(out.done[0]!)!, again = areaAct(start, out.done[0]!.act)
   expect(now.id).toBe(was.id)
   expect(now.turn).not.toBe(was.turn)
   // With what the hotel's manager pays for quiet beds, whichever way they look.
-  expect(again.ok && out.isle.cashM).toBeCloseTo(again.ok ? wishesMet(again.isle).isle.cashM : 0, 6)
+  expect(again.ok && out.isle.cashM).toBeCloseTo(again.ok ? wishesMet(again.isle, 5).isle.cashM : 0, 6)
   expect(areaOf(isle, 'landing')!.resorts.at(-1)!.corner).toBe(areaOf(out.isle, 'landing')!.resorts.at(-1)!.corner)
 })
 
@@ -70,24 +70,24 @@ it('turned where it stands it costs what it would have cost so from the first', 
 it('knows what a click brought besides its price, which goes back with it, whatever was done since', () => {
   // The hotel's manager wants beds out of the planes' noise, and there are none yet.
   const first: Isle = { ...landIsle(3, landingZoo(3)), cashM: 200 }, asks: Isle = { ...first, order: { ...first.order, landing: ['quietBeds'] } }
-  const paying = Array.from({ length: 28 * 18 }, (_, i) => cellOf(i % 28, Math.floor(i / 28))).flatMap((corner) => TURNS.map((turn): AreaAct => ({ do: 'resort', area: 'landing', corner, turn }))).find((act) => { const out = areaAct(asks, act); return out.ok && wishesMet(out.isle).isle.cashM > out.isle.cashM + 1 })!
+  const paying = Array.from({ length: 28 * 18 }, (_, i) => cellOf(i % 28, Math.floor(i / 28))).flatMap((corner) => TURNS.map((turn): AreaAct => ({ do: 'resort', area: 'landing', corner, turn }))).find((act) => { const out = areaAct(asks, act); return out.ok && wishesMet(out.isle, 5).isle.cashM > out.isle.cashM + 1 })!
   const r = startIsle(asks), bare = areaAct(asks, paying)
   expect(actOn(r, paying).ok).toBe(true)
   const paid = r.isle.cashM - (bare.ok ? bare.isle.cashM : 0), clicks: Done[] = [{ act: paying, before: asks }], stood: Stood = { tick: 5, clicks, isle: r.isle }
   expect(paid).toBeGreaterThan(1)
   expect(paidWith(stood, 0)).toBeCloseTo(paid, 6)
   // The price comes back, and what it brought goes.
-  expect(takenBack(clicks, 0)!.isle.cashM - r.isle.cashM).toBeCloseTo((bare.ok ? bare.priceM : 0) - paid, 6)
+  expect(takenBack(clicks, 0, 5)!.isle.cashM - r.isle.cashM).toBeCloseTo((bare.ok ? bare.priceM : 0) - paid, 6)
   const more = [...clicks], pen = put(more, r.isle, (corner, turn) => ({ do: 'site', area: 'landing', action: { type: 'pen', species: 'gallimimus', corner, turn, fence: 'wire' } })), on = goneOn({ tick: 5, clicks: more, isle: pen }, { ...pen, cashM: pen.cashM + 3 }, 9)!
   expect([paidWith(on, 0), paidWith(on, 1)].map((m) => Math.round(m * 1000))).toEqual([Math.round(paid * 1000), 0])
 })
 
 /** day-4, 2026-12-26 (D137): "clicked before I read", $9.7M; a ride just built could be taken back for some seconds with the clock on, and nothing else could. */
-it('is still taken back whole after the clock has gone on, with the money of those hours kept; and not on another day', () => {
+it('is still taken back whole after the clock has gone on, with the money of that time kept; and not in another month', () => {
   const done: Done[] = [], after = put(done, start, (corner, turn) => ({ do: 'resort', area: 'landing', corner, turn })), stood = { tick: 100, clicks: done, isle: after }
   const later: Isle = { ...after, cashM: after.cashM + 1.5, guests: after.guests + 2 }, on = goneOn(stood, later, 160)!
   expect(on).toMatchObject({ tick: 160, isle: later })
-  const back = takenBack(on.clicks, 0)!.isle
+  const back = takenBack(on.clicks, 0, 160)!.isle
   expect(back.cashM).toBeCloseTo(start.cashM + 1.5, 6)
   expect(back.guests).toBe(later.guests)
   expect(areaOf(back, 'landing')!.resorts).toHaveLength(areaOf(start, 'landing')!.resorts.length)
@@ -95,7 +95,7 @@ it('is still taken back whole after the clock has gone on, with the money of tho
 })
 
 // day-6, 2026-12-27 (D319): "took fountains for lamps, and Z takes back only one step now: 4.8M".
-it('Z goes back over the whole day, past the letters, the planes and the young of it, a step each press', () => {
+it('Z goes back over the whole month, past the letters, the planes and the young of it, a step each press', () => {
   const r = startIsle({ ...start, cashM: 300 })
   let done: Stood | null = null
   const does = (make: (isle: Isle) => AreaAct): void => {
@@ -114,7 +114,7 @@ it('Z goes back over the whole day, past the letters, the planes and the young o
   expect(r.isle.day).toBe(start.day)
   const spent = (): number => r.isle.cashM - r.inM + r.outM, all = spent()
   const back = (): Done => {
-    const s = goneOn(done!, r.isle, r.tick)!, i = lastStep(s.clicks), out = takenBack(s.clicks, i)!, isle = numbered(out.isle, r.isle)
+    const s = goneOn(done!, r.isle, r.tick)!, i = lastStep(s.clicks), out = takenBack(s.clicks, i, r.tick)!, isle = numbered(out.isle, r.isle)
     restood(r, isle)
     done = { tick: r.tick, clicks: out.done, isle }
     return s.clicks[i]!

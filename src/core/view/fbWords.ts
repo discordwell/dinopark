@@ -7,6 +7,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import type { PartyId, SectionId, Tag } from '../data/frontBack.ts'
 import { BRIDGE, NEAR_MISS, ROUNDS, SCENE_BONUS, SECTIONS } from '../data/frontBack.ts'
+import { RUN_MENDS } from '../data/running.ts'
 import { SPECIES } from '../data/species.ts'
 import { KEY } from './keyNames.ts'
 import type { Refusal } from '../frontback/actions.ts'
@@ -149,6 +150,17 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
 }
 
 /**
+ * The same to one who has none of it yet: what a first one is for. The coordinating session, 2026-12-28, of the live page as a new visitor meets it: "A triceratops would
+ * bring more guests" was the first thing said, over an empty meadow. From the second on NEED_LINE says it.
+ */
+export const FIRST_LINE = {
+  animal: (species: SpeciesId): string => `Guests come for dinosaurs: start with a ${speciesName(species).toLowerCase()}.`,
+  yard: (penName: string): string => `${penName} is hungry: build a keepers’ yard to feed it.`,
+  /** Before any letter has been met: he has not read one, and knows nobody who asks. */
+  open: 'That is enough for now: let the guests come.',
+} as const
+
+/**
  * The advisor's line the first time each lack hangs on a sign, after the pennant's picture: what it is
  * and what mends it (round thirteen: stranger G "acted on the man's sentences and the +N on the ghost"
  * and never on a sign, and read the crossed eye as "unfed" for a round).
@@ -181,7 +193,7 @@ export const SHUT_LINE: Readonly<Record<SectionId, (pen: string | null, park: { 
   // Stranger R's seed 1 at the headline, with $3.3M: the line sent him to a button he could not pay. A shut park's
   // guests still pay at the gate, so when the weapons cost more than the cash the line says the way out: a day run.
   s11: (_, p) => (p.armouryM !== null
-    ? `Shut: armoury needs $${p.armouryM.toFixed(1)}M, which a day earns.`
+    ? `Shut: armoury needs $${p.armouryM.toFixed(1)}M, which a month earns.`
     : `Shut: armoury ${p.short} weapon${p.short === 1 ? '' : 's'} short, on a station’s card.`),
   s14: (_, p) => (p.shelter ? 'Shut: shelter too near control room.' : 'Shut: no staff shelter.'),
 }
@@ -232,7 +244,7 @@ export const FITS_TURNED = (partName: string): string => `A ${partName.toLowerCa
 
 /** The verdict card's stamp, by what the day decided; a bridge's says the days it gives. */
 /** Round twenty-three, stranger Y (055): 'A DAY LATE' was stamped before the late day ran and read as final; the stamp says the round goes on. */
-export const STAMP: Readonly<Record<'met' | 'missed' | 'bridge' | 'late', string>> = { met: 'MET', missed: 'MISSED', bridge: `+${BRIDGE.days} DAYS`, late: 'ONE MORE DAY' }
+export const STAMP: Readonly<Record<'met' | 'missed' | 'bridge' | 'late', string>> = { met: 'MET', missed: 'MISSED', bridge: `+${BRIDGE.days} MONTHS`, late: 'ONE MORE MONTH' }
 
 /** The guests a day that meet a round on its day late (R127 (1): short by under NEAR_MISS.share). */
 export const nearMissNeeds = (demand: number): number => Math.ceil(demand * (1 - NEAR_MISS.share))
@@ -241,7 +253,7 @@ export const nearMissNeeds = (demand: number): number => Math.ceil(demand * (1 -
  * 04 8.1: the Ice Age project's sentence when it opens (core: "the words are yours to place"): the
  * advisor's line until the first part is staked. Nothing counts down (04 8: "never N").
  */
-export const ICE_AGE_LETTER = 'Mammoths land in ten days: mark out their ground.'
+export const ICE_AGE_LETTER = 'Mammoths land in ten months: mark out their ground.'
 /** The project's tile and a staked part's name. */
 export const ICE_AGE_PART = 'Mammoth ground'
 
@@ -249,10 +261,10 @@ export const ICE_AGE_PART = 'Mammoth ground'
 export const MEND_NOW = 'Mend'
 
 /**
- * Round twenty-one, stranger U: a broken pen's card says what its hammer's number is, the days till the keepers mend
- * it (she paid about $13M to mend five pens that would have mended themselves).
+ * Round twenty-one, stranger U: a broken pen's card says when the keepers mend it (she paid about $13M to mend five pens
+ * that would have mended themselves). `turn`: its place in their queue, the number on its hammer.
  */
-export const MENDS_IN = (days: number): string => `Keepers mend it in ${days} ${days === 1 ? 'day' : 'days'}.`
+export const MENDS_IN = (turn: number): string => { const n = Math.ceil(turn * RUN_MENDS.months); return n === 1 ? 'Keepers mend it within a month.' : `Keepers mend it in ${n} months.` }
 
 /** The hammer on a pen's board and the number on it, or the crossed boards there, pointed at (day-1 learned what they are after days). `days`: until the keepers mend it; null where the boards hang, since they cannot. */
 export const HAMMER_SAYS = (name: string, days: number | null): string => (days === null
@@ -297,7 +309,7 @@ export const STAKE_NO_ROOM = 'No room beside the mammoths’ ground: move what s
  */
 export const LANES_LAID = (names: readonly string[]): string => `Brown lanes are for keepers: the lab’s now reach ${namesSaid(names)}.`
 
-export const PER_DAY = 'a day'
+export const PER_MONTH = 'a month'
 
 /** The party's one sentence in its letter when a round opens; the number and the day are the letter's own marks. */
 export const LETTER: Readonly<Record<PartyId, { readonly from: string; readonly says: string }>> = {

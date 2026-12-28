@@ -16,7 +16,6 @@ import { tunnelsBy } from '../../src/core/frontback/tunnel.ts'
 import { lent } from '../../src/core/areas/site.ts'
 import type { Area } from '../../src/core/areas/state.ts'
 import { createRng } from '../../src/core/rng.ts'
-import { lineClock } from '../../src/core/running/clock.ts'
 import { tunnelCoaster, tunnelLine } from '../../src/core/running/tunnelBuilders.ts'
 import { keepPointerInPage } from '../proof/pagePointer.ts'
 
@@ -63,8 +62,8 @@ try {
     }, { id, area, key: t.place.key })
     /** Something of it is on its way in at a tick of the clock. */
     const near = (tick: number): boolean => ride === 'line'
-      ? Array.from({ length: l!.cabins }, (_, k) => cabinAt(roundFor(now, l!), l!, k, lineClock(tick))).some((q) => q.stand === null && q.way > 0 && q.s > t.from - 2.2 && q.s < t.from - 1.6)
-      : ((q) => !q.stands && q.s > t.from - 2.6 && q.s < t.from - 1.2)(trainAt(runFor(c!)!, c!.trains, 0, lineClock(tick)))
+      ? Array.from({ length: l!.cabins }, (_, k) => cabinAt(roundFor(now, l!), l!, k, tick)).some((q) => q.stand === null && q.way > 0 && q.s > t.from - 2.2 && q.s < t.from - 1.6)
+      : ((q) => !q.stands && q.s > t.from - 2.6 && q.s < t.from - 1.2)(trainAt(runFor(c!)!, c!.trains, 0, tick))
     // The clock to a little before; an escape on the way holds it, so it is asked again.
     for (let tries = 0; tries < 8; tries++) {
       const tick = await page.evaluate(() => (window as unknown as Win).__areas.run().tick)

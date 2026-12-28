@@ -23,15 +23,14 @@ import { readIsle, type AreaReading, type IsleReading } from '../../core/areas/r
 import { PARTY_FROM, PARTY_HAS, PARTY_QUIET } from '../../core/view/partyWords.ts'
 import { partyMark } from './partyView.ts'
 import { comingTo, walkOf, type IsleRun } from '../../core/areas/run.ts'
-import { DAY_TICKS, hourAt } from '../../core/running/clock.ts'
-import { areaName, areaOf, inWords, letterNow, nameOf, type Area, type Isle } from '../../core/areas/state.ts'
+import { MONTH_TICKS } from '../../core/running/clock.ts'
+import { areaName, areaOf, inWords, isleDate, letterNow, nameOf, type Area, type Isle } from '../../core/areas/state.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
 import { furnished } from '../../core/frontback/furnish.ts'
-import { isleDay } from '../../core/frontback/moments.ts'
 import { penById, penEnds, xOf, yOf } from '../../core/frontback/park.ts'
 import { animalView, keeperOn, wellOf, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
-/** For so many days an animal's card tells of the big night. */
+/** For so many months an animal's card tells of the big night. */
 const NIGHT_NOTE = 8
 import { PEN_SAYS, TALK_OF, THREAT_SAYS, WHY_LINE } from '../../core/view/runWords.ts'
 import { BREED_QUOTE } from './breedWords.ts'
@@ -43,12 +42,12 @@ export interface IsleAsk { readonly ask: number; readonly byDay: number; /** Why
 export function askOf(isle: Isle): IsleAsk | null {
   const l = letterNow(isle)
   if (!l) return null
-  // On a day of his own there are more here than it asks for, and they go home at night: 609 of 500 stood there all day, and nobody said why it did not count (day-3b, D324).
+  // In the month of an evening of his own there are more here than it asks for, and they go home after it: 609 of 500 stood there all day, and nobody said why it did not count (day-3b, D324).
   const guests = ownDayNow(isle) && isle.guests >= l.ask && staying(isle) < l.ask
-  return { ask: l.ask, byDay: isle.letter.by, ...(guests ? { says: STRIP.homeTonight } : {}) }
+  return { ask: l.ask, byDay: isle.letter.by, ...(guests ? { says: STRIP.homeAfter } : {}) }
 }
 
-/** The nights gone by as bars of who slept here, today's so far with what the next planes would make it, and the letter's date. */
+/** The months gone by as bars of who stayed at the end of each, this one's so far with what the next planes would make it, and the letter's date. */
 export function calendarOf(r: IsleRun, behind = 3, ahead = 3): CalendarDay[] {
   const { isle } = r, today = isle.day + 1, days = behind + ahead + 1, due = letterNow(isle) ? isle.letter.by : null
   const from = Math.max(1, due !== null && due > today + ahead ? Math.min(today - 1, due - days + 1) : today - behind)
@@ -61,11 +60,11 @@ export function calendarOf(r: IsleRun, behind = 3, ahead = 3): CalendarDay[] {
   })
 }
 
-/** Guests fewer than wanted to come at dawn, past which it is said why. */
+/** Guests fewer than wanted to come as the month began, past which it is said why. */
 const FEWER = 5
 /** And the share of them. */
 const MANY_FEWER = 0.08
-/** Why fewer want to come than this morning, where one thing is at least half of it; null otherwise. */
+/** Why fewer want to come than as the month began, where one thing is at least half of it; null otherwise. */
 export function fewerOf(was: IsleReading, now: IsleReading): string | null {
   const n = was.wanted - now.wanted
   if (n < FEWER) return null
@@ -85,8 +84,8 @@ export function fewerOf(was: IsleReading, now: IsleReading): string | null {
 }
 
 /**
- * Better or worse than last night, and what holds the rest back. That an area is too safe to be a thrill (the owner's band, 3
- * to 7) is said on the day it comes to be so, kept in `safe`, and not while people talk of somebody hurt: it stood for a week
+ * Better or worse than last month, and what holds the rest back. That an area is too safe to be a thrill (the owner's band, 3
+ * to 7) is said in the month it comes to be so, kept in `safe`, and not while people talk of somebody hurt: it stood for a week
  * over a landing two had been carried from (isle-1, isle-3).
  */
 export function whyOf(r: IsleRun, safe: Map<HeartId, number> = new Map()): Why {
@@ -183,7 +182,7 @@ export function towerAt(isle: Isle, area: HeartId, id: number): { readonly says:
 /** What the keeper of an animal here has to say on its card (core/view/runView.ts keeperOn). */
 function keeperAt(r: IsleRun, area: HeartId, pen: number): string | null {
   const { isle } = r, p = penById(areaOf(isle, area)!.site, pen)
-  const last = isle.outs && isle.lastOut?.area === area ? { tick: isle.lastOver, day: isleDay(Math.floor(isle.lastOver / DAY_TICKS) + 1) } : null
+  const last = isle.outs && isle.lastOut?.area === area ? { tick: isle.lastOver, day: isleDate(isle, Math.floor(isle.lastOver / MONTH_TICKS)) } : null
   return p && keeperOn(p, r.tick, threatOf(r)?.soon.flatMap((g) => (g.area === area ? [g.pen] : [])) ?? [], last) ? wellAt(isle, area, [pen]) : null
 }
 const nthOf = (a: AreaReading, pen: number): number => a.site.pens.find((p) => p.pen.id === pen)?.nth ?? 1

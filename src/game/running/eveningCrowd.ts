@@ -1,7 +1,7 @@
 /**
  * The people of a night by lamplight (core/running/evening.ts) as the plan shows them: three deep along the star's fence, on the walk to
- * it, and before the ride that runs late. The rules have some two thousand inside at dusk, of whom the plan draws two hundred, whoever came
- * in first; and by ten the last of them are home. So under "They are three deep at Bramble's rail" a player saw a handful, at one at night
+ * it, and before the ride that runs late. The rules have many hundreds inside, of whom the plan draws two hundred, whoever came
+ * in first. So under "They are three deep at Bramble's rail" a player saw a handful, at one at night
  * nobody, on the night he had waited two months for (day-2, 2026-12-24). They are drawn beside the rules' own and are none of them: nobody
  * pays twice, and nothing of the day's count is theirs.
  */
@@ -11,11 +11,11 @@ import { KIND, cellOf, isPath, penById, penEnds, sideOf, xOf, yOf, type FbPark }
 import { middleOf } from '../../core/frontback/pieces.ts'
 import { rideById } from '../../core/frontback/rides.ts'
 import { nextCell } from '../../core/frontback/ways.ts'
-import { OPEN_TICKS, ofDay, tickAt } from '../../core/running/clock.ts'
+import { months, ofMonth } from '../../core/running/clock.ts'
 import { eveningNow } from '../../core/running/evening.ts'
 import { gateOf, stepsTo, wayTo } from '../../core/running/sights.ts'
 import type { Evening, Run } from '../../core/running/state.ts'
-import { RUN_CLOCK } from '../../core/data/running.ts'
+import { EVENING_TIMES } from '../../core/data/running.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { cellCentre } from '../builder/fbScene.ts'
 import type { Walker } from '../builder/crowd.ts'
@@ -31,11 +31,10 @@ const PLATFORM = 10.5
 const LONG = 7
 /** Metres a second on the walk. */
 const STROLLS = 1.7
-/** They come from the first hour to the second, and go from the third to the fourth: the lamps burn as long. */
-const night = (hour: number): number => OPEN_TICKS + ((hour - RUN_CLOCK.night) / (24 - RUN_CLOCK.night + RUN_CLOCK.dawn)) * RUN_CLOCK.nightTicks
-const COME = [tickAt(17.4), tickAt(18.5)] as const, GO = [night(25.5), night(29)] as const
+/** They come as the light goes, and go before it is back: the lamps burn as long. */
+const COME = EVENING_TIMES.comes.map(months) as [number, number], GO = EVENING_TIMES.goes.map(months) as [number, number]
 
-/** Their share that is there at a tick of the day. */
+/** Their share that is there at a tick of the month. */
 export const eveningShare = (tick: number): number => Math.max(0, Math.min(1, (tick - COME[0]) / (COME[1] - COME[0]), (GO[1] - tick) / (GO[1] - GO[0])))
 
 interface Stands { readonly x: number; readonly z: number; readonly facing: number }
@@ -92,7 +91,7 @@ export function createEveningCrowd(): EveningCrowd {
       if (!e) { kept = null; return [] }
       time += seconds
       if (kept?.park !== run.park || kept.on !== e.on) kept = { park: run.park, on: e.on, places: placesOf(run.park, e) }
-      const { stands, walk, long, walkers } = kept.places, tick = ofDay(run.tick), out: Walker[] = []
+      const { stands, walk, long, walkers } = kept.places, tick = ofMonth(run.tick), out: Walker[] = []
       // Posed people cost the frame while unseen as while seen: before the evening and after it there are none.
       if (tick < COME[0] || tick > GO[1]) return out
       const share = run.escape ? 0 : eveningShare(tick)

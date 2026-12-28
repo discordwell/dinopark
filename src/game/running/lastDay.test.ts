@@ -1,9 +1,10 @@
 /** The evening of the town's last day as the page has it (R382): its way, its people, its hours, and its card. */
 import { beforeAll, describe, expect, it } from 'vitest'
 import { LAST_DAY } from '../../core/data/running.ts'
-import { lastOut, lastTrain, runFor, trainAt } from '../../core/frontback/coaster.ts'
+import { runFor, trainAt } from '../../core/frontback/coaster.ts'
+import { coasterById } from '../../core/frontback/coasterRead.ts'
 import { penById, penEnds, type FbPark } from '../../core/frontback/park.ts'
-import { DAY_TICKS, ofDay, tickAt } from '../../core/running/clock.ts'
+import { DAY_TICKS, months } from '../../core/running/clock.ts'
 import { ridesOpen } from '../../core/running/evening.ts'
 import { playRunning } from '../../core/running/play.ts'
 import { enter, tickRun } from '../../core/running/step.ts'
@@ -19,11 +20,11 @@ import { goesWith, seenNow } from './walkPage.ts'
 import { washOf } from './dusk.ts'
 import { beatsOf, countOf, phraseOf, LAST_CHORD, PHRASES, type Phrase } from '../../core/data/eveningTune.ts'
 import { musicOf } from './eveningMusic.ts'
-import { EVENING, LOOKS_TO, MOUTH, eveningPace, finaleAt, isSeen, layOf, lightHour, lineFocus, lineUp, noseAt, pictureAt, ridesTick, whereNow } from './walkTime.ts'
+import { EVENING, LAST_TRAIN, LOOKS_TO, MOUTH, eveningPace, finaleAt, isSeen, layOf, lightHour, lineFocus, lineUp, noseAt, pictureAt, ridesTick, whereNow } from './walkTime.ts'
 
 let run: Run
 beforeAll(() => {
-  run = playRunning(5, 'careful', { days: 12, leaves: true, coasters: 'good', lines: 'good' }).run
+  run = playRunning(5, 'careful', { days: 12, leaves: true, coasters: 'good', lines: 'good', answers: 'closed' }).run
   while (run.move!.month < LAST_DAY.from) tickRun(run)
   run.park = { ...run.park, cashM: 200 }
   const { pens } = run.park
@@ -108,7 +109,7 @@ describe('whoever goes along with one of them', () => {
 
 describe('its hours', () => {
   it('goes slower while they walk, a minute or so, and then the sky and the last ride; and at no other hour', () => {
-    for (const t of [tickAt(12), EVENING.sets - 1, EVENING.over]) expect(eveningPace(at(t))).toBeNull()
+    for (const t of [months(1 / 3), EVENING.sets - 1, EVENING.over]) expect(eveningPace(at(t))).toBeNull()
     const walk = (EVENING.stands - EVENING.sets) / eveningPace(at(EVENING.sets))!, after = (EVENING.over - EVENING.stands) / eveningPace(at(EVENING.stands))!
     expect(walk).toBeGreaterThanOrEqual(45)
     expect(walk).toBeLessThanOrEqual(105)
@@ -117,24 +118,29 @@ describe('its hours', () => {
     const parts = Array.from({ length: 60 }, (_, i) => finaleAt(run.park, run.lastDay!, EVENING.stands + ((i + 0.5) * (EVENING.over - EVENING.stands)) / 60)!.part)
     expect(parts.filter((p, i) => p !== parts[i - 1])).toEqual(['stands', 'sky', 'ride', 'all'])
   })
-  it('is an evening like any other where he has sold all of them since the morning', () => {
+  it('is an evening without a walk where he has sold all of them since', () => {
     const sold: Run = { ...at(EVENING.sets + 20), park: { ...run.park, pens: run.park.pens.filter((p) => !run.lastDay!.walk.some((w) => w.pen === p.id)) } }
     expect(lineUp(sold.park, run.lastDay!)).toEqual([])
     expect(eveningPace(sold)).toBeNull()
     expect(ridesTick(sold, 0)).toBe(sold.tick)
   })
-  it('has the trains run by a day of their own, forward, and the last of them home at the end', () => {
+  it('has the trains run by a clock of their own, forward', () => {
     let was = -Infinity
-    for (let t = EVENING.sets; t < EVENING.over; t += 0.5) { const now = ridesTick(at(Math.floor(t)), t % 1); expect(now).toBeGreaterThanOrEqual(was); was = now; expect(ofDay(now)).toBeLessThan(DAY_TICKS) }
-    expect(ridesTick(at(tickAt(12)), 0.25)).toBe(at(tickAt(12)).tick + 0.25)
+    for (let t = EVENING.sets; t < EVENING.over; t += 0.5) { const now = ridesTick(at(Math.floor(t)), t % 1); expect(now).toBeGreaterThanOrEqual(was); was = now }
+    const third = at(months(1 / 3))
+    expect(ridesTick(third, 0.25)).toBe(third.tick + 0.25)
   })
   // Filmed 2026-12-26: they walked in the light of noon for forty seconds, and the rockets opened over ground as bright as they were.
   // Filmed 2026-12-26: the view went with the first train that ran, which was home half way round, and then with another somewhere else.
-  it('follows the train that goes last, which is on its way for the whole of the last ride', () => {
+  it('follows one train on the last ride, from its stand once round and home', () => {
     for (const c of run.park.coasters!) {
-      const track = runFor(c)!, k = lastTrain(track, c.trains), out = lastOut(track, c.trains)
-      for (let i = 1; i < 10; i++) expect(trainAt(track, c.trains, k, out + (i * track.ticks) / 10).stands).toBe(false)
-      expect(trainAt(track, c.trains, k, out + track.ticks + 1).stands).toBe(true)
+      const own: Run = { ...run, lastDay: { ...run.lastDay!, ride: c.id } }, track = runFor(coasterById(own.park, c.id)!)!
+      const goes = Array.from({ length: 400 }, (_, i) => EVENING.stands + ((i + 0.5) * (EVENING.over - EVENING.stands)) / 400).filter((t) => finaleAt(own.park, own.lastDay!, t)?.part === 'ride')
+      expect(goes.length).toBeGreaterThan(20)
+      const stands = goes.map((t) => trainAt(track, c.trains, LAST_TRAIN, ridesTick({ ...own, tick: at(Math.floor(t)).tick }, t % 1)).stands)
+      expect(stands.filter((s) => s).length / stands.length).toBeLessThan(0.2)
+      // Out of the station once, and not a second time.
+      expect(stands.filter((s, i) => i > 0 && stands[i - 1] && !s).length).toBeLessThanOrEqual(1)
     }
   })
   it('is gold as they set out, without a jump, and dark enough for rockets as they go up; night only when it is over', () => {

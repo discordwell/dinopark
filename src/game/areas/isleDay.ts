@@ -4,7 +4,7 @@
  * itself (running/runDay.ts), and the test page's `?areas=1` (startAreas.ts).
  */
 import type { BreachAct } from '../../contract/game.ts'
-import { bigDue, bigPutOff, chairIn } from '../../core/areas/bigOne.ts'
+import { bigPutOff, bigSoon, chairIn } from '../../core/areas/bigOne.ts'
 import { areaNight } from '../../core/areas/night.ts'
 import { enterIsle, type IsleRun } from '../../core/areas/run.ts'
 import { encodeIsle, openIsle, type IsleAsLeft } from '../../core/keep/isleKeep.ts'
@@ -78,12 +78,12 @@ const leftOn = (isle: Isle, night: string): HeartId | Journey => journeyIn(night
 /** A machine with fewer cores than this has none to spare while the island moves: it does nothing ahead but at a pause. */
 const SPARE = 4
 /**
- * What the evening needs is worked out ahead of it, beside the game (cutNight.ts `layAhead`): from the dawn of its day, again as it begins if the island is another by then, and at every pause on
+ * What the night needs is worked out ahead of it, beside the game (cutNight.ts `layAhead`): as the month before it begins, again as its own does and as it comes if the island is another by then, and at every pause on
  * a machine with few cores. Nothing of it is said, seen or heard, and the page does nothing for it but ask. `still`: the island stands.
  */
 function workAhead({ isle, cut }: IsleRun, still: boolean): void {
   if (!still && (navigator.hardwareConcurrency || SPARE) < SPARE) return dropUnready()
-  if (cut || bigDue(isle)) layIsleAhead(isle, nightOn(isle))
+  if (cut || bigSoon(isle)) layIsleAhead(isle, nightOn(isle))
 }
 /** The same for a night that was left, while the title stands before it. */
 export const workAheadLeft = ({ run: { isle } }: IsleAsLeft, night: string): void => layIsleAhead(isle, leftOn(isle, night), night)

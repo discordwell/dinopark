@@ -141,7 +141,7 @@ async function one(page: Page, address: string, query: string, q: number): Promi
     await page.keyboard.press('Escape')
     await step(0.2)
     if ((await letters(page, () => step(0.4))).length) { for (let i = 0, n = await many('.b-letter>.b-key'); i < n; i++) { await open('.b-letter>.b-key', i); await look('a letter') } await page.keyboard.press('Escape'); await step(0.2) }
-    for (const b of ['.b-tray [data-b="tile:evening"]', '.b-tray [data-b="tile:lastDay"]']) if (await open('.b-sign[data-sign="evenings"]') && (await open(b))) { await look('the last year'); await page.keyboard.press('Escape'); await step(0.2) }
+    for (const b of ['.b-tray [data-b="tile:evening"]']) if (await open('.b-sign[data-sign="evenings"]') && (await open(b))) { await look('the last year'); await page.keyboard.press('Escape'); await step(0.2) }
   }
   const all = [...rows].sort(([a], [b]) => a.localeCompare(b)), silent = all.filter(([, r]) => r.why.has('NOTHING'))
   console.log(`\n== ${query}: ${cards} cards and lists looked at, ${all.length} grey buttons, ${silent.length} without a word`)

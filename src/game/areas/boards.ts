@@ -16,7 +16,7 @@ const DECK = { round: 21, high: 0.7, shuts: 2.5 } as const
 const BESIDE = { from: 1.6, step: 0.4 } as const
 
 export interface BoardsHost {
-  rides(): Pick<RideHand, 'car' | 'next' | 'mine' | 'waits'>
+  rides(): Pick<RideHand, 'car' | 'next' | 'mine'>
   /** How many trains or cabins a ride has. */
   cars(ride: number): number
   stairs(): readonly Stairs[]

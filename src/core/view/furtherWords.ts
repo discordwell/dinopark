@@ -2,6 +2,7 @@
  * What the zoo's parties ask when their ask was met before its day (core/running/further.ts, R406): what they would come to see and when, what it pays, and, when they have been, whether they saw it.
  */
 import { ROUNDS, type PartyId } from '../data/frontBack.ts'
+import { monthNamed } from '../running/clock.ts'
 import { shows } from '../running/further.ts'
 import type { Further, Run, Want } from '../running/state.ts'
 import { LETTER } from './fbWords.ts'
@@ -45,10 +46,10 @@ const VOICE: Readonly<Record<Want['kind'], Voice>> = {
     row: ({ n }) => `${word(n).charAt(0).toUpperCase()}${word(n).slice(1)} kinds from one ride`,
     wants: ({ n }) => `to see ${word(n)} kinds from one ride`,
   },
-  dusk: {
-    if: ({ n }) => `if ${n} are still here at seven`,
-    row: ({ n }) => `${n} still here at seven`,
-    wants: ({ n }) => `to find ${n} people still here at seven`,
+  inside: {
+    if: ({ n }) => `if ${n} people are here at once`,
+    row: ({ n }) => `${n} people here at once`,
+    wants: ({ n }) => `to find ${n} people here at once`,
   },
 }
 
@@ -56,11 +57,11 @@ export const FURTHER_WORDS = {
   /** On the strip, until the post comes. */
   open: 'More?',
   now: (m: number): string => `Send the ${sum(m)}`,
-  come: (day: number): string => `Come on day ${day}`,
+  come: (month: number): string => `Come in ${monthNamed(month)}`,
   back: (m: number): string => `No, send the ${sum(m)}`,
-  coming: (day: number): string => `They come on day ${day}.`,
+  coming: (month: number): string => `They come at the end of ${monthNamed(month)}.`,
   /** What they would come for. */
-  asks: (day: number, wants: string): string => `They would come on day ${day} ${wants}.`,
+  asks: (month: number, wants: string): string => `They would come at the end of ${monthNamed(month)} ${wants}.`,
   /** What came of it. */
   saw: 'They saw what they came for.',
   not: 'They did not see what they came for.',
@@ -91,18 +92,17 @@ export function furtherView(run: Run): FurtherView | null {
 }
 
 export interface FurtherRow { readonly day: number; readonly what: string; readonly has: string; readonly there: boolean; readonly title: string }
-let rowKept: { readonly of: Run['park']; readonly further: Further; readonly dusk: number | undefined; readonly day: number; readonly row: FurtherRow } | null = null
+let rowKept: { readonly of: Run['park']; readonly further: Further; readonly most: number | undefined; readonly day: number; readonly row: FurtherRow } | null = null
 /** Whom he has asked to come, till they have been: the row under the clock. Asked for at every frame, and worked out anew when something of it has changed. */
 export function furtherRow(run: Run): FurtherRow | null {
   const f = run.further
   if (!f?.goes || f.shown !== undefined) return null
-  if (rowKept?.of !== run.park || rowKept.further !== f || rowKept.dusk !== run.today.dusk || rowKept.day !== run.past.length) rowKept = { of: run.park, further: f, dusk: run.today.dusk, day: run.past.length, row: rowOf(run, f) }
+  if (rowKept?.of !== run.park || rowKept.further !== f || rowKept.most !== run.today.most || rowKept.day !== run.past.length) rowKept = { of: run.park, further: f, most: run.today.most, day: run.past.length, row: rowOf(run, f) }
   return rowKept.row
 }
 function rowOf(run: Run, f: Further): FurtherRow {
-  const x = aboutOf(run, f), { has, of } = shows(run, f.want), last = run.past.at(-1)?.dusk
-  const now = f.want.kind === 'dusk' ? run.today.dusk ?? last ?? 0 : has
-  return { day: f.by, what: VOICE[f.want.kind].row(x), has: f.want.kind === 'kin' ? (has ? '✓' : '') : `${now} of ${of}`, there: has >= of, title: `${LETTER[partyOf(f)].from}: ${sum(f.moreM)} ${VOICE[f.want.kind].if(x)}, else ${sum(f.elseM)}.` }
+  const x = aboutOf(run, f), { has, of } = shows(run, f.want)
+  return { day: f.by, what: VOICE[f.want.kind].row(x), has: f.want.kind === 'kin' ? (has ? '✓' : '') : `${has} of ${of}`, there: has >= of, title: `${LETTER[partyOf(f)].from}: ${sum(f.moreM)} ${VOICE[f.want.kind].if(x)}, else ${sum(f.elseM)}.` }
 }
 
 /** The assistant, while nothing else is to be done: who comes, for what, and whether it is there. */
@@ -110,7 +110,7 @@ export function furtherStill(run: Run): string | null {
   const row = furtherRow(run), f = run.further
   if (!row || !f) return null
   const who = theyCome(f), x = aboutOf(run, f)
-  return row.there ? '' : `${who.charAt(0).toUpperCase()}${who.slice(1)} on day ${f.by}, ${VOICE[f.want.kind].wants(x)}.`
+  return row.there ? '' : `${who.charAt(0).toUpperCase()}${who.slice(1)} at the end of ${monthNamed(f.by)} ${VOICE[f.want.kind].wants(x)}.`
 }
 
 /** They have been: what they say of it, and what comes with the next post. */

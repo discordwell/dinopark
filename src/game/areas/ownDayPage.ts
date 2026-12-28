@@ -10,7 +10,6 @@ import type { IsleRun } from '../../core/areas/run.ts'
 import { areaOf } from '../../core/areas/state.ts'
 import { areaSpec, type HeartId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { lastTrain as lastOfTrains, runFor } from '../../core/frontback/coaster.ts'
 import { penEnds, xOf, yOf } from '../../core/frontback/park.ts'
 import { middleOf as pieceMiddle } from '../../core/frontback/pieces.ts'
 import { rideById } from '../../core/frontback/rides.ts'
@@ -26,7 +25,7 @@ import type { AnimalPose } from '../builder/roam.ts'
 import type { Light } from '../running/dusk.ts'
 import { GOODNIGHT, musicOf } from '../running/eveningMusic.ts'
 import { createWalkPage } from '../running/walkPage.ts'
-import { EVENING, pictureAt, ridesTick, whereNow } from '../running/walkTime.ts'
+import { EVENING, LAST_TRAIN, pictureAt, ridesTick, whereNow } from '../running/walkTime.ts'
 import { createOwnDayCard } from './ownDayCard.ts'
 import { createOwnDayShow, type Walking } from './ownDayShow.ts'
 import type { IslandView } from './areasScene.ts'
@@ -78,7 +77,7 @@ export interface OwnDayPage {
   /** After the frame is drawn: the photograph. */
   rendered(): void
   /** Under the clock. */
-  line(): { readonly can: boolean; readonly says: string | null; readonly title: string } | null
+  line(): { readonly can: boolean; readonly says: string | null } | null
   dispose(): void
 }
 
@@ -209,8 +208,8 @@ export function createOwnDayPage(scene: Scene, overlay: HTMLElement, host: OwnDa
       if (tries || !day || !run) { if (!tries) lastTrain = null; page.frame([], null, false, true, false, seconds, null); return now }
 
       // The last ride of all: the view goes with its last train.
-      const { ride } = run.lastDay!, track = now!.part === 'ride' && ride !== null ? run.park.coasters?.find((c) => c.id === ride) : undefined, laid = track && runFor(track)
-      lastTrain = now!.part === 'ride' && ride !== null ? host.seat(ride, track && laid ? lastOfTrains(laid, track.trains) : 0, 2) ?? lastTrain : null
+      const { ride } = run.lastDay!
+      lastTrain = now!.part === 'ride' && ride !== null ? host.seat(ride, LAST_TRAIN, 2) ?? lastTrain : null
       const by = lastTrain ? { x: lastTrain.x - lastTrain.y * Math.sqrt(1.5), z: lastTrain.z - lastTrain.y * Math.sqrt(1.5), half: 28 } : now!.focus
       page.frame(slow ? now!.walkers : [], by, host.paused(), !host.busy(), ofDay(r.tick) >= EVENING.over, seconds, now!.part ? { part: now!.part, ride: run.lastDay!.rideName } : null)
       const up = show.walk.sent(), open = show.walk.opened()
@@ -237,15 +236,12 @@ export function createOwnDayPage(scene: Scene, overlay: HTMLElement, host: OwnDa
       if (now.since > pictureAt(now.run.lastDay!) && flashed !== day.on) { flashed = day.on; page.flashes(); sound('evening.camera'); return }
       if (flashed !== day.on || taken === day.on) return
       taken = day.on
-      const sky = day.sky.length > 0, at = now.focus, kept: Keepsake = { url: host.photograph({ x: at.x + (sky ? 6 : 0), y: 0, z: at.z + (sky ? 6 : 0), half: at.half * (sky ? KEEPSAKE_HALF : 1) }), says: ownDayPrint(day, host.run().isle.guests) }
+      const sky = day.sky.length > 0, at = now.focus, kept: Keepsake = { url: host.photograph({ x: at.x + (sky ? 6 : 0), y: 0, z: at.z + (sky ? 6 : 0), half: at.half * (sky ? KEEPSAKE_HALF : 1) }), says: ownDayPrint(host.run().isle, day, host.run().isle.guests) }
       host.kept(kept)
       page.takes(kept)
       sound('park.crowd', 1.4)
     },
-    line() {
-      const r = host.run(), l = ownDayLine(r.isle, r.tick)
-      return l && { ...l, title: ownDayAhead(r.isle)?.name ?? OWN_DAY_WORDS.button }
-    },
+    line() { const r = host.run(); return ownDayLine(r.isle, r.tick) },
     dispose() { page.dispose(); card.dispose(); show.dispose() },
   }
 }

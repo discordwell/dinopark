@@ -11,7 +11,7 @@ import type { Went } from '../control/result.ts'
 import type { Fate } from '../control/state.ts'
 import { CREW, type HeartId } from '../data/areas.ts'
 import { ROSTER } from '../data/risk.ts'
-import { hourAt } from '../running/clock.ts'
+import { MONTH_TICKS, ofMonth } from '../running/clock.ts'
 import { doorOf, type FbBuilding } from '../frontback/park.ts'
 import { middleOf } from '../frontback/pieces.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
@@ -57,7 +57,7 @@ export interface Hunt {
   /** People it hurt, guests and the park's own. */
   readonly hurt: number
 }
-/** The hunt of this day, till the next dawn. */
+/** The hunt of this month, till the next. */
 export const huntToday = (isle: Pick<Isle, 'crew' | 'day'>): Hunt | null => (isle.crew?.hunt?.day === isle.day ? isle.crew.hunt : null)
 /** Whether he is still out with the truck; and all who are. */
 export const isOut = (hunt: Hunt | null, name: string, tick: number): boolean => hunt !== null && tick < hunt.back && hunt.trucks.some((t) => t.men.includes(name))
@@ -125,17 +125,17 @@ export function memorials(isle: Isle): readonly Memorial[] {
 }
 
 /**
- * Where one of them is at a tick of the island's clock: at his post, or some of the afternoon at a memorial: each day another man, for the first week every day and after that every third.
- * By day there is always somebody before a door they work at (R412): one who works alone goes to it as the lamps are lit, and on a day something got out nobody goes. Null: he has no post,
+ * Where one of them is at a tick of the island's clock: at his post, or for a part of the month at a memorial: each month another man, for the first seven every month and after that every third.
+ * There is nearly always somebody before a door they work at (R412): one who works alone goes to it for a shorter while, and in a month something got out nobody goes. Null: he has no post,
  * or is out with the truck.
  */
 export type Whereabouts = { readonly kind: 'post'; readonly area: HeartId; readonly at: { readonly x: number; readonly z: number } } | (Memorial & { readonly kind: 'stone' | 'wreath' })
 export function whereIs(isle: Isle, man: number, tick: number): Whereabouts | null {
   const { crew } = isle, m = crew?.men[man]
   if (!crew || !m?.post) return null
-  const hunt = huntToday(isle), hour = hourAt(tick), hours = menAt(isle, m.post.area, m.post.building).length > 1 ? CREW.visits : CREW.alone
+  const hunt = huntToday(isle), now = ofMonth(tick) / MONTH_TICKS, visits = menAt(isle, m.post.area, m.post.building).length > 1 ? CREW.visits : CREW.alone
   if (isOut(hunt, m.name, tick)) return null
-  const since = isle.day - crew.day, goes = !hunt && hour >= hours.from && hour < hours.to && (since <= CREW.daily || since % CREW.every === 0), all = goes ? memorials(isle) : []
+  const since = isle.day - crew.day, goes = !hunt && now >= visits.from && now < visits.to &&(since <= CREW.daily || since % CREW.every === 0), all = goes ? memorials(isle) : []
   if (all.length && since % crew.men.length === man) return all[Math.floor(since / crew.men.length) % all.length]!
   const b = stands(isle, m.post)
   return b ? { kind: 'post', area: m.post.area, at: mid(doorOf(b)) } : null

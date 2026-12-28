@@ -9,13 +9,14 @@ import { drawsOn, goesM, livesAt, mayHaveDays, ownDayAhead, ownDayM, ownDayNow, 
 import { kinOf } from '../areas/bred.ts'
 import { readIsle } from '../areas/reading.ts'
 import { asPen, looseIn, type Living } from '../areas/roamers.ts'
-import { areaOf, nameOf, type Area, type Isle } from '../areas/state.ts'
+import { areaOf, isleDate, nameOf, type Area, type Isle } from '../areas/state.ts'
 import { OWN_DAY, type HeartId } from '../data/areas.ts'
 import { bornCoat, type Genes } from '../data/genes.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { KIND, cellOf, isPath, penById, penEnds, xOf, yOf, type FbPen, type FbPiece } from '../frontback/park.ts'
 import { middleOf } from '../frontback/pieces.ts'
 import { rideById } from '../frontback/rides.ts'
+import { monthNamed } from '../running/clock.ts'
 import { ridesOpen } from '../running/evening.ts'
 import { hidesWay, walkWay } from '../running/walkWay.ts'
 import { CALLED } from './gardenWords.ts'
@@ -80,8 +81,8 @@ const much = (isle: Isle, a: Area, p: FbPen): number =>
 function dearest(isle: Isle): readonly { readonly a: Area; readonly p: FbPen; readonly much: number }[] {
   return isle.areas.flatMap((a) => [...a.site.pens.map((p) => ({ a, p, much: much(isle, a, p) })), ...looseIn(a).map((l) => { const p = asPen(l); return { a, p, much: much(isle, a, p) + attentionOf(l.who.care) } })]).sort((x, y) => y.much - x.much || x.p.id - y.p.id)
 }
-/** TIGER'S DAY; and ROSS' DAY. */
-const dayOf = (name: string): string => `${name}${/s$/i.test(name) ? '’' : '’s'} day`.slice(0, OWN_DAY.nameMax)
+/** TIGER'S EVENING; and ROSS' EVENING. */
+const dayOf = (name: string): string => `${name}${/s$/i.test(name) ? '’' : '’s'} evening`.slice(0, OWN_DAY.nameMax)
 
 /** What lies before him when he has changed nothing: for the one he cares for most, where it lives, with up to three who live there, itself last, on their own feet. */
 function proposed(isle: Isle): OwnDayAsked | null {
@@ -113,7 +114,7 @@ export function ownDayView(isle: Isle, tick: number, picked: OwnDayAsked | null)
     asked, who: beast(whom.area, livesAt(isle, whom)!), walk: goers,
     rest: all.filter(({ a, p }) => !inIt.has(`${a.id}:${p.id}`)).sort((x, y) => Number(y.a === area) - Number(x.a === area)).map(({ a, p }) => beast(a.id, p)),
     places: asked.sky.map((id) => ({ id, name: penById(site, id)?.name ?? rideById(site, id)!.name })), rides, waters: asked.water.length, areas: isle.areas.map((a) => ({ id: a.id, name: nameOf(a), way: a === area || walkWay(a.site) !== null })),
-    days: can.map((ahead) => ({ ahead, day: isle.day + ahead + 1 })), more: Math.round(more),
+    days: can.map((ahead) => ({ ahead, day: isle.since + isle.day + ahead + 1 })), more: Math.round(more),
     costM, moreM: costM - (named?.paidM ?? 0), prices: { foot: (s) => goesM(isle, s, false), sky: each({ sky: [0] }), water: each({ water: [0] }), ride: each({ ride: 0 }) },
     refused: ownDayRefused(isle, tick, asked), named, same: named !== null && alike(asked, asAsked(named, isle.day)), way: way?.cells ?? [],
     stops: stopsOf(area, asked.past, way?.met ?? []), hides: before.map((h) => ({ what: houseOf(area, h.id), at: middleOfHouse(site, h.id), squares: h.cells.length })),
@@ -153,8 +154,7 @@ const people = (n: number): string => n.toLocaleString('en-US')
 const great = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
 const T = {
   /** The button that opens it, under the clock. */
-  button: 'A day of your own',
-  title: 'A day of your own',
+  title: 'An evening of your own',
   for: 'For',
   name: 'Its name',
   words: 'A line of your own, if you like',
@@ -176,36 +176,36 @@ const T = {
   ride: 'The last ride',
   noRide: 'None',
   when: 'When',
-  in: (ahead: number, day: number): string => (ahead === 0 ? 'Tonight' : ahead === 1 ? 'Tomorrow' : `Day ${day}`),
+  in: (ahead: number, month: number): string => (ahead === 0 ? 'This month' : monthNamed(month)),
   /** What it brings, and that it is no business. */
   brings: (more: number): string => `About ${people(more)} more come for it, which does not pay for it.`,
   go: (m: string): string => `Hold it: ${m}`,
   change: (m: number, sum: string): string => (Math.abs(m) < 0.05 ? 'Change it' : m > 0 ? `Change it, ${sum} more` : `Change it, ${sum} back`),
   off: (m: string): string => `Call it off, ${m} back`,
   isSo: 'It is so already.',
-  till: 'Until noon of that day you can change it.',
-  /** Under the clock, once it is named. */
-  named: (d: OwnDay, today: boolean): string => (today ? `${d.name} is today: they go round at a quarter past six.` : `${d.name} is on day ${d.on + 1}.`),
+  till: 'Until half of that month is over you can change it.',
+  /** Under the clock, once it is named; `date`: its month. */
+  named: (d: OwnDay, now: boolean, date: string): string => (now ? `${d.name} is this month: they go round when the light goes.` : `${d.name} is in ${date}.`),
 } as const
 export const OWN_DAY_WORDS = T
 export const OWN_DAY_NO: Readonly<Record<Exclude<OwnDayRefused, 'cash'>, string>> = {
-  few: `It is for whoever owns ${OWN_DAY.areas} parts of the island.`, held: 'Today’s has begun.', when: 'It can be two to six days from now.', name: 'It has no name yet.', nobody: 'Somebody has to go round.',
+  few: `It is for whoever owns ${OWN_DAY.areas} parts of the island.`, held: 'This month’s has begun.', when: 'It can be two to six months from now.', name: 'It has no name yet.', nobody: 'Somebody has to go round.',
   way: 'No path here is long enough to go round on.', who: 'One of them is not here any more.', ride: 'That ride does not run.', many: 'One evening has no room for more: take another off first.',
 }
-/** What the assistant says on its morning, and when it is over: once each. */
+/** What the assistant says as its month begins, and when it is over: once each. */
 export const OWN_DAY_SAYS = {
-  today: (d: OwnDay): string => `${d.name}: at a quarter past six ${d.walk.length === 1 ? `${d.walk[0]!.name} goes` : 'they go'} round.`,
+  now: (d: OwnDay): string => `${d.name} is this month: ${d.walk.length === 1 ? `${d.walk[0]!.name} goes` : 'they go'} round when the light goes.`,
   /** Nobody is left to go round, or no way to go. */
   off: (d: OwnDay): string => `Nobody can go round, so ${d.name} is off and paid back.`,
   /** `picture`: one was taken; `wall`: it hangs on the nurse's wall too, where he comes by (D325: "looked for it in both hotels, not there"). The words are the coordinating session's, 2026-12-27. */
   over: (d: OwnDay, picture = true, wall = false): string => `${people(d.guests ?? 0)} people were here for ${d.name}${picture ? `; the picture hangs in the hotel${wall ? ' and on your wall' : ''}` : ''}.`,
 } as const
-/** Which day a photograph is of: what is written under it begins with this. */
-export const ownDayIs = (d: Pick<OwnDay, 'name' | 'on'>): string => `${d.name}, day ${d.on + 1}.`
+/** Which evening a photograph is of: what is written under it begins with this. */
+export const ownDayIs = (isle: Pick<Isle, 'since'>, d: Pick<OwnDay, 'name' | 'on'>): string => `${d.name}, ${isleDate(isle, d.on)}.`
 /** Under its photograph. */
-export const ownDayPrint = (d: OwnDay, guests: number): string => `${ownDayIs(d)} ${people(guests)} people, and ${inARow(d.walk.map((w) => w.name))}.${d.words ? ` “${d.words}”` : ''}`
+export const ownDayPrint = (isle: Pick<Isle, 'since'>, d: OwnDay, guests: number): string => `${ownDayIs(isle, d)} ${people(guests)} people, and ${inARow(d.walk.map((w) => w.name))}.${d.words ? ` “${d.words}”` : ''}`
 /** What stands for it under the clock; null where there is nothing to say and nothing to open. */
 export function ownDayLine(isle: Isle, tick: number): { readonly can: boolean; readonly says: string | null } | null {
   const d = ownDayAhead(isle)
-  return mayHaveDays(isle) ? { can: !d || ownDayOpen(isle, tick), says: d ? T.named(d, ownDayNow(isle) !== null) : null } : null
+  return mayHaveDays(isle) ? { can: !d || ownDayOpen(isle, tick), says: d ? T.named(d, ownDayNow(isle) !== null, isleDate(isle, d.on)) : null } : null
 }

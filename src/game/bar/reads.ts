@@ -1,13 +1,11 @@
 /** What the bar says, from what the page's hud is given each frame (running/hud.ts HudView): short, and nothing decided. */
+import { dateOf, monthNamed } from '../../core/running/clock.ts'
 import type { HudView } from '../running/hud.ts'
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const
-/** The game opens in March of its first year. */
-const OPENS_IN = 2
-/** The month it is, `n` counted from 1. The one place the bar has it from: home/months' `dateOf` (core/running/clock.ts) takes its place, with the same words. */
+/** The month it is, `n` counted from 1 from the first of the zoo, on the island as well; `short` where there is no room for all of it. */
 export function dateNow(n: number): { readonly long: string; readonly short: string } {
-  const at = OPENS_IN + Math.max(0, n - 1), name = MONTHS[at % 12]!, year = Math.floor(at / 12) + 1
-  return { long: `${name}, year ${year}`, short: `${name.slice(0, 3)}, yr ${year}` }
+  const long = dateOf(n - 1), [name, year] = long.split(', year ')
+  return { long, short: `${name!.slice(0, 3)}, yr ${year}` }
 }
 
 /** $44.9M, -$1.2M, $253M: three figures say it. */
@@ -26,6 +24,10 @@ export interface Reads {
   readonly low: boolean
   readonly guests: string
   readonly guestsWay: Way
+  /** So many more or fewer than last month; null where that says nothing. */
+  readonly onLast: number | null
+  /** A party he has asked to come: in which month and for what, and how much of that is there. */
+  readonly comes: { readonly what: string; readonly has: string } | null
   /** How many are asked for, by when, and how much of it is there, 0 to 1. */
   readonly goal: { readonly of: string; readonly by: string; readonly share: number } | null
   /** The dead weigh on whoever would come (home/contain, core/running/weight.ts): how much of that is left, 0 to 1, and its words. */
@@ -38,11 +40,12 @@ export function readsOf(v: HudView): Reads {
   const ask = v.ask
   return {
     money: moneyShort(v.cashM), moneyWay: way(v.inM - v.outM), low: v.cashM < 0,
-    guests: count(v.counted), guestsWay: way(v.why.ahead ?? 0),
-    goal: ask ? { of: count(ask.ask), by: dateNow(ask.byDay).long.split(',')[0]!, share: Math.max(0, Math.min(1, v.counted / Math.max(1, ask.ask))) } : null,
+    guests: count(v.counted), guestsWay: way(v.why.ahead ?? 0), onLast: v.why.ahead || null,
+    comes: v.comes ? { what: `${monthNamed(v.since + v.comes.day)}: ${v.comes.what}`, has: `${v.comes.has}${v.comes.there && v.comes.has !== '✓' ? ' ✓' : ''}` } : null,
+    goal: ask ? { of: count(ask.ask), by: monthNamed(v.since + ask.byDay), share: Math.max(0, Math.min(1, v.counted / Math.max(1, ask.ask))) } : null,
     weight: v.why.left === undefined ? null : { left: Math.max(0, Math.min(1, v.why.left)), says: v.why.text },
     rating: v.rating ?? null,
     danger: v.alarm ? 3 : v.threat === null ? null : v.threat >= RESTLESS ? 2 : 1,
-    date: dateNow(v.day),
+    date: dateNow(v.since + v.day),
   }
 }

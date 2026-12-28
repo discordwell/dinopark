@@ -12,7 +12,7 @@ import type { NightReport } from '../frontback/morning.ts'
 import { N, newFbPark, type FbPark } from '../frontback/park.ts'
 import { FB_RULES_STAMP, stampOf } from '../frontback/stamp.ts'
 import { takeBack } from './back.ts'
-import { DAY_TICKS } from './clock.ts'
+import { MONTH_TICKS } from './clock.ts'
 import { arrivals, drawTick, walkTick } from './guests.ts'
 import { keepersTick } from './keepers.ts'
 import { rideTick } from './ride.ts'
@@ -34,15 +34,15 @@ export interface RunStart {
 }
 
 export function startRun(start: RunStart): Run {
-  const park: FbPark = { ...(start.park ?? { ...newFbPark(start.seed), cashM: RUN_START_M, deadline: RUN_ROUNDS[0]!.days, shed: SHED.first }), sightlines: true }
-  // A park built elsewhere opens on the morning of its own day, with its round's days before it.
-  const tick = park.day * DAY_TICKS
+  const park: FbPark = { ...(start.park ?? { ...newFbPark(start.seed), cashM: RUN_START_M, deadline: RUN_ROUNDS[0]!.months, shed: SHED.first }), sightlines: true }
+  // A park built elsewhere opens as its own month begins, with its round's months before it.
+  const tick = park.day * MONTH_TICKS
   return {
     seed: start.seed, endsAt: start.endsAt, tick, offers: null,
-    park: start.park ? { ...park, deadline: park.over ? park.deadline : Math.max(park.deadline, park.day + RUN_ROUNDS[Math.min(park.round, RUN_ROUNDS.length - 1)]!.days) } : park,
+    park: start.park ? { ...park, deadline: park.over ? park.deadline : Math.max(park.deadline, park.day + RUN_ROUNDS[Math.min(park.round, RUN_ROUNDS.length - 1)]!.months) } : park,
     flowM: 0, stage: 'rounds', move: null, parties: [], nextParty: 0, owed: 0, thrills: 0, draw: new Map(), shut: new Map(), keepers: [], nextKeeper: 0,
-    today: emptyDay(park.day + 1), past: [], passed: new Uint16Array(N), used: new Map(), escape: null, met: [], unrest: new Map(), lastOut: -1, lastOver: tick,
-    firstEscapeOn: null, talk: null, offer: null, offered: [], sales: [], fame: new Map(), campers: -1, goodbye: null, letterAt: start.park ? null : RUN_LETTERS.postTicks, sealed: null, openedOn: park.day + 1, cut: nightAhead(park), events: [], told: 0,
+    came: 0, cameAt: new Uint16Array(MONTH_TICKS), today: emptyDay(park.day + 1), past: [], passed: new Uint16Array(N), used: new Map(), escape: null, met: [], unrest: new Map(), lastOut: -1, lastOver: tick,
+    firstEscapeOn: null, talk: null, offer: null, offered: [], sales: [], fame: new Map(), campers: -1, goodbye: null, letterAt: start.park ? null : RUN_LETTERS.firstTicks, sealed: null, openedOn: park.day + 1, cut: nightAhead(park), events: [], told: 0,
   }
 }
 /** Whether the clock moves: not while an animal is out (but for the moment people run from it), nor once the night is ahead or the zoo is left. */

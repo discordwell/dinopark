@@ -66,9 +66,9 @@ export const TUNNEL_CARD = {
   wears: (names: string, many: boolean): string => `${names} ${many ? 'are' : 'is'} getting tired of the glass.`,
   /** A tunnel of a standing gondola, picked. */
   out: 'Take the glass out',
-  down: 'Blinds down for today',
+  down: 'Blinds down for this month',
   up: 'Blinds up again',
-  isDown: 'The blinds are down till tomorrow.',
+  isDown: 'The blinds are down till next month.',
   ask: 'Will the glass hold?',
   /** Asked for, and only then. */
   holds: 'It is as strong as the fence: nothing gets out by it.',

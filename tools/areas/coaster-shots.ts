@@ -14,7 +14,6 @@ import { feedPen } from '../../src/core/frontback/players.ts'
 import { lent } from '../../src/core/areas/site.ts'
 import type { Area } from '../../src/core/areas/state.ts'
 import { createRng } from '../../src/core/rng.ts'
-import { lineClock } from '../../src/core/running/clock.ts'
 import { goodCoaster } from '../../src/core/running/coasterBuilders.ts'
 import { keepPointerInPage } from '../proof/pagePointer.ts'
 
@@ -92,7 +91,7 @@ try {
     for (let tries = 0; tries < 6; tries++) {
       const tick = await tickNow()
       k = 1
-      while (k < 4000) { const t = trainAt(r.run, c.trains, 0, lineClock(tick + k)); if (!t.stands && t.s > a.from + 0.4 && t.s < a.to + 0.7) break; k++ }
+      while (k < 4000) { const t = trainAt(r.run, c.trains, 0, tick + k); if (!t.stands && t.s > a.from + 0.4 && t.s < a.to + 0.7) break; k++ }
       if (k <= 40) break
       await page.evaluate((n) => { const g = (window as unknown as { __areas: Hooks }).__areas; g.skip(n); g.answer() }, k - 34)
     }

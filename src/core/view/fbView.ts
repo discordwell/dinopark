@@ -15,7 +15,7 @@ import { drawsOf } from '../running/sights.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
 import { breachesOf, largePens, sceneCount, scenesOver, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
-import { BOWL_MOVE, BUTTON, LETTER, LOST_AT_CUT, LOST_LINE, NEED_LINE, PART_NAME, SHUT_TICKET, SAVE_LAST, TOWER_MOVE, TOWER_SEES, TOWER_TURN, TOWER_SHORT, WEAPONS_TICKET, animalName, nearMissNeeds, ticketOf } from './fbWords.ts'
+import { BOWL_MOVE, BUTTON, FIRST_LINE, LETTER, LOST_AT_CUT, LOST_LINE, NEED_LINE, PART_NAME, SHUT_TICKET, SAVE_LAST, TOWER_MOVE, TOWER_SEES, TOWER_TURN, TOWER_SHORT, WEAPONS_TICKET, animalName, nearMissNeeds, ticketOf } from './fbWords.ts'
 import * as exact from '../geom/exactMath.ts'
 
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
@@ -376,6 +376,8 @@ export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
       : towerMove && a.need.kind === 'animal' && a.need.scene ? (towerMove.corner === penById(park, towerMove.id)?.corner ? TOWER_TURN : TOWER_MOVE)(nameOf(towerMove.id), a.need.scene.tag)
       // Stranger Y (047): "Save up: run a day" on the round's last day, with nothing left to buy in before its verdict.
       : a.need.kind === 'save' && park.day + 1 >= park.deadline ? SAVE_LAST
+      : a.need.kind === 'animal' && !park.pens.length ? FIRST_LINE.animal(a.need.species)
+      : a.need.kind === 'bowl' && !park.buildings.some((b) => b.kind === 'yard') ? FIRST_LINE.yard(nameOf(a.need.pen))
       : NEED_LINE[a.need.kind](a.need, nameOf),
     needPen,
     suggested,
@@ -476,7 +478,7 @@ export function stationSpots(park: FbPark, held: Held, turn: Turn): readonly num
 }
 
 /** The species' name and its crowd, for a palette tile's title. */
-export const tileTitle = (s: SpeciesId): string => `${animalName(s)}: draws ${FB_SPECIES[s].crowd} guests a day`
+export const tileTitle = (s: SpeciesId): string => `${animalName(s)}: draws ${FB_SPECIES[s].crowd} guests a month`
 
 export { partId }
 

@@ -8,18 +8,18 @@ import { ROUNDS, SECTIONS, TOWER } from '../../core/data/frontBack.ts'
 import { RUN_ROUNDS } from '../../core/data/running.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import type { Run, RunEvent } from '../../core/running/state.ts'
-import { EVENING_WORDS } from '../../core/view/eveningView.ts'
+import { monthNamed } from '../../core/running/clock.ts'
+import { CALL_EVENING } from '../../core/view/eveningView.ts'
 import { saleSign, sectionsOpening } from '../../core/view/fbView.ts'
 import { towerNote } from '../../core/view/towerSays.ts'
 import { LETTER, STAMP, nearMissNeeds } from '../../core/view/fbWords.ts'
 import { furtherView, type furtherSaid } from '../../core/view/furtherWords.ts'
-import { LAST_DAY_WORDS } from '../../core/view/lastDayView.ts'
 import { PAYS, SEALED, STAMP_UNDER } from '../../core/view/runWords.ts'
 import { askView, offerView } from '../../core/view/runView.ts'
 import { look, type Sign } from '../bar/look.ts'
 import type { Letter, Plain } from '../bar/inbox.ts'
-import { count, dateNow } from '../bar/reads.ts'
-import { eveningTile, type TrayPage } from '../bar/seam.ts'
+import { count } from '../bar/reads.ts'
+import { eveningPage, type TrayPage } from '../bar/seam.ts'
 import { cannot, unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import type { PaletteTab, Shelf } from '../builder/shelves.ts'
@@ -35,7 +35,7 @@ export function zooLetters(run: Run, lanes: string | null = null): Letter[] {
   const out: Letter[] = [], ask = askView(run), round = run.park.round, further = furtherView(run)
   if (ask) {
     const { from, says } = LETTER[ask.party], grantM = RUN_ROUNDS[round]!.grantM * run.park.grantShare
-    out.push({ key: `ask:${round}`, from, says: `${count(ask.ask)} guests by ${dateNow(ask.byDay).long.split(',')[0]}.`, picture: seal(ask.party), whole: restOf(run, says, lanes), ...(grantM > 0 ? { pays: PAYS(grantM) } : {}) })
+    out.push({ key: `ask:${round}`, from, says: `${count(ask.ask)} guests by ${monthNamed(ask.byDay)}.`, picture: seal(ask.party), whole: restOf(run, says, lanes), ...(grantM > 0 ? { pays: PAYS(grantM) } : {}) })
   }
   if (run.stage === 'rounds' && run.sealed) {
     const party = ROUNDS[run.sealed.round]!.partyId
@@ -68,11 +68,10 @@ export function newsLetter(cards: readonly { readonly id: string; readonly head:
 }
 export const beenLetter = (b: ReturnType<typeof furtherSaid>, tick: number): Plain => ({ key: `been:${tick}`, from: b.from, says: b.says, pays: b.pays, mark: b.party })
 
-/** What can be put on of an evening now, a night by lamplight and the town's last day; null: nothing of it. */
-interface Evening { readonly can: boolean; readonly says: string | null }
-export interface Evenings { readonly evening: Evening | null; readonly lastDay: Evening | null }
+/** What there is of an evening now: whether one can be called or changed, and what is said of those that are; null: nothing of it. */
+export interface Evening { readonly can: boolean; readonly says: string | null }
 /** What is under a sign in the zoo. */
-export function zooPages(sign: Sign, park: FbPark, shelves: readonly Shelf[], houses: boolean, v: Evenings): readonly TrayPage[] {
+export function zooPages(sign: Sign, park: FbPark, shelves: readonly Shelf[], houses: boolean, evening: Evening | null): readonly TrayPage[] {
   const list = (tab: PaletteTab, name: string): TrayPage => ({ id: sign, name, list: tab }), full = (tab: PaletteTab): boolean => shelves.some((s) => s.tab === tab && s.tiles.length > 0)
   switch (sign) {
     case 'land': {
@@ -84,11 +83,8 @@ export function zooPages(sign: Sign, park: FbPark, shelves: readonly Shelf[], ho
     case 'rides': return full('rides') ? [list('rides', 'Rides')] : []
     case 'garden': return full('garden') ? [list('garden', 'Garden')] : []
     case 'evenings': {
-      const tiles = [
-        ...eveningTile('evening', EVENING_WORDS.button, look().signs.evenings, v.evening),
-        ...eveningTile('lastDay', LAST_DAY_WORDS.title, look().signs.evenings, v.lastDay),
-      ]
-      return tiles.length ? [{ id: 'evenings', name: 'Evenings', tiles }] : []
+      // One way to call one: which of them is chosen on its card.
+      return eveningPage('evening', CALL_EVENING, look().signs.evenings, evening)
     }
   }
 }

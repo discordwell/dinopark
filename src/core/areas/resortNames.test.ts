@@ -48,7 +48,7 @@ it('goes by the name he gives it, wherever it is moved, for nothing; Z gives the
   expect(areaAct(named, { ...act, name: 'Wood House' })).toMatchObject({ ok: false, refusal: { code: 'same' } })
   const clicks: Done[] = [{ act, before: one }]
   expect(lastStep(clicks)).toBe(0)
-  expect(name(takenBack(clicks, 0)!.isle)).toBe(was)
+  expect(name(takenBack(clicks, 0, 5)!.isle)).toBe(was)
 })
 
 it('the hotel may have a name as well, and is the hotel again without one', () => {

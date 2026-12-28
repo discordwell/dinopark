@@ -26,7 +26,7 @@ import { attentionOrder } from '../../../src/core/frontback/attention.ts'
 import type { CommanderName } from '../../../src/core/control/commanders.ts'
 import type { EscapeResult } from '../../../src/core/control/result.ts'
 import { createRng, type Rng } from '../../../src/core/rng.ts'
-import { DAY_TICKS, ofDay, tickAt } from '../../../src/core/running/clock.ts'
+import { DAY_TICKS, months, ofDay } from '../../../src/core/running/clock.ts'
 import { COASTER_BUILDER } from '../../../src/core/running/coasterBuilders.ts'
 import { caseNow, dueEscape } from '../../../src/core/running/escapes.ts'
 import { eveningBrings, eveningRefused, ridesOpen } from '../../../src/core/running/evening.ts'
@@ -205,7 +205,7 @@ function leave(run: Run, c: Closing, mind: Mind, put: (e: Entry) => boolean): 'd
     const k = run.offer.kind, take = c.offers === 'all' || (c.offers === 'sensible' ? k !== 'buyer' && k !== 'company' : c.offers !== 'none' && c.offers.includes(k))
     if (put({ tick, kind: 'offer', take }) || put({ tick, kind: 'offer', take: false })) return 'did'
   }
-  if (c.evenings >= 0 && ofDay(tick) > tickAt(8)) {
+  if (c.evenings >= 0 && ofDay(tick) > months(0.07)) {
     const star = attentionOrder(run.park)[0]?.pen ?? run.park.pens[0]?.id
     if (star !== undefined) {
       const seen = new Set((run.evenings ?? []).map((e) => e.pen)), pen = run.park.pens.map((p) => p.id).filter((id) => !seen.has(id)).sort((a, b) => FB_SPECIES[run.park.pens.find((p) => p.id === b)!.species].crowd - FB_SPECIES[run.park.pens.find((p) => p.id === a)!.species].crowd)[0] ?? star

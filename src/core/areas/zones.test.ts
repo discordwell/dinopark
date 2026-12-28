@@ -26,8 +26,7 @@ import { startIsle } from './run.ts'
 import { readIsle } from './reading.ts'
 import { areaName, areaOf, waysOn, zonesOn, type Isle } from './state.ts'
 
-// Long enough that something stands in all five: he buys more land besides.
-const isle = manyOfAKind(3, 18), ids = manyIds(isle), [stables, second, , oak] = ids
+const isle = manyOfAKind(5, 14), ids = manyIds(isle), [stables, second, , oak] = ids
 
 describe('an island with two stables and three zoos', () => {
   it('is built on, earns and is kept', () => {

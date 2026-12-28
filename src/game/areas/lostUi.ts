@@ -14,7 +14,7 @@ import { PLACE } from '../../core/view/runWords.ts'
 import { isGrown } from '../../core/areas/hatchery.ts'
 import { comesHome, fetchM } from '../../core/areas/lost.ts'
 import { fedIn } from '../../core/areas/places.ts'
-import { areaOf, type Isle, type Lost } from '../../core/areas/state.ts'
+import { areaOf, isleDate, type Isle, type Lost } from '../../core/areas/state.ts'
 import { MOVE_IN, SPOTS, type HeartId, type SpotId } from '../../core/data/areas.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
 import { bornCoat } from '../../core/data/genes.ts'
@@ -38,7 +38,7 @@ export const LOST_SAYS = {
   leave: 'Let it be',
   /** Beside one that would move into a pen no keeper reaches with its food. */
   unfed: 'No keeper gets there with its food',
-  out: (name: string): string => `The men are out for ${name}, and back in the morning.`,
+  out: (name: string): string => `The men are out for ${name}.`,
   home: (name: string, own: boolean): string => (own ? `${name} is home.` : `${name} is home, in a crate: somebody else has its pen.`),
   ran: (name: string): string => `${name} ran from them, and the money is gone.`,
   row: (at: SpotId | null, sent: boolean): string => (sent ? 'They are out for it' : at ? `Seen ${SEEN[at]}` : 'Nobody has seen it yet'),
@@ -58,7 +58,7 @@ export function emptyCard(isle: Isle, area: HeartId, g: EmptyPen, close: string,
   const here = areaOf(isle, area)!, hungry = (s: SpeciesId): string => (fedIn(here, pen, s) ? '' : `<small class="bad" style="display:block;line-height:1.2">${LOST_SAYS.unfed}</small>`)
   const back = fenceM(pen.fence)
   return `<div class="h"><div class="ic">${animalHead(pen.species, pen.coat ?? null, pen.genes)}</div><b>${esc(pen.name)}’s pen</b>${close}</div>` +
-    `<div>${esc(out ? `${pen.name} got away on day ${out.day + 1}. ${LOST_SAYS.row(out.seen?.at ?? null, out.sent !== null)}.` : to ? `${pen.name} lives ${livesNow(to)} since day ${since + 1}.` : `Nobody lives here since day ${since + 1}.`)} ${esc(out ? 'Brought home while this stands empty, it goes back in.' : '')}</div>` +
+    `<div>${esc(out ? `${pen.name} got away in ${isleDate(isle, out.day)}. ${LOST_SAYS.row(out.seen?.at ?? null, out.sent !== null)}.` : to ? `${pen.name} lives ${livesNow(to)} since ${isleDate(isle, since)}.` : `Nobody lives here since ${isleDate(isle, since)}.`)} ${esc(out ? 'Brought home while this stands empty, it goes back in.' : '')}</div>` +
     (out?.seen ? `<div class="r"><button data-lost="letter" data-id="${out.key}">${out.sent === null ? esc(LOST_SAYS.fetch(pen.name, fetchM(pen.species))) : 'The letter'}</button></div>` : '') +
     (from.length ? `<div class="sub">Somebody of ours, ${money(MOVE_IN.crateM)}</div><div class="r">${from.slice(0, 6).map((f) => `<button data-a="moveIn" data-pen="${g.id}" data-at='${JSON.stringify(f.at)}'>${esc(f.name)}${hungry(f.who.species)}</button>`).join('')}</div>` : '') +
     `<div class="sub">Somebody new</div>${kinds.map((s) => { const m = animalPriceM(isle, s), genes = forSale(isle, s); return `<button class="tile${asks(`refill:${g.id}:${s}`) ? ' on' : ''}" data-a="refill" data-asks="refill:${g.id}:${s}" data-much="${m}" data-pen="${g.id}" data-kind="${s}" ${m > isle.cashM ? unpaid(m) : ''}><div class="ic">${animalHead(s, bornCoat(genes) ?? null, genes)}</div><span>${asks(`refill:${g.id}:${s}`) ? SURE(money(m)) : esc(animalName(s))}${hungry(s)}</span><span class="pr n">$${m}M</span></button>` }).join('')}` +

@@ -71,7 +71,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('while he sits', () => {
   const FIRST = RUN_CLOCK.ticksASecond, had = { x: 500, z: 400, half: 210 }
-  let seat: FrontSeat, stands: boolean, lean: number, frame: boolean, heard: string[], told: { ups: unknown[]; firsts: number; waits: (number | null)[]; mine: unknown[] }
+  let seat: FrontSeat, stands: boolean, lean: number, frame: boolean, heard: string[], told: { ups: unknown[]; firsts: number; mine: unknown[] }
   /** So many seconds of the page. */
   const on = (seconds: number): void => { for (let i = 0; i < Math.round(seconds * 30); i++) seat.frame(1 / 30) }
   beforeEach(() => {
@@ -80,12 +80,12 @@ describe('while he sits', () => {
     lean = 0
     frame = true
     heard = []
-    told = { ups: [], firsts: 0, waits: [], mine: [] }
+    told = { ups: [], firsts: 0, mine: [] }
     car.position.set(40, 6, 30)
     const now = (): CarNow => ({ car: car.rotateZ(lean - car.rotation.z), kind: 'train', stands, v: stands ? 0 : 12, slope: 0, chain: false, falls: 0, riders: 4 }) as unknown as CarNow
     seat = createFrontSeat({
       ...page, headless: true, view: () => had, origin: () => ({ x: 1000, z: 2000 }), cue: (c) => heard.push(c.sound), first: () => told.firsts++ === 0, down() {}, hangs: () => frame, up: (v) => told.ups.push(v),
-      rides: () => ({ car: now, next: () => ({ k: 0, at: { x: 40, z: 30 } }), mine: (m: unknown) => void told.mine.push(m), waits: (w: number | null) => void told.waits.push(w) }) as never,
+      rides: () => ({ car: now, next: () => ({ k: 0, at: { x: 40, z: 30 } }), mine: (m: unknown) => void told.mine.push(m) }) as never,
     })
   })
 
@@ -117,7 +117,7 @@ describe('while he sits', () => {
     expect(seat.on()).toBe(false)
     expect(seat.pace()).toBeNull()
     expect(told).toMatchObject({ ups: [had], firsts: 1 })
-    expect([told.mine.at(-1), told.waits.at(-1)]).toEqual([null, null])
+    expect(told.mine.at(-1)).toBeNull()
   })
 
   it('sets him down by Escape wherever he is, and while he waits too', () => {

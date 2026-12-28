@@ -1,7 +1,8 @@
 /**
- * Every number of the zoo's running day (R245, R246; docs/design/round-12/running-days.md): one clock from the first
- * morning, guests who come, walk, look, buy, tire and leave along it, and the parties' asks as dates on it. The rules
- * that read them live in src/core/running; the stars, prices, breakouts and the Act stay frontBack.ts's.
+ * Every number of the running zoo (R245, R246, R441; docs/design/13-the-park-builder.md, "Time"): one clock from the first
+ * month to the last on the island, guests who come, walk, look, buy, tire and leave along it, and the parties' asks as dates
+ * on it. Every length is in months, or a share of one. The rules that read them live in src/core/running; the stars, prices,
+ * breakouts and the Act stay frontBack.ts's.
  *
  * Tags as in frontBack.ts: [measured] by tools/play/running.ts, [guess] nobody measured it.
  */
@@ -12,40 +13,58 @@ import type { PartyId } from './frontBack.ts'
 export const RUN_EDITION = 11
 
 export const RUN_CLOCK = {
-  /** Ticks of the rules in a second of play at the first speed. */
+  /** Ticks of the rules in a second of play at the first speed: the one number for how fast everything goes, the months and the people. */
   ticksASecond: 10,
-  /** Ticks an hour of the open day lasts: seven seconds at the first speed. */
-  hourTicks: 70,
-  /** The day begins at this hour, the night at `night`, and the night runs in `nightTicks`. */
-  dawn: 7,
-  night: 21,
-  nightTicks: 100,
-  /** The gate sells from one hour to the other; at `closes` everyone inside turns for home. */
-  gateFrom: 7.5,
-  gateTo: 17,
-  closes: 20,
-  /** The three speeds, as multiples of the first: a day is 108, 36 and 18 seconds. */
+  /** Ticks of a month: 108 seconds at the first speed, 36 and 18 at the others. */
+  monthTicks: 1080,
+  /** What is asked again and again while a month runs (does an animal try its fence) is asked so many times in it. */
+  steps: 30,
+  /** The three speeds, as multiples of the first. */
   speeds: [1, 3, 6],
   /** While a letter is being read the game slows itself to this share of the first speed. It never stops for one. */
   letterSpeed: 0.35,
+  // (the owner, 2026-12-27) "the timeframe should measured in months it's like rollercoaster tycoon they don't show you the individual day!"
+  /** The month of the year the first zoo opens in, from 0: March. The date runs on from there to the island. */
+  opensIn: 2,
 } as const
 
-/** How the day's guests are spread over the gate's hours: [hour, weight], straight between. */
-export const RUN_ARRIVALS: readonly (readonly [number, number])[] = [[7.5, 0.5], [9, 1.3], [11, 1.4], [13, 1], [15, 0.9], [17, 0.35]]
+/**
+ * What comes once a month or lies about till its turn, and when in the month: shares of it, so that no two come together and the first of a month
+ * brings nothing. `news`: the regulator's and the assistant's lines of the closing year; `party`: what a party pays that came to look; `offer`: the closing
+ * year's offer, and DinoTopia's animal; `shed`: a new kind for the garden; `fares`: word of one that was given away; `carers`: the keepers settle who goes to whom.
+ */
+export const RUN_WHEN = { news: 0.12, party: 0.2, offer: 0.3, shed: 0.44, fares: 0.6, carers: 0.9 } as const
+
+/** A pen that was broken: the men of one yard mend one at a time, so many months each. */
+export const RUN_MENDS = { months: 0.5 } as const
+
+/**
+ * An evening he calls (R441): a night by lamplight, the town's last day, a day of his own on the island. It has the last third of its month, and nothing
+ * else ever gets dark by day. All are shares of the month. `till`: it can be called or changed for this month until then; `falls`: the light begins to go;
+ * the town comes, those who go round are fetched and are gone from their pens, they set out, the last of them stands before the tent, it is over, and the
+ * town goes home. `light`: the hour of a day whose light lies on the park at each, straight between: it is day again as the next month begins.
+ */
+export const EVENING_TIMES = {
+  till: 0.5, falls: 2 / 3,
+  comes: [0.667, 0.73], fetched: 0.68, away: 0.731, sets: 0.746, stands: 0.912, over: 0.94, goes: [0.95, 0.978],
+  light: [[2 / 3, 13], [0.7, 17.2], [0.746, 18.6], [0.912, 21], [0.94, 24], [0.975, 29.5], [1, 37]],
+} as const
 
 export const RUN_GUESTS = {
   /** People who come together: drawn from these. [guess] */
   party: [1, 2, 2, 3, 3, 4, 4, 5],
-  /** Ticks a party takes to walk a cell; going home after closing; and running from an animal that is out. */
+  /** Ticks a party takes to walk a cell; and running from an animal that is out. */
   ticksACell: 13,
-  hurryTicks: 9,
   runTicks: 5,
-  /** Cells a party walks before it is tired, at least and at most; it keeps enough of them to get home. [measured] */
-  legs: [48, 84],
+  /** Cells a party walks before it is tired, at least and at most; it keeps enough of them to get home. [measured, 2026-12-27: 48 to 84 while the gate shut at seven and sent home whoever was far off] */
+  legs: [42, 76],
   /** Ticks a party stands at a platform, by the pen's stars. */
   lookTicks: [12, 28, 46, 70],
-  /** Parties a platform holds at once: plain, a tower of three, of five. [measured] */
-  room: { plain: 28, 3: 48, 5: 72 },
+  /**
+   * Parties a platform holds at once: plain, a tower of three, of five. [measured: tools/play/running.ts, 2026-12-27: 28, 48 and 72 while a day's guests came
+   * within nine hours of it; they come at one rate the whole month now, and a rail was never full]
+   */
+  room: { plain: 16, 3: 28, 5: 41 },
   /** Ticks a party waits for room at a platform before it gives up. */
   patience: 120,
   /** How many animals a party would like to see: drawn from these. [guess] */
@@ -67,10 +86,10 @@ export const RUN_STROLL = {
 } as const
 
 export const RUN_DRAW = {
-  /** Ticks for a pen's draw to go from nothing to what its stars promise: word gets round over five hours. */
-  riseTicks: 350,
-  /** Ticks to fall by as much. */
-  fallTicks: 140,
+  /** Months for a pen's draw to go from nothing to what its stars promise: word gets round in a third of one. */
+  rises: 0.324,
+  /** Months to fall by as much. */
+  falls: 0.13,
   /** The share of its draw a new pen has at once. */
   first: 0.2,
   /** And a new coaster: the zoo has watched it being built. */
@@ -87,29 +106,29 @@ export const RUN_DRAW = {
 export const RUN_MONEY = {
   /** $M a guest pays at the gate. [measured: with `treatM` about the old day's 0.012 a guest] */
   gateM: 0.008,
-  /** $M a guest spends at the stall by a platform after a look, by the pen's stars. */
-  treatM: [0, 0.0015, 0.003, 0.005],
+  /** $M a guest spends at the stall by a platform after a look, by the pen's stars. [measured, 2026-12-27: nobody is sent home at seven any more, so each looks at a sixth more pens: a sixth less at each] */
+  treatM: [0, 0.0013, 0.0026, 0.0043],
 } as const
 
 export const RUN_KEEPERS = {
-  /** The hours a yard's keepers set out with the feed; each round costs half the yard's day. */
-  rounds: [8, 14],
+  /** When in the month a yard's keepers set out with the feed. What a yard costs runs out tick by tick and not with them. */
+  rounds: [0.2, 0.7],
   ticksACell: 15,
   feedTicks: 26,
   /** Ticks between two who set out from one door, once each has an animal of his own (R410). */
   apart: 22,
-  /** $M a day the vet costs for each animal no keeper feeds: a zoo that fed nobody saved on yards and was the richer for it. [the session's] */
+  /** $M a month the vet costs for each animal no keeper feeds: a zoo that fed nobody saved on yards and was the richer for it. [the session's] */
   vetM: 0.4,
 } as const
 
 /** What the clock does about a small break. When one comes is the animals' unrest (data/breaks.ts); how it goes is the control screen's (data/control.ts). */
 export const RUN_ESCAPE = {
-  /** The first can come from this day of the first round with keepers on. */
-  firstDay: 2,
+  /** The first can come from this month of the first round with keepers on, the one its letter was opened in the first. [measured: a month sooner it was at minute 4.9 where it had been 6.7, and weighed on the second ask] */
+  firstMonth: 3,
   /** Ticks the zoo goes on after an animal is out, before the chair turns: guests are seen to run. */
   beforeTicks: 16,
-  /** Ticks the pen stays shut after its animal was led home and nobody was hurt. Any other end leaves it broken (control/result.ts). */
-  shutTicks: 105,
+  /** Months the pen stays shut after its animal was led home and nobody was hurt. Any other end leaves it broken (control/result.ts). */
+  shut: 0.1,
   /** Guests within this many path cells of an animal that is out run for the gate. */
   scareCells: 5,
 } as const
@@ -122,15 +141,15 @@ export const RUN_ESCAPE = {
  */
 export const RUN_CLOSING = { fadesAMonth: 0.15, least: 0.25, goodbye: 0.6, afterGoodbye: 0.35 } as const
 
-/** A night by lamplight in the closing year (evening.ts): what posters, lamps and a band cost; the share of its draw the zoo has more that day by the months the posters hung; how many times more come for the animal on them and for the ride; what a second night of either is worth of the first; the hour it can still be called for the same day, and the hour the lamps are lit. [guess] */
-export const RUN_EVENING = { priceM: 6, posters: [0.08, 0.2, 0.32], star: 0.6, ride: 0.3, again: { pen: 0.5, ride: 0.8 }, till: 12, from: 18.5 } as const
+/** A night by lamplight in the closing year (evening.ts): what posters, lamps and a band cost; the share of its draw the zoo has more that month by the months the posters hung; how many times more come for the animal on them and for the ride; what a second night of either is worth of the first. When it falls in its month: EVENING_TIMES. [guess] */
+export const RUN_EVENING = { priceM: 6, posters: [0.08, 0.2, 0.32], star: 0.6, ride: 0.3, again: { pen: 0.5, ride: 0.8 } } as const
 
 /**
  * The town's last day (lastDay.ts, R382): the goodbye above, with on it what the player pays for. $M for an animal that goes round on foot or on a
  * float, a large one more; for rockets over a pen or a ride; for the ride that goes last. What is on it brings more people (`perM` of the draw for
  * each $M), and so does telling the town early (`told`, by the months ahead). [measured: tools/play/goodbyes.ts]
  */
-/** Dawns after one he made something of was given or sold away on which word of it comes (R391), and dawns between two such words. */
+/** Months after one he made something of was given or sold away in which word of it comes (R391), and months between two such words. */
 export const GONE = { after: 2 } as const
 
 export const LAST_DAY = {
@@ -144,12 +163,6 @@ export const LAST_DAY = {
   rideM: 4,
   perM: 0.006,
   told: [0, 0.05, 0.1, 0.1],
-  /** The hour until which it can still be named, or changed, for the same day. */
-  till: 12,
-  /** The gate shuts, and those who go round are fetched from their pens between two hours; they set out; and the last of them stands before the tent. */
-  fetched: [17.1, 18],
-  setsOut: 18.3,
-  stands: 21,
 } as const
 
 /** What each month of the closing year offers (offers.ts, R269, R329). [guess] */
@@ -169,9 +182,9 @@ export const RUN_OFFERS = {
 } as const
 
 export interface RunRound {
-  /** Days the ask runs, its letter's day counted. */
-  readonly days: number
-  /** $M the party pays once its ask is met, with the next dawn's post: the number on its letter. */
+  /** Months the ask runs: to the end of the one they lead to, the letter's own counted when it came in the first half of it. */
+  readonly months: number
+  /** $M the party pays once its ask is met, with the next post: the number on its letter. */
   readonly grantM: number
 }
 
@@ -184,12 +197,12 @@ export const RUN_START_M = 25
  * three fresh players of 2026-12-22 read "+$26M" under an ask as its pay: the last party's never came. Now it is (R283).
  */
 export const RUN_ROUNDS: readonly RunRound[] = [
-  { days: 3, grantM: 28 },
-  { days: 4, grantM: 26 },
-  { days: 5, grantM: 26 },
-  { days: 4, grantM: 35 },
-  { days: 4, grantM: 35 },
-  { days: 5, grantM: 0 },
+  { months: 3, grantM: 28 },
+  { months: 4, grantM: 26 },
+  { months: 5, grantM: 26 },
+  { months: 4, grantM: 35 },
+  { months: 4, grantM: 35 },
+  { months: 5, grantM: 0 },
 ]
 
 /** A missed ask: the share of its money that comes all the same (frontBack's BRIDGE gives 0.5 on the button's day). [the session's] */
@@ -207,19 +220,21 @@ export const FURTHER = {
   } as Readonly<Partial<Record<PartyId, { readonly more: number; readonly less: number }>>>,
   /** A wish that costs him next to nothing but the waiting pays less more, whoever has it. */
   wish: { close: 1.5 } as Readonly<Partial<Record<string, number>>>,
-  /** The hour at which those who are still here are counted, and how many more than on his best evening. */
-  dusk: { at: 19, more: 220 },
+  /** So many people in the zoo at one moment: so many times the most there have ever been. */
+  inside: { times: 1.2 },
 } as const
 
 export const RUN_LETTERS = {
-  /** Ticks into a morning before the post: the first letter, and the one after each stamp, comes with the next dawn. */
-  postTicks: 10,
+  /** Ticks before the first letter of all. */
+  firstTicks: 10,
+  /** Months from a stamp to the post: what the party pays, and the next letter. [measured, 2026-12-27: it came the morning after, 0.4 to 1 of a day on; with 0.33 the zoo's news was a tenth sooner] */
+  post: 0.6,
   /**
-   * R308: a letter lies unopened till the player opens it, and asks for nothing till then; on the morning so many days on it
-   * opens itself. The owner: "players will want to take some time to plan". [the session's; tools/play/pace.ts]
+   * R308: a letter lies unopened till the player opens it, and asks for nothing till then; so many months on it opens itself.
+   * The owner: "players will want to take some time to plan". [the session's; tools/play/pace.ts]
    */
   waits: 3,
-  /** After the zoo's last ask so many mornings bring no letter at all; then the Ministry's, which lies there for one: at four, waiting for it was the best a player could do and the dullest (R373). */
-  quietDays: 2,
+  /** After the zoo's last ask so many months bring no letter at all; then the Ministry's, which lies there for one: at four, waiting for it was the best a player could do and the dullest (R373). */
+  quiet: 2,
   lastWaits: 1,
 } as const

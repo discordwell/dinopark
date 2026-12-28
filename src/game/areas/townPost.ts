@@ -1,12 +1,11 @@
 /**
- * The town's picture of the zoo he left (R420), as it comes with the post: once, on a morning of his first or second week with nothing else to say, and then it hangs on his wall
+ * The town's picture of the zoo he left (R420), as it comes with the post: once, in his first year with nothing else to say, and then it hangs on his wall
  * with those he took himself (hisWall.ts). It asks nothing and pays nothing. What it shows was taken as he shut the gate (running/leftPicture.ts).
  */
 
-/** The first morning it may come, once he has settled in, and the last it waits for a quiet one, as the island counts its days (0: the first); and till what hour it is morning. */
-export const TOWN_POST = { from: 3, by: 12, till: 12 } as const
-/** Whether it comes now, with nobody speaking: `said`: something came or was said since dawn. */
-export const postComes = (now: { readonly day: number; readonly hour: number; readonly said: boolean }): boolean =>
-  now.day >= TOWN_POST.from && now.hour < TOWN_POST.till && (!now.said || now.day >= TOWN_POST.by)
+/** The first month it may come in, once he has settled in, and the one in which it waits for a quiet one no longer, as the island counts (0: the first). */
+export const TOWN_POST = { from: 3, by: 12 } as const
+/** Whether it comes now, with nobody speaking: `said`: something came or was said this month. */
+export const postComes = (now: { readonly month: number; readonly said: boolean }): boolean => now.month >= TOWN_POST.from && (!now.said || now.month >= TOWN_POST.by)
 
 export const TOWN_WORDS = { from: 'With the post, from home', hang: 'Hang it up', wall: 'Your pictures' } as const

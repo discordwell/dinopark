@@ -8,7 +8,7 @@ import { REFUSAL_CODES } from '../frontback/view.ts'
 import { towerTurned, withoutPost } from './lineView.ts'
 import { noSays, shortOf } from './noWords.ts'
 
-const PURSE = { cashM: 4.2, dayM: 2.44, per: 'day' } as const
+const PURSE = { cashM: 4.2, monthM: 2.44 } as const
 const flat = (): FbPark => ({ ...newFbPark(1, Array.from({ length: 600 }, () => 'open' as const)), round: 5, cashM: 200 })
 const done = (p: FbPark, a: Action): FbPark => { const out = act(p, a); if (!out.ok) throw new Error(JSON.stringify(out.refusal)); return out.park }
 const station = (x: number, y: number): LinePost => ({ what: 'station', corner: cellOf(x, y), turn: 'south', door: cellOf(x + 1, y + 2) })
@@ -32,10 +32,10 @@ describe('a refusal says why (R380)', () => {
     expect(why(park, { type: 'line', do: 'lay', id: line.id, ring: false, posts: withoutPost(park, line, 1) })).toMatch(/^Without it the cable is too long: one reaches 8 squares\.$/)
   })
 
-  it('says how much is missing and how fast it comes, and nothing of a day before one is over', () => {
-    expect(shortOf(6, PURSE)).toBe('$1.8M short. A day brings about $2.5M.')
-    expect(shortOf(6, { ...PURSE, dayM: null })).toBe('$1.8M short.')
-    expect(shortOf(4.24, { ...PURSE, dayM: -1 })).toBe('$40K short. A day costs more than it brings now.')
+  it('says how much is missing and how fast it comes, and nothing of a month before one is over', () => {
+    expect(shortOf(6, PURSE)).toBe('$1.8M short. A month brings about $2.5M.')
+    expect(shortOf(6, { ...PURSE, monthM: null })).toBe('$1.8M short.')
+    expect(shortOf(4.24, { ...PURSE, monthM: -1 })).toBe('$40K short. A month costs more than it brings now.')
   })
 
   it('has no grey button left that keeps its reason to itself', () => {

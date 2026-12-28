@@ -129,7 +129,7 @@ describe('a heart by night', () => {
   it('and where he has but one of them in a zone, it is that one, and not out as the night\'s big one', () => {
     // 2026-12-28: a stables of three squares has often one. On 30 nights of 36 it was out, and straw lay in the stall.
     let one = 0
-    for (const seed of [1, 2, 3, 4]) {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const { isle } = playIsle(seed, landingZoo(seed), 'squares', 16)
       for (const a of isle.areas.filter((x) => kindOf(x.id) === 'stables' || kindOf(x.id) === 'hatchery')) {
         const large = a.site.pens.filter((p) => { const { role } = SPECIES[p.species].breach; return role.kind === 'large' && role.attack !== 'hunt' })

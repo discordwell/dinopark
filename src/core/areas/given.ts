@@ -3,8 +3,8 @@
  * writes, comes or sends something, one every other morning, and what they sent hangs in the hotel's hall from then on. It is no pay: the film has people
  * speak of its star for two days, the museum has the statue cast once more, and the rest is only good to know.
  */
-import { GIVEN, HATCHERY } from '../data/areas.ts'
-import { DAY_TICKS } from '../running/clock.ts'
+import { GIVEN, HATCHERY, ISLE_MONTH } from '../data/areas.ts'
+import { months } from '../running/clock.ts'
 import { GONE } from '../data/running.ts'
 import type { GoneTo } from '../frontback/left.ts'
 import type { Cast, FbPen } from '../frontback/park.ts'
@@ -55,7 +55,7 @@ export function givenComes(isle: Isle): Passed {
   const here = g.who === undefined ? undefined : ownedOf(isle, HATCHERY.growDays).find((o) => o.who === g.who)
   if (g.who !== undefined && !here) return { isle: { ...isle, given: isle.given!.filter((x) => x !== g) }, happened: [] }
   let next: Isle = { ...isle, given: isle.given!.map((x) => (x === g ? { ...g, came: true } : x)) }
-  if (g.kind === 'film' && g.nth === 0 && !isle.talk && (here?.at.kind === 'pen' || here?.at.kind === 'range')) next = { ...next, talk: { share: GIVEN.film.share, from: isle.day * DAY_TICKS, ticks: GIVEN.film.days * DAY_TICKS, pen: here.at.pen, name: here.name } }
+  if (g.kind === 'film' && g.nth === 0 && !isle.talk && (here?.at.kind === 'pen' || here?.at.kind === 'range')) next = { ...next, talk: { share: GIVEN.film.share, from: months(isle.day + ISLE_MONTH.when.given), ticks: months(GIVEN.film.days), pen: here.at.pen, name: here.name } }
   if (g.kind === 'museum') next = castAgain(next, g.who!)
   return { isle: next, happened: [{ kind: 'given', given: g, name: calledNow(isle, g) }] }
 }

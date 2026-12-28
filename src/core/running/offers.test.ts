@@ -2,14 +2,14 @@
 import { describe, expect, it } from 'vitest'
 import type { SpeciesId } from '../../contract/park.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
-import { RUN_CLOSING, RUN_OFFERS } from '../data/running.ts'
+import { RUN_CLOSING, RUN_OFFERS, RUN_WHEN } from '../data/running.ts'
 import { SW } from '../frontback/pieces.ts'
 import { packingOf } from '../frontback/packing.ts'
 import { penOptions } from '../frontback/players.ts'
 import { act } from '../frontback/actions.ts'
 import { attentionOrder } from '../frontback/attention.ts'
 import { penById } from '../frontback/park.ts'
-import { DAY_TICKS } from './clock.ts'
+import { DAY_TICKS, months, ofMonth } from './clock.ts'
 import { threatNow } from './escapes.ts'
 import { fameOf, pull, staysOn } from './guests.ts'
 import { giftGoes, offerOf, saleOf } from './offers.ts'
@@ -20,11 +20,12 @@ import { settled } from './rounds.ts'
 import { enter, replay, runs, tickRun, type Entry } from './step.ts'
 import { cashOf, type Offer, type Run } from './state.ts'
 
-/** A built zoo at the news, and `months` on. */
-function closing(months: number, seed = 2): Run {
+/** A built zoo in this month after the news, its question asked and its animal for sale; what would get out meanwhile stays in. */
+function closing(month: number, seed = 2): Run {
   const { run } = playRunning(seed, 'optimiser', { answers: 'closed' })
   expect(run.stage).toBe('closing')
-  for (let i = 0; i < months * DAY_TICKS && runs(run); i++) tickRun(run)
+  run.escape = null
+  while (runs(run) && (run.move!.month < month || ofMonth(run.tick) <= months(RUN_WHEN.offer) + 1)) { tickRun(run); run.escape = null }
   return run
 }
 /** Every pen with a sign of its own, and a statue of the first animal somewhere on free ground. */
@@ -51,7 +52,8 @@ const yes = (run: Run): boolean => enter(run, { tick: run.tick, kind: 'offer', t
 
 // day-7, 2026-12-27 (D339): the museum's question "went while I was looking elsewhere (2x) and did not come back. I wanted to give it. REGRET."
 describe('a question about one of his own that nobody has answered', () => {
-  const nextMonth = (run: Run): void => { const { month } = run.move!; while (run.move!.month === month && run.stage === 'closing') { run.escape = null; tickRun(run) } }
+  /** On until the next month's question has come, and the last one's time is over. */
+  const nextMonth = (run: Run): void => { const { month } = run.move!; while ((run.move!.month === month || ofMonth(run.tick) < months(RUN_WHEN.offer) + 1) && run.stage === 'closing') { run.escape = null; tickRun(run) } }
   it('waits for the statue through the months, and is done with one yes', () => {
     const run = closing(1), of = made(run), asks = standing(run, 'museum'), { month } = asks
     expect(asks.pen).toBe(of)
@@ -98,9 +100,10 @@ describe('the closing year', () => {
       if (i) expect(o.kind).not.toBe(run.offered[i - 1]!.kind)
       expect(o.pen).toBeGreaterThanOrEqual(0)
     }
-    // As long as there is somebody nobody has asked about, it is about them.
-    const some = Math.min(run.offered.length, 4)
-    expect(new Set(run.offered.slice(0, some).map((o) => o.pen)).size).toBe(some)
+    // As long as there is somebody nobody has asked about, it is about them; but a sign and a statue are asked for where there is one.
+    const free = run.offered.slice(0, 5).filter((o) => o.kind !== 'sign' && o.kind !== 'museum')
+    expect(free.length).toBeGreaterThan(2)
+    expect(new Set(free.map((o) => o.pen)).size).toBe(free.length)
     expect(run.sales.length).toBeGreaterThanOrEqual(4)
     for (let i = 1; i < run.sales.length; i++) expect(run.sales[i]).not.toBe(run.sales[i - 1])
   })
@@ -195,14 +198,14 @@ describe('the closing year', () => {
     }
   })
 
-  it('gives what was promised as the month goes out, and as he leaves', () => {
+  it('gives what was promised as the next question comes, and as he leaves', () => {
     for (const how of ['month', 'move'] as const) {
       const run = closing(6, 3)
       made(run)
       const o = standing(run, 'sign')
       expect(yes(run)).toBe(true)
       if (how === 'move') expect(enter(run, { tick: run.tick, kind: 'move' })).toBe(true)
-      else for (const { month } = run.move!; run.move!.month === month && runs(run);) tickRun(run)
+      else for (let i = 0; i < DAY_TICKS && runs(run); i++) tickRun(run)
       expect(penById(run.park, o.pen)!.look!.sign).toBe(0)
     }
   })
