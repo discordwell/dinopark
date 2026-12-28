@@ -47,7 +47,7 @@ interface Flock { readonly key: string; readonly range: number; readonly hunts: 
  */
 const CHASE = { seconds: 8, every: [15, 20], prey: 6.5, hunter: 5.6, behind: 9, apart: 6, near: 42 } as const
 /** A herd at the fence he stands at (R444): within so many metres of it he is there; seconds till it first comes, how long it stays, and how long to the next time; how many times its walk it comes, and squares round him it spreads over. */
-const VISITS = { at: 14, first: 3, stays: 26, every: [25, 35], pace: 2.6, round: 1.7 } as const
+const VISITS = { at: 14, first: 2, stays: 60, every: [35, 40], pace: 3.6, round: 1.7 } as const
 /** A train that goes by: squares before the first of them is reached at which they set off, how many go along, how far apart they run (squares of track), and metres a second. */
 const TRAIN = { sooner: 7, after: 0.8, along: 10, apart: 0.32, hurries: 58 } as const
 const RUNS: ReadonlySet<AnswerKind> = new Set(['races', 'runs', 'charges', 'flies'])
@@ -66,6 +66,8 @@ export interface Herds {
   draw(area: AreaReading, seconds: number, grow: number, half: number, open: boolean, loose?: readonly number[], trains?: readonly TrainNow[], lifeSize?: number, him?: { readonly x: number; readonly z: number } | null): boolean
   /** Whether a pack is after its herd now. */
   chasing(): boolean
+  /** Checks only: where each of the herds and the packs is. */
+  placed(): readonly { readonly x: number; readonly z: number; readonly kind: 'prey' | 'hunter' | 'jeep' }[]
   /** Those out on the riding loop now, by their pens, and where each is: it is not in its pen meanwhile (day-2, 2026-12-24: "Not my Sorrel"). */
   riding(): ReadonlyMap<number, Body>
   /** Those with a name on the ranges, by their numbers on the site, where each is (R425). */
@@ -261,6 +263,7 @@ export function createHerds(parent: Object3D): Herds {
     riding: () => riding,
     roaming: () => roaming,
     chasing: () => flocks.some((f) => clock < f.chase),
+    placed: () => flocks.flatMap((f) => f.movers),
     draw(a, seconds, grow, half, open, loose = [], trains = [], lifeSize = 0, him = null) {
       const changed = sync(a)
       clock += seconds
