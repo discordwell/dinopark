@@ -6,12 +6,14 @@
 //   --at  held 0.6 of the way; so many seconds after it was done; after the siren has held; `wound:S` the siren wound for S seconds and not held yet, `gone:S` and what the hall has of its own seen S seconds ago (R418); eye `siren`: he stands at its wheel, `over-shoulder`: and looks round, `clock`: the town road's time clock
 //   --at=tunnel:WHAT:SECONDS  he is in the longest tunnel, and that has been happening there for so long (core/data/tunnelHappens.ts); eyes: `along`, `along-near`
 //   --at=foot  he is at the foot of a ladder some twenty seconds off, and everything is alive: to be played from there
+//   --night=ISLAND:MONTH:KIND[:3[:squares|zoos]]  in place of --halls: the halls of the first so many zones of that kind on an island of squares, each as he comes to it with those before it behind him (R448, R449)
 //   --states only writes dist/look-states/hall-AREA-AT.json, for tools/proof/hand.ts: ?state=look-states/hall-AREA-rest.json
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { Tick } from '../../src/contract/ids.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
+import type { IslePlayer } from '../../src/core/areas/players.ts'
 import { newArea } from '../../src/core/areas/site.ts'
 import { areaOf } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
@@ -21,12 +23,12 @@ import { furnitureOf } from '../../src/core/breach/roomFurniture.ts'
 import { depthUnder, hallPoint, inHallFrame, planOf, tunnelWay } from '../../src/core/breach/roomPlace.ts'
 import { alongTunnel, tunnelMetres } from '../../src/core/breach/tunnelHappens.ts'
 import type { Happens } from '../../src/core/data/tunnelHappens.ts'
-import type { HeartId } from '../../src/core/data/areas.ts'
+import { kindOf, type HeartId } from '../../src/core/data/areas.ts'
 import { ROOM } from '../../src/core/data/room.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { distance } from '../../src/core/geom/vec2.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
-import { layLeg } from '../../src/core/journey/legs.ts'
+import { layLeg, legAfter } from '../../src/core/journey/legs.ts'
 import { driveBuild, root } from '../drive.ts'
 
 const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const k = a.indexOf('='); return [a.slice(2, k < 0 ? undefined : k), k < 0 ? '' : a.slice(k + 1)] }))
@@ -37,12 +39,15 @@ const seed = Number(flags.get('seed') ?? 3), days = Number(flags.get('days') ?? 
 type P = { readonly x: number; readonly z: number }
 interface Eye { readonly x: number; readonly z: number; readonly y: number; readonly yaw: number; readonly pitch: number }
 
-const owned = playIsle(seed, landingZoo(seed), 'sensible', days, { desk: 'good' }).isle
+let played: ReturnType<typeof playIsle>['isle'] | undefined
 function laid(hall: HeartId): BreachAct {
+  const owned = (played ??= playIsle(seed, landingZoo(seed), 'sensible', days, { desk: 'good' }).isle)
   const isle = areaOf(owned, hall) === undefined ? { ...owned, areas: [...owned.areas, newArea(seed, hall, 0)] } : owned
   const j = startJourney(isle), first = j.areas[0]!
-  const act = layLeg(isle, hall === first ? j : { ...j, areas: [first, hall], seen: [first, hall], done: [first], leg: { kind: 'area', area: hall } })
-  // Read back as the page reads it: what was remembered of the level while it was laid (roomPlace.ts depthUnder) is of the ground before its pens were sunk.
+  return asRead(layLeg(isle, hall === first ? j : { ...j, areas: [first, hall], seen: [first, hall], done: [first], leg: { kind: 'area', area: hall } }))
+}
+/** Read back as the page reads it: what was remembered of the level while it was laid (roomPlace.ts depthUnder) is of the ground before its pens were sunk. */
+function asRead(act: BreachAct): BreachAct {
   return JSON.parse(JSON.stringify({ ...act, breach: { ...act.breach, tick: (120 * TICK_HZ) as Tick, armed: true, rounds: 6, opening: null, phase: 'crossing' } })) as BreachAct
 }
 const longest = (act: BreachAct) => [...act.level.rooms![0]!.hatches].sort((p, q) => tunnelMetres(q) - tunnelMetres(p))[0]!
@@ -88,7 +93,16 @@ function eyeOf(act: BreachAct, name: string): Eye | null {
   return f === undefined ? null : look({ x: f.at.x + f.front.x * 3.4 + f.front.z * 0.8, z: f.at.z + f.front.z * 3.4 - f.front.x * 0.8 }, f.at, 1.68, 1.1)
 }
 
-const nights = halls.map((hall) => ({ hall, act: laid(hall) })), served = join(root, 'dist', 'look-states'), file = (hall: string, at: string): string => `hall-${hall}-${at.replaceAll(':', '')}`
+/** R448, R449: the halls of the first zones of a kind on an island of squares, each as he comes to it with those before it behind him. */
+function inANight([isle_, month, kind, most, player]: readonly string[]): { readonly hall: string; readonly act: BreachAct }[] {
+  const n = Number(isle_), isle = playIsle(n, landingZoo(n), (player ?? 'squares') as IslePlayer, Number(month), { desk: 'good' }).isle, j = startJourney(isle), of = j.areas.filter((a) => kindOf(a) === kind).slice(0, Number(most ?? 3))
+  console.log(`island ${n} month ${month}: ${j.areas.join(', ')}`)
+  return of.map((area, i) => {
+    const act = layLeg(isle, legAfter(isle, { ...j, seen: [j.areas[0]!, ...of.slice(0, i)], done: [j.areas[0]!, ...of.slice(0, i)] }, area))
+    return { hall: `${kind}${i + 1}-${act.level.rooms![0]!.plan ?? 'whole'}`, act: asRead(act) }
+  })
+}
+const nights = flags.has('night') ? inANight(flags.get('night')!.split(':')) : halls.map((hall) => ({ hall, act: laid(hall) })), served = join(root, 'dist', 'look-states'), file = (hall: string, at: string): string => `hall-${hall}-${at.replaceAll(':', '')}`
 const write = async (): Promise<void> => {
   await mkdir(served, { recursive: true })
   for (const { hall, act } of nights) for (const at of ats) await writeFile(join(served, `${file(hall, at)}.json`), JSON.stringify(stood(act, at)))
