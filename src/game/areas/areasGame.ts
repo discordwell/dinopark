@@ -179,6 +179,8 @@ import { ARRIVAL, inTheWay, onlyThey, tellsMoney, tellsRooms } from './arrival.t
 import { createSeek } from './placeSeek.ts'
 import { type Sets } from '../../core/areas/setBy.ts'
 import { createLastSet } from './lastSet.ts'
+import { boundFor } from '../../core/areas/crossOver.ts'
+import { aboutBeside, createTurns, zonesBeside } from './beside.ts'
 import { SEEN_BEFORE } from '../../core/data/squares.ts'
 import { shownTwice } from '../../core/areas/variety.ts'
 import { LAND } from './landWords.ts'
@@ -1439,7 +1441,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   // He is greeted before a letter comes, and before anybody speaks of money.
   if (morn) own.quiet(10)
   const wasThere = createWhoWasThere((what) => void enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what } }))
-  const lives = new Map<HeartId, ReturnType<typeof createLife>>()
+  const lives = new Map<HeartId, ReturnType<typeof createLife>>(), turns = createTurns()
   /** The pen whose animal was last heard as its card opened. */
   let heardOn: number | undefined
   const of = <T>(all: Map<HeartId, T>, id: HeartId, make: (id: HeartId) => T): T => { let x = all.get(id); if (!x) all.set(id, (x = make(id))); return x }
@@ -2483,8 +2485,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const run = walkOf(r, active)
     if (!asked || !run || view.half > WHOLE_FROM) return null
     if (asked.kind === 'guest') {
-      const { id } = asked, p = people.get(active)?.at().find((x) => x.party.id === id)
-      return p ? { says: guestSays(run, p.party), at: { x: p.x, z: p.z, y: 5 } } : null
+      const { id } = asked, p = people.get(active)?.at().find((x) => x.party.id === id), on = p && boundFor(r.walks, p.party)
+      return p ? { says: on ? { icon: 'walk', text: LAND.onTo(inWords(areaName(r.isle, on))) } : guestSays(run, p.party), at: { x: p.x, z: p.z, y: 5 } } : null
     }
     if (asked.kind === 'gate') {
       const b = buildingsOf(run.park, 'visitorCenter')[0]!
@@ -2726,9 +2728,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     guestsAt = about
     if (land.on() && (control || r.escape || seat.on() || toWalk)) land.shut()
     land.frame(isle, scene.origin())
+    // The zones beside this one live as well (beside.ts).
+    const alive = turns(looking || control || sits ? [] : zonesBeside(isle, active, view, aspect()), seconds, life).map(({ id, at }) => at === null ? { id, about: null, also: null, at } : aboutBeside(r, id, { ...at, owed: paused ? 0 : Math.min(1, owed), half: view.half }, of(lives, id, createLife), of(people, id, (h) => createPeople((l, cabin, k) => lines.seat(h, l, cabin, k))),
+      lines.beside(id, at.seconds, view.half, (2 * view.half) / Math.max(1, innerHeight), !paused && isleRuns(r), r.tick + (paused ? 0 : Math.min(1, owed)))))
     const siteNow = areaOf(isle, active)?.site, over = siteNow && cellAt(pointer), pens = !siteNow || sits ? [] : quietPens(siteNow, view.half, [over === null || over === undefined ? null : siteNow.pens.find((p) => squareCells(p.corner, sideOf(p))?.includes(over))?.id, pointer && signUnder(pointer)?.pen.id, inspect?.kind === 'pen' ? inspect.id : null])
     scene.frame({
-      quiet: pens.map(boardHangs),
+      quiet: pens.map(boardHangs), beside: alive,
       seconds, life, areas: read.areas, active: lookingAt() ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, level: tool !== null, plane: flight(), tail: tailOf(isle), fell: isle.fell, lies: litterNow(isle, hourAt(r.tick)), camps: [...(isle.byRoad ?? []).filter((t) => !forThem?.ghost.some((g) => g.tint === 'highlight' && g.key === `byroad:${t.by}:${t.kind}:highlight`)).map((t) => roadThingView(waysOn(isle), t)), ...(forThem?.ghost ?? [])], town: isle.town ? isle.townIs ?? AS_IT_WAS : null, hour: hourAt(r.tick), open, crates: isle.crates,
       also: going, lens: sits ? sits.lens ?? 'soon' : toWalk ? 'soon' : null, dark: sits ? lampsAt(hourSeen()) : 0,lamps: sits || toWalk ? lights() : [],
       // After the night each of them has his post by day (crewWalk.ts): on the lanes goes nobody in particular then, or one man would be in two places.

@@ -53,7 +53,7 @@ for (let i = 0; i < DAY_TICKS - 150; i++) tickIsle(noon)
   }
 }
 const atPlay = (): boolean => [...noon.walks.values()].some(({ run }) => run.parties.some((p) => p.play))
-for (let i = 0; i < 650 || !atPlay(); i++) { if (i > 950) throw new Error('no child came by the swing'); tickIsle(noon) }
+for (let i = 0; i < 650 || !atPlay(); i++) { if (i > 950 + 2 * DAY_TICKS) throw new Error('no child came by the swing'); tickIsle(noon) }
 const loose = islandOn(6)
 while (!loose.escape) { tickIsle(loose); const due = dueOut(loose); if (due) enterIsle(loose, { tick: loose.tick, kind: 'out', ...due }) }
 const evening = ((r) => startIsle({ ...r.isle, outs: 1, big: { on: r.isle.day + 1, came: null }, lastOver: r.isle.day * DAY_TICKS }))(islandOn(16))

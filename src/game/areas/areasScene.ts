@@ -35,6 +35,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import { createDayGrounds, shapeOf } from '../builder/dayGround.ts'
 import { drawWindow, type InAir } from '../builder/lived.ts'
 import { createAround } from './around.ts'
+import type { Beside } from './beside.ts'
 import type { Light as Light_ } from '../running/dusk.ts'
 import { cratesAt } from './areaEntities.ts'
 import { createAreaStage, type About, type Also, type AreaStage, type Held } from './areaStage.ts'
@@ -85,6 +86,8 @@ export interface AreasScene {
     readonly life: number
     readonly crates: readonly Crate[]
     readonly about: About | null
+    /** The zones alive beside it, and who is about in each (beside.ts). */
+    readonly beside?: readonly Beside[]
     /** The gondolas over the area in view (areaLine.ts). */
     readonly also: Also | null
     /** Seen from a ride of his, through this lens in the metres of the area in view (R405); 'soon': he waits for it; null: from above. */
@@ -377,8 +380,8 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, active, full, skip, held, plane: flight, tail, fell, lies, camps = [], town, hour, open, life, crates, about, also, level, lens = null, dark = 0, lamps = [], quiet = [] }) {
-      const seated = lens === 'soon' ? null : lens
+    frame({ seconds, areas, active, full, skip, held, plane: flight, tail, fell, lies, camps = [], town, hour, open, life, crates, about, beside = [], also, level, lens = null, dark = 0, lamps = [], quiet = [] }) {
+      const seated = lens === 'soon' ? null : lens, alive = new Map(seated ? [] : beside.map((b) => [b.id, b]))
       clock += seconds
       paintTail(tail ?? null)
       const shown = areas
@@ -397,7 +400,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       base = { x: spec.x, z: spec.z }
       // One picture a frame at most: a new one is taken when an area has changed since the last, and the area now in view was left behind.
       for (const a of shown) {
-        if (a.area.id === active) continue
+        if (a.area.id === active || alive.has(a.area.id)) continue
         const p = pictures.get(a.area.id)
         if (p && p.of === a.area && p.breeds === a.breeds && p.ground === stageFor(a.area.id).ground(a) && (p.full === full || !a.area.resorts.length) && p.crates === cratesAt(a.area.id, crates).map((c) => c.key).join()) continue
         oneGround.on(a.area.id)
@@ -405,9 +408,9 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
         break
       }
       oneGround.on(active)
-      for (const [id, p] of pictures) p.mesh.visible = !seated && id !== active && shown.some((a) => a.area.id === id)
+      for (const [id, p] of pictures) p.mesh.visible = !seated && id !== active && !alive.has(id) && shown.some((a) => a.area.id === id)
       around.show(lens, shown.filter((a) => a.area.id !== active), base, { dark, lamps, gently: Boolean(about?.afoot), here: shown.find((a) => a.area.id === active)!.area })
-      for (const [id, s] of stages) if (id !== active) s.root.removeFromParent()
+      for (const [id, s] of stages) if (id !== active && !alive.has(id)) s.root.removeFromParent()
       if (island.position.x !== -base.x || island.position.z !== -base.z) {
         island.position.set(-base.x, 0, -base.z)
         made!.shade.update()
@@ -419,6 +422,17 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       drive(areas, open)
       haul(life)
       st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z }, quiet })
+      // Those beside it, each at its own corner: the ground under all of them is the island's one.
+      for (const a of shown) {
+        const its = alive.get(a.area.id)
+        if (its === undefined || a.area.id === active) continue
+        const s = stageFor(a.area.id), at = areaSpec(a.area.id)
+        // One whose turn it is not stands as it was drawn last (createTurns); one not here yet is drawn whatever its turn.
+        const by = its.at ?? (s.root.parent === root ? null : { life, seconds })
+        if (by) s.draw(a, by.life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip: -1, held: null, occupied: false, crates, about: its.about, also: its.also, open, wall: by.seconds, looks: { x: view.x - at.x, z: view.z - at.z }, quiet: quietPens(a.area.site, view.half, []).map(boardHangs) })
+        if (s.root.parent !== root) root.add(s.root)
+        s.root.position.set(at.x - base.x, 0, at.z - base.z)
+      }
       place()
       if (seated) stage.useCamera(seated)
       stage.render()

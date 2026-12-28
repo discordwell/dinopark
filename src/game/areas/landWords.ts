@@ -32,6 +32,8 @@ export const LAND = {
   breeds: (n: number): string => `Needs ${n} squares to breed`,
   /** Once, as a kind of animal is shown in a second zone: the owner's thought (2026-12-27: "the game will tell you that visitors want variety"), the design's words. */
   variety: 'Visitors want variety.',
+  /** A guest on the way through an arch. */
+  onTo: (zone: string): string => `On to ${zone}.`,
   /** On a pen not yet put down: its kind is shown in so many of his other zones, and draws so much of a first. */
   seen: (zones: number, share: number): string => `Shown in ${zones === 1 ? 'another zone' : `${zones} other zones`}: draws ${Math.round(share * 100)}%`,
 } as const
