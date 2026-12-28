@@ -143,15 +143,15 @@ export const PAID_BY = (who: string, m: number): { readonly m: string; readonly 
 export const KIND_SEEN: Readonly<Record<Tag, string>> = {
   jurassic: 'three kinds from the Jurassic', cretaceous: 'three kinds from the Cretaceous', large: 'three big kinds', colossal: 'three giant kinds', hunter: 'three kinds of hunter', grazer: 'three kinds of plant-eater',
 }
-/** A wish in the few words of its card. */
+/** A wish in the few words of its card, for one who has never heard of it: it stands alone among the goals, so nothing in it points at what is not said there. `here` becomes the zone's name (WISH_SHORT_NOW). */
 export const WISH_SHORT: Readonly<Record<WishId, string>> = {
-  quietBeds: 'A resort out of earshot of the planes', roomView: 'A resort with two things to look at', threeStars: 'Animals here with three stars',
-  tower: 'A tower that sees three that go together', threeViews: 'One resort, things to look at', sixStars: 'Animals here with three stars', manySaddles: 'Riders the animals can carry', grandLoop: 'Things to see on the loop', station: 'Safety on the open range', greatRange: 'Squares of range at the jeep gate',
-  loop: 'A riding loop, squares long', saddles: 'Animals the grooms can reach', loopWater: 'The loop past water', loopClear: 'Sights on a loop nothing crosses', loopHunter: 'The loop past a hunter',
-  range: 'Squares of range at the jeep gate', prey: 'Plant-eaters on the jeep range', hunters: 'Raptors on it, and hunting open', breeding: 'Hunters and plant-eaters on a second range', lodgeBeds: 'A resort here, away from the guns',
+  quietBeds: 'A resort out of earshot of the planes', roomView: 'Things to look at from one resort', threeStars: 'Animals here with three stars',
+  tower: 'A tower that sees three that go together', threeViews: 'Things to look at from one resort', sixStars: 'Animals here with three stars', manySaddles: 'Riders the saddled animals can carry', grandLoop: 'Things to see along the riding loop', station: 'Safety rating here, with hunters on the range', greatRange: 'Squares in one jeep range',
+  loop: 'Squares along the riding loop', saddles: 'Animals the grooms can reach along the lanes', loopWater: 'A riding loop that goes past water', loopClear: 'A riding loop past four sights, no path or lane across it', loopHunter: 'A riding loop that goes past a hunter',
+  range: 'Squares in one jeep range', prey: 'Plant-eaters on the jeep range', hunters: 'Hunters on the jeep range, open for hunting', breeding: 'Hunters and plant-eaters on a second range', lodgeBeds: 'A resort here, away from the guns',
   raptorHeads: 'Raptors shot on the range', rexHead: 'A tyrannosaur shot on the jeep range',
-  lookout: 'A lookout that sees them fly', dive: 'Water under the net', flock: 'Pteranodons under the net', cliffBeds: 'A resort that looks out on them', greatNet: 'Squares under the net', allShows: 'Things guests see them do',
-  pair: 'Two of a kind that can see each other', calls: 'Kinds of young that see a grown one', teeth: 'Hunters and plant-eaters both laying', away: 'Raised here, standing in other areas', fullYard: 'Young in the yard at once', rexEgg: 'A tyrannosaur’s egg',
+  lookout: 'A lookout that sees the pteranodons fly', dive: 'Water under the pteranodons’ net', flock: 'Pteranodons under the net', cliffBeds: 'A resort that looks out on the pteranodons', greatNet: 'Squares under the net', allShows: 'Things guests see the pteranodons do',
+  pair: 'Two of a kind that can see each other', calls: 'Kinds whose young can see a grown one', teeth: 'A pair of hunters and a pair of plant-eaters, both laying', away: 'Raised here, living in other zones', fullYard: 'Young in the yard at once', rexEgg: 'A tyrannosaur’s egg',
 }
 
 /** The rule a wish hangs on, for whoever clicks its row; null where its row says all of it. The tower's is by what stands there, so that nobody hunts for one that cannot be (isle-4b: ten clicks, and none to be found). */
@@ -164,7 +164,8 @@ export const WISH_RULE = (wish: WishId, at: Where | null, toothed = false): stri
   const { tower: t } = at, three = KIND_SEEN[t.tag]
   return t.with ? `With ${t.with.name ?? `a ${animalName(t.with.species).toLowerCase()}`} there one platform sees ${three}: a tower fits.` : `From ${t.sees[0]}’s platform they see ${three}: its card has the tower.`
 }
-export const WISH_SHORT_NOW = (wish: WishId, at: Where): string => (at.on === 'tower' ? `A tower that sees ${KIND_SEEN[at.tower.tag]}` : WISH_SHORT[wish])
+/** `zone`: what the zone is called, for a page that does not stand in it. */
+export const WISH_SHORT_NOW = (wish: WishId, at: Where, zone: string): string => (at.on === 'tower' ? `A tower that sees ${KIND_SEEN[at.tower.tag]}` : WISH_SHORT[wish].replace(/\bhere\b/, `at ${inWords(zone)}`))
 /** The tools' shelves, as their tabs say. */
 export const SHELF_NAME: Readonly<Record<Shelf | 'garden' | 'rides', string>> = { animals: 'Animals', build: 'Build', range: 'Range', loop: 'Loop', net: 'Net', young: 'Young', garden: 'Garden', rides: 'Rides' }
 const TILE_NAME = (t: Tile): string => (t.startsWith('lot:') ? (ANIMAL_PLURAL[t.slice(4)] ?? t.slice(4)) : { resort: 'a resort', station: 'a guard station', fence: 'a new range', hunting: 'open it for hunting', loop: 'draw a loop', mast: 'a mast', lookout: 'a lookout', flyer: 'a pteranodon' }[t as Exclude<Tile, `lot:${string}`>])
