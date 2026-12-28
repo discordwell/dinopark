@@ -72,7 +72,7 @@ describe('a road of the night and the printed map', () => {
     })
     expect(corners).toBeGreaterThan(2000)
     expect(wrong.slice(0, 12)).toEqual([])
-    expect(left / (left + corners), 'share of the paper’s corners the ground has no room for').toBeLessThan(0.25)
+    expect(left / (left + corners), 'share of the paper’s corners the ground has no room for').toBeLessThan(0.3)
     expect(slight / corners, 'share of the corners that are less than forty degrees').toBeLessThan(0.02)
     expect(strays / corners, 'share of the way a corner lies from where the paper has it').toBeLessThan(0.17)
   })
@@ -103,12 +103,12 @@ describe('a road of the night and the printed map', () => {
     for (const { name, lies } of laid) for (const [i, line] of lies.lines.entries()) {
       const s = lies.fork === null ? 0 : offLine(line, lies.fork).along, metres = metresOf(line)
       long.push(metres)
-      expect(metres, name).toBeGreaterThan(440)
+      expect(metres, name).toBeGreaterThan(430)
       expect(metres, name).toBeLessThan(770)
       for (let m = 0; m < metres; m += 12) {
         const p = pointAlong(line, m).at
         for (let n = m + 170; n < metres; n += 12) expect(distance(p, pointAlong(line, n).at), `${name}: arm ${i} by itself`).toBeGreaterThan(50)
-        if (m > s + 110) lies.lines.forEach((o, k) => { if (k !== i) expect(offLine(o, p).d, `${name}: arms ${i} and ${k}`).toBeGreaterThan(26) })
+        if (m > s + 110) lies.lines.forEach((o, k) => { if (k !== i) expect(offLine(o, p).d, `${name}: arms ${i} and ${k}`).toBeGreaterThan(38) })
       }
     }
     // As long as they were by chance (555), so that a night takes no longer.

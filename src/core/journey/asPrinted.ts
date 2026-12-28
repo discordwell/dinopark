@@ -184,7 +184,7 @@ export function shapeOf(from: Goal, to: readonly Goal[], ways: readonly (readonl
   // With fewer only where that makes it another road.
   const most = Math.max(...partsOf(ways).map((p) => p.corners.length))
   for (const [i, corners] of A.corners.entries()) {
-    if (best !== null) break
+    if (best !== null && best.cost < A.poor) break
     if (i > 0 && corners >= most) continue
     for (const room of A.rooms) { best = (ways.length === 1 ? alone(ways[0]!, room, corners, best) : parting(ways, room, corners, best)) ?? best; if (best !== null && best.cost < A.good) break }
   }
