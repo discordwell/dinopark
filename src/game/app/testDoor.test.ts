@@ -6,13 +6,9 @@ import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
 import { nightAhead, stakeCorners } from '../../core/frontback/iceAge.ts'
 import { morningAfter } from '../../core/frontback/morning.ts'
 import { nightOf, nightReportOf } from '../../core/frontback/night.ts'
-import { islandNight } from '../../core/island/night.ts'
-import { newRisk } from '../../core/park/newPark.ts'
 import { DAY_TICKS } from '../../core/running/clock.ts'
 import { actNow } from '../../core/running/rounds.ts'
 import { replay, runs, startRun, tickRun } from '../../core/running/step.ts'
-import { cutAt } from '../../core/testing/cut.ts'
-import { REFERENCE_ISLAND_NAMES, referenceIsland } from '../../core/testing/islands.ts'
 import { REFERENCE_PARK_NAMES, referencePark } from '../../core/testing/referenceParks.ts'
 import { lostLines } from '../../core/view/fbView.ts'
 import { IDLE_UI, viewOf } from '../../core/view/screen.ts'
@@ -27,12 +23,8 @@ const morningOf = (name: string) => {
 }
 
 describe('the test door', () => {
-  // Round twenty (07: "the test door gains an island at the cut"): each reference island's night, from the cut and at
-  // the door; nothing of it on the plain address (plainAddress.test.ts).
   // Whatever else the address says, it is the one night (R260 to R267): its land, its keeper rooms, its hunters' rounds and its face.
   it.each([
-    ...REFERENCE_ISLAND_NAMES.map((name) => `islandcut=${name}&attack=door`),
-    'islandcut=thin&attack=1',
     'park=compact&attack=door', 'park=sprawling&attack=1', 'park=exposed&attack=door&way=map&night=one', 'park=compact&attack=door&fight=wound&way=arrow',
   ])('opens the one night at %s', async (address) => {
     const at = door(address), night = (await at.night)!
@@ -40,8 +32,7 @@ describe('the test door', () => {
     expect([level.heights, level.land !== undefined, level.rooms !== undefined, level.prowl !== undefined]).toEqual([true, true, true, true])
     expect([breach.hands, level.paper, level.loose].every((x) => x !== undefined)).toBe(true)
     expect(breach.opening?.beat === 'map').toBe(address.includes('attack=door'))
-    // An island's night has no morning.
-    expect(at.cutFrom === undefined).toBe(address.startsWith('islandcut'))
+    expect(at.cutFrom).toBeDefined()
     expect(at.morning).toBeUndefined()
   }, 120_000)
 
@@ -94,9 +85,9 @@ describe('the test door', () => {
   it('puts no words on the game\'s screen at any address the test page links, its keys pressed', async () => {
     const page = readFileSync(join(import.meta.dirname, '..', '..', '..', 'public', 'test', 'index.html'), 'utf8')
     const queries = [...new Set([...page.matchAll(/href="\.\.\/\?([^"]+)"/g)].map((m) => m[1]!.replaceAll('&amp;', '&')))]
-    const doors = queries.filter((q) => /^(park|islandcut)=/.test(q))
-    // Each park from the cut, at the door, on the clock and on its morning; each island from the cut and at the door.
-    expect(doors.length).toBeGreaterThanOrEqual(18)
+    const doors = queries.filter((q) => /^park=/.test(q))
+    // Each park from the cut, at the door, on the clock and on its morning.
+    expect(doors.length).toBeGreaterThanOrEqual(12)
     const keys: ((e: unknown) => void)[] = []
     const touched: string[] = []
     const g = globalThis as Record<string, unknown>
@@ -124,7 +115,7 @@ describe('the test door', () => {
     expect(pressed).toEqual(doors.flatMap(() => ['B true', 'N']))
   }, 600_000)
 
-  it('has the test page say what each reference park\'s and island\'s night adds, as the night adds it', () => {
+  it('has the test page say what each reference park\'s night adds, as the night adds it', () => {
     const page = readFileSync(join(import.meta.dirname, '..', '..', '..', 'public', 'test', 'index.html'), 'utf8')
     const onPage = Object.fromEntries([...page.matchAll(/data-supplied="(\w+)">([^<]+)</g)].map((m) => [m[1]!, m[2]!]))
     const said = (supplied: readonly { what: string }[]): string => {
@@ -135,10 +126,6 @@ describe('the test door', () => {
     for (const name of REFERENCE_PARK_NAMES) {
       const found = referencePark(name)
       expect(onPage[name], name).toBe(said(nightOf(found.park, found.seed as Seed).supplied))
-    }
-    for (const name of REFERENCE_ISLAND_NAMES) {
-      const game = referenceIsland(name)
-      expect(onPage[name], name).toBe(said(cutAt({ version: 1, act: 'build', seed: game.seed as Seed, park: islandNight(game.island).state, risk: newRisk(), round: 'seriesA' }).supplied))
     }
   })
 

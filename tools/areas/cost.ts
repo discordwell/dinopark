@@ -66,7 +66,9 @@ try {
   await cdp.send('Profiler.setSamplingInterval', { interval: 200 })
   for (const v of views) {
     const [name, half, at] = v.split(':') as [string, string?, string?]
-    const a = AREAS.find((x) => x.id === name), [px, pz] = at ? at.split(',').map(Number) as [number, number] : [360, 240]
+    // A number is his nth zone, the landing 0: on an island of squares its id says where it lies.
+    const nth = /^\d+$/.test(name) ? await page.evaluate((n) => { const g = (window as unknown as Page).__areas, i = g.isle().areas[n]; if (!i) return null; g.enter(i.id); for (let k = 0; k < 14; k++) g.step(0.1); const v = g.view(); return { id: i.id, x: v.x - 360, z: v.z - 240 } }, Number(name)) : null
+    const a = nth ?? AREAS.find((x) => x.id === name), [px, pz] = at ? at.split(',').map(Number) as [number, number] : [360, 240]
     const seen = await page.evaluate(({ a, half, px, pz }) => {
       const g = (window as unknown as Page).__areas
       if (a) { g.enter(a.id); g.look({ x: a.x + px, z: a.z + pz, half: half ?? 300 }) } else g.look({ x: 1450, z: 900, half: half ?? 1050 })
@@ -77,14 +79,15 @@ try {
     for (const p of [...seen.parts].sort((x, y) => y.triangles - x.triangles)) console.log(`- ${p.part}: ${p.calls} calls, ${p.triangles.toLocaleString('en')} triangles${p.of.length > 1 ? ` (${p.of.map(([n, t]) => `${n} ${Math.round(t / 1000)}k`).join(', ')})` : ''}`)
     const FRAMES = 90
     await cdp.send('Profiler.start')
-    const ms = await page.evaluate((n) => { const w = window as unknown as Page; w.__blind = true; const t = performance.now(); for (let i = 0; i < n && !w.__areas.control(); i++) w.__areas.step(1 / 60); w.__blind = false; return (performance.now() - t) / n }, FRAMES)
+    const each = await page.evaluate((n) => { const w = window as unknown as Page, all: number[] = []; w.__blind = true; for (let i = 0; i < n && !w.__areas.control(); i++) { const t = performance.now(); w.__areas.step(1 / 60); all.push(performance.now() - t) } w.__blind = false; return all }, FRAMES)
+    const ms = each.reduce((n, x) => n + x, 0) / each.length, slow = [...each].sort((x, y) => y - x)
     const { profile } = await cdp.send('Profiler.stop')
     const nodes = new Map(profile.nodes.map((n) => [n.id, n]))
     // What has no file of its own is the browser's: on a software renderer, waiting for its drawing.
     const own = profile.samples!.reduce((n, id, i) => n + (nodes.get(id)!.callFrame.url ? profile.timeDeltas![i]! : 0), 0)
     const total = profile.timeDeltas!.reduce((n, d) => n + d, 0), self = new Map<string, number>()
     profile.samples!.forEach((id, i) => { const { callFrame: c } = nodes.get(id)!, key = `${c.functionName || '(a function with no name)'} ${c.url.split('/').pop()}:${c.lineNumber + 1}`; self.set(key, (self.get(key) ?? 0) + profile.timeDeltas![i]!) })
-    console.log(`the page's own work: ${((own / total) * ms).toFixed(1)} ms a frame (and ${(ms * (1 - own / total)).toFixed(1)} ms in the browser and its software renderer); the most in`)
+    console.log(`the page's own work: ${((own / total) * ms).toFixed(1)} ms a frame (and ${(ms * (1 - own / total)).toFixed(1)} ms in the browser and its software renderer); one frame in twenty over ${slow[Math.floor(slow.length / 20)]!.toFixed(1)} ms, the longest ${slow[0]!.toFixed(1)}; the most in`)
     for (const [f, d] of [...self].filter(([f]) => !/ :0$/.test(f)).sort((x, y) => y[1] - x[1]).slice(0, 10)) console.log(`  ${((d / total) * ms).toFixed(2)} ms ${f}`)
   }
 } finally {

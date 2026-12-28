@@ -96,7 +96,7 @@ export function createCamps(sizeAt: (half: number) => number): Camps {
   let time = 0, before = 0, high = Infinity, size = 1, shown: readonly CampOut[] = [], empty = false, talk: { readonly key: string; readonly text: string | null; for: number } | null = null
   const [cos, sin] = [Math.cos(TO_VIEW), Math.sin(TO_VIEW)]
   type At = { readonly x: number; readonly z: number }
-  const placed = (c: CampOut, s: Spot & Pick<Person, 'bench'>): At => (s.bench !== undefined ? seatOn(c.by, s.bench) : { x: c.at.x + (s.x * cos + s.z * sin) * size, z: c.at.z + (s.z * cos - s.x * sin) * size })
+  const placed = (c: CampOut, s: Spot & Pick<Person, 'bench'>): At => (s.bench !== undefined ? seatOn(c.bench ?? c.at, s.bench) : { x: c.at.x + (s.x * cos + s.z * sin) * size, z: c.at.z + (s.z * cos - s.x * sin) * size })
   const entity = (key: string, asset: AssetName, at: At, s: Spot, variant: number, clip: ClipName | null, clipTime: number): EntityView =>
     ({ key, asset, variant, at: { x: at.x, y: 0.12 + (s.up ?? 0) * size, z: at.z }, facing: TO_VIEW + (s.turn ?? 0), clip, clipTime, scale: size, length: null, tint: 'none' })
   /** Since when a camp has its bench, on this clock: those who dance or paint sit down as it is set, and dance first where it stood there before they came. */

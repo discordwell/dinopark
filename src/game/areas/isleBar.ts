@@ -4,11 +4,12 @@
  */
 import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
 import { buildIcon } from '../../assets/looks/brochure/island/icons.ts'
-import { AREAS, TOWN, kindOf, type HeartId } from '../../core/data/areas.ts'
+import { TOWN, kindOf } from '../../core/data/areas.ts'
 import type { ResortOffer } from '../../core/areas/hostOffer.ts'
+import { nextLandM } from '../../core/areas/landActs.ts'
 import { fetchM } from '../../core/areas/lost.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
-import { areaPriceM, letterNow, type Isle } from '../../core/areas/state.ts'
+import { areaOf, letterNow, type Isle } from '../../core/areas/state.ts'
 import type { OfferView } from '../../core/view/runView.ts'
 import { PAYS } from '../../core/view/runWords.ts'
 import type { Letter } from '../bar/inbox.ts'
@@ -22,6 +23,7 @@ import { SURE } from '../running/twice.ts'
 import { GUESTS_AT_ONCE, HEAD, LETTER_FROM, SHELF_NAME, WISH_SHORT_NOW, askerOf } from './areasWords.ts'
 import { HERO, tabsOf, type Ask, type Tab } from './areasUi.ts'
 import { SAY_HOST } from './hostUi.ts'
+import { LAND } from './landWords.ts'
 import { senderOf } from './isleView.ts'
 import { LOST_SAYS } from './lostUi.ts'
 import type { PartyRow } from './partyView.ts'
@@ -38,7 +40,7 @@ export function isleLetters(isle: Isle, offers: readonly (readonly [key: string,
     })
   }
   if (party) out.push({ key: 'party', from: party.from, says: party.text, pays: `+${money(party.paysM)}`, ...(party.species ? { picture: animalHead(party.species) } : {}), ...(party.missing || party.gives ? { whole: `<p>${esc([party.gives, party.missing].filter(Boolean).join(' '))}</p>` } : {}), goes: true })
-  if (resort) out.push({ key: `resort:${resort.area}`, from: HEAD.landing, says: `${SAY_HOST.wanting(resort.beds)}. ${SAY_HOST.one(resort.area, resort.planes)}: ${money(resort.priceM)}.`, picture: buildIcon('resort'), answers: [{ what: 'show', says: 'Go there' }, { what: 'leave', says: SAY_HOST.leave }] })
+  if (resort) out.push({ key: `resort:${resort.area}`, from: HEAD.landing, says: `${SAY_HOST.wanting(resort.beds)}. ${SAY_HOST.one(areaOf(isle, resort.area)!, resort.planes)}: ${money(resort.priceM)}.`, picture: buildIcon('resort'), answers: [{ what: 'show', says: 'Go there' }, { what: 'leave', says: SAY_HOST.leave }] })
   for (const l of isle.lost ?? []) {
     const m = fetchM(l.animal.species)
     out.push({
@@ -52,16 +54,13 @@ export function isleLetters(isle: Isle, offers: readonly (readonly [key: string,
 
 /** Whose tab of the area's list lies under which sign. */
 const UNDER: Readonly<Record<Exclude<Sign, 'land' | 'evenings'>, readonly Tab[]>> = { animals: ['animals', 'range', 'young'], houses: ['build', 'net'], rides: ['rides', 'loop'], garden: ['garden'] }
-/** What is under a sign, over the area in view; `looking`: the land for sale the view is down in. */
-export function islePages(sign: Sign, isle: Isle, area: AreaReading | undefined, looking: string | null, ownDay: { readonly can: boolean; readonly title: string } | null): readonly TrayPage[] {
+/** What is under a sign, over the area in view. */
+export function islePages(sign: Sign, isle: Isle, area: AreaReading | undefined, ownDay: { readonly can: boolean; readonly title: string } | null): readonly TrayPage[] {
   if (sign === 'evenings') return ownDay?.can ? [{ id: 'evenings', name: 'Evenings', tiles: [{ id: 'ownDay', name: ownDay.title, price: '', icon: look().signs.evenings }] }] : []
   if (sign === 'land') {
-    const tiles = [
-      ...AREAS.flatMap((a) => {
-        const priceM = areaPriceM(isle, a.id)
-        // The first press goes there; there it is bought, and the money is asked for once.
-        return priceM === null ? [] : [{ id: a.id, name: a.name, price: money(priceM), icon: HERO[kindOf(a.id as HeartId)], ...(priceM > isle.cashM ? { no: unpaid(priceM) } : {}), ...(looking === a.id ? { sure: SURE(money(priceM)) } : {}) }]
-      }),
+    const from = nextLandM(isle), tiles = [
+      // The grid over the island is where land is seen, priced and bought (landTool.ts): never refused, for looking costs nothing.
+      ...(from === null ? [] : [{ id: 'squares', name: LAND.squaresTile, price: LAND.from(money(from)), icon: look().signs.land }]),
       ...(isle.town ? [] : [{ id: 'town', name: 'The town', price: money(TOWN.priceM), icon: look().signs.land, sure: SURE(money(TOWN.priceM)), ...(TOWN.priceM > isle.cashM ? { no: unpaid(TOWN.priceM) } : {}) }]),
     ]
     return tiles.length ? [{ id: 'land', name: 'Land', tiles }] : []

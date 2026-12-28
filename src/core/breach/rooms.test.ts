@@ -15,11 +15,8 @@ import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
-import { islandNight } from '../island/night.ts'
-import { newRisk } from '../park/newPark.ts'
 import { eventsOf, fromCheckpoint, hold, press, shoot, tick, using, waitUntil, walkTo, type Played } from '../scripted/roomBot.ts'
-import { atTheDoor, cutAt } from '../testing/cut.ts'
-import { REFERENCE_ISLAND_NAMES, referenceIsland } from '../testing/islands.ts'
+import { atTheDoor } from '../testing/cut.ts'
 import { REFERENCE_PARK_NAMES, referencePark, type ReferenceParkName } from '../testing/referenceParks.ts'
 import { roundLater } from './animals/prowl.ts'
 import { HUNTER, isReached, PERSON, reached } from '../ground/ways.ts'
@@ -85,13 +82,9 @@ describe('the switch off', () => {
   })
 })
 
-describe('the zones (R234), on every test park and island', () => {
+describe('the zones (R234), on every test park', () => {
   const nights: [string, BreachAct][] = [
     ...REFERENCE_PARK_NAMES.flatMap((n): [string, BreachAct][] => [[n, n === 'compact' ? compact : roomed(today(n))], [`${n} 2`, roomed(today(n, 2))]]),
-    ...REFERENCE_ISLAND_NAMES.map((n): [string, BreachAct] => {
-      const game = referenceIsland(n)
-      return [n, roomed(atTheDoor(cutAt({ version: 1, act: 'build', seed: game.seed as Seed, park: islandNight(game.island).state, risk: newRisk(), round: 'seriesA' }).act))]
-    }),
   ]
   it('as many as the pens make, each with at least two ways in that differ, and one all-clear a zone in place of the sensors', () => {
     expect([1, 2, 3, 4, 5, 6, 7, 9, 12, 13, 15, 20].map(zonesFor)).toEqual([1, 1, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5])

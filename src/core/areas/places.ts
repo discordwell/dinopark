@@ -6,7 +6,7 @@
  * else moved, a yard built, somebody crated up. What it proposes has been done whole on a copy, its ways with it, and the thing
  * in hand stood after it. It works in small steps, so that a screen can look while it draws.
  */
-import { HATCHERY, MOVE_IN, OURS, type HeartId } from '../data/areas.ts'
+import { HATCHERY, MOVE_IN, type HeartId } from '../data/areas.ts'
 import { BUILDING_SIDE, FB_SPECIES, MOVE, STARS } from '../data/frontBack.ts'
 import { WILD } from '../data/control.ts'
 import { cachedField, lifted } from '../frontback/actions.ts'
@@ -20,8 +20,8 @@ import { waysAt, type IsleWay } from './facing.ts'
 import { fitCorners, partSide, type Part } from './fits.ts'
 import { loudCells, readIsle, viewCells } from './reading.ts'
 import { screens, sees } from './sight.ts'
-import { LENT_M, dropGround, fromDraft, lent, newArea, siteDraft } from './site.ts'
-import { areaOf, areaPriceM, withArea, inOrder, type Area, type Isle } from './state.ts'
+import { LENT_M, dropGround, fromDraft, lent, siteDraft } from './site.ts'
+import { areaOf, withArea, inOrder, type Area, type Isle } from './state.ts'
 
 /** What is in hand: the ground it wants, the id of what is moved (-1: it is new here), and the click that stands it. `kind`: which house it is. */
 export interface InHand {
@@ -245,10 +245,10 @@ export function* findPlace(poor: Isle, id: HeartId, hand: InHand): Generator<voi
   // A yard, a station or a thing that is only moved is of this area; an animal or a resort may stand in another.
   if (makes || hand.kind || hand.ignore >= 0) return { best, makes: makes ?? (yield* makesRoom(isle, id, hand, true)), elsewhere: null }
   // A place of its own somewhere else comes before anybody's here (R397: "whose place?").
-  for (const ours of [true, false]) for (const other of ours ? inOrder(isle).map((a) => a.id) : OURS.filter((o) => areaPriceM(isle, o) !== null)) {
+  for (const { id: other } of inOrder(isle)) {
     if (other === id) continue
-    const place = yield* bestOf(ours ? isle : { ...isle, areas: [...isle.areas, newArea(isle.seed, other, isle.day)] }, other, hand, LOOKS.then)
-    if (does(hand, place)) return { best, makes: null, elsewhere: { area: other, ours, place } }
+    const place = yield* bestOf(isle, other, hand, LOOKS.then)
+    if (does(hand, place)) return { best, makes: null, elsewhere: { area: other, ours: true, place } }
   }
   return { best, makes: yield* makesRoom(isle, id, hand, true), elsewhere: null }
 }

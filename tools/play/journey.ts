@@ -6,7 +6,8 @@
 //
 //   node tools/play/journey.ts [--seeds=1-10] [--days=8,14,24] [--policy=sneak|driver] [--minutes=90] [--jobs=4] [--json] [--trace] [--keep=DIR]
 //   --keep=DIR   the islands are kept there, for the next run of them
-//   --many       islands with a second stables and three zoos (src/core/testing/manyOfAKind.ts)
+//   --player=squares|zoos|breeder|sensible   who built the island: `sensible` takes whole areas at their old places
+//   --many       islands with two stables and three zoos (src/core/testing/manyOfAKind.ts)
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
@@ -15,6 +16,7 @@ import type { FirstPersonInput } from '../../src/contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../src/contract/game.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
+import type { IslePlayer } from '../../src/core/areas/players.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
@@ -69,10 +71,10 @@ function things(l: BreachLevel): readonly Vec2[] {
     ...(road === undefined ? [] : [...road.jeeps.map((j) => j.at), ...road.blocks.map((b) => b.at), ...(road.fork === null ? [] : [road.fork])])]
 }
 
-export function isleOf(seed: number, days: number, keep: string | undefined): Isle {
-  const file = keep === undefined ? null : `${keep}/isle-${seed}-${days}.bin`
+export function isleOf(seed: number, days: number, keep: string | undefined, player: IslePlayer = 'squares'): Isle {
+  const file = keep === undefined ? null : `${keep}/isle-${player}-${seed}-${days}.bin`
   if (file !== null && existsSync(file)) return deserialize(readFileSync(file)) as Isle
-  const { isle } = playIsle(seed, landingZoo(seed), 'sensible', days, { desk: 'good' })
+  const { isle } = playIsle(seed, landingZoo(seed), player, days, { desk: 'good' })
   if (file !== null) { mkdirSync(keep!, { recursive: true }); writeFileSync(file, serialize(isle)) }
   return isle
 }
@@ -126,7 +128,7 @@ export function playJourney(isle: Isle, seed: number, days: number, policy: stri
     leg.quiet = told || b.actors.some((a) => a.mode !== 'dead' && distance(a.at, b.player.at) < NEAR) || b.player.underground !== null ? 0 : leg.quiet + 1
     leg.longest = Math.max(leg.longest, leg.quiet)
     if (leg.headed < 0 && ticks % 15 === 0 && headedFor(act) !== null) leg.headed = leg.ticks
-    if (leg.ticks % (120 * TICK_HZ) === 0) say(`   ${leg.ticks / TICK_HZ} s at ${b.player.at.x.toFixed(0)},${b.player.at.z.toFixed(0)} ${b.player.underground === null ? '' : 'below'} ${b.phase}`)
+    if (leg.ticks % (120 * TICK_HZ) === 0) say(`   ${leg.ticks / TICK_HZ} s at ${b.player.at.x.toFixed(0)},${b.player.at.z.toFixed(0)} ${b.player.underground === null ? '' : 'below'} ${b.phase}${leg.ticks / TICK_HZ < 600 ? '' : `, bound ${JSON.stringify({ ...mind.sneak.bot, path: undefined, route: undefined }).slice(0, 400)}, since ${mind.sneak.stoodSince}, near: ${b.actors.filter((a) => a.mode !== 'dead' && distance(a.at, b.player.at) < 60).map((a) => `${a.kind} ${a.mode} ${a.prowl?.does ?? ''} at ${a.at.x.toFixed(0)},${a.at.z.toFixed(0)}`).join('; ')}`}`)
     if (!legOver(act)) continue
     done()
     t0 = Date.now()
@@ -157,10 +159,10 @@ const seedsOf = (text: string): number[] => text.split(',').flatMap((s) => { con
 
 if (process.argv[1]?.endsWith('journey.ts') === true) {
   const flags = new Map(process.argv.slice(2).map((a) => { const [k, v] = a.replace(/^--/, '').split('='); return [k!, v ?? ''] }))
-  const policy = flags.get('policy') ?? 'sneak', most = Number(flags.get('minutes') ?? 90), keep = flags.get('keep')
+  const policy = flags.get('policy') ?? 'sneak', most = Number(flags.get('minutes') ?? 90), keep = flags.get('keep'), player = (flags.get('player') ?? 'squares') as IslePlayer
   const nights = (flags.get('days') ?? '24').split(',').flatMap((d) => seedsOf(flags.get('seeds') ?? '1-4').map((seed) => ({ seed, days: Number(d) })))
   const say = flags.has('trace') ? (t: string): void => console.error(t) : undefined
-  if (flags.has('one')) for (const n of nights) process.stdout.write(`${JSON.stringify(playJourney(flags.has('many') ? manyOfAKind(n.seed, n.days) : isleOf(n.seed, n.days, keep), n.seed, n.days, policy, most, say))}\n`)
+  if (flags.has('one')) for (const n of nights) process.stdout.write(`${JSON.stringify(playJourney(flags.has('many') ? manyOfAKind(n.seed, n.days) : isleOf(n.seed, n.days, keep, player), n.seed, n.days, policy, most, say))}\n`)
   else {
     const rows: (JourneyRow | null)[] = []
     let next = 0
@@ -168,7 +170,7 @@ if (process.argv[1]?.endsWith('journey.ts') === true) {
       while (next < nights.length) {
         const k = next++, n = nights[k]!
         rows[k] = await new Promise<JourneyRow | null>((end) => {
-          const child = spawn(process.execPath, [...process.execArgv, process.argv[1]!, '--one', `--seeds=${n.seed}`, `--days=${n.days}`, `--policy=${policy}`, `--minutes=${most}`, ...(keep === undefined ? [] : [`--keep=${keep}`]), ...(say === undefined ? [] : ['--trace']), ...(flags.has('many') ? ['--many'] : [])], { stdio: ['ignore', 'pipe', 'inherit'] })
+          const child = spawn(process.execPath, [...process.execArgv, process.argv[1]!, '--one', `--seeds=${n.seed}`, `--days=${n.days}`, `--policy=${policy}`, `--minutes=${most}`, `--player=${player}`, ...(keep === undefined ? [] : [`--keep=${keep}`]), ...(say === undefined ? [] : ['--trace']), ...(flags.has('many') ? ['--many'] : [])], { stdio: ['ignore', 'pipe', 'inherit'] })
           let text = ''
           child.stdout.on('data', (d: Buffer) => (text += d.toString()))
           child.on('close', (code, signal) => { if (code !== 0) console.error(`${n.seed} ${n.days}: its process ended with ${signal ?? code}; this night is not in the table`); end(text.trim() === '' ? null : (JSON.parse(text) as JourneyRow)) })

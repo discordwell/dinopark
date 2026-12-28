@@ -76,10 +76,12 @@ export interface PaperPlace {
 
 /** The second sheet (R342): the island as it is printed on the back of the first. Metres of the island. */
 export interface IslePaper {
-  readonly areas: readonly { readonly id: string; /** What it is (data/areas.ts Kind), or the lake. */ readonly kind: string; readonly name: string; /** Its north-west corner. */ readonly at: Vec2; readonly land: 'shore' | 'meadow' | 'plain' | 'cliff' | 'high' | 'forest'; /** It is his. */ readonly own: boolean; /** A keepers' hall of the night's is in it. */ readonly hall: boolean; /** R414: and the way down to it is the area's own, no pen's hatch. */ readonly way?: WayIn }[]
+  readonly areas: readonly { readonly id: string; /** What it is (data/areas.ts Kind), or the lake. */ readonly kind: string; readonly name: string; /** Its north-west corner. */ readonly at: Vec2; readonly land: 'shore' | 'meadow' | 'plain' | 'cliff' | 'high' | 'forest'; /** It is his. */ readonly own: boolean; /** A keepers' hall of the night's is in it. */ readonly hall: boolean; /** R414: and the way down to it is the area's own, no pen's hatch. */ readonly way?: WayIn; /** R449: the north-west corner of each of its squares, and where its road comes in. Absent: the whole of its block. */ readonly on?: { readonly squares: readonly Vec2[]; readonly halt: Vec2 } }[]
   /** Every area's size. */
   readonly size: Vec2
   readonly roads: readonly (readonly Vec2[])[]
+  /** Where two of his touch and no road is printed: the way his pen goes from the one to the other. */
+  readonly between: readonly (readonly Vec2[])[]
   readonly town: Vec2
   /** Every area of his as he left it, for the picture. Absent: only the plan is known (the tests of the pen). */
   readonly asLeft?: readonly AreaDay[]

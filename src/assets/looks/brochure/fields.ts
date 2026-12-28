@@ -54,8 +54,8 @@ export function groundFields(width: number, depth: number, entities: readonly En
     d = 24 * depth
   const data = marks.slice()
   const priority = new Uint8Array(n * n)
-  for (let j = 0; j <= 2 * (depth + apron); j++)
-    for (let i = 0; i <= 2 * (width + apron); i++) {
+  for (let j = 0; j <= Math.min(n - 1, 2 * (depth + apron)); j++)
+    for (let i = 0; i <= Math.min(n - 1, 2 * (width + apron)); i++) {
       const x = i - apron,
         z = j - apron
       const bank = Math.min(x, z, width * 2 - x, depth * 2 - z)
@@ -85,12 +85,52 @@ export function groundFields(width: number, depth: number, entities: readonly En
   return { data, width: n, height: n, w, d }
 }
 
+/** What a cell of the island is: its square's own ground, and what lies on it. */
+export type IsleCell = 'shore' | 'meadow' | 'plain' | 'high' | 'forest'
+/**
+ * The same for the whole island in one sheet (R449): `wide` by `deep` cells of 24 m, each with the ground of its square and what lies on it, so that wild land and every zone are printed
+ * on one ground. A plain is dry grass; rock and wood have the darker one, with the green showing through on the rock; the shore has the shell of the beach. 120 by 80 cells fill the sheet.
+ */
+export function isleFields(wide: number, deep: number, groundAt: (x: number, y: number) => IsleCell | null, lies: (x: number, y: number) => 'open' | 'forest' | 'water' | 'ridge') {
+  const plain = groundFields(wide, deep, []), { data } = plain
+  const at = (i: number, j: number): number => (i + apron + n * (j + apron)) * 4 + 3
+  const inside = (i: number, j: number): boolean => i + apron >= 0 && i + apron < n && j + apron >= 0 && j + apron < n
+  for (let j = 0; j <= 2 * deep; j++) for (let i = 0; i <= 2 * wide; i++) {
+    if (!inside(i, j)) continue
+    // The edge between two squares' grounds wanders as a field's does.
+    const x = Math.floor(i / 2 + 1.1 * Math.sin(0.31 * i + 0.47 * j)), y = Math.floor(j / 2 + 1.1 * Math.cos(0.43 * i - 0.29 * j))
+    const g = groundAt(Math.max(0, Math.min(wide - 1, x)), Math.max(0, Math.min(deep - 1, y))), k = at(i, j), was = data[k]!
+    data[k] = g === null || was === soil.shell ? soil.shell
+      : g === 'plain' ? (was === soil.meadow ? soil.ochre : was === soil.seed ? soil.scrub : soil.ochre)
+      : g === 'high' ? (was === soil.meadow ? soil.scrub : was === soil.seed ? soil.meadow : was)
+      : g === 'forest' ? (was === soil.seed ? soil.meadow : soil.scrub)
+      : g === 'shore' ? (was === soil.scrub ? soil.shell : was) : was
+  }
+  const rank = { open: 0, ridge: 1, water: 2, forest: 3 } as const, over = new Uint8Array(n * n)
+  for (let y = 0; y < deep; y++) for (let x = 0; x < wide; x++) {
+    const what = lies(x, y), r = rank[what]
+    if (r === 0 || groundAt(x, y) === null) continue
+    const i = 2 * x + 1, j = 2 * y + 1
+    for (let u = -3; u <= 3; u++) for (let v = -3; v <= 3; v++) {
+      if (!inside(i + u, j + v)) continue
+      const k = at(i + u, j + v), reach = r === 3 ? 2.47 : r === 2 ? 1.72 : 1.82, edge = 0.34 * Math.sin(0.76 * (i + u + apron) + 1.29 * (j + v + apron))
+      if (over[(k - 3) / 4]! >= r || u * u + v * v > (reach + edge) ** 2) continue
+      over[(k - 3) / 4] = r
+      data[k] = r === 3 ? soil.scrub : r === 2 ? soil.shell : soil.ochre
+    }
+  }
+  return plain
+}
+
 // Compare the four corners by coverage, gathering equal colours together.
 // A straight edge spans like neighbours, an isolated corner gets a bevel.
 // Sharp cuts and a narrow sunlit hem survive down to the map. No filtering
 // of categorical indices, including when this is the held print.
 export const fieldsGLSL = `
   uniform vec2 site;
+  #ifndef NIGHT
+    uniform vec2 origin;
+  #endif
   float plot(ivec2 p) {
     #ifdef NIGHT
       p=clamp(p,ivec2(0),ivec2(127));
@@ -100,6 +140,9 @@ export const fieldsGLSL = `
     return floor(texelFetch(lawn,p,0).a*255.+.5);
   }
   vec3 ground(vec2 p) {
+    #ifndef NIGHT
+      p+=origin;
+    #endif
     // Shallow bends break long straight boundaries, retaining the same
     // cut and the same unfaded colour on either side at every distance.
     vec2 q=(p+1.58*sin(p.yx*.21+.065*p.xy)+.73*sin(p.xy*.38-.29*p.yx))/12.;

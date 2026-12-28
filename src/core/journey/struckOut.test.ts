@@ -9,14 +9,20 @@ import { pickUpMap } from '../breach/map.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
+import type { HeartId } from '../data/areas.ts'
+import { zonesOn } from '../areas/state.ts'
+import { MANY_ISLES } from '../testing/manyOfAKind.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { mapNightViewOf } from '../view/wayView.ts'
 import { through } from './gates.ts'
 import { roadNight } from './road.ts'
+import { roadLies } from './roadLies.ts'
 
-const spec: RoadSpec = { seed: 113, from: 'hatchery', to: ['stables'], late: 1, bad: [1], hunters: ['velociraptor'], wild: 'triceratops', strays: [] }
-const laid = roadNight(spec, oneNight('compact')), stubs = laid.level.road!.stubs!
-const night: BreachAct = { ...laid, journey: { areas: ['landing', 'hatchery', 'stables'], owns: ['landing', 'hatchery', 'stables'], seen: ['landing', 'hatchery'], done: ['landing', 'hatchery'], past: [], before: 0 as Tick, leg: { kind: 'road', road: spec } } satisfies Journey }
+const zones = zonesOn(MANY_ISLES[0]!), ids = zones.map((z) => z.id)
+/** From one of his zones to another by two junctions whose other roads he cannot take. */
+const spec = ids.slice(1).flatMap((from) => ids.slice(1).filter((to) => to !== from).map((to): RoadSpec => ({ seed: 113, zones, from, to: [to], late: 1, bad: [1], hunters: ['velociraptor'], wild: 'triceratops', strays: [] }))).find((s) => roadLies(s).stubs.length === 2)!
+const laid = roadNight(spec, oneNight('compact')), stubs = laid.level.road!.stubs!, been: Journey['done'] = ['landing', spec.from]
+const night: BreachAct = { ...laid, journey: { areas: [...been, spec.to[0] as HeartId], owns: ids, zones, seen: been, done: been, past: [], before: 0 as Tick, leg: { kind: 'road', road: spec } } satisfies Journey }
 /** He on the road so far before a road that is shut leaves it, looking at `to`, with nobody about. */
 function stands(act: BreachAct, at: Vec2, to: Vec2): BreachAct {
   const b = act.breach
@@ -56,7 +62,7 @@ it('is struck out on the island’s sheet once he has it before his eyes, heard 
 it('stays struck out for the rest of the night, whatever road he is on', () => {
   const one = run(stands(night, on(0, 0), on(0, 20)), 2).act, both = run(stands(one, on(1, 0), on(1, 20)), 2).act
   expect(isle(both).shutRoads).toEqual(stubs.map((s) => s.printed))
-  const gone = through(both, both.breach, 'stables', [])
+  const gone = through(both, both.breach, spec.to[0]!, [])
   expect(gone.journey!.shutRoads).toEqual(stubs.map((s) => s.printed))
   // Come by again on another road, it is one mark and not two.
   expect(isle({ ...both, journey: gone.journey! }).shutRoads).toHaveLength(2)
