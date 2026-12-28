@@ -26,7 +26,7 @@ export interface HudView {
   readonly outM: number
   readonly threat: number | null
   /** The sign to walk in his park (R444), and what is said while he looks for the place; null: there is none, and not a word of it. */
-  readonly walk?: { readonly sign: string; readonly where: string | null } | null
+  readonly walk?: { readonly sign: string; readonly where: string | null; /** When he goes, to choose from while he looks. */ readonly hours?: readonly { readonly id: string; readonly name: string; readonly on: boolean }[] } | null
   readonly day: number
   /** -1 paused, else the speed's place. */
   readonly speed: number
@@ -53,6 +53,8 @@ export interface HudHandlers {
   /** The shield clicked: which animal it means. */
   threat(): void
   walk?(): void
+  /** One of `HudView.walk.hours`. */
+  hours?(id: string): void
   /** The closing year's letter: what goes with him. */
   letter(): void
   lobby(): void

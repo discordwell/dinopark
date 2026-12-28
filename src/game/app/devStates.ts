@@ -52,6 +52,11 @@ async function saved(file: string): Promise<GameState> {
 export async function openDevState(stage: Stage, params: URLSearchParams, headless: boolean): Promise<void> {
   const file = params.get('state')
   const start = file !== null ? await saved(file) : await fixture(params.get('fixture')!, seedOf(Number(params.get('seed') ?? 1)))
+  // An area's own houses (areas/isleDay.ts has them by the time a night comes).
+  if (start.act === 'breach' && start.park.stands?.length) {
+    const [{ heartAssets }, { registerAssets }] = await Promise.all([import('../../assets/looks/brochure/areas/nightHeart.ts'), import('../../assets/registry.ts')])
+    registerAssets(heartAssets)
+  }
   const app = createApp(stage, { headless, start })
   window.__dino = app.hooks
   app.hooks.step(0)

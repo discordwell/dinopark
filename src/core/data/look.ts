@@ -146,6 +146,8 @@ export const FAR_LIGHTS = {
     heliWhite: { red: false, pulse: false, blinkHz: 0.7, bigger: 1, eye: false, sky: true },
     // Brass on the ground (BRASS_WINKS): one pixel as he comes by it, and as near him.
     brass: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: true, sky: false, tint: [1, 0.74, 0.34] },
+    // R444, on a calm night: a window with somebody awake behind it, a lamp of the track he rides (LampView.warm).
+    warm: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: false, sky: false, tint: [0.98, 0.7, 0.36] },
   },
   /** A white light's colour. */
   white: [0.94, 1, 0.97],

@@ -8,7 +8,9 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { MapSource } from '../../contract/paper.ts'
 import type { Journey, Laying } from '../../contract/journey.ts'
 import type { Cuttable } from '../../core/areas/night.ts'
+import type { Isle } from '../../core/areas/state.ts'
 import type { HeartId } from '../../core/data/areas.ts'
+import type { VisitKind } from '../../core/visit/lay.ts'
 import type { Laid, LayAsk, LayWord, LIES_READY } from './oneNight.worker.ts'
 
 /** Whether the game's own big night goes across the island (R339), or stays on the landing: since 2026-12-24, when a stranger had played it whole and said Yes (docs/play/far-4). `&journey=0` in the address: the landing alone. */
@@ -49,12 +51,12 @@ export function dropUnready(): void {
   early = null
 }
 
-/** Asked of the worker, with what it worked out of the ground; on the page itself where no worker starts. */
-function offThePage<T extends BreachAct | null>(ask: LayAsk, here: () => Promise<T>): Promise<T> {
+/** Asked of the worker, with what it worked out of the ground; on the page itself where no worker starts. `own`: of that one, and what was laid ahead is let lie. */
+function offThePage<T extends BreachAct | null>(ask: LayAsk, here: () => Promise<T>, own?: () => Worker): Promise<T> {
   return new Promise<T>((done, fail) => {
-    const had = early
-    early = null
-    const worker = had?.worker ?? newWorker()
+    const had = own ? null : early
+    if (!own) early = null
+    const worker = own?.() ?? had?.worker ?? newWorker()
     worker.onmessage = ({ data }: MessageEvent<Laid | typeof LIES_READY>) => {
       if (data === 'ready') return
       worker.terminate()
@@ -84,6 +86,14 @@ export const layOneNight = (cut: BreachAct, built?: MapSource, how?: Laying): Pr
 
 /** The night on an island as it stands: on one of its areas, or a leg of the night across it (R339), its first or one laid while he is still on the leg before. */
 export const layOnIsle = (isle: Cuttable, on: HeartId | Journey): Promise<BreachAct> => offThePage(asked(isle, on), () => here(isle, on))
+/** The night of an area for one who only visits it (R444), begun at once: it takes some seconds, and he is on his way there meanwhile. `drop`: he goes another way, or not at all. */
+export function layVisitTo(isle: Isle, area: HeartId, visit: VisitKind): { readonly night: Promise<BreachAct>; drop(): void } {
+  // A worker of its own: the great night that is laid ahead stays where it is.
+  let worker: Worker | null = null, dropped = false
+  const own = (): Worker => (worker = newWorker())
+  const night = offThePage<BreachAct>({ isle, area, visit }, async () => (dropped ? new Promise<BreachAct>(() => {}) : (await import('../../core/visit/lay.ts')).layVisit(isle, area, visit)), own)
+  return { night, drop() { dropped = true; worker?.terminate() } }
+}
 /** The same laid ahead, for whoever asks for it with `layOnIsle` or `layIsleLeft`. */
 export const layIsleAhead = (isle: Cuttable, on: HeartId | Journey, left?: string): void => layAhead(asked(isle, on, left))
 

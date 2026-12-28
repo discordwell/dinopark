@@ -77,6 +77,17 @@ export const STIR_VOICE: Readonly<Record<StirCue, (s: Strike) => void>> = {
     }
     tap(s, v.diesAt, 2200, 0.03, 1, 3)
   },
+  'stir.owl': (given) => {
+    const [s, v] = [into(given, V.owl.level), V.owl]
+    for (const [at, seconds] of v.hoots) {
+      const e = envelope(s.ctx), o = osc(s, 'sine', v.hz, s.t + at, seconds + 0.12), air = envelope(s.ctx)
+      swell(e.gain, s.t + at, 0.5, 0.07, seconds, 0.1)
+      o.frequency.exponentialRampToValueAtTime(v.hz * v.sinks, s.t + at + seconds)
+      o.connect(e).connect(s.out)
+      swell(air.gain, s.t + at, 0.05, 0.05, seconds, 0.1)
+      noise(s, s.t + at, seconds + 0.12).connect(filter(s.ctx, 'bandpass', v.breathHz, 1.4)).connect(air).connect(s.out)
+    }
+  },
   'stir.small': (given) => {
     const [s, v] = [into(given, V.small.level), V.small]
     for (let i = 0; i < v.feet; i++) tap(s, i * v.gap + s.rng() * 0.03, between(s.rng, v.footHz), 0.025, 0.5 + s.rng() * 0.5, 2)

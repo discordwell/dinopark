@@ -7,6 +7,7 @@ import type { ScreenUi, ScreenView } from '../../contract/view.ts'
 import { builderView } from './builderView.ts'
 import { cardView } from './cardView.ts'
 import { consoleView } from './consoleView.ts'
+import { visitView } from '../visit/view.ts'
 import { breachView } from './firstPersonView.ts'
 
 export function viewOf(state: GameState, ui: ScreenUi, events: readonly GameEvent[]): ScreenView {
@@ -18,7 +19,7 @@ export function viewOf(state: GameState, ui: ScreenUi, events: readonly GameEven
     case 'operations':
       return screen === 'builder' ? { screen, view: builderView(state, ui.cursor, events) } : { screen: 'console', view: consoleView(state, events) }
     case 'breach':
-      return { screen: 'firstPerson', view: breachView(state, events) }
+      return { screen: 'firstPerson', view: state.visit === undefined ? breachView(state, events) : visitView(state, breachView(state, events)) }
     case 'demoDay':
     case 'ipo':
     case 'ending':

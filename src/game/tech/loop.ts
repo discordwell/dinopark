@@ -22,9 +22,9 @@ export interface Loop {
 
 /**
  * A fixed-step loop. Unless `headless`, the browser's frame callback drives it with real time.
- * A headless loop never reads a clock and moves only when `advance` is called.
+ * A headless loop never reads a clock and moves only when `advance` is called. Once `over`, no frame calls it again.
  */
-export function createLoop(handlers: LoopHandlers, { headless }: { headless: boolean }): Loop {
+export function createLoop(handlers: LoopHandlers, { headless, over = () => false }: { headless: boolean; over?: () => boolean }): Loop {
   let due = 0, undrawn = 0
   const advance = (seconds: number, draw = true): void => {
     if (!(seconds >= 0 && seconds < Infinity)) throw new RangeError(`seconds must be finite and not negative, got ${seconds}`)
@@ -41,6 +41,7 @@ export function createLoop(handlers: LoopHandlers, { headless }: { headless: boo
   if (!headless) {
     let last: number | undefined
     const frame = (now: number): void => {
+      if (over()) return
       advance(last === undefined ? 0 : Math.min((now - last) / 1000, MAX_FRAME_SECONDS))
       last = now
       requestAnimationFrame(frame)
