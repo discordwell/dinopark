@@ -28,6 +28,10 @@ describe('the money', () => {
     expect(words(moneyHtml(-3, [], null, '', ''))).toBe('-$3.0M')
   })
 
+  it('has no lines either for the month in which the books began, of which they have only a part', () => {
+    expect(words(moneyHtml(45.3, [month(12, 19, 5.3, { gate: 0.4, rides: 0.1 })], null, '', ''))).toBe('$45.3M This month +$13.7M F In $19.0M Out $5.3M')
+  })
+
   it('goes back to the month that runs when the one that was pressed is no longer there', () => {
     expect(monthAt(all.slice(-BACK), 2)!.n).toBe(15)
   })
