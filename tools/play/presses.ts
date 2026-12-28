@@ -19,7 +19,7 @@ import type { FbLine } from '../../src/core/frontback/park.ts'
 import { driveBuild } from '../drive.ts'
 declare global { interface Window { __run?: RunHooks; __areas?: AreasHooks } }
 
-interface Grey { readonly x: number; readonly y: number; readonly says: string; readonly why: string | null }
+interface Grey { readonly i: number; readonly x: number; readonly y: number; readonly says: string; readonly why: string | null }
 interface Row { n: number; pressed: number; readonly why: Set<string>; readonly said: Set<string> }
 
 const [, , out = 'shots', ...queries] = process.argv
@@ -50,26 +50,30 @@ async function one(page: Page, address: string, query: string, q: number): Promi
   /** Every grey button there is now, written down, and each kind pressed once. */
   const look = async (where: string): Promise<void> => {
     cards++
-    const greys = await page.evaluate((on) => [...document.querySelectorAll<HTMLElement>('.overlay button, .overlay option')].flatMap((el): Grey[] => {
+    const greys = await page.evaluate((on) => [...document.querySelectorAll<HTMLElement>('.overlay button, .overlay option')].flatMap((el, i): Grey[] => {
       const off = (el instanceof HTMLButtonElement || el instanceof HTMLOptionElement) && el.disabled, own = el.dataset.no ?? (el.dataset.needs === undefined ? null : `short of $${el.dataset.needs}M`)
       if (!off && own === null) return []
       // What is worn, chosen or bought already is no refusal, nor is a figure in a button's clothes.
       if (off && (/✓/.test(el.innerText) || /high$/.test(el.innerText.trim()) || el.matches('.on, .kin, .look, .ink'))) return []
-      el.scrollIntoView({ block: 'nearest' })
+      el.dataset.grey = String(i)
+      el.scrollIntoView({ block: 'nearest', inline: 'center' })
       const b = el.getBoundingClientRect(), text = (el.textContent || el.getAttribute('aria-label') || el.className).trim().replace(/\s+/g, ' ')
-      if (el instanceof HTMLOptionElement) return el.closest('select')?.getBoundingClientRect().width ? [{ x: -1, y: -1, says: `${on}: in the list, a kind of cabin`, why: /short/.test(text) ? text : null }] : []
-      return b.width > 4 ? [{ x: b.x + b.width / 2, y: b.y + b.height / 2, says: `${on}: ${text.replace(/[+−-]?\$?\d[\d.,]*[MK]?/g, '#').slice(0, 44)}`, why: own }] : []
+      if (el instanceof HTMLOptionElement) return el.closest('select')?.getBoundingClientRect().width ? [{ i, x: -1, y: -1, says: `${on}: in the list, a kind of cabin`, why: /short/.test(text) ? text : null }] : []
+      return b.width > 4 ? [{ i, x: b.x + b.width / 2, y: b.y + b.height / 2, says: `${on}: ${text.replace(/[+−-]?\$?\d[\d.,]*[MK]?/g, '#').slice(0, 44)}`, why: own }] : []
     }), where)
     for (const g of greys) {
       const row = rows.get(g.says) ?? { n: 0, pressed: 0, why: new Set<string>(), said: new Set<string>() }
       rows.set(g.says, row)
       row.n++
       row.why.add(g.why ?? 'NOTHING')
-      if (row.pressed || g.x < 0 || g.x > 1280 || g.y < 0 || g.y > 800) continue
+      if (row.pressed || g.x < 0) continue
+      // Where it is now: a tray went along as the others were looked at.
+      const now = await page.evaluate((i) => { const e = document.querySelector<HTMLElement>(`[data-grey="${i}"]`); e?.scrollIntoView({ block: 'nearest', inline: 'center' }); const b = e?.getBoundingClientRect(); return b && b.width > 4 ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : null }, g.i)
+      if (!now || now.x < 0 || now.x > 1280 || now.y < 0 || now.y > 800) continue
       row.pressed++
-      await page.mouse.move(g.x, g.y)
+      await page.mouse.move(now.x, now.y)
       await step(0.1)
-      await page.mouse.click(g.x, g.y)
+      await page.mouse.click(now.x, now.y)
       await step(0.1)
       row.said.add(await page.evaluate(() => { const e = document.querySelector<HTMLElement>('.dp-no'); return e && !e.hidden ? e.innerText : 'NOTHING' }))
       if (shots < 9) await page.screenshot({ path: join(out, `${q}-${String(++shots).padStart(2, '0')}-${g.says.replace(/[^A-Za-z]+/g, '_').slice(0, 30)}.jpg`), type: 'jpeg', quality: 80 })
