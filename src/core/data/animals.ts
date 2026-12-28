@@ -182,7 +182,7 @@ export const HERD = {
   most: 7, round: 26, apart: 6, tries: 60,
   from: { you: 17, low: 8, hunter: 22, shot: 70 },
   runs: 3.5, looks: 6, keeps: 0.35, turns: [0, 25, -25, 50, -50, 75, -75, 95, -95],
-  grazes: 34, pace: 1.1, listens: 0.3,
+  grazes: 70, pace: 1.1, listens: 0.3,
 } as const
 
 /** [contract J] A hit lands when an attacker comes this close to you, world metres. */

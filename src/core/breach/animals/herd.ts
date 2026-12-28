@@ -48,6 +48,9 @@ function runsFrom(a: Actor, { player, actors, noises, out }: AnimalTickInput): V
   return near.sort((p, q) => distance(p, a.at) - distance(q, a.at))[0]
 }
 
+/** Which of their places is whose, the `leg`th time round. */
+export const grazesAt = ({ at }: Pick<LevelHerd, 'at'>, id: number, leg: number): Vec2 => at[(id + leg) % at.length]!
+
 /** One tick of one of a herd. */
 export function herdStep(level: BreachLevel, given: Actor, input: AnimalTickInput): Actor {
   const { penned: _p, ...a } = given, herd = level.herds![a.herd!]!, m = level.cellWorldMetres, nav = levelNav(level)
@@ -64,7 +67,7 @@ export function herdStep(level: BreachLevel, given: Actor, input: AnimalTickInpu
     return { ...a, mode: 'flee', timer, at: add(a.at, scale(dir, SPECIES[herd.species].breach.speedWorld * TICK_SECONDS)), facing: yawTo({ x: 0, z: 0 }, dir), penned: 'runs' }
   }
   // Every so often each by its own clock goes over to another place of theirs.
-  const nth = (a.id as number) + 1, clock = (input.tick as number) / (HERD.grazes * TICK_HZ) + hash(nth, level.seed % 9973), leg = Math.floor(clock), to = herd.at[(nth + leg) % herd.at.length]!, gap = distance(a.at, to)
+  const nth = (a.id as number) + 1, clock = (input.tick as number) / (HERD.grazes * TICK_HZ) + hash(nth, level.seed % 9973), leg = Math.floor(clock), to = grazesAt(herd, a.id, leg), gap = distance(a.at, to)
   if (gap > 0.3 && clearLine(nav, a.at, to)) return { ...a, at: add(a.at, scale(sub(to, a.at), Math.min(1, (HERD.pace * TICK_SECONDS) / gap))), facing: yawTo(a.at, to), penned: 'walks' }
   return { ...a, penned: hash(nth, leg) < HERD.listens ? 'listens' : 'eats' }
 }
