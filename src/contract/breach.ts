@@ -116,6 +116,8 @@ export interface PlayerState {
   readonly lip?: number
   /** R371: where his foot last found the lip of a drop, while he is by it; `anew`: he has let go of the key since, and the next push is meant. */
   readonly brink?: { readonly at: Vec2; readonly anew?: true }
+  /** 599: how far he leans out over that edge to see what is under it, 0 to 1 (HEIGHTS.lip.peers). Absent: he stands up straight. */
+  readonly peers?: number
   /** 2026-12-23: the tick you last came down off an edge a good way over the ground below, and how far: the eye goes down with it (LANDS). */
   readonly landed?: { readonly at: Tick; readonly metres: number }
   /** R371: the tick a large animal that walked on last shouldered him aside (breach/shoulder.ts): he stumbles. */

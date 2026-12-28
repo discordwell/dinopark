@@ -1418,11 +1418,11 @@ function pristineMapOf(act: BreachAct): MapView | null {
   }
 }
 
-/** The town's wall round its gate and the guests' way in (breach/townWall.ts), a bay of the moat pens' for each of its lengths. */
+/** The wall a great gate stands in (breach/townWall.ts), a bay of the moat pens' for each of its lengths, with a white board along both its faces (variant 2). */
 const townWallPieces = (level: BreachLevel): EntityView[] => level.geometry.colliders.flatMap((c) => {
   if (!c.id.startsWith('way:wall:') || c.shape.kind !== 'wall') return []
   const { a, b } = c.shape
-  return [entity(c.id, 'fence.heavy', v3((a.x + b.x) / 2, 0, (a.z + b.z) / 2), { facing: exact.atan2(-(b.z - a.z), b.x - a.x), length: exact.hypot2(b.x - a.x, b.z - a.z) })]
+  return [entity(c.id, 'fence.heavy', v3((a.x + b.x) / 2, 0, (a.z + b.z) / 2), { facing: exact.atan2(-(b.z - a.z), b.x - a.x), length: exact.hypot2(b.x - a.x, b.z - a.z), variant: 2 })]
 })
 
 /**
@@ -1938,6 +1938,10 @@ function landing(b: BreachState): number {
   return deep * (t < LANDS.down ? t / LANDS.down : 1 - back * back * (3 - 2 * back))
 }
 
+const PEERS = HEIGHTS.lip.peers
+/** 599: how far he leans out over the edge his foot has found, 0 to 1, slow at either end. */
+const peering = (b: BreachState): number => { const t = b.player.peers ?? 0; return t * t * (3 - 2 * t) }
+
 /** The visitor center's round hall and its return arch keep the rain off (a player, 7097 to 7108: "it rains inside under the roof"): `building.visitor-center`'s own measures, metres from its middle. */
 const CENTER_ROOF = { hall: { z: -0.3, radius: 5.5 }, arch: { z: -11.7, deep: 1.2, wide: 9.9 } } as const
 function underTheCenter(level: BreachLevel, park: BreachAct['park'], p: Vec2): boolean {
@@ -2024,8 +2028,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const happened = breachEvents(events)
   // lane/room: below ground under the zone's room the eye stands on its floor.
   // On the ground or the floor you stand on, as low as you hold yourself (src/core/ground/sight.ts).
-  const eye = jeepEye(level, b, rideEye(level, b, dinnerEye(b, carriedEye(b, v3(b.player.at.x, eyeHeightOf(b.player) + (b.player.underground === null ? feetOf(level, b.player) : 0) + eyeDrop(level, b) - LANDS.most * landing(b) - SHOULDER.down * reeling(b) - FELT.treads.dips * trembles(b), b.player.at.z)))))
-  const look = forward(b.player.yaw)
+  const look = forward(b.player.yaw), peers = peering(b)
+  const eye = jeepEye(level, b, rideEye(level, b, dinnerEye(b, carriedEye(b, v3(b.player.at.x + look.x * PEERS.out * peers, eyeHeightOf(b.player) + (b.player.underground === null ? feetOf(level, b.player) : 0) + eyeDrop(level, b) - LANDS.most * landing(b) - SHOULDER.down * reeling(b) - FELT.treads.dips * trembles(b) - PEERS.down * peers, b.player.at.z + look.z * PEERS.out * peers)))))
   const ahead = (metres: number, y: number): Vec3 => v3(eye.x + look.x * metres, y, eye.z + look.z * metres)
   const entities: EntityView[] = []
 
@@ -2423,7 +2427,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   return {
     ...(rides === undefined ? {} : { rides }),
     ...(b.boarding === undefined ? {} : { boarding: { seconds: (b.tick - b.boarding) / TICK_HZ, of: HELI_BOARD.seconds } }),
-    camera: { at: eye, yaw: b.player.yaw, ...((roll) => (roll === 0 ? {} : { roll }))(headTips(b).roll), pitch: b.player.pitch + headTips(b).pitch - LANDS.pitch * landing(b) - SHOULDER.pitch * reeling(b) + (b.cables === undefined ? 0 : liftJolt(level, b)), fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null, ...(b.boarding === undefined ? {} : boardingEye(level, b)) },
+    camera: { at: eye, yaw: b.player.yaw, ...((roll) => (roll === 0 ? {} : { roll }))(headTips(b).roll), pitch: b.player.pitch + headTips(b).pitch - LANDS.pitch * landing(b) - SHOULDER.pitch * reeling(b) - Math.min(PEERS.pitch, Math.max(0, b.player.pitch + PEERS.pitch * 2)) * peers + (b.cables === undefined ? 0 : liftJolt(level, b)), fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null, ...(b.boarding === undefined ? {} : boardingEye(level, b)) },
     // Round nineteen (05 rule 3, art/stun): hurt, the hands and the rifle wear the kit's blood (HURT_HELD.variant).
     // Look round twenty-nine: the pistol's hands hurt are their own variant on from the pistol's (art/checkpoint: 4, hurt 6).
     entities: hurt.hurt ? entities.map((e) => (e.key === 'held:hands' || e.key === 'held:rifle' ? { ...e, variant: (e.variant === PISTOL_HELD.hands ? PISTOL_HELD.hands : 0) + HURT_HELD.variant } : e)) : entities,

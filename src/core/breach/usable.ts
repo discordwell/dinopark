@@ -397,7 +397,8 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     for (const r of looseNow(level, b)) {
       if (r.zone === undefined || r.zone !== zone || b.hands.taken.includes(r.id) || (r.what === 'roll' && b.hands.roll === true)) continue
       // 501 (playtest far-10, 2026-12-27, twenty seconds at a hall's first aid: "too far, too near, wrong thing (a drawer). MINDED"): hurt and with no dressing on him, his hand goes to that before a drawer beside it, and from as far round as it sees it.
-      const wants = r.what === 'roll' && b.hurt !== undefined, off = offLook(at, yaw, r.at)
+      // 600: and to the first lamp, which hangs on the wall by the ladder he has come down, before all else there.
+      const wants = (r.what === 'roll' && b.hurt !== undefined) || (r.what === 'lamp' && r.on !== undefined), off = offLook(at, yaw, r.at)
       if (gap(at, r.at) <= ARM.metres.rounds + (wants ? 0.3 : 0) && off <= radians(wants ? ARM.roomDegrees + 12 : ARM.lookDegrees)) found.push({ u: { kind: 'rounds', rounds: r, at: { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z } }, off: /* Behind what he has hold of already (-1). */ wants ? off * 0.1 - 0.5 : off })
     }
     return best()

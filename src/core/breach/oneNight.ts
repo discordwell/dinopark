@@ -85,8 +85,8 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
     const roomed = park === act.park ? lit : { ...lit, level: withPostsOf(lit.level, park) }
     // The heart's houses, and the walk's bodies laid again round them.
     const round = heart === null ? roomed.level : withBodies(layHouses(roomed.level, heart), park, act.risk)
-    // The town's wall stands where the town is: an area's gate on the journey (R339) leads to a road.
-    const housed: BreachLevel = { ...round, geometry: { ...round.geometry, colliders: [...round.geometry.colliders, ...(how === undefined ? townWall(round, act.park) : [])] } }
+    // Its gate stands in a wall, the town's on the landing alone and an area's on the journey (R339), whose gate leads to a road; 597: on the journey it stood free till 2026-12-27.
+    const housed: BreachLevel = { ...round, geometry: { ...round.geometry, colliders: [...round.geometry.colliders, ...townWall(round, act.park, how?.siren === 'nobody')] } }
     // What the night's frame draws standing still beside its scenery, on flat ground yet: the stations and their boxes, the shelter, the airfield's radio, the town's gate.
     const frame = frameOf(roomed, []).entities.filter((e) => /^(station:|building:strongpoint|way:(checkpoint|gate|radio|wreck)|lamp:station:)/.test(e.key))
     // And the lamp posts by the hatches.
