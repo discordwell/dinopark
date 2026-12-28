@@ -83,12 +83,13 @@ try {
         g.enter(a.id)
         for (let i = 0; i < 14; i++) g.step(0.2)
         g.seat.stand(x, z, yaw)
-        for (let i = 0; i < 160; i++) g.step(0.05)
+        // Few and long: each is drawn, a second and more of it where there is no graphics card.
+        for (let i = 0; i < 24; i++) g.step(0.2)
         return { id: a.id, his: a.site.squares, at: g.seat.where() }
       }, { n: Number(what!.slice(4)), x, z, yaw })
       console.log('on his feet', JSON.stringify(told))
       await shoot(`look-${l.replace(/[^a-z0-9]+/gi, '-')}`)
-      const went = await page.evaluate(() => { const g = (window as unknown as { __areas: Hooks }).__areas; g.seat.press('KeyW', true); for (let i = 0; i < 500; i++) g.step(0.05); g.seat.press('KeyW', false); g.step(0.05); return g.seat.where() })
+      const went = await page.evaluate(() => { const g = (window as unknown as { __areas: Hooks }).__areas; g.seat.press('KeyW', true); for (let i = 0; i < 80; i++) g.step(0.3); g.seat.press('KeyW', false); g.step(0.05); return g.seat.where() })
       console.log('and comes to', JSON.stringify(went))
       await shoot(`look-${l.replace(/[^a-z0-9]+/gi, '-')}-on`)
       continue
