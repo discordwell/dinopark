@@ -14,7 +14,7 @@ import { windowOver } from './windowOver.ts'
 import { landingZoo } from './zoo.ts'
 
 let isle: Isle
-beforeAll(() => { isle = { ...playIsle(5, landingZoo(5), 'sensible', 8).isle, cashM: 900 } }, 120_000)
+beforeAll(() => { isle = { ...playIsle(5, landingZoo(5), 'sensible', 12).isle, cashM: 900 } }, 120_000)
 
 describe('a resort in the hand', () => {
   it('has beside it what the hand says it has, once it is set down there', () => {

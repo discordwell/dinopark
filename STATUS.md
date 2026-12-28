@@ -2,6 +2,8 @@ IDLE: nothing to build
 
 # Status
 
+**From home, 2026-12-28T18:28Z.** Live: candidate 286. **The night's tests play the islands players have** (`home/true-ground`, first steps), and what they found: at the end of the night his men stand no longer in one another; the levelled ground at a zone's way in ends at his own edge; the landing keeps its arches when a version moves its house.
+
 **From home, 2026-12-28T17:26Z.** Live: candidate 285. **One name for a zone, by day and by night** (`home/plain-ids`, third part): the gates, their plates, the road's boards, the slats and the screen of a terminal say what the zone's arch says: the name he gave it, or the game's; none is cut. **No stretch of a keepers' lane holds him** (`home/sunk-edge`): where his guests' walk goes along a lane the lane stays level, and any stretch that would hold him once everything stands is laid level.
 
 **From home, 2026-12-28T16:59Z.** Live: candidate 284. **Every zone has its night** (`home/loan`, R444, R452): a safari of herds, a resort, cliffs without a pen: no pen is lent to them any more that he never built. On the calm night the herd sleeps under the moon and one lifts its head as he goes by; with the hunters out it runs from him. The great night may lead through a safari of herds by its lodge. A lantern hangs over a house's steps, by day too. **A zone is asked for as his zone everywhere** (`home/plain-ids`, second part): news and money of a breeding zone rise over its own yard and a click on a young one goes there; the back of a zone's gate at night says what he calls it. A pen's gate beside the great gate is never put on the ground behind the wall (`home/gate-wall`).

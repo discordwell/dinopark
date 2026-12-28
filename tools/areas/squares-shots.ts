@@ -40,6 +40,8 @@ try {
     await step(12)
     if (use === 'grow') {
       // `grow:x,y;x,y;...`: the first square is the zone's own and is pressed, the rest are drawn over and bought for it, or sold where they are its own.
+      const nests = (): Promise<string> => page.evaluate(() => (window as unknown as { __areas: Hooks }).__areas.isle().areas.filter((a) => a.id.startsWith('hatchery')).map((a) => `${a.id}: ${a.squares?.length} squares, ${a.heart?.pieces.filter((p) => p.what === 'nestHouse').length} nest houses`).join('; '))
+      console.log(`before: ${await nests()}`)
       const count = (): Promise<number> => page.evaluate(() => (window as unknown as { __areas: Hooks }).__areas.isle().areas.reduce((n, a) => n + (a.squares?.length ?? 6), 0)), had = await count()
       const p = await on(...squares[0]!)
       await page.mouse.move(p.x, p.y)
@@ -51,7 +53,7 @@ try {
       await shoot(`zone-${n}-drawn`)
       await page.click('.land-card [data-l="buy"]')
       await step(3)
-      console.log(`grown by ${(await count()) - had} squares`)
+      console.log(`grown by ${(await count()) - had} squares; now ${await nests()}`)
       await page.click('.land-card [data-l="x"]')
       await step(8)
       continue
