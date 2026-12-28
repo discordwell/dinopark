@@ -14,7 +14,7 @@ import type { Party, Run } from '../../core/running/state.ts'
 import { PLAY_SOUND } from '../../core/data/playSound.ts'
 import { isPlay } from '../../core/data/scenery.ts'
 import { cellCentre } from '../builder/fbScene.ts'
-import { afar } from '../builder/gardenLayer.ts'
+import { afar } from '../builder/afar.ts'
 import { swayKey, type PlayNow, type Sway } from '../builder/playParts.ts'
 
 /** How large a child is beside the others; and how high whoever is drawn has his hip over his feet, metres at life size (the art's person.guest). */

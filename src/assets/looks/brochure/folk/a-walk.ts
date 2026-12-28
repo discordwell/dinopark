@@ -45,6 +45,15 @@ function kite(m: Cut, a: string, b: string) {
   }
 }
 
+/** The line from its pegged reel and the kite on it, about that reel (the builder's hand, 2026-12-28: it stood still in the air). */
+export const reel: V = [-.862, .827, 1.872]
+export function aloft(m: Cut, col: string) {
+  const from = (p: V): V => [p[0] - reel[0], p[1] - reel[1], p[2] - reel[2]]
+  m.beam(tar, [0, 0, 0], from([.636, 1.739, 1.967]), .027)
+  m.beam(tar, from([.636, 1.739, 1.967]), from([4.445, 4.412, .225]), .027)
+  m.at(from([4.445, 4.412, .225]), .388, () => kite(m, col, bone), 1.173, -.167, -.202)
+}
+
 export function meadow(m: Cut, col: string) {
   m.disc('#7aaa43', 0, .019, 0, 5.87, 5.87, 32)
   for (let i = 0; i < 12; i++) {
@@ -65,9 +74,6 @@ export function meadow(m: Cut, col: string) {
     m.lathe((_, j) => j === 1 ? bone : col, [[-.166, .159, .159], [-.113, .154, .154], [.114, .154, .154], [.17, .159, .159]], 7)
     m.box(ink, 0, .211, .076, .064, .16, .064)
   }, 1, 0, PI / 2)
-  m.beam(tar, [-.862, .827, 1.872], [.636, 1.739, 1.967], .027)
-  m.beam(tar, [.636, 1.739, 1.967], [4.445, 4.412, .225], .027)
-  m.at([4.445, 4.412, .225], .388, () => kite(m, col, bone), 1.173, -.167, -.202)
   for (const [x, z] of [[-4.61, 1.824], [-2.34, 4.566], [3.991, 3.238], [4.818, .981]] as const) {
     for (let i = 0; i < 5; i++) {
       const [u, v] = arc(i, 5), r = i % 2 ? .21 : .341

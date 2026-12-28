@@ -32,6 +32,8 @@ export interface FolkHand {
   stands(m: Cut, thing: FolkThing, col: string): void
   moves(m: Cut, thing: FolkThing, col: string): void
   readonly motion: Readonly<Record<FolkThing, FolkMotion>>
+  /** A second thing that moves of one: the kite that is up. */
+  readonly also?: Readonly<Partial<Record<FolkThing, { readonly motion: FolkMotion; draw(m: Cut, col: string): void }>>>
   readonly places: Readonly<Record<FolkThing, readonly FolkPlace[]>>
   prop(m: Cut, prop: FolkProp): void
   propMoves(m: Cut, prop: FolkProp): void

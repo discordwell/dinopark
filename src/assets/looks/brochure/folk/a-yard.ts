@@ -19,7 +19,7 @@ export function spinning(m: Cut) {
   m.at([0, 0, 0], PI / 2, () => wheel(m), size, 0, PI)
 }
 
-function delivery(m: Cut) {
+export function delivery(m: Cut) {
   // The machine at the roadside is standing on its bars. Keep its wheels, mudguard and grips.
   m.at([0, 1.183, 0], 0, () => keep(m, bicycle, (color, p) => {
     if (p.every(([, y]) => y < .03) || p.some(([, , z]) => z > .311)) return

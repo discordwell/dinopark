@@ -9,7 +9,7 @@ import { CAMPERS, type Camper } from '../../assets/looks/brochure/assets/person.
 import { folkHand } from '../../assets/looks/brochure/folk/index.ts'
 import { FOLK_FIGURES, FOLK_PROPS, type FolkFigure, type FolkProp } from '../../assets/looks/brochure/folk/seam.ts'
 import { FACING } from '../../assets/looks/brochure/garden/index.ts'
-import { guestScale } from '../../assets/looks/brochure/index.ts'
+import { guestScale } from '../../assets/looks/brochure/guests.ts'
 import type { AssetName, ClipName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { isFolkThing, type Folk } from '../../core/data/folk.ts'
@@ -17,7 +17,7 @@ import { wayOnFoot } from '../../core/frontback/onFoot.ts'
 import type { FbPark, FbPiece } from '../../core/frontback/park.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
 import type { FolkOut } from '../../core/running/folk.ts'
-import { afar } from '../builder/gardenLayer.ts'
+import { afar } from '../builder/afar.ts'
 
 /** They face whoever looks at them, as what is on the page does. */
 const TO_VIEW = Math.PI / 4
@@ -32,7 +32,7 @@ export interface At { readonly x: number; readonly z: number }
 /** In a scene's own frame, metres of life size: to the right on the page and toward whoever looks, or a thing's own frame; `turn` from the way to the player, or from the thing's front. */
 interface Pose extends At { readonly turn: number; readonly clip: ClipName; readonly y?: number }
 interface Actor extends Pose { readonly fig: Camper | FolkFigure }
-interface Thing extends At { readonly key: string; readonly asset: AssetName; readonly variant: number; readonly y?: number; readonly turn?: number; readonly tilt?: number; readonly clip?: ClipName; readonly large?: number }
+interface Thing extends At { readonly key: string; readonly asset: AssetName; readonly variant: number; readonly y?: number; readonly turn?: number; readonly tilt?: number; readonly roll?: number; readonly clip?: ClipName; readonly large?: number }
 interface Scene { readonly people: readonly Actor[]; readonly things: readonly Thing[] }
 
 const camp = (key: string, variant: number, at: At & Partial<Thing>): Thing => ({ key, asset: 'camp.day', variant, clip: 'on', ...at })
@@ -48,7 +48,7 @@ function doing(steps: readonly Step[], t: number): { readonly pose: Pose; readon
   for (const [part, step] of steps.entries()) {
     if (left < step.s) {
       const far = left / step.s, { to } = step
-      return { part, far, pose: to ? { x: step.x + (to.x - step.x) * far, z: step.z + (to.z - step.z) * far, turn: Math.atan2(to.x - step.x, to.z - step.z), clip: 'walk' } : step }
+      return { part, far, pose: to ? { x: step.x + (to.x - step.x) * far, z: step.z + (to.z - step.z) * far, turn: Math.atan2(to.x - step.x, to.z - step.z), clip: step.clip } : step }
     }
     left -= step.s
   }
@@ -80,6 +80,26 @@ const HERE = { x: 0, z: 0 }, ASIDE = { x: -1.5, z: 0.5 }, RUG = { x: 0.85, z: 0.
 /** She looks for the moon by day: here, from a step aside, and in the book. */
 const GAZES: readonly Step[] = [at(9, 'gaze', HERE, 0.5), goes(1.4, HERE, ASIDE), at(6.5, 'gaze', ASIDE, -0.5), goes(2, ASIDE, RUG), at(2.8, 'interact', RUG, 1.3), goes(0.9, RUG, HERE)]
 
+const RUNUP = { x: 3.4, z: 1.2 }
+/** The kite pulls, comes down, and he runs with it till it is up again. */
+const FLIES: readonly Step[] = [at(8, 'fly', HERE, 1.1), at(1.5, 'fly', HERE, 0.9), at(1.6, 'idle', HERE, 0.6), { ...goes(1.7, HERE, RUNUP), clip: 'run' }, at(4.5, 'fly', RUNUP, -1.6), goes(3, RUNUP, HERE)]
+const STOVE = { x: -0.1, z: 0.35 }, STOOL = { x: -0.75, z: 0 }
+/** One match after another. */
+const LIGHTS: readonly Step[] = [at(7, 'strike', STOVE, 1.2), at(1.6, 'idle', STOVE, 0.6), at(6.6, 'strike', STOVE, 1.2), goes(0.8, STOVE, STOOL), at(5, 'sit', STOOL, 0.9), goes(0.8, STOOL, STOVE)]
+/** He leads a band that is not there, turns the page, and goes on. */
+const LEADS: readonly Step[] = [at(9.6, 'conduct', HERE, -0.95), at(1.7, 'interact', HERE, -0.95), at(7.2, 'conduct', HERE, -0.95), at(2.2, 'idle', HERE, -0.2)]
+const TURNS = { x: -2.6, z: 0.9 }
+const WRITES: readonly Step[] = [at(5.7, 'write', HERE, 0.5), goes(2.3, HERE, TURNS), at(3.8, 'write', TURNS, 0.2), at(1.2, 'idle', TURNS, 1.2), goes(2.3, TURNS, HERE)]
+const BED = { x: 0, z: 0.35 }, OFF = { x: -7.5, z: 1.4 }
+/** One can for all of the bed, and back for the next: a long way. */
+const CARRIES: readonly Step[] = [at(7.2, 'water', BED, 1.5), at(1, 'idle', BED, 1.2), goes(5.4, BED, OFF), at(1.4, 'idle', OFF, 1.4), goes(6.4, OFF, BED)]
+const LEE = { x: 0.35, z: 0.75 }
+/** To one side of his pack and to the other: the wind comes round both. */
+const RESTS: readonly Step[] = [at(3.4, 'idle', HERE, 0.4), at(4.2, 'gaze', HERE, 0.7), goes(0.9, HERE, LEE), at(2, 'interact', LEE, 1.9), at(3.6, 'idle', LEE, 0.2), goes(0.9, LEE, HERE)]
+/** He has it, lets go, and it is down again. */
+const LETGO = { x: -0.45, z: -0.45 }
+const HOLDS: readonly Step[] = [at(8, 'steady', HERE, 0.75), goes(0.6, HERE, LETGO), at(2.1, 'idle', LETGO, 0.75), goes(0.6, LETGO, HERE), at(1.5, 'interact', HERE, 0.75), at(4, 'steady', HERE, 0.75)]
+
 /** Before anything is built for him. */
 const BEFORE: Readonly<Record<Folk, (t: number, out: FolkOut) => Scene>> = {
   painter(t, { nth }) {
@@ -87,14 +107,28 @@ const BEFORE: Readonly<Record<Folk, (t: number, out: FolkOut) => Scene>> = {
     return { people: [{ fig: 'painter', ...pose }], things: sheet ? [{ key: 'easel', asset: 'folk.prop', variant: LOOSE.easel, x: 0.1, z: 0 }, { key: 'sheet', asset: 'folk.prop', variant: LOOSE.sheet + stage, ...sheet }] : [camp('easel', CAMP_DAY.easel + stage, { x: 0.1, z: 0 })] }
   },
   gazer: (t) => ({ people: [{ fig: 'gazer', ...doing(GAZES, t).pose }], things: [prop('chart', { x: 1.75, z: 0.55, turn: 0.4 })] }),
-  flyer: () => ({ people: [{ fig: 'child', x: 0, z: 0, turn: 1.1, clip: 'fly' }, { fig: 'coat', x: -1.05, z: -0.2, turn: 0.9, clip: 'hold' }], things: [camp('kite', CAMP_DAY.kite, { x: 0.2, z: 0.1, y: 0.78 })] }),
-  small: () => ({ people: [{ fig: 'minder', x: 0, z: 0, turn: 0.6, clip: 'swings' }, { fig: 'small', x: 0.5, z: 0.7, turn: 0.6 + Math.PI, clip: 'swung' }], things: [] }),
-  camper: () => ({ people: [{ fig: 'him', x: -0.6, z: 0.1, turn: 1.1, clip: 'sit' }], things: [prop('stove', { x: 0.3, z: 0.4 }), camp('stool', CAMP_DAY.stool, { x: -0.6, z: 0.06, turn: 1.1 })] }),
-  bandmaster: () => ({ people: [{ fig: 'bandmaster', x: 0, z: 0, turn: 0.4, clip: 'conduct' }], things: [prop('stand', { x: 0.3, z: 0.85, turn: 0.4 })] }),
-  reporter: () => ({ people: [{ fig: 'reporter', x: 0, z: 0, turn: 0.5, clip: 'write' }], things: [prop('case', { x: 0.8, z: 0.2, turn: 0.3 })] }),
-  gardener: () => ({ people: [{ fig: 'gardener', x: -0.7, z: 0.2, turn: 1.4, clip: 'water' }], things: [prop('patch', { x: 0.5, z: 0.3 })] }),
-  walker: () => ({ people: [{ fig: 'walker', x: 0, z: 0, turn: 0.4, clip: 'sit' }], things: [prop('pack', { x: 0.9, z: 0.1 })] }),
-  postman: () => ({ people: [{ fig: 'postman', x: -0.3, z: -0.1, turn: 0.7, clip: 'steady' }], things: [{ key: 'bicycle', asset: 'prop.still', variant: 0, x: 0.1, z: 0.5, clip: 'dead' }] }),
+  flyer(t) {
+    const { pose, part, far } = doing(FLIES, t), down = [0, far * far, 1, 1 - far * 0.55, 0.45 * (1 - far) ** 2, 0][part]!
+    return { people: [{ fig: 'child', ...pose }, { fig: 'coat', x: -1.5, z: -0.5, turn: 0.9, clip: 'hold' }], things: [camp('kite', CAMP_DAY.kite, { x: pose.x + 0.2, z: pose.z + 0.1, y: 0.78, roll: -down * 1.32 + 0.1 * Math.sin(t * 2.3) * (1 - down) })] }
+  },
+  small(t) {
+    // Round and round, hand in hand, till his arms have had enough; and she would like to go again.
+    const s = t % 15, goes_ = Math.min(s, 9.5), a = 0.4 + 0.62 * goes_ + 0.05 * goes_ * goes_, d = 0.332, rests = s >= 9.5
+    const [x, z] = [Math.sin(a), Math.cos(a)]
+    return { people: [
+      { fig: 'minder', x: -x * d, z: -z * d, turn: rests ? 0.4 : a, clip: rests ? 'idle' : 'swings' },
+      { fig: 'small', x: x * d * (rests ? 2.2 : 1), z: z * d * (rests ? 2.2 : 1), turn: a + Math.PI, clip: rests ? 'fly' : 'swung' },
+    ], things: [] }
+  },
+  camper: (t) => ({ people: [{ fig: 'him', ...doing(LIGHTS, t).pose }], things: [prop('stove', { x: 0.45, z: 0.55 }), camp('stool', CAMP_DAY.stool, { x: -0.75, z: -0.04, turn: 0.9 })] }),
+  bandmaster: (t) => ({ people: [{ fig: 'bandmaster', ...doing(LEADS, t).pose }], things: [prop('stand', { x: -0.8, z: 0.55, turn: -0.95 })] }),
+  reporter: (t) => ({ people: [{ fig: 'reporter', ...doing(WRITES, t).pose }], things: [prop('case', { x: 1, z: -0.55, turn: 0.3 })] }),
+  gardener: (t) => ({ people: [{ fig: 'gardener', ...doing(CARRIES, t).pose }], things: [prop('patch', { x: 0.75, z: 0.35 })] }),
+  walker: (t) => ({ people: [{ fig: 'walker', ...doing(RESTS, t).pose }], things: [prop('pack', { x: 1, z: 0.1, turn: 0.2 })] }),
+  postman(t) {
+    const { pose, part, far } = doing(HOLDS, t), lies = [0, 0, Math.min(1, far * 3) ** 2, 1, 1 - far, 0][part]!, turn = 0.75
+    return { people: [{ fig: 'postman', ...pose }], things: [{ key: 'bicycle', asset: 'folk.prop', variant: LOOSE.bicycle, x: Math.sin(turn) * 0.58, z: Math.cos(turn) * 0.58, turn: turn + Math.PI, tilt: lies * 1.35, large: 1.17 }] }
+  },
 }
 
 /** At his thing: from his own place on it (folk/seam.ts `places`), so many metres back from what he works at, and there again. */
@@ -214,11 +248,11 @@ export function createFolkShow(): FolkShow {
         people.forEach((p, i) => {
           const spot = piece ? over(piece, p) : onGrass(m.out, p), front = piece ? FACING[piece.turn] : TO_VIEW
           const turned = up && i === 0 && p.clip !== 'walk'
-          out.push(figure(i ? `${key}:${p.fig}` : key, p.fig, { ...spot, y: (p.y ?? 0) * large }, turned ? TO_VIEW : front + p.turn, turned && p.clip !== 'sit' ? 'idle' : p.clip, clock + i * 1.3))
+          out.push(figure(i ? `${key}:${p.fig}` : key, p.fig, { ...spot, y: (p.y ?? 0) * large }, turned ? TO_VIEW : front + p.turn, turned && p.clip !== 'sit' ? 'idle' : p.clip, p.clip === 'swung' || p.clip === 'swings' ? clock : clock + i * 1.3))
         })
         for (const t of things) {
           const spot = onGrass(m.out, t)
-          out.push({ key: `${key}:${t.key}`, asset: t.asset, variant: t.variant, at: { x: spot.x, y: 0.12 + (t.y ?? 0) * size, z: spot.z }, facing: TO_VIEW + (t.turn ?? 0), ...(t.tilt === undefined ? {} : { tilt: t.tilt }), clip: t.clip ?? null, clipTime: clock, scale: size * (t.large ?? 1), length: null, tint: 'none' })
+          out.push({ key: `${key}:${t.key}`, asset: t.asset, variant: t.variant, at: { x: spot.x, y: 0.12 + (t.y ?? 0) * size, z: spot.z }, facing: TO_VIEW + (t.turn ?? 0), ...(t.tilt === undefined ? {} : { tilt: t.tilt }), ...(t.roll === undefined ? {} : { roll: t.roll }), clip: t.clip ?? null, clipTime: clock, scale: size * (t.large ?? 1), length: null, tint: 'none' })
         }
       }
       return out

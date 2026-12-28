@@ -24,6 +24,7 @@ import { PIECE_WEARS } from '../../../../core/data/corners.ts'
 import { corner, dressAt, type Dress } from '../corner/index.ts'
 import { FOLK_THINGS } from '../../../../core/data/folk.ts'
 import { folkHand } from '../folk/index.ts'
+import folkPart from '../folk/part.ts'
 import { garden } from './hand.ts'
 import { coats, sandpit, seesaw, seesawPlank, swing, swingSeat } from './play.ts'
 import { GARDEN_INKS, lampLight, type Joins } from './seam.ts'
@@ -102,7 +103,7 @@ export function gardenAssets(animals: ReadonlyMap<string, LitDef>): readonly Lit
     inItsCorner('garden.bench', garden.bench),
     inItsCorner('garden.swing', swing), inItsCorner('garden.swingSeat', swingSeat), inItsCorner('garden.seesaw', seesaw), inItsCorner('garden.seesawPlank', seesawPlank), inItsCorner('garden.sandpit', sandpit),
     drawn('garden.coats', (m) => coats(m)),
-    ...FOLK_THINGS.map((thing) => drawn(`garden.${thing}`, (m, _look, col) => folkHand.stands(m, thing, col))),
+    folkPart, ...FOLK_THINGS.map((thing) => drawn(`garden.${thing}`, (m, _look, col) => folkHand.stands(m, thing, col))),
     define('garden.stall', (press, variant) => {
       const { own, worn } = wears(variant), { look, col } = read(own), m = new Cut(press)
       garden.stall(m, look, col, worn && ((g) => corner.roof(m, worn, g)))

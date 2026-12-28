@@ -1,5 +1,7 @@
 import { bone, brass, oak, petrol, scarlet, sides, tar } from '../still/a-common.ts'
 import { type Cut, define, type V } from '../kit.ts'
+import { folkHand } from '../folk/index.ts'
+import { FOLK_BEATS } from '../folk/seam.ts'
 import { staff } from '../staff.ts'
 
 /**
@@ -66,5 +68,5 @@ const KITS: Readonly<Record<Camper, Kit>> = {
 
 export default define('person.camp', (press, variant) => {
   const who = CAMPERS[Math.max(0, variant) % CAMPERS.length]!, { hat, gear, beard, size, ...inks } = KITS[who]
-  return staff(press, { ...inks, size, hat, gear, ...(beard ? { beard } : {}), evening: who === 'leads' || who === 'follows' ? who : 'neither' })
+  return staff(press, { ...inks, size, hat, gear, ...(beard ? { beard } : {}), evening: who === 'leads' || who === 'follows' ? who : 'neither', poses: { strike: { beat: FOLK_BEATS.strike, at: folkHand.poses.strike } } })
 })

@@ -1,3 +1,4 @@
+import { delivery } from '../folk/a-yard.ts'
 import { folkHand } from '../folk/index.ts'
 import { movedBy } from '../folk/moving.ts'
 import { FOLK_PROPS } from '../folk/seam.ts'
@@ -5,13 +6,14 @@ import { Cut, define, instance, tile } from '../kit.ts'
 import { daySheet, easel, EASEL_STAGES } from '../still/a-easel.ts'
 
 /** Over the props of the seam: the painter's easel with nothing on it, and his sheet by itself, as far on as its picture is (still/a-easel.ts): the wind has taken it. */
-export const LOOSE = { easel: 20, sheet: 21 } as const
+export const LOOSE = { easel: 20, sheet: 21, /** The postman's bicycle, along X, that will not stand by itself. */ bicycle: 30 } as const
 
 export default define('folk.prop', (press, variant) => {
   const m = new Cut(press)
   m.surface = tile.enamel
   if (variant >= LOOSE.easel) {
-    if (variant === LOOSE.easel) easel(m)
+    if (variant === LOOSE.bicycle) delivery(m)
+    else if (variant === LOOSE.easel) easel(m)
     else daySheet(m, Math.min(EASEL_STAGES - 1, variant - LOOSE.sheet))
     return instance(m.finish(), { on: 60 })
   }

@@ -10,6 +10,7 @@ import type { EntityView } from '../../contract/view.ts'
 import { FOLK_THINGS } from '../../core/data/folk.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { createEntityLayer } from '../render/entities.ts'
+import { afar } from './afar.ts'
 import { partsOf, type PlayNow } from './playParts.ts'
 
 export const isGarden = (e: EntityView): boolean => e.asset.startsWith('garden.')
@@ -19,8 +20,6 @@ export const isGarden = (e: EntityView): boolean => e.asset.startsWith('garden.'
  * statue among them was a speck. What joins its neighbours keeps to its spot. The size is in the key: instances are laid by it.
  */
 const ALONE: ReadonlySet<string> = new Set(['garden.statue', 'garden.stone', 'garden.topiary', 'garden.fountain', 'garden.arch', 'garden.lamp', 'garden.stall', 'garden.bench', 'garden.shade', 'garden.rack', 'garden.post', 'garden.swing', 'garden.seesaw', 'garden.sandpit', ...FOLK_THINGS.map((t) => `garden.${t}`)])
-/** How many times life size that is, for a view `half` metres half-high. */
-export const afar = (half: number): number => Math.min(1.75, Math.max(1, 1 + (half - 60) / 150))
 export function fromAfar(e: EntityView, half: number): EntityView {
   const by = ALONE.has(e.asset) ? afar(half) : 1
   return by === 1 ? e : { ...e, scale: e.scale * by, key: `${e.key}:${by.toFixed(2)}` }

@@ -2,7 +2,7 @@
  * What moves of a swing and a see-saw (R439): its seats and its plank as entities of their own, hung on the piece as it is drawn, as large and in the same colour, by how far each
  * is over just now. By day whoever draws the children says that (running/children.ts), at night the wind (scene/ownGarden.ts); else a swing hangs still and a see-saw lies on one end.
  */
-import { folkHand } from '../../assets/looks/brochure/folk/index.ts'
+import { folkParts } from '../../assets/looks/brochure/folk/part.ts'
 import { PLAY_SHAPE } from '../../assets/looks/brochure/garden/index.ts'
 import type { AssetName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
@@ -24,8 +24,9 @@ const FOLKS: ReadonlyMap<string, FolkThing> = new Map(FOLK_THINGS.map((t) => [`g
 export function partsOf(e: EntityView, sways?: Sways, time = 0): EntityView[] {
   const thing = FOLKS.get(e.asset)
   if (thing) {
-    const [x, y, z] = folkHand.motion[thing].pivot, c = Math.cos(e.facing), s = Math.sin(e.facing)
-    return [{ ...e, key: `${e.key}:part`, asset: 'folk.part', variant: FOLK_THINGS.indexOf(thing) * 6 + Math.floor((e.variant ?? 0) / 16) % 6, clip: 'on', clipTime: time, at: { x: e.at.x + (x * c + z * s) * e.scale, y: e.at.y + y * e.scale, z: e.at.z + (z * c - x * s) * e.scale } }]
+    const c = Math.cos(e.facing), s = Math.sin(e.facing)
+    return folkParts(thing, Math.floor((e.variant ?? 0) / 16) % 6).map(({ variant, pivot: [x, y, z] }, i) => (
+      { ...e, key: `${e.key}:part${i}`, asset: 'folk.part', variant, clip: 'on', clipTime: time, at: { x: e.at.x + (x * c + z * s) * e.scale, y: e.at.y + y * e.scale, z: e.at.z + (z * c - x * s) * e.scale } }))
   }
   const still = STILL[e.asset]
   if (!still) return []
