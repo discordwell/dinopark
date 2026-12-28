@@ -53,7 +53,7 @@ function rowOf(seed: number, player: IslePlayer): Row {
     n: at.length, gap: longest(at), where: Array.from({ length: Math.floor(minutes / 2) }, (_, i) => at.filter((t) => t >= i * 2 && t < i * 2 + 2).length), quiet: longest(news), news: per(news),
     bought: sold.map((s) => { const x = g.acts.find((q) => q.act.do === 'buy' && q.act.area === s.id); return x ? x.tick / MINUTE : -1 }),
     guests: tens.map((m) => day(m).guests), cash: tens.map((m) => day(m).cashM), net: tens.map((m) => day(m).inM - day(m).outM), placed: per(at),
-    letters: g.isle.letter.decided.filter((d) => d.how !== 'missed').length, wishes: Object.values(g.isle.wishes).reduce((n, w) => n + (w ?? 0), 0), outs: g.isle.outs,
+    letters: g.isle.letter.decided.filter((d) => d.how !== 'missed').length, wishes: Object.values<number | undefined>(g.isle.wishes).reduce<number>((n, w) => n + (w ?? 0), 0), outs: g.isle.outs,
     big: g.cutAt === null ? -1 : g.cutAt / MINUTE, raised: g.happened.filter((x) => x.kind === 'grown').length,
   }
 }

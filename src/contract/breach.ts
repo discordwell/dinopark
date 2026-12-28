@@ -814,6 +814,11 @@ export interface BreachState extends BreachSnapshot {
   readonly bottles?: BottlesNight
   /** R389, 392: the last telephone he has lifted on this leg (breach/phone.ts). Absent: none. */
   readonly call?: CallNight
+  /**
+   * R439, 651: the telescope by a road he has looked through on this leg (breach/scope.ts): which of the leg's finds, how many times before, where its eyepiece is. While his eye is at it: since when, the blows he had by then, and
+   * one of those that hunt that stood in plain sight from it, where it stood, and since when it comes for him. Absent: he has not.
+   */
+  readonly scope?: { readonly find: number; readonly nth: number; readonly eye: Spot; readonly hits: number; readonly since?: Tick; readonly hunter?: { readonly actor: ActorId; readonly at: Vec2; readonly facing: number; readonly comes?: Tick } }
   /** 392: the one thing of a night that stopped as he came to it, by its number among the leg's finds (journey/finds.ts); -1: on a leg before. Absent: none has yet. */
   readonly stopped?: number
   /** R424: the one tear in the cloud tonight (breach/moon.ts): since when, where the middle of its light lies half way through, and which way the moon stands (a yaw); `from` -1: it was on a leg before. Absent: not yet. */

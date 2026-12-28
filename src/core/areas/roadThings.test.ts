@@ -4,7 +4,7 @@ import type { Goal, RoadKind, RoadSpec, RoadThing } from '../../contract/journey
 import { areaSpec, OURS, type HeartId } from '../data/areas.ts'
 import { ISLE_ROADS } from '../data/isleRoads.ts'
 import { ROAD_LIES } from '../data/journey.ts'
-import { LANDMARKS, SITS } from '../data/landmarks.ts'
+import { LANDMARKS, SITS, sitsAt } from '../data/landmarks.ts'
 import { SCENERY, SCENERY_SELLS } from '../data/scenery.ts'
 import { distance } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
@@ -29,7 +29,7 @@ const done = (i: Isle, by: Goal, kind: RoadKind, ink: number | null): Isle => { 
 describe('by day', () => {
   it('has a spot for each thing at each place: off the road, off what stands there, off every area, within reach of the hand, and none on another', () => {
     for (const by of BY) {
-      const spots = roadSpots(by), mid = { x: SITS[by][0], z: SITS[by][1] }
+      const spots = roadSpots(by), mid = { x: sitsAt(by)[0], z: sitsAt(by)[1] }
       for (const kind of ROAD_KINDS) {
         const p = spots[kind], { half } = ROAD_DRAWN[kind], what = `${kind} before ${by}`
         expect(distance(p, mid), `${what}: metres from the middle`).toBeLessThan(ROAD_REACH)
