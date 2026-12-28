@@ -39,6 +39,9 @@ function standingLevel(site: Site, pens: readonly SitePen['id'][]): Site {
   return { ...site, pens: site.pens.map(up), zones: site.zones.map((q) => ({ ...q, pens: q.pens.map(up) })) }
 }
 
+/** Before the keepers' gate of a pen that stands level: a bank began at its very leaf, and one who came up in the pen had a wall of turf to walk out against (island 6's cliffs, 2026-12-28). */
+const gatesOnTheLevel = (site: Site): { at: Vec2; radius: number }[] => site.pens.flatMap(({ sunk, hatch }) => (sunk || hatch === null ? [] : [{ at: add(hatch.gate.at, scale(hatch.out, 1.5)), radius: 6 }]))
+
 /** Half as long as a deck's bench, and a hand. */
 const BENCH = 1.05
 /** What of a land hangs on the level alone, and not on which pens are sunk: read once however often it is dug. */
@@ -120,7 +123,7 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
   const bare: LandLevel = {
     bounds: site.bounds, sheet: site.bounds,
     rim: [min, { x: max.x, z: min.z }, max, { x: min.x, z: max.z }],
-    pits: [...cuts.pits, ...own.map((p, i) => ({ id: `heart:${i}`, box: p.box, y: p.y, round: p.round }))], ways: lain, crossings, clearings: [...site.spots, ...furniture.clearings], pads: site.pads, level: cuts.level, mounds: furniture.mounds,
+    pits: [...cuts.pits, ...own.map((p, i) => ({ id: `heart:${i}`, box: p.box, y: p.y, round: p.round }))], ways: lain, crossings, clearings: [...site.spots, ...gatesOnTheLevel(site), ...furniture.clearings], pads: site.pads, level: cuts.level, mounds: furniture.mounds,
     ramps: [...cuts.ramps, ...own.flatMap((p, i) => (p.slopes ?? []).map((q, k) => ({ id: `heart:${i}:${k}`, pit: `heart:${i}`, head: [q.head.x, q.head.z, 0] as const, foot: [q.foot.x, q.foot.z, p.y] as const, half: q.half, ...(q.fallen === undefined ? {} : { fallen: q.fallen }) })))],
     stands: furniture.beds, stakes: besideTheTrail(lines, cuts), runs: [], things: furniture.things, lamps: furniture.lamps, zones, haha: cuts.haha,
     stops: [

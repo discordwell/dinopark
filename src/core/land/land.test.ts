@@ -31,7 +31,7 @@ import { animalSeesYou } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { footingAt, goesUp, groundOf, isThick, onCrossing, sampleAt, sidesOf, surfaceAt } from './ground.ts'
-import { depthOf, flatKept } from './lay.ts'
+import { depthOf, flatKept, landOf } from './lay.ts'
 import { along } from './place/cuts.ts'
 import { SIDES, siteOf } from './place/site.ts'
 
@@ -167,6 +167,13 @@ it('a pen’s big gate opens on earth that goes down into it, and on nothing els
       if (sampleAt(g, before.x, before.z).out < 0) continue
       expect(groundAt(act.level, behind), `pen ${p.id}`).toBeGreaterThan(-0.8)
     }
+  }
+})
+// Island 6's cliffs, 2026-12-28: a bank stood at the gate of a pen that lies level, and the scripted players pressed at its fence for the rest of the night.
+it('the ground goes on level through the keepers’ gate of a pen that is not sunk after all', () => {
+  for (const { act } of nights) for (const { gate: { inside, outside }, pen } of act.level.rooms!.flatMap((r) => r.hatches).filter((h) => h.stall === undefined).slice(0, 3)) {
+    const g = groundOf(landOf(act.level, act.park, [pen])!)
+    for (let m = 0; m <= 2.5; m += 0.25) { const p = { x: inside.x + (outside.x - inside.x) * m, z: inside.z + (outside.z - inside.z) * m }; expect(Math.abs(surfaceAt(g, p.x, p.z)), `pen ${pen}, ${m}`).toBeLessThan(0.25) }
   }
 })
 // two-2, 1479: one stood under a bridge's end, where its bank comes up to the planks, and was on top of it; and 1329: one stepped off the end of its rail into the lane.
