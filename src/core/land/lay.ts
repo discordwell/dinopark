@@ -25,7 +25,7 @@ import { alongWay, groundOf, isThick, outOfBox, sampleAt, sideOf, surfaceAt, typ
 import { bridgedOver, dig, outOfCuts, type Cuts } from './place/cuts.ts'
 import { furnish, grown, zoneAt } from './place/dress.ts'
 import { escaped } from './place/escape.ts'
-import { bridgeDown, bridgeHarm, overWalks, penHarm, walksBroken } from './place/harm.ts'
+import { bridgeDown, bridgeHarm, marksOf, overWalks, penHarm, walksBroken } from './place/harm.ts'
 import { layDoors, layLevelLanes, layRide, layTracks, layWalks, rolled, streamsOf, type Paths } from './place/paths.ts'
 import { Tiles } from './place/route.ts'
 import { SIDES, siteOf, type Site, type SitePen } from './place/site.ts'
@@ -144,7 +144,7 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
   const stands = [...stood.filter((s) => !lies.some((l) => l.felled === s.id)), ...lies.map((l) => l.stand)]
   const grownLand: LandLevel = { ...flat, stands, outs: outsOf(site.pens, flat.ramps, stands), ...(harmed ? { harm: [...(down === undefined ? [] : [bridgeHarm(down)]), ...lies.map((l) => l.harm), ...penHarm(site)] } : {}) }
   // A park made by hand has no escape to have left anything.
-  return park.laid === undefined ? grownLand : { ...grownLand, things: escaped(site, grownLand, cuts, solids, gate, seed) }
+  return park.laid === undefined ? grownLand : { ...grownLand, things: [...escaped(site, grownLand, cuts, solids, gate, seed), ...marksOf(site, grownLand.harm ?? [])] }
 }
 
 /**

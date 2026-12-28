@@ -6,6 +6,7 @@
 //   --leg   the Nth area of his own journey as he comes to it, in place of the leg he was on
 //   --road  the road out of that area, by its first arm, where --at is S metres along the way: the island's sheet
 //   --done  its hall has sounded: the marks crossed
+//   --struck  what an animal has done there struck out on the area's sheet, as if he had seen it all
 //   --down  a picture of what he sees with the paper down, too
 // For each place: K-far.jpg at arm's length, K-near.jpg at his face over where he is; K-back.jpg the other side of it.
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -31,6 +32,7 @@ if (flags.has('leg')) {
 }
 if (flags.has('road')) act = nextLeg(isle, { ...act, journey: { ...act.journey!, done: act.journey!.seen, through: { to: 'road', at: act.breach.tick } } })
 if (flags.has('done')) { const m = act.breach.mapNight!; act = { ...act, breach: { ...act.breach, mapNight: { ...m, rings: m.rings.map((r) => (r.kind === 'job' ? { ...r, crossed: true } : r)) } } } }
+if (flags.has('struck')) act = { ...act, breach: { ...act.breach, mapNight: { ...act.breach.mapNight!, struck: (act.level.land?.harm ?? []).filter((h) => h.pen === undefined || h.id.endsWith(':south')).map((h) => ({ id: h.id, at: (act.breach.tick - 600) as Tick })) } } }
 const you = act.breach.player
 console.log(`leg ${JSON.stringify(act.journey?.leg)}, he at ${you.at.x.toFixed(0)},${you.at.z.toFixed(0)}, seen ${act.journey?.seen.join(', ')}; rings ${JSON.stringify(act.breach.mapNight?.rings.map((r) => [r.kind, r.crossed]))}`)
 const { road } = act.level, places = road !== undefined ? (flags.get('at') ?? '60;260').split(';').map((s) => { const q = pointAlong(road.lines[0]!, Number(s)); return [q.at.x, q.at.z, (Math.atan2(q.along.x, -q.along.z) * 180) / Math.PI] as const }) : flags.has('at') ? flags.get('at')!.split(';').map((p) => p.split(',').map(Number) as [number, number, number]) : [[you.at.x, you.at.z, (-you.yaw * 180) / Math.PI] as const]

@@ -35,20 +35,21 @@ function sees(level: BreachLevel, b: Pick<BreachState, 'player'>, night: MapNigh
   return best?.harm
 }
 
-/** Whether his left hand has nothing to do: nothing he took is in it, no gun is open or changed, no wound is wound, the map is down. */
-const free = (b: Pick<BreachState, 'hands' | 'map' | 'tick'>): boolean => {
-  const h = b.hands
-  return h !== undefined && b.map?.circle == null && h.open <= 0 && h.binding === undefined && h.arm === undefined && h.swap === undefined && h.offers === undefined &&
-    (h.took === undefined || (b.tick as number) - (h.took.tick as number) > tookFor(h.took.what, h.took.own) * TICK_HZ)
+/** One tick of it. */
+export function strikesHarm(level: BreachLevel, b: Pick<BreachState, 'player' | 'tick'>, night: MapNight, events: GameEvent[]): MapNight {
+  if (level.land?.harm === undefined || level.land.harm.length === 0) return night
+  const { struckSince: was, ...rest } = night, harm = sees(level, b, night)
+  if (harm === undefined) return was === undefined ? night : rest
+  const since = was?.id === harm.id ? was.at : b.tick
+  if ((b.tick as number) - (since as number) < S.seconds * TICK_HZ) return { ...rest, struckSince: { id: harm.id, at: since } }
+  events.push({ kind: 'rings', why: 'struck' })
+  return { ...rest, struck: [...(night.struck ?? []), { id: harm.id, at: b.tick }] }
 }
 
-/** One tick of it. */
-export function strikesHarm(level: BreachLevel, b: BreachState, night: MapNight, events: GameEvent[]): { readonly night: MapNight; readonly hands: BreachState['hands'] } {
-  if (level.land?.harm === undefined || level.land.harm.length === 0) return { night, hands: b.hands }
-  const { struckSince: was, ...rest } = night, harm = sees(level, b, night)
-  if (harm === undefined) return { night: was === undefined ? night : rest, hands: b.hands }
-  const since = was?.id === harm.id ? was.at : b.tick
-  if ((b.tick as number) - (since as number) < S.seconds * TICK_HZ) return { night: { ...rest, struckSince: { id: harm.id, at: since } }, hands: b.hands }
-  events.push({ kind: 'rings', why: 'struck' })
-  return { night: { ...rest, struck: [...(night.struck ?? []), { id: harm.id, at: b.tick }] }, hands: free(b) ? { ...b.hands!, took: { tick: b.tick, what: 'pen', rounds: 0, own: true } } : b.hands }
+/** His free hand with the pen out for a moment, as he strikes out a road or what an animal has done; as he was where it has something else to do: something he took is in it, a gun is open or changed, a wound is wound, the map is up. */
+export function penOut(b: BreachState): BreachState {
+  const h = b.hands
+  const busy = h === undefined || b.map?.circle != null || h.open > 0 || h.binding !== undefined || h.arm !== undefined || h.swap !== undefined || h.offers !== undefined ||
+    (h.took !== undefined && (b.tick as number) - (h.took.tick as number) <= tookFor(h.took.what, h.took.own) * TICK_HZ)
+  return busy ? b : { ...b, hands: { ...h, took: { tick: b.tick, what: 'pen', rounds: 0, own: true } } }
 }

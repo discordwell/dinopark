@@ -166,7 +166,7 @@ export interface LandZone {
 /** One of the park's own pieces, as the day places it, put on the land: a kiosk, a bench, a sign, a jeep. */
 export interface LandThing {
   readonly id: string
-  readonly asset: 'prop.ices' | 'prop.parasol' | 'prop.bench' | 'prop.bin' | 'prop.sign.exhibit' | 'prop.sign.pip' | 'prop.flags' | 'prop.jeep' | 'prop.crate' | 'prop.carcass' | 'prop.balloons' | 'prop.left' | 'prop.escape' | 'prop.dropped'
+  readonly asset: 'prop.ices' | 'prop.parasol' | 'prop.bench' | 'prop.bin' | 'prop.sign.exhibit' | 'prop.sign.pip' | 'prop.flags' | 'prop.jeep' | 'prop.crate' | 'prop.carcass' | 'prop.balloons' | 'prop.left' | 'prop.escape' | 'prop.dropped' | 'prop.spoor'
   readonly at: Vec2
   /** Its facing, as an entity's (0 leaves its front at +Z). */
   readonly facing: number

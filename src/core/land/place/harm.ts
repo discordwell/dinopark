@@ -3,7 +3,7 @@
  * they're close enough to see it"): three to five an area, each changing where one can walk, with its cause to be seen: a pen's fence lies broken, a footbridge of his walks is down in the lane, a tree
  * of the wood beside it lies torn out across a walk, a length of the broken pen's wire was dragged over one. Near the pens that broke. What of it shuts anything off is not done (breach/oneNight.ts). The same night, the same harm.
  */
-import type { LandCrossing, LandHarm, LandLevel, LandStand, LandWay } from '../../../contract/land.ts'
+import type { LandCrossing, LandHarm, LandLevel, LandStand, LandThing, LandWay } from '../../../contract/land.ts'
 import { HARM } from '../../data/land.ts'
 import { collidersIn, type ColliderSet } from '../../geom/colliders.ts'
 import { atan2 } from '../../geom/exactMath.ts'
@@ -105,3 +105,14 @@ export function overWalks(site: Site, land: LandLevel, cuts: Cuts, solids: Colli
 export const penHarm = (site: Site): LandHarm[] => brokenOf(site).flatMap(({ id, box: { min, max } }) => ([
   ['north', { x: min.x, z: min.z }, { x: max.x, z: min.z }], ['east', { x: max.x, z: min.z }, { x: max.x, z: max.z }], ['south', { x: min.x, z: max.z }, { x: max.x, z: max.z }], ['west', { x: min.x, z: min.z }, { x: min.x, z: max.z }],
 ] as const).map(([side, a, b]): LandHarm => ({ id: `pen:${id}:${side}`, what: 'pen', pen: id, a, b, seen: [0.2, 0.5, 0.8].map((t) => add(a, scale(sub(b, a), t))) })))
+
+/** What did it, to be seen beside each thing that lies on his ways: the ground torn up by a heavy one at a bridge and a tree, what was dragged along at a wire; on the side of the pen that broke. */
+export function marksOf(site: Site, harm: readonly LandHarm[]): LandThing[] {
+  const from = brokenOf(site).map((p) => middleOf(p.box)), near = (p: Vec2): number => Math.min(...from.map((q) => distance(p, q)))
+  return harm.flatMap((h): LandThing[] => {
+    if (h.what === 'pen') return []
+    const mid = scale(add(h.a, h.b), 0.5), l = distance(h.a, h.b), u = scale(sub(h.b, h.a), 1 / l), along = h.what === 'bridge' ? u : { x: -u.z, z: u.x }, off = h.what === 'bridge' ? l / 2 + HARM.marks : HARM.marks + 0.8
+    const [p, q] = [add(mid, scale(along, off)), add(mid, scale(along, -off))], at = near(p) <= near(q) ? p : q
+    return [{ id: `${h.id}:marks`, asset: 'prop.spoor', at, facing: atan2(at.x - mid.x, at.z - mid.z), variant: h.what === 'wire' ? 1 : 3 }]
+  })
+}
