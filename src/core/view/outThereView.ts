@@ -97,7 +97,7 @@ function headOf(level: BreachLevel, out: OpeningOut, n: OutNight, you: Vec2): He
 // ---------------------------------------------------------------- the man and what he drops
 
 /** Where his lamp and his radio come to lie. */
-export function liesThere(level: BreachLevel, out: OpeningOut): { readonly lamp: Vec3; readonly radio: Vec3; readonly facing: number } {
+function liesThere(level: BreachLevel, out: OpeningOut): { readonly lamp: Vec3; readonly radio: Vec3; readonly facing: number } {
   const l = distance(out.mark, out.stands), run = { x: (out.mark.x - out.stands.x) / l, z: (out.mark.z - out.stands.z) / l }, off = right(exact.atan2(-run.x, -run.z))
   const at = (along: number, side: number): Vec3 => { const p = { x: out.mark.x + run.x * along + off.x * side, z: out.mark.z + run.z * along + off.z * side }; return { ...p, y: groundAt(level, p) } }
   // His lamp rolls on the way he was going, to the side it did not come from, and shines up on them.

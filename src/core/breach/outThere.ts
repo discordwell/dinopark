@@ -14,7 +14,7 @@ import { EATS, OUT_THERE as O } from '../data/openingNight.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { openingPoint } from '../geom/planPoint.ts'
-import { add, distance, forward, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, forward, lerp, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { inTheFrame, yawTo } from './openingPlan.ts'
 import { guardPostTimes } from './ownHands.ts'
@@ -67,7 +67,7 @@ export function manAt(out: OpeningOut, n: OutNight): { readonly at: Vec2; readon
 /** When it has him, on the scene's clock: where it is the one that was in the room, no sooner than it can have come round the house. `shut`: how long ago it left off there, seconds. */
 const hasAt = (out: OpeningOut, shut: number): number => (out.eater.round !== true ? O.has : Math.max(O.has, O.round.metres / O.round.pace - shut))
 
-export const startOut = (level: BreachLevel, o: OpeningState): OutNight => ({ seconds: 0, has: hasAt(level.opening.out!, o.sinceCut - (o.shutters?.through ?? o.sinceCut - DOGS.seconds)), sure: 0, deaths: 0 })
+const startOut = (level: BreachLevel, o: OpeningState): OutNight => ({ seconds: 0, has: hasAt(level.opening.out!, o.sinceCut - (o.shutters?.through ?? o.sinceCut - DOGS.seconds)), sure: 0, deaths: 0 })
 
 /** Seconds into the guard post's scene; below nothing: it has not begun. */
 export const sinceOver = (n: OutNight): number => sinceHad(n) - O.over
@@ -147,5 +147,3 @@ export function advanceOut(level: BreachLevel, b: BreachState, o: OpeningState, 
 
 /** Where it is as control comes back, for the night to go on from (animals/bigOneNight.ts). */
 export const leftAt = (out: OpeningOut): Vec2 => eaterAt(out, { seconds: O.over + 8, has: 0, sure: 0, deaths: 0 })!.at
-/** Unit step to his right as he looks at the place. */
-export const acrossOf = (level: BreachLevel, out: OpeningOut): Vec2 => right(yawTo(openingPoint(level, OPENING_PLAN.outside), out.mark))
