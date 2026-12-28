@@ -204,7 +204,7 @@ await driveBuild(3000, async (page, url) => {
     await page.waitForFunction(() => (window as Win).__areas !== undefined)
     const crates = await page.evaluate(() => (window as Win).__areas!.isle().crates.map((c) => c.name))
     same([...crates].sort(), zoo.run.park.pens.map((p) => p.name).sort(), 'the island, with every animal in its crate')
-    await goOn(/The island, day 1, one area/)
+    await goOn(/The island, day 1, one zone/)
     await page.waitForFunction(() => (window as Win).__areas !== undefined)
     same(await page.evaluate(() => (window as Win).__areas!.isle().crates.map((c) => c.name)), crates, 'and again after a reload')
   }

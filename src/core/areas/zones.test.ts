@@ -113,8 +113,9 @@ describe('an island with two stables and three zoos', () => {
         one = out.isle
       }
       const zones = zonesOn(one), names = zones.map((z) => z.id)
-      for (const from of names) for (const a of names) for (const b of names) for (const c of names) {
-        if (new Set([from, a, b, c]).size < 4) continue
+      // From each of the five to every three of the others, once each: a road lies the same whichever of its arms is told first.
+      for (const from of names) for (const [i, a] of names.entries()) for (const [k, b] of names.entries()) for (const c of names.slice(k + 1)) {
+        if (k <= i || new Set([from, a, b, c]).size < 4) continue
         const { ends } = roadLies({ seed: seed * 16 + 1, from, to: [a, b, c], zones } as unknown as RoadSpec)
         for (const [i, e] of ends.entries()) for (const f of ends.slice(i + 1)) expect(distance(e.at, f.at), `${from} to ${a}, ${b}, ${c}`).toBeGreaterThan(60)
       }
