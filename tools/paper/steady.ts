@@ -1,7 +1,7 @@
 /**
  * Whether the printing of the map stops the picture while he plays: a night on the built page, taken at once, and every frame of its first minute.
  *   node tools/paper/steady.ts [--query='areas=1&seed=120&days=18&cut=landing&attack=1'] [--seconds=60] [--card] [--map] [--late] [--cold] [--slow=N] [--size=960x540] [--shot=DIR]
- * `--card`: this Mac's own graphics card (one browser); `--at=URL`: the same, with a build served elsewhere; else it is drawn by the processor. `--map`: he has the map up from the third second on. `--late`: all of it is printed while he plays, as on a machine that was too slow for the dark. `--cold`: with shaders the driver has never seen, as somebody has who plays for the first time. `--slow=N`: with a page so many times as slow as this machine's. `DRIVE_NO_BUILD=1` where dist/ is built.
+ * `--card`: this Mac's own graphics card (one browser); `--at=URL`: the same, with a build served elsewhere; else it is drawn by the processor. `--map`: he has the map up as soon as he may. `--late`: all of it is printed while he plays, as on a machine that was too slow for the dark. `--cold`: with shaders the driver has never seen, as somebody has who plays for the first time. `--slow=N`: with a page so many times as slow as this machine's. `DRIVE_NO_BUILD=1` where dist/ is built.
  * Prints the frames over 50 ms with the second each was in, the middle frame, and of the printing how long each step held the card (window.__paperSteps) and when each sheet was done.
  */
 import { mkdirSync } from 'node:fs'
@@ -48,10 +48,10 @@ const watched = async (_page: Page | null, url: (file: string) => string): Promi
   })
   await page.mouse.click(w / 2, h / 2)
   await page.waitForTimeout(3000)
-  if (has('map')) await page.keyboard.press('KeyM')
   const beat = 5000
   for (let t = 3000, n = 0; t < seconds * 1000; t += beat, n++) {
     if (!has('map')) await page.keyboard.down('KeyW')
+    else if (await page.evaluate(() => document.querySelector<HTMLElement>('canvas.paper-map')?.style.display !== 'block')) await page.keyboard.press('KeyM')
     await page.waitForTimeout(beat * 0.7)
     await page.keyboard.up('KeyW')
     await page.mouse.move(w / 2 + (n % 2 ? -90 : 90), h / 2, { steps: 6 })
