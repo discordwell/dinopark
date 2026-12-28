@@ -38,6 +38,14 @@ It does not end a park that is doing well. It weighs on visitor numbers and wear
 
 **R451. Maneater.** An animal that has killed a guest carries the tag `Maneater`, from the second one on `Maneater x 2` and so on, and a very high danger rating. One that kills in two separate escapes is put down, whatever he wants; when it is over the adviser says so plainly: "We had to put <name> down." Some visitors come for the thrill of a maneater, and whoever arranges for one on purpose is playing the game.
 
+**R452. What stands there at night has one of three sources, ideally.** The land comes with it, he built it, or "a dinosaur escape is chaotic" and left it there (a jeep on its side, a spilt feed cart, a fence dragged over a path, luggage where people ran). "It's fine to have some items that the night puts up": this is an aim and no law, and loosens what R445 and 13 were first read to say. The same words of the owner, 2026-12-28, hold for R453 to R455.
+
+**R453. The building tools are chosen so that what he builds is a good level at night.** "We get to choose the build tools that the players have." That is what the kinds of zone are for: "a dinosaur stable that's built to be a good level when played through in the night! Same for a hunting lodge, a vet clinic/incubator." He is to have much to shape and never to be overwhelmed.
+
+**R454. The night is judged as it is laid, and mended a little. ON HOLD, with R455** (his, minutes later: "we can hold off on this for now until we have a firm idea of 'what a good vs. bad level looks like'"): nothing of it is built until that is known. When a level is built the game decides "if the difficulty is right / game is interesting. Each hub becomes its own little horror puzzle." Too easy, and the dinosaurs have been destructive; much too hard, and "the game gives you an out". Small changes to the level, and no list of checks for what a clever builder might have planned: "we'll add it if necessary as we actually get players."
+
+**R455. It gets harder from hub to hub, and what he built serves him for a while.** A tram that joins all his hubs may carry him to the first few, "but then, oh no! the dinosaurs have smashed up the track!" He is to benefit from what he designed, and a little from knowing what is coming; he is not to be able to ride past the night. The means are the coordinating session's to choose ("use these or figure out your own defaults I'm not attached").
+
 ## The two halves
 
 **R31. Until the break the player has no body (Owner).** "As a person you don't really exist in the game world until breakout." "until the big break you never see your character in the world." Every first-person moment before the breach is removed: the demo walk into the pen, the pen inspections, the test ride (rules 5 and 42 of the mechanics), any view of the founder, any hands, any first-person camera.

@@ -500,3 +500,25 @@ From 2026-12-26, asked whether "unfortuantely", "dinosuars" and "diplodicus" may
 The same day, on how his requests are to be taken:
 
 > my requests are provided as high-level guidance and instruction; if I provide a detailed description of something or multiple requests then I generally want to see that thing exactly as I described it. Otherwise, yeah, if I phrase something and it's just stupid or misspell something or you need to change gameplay to match then do it
+
+---
+
+## What stands there at night, and a night that is judged, 2026-12-28
+
+Sent at about 01:24Z (the evening of the 27th where he is). He quotes a line of a report: the hedges and crates that the night put up go away; bushes, rocks and logs stand by day too, in the same spots; what is built over is gone at night as well. Then:
+
+> It's fine to have some items that the night puts up, though ideally everything is either 1) something the map comes with, 2) something we built, 3) something that makes sense to be there because a dinosaur escape is chaoic!
+>
+> We get to choose the build tools that the players have; while I want to provide customizability without being overwhelming one of the reasons I conceived of the zones as I did is so that we can make a dinosaur stable that's built to be a good level when played through in the night! Same for a hunting lodge, a vet clinic/incubator.
+>
+> My thought with intentional dinosaur damage is that there are a couple of ways to do it; use these or figure out your own defaults I'm not attached. You're the implementer I'm simply providing high-level direction. 1) when it builds the night level, the game decides if the difficulty is right / game is interesting. Each hub becomes its own little horror puzzle.
+>
+> If the player built stuff to make it too easy, the dinosaurs get destructive. If they did something that makes it way too hard the game gives you an out.
+>
+> The second method is that we can scale the difficulty by hub; generally it can get riskier/harder as you complete hubs. So, like, if the player built a tramway that connects all their hubs then maybe let them use it for the first few but then, oh no! the dinosaurs have smashed up the track! We want people to benefit from their designs / a little bit from future knowledge but not, like, a scenario where you have a tram that the only stops are, like, right in front of a tunnel to the hub and it's terraformed to be completely inaccessible otherwise.
+>
+> This is so far hypothetical; I would avoid having a bunch of specific checks for foreknowledge designs; we'll add it if necessary as we actually get players. To the extent that we have checks it should be around level design & making small changes
+
+Some minutes later:
+
+> we can hold off on this for now until we have a firm idea of "what a good vs. bad level looks like"

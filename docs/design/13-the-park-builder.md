@@ -6,7 +6,7 @@ It replaces what 07 (the island), 09 and 11 say about areas, days and the page.
 
 ## The one rule
 
-**The night adds nothing he did not build and leaves out nothing he did, except what an animal has done.** So whatever the night needs has an ordinary use by day, and by day nothing says that there is another.
+**What stands there at night is ideally one of three things: the land comes with it, he built it, or the escape has left it there** (his, 2026-12-28, R452; it was stricter at first). So whatever the night needs has an ordinary use by day, and by day nothing says that there is another. A thing that is none of the three may stand where the level is better for it; it is the exception. Nothing he built is left out, but for what an animal has done to it.
 
 ## The page
 
@@ -68,6 +68,7 @@ A fence runs round each zone by itself. Where his path crosses into the next one
 - The first hub of a kind has its whole scene, 7 to 8 minutes. Later ones take about 4, dressed by the animals above.
 - An island of five or six zones: an hour to an hour and a half. Twenty: two and a half to three and a half hours, saved at every hub.
 - **When it comes**: not before the 12th month on the island, nor without four zones with animals and two kinds of hunter. Then a hidden count runs to 36: 12 a month for a careless park, 6 for an ordinary one, 1 for one kept very safe. So a determined manager can build his twenty.
+- **On hold** (R454, R455): a night that is measured as it is laid, broken a little where it is too easy, opened a little where it is much too hard, and harder from hub to hub. Not before there is "a firm idea of what a good vs. bad level looks like" (his). Until then no zone is balanced by a rule, and no check is written against clever builders.
 - **The map in his hands is the park seen from far**: the same slanted view, inks and names in the same places ("a map that looks a lot like a zoomed out isometric view of your park", his), printed in the month it happens. What an animal has changed since he strikes out or draws in with his pen once he is near enough to see it (his).
 
 ## After the night
