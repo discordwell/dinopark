@@ -8,23 +8,17 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { PackId, Tick } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { playIsle } from '../areas/play.ts'
-import { newArea } from '../areas/site.ts'
-import { areaOf } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
-import type { HeartId } from '../data/areas.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance } from '../geom/vec2.ts'
-import { startJourney } from '../journey/areas.ts'
-import { layLeg } from '../journey/legs.ts'
+import { legInto } from '../testing/isleWith.ts'
 import { hallWorkOf, workPlace } from './hallAt.ts'
 import { keptPenOf } from './roomPlace.ts'
 import { usableOf } from './usable.ts'
 
 let laid: BreachAct
 beforeAll(() => {
-  const played = playIsle(8, landingZoo(8), 'sensible', 8, { breeds: 'none' }).isle, area = 'townroad' as const, seen: HeartId[] = ['landing', area]
-  const isle = areaOf(played, area) === undefined ? { ...played, areas: [...played.areas, newArea(8, area, 0)] } : played
-  laid = layLeg(isle, { ...startJourney(isle), areas: seen, seen, done: ['landing'], leg: { kind: 'area', area } })
+  laid = legInto(playIsle(8, landingZoo(8), 'sensible', 8, { breeds: 'none' }).isle, 'townroad', 4).act
 }, 400_000)
 
 it('the bell in the hall rings as often as one pulls, once for each pull, and of those overhead fewer come each time', () => {

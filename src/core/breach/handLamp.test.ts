@@ -9,16 +9,14 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { playIsle } from '../areas/play.ts'
-import { newArea } from '../areas/site.ts'
-import { areaOf } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
-import type { HeartId } from '../data/areas.ts'
+import type { Kind } from '../data/areas.ts'
 import { HALL_IDS } from '../data/halls.ts'
 import { LAMP } from '../data/ownHands.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { groundAt } from '../ground/world.ts'
-import { startJourney } from '../journey/areas.ts'
-import { layLeg, stepInto } from '../journey/legs.ts'
+import { stepInto } from '../journey/legs.ts'
+import { legInto } from '../testing/isleWith.ts'
 import { lostRounds } from '../testing/roundsFound.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { nameSpots } from '../view/roomPieces.ts'
@@ -28,17 +26,14 @@ import { add, distance } from '../geom/vec2.ts'
 import { tunnelWay } from './roomPlace.ts'
 import { offLook, usableOf } from './usable.ts'
 
-const laid = new Map<HeartId, BreachAct>()
+const laid = new Map<Kind, BreachAct>()
 beforeAll(() => {
   const played = playIsle(8, landingZoo(8), 'sensible', 22, { breeds: 'none' }).isle
-  for (const area of ['landing', ...HALL_IDS] as const) {
-    const isle = areaOf(played, area) === undefined ? { ...played, areas: [...played.areas, newArea(8, area, 0)] } : played, j = startJourney(isle), seen: HeartId[] = area === 'landing' ? [area] : ['landing', area]
-    laid.set(area, layLeg(isle, { ...j, areas: seen, seen, done: seen.slice(0, -1), leg: { kind: 'area', area } }))
-  }
+  for (const area of ['landing', ...HALL_IDS] as const) laid.set(area, legInto(played, area).act)
 }, 600_000)
 
 /** He stands by the lamp of that hall, or by a dressing that lies in it, looking at it. */
-function byIt(area: HeartId, what: 'lamp' | 'roll' = 'lamp'): BreachAct {
+function byIt(area: Kind, what: 'lamp' | 'roll' = 'lamp'): BreachAct {
   const act = laid.get(area)!, { level, breach: b } = act, zone = level.rooms!.length - 1, l = what === 'lamp' ? lampIn(level, zone)! : looseNow(level, b).find((r) => r.what === 'roll' && r.zone === zone)!
   const from = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => ({ x: l.at.x + 0.9 * Math.sin((k * Math.PI) / 4), z: l.at.z + 0.9 * Math.cos((k * Math.PI) / 4) }))
   for (const at of from) {
