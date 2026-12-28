@@ -75,7 +75,7 @@ describe('what goes on there', () => {
     expect(goesOn(level, done.act.breach)).not.toContain(id)
   })
   it('the record runs out as he comes, and plays once more when he winds it', () => {
-    const { id } = the('bandstand'), waits = goes(at('bandstand', 0.7, 0.45, 0.83), 4)
+    const { id } = the('bandstand'), waits = goes(at('bandstand', 0, 1.65, 0.83), 4)
     expect(goesOn(level, night.breach)).toContain(id)
     expect(goesOn(level, waits.act.breach)).not.toContain(id)
     expect(usableOf(level, waits.act.breach)).toMatchObject({ kind: 'left', what: 'gramophone' })

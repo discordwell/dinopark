@@ -21,7 +21,7 @@ export const FOLK_SOLIDS: Readonly<Record<FolkThing, readonly OwnSolid[]>> = {
   easel: [{ at: [0, -0.26], half: [2.4, 2.05], from: 0, to: 0.52 }, { at: [0, -2.11], half: [2.29, 0.1], from: 0.54, to: 2.84 }, { at: [-2.27, -0.94], half: [0.1, 1.13], from: 0.54, to: 2.06 }, post([0.45, -1.1], 0.75, 0.54, 3.4), post([-1.72, -1.35], 0.42, 0.54, 1.6)],
   // The second is what is under its steps: with room to stand there the night's walkers went under them and not up.
   telescope: [{ at: [0, -0.4], radius: 1.95, from: 0, to: 1.08 }, { at: [0, 2.2], half: [0.84, 0.4], from: 0, to: 0.58 }, post([0, -0.4], 0.4, 1.1, 3), ...RAIL],
-  bandstand: [{ at: [0, 0], radius: 4.85, from: 0, to: 0.81 }, ...POSTS, post([-0.62, 0.445], 0.85, 0.83, 2.2)],
+  bandstand: [{ at: [0, 0], radius: 4.85, from: 0, to: 0.81 }, ...POSTS, post([-0.62, 0.445], 0.85, 0.83, 2.2), post([0.42, 0.57], 0.35, 0.83, 1.9)],
   kites: [post([-4.31, -2.58], 0.3, 0, 5.2), { at: [-0.71, -4], half: [2.35, 0.25], from: 0, to: 1.7, open: true }, post([2.3, -3.2], 0.55, 0, 0.95), post([3.5, -1.9], 0.55, 0, 0.95), post([-0.862, 1.872], 0.14, 0, 1)],
   phone: [{ at: [0, -0.8], half: [0.86, 0.08], from: 0, to: 3.2 }, { at: [-0.8, 0], half: [0.08, 0.8], from: 0, to: 3.2, open: true }, { at: [0.8, 0], half: [0.08, 0.8], from: 0, to: 3.2, open: true }, post([-1, 1.1], 0.25, 0, 3)],
   tap: [...[-2.054, 2.054].flatMap((x): OwnSolid[] => [{ at: [x, 0], half: [0.745, 2.28], from: 0, to: 0.5 }, { at: [x, 0], half: [0.7, 2.2], from: 0.5, to: 1.1, soft: true }]), { at: [0, -0.69], half: [1.05, 1.1], from: 0, to: 0.36 }, post([0, -0.86], 0.3, 0.3, 1.6)],

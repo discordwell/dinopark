@@ -25,7 +25,7 @@ const night = withOneNight(nightOf(withFolkThings(playRunning(8, 'careful', { da
 const SCENES: Readonly<Partial<Record<FolkThing, { readonly at: readonly [number, number]; readonly up: number; readonly pitch: number; readonly seconds: readonly number[] }>>> = {
   phone: { at: [0, 0.3], up: 0.1, pitch: -0.25, seconds: [0, 0.3, 1.2] },
   tap: { at: [0, 0.85], up: 0, pitch: -0.2, seconds: [0, 0.3, 1.5] },
-  bandstand: { at: [0.75, 0.6], up: 0.83, pitch: -0.3, seconds: [0, 1, 2, 4.5] },
+  bandstand: { at: [0, 1.65], up: 0.83, pitch: -0.55, seconds: [0, 1, 1.5, 4.5] },
   telescope: { at: [-2, -0.4], up: 1.1, pitch: 0, seconds: [0, 0.2, 2] },
 }
 function stands(kind: FolkThing): BreachAct {
