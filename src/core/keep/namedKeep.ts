@@ -5,6 +5,7 @@
  */
 import { LATE_NAMES, MORE_NAMES } from '../data/areas.ts'
 import { ANIMAL_NAMES } from '../data/frontBack.ts'
+import { ISLE_NAMES_BEFORE, ZOO_NAMES_BEFORE } from './oldNames.ts'
 import { bornCoat, type Genes } from '../data/genes.ts'
 import { sharedOut } from '../running/carers.ts'
 import { createRng } from '../rng.ts'
@@ -15,7 +16,7 @@ import { emptyPens } from '../areas/empty.ts'
 import { livingIn, looseIn } from '../areas/roamers.ts'
 import type { Area, Isle, Kin, Range, Roamer } from '../areas/state.ts'
 
-const OURS: ReadonlySet<string> = new Set([...ANIMAL_NAMES, ...MORE_NAMES, ...LATE_NAMES])
+const OURS: ReadonlySet<string> = new Set([...ANIMAL_NAMES, ...MORE_NAMES, ...LATE_NAMES, ...ZOO_NAMES_BEFORE, ...ISLE_NAMES_BEFORE])
 /** He brought it, bought it or named it himself: not one of the many that hatched here and were sold with the name they came by. */
 const known = (k: Kin): boolean => k.of === null || !OURS.has(k.name)
 

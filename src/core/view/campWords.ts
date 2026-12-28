@@ -7,7 +7,7 @@ import { CAMPS } from '../data/camps.ts'
 
 /** `who`: which of them says it, in the order of game/areas/camps.ts; `back`: what he says in its place on the first turn after the night; null: from then on there is nothing to say. The first is the coordinating session's, 2026-12-27. */
 export const CAMP_SAYS: Readonly<Record<CampKind, { readonly who: number; readonly line: string; readonly back?: string | null }>> = {
-  kettle: { who: 0, line: 'It wants another minute.', back: 'The same kettle. It has a dent now.' },
+  kettle: { who: 0, line: 'It wants another minute.', back: 'The same kettle, with a dent now.' },
   gramophone: { who: 0, line: 'It is the only record we have.', back: null },
   easel: { who: 0, line: 'Not yet, please.', back: 'The rain did the legs.' },
   kite: { who: 0, line: 'It pulls like a dog.' },

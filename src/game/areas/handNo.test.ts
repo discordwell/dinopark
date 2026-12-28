@@ -13,6 +13,6 @@ it('says of a rock the net cannot hang from which ride is in the way', () => {
   const round: Isle = { ...land.isle, areas: land.isle.areas.map((a) => (a.id === 'aviary' ? { ...a, site: { ...a.site, coasters: [{ id: 5, name: 'Bird Strike' } as FbCoaster] } } : a)) }
   // The few words of the hand had none for it.
   expect(REFUSED(struck, areaOf(round, 'aviary'))).toBe(NOT_HERE_YET)
-  expect(handNo(round, mast, struck)).toBe('The net would hang into Bird Strike. The ride would have to go round it first.')
+  expect(handNo(round, mast, struck)).toBe('The net would hang into Bird Strike.')
   expect(handNo(round, mast, { code: 'rock' })).not.toBe(NOT_HERE_YET)
 })

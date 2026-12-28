@@ -98,6 +98,8 @@ export interface TakenView {
   readonly stands: number
   /** In the seat of a jeep: he goes no farther down than on to it. */
   readonly seat?: true
+  /** R446: the last he sees of it is the row of its teeth and the eye over them, and not its foot (TAKEN.teeth). */
+  readonly teeth?: true
 }
 
 export type LightingPreset = 'builderDay' | 'consoleDusk' | 'breachNight'
@@ -286,6 +288,9 @@ export type SoundName =
   // lane/no-screen, 2026-12-22 (R238): the revolver, your hands on it, the rounds you pick up, and a lever's bar that fights back.
   | 'revolver.shot' | 'revolver.click' | 'revolver.cock' | 'revolver.open' | 'revolver.shut' | 'revolver.cases' | 'revolver.round' | 'revolver.turn'
   | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give' | 'aid.lid' | 'aid.wind' | 'aid.tight' | 'aid.none' | 'lamp.on' | 'lamp.out'
+  // R446: how the one night begins: the blast shutters fall, are struck, found, bent, give, are peeled and burst, their screws; the mug; and outside, a man taken, shaken, swallowed, and his lamp.
+  | 'shutter.falls' | 'shutter.blow' | 'shutter.screw' | 'shutter.finds' | 'shutter.bends' | 'shutter.gives' | 'shutter.peels' | 'shutter.bursts' | 'mug.breaks'
+  | 'eat.takes' | 'eat.shakes' | 'eat.swallows' | 'lamp.falls'
   // lane/no-screen (R239): a line spoken aloud (`SoundCue.line`): the player's, a guard's, the radio's.
   | 'voice.say'
 
@@ -559,6 +564,8 @@ export interface OpeningView {
   readonly doorShut: number | null
   /** 1 the moment the raptor catches you, fading to 0 as the scene starts again at the grab. */
   readonly caught: number
+  /** R446: with no word on it and no red over it: he is seen to die, and the scene is seen to begin again. */
+  readonly unsaid?: true
   /** While true the map is held up to the eye (the HUD shows it as if M were held). */
   readonly mapRaised: boolean
   /** Moments of the last second or so: the screen plays each key's cue once. */
@@ -570,8 +577,6 @@ export interface OpeningView {
    * `opening:large` and `opening:small`.
    */
   readonly bite?: { readonly large: SpeciesId; readonly mark: Vec3; readonly facing: number; readonly seconds: number }
-  /** R334: whether the raptor stands up on the desk it dropped onto, or has come down off it. Absent: another night's, on it until it runs. */
-  readonly perched?: boolean
   /** 461: he stands at the open door and does not hold the key that shuts it: it is named to him now. Absent: not. */
   readonly asks?: true
 }

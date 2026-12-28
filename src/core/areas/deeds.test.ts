@@ -10,7 +10,7 @@ import { SW, middleOf } from '../frontback/pieces.ts'
 import { begunAgain, doneBy, leftDone, nightDeeds } from '../journey/deeds.ts'
 import { stoodBefore } from '../journey/stood.ts'
 import { STRIKE_WARNING } from '../data/animals.ts'
-import { LED, remembers, whoRemembers } from '../view/deedWords.ts'
+import { LED, whoRemembers } from '../view/deedWords.ts'
 import { areaAct } from './acts.ts'
 import { alongWay, ledLastNight, saidWhy, whoWasThere, withDeeds, type Deed } from './deeds.ts'
 import { playIsle } from './play.ts'
@@ -35,7 +35,6 @@ describe('the lamps round the young one', () => {
   it('bring the head nurse, who found a lamp burning that none of them had lit', () => {
     const s = sees(having(born(NIGHT + 2), lamps, [lit]))!
     expect(whoRemembers(s)).toEqual({ as: 'nurse', name: 'The head nurse' })
-    expect(remembers(s)).toContain('none of us had lit it')
   })
   it('bring nobody on the day they are set down, nor for lamps that stood there before, too few, or asked for; nor round one of another kind, or born long before', () => {
     expect(sees(having(born(NIGHT + 2), lamps, [lit], 0))).toBeNull()
@@ -60,7 +59,7 @@ describe('a statue of one that stood before him', () => {
   const held: Deed = { what: 'held', area: area.id, day: NIGHT, who: pen.who!, by: 'Reyes' }, of = { pen: pen.id, species: pen.species, name: pen.name }
   it('brings a man who was with him: of that night, or with words of his on it, and of no other animal', () => {
     const s = sees(having(base, [piece(0, { kind: 'statue', of: { ...of, moment: { what: 'night', when: 'Day 12 of the island' } } })], [held]))!
-    expect([whoRemembers(s).name, remembers(s)]).toEqual(['Reyes', 'We were all waiting for the shot. There was none.'])
+    expect(whoRemembers(s).name).toBe('Reyes')
     expect(sees(having(base, [piece(0, { kind: 'statue', of, plate: 'I DID NOT SHOOT' })], [held]))).not.toBeNull()
     expect(sees(having(base, [piece(0, { kind: 'statue', of })], [held]))).toBeNull()
     expect(sees(having(base, [piece(0, { kind: 'statue', of: { ...of, pen: -1, name: 'Nobody' }, plate: 'I DID NOT SHOOT' })], [held]))).toBeNull()
@@ -71,7 +70,7 @@ describe('where a man fell, and how far one came that got out', () => {
   it('a bench there brings another who lives, and one further off nobody', () => {
     const at = middleOf(piece(0, { kind: 'bench' })), fell: Deed = { what: 'fell', area: area.id, day: NIGHT, name: 'Abara', x: at.x + 6, z: at.z, by: 'Dana' }
     const s = sees(having(base, [piece(0, { kind: 'bench' })], [fell]))!
-    expect([whoRemembers(s).name, remembers(s)]).toEqual(['Dana', 'This is where Abara fell. None of us was as quick.'])
+    expect(whoRemembers(s).name).toBe('Dana')
     expect(sees(having(base, [piece(0, { kind: 'bench' })], [{ ...fell, x: at.x + 40 }]))).toBeNull()
     expect(sees(having(base, [piece(0, { kind: 'hedge' })], [fell]))).toBeNull()
   })
@@ -139,7 +138,7 @@ describe('what he does in a night', () => {
     // A night from before it was kept says nothing.
     expect(nightDeeds(base, { ...start, past: past({ led: undefined }) }, none, NIGHT)).toEqual([])
     const isle = withDeeds({ ...base, deeds: [], seenWhy: [] }, deeds), told = ledLastNight(isle)!
-    expect(LED(told.name, told.deed.slept, told.deed.hatch)).toBe(`${pen.name} slept through it. There are claw marks on the hatch.`)
+    expect(LED(told.name, told.deed.slept, told.deed.hatch)).toBe(`${pen.name} slept through it; there are claw marks on its hatch.`)
     expect(ledLastNight({ ...isle, day: base.day + 1 })).toBeNull()
     expect(ledLastNight(saidWhy(isle, 'led')!)).toBeNull()
     expect(whoWasThere(isle, areaOf(isle, area.id)!)).toBeNull()

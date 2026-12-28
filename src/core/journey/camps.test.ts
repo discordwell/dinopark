@@ -55,7 +55,9 @@ describe('who has which place', () => {
   })
 })
 
-describe.each([[2, ['landing', 'stables', 'high', 'hatchery']], [15, ['landing', 'safari', 'aviary', 'woods']], [7, ['landing', 'townroad']]] as const)('the night of island %i', (seed, order) => {
+// Nights on which there is room by each of those things. Where there is none it is at the light nearest the gate (atLights.ts): on island 7 since R437 laid its road to the town anew, two planters and a thicket
+// stand on one hand of the ribs before that gate and a ditch runs on the other.
+describe.each([[2, ['landing', 'stables', 'high', 'hatchery']], [15, ['landing', 'safari', 'aviary', 'woods']], [8, ['landing', 'townroad']]] as const)('the night of island %i', (seed, order) => {
   const roads = roadsOf(seed, order), met = new Map<CampKind, Goal[]>()
   roads.forEach((spec, n) => {
     const act = roadNight(spec, from), { level } = act, { ends, lines } = level.road!

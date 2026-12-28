@@ -9,7 +9,7 @@
 import type { PartyId } from './frontBack.ts'
 
 /** One more whenever a rule in src/core/running changes what a tick or an act does with these numbers unchanged. */
-export const RUN_EDITION = 10
+export const RUN_EDITION = 11
 
 export const RUN_CLOCK = {
   /** Ticks of the rules in a second of play at the first speed. */

@@ -48,7 +48,7 @@ let stage: Stage
 try {
   stage = createStage()
 } catch (error) {
-  say('Dinopark needs WebGL, and this browser could not start it. Turn on hardware acceleration in the browser settings, or try another browser.')
+  say('Dinopark needs WebGL: turn on hardware acceleration, or try another browser.')
   throw error
 }
 // After the WebGL check, so its sentence stays. A frame that throws stops the frame loop; without
@@ -57,11 +57,11 @@ window.addEventListener('error', (e) => {
   // A part did not arrive and the page is asked for again (index.html): that is what is said then.
   if (!isTheGames(e) || document.documentElement.dataset.again) return
   const what = e.error instanceof Error ? e.error.message : e.message
-  say(`Dinopark hit an error (${what}). If the game has stopped, reload the page.`)
+  say(`Dinopark hit an error (${what}): reload the page if it stopped.`)
 })
 const canvas = stage.renderer.domElement
 onSettings((s) => stage.setLean(s.lean))
-canvas.addEventListener('webglcontextlost', () => say('The graphics card stopped drawing the game. It may come back by itself; if it does not, reload the page.'))
+canvas.addEventListener('webglcontextlost', () => say('The graphics card stopped: reload the page if it stays so.'))
 canvas.addEventListener('webglcontextrestored', () => say(null))
 // Every button the game makes, on every screen: one clicked with the mouse or a finger gives its
 // focus back, so Space or Enter never presses it again. A button reached with Tab keeps it.
@@ -79,7 +79,7 @@ let toldNoSave = false
 function tellNoSave(): void {
   if (toldNoSave) return
   toldNoSave = true
-  tell('This browser will not let Dinopark save (a private window, or site data turned off): a reload or a closed tab ends the run.')
+  tell('This browser cannot save Dinopark: a closed tab ends the game.')
 }
 
 say(null)
@@ -113,5 +113,5 @@ try {
 } catch (error) {
   if (!isNotImplemented(error)) throw error
   // The run cannot start until the act it starts in exists.
-  say(`Dinopark cannot start yet. Not built: ${error.what}.`)
+  say(`Dinopark cannot start yet, not built: ${error.what}.`)
 }

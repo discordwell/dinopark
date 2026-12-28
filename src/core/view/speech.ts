@@ -122,9 +122,7 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
         if (from) out.push(say(`shout.${e.member}`, (shot?.after ?? 0) + SPEECH.shoutAfter, from.at))
         const lost = down + SPEECH.lostAfter
         out.push(say(`lost.${e.member}`, lost))
-        // R334: in the control room nobody has answered yet; what you say is what it cost him.
-        if (e.by === 'opening') out.push(say('you.moved', lost + secondsOf(`lost.${e.member}`) + SPEECH.movedAfter))
-        else each('still', lost + secondsOf(`lost.${e.member}`) + SPEECH.stillAfter)
+        each('still', lost + secondsOf(`lost.${e.member}`) + SPEECH.stillAfter)
         break
       }
     }

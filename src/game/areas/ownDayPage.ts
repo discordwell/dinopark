@@ -17,7 +17,7 @@ import { rideById } from '../../core/frontback/rides.ts'
 import { pieceUnder } from '../../core/view/gardenView.ts'
 import { RUN_CLOCK } from '../../core/data/running.ts'
 import { ofDay } from '../../core/running/clock.ts'
-import { OWN_DAY_WORDS, ownDayLine, ownDayPrint, ownDayView, writersThere, type OwnDayView } from '../../core/view/ownDayView.ts'
+import { OWN_DAY_WORDS, ownDayLine, ownDayPrint, ownDayView, type OwnDayView } from '../../core/view/ownDayView.ts'
 import { follow, viewOf, type Follow } from '../../gfx/rigs/follow.ts'
 import { halfHeight, stepFor } from '../../gfx/rigs/iso.ts'
 import type { Keepsake } from '../app/gameSave.ts'
@@ -73,8 +73,6 @@ export interface OwnDayPage {
   /** A click on the ground, in the area's metres; true when it was for the day. */
   click(at: { readonly x: number; readonly z: number } | null, cell: number | null): boolean
   frame(frac: number, seconds: number, life: number, poses: Map<string, AnimalPose>, top: number): Walking | null
-  /** What one of those who have written to him says from the crowd now, and where he stands. */
-  voice(): { readonly from: string; readonly says: string; readonly at: { readonly x: number; readonly z: number } } | null
   /** The hour and the lights the ground is drawn by. */
   light(hour: number, lights: readonly Light[], seconds: number): { readonly hour: number; readonly lights: readonly Light[] }
   /** After the frame is drawn: the photograph. */
@@ -86,7 +84,6 @@ export interface OwnDayPage {
 
 const KEEPSAKE_HALF = 0.8
 /** Seconds into the walk at which the first of those who wrote is heard, how long each is, and from one to the next. */
-const VOICE = { first: 9, lasts: 4.6, every: 8 } as const
 /** Seconds in which the light goes down for the rehearsal, and comes up again. */
 const DIMS = 1.1
 const eased = (x: number): number => { const u = Math.min(1, Math.max(0, x)); return u * u * (3 - 2 * u) }
@@ -98,7 +95,6 @@ export function createOwnDayPage(scene: Scene, overlay: HTMLElement, host: OwnDa
   let now: Walking | null = null, along: { readonly x: number; readonly z: number; readonly step: number } | null = null, way: Follow | null = null
   let dim = 0, dimTo = 20, lit: ((own: readonly Light[]) => readonly Light[]) | null = null
   let lastTrain: { readonly x: number; readonly y: number; readonly z: number } | null = null, went = -1
-  let voices: { from: string; says: string }[] = [], spoke = -1, nextVoice = 0, speaking: { from: string; says: string; at: { x: number; z: number }; till: number } | null = null
   let clock = 0, phrase: string | null = null, phraseTo = 0, flashed = -1, taken = -1
 
   const card = createOwnDayCard(overlay, {
@@ -222,11 +218,6 @@ export function createOwnDayPage(scene: Scene, overlay: HTMLElement, host: OwnDa
       if (open.n) sound('sky.rocket', Math.min(1.3, 0.7 + open.n * 0.15), { at: there(open) })
       if (show.walk.cheers() > 0) sound('park.crowd', show.walk.cheers())
       for (const c of show.walk.called()) { const p = run.park.pens.find((q) => q.id === c.pen); if (p) sound('animal.call', 0.6, { at: there(c), by: p.species }) }
-      // One after another while they go by, each from beside whoever is out there then.
-      const walks = slow && now!.part === null ? now!.walkers.filter((w) => w.is === 'goes') : []
-      if (walks.length && spoke !== day.on) { spoke = day.on; voices = [...writersThere(r.isle)]; nextVoice = clock + VOICE.first }
-      if (speaking && (clock > speaking.till || !slow)) speaking = null
-      if (!speaking && walks.length && voices.length && clock > nextVoice) { const w = walks[voices.length % walks.length]!; speaking = { ...voices.shift()!, at: { x: w.x + 9, z: w.z - 9 }, till: clock + VOICE.lasts }; nextVoice = clock + VOICE.every }
       const part = slow && !host.paused() ? whereNow(run, frac) : null, plays = part && musicOf(part, RUN_CLOCK.speeds[host.speed()]!, pictureAt(run.lastDay!))
       if (plays && plays.key !== phrase) {
         if (plays.into < 0.4 && clock > phraseTo - 0.2) { sound('evening.phrase', 1, { count: plays.count, beat: plays.beat }); phraseTo = clock + 0.2 }
@@ -235,7 +226,6 @@ export function createOwnDayPage(scene: Scene, overlay: HTMLElement, host: OwnDa
       if (!slow && phrase && phrase !== 'night' && ofDay(r.tick) >= EVENING.over) { if (page.shows()) sound('evening.phrase', 0.9, { count: GOODNIGHT.count, beat: GOODNIGHT.beat }); phrase = 'night' }
       return now
     },
-    voice: () => speaking,
     light(hour, lights) {
       if (now && !now.tries) return { hour: now.hour, lights: now.lit(lights) }
       const k = eased(dim)

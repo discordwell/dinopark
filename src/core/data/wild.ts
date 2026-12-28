@@ -85,6 +85,10 @@ export const WILD_PLACES: Readonly<Record<WildPlace, WildBody>> = {
   hollow: { radius: 2.4, top: 6.8, solids: RING.slice(0, -1).map((a, i) => wall(1.5 * exact.sin(a), 1.5 * exact.cos(a), 1.5 * exact.sin(RING[i + 1]!), 1.5 * exact.cos(RING[i + 1]!), 0.6)) },
   // What is left of a house that stood here before the park did.
   house: { radius: 4.2, top: 5.6, solids: [wall(-2.9, -1.9, 3, -1.9, 0.5, { to: 2.3 }), wall(-2.9, -1.9, -2.9, 1.5, 0.5, { to: 1.6 }), wall(-2.75, -1.6, -2.35, -1.6, 1.3)] },
+  // R437: the guests' shuttle over on its side across a road, its roof to whoever stands at the junction and four claws through that; one lamp burns into the mud.
+  bus: { radius: 5.4, top: 2.4, solids: [wall(-2.95, -0.05, 2.95, -0.05, 2.5), wall(-2.4, -1.5, -2.4, -0.9, 1.3), wall(2.4, -1.5, 2.4, -0.9, 1.3)], lamp: { at: [4.24, 0.42, 0.5], colour: 0xffd7a0, power: 3.2, known: 'truck' } },
+  // A length of the reserve's wire that something went through and dragged along, in a knot over the whole road.
+  tangle: { radius: 5.4, top: 1.9, solids: [wall(-4.7, 0, 4.7, 0, 0.9, { to: 1.5, through: true })] },
   // A launch that the last storm set down far from any water.
   boat: { radius: 3.7, top: 1.95, solids: [wall(-2.5, 0, 2.1, 0, 1.9), wall(2.1, 0, 3.1, 0.1, 0.8)], lamp: { at: [-1.2, 3.9, 0.9], colour: 0xe8f0ff, power: 3, known: 'boat' } },
 }

@@ -85,7 +85,8 @@ describe('one he made something of, given or sold away', () => {
     for (let d = 1; d < 5 && run.stage === 'closing'; d++) { const at = run.told; till(run, 1); n += run.events.slice(at - run.told).filter((e) => e.kind === 'fares').length }
     expect(n).toBe(1)
     expect(run.gone![0]!.told).toBe(true)
-    expect(givenComes({ kind: 'company', nth: 0, species: dear.species, name: 'Juniper', on: 0 }, 'Juniper')).toContain('Juniper')
+    // Nobody writes how it fares there (R443).
+    expect(givenComes({ kind: 'company', nth: 0, species: dear.species, name: 'Juniper', on: 0 }, 'Juniper')).toBeNull()
     // And on the island it is a picture in the hall, and is not told again.
     const here = givenHere(givenOf(run), [])
     expect(here.filter((g) => g.kind === 'company')).toEqual([expect.objectContaining({ name: 'Juniper', came: true })])

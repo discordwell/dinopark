@@ -8,7 +8,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, MeadowView, SceneryView, SignpostView } from '../../contract/view.ts'
 import type { WayView } from '../../contract/way.ts'
 import { fromGateFrame } from '../breach/gateLeave.ts'
-import { gateName, MARK_BOARD, ROAD_LIES } from '../data/journey.ts'
+import { AS_PRINTED, gateName, MARK_BOARD, ROAD_LIES } from '../data/journey.ts'
 import { TOWN_GATE } from '../data/mapNight.ts'
 import * as exact from '../geom/exactMath.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -17,6 +17,7 @@ import { fromGate } from '../journey/townEnd.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { GATE_LEAF, placeVariant } from './placeName.ts'
+import { printEntity } from './tideView.ts'
 
 /** An entity's facing (three.js's turn of its +Z) for a yaw as the rules have it (0 looks north). */
 const facingOf = (yaw: number): number => exact.atan2(-exact.sin(yaw), -exact.cos(yaw))
@@ -25,6 +26,15 @@ const facingOf = (yaw: number): number => exact.atan2(-exact.sin(yaw), -exact.co
 export const roadGates = (road: RoadLevel): EntityView[] => road.ends.flatMap((e, i) => (e.to === 'town' ? [] : [
   entity(`road:gate:${i}`, 'gate.containment', v3(e.at.x, 0, e.at.z), { facing: facingOf(e.yaw), clip: e.to === null ? 'closed' : 'open', variant: placeVariant(gateName(e.to ?? road.spec.from, road.spec.names), { beside: e.to !== null }) }),
 ]))
+
+/** R437, R445: the prints of what has shut a road off this one, up its middle from the junction to where it was at work: the king's to a shuttle with claws through it, else a heavy one's. */
+export function stubPrints(level: BreachLevel): EntityView[] {
+  const P = AS_PRINTED.stubs.prints
+  return (level.road?.stubs ?? []).flatMap((s, i) => Array.from({ length: Math.max(0, Math.floor((s.far - 8 - P.from) / P.every)) }, (_, k): EntityView => {
+    const m = P.from + P.every * k, o = (k % 2 === 0 ? 1 : -1) * P.aside, at = { x: s.at.x + s.out.x * m - s.out.z * o, z: s.at.z + s.out.z * m + s.out.x * o }
+    return printEntity(level, `stub:print:${i}:${k}`, { at, facing: exact.atan2(s.out.x, s.out.z), of: s.by === 'bus' ? 'king' : 'heavy' })
+  }))
+}
 
 /** The two leaves of a gate on their way together, `open` 1 in the piers to 0. */
 export const leavesOf = (key: string, gate: { readonly at: Vec2; readonly yaw: number }, open: number, give = 0): EntityView[] => ([-1, 1] as const).map((side) => {
@@ -76,12 +86,13 @@ export const smokeOver = (road: RoadLevel): NonNullable<SceneryView['smoke']> =>
 })
 
 /** Its signposts: a board for each arm a post speaks of, turned the way that arm goes on from there, and one back the way he came. */
-export const roadSignposts = (road: RoadLevel, heightAt: (p: Vec2) => number): SignpostView[] => [...(road.labels ?? []).map(({ at, to, text }) => ({ at: v3(at.x, heightAt(at), at.z), facing: to, boards: [{ text, to }] })), ...road.posts.map(({ at, arms, shut }) => {
+export const roadSignposts = (road: RoadLevel, heightAt: (p: Vec2) => number): SignpostView[] => [...(road.labels ?? []).map(({ at, to, text }) => ({ at: v3(at.x, heightAt(at), at.z), facing: to, boards: [{ text, to }] })), ...road.posts.map(({ at, arms, shut, stub }) => {
   const toward = (p: Vec2): number => exact.atan2(p.x - at.x, p.z - at.z), by = shut === undefined ? undefined : road.shut?.[shut]
   if (by !== undefined) { const q = pointAlong(road.lines[by.arm]!, offLine(road.lines[by.arm]!, at).along).along; return { at: v3(at.x, heightAt(at), at.z), facing: exact.atan2(-q.x, -q.z), boards: [{ text: gateName(by.area, road.spec.names), to: toward(by.at) }] } }
   const on = (arm: number, metres: number): Vec2 => { const l = road.lines[arm]!; return pointAlong(l, Math.max(0, offLine(l, at).along + metres)).at }
-  const back = toward(on(arms[0]!, -24))
-  return { at: v3(at.x, heightAt(at), at.z), facing: back, boards: [...arms.map((i) => ({ text: gateName(road.spec.to[i]!, road.spec.names), to: toward(on(i, 34)) })), { text: gateName(road.spec.from, road.spec.names), to: back }] }
+  // R437: and one for the road that leaves here and is shut.
+  const back = toward(on(arms[0]!, -24)), aside = stub === undefined ? undefined : road.stubs?.[stub]
+  return { at: v3(at.x, heightAt(at), at.z), facing: back, boards: [...arms.map((i) => ({ text: gateName(road.spec.to[i]!, road.spec.names), to: toward(on(i, 34)) })), ...(aside === undefined ? [] : [{ text: gateName(aside.to, road.spec.names), to: exact.atan2(aside.out.x, aside.out.z) }]), { text: gateName(road.spec.from, road.spec.names), to: back }] }
 })]
 
 /** How far a drift of the day's meadow reaches from the middle of its cell. */
