@@ -284,7 +284,7 @@ export interface AreasHooks {
   readonly land: Pick<LandTool, 'open' | 'shut' | 'press' | 'drag' | 'state'>
   chasing(): boolean
   /** The guests on their feet in an area. */
-  parties(area: HeartId): readonly Party[]
+  parties(area: HeartId): NonNullable<ReturnType<typeof walkOf>>['parties']
   cost(): ReturnType<ReturnType<typeof createAreasScene>['cost']>
   parts(): ReturnType<ReturnType<typeof createAreasScene>['parts']>
   /** Checks only: the front seat of a ride of the area in view, taken as by its button, his head turned as by the mouse, and up again (R405). */
