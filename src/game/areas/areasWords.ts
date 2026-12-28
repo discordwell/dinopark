@@ -437,8 +437,6 @@ export const SAY = {
   /** In the hand while a second range is fenced, before it is paid for (day-4, D156: $5.4M for a tyrannosaurus, and then "Only where the jeeps go"). */
   offJeeps: 'No tyrannosaurus and no hunting here: only where the jeeps go',
   eatsLarge: 'It eats triceratops',
-  /** R425: of one let loose before whoever ran on a range kept its name; its keeper's, once. */
-  back: (name: string): string => `${name} is out on the range.`,
   /** R425: true of it, and all of it. The line before this one was read as a kindness, and cost somebody five animals (day-7, 2026-12-27). */
   founds: (name: string, herd: 'none' | 'first' | 'second'): string => `Let ${name} run free: ${herd === 'none' ? 'a herd bought here takes after it' : `the herd takes after ${herd === 'second' ? 'them both' : 'it'}`}.`,
   /** Under it: nothing is done that cannot be undone. */

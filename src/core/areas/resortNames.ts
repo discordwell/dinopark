@@ -2,7 +2,7 @@
  * A house where people sleep has a name, as an animal and a ride have (day-7, D363: "Cannot give it a name, pity. That a house is placed by what one sees from its windows, that is MY
  * kind of game"). A resort comes with one of its own, that no other on the island goes by, and keeps it wherever it is moved; the hotel the island came with is the hotel until he names it.
  */
-import { areaOf, withArea, type Area, type Isle, type Resort } from './state.ts'
+import { type Area, type Isle, type Resort } from './state.ts'
 
 /** Letters its sign and the printed map hold. */
 export const RESORT_NAME_MAX = 20
@@ -29,11 +29,4 @@ export function houseNamed(area: Area, id: number, name: string): Area | null {
   if (!was || (!to && !was.given) || to === (was.name ?? '')) return null
   const { name: _, ...plain } = was
   return { ...area, resorts: area.resorts.map((r) => (r === was ? (to ? { ...plain, name: to } : plain) : r)) }
-}
-
-/** An island from before they had names (2026-12-27): each resort of it gets one. */
-export function withHouseNames(isle: Isle): Isle {
-  let next = isle
-  for (const a of isle.areas) for (const r of a.resorts) if (!r.given && r.name === undefined) next = withArea(next, houseNamed(areaOf(next, a.id)!, r.id, freeResortName(next))!)
-  return next
 }

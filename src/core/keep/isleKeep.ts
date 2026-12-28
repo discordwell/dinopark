@@ -3,7 +3,6 @@
  * they stand, the guests and keepers of every area on their feet, the escape in the middle of it, and the night just over.
  */
 import type { Fight } from '../control/escape.ts'
-import { crewSince } from '../areas/crew.ts'
 import * as areas from '../data/areas.ts'
 import type { NightReport } from '../frontback/morning.ts'
 import { penById, type FbPen } from '../frontback/park.ts'
@@ -13,7 +12,6 @@ import type { Run } from '../running/state.ts'
 import { RUN_RULES_STAMP } from '../running/step.ts'
 import { animalIn } from '../areas/lost.ts'
 import { readIsle } from '../areas/reading.ts'
-import { withHouseNames } from '../areas/resortNames.ts'
 import { isleAt, tickIsle, type IsleRun } from '../areas/run.ts'
 import { crossingsOn } from '../areas/crossings.ts'
 import { joined } from '../areas/joins.ts'
@@ -21,7 +19,6 @@ import { lent } from '../areas/site.ts'
 import type { Area, Crate, Isle } from '../areas/state.ts'
 import { onItsHeart } from './heartKeep.ts'
 import { isleRunShape } from './isleShape.ts'
-import { namesBack } from './namedKeep.ts'
 import { allHome } from '../areas/roamers.ts'
 import { KEPT, backOf, counting, fitted, type Gone } from './keep.ts'
 import { fightShape } from './runShape.ts'
@@ -50,8 +47,8 @@ export const encodeIsle = ({ run, fight, night }: IsleAsLeft, savedAt: number): 
 const crated = (p: FbPen, area: Area, key: number): Crate => ({ key, ...animalIn(area, p), ...(area.id === 'landing' ? {} : { at: area.id }) })
 
 /** An island read, made to fit today's rules; `stirred`: the areas something moved in. */
-function fits(old: Isle): { readonly isle: Isle; readonly gone: readonly Gone[]; readonly stirred: ReadonlySet<string> } {
-  const gone: Gone[] = [], stirred = new Set<string>(), read = namesBack(old)
+function fits(read: Isle): { readonly isle: Isle; readonly gone: readonly Gone[]; readonly stirred: ReadonlySet<string> } {
+  const gone: Gone[] = [], stirred = new Set<string>()
   let isle = read
   for (const was of read.areas) {
     const heart = onItsHeart(read.seed, was, crossingsOn(read).flatMap(({ a, b }) => (a.id === was.id ? [a.cell] : b.id === was.id ? [b.cell] : []))), { area } = heart, fit = fitted(area.site, (site) => lent({ ...area, site }))
@@ -112,8 +109,6 @@ export function openIsle(text: string): IsleOpened | null {
     try {
       if (!same && !lives(readFile(file, alone).run)) continue
       const { run, gone, night } = readFile(file, alone)
-      // Not while its night is ahead: the morning after that makes them.
-      if (!run.cut) run.isle = withHouseNames(crewSince(run.isle, night !== undefined))
       return { run, gone, night, fight: run.escape ? maybe(fightShape).read(file.fight, TODAY) : undefined, savedAt: Number(file.savedAt) }
     } catch { /* with nobody on it, then; or not at all */ }
   }

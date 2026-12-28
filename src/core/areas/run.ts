@@ -37,7 +37,7 @@ import { partyComes, partyNoon } from './partyAsks.ts'
 import { ownDayDawn, ownDayDusk, ownDayNow, staying } from './ownDay.ts'
 import { seatDawn } from './seatTold.ts'
 import { stoneDawn } from './stone.ts'
-import { crewPosted, greeted, type CameHome } from './crew.ts'
+import { crewPosted, type CameHome } from './crew.ts'
 import { withDeeds, type Deed } from './deeds.ts'
 import { litterDawn } from './litter.ts'
 import type { LitterThing } from '../../contract/journey.ts'
@@ -163,7 +163,6 @@ const BROODS: ReadonlySet<number> = new Set(Array.from({ length: HATCHERY.steps 
 
 /** What comes once a month, each at its own moment (ISLE_MONTH.when). */
 const COMES: Readonly<Record<keyof typeof ISLE_MONTH.when, (r: IsleRun) => void>> = {
-  greets(r) { if (r.isle.crew?.owes) { tell(r, { kind: 'greets' }); r.isle = greeted(r.isle) } },
   crew(r) { r.isle = crewPosted(stoneDawn(r.isle)) },
   host(r) { r.isle = hostDawn(r.isle) },
   writes(r) { if (r.isle.lost && !r.cut) take(r, lostHour(r.isle)) },

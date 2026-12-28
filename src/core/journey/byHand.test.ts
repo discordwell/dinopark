@@ -12,12 +12,13 @@ import { BY_HAND } from '../data/journey.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { AT, ZONES } from '../testing/zonesThere.ts'
 import { findEntities, findLamps, findMoments } from '../view/findsView.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { ownHandsOf } from '../view/ownHands.ts'
 import { roadNight } from './road.ts'
 
-const spec: RoadSpec = { seed: 17, from: 'landing', to: ['hatchery', 'stables', 'high'], late: 0, bad: [1, 1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [] } as never
+const spec: RoadSpec = { seed: 17, zones: ZONES, from: 'landing', to: [AT.hatchery, AT.stables, AT.high], late: 0, bad: [1, 1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [] } as never
 const road = roadNight(spec, oneNight('compact')), i = road.level.finds!.findIndex((x) => x.kind !== 'brood'), f = road.level.finds![i]!
 
 /** He stands before one of these, a step off, his face to it; everything that hunts is dead, or, with `alive`, calm and where it was. */

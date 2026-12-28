@@ -134,8 +134,6 @@ export type AreaAct =
   | RoadAct
   /** One who was there has said so (R399). The page's own, and nobody clicks it. */
   | { readonly do: 'seenWhy'; readonly what: DeedKind }
-  /** A keeper has said that those let loose have their names again (R425). The page's own too. */
-  | { readonly do: 'saidBack' }
   /** One of them has told him of the front seat (seatTold.ts, D326). The page's own too. */
   | { readonly do: 'toldSeat' }
   /** The cliffs' net (R275): a mast on a rock or off it, a pteranodon bought, sold, named or painted, a lookout set or moved. */
@@ -360,7 +358,6 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
   if (a.do === 'town') return isle.town ? no({ code: 'same' }) : pay({ ...isle, town: true }, TOWN.priceM)
   if (a.do === 'seenWhy') { const said = saidWhy(isle, a.what); return said ? pay(said, 0) : no({ code: 'same' }) }
   if (a.do === 'toldSeat') { const said = seatSaid(isle); return said ? pay(said, 0) : no({ code: 'same' }) }
-  if (a.do === 'saidBack') { const { back, ...rest } = isle; return back ? pay(rest, 0) : no({ code: 'same' }) }
   if (a.do === 'byRoad') { const set = roadAfter(isle, a); return set ? pay(set.isle, set.priceM) : no({ code: 'same' }) }
   if (a.do === 'ourTown') { const townIs = townAfter(isle, a); return townIs ? pay({ ...isle, townIs }, 0) : no({ code: 'same' }) }
   if (a.do === 'zone') { const out = zoneFrom(isle, a); return 'why' in out ? no({ code: 'land', ...out }) : pay(joined(withNew(isle, out.area), out.area.id), out.priceM) }

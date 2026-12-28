@@ -35,7 +35,7 @@ interface Eye { readonly x: number; readonly z: number; readonly y: number; read
 
 const owned = playIsle(seed, landingZoo(seed), 'sensible', days, { desk: 'good' }).isle
 function laid(hall: string): BreachAct {
-  const { isle, id } = zoneNamed(owned, hall), act = legTo(isle, id)
+  const { isle, id } = zoneNamed(owned, hall, 2), act = legTo(isle, id)
   // Read back as the page reads it: what was remembered of the level while it was laid (roomPlace.ts depthUnder) is of the ground before its pens were sunk.
   return JSON.parse(JSON.stringify({ ...act, breach: { ...act.breach, tick: (120 * TICK_HZ) as Tick, armed: true, rounds: 6, opening: null, phase: 'crossing' } })) as BreachAct
 }

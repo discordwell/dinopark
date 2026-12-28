@@ -417,8 +417,6 @@ export interface Isle {
   readonly seat?: SeatTold
   /** The day one of the men spoke to him of a pen's hatch (hatchTold.ts, R429); absent till then. */
   readonly hatch?: number
-  /** Those let loose before 2026-12-27 who have their names again (R425), by their numbers among the kin, till one of the keepers has said so. */
-  readonly back?: readonly number[]
   /** What has been bred, and what is wanted (R290 to R293). */
   readonly bred: Bred
   /** The names of animals sold or dead, the latest last: no newcomer is given one for a long while (names.ts). */
@@ -454,8 +452,6 @@ export type Happened =
   | { readonly kind: 'given'; readonly given: Given; readonly name: string }
   /** One went for its electric fence, and it held. */
   | { readonly kind: 'big' }
-  /** One of the men who came home says good morning, whose night was before they were kept (crew.ts crewSince). */
-  | { readonly kind: 'greets' }
   /** Somebody has seen one of the lost; and those sent for one are back, with it or without (R331). */
   | { readonly kind: 'seen'; readonly key: number; readonly name: string; readonly at: SpotId }
   | { readonly kind: 'fetched'; readonly key: number; readonly name: string; readonly home: boolean; readonly area: HeartId; /** Its own pen stood empty, and it is in it. */ readonly pen: number | null }

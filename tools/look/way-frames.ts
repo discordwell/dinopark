@@ -31,7 +31,7 @@ const areas = (flags.get('areas') ?? 'stables,hatchery,aviary').split(','), ats 
 const seed = Number(flags.get('seed') ?? 4), days = Number(flags.get('days') ?? 16), owned = playIsle(seed, landingZoo(seed), 'sensible', days, { desk: 'good' }).isle
 
 function laid(area: string): BreachAct {
-  const { isle, id } = zoneNamed(owned, area), act = legTo(isle, id)
+  const { isle, id } = zoneNamed(owned, area, 2), act = legTo(isle, id)
   return JSON.parse(JSON.stringify({ ...act, breach: { ...act.breach, tick: (120 * TICK_HZ) as Tick, armed: true, rounds: 6, opening: null, phase: 'crossing' } })) as BreachAct
 }
 function stood(act: BreachAct, at: string): BreachAct {

@@ -379,13 +379,13 @@ export const ISLE_MONTH = {
   planes: [1 / 6, 1 / 2, 5 / 6],
   lands: 0.6,
   /**
-   * What comes once a month, each at a moment of its own, a share of the month: nothing on the first. `greets`: one of the men says good morning;
+   * What comes once a month, each at a moment of its own, a share of the month: nothing on the first.
    * `crew`: they go to their posts, and the stone is offered no longer; `host`: the hotel manager looks to seats and beds, and `planes` he ordered are paid;
    * `writes`: whoever has seen a lost one, or was sent for it; `herds`: they breed, eat and starve; `party`: somebody writes who wants something else than guests;
    * `given`: word of what he gave away; `orders`: a new one on the board; `guns`: the hunters go out; `record`: the Book of Records, if it may write;
    * `seat`: one of the men tells him of his ride.
    */
-  when: { greets: 0.04, crew: 0.06, host: 0.1, writes: 0.2, planes: 0.24, party: 0.3, herds: 0.38, given: 0.45, orders: 0.56, guns: 0.62, record: 0.7, seat: 0.76 },
+  when: { crew: 0.06, host: 0.1, writes: 0.2, planes: 0.24, party: 0.3, herds: 0.38, given: 0.45, orders: 0.56, guns: 0.62, record: 0.7, seat: 0.76 },
   /** Months from a letter decided to the next, and from a heart's wish met to its next. */
   post: 0.35,
   /** A guest would like to see this many things in a visit: drawn from these. */

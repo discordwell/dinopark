@@ -10,11 +10,12 @@ import { clear } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
 import { roadNight } from '../journey/road.ts'
 import { oneNight, stepNight } from '../testing/oneNight.ts'
+import { AT, ZONES } from '../testing/zonesThere.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { atScope } from './scope.ts'
 import { usableOf } from './usable.ts'
 
-const road = (bad: number): BreachAct => roadNight({ seed: 17, from: 'landing', to: ['hatchery', 'stables', 'high'], late: 0, bad: [bad, bad, bad], hunters: ['velociraptor'], wild: 'triceratops', stray: null } as never, oneNight('compact'))
+const road = (bad: number): BreachAct => roadNight({ seed: 17, zones: ZONES, from: 'landing', to: [AT.hatchery, AT.stables, AT.high], late: 0, bad: [bad, bad, bad], hunters: ['velociraptor'], wild: 'triceratops', stray: null } as never, oneNight('compact'))
 const burning = road(2), quiet = road(0)
 /** He before the telescope that stands where the first of the stills lies, with his face to it, and nobody of those that hunt but these. */
 function before(act: BreachAct, hunters: readonly Partial<Actor>[] = [], more: Partial<BreachState> = {}): BreachAct {

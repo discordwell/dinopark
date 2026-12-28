@@ -198,7 +198,7 @@ import { createFolkShow, type FolkNow, type FolkShow } from '../running/folk.ts'
 import { folkOnIsle } from '../../core/areas/folk.ts'
 import { placesTaken } from '../../core/running/playground.ts'
 import { FOLK_WANTS, type Folk } from '../../core/data/folk.ts'
-import { asPen, livingBy, livingIn, looseBy, looseIn, looseWho } from '../../core/areas/roamers.ts'
+import { asPen, livingBy, livingIn, looseBy, looseIn } from '../../core/areas/roamers.ts'
 import { goodMorning } from '../../core/view/crewWords.ts'
 import { huntToday, menOut } from '../../core/areas/crew.ts'
 import { dinedLastNight, fedLastNight, ledLastNight, rodeHome, trainLastNight, whoWasThere } from '../../core/areas/deeds.ts'
@@ -649,8 +649,6 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const his = hisOwnIn(h, r.isle)
     if (his) ownComes(his)
     switch (h.kind) {
-      // Before anything else that comes: no letter does till it is said.
-      case 'greets': { const m = goodMorning(r.isle.crew!, r.isle.seed); if (m) { speak({ who: null, line: m.text, seconds: 9, as: m.by }); own.quiet(clock + 10) } break }
       case 'month':
         morning = undefined
         heardNow = false
@@ -2817,13 +2815,6 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     hud.waits(hushed || full)
     if (!hushed && heldPost.length) { for (const l of heldPost) hud.post(...l); heldPost = [] }
     // He brought hunters into the pen of one of his, and does not know what became of it (far-9): the head keeper has been there first thing.
-    // Those let loose while the game forgot them (R425): who looks after the first of them says so, once.
-    const back = !line$ && !hushed && !r.escape && !control && !paused && isle.back ? isle.back.flatMap((w) => looseWho(isle, w) ?? []) : null
-    if (back) {
-      const first = back.find((l) => l.who.care?.named) ?? back[0], by = first?.who.carer === undefined ? 'A keeper' : ROSTER[first.who.carer] ?? 'A keeper'
-      if (first) { const text = SAY.back(first.who.name); say(null, text, 11, undefined, undefined, by); leads = { text, go: () => find(first.area.id, first.who.id) } }
-      enterNow({ tick: r.tick, kind: 'act', act: { do: 'saidBack' } })
-    }
     const led = !line$ && !hushed && !r.escape && !control && !paused ? ledLastNight(isle) : null
     if (led) {
       const { deed: d, name } = led, text = LED(name, d.slept, d.hatch)

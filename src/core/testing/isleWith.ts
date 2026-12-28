@@ -42,13 +42,14 @@ export function hisZone(isle: Isle, kind: Kind): Area {
 }
 /**
  * The zone a word given to a tool names: one of his by its id (`stables1@1,1`), or by its kind the first of his of that kind, and where he has none one bought for it. A tool that took
- * the word for an id found nothing on an island of squares, laid a whole area in its place and said nothing of it (nine of them, 2026-12-27 to 28).
+ * the word for an id found nothing on an island of squares, laid a whole area in its place and said nothing of it (nine of them, 2026-12-27 to 28). `pens`: so many in it at the least; a
+ * night wants two of a zone with no house (journey/areas.ts nightGoesTo).
  */
-export function zoneNamed(isle: Isle, name: string): ZoneThere {
+export function zoneNamed(isle: Isle, name: string, pens = 0): ZoneThere {
   const area = isle.areas.find((a) => a.id === name)
   if (area !== undefined) return { isle, id: area.id, area }
   if (!isKind(name)) throw new Error(`island ${isle.seed} has no zone ${name}, only ${isle.areas.map((a) => a.id).join(', ')}; a kind will do: ${KINDS.join(', ')}`)
-  return withKind(isle, name, 0)
+  return withKind(isle, name, pens)
 }
 /** The island with a pen more in a zone, at the first place that takes it; its animal has the highest id there. His purse stays as it was. */
 export function withPen(isle: Isle, id: HeartId, species: SpeciesId): Isle {
