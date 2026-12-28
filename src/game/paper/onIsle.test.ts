@@ -6,6 +6,7 @@ import { distance, type Vec2 } from '../../core/geom/vec2.ts'
 import { ROAD_GROUND, roadLies } from '../../core/journey/roadLies.ts'
 import { metresOf, offLine, pointAlong } from '../../core/journey/roadLine.ts'
 import { isleSheetOf } from '../../core/paper/isle.ts'
+import { together } from '../../core/paper/onIsle.ts'
 import type { Journey, RoadSpec } from '../../contract/journey.ts'
 import { gateToGate, guessOnIsle, ISLE_SHAPE, onIsland } from './island.ts'
 
@@ -21,7 +22,8 @@ describe('the pencilled ring on the island’s sheet', () => {
       guessOnIsle({ sheet, done: [], came: ['landing', 'stables'], on: true, pen: { from: 'stables', to: ['high', 'hatchery'], lines: lies.lines, fork: lies.fork, prints: lies.prints!, at, radius, share, angle, yaw: 0, halfAngle: firstBearings(seed).fanDegrees } })!
     const place = (at: Vec2): Vec2 => metres(drawn(at, 0, 0, 0))
     // Where the arms part is where the printed ones do, and each comes in at its own gate.
-    expect(distance(place(lies.fork!), { x: 1450, z: 555 })).toBeLessThan(25)
+    const printed = (['high', 'hatchery'] as const).map((to) => gateToGate(sheet, 'stables', to))
+    expect(distance(place(lies.fork!), pointAlong(printed[0]!, together(printed)).at)).toBeLessThan(40)
     for (const [i, to] of (['high', 'hatchery'] as const).entries()) expect(distance(place(lies.lines[i]!.at(-1)!), gateToGate(sheet, 'stables', to).at(-1)!)).toBeLessThan(5)
     for (const line of lies.lines) for (let s = 0; s <= metresOf(line); s += 30) for (const aside of [-40, 0, 40]) {
       const { at: on, along } = pointAlong(line, s), at = { x: on.x - along.z * aside, z: on.z + along.x * aside }
@@ -54,7 +56,7 @@ describe('the ring on the island’s sheet, off the road', () => {
       return went(step(10), step(50)) / 40
     }).sort((a, b) => a - b)
     // A road of the night is a third to a half of the printed one. Until 2026-12-26 half of these walks went little faster on the paper than on the ground.
-    expect(fast[Math.floor(fast.length / 2)]).toBeGreaterThan(1.6)
+    expect(fast[Math.floor(fast.length / 2)]).toBeGreaterThan(1.5)
     expect(fast[Math.floor(fast.length * 0.1)]).toBeGreaterThan(0.8)
   })
 

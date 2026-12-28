@@ -4,7 +4,7 @@
  * meanwhile (ownDayShow.ts). It draws core's view and decides nothing.
  */
 import type { OwnDayAsked } from '../../core/areas/ownDay.ts'
-import { OWN_DAY, areaSpec } from '../../core/data/areas.ts'
+import { OWN_DAY } from '../../core/data/areas.ts'
 import type { Isle } from '../../core/areas/state.ts'
 import { OWN_DAY_NO, OWN_DAY_WORDS as T, ownDayPicks, type Beast, type OwnDayView } from '../../core/view/ownDayView.ts'
 import { cannot, unpaid } from '../builder/no.ts'
@@ -63,13 +63,14 @@ export function ownDayHtml(v: OwnDayView, points: Points, sure = false): string 
   const bill = `<div class="bill"><span class="beast">${asItIs(v.who)}</span><input class="name" data-action="name" maxlength="${OWN_DAY.nameMax}" value="${esc(a.name)}" aria-label="${esc(T.name)}" placeholder="${esc(T.name)}"><input class="words" data-action="words" maxlength="${OWN_DAY.wordsMax}" value="${esc(a.words)}" aria-label="${esc(T.words)}" placeholder="${esc(T.words)}">`
     + `<select data-action="whom" aria-label="${esc(T.for)}">${everybody.map((b) => `<option value="${keyOf(b)}" ${keyOf(b) === keyOf(v.who) ? 'selected' : ''}>${esc(`${T.for} ${b.name}`)}</option>`).join('')}</select></div>`
   const tools = `<div class="tools">${(['who', 'past', 'sky', 'water'] as const).map((p) => `<button data-action="points" data-id="${p}" class="${p === points ? 'on' : ''}">${esc(T.tools[p])}${p === 'sky' ? `<br><small>${esc(money(v.prices.sky))}</small>` : p === 'water' ? `<br><small>${esc(money(v.prices.water))}</small>` : ''}</button>`).join('')}</div><div class="hint">${esc(T.hint[points])}</div>`
-  const rows = v.walk.map((w, i) => `<div class="row"><span class="beast">${asItIs(w)}</span><b>${esc(w.name)}${i === v.walk.length - 1 ? `<i>${esc(T.last)}</i>` : w.area !== a.area ? `<i>${esc(areaSpec(w.area).name)}</i>` : ''}</b><button data-action="how" data-id="${keyOf(w)}">${esc(w.float ? T.float : T.foot)} ${esc(money(w.m))}</button>${i ? `<button data-action="up" data-id="${keyOf(w)}" title="${esc(T.sooner(w.name))}" aria-label="${esc(T.sooner(w.name))}">&#9650;</button>` : '<span></span>'}<button class="ghost" data-action="who" data-id="${keyOf(w)}" aria-label="${esc(w.name)}">&#10005;</button></div>`).join('')
-  const from = points === 'who' ? `<div class="pick" data-scrolls="who">${v.rest.map((b) => (full ? `<button ${cannot(OWN_DAY_NO.many)}>${esc(b.name)}</button>` : chip('who', keyOf(b), false, other.has(b.area) && b.area !== a.area ? `${b.name}, ${areaSpec(b.area).name}` : b.name))).join('')}</div>`
+  const called = (id: string): string => v.areas.find((x) => x.id === id)?.name ?? ''
+  const rows = v.walk.map((w, i) => `<div class="row"><span class="beast">${asItIs(w)}</span><b>${esc(w.name)}${i === v.walk.length - 1 ? `<i>${esc(T.last)}</i>` : w.area !== a.area ? `<i>${esc(called(w.area))}</i>` : ''}</b><button data-action="how" data-id="${keyOf(w)}">${esc(w.float ? T.float : T.foot)} ${esc(money(w.m))}</button>${i ? `<button data-action="up" data-id="${keyOf(w)}" title="${esc(T.sooner(w.name))}" aria-label="${esc(T.sooner(w.name))}">&#9650;</button>` : '<span></span>'}<button class="ghost" data-action="who" data-id="${keyOf(w)}" aria-label="${esc(w.name)}">&#10005;</button></div>`).join('')
+  const from = points === 'who' ? `<div class="pick" data-scrolls="who">${v.rest.map((b) => (full ? `<button ${cannot(OWN_DAY_NO.many)}>${esc(b.name)}</button>` : chip('who', keyOf(b), false, other.has(b.area) && b.area !== a.area ? `${b.name}, ${called(b.area)}` : b.name))).join('')}</div>`
     : points === 'sky' ? `<div class="pick" data-scrolls="sky">${v.places.map((p) => chip('sky', String(p.id), true, p.name)).join('')}${v.rides.filter((r) => !a.sky.includes(r.id)).map((r) => chip('sky', String(r.id), false, r.name)).join('')}</div>`
       : points === 'past' ? `<div class="pick" data-scrolls="past">${v.stops.map((s) => `<button data-action="past" data-id="${s.id}" class="${s.is === 'past' ? 'on' : 'lost'}">${esc(T.stop[s.is](s.name))}</button>`).join('')}${v.rides.filter((r) => !a.past.includes(r.id)).map((r) => chip('past', String(r.id), false, r.name)).join('')}</div>` : ''
   const hides = v.hides.map((h) => `<div class="hides">${esc(T.hides(h.what, h.squares))}</div>`).join('')
   const ride = v.rides.length ? `<h4>${esc(T.ride)}<small>${esc(money(v.prices.ride))}</small></h4><div class="pick">${chip('ride', '', a.ride === null, T.noRide)}${v.rides.map((r) => chip('ride', String(r.id), r.id === a.ride, r.name)).join('')}</div>` : ''
-  const where = v.areas.length > 1 ? `<h4>${esc(T.where)}</h4><div class="pick">${v.areas.map((x) => (x.way ? chip('area', x.id, x.id === a.area, areaSpec(x.id).name) : `<button ${cannot(OWN_DAY_NO.way)}>${esc(areaSpec(x.id).name)}</button>`)).join('')}</div>` : ''
+  const where = v.areas.length > 1 ? `<h4>${esc(T.where)}</h4><div class="pick">${v.areas.map((x) => (x.way ? chip('area', x.id, x.id === a.area, x.name) : `<button ${cannot(OWN_DAY_NO.way)}>${esc(x.name)}</button>`)).join('')}</div>` : ''
   const when = `<h4>${esc(T.when)}</h4><div class="pick">${v.days.map((d) => chip('when', String(d.ahead), d.ahead === a.ahead, T.in(d.ahead, d.day))).join('')}</div>`
   const why = v.refused === 'cash' ? unpaid(v.moreM) : v.refused ? cannot(OWN_DAY_NO[v.refused]) : v.same ? cannot(T.isSo) : ''
   const go = `<button class="go" data-action="go" ${why}>${esc(v.named ? T.change(v.moreM, money(Math.abs(v.moreM))) : T.go(money(v.costM)))}</button>`
@@ -137,7 +138,8 @@ export function createOwnDayCard(overlay: HTMLElement, on: { held(asked: OwnDayA
       if (!open || !shown) return
       el.style.top = px(top)
       // As tall as the window leaves it, whatever lies on it: its two buttons stand still (dayFoot.ts).
-      el.style.height = px(innerHeight - top - 16 * words())
+      // The bar and its news stand at the foot of the page (R442): the button that ends the card lay under them in a window 700 high.
+      el.style.height = px(innerHeight - top - 94 * words())
       const at = document.activeElement, writes = at instanceof HTMLInputElement && el.contains(at)
       if (!writes) panel.set(ownDayHtml(shown, points, twice.asks('off')))
     },

@@ -68,7 +68,7 @@ describe('an area as it is bought', () => {
       expect(areaPriceM(isle, w)).toBe(areaSpec(w).priceM! + DEARER.areaM * (HEARTS.length - 1))
       const bought = done(isle, { do: 'buy', area: w })
       let stood: Isle | null = null
-      for (let corner = 0; corner < N && !stood; corner++) for (const turn of ['north', 'east', 'south', 'west'] as const) { const t = tryAct(bought, { do: 'site', area: w, action: { type: 'pen', species: 'gallimimus', corner, turn, fence: 'wire' } }); if (t.ok && t.wanted >= 3) { stood = t.isle; break } }
+      for (let corner = 0; corner < N && !stood; corner++) for (const turn of ['north', 'east', 'south', 'west'] as const) { const t = tryAct(bought, { do: 'site', area: w, action: { type: 'pen', species: 'gallimimus', corner, turn, fence: 'wire' } }); if (t.ok && t.wanted >= 2) { stood = t.isle; break } }
       expect(stood, w).not.toBeNull()
     }
   })

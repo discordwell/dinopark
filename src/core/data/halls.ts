@@ -11,7 +11,7 @@ import type { Kind } from './areas.ts'
 import { SCALE } from './silences.ts'
 
 /** The areas whose hall is a room of its own: all but the landing, which has the keepers' room as it is drawn. The old woods and the town road have theirs since R370. */
-export type HallId = Exclude<Kind, 'landing'>
+export type HallId = Exclude<Kind, 'landing' | 'resort'>
 /** In the order of the art's variants (src/assets/looks/brochure/halls). */
 export const HALL_IDS: readonly HallId[] = ['hatchery', 'stables', 'high', 'safari', 'aviary', 'woods', 'townroad']
 

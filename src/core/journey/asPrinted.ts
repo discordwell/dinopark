@@ -51,7 +51,7 @@ const turnAt = (way: readonly Vec2[], m: number): number => turnsOf(way).find((c
 export function cornersOf(way: readonly Vec2[], from: number, to: number): { readonly corners: readonly Corner[]; readonly first: number } {
   const groups: Corner[][] = [], corners: Corner[] = []
   for (const c of turnsOf(way)) {
-    if (c.m < from + 1 || c.m > to - 1) continue
+    if (c.m < from + 1 || c.m > to - 1 || c.m < A.mouth || c.m > metresOf(way) - A.mouth) continue
     const last = groups.at(-1)?.at(-1)
     if (last !== undefined && c.m - last.m < A.oneCorner && Math.min(Math.abs(c.turn), Math.abs(last.turn)) < A.square * DEG) groups.at(-1)!.push(c)
     else groups.push([c])
@@ -172,48 +172,63 @@ function besides(a: Way, b: Way): number {
 const laid = new Map<string, Shape | null>()
 
 /**
- * How the road from one place to others lies on its ground, from the printed ways to each. Null: there is no room for it as the paper has it. All 512 between the plan's areas have it; of those that lead to a zone
- * with a place of its own, by a spur at any angle (R449), two to four in a hundred have not.
+ * How the road from one place to others lies on its ground, from the printed ways to each: with every turn of theirs, or, where that is more than there is room for, with those next to the fork (AS_PRINTED.corners),
+ * so that whoever goes left there goes left on the paper all the same. Null: there is no room for it even so.
  */
 export function shapeOf(from: Goal, to: readonly Goal[], ways: readonly (readonly Vec2[])[]): Shape | null {
-  const key = `${from}>${to.join()}`, known = laid.get(key)
+  // By the printed ways themselves: the same two zones have other roads between them on another island, and on this one once he has bought more.
+  const key = `${from}>${to.join()}|${ways.map((w) => w.map((p) => `${p.x},${p.z}`).join(' ')).join('|')}`, known = laid.get(key)
+  if (laid.size > 400) laid.clear()
   if (known !== undefined) return known
   let best: Found | null = null
-  for (const room of A.rooms) { best = (ways.length === 1 ? alone(ways[0]!, room, best) : parting(ways, room, best)) ?? best; if (best !== null && best.cost < A.good) break }
+  // With fewer only where that makes it another road.
+  const most = Math.max(...partsOf(ways).map((p) => p.corners.length))
+  for (const [i, corners] of A.corners.entries()) {
+    if (best !== null && best.cost < A.poor) break
+    if (i > 0 && corners >= most) continue
+    for (const room of A.rooms) { best = (ways.length === 1 ? alone(ways[0]!, room, corners, best) : parting(ways, room, corners, best)) ?? best; if (best !== null && best.cost < A.good) break }
+  }
   const shape: Shape | null = best === null ? null : { start: best.start, trunk: best.trunk, arms: best.arms.map((w) => ({ corners: w.points, inward: w.inward })) }
   laid.set(key, shape)
   return shape
 }
 
-/** The gates it can begin at: on the edge out of which the paper's first step goes. */
-function startsOf(way: readonly Vec2[]): readonly (Laid & { readonly inward: Vec2 })[] {
-  const first = sub(way[1]!, way[0]!), inward = EDGES.reduce((a, e) => (first.x * e.x + first.z * e.z > first.x * a.x + first.z * a.z ? e : a))
+/** The turns of each part of a road, as the paper has them: up to where the ways part, and of each from there; of one that does not part, all of it. */
+function partsOf(ways: readonly (readonly Vec2[])[]): readonly ReturnType<typeof cornersOf>[] {
+  if (ways.length === 1) return [cornersOf(ways[0]!, 0, metresOf(ways[0]!))]
+  const shared = together(ways)
+  return [cornersOf(ways[0]!, 0, shared), ...ways.map((way) => cornersOf(way, shared, metresOf(way)))]
+}
+
+/** The gates it can begin at: on the edge out of which the paper's first step goes, once it is on the road, where the ways do not part before that. */
+function startsOf(way: readonly Vec2[], shared: number): readonly (Laid & { readonly inward: Vec2 })[] {
+  const at = shared <= A.mouth ? 1 : way.findIndex((_, i) => i > 0 && metresOf(way.slice(0, i + 1)) > A.mouth), first = sub(way[at]!, way[at - 1]!), inward = EDGES.reduce((a, e) => (first.x * e.x + first.z * e.z > first.x * a.x + first.z * a.z ? e : a))
   return A.offsets.map((share) => ({ at: gateOn(inward, share), m: 0, inward }))
 }
 
-/** A road with one arm, if one is cheaper than `than`. */
-function alone(way: readonly Vec2[], room: Room, than: Found | null): Found | null {
-  const long = metresOf(way), { corners } = cornersOf(way, 0, long)
+/** A road with one arm and at most so many corners, if one is cheaper than `than`. */
+function alone(way: readonly Vec2[], room: Room, most: number, than: Found | null): Found | null {
+  const long = metresOf(way), corners = partsOf([way])[0]!.corners.slice(0, most)
   let best = than
-  for (const start of startsOf(way)) { const arm = waysOn(room, [start], heading(NOWHERE, start.inward), corners, long, [0], best?.cost ?? Infinity)[0]; if (arm !== undefined) best = { cost: arm.cost, start, trunk: [], arms: [arm] } }
+  for (const start of startsOf(way, long)) { const arm = waysOn(room, [start], heading(NOWHERE, start.inward), corners, long, [0], best?.cost ?? Infinity)[0]; if (arm !== undefined) best = { cost: arm.cost, start, trunk: [], arms: [arm] } }
   return best
 }
 
 /** What an arm may give or take as it goes off: one that turns off on the paper turns off to that hand here too, though another goes there as well. */
 const offsOf = (turn: number, room: Room): readonly number[] => (Math.abs(turn) < A.least * DEG ? room.offs : room.offs.filter((off) => ((turn * A.fork.eases) / DEG + off) * Math.sign(turn) >= A.fork.least))
-/** One whose arms part. */
-function parting(ways: readonly (readonly Vec2[])[], room: Room, than: Found | null): Found | null {
+/** One whose arms part, each part of it with at most so many corners. */
+function parting(ways: readonly (readonly Vec2[])[], room: Room, most: number, than: Found | null): Found | null {
   const shared = together(ways)
   // They part at the gate itself, whose halt lies on the road: the paper has no way up to a fork.
   if (shared < 1) return than
-  const trunk = cornersOf(ways[0]!, 0, shared), order = handsOf(ways)
+  const [up, ...past] = partsOf(ways), trunk = { corners: up!.corners.slice(-most), first: up!.first }, order = handsOf(ways)
   // A slant just before the fork, or just past it, is of the turn he takes there.
   const slant = trunk.corners.length === 0 ? trunk.first : 0
-  const arms = ways.map((way) => { const long = metresOf(way), { corners, first } = cornersOf(way, shared, long); return { long, corners, turn: wrapped(turnAt(way, shared) + first + slant) } })
+  const arms = ways.map((way, i) => { const { corners, first } = past[i]!; return { long: metresOf(way), corners: corners.slice(0, most), turn: wrapped(turnAt(way, shared) + first + slant) } })
   const legs = [...trunk.corners.map((c, i) => c.m - (trunk.corners[i - 1]?.m ?? 0)), shared - (trunk.corners.at(-1)?.m ?? 0)], all = legs.reduce((a, b) => a + b, 0)
   const wants = A.trunkOf[0] + (A.trunkOf[1] - A.trunkOf[0]) * Math.min(1, shared / 800)
   // The likeliest ways to the fork first, so that most of the others need not be looked at.
-  const trunks = startsOf(ways[0]!).flatMap((start) => hasTo(trunk.corners, 1).flatMap((r) => hasTo(trunk.corners, -1).flatMap((l) => A.trunk.map((long) => ({ start, r, l, long, own: exact.square((long - wants) / 40) + turning(r, l) })))))
+  const trunks = startsOf(ways[0]!, shared).flatMap((start) => hasTo(trunk.corners, 1).flatMap((r) => hasTo(trunk.corners, -1).flatMap((l) => A.trunk.map((long) => ({ start, r, l, long, own: exact.square((long - wants) / 40) + turning(r, l) })))))
   let best = than
   for (const { start, r, l, long, own } of trunks.sort((a, b) => a.own - b.own)) {
     const least = legs.map((_, i) => (i === 0 ? room.first : room.least)), spare = long - least.reduce((a, b) => a + b, 0)

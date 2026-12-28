@@ -4,7 +4,7 @@
  * resort, goes by road to an area and does one thing there; so the guests are the least of the seats, the rooms and
  * those who want to come. A pure function of the island, kept once a value.
  */
-import { AREAS, BREED, HATCHERY, HOLD, LOAN, LOUD, NET, NURSERY, PEN, PLANES, RANGE, RATING, RESORT, RIDE, RIDES_GIVE, ROAD, heartOf, zoneOf, areaSpec, type AreaId, type HeartId } from '../data/areas.ts'
+import { BREED, HATCHERY, HOLD, LOAN, LOUD, NET, NURSERY, PEN, PLANES, RANGE, RATING, RESORT, RIDE, RIDES_GIVE, ROAD, heartOf, type HeartId } from '../data/areas.ts'
 import { FURNITURE, SCENERY } from '../data/scenery.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { middleOf } from '../frontback/pieces.ts'
@@ -20,7 +20,6 @@ import { lineById, readLinesAs, ropeOf, samplesOf } from '../frontback/line.ts'
 import { readingOf, ridesOf } from '../frontback/rides.ts'
 import { N, buildingsOf, cellOf, cheb, isPath, penEnds, sideOf, squareCells, squareGap, xOf, yOf, type FbGround, type FbPen, type Turn, type FbPark } from '../frontback/park.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { distance } from '../geom/vec2.ts'
 import type { Lack, ParkReading } from '../frontback/rules.ts'
 import { asFirst, coatShare, isHunter, newLook, readBrood, type BroodReading } from './hatchery.ts'
 import { readSky, shadeOf, stairOf, type SkyReading } from './net.ts'
@@ -31,29 +30,12 @@ import { reachShare, wordShare } from '../running/sights.ts'
 import { groundOf, lent, pieceCells, resortDoor } from './site.ts'
 import { RAIL_ID, boardAt, setsOut } from './walks.ts'
 import { breedOf } from './bred.ts'
-import type { Area, Bred, Breed, Isle, Range, Resort } from './state.ts'
+import { countsAs, drawsStill, seenBefore, type Seen } from './variety.ts'
+import { waysOn, type Area, type Bred, type Breed, type Isle, type Range, type Resort } from './state.ts'
 
 /** How far a voice carries to a resort's windows, squares, and the share of its rooms a deep one empties, two copies (R290). [guess] */
 const VOICE = { cells: 3, empties: 0.3 } as const
 
-const own = (id: AreaId): boolean => id !== 'lake' && zoneOf(id).at !== null
-const nearestInPlan = (id: AreaId): AreaId => { const s = areaSpec(id); return AREAS.reduce((a, b) => (distance(b, s) < distance(a, s) ? b : a)).id }
-const roadsOut = (id: AreaId): readonly AreaId[] => (own(id) ? [nearestInPlan(id)] : areaSpec(id).roads)
-/** Roads between two areas: 0 for the same one. */
-const hopsOf = new Map<AreaId, ReadonlyMap<AreaId, number>>()
-export function roadHops(from: AreaId, to: AreaId): number {
-  // One with a place of its own hangs on the plan's nearest.
-  if (own(to)) return from === to ? 0 : roadHops(from, nearestInPlan(to)) + 1
-  let m = hopsOf.get(from)
-  if (!m) {
-    const d = new Map<AreaId, number>([[from, 0]])
-    const queue: AreaId[] = [from]
-    for (const at of queue) for (const n of roadsOut(at)) if (!d.has(n)) { d.set(n, d.get(at)! + 1); queue.push(n) }
-    m = d
-    hopsOf.set(from, m)
-  }
-  return m.get(to) ?? ROAD.share.length - 1
-}
 const roadShare = (hops: number): number => ROAD.share[Math.min(hops, ROAD.share.length - 1)]!
 
 /** The cells where the planes or the guns are heard. */
@@ -95,6 +77,8 @@ export interface ResortReading {
 
 export interface PenRow {
   readonly pen: number
+  /** In how many of his earlier zones its kind is shown (variety.ts): it draws the less for it. */
+  readonly seenIn: number
   readonly guests: number
   readonly loud: 'strip' | 'guns' | null
   /** It stands under the cliffs' net: nothing gets out, and guests see little of it (R275). */
@@ -274,14 +258,14 @@ function readResort(area: Area, r: Resort, loud: ReturnType<typeof loudCells>, l
 /** Squares there have to be between a deep voice and a house for nobody in it to hear it. */
 export const OUT_OF_HEARING = VOICE.cells
 
-function readRange(area: Area, range: Range, steps: Int16Array): RangeReading {
+function readRange(area: Area, range: Range, steps: Int16Array, seen: Seen): RangeReading {
   const ground = groundOf(area, range.id)!
   const all = rangeLand(area, ground.cells), land = landLeft(range, all), along_ = guestsIn(range)
   const jeeps = atJeepGate(area, ground)
   const heads = (n: number): number => Math.min(n, RANGE.countMost)
   // A herd draws as its founders would, and one of two colours as nobody has seen before.
   const look = herdLook(range.founders), wears = !look || !range.prey ? 1 : statsOf(range.prey.kind, look, false).guests * (isMixed(bornCoat(look)) ? RANGE.newCoat : 1)
-  const draw = (range.prey ? PREY[range.prey.kind].draw * heads(range.prey.n) * wears : 0) + (range.pack ? HUNTER[range.pack.kind].draw * heads(range.pack.n) : 0)
+  const draw = (range.prey ? PREY[range.prey.kind].draw * heads(range.prey.n) * wears * drawsStill(seen, range.prey.kind) : 0) + (range.pack ? HUNTER[range.pack.kind].draw * heads(range.pack.n) * drawsStill(seen, range.pack.kind) : 0)
     // Those of another kind that run along are each looked at for themselves (R425).
     + along_.reduce((n, g) => n + (isHunterKind(g.species) ? HUNTER[g.species] : PREY[g.species as PreyKind]).draw * statsOf(g.species, g.genes, isHunterKind(g.species)).guests, 0)
   const room = Math.min(1, all.cells / RANGE.roomCells)
@@ -313,7 +297,7 @@ export function ratingOf(area: Area): number {
 }
 
 /** What an area is by itself, before the roads and the beds of the rest: kept once an area value. */
-const kept = new WeakMap<Area, { readonly drawn: SpeciesId | null; readonly breeds: readonly Breed[]; readonly got: Bred['got']; readonly r: Omit<AreaReading, 'road' | 'guests' | 'takesM'> & { readonly plain: number; readonly feesM: number } }>()
+const kept = new WeakMap<Area, { readonly drawn: SpeciesId | null; readonly seen: string; readonly breeds: readonly Breed[]; readonly got: Bred['got']; readonly r: Omit<AreaReading, 'road' | 'guests' | 'takesM'> & { readonly plain: number; readonly feesM: number } }>()
 /** Each lookout's share of those who come to see them fly: by the net it is the first to see. */
 function decksOf(sky: SkyReading, steps: Int16Array): DeckRow[] {
   const all = sky.lookouts.reduce((n, l) => n + l.fresh, 0)
@@ -349,10 +333,10 @@ function withoutLooks(site: FbPark): FbPark {
 }
 
 const NONE_NAMED: readonly Breed[] = []
-/** `drawn`: the kind of the animal he wants, whose eggs the nurse keeps a place for; `breeds`: those he named; `got`: the animals he had drawn and has. */
-function readArea(area: Area, drawn: SpeciesId | null, breeds: readonly Breed[], got: Bred['got']) {
-  const known = kept.get(area)
-  if (known && known.breeds === breeds && known.got === got && (known.drawn === drawn || !area.brood)) return known.r
+/** `drawn`: the kind of the animal he wants, whose eggs the nurse keeps a place for; `breeds`: those he named; `got`: the animals he had drawn and has; `before`: what his earlier zones show. */
+function readArea(area: Area, drawn: SpeciesId | null, breeds: readonly Breed[], got: Bred['got'], before: Seen) {
+  const known = kept.get(area), seen = [...before].join(';')
+  if (known && known.seen === seen && known.breeds === breeds && known.got === got && (known.drawn === drawn || !area.brood)) return known.r
   /** Of each breed the first so many here. */
   const ofBreed = new Map<number, string>(), counted = new Map<string, number>()
   if (breeds.length) for (const p of area.site.pens) {
@@ -375,14 +359,14 @@ function readArea(area: Area, drawn: SpeciesId | null, breeds: readonly Breed[],
     const own = got.some((g) => g.who === p.pen.who) ? 'drawn' as const : p.nth < 2 ? null : breed !== null ? 'breed' as const : coatShare(area, p.pen, p.nth) > 1 ? 'coat' as const : HATCHERY.newLook && newLook(area, p.pen) ? 'look' as const : lay.has(p.pen.id) ? 'pair' as const : null
     const asOne = own === null ? 1 : asFirst(p.nth) * (own === 'pair' ? HATCHERY.couple : own === 'drawn' ? HATCHERY.got : 1)
     // Over a moat nobody is near enough to see a stripe.
-    const born = stats.guests - (p.pen.fence === 'moat' ? stats.marking : 0)
-    return { pen: p.pen.id, guests: (p.guests / PEN.per) * asOne * born * (hears ? LOUD.penDraw : 1) * (dark ? NET.dark : 1) * wordShare(walk), loud: hears, dark, lack: p.lack, walk, feeM: PEN.feeM, own, breed, stats }
+    const born = stats.guests - (p.pen.fence === 'moat' ? stats.marking : 0), kind = countsAs(breeds, p.pen), fresh = own === 'drawn' ? 1 : drawsStill(before, kind)
+    return { pen: p.pen.id, seenIn: own === 'drawn' ? 0 : before.get(kind) ?? 0, guests: (p.guests / PEN.per) * asOne * born * fresh * (hears ? LOUD.penDraw : 1) * (dark ? NET.dark : 1) * wordShare(walk), loud: hears, dark, lack: p.lack, walk, feeM: PEN.feeM, own, breed, stats }
   })
   const looks = lookedAt(area), resorts = area.resorts.map((x) => readResort(area, x, loud, looks))
-  const ranges = area.ranges.map((x) => readRange(area, x, steps))
+  const ranges = area.ranges.map((x) => readRange(area, x, steps, before))
   const ride = area.ride ? readRide(area, area.ride) : null
   const sky = readSky(area)
-  const decks = sky ? decksOf(sky, steps) : []
+  const decks = sky ? decksOf(sky, steps).map((d) => ({ ...d, guests: d.guests * drawsStill(before, 'pteranodon') })) : []
   const rail = brood ? railOf(area, brood, steps) : []
   const lines = rides.filter((l) => l.open).map((l): LineRow => {
     const front = l.stops.map((s) => s.door).filter((d) => steps[d]! >= 0).sort((p, q) => steps[p]! - steps[q]!)[0] ?? -1, r = readingOf(area.site, l.id)!, walk = front >= 0 ? reachShare(steps[front]!) : 0
@@ -411,13 +395,13 @@ function readArea(area: Area, drawn: SpeciesId | null, breeds: readonly Breed[],
     + rides.reduce((n, l) => n + l.upkeepM, 0)
     + (sky ? sky.cells.length * NET.upkeepM.cell + area.sky!.flyers.length * NET.upkeepM.flyer + area.sky!.lookouts.length * NET.upkeepM.lookout : 0)
   const r = { area, site, pens, resorts, ranges, ride, sky, lines, knownFor, decks, brood, breeds: brood ? breeds : NONE_NAMED, rail, riders, rideFront, homes: door, rating, comfort, wanted: plain * comfort, costsM, guardsM, plain, feesM }
-  kept.set(area, { drawn, breeds, got, r })
+  kept.set(area, { drawn, seen, breeds, got, r })
   return r
 }
 
 /** One area read by itself, for whoever draws it and asks nothing of the rest of the island: no guest and no money is in it. */
 export function readAlone(area: Area, breeds: readonly Breed[]): AreaReading {
-  const { plain: _p, feesM: _f, ...rest } = readArea(area, null, breeds, [])
+  const { plain: _p, feesM: _f, ...rest } = readArea(area, null, breeds, [], new Map())
   return { ...rest, road: 0, guests: 0, takesM: 0 }
 }
 
@@ -428,14 +412,14 @@ const isles = new WeakMap<readonly Area[], { readonly planes: number; readonly l
 export function readIsle(isle: Isle): IsleReading {
   const known = isles.get(isle.areas), drawn = isle.bred.want?.species ?? null, { breeds, got } = isle.bred
   if (known && known.drawn === drawn && known.breeds === breeds && known.got === got && known.planes === isle.planes && known.loanM === isle.loanM && known.town === isle.town) return known.read
-  const rows = isle.areas.map((a) => readArea(a, drawn, breeds, got))
+  const seen = seenBefore(isle.areas, breeds), rows = isle.areas.map((a, i) => readArea(a, drawn, breeds, got, seen[i]!))
   const beds = rows.reduce((n, a) => n + a.resorts.reduce((m, r) => m + r.beds, 0), 0)
   const rooms = rows.reduce((n, a) => n + a.resorts.reduce((m, r) => m + r.rooms, 0), 0)
   // Whoever comes for an area sleeps in the rooms nearest to it, and those left over a middling way off: so a resort
   // never sends a guest away wherever it stands, and one near what people come for brings more.
-  const roadTo = (id: HeartId, need: number): number => {
-    if (rooms === 0 || need <= 0) return roadShare(roadHops('landing', id))
-    const near = rows.map((a) => ({ rooms: a.resorts.reduce((m, r) => m + r.rooms, 0), share: roadShare(roadHops(a.area.id, id)) }))
+  const { steps } = waysOn(isle), roadTo = (id: HeartId, need: number): number => {
+    if (rooms === 0 || need <= 0) return roadShare(steps('landing', id))
+    const near = rows.map((a) => ({ rooms: a.resorts.reduce((m, r) => m + r.rooms, 0), share: roadShare(steps(a.area.id, id)) }))
     near.sort((a, b) => b.share - a.share)
     let left = need, sum = 0
     for (const n of near) {

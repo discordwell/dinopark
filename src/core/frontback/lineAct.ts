@@ -137,6 +137,8 @@ function groundFault(park: FbPark, a: LinePost, b: LinePost): Refusal | null {
   const down = a.what === 'mouth' || b.what === 'mouth', roofs = glassCells(park, [a, b].flatMap((p) => (p.what === 'mouth' ? [p.cell] : []))), home = new Set([a, b].flatMap((p) => (p.what === 'mouth' ? [placeAt(park, p.cell)?.key] : [])))
   // What stands beside the middle of a cable stands in the way of a cabin as well as what is under it.
   for (const { cell: c, low: h } of passedOf(park, a, b)) {
+    // R449: over a corner of the block that is not his, where the zone beside this one may have a ride that these rules know nothing of.
+    if (!inParcel(park, c)) return { code: 'parcel-closed', cell: c }
     if (park.about?.tall.has(c)) return { code: 'tall', cell: c }
     if (roofs.has(c) && h < TUNNEL.topM + LINE.clearM) return { code: 'house', cell: c }
     const stands = Math.max(park.about?.high.get(c) ?? 0, park.terrain[c] === 'ridge' ? LINE.ridgeM : 0), house = park.kind[c] === KIND.building ? buildingById(park, park.owner[c]!) : undefined

@@ -4,7 +4,7 @@
  * one straight ahead down the street, and go dark late; and by day there are people about. Metres of the island. No rule, and no page.
  */
 import { TOWN } from '../../core/data/areas.ts'
-import { LANDMARKS } from '../../core/data/landmarks.ts'
+import { TOWN_GATE } from '../../core/squares/marks.ts'
 import type { Walker } from '../builder/crowd.ts'
 import type { Light } from '../running/dusk.ts'
 
@@ -21,7 +21,7 @@ const at = (x: number, y: number, z: number, r: number, ink?: string): Light => 
 const EVENING = { first: 19.4, apart: 0.09, dark: [23.2, 26.4] } as const
 /** In which order they light: the one at the end of the street from the gate, then here and there. */
 const ORDER: readonly number[] = ((): number[] => {
-  const g = LANDMARKS.find((l) => l.what === 'gate')!, ahead = HOUSES.map((h, i) => ({ i, off: Math.abs(h.z - g.z) - (h.x - g.x) * 0.5 + (h.x > TOWN.x ? 1000 : 0) })).sort((a, b) => a.off - b.off || b.i - a.i)[0]!.i
+  const g = TOWN_GATE, ahead = HOUSES.map((h, i) => ({ i, off: Math.abs(h.z - g.z) - (h.x - g.x) * 0.5 + (h.x > TOWN.x ? 1000 : 0) })).sort((a, b) => a.off - b.off || b.i - a.i)[0]!.i
   return [ahead, ...HOUSES.map((_, i) => i).filter((i) => i !== ahead).sort((a, b) => ((a * 7 + 3) % 23) - ((b * 7 + 3) % 23) || a - b)]
 })()
 /** The houses with a light in them at an hour of the clock, 0 to 24, in the order they were lit. */
@@ -34,7 +34,7 @@ export function litHouses(hour: number): readonly number[] {
 /** What gives light in the town at an hour: how strongly is the evening's to say (running/dusk.ts). `lived`: his night has been, and he came out here. */
 export function townLights(hour: number, lived: boolean): readonly Light[] {
   // The lamp by the gate, where the gate's own drawing has it (ourTown.ts): six metres eighty to its left, eight on, fourteen up.
-  const g = LANDMARKS.find((l) => l.what === 'gate')!, cos = Math.cos(g.turn), sin = Math.sin(g.turn), x = g.x - 6.8 * cos + 8 * sin, z = g.z + 6.8 * sin + 8 * cos
+  const g = TOWN_GATE, cos = Math.cos(g.turn), sin = Math.sin(g.turn), x = g.x - 6.8 * cos + 8 * sin, z = g.z + 6.8 * sin + 8 * cos
   const lamp = [{ x, z, r: 26 }, at(x, 14.2, z, 7), at(x, 14.2, z, 3.4)]
   return [...lamp, ...(lived ? litHouses(hour) : []).flatMap((i) => { const h = HOUSES[i]!, y = h.high * 0.55, by = 5 + (i % 3) * 2; return [at(h.x + by, y, h.z + h.south, 9), at(h.x + by, y, h.z + h.south, 3.6), at(h.x + h.east, y, h.z + (i % 2 ? 4 : -4), 3.4)] })]
 }

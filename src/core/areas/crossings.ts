@@ -1,0 +1,49 @@
+/**
+ * Where his paths cross from one zone into the next (docs/design/13, "From zone to zone"): two squares of walk side by side, one on each side of the line between two zones that touch. There
+ * the fences are open and an arch stands. Pure.
+ */
+import { SQUARE_M, type HeartId } from '../data/areas.ts'
+import { GRID, SQUARE_CELLS, squareAt } from '../data/squares.ts'
+import { W, isPath } from '../frontback/park.ts'
+import { blockOf } from '../squares/zones.ts'
+import { zonesOn, type Area, type Isle } from './state.ts'
+
+export interface Crossing {
+  /** The zone to the north or the west of the line, and the one beyond it; each with the cell of its own site the walk crosses by. */
+  readonly a: { readonly id: HeartId; readonly cell: number }
+  readonly b: { readonly id: HeartId; readonly cell: number }
+  /** The middle of the opening, metres of the island; `down`: one goes from `a` to `b` southward, else eastward. */
+  readonly at: { readonly x: number; readonly z: number }
+  readonly down: boolean
+}
+
+const CELL_M = SQUARE_M / SQUARE_CELLS
+const known = new WeakMap<readonly Area[], readonly Crossing[]>()
+export function crossingsOn(isle: Pick<Isle, 'areas'>): readonly Crossing[] {
+  let out = known.get(isle.areas)
+  if (out !== undefined) return out
+  const zones = zonesOn(isle), whose = new Map(zones.flatMap((z, i) => z.squares.map((q) => [q, i] as const))), found: Crossing[] = []
+  /** The area a cell of the island is on and its number there, where a walk runs over it. */
+  const walk = (x: number, y: number): { readonly id: HeartId; readonly cell: number } | null => {
+    const i = whose.get(squareAt(Math.floor(x / SQUARE_CELLS), Math.floor(y / SQUARE_CELLS)))
+    if (i === undefined) return null
+    const area = isle.areas[i]!, b = blockOf(area.id), cell = (y - b.y * SQUARE_CELLS) * W + (x - b.x * SQUARE_CELLS)
+    return isPath(area.site.kind[cell]!) ? { id: area.id, cell } : null
+  }
+  // Along every line of the grid; walks beside each other cross by one arch.
+  for (const down of [true, false]) {
+    const [lines, long] = down ? [GRID.h - 1, GRID.w * SQUARE_CELLS] : [GRID.w - 1, GRID.h * SQUARE_CELLS]
+    for (let l = 1; l <= lines; l++) {
+      let run: Crossing[] = []
+      const close = (): void => { if (run.length > 0) found.push(run[Math.floor((run.length - 1) / 2)]!); run = [] }
+      for (let k = 0; k < long; k++) {
+        const e = l * SQUARE_CELLS, a = down ? walk(k, e - 1) : walk(e - 1, k), b = a && (down ? walk(k, e) : walk(e, k))
+        if (!a || !b || a.id === b.id) { close(); continue }
+        run.push({ a, b, down, at: down ? { x: (k + 0.5) * CELL_M, z: e * CELL_M } : { x: e * CELL_M, z: (k + 0.5) * CELL_M } })
+      }
+      close()
+    }
+  }
+  known.set(isle.areas, (out = found))
+  return out
+}

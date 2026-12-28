@@ -13,18 +13,17 @@ const { isle } = playIsle(1, landingZoo(1), 'sensible', 9)
 describe('what lies under a sign on the island', () => {
   it('has every tab of every area’s list under one sign, and each only once', () => {
     for (const area of readIsle(isle).areas) {
-      const under = SIGNS.flatMap((s) => islePages(s, isle, area, null, null).filter((p) => !p.tiles).map((p) => p.id))
+      const under = SIGNS.flatMap((s) => islePages(s, isle, area, null).filter((p) => !p.tiles).map((p) => p.id))
       expect([...under].sort()).toEqual([...tabsOf(isle, area)].sort())
     }
   })
 
-  it('has the land for sale with its price; what is too dear is grey, and only where the view is down in it is it bought', () => {
-    const poor = { ...isle, cashM: 0 }, rich = { ...isle, cashM: 9999 }, tiles = (i: typeof isle, looking: string | null) => islePages('land', i, undefined, looking, null)[0]!.tiles!
-    expect(tiles(poor, null).every((t) => t.no !== undefined)).toBe(true)
-    const [first] = tiles(rich, null)
-    expect(first!.no).toBeUndefined()
-    expect(first!.sure).toBeUndefined()
-    expect(tiles(rich, first!.id).find((t) => t.id === first!.id)!.sure).toContain(first!.price)
+  it('has the squares with what the cheapest cost, to be looked at whatever is in the purse, and the town, grey while it is too dear', () => {
+    const poor = { ...isle, cashM: 0 }, rich = { ...isle, cashM: 9999 }, tiles = (i: typeof isle) => islePages('land', i, undefined, null)[0]!.tiles!
+    expect(tiles(poor).map((t) => [t.id, t.no !== undefined])).toEqual([['squares', false], ['town', true]])
+    expect(tiles(rich).map((t) => [t.id, t.no !== undefined])).toEqual([['squares', false], ['town', false]])
+    expect(tiles(rich)[0]!.sure).toBeUndefined()
+    expect(tiles({ ...rich, town: true }).map((t) => t.id)).toEqual(['squares'])
   })
 })
 

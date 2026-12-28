@@ -1,31 +1,42 @@
 /**
- * The second sheet of the paper map (R342): the island, his areas by their names, the roads between them and the town. Drawn from the island's own plan
- * (data/areas.ts) and from which areas are his and which the night goes through; nothing the night did is on it, for it was printed before. Pure.
+ * The second sheet of the paper map (R342): the island, his zones by their names on their own squares, the roads between them and the town. Drawn from where they lay as the night began
+ * and from which of them the night goes through; nothing the night did is on it, for it was printed before. Pure.
  */
 import type { Journey } from '../../contract/journey.ts'
 import type { IslePaper } from '../../contract/paper.ts'
 import type { Bounds, Vec2 } from '../geom/vec2.ts'
-import { AREAS, TOWN, areaSpec, kindOf, zoneOf, type HeartId } from '../data/areas.ts'
-import { isleRoads } from '../data/isleRoads.ts'
+import { SQUARE_M, TOWN, areaSpec, kindOf } from '../data/areas.ts'
+import { SQUARES, colOf, rowOf, squareIs } from '../data/squares.ts'
 import { WAY_OF } from '../data/waysIn.ts'
 import * as exact from '../geom/exactMath.ts'
+import { waysAmong, waysOf } from '../squares/ways.ts'
 
 const SHORE = 110
-/** Every area's ground and the town's, and the shore round them, as far as the picture of the island goes. */
-export const ISLAND_BOUNDS: readonly Bounds[] = [...AREAS.map((a) => ({ min: { x: a.x, z: a.z }, max: { x: a.x + 720, z: a.z + 480 } })), { min: { x: TOWN.x - 170, z: TOWN.z - 120 }, max: { x: TOWN.x + 170, z: TOWN.z + 120 } }]
+/** Every square that is no sea, and the shore round them, as far as the picture of the island goes. */
+export const ISLAND_BOUNDS: readonly Bounds[] = SQUARES.filter((q) => squareIs(q) !== 'sea').map((q) => ({ min: { x: colOf(q) * SQUARE_M, z: rowOf(q) * SQUARE_M }, max: { x: (colOf(q) + 1) * SQUARE_M, z: (rowOf(q) + 1) * SQUARE_M } }))
   .map(({ min, max }) => ({ min: { x: min.x - SHORE, z: min.z - SHORE }, max: { x: max.x + SHORE, z: max.z + SHORE } }))
 
 const known = new WeakMap<Journey['areas'], IslePaper>()
+const LAKE = SQUARES.filter((q) => squareIs(q) === 'lake'), corner = { x: Math.min(...LAKE.map(colOf)) * SQUARE_M, z: Math.min(...LAKE.map(rowOf)) * SQUARE_M }
 
-export function isleSheetOf(j: Pick<Journey, 'areas' | 'owns' | 'names'>): IslePaper {
+export function isleSheetOf(j: Pick<Journey, 'areas' | 'owns' | 'names' | 'zones'>): IslePaper {
   let sheet = known.get(j.areas)
-  if (sheet === undefined) known.set(j.areas, (sheet = {
-    areas: [...AREAS, ...j.owns.filter((id) => zoneOf(id).at !== null).map(areaSpec)].map((a) => {
-      const id = a.id as HeartId, hall = j.areas.includes(id), way = hall ? WAY_OF[kindOf(id)] : undefined
-      return { id: a.id, kind: a.id === 'lake' ? a.id : kindOf(id), name: j.names?.[id] ?? a.name, at: { x: a.x, z: a.z }, land: a.land, own: j.owns.includes(id), hall, ...(way === undefined ? {} : { way }) }
-    }),
-    size: { x: 720, z: 480 }, roads: isleRoads(j.owns).map((l) => l.map(([x, z]) => ({ x, z }))), town: { x: TOWN.x, z: TOWN.z },
-  }))
+  if (sheet === undefined) {
+    const ways = j.zones === undefined ? waysAmong(j.owns) : waysOf(j.zones)
+    known.set(j.areas, (sheet = {
+      areas: [
+        { id: 'lake', kind: 'lake', name: 'The lake', at: { x: corner.x - 110, z: corner.z }, land: 'meadow', own: false, hall: false },
+        ...ways.zones.filter((z) => j.owns.includes(z.id)).map((z) => {
+          const s = areaSpec(z.id), hall = j.areas.includes(z.id), way = hall ? WAY_OF[kindOf(z.id)] : undefined
+          return {
+            id: z.id, kind: kindOf(z.id), name: j.names?.[z.id] ?? s.name, at: { x: s.x, z: s.z }, land: z.land ?? s.land, own: true, hall, ...(way === undefined ? {} : { way }),
+            ...(j.zones === undefined ? {} : { on: { squares: z.squares.map((q) => ({ x: colOf(q) * SQUARE_M, z: rowOf(q) * SQUARE_M })), halt: ways.halt(z.id) } }),
+          }
+        }),
+      ],
+      size: { x: 720, z: 480 }, roads: ways.roads.filter((r) => !r.hidden).map((r) => r.line), between: ways.roads.filter((r) => r.hidden).map((r) => r.line), town: { x: TOWN.x, z: TOWN.z },
+    }))
+  }
   return sheet
 }
 

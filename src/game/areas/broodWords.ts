@@ -2,7 +2,8 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { HATCHERY, NURSERY } from '../../core/data/areas.ts'
 import { coatParts, isMixed } from '../../core/data/coatMix.ts'
-import { isHunter, type BroodReading, type PairReading, type YoungReading, type screened } from '../../core/areas/hatchery.ts'
+import { USE } from '../../core/data/squares.ts'
+import { isHunter, roomLacks, type BroodReading, type PairReading, type YoungReading, type screened } from '../../core/areas/hatchery.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
 import type { Area } from '../../core/areas/state.ts'
 import { animalName } from '../../core/view/fbWords.ts'
@@ -34,7 +35,9 @@ const SAVED = (first: SpeciesId): string => `The last lamp is kept for a ${anima
 
 /** All of them have a pair that lays. The hand and the head nurse say it in the same words: she promised eggs where the tip saw no nest free (day-2, 2026-12-24). */
 const TAKEN = (b: BroodReading): string => `${b.holds.nests === 2 ? 'both' : `all ${b.holds.nests}`} nests are taken`
-export const nestsFull = (b: BroodReading): boolean => b.pairs.filter((p) => p.lays).length >= b.holds.nests
+/** Large animals lay only where there is land enough (hatchery.ts roomLacks). */
+const SMALL = (a: AreaReading, species: SpeciesId): string => `they breed in a zone of ${roomLacks(a.area, species) ?? USE.hatchery.least} squares`
+export const nestsFull =(b: BroodReading): boolean => b.pairs.filter((p) => p.lays).length >= b.holds.nests
 
 /** What a pen in the hand means to the nests: its mate, who would see it, whom it would stop, and the yard. `id` is the pen's own. */
 export function penLines(before: AreaReading, after: AreaReading, id: number): Line[] {
@@ -49,6 +52,7 @@ export function penLines(before: AreaReading, after: AreaReading, id: number): L
     else if (pair.why === 'hungry') out.push(dim(`It sees ${mate}: they lay once keepers feed them both`))
     else if (pair.why === 'nests') out.push(bad(`It sees ${mate}, but they would wait: ${TAKEN(now)}`))
     else if (pair.why === 'lamps') out.push(bad(`It sees ${mate}, but no lamp is free`))
+    else if (pair.why === 'small') out.push(bad(`It sees ${mate}, but ${SMALL(after, pair.species)}`))
     else if (pair.why === 'saved') out.push(dim(SAVED(now.first!)))
     else if (pair.why === 'rests') out.push(dim(`It sees ${mate}, and the two rest`))
     else if (me.hunter === null) out.push(bad(`${mate} is in sight of a hunter, and will not sit`))
@@ -98,7 +102,7 @@ export const pairSays = (a: AreaReading, p: PairReading, full = false): Line => 
   const hunted = p.pens.map((id) => a.brood!.parents.find((q) => q.pen === id)!).find((q) => q.hunter !== null)
   return full ? dim(SAY_REST.full) : p.lays ? good(`Eggs ${eggsWhen(a, p)}`)
     : p.why === 'hunter' ? bad(`${whoIs(a, hunted!.hunter!)} can see ${whoIs(a, hunted!.pen)}`)
-      : p.why === 'hungry' ? bad('Not fed: no keepers reach them both') : p.why === 'lamps' ? bad('No lamp is free') : p.why === 'saved' ? dim(SAVED(a.brood!.first!)) : p.why === 'rests' ? dim('They rest, until you say otherwise') : bad(`They wait: ${TAKEN(a.brood!)}`)
+      : p.why === 'hungry' ? bad('Not fed: no keepers reach them both') : p.why === 'lamps' ? bad('No lamp is free') : p.why === 'small' ? bad(SMALL(a, p.species).replace(/^./, (c) => c.toUpperCase())) : p.why === 'saved' ? dim(SAVED(a.brood!.first!)) : p.why === 'rests' ? dim('They rest, until you say otherwise') : bad(`They wait: ${TAKEN(a.brood!)}`)
 }
 
 /** A pen's card: what it is to the nests. */

@@ -64,6 +64,15 @@ it('the rope holds him in on his land, on every side of it', () => {
   }
 })
 
+it('and on the squares that are his, with none of them that is not (R449): round a corner of his land too', () => {
+  // The two in the north-west and the one south of the first.
+  const w = read(siteRope(flat, () => true, [0, 1, 3])), his = (x: number, z: number): boolean => x > 0 && z > 0 && (z < 240 ? x < 480 : z < 480 && x < 240)
+  for (const [x, z] of [[120, 120], [360, 120], [120, 360], [225, 225]] as const) for (let k = 0; k < 24; k++) {
+    const a = (k * Math.PI) / 12, s = walks(w, { x, z, feet: 0, falls: 0 }, Math.cos(a), Math.sin(a), 80)
+    expect(his(s.x, s.z), `from ${x}, ${z} by ${k * 15} degrees he comes to ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`).toBe(true)
+  }
+})
+
 it('of what the night has on a bank its stones stop him, and he wades through its grass', () => {
   const { root } = bankLife(relief.on), w = read(root), stones = relief.on.filter((s) => s.kind === 'stone'), tuft = relief.on.find((s) => s.kind === 'tuft' && !relief.on.some((q) => q !== s && Math.hypot(q.x - s.x, q.z - s.z) < 5))!
   expect(stones.length).toBeGreaterThan(20)

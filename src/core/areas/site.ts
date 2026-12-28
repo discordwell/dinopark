@@ -10,12 +10,16 @@
  */
 import type { Terrain } from '../../contract/park.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { LATE_NAMES, MORE_NAMES, NURSERY, PEN, RESORT, RIDE, heartOf, type HeartId } from '../data/areas.ts'
+import { LATE_NAMES, MORE_NAMES, NURSERY, PEN, RESORT, RIDE, heartOf, kindOf, type HeartId, type HeartSpec } from '../data/areas.ts'
 import { HUNTER, PREY } from '../data/island.ts'
 import { ANIMAL_NAMES, BUILDING_SIDE, NAME_MAX, ROUNDS } from '../data/frontBack.ts'
 import { act, type Action, type Laid, type Refusal } from '../frontback/actions.ts'
 import { KIND, N, cellOf, doorOf, draftOf, endsOf, squareCells, xOf, yOf, type About, type Draft, type FbBuilding, type FbGround, type FbPark, type Heads, type RangeLife, type Turn } from '../frontback/park.ts'
 import { layRoute, prune, wayTo } from '../frontback/ways.ts'
+import { squareAt, squareIs } from '../data/squares.ts'
+import { groundsOf, siteGround } from '../squares/ground.ts'
+import { fitHeart } from '../squares/heart.ts'
+import { blockOf, inBlock, mostly, squareOfCell } from '../squares/zones.ts'
 import { areaLand } from './land.ts'
 import { coveredBy } from './net.ts'
 import { NO_BROOD, type Area, type Nursery, type Resort } from './state.ts'
@@ -28,15 +32,29 @@ export const pieceCells = (p: { readonly x: number; readonly y: number; readonly
 /** Money an act on a site may never run out of: the island's cash is checked by the island (acts.ts). */
 export const LENT_M = 1e6
 
-/** An area as it is bought: its land by the seed, its heart standing, its paths laid, its own animals in their pens. */
-export function newArea(seed: number, id: HeartId, since: number): Area {
-  const h = heartOf({ id })
-  const terrain: Terrain[] = areaLand(seed, id)
+/** Whose the ground of a site is that is no square of the zone's: a building of nobody's, so that no way goes over it and nothing stands on it (and `inParcel` says why). */
+export const NOT_HIS = 9900
+/** An area on a whole block, with its kind's own land and heart: the landing, and those a test or a first scripted player names by their kind. */
+export const newArea = (seed: number, id: HeartId, since: number): Area => areaWith(seed, id, since, areaLand(seed, id), heartOf({ id }))
+/** A zone on the squares he bought: the island's own ground, and the house that comes with it fitted there; null where it finds no place. `owned`: every square that is somebody's by now. */
+export function newZone(seed: number, id: HeartId, since: number, squares: readonly number[], owned: ReadonlySet<number>): Area | null {
+  const block = blockOf(id), kind = kindOf(id)
+  const free = (x: number, y: number): boolean => { const q = squareAt(block.x + x, block.y + y); return squareIs(q) === 'land' && !owned.has(q) && !squares.includes(q) }
+  const fit = fitHeart(kind, inBlock(id, squares), siteGround(seed, block), free)
+  if (fit === null) return null
+  const land = mostly(groundsOf(seed, squares))
+  return { ...areaWith(seed, id, since, [...fit.terrain], fit.heart, squares), heart: fit.heart, squares, land: kind === 'aviary' ? 'cliff' : land }
+}
+
+/** An area as it is bought: its heart standing on its land, its paths laid, its own animals in their pens. */
+export function areaWith(seed: number, id: HeartId, since: number, terrain: Terrain[], h: HeartSpec, squares?: readonly number[]): Area {
+  const his = squares === undefined ? undefined : inBlock(id, squares)
   const kind = new Uint8Array(N)
   const owner = new Int16Array(N).fill(-1)
   const pathParent = new Int16Array(N).fill(-2)
   const laneParent = new Int16Array(N).fill(-2)
   const stand = (cells: readonly number[], owned: number): void => { for (const c of cells) { kind[c] = KIND.building; owner[c] = owned } }
+  if (his !== undefined) stand(Array.from({ length: N }, (_, c) => c).filter((c) => !his.includes(squareOfCell(xOf(c), yOf(c)))), NOT_HIS)
   const building = (bid: number, what: FbBuilding['kind'], at: { readonly x: number; readonly y: number; readonly turn: Turn }): FbBuilding => {
     const b: FbBuilding = { id: bid, kind: what, corner: cellOf(at.x, at.y), turn: at.turn, armoury: false, weapons: 0 }
     stand(squareCells(b.corner, BUILDING_SIDE)!, bid)
@@ -55,7 +73,7 @@ export function newArea(seed: number, id: HeartId, since: number): Area {
     mapSeed: seed, terrain, pens: [], buildings, kind, owner, pathParent, laneParent, cashM: LENT_M, day: 0,
     round: ROUNDS.length - 1, deadline: Number.MAX_SAFE_INTEGER, bridged: false, late: false, grantShare: 1, nextId: 3,
     record: [], breakouts: [], over: false, project: false, letter: null, herd: null, nearSpot: null, bought: 0, landNamed: null,
-    attention: {}, grounds: [], best: null, plots: [], attack: null, broken: [], fallen: [], sightlines: true,
+    attention: {}, grounds: [], best: null, plots: [], attack: null, broken: [], fallen: [], sightlines: true, ...(his === undefined ? {} : { squares: his }),
   }
   for (const p of h.pens) {
     const out = act(lent({ id, site, ride: null }), { type: 'pen', species: p.species, corner: cellOf(p.x, p.y), turn: p.turn, fence: 'wire' })

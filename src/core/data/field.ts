@@ -73,12 +73,7 @@ export const FIELD_MAKES: Readonly<Record<FieldKind, FieldMake>> = {
  * What belongs to the land before an area's gate and to no other: it stands there by day and on every road of the night that leads to that gate or away from it, so he meets it as he comes and as he goes, and knows by it where he is. The
  * rest somebody left, and it lies anywhere.
  */
-export const FIELD_HOME: Readonly<Record<Kind, FieldKind>> = { landing: 'poles', stables: 'trough', safari: 'gate', aviary: 'doves', hatchery: 'hives', high: 'vane', woods: 'rick', townroad: 'scarecrow' }
-/** The same on the island by day: beside that area's road, some hundred and thirty metres from where one gets down for it, metres of the island and the way its front looks (field.test.ts: clear of the roads, of every area's ground and of the landmarks). */
-export const FIELD_BY_DAY: Readonly<Record<Kind, { readonly x: number; readonly z: number; readonly turn: number }>> = {
-  landing: { x: 225, z: 481, turn: 0.12 }, aviary: { x: 515, z: 543, turn: 0.5 }, high: { x: 1539, z: 579, turn: 0.6 }, woods: { x: 2203, z: 520, turn: 0.4 },
-  stables: { x: 776, z: 912, turn: 0.35 }, hatchery: { x: 1651, z: 886, turn: 0.3 }, safari: { x: 438, z: 1096, turn: 0.2 }, townroad: { x: 2145, z: 1076, turn: 0.45 },
-}
+export const FIELD_HOME: Readonly<Record<Kind, FieldKind>> = { landing: 'poles', stables: 'trough', safari: 'gate', aviary: 'doves', hatchery: 'hives', high: 'vane', woods: 'rick', townroad: 'scarecrow', resort: 'bench' }
 
 export const FIELD = {
   /** Off: the roads of a night begun from then on are as they were before R434. */

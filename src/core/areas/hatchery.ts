@@ -11,6 +11,7 @@ import { EGGS, HATCHERY, MEETS, NURSERY, PEN, heartOf, type HeartId } from '../d
 import { isMixed } from '../data/coatMix.ts'
 import { CLUTCH, COPIES, bornCoat, childOf, copiesOf, count, givesOf, lacksOf, ofItsKind, shown, statsOf, withCopies, type Copy, type Genes, type Trait } from '../data/genes.ts'
 import { FB_SPECIES, NAME_MAX, NOVELTY } from '../data/frontBack.ts'
+import { BREEDS_FROM, SQUARES_MOST } from '../data/squares.ts'
 import type { ParkReading } from '../frontback/rules.ts'
 import { sideOf, squareCells, type FbPen } from '../frontback/park.ts'
 import { createRng, type Rng } from '../rng.ts'
@@ -38,7 +39,7 @@ export interface PairReading {
   readonly species: SpeciesId
   readonly lays: boolean
   /** A hunter sees one of them; one of them is not fed; every nest is taken; or no lamp is free for an egg. */
-  readonly why: 'hunter' | 'hungry' | 'nests' | 'lamps' | /** The lamp left is kept for the animal he wants. */ 'saved' | /** He lets them rest. */ 'rests' | null
+  readonly why: /** The zone is too small for its kind to lay in (roomLacks). */ 'small' | 'hunter' | 'hungry' | 'nests' | 'lamps' | /** The lamp left is kept for the animal he wants. */ 'saved' | /** He lets them rest. */ 'rests' | null
   /** Days until its next clutch, while it lays. */
   readonly inDays: number
   /** Eggs in it, and how many of them may be kept. */
@@ -77,9 +78,19 @@ export interface BroodReading {
 export const STEP = 1 / HATCHERY.hours.length
 
 /** What houses a brood: the hatchery's three long houses, hall and yard, or one nursery. */
-export type Housing = Readonly<Pick<typeof HATCHERY | typeof NURSERY, 'nests' | 'lamps' | 'room'>>
+export type Housing = Readonly<Record<'nests' | 'lamps' | 'room', number>>
 export const isGreat = (area: Pick<Area, 'id'>): boolean => heartOf(area).pieces.some((p) => p.what === 'nursery')
-const housing = (area: Pick<Area, 'id'>): Housing => (isGreat(area) ? HATCHERY : NURSERY)
+/** Of a hatchery's nests one to each two squares of its zone. */
+const housing = (area: Pick<Area, 'id' | 'heart' | 'squares'>): Housing => (!isGreat(area) ? NURSERY : area.squares === undefined ? HATCHERY : { nests: Math.min(HATCHERY.nests, Math.floor(area.squares.length / 2)), lamps: HATCHERY.lamps, room: HATCHERY.room })
+
+/**
+ * How many squares a kind wants of a zone before it lays there, where it is more than there are; null where there is room ("minimum space requirements ... like dinosaur breeding if you
+ * want to breed the big, valuable ones", the owner 2026-12-27). A nursery in a zone of another kind goes by that zone's squares, the landing's six among them.
+ */
+export function roomLacks(area: Pick<Area, 'squares'>, species: SpeciesId): number | null {
+  const wants = BREEDS_FROM[species] ?? 0
+  return wants > (area.squares?.length ?? SQUARES_MOST) ? wants : null
+}
 
 /** The yard's cells, where the area has one. */
 export const yardCells = (area: Pick<Area, 'id' | 'nursery'>): readonly number[] => (area.nursery ? nurseryCells(area.nursery).yard : heartOf(area).pieces.filter((p) => p.what === 'nursery').flatMap(pieceCells))
@@ -155,7 +166,7 @@ export function readBrood(area: Area, site: ParkReading, drawn: SpeciesId | null
     const [a, b] = ids, p = at.get(a)!, q = at.get(b)!
     const days = brood.courting.find((c) => c.a === a && c.b === b)?.days ?? HATCHERY.soonDays
     // They wait for a lamp only once they are ready to lay.
-    const why = brood.courting.some((c) => c.a === a && c.b === b && c.rests) ? 'rests' as const : parentOf.get(a)!.hunter !== null || parentOf.get(b)!.hunter !== null ? 'hunter' as const
+    const why = roomLacks(area, p.pen.species) !== null ? 'small' as const : brood.courting.some((c) => c.a === a && c.b === b && c.rests) ? 'rests' as const : parentOf.get(a)!.hunter !== null || parentOf.get(b)!.hunter !== null ? 'hunter' as const
       : !p.kept || !q.kept ? 'hungry' as const : taken >= holds.nests ? 'nests' as const : days + STEP >= HATCHERY.seasonDays && brood.clutches.length >= holds.lamps ? 'lamps' as const
         : first && p.pen.species !== first && days + STEP >= HATCHERY.seasonDays && others >= holds.lamps - EGGS.saves.lamps ? 'saved' as const : null
     if (why === null) taken++

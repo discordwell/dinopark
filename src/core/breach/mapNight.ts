@@ -35,7 +35,7 @@ import { IGNORING } from './animals/step.ts'
 import { groundWaysOut, mendApproaches } from './wayApproach.ts'
 import type { Kind } from '../data/areas.ts'
 import type { Silence } from '../data/silences.ts'
-import { layZones } from './zones.ts'
+import { layZones, sleepsIn } from './zones.ts'
 import { railsNear } from './coasters.ts'
 import { startRooms } from './rooms.ts'
 import { clearTheGatesWay, gateFrame, gateParted } from './gateWay.ts'
@@ -244,8 +244,11 @@ function withBigOne(act: BreachAct): BreachAct {
     return [-strength, role.kind === 'large' && role.attack !== 'tailSwing' ? 0 : 1, distance(penCentre(level, a.pen), door)]
   }
   const strongest = (from: readonly LevelAnimal[]): LevelAnimal | undefined => from.map((a) => ({ a, r: rank(a) })).sort((x, y) => x.r[0] - y.r[0] || x.r[1] - y.r[1] || x.r[2] - y.r[2] || x.a.pen - y.a.pen)[0]?.a
+  // R279: the stall under his stables and the bed by the nest are for one of his own large animals, asleep. Where he has no more of them here than there are such beds, they stay for those and are not the
+  // big one: a zone of three squares has often one, and on five nights of six it was that one which was out, and straw lay in the stall (tools/play/stalls.ts, 2026-12-28).
+  const beds = (level.houses?.stalls ?? []).filter((s) => s.who === 'mount').length, sleepers = level.animals.filter((a) => sleepsIn(a) && a.state !== 'headline'), abed = new Set(sleepers.length <= beds ? sleepers.map((a) => a.pen) : [])
   // R335: it is there on every park: with no large one out (the island `fenced`), the strongest hunter that is, alone.
-  const out = strongest(level.animals.filter((a) => a.state === 'loose' && SPECIES[a.species].breach.role.kind === 'large'))
+  const out = strongest(level.animals.filter((a) => a.state === 'loose' && SPECIES[a.species].breach.role.kind === 'large' && !abed.has(a.pen)))
     ?? strongest(level.animals.filter((a) => a.state !== 'held' && huntsBySight(a.species)))
   const big = level.bigOne ?? (out === undefined ? undefined : { pen: out.pen, species: out.species })
   if (!BIG_ONE_NIGHT.on || big === undefined || (level.bigOne !== undefined && level.opening.pair.large === big.species)) return act

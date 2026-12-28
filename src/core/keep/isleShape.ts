@@ -17,7 +17,7 @@ import {
   type SmallOne,
 } from '../areas/state.ts'
 import type { Sets } from '../areas/setBy.ts'
-import { AGAIN, DEEDS, GREAT, WISHES, isZone, type AgainKey, type GreatKey, type HeartId, type LetterId, type PartyKind, type SpotId, type WishId } from '../data/areas.ts'
+import { AGAIN, DEEDS, GREAT, WISHES, isZone, type AgainKey, type GreatKey, type HeartId, type HeartPiece, type HeartSpec, type LetterId, type PartyKind, type SpotId, type WishId } from '../data/areas.ts'
 import type { Asked, Whom } from '../data/breeding.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { COPIES } from '../data/genes.ts'
@@ -47,8 +47,16 @@ const nursery = thing<Nursery>({ id: num, corner: num, turn })
 const sky = thing<Sky>({ masts: list(num), flyers: list(thing<Flyer>({ id: num, name: str, coat: maybe(str) })), lookouts: list(thing<Lookout>({ id: num, corner: num, turn })) })
 const animal = { species, name: str, coat: maybe(str), genes: maybe(genes), who: maybe(num), zoo: flag, strong: flag, care: maybe(attention), look: maybe(penLook), casts: maybe(list(cast)), had: maybe(list(had)), carer: maybe(num), wood: maybe(num), own: maybe(list(thing<Furnished>({ kind: namesOf(SCENERY), dx: num, dy: num, turn, look: num, ink: num }))), raised: flag, knows: flag, killed, fence: maybe(fence) }
 const range = thing<Range>({ id: num, prey: headOf(prey), pack: headOf(hunter), keep: orNull(num), founders: maybe(list(genes)), named: maybe(list(thing<Roamer>({ id: num, lately, ...animal }))), young: maybe(list(thing<Calf>({ key: num, species, of: pair(num, num), genes, born: num }))), hunted: bool })
+/** The house that came with a zone, as it was fitted onto its squares (R449). */
+const place = thing<HeartSpec['halt']>({ x: num, y: num, turn }), cell2 = pair(num, num)
+const fitted_ = thing<HeartSpec>({
+  halt: place, keepers: place, control: orNull(place),
+  pieces: list(thing<HeartPiece>({ key: str, what: oneOf<HeartPiece['what']>('strip', 'hotel', 'barn', 'treats', 'rideYard', 'lodge', 'jeepYard', 'gunRoom', 'gorge', 'nestHouse', 'incubator', 'nursery', 'silo'), x: num, y: num, w: num, d: num, turn, walls: oneOf('solid', 'rooms', 'open', 'rail'), storeys: num, highM: num, inside: str })),
+  paths: whole(whole(cell2)), lanes: whole(whole(cell2)), ride: orNull(thing<NonNullable<HeartSpec['ride']>>({ out: cell2, in: cell2 })), jeepGate: orNull(whole(cell2)),
+  pens: list(thing<HeartSpec['pens'][number]>({ species, x: num, y: num, turn })), net: maybe(thing<NonNullable<HeartSpec['net']>>({ rocks: whole(cell2), masts: whole(cell2), flyers: num })),
+})
 const area = thing<Area>({
-  id: heart, name: maybe(str), site: parkShape, resorts: list(resort), ranges: list(range), ride: orNull(whole(num)), sky: orNull(sky), shot: maybe(recordOf(hunter, num)), since: num, brood: maybe(brood), nursery: maybe(nursery), small: maybe(list(namesOf<SmallOne>({ sling: 1, hollow: 1, net: 1, crate: 1, coat: 1 }))),
+  id: heart, name: maybe(str), squares: maybe(whole(num)), heart: maybe(fitted_), land: maybe(oneOf('shore', 'meadow', 'plain', 'cliff', 'high', 'forest')), site: parkShape, resorts: list(resort), ranges: list(range), ride: orNull(whole(num)), sky: orNull(sky), shot: maybe(recordOf(hunter, num)), since: num, brood: maybe(brood), nursery: maybe(nursery), small: maybe(list(namesOf<SmallOne>({ sling: 1, hollow: 1, net: 1, crate: 1, coat: 1 }))),
 })
 const crate = thing<Crate>({ key: num, ...animal, at: maybe(heart) })
 const lost = thing<Lost>({
