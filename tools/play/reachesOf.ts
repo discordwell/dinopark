@@ -1,8 +1,12 @@
 // Run by reaches.ts beside this.
+import { readFileSync } from 'node:fs'
 import * as T from 'three'
+import { IDLE_INPUT } from '../../src/contract/breach.ts'
+import type { BreachAct } from '../../src/contract/game.ts'
 import type { FirstPersonView } from '../../src/contract/view.ts'
+import { advanceBreach } from '../../src/core/acts/breach.ts'
 import { picture, sheet } from '../look/cut-view.ts'
-import type { Sight } from './clipsOf.ts'
+import { clipper, type Sight } from './clipsOf.ts'
 import { clipsOfNight } from './clipsNight.ts'
 
 const arg = (name: string, or: string): string => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? or
@@ -73,7 +77,20 @@ for (const night of nights) {
     pictures.push({ said: `${now} (${night.slice(-26)} at ${at.x.toFixed(1)},${at.y.toFixed(1)},${at.z.toFixed(1)})`, rgb: drawn(s) })
   })
 }
-const columns = 5
+// States a page tool has kept (tools/look/lift-frames.ts --states and the like): he stands there a second, and then holds E for one and a half.
+for (const file of arg('states', '').split(',').filter((x) => x !== '')) {
+  let act = JSON.parse(readFileSync(file, 'utf8')) as BreachAct, last: Sight | null = null
+  const looks = clipper(act, new Map(), (s) => { last = s })
+  for (let t = 0; t < 75; t++) {
+    const next = advanceBreach(act, t < 30 ? IDLE_INPUT : { ...IDLE_INPUT, use: true })
+    if (!next.ok || next.state.act !== 'breach') break
+    act = next.state
+    looks.looks(act, next.events, file)
+    if ((t === 29 || t === 74) && last !== null) pictures.push({ said: `${file.split('/').at(-1)!}, ${t === 29 ? 'before it' : 'E held'}: ${doing(last) ?? 'nothing'}`, rgb: drawn(last) })
+  }
+  looks.dispose()
+}
+const columns = Number(arg('columns', '5'))
 sheet(`${out}/sheet.png`, pictures.map((x) => x.rgb), w, h, columns)
 pictures.forEach((x, i) => console.log(`${Math.floor(i / columns) + 1}.${(i % columns) + 1}  ${x.said}`))
 console.log([...seen].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} x ${k}`).join('; '))
