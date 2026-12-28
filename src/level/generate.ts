@@ -214,7 +214,8 @@ function buildSite(ctx: ParkRead, animals: readonly LevelAnimal[]): Site & { rea
   // home/areas (R253): a building of an area's heart, or a resort, is nobody's way through.
   for (const s of park.stands ?? []) if (s.walls === 'solid' || s.walls === 'rooms') for (const c of s.cells) grid[c as SiteCell] = 'blocked'
 
-  for (const h of park.laid?.houses ?? []) if (h.what === 'yard') for (const c of h.cells) grid[c] = 'blocked'
+  // Nor is a keepers' yard of an area.
+  if (park.stands !== undefined) for (const h of park.laid?.houses ?? []) if (h.what === 'yard') for (const c of h.cells) grid[c] = 'blocked'
 
   const steps = walkSteps(park)
   /**
