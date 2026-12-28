@@ -74,7 +74,7 @@ describe('an island with two stables and three zoos', () => {
 
   // R449, "if you make it work, your night leads through dozens of hubs": until 2026-12-28 four at the most.
   it('has a night through every one of them that has animals, by whichever gates he takes, and then the town', () => {
-    const with_ = isle.areas.filter((a) => a.site.pens.length > 0 && a.squares?.length !== 1).map((a) => a.id)
+    const with_ = isle.areas.filter((a) => a.site.pens.length > 0 || a.ranges.some((r) => r.prey || r.pack)).map((a) => a.id)
     expect(with_.length).toBeGreaterThan(5)
     for (const pick of [0, 1, 2]) {
       let j = startJourney(isle), roads = 0

@@ -60,10 +60,10 @@ function shutOn(isle: Pick<Isle, 'areas' | 'bred'>, j: Journey): readonly ShutAr
 /** The areas of the night: the one his chair is in first, then every other in which animals live (R449), those he cared for most before the rest; of two as dear, the one that is nearer it in the island's own order. */
 export function areasOfTheNight(isle: Isle): readonly HeartId[] {
   const first = chairIn(isle)
-  // A hall has two ways in at the least: a heart has a stall with a hatch of its own. Where his animals run in herds and are in no pen its own is enough: he goes down and comes up by the house. (Till 2026-12-28 no night went to such a safari.)
-  const ways = (a: Area): number => { const own = heartOf(a).pieces.length > 0; return a.site.pens.length + (own ? 1 : 0) + (own && a.ranges.some((r) => r.prey || r.pack) ? 1 : 0) }
-  // And a night wants ground to go round somebody on: a resort on one square has none.
-  const rest = isle.areas.filter((a) => a.id !== first && ways(a) >= 2 && a.squares?.length !== 1)
+  // By its animals and not by its kind: he may keep some in a resort, and a resort with none has no hall. One way down is enough, a pen's hatch or, where they run in herds, that of the house: he goes down and comes up by it, for
+  // a door is bolted behind him only where two others are left (breach/roomDoors.ts). (Till 2026-12-28 a hall wanted two, and a zone more than one square.)
+  const animals = (a: Area): boolean => a.site.pens.length > 0 || (heartOf(a).pieces.length > 0 && a.ranges.some((r) => r.prey || r.pack))
+  const rest = isle.areas.filter((a) => a.id !== first && animals(a))
     .map((a) => ({ id: a.id, dear: caredFor(isle, a) }))
     .sort((a, b) => b.dear - a.dear || areaOrder(a.id) - areaOrder(b.id))
   return [first, ...rest.map((a) => a.id)]

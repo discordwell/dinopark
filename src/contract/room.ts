@@ -79,6 +79,11 @@ export interface RoomLevel {
    * Absent: a night of one park, whose rooms are as they were.
    */
   readonly hall?: Kind
+  /**
+   * R449: how many halls of that kind he has been in tonight. With any, this is no second hall of it but a keepers' room, dressed by the animals over it (view/roomDress.ts), nearer the gate and with fewer pens: his
+   * night may lead through twenty zones, and seven or eight minutes of the same thing each time is what nobody wants. Absent: the first, or a night of one park.
+   */
+  readonly again?: number
   /** R371, on the journey: what it does to him to see to its sensor by its place in his night (src/core/data/silences.ts). Absent: the first, or a night of one park. */
   readonly silence?: Silence
 }

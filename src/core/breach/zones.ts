@@ -13,7 +13,7 @@ import type { WayLevel } from '../../contract/way.ts'
 import type { HeartGate, HeartStall } from '../../contract/houses.ts'
 import { HEART_ZONE, KEEPER_GATE, PEN_WAYS, ROOM, ZONES } from '../data/room.ts'
 import { SPECIES } from '../data/species.ts'
-import { HALL, LEG_GATE, WORSE } from '../data/journey.ts'
+import { HALL, HALL_AGAIN, LEG_GATE, WORSE } from '../data/journey.ts'
 import { RIDE, type Kind } from '../data/areas.ts'
 import { BASIN, hallOf, type HallPlan } from '../data/halls.ts'
 import { WAY_LAID, WAY_OF, wayBelowOf } from '../data/waysIn.ts'
@@ -466,14 +466,27 @@ export interface LaidZones {
   readonly level: BreachLevel & { readonly way: WayLevel; readonly rooms: readonly ZoneRoom[] }
 }
 
+/** How the zones of a night are laid; with nothing of it, those of a night on one park. */
+export interface ZonesAsked {
+  /** R339: one zone, its hall in the middle of the area, with a tunnel to every pen near enough (HALL) and to the heart's stalls. */
+  readonly halls?: 1 | undefined
+  /** How late he comes to it (R341). */
+  readonly late?: number | undefined
+  /** Whose hall it is (R354), and how many of that kind he has been in (ZoneRoom.again). */
+  readonly hall?: Kind | undefined
+  readonly again?: number | undefined
+  /** What it does to him (R371). */
+  readonly silence?: Silence | undefined
+  /** Places along a pen's fence where its keepers' gate is not hung again (opened.ts). */
+  readonly struck?: ReadonlyMap<PenId, readonly Vec2[]> | undefined
+}
+
 /**
  * The level with its zones: their rooms, hatches and gates, the pens' fences as each night of a pen has them, the packs and
  * animals where they spend it, and one job a zone in place of the park's sensors, whose boxes go. Null for a park with
  * no pen, or none whose middle can be walked to: the night then keeps its sensors.
- *
- * `halls` 1 (R339): one zone, its hall in the middle of the area, with a tunnel to every pen near enough (HALL) and to the heart's stalls. `hall`: whose it is (R354). `silence`: what it does to him (R371). `struck`: places along a pen's fence its keepers' gate is not hung again (opened.ts).
  */
-export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { readonly way: WayLevel }, halls?: 1, late = 0, hall?: Kind, silence?: Silence, struck?: ReadonlyMap<PenId, readonly Vec2[]>): (BreachLevel & { readonly way: WayLevel }) | null {
+export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { readonly way: WayLevel }, { halls, late = 0, hall, again, silence, struck }: ZonesAsked = {}): (BreachLevel & { readonly way: WayLevel }) | null {
   const { park } = act
   const m = given.cellWorldMetres
   if (given.animals.length === 0 && (given.houses?.stalls ?? []).length === 0) return null
@@ -481,9 +494,11 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
   // An animal brought into a stall for the night has left its pen, which is none of a zone's.
   const one = halls === 1
   const mastAt = one ? undefined : given.houses?.mast
-  const stalls = given.houses?.stalls ?? []
+  // R449: under the second zone of a kind lies no second hall of it, but a keepers' room among the pens next to its gate; its house has a way down only where there are no two pens that have one.
+  const plan = again === undefined ? hallOf(hall) : undefined, cable = hall !== undefined && again === undefined && WAY_OF[hall] === 'cable'
+  const stalls = again !== undefined && given.animals.length > 1 ? [] : given.houses?.stalls ?? []
   // R402: the area's own way down lies where its heart's hatch does.
-  const ownWay = stalls.length === 0 ? undefined : wayBelowOf(hall)
+  const ownWay = stalls.length === 0 || again !== undefined ? undefined : wayBelowOf(hall)
   const brought = new Map<HeartStall, LevelAnimal>()
   for (const s of stalls) {
     if (s.who !== 'mount') continue
@@ -511,8 +526,8 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
   if (mastAt !== undefined) zonesPens.unshift(byHeart.sort((a, b) => a - b))
   if (one) {
     const all = pens.map((_, i) => i)
-    const middle = meanOf([...mids, ...stalls.map((s) => s.bed)])
-    const near = all.sort((a, b) => distance(mids[a]!, middle) - distance(mids[b]!, middle) || a - b).filter((i, k) => k < 2 || (k < HALL.pens && distance(mids[i]!, middle) <= HALL.reachMetres))
+    const middle = again === undefined ? meanOf([...mids, ...stalls.map((s) => s.bed)]) : given.way.town.gate.at, most = again === undefined ? HALL.pens : HALL_AGAIN.pens
+    const near = all.sort((a, b) => distance(mids[a]!, middle) - distance(mids[b]!, middle) || a - b).filter((i, k) => k < 2 || (k < most && distance(mids[i]!, middle) <= HALL.reachMetres))
     zonesPens.splice(0, zonesPens.length, near.sort((a, b) => a - b))
   }
 
@@ -599,15 +614,15 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     const middle = mouth === undefined || off < 1 || reach === off ? mean : add(mouth, scale(sub(mean, mouth), reach / off))
     const stands = heart ? [{ at: mastAt, cell: cellOfWorld(mastAt, m)! }] : mastsOf(bare as BreachLevel & { readonly way: WayLevel }, nav, door, middle, penCellsAll, masts, mouth === undefined ? 1 : WAY_LAID.tries)
     // R402: of the places near there the one from which its own way comes out as long as it is to be, with that way laid before all others.
-    const mast = mouth === undefined ? stands[0] : [...stands].map((s) => ({ s, off: ownOff(hallOf(hall), s.at, mouth, WAY_LAID.long[ownWay!]) })).reduce<{ s: (typeof stands)[number]; off: number } | undefined>((a, b) => (a === undefined || b.off < a.off - 1 ? b : a), undefined)?.s
+    const mast = mouth === undefined ? stands[0] : [...stands].map((s) => ({ s, off: ownOff(plan, s.at, mouth, WAY_LAID.long[ownWay!]) })).reduce<{ s: (typeof stands)[number]; off: number } | undefined>((a, b) => (a === undefined || b.off < a.off - 1 ? b : a), undefined)?.s
     if (mast === undefined) return null
     masts.add(mast.cell)
     // And over the high land's hall the house of its shaft is stood later (R402): four walls of bars and no gate, with a pen's keepers' gate opening into them (island 1020, 2026-12-27). Round, for which way that hall faces is not known yet.
-    const standing: BreachLevel = hall === undefined || WAY_OF[hall] !== 'cable' ? solid : { ...solid, geometry: { ...solid.geometry, colliders: [...solid.geometry.colliders, { id: 'line:shaft', shape: { kind: 'circle', center: mast.at, radius: Math.abs(BASIN.z) + LIFT.shaft.half * Math.SQRT2 }, blocksMove: true, blocksSight: false }] } }
+    const standing: BreachLevel = !cable ? solid : { ...solid, geometry: { ...solid.geometry, colliders: [...solid.geometry.colliders, { id: 'line:shaft', shape: { kind: 'circle', center: mast.at, radius: Math.abs(BASIN.z) + LIFT.shaft.half * Math.SQRT2 }, blocksMove: true, blocksSight: false }] } }
     // Its hatch is the first after the pens'.
     const ownAt = () => (mouth === undefined ? undefined : { mouth, want: WAY_LAID.long[ownWay!], nth: group.length })
     // R354: a small hall has doors for the nearest of its pens; and on the journey a pen whose tunnel could only be dug through another, or back through the hall, has none, the farthest of them first.
-    const doors = hallOf(hall), hatchAt = (of: readonly number[]) => (box: Bounds): Vec2[] => [...of.map((i) => { const pen = park.pens.find((x) => x.id === pens[i]!.pen)!; return gateAndHatch(standing, gateNav, gateDoor, squares[i]!, given.houses?.gates[pen.id], mainGate(gateInside(park, pen), m), box, hall !== undefined, pen.lane, struck?.get(pen.id)).hatch }), ...stalls.map((s) => s.hatch)]
+    const doors = plan, hatchAt =(of: readonly number[]) => (box: Bounds): Vec2[] => [...of.map((i) => { const pen = park.pens.find((x) => x.id === pens[i]!.pen)!; return gateAndHatch(standing, gateNav, gateDoor, squares[i]!, given.houses?.gates[pen.id], mainGate(gateInside(park, pen), m), box, hall !== undefined, pen.lane, struck?.get(pen.id)).hatch }), ...stalls.map((s) => s.hatch)]
     if (hall !== undefined) {
       const least = Math.max(1, 2 - stalls.length)
       if (doors?.most !== undefined) group = [...group].sort((a, b) => distance(mids[a]!, mast.at) - distance(mids[b]!, mast.at) || a - b).slice(0, Math.max(least, doors.most - stalls.length)).sort((a, b) => a - b)
@@ -618,7 +633,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
       }
     }
     // R354: on the journey a hall's terminal never stands before a door (on one landing of six it did, and that tunnel led nowhere); an area's own hall is as large as it is, and has no door in that wall at all.
-    const plan = hallOf(hall), faces = hall === undefined ? undefined : hallFaces(plan, mast.at, hatchAt(group), ownAt())
+    const faces = hall === undefined ? undefined : hallFaces(plan, mast.at, hatchAt(group), ownAt())
     const half = halfFacing(plan, faces ?? 0)
     const roomBox: Bounds = { min: sub(mast.at, half), max: add(mast.at, half) }
     const choices = group.map(choiceOf)
@@ -665,8 +680,8 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     const zoneSquares = [...group.map((i) => squares[i]!), ...(heart || one ? [...stalls.map((s) => s.box), shrink({ min: mast.at, max: mast.at }, -6)] : [])]
     const zone: Bounds = { min: { x: Math.min(...zoneSquares.map((s) => s.min.x)), z: Math.min(...zoneSquares.map((s) => s.min.z)) }, max: { x: Math.max(...zoneSquares.map((s) => s.max.x)), z: Math.max(...zoneSquares.map((s) => s.max.z)) } }
     rooms.push({
-      zone, room: { at: mast.at, half }, mast: hall !== undefined && WAY_OF[hall] === 'cable' ? mastAside(bare, nav, door, mast) : mast, lever: faces === undefined ? leverOf(mast.at, joined.map((h) => h.mouth)) : { at: add(mast.at, scale(forward(faces), (Math.abs(forward(faces).x) > 0.5 ? half.x : half.z) - ROOM.leverOffWallMetres)), facing: faces },
-      hatches: joined, job: z as RelayId, ...(hall === undefined ? {} : { hall }), ...(silence === undefined ? {} : { silence }),
+      zone, room: { at: mast.at, half }, mast: cable ? mastAside(bare, nav, door, mast) : mast, lever: faces === undefined ? leverOf(mast.at, joined.map((h) => h.mouth)) : { at: add(mast.at, scale(forward(faces), (Math.abs(forward(faces).x) > 0.5 ? half.x : half.z) - ROOM.leverOffWallMetres)), facing: faces },
+      hatches: joined, job: z as RelayId, ...(hall === undefined ? {} : { hall }), ...(again === undefined ? {} : { again }), ...(silence === undefined ? {} : { silence }),
     })
   }
 

@@ -22,6 +22,9 @@ export const HALL = {
   reachMetres: 330,
 } as const
 
+/** R449: the hall of a zone when he has been in one of its kind tonight: a tunnel to so many of its pens at the most, those nearest to the gate he comes in by, and the hall among them. [guess] */
+export const HALL_AGAIN = { pens: 3 } as const
+
 /** What stands on a gate that leads to no zone of his: the town's, and `road` on a zone's own from inside. */
 const GATE_NAMES = { road: 'The road', town: 'Town gate' } as const
 /**

@@ -176,6 +176,8 @@ export interface Laying {
   readonly area?: HeartId
   /** R354: whose hall it has: its kind's own (src/core/data/halls.ts). */
   readonly hall: Kind
+  /** R449: how many of that kind he has come to before tonight (ZoneRoom.again). Absent: it is the first. */
+  readonly again?: number
   /** R371: what it does to him to see to its sensor (src/core/data/silences.ts). Absent: it is the night's first. */
   readonly silence?: Silence
   /** What is set where its ways are emptiest (src/core/journey/finds.ts). Absent: nothing. */
