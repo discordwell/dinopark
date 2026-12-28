@@ -552,7 +552,7 @@ export const RUN_STRIP = {
 
 /** What a month costs, under the clock (R327; zoo-3: "every morning at 08:00 -$200k, I think it is food. No one said"). */
 export const BILL_NEXT = {
-  is: (keepers: boolean, rides: boolean): string => `${keepers ? `Bills${rides ? ' and rides' : ''}` : 'Rides'} a month`,
+  is: (keepers: boolean, rides: boolean): string => `${keepers ? `Bills${rides ? ', rides' : ''}` : 'Rides'} a month`,
   /** Their own row, so that whoever wants money back finds it (R373). */
   fences: 'Fences a month',
   fencesWhy: 'An animal’s card takes its electric fence down.',
@@ -651,7 +651,10 @@ export const CLOCK_WORDS = {
 } as const
 
 /** The month's money, under the cash. */
-export const MONTH_MONEY = (inM: number, outM: number): string => `This month +$${inM.toFixed(1)}M${outM >= 0.05 ? ` −$${outM.toFixed(1)}M` : ''}`
+export const MONTH_MONEY = (inM: number, outM: number): string => {
+  const m = (x: number): string => `$${x.toFixed(x >= 99.95 ? 0 : 1)}M`
+  return `This month +${m(inM)}${outM >= 0.05 ? ` −${m(outM)}` : ''}`
+}
 
 /** The advisor, once each: what the clock changes for a player, when they first meet it. */
 export const RUN_FIRST = {

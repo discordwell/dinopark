@@ -54,6 +54,6 @@ await driveBuild(2400, async (page, url) => {
   let came = false
   for (let i = 0; i < 400 && !came; i++) came = await page.evaluate(() => { const h = window.__areas!; h.step(0.4); if (h.run().escape && !h.run().cut) h.answer(); return h.run().cut })
   console.log('the night came:', came, await page.evaluate((m) => (window.__areas!.run().tick % m) / m, MONTH_TICKS))
-  for (let i = 0; i < 5; i++) { await shot(`night-comes-${i}`); await page.evaluate(() => { for (let k = 0; k < 10; k++) window.__areas!.step(0.1) }) }
-  await shot('night-desk')
+  // After that the page is the night's.
+  for (let i = 0; i < 5; i++) { await shot(`night-comes-${i}`); await page.evaluate(() => { for (let k = 0; k < 10 && window.__areas; k++) window.__areas.step(0.1) }) }
 })
