@@ -12,7 +12,7 @@ import { feetOf } from '../ground/world.ts'
 import { tickOf } from '../ids.ts'
 import { createRng } from '../rng.ts'
 import { bigOneWalks, crossesOver, holdsBack, huntsTheNight } from './animals/bigOneNight.ts'
-import { hasItBefore, setsOutBefore, shownFrom } from './animals/bigShown.ts'
+import { hasItBefore, setsOutBefore, shownFrom, stillShown } from './animals/bigShown.ts'
 import { standGuard } from './animals/prowl.ts'
 import { yawOf } from './animals/prowlRounds.ts'
 import { HAPPENS } from '../data/tunnelHappens.ts'
@@ -32,9 +32,9 @@ export const hasGoneBy = (b: Pick<BreachState, 'felt'>): boolean => (b.felt?.see
 
 /** It goes by, or has: he has it before him so long; or he looked away before it set out, or all the while, and it is for another time. */
 function goesOn(level: BreachLevel, b: BreachState, h: HeadlineState, hunt: BigHunt, felt: NonNullable<BreachState['felt']>): BreachState {
-  const seen = felt.seen ?? 0, sets = (hunt.sets ?? hunt.since) as number, before = hunt.leg === 'crosses' && hasItBefore(level, b.player, h.at)
-  if (hunt.leg === 'crosses' && b.tick >= sets) return before ? { ...b, felt: { ...felt, seen: seen + 6 / TICK_HZ } } : b
-  if (seen >= FELT.shown.seen || (hunt.leg === 'crosses' && (before || b.tick < sets - 6))) return b
+  const seen = felt.seen ?? 0, sets = (hunt.sets ?? hunt.since) as number
+  if (hunt.leg === 'crosses' && b.tick >= sets) return hasItBefore(level, b.player, h.at) ? { ...b, felt: { ...felt, seen: seen + 6 / TICK_HZ } } : b
+  if (seen >= FELT.shown.seen || (hunt.leg === 'crosses' && (b.tick < sets - 6 || stillShown(level, b.player, h.at, hunt.over!.to)))) return b
   const { went: _w, seen: _s, ...again } = felt
   return { ...b, headline: holdsBack(b, h, hunt), felt: again }
 }
@@ -48,6 +48,7 @@ export function stepFelt(level: BreachLevel, b: BreachState, journey: Journey | 
     if (felt.went === true && h.hunt !== undefined && h.hunt.shows !== true && h.phase === 'called') return goesOn(level, b, h, h.hunt, felt)
     // It was to cross his way: it has; or it does as soon as he would see it whole from where he is; or after so long it only calls.
     if (felt.way !== 'crosses' || h.hunt?.shows !== true || h.phase !== 'called' || !quietly(b, true)) return b
+    if (h.hunt.retry !== undefined && b.tick < h.hunt.retry) return b
     const line = shownFrom(level, player, h.at, ((b.tick as number) / 6) % 2 === 0 ? 0 : 1)
     if (line !== null) return { ...b, headline: crossesOver(b, h, h.hunt, line), felt: { ...felt, went: true } }
     // From where it is there is none: from somewhere before him, where it is set down unseen.

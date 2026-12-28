@@ -129,8 +129,10 @@ function hidden({ trees, decks }: Over, eye: Spot, at: Spot): boolean {
 /** Whether he has it before him now: in his picture, near enough for the air that is open to him, and nothing before its shoulders. */
 export function hasItBefore(level: BreachLevel, he: Looks, big: Vec2): boolean {
   const off = distance(big, he.at), foot = groundAt(level, big), eye: Spot = { x: he.at.x, z: he.at.z, y: groundAt(level, he.at) + PLAYER.eyeHeight }
-  return off < S.clear[1]! && Math.abs(wrapAngle(yawOf(he.at, big) - he.yaw)) <= S.picture && clear(level, eye, { ...big, y: foot + bodyOf(level).shoulders })
+  return off < S.clear[1]! && Math.abs(wrapAngle(yawOf(he.at, big) - he.yaw)) <= S.sees && clear(level, eye, { ...big, y: foot + bodyOf(level).shoulders })
 }
+/** Whether a line it was to walk is still one on which he sees it, now that it sets out. */
+export const stillShown = (level: BreachLevel, he: Looks, from: Vec2, to: Vec2): boolean => { const ahead = forward(he.yaw); return keepsOff(he, ahead, from, to, distance(from, to)) && worthOf(level, he, ahead, from, to) !== null }
 const bodyOf = (level: BreachLevel): (typeof S.bodies)[GoesBy] => S.bodies[level.bigOne?.species as GoesBy] ?? S.bodies.tyrannosaurus
 
 /** What the line is worth, seconds: how long he has it whole in his picture, walking on and, for half as long, standing, and more where the sky is behind it. Null: not long enough. */

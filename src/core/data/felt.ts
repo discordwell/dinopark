@@ -38,7 +38,7 @@ export const FELT = {
     /** Looked for from so many seconds after he has come into the area; what is awake and knows nothing of him keeps so many metres off meanwhile. */
     first: 20, clearMetres: 20,
     /** He has seen it once he has had it before him so many seconds; else it is for another time. */
-    seen: 1.5,
+    seen: 1.5, /** Before him is wider than where it is best shown (`picture`): all of what he sees, radians to either side. */ sees: 0.66, /** Held back, it rests so many seconds. */ rests: 14,
     shut: 25, open: 54, clear: [40, 50], begins: [33, 60], ahead: 24, over: [18, 12, 26, 36], deeper: [0, 8, -8, 16, -16, 24], metres: [24, 66], nearest: 18, picture: 0.56, least: [1.6, 2.8], every: 0.8, sky: 2, enough: 6,
     /** How high its legs, its head and its shoulders are over its feet, and its head and its tail so far from its middle, metres. */
     bodies: { tyrannosaurus: { legs: 1.9, head: 4.6, shoulders: 3.2, long: 2.8 }, triceratops: { legs: 1.1, head: 2.6, shoulders: 2.4, long: 2.7 } },
