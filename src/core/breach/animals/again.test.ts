@@ -30,13 +30,23 @@ const hunts = (s: string | undefined): boolean => s === 'velociraptor' || s === 
 /** How many of an island's hunters can walk by night. */
 const canWalk = (i: Isle): number => i.areas.reduce((n, a) => n + a.site.pens.filter((p) => hunts(p.species) && p.fence !== 'moat').length + a.ranges.reduce((m, r) => m + (hunts(r.pack?.kind) ? r.pack!.n : 0), 0), 0)
 
+/** The landing of an island's night, he armed and out in the crossing, as from the guard post; nobody large about him. */
+function landed(i: Isle): BreachAct {
+  const cut = cutJourney(i)!, laid = { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(i, cut.act.journey!) }), journey: cut.act.journey! }
+  return onToLeg(i, laid, 0)
+}
 let isle: Isle, landing: BreachAct
 beforeAll(() => {
-  isle = isleWith((i) => canWalk(i) >= 3 && canWalk(i) < 10)
-  const cut = cutJourney(isle)!, laid = { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
-  // Armed and out in the crossing, as from the guard post; nobody large about him.
-  landing = onToLeg(isle, laid, 0)
+  // Too few for every place on the landing, two of a kind that walk alone, and a raptor that does.
+  isle = isleWith((i) => {
+    if (canWalk(i) < 3) return false
+    landing = landed(i)
+    return landing.level.prowl!.open!.length > 3 && twoAlone(landing) !== undefined && alone(landing).some(({ a }) => a.kind === 'velociraptor')
+  }, 14, 10)
 }, 300_000)
+/** Those of the free ones that walk with nobody, each with its mind; and two of them of one kind. */
+const alone = (act: BreachAct): readonly { readonly m: PairMind; readonly a: Actor }[] => freeOnes(act).flatMap((m) => { const own = act.breach.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead'); return own.length === 1 ? [{ m, a: own[0]! }] : [] })
+const twoAlone = (act: BreachAct): readonly [ReturnType<typeof alone>[number], ReturnType<typeof alone>[number]] | undefined => alone(act).flatMap((x, i, all) => all.slice(i + 1).filter((y) => y.a.kind === x.a.kind).map((y) => [x, y] as const))[0]
 
 const nameOf = (act: BreachAct, a: Actor): string | undefined => { const h = whoIs(act.level, a); return h == null ? undefined : h.name ?? `${h.area}${h.home}:${a.id}` }
 /** The free pairs of a ground: those out of doors, with a round. */
@@ -102,7 +112,7 @@ describe('a night on an island with too few', () => {
 describe('the same one, that has had him before', () => {
   /** One of his alone, `metres` before him on open ground and looking at him, all else gone; what it has had of him, and what his hands are at. */
   function stage(metres: number, mind: Partial<PairMind> = {}, hands: Partial<NonNullable<BreachState['hands']>> = {}): BreachAct {
-    const { level, breach: b } = landing, m = freeOnes(landing).find((x) => b.actors.find((a) => a.pack === x.pack)!.kind === 'velociraptor')!, spot = (p: Vec2): Spot => ({ ...p, y: groundAt(level, p) })
+    const { level, breach: b } = landing, { m } = alone(landing).find(({ a }) => a.kind === 'velociraptor')!, spot = (p: Vec2): Spot => ({ ...p, y: groundAt(level, p) })
     for (const { home } of [...level.prowl!.open!, ...level.prowl!.rounds]) for (let k = 0; k < 16; k++) {
       const yaw = (k * Math.PI) / 8, p = { x: home.x - Math.sin(yaw) * metres, z: home.z - Math.cos(yaw) * metres }, you = openNear(level, 'person', home, 1), it_ = openNear(level, 'small', spot(p), 1)
       if (you === null || it_ === null || Math.abs(you.y - it_.y) > 0.4 || !clear(level, { ...you, y: you.y + 1.6 }, { ...it_, y: it_.y + 1.2 }) || !clear(level, { ...you, y: you.y + 0.9 }, { ...it_, y: it_.y + 0.9 }) || inTheLight(level, landing.park, b, { ...you, y: you.y + 1.6 }, tickOf(3000))) continue
@@ -180,7 +190,7 @@ it('looks for a way a little each tick and finds the one it would have found at 
 }, 300_000)
 
 it('has two that are alone find each other, and each is who it was', () => {
-  const { level, breach: b } = landing, kinds = freeOnes(landing).map((m) => ({ m, a: b.actors.find((x) => x.pack === m.pack)! })), one = kinds.find((x) => roundOf(level, x.m)!.ring.length > 0)!, two = kinds.find((x) => x !== one)!
+  const { level, breach: b } = landing, kinds = twoAlone(landing)!, one = kinds.find((x) => roundOf(level, x.m)!.ring.length > 0)!, two = kinds.find((x) => x !== one)!
   const names = [one, two].map(({ a }) => nameOf(landing, a)), by = roundOf(level, one.m)!.ring[0]!, far = level.prowl!.open!.map((r) => r.home).sort((p, q) => distance(q, by) - distance(p, by))[0]!
   const start: BreachAct = { ...landing, breach: { ...b, tick: tickOf(900), headline: { ...b.headline, phase: 'away' }, player: { ...b.player, at: { x: far.x, z: far.z }, feet: far.y, inside: null, underground: null }, actors: b.actors.map((a): Actor => (a.pack === null ? { ...a, mode: 'dead' } : a.id === two.a.id ? { ...a, kind: one.a.kind, at: { x: by.x + 2, z: by.z }, feet: by.y } : a.id === one.a.id ? { ...a, at: { x: by.x, z: by.z }, feet: by.y } : a)) } }
   // Alone from the first, they stay so.
@@ -195,7 +205,7 @@ it('has two that are alone find each other, and each is who it was', () => {
 }, 300_000)
 
 it('sends whoever has lost its other to one that has lost its own before it goes round him, and only then', () => {
-  const { level, breach: b } = landing, [one, two] = freeOnes(landing).map((m) => b.actors.find((x) => x.pack === m.pack)!), pairs = { ...level, packs: level.packs.map((p) => (p.id === one!.pack || p.id === two!.pack ? { ...p, count: 2 } : p)) }
+  const { level, breach: b } = landing, [one, two] = twoAlone(landing)!.map(({ a }) => a), pairs = { ...level, packs: level.packs.map((p) => (p.id === one!.pack || p.id === two!.pack ? { ...p, count: 2 } : p)) }
   const at = (kind: Actor['kind'], far: number): BreachState => ({ ...b, actors: b.actors.map((a): Actor => (a.id === two!.id ? { ...a, kind, at: { x: one!.at.x + far, z: one!.at.z } } : a)) })
   expect([...sameOnes(pairs, at(one!.kind, 40)).seekers].sort()).toEqual([one!.pack, two!.pack].sort())
   // Too far off, of another kind, or alone from the first: there is nobody for it to go to.
@@ -225,25 +235,35 @@ it('has none run over him in the tunnel that cannot have come there (R384): not 
 }, 300_000)
 
 describe('from one leg to the next', () => {
+  // Where he has many hunters none of the landing's walks the road after it as well (20 of 24 islands, 2026-12-28); this is one where he has few.
+  let isle: Isle, landing: BreachAct, laid: BreachAct, both: readonly Actor[]
+  beforeAll(() => {
+    isle = isleWith((i) => {
+      if (canWalk(i) >= 12) return false
+      landing = landed(i)
+      const { level, breach: b } = landing
+      // As the road was laid each of his was alive and well.
+      laid = layLeg(i, legAfter(i, { ...landing.journey!, done: ['landing'], hunters: hadAfter(landing.journey!.hunters!, level, b, 0) }, 'road'))
+      // One of each pair that walks on the landing, has a name and is on that road too.
+      both = freeOnes(landing).flatMap((m) => b.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead' && whoIs(level, a)?.name !== undefined && one(laid, nameOf(landing, a)!) !== undefined).slice(0, 1))
+      return both.length > 1
+    }, 14, 9)
+  }, 300_000)
   /** The landing as he goes through its gate, `with` something done to it since the road was laid, and the road as he steps on to it. */
-  function on(with_: (b: BreachState, packs: readonly number[]) => Partial<BreachState>): { readonly road: BreachAct; readonly left: BreachAct } {
-    const { level, breach: b } = landing, gate = level.way!.town.gate.at, tick = tickOf(400 * TICK_HZ), packs = level.packs.filter((p) => p.species !== 'compy' && roundOf(level, p.id)?.pen === undefined).map((p) => p.id as number)
-    // As the road was laid each of his was alive and well.
-    const laid = layLeg(isle, legAfter(isle, { ...landing.journey!, done: ['landing'], hunters: hadAfter(landing.journey!.hunters!, level, b, 0) }, 'road'))
-    const at = { ...b, tick, player: { ...b.player, at: gate, inside: null, underground: null } }, left: BreachAct = { ...landing, breach: { ...at, ...with_(at, packs) } }
+  function on(with_: (b: BreachState) => Partial<BreachState>): { readonly road: BreachAct; readonly left: BreachAct } {
+    const { level, breach: b } = landing, gate = level.way!.town.gate.at, tick = tickOf(400 * TICK_HZ)
+    const at = { ...b, tick, player: { ...b.player, at: gate, inside: null, underground: null } }, left: BreachAct = { ...landing, breach: { ...at, ...with_(at) } }
     const journey = { ...left.journey!, done: ['landing' as const], hunters: hadAfter(left.journey!.hunters!, level, left.breach, 0), through: { to: 'road' as const, at: tick } }
     return { left, road: stepInto({ ...left, journey }, laid) }
   }
   const one = (act: BreachAct, name: string): Actor | undefined => act.breach.actors.find((a) => a.pack !== null && nameOf(act, a) === name)
 
   it('has nobody there who fell since that was laid, and whoever was hurt with its hurt and what it knows of him', () => {
-    const names: string[] = []
-    const { road, left } = on((b, packs) => ({
-      actors: b.actors.map((a) => ((a.pack as number) === packs[0] ? { ...a, mode: 'dead' as const } : (a.pack as number) === packs[1] ? { ...a, grazed: { where: 'left' as const, at: tickOf(200), times: 1, drops: [a.at] } } : a)),
-      prowl: b.prowl!.map((m) => ((m.pack as number) === packs[1] ? { ...m, his: { times: 2, hurt: true as const }, about: tickOf(100) } : m)),
+    const [falls, bleeds] = both, { road } = on((b) => ({
+      actors: b.actors.map((a) => (a.id === falls!.id ? { ...a, mode: 'dead' as const } : a.id === bleeds!.id ? { ...a, grazed: { where: 'left' as const, at: tickOf(200), times: 1, drops: [a.at] } } : a)),
+      prowl: b.prowl!.map((m) => (m.pack === bleeds!.pack ? { ...m, his: { times: 2, hurt: true as const }, about: tickOf(100) } : m)),
     }))
-    for (const a of left.breach.actors) if (a.mode === 'dead' || a.grazed !== undefined) names.push(nameOf(left, a)!)
-    const [fell, hurt] = names.map((n) => one(road, n))
+    const [fell, hurt] = both.slice(0, 2).map((a) => one(road, nameOf(landing, a)!))
     expect(fell).toMatchObject({ mode: 'dead', at: NOWHERE, gone: {} })
     expect(hurt?.grazed).toMatchObject({ where: 'left', times: 1, drops: [] })
     expect(hurt?.grazed?.away).toBeUndefined()
@@ -255,9 +275,10 @@ describe('from one leg to the next', () => {
   }, 300_000)
 
   it('has one that was after him at the gate come once it can be there, and never before his eyes', () => {
-    const { road, left } = on((b, packs) => ({ prowl: b.prowl!.map((m) => ({ ...m, about: (m.pack as number) === packs[0] ? b.tick : tickOf(10) })), actors: b.actors.map((a) => ((a.pack as number) === packs[0] ? { ...a, at: { x: b.player.at.x + 6, z: b.player.at.z } } : a)) }))
-    const { packs } = left.level, pack = packs.filter((p) => p.species !== 'compy' && roundOf(left.level, p.id)?.pen === undefined)[0]!, name = pack.who![0]!.name!, late = one(road, name)!
-    const { places } = roundOf(road.level, late.pack)!, from = road.level.road!.ends[0]!.at, metres = Math.min(...places.map((p) => distance(p.at, from)))
+    const [after] = both, { road } = on((b) => ({ prowl: b.prowl!.map((m) => ({ ...m, about: m.pack === after!.pack ? b.tick : tickOf(10) })), actors: b.actors.map((a) => (a.pack === after!.pack ? { ...a, at: { x: b.player.at.x + 6, z: b.player.at.z } } : a)) }))
+    const name = nameOf(landing, both[0]!)!, late = one(road, name)!
+    // Some have a round of places, others lie in one.
+    const { places, home } = roundOf(road.level, late.pack)!, from = road.level.road!.ends[0]!.at, metres = Math.min(...[home, ...places.map((p) => p.at)].map((p) => distance(p, from)))
     expect(late.gone!.until! / TICK_HZ).toBeGreaterThan((metres - 40) / PASSES.hurryPace)
     // Whoever he had not seen since the first minutes is there.
     expect(road.breach.actors.some((a) => a.pack !== null && a.gone === undefined && nameOf(road, a) !== name)).toBe(true)
