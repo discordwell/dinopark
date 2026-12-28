@@ -53,7 +53,7 @@ function isleKept(): IsleOpened | null {
 function drawnPhoto(): Keepsake {
   const c = Object.assign(document.createElement('canvas'), { width: 480, height: 300 }), g = c.getContext('2d')!
   for (const [ink, x, y, w, h] of [['#e98a5b', 0, 0, 480, 170], ['#5d7f4a', 0, 170, 480, 130], ['#f6e3b4', 0, 205, 480, 34], ['#123849', 90, 120, 70, 60], ['#7a3f8c', 220, 110, 110, 60], ['#ffd76a', 380, 40, 46, 46]] as const) { g.fillStyle = ink; g.fillRect(x, y, w, h) }
-  return { url: c.toDataURL('image/jpeg', 0.8), says: 'Our last day with the town, month 7. 2,521 people, and Basil, Bramble, Quill and Juniper.' }
+  return { url: c.toDataURL('image/jpeg', 0.8), says: 'Our last day with the town: 2,521 people, and Max.' }
 }
 
 export interface AreasPage {
@@ -100,7 +100,7 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
   // `&morning=Reyes,Dana`: the morning after its big night, with these come home (`&morning=nobody`).
   const men = params.get('morning')
   // `&photo=1`: with a photograph of the zoo's last evening, a drawn one, to look at where it hangs (D295). `&town=1`: the same comes with the post, as the town's picture of the zoo he left (R420).
-  const fromTown = params.get('town') === '1' ? { fromTown: { ...drawnPhoto(), says: townKeeps({ kind: 'trees', look: 2, ink: 0 }, null) } } : {}
+  const fromTown = params.get('town') === '1' ? { fromTown: { ...drawnPhoto(), says: townKeeps({ kind: 'trees', look: 2 }) } } : {}
   if (built && men !== null) return playIsleDay(stage, { seed, headless: page.headless, zoo, ...fromTown, ...(params.get('photo') === '1' ? { keepsake: drawnPhoto() } : {}), left: wokenAfter(built, men.split(',').filter((n) => ROSTER.includes(n))) })
   const own = page.save && !built
   const found = own && params.get('seed') === null ? isleKept() : null

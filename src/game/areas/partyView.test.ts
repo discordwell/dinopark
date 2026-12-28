@@ -6,9 +6,9 @@ import { areaOf, type Isle, type Party } from '../../core/areas/state.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { TURNS, cellOf, cheb, penEnds, sideOf, type FbPen } from '../../core/frontback/park.ts'
 import { SH, SW } from '../../core/frontback/pieces.ts'
-import { PARTY_SAYS, PARTY_STANDS } from '../../core/view/partyWords.ts'
+import { PARTY_STANDS } from '../../core/view/partyWords.ts'
 import { givenComes } from '../../core/view/givenWords.ts'
-import { atTheRail, heardThere, partyLacks, printOf, shipFor, type Ship } from './partyView.ts'
+import { atTheRail, partyLacks, printOf, shipGone } from './partyView.ts'
 
 it('takes the picture somebody pays with so that the pens just fill it, one or two (R419)', () => {
   const pen = (x: number, y: number): FbPen => ({ ...areaOf(islands().next().value!, 'landing')!.site.pens[0]!, corner: cellOf(x, y) })
@@ -58,35 +58,33 @@ it('says of a statue he has set for one of two how far it is, and of the animals
 })
 
 /** day-7, 2026-12-27 (D399): "'My ship'-guest still there an hour after the ship", which the cruise line had said it was sending back for them. */
-it('whoever missed the boat goes with the one that is sent back, and says so', () => {
+it('whoever missed the boat goes with the one that is sent back', () => {
   let some = 0
   for (const isle of islands()) {
     const on: Isle = { ...isle, given: [], parties: [{ kind: 'sets', day: isle.day + 1, how: 'met', who: [isle.areas[0]!.site.pens[0]!.who!], said: 'great:cruise' }] }, site = areaOf(on, 'landing')!.site
-    const there = (ship: Ship, i = on, open = true): readonly [number, boolean] => [atTheRail(i, 'landing', site, 3, open, ship).length, Array.from({ length: 60 }, (_, t) => heardThere(i, 'landing', site, t, open, ship)?.text).some((x) => x !== undefined)]
-    if (!there('waits')[0]) continue
+    const there = (gone: boolean, i = on, open = true): number => atTheRail(i, 'landing', site, 3, open, gone).length
+    if (!there(false)) continue
     some++
-    expect(there('waits')).toEqual([11, true])
-    expect(heardThere(on, 'landing', site, 0, true, 'comes')?.text).toBe('There it is! Wait for us!')
-    // Gone with it; at nightfall at the latest, and nobody is heard who is not there; and not there again the next day.
-    for (const left of [there('gone'), there('waits', on, false), there('waits', { ...on, day: on.day + 1 })]) expect(left).toEqual([0, false])
+    expect(there(false)).toBe(11)
+    // Gone with it; at nightfall at the latest; and not there again the next day.
+    expect([there(true), there(false, on, false), there(false, { ...on, day: on.day + 1 })]).toEqual([0, 0, 0])
   }
   expect(some).toBeGreaterThan(5)
   const HOUR = 70
-  expect([shipFor(null, 900), shipFor(500, 500 + HOUR), shipFor(500, 500 + 2.6 * HOUR), shipFor(500, 500 + 3 * HOUR)]).toEqual(['waits', 'waits', 'comes', 'gone'])
+  expect([shipGone(null, 900), shipGone(500, 500 + 2.6 * HOUR), shipGone(500, 500 + 3 * HOUR)]).toEqual([false, false, true])
 })
 
 it('has as many at a rail as the letter says, on the day it says so', () => {
   let rails = 0, all = 0
   for (const isle of islands()) {
     const g = { ...isle.given![0]!, came: true as const }, on: Isle = { ...isle, day: g.on, given: [g] }, site = areaOf(on, 'landing')!.site
-    expect(givenComes(g, 'Moss')).toContain('twenty-six')
+    expect(givenComes(g, 'Moss')).toBe('Class 3b is here to see Moss.')
     const there = atTheRail(on, 'landing', site, 3, true)
     rails++
     if (there.filter((w) => w.size !== undefined).length === 26 && there.length === 27) all++
     expect(atTheRail({ ...on, day: g.on + 1 }, 'landing', site, 3, true)).toEqual([])
     // With the rail theirs for a day they are there as well, and not twice.
     const p = { kind: 'rail' as const, nth: 0, on: g.on, by: g.on + 1, paysM: 1, costM: 1, who: [g.who!], yes: true as const, friend: { kind: 'class' as const, nth: 0 } }
-    expect(PARTY_SAYS(p, ['Moss'])).toContain('twenty-six')
     expect(atTheRail({ ...on, party: p }, 'landing', site, 3, true)).toHaveLength(Math.min(there.length, PARTY_STANDS(p).all))
   }
   expect(rails).toBeGreaterThan(10)

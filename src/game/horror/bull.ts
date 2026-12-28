@@ -12,6 +12,9 @@ import { ease } from '../../assets/looks/brochure/motion.ts'
 import { hide } from './wetSkin.ts'
 import { jaws } from './skull.ts'
 
+/** Its hips, which its whole body leans about; from there to where its skull hinges; and from that hinge its eye (its left one) and the end of its jaws: metres. */
+const HIPS = new T.Vector3(0, 3.26, 0), NECK = new T.Vector3(0, 1.27, 2.78)
+const HEAD = { eye: [0.8, 0.42, 0.72], mouth: [0, -0.3, 2.35] } as const
 /** Its head over one who lies at its feet: how far it is turned down, radians, and let down, metres. */
 const LOOKS_DOWN = { turn: 0.6, low: 0.5 } as const
 
@@ -121,6 +124,27 @@ export function bull(root: T.Object3D, stock: Press, look?: Traits) {
   root.add(support)
   support.add(body)
   body.add(head, tail)
+  const [toRoot, hinge, eye] = [new T.Matrix4(), new T.Vector3(), new T.Vector3()], [x, y, z] = [new T.Vector3(), new T.Vector3(), new T.Vector3()], [aim, lean, size] = [new T.Quaternion(), new T.Quaternion(), new T.Vector3()], basis = new T.Matrix4()
+  /** R446: its eye, or its mouth, where `over` has it: the whole of it leans about its hips till its neck is there, and its head turns on that. */
+  function reach(over: NonNullable<EntityView['over']>): void {
+    root.updateWorldMatrix(true, false)
+    toRoot.copy(root.matrixWorld).multiply(basis.compose(support.position, support.quaternion, support.scale)).invert()
+    z.set(over.nose.x, over.nose.y, over.nose.z).normalize()
+    y.set(over.crown.x, over.crown.y, over.crown.z)
+    x.crossVectors(y, z).normalize()
+    y.crossVectors(z, x)
+    size.setFromMatrixScale(root.matrixWorld)
+    const [ex, ey, ez] = over.mouth === true ? HEAD.mouth : [over.side * HEAD.eye[0], HEAD.eye[1], HEAD.eye[2]]
+    eye.set(over.eye.x, over.eye.y, over.eye.z).addScaledVector(x, -ex * size.x).addScaledVector(y, -ey * size.y).addScaledVector(z, -ez * size.z)
+    hinge.copy(eye).applyMatrix4(toRoot).sub(HIPS)
+    lean.setFromUnitVectors(eye.copy(NECK).normalize(), x.copy(hinge).normalize())
+    aim.setFromRotationMatrix(basis.makeBasis(x.crossVectors(y, z), y, z)).premultiply(new T.Quaternion().setFromRotationMatrix(basis.extractRotation(toRoot)))
+    body.quaternion.copy(lean)
+    body.position.copy(HIPS).sub(eye.copy(HIPS).applyQuaternion(lean))
+    lean.invert()
+    head.position.copy(hinge.applyQuaternion(lean)).add(HIPS)
+    head.quaternion.copy(aim).premultiply(lean)
+  }
   // The grip in stageBite is measured inside the scaled skull socket.
   head.scale.set(4.13, 4.78, 3.99).multiply(skull.scale)
   head.rotation.order = skull.rotation.order
@@ -145,7 +169,10 @@ export function bull(root: T.Object3D, stock: Press, look?: Traits) {
       head.rotation.y *= 1 - 0.46 * settle
     }
     let gape = look && !saving ? 0.025 : Math.max(0.02, chin.rotation.x - 0.16)
-    if (e.over !== undefined) {
+    if (e.over !== undefined && e.over.foot === undefined) {
+      reach(e.over)
+      gape = e.over.gape
+    } else if (e.over !== undefined) {
       // R385: it looks down past its own chest at him who lies there.
       head.rotation.x += LOOKS_DOWN.turn
       head.position.y -= LOOKS_DOWN.low

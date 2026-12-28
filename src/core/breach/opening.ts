@@ -5,21 +5,19 @@
  */
 import type { BreachEvent, BreachState, FirstPersonInput, OpeningState, PlayerState, SceneAnimal } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { CHOMP, DOGS, OPENING, OPENING_HUNT, OPENING_PLAN } from '../data/opening.ts'
-import { detailAtDoor } from './party.ts'
+import { CHOMP, DOGS, OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { guardPostTimes } from './ownHands.ts'
 import { PLAYER } from '../data/breach.ts'
 import { STRIKE_WARNING } from '../data/animals.ts'
 import { BITE_STAGE } from '../data/look.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
-import { cellCentreWorld } from '../ids.ts'
 import { add, distance, forward, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { openingPoint, type PlanPoint } from '../geom/planPoint.ts'
 import { movePlayer, stride, wrapAngle } from './player.ts'
-import * as exact from '../geom/exactMath.ts'
 import { MOUTH_V, inTheFrame, planPoint, walkable, yawTo } from './openingPlan.ts'
-import { atTheDoorway, doorway, huntsTheDome, runsAtYou, runsFor, stepDome, thrownTo } from './openingHunter.ts'
-import { stooped } from './stoop.ts'
+import { atTheDoorway, doorway, runsAtYou } from './openingHunter.ts'
+import { advanceShutters } from './shutters.ts'
+import { advanceOut } from './outThere.ts'
 export { openingPoint, type PlanPoint } from '../geom/planPoint.ts'
 export { planPoint } from './openingPlan.ts'
 export { runsFor } from './openingHunter.ts'
@@ -160,15 +158,12 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   const events: BreachEvent[] = []
 
   if (o.beat === 'outside' || o.beat === 'map') return afterTheDoor(level, b, o, input, sinceCut)
+  if (o.shutters !== undefined) return advanceShutters(level, b, o, input, sinceCut)
 
   // ---- the claw (beats 1 and 2)
   const claw = clawAt(level, sinceCut)
   const taken = takenAt(level, o, sinceCut)
   const crossed = (t: number): boolean => o.sinceCut < t - EPSILON && sinceCut >= t - EPSILON
-  // R334: the set on the desk asks for him, in the voice of one of those who will answer you at the guard post; that is what the raptor comes down to.
-  const hunts = huntsTheDome(level)
-  const asks = hunts && crossed(GRAB_AT + OPENING_HUNT.asksAfterGrab) && taken !== null ? detailAtDoor(level, b.waiting).withYou[0] : undefined
-  if (asks !== undefined && taken !== null) events.push({ kind: 'deskAsks', member: taken.member, asks, at: openingPoint(level, OPENING_PLAN.console) })
   if (crossed(OPENING.clawSeconds)) events.push({ kind: 'clawTear', at: openingPoint(level, OPENING_PLAN.hole) })
   if (crossed(GRAB_AT) && taken !== null) events.push({ kind: 'grab', member: taken.member, at: taken.at })
   // R160: the claw's man is the opening's death only if he stood in your frame as it took him (the frame this tick began with).
@@ -176,9 +171,8 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
 
   // ---- you: you can look from the cut and move from the grab, on the plan's floor
   const s = stride(b.player, input, dt)
-  const down = thrownTo(o, sinceCut)
-  let at = down ?? b.player.at
-  if (down === null && sinceCut >= GRAB_AT - EPSILON && s.metres > 0) {
+  let at = b.player.at
+  if (sinceCut >= GRAB_AT - EPSILON && s.metres > 0) {
     const from = planPoint(level, at)
     const move = scale(s.dir, s.metres)
     const inward = scale(forward(level.opening.outward), -1)
@@ -192,38 +186,23 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   // R64, asked by the opening's screens: at the door you step out through the doorway, and shut it on what follows.
   if (beat === 'door' && o.beat !== 'door') at = openingPoint(level, OPENING_PLAN.outside)
   const { winded: _winded, ...body } = b.player
-  const player: PlayerState = { ...body, ...(s.winded ? { winded: s.winded } : {}), at, yaw: s.yaw, pitch: s.pitch, stance: s.stance, sprintLeft: s.sprintLeft, walkedMetres: b.player.walkedMetres + (down === null ? distance(b.player.at, at) : 0), ...(hunts ? stooped(b.player, down === null ? s.stance : 'crouch') : {}) }
-  // R334: your own feet and your own getting down, as everywhere in the night.
-  if (hunts && Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(b.player.walkedMetres / PLAYER.strideMetres)) events.push({ kind: 'footstep', stance: player.stance })
-  if (hunts && down === null && (player.stance === 'crouch') !== (b.player.stance === 'crouch')) events.push({ kind: 'stooped', down: player.stance === 'crouch' })
+  const player: PlayerState = { ...body, ...(s.winded ? { winded: s.winded } : {}), at, yaw: s.yaw, pitch: s.pitch, stance: s.stance, sprintLeft: s.sprintLeft, walkedMetres: b.player.walkedMetres + distance(b.player.at, at) }
 
   // ---- the door (beat 4): hold use at it; its prompt first shows as you reach it
   const doorAt = o.doorAt ?? (beat === 'door' ? sinceCut : undefined)
   // R374 (far-6, 111 to 120: "a raptor hung in the air for about ten seconds until I guessed E"): his hand is on the door already. Where nothing can take
-  // him any more, his guard having fallen for him or he having been caught often enough, his own arm pulls it to as the animal comes into the doorway; E is quicker.
-  // One who has pushed it himself knows how, and what he lets go of is late (OPENING_HUNT.door); bitten, he slams it whatever he holds.
-  // 461: E is told him here (view/opening.ts); a click shuts it too, whoever tries that first.
-  const tapped = hunts && beat === 'door' && (o.tapped === true || input.fire)
-  const pushed = o.pushed === true || (hunts && beat === 'door' && input.use) || tapped
-  const bitten = o.bitten !== undefined
-  const pulls = beat === 'door' && !input.use && !bitten && o.raptor !== null &&
-    (hunts ? o.fallen !== undefined && !pushed && (o.doorShut > 0 || runsFor(level, o.raptor) <= OPENING.ownArmSeconds) : o.deaths >= OPENING.catchesMost && (o.doorShut > 0 || atTheDoorway(level, o.raptor)))
-  const slams = bitten && sinceCut >= o.bitten! + OPENING_HUNT.door.biteSeconds
-  // What came late has flung the leaf back out of his hand.
-  const flung = (bitten && !slams) || (o.fallen?.door === true && sinceCut < o.fallen.at)
-  const shuts = beat === 'door' && !bitten && !flung && (input.use || pulls || tapped)
-  const doorShut = flung ? Math.max(Math.min(o.doorShut, bitten ? OPENING_HUNT.door.ajar : 0), o.doorShut - dt / OPENING_HUNT.door.flungSeconds) : shuts || slams ? Math.min(1, o.doorShut + dt / (slams ? OPENING_HUNT.door.slamSeconds : pulls ? OPENING.ownArmSeconds : OPENING.doorShutSeconds)) : o.doorShut
+  // him any more, he having been caught often enough, his own arm pulls it to as the animal comes into the doorway; E is quicker.
+  const pulls = beat === 'door' && !input.use && o.raptor !== null && o.deaths >= OPENING.catchesMost && (o.doorShut > 0 || atTheDoorway(level, o.raptor))
+  const shuts = beat === 'door' && (input.use || pulls)
+  const doorShut = shuts ? Math.min(1, o.doorShut + dt / (pulls ? OPENING.ownArmSeconds : OPENING.doorShutSeconds)) : o.doorShut
 
   // ---- the raptor (beat 3)
-  const dome = hunts ? stepDome(level, b, o, { was: b.player, now: player, shutting: shuts, doorAt, doorShut, sinceCut, dropAt: RAPTOR_AT }, events) : null
-  let raptor = dome === null ? o.raptor : dome.o.raptor
+  let raptor = o.raptor
   // Round eighteen (stranger S, the coordinator: "four catches of the same scene before the fifth try lets them out is
   // too many: two at most"): after OPENING.catchesMost catches, the raptor drops only once you are at the door, comes no
   // nearer than stillHoldMetres and does not catch: you shut the door on it, as on the night's best moment (S, 139-140).
   const spared = o.deaths >= OPENING.catchesMost
-  if (dome !== null) {
-    // R334: stepped above.
-  } else if (raptor === null && sinceCut >= raptorAt(o.deaths) - EPSILON && (!spared || doorAt !== undefined)) {
+  if (raptor === null && sinceCut >= raptorAt(o.deaths) - EPSILON && (!spared || doorAt !== undefined)) {
     const hole = openingPoint(level, OPENING_PLAN.hole)
     raptor = { kind: 'velociraptor', at: hole, facing: yawTo(hole, at), clip: 'run', clipSeconds: 0 }
     events.push({ kind: 'raptorDrop', at: hole })
@@ -251,24 +230,18 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
       sinceCut,
       claw: null,
       taken,
-      // 446: from where it is, and not at the door in the same moment: through the little window it was fifteen metres off, and in the next picture there.
-      raptor: raptor === null ? null : dome !== null ? atTheLeaf(level, raptor, 0) : { ...raptor, at: openingPoint(level, { u: 0, v: OPENING.raptorReachMetres }), clip: 'attack', clipSeconds: 0 },
+      raptor: raptor === null ? null : { ...raptor, at: openingPoint(level, { u: 0, v: OPENING.raptorReachMetres }), clip: 'attack', clipSeconds: 0 },
       doorShut: 1,
-      ...(dome === null ? {} : { dogs: 0 }),
       view: { fromYaw: facingDoor, toYaw: yawTo(outside, lookAt), lookAt, share: 0 },
       pair: pairAt(level, 0),
     }
-    events.push({ kind: 'doorSlam', at: doorway(level), ...(dome !== null && next.raptor?.clip !== 'attack' ? { alone: true as const } : {}) })
-    return { state: { ...b, ...grabSeen, ...dome?.lost, player: { ...player, at: outside, yaw: facingDoor, pitch: 0, stance: 'walk' }, opening: next }, done: false, events }
+    events.push({ kind: 'doorSlam', at: doorway(level) })
+    return { state: { ...b, ...grabSeen, player: { ...player, at: outside, yaw: facingDoor, pitch: 0, stance: 'walk' }, opening: next }, done: false, events }
   }
 
   // R64: through the doorway, it has you if it reaches the doorway before the door is shut. Round eight
   // (both strangers of 2026-12-18 let go of W to hold E at the door and woke at the EXIT sign with no
   // word why): while you hold use at the door it is shutting, and what reaches it meets the door.
-  if (dome !== null) {
-    const { raptor: _r, hunter: _h, fallen: _f, raptorFramed: _was, thrown: _t, bitten: _b, tapped: _tap, ...kept } = o
-    return { state: { ...b, ...grabSeen, ...dome.lost, player, opening: { ...kept, ...(pushed ? { pushed } : {}), ...(tapped && !flung && dome.o.fallen?.at === o.fallen?.at ? { tapped } : {}), beat, beatSeconds: beat === o.beat ? o.beatSeconds + dt : 0, sinceCut, claw, taken, doorShut, ...dome.o, ...(doorAt === undefined ? {} : { doorAt }) } }, done: false, events }
-  }
   const prey = through(level, at) ? doorway(level) : at
   // Round sixteen (R139, the owner's: "if the player doesn't see it it doesn't matter"; the coordinator's (c)): it
   // catches you only once it has stood in your frame for STRIKE_WARNING.framedSeconds; till then it holds at your back.
@@ -322,6 +295,7 @@ function afterTheDoor(level: BreachLevel, b: BreachState, given: OpeningState, i
     const dogs = Math.min(1, o.dogs + dt / (input.use ? DOGS.seconds : DOGS.ownArmSeconds))
     return { state: { ...b, opening: { ...o, sinceCut, dogs: dogs > 1 - EPSILON ? 1 : dogs, raptor: o.raptor === null ? null : atTheLeaf(level, o.raptor, dt) } }, done: false, events: [] }
   }
+  if (o.shutters !== undefined || o.out !== undefined) return advanceOut(level, b, o, input, sinceCut)
   const beatSeconds = o.beatSeconds + dt
   const sceneSeconds = o.beat === 'outside' ? beatSeconds : OPENING.viewTurnSeconds + beatSeconds
   const pair = pairAt(level, sceneSeconds, b.player.at)
@@ -329,7 +303,7 @@ function afterTheDoor(level: BreachLevel, b: BreachState, given: OpeningState, i
   const events: BreachEvent[] = crossed(CHOMP.biteSeconds) ? [{ kind: 'chomp', at: pair.large.at }] : []
   // R89: the truce, shown: it looks at you, and goes back to eating.
   if (crossed(CHOMP.biteSeconds + CHOMP.lookAfterSeconds)) events.push({ kind: 'pairLooks', at: pair.large.at, toward: b.player.at, seconds: CHOMP.lookSeconds })
-  const raptor = o.raptor === null ? null : huntsTheDome(level) ? atTheLeaf(level, o.raptor, dt) : { ...o.raptor, clipSeconds: o.raptor.clipSeconds + dt }
+  const raptor = o.raptor === null ? null : { ...o.raptor, clipSeconds: o.raptor.clipSeconds + dt }
   if (o.beat === 'outside') {
     const view = o.view as NonNullable<OpeningState['view']>
     const share = Math.min(1, beatSeconds / OPENING.viewTurnSeconds)

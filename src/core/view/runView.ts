@@ -69,7 +69,7 @@ import { blockedBy, nearFit, nearSays } from './nearFit.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, YARD_FIRST, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, HELD_AT, HELD_TODAY, KIN, THREAT_SAYS, THREAT_THEN, WELL, clockText, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, YARD_FIRST, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, HELD_AT, HELD_TODAY, KIN, THREAT_SAYS, THREAT_THEN, WELL_BOTH, clockText, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -322,7 +322,7 @@ export function guestSays(run: Run, p: Party): Says {
     const kind = penById(park, p.pen)?.species
     if (s?.lack === 'bowl') return { icon: 'bowl', text: GUEST_SAYS.hungry(name(p.pen)) }
     if (s?.lack === 'eye') return { icon: 'eye', text: GUEST_SAYS.works }
-    const dressed = p.id % 2 ? cornerSays(cornersOf(park), p.at, p.id >> 1, (q) => q.name) : null
+    const dressed = p.id % 2 ? cornerSays(cornersOf(park), p.at) : null
     if (dressed) return { icon: 'flower', text: dressed }
     if (s && s.nth > 1 && kind) return { icon: 'same', text: GUEST_SAYS.same(animalName(kind).toLowerCase()) }
     return { icon: 'heart', text: GUEST_SAYS.lovely(name(p.pen)) }
@@ -336,7 +336,7 @@ export function guestSays(run: Run, p: Party): Says {
       default: return { icon: 'walk', text: GUEST_SAYS.home(p.seen.length) }
     }
   }
-  const dressed = p.doing === 'walk' ? cornerSays(cornersOf(park), p.at, p.id, (q) => q.name) : null
+  const dressed = p.doing === 'walk' ? cornerSays(cornersOf(park), p.at) : null
   if (dressed) return { icon: 'flower', text: dressed }
   return p.pen === p.came && !p.answered ? { icon: 'walk', text: GUEST_SAYS.came(name(p.pen)) } : { icon: 'walk', text: GUEST_SAYS.next(name(p.pen)) }
 }
@@ -482,7 +482,7 @@ export interface ClosingView {
 /** What the assistant says in the closing year while nothing presses: what comes along, and from the second month what could still be made for the crossing, a pen's look and a statue by turns; and when there is nothing left to make, that all is ready. */
 export function packSays(run: Run): string {
   const p = packingOf(run.park), month = run.move?.month ?? 0
-  if (month === 0) return CLOSING_LINE(p.gondola, p.drawings, p.shipped)
+  if (month === 0) return CLOSING_LINE
   const cared = attentionOrder(run.park).map((a) => p.animals.find((x) => x.pen === a.pen)!), statues = hasCome(run.park, 'statue')
   if (cared.every((a) => a.look && (a.casts.length || !statues))) return PACK_SAYS.ready
   // Down the list, a pair of months to each, so that nobody is named twice for the same thing (R328).
@@ -541,35 +541,33 @@ export function threatView(run: Run, quiet: number): ThreatView | null {
   const says = line + (then.length ? THREAT_THEN(then.map((id) => nameOf(run.park, id))) : '')
   if (kept && rest) {
     const after = next.pens.filter((id) => id !== kept.id)
-    return { pen: kept.id, pens: [kept.id], then: after, says: HELD_TODAY(kept.name, clockText(hourAt(held.tick))) + (after.length ? THREAT_THEN(after.map((id) => nameOf(run.park, id))) : ''), well: wellOf(run.park, [kept.id], 'wanted'), soon: false, warns: null }
+    return { pen: kept.id, pens: [kept.id], then: after, says: HELD_TODAY(kept.name, clockText(hourAt(held.tick))) + (after.length ? THREAT_THEN(after.map((id) => nameOf(run.park, id))) : ''), well: wellOf(run.park, [kept.id]), soon: false, warns: null }
   }
   return {
-    pen: next.pens[0]!, pens: next.pens, then, says: kept && soon ? `${HELD_AT(kept.name, clockText(hourAt(held.tick)))} ${says}` : says, well: wellOf(run.park, next.pens, 'wants'), soon: !rest,
+    pen: next.pens[0]!, pens: next.pens, then, says: kept && soon ? `${HELD_AT(kept.name, clockText(hourAt(held.tick)))} ${says}` : says, well: wellOf(run.park, next.pens), soon: !rest,
     warns: !rest && run.park.round >= STAR_ROUND.kept && (fence || two || why === 'hungry') ? line + (why === 'hungry' ? '' : THREAT_SAYS.there) : null,
   }
 }
 /**
- * The keeper's word for these, where neither hunger nor a ride is why they go (R387): of one, whoever looks after it, in his own words, and of another of his in others (D304).
- * `before`: how many of his there are in the areas before this one, on the island (core/areas/carers.ts).
+ * The keeper's word for these, where neither hunger nor a ride is why they go (R387): that they are well, by whoever looks after the first.
  */
-export function wellOf(park: FbPark, pens: readonly number[], how: keyof typeof WELL, before = 0): string | null {
+export function wellOf(park: FbPark, pens: readonly number[]): string | null {
   if (pens.some((id) => ['hungry', 'stirred', 'cabins'].includes(restless(park, id)))) return null
   const p = penById(park, pens[0]!)
-  if (pens.length !== 1 || !p) return WELL[how](pens.map((id) => nameOf(park, id)), carerOf(park, pens[0]!) ?? undefined)
-  return wellSays(p.carer, before + (p.carer === undefined ? park.pens : park.pens.filter((q) => q.carer === p.carer)).indexOf(p), p.name, how)
+  if (pens.length !== 1 || !p) return WELL_BOTH(pens.map((id) => nameOf(park, id)), carerOf(park, pens[0]!) ?? undefined)
+  return wellSays(p.carer, p.name)
 }
 /**
- * What the keeper has to say on this animal's card (R387): that it wants to see the other side while the dial names it and it can go at any hour, or that it
- * wanted to, for a day after it tried: held by its fence, or out and home again; not of somebody new in the pen of a lost one.
+ * Whether the keeper has to say on this animal's card that it is well (R387): while the dial names it and it can go at any hour, and
+ * for a day after it tried: held by its fence, or out and home again; not of somebody new in the pen of a lost one.
  * `last`: the last try's tick, the pen whose fence held it, and its day as the calendar says it.
  */
-export const keeperOn = (p: FbPen, tick: number, soon: readonly number[], last: { readonly tick: number; readonly held: number | null; readonly day: string } | null): keyof typeof WELL | null =>
-  (last && tick - last.tick < DAY_TICKS && (last.held === null ? p.had?.some((h) => h.what === 'out' && h.when === last.day) : last.held === p.id) ? 'wanted' : soon.includes(p.id) ? 'wants' : null)
+export const keeperOn = (p: FbPen, tick: number, soon: readonly number[], last: { readonly tick: number; readonly held: number | null; readonly day: string } | null): boolean =>
+  (last !== null && tick - last.tick < DAY_TICKS && (last.held === null ? p.had?.some((h) => h.what === 'out' && h.when === last.day) === true : last.held === p.id)) || soon.includes(p.id)
 /** The same in the zoo. */
 export function keeperIn(run: Run, quiet: number, pen: number): string | null {
   const p = penById(run.park, pen), t = p && threatView(run, quiet), held = run.holds?.at(-1)
-  const how = p && t ? keeperOn(p, run.tick, t.soon ? t.pens : [], run.met.length || held ? { tick: run.lastOver, held: held?.tick === run.lastOver ? held.pen : null, day: calledDay(run, Math.floor(run.lastOver / DAY_TICKS)) } : null) : null
-  return how && wellOf(run.park, [pen], how)
+  return p && t && keeperOn(p, run.tick, t.soon ? t.pens : [], run.met.length || held ? { tick: run.lastOver, held: held?.tick === run.lastOver ? held.pen : null, day: calledDay(run, Math.floor(run.lastOver / DAY_TICKS)) } : null) ? wellOf(run.park, [pen]) : null
 }
 /** Worked out once for each park and what it has met: the line is asked for at every frame it stands. */
 

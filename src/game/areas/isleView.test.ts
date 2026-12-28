@@ -18,7 +18,7 @@ it('says "they hunt" of hunters alone', () => {
   for (const [crate, x, y] of [[1, 5, 11], [2, 12, 4]] as const) expect(actOn(r, { do: 'uncrate', area: 'landing', crate, corner: cellOf(x, y), turn: 'west' }).ok).toBe(true)
   const { says } = threatOf(r, 1000)!
   expect(says).toContain('Fennel and Tumble')
-  expect(says).toContain('Plain wire is all that holds them')
+  expect(says).toContain('An electric fence stops the first try')
   expect(says).not.toMatch(/hunt/)
 })
 
@@ -30,17 +30,17 @@ it('names who goes next, where, and what would hold it, and says so aloud only a
   const pen = areaOf(r.isle, 'landing')!.site.pens[0]!, soon = threatOf(r, 200)!
   expect(soon.at).toEqual({ area: 'landing', pen: pen.id })
   expect(soon.says).toMatch(/Fennel, at the landing.*electric fence.*\$1\.0M/i)
-  expect(soon.warns).toMatch(/Fennel.*only wire/)
+  expect(soon.warns).toMatch(/Fennel keeps trying the wire/)
   expect(threatOf(r, 20)!.warns).toBeNull()
   // The cure taken, the dial says what is left to do, and no longer that.
   expect(actOn(r, { do: 'site', area: 'landing', action: { type: 'fence', id: pen.id, fence: 'electric' } }).ok).toBe(true)
   const now = threatOf(r, 200)!
   expect(now.why).not.toBe(soon.why)
-  expect(now.says).not.toMatch(/Plain wire/)
+  expect(now.says).toMatch(/Its electric fence/)
 })
 
 // breeds-1: 255 wanted to come and a day later 247, "I never learned why". breeds-2: "180 rooms let, of 200", and $28M for larger planes that changed nothing.
-it('says why fewer want to come than this morning, and why rooms stand empty', () => {
+it('says why fewer want to come, and why rooms stand empty', () => {
   const crates = Array.from({ length: 4 }, (_, i) => ({ species: (['stegosaurus', 'triceratops', 'diplodocus', 'gallimimus'] as const)[i]!, name: ['Ada', 'Bo', 'Cleo', 'Dot'][i]! }))
   const isle = landIsle(3, { cashM: 900, crates })
   const r = startIsle({ ...isle, areas: isle.areas.map((a) => ({ ...a, site: { ...a.site, terrain: a.site.terrain.map(() => 'open' as const) } })) })
@@ -50,7 +50,7 @@ it('says why fewer want to come than this morning, and why rooms stand empty', (
   expect(fewerOf(morning, readIsle(without(without(r.isle, best!.pen), least!.pen)))).toContain(`${name} is not in its pen`)
   expect(fewerOf(morning, morning)).toBeNull()
   // The landing's own hotel stands beside the runway.
-  expect(HELD_BY({ ...morning, heldBy: 'beds' })).toMatch(/for 20 rooms\. 20 more stand empty: the planes are too loud for the hotel at the landing/)
+  expect(HELD_BY({ ...morning, heldBy: 'beds' })).toBe('20 rooms empty: planes too loud for the hotel at the landing')
 })
 
 const RICH = { cashM: 900, crates: [] } as const

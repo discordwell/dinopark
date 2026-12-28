@@ -100,8 +100,8 @@ const FADE = 0.38
 const FALLS = 1.5, RISES = 1.2, UP_TO = { least: 60, most: 150 } as const
 /** The shares of that way between which an animal comes from the size the plan draws it at to its own. */
 const LIFE = { from: 0.15, to: 0.8 } as const
-/** The seconds after which the first words come, how long they stand, and how long he is told how he gets up. */
-const SAYS = { first: 1.6, lasts: 5.2, hint: 5 }
+/** The seconds for which he is told how he gets up. */
+const HINT = 5
 
 const CSS = `
 .overlay.seated>:not(.run-seat){visibility:hidden!important;pointer-events:none!important}
@@ -111,8 +111,6 @@ html.seated.rides canvas{cursor:none}
 .run-seat{position:absolute;inset:0;pointer-events:none;z-index:9;visibility:visible}
 .run-seat .dark,.run-seat .light{position:absolute;inset:0;background:#06141a;opacity:0}
 .run-seat .light{background:#fffdf2}
-.run-seat p{position:absolute;left:50%;bottom:19%;translate:-50% 0;margin:0;max-width:min(680px,80vw);text-align:center;font:italic 600 21px/1.35 Georgia,serif;color:#fffbea;text-shadow:0 1px 2px #0a2027,0 0 12px #0a2027cc;opacity:0;transition:opacity .6s}
-.run-seat p.on{opacity:1}
 .run-seat q{position:absolute;translate:-50% -100%;width:max-content;max-width:270px;text-align:center;font:italic 600 17px/1.3 Georgia,serif;color:#fffbea;text-shadow:0 1px 2px #0a2027,0 0 10px #0a2027,0 0 3px #0a2027;opacity:0;transition:opacity .3s}
 .run-seat q.on{opacity:1}
 .run-seat small{position:absolute;right:18px;bottom:14px;font:600 14px/1.3 system-ui,sans-serif;color:#fffbea;text-shadow:0 1px 2px #0a2027,0 0 8px #0a2027;opacity:0;transition:opacity .6s}
@@ -121,10 +119,10 @@ html.seated.rides canvas{cursor:none}
 
 export function createFrontSeat(host: SeatHost): FrontSeat {
   const el = Object.assign(document.createElement('div'), { className: 'run-seat', hidden: true }), style = document.createElement('style')
-  el.innerHTML = '<div class="light"></div><div class="dark"></div><p></p><q></q><small></small>'
+  el.innerHTML = '<div class="light"></div><div class="dark"></div><q></q><small></small>'
   style.textContent = CSS
   host.overlay.append(style, el)
-  const dark = el.querySelector<HTMLElement>('.dark')!, light = el.querySelector<HTMLElement>('.light')!, words = el.querySelector('p')!, talk = el.querySelector('q')!, hint = el.querySelector('small')!
+  const dark = el.querySelector<HTMLElement>('.dark')!, light = el.querySelector<HTMLElement>('.light')!, talk = el.querySelector('q')!, hint = el.querySelector('small')!
 
   interface Now {
     readonly at: Perch
@@ -138,7 +136,6 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
     readonly from: IslandView
     /** How dark it is, and what it goes to; what is done when it is dark. */
     dark: number; to: number; then: (() => void) | null
-    first: boolean
     /** On his feet (R444), and the way down to them or up from them: no dark between, one fall (flight.ts). */
     readonly foot: OnFoot | null
     flies: { t: number; readonly up: IslandView | null } | null
@@ -168,7 +165,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
     letGo()
     at.out()
     show(false)
-    words.classList.remove('on'); hint.classList.remove('on'); talk.classList.remove('on')
+    hint.classList.remove('on'); talk.classList.remove('on')
     dark.style.opacity = '0'
     host.up(from)
   }
@@ -239,14 +236,14 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
       hint.textContent = [SEAT_WORDS.walks, ...(host.hangs() ? [SEAT_WORDS.takes] : []), SEAT_WORDS.back].join(' ')
       sound('step.walk', 0.4)
     }
-    hint.classList.toggle('on', is.t < SAYS.hint)
+    hint.classList.toggle('on', is.t < HINT)
     foot.hears(sound)
     place(foot, seconds)
     return { view: { x: o.x + eye.x, z: o.z + eye.z, half: NEAR }, lens, ears, afoot: true, life: 1 }
   }
   const begin = (at: Perch | null, lid: UnderLid | null, foot: OnFoot | null = null): void => {
     if (!at) return
-    now = { at, lid, sits: false, t: 0, from: host.view(), dark: 0, to: 0, then: null, first: false, foot, flies: foot && { t: 0, up: null } }
+    now = { at, lid, sits: false, t: 0, from: host.view(), dark: 0, to: 0, then: null, foot, flies: foot && { t: 0, up: null } }
     ;({ yaw, pitch } = at.ahead)
     show(true)
     host.down()
@@ -301,7 +298,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
           now.sits = true; now.t = 0
           document.documentElement.classList.add('rides')
           at.sits()
-          now.first = lid === null && host.first()
+          if (lid === null) host.first()
           hint.textContent = [...(host.hangs() ? [SEAT_WORDS.takes] : []), lid ? SEAT_WORDS.shuts : SEAT_WORDS.up].join(' ')
           sound(lid ? 'hatch.ajar' : 'line.open', lid ? 0.8 : 0.5)
         })
@@ -311,10 +308,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
       }
       if (is === 'over' && waits) darken(over)
       const sat = now.t
-      hint.classList.toggle('on', sat < SAYS.hint)
-      const speaks = now.first && sat > SAYS.first && sat < SAYS.first + SAYS.lasts
-      if (speaks && !words.classList.contains('on')) { words.textContent = SEAT_WORDS.since; sound('advisor.say', 0.7) }
-      words.classList.toggle('on', speaks)
+      hint.classList.toggle('on', sat < HINT)
       at.hears(sound)
       place(at, seconds)
       return { view: { x: o.x + eye.x, z: o.z + eye.z, half: NEAR }, lens, ears, ...(lid ? { under: lid } : {}) }

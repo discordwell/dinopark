@@ -29,6 +29,7 @@ import { add, distance, forward, scale, sub, type Spot, type Vec2 } from '../../
 import { tickOf } from '../../ids.ts'
 import { jobsLeft, socketsDone, socketsOf, wayOut } from '../power.ts'
 import { openingPoint } from '../opening.ts'
+import { leftAt } from '../outThere.ts'
 import { clearLine, costFrom, dropField, fieldTo, openNear, warmField, wayPoints } from '../way.ts'
 import { groundAt } from '../../ground/world.ts'
 import { warmWay, wayDown } from '../../ground/ways.ts'
@@ -75,6 +76,13 @@ export function bigOneLeavesTheDoor(level: BreachLevel, tick: Tick): HeadlineSta
   const home = startHeadline(level)
   if (!huntsTheNight(level)) return home
   const door = level.opening.door
+  // R446: it goes on from where he saw the last of it, off in the dark; or, where another ate the man, from behind the house whose shutters it tore: the way on is open.
+  const { out } = level.opening
+  if (out !== undefined) {
+    const past = out.eater.round === true ? leftAt(out) : openingPoint(level, { u: 0, v: N.leaves.behindMetres })
+    const at = level.heights !== undefined && bigByNet(level) ? putDown(level, past, door) : (openNear(level, past, N.leaves.metres, home.at) ?? past)
+    return { ...home, phase: 'called', at, goal: level.heights === undefined ? home.at : bigByNet(level) ? goesFrom(level, at, door) : leavesFor(level), facing: yawTo(door, at), hunt: { leg: 'leaves', sensors: 0, crossed: 0, since: tick } }
+  }
   // Walled in, the post's yard holds no animal that size: it has gone out over the wall, and is heard going beyond it.
   if (level.houses !== undefined) {
     const out = openNear(level, door, N.leaves.beyondMetres, home.at)

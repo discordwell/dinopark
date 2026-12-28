@@ -18,6 +18,8 @@ His words whole are in `docs/owner-notes.md`. Where an older ruling says otherwi
 
 **R443. Small scenes are found, not served.** "Being able to zoom in and see a school trip, or visitors saying things, is cool!" A visitor, a keeper, a class has something of its own to do, and he may build something for each. He finds it by looking. None of it praises him, the park or the game. "Check them for slop" is said of `The Brambling` and of the forty flowers called Wren.
 
+What R442 and R443 took out on 2026-12-27 (home/words), where an older ruling below still describes it: the keepers' lines about themselves and their serial (R410, R417), what the four tell of a hunt (R412), what one who was there remembers (R399), the reasons, thanks and calls of those who write (R378, R395), the guests of honour on a day of his own (R388), news of animals that went elsewhere (R373, R391, R393), the adviser's small suggestions while he saves, and the spoken wish beside its row. All of these people are still seen; the keepers still sit by their animals, and one who was there still stands at the statue. What a line may be, and the test that holds it down: [`words.md`](words.md).
+
 **R444. After the night he may walk in his own park.** From then on he switches as he likes between building from above and walking in first person, "during park hours or night hours", and rides what he has built: coaster, train, whatever carries people between the parts of the park.
 
 **R445. The night's map is the park he built.** "The map *must* match the park." Where the two differ an animal has done it, and he scribbles over the map with his pen once he is near enough to see it.
@@ -1334,6 +1336,17 @@ which way round to its lid. A pen's great gate, where the keepers have one of th
 machines that stay shut answer E in their own sound (`src/core/breach/shutThings.ts`): the hand goes out to the first of each kind and to no other like it. The hand is
 always seen to be out, and two rounds before his feet at the guard post are the first thing it goes to. C held is down while it is held, C pressed stays; R pressed loads
 as R held does. The rounds laid through an area's houses are walked outside them by a pair too big for the doors, two at the least. Undo: each by itself, at its R369.
+
+**R437. The road turns as the paper has it.** The coordinating session's (2026-12-27, `home/turns`), reversible; it goes on from R386 and changes R340's bends by chance. A playtester who reads plans for a living trusted the
+paper in the parks, and wrote of the island: "Bore left at the junction, as I thought south; the map puts me north of the gate. Second time that road does this to me. The paper lies about the island. Trust in it down." It did: a road's bends
+were dealt by chance, on one road with a fork in eight the arms lay the other way about, and where the paper has a junction the ground had one way only. Now a road is laid from its printed ways (`src/core/journey/asPrinted.ts`,
+`AS_PRINTED`): out of the gate to the hand the paper has it, where that turns a right angle a turn to the same hand of some fifty to eighty degrees, in its order and at about the same share of the way, and at the fork each arm to its own hand.
+The same two places have the same road every night; only small bends between are by the seed. Where the paper has a junction whose other way leads nowhere he can go tonight, some thirty metres of that road leave to that hand, two on a road at
+the most and those next to its gates first, with the name on a board; and an animal has shut it (R445): the reserve's wire lies torn over it in a knot, before that the telephone's mast, a lorry thrown over or a shuttle on its side with claws
+gone through its roof, its prints go up to it, and one lamp still burns there, so that one sees it from the junction (`roadStubs.ts`). Behind the wire the road goes on into the dark. As he has it before his eyes he strikes that road out
+on the island's sheet with his pen, is heard to do it, and it stays struck out for the night (`struckOut.ts`). The ring goes along the print corner by corner and turns its corners as he turns his. Counted over all 512 roads there can be, every ten metres: the ring out by more than 35 degrees at one step in ten before, at
+one in five hundred now; the arrow one in ten and one in two hundred; thirty metres off the road, by more than 60 degrees, one in thirteen and one in fifty. A road is as long as it was (540 m for 555). A night left on a road goes on on that
+road as it lay (`byChance.ts`); its next one is laid the new way. Undo: `byChance` on every road; `AS_PRINTED.stubs.most` 0 for the shut ones alone.
 
 **R430. In a car that will not start one can pull the door shut and sit still.** The coordinating session's (2026-12-27, `home/still`), reversible; it goes on from R375 and R418. Two players came to the same dead jeep in one afternoon. One
 got out laughing ("of course: door open and lamps on all night, battery flat"). The other saw two heads come in at the door: "I took my hands off everything and sat still. It pulled me out. Fair? Half: I had no way to know what to do in a

@@ -7,11 +7,10 @@ import { attentionOf } from '../frontback/attention.ts'
 import type { Lives, OwnDay, OwnDayAsked, OwnDayRefused } from '../areas/ownDay.ts'
 import { drawsOn, goesM, livesAt, mayHaveDays, ownDayAhead, ownDayM, ownDayNow, ownDayOpen, ownDayRefused } from '../areas/ownDay.ts'
 import { kinOf } from '../areas/bred.ts'
-import { calledNow, inTheHall } from '../areas/given.ts'
 import { readIsle } from '../areas/reading.ts'
 import { asPen, looseIn, type Living } from '../areas/roamers.ts'
-import { areaOf, type Area, type Given, type Isle } from '../areas/state.ts'
-import { OWN_DAY, type HeartId, type LetterId } from '../data/areas.ts'
+import { areaOf, type Area, type Isle } from '../areas/state.ts'
+import { OWN_DAY, type HeartId } from '../data/areas.ts'
 import { bornCoat, type Genes } from '../data/genes.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { KIND, cellOf, isPath, penById, penEnds, xOf, yOf, type FbPen, type FbPiece } from '../frontback/park.ts'
@@ -161,12 +160,12 @@ const T = {
   words: 'A line of your own, if you like',
   who: 'Who goes round',
   where: 'Where',
-  hint: { who: 'Click any of yours, here or on the island.', past: 'Click what they shall go past: a pen, a ride, a statue.', sky: 'Click a pen or a ride. Rockets go up over it.', water: 'Click any water. Lanterns go out on it.' },
+  hint: { who: 'Click any of yours, here or on the island.', past: 'Click what they shall go past: a pen, a ride, a statue.', sky: 'Click a pen or a ride, for rockets over it.', water: 'Click any water, for lanterns on it.' },
   tools: { who: 'Who goes', past: 'Past what', sky: 'Rockets', water: 'Lanterns' },
   /** What a thing he has pointed at does to the way, beside its name and over it on the island. */
   stop: { past: (name: string): string => `Past ${name}`, far: (name: string): string => `${great(name)}: too far for one walk`, cut: (name: string): string => `${great(name)}: no walk leads there` },
   /** What stands before the way, on the card; and over it on the island. */
-  hides: (what: string, squares: number): string => `${what} stands before ${squares === 1 ? 'one square' : `${squares} squares`} of the way: nobody sees them there. Point at something else, and they may go another way.`,
+  hides: (what: string, squares: number): string => `${what} stands before ${squares === 1 ? 'one square' : `${squares} squares`} of the way: nobody sees them there.`,
   behind: 'Behind this nobody sees them',
   each: (m: string): string => `${m} each`,
   free: 'free',
@@ -179,51 +178,28 @@ const T = {
   when: 'When',
   in: (ahead: number, day: number): string => (ahead === 0 ? 'Tonight' : ahead === 1 ? 'Tomorrow' : `Day ${day}`),
   /** What it brings, and that it is no business. */
-  brings: (more: number): string => `About ${people(more)} more come for it by boat, and go home at night. It will not pay for itself.`,
+  brings: (more: number): string => `About ${people(more)} more come for it, which does not pay for it.`,
   go: (m: string): string => `Hold it: ${m}`,
   change: (m: number, sum: string): string => (Math.abs(m) < 0.05 ? 'Change it' : m > 0 ? `Change it, ${sum} more` : `Change it, ${sum} back`),
   off: (m: string): string => `Call it off, ${m} back`,
   isSo: 'It is so already.',
   till: 'Until noon of that day you can change it.',
   /** Under the clock, once it is named. */
-  named: (d: OwnDay, today: boolean): string => (today ? `${d.name} is today. They go round at a quarter past six.` : `${d.name} is on day ${d.on + 1}.`),
+  named: (d: OwnDay, today: boolean): string => (today ? `${d.name} is today: they go round at a quarter past six.` : `${d.name} is on day ${d.on + 1}.`),
 } as const
 export const OWN_DAY_WORDS = T
 export const OWN_DAY_NO: Readonly<Record<Exclude<OwnDayRefused, 'cash'>, string>> = {
-  few: `It is for whoever owns ${OWN_DAY.areas} parts of the island.`, held: 'Today’s has begun.', when: 'It takes two days for everybody to hear of it, and six at the most.', name: 'It has no name yet.', nobody: 'Somebody has to go round.',
-  way: 'No path here is long enough to go round on. Another part of the island has one, or a longer walk would do.', who: 'One of them is not here any more.', ride: 'That ride does not run.', many: 'There is no room for more on one evening. Take another off first.',
+  few: `It is for whoever owns ${OWN_DAY.areas} parts of the island.`, held: 'Today’s has begun.', when: 'It can be two to six days from now.', name: 'It has no name yet.', nobody: 'Somebody has to go round.',
+  way: 'No path here is long enough to go round on.', who: 'One of them is not here any more.', ride: 'That ride does not run.', many: 'One evening has no room for more: take another off first.',
 }
 /** What the assistant says on its morning, and when it is over: once each. */
 export const OWN_DAY_SAYS = {
-  today: (d: OwnDay): string => `${d.name}. At a quarter past six ${d.walk.length === 1 ? `${d.walk[0]!.name} goes` : 'they go'} round.${d.words ? ` It says on every wall: “${d.words}”` : ''}`,
+  today: (d: OwnDay): string => `${d.name}: at a quarter past six ${d.walk.length === 1 ? `${d.walk[0]!.name} goes` : 'they go'} round.`,
   /** Nobody is left to go round, or no way to go. */
-  off: (d: OwnDay): string => `Nobody can go round today, so there is no ${d.name}. What was paid for it is yours again.`,
+  off: (d: OwnDay): string => `Nobody can go round, so ${d.name} is off and paid back.`,
   /** `picture`: one was taken; `wall`: it hangs on the nurse's wall too, where he comes by (D325: "looked for it in both hotels, not there"). The words are the coordinating session's, 2026-12-27. */
-  over: (d: OwnDay, picture = true, wall = false): string => `${people(d.guests ?? 0)} people were here for ${d.name}.${picture ? ` The picture hangs in the hotel${wall ? ', and one on your wall' : ''}.` : ''}`,
+  over: (d: OwnDay, picture = true, wall = false): string => `${people(d.guests ?? 0)} people were here for ${d.name}${picture ? `; the picture hangs in the hotel${wall ? ' and on your wall' : ''}` : ''}.`,
 } as const
-/**
- * Those who have written to him and were given what they asked for: they are in the crowd, and as it goes by each says one thing. Whoever never wrote is not there, and nobody
- * announces them.
- */
-const WROTE: Readonly<Record<Given['kind'], (name: string) => readonly [from: string, says: string]>> = {
-  sign: (n) => ['The two from the rail', `We got married because of ${n}.`],
-  class: (n) => ['Class 3b', `${n}! ${n}! Over here!`],
-  film: (n) => ['The film crew', `Stay on ${n}. Do not stop.`],
-  camp: () => ['The forty with the tents', 'We would sleep out here again.'],
-  museum: () => ['The museum', 'We have nothing like this in our halls.'],
-  buyer: (n) => ['The rancher', `${n} is well. I came to tell you.`],
-  company: (n) => ['The small zoo', `${n} is not alone any more. Thank you.`],
-  park: (n) => ['A keeper from the other park', `I look after ${n} now. Ask me anything.`],
-  order: (n) => ['Those who wrote for one', `We wanted to see where ${n} comes from.`],
-}
-const ASKED: Readonly<Record<LetterId, readonly [from: string, says: string]>> = {
-  council: ['Island council', 'It is good for the island. Even we can see that.'], tourism: ['Tourist Board', 'Nobody will believe my pictures.'], paper: ['The Sunday paper', 'There is our front page.'], investors: ['The investors', 'I forgot to count.'],
-  airline: ['The pilot', 'I flew them all here. I am staying.'], television: ['The television people', 'We are live. Say nothing. Only look.'], cruise: ['The captain', 'I stopped the ship for this.'], record: ['The Book of Records', 'There is no page for this one.'],
-}
-export function writersThere(isle: Isle, most = 5): readonly { readonly from: string; readonly says: string }[] {
-  const given = inTheHall(isle).map((g) => WROTE[g.kind](calledNow(isle, g))), letters = isle.letter.decided.filter((l) => l.how === 'met').map((l) => ASKED[l.id]).reverse()
-  return [...given, ...letters].slice(0, most).map(([from, says]) => ({ from, says }))
-}
 /** Which day a photograph is of: what is written under it begins with this. */
 export const ownDayIs = (d: Pick<OwnDay, 'name' | 'on'>): string => `${d.name}, day ${d.on + 1}.`
 /** Under its photograph. */

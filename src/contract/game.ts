@@ -18,7 +18,7 @@ import type { BuilderCommand, Refusal } from './builder.ts'
 import type { AlarmId, MemberId, PenId, Seed, SiteCell, ViewId } from './ids.ts'
 import type { BreachLevel, Cause } from './level.ts'
 import type { OperationsState, OpsRefusal, OpsTickInput } from './operations.ts'
-import type { OpenPark, ParkState, PublicPark, RiskActKind, Rounds, RiskRecord } from './park.ts'
+import type { OpenPark, ParkState, PublicPark, RiskActKind, Rounds, RiskRecord, SpeciesId } from './park.ts'
 import type { GateReport, IpoValuation } from './ratings.ts'
 import type { MapSource } from './paper.ts'
 import type { Journey, Laying, RoadSpec } from './journey.ts'
@@ -116,6 +116,8 @@ export interface EndingCard {
   readonly killed?: readonly { readonly cause: Cause; readonly count: number }[]
   /** lane/way, 2026-12-20: `town`, an escape under the map's night, out by the town's gate (no helicopter). Absent: today's night. */
   readonly out?: 'town'
+  /** R446: what took the man before the tunnel's door. Absent: a night on which the claw took him in the room. */
+  readonly outside?: SpeciesId
   /** R355: who of them stood by the town's first lamp as he came down to it. Absent: a night that does not end there. */
   readonly there?: readonly MemberId[]
   /** 420: the guests on the island as the night began, and how many of them had got out before the gates shut (Journey.guests). Absent: not known, or there were none. */

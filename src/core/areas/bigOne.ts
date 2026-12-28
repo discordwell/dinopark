@@ -18,7 +18,7 @@ import { roadTo } from './escapes.ts'
 import { happenedTo, isleDay } from '../frontback/moments.ts'
 import { ownDayNow } from './ownDay.ts'
 import { stoneFor } from './stone.ts'
-import { carersAfterNight } from './carers.ts'
+import { carersMet } from './carers.ts'
 import { withCrew, type CameHome } from './crew.ts'
 import { cryingOne } from './crying.ts'
 import { withDeeds, type Deed } from './deeds.ts'
@@ -123,7 +123,7 @@ export function morningAfterBig(r: IsleRun, report: NightReport, others: readonl
   }
   // R390: the next dawn is day + 1's, and that whole day the mason waits for an answer.
   r.isle = stoneFor(r.isle, [report, ...others.map((o) => o.report)].flatMap((m) => m.fallen.map((f) => f.name)), r.isle.day + 1)
-  r.isle = withCamps(withLitter(withDeeds(crew ? carersAfterNight(withCrew(r.isle, crew)) : r.isle, deeds), litter, r.isle.day + 1), before)
+  r.isle = withCamps(withLitter(withDeeds(crew ? carersMet(withCrew(r.isle, crew)) : r.isle, deeds), litter, r.isle.day + 1), before)
   r.cut = false
   r.escape = null
   // The night the player had was this day's.

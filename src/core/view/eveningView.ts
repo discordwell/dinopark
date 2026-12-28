@@ -58,23 +58,22 @@ export const EVENING_WORDS = {
   longer: 'The longer the posters hang, the more come.',
   hang: (m: string): string => `Hang the posters ${m}`,
   /** The clock is to go on over posters that are made and not hung: a player had missed the button, and waited two months for a night nobody knew of (day-2, 2026-12-24). */
-  notHung: 'These posters are not hung. Hang them, or start the clock once more and there is no such night.',
-  short: (m: string, have: string): string => `Posters, lamps and a band are ${m}. We have ${have}.`,
+  notHung: 'These posters are not hung: start the clock again to drop them.',
+  short: (m: string, have: string): string => `Posters, lamps and a band are ${m}, and we have ${have}.`,
   /** On the poster itself. */
   one: 'ONE NIGHT ONLY',
   by: (month: number): string => `by lamplight, month ${month}`,
   and: (ride: string): string => `and ${ride}`,
   /** Under the button, while one is planned, and on the day. */
-  planned: (e: Evening): string => `${possessive(e.name)} night is in month ${e.month + 1}. The posters are up.`,
+  planned: (e: Evening): string => `${possessive(e.name)} night is in month ${e.month + 1}.`,
   tonight: (e: Evening): string => `Tonight is ${possessive(e.name)} night.`,
 } as const
 
 /** The assistant's: that one could be put on; on the morning of it; at dusk; and what it came to. */
 export const EVENING_SAYS = {
-  could: (name: string): string => `We have months left, and money. We could stay open one night by lamplight, with ${name} on the posters. People would come for that.`,
-  today: (e: Evening): string => `Tonight is ${possessive(e.name)} night. The lamps go on at half past six.`,
-  dusk: (e: Evening): string => `They are three deep at ${possessive(e.name)} rail. ${e.rideName ? `${e.rideName} runs until the last one is home.` : 'Nobody is going home.'}`,
-  over: (e: Evening, best: boolean): string => `${people(e.guests ?? 0)} came on ${possessive(e.name)} night.${best ? ' We have never had so many.' : ' They will talk about it when we are gone.'}`,
+  could: (name: string): string => `We could open one night by lamplight, with ${name} on the posters.`,
+  today: (e: Evening): string => `Tonight is ${possessive(e.name)} night: the lamps go on at half past six.`,
+  over: (e: Evening): string => `${people(e.guests ?? 0)} came on ${possessive(e.name)} night.`,
 } as const
 /** Of all of them, on the last card. */
 export function eveningsTold(past: readonly Evening[]): string {
