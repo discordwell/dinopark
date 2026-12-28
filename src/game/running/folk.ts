@@ -38,7 +38,8 @@ interface Thing extends At { readonly key: string; readonly asset: AssetName; re
 interface Scene { readonly people: readonly Actor[]; readonly things: readonly Thing[] }
 
 const camp = (key: string, variant: number, at: At & Partial<Thing>): Thing => ({ key, asset: 'camp.day', variant, clip: 'on', ...at })
-const prop = (what: FolkProp, at: At & Partial<Thing>): Thing => ({ key: what, asset: 'folk.prop', variant: FOLK_PROPS.indexOf(what), clip: 'on', ...at })
+/** A little over their size: from far they and what he does with them are what no other guest has. */
+const prop = (what: FolkProp, at: At & Partial<Thing>): Thing => ({ key: what, asset: 'folk.prop', variant: FOLK_PROPS.indexOf(what), clip: 'on', large: 1.3, ...at })
 
 // ---------------------------------------------------------------- what they do, part after part
 
