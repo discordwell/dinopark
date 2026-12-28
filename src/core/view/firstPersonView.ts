@@ -91,7 +91,7 @@ import { relayBoxGap } from '../../level/pads.ts'
 import { groundFences } from './groundFence.ts'
 import { bankRails, gatePosts, railCaps } from './railCaps.ts'
 import { inTheGatesWay } from '../breach/gateWay.ts'
-import { clearLine, fieldTo, navCellCentre, nextPoint, wayCells } from '../breach/way.ts'
+import { clearLine, fieldTo, navCellCentre, nextPoint, warmField, wayCells } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
 import { takenOf } from '../breach/taken.ts'
 import { actorAsset, headlineAsset, GUARD_SCENE_LONGEST, guardMeets, guardSceneOf, guardSceneSeconds, stunPose } from '../guardScene.ts'
@@ -1505,17 +1505,17 @@ const warmed = new WeakMap<BreachLevel, number>()
 /**
  * Look, round thirteen (step 6): the walk to each place the lead can name is a field over the whole nav grid, and the
  * first view with the map in hand made them all at once (a frame of most of a second at the pickup). While the opening
- * plays out of doors each view makes the next one not yet made, so the map comes up on fields already there. Round
+ * plays each view makes a part of the next one not yet made, so the map comes up on fields already there. Round
  * seventeen: the rules' fields (gameplay's way.ts, memoised per level): every job's lever, every rack's station, home.
+ * R446: from its first picture, a little at a time. A whole one a picture, from when the door was shut, was ten pictures of
+ * 50 to 110 ms just as the look goes round to what is outside, on a night the worker had not laid (one kept, or the test door's).
  */
 function warmLeads(act: BreachAct): void {
-  const beat = act.breach.opening?.beat
-  if (beat !== 'outside' && beat !== 'map') return
+  if (act.breach.opening === null) return
   const { level } = act, places = leadPlaces(level)
-  const done = warmed.get(level) ?? 0
-  if (done >= places.length) return
-  fieldTo(level, places[done]!, JOB.leadOffWalkCost)
-  warmed.set(level, done + 1)
+  let done = warmed.get(level) ?? 0, units: number = JOB.warmUnitsPerTick / 2
+  while (done < places.length && (units = warmField(level, places[done]!, JOB.leadOffWalkCost, undefined, units)) > 0) done++
+  warmed.set(level, done)
 }
 /** All of them at once, by the worker that lays the night (src/game/app/oneNight.worker.ts), which has the time. */
 export const warmAllLeads = (level: BreachLevel): void => leadPlaces(level).forEach((p) => fieldTo(level, p, JOB.leadOffWalkCost))
