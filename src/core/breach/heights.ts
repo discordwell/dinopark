@@ -22,6 +22,9 @@ import { onRectangle } from '../land/bodies.ts'
 import { TOWN_WALL, wallFoot } from './townWall.ts'
 import { FOOTPRINTS } from '../data/footprints.ts'
 import { breachScenery } from '../view/firstPersonView.ts'
+import { counterId } from '../../level/geometry.ts'
+import { hutBox, turnOfHut } from '../../level/hutTurn.ts'
+import { cellCentreWorld } from '../ids.ts'
 
 /** The park's own bodies, by the start of their ids. Not here: what stands at any height (a building). A wire fence is seen through at any height and dropped over from above its own. */
 const BODIES: readonly (readonly [RegExp, number])[] = [
@@ -132,6 +135,18 @@ const overhead = (level: BreachLevel, drawn: readonly EntityView[]): Collider[] 
   return onRectangle(rect, e.at, e.facing, e.scale).map((shape, k): Collider => ({ id: `seen:${e.key}:over:${i}${k === 0 ? '' : `:${k}`}`, shape, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: y + from, to: y + to } }))
 }))
 
+/**
+ * 657 (playtest day-6, 2026-12-27: "the counter of the hut lets me climb into the ceiling"): a hut's roof, to his head. The rules knew of none: off the ammunition chest before its counter he walked on to that with his eye a hand's
+ * breadth deep in the roof. Now he ducks under it, over the counter (ground/sills.ts), or is held. No animal asks it. Named as a deck's floor is, so that whoever looks for walls looks past it.
+ */
+const hutRoofs = (level: BreachLevel): Collider[] => {
+  const huts = new Set(level.geometry.colliders.map((c) => c.id))
+  return level.stations.filter((s) => huts.has(counterId(s.cell))).map(({ cell }) => {
+    const c = cellCentreWorld(cell, level.cellWorldMetres), y = groundAt(level, c), { from, to } = NIGHT_BODIES.hutRoof
+    return { id: `seen:station:${cell}:over:roof`, shape: { kind: 'box', ...hutBox(c, turnOfHut(level, cell), ...NIGHT_BODIES.hut) }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: y + from, to: y + to } }
+  })
+}
+
 /** What the land's scenery has set at its own height already (view/landView.ts); a frame's own things are given flat. */
 const AS_PLACED = /^(?!(station|building|way|lamp:station|room):)/
 
@@ -185,5 +200,5 @@ export function withHeights(level: BreachLevel, park: ParkState, risk?: RiskReco
   const laid = [...colliders, ...drawn]
   const its = new Set(level.geometry.colliders)
   const seen = seenBodies(level, [...scenery.entities, ...(scenery.life?.laid ?? []), ...stood], [...laid, ...worldOf(level).set.colliders.filter((c) => !its.has(c))])
-  return { ...level, geometry: { ...level.geometry, colliders: [...laid, ...seen, ...overhead(level, scenery.entities)] } }
+  return { ...level, geometry: { ...level.geometry, colliders: [...laid, ...seen, ...overhead(level, scenery.entities), ...hutRoofs(level)] } }
 }

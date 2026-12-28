@@ -411,6 +411,9 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
       if (view.hands !== undefined) own ??= createOwnHandsLayer(eyeGroup, (rig) => {
         night?.apply(rig, 'fp.own')
         overWorld.over(rig)
+      }, (fallen) => {
+        night?.apply(fallen, 'prop.rounds')
+        root.add(fallen)
       })
       own?.draw(scope !== null ? null : staged.hands ?? (view.hands === undefined || view.way?.scene != null ? null : view.hands), camera, frameSeconds)
       const inEye: EntityView[] = []

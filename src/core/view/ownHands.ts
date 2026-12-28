@@ -22,20 +22,21 @@ import { PISTOL } from '../data/mapNight.ts'
 import { AMMO, JOB } from '../data/breach.ts'
 import { STATION_ROOM } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { inPalm, roundTakes } from '../breach/cylinder.ts'
 import { aimOf, pulledBy } from '../breach/ownHands.ts'
 import { triedAs } from '../breach/locked.ts'
-import { asksToBind } from '../breach/aid.ts'
+import { asksToBind, heartUp } from '../breach/aid.ts'
 import { leansOn } from '../breach/leansOn.ts'
 import { armWants, usableOf, zoneOfPen } from '../breach/usable.ts'
 import { GRAZE } from '../data/prowl.ts'
 import { HATCH_PEEK } from '../data/room.ts'
 import { distance, forward } from '../geom/vec2.ts'
-import { groundAt } from '../ground/world.ts'
+import { feetOf, groundAt } from '../ground/world.ts'
 import { bottleHand } from './bottleView.ts'
 import { jeepHands } from './jeepView.ts'
 import { barHands } from './trolleyView.ts'
 import { dinnerHands } from './dinnerView.ts'
-import { belowRoom, cardHand, doorHand, ladderHand, roomReachOf } from './roomView.ts'
+import { belowRoom, cardHand, doorHand, eyeDrop, ladderHand, roomReachOf } from './roomView.ts'
 import { TREATS } from '../data/unasked.ts'
 import { pipeHand, unaskedReach } from './unaskedView.ts'
 import { spoken } from './speech.ts'
@@ -176,11 +177,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
   const paper = view.entities.some((e) => e.key.startsWith('held:map'))
   // R372: the dressing he winds on himself, and the one out of a box, are one to the eye.
   const binding = h.binding !== undefined ? h.binding / (BINDING.seconds * TICK_HZ) : h.arm !== undefined && h.roll === true ? h.arm / (BINDING.own.seconds * TICK_HZ) : null
-  const loading = h.loading === undefined ? null : {
-    of: h.loading.of,
-    share: Math.min(1, h.loading.seconds / (h.loading.of === 'cases' ? LOOK_IN.casesSeconds : LOOK_IN.roundSeconds)),
-    chamber: Math.max(0, h.chambers.indexOf('empty')),
-  }
+  const loading = h.loading === undefined ? null : { of: h.loading.of, share: Math.min(1, h.loading.seconds / (h.loading.of === 'cases' ? LOOK_IN.casesSeconds : roundTakes(h))) }
   const took = secondsSince(b, h.took?.tick)
   const caps = view.keycaps ?? []
   // R340: at a jeep's wheel both hands are on it, and what is in reach is the key; stopped for good, the door.
@@ -194,12 +191,15 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     aim: aimOf(b),
     hammer: h.hammer,
     trigger: pull,
-    turned: h.turned + lifted,
+    turned: h.turned,
+    turn: (h.turn ?? 0) + lifted,
     chambers: h.chambers,
     shot: ((s) => (s === null || s > 3 ? null : s))(secondsSince(b, h.shotAt)),
     open: h.open,
+    ...(h.open > 0 && h.looked < 0 ? { shuts: true as const } : {}), ...(h.open > 0 && heartUp(b) ? { shakes: true as const } : {}),
     loading: gun === 'revolver' ? loading : null,
-    loose: h.loose,
+    palm: gun === 'revolver' ? inPalm(h) : 0,
+    ...casesBy(act),
     magazine: gun === 'rifle' && h.open > 0 ? { out: h.open, rounds: b.rounds, holds: AMMO.doorRifle.holds } : null,
     ...(wheel === null || paper ? {} : { wheel }),
     // R433: the hand with a bottle in it goes out to nothing else.
@@ -218,6 +218,19 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     ...thrownAside(b),
   }
 }
+
+/** The fired cases he has dropped that lie near enough to be seen: on the floor he stood on (the eye's own height there, less his), and under the ground only from under it. */
+function casesBy({ level, breach: b }: BreachAct): Pick<OwnHandsView, 'cases'> {
+  const you = b.player, cases = (b.hands?.dropped ?? []).flatMap(({ tick, at, yaw, feet, underground, from }, i) => {
+    if ((underground === null) !== (you.underground === null) || tick > b.tick || distance(at, you.at) > CASES_SEEN) return []
+    const { feet: _f, ...body } = you, then = { ...b, player: { ...body, at, underground, stoop: 0, stance: 'walk' as const, ...(feet === undefined ? {} : { feet }) } }
+    const y = (underground === null ? feetOf(level, then.player) : 0) + eyeDrop(level, then)
+    return [{ id: tick * LOOK_IN.lots + i, at: { x: at.x, y, z: at.z }, yaw, seconds: (b.tick - tick) / TICK_HZ, from }]
+  })
+  return cases.length === 0 ? {} : { cases }
+}
+/** Metres. A case is a finger's breadth. */
+const CASES_SEEN = 9
 
 /** The barrel thrown to where a round from the hip went (AIM.thrown). */
 function thrownAside({ hands: h, ...b }: BreachState): Pick<OwnHandsView, 'flew'> {

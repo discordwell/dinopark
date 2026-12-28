@@ -120,6 +120,7 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'revolver.shut': 'the cylinder clapped shut',
   'revolver.cases': 'empty cases falling on the ground',
   'revolver.round': 'a round pushed into a chamber',
+  'revolver.turn': 'the cylinder turned on by one: a click',
   'magazine.out': 'a magazine drawn out',
   'magazine.in': 'a magazine pushed home',
   'rounds.take': 'cartridges chinking in your hand',

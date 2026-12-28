@@ -36,6 +36,25 @@ export function png(rgb: Uint8Array, width: number, height: number): Buffer {
 }
 
 export function shoot(file: string, things: readonly Object3D[], view: View): void {
+  const { width = 960, height = 600 } = view, rgb = picture(things, view)
+  mkdirSync(dirname(file) || '.', { recursive: true })
+  writeFileSync(file, png(rgb, width, height))
+}
+
+/** Several pictures of one size on one sheet, `columns` to a row, a line between them. */
+export function sheet(file: string, pictures: readonly Uint8Array[], width: number, height: number, columns: number): void {
+  const [cols, rows] = [Math.min(columns, pictures.length), Math.ceil(pictures.length / columns)], [w, h] = [cols * (width + 2) - 2, rows * (height + 2) - 2]
+  const all = new Uint8Array(w * h * 3).fill(120)
+  pictures.forEach((rgb, i) => {
+    const [x, y] = [(i % columns) * (width + 2), Math.floor(i / columns) * (height + 2)]
+    for (let row = 0; row < height; row++) all.set(rgb.subarray(row * width * 3, (row + 1) * width * 3), ((y + row) * w + x) * 3)
+  })
+  mkdirSync(dirname(file) || '.', { recursive: true })
+  writeFileSync(file, png(all, w, h))
+}
+
+/** The picture itself, three bytes a pixel. */
+export function picture(things: readonly Object3D[], view: View): Uint8Array {
   const { width = 960, height = 600, fov = 55, light = 'night', lamps = [] } = view
   const S = 2, W = width * S, H = height * S
   const camera = new PerspectiveCamera(fov, width / height, 0.05, 400)
@@ -107,6 +126,5 @@ export function shoot(file: string, things: readonly Object3D[], view: View): vo
     for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) sum += colour[((y * S + j) * W + x * S + i) * 3 + k]!
     rgb[(y * width + x) * 3 + k] = Math.round(255 * Math.min(1, sum / (S * S)) ** (light === 'night' ? 0.72 : 0.95))
   }
-  mkdirSync(dirname(file) || '.', { recursive: true })
-  writeFileSync(file, png(rgb, width, height))
+  return rgb
 }

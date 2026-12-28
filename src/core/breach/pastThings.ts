@@ -10,7 +10,7 @@ import { HEIGHTS } from '../data/ground.ts'
 import { PLAYER } from '../data/breach.ts'
 import { collidersIn, type ColliderSet } from '../geom/colliders.ts'
 import type { Blocks } from '../geom/move.ts'
-import { sillsOf } from '../ground/sills.ts'
+import { isHutCounter, sillsOf } from '../ground/sills.ts'
 import { isEdge, type World } from '../ground/world.ts'
 import * as exact from '../geom/exactMath.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
@@ -39,6 +39,7 @@ export const bearsHim = (w: World, c: Collider, feet: number): boolean => (stand
  */
 export function getsOver(w: World, c: Collider, ground: number): boolean {
   const top = topOf(c)
+  if (isHutCounter(c)) return false
   if (sillsOf(w).has(c)) return top <= ground + P.over + 1e-6
   if (isEdge(c)) return top <= ground + HEIGHTS.clamber.looksOver + 1e-6
   if (!standsAbout(c)) return false
