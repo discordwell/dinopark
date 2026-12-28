@@ -61,6 +61,30 @@ try {
       return 'a gondola over the landing: ' + site().lines!.at(-1)!.posts.length + ' posts, ' + site().lines!.at(-1)!.cabins + ' cabins'
     }, line))
   }
+  // `PAN=300` in front of it, half the view's height: along his zones from the landing to the last of them and back, ten metres a picture, each picture timed: what it costs that zones come to life as they come into the window.
+  if (process.env.PAN) for (const lap of ['there', 'and back']) {
+    const each = await page.evaluate(({ half, back }) => {
+      const w = window as unknown as Page, g = w.__areas, ids = g.isle().areas.map((a) => a.id), all: { ms: number; in: string }[] = []
+      const middles = ids.map((id) => { g.enter(id); for (let k = 0; k < 14; k++) g.step(0.1); const v = g.view(); return { id, x: v.x, z: v.z } })
+      if (back) middles.reverse()
+      w.__blind = true
+      for (const [i, to] of middles.entries()) {
+        const from = middles[i - 1] ?? to, n = Math.max(1, Math.round(Math.hypot(to.x - from.x, to.z - from.z) / 10))
+        for (let k = 1; k <= n && !g.control(); k++) {
+          const at = { x: from.x + ((to.x - from.x) * k) / n, z: from.z + ((to.z - from.z) * k) / n, half }
+          if (k === Math.ceil(n / 2)) g.enter(to.id)
+          g.look(at)
+          const t = performance.now()
+          g.step(1 / 60)
+          all.push({ ms: performance.now() - t, in: k === Math.ceil(n / 2) ? `to ${to.id}` : '' })
+        }
+      }
+      w.__blind = false
+      return all
+    }, { half: Number(process.env.PAN), back: lap === 'and back' })
+    const slow = [...each].sort((x, y) => y.ms - x.ms), over = (m: number): number => each.filter((x) => x.ms > m).length
+    console.log(`\n## a pan ${lap}, half ${process.env.PAN}: ${each.length} pictures, middle ${slow[slow.length >> 1]!.ms.toFixed(1)} ms, one in twenty over ${slow[Math.floor(slow.length / 20)]!.ms.toFixed(1)}, ${over(16.7)} over 16.7, ${over(33)} over 33; the longest ${slow.slice(0, 6).map((x) => `${x.ms.toFixed(0)}${x.in ? ` (${x.in})` : ''}`).join(', ')}`)
+  }
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Profiler.enable')
   await cdp.send('Profiler.setSamplingInterval', { interval: 200 })
