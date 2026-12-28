@@ -63,7 +63,7 @@ describe('what goes on there', () => {
     for (const kind of ['telephone', 'tap', 'gramophone', 'telescope', 'easel', 'kite', 'bicycle', 'kettle'] as const) expect(numberOf(kind), kind).toBeGreaterThanOrEqual(0)
     const own = new Set(level.finds!.flatMap((f, i) => (f.on ? [`find:${i}`] : [])))
     expect(findEntities(level, night.breach).filter((e) => own.has(e.key.split(':').slice(0, 2).join(':')))).toEqual([])
-    expect(builtLamps(level).map((l) => l.key).sort()).toEqual([`lamp:own:${the('fireplace').id}`, `lamp:own:${the('shelter').id}`].sort())
+    expect(builtLamps(level).map((l) => l.key).sort()).toEqual((['fireplace', 'shelter', 'bandstand', 'phone'] as const).map((k) => `lamp:own:${the(k).id}`).sort())
   })
   it.each([['phone', 'telephone', 0, 0.3, 0.1], ['tap', 'tap', 0, 1, 0]] as const)('the %s goes on till he sees to it, and is quiet from then on', (kind, what, x, z, up) => {
     const waits = goes(at(kind, x, z, up), 4), { id } = the(kind)

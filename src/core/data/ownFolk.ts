@@ -57,8 +57,12 @@ export const FOLK_STILLS: Readonly<Partial<Record<FolkThing, FolkStill>>> = {
 export const FOLK_IS: Readonly<Partial<Record<SceneryKind, StillKind>>> = {
   easel: 'easel', telescope: 'telescope', bandstand: 'gramophone', kites: 'kite', phone: 'telephone', tap: 'tap', shelter: 'raincoat', cycles: 'bicycle', fireplace: 'kettle', swing: 'swing',
 }
-/** What burns on of them: the fire under the kettle, the lantern on its hook. Metres in the piece's frame, how high, and how strong. */
+/**
+ * What burns on of them: the fire under the kettle, the lantern on its hook, the bandstand's lamp, the light in the ceiling of the box. The other five are dark, and three of those are heard: with no light at all the first night looked at had
+ * a gramophone nobody could find by its sound. Metres in the piece's frame, how high, and how strong. */
 export const FOLK_LIGHTS: Readonly<Partial<Record<FolkThing, { readonly at: At; readonly up: number; readonly power: number; readonly colour: number }>>> = {
   fireplace: { at: [0, 0.2], up: 0.75, power: 4.2, colour: 0xff9a45 },
   shelter: { at: [1.768, -1.0], up: 1.75, power: 3.2, colour: 0xffd7a0 },
+  bandstand: { at: [0, 0], up: 4.2, power: 4.2, colour: 0xffd7a0 },
+  phone: { at: [0, 0], up: 2.95, power: 2.2, colour: 0xf4ecd0 },
 }

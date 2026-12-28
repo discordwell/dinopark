@@ -64,7 +64,7 @@ export function furnished(given: FbPark): FbPark {
 export function withFolkThings(given: FbPark): FbPark {
   return FOLK_THINGS.reduce((park, kind, i) => {
     for (let n = 0; n < 6000; n++) {
-      const next = laid(park, piece(kind, (i * 641 + n * 7) % 6000, (['south', 'east', 'north', 'west'] as const)[i % 4]!))
+      const next = laid(park, piece(kind, (900 + i * 560 + n * 7) % 6000, (['south', 'east', 'north', 'west'] as const)[i % 4]!))
       if (next !== park) return next
     }
     throw new Error(`no room for ${kind}`)

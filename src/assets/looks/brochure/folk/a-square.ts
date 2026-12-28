@@ -2,6 +2,7 @@ import { arc, type Cut, gold, ink, mint, paper, PI, red, type V } from '../ink.t
 import { bone, brass, end, join, oak, petrol, rail, sides, tar } from '../still/a-common.ts'
 import { gramophone, hungUp, receiver, record, telephone } from '../still/a-field.ts'
 import { steps } from './a-decks.ts'
+import { lantern } from './a-walk.ts'
 
 const stage = .83, scale = 1.96
 export const spindle: V = [-.62, stage + .56 * scale, .445]
@@ -61,6 +62,9 @@ export function bandstand(m: Cut, col: string) {
   m.at([0, 0, 0], .466, () => pavilion(m, col))
   m.at([spindle[0], stage, spindle[2]], 0, () => gramophone(m), scale)
   m.at([-.06, 0, .755], 0, () => horn(m))
+  // Its lamp, which burns by night (core/data/ownFolk.ts).
+  m.beam(tar, [0, 4.9, 0], [0, 6.5, 0], .05)
+  m.at([0, 4.9, 0], 0, () => lantern(m, col), 1.4)
 }
 
 const floor = .103, phone: V = [-.237, floor, -.564], bell = 1.18
@@ -100,6 +104,8 @@ export function booth(m: Cut, col: string) {
   // Clear the reporter's hat and press card at the largest park scale.
   m.box(col, 0, 3.314, 0, 1.76, .413, 1.76)
   m.box(ink, 0, 3.545, 0, 1.88, .068, 1.88)
+  // The lamp in its ceiling.
+  m.box(bone, 0, 3.08, 0, .42, .07, .42)
   m.at([0, 0, 0], PI / 4, () => {
     m.lathe(col, [[3.576, 1.34, 1.34], [3.737, .894, .894], [3.806, .41, .41]], 4)
   })
