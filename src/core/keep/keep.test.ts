@@ -183,7 +183,8 @@ describe('an island written down and read back', () => {
     const kind = site.kind.slice(), owner = site.owner.slice(), pathParent = site.pathParent.slice()
     for (const c of at) { kind[c] = KIND.pen; owner[c] = pen.id }
     for (const c of free) { kind[c] = KIND.building; owner[c] = id }
-    const extra = kind.findIndex((k, c) => k === KIND.free && site.terrain[c] === 'open')
+    // The last such square: over the first ones goes the walk to the zone beside it, which it is given as it is laid anew (areas/joins.ts).
+    const extra = kind.findLastIndex((k, c) => k === KIND.free && site.terrain[c] === 'open')
     kind[extra] = KIND.path
     pathParent[extra] = -1
     const was = startIsle({ ...isle, areas: isle.areas.map((a) => (a === stables ? { ...stables, site: { ...site, kind, owner, pathParent } } : a)) })
