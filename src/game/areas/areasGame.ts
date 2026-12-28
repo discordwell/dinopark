@@ -413,6 +413,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const no = createNo({ overlay, purse: () => islePurse(r.isle), sound: () => sound('ui.refuse') })
 
   let active: HeartId = 'landing'
+  /** How often he has moved the map himself; and what that was as the page last moved it for him, out from under a card or to keep the end of a track in sight (-1: not since he came to this zone or zoomed). */
+  let slid = 0, movedFor = -1
   /** The view has gone to the town, which is no area of his. */
   let looking: 'town' | null = null
   let tab: Tab = 'animals'
@@ -1008,6 +1010,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   const setActive = (id: HeartId): void => {
     looking = null
+    movedFor = -1
     if (id === active) return
     lines.left(active)
     lastSet.to('area')
@@ -1316,9 +1319,6 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** The zoo's own garden over this area (areaGarden.ts): what it holds stands apart from `tool`. */
   const garden: AreaGarden = createAreaGarden(overlay, { pointer: () => pointer, isle: () => r.isle, active: () => active, run: () => walkOf(r, active), act: plants, play: (s, v) => sound(s, v), screenOf: (x, z, y) => toPage(x, z, y), others: elsewhere, moments: lived, pageOf: (x, z) => scene.toScreen(areaSpec(active).x + x, areaSpec(active).z + z), look: (x, z) => glideTo({ x: areaSpec(active).x + x, z: areaSpec(active).z + z, half: view.half }, 0.7), aside(places) { const list = ui.panels[1]?.getBoundingClientRect(); if (list && list.width > 0) asideAt(places, list) }, covered: covers })
   const slides = createSlides({ known: knowsToSlide, learnt: nowKnowsToSlide })
-  let slid = 0
-  /** What `slid` was as the page last moved the view by itself, out from under a card or to keep the end of a track in sight. */
-  let movedFor = -1
   /** The zoo's own gondola over the areas (areaLine.ts): it too holds what it holds apart from `tool`. */
   const lines: AreaLines = createAreaLines(overlay, {
     isle: () => r.isle, active: () => active, run: (id) => walkOf(r, id), act: (area, action) => asked_(() => doAct({ do: 'site', area, action })), no: (why) => no.say(why),
@@ -2344,6 +2344,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let drags = false
   const clampView = (v: IslandView): IslandView => { const most = wholeIsle().half; return { ...scene.ashore(v.x, v.z), half: Math.max(NEAREST, Math.min(most, v.half)) } }
   const zoom = (by: number, at: { x: number; y: number }): void => {
+    movedFor = -1
     glide = null
     ownDay.letGo()
     const g = scene.groundAt(at.x, at.y) ?? { x: view.x, z: view.z }
@@ -2470,10 +2471,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const followView = (): void => {
     if (view.half > WHOLE_FROM) looked('area')
     if (glide || view.half > WHOLE_FROM || staying !== null || beside !== null || seat.on()) return
-    // Not where the page moved it for what he has open or in his hand: the middle lay over the next zone then, whose turn it was, and the card of a coaster shut before he could sell it (2026-12-28).
+    // Not where the page moved it, till he moves it himself: the middle lay over the next zone then, whose turn it was. The card of a coaster shut before he could sell it, and he who shut it
+    // himself had the trays of the zone next door (2026-12-28).
+    if (movedFor === slid) return
     // Nor from a ride he has begun to lay, wherever he looks meanwhile: it stands in this zone, and went back to its shelf as he moved the map toward the fence.
-    const ride = lines.has(active) ? lines.now() : null
-    if ((movedFor === slid && (inspect !== null || ride?.showing() || ride?.holding())) || (ride?.holding() && ride.drawnOn().size > 0)) return
+    if (lines.has(active) && lines.now().holding() && lines.now().drawnOn().size > 0) return
     const h = hoverArea({ x: view.x, z: view.z })
     if (h && (h !== active || looking)) setActive(h)
     else if (looking === 'town' && Math.hypot(view.x - TOWN.x, view.z - TOWN.z) > 420) looking = null
@@ -3060,7 +3062,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     speed: setSpeed,
     step,
     enter,
-    look(v) { opened = true; glide = null; view = v },
+    look(v) { opened = true; glide = null; movedFor = -1; view = v },
     pageOf: (x, z) => scene.toScreen(x, z),
     crew: () => crewWalk.where(),
     folk: () => [...tens].flatMap(([zone, t]) => t.where().map((m) => ({ ...m, zone, on: toPage(m.x, m.z, 1, zone) }))),
