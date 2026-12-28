@@ -12,7 +12,7 @@ import { feetOf } from '../ground/world.ts'
 import { tickOf } from '../ids.ts'
 import { createRng } from '../rng.ts'
 import { bigOneWalks, crossesOver, holdsBack, huntsTheNight } from './animals/bigOneNight.ts'
-import { hasItBefore, setsOutBefore, shownFrom, stillShown } from './animals/bigShown.ts'
+import { hasItBefore, heGoesTo, setsOutBefore, shownFrom, stillShown } from './animals/bigShown.ts'
 import { standGuard } from './animals/prowl.ts'
 import { yawOf } from './animals/prowlRounds.ts'
 import { HAPPENS } from '../data/tunnelHappens.ts'
@@ -49,10 +49,11 @@ export function stepFelt(level: BreachLevel, b: BreachState, journey: Journey | 
     if (felt.went === true && h.hunt !== undefined && h.hunt.shows !== true && h.phase === 'called') return goesOn(level, b, h, h.hunt, felt)
     // It was to cross his way: it has; or it does as soon as he would see it whole from where he is; or after so long it only calls.
     if (felt.way !== 'crosses' || h.hunt?.shows !== true || h.phase !== 'called' || (felt.rests !== undefined && b.tick < felt.rests) || !quietly(b, true)) return b
-    const line = shownFrom(level, player, h.at, ((b.tick as number) / 6) % 2 === 0 ? 0 : 1)
+    // He goes on his way as it does: what he looks at now, and what he will look at a few steps on. (On the page of a scripted night it went by at the edge of his eye as he turned to go.)
+    const then = { ...heGoesTo(level, b, FELT.shown.then), stance: player.stance }, line = shownFrom(level, player, h.at, ((b.tick as number) / 6) % 2 === 0 ? 0 : 1, then)
     if (line !== null) return { ...b, headline: crossesOver(b, h, h.hunt, line), felt: { ...felt, went: true } }
     // From where it is there is none: from somewhere before him, where it is set down unseen.
-    const now = setsOutBefore(level, player, h.at, (b.tick as number) / 6)
+    const now = setsOutBefore(level, player, h.at, (b.tick as number) / 6, then)
     if (now !== null) { const { feet: _f, ...off } = h; return { ...b, headline: crossesOver(b, { ...off, at: now.from, facing: yawOf(now.from, now.line.to) }, h.hunt, now.line), felt: { ...felt, went: true } } }
     if (secondsSince(b, felt.since) < FELT.crossSeconds) return b
     const { shows: _s, ...hunt } = h.hunt

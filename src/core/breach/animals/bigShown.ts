@@ -35,8 +35,8 @@ export interface Looks { readonly at: Vec2; readonly yaw: number; readonly stanc
 const paceOf = ({ stance }: Looks): number => (stance === 'crouch' ? PLAYER.crouch : PLAYER.walk)
 export interface Shown { readonly to: Vec2; readonly at: Vec2; readonly worth: number }
 
-/** The best line it can walk from `from` so that he, looking as he does, sees it whole; null: none good enough. `half`: only every second of them, for one who asks again and again. */
-export function shownFrom(level: BreachLevel, he: Looks, from: Vec2, half?: 0 | 1): Shown | null {
+/** The best line it can walk from `from` so that he, looking as he does, sees it whole; null: none good enough. `half`: only every second of them, for one who asks again and again; `then`: how he will stand and look a little farther on, from where he is to see it as well. */
+export function shownFrom(level: BreachLevel, he: Looks, from: Vec2, half?: 0 | 1, then?: Looks): Shown | null {
   const ahead = forward(he.yaw), aside = right(he.yaw), d = sub(from, he.at)
   const f = d.x * ahead.x + d.z * ahead.z, r = d.x * aside.x + d.z * aside.z, gap = distance(from, he.at)
   if (gap < S.begins[0]! || gap > S.begins[1]! || f < S.ahead) return null
@@ -48,7 +48,7 @@ export function shownFrom(level: BreachLevel, he: Looks, from: Vec2, half?: 0 | 
     if (long < S.metres[0]! || long > S.metres[1]! || !keepsOff(he, ahead, from, to, long)) continue
     if (!strides(level, from, to)) continue
     const worth = worthOf(level, he, ahead, from, to)
-    if (worth !== null && (best === null || worth > best.worth) && bigComesTo(level, to) !== null) best = { to, at: add(from, scale(sub(to, from), 0.5)), worth }
+    if (worth !== null && (best === null || worth > best.worth) && (then === undefined || stillShown(level, then, from, to)) && bigComesTo(level, to) !== null) best = { to, at: add(from, scale(sub(to, from), 0.5)), worth }
     if (best !== null && best.worth >= S.enough) return best
   }
   return best
@@ -217,7 +217,7 @@ export function placeAhead(level: BreachLevel, b: Pick<BreachState, 'player' | '
 }
 
 /** A place it can set out from before him now, as he stands and looks, and the line it walks from there: some looked at each time it is asked, `turn` by turn. Null: none of those. */
-export function setsOutBefore(level: BreachLevel, he: Looks, big: Vec2, turn: number): { readonly from: Vec2; readonly line: Shown } | null {
+export function setsOutBefore(level: BreachLevel, he: Looks, big: Vec2, turn: number, then?: Looks): { readonly from: Vec2; readonly line: Shown } | null {
   const { ahead, aside, unseen, looks } = S.atOnce, all = ahead.length * aside.length
   if (distance(big, he.at) < unseen) return null
   for (let i = 0; i < looks; i++) {
@@ -225,7 +225,7 @@ export function setsOutBefore(level: BreachLevel, he: Looks, big: Vec2, turn: nu
     if (distance(p, he.at) < unseen) continue
     const at = bigComesTo(level, p)
     if (at === null || distance(at, he.at) < unseen) continue
-    const from = { x: at.x, z: at.z }, line = shownFrom(level, he, from)
+    const from = { x: at.x, z: at.z }, line = shownFrom(level, he, from, undefined, then)
     if (line !== null) return { from, line }
   }
   return null
