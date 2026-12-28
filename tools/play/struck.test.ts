@@ -10,7 +10,11 @@ import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from 'three'
 import { expect, it } from 'vitest'
-import type { FbPark } from '../../src/core/frontback/park.ts'
+import { lent } from '../../src/core/areas/site.ts'
+import type { Area } from '../../src/core/areas/state.ts'
+import { trackFault } from '../../src/core/frontback/coasterAct.ts'
+import { lineFault } from '../../src/core/frontback/lineAct.ts'
+import { KIND, type FbPark } from '../../src/core/frontback/park.ts'
 import { slotsOf } from '../../src/game/builder/rideWays.ts'
 import { readPark } from './readPark.ts'
 import { struckOf } from './struckOf.ts'
@@ -26,14 +30,21 @@ it('sees what does stand in the way of a ride, and nothing beside it', () => {
 })
 
 /**
- * Three gondolas that go through a coaster's rails where those lie over the corner between four squares: the coaster keeps them there (coasterAct.ts cornersOf), and a gondola asks by whole squares
- * (overhead.ts passedOf). Told on 2026-12-28, as the forty were laid anew on squares; this list goes when that is mended.
+ * As the forty were laid anew on squares (2026-12-28) three trains went through the glass of a gondola by its mouth: the rules knew its cabins there, and not the glass that climbs with them to the
+ * fence. Those three zones as they stood; the ride that was laid second is asked for again.
  */
-const KNOWN = ['island 5 landing ride 16 at 24.0: line 17', 'island 10 hatchery1@1,6 ride 10 at 33.7: line 11', 'island 18 stables1@1,1 ride 11 at 13.7: line 10']
+it('takes none of the three rides any more by which a train went through a gondola’s glass', () => {
+  const three = readPark<Record<string, Area>>(gunzipSync(readFileSync(join(import.meta.dirname, 'struck.three.json.gz'))).toString()), second = { 'island-5 landing': 17, 'island-10 hatchery1@1,6': 11, 'island-18 stables1@1,1': 10 + 1 }
+  for (const [name, id] of Object.entries(second)) {
+    const park = lent(three[name]!), line = park.lines!.find((l) => l.id === id), c = park.coasters!.find((x) => x.id === id), mine = (o: number): boolean => o === id
+    const was: FbPark = { ...park, lines: park.lines!.filter((l) => l.id !== id), coasters: park.coasters!.filter((x) => x.id !== id), kind: park.kind.map((k, q) => (mine(park.owner[q]!) ? KIND.free : k)), owner: park.owner.map((o) => (mine(o) ? -1 : o)) }
+    expect(line ? lineFault(was, line.posts, line.ring) : trackFault(was, c!.station, c!.track, id).fault, name).not.toBeNull()
+  }
+})
 it('leaves every ride of forty scripted zoos and islands its way free', () => {
   const all = Object.entries(kept).flatMap(([name, made]) => struckOf(name, made))
   expect(Object.keys(kept)).toHaveLength(40)
   expect(all.reduce((n, r) => n + r.rides, 0)).toBeGreaterThan(300)
   expect(all.reduce((n, r) => n + r.glass, 0)).toBeGreaterThan(100)
-  expect(all.flatMap((r) => r.struck.map((s) => `${r.where} ride ${s.ride} at ${s.s.toFixed(1)}: ${s.what}`)).sort()).toEqual([...KNOWN].sort())
+  expect(all.flatMap((r) => r.struck.map((s) => `${r.where} ride ${s.ride} at ${s.s.toFixed(1)}: ${s.what}`))).toEqual([])
 }, 900_000)

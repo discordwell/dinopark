@@ -9,8 +9,8 @@ import { cachedField, lay, type Laid, type Outcome, type Refusal } from './actio
 import { cabinsFirst, cabinsMost, headM, lineById, passesOf, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
 import { H, KIND, TURNS, W, buildingById, cellOf, cheb, draftOf, endsOf, inParcel, isLane, isPath, isSolid, penEnds, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type LineBack, type LinePost, type Turn } from './park.ts'
 import { TUNNEL } from '../data/tunnel.ts'
-import { CABIN_CLEAR, crossedBy } from './coasterAct.ts'
-import { cabinsAt, floorsOf, passedOf, trackOver, wayDownOver } from './overhead.ts'
+import { CABIN_CLEAR, besideCorner, crossedBy } from './coasterAct.ts'
+import { OVER_GLASS, cabinsAt, floorsOf, glassUp, passedOf, trackOver, wayDownOver } from './overhead.ts'
 import { prune } from './ways.ts'
 import { COASTER_CLEAR } from '../data/coaster.ts'
 import { glassCells, lineMouth, lineTunnels, lineWays, mouthsIn, placeAt, tunnelsBy, wornNow, type Tunnel } from './tunnel.ts'
@@ -120,14 +120,15 @@ function ridesFault(park: FbPark, a: LinePost, b: LinePost, own: number): Refusa
   const others = (park.lines ?? []).filter((l) => l.id !== own), tracks = park.coasters?.length ? crossedBy(park, -1) : null
   if (!others.length && !tracks) return null
   for (const { cell: c, low, high } of passedOf(park, a, b, true)) {
+    const cell = c < 0 ? besideCorner(c) : c
     // Over the stations and towers of another line, and over its cabins or under them.
-    const line = park.kind[c] === KIND.building ? others.find((l) => l.id === park.owner[c]) : undefined, post = line?.posts.find((p) => p.what !== 'mouth' && postCells(p).includes(c))
+    const line =park.kind[c] === KIND.building ? others.find((l) => l.id === park.owner[c]) : undefined, post = line?.posts.find((p) => p.what !== 'mouth' && postCells(p).includes(c))
     if (post && low < standsOn(park, post) + CABIN_CLEAR.spare) return { code: 'low', cell: c, needM: Math.ceil(standsOn(park, post) + CABIN_CLEAR.spare + LINE.hangM), by: line!.id }
-    for (const o of cabinsAt(park, c, own)) if (low < o.high + CABINS_APART && high > o.low - CABINS_APART) return { code: 'low', cell: c, needM: Math.ceil(o.high + CABINS_APART + LINE.hangM), by: o.by }
+    for (const o of cabinsAt(park, c, own)) if (low < o.high + CABINS_APART && high > o.low - CABINS_APART) return { code: 'low', cell, needM: Math.ceil(o.high + CABINS_APART + LINE.hangM), by: o.by }
     // Over a train's riders, or under what its rails lie on; over the glass it is in, and the roof of its station.
     for (const o of tracks?.get(c) ?? []) {
       const over = o.roofM !== undefined ? o.roofM + CABIN_CLEAR.spare : o.glass ? o.high + CABIN_CLEAR.spare : o.high + CABIN_CLEAR.under
-      if (!o.cable && low < over && (o.glass || high > o.low - CABIN_CLEAR.over)) return { code: 'low', cell: c, needM: Math.ceil(over + LINE.hangM), ...(o.by === undefined ? {} : { by: o.by }) }
+      if (!o.cable && low < over && (o.glass || high > o.low - CABIN_CLEAR.over)) return { code: 'low', cell, needM: Math.ceil(over + LINE.hangM), ...(o.by === undefined ? {} : { by: o.by }) }
     }
   }
   return null
@@ -178,6 +179,9 @@ export function lineFault(park: FbPark, posts: readonly LinePost[], ring: boolea
     if ('code' in glass) return glass
     // The ground its glass stands on, under a track that passes there already.
     for (const c of glassOver(park, { posts, ring }, own)) { const under = was && lineWays(park, was).length && park.owner[c] === own ? null : trackOver(park, c, LINE_STANDS.station); if (under) return under }
+    // And the glass itself, as high as it climbs; what of it stands already was asked about then.
+    const had = new Map(was === null ? [] : glassUp(park, was).map((o) => [o.cell, o.high]))
+    for (const { cell, high } of glassUp(park, { posts, ring })) if ((had.get(cell) ?? 0) < high - 1e-6) { const under = trackOver(park, cell, high + OVER_GLASS); if (under) return under }
   }
   return waysTo(park, posts, ring, own)
 }

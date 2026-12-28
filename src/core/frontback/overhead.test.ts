@@ -6,7 +6,10 @@
 import { describe, expect, it } from 'vitest'
 import { createRng } from '../rng.ts'
 import { act, type Action } from './actions.ts'
+import { LINE } from '../data/gondola.ts'
+import { lineWays } from './tunnel.ts'
 import { runFor } from './coaster.ts'
+import { ropeAt, ropeOf } from './line.ts'
 import { crossedBy, crossesOf, overFault, stationCells, stood, trackFault } from './coasterAct.ts'
 import { nextPieces, wayHome, type Half } from './coasterWay.ts'
 import { cableFault, lineFault, linesClear, postCells, stationSpots } from './lineAct.ts'
@@ -72,6 +75,32 @@ describe('a cabin over a track', () => {
       const rails = Array.from({ length: 41 }, (_, i) => ({ x: 12.5, y: 7 + i / 10, h: floor - under, s: i / 10 }))
       least(under, overFault(park, crossesOf(rails as never), -1, crossedBy(park, -1), TRACK_SLACK)?.code === 'low')
     }
+  })
+  // 2026-12-28, by tools/play/struck: where a mouth stands within a large pen the glass goes on to the fence and climbs with its cable. A track there was told of the cabins alone, and its train went through the glass.
+  it('and none goes through glass that climbs', () => {
+    const large = done(done(flat(), { type: 'pen', species: 'stegosaurus', corner: cellOf(5, 6), turn: 'south', fence: 'electric' }), { type: 'pen', species: 'stegosaurus', corner: cellOf(16, 6), turn: 'south', fence: 'electric' })
+    const high = (p: FbPark) => (p.lines ?? []).flatMap((l) => lineWays(p, l)).flatMap((w) => w.way.filter((q) => q.h > 4.8)), park = refusedAllTheSame(large, 60, 3).laid.find((p) => high(p).length > 0)!
+    for (const q of high(park)) for (const [dx, dy] of [[1, 0], [0, 1], [0.7, 0.7], [0.7, -0.7]] as const) {
+      const at = (over: number) => overFault(park, crossesOf(Array.from({ length: 21 }, (_, i) => ({ x: q.x + (dx * (i - 10)) / 20, y: q.y + (dy * (i - 10)) / 20, h: q.h + over, s: i / 20 })) as never), -1, crossedBy(park, -1), TRACK_SLACK)
+      // Over the cabins by enough, and a man's height under the crown of the glass.
+      expect(at(6.4), `floor at ${q.h.toFixed(1)}`).toMatchObject({ code: 'low', by: park.lines![0]!.id })
+    }
+    expect(high(park).length).toBeGreaterThan(2)
+  }, 60_000)
+  // Rails that lie over the corner between four squares are known by that corner alone.
+  it('and over a corner between squares, whichever way the rails cross it', () => {
+    const [from, to] = [mast(9, 9, true), mast(15, 12)], park: FbPark = { ...flat(), lines: [{ id: 900, posts: [from, to], ring: false, cabins: 1, cabin: 'closed' } as never] }, rope = ropeOf(park, { posts: [from, to], ring: false })
+    let asked = 0
+    for (let x = 10; x < 15; x++) for (let y = 10; y < 13; y++) {
+      const near = Array.from({ length: 200 }, (_, i) => ropeAt(rope, (rope.long * i) / 199)).reduce((p, q) => (Math.hypot(q.x - x, q.y - y) < Math.hypot(p.x - x, p.y - y) ? q : p)), floor = near.h - LINE.hangM
+      if (Math.hypot(near.x - x, near.y - y) > 0.25) continue
+      for (const hand of [1, -1]) for (const h of [floor - 3, floor, floor + 3]) {
+        const rails = crossesOf(Array.from({ length: 5 }, (_, i) => ({ x: x + (i - 2) / 20, y: y + (hand * (i - 2)) / 20, h, s: i / 10 })) as never).filter((o) => o.cell < 0)
+        asked++
+        expect(overFault(park, rails, -1, crossedBy(park, -1), TRACK_SLACK)?.code, `corner ${x},${y}, rails at ${h.toFixed(1)}, floor at ${floor.toFixed(1)}`).toBe('low')
+      }
+    }
+    expect(asked).toBeGreaterThan(5)
   })
   it('and where the cable is', () => {
     let let_ = 0, refused = 0
