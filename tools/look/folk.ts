@@ -46,6 +46,8 @@ await driveBuild(3000, async (page, url) => {
     await page.goto('about:blank')
     await page.goto(url(`index.html?${isle ? 'areas=1' : 'day=run&played=careful&escape=none'}&seed=${seed}&days=${days}&headless=1${look}`))
     await page.waitForFunction((i) => (i ? window.__areas : window.__run) !== undefined, isle)
+    // A quiet island: the scripted player's animals get out every few minutes, and everybody runs from them.
+    if (isle) await page.evaluate(() => { const r = window.__areas!.run() as unknown as { tick: number; isle: { outs: number } }; r.isle = { ...r.isle, outs: Math.max(1, r.isle.outs), lastOver: r.tick + 200_000 } as never })
     await step(0.6)
     // Into the hours the gate is open.
     await page.evaluate((i) => (i ? window.__areas! : window.__run!).skip(200), isle)
