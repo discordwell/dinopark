@@ -41,7 +41,7 @@ beforeAll(() => {
   isle = isleWith((i) => {
     if (canWalk(i) < 3) return false
     landing = landed(i)
-    return landing.level.prowl!.open!.length > 3 && twoAlone(landing) !== undefined && alone(landing).some(({ a }) => a.kind === 'velociraptor')
+    return (landing.level.prowl!.open?.length ?? 0) > 3 && twoAlone(landing) !== undefined && alone(landing).some(({ a }) => a.kind === 'velociraptor')
   }, 14, 10)
 }, 300_000)
 /** Those of the free ones that walk with nobody, each with its mind; and two of them of one kind. */
