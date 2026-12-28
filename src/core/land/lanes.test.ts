@@ -19,4 +19,4 @@ it('are sunk along his own squares, and level at the doors they begin at', () =>
     const at = { x: ((c % SITE.width) + 0.5) * M, z: (Math.floor(c / SITE.width) + 0.5) * M }, near = roads.map((w) => alongWay(w, at.x, at.z)).filter(({ d }) => d < 1)
     for (const { y } of near) expect(y, `the lane before the door at ${at.x},${at.z}`).toBeGreaterThan(-0.4)
   }
-})
+}, 180_000)

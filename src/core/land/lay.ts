@@ -11,12 +11,10 @@ import type { LandCharacter, LandLevel, LandRun, LandWay, LandZone, LandStand } 
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState } from '../../contract/park.ts'
 import { LAND } from '../data/land.ts'
-import { cos, sin } from '../geom/exactMath.ts'
 import { createColliderSet, type ColliderSet } from '../geom/colliders.ts'
-import { gapTo, shapeBounds, signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
+import { gapTo, shapeBounds, type Collider, type Shape } from '../geom/shapes.ts'
 import { partsOfGrowth } from '../frontback/growth.ts'
 import { onTheTownsRoad } from '../breach/gateWay.ts'
-import { openingGround } from '../breach/outPlace.ts'
 import { townGround } from '../breach/townWall.ts'
 import { standBodies, thingPieces } from './bodies.ts'
 import { standLies } from './rests.ts'
@@ -71,25 +69,15 @@ function unbrokenOf(level: BreachLevel, park: ParkState): Unbroken {
   return of
 }
 
-/** The nearest place of a way's middle. */
-function onWay(w: LandWay, p: Vec2): Vec2 {
-  let best = { d: Infinity, at: p }
-  for (let i = 0; i + 1 < w.at.length; i++) {
-    const [ax, az] = w.at[i]!, [bx, bz] = w.at[i + 1]!, l = (bx - ax) * (bx - ax) + (bz - az) * (bz - az), t = l === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - ax) * (bx - ax) + (p.z - az) * (bz - az)) / l)), at = { x: ax + (bx - ax) * t, z: az + (bz - az) * t }
-    if (distance(at, p) < best.d) best = { d: distance(at, p), at }
-  }
-  return best.at
-}
-
 /** No heap of earth lies where a footbridge goes over: under one he had to creep, and stuck (playtest far-5, 4342 to 4345). The night across the island alone; a park's own ground stays. */
 export const openUnder = (land: LandLevel): LandLevel => {
-  const decks = land.crossings.filter((c) => c.kind === 'deck')
+  const decks = land.crossings
   const mounds = land.mounds.filter((m) => decks.every((c) => gapTo({ kind: 'wall', a: c.a, b: c.b, thickness: 2 * c.half }, m.at.x, m.at.z) > m.radius * 0.8))
   return mounds.length === land.mounds.length ? land : { ...land, mounds }
 }
 
 export function landOf(level: BreachLevel, park: ParkState, raised: readonly SitePen['id'][] = []): LandLevel | null {
-  const { site: whole, stays, solids, streams, ground } = unbrokenOf(level, park)
+  const { site: whole, solids, streams, ground } = unbrokenOf(level, park)
   let site = standingLevel(whole, raised)
   if (site.pens.length === 0) return null
   // What is dug, and the guests' and the keepers' lines over it. A pen that cannot be left by its keepers' gate stands level with the ground
@@ -124,7 +112,7 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
   const lines = rolled(site, cuts, streams, crossings, [...walks.ways, ...tracks.ways], tiles)
   const lain: LandWay[] = [...lines, ...cuts.ways, ...streams]
   const makes = charactersOf(site)
-  const zones: LandZone[] = site.zones.map((z, i) => ({ character: makes[i]!, box: z.box, pens: z.pens.map((p) => p.id), yard: z.mast, ways: [] }))
+  const zones: LandZone[] = site.zones.map((z, i) => ({ character: makes[i]!, box: z.box, pens: z.pens.map((p) => p.id), yard: z.mast }))
   const furniture = furnish(site, cuts, [...lines, ...streams, ...cuts.ways], crossings, solids)
   const { min, max } = site.bounds
   // What a heart digs in its own ground (`HousesLevel.pits`), beside the rule's own cuts.
@@ -136,7 +124,7 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
     ramps: [...cuts.ramps, ...own.flatMap((p, i) => (p.slopes ?? []).map((q, k) => ({ id: `heart:${i}:${k}`, pit: `heart:${i}`, head: [q.head.x, q.head.z, 0] as const, foot: [q.foot.x, q.foot.z, p.y] as const, half: q.half, ...(q.fallen === undefined ? {} : { fallen: q.fallen }) })))],
     stands: furniture.beds, stakes: besideTheTrail(lines, cuts), runs: [], things: furniture.things, lamps: furniture.lamps, zones, haha: cuts.haha,
     stops: [
-      ...crossings.filter((c) => c.kind === 'deck').map((c) => ({ at: { x: (c.a.x + c.b.x) / 2, z: (c.a.z + c.b.z) / 2 }, why: 'bridge' as const })),
+      ...crossings.map((c) => ({ at: { x: (c.a.x + c.b.x) / 2, z: (c.a.z + c.b.z) / 2 }, why: 'bridge' as const })),
       ...cuts.heads.map((at) => ({ at, why: 'ramp' as const })),
       ...streams.flatMap((s) => s.at.filter((_, i) => i % 6 === 3).map(([x, z]) => ({ at: { x, z }, why: 'water' as const }))),
     ],
@@ -234,21 +222,6 @@ export const depthOf = (land: Pick<LandLevel, 'pits'>, pen: PenId): number => -(
 
 // ---------------------------------------------------------------- what stops a body or an eye
 
-/** The feed chutes that go through a pen's fence, from the yard that lies against it (one off a keepers' road goes under the ground, a crossing of its own). */
-const throughFence = (land: LandLevel): LandRun[] => land.runs.filter((r) => r.kind === 'chute' && !land.crossings.some((c) => c.id === r.id))
-
-/** The chute through a length of a pen's fence, if there is one, and how far along it its middle is, metres. */
-function chuteIn(land: LandLevel, c: Collider): { readonly run: LandRun; readonly along: number } | null {
-  if (!c.id.startsWith('fence:') || c.shape.kind !== 'wall') return null
-  const { a, b } = c.shape
-  for (const run of throughFence(land)) {
-    if (!c.id.startsWith(`fence:${run.id.split(':')[1]}:`)) continue
-    const mid = scale(add(run.a, run.b), 0.5)
-    if (signedDistance(c.shape, mid).distance < 0) return { run, along: distance(a, mid) < distance(a, b) ? distance(a, mid) : distance(a, b) }
-  }
-  return null
-}
-
 /** Whether something of the flat night still stands on the land: not the river, nor what the land lays again, nor a fence on a side guests look in from. */
 export function flatKept(_level: BreachLevel, land: LandLevel, c: Collider): boolean {
   if (GONE_ON_LAND.test(c.id)) return false
@@ -258,8 +231,6 @@ export function flatKept(_level: BreachLevel, land: LandLevel, c: Collider): boo
   if (kind === 'groundFence') return !land.pits.some((p) => p.pen === undefined && outOfBox(p.box, 0, middle.x, middle.z) < 1)
   if (kind !== 'fence' && kind !== 'gate') return true
   if (c.id.endsWith(':keeper')) return true
-  // Laid again in two lengths, the chute between them.
-  if (chuteIn(land, c) !== null) return false
   const pit = land.pits.find((p) => p.pen !== undefined && (p.pen as number) === Number(pen))
   const open = land.haha.find((h) => (h.pen as number) === Number(pen))?.sides
   return pit === undefined || open === undefined || !open.includes(sideOf(pit, middle))
@@ -276,12 +247,6 @@ function lengthsOf(s: Shape, rise: (x: number, z: number) => number): readonly S
   return Array.from({ length: n }, (_, k) => ({ ...s, a: at(k), b: at(k + 1) }))
 }
 
-/** How high its leaves reach at a place along a clipped hedge: it is drawn in lengths of some three metres, each level and at the foot of the lowest ground under it (game/scene/land.ts). */
-export function hedgeTop(r: Pick<LandRun, 'a' | 'b' | 'top'>, foot: (p: Vec2) => number): (p: Vec2) => number {
-  const long = distance(r.a, r.b), n = Math.max(1, Math.round(long / 3.2)), along = { x: (r.b.x - r.a.x) / long, z: (r.b.z - r.a.z) / long }, at = (metres: number): Vec2 => add(r.a, scale(along, metres))
-  const tops = Array.from({ length: n }, (_, i) => Math.min(...[0.05, 0.5, 0.95].map((k) => foot(at(((i + k) * long) / n)))) + r.top + 0.2)
-  return (p) => tops[Math.max(0, Math.min(n - 1, Math.floor((((p.x - r.a.x) * along.x + (p.z - r.a.z) * along.z) * n) / long)))]!
-}
 /** How far the ledges of the rock a road's land ends at stand out from its half, and how far it is drawn past either end, metres. */
 const CRAG = { /** At 0.3 nobody stood in it any more, and one was held a step off it at 450 places in six roads where it had been 110. */ out: 0.17, past: 0.35 } as const
 /** Everything the land stands, as bodies: each hides what is behind it from its foot up to its top (`band`, world metres). */
@@ -311,36 +276,10 @@ export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
   for (const t of land.things) thingPieces(t.asset, t.at, t.facing).forEach((p, i) => out.push(body(i === 0 ? t.id : `${t.id}#${i}`, p.shape, t.at, LAND.things[t.asset]?.top ?? 0, { top: foot(t.at) + assetSpec(t.asset).size[1] })))
   for (const r of land.runs) {
     const mid = scale(add(r.a, r.b), 0.5)
-    // Its body ends where its leaves do: a wall's own round ends would stand half a metre past them.
-    if (r.kind === 'hedge') {
-      const inward = scale({ x: r.b.x - r.a.x, z: r.b.z - r.a.z }, Math.min(0.49, (r.half - 0.1) / distance(r.a, r.b)))
-      // 506 (playtest far-10, 2026-12-27: "stepped right through two clipped hedges as high as my chest; others stop me, I cannot tell which"): on a slope one is in lengths, each as high over its own ground, as it is drawn. In one length, as high as at
-      // its middle, its upper end stood no higher over the ground there than a step. And no higher than its leaves (`hedgeTop`): where a bank rises at its end they sink into it, and the body stood up out of it with nothing to be seen.
-      const tops = hedgeTop(r, foot)
-      lengthsOf({ kind: 'wall', a: add(r.a, inward), b: add(r.b, scale(inward, -1)), thickness: r.half * 2 }, (x, z) => foot({ x, z })).forEach((s, i) => {
-        const at = middleOf(s)
-        out.push(body(i === 0 ? r.id : `${r.id}#${i}`, s, at, Math.max(0.05, Math.min(r.top, tops(at) - foot(at)))))
-      })
-    }
     // R386: where a road's land ends.
     // 494: its ledges stand out from it and it is drawn past its ends (assets/looks/brochure/wild/a-edge.ts): of a thousand places on two roads where one stood inside what is drawn 640 were in it.
     if (r.kind === 'crag') out.push(body(r.id, { kind: 'wall', a: add(r.a, scale(sub(r.a, r.b), CRAG.past / distance(r.a, r.b))), b: add(r.b, scale(sub(r.b, r.a), CRAG.past / distance(r.a, r.b))), thickness: (r.half + CRAG.out) * 2 }, mid, r.top, { band: { from: -9, to: foot(mid) + r.top } }))
     if (r.kind === 'wire' || r.kind === 'deep') out.push(body(r.id, { kind: 'wall', a: r.a, b: r.b, thickness: r.half * 2 }, mid, 0, { blocksSight: false }))
-    if (r.kind === 'rail') out.push(post(`${r.id}:a`, r.a, 0.18), post(`${r.id}:b`, r.b, 0.18))
-    if (r.kind === 'slip') out.push(body(r.id, { kind: 'wall', a: r.a, b: r.b, thickness: 0.2 }, mid, r.top, { blocksSight: false, lets: 'person' }))
-  }
-  for (const c of level.geometry.colliders) {
-    const cut = chuteIn(land, c)
-    if (cut === null || c.shape.kind !== 'wall') continue
-    const { a, b, thickness } = c.shape
-    const u = scale({ x: b.x - a.x, z: b.z - a.z }, 1 / distance(a, b))
-    const half = distance(cut.run.a, cut.run.b) / 2
-    const [near, far] = [add(a, scale(u, cut.along - half)), add(a, scale(u, cut.along + half))]
-    out.push({ ...c, id: `${c.id}:chute:a`, shape: { kind: 'wall', a, b: near, thickness } }, { ...c, id: `${c.id}:chute:b`, shape: { kind: 'wall', a: far, b, thickness } })
-    // Its flap and the hopper over it: crept under and not walked through, and seen past by nobody.
-    const n = { x: -u.z, z: u.x }
-    const y = Math.max(...[-1.2, 0, 1.2].map((d) => foot(add(scale(add(near, far), 0.5), scale(n, d)))))
-    out.push(body(cut.run.id, { kind: 'wall', a: near, b: far, thickness: 0.4 }, near, cut.run.top, { band: { from: y + LAND.chuteMetres, to: y + 2.6 } }))
   }
   land.lamps.forEach((l, i) => out.push(post(`lamp:${i}`, l.at, LAND.post)))
   // Knee-high and as thick as an arm: an animal goes by it, and he gets over it.

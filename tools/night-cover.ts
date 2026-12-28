@@ -2,20 +2,16 @@
  * How much of a night's ground hides you (docs/design/10-release-quality.md section 6, "The world"), and whether it lets you
  * go where the night sends you and out again:
  *
- *   node tools/night-cover.ts [--parks compact,sprawling,exposed,landing,stables,safari] [--built 40] [--no-heart] [--ways] [--json out.json]
+ *   node tools/night-cover.ts [--parks compact,sprawling,exposed,landing,stables,safari] [--built 40] [--no-heart] [--json out.json]
  *
  * on the one night (`&way=map&night=one`). `--no-heart`: the land alone, no houses laid by hand on it.
  * An area's heart is read by itself too: its ground, and its floors over that.
  *
  * From standing places every STEP metres of the ground a person can reach from the guard's post, a hunter is put RANGE
  * metres off in DIRECTIONS directions wherever a hunter can stand, and the rules' own sight says whether it is hidden from
- * you, on your feet and crouched. Along each way the land lays across a zone (LandZone.ways; `--ways` prints each), the
- * longest stretch on which a crouching player has nowhere within REACH metres to be out of the sight of a hunter 18 m off
- * that sees him on his feet: the stretch without cover. And from src/core/testing/landReach.ts: every goal reached, and no
- * place one gets into and not out of.
+ * you, on your feet and crouched. And from src/core/testing/landReach.ts: every goal reached, and no place one gets into and not out of.
  *
- * Marks (10 section 6): from 4 of 5 standing places a hunter 30 m off is hidden in half the directions or more; no crossing
- * over 12 m without cover on the way chosen.
+ * Marks (10 section 6): from 4 of 5 standing places a hunter 30 m off is hidden in half the directions or more.
  */
 import { writeFileSync } from 'node:fs'
 import type { BreachAct } from '../src/contract/game.ts'
@@ -25,12 +21,12 @@ import { withOneNight } from '../src/core/breach/oneNight.ts'
 import { PROWLERS } from '../src/core/data/prowl.ts'
 import type { Spot, Vec2 } from '../src/core/geom/vec2.ts'
 import { clear, eyeOver } from '../src/core/ground/sight.ts'
-import { floorAt, groundAt, worldOf } from '../src/core/ground/world.ts'
+import { groundAt, worldOf } from '../src/core/ground/world.ts'
 import { openNear } from '../src/core/ground/ways.ts'
 import { nightOf } from '../src/core/frontback/night.ts'
 import { zoneAt } from '../src/core/land/place/dress.ts'
 import { atTheDoor } from '../src/core/testing/cut.ts'
-import { reachOf, unreached, type Reach } from '../src/core/testing/landReach.ts'
+import { reachOf, unreached } from '../src/core/testing/landReach.ts'
 import { REFERENCE_PARK_NAMES, referencePark } from '../src/core/testing/referenceParks.ts'
 import { wayParks } from '../src/core/testing/wayParks.ts'
 import { nightAtTheDoor } from './play/night.ts'
@@ -41,7 +37,6 @@ const opt = (name: string): string | undefined => (args.includes(name) ? args[ar
 
 const STEP = 4
 const RANGE = 30
-const REACH = 3
 const DIRECTIONS = 16
 
 type Stance = 'walk' | 'crouch'
@@ -54,7 +49,7 @@ interface Read {
   readonly name: string
   readonly up: number
   readonly down: number
-  readonly zones: readonly { readonly character: string; readonly up: number; readonly ways: readonly { readonly kind: string; readonly metres: number; readonly bare: number; readonly at: Vec2 }[] }[]
+  readonly zones: readonly { readonly character: string; readonly up: number }[]
   readonly unreached: readonly string[]
   readonly held: number
   readonly heart: { readonly ground: readonly [number, number]; readonly floors: readonly [number, number] } | null
@@ -93,41 +88,9 @@ function read(name: string, level: BreachLevel): Read {
   const heart = level.houses === undefined ? null : { ground: share(places.filter((x) => inArea(level, x.p))), floors: share(floors) }
   const zones = (level.land?.zones ?? []).map((zone, i) => {
     const mine = places.filter((x) => x.p.x > zone.box.min.x - 20 && x.p.x < zone.box.max.x + 20 && x.p.z > zone.box.min.z - 20 && x.p.z < zone.box.max.z + 20 && zoneAt(level.land!.zones, x.p) === i)
-    return { character: zone.character, up: half(mine.map((x) => x.up)), ways: zone.ways.map((w) => ({ kind: w.kind, ...bareOf(level, reach, sees, stands, w.at) })) }
+    return { character: zone.character, up: half(mine.map((x) => x.up)) }
   })
   return { name, up: half(places.map((x) => x.up)), down: half(places.map((x) => x.down)), zones, unreached: unreached(level, reach), held: reach.held.length / 4, heart, places }
-}
-
-/** A way's length and its longest stretch without cover, and where that ends. */
-function bareOf(level: BreachLevel, reach: Reach, sees: (h: Spot, p: Spot, s: Stance) => boolean, stands: (p: Vec2) => Spot | null, at: readonly Vec2[]): { metres: number; bare: number; at: Vec2 } {
-  const w = worldOf(level)
-  const points: Spot[] = []
-  let y = groundAt(level, at[0]!)
-  for (let i = 0; i + 1 < at.length; i++) {
-    const [a, b] = [at[i]!, at[i + 1]!]
-    const n = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.z - a.z)))
-    for (let k = 0; k < n; k++) {
-      const p = { x: a.x + ((b.x - a.x) * k) / n, z: a.z + ((b.z - a.z) * k) / n }
-      y = floorAt(w, p, y)
-      points.push({ ...p, y })
-    }
-  }
-  let [metres, run, bare, where] = [0, 0, 0, points[0]!]
-  for (let i = 1; i < points.length; i++) {
-    const p = points[i]!
-    const d = Math.hypot(p.x - points[i - 1]!.x, p.z - points[i - 1]!.z)
-    metres += d
-    const eyes = Array.from({ length: 8 }, (_, k) => stands({ x: p.x + 18 * Math.sin((k * Math.PI) / 4), z: p.z + 18 * Math.cos((k * Math.PI) / 4) })).filter((h) => h !== null && sees(h, p, 'walk')) as Spot[]
-    const near = [p]
-    for (let k = 0; k < 8; k++) for (const r of [REACH / 2, REACH]) {
-      const q = reach.at({ x: p.x + r * Math.sin((k * Math.PI) / 4), z: p.z + r * Math.cos((k * Math.PI) / 4) })
-      if (q !== null && Math.abs(q.y - p.y) < 3) near.push(q)
-    }
-    const covered = eyes.every((h) => near.some((q) => !sees(h, q, 'crouch')))
-    run = covered ? 0 : run + d
-    if (run > bare) [bare, where] = [run, p]
-  }
-  return { metres, bare, at: where }
 }
 
 const built = Number(opt('--built') ?? 0)
@@ -144,19 +107,11 @@ console.log(`places every ${STEP} m; a hunter ${RANGE} m off in ${DIRECTIONS} di
 for (const n of nights) {
   const r = read(n.name, n.act().level)
   all.push(r)
-  const worst = r.zones.flatMap((z, i) => z.ways.map((w) => ({ ...w, zone: i }))).sort((a, b) => b.bare - a.bare)[0]
-  console.log(`${r.name}: ${pct(r.up)} (${pct(r.down)});${r.heart === null ? '' : ` its heart ${pct(r.heart.ground[0])} (${pct(r.heart.ground[1])}) on the ground, ${pct(r.heart.floors[0])} (${pct(r.heart.floors[1])}) on its floors;`} zones ${r.zones.map((z) => `${z.character} ${pct(z.up)}`).join(', ')}; longest bare stretch ${worst === undefined ? 'none' : `${worst.bare.toFixed(0)} m, ${worst.kind} in zone ${worst.zone} at ${Math.round(worst.at.x)},${Math.round(worst.at.z)}`}; not reached: ${r.unreached.join(', ') || 'none'}; no way back from ${r.held.toFixed(0)} m²`)
-  if (args.includes('--ways')) r.zones.forEach((z, i) => z.ways.forEach((w) => console.log(`    zone ${i} ${z.character}, ${w.kind}: ${Math.round(w.metres)} m, longest bare ${w.bare.toFixed(0)} m at ${Math.round(w.at.x)},${Math.round(w.at.z)}`)))
+  console.log(`${r.name}: ${pct(r.up)} (${pct(r.down)});${r.heart === null ? '' : ` its heart ${pct(r.heart.ground[0])} (${pct(r.heart.ground[1])}) on the ground, ${pct(r.heart.floors[0])} (${pct(r.heart.floors[1])}) on its floors;`} zones ${r.zones.map((z) => `${z.character} ${pct(z.up)}`).join(', ')}; not reached: ${r.unreached.join(', ') || 'none'}; no way back from ${r.held.toFixed(0)} m²`)
 }
 if (all.length > 1) {
-  const ways = all.flatMap((r) => r.zones.flatMap((z) => z.ways))
-  const kinds = [...new Set(ways.map((w) => w.kind))]
   console.log(`${all.length} nights: ${all.filter((r) => r.up >= 0.8).length} at the mark on your feet, ${all.filter((r) => r.down >= 0.8).length} crouched; mean ${pct(mean(all.map((r) => r.up)))} (${pct(mean(all.map((r) => r.down)))})`)
-  for (const k of kinds) {
-    const of = ways.filter((w) => w.kind === k)
-    console.log(`  ${k}: ${of.length} ways, ${of.filter((w) => w.bare <= 12).length} with no bare stretch over 12 m, the longest ${Math.max(...of.map((w) => w.bare)).toFixed(0)} m`)
-  }
-  console.log(`  ${all.filter((r) => r.unreached.length > 0).length} nights with a place not reached, ${all.filter((r) => r.held >= 1).length} with a square metre or more there is no way back from; zones with three ways ${all.flatMap((r) => r.zones).filter((z) => z.ways.length >= 3).length} of ${all.flatMap((r) => r.zones).length}`)
+  console.log(`  ${all.filter((r) => r.unreached.length > 0).length} nights with a place not reached, ${all.filter((r) => r.held >= 1).length} with a square metre or more there is no way back from`)
 }
 const file = opt('--json')
 if (file !== undefined) writeFileSync(file, JSON.stringify(all))

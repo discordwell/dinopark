@@ -169,7 +169,6 @@ function ofStand(s: LandStand): Piece[] {
       return [...block(1.19, 0.84).map((p) => ({ ...p, from: -0.5, to: top })), { shape: line(-0.78, -0.42, 0.78, -0.42, 0.41), from: top - 0.1, to: s.top }, { shape: round(-0.6, 0.42, 0.46), from: top - 0.1, to: s.top }]
     }
     case 'skip': return block(half + r, 1.06 * r)
-    case 'shed': return hut(-0.86 * r - 0.04, 0.86 * r + 0.04, -0.72 * r - 0.04, 0.72 * r + 0.1, 0.4)
     // 340, 391 (playtest far-8, three times: "half through the spikes of a log"): its roots and boughs stand as high as his face, and out to its bark; it holds him an arm's breadth off that.
     case 'log': return block(half + 0.12, r + 0.14)
     case 'bed': return block(2.42, r)

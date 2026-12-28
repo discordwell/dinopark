@@ -17,7 +17,7 @@ import { gapTo, shapeBounds, signedDistance, type Collider } from '../geom/shape
 import { distance, type Bounds, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { crossingAt, isThick, onCrossing, surfaceAt, surfaceOver, type Ground } from '../land/ground.ts'
 import { heightOn } from '../../level/built.ts'
-import { floorAt, goesPast, inTheWay, isBore, isEdge, landed, roofAt, stopsAt, worldOf, type World } from './world.ts'
+import { floorAt, goesPast, inTheWay, isEdge, landed, roofAt, stopsAt, worldOf, type World } from './world.ts'
 import { moveCircle } from '../geom/move.ts'
 
 export type Fit = keyof typeof HEIGHTS.fits
@@ -96,7 +96,7 @@ function build(level: BreachLevel, w: World): Net {
   }
   // ---- heights: the ground's own, then what lies over or under it
   const { height: ground, cut } = w.land === null ? { height: new Float32Array(cells), cut: new Uint8Array(cells) } : overLand(w.land, min, cols, rows)
-  const extra: { y: number; k: number; pipe: LandCrossing | null }[] = []
+  const extra: { y: number; k: number }[] = []
   const aloft = new Set<number>()
   for (const s of w.surfaces) each(s.box, 0, (k) => {
     const p = at(k)
@@ -104,7 +104,7 @@ function build(level: BreachLevel, w: World): Net {
     const y = heightOn(s, p)
     if (y === -Infinity) return
     if (s.strip !== undefined) aloft.add(cells + extra.length)
-    extra.push({ y, k, pipe: null })
+    extra.push({ y, k })
   })
   /** Cells whose middle some crossing goes over or under. */
   const crossing = new Uint8Array(cells)
@@ -113,7 +113,7 @@ function build(level: BreachLevel, w: World): Net {
     const p = at(k)
     if (onCrossing(c, p.x, p.z) === null) return
     crossing[k] = 1
-    extra.push({ y: c.kind === 'deck' ? c.upper : c.lower, k, pipe: c.kind === 'pipe' ? c : null })
+    extra.push({ y: c.upper, k })
   })
   const nodes = cells + extra.length
   const y = new Float32Array(nodes)
@@ -138,14 +138,14 @@ function build(level: BreachLevel, w: World): Net {
     if (w.land === null || crossing[k] === 0) return null
     let id = onOne.get(n)
     if (id === undefined) {
-      const c = crossingAt(w.land, at(k), y[n]!)?.crossing
-      onOne.set(n, (id = c === undefined ? '' : `${c.kind}:${c.id}:`))
+      const c = crossingAt(w.land, at(k), y[n]!)
+      onOne.set(n, (id = c === null ? '' : `deck:${c.id}:`))
     }
     return id === '' ? null : id
   }
   for (const c of w.set.colliders) {
     if (!c.blocksMove) continue
-    const edge = isEdge(c), bore = isBore(c), { shape } = c
+    const edge = isEdge(c), { shape } = c
     // Whom it stops at all: an edge people, a bent rail not a hunter.
     let whom = 0
     for (const f of FITS) if (edge ? f === 'person' : !goesPast(c, f !== 'person')) whom |= BIT[f]
@@ -172,8 +172,8 @@ function build(level: BreachLevel, w: World): Net {
       for (let n = k; n !== -1; n = next[n]!) {
         if ((open[n]! & whom) === 0) continue
         const mine = own(n, k)
-        if (bore ? mine === null || !c.id.startsWith(mine) : mine !== null && (edge || mine.startsWith('pipe:'))) continue
-        for (const f of FITS) if ((open[n]! & whom & BIT[f]) !== 0 && gap < HEIGHTS.fits[f].radius && (bore || inTheWay(c, y[n]!, HEIGHTS.fits[f].tall))) open[n]! &= ~BIT[f]
+        if (mine !== null && edge) continue
+        for (const f of FITS) if ((open[n]! & whom & BIT[f]) !== 0 && gap < HEIGHTS.fits[f].radius && inTheWay(c, y[n]!, HEIGHTS.fits[f].tall)) open[n]! &= ~BIT[f]
       }
     }
   }
@@ -335,7 +335,7 @@ export function nodeNear(net: Net, fit: Fit, at: Spot, reach = 2, off = NEAR_FLO
 function openAlong(net: Net, g: Gait, a: Vec2, b: Vec2, y: number, radius: number): boolean {
   const steps = Math.max(1, Math.ceil(distance(a, b) / (S / 2)))
   const { tall } = HEIGHTS.fits[g.fit]
-  const stands = (c: Collider): boolean => !isEdge(c) && !isBore(c) && !goesPast(c, g.bounds) && inTheWay(c, y, tall)
+  const stands = (c: Collider): boolean => !isEdge(c) && !goesPast(c, g.bounds) && inTheWay(c, y, tall)
   for (let i = 1; i <= steps; i++) {
     const p = { x: a.x + ((b.x - a.x) * i) / steps, z: a.z + ((b.z - a.z) * i) / steps }
     if (collidersIn(net.world.set, { min: { x: p.x - radius, z: p.z - radius }, max: { x: p.x + radius, z: p.z + radius } }, stands).some((c) => signedDistance(c.shape, p).distance < radius)) return false
@@ -611,7 +611,7 @@ export function walksStraight(net: Net, g: Gait, from: Spot, to: Spot): boolean 
   const [il, jl] = [Math.floor(x0 + dx), Math.floor(z0 + dz)]
   if (Math.min(i, j, il, jl) < 0 || Math.max(i, il) >= net.cols || Math.max(j, jl) >= net.rows) return false
   let node = ownNode(net, g, from)
-  if (node !== -1 && (!isOn(net, node, from) || inMouth(net, node, from))) return false
+  if (node !== -1 && !isOn(net, node, from)) return false
   const [si, sj] = [dx > 0 ? 1 : -1, dz > 0 ? 1 : -1]
   const s = stepsOf(net, g), [east, south] = [dx > 0 ? 0 : 1, dz > 0 ? 2 : 3]
   // How far along the line, 0 to 1, it next goes into another column, and another row; and what a whole cell is of it.
@@ -777,16 +777,7 @@ export interface Way {
 /** Whether a body in a node's cell stands on its floor, and is not still on or beside the end of a bridge it leaps from. */
 function isOn(net: Net, n: number, at: Spot): boolean {
   const { land } = net.world
-  return Math.abs(net.y[n]! - at.y) <= HEIGHTS.step || land === null || [[0, 0], [S, 0], [-S, 0], [0, S], [0, -S]].every(([x, z]) => crossingAt(land, { x: at.x + x!, z: at.z + z! }, at.y)?.over !== true)
-}
-
-/**
- * Whether a body still stands between a culvert's walls where its cell's middle is out of it already: they stop it, and nothing of
- * the net does (the landing, seed 7: a scripted player leaned on the end of a drain's wall for the rest of its night).
- */
-function inMouth(net: Net, n: number, at: Spot): boolean {
-  const { land } = net.world
-  return land !== null && crossingAt(land, at, at.y)?.over === false && crossingAt(land, nodeCentre(net, n), net.y[n]!)?.over !== false
+  return Math.abs(net.y[n]! - at.y) <= HEIGHTS.step || land === null || [[0, 0], [S, 0], [-S, 0], [0, S], [0, -S]].every(([x, z]) => crossingAt(land, { x: at.x + x!, z: at.z + z! }, at.y) === null)
 }
 
 /** Down a way that was found, the farthest node from `k` on that a body at `here` walks straight to. Kept to the ways, a leg is no longer than it takes to stay on them; `ok`: and as the way's price has it. */

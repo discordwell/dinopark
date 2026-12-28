@@ -10,7 +10,7 @@ import { lampGives } from '../breach/felt.ts'
 import { shakenTrees } from './feltView.ts'
 import { TOWN_WALL, wallFoot } from '../breach/townWall.ts'
 import type { BreachState } from '../../contract/breach.ts'
-import type { LandLevel, LandWay } from '../../contract/land.ts'
+import type { LandLevel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, FirstPersonView, LampView, RailCap, SceneryView, Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
@@ -26,7 +26,7 @@ import { cornerPlant } from './cornerView.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { groundAt } from '../ground/world.ts'
-import { alongWay, boxesOf, goesUp, groundOf, noise, offBox, pavedAt, sampleAt, sideOf, surfaceAt, surfaceKind, upLampOf, type Ground } from '../land/ground.ts'
+import { goesUp, groundOf, pavedAt, sideOf, surfaceAt, upLampOf, type Ground } from '../land/ground.ts'
 import { treesOf } from '../land/forms.ts'
 import { footOf, rested } from '../land/rests.ts'
 import { ownRoofs } from './ownView.ts'
@@ -149,14 +149,8 @@ function edgesOf(land: LandLevel, g: Ground, corners: SceneryView['corners'], m:
   })
 }
 
-/** The ways across a land's zones, as lines. */
-const acrossOf = new WeakMap<LandLevel, readonly Pick<LandWay, 'at'>[]>()
-/** Whether a plant of a pen's own would grow out of something the land put there: a ramp, a rock, a hatch; or stand in the way one goes across. */
+/** Whether a plant of a pen's own would grow out of something the land put there: a ramp, a rock, a hatch. */
 function crowded(land: LandLevel, p: { readonly x: number; readonly z: number }): boolean {
-  let across = acrossOf.get(land)
-  if (across === undefined) acrossOf.set(land, (across = land.zones.flatMap((z) => z.ways.flatMap((w) => (w.at.length > 1 ? [{ at: w.at.map((q) => [q.x, q.z, 0] as const) }] : [])))))
-  const boxes = boxesOf(across)
-  if (across.some((w, i) => !offBox(boxes, i, p.x, p.z, 1.1) && alongWay(w, p.x, p.z).d < 1.1)) return true
   return land.ramps.some((r) => Math.abs(r.head[0] - p.x) + Math.abs(r.head[1] - p.z) < 7) || land.level.some((l) => Math.abs(l.x - p.x) + Math.abs(l.z - p.z) < 3.5)
 }
 
@@ -173,18 +167,6 @@ function baysOf(e: EntityView): EntityView[] {
   })
 }
 
-/** A run of fence, or the two lengths of it either side of a chute that goes through it. */
-function parted(e: EntityView, chute: LandLevel['runs'][number] | undefined): EntityView[] {
-  if (chute === undefined) return [e]
-  const u = { x: exact.cos(e.facing), z: -exact.sin(e.facing) }
-  const [dx, dz] = [(chute.a.x + chute.b.x) / 2 - e.at.x, (chute.a.z + chute.b.z) / 2 - e.at.z]
-  const along = dx * u.x + dz * u.z
-  if (Math.abs(dx * u.z - dz * u.x) > 0.6 || Math.abs(along) > e.length! / 2) return [e]
-  const half = exact.hypot2(chute.b.x - chute.a.x, chute.b.z - chute.a.z) / 2 + 0.2
-  return ([[-e.length! / 2, along - half, 'a'], [along + half, e.length! / 2, 'b']] as const).filter(([from, to]) => to - from > 0.8)
-    .map(([from, to, end]) => ({ ...e, key: `${e.key}:${end}`, at: v3(e.at.x + (u.x * (from + to)) / 2, e.at.y, e.at.z + (u.z * (from + to)) / 2), length: to - from }))
-}
-
 /** A pen's fence in bays of its own length, each at the foot of its own ground; none on a side guests look in from, or where its wall fell. */
 function fenced(land: LandLevel, g: Ground, pen: number, e: EntityView): EntityView[] {
   const pit = land.pits.find((p) => (p.pen as number | undefined) === pen)!
@@ -193,9 +175,7 @@ function fenced(land: LandLevel, g: Ground, pen: number, e: EntityView): EntityV
   const sides = land.haha.find((h) => (h.pen as number) === pen)
   const open = lies ? [] : (sides?.sides ?? [])
   const fell = land.ramps.filter((r) => r.pit === pit.id && r.fallen === true)
-  // Where a feed chute goes through it, it stands in two lengths.
-  const chute = land.runs.find((r) => r.kind === 'chute' && r.id === `chute:${pen}` && !land.crossings.some((c) => c.id === r.id))
-  return (e.length === null ? [e] : parted(e, chute).flatMap(baysOf))
+  return (e.length === null ? [e] : baysOf(e))
     .filter((b) => !open.includes(sideOf(pit, b.at)) && !fell.some((r) => Math.abs(r.head[0] - b.at.x) + Math.abs(r.head[1] - b.at.z) < r.half + 1.5))
     .map((b) => (b.length === null && footOf(b.asset)?.moves !== undefined ? rested((x, z) => surfaceAt(g, x, z), b) : { ...b, at: { ...b.at, y: fenceFoot(g, b.at, across(b)) } }))
 }

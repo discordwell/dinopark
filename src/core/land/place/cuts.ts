@@ -2,7 +2,7 @@
  * What a zoo digs: every pen sunk behind its wall and the keepers' lanes he laid (lanes.ts), with the ways up out of all of it. Nothing dug is without a way out: a pen's keepers' gate on a lane or on a
  * court of its own with steps, the ramp behind its big gate where that hangs open, a stretch of wall that fell; a lane's ends and the steps along a long one.
  */
-import type { LandCrossing, LandLevel, LandPit, LandPoint, LandRamp, LandSide, LandWay } from '../../../contract/land.ts'
+import type { LandCrossing, LandPit, LandPoint, LandRamp, LandSide, LandWay } from '../../../contract/land.ts'
 import { LAND, PEN_DEPTH } from '../../data/land.ts'
 import { add, distance, scale, type Bounds, type Vec2 } from '../../geom/vec2.ts'
 import { cellAt } from '../../ids.ts'
@@ -104,7 +104,7 @@ export function bridgedOver(cuts: Pick<Cuts, 'ways'>, crossings: readonly LandCr
     if (court === null) return []
     const [, foot, head] = w.at as readonly [LandPoint, LandPoint, LandPoint]
     const up = [0, 0.25, 0.5, 0.75, 1, 1.2].map((t) => ({ x: foot[0] + (head[0] - foot[0]) * t, z: foot[1] + (head[1] - foot[1]) * t }))
-    return crossings.some((c) => c.kind === 'deck' && up.some((p) => fromSegment([c.a.x, c.a.z], [c.b.x, c.b.z], p) < c.half + w.half)) ? [Number(court[1]) as SitePen['id']] : []
+    return crossings.some((c) => up.some((p) => fromSegment([c.a.x, c.a.z], [c.b.x, c.b.z], p) < c.half + w.half)) ? [Number(court[1]) as SitePen['id']] : []
   })
 }
 

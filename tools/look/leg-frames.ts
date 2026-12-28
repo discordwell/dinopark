@@ -83,11 +83,6 @@ function eyeOf(name: string): Eye {
     const all = land.stands.filter((q) => q.end !== undefined)
     return fromAfar(all[(n * 7) % all.length]!.at, Number(off ?? 8), 0.9)
   }
-  if (kind === 'hedge') {
-    // One across a walk, from so far off along it.
-    const low = land.runs.filter((r) => r.kind === 'hedge' && r.top < 1.6), r = low[n % low.length]!
-    return fromAfar({ x: (r.a.x + r.b.x) / 2, z: (r.a.z + r.b.z) / 2 }, Number(off ?? 5), 1.4)
-  }
   if (kind === 'stall') {
     // Before its half door, and from the door over its floor.
     const h = level.rooms!.flatMap((r) => r.hatches).find((q) => q.stall !== undefined)!, { at, inside, outside } = h.gate, k = n === 0 ? 2.2 : -0.6

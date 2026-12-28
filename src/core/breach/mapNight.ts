@@ -409,7 +409,7 @@ export function atAPlace(level: BreachLevel, at: Vec2): boolean {
   let all = placed.get(level)
   if (all === undefined) placed.set(level, (all = [
     ...(road.field?.things ?? []).map((t) => ({ at: t.at, reach: Math.min(3, FIELD_MAKES[t.kind].radius) })), ...land.stands.flatMap((s) => (s.kind === 'place' || s.kind === 'mark' ? [{ at: s.at, reach: s.radius }] : [])),
-    ...land.crossings.filter((c) => c.kind === 'deck').map((c) => ({ at: { x: (c.a.x + c.b.x) / 2, z: (c.a.z + c.b.z) / 2 }, reach: distance(c.a, c.b) / 2 })), ...(level.finds ?? []).map((f) => ({ at: f.at, reach: 0.5 })), ...road.posts.map((p) => ({ at: p.at, reach: 0 })),
+    ...land.crossings.map((c) => ({ at: { x: (c.a.x + c.b.x) / 2, z: (c.a.z + c.b.z) / 2 }, reach: distance(c.a, c.b) / 2 })), ...(level.finds ?? []).map((f) => ({ at: f.at, reach: 0.5 })), ...road.posts.map((p) => ({ at: p.at, reach: 0 })),
   ]))
   return all.some((p) => distance(p.at, at) <= p.reach + BEARINGS.signMetres)
 }

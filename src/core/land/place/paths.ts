@@ -11,9 +11,9 @@ import { hash, noise } from '../ground.ts'
 import { outOfCuts, point, type Cuts } from './cuts.ts'
 import { Net, resampled, rounded } from './net.ts'
 import { inside, pairKey, SIDES, type Site } from './site.ts'
-import { fromSegment, onto, route, smooth, TILE, type Tiles } from './route.ts'
+import { fromSegment, onto, route, smooth, type Tiles } from './route.ts'
 
-const { sqrt, min, max } = Math
+const { min, max } = Math
 const metresOf = (at: readonly Vec2[]): number => at.reduce((s, q, i) => (i === 0 ? 0 : s + distance(at[i - 1]!, q)), 0)
 const cellBox = (c: number, m: number): Bounds => ({ min: { x: cellX(c as SiteCell) * m, z: cellY(c as SiteCell) * m }, max: { x: (cellX(c as SiteCell) + 1) * m, z: (cellY(c as SiteCell) + 1) * m } })
 
@@ -177,7 +177,7 @@ function lay(out: Paths, cuts: Cuts, streams: readonly LandWay[], of: Omit<LandW
     kept.push(...line.slice(from, i + 1), line[j]!)
     from = j + 1
     const low = Math.min(...line.slice(a, b + 1).map((p, k) => (gap[a + k]!.cut < 0 ? floorAt(cuts, p) : LAND.streamBed)))
-    if (distance(line[i]!, line[j]!) > 1) out.crossings.push({ id: `${of.id}:${n}`, kind: 'deck', a: line[i]!, b: line[j]!, half: wide, upper: 0, lower: low })
+    if (distance(line[i]!, line[j]!) > 1) out.crossings.push({ id: `${of.id}:${n}`, a: line[i]!, b: line[j]!, half: wide, upper: 0, lower: low })
   })
   kept.push(...line.slice(from))
   const at = [...thin(kept, out.crossings.filter((c) => c.id.startsWith(`${of.id}:`)))].map((p) => point(p, 0))

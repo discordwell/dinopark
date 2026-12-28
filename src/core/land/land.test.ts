@@ -30,7 +30,7 @@ import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { animalSeesYou } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
 import { cellCentreWorld } from '../ids.ts'
-import { crossingAt, footingAt, goesUp, groundOf, isThick, onCrossing, sampleAt, sideOf, sidesOf, surfaceAt } from './ground.ts'
+import { footingAt, goesUp, groundOf, isThick, onCrossing, sampleAt, sidesOf, surfaceAt } from './ground.ts'
 import { depthOf, flatKept } from './lay.ts'
 import { along } from './place/cuts.ts'
 import { SIDES, siteOf } from './place/site.ts'
@@ -79,7 +79,7 @@ describe('feet and edges', () => {
     expect(feet(seconds(down, 3, add(wall, scale(out, 5))))).toBeLessThan(-0.6 * depthOf(land, pen))
   })
   it('a footbridge is walked over, and what it crosses walked under it', () => {
-    const c = land.crossings.find((x) => x.kind === 'deck')!
+    const c = land.crossings[0]!
     const middle = scale(add(c.a, c.b), 0.5)
     expect(footingAt(g, middle, c.upper)).toBe(c.upper)
     expect(footingAt(g, middle, c.lower)).toBeLessThan(-1.5)
@@ -157,7 +157,7 @@ it('nothing put by a footbridge shuts the road under it', () => {
   const { level } = withOneNight(builtWayPark(4)!.today, { heart: null })
   expect(unreached(level, reachOf(level))).toEqual([])
 })
-// A big gate near its pen's hatch had no earth behind it and opened over a sheer drop, a drain or a feed chute in its place.
+// A big gate near its pen's hatch had no earth behind it and opened over a sheer drop.
 it('a pen’s big gate opens on earth that goes down into it, and on nothing else', () => {
   for (const { act } of nights) {
     const { land } = act.level as Landed
@@ -166,9 +166,7 @@ it('a pen’s big gate opens on earth that goes down into it, and on nothing els
       const [before, behind] = [add(p.gate.at, scale(p.gate.out, 2.5)), add(p.gate.at, scale(p.gate.out, -1.2))]
       if (sampleAt(g, before.x, before.z).out < 0) continue
       expect(groundAt(act.level, behind), `pen ${p.id}`).toBeGreaterThan(-0.8)
-      for (const c of land.crossings.filter((x) => x.kind === 'pipe')) expect(Math.min(distance(c.a, p.gate.at), distance(c.b, p.gate.at)), c.id).toBeGreaterThan(3)
     }
-    for (const r of land.runs.filter((x) => x.kind === 'chute')) for (const p of siteOf(act.level, act.park).pens) expect(distance(scale(add(r.a, r.b), 0.5), p.gate.at), r.id).toBeGreaterThan(3)
   }
 })
 // two-2, 1479: one stood under a bridge's end, where its bank comes up to the planks, and was on top of it; and 1329: one stepped off the end of its rail into the lane.
@@ -176,7 +174,7 @@ it('who stands under a footbridge is under it, and nobody steps off its side ove
   let asked = 0
   for (const { act } of nights) {
     const g = groundOf(act.level.land!)
-    for (const c of act.level.land!.crossings.filter((x) => x.kind === 'deck')) {
+    for (const c of act.level.land!.crossings) {
       const l = distance(c.a, c.b)
       const on = (t: number, side: number): Vec2 => ({ x: c.a.x + (c.b.x - c.a.x) * t - ((c.b.z - c.a.z) / l) * side, z: c.a.z + (c.b.z - c.a.z) * t + ((c.b.x - c.a.x) / l) * side })
       for (let t = 0.02; t < 1; t += 0.04) {
@@ -187,7 +185,7 @@ it('who stands under a footbridge is under it, and nobody steps off its side ove
         for (const s of [-1, 1] as const) {
           const beside = on(t, s * (c.half + 0.45))
           if (c.upper - surfaceAt(g, beside.x, beside.z) < 1.4) continue
-          const meets = act.level.land!.crossings.some((o) => o !== c && o.kind === 'deck' && onCrossing({ ...o, half: o.half + 0.2 }, on(t, s * c.half).x, on(t, s * c.half).z) !== null)
+          const meets = act.level.land!.crossings.some((o) => o !== c && onCrossing({ ...o, half: o.half + 0.2 }, on(t, s * c.half).x, on(t, s * c.half).z) !== null)
           if (!meets) expect(sidesOf(g, c).some((r) => r.s === s && r.from <= t + 0.03 && r.to >= t - 0.03), `${c.id} at ${t.toFixed(2)}, ${s}`).toBe(true)
         }
       }

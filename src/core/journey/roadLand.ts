@@ -67,8 +67,8 @@ export function roadLand(spec: RoadSpec, lies: Lies, kept: readonly Kept[], ends
   const out = { x: mid.x - start.x, z: mid.z - start.z }
   const zoneBox = (at: Vec2): LandLevel['zones'][number]['box'] => ({ min: { x: at.x - 60, z: at.z - 60 }, max: { x: at.x + 60, z: at.z + 60 } })
   const zones: LandLevel['zones'] = [
-    { character: country[0]!, box: zoneBox(add(start, scale(out, 0.25))), pens: [], yard: start, ways: [] },
-    { character: country[1]!, box: zoneBox(add(mid, scale(out, 0.75))), pens: [], yard: mid, ways: [] },
+    { character: country[0]!, box: zoneBox(add(start, scale(out, 0.25))), pens: [], yard: start },
+    { character: country[1]!, box: zoneBox(add(mid, scale(out, 0.75))), pens: [], yard: mid },
   ]
   const characterAt = countryAt(spec, lies)
 

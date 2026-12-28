@@ -7,7 +7,7 @@ import * as exact from '../../geom/exactMath.ts'
 import { raycast } from '../../geom/ray.ts'
 import { signedDistance } from '../../geom/shapes.ts'
 import type { Vec2 } from '../../geom/vec2.ts'
-import { groundAt, isBore, isEdge, worldOf } from '../../ground/world.ts'
+import { groundAt, isEdge, worldOf } from '../../ground/world.ts'
 
 /** Its trunk and neck, metres over its feet: what is lower it stands over, and what is higher is over it. */
 const TRUNK = { velociraptor: [0.64, 1.1], dilophosaurus: [1.2, 2.1] } as const
@@ -20,7 +20,7 @@ export function deepIn(level: BreachLevel, a: Pick<Actor, 'kind' | 'at' | 'feet'
   for (let s = 0.5; s < long + 0.15; s += 0.3) {
     const m = Math.min(s, long), p = { x: a.at.x + x * m, z: a.at.z + z * m }
     // Posts a person goes between it looks through (land's slip).
-    for (const c of collidersIn(set, { min: p, max: p }, (q) => q.blocksMove && q.lets === undefined && !isEdge(q) && !isBore(q) && (q.band === undefined || (q.band.from < feet + high && q.band.to > feet + low)))) deep = Math.max(deep, -signedDistance(c.shape, p).distance)
+    for (const c of collidersIn(set, { min: p, max: p }, (q) => q.blocksMove && q.lets === undefined && !isEdge(q) && (q.band === undefined || (q.band.from < feet + high && q.band.to > feet + low)))) deep = Math.max(deep, -signedDistance(c.shape, p).distance)
     if (more !== undefined) deep = Math.max(deep, more(p))
   }
   return deep
@@ -37,6 +37,6 @@ export interface Across { readonly past: number; readonly by: string }
 export function across(level: BreachLevel, a: Pick<Actor, 'kind' | 'at' | 'feet'>, facing: number, way: 1 | -1, edges: boolean): Across | null {
   const kind = a.kind as keyof typeof LONG, long = way > 0 ? LONG[kind].nose : LONG[kind].tail, [low, high] = TRUNK[kind], feet = a.feet ?? groundAt(level, a.at)
   const hit = raycast(worldOf(level).set, a.at, { x: -exact.sin(facing) * way, z: -exact.cos(facing) * way }, long, (c) =>
-    c.blocksMove && c.lets === undefined && !isBore(c) && (edges || !isEdge(c)) && (c.band === undefined || (c.band.from < feet + high && c.band.to > feet + low)))
+    c.blocksMove && c.lets === undefined && (edges || !isEdge(c)) && (c.band === undefined || (c.band.from < feet + high && c.band.to > feet + low)))
   return hit === null || long - hit.distance < 1e-6 ? null : { past: long - hit.distance, by: hit.id }
 }

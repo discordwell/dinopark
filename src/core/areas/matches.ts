@@ -60,7 +60,7 @@ export function dayOf(area: Area): Thing[] {
 
 /** What stands and lies on the night's ground, by the same names, and what brought it. */
 function nightOf(level: BreachLevel, park: ParkState): (Thing & { readonly from: From })[] {
-  const { land } = level, own = level.own, lies = (kind: 'walk' | 'road' | 'track' | 'drive', at: Vec2, id = ''): boolean => land?.ways.some((w) => w.kind === kind && w.id.startsWith(id) && alongWay(w, at.x, at.z).d < BEND) === true || land?.crossings.some((x) => x.kind === 'deck' && alongWay({ at: [[x.a.x, x.a.z, 0], [x.b.x, x.b.z, 0]] }, at.x, at.z).d < BEND) === true
+  const { land } = level, own = level.own, lies = (kind: 'walk' | 'road' | 'track' | 'drive', at: Vec2, id = ''): boolean => land?.ways.some((w) => w.kind === kind && w.id.startsWith(id) && alongWay(w, at.x, at.z).d < BEND) === true || land?.crossings.some((x) => alongWay({ at: [[x.a.x, x.a.z, 0], [x.b.x, x.b.z, 0]] }, at.x, at.z).d < BEND) === true
   const of = (from: From, kind: string, at: Vec2): Thing & { from: From } => ({ from, kind, at }), box = (min: Vec2, max: Vec2): Vec2 => ({ x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 })
   const cells = (cs: readonly number[]): Vec2 => { const all = cs.map(centre); return { x: all.reduce((s, p) => s + p.x, 0) / all.length, z: all.reduce((s, p) => s + p.z, 0) / all.length } }
   const laid = park.laid, houses = laid?.houses ?? []

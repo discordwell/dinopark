@@ -43,7 +43,7 @@ import { ownCells, ownCoastersOf, ownCornersOf, ownParkOf } from './ownPark.ts'
 import { withoutRides } from './rides.ts'
 import { reading } from './hand.ts'
 import type { NightReport } from './morning.ts'
-import { KIND, N, W, buildingsOf, cellOf, cheb, doorOf, doorSide, isLane, isPath, isSolid, penEnds, squareCells, xOf, yOf, type FbBuilding, type FbPark } from './park.ts'
+import { KIND, N, W, buildingsOf, cellOf, cheb, doorOf, doorSide, isLane, isPath, isSolid, penEnds, squareCells, xOf, yOf, type FbPark } from './park.ts'
 import * as exact from '../geom/exactMath.ts'
 
 const TIER: Readonly<Record<FenceKind, FenceTier>> = { wire: 1, electric: 2, moat: 3 }

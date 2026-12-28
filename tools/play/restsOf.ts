@@ -103,7 +103,7 @@ export function restsOf(act: BreachAct): readonly Rest[] {
   const g = groundOf(land)
   const ground = (x: number, z: number, y: number): number => {
     const top = surfaceAt(g, x, z)
-    for (const c of land.crossings) { const deck = c.kind === 'deck' ? onCrossing(c, x, z) : null; if (deck !== null && y > deck - 0.6 && deck > top) return deck }
+    for (const c of land.crossings) { const deck = onCrossing(c, x, z); if (deck !== null && y > deck - 0.6 && deck > top) return deck }
     return top
   }
   // What stands along the top of a wall is held by the ground on one side of it.
@@ -117,10 +117,7 @@ export function restsOf(act: BreachAct): readonly Rest[] {
     // Its corners about its own middle, at the height it stands.
     const own = cornersOf(drawnAlone(land, s)).at, y = surfaceAt(g, at.x, at.z)
     for (let i = 0; i < own.length; i += 3) { own[i]! -= at.x; own[i + 1]! -= y; own[i + 2]! -= at.z }
-    if ('a' in s && s.kind === 'chute') {
-      const yaw = Math.atan2(s.a.z - s.b.z, s.b.x - s.a.x), through = own.filter((_, i) => { const k = i - (i % 3); return Math.abs(own[k]! * Math.sin(yaw) + own[k + 2]! * Math.cos(yaw)) < 0.4 })
-      add(restOf('land:chute', s.id, through, none.makeTranslation(at.x, y, at.z), at, either))
-    } else if (own.length > 0) add(restOf(`land:${s.kind}${'of' in s && s.of !== undefined ? `:${s.of}` : ''}`, s.id, own, none.makeTranslation(at.x, y, at.z), at, ground))
+    if (own.length > 0) add(restOf(`land:${s.kind}${'of' in s && s.of !== undefined ? `:${s.of}` : ''}`, s.id, own, none.makeTranslation(at.x, y, at.z), at, ground))
   }
   const seen = new Set<string>()
   const thing = (e: EntityView): void => {

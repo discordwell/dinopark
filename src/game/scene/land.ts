@@ -14,13 +14,13 @@ import { ROAD_LAMPS } from '../../core/data/journey.ts'
 import { LAND } from '../../core/data/land.ts'
 import { lampedAs } from '../../core/journey/roadside.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
-import { alongWay, bollardOn, goesUp, groundOf, intoTheCut, noise, openBrink, pavedAt, railsOf, sampleAt, sidesOf, surfaceAt, trestlesOf, upLampOf, type Ground } from '../../core/land/ground.ts'
+import { alongWay, bollardOn, goesUp, groundOf, intoTheCut, noise, openBrink, pavedAt, railsOf, sidesOf, surfaceAt, trestlesOf, upLampOf, type Ground } from '../../core/land/ground.ts'
 import { BALE, bedsOf, coursesOf, rockMake } from '../../core/land/bodies.ts'
 import { standLies } from '../../core/land/rests.ts'
 import { log } from './landLog.ts'
 import { ROAD_BODY, roadside } from '../../assets/looks/brochure/roadside/index.ts'
 import { hand as wild } from '../../assets/looks/brochure/wild/index.ts'
-import { chute, crates, feed, hedge, mark, rubble, slabs, slip } from './landPieces.ts'
+import { crates, mark, rubble, slabs } from './landPieces.ts'
 
 /** The side of one patch, metres: the view takes in or leaves out whole patches. */
 const PATCH = 24
@@ -148,7 +148,7 @@ export function createLand(land: Ground['land'], wells: SceneryView['wells'] = [
   let whole: T.Mesh | null = null
   for (const l of land.lamps) if (l.look !== undefined) put(l.at.x, l.at.z, (m) => m.at([l.at.x, surfaceAt(g, l.at.x, l.at.z) - 1.7, l.at.z], l.along ?? 0, () => roadside.draw(m, l.look!.of, 'lamp', Math.round(l.at.x * 7) % 997), LAMP_SIGN))
   for (const s of land.stakes ?? []) put(s.at.x, s.at.z, (m) => stake(m, surfaceAt(g, s.at.x, s.at.z), s))
-  for (const c of land.crossings) put((c.a.x + c.b.x) / 2, (c.a.z + c.b.z) / 2, (m) => (c.kind === 'deck' ? footbridge(m, g, c) : culvert(m, c)))
+  for (const c of land.crossings) put((c.a.x + c.b.x) / 2, (c.a.z + c.b.z) / 2, (m) => footbridge(m, g, c))
   for (const r of land.runs) put((r.a.x + r.b.x) / 2, (r.a.z + r.b.z) / 2, (m) => run(m, g, r))
   for (const r of land.ramps) if (r.fallen === true) put(r.head[0], r.head[1], (m) => {
     const [dx, dz] = [r.foot[0] - r.head[0], r.foot[1] - r.head[1]]
@@ -399,9 +399,6 @@ function wall(m: Cut, g: Ground, e: Ground['edges'][number]): void {
   if (l < 1e-3) return
   const { x: nx, z: nz } = intoTheCut(g, e)
   const mid = { x: (e.a.x + e.b.x) / 2, z: (e.a.z + e.b.z) / 2 }
-  // A culvert's mouth stands open in it.
-  const mouth = g.land.crossings.find((c) => c.kind === 'pipe' && across(c, mid) < c.half + 0.25)
-  const from = mouth === undefined ? e.low - 0.15 : mouth.lower + LAND.pipeHigh + 0.1
   const r = random(Math.round(mid.x * 71 + mid.z * 1289))
   const course = 0.55
   m.surface = tile.outcrop
@@ -411,7 +408,7 @@ function wall(m: Cut, g: Ground, e: Ground['edges'][number]): void {
     const quad: [V, V, V, V] = [at(-0.02, y0, o), at(1.02, y0, o), at(1.02, y1, o + lean), at(-0.02, y1, o + lean)]
     m.quad(ink, ...quad)
   }
-  for (let y = from, k = 0; y < e.high - 0.05; y += course, k++) {
+  for (let y = e.low - 0.15, k = 0; y < e.high - 0.05; y += course, k++) {
     const y1 = Math.min(e.high, y + course)
     const out = 0.05 + 0.07 * ((k + Math.floor(mid.x + mid.z)) % 2) + 0.03 * r()
     face(INK.wall[Math.floor(r() * 4)]!, y + 0.03, y1 - 0.02, out)
@@ -420,14 +417,14 @@ function wall(m: Cut, g: Ground, e: Ground['edges'][number]): void {
   }
   // 433, 350 (three players with their nose on a black wall for twenty seconds, outside a pen's gate: "walls unreadable"): a hand's breadth of limewash runs along both walls of a sunk way at a man's hip, as wet as the lip of a
   // drop. It says nothing of where to go: whoever stands before a wall sees that it goes on to either side of him, and where it ends.
-  if (e.pen === undefined && mouth === undefined && e.high - e.low > 1.6) {
+  if (e.pen === undefined && e.high - e.low > 1.6) {
     m.surface = tile.lip
     m.quad(INK.painted, at(-0.02, e.low + 1.04, 0.17), at(1.02, e.low + 1.04, 0.17), at(1.02, e.low + 1.15, 0.17), at(-0.02, e.low + 1.15, 0.17))
   }
   // The earth behind the stones, on the line itself, where one metre's end is the next one's beginning: at a bend the courses stand
   // proud of it to either side and part, and the sky showed between them (2026-12-23).
   m.surface = tile.land
-  m.quad('#4a4234', at(0, from, 0), at(1, from, 0), at(1, e.high, 0), at(0, e.high, 0))
+  m.quad('#4a4234', at(0, e.low - 0.15, 0), at(1, e.low - 0.15, 0), at(1, e.high, 0), at(0, e.high, 0))
   m.surface = tile.outcrop
   const c = 0.17
   const brink = e.high - e.low > LAND.brink.from && openBrink(g.land, mid, e.pen)
@@ -468,12 +465,6 @@ function stake(m: Cut, y: number, { at, yaw }: NonNullable<LandLevel['stakes']>[
     m.box(INK.painted, 0, h * 0.8, 0, 0.07, h * 0.13, 0.135)
     m.surface = tile.enamel
   })
-}
-
-const across = (c: LandCrossing, p: { x: number; z: number }): number => {
-  const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z]
-  const t = ((p.x - c.a.x) * ux + (p.z - c.a.z) * uz) / (ux * ux + uz * uz)
-  return t < -0.05 || t > 1.05 ? Infinity : Math.hypot(p.x - c.a.x - ux * t, p.z - c.a.z - uz * t)
 }
 
 /** One thing of the land's by itself, as it is drawn on its ground: for whoever asks how it stands (tools/play/restsOf.ts). */
@@ -553,12 +544,10 @@ function upright(m: Cut, s: LandStand, y: number, r: () => number): void {
   if (s.kind === 'mark') { m.at([s.at.x, y, s.at.z], s.yaw, () => mark(m, s.of!, seed)); return burning(m, s, y) }
   if (s.kind === 'place') return m.at([s.at.x, y, s.at.z], s.yaw, () => wild.place(m, s.place!, seed))
   if (s.kind === 'skip') return skip(m, s, y, r)
-  if (s.kind === 'tank') return tank(m, s, y)
   if (s.kind === 'rock') return boulder(m, s, y, r)
   if (s.kind === 'stack') return bales(m, s, y, r)
   if (s.kind === 'seat') return seat(m, s, y, r)
   if (s.kind === 'log') return log(m, s, y, r)
-  if (s.kind === 'shed') return shed(m, s, y)
 }
 
 /** The greens of a thicket's ferns, one set a thicket. */
@@ -633,22 +622,10 @@ function run(m: Cut, g: Ground, w: LandRun): void {
   const [x, z] = [(w.a.x + w.b.x) / 2, (w.a.z + w.b.z) / 2]
   const seed = Math.round(x * 7 + z * 13)
   const yaw = Math.atan2(-dz, dx)
-  if (w.kind === 'hedge') {
-    // In lengths, each at the foot of its own ground.
-    const n = Math.max(1, Math.round(long / 3.2))
-    for (let i = 0; i < n; i++) {
-      const [px, pz] = [w.a.x + (dx * (i + 0.5)) / n, w.a.z + (dz * (i + 0.5)) / n]
-      const y = Math.min(surfaceAt(g, px, pz), surfaceAt(g, px - (dx / n) * 0.45, pz - (dz / n) * 0.45), surfaceAt(g, px + (dx / n) * 0.45, pz + (dz / n) * 0.45))
-      const from = m.vertexCount
-      m.at([px, y - 0.05, pz], yaw, () => hedge(m, long / n + 0.12, w.half, w.top + 0.25, seed + i))
-      settle(m, from, (x, z) => surfaceAt(g, x, z), () => 0, 0.3)
-    }
-    return
-  }
   // R386: where a road's land ends. Rock and wire stand with their faces to the land, which lies on the right of the line they run along (their +Z, as they are turned; half a turn more, and one stood before the rock's
   // blank back, 2026-12-26); the water is drawn as water.
   if (w.kind === 'deep' || w.torn === true) return
-  if (w.kind === 'crag' || w.kind === 'wire') {
+  {
     const from = m.vertexCount, n = Math.abs(seed * 7 + Math.round(z * 3)) % 997
     m.at([x, surfaceAt(g, x, z), z], yaw, () => {
       if (w.kind === 'wire') return wild.wire(m, long, w.top, n, n % 6 === 0)
@@ -658,11 +635,6 @@ function run(m: Cut, g: Ground, w: LandRun): void {
     })
     return settle(m, from, (px, pz) => surfaceAt(g, px, pz), w.kind === 'crag' ? () => 0 : (px, pz) => surfaceAt(g, px, pz) - surfaceAt(g, x, z), 0.42)
   }
-  m.at([x, surfaceAt(g, x, z), z], yaw, () => {
-    if (w.kind === 'slip') slip(m, long, LAND.slip.every, w.top)
-    if (w.kind === 'chute') chute(m, long)
-    if (w.kind === 'rail') feed(m, long, w.top, seed)
-  })
 }
 
 /** A guests' seat: a low wall of dressed stone under a broad pale slab, a painted cap at each end. */
@@ -702,22 +674,6 @@ function skip(m: Cut, s: LandStand, y: number, r: () => number): void {
     }
     for (const x of [w, -w]) m.box('#d9c9a0', x, h, 0, 0.1, 0.1, 2 * d)
     for (let i = 0; i < 4; i++) m.at([(r() - 0.5) * w * 1.3, h - 0.02, (r() - 0.5) * d], r() * 3, () => m.box(INK.bale[i % 3]!, 0, 0, 0, 0.75, 0.24, 0.5), 1, (r() - 0.5) * 0.5)
-  })
-}
-
-/** The keepers' water tank: a banded iron drum on a plinth, a pipe down it to a tap. */
-function tank(m: Cut, s: LandStand, y: number): void {
-  m.at([s.at.x, y, s.at.z], s.yaw, () => {
-    const rad = s.radius
-    m.surface = tile.outcrop
-    m.post(INK.wall[1], 0, 0.2, 0, rad * 1.02, 0.44, rad * 0.98, 10)
-    m.surface = tile.enamel
-    m.post('#5d7f7c', 0, 0.4 + (s.top - 0.6) / 2, 0, rad * 0.92, s.top - 0.6, rad * 0.92, 10)
-    for (const v of [0.7, 1.55, 2.4]) m.post('#c9b98f', 0, v, 0, rad * 0.95, 0.1, rad * 0.95, 10)
-    m.post(INK.tin, 0, s.top - 0.06, 0, rad * 0.98, 0.3, 0.2, 10)
-    // Its pipe down to a tap. No ladder (2026-12-23): it was the one thing in a yard that looked like a way up, and nobody could climb it.
-    m.box('#c9b98f', 0.3, s.top * 0.42, rad * 0.98, 0.09, s.top * 0.7, 0.09)
-    m.box(INK.kerb, 0.3, 0.72, rad * 1.06, 0.2, 0.06, 0.14)
   })
 }
 
@@ -766,30 +722,6 @@ function bales(m: Cut, s: LandStand, y: number, r: () => number): void {
   })
 }
 
-/** The yard's store: a boarded hut under a tin roof, its door shut and barred (till 2026-12-23 ajar on the dark, and nobody could go in). */
-function shed(m: Cut, s: LandStand, y: number): void {
-  const [w, h, d] = [s.radius * 0.86, 2.5, s.radius * 0.72]
-  m.at([s.at.x, y, s.at.z], s.yaw, () => {
-    m.surface = tile.enamel
-    const boards = 7
-    for (const [side, len, turn] of [[d, w, 0], [d, w, Math.PI], [w, d, Math.PI / 2], [w, d, -Math.PI / 2]] as const)
-      m.at([0, 0, 0], turn, () => {
-        for (let i = 0; i < boards; i++) {
-          const bw = (2 * len) / boards
-          m.box(INK.timber[(i * 5 + Math.round(turn * 2)) % 3 < 0 ? 0 : Math.abs((i * 5 + Math.round(turn * 2)) % 3)]!, -len + (i + 0.5) * bw, h / 2 - 0.1, side, bw - 0.05, h + (i % 2) * 0.05, 0.08)
-        }
-      })
-    m.at([0, h, 0], 0, () => {
-      m.box(INK.tin, 0, 0.1, 0, 2 * w + 0.7, 0.09, 2 * d + 0.8)
-      for (let i = -4; i <= 4; i++) m.box('#5f766f', (i * (2 * w + 0.5)) / 9, 0.17, 0, 0.07, 0.07, 2 * d + 0.8)
-    }, 1, 0, 0.12)
-    m.box('#14120e', -w * 0.35, 1.02, d + 0.05, 1.02, 2.06, 0.06)
-    m.box(INK.timber[1], -w * 0.35, 1.02, d + 0.08, 0.94, 2, 0.07)
-    for (const v of [0.4, 1.66]) m.box('#5f766f', -w * 0.35, v, d + 0.13, 0.94, 0.12, 0.04)
-    m.box('#4a4740', -w * 0.35, 1.06, d + 0.17, 1.3, 0.13, 0.07)
-  })
-}
-
 /** A guests' footbridge: planks on two beams, posts and two rails a side, its trestles down in the cut. */
 function footbridge(m: Cut, g: Ground, c: LandCrossing): void {
   const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z]
@@ -825,56 +757,6 @@ function footbridge(m: Cut, g: Ground, c: LandCrossing): void {
         m.beam(INK.timber[1], [s * (c.half - 0.1), -0.3, z], [s * (c.half + 0.35), -deep, z], 0.2)
         // Its struts over the head of whoever goes under it (till 2026-12-23 a beam from leg to leg, which one walked through).
         m.beam(INK.timber[0], [s * c.half, -0.75, z], [s * (c.half - 0.6), -0.3, z], 0.1)
-      }
-    }
-  })
-}
-
-/** The night's light on a culvert's bricks, from its mouth inward. */
-const MOUTH_LIGHT = ['#4d5d66', '#3a474e', '#29333a', '#1c2429'] as const
-
-/** A culvert: a brick bore under the path, dark, with a ring of stone at each mouth. */
-function culvert(m: Cut, c: LandCrossing): void {
-  const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z]
-  const l = Math.hypot(ux, uz)
-  const [w, h] = [c.half, LAND.pipeHigh]
-  m.at([(c.a.x + c.b.x) / 2, c.lower, (c.a.z + c.b.z) / 2], Math.atan2(ux, uz), () => {
-    // Its section: the floor, two sides, two haunches, the crown.
-    const ring: [number, number][] = [[-w, 0], [-w, h * 0.55], [-w * 0.55, h * 0.93], [w * 0.55, h * 0.93], [w, h * 0.55], [w, 0]]
-    const rows = Math.round(l / 1.1)
-    m.surface = tile.outcrop
-    for (let i = 0; i < rows; i++) {
-      const [z0, z1] = [-l / 2 + (i * l) / rows, -l / 2 + ((i + 1) * l) / rows]
-      for (let k = 0; k + 1 < ring.length; k++) {
-        const [[x0, y0], [x1, y1]] = [ring[k]!, ring[k + 1]!]
-        const ink = ['#5d4a3c', '#6b5545', '#54443a'][(i + k) % 3]!
-        m.quad(ink, [x0, y0, z0], [x0, y0, z1], [x1, y1, z1], [x1, y1, z0])
-      }
-      m.quad(i % 2 ? '#3a3b33' : '#424338', [-w, 0.02, z1], [w, 0.02, z1], [w, 0.02, z0], [-w, 0.02, z0])
-    }
-    // 380 (playtest far-8, 2292 to 2329: sixty seconds turning round in the black of one): what is left of the sky's light comes in at each mouth and lies on the bore, less and less, so that he who is in it sees both his ways out.
-    m.surface = tile.lit
-    for (const o of [-1, 1]) for (const [i, ink] of MOUTH_LIGHT.entries()) {
-      const [z0, z1] = [0.7 + i * 0.5, 1.2 + i * 0.5].map((d) => o * (l / 2 - d)).sort((a, b) => a - b) as [number, number]
-      if (o * (z0 + z1) <= 0) continue
-      for (let k = 0; k + 1 < ring.length; k++) {
-        const [[x0, y0], [x1, y1]] = [ring[k]!, ring[k + 1]!], n = 0.985
-        m.quad(ink, [x0 * n, y0, z0], [x0 * n, y0 * n, z1], [x1 * n, y1 * n, z1], [x1 * n, y1 * n, z0])
-      }
-    }
-    m.surface = tile.outcrop
-    // The mouths: wedges of pale stone round the bore, standing proud of the wall.
-    const end = [-l / 2 + 1.05, l / 2 - 1.05]
-    for (const [i, z] of end.entries()) {
-      const o = i === 0 ? -1 : 1
-      for (let k = 0; k + 1 < ring.length; k++) {
-        const [[x0, y0], [x1, y1]] = [ring[k]!, ring[k + 1]!]
-        const out = (x: number, y: number): [number, number] => [x * 1.34, y === 0 ? 0 : y * 1.12 + 0.24]
-        const [[a0, b0], [a1, b1]] = [out(x0, y0), out(x1, y1)]
-        const ink = k % 2 ? INK.coping : INK.wall[2]
-        m.quad(ink, [x0, y0, z + o * 0.3], [a0, b0, z + o * 0.3], [a1, b1, z + o * 0.3], [x1, y1, z + o * 0.3])
-        m.quad(INK.wall[1], [a0, b0, z + o * 0.3], [a0, b0, z - o * 0.1], [a1, b1, z - o * 0.1], [a1, b1, z + o * 0.3])
-        m.quad('#3f362c', [x0, y0, z + o * 0.3], [x1, y1, z + o * 0.3], [x1, y1, z - o * 0.1], [x0, y0, z - o * 0.1])
       }
     }
   })
