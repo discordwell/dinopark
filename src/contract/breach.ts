@@ -357,6 +357,8 @@ export interface HeadlineState {
   /** 422, 'striking': how often it has put him aside in this charge (breach/shoulder.ts), and that it has reared for him since, and now means it. */
   readonly shoves?: number
   readonly means?: true
+  /** 'striking': it sees him and cannot get at him: about where it has come to a stand, and since when (MEANS_IT.stands). Absent: it gets on. */
+  readonly stands?: { readonly at: Vec2; readonly since: Tick }
   /** 'called' and after: the siren has sounded (05 rule 11); no horn calls it again. */
   readonly siren?: true
   /** R139: as `Actor.framed`, while it comes at you. */

@@ -102,9 +102,11 @@ export const LETS_BE = { shoves: 2, clear: 5 } as const
 /**
  * 422 (playtest far-8, the last road: seventeen shoves in thirty-five seconds without a mark, "laughing till I cried", and then it was gored: "it had taught me that it was harmless"): the big one of a night, charging, puts him
  * aside so often in one charge and no more. Then it stops, rears and roars for `warns` seconds, which no shove does; and whoever is within `reach` of its trunk's end then has it, and from whoever has got away it goes. The last
+ * And one that has come to a stand before him, no more than `about` metres from one place for `stands` seconds, does the same (2026-12-27, seed 5: he crouched in the corner of a cut, its body came no nearer than 2.7 metres and it
+ * hits within 2.5: it roared at him every five seconds for forty-five minutes, and neither had him nor went). The last
  * shove leaves him up to 1.7 metres from there: he who only stands is within reach, and he who takes two steps back is not (seen on the page, 2026-12-27: at 1.5 it left whoever stood still before its face).
  */
-export const MEANS_IT = { shoves: 3, warns: 2.4, reach: 2.6 } as const
+export const MEANS_IT = { shoves: 3, warns: 2.4, reach: 2.6, stands: 3, about: 0.6 } as const
 
 /**
  * R371: a large animal that walks on into him (breach/shoulder.ts): asked of those within `near` metres; `give`: so much of him against its hide is nothing; he is put aside at `pace` metres a second at
