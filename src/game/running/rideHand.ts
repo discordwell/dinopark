@@ -82,6 +82,8 @@ export interface CarNow {
   readonly falls: number
   /** People in it. */
   readonly riders: number
+  /** The middle of the station it stands at, any of its own, in the site's metres, and the ticks of its clock till it goes; null on its way. */
+  readonly stop: { readonly x: number; readonly z: number; readonly ticks: number } | null
 }
 /** What a hand of one kind of ride is lent beside that. */
 export interface OneRideHost extends RideHost {
@@ -114,8 +116,8 @@ export interface RideHand {
   /** What stands under the hand this frame, and where. */
   hand(): { readonly rows: readonly HandRow[]; readonly at: { x: number; y: number } | null; readonly left: boolean; /** What of the page he works at, which the lines keep off: the track's end, and the rings it can go on to. */ readonly works?: readonly { x: number; y: number }[]; /** Under this place where there is room, and not beside `at`. */ readonly foot?: { x: number; y: number } | null; readonly asks?: readonly HandAsk[] } | null
   marks(): readonly { readonly cell: number; readonly colour: string; readonly opacity: number }[]
-  /** Lays the rides for this frame: `tick` the run's with its fraction. */
-  frame(tick: number, seconds: number, half: number, mpp: number, runs: boolean): { readonly still: Object3D; readonly moving: Object3D; readonly keys: { readonly still: string; readonly moving: string } }
+  /** Lays the rides for this frame: `tick` the run's with its fraction; `cabins`: the gondolas', where they go by a clock of their own (R444). */
+  frame(tick: number, seconds: number, half: number, mpp: number, runs: boolean, cabins?: number): { readonly still: Object3D; readonly moving: Object3D; readonly keys: { readonly still: string; readonly moving: string } }
   /** After the plan is drawn: the card, under `top` on the page; null while an escape has the screen (it is there again after). */
   card(top: number | null): void
   /** The window on the empty cabin or train: where on the page and what it looks at. */
@@ -130,6 +132,11 @@ export interface RideHand {
    * home one goes out once more for him, and he has it to himself.
    */
   next(ride: number): { readonly k: number; readonly ticks: number; readonly at: { readonly x: number; readonly z: number } } | null
+  /**
+   * How many ticks its clock can be put on so that the next of them is in the station `within` so many, and nobody who looks `sees` one of the area's trains go or come so: 0 where one would be
+   * seen, or where it is as near already. (R444: one who goes up to a track with one train does not stand there for the whole round.)
+   */
+  sooner(ride: number, within: number, sees: (x: number, y: number, z: number) => boolean): number
   /** The one he sits in: it is drawn for him, and his guests sit behind him. */
   mine(at: { readonly ride: number; readonly k: number } | null): void
   /** He waits for one of this ride's; null: no more. */
@@ -211,9 +218,9 @@ export function createRideHand(host: RideHost): AllRides {
     close() { for (const h of both) h.close() },
     hand: () => line.hand() ?? coaster.hand(),
     marks: () => [...line.marks(), ...coaster.marks()],
-    frame(tick, seconds, half, mpp, runs) {
+    frame(tick, seconds, half, mpp, runs, cabins = tick) {
       clock += seconds
-      const drawn = both.map((h) => h.frame(tick, seconds, half, mpp, runs))
+      const drawn = both.map((h) => h.frame(h === line ? cabins : tick, seconds, half, mpp, runs))
       if (both.some((h) => h.tests())) readTo = clock + READ_SECONDS
       for (const d of drawn) { if (d.still.parent !== still) still.add(d.still); if (d.moving.parent !== moving) moving.add(d.moving) }
       // Near one of their stations, one hears what it plays.
@@ -229,6 +236,7 @@ export function createRideHand(host: RideHost): AllRides {
     seat: (ride, car, k) => of(ride).seat(ride, car, k),
     car: (ride, k) => of(ride).car(ride, k),
     next: (ride) => of(ride).next(ride),
+    sooner: (ride, within, sees) => of(ride).sooner(ride, within, sees),
     waits(ride) { for (const h of both) h.waits(ride !== null && of(ride) === h ? ride : null) },
     mine(at) { for (const h of both) h.mine(at && of(at.ride) === h ? at : null) },
     testing: () => clock < readTo,

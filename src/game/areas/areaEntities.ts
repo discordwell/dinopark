@@ -15,6 +15,7 @@ import { rideGates } from '../../core/areas/ride.ts'
 import { groundOf } from '../../core/areas/site.ts'
 import type { Area, Crate, Nursery } from '../../core/areas/state.ts'
 import { W, cellOf, xOf, yOf, type FbGround, type Turn } from '../../core/frontback/park.ts'
+import { clearOfRides } from '../builder/clearOfRides.ts'
 import { buildingEntities, fbEntities } from '../builder/fbScene.ts'
 
 /** A piece of art's areas/ in an area, in the site's metres. */
@@ -84,7 +85,8 @@ export function areaEntities(area: Area, skip = -1): EntityView[] {
     if (b.kind === 'visitorCenter' && area.id === 'landing') out.push(...buildingEntities(b).map((e) => ({ ...e, key: 'arrivals' })))
   }
   for (const r of area.ranges) out.push(...rangeFence(groundOf(area, r.id)!, area.id))
-  return out
+  // The gates; the trees once more where they stand on a bank (areaStage.ts).
+  return [...clearOfRides(out, area.site)]
 }
 
 /** A range's fence: a run of wire on each side a cell of it shares with none of its own, and the gate guests look from. */

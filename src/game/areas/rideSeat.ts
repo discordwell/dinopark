@@ -20,10 +20,10 @@ const HEARS = { chain: 0.95, rush: 1.1, grip: 2.6 }
 /** How much louder the ride is to one who sits in it than to one who looks at it from above, for whom its voices were made. */
 const IN_IT = 2.5
 
-/** Null where no train or cabin of it comes. */
-export function rideSeat(rides: () => Pick<RideHand, 'car' | 'next' | 'mine' | 'waits'>, ride: number): Perch | null {
-  rides().waits(ride)
-  const next = rides().next(ride)
+/** Null where no train or cabin of it comes. `one`: that very one, which stands before him (R444); else the next that comes in. */
+export function rideSeat(rides: () => Pick<RideHand, 'car' | 'next' | 'mine' | 'waits'>, ride: number, one?: { readonly k: number; readonly at: { readonly x: number; readonly z: number } }): Perch | null {
+  if (!one) rides().waits(ride)
+  const next = one ?? rides().next(ride)
   if (!next) { rides().waits(null); return null }
   const { k, at } = next
   let clock = 0, c: CarNow | null = null, inIt = false, left = false, home = false, since = 0, leaves = false, settled = false
