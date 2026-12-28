@@ -12,7 +12,7 @@ import { lay, type Laid, type Outcome, type Refusal } from './actions.ts'
 import { endsOfStation, longOf, roundsAMonth, runFor, sameEnd, shapeOf, trainsMost, type PieceShape, type TrackPoint, type TrackRun } from './coaster.ts'
 import { coasterById, readCoaster } from './coasterRead.ts'
 import { LINE_STANDS, postFault, standsOn } from './lineAct.ts'
-import { TRACK_SLACK, cabinsOver, cableOver, trackOver, wayDownOver } from './overhead.ts'
+import { OVER_GLASS, TRACK_SLACK, cabinsOver, cableOver, glassUp, trackOver, wayDownOver } from './overhead.ts'
 import { H, KIND, W, buildingById, cellOf, draftOf, inParcel, isLane, isPath, penById, squareCells, xOf, yOf, type Chalk, type CoasterBack, type CoasterStation, type Draft, type Drawing, type FbCoaster, type FbPark, type LinePost, type TrackNode, type Turn, type Way8 } from './park.ts'
 import { glassM, placeAt, sound, soundAfter, together, trackFaults, trackTunnels, tunnelsBy, wornNow, type Tunnel } from './tunnel.ts'
 import { TUNNEL } from '../data/tunnel.ts'
@@ -75,7 +75,8 @@ export function overOf(points: readonly Pick<TrackPoint, 'x' | 'y' | 's' | 'h' |
 
 /** The corner between four squares where a track goes from one to the one across, for two that cross there share no square (R405: one train went through the other). It has a number of its own under those of the squares. */
 export const cornerAt = (x: number, y: number): number => -2 - x - y * (W + 1)
-const besideCorner = (c: number): number => cellOf(Math.min(W - 1, (-2 - c) % (W + 1)), Math.min(H - 1, Math.floor((-2 - c) / (W + 1))))
+/** A square by a corner, for a refusal to light. */
+export const besideCorner = (c: number): number => cellOf(Math.min(W - 1, (-2 - c) % (W + 1)), Math.min(H - 1, Math.floor((-2 - c) / (W + 1))))
 function cornersOf(points: readonly Pick<TrackPoint, 'x' | 'y' | 's' | 'h' | 'glass'>[]): Over[] {
   const out: { cell: number; low: number; high: number; from: number; to: number; glass?: true }[] = []
   for (const p of points) {
@@ -128,6 +129,8 @@ export function crossedBy(park: FbPark, own: number): Crossed {
     const mine = own < 0 ? undefined : park.coasters?.find((c) => c.id === own), met = mine ? crossesOf(runFor(mine)?.points ?? []) : []
     const meets = (o: Over): boolean => met.some((p) => p.cell === o.cell && p.low < o.high + COASTER_CLEAR.track - TRACK_SLACK && p.high > o.low - COASTER_CLEAR.track + TRACK_SLACK)
     for (const l of park.lines ?? []) for (const f of cabinsOver(park, l)) if (!met.some((o) => o.cell === f.cell && o.low < f.high + CABIN_CLEAR.over && o.high > f.low - CABIN_CLEAR.under)) all.set(f.cell, [...(all.get(f.cell) ?? []), { low: f.low - CABIN_CLEAR.under - TRACK_SLACK + COASTER_CLEAR.track, high: f.high + CABIN_CLEAR.over - COASTER_CLEAR.track, cable: true, by: l.id }])
+    // Its glass as well, which is taller than its cabins and climbs with them.
+    for (const l of park.lines ?? []) for (const f of glassUp(park, l)) if (!met.some((o) => o.cell === f.cell && o.low < f.high + OVER_GLASS && o.high > f.low - CABIN_CLEAR.under)) all.set(f.cell, [...(all.get(f.cell) ?? []), { low: f.low - CABIN_CLEAR.under - TRACK_SLACK + COASTER_CLEAR.track, high: f.high + OVER_GLASS - COASTER_CLEAR.track, cable: true, by: l.id }])
     for (const c of park.coasters ?? []) {
       if (c.id === own) continue
       for (const o of crossesOf(runFor(c)!.points)) if (!meets(o)) all.set(o.cell, [...(all.get(o.cell) ?? []), { ...o, by: c.id }])

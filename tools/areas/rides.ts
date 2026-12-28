@@ -8,12 +8,13 @@ import { areaAct, tryAct, type AreaAct, type Tried } from '../../src/core/areas/
 import { playIsle } from '../../src/core/areas/play.ts'
 import { moreToSee } from '../../src/core/areas/players.ts'
 import { lent } from '../../src/core/areas/site.ts'
-import { areaOf, type Isle } from '../../src/core/areas/state.ts'
+import { areaOf, firstOf, type Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
-import { HEARTS, OURS, WILDS, heartOf, type HeartId } from '../../src/core/data/areas.ts'
+import { withKind } from '../../src/core/testing/isleWith.ts'
+import { KINDS, heartOf, type HeartId, type Kind } from '../../src/core/data/areas.ts'
 import { setDown, stood } from '../../src/core/frontback/coasterAct.ts'
 import { readCoasters } from '../../src/core/frontback/coasterRead.ts'
-import { cellOf } from '../../src/core/frontback/park.ts'
+import { H, W } from '../../src/core/frontback/park.ts'
 import { homeward, wayHome, wholeOf } from '../../src/core/frontback/coasterWay.ts'
 import { readLines } from '../../src/core/frontback/line.ts'
 import { stationSpots } from '../../src/core/frontback/lineAct.ts'
@@ -21,28 +22,26 @@ import { createRng, type Rng } from '../../src/core/rng.ts'
 import { goodCoaster } from '../../src/core/running/coasterBuilders.ts'
 import { goodLine } from '../../src/core/running/lineBuilders.ts'
 
-interface Row { readonly seed: number; readonly day: number; readonly area: HeartId; readonly pens: number; readonly what: string; readonly priceM: number; readonly wanted: number; readonly netM: number; readonly thrill?: number; readonly view?: number }
+interface Row { readonly seed: number; readonly day: number; readonly area: Kind; readonly pens: number; readonly what: string; readonly priceM: number; readonly wanted: number; readonly netM: number; readonly thrill?: number; readonly view?: number }
 type Ok = Extract<Tried, { ok: true }>
 const named = process.argv.find((a) => a.startsWith('--areas='))?.slice(8)
-const AREAS: readonly HeartId[] = !named ? ['landing', 'aviary'] : named === 'all' ? OURS : (named.split(',') as HeartId[]), BUILDERS = ['follower', 'careful', 'optimiser'] as const
+const ZONES: readonly Kind[] = !named ? ['landing', 'aviary'] : named === 'all' ? KINDS : (named.split(',') as Kind[]), BUILDERS = ['follower', 'careful', 'optimiser'] as const
 
 /** An area as somebody has it who has just bought it and wants a ride there: the range with two lots of gallimimus and one of raptors before the jeeps' gate, elsewhere three more animals. */
-function begun(isle: Isle, area: HeartId, seed: number): Isle {
+function begun(played: Isle, kind: Kind, seed: number): { readonly isle: Isle; readonly area: HeartId } {
+  const own = firstOf(played, kind), there = own ? { isle: played, id: own.id } : withKind(played, kind, 0), area = there.id
+  let { isle } = there
   const doing = (act: AreaAct): void => { const out = areaAct(isle, act); if (out.ok) isle = out.isle }
-  if (!areaOf(isle, area)) {
-    // Bare ground is sold to whoever has every heart.
-    if (WILDS.some((w) => w === area)) for (const h of HEARTS) if (!areaOf(isle, h)) { isle = { ...isle, cashM: 900 }; doing({ do: 'buy', area: h }) }
+  if (own === undefined) {
     isle = { ...isle, cashM: 300 }
-    doing({ do: 'buy', area })
-    if (!areaOf(isle, area)) return isle
     if (!heartOf(areaOf(isle, area)!).jeepGate) for (let k = 0; k < 3; k++) { const c = moreToSee(isle, createRng(seed * 10 + k), 30, 0, false, area); if (c) isle = c.tried.isle }
   }
   if (heartOf(areaOf(isle, area)!).jeepGate) {
-    if (!areaOf(isle, area)!.ranges.length) doing({ do: 'range', area, range: null, from: cellOf(4, 6), to: cellOf(17, 14) })
+    for (let c = 0; c < W * H && !areaOf(isle, area)!.ranges.length; c++) if (c % W < W - 9 && c < W * (H - 6)) doing({ do: 'range', area, range: null, from: c, to: c + 8 + 5 * W })
     const range = areaOf(isle, area)!.ranges[0]
-    for (const kind of ['gallimimus', 'gallimimus', 'velociraptor'] as const) if (range && !(kind === 'velociraptor' ? range.pack : range.prey && range.prey.n >= 20)) doing({ do: 'lot', area, range: range.id, kind })
+    for (const lot of ['gallimimus', 'gallimimus', 'velociraptor'] as const) if (range && !(lot === 'velociraptor' ? range.pack : range.prey && range.prey.n >= 20)) doing({ do: 'lot', area, range: range.id, kind: lot })
   }
-  return isle
+  return { isle, area }
 }
 
 /** The best animals one after another for `money`, each with the yard it needs. */
@@ -90,11 +89,10 @@ if (process.argv[2] === '--sum') {
     const zoo = landingZoo(seed, BUILDERS[seed % 3]!, 'good')
     for (const day of days) {
       const played = playIsle(seed, { ...zoo, drawings: (zoo.drawings ?? []).map((d) => ({ ...d, shipped: true as const })) }, 'sensible', day).isle
-      for (const area of AREAS) {
-        const isle = begun({ ...played, cashM: 300 }, area, seed)
-        if (!areaOf(isle, area)) continue
-        const rng = createRng(seed).fork(`rides:${day}:${area}`), site = lent(areaOf(isle, area)!, isle.day), pens = site.pens.length
-        const put = (what: string, t: { priceM: number; wanted: number; netM: number } | null, more: { thrill: number; view: number } | null = null): void => { if (t) rows.push({ seed, day, area, pens, what, priceM: t.priceM, wanted: t.wanted, netM: t.netM, ...(more ? { thrill: more.thrill, view: more.view } : {}) }) }
+      for (const kind of ZONES) {
+        const { isle, area } = begun({ ...played, cashM: 300 }, kind, seed)
+        const rng = createRng(seed).fork(`rides:${day}:${kind}`), site = lent(areaOf(isle, area)!, isle.day), pens = site.pens.length
+        const put = (what: string, t: { priceM: number; wanted: number; netM: number } | null, more: { thrill: number; view: number } | null = null): void => { if (t) rows.push({ seed, day, area: kind, pens, what, priceM: t.priceM, wanted: t.wanted, netM: t.netM, ...(more ? { thrill: more.thrill, view: more.view } : {}) }) }
         const did = (act: AreaAct | null): Ok | null => { const t = act && tryAct(isle, act); return t && t.ok ? t : null }
         const newest = (t: Ok | null): { thrill: number; view: number } | null => { const s = t && areaOf(t.isle, area)!.site, c = s?.coasters?.at(-1); return s && c ? readCoasters(s).get(c.id)! : null }
         const g = goodCoaster(site, rng.fork('coaster'), 45), good = did(g && { do: 'site', area, action: g })

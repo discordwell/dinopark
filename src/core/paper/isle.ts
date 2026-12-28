@@ -9,7 +9,7 @@ import { SQUARE_M, TOWN, areaSpec, kindOf } from '../data/areas.ts'
 import { SQUARES, colOf, rowOf, squareIs } from '../data/squares.ts'
 import { WAY_OF } from '../data/waysIn.ts'
 import * as exact from '../geom/exactMath.ts'
-import { waysAmong, waysOf } from '../squares/ways.ts'
+import { waysOf } from '../squares/ways.ts'
 
 const SHORE = 110
 /** Every square that is no sea, and the shore round them, as far as the picture of the island goes. */
@@ -22,7 +22,7 @@ const LAKE = SQUARES.filter((q) => squareIs(q) === 'lake'), corner = { x: Math.m
 export function isleSheetOf(j: Pick<Journey, 'areas' | 'owns' | 'names' | 'zones'>): IslePaper {
   let sheet = known.get(j.areas)
   if (sheet === undefined) {
-    const ways = j.zones === undefined ? waysAmong(j.owns) : waysOf(j.zones)
+    const ways = waysOf(j.zones)
     known.set(j.areas, (sheet = {
       areas: [
         { id: 'lake', kind: 'lake', name: 'The lake', at: { x: corner.x - 110, z: corner.z }, land: 'meadow', own: false, hall: false },
@@ -30,7 +30,7 @@ export function isleSheetOf(j: Pick<Journey, 'areas' | 'owns' | 'names' | 'zones
           const s = areaSpec(z.id), hall = j.areas.includes(z.id), way = hall ? WAY_OF[kindOf(z.id)] : undefined
           return {
             id: z.id, kind: kindOf(z.id), name: j.names?.[z.id] ?? s.name, at: { x: s.x, z: s.z }, land: z.land ?? s.land, own: true, hall, ...(way === undefined ? {} : { way }),
-            ...(j.zones === undefined ? {} : { on: { squares: z.squares.map((q) => ({ x: colOf(q) * SQUARE_M, z: rowOf(q) * SQUARE_M })), halt: ways.halt(z.id) } }),
+            on: { squares: z.squares.map((q) => ({ x: colOf(q) * SQUARE_M, z: rowOf(q) * SQUARE_M })), halt: ways.halt(z.id) },
           }
         }),
       ],

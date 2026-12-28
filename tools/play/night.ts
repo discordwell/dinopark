@@ -23,9 +23,8 @@ import { nightOf } from '../../src/core/frontback/night.ts'
 import type { FbPark } from '../../src/core/frontback/park.ts'
 import { areaNight, cutArea } from '../../src/core/areas/night.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
-import { newArea } from '../../src/core/areas/site.ts'
-import { areaOf } from '../../src/core/areas/state.ts'
-import { HEARTS, type HeartId } from '../../src/core/data/areas.ts'
+import { HEARTS } from '../../src/core/data/areas.ts'
+import { zoneNamed } from '../../src/core/testing/isleWith.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { withFight } from '../../src/core/breach/animals/pack.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
@@ -70,11 +69,9 @@ export function nightAtTheDoor(park: string, seedArg?: number, switches: DoorSwi
   const [area, days] = park.split('@')
   if ((HEARTS as readonly string[]).includes(area!)) {
     const seed = seedArg ?? AREA_NIGHT.seed
-    const heart = area as HeartId
-    let isle = playIsle(seed, landingZoo(seed), 'sensible', days === undefined ? AREA_NIGHT.days : Number(days)).isle
-    if (!areaOf(isle, heart)) isle = { ...isle, areas: [...isle.areas, newArea(seed, heart, 0)] }
-    built = areaNight(isle, heart)!.park
-    return { act: fought(atTheDoor(cutArea(isle, heart)!.act)), seed }
+    const { isle, id } = zoneNamed(playIsle(seed, landingZoo(seed), 'sensible', days === undefined ? AREA_NIGHT.days : Number(days)).isle, area!)
+    built = areaNight(isle, id)!.park
+    return { act: fought(atTheDoor(cutArea(isle, id)!.act)), seed }
   }
   throw new Error(`no test park named ${park}; try ${NIGHT_PLACES.join(', ')}`)
 }

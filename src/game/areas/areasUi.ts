@@ -108,8 +108,8 @@ export interface UiModel {
   readonly active: HeartId
   /** The whole island is in view, not one area's ground. */
   readonly whole: boolean
-  /** The area for sale the view is down in; null in one of ours. */
-  readonly looking: HeartId | 'town' | null
+  /** The view is at the town, which is no area of his. */
+  readonly looking: 'town' | null
   /** The grid is up, and he draws land. */
   readonly land: boolean
   readonly tab: Tab
@@ -151,7 +151,7 @@ export interface UiModel {
   readonly watching: number | null
   /** What an animal for sale or in its crate shows, in a line; and what one was born with, for its card (breedGame.ts). */
   readonly shows: (species: SpeciesId, genes: Genes) => string
-  /** The animal he would want, for the hatchery's sign on the island's map (breedUi.ts wishSignHtml). */
+  /** The animal he breeds toward, for his breeding zone's sign on the island's map (breedUi.ts wishSignHtml). */
   readonly wishSign: () => string
   /** What he breeds toward, and the way to choose it (breedUi.ts goalHtml). */
   readonly goal: () => string
@@ -283,8 +283,6 @@ const CSS = `
 .ar .area:hover .nm{border-color:var(--gold)}
 /* The name of one of ours keeps its place however many live there: with a second row of them it had gone up, and a press where it had been was an animal's (day-6, D348). */
 .ar .area.mine{transform:translate(-50%,-24px);padding-top:3px}.ar .area.mine>.nm{position:absolute;bottom:calc(100% - 3px);left:50%;translate:-50% 0;width:max-content;max-width:300px;box-sizing:border-box}
-.ar .area.sale{transform:translate(-50%,0)}.ar .area.sale:hover{z-index:3}
-.ar .area .about{font:600 13.5px/1.3 system-ui;width:250px;padding:5px 10px 6px;text-wrap:balance}.ar .area .about .dearer{display:block;margin-top:3px;font-size:12.5px;color:#b3261e}
 .ar .area button{background:var(--gold);border:2px solid var(--ink);box-shadow:1px 2px 0 #0326334d;font-size:15px}
 .ar .float{position:absolute;transform:translate(-50%,-50%);font:900 18px system-ui;color:#fff;background:var(--bad);border-radius:7px;padding:1px 9px;white-space:nowrap}
 .ar .float.good{background:var(--good)}
@@ -296,7 +294,7 @@ const CSS = `
 /* In a small window, or with large words: what stands at the left keeps clear of the strip of days, and the signs over the island of each other. */
 @container page (max-width:1100px){
   .ar .tools{top:120px;max-height:calc(100% - 212px)}
-  .ar .area{scale:.82;transform-origin:50% 100%}.ar .area.sale,.ar .area.mine{transform-origin:50% 0}
+  .ar .area{scale:.82;transform-origin:50% 100%}.ar .area.mine{transform-origin:50% 0}
 }
 `
 

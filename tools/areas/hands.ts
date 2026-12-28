@@ -27,6 +27,7 @@ import { H, KIND, TURNS, W, cellOf, penEnds, sideOf, xOf, yOf, type Turn } from 
 import { SH, SW, middleOf, sxOf, syOf, type Placed } from '../../src/core/frontback/pieces.ts'
 import { createRng } from '../../src/core/rng.ts'
 import { MONTH_TICKS } from '../../src/core/running/clock.ts'
+import { stationCells } from '../../src/core/frontback/coasterAct.ts'
 import { goodCoaster } from '../../src/core/running/coasterBuilders.ts'
 import { goodLine } from '../../src/core/running/lineBuilders.ts'
 import { groundsOf } from '../../src/core/squares/ground.ts'
@@ -268,6 +269,25 @@ await driveBuild(3000, async (page, url) => {
         if (JSON.stringify(holds(await area(id))) === JSON.stringify(holds(a))) { await press(lot); await step(0.3) }
         await tells('a herd on it', a, '', await words(lot))
       }
+      /** With a ride begun he moves the map by its keys till the next zone lies in the middle, and back: it is in his hand still. */
+      const looksOver = async (what: string, by: number): Promise<void> => {
+        const at = (): Promise<{ readonly x: number; readonly z: number; readonly half: number }> => page.evaluate(() => (window as Hooked).__areas!.view()), from = await at(), i = await isle(), mine = cellOf(Math.min(W - 1, xOf(by) + 4), Math.min(H - 1, yOf(by) + 1))
+        // What is in the hand says so only where the pointer is over his ground.
+        const holds_ = async (when: string): Promise<string> => {
+          await over(id, mine)
+          const said = await hand()
+          if (args.includes('--tell')) { console.log(`        ${when}: the hand says "${said}", on the shelf ${await words('.ar .tools [data-action="shelf"]')}, his tray is of ${await words('.ar .tools .tabs, .ar .head')}`); await shot(`over-${kind}-${what.replace(/\W+/g, '-')}-${when}`) }
+          return said
+        }, was = await holds_('begun')
+        const far = (a: Area): number => { const s = areaSpec(a.id), q = a.site.squares ?? [0, 1, 2, 3, 4, 5]; return Math.min(...q.map((k) => Math.hypot(s.x + ((k % 3) + 0.5) * 240 - from.x, s.z + (Math.floor(k / 3) + 0.5) * 240 - from.z))) }
+        const next = i.areas.filter((a) => a.id !== id).sort((a, b) => far(a) - far(b))[0]!, s = areaSpec(next.id), q = (next.site.squares ?? [0, 1, 2, 3, 4, 5]).map((k) => ({ x: s.x + ((k % 3) + 0.5) * 240, z: s.z + (Math.floor(k / 3) + 0.5) * 240 })).sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z))[0]!
+        await page.evaluate((v) => (window as Hooked).__areas!.look(v as never), { ...from, x: q.x, z: q.z }); await page.keyboard.press('KeyD'); await step(0.4)
+        if (args.includes('--tell')) { console.log(`        there: on the shelf ${await words('.ar .tools [data-action="shelf"]')}`); await shot(`over-${kind}-${what.replace(/\W+/g, '-')}-there`) }
+        await page.evaluate((v) => (window as Hooked).__areas!.look(v as never), from); await step(0.4)
+        const still = await holds_('back')
+        says(was !== '' && still !== '', `${id}: ${what} begun, a look over at ${next.id} and back: ${was === '' ? 'nothing was in his hand before it' : still === '' ? 'out of his hand' : 'in his hand still'}`)
+        if (still === '') { await tray('rides'); await press(`.ar .tools [data-action="shelf"][data-id="${what === 'a coaster' ? 'coaster:lay' : 'lay'}"]`); await step(0.4) }
+      }
       // A gondola as a good scripted builder would hang it, post by post.
       if (only('a gondola')) {
         await drop()
@@ -279,6 +299,7 @@ await driveBuild(3000, async (page, url) => {
           for (const [k, p] of line.posts.entries()) {
             if (k > 0) { await press(`.ar [data-action="next"][data-next="${p.what === 'station' ? 'station' : p.what === 'mast' && p.high ? 'high' : 'low'}"]`); await step(0.2) }
             await click(id, p.what === 'station' ? p.corner : p.cell)
+            if (k === 0 && p.what === 'station') await looksOver('a gondola', p.corner)
           }
           const heard = await hand()
           await press('.ar .tools [data-action="shelf"][data-id="drawn"]'); await step(0.4)
@@ -304,6 +325,7 @@ await driveBuild(3000, async (page, url) => {
           }
           await click(id, on)
           console.log(`      its station: ${await hand()}`)
+          await looksOver('a coaster', on)
           // Led round over his own ground, where the hand takes a piece.
           const homes = '.ar [data-action="co-home"]', round = cells.map((c) => ({ c, d: Math.hypot(xOf(c) - xOf(on), yOf(c) - yOf(on)) })).filter(({ d }) => d > 3 && d < 9).slice(0, 40)
           for (const { c } of round) { if (await page.$(homes)) break; await over(id, c); if (/so far/i.test(await hand())) { await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3) } }
@@ -369,8 +391,8 @@ await driveBuild(3000, async (page, url) => {
         // The card of the last thing first: "is sold … Take it back" lies over the map until it is shut.
         await page.evaluate(() => { for (const b of document.querySelectorAll<HTMLElement>('[data-action="x"][aria-label="Close"], .ar [aria-label="Close"]')) if (b.getBoundingClientRect().width > 0) b.click() })
         await step(0.3)
-        await pan(cells[0]!)
-        for (const c of cells) { await click(id, c); await step(0.4); if (await shows(sel)) return true }
+        // Over each anew: a click that went by it may have taken the view elsewhere.
+        for (const c of cells) { await pan(c); await click(id, c); await step(0.4); if (await shows(sel)) return true }
         return false
       }
       const under = (corner: number, side: number): readonly number[] => { const all = Array.from({ length: side * side }, (_, k) => cellOf(xOf(corner) + (k % side), yOf(corner) + Math.floor(k / side))), mid = cellOf(xOf(corner) + (side >> 1), yOf(corner) + (side >> 1)); return [mid, ...all.filter((c) => c !== mid)] }
@@ -403,9 +425,16 @@ await driveBuild(3000, async (page, url) => {
         const { i, a } = await now(), cells = find(a)
         if (!cells) return console.log(`      ${id}: ${what}: none stands here`)
         if (!(await chosen(cells, sel))) { await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`); return says(false, `${id}: ${what}: no card with that button; the page shows ${(await words(CARD)).slice(0, 160)}`) }
-        let label = ''
-        for (let k = 0; k < 2 && find(await area(id)) !== undefined; k++) label = (await button(sel)) ?? label
-        const back = (await money()) - i.cashM, told = /([+−-]?)\s*\$([\d.]+)(M|K)/i.exec(label), sum = told ? Number(told[2]) * (told[3] === 'K' ? 0.001 : 1) * (told[1] === '+' || told[1] === '' ? 1 : -1) : null
+        // As it opens the card may move the view aside: it has to be there still when that is done.
+        await step(1.2)
+        if (!(await shows(sel))) { await shot(`shut-${kind}-${what.replace(/\W+/g, '-')}`); return says(false, `${id}: ${what}: its card opened and shut by itself; the view stands over ${await page.evaluate(() => { const g = (window as Hooked).__areas!, v = g.view(); return `${v.x.toFixed(0)},${v.z.toFixed(0)}` })}`) }
+        // Pressed again where something came between the question and its answer (a wish paid out in the woods), and the purse counted from the last press.
+        let label = '', had = i.cashM
+        for (let k = 0; k < 4 && find(await area(id)) !== undefined; k++) {
+          if (!(await shows(sel))) { console.log(`      ${id}: ${what}: after "${label}" its card was gone; the page said: ${await words('.b-news p')}`); await shot(`gone-${kind}-${what.replace(/\W+/g, '-')}`); if (!(await chosen(cells, sel))) break }
+          had = await money(); label = (await button(sel)) ?? label
+        }
+        const back = (await money()) - had, told = /([+−-]?)\s*\$([\d.]+)(M|K)/i.exec(label), sum = told ? Number(told[2]) * (told[3] === 'K' ? 0.001 : 1) * (told[1] === '+' || told[1] === '' ? 1 : -1) : null
         const gone = find(await area(id)) === undefined, right = sum === null || Math.abs(Math.abs(back) - Math.abs(sum)) < 0.11
         if (!gone || !right) await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`)
         says(gone && right, `${id}: ${what} ("${label}"), ${gone ? 'gone' : 'it stands still'}, $${back.toFixed(2)}M came back${right ? '' : ', which is not what the button said'}${gone ? '' : `; the page says: ${await words('.b-news p')}`}`)
@@ -461,7 +490,7 @@ await driveBuild(3000, async (page, url) => {
         await goes('a mast taken down', (a) => { const m = full.sky!.masts.at(-1)!; return a.sky!.masts.includes(m) ? [m] : undefined }, '.ar [data-a="unmast"]')
       }
       await goes('a gondola sold', gone((a) => a.site.lines ?? [], full.site.lines?.at(-1), (l) => l.posts.filter((p) => p.what === 'station').flatMap((p) => under(p.what === 'station' ? p.corner : 0, 4))), '.run-ride [data-action="sell"]')
-      await goes('a coaster sold', gone((a) => a.site.coasters ?? [], full.site.coasters?.at(-1), (l) => under(l.station.corner, 4)), '.run-ride [data-action="sell"]')
+      await goes('a coaster sold', gone((a) => a.site.coasters ?? [], full.site.coasters?.at(-1), (l) => stationCells(l.station)), '.run-ride [data-action="sell"]')
       // Ground given back out of a range with the button down, and the whole of it taken down.
       const lot = full.ranges.at(-1)
       if (!lot) console.log(`      ${id}: ground of a range given back: there is no range`)
@@ -508,10 +537,12 @@ await driveBuild(3000, async (page, url) => {
         const paid = i.cashM - (await money())
         await drop(); await clicks(laid)
         const label = await button('.run-piece [data-action="move"]')
-        for (; label !== null && k < at.length; k++) { await clicks(at[k]!); const p = (await area(id)).site.decor?.find((x) => x.id === laid!.id); if (p && p.spot !== laid.spot) break }
-        const moved = (await area(id)).site.decor?.find((x) => x.id === laid!.id), before = await money()
+        // Set down again it is a piece with a new number.
+        const elsewhere = async () => (await area(id)).site.decor?.find((x) => x.kind === piece && !had.has(x.id) && x.spot !== laid!.spot)
+        for (; label !== null && k < at.length && !(await elsewhere()); k++) await clicks(at[k]!)
+        const moved = await elsewhere(), before = await money()
         await drop(); await clicks(moved ?? laid)
-        const take = await button('.run-piece [data-action="take"]'), left = (await area(id)).site.decor?.some((x) => x.id === laid!.id) === true, back = (await money()) - before
+        const take = await button('.run-piece [data-action="take"]'), left = (await area(id)).site.decor?.some((x) => x.id === (moved ?? laid!).id) === true, back = (await money()) - before
         const ok = moved !== undefined && moved.spot !== laid.spot && !left
         if (!ok) await shot(`fails-${kind}-${piece}`)
         says(ok, `${id}: ${what}, set down for $${paid.toFixed(2)}M, ${label === null ? 'no button to move it' : moved && moved.spot !== laid.spot ? 'moved' : 'NOT moved'}, ${left ? `NOT taken up ("${take ?? 'no button'}")` : `taken up ("${take}"), $${back.toFixed(2)}M came back`}`)

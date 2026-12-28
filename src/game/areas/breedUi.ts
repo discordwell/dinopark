@@ -28,7 +28,7 @@ export type Picture = (species: SpeciesId, genes: Genes, coat?: string | null) =
 export const BREED_CSS = `
 .breed{position:absolute;pointer-events:auto;background:var(--stock);border:2px solid #123849;border-radius:12px;box-shadow:3px 5px 0 #0326334d;color:#123849;font:14px/1.35 var(--b-type);z-index:6;user-select:none;-webkit-user-select:none}
 .breed[hidden]{display:none}
-.ar .area .wish{background:var(--stock);color:#123849;font:700 13px/1.2 var(--b-type);padding:3px 10px;display:flex;flex-flow:row nowrap;align-items:center;gap:7px;white-space:nowrap;width:max-content}.ar .area .wish:hover{background:#ffe7a8}.ar .area .wish.has{padding:2px 10px 2px 3px}.ar .area .wish img{width:58px;height:42px;object-fit:cover;border-radius:5px;flex:none}
+.ar .area .wish{background:var(--stock);color:#123849;font:700 13px/1.2 var(--b-type);padding:2px 10px 2px 3px;display:flex;flex-flow:row nowrap;align-items:center;gap:7px;white-space:nowrap;width:max-content}.ar .area .wish:hover{background:#ffe7a8}.ar .area .wish img{width:58px;height:42px;object-fit:cover;border-radius:5px;flex:none}
 .wantstrip .say b.nest{font:700 13px/1.3 var(--b-type);display:inline}
 .lampcard .step{display:inline-block;font:700 12px/1.3 var(--b-type);color:#7a4a00;background:#ffe7a8;border-radius:5px;padding:0 6px;margin:3px 0}
 .breed button{font:inherit;color:#123849;background:var(--b-paper);border:1.5px solid #12384933;border-radius:8px;cursor:pointer;padding:3px 9px;font-weight:700}

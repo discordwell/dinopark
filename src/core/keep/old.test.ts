@@ -1,5 +1,5 @@
 /**
- * R337: a game left in any version there has been is opened in this one with all a player would miss, and plays on. The files are real ones: those
+ * R337: a game left in any version there has been is opened in this one with all a player would miss, and plays on; but for an island of whole areas (before 270), which the page says it cannot go on with. The files are real ones: those
  * named cand-NNN were written by those versions' own pages, the others by tools/keep-old.ts.
  */
 import { readdirSync, readFileSync } from 'node:fs'
@@ -11,7 +11,7 @@ import { tickIsle } from '../areas/run.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { DAY_TICKS } from '../running/clock.ts'
 import { RUN_RULES_STAMP, tickRun } from '../running/step.ts'
-import { openIsle } from './isleKeep.ts'
+import { beforeSquares, openIsle } from './isleKeep.ts'
 import { openNight } from './nightKeep.ts'
 import { factsOfIsle, factsOfNight, factsOfZoo, shapesNow, type OldGame, type Part, type Saved } from './old.ts'
 import { openZoo, openZooLog } from './zooKeep.ts'
@@ -44,11 +44,10 @@ describe.each(files)('%s', (f) => {
   it.each(['island', 'islandEscape'] as const)('%s', (part) => {
     const { stands } = saved(part), { facts } = parts[part]
     if (stands.at !== 'island') throw new Error('no island')
+    if (beforeSquares(stands.isle)) return expect(openIsle(stands.isle)).toBeNull()
     const isle = openIsle(stands.isle)!
     expect(isle.gone).toEqual([])
-    // One from before saves held it as it stands is its last dawn and the day played again: by today's rules, so not for the same money, nor the eggs laid at the same hour.
-    const again = (JSON.parse(stands.isle) as { areas: number }).areas === 2, is = factsOfIsle(isle.run) as { cashM: number; eggs: number }
-    expect(is).toEqual({ ...facts, ...(again ? { cashM: is.cashM, eggs: is.eggs } : { cashM: Math.round((facts as { cashM: number }).cashM * 100) / 100 }) })
+    expect(factsOfIsle(isle.run)).toEqual({ ...facts, cashM: Math.round((facts as { cashM: number }).cashM * 100) / 100 })
     if (part === 'islandEscape') expect(isle.fight!.orders.length).toBeGreaterThan(0)
     isle.run.escape = null
     for (let i = 0; i < DAY_TICKS; i++) tickIsle(isle.run)
@@ -57,6 +56,7 @@ describe.each(files)('%s', (f) => {
   it('night', () => {
     const { stands } = saved('night'), { facts } = parts.night
     if (stands.at !== 'night') throw new Error('no night')
+    if (beforeSquares(stands.isle)) return expect(openIsle(stands.isle)).toBeNull()
     const { isle } = openIsle(stands.isle)!.run, { act, park } = cutArea(isle, chairIn(isle))!
     const night = openNight(stands.night, withOneNight(act, { built: park }))!
     expect(facts).toMatchObject(factsOfNight(night.breach))

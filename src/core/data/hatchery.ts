@@ -3,7 +3,7 @@
  * rule, sight over the ground (areas/sight.ts), used three ways: two of a kind that see each other pair; no mother sits
  * where a hunter of another kind sees her; a parent that sees the nursery yard calls to its young, and guests stay for it.
  *
- * Each number is a [guess] unless marked [tuned] from tools/areas/hatchery.ts and table.ts.
+ * Each number is a [guess] unless marked [tuned] (tools/areas/table.ts, and one of three keepers on the whole areas of 2026-12-22, which is gone with them).
  */
 import { LOOKS } from './scenery.ts'
 

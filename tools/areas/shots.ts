@@ -1,13 +1,13 @@
 // Pictures of the island of areas, several from one opening, and what each frame costs. On a machine with a build:
 //   node tools/areas/shots.ts <outDir> 'seed=1&days=13' 'whole' 'landing' 'stables:120' 'safari:290:x,z'
-// A view is an area's name, with half its height in metres and a point of its site (metres) where given; `whole` is the island.
+// A view is a zone's id or its kind (the first of his of it), with half its height in metres and a point of its site (metres) where given; `whole` is the island.
 // `@0.5` after it: at that share of the month, run on to it and any escape brought home.
 import { keepPointerInPage } from '../proof/pagePointer.ts'
 import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { MONTH_TICKS, months } from '../../src/core/running/clock.ts'
-import { areaSpec, isZone } from '../../src/core/data/areas.ts'
+import { areaSpec, kindOf } from '../../src/core/data/areas.ts'
 
 const [out = 'shots', query = 'seed=1', ...views] = process.argv.slice(2)
 mkdirSync(out, { recursive: true })
@@ -25,10 +25,12 @@ try {
   await page.goto(`http://127.0.0.1:${port}/?areas=1&headless=1&${query}`)
   await page.waitForFunction(() => '__areas' in window)
   console.log(`opened in ${Date.now() - t0} ms`)
+  const ids = await page.evaluate(() => (window as unknown as { __areas: import('../../src/game/areas/areasGame.ts').AreasHooks }).__areas.isle().areas.map((q) => q.id))
   for (const v of views) {
     // A zone's id has its place after an `@` too: `stables2@0,7`.
     const [, where = v, share] = /^(.*)@([\d.]+)$/.exec(v) ?? [], [name = '', half, at] = where.split(':') as [string, string?, string?]
-    const a = isZone(name) ? areaSpec(name) : undefined
+    const id = ids.find((i) => i === name || kindOf(i) === name), a = id && areaSpec(id)
+    if (a === undefined && name !== 'whole') { console.log(`no ${name} on this island, only ${ids.join(', ')}`); continue }
     const [px, pz] = at ? at.split(',').map(Number) as [number, number] : [360, 240]
     const cost = await page.evaluate(async ({ a, half, px, pz, tick, day }) => {
       const g = (window as unknown as { __areas: import('../../src/game/areas/areasGame.ts').AreasHooks }).__areas

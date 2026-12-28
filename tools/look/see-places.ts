@@ -1,39 +1,38 @@
-// The places tools/look/see.ts looks from: far-10's own island (see-isle.json.gz, kept at step 2558 of that play-test), its night's legs in the order he walked them.
+// The night tools/look/see.ts looks at: that of a scripted player's island (SEE_ISLE=seed:months, 5:20), its legs in order, by the first arm of every road.
 //   node tools/look/see-places.ts OUT [leg,leg]   draws the plan of each leg, a metre to a point: paving pale, gravel grey, earth brown, water blue, lamps that burn yellow, what stands dark, marks magenta, huts orange, he red
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { gunzipSync } from 'node:zlib'
 import type { BreachAct } from '../../src/contract/game.ts'
-import type { Goal } from '../../src/contract/journey.ts'
+import { playIsle } from '../../src/core/areas/play.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
+import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
 import { layLeg, nextLeg } from '../../src/core/journey/legs.ts'
-import { openIsle } from '../../src/core/keep/isleKeep.ts'
 import { groundOf, surfaceAt, surfaceKind } from '../../src/core/land/ground.ts'
 import { root } from '../drive.ts'
 import { png } from './cut-view.ts'
 
-const kept = JSON.parse(gunzipSync(readFileSync(join(import.meta.dirname, 'see-isle.json.gz'))).toString()) as { isle: string }
-export const isle: Isle = openIsle(kept.isle)!.run.isle
-/** Where each leg goes, in the order he took them. */
-export const LEGS = ['landing', 'road to the cliffs', 'cliffs', 'road to the stables', 'stables', 'road to the hatchery', 'hatchery', 'town road'] as const
-export type Leg = (typeof LEGS)[number]
-const TO: readonly (Goal | 'road')[] = ['road', 'aviary', 'road', 'stables', 'road', 'hatchery', 'road']
+const [seed, days] = (process.env.SEE_ISLE ?? '5:20').split(':').map(Number) as [number, number]
+const isle: Isle = playIsle(seed, landingZoo(seed), 'squares', days, { desk: 'good' }).isle
+/** The legs of its night by their numbers: an area and the road out of it, and so on to the town. */
+export const LEGS: readonly number[] = startJourney(isle).areas.flatMap((_, i) => [2 * i, 2 * i + 1])
 
 const laid: BreachAct[] = []
 /** The night with every leg before this one walked, he at its beginning, armed. */
-export function legOf(leg: Leg): BreachAct {
+export function legOf(leg: number): BreachAct {
   if (laid.length === 0) laid.push(layLeg(isle, startJourney(isle)))
-  for (let i = laid.length; i <= LEGS.indexOf(leg); i++) {
+  for (let i = laid.length; i <= leg; i++) {
     const act = laid[i - 1]!, j = act.journey!, b = act.breach, at = b.tick
     const seen = b.mapNight === undefined ? {} : { mapNight: { ...b.mapNight, armedAt: b.mapNight.armedAt ?? at } }
-    laid.push(nextLeg(isle, { ...act, journey: { ...j, ...(j.leg.kind === 'area' ? { done: [...j.done, j.leg.area] } : {}), through: { to: TO[i - 1]!, at } }, breach: { ...b, armed: true, rounds: 6, opening: null, phase: 'crossing', ...seen } }))
+    laid.push(nextLeg(isle, { ...act, journey: { ...j, ...(j.leg.kind === 'area' ? { done: [...j.done, j.leg.area] } : {}), through: { to: j.leg.kind === 'area' ? 'road' : j.leg.road.to[0]!, at } }, breach: { ...b, armed: true, rounds: 6, opening: null, phase: 'crossing', ...seen } }))
   }
-  return laid[LEGS.indexOf(leg)]!
+  return laid[leg]!
 }
+/** What a leg is: the zone, or the road and where it goes. */
+export const legName = (leg: number): string => { const { leg: is } = legOf(leg).journey!; return is.kind === 'area' ? is.area : `road from ${is.road.from} to ${is.road.to.join(', ')}` }
 
 const INK: Record<string, readonly number[]> = { paving: [230, 225, 190], planks: [200, 140, 80], water: [60, 130, 255], rock: [120, 120, 120], gravel: [170, 170, 170], earth: [170, 120, 70], mud: [120, 95, 60], grass: [70, 140, 60], thicket: [20, 90, 30] }
-function plan(leg: Leg, file: string): void {
+function plan(leg: number, file: string): void {
   const act = legOf(leg), { level } = act, land = level.land!, g = groundOf(land), { min, max } = land.bounds
   const w = Math.round(max.x - min.x), h = Math.round(max.z - min.z), px = new Uint8Array(w * h * 3)
   for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
@@ -55,11 +54,11 @@ function plan(leg: Leg, file: string): void {
   const { at } = act.breach.player
   dot(at.x, at.z, 4, [255, 0, 0])
   writeFileSync(file, png(px, w, h))
-  console.log(`${leg}: from ${min.x},${min.z} to ${max.x},${max.z}; he ${at.x.toFixed(0)},${at.z.toFixed(0)}; ${land.zones.map((z) => z.character).join(', ')}; roads ${level.road?.lines.map((l) => l.map((p) => `${p.x.toFixed(0)},${p.z.toFixed(0)}`).filter((_, i, a) => i % Math.ceil(a.length / 8) === 0).join(' ')).join(' | ') ?? 'none'}`)
+  console.log(`${leg}, ${legName(leg)}: from ${min.x},${min.z} to ${max.x},${max.z}; he ${at.x.toFixed(0)},${at.z.toFixed(0)}; ${land.zones.map((z) => z.character).join(', ')}; roads ${level.road?.lines.map((l) => l.map((p) => `${p.x.toFixed(0)},${p.z.toFixed(0)}`).filter((_, i, a) => i % Math.ceil(a.length / 8) === 0).join(' ')).join(' | ') ?? 'none'}`)
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const out = process.argv[2] ?? join(root, '.audit', 'see'), only = process.argv[3]?.split(',').map(Number) ?? LEGS.map((_, i) => i)
+  const out = process.argv[2] ?? join(root, '.audit', 'see'), only = process.argv[3]?.split(',').map(Number) ?? LEGS
   mkdirSync(out, { recursive: true })
-  for (const i of only) plan(LEGS[i]!, join(out, `plan-${i}.png`))
+  for (const i of only) plan(i, join(out, `plan-${i}.png`))
 }

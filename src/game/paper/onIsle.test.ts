@@ -6,25 +6,29 @@ import { distance, type Vec2 } from '../../core/geom/vec2.ts'
 import { ROAD_GROUND, roadLies } from '../../core/journey/roadLies.ts'
 import { metresOf, offLine, pointAlong } from '../../core/journey/roadLine.ts'
 import { isleSheetOf } from '../../core/paper/isle.ts'
-import { together } from '../../core/paper/onIsle.ts'
-import type { Journey, RoadSpec } from '../../contract/journey.ts'
+import { crosses, together } from '../../core/paper/onIsle.ts'
+import type { RoadSpec } from '../../contract/journey.ts'
+import type { HeartId } from '../../core/data/areas.ts'
+import { AT, ZONES } from '../../core/testing/zonesThere.ts'
 import { gateToGate, guessOnIsle, ISLE_SHAPE, onIsland } from './island.ts'
 
-const areas = ['landing', 'stables', 'high', 'hatchery'] as const
-const sheet = isleSheetOf({ areas, owns: areas } as unknown as Journey)
+const areas = [AT.landing, AT.stables, AT.high, AT.hatchery] as const
+const sheet = isleSheetOf({ areas, owns: areas, zones: ZONES })
+/** Where a road of that night lies. */
+const liesOf = (seed: number, from: HeartId, to: readonly HeartId[]) => roadLies({ seed: seed * 16 + 2, from, to, zones: ZONES } as unknown as RoadSpec)
 /** The place of the island his ring has its middle on. */
 const metres = (g: { readonly x: number; readonly y: number }): Vec2 => onIsland([g.x, g.y])
 
 describe('the pencilled ring on the island’s sheet', () => {
   it.each([1, 7, 13, 24])('holds the place he stands on, however lost he is and on whichever arm the pen has him (island %i)', (seed) => {
-    const lies = roadLies({ seed: seed * 16 + 2, from: 'stables', to: ['high', 'hatchery'] } as unknown as RoadSpec)
+    const from = AT.stables, arms = [AT.high, AT.hatchery] as const, lies = liesOf(seed, from, arms)
     const drawn = (at: Vec2, share: number, angle: number, radius: number) =>
-      guessOnIsle({ sheet, done: [], came: ['landing', 'stables'], on: true, pen: { from: 'stables', to: ['high', 'hatchery'], lines: lies.lines, fork: lies.fork, prints: lies.prints!, at, radius, share, angle, yaw: 0, halfAngle: firstBearings(seed).fanDegrees } })!
+      guessOnIsle({ sheet, done: [], came: ['landing', from], on: true, pen: { from, to: arms, lines: lies.lines, fork: lies.fork, prints: lies.prints!, at, radius, share, angle, yaw: 0, halfAngle: firstBearings(seed).fanDegrees } })!
     const place = (at: Vec2): Vec2 => metres(drawn(at, 0, 0, 0))
     // Where the arms part is where the printed ones do, and each comes in at its own gate.
-    const printed = (['high', 'hatchery'] as const).map((to) => gateToGate(sheet, 'stables', to))
+    const printed = arms.map((to) => gateToGate(sheet, from, to))
     expect(distance(place(lies.fork!), pointAlong(printed[0]!, together(printed)).at)).toBeLessThan(40)
-    for (const [i, to] of (['high', 'hatchery'] as const).entries()) expect(distance(place(lies.lines[i]!.at(-1)!), gateToGate(sheet, 'stables', to).at(-1)!)).toBeLessThan(5)
+    for (const [i, line] of printed.entries()) expect(distance(place(lies.lines[i]!.at(-1)!), line.at(-1)!)).toBeLessThan(5)
     for (const line of lies.lines) for (let s = 0; s <= metresOf(line); s += 30) for (const aside of [-40, 0, 40]) {
       const { at: on, along } = pointAlong(line, s), at = { x: on.x - along.z * aside, z: on.z + along.x * aside }
       for (let k = 0; k < 8; k++) {
@@ -37,7 +41,7 @@ describe('the pencilled ring on the island’s sheet', () => {
 
 /** R386 (playtest far-7, 2414 to 2504): "the ring sits still at the hatchery gate while I walk 100 m and more, and its arrow points another way each time ... So the paper LIES when I am lost, and I had trusted it". */
 describe('the ring on the island’s sheet, off the road', () => {
-  const roads = [1, 2, 3, 4, 5, 6].flatMap((seed) => [{ seed, from: 'stables', to: ['high', 'hatchery'] }, { seed, from: 'landing', to: ['hatchery', 'stables', 'high'] }, { seed, from: 'high', to: ['stables'] }]).map((spec) => ({ ...spec, lies: roadLies({ ...spec, seed: spec.seed * 16 + 2 } as unknown as RoadSpec) }))
+  const roads = [1, 2, 3, 4, 5, 6].flatMap((seed) => ([[AT.stables, [AT.high, AT.hatchery]], [AT.landing, [AT.hatchery, AT.stables, AT.high]], [AT.high, [AT.stables]]] as const).map(([from, to]) => ({ from, to, lies: liesOf(seed, from, to) })))
   const show = ({ from, to, lies }: (typeof roads)[number], at: Vec2, yaw = 0) => guessOnIsle({ sheet, done: [], came: [from], on: true, pen: { from, to, lines: lies.lines, fork: lies.fork, prints: lies.prints!, at, radius: 0, share: 0, angle: 0, yaw, halfAngle: 0.3 } })!
   /** Walks of forty metres that set out from every road straight off it, to either hand, as far as the ground goes, and not over to an arm the print runs together with it, where the land is shut (landEnds.ts). */
   const walks = roads.flatMap((road) => road.lies.lines.flatMap((line, arm) => Array.from({ length: 12 }, (_, i) => pointAlong(line, 30 + ((metresOf(line) - 60) * i) / 11)).flatMap(({ at, along }) => [1, -1].map((hand) => {
@@ -46,7 +50,7 @@ describe('the ring on the island’s sheet, off the road', () => {
   })))).filter(({ step }) => [10, 50].every((m) => step(m).x > ROAD_GROUND.min.x && step(m).x < ROAD_GROUND.max.x && step(m).z > ROAD_GROUND.min.z && step(m).z < ROAD_GROUND.max.z))
     .filter(({ road, arm, step }) => {
       const off = road.lies.lines.map((l) => offLine(l, step(50)).d), near = off.indexOf(Math.min(...off))
-      return near === arm || !(road.from === 'landing' && road.to[near] !== 'stables' && road.to[arm] !== 'stables')
+      return near === arm || crosses(road.to.map((to) => gateToGate(sheet, road.from, to)), Math.min(near, arm), Math.max(near, arm))
     })
 
   it('goes off it about as fast as it does along it, and never jumps', () => {

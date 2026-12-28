@@ -186,7 +186,7 @@ export const DAYS_LEFT = (days: number, was: Longer | null): string => {
   return `All of it: about ${n}${!was ? '' : 'gone' in was ? `, and it was ${was.days} with ${was.gone} here` : 'waits' in was ? `, for ${was.waits} has to grow first` : `, for the last eggs were no nearer`}.`
 }
 
-/** On the hatchery's sign on the island's map, before it is his (day-4, D148: "Why did it take until day 10 of the island to show me this?!"); and what the first step is while there is no nest anywhere. */
+/** What he breeds toward, where he chooses it (breedUi.ts goalHtml); and what the first step is while there is no nest anywhere. */
 export const WISH_SAYS = {
   toward: 'Breed toward', choose: 'Choose an animal',
   nest: (m: string): string => `It begins in your breeding zone, or in a nursery for ${m}.`,

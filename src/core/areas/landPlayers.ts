@@ -42,16 +42,23 @@ export function* squareSets(isle: Pick<Isle, 'areas'>, n: number): Generator<rea
   }
 }
 
-const known = new WeakMap<Isle['areas'], Map<LandPlayer, { readonly act: LandAct; readonly priceM: number } | null>>()
+export interface Land { readonly act: LandAct; readonly priceM: number }
+const known = new WeakMap<Isle['areas'], Map<LandPlayer, Land | null>>()
 /** What he buys next, and for how much, whether he has the money or not; null: he has enough. */
-export function nextLand(isle: Isle, player: LandPlayer): { readonly act: LandAct; readonly priceM: number } | null {
+export function nextLand(isle: Isle, player: LandPlayer): Land | null {
   let of = known.get(isle.areas)
   if (!of) known.set(isle.areas, (of = new Map()))
   const had = of.get(player)
   if (had !== undefined) return had
   const n = isle.areas.length - 1, order = ORDER[player], [use, squares] = order[n < order.length ? n : order.length - 1 - ((n - order.length) % Math.min(2, order.length))]!
-  let best: { readonly act: LandAct; readonly priceM: number; readonly worth: number } | null = null
-  if (n + 1 < MOST[player]) for (const least of [squares, USE[use].least]) {
+  const land = n + 1 < MOST[player] ? landFor(isle, use, squares) : null
+  of.set(player, land)
+  return land
+}
+/** The best ground there is for a use, on so many squares or, where there is none of that size, on as few as it takes. */
+export function landFor(isle: Isle, use: Use, squares: number): Land | null {
+  let best: (Land & { readonly worth: number }) | null = null
+  for (const least of [squares, USE[use].least]) {
     for (const set of squareSets(isle, least)) {
       const grounds = groundsOf(isle.seed, set)
       if (lacksFor(use, grounds) !== null) continue
@@ -65,7 +72,6 @@ export function nextLand(isle: Isle, player: LandPlayer): { readonly act: LandAc
     }
     if (best !== null) break
   }
-  of.set(player, best)
   return best
 }
 /** How many zones of each use there are, for the tables. */

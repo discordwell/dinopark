@@ -9,6 +9,7 @@ import { advanceBreach } from '../acts/breach.ts'
 import { cutArea } from '../areas/night.ts'
 import { playIsle } from '../areas/play.ts'
 import { HEART, kindOf, type Kind } from '../data/areas.ts'
+import { HEART_PLANS } from '../data/heartPlans.ts'
 import { nightOfPiece } from '../data/houses/hearts/index.ts'
 import { KEEPER_GATE } from '../data/room.ts'
 import { SPECIES } from '../data/species.ts'
@@ -67,7 +68,7 @@ beforeAll(() => {
 
 describe('a heart by night', () => {
   it('has a night written for every piece that stands in it by day', () => {
-    for (const h of HEARTS) for (const p of HEART[h].pieces) expect(nightOfPiece(p), `${h} ${p.key}`).toBeDefined()
+    for (const p of [...HEART.landing.pieces, ...Object.values(HEART_PLANS).flatMap((h) => [...h.pieces, ...h.more.map((m) => m.piece)])]) expect(nightOfPiece(p), p.key).toBeDefined()
   })
 
   it('stands on the cells its pieces stood on by day, and nowhere else', () => {

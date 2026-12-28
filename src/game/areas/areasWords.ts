@@ -17,7 +17,7 @@ import { PIECE_ID } from '../../core/areas/site.ts'
 import { looseBy } from '../../core/areas/roamers.ts'
 import { houseName } from '../../core/areas/resortNames.ts'
 import { inWords, nameOf, type Area, type Range } from '../../core/areas/state.ts'
-import { HOLD, NET, RATING, areaSpec, heartOf, kindOf, type AreaId, type HeartId, type LetterId, type PieceKind, type Speaker, type WishId, type Kind } from '../../core/data/areas.ts'
+import { HOLD, NET, RATING, heartOf, kindOf, type HeartId, type LetterId, type PieceKind, type Speaker, type WishId, type Kind } from '../../core/data/areas.ts'
 import type { Tag } from '../../core/data/frontBack.ts'
 import type { NightReport } from '../../core/frontback/morning.ts'
 import type { Shelf, Tile, Where } from '../../core/areas/where.ts'
@@ -275,7 +275,7 @@ export const REFUSED = (r: AreaRefusal, area?: Area, anyWay = false): string => 
     case 'no-jar': return 'There is no sample of it'
     case 'no-lamp': return 'No lamp is free'
     case 'not-it': return 'Not what they asked for'
-    case 'not-for-sale': return 'Not for sale yet'
+    case 'not-for-sale': return 'He has none like that'
     case 'no-view': return r.want === 3 ? 'It would see no three that go together' : 'It would see no five that go together'
     case 'fixed': return 'It came with the land'
     default: return NOT_HERE_YET
@@ -438,8 +438,6 @@ export const SAY = {
   /** In the hand while a second range is fenced, before it is paid for (day-4, D156: $5.4M for a tyrannosaurus, and then "Only where the jeeps go"). */
   offJeeps: 'No tyrannosaurus and no hunting here: only where the jeeps go',
   eatsLarge: 'It eats triceratops',
-  /** R425: of one let loose before whoever ran on a range kept its name; its keeper's, once. */
-  back: (name: string): string => `${name} is out on the range.`,
   /** R425: true of it, and all of it. The line before this one was read as a kindness, and cost somebody five animals (day-7, 2026-12-27). */
   founds: (name: string, herd: 'none' | 'first' | 'second'): string => `Let ${name} run free: ${herd === 'none' ? 'a herd bought here takes after it' : `the herd takes after ${herd === 'second' ? 'them both' : 'it'}`}.`,
   /** Under it: nothing is done that cannot be undone. */

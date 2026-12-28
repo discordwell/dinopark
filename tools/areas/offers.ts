@@ -8,6 +8,7 @@
 import { mayBring, thingsReady, type Brought } from '../../src/core/areas/pace.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
+import { kindOf } from '../../src/core/data/areas.ts'
 import { RUN_CLOCK } from '../../src/core/data/running.ts'
 import { DAY_TICKS, months, ofDay } from '../../src/core/running/clock.ts'
 
@@ -36,7 +37,7 @@ for (const purse of ['rich', 'poor'] as const) for (let seed = Number(f); seed <
         const seen = last[i]!
         if (way === 'paced, he looks' && !seen.looked && tick - seen.at >= months(LOOKS)) last[i] = { ...seen, at: tick, looked: true }
         if (i === 0 ? tick - seen.at < BREATH : !mayBring(last[i]!, tick)) return
-        const next = thingsReady(isle, 'landing').concat(isle.areas.some((a) => a.id === 'hatchery') ? thingsReady(isle, 'hatchery') : []).find((t) => !said[i]!.has(t === 'area' ? `area${isle.areas.length}` : t))
+        const next = isle.areas.filter((a) => ['landing', 'hatchery'].includes(kindOf(a.id))).flatMap((a) => thingsReady(isle, a.id)).find((t) => !said[i]!.has(t === 'area' ? `area${isle.areas.length}` : t))
         if (next) { said[i]!.add(next === 'area' ? `area${isle.areas.length}` : next); bring(next) }
       })
     },

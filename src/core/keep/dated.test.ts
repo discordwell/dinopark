@@ -7,7 +7,7 @@ import { tickRun } from '../running/step.ts'
 import { isleDate } from '../areas/state.ts'
 import { tickIsle } from '../areas/run.ts'
 import { BEFORE_ISLE, cameDated, dated, isleDated, sealedDated } from './dated.ts'
-import { openIsle } from './isleKeep.ts'
+import { beforeSquares, openIsle } from './isleKeep.ts'
 import type { OldGame, Saved } from './old.ts'
 import { openZoo } from './zooKeep.ts'
 
@@ -30,8 +30,9 @@ it('opens the letter that lay there in the month of the day it would have opened
 
 describe('a game of before', () => {
   const dir = new URL('./old/', import.meta.url)
+  const files = readdirSync(dir).filter((f) => f.endsWith('.json.gz')), read = (f: string): OldGame => JSON.parse(gunzipSync(readFileSync(new URL(f, dir))).toString()) as OldGame
   // Some of them; old.test.ts opens every one.
-  const old = readdirSync(dir).filter((f) => f.endsWith('.json.gz')).filter((_, i) => i % 9 === 0).map((f) => JSON.parse(gunzipSync(readFileSync(new URL(f, dir))).toString()) as OldGame)
+  const old = files.filter((_, i) => i % 9 === 0).map(read)
   const saved = (g: OldGame, part: 'zoo' | 'island'): Saved => JSON.parse(g.parts[part].save) as Saved
 
   it('stands in the month of its day, with the guests of a month, and goes on', () => {
@@ -54,9 +55,9 @@ describe('a game of before', () => {
   }, 120_000)
 
   it('and an island\'s calendar runs on from a zoo\'s', () => {
-    const { stands } = saved(old.at(-1)!, 'island')
-    if (stands.at !== 'island') throw new Error('no island')
-    const { run } = openIsle(stands.isle)!, { day } = run.isle
+    // The first there is of squares: older ones are not opened.
+    const isle = files.map((f) => saved(read(f), 'island').stands).flatMap((s) => (s.at === 'island' && !beforeSquares(s.isle) ? [s.isle] : []))[0]!
+    const { run } = openIsle(isle)!, { day } = run.isle
     expect(run.isle.since).toBeGreaterThan(8)
     run.escape = null
     for (let i = 0; i < MONTH_TICKS; i++) tickIsle(run)

@@ -7,7 +7,7 @@ import type { Goal } from '../../contract/journey.ts'
 import { SQUARE_M, TOWN, kindOf, type HeartId } from '../data/areas.ts'
 import { GRID, SQUARE_CELLS, squareAt, squareIs } from '../data/squares.ts'
 import { add, distance, lerp, scale, type Vec2 } from '../geom/vec2.ts'
-import { blockOf, gapOf, holders, siteAt, wholeZone, type ZoneOn } from './zones.ts'
+import { blockOf, gapOf, holders, siteAt, type ZoneOn } from './zones.ts'
 
 const CELL_M = SQUARE_M / SQUARE_CELLS
 /** How far a road's middle keeps off a fence, metres; and how far a zone's own few steps of road go from there up toward its gate. Without them two ways from a zone parted at the gate itself, and a road of the night could not turn as the map has it (journey/asPrinted.ts). */
@@ -180,7 +180,7 @@ function laid(zones: readonly ZoneOn[]): IsleWays {
     field: (g) => before(g, 66, 80),
     steps(from, to) {
       if (from === to) return 0
-      const [a, b] = [from, to].map((id) => (zones.find((z) => z.id === id) ?? wholeZone(id)).squares) as [readonly number[], readonly number[]]
+      const [a, b] = [from, to].map((id) => zones.find((z) => z.id === id)!.squares) as [readonly number[], readonly number[]]
       return 1 + Math.floor(gapOf(a, b) / 2)
     },
   }
@@ -197,11 +197,6 @@ export function waysOf(zones: readonly ZoneOn[]): IsleWays {
     known.set(key, (out = laid(zones)))
   }
   return out
-}
-/** Those of an island where only the names of its zones are known, with whichever else is asked of: each a whole block, the landing among them. */
-export function waysAmong(ids: readonly Goal[]): IsleWays {
-  const all = new Set<HeartId>(['landing', ...ids.filter((id): id is HeartId => id !== 'town')])
-  return waysOf([...all].map(wholeZone))
 }
 /** Whose a tall thing before a gate is: its kind, or the town's. */
 export const markOf = (g: Goal): ReturnType<typeof kindOf> | 'town' => (g === 'town' ? g : kindOf(g))

@@ -161,7 +161,7 @@ is the zoo's day, and there is no month. Where this document says "a month", its
 its packs on open ground. The heart's buildings and the resorts are solid blocks drawn where they stand; yards and the
 strip are floors to walk over. What the night cannot do without and the area has not (a command center, a shelter, a
 station by each path) is stood on free ground, unpaid. Each of the three hearts cuts to a night on every seed tried
-(three seeds, 30 months), the plain night and the map's (`tools/areas/nights.ts`), and so did an island built by hand.
+(three seeds, 30 months), the plain night and the map's (today `tools/play/noWayOut.ts` asks that of every zone), and so did an island built by hand.
 
 What it does not do yet: the map's night sets its airfield where the old rule sets it, not on the landing's own strip; a
 player goes nowhere from an area at night, since the road between areas is not a level; a heart

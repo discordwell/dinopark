@@ -8,7 +8,8 @@
  * screen's hand shows (`tryAct`). Deterministic: the seed, the player and the day give the same clicks.
  */
 import type { SpeciesId } from '../../../src/contract/park.ts'
-import { LOAN, PLANES, RANGE, heartOf, type HeartId, type WishId } from '../../../src/core/data/areas.ts'
+import { LOAN, PLANES, RANGE, heartOf, type HeartId, type Kind, type WishId } from '../../../src/core/data/areas.ts'
+import { useOf } from '../../../src/core/data/squares.ts'
 import { FB_BUILDING, FB_SPECIES } from '../../../src/core/data/frontBack.ts'
 import { TURNS, cellOf, xOf, yOf } from '../../../src/core/frontback/park.ts'
 import { createRng, type Rng } from '../../../src/core/rng.ts'
@@ -28,7 +29,8 @@ import { jeepGateCells, rangeLand } from '../../../src/core/areas/range.ts'
 import { readIsle } from '../../../src/core/areas/reading.ts'
 import { rideGates, rideOn } from '../../../src/core/areas/ride.ts'
 import { groundOf } from '../../../src/core/areas/site.ts'
-import { areaOf, areaPriceM, nextArea as cheapest, firstOf, type Area, type Isle } from '../../../src/core/areas/state.ts'
+import { landFor, nextLand, type Land } from '../../../src/core/areas/landPlayers.ts'
+import { areaOf, firstOf, type Area, type Isle } from '../../../src/core/areas/state.ts'
 import { buildingsOf } from '../../../src/core/frontback/park.ts'
 import { lent } from '../../../src/core/areas/site.ts'
 import { goodLine } from '../../../src/core/running/lineBuilders.ts'
@@ -59,7 +61,7 @@ export interface Habits {
   /** He serves the board: the egg that fills an order, one he has or one that is for sale, wherever that pays. */
   readonly orders?: boolean
   /** The areas in the order he buys them, before the cheapest. */
-  readonly order?: readonly HeartId[]
+  readonly order?: readonly Kind[]
   /** A person's pace: no more than so many clicks a day. */
   readonly aDay?: number
   /** From this day on he saves for the town: nothing dearer than a few millions, but for what is asked by letter, and what he owes is paid back first. */
@@ -71,8 +73,8 @@ export const ISLE_PLAYERS: readonly IslePlayer[] = ['sensible', 'zookeeper', 'ha
 let H: Habits = {}
 const fenceOf = (s: SpeciesId): 'wire' | 'electric' => (H.fence === 'all' || (H.fence === 'hunters' && isHunter(s)) ? 'electric' : 'wire')
 
-/** The next area he buys: of his own order, or the cheapest. */
-const nextArea = (isle: Isle): ReturnType<typeof cheapest> => { const id = H.order?.find((x) => !areaOf(isle, x) && areaPriceM(isle, x) !== null); return id ? { id, priceM: areaPriceM(isle, id)! } : cheapest(isle) }
+/** The next land he buys: for the first use of his own order that he has not, or as the scripted player does. */
+export const nextArea = (isle: Isle): Land | null => { const kind = H.order?.find((k) => !firstOf(isle, k)), use = kind ? useOf(kind) : null; return use ? landFor(isle, use, 4) : nextLand(isle, 'squares') }
 type Ok = Extract<Tried, { ok: true }>
 export interface Choice { readonly act: AreaAct; readonly worth: number; readonly tried: Ok }
 
@@ -350,14 +352,14 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
   if (r.heldBy === 'seats') { const p = PLANES.bigger[isle.planes]; return p && isle.cashM >= p.priceM ? { do: 'planes' } : null }
   if (player !== 'zookeeper') {
     // The next area as soon as the money buys it and the last is under way, before more of the same.
-    if (next && ready && isle.cashM >= next.priceM + 3) return { do: 'buy', area: next.id }
+    if (next && ready && isle.cashM >= next.priceM + 3) return next.act
     // Pairs for the hatchery's three houses before a pen anywhere else.
     const lays = nursery ? r.areas.find((a) => a.area.id === nursery.id)!.brood!.pairs.filter((p) => p.lays) : []
     if (nursery && lays.length < 3) {
       // The third house is for whichever of the two sorts has none yet: the nurse asks for both.
       const all = Object.keys(FB_SPECIES) as SpeciesId[], only = [false, true].map((h) => lays.some((p) => isHunter(p.species) === h))
       const kinds = lays.length === 2 && only[0] !== only[1] ? all.filter((s) => isHunter(s) === only[0]) : lays.length < 2 ? all.filter((s) => !isHunter(s)) : all
-      const c = nextPen(isle, nursery, rng, tries >> 1, 0, kinds, (isle.wishes.hatchery ?? 0) < 2)
+      const c = nextPen(isle, nursery, rng, tries >> 1, 0, kinds, (isle.wishes[nursery.id] ?? 0) < 2)
       if (c) return pays(c)
     }
     for (const a of isle.areas) {
@@ -370,7 +372,7 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
       if (a.sky) { const act = skyClick(isle, a, rng, 'even', tries); if (act && areaAct(isle, act).ok) return act }
       if (heartOf(a).jeepGate) { const act = range(isle, a, rng); if (act) { const t = areaAct(isle, act); if (t.ok) return act } }
     }
-    if (next && H.areas !== 'never' && (H.areas !== 'late' || isle.day >= 12) && isle.cashM >= next.priceM + (player === 'hasty' ? 0 : 6)) return { do: 'buy', area: next.id }
+    if (next && H.areas !== 'never' && (H.areas !== 'late' || isle.day >= 12) && isle.cashM >= next.priceM + (player === 'hasty' ? 0 : 6)) return next.act
     if (next && H.areas !== 'never' && isle.areas.length === 1 && isle.areas[0]!.site.pens.length >= 7) return null
   }
   const c = moreToSee(isle, rng, tries, 0), x = (H.rides ?? 0) + (H.coasters ?? 0) > 0 ? rideClick(isle, rng) : null
@@ -384,7 +386,7 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
   // Money to spare: a second of a kind, where it still brings some.
   if (isle.cashM > 24) { const more = moreToSee(isle, rng, tries, 12, true); if (more && more.tried.wanted > 1.5) return pays(more) }
   if (player === 'sensible' && isle.cashM > 30) { const act = swap(isle, rng, tries); if (act) return act }
-  if (player === 'zookeeper' && isle.cashM > 60) { if (next) return { do: 'buy', area: next.id } }
+  if (player === 'zookeeper' && isle.cashM > 60) { if (next) return next.act }
   return null
 }
 

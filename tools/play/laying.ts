@@ -40,9 +40,8 @@ async function cutOf(night: string): Promise<Kept | null> {
   const { playIsle } = await import('../../src/core/areas/play.ts')
   const { landingZoo } = await import('../../src/core/areas/zoo.ts')
   if (what === 'heart') {
-    const { cutArea } = await import('../../src/core/areas/night.ts'), { newArea } = await import('../../src/core/areas/site.ts'), { areaOf } = await import('../../src/core/areas/state.ts')
-    const { isle } = playIsle(Number(b), landingZoo(Number(b)), 'sensible', 22)
-    const cut = cutArea(areaOf(isle, a as never) === undefined ? { ...isle, areas: [...isle.areas, newArea(Number(b), a as never, 0)] } : isle, a as never)
+    const { cutArea } = await import('../../src/core/areas/night.ts'), { zoneNamed } = await import('../../src/core/testing/isleWith.ts')
+    const { isle, id } = zoneNamed(playIsle(Number(b), landingZoo(Number(b)), 'sensible', 22).isle, a), cut = cutArea(isle, id)
     return cut === null ? null : { act: atTheDoor(cut.act) }
   }
   if (what === 'leg') {

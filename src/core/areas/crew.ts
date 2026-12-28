@@ -10,7 +10,6 @@ import type { SpeciesId } from '../../contract/park.ts'
 import type { Went } from '../control/result.ts'
 import type { Fate } from '../control/state.ts'
 import { CREW, type HeartId } from '../data/areas.ts'
-import { ROSTER } from '../data/risk.ts'
 import { MONTH_TICKS, ofMonth } from '../running/clock.ts'
 import { doorOf, type FbBuilding } from '../frontback/park.ts'
 import { middleOf } from '../frontback/pieces.ts'
@@ -28,8 +27,6 @@ export interface Crew {
   readonly day: number
   readonly men: readonly CrewMan[]
   readonly lost: readonly LostMan[]
-  /** Nobody has said good morning yet: their night was before they were kept (crewSince), and one of them does with the next morning. */
-  readonly owes?: true
   /** The last time something got out by day, and what they did about it (hunt.ts, R412). */
   readonly hunt?: Hunt
 }
@@ -96,20 +93,6 @@ export function crewPosted(isle: Isle): Isle {
 }
 /** The morning after a night: these came home with him. */
 export const withCrew = (isle: Isle, came: CameHome): Isle => crewPosted({ ...isle, crew: { day: isle.day, lost: came.lost, men: came.men.map((name) => ({ name })) } })
-/**
- * An island whose night was before the men were kept has them from what it knows: the six are always the same, and its wreaths and stones have the names of those who fell. Of how it was with
- * them it knows no more than who was taken before anybody saw it. far-8, whose morning this was made for, had woken before it was there. The same island where they are kept already, or no
- * night has been. `greeted`: it is that night's first morning yet, and they say good morning at once.
- */
-export function crewSince(isle: Isle, greeted: boolean): Isle {
-  if (isle.crew || isle.big?.came == null) return isle
-  const sites = isle.areas.map((a) => a.site), first = new Set(sites.flatMap((s) => s.fallen.filter((f) => f.cut).map((f) => f.name)))
-  const fell = new Set([...sites.flatMap((s) => [...s.fallen.map((f) => f.name), ...[...(s.decor ?? []), ...(s.crated ?? [])].flatMap((d) => d.names ?? [])]), ...(isle.fell ?? []).map((f) => f.name), ...(isle.stone?.names ?? [])])
-  const men = ROSTER.filter((n) => !fell.has(n)), lost = ROSTER.filter((n) => fell.has(n)).map((name): LostMan => ({ name, how: first.has(name) ? 'first' : 'fell' }))
-  return crewPosted({ ...isle, crew: { day: isle.big.came - 1, men: men.map((name) => ({ name })), lost, ...(greeted || !men.length ? {} : { owes: true as const }) } })
-}
-/** One of them has said it. */
-export const greeted = (isle: Isle): Isle => { if (!isle.crew?.owes) return isle; const { owes: _, ...crew } = isle.crew; return { ...isle, crew } }
 /** The names of those who work in a building, as its card has them. */
 export const menAt = (isle: Isle, area: HeartId, building: number): readonly string[] => (isle.crew?.men ?? []).filter((m) => m.post?.area === area && m.post.building === building).map((m) => m.name)
 

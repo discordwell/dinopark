@@ -68,7 +68,7 @@ export interface IsleDayStart {
 }
 
 export { openIsle }
-export { beforeSquares } from '../../core/areas/state.ts'
+export { beforeSquares } from '../../core/keep/isleKeep.ts'
 
 /** Where a night on the island as it stands is: across it from its first area on (R339), or on the area the chair is in. */
 const nightOn = (isle: Isle): HeartId | Journey => (journeyOn() ? startJourney(isle) : chairIn(isle))

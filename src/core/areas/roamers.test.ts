@@ -184,6 +184,5 @@ describe('one let loose on a range', () => {
   it('outlives the game being closed', () => {
     const run = startIsle(free), back = openIsle(encodeIsle({ run }, 0))!.run.isle
     expect(areaOf(back, 'landing')!.ranges).toEqual(areaOf(free, 'landing')!.ranges)
-    expect(back.back).toBeUndefined()
   })
 })

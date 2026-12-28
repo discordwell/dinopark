@@ -20,6 +20,8 @@ export const TUNNEL = {
   /** Metres to the top of its glass, and from its middle to its side, as the plan draws it: a train is drawn large. */
   topM: 9.5,
   halfM: 6,
+  /** And to the lanterns of the gateways where it goes through the fence. */
+  gateM: 12.8,
   /** Of what an animal at the glass is worth to a coaster's Thrill, what a gondola has of it: it goes by slowly, and shut in. */
   lineThrill: 0.65,
   /** Of the usual hang of a cable, what a span has that comes down to a mouth. */

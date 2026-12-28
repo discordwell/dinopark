@@ -23,7 +23,7 @@ import { fieldOf } from './night.ts'
 import { playIsle } from './play.ts'
 import { readIsle, viewCells } from './reading.ts'
 import { rideGates, rideOn } from './ride.ts'
-import { actOn, enterIsle, isleRuns, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from './run.ts'
+import { actOn, enterIsle, isleRuns, startIsle, tickIsle, walkOf, type IsleRun } from './run.ts'
 import { areaOf, type Area, type Isle, type ZooLeft } from './state.ts'
 import { wishNow } from './wishes.ts'
 

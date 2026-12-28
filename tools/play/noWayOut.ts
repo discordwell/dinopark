@@ -28,14 +28,14 @@ import type { Journey } from '../../src/contract/journey.ts'
 import type { ZoneRoom } from '../../src/contract/room.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import type { IslePlayer } from '../../src/core/areas/players.ts'
-import { newArea } from '../../src/core/areas/site.ts'
-import { areaOf, type Isle } from '../../src/core/areas/state.ts'
+import type { Isle } from '../../src/core/areas/state.ts'
+import { withKind } from '../../src/core/testing/isleWith.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { nightLost } from '../../src/core/breach/hits.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { clearBelow, casingAt, ladderAt, terminalAt, tunnelLegs } from '../../src/core/breach/roomPlace.ts'
 import { shutOff, walksOf } from '../../src/core/breach/wayThrough.ts'
-import { HEART, kindOf, type HeartId } from '../../src/core/data/areas.ts'
+import { KINDS, kindOf, type HeartId, type Kind } from '../../src/core/data/areas.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { collidersIn } from '../../src/core/geom/colliders.ts'
 import { signedDistance } from '../../src/core/geom/shapes.ts'
@@ -47,7 +47,7 @@ import { onwardTo } from '../../src/core/ground/ways.ts'
 import { feetOf, groundAt, inTheWay, isEdge, spotOf, worldOf } from '../../src/core/ground/world.ts'
 import { roomsStep } from '../../src/core/scripted/roomsBot.ts'
 import { netOf, nodeNear } from '../../src/core/ground/ways.ts'
-import { goalsOf } from '../../src/core/journey/areas.ts'
+import { goalsOf, nightGoesTo } from '../../src/core/journey/areas.ts'
 import { cutJourney, layingOf, layLeg, onToLeg, stepInto } from '../../src/core/journey/legs.ts'
 import { pointAlong } from '../../src/core/journey/roadLine.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
@@ -245,13 +245,15 @@ function* legsOf(isle: Isle, seed: number): Generator<readonly [string, BreachAc
   }
 }
 
-/** Each area that is not in that night, come to by road as its second; one he has not opened as it stands when it opens. */
-function* restOf(given: Isle, seed: number): Generator<readonly [string, BreachAct]> {
+/** Each area of his a night can go to that is not in that night, come to by road as its second; and one bought of each kind he has none of there, with two pens on it. */
+function* restOf(given: Isle): Generator<readonly [string, BreachAct]> {
   const first = cutJourney(given)?.act
   if (first === undefined) return
-  const start = onToLeg(given, first, 0), { areas } = start.journey!, ids = Object.keys(HEART) as HeartId[]
-  for (const area of ids.filter((a) => !areas.includes(a))) {
-    const isle = areaOf(given, area) === undefined ? { ...given, areas: [...given.areas, newArea(seed, area, 0)] } : given
+  const start = onToLeg(given, first, 0), { areas } = start.journey!, goes = given.areas.filter(nightGoesTo)
+  // Where his own of a kind has no room for the pens there is none a night goes to: said, and not passed over.
+  const with2 = (k: Kind): readonly { readonly isle: Isle; readonly id: HeartId }[] => { try { return [withKind(given, k, 2)] } catch (e) { console.log(`--  ${k} not asked: ${(e as Error).message}`); return [] } }
+  const rest = [...goes.filter((a) => !areas.includes(a.id)).map((a) => ({ isle: given, id: a.id })), ...KINDS.filter((k) => k !== 'landing' && !goes.some((a) => kindOf(a.id) === k)).flatMap(with2)]
+  for (const { isle, id: area } of rest) {
     const j: Journey = { ...start.journey!, areas: [areas[0]!, area, ...areas.slice(1, 3)], seen: [areas[0]!, area], done: [areas[0]!], leg: { kind: 'area', area } }
     yield [`${area}, not in that night`, stepInto({ ...start, journey: { ...j, seen: [areas[0]!] } }, layLeg(isle, j))]
   }
@@ -265,7 +267,7 @@ if (process.argv.includes('--one')) {
   const kept = `${process.env.ISLES}/${seed}-${days}.v8`, isle = process.env.ISLES && existsSync(kept) ? deserialize(readFileSync(kept)) as Isle : playIsle(Number(seed), landingZoo(Number(seed)), player, Number(days), { desk: 'good' }).isle
   let last = performance.now()
   try {
-    for (const [name, act] of process.argv.includes('--rest') ? restOf(isle, Number(seed)) : legsOf(isle, Number(seed))) {
+    for (const [name, act] of process.argv.includes('--rest') ? restOf(isle) : legsOf(isle, Number(seed))) {
       const found = only.flatMap((c) => { try { return CHECKS[c](act) } catch (e) { return [{ what: `the ${c} check broke`, at: { x: 0, z: 0 }, why: String((e as Error).stack).slice(0, 300) } as Found] } })
       console.log(`${found.every((f) => f.only) ? 'ok ' : 'BAD'} ${seed}:${days}:${player} ${name} ${((performance.now() - last) / 1000).toFixed(0)} s`)
       found.forEach((f, i) => {

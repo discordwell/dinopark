@@ -6,11 +6,12 @@
 import { LINE } from '../data/gondola.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import type { Refusal } from './actions.ts'
-import { crossedBy } from './coasterAct.ts'
+import * as exact from '../geom/exactMath.ts'
+import { besideCorner, cornerAt, crossedBy } from './coasterAct.ts'
 import { cableM, ropeAt, ropeOf } from './line.ts'
 import { postCells } from './lineAct.ts'
 import { cellOf, type FbLine, type FbPark, type LinePost } from './park.ts'
-import { placeAt } from './tunnel.ts'
+import { homeOf, lineWays, placeAt } from './tunnel.ts'
 
 /**
  * Squares from the middle of a cable to the far side of its cabins; near a mouth, where its way is rounded and cuts the corner; and to the far side of what is a ride
@@ -25,7 +26,7 @@ export function floorsOf(park: Pick<FbPark, 'terrain'>, a: LinePost, b: LinePost
   return Array.from({ length: n + 1 }, (_, i) => { const p = ropeAt(rope, (rope.long * i) / n); return { cell: cellOf(Math.floor(p.x), Math.floor(p.y)), h: p.h - LINE.hangM } }).filter((p) => p.cell >= 0 && !own.has(p.cell))
 }
 
-/** A square that cabins pass over, and the least and the most their floor is over its ground there, in metres. */
+/** A square that cabins pass over, or as `rides` a corner between squares (cornerAt), and the least and the most their floor is over its ground there, in metres. */
 export interface Passed { readonly cell: number; readonly low: number; readonly high: number }
 /**
  * The squares the cabins between two posts pass over in their whole width, not over the ground of either post. Asked of every pair of towers a hand might set, so each
@@ -39,15 +40,20 @@ export function passedOf(park: Pick<FbPark, 'terrain'>, a: LinePost, b: LinePost
   for (let i = 0; i <= n; i++) {
     const p = ropeAt(rope, (rope.long * i) / n), h = cableM(q, a.what, b.what, i / n) - LINE.hangM
     const side = rides ? SIDE.rides : (a.what === 'mouth' && (rope.long * i) / n < 1) || (b.what === 'mouth' && rope.long * (1 - i / n) < 1) ? SIDE.mouth : SIDE.ground
-    for (let k = -side; k <= side + 1e-9; k += side) {
-      const cell = cellOf(Math.floor(p.x + ax * k), Math.floor(p.y + ay * k))
-      if (cell < 0 || own.includes(cell)) continue
+    const over = (cell: number): void => {
       // It is one of the last few or a new one: a cable goes straight.
       let j = out.length - 1
       while (j >= 0 && j >= out.length - 8 && out[j]!.cell !== cell) j--
       const o = j >= 0 && out[j]!.cell === cell ? out[j]! : null
       if (o) { o.low = Math.min(o.low, h); o.high = Math.max(o.high, h) } else out.push({ cell, low: h, high: h })
     }
+    for (let k = -side; k <= side + 1e-9; k += side) {
+      const cell = cellOf(Math.floor(p.x + ax * k), Math.floor(p.y + ay * k))
+      if (cell >= 0 && !own.includes(cell)) over(cell)
+    }
+    // And the corner between four squares, by whose number the rails lie that cross there (coasterAct.ts).
+    const x = Math.round(p.x), y = Math.round(p.y)
+    if (rides && Math.abs(p.x - x) < side && Math.abs(p.y - y) < side && ![0, 1].some((q) => [0, 1].some((r) => own.includes(cellOf(x - q, y - r))))) over(cornerAt(x, y))
   }
   return out
 }
@@ -65,6 +71,30 @@ export function cabinsOver(park: Pick<FbPark, 'terrain'>, line: Pick<FbLine, 'po
   const over = [...all.values()]
   overKept.set(line.posts, { terrain: park.terrain, over })
   return over
+}
+
+/** Metres from the crown of a gondola's glass to the rails of a track over it: what they lie on. */
+export const OVER_GLASS = 1.5
+const BY_CORNER = 0.42
+/**
+ * The squares a line's glass is over, and the corners between them, with the least its floor and the most its crown is up there. Where a mouth stands within a large pen the glass goes on to
+ * the fence and climbs with the cable, to a crown of 21 m: a track by there was told of the cabins alone, and three trains in 322 rides went through the glass (2026-12-28).
+ */
+export function glassUp(park: FbPark, line: Pick<FbLine, 'posts' | 'ring'>): readonly Passed[] {
+  const out = new Map<number, { cell: number; low: number; high: number }>()
+  for (const { way } of lineWays(park, line)) {
+    // Its gateways stand a step outside the fence, as they are drawn (tunnelScene.ts).
+    const cells = homeOf(park, way)?.cells, home = way.map((p) => cells?.has(cellOf(Math.floor(p.x), Math.floor(p.y))) === true), gates = [Math.max(0, home.indexOf(true) - 1), Math.min(way.length - 1, home.lastIndexOf(true) + 1)]
+    way.forEach((p, i) => {
+      const a = way[Math.max(0, i - 1)]!, b = way[Math.min(way.length - 1, i + 1)]!, l = Math.max(1e-9, exact.hypot2(b.x - a.x, b.y - a.y)), ax = -(b.y - a.y) / l, ay = (b.x - a.x) / l, x = Math.round(p.x), y = Math.round(p.y), side = SIDE.rides
+      const high = p.h + (gates.includes(i) ? TUNNEL.gateM : TUNNEL.topM) - TUNNEL.floorM
+      const over = (cell: number): void => { const o = out.get(cell); if (o) { o.low = Math.min(o.low, p.h); o.high = Math.max(o.high, high) } else out.set(cell, { cell, low: p.h, high }) }
+      for (const k of [-side, 0, side]) { const cell = cellOf(Math.floor(p.x + ax * k), Math.floor(p.y + ay * k)); if (cell >= 0) over(cell) }
+      // Rails lie up to a sixth of a square beside the corner they are known by, and the gateways are wider than the glass.
+      if (Math.abs(p.x - x) < BY_CORNER && Math.abs(p.y - y) < BY_CORNER) over(cornerAt(x, y))
+    })
+  }
+  return [...out.values()]
 }
 
 const byCell = new WeakMap<readonly FbLine[], { readonly terrain: FbPark['terrain']; readonly all: ReadonlyMap<number, readonly (Passed & { readonly by: number })[]> }>()
@@ -127,5 +157,5 @@ export const TRACK_SLACK = 1.2
 /** Whether what stands so many metres tall on a square, or people who need as many, would be struck by a train that passes there already; `but`: a coaster that is being changed. */
 export function trackOver(park: FbPark, cell: number, tallM: number, but = -1): Refusal | null {
   if (!park.coasters?.length) return null
-  return crossedBy(park, but).get(cell)?.some((o) => !o.cable && !(o.glass && placeAt(park, cell)) && o.low < tallM - TRACK_SLACK - 1e-6) ? { code: 'under-track', cell } : null
+  return crossedBy(park, but).get(cell)?.some((o) => !o.cable && !(o.glass && placeAt(park, cell)) && o.low < tallM - TRACK_SLACK - 1e-6) ? { code: 'under-track', cell: cell < 0 ? besideCorner(cell) : cell } : null
 }

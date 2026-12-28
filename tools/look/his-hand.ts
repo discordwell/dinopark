@@ -8,8 +8,8 @@ import type { BreachAct } from '../../src/contract/game.ts'
 import type { LeftKind } from '../../src/contract/journey.ts'
 import type { ZoneRoom } from '../../src/contract/room.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
-import { newArea } from '../../src/core/areas/site.ts'
-import { areaOf, type Isle } from '../../src/core/areas/state.ts'
+import type { Isle } from '../../src/core/areas/state.ts'
+import { legInto } from '../../src/core/testing/isleWith.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { clockIn } from '../../src/core/breach/behindHim.ts'
 import { fromGateFrame } from '../../src/core/breach/gateLeave.ts'
@@ -29,8 +29,7 @@ const file = `${process.env.ISLES}/${seed}-${days}.v8`, isle = process.env.ISLES
 const first = layLeg(isle, startJourney(isle)), TICK = 6000
 /** The first leg from the landing on that is a road. */
 const road = [1, 2, 3].map((leg) => onToLeg(isle, first, leg)).find((a) => a.level.road !== undefined)!
-const withRoad = isle.areas.some((a) => a.id === 'townroad') || areaOf(isle, 'townroad') !== undefined ? isle : { ...isle, areas: [...isle.areas, newArea(seed, 'townroad', 0)] }
-const under = ((j) => layLeg(withRoad, { ...j, areas: ['landing', 'townroad'], seen: ['landing', 'townroad'], done: ['landing'], leg: { kind: 'area', area: 'townroad' } } as never))(startJourney(withRoad)) as BreachAct
+const under = legInto(isle, 'townroad').act
 const yawTo = (a: Vec2, b: Vec2): number => Math.atan2(-(b.x - a.x), -(b.z - a.z))
 /** Him at `at` in that night, his look `yaw` and `pitch`, everything dead that could mind him. */
 const stands = (act: BreachAct, at: Vec2, yaw: number, pitch: number, more: object = {}, you: object = {}): object => ({ ...act, breach: { ...act.breach, tick: TICK, opening: null, phase: 'crossing', armed: true, map: { raisedSeconds: 0, circle: null, notes: [] },
