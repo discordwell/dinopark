@@ -16,7 +16,7 @@ import type { Does } from '../../contract/prowl.ts'
 import type { EntityView } from '../../contract/view.ts'
 
 import { BODY_ROOM, EYES, GAIT, GROWL_BODY, LIFE, NOTICE } from '../data/look.ts'
-import { ASLEEP, FRAMES, GRAZED_BODY, HOLDS, LARGE_BODIES, SKULLS, type Frame, type Hold, type HoldName, type LargeBody, type Ring } from '../data/nightBodies.ts'
+import { ASLEEP, FRAMES, GRAZED_BODY, HOLDS, LARGE_BODIES, SKULLS, type Frame, type Hold, type HoldName, type LargeBody, type Ring, type SleepingLength } from '../data/nightBodies.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { Spot } from '../geom/vec2.ts'
 import { stoodBack } from '../view/stoodBack.ts'
@@ -307,6 +307,13 @@ const largeBars = (body: LargeBody): Bar[] => [
   ...body.legs.flatMap(([x, z, top, r]) => [1, -1].map((side): Bar => ({ a: [side * x, top, z], b: [side * x, r * 0.8, z], ra: r * 1.2, rb: r, flat: 0.85 }))),
 ]
 
+/** One curled up asleep, to its left (1) or its right. */
+const MIRRORED = { trunk: 'trunk', tail: 'tail', left: 'right', right: 'left' } as const
+const asleepBars = (body: readonly SleepingLength[], side: 1 | -1): Bar[] => body.map(([part, ax, ay, az, bx, by, bz, ra, rb, flat]): Bar => {
+  const of = side > 0 ? part : MIRRORED[part]
+  return { a: [side * ax, ay, az], b: [side * bx, by, bz], ra, rb, flat, ...(of === 'trunk' ? {} : { part: of }) }
+})
+
 // ---------------------------------------------------------------- the round
 
 /** No part of any body is drawn farther than this from where the rules stand it, metres: the longest neck, and what it is moved back by. */
@@ -345,7 +352,7 @@ export function bodyOf({ e: given, looks, does, speed, seconds }: Seen, eye: Spo
   }
   const scale = e.scale * FRAMES[kind].grow
   const asleep = e.clip === 'sleep' ? ASLEEP[kind] : undefined
-  if (asleep !== undefined) return { at: place, yaw, scale, bars: largeBars(asleep) }
+  if (asleep !== undefined) return { at: place, yaw, scale, bars: asleepBars(asleep, seedOf(e.key) > 0.5 ? 1 : -1) }
   const name = holdOf(e, looks, does)
   const frame: Frame = FRAMES[kind]
   const aims = looks || (frame.gentle !== true && AT_YOU.has(name))

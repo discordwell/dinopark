@@ -363,6 +363,24 @@ it("a prowling hunter's body says what it is doing: head level as it walks, up t
     a.dispose()
     return y
   }
+  // Woken it is up in under half a second, and at no frame somewhere else; and lies down more slowly than that.
+  const { root, horror } = look(), a = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach'), was: T.Vector3[] = [], far: number[] = []
+  root.add(a.root)
+  for (let i = 0; i <= 150; i++) {
+    const does: Does = i < 40 || i > 90 ? 'sleeps' : 'listens', clip = PROWL_LOOK.clips[does], e = { ...animal('animal.velociraptor', 8, clip, (i / 30) % a.clipLength(clip)) }
+    horror.begin({ ...view(), prowls: { [e.key]: does } }, i / 30)
+    put(a, e)
+    horror.animal(e, a)
+    root.updateMatrixWorld(true)
+    const mesh = bodyIn(root), at = [BONE.pelvis, BONE.head, BONE.tail4].map((bone) => new T.Vector3(0, 0, bone === BONE.tail4 ? -1.9 : bone === BONE.head ? 1 : 0).applyMatrix4(mesh.skeleton.bones[bone]!.matrixWorld).applyMatrix4(mesh.matrixWorld))
+    if (was.length > 0) far.push(Math.max(...at.map((p, k) => p.distanceTo(was[k]!))))
+    was.splice(0, 3, ...at)
+    if (i === 39 || i === 150) expect(at[0]!.y, 'asleep its hips are on the ground').toBeLessThan(0.32)
+    if (i === 60) expect(at[0]!.y, 'and awake it stands').toBeGreaterThan(0.85)
+  }
+  horror.dispose()
+  a.dispose()
+  expect(Math.max(...far), 'metres in one frame').toBeLessThan(0.6)
   const [walks, goes, listens, looks, sniffs, guards, calls] = (['walks', 'goes', 'listens', 'looks', 'sniffs', 'guards', 'calls'] as const).map(headOf) as [number, number, number, number, number, number, number]
   expect(listens).toBeGreaterThan(walks + 0.15)
   expect(calls).toBeGreaterThan(listens)

@@ -13,7 +13,7 @@ const stage = openStage()
 /** Kind, pose, from how far round it (degrees), metres. */
 const WORST = [
   ['dilophosaurus', 'looks', 0, 2], ['dilophosaurus', 'tracks', 0, 5], ['dilophosaurus', 'sleeps', 180, 10], ['dilophosaurus', 'eats', 45, 5], ['dilophosaurus', 'coils', 180, 2],
-  ['velociraptor', 'walks', 0, 5], ['velociraptor', 'sniffs', 0, 5], ['velociraptor', 'sleeps', 90, 5], ['velociraptor', 'comes', 0, 5], ['velociraptor', 'growls', 90, 5], ['velociraptor', 'screams', 0, 3], ['dilophosaurus', 'screams', 45, 5],
+  ['velociraptor', 'walks', 0, 5], ['velociraptor', 'sniffs', 0, 5], ['velociraptor', 'sleeps', 90, 5], ['velociraptor', 'sleeps', 0, 3], ['dilophosaurus', 'sleeps', 90, 5], ['velociraptor', 'comes', 0, 5], ['velociraptor', 'growls', 90, 5], ['velociraptor', 'screams', 0, 3], ['dilophosaurus', 'screams', 45, 5],
 ] as const
 
 describe('the picture and the rules have one body', () => {
@@ -28,14 +28,15 @@ describe('the picture and the rules have one body', () => {
 })
 
 // The owner, 2026-12-27: "Fix clipping." Whatever ate or sniffed had its face up to 42 cm in level ground.
-it.each([['velociraptor', 'eats'], ['velociraptor', 'sniffs'], ['dilophosaurus', 'eats'], ['dilophosaurus', 'sniffs'], ['velociraptor', 'walks'], ['dilophosaurus', 'looks']] as const)('a %s that %s stands on its ground with nothing of it in that', (kind, pose) => {
+it.each([['velociraptor', 'eats'], ['velociraptor', 'sniffs'], ['dilophosaurus', 'eats'], ['dilophosaurus', 'sniffs'], ['velociraptor', 'walks'], ['dilophosaurus', 'looks'], ['velociraptor', 'sleeps'], ['dilophosaurus', 'sleeps']] as const)('a %s that %s stands on its ground with nothing of it in that', (kind, pose) => {
   const night = drawnNight(stage.act), clock = { seconds: 0 }
-  let [low, snout] = [Infinity, Infinity]
+  let [low, snout, high] = [Infinity, Infinity, -Infinity]
   for (let k = 0; k < 6; k++) {
     const { act } = place(night, stage, clock, kind, pose, 90, 5, 0), a = act.breach.actors.find((x) => x.kind === kind && Math.hypot(x.at.x - act.breach.player.at.x, x.at.z - act.breach.player.at.z) < 9)!, skin = night.skin()!, way = a.lies ?? a.facing
     for (let i = 0; i < skin.length; i += 3) {
       const over = skin[i + 1]! - groundAt(act.level, { x: skin[i]!, z: skin[i + 2]! })
       low = Math.min(low, over)
+      high = Math.max(high, over)
       if ((a.at.x - skin[i]!) * Math.sin(way) + (a.at.z - skin[i + 2]!) * Math.cos(way) > 0.8) snout = Math.min(snout, over)
     }
   }
@@ -43,4 +44,6 @@ it.each([['velociraptor', 'eats'], ['velociraptor', 'sniffs'], ['dilophosaurus',
   expect(low).toBeGreaterThan(-0.05)
   expect(low).toBeLessThan(0.05)
   if (pose === 'eats' || pose === 'sniffs') expect(snout).toBeLessThan(0.12)
+  // The coordinating session, 2026-12-27: "legs folded under it, chin on the ground, tail round itself": it had stood on folded legs, its tail out a metre and more over the ground.
+  if (pose === 'sleeps') expect(high).toBeLessThan(kind === 'velociraptor' ? 0.6 : 0.8)
 })
