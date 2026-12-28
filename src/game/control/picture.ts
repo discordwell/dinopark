@@ -1,7 +1,7 @@
 /**
  * The control screen's picture while a break runs: over the still map the gates and what is cleared, whom each animal is after, where the teams
- * drive, the figures, and the three numbers (core/control/forecast.ts), each in seconds and in the colour of whose it is. The red one is
- * the largest thing on the screen and lies over everything else.
+ * drive, the figures, and the three numbers of seconds (core/control/forecast.ts), each with a clock, in the colour of whose it is, and over an animal with
+ * what happens when they are over. The red one is the largest thing on the screen and lies over everything else.
  */
 import { CLEAR, CONTROL_TICKS, GUNS, TEAM } from '../../core/data/control.ts'
 import { inRing } from '../../core/control/crowd.ts'
@@ -11,11 +11,11 @@ import { far, footing, lengthOf, wayTo, type Spot } from '../../core/control/gro
 import { armed, loose, onFoot, reachOf, type Beast, type Escape, type Happening, type Unit } from '../../core/control/state.ts'
 import { COMFORT } from '../../core/view/comfort.ts'
 import { onScreen, type Lens } from '../../core/view/controlFrame.ts'
-import { BEAST_IS, GATE_IS } from '../../core/view/controlWords.ts'
+import { BEAST_IS, GATE_IS, STILL_IN, WILL } from '../../core/view/controlWords.ts'
 import { MANEATER_TAG } from '../../core/view/runWords.ts'
 import type { Figure, FigureName, Figures } from './figures.ts'
 import { clipSeconds, framesOf } from './figures.ts'
-import { GONE_PATH, LARGER, LOOK, saidIn, type Tint } from './look.ts'
+import { GONE_PATH, LARGER, LOOK, clockOf, saidIn, type Tint } from './look.ts'
 import type { Standing } from './map.ts'
 
 type Ctx = CanvasRenderingContext2D
@@ -67,6 +67,8 @@ export interface Picture {
   gateAt(e: Escape, n: number): Point
 }
 
+/** Seconds ahead from which what an animal is about to do is shown. */
+const SHOWN = 60
 /** Seconds a dart is seen to fly, a live round's line stands, and the rest of the picture is dim round somebody who has died. */
 const SHOT = { dart: 0.34, round: 0.16, lands: 0.4 } as const
 const DIES = 1.15
@@ -128,7 +130,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         if (done) c.setLineDash([5 * ui, 7 * ui])
         c.stroke()
         c.setLineDash([])
-        last.push(() => numeral(c, String(left), { x: p.x, y: p.y + CLEAR.metres * v.k * 0.5 }, (done ? 18 : 27) * ui, LOOK.gate, { solid: on, alpha: done ? 0.6 : 1 }))
+        if (!done) last.push(() => plate(c, STILL_IN(left), { x: p.x, y: p.y + CLEAR.metres * v.k * 0.5 + 12 * ui }, 1.5 * ui, LOOK.gate, 1))
       }
       for (const p of e.cleared) clearing(p.at, false, (e.tick - p.tick) / CONTROL_TICKS)
       if (hand.clears && hand.at) clearing(hand.at, true, 0)
@@ -155,10 +157,12 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         c.stroke()
       }
 
-      // ---- whom each of them is after, or where it will bolt: a line that flows to him, and a mark round him that shuts as his seconds go.
+      // ---- whom each of them is after, or where it will bolt: a line that flows to him, and a ring round him that shuts as his seconds go.
       for (const { beast: b, danger: d, late } of threats) {
-        if (!d || d.seconds > 40) continue
-        const way = [atOf(b), ...d.line.slice(1)], near = Math.max(0, 1 - d.seconds / 12)
+        if (!d || d.seconds > SHOWN) continue
+        // Those it will have; and whoever it is that the line goes to, where he is now and not where he was when it last looked.
+        const goes = d.kind === 'men' ? unitSpot(e.units[b.preyUnit]!) : null, had = goes ? [goes] : d.guests.slice(0, 4).map((id) => lerp(`g${id}`, e.guests[id]!.at, k)), after = d.kind === 'bolts' || d.kind === 'out' ? d.line.at(-1)! : had[0]!
+        const way = [atOf(b), ...d.line.slice(1, -1), after], near = Math.max(0, 1 - d.seconds / 12), shuts = 5 + 15 * Math.min(1, d.seconds / 20)
         line(c, v, way)
         if (d.kind === 'bolts') { c.lineWidth = b.wild.reach * 1.6 * v.k; c.strokeStyle = rgba(LOOK.out, 0.1 + 0.22 * near); c.lineCap = 'round'; c.stroke(); line(c, v, way); c.lineCap = 'butt' }
         c.strokeStyle = rgba(LOOK.out, late ? 0.95 : 0.55 + 0.3 * near)
@@ -167,14 +171,15 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         c.lineDashOffset = -now * (24 + 60 * near)
         c.stroke()
         c.setLineDash([])
-        for (const id of d.guests.slice(0, 4)) {
-          const g = e.guests[id]!, p = onScreen(v, lerp(`g${id}`, g.at, k)), r = (15 + 22 * Math.min(1, d.seconds / 12)) * ui
-          c.beginPath()
-          for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) { const x = p.x + sx * r, y = p.y - 9 * ui + sy * r * 0.8; c.moveTo(x - sx * 8 * ui, y); c.lineTo(x, y); c.lineTo(x, y - sy * 7 * ui) }
+        for (const s of had) {
+          ring(c, v, s, shuts)
+          c.fillStyle = rgba(LOOK.out, 0.16 + 0.2 * near + (late ? 0.08 * Math.sin(now * 9) : 0))
+          c.fill()
           c.strokeStyle = LOOK.out
-          c.lineWidth = (late ? 3.2 : 2.2) * ui
+          c.lineWidth = (late ? 3.4 : 2.4) * ui
           c.stroke()
         }
+        head(c, onScreen(v, way.at(-2)!), onScreen(v, after), had.includes(after) ? shuts * v.k : 0, LOOK.out, ui)
         if (d.kind === 'out') last.push(() => {
           const p = onScreen(v, e.exit), s = 15 * ui
           c.save()
@@ -220,7 +225,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         c.stroke()
         if (beast) { ring(c, v, to, 13); c.lineWidth = 3 * ui; c.stroke() } else { ring(c, v, to, reachOf(e, u.arms)); c.fillStyle = rgba(LOOK.crew, 0.1); c.fill(); c.lineWidth = 1.5 * ui; c.stroke() }
         const p = onScreen(v, to)
-        last.push(() => numeral(c, saidIn(seconds), { x: p.x, y: p.y + 30 * ui }, 18 * ui, LOOK.crew, { solid: true }))
+        last.push(() => countdown(c, seconds, { x: p.x, y: p.y + 58 * ui }, 21 * ui, ui, LOOK.crew, { word: WILL.guards, solid: true, mid: true }))
       }
 
       // ---- the figures, back to front, with what stands before them drawn over them again.
@@ -321,33 +326,22 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
 
       for (const f of last) f()
 
-      // ---- the numbers. Amber by each team on its way.
+      // ---- the seconds. Amber by each team that is seen on its way.
       for (const u of e.units) {
-        if (u.kind !== 'team' || !u.aim || !('beast' in u.aim) || u.mode === 'stand' || u.mode === 'post' || !armed(u)) continue
-        const seconds = arrives(e, u, e.beasts[u.aim.beast]!), p = onScreen(v, unitSpot(u))
-        numeral(c, saidIn(seconds), { x: p.x, y: p.y - 34 * ui }, 19 * ui, LOOK.crew, {})
+        if (u.kind !== 'team' || u.comesAt > e.tick || !u.aim || !('beast' in u.aim) || u.mode === 'stand' || u.mode === 'post' || !armed(u)) continue
+        const p = onScreen(v, unitSpot(u))
+        countdown(c, arrives(e, u, e.beasts[u.aim.beast]!), { x: p.x, y: p.y - 24 * ui }, 19 * ui, ui, LOOK.crew, { mid: true })
       }
-      // And by each animal: its name, the red one, and beside it when it is stopped, with what is in it and what it takes.
+      // And over each animal its name, when it has them, and beside that when it is stopped.
       for (const { beast: b, danger: d, stop, late } of threats) {
         if (b.fate === 'gone' || b.fate === 'home' || b.fate === 'carried') continue
         const p = onScreen(v, atOf(b)), y = p.y - tallOf(b) * ui, ate = b.before.people + b.had, name = `${b.name}${ate ? `, ${MANEATER_TAG(ate)}` : ''}`.toUpperCase()
         if (b.fate === 'dead') { plate(c, name, { x: p.x, y }, ui, LOOK.dim, 0.9); continue }
-        if (!loose(b)) { plate(c, name, { x: p.x, y }, ui, LOOK.asleep, 1); const is = b.mood === 'follow' ? BEAST_IS.follow : b.mood === 'asleep' ? BEAST_IS.asleep : b.homeFor ? BEAST_IS[b.homeFor] : ''; if (is) plate(c, is, { x: p.x, y: p.y + 30 * ui }, ui, LOOK.asleep, 0.95); continue }
-        const red = d && d.seconds < 60 ? saidIn(d.seconds) : null, big = (late && d!.seconds < 15 ? 50 + 5 * Math.sin(now * 9) * COMFORT.shake : late || (d?.seconds ?? 99) < 15 ? 38 : 26) * ui
+        if (!loose(b)) { plate(c, name, { x: p.x, y }, ui, LOOK.asleep, 1); if (b.mood in BEAST_IS) plate(c, BEAST_IS[b.mood as keyof typeof BEAST_IS], { x: p.x, y: p.y + 30 * ui }, ui, LOOK.asleep, 0.95); continue }
         plate(c, name, { x: p.x, y }, ui, LOOK.out, 1)
-        const wide = red ? numeral(c, red, { x: p.x, y: y - 17 * ui - big * 0.62 }, big, LOOK.out, { solid: late }) : 0
-        const pips = stop ? { of: stop.arms === 'stun' ? b.wild.darts : b.wild.rounds, n: stop.arms === 'stun' ? b.darts : b.rounds } : b.darts ? { of: b.wild.darts, n: b.darts } : null
-        const colour = stop?.arms === 'lethal' ? LOOK.round : LOOK.asleep
-        if (stop) numeral(c, saidIn(stop.seconds), { x: p.x + wide / 2 + (red ? 24 : 0) * ui, y: y - 17 * ui - 15 * ui }, 25 * ui, colour, {})
-        if (pips) for (let i = 0; i < pips.of; i++) {
-          c.beginPath()
-          c.arc(p.x + wide / 2 + ((red ? 24 : 0) + (i - (pips.of - 1) / 2) * 11) * ui, y - 17 * ui - 38 * ui, 3.8 * ui, 0, 7)
-          c.fillStyle = i < pips.n ? colour : 'rgba(5,7,8,.8)'
-          c.fill()
-          c.strokeStyle = colour
-          c.lineWidth = 1.4 * ui
-          c.stroke()
-        }
+        const top = y - 21 * ui, left = p.x - 46 * ui, soon = d !== null && d.seconds < 15, big = (late && soon ? 44 + 4 * Math.sin(now * 9) * COMFORT.shake : late || soon ? 38 : 30) * ui
+        const wide = d && d.seconds < SHOWN ? countdown(c, d.seconds, { x: left, y: top }, big, ui, LOOK.out, { word: WILL[d.kind], solid: late }) + 4 * ui : 0
+        if (stop) countdown(c, stop.seconds, { x: left + wide, y: top }, 30 * ui, ui, stop.arms === 'lethal' ? LOOK.round : LOOK.asleep, { word: WILL[stop.arms], darts: stop.arms === 'stun' ? (b.darts ? { of: b.wild.darts, n: b.darts } : null) : b.rounds ? { of: b.wild.rounds, n: b.rounds } : null })
       }
 
       if (shown) {
@@ -364,20 +358,52 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
   }
 }
 
-/** A number of seconds, or of people. Gives its width. */
-function numeral(c: Ctx, text: string, p: Point, px: number, colour: string, { solid = false, alpha = 1 }: { readonly solid?: boolean; readonly alpha?: number }): number {
+/**
+ * A number of seconds with a clock that runs down beside it and, over it, what happens when they are over; its bottom at `p.y`, its left side at `p.x`, or its middle
+ * with `mid`. `darts`: how many are in, of how many. Gives its width.
+ */
+function countdown(c: Ctx, seconds: number, p: Point, px: number, ui: number, colour: string, { word = '', solid = false, mid = false, darts = null }: { readonly word?: string; readonly solid?: boolean; readonly mid?: boolean; readonly darts?: { readonly n: number; readonly of: number } | null } = {}): number {
+  const [n, unit = ''] = saidIn(seconds).split(' ') as [string, string?], number = `800 ${px}px ${LOOK.font}`, small = `700 ${px * 0.62}px ${LOOK.font}`, over = `700 ${Math.max(13 * ui, px * 0.4)}px ${LOOK.font}`
+  const wide = (font: string, text: string): number => { c.font = font; return c.measureText(text).width }
   c.save()
-  c.globalAlpha *= alpha
-  c.font = `800 ${px}px ${LOOK.font}`
-  c.textAlign = 'center'
-  c.textBaseline = 'middle'
-  const w = c.measureText(text).width + px * 0.36, h = px * 1.06
-  c.fillStyle = solid ? colour : 'rgba(5,7,8,.8)'
-  c.fillRect(p.x - w / 2, p.y - h / 2, w, h)
-  c.fillStyle = solid ? '#080202' : colour
-  c.fillText(text, p.x, p.y + px * 0.04)
+  c.textAlign = 'left'
+  c.textBaseline = 'alphabetic'
+  const r = px * 0.34, gap = px * 0.2, pad = 7 * ui, wn = wide(number, n), row = r * 2 + gap + wn + (unit ? px * 0.14 + wide(small, unit) : 0) + (darts ? gap + darts.of * 9 * ui : 0)
+  const w = Math.max(row, word ? wide(over, word) : 0) + pad * 2, up = word ? Math.max(13 * ui, px * 0.4) * 1.25 : 0, h = px * 0.98 + up + 4 * ui, x = p.x - (mid ? w / 2 : 0), base = p.y - px * 0.16 - 1 * ui
+  c.fillStyle = solid ? colour : 'rgba(5,7,8,.84)'
+  c.fillRect(x, p.y - h, w, h)
+  c.fillStyle = c.strokeStyle = solid ? '#080202' : colour
+  if (word) { c.font = over; c.fillText(word, x + pad, p.y - h + up * 0.9) }
+  const at = { x: x + pad + r, y: base - px * 0.35 }
+  c.lineWidth = Math.max(1.4 * ui, px * 0.07)
+  c.beginPath(); c.arc(at.x, at.y, r, 0, Math.PI * 2); c.stroke()
+  c.beginPath(); c.moveTo(at.x, at.y); c.arc(at.x, at.y, r * 0.72, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clockOf(seconds)); c.closePath(); c.fill()
+  c.font = number
+  c.fillText(n, at.x + r + gap, base)
+  c.font = small
+  c.fillText(unit, at.x + r + gap + wn + px * 0.14, base)
+  if (darts) for (let i = 0; i < darts.of; i++) {
+    c.beginPath(); c.arc(x + w - pad - (darts.of - i - 0.5) * 9 * ui, at.y, 3.2 * ui, 0, 7); c.lineWidth = 1.4 * ui; c.stroke()
+    if (i < darts.n) c.fill()
+  }
   c.restore()
   return w
+}
+
+/** Where a line ends, on a ring round what it goes for or on that itself: a head on it, for which way it goes. */
+function head(c: Ctx, from: Point, to: Point, round: number, colour: string, ui: number): void {
+  const long = Math.hypot(to.x - from.x, to.y - from.y)
+  if (long < 1) return
+  const x = (to.x - from.x) / long, y = (to.y - from.y) / long, stop = round / Math.hypot(x, y * 2)
+  if (long < stop + 6 * ui) return
+  const tip = { x: to.x - x * stop, y: to.y - y * stop }, s = 15 * ui
+  c.beginPath()
+  c.moveTo(tip.x, tip.y)
+  c.lineTo(tip.x - x * s - y * s * 0.55, tip.y - y * s + x * s * 0.55)
+  c.lineTo(tip.x - x * s + y * s * 0.55, tip.y - y * s - x * s * 0.55)
+  c.closePath()
+  c.fillStyle = colour
+  c.fill()
 }
 
 /** A team's numeral, as on its card. */
