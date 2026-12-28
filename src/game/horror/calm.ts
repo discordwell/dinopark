@@ -14,8 +14,7 @@ import { SAYS } from '../../assets/looks/brochure/illumination.ts'
 export const CALM = {
   high: { up: 0.6, along: 0.8 }, ambient: 0.045, sky: 0.12, fog: { near: 70, far: 126 }, away: 52, eye: 0.35, wet: 0.12, glow: 0.016,
   light: [0.205, 0.268, 0.33], low: [0.078, 0.13, 0.2], over: [0.016, 0.026, 0.054],
-  ...((globalThis as { __calm?: object }).__calm ?? {}),
-}
+} as const
 export const inkGLSL = (c: readonly number[]): string => `vec3(${c.map((x) => x.toFixed(4)).join(',')})`
 
 /** `dark`'s own word on such a night (dark.ts, whose helpers it has). */
