@@ -13,6 +13,7 @@
  * by a ramp, steps or a stream's bank. Everything here is data; src/core/land/ground.ts turns it into the grids that the
  * rules and the picture both read.
  */
+import type { Kind } from '../core/data/areas.ts'
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
 import type { PenId } from './ids.ts'
 import type { Goal } from './journey.ts'
@@ -104,7 +105,7 @@ export interface LandStand {
 export type WildPlace = 'head' | 'crate' | 'truck' | 'bones' | 'camp' | 'rings' | 'mast' | 'hollow' | 'house' | 'boat'
 
 /** `long`, `block`, `round`: something people of that area had out there, as long and low as a log, as a stack of slabs, as a boulder; `wild`: what grows or lies there by itself; `mark`: its one tall thing; `lamp`: what hangs on a lamp's post. */
-export interface RoadsideLook { readonly of: Exclude<Goal, 'town'>; readonly piece: 'long' | 'block' | 'round' | 'wild' | 'mark' | 'lamp' }
+export interface RoadsideLook { readonly of: Kind; readonly piece: 'long' | 'block' | 'round' | 'wild' | 'mark' | 'lamp' }
 
 /**
  * A length of something that stands along a line, from `a` to `b` (home/world-enclosure's pieces): `hedge`: clipped, over your

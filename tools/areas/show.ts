@@ -1,5 +1,5 @@
 // Prints an area as the rules hold it, a character a cell: node tools/areas/show.ts [seed] [heart]
-import { OURS, type HeartId } from '../../src/core/data/areas.ts'
+import { OURS, heartOf, type HeartId } from '../../src/core/data/areas.ts'
 import { H, KIND, W, cellOf } from '../../src/core/frontback/park.ts'
 import { shadeOf } from '../../src/core/areas/net.ts'
 import { newArea, PIECE_ID } from '../../src/core/areas/site.ts'
@@ -19,7 +19,7 @@ export function drawArea(area: Area): string {
       if (dark && k === KIND.free) { row += t === 'open' ? ':' : t === 'ridge' ? 'n' : ground; continue }
       row += area.ride?.includes(c) ? (k === KIND.free ? 'o' : '%')
         : k === KIND.free ? ground : k === KIND.path ? '+' : k === KIND.lane ? '=' : k === KIND.under ? '#'
-          : k === KIND.building ? (o >= PIECE_ID ? HEART[area.id].pieces[o - PIECE_ID]!.what[0]!.toUpperCase() : resort ? 'R' : { visitorCenter: 'V', lab: 'K', control: 'C', yard: 'Y', station: 'S', shelter: 'H' }[area.site.buildings.find((b) => b.id === o)!.kind])
+          : k === KIND.building ? (o >= PIECE_ID ? heartOf(area).pieces[o - PIECE_ID]!.what[0]!.toUpperCase() : resort ? 'R' : { visitorCenter: 'V', lab: 'K', control: 'C', yard: 'Y', station: 'S', shelter: 'H' }[area.site.buildings.find((b) => b.id === o)!.kind])
             : area.ranges.some((r) => r.id === o) ? (t === 'open' ? ',' : t === 'forest' ? 'F' : 'w') : (area.site.pens.find((p) => p.id === o)?.name[0]?.toLowerCase() ?? '?')
     }
     rows.push(row)

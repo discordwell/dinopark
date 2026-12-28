@@ -5,7 +5,7 @@
  */
 import { OURS, type HeartId } from '../data/areas.ts'
 import type { FbPark } from '../frontback/park.ts'
-import { areaOf, type Isle } from './state.ts'
+import { inOrder, type Isle } from './state.ts'
 
 /** `since`: isle.day of the first morning it could be said on; `on`: the morning it is to be said; `said`: it has been. */
 export interface SeatTold { readonly since: number; readonly on?: number; readonly said?: true }
@@ -16,7 +16,7 @@ export interface HisRide { readonly area: HeartId; readonly ride: number; readon
 /** The ride he is told of: a coaster before a gondola, and of those the last he laid. */
 export function rideToTell(isle: Pick<Isle, 'areas'>): HisRide | null {
   const of = (what: HisRide['what'], open: (site: FbPark) => readonly { readonly id: number }[]): HisRide[] =>
-    OURS.flatMap((area) => { const a = areaOf(isle, area); return a ? open(a.site).map(({ id }) => ({ area, ride: id, what })) : [] })
+    inOrder(isle).flatMap((a) => open(a.site).map(({ id }) => ({ area: a.id, ride: id, what })))
   return of('coaster', (s) => (s.coasters ?? []).filter((c) => c.open !== undefined)).at(-1) ?? of('gondola', (s) => (s.lines ?? []).filter((l) => l.open === true)).at(-1) ?? null
 }
 const mayTell = (isle: Isle): boolean => typeof isle.big?.came === 'number' && isle.day > isle.big.came && isle.sat === undefined && !isle.seat?.said && rideToTell(isle) !== null

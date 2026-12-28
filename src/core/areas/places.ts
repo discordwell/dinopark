@@ -21,7 +21,7 @@ import { fitCorners, partSide, type Part } from './fits.ts'
 import { loudCells, readIsle, viewCells } from './reading.ts'
 import { screens, sees } from './sight.ts'
 import { LENT_M, dropGround, fromDraft, lent, newArea, siteDraft } from './site.ts'
-import { areaOf, areaPriceM, withArea, type Area, type Isle } from './state.ts'
+import { areaOf, areaPriceM, withArea, inOrder, type Area, type Isle } from './state.ts'
 
 /** What is in hand: the ground it wants, the id of what is moved (-1: it is new here), and the click that stands it. `kind`: which house it is. */
 export interface InHand {
@@ -229,7 +229,7 @@ export function* findPlace(poor: Isle, id: HeartId, hand: InHand): Generator<voi
     if (makes || !hand.both) return { best, makes, elsewhere: null }
     const { asks: _asks, both, ...plain } = hand
     // Where it stands first and the other then: the area in view before the rest.
-    for (const other of [id, ...OURS.filter((o) => o !== id)]) {
+    for (const other of [id, ...inOrder(isle).map((a) => a.id).filter((o) => o !== id)]) {
       const into = areaOf(isle, other)
       if (!into) continue
       const all = spots(isle, into, plain)
@@ -245,8 +245,8 @@ export function* findPlace(poor: Isle, id: HeartId, hand: InHand): Generator<voi
   // A yard, a station or a thing that is only moved is of this area; an animal or a resort may stand in another.
   if (makes || hand.kind || hand.ignore >= 0) return { best, makes: makes ?? (yield* makesRoom(isle, id, hand, true)), elsewhere: null }
   // A place of its own somewhere else comes before anybody's here (R397: "whose place?").
-  for (const ours of [true, false]) for (const other of OURS) {
-    if (other === id || (areaOf(isle, other) !== undefined) !== ours || (!ours && areaPriceM(isle, other) === null)) continue
+  for (const ours of [true, false]) for (const other of ours ? inOrder(isle).map((a) => a.id) : OURS.filter((o) => areaPriceM(isle, o) !== null)) {
+    if (other === id) continue
     const place = yield* bestOf(ours ? isle : { ...isle, areas: [...isle.areas, newArea(isle.seed, other, isle.day)] }, other, hand, LOOKS.then)
     if (does(hand, place)) return { best, makes: null, elsewhere: { area: other, ours, place } }
   }

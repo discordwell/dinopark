@@ -8,12 +8,20 @@
  * nothing but the player's hand moves the eye. The walk is in the hands' gait clip, the bite in their flinch (HURT_HELD).
  */
 import type { PerspectiveCamera } from 'three'
-import type { CameraView } from '../../contract/view.ts'
+import type { CameraView, ScopeView } from '../../contract/view.ts'
 import { EYE_RIG } from '../../core/data/look.ts'
+import { SCOPE } from '../../core/data/scope.ts'
 import { createFirstPersonRig } from '../../gfx/rigs/firstPerson.ts'
 
 /** A look tool's eye in place of the view's (tools/look/frames.ts): world x, z, height y, yaw and pitch. */
 export interface ProbeEye { readonly x: number; readonly z: number; readonly y: number; readonly yaw: number; readonly pitch: number }
+
+/** R439, 651: his eye at a telescope, `seconds` on: from where and which way its picture is seen, its hand not still; and how wide the camera has to see for its round edge to stand SCOPE_EDGE of the picture's height from its middle. */
+export const SCOPE_EDGE = 0.445
+export function eyeAtScope(s: ScopeView, seconds: number): { readonly eye: CameraView; readonly fov: number } {
+  const wide = (s.degrees * Math.PI) / 180, { by, hz: [a, b, c] } = SCOPE.shakes, far = wide * by * (1 + 2.2 * Math.exp(-s.seconds * 2.5)), t = 2 * Math.PI * seconds, fov = (360 / Math.PI) * Math.atan(Math.tan(wide) / (2 * SCOPE_EDGE))
+  return { fov, eye: { at: s.at, yaw: s.yaw + far * (Math.sin(t * a) + 0.5 * Math.sin(t * b + 1) + 1.6 * Math.sin(t * c)), pitch: s.pitch + far * (Math.sin(t * a * 1.13 + 2) + 0.6 * Math.sin(t * b * 0.9)), fovDegrees: fov, walked: 0, hitSecondsAgo: null } }
+}
 
 /** The night's eye: puts `camera` on the view's eye (or a tool's probe), and nothing else moves it. */
 export function createNightEye(camera: PerspectiveCamera): (eye: CameraView, probe?: ProbeEye) => void {

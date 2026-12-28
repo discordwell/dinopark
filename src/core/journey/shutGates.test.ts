@@ -11,7 +11,7 @@ import { inItsPeace, metOnRoad, offFence } from '../breach/dear.ts'
 import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { DEAR } from '../data/dear.ts'
-import { ISLE_HALTS } from '../data/isleRoads.ts'
+import { haltAt } from '../data/isleRoads.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
@@ -36,7 +36,7 @@ describe('the entrances of his areas that are shut tonight', () => {
       expect(new Set(gates.map((g) => g.area)), `${of} to ${to.join()}`).toEqual(new Set(areas))
       const start = add(road.ends[0]!.at, scale(forward(road.ends[0]!.yaw), 5)), you = reached(level, PERSON, openNear(level, 'person', { ...start, y: groundAt(level, start) }, 3)!)
       gates.forEach((g, i) => {
-        const by = add(g.at, scale(forward(g.yaw), g.off - 2)), halt = ISLE_HALTS[g.area]
+        const by = add(g.at, scale(forward(g.yaw), g.off - 2)), halt = haltAt(g.area)
         // On the printed sheet a road is some five times as long as out here: this is under forty metres of his walk.
         expect(distance(placeOnIsle(arms, by).at, { x: halt[0], z: halt[1] }), `${g.area}: metres of the map from its halt`).toBeLessThan(330)
         expect(isReached(level, you, { ...by, y: groundAt(level, by) }, 2), 'one walks up to it').toBe(true)
