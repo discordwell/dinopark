@@ -27,7 +27,7 @@ const MOST: Readonly<Record<LandPlayer, number>> = { squares: 14, zoos: 21, bree
 const NEAR_M = 5
 
 /** Every set of `n` squares for sale that touch and fit in a block. */
-function* sets(isle: Isle, n: number): Generator<readonly number[]> {
+export function* squareSets(isle: Pick<Isle, 'areas'>, n: number): Generator<readonly number[]> {
   const his = ownedBy(isle), free = (q: number): boolean => q >= 0 && squareIs(q) === 'land' && !his.has(q), seen = new Set<string>()
   for (const q of SQUARES) {
     const block = Array.from({ length: SQUARES_MOST }, (_, i) => squareAt(colOf(q) + (i % BLOCK.w), rowOf(q) + Math.floor(i / BLOCK.w)))
@@ -52,7 +52,7 @@ export function nextLand(isle: Isle, player: LandPlayer): { readonly act: LandAc
   const n = isle.areas.length - 1, order = ORDER[player], [use, squares] = order[n < order.length ? n : order.length - 1 - ((n - order.length) % Math.min(2, order.length))]!
   let best: { readonly act: LandAct; readonly priceM: number; readonly worth: number } | null = null
   if (n + 1 < MOST[player]) for (const least of [squares, USE[use].least]) {
-    for (const set of sets(isle, least)) {
+    for (const set of squareSets(isle, least)) {
       const grounds = groundsOf(isle.seed, set)
       if (lacksFor(use, grounds) !== null) continue
       const { landM, no } = landSays(isle, set)
