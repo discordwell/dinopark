@@ -195,7 +195,10 @@ await driveBuild(3000, async (page, url) => {
         await tells(what, a, reaches, heard)
       }
       await look(id, 230)
-      const pen = (species: SpeciesId): Promise<void> => sets('animals', `a pen for a ${species}`, { kind: 'pen', species }, sideOf({ species }), (corner, turn) => ({ do: 'site', area: id, action: { type: 'pen', species, corner, turn, fence: 'wire' } }))
+      // One off the plane first: until one of his own has a place no other is for sale (R421).
+      const crate = (await isle()).crates[0]
+      if (crate) await sets('animals', `${crate.species} out of its crate`, { kind: 'crate', key: crate.key }, sideOf(crate), (corner, turn) => ({ do: 'uncrate', area: id, crate: crate.key, corner, turn }))
+      const pen =(species: SpeciesId): Promise<void> => sets('animals', `a pen for a ${species}`, { kind: 'pen', species }, sideOf({ species }), (corner, turn) => ({ do: 'site', area: id, action: { type: 'pen', species, corner, turn, fence: 'wire' } }))
       await sets('build', "a keepers' yard", { kind: 'building', what: 'yard' }, 2, (corner, turn) => ({ do: 'site', area: id, action: { type: 'building', kind: 'yard', corner, turn } }))
       await pen('gallimimus')
       await pen('triceratops')

@@ -115,7 +115,7 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
   /** And the land dug round them. */
   const dug = (own: ReturnType<typeof built>): ReturnType<typeof built> & { readonly land: LandLevel } => {
     const { housed } = own
-    const whole = landOf(housed, park, [...open.raised, ...glassPens(park).filter((p) => !open.raised.has(p))], mended)
+    const whole = landOf(housed, park, [...open.raised, ...glassPens(park).filter((p) => !open.raised.has(p))], mended, open.levelled)
     const laid = how === undefined ? whole : clearOfTrains(housed, park, openUnder(whole))
     // 446: the lamp he sees the bite under, from the tunnel's door, is one of the night's.
     const lamps = [...ownLamps(housed), ...(how === undefined || how.chair === true ? [{ at: housed.opening.out?.lamp.at ?? biteStage(housed).post.at, on: true, bite: true as const }] : [])]
@@ -151,7 +151,7 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
       ;({ tall } = stood(ground))
       continue
     }
-    const hung = more.struck !== open.struck, again = more.raised.size > open.raised.size
+    const hung = more.struck !== open.struck, again = more.raised.size > open.raised.size || more.levelled.size > open.levelled.size
     open = more
     if (hung) ground = dug(built())
     else if (again) ground = dug(ground)
