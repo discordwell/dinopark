@@ -67,6 +67,20 @@ describe('the inbox', () => {
     expect(box.came()).toBe(0)
   })
 
+  it('keeps its order while he looks: a letter he has pressed stays under his hand, and a new one lies on top', () => {
+    const box = createInbox()
+    box.stands([letter('a'), letter('b'), letter('c')], 1)
+    box.looks(true)
+    const before = keys(box)
+    box.press(before[0]!)
+    expect(keys(box)).toEqual(before)
+    box.post(letter('new'))
+    expect(keys(box)).toEqual(['new', ...before])
+    box.looks(false)
+    box.looks(true)
+    expect(keys(box).at(-1)).not.toBe('new')
+  })
+
   it('has the unread first, one letter open at a time, and the words as they are now', () => {
     const box = createInbox()
     box.stands([letter('a'), letter('b')], 1)

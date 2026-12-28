@@ -48,7 +48,7 @@ export interface Inbox {
   /** The window is open or not: what is seen in it is no longer new once it is shut again. */
   looks(on: boolean): void
   unread(): number
-  /** The unread first, then the newest. */
+  /** The unread first, then the newest; in the order it had as the window was opened, for as long as he looks: a letter pressed stays under his hand, and what comes meanwhile lies on top. */
   list(): readonly Lying[]
   /** How many have come since this was asked last. */
   came(): number
@@ -57,7 +57,8 @@ export interface Inbox {
 export function createInbox(): Inbox {
   interface Row { letter: Post; readonly stands: boolean; readonly nth: number; fresh: boolean; readMonth: number | null }
   const rows = new Map<string, Row>()
-  let nth = 0, now = 0, news = 0, open: string | null = null, first = true
+  let nth = 0, now = 0, news = 0, open: string | null = null, first = true, looked: readonly string[] | null = null
+  const sorted = (): Row[] => [...rows.values()].sort((a, b) => Number(b.fresh) - Number(a.fresh) || b.nth - a.nth)
   const seen = (r: Row): void => { if (r.fresh) { r.fresh = false; r.readMonth = now } }
   return {
     stands(all, month) {
@@ -91,13 +92,14 @@ export function createInbox(): Inbox {
       r.readMonth ??= now
     },
     looks(on) {
-      if (on) return
+      if (on) { looked = sorted().map((r) => r.letter.key); return }
+      looked = null
       open = null
       // A posted one that does something as it is opened stays new until it is.
       for (const r of rows.values()) if (!r.letter.opened) seen(r)
     },
     unread: () => [...rows.values()].filter((r) => r.fresh).length,
-    list: () => [...rows.values()].sort((a, b) => Number(b.fresh) - Number(a.fresh) || b.nth - a.nth).map((r) => ({ ...r.letter, fresh: r.fresh, open: r.letter.key === open })),
+    list: () => (looked ? sorted().sort((a, b) => looked!.indexOf(a.letter.key) - looked!.indexOf(b.letter.key)) : sorted()).map((r) => ({ ...r.letter, fresh: r.fresh, open: r.letter.key === open })),
     came() { const n = news; news = 0; return n },
   }
 }
