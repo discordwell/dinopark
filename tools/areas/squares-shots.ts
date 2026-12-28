@@ -96,7 +96,9 @@ try {
     }
     // `tray3`: over the third zone after the landing, the animals' tray with the pointer on the dearest of them.
     if (what!.startsWith('tray')) {
-      await page.evaluate((n) => { const g = (window as unknown as { __areas: Hooks }).__areas; g.enter(g.isle().areas[n]!.id); for (let i = 0; i < 14; i++) g.step(0.2) }, Number(what!.slice(4)))
+      await page.evaluate((n) => { const g = (window as unknown as { __areas: Hooks }).__areas; if (g.run().escape) g.answer(); g.enter(g.isle().areas[n]!.id); for (let i = 0; i < 14; i++) g.step(0.2) }, Number(what!.slice(4)))
+      const grey = await page.evaluate(() => document.querySelector<HTMLButtonElement>('[data-b="sign:animals"]')?.outerHTML.slice(0, 200) ?? 'no such sign')
+      if (/disabled/.test(grey)) { console.log(`the sign is grey: ${grey}`, JSON.stringify(await page.evaluate(() => { const g = (window as unknown as { __areas: Hooks }).__areas; return { out: g.run().escape !== null, areas: g.isle().areas.map((a) => a.id) } }))); await shoot(`look-${l}-grey`); continue }
       await page.click('[data-b="sign:animals"]')
       await step(6)
       for (const s of ['tyrannosaurus', 'triceratops']) {
