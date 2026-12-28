@@ -3,7 +3,7 @@
  * page's grid and the night's roads all read a zone as `ZoneOn`. Pure.
  */
 import { HEART, KINDS, SQUARE_M, areaSpec, zoneOf, type AreaSpec, type HeartId, type Kind } from '../data/areas.ts'
-import { BLOCK, GRID, LAND_M, SQUARES, SQUARES_MOST, SQUARE_CELLS, USE, USES, colOf, rowOf, squareAt, squareIs, type SquareLand, type Use } from '../data/squares.ts'
+import { BLOCK, GRID, LAND_M, SQUARES, SQUARES_MOST, SQUARE_CELLS, TOWN_ROAD, USE, USES, colOf, rowOf, squareAt, squareIs, type SquareLand, type Use } from '../data/squares.ts'
 import type { Turn } from '../frontback/park.ts'
 
 /** A zone as it lies on the island: its squares by their numbers in the grid, and where on its site its road comes in. */
@@ -47,8 +47,10 @@ export function gapOf(a: readonly number[], b: readonly number[]): number {
 /** Whether two zones have a side of a square in common. */
 export const touch = (a: readonly number[], b: readonly number[]): boolean => a.some((q) => besides(q).some((n) => n >= 0 && b.includes(n)))
 
-/** Why some squares cannot be a zone: one of them is not for sale; they do not touch; they do not fit in one block. */
-export type SquaresNo = 'taken' | 'apart' | 'wide'
+/** Why some squares cannot be a zone: one of them is not for sale; they do not touch; they do not fit in one block; the town's road would run over his ground on both sides. */
+export type SquaresNo = 'taken' | 'apart' | 'wide' | 'road'
+/** Whether with these he would have both sides of the road to the town. */
+export const closesRoad = (squares: readonly number[], owned: ReadonlySet<number>): boolean => TOWN_ROAD.every(([x, y]) => { const q = squareAt(x, y); return squares.includes(q) || owned.has(q) })
 export const spread = (squares: readonly number[]): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } => {
   const xs = squares.map(colOf), ys = squares.map(rowOf), x = Math.min(...xs), y = Math.min(...ys)
   return { x, y, w: Math.max(...xs) - x + 1, h: Math.max(...ys) - y + 1 }
@@ -57,7 +59,7 @@ export function squaresRefused(squares: readonly number[], owned: ReadonlySet<nu
   if (squares.some((q) => squareIs(q) !== 'land' || owned.has(q))) return 'taken'
   if (!joined(squares)) return 'apart'
   const { w, h } = spread(squares)
-  return w > BLOCK.w || h > BLOCK.h ? 'wide' : null
+  return w > BLOCK.w || h > BLOCK.h ? 'wide' : closesRoad(squares, owned) ? 'road' : null
 }
 
 /**
@@ -75,7 +77,7 @@ export function blockFor(squares: readonly number[], owned: ReadonlySet<number>)
 }
 /** The squares a zone can still take: of its block, for sale, and beside one it has or one it could take. */
 export function canAdd(id: HeartId, squares: readonly number[], owned: ReadonlySet<number>): readonly number[] {
-  const free = new Set(blockSquares(blockOf(id)).filter((q) => squareIs(q) === 'land' && !owned.has(q))), out: number[] = [], queue = [...squares]
+  const free = new Set(blockSquares(blockOf(id)).filter((q) => squareIs(q) === 'land' && !owned.has(q) && !closesRoad([q], owned))), out: number[] = [], queue = [...squares]
   while (queue.length > 0) for (const n of besides(queue.pop()!)) if (free.delete(n)) { out.push(n); queue.push(n) }
   return out.sort((a, b) => a - b)
 }

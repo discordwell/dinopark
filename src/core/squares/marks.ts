@@ -33,5 +33,5 @@ export function landmarksOn(ways: IsleWays, ground?: Pick<IsleGround, 'cells'>):
       wet = null
     }
   }
-  return [...tall, { what: LANDMARK.town, x: TOWN.x - 226, z: TOWN.z, turn: EAST }, { what: 'gate', ...TOWN_GATE }, ...bridges]
+  return [...tall, { what: LANDMARK.town, ...ways.beforeTown, turn: EAST }, { what: 'gate', ...TOWN_GATE }, ...bridges]
 }

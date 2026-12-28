@@ -6,7 +6,7 @@
 import type { Object3D } from 'three'
 import type { EntityView } from '../../contract/view.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
-import { onRelief, reliefAt } from '../../core/view/dayRelief.ts'
+import { onRelief, reliefAt, type Relief } from '../../core/view/dayRelief.ts'
 import { reliefMesh } from './dayRelief.ts'
 import type { GroundOf } from '../../core/areas/relief.ts'
 import type { GroundAnswer, GroundAsk } from './dayGround.worker.ts'
@@ -32,29 +32,44 @@ export interface DayGrounds {
 export const shapeOf = (p: Pick<FbPark, 'pens' | 'kind' | 'decor'>): string =>
   `${p.pens.map((x) => `${x.id}:${x.corner}:${x.species}:${x.turn}:${x.fence}`).join(',')}|${p.kind.join('')}|${(p.decor ?? []).map((d) => `${d.kind}${d.spot}${d.turn}`).join()}`
 
+const newWorker = (): Worker => new Worker(new URL('./dayGround.worker.ts', import.meta.url), { type: 'module' })
+
+type Made = DayGround & { dispose(): void }
+function made(relief: Relief): Made {
+  const group = reliefMesh(relief), laid = new WeakMap<readonly EntityView[], readonly EntityView[]>()
+  return {
+    group,
+    on(views) {
+      let out = laid.get(views)
+      if (out === undefined) laid.set(views, (out = onRelief(relief, views)))
+      return out
+    },
+    up: (x, z) => reliefAt(relief, x, z),
+    dispose() {
+      group.removeFromParent()
+      group.geometry.dispose()
+    },
+  }
+}
+
+/** The ground of one place, once, for a picture of it; null where it is level. */
+export const groundOnce = (of: GroundOf): Promise<Made | null> => new Promise((done) => {
+  const worker = newWorker()
+  worker.onmessage = ({ data }: MessageEvent<GroundAnswer>) => { worker.terminate(); done(data.relief && made(data.relief)) }
+  worker.onerror = () => { worker.terminate(); done(null) }
+  worker.postMessage({ id: '', turn: 0, of } satisfies GroundAsk)
+})
+
 export function createDayGrounds(): DayGrounds {
-  const worker = new Worker(new URL('./dayGround.worker.ts', import.meta.url), { type: 'module' })
-  const places = new Map<string, { shape: string; since: number; asked: string; turn: number; ground: (DayGround & { dispose(): void }) | null }>()
+  const worker = newWorker()
+  const places = new Map<string, { shape: string; since: number; asked: string; turn: number; ground: Made | null }>()
   worker.onmessage = ({ data }: MessageEvent<GroundAnswer>) => {
     const at = places.get(data.id)
     if (!at || at.turn !== data.turn) return
     at.ground?.dispose()
     at.ground = null
     if (data.relief === null) return
-    const { relief } = data, group = reliefMesh(relief), laid = new WeakMap<readonly EntityView[], readonly EntityView[]>()
-    at.ground = {
-      group,
-      on(views) {
-        let out = laid.get(views)
-        if (out === undefined) laid.set(views, (out = onRelief(relief, views)))
-        return out
-      },
-      up: (x, z) => reliefAt(relief, x, z),
-      dispose() {
-        group.removeFromParent()
-        group.geometry.dispose()
-      },
-    }
+    at.ground = made(data.relief)
   }
   return {
     of(id, shape, asked) {

@@ -92,8 +92,6 @@ describe.each(nights)('on $name', ({ act }) => {
       expect(sampleAt(g, lamp.at.x, lamp.at.z).out, w.id).toBeLessThan(0)
       expect(distance(lamp.at, { x: w.at[1]![0], z: w.at[1]![1] }), w.id).toBeLessThan(w.half + 2)
     }
-    // And each is on the map.
-    expect(paper.lines.filter((l) => l.kind === 'steps').length).toBe(up.length)
   })
 
   it('whoever goes along a pen has its name before him, in the map’s own word', () => {

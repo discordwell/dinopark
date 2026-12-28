@@ -29,6 +29,8 @@ export interface IsleWays {
   /** Beside a halt's road, on ground nobody owns: the tall thing before its gate, and where somebody sits by it of an evening. */
   mark(of: Goal): Vec2
   sits(of: Goal): Vec2
+  /** The garden's arch over the road before the town's gate. */
+  readonly beforeTown: Vec2
   /** Farther out before it, clear of both: what belongs to that land by day (data/field.ts FIELD_HOME). */
   field(of: Goal): Vec2
   /** Steps a guest goes from one zone to the other: none within one, one to the next. */
@@ -117,7 +119,9 @@ function laid(zones: readonly ZoneOn[]): IsleWays {
   }
   /** From somewhere up to the landing. */
   const up = (n: number): number[] => { const way = [n]; for (let b = back.get(n); b !== undefined; b = back.get(b)) way.push(b); return way }
-  const pointsOf = (way: readonly number[]): Vec2[] => way.flatMap((n, i) => (n === town && i === 0 && way[1] === near ? [places[town]!, at[gate]!] : i > 0 && way[i - 1] === near && n === town ? [at[gate]!, places[town]!] : [places[n]!]))
+  /** From the corner before the town, off a fence there as it may be, to the middle of its gate, and in. */
+  const straight: Vec2 = { x: TOWN.x - 218, z: TOWN.z }
+  const pointsOf = (way: readonly number[]): Vec2[] => way.flatMap((n, i) => (n === town && i === 0 && way[1] === near ? [places[town]!, straight, at[gate]!] : i > 0 && way[i - 1] === near && n === town ? [at[gate]!, straight, places[town]!] : [places[n]!]))
   const roads: Road[] = [], had = new Set<number>([root])
   for (const goal of [...nodeOf.keys()]) {
     const way = up(nodeOf.get(goal)!), end = way.findIndex((n) => had.has(n))
@@ -133,11 +137,13 @@ function laid(zones: readonly ZoneOn[]): IsleWays {
     }
     roads.push({ line: pointsOf(run), hidden: isHidden(mine.length - 1) })
   }
+  /** Over the road's last stretch, on the town's own ground, which begins 240 m west of its middle: what lies before that may be his. */
+  const beforeTown: Vec2 = { x: TOWN.x - 212, z: TOWN.z }
   const haltOf = (g: Goal): Vec2 => { const n = nodeOf.get(g); if (n === undefined) throw new Error(`no road to ${g}`); return places[n]! }
   /** On free ground before the halt: straight out from its road; for one shut in by others, before the nearest of its sides that is not. */
   const before = (g: Goal, metres: number, aside: number): Vec2 => {
-    // On the town's own ground, which begins 240 m west of its middle: what lies before that may be his.
-    if (g === 'town') return { x: TOWN.x - 226 + aside, z: TOWN.z + metres }
+    // Beside its arch and not beyond it, where the gate stands.
+    if (g === 'town') return add(beforeTown, { x: 2, z: metres + 6 })
     const z = zones.find((q) => q.id === g)!, h = haltOf(g), o = out.get(g)!, p = add(h, scale(o, 40)), q = { x: Math.floor(p.x / SQUARE_M), y: Math.floor(p.z / SQUARE_M) }
     // Along the road toward the middle of its square, so that no road that crosses there runs over it.
     const along = (v: number): number => (((v % SQUARE_M) + SQUARE_M) % SQUARE_M < SQUARE_M / 2 ? aside : -aside)
@@ -153,7 +159,7 @@ function laid(zones: readonly ZoneOn[]): IsleWays {
     return best?.at ?? { x: s.x + CELL_M, z: s.z + CELL_M }
   }
   return {
-    zones, roads,
+    zones, roads, beforeTown,
     halt: haltOf,
     between(from, to) {
       const a = up(nodeOf.get(from)!), b = up(nodeOf.get(to)!), meet = a.find((n) => b.includes(n))

@@ -10,7 +10,7 @@ import { linesClear } from '../frontback/lineAct.ts'
 import { laidOn, cellOfSpot } from '../frontback/pieces.ts'
 import { groundsOf } from '../squares/ground.ts'
 import { housesMore } from '../squares/heart.ts'
-import { besides, blockFor, canAdd, inBlock, joined, lacksFor, mostly, squareOfCell, squaresM, squaresRefused, type SquaresNo } from '../squares/zones.ts'
+import { besides, blockFor, canAdd, closesRoad, inBlock, joined, lacksFor, mostly, squareOfCell, squaresM, squaresRefused, type SquaresNo } from '../squares/zones.ts'
 import { goodName } from './hatchery.ts'
 import { NOT_HIS, PIECE_ID, lent, newZone, pieceCells } from './site.ts'
 import { zoneOn, zonesOn, type Area, type Isle } from './state.ts'
@@ -72,6 +72,7 @@ export function withMore(isle: Pick<Isle, 'areas'>, area: Area, squares: readonl
   if (squares.some((q) => !can.includes(q))) return { why: squares.some((q) => squareIs(q) !== 'land' || owned(isle).has(q)) ? 'taken' : 'far' }
   const all = [...area.squares, ...squares].sort((p, q) => p - q)
   if (!joined(all)) return { why: 'apart' }
+  if (closesRoad(squares, owned(isle))) return { why: 'road' }
   const kind = area.site.kind.slice(), owner = area.site.owner.slice()
   for (const c of cellsOn(area, squares)) { kind[c] = KIND.free; owner[c] = -1 }
   // A breeding zone grown to four squares, and to six, is given the nest house that one bought so large has.

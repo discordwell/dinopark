@@ -84,16 +84,18 @@ function bayOver(from: BreachAct, seconds: number): { readonly clips: ReadonlySe
 it('who sleeps in the first hall\'s bay stirs while its siren stands, its heart quicker, and sinks back', () => {
   const act = atSiren('landing'), bay = furnitureOf(act.level.rooms![0]!).find((f) => f.kind === 'bay')
   expect(bay).toBeDefined()
-  const asleep = bayOver(act, 6)
+  const asleep = bayOver(act, 12)
   expect([...asleep.clips]).toEqual(['idle'])
   const wound = goes(act, ALL_CLEAR.seconds + 0.1, { use: true }).act
   expect(wound.breach.rooms!.zones[0]!.thrownAt).toBeDefined()
-  const stirs = bayOver(wound, 8), after = bayOver(goes(wound, STIRS.over + 0.2, {}).act, 6)
+  const stirs = bayOver(wound, 8), after = bayOver(goes(wound, STIRS.over + 0.2, {}).act, 12)
   expect([...stirs.clips]).toEqual(['stir'])
   // At the siren, that far from it, he hears nothing of it but while it stirs: more than one beat a second.
   expect(stirs.beats.length).toBeGreaterThan(8)
   expect([...after.clips]).toEqual(['idle'])
-  expect(after.beats).toEqual(asleep.beats)
+  // As slow as before it, whichever part of a beat it is looked at in.
+  expect(Math.abs(after.beats.length - asleep.beats.length)).toBeLessThanOrEqual(1)
+  expect(after.beats.length).toBeLessThan(8)
   expect([stirsAt(0), stirsAt(4), stirsAt(STIRS.over)]).toEqual([{ up: 0, eye: 0 }, { up: 1, eye: 1 }, { up: 0, eye: 0 }])
 })
 

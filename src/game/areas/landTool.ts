@@ -159,7 +159,7 @@ export function createLandTool(overlay: HTMLElement, on: { act(a: AreaAct): Area
     const top = (title: string): string => `<div class="top"><span>${esc(title)}</span><button data-l="x" aria-label="${LAND.shut}">&#10005;</button></div>`, bad = said === null ? '' : `<div class="what bad">${esc(said)}</div>`
     if (area !== undefined) {
       const selling = drawn.length > 0 && area.squares!.includes(drawn[0]!), out = drawn.length === 0 ? null : selling ? withLess(isle, area, drawn) : withMore(isle, area, drawn)
-      const line = drawn.length === 0 ? LAND.squares(area.squares?.length ?? 6) : LAND.squares(drawn.length)
+      const line = drawn.length > 0 ? LAND.squares(drawn.length) : `${LAND.squares(area.squares?.length ?? 6)}.${moreFor(isle, area).length > 0 ? ` ${LAND.grows}` : ''}`
       card.innerHTML = `${top(areaName(isle, area.id))}<input maxlength="${ZONE_NAME}" value="${esc(areaName(isle, area.id))}" aria-label="${LAND.name}" spellcheck="false"><div class="what">${line}</div>${bad}${out === null ? '' : 'why' in out ? `<div class="what bad">${esc(LAND_NO(out.why, out.least))}</div>`
         : `<button class="buy" data-l="buy"${'priceM' in out && out.priceM > isle.cashM ? ' disabled' : ''}>${'backM' in out ? LAND.back(money(out.backM)) : `${LAND.more}, ${money(out.priceM)}`}</button>`}`
       return
@@ -176,7 +176,7 @@ export function createLandTool(overlay: HTMLElement, on: { act(a: AreaAct): Area
       return `<button class="use${u.use === use ? ' on' : ''}" data-l="use" data-v="${u.use}"${u.lacks !== null || dear ? ' disabled' : ''}>${ICON[u.use]}<b>${esc(USE[u.use].name)}</b><span class="n${dear ? ' bad' : ''}">${u.lacks !== null ? '' : money(u.priceM)}</span><small>${esc(small)}</small></button>`
     }).join('')
     const now = use === null ? null : says.uses.find((u) => u.use === use)!
-    card.innerHTML = `${top(LAND.title)}<div class="what">${LAND.squares(drawn.length)}, ${money(says.landM)}</div>${bad}${rows}${now === null ? '' : `<input maxlength="${ZONE_NAME}" placeholder="${esc(nameFor(isle, now.use))}" value="${esc(name ?? '')}" aria-label="${LAND.name}" spellcheck="false"><button class="buy" data-l="buy">${LAND.buy}, ${money(now.priceM)}</button>`}`
+    card.innerHTML = `${top(LAND.title)}<div class="what">${LAND.squares(drawn.length)}, ${money(says.landM)}</div>${says.no === null ? bad : `<div class="what bad">${esc(LAND_NO(says.no))}</div>`}${rows}${now === null ? '' : `<input maxlength="${ZONE_NAME}" placeholder="${esc(nameFor(isle, now.use))}" value="${esc(name ?? '')}" aria-label="${LAND.name}" spellcheck="false"><button class="buy" data-l="buy">${LAND.buy}, ${money(now.priceM)}</button>`}`
   }
 
   const clear = (): void => { drawn = []; zone = null; use = null; name = null; said = null; again() }

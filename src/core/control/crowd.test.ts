@@ -7,7 +7,7 @@ import { startEscape, stepEscape } from './escape.ts'
 import { far } from './ground.ts'
 import { about, loose, type Escape, type Guest } from './state.ts'
 
-const awake = (e: Escape): Escape['beasts'] => e.beasts.filter((b) => loose(b) && b.mood !== 'in' && b.mood !== 'slowed')
+const awake = (e: Escape): Escape['beasts'] => e.beasts.filter((b) => loose(b))
 
 it('nobody queues on or strolls beside what hunts: they run, get clear, hide or stand stock still', () => {
   const did = new Set<string>(), still = new Map<string, { x: number; y: number }>()

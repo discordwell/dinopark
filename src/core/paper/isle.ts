@@ -4,12 +4,17 @@
  */
 import type { Journey } from '../../contract/journey.ts'
 import type { IslePaper } from '../../contract/paper.ts'
-import type { Vec2 } from '../geom/vec2.ts'
+import type { Bounds, Vec2 } from '../geom/vec2.ts'
 import { SQUARE_M, TOWN, areaSpec, kindOf } from '../data/areas.ts'
 import { SQUARES, colOf, rowOf, squareIs } from '../data/squares.ts'
 import { WAY_OF } from '../data/waysIn.ts'
 import * as exact from '../geom/exactMath.ts'
 import { waysAmong, waysOf } from '../squares/ways.ts'
+
+const SHORE = 110
+/** Every square that is no sea, and the shore round them, as far as the picture of the island goes. */
+export const ISLAND_BOUNDS: readonly Bounds[] = SQUARES.filter((q) => squareIs(q) !== 'sea').map((q) => ({ min: { x: colOf(q) * SQUARE_M, z: rowOf(q) * SQUARE_M }, max: { x: (colOf(q) + 1) * SQUARE_M, z: (rowOf(q) + 1) * SQUARE_M } }))
+  .map(({ min, max }) => ({ min: { x: min.x - SHORE, z: min.z - SHORE }, max: { x: max.x + SHORE, z: max.z + SHORE } }))
 
 const known = new WeakMap<Journey['areas'], IslePaper>()
 const LAKE = SQUARES.filter((q) => squareIs(q) === 'lake'), corner = { x: Math.min(...LAKE.map(colOf)) * SQUARE_M, z: Math.min(...LAKE.map(rowOf)) * SQUARE_M }

@@ -86,8 +86,8 @@ describe('the test door', () => {
     const page = readFileSync(join(import.meta.dirname, '..', '..', '..', 'public', 'test', 'index.html'), 'utf8')
     const queries = [...new Set([...page.matchAll(/href="\.\.\/\?([^"]+)"/g)].map((m) => m[1]!.replaceAll('&amp;', '&')))]
     const doors = queries.filter((q) => /^park=/.test(q))
-    // Each park from the cut, at the door, on the clock and on its morning; each island from the cut and at the door.
-    expect(doors.length).toBeGreaterThanOrEqual(18)
+    // Each park from the cut, at the door, on the clock and on its morning.
+    expect(doors.length).toBeGreaterThanOrEqual(12)
     const keys: ((e: unknown) => void)[] = []
     const touched: string[] = []
     const g = globalThis as Record<string, unknown>

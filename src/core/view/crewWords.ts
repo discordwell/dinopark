@@ -62,6 +62,7 @@ export function crewSays(name: string, days: number, nth: number, with_: readonl
 }
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'] as const
 const word = (n: number): string => COUNT[n] ?? String(n)
+const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 
 /**
  * What one of them says of the hunt he comes home from (R412), once: what he did, what it did, who had the wheel. Every word is true of what the result has (areas/hunt.ts); where people were
@@ -77,7 +78,7 @@ export function huntSays(hunt: Hunt, name: string, all: readonly string[]): stri
   }
   if (t.hurt.includes(name)) return 'It went right over me. Nothing is broken. I would sooner stand out here than lie in there.'
   const seat = Math.min(3, t.men.indexOf(name)), [wheel, darts] = t.men, i = t.took[0] ?? t.brought[0] ?? 0, { name: it, fate, species, by } = hunt.animals[i]!, took = t.took.includes(i), brought = t.brought.includes(i), large = WILD[species].large
-  const rides = `${wheel} drove, and ${darts} had the darts. ${hunt.hurt > 1 ? 'I went to those who were hurt. They are being looked after.' : hunt.hurt ? 'I sat with the one who was hurt until the doctor came.' : 'I held on.'}`
+  const rides = `${wheel} drove, and ${darts} had the darts. ${hunt.hurt > 1 ? 'I stayed with them until the doctor came.' : hunt.hurt ? 'I stayed with the one it caught until the doctor came.' : 'I held on.'}`
   if (t.kind === 'keepers') {
     if (!brought) return ['I had the wheel. It was over before we were there.', 'I had the bucket on my knees. We did not need it.'][seat]!
     if (fate === 'home') return [`I had the wheel on the way out. On the way home I walked, and ${it} walked behind me.`, 'I had the bucket. You go slowly, and you do not look round.'][seat]!
@@ -86,14 +87,11 @@ export function huntSays(hunt: Hunt, name: string, all: readonly string[]): stri
   if (took && fate === 'dead') return ['I had the wheel. Nobody said a word on the way back.', 'It was my shot. It was quick.', `We put a blanket over ${it}, and stood there for a while.`, `${wheel} drove, and ${darts} fired. I took my cap off.`][seat]!
   if (took && fate === 'shot') return [`I had the wheel. ${it} walked home in front of us, and we stayed well behind.`, `It was my shot. The vet has been, and ${it} will get over it.`, 'It looked round at us once, at its own gate. Then it went in.', `${wheel} drove, and ${darts} fired. I kept the people back.`][seat]!
   if (took) {
-    const missed = t.fired - t.hits
     return [
       grave ? 'I had the wheel. I keep driving it again in my head.' : 'I had the wheel. My hands have only just stopped shaking.',
-      large ? `It took ${word(t.hits)} darts to slow it down. That is a great deal of animal.`
-        : missed === 0 ? `One dart, and ${it} lay down. ${grave ? 'I wish it had been sooner.' : 'I held my breath the whole time.'}`
-          : missed === 1 ? `My first dart went past it. The second did not. ${grave ? 'I wish it had been the other way round.' : 'We need not talk about the first.'}`
-            : `It took me ${word(t.fired)} darts. ${grave ? 'I would give a lot to have the first one back.' : 'I shall be hearing about that all week.'}`,
-      large ? 'It stood there with its head down, and let us come close. You could hear it breathe.'
+      large ? `It took ${word(t.fired)} darts to bring it down. That is a great deal of animal.`
+        : `${t.fired === 1 ? 'One dart' : `${cap(word(t.fired))} darts`}, and ${it} lay down. ${grave ? 'I wish it had been sooner.' : 'I held my breath the whole time.'}`,
+      large ? 'It lay there, and let us come close. You could hear it breathe.'
         : brought ? (grave ? 'We lifted it on the truck, and nobody said a word.' : 'We lifted it on the truck. It weighs more than it looks.')
           : grave ? 'I knelt by it until the keepers came. I could feel its heart.' : 'I knelt by it until the keepers came. It snores.',
       rides,
@@ -102,10 +100,10 @@ export function huntSays(hunt: Hunt, name: string, all: readonly string[]): stri
   if (fate === 'dead') return ['I had the wheel. It was over when we got there.', t.fired ? 'I had the darts. None of them was in time.' : 'I had the darts. I have all of them still.', `We put a blanket over ${it}, and stood there for a while.`, `${wheel} drove. None of us said much.`][seat]!
   if (fate === 'gone') return ['I had the wheel. We went after it to the last fence, and there the road ends.', `I had ${it} in front of me once. Then I did not.`, 'Somebody will see it. It is not a large island.', `${wheel} drove, and ${darts} had the darts. I looked for tracks.`][seat]!
   // Neither their dart nor their rope: somebody else's, or it went home by itself.
-  const slept = t.hits >= WILD[species].darts, others = by === 'team' ? 'The other truck was' : 'The keepers were'
+  const others = by === 'team' ? 'The other truck was' : 'The keepers were'
   return [
     brought ? `I had the wheel. I have never driven so slowly, with ${it} asleep behind me.` : by ? `I had the wheel. ${others} quicker this time.` : `I had the wheel. ${it} went home by itself in the end, and we drove behind it.`,
-    t.fired === 0 ? 'I had the darts. I have all of them still.' : slept ? `I hit it, and ${it} stood still for a while. Then it shook its head and went on.` : t.hits ? `I hit it, and ${it} took no notice.` : grave ? 'I fired, and I did not hit it. I have thought of nothing else since.' : `I fired, and I did not hit it. ${it} was very polite about it.`,
+    t.fired === 0 ? 'I had the darts. I have all of them still.' : grave ? 'I hit it, and it was not enough. I have thought of nothing else since.' : `I hit it, and ${it} took no notice.`,
     by ? `We got down, and we ran, and then ${it} was on its way home.` : `${it} knew the way home. We only had to stay out of it.`,
     rides,
   ][seat]!
@@ -119,5 +117,5 @@ export const worksHere = (names: readonly string[], out: readonly string[] = [])
 /** Who brought them home, for the report of an escape: a sentence for each lot of them by the same hands, the names of the animals in it. */
 export const broughtHome = (by: readonly Brought[]): string[] => by.map(({ men, animals, how, then }, i) => {
   const they = i > 0 && by[i - 1]!.men.join() === men.join() ? 'They' : row(men), it = animals.length > 1 ? 'them' : 'it', others = then === 'team' ? 'the other truck' : 'the keepers'
-  return how === 'brought' ? `${they} brought ${row(animals)} home.` : how === 'asleep' ? `${they} put ${row(animals)} to sleep, and ${others} brought ${it} home.` : `${they} slowed ${row(animals)} down, and ${others} walked ${it} home.`
+  return how === 'brought' ? `${they} brought ${row(animals)} home.` : `${they} put ${row(animals)} to sleep, and ${others} brought ${it} home.`
 })

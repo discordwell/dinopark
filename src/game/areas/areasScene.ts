@@ -11,17 +11,17 @@ import {
 } from 'three'
 import { lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
-import { islandBase, islandGrowth, islandRoads, shoreOf, zoneArches, zoneFence } from '../../assets/looks/brochure/areas/isle.ts'
-import { rounded, type Line } from '../../assets/looks/brochure/areas/land.ts'
-import { HEARTS, TOWN, areaSpec, type AreaId, type HeartId } from '../../core/data/areas.ts'
+import { islandBase, shoreOf } from '../../assets/looks/brochure/areas/isle.ts'
+import type { Line } from '../../assets/looks/brochure/areas/land.ts'
+import { HEARTS, areaSpec, type AreaId, type HeartId } from '../../core/data/areas.ts'
 import { groundOf } from '../../core/squares/ground.ts'
-import { crossingsOn } from '../../core/areas/crossings.ts'
 import { createIsleGround } from './isleGround.ts'
+import { drawnRoad, fencesKey, fencesOn, wildKey, wildOn } from './isleLand.ts'
 import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { H, W } from '../../core/frontback/park.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
-import { areaName, waysOn, zonesOn, type Area, type Crate, type Isle } from '../../core/areas/state.ts'
+import { waysOn, type Area, type Crate, type Isle } from '../../core/areas/state.ts'
 import type { TownIs } from '../../core/areas/ourTown.ts'
 import { roadsShut, type LitterNow } from '../../core/areas/litter.ts'
 import type { EntityView } from '../../contract/view.ts'
@@ -43,9 +43,6 @@ export const SITE_M = { w: W * M, d: H * M }
 const PICTURE_ROOM = 0.09
 const PICTURE_WIDTH = 1536
 const PICTURE_HEIGHT = Math.round(PICTURE_WIDTH / 1.72)
-
-/** A road as it is drawn and driven: its corners round. */
-const drawnRoad = (line: readonly { readonly x: number; readonly z: number }[]): Line => rounded(line.map((p) => [p.x, p.z] as const), 30)
 
 /** Seconds a plane is seen before its wheels touch, and after. */
 export const PLANE = { comes: 7, goes: 18 } as const
@@ -184,24 +181,17 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   const trips = new Map<HeartId, { readonly line: Line; readonly length: number } | null>()
   const layIsland = (areas: readonly Area[]): void => {
     if (his.areas.length !== areas.length || areas.some((a, i) => a !== his.areas[i])) his = { areas }
-    const ways = waysOn(his), zones = zonesOn(his), again = roadside.along(ways, wild)
-    // The fences, open at each halt and where a path crosses, with an arch there.
-    const crossings = crossingsOn(his), names = his.areas.map((a) => areaName(his, a.id)), fenced = `${zones.map((z) => `${z.id}:${z.squares.join('.')}`).join('|')}#${crossings.map((c) => `${c.at.x},${c.at.z}`).join('|')}#${names.join('|')}`
+    const again = roadside.along(waysOn(his), wild), fenced = fencesKey(his)
     if (walls?.key !== fenced) {
       walls?.dispose()
-      const nameOf = (id: HeartId): string => areaName(his, id)
-      const up = [
-        ...zones.map((z) => zoneFence(z.squares, [{ ...ways.halt(z.id), r: 24 }, ...crossings.filter((c) => c.a.id === z.id || c.b.id === z.id).map((c) => ({ ...c.at, r: 15 }))])),
-        zoneArches(crossings.map((c) => ({ at: c.at, turn: c.down ? 0 : Math.PI / 2, name: nameOf(c.a.id), behind: nameOf(c.b.id) }))),
-      ]
+      const up = fencesOn(his)
       for (const o of up) island.add(o.root)
       walls = { key: fenced, dispose() { for (const o of up) { o.root.removeFromParent(); o.dispose() } } }
     }
-    const key = zones.flatMap((z) => z.squares).sort((a, b) => a - b).join()
+    const key = wildKey(his)
     if (made?.key === key && !again) return
     made?.dispose()
-    const roads = ways.roads.filter((r) => !r.hidden).map((r) => drawnRoad(r.line))
-    const laid = islandRoads(roads), growth = islandGrowth({ ground: wild, his: new Set(zones.flatMap((z) => z.squares)), town: TOWN, roads, sits: [...zones.map((z) => ways.sits(z.id)), ways.sits('town')] })
+    const { roads: laid, growth } = wildOn(his, wild)
     island.add(laid.root, growth.root)
     // The look's shadow is laid in the world's metres, not its parent's: it is laid again when the island moves under the area in view.
     const shade = shadowPass([growth.root, roadside.root])

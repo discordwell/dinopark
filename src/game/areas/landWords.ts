@@ -6,6 +6,7 @@ export const LAND_NO = (why: LandNo, least = 0): string => ({
   taken: 'Not all of it is for sale.',
   apart: 'The squares have to touch.',
   wide: 'A zone is three squares wide and two deep at most.',
+  road: 'The road to the town runs between those.',
   few: `It needs ${least} squares.`,
   rock: 'One square has to be rock.',
   house: 'Its house finds no place here.',
@@ -25,6 +26,8 @@ export const LAND = {
   needs: (use: Use): string => (USE[use].rock ? `${USE[use].least} squares, one of rock` : `${USE[use].least} squares`),
   squares: (n: number): string => (n === 1 ? '1 square' : `${n} squares`),
   back: (m: string): string => `Sell for ${m}`,
+  /** On a zone he has pressed: the squares it can take are lit. */
+  grows: 'Drag over the light squares to add them.',
   /** Once, as a kind of animal is shown in a second zone: the owner's thought (2026-12-27: "the game will tell you that visitors want variety"), the design's words. */
   variety: 'Visitors want variety.',
   /** A guest on the way through an arch. */
