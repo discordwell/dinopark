@@ -6,7 +6,7 @@ import type { Herds } from './herds.ts'
 import type { Carries, Spot } from './perch.ts'
 
 /** Metres from its middle within which he gets on, and how far beside it he stands when he has got off. */
-const ON = 5.5, BESIDE = 2.4
+const ON = 7, BESIDE = 2.4
 /** Metres of a step of its, how far his eyes rise and sway with one, and how fast his look follows its turning, shares a second. */
 const STEP = 2.2, SWAY = { up: 0.055, side: 0.05 }, FOLLOWS = 3
 

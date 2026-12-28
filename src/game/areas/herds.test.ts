@@ -38,5 +38,12 @@ it('comes over to him who stands at its fence, and goes its own way again', () =
   expect(near(30, false)).toBeLessThan(5)
   expect(near(55, true)).toBeGreaterThan(5)
   expect(near(60, true)).toBeLessThan(6)
+  // A jeep with him in it comes among them (they stood round it at the gate, and it crept through them at a walk): they get out of its way.
+  near(40, true)
+  const jeep = herds.placed()[0]!, at = { x: jeep.x, z: jeep.z }, close = (): number => herds.placed().filter((p) => p.kind === 'prey' && Math.hypot(p.x - at.x, p.z - at.z) < 5).length
+  expect(close()).toBeGreaterThan(0)
+  herds.makeWay(at)
+  near(5, true)
+  expect(close()).toBe(0)
   herds.dispose()
 })

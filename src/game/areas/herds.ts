@@ -35,10 +35,12 @@ import type { TrainNow } from '../running/coasterHand.ts'
 import { mid } from './areaEntities.ts'
 import { housesOf, isBehind, type House } from './behind.ts'
 
+/** Metres from his jeep (R444) within which they get out of its way, how far they go, and the seconds they hurry. */
+const PARTS = { near: 13, goes: 15, lasts: 2.5 } as const
 /** Heads drawn of a herd at most: past it the range's sign carries the count. */
 const MOST = 26
 
-interface Mover { readonly asset: AssetInstance; readonly batch: string; /** The metres it has gone. */ went: number; x: number; z: number; facing: number; tx: number; tz: number; rest: number; speed: number; readonly phase: number; readonly kind: 'prey' | 'hunter' | 'jeep'; /** Null for a jeep. */ readonly species: SpeciesId | null; /** Who it is, where it has a name (R425). */ readonly who?: Roamer }
+interface Mover { readonly asset: AssetInstance; readonly batch: string; /** The metres it has gone. */ went: number; x: number; z: number; facing: number; tx: number; tz: number; rest: number; /** Till when it gets out of a jeep's way. */ parts: number; speed: number; readonly phase: number; readonly kind: 'prey' | 'hunter' | 'jeep'; /** Null for a jeep. */ readonly species: SpeciesId | null; /** Who it is, where it has a name (R425). */ readonly who?: Roamer }
 
 interface Flock { readonly key: string; readonly range: number; readonly hunts: boolean; readonly movers: Mover[]; readonly cells: readonly number[]; readonly rng: Rng; /** Who goes along with the train that is by, the nearest first, and which train. */ called: { readonly key: string; readonly order: ReadonlyMap<Mover, number> } | null; focus: number; until: number; /** Until when the pack is after one of the herd, which, and when it next is. */ chase: number; next: number; quarry: Mover | null; /** What stands between it and the view (behind.ts). */ houses: readonly House[]; /** When it next comes over to him at its fence, null while he is not there; and until when it is on its way. */ visits: number | null; comes: number; /** The place of the range nearest to him, metres. */ by: { readonly x: number; readonly z: number } | null }
 
@@ -76,6 +78,8 @@ export interface Herds {
   mount(): { readonly root: Object3D; readonly eyes: readonly [number, number]; readonly went: number; readonly ends: boolean } | null
   /** He gets on it, and off. */
   mounts(on: boolean): void
+  /** A jeep with him in it is there: whoever is before it gets out of its way. Null: none is. Told before each `draw`. */
+  makeWay(at: { readonly x: number; readonly z: number } | null): void
   /** Checks only: where each of the herds and the packs is. */
   placed(): readonly { readonly x: number; readonly z: number; readonly kind: 'prey' | 'hunter' | 'jeep' }[]
   /** Those out on the riding loop now, by their pens, and where each is: it is not in its pen meanwhile (day-2, 2026-12-24: "Not my Sorrel"). */
@@ -141,6 +145,7 @@ export function createHerds(parent: Object3D): Herds {
   const root = new Group()
   parent.add(root)
   let flocks: Flock[] = []
+  let parts: { readonly x: number; readonly z: number } | null = null
   /** The one that is his: which, squares along the loop, for how long it has gone, and whether he is on it. */
   let his: { readonly pen: number; s: number; t: number; on: boolean } | null = null
   /** The loop as it was drawn last, and squares along it that each under a saddle was, null in its pen. */
@@ -221,7 +226,7 @@ export function createHerds(parent: Object3D): Herds {
           if (old && cells.includes(cellOfPoint(old.x, old.z))) { f.movers.push(old); continue }
           old?.asset.dispose()
           const c = cells[f.rng.int(cells.length)]!
-          const m: Mover = { asset: make(), batch: id, went: 0, x: stood?.x ?? mid(c).x, z: stood?.z ?? mid(c).z, facing: stood?.facing ?? f.rng.next() * 6, tx: 0, tz: 0, rest: f.rng.next() * 6, speed: speed * (0.8 + 0.4 * f.rng.next()), phase: f.rng.next() * 5, kind, species, ...(who ? { who } : {}) }
+          const m: Mover = { asset: make(), batch: id, went: 0, parts: 0, x: stood?.x ?? mid(c).x, z: stood?.z ?? mid(c).z, facing: stood?.facing ?? f.rng.next() * 6, tx: 0, tz: 0, rest: f.rng.next() * 6, speed: speed * (0.8 + 0.4 * f.rng.next()), phase: f.rng.next() * 5, kind, species, ...(who ? { who } : {}) }
           if (who && !stood) { place(f, m); m.x = m.tx; m.z = m.tz }
           place(f, m)
           f.movers.push(m)
@@ -307,6 +312,7 @@ export function createHerds(parent: Object3D): Herds {
       return r && loop && his && loop.at.get(his.pen) !== null && loop.at.has(his.pen) ? { root: r.asset.root, eyes: r.eyes, went: his.s * M, ends: his.s >= loop.line.length - 1 } : null
     },
     mounts(on) { if (his) his = { ...his, on, t: 0 } },
+    makeWay(at) { parts = at },
     draw(a, seconds, grow, half, open, loose = [], trains = [], lifeSize = 0, him = null) {
       const changed = sync(a)
       clock += seconds
@@ -352,10 +358,19 @@ export function createHerds(parent: Object3D): Herds {
           if (trains.length && withTrain(f, m, trains, seconds, s)) { is('runs'); continue }
           let walking = false, hurries = false
           const x0 = m.x, z0 = m.z
+          const from = parts && m.kind !== 'jeep' && !runs ? Math.hypot(m.x - parts.x, m.z - parts.z) : Infinity
+          if (from < PARTS.near) {
+            // Out of its way, to whichever side is free, and the visit at the fence is over.
+            f.comes = 0
+            if (clock > m.parts) {
+              const away = Math.atan2(m.x - parts!.x, m.z - parts!.z)
+              for (const by of [0, 0.7, -0.7, 1.4, -1.4, 2.4]) { const x = m.x + Math.sin(away + by) * PARTS.goes, z = m.z + Math.cos(away + by) * PARTS.goes; if (f.cells.includes(cellOfPoint(x, z))) { m.tx = x; m.tz = z; m.rest = 0; m.parts = clock + PARTS.lasts; break } }
+            }
+          }
           if (m.rest > 0) m.rest -= seconds
           else if (d < 1.5) { if (!hunts) { m.rest = m.kind === 'jeep' ? 4 : runs ? 0 : 1 + f.rng.next() * 6; if (m === f.quarry && runs) f.focus = f.cells[f.rng.int(f.cells.length)]!; place(f, m) } }
           else {
-            hurries = clock < f.comes && m.kind === 'prey' && d > 9
+            hurries = clock < m.parts || (clock < f.comes && m.kind === 'prey' && d > 9)
             const step = Math.min(d, m.speed * seconds * (grow > 1.6 ? 1.5 : 1) * (runs ? CHASE[m.kind as 'prey' | 'hunter'] : hurries ? VISITS.pace : 1)), want = Math.atan2(dx, dz)
             const turn = Math.atan2(Math.sin(want - m.facing), Math.cos(want - m.facing))
             const turns = (runs ? 7 : 2.4) * seconds

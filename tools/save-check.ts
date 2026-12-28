@@ -421,7 +421,8 @@ await driveBuild(3000, async (page, url) => {
     all += before.all
     check(before.cards.length > 0 && !HINTS.test(all), `the island before its night has ${before.cards.length} rides and not a word of it in ${all.length} letters`)
     await page.evaluate((id) => (window as Win).__areas!.seat.take(id), Number(rides[0]!.split(':')[1]))
-    check(await page.evaluate(() => { const g = (window as Win).__areas!; return !g.seat.on() && g.run().escape === null }), 'and nothing gives it to him')
+    const given = await page.evaluate(() => { const g = (window as Win).__areas!; return { on: g.seat.on(), out: g.run().escape } })
+    check(!given.on && given.out === null, `and nothing gives it to him${given.out ? `; but at tick ${given.out.tick} of the island ${given.out.case.kind} has got out of ${given.out.area}` : ''}`)
     // On his own feet (R444).
     check((await sign()) === null, 'there is no sign to walk there')
     await page.evaluate(() => (window as Win).__areas!.seat.stand(200, 200))

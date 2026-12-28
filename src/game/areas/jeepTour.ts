@@ -36,6 +36,8 @@ export interface JeepTour {
   gone(): void
   /** The one he can get into from where he stands. `off`: the nearest place to one where he has room; `guests`: how many ride behind him. */
   at(s: Stand, off: (x: number, z: number) => { readonly x: number; readonly z: number; readonly feet: number } | null, guests: () => number): (() => Carries) | null
+  /** Where the one is that he rides in, a little before its nose; null while he is in none. */
+  goes(): Spot | null
   /** The driver and those behind him. */
   people(): readonly Walker[]
   /** Its body, for whoever walks. */
@@ -128,6 +130,7 @@ export function createJeepTour(parent: Object3D): JeepTour {
         }
       }
     },
+    goes() { if (!his?.on) return null; const p = alongWay(his.way, his.s); return { x: p.x + Math.sin(p.facing) * 4, z: p.z + Math.cos(p.facing) * 4 } },
     people() {
       if (!his?.on) return []
       const o = jeeps[his.k]!.root, f = o.rotation.y, sin = Math.sin(f), cos = Math.cos(f)
