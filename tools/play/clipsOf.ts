@@ -288,8 +288,8 @@ export function clipper(first: BreachAct, clips: Clips) {
             const hit = meets(close, [eye.x, eye.y, eye.z], [q.x, q.y, q.z])
             if (hit === null) continue
             const deep = (1 - hit.t) * p.length()
-            // On what he takes hold of a finger's breadth is a hold.
-            if (deep < (touches !== undefined && Math.hypot(touches.x - q.x, touches.y - q.y, touches.z - q.z) < 0.3 ? 0.05 : CLIPS.hand)) continue
+            // On what he takes hold of, and on the wheel he drives by, a finger's breadth is a hold.
+            if (deep < (close.what[hit.i] === 'jeep.wheel' || (touches !== undefined && Math.hypot(touches.x - q.x, touches.y - q.y, touches.z - q.z) < 0.3) ? 0.05 : CLIPS.hand)) continue
             if (meets(mine, [eye.x, eye.y, eye.z], [q.x, q.y, q.z], 0, 1 - 0.004 / Math.max(0.05, Math.hypot(q.x - eye.x, q.y - eye.y, q.z - eye.z))) !== null) continue
             const what = `${HELD[mesh.name] ?? (view.hands!.gun === 'rifle' ? 'the rifle' : 'the revolver')} behind ${close.what[hit.i]!}`
             if (deep > (worst.get(what)?.deep ?? 0)) worst.set(what, { deep, at: q })

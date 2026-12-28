@@ -37,15 +37,17 @@ it('with room before him it is held as it always was', () => {
 })
 it('his arm at a wheel, wherever that is before him, goes past his gun and not through it', () => {
   const p = new Vector3(), solids = Object.entries(gunAt(0, 0)).filter(([part]) => part !== 'his right hand' && part !== 'rod')
-  for (const x of [-0.3, -0.15, 0, 0.15]) for (const y of [-0.3, -0.05, 0.1]) for (const done of [0, 0.1, 0.3]) for (const grip of ['wheel', 'crank', 'lever', 'press', 'take', 'arm'] as const) {
-    rig.pose({ ...now, reach: { grip, at: { x, y, z: -0.62 }, share: 1, done, strain: 0, ...(grip === 'wheel' ? { rim: 0.2 } : {}) } })
+  for (const x of [-0.3, -0.15, 0, 0.15]) for (const y of [-0.3, -0.05, 0.1]) for (const [done, low] of [[0, 0], [0.1, 0], [0.3, 0], [null, 0], [null, 1], [0.3, 1]] as const) for (const grip of ['wheel', 'crank', 'lever', 'press', 'take', 'arm'] as const) {
+    // Down, only his hand on his arm is looked at.
+    if (low === 1 && grip !== 'arm') continue
+    rig.pose({ ...now, low, reach: { grip, at: { x, y, z: -0.62 }, share: 1, done, strain: 0, ...(grip === 'wheel' ? { rim: 0.2 } : {}) } })
     rig.root.updateMatrixWorld(true)
     const back = rig.root.getObjectByName('revolver')!.matrixWorld.clone().invert()
     for (const name of ['left hand', 'left sleeve']) {
       const mesh = rig.root.getObjectByName(name) as Mesh, at = mesh.geometry.getAttribute('position')
       let deep = 0, what = ''
       for (let i = 0; i < at.count; i++) { p.fromBufferAttribute(at, i).applyMatrix4(mesh.matrixWorld).applyMatrix4(back); for (const [part, solid] of solids) if (-solid(p) > deep) { deep = -solid(p); what = part } }
-      expect(deep, `${name} in the ${what}, ${grip} at ${x}, ${y}, ${done}`).toBeLessThan(0.004)
+      expect(deep, `${name} in the ${what}, ${grip} at ${x}, ${y}, ${done}, down ${low}`).toBeLessThan(0.004)
     }
   }
 })
