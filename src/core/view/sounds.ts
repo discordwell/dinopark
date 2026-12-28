@@ -230,7 +230,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'eaten':
       return []
     case 'openingTakes':
-      return dying(SPECIES[event.by].asset)
+      return dying(SPECIES[event.by].asset, event.taken.teeth)
     case 'chomp':
       // Heard when the drawn jaws close, which the view stages after the rules' bite (opening.ts momentsOf, 'bite').
       return []
@@ -669,10 +669,10 @@ export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing |
 }
 
 /** R385: his own death: the blow and his fall, who stands over him, and the bite it goes black on (TAKEN_HEARD); with nobody to show, the bite at once, as it was. */
-function dying(asset: string | undefined): SoundCue[] {
+function dying(asset: string | undefined, teeth?: true): SoundCue[] {
   if (!TAKEN.on || asset === undefined) return [cue('player.die')]
   const by = Object.values(SPECIES).find((s) => s.asset === asset)?.id ?? Object.entries(PACKS).find(([, p]) => p.asset === asset)?.[0]
-  const over = TAKEN_HEARD.over[wayOf(asset)].map((o): SoundCue => ({ ...cue(o.sound, null, o.volume), after: o.at, upon: true, ...(by === undefined ? {} : { by: by as NonNullable<SoundCue['by']> }) }))
+  const over = TAKEN_HEARD.over[wayOf(asset)].filter((o) => teeth !== true || o.at < TAKEN.teeth.from).map((o): SoundCue => ({ ...cue(o.sound, null, o.volume), after: o.at, upon: true, ...(by === undefined ? {} : { by: by as NonNullable<SoundCue['by']> }) }))
   return [cue('player.thrown'), ...over, { ...cue('player.die'), after: WAKE.holdSeconds - TAKEN_HEARD.biteAfter }]
 }
 

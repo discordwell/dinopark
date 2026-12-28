@@ -1,6 +1,6 @@
 /**
  * Unit `fp-view`. R446: the man who is eaten before the tunnel's door, as he sees and hears it (the rules: src/core/breach/outThere.ts; the numbers and the owner's words:
- * src/core/data/openingNight.ts). A guard under a walk lamp some thirty metres off, his own lamp in his hand, his radio talking; he bolts, at it; it has him, lifts him,
+ * src/core/data/openingNight.ts). A guard beyond a walk lamp, his own lamp in his hand, his radio talking; he lifts it, calls, and comes to him; it has him on the way, lifts him,
  * and he is gone; it noses what he dropped, lifts its head, listens, and goes. His lamp lies there burning for the rest of the night. Pure: a frame is a function of the
  * breach's state.
  */
@@ -98,19 +98,25 @@ function headOf(level: BreachLevel, out: OpeningOut, n: OutNight, you: Vec2): He
 
 /** Where his lamp and his radio come to lie. */
 export function liesThere(level: BreachLevel, out: OpeningOut): { readonly lamp: Vec3; readonly radio: Vec3; readonly facing: number } {
-  const run = { x: (out.mark.x - out.stands.x) / O.bolts.metres, z: (out.mark.z - out.stands.z) / O.bolts.metres }, off = right(exact.atan2(-run.x, -run.z))
+  const l = distance(out.mark, out.stands), run = { x: (out.mark.x - out.stands.x) / l, z: (out.mark.z - out.stands.z) / l }, off = right(exact.atan2(-run.x, -run.z))
   const at = (along: number, side: number): Vec3 => { const p = { x: out.mark.x + run.x * along + off.x * side, z: out.mark.z + run.z * along + off.z * side }; return { ...p, y: groundAt(level, p) } }
-  // His lamp rolls to the side he is seen from, and shines up on them.
-  const door = level.opening.door, near = (door.x - out.mark.x) * off.x + (door.z - out.mark.z) * off.z > 0 ? 1 : -1
-  return { lamp: at(-0.6, 1.5 * near), radio: at(-1.1, -0.35 * near), facing: exact.atan2(run.x, run.z) }
+  // His lamp rolls on the way he was going, to the side it did not come from, and shines up on them.
+  const from = (out.from.x - out.mark.x) * off.x + (out.from.z - out.mark.z) * off.z > 0 ? 1 : -1
+  return { lamp: at(1.5, -0.9 * from), radio: at(-0.6, -0.5 * from), facing: exact.atan2(run.x, run.z) }
 }
+/** How long his clips are, seconds (looks/brochure/staff.ts `lengths`). */
+const CLIPS = { run: 0.645, wave: 1.69 } as const
+/** How quickly his arms and legs go as he comes, radians a second. */
+const RUNS = 8.4
+/** Its size in a hand: the one of the tracks is a crate of a thing. */
+const LAMP = 0.62
 /** The lamp as he has it in his hand, and from when it falls out of it. */
 function lampAt(level: BreachLevel, out: OpeningOut, n: OutNight): { readonly at: Vec3; readonly facing: number; readonly tilt: number } {
   const t = sinceHad(n), man = manAt(out, n), lies = liesThere(level, out)
-  // It swings in his hand as he turns, and wildly as he runs.
-  const swings = man.runs === null ? 0.5 * exact.sin(2.3 * n.seconds) : 1.1 * exact.sin(14 * man.runs), yaw = man.yaw + 0.5 * swings, f = forward(yaw), d = level.opening.door, l = distance(d, man.at)
-  // In the hand on that side, where it lights him.
-  const hand: Vec3 = { x: man.at.x + f.x * 0.28 + ((d.x - man.at.x) / l) * 0.42, y: groundAt(level, man.at) + 0.86 + 0.14 * Math.abs(swings), z: man.at.z + f.z * 0.28 + ((d.z - man.at.z) / l) * 0.42 }
+  // In his right hand: up beside his head, waved a little; low, and swinging, as he comes.
+  const up = man.lamp, swings = mix(man.runs === null ? 0.1 * exact.sin(2.3 * n.seconds) : 0.8 * exact.sin(RUNS * man.runs), 0.35 * exact.sin(7 * n.seconds), up), yaw = man.yaw + 0.4 * swings, f = forward(man.yaw), r = right(man.yaw)
+  const ahead = mix(0.12 + (man.runs === null ? 0 : 0.3 * exact.sin(RUNS * man.runs)), 0.22, up), aside = mix(0.3, 0.42 + 0.1 * swings, up)
+  const hand: Vec3 = { x: man.at.x + f.x * ahead + r.x * aside, y: groundAt(level, man.at) + mix(0.5, 1.5, up), z: man.at.z + f.z * ahead + r.z * aside }
   if (t < 0) return { at: hand, facing: facingOfYaw(yaw), tilt: -0.15 + 0.3 * swings }
   const k = clamp(t / 0.5), roll = 1 - exact.dies(4 * Math.max(0, t - 0.5))
   const down = { ...mixed(hand, lies.lamp, k), y: mix(hand.y, lies.lamp.y, k * k) + 0.7 * k * (1 - k) }
@@ -126,7 +132,8 @@ const HELD = 1.9
 function manEntity(level: BreachLevel, out: OpeningOut, n: OutNight, head: Head | null, you: Vec2): EntityView | null {
   const t = sinceHad(n), how = EATS[out.eater.species], man = manAt(out, n), asset: AssetName = 'person.coat', own = coatOf(out)
   const stands = (clip: ClipName, clipTime: number): EntityView => entity('opening:man', asset, { ...man.at, y: groundAt(level, man.at) }, { facing: facingOfYaw(man.yaw), clip, clipTime, ...own })
-  if (t < 0) return man.runs === null ? stands('idle', n.seconds) : stands('run', man.runs * 1.25)
+  // His arm goes up, and stays there: the middle of its wave.
+  if (t < 0) return man.runs !== null ? stands('run', (man.runs * RUNS * CLIPS.run) / (2 * Math.PI)) : man.lamp > 0 ? stands('wave', (CLIPS.wave / 2) * man.lamp) : stands('idle', n.seconds)
   if (how === 'runsDown' || head === null) {
     if (how !== 'runsDown') return null
     // Thrown the way it ran, and he lies there.
@@ -165,7 +172,7 @@ export function outEntities(level: BreachLevel, b: BreachState, o: OpeningState)
   }
   else list.push(waits('opening:eater', kind, { clip: 'idle' }))
   list.push(man ?? his)
-  list.push(entity('opening:lamp', 'prop.handlamp', lamp.at, { facing: lamp.facing, tilt: lamp.tilt }))
+  list.push(entity('opening:lamp', 'prop.handlamp', lamp.at, { facing: lamp.facing, tilt: lamp.tilt, scale: LAMP }))
   list.push(t > 0.35 ? entity('opening:radio', 'prop.radio', liesThere(level, out).radio, { facing: liesThere(level, out).facing + 0.9 }) : waits('opening:radio', 'prop.radio'))
   return list
 }
@@ -192,7 +199,7 @@ export function outLeft(level: BreachLevel, b: BreachState): { readonly entities
   const i = level.land.lamps.findIndex((l) => l.bite === true), swings = 0.022 * exact.sin((2 * Math.PI * b.tick) / (3.7 * TICK_HZ)) * (0.7 + 0.3 * exact.sin(b.tick / 97)), lies = liesThere(level, out)
   const entities = [entity('opening:post', 'prop.lamp', { ...out.lamp.at, y: groundAt(level, out.lamp.at) }, { facing: out.lamp.facing, clip: i < 0 || lampBurns(level, b, i) ? 'on' : 'dead', roll: swings })]
   if (distance(b.player.at, out.mark) > 60) return { entities, lamps: [] }
-  entities.push(entity('opening:lamp', 'prop.handlamp', lies.lamp, { facing: lies.facing + 1.1 }), entity('opening:radio', 'prop.radio', lies.radio, { facing: lies.facing + 0.9 }))
+  entities.push(entity('opening:lamp', 'prop.handlamp', lies.lamp, { facing: lies.facing + 1.1, scale: LAMP }), entity('opening:radio', 'prop.radio', lies.radio, { facing: lies.facing + 0.9 }))
   const man = EATS[out.eater.species] === 'runsDown' ? manEntity(level, out, { seconds: 60, has: 0, sure: 0, deaths: 0 }, null, b.player.at) : null
   // His battery is not what it was.
   return { entities: man === null ? entities : [...entities, man], lamps: [burning(lies.lamp, HIS.power * (0.75 + 0.1 * exact.sin(b.tick / 41)))] }
@@ -215,8 +222,8 @@ export function outMoments(level: BreachLevel, o: OpeningState): OpeningMoment[]
     // It is heard before it is seen: come round the house, or out of the dark.
     if (out.eater.round === true) for (let k = 0; k < 6; k++) push(`round${k}`, -5.4 + k * 0.56, [its('felt.tread', 0.55 + 0.07 * k, at(lerp(level.opening.door, out.from, 0.35 + 0.12 * k), 0))])
     for (let k = 0; k < 9; k++) { const u = -O.comes - 0.4 + k * (big ? 0.3 : 0.25); if (u < -0.05) push(`runs${k}`, u, [its(step, 1, at(where(u), 0))]) }
-    push('cries', -O.bolts.before + 0.08, [{ sound: 'member.shout', at: at(out.stands, 1.6), volume: 1 }])
-    for (let k = 0; k < 4; k++) push(`feet${k}`, -O.bolts.before + 0.12 + k * 0.29, [{ sound: 'member.step', at: at(lerp(out.stands, out.mark, k / 4), 0), volume: 1 }])
+    push('calls', O.man.calls, [{ sound: 'member.shout', at: at(out.stands, 1.6), volume: 1 }], n.seconds)
+    for (let k = 0; k < 9; k++) { const u = -O.man.before + 0.2 + (k * Math.PI) / RUNS; if (u < -O.man.hears) push(`feet${k}`, u, [{ sound: 'member.step', at: at(manAt(out, { ...n, seconds: n.has + u }).at, 0), volume: 1 }]) }
     push('has', 0.02, [its('eat.takes', 1.1, at(out.mark, 1.2)), { sound: 'member.die', at: at(out.mark, 1.4), volume: 0.9 }])
     push('lamp', 0.5, [{ sound: 'lamp.falls', at: liesThere(level, out).lamp, volume: 0.9 }])
     if (how === 'swallows') { push('gulp', 1.68, [its('eat.swallows', 1, at(out.mark, 5))]); push('gulp2', 2.3, [its('eat.swallows', 0.85, at(out.mark, 5))]) }

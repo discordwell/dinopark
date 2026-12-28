@@ -98,29 +98,32 @@ export const OUT_THERE = {
   /** It has him no sooner than this; and where it is the animal that was in the room, no sooner than it can have come round the house: so many metres at so many a second. */
   has: 6.2,
   round: { metres: 72, pace: 8.5 },
-  /** He bolts so long before it has him, so many metres, the wrong way: at it. */
-  bolts: { before: 1.25, metres: 5.6 },
+  /**
+   * The coordinating session's, 2026-12-27, on the first pictures: the man wants something of him. He has seen him come out: his lamp goes up (`lifts`) and he calls, seconds into the scene; and from `before` it has him he
+   * comes towards him, `metres` over the wet ground, into the light. So long before the end (`hears`) he stands, and his head goes round to what he has heard.
+   */
+  man: { lifts: 1.3, calls: 1.9, before: 3.5, metres: 7.6, aside: 1.2, hears: 0.42 },
   /** It comes out of the dark so long before it has him. */
-  comes: 2,
+  comes: 2.1,
   /** From `has`: he is off the ground; he is down its throat, or limp; its head is down over what he dropped, up, and round: it listens; it goes. */
   lifts: 0.55,
   gone: 2.7,
   sniffs: 3.6,
   listens: 4.9,
-  goes: 7.4,
+  goes: 7.1,
   /** It is far enough off by then: the guard post's scene begins. */
-  over: 9.6,
+  over: 10.8,
   /** Metres a second as it goes off. */
-  pace: 2.6,
+  pace: 3.4,
   /** He may look about, and walk so far from where he stands; his feet slow down toward it. */
-  roams: 4.5,
+  roams: 2.6,
   /**
    * It hears him run. So much a second; at `lifts` its head is up at him; still or walking for `lets` seconds, it goes on; at 1 it comes for him, so many metres a second. It has him twice at the most.
    */
   hears: { runs: 1.3, fades: 0.5, lifts: 0.45, lets: 1.7, pace: 10, most: 2 },
   /** How much farther than at night one sees over open ground while it plays (FirstPersonView.over), and how quickly that comes and goes, seconds. */
-  over_: { most: 0.85, comes: 1.4, goes: 3 },
-  /** At thirty metres and by night neither of them could be made out by the walk lamp alone (first pictures of it, 2026-12-27): it stands on his side of them, and burns so much stronger while it plays. */
+  over_: { most: 0.5, comes: 1.4, goes: 3 },
+  /** By the walk lamp alone neither of them could be made out (first pictures of it, 2026-12-27): it stands on his side of them, and burns so much stronger while it plays. */
   lamp: 8.4,
 } as const
 
@@ -132,13 +135,14 @@ export const EATS: Readonly<Record<SpeciesId, 'swallows' | 'carries' | 'runsDown
 export const HUNTERS_BY_SIZE: readonly SpeciesId[] = ['tyrannosaurus', 'dilophosaurus', 'velociraptor']
 
 /**
- * Where it is played: some thirty metres out from the door, on open ground. `far`: metres from where he stands, the best first; `degrees`: how far off the door's own line;
+ * Where it is played: twelve metres out from where he stands, before the door (the coordinating session, 2026-12-27: at the thirty of the first pictures the man was five pixels high). `far`: metres from where he stands, the best first; `degrees`: how far off the door's own line;
  * `room`: what is free round the place; `sight`: half as wide as the strip between him and it that hides nothing; `way`: half as wide as the animal's way in and out, `in_` and
- * `out` metres of it; `lamp`: the walk lamp it is played under, metres to the side it comes from and toward him.
+ * `out` metres of it; `lamp`: the walk lamp it is played under, metres to the side it comes from and toward him; `slant`: it comes out of the dark so many degrees from straight across, from beyond, so that all of it is in the picture.
  */
 export const OUT_PLACE = {
-  far: [27, 29, 25, 31, 23, 21, 19, 17, 15],
-  degrees: [0, 8, -8, 16, -16, 24, -24, 32, -32, 40, -40, 48, -48, 56, -56, 63, -63, 70, -70, 76, -76],
+  far: [12, 12.5, 11.5, 13, 11],
+  degrees: [0, 4, -4, 8, -8, 12, -12, 16, -16, 20, -20],
+  slant: 22,
   room: 4.6, sight: 1.6, way: 1.9, in_: 15, out: 17,
-  lamp: { side: -3, toward: 3.4 },
+  lamp: { side: -4.2, toward: 1.6 },
 } as const

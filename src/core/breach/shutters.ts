@@ -93,7 +93,7 @@ export function deathOf(level: BreachLevel, by: string, kind: OpeningKind, strik
   const gap = distance(striker, at), away = gap < 1e-6 ? forward(level.opening.outward) : scale(sub(at, striker), 1 / gap)
   let head = at
   for (let m = 0.2; m <= 1.3; m += 0.2) { const p = add(at, scale(away, m)); if (!holds(p)) break; head = p }
-  return { by, way: wayOf(SPECIES[kind].asset), head: { x: head.x, y: floor, z: head.z }, toFeet: exact.atan2(-away.x, -away.z), stands: floor }
+  return { by, way: wayOf(SPECIES[kind].asset), head: { x: head.x, y: floor, z: head.z }, toFeet: exact.atan2(-away.x, -away.z), stands: floor, ...(kind === 'tyrannosaurus' ? { teeth: true as const } : {}) }
 }
 
 // ---------------------------------------------------------------- one tick in the room, the tunnel and at the door

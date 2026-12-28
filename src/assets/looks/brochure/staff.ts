@@ -188,7 +188,7 @@ export function staff(press: Press, kit: Staff) {
     run: 0.645,
     death: 1.14,
     ...(kit.evening ? { dance: 1.7, paint: 3.4, fly: 3.1 } : {}),
-    ...(keeper ? { interact: 1.66, sit: 4.1, hold: 2.9 } : { aim: 1.34, fire: 0.51, tackle: 0.86, wait: 3.55, wave: 1.69, panic: 2.2, ...saveLengths,
+    ...(keeper ? { interact: 1.66, sit: 4.1, hold: 2.9, wave: 1.69 } : { aim: 1.34, fire: 0.51, tackle: 0.86, wait: 3.55, wave: 1.69, panic: 2.2, ...saveLengths,
       thrown: saveLengths.saveApex, trampled: saveLengths.saveApex }),
   }
   // Recover the exact floor transform in the moving torso's frame

@@ -1,5 +1,5 @@
 /**
- * Where the man is eaten before the tunnel's door (R446, OUT_PLACE): some thirty metres out, where the ground lies open, the animal has its way in from one side and off
+ * Where the man is eaten before the tunnel's door (R446, OUT_PLACE): some twelve metres out in the line of it, where the ground lies open, the animal has its way in from one side and off
  * into the dark, and nothing stands between him and it. Chosen on the night's ground before any land is laid, and the land is then laid round it (land/place/site.ts,
  * land/lay.ts), so what he sees from the door is ground he can walk.
  */
@@ -45,14 +45,15 @@ export function outOf(level: BreachLevel): OpeningOut {
     return true
   }
   const place = (metres: number, degrees: number, side: 1 | -1, leaves: number, long: number): OpeningOut => {
-    const yaw = level.opening.outward - radians(degrees), away = forward(yaw), across = scale(right(yaw), side), mark = add(you, scale(away, metres))
+    const yaw = level.opening.outward - radians(degrees), away = forward(yaw), across = scale(right(yaw), side), mark = add(you, scale(away, metres)), s = radians(P.slant), M = OUT_THERE.man
+    const comes = add(scale(across, exact.cos(s)), scale(away, exact.sin(s)))
     // Off into the dark: on the way it was going and away from him, by so many degrees from straight away.
     const a = radians(leaves), off = add(mark, scale(add(scale(away, exact.cos(a)), scale(across, -exact.sin(a))), long))
     const at = add(mark, add(scale(across, P.lamp.side), scale(away, -P.lamp.toward))), arm = sub(mark, at)
-    return { eater: eaterOf(level), man: level.detail.inRoom, mark, stands: add(mark, scale(across, -OUT_THERE.bolts.metres)), from: add(mark, scale(across, long)), off, lamp: { at, facing: exact.atan2(arm.x, arm.z) } }
+    return { eater: eaterOf(level), man: level.detail.inRoom, mark, stands: add(mark, add(scale(away, M.metres), scale(across, -M.aside))), from: add(mark, scale(comes, long)), off, lamp: { at, facing: exact.atan2(arm.x, arm.z) } }
   }
   const fits = (o: OpeningOut, room: number): boolean =>
-    free(o.mark, room) && free(o.stands, 1.2) && free(o.lamp.at, 0.5) && strip(add(you, scale(sub(o.mark, you), 2.5 / distance(o.mark, you))), o.mark, P.sight) && strip(o.mark, o.from, P.way) && strip(o.mark, o.off, P.way)
+    free(o.mark, room) && free(o.stands, 1.2) && free(o.lamp.at, 0.5) && strip(o.mark, o.stands, 1) && strip(add(you, scale(sub(o.mark, you), 2.5 / distance(o.mark, you))), o.mark, P.sight) && strip(o.mark, o.from, P.way) && strip(o.mark, o.off, P.way)
   // The best place first, and then with less of everything.
   for (const [room, long] of [[P.room, P.in_], [P.room, 11], [3.4, 8]] as const) {
     let best: { readonly o: OpeningOut; readonly cost: number } | null = null
@@ -65,7 +66,7 @@ export function outOf(level: BreachLevel): OpeningOut {
     if (best !== null) return best.o
   }
   // Nowhere: before the door itself, where the land has always been kept free.
-  return place(13, 0, 1, 40, 8)
+  return place(P.far[0], 0, 1, 40, 8)
 }
 
 const way = (a: Vec2, b: Vec2, radius: number, from = 0): { readonly at: Vec2; readonly radius: number }[] => {
@@ -76,5 +77,5 @@ const way = (a: Vec2, b: Vec2, radius: number, from = 0): { readonly at: Vec2; r
 export function openingGround(level: Pick<BreachLevel, 'opening'>): readonly { readonly at: Vec2; readonly radius: number }[] {
   const { out } = level.opening
   if (out === undefined) return biteGround(level)
-  return [{ at: out.mark, radius: 7 }, { at: out.stands, radius: 4.4 }, ...way(out.mark, out.from, 4.4, 5), ...way(out.mark, out.off, 4.4, 5), ...way(openingPoint(level, OPENING_PLAN.outside), out.mark, 6)]
+  return [{ at: out.mark, radius: 7 }, { at: out.stands, radius: 4.4 }, ...way(out.mark, out.from, 4.4, 5), ...way(out.mark, out.off, 4.4, 5), ...way(out.mark, out.stands, 3), ...way(openingPoint(level, OPENING_PLAN.outside), out.mark, 6)]
 }

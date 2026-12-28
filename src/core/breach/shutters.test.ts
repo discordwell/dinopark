@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
+import type { OutNight } from '../../contract/openingNight.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { OUT_THERE, SHUTTERS, TEARS } from '../data/openingNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -20,6 +21,7 @@ import { openingLine } from '../view/opening.ts'
 import { endingCard } from './ending.ts'
 import { withOneNight } from './oneNight.ts'
 import { openingPoint, planPoint } from './opening.ts'
+import { manAt } from './outThere.ts'
 import { oneOfTheTwo } from './shutters.ts'
 
 const cutOf = (name: ReferenceParkName): BreachAct => { const { park, seed } = referencePark(name); return withOneNight(nightOf(park, seed as Seed).act as BreachAct) }
@@ -134,6 +136,16 @@ describe('the man outside', () => {
     expect(endingCard(quiet.act).outside).toBe(level.opening.out!.eater.species)
     expect(level.rollCall.join(' ')).not.toMatch(/command center/)
   })
+  it('comes to him: he has seen him, and is taken on the way, nearer than he stood', () => {
+    const { out } = level.opening, n = (t: number): OutNight => ({ seconds: OUT_THERE.has + t, has: OUT_THERE.has, sure: 0, deaths: 0 }), you = openingPoint(level, { u: 0, v: -2 })
+    let was = Infinity
+    for (let t = -OUT_THERE.has; t < 0; t += 0.1) { const m = manAt(out!, n(t)), d = distance(m.at, you); expect(d).toBeLessThanOrEqual(was + 1e-9); was = d }
+    expect(distance(out!.stands, you) - was).toBeGreaterThan(6)
+    // His lamp goes up before he calls, and he faces him.
+    const calls = manAt(out!, n(OUT_THERE.man.calls - OUT_THERE.has))
+    expect(calls.lamp).toBeGreaterThan(0.9)
+    expect(Math.abs(wrap(calls.yaw - Math.atan2(-(you.x - calls.at.x), -(you.z - calls.at.z))))).toBeLessThan(0.3)
+  })
   it('it does not mind him who stands or walks', () => {
     let k = 0
     const walks = play((a) => toward(a, true), { outside: () => ({ ...IDLE_INPUT, moveZ: (k++ >> 5) % 2 === 0 ? 1 : -1 }) })
@@ -156,11 +168,13 @@ describe('the man outside', () => {
   it('the big one is off by the time he has the map: the way on is open', () => {
     expect(distance(quiet.act.breach.headline.at, quiet.act.breach.player.at)).toBeGreaterThan(24)
   })
-  it.each(['compact', 'sprawling', 'exposed'] as const)('stands on open ground some thirty metres out, in the open to him: %s', (name) => {
+  it.each(['compact', 'sprawling', 'exposed'] as const)('stands on open ground eleven to thirteen metres out in the line of the door, in the open to him: %s', (name) => {
     const on = name === 'compact' ? level : cutOf(name).level, out = on.opening.out!, you = openingPoint(on, { u: 0, v: -2 })
-    // On compact the guard post's yard has a wall round it: it is played inside that.
-    expect(distance(you, out.mark)).toBeGreaterThan(name === 'compact' ? 12 : 20)
-    expect(distance(you, out.mark)).toBeLessThan(33)
+    expect(distance(you, out.mark)).toBeGreaterThan(10.9)
+    expect(distance(you, out.mark)).toBeLessThan(13.1)
+    // Whoever just walks out has it before him.
+    const here = planPoint(on, out.mark)
+    expect(Math.abs(Math.atan2(here.u, -2 - here.v))).toBeLessThan(0.36)
     const solids = on.geometry.colliders.filter((c) => (c.blocksMove || c.blocksSight) && !c.id.startsWith('land:lamp:')), near = (p: { readonly x: number; readonly z: number }): number => Math.min(...solids.map((c) => signedDistance(c.shape, p).distance))
     for (const k of [0.3, 0.45, 0.6, 0.75, 0.9]) { const p = lerp(you, out.mark, k); expect(solids.filter((c) => signedDistance(c.shape, p).distance <= 0).map((c) => c.id), `on the way ${k}`).toEqual([]) }
     expect(near(out.mark)).toBeGreaterThan(2.5)

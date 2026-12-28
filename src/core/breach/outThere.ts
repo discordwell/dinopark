@@ -1,7 +1,7 @@
 /**
- * Unit `breach-core`. R446: what he sees as he comes out of the tunnel's door (data/openingNight.ts has the owner's words): some thirty metres off, across open ground, a
- * man with a lamp, and one of the player's own large animals that has him. It always plays. Nobody says what it teaches: the man ran and his radio talks, and he who
- * stands still or walks is not looked at. The scene goes by a clock of its own (`OutNight.seconds`); where it is played is outPlace.ts. When the animal is off into the
+ * Unit `breach-core`. R446: what he sees as he comes out of the tunnel's door (data/openingNight.ts has the owner's words): twelve metres off, across open ground, a
+ * man with a lamp who has seen him, calls, and comes to him, and one of the player's own large animals that has him on the way. It always plays. Nobody says what it teaches: the man
+ * shouted and ran and his radio talks, and he who stands still or walks is not looked at. The scene goes by a clock of its own (`OutNight.seconds`); where it is played is outPlace.ts. When the animal is off into the
  * dark the guard post's own scene follows (CHECKPOINT), as it always did.
  */
 import type { BreachEvent, BreachState, FirstPersonInput, OpeningState, PlayerState, SceneAnimal } from '../../contract/breach.ts'
@@ -52,17 +52,16 @@ export function eaterAt(out: OpeningOut, n: OutNight): SceneAnimal | null {
   const to = add(out.off, scale(unit(sub(out.off, out.mark)), 40)), gone = O.pace * Math.max(0, goes - 0.6 * (1 - exact.dies(goes / 0.6))), yaw = had + wrapAngle(yawTo(stands, to) - had) * smooth(goes / 2.4)
   // Along a bend: the first metres the way it stands, and more and more the way it goes.
   const on = add(stands, scale(add(scale(forward(had), 1 - smooth(goes / 3)), scale(unit(sub(to, stands)), smooth(goes / 3))), Math.min(gone, 2.2))), at = gone <= 2.2 ? on : add(on, scale(unit(sub(to, on)), gone - 2.2))
-  return { kind, at, facing: yaw, clip: 'walk' as ClipName, clipSeconds: goes }
+  return { kind, at, facing: yaw, clip: 'walk' as ClipName, clipSeconds: (goes * O.pace) / 2.6 }
 }
 
-/** The man till it has him: he stands and turns his lamp about, and bolts, at it. `runs`: how long he has been running. */
-export function manAt(out: OpeningOut, n: OutNight): { readonly at: Vec2; readonly yaw: number; readonly runs: number | null } {
-  const t = sinceHad(n), k = clamp((t + O.bolts.before) / O.bolts.before)
-  const faces = yawTo(out.stands, out.mark)
-  // He looks to the house he has heard, and over his shoulder.
-  if (k <= 0) return { at: out.stands, yaw: faces + 1.5 * exact.sin(n.seconds * 1.1) * Math.min(1, n.seconds / 2), runs: null }
-  // In the last moment he sees it, and his feet go from under him.
-  return { at: lerp(out.stands, out.mark, Math.min(1, k * (1.12 - 0.12 * k))), yaw: faces, runs: t + O.bolts.before }
+/** The man till it has him: he has seen who comes out, and lifts his lamp; he comes to him; he stands, and turns to what comes. `runs`: how long he has been on his way; `lamp`: how far up he holds it, 0 to 1. */
+export function manAt(out: OpeningOut, n: OutNight): { readonly at: Vec2; readonly yaw: number; readonly runs: number | null; readonly lamp: number } {
+  const M = O.man, t = sinceHad(n), way = M.before - M.hears, k = clamp((t + M.before) / way), faces = yawTo(out.stands, out.mark), up = smooth((n.seconds - M.lifts) / 0.45)
+  // Till then he stands half away, his lamp on the ground before him.
+  if (k <= 0) return { at: out.stands, yaw: faces + 1.1 * (1 - smooth((n.seconds - M.lifts + 0.35) / 0.5)), runs: null, lamp: up }
+  if (k < 1) return { at: lerp(out.stands, out.mark, k * (0.82 + 0.18 * k)), yaw: faces, runs: t + M.before, lamp: 1 - smooth((t + M.before) / 0.6) }
+  return { at: out.mark, yaw: faces + wrapAngle(yawTo(out.mark, out.from) - faces) * smooth((t + M.hears) / 0.3), runs: null, lamp: 0.6 * smooth((t + M.hears) / 0.3) }
 }
 
 /** When it has him, on the scene's clock: where it is the one that was in the room, no sooner than it can have come round the house. `shut`: how long ago it left off there, seconds. */
@@ -87,7 +86,7 @@ export function advanceOut(level: BreachLevel, b: BreachState, o: OpeningState, 
 
   // ---- him
   let player: PlayerState = b.player, ran = false
-  if (was.seconds < O.turns) player = { ...b.player, yaw: wrapAngle(first + wrapAngle(to - first) * smooth(was.seconds / O.turns)), pitch: 0, ...stooped(b.player, 'walk') }
+  if (was.seconds < O.turns) player = { ...b.player, yaw: wrapAngle(first + wrapAngle(to - first) * smooth(was.seconds / O.turns)), pitch: 0.07 * smooth(was.seconds / O.turns), ...stooped(b.player, 'walk') }
   else if (free(was)) {
     const next = movePlayer(level, b.player, input, dt).player, off = distance(next.at, door), held = off > distance(b.player.at, door) ? 1 - smooth((off - 0.4 * O.roams) / (0.6 * O.roams)) : 1
     ran = next.stance === 'sprint' && distance(next.at, b.player.at) > 1e-6

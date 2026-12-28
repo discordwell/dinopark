@@ -98,6 +98,8 @@ export interface TakenView {
   readonly stands: number
   /** In the seat of a jeep: he goes no farther down than on to it. */
   readonly seat?: true
+  /** R446: the last he sees of it is the row of its teeth and the eye over them, and not its foot (TAKEN.teeth). */
+  readonly teeth?: true
 }
 
 export type LightingPreset = 'builderDay' | 'consoleDusk' | 'breachNight'
