@@ -7,13 +7,13 @@ import { grouped } from '../builder/shelves.ts'
 import { zooPages, zooWhen } from './zooBar.ts'
 
 describe('a sign that has nothing under it yet', () => {
-  it('says the letter or the animal it comes with, and has something once that is here', () => {
+  it('says the goal or the animal it comes with, and has something once that is here', () => {
     const seen = new Set<string>()
     for (const days of [0.01, 0.5, 1.5, 2.5, 4]) {
       const { park } = playRunning(5, 'careful', { days, leaves: true }).run, houses = palette(park).some((p) => p.ready && p.part.type === 'building')
       for (const sign of ['land', 'houses'] as const) {
         const says = zooWhen(sign, park), has = zooPages(sign, park, [], houses, null).length > 0
-        if (park.round === 0) { expect(says).toBe('with the second letter'); expect(has).toBe(false); seen.add(`${sign} before`) }
+        if (park.round === 0) { expect(says).toBe('after your first goal'); expect(has).toBe(false); seen.add(`${sign} before`) }
         if (park.round === 1) { expect(has).toBe(true); seen.add(`${sign} after`) }
       }
     }

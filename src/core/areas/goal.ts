@@ -280,3 +280,6 @@ export function daysLeft(isle: Isle, want: Want): number | null {
 
 /** Traits of `want` that `genes` has not as wanted: what an egg or a parent still wants for. */
 export const wanting = (want: Genes, genes: Genes): Trait[] => named(want).filter((t) => lacks(copiesOf(want, t), copiesOf(genes, t), t) > 0)
+
+/** Whether he may choose what he breeds toward: from the day he has a place to breed (fault 692; a player, day-4: "Why did it take until day 10 of the island to show me this?!"). */
+export const mayChoose = (isle: Pick<Isle, 'areas' | 'bred'>): boolean => isle.bred.want !== null || isle.areas.some((a) => a.brood !== undefined)
