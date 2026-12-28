@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Actor, BreachState } from '../../../contract/breach.ts'
 import { HEIGHTS } from '../../data/ground.ts'
-import { STANDS_CLEAR } from '../../data/animals.ts'
+import { LONG, STANDS_CLEAR } from '../../data/animals.ts'
+import { cellCentreWorld } from '../../ids.ts'
 import { JEEP } from '../../data/journey.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { add, distance, type Vec2 } from '../../geom/vec2.ts'
@@ -18,7 +19,7 @@ import { oneNight } from '../../testing/oneNight.ts'
 import { roundOf } from './prowlRounds.ts'
 import { feedingSpot } from './spawn.ts'
 import { standClear } from './standClear.ts'
-import { across } from './longBody.ts'
+import { across, edgeAcross } from './longBody.ts'
 import { advanceBreach } from '../../acts/breach.ts'
 import { IDLE_INPUT } from '../../../contract/breach.ts'
 import { openNear } from '../../ground/ways.ts'
@@ -141,3 +142,73 @@ it('two that have him before them behind a shut gate stand with their faces at i
   expect(faces / TICK_HZ, 'seconds with a face at it').toBeGreaterThan(6)
   expect(places.size, 'each has gone on to another place').toBeGreaterThanOrEqual(4)
 }, 60_000)
+
+// 638: "two heads through one another". Two of a pair whose bodies cross, both standing; and one that walks up behind the other.
+it('two of a pair have their bodies beside one another and not through one another', () => {
+  const b = night(open), line = (a: Actor): Vec2[] => { const { nose, tail } = LONG.velociraptor, f = a.lies ?? a.facing; return Array.from({ length: 20 }, (_, i) => { const s = -tail + ((nose + tail) * i) / 19; return { x: a.at.x - Math.sin(f) * s, z: a.at.z - Math.cos(f) * s } }) }
+  const apart = (x: Actor, y: Actor): number => Math.min(...line(x).flatMap((p) => line(y).map((q) => distance(p, q))))
+  const both = (first: Actor, second: Actor, seconds: number, goes: (a: Actor) => Actor = (a) => a): readonly Actor[] => {
+    let now: readonly Actor[] = [first, second]
+    for (let i = 0; i < seconds * TICK_HZ; i++) now = standClear(level, { jeeps: undefined, actors: now }, b.player, now.map(goes))
+    return now
+  }
+  // Both with their heads over one place; and crossed.
+  for (const [at, facing] of [[{ x: 2.4, z: 1.2 }, Math.PI / 2], [{ x: 0.9, z: -1.1 }, 2.2]] as const) {
+    const [x, y] = [one(open, 0), one(add(open, at), facing, { id: 1 as Actor['id'] })] as const, [p, q] = both(x, y, 2) as [Actor, Actor]
+    expect(apart(p, q), JSON.stringify(at)).toBeGreaterThan(0.35)
+    expect(distance(q.at, y.at)).toBeLessThan(2)
+  }
+  const does = { prowl: { does: 'walks' as const, since: breach.tick } }, step = (a: Actor): Actor => ({ ...a, at: { x: a.at.x, z: a.at.z - 1.6 / TICK_HZ } })
+  const [lead, last] = both(one(open, 0, does), one(add(open, { x: 0.1, z: 3 }), 0, { ...does, id: 1 as Actor['id'] }), 4, step) as [Actor, Actor]
+  expect(apart(lead, last)).toBeGreaterThan(0.3)
+  // A body's length and a step behind it, and no farther.
+  expect(last.at.z - lead.at.z).toBeLessThan(5.4)
+  expect(Math.cos(last.lies!)).toBeGreaterThan(0.98)
+})
+
+// The owner, 2026-12-27: "Fix clipping." Counted by tools/play/clips.ts over three parks' nights: heads and tails up to two metres in the bank wherever a cut's wall was beside one, 123 of 600 seconds near him in one of them.
+describe('in a cut', () => {
+  // The foot of its walls where there is level ground for five metres out from them and two each way along them.
+  const feet = worldOf(level).set.colliders.flatMap((c) => {
+    if (!c.id.startsWith('edge:') || c.shape.kind !== 'wall' || c.band === undefined || c.band.to - c.band.from < 1.6) return []
+    const { a, b } = c.shape, long = distance(a, b), mid = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, low = c.band.from
+    if (long < 1) return []
+    const way = { x: (b.x - a.x) / long, z: (b.z - a.z) / long }
+    return ([1, -1] as const).flatMap((side) => {
+      const out = { x: way.z * side, z: -way.x * side }, off = (o: number, s: number): Vec2 => ({ x: mid.x + out.x * o + way.x * s, z: mid.z + out.z * o + way.z * s })
+      const clear = [0.6, 2, 3.5, 5].every((o) => [-2, 0, 2].every((s) => Math.abs(groundAt(level, off(o, s)) - low) < 0.15 && solids.every((q) => q.id.startsWith('edge:') || signedDistance(q.shape, off(o, s)).distance > 0.8)))
+      return clear ? [{ off, out, way }] : []
+    })
+  })
+  const inWall = (a: Actor): number => Math.max(edgeAcross(level, a, a.lies!, 1), edgeAcross(level, a, a.lies!, -1))
+  const by = (at: Vec2): BreachState => ({ ...night(at), player: { ...breach.player, at: add(at, { x: 6, z: 0 }) } })
+  const facing = (d: Vec2): number => Math.atan2(-d.x, -d.z)
+  it('it stands with neither its head nor its tail in the wall', () => {
+    expect(feet.length).toBeGreaterThan(3)
+    for (const { off, out } of feet.slice(0, 12)) for (const way of [1, -1]) {
+      const came = one(off(1, 0), facing({ x: out.x * way, z: out.z * way }))
+      expect(inWall({ ...came, lies: came.facing })).toBeGreaterThan(0.8)
+      const stands = after(by(came.at), came, 2)
+      expect(inWall(stands), JSON.stringify(came.at)).toBeLessThan(0.15)
+      expect(groundAt(level, stands.at)).toBeCloseTo(groundAt(level, came.at), 0)
+    }
+  })
+  it('it goes along the wall beside that, and at the wall as it is, for it takes that in a bound', () => {
+    for (const { off, out, way } of feet.slice(0, 12)) {
+      const along = one(off(0.7, -1), facing({ x: way.x - out.x, z: way.z - out.z }), { prowl: { does: 'goes', since: breach.tick } })
+      expect(inWall(after(by(along.at), along, 1, (a) => ({ ...a, facing: facing(way), at: add(a.at, { x: (way.x * 1.5) / TICK_HZ, z: (way.z * 1.5) / TICK_HZ }) }))), JSON.stringify(along.at)).toBeLessThan(0.15)
+      const at = one(off(4, 0), facing({ x: -out.x, z: -out.z }), { prowl: { does: 'goes', since: breach.tick } })
+      const near = after(by(at.at), at, 0.6, (a) => ({ ...a, at: add(a.at, { x: (-out.x * 5) / TICK_HZ, z: (-out.z * 5) / TICK_HZ }) }))
+      expect(Math.cos(near.lies! - at.facing), JSON.stringify(at.at)).toBeGreaterThan(0.98)
+    }
+  })
+  it('those that feed there have their tails out of it', () => {
+    for (const place of ['compact', 'sprawling', 'exposed']) {
+      const l = oneNight(place as 'compact').level
+      for (const pack of l.packs.filter((p) => p.species in LONG && roundOf(l, p.id)?.pen === undefined)) for (let i = 0; i < pack.count; i++) {
+        const at = feedingSpot(l, pack, i), food = pack.at ?? cellCentreWorld(pack.cell, l.cellWorldMetres), a = { ...raptor, kind: pack.species as Actor['kind'], at, feet: groundAt(l, at) }, faces = facing({ x: food.x - at.x, z: food.z - at.z })
+        expect(Math.max(edgeAcross(l, a, faces, 1), edgeAcross(l, a, faces, -1)), `${place}, pack ${pack.id}, ${i}`).toBeLessThanOrEqual(STANDS_CLEAR.in)
+      }
+    }
+  })
+})

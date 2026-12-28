@@ -428,10 +428,9 @@ function keptInStall(s: HeartStall, pack: PackId | null): PenKept {
 }
 
 /** Whether an animal carries riders and fits a stall: a large plant-eater that neither broke in on you nor is the night's big one. */
-const isMount = (level: BreachLevel, a: LevelAnimal): boolean => {
-  const { role } = SPECIES[a.species].breach
-  return role.kind === 'large' && role.attack !== 'hunt' && a.state !== 'headline' && a.night === undefined && level.bigOne?.pen !== a.pen
-}
+export const sleepsIn = (a: Pick<LevelAnimal, 'species' | 'night'>): boolean => { const { role } = SPECIES[a.species].breach; return role.kind === 'large' && role.attack !== 'hunt' && a.night === undefined }
+/** One that leads the night is out, but on a night with no big one, where nobody is. */
+const isMount = (level: BreachLevel, a: LevelAnimal): boolean => sleepsIn(a) && (a.state !== 'headline' || level.bigOne === undefined) && level.bigOne?.pen !== a.pen
 
 /**
  * Whose stall it is where nobody sleeps in it tonight: the nearest of the player's own that carry riders and fit one, who is out leading the night or is its big one; else of those that carry riders and

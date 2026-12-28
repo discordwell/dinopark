@@ -31,9 +31,9 @@ export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Islan
 
 /** The first screen's Continue card for an island. */
 export const WHERE_ISLE = ({ isle, tick }: Pick<IsleRun, 'isle' | 'tick'>): string => {
-  const areas = isle.areas.length
+  const zones = isle.areas.length
   // Once the night is over the clock stands a tick before the next dawn.
-  return `The island, day ${daysAt(tick + 1) + 1}, ${areas === 1 ? 'one area' : `${areas} areas`}`
+  return `The island, day ${daysAt(tick + 1) + 1}, ${zones === 1 ? 'one zone' : `${zones} zones`}`
 }
 /** Where a game left in the night stands. */
 export const WHERE_NIGHT = ({ isle }: Pick<IsleRun, 'isle'>): string => `The island, the night of day ${isle.day + 1}`

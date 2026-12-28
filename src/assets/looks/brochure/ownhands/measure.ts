@@ -31,7 +31,7 @@ const rightBones = ((): readonly (readonly [Vector3, Vector3, number])[] => {
   return jointsOf(HAND.grip, 1).slice(1, 4).flatMap(({ at: j, thick }) => [0, 1, 2].map((k) => [j[k]!.clone().applyQuaternion(turn).add(wrist), j[k + 1]!.clone().applyQuaternion(turn).add(wrist), thick[k + 1]!] as const))
 })()
 const bone = ([a, b, r]: readonly [Vector3, Vector3, number]): Solid => (p) => { const ab = b.clone().sub(a), k = Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / ab.lengthSq())); return p.distanceTo(a.clone().addScaledVector(ab, k)) - r }
-function gunAt(swung: number, push: number): Readonly<Record<string, Solid>> {
+export function gunAt(swung: number, push: number): Readonly<Record<string, Solid>> {
   const middle = v(CYLINDER.at[0] - CRANE.x, CYLINDER.at[1] - CRANE.y, 0).applyAxisAngle(v(0, 0, 1), swung).add(v(CRANE.x, CRANE.y, 0)), [front, back] = [CYLINDER.at[2] - CYLINDER.half, CYLINDER.at[2] + CYLINDER.half]
   return {
     cylinder: rod(middle.x, middle.y, front, back, CYLINDER.radius), rod: rod(middle.x, middle.y, front - ROD.long + ROD.stroke * push, front, 0.0045),

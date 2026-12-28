@@ -6,11 +6,12 @@
 import { describe, expect, it } from 'vitest'
 import { createRng } from '../rng.ts'
 import { act, type Action } from './actions.ts'
-import { stood, trackFault } from './coasterAct.ts'
+import { runFor } from './coaster.ts'
+import { crossedBy, crossesOf, overFault, stationCells, stood, trackFault } from './coasterAct.ts'
 import { nextPieces, wayHome, type Half } from './coasterWay.ts'
 import { cableFault, lineFault, linesClear, postCells, stationSpots } from './lineAct.ts'
 import { towersToward } from './lineWay.ts'
-import { cableBy, cableOver } from './overhead.ts'
+import { TRACK_SLACK, cabinsOver, cableBy, cableOver } from './overhead.ts'
 import { cellOf, newFbPark, sideOf, xOf, yOf, type FbPark, type LinePost, type TrackNode } from './park.ts'
 import { glassTo, mouthsTo } from './tunnelWay.ts'
 
@@ -28,10 +29,10 @@ const hung = (): FbPark => done(pens(), { type: 'line', do: 'lay', id: null, rin
 const middle = (p: FbPark['pens'][number]): { readonly x: number; readonly y: number } => ({ x: xOf(p.corner) + sideOf(p) / 2, y: yOf(p.corner) + sideOf(p) / 2 })
 
 /** Rides drawn as the hand draws them; those their own check takes and the rules do not, by the code. */
-function refusedAllTheSame(park: FbPark, rides: number, seed: number): { readonly taken: number; readonly refused: readonly string[] } {
-  const rng = createRng(seed), spots = stationSpots(park), any = <T>(of: readonly T[]): T => of[rng.int(of.length)]!, refused: string[] = []
+function refusedAllTheSame(park: FbPark, rides: number, seed: number): { readonly taken: number; readonly refused: readonly string[]; readonly laid: readonly FbPark[] } {
+  const rng = createRng(seed), spots = stationSpots(park), any = <T>(of: readonly T[]): T => of[rng.int(of.length)]!, refused: string[] = [], laid: FbPark[] = []
   let taken = 0
-  const ask = (a: Action): void => { taken++; const out = act(park, a); if (!out.ok) refused.push(JSON.stringify(out.refusal)) }
+  const ask = (a: Action): void => { taken++; const out = act(park, a); if (out.ok) laid.push(out.park); else refused.push(JSON.stringify(out.refusal)) }
   for (let k = 0; k < rides * 3; k++) {
     const a = any(spots).post, b = any(spots).post, through = mouthsTo(park, a, middle(any(park.pens)), false, -1, [a])
     if ('code' in through) continue
@@ -49,8 +50,39 @@ function refusedAllTheSame(park: FbPark, rides: number, seed: number): { readonl
     const home = h.before.length ? wayHome(on.park, h) : null, track = home && [...h.before, ...home]
     if (track && !trackFault(on.park, st, track, on.id).fault) ask({ type: 'coaster', do: 'lay', id: null, station: st, track })
   }
-  return { taken, refused }
+  return { taken, refused, laid }
 }
+
+/** The least a cabin's floor is over the rails it hangs over, metres, of the rides of a park; Infinity where none does. */
+function leastOver(park: FbPark): number {
+  let least = Infinity
+  for (const c of park.coasters ?? []) {
+    const own = new Set(stationCells(c.station)), rails = crossesOf(runFor(c)!.points).filter((o) => !o.glass && !own.has(o.cell))
+    for (const l of park.lines ?? []) for (const f of cabinsOver(park, l)) for (const o of rails) if (o.cell === f.cell && f.high > o.low) least = Math.min(least, f.low - o.high)
+  }
+  return least
+}
+
+// R444: from the front seat of day-3b's Big Snowdrop the cable of its gondola came at his eyes. That one stands since before there was a rule; the rule let a floor come to 2.3 m over the rails.
+describe('a cabin over a track', () => {
+  const least = (m: number, refused: boolean): void => { if (refused) expect(m).toBeLessThan(4); else expect(m).toBeGreaterThanOrEqual(4 - 1e-6) }
+  it('leaves four metres to whoever sits in the train, where the track is laid last', () => {
+    const park = done(flat(), { type: 'line', do: 'lay', id: null, ring: false, posts: [station(3, 8), mast(9, 9, true), mast(15, 9, true), station(20, 8)] }), floor = cabinsOver(park, park.lines![0]!).find((f) => f.cell === cellOf(12, 9))!.low
+    for (const under of [2.4, 3, 3.6, 3.9, 4.05, 4.5, 6]) {
+      const rails = Array.from({ length: 41 }, (_, i) => ({ x: 12.5, y: 7 + i / 10, h: floor - under, s: i / 10 }))
+      least(under, overFault(park, crossesOf(rails as never), -1, crossedBy(park, -1), TRACK_SLACK)?.code === 'low')
+    }
+  })
+  it('and where the cable is', () => {
+    let let_ = 0, refused = 0
+    for (const p of refusedAllTheSame(pens(), 30, 6).laid.filter((q) => q.coasters?.length)) for (let y = 3; y < 17; y++) for (const x of [4, 9, 14]) {
+      const posts = [mast(x, y, true), mast(x + 5, y, true)] as const, m = leastOver({ ...p, lines: [{ id: 900, posts, ring: false, cabins: 1, cabin: 'closed' } as never] })
+      if (cableFault({ ...p, lines: [] }, ...posts)) refused++
+      else if (m < Infinity) { let_++; expect(m).toBeGreaterThanOrEqual(4 - 1e-6) }
+    }
+    expect([let_ > 0, refused > 0]).toEqual([true, true])
+  }, 60_000)
+})
 
 describe('a ride drawn under what passes there already', () => {
   it('is refused by its own check, and never by the rules alone', () => {
