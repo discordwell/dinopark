@@ -84,6 +84,8 @@ export interface Site {
   readonly doorsOfLanes: readonly number[]
   /** What of the day stands beside his ways and on the open ground (contract/park.ts). */
   readonly day: Pick<LaidByDay, 'walk' | 'lane' | 'ride' | 'growth' | 'lamps' | 'beside' | 'houses'>
+  /** The squares of water a way of his goes over. */
+  readonly wet: ReadonlySet<number>
   /** The squares whose walk lamp burns tonight. */
   readonly burn: ReadonlySet<number>
   /** The middles of the cells the site's own ridges run through, where nothing was built over them. */
@@ -242,7 +244,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
   const free = (c: number): boolean => use[c] === 'open'
   return {
     m, bounds: { min: { x: 0, z: 0 }, max: { x: SITE.width * m, z: SITE.height * m } }, use, pens, zones, steps, spots, pads, kept, doors: level.houses?.doors ?? [],
-    lanes: new Set([...lane].filter((c) => (use[c] === 'lane' || use[c] === 'walk') && (way === undefined || distance(centre(c as SiteCell), way.town.gate.at) > m / 2))), doorsOfLanes: laid?.doors ?? [], burn: new Set<number>(way?.lamps ?? []),
+    lanes: new Set([...lane].filter((c) => (use[c] === 'lane' || use[c] === 'walk') && (way === undefined || distance(centre(c as SiteCell), way.town.gate.at) > m / 2))), doorsOfLanes: laid?.doors ?? [], burn: new Set<number>(way?.lamps ?? []), wet: overWater(use),
     day: laid ?? { walk: use.flatMap((u, c) => (u === 'walk' || u === 'square' ? [c as SiteCell] : [])), lane: [...lane] as SiteCell[], ride: [], growth: growsOn(park, free), lamps: [], beside: [], houses: [] },
     ridges: use.flatMap((u, c) => ((u === 'open' || u === 'forest') && park.terrain[c] === 'ridge' ? [centre(c as SiteCell)] : [])),
     cables: level.own === undefined ? [] : [...lowRails(level, park), ...(park.own?.lines ?? []).flatMap(({ posts, ring }) => posts.flatMap((p, i) => { const q = posts[i + 1] ?? (ring ? posts[0] : undefined); return q === undefined ? [] : [[p, q] as const] }))],
@@ -254,6 +256,12 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     }),
     trees: laid?.trees ?? level.geometry.colliders.flatMap((c) => (c.id.startsWith('trunk:') && c.shape.kind === 'circle' ? [c.shape.center] : [])),
   }
+}
+
+/** The squares a walk, a lane or a strip of ground lies on over the river, which runs on under it. */
+function overWater(use: readonly Use[]): Set<number> {
+  const wet = (c: number, dx: number, dz: number): boolean => { const n = cellAt(cellX(c as SiteCell) + dx, cellY(c as SiteCell) + dz); return n !== null && use[n] === 'water' }
+  return new Set(use.flatMap((u, c) => (['water', 'pen', 'building', 'kept'].includes(u) || !((wet(c, 1, 0) && wet(c, -1, 0)) || (wet(c, 0, 1) && wet(c, 0, -1))) ? [] : [c])))
 }
 
 /** The guests' building and the ground behind it, away from its door, as far as the site's edge. */

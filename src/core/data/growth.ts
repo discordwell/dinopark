@@ -29,9 +29,9 @@ const log = (x: number, z: number, half: number, yaw: number, top: number, radiu
 /** Of each kind of land its own, each large enough to lose somebody in: boulders, the greatest over a man's head and one as high as his shoulder; a thicket higher than he is; a great trunk he crouches behind along its whole length. */
 const KINDS = {
   rock: [
-    [rock(-1.6, -0.8, 3.3, 3.7), rock(3.2, 1.2, 2.5, 1.6), rock(0.1, 3.9, 1.5, 1)],
-    [rock(1.9, 0.3, 3, 3.2), rock(-3.1, -1.5, 2.5, 2.4), rock(-1.6, 3.3, 1.8, 1.5)],
-    [rock(-2.7, 0.9, 2.8, 2.9), rock(2.6, -1.1, 3, 3.6), rock(0.9, 3.9, 1.7, 1.45)],
+    [rock(-1.6, -0.8, 3.3, 3.7), rock(3.2, 1.2, 2.5, 1.6), rock(0.2, 3.7, 1.5, 1)],
+    [rock(1.9, 0.3, 3, 3.2), rock(-3.1, -1.5, 2.5, 2.4), rock(-1.9, 3, 2.2, 1.5)],
+    [rock(-2.7, 0.9, 2.8, 2.9), rock(2.6, -1.1, 3, 3.6), rock(0.6, 3.6, 2, 1.45)],
   ],
   thicket: [
     [fern(0, 0, 3, 2.5), fern(-3.9, 1.2, 2.9, 2.3), fern(3.9, -1, 2.9, 2.4), fern(1.3, 4, 2.8, 2.2), fern(-1.7, -4, 2.8, 2.2), fern(5.4, 3.3, 2.2, 1.9), fern(-5.6, -3, 2.2, 1.9)],

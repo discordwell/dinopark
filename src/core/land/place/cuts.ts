@@ -127,7 +127,8 @@ function stepsAlong(site: Site, tiles: Tiles, cuts: Cuts, w: LandWay): void {
       // Square to the road, whichever way it runs here.
       const left = { x: -(b[1] - a[1]) / long, z: (b[0] - a[0]) / long }
       const mouths = [left, scale(left, -1)].map((out) => ({ at: add({ x, z: q }, scale(out, w.half)), out }))
-      if (y < -LAND.cutMetres * 0.7 && flight(site, tiles, cuts, mouths, y, cuts.heads, `${w.id}:up:${Math.round(went)}`, room) !== null) return went
+      const bends = legs.some((l, i) => { const o = legs[i + 1]; return o !== undefined && distance({ x: l.b[0], z: l.b[1] }, { x, z: q }) < LAND.flight.along.straight && Math.abs((l.b[0] - l.a[0]) * (o.b[1] - o.a[1]) - (l.b[1] - l.a[1]) * (o.b[0] - o.a[0])) > 0.02 * l.long * o.long })
+      if (!bends && y < -LAND.cutMetres * 0.7 && flight(site, tiles, cuts, mouths, y, cuts.heads, `${w.id}:up:${Math.round(went)}`, room) !== null) return went
     }
     return null
   }
@@ -162,6 +163,8 @@ function flight(site: Site, tiles: Tiles, cuts: Cuts, mouths: readonly Mouth[], 
     const c = cellAt(Math.floor(p.x / site.m), Math.floor(p.z / site.m))
     return c !== null && site.use[c as SiteCell] === 'walk'
   }
+  // The river has a bank of its own: a stair by it came off its side (exposed, a lane his bridge goes over).
+  const inTheRiver = (p: Vec2): boolean => { const c = cellAt(Math.floor(p.x / site.m), Math.floor(p.z / site.m)); return c !== null && (site.use[c] === 'water' || site.wet.has(c)) }
   for (const metres of LAND.flight.steps.metres) {
     let best: { foot: Vec2; head: Vec2; score: number } | null = null
     for (const { at, out } of mouths) {
@@ -170,7 +173,7 @@ function flight(site: Site, tiles: Tiles, cuts: Cuts, mouths: readonly Mouth[], 
       for (let s = 1; s <= metres + 2 && clear; s += 1.5) for (const o of [-half - beside, 0, half + beside]) {
         const q = add(add(at, scale(out, s)), scale(across, o))
         const k = tiles.at(q)
-        if (!inside(site.bounds, q, -4) || tiles.clear[k]! < room || (room > 1 && tiles.laid[k]! > 1.5) || outOfCuts(cuts, q) < 0.4) { clear = false; break }
+        if (!inside(site.bounds, q, -4) || tiles.clear[k]! < room || (room > 1 && tiles.laid[k]! > 1.5) || inTheRiver(q) || outOfCuts(cuts, q) < 0.4) { clear = false; break }
       }
       if (!clear) continue
       const head = add(at, scale(out, metres))

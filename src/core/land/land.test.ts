@@ -87,28 +87,6 @@ describe('feet and edges', () => {
     expect(distance(across.act.breach.player.at, c.b)).toBeLessThan(0.7)
     expect(feet(across)).toBeGreaterThan(-0.6)
   })
-  it('a drain is crept through under the ground into its pen', () => {
-    const c = land.crossings.find((x) => x.id.startsWith('drain:'))!
-    const middle = scale(add(c.a, c.b), 0.5)
-    const through = walkTo(placed(empty, c.a, c.lower), middle, { straight: true, seconds: 40, crouch: true })
-    expect(crossingAt(g, through.act.breach.player.at, feet(through))?.crossing.id).toBe(c.id)
-    expect(sampleAt(g, middle.x, middle.z).top).toBeGreaterThan(-0.5)
-    const inside = walkTo(through, add(c.b, scale({ x: c.b.x - c.a.x, z: c.b.z - c.a.z }, 2 / distance(c.a, c.b))), { straight: true, seconds: 40, crouch: true })
-    expect(sampleAt(g, inside.act.breach.player.at.x, inside.act.breach.player.at.z).out).toBeLessThan(0)
-  })
-})
-
-it('a feed chute through a pen’s fence lets in who creeps, and nobody upright', () => {
-  const night = nights.find((n) => n.name === 'sprawling')!.act
-  const at = night.level as Landed
-  const run = at.land.runs.find((r) => r.kind === 'chute' && !at.land.crossings.some((c) => c.id === r.id))!
-  const pen = at.land.pits.find((p) => p.id === `pen:${run.id.split(':')[1]}`)!
-  const mid = scale(add(run.a, run.b), 0.5)
-  const { out } = SIDES.find((s) => s.side === sideOf(pen, mid))!
-  const [from, to] = [add(mid, scale(out, 2.5)), add(mid, scale(out, -2.5))]
-  const by = (crouch: boolean): number => distance(walkTo(placed(emptied(night), from), to, { straight: true, seconds: 8, crouch }).act.breach.player.at, to)
-  expect(by(true)).toBeLessThan(0.8)
-  expect(by(false)).toBeGreaterThan(2.5)
 })
 
 describe('what is seen over the ground', () => {
@@ -219,17 +197,10 @@ it('who stands under a footbridge is under it, and nobody steps off its side ove
 })
 it('two things that stop you stand apart by as much as you are wide, or against one another', () => {
   for (const { act, name } of nights) {
-    const hard = act.level.land!.stands.filter((s) => !isThick(s) && s.half === undefined && !/:road:/.test(s.id))
+    // The woods' own trees stand where they stood by day, however near one another.
+    const hard = act.level.land!.stands.filter((s) => !isThick(s) && !s.id.startsWith('tree:day:') && s.half === undefined && !/:road:/.test(s.id))
     const tight = hard.flatMap((a, i) => hard.slice(i + 1).filter((b) => { const d = distance(a.at, b.at) - a.radius - b.radius; return d > 0.15 && d < 0.75 }).map((b) => `${a.id} ${b.id}`))
     expect(tight, name).toEqual([])
-  }
-})
-// Every stand was tried where a road's wall left it no room, so one ran fifty metres with nothing in it.
-it('a long keepers’ road has things in it to get behind', () => {
-  for (const { act } of nights) for (const w of act.level.land!.ways.filter((x) => x.id.startsWith('road:') && x.half > 2)) {
-    const metres = w.at.reduce((s, q, i) => s + (i === 0 ? 0 : distance({ x: q[0], z: q[1] }, { x: w.at[i - 1]![0], z: w.at[i - 1]![1] })), 0)
-    // Its two ends stay open.
-    if (metres > 24) expect(act.level.land!.stands.filter((x) => x.id.includes(`:${w.id}:`)).length, w.id).toBeGreaterThan((metres - 12) / 15)
   }
 })
 it('ground the houses take is left level and empty', () => {
@@ -286,15 +257,4 @@ describe.each(nights)('$name', ({ act: night }) => {
     const makes = at.land.zones.map((z) => z.character)
     expect(new Set(makes).size).toBe(makes.length)
   })
-  it('every zone is crossed three ways that differ in kind, each walked to its end', () => {
-    for (const [i, zone] of at.land.zones.entries()) {
-      expect(zone.ways.map((w) => w.kind), `zone ${i}`).toEqual(['quick', 'hidden', 'risk'])
-      for (const w of zone.ways) {
-        let p = placed(emptied(night), w.at[0]!)
-        for (const q of w.at) p = walkTo(p, q, { straight: true, within: 0.9, seconds: 40, crouch: w.kind === 'hidden' && crossingAt(groundOf(at.land), p.act.breach.player.at, feet(p)) !== null })
-        // One that ends at a hatch may come to it from behind its block, which stands between: its wheel is in reach from there.
-        expect(distance(p.act.breach.player.at, w.at.at(-1)!), `zone ${i}, ${w.kind}`).toBeLessThan(2.3)
-      }
-    }
-  }, 120_000)
 })

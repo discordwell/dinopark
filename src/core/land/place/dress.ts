@@ -141,7 +141,7 @@ export function grown(site: Site, land: LandLevel, cuts: Cuts, solids: ColliderS
     if (spineOf(s).every((q) => sampleAt(g, q.x, q.z).out > 0.2 && !site.kept.some((b) => inside(b, q, p.radius)))) out.push(s)
   })
   site.trees.forEach((at, i) => {
-    if (outOfCuts(cuts, at) < 0.9 || inACable(at)) return
+    if (outOfCuts(cuts, at) < 0.9 || inACable(at) || site.kept.some((b) => inside(b, at, 0.4))) return
     out.push({ id: `tree:day:${i}`, kind: 'tree', at, radius: 0.34, top: 9, yaw: hash(i, 3) * 6.28 })
   })
   // ---- in the pens

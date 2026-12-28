@@ -23,17 +23,7 @@ export function streamsOf(site: Site): LandWay[] {
   const { m } = site
   const water = new Set<number>()
   site.use.forEach((u, c) => { if (u === 'water') water.add(c) })
-  // A walk or a strip of ground laid over the river: it runs on under it.
-  const over: number[] = []
-  site.use.forEach((u, c) => {
-    if (u === 'water' || u === 'pen' || u === 'building' || u === 'kept') return
-    const wet = (dx: number, dz: number): boolean => {
-      const n = cellAt(cellX(c as SiteCell) + dx, cellY(c as SiteCell) + dz)
-      return n !== null && water.has(n)
-    }
-    if ((wet(1, 0) && wet(-1, 0)) || (wet(0, 1) && wet(0, -1))) over.push(c)
-  })
-  for (const c of over) water.add(c)
+  for (const c of site.wet) water.add(c)
   const net = new Net(water, () => true)
   net.thin((a, b) => hash(a, b))
   const at = (c: number): Vec2 => ({ x: (cellX(c as SiteCell) + 0.5) * m + (hash(c, 11) - 0.5) * 8, z: (cellY(c as SiteCell) + 0.5) * m + (hash(c, 12) - 0.5) * 8 })

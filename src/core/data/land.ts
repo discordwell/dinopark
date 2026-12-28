@@ -18,7 +18,7 @@ export const LAND = {
   /** R386, on the night across the island: what stands in it stands along its wall, so far off that, and all of it is boxes so deep to each side of their middle (bales are too deep for a lane); none so near a mouth that opens in it; and one post at its walls' foot every so many metres, by turns, so far in from the wall. */
   laneSide: { gap: 0.1, deep: 0.58, mouth: 2.9, posts: 5, post: 0.14 },
   /** The ways up out of a yard: half their width and how long, the first that fits. `along` a keepers' road longer than `from`: steps from `first` metres of its gate, then each `every`, none within `yard` metres of the yard and its own; looked for every `step`. */
-  flight: { ramp: { half: 2.6, metres: [12, 9.5, 7.5] }, steps: { half: 1.15, /** A court's own, where no others go. */ narrow: 0.6, metres: [5.4, 4.4, 3.6] }, along: { from: 30, first: 9, every: 28, yard: 15, step: 2 } },
+  flight: { ramp: { half: 2.6, metres: [12, 9.5, 7.5] }, steps: { half: 1.15, /** A court's own, where no others go. */ narrow: 0.6, metres: [5.4, 4.4, 3.6] }, along: { from: 30, first: 9, every: 24, yard: 15, step: 2, /** None within so many metres of a bend, where one came off its side. */ straight: 4 } },
   /**
    * 2026-12-23: how a way up is known from below in the dark: a rail round it on the guests' ground so high, that stands over the wall wherever
    * you are in the cut, and one down it; and a battery lamp on a post at the corner of its mouth, at your right hand as you go up, `off` metres off its side and
