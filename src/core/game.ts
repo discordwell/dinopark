@@ -12,6 +12,7 @@ import { advanceDemoDay } from './acts/demoDay.ts'
 import { advanceIpo } from './acts/ipo.ts'
 import { advanceOperations, legalOperationsInputs } from './acts/operations.ts'
 import { advanceSeed, legalSeedInputs, startSeedAct } from './acts/seed.ts'
+import { visitTick } from './visit/step.ts'
 
 export const newGame = (seed: Seed): GameState => startSeedAct(seed)
 
@@ -30,7 +31,7 @@ export function advanceGame(state: GameState, input: GameInput): Advance {
     case 'ipo':
       return advanceIpo(state as Extract<GameState, { act: 'ipo' }>, input.input)
     case 'breach':
-      return advanceBreach(state as Extract<GameState, { act: 'breach' }>, input.input)
+      return ((night) => (night.visit === undefined ? advanceBreach(night, input.input) : visitTick(night, input.input, advanceBreach)))(state as Extract<GameState, { act: 'breach' }>)
   }
 }
 

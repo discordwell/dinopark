@@ -78,6 +78,9 @@ function createPage(overlay: HTMLElement): BarPage {
   const signs = new Map(SIGNS.map((s) => { const b = key('b-sign', `sign:${s}`, SIGN_NAME[s]); b.dataset.sign = s; b.innerHTML = `<i>${signArt[s]}</i>`; return [s, b] }))
   /** The sign to walk: made with the first day on which he may, and never spoken of before (R444). */
   let walks: HTMLButtonElement | null = null
+  const hours = el('b-pages b-hours')
+  hours.hidden = true
+  root.append(hours)
   const news = el('b-news')
   news.setAttribute('role', 'status')
   bar.append(news, el('gap'))
@@ -244,6 +247,7 @@ function createPage(overlay: HTMLElement): BarPage {
     switch (kind) {
       case 'sign': { const s = of as Sign, shut = sign === s; openBook(null); if (!shut) host.clears(); openSign(shut ? null : s); play(shut ? 'shuts' : 'opens'); break }
       case 'walk': openBook(null); openSign(null); on.walk?.(); break
+      case 'hours': on.hours?.(of); play('press'); break
       case 'page': openSign(sign, of); play('press'); break
       case 'more': { const list = listNow(); list?.scrollBy({ left: Number(of) * Math.max(120, list.clientWidth - 140), behavior: 'smooth' }); play('press'); break }
       case 'tile': {
@@ -326,6 +330,10 @@ function createPage(overlay: HTMLElement): BarPage {
   const drawBar = (r: Reads, v: HudView): void => {
     if (v.walk && !walks) { walks = key('b-sign', 'walk', v.walk.sign); walks.dataset.sign = 'walk'; walks.innerHTML = `<i>${art.walk}</i>`; bar.insertBefore(walks, news) }
     if (walks) { walks.hidden = !v.walk; walks.classList.toggle('on', !!v.walk?.where); walks.setAttribute('aria-pressed', String(!!v.walk?.where)) }
+    // Over its sign, while he looks for the place: when he goes.
+    const when = v.walk?.where ? v.walk.hours ?? [] : []
+    hours.hidden = when.length === 0
+    if (walks && when.length) { hours.style.left = `${walks.offsetLeft}px`; rewrite(hours, when.map((h) => `<button type="button" data-b="hours:${h.id}" class="${h.on ? 'on' : ''}" aria-pressed="${h.on}">${esc(h.name)}</button>`).join('')) }
     const unread = box.unread()
     set(post, `${ic(art.letter)}${unread ? `<em>${unread}</em>` : ''}`)
     set(purse, `<span class="${r.low ? 'low' : ''}">${r.money}</span>${way(r.moneyWay)}`)

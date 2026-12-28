@@ -8,7 +8,7 @@ import type { DinoHooks } from '../../contract/hooks.ts'
 import type { Advance, EndingCard, GameEvent, GameInput, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { FirstPersonView, SceneryView, ScreenUi, ScreenView, SoundCue, Vec3 } from '../../contract/view.ts'
-import { PLAYER } from '../../core/data/breach.ts'
+import { PLAYER, WAKE } from '../../core/data/breach.ts'
 import { SEAT_NIGHT } from '../../core/data/seat.ts'
 import { looksFrom } from '../../core/view/seatView.ts'
 import { SAVE_EVENTS, worthKeeping } from '../../core/save.ts'
@@ -17,6 +17,7 @@ import { faced } from '../../core/breach/nightFace.ts'
 import { postsOf } from '../../core/breach/posts.ts'
 import { breachScenery } from '../../core/view/firstPersonView.ts'
 import { screenOf, viewOf } from '../../core/view/screen.ts'
+import { visitScenery } from '../../core/visit/notHere.ts'
 import { helpLine } from '../../core/view/help.ts'
 import { soundsFor } from '../../core/view/sounds.ts'
 import type { Stage } from '../../gfx/stage.ts'
@@ -78,6 +79,9 @@ export interface LegsHook {
   next(act: BreachAct): BreachAct | null
 }
 
+/** A visit by night is over: he left it, or one of his own had him. */
+export type VisitOver = 'left' | 'caught'
+
 /** A mounted screen behind one type: it draws the view it was mounted for, or a placeholder panel. */
 interface Mounted {
   readonly key: string
@@ -134,7 +138,8 @@ function sceneryOf(game: GameState): SceneryView {
   if (game.act !== 'breach') throw new Error(`no first-person scenery for the ${game.act} act`)
   // The posts the hunters keep off are read from the scenery once a night: here, not in the tick that first asks (posts.ts).
   postsOf(game)
-  return { ...breachScenery(game.level, game.park, game.risk), ...(faced(game.breach) ? { horror: true as const } : {}), ...(game.journey === undefined ? {} : { isle: { ...isleSheetOf(game.journey), ...(game.level.isleAsLeft === undefined ? {} : { asLeft: game.level.isleAsLeft }) } }) }
+  const stands = breachScenery(game.level, game.park, game.risk)
+  return { ...(game.visit === undefined ? stands : visitScenery(game.visit, stands)),...(faced(game.breach) ? { horror: true as const } : {}), ...(game.journey === undefined ? {} : { isle: { ...isleSheetOf(game.journey), ...(game.level.isleAsLeft === undefined ? {} : { asLeft: game.level.isleAsLeft }) } }) }
 }
 
 const ACT_TITLES: Readonly<Record<GameState['act'], string>> = {
@@ -281,7 +286,7 @@ const SHEET_WAITS = 2500
  * `saving` saves the run after each discrete input, at SAVE_EVENTS, every SAVES_EVERY seconds and when the page is hidden or
  * left. A night that cannot be saved asks before it is left.
  */
-export function createApp(stage: Stage, options: { readonly headless: boolean; readonly start: GameState; readonly saving?: Saving; readonly ui?: Partial<ScreenUi>; readonly cutByClick?: boolean; /** Something else is drawn over the page, and goes on while the night's screen is built behind it, and until this. */ readonly behind?: boolean | Promise<void>; readonly morning?: MorningHook; readonly legs?: LegsHook }): App {
+export function createApp(stage: Stage, options: { readonly headless: boolean; readonly start: GameState; readonly saving?: Saving; readonly ui?: Partial<ScreenUi>; readonly cutByClick?: boolean; /** Something else is drawn over the page, and goes on while the night's screen is built behind it, and until this. */ readonly behind?: boolean | Promise<void>; readonly morning?: MorningHook; readonly legs?: LegsHook; /** He is only visiting (R444, core/visit): told once, how it ended. */ readonly visit?: (how: VisitOver) => void }): App {
   /** The page cut to the night from the player's own click (the zoo's last stake), which holds the mouse: the night does not wait for another. */
   let cutByClick = options.cutByClick ?? false
   // The zoo is built on its own screen (running/runGame.ts); this app plays the night it is handed.
@@ -298,6 +303,8 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   let toMorning = false
   /** The night has been taken off the page: nothing ticks, draws or saves. */
   let stopped = false
+  /** What it listens to goes with it: a night that is over is held by nothing, and he may visit many (R444). */
+  const gone = new AbortController(), { signal } = gone
   /** A discrete input was accepted since the last draw, which saves it. */
   let unsaved = false
   /** A click the game refused since the last draw: heard as a soft refusal. */
@@ -311,16 +318,20 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   if (saving) {
     // Phones close a tab without beforeunload; pagehide and hidden come first.
     const saveNow = () => void (stopped || saving.save(session.game))
-    window.addEventListener('pagehide', saveNow)
+    window.addEventListener('pagehide', saveNow, { signal })
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') saveNow()
-    })
+    }, { signal })
   }
   const onLeave = (e: BeforeUnloadEvent): void => {
     saving?.save(session.game)
     if (!saving?.works && worthKeeping(session.game)) e.preventDefault()
   }
-  if (!options.headless) window.addEventListener('beforeunload', onLeave)
+  if (!options.headless && !options.visit) window.addEventListener('beforeunload', onLeave, { signal })
+  /** Seconds of the clock at which he was caught; and his visit has been told to be over. */
+  let caughtAt: number | null = null, visitOver = false
+  const visitEnds = (how: VisitOver): void => { if (options.visit && !visitOver && !stopped) { visitOver = true; options.visit(how) } }
+  if (options.visit) window.addEventListener('keydown', (e) => { if (e.code === 'Escape') visitEnds('left') }, { signal })
   const overlay = document.createElement('div')
   overlay.className = 'overlay'
   document.body.append(overlay)
@@ -333,8 +344,8 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   const corner = sound ? mountCorner(sound, true) : null
   const openingSounds = createOpeningSounds()
   const firstPerson = () => !stopped && screenOf(session.game, session.ui) === 'firstPerson'
-  bindInput(canvas, session.input, firstPerson)
-  const touch = options.headless ? null : bindTouch(canvas, session.input)
+  bindInput(canvas, session.input, firstPerson, signal)
+  const touch = options.headless ? null : bindTouch(canvas, session.input, signal)
 
   // The mouse looks only while the view holds it. A sign says to click until it does; after Esc (or
   // leaving the window) gives the mouse back, the first-person half also waits for that click, as
@@ -357,7 +368,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     keys.replaceChildren(...pauseKeys().childNodes)
   })
   keysAre('night')
-  if (!options.headless) hasNowBeen('night')
+  if (!options.headless && !options.visit) hasNowBeen('night')
   document.body.append(sign)
   // R339: the dark between two legs of the night.
   const veil = document.createElement('div')
@@ -370,9 +381,12 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   let looked = false
   if (!options.headless) {
     document.addEventListener('pointerlockchange', () => {
+      // Escape is the browser's while the view holds the mouse: of a visit it is the way back to building, and no pause.
+      if (options.visit && looked && document.pointerLockElement !== canvas && document.hasFocus()) return visitEnds('left')
       away = document.pointerLockElement !== canvas && firstPerson()
       if (document.pointerLockElement === canvas) looked = true
-    })
+    }, { signal })
+    if (options.visit && document.pointerLockElement === canvas) looked = true
     // Anywhere, so a click on the strongpoint's Contain or Escape button counts too; a finger too.
     // Not the settings: whoever is at them keeps the pause.
     window.addEventListener('pointerdown', (e) => {
@@ -380,7 +394,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
         away = false
         looked ||= firstPerson()
       }
-    })
+    }, { signal })
   }
   /** The player before the last tick, for drawing the eye between ticks. */
   let previous: PlayerState | null = null
@@ -412,7 +426,8 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
       overlay.replaceChildren()
       const scenery = sceneryOf(game), steps = mounting(host, scenery)
       // His map is printed beside the page from here on (paper/sheets.ts), with the whole of the card for as long as nobody plays.
-      const printing = import('../paper/sheets.ts').then(({ pressAlone, sheetsOf }) => { pressAlone(true); return Promise.all(sheetsOf(stage.renderer, scenery.paper, scenery.isle).map((s) => s.done)) }).catch(() => null)
+      // Who only visits has no map.
+      const printing = options.visit ? Promise.resolve(null) : import('../paper/sheets.ts').then(({ pressAlone, sheetsOf }) => { pressAlone(true); return Promise.all(sheetsOf(stage.renderer, scenery.paper, scenery.isle).map((s) => s.done)) }).catch(() => null)
       let step = steps.next()
       for (; step.done !== true; step = steps.next()) await frame()
       const screen = typed('firstPerson', step.value), view = viewOf(game, ui, [])
@@ -455,6 +470,9 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     }
     const ui = session.ui
     const events = session.takeEvents()
+    // Caught, he sees what had him, and it goes dark: and that is all.
+    if (options.visit && caughtAt === null && events.some((e) => e.kind === 'reloaded')) caughtAt = time
+    if (caughtAt !== null && time - caughtAt > WAKE.holdSeconds + WAKE.darkSeconds * 0.8) visitEnds('caught')
     if (saving && (unsaved || time - savedAt >= SAVES_EVERY || events.some((e) => SAVE_EVENTS.has(e.kind)))) {
       saving.save(game)
       savedAt = time
@@ -544,7 +562,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
         draw(alpha, frameSeconds)
       },
     },
-    { headless: options.headless },
+    { headless: options.headless, over: () => stopped },
   )
 
   const hooks: DinoHooks = {
@@ -566,7 +584,6 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   const dispose = (): void => {
     if (stopped) return
     stopped = true
-    window.removeEventListener('beforeunload', onLeave)
     mounted?.dispose()
     mounted = null
     overlay.remove()
@@ -581,6 +598,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     sound?.dispose()
     void import('../paper/sheets.ts').then(({ pressGone }) => pressGone())
     session.input.releaseAll()
+    gone.abort()
     if (document.pointerLockElement === canvas) document.exitPointerLock()
   }
   return { hooks, settled: held ? settle() : Promise.resolve(), replace, dispose }

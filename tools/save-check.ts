@@ -402,7 +402,7 @@ await driveBuild(3000, async (page, url) => {
       const of = (n: Element): string => (n.tagName === 'SCRIPT' || n.tagName === 'STYLE' ? '' : [...n.attributes].filter((a) => /^(title|alt|placeholder|aria-|data-(says|tip|hint))/.test(a.name)).map((a) => a.value).join(' | ') + [...n.childNodes].map((c) => (c instanceof Element ? of(c) : c.nodeType === 3 ? c.textContent : '')).join(' '))
       return of(document.documentElement)
     })
-    const HINTS = /front seat|cabin yourself|down here since|gets you up|takes a picture|from its hatch|shuts the lid|hatch is by|back to building|where you want to stand|gets on\.|gets off\./i
+    const HINTS = /front seat|cabin yourself|down here since|gets you up|takes a picture|from its hatch|shuts the lid|hatch is by|back to building|where you want to stand|gets on\.|gets off\.|in park hours|hunters out|gondola comes|the train goes|and it goes\.|it caught you/i
     const sign = (): Promise<string | null> => page.evaluate(() => document.querySelector('.b-sign[data-sign="walk"]:not([hidden])')?.getAttribute('aria-label') ?? null)
     const press = (sel: string): Promise<boolean> => page.evaluate((s) => { const b = document.querySelector<HTMLElement>(s); b?.click(); return b !== null }, sel)
     /** All of it that one can open: the title's settings, the shelves, the card of each ride, the page Escape stops at. */
@@ -550,6 +550,40 @@ await driveBuild(3000, async (page, url) => {
     const up = await view()
     check(!(await seat()).on && Math.hypot(up.x - where!.x - spec.x, up.z - where!.z - spec.z) < 1, 'Escape takes him up over the place he stood at')
     check((await pace()) === fast, 'with his clock as he had it')
+
+    // And there by night: chosen over the sign, the night of that area takes over where he stands, and Escape gives him back with the island as it was.
+    await press('.b-sign[data-sign="walk"]')
+    await isleOn(0.2)
+    check((await words()).includes(SEAT_WORDS.hours.calm), `beside the sign he chooses: ${Object.values(SEAT_WORDS.hours).join(', ')}`)
+    await press('[data-b="hours:calm"]')
+    await isleOn(0.2)
+    await page.evaluate(({ x, z }) => { const g = (window as Win).__areas!; g.look({ x: x + 30, z: z - 30, half: 110 }); g.step(0.05) }, spot)
+    await page.mouse.move(on.x, on.y)
+    await page.mouse.click(on.x, on.y)
+    const has = (): Promise<{ night: { x: number; z: number } | null; tick: number; cash: number; tickets: boolean; said: string }> => page.evaluate(() => {
+      const g = (window as Win).__areas!
+      return { night: g.seat.night(), tick: g.run().tick, cash: g.isle().cashM, tickets: [...document.querySelectorAll<HTMLElement>('.lock')].some((e) => !e.hidden), said: [...document.querySelectorAll('.seat-says .on')].map((e) => e.textContent).join(' ') }
+    })
+    await page.waitForFunction(() => (window as Win).__areas!.seat.night() !== null, undefined, { timeout: 300_000, polling: 200 })
+    const first = await has()
+    check(Math.hypot(first.night!.x + spec.x - spot.x, first.night!.z + spec.z - spot.z) < 14, 'the night takes over where he came down')
+    check(first.said.includes(SEAT_WORDS.back) && !first.tickets, `it says: ${SEAT_WORDS.back}, and nothing is in its way`)
+    await page.keyboard.down('KeyW')
+    await page.waitForFunction((at) => { const n = (window as Win).__areas!.seat.night(); return n !== null && Math.hypot(n.x - at.x, n.z - at.z) > 1 }, first.night!, { timeout: 60_000, polling: 200 }).catch(() => {})
+    await page.keyboard.up('KeyW')
+    const walkedTo = await has()
+    check(Math.hypot(walkedTo.night!.x - first.night!.x, walkedTo.night!.z - first.night!.z) > 1, 'he walks there')
+    check(walkedTo.tick === first.tick && walkedTo.cash === first.cash, 'and the island stands meanwhile')
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => { const g = (window as Win).__areas!; g.step(1 / 30); return !g.seat.on() }, undefined, { timeout: 60_000, polling: 50 })
+    const above = await view()
+    check(Math.hypot(above.x - walkedTo.night!.x - spec.x, above.z - walkedTo.night!.z - spec.z) < 1, 'Escape takes him up over the place he stood at in the night')
+    check((await pace()) === fast, 'with his clock as he had it')
+    await press('.b-sign[data-sign="walk"]')
+    await isleOn(0.2)
+    await press('[data-b="hours:park"]')
+    await page.keyboard.press('Escape')
+    await isleOn(0.2)
 
     // And up the stairs of a station of his, by E into what comes in there, and by E out of it again.
     const stop = stairsIn([], at.site).find((q) => q.of)
