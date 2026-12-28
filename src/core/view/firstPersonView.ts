@@ -50,6 +50,7 @@ import { GATE_LEAVE, GATE_WARNS, TOWN_GATE } from '../data/mapNight.ts'
 import { bigByNet, bigHasGone } from '../breach/animals/bigWay.ts'
 import { fromGateFrame, leavingFor, townLampsLit, underGate } from '../breach/gateLeave.ts'
 import { moonNow } from '../breach/moon.ts'
+import { throughScope } from './scopeView.ts'
 import { townBreath } from '../breach/townRoad.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { ownWay } from '../breach/wayPlaces.ts'
@@ -1854,7 +1855,7 @@ export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstP
 /** The view, and no work beside it for views to come. */
 export function frameOf(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
   // lane/no-screen (R237): with your own hands, nothing over the picture; every other night's frame is as it was.
-  return asBorn(act, withoutScreen(act, openingFrame(act, landFrame(act.level, act.breach, parkFrame(act, events), act.park.corners)), events))
+  return throughScope(act, asBorn(act, withoutScreen(act, openingFrame(act, landFrame(act.level, act.breach, parkFrame(act, events), act.park.corners)), events)))
 }
 
 /**

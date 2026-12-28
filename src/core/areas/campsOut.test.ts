@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CampKind } from '../../contract/journey.ts'
 import { CAMPS, CAMP_TURNS } from '../data/camps.ts'
-import { SITS } from '../data/landmarks.ts'
+import { sitsAt } from '../data/landmarks.ts'
 import { startJourney } from '../journey/areas.ts'
 import { campsOf } from '../journey/camps.ts'
 import { wokenAfter } from '../testing/wokenAfter.ts'
@@ -29,7 +29,7 @@ describe('before the night', () => {
   it('is always where the night begun that evening would have it', () => {
     for (const day of DAYS) for (const c of campsThis(on(day))) {
       expect(campsOf(night)).toContainEqual({ kind: c.kind, by: c.by })
-      expect([c.at.x, c.at.z]).toEqual(SITS[c.by])
+      expect([c.at.x, c.at.z]).toEqual(sitsAt(c.by))
     }
   })
   it('has the painter further on from week to week, and never quite done', () => {

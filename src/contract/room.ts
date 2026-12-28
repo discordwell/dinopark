@@ -10,7 +10,7 @@ import type { NightThen } from './breach.ts'
 import type { ActorId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { PackSpecies } from './park.ts'
 import type { Joke } from './houses.ts'
-import type { HeartId } from '../core/data/areas.ts'
+import type { Kind } from '../core/data/areas.ts'
 import type { HallWork } from '../core/data/halls.ts'
 import type { LidSight } from '../core/data/lids.ts'
 import type { SirenOwn, SirenPlace } from '../core/data/sirens.ts'
@@ -75,10 +75,10 @@ export interface RoomLevel {
   /** One a pen of the zone, in pen id order. */
   readonly hatches: readonly RoomHatch[]
   /**
-   * R354, on the journey: the area whose keepers' hall it is, which is all that says what the hall is (src/core/data/halls.ts); the landing's is the room as every park has it.
+   * R354, on the journey: the kind of area whose keepers' hall it is, which is all that says what the hall is (src/core/data/halls.ts); the landing's is the room as every park has it.
    * Absent: a night of one park, whose rooms are as they were.
    */
-  readonly hall?: HeartId
+  readonly hall?: Kind
   /** R371, on the journey: what its siren does to him by its place in his night (src/core/data/sirens.ts). Absent: the first, or a night of one park. */
   readonly siren?: SirenPlace
 }

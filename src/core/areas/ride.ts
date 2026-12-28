@@ -3,7 +3,7 @@
  * its worth: each different sight within RIDE.sightCells counts once, a short loop is a short ride, and each place a
  * path or a lane crosses it takes some of its riders. Animals the grooms can reach carry them, so many a day each.
  */
-import { HEART, RIDE, type HeartId } from '../data/areas.ts'
+import { RIDE, heartOf, type Hearted } from '../data/areas.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { along, type Genes } from '../data/genes.ts'
 import { KIND, N, cellOf, cheb, isLane, isPath, isSolid, penEnds, sideOf, xOf, yOf } from '../frontback/park.ts'
@@ -12,8 +12,8 @@ import { beside } from './range.ts'
 import type { Area } from './state.ts'
 
 export interface RideGates { readonly out: number; readonly home: number }
-export function rideGates(heart: HeartId): RideGates | null {
-  const r = HEART[heart].ride
+export function rideGates(area: Hearted): RideGates | null {
+  const r = heartOf(area).ride
   return r ? { out: cellOf(r.out[0], r.out[1]), home: cellOf(r.in[0], r.in[1]) } : null
 }
 
@@ -22,7 +22,7 @@ const shut = (area: Area, c: number): boolean => area.site.terrain[c] === 'ridge
 
 /** The square a pointer means while a loop is drawn: near the arch home, the arch, so that a loop is closed by going up to it. */
 export function rideAim(area: Area, line: readonly number[], at: number): number {
-  const g = rideGates(area.id)
+  const g = rideGates(area)
   if (!g || line.length < 8) return at
   return Math.max(Math.abs(xOf(at) - xOf(g.home)), Math.abs(yOf(at) - yOf(g.home))) <= 2 ? g.home : at
 }
@@ -33,7 +33,7 @@ export function rideAim(area: Area, line: readonly number[], at: number): number
  */
 export function rideOn(area: Area, line: readonly number[], to: number): number[] | null {
   const from = line[line.length - 1]
-  const gates = rideGates(area.id)
+  const gates = rideGates(area)
   if (from === undefined || !gates || to < 0 || shut(area, to) || line.includes(to)) return null
   const own = new Set(line)
   const cost = new Float64Array(N).fill(Infinity)
@@ -61,7 +61,7 @@ export function rideOn(area: Area, line: readonly number[], to: number): number[
 
 /** A line is a loop: it begins at the gate out, ends at the gate home, runs from cell to cell and never over itself. */
 export function isLoop(area: Area, line: readonly number[]): boolean {
-  const g = rideGates(area.id)
+  const g = rideGates(area)
   if (!g || line.length < 2 || line[0] !== g.out || line[line.length - 1] !== g.home) return false
   if (new Set(line).size !== line.length) return false
   return line.every((c, i) => !shut(area, c) && (i === 0 || beside(line[i - 1]!).includes(c)))
@@ -121,7 +121,7 @@ export const carriesOf = (g: Genes | undefined): number => (along(g, 'temper') =
 
 /** The animals the grooms reach along the lanes, and the riders they carry a day. */
 export function saddlesOf(area: Area): { readonly pens: readonly number[]; readonly riders: number } {
-  if (!HEART[area.id].ride) return { pens: [], riders: 0 }
+  if (!heartOf(area).ride) return { pens: [], riders: 0 }
   const steps = keeperSteps(area.site)
   let riders = 0
   const pens: number[] = []
