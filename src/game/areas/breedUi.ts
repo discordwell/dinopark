@@ -246,11 +246,11 @@ export const tinned = (g: Genes, side: 0 | 1, tin: string): Genes => {
   const was = copiesOf(g, 'coat'), to = (tin || null) as Copy | null, pair: Pair = side ? [was[0], to] : [to, g.coat ? was[1] : to]
   return pair[0] === null && pair[1] === null ? withCopies(g, 'coat', [null, null]) : ({ ...g, coat: pair } as Genes)
 }
+/** What the "?" of a page opens of the handbook. */
+const ARTICLE: Readonly<Partial<Record<Tab, ArticleId>>> = { want: 'traits', orders: 'lab-dealer-and-orders', lab: 'lab-dealer-and-orders' }
 /** The pages of the book, a tab each from the time there is something on it. The page stands still whatever is clicked. */
 export type Tab = 'want' | 'orders' | 'lab' | 'family' | 'wall'
 export const TAB: Readonly<Record<Tab, string>> = { want: 'The animal I want', orders: 'Orders', lab: 'Laboratory', family: 'The family', wall: 'On the wall' }
-/** What the "?" of a page opens of the handbook. */
-const ARTICLE: Readonly<Partial<Record<Tab, ArticleId>>> = { want: 'traits', orders: 'lab-dealer-and-orders', lab: 'lab-dealer-and-orders' }
 export const bookHtml = (tab: Tab, tabs: readonly { readonly tab: Tab; readonly n: number }[], body: string): string =>
   `<div class="tabs">${tabs.map((t) => `<button data-b="page" data-v="${t.tab}" class="${t.tab === tab ? 'on' : ''}">${TAB[t.tab]}${t.n ? `<em>${t.n}</em>` : ''}</button>`).join('')}${ARTICLE[tab] ? askMark(ARTICLE[tab]) : ''}<button class="x" data-b="shut" aria-label="Close">&#10005;</button></div><div class="bd">${body}</div>`
 
