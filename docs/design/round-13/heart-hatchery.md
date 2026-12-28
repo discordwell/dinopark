@@ -49,7 +49,7 @@ different things: a hunter's young fetches a quarter more than its kind's price 
 plant-eater breeds beside others of its sort and fills the yard with guests. Three hunting pairs of different kinds want three
 rooms of their own.
 
-**Three good keepers** (measured on the joined island, `tools/areas/hatchery.ts 1-10 18 140`: the same land and purse, 18 days, ten seeds;
+**Three good keepers** (measured on the whole areas of before 270, by a tool that went with them: the same land and purse, 18 days, ten seeds;
 medians, the least and the most in brackets):
 
 | Keeper | Pairs laying | Guests a day | Young sold, $M | Spent, $M | Worth a day, $M |
