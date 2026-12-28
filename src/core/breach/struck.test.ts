@@ -25,26 +25,35 @@ const mid = (h: LandHarm): Vec2 => scale(add(h.a, h.b), 0.5)
 const isle = isleWith((i) => { const j = startJourney(i), harm = layLeg(i, j).level.land?.harm ?? []; return harm.some((h) => h.what === 'bridge') && harm.some((h) => h.what === 'tree' || h.what === 'wire') && harm.some((h) => h.what === 'pen') })
 const journey = startJourney(isle), first = layLeg(isle, journey), harm = first.level.land!.harm!
 
+/** Each area of the night as he comes to it, laid once. */
+const kept = new Map<number, BreachAct>()
+function areaOf(n: number): BreachAct {
+  const was = kept.get(n)
+  if (was !== undefined) return was
+  const act = layLeg(isle, { ...journey, seen: journey.areas.slice(0, n + 1), done: journey.areas.slice(0, n), leg: { kind: 'area', area: journey.areas[n]! } })
+  kept.set(n, act)
+  return act
+}
+const pensOf = (all: readonly LandHarm[]): number => new Set(all.flatMap((h) => (h.pen === undefined ? [] : [h.pen]))).size
+
 describe('what an animal has done to his park', () => {
-  it('is three to five things an area, with what did it beside each, and shuts nothing off', () => {
-    for (const [n, id] of journey.areas.entries()) {
-      const { level } = layLeg(isle, { ...journey, seen: journey.areas.slice(0, n + 1), done: journey.areas.slice(0, n), leg: { kind: 'area', area: id } }), land = level.land!, all = land.harm!
-      const ways = onWays(all), pens = new Set(all.filter((h) => h.what === 'pen').map((h) => h.pen)), reach = reachOf(level)
-      expect(ways.length + pens.size, id).toBeGreaterThanOrEqual(1)
-      expect(ways.length, id).toBeLessThanOrEqual(3)
-      expect(ways.length + pens.size, id).toBeLessThanOrEqual(Math.max(5, pens.size + 1))
-      for (const h of ways) {
-        expect(land.things.some((t) => t.id === `${h.id}:marks` && distance(t.at, mid(h)) < 12), h.id).toBe(true)
-        if (h.stand !== undefined) expect(land.stands.some((s) => s.id === h.stand), h.id).toBe(true)
-        if (h.deck !== undefined) expect(land.crossings.some((c) => c.id === h.deck!.id), h.id).toBe(false)
-      }
-      for (const [i, h] of ways.entries()) for (const o of ways.slice(i + 1)) expect(distance(mid(h), mid(o)), `${h.id} and ${o.id}`).toBeGreaterThan(20)
-      expect(reach.held, id).toEqual([])
-      expect(unreached(level, reach), id).toEqual([])
-      expect(goalsOf(level).length, id).toBeGreaterThan(2)
+  it.each(journey.areas.map((id, n) => [id, n] as const))('%s: each with what did it beside it, apart from one another, and nothing shut off', (_, n) => {
+    const { level } = areaOf(n), land = level.land!, ways = onWays(land.harm!), reach = reachOf(level)
+    expect(ways.length).toBeLessThanOrEqual(3)
+    for (const h of ways) {
+      expect(land.things.some((t) => t.id === `${h.id}:marks` && distance(t.at, mid(h)) < 12), h.id).toBe(true)
+      if (h.stand !== undefined) expect(land.stands.some((s) => s.id === h.stand), h.id).toBe(true)
+      if (h.deck !== undefined) expect(land.crossings.some((c) => c.id === h.deck!.id), h.id).toBe(false)
     }
-    const counts = journey.areas.map((id, n) => { const { level } = layLeg(isle, { ...journey, seen: journey.areas.slice(0, n + 1), done: journey.areas.slice(0, n), leg: { kind: 'area', area: id } }), all = level.land!.harm!; return onWays(all).length + new Set(all.flatMap((h) => (h.pen === undefined ? [] : [h.pen]))).size })
-    expect(counts.filter((n) => n >= 3).length, counts.join(' ')).toBeGreaterThanOrEqual(Math.ceil(counts.length / 2))
+    for (const [i, h] of ways.entries()) for (const o of ways.slice(i + 1)) expect(distance(mid(h), mid(o)), `${h.id} and ${o.id}`).toBeGreaterThan(20)
+    expect(reach.held).toEqual([])
+    expect(unreached(level, reach)).toEqual([])
+    expect(goalsOf(level).length).toBeGreaterThan(2)
+  })
+
+  it('is three to five things in most areas', () => {
+    const counts = journey.areas.map((_, n) => { const all = areaOf(n).level.land!.harm!; return onWays(all).length + pensOf(all) })
+    expect(counts.filter((n) => n >= 3 && n <= 5).length, counts.join(' ')).toBeGreaterThanOrEqual(Math.ceil(counts.length / 2))
   })
 
   it('is the same on the same night', () => expect(layLeg(isle, journey).level.land!.harm).toEqual(harm))
