@@ -123,8 +123,8 @@ export const RUN_KEEPERS = {
 
 /** What the clock does about a small break. When one comes is the animals' unrest (data/breaks.ts); how it goes is the control screen's (data/control.ts). */
 export const RUN_ESCAPE = {
-  /** The first can come from this month of the first round with keepers on, the one its letter was opened in the first. */
-  firstMonth: 2,
+  /** The first can come from this month of the first round with keepers on, the one its letter was opened in the first. [measured: a month sooner it was at minute 4.9 where it had been 6.7, and weighed on the second ask] */
+  firstMonth: 3,
   /** Ticks the zoo goes on after an animal is out, before the chair turns: guests are seen to run. */
   beforeTicks: 16,
   /** Months the pen stays shut after its animal was led home and nobody was hurt. Any other end leaves it broken (control/result.ts). */
