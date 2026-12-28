@@ -14,13 +14,19 @@ import type { Site, SitePen } from './site.ts'
 /** How a lane comes up to the ground, metres down a metre along; and how far from a gate it is at its pen's floor. */
 const RISE = 0.22, BEFORE_GATE = 1.4
 
-/** The pens whose keepers' gate opens on a lane, by the square it opens on. */
+/** The square of a sunk lane on which a pen's keepers' gate opens, or null. Not one on which the lane has its door: it lies level there, for whoever comes out of the house (compact, 2026-12-28: a yard's door over 2.4 m of nothing). */
+export function laneBefore(site: Pick<Site, 'm' | 'lanes' | 'doorsOfLanes'>, p: SitePen): SiteCell | null {
+  if (p.hatch === null) return null
+  const o = p.hatch.gate.outside, c = cellAt(Math.floor(o.x / site.m), Math.floor(o.z / site.m))
+  return c !== null && site.lanes.has(c) && !site.doorsOfLanes.includes(c) ? c : null
+}
+
+/** The sunk pens whose keepers' gate opens on a lane, by the square it opens on. */
 export function onLanes(site: Site): ReadonlyMap<number, readonly SitePen[]> {
   const out = new Map<number, SitePen[]>()
   for (const p of site.pens) {
-    if (!p.sunk || p.hatch === null) continue
-    const o = p.hatch.gate.outside, c = cellAt(Math.floor(o.x / site.m), Math.floor(o.z / site.m))
-    if (c !== null && site.lanes.has(c)) out.set(c, [...(out.get(c) ?? []), p])
+    const c = p.sunk ? laneBefore(site, p) : null
+    if (c !== null) out.set(c, [...(out.get(c) ?? []), p])
   }
   return out
 }

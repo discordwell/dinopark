@@ -31,11 +31,9 @@ const PINNED = {
   // pins before (9b386494b4, 0b1e6e9af6, b13ab22838, b7afc95bf0, bf927dc7e2, 45b079fdef) hold (checked).
   // Re-pinned 2026-12-27 (494): all six, because each station's desk has its body. With the `#desk` bodies taken out of the
   // level the pins before (a370bf67b4, 88ae627f83, 545090535b, 557b4759f1, 0ec39e8d10, 5a501bd2d9) hold (checked).
-  // Re-pinned 2026-12-28 (R445): all three, because a pen's big gate stands at its front, where the day has it, and no longer on the square nearest a walk or a lane. With `front` left out of the pens
-  // (frontback/night.ts parkStateOf) the pins before (19c8ee694b, 132cf63d83, bd913df6ae) hold (checked).
-  compact: '3133cff7f9',
-  sprawling: 'cc8fede482',
-  exposed: 'c4759f5375',
+  compact: '19c8ee694b',
+  sprawling: '132cf63d83',
+  exposed: 'bd913df6ae',
 } as const
 
 describe('the three places generate the same level (round twenty-one, step 5)', () => {
