@@ -1,17 +1,22 @@
 /** R449: a zone's id says its kind, its number and its place, so there may be two stables and three zoos, by day and by night. */
 import { describe, expect, it } from 'vitest'
+import type { RoadLevel } from '../../contract/journey.ts'
+import { KIND } from '../frontback/park.ts'
 import { SQUARE_M, kindOf } from '../data/areas.ts'
 import { gateName } from '../data/journey.ts'
-import { colOf, rowOf } from '../data/squares.ts'
+import { colOf, rowOf, squareAt } from '../data/squares.ts'
+import { skylineOf } from '../journey/skyline.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
-import { startJourney } from '../journey/areas.ts'
+import { areasOfTheNight, startJourney } from '../journey/areas.ts'
 import { layLeg, legAfter } from '../journey/legs.ts'
 import { isleSheetOf } from '../paper/isle.ts'
-import { manyIds, manyOfAKind } from '../testing/manyOfAKind.ts'
+import { manyBought, manyIds, manyOfAKind } from '../testing/manyOfAKind.ts'
+import { areaAct, landIsle } from './acts.ts'
+import { cutArea } from './night.ts'
 import { namesOver } from '../view/roadView.ts'
 import { startIsle } from './run.ts'
 import { readIsle } from './reading.ts'
-import { areaName, areaOf, waysOn } from './state.ts'
+import { areaName, areaOf, waysOn, type Isle } from './state.ts'
 
 const isle = manyOfAKind(3, 12), ids = manyIds(isle), [stables, second, , oak] = ids
 
@@ -40,6 +45,17 @@ describe('an island with two stables and three zoos', () => {
       expect(at.level.animals.length, `${id}: animals`).toBeGreaterThan(0)
     }
     expect(gateName(second!, { [second!]: 'Far barn' })).toBe('Far barn')
+  }, 120_000)
+
+  // Two of six scripted nights stopped at this, 2026-12-27: a resort of one square has no room for the pen that a night is led by, and the road beside it, from which its houses are seen, could not be laid.
+  it('has a night past a zone with nobody in it and no room for a pen', () => {
+    const out = areaAct({ ...manyBought(landIsle(3, { cashM: 0, crates: [] })), cashM: 1000 }, { do: 'zone', use: 'resort', squares: [squareAt(6, 0)] })
+    if (!out.ok) throw new Error(JSON.stringify(out.refusal))
+    const resort = out.isle.areas.at(-1)!, full = { ...resort, site: { ...resort.site, kind: resort.site.kind.map((k) => (k === KIND.free ? KIND.building : k)) } }, small: Isle = { ...out.isle, areas: [...out.isle.areas.slice(0, -1), full] }
+    expect(cutArea(small, full.id)).toBeNull()
+    expect(areasOfTheNight(small)).not.toContain(full.id)
+    const road: RoadLevel = layLeg(isle, legAfter(isle, { ...startJourney(isle), done: ['landing'] }, 'road')).level.road!
+    expect(() => skylineOf(small, { ...road, spec: { ...road.spec, from: 'landing' }, ends: road.ends.slice(0, 1), shut: [{ area: full.id, at: { x: 0, z: 0 }, yaw: 0, arm: 0, along: 0, off: 0, from: 1 }] })).not.toThrow()
   }, 120_000)
 
   it('has them all on the printed island, where they stand', () => {
