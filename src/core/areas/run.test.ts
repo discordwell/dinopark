@@ -137,7 +137,7 @@ describe('what is asked for', () => {
     rich(r)
     does(r, { do: 'buy', area: 'stables' })
     r.isle = { ...r.isle, areas: r.isle.areas.map((a) => (a.id === 'stables' ? { ...a, site: { ...a.site, terrain: a.site.terrain.map((t, c) => (c === cellOf(16, 12) ? 'water' as const : t === 'water' ? 'open' as const : t)) } } : a)) }
-    const area = areaOf(r.isle, 'stables')!, g = rideGates({ id: 'stables' })!
+    const area = areaOf(r.isle, 'stables')!, g = rideGates(area)!
     const line = [cellOf(3, 16), cellOf(15, 15), cellOf(15, 11), g.home].reduce((l, to) => [...l, ...rideOn(area, l, to)!], [g.out])
     does(r, { do: 'ride', area: 'stables', line })
     // The loop is long enough and goes by water; only the first of the two is paid now.

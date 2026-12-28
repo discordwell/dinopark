@@ -12,7 +12,7 @@ import { cornersOf, wearsAt } from '../../core/frontback/corners.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { EntityView } from '../../contract/view.ts'
 import type { SoundCue } from '../../contract/view.ts'
-import { HEARTS, HOLD, ISLE_MONTH, OURS, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, heartOf, kindOf, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
+import { HOLD, ISLE_MONTH, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, heartOf, kindOf, type AreaId, type HeartId, type Speaker, type WishId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { goneBefore } from '../../core/areas/given.ts'
@@ -314,7 +314,13 @@ const PALETTE_SHARE = 0.15
 /** The share of the window the money, the clock and what people ask for take at its right. */
 const ASKS_SHARE = 0.15
 /** Where news of eggs and young ones is told from: over the yard of the hatchery, or the nursery. */
-const yardOf = (a: Pick<Area, 'nursery'> | undefined): number => (a?.nursery ? a.nursery.corner + W + 1 : cellOf(14, 9))
+const yardOf = (a: Area | undefined): number => {
+  if (a === undefined) return 0
+  if (a.nursery) return a.nursery.corner + W + 1
+  // Of a breeding zone the yard that came with it, wherever on his squares it was fitted.
+  const p = heartOf(a).pieces.find((q) => q.what === 'nursery') ?? heartOf(a).halt
+  return cellOf(p.x + 2, p.y + 1)
+}
 /** Seconds a line stands before another may take its place: a long one as long as it takes to read. */
 const READ = 4
 const NOBODY_RIDES: UiModel['riding'] = new Map()
@@ -428,14 +434,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let line: number[] = []
   /** The pteranodon the view follows (R275). */
   let watch: number | null = null
-  let line$: { who: HeartId | null; text: string; since: number; until: number; by?: WishId; as?: string } | null = fresh_ ? { who: null, text: SAY.landed, since: 0, until: 14 }
+  let line$: { who: Speaker | null; text: string; since: number; until: number; by?: WishId; as?: string } | null = fresh_ ? { who: null, text: SAY.landed, since: 0, until: 14 }
     : night ? r.isle.crew ? { who: null, text: SAY.mending, since: 0, until: 9 } : { who: null, text: SAY.morning(night.fallen), since: 0, until: 12 } : null
   // Before anybody speaks of anything one of those who came home with him says good morning (R408): who died is told of by them, and by nobody else.
   const morn = night && r.isle.crew ? goodMorning(r.isle.crew, r.isle.seed) : null
   if (morn) line$ = { who: null, as: morn.by, text: morn.text, since: 0, until: 10 }
   /** What somebody means to say: its words, or, as a function, its words for as long as it is so (R328). */
   type Line = string | (() => string | null)
-  interface Said { readonly who: HeartId | null; readonly line: Line; readonly seconds: number; readonly wish?: WishId; readonly by?: WishId; readonly as?: string }
+  interface Said { readonly who: Speaker | null; readonly line: Line; readonly seconds: number; readonly wish?: WishId; readonly by?: WishId; readonly as?: string }
   const wordsOf = (l: Line): string | null => (typeof l === 'string' ? l : l())
   const waiting: Said[] = morn ? [{ who: null, line: SAY.mending, seconds: 8 }] : []
   /** The assistant's own voice, the zoo's (running/voice.ts): a line whose reason goes is taken back, and one that changes says what is so now. */
@@ -510,7 +516,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     sound('advisor.say', 0.8)
   }
   /** `wish`: the wish it asks for, dropped if it is met while the line waits; `by`: the wish it speaks of, for who says it; `as`: somebody else of that heart's. */
-  const say = (who: HeartId | null, line: Line, seconds = 6, wish?: WishId, by = wish, as?: string): void => {
+  const say = (who: Speaker | null, line: Line, seconds = 6, wish?: WishId, by = wish, as?: string): void => {
     const s: Said = { who, line, seconds, ...(wish ? { wish } : {}), ...(by ? { by } : {}), ...(as ? { as } : {}) }, text = wordsOf(line)
     // A line stands long enough to be read before another takes its place.
     if (hushes() || (line$ && line$.text !== text && clock < Math.min(line$.until, line$.since + readFor(line$.text)))) { if (text !== null && !waiting.some((w) => wordsOf(w.line) === text)) waiting.push(s); return }
@@ -521,7 +527,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** How a tool is used is not said on once it is out of the hand. */
   const hush = (text: string): void => { if (line$?.text === text) line$ = null; const at = waiting.findIndex((w) => wordsOf(w.line) === text); if (at >= 0) waiting.splice(at, 1) }
   /** Said once: true when it was now. As a function it is said for as long as it is so. */
-  const once = (key: string, who: HeartId | null, line: Line, seconds = 7, as?: string): boolean => { if (said.has(key) || wordsOf(line) === null) return false; said.add(key); say(who, line, seconds, undefined, undefined, as); return true }
+  const once = (key: string, who: Speaker | null, line: Line, seconds = 7, as?: string): boolean => { if (said.has(key) || wordsOf(line) === null) return false; said.add(key); say(who, line, seconds, undefined, undefined, as); return true }
   /** These words while this holds. */
   const while_ = (text: string, holds: () => boolean) => (): string | null => (holds() ? text : null)
   const wishSaid = new Map<HeartId, number>()
@@ -1083,7 +1089,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!same && t) {
       lastSet.to('tool')
       tool = t
-      if (t.kind === 'loop') { const g = rideGates({ id: active }); if (!g || line[0] !== g.out) { line = g ? [g.out] : []; clicksOf.length = 0 } tab = 'loop'; once('loop', null, SAY.loop, 9) }
+      if (t.kind === 'loop') { const g = rideGates(areaOf(r.isle, active)!); if (!g || line[0] !== g.out) { line = g ? [g.out] : []; clicksOf.length = 0 } tab = 'loop'; once('loop', null, SAY.loop, 9) }
       if (t.kind === 'range') once(t.give ? 'give' : 'range', null, t.give ? SAY.give : SAY.range, 8)
       nestsLesson(t)
       violetLesson()
@@ -1925,7 +1931,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       const land = rangeLand(area, cells)
       washes.push({ cells: tool.give ? rect.filter((c) => own.includes(c)) : cells, colour: t.ok || from === null ? '#ffd23f' : '#ed4034', opacity: from === null ? 0.18 : 0.34, size: 1 })
       // The jeeps' gate is lit while no range has reached it, and a range that would miss it says so.
-      const gate = jeepGateCells({ id: active }), driven = area.ranges.some((r) => r.id !== toolId && atJeepGate(area, groundOf(area, r.id)!))
+      const gate = jeepGateCells(area), driven = area.ranges.some((r) => r.id !== toolId && atJeepGate(area, groundOf(area, r.id)!))
       if (gate.length && !driven && !cells.some((c) => gate.includes(c))) washes.push({ cells: gate, colour: '#1fb6e0', opacity: 0.8, size: 1 })
       if (from === null && !tool.give) return done({ lines: ['Drag to fence', `<span class="dim">${SAY.rangeCosts(RANGE.fenceM)}</span>`], act: null })
       const misses = gate.length > 0 && !driven && !cells.some((c) => gate.includes(c))
@@ -1935,7 +1941,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (tool.kind === 'loop') {
       // On the end of what is drawn the hand says what that is worth so far.
       const stretch = hover === null ? null : line.length > 1 && hover === line.at(-1) ? [] : rideOn(area, line, rideAim(area, line, hover))
-      const whole = [...line, ...(stretch ?? [])], g = rideGates({ id: active })!
+      const whole = [...line, ...(stretch ?? [])], g = rideGates(area)!
       const ride = readRide(area, whole)
       const home = whole[whole.length - 1] === g.home
       const act: AreaAct | null = home ? { do: 'ride', area: active, line: whole } : null
@@ -2078,7 +2084,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         else if (read.comfort < 0.8) lines.push(`<span class="bad">${Math.round((1 - read.comfort) * 100)}% keep away: safety here is ${read.rating} of 10</span>`)
         const was = readIsle(r.isle).areas.find((q) => q.area.id === active)!.ride, now = read.ride
         if (now && was && now.saddles > was.saddles) lines.push(`<span class="good">Carries ${now.saddles - was.saddles} riders</span>`)
-        else if (heartOf({ id: active }).ride && RIDE.saddles[fresh.pen.species] && fresh.keeperSteps > RIDE.reach) lines.push(`<span class="bad">${SAY.farGrooms(fresh.keeperSteps, RIDE.reach)}</span>`)
+        else if (heartOf(area).ride && RIDE.saddles[fresh.pen.species] && fresh.keeperSteps > RIDE.reach) lines.push(`<span class="bad">${SAY.farGrooms(fresh.keeperSteps, RIDE.reach)}</span>`)
       } else if ('lookout' in p.part) {
         lines.push(money2(t), ...lookoutLines(read, p.ignore >= 0 ? p.ignore : area.site.nextId), ...worth(t))
       } else if ('nursery' in p.part) {
@@ -2802,8 +2808,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // One voice at a time (R310): a letter that comes is read before anything more is said, and lines wait for one another.
     if (line$ && (clock >= line$.until || (waiting.length && clock > line$.since + readFor(line$.text)))) line$ = null
     voice.frame(seconds)
-    // A wish done while its line waited is not said.
-    while (waiting.length && waiting[0]!.wish !== undefined && waiting[0]!.wish !== wishNow(isle, waiting[0]!.who!)?.id) waiting.shift()
+    // A wish done while its line waited is not said; it is the zone itself that says a wish.
+    while (waiting.length && waiting[0]!.wish !== undefined && waiting[0]!.wish !== wishNow(isle, waiting[0]!.who as HeartId)?.id) waiting.shift()
     if (line$) lastSaid = clock
     // Seen without being taken there, by its own card or at the lamp; or gone from where it was.
     const his = own.up()
