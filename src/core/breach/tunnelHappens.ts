@@ -15,7 +15,7 @@ import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { createRng } from '../rng.ts'
 import { hasDinner, leftAt } from './dinnerAt.ts'
 import { fromDoor } from './roomDoors.ts'
-import { hatchOfPen, inTheRoom, nearestOnSegment, planOf, tunnelLegs } from './roomPlace.ts'
+import { hallKind, hatchOfPen, inTheRoom, nearestOnSegment, planOf, tunnelLegs } from './roomPlace.ts'
 
 export const tunnelMetres = (h: RoomHatch): number => tunnelLegs(h).reduce((s, [a, b]) => s + distance(a, b), 0)
 
@@ -48,7 +48,7 @@ export function inTunnel(room: ZoneRoom, p: Vec2): { readonly hatch: number; rea
 
 /** What is still to come: of what happens, this area's own first; and of the keepers' things. Those that lie in a tunnel of this area are spoken for. */
 function decks(level: BreachLevel, room: ZoneRoom, { met, stood }: MetBelow, laid: readonly TunnelThing[]): { readonly own: Happens | null; readonly happens: Happens[]; readonly stands: number[] } {
-  const rng = createRng(level.seed).fork('tunnels'), own: Happens = AREAS_OWN[room.hall!] ?? 'over', here = laid.some((t) => t.what === own)
+  const rng = createRng(level.seed).fork('tunnels'), kind = hallKind(room), own: Happens = (kind === undefined ? undefined : AREAS_OWN[kind]) ?? 'over', here = laid.some((t) => t.what === own)
   const shuffled = <T>(of: readonly T[]): T[] => { const rest = [...of], out: T[] = []; while (rest.length > 0) out.push(rest.splice(rng.int(rest.length), 1)[0]!); return out }
   const happens = shuffled(ANYWHERE).filter((w) => !met.includes(w) && !laid.some((t) => t.what === w)), { animals, keepers } = ROOM_ART.along
   const stands = shuffled(Array.from({ length: keepers }, (_, i) => animals + i)).filter((p) => !stood.includes(p) && !laid.some((t) => t.piece === p))

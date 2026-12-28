@@ -69,7 +69,7 @@ import { townAir, townFrame, townMoments, townViewOf } from './townView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
 import { stileHigh } from '../breach/stiles.ts'
 import { smallOnes } from '../breach/stirs.ts'
-import { holderOf, zoneBelow } from '../breach/roomPlace.ts'
+import { hallKind, holderOf, zoneBelow } from '../breach/roomPlace.ts'
 import { CLEAR_SOUND } from '../data/sound.ts'
 import { beforeTheGatesName } from '../breach/wayBodies.ts'
 import { noBoomAt } from '../breach/overhead.ts'
@@ -2580,7 +2580,7 @@ function coatsOf(act: BreachAct): Pick<FirstPersonView, 'coats'> {
   if (big !== undefined) coats.headline = coats['opening:large'] = big
   Object.assign(coats, dearCoats(level, b), fieldCoats(level), homeCoats(level, b))
   // R433: the young one of the player's own yard, in the hatchery's hall (hallView.ts has its key).
-  if (level.yard?.coat !== undefined) level.rooms?.forEach((r, z) => { if (r.hall === 'hatchery') coats[`zone${z}:room:young`] = level.yard!.coat! })
+  if (level.yard?.coat !== undefined) level.rooms?.forEach((r, z) => { if (hallKind(r) === 'hatchery') coats[`zone${z}:room:young`] = level.yard!.coat! })
   return Object.keys(coats).length === 0 ? {} : { coats }
 }
 

@@ -21,6 +21,7 @@ import type { FirstTime, MetBelow } from './room.ts'
 import type { LevelAnimal } from './level.ts'
 import type { LiftOf, OwnLine } from './ownPark.ts'
 import type { Dress } from '../core/data/dresses.ts'
+import type { LaterId } from '../core/data/laterHalls.ts'
 
 /** Where a road goes: an area he has still to see to, or the town, whose gate is the last. */
 export type Goal = HeartId | 'town'
@@ -177,8 +178,8 @@ export interface Laying {
   readonly area?: HeartId
   /** R354: whose hall it has: its kind's own (src/core/data/halls.ts). */
   readonly hall: Kind
-  /** R449: how many of that kind he has come to before tonight (ZoneRoom.again), and what the room under it is dressed as (ZoneRoom.wears). Absent: it is the first. */
-  readonly again?: number
+  /** R448, R449: which small room lies under it in place of that hall (ZoneRoom.plan), and what the keepers' own things in it are dressed as (ZoneRoom.wears). Absent: it is the first of its kind. */
+  readonly plan?: LaterId
   readonly wears?: Dress
   /** R371: what it does to him to see to its sensor (src/core/data/silences.ts). Absent: it is the night's first. */
   readonly silence?: Silence

@@ -100,14 +100,17 @@ describe('an island with two stables and three zoos', () => {
   it('has a hall of a kind under the first he comes to alone, and under the next a small room by its gate, dressed as none he has been in', () => {
     const begun = startJourney(isle), at = (id: HeartId, before: readonly HeartId[]) => layLeg(isle, legAfter(isle, { ...begun, seen: ['landing', ...before], done: ['landing', ...before] }, id)).level
     const [first, after] = [at(second!, []), at(second!, [stables!])].map((l) => ({ l, room: l.rooms![0]! })) as [{ l: BreachLevel; room: ZoneRoom }, { l: BreachLevel; room: ZoneRoom }]
-    expect([planOf(first.room) === undefined, planOf(after.room) === undefined]).toEqual([false, true])
+    expect(first.room.plan).toBeUndefined()
+    expect(planOf(after.room)!.half.long * planOf(after.room)!.half.wide).toBeLessThan(planOf(first.room)!.half.long * planOf(first.room)!.half.wide)
     expect(after.room.hatches.length).toBeLessThanOrEqual(3)
     expect(unreached(after.l, reachOf(after.l))).toEqual([])
     const far = (r: ZoneRoom, l: BreachLevel): number => distance(r.room.at, l.way!.town.gate.at)
     expect(far(after.room, after.l)).toBeLessThanOrEqual(far(first.room, first.l) + 1)
-    // Every keepers' room of a whole night, in the order the night has them in.
-    const worn = begun.areas.flatMap((id, i) => { const { wears } = layingOf(isle, { ...begun, seen: begun.areas.slice(0, i + 1), leg: { kind: 'area', area: id } }); return wears === undefined ? [] : [wears] })
-    expect(worn.length).toBeGreaterThan(3)
+    // Every room of a whole night, in the order the night has them in: each another, or the whole hall of a kind he has not been in.
+    const rooms = begun.areas.map((id, i) => layingOf(isle, { ...begun, seen: begun.areas.slice(0, i + 1), leg: { kind: 'area', area: id } })), names = rooms.map((r) => r.plan ?? r.hall)
+    expect(rooms.filter((r) => r.plan !== undefined).length).toBeGreaterThan(3)
+    expect(new Set(names).size, names.join()).toBe(names.length)
+    const worn = rooms.flatMap((r) => (r.wears === undefined ? [] : [r.wears]))
     for (let i = 0; i < worn.length; i++) expect(new Set(worn.slice(i, i + 5)).size, worn.join()).toBe(Math.min(5, worn.length - i))
   }, 60_000)
 

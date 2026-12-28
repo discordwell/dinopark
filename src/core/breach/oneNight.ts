@@ -74,7 +74,7 @@ const OPENS = 6
 /** The map's night with its rooms over what he built, his things in `cleared` lying down: what the rest of the night is laid on. */
 const roomsLaid = (act: BreachAct, heart: ReturnType<typeof heartOf>, cleared: ReadonlySet<number>, how?: Laying, struck: Opened['struck'] = NOTHING_OPENED.struck): BreachAct =>
   withWay({ ...act, level: { ...withOwnPieces(act.level, act.park, cleared), heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }, 'map',
-    { rooms: true, struck, ...(how === undefined ? {} : { halls: how.halls, hall: how.hall, again: how.again, wears: how.wears, late: how.late, silence: how.silence }) })
+    { rooms: true, struck, ...(how === undefined ? {} : { halls: how.halls, hall: how.hall, plan: how.plan, wears: how.wears, late: how.late, silence: how.silence }) })
 
 /** No house at the airfield where he built none: its square is open ground. */
 const withoutShelter = (level: BreachLevel): BreachLevel => ({
@@ -98,7 +98,7 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
     const his = act.park.noShelter === true && all.level.byRoad !== true ? { ...all, level: withoutShelter(all.level) } : all
     const lit = how === undefined ? his : { ...his, level: darkened(how.chair === true ? his.level : byRoad(his.level, act.park), how.late) }
     // R402: the high land's own way to its hall, hung from there to near its gate.
-    park = how !== undefined && how.again === undefined && WAY_OF[how.hall] === 'cable' ? withLift(lit.level, act.park, how.lift) : act.park
+    park = how !== undefined && how.plan === undefined && WAY_OF[how.hall] === 'cable' ? withLift(lit.level, act.park, how.lift) : act.park
     const roomed = park === act.park ? lit : { ...lit, level: withPostsOf(lit.level, park) }
     // The heart's houses, and the walk's bodies laid again round them.
     const round = heart === null ? roomed.level : withBodies(layHouses(roomed.level, heart), park, act.risk)

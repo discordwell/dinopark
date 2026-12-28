@@ -213,7 +213,7 @@ function lidOver(b: BreachState, move: RoomMove): number {
 /** How far a room's bay lies behind its wall, metres. */
 const BAY = FURNITURE.kinds.bay.behind
 /** An area's own hall has none; with that margin the lamps of the last five metres of every tunnel to it were out as well (seen on the page, 2026-12-27). */
-const backOf = (room: Pick<ZoneRoom, 'hall'>): number => (planOf(room) === undefined ? BAY : 0.4)
+const backOf = (room: ZoneRoom): number => (furnitureOf(room).some((f) => f.kind === 'bay') ? BAY : 0.4)
 
 /** How far the hand at a lid's edge has it up over its hand's width, a share of the lid's way: tried, let down, and tried again, till E takes it up. */
 function triesLid(level: BreachLevel, b: BreachState, x: { readonly zone: number; readonly hatch: number }): number {

@@ -60,8 +60,8 @@ describe('R433: a bottle off the wall', () => {
     expect(bottles).toMatchObject({ gone: [slot], held: { milk: 1 } })
     const hands = ownHandsOf(w.act, frameOf(w.act, []))!
     expect([hands.drawn, hands.reach, hands.bottle?.parts]).toEqual([0, null, 6])
-    const wall = withGaps(w.act.breach, roomPieces(level, room)).find((e) => e.asset === 'keeper.own.piece' && e.variant! % 100 === SHELF.own)!
-    expect(Math.floor(wall.variant! / 100)).toBe(2 ** slot!)
+    const wall = withGaps(w.act.breach, roomPieces(level, room)).find((e) => e.asset === 'keeper.own.piece' && e.variant! % 1000 === SHELF.own)!
+    expect(Math.floor(wall.variant! / 1000)).toBe(2 ** slot!)
     // The hand takes one, and not another with it.
     expect(usableOf(level, w.act.breach)?.kind).not.toBe('bottle')
   })

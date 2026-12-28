@@ -83,10 +83,10 @@ function lay(room: RoomLevel): Furniture[] {
   }
   const toTerminal = forward(room.lever.facing)
   const turn: Readonly<Partial<Record<FurnitureKind, StandsBy>>> = F.turns[Math.abs(Math.round(c.x / 12) + 2 * Math.round(c.z / 12)) % F.turns.length]!
-  // R354: a hall of its own has the board of its pens, and then what is its own.
-  const plan = planOf(room), stands = hallBoxes(room), own = plan?.pieces
+  // R354: a hall of its own has the board of its pens, and then what is its own; a later zone's room what of the keepers' it keeps besides, the bay before all, which takes a third of its walls.
+  const plan = planOf(room), stands = hallBoxes(room), own = plan?.pieces, keeps = plan?.keeps ?? []
   type Laid = readonly [Furniture['kind'], Spec, number?]
-  const kinds: readonly Laid[] = own === undefined ? (Object.entries(F.kinds) as [FurnitureKind, Spec][]) : [['board', F.kinds.board], ...own.map((p) => ['own', { wide: p.wide, deep: p.deep, behind: 0, by: p.by }, p.own] as const)]
+  const kinds: readonly Laid[] = own === undefined ? (Object.entries(F.kinds) as [FurnitureKind, Spec][]) : [...(keeps.includes('bay') ? [['bay', F.kinds.bay] as const] : []), ['board', F.kinds.board], ...own.map((p) => ['own', { wide: p.wide, deep: p.deep, behind: 0, by: p.by }, p.own] as const), ...keeps.filter((k) => k !== 'bay').map((k) => [k, F.kinds[k]] as const)]
   // On the island's night the keepers' cupboard after all of it, where there is room left, so that nothing stands elsewhere for it.
   const chest: readonly Laid[] = room.hall === undefined || !CHEST.on ? [] : [['chest', { wide: CHEST.wide, deep: CHEST.deep, behind: 0, by: 'lever' }]]
   for (const [kind, spec, which] of [...kinds, ...chest]) {

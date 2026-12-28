@@ -12,6 +12,7 @@ import type { PackSpecies } from './park.ts'
 import type { Joke } from './houses.ts'
 import type { Kind } from '../core/data/areas.ts'
 import type { Dress } from '../core/data/dresses.ts'
+import type { LaterId } from '../core/data/laterHalls.ts'
 import type { HallWork } from '../core/data/halls.ts'
 import type { LidSight } from '../core/data/lids.ts'
 import type { HallOwn, Silence } from '../core/data/silences.ts'
@@ -81,11 +82,11 @@ export interface RoomLevel {
    */
   readonly hall?: Kind
   /**
-   * R449: how many halls of that kind he has been in tonight. With any, this is no second hall of it but a keepers' room, dressed by the animals over it (view/roomDress.ts), nearer the gate and with fewer pens: his
-   * night may lead through twenty zones, and seven or eight minutes of the same thing each time is what nobody wants. Absent: the first, or a night of one park.
+   * R448, R449: he has been in a hall of that kind tonight, or the kind has none: this is a small room (src/core/data/laterHalls.ts), nearer the gate and with fewer pens, and none he has been in while there is one left: his
+   * night may lead through twenty zones, and seven or eight minutes of the same thing each time is what nobody wants. Absent: the kind's whole hall, or a night of one park.
    */
-  readonly again?: number
-  /** R448, of a keepers' room on the journey: its dress, one that no other he has been in tonight has worn while there is one left (view/roomDress.ts). Absent: by the animals over it alone. */
+  readonly plan?: LaterId
+  /** R448, of the keepers' own things on the journey: their dress, one that no other room he has been in tonight has worn while there is one left (view/roomDress.ts). Absent: by the animals over it alone. */
   readonly wears?: Dress
   /** R371, on the journey: what it does to him to see to its sensor by its place in his night (src/core/data/silences.ts). Absent: the first, or a night of one park. */
   readonly silence?: Silence

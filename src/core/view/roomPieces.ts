@@ -14,7 +14,7 @@ import type { RoomHatch, RoomLevel, ZoneHatch } from '../../contract/room.ts'
 import type { EntityView, NameSpot, Vec3 } from '../../contract/view.ts'
 import { hasDinner, leftAt } from '../breach/dinnerAt.ts'
 import { furnitureOf, rightOf, sidesOf } from '../breach/roomFurniture.ts'
-import { depthUnder, hallFacing, hallPoint, tunnelLegs } from '../breach/roomPlace.ts'
+import { depthUnder, hallFacing, hallKind, hallPoint, tunnelLegs } from '../breach/roomPlace.ts'
 import { TUBS } from '../data/halls.ts'
 import { ROOM } from '../data/room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
@@ -24,7 +24,7 @@ import * as exact from '../geom/exactMath.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { DRESSES, type Dress } from '../data/dresses.ts'
 import { dressesOf } from './roomDress.ts'
-import { hallIndex } from './hallView.ts'
+import { hallIndex, wallIndex } from './hallView.ts'
 import { railPieces } from './trolleyView.ts'
 import { footOf, mouthVariant, wayPieces } from './wayInView.ts'
 
@@ -95,9 +95,9 @@ export const dressOf = (level: BreachLevel, room: RoomLevel): Dress => dressesOf
 /** What stands still below: the room's shell, each tunnel with its lamps and the foot of its hatch. `key` begins every key. */
 export function roomPieces(level: BreachLevel, room: RoomLevel, key = 'room'): EntityView[] {
   // R354: an area's own hall is all its own but the board of its pens; what is not still of it is hallView.ts's.
-  const dress = DRESSES.indexOf(dressOf(level, room)), hall = hallIndex(room)
+  const dress = DRESSES.indexOf(dressOf(level, room)), hall = hallIndex(room), lined = wallIndex(room)
   const out: EntityView[] = hall === null ? [entity(`${key}:floor`, ART.floor, at3(room.room.at, FLOOR_Y), { variant: dress })] : []
-  out.push(...(hall === null ? walls(room, key, dress) : walls(room, key, hall, 'keeper.own.wall')))
+  out.push(...(hall === null || lined === null ? walls(room, key, dress) : walls(room, key, lined, 'keeper.own.wall')))
   furnitureOf(room).forEach((f, i) => {
     if (f.kind === 'own') out.push(entity(`${key}:own:${i}`, 'keeper.own.piece', at3(f.at, FLOOR_Y), { facing: facingAlong(f.front), variant: 10 * hall! + f.own! }))
     else if (f.kind !== 'bay') out.push(entity(`${key}:${f.kind}`, ART[f.kind], at3(f.at, FLOOR_Y), { facing: facingAlong(f.front), variant: f.kind === 'board' || f.kind === 'chest' ? 0 : dress }))
@@ -196,7 +196,7 @@ export function nameSpots(level: BreachLevel): NameSpot[] {
       }
     }
     // R433: on the label of the cold tub, whose it is: the young one's that cries by it, where it is one of the player's own yard. Both its labels, as the tub has them (halls/a-hatchery.ts `cradle`).
-    if (level.yard !== undefined && room.hall === 'hatchery') {
+    if (level.yard !== undefined && hallKind(room) === 'hatchery') {
       const tub = hallPoint(room, TUBS.dark), f = hallFacing(room)
       for (const turn of [0, Math.PI]) hang(-1, v3(tub.x, FLOOR_Y, tub.z), f, 0, 0.52, 0.712, 0.34, 0.14, turn, { name: level.yard.name, kind: null, home: null })
     }

@@ -8,6 +8,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import type { Kind } from './areas.ts'
+import type { FurnitureKind } from './roomArt.ts'
 import { SCALE } from './silences.ts'
 
 /** The areas whose hall is a room of its own: all but the landing, which has the keepers' room as it is drawn. The old woods and the town road have theirs since R370. */
@@ -69,12 +70,16 @@ export interface HallPlan {
     /** Held so long it is done; let go sooner it falls back. */
     readonly seconds: number
   }
-  /** The kind that is heard over it once the wires begin to give (HALL_OVER). */
-  readonly over: HallOver
+  /** What of the keepers' furniture stands in it besides its board (a later zone's room, laterHalls.ts), each near what it stands near in every keepers' room. Absent: none. */
+  readonly keeps?: readonly FurnitureKind[]
+  /** The kind that is heard over it once the wires begin to give (HALL_OVER). Absent: whoever lives there (`OVER_OF`). */
+  readonly over?: HallOver
 }
 
 /** What gathers over a hall: big ones on their feet, one mother that walks to and fro, one that comes and stands and looks down, a pack, wings. */
 export type HallOver = 'herd' | 'mother' | 'looks' | 'pack' | 'wings'
+/** What each kind of animal sounds like from under it: a pack, a herd, or one large one alone. */
+export const OVER_OF: Readonly<Record<SpeciesId, HallOver>> = { velociraptor: 'pack', dilophosaurus: 'pack', tyrannosaurus: 'mother', triceratops: 'herd', stegosaurus: 'herd', diplodocus: 'herd', gallimimus: 'herd' }
 
 /** Boxes at each of `xs` by each of `zs`. */
 const rows = (xs: readonly number[], zs: readonly number[], w: number, d: number): HallBox[] => zs.flatMap((z) => xs.map((x) => ({ x, z, w, d })))

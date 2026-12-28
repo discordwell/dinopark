@@ -7,18 +7,27 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { ZoneRoom } from '../../contract/room.ts'
 import type { Vec3 } from '../../contract/view.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { HALL_WORK, TUBS, YOUNG_OF, YOUNG_ONE, type HallId, type HallPlan, type HallWork } from '../data/halls.ts'
+import { HALL_WORK, hallOf, OVER_OF, TUBS, YOUNG_OF, YOUNG_ONE, type HallId, type HallOver, type HallPlan, type HallWork } from '../data/halls.ts'
 import { OWN_OF, type HallOwn } from '../data/silences.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, forward, right, scale, sub, add, type Vec2 } from '../geom/vec2.ts'
-import { clearBelow, hallFacing, hallPoint, hatchOfPen, inHallFrame, inTheRoom, planOf } from './roomPlace.ts'
+import { clearBelow, hallFacing, hallKind, hallPoint, hatchOfPen, inHallFrame, inTheRoom, planOf } from './roomPlace.ts'
 
 /** The thing of the `z`th zone's hall; undefined: it has none. */
 export const hallWorkOf = (level: Pick<BreachLevel, 'rooms'>, z: number): HallPlan['work'] => (level.rooms?.[z] === undefined ? undefined : planOf(level.rooms[z]!)?.work)
 
 /** R418: what a hall has of its own while he is at the wires (data/silences.ts); undefined: it is the landing's, or a night of one park. */
-export const hallOwnOf = (room: Pick<ZoneRoom, 'hall'>): HallOwn | undefined => (planOf(room) === undefined ? undefined : OWN_OF[room.hall as HallId])
+export const hallOwnOf = (room: Pick<ZoneRoom, 'hall' | 'plan'>): HallOwn | undefined => { const kind = hallKind(room); return hallOf(kind) === undefined ? undefined : OWN_OF[kind as HallId] }
+
+/** What is heard over a hall: its kind's; over a later zone's room, those of its pens that there are most of. Undefined: nobody (a keepers' room as every park has it). */
+export function overOf(level: Pick<BreachLevel, 'animals'>, room: Pick<ZoneRoom, 'hall' | 'plan' | 'hatches'>): HallOver | undefined {
+  const plan = planOf(room)
+  if (plan === undefined || plan.over !== undefined) return plan?.over
+  const count = new Map<HallOver, number>()
+  for (const h of room.hatches) { const s = level.animals.find((a) => a.pen === h.pen)?.species; if (s !== undefined) count.set(OVER_OF[s], (count.get(OVER_OF[s]) ?? 0) + 1) }
+  return [...count].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0]
+}
 
 /** Whether what is done by hand in the `z`th zone's hall is `what`, and done. */
 export const doneIn = (level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState, 'rooms'>, z: number, what: HallWork): boolean => b.rooms?.zones[z]?.own?.done !== undefined && hallWorkOf(level, z)?.what === what
