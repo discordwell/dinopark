@@ -14,7 +14,7 @@ import { openIsle } from '../../src/core/keep/isleKeep.ts'
 import { journeyIn, openNight } from '../../src/core/keep/nightKeep.ts'
 import { FRESH_DRIVER, nextDriverStep, type DriverMind } from '../../src/core/scripted/driverBot.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
-import { clipper, type Clip, type Clips } from './clipsOf.ts'
+import { clipper, type Clip, type Clips, type Sight } from './clipsOf.ts'
 import { startOf } from './one-night.ts'
 
 export interface NightClips { readonly what: string; readonly minutes: number; readonly near: number; readonly clips: readonly Clip[] }
@@ -38,9 +38,9 @@ function begun(what: string): { readonly act: BreachAct; readonly isle: Isle | n
   return { isle: null, act: startOf(place!, seed === undefined ? undefined : Number(seed))!.act }
 }
 
-export function clipsOfNight(what: string, minutes: number): NightClips {
+export function clipsOfNight(what: string, minutes: number, see?: (s: Sight) => void): NightClips {
   const clips: Clips = new Map(), start = begun(what)
-  let { act } = start, mind: DriverMind = FRESH_DRIVER, t = 0, looks = clipper(act, clips)
+  let { act } = start, mind: DriverMind = FRESH_DRIVER, t = 0, looks = clipper(act, clips, see)
   const legOf = (a: BreachAct): string => (a.journey === undefined ? what : `${what.replace(/^kept=.*\/|\.txt$/g, '')} ${a.journey.leg.kind === 'area' ? a.journey.leg.area : 'road'}`)
   for (; t < minutes * 60 * TICK_HZ; t++) {
     const s = nextDriverStep(act, 0.7, mind, start.isle !== null)
@@ -53,7 +53,7 @@ export function clipsOfNight(what: string, minutes: number): NightClips {
       looks.dispose()
       act = nextLeg(start.isle, act)
       mind = FRESH_DRIVER
-      looks = clipper(act, clips)
+      looks = clipper(act, clips, see)
     }
   }
   looks.dispose()

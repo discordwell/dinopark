@@ -167,8 +167,11 @@ const HELD: Readonly<Record<string, string>> = { 'left hand': 'his left hand', '
 
 const GUN = gunAt(0, 0)
 
+/** What he has before him at a look, for whoever wants a picture of it (reaches.ts): the view, his eye, his hands as they are drawn, and the triangles of the world within a box. */
+export interface Sight { readonly view: FirstPersonView; readonly camera: T.PerspectiveCamera; readonly hands: T.Object3D; readonly world: (box: Box) => Near }
+
 /** Looks at the night it is given tick by tick. */
-export function clipper(first: BreachAct, clips: Clips) {
+export function clipper(first: BreachAct, clips: Clips, see?: (s: Sight) => void) {
   const still = stillsOf(first), drawn = drawnNight(first), camera = new T.PerspectiveCamera(CLIPS.fov, CLIPS.wide, CLIPS.lens, 40), eyeGroup = new T.Group()
   camera.add(eyeGroup)
   const own = createOwnHandsLayer(eyeGroup, () => {}, () => {})
@@ -271,6 +274,7 @@ export function clipper(first: BreachAct, clips: Clips) {
 
       // ---- his hands and what is in them: they are drawn over the world, so whatever of them is behind something drawn is through it
       own.draw(view.hands === undefined || view.way?.scene != null ? null : view.hands, camera, CLIPS.every / TICK_HZ)
+      see?.({ view, camera, hands: own.root, world })
       if (view.hands != null && close.tri.length > 0) {
         const worst = new Map<string, { deep: number; at: { x: number; y: number; z: number } }>(), touches = view.hands.reach?.at, mine: Near = { tri: [], what: [] }
         own.root.updateMatrixWorld(true)
