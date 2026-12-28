@@ -6,7 +6,7 @@ import type { EntityView, OpeningMoment, SceneryView, SoundCue } from '../../con
 import { dearsOf } from '../breach/dear.ts'
 import { DEAR } from '../data/dear.ts'
 import { bornScale, centsOf, lookOf } from '../data/genes.ts'
-import { GATE_NAMES } from '../data/journey.ts'
+import { gateName } from '../data/journey.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -22,12 +22,12 @@ const facingOf = (yaw: number): number => exact.atan2(-exact.sin(yaw), -exact.co
 
 /** Each gate, its leaves shut, and the fence of the ground behind it. */
 export const shutEntrances = (road: RoadLevel): EntityView[] => (road.shut ?? []).flatMap((g, i) => [
-  entity(`road:shut:${i}`, 'gate.containment', v3(g.at.x, 0, g.at.z), { facing: facingOf(g.yaw), clip: 'closed', variant: placeVariant(GATE_NAMES[g.area], { dark: true }) }),
+  entity(`road:shut:${i}`, 'gate.containment', v3(g.at.x, 0, g.at.z), { facing: facingOf(g.yaw), clip: 'closed', variant: placeVariant(gateName(g.area, road.spec.names), { dark: true }) }),
   ...fenceOf(g).map(([a, b], k) => entity(`road:shut:${i}:fence:${k}`, 'fence.wire', v3((a.x + b.x) / 2, 0, (a.z + b.z) / 2), { facing: exact.atan2(-(b.z - a.z), b.x - a.x), length: distance(a, b) })),
 ])
 /** Its letters over it, their tubes dead. */
 export const namesOverShut = (road: RoadLevel, heightAt: (p: Vec2) => number): NonNullable<SceneryView['gateNames']> =>
-  (road.shut ?? []).map((g) => ({ text: GATE_NAMES[g.area], at: v3(g.at.x, heightAt(g.at), g.at.z), facing: facingOf(g.yaw), fails: false, dark: true as const }))
+  (road.shut ?? []).map((g) => ({ text: gateName(g.area, road.spec.names), at: v3(g.at.x, heightAt(g.at), g.at.z), facing: facingOf(g.yaw), fails: false, dark: true as const }))
 
 const key = (gate: number): string => `dear:${gate}`
 const clipOf = (does: ReturnType<typeof dearsOf>[number]['does']) => (does === 'comes' || does === 'goes' ? 'walk' as const : does === 'runs' ? 'run' as const : 'idle' as const)

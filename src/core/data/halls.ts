@@ -7,11 +7,11 @@
  * whoever faces the siren (an entity's local frame turned to face it). Metres and seconds. Every number a [guess] that may be turned.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import type { HeartId } from './areas.ts'
+import type { Kind } from './areas.ts'
 import { SCALE } from './sirens.ts'
 
 /** The areas whose hall is a room of its own: all but the landing, which has the keepers' room as it is drawn. The old woods and the town road have theirs since R370. */
-export type HallId = Exclude<HeartId, 'landing'>
+export type HallId = Exclude<Kind, 'landing'>
 /** In the order of the art's variants (src/assets/looks/brochure/halls). */
 export const HALL_IDS: readonly HallId[] = ['hatchery', 'stables', 'high', 'safari', 'aviary', 'woods', 'townroad']
 
@@ -97,7 +97,7 @@ export const BENCHES = { xs: [-2.3, 2.3], zs: [-7, -3.6, -0.2, 3.2], w: 0.9, d: 
 export const COUNTER = { x: 0, z: -9.7, w: 3, d: 1.1 } as const
 
 /** What an area's hall is; undefined: the keepers' room as it is drawn. */
-export const hallOf = (area: HeartId | undefined): HallPlan | undefined => (area === undefined ? undefined : (HALLS as Partial<Record<HeartId, HallPlan>>)[area])
+export const hallOf = (area: Kind | undefined): HallPlan | undefined => (area === undefined ? undefined : (HALLS as Partial<Record<Kind, HallPlan>>)[area])
 
 export const HALLS: Readonly<Record<HallId, HallPlan>> = {
   /** A tent of quilt and lamps in the middle of a dark room: tubs of eggs in the warm, and one that is cold. */
@@ -174,6 +174,11 @@ export const HALL_WORK = {
   keepsAway: 75,
   /** The feed runs so long; the hoist; the shaft's louvres fall shut; the lamp comes up; the wings are gone. */
   runs: { feed: 7, hoist: 9, damper: 1.2, lamp: 1.6, beam: 4, smoke: 8, bell: 6 },
+  /**
+   * 598 (playtest far-11, 3111 to 3119: "wanted to ring the BELL a second time to call the heavy feet away from my door: it hangs there with rope and toggle, but gives nothing any more. A bell rings as often as you pull"):
+   * the rope hangs still again after so many seconds, and one pulls anew. Of the pairs overhead that would come the first time so great a share comes each time after it, for they have learnt that there is nothing there.
+   */
+  again: { seconds: 0.9, comes: 0.5 },
   /** With the wind in it the siren goes round by itself between these shares of a turn a second, and whoever holds the crank gets it no farther than so much of the whole. */
   wind: { turns: [0.12, 0.42], winds: 0.4 },
   /** Down to the ground over the hall's middle they are drawn from so far. */

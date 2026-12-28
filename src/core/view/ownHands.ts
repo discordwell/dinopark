@@ -35,6 +35,8 @@ import { distance, forward } from '../geom/vec2.ts'
 import { feetOf, groundAt } from '../ground/world.ts'
 import { bottleHand } from './bottleView.ts'
 import { jeepHands } from './jeepView.ts'
+import { onTheBar } from '../breach/ride.ts'
+import { seatHands } from './seatView.ts'
 import { barHands } from './trolleyView.ts'
 import { dinnerHands } from './dinnerView.ts'
 import { belowRoom, cardHand, doorHand, eyeDrop, ladderHand, roomReachOf } from './roomView.ts'
@@ -113,6 +115,9 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
         const seconds = b.coasters![u.coaster]!.pull ?? 0, pulling = b.useHeld && seconds > 0
         return { grip: 'lever', at: u.at, done: pulling ? Math.min(1, seconds / JOB.pullSeconds) : null, strain: pulling ? (pulledBy(seconds, 1 / TICK_HZ).stuck ? 1 : 0.3) : 0 }
       }
+      // R438: the side of the front car; the bar, to put it up.
+      case 'seat':
+        return { grip: 'take', at: u.at, done: null, strain: 0 }
       // R402: the brake, the lamp and the crank of the cabin that goes to the high land's hall.
       case 'chair': {
         const x = b.cables![u.line]!.chair!
@@ -127,6 +132,7 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
       case 'left':
         return { grip: u.what === 'telephone' ? 'take' : 'crank', at: u.at, done: b.useHeld ? u.share : null, strain: b.useHeld ? 0.3 : 0 }
       case 'pipe':
+      case 'scope':
       case 'phone':
         return { grip: 'press', at: b.player.underground === null ? u.at : pipeHand(level, b, u.at), done: b.useHeld ? 1 : null, strain: 0 }
       case 'palm':
@@ -182,11 +188,12 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
   const caps = view.keycaps ?? []
   // R340: at a jeep's wheel both hands are on it, and what is in reach is the key; stopped for good, the door.
   // R375: his hands leave the wheel for the gun, and it is seen to come up (jeep.ts jeepHolds).
-  const sits = b.player.jeep !== undefined, gunOut = sits ? Math.min(1, 3 * Math.max(h.raised, h.open, h.swap === undefined ? 0 : 1)) : 0, wound = sits && (binding !== null || armWants(b)), wheel = gunOut > 0 || wound ? null : (jeepHands(act) ?? barHands(act.level, b) ?? dinnerHands(act.level, b))
+  const sits = b.player.jeep !== undefined, gunOut = sits ? Math.min(1, 3 * Math.max(h.raised, h.open, h.swap === undefined ? 0 : 1)) : 0, wound = sits && (binding !== null || armWants(b)), wheel = gunOut > 0 || wound ? null : (jeepHands(act) ?? barHands(act.level, b) ?? seatHands(act.level, b) ?? dinnerHands(act.level, b))
   const waking = b.wokeAt !== undefined && b.tick - b.wokeAt < 60
   return {
     gun,
-    drawn: paper || waking || b.leaving !== undefined || (wheel?.share ?? 0) > 0.15 || binding !== null || b.bottles?.held !== undefined ? 0 : sits && b.jeeps![b.player.jeep!.id]!.dead === undefined ? swapped * gunOut : swapped,
+    // R438: getting over the gate and in the seat it lies in his lap, till the bar has let him go.
+    drawn: paper || waking || b.leaving !== undefined || onTheBar(b.player.up) || (wheel?.share ?? 0) > 0.15 || binding !== null || b.bottles?.held !== undefined ? 0 : sits && b.jeeps![b.player.jeep!.id]!.dead === undefined ? swapped * gunOut : swapped,
     raised: h.raised,
     aim: aimOf(b),
     hammer: h.hammer,
@@ -276,7 +283,7 @@ export function withoutScreen(act: BreachAct, view: FirstPersonView, events: rea
   const taken = act.breach.hands!.taken
   const { level, breach } = act, room = belowRoom(level, breach) ? zoneOfPen(level, breach.player.underground) : undefined
   const loose = looseNow(level, breach).filter((r) => !taken.includes(r.id) && r.zone === room).map((r): EntityView => ({
-    key: `loose:${r.id}`, asset: 'prop.rounds', at: { x: r.at.x, y: liesAt(level, r), z: r.at.z }, facing: r.facing, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant: r.what === 'treats' ? REVOLVER.chambers + 4 : r.what === 'lamp' ? REVOLVER.chambers + 3 : r.what === 'roll' ? REVOLVER.chambers + 2 : r.what === 'box' ? REVOLVER.chambers + 1 : r.rounds,
+    key: `loose:${r.id}`, asset: 'prop.rounds', at: { x: r.at.x, y: liesAt(level, r), z: r.at.z }, facing: r.facing, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant: r.what === 'treats' ? REVOLVER.chambers + 4 : r.what === 'lamp' ? REVOLVER.chambers + (r.on === undefined ? 3 : 5) : r.what === 'roll' ? REVOLVER.chambers + 2 : r.what === 'box' ? REVOLVER.chambers + 1 : r.rounds,
   }))
   // R372: where he bled as he went.
   const you = breach.player.at, bled = room !== undefined || breach.player.underground !== null ? [] : breach.trail.filter((p) => p.blood === true && distance(p.at, you) <= BINDING.drops.seenMetres).map((p): EntityView => ({

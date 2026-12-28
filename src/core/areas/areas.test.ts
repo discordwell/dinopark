@@ -1,7 +1,7 @@
 /** The island of areas as rules (docs/design/round-12/areas.md): its sites, ranges, loop, beds, clock, save and night. */
 import { describe, expect, it } from 'vitest'
 import type { Seed } from '../../contract/ids.ts'
-import { DEARER, HEART, HEARTS, LOUD, OURS, RANGE, RESORT, RIDE, WILDS, areaSpec, type HeartId } from '../data/areas.ts'
+import { DEARER, HEARTS, LOUD, OURS, RANGE, RESORT, RIDE, WILDS, areaSpec, heartOf, type HeartId } from '../data/areas.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { N, W, cellOf, doorOf, isPath } from '../frontback/park.ts'
 import { SCENERY, SCENERY_SELLS } from '../data/scenery.ts'
@@ -40,11 +40,11 @@ const code = (isle: Isle, act: AreaAct): string => { const out = areaAct(isle, a
 describe('an area as it is bought', () => {
   it('stands whole on every seed: its heart on dry open ground, its yard fed, its gates open', () => {
     for (const seed of seeds) for (const heart of OURS) {
-      const area = newArea(seed, heart, 0), h = HEART[heart]
+      const area = newArea(seed, heart, 0), h = heartOf({ id: heart })
       expect(area.site.pens.length).toBe(h.pens.length)
       const paths = stepsFrom(area.site, [doorOf(area.site.buildings[0]!)], isPath)
       for (const run of h.paths) for (const [x, y] of run) expect(paths[cellOf(x, y)], `${heart} ${seed} path ${x},${y}`).toBeGreaterThanOrEqual(0)
-      const gates = rideGates(heart)
+      const gates = rideGates({ id: heart })
       if (gates) expect(rideOn(area, [gates.out], gates.home)).not.toBeNull()
       for (const [x, y] of h.jeepGate ?? []) for (const dy of [0, 1]) expect(area.site.terrain[cellOf(x, y + dy)]).toBe('open')
     }
@@ -90,7 +90,7 @@ describe('an area as it is bought', () => {
 describe('the riding loop', () => {
   const isle = whole()
   const area = areaOf(isle, 'stables')!
-  const g = rideGates('stables')!
+  const g = rideGates({ id: 'stables' })!
   const by = (...stops: number[]): number[] => stops.concat(g.home).reduce((line, to) => [...line, ...rideOn(area, line, to)!], [g.out])
   const line = by(cellOf(3, 15), cellOf(12, 15))
 

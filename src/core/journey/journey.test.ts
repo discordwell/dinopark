@@ -25,7 +25,7 @@ import { buildingCells } from '../park/footprint.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { HALL_IDS } from '../data/halls.ts'
 import { ISLE_ROADS } from '../data/isleRoads.ts'
-import { BOLT_AREAS } from '../data/journey.ts'
+import { BOLT } from '../data/journey.ts'
 import { alongRoads } from '../paper/isle.ts'
 import { areasBolts } from '../view/roomView.ts'
 import { atTheDoor } from '../testing/cut.ts'
@@ -161,13 +161,13 @@ describe('the night across the island', () => {
   }, 60_000)
 
   it('has a bolt on the town gate for every area, on the machine of each hall, and those he has seen to are drawn', () => {
-    const areas = ['landing', 'stables', 'hatchery'] as const, name = (a: (typeof areas)[number]): number => BOLT_AREAS.indexOf(a) + 1
+    const areas = ['landing', 'stables', 'hatchery'] as const, name = (a: (typeof areas)[number]): number => BOLT.of(a)
     const first = areasBolts({ areas, done: [], seen: ['landing'] }), last = areasBolts({ areas, done: ['landing', 'hatchery'], seen: ['landing', 'hatchery', 'stables'] })
     expect(first % 100_000, 'three, the first under his hands').toBe(3)
     expect(last % 100_000, 'two drawn, the last under his hands').toBe(3 + 20 + 300)
     // Whose each is, the one under his hands after those he has seen to.
-    expect(Math.floor(first / 100_000)).toBe(name('landing') + 10 * name('stables') + 100 * name('hatchery'))
-    expect(Math.floor(last / 100_000)).toBe(name('landing') + 10 * name('hatchery') + 100 * name('stables'))
+    expect(Math.floor(first / 100_000)).toBe(name('landing') + 100 * name('stables') + 10_000 * name('hatchery'))
+    expect(Math.floor(last / 100_000)).toBe(name('landing') + 100 * name('hatchery') + 10_000 * name('stables'))
   })
 
   it('has his pen follow the roads from one area to the next, and not cross what lies between', () => {
@@ -398,9 +398,9 @@ describe('the night across the island', () => {
     const last = nextLeg(isle, goneOut(act))
     expect(last.level.road!.ends.map((e) => e.to)).toEqual([null, 'town'])
     expect(last.level.bigOne?.species).toBe(landing.level.bigOne?.species)
-    // Its wall stands where the town is and nowhere else, from the gate to both ends of the ground (R339).
+    // The town's wall runs from its gate to both ends of the ground (R339); and since 597 every gate before it stands in one.
     const wall = (a: BreachAct): number => a.level.geometry.colliders.filter((c) => c.id.startsWith('way:wall:')).length
-    expect([landing, road, act].map(wall)).toEqual([0, 0, 0])
+    expect(Math.min(...[landing, road, act].map(wall))).toBeGreaterThan(8)
     expect(wall(last) * TOWN_WALL.bay + 2 * TOWN_WALL.gate).toBeGreaterThanOrEqual(ROAD_GROUND.max.z - ROAD_GROUND.min.z - TOWN_WALL.bay * 2)
     // R335 on this road alone: there it comes to meet him; in an area whose hall has sounded it goes on about its ground.
     const legs = (from: BreachAct): Set<string> => { let a = from; const seen = new Set<string>(); for (let i = 0; i < 40 * TICK_HZ; i++) { a = step(a); seen.add(a.breach.headline.hunt?.leg ?? a.breach.headline.phase) } return seen }

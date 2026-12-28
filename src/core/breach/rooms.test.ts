@@ -314,7 +314,9 @@ it('off a ladder you face along its tunnel; its rungs are behind you, and under 
   const [from, foot] = tunnelLegs(h).at(-1)!
   const ahead = add(b.player.at, scale(forward(b.player.yaw), 1))
   expect(distance(ahead, from)).toBeLessThan(distance(foot, from) - 0.9)
-  expect(usableOf(p.act.level, b)).toBeNull()
+  // 600: on the landing his first lamp hangs there; with that in his fist nothing is before his hand.
+  expect(usableOf(p.act.level, b)).toMatchObject({ kind: 'rounds', rounds: { what: 'lamp' } })
+  expect(usableOf(p.act.level, { ...b, hands: { ...b.hands!, lamp: { on: true, at: b.tick } } })).toBeNull()
   expect(usableOf(p.act.level, tick(p, { ...using(p), use: false }).act.breach)?.kind).toBe('ladder')
 })
 
