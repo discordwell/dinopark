@@ -38,7 +38,7 @@ export const BAR_CSS = `
 .b-sign.asks::after{content:"";position:absolute;right:4px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--b-unread);box-shadow:0 0 0 2px var(--b-bar)}
 .b-sign[aria-disabled=true]{cursor:default}.b-sign[aria-disabled=true] i{filter:grayscale(1);opacity:.35}
 .b-bar .ic{width:20px;height:20px;flex:none}
-.b-bar .way{width:9px;height:9px;flex:none}.b .way.up{color:var(--b-up)}.b .way.down{color:var(--b-down)}.b .on .way{color:inherit}
+.b .way{display:inline-block;width:9px;height:9px;flex:none}.b .way.up{color:var(--b-up)}.b .way.down{color:var(--b-down)}.b .on .way{color:inherit}
 .b .low{color:var(--b-down)}
 .b-news{flex:1;min-width:0;display:flex;align-items:center;padding:0 12px 0 16px;overflow:hidden}
 .b-news button{background:none;display:flex;align-items:center;gap:9px;min-width:0;max-width:100%;cursor:default;animation:b-says var(--b-comes)}.b-news.alarm button{animation:none}

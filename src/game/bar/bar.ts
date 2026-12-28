@@ -54,6 +54,21 @@ export function pagesOf(says: string, most = 100): readonly string[] {
   }
   return out.map((p) => p.trim()).filter(Boolean)
 }
+/** How many lines a text takes in so much room, a word at a time, as the page breaks it. */
+export function linesOf(text: string, room: number, wide: (text: string) => number): number {
+  let lines = 1, line = ''
+  for (const word of text.split(' ')) { const longer = line === '' ? word : `${line} ${word}`; if (line !== '' && wide(longer) > room) { lines++; line = word } else line = longer }
+  return lines
+}
+/**
+ * A line of news in pages of two rows each, and only as many as it needs. It was cut by a guessed width of a letter: "The land next door is for sale: click its sign." took two pages in look B, where it stands on
+ * one, and whoever looked up late read "sale: click its sign." (the coordinator, 2026-12-28). A page that begins or ends inside a sentence says so.
+ */
+export function newsPages(says: string, room: number, wide: (text: string) => number): readonly string[] {
+  const inside = (p: readonly string[]): readonly string[] => p.map((t, i) => `${i > 0 && !/[.!?][’”"]*$/.test(p[i - 1]!) ? '… ' : ''}${t}${i < p.length - 1 && !/[.!?][’”"]*$/.test(t) ? ' …' : ''}`)
+  for (let most = says.length; most > 20; most -= 2) { const pages = inside(pagesOf(says, most)); if (pages.every((p) => linesOf(p, room, wide) <= 2)) return pages }
+  return inside(pagesOf(says, 20))
+}
 const readFor = (text: string): number => Math.max(3.5, text.length / FB_VIEW.readCharsPerSecond)
 
 function createPage(overlay: HTMLElement): BarPage {
@@ -117,16 +132,25 @@ function createPage(overlay: HTMLElement): BarPage {
   const newsNow = (): News | null => ((view?.walk?.where ? { text: view.walk.where } : null) ?? voice ?? (answer && time >= answer.from && time < answer.till ? { text: answer.text, face: faces.neutral } : null) ?? (view?.came ? { text: `${view.came.m} ${view.came.for}` } : null) ?? (next && next.news.text !== '' && (learns || time < next.since + Math.max(STANDS, next.news.text.length / FB_VIEW.readCharsPerSecond)) ? next.news : null))
   /** The line that is up, and since when: a long one is read a page at a time. */
   let paged = { of: '', since: 0 }
+  const pen = document.createElement('canvas').getContext('2d')
+  let cut: { readonly by: string; readonly parts: readonly string[] } = { by: '', parts: [] }
+  /** `says` in pages, as wide as its type draws it here; worked out anew when the room or the type is another. */
+  const pagesHere = (says: string, face: boolean): readonly string[] => {
+    // What the room is less: the field's own edges, and a face with the gap after it.
+    const room = (overlay.offsetWidth <= NARROW ? Math.min(NEWS_WIDE, overlay.offsetWidth) : news.clientWidth) - 30 - (face ? 43 : 0), s = getComputedStyle(news.querySelector('p') ?? news), font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`, by = [says, room, font, document.fonts.status].join('|')
+    if (cut.by !== by) { if (pen) pen.font = font; cut = { by, parts: says === '' ? [] : newsPages(says, room, (t) => pen?.measureText(t).width ?? t.length * 7.4) } }
+    return cut.parts
+  }
   const drawNews = (): void => {
     const n = newsNow(), says = alarmed ?? n?.text ?? ''
     news.classList.toggle('alarm', alarmed !== null)
-    // Two rows of it, by the room there is: in the bar what the readings leave, in a narrow page the news lies on the bar and has its own. A letter of this type is some seven pixels wide.
-    const room = overlay.offsetWidth <= NARROW ? NEWS_WIDE : news.clientWidth, parts = pagesOf(says, Math.max(44, Math.floor((room - 78) / 7.4) * 2 - 4)), who = n?.who && !alarmed && parts.length === 1 && says.length + n.who.length < 60 ? n.who : null
+    // Two rows of it, by the room there is: in the bar what the readings leave, in a narrow page the news lies on the bar and has its own.
+    const parts = pagesHere(says, !alarmed && n?.face !== undefined), who = n?.who && !alarmed && parts.length === 1 && says.length + n.who.length < 60 ? n.who : null
     if (paged.of !== says) paged = { of: says, since: time }
     // Once through, a page at a time, and back to its beginning, where it rests; the whole of it is on the pointer.
     let at = 0
     for (let t = time - paged.since; at < parts.length && t > readFor(parts[at]!); at++) t -= readFor(parts[at]!)
-    const shown = parts[at] ?? (parts.length > 1 ? `${parts[0]!} …` : says)
+    const shown = parts[at] ?? (parts.length > 1 ? `${parts[0]!.replace(/ …$/, '')} …` : says)
     news.dataset.tip = parts.length > 1 || (n?.who && !who) ? `${n?.who ? `${n.who}: ` : ''}${says}` : ''
     set(news, says === '' ? '' : `<button data-b="news" class="${alarmed || n?.go ? 'goes' : ''}">${alarmed || !n?.face ? '' : `<span class="face">${n.face}</span>`}<p>${who ? `<b>${esc(who)}:</b> ` : ''}${esc(shown)}</p></button>`)
   }

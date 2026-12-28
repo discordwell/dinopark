@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { OWNER_LINES } from '../../core/data/advisor.ts'
-import { pagesOf } from './bar.ts'
+import { linesOf, newsPages, pagesOf } from './bar.ts'
 
 describe('a line of news too long for the bar', () => {
   it('stands whole where it fits', () => {
@@ -22,4 +22,23 @@ describe('a line of news too long for the bar', () => {
     expect(pagesOf('Of the rest 30% goes to the lease, until we own the town.', 52)).toEqual(['Of the rest 30% goes to the lease,', 'until we own the town.'])
     expect(Math.min(...pagesOf(words.slice(0, 215)).map((p) => p.length))).toBeGreaterThan(50)
   })
+})
+
+describe('the news in its field', () => {
+  // As look B draws it: some 5.3 pixels a letter, 192 of them beside the face.
+  const wide = (t: string): number => t.length * 5.3
+  it('stands whole where two rows hold it', () => {
+    const land = 'The land next door is for sale: click its sign.'
+    expect(linesOf(land, 192, wide)).toBe(2)
+    expect(newsPages(land, 192, wide)).toEqual([land])
+  })
+  it('says where a page cuts a sentence, and no page is longer than its two rows', () => {
+    const long = 'Of the rest thirty in a hundred goes to the lease, until the day comes on which we own the whole town and its fields.', pages = newsPages(long, 192, wide)
+    expect(pages.length).toBeGreaterThan(1)
+    expect(pages[0]).toMatch(/ …$/)
+    expect(pages[1]).toMatch(/^… /)
+    for (const p of pages) expect(linesOf(p, 192, wide)).toBeLessThanOrEqual(2)
+    expect(pages.join(' ').replaceAll(' … … ', ' ')).toBe(long)
+  })
+  it('turns between sentences without a mark', () => { expect(newsPages('Ida is hungry and has been for a while now. The yard is too far from her pen.', 192, wide)).toEqual(['Ida is hungry and has been for a while now.', 'The yard is too far from her pen.']) })
 })
