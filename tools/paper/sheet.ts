@@ -1,27 +1,32 @@
-// The page tools/paper/print.ts opens: draws a park's printed map (src/game/paper) and hands the pictures and what was
-// printed back. Served by the tool's own Vite; it is no page of the game's build.
+// The page tools/paper/print.ts opens: prints a park's map or an island's (src/game/paper) as the hands would have it, and hands the pictures and what was
+// printed where back. Served by the tool's own Vite; it is no page of the game's build.
 import { WebGLRenderer } from 'three'
-import type { ParkPaper } from '../../src/contract/paper.ts'
+import type { IslePaper, ParkPaper } from '../../src/contract/paper.ts'
+import { isleOf, sheetOf, type MadeSheet } from '../../src/game/paper/held.ts'
 import { createPictures, type PictureOf } from '../../src/game/paper/pictures.ts'
-import { brochure } from '../../src/game/paper/brochure.ts'
-import { registerAssets } from '../../src/assets/registry.ts'
-import { heartAssets } from '../../src/assets/looks/brochure/areas/nightHeart.ts'
-import { loadFaces, printSheet, type Printed, type SheetShape } from '../../src/game/paper/sheet.ts'
+import { SIZE, type Printed } from '../../src/game/paper/sheet.ts'
 
-// An area's houses, which the island's pages load for themselves.
-registerAssets(heartAssets)
-const renderer = new WebGLRenderer({ antialias: true, alpha: true })
-const pictures = createPictures(renderer)
-let last: { canvas: HTMLCanvasElement; printed: Printed } | null = null
+const renderer = new WebGLRenderer({ antialias: true, alpha: true, stencil: true })
+document.body.append(renderer.domElement)
+let last: MadeSheet | null = null
+
+/** How long it took, and the longest the page stood still meanwhile: what a night that goes on beside it would feel. */
+async function timed(make: () => Promise<MadeSheet>): Promise<{ readonly printed: Printed; readonly ms: number; readonly still: readonly number[]; readonly width: number; readonly height: number; readonly card: string }> {
+  const began = performance.now(), gaps: number[] = []
+  let beat = began, on = true
+  const channel = new MessageChannel()
+  channel.port1.onmessage = () => { const now = performance.now(); if (now - beat > 30) gaps.push(Math.round(now - beat)); beat = now; if (on) channel.port2.postMessage(0) }
+  channel.port2.postMessage(0)
+  last = await make()
+  on = false
+  const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info')
+  return { printed: last.printed, ms: performance.now() - began, still: gaps.sort((a, b) => b - a).slice(0, 8), width: last.canvas.width, height: last.canvas.height, card: info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '' }
+}
 
 const api = {
-  async print(paper: ParkPaper, pixels: number): Promise<{ printed: Printed; ms: number; width: number; height: number }> {
-    await loadFaces(brochure.faces)
-    const began = performance.now()
-    last = printSheet(brochure, paper, pictures, pixels)
-    const ms = performance.now() - began
-    return { printed: last.printed, ms, width: last.canvas.width, height: last.canvas.height }
-  },
+  size: SIZE,
+  print: (paper: ParkPaper) => timed(() => sheetOf(renderer, paper)),
+  isle: (isle: IslePaper) => timed(() => isleOf(renderer, isle)),
   /** A part of the last sheet, shares of it from its top left, `out` pixels across. */
   part(x: number, y: number, w: number, h: number, out: number): string {
     const from = last!.canvas
@@ -45,15 +50,9 @@ const api = {
     return canvas.toDataURL('image/png')
   },
   /** One of the kit's pictures alone, on grey. */
-  picture(of: PictureOf): string {
-    return pictures.take(of).canvas.toDataURL('image/png')
-  },
+  picture: (of: PictureOf): string => createPictures(renderer).take(of).canvas.toDataURL('image/png'),
 }
 declare global {
-  interface Window {
-    __paper?: typeof api
-    __paperShape?: SheetShape
-  }
+  interface Window { __paper?: typeof api }
 }
-window.__paperShape = brochure.shape
 window.__paper = api

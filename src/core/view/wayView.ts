@@ -15,6 +15,7 @@ import { townBlack } from '../breach/townRoad.ts'
 import { rackAt } from '../breach/power.ts'
 import { BEARINGS, GATE_WARNS, LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SIGNS, RADIO } from '../data/mapNight.ts'
 import { ZONE_NAME } from '../data/room.ts'
+import { hallMarks, type HallMarks } from '../paper/hallMarks.ts'
 import { isleSheetOf } from '../paper/isle.ts'
 import { LEG_GATE } from '../data/journey.ts'
 import type { Journey } from '../../contract/journey.ts'
@@ -36,18 +37,14 @@ function signOf(level: BreachLevel, ring: MapNight['rings'][number]): WaySign | 
   return level.way?.signs?.find((s) => s.place === place && s.job === ring.job)
 }
 
-/** home/rooms (R234): the loop a zone's ring is, round its pens (ZoneRoom.loop), world metres; undefined for any other ring. */
-function loopOf(level: BreachLevel, ring: Pick<MapNight['rings'][number], 'job'>): readonly Vec2[] | undefined {
-  const zone = ring.job === undefined ? undefined : level.relays.find((r) => r.id === ring.job)?.zone
-  return zone === undefined ? undefined : level.rooms?.[zone]?.loop
+/** home/rooms (R234, R445): what his pen has of the hall a ring is of (core/paper/hallMarks.ts); undefined for any other ring. */
+function hallOf(level: BreachLevel, ring: Pick<MapNight['rings'][number], 'job'>): HallMarks | undefined {
+  const zone = ring.job === undefined ? undefined : level.relays.find((r) => r.id === ring.job)?.zone, room = zone === undefined ? undefined : level.rooms?.[zone]
+  return room === undefined ? undefined : hallMarks(level, room)
 }
-const middleOf = (loop: readonly Vec2[]): Vec2 => {
-  const xs = loop.map((p) => p.x)
-  const zs = loop.map((p) => p.z)
-  return { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 }
-}
-const onPaper = (level: BreachLevel, loop: readonly Vec2[] | undefined): { readonly loop?: { readonly x: number; readonly y: number }[] } =>
-  loop === undefined ? {} : { loop: loop.map((p) => ({ x: p.x / level.cellWorldMetres, y: p.z / level.cellWorldMetres })) }
+const cellsOf = (level: BreachLevel) => (p: Vec2): { readonly x: number; readonly y: number } => ({ x: p.x / level.cellWorldMetres, y: p.z / level.cellWorldMetres })
+const onPaper = (level: BreachLevel, hall: HallMarks | undefined): Pick<MapNightView['rings'][number], 'hall'> =>
+  hall === undefined ? {} : { hall: { ...(hall.way === undefined ? {} : { way: hall.way }), hatches: hall.hatches.map(cellsOf(level)) } }
 
 /**
  * Where a ring stands on the paper, site cells: at its sign (R194, R202; R203: the ring is centred on it), a job without
@@ -56,14 +53,13 @@ const onPaper = (level: BreachLevel, loop: readonly Vec2[] | undefined): { reado
 function ringAt(level: BreachLevel, ring: MapNight['rings'][number]): { readonly x: number; readonly y: number } {
   const relay = ring.job === undefined ? undefined : level.relays.find((r) => r.id === ring.job)
   const m = level.cellWorldMetres
-  const loop = loopOf(level, ring)
-  const at = loop !== undefined ? middleOf(loop) : (signOf(level, ring)?.at ?? relay?.box)
+  const at = hallOf(level, ring)?.stair ?? signOf(level, ring)?.at ?? relay?.box
   return at !== undefined ? { x: at.x / m, y: at.z / m } : { x: cellX(ring.cell) + 0.5, y: cellY(ring.cell) + 0.5 }
 }
 
 /** R194 (A), R202 (I): the name the paper prints by a ring whose place has a sign (PLACE_SIGNS.names), or nothing. */
 const nameOf = (level: BreachLevel, ring: MapNight['rings'][number]): { readonly name?: string } => {
-  if (loopOf(level, ring) !== undefined) return { name: ZONE_NAME }
+  if (hallOf(level, ring) !== undefined) return { name: ZONE_NAME }
   const sign = signOf(level, ring)
   const name = sign === undefined ? null : signName(sign)
   return name === null ? {} : { name }
@@ -102,18 +98,15 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
     : null
   return {
     fan: { x: drawn.centre.x / m, y: drawn.centre.z / m, yaw: drawn.yaw, halfAngle: drawn.halfAngle },
-    rings: night.rings.map((r) => ({ kind: r.kind, ...ringAt(level, r), crossed: r.crossed, since: secondsSince(b.tick, r.since), ...nameOf(level, r), ...radiusOf(level), ...onPaper(level, loopOf(level, r)) })),
+    rings: night.rings.map((r) => ({ kind: r.kind, ...ringAt(level, r), crossed: r.crossed, since: secondsSince(b.tick, r.since), ...nameOf(level, r), ...radiusOf(level), ...onPaper(level, hallOf(level, r)) })),
     // R211 (ruling R): every place the night will ring by name, so the picture places each name once for the night.
     places: [
       ...(level.way.signs ?? []).flatMap((s) => {
         const name = signName(s)
         return name === null ? [] : [{ x: s.at.x / m, y: s.at.z / m, name, ...radiusOf(level) }]
       }),
-      // home/rooms (R234): each zone's, round its pens.
-      ...(level.rooms ?? []).map((r) => {
-        const mid = middleOf(r.loop)
-        return { x: mid.x / m, y: mid.z / m, name: ZONE_NAME, ...radiusOf(level), ...onPaper(level, r.loop) }
-      }),
+      // home/rooms (R234): each zone's, where one goes down to it.
+      ...(level.rooms ?? []).map((r) => ({ ...cellsOf(level)(hallMarks(level, r).stair), name: ZONE_NAME, ...radiusOf(level) })),
     ],
     points,
     // R438: a hut whose rack he has asked the paper for already is noted there by that.
