@@ -3,6 +3,7 @@
  * before it. Each is a picture of that way and of no other, lit, and has no word and no arrow: whoever has seen the first knows at the gate that this area is another one. Laid once with the level.
  */
 import type { BreachLevel } from '../../contract/level.ts'
+import { inTheTrainsRoom } from '../breach/coasters.ts'
 import { gateFrame } from '../breach/gateWay.ts'
 import { beforeTheGatesName } from '../breach/wayBodies.ts'
 import { wayMouth } from '../breach/wayPlaces.ts'
@@ -30,7 +31,8 @@ function along(at: readonly Spot[], metres: number): { readonly at: Vec2; readon
 }
 
 export function withWaySigns(level: BreachLevel): BreachLevel {
-  const own = level.road === undefined ? wayMouth(level) : null, gate = level.way?.town.gate.at
+  // From where he stands before it on the inside: behind it lies ground that is shut off (597), as near to its middle.
+  const own = level.road === undefined ? wayMouth(level) : null, gate = level.way?.town.at
   if (own === null || gate === undefined) return level
   const spot = (p: Vec2): Spot => ({ x: p.x, z: p.z, y: groundAt(level, p) }), from = openNear(level, 'person', spot(gate), 14), to = openNear(level, 'person', spot(own.from), 6), way = from === null || to === null ? null : wayBetween(level, PERSON, from, to, 600_000)
   if (way === null || !way.there) return level
@@ -43,7 +45,7 @@ export function withWaySigns(level: BreachLevel): BreachLevel {
     // Where there is room for it, a little farther on or back if there is none; and the first where nothing the gate is dressed with stands before it (seen on the page: a banner did).
     const found = [0, 3, -3, 6, -6, 9, -9, 12, -12].flatMap((by) => { const on = along(way.at, m + by); return on === null ? [] : SIGNS.off.flatMap((off) => [1, -1].map((side) => ({ on, at: add(on.at, scale({ x: -on.dir.z, z: on.dir.x }, side * off)) }))) }).find(({ on, at }) => {
       const across = { x: -on.dir.z, z: on.dir.x }, y = groundAt(level, at)
-      return [-SIGNS.half, 0, SIGNS.half].every((s) => { const p = add(at, scale(across, s)), g = groundAt(level, p); return Math.abs(g - y) < 0.35 && fitsAt(world, p, g, 0.5, HEIGHTS.you.stand) && !level.geometry.colliders.some((c) => inTheWay(c, g + 2.4, 2) && nearTo(c, p, 0.4)) }) && signs.every((s) => distance(s.at, at) > 20) && gateFrame(level.way!, at).out > SIGNS.inside && (signs.length > 0 || (far ? clear(level, eye, { ...at, y: y + SIGNS.high - 0.4 }) : beforeTheGatesName(level.way!, at, 'banner')))
+      return [-SIGNS.half, 0, SIGNS.half].every((s) => { const p = add(at, scale(across, s)), g = groundAt(level, p); return Math.abs(g - y) < 0.35 && fitsAt(world, p, g, 0.5, HEIGHTS.you.stand) && !level.geometry.colliders.some((c) => inTheWay(c, g + 2.4, 2) && nearTo(c, p, 0.4)) }) && !inTheTrainsRoom(level, at, SIGNS.half + 0.3, SIGNS.high) && signs.every((s) => distance(s.at, at) > 20) && gateFrame(level.way!, at).out > SIGNS.inside && (signs.length > 0 || (far ? clear(level, eye, { ...at, y: y + SIGNS.high - 0.4 }) : beforeTheGatesName(level.way!, at, 'banner')))
     })
     // Its face to where he comes from: a way that turns there had one edge on to him (seen on the page).
     if (found !== undefined) signs.push({ at: found.at, facing: exact.atan2(back.x - found.at.x, back.z - found.at.z) })

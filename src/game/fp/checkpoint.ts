@@ -134,6 +134,8 @@ export function takingUp(u: number, loads: number, idle: OwnHandsView): OwnHands
   const full = T.liftSeconds + six * T.roundSeconds
   const up = full + T.shutSeconds
   const share = (from: number, seconds: number): number => Math.max(0, Math.min(1, (u - from) / seconds))
+  // Each goes into the chamber before his thumb, and the cylinder is turned on by one (cylinder.ts).
+  const part = r < 0 || r >= six ? null : r - inIt, turns = part !== null && part >= T.home, last = inIt + (turns ? 1 : 0)
   return {
     ...idle,
     gun: 'revolver',
@@ -143,12 +145,14 @@ export function takingUp(u: number, loads: number, idle: OwnHandsView): OwnHands
     aim: { yaw: 0, pitch: 0 },
     hammer: 0,
     trigger: 0,
-    turned: 0,
+    turned: inIt,
+    turn: turns ? (part - T.home) / (1 - T.home) : 0,
     shot: null,
-    chambers: Array.from({ length: six }, (_, i) => (i < inIt ? 'live' : 'empty')),
+    chambers: Array.from({ length: six }, (_, i) => (i >= six - inIt || (turns && i === 0) ? 'live' : 'empty')),
     open: 1 - share(full, T.shutSeconds),
-    loading: r >= 0 && r < six ? { of: 'round', share: r - Math.floor(r), chamber: inIt } : null,
-    loose: six - inIt,
+    ...(u > full && u < full + T.shutSeconds ? { shuts: true as const } : {}),
+    loading: part === null || turns ? null : { of: 'round', share: part / T.home },
+    palm: six - last,
     magazine: null,
     reach: null,
     took: null,

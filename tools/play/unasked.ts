@@ -16,7 +16,7 @@ import { usableOf } from '../../src/core/breach/usable.ts'
 import { PLAYER } from '../../src/core/data/breach.ts'
 import { HEIGHTS } from '../../src/core/data/ground.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
-import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
+import { add, distance, forward, scale, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { openNear, PERSON, wayBetween } from '../../src/core/ground/ways.ts'
 import { fitsAt, groundAt, worldOf } from '../../src/core/ground/world.ts'
 import { tickOf } from '../../src/core/ids.ts'
@@ -37,7 +37,7 @@ function asked(act: BreachAct): { readonly there: boolean; readonly stands: bool
   if (p === undefined) return { ...none, there: true, stands: true }
   let s = him(p), seconds: number | null = null
   for (let t = 0; t < 20 * TICK_HZ && seconds === null; t++) { const n = advanceBreach(s, { ...IDLE_INPUT, use: true }); if (n.state.act !== 'breach') break; s = n.state; if (s.breach.unasked?.done !== undefined) seconds = t / TICK_HZ }
-  const from = level.road?.ends[0]!.at ?? level.way!.town.gate.at, start = openNear(level, 'person', { ...from, y: groundAt(level, from) }, 14), goal = room === undefined ? openNear(level, 'person', { ...p, y: groundAt(level, p) }, 2) : null
+  const gate = level.road?.ends[0] ?? level.way!.town.gate, from = add(gate.at, scale(forward(gate.yaw), 5)), start = openNear(level, 'person', { ...from, y: groundAt(level, from) }, 14), goal = room === undefined ? openNear(level, 'person', { ...p, y: groundAt(level, p) }, 2) : null
   const walks = room !== undefined || (start !== null && goal !== null && wayBetween(level, PERSON, start, goal, 400_000)?.there === true)
   return { there: true, stands: true, takes: true, walks, seconds, far: room === undefined ? Math.round(distance(from, p)) : null }
 }

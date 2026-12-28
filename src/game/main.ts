@@ -54,7 +54,8 @@ try {
 // After the WebGL check, so its sentence stays. A frame that throws stops the frame loop; without
 // this the player would look at a frozen picture.
 window.addEventListener('error', (e) => {
-  if (!isTheGames(e)) return
+  // A part did not arrive and the page is asked for again (index.html): that is what is said then.
+  if (!isTheGames(e) || document.documentElement.dataset.again) return
   const what = e.error instanceof Error ? e.error.message : e.message
   say(`Dinopark hit an error (${what}). If the game has stopped, reload the page.`)
 })

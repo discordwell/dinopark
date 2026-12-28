@@ -117,6 +117,8 @@ export interface PlayerState {
   readonly lip?: number
   /** R371: where his foot last found the lip of a drop, while he is by it; `anew`: he has let go of the key since, and the next push is meant. */
   readonly brink?: { readonly at: Vec2; readonly anew?: true }
+  /** 599: how far he leans out over that edge to see what is under it, 0 to 1 (HEIGHTS.lip.peers). Absent: he stands up straight. */
+  readonly peers?: number
   /** 2026-12-23: the tick you last came down off an edge a good way over the ground below, and how far: the eye goes down with it (LANDS). */
   readonly landed?: { readonly at: Tick; readonly metres: number }
   /** R371: the tick a large animal that walked on last shouldered him aside (breach/shoulder.ts): he stumbles. */
@@ -935,7 +937,7 @@ export type BreachEvent =
    * lane/no-screen (R238): what your hands did this tick, for the ear: the hammer drawn back; the cylinder (or the rifle's
    * magazine, `gun`) out and shut; the fired cases dropped (`count`); a round pushed home; a lever's bar sticking and giving.
    */
-  | { readonly kind: 'hands'; readonly did: 'cock' | 'open' | 'shut' | 'cases' | 'round' | 'stick' | 'give'; readonly gun: Gun; readonly count?: number }
+  | { readonly kind: 'hands'; readonly did: 'cock' | 'open' | 'shut' | 'cases' | 'round' | 'turn' | 'stick' | 'give'; readonly gun: Gun; readonly count?: number }
   /** 2026-12-23: you got down, or up again (the one night), for the ear. */
   | { readonly kind: 'stooped'; readonly down: boolean }
   /** 494: he has begun to climb over something low that stands in his way (player.ts). */
