@@ -25,7 +25,7 @@ const [, , out = 'shots', ...queries] = process.argv
 mkdirSync(out, { recursive: true })
 await driveBuild(3000, async (page, url) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  for (const [q, query] of queries.entries()) await one(page, url(`index.html?${query}&headless=1`), query, q)
+  for (const [q, query] of queries.entries()) await one(page, url(`index.html?${query}&headless=1&bar=0`), query, q)
 })
 
 async function one(page: Page, address: string, query: string, q: number): Promise<void> {

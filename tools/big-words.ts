@@ -82,7 +82,7 @@ await driveBuild(3400, async (page, url) => {
         localStorage.setItem('dinopark.settings', JSON.stringify({ words }))
         if (through) localStorage.setItem('dinopark.been', 'night')
       }, [saves[part] ?? null, words, part === 'settings' || part === 'night'] as const)
-      await page.goto(url('index.html'))
+      await page.goto(url('index.html?bar=0'))
       await page.waitForFunction(() => '__run' in window || '__areas' in window || '__dino' in window)
       await page.waitForTimeout(part === 'move' ? 9000 : 2500)
       if (part === 'first') { await page.mouse.click(width / 2, height * 0.7); await page.waitForTimeout(1500) }

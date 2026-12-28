@@ -20,7 +20,7 @@ await driveBuild(3000, async (page, url) => {
   const moved = new Map<string, number[]>(), others = new Map<string, number[]>(), slides = new Map<string, number[]>()
   const put = (to: Map<string, number[]>, key: string, n: number): void => void to.set(key, [...(to.get(key) ?? []), n])
   for (const query of queries) {
-    await page.goto(url(`index.html?${query}&headless=1&escape=none`))
+    await page.goto(url(`index.html?${query}&headless=1&escape=none&bar=0`))
     await page.waitForFunction(() => window.__run !== undefined, undefined, { timeout: 180_000 })
     const step = (s: number): Promise<void> => page.evaluate((n) => { for (let left = n; left > 0.001;) { const d = Math.min(left, 0.2); window.__run!.step(d); left -= d } }, s)
     const middle = (): Promise<{ x: number; y: number }> => page.evaluate(() => { const p = window.__run!.run().park.pens.map((q) => window.__run!.screenAt(q.corner)).find((q) => q !== null); return p ?? { x: 0, y: 0 } })

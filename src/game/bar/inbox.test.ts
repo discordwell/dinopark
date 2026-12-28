@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { KEPT_MONTHS, createInbox, type Letter } from './inbox.ts'
+import { KEPT_MONTHS, createInbox, openKept, type Letter } from './inbox.ts'
 
 const letter = (key: string, says = key): Letter => ({ key, from: 'Somebody', says })
 const keys = (box: ReturnType<typeof createInbox>): string[] => box.list().map((l) => l.key)
@@ -43,10 +43,11 @@ describe('the inbox', () => {
     expect(box.unread()).toBe(0)
   })
 
-  it('leaves one new that does something as it is opened, until he opens it; and does it once', () => {
+  it('leaves one new that has more to it than its line, until he opens it; and what goes with that happens once', () => {
     const box = createInbox()
     let opened = 0
-    box.post({ ...letter('notice'), opened: () => { opened++ } })
+    box.stands([], 1)
+    box.post({ ...letter('notice'), text: [{ says: 'All of it.' }] }, () => { opened++ })
     box.looks(true)
     box.looks(false)
     expect(box.unread()).toBe(1)
@@ -90,5 +91,55 @@ describe('the inbox', () => {
     expect(box.list().filter((l) => l.open).map((l) => l.key)).toEqual(['a'])
     box.stands([letter('a', '4 of 5'), letter('b')], 1)
     expect(box.list().find((l) => l.key === 'a')!.says).toBe('4 of 5')
+  })
+})
+
+describe('the inbox kept with the game', () => {
+  /** What the page after this one finds. */
+  const kept = (what: (box: ReturnType<typeof createInbox>) => void, standing: readonly Letter[] = [], month = 4): string => {
+    let text = ''
+    const box = createInbox(null, (t) => { text = t })
+    box.stands(standing, month)
+    what(box)
+    return text
+  }
+
+  it('has every posted letter again on the next page, all of it, and new if it was not read', () => {
+    const notice = { ...letter('notice'), mark: 'ministry', pays: '+$2M', text: [{ head: 'News.', says: 'We close.' }, { says: 'Within the year.' }], image: 'data:image/jpeg;base64,AAAA' }
+    const box = createInbox(kept((b) => { b.post(notice); b.post(letter('stamp')); b.press('stamp') }))
+    box.stands([], 4)
+    expect(box.unread()).toBe(1)
+    expect(box.list().map(({ key, fresh }) => [key, fresh])).toEqual([['notice', true], ['stamp', false]])
+    expect(box.list()[0]).toMatchObject(notice)
+    // Nothing came just now: no sound.
+    expect(box.came()).toBe(0)
+  })
+
+  it('lets a read one lie as long as it had yet, however the months are counted there', () => {
+    const text = kept((b) => { b.post(letter('stamp')); b.press('stamp') }), box = createInbox(text)
+    box.stands([], 1)
+    box.stands([], 1 + KEPT_MONTHS)
+    expect(keys(box)).toEqual(['stamp'])
+    box.stands([], 2 + KEPT_MONTHS)
+    expect(keys(box)).toEqual([])
+  })
+
+  it('knows what he had read of what stands yet, and has the rest as new', () => {
+    const all = [letter('goal'), letter('wish')], box = createInbox(kept((b) => b.press('goal'), all))
+    box.stands(all, 4)
+    expect(box.list().map(({ key, fresh }) => [key, fresh])).toEqual([['wish', true], ['goal', false]])
+  })
+
+  it('takes nothing that is no letter out of a file, and no picture that is none', () => {
+    expect(openKept(null)).toBeNull()
+    expect(openKept('no json')).toEqual({ seen: [], posted: [] })
+    const { posted } = openKept(JSON.stringify({ seen: 3, posted: [null, { key: 'a' }, { key: 'b', from: 'x', says: 'y', image: 'javascript:alert(1)', text: [{ says: 3 }, { says: 'z' }], picture: '<img src=x onerror=alert(1)>' }] }))!
+    expect(posted).toEqual([{ key: 'b', from: 'x', says: 'y', text: [{ says: 'z' }] }])
+  })
+
+  it('leaves the photographs out before the game has no room', () => {
+    const image = `data:image/jpeg;base64,${'A'.repeat(400_000)}`, text = kept((b) => b.post({ ...letter('print'), image }))
+    expect(text.length).toBeLessThan(1000)
+    expect(openKept(text)!.posted.map((p) => p.key)).toEqual(['print'])
   })
 })

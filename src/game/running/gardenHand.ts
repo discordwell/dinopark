@@ -142,6 +142,8 @@ const GOLD_PULLS_PX = 26
 const GOLD_CLEAR = 60
 /** Pixels a metre has on the page from which a plate can be read. */
 const PLATE_PX = 1.5
+/** Pixels round a plate that are pointing at it. */
+const POINTED = 70
 /** Spots round the pointer whose ground is shown free. */
 const NEAR = 4
 
@@ -488,6 +490,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   /** The plates near enough to be read, each on the foot of what it is on. */
   const plates = document.createElement('div'), brass = new Map<number, HTMLElement>()
   let invited: number | null = null
+  const pointer = { x: -999, y: -999 }, onPointer = (e: PointerEvent): void => { pointer.x = e.clientX; pointer.y = e.clientY }
+  window.addEventListener('pointermove', onPointer, { capture: true })
   plates.className = 'gd-plates'
   overlay.prepend(plates)
   plates.addEventListener('click', () => { if (invited !== null) { tool.open(invited); host.play('ui.card', 0.7) } })
@@ -503,7 +507,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       if (!el) { el = document.createElement('div'); plates.append(el); brass.set(p.id, el) }
       const text = p.plate ?? PLATE.bare
       if (el.textContent !== text) el.textContent = text
-      el.className = asks ? 'bare' : ''
+      // On the page with a bar one is read from afar only where the pointer is (src/game/bar/style.ts).
+      el.className = asks ? 'bare' : Math.hypot(pointer.x - at.x, pointer.y - at.y) < POINTED ? 'at' : ''
       el.style.transform = `translate(${Math.round(at.x)}px,${Math.round(at.y + 6)}px) translate(-50%,0)`
     }
     for (const [id, el] of brass) if (!seen.has(id)) { el.remove(); brass.delete(id) }
@@ -665,6 +670,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       panel.el.style.top = px(Math.min(innerHeight - h - 90 * words(), Math.max(150 * words(), (at?.y ?? innerHeight / 2) - h / 2)))
     },
     dispose() {
+      window.removeEventListener('pointermove', onPointer, { capture: true })
       panel.dispose()
       plates.remove()
       style.remove()

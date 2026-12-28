@@ -30,7 +30,7 @@ try {
   })
   page.setDefaultTimeout(600_000)
   page.on('pageerror', (e) => { bad++; console.log(`PAGE ERROR ${e.message}`) })
-  await page.goto(`http://127.0.0.1:${port}/?areas=1&headless=1&seed=${seed}&days=${days}`)
+  await page.goto(`http://127.0.0.1:${port}/?areas=1&headless=1&bar=0&seed=${seed}&days=${days}`)
   await page.waitForFunction(() => '__areas' in window)
   // Whoever gets out meanwhile is brought home at once, or the clock would stand.
   const step = (n: number, s = 0.1): Promise<void> => page.evaluate(([k, each]) => { const g = (window as unknown as Page).__areas; for (let i = 0; i < k!; i++) { g.answer(); g.step(each!) } }, [n, s])

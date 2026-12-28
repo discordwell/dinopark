@@ -31,7 +31,8 @@ function staticGraph(...entries: string[]): Set<string> {
 }
 
 describe('the plain address', () => {
-  const graph = staticGraph('src/game/main.ts', 'src/game/running/runDay.ts')
+  // The bar is fetched with the page, by a word of main.ts's (src/game/bar/seam.ts).
+  const graph = staticGraph('src/game/main.ts', 'src/game/running/runDay.ts', 'src/game/bar/bar.ts')
   const reached = (re: RegExp): string[] => [...graph].filter((f) => re.test(f))
 
   it('opens the whole game, and every other thing only by a word of its own in the address', () => {

@@ -28,7 +28,7 @@ await driveBuild(3000, async (page, url) => {
   await page.route('**/blank', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
   await page.goto(url('blank'))
   await page.evaluate((all) => { localStorage.clear(); for (const [k, v] of Object.entries(all)) localStorage.setItem(k, v) }, items)
-  await page.goto(url('index.html'))
+  await page.goto(url('index.html?bar=0'))
   const go = page.locator('.plate button.go')
   await go.waitFor()
   await go.evaluate((b) => (b as HTMLButtonElement).click())
