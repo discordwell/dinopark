@@ -152,7 +152,7 @@ function worksPlate(m: Cut, animal: Portrait, name: string, need: Stars) {
   })
 }
 
-/** The words of core/view/controlWords.ts MANEATER_TAG, in the sign's capitals. */
+/** The words of core/view/runWords.ts MANEATER_TAG, in the sign's capitals. */
 export const signTag = (killed: number): string => (killed > 1 ? `MANEATER X ${killed}` : 'MANEATER')
 
 export function namedBoard(press: Press, variant: number) {

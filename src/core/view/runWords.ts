@@ -32,6 +32,9 @@ export const namesOf = (names: readonly string[]): string =>
   names.length <= 1 ? (names[0] ?? '') : names.length === 2 ? `${names[0]} and ${names[1]}` : `${names[0]}, ${names[1]} and ${names.length - 2} more`
 
 /** The one thing that made today what it is, beside the sign of better or worse. */
+/** The owner, 2026-12-27: "it gains a tag 'Maneater / Maneater x <number of people it's killed>' and a very high danger rating". On its card, on its sign and on the control screen. */
+export const MANEATER_TAG = (people: number): string => (people > 1 ? `Maneater x ${people}` : 'Maneater')
+export const MANEATER_DANGER = 'Danger: very high'
 /** What keeps them away, as one thing with a name and a size (weight.ts): who killed how many, and the share that stays at home for it today; or that it was the big night (far-8, D273: "nobody ever tells me what Sorrel did or who was hurt"). */
 export const TALK_OF = (t: { readonly name: string; readonly hurt?: number; readonly night?: true }, away?: number): string =>
   t.night ? `They talk about the night ${t.name} got out` : t.hurt ? `${t.name} killed ${t.hurt === 1 ? 'one guest' : `${t.hurt} guests`}${away !== undefined && away >= 0.01 ? `: ${Math.round(away * 100)}% stay at home` : ''}` : WHY_LINE.hurt(t.name)
