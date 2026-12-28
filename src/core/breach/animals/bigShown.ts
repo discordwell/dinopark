@@ -126,9 +126,16 @@ function hidden({ trees, decks }: Over, eye: Spot, at: Spot): boolean {
   })
 }
 
+/** Whether he has it before him now: in his picture, near enough for the air that is open to him, and nothing before its shoulders. */
+export function hasItBefore(level: BreachLevel, he: Looks, big: Vec2): boolean {
+  const off = distance(big, he.at), foot = groundAt(level, big), eye: Spot = { x: he.at.x, z: he.at.z, y: groundAt(level, he.at) + PLAYER.eyeHeight }
+  return off < S.clear[1]! && Math.abs(wrapAngle(yawOf(he.at, big) - he.yaw)) <= S.picture && clear(level, eye, { ...big, y: foot + bodyOf(level).shoulders })
+}
+const bodyOf = (level: BreachLevel): (typeof S.bodies)[GoesBy] => S.bodies[level.bigOne?.species as GoesBy] ?? S.bodies.tyrannosaurus
+
 /** What the line is worth, seconds: how long he has it whole in his picture, walking on and, for half as long, standing, and more where the sky is behind it. Null: not long enough. */
 function worthOf(level: BreachLevel, he: Looks, ahead: Vec2, from: Vec2, to: Vec2): number | null {
-  const long = distance(from, to), step = PACE * S.every, n = Math.floor(long / step), all = oversOf(level), body = S.bodies[level.bigOne?.species as GoesBy] ?? S.bodies.tyrannosaurus
+  const long = distance(from, to), step = PACE * S.every, n = Math.floor(long / step), all = oversOf(level), body = bodyOf(level)
   const near = (p: Vec2): boolean => distance(p, he.at) < S.open + 4
   const over: Over = { trees: all.trees.filter((t) => near(t.at)), decks: all.decks.filter((c) => near(c.a) || near(c.b)) }
   const goes = scale(sub(to, from), 1 / long)

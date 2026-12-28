@@ -4,7 +4,8 @@
  */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { CableNight, ChairNight } from '../../contract/ownPark.ts'
+import type { CableNight, ChairNight, UnderChair } from '../../contract/ownPark.ts'
+import type { SpeciesId } from '../../contract/park.ts'
 import type { EntityView, Glint, LampView, OpeningMoment, SoundCue } from '../../contract/view.ts'
 import { intoCabin, outOfCabin, type Pose } from '../breach/cabin.ts'
 import { deckGate } from '../breach/deckGate.ts'
@@ -122,8 +123,10 @@ function claws(b: BreachState, now: LiftNow, pose: Pose, sway: { readonly across
   const from = u.does === 'strikes' ? (b.tick - u.since) / TICK_HZ - (UNDER.draws - CLAWS.up) : u.struck === undefined ? Infinity : (b.tick - u.struck) / TICK_HZ + CLAWS.up
   if (from < 0 || from > CLAWS.up + CLAWS.stays) return []
   const up = Math.min(1, from / CLAWS.up) - Math.max(0, (from - CLAWS.up - CLAWS.stays * 0.6) / (CLAWS.stays * 0.4)), g = gripOf(u.grip), p = hung(pose, sway, g.x, CABIN.side + 0.05 - (1 - up) * 0.7, g.z)
-  return [entity(`own:claws:${now.line}`, 'line.claws', p, { facing: pose.facing + g.in, variant: u.kind === 'velociraptor' ? 0 : u.kind === 'dilophosaurus' ? 1 : 2 })]
+  return [entity(`own:claws:${now.line}`, 'line.claws', p, { facing: pose.facing + g.in, variant: STRIKES_WITH[u.kind as SpeciesId] ?? 0 })]
 }
+/** What each of them strikes with (`line.claws`): its claws, its horn and beak, its tail, its jaws. Till 2026-12-28 a stegosaurus had a triceratops' beak. */
+const STRIKES_WITH: Readonly<Partial<Record<SpeciesId, number>>> = { velociraptor: 0, dilophosaurus: 1, triceratops: 2, stegosaurus: 3, tyrannosaurus: 4, diplodocus: 5 }
 const CLAWS = { up: 0.22, stays: 0.75, /** One of a pair comes up with them: so long, seconds, and so far out from the edge and under it, metres. */ leaps: 0.4, out: 0.75, under: 1.5 } as const
 /** Where on the edge it has hold (UnderChair.grip), which way out is from there, and which way in faces, all in the cabin's own frame. */
 function gripOf(grip: Vec2 = { x: 0, z: -CABIN.half.z }): { readonly x: number; readonly z: number; readonly out: Vec2; readonly in: number } {
@@ -143,11 +146,23 @@ export function underSeen(level: BreachLevel, b: BreachState, all: EntityView[])
   return all.map((e) => {
     if (e.key !== key) return e
     const facing = exact.atan2(at.x - e.at.x, at.z - e.at.z)
-    if (share <= 0) return { ...e, facing, clip: 'warn', clipTime: (b.tick - u.since) / TICK_HZ }
+    if (share <= 0) return tailed(e, facing, u, b) ?? { ...e, facing, clip: 'warn', clipTime: (b.tick - u.since) / TICK_HZ }
     const g = gripOf(u.grip), to = outOfCabin(at, { x: g.x + g.out.x * CLAWS.out, z: g.z + g.out.z * CLAWS.out }), s = share * share * (3 - 2 * share), y = Math.max(e.at.y, at.y + CABIN.side - CLAWS.under)
     return { ...e, at: v3(e.at.x + (to.x - e.at.x) * s, e.at.y + (y - e.at.y) * s, e.at.z + (to.z - e.at.z) * s), facing: exact.atan2(at.x - to.x, at.z - to.z), clip: 'leap', clipTime: 0.3 + 0.2 * share }
   })
 }
+
+/** One that strikes with its tail: as it rears it swings round, and back when the blow is over. Null: not that, or not now. */
+function tailed(e: EntityView, facing: number, u: UnderChair, b: BreachState): EntityView | null {
+  const into = u.does === 'strikes' ? (b.tick - u.since) / TICK_HZ : u.struck === undefined ? Infinity : UNDER.draws + (b.tick - u.struck) / TICK_HZ, back = into - UNDER.draws - CLAWS.stays
+  if (back >= SWINGS) return null
+  const round = Math.max(0, Math.min(1, back > 0 ? 1 - back / SWINGS : (into - UNDER.draws + SWINGS) / SWINGS))
+  // Its own swing turns its body a quarter round and runs from its end to its beginning (looks/brochure/herbivores.ts).
+  if (u.kind === 'stegosaurus') return { ...e, facing, clip: 'attack', clipTime: SWINGS * (1 - round) }
+  return u.kind === 'diplodocus' ? { ...e, facing: facing + Math.PI * round * round * (3 - 2 * round), clip: 'walk', clipTime: b.tick / TICK_HZ } : null
+}
+/** Seconds a large one takes to swing its tail round. */
+const SWINGS = 0.6
 
 /** Its eyes, up at him while it knows of him; they go out as it loses him, before it goes. In place of whatever `all` has for it. */
 export function underEyes(level: BreachLevel, b: BreachState, all: Glint[]): Glint[] {
