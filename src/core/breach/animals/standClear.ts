@@ -4,6 +4,7 @@
  * ground's (far-3, 2026-12-23: "raptor half inside the jeep"). So after every tick of theirs near him it is worked out here which way each one's body lies (Actor.lies): the way it goes, or as it
  * faces, coming round to that a little a tick, and never through what stands beside it. One that stands or turns gives back for its length; one that goes its way lies aside; none goes into a jeep
  * that stands. tools/play/atFences.ts and inThings.ts count what is left. Who hunts how is not asked here.
+ * The wall of a cut it stands in, or walks along, is a wall to it as well (2026-12-27: heads and tails were in the bank, two metres of them, at a cut's every corner). Not to one that goes at it: that takes it in a bound.
  */
 import type { Actor, BreachState, PlayerState } from '../../../contract/breach.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
@@ -16,7 +17,7 @@ import { groundAt, moveBody, worldOf } from '../../ground/world.ts'
 import { fitOf } from '../../ground/ways.ts'
 import { wantsToLie } from '../nightBody.ts'
 import { wrapAngle } from '../player.ts'
-import { across } from './longBody.ts'
+import { across, edgeAcross } from './longBody.ts'
 import { roundOf } from './prowlRounds.ts'
 import { byJeeps, inAJeep } from '../../journey/jeep.ts'
 
@@ -26,9 +27,19 @@ const forward = (facing: number): Vec2 => ({ x: -exact.sin(facing), z: -exact.co
 /** Slower than this it stands or turns about where it is, metres a second (nightBody.ts wantsToLie). */
 const GOES = 0.9
 
-/** How much of its nose (`way` 1) or its tail (-1) is through what stands beside it, a jeep too, where it lies so. */
-function past(level: BreachLevel, jeeps: BreachState['jeeps'], a: Body, lies: number, way: 1 | -1): number {
-  const wire = across(level, a, lies, way, false)?.past ?? 0
+/** How far over its ground one is that is in its bound, metres. */
+const BOUNDS = 0.3
+
+/** Whether it takes a cut's wall in a bound now: it is in the air, or its way goes at one or comes from one. */
+function bounds(level: BreachLevel, a: Actor, went: Vec2, goes: boolean): boolean {
+  if (a.feet !== undefined && Math.abs(a.feet - groundAt(level, a.at)) > BOUNDS) return true
+  const course = exact.atan2(-went.x, -went.z)
+  return goes && ([1, -1] as const).some((way) => edgeAcross(level, a, course, way) > 0)
+}
+
+/** How much of its nose (`way` 1) or its tail (-1) is through what stands beside it, a jeep too, where it lies so. `edges`: a cut's wall too. */
+function past(level: BreachLevel, jeeps: BreachState['jeeps'], a: Body, lies: number, way: 1 | -1, edges: boolean): number {
+  const wire = across(level, a, lies, way, edges)?.past ?? 0
   if (jeeps === undefined || jeeps.length === 0) return wire
   const { nose, tail } = LONG[a.kind as keyof typeof LONG], long = way > 0 ? nose : tail, dir = scale(forward(lies), way)
   // As of the wire: what is past where the jeep begins, however little deep that lies in it.
@@ -74,7 +85,8 @@ function lain(level: BreachLevel, jeeps: BreachState['jeeps'], was: Actor, a: Ac
   const sleeps = a.mode === 'prowl' && a.prowl?.does === 'sleeps', had = was.lies ?? was.facing, went = scale(sub(a.at, was.at), TICK_HZ), goes = exact.hypot2(went.x, went.z) >= GOES
   const wants = a.mode === 'crouch' || a.mode === 'leap' || sleeps ? a.facing : wrapAngle(wantsToLie(a.facing + Math.PI, went) - Math.PI)
   const left = wrapAngle(wants - had), next = wrapAngle(had + left * STANDS_CLEAR.share)
-  const over = (at: Body, lies: number): number => Math.max(past(level, jeeps, at, lies, 1), past(level, jeeps, at, lies, -1))
+  const edges = !bounds(level, a, went, goes)
+  const over = (at: Body, lies: number): number => Math.max(past(level, jeeps, at, lies, 1, edges), past(level, jeeps, at, lies, -1, edges))
   // In the air, or at a man, it is as it is.
   if (a.mode === 'leap' || a.busy !== undefined || over(a, next) <= STANDS_CLEAR.wire) return { ...a, lies: next }
 
@@ -86,27 +98,32 @@ function lain(level: BreachLevel, jeeps: BreachState['jeeps'], was: Actor, a: Ac
   // One that feeds at home is set back at its place each tick (prowl.ts homeSpot): giving back from there it would tread to and fro. It lies round.
   const stays = a.pack !== null && roundOf(level, a.pack)?.habit !== undefined && (a.prowl?.does === 'eats' || a.prowl?.does === 'listens')
   let at: Actor = a
-  if (!goes && !stays) at = gaveBack(level, jeeps, a, wants, over)
+  if (!goes && !stays) at = gaveBack(level, jeeps, a, wants, over, edges)
   // As far round as there is room for from where it lay; and where it lay itself is not clear any more, the nearest way to what it wants that is.
   for (const share of [1, 0.5, 0]) { const lies = wrapAngle(had + left * STANDS_CLEAR.share * share); if (over(at, lies) <= STANDS_CLEAR.wire) return { ...at, lies } }
-  const by = clearNear(over, at, had, wrapAngle(wants - had) >= 0 ? 1 : -1), most = (STANDS_CLEAR.round * Math.PI * TICK_SECONDS) / 180
+  const by = clearNear(over, at, had, wrapAngle(wants - had) >= 0 ? 1 : -1, goes), most = (STANDS_CLEAR.round * Math.PI * TICK_SECONDS) / 180
   return { ...at, lies: by === null ? next : wrapAngle(had + Math.max(-most, Math.min(most, by))) }
 }
 
-/** The least turn from `lies` that has it clear at both ends, radians, to the side `first` where both are as near; null where none does. */
-function clearNear(over: (a: Body, lies: number) => number, a: Actor, lies: number, first: 1 | -1): number | null {
-  for (let k = 1; k <= 12; k++) for (const by of [k * first, -k * first]) if (over(a, lies + (by * Math.PI) / 12) <= STANDS_CLEAR.wire) return (by * Math.PI) / 12
-  return null
+/** The least turn from `lies` that has it clear at both ends, radians, to the side `first` where both are as near; where none does, null for one that goes, and for one that stands the turn that has the least of it in something. */
+function clearNear(over: (a: Body, lies: number) => number, a: Actor, lies: number, first: 1 | -1, goes = false): number | null {
+  let [least, best] = [over(a, lies) - 0.1, 0]
+  for (let k = 1; k <= 12; k++) for (const by of [k * first, -k * first]) {
+    const turn = (by * Math.PI) / 12, left = over(a, lies + turn)
+    if (left <= STANDS_CLEAR.wire) return turn
+    if (left < least) [least, best] = [left, turn]
+  }
+  return goes ? null : best
 }
 
 /** One that stands, stood back along the way it wants to lie by what of its nose or its tail has no room that way. */
-function gaveBack(level: BreachLevel, jeeps: BreachState['jeeps'], a: Actor, wants: number, over: (a: Body, lies: number) => number): Actor {
-  const [nose, tail] = [past(level, jeeps, a, wants, 1), past(level, jeeps, a, wants, -1)]
+function gaveBack(level: BreachLevel, jeeps: BreachState['jeeps'], a: Actor, wants: number, over: (a: Body, lies: number) => number, edges: boolean): Actor {
+  const [nose, tail] = [past(level, jeeps, a, wants, 1, edges), past(level, jeeps, a, wants, -1, edges)]
   // Between two things it stands as it is.
   if (Math.min(nose, tail) > STANDS_CLEAR.wire || Math.max(nose, tail) <= STANDS_CLEAR.wire) return a
   const way = nose > tail ? -1 : 1, step = Math.min(STANDS_CLEAR.pace * TICK_SECONDS, Math.max(nose, tail)), { radius, tall } = HEIGHTS.fits[fitOf(a.kind)]
   const moved = moveBody(worldOf(level), a.at, a.feet ?? groundAt(level, a.at), scale(forward(wants), way * step), radius, tall, TICK_SECONDS, true)
   const next = { ...a, at: moved.at, ...(a.feet === undefined ? {} : { feet: moved.feet }) }
   // Not into something with its other end.
-  return past(level, jeeps, next, wants, way) <= STANDS_CLEAR.wire && over(next, wants) <= over(a, wants) ? next : a
+  return past(level, jeeps, next, wants, way, edges) <= STANDS_CLEAR.wire && over(next, wants) <= over(a, wants) ? next : a
 }

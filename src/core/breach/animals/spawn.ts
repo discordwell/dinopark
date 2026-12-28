@@ -10,7 +10,7 @@ import { actorId, cellCentreWorld } from '../../ids.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { holderSpot, keptPenOf, layAt, onRound } from '../roomPlace.ts'
-import { deepIn } from './longBody.ts'
+import { deepIn, edgeAcross } from './longBody.ts'
 import { prowlStart, roundOf } from './prowlRounds.ts'
 
 /** Whether an exhibit's animal has an actor of its own: not the headline or the big one, a loose one that hunts in a pack, nor one that is out on a road (R343) or ran loose on a range (R425). */
@@ -100,7 +100,10 @@ export function feedingSpot(level: BreachLevel, pack: LevelPack, i: number, tick
 }
 
 const turned = new WeakMap<BreachLevel, Map<number, number>>()
-/** How far the ring round some food is turned, so that all who feed there stand clear of what has a body as long as they are: 0 where they do as it is, and where no turn has them clear (one lay 139 s with its tail in a rock). */
+/**
+ * How far the ring round some food is turned, so that all who feed there stand clear of what has a body, and of a cut's wall, as long as they are: 0 where they do as it is, and where no turn has them clear the one that
+ * comes nearest to it (one lay 139 s with its tail in a rock; another fed 88 s with its tail in a cut's wall).
+ */
 function ringTurn(level: BreachLevel, packs: readonly LevelPack[], c: Vec2): number {
   const first = packs[0]
   if (level.heights === undefined || first === undefined || packs.some((p) => !(p.species in LONG))) return 0
@@ -109,13 +112,15 @@ function ringTurn(level: BreachLevel, packs: readonly LevelPack[], c: Vec2): num
   const known = of.get(first.id)
   if (known !== undefined) return known
   const n = packs.reduce((s, p) => s + p.count, 0), r = FODDER.feedSpreadMetres
-  const clear = (turn: number): boolean => Array.from({ length: n }, (_, j) => j).every((j) => {
+  /** The most that any of them is in something, metres, where the ring is turned so. */
+  const most = (turn: number): number => Math.max(...Array.from({ length: n }, (_, j) => {
     const angle = (2 * Math.PI * j) / n + turn, at = { x: c.x + exact.cos(angle) * r, z: c.z + exact.sin(angle) * r }, kind = packs[j % packs.length]!.species as Actor['kind']
     // Its head to the food.
     const facing = exact.atan2(exact.cos(angle), exact.sin(angle))
-    return deepIn(level, { kind, at }, facing, -1) <= STANDS_CLEAR.in && deepIn(level, { kind, at }, facing, 1) <= STANDS_CLEAR.in
-  })
-  const turn = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].map((k) => (k * Math.PI) / 6).find(clear) ?? 0
+    return Math.max(...([1, -1] as const).map((way) => Math.max(deepIn(level, { kind, at }, facing, way), edgeAcross(level, { kind, at }, facing, way))))
+  }))
+  const turns = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].map((k) => ({ turn: (k * Math.PI) / 6, most: most((k * Math.PI) / 6) }))
+  const { turn } = turns.find((t) => t.most <= STANDS_CLEAR.in) ?? turns.reduce((x, y) => (y.most < x.most ? y : x))
   of.set(first.id, turn)
   return turn
 }
