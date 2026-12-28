@@ -17,9 +17,10 @@ import { landingZoo } from '../../areas/zoo.ts'
 import { roadFrom, startJourney } from '../../journey/areas.ts'
 import { roadNight } from '../../journey/road.ts'
 import { oneNight } from '../../testing/oneNight.ts'
+import { AT, ZONES } from '../../testing/zonesThere.ts'
 
 const from = oneNight('compact')
-const night = roadNight({ seed: 2, from: 'stables', to: ['high', 'hatchery'], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [], cars: { drove: 0 }, lone: true }, from)
+const night = roadNight({ seed: 2, zones: ZONES, from: AT.stables, to: [AT.high, AT.hatchery], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [], cars: { drove: 0 }, lone: true }, from)
 const pack = night.level.packs.find((p) => p.lone === true)!.id, mind = (a: BreachAct) => a.breach.prowl!.find((m) => m.pack === pack)!, it_ = (a: BreachAct) => a.breach.actors.find((x) => x.pack === pack)!
 
 /** He stands so far from it, on open ground, and looks at it; only it is alive of what hunts, unless `all`. */

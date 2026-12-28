@@ -11,6 +11,7 @@ import { areaOf, type Happened, type Isle, type Range } from '../../core/areas/s
 import { whereOf } from '../../core/areas/where.ts'
 import { cellOf } from '../../core/frontback/park.ts'
 import { done, flat } from '../../core/testing/nursery.ts'
+import { asPlanned } from '../../core/testing/zonesThere.ts'
 import { WHERE_SAYS } from './areasWords.ts'
 import { askedAlready, wordOfRanges } from './fromRanges.ts'
 
@@ -71,11 +72,11 @@ it('asks for one name a morning and for each pair once, and on a morning when so
 })
 
 it('leads whoever asks for hunting to the shelf where ranges are fenced and stocked, and not to the card with the names', () => {
-  let i = flat({ ...landIsle(4, { cashM: 0, crates: [] }), cashM: 9000 })
-  i = done(done(i, { do: 'buy', area: 'safari' }), { do: 'range', area: 'safari', range: null, from: cellOf(4, 1), to: cellOf(22, 12) })
-  const r = areaOf(i, 'safari')!.ranges[0]!
-  i = done(done(i, { do: 'lot', area: 'safari', range: r.id, kind: 'gallimimus' }), { do: 'lot', area: 'safari', range: r.id, kind: 'velociraptor' })
-  const at = whereOf(i, 'safari', 'hunters')!
+  const { isle, id: area } = asPlanned('safari', 900, true)
+  let i = done(isle, { do: 'range', area, range: null, from: cellOf(4, 1), to: cellOf(22, 12) })
+  const r = areaOf(i, area)!.ranges[0]!
+  i = done(done(i, { do: 'lot', area, range: r.id, kind: 'gallimimus' }), { do: 'lot', area, range: r.id, kind: 'velociraptor' })
+  const at = whereOf(i, area, 'hunters')!
   expect(at).toEqual({ on: 'shelf', shelf: 'range', tile: 'hunting' })
-  expect(WHERE_SAYS(at, areaOf(i, 'safari')!)).toBe('Range: open it for hunting')
+  expect(WHERE_SAYS(at, areaOf(i, area)!)).toBe('Range: open it for hunting')
 })

@@ -11,9 +11,10 @@ import { roadNight } from '../journey/road.ts'
 import { pointAlong } from '../journey/roadLine.ts'
 import { groundOf, surfaceAt } from '../land/ground.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { AT, ZONES } from '../testing/zonesThere.ts'
 import { coverBy, inMoon, moonNow, stepMoon, topsOf, worthAMoon } from './moon.ts'
 
-const spec: RoadSpec = { seed: 17, from: 'landing', to: ['hatchery', 'stables'], late: 0, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [] }
+const spec: RoadSpec = { seed: 17, zones: ZONES, from: 'landing', to: [AT.hatchery, AT.stables], late: 0, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [] }
 const act = roadNight(spec, oneNight('compact')), { level } = act, land = level.land!, line = level.road!.lines[0]!
 const journey = { seen: ['landing'] } as unknown as Journey
 /** Along the road, he looks where it goes. */

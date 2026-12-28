@@ -18,16 +18,17 @@ import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { PERSON, isReached, reached } from '../ground/ways.ts'
 import { groundAt } from '../ground/world.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { AT, ZONES } from '../testing/zonesThere.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { roadNight } from './road.ts'
 import { offLine, pointAlong } from './roadLine.ts'
 
 const from = oneNight('compact')
 const his: HisOut[] = [{ species: 'stegosaurus', name: 'Sedge', area: 'landing', pen: 3 }, { species: 'triceratops', name: 'Plum', area: 'landing', pen: 4 }]
-const spec = (seed: number, of: RoadSpec['from'], to: readonly Goal[], late = 0): RoadSpec => ({ seed: seed * 16 + 1 + late, from: of, to, late, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'triceratops', strays: [], field: { his } })
+const spec = (seed: number, of: RoadSpec['from'], to: readonly Goal[], late = 0): RoadSpec => ({ seed: seed * 16 + 1 + late, zones: ZONES, from: of, to, late, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'triceratops', strays: [], field: { his } })
 /** To the open range, with the gate that belongs before it: on one such road in four the land has no level place so wide. */
-const toRange = [4, 5, 6, 7].map((seed) => spec(seed, 'stables', ['safari'], 2)).find((s) => roadNight(s, from).level.road!.field!.things.some((t) => t.kind === FIELD_HOME.safari))!
-const ROADS = [spec(1, 'landing', ['hatchery', 'stables', 'high']), spec(3, 'hatchery', ['stables', 'high'], 1), toRange, spec(5, 'aviary', ['town'], 3)] as const
+const toRange = [4, 5, 6, 7].map((seed) => spec(seed, AT.stables, [AT.safari], 2)).find((s) => roadNight(s, from).level.road!.field!.things.some((t) => t.kind === FIELD_HOME.safari))!
+const ROADS = [spec(1, 'landing', [AT.hatchery, AT.stables, AT.high]), spec(3, AT.hatchery, [AT.stables, AT.high], 1), toRange, spec(5, AT.aviary, ['town'], 3)] as const
 
 describe.each(ROADS.map((s) => [`${s.from} to ${s.to.join(', ')}`, s] as const))('the open land beside the road from %s', (_, of) => {
   const act = roadNight(of, from), { level } = act, road = level.road!, field = road.field!, spot = (p: Vec2) => ({ x: p.x, z: p.z, y: groundAt(level, p) }), start = spot(pointAlong(road.lines[0]!, 14).at)
@@ -132,7 +133,7 @@ it('his own that is out has its head up as he comes, goes along with him for a b
 }, 60_000)
 
 it('the one that somebody rode away on goes a few steps with him, and stays; the saddle goes with it', () => {
-  const act = roadNight({ ...ROADS[1], field: { his: [{ ...his[0]!, area: 'stables', saddled: true }] } }, from), one = act.level.road!.field!.his[0]!, to = (p: Vec2, q: Vec2): number => Math.atan2(-(q.x - p.x), -(q.z - p.z))
+  const act = roadNight({ ...ROADS[1], field: { his: [{ ...his[0]!, area: AT.stables, saddled: true }] } }, from), one = act.level.road!.field!.his[0]!, to = (p: Vec2, q: Vec2): number => Math.atan2(-(q.x - p.x), -(q.z - p.z))
   const at = Array.from({ length: 24 }, (_, k) => ({ x: one.at.x + 11 * Math.cos((k * Math.PI) / 12), z: one.at.z + 11 * Math.sin((k * Math.PI) / 12) })).find((p) => goes(quiet(act, p, to(p, one.at)), 0.6, {}).breach.field?.his[0]?.does === 'looks')!
   const saddle = (a: BreachAct) => breachView(a, []).entities.filter((e) => e.asset === 'prop.saddle')
   expect(saddle(quiet(act, at, to(at, one.at)))).toHaveLength(1)

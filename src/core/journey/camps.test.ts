@@ -5,13 +5,14 @@
 import { describe, expect, it } from 'vitest'
 import type { CampKind, Goal, RoadSpec } from '../../contract/journey.ts'
 import { STILL_KINDS } from '../../contract/journey.ts'
-import { OURS, kindOf, type HeartId } from '../data/areas.ts'
+import { kindOf, type HeartId } from '../data/areas.ts'
 import { AT_LIGHTS, ROAD_LIES } from '../data/journey.ts'
 import { landmarksOn } from '../squares/marks.ts'
 import { waysOn } from '../areas/state.ts'
 import { MANY_ISLES, byOpenRoad, onZones } from '../testing/manyOfAKind.ts'
 import { distance } from '../geom/vec2.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { AT, ZONES } from '../testing/zonesThere.ts'
 import { stillsFor } from './atLights.ts'
 import { findEntities, findMoments } from '../view/findsView.ts'
 import { campsOf, campsOn } from './camps.ts'
@@ -23,12 +24,13 @@ const from = oneNight('compact')
 /** The roads of a night that goes through these areas in this order. */
 const roadsOf = (seed: number, order: readonly HeartId[]): RoadSpec[] => order.map((a, i): RoadSpec => {
   const left = order.slice(i + 1), to: readonly Goal[] = left.length ? left : ['town']
-  return { seed: seed * 16 + i + 1, from: a, to, late: i, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'triceratops', strays: [], camps: campsOn(order, a, to) }
+  return { seed: seed * 16 + i + 1, zones: ZONES, from: a, to, late: i, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'triceratops', strays: [], camps: campsOn(order, a, to) }
 })
 
 describe('who has which place', () => {
   it('is somebody before every gate the night comes to after the first, no two alike, and the child before the town', () => {
-    for (const a of OURS) for (const b of OURS) for (const c of OURS) {
+    const his = ZONES.map((z) => z.id)
+    for (const a of his) for (const b of his) for (const c of his) {
       if (new Set(['landing', a, b, c]).size < 4) continue
       const camps = campsOf(['landing', a, b, c])
       expect(camps.map((x) => x.kind).sort(), `${a} ${b} ${c}`).toEqual([...THEIRS].sort())
@@ -39,9 +41,11 @@ describe('who has which place', () => {
     }
   })
   it('is the first area’s too, by the gate he only leaves, while there is somebody left over', () => {
-    expect(campsOf(['landing', 'stables', 'high'])).toEqual([{ kind: 'easel', by: 'high' }, { kind: 'gramophone', by: 'stables' }, { kind: 'kettle', by: 'landing' }, { kind: 'kite', by: 'town' }])
+    const three = campsOf(['landing', AT.stables, AT.high])
+    expect(three.map((c) => c.by).sort()).toEqual([AT.high, 'landing', AT.stables, 'town'].sort())
+    expect(three.map((c) => c.kind).sort()).toEqual([...THEIRS].sort())
     expect(campsOf(['landing']).map((c) => c.by)).toEqual(['landing', 'town'])
-    expect(campsOf(['landing', 'stables', 'high', 'hatchery']).some((c) => c.by === 'landing')).toBe(false)
+    expect(campsOf(['landing', AT.stables, AT.high, AT.hatchery]).some((c) => c.by === 'landing')).toBe(false)
   })
   it('is by its area’s own tall thing by day, beside the road and on no area’s ground', () => {
     for (const ways of MANY_ISLES.map(waysOn)) for (const id of [...byOpenRoad(ways), 'town' as const]) {
@@ -58,7 +62,7 @@ describe('who has which place', () => {
 
 // Nights on which there is room by each of those things. Where there is none it is at the light nearest the gate (atLights.ts): on island 7 since R437 laid its road to the town anew, two planters and a thicket
 // stand on one hand of the ribs before that gate and a ditch runs on the other.
-describe.each([[2, ['landing', 'stables', 'high', 'hatchery']], [15, ['landing', 'safari', 'aviary', 'woods']], [8, ['landing', 'townroad']]] as const)('the night of island %i', (seed, order) => {
+describe.each([[2, ['landing', AT.stables, AT.high, AT.hatchery]], [15, ['landing', AT.safari, AT.aviary, AT.woods]], [8, ['landing', AT.townroad]]] as const)('the night of island %i', (seed, order) => {
   const roads = roadsOf(seed, order), met = new Map<CampKind, Goal[]>()
   roads.forEach((spec, n) => {
     const act = roadNight(spec, from), { level } = act, { ends, lines } = level.road!
@@ -104,7 +108,7 @@ it('what is nobody’s is never one of theirs, and not on two roads running', ()
 })
 
 it('a road of a night begun before them is as it was', () => {
-  const { camps: _, ...old } = roadsOf(2, ['landing', 'stables', 'high', 'hatchery'])[1]!, finds = roadNight(old, from).level.finds!
+  const { camps: _, ...old } = roadsOf(2, ['landing', AT.stables, AT.high, AT.hatchery])[1]!, finds = roadNight(old, from).level.finds!
   expect(stillsFor(old)).toHaveLength(AT_LIGHTS.stills)
   expect(finds.map((f) => f.kind).filter((k) => (STILL_KINDS as readonly string[]).includes(k)).sort()).toEqual([...stillsFor(old)].sort())
 }, 60_000)

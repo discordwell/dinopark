@@ -19,9 +19,10 @@ import { TURNS, squareCells } from '../../core/frontback/park.ts'
 import { towerNext, whereOf } from '../../core/areas/where.ts'
 import { orderOf, wishNow } from '../../core/areas/wishes.ts'
 import { landingZoo } from '../../core/areas/zoo.ts'
+import { hisZone, withKind } from '../../core/testing/isleWith.ts'
 
-/** Every ground of the island ours, so that every heart asks. */
-const all = (isle: Isle): Isle => HEARTS.reduce((i, h) => { const out = areaAct({ ...i, cashM: LENT_M }, { do: 'buy', area: h }); return out.ok ? out.isle : i }, isle)
+/** A zone of every kind that has a house, so that every head keeper asks. */
+const all = (isle: Isle): Isle => HEARTS.reduce((i, h) => (h === 'landing' ? i : withKind(i, h, 0).isle), isle)
 const rich = (isle: Isle): Isle => ({ ...isle, cashM: LENT_M })
 
 describe('what each heart asks for', () => {
@@ -49,9 +50,9 @@ describe('what each heart asks for', () => {
 
   it('leads somewhere for every one of the wishes there are, the tower aside, from the first hour a heart is ours', () => {
     const isle = all(landIsle(5, landingZoo(5)))
-    for (const h of HEARTS) for (const w of WISHES[h]) {
+    for (const kind of HEARTS) for (const w of WISHES[kind]) {
       if (w.id === 'tower') continue
-      const at = whereOf(isle, h, w.id), a = readIsle(isle).areas.find((x) => x.area.id === h)!
+      const h = hisZone(isle, kind).id, at = whereOf(isle, h, w.id), a = readIsle(isle).areas.find((x) => x.area.id === h)!
       expect(at, w.id).not.toBeNull()
       if (at!.on === 'shelf') { expect(tabsOf(isle, a), w.id).toContain(at!.shelf); expect(SHELF_NAME[at!.shelf]).toBeTruthy() }
     }
@@ -61,20 +62,20 @@ describe('what each heart asks for', () => {
 // day-3b, 2026-12-27 (D327): "with raptors her wish cannot be had, I think. Gave it up for good."
 describe('a grown one that sees the yard', () => {
   it('is only wished for while there is ground for it in sight of the yard, and none that hunts looks in', () => {
-    const isle = all(landIsle(5, landingZoo(5))), h = areaOf(isle, 'hatchery')!
-    expect(whereOf(isle, 'hatchery', 'calls')).not.toBeNull()
+    const isle = all(landIsle(5, landingZoo(5))), h = hisZone(isle, 'hatchery')
+    expect(whereOf(isle, h.id, 'calls')).not.toBeNull()
     // Every free square of it water: nobody can stand there any more.
     const wet = withArea(isle, { ...h, site: { ...h.site, terrain: h.site.terrain.map(() => 'water' as const) } })
-    expect(whereOf(wet, 'hatchery', 'calls')).toBeNull()
+    expect(whereOf(wet, h.id, 'calls')).toBeNull()
     // And with a raptor's pen that sees the yard the young of any other kind hide from it.
     const yard = yardCells(h), at = TURNS.flatMap((turn) => fitCorners(h, { pen: 'velociraptor' }, turn).filter((c) => sees(screens(h), squareCells(c, 3)!, yard)).map((corner) => ({ corner, turn })))
-    const watched = at.map(({ corner, turn }) => areaAct(isle, { do: 'site', area: 'hatchery', action: { type: 'pen', species: 'velociraptor', corner, turn, fence: 'wire' } })).find((o) => o.ok)
+    const watched = at.map(({ corner, turn }) => areaAct(isle, { do: 'site', area: h.id, action: { type: 'pen', species: 'velociraptor', corner, turn, fence: 'wire' } })).find((o) => o.ok)
     if (!watched?.ok) throw new Error('no place for a raptor by the yard')
-    expect(whereOf(watched.isle, 'hatchery', 'calls')).toBeNull()
+    expect(whereOf(watched.isle, h.id, 'calls')).toBeNull()
     // Then she asks for something else.
     const n = WISHES.hatchery.findIndex((w) => w.id === 'calls')
-    expect(wishNow(askable({ ...watched.isle, wishes: { ...isle.wishes, hatchery: n }, asks: {} }, 0), 'hatchery')?.id).not.toBe('calls')
-    expect(wishNow(askable({ ...isle, wishes: { ...isle.wishes, hatchery: n }, asks: {} }, 0), 'hatchery')?.id).toBe('calls')
+    expect(wishNow(askable({ ...watched.isle, wishes: { ...isle.wishes, [h.id]: n }, asks: {} }, 0), h.id)?.id).not.toBe('calls')
+    expect(wishNow(askable({ ...isle, wishes: { ...isle.wishes, [h.id]: n }, asks: {} }, 0), h.id)?.id).toBe('calls')
   })
 })
 

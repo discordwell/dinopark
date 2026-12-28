@@ -10,9 +10,10 @@ import { distance, type Vec2 } from '../geom/vec2.ts'
 import { feetOf, groundAt } from '../ground/world.ts'
 import { wades } from '../ground/wade.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { AT, ZONES } from '../testing/zonesThere.ts'
 import { roadNight } from './road.ts'
 
-const nights = [3, 5, 8].map((seed): BreachAct => roadNight({ seed, from: 'landing', to: ['stables', 'hatchery'], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'stegosaurus', strays: [], crossed: true } satisfies RoadSpec, oneNight('compact')))
+const nights = [3, 5, 8].map((seed): BreachAct => roadNight({ seed, zones: ZONES, from: 'landing', to: [AT.stables, AT.hatchery], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'stegosaurus', strays: [], crossed: true } satisfies RoadSpec, oneNight('compact')))
 const shores = nights.flatMap(({ level, breach }) => level.land!.ways.filter((w) => w.deep !== undefined).map((w) => ({ level, breach, w })))
 
 /** From the dry bank straight at the middle of the water, half way along it, for so many seconds; what is heard, and where he ends. */

@@ -7,7 +7,7 @@ import { kindOf } from '../data/areas.ts'
 import { groundsOf } from '../squares/ground.ts'
 import { gapOf, joined, lacksFor } from '../squares/zones.ts'
 import type { LandAct } from './landActs.ts'
-import { landSays, ownedBy } from './landActs.ts'
+import { lacksOn, landIs, ownedBy } from './landActs.ts'
 import { zonesOn, type Isle } from './state.ts'
 
 export type LandPlayer = 'squares' | 'zoos' | 'breeder'
@@ -55,13 +55,13 @@ export function nextLand(isle: Isle, player: LandPlayer): { readonly act: LandAc
     for (const set of squareSets(isle, least)) {
       const grounds = groundsOf(isle.seed, set)
       if (lacksFor(use, grounds) !== null) continue
-      const { landM, no } = landSays(isle, set)
+      const { landM, no } = landIs(isle, set)
       if (no !== null) continue
       const gap = Math.min(...zonesOn(isle).map((z) => gapOf(z.squares, set)))
       // Open land for pens and ranges, rock for the net.
       const poor = use === 'aviary' ? -2 * grounds.filter((g) => g === 'high').length : grounds.filter((g) => g === 'high' || g === 'forest').length
       const worth = landM + NEAR_M * gap + poor * 2
-      if (best === null || worth < best.worth - 1e-9) best = { act: { do: 'zone', use, squares: set }, priceM: Math.round((landM + USE[use].houseM) * 10) / 10, worth }
+      if ((best === null || worth < best.worth - 1e-9) && lacksOn(isle, use, set, grounds, no) === null) best = { act: { do: 'zone', use, squares: set }, priceM: Math.round((landM + USE[use].houseM) * 10) / 10, worth }
     }
     if (best !== null) break
   }

@@ -28,7 +28,7 @@ const having = (isle: Isle, put: readonly FbPiece[], deeds: readonly Deed[], lat
   return { ...withDeeds({ ...next, deeds: [], seenWhy: [] }, deeds), day: base.day + later }
 }
 const sees = (isle: Isle) => whoWasThere(isle, areaOf(isle, area.id)!)
-const lit: Deed = { what: 'lamp', area: 'hatchery', day: NIGHT, young: pen.species }
+const lit: Deed = { what: 'lamp', area: 'hatchery1@2,6', day: NIGHT, young: pen.species }
 const lamps = [0, 1, 2, 3, 4].map((n) => piece(n, {}))
 
 describe('the lamps round the young one', () => {
