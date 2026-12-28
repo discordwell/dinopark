@@ -2,6 +2,8 @@ IDLE: nothing to build
 
 # Status
 
+**From home, 2026-12-28T12:58Z.** Live: candidate 276. **What an animal has done is not as his map has it** (`home/match`, R445, third part): near the pens that broke a footbridge of his walks is down, a tree lies across a walk, wire is dragged over one, a pen's own fence is torn, three to five in an area, never one that shuts off a way. When he is near enough to see it his free hand has the pen out over the folded map for a second and a half, and on the sheet stands a cross, or a jagged line and the name struck through. **Mended, live since 272:** where something stood across a round laid by hand through his stables the night could not be laid at all.
+
 **From home, 2026-12-28T12:14Z.** Live: candidate 275. **The high land's way is open again** (`home/match`, live since 272): where a keepers' lane of his ran under the stair of the old cable, the ground was sunk there and the stair's foot hung over the cut, the only way to that hall. And nothing the escape has left lies within 14 m of the gate he leaves by: a jeep on its side had barred the middle of one.
 
 **From home, 2026-12-28T11:47Z.** Live: candidate 274. **Hunters that stood still for good are mended** (`home/reds`): a pair that was sure of him under the coaster's stair stood below him for good (on 6 of 90 places tried, now on none); of several that have him, the turn goes to one that can see him and reach him, so none stands before him for 40 seconds and does nothing. **A dead end closed:** a stile over a pen's fence could stand in the pen's own gateway, and whoever came up through its hatch was held there (`home/squares`).
