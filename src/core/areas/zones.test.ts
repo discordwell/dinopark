@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import type { RoadLevel, RoadSpec } from '../../contract/journey.ts'
 import { distance } from '../geom/vec2.ts'
 import { roadLies } from '../journey/roadLies.ts'
-import { KIND, TURNS, cellOf } from '../frontback/park.ts'
+import type { SiteCell } from '../../contract/ids.ts'
+import { KIND, TURNS, cellOf, isLane, penEnds } from '../frontback/park.ts'
+import { cellCentreWorld } from '../ids.ts'
 import { SQUARE_M, heartOf, kindOf } from '../data/areas.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { townGround, townSide } from '../breach/townWall.ts'
@@ -128,6 +130,22 @@ describe('an island with two stables and three zoos', () => {
     expect(hatches.map((h) => h.pen as number)).toContain(areaOf(built.isle, id)!.site.pens[0]!.id)
     for (const { gate: { outside: p } } of hatches) expect(p.x > walled!.min.x && p.x < walled!.max.x && p.z > walled!.min.z && p.z < walled!.max.z, `${p.x},${p.z}`).toBe(false)
   }, 60_000)
+
+  // R445: "The map *must* match the park." Until 2026-12-28 one pen in a hundred had its keepers' gate by night where the keepers go in by day.
+  it('has each pen’s two gates by night where they are by day: the big one at its front, the keepers’ where his lane comes to it', () => {
+    let lanes = 0
+    for (const id of ids) {
+      const { level } = layLeg(isle, legAfter(isle, { ...startJourney(isle), done: ['landing'] }, id)), { site } = areaOf(isle, id)!, centre = (c: number): { readonly x: number; readonly z: number } => cellCentreWorld(c as SiteCell, level.cellWorldMetres), half = level.cellWorldMetres / 2
+      for (const h of level.rooms!.flatMap((r) => r.hatches).filter((q) => q.stall === undefined)) {
+        const pen = site.pens.find((p) => p.id === (h.pen as number))!, { front, back } = penEnds(pen), shut = level.geometry.colliders.find((c) => c.id === `gate:${pen.id}:shut`)
+        if (shut?.shape.kind === 'wall') expect(distance({ x: (shut.shape.a.x + shut.shape.b.x) / 2, z: (shut.shape.a.z + shut.shape.b.z) / 2 }, centre(front)), `${id}: the big gate of pen ${pen.id}`).toBeCloseTo(half, 1)
+        if (back < 0 || !isLane(site.kind[back]!)) continue
+        lanes++
+        expect(distance(h.gate.at, centre(back)), `${id}: the keepers’ gate of pen ${pen.id}`).toBeCloseTo(half, 1)
+      }
+    }
+    expect(lanes).toBeGreaterThan(5)
+  }, 120_000)
 
   // Island 14 of the scripted nights, 2026-12-27: his stables lay north of the landing and the rest south, and the road's gate to them stood nineteen metres from the one he came out of, wall in wall.
   it('has every road’s gates clear of one another, whichever zones a night goes through', () => {
