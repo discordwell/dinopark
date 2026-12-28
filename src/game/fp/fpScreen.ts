@@ -48,7 +48,7 @@ import { drawTunnels } from '../scene/tunnelNight.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
 import { GARDEN_INSTANCED } from '../../assets/looks/brochure/garden/index.ts'
 import { INSTANCED } from '../render/instanced.ts'
-import { createNightEye, type ProbeEye } from './eye.ts'
+import { createNightEye, eyeAtScope, type ProbeEye } from './eye.ts'
 import { createCheckpoint } from './checkpoint.ts'
 import { createDeathBeat } from './death.ts'
 import { createHud, type Hud } from './hud.ts'
@@ -392,7 +392,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
       // A look tool may draw the night without its rain, to weigh what it costs (tools/look/door-parts.ts); play never sets it.
       if (lighting.scene.rain) lighting.scene.rain.visible = view.rain && (window as unknown as { __fpNoRain?: boolean }).__fpNoRain !== true
 
-      const fov = printer ? NIGHT_PRINT.fovDegrees : eye.fovDegrees
+      const scope = view.scope === undefined ? null : eyeAtScope(view.scope, time), fov = scope?.fov ?? (printer ? NIGHT_PRINT.fovDegrees : eye.fovDegrees)
       if (camera.fov !== fov) {
         camera.fov = fov
         camera.updateProjectionMatrix()
@@ -401,14 +401,14 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
       // Look round twenty-three: the camera is the rules' eye, unbobbed and unshaken, so the sight is the round's line (eye.ts).
       // lane/no-screen (R237): your weight goes on to a lever's bar and down with it, and your eye with it; no round is fired then.
       const bent = lean(view.hands ?? null, eye.at, frameSeconds)
-      eyeOn(bent === null ? eye : { ...eye, at: { x: eye.at.x + bent.x, y: eye.at.y + bent.y, z: eye.at.z + bent.z } }, (window as unknown as { __fpEye?: ProbeEye }).__fpEye)
+      eyeOn(scope !== null ? scope.eye : bent === null ? eye : { ...eye, at: { x: eye.at.x + bent.x, y: eye.at.y + bent.y, z: eye.at.z + bent.z } }, (window as unknown as { __fpEye?: ProbeEye }).__fpEye)
 
       // lane/no-screen (R237): your own hands, but through the guard post's scene, whose clips have theirs until the gun is in them (R271).
       if (view.hands !== undefined) own ??= createOwnHandsLayer(eyeGroup, (rig) => {
         night?.apply(rig, 'fp.own')
         overWorld.over(rig)
       })
-      own?.draw(staged.hands ?? (view.hands === undefined || view.way?.scene != null ? null : view.hands), camera, frameSeconds)
+      own?.draw(scope !== null ? null : staged.hands ?? (view.hands === undefined || view.way?.scene != null ? null : view.hands), camera, frameSeconds)
       const inEye: EntityView[] = []
       const inWorld: EntityView[] = []
       // Reading the night: a relay held part way poses its box and beacon at the hold's share (relayHold.ts).
@@ -421,7 +421,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
       for (const e of horror?.entities?.(entities) ?? entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(his(e))
       inWorld.push(...shelf.map(his))
       if (breach && view.room?.below !== true) inWorld.push(...ownParts(scenery.own, scenery.corners, camera.position, time))
-      eyeGroup.visible = !unheld
+      eyeGroup.visible = !unheld && scope === null
       actors.begin(view, time)
       // A member dead for you lies as the prone cut, with his mark and his rifle once he is down (actors.ts).
       moving.sync(breach ? figures.sync(fallen(inWorld, view.intercept), view) : inWorld, frameSeconds)

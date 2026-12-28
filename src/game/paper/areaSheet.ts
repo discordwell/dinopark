@@ -153,7 +153,7 @@ export function areaSheet(paper: ParkPaper, day: HTMLCanvasElement): SheetDrawin
         return [{ id: p.kind as string, place }]
       })
 
-      const title = plaque(ctx, 'zoo' in left ? null : areaSpec(left.area.id).name), foot = compass(ctx)
+      const title = plaque(ctx, 'zoo' in left ? null : left.area.name ?? areaSpec(left.area.id).name), foot = compass(ctx)
       const placed = placeWords(wishes, [title, foot].map((box) => ({ box, cost: Infinity })), { x: 6, y: 6, w: SIZE.width - 12, h: SIZE.height - 12 }, 2)
       for (const { id, place } of plates) tie(ctx, placed.get(id)!.box, place)
       for (const [id, { block: b, nth }] of blocks) {

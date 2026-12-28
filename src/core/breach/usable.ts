@@ -35,6 +35,7 @@ import { hallWorkAt } from './hallAt.ts'
 import { KNOCKER } from '../data/unasked.ts'
 import { pipeAt } from './knocker.ts'
 import { phoneAt } from './phone.ts'
+import { atScope, scopeAt } from './scope.ts'
 import { leftAt } from '../journey/byHand.ts'
 import type { LeftKind } from '../../contract/journey.ts'
 import { mouthBy } from './treats.ts'
@@ -67,6 +68,8 @@ export type Usable =
   | { readonly kind: 'phone'; readonly at: Vec3 }
   /** 570, 602, 560: something somebody left by the road that his hand can do something for (journey/byHand.ts). */
   | { readonly kind: 'left'; readonly what: LeftKind; readonly share: number; readonly at: Vec3 }
+  /** R439, 651: a telescope by a road (scope.ts). */
+  | { readonly kind: 'scope'; readonly at: Vec3 }
   /** R389: a treat on his open palm, to whoever has come to its fence to him (treats.ts). */
   | { readonly kind: 'palm'; readonly pen: PenId; readonly at: Vec3 }
   /** R389: what nobody asks of him here (unasked.ts). */
@@ -107,7 +110,7 @@ export type RoomUsable =
   | { readonly kind: 'bottle'; readonly slot: number | null; readonly at: Vec3 }
 
 /** What `usableOf` reads of the night. */
-export type UsableFrom = Pick<BreachState, 'tick' | 'hits' | 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters' | 'jeeps' | 'part' | 'unasked' | 'homes' | 'actors' | 'bottles' | 'young'>
+export type UsableFrom = Pick<BreachState, 'tick' | 'hits' | 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters' | 'jeeps' | 'part' | 'unasked' | 'homes' | 'actors' | 'bottles' | 'young' | 'scope'>
 
 /**
  * A lever's bar (src/assets/looks/brochure/lever.ts `leverGrip`, the asset the night draws): across the box's front `z`
@@ -334,6 +337,8 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   const { at, yaw } = b.player
   // R402: let down into the hall in a cabin, nothing of the hall is in his reach yet.
   if (b.player.up !== undefined && b.player.underground !== null) return null
+  // Nor anything else while his eye is at a telescope.
+  if (atScope(b)) return null
   const pulling = b.holding !== null && 'relay' in b.holding.target ? b.holding.target.relay : null
   const found: { readonly u: Usable; readonly off: number }[] = roomUsable(level, b)
   if (armWants(b)) {
@@ -348,6 +353,8 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   if (left !== null) { const off = offLook(at, yaw, left.at); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'left', what: left.what, share: left.share, at: left.at }, off: left.share > 0 && b.useHeld ? -1 : off }) }
   const phone = phoneAt(level, b)
   if (phone !== null) { const off = offLook(at, yaw, phone.at); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'phone', at: phone.at }, off }) }
+  const scope = scopeAt(level, b)
+  if (scope !== null) { const off = offLook(at, yaw, scope.at); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'scope', at: scope.at }, off }) }
   // R389: his open palm, to one of his at its fence.
   const mouth = mouthBy(level, b)
   if (mouth !== null) { const off = (b.hands.offers ?? 0) > 0 && b.useHeld ? -1 : offLook(at, yaw, mouth.at); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'palm', pen: mouth.pen, at: mouth.at }, off }) }

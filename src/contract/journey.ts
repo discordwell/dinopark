@@ -8,7 +8,7 @@
  */
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { Genes } from '../core/data/genes.ts'
-import type { HeartId } from '../core/data/areas.ts'
+import type { HeartId, Kind } from '../core/data/areas.ts'
 import type { LidSight } from '../core/data/lids.ts'
 import type { SirenPlace } from '../core/data/sirens.ts'
 import type { PassingKind } from '../core/data/passing.ts'
@@ -22,6 +22,8 @@ import type { LiftOf, OwnLine } from './ownPark.ts'
 
 /** Where a road goes: an area he has still to see to, or the town, whose gate is the last. */
 export type Goal = HeartId | 'town'
+/** What he called his zones, where he gave them a name. */
+export type ZoneNames = Readonly<Partial<Record<HeartId, string>>>
 
 /** One leg of the night. */
 export type Leg =
@@ -59,6 +61,8 @@ export interface Journey {
   readonly guests?: { readonly on: number; readonly out: number }
   /** Every area that is his, for the paper's second sheet. */
   readonly owns: readonly HeartId[]
+  /** What he called them. Absent: nothing. */
+  readonly names?: ZoneNames
   /** Those he has come to, in his own order; the last is the one he is in, or came from. */
   readonly seen: readonly HeartId[]
   /** Those whose hall has given the all-clear. */
@@ -98,6 +102,13 @@ export interface Journey {
   readonly cars?: CarsHad
   /** R418: what he has had from under a lid (RoomsNight.lids): each once tonight. */
   readonly lids?: readonly LidSight[]
+  /**
+   * R434, 650 (playtest day-7, of the hall under the stables, where one trestle has no saddle and scrapes lead away from it: "somebody took that saddle in a hurry and rode. Nobody says a word of it"): the one of his that the grooms can
+   * saddle on whose back that was. Its pen stands open tonight, and on one road of the night it is met, with nobody on it. `met`: he has. Absent: he has no such animal, or a night from before that.
+   */
+  readonly rode?: HisOut & { readonly met?: true }
+  /** R434: what of the open land's things he has come by on the roads behind him, once for each time: none is met a third time. Absent: none. */
+  readonly field?: readonly FieldKind[]
   /**
    * He is through the gate at the leg's end, on the way to `to`, since `at`: its leaves shut behind him. He may stand there and look about as long as he likes; once
    * they are shut and he goes on along the road, `goes`, it grows dark, and the next leg begins as soon as it is laid (src/core/journey/legs.ts `nextLeg`). Absent: he is on the leg.
@@ -143,8 +154,10 @@ export interface Laying {
   readonly late: number
   /** His chair is in it, with the guard post and the airfield: he does not come to it by road. */
   readonly chair?: true
-  /** R354: whose hall it is: the area's own (src/core/data/halls.ts). */
-  readonly hall: HeartId
+  /** The area it is, where that is not the first of its kind. */
+  readonly area?: HeartId
+  /** R354: whose hall it has: its kind's own (src/core/data/halls.ts). */
+  readonly hall: Kind
   /** R371: what its siren does to him (src/core/data/sirens.ts). Absent: it is the night's first. */
   readonly siren?: SirenPlace
   /** What is set where its ways are emptiest (src/core/journey/finds.ts). Absent: nothing. */
@@ -238,6 +251,8 @@ export interface TideNight {
 export interface RoadSpec {
   readonly seed: number
   readonly from: HeartId
+  /** What he called his zones (Journey.names). */
+  readonly names?: ZoneNames
   /** Where its arms go, in the order the signpost at the fork has them; one: no fork. */
   readonly to: readonly Goal[]
   /** How many areas he has seen to by now: what is left of the night's order out here (R341). */
@@ -266,7 +281,32 @@ export interface RoadSpec {
   readonly camps?: readonly CampOnRoad[]
   /** R432: what he had set for them there. Absent: nothing. */
   readonly things?: readonly RoadThing[]
+  /** R434: its open land has something on every straight way (fieldPlaces.ts), and whom of his is out there. Absent: a night from before that, whose land is as it was. */
+  readonly field?: FieldSpec
 }
+
+/**
+ * R434: what stands by itself in the open land between the roads (data/field.ts): hives, a scarecrow in a visitor's raincoat, a line of washing, a horse trough, a boat turned over, a field gate, a balloon caught on a fence, a hat put on a
+ * post, a weathercock, a hay rick, two poles with a wire that sings, a dovecote, a visitor's umbrella that the wind turns over; `bench`, on the one rise a road has; a hay
+ * cart on its shafts, a child's paper windmills in the grass, an empty cage on a pole.
+ */
+export const FIELD_KINDS = ['umbrella', 'hives', 'scarecrow', 'washing', 'trough', 'skiff', 'gate', 'balloon', 'hat', 'vane', 'rick', 'poles', 'doves', 'bench', 'cart', 'whirls', 'cage'] as const
+export type FieldKind = (typeof FIELD_KINDS)[number]
+/** `facing` as an entity's: 0 leaves its front at +Z. */
+export interface FieldThing { readonly kind: FieldKind; readonly at: Vec2; readonly facing: number }
+/** Those of his that eat plants and stood OUT on the board of the hall he comes from: each by its area and pen there. */
+/** `saddled`: the one that somebody rode away on (Journey.rode). */
+export interface HisOut extends Dear { readonly area: HeartId; readonly pen: number; readonly saddled?: true }
+/** `had`: what of it he has come by tonight, once for each time (Journey.field). */
+export interface FieldSpec { readonly his: readonly HisOut[]; readonly had?: readonly FieldKind[] }
+/** Where one of them stands, and the way its body looks; `along`: it goes beside him for a bit. */
+export interface HisOutAt extends HisOut { readonly at: Vec2; readonly facing: number; readonly along?: true }
+/** The same laid. */
+export interface FieldLevel { readonly things: readonly FieldThing[]; readonly his: readonly HisOutAt[]; readonly prints: TideLevel['prints'] }
+/** What it does: feeds or sleeps where it stands; has its head up and looks at him; goes along beside him; stands again, where it has come to; runs from a shot, and is gone. */
+export interface HisOutNight { readonly does: 'feeds' | 'looks' | 'along' | 'stands' | 'runs' | 'gone'; readonly since: Tick; readonly at: Vec2; readonly facing: number; /** Metres it has gone beside him; the side of him it goes on (1: his right). */ readonly went: number; readonly hand?: 1 | -1; /** When it first had him in its eye. */ readonly met?: Tick }
+/** `gates`: by the thing's number, how far the leaf stands open, 0 to 1, to which side (1: toward its front), since when it gave; since when he is out of its swing; and when it fell to again. */
+export interface FieldNight { readonly his: readonly HisOutNight[]; readonly gates: Readonly<Record<number, { readonly open: number; readonly to: 1 | -1; readonly gave: Tick; readonly left?: Tick; readonly fell?: Tick }>>; /** The things he has come by, by their numbers. */ readonly by: readonly number[] }
 
 /** R418: how many cars he has driven tonight, and whether one with its battery all but flat has died as he turned the key. */
 export interface CarsHad { readonly drove: number; readonly died?: true }
@@ -404,6 +444,8 @@ export interface RoadLevel {
   readonly town?: TownEnd
   /** R432: what he had set by day for those who sat here. Absent: nothing. */
   readonly things?: readonly RoadThingAt[]
+  /** R434: what its open land has. */
+  readonly field?: FieldLevel
 }
 
 /** A house of the town (R355): what it is drawn as (its place in data/townEnd.ts TOWN_HOUSES), its foot, and its front's facing, as an entity's. */

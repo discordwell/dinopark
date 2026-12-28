@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { DAY_TICKS, hourAt } from '../../src/core/running/clock.ts'
-import { AREAS } from '../../src/core/data/areas.ts'
+import { areaSpec, isZone } from '../../src/core/data/areas.ts'
 
 /** The tick of a day at which its clock first says `hour`. */
 const tickOf = (hour: number): number => { let t = 0; while (t < DAY_TICKS - 1 && hourAt(t) < hour) t++; return t }
@@ -28,8 +28,9 @@ try {
   await page.waitForFunction(() => '__areas' in window)
   console.log(`opened in ${Date.now() - t0} ms`)
   for (const v of views) {
-    const [where, hour] = v.split('@') as [string, string?], [name, half, at] = where.split(':') as [string, string?, string?]
-    const a = AREAS.find((x) => x.id === name)
+    // A zone's id has its place after an `@` too: `stables2@0,7`.
+    const [, where = v, hour] = /^(.*)@([\d.]+)$/.exec(v) ?? [], [name = '', half, at] = where.split(':') as [string, string?, string?]
+    const a = isZone(name) ? areaSpec(name) : undefined
     const [px, pz] = at ? at.split(',').map(Number) as [number, number] : [360, 240]
     const cost = await page.evaluate(async ({ a, half, px, pz, tick, day }) => {
       const g = (window as unknown as { __areas: import('../../src/game/areas/areasGame.ts').AreasHooks }).__areas

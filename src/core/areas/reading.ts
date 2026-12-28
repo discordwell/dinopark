@@ -4,9 +4,7 @@
  * resort, goes by road to an area and does one thing there; so the guests are the least of the seats, the rooms and
  * those who want to come. A pure function of the island, kept once a value.
  */
-import {
-  AREAS, BREED, HATCHERY, HEART, HOLD, LOAN, LOUD, NET, NURSERY, PEN, PLANES, RANGE, RATING, RESORT, RIDE, RIDES_GIVE, ROAD, type AreaId, type HeartId,
-} from '../data/areas.ts'
+import { AREAS, BREED, HATCHERY, HOLD, LOAN, LOUD, NET, NURSERY, PEN, PLANES, RANGE, RATING, RESORT, RIDE, RIDES_GIVE, ROAD, heartOf, zoneOf, areaSpec, type AreaId, type HeartId } from '../data/areas.ts'
 import { FURNITURE, SCENERY } from '../data/scenery.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { middleOf } from '../frontback/pieces.ts'
@@ -22,6 +20,7 @@ import { lineById, readLinesAs, ropeOf, samplesOf } from '../frontback/line.ts'
 import { readingOf, ridesOf } from '../frontback/rides.ts'
 import { N, buildingsOf, cellOf, cheb, isPath, penEnds, sideOf, squareCells, squareGap, xOf, yOf, type FbGround, type FbPen, type Turn, type FbPark } from '../frontback/park.ts'
 import type { SpeciesId } from '../../contract/park.ts'
+import { distance } from '../geom/vec2.ts'
 import type { Lack, ParkReading } from '../frontback/rules.ts'
 import { asFirst, coatShare, isHunter, newLook, readBrood, type BroodReading } from './hatchery.ts'
 import { readSky, shadeOf, stairOf, type SkyReading } from './net.ts'
@@ -37,14 +36,19 @@ import type { Area, Bred, Breed, Isle, Range, Resort } from './state.ts'
 /** How far a voice carries to a resort's windows, squares, and the share of its rooms a deep one empties, two copies (R290). [guess] */
 const VOICE = { cells: 3, empties: 0.3 } as const
 
+const own = (id: AreaId): boolean => id !== 'lake' && zoneOf(id).at !== null
+const nearestInPlan = (id: AreaId): AreaId => { const s = areaSpec(id); return AREAS.reduce((a, b) => (distance(b, s) < distance(a, s) ? b : a)).id }
+const roadsOut = (id: AreaId): readonly AreaId[] => (own(id) ? [nearestInPlan(id)] : areaSpec(id).roads)
 /** Roads between two areas: 0 for the same one. */
 const hopsOf = new Map<AreaId, ReadonlyMap<AreaId, number>>()
 export function roadHops(from: AreaId, to: AreaId): number {
+  // One with a place of its own hangs on the plan's nearest.
+  if (own(to)) return from === to ? 0 : roadHops(from, nearestInPlan(to)) + 1
   let m = hopsOf.get(from)
   if (!m) {
     const d = new Map<AreaId, number>([[from, 0]])
     const queue: AreaId[] = [from]
-    for (const at of queue) for (const n of AREAS.find((a) => a.id === at)!.roads) if (!d.has(n)) { d.set(n, d.get(at)! + 1); queue.push(n) }
+    for (const at of queue) for (const n of roadsOut(at)) if (!d.has(n)) { d.set(n, d.get(at)! + 1); queue.push(n) }
     m = d
     hopsOf.set(from, m)
   }
@@ -62,7 +66,7 @@ export function loudCells(area: Area): { readonly strip: Uint8Array | null; read
     }
     return out
   }
-  const strip = HEART[area.id].pieces.filter((p) => p.what === 'strip').flatMap(pieceCells)
+  const strip = heartOf(area).pieces.filter((p) => p.what === 'strip').flatMap(pieceCells)
   const guns = area.ranges.filter((r) => r.hunted).flatMap((r) => groundOf(area, r.id)?.cells ?? [])
   return { strip: strip.length ? near(strip, LOUD.strip) : null, guns: guns.length ? near(guns, LOUD.guns) : null }
 }
@@ -321,7 +325,7 @@ function decksOf(sky: SkyReading, steps: Int16Array): DeckRow[] {
 
 /** The yard's guests stand all along its rail: a place every other square of the walk round it, each with its part of them. */
 function railOf(area: Area, brood: BroodReading, steps: Int16Array): RailRow[] {
-  const own = area.nursery, p = own ? { x: xOf(own.corner), y: yOf(own.corner), w: NURSERY.side, d: NURSERY.side } : HEART[area.id].pieces.find((q) => q.what === 'nursery')
+  const own = area.nursery, p = own ? { x: xOf(own.corner), y: yOf(own.corner), w: NURSERY.side, d: NURSERY.side } : heartOf(area).pieces.find((q) => q.what === 'nursery')
   if (!p || brood.wanted <= 0) return []
   const spots: { readonly front: number; readonly look: readonly [number, number] }[] = []
   // Round a nursery there may be only the square before its door: every square of its walk counts.
@@ -400,7 +404,7 @@ function readArea(area: Area, drawn: SpeciesId | null, breeds: readonly Breed[],
   const b = area.site.buildings
   const big = (s: (typeof area.site.pens)[number]['species']): number => (FB_SPECIES[s].large ? PEN.upkeepM.rex : FB_SPECIES[s].side >= 4 ? PEN.upkeepM.large : PEN.upkeepM.small)
   const guardsM = b.filter((x) => x.kind === 'station').length * HOLD.station + b.filter((x) => x.armoury).length * HOLD.armoury + area.site.pens.reduce((n, p) => n + FB_FENCE[p.fence].dayM, 0)
-  const costsM = guardsM + HOLD.areaM +(HEART[area.id].pieces.some((p) => p.what === 'strip') ? HOLD.strips : 0)
+  const costsM = guardsM + HOLD.areaM +(heartOf(area).pieces.some((p) => p.what === 'strip') ? HOLD.strips : 0)
     + area.resorts.length * RESORT.upkeepM + area.ranges.length * RANGE.upkeepM + (area.ride ? RIDE.upkeepM : 0) + (area.nursery ? NURSERY.upkeepM : brood ? HATCHERY.upkeepM : 0)
     + b.filter((x) => x.kind === 'yard').length * HOLD.yard
     + site.pens.reduce((n, p) => n + big(p.pen.species) * statsOf(p.pen.species, p.pen.genes, false).food + (p.lack === 'bowl' ? HOLD.vetM : 0), 0)

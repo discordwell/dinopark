@@ -4,7 +4,7 @@
  */
 import type { IslePaper } from '../../contract/paper.ts'
 import type { MapNightView, PenOnRoad } from '../../contract/way.ts'
-import { HEART, type HeartId } from '../../core/data/areas.ts'
+import { heartOf, type HeartId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as CELL } from '../../core/data/scale.ts'
 import { forward, type Vec2 } from '../../core/geom/vec2.ts'
 import { alongRoads } from '../../core/paper/isle.ts'
@@ -33,7 +33,7 @@ const metres = offSheet(ISLE_SHAPE)
 const middle = (a: Area, size: Vec2): Point => at({ x: a.at.x + size.x / 2, z: a.at.z + size.z / 2 })
 const hallAt = (isle: IslePaper, a: Area): Point => { const [x, y] = middle(a, isle.size); return [x, y - 16] }
 /** Where the road comes into it: the halt he built by. */
-const gateOf = (a: Area): Vec2 => { const { halt } = HEART[a.id as HeartId]; return { x: a.at.x + (halt.x + 1) * CELL, z: a.at.z + (halt.y + 1) * CELL } }
+const gateOf = (a: Area): Vec2 => { const { halt } = heartOf({ id: a.id as HeartId }); return { x: a.at.x + (halt.x + 1) * CELL, z: a.at.z + (halt.y + 1) * CELL } }
 // The last few metres of the east road finish at the gate, short of town.
 function townGate(isle: IslePaper): Vec2 {
   let east: Vec2 | undefined
@@ -90,8 +90,8 @@ export function guessOnIsle({ sheet, pen }: NonNullable<MapNightView['isle']>): 
   let arms = armsOf.get(pen.lines)
   if (arms === undefined) armsOf.set(pen.lines, (arms = armsOnIsle(pen.lines, pen.fork, pen.to.map((to) => gateToGate(sheet, pen.from, to)))))
   const { at: p, scale, off: aside } = placeOnIsle(arms, pen.at), away = aside * scale * K
-  const r = Math.max(PEN.least, pen.radius * scale * K, away * PEN.away), off = pen.share * r, [x, y] = at(p), [dx, dy] = lie(Math.cos(pen.angle) * off, Math.sin(pen.angle) * off)
-  return { x: x + dx, y: y + dy, r, facing: looksOnIsle(arms, pen.at, forward(pen.yaw)), half: pen.halfAngle, ...(away > PEN.verge ? { says: PEN.says } : {}) }
+  const r = Math.max(PEN.least, pen.radius * scale * K, pen.knows === true ? 0 : away * PEN.away), off = pen.share * r, [x, y] = at(p), [dx, dy] = lie(Math.cos(pen.angle) * off, Math.sin(pen.angle) * off)
+  return { x: x + dx, y: y + dy, r, facing: looksOnIsle(arms, pen.at, forward(pen.yaw)), half: pen.halfAngle, ...(away > PEN.verge && pen.knows !== true ? { says: PEN.says } : {}) }
 }
 /**
  * The ring is never drawn smaller than `least`, sheet units; off the road it is at least so great a share as wide as it lies off it. R386: farther off it than the `verge` the print has beside its

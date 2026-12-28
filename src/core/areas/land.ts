@@ -3,7 +3,7 @@
  * a stream, pools, woods and ridges as LAND gives them. The same seed draws the same land on every machine.
  */
 import type { Terrain } from '../../contract/park.ts'
-import { HEART, LAND, type HeartId } from '../data/areas.ts'
+import { LAND, heartOf, kindOf, type HeartId } from '../data/areas.ts'
 import { BUILDING_SIDE } from '../data/frontBack.ts'
 import { H, N, W, cellOf, cheb, xOf, yOf } from '../frontback/park.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -11,7 +11,7 @@ import { createRng, type Rng } from '../rng.ts'
 
 /** Every cell the heart stands on: its pieces, its three buildings, its paths, its gates and its own pens. */
 export function heartCells(heart: HeartId): number[] {
-  const h = HEART[heart]
+  const h = heartOf({ id: heart })
   const out = new Set<number>()
   const box = (x: number, y: number, w: number, d: number): void => {
     for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) out.add(cellOf(x + i, y + j))
@@ -36,13 +36,13 @@ export function areaLand(seed: number, heart: HeartId): Terrain[] {
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) near.add(cellOf(xOf(c) + dx, yOf(c) + dy))
   }
   // Room in front of a gate that leads somewhere: a pool or a ridge there would shut the loop or the range in at once.
-  const gates = [...(HEART[heart].ride ? [HEART[heart].ride.out, HEART[heart].ride.in] : []), ...(HEART[heart].jeepGate ?? [])]
+  const { ride, jeepGate, net } = heartOf({ id: heart }), gates = [...(ride ? [ride.out, ride.in] : []), ...(jeepGate ?? [])]
   for (const [x, y] of gates) for (let dy = 0; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) near.add(cellOf(x + dx, y + dy))
   const put = (c: number, t: Terrain, over: readonly Terrain[]): void => {
     if (c >= 0 && !near.has(c) && over.includes(out[c]!)) out[c] = t
   }
   const root = createRng(seed).fork(`area:${heart}`)
-  const land = LAND[heart]
+  const land = LAND[kindOf(heart)]
   const blob = (rng: Rng, t: Terrain, radius: number, squash: number, over: readonly Terrain[]): void => {
     // The middle of a blob stands clear of the heart, so that no wood or pool is a sliver at its edge.
     let at = -1
@@ -72,7 +72,7 @@ export function areaLand(seed: number, heart: HeartId): Terrain[] {
     }
   }
   // The cliffs' rocks stand before the rest of the land is laid, so that pools and woods come round them.
-  for (const [x, y] of HEART[heart].net?.rocks ?? []) out[cellOf(x, y)] = 'ridge'
+  for (const [x, y] of net?.rocks ?? []) out[cellOf(x, y)] = 'ridge'
   if (land.crags) crags(root.fork('crags'), between(root.fork('crags:n'), land.crags), out, near, heart)
   const pools = root.fork('pools')
   for (let i = between(pools, land.pools); i > 0; i--) blob(pools, 'water', 1.4 + pools.next() * 1.1, 1.3, ['open'])
@@ -92,7 +92,7 @@ export function areaLand(seed: number, heart: HeartId): Terrain[] {
  * the rope's reach on several sides, and none so near another that the two are one choice.
  */
 function crags(rng: Rng, n: number, out: Terrain[], near: ReadonlySet<number>, heart: HeartId): void {
-  const at: number[] = (HEART[heart].net?.rocks ?? []).map(([x, y]) => cellOf(x, y))
+  const at: number[] = (heartOf({ id: heart }).net?.rocks ?? []).map(([x, y]) => cellOf(x, y))
   for (let i = 0; i < n; i++) {
     // Of a handful of places, the one that stands furthest from the rocks there are already.
     let best = -1, far = 3.9

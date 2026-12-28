@@ -5,7 +5,7 @@
  */
 import type { PaperDay } from '../../contract/paper.ts'
 import { RESORT_NAMES } from '../areas/resortNames.ts'
-import { HEART, NURSERY } from '../data/areas.ts'
+import { heartOf, NURSERY } from '../data/areas.ts'
 import { BUILDING_SIDE, type BuildingKind } from '../data/frontBack.ts'
 import { LINE } from '../data/gondola.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
@@ -40,7 +40,7 @@ export function dayThings(day: PaperDay): readonly DayThing[] {
       return { key: `building:${b.id}`, kind: halt ? 'halt' : b.kind, name: b.kind === 'control' ? 'Command center' : null, at: corner(b.corner), size: square, high: halt ? 12 : HIGH[b.kind] }
     }),
     ...(area === null ? [] : [
-      ...HEART[area.id].pieces.map((p): DayThing => ({ key: `piece:${p.key}`, kind: 'heart', name: p.what === 'hotel' ? hisOwn(area.resorts.find((r) => r.given)?.name) : null, at: cell(p.x, p.y), size: { x: p.w * M, z: p.d * M }, high: Math.max(0, p.highM) })),
+      ...heartOf(area).pieces.map((p): DayThing => ({ key: `piece:${p.key}`, kind: 'heart', name: p.what === 'hotel' ? hisOwn(area.resorts.find((r) => r.given)?.name) : null, at: cell(p.x, p.y), size: { x: p.w * M, z: p.d * M }, high: Math.max(0, p.highM) })),
       ...area.resorts.filter((r) => !r.given).map((r): DayThing => ({ key: `resort:${r.id}`, kind: 'resort', name: hisOwn(r.name), at: corner(r.corner), size: { x: r.side * M, z: r.side * M }, high: 34 })),
       ...(area.nursery ? [{ key: 'nursery', kind: 'nursery', name: null, at: corner(area.nursery.corner), size: { x: NURSERY.side * M, z: NURSERY.side * M }, high: 20 } satisfies DayThing] : []),
     ]),

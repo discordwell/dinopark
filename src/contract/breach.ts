@@ -10,7 +10,7 @@ import type { Rumble } from '../core/breach/animals/alongside.ts'
 import type { HomePlace } from '../core/breach/atHome.ts'
 import type { Aloft, CableEvent, CableNight, CoasterEvent, CoasterNight, GlassBlow, GlassEvent, GlassNight } from './ownPark.ts'
 import type { Motor } from '../core/journey/jeepCalls.ts'
-import type { BottleEvent, BottlesNight, CallNight, HandledFind, YoungNight, FindEvent, HomeNight, InJeep, JeepEvent, JeepNight, JeepWant, PassingNight, DearNight, TideNight, UnaskedEvent, UnaskedNight } from './journey.ts'
+import type { BottleEvent, BottlesNight, CallNight, HandledFind, YoungNight, FindEvent, HomeNight, InJeep, JeepEvent, JeepNight, JeepWant, PassingNight, DearNight, FieldNight, TideNight, UnaskedEvent, UnaskedNight } from './journey.ts'
 import type { Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
@@ -807,6 +807,8 @@ export interface BreachState extends BreachSnapshot {
   readonly tide?: TideNight
   /** R381: on a road that goes by an area of his that is shut tonight, the animal behind each such gate (breach/dear.ts). Absent: none has minded him yet. */
   readonly dears?: readonly DearNight[]
+  /** R434: on a road, those of his own that are out there, how the field gates stand, and what he has come by (breach/field.ts). Absent: he has come by nothing of it yet. */
+  readonly field?: FieldNight
   /** R389: the animals he is fond of by whose pens he has stood tonight, and what came of it (breach/atHome.ts). Absent: by none. */
   readonly homes?: readonly HomeNight[]
   /** R389: how far he is with what nobody asks of him here (`BreachLevel.unasked`). Absent: not touched. */
@@ -826,6 +828,11 @@ export interface BreachState extends BreachSnapshot {
   readonly bottles?: BottlesNight
   /** R389, 392: the last telephone he has lifted on this leg (breach/phone.ts). Absent: none. */
   readonly call?: CallNight
+  /**
+   * R439, 651: the telescope by a road he has looked through on this leg (breach/scope.ts): which of the leg's finds, how many times before, where its eyepiece is. While his eye is at it: since when, the blows he had by then, and
+   * one of those that hunt that stood in plain sight from it, where it stood, and since when it comes for him. Absent: he has not.
+   */
+  readonly scope?: { readonly find: number; readonly nth: number; readonly eye: Spot; readonly hits: number; readonly since?: Tick; readonly hunter?: { readonly actor: ActorId; readonly at: Vec2; readonly facing: number; readonly comes?: Tick } }
   /** 392: the one thing of a night that stopped as he came to it, by its number among the leg's finds (journey/finds.ts); -1: on a leg before. Absent: none has yet. */
   readonly stopped?: number
   /** R424: the one tear in the cloud tonight (breach/moon.ts): since when, where the middle of its light lies half way through, and which way the moon stands (a yaw); `from` -1: it was on a leg before. Absent: not yet. */
