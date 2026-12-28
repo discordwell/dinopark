@@ -12,8 +12,8 @@ import { DEEP, WIDE, groundOf } from '../../core/squares/ground.ts'
 export function createIsleGround(seed: number): {
   /** The island as these areas have it, bound for whatever is drawn next. */
   bind(areas: readonly Area[]): void
-  /** The world's origin lies on this area's corner now. */
-  on(id: HeartId): void
+  /** The world's origin lies on this area's corner now; null: on the island's own. */
+  on(id: HeartId | null): void
   dispose(): void
 } {
   const stock = lookStock('builder'), ground = groundOf(seed)
@@ -39,7 +39,7 @@ export function createIsleGround(seed: number): {
       }
       stock.setGround(made.field)
     },
-    on(id) { const s = areaSpec(id); stock.setOrigin(s.x, s.z) },
+    on(id) { const s = id === null ? { x: 0, z: 0 } : areaSpec(id); stock.setOrigin(s.x, s.z) },
     dispose() { stock.setOrigin(0, 0) },
   }
 }

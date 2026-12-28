@@ -145,7 +145,7 @@ export function playWise(seed: number, name: string, w: IsleWay, days: number, s
     way: name, seed, letters, met: letters.filter((d) => d > 0).length, lettersDone: done, wishes: wishes.length, wishesOf: Object.values(WISHES).flat().length, hearts: hearts ? Math.max(...HEARTS.map((h) => bought[h] ?? 0)) : 0, areas: isle.areas.length, next: nextArea(isle)?.priceM ?? 0, bought,
     cash: isle.cashM - isle.loanM, worth: isle.cashM - isle.loanM + animalsM, animals: isle.areas.reduce((m, a) => m + a.site.pens.length, 0), guests: isle.guests, taken, paid, ripe, idleFrom: from,
     g3: at(3)?.guests ?? 0, g6: at(6)?.guests ?? 0, g12: at(12)?.guests ?? 0, g18: at(18)?.guests ?? 0, c6: at(6)?.cash ?? 0, c12: at(12)?.cash ?? 0, c18: at(18)?.cash ?? 0, net6: at(6)?.net ?? 0, net12: at(12)?.net ?? 0, net24: at(24)?.net ?? 0,
-    clicks: Object.values(n).reduce((x, y) => x + y, 0), n, spent, escapes: escapes.length, hurt: escapes.reduce((m, e) => m + e.hurt, 0), bill: escapes.reduce((m, e) => m + e.billM, 0), lost: isle.lost?.length ?? 0, longest: longest / S,
+    clicks: Object.values(n).reduce((x, y) => x + y, 0), n, spent, escapes: escapes.length, hurt: escapes.reduce((m, e) => m + e.killed, 0), bill: escapes.reduce((m, e) => m + e.billM, 0), lost: isle.lost?.length ?? 0, longest: longest / S,
     orders: isle.bred.filled, guards, guardShare: (100 * guards) / taken, clutches: isle.bred.clutches, breeds: isle.bred.breeds.length, landed: Math.round(left.cashM), rows,
   }
 }

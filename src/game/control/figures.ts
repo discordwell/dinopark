@@ -17,7 +17,7 @@ import type { FbPen } from '../../core/frontback/park.ts'
 import { RAMP, SIZE, type Tint } from './look.ts'
 import { compiled } from '../../gfx/compiled.ts'
 
-export type FigureName = SpeciesId | 'guest' | 'team' | 'keepers' | 'truck' | 'helicopter'
+export type FigureName = SpeciesId | 'guest' | 'team' | 'keepers' | 'truck'
 const WAYS = 16
 /** Pixels of what is taken off the card at a time, a strip of pictures, and of one picture's side: the people and their trucks are small on the screen, the animals large, and a fine screen wants more of both. */
 const STRIP = { w: 1024, h: 256 } as const
@@ -57,7 +57,6 @@ const SMALL_HUNTERS: readonly FigureName[] = ['velociraptor', 'dilophosaurus']
 function clipOf(name: FigureName, pose: string): { clip: string; frames: number; at: number } {
   if (name === 'team' || name === 'keepers') return pose === 'walk' || pose === 'run' ? { clip: 'walk', frames: 6, at: 0 } : pose === 'shoot' ? { clip: name === 'keepers' ? 'dart' : 'shoot', frames: 1, at: 0.05 } : { clip: 'idle', frames: 1, at: 0 }
   if (name === 'truck') return pose === 'ride' ? { clip: 'ride', frames: 1, at: 0 } : { clip: 'parked', frames: 1, at: 0 }
-  if (name === 'helicopter') return pose === 'post' ? { clip: 'parked', frames: 1, at: 0 } : { clip: 'hover', frames: 6, at: 0 }
   if (name === 'guest') return pose === 'down' ? { clip: 'death', frames: 1, at: 99 } : pose === 'run' ? { clip: 'run', frames: 6, at: 0 } : pose === 'walk' ? { clip: 'walk', frames: 6, at: 0 } : { clip: 'idle', frames: 1, at: 0 }
   if (pose === 'sleep') return SMALL_HUNTERS.includes(name) ? { clip: 'sleep', frames: 1, at: 0 } : { clip: name === 'gallimimus' ? 'stunned' : 'stunHold', frames: 1, at: 0 }
   if (pose === 'dead') return { clip: 'death', frames: 1, at: 99 }
@@ -91,10 +90,10 @@ function instanceOf(name: FigureName, variant: number): { readonly root: AssetIn
   const known = instances.get(key)
   if (known) return known
   const root = name === 'team' ? responsePiece('team', { count: 4 })
-    : name === 'keepers' || name === 'truck' || name === 'helicopter' ? responsePiece(name)
+    : name === 'keepers' || name === 'truck' ? responsePiece(name)
       : name === 'guest' ? getAsset('person.guest', assetSpec('person.guest').size, variant)
         : getAsset(SPECIES[name].asset, assetSpec(SPECIES[name].asset).size, 0, 'builder', bodies[variant])
-  root.setPose(clipOf(name, name === 'helicopter' ? 'post' : 'stand').clip, 0)
+  root.setPose(clipOf(name, 'stand').clip, 0)
   root.root.updateMatrixWorld(true)
   const box = new Box3().setFromObject(root.root)
   const size = box.getSize(new Vector3())
@@ -139,8 +138,7 @@ function drawStrip(renderer: WebGLRenderer, { scene, camera, target }: NonNullab
     const length = it.root.clipLength(w.clip)
     it.root.setPose(w.clip, Math.min(w.t, Math.max(0, length - 1e-3)))
     it.root.root.rotation.y = (w.way / WAYS) * Math.PI * 2
-    // The kit flies it high over its own ground; here it is brought down to it, and the screen lifts it.
-    it.root.root.position.set(0, w.clip === 'hover' ? -FLOWN : 0, 0)
+    it.root.root.position.set(0, 0, 0)
     scene.add(it.root.root)
     camera.left = camera.bottom = -it.half
     camera.right = camera.top = it.half
@@ -260,14 +258,14 @@ export interface Figures {
 /** Strips asked of the card at once. */
 const AT_ONCE = 3
 /** The figures of one escape. Those it is sure to need are taken as there is time (`more`): of the park's `pens`, first each as it stands at home, then the people, then those `out` in every way they may turn. */
-export function createFigures(renderer: WebGLRenderer, pens: readonly Pick<FbPen, 'id' | 'species' | 'genes'>[], out: readonly number[], guests: number, air: boolean): Figures {
+export function createFigures(renderer: WebGLRenderer, pens: readonly Pick<FbPen, 'id' | 'species' | 'genes'>[], out: readonly number[], guests: number): Figures {
   const body = new Map(pens.map((p) => [p.id, bodyOf(p.species, p.genes)]))
   type Many = readonly [name: FigureName, pose: string, tint: Tint, variant: number, ways: readonly number[]]
   const loose = pens.filter((p) => out.includes(p.id))
   const all: Many[] = [
     ...pens.map((p): Many => [p.species, 'stand', 'home', body.get(p.id)!, [SIDEWAYS]]),
     ...Array.from({ length: guests }, (_, v): Many => ['guest', 'stand', 'people', v, EVEN]),
-    ['team', 'stand', 'crew', 0, EVEN], ['keepers', 'stand', 'crew', 0, EVEN], ['truck', 'park', 'crew', 0, EVEN], ...(air ? [['helicopter', 'fly', 'crew', 0, EVEN] satisfies Many] : []),
+    ['team', 'stand', 'crew', 0, EVEN], ['keepers', 'stand', 'crew', 0, EVEN], ['truck', 'park', 'crew', 0, EVEN],
     ...loose.map((p): Many => [p.species, 'stand', 'out', body.get(p.id)!, EVERY]),
     ...Array.from({ length: guests }, (_, v): Many => ['guest', 'walk', 'people', v, EVEN]), ...Array.from({ length: guests }, (_, v): Many => ['guest', 'run', 'people', v, EVEN]), ['team', 'walk', 'crew', 0, EVEN], ['truck', 'ride', 'crew', 0, EVERY],
     ...loose.map((p): Many => [p.species, 'run', 'out', body.get(p.id)!, EVERY]),
@@ -321,10 +319,8 @@ export function createFigures(renderer: WebGLRenderer, pens: readonly Pick<FbPen
     },
   }
 }
-/** Metres over its ground the kit's helicopter hovers (docs/art/looks/brochure.md, "The second screen"). */
-const FLOWN = 42
 /** These face eight ways only: they are small. */
-const COARSE: readonly FigureName[] = ['guest', 'team', 'keepers', 'helicopter']
+const COARSE: readonly FigureName[] = ['guest', 'team', 'keepers']
 /** Facing the screen's right (plan x east, y north). */
 const SIDEWAYS = 6
 const EVEN = [0, 2, 4, 6, 8, 10, 12, 14], EVERY = Array.from({ length: WAYS }, (_, i) => i)

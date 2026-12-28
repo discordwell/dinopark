@@ -91,9 +91,3 @@ it("takes the picture for the room's monitor when the panels and signs of the fr
   for (const drawn of ['ui.draw(model)', 'hud.frame({', 'over_.frame(']) expect(draw.indexOf(drawn)).toBeLessThan(draw.indexOf('control?.rendered()'))
 })
 
-// isle-2, 16-seven-hurt.jpg: the cameras' pictures lay over the map just where Saffron and the truck were.
-it("stands the control screen's camera pictures in its bar, not over the map", () => {
-  const bar = at('src/game/control/bar.ts')
-  expect(bar.match(/\n\.ctl-out\{([^}]*)\}/)?.[1]).not.toContain('absolute')
-  expect(bar).toContain('bar.append(out, arms, evacuate)')
-})

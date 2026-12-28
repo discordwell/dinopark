@@ -399,6 +399,12 @@ function readArea(area: Area, drawn: SpeciesId | null, breeds: readonly Breed[],
   return r
 }
 
+/** One area read by itself, for whoever draws it and asks nothing of the rest of the island: no guest and no money is in it. */
+export function readAlone(area: Area, breeds: readonly Breed[]): AreaReading {
+  const { plain: _p, feesM: _f, ...rest } = readArea(area, null, breeds, [], new Map())
+  return { ...rest, road: 0, guests: 0, takesM: 0 }
+}
+
 export const seatsOf = (planes: number): number => (planes <= 0 ? PLANES.seats : PLANES.bigger[Math.min(planes, PLANES.bigger.length) - 1]!.seats)
 
 /** Kept by the areas themselves: money moves many times a second and changes nothing here but the lease and the bank's share. */

@@ -13,6 +13,7 @@ import type { Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Goal } from './journey.ts'
 import type { IslePaper } from './paper.ts'
+import type { WayIn } from '../core/data/waysIn.ts'
 
 /** The night's way of finding the way out. 'map': the held map's night; absent: today's (the lead, the marks, the sign). */
 export type Way = 'map'
@@ -249,10 +250,10 @@ export interface MapNightView {
    * paper beside the mark as a park's own map prints it (PLACE_SIGNS.names): "Airfield", "Town gate", and "Sensor" by
    * each job's ring; absent on the others. `radius`: R203 (ruling J), how far the ring reaches on the ground to each side
    * of its middle, site cells (PLACE_SIGNS.ringMetres: no wider than sight reaches, so its sign is in sight from inside
-   * it); absent: the picture's own size (PLACE_SIGNS.ringMetres null). `loop`: home/rooms (R234), a zone's ring goes round
-   * its pens: the closed loop the pencil draws, site cells, in place of an oval.
+   * it); absent: the picture's own size (PLACE_SIGNS.ringMetres null). `hall`: a keepers' hall (R234, R445), marked where he can go down to it
+   * (core/paper/hallMarks.ts): it stands at its stair, `way` the area's own, with a small mark at each other hatch, site cells.
    */
-  readonly rings: readonly { readonly kind: Ring['kind']; readonly x: number; readonly y: number; readonly crossed: boolean; readonly since: number; readonly name?: string; readonly radius?: number; readonly loop?: readonly { readonly x: number; readonly y: number }[] }[]
+  readonly rings: readonly { readonly kind: Ring['kind']; readonly x: number; readonly y: number; readonly crossed: boolean; readonly since: number; readonly name?: string; readonly radius?: number; readonly hall?: { readonly way?: WayIn; readonly hatches: readonly { readonly x: number; readonly y: number }[] } }[]
   /**
    * The coordinating session's ruling R (2026-12-21, R211): every place the night will ring by name (WayLevel.signs: the
    * airfield, the town's gate, each sensor the gate waits for), its ring drawn yet or not, in the night's order: where it
@@ -260,7 +261,7 @@ export interface MapNightView {
    * once for the night against all of them, so no name moves when a ring is drawn; nothing is drawn for a place whose
    * ring is not.
    */
-  readonly places: readonly { readonly x: number; readonly y: number; readonly name: string; readonly radius?: number; readonly loop?: readonly { readonly x: number; readonly y: number }[] }[]
+  readonly places: readonly { readonly x: number; readonly y: number; readonly name: string; readonly radius?: number }[]
   /**
    * 08 section 2.4, R179 (3): the points of interest while shown, null while hidden: every weapon station (a station with a
    * rack), at its cell's middle; `emptied` once you have drawn its rack dry. Off until asked for.
