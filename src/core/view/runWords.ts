@@ -456,12 +456,12 @@ export const THREAT_SAYS: Readonly<Record<Restless | 'both', (pens: readonly str
   /** The assistant's, aloud: where one is to be had. */
   there: ' Click THREAT to put one up.',
   /** After an animal behind wire: what an electric fence round it would change (zoo-3 wired Clover and met Juniper; zoo-2: "what did the electric fence do for me?"). */
-  fenced: ' An electric one holds twice as long.',
+  fenced: ' An electric fence would hold twice as long.',
   hungry: (p, m) => `${NEXT_OUT(p, m)} ${p.length > 1 ? 'They are' : 'It is'} hungry: a keeper yard in reach would settle ${p.length > 1 ? 'them' : 'it'}.`,
   stirred: (p, m) => `${NEXT_OUT(p, m)} The trains have ${p.length > 1 ? 'them' : 'it'} all stirred up.`,
   cabins: (p, m) => `${NEXT_OUT(p, m)} The cabins that go through its glass have ${p.length > 1 ? 'them' : 'it'} all stirred up.`,
   maneater: (p, m) => `${NEXT_OUT(p, m)} ${p.length > 1 ? 'They have' : 'It has'} killed before.`,
-  wire: (p, m) => `${NEXT_OUT(p, m)} Plain wire is all that holds ${p.length > 1 ? 'them' : 'it'}.`,
+  wire: (p, m) => NEXT_OUT(p, m),
   strong: (p, m) => `${NEXT_OUT(p, m)} The fence is electric.`,
   /** Two that go for two reasons. */
   both: (p, m) => NEXT_OUT(p, m),

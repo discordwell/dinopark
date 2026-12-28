@@ -111,10 +111,10 @@ export interface SafetyIs { readonly now: number; readonly then: number; readonl
 export const SAFER = (now: number, then: number, more: number): string => `Safety here from ${now} to ${then} of 10: ${more < 0 ? `guests like 3 to 7, and ${-more} fewer would come` : `${more} more would come`}`
 /** THREAT, pointed at and clicked (R332): who, where, and what to do about it. */
 export const THREAT_NEXT = (names: readonly string[], area: string, months: number, why: Restless | null, cure: Cure, m: number, wired: readonly string[] = names, safe: SafetyIs | null = null): string => {
-  const many = names.length > 1, them = many ? 'them' : 'it', here = area.replace(/^The /, 'the '), wire = `Plain wire is all that holds ${wired.length < names.length ? two(wired) : them}.`
+  const many = names.length > 1, them = many ? 'them' : 'it', here = area.replace(/^The /, 'the ')
   const because = why === 'stirred' ? `The trains have ${them} all stirred up. ` : why === 'cabins' ? `The cabins that go through its glass have ${them} all stirred up. ` : why === 'maneater' ? `${many ? 'They have' : 'It has'} killed before. ` : ''
-  return `Next to get out: ${two(names)}, at ${here}, ${whenSays(months)}. ${because}${cure === 'feed' ? `${many ? 'They are' : 'It is'} hungry: a keepers’ yard nearer, or a pen nearer to one.` : cure === 'fence' ? `${wire} An electric fence holds twice as long: ${money(m)}, on ${wired.length > 1 ? 'their cards' : 'its card'}.`
-    : cure === 'thrill' ? `${wire} But ${here} is as safe as guests like it, ${safe?.now} of 10. With a strong fence it would be ${safe?.then}, too safe to be a thrill, and ${safe?.fewer} fewer would come.`
+  return `Next to get out: ${two(names)}, at ${here}, ${whenSays(months)}. ${because}${cure === 'feed' ? `${many ? 'They are' : 'It is'} hungry: a keepers’ yard nearer, or a pen nearer to one.` : cure === 'fence' ? `An electric fence would hold ${wired.length < names.length ? two(wired) : them} twice as long: ${money(m)}, on ${wired.length > 1 ? 'their cards' : 'its card'}.`
+    : cure === 'thrill' ? `With an electric fence ${here} would be ${safe?.then} of 10 for safety, too safe to be a thrill, and ${safe?.fewer} fewer would come.`
     : cure === 'station' ? 'The fence is electric. No station stands there: with one, men are on the spot if it gets out.' : 'The fence is electric. Our men are near.'}`
 }
 /** Whoever looks after it, aloud, once, as it begins. */

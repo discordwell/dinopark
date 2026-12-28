@@ -175,7 +175,7 @@ it('promises of the fence it speaks of what that fence then does: the one named 
   let told = 0
   for (const seed of [1, 2, 3, 4, 5, 6]) for (const days of [8, 12]) {
     const { run } = playRunning(seed, 'follower', { days }), t = threatView(run)
-    if (!t?.says.includes('An electric one holds twice as long') || t.pens.length !== 1 || !run.met.length) continue
+    if (!t?.says.includes('An electric fence would hold twice as long') || t.pens.length !== 1 || !run.met.length) continue
     const height = (): number => stirsOf(run.park).find((s) => s.pen === t.pen)!.top, was = height()
     run.park = { ...run.park, cashM: 50 }
     run.flowM = 0
@@ -276,8 +276,8 @@ it('names the rides in the bill they are in, and says what one costs by the day 
 // Played by hand, 2026-12-23: the morning after five guests were hurt he said "That should do. Now let them come", and 719 came of the 1040 asked.
 it('does not say that it will do on a day the talk of the hurt keeps them away', () => {
   let looked = 0
-  for (const seed of [2, 3, 4, 5]) {
-    const { run } = playRunning(seed, 'follower', { days: 4 }), ask = askOf(run), draws = drawsOf(run.park)
+  for (const seed of [2, 3, 4, 5, 6, 7, 8, 9]) {
+    const { run } = playRunning(seed, 'follower', { days: 4, answers: 'closed' }), ask = askOf(run), draws = drawsOf(run.park)
     if (ask === null || draws < ask || draws * 0.7 >= ask) continue
     looked++
     const morning: Run = { ...run, talk: { share: -0.3, from: run.tick, ticks: 2 * DAY_TICKS, pen: run.park.pens[0]!.id, name: 'Bramble' }, today: { ...run.today, guests: 0 } }
