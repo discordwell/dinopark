@@ -2236,7 +2236,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       ten.looksUp(one)
       six.hush()
       staying = watch = asked = null
-      inspect = f.out.piece ? null : { kind: 'folk', who: one, at: f }
+      inspect = f.out.piece ? null : { kind: 'folk', who: one, at: { ...f.out.at, tall: f.tall } }
       if (lines.has(active)) lines.now().close()
       sound('ui.pick', 0.6)
       return

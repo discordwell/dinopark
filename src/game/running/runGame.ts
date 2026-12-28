@@ -1659,7 +1659,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // One card at a time.
     if (inspecting !== null || rides.showing() || held || garden.holding() !== null || rides.holding() || !pack.el.hidden || evening.isOpen()) { sold.close(); place.close(); folkCard.close() }
     if (place.isOpen()) folkCard.close()
-    folkCard.frame(free && !run.escape ? (who) => { const f = folk.find(who); return f && !f.out.piece ? { cashM: run.park.cashM, box: boxOf([screen.screenOf(f.x, f.z, 0), screen.screenOf(f.x, f.z, f.tall)].flatMap((p) => p ?? []), 8) } : null } : () => null, seconds)
+    folkCard.frame(free && !run.escape ? (who) => { const f = folk.find(who); return f && !f.out.piece ? { cashM: run.park.cashM, box: boxOf([screen.screenOf(f.out.at.x, f.out.at.z, 0), screen.screenOf(f.out.at.x, f.out.at.z, f.tall)].flatMap((p) => p ?? []), 8) } : null } : () => null, seconds)
     const gone = free ? lastSold(run.park) : null
     if (free) place.frame((id) => emptyOf(run.park, id) ?? null, (g) => penBox(g.empty.pen), seconds)
     if (free) sold.frame(gone, () => gone?.priceM ?? 0, seconds)
