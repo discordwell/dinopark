@@ -22,7 +22,7 @@ import { withWay } from '../mapNight.ts'
 import { inTheLight } from '../wayLamps.ts'
 import { oneNight } from '../../testing/oneNight.ts'
 import { HUNTER, openNear, reached, wayBetween } from '../../ground/ways.ts'
-import { paceOf, slotOf } from './prowlRounds.ts'
+import { paceOf, prowlLevelOf, slotOf } from './prowlRounds.ts'
 import { stepQuiet } from './quiet.ts'
 import { QUIET_SENDS } from '../../data/breach.ts'
 import { tickOf } from '../../ids.ts'
@@ -419,5 +419,15 @@ describe('the switch', () => {
       b = step(b).act
     }
     expect(b.breach).toEqual(a.breach)
+  })
+})
+
+describe('a round that came with ground laid by hand', () => {
+  // 2026-12-28, island 42: a pen stood across the round through his stables, the laying threw, and no night could go in there.
+  it('is walked by nobody where his ground bars it, and every pair has a round all the same', () => {
+    const { level, park } = night('compact'), [first, ...others] = level.houses!.rounds!
+    const barred = { ...level, houses: { ...level.houses!, rounds: [{ ...first!, stops: first!.stops.map((s, i) => (i === 1 ? { ...s, at: { ...s.at, x: s.at.x + 5000 } } : s)) }, ...others] } }
+    const pairs = (l: typeof level): number[] => prowlLevelOf(l, park).prowl.rounds.map((r) => r.pack as number).sort((a, b) => a - b)
+    expect(pairs(barred)).toEqual(pairs(level))
   })
 })
