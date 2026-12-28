@@ -20,7 +20,7 @@ import { letDown } from '../breach/cylinder.ts'
 import { snapshotOf } from '../acts/breach.ts'
 import { LEG_GATE } from '../data/journey.ts'
 import { MAP_LIE } from '../data/mapNight.ts'
-import { sirenOf } from '../data/sirens.ts'
+import { silenceOf } from '../data/silences.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { metOnRoad } from '../breach/dear.ts'
 import { rodeMet } from '../breach/field.ts'
@@ -59,8 +59,8 @@ export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly buil
 
 /** How an area is laid on the journey, by how many he saw to before it. */
 export function layingOf(isle: Pick<Cuttable, 'areas' | 'seed' | 'bred' | 'day'>, j: Journey): Laying {
-  const nth = j.seen.length - 1, area = j.seen.at(-1)!, hall = kindOf(area), siren = sirenOf(nth, j.areas.length), his = j.leg.kind === 'area' ? hisOn(isle, j, j.leg) : undefined
-  return { halls: 1, area, hall, ...(his === undefined ? {} : { his }), finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, area, nth), ...(siren === undefined ? {} : { siren }), ...(nth === 0 ? { chair: true as const } : {}), ...(WAY_OF[hall] === 'cable' ? { lift: liftLook(isle, area) } : {}) }
+  const nth = j.seen.length - 1, area = j.seen.at(-1)!, hall = kindOf(area), silence = silenceOf(nth, j.areas.length), his = j.leg.kind === 'area' ? hisOn(isle, j, j.leg) : undefined
+  return { halls: 1, area, hall, ...(his === undefined ? {} : { his }), finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, area, nth), ...(silence === undefined ? {} : { silence }), ...(nth === 0 ? { chair: true as const } : {}), ...(WAY_OF[hall] === 'cable' ? { lift: liftLook(isle, area) } : {}) }
 }
 /**
  * R402: what the high land's cable wears: the cabins and inks of the best line he hung, on the high land itself before any other area; and on its cabin's front the head of the animal he chose for that line, which is the first

@@ -485,6 +485,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
           inRoom: view.room?.inRoom === true,
           ...(view.room?.behindDoor === undefined ? {} : { behindDoor: view.room.behindDoor }),
           ...(buried && view.room?.current !== undefined ? { current: view.room.current } : {}),
+          ...(buried && view.room?.dazed !== undefined ? { dazed: view.room.dazed } : {}),
           ...(feet === null ? {} : { feet }),
           ...(g === null ? {} : { ground: (x: number, z: number) => surfaceAt(g, x, z) }),
           roofed: view.roofed === true,

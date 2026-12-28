@@ -32,8 +32,8 @@ const behind = (t: TrolleyNight): number => t.metres - t.way * (BODY.long / 2 + 
 /** What may still happen on a ride tonight, in the night's own order. */
 function deck(level: BreachLevel, b: BreachState, room: ZoneRoom): RideHappens[] {
   const z = level.rooms!.indexOf(room)
-  // R377: with the last siren wound it is quiet above, and all of them go over him once.
-  if (room.siren === 'nobody' && b.rooms!.zones[z]?.thrownAt !== undefined) return []
+  // R377: with the last sensor out it is quiet above, and all of them go over him once.
+  if (room.silence === 'nobody' && b.rooms!.zones[z]?.thrownAt !== undefined) return []
   const rng = createRng(level.seed).fork('ride'), rest: RideHappens[] = ['ahead', 'dark', 'sacks', 'small', 'steam', 'heavy', 'phone'], out: RideHappens[] = []
   while (rest.length > 0) out.push(rest.splice(rng.int(rest.length), 1)[0]!)
   const rode = b.rooms!.below?.rode ?? [], met = b.rooms!.below?.met ?? []

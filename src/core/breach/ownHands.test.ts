@@ -534,8 +534,8 @@ describe('what lies in the night', () => {
   })
 })
 
-// "I found no loose rounds all night" (playtest far-3, 2026-12-24): those by a siren lay on the ground over its room, and a house's under its floor.
-it('rounds by a siren are in its room, seen there and nowhere else, and come to hand; in a house they lie on its floor', () => {
+// "I found no loose rounds all night" (playtest far-3, 2026-12-24): those by a terminal lay on the ground over its room, and a house's under its floor.
+it('rounds by a terminal are in its room, seen there and nowhere else, and come to hand; in a house they lie on its floor', () => {
   const act = oneNight('compact'), { level } = act, b = act.breach
   const inRooms = level.loose!.filter((r) => r.zone !== undefined)
   expect(inRooms.length).toBeGreaterThan(0)
