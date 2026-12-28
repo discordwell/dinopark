@@ -13,7 +13,7 @@ import type { Goal, RoadKind } from '../../contract/journey.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { EntityView } from '../../contract/view.ts'
 import type { SoundCue } from '../../contract/view.ts'
-import { HEART, HEARTS, HOLD, ISLE_DAY, LETTERS, OURS, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
+import { HEARTS, HOLD, ISLE_DAY, OURS, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, heartOf, kindOf, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { goneBefore } from '../../core/areas/given.ts'
@@ -53,7 +53,7 @@ import { ownDayNow } from '../../core/areas/ownDay.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { besideIt, spotsFor, type Spot } from '../../core/areas/partyAsks.ts'
 import { mayBring, thingsReady, type Brought, type Thing } from '../../core/areas/pace.ts'
-import { areaOf, areaPriceM, letterNow, nextArea, type Area, type Crate, type Given, type Happened, type Isle, type Lost, type Range, type ZooLeft } from '../../core/areas/state.ts'
+import { areaOf, areaPriceM, letterNow, nextArea, firstOf, inOrder, type Area, type Crate, type Given, type Happened, type Isle, type Lost, type Range, type ZooLeft } from '../../core/areas/state.ts'
 import { towerNext, whereOf, type Where } from '../../core/areas/where.ts'
 import { wishNow } from '../../core/areas/wishes.ts'
 import { commander } from '../../core/control/commanders.ts'
@@ -180,7 +180,7 @@ import { createReads, createSixByDay, lanesOf } from '../running/sixByDay.ts'
 import { asPen, livingBy, livingIn, looseBy, looseIn, looseWho } from '../../core/areas/roamers.ts'
 import { goodMorning, lateMorning } from '../../core/view/crewWords.ts'
 import { huntToday, menOut } from '../../core/areas/crew.ts'
-import { dinedLastNight, fedLastNight, ledLastNight, whoWasThere } from '../../core/areas/deeds.ts'
+import { dinedLastNight, fedLastNight, ledLastNight, rodeHome, whoWasThere } from '../../core/areas/deeds.ts'
 import { broughtBy } from '../../core/areas/hunt.ts'
 import { litterNow } from '../../core/areas/litter.ts'
 import { campsNow, pictureHangs } from '../../core/areas/campsOut.ts'
@@ -188,7 +188,7 @@ import { createCamps } from './camps.ts'
 import { TIMES } from './roadside.ts'
 import { cardAct, roadHand, roadThingLights, roadThingView } from './roadHand.ts'
 import { small } from '../../core/view/gardenView.ts'
-import { AT_THE_BOTTLES, LED, SEEN_TO } from '../../core/view/deedWords.ts'
+import { AT_THE_BOTTLES, LED, RODE, SEEN_TO } from '../../core/view/deedWords.ts'
 import { forTheSquare, townAfter, type TownIs } from '../../core/areas/ourTown.ts'
 import { createOwnCard, createOwnMoment, hisOwnIn, stillThere, type HisOwn } from './hisOwn.ts'
 import { huntersOf } from '../../core/areas/hatchery.ts'
@@ -1005,7 +1005,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const enter = (id: AreaId): void => {
     const owned = areaOf(r.isle, id)
     staying = null
-    looking = !owned && OURS.includes(id as HeartId) ? id as HeartId : null
+    looking = !owned && id !== 'lake' ? id : null
     if (owned) { setActive(id as HeartId); glideTo(scene.over(id, aspect(), PALETTE_SHARE * words())) } else glideTo({ ...scene.over(id, aspect(), 0), half: scene.over(id, aspect(), 0).half * 1.7 })
     inspect = asked = null
     sound('ui.pick', 0.6)
@@ -1028,7 +1028,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     garden.hand.putDown()
     // An animal taken up goes along by road (breeds-3: "Move" let go of it on the island's map); a yard stays in its area.
     if (tool && (['range', 'loop', 'mast', 'lookout'].includes(tool.kind) || (tool.kind === 'move' && !carries(tool)))) putDown()
-    if ((tab === 'loop' && id !== 'stables') || (tab === 'young' && !areaOf(r.isle, id)?.brood)) tab = 'animals'
+    if ((tab === 'loop' && kindOf(id) !== 'stables') || (tab === 'young' && !areaOf(r.isle, id)?.brood)) tab = 'animals'
     watch = null
     // What is said of the gold and the red is said of the ground in view.
     if (lesson) { hush(lesson); lesson = null }
@@ -1096,7 +1096,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!same && t) {
       lastSet.to('tool')
       tool = t
-      if (t.kind === 'loop') { const g = rideGates(active); if (!g || line[0] !== g.out) { line = g ? [g.out] : []; clicksOf.length = 0 } tab = 'loop'; once('loop', null, SAY.loop, 9) }
+      if (t.kind === 'loop') { const g = rideGates({ id: active }); if (!g || line[0] !== g.out) { line = g ? [g.out] : []; clicksOf.length = 0 } tab = 'loop'; once('loop', null, SAY.loop, 9) }
       if (t.kind === 'range') once(t.give ? 'give' : 'range', null, t.give ? SAY.give : SAY.range, 8)
       nestsLesson(t)
       violetLesson()
@@ -1132,7 +1132,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       wishSaid.set(h, r.isle.wishes[h] ?? 0)
       glideTo(scene.over(id, aspect(), PALETTE_SHARE * words()), 1.6)
       sayWish(h)
-      if (HEARTS.every((x) => areaOf(r.isle, x))) once('wild', null, SAY.wild, 11)
+      if (HEARTS.every((x) => firstOf(r.isle, x))) once('wild', null, SAY.wild, 11)
     },
     close() { inspect = null },
     wheel(e) { onWheel(e) },
@@ -1897,7 +1897,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       const land = rangeLand(area, cells)
       washes.push({ cells: tool.give ? rect.filter((c) => own.includes(c)) : cells, colour: t.ok || from === null ? '#ffd23f' : '#ed4034', opacity: from === null ? 0.18 : 0.34, size: 1 })
       // The jeeps' gate is lit while no range has reached it, and a range that would miss it says so.
-      const gate = jeepGateCells(active), driven = area.ranges.some((r) => r.id !== toolId && atJeepGate(area, groundOf(area, r.id)!))
+      const gate = jeepGateCells({ id: active }), driven = area.ranges.some((r) => r.id !== toolId && atJeepGate(area, groundOf(area, r.id)!))
       if (gate.length && !driven && !cells.some((c) => gate.includes(c))) washes.push({ cells: gate, colour: '#1fb6e0', opacity: 0.8, size: 1 })
       if (from === null && !tool.give) return done({ lines: ['Drag to fence', `<span class="dim">${SAY.rangeCosts(RANGE.fenceM)}</span>`], act: null })
       const misses = gate.length > 0 && !driven && !cells.some((c) => gate.includes(c))
@@ -1907,7 +1907,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (tool.kind === 'loop') {
       // On the end of what is drawn the hand says what that is worth so far.
       const stretch = hover === null ? null : line.length > 1 && hover === line.at(-1) ? [] : rideOn(area, line, rideAim(area, line, hover))
-      const whole = [...line, ...(stretch ?? [])], g = rideGates(active)!
+      const whole = [...line, ...(stretch ?? [])], g = rideGates({ id: active })!
       const ride = readRide(area, whole)
       const home = whole[whole.length - 1] === g.home
       const act: AreaAct | null = home ? { do: 'ride', area: active, line: whole } : null
@@ -2049,7 +2049,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         else if (read.comfort < 0.8) lines.push(`<span class="bad">${Math.round((1 - read.comfort) * 100)}% keep away: safety here is ${read.rating} of 10</span>`)
         const was = readIsle(r.isle).areas.find((q) => q.area.id === active)!.ride, now = read.ride
         if (now && was && now.saddles > was.saddles) lines.push(`<span class="good">Carries ${now.saddles - was.saddles} riders</span>`)
-        else if (HEART[active].ride && RIDE.saddles[fresh.pen.species] && fresh.keeperSteps > RIDE.reach) lines.push(`<span class="bad">${SAY.farGrooms(fresh.keeperSteps, RIDE.reach)}</span>`)
+        else if (heartOf({ id: active }).ride && RIDE.saddles[fresh.pen.species] && fresh.keeperSteps > RIDE.reach) lines.push(`<span class="bad">${SAY.farGrooms(fresh.keeperSteps, RIDE.reach)}</span>`)
       } else if ('lookout' in p.part) {
         lines.push(money2(t), ...lookoutLines(read, p.ignore >= 0 ? p.ignore : area.site.nextId), ...worth(t))
       } else if ('nursery' in p.part) {
@@ -2259,7 +2259,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const rs = area.resorts.find((q) => squareCells(q.corner, q.side)?.includes(c))
     if (rs) return { kind: 'resort', id: rs.id }
     if (area.site.buildings.some((b) => b.id === id)) return { kind: 'building', id }
-    const yard = area.brood && HEART[area.id].pieces.find((q) => q.what === 'nursery')
+    const yard = area.brood && heartOf(area).pieces.find((q) => q.what === 'nursery')
     if (yard && xOf(c) >= yard.x && xOf(c) < yard.x + yard.w && yOf(c) >= yard.y && yOf(c) < yard.y + yard.d) { tab = 'young'; const y = area.brood!.young[0]; return y ? { kind: 'young', id: y.key } : null }
     return null
   }
@@ -2279,7 +2279,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return best
   }
   const hoverArea = (g: { x: number; z: number }): AreaId | null => {
-    for (const h of OURS) { const s = areaSpec(h); if (g.x >= s.x && g.x < s.x + W * M && g.z >= s.z && g.z < s.z + H * M && (areaOf(r.isle, h) || areaPriceM(r.isle, h) !== null)) return h }
+    for (const h of new Set([...r.isle.areas.map((a) => a.id), ...OURS])) { const s = areaSpec(h); if (g.x >= s.x && g.x < s.x + W * M && g.z >= s.z && g.z < s.z + H * M && (areaOf(r.isle, h) || areaPriceM(r.isle, h) !== null)) return h }
     return null
   }
 
@@ -2412,7 +2412,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (glide || view.half > WHOLE_FROM || staying !== null || beside !== null || seat.on()) return
     const h = hoverArea({ x: view.x, z: view.z })
     if (h && (h !== active || looking) && areaOf(r.isle, h)) setActive(h as HeartId)
-    else if (h && !areaOf(r.isle, h) && OURS.includes(h as HeartId)) looking = h as HeartId
+    else if (h && h !== 'lake' && !areaOf(r.isle, h)) looking = h
     else if (looking === 'town' && Math.hypot(view.x - TOWN.x, view.z - TOWN.z) > 420) looking = null
   }
 
@@ -2742,8 +2742,15 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (young !== null) leads = { text: AT_THE_BOTTLES, go: () => findYoung(area, young) }
       enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what: 'bottle' } })
     }
+    // R434, 650: he met the one that somebody rode away on, and it is home. The line leads to it.
+    const rode = !led && !dined && !fed && !line$ && !hushed && !hud.slows() && !r.escape && !control && !paused ? rodeHome(isle) : null
+    if (rode) {
+      say(rode.area, RODE, 10, undefined, undefined, 'The head groom')
+      leads = { text: RODE, go: () => find(rode.area, rode.pen) }
+      enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what: 'rode' } })
+    }
     // Once, on a quiet morning after his night: one of them tells him of the seat in his own ride, and the line leads to its card (D326).
-    const tells = !led && !dined && !fed && !line$ && !waiting.length && !hushed && !hud.slows() && !floor && !r.escape && !control && !paused ? seatToTell(isle) : null
+    const tells = !led && !dined && !fed && !rode && !line$ && !waiting.length && !hushed && !hud.slows() && !floor && !r.escape && !control && !paused ? seatToTell(isle) : null
     if (tells) {
       const text = SEAT_TOLD[tells.what]
       say(tells.by === null ? tells.area : null, text, 14, undefined, undefined, tells.by ?? 'The head keeper')
@@ -2772,7 +2779,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const { strip, ask } = alone ? { strip: cameStrip(isle), ask: null } : askOf(isle), was = isle.nights.at(-1), threat = threatOf(r, quiet)
     // The hotel's manager, who asks for a resort, waits as his word does (hint): till they are all out of their crates, or somebody finds no room.
     const asks = (h: HeartId): boolean => !alone && !(h === 'landing' && !rooms && isle.crates.some((c) => c.zoo))
-    const wishes: Ask[] = HEARTS.flatMap((h) => { const w = asks(h) ? wishNow(isle, h) : null, at = w && whereOf(isle, h, w.id); return w && at ? [{ ...w, at }] : [] })
+    const wishes: Ask[] = inOrder(isle).flatMap(({ id: h }) => { const w = asks(h) ? wishNow(isle, h) : null, at = w && whereOf(isle, h, w.id); return w && at ? [{ ...w, at }] : [] })
     page?.learns(alone)
     page?.far(view.half > NEAR_HALF)
     page?.card(inspect !== null || breed.isOpen() || ownDay.isOpen())

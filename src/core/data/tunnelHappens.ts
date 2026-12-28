@@ -2,7 +2,7 @@
  * R354, 2026-12-24 (three playtesters: "80 s of the same steel box, too long", "dull like the first", "waiting for something that never came"): what happens in the keepers' tunnels on the
  * island's night (src/core/breach/tunnelHappens.ts). Each kind once in a night, whichever tunnels he takes. Metres and seconds; every number a [guess].
  */
-import type { HeartId } from './areas.ts'
+import type { Kind } from './areas.ts'
 
 export type Happens =
   /** What walks over this area goes over the tunnel, from before him to behind him; on the landing one heavy walker that keeps his pace, and stops when he does. */
@@ -25,7 +25,7 @@ export type Happens =
   | 'goes'
 
 /** The area's own, which its first long tunnel has. */
-export const AREAS_OWN: Readonly<Partial<Record<HeartId, Happens>>> = { landing: 'paces', hatchery: 'scurry' }
+export const AREAS_OWN: Readonly<Partial<Record<Kind, Happens>>> = { landing: 'paces', hatchery: 'scurry' }
 /** And the rest, each where it is still to come. */
 export const ANYWHERE: readonly Happens[] = ['dark', 'knock', 'steam', 'speaker', 'cart', 'phone']
 

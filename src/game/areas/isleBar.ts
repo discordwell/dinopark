@@ -4,7 +4,7 @@
  */
 import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
 import { buildIcon } from '../../assets/looks/brochure/island/icons.ts'
-import { AREAS, HEARTS, TOWN, type HeartId } from '../../core/data/areas.ts'
+import { AREAS, TOWN, kindOf, type HeartId } from '../../core/data/areas.ts'
 import type { ResortOffer } from '../../core/areas/hostOffer.ts'
 import { fetchM } from '../../core/areas/lost.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
@@ -46,7 +46,7 @@ export function isleLetters(isle: Isle, offers: readonly (readonly [key: string,
       ...(l.seen && l.sent === null ? { whole: `<p>${esc(LOST_SAYS.risk(l))}</p>`, answers: [{ what: 'fetch', says: LOST_SAYS.fetch(l.animal.name, m), ...(isle.cashM < m ? { no: unpaid(m) } : {}) }, { what: 'map', says: 'On the map' }] } : {}),
     })
   }
-  for (const w of wishes) out.push({ key: `wish:${w.heart}:${w.id}`, from: askerOf(w.heart, w.id), says: `${WISH_SHORT_NOW(w.id, w.at)}${w.need === null ? '' : `: ${Math.floor(w.have ?? 0)} of ${w.need}`}`, pays: `+$${w.paysM}M`, picture: HERO[w.heart], goes: true })
+  for (const w of wishes) out.push({ key: `wish:${w.heart}:${w.id}`, from: askerOf(w.heart, w.id), says: `${WISH_SHORT_NOW(w.id, w.at)}${w.need === null ? '' : `: ${Math.floor(w.have ?? 0)} of ${w.need}`}`, pays: `+$${w.paysM}M`, picture: HERO[kindOf(w.heart)], goes: true })
   return out
 }
 
@@ -60,7 +60,7 @@ export function islePages(sign: Sign, isle: Isle, area: AreaReading | undefined,
       ...AREAS.flatMap((a) => {
         const priceM = areaPriceM(isle, a.id)
         // The first press goes there; there it is bought, and the money is asked for once.
-        return priceM === null ? [] : [{ id: a.id, name: a.name, price: money(priceM), icon: HEARTS.includes(a.id as HeartId) ? HERO[a.id as HeartId] : SIGN_ART.land, ...(priceM > isle.cashM ? { no: unpaid(priceM) } : {}), ...(looking === a.id ? { sure: SURE(money(priceM)) } : {}) }]
+        return priceM === null ? [] : [{ id: a.id, name: a.name, price: money(priceM), icon: HERO[kindOf(a.id as HeartId)], ...(priceM > isle.cashM ? { no: unpaid(priceM) } : {}), ...(looking === a.id ? { sure: SURE(money(priceM)) } : {}) }]
       }),
       ...(isle.town ? [] : [{ id: 'town', name: 'The town', price: money(TOWN.priceM), icon: SIGN_ART.land, sure: SURE(money(TOWN.priceM)), ...(TOWN.priceM > isle.cashM ? { no: unpaid(TOWN.priceM) } : {}) }]),
     ]

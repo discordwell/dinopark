@@ -222,6 +222,9 @@ export type SoundName =
   | 'find.tune' | 'find.dies' | 'find.flare' | 'find.lets'
   // R386: what somebody left a minute ago under a lamp by the road, going on; and the moment it stops.
   | `still.${StillKind}` | 'still.stops' | 'still.record' | 'still.again'
+  // R434: in the open land between the roads, in the wind: hives, a raincoat on a scarecrow, washing, water into a trough, rain on a boat's bottom, a gate's latch, a balloon against a rail, a weathercock, the sheet over a rick, a slack wire,
+  // doves, an umbrella over the grass, a cart's wheel, paper windmills, a cage's door; the irons of an empty saddle; the gate as it gives, and as it falls to behind him.
+  | 'field.hives' | 'field.coat' | 'field.washing' | 'field.trough' | 'field.skiff' | 'field.latch' | 'field.balloon' | 'field.vane' | 'field.sheet' | 'field.wire' | 'field.doves' | 'field.umbrella' | 'field.cart' | 'field.whirls' | 'field.cage' | 'field.irons' | 'field.gives' | 'field.falls'
   // R355: past the town's gate, the houses' shutters and a door; and behind it what he left there.
   | 'town.shutter' | 'town.door' | 'gate.scrapes' | 'gate.leans'
   // R354: an area's own keepers' hall: what it sounds like by itself, the thing done by hand in it, what is small in it, what gathers over it; and what happens once in a tunnel.
@@ -331,6 +334,16 @@ export interface CameraView {
   readonly hitSecondsAgo: number | null
   /** R385: how far his head is laid over to its left, radians: only as he falls. Absent: upright. */
   readonly roll?: number
+}
+
+/** R439, 651: the round picture in a telescope: what it is turned on, seconds since his eye went to it, from where and which way it is seen, and degrees from its middle to its edge. */
+export interface ScopeView {
+  readonly shows: 'moon' | 'fire' | 'hunter' | 'cloud'
+  readonly seconds: number
+  readonly at: Vec3
+  readonly yaw: number
+  readonly pitch: number
+  readonly degrees: number
 }
 
 /** R97: the strongpoint choice's card, in $M of the founder's share: two sums and one risk. */
@@ -611,6 +624,8 @@ export interface FirstPersonView {
   readonly sky?: number
   /** R424: a tear in the cloud: how far it is open, 0 to 1, where the middle of its light lies on the land, and which way the moon stands (a yaw). Absent: it is shut. */
   readonly moon?: { readonly open: number; readonly at: Vec2; readonly yaw: number }
+  /** R439, 651: his eye is at a telescope: the picture in it, in place of what his own eye sees. Absent: it is not. */
+  readonly scope?: ScopeView
   /** R355: what of the town past its gate is lit and open. Absent: this ground has no town. */
   readonly town?: TownView
   /** R351: the glass of his tunnels as it is. Absent: he has none. */
