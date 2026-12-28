@@ -1,5 +1,6 @@
 /** The brochure sheet's inks and type (brochure.ts): the kit's own navy, cream, red and gold, as the park prints its signs. */
-import type { Box } from '../sheet.ts'
+import { FONT } from '../fonts/faces.ts'
+import type { Box, Face } from '../sheet.ts'
 
 export const INK = {
   paper: '#f7edcd',
@@ -37,6 +38,13 @@ export const TYPE = {
   /** Kinds of animal, notes. */
   slant: '"Dinopark Slant"',
 } as const
+
+/** The faces a sheet is set in. */
+export const SHEET_FACES: readonly Face[] = [
+  { family: 'Dinopark Name', url: FONT.url('LilitaOne') },
+  { family: 'Dinopark Label', url: FONT.url('BarlowSemiCondensed-SemiBold') },
+  { family: 'Dinopark Slant', url: FONT.url('BarlowSemiCondensed-MediumItalic') },
+]
 
 /**
  * The smallest type on the sheet, for what is read at arm's length: some nine pixels in a window 800 high (HOLD.far). 2026-12-23: the kinds of animal

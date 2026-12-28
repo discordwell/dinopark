@@ -1,24 +1,24 @@
 /**
- * home/paper-map, 2026-12-22 (docs/design/round-12/paper-map.md; R240, R241): what the printed map in the player's hands
- * shows, made from this player's own park. The owner: "The map needs to be more detailed (the low-poly aesthetics are fine
- * but it absolutely *must* be readable and should be ultra-clear when you look closely." and "The map is of the park in a
- * pristine state."
+ * R445 (the owner, 2026-12-27: "the map *must* match the park"): the printed map in the player's hands. What is on it is the park as he left it,
+ * drawn by the day's own scene from the builder's own angle (`PaperDay`, src/game/paper/dayPicture.ts), so nothing of the night is on it and nothing
+ * he built is missing. Beside that the names on it, and where the night's ground has what they name, in world metres (x east, z south).
  *
- * Laid behind one field, `BreachLevel.paper`, by the one night (`withFace`, src/core/breach/nightFace.ts). Absent, the night's
- * map is today's.
- *
- * Everything here is where the thing stands in the night's own ground, in world metres (x east, z south), as the park was
- * built: no fence is broken, nothing the night left is on it, and nothing on it says what the night holds.
+ * Laid behind one field, `BreachLevel.paper`, by the one night (`withFace`, src/core/breach/nightFace.ts). Absent, the night's map is the first builder's.
  */
-import type { OwnCoaster, OwnLine, OwnTunnel } from './ownPark.ts'
 import type { Genes } from '../core/data/genes.ts'
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { WayIn } from '../core/data/waysIn.ts'
+import type { Area, Breed } from '../core/areas/state.ts'
 import type { FbPark } from '../core/frontback/park.ts'
 import type { SpeciesId } from './park.ts'
 
-/** What the map takes from the builder's park the night was cut from, plain enough to be saved with it: names and coats, what lies where, what each paved cell is. */
-export type MapSource = Pick<FbPark, 'pens' | 'grounds' | 'terrain'> & { readonly kind: ArrayLike<number> }
+/** What the map takes from the builder's park the night was cut from, plain enough to be sent and saved: names and coats, what lies where, what each paved cell is; and the park itself, for its picture. */
+export type MapSource = Pick<FbPark, 'pens' | 'grounds' | 'terrain'> & { readonly kind: ArrayLike<number>; readonly asLeft?: PaperDay }
+
+/** An area of the island as he left it. `seed`: the island's, by which its ground lies; `breeds`: those he has named. */
+export interface AreaDay { readonly seed: number; readonly area: Area; readonly breeds: readonly Breed[] }
+/** The place a sheet is a picture of, at the cut: an area, or the zoo of a night that is played in it (the test pages). */
+export type PaperDay = AreaDay | { readonly zoo: FbPark }
 
 export type PaperFence = 'wire' | 'electric' | 'moat'
 
@@ -52,32 +52,17 @@ export interface PaperPen {
   readonly hatch: Vec2 | null
 }
 
-/** A run between the middles of two neighbouring cells of one kind of way. */
-export interface PaperRun {
-  readonly a: Vec2
-  readonly b: Vec2
-  /** Over water: a bridge. */
-  readonly bridge: boolean
-}
-
-export type PaperBuildingKind = 'visitorCenter' | 'laboratory' | 'yard' | 'controlRoom' | 'station' | 'shelter' | 'heart'
-
-export interface PaperBuilding {
+/** A house of an area's heart, or a resort (`ParkState.stands`): what it is called, for the doors and boards of the night. */
+export interface PaperHouse {
   readonly key: string
-  readonly kind: PaperBuildingKind
+  readonly name: string
   /** The middle of its base, and its size on the ground, x and z. */
   readonly at: Vec2
   readonly size: Vec2
-  /** The way its door opens, a unit step. */
-  readonly door: Vec2
-  /** A piece of an area's heart, or a resort (`ParkState.stands`): its picture as the day has it (building.heart's variant), what it is called, and whether it lies flat (a yard, the strip). */
-  readonly heart?: { readonly variant: number; readonly name: string; readonly flat: boolean }
   /** A keepers' hatch comes up inside it (far-4, 95: he came up in the barn under the sleeper: "my mistake, but the map let me make it"). */
   readonly hatch?: Vec2
-  /** R402: what lies there is no hatch but the area's own way down to its hall: which, and how it runs, from the house to the hall's wall. */
-  readonly own?: { readonly way: WayIn; readonly runs: readonly Vec2[] }
-  /** R333: a security hut with a first-aid box in it. */
-  readonly aid?: boolean
+  /** R402: what lies there is no hatch but the area's own way down to its hall. */
+  readonly own?: WayIn
 }
 
 /** A place that is more than a building: where it stands and the way its front looks (a unit step). */
@@ -96,69 +81,16 @@ export interface IslePaper {
   readonly size: Vec2
   readonly roads: readonly (readonly Vec2[])[]
   readonly town: Vec2
+  /** Every area of his as he left it, for the picture. Absent: only the plan is known (the tests of the pen). */
+  readonly asLeft?: readonly AreaDay[]
 }
-
-/** What is drawn along a line of the ground: the park's own wall, and what the land brings (src/core/paper/ground.ts). */
-export interface PaperLine {
-  readonly kind: 'parkWall' | 'track' | 'hedge' | 'steps' | 'footbridge' | 'culvert'
-  /** Steps go up from first to last. */
-  readonly at: readonly Vec2[]
-  /** Its width on the ground, metres. */
-  readonly width: number
-}
-
-/** The ground with height (`BreachLevel.land`), and the houses of a ready-built heart, seen from above. */
-export interface PaperGround {
-  /** Closed rings round the ground that stands higher than a crouched person over the walks, its high side on the left; a hollow in a bank is a ring of its own. */
-  readonly banks: readonly (readonly Vec2[])[]
-  readonly streams: readonly { readonly at: readonly Vec2[]; readonly width: number }[]
-  /** The keepers' roads, sunk between walls, and their yards. */
-  readonly cuts: readonly { readonly at: readonly Vec2[]; readonly width: number }[]
-  readonly yards: readonly (readonly Vec2[])[]
-  /** Each roof of the houses, a closed ring, and the paved floors and halls between them. */
-  readonly houses: readonly (readonly Vec2[])[]
-  readonly courts: readonly (readonly Vec2[])[]
-}
-
-/** R294: a gondola of the player's, as part of his park: its name, its posts in order (a tower where it is no station), and its colours (src/core/data/gondola.ts LINE_INKS). */
-export interface PaperRide {
-  readonly name: string
-  /** `way`: R402, the station from which it goes down to the area's hall. */
-  readonly posts: readonly { readonly at: Vec2; readonly station: boolean; readonly way?: true }[]
-  readonly ring: boolean
-  readonly ink: OwnLine['ink']
-}
-
-/** One of his coasters (R326): its rails as they run, a place every few metres round to the first again, the middle of its station with the way its rails run through it, and its colours. */
-export interface PaperTrack {
-  readonly name: string
-  readonly at: readonly Vec2[]
-  readonly station: { readonly at: Vec2; readonly out: Vec2 }
-  readonly ink: OwnCoaster['ink']
-}
-
-/** One of his glass tunnels (R351): its way through a pen from fence to fence, and its ribs' colour. */
-export interface PaperGlass { readonly at: readonly Vec2[]; readonly ink: OwnTunnel['ink'] }
 
 export interface ParkPaper {
+  /** Absent: it was cut from no builder's park, and there is nothing to print. */
+  readonly asLeft?: PaperDay
   /** The site's size, metres, and a cell's side. */
   readonly site: { readonly width: number; readonly height: number; readonly cell: number }
   readonly pens: readonly PaperPen[]
-  /** Where guests walk, and the keepers' own lanes. */
-  readonly paths: readonly PaperRun[]
-  readonly lanes: readonly PaperRun[]
-  /** Cells of water, trees and rock, the top-left corner of each, metres. */
-  readonly water: readonly Vec2[]
-  readonly trees: readonly Vec2[]
-  readonly rock: readonly Vec2[]
-  readonly buildings: readonly PaperBuilding[]
+  readonly houses: readonly PaperHouse[]
   readonly places: readonly PaperPlace[]
-  readonly lines: readonly PaperLine[]
-  readonly ground: PaperGround
-  /** Absent: he built no gondola. */
-  readonly rides?: readonly PaperRide[]
-  /** Absent: he built no coaster. */
-  readonly tracks?: readonly PaperTrack[]
-  /** Absent: no ride of his goes through a pen. */
-  readonly glass?: readonly PaperGlass[]
 }

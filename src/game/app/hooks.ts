@@ -76,8 +76,6 @@ export interface LegsHook {
   ahead(act: BreachAct): void
   /** He is through the gate: the next leg, stepped into; null while it is still being laid. */
   next(act: BreachAct): BreachAct | null
-  /** What lies ready for him where he is headed, as it was laid; null: nothing yet. */
-  waiting(): BreachAct | null
 }
 
 /** A mounted screen behind one type: it draws the view it was mounted for, or a placeholder panel. */
@@ -136,7 +134,7 @@ function sceneryOf(game: GameState): SceneryView {
   if (game.act !== 'breach') throw new Error(`no first-person scenery for the ${game.act} act`)
   // The posts the hunters keep off are read from the scenery once a night: here, not in the tick that first asks (posts.ts).
   postsOf(game)
-  return { ...breachScenery(game.level, game.park, game.risk), ...(faced(game.breach) ? { horror: true as const } : {}), ...(game.journey === undefined ? {} : { isle: isleSheetOf(game.journey) }) }
+  return { ...breachScenery(game.level, game.park, game.risk), ...(faced(game.breach) ? { horror: true as const } : {}), ...(game.journey === undefined ? {} : { isle: { ...isleSheetOf(game.journey), ...(game.level.isleAsLeft === undefined ? {} : { asLeft: game.level.isleAsLeft }) } }) }
 }
 
 const ACT_TITLES: Readonly<Record<GameState['act'], string>> = {
@@ -412,7 +410,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     const { game, ui } = session
     try {
       overlay.replaceChildren()
-      const steps = mounting(host, sceneryOf(game))
+      const scenery = sceneryOf(game), steps = mounting(host, scenery)
       let step = steps.next()
       for (; step.done !== true; step = steps.next()) await frame()
       const screen = typed('firstPerson', step.value), view = viewOf(game, ui, [])
@@ -429,9 +427,9 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
         }
       }
       await stage.readied()
-      // Between two legs the new area's map is printed in the dark, or whoever raised it at once held an old coarse one; it is not waited for beyond this.
-      const sheet = legComes && game.act === 'breach' ? game.level.paper : undefined
-      if (sheet !== undefined) await Promise.race([import('../paper/held.ts').then(({ sheetOf }) => sheetOf(stage.renderer, sheet)).catch(() => null), new Promise((done) => setTimeout(done, SHEET_WAITS))])
+      // His map is printed in the dark before each leg, or it is printed while he plays, and the page stands still for it by the piece; it is not waited for beyond this.
+      const { paper, isle } = scenery
+      await Promise.race([import('../paper/held.ts').then(({ sheetsOf }) => sheetsOf(stage.renderer, paper, isle)).catch(() => null), new Promise((done) => setTimeout(done, SHEET_WAITS))])
       await options.behind
       if (stopped) return
       ready = { key: mountKey(game, ui), ...screen }
@@ -521,9 +519,6 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     if (!legOver(game)) {
       if (game.breach.tick % 10 !== 0) return
       legs.ahead(game)
-      // Once he is out by the gate the small pictures of the next area's map are drawn, one between two frames.
-      const sheet = game.journey.through === undefined || options.headless ? undefined : legs.waiting()?.level.paper
-      if (sheet !== undefined) void import('../paper/held.ts').then(({ picturesFor }) => picturesFor(stage.renderer, sheet)).catch(() => null)
       return
     }
     const next = legs.next(game)

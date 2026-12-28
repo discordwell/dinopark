@@ -153,9 +153,6 @@ describe('the zones (R234), on every test park and island', () => {
       if (r.habit === 'rounds') expect(Math.min(...near), `${name} pen ${h.pen}`).toBeGreaterThan(1.1)
     }
   }, 120_000)
-  it('every zone has a loop for the paper to draw', () => {
-    expect(rooms.every((r) => r.loop.length >= 6)).toBe(true)
-  })
 })
 
 describe('the hatch\'s wheel answers', () => {
