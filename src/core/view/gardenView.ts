@@ -192,7 +192,8 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
     else {
       if (kind === 'stall') said.push(line('walk', GARDEN_SAYS.passes(past)), ...(past && !sells ? [line(null, GARDEN_SAYS.soldTo, true)] : []))
       if (rested.length) said.push(line('heart', GARDEN_SAYS.rests(names(rested.map((p) => p.pen.id)))))
-      else if (kind === 'bench' || isFolkThing(kind)) said.push(line('walk', by.every((c) => home[c]! >= 0 && home[c]! < SCENERY_DOES.restEvery) ? GARDEN_SAYS.tooSoon : GARDEN_SAYS.sits))
+      else if (isFolkThing(kind)) said.push(line('walk', GARDEN_SAYS.stops))
+      else if (kind === 'bench') said.push(line('walk', by.every((c) => home[c]! >= 0 && home[c]! < SCENERY_DOES.restEvery) ? GARDEN_SAYS.tooSoon : GARDEN_SAYS.sits))
     }
   }
   if (kind === 'lamp' && put.length) {

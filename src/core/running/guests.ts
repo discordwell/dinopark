@@ -12,6 +12,7 @@ import { leaseMonth } from '../frontback/move.ts'
 import { cheb, isPath, N } from '../frontback/park.ts'
 import { ARRIVAL_SHARE, CLOSES, GATE_TO, OPEN_TICKS, ofDay } from './clock.ts'
 import { MOMENT, SCENERY_DOES, type Worth } from '../data/scenery.ts'
+import { FOLK_USED, isFolkThing } from '../data/folk.ts'
 import { stopsFor } from '../frontback/moments.ts'
 import { alongOf } from '../frontback/scenery.ts'
 import { nextCell } from '../frontback/ways.ts'
@@ -396,6 +397,15 @@ function passes(run: Run, p: Party): boolean {
     p.doing = 'rest'
     p.seat = spot
     p.until = run.tick + Math.max(1, Math.min(MOMENT.stopTicks, spareFor(run, p, sightsIn(run).find((s) => s.pen === p.pen) ?? null)))
+    return true
+  }
+  // What is built for one with something of his own to do is tried by some of those who come past, each once, while no others are at it; their legs have nothing of it.
+  const tried = ofDay(run.tick) < CLOSES ? by.rest.find((id) => (p.id + id) % FOLK_USED.every === 0 && !p.used.includes(id) && isFolkThing(run.park.decor!.find((d) => d.id === id)!.kind) && !run.parties.some((q) => q.doing === 'rest' && q.seat === id)) : undefined
+  if (tried !== undefined) {
+    use(tried)
+    p.doing = 'rest'
+    p.seat = tried
+    p.until = run.tick + Math.max(1, Math.min(FOLK_USED.ticks, spareFor(run, p, sightsIn(run).find((s) => s.pen === p.pen) ?? null)))
     return true
   }
   if (!by.rest.length || p.since < SCENERY_DOES.restEvery || ofDay(run.tick) >= CLOSES) return false

@@ -50,9 +50,12 @@ await driveBuild(3000, async (page, url) => {
     // Into the hours the gate is open.
     await page.evaluate((i) => (i ? window.__areas! : window.__run!).skip(200), isle)
     await step(0.3)
+    // They all run from whatever is out: it is brought home first.
+    const loose = (): Promise<boolean> => page.evaluate((i) => (i ? window.__areas!.run() : window.__run!.run()).escape !== null, isle)
+    for (let i = 0; i < 3 && isle && (await loose()); i++) { console.log('something was out: brought home'); await page.evaluate(() => window.__areas!.answer()); await step(1, 0.1) }
     if (isle) for (const id of await page.evaluate(() => window.__areas!.isle().areas.map((a) => a.id))) { await page.evaluate((a) => window.__areas!.enter(a as never), id); await step(0.4); if (await him()) { area = id; break } }
     at = await him()
-    console.log(name, `seed ${seed}, ${days} on${area ? `, in ${area}` : ''}; about:`, (await folk()).map((f) => `${f.who}${f.at ? ` at his ${f.at}` : ''}`).join(', '), at ? '' : 'NOT HE')
+    console.log(name, `seed ${seed}, ${days} on${area ? `, in ${area}` : ''}; about:`, (await folk()).map((f) => `${f.who}${f.at ? ` at his ${f.at}` : ''}`).join(', '), at ? '' : `NOT HE${(await loose()) ? ', something is out' : ''}`)
     if (at) break
   }
   if (!at) return
