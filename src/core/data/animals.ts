@@ -173,6 +173,18 @@ export const FLOCK = { /** The least open ground it runs for, metres (a night wi
   fleeCells: 2,
 } as const
 
+/**
+ * What grazes on a range of his, by night (breach/animals/herd.ts): at the most so many of a herd, all within `round` metres of the first of them and none nearer to another than `apart`. It runs from who comes so near, `low` one who
+ * creeps, and from a shot, for `runs` seconds after the last of it, the way that leads off best of `turns` (degrees from straight away), which is to be open for `looks` metres; it goes on as it runs while that is within `keeps` of away.
+ * Let be, each goes over to another place of theirs every `grazes` seconds at `pace`, and `listens` is the share of the times that its head is up. [guess] all.
+ */
+export const HERD = {
+  most: 7, round: 26, apart: 6, tries: 60,
+  from: { you: 17, low: 8, hunter: 22, shot: 70 },
+  runs: 3.5, looks: 6, keeps: 0.35, turns: [0, 25, -25, 50, -50, 75, -75, 95, -95],
+  grazes: 70, pace: 1.1, listens: 0.3,
+} as const
+
 /** [contract J] A hit lands when an attacker comes this close to you, world metres. */
 export const REACH = {
   fodderMetres: 1.2,

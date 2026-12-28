@@ -31,7 +31,9 @@ const HEAD_UP = 0.62
 /** One that has heard him go by lifts its head. */
 function lifted(act: BreachAct, e: EntityView): EntityView {
   const a = e.key.startsWith('actor:') ? act.breach.actors[Number(e.key.slice(6))] : undefined, up = a === undefined ? 0 : headUp(a, act.breach.tick)
-  return up > 0 && (assetSpec(e.asset).clips as readonly string[]).includes('stunRise') ? { ...e, clip: 'stunRise', clipTime: up * HEAD_UP } : e
+  const rises = (assetSpec(e.asset).clips as readonly string[]).includes('stunRise')
+  if (up > 0 && e.clip === 'sleep' && !rises) return { ...e, headUp: up }
+  return up > 0 && rises ? { ...e, clip: 'stunRise', clipTime: up * HEAD_UP } : e
 }
 
 export function visitView(act: BreachAct, view: FirstPersonView): FirstPersonView {

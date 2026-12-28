@@ -9,7 +9,7 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { playIsle } from '../areas/play.ts'
-import { newArea } from '../areas/site.ts'
+import { stocked } from '../testing/stocked.ts'
 import { areaOf } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import type { HeartId } from '../data/areas.ts'
@@ -32,7 +32,7 @@ const laid = new Map<HeartId, BreachAct>()
 beforeAll(() => {
   const played = playIsle(8, landingZoo(8), 'sensible', 22, { breeds: 'none' }).isle
   for (const area of ['landing', ...HALL_IDS] as const) {
-    const isle = areaOf(played, area) === undefined ? { ...played, areas: [...played.areas, newArea(8, area, 0)] } : played, j = startJourney(isle), seen: HeartId[] = area === 'landing' ? [area] : ['landing', area]
+    const isle = areaOf(played, area) === undefined ? { ...played, areas: [...played.areas, stocked(8, area)] } : played, j = startJourney(isle), seen: HeartId[] = area === 'landing' ? [area] : ['landing', area]
     laid.set(area, layLeg(isle, { ...j, areas: seen, seen, done: seen.slice(0, -1), leg: { kind: 'area', area } }))
   }
 }, 600_000)
