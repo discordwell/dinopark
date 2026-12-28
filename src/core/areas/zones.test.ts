@@ -102,6 +102,22 @@ describe('an island with two stables and three zoos', () => {
     expect(stood).toBeGreaterThan(4)
   }, 240_000)
 
+  // Island 43 as the scripted player had it on day 24, 2026-12-28: the wall of the great gate goes round the visitor center, and was laid after the pens' gates had their places. This one opened against it.
+  it('lets him out of a pen that stands against the wall of the great gate', () => {
+    const land = areaAct({ ...landIsle(43, { cashM: 0, crates: [] }), cashM: 5000 }, { do: 'zone', use: 'stables', squares: [squareAt(0, 2), squareAt(1, 2), squareAt(2, 2)] })
+    if (!land.ok) throw new Error(JSON.stringify(land.refusal))
+    const id = land.isle.areas.at(-1)!.id
+    const stables = ([['dilophosaurus', cellOf(24, 11), 'west'], ['triceratops', cellOf(20, 15), 'north'], ['stegosaurus', cellOf(3, 11), 'east']] as const).reduce((isle: Isle, [species, corner, turn]) => {
+      const out = tryAct(isle, { do: 'site', area: id, action: { type: 'pen', species, corner, turn, fence: 'electric' } })
+      if (!out.ok) throw new Error(`${species}: ${JSON.stringify(out.refusal)}`)
+      return out.isle
+    }, land.isle)
+    const { level } = layLeg(stables, legAfter(stables, { ...startJourney(stables), done: ['landing'] }, id))
+    // The dilophosaurus' pen, whose west side is that wall, is one of those with a way up.
+    expect(level.rooms!.flatMap((r) => r.hatches).map((h) => h.pen as number)).toContain(areaOf(stables, id)!.site.pens[0]!.id)
+    expect(unreached(level, reachOf(level))).toEqual([])
+  }, 60_000)
+
   // Island 14 of the scripted nights, 2026-12-27: his stables lay north of the landing and the rest south, and the road's gate to them stood nineteen metres from the one he came out of, wall in wall.
   it('has every road’s gates clear of one another, whichever zones a night goes through', () => {
     for (const seed of [1, 2, 3, 4]) {
