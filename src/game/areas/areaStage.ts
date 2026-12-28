@@ -25,7 +25,7 @@ import { createFlutter } from '../builder/flutter.ts'
 import { createGondolaScene, type GondolaScene } from '../builder/gondolaScene.ts'
 import { createGardenLayer, heldFromAfar, isGarden } from '../builder/gardenLayer.ts'
 import type { PlayNow } from '../builder/playParts.ts'
-import { livedAt, type Body } from '../builder/lived.ts'
+import { between, livedAt, type Body } from '../builder/lived.ts'
 import { animalKey, inWalk, withLoose } from '../builder/loose.ts'
 import { roam, type AnimalPose } from '../builder/roam.ts'
 import { clearInside, roundLid } from '../builder/rideRoom.ts'
@@ -77,10 +77,10 @@ export interface About {
   readonly more?: readonly EntityView[]
   /** An evening of his own, or its rehearsal (ownDayShow.ts). */
   readonly walking?: Walking | null
-  /** He is among them, under a hatch's lid (R429) or on his feet (R444): every animal is as large as life, and not as the plan has them to be seen from above. */
-  readonly lifeSize?: boolean
-  /** On his feet: the sunk pens lie as deep as they are (builder/sunkPens.ts), and are not painted so. */
-  readonly afoot?: boolean
+  /** He is among them, under a hatch's lid (R429) or on his feet (R444): every animal is as large as life (1), and not as the plan has them to be seen from above (0, or absent); between the two on his way down. */
+  readonly lifeSize?: number
+  /** Where he stands on his feet, or will: the sunk pens lie as deep as they are (builder/sunkPens.ts), and are not painted so. */
+  readonly afoot?: { readonly x: number; readonly z: number } | false
   /** He looks out from a hatch here: nothing grows before his eyes. */
   readonly under?: { readonly x: number; readonly z: number } | undefined
 }
@@ -119,6 +119,8 @@ export interface AreaStage {
   flyers(): readonly { readonly id: number; readonly x: number; readonly y: number; readonly z: number }[]
   /** What the pteranodons were heard doing since it was last asked. */
   heard(): readonly { readonly sound: 'sky.cry' | 'sky.plunge'; readonly x: number; readonly z: number }[]
+  /** What stands there as it was last drawn, in one word: another word, and something else stands there. */
+  laid(): string
   /** The gate boards as the last frame seated them. */
   boards(): readonly Object3D[]
   dispose(): void
@@ -303,7 +305,8 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
         if (lived) {
           // One that calls to its young leaves what it was about for it (brood.ts).
           const called = to && open && callers.has(pen.pen as number) ? callPose(pen, time, lived, to) : null
-          const at = livedAt(e, pen, called ?? lived, half, time, about?.lifeSize ? gone(e.key, lived) : undefined)
+          const pose = called ?? lived, plan = (): ReturnType<typeof livedAt> => livedAt(e, pen, pose, half, time), life = about?.lifeSize ?? 0, own = life > 0 ? livedAt(e, pen, pose, half, time, gone(e.key, lived)) : null
+          const at = own ? (life < 1 ? between(plan(), own, life) : own) : plan()
           bodies.set(e.key, at.body)
           if (e.traits?.glow === 2) lights.push({ x: at.body.x, z: at.body.z, r: at.body.long * 0.85 })
           return e.key === close ? { ...at.entity, variant: 0 } : at.entity
@@ -320,7 +323,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const pieceSet = areaPieces(a.area, full, crates, boardOf(a.area, a.breeds))
       const waysKey = far ? day.key : ''
       const cliffKey = cliffs?.still(a.area, stillRoot) ?? ''
-      const foot = about?.afoot === true
+      const foot = Boolean(about?.afoot)
       const standing = `${foot ? 'afoot' : ''}${about?.under ? `${about.under.x},${about.under.z}` : ''}${cliffKey}${day.key}#${walking?.keys.still ?? ''}#${linesKey(also, site)}#${pieceSet.map((p) => `${p.key}${p.x},${p.z},${p.turn}${p.variant.full}${p.variant.board ? JSON.stringify(p.variant.board) : ''}`).join()}`
       if (ways && (ways.key !== waysKey || standing !== pass.stillKey)) { ways.batch.dispose(); ways = null }
       const banked = groundOf(a)
@@ -344,7 +347,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       laidTrail(held?.trail ? null : a.area.ride, true)
       heldTrail(held?.trail?.line ?? null, held?.trail?.home ?? false)
       const grow = Math.min(PLAN_LOOK.guestScale, Math.max(1, half / PLAN_LOOK.guestLifeSizeBelow))
-      const herdsChanged = herds.draw(a, seconds, grow, half, open, about?.walking?.loose.length ? [...(about.out ?? []), ...about.walking.loose] : about?.out, about?.trains, about?.lifeSize), smallChanged = small.draw(a, seconds, grow, open, up), yardChanged = yard.draw(a, seconds, grow, open, looks === undefined ? null : { ...looks, half }) || smallChanged
+      const herdsChanged = herds.draw(a, seconds, grow, half, open, about?.walking?.loose.length ? [...(about.out ?? []), ...about.walking.loose] : about?.out, about?.trains, about?.lifeSize, about?.afoot || null), smallChanged = small.draw(a, seconds, grow, open, up), yardChanged = yard.draw(a, seconds, grow, open, looks === undefined ? null : { ...looks, half }) || smallChanged
       const flockChanged = cliffs?.move(a, seconds, 1 + (grow - 1) * 1.45, guestScale(half), chasedBy(about?.trains ?? [])) ?? false
       const flagsChanged = flutter.draw(day.flags, time)
       // In a picture of the area its gondolas stand still.
@@ -390,6 +393,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     shining: () => lights,
     flyers: () => cliffs?.all() ?? [],
     heard: () => cliffs?.heard() ?? [],
+    laid: () => pass.stillKey,
     boards: () => seated,
     dispose() {
       pieces([]); heldPieces([]); laidTrail(null, false); heldTrail(null, false)

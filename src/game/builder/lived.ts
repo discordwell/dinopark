@@ -29,6 +29,15 @@ export function livedAt(e: EntityView, pen: PenPlan, lived: AnimalPose, half: nu
   }
 }
 
+/** Between how the plan draws one and how large it is, `k` of the way to the second: while the view goes down to a man's eyes or up from them (R444). */
+export function between(plan: ReturnType<typeof livedAt>, life: ReturnType<typeof livedAt>, k: number): ReturnType<typeof livedAt> {
+  const mix = (a: number, b: number): number => a + (b - a) * k, p = plan.entity, l = life.entity, turn = l.facing - p.facing
+  return {
+    entity: { ...(k < 0.5 ? p : l), scale: mix(p.scale, l.scale), facing: p.facing + Math.atan2(Math.sin(turn), Math.cos(turn)) * k },
+    body: { ...life.body, long: mix(plan.body.long, life.body.long), tall: mix(plan.body.tall, life.body.tall) },
+  }
+}
+
 /** The view that shows an animal whole with some of its pen about it, `room` times the least. */
 export const viewOfBody = (a: Body, room: number): IsoView => ({
   // Its middle and not its feet in the middle.
