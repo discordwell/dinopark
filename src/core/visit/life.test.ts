@@ -37,6 +37,17 @@ describe('one that sleeps', () => {
 const zoo = headed(playRunning(14, 'follower', { days: 16, leaves: true, lines: 'good', coasters: 'good' }).run.park)
 const night: BreachAct = { ...withOneNight(atTheDoor(nightOf(zoo, 14 as Seed).act)), visit: 'calm' }
 
+it('is seen to lift its head, whatever kind it is', () => {
+  const him = night.breach.player.at, seen = (kind: string, heardHim?: Tick) => {
+    const actor = { ...sleeper, kind, at: { x: him.x, z: him.z - 6 }, feet: night.breach.player.feet, facing: 0, rounds: -1, timer: 0, pack: null, pen: null, cause: null, ...(heardHim === undefined ? {} : { heardHim }) } as unknown as Actor
+    const v = viewOf({ ...night, breach: { ...night.breach, opening: null, tick: at(60), actors: [actor], attention: [] } }, IDLE_UI, [])
+    if (v?.screen !== 'firstPerson') throw new Error('no picture')
+    const { clip, headUp: up } = v.view.entities.find((e) => e.key === 'actor:0')!
+    return { clip, up }
+  }
+  for (const kind of ['gallimimus', 'triceratops', 'stegosaurus', 'diplodocus', 'velociraptor']) expect(seen(kind, at(57)), kind).not.toEqual(seen(kind))
+})
+
 describe('the keeper', () => {
   it('stops for him, bows his head and goes on, and does not do it over and over', () => {
     let k: BreachAct['keeper'], nods = 0, most = 0

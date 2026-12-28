@@ -21,6 +21,8 @@ import type { Vec2 } from './geom/vec2.ts'
 export const seedOf = (n: number): Seed => (n >>> 0) as Seed
 export const tickOf = (n: number): Tick => n as Tick
 export const penId = (n: number): PenId => n as PenId
+/** Of one that leads a night and is of no pen: on a road between two areas, and on ground of his without one. */
+export const NO_PEN: PenId = penId(-1)
 export const viewId = (n: number): ViewId => n as ViewId
 export const memberId = (n: number): MemberId => n as MemberId
 export const riskActIndex = (n: number): RiskActIndex => n as RiskActIndex

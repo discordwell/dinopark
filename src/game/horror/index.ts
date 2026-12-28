@@ -444,7 +444,7 @@ export const makeHorror: MakeHorror = (stage) => {
       d.head.matrixWorldNeedsUpdate = true
       d.jaw.rotation.x = 0.004 + h.gape
       // The first of it to wake.
-      d.lids!.visible = e.clip === 'sleep' && h.asleep > 0.6
+      d.lids!.visible = e.clip === 'sleep' && h.asleep > 0.6 && (e.headUp ?? 0) < 0.2
     }
     if (lines.has(e.key)) {
       d.head?.updateMatrixWorld(true)

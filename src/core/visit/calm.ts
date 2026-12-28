@@ -2,17 +2,14 @@
  * Everybody at home on a calm night (R444): each in its own pen or on its own range, most of them asleep, the others on their feet, who turn their heads after whoever comes to their fence.
  * And one keeper, who goes round by the walks with a lamp in his hand.
  */
-import { assetSpec } from '../../contract/asset-names.ts'
 import type { Actor } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { SiteCell, Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState, SpeciesId } from '../../contract/park.ts'
-import { SITE, TICK_HZ } from '../data/scale.ts'
-import { SPECIES } from '../data/species.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { roomFor, roundOf } from '../breach/lyingRoom.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
-import { lineReach } from '../ground/sight.ts'
-import { groundAt } from '../ground/world.ts'
 import * as exact from '../geom/exactMath.ts'
 import { actorId, cellCentreWorld } from '../ids.ts'
 import { createRng } from '../rng.ts'
@@ -24,18 +21,6 @@ const CALM = { sleep: 62, most: 16, apart: 5.5, round: 26 } as const
 /** Metres from which one on its feet looks at him, and radians a second it turns. */
 const LOOKS = { from: 34, turns: 0.9 } as const
 
-/** Room for an animal so large to lie there: nothing that stands, and no water. */
-function room(level: BreachLevel, park: Pick<ParkState, 'terrain'>, at: Vec2, r: number): boolean {
-  const m = level.cellWorldMetres, cell = Math.floor(at.z / m) * SITE.width + Math.floor(at.x / m)
-  if (park.terrain[cell] === 'water') return false
-  const y = groundAt(level, at)
-  for (let k = 0; k < 8; k++) {
-    const a = (k * Math.PI) / 4, way = { x: exact.cos(a), z: exact.sin(a) }, to = { x: at.x + way.x * r, z: at.z + way.z * r }
-    if (Math.abs(groundAt(level, to) - y) > r * 0.45 || lineReach(level, { ...at, y: y + 0.7 }, way, 0, r, (c) => c.blocksMove, false) < r) return false
-  }
-  return true
-}
-
 export function calmActors(level: BreachLevel, park: ParkState, herds: readonly HerdHere[] = []): Actor[] {
   const rng = createRng(level.seed * 53 + 17), out: Actor[] = [], m = level.cellWorldMetres
   const lies = (kind: SpeciesId, at: Vec2, pen: Actor['pen'], i: number): void => {
@@ -44,11 +29,11 @@ export function calmActors(level: BreachLevel, park: ParkState, herds: readonly 
   }
   /** A free place among these squares, the nearest to `by` of a few tried, and apart from whoever is there. */
   const place = (cells: readonly number[], kind: SpeciesId, by: Vec2 | null, round: number): Vec2 | null => {
-    const [, , long] = assetSpec(SPECIES[kind].asset).size, r = Math.max(1.4, long * 0.45)
+    const r = roundOf(kind)
     let best: Vec2 | null = null
     for (let i = 0; i < 60; i++) {
       const c = cells[rng.int(cells.length)]!, mid = cellCentreWorld(c as SiteCell, m), at = { x: mid.x + (rng.next() - 0.5) * m * 0.86, z: mid.z + (rng.next() - 0.5) * m * 0.86 }
-      if ((by !== null && distance(at, by) > round) || out.some((a) => distance(a.at, at) < CALM.apart + r) || !room(level, park, at, r)) continue
+      if ((by !== null && distance(at, by) > round) || out.some((a) => distance(a.at, at) < CALM.apart + r) || !roomFor(level, park, kind, at)) continue
       if (by === null) return at
       if (best === null || distance(at, by) < distance(best, by)) best = at
     }

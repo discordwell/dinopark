@@ -19,7 +19,7 @@ import { RULES_VERSION } from '../core/data/rules.ts'
 import { CELL_WORLD_METRES, SITE } from '../core/data/scale.ts'
 import { PACKS, SPECIES } from '../core/data/species.ts'
 import { OPENING, biteOf } from '../core/data/opening.ts'
-import { cellCentreWorld, cellOfWorld, cellX, cellY, packId, relayId, riskActIndex } from '../core/ids.ts'
+import { NO_PEN, cellCentreWorld, cellOfWorld, cellX, cellY, packId, relayId, riskActIndex } from '../core/ids.ts'
 import { heldHome } from '../core/breach/animals/spawn.ts'
 import { allPenFacts, gapBetween, networkCells, riskScore } from '../core/park/facts.ts'
 import { buildingCells, keeperHatch, neighbours, penCells } from '../core/park/footprint.ts'
@@ -80,7 +80,7 @@ interface ParkRead {
 
 function readPark(park: PublicPark, risk: RiskRecord): ParkRead {
   const ratings = ratePark(park, risk)
-  const headline = ratings.headline
+  const headline = ratings.headline ?? (park.led === undefined ? null : { species: park.led, pen: NO_PEN, closeness: 0 })
   if (!headline) throw new Error('level: a public park with no headline')
   const injured = park.detail.map((m) => m.id).filter((id) => park.operations.events.some((e) => e.injured === id))
   const present = park.detail.map((m) => m.id).filter((id) => !injured.includes(id))
@@ -333,7 +333,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     return roll < LEVEL.tieLooseBelow ? { ...base, state: 'loose' } : { ...base, state: 'held' }
   })
   const headlineSpec = SPECIES[headline.species].breach
-  const alpha = headlineSpec.role.kind === 'fodder'
+  const alpha = headlineSpec.role.kind === 'fodder' && headline.pen !== NO_PEN
 
   // Steps 3 and 4: the grid and the tunnels.
   const site = buildSite(ctx, animals)
@@ -734,7 +734,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
   const waypoints: TourWaypoint[] = order.map((o) => (o.relay ? { relay: o.relay.id } : { station: o.cell }))
   // 05 rule 7: the M jobs are the board; the shelter's door opens at K of them.
   const doorRelays = relays.map((r) => r.id)
-  const headlinePen = ctx.pens.find((p) => p.id === headline.pen) as PenState
+  const headlinePen = ctx.pens.find((p) => p.id === headline.pen)
   const level: BreachLevel = {
     version: 1,
     rulesVersion: RULES_VERSION,
@@ -771,7 +771,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     coverage: { publicCells: publicCells.size, touredPublicCells: touredPublic, share: publicCells.size === 0 ? 0 : touredPublic / publicCells.size },
     // R153 (the coordinator, 2026-12-19 08:46Z, (B)): contain takes a shell, and none is built; until it is, contain is not
     // offered on any park. Undo: `park.ipo.pastContainLine`, as before.
-    ending: { containOffered: false, headlineGate: gateInside(park, headlinePen).inside },
+    ending: { containOffered: false, headlineGate: headlinePen === undefined ? doors.bunker.outside : gateInside(park, headlinePen).inside },
     // Look's ask of 2026-12-18 01:06Z: a relay's case is solid where it stands.
     geometry: {
       ...geometry,
