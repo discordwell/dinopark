@@ -363,6 +363,8 @@ export interface BreachLevel {
   readonly goesBy?: true
   /** R339: its gate leads to a road and not to the town, so what R335 says of the last walk does not happen here. */
   readonly onward?: true
+  /** What he calls the zone this is, for the back of its gate. Absent: a road, or a night of one park. */
+  readonly called?: string
   /** R341 (src/core/journey/worse.ts): those who did not get away, where they lie. Absent: none is shown. */
   readonly lie?: readonly LyingDead[]
   /** R343 (src/core/journey/finds.ts): what is set where its ways are emptiest. Absent: nothing. */

@@ -49,11 +49,14 @@ await driveBuild(3000, async (page, url) => {
   }
   /** Opens a list of the trays and says what lies in it. */
   const tray = async (list: Parameters<typeof openList>[1]): Promise<string> => { await openList(page, list, () => step(0.3)); return words('.ar .tools .tile') }
-  await page.goto(url(`index.html?areas=1&headless=1&seed=${flag('seed', '1')}&days=${flag('days', '14')}`))
-  await page.waitForFunction(() => (window as Hooked).__areas !== undefined, undefined, { timeout: 300_000 })
-  await step(0.8)
-  await page.keyboard.press('Space')
-  const first = await isle()
+  const open = async (more = ''): Promise<Isle> => {
+    await page.goto(url(`index.html?areas=1&headless=1&seed=${flag('seed', '1')}&days=${flag('days', '14')}${more}`))
+    await page.waitForFunction(() => (window as Hooked).__areas !== undefined, undefined, { timeout: 300_000 })
+    await step(0.8)
+    await page.keyboard.press('Space')
+    return isle()
+  }
+  let first = await open()
 
   if (wants('loop')) for (const { id } of first.areas.filter((a) => kindOf(a.id) === 'stables')) {
     if ((await area(id)).ride) await act({ do: 'ride', area: id, line: null })
@@ -87,6 +90,8 @@ await driveBuild(3000, async (page, url) => {
     await shot('loop-ridden')
   }
 
+  // He goes on foot on his island from the morning after its great night on.
+  if (wants('jeep')) first = await open('&morning=nobody')
   if (wants('jeep')) for (const { id } of first.areas.filter((a) => kindOf(a.id) === 'safari')) {
     for (const r of (await area(id)).ranges) await act({ do: 'openUp', area: id, range: r.id })
     const now = await isle(), a = now.areas.find((x) => x.id === id)!, [gx, gy] = heartOf(a).jeepGate![0]!
@@ -122,6 +127,7 @@ await driveBuild(3000, async (page, url) => {
     await page.keyboard.press('KeyE'); await step(2.5)
     let was = await at(), far = 0, metres = 0
     const { rides } = was, from = was
+    if (!rides) { await shot('jeep-round'); says(false, `${id}: E by a jeep of the yard does not let him in: ${JSON.stringify(was)}`); continue }
     for (let s = 0; s < 180; s++) {
       await step(1)
       const is = await at()

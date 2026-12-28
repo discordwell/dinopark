@@ -7,7 +7,7 @@
  * has come to before (view/hubView.ts). Nothing here is known to the rules. The drawing: src/assets/looks/brochure/hubs.
  */
 import { kindOf, type HeartId, type Kind } from './areas.ts'
-import { gateName } from './journey.ts'
+import { kindWord } from './journey.ts'
 
 export type HubKind =
   /** Where the park's animals come ashore and are looked over: the plate of a skull before a light. */
@@ -77,8 +77,8 @@ export const HUBS: Readonly<Record<HubKind, HubPlan>> = {
   },
 }
 
-/** What a zone of each kind is called where there is little room for it: as its area is on the gates and the map. */
-export const kindName = (kind: HubKind): string => gateName((Object.keys(HUB_OF) as Kind[]).find((a) => HUB_OF[a] === kind)!)
+/** What the zones of each kind are called where there is little room for it. */
+export const kindName = (kind: HubKind): string => kindWord((Object.keys(HUB_OF) as Kind[]).find((a) => HUB_OF[a] === kind)!)
 
 /**
  * What the little gate beside a terminal shows (keeper.terminal): how many zones of each kind still hold the town's shut, in HUB_KINDS' order and last those of a night of one park, which have no kind of their own; the one he is in

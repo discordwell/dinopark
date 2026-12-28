@@ -2,7 +2,7 @@
  * What a road of the night's journey has that no area has (R340): its gates, each with the name of where it leads on its lintel, and the
  * signpost where its arms part, a board an arm. The rest of it is the land's (landView.ts).
  */
-import type { Goal, RoadLevel, ZoneNames } from '../../contract/journey.ts'
+import type { RoadLevel } from '../../contract/journey.ts'
 import type { LandLevel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, MeadowView, SceneryView, SignpostView } from '../../contract/view.ts'
@@ -73,8 +73,8 @@ export const numbersOver = (level: BreachLevel, road: RoadLevel, heightAt: (p: V
   return { text: String(3 * road.spec.late + i + 1), at: v3(at.x, heightAt(at), at.z), facing: Math.abs(dx) > Math.abs(dz) ? Math.sign(dx) * (Math.PI / 2) : dz > 0 ? 0 : Math.PI, fails: false, hut: true }
 })
 
-/** The same over an area's gate on its road, seen from within: the road is what it leads to; from without, the area (`of`). */
-export const nameOverGate = (gate: { readonly at: Vec2; readonly yaw: number }, heightAt: (p: Vec2) => number, of?: Goal, names?: ZoneNames): NonNullable<SceneryView['gateNames']>[number] => ({ text: gateName('road'), ...(of === undefined ? {} : { behind: gateName(of, names) }), at: v3(gate.at.x, heightAt(gate.at), gate.at.z), facing: facingOf(gate.yaw), fails: false })
+/** The same over an area's gate on its road, seen from within: the road is what it leads to; from without, the area as he calls it (`called`). */
+export const nameOverGate = (gate: { readonly at: Vec2; readonly yaw: number }, heightAt: (p: Vec2) => number, called?: string): NonNullable<SceneryView['gateNames']>[number] => ({ text: gateName('road'), ...(called === undefined ? {} : { behind: called }), at: v3(gate.at.x, heightAt(gate.at), gate.at.z), facing: facingOf(gate.yaw), fails: false })
 
 /** The smoke over the areas it goes to (R341), each as far past its gate as the area's middle is, and none over one that is as it was. */
 const PAST_GATE = 250
