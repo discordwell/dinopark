@@ -40,10 +40,10 @@ describe('an island that was woken to before they were kept', () => {
     expect(isle.areas.flatMap((a) => a.site.buildings.flatMap((b) => menAt(isle, a.id, b.id)))).toHaveLength(4)
     expect(goodMorning(crew!, 1)!.text).toBe('Reyes, Dana, Marsh and Abara came through the night, Okafor and Lindqvist did not.')
   })
-  it('is said good morning with the next dawn, before anything else of that day, and never again', () => {
+  it('is said good morning as the next month begins, before anything else of it, and never again', () => {
     const { run } = openIsle(woken(FAR8, 500))!, told = dawns(run, 3), at = told.findIndex((h) => h.kind === 'greets')
     expect(told.filter((h) => h.kind === 'greets')).toHaveLength(1)
-    expect(told[at + 1]!.kind).toBe('dawn')
+    expect(told[at - 1]!.kind).toBe('month')
     const again = openIsle(encodeIsle({ run }, 0))!
     expect(again.run.isle.crew).toEqual(run.isle.crew)
     expect(dawns(again.run, 2).some((h) => h.kind === 'greets')).toBe(false)
