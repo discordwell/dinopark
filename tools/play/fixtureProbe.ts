@@ -1,10 +1,10 @@
 // A probe, not to be merged: which scripted parks have the case that four tests look for, with the gates where the day has them. `--what=gate|garden|slot|dark|racks --from=1 --to=60`.
 import type { Seed } from '../../src/contract/ids.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
-import { furnished } from '../../src/core/frontback/furnish.ts'
+import { furnished } from '../../src/core/testing/ownZoo.ts'
 import { nightOf } from '../../src/core/frontback/night.ts'
 import { groundOf, alongWay } from '../../src/core/land/ground.ts'
-import { playRunning } from '../../src/core/running/players.ts'
+import { playRunning } from '../../src/core/running/play.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
 import { REFERENCE_PARK_NAMES, referencePark } from '../../src/core/testing/referenceParks.ts'
 import { builtWayPark } from '../../src/core/testing/wayParks.ts'
