@@ -70,10 +70,10 @@ function throughMate(mates: About['mates'], a: Body, lies: number, way: 1 | -1):
   return most
 }
 
-/** Whether it walks with its nose at the tail of `m`, which walks on before it the same way. */
+/** Whether it walks with its nose at the tail of `m`, which walks on before it the same way. One that runs, at him or from him, waits for nobody. */
 function atTheTail(was: Actor, a: Actor, wasMate: Actor, m: Actor): boolean {
   const [went, goes] = [sub(a.at, was.at), sub(m.at, wasMate.at)], [far, on] = [exact.hypot2(went.x, went.z), exact.hypot2(goes.x, goes.z)], least = STANDS_CLEAR.goes * TICK_SECONDS
-  if (far < least * 0.3 || on < least || a.mode === 'leap' || a.mode === 'charge' || went.x * goes.x + went.z * goes.z < 0.7 * far * on) return false
+  if (far < least * 0.3 || far > STANDS_CLEAR.walks * TICK_SECONDS || on < least || a.mode === 'leap' || a.mode === 'charge' || went.x * goes.x + went.z * goes.z < 0.7 * far * on) return false
   const way = { x: went.x / far, z: went.z / far }, body = bodyOf(m), { nose } = LONG[a.kind as keyof typeof LONG]
   if (way.x * (m.at.x - a.at.x) + way.z * (m.at.z - a.at.z) < 0.5) return false
   return [0.8, 0.5, 0.2, 0].some((s) => offBody({ x: a.at.x + way.x * (nose - s + 0.2), z: a.at.z + way.z * (nose - s + 0.2) }, body) < STANDS_CLEAR.mate)
@@ -107,7 +107,7 @@ export function standClear(level: BreachLevel, { jeeps, actors: before }: Standi
     }
     changed = true
     const near = settled.filter((m) => distance(m.at, now.at) < 2 * LONG.dilophosaurus.tail && Math.abs((m.feet ?? 0) - (now.feet ?? 0)) < 1.2)
-    if (now.busy === undefined && near.some((m) => atTheTail(was, now, before[m.id]!, m))) now = { ...now, at: { x: was.at.x + (now.at.x - was.at.x) * STANDS_CLEAR.drops, z: was.at.z + (now.at.z - was.at.z) * STANDS_CLEAR.drops } }
+    if (now.busy === undefined && near.some((m) => atTheTail(was, now, before[m.id]!, m)) && Math.abs(groundAt(level, now.at) - groundAt(level, was.at)) < BOUNDS) now = { ...now, at: { x: was.at.x + (now.at.x - was.at.x) * STANDS_CLEAR.drops, z: was.at.z + (now.at.z - was.at.z) * STANDS_CLEAR.drops } }
     const lies_ = lain(level, { jeeps: stand, mates: near.map(bodyOf) }, was, now)
     if (lies_.mode !== 'leap') settled.push(lies_)
     return lies_
