@@ -45,9 +45,9 @@ export function huntersOn(isle: Pick<Isle, 'areas'>): ReadonlySet<SpeciesId> {
 /** The island is what it was going to be: the night has a park to be on, and somebody to meet there. */
 export const ripe = (isle: Isle): boolean => isle.day + 1 >= BIG_ONE.from && isle.areas.filter(lived).length >= BIG_ONE.areas && huntersOn(isle).size >= BIG_ONE.kinds
 
-/** How much nearer a month brings it: the less, the safer he keeps the island, by the middle one of its areas. */
+/** How much nearer a month brings it: the less, the safer he keeps the island, by the middle one of the areas animals live in. A resort on a square of its own has nothing to keep safe. */
 export function nearer(isle: Pick<Isle, 'areas'>): number {
-  const all = isle.areas.map(ratingOf).sort((a, b) => a - b), rating = all[all.length >> 1]!, { aMonth, safe } = BIG_ONE
+  const all = isle.areas.filter(lived).map(ratingOf).sort((a, b) => a - b), rating = all[all.length >> 1]!, { aMonth, safe } = BIG_ONE
   return rating < safe[0] ? aMonth.careless : rating < safe[1] ? aMonth.usual : aMonth.safe
 }
 

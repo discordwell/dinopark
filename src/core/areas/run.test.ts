@@ -22,7 +22,7 @@ import { playIsle } from './play.ts'
 import { readIsle, viewCells } from './reading.ts'
 import { rideGates, rideOn } from './ride.ts'
 import { actOn, enterIsle, isleRuns, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from './run.ts'
-import { areaOf, type Isle, type ZooLeft } from './state.ts'
+import { areaOf, type Area, type Isle, type ZooLeft } from './state.ts'
 import { wishNow } from './wishes.ts'
 
 const crate = (species: SpeciesId, name: string, coat?: string): ZooLeft['crates'][number] => ({ species, name, ...(coat ? { coat } : {}) })
@@ -353,7 +353,7 @@ describe('a small escape on the island', () => {
 })
 
 describe('the big one', () => {
-  const played = playIsle(2, { cashM: 100, crates: ZOO.crates, met: ['first'] }, 'sensible', 30, { night: true, desk: 'good' })
+  const played = playIsle(1, { cashM: 100, crates: ZOO.crates, met: ['first'] }, 'sensible', 30, { night: true, desk: 'good' })
 
   it('comes at a moment of a month in the island\'s second year, known a month before, once animals live in four areas and two kinds of them hunt', () => {
     expect(played.happened.some((h) => h.kind === 'big')).toBe(true)
@@ -384,6 +384,9 @@ describe('the big one', () => {
     const isle = ready(), guarded: Isle = { ...isle, areas: isle.areas.map((a) => ({ ...a, ranges: [], site: { ...a.site, buildings: [...a.site.buildings, ...[900, 901].map((id) => ({ id, kind: 'station' as const, corner: 0, turn: 'south' as const, armoury: false, weapons: 0 }))] } })) }
     const wild: Isle = { ...isle, areas: isle.areas.map((a) => ({ ...a, site: { ...a.site, buildings: a.site.buildings.filter((b) => b.kind !== 'station' && b.kind !== 'control'), pens: a.site.pens.map((p) => ({ ...p, species: 'velociraptor' as const, fence: 'wire' as const })) } })) }
     expect([nearer(wild), nearer(guarded)]).toEqual([12, 1])
+    // Zones in which nothing lives have nothing to keep safe, however many of them he buys: an island of squares has a resort on every other one.
+    const bare = isle.areas.map((a): Area => ({ ...a, ranges: [], sky: null, site: { ...a.site, pens: [], buildings: [] } }))
+    expect(nearer({ areas: [...guarded.areas, ...bare, ...bare] })).toBe(1)
     let now: Isle = { ...isle, day: BIG_ONE.from - 1 }, n = 0
     while (!now.big) { now = bigSettled(now); n++; if (!now.big) now = { ...now, day: now.day + 1 } }
     expect(n).toBe(Math.ceil(BIG_ONE.count / nearer(isle)))
