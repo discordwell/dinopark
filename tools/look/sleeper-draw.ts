@@ -6,7 +6,7 @@ import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { SKULLS, type TwoLegged } from '../../src/core/data/nightBodies.ts'
 import { BONE, SPINE, cutBody } from '../../src/game/horror/body.ts'
 import { lieAsleep, SLEEPERS, type Sleeper } from '../../src/game/horror/sleeper.ts'
-import { FRILL, RAPTOR } from '../../src/game/horror/species.ts'
+import { FRILL, RAPTOR, RUNNER } from '../../src/game/horror/species.ts'
 import { drawnNight } from '../actors/drawnBody.ts'
 import { openStage } from '../actors/trueShot.ts'
 import { picture, sheet } from './cut-view.ts'
@@ -18,11 +18,13 @@ if (from !== '') {
   if (theirs === undefined) throw new Error(`${from}.ts has no sleeper for ${asset}`)
   Object.assign(SLEEPERS, theirs)
 }
+// `--up`: with its head lifted.
+if (args.includes('--up')) SLEEPERS[asset] = { ...SLEEPERS[asset]!, ...SLEEPERS[asset]!.up }
 const n2 = (x: number): string => (Math.abs(x) < 0.005 ? '0.00' : x.toFixed(2))
 
 // ---- as the night draws it, on level ground
 const stage = openStage(), { act, at } = stage, b = act.breach, pack = act.level.packs[0]!.id, tick = 4000 as BreachState['tick'], you = { x: at.x, z: at.z + 6 }
-const body = { id: 0, kind, at, feet: groundAt(act.level, at), facing: 0, mode: 'prowl', timer: 1, rounds: 1, pack, pen: null, cause: null, prowl: { does: 'sleeps', since: 1000 } } as unknown as Actor
+const body = { id: 0, kind, at, feet: groundAt(act.level, at), facing: 0, ...(kind === 'gallimimus' ? { mode: 'home', timer: 0, rounds: -1, pack: null, penned: 'lies' } : { mode: 'prowl', timer: 1, rounds: 1, pack, prowl: { does: 'sleeps', since: 1000 } }), pen: null, cause: null } as unknown as Actor
 const night = drawnNight(act), now = { ...act, breach: { ...b, phase: 'crossing', tick, opening: null, actors: [body], attention: [], prowl: [{ pack, knows: 'unaware', since: tick, sure: 0, along: 0 }], player: { ...b.player, at: you, feet: groundAt(act.level, you), yaw: 0 } } } as typeof act
 for (let t = 0; t < 50; t++) night.frame({ ...now, breach: { ...now.breach, tick: ((tick as number) + t) as typeof tick } }, 'actor:0', t / TICK_HZ)
 const g = groundAt(act.level, at), parts = night.bodies().find((x) => x.key === 'actor:0')!.parts, meshes: Mesh[] = []
@@ -46,12 +48,12 @@ for (const { corners, leg } of parts) {
 const floor = new BufferGeometry()
 floor.setAttribute('position', new BufferAttribute(new Float32Array([-9, 0, -9, -9, 0, 9, 9, 0, 9, -9, 0, -9, 9, 0, 9, 9, 0, -9]), 3))
 floor.setAttribute('paint', new BufferAttribute(new Float32Array(Array.from({ length: 6 }, () => [0.3, 0.28, 0.22, 0]).flat()), 4))
-const things = [...meshes, new Mesh(floor, new MeshBasicMaterial())], size = kind === 'dilophosaurus' ? 1.75 : 1, w = Number(opt('width', '480')), h = Math.round((w * 5) / 8)
+const things = [...meshes, new Mesh(floor, new MeshBasicMaterial())], size = kind === 'dilophosaurus' ? 1.75 : kind === 'gallimimus' ? 1.6 : 1, w = Number(opt('width', '480')), h = Math.round((w * 5) / 8)
 const views = [[[2 * size, 1.65, 2.6 * size], [0, 0.2, 0], 46], [[3.4 * size, 0.7, 0.2], [0, 0.25, 0], 42], [[-1.4 * size, 1.2, -2.8 * size], [0, 0.2, 0], 46], [[0.001, 4 * size, 0], [0, 0, 0.001], 42]] as const
 sheet(args[0]!, views.map(([eye, to, fov]) => picture(things, { eye, at: to, fov, light: 'day', width: w, height: h })), w, h, 2)
 
 // ---- what is in the ground, over it, and in itself; by the bones
-const build = kind === 'dilophosaurus' ? FRILL : RAPTOR, cut = cutBody(build), bones = Array.from({ length: 21 }, () => new Bone()), s = SLEEPERS[asset]!
+const build = kind === 'dilophosaurus' ? FRILL : kind === 'gallimimus' ? RUNNER : RAPTOR, cut = cutBody(build), bones = Array.from({ length: 21 }, () => new Bone()), s = SLEEPERS[asset]!
 lieAsleep(cut, bones, s, 1, 0, () => 0)
 const spot = (bone: number, x: number, y: number, z: number): Vector3 => new Vector3(x, y, z).applyMatrix4(bones[bone]!.matrixWorld), joint = (bone: number): Vector3 => spot(bone, cut.bind[bone]!.x, cut.bind[bone]!.y, cut.bind[bone]!.z)
 // A ring of the skin goes with the two bones it lies between (body.ts).

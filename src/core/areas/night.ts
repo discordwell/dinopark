@@ -10,14 +10,13 @@ import type { Seed, SiteCell } from '../../contract/ids.ts'
 import type { GameState } from '../../contract/game.ts'
 import type { AreaDay } from '../../contract/paper.ts'
 import type { LevelPack } from '../../contract/level.ts'
-import type { DayHouse, PackSpecies, ParkRoamer, ParkStand, ParkState, ParkStray, SpeciesId } from '../../contract/park.ts'
+import type { DayHouse, PackSpecies, ParkHerd, ParkRoamer, ParkStand, ParkState, ParkStray, SpeciesId } from '../../contract/park.ts'
 import { penId } from '../ids.ts'
 import { startBreach } from '../breach/start.ts'
 import { NURSERY, heartOf, type HeartId } from '../data/areas.ts'
 import { ROUNDS } from '../data/frontBack.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { PACKS } from '../data/species.ts'
-import { act } from '../frontback/actions.ts'
 import { growthOf } from '../frontback/growth.ts'
 import { YAW, laidByDay, yardHouse } from '../frontback/meadow.ts'
 import { parkStateOf } from '../frontback/night.ts'
@@ -28,8 +27,8 @@ import { breedOf } from './bred.ts'
 import { emptyOf, emptyPens } from './empty.ts'
 import { coveredBy } from './net.ts'
 import { rideGates } from './ride.ts'
-import { looseIn } from './roamers.ts'
-import { LENT_M, pieceCells } from './site.ts'
+import { looseIn, namelessIn } from './roamers.ts'
+import { pieceCells } from './site.ts'
 import { areaOf, type Area, type Isle, type Resort } from './state.ts'
 
 /** What he called a house, for its door and the map (D363). */
@@ -94,15 +93,6 @@ export function fieldOf(area: Area): FbPark {
 }
 const fields = new WeakMap<Area, FbPark>()
 
-function standPen(park: FbPark, species: SpeciesId, near: number): FbPark {
-  const corners = Array.from({ length: W * H }, (_, c) => c).filter((c) => park.kind[c] === KIND.free && cheb(c, near) >= 5).sort((a, b) => cheb(a, near) - cheb(b, near) || a - b)
-  for (const corner of corners) for (const turn of TURNS) {
-    const out = act(park, { type: 'pen', species, corner, turn, fence: 'wire' })
-    if (out.ok) return out.park
-  }
-  return park
-}
-
 /** A number no pen has, for one that is out and whose pen is not on this ground. */
 const STRAY_PEN = 900
 /** Everyone who got away by day and is out still (R331), by name and with its record, as the night on this area is told of them. */
@@ -144,11 +134,7 @@ export function nightPark(area: Area, empty: readonly FbPen[] = []): FbPark {
     const lives = r?.pack ?? r?.prey
     return lives ? [{ ...g, use: r!.hunted ? 'hunt' as const : 'safari' as const, species: lives.kind, head: lives.n, name: 'the open range' }] : []
   })
-  let park: FbPark = { ...area.site, cashM: LENT_M, round: ROUNDS.length - 1, grounds, pens: [...area.site.pens, ...empty].sort((p, q) => p.id - q.id) }
-  const door = doorOf(buildingsOf(park, 'visitorCenter')[0]!)
-  // Today's night is led by a pen's animal: an area of ranges alone lends one of its herd a pen.
-  if (!park.pens.length) park = standPen(park, grounds[0]?.species ?? 'gallimimus', door)
-  return { ...park, cashM: 0 }
+  return { ...area.site, cashM: 0, round: ROUNDS.length - 1, grounds, pens: [...area.site.pens, ...empty].sort((p, q) => p.id - q.id) }
 }
 
 export interface AreaNight { readonly heart: HeartId; readonly park: FbPark; readonly state: ParkState }
@@ -159,18 +145,19 @@ export function areaNight(isle: Cuttable, heart: HeartId): AreaNight | null {
   if (!area) return null
   const strays = straysOf(isle, area), out = new Set(strays.filter((s) => s.here).map((s) => s.pen as number))
   const laid = nightPark(area, emptyPens(area.site).filter((g) => out.has(g.id)).map((g) => g.empty.pen))
-  // A small zone with nobody in it and no room for the pen a night is led by, a resort of one square, has none: no night goes into it, and nothing of it is seen from the road.
-  if (laid.pens.length === 0) return null
   const park: FbPark = { ...laid, pens: laid.pens.map((p) => { const breed = p.genes && breedOf(isle.bred, p.species, p.genes)?.name; return breed ? { ...p, breed } : p }) }
   // "Oh we had to turn back": what flies on this island met the helicopters, whichever area the night is on (08 section 6.2).
   const aviary = isle.areas.some((a) => a.sky && a.sky.flyers.length > 0)
   const all = parkStateOf(park), strip = all.noShelter === true ? besideStrip(area) : undefined
-  const state: ParkState = { ...all, laid: laidByDay(area.site, area.ride ?? [], dayHouses(area)), ...(strip === undefined ? {} : { strongpoint: strip }) }
+  // With no pen here it is led by what hunts on its range, or, where nothing does, by what hunts on the island. (Till 2026-12-28 such a zone was lent a pen he had never built.)
+  const led = park.pens.length > 0 ? undefined : [...huntersOf(area), ...isle.areas.flatMap(huntersOf)][0] ?? 'velociraptor'
+  const state: ParkState = { ...all, ...(led === undefined ? {} : { led }), laid: laidByDay(area.site, area.ride ?? [], dayHouses(area)), ...(strip === undefined ? {} : { strongpoint: strip }) }
   // Whoever has a name on one of its ranges (R425).
   const roamers = looseIn(area).map(({ who: { id, name, species, coat, genes }, range }): ParkRoamer => ({ pen: penId(id), ground: range.id, name, species, ...(coat ? { coat } : {}), ...(genes ? { genes } : {}) }))
+  const herds = area.ranges.flatMap((r): ParkHerd[] => (r.prey && namelessIn(r, 'prey') > 0 ? [{ ground: r.id, species: r.prey.kind, head: namelessIn(r, 'prey') }] : []))
   // 316: each hut looks the way it does by day, its door to the walk it was set by.
   const hutTurns = Object.fromEntries(buildingsOf(park, 'station').map((b) => [doorSide(b) as number, ({ south: 0, east: 1, north: 2, west: 3 } as const)[b.turn]]))
-  return { heart, park, state: { ...state, hutTurns, pens: state.pens.map((p) => (out.has(p.id) ? { ...p, strayed: true as const } : p)), stands: standsOf(area), ...(aviary ? { aviary: true as const } : {}), ...(strays.length ? { strays } : {}), ...(roamers.length ? { roamers } : {}) } }
+  return { heart, park, state: { ...state, hutTurns, pens: state.pens.map((p) => (out.has(p.id) ? { ...p, strayed: true as const } : p)), stands: standsOf(area), ...(aviary ? { aviary: true as const } : {}), ...(strays.length ? { strays } : {}), ...(roamers.length ? { roamers } : {}), ...(herds.length ? { herds } : {}) } }
 }
 
 /**
@@ -187,9 +174,9 @@ export function cutArea(isle: Cuttable, heart: HeartId, shut = false): (Cut & { 
   return { ...cut, park: { ...night.park, asLeft: { seed: isle.seed, area, breeds: isle.bred.breeds } }, act: { ...cut.act, level, breach: startBreach(cut.act.park, cut.act.risk, level) } }
 }
 
-const hunterOf = (s: SpeciesId | undefined): PackSpecies[] => (s === 'velociraptor' || s === 'dilophosaurus' ? [s] : [])
+const hunterOf = (s: SpeciesId | undefined): (PackSpecies & SpeciesId)[] => (s === 'velociraptor' || s === 'dilophosaurus' ? [s] : [])
 /** The hunters of an area that go in packs, by its pens and its ranges, each kind once. */
-const huntersOf = (a: Area): PackSpecies[] => [...new Set([...a.site.pens.flatMap((p) => hunterOf(p.species)), ...a.ranges.flatMap((r) => hunterOf(r.pack?.kind))])]
+const huntersOf = (a: Area): (PackSpecies & SpeciesId)[] => [...new Set([...a.site.pens.flatMap((p) => hunterOf(p.species)), ...a.ranges.flatMap((r) => hunterOf(r.pack?.kind))])]
 /**
  * R141, the owner's (2026-12-19): "we need the hostile dinosaur pool to draw from the pool of dinosaurs in your park." The
  * cut makes up the packs an area is short of with raptors (05's, marked temporary there); on the island what hunts is of

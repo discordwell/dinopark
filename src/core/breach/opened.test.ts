@@ -5,6 +5,7 @@
 import { expect, test } from 'vitest'
 import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
+import type { ZoneHatch } from '../../contract/room.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { buildingDoor, domeOnGate } from '../../level/geometry.ts'
 import { SITE } from '../data/scale.ts'
@@ -20,6 +21,7 @@ import { builtWayPark } from '../testing/wayParks.ts'
 import { breachScenery } from '../view/firstPersonView.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
 import { landColliders, landOf } from '../land/lay.ts'
+import { withWay } from './mapNight.ts'
 import { withOneNight } from './oneNight.ts'
 import { landOpened, NOTHING_OPENED, toOpen } from './opened.ts'
 import { shutOff } from './wayThrough.ts'
@@ -60,6 +62,20 @@ test('a pen whose keepers’ road is shut by what is not taken away is not sunk'
   expect(pen).toBeDefined()
   const sunk = (raised: readonly PenId[]): boolean => landOf(built.level, park, raised)!.pits.some((p) => p.pen === pen && p.y < 0)
   expect([sunk([]), sunk([pen!])]).toEqual([true, false])
+}, 120_000)
+
+// 2026-12-28: a gatehouse, a stile, a yard's wall and the wall of the great gate had each come to stand before such a gate in one week, all of them laid after it.
+test('a pen whose keepers’ gate is barred by what is never taken away has that gate hung elsewhere', () => {
+  const { park, risk } = built, hatches = (l: BreachLevel): readonly ZoneHatch[] => l.rooms!.flatMap((r) => r.hatches), all = hatches(built.level).filter((h) => h.fence === 'whole' && h.stall === undefined)
+  // Every pen comes up out of the ground already, which is tried first.
+  const had = { ...NOTHING_OPENED, raised: new Set(all.map((h) => h.pen)) }
+  const one = all.find(({ pen, gate }) => {
+    const wall: Collider = { id: 'way:wall:99', shape: { kind: 'circle', center: gate.outside, radius: 3 }, blocksMove: true, blocksSight: true }
+    return toOpen({ ...built.level, geometry: { ...built.level.geometry, colliders: [...built.level.geometry.colliders, wall] } }, park, risk, had)?.struck.get(pen)?.some((p) => distance(p, gate.at) < 0.1) === true
+  })
+  expect(one).toBeDefined()
+  const { today } = builtWayPark(2)!, laid = (struck: ReadonlyMap<PenId, readonly Vec2[]>): ZoneHatch => hatches(withWay(atTheDoor(today), 'map', { rooms: true, struck }).level).find((h) => h.pen === one!.pen)!, was = laid(new Map())
+  expect(distance(laid(new Map([[one!.pen, [was.gate.at]]])).gate.at, was.gate.at)).toBeGreaterThan(8)
 }, 120_000)
 
 test('the dome of the room one wakes in lies off the town’s gate wherever that room stands, while it has a side that lets it', () => {

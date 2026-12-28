@@ -18,7 +18,7 @@ import { CRATE_INKS } from '../../assets/looks/brochure/crate-look.ts'
 import { CRATE_WOODS } from '../../core/data/theMove.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 
-import { HEARTS, HOLD, LOAN, LOTS, NET, NURSERY, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, heartOf, kindOf, areaOrder, type AreaId, type HeartId, type WishId, type Kind } from '../../core/data/areas.ts'
+import { HEARTS, HOLD, LOAN, LOTS, NET, NURSERY, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, heartOf, kindOf, areaOrder, type AreaId, type HeartId, type Speaker, type WishId, type Kind } from '../../core/data/areas.ts'
 import { FB_BUILDING, FB_PLAYERS, FB_SPECIES, MOVE } from '../../core/data/frontBack.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 import { animalPriceM, crateSellsM, flyerPriceM, loanMostM, lotPriceM, resortPriceM } from '../../core/areas/acts.ts'
@@ -122,7 +122,7 @@ export interface UiModel {
   /** Somebody's ask was clicked: where it is done is ringed. */
   readonly ring: Where | null
   /** Who says it: the assistant, or whoever runs a heart, or who asks for this wish there. */
-  readonly line: { readonly who: HeartId | null; readonly text: string; readonly by?: WishId; /** Somebody else of that heart's than who runs it. */ readonly as?: string; /** A click on it leads somewhere. */ readonly goes?: boolean } | null
+  readonly line: { readonly who: Speaker | null; readonly text: string; readonly by?: WishId; /** Somebody else of that heart's than who runs it. */ readonly as?: string; /** A click on it leads somewhere. */ readonly goes?: boolean } | null
   /** Under what is in hand: its best place here, or the one thing that would make one (areasWords.ts ROOM_SAYS); null while that is being looked for. */
   readonly room: { readonly text: string; readonly button: string | null; readonly good: boolean } | null
   /** Over that ground: the best place, or what goes where first and what then, in the island's metres. */

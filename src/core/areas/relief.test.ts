@@ -31,7 +31,7 @@ it('lays the ground level under the whole of the riders’ way, where it had ban
   for (const seed of [2]) {
     const bought = areaAct({ ...landIsle(seed, landingZoo(seed)), cashM: LENT_M }, { do: 'buy', area: 'stables' })
     if (!bought.ok) throw new Error('not for sale')
-    const area = areaOf(bought.isle, 'stables')!, g = rideGates({ id: 'stables' })!
+    const area = areaOf(bought.isle, 'stables')!, g = rideGates(area)!
     const line = [cellOf(3, 16), cellOf(20, 17), cellOf(26, 12), cellOf(15, 11), g.home].reduce<number[] | null>((l, to) => { const on = l && rideOn(area, l, to); return on ? [...l!, ...on] : null }, [g.out])
     if (!line) continue
     const over = (relief: ReturnType<typeof reliefUnder>): number => Math.max(...line.map((c) => (relief ? reliefAt(relief, (xOf(c) + 0.5) * M, (yOf(c) + 0.5) * M) : 0)))

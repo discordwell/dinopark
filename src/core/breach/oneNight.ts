@@ -23,6 +23,7 @@ import { outOf } from './outPlace.ts'
 import { beginsAtTheDoor } from './outThere.ts'
 import { opensWithShutters, seated, startShutters } from './shutters.ts'
 import { startMinds } from './animals/prowl.ts'
+import { withHerds } from './animals/herd.ts'
 import { prowlLevelOf } from './animals/prowlRounds.ts'
 import { startCables } from './ride.ts'
 import { startCoasters } from './train.ts'
@@ -71,9 +72,9 @@ const standing = (asset: 'keeper.bed', at: Vec2, facing: number): EntityView => 
 const OPENS = 6
 
 /** The map's night with its rooms over what he built, his things in `cleared` lying down: what the rest of the night is laid on. */
-const roomsLaid = (act: BreachAct, heart: ReturnType<typeof heartOf>, cleared: ReadonlySet<number>, how?: Laying): BreachAct =>
+const roomsLaid = (act: BreachAct, heart: ReturnType<typeof heartOf>, cleared: ReadonlySet<number>, how?: Laying, struck: Opened['struck'] = NOTHING_OPENED.struck): BreachAct =>
   withWay({ ...act, level: { ...withOwnPieces(act.level, act.park, cleared), heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }, 'map',
-    { rooms: true, ...(how === undefined ? {} : { halls: how.halls, hall: how.hall, late: how.late, silence: how.silence }) })
+    { rooms: true, struck, ...(how === undefined ? {} : { halls: how.halls, hall: how.hall, late: how.late, silence: how.silence }) })
 
 /** No house at the airfield where he built none: its square is open ground. */
 const withoutShelter = (level: BreachLevel): BreachLevel => ({
@@ -92,10 +93,10 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
   let park = act.park
   /** The night's own things, before anything is dug. */
   const built = (): { readonly roomed: BreachAct; readonly housed: BreachLevel; readonly frame: readonly EntityView[] } => {
-    const all = roomsLaid(act, heart, cleared, how)
+    const all = roomsLaid(act, heart, cleared, how, open.struck)
     // R339, R341: an area he comes to by road has no chair of his; the later he comes the fewer of its lamps burn.
-    const open = act.park.noShelter === true && all.level.byRoad !== true ? { ...all, level: withoutShelter(all.level) } : all
-    const lit = how === undefined ? open : { ...open, level: darkened(how.chair === true ? open.level : byRoad(open.level, act.park), how.late) }
+    const his = act.park.noShelter === true && all.level.byRoad !== true ? { ...all, level: withoutShelter(all.level) } : all
+    const lit = how === undefined ? his : { ...his, level: darkened(how.chair === true ? his.level : byRoad(his.level, act.park), how.late) }
     // R402: the high land's own way to its hall, hung from there to near its gate.
     park = how !== undefined && WAY_OF[how.hall] === 'cable' ? withLift(lit.level, act.park, how.lift) : act.park
     const roomed = park === act.park ? lit : { ...lit, level: withPostsOf(lit.level, park) }
@@ -112,19 +113,19 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
     return { roomed, housed, frame }
   }
   /** And the land dug round them. */
-  const dug = (own: ReturnType<typeof built>): ReturnType<typeof built> & { readonly land: LandLevel | null } => {
+  const dug = (own: ReturnType<typeof built>): ReturnType<typeof built> & { readonly land: LandLevel } => {
     const { housed } = own
     const whole = landOf(housed, park, [...open.raised, ...glassPens(park).filter((p) => !open.raised.has(p))], mended)
-    const laid = whole === null || how === undefined ? whole : clearOfTrains(housed, park, openUnder(whole))
+    const laid = how === undefined ? whole : clearOfTrains(housed, park, openUnder(whole))
     // 446: the lamp he sees the bite under, from the tunnel's door, is one of the night's.
     const lamps = [...ownLamps(housed), ...(how === undefined || how.chair === true ? [{ at: housed.opening.out?.lamp.at ?? biteStage(housed).post.at, on: true, bite: true as const }] : [])]
-    return { ...own, land: laid === null || lamps.length === 0 ? laid : { ...laid, lamps: [...laid.lamps, ...lamps] } }
+    return { ...own, land: lamps.length === 0 ? laid : { ...laid, lamps: [...laid.lamps, ...lamps] } }
   }
   /** Everything stood on it, but what is opened. */
   const stood = ({ housed, frame, land: whole }: ReturnType<typeof dug>): { readonly tall: BreachLevel; readonly traps: readonly Spot[] } => {
-    const land = whole === null ? null : landOpened(whole, open)
+    const land = landOpened(whole, open)
     const kept = housed.geometry.colliders.filter((c) => !open.solids.has(c.id))
-    const grounded: BreachLevel = { ...housed, ...(land === null ? {} : { land }), geometry: { ...housed.geometry, colliders: land === null ? kept : [...kept.filter((c) => flatKept(housed, land, c)), ...landColliders(housed, land)] } }
+    const grounded: BreachLevel = { ...housed, land, geometry: { ...housed.geometry, colliders: [...kept.filter((c) => flatKept(housed, land, c)), ...landColliders(housed, land)] } }
     // What the player built for pleasure (R287): at the heights it stands at, and torn open where it stood across the only way.
     const his = ownStands(grounded, park, open.own)
     const { level: tall, traps } = ownOpened(clearWalks(withDecks(withHeights(withTunnels(withCoasters(withCableways(his, park, [...topsOf(his), ...tunnelTops(his, park), ...railTops(his, park), ...cableTops(park, his.cellWorldMetres, his.grid)]), park), park), park, act.risk, frame), park)))
@@ -150,9 +151,10 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
       ;({ tall } = stood(ground))
       continue
     }
-    const again = more.raised.size > open.raised.size
+    const hung = more.struck !== open.struck, again = more.raised.size > open.raised.size
     open = more
-    if (again) ground = dug(ground)
+    if (hung) ground = dug(built())
+    else if (again) ground = dug(ground)
     ;({ tall } = stood(ground))
   }
   const { roomed } = ground
@@ -175,9 +177,9 @@ export function hatchesUnder(cut: BreachAct, how: Laying, stalled = true): reado
 export function withOneNight(cut: BreachAct, { built, heart: given, how }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf>; readonly how?: Laying | undefined } = {}): BreachAct {
   const act = withoutRocks(cut), heart = given === undefined ? heartOf(act.level, act.park) : given
   // 354: only an area's gate on the journey has its lit name.
-  const { roomed, tall: laid } = laidOut(act, heart, how), over = how?.his === undefined ? laid : whoWalks(laid, how.his, how.area ?? how.hall), bare = how === undefined ? over : withStiles(over), tall = withTide(withBuilt(withFinds(bare, how?.finds ?? [])))
+  const { roomed, tall: laid } = laidOut(act, heart, how), over = how?.his === undefined || how.area === undefined ? laid : whoWalks(laid, how.his, how.area), bare = how === undefined ? over : withStiles(over), tall = withTide(withBuilt(withFinds(bare, how?.finds ?? [])))
   // Those that got away by day are out in it too (R331), once the ground and the rounds of the rest are laid; on the journey they are on its roads (R343).
-  const walked: BreachLevel = withRoamers({ ...tall, ...prowlLevelOf(tall, act.park) }, act.park)
+  const walked: BreachLevel = withHerds(withRoamers({ ...tall, ...prowlLevelOf(tall, act.park) }, act.park), act.park)
   const level: BreachLevel = how === undefined ? withAid(withStrays(walked, act.park)) : { ...withAid(how.chair === true ? walked : stocked(walked, how.late)), onward: true, lie: deadOf(walked, how.late), way: { ...walked.way!, signs: (walked.way!.signs ?? []).map((s) => (s.place === 'town' ? { ...s, name: gateName('road') } : s)) } }
   const actors = spawnActors(level)
   const fresh = { actors, attention: actors.map(() => IGNORING), headline: startHeadline(level) }

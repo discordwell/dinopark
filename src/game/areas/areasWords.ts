@@ -17,7 +17,7 @@ import { PIECE_ID } from '../../core/areas/site.ts'
 import { looseBy } from '../../core/areas/roamers.ts'
 import { houseName } from '../../core/areas/resortNames.ts'
 import { inWords, nameOf, type Area, type Range } from '../../core/areas/state.ts'
-import { HOLD, NET, RATING, areaSpec, heartOf, kindOf, type AreaId, type HeartId, type LetterId, type PieceKind, type WishId, type Kind } from '../../core/data/areas.ts'
+import { HOLD, NET, RATING, areaSpec, heartOf, kindOf, type AreaId, type HeartId, type LetterId, type PieceKind, type Speaker, type WishId, type Kind } from '../../core/data/areas.ts'
 import type { Tag } from '../../core/data/frontBack.ts'
 import type { NightReport } from '../../core/frontback/morning.ts'
 import type { Shelf, Tile, Where } from '../../core/areas/where.ts'
@@ -131,7 +131,7 @@ const HUNT_NOISE = 'Fewer come to look, and beds and pens near mind the guns.'
 export const HEAD: Readonly<Record<Kind, string>> = { landing: 'Hotel manager', stables: 'Head groom', safari: 'Safari guide', aviary: 'Falconer', hatchery: 'Head nurse', high: 'Head keeper', woods: 'Head keeper', townroad: 'Head keeper', resort: 'Hotel manager' }
 /** A wish somebody else asks for, though it is that heart's: the big game hunter who comes by the lodge (the owner's, 2026-12-19). */
 const ASKS: Partial<Readonly<Record<WishId, string>>> = { raptorHeads: 'Big game hunter', rexHead: 'Big game hunter' }
-export const askerOf = (heart: HeartId, wish: WishId | null): string => (wish && ASKS[wish]) || HEAD[kindOf(heart)]
+export const askerOf = (heart: Speaker, wish: WishId | null): string => (wish && ASKS[wish]) || HEAD[kindOf(heart)]
 /** What is said aloud as a wish comes: this one alone, for its words are the owner's. Every other stands in its row (WISH_SHORT), and is not said as well (R442). */
 export const WISH_SAYS: Readonly<Partial<Record<WishId, string>>> = {
   // The owner's words, 2026-12-19: "man, I sure would pay a lot of money to mount one of these big ol' T-Rex heads on my lodge."
@@ -270,7 +270,7 @@ export const REFUSED = (r: AreaRefusal, area?: Area, anyWay = false): string => 
     case 'other-size': return 'It wants a pen of another size'
     case 'has-nursery': return 'One nursery to an area'
     case 'unseen': return 'They cannot see each other'
-    case 'no-lab': return 'The laboratory is in the hatchery'
+    case 'no-lab': return 'The laboratory is in your breeding zone'
     case 'no-jar': return 'There is no sample of it'
     case 'no-lamp': return 'No lamp is free'
     case 'not-it': return 'Not what they asked for'

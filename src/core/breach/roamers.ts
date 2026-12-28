@@ -1,7 +1,7 @@
 /**
  * Whoever of his has a name and ran loose on a range by day is out there by night under its name (R425), as an animal of a pen is. What a range has at night is what it had: its
- * hunters are the packs of that ground, and the first of them that is somebody leads the first of those packs of its kind; of what eats plants nobody is met there but for him who
- * stands by its ground a while (atHome.ts, "out"), for it is the men's and his to have something to say of (journey/loved.ts, kept.ts). A tyrannosaur of a range answers nobody. So the night has as many bodies as before.
+ * hunters are the packs of that ground, and the first of them that is somebody leads the first of those packs of its kind; of what eats plants some of the herd are there (animals/herd.ts), and nobody with a name is met but by him who
+ * stands by its ground a while (atHome.ts, "out"), for it is the men's and his to have something to say of (journey/loved.ts, kept.ts). A tyrannosaur of a range answers nobody.
  *
  * Undo: `withRoamers` as given.
  */

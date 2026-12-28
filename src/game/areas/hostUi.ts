@@ -13,7 +13,7 @@ import type { OfferView } from '../../core/view/runView.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
 import { HEAD, WINDOWS } from './areasWords.ts'
 
-const there = (area: Pick<Area, 'id' | 'name'>): string => (area.id === 'safari' ? 'on the open range' : `at ${inWords(nameOf(area))}`)
+const there = (area: Pick<Area, 'id' | 'name'>): string => `at ${inWords(nameOf(area))}`
 const seatsNow = (planes: number): number => (planes ? PLANES.bigger[planes - 1]!.seats : PLANES.seats)
 export const SAY_HOST = {
   asks: 'Shall I count beds and seats, and order larger planes when needed?',
