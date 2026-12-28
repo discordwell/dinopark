@@ -35,7 +35,7 @@ import { nightLost } from '../../src/core/breach/hits.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { clearBelow, casingAt, ladderAt, terminalAt, tunnelLegs } from '../../src/core/breach/roomPlace.ts'
 import { shutOff, walksOf } from '../../src/core/breach/wayThrough.ts'
-import { HEART, type HeartId } from '../../src/core/data/areas.ts'
+import { HEART, kindOf, type HeartId } from '../../src/core/data/areas.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { collidersIn } from '../../src/core/geom/colliders.ts'
 import { signedDistance } from '../../src/core/geom/shapes.ts'
@@ -206,7 +206,7 @@ function covers(act: BreachAct): Found[] {
 /** The high land's cable (R402), from its gate with nobody about: by plain steps and E to its stair, over the land, down into the hall and to the siren's wheel, wound. And that he is shown the way. */
 function cable(act: BreachAct): Found[] {
   const { level } = act, leg = act.journey?.leg
-  if (leg?.kind !== 'area' || WAY_OF[leg.area] !== 'cable') return []
+  if (leg?.kind !== 'area' || WAY_OF[kindOf(leg.area)] !== 'cable') return []
   const line = level.own?.lines?.find(isLift), gate = level.way!.town.gate
   if (line === undefined) return [{ what: 'no cable goes to the hall', at: gate.at, why: `${level.own?.lines?.length ?? 0} lines of his own` }]
   const { foot } = line.stations[line.lift.station]!.stair, from = add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres))

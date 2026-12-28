@@ -14,5 +14,7 @@ const first = by(touched), out = new Set([...touched].filter(isTest))
 for (const f of [...touched, ...first]) { if (isTest(f)) out.add(f); else if (existsSync(join(repo, beside(f)))) out.add(beside(f)) }
 out.add('src/game/app/plainAddress.test.ts')
 out.add('src/core/keep/old.test.ts')
+// The pictures' own rules (size, foot, clips) reach every asset through a file pattern, which no import shows: three assets broke them unseen (2026-12-27).
+if ([...touched].some((f) => f.startsWith('src/assets/') || f === 'src/contract/asset-names.ts')) out.add('src/assets/looks/brochure/brochure.test.ts')
 console.error(`${touched.size} files touched, ${first.length} import one of them, ${out.size} test files`)
 console.log([...out].sort().join('\n'))

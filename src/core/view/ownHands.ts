@@ -129,6 +129,7 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
       case 'left':
         return { grip: u.what === 'telephone' ? 'take' : 'crank', at: u.at, done: b.useHeld ? u.share : null, strain: b.useHeld ? 0.3 : 0 }
       case 'pipe':
+      case 'scope':
       case 'phone':
         return { grip: 'press', at: b.player.underground === null ? u.at : pipeHand(level, b, u.at), done: b.useHeld ? 1 : null, strain: 0 }
       case 'palm':

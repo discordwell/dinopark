@@ -3,7 +3,7 @@
  * nursery among what stops a look. An animal sees HATCHERY.sight squares from its pen.
  */
 import { HATCHERY } from '../data/hatchery.ts'
-import { HEART } from '../data/areas.ts'
+import { heartOf } from '../data/areas.ts'
 import { screensOf, sees, type Screens } from '../frontback/looksOver.ts'
 import { N, cellOf, xOf, yOf } from '../frontback/park.ts'
 import { PIECE_ID, nurseryCells } from './site.ts'
@@ -12,7 +12,7 @@ import type { Area } from './state.ts'
 export { clearLine, sees, type Screens } from '../frontback/looksOver.ts'
 
 export function screens(area: Pick<Area, 'id' | 'site' | 'nursery'>): Screens {
-  const { pieces } = HEART[area.id]
+  const { pieces } = heartOf(area)
   // A yard with a rail and a strip are looked over.
   const out = screensOf(area.site, (owner) => { const piece = owner >= PIECE_ID ? pieces[owner - PIECE_ID] : undefined; return piece !== undefined && (piece.walls === 'rail' || piece.walls === 'open') })
   // A nursery's lamp room is a house; its yard has a rail.

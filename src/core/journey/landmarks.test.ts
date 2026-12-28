@@ -12,7 +12,7 @@ import { landingZoo } from '../areas/zoo.ts'
 import { AREAS, areaSpec, type HeartId } from '../data/areas.ts'
 import { ISLE_HALTS, ISLE_ROADS } from '../data/isleRoads.ts'
 import { ROAD_LIES } from '../data/journey.ts'
-import { LANDMARK, LANDMARKS } from '../data/landmarks.ts'
+import { LANDMARK, LANDMARKS, landmarkOf } from '../data/landmarks.ts'
 import { fellOn } from './gates.ts'
 import { roadLies } from './roadLies.ts'
 import { layMarks } from './roadMarks.ts'
@@ -39,7 +39,7 @@ describe('by day', () => {
     }
   })
   it('is another thing for areas next to each other', () => {
-    for (const a of AREAS) for (const b of a.roads) if (a.id in LANDMARK && b in LANDMARK) expect(`${a.id} ${b} ${LANDMARK[a.id as HeartId] !== LANDMARK[b as HeartId]}`).toBe(`${a.id} ${b} true`)
+    for (const a of AREAS) for (const b of a.roads) if (a.id in LANDMARK && b in LANDMARK) expect(`${a.id} ${b} ${landmarkOf(a.id as HeartId) !== landmarkOf(b as HeartId)}`).toBe(`${a.id} ${b} true`)
   })
 })
 
@@ -52,8 +52,8 @@ describe('by night', () => {
         const all = on(arm), end = all.at(-1), long = metresOf(lies.lines[arm]!)
         if (!end || end.o.along < long - ROAD_LIES.marks.beforeEnd - ROAD_LIES.marks.every - 28) return
         last++
-        expect(end.m.of, `${spec.from} to ${g}, seed ${spec.seed}`).toBe(LANDMARK[g])
-        if (all[0]!.o.along < ROAD_LIES.marks.from + 28 && all.length > 1) { first++; expect(all[0]!.m.of).toBe(LANDMARK[spec.from]) }
+        expect(end.m.of, `${spec.from} to ${g}, seed ${spec.seed}`).toBe(landmarkOf(g))
+        if (all[0]!.o.along < ROAD_LIES.marks.from + 28 && all.length > 1) { first++; expect(all[0]!.m.of).toBe(landmarkOf(spec.from)) }
       })
     }
     expect(last).toBeGreaterThan(20)

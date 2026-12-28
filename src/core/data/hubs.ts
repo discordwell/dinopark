@@ -6,8 +6,8 @@
  * by, in three plans (what of it stands there, and how), and three things of which one is wrong tonight: nine halls of a kind before one comes again. Which it is goes by the night's seed and by how many of its kind he
  * has come to before (view/hubView.ts). Nothing here is known to the rules. The drawing: src/assets/looks/brochure/hubs.
  */
-import type { HeartId } from './areas.ts'
-import { GATE_NAMES } from './journey.ts'
+import { kindOf, type HeartId, type Kind } from './areas.ts'
+import { gateName } from './journey.ts'
 
 export type HubKind =
   /** Where the park's animals come ashore and are looked over: the plate of a skull before a light. */
@@ -30,8 +30,10 @@ export type HubKind =
 /** In the order of the art's variants. */
 export const HUB_KINDS: readonly HubKind[] = ['breeding', 'arrivals', 'riding', 'lift', 'range', 'flight', 'forest', 'road']
 
-/** What kind of zone each of today's areas is. */
-export const KIND_OF: Readonly<Record<HeartId, HubKind>> = { landing: 'arrivals', hatchery: 'breeding', stables: 'riding', high: 'lift', safari: 'range', aviary: 'flight', woods: 'forest', townroad: 'road' }
+/** What the hub of each kind of area is. */
+export const HUB_OF: Readonly<Record<Kind, HubKind>> = { landing: 'arrivals', hatchery: 'breeding', stables: 'riding', high: 'lift', safari: 'range', aviary: 'flight', woods: 'forest', townroad: 'road' }
+/** The same of one area, whichever of its kind it is. */
+export const hubOf = (id: HeartId): HubKind => HUB_OF[kindOf(id)]
 
 export interface HubPlan {
   /** What of the kind stands there, three ways. */
@@ -76,7 +78,7 @@ export const HUBS: Readonly<Record<HubKind, HubPlan>> = {
 }
 
 /** What a zone of each kind is called where there is little room for it: as its area is on the gates and the map. */
-export const kindName = (kind: HubKind): string => GATE_NAMES[(Object.keys(KIND_OF) as HeartId[]).find((a) => KIND_OF[a] === kind)!]
+export const kindName = (kind: HubKind): string => gateName((Object.keys(HUB_OF) as Kind[]).find((a) => HUB_OF[a] === kind)!)
 
 /**
  * What the little gate beside a terminal shows (keeper.terminal): how many zones of each kind still hold the town's shut, in HUB_KINDS' order and last those of a night of one park, which have no kind of their own; the one he is in

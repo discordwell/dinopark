@@ -8,13 +8,13 @@ import { ROAD_DRAWN, ROAD_KINDS, roadAfter, roadSpots } from '../../core/areas/r
 import type { Isle } from '../../core/areas/state.ts'
 import { landingZoo } from '../../core/areas/zoo.ts'
 import { areaSpec } from '../../core/data/areas.ts'
-import { SITS } from '../../core/data/landmarks.ts'
+import { sitsAt } from '../../core/data/landmarks.ts'
 import { SCENERY } from '../../core/data/scenery.ts'
 import { ROAD_SAYS } from '../../core/view/campWords.ts'
 import { createCamps } from './camps.ts'
 import { cardAct, placeUnder, roadCard, roadHand, roadThingLights, roadThingView, seatOn } from './roadHand.ts'
 
-const isle: Isle = playIsle(5, landingZoo(5), 'sensible', 10, { breeds: 'none' }).isle, { by } = campsAt(isle)[0]!, mid = { x: SITS[by][0], z: SITS[by][1] }
+const isle: Isle = playIsle(5, landingZoo(5), 'sensible', 10, { breeds: 'none' }).isle, { by } = campsAt(isle)[0]!, mid = { x: sitsAt(by)[0], z: sitsAt(by)[1] }
 
 describe('the hand by the road', () => {
   it('is for them over the people and over the ground beside them, and the garden’s own elsewhere', () => {
