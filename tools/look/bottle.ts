@@ -14,7 +14,7 @@ import { hallPoint } from '../../src/core/breach/roomPlace.ts'
 import { SHELF } from '../../src/core/data/bottles.ts'
 import { TUBS } from '../../src/core/data/halls.ts'
 import { add, scale, type Vec2 } from '../../src/core/geom/vec2.ts'
-import { startJourney } from '../../src/core/journey/areas.ts'
+import { legInto } from '../../src/core/testing/isleWith.ts'
 import { layLeg } from '../../src/core/journey/legs.ts'
 import { openIsle } from '../../src/core/keep/isleKeep.ts'
 import { journeyIn, openNight } from '../../src/core/keep/nightKeep.ts'
@@ -34,9 +34,7 @@ function laid(): BreachAct {
   const seed = Number(flag('--isle', '1')), days = Number(flag('--days', '16')), kept = `${process.env.ISLES}/${seed}-${days}.v8`
   const isle = process.env.ISLES && existsSync(kept) ? (deserialize(readFileSync(kept)) as Isle) : playIsle(seed, landingZoo(seed), 'sensible', days, { desk: 'good' }).isle
   if (process.env.ISLES && !existsSync(kept)) writeFileSync(kept, serialize(isle))
-  const journey = startJourney(isle), at = journey.areas.indexOf('hatchery')
-  if (at < 0) throw new Error(`the night of island ${seed} does not go to the hatchery: ${journey.areas.join()}`)
-  return layLeg(isle, { ...journey, seen: journey.areas.slice(0, at + 1), done: journey.areas.slice(0, at), leg: { kind: 'area', area: 'hatchery' } } as never)
+  return legInto(isle, 'hatchery').act
 }
 
 const whole = laid(), young = flag('--young'), act: BreachAct = young === '' ? whole : { ...whole, level: { ...whole.level, yard: { species: young as SpeciesId, name: flag('--named', 'Pip'), coat: flag('--coat', 'rust'), genes: {}, who: 1 } } }

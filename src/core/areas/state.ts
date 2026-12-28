@@ -501,8 +501,6 @@ export const firstOf = (isle: Pick<Isle, 'areas'>, kind: Kind): Area | undefined
 export const landOf = (a: Pick<Area, 'id' | 'land'>): AreaSpec['land'] => a.land ?? areaSpec(a.id).land
 /** An area as it lies on the island, and all of them, the landing first; and the roads between them (squares/ways.ts). */
 export const zoneOn = (a: Pick<Area, 'id' | 'squares' | 'heart' | 'land'>): ZoneOn => (a.squares === undefined ? wholeZone(a.id) : { id: a.id, squares: a.squares, halt: (a.heart ?? HEART[kindOf(a.id)]).halt, ...(a.land === undefined ? {} : { land: a.land }) })
-/** An island begun before land was sold by the square: its areas lie where none can be bought now, and the page does not go on with it. */
-export const beforeSquares = (isle: Pick<Isle, 'areas'>): boolean => isle.areas.some((a) => a.id !== 'landing' && a.squares === undefined)
 const ons = new WeakMap<readonly Area[], readonly ZoneOn[]>()
 export function zonesOn(isle: Pick<Isle, 'areas'>): readonly ZoneOn[] {
   let out = ons.get(isle.areas)

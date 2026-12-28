@@ -15,6 +15,7 @@ import { aloneAt } from '../../src/core/journey/carScenes.ts'
 import { onJeep } from '../../src/core/journey/jeep.ts'
 import { roadNight } from '../../src/core/journey/road.ts'
 import { oneNight } from '../../src/core/testing/oneNight.ts'
+import { AT, ZONES } from '../../src/core/testing/zonesThere.ts'
 import { driveBuild, root } from '../drive.ts'
 
 const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const k = a.indexOf('='); return [a.slice(2, k), a.slice(k + 1)] }))
@@ -22,7 +23,7 @@ const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root,
 const seed = Number(flags.get('seed') ?? 2), [width, height] = (flags.get('size') ?? '800x500').split('x').map(Number) as [number, number]
 
 function seated(drove: number): BreachAct {
-  const act = roadNight({ seed, from: 'stables', to: ['high', 'hatchery'], late: Math.min(3, drove), bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [], cars: { drove } }, oneNight('compact'))
+  const act = roadNight({ seed, zones: ZONES, from: AT.stables, to: [AT.high, AT.hatchery], late: Math.min(3, drove), bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [], cars: { drove } }, oneNight('compact'))
   const b = act.breach, n = b.jeeps![0]!, tick = 6000 as Tick, seat = onJeep(n, JEEP.seat)
   return { ...act, breach: { ...b, tick, opening: null, armed: true, phase: 'crossing', jeeps: [{ ...n, has: true as const }], player: { ...b.player, at: seat, feet: groundAt(act.level, seat), yaw: n.yaw, pitch: 0, underground: null, inside: null, jeep: { id: 0, since: (tick - 60) as Tick, door: onJeep(n, JEEP.door) } } } }
 }

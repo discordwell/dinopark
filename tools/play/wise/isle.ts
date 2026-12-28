@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { deserialize, serialize } from 'node:v8'
 // --set=BOARD.paysM.0=14: other numbers for a run (tools/areas/numbers.ts).
 import '../../areas/numbers.ts'
-import { AREAS, HEARTS, LETTERS, WISHES } from '../../../src/core/data/areas.ts'
+import { HEARTS, LETTERS, WISHES, kindOf as areaKind } from '../../../src/core/data/areas.ts'
 import { FB_SPECIES } from '../../../src/core/data/frontBack.ts'
 import { RUN_CLOCK } from '../../../src/core/data/running.ts'
 import { commander, type CommanderName } from '../../../src/core/control/commanders.ts'
@@ -21,11 +21,11 @@ import { dueOut } from '../../../src/core/areas/escapes.ts'
 import { fieldOf } from '../../../src/core/areas/night.ts'
 import { ratingOf, readIsle } from '../../../src/core/areas/reading.ts'
 import { actOn, enterIsle, isleRuns, startIsle, tickIsle, type IsleRun } from '../../../src/core/areas/run.ts'
-import { areaOf, nextArea, type Happened, type Isle, type ZooLeft } from '../../../src/core/areas/state.ts'
+import { areaOf, firstOf, type Happened, type Isle, type ZooLeft } from '../../../src/core/areas/state.ts'
 import { leftOf, zooLeft } from '../../../src/core/areas/zoo.ts'
 import { DAY_TICKS, ofDay } from '../../../src/core/running/clock.ts'
 import { cashOf } from '../../../src/core/running/state.ts'
-import { nextClick, type Habits, type IslePlayer } from './islePlayer.ts'
+import { nextArea, nextClick, type Habits, type IslePlayer } from './islePlayer.ts'
 import { playWay, WAYS } from './zoo.ts'
 
 export interface IsleWay extends Habits { readonly player?: IslePlayer; readonly breeds?: Breeds; readonly desk?: CommanderName; readonly zoo?: string; /** $M more or fewer at the landing. */ readonly purse?: number; /** $M in hand there, whatever the zoo brought, and so many of its animals at the most. */ readonly lands?: { readonly cashM: number; readonly animals: number }; /** He stops the clock to build: his clicks cost him no time. */ readonly still?: boolean }
@@ -106,7 +106,7 @@ export function playWise(seed: number, name: string, w: IsleWay, days: number, s
       const a = nextClick(r.isle, w.player ?? 'sensible', w.breeds ?? 'none', w), out = a && actOn(r, a)
       if (a && out?.ok) {
         const k = kindOf(a); n[k] = (n[k] ?? 0) + 1; spent[k] = (spent[k] ?? 0) + out.priceM; clicks++; longest = Math.max(longest, r.tick - since); since = r.tick
-        if (a.do === 'buy') bought[a.area] = r.isle.day + 1
+        if (a.do === 'zone') bought[areaKind(r.isle.areas.at(-1)!.id)] ??= r.isle.day + 1
       }
       // Nothing he would do, though the money for it is there.
       asks++
@@ -137,7 +137,7 @@ export function playWise(seed: number, name: string, w: IsleWay, days: number, s
   const letters = LETTERS.map((l) => { const h = happened.find((x) => x.kind === 'letter' && x.id === l.id && x.how !== 'missed'); return h ? Math.floor(h.tick / DAY_TICKS) + 1 : 0 })
   const wishes = happened.filter((h) => h.kind === 'wish'), taken = isle.nights.reduce((m, x) => m + x.inM, 0), paid = isle.nights.reduce((m, x) => m + x.outM, 0)
   // The dawn from which he wants for nothing: every letter met, every area his, and more money than he spends.
-  const hearts = HEARTS.every((h) => areaOf(isle, h)), at = (d: number) => rows.find((x) => x.day === d)
+  const hearts = HEARTS.every((h) => firstOf(isle, h)), at = (d: number) => rows.find((x) => x.day === d)
   const done = letters.every((d) => d > 0) ? Math.max(...letters) : 0
   const from = rows.find((x, i) => rows.slice(i).every((y) => y.idle >= 60))?.day ?? 0
   return {
@@ -151,6 +151,5 @@ export function playWise(seed: number, name: string, w: IsleWay, days: number, s
 
 if (process.argv[1]?.endsWith('wise/isle.ts')) {
   const [, , who = 'wise', seeds = '24', first = '201', days = '24'] = process.argv, names = who === 'all' ? Object.keys(ISLE_WAYS) : who.split(',')
-  if (AREAS.length === 0) throw new Error('no areas')
   for (const name of names) for (let s = Number(first); s < Number(first) + Number(seeds); s++) console.log(JSON.stringify(playWise(s, name, ISLE_WAYS[name]!, Number(days))))
 }

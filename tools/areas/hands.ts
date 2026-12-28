@@ -508,10 +508,12 @@ await driveBuild(3000, async (page, url) => {
         const paid = i.cashM - (await money())
         await drop(); await clicks(laid)
         const label = await button('.run-piece [data-action="move"]')
-        for (; label !== null && k < at.length; k++) { await clicks(at[k]!); const p = (await area(id)).site.decor?.find((x) => x.id === laid!.id); if (p && p.spot !== laid.spot) break }
-        const moved = (await area(id)).site.decor?.find((x) => x.id === laid!.id), before = await money()
+        // Set down again it is a piece with a new number.
+        const elsewhere = async () => (await area(id)).site.decor?.find((x) => x.kind === piece && !had.has(x.id) && x.spot !== laid!.spot)
+        for (; label !== null && k < at.length && !(await elsewhere()); k++) await clicks(at[k]!)
+        const moved = await elsewhere(), before = await money()
         await drop(); await clicks(moved ?? laid)
-        const take = await button('.run-piece [data-action="take"]'), left = (await area(id)).site.decor?.some((x) => x.id === laid!.id) === true, back = (await money()) - before
+        const take = await button('.run-piece [data-action="take"]'), left = (await area(id)).site.decor?.some((x) => x.id === (moved ?? laid!).id) === true, back = (await money()) - before
         const ok = moved !== undefined && moved.spot !== laid.spot && !left
         if (!ok) await shot(`fails-${kind}-${piece}`)
         says(ok, `${id}: ${what}, set down for $${paid.toFixed(2)}M, ${label === null ? 'no button to move it' : moved && moved.spot !== laid.spot ? 'moved' : 'NOT moved'}, ${left ? `NOT taken up ("${take ?? 'no button'}")` : `taken up ("${take}"), $${back.toFixed(2)}M came back`}`)

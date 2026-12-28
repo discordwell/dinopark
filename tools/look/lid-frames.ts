@@ -8,19 +8,18 @@ import type { Tick } from '../../src/contract/ids.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { stepUnderLid } from '../../src/core/breach/underLid.ts'
-import type { HeartId } from '../../src/core/data/areas.ts'
+import type { Kind } from '../../src/core/data/areas.ts'
 import { LID_SIGHTS, LIDS, type LidSight } from '../../src/core/data/lids.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
-import { startJourney } from '../../src/core/journey/areas.ts'
-import { layLeg } from '../../src/core/journey/legs.ts'
+import { legInto } from '../../src/core/testing/isleWith.ts'
 import { driveBuild, root } from '../drive.ts'
 
 const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const k = a.indexOf('='); return [a.slice(2, k), a.slice(k + 1)] }))
 const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root, '.audit', 'lid-frames')
 const sights = (flags.get('sights') ?? LID_SIGHTS.join(',')).split(',') as LidSight[], ats = (flags.get('at') ?? '1,2.6,4.2,5.6,7.2,8.6').split(',').map(Number)
-const seed = Number(flags.get('seed') ?? 8), area = (flags.get('area') ?? 'landing') as HeartId, [width, height] = (flags.get('size') ?? '800x500').split('x').map(Number) as [number, number]
-const isle = playIsle(seed, landingZoo(seed), 'sensible', Number(flags.get('days') ?? 22), { desk: 'good' }).isle, j = startJourney(isle)
-const act: BreachAct = JSON.parse(JSON.stringify(area === 'landing' ? layLeg(isle, j) : layLeg(isle, { ...j, areas: ['landing', 'stables', area], seen: ['landing', 'stables', area], done: ['landing', 'stables'], leg: { kind: 'area', area } }))) as BreachAct
+const seed = Number(flags.get('seed') ?? 8), area = (flags.get('area') ?? 'landing') as Kind, [width, height] = (flags.get('size') ?? '800x500').split('x').map(Number) as [number, number]
+const isle = playIsle(seed, landingZoo(seed), 'sensible', Number(flags.get('days') ?? 22), { desk: 'good' }).isle
+const act: BreachAct = JSON.parse(JSON.stringify(legInto(isle, area).act)) as BreachAct
 
 /** He is under the lid with `what` begun `t` seconds ago; null: it fits nowhere in this area. */
 function under(what: LidSight, t: number): BreachAct | null {

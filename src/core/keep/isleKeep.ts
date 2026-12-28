@@ -14,13 +14,13 @@ import { RUN_RULES_STAMP } from '../running/step.ts'
 import { animalIn } from '../areas/lost.ts'
 import { readIsle } from '../areas/reading.ts'
 import { withHouseNames } from '../areas/resortNames.ts'
-import { enterIsle, isleAt, isleRuns, tickIsle, type IsleEntry, type IsleRun } from '../areas/run.ts'
+import { isleAt, tickIsle, type IsleRun } from '../areas/run.ts'
 import { crossingsOn } from '../areas/crossings.ts'
 import { joined } from '../areas/joins.ts'
 import { lent } from '../areas/site.ts'
 import type { Area, Crate, Isle } from '../areas/state.ts'
 import { onItsHeart } from './heartKeep.ts'
-import { isleRunShape, isleShape } from './isleShape.ts'
+import { isleRunShape } from './isleShape.ts'
 import { namesBack } from './namedKeep.ts'
 import { allHome } from '../areas/roamers.ts'
 import { KEPT, backOf, counting, fitted, type Gone } from './keep.ts'
@@ -73,22 +73,19 @@ function fits(old: Isle): { readonly isle: Isle; readonly gone: readonly Gone[];
   return { isle: { ...isle, cashM: isle.cashM + backOf(gone) }, gone, stirred }
 }
 
-interface File { readonly areas: number; readonly kept?: number; readonly stamp: string; readonly savedAt: number; readonly run?: unknown; readonly isle?: unknown; readonly entries?: readonly IsleEntry[]; readonly tick?: number; readonly fight?: unknown; readonly night?: NightReport }
+interface File { readonly areas: number; readonly kept?: number; readonly stamp: string; readonly savedAt: number; readonly run?: unknown; readonly fight?: unknown; readonly night?: NightReport }
+
+const parsed = (text: string): File | null => { try { return JSON.parse(text) as File } catch { return null } }
+/** Whether an island is from before 270 (2026-12-27), when it was bought in whole areas and not by the square: it is opened no more, and the page says so. */
+export function beforeSquares(text: string): boolean {
+  const file = parsed(text), had = (file?.run as { readonly isle?: { readonly areas?: readonly { readonly id: string; readonly squares?: unknown }[] } } | undefined)?.isle?.areas
+  // Form 2 was given up before that.
+  return file?.areas === 2 || had?.some((a) => a.id !== 'landing' && a.squares === undefined) === true
+}
 
 /** The island a file holds, with nobody on his feet where `alone`. Throws where it cannot be read. */
 function readFile(file: File, alone: boolean): { readonly run: IsleRun; readonly gone: readonly Gone[]; readonly night?: NightReport | undefined } {
   const on = counting(file.kept ?? 0)
-  // One from before saves held the island as it stands: as it was at its last dawn, and what of the day's doings today's rules take.
-  if (file.areas === 2) {
-    const { isle, gone } = fits(isleShape.read(file.isle, on)), run = isleAt({ isle, tick: isle.day * DAY_TICKS, inM: 0, outM: 0, cut: false, escape: null })
-    for (const e of file.entries ?? []) {
-      while (run.tick < e.tick && isleRuns(run)) tickIsle(run)
-      enterIsle(run, e)
-    }
-    while (run.tick < (file.tick ?? 0) && isleRuns(run)) tickIsle(run)
-    const last = file.entries?.at(-1)
-    return { run, gone: [...on.gone, ...gone], ...(last?.kind === 'morning' ? { night: last.report } : {}) }
-  }
   const { walks, isle: read, ...clock } = isleRunShape.read(file.run, on), { isle, gone, stirred } = fits(read)
   const stands = clock.escape && isle.areas.find((a) => a.id === clock.escape!.area)?.site
   if (clock.escape && !(stands && clock.escape.case.pens.every((id) => penById(stands, id)))) clock.escape = null
@@ -106,11 +103,10 @@ function lives(run: IsleRun): boolean {
   } catch { return false }
 }
 
-/** An island as it was left, whichever version it was left in; null for one this build cannot make anything of. */
+/** An island of squares as it was left, whichever version it was left in; null for one this build cannot make anything of. */
 export function openIsle(text: string): IsleOpened | null {
-  let file: File
-  try { file = JSON.parse(text) as File } catch { return null }
-  if (typeof file?.areas !== 'number') return null
+  const file = parsed(text)
+  if (file?.areas !== 3 || beforeSquares(text)) return null
   const same = file.stamp === AREAS_STAMP && file.kept === KEPT
   for (const alone of [false, true]) {
     try {

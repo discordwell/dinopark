@@ -1,10 +1,11 @@
-// Prints an area as the rules hold it, a character a cell: node tools/areas/show.ts [seed] [heart]
-import { OURS, heartOf, type HeartId } from '../../src/core/data/areas.ts'
+// Prints a zone as the rules hold it, a character a cell, as it is bought: node tools/areas/show.ts [seed] [kind]
+import { landIsle } from '../../src/core/areas/acts.ts'
+import { KINDS, heartOf, type Kind } from '../../src/core/data/areas.ts'
 import { H, KIND, W, cellOf } from '../../src/core/frontback/park.ts'
 import { shadeOf } from '../../src/core/areas/net.ts'
-import { newArea, PIECE_ID } from '../../src/core/areas/site.ts'
+import { NOT_HIS, PIECE_ID } from '../../src/core/areas/site.ts'
 import type { Area } from '../../src/core/areas/state.ts'
-import { HEART } from '../../src/core/data/areas.ts'
+import { withKind } from '../../src/core/testing/isleWith.ts'
 
 export function drawArea(area: Area): string {
   const rows: string[] = []
@@ -14,6 +15,7 @@ export function drawArea(area: Area): string {
       const c = cellOf(x, y), k = area.site.kind[c]!, t = area.site.terrain[c]!, o = area.site.owner[c]!
       const ground = { open: '.', forest: 'f', water: '~', ridge: '^' }[t]
       const resort = area.resorts.some((r) => r.id === o), sky = area.sky, dark = sky ? shadeOf(area)[c] : 0
+      if (o === NOT_HIS) { row += ' '; continue }
       if (sky?.masts.includes(c)) { row += 'M'; continue }
       if (sky?.lookouts.some((l) => l.id === o)) { row += 'L'; continue }
       if (dark && k === KIND.free) { row += t === 'open' ? ':' : t === 'ridge' ? 'n' : ground; continue }
@@ -28,7 +30,9 @@ export function drawArea(area: Area): string {
 }
 
 if (import.meta.main) {
-  const seed = Number(process.argv[2] ?? 1)
-  const one = process.argv[3] as HeartId | undefined
-  for (const h of one ? [one] : OURS) console.log(`${h}, seed ${seed}\n${drawArea(newArea(seed, h, 0))}\n`)
+  const seed = Number(process.argv[2] ?? 1), one = process.argv[3] as Kind | undefined
+  for (const kind of one ? [one] : KINDS) {
+    const isle = landIsle(seed, { cashM: 900, crates: [] }), area = kind === 'landing' ? isle.areas[0]! : withKind(isle, kind, 0).area
+    console.log(`${area.id}, island ${seed}\n${drawArea(area)}\n`)
+  }
 }

@@ -15,7 +15,8 @@ import { loanMostM, tryAct, type AreaAct } from '../../src/core/areas/acts.ts'
 import { emptyPens } from '../../src/core/areas/empty.ts'
 import { lent } from '../../src/core/areas/site.ts'
 import type { IsleRun } from '../../src/core/areas/run.ts'
-import { HEARTS, LOTS } from '../../src/core/data/areas.ts'
+import { nextLand } from '../../src/core/areas/landPlayers.ts'
+import { LOTS } from '../../src/core/data/areas.ts'
 import { CABIN_KINDS, CABIN_ROUND, LINE_DRAW } from '../../src/core/data/gondola.ts'
 import { FB_PLAYERS } from '../../src/core/data/frontBack.ts'
 import { act, type Action } from '../../src/core/frontback/actions.ts'
@@ -122,7 +123,8 @@ function isleHour(r: IsleRun): void {
     // The page asks of every one of them (areasGame.ts doAct); before, only the cards of an animal and of a ride asked, and only of a sale.
     const g = out.ok ? givesAway(isle, a) : null
     if (isMuchGiven(g, isle.cashM)) { const key = `${on}: ${label}`, now = given.get(key) ?? { n: 0, asks: 0, most: 0 }; now.n++; if (!process.env.OLD || (label === 'Sell' && ['animal', 'gondola', 'coaster'].includes(on))) now.asks++; now.most = Math.max(now.most, g.animals); given.set(key, now) } }
-  for (const id of HEARTS) if (!isle.areas.some((a) => a.id === id)) one('island', 'Buy an area', { do: 'buy', area: id })
+  const land = nextLand(isle, 'squares')
+  if (land !== null) one('island', 'Buy land', land.act)
   one('island', 'Larger planes', { do: 'planes' })
   one('island', 'Buy the town', { do: 'town' })
   if (isle.loanM < loanMostM(isle)) one('money', 'Borrow', { do: 'loan', take: true })

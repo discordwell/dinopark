@@ -26,13 +26,13 @@ import { bigNow, chairIn } from '../src/core/areas/bigOne.ts'
 import { tryAct } from '../src/core/areas/acts.ts'
 import { cutArea } from '../src/core/areas/night.ts'
 import { lent } from '../src/core/areas/site.ts'
-import { areaOf, beforeSquares } from '../src/core/areas/state.ts'
+import { areaOf } from '../src/core/areas/state.ts'
 import { createRng } from '../src/core/rng.ts'
 import { goodCoaster } from '../src/core/running/coasterBuilders.ts'
 import { goodLine } from '../src/core/running/lineBuilders.ts'
 import { playIsle } from '../src/core/areas/play.ts'
 import { enterIsle, isleRuns, startIsle, tickIsle, type IsleRun } from '../src/core/areas/run.ts'
-import { encodeIsle, openIsle } from '../src/core/keep/isleKeep.ts'
+import { beforeSquares, encodeIsle, openIsle } from '../src/core/keep/isleKeep.ts'
 import { keepZoo, openZooLog, zooOf } from '../src/core/keep/zooKeep.ts'
 import type { OldGame } from '../src/core/keep/old.ts'
 import { dueOut } from '../src/core/areas/escapes.ts'
@@ -340,7 +340,7 @@ await driveBuild(3000, async (page, url) => {
   /** A zoo that kept its log alone, from before saves held one as it stands, and that today's rules refuse a thing of (keep/old.test.ts). */
   const isTooOld = (save: string): boolean => { const found = decodeGame(save); return found.ok && found.stands.at === 'zoo' && 'log' in found.stands && openZooLog(found.stands.log, found.stands.rules) === null }
   /** An island, or a night on one, begun before land was sold by the square (R449). */
-  const isBefore = (save: string): boolean => { const found = decodeGame(save), left = found.ok && found.stands.at !== 'zoo' ? openIsle(found.stands.isle) : null; return left !== null && beforeSquares(left.run.isle) }
+  const isBefore = (save: string): boolean => { const found = decodeGame(save); return found.ok && found.stands.at !== 'zoo' && beforeSquares(found.stands.isle) }
   /** The card he is told by, and what he presses on it. */
   const told = async (picture: string): Promise<string> => {
     await page.goto(url('index.html'))

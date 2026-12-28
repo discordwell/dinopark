@@ -14,6 +14,7 @@ import { roadNight } from '../../src/core/journey/road.ts'
 import { pointAlong } from '../../src/core/journey/roadLine.ts'
 import type { Tick } from '../../src/contract/ids.ts'
 import { oneNight } from '../../src/core/testing/oneNight.ts'
+import { AT, ZONES } from '../../src/core/testing/zonesThere.ts'
 import { playNight } from './ways.ts'
 
 const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=') as [string, string]))
@@ -36,10 +37,10 @@ if (flags.has('night')) {
   console.log(JSON.stringify({ seed, ended: row.ended, minutes: row.minutes, bites: row.hurts, moon: { ...n, stood: Math.round(n.stood / TICK_HZ) } }))
   process.exit(0)
 }
-const from = oneNight('compact'), GOALS: readonly (readonly [RoadSpec['from'], readonly Goal[]])[] = [['landing', ['hatchery', 'stables']], ['hatchery', ['stables', 'high']], ['stables', ['aviary']], ['aviary', ['town']], ['landing', ['safari', 'woods']], ['high', ['town']]]
+const from = oneNight('compact'), GOALS: readonly (readonly [RoadSpec['from'], readonly Goal[]])[] = [['landing', [AT.hatchery, AT.stables]], [AT.hatchery, [AT.stables, AT.high]], [AT.stables, [AT.aviary]], [AT.aviary, ['town']], ['landing', [AT.safari, AT.woods]], [AT.high, ['town']]]
 let arms = 0, watered = 0, opened = 0, lit = 0, all = 0
 for (let n = 0; n < Number(process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 12); n++) {
-  const [of, to] = GOALS[n % GOALS.length]!, spec: RoadSpec = { seed: n * 16 + 1, from: of, to, late: n % 3, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'triceratops', strays: [] } as RoadSpec
+  const [of, to] = GOALS[n % GOALS.length]!, spec: RoadSpec = { seed: n * 16 + 1, zones: ZONES, from: of, to, late: n % 3, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'triceratops', strays: [] } as RoadSpec
   const { level } = roadNight(spec, from), land = level.land!
   for (const [i, line] of level.road!.lines.entries()) {
     let water = 0, open = 0, places = 0, cover = 0, first: number | null = null

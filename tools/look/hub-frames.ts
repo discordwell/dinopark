@@ -7,30 +7,23 @@ import { join } from 'node:path'
 import { deserialize, serialize } from 'node:v8'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
-import { newArea } from '../../src/core/areas/site.ts'
-import { areaOf, type Isle } from '../../src/core/areas/state.ts'
+import type { Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { standsAt } from '../../src/core/breach/terminal.ts'
-import type { HeartId } from '../../src/core/data/areas.ts'
+import type { Kind } from '../../src/core/data/areas.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
-import { startJourney } from '../../src/core/journey/areas.ts'
-import { layLeg } from '../../src/core/journey/legs.ts'
+import { legInto } from '../../src/core/testing/isleWith.ts'
 import { besideOf } from '../../src/core/view/hubView.ts'
 import { driveBuild, root } from '../drive.ts'
 
 const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const k = a.indexOf('='); return [a.slice(2, k < 0 ? undefined : k), k < 0 ? '' : a.slice(k + 1)] }))
 const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root, '.audit', 'hub-frames'), num = (k: string, or: number): number => Number(flags.get(k) ?? or)
-const halls = (flags.get('halls') ?? 'hatchery').split(',') as HeartId[], at = (flags.get('at') ?? '0,1.2,2.4,4.2,5.9,7.4,10,10.4').split(',').map(Number), seed = num('seed', 3), days = num('days', 14), press = num('press', 0.3)
+const halls = (flags.get('halls') ?? 'hatchery').split(',') as Kind[], at = (flags.get('at') ?? '0,1.2,2.4,4.2,5.9,7.4,10,10.4').split(',').map(Number), seed = num('seed', 3), days = num('days', 14), press = num('press', 0.3)
 const variants = flags.has('variant') ? flags.get('variant')!.split(',').map(Number) : [null], [width, height] = (flags.get('size') ?? '800x450').split('x').map(Number) as [number, number]
 const kept = `${process.env.ISLES}/${seed}-${days}.v8`, isle = process.env.ISLES && existsSync(kept) ? (deserialize(readFileSync(kept)) as Isle) : playIsle(seed, landingZoo(seed), 'sensible', days, { desk: 'good' }).isle
 if (process.env.ISLES && !existsSync(kept)) { mkdirSync(process.env.ISLES, { recursive: true }); writeFileSync(kept, serialize(isle)) }
 
-function laid(hall: HeartId): BreachAct {
-  const owned = areaOf(isle, hall) === undefined ? { ...isle, areas: [...isle.areas, newArea(seed, hall, 0)] } : isle, j = startJourney(owned), others = (['landing', 'stables', 'hatchery', 'high', 'safari'] as const).filter((a) => a !== hall)
-  // Four on the little gate, whichever they are; the first is done, if this is not it.
-  const areas = [others[0]!, hall, ...others.slice(1, 3)] as HeartId[], first = hall === 'landing'
-  return layLeg(owned, { ...j, areas: first ? [hall, ...others.slice(0, 3)] : areas, seen: first ? [hall] : areas.slice(0, 2), done: first ? [] : areas.slice(0, 1), leg: { kind: 'area', area: hall } })
-}
+const laid = (hall: Kind): BreachAct => legInto(isle, hall).act
 /** The same night with another seed for what goes by it as he stands there: one that puts that corner beside its terminal. */
 function beside(act: BreachAct, variant: number): BreachAct {
   const seen = act.journey!.seen
