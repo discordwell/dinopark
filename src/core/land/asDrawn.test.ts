@@ -11,6 +11,7 @@ import type { Vec2 } from '../geom/vec2.ts'
 import { groundAt, worldOf } from '../ground/world.ts'
 import { roadNight } from '../journey/road.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { AT, ZONES } from '../testing/zonesThere.ts'
 import { atHead, treesOf } from './forms.ts'
 
 describe('a tree', () => {
@@ -41,7 +42,7 @@ describe('the desk in a security hut', () => {
 })
 
 describe('beside a road of the night', () => {
-  const night = roadNight({ seed: 5, from: 'landing', to: ['stables', 'hatchery'], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'stegosaurus', strays: [], crossed: true } satisfies RoadSpec, oneNight('compact')), land = night.level.land!
+  const night = roadNight({ seed: 5, zones: ZONES, from: 'landing', to: [AT.stables, AT.hatchery], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'stegosaurus', strays: [], crossed: true } satisfies RoadSpec, oneNight('compact')), land = night.level.land!
   const set = worldOf(night.level).set, off = (p: Vec2, of: RegExp): number => Math.min(...collidersIn(set, { min: { x: p.x - 3, z: p.z - 3 }, max: { x: p.x + 3, z: p.z + 3 } }, (c) => c.blocksMove && of.test(c.id)).map((c) => signedDistance(c.shape, p).distance))
   it('the rock the land ends at stops him at its ledges, and past the end of its length', () => {
     const crags = land.runs.filter((r) => r.kind === 'crag')

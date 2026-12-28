@@ -7,7 +7,7 @@ import { kindOf } from '../data/areas.ts'
 import { groundsOf } from '../squares/ground.ts'
 import { gapOf, joined, lacksFor } from '../squares/zones.ts'
 import type { LandAct } from './landActs.ts'
-import { landSays, ownedBy } from './landActs.ts'
+import { lacksOn, landIs, ownedBy } from './landActs.ts'
 import { zonesOn, type Isle } from './state.ts'
 
 export type LandPlayer = 'squares' | 'zoos' | 'breeder'
@@ -27,7 +27,7 @@ const MOST: Readonly<Record<LandPlayer, number>> = { squares: 14, zoos: 21, bree
 const NEAR_M = 5
 
 /** Every set of `n` squares for sale that touch and fit in a block. */
-function* sets(isle: Isle, n: number): Generator<readonly number[]> {
+export function* squareSets(isle: Pick<Isle, 'areas'>, n: number): Generator<readonly number[]> {
   const his = ownedBy(isle), free = (q: number): boolean => q >= 0 && squareIs(q) === 'land' && !his.has(q), seen = new Set<string>()
   for (const q of SQUARES) {
     const block = Array.from({ length: SQUARES_MOST }, (_, i) => squareAt(colOf(q) + (i % BLOCK.w), rowOf(q) + Math.floor(i / BLOCK.w)))
@@ -52,16 +52,16 @@ export function nextLand(isle: Isle, player: LandPlayer): { readonly act: LandAc
   const n = isle.areas.length - 1, order = ORDER[player], [use, squares] = order[n < order.length ? n : order.length - 1 - ((n - order.length) % Math.min(2, order.length))]!
   let best: { readonly act: LandAct; readonly priceM: number; readonly worth: number } | null = null
   if (n + 1 < MOST[player]) for (const least of [squares, USE[use].least]) {
-    for (const set of sets(isle, least)) {
+    for (const set of squareSets(isle, least)) {
       const grounds = groundsOf(isle.seed, set)
       if (lacksFor(use, grounds) !== null) continue
-      const { landM, no } = landSays(isle, set)
+      const { landM, no } = landIs(isle, set)
       if (no !== null) continue
       const gap = Math.min(...zonesOn(isle).map((z) => gapOf(z.squares, set)))
       // Open land for pens and ranges, rock for the net.
       const poor = use === 'aviary' ? -2 * grounds.filter((g) => g === 'high').length : grounds.filter((g) => g === 'high' || g === 'forest').length
       const worth = landM + NEAR_M * gap + poor * 2
-      if (best === null || worth < best.worth - 1e-9) best = { act: { do: 'zone', use, squares: set }, priceM: Math.round((landM + USE[use].houseM) * 10) / 10, worth }
+      if ((best === null || worth < best.worth - 1e-9) && lacksOn(isle, use, set, grounds, no) === null) best = { act: { do: 'zone', use, squares: set }, priceM: Math.round((landM + USE[use].houseM) * 10) / 10, worth }
     }
     if (best !== null) break
   }

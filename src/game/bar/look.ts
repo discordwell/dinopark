@@ -30,12 +30,14 @@ export interface LookValues {
   readonly up: string; readonly down: string
   /** A key in a window: at rest, under the pointer, and pressed once for good or chosen. */
   readonly act: string; readonly 'act-ink': string; readonly 'act-edge': string; readonly 'act-over': string; readonly 'act-on': string; readonly 'act-on-ink': string; readonly 'act-on-edge': string
+  /** The bars of what came in and what went out. */
+  readonly in: string; readonly out: string
   /** What is well and what is not, on a window's paper. */
   readonly good: string; readonly low: string
   /** Danger: the shield, the news, the board over the pen; the shield as it beats, and while they are only restless. */
   readonly alarm: string; readonly 'alarm-ink': string; readonly beat: string; readonly restless: string
   /** How much of the goal is there; the letters not read; the ground behind a face. */
-  readonly goal: string; /** The months gone by, as bars: a plain colour, for it fills a drawing. */ readonly bars: string; readonly unread: string; readonly 'unread-ink': string; readonly face: string
+  readonly goal: string; readonly unread: string; readonly 'unread-ink': string; readonly face: string
   /** What the pointer says. */
   readonly tip: string; readonly 'tip-ink': string
   readonly type: string; readonly size: string; readonly large: string; readonly small: string; readonly title: string; readonly figure: string

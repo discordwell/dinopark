@@ -10,7 +10,7 @@ import { cutArea } from '../areas/night.ts'
 import { tickIsle } from '../areas/run.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { DAY_TICKS } from '../running/clock.ts'
-import { tickRun } from '../running/step.ts'
+import { RUN_RULES_STAMP, tickRun } from '../running/step.ts'
 import { openIsle } from './isleKeep.ts'
 import { openNight } from './nightKeep.ts'
 import { factsOfIsle, factsOfNight, factsOfZoo, shapesNow, type OldGame, type Part, type Saved } from './old.ts'
@@ -31,7 +31,7 @@ describe.each(files)('%s', (f) => {
     if (stands.at !== 'zoo') throw new Error('no zoo')
     const zoo = stands.log ? openZooLog(stands.log, rules) : openZoo(stands.zoo!)
     // One that kept its log alone is opened while today's rules take all that was done in it, and refused after that: it was the last that could be.
-    if (!zoo && stands.log) return
+    if (stands.log && zoo === null) return expect(rules, 'one of today\'s rules is opened').not.toBe(RUN_RULES_STAMP)
     expect(zoo!.gone).toEqual([])
     // Played again by other rules the money is not to the cent what it was, nor the tick the page had got to between two.
     const { cashM: _m, tick: _t, ...is } = factsOfZoo(zoo!.run) as Record<string, unknown>, { cashM: _w, tick: _u, ...was } = facts as Record<string, unknown>

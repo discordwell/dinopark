@@ -8,6 +8,7 @@ import type { Tick } from '../../contract/ids.ts'
 import type { Journey } from '../../contract/journey.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { playIsle } from '../areas/play.ts'
+import { firstOf } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { keptPenOf } from '../breach/roomPlace.ts'
@@ -22,7 +23,7 @@ import { FRESH_MIND, nextBreachStep, type BotMind } from './breachBot.ts'
 function stables(seed: number): BreachAct {
   const isle = playIsle(seed, landingZoo(seed), 'sensible', 14, { desk: 'good' }).isle
   const cut = cutJourney(isle)!, landed = onToLeg(isle, { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }, 0), first = landed.journey!.areas[0]!
-  const j: Journey = { ...landed.journey!, areas: [first, 'stables'], seen: [first, 'stables'], done: [first], leg: { kind: 'area', area: 'stables' } }
+  const his = firstOf(isle, 'stables')!.id, j: Journey = { ...landed.journey!, areas: [first, his], seen: [first, his], done: [first], leg: { kind: 'area', area: his } }
   return stepInto({ ...landed, journey: { ...j, seen: [first] } }, layLeg(isle, j))
 }
 /** Somebody sleeps in the stall on half the islands only, and on which of them changes with whatever is bought by day: the first where it does. */

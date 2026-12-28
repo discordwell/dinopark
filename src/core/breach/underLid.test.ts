@@ -14,7 +14,7 @@ import { TICK_HZ } from '../data/scale.ts'
 import { groundAt } from '../ground/world.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg, stepInto } from '../journey/legs.ts'
-import type { Isle } from '../areas/state.ts'
+import { firstOf, zonesOn, type Isle } from '../areas/state.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { crestAt, noseAt } from './underLid.ts'
 
@@ -56,7 +56,7 @@ describe('under a lid with nothing alive about', () => {
     }
     expect(new Set(had).size).toBe(had.length)
     expect(had.length).toBeGreaterThanOrEqual(3)
-    const on = stepInto({ ...act, journey: landing.journey! }, layLeg(isle, { ...landing.journey!, leg: { kind: 'road', road: { seed: 2, from: 'landing', to: ['stables'], late: 0, bad: [0], hunters: ['velociraptor'], wild: 'triceratops', strays: [] } } }))
+    const on = stepInto({ ...act, journey: landing.journey! }, layLeg(isle, { ...landing.journey!, leg: { kind: 'road', road: { seed: 2, zones: zonesOn(isle), from: 'landing', to: [firstOf(isle, 'stables')!.id], late: 0, bad: [0], hunters: ['velociraptor'], wild: 'triceratops', strays: [] } } }))
     expect(on.journey!.lids).toEqual(had)
   }, 240_000)
 

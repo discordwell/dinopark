@@ -6,7 +6,6 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
 import type { CableEvent, ChairNight } from '../../contract/ownPark.ts'
 import { advanceBreach } from '../acts/breach.ts'
-import { newArea } from '../areas/site.ts'
 import { playIsle } from '../areas/play.ts'
 import { areaOf, type Isle } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
@@ -16,8 +15,7 @@ import { LEG_GATE } from '../data/journey.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { clear } from '../ground/sight.ts'
 import { floorAt, groundAt, worldOf } from '../ground/world.ts'
-import { startJourney } from '../journey/areas.ts'
-import { layLeg } from '../journey/legs.ts'
+import { legTo, withKind, type ZoneThere } from '../testing/isleWith.ts'
 import { encodeNight, openNight } from '../keep/nightKeep.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { intoCabin, outOfCabin } from './cabin.ts'
@@ -28,10 +26,14 @@ import { inTheRoom } from './roomPlace.ts'
 import { usableOf } from './usable.ts'
 import { wayMouth } from './wayPlaces.ts'
 
-/** One on whose high land a gondola fits (tools/areas/seeds.ts line). */
-const played = playIsle(3, landingZoo(3), 'sensible', 16).isle, isle: Isle = areaOf(played, 'high') === undefined ? { ...played, areas: [...played.areas, newArea(2, 'high', 0)] } : played
+/** An island with a zoo on high ground that has its cable by night (9 of 10 have, 2026-12-28) and on which a gondola of his can hang by day. */
+const { isle, id: onHigh } = [3, 4, 5, 6, 7, 8].map((n) => (): ZoneThere | null => {
+  const there = withKind(playIsle(n, landingZoo(n), 'sensible', 16).isle, 'high')
+  try { withHisLine(there.isle, there.id) } catch { return null }
+  return legTo(there.isle, there.id).level.own?.lines?.some(isLift) === true ? there : null
+}).reduce<ZoneThere | null>((found, next) => found ?? next(), null)!
 function high(of: Isle): BreachAct {
-  const j = startJourney(of), first = j.areas[0]!, act = layLeg(of, { ...j, areas: [first, 'high'], seen: [first, 'high'], done: [first], leg: { kind: 'area', area: 'high' } })
+  const act = legTo(of, onHigh)
   return { ...act, breach: { ...act.breach, tick: (120 * TICK_HZ) as Tick, armed: true, opening: null, phase: 'crossing', headline: { ...act.breach.headline, phase: 'away' } } }
 }
 const night = high(isle), line = night.level.own!.lines!.findIndex(isLift), c = night.level.own!.lines![line] as LiftLine, { lift } = c
@@ -109,7 +111,7 @@ describe("the high land's cable (R402)", () => {
   })
 
   it('is his own line where he hung one on the high land, whole and by its name', () => {
-    const with_ = withHisLine(isle, 'high'), day = areaOf(with_, 'high')!.site.lines!.at(-1)!, his = high(with_), own = his.level.own!.lines!, l = own.find(isLift)!
+    const with_ = withHisLine(isle, onHigh), day = areaOf(with_, onHigh)!.site.lines!.at(-1)!, his = high(with_), own = his.level.own!.lines!, l = own.find(isLift)!
     expect(own.filter(isLift)).toHaveLength(1)
     // Every post he set, and from his last on to the shaft.
     expect(l.line.posts.length).toBeGreaterThan(day.posts.filter((p) => p.what !== 'mouth').length)
@@ -120,7 +122,7 @@ describe("the high land's cable (R402)", () => {
 
   // 630 (playtest day-6): the line he hung at the hatchery stood on the high land by its name.
   it('wears the cabins and inks of a line he hung elsewhere, and not its name', () => {
-    const with_ = withHisLine(isle, isle.areas.find((a) => a.id !== 'high')!.id), l = high(with_).level.own!.lines!.find(isLift)!
+    const with_ = withHisLine(isle, isle.areas.find((a) => a.id !== onHigh)!.id), l = high(with_).level.own!.lines!.find(isLift)!
     expect(l.line.ink.cabins).toBe('blue')
     expect(l.line.name).toBe('')
   }, 60_000)

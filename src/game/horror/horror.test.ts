@@ -144,6 +144,7 @@ describe('the horror look', () => {
       const a = getAsset(asset, assetSpec(asset).size, 0, 'breach')
       root.add(a.root)
       let now = 0
+      expect(a.clips.length).toBeGreaterThan(2)
       for (const clip of a.clips)
         for (let i = 0; i <= 12; i++) {
           now += 1 / 30

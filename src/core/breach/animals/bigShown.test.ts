@@ -4,8 +4,9 @@ import { IDLE_INPUT, type FirstPersonInput } from '../../../contract/breach.ts'
 import type { BreachAct } from '../../../contract/game.ts'
 import { tickOf } from '../../ids.ts'
 import { advanceBreach } from '../../acts/breach.ts'
-import { newArea } from '../../areas/site.ts'
-import { areaOf, type Isle } from '../../areas/state.ts'
+import { playIsle } from '../../areas/play.ts'
+import { withArea, type Area, type Isle } from '../../areas/state.ts'
+import { landingZoo } from '../../areas/zoo.ts'
 import { FELT } from '../../data/felt.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { distance } from '../../geom/vec2.ts'
@@ -14,31 +15,38 @@ import { onwardTo } from '../../ground/ways.ts'
 import { groundAt } from '../../ground/world.ts'
 import { startJourney } from '../../journey/areas.ts'
 import { layLeg, stepInto } from '../../journey/legs.ts'
-import { isleWith } from '../../testing/isleWith.ts'
+import { withKind, withPen, type ZoneThere } from '../../testing/isleWith.ts'
 import { feltWayOf, hasGoneBy } from '../felt.ts'
 import { wrapAngle } from '../player.ts'
 import { bigOneStirs } from './bigOneNight.ts'
 import { yawOf } from './prowlRounds.ts'
 
 /** The pen of the plain a tyrannosaurus has, or could: a diplodocus' is as wide. */
-const widePen = (i: Isle): number => { const pens = areaOf(i, 'safari')?.site.pens ?? [], own = pens.findIndex((p) => p.species === 'tyrannosaurus'); return own >= 0 ? own : pens.findIndex((p) => p.species === 'diplodocus') }
+const widePen = (a: Area): number => { const { pens } = a.site, own = pens.findIndex((p) => p.species === 'tyrannosaurus'); return own >= 0 ? own : pens.findIndex((p) => p.species === 'diplodocus') }
 
 /**
- * The plain of a scripted island, the first from this one on that has such a pen, in the night on which its tyrannosaurus crosses his way. Which islands have one of their own changes with whatever changes the days
- * (none of the four that were named here had, once a small break by day went by other numbers, 2026-12-28), so where the pen has another in it, it is put there.
+ * The safari of a scripted island, the first from this one on where she crosses his way by night. Few have a tyrannosaurus there of their own (none of twelve on squares, 2026-12-28), so she is put in (`hers`).
  */
 function crossesOn(from: number): { readonly seed: number; readonly act: BreachAct } {
-  const played = isleWith((i) => widePen(i) >= 0, 14, from), wide = widePen(played)
-  let isle: Isle = { ...played, areas: played.areas.map((a) => (a.id === 'safari' ? { ...a, site: { ...a.site, pens: a.site.pens.map((p, i) => (i === wide ? { ...p, species: 'tyrannosaurus' as const, fence: 'wire' as const } : p)) } } : a)) }
-  for (const a of ['stables', 'high'] as const) if (areaOf(isle, a) === undefined) isle = { ...isle, areas: [...isle.areas, newArea(2, a, 0)] }
-  const start = layLeg(isle, startJourney(isle)), j = startJourney(isle)
-  // As the first area by road or as the second: where another area has a tyrannosaur too it is not in the first.
-  const act = ([['landing', 'safari', 'stables', 'high'], ['landing', 'stables', 'safari', 'high']] as const).map((areas) => {
-    const seen = areas.slice(0, areas.indexOf('safari') + 1), done = seen.slice(0, -1), x = { ...j, areas: [...areas], done }
-    const before = { ...start, journey: { ...x, seen: done }, breach: { ...start.breach, tick: tickOf(240 * TICK_HZ), armed: true, rounds: 6, opening: null, phase: 'crossing' as const } }
-    return stepInto(before, layLeg(isle, { ...x, seen, leg: { kind: 'area', area: 'safari' } })) as BreachAct
-  }).find((a) => feltWayOf(a.level, a.journey!) === 'crosses')!
-  return { seed: played.seed, act }
+  for (let seed = from; seed < from + 24; seed++) {
+    const there = withKind(playIsle(seed, landingZoo(seed), 'sensible', 14).isle, 'safari', 0), isle = hers(there)
+    if (isle === null) continue
+    const { id } = there, start = layLeg(isle, startJourney(isle)), j = startJourney(isle), [one, two] = j.areas.filter((a) => a !== 'landing' && a !== id)
+    // As the first area by road or as the second: where another area has a tyrannosaur too it is not in the first.
+    const act = ([['landing', id, one, two], ['landing', one, id, two]] as const).map((all) => {
+      const areas = all.filter((a) => a !== undefined), seen = areas.slice(0, areas.indexOf(id) + 1), done = seen.slice(0, -1), x = { ...j, areas, done }
+      const before = { ...start, journey: { ...x, seen: done }, breach: { ...start.breach, tick: tickOf(240 * TICK_HZ), armed: true, rounds: 6, opening: null, phase: 'crossing' as const } }
+      return stepInto(before, layLeg(isle, { ...x, seen, leg: { kind: 'area', area: id } })) as BreachAct
+    }).find((a) => feltWayOf(a.level, a.journey!) === 'crosses')
+    if (act !== undefined) return { seed, act }
+  }
+  throw new Error(`on no island from ${from} on does she cross his way`)
+}
+/** The island with a tyrannosaurus in that safari: in the pen it has, in that of one as wide, or in one built for her; null: there is no room. */
+function hers({ isle, id, area }: ZoneThere): Isle | null {
+  const wide = widePen(area)
+  if (wide >= 0) return withArea(isle, { ...area, site: { ...area.site, pens: area.site.pens.map((p, i) => (i === wide ? { ...p, species: 'tyrannosaurus' as const, fence: 'wire' as const } : p)) } })
+  try { return withPen(isle, id, 'tyrannosaurus') } catch { return null }
 }
 
 /** Nothing else about. */
@@ -77,7 +85,8 @@ test('one who walks from an area\'s gate to its nearest hatch has the tyrannosau
     seen = before
   }
   expect(seen, 'seconds he has it before him').toBeGreaterThan(3)
-}, 300_000)
+  // Most of it is playing islands till one has such a pen; with the gates where the day has them it takes the third. On whole nights he has it before him as often as before: 21 of 24, with and without (tools/play/goesBy.ts --looks, 2026-12-28).
+}, 600_000)
 
 // Counted over whole scripted nights, 2026-12-28 (tools/play/goesBy.ts): it went by behind him, or was forgotten at the siren, and never came again.
 test('one who has turned away as it goes by is to have it another time, after the siren too; one who has seen it is not', () => {

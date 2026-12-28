@@ -25,6 +25,8 @@ type OnRoad = NonNullable<JeepNight['road']>
 const T = J.turns
 const ahead = (yaw: number): Vec2 => ({ x: -exact.sin(yaw), z: -exact.cos(yaw) })
 const right = (d: Vec2): Vec2 => ({ x: -d.z, z: d.x })
+/** To the right of a road's line at a place along it, a metre long: over some metres of the line, for that is made of straight pieces, and one who drives aside of it was thrown a third of a metre over at every joint (2026-12-28). */
+const asideOf = (line: readonly Vec2[], along: number): Vec2 => { const [a, b] = [pointAlong(line, along - 2).at, pointAlong(line, along + 2).at], d = distance(a, b); return d > 0 ? right(scale(sub(b, a), 1 / d)) : right(pointAlong(line, along).along) }
 const signOf = (back: true | undefined): 1 | -1 => (back === true ? -1 : 1)
 const same = (a: JeepWay, b: JeepWay): boolean => a.arm === b.arm && a.back === b.back
 const way = (arm: number, back?: true): JeepWay => (back === true ? { arm, back } : { arm })
@@ -169,7 +171,7 @@ export function rolls(level: BreachLevel, road: RoadLevel, n: JeepNight, input: 
   // Aside as he turns it, no farther than there is room; from farther off, where it stood by the road or where the room ends ahead, it comes back by itself.
   const [l, m] = asideRoom(level, road, r.arm, along, r.back), rolling = Math.min(1, Math.abs(pace) / 3.5) * TICK_SECONDS, backs = J.aside.pace * rolling, goes = (input.moveX * J.aside.pace + drawn * J.draws.pace) * s
   const off = r.off > m ? Math.max(m, r.off - backs) : r.off < l ? Math.min(l, r.off + backs) : Math.max(l, Math.min(m, r.off + goes * rolling))
-  const q = pointAlong(line, along), at = add(q.at, scale(right(q.along), off)), { comes: byItself_, ...still } = r
+  const at = add(pointAlong(line, along).at, scale(asideOf(line, along), off)), { comes: byItself_, ...still } = r
   // Its nose goes round with the road, not at a step, and to the side it is turned to, as far as the wheel is over.
   const want = yawOn(road, way(r.arm, r.back), Math.max(0, Math.min(metresOf(line), along + 3 * s))) - lean * J.aside.nose * Math.min(1, Math.abs(pace) / 4)
   const turn = wrapAngle(want - n.yaw) * Math.min(1, (Math.abs(pace) / 3.2) * TICK_SECONDS * J.aside.comes), { goes: _g, ...rest } = still

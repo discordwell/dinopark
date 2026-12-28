@@ -1,6 +1,6 @@
 /** day-1, 2026-12-23: "On the island, new things came so fast that I hardly watched my animals." */
 import { describe, expect, it } from 'vitest'
-import { ISLE_MONTH, LETTERS, PACE } from '../data/areas.ts'
+import { ISLE_MONTH, LETTERS, PACE, kindOf } from '../data/areas.ts'
 import { months } from '../running/clock.ts'
 import { landIsle } from './acts.ts'
 import { asksNow } from './ask.ts'
@@ -52,7 +52,7 @@ describe('new things on the island come one at a time', () => {
       breeds: 'random',
       onTick(r) {
         if (r.tick % months(1 / 5)) return
-        const ready = [...thingsReady(r.isle, 'landing'), ...thingsReady(r.isle, 'hatchery')], eggs = ready.some((t) => t === 'want' || t === 'laboratory')
+        const ready = r.isle.areas.filter((a) => ['landing', 'hatchery'].includes(kindOf(a.id))).flatMap((a) => thingsReady(r.isle, a.id)), eggs = ready.some((t) => t === 'want' || t === 'laboratory')
         if (firstHatched(r.isle)) { if (eggs) after++ } else { before++; expect(eggs).toBe(false) }
       },
     })

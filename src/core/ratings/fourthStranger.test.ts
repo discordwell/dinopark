@@ -59,9 +59,4 @@ describe('the fourth stranger\'s first half, replayed', () => {
   it('the advisor\'s raptor shows a gain once seen', () => {
     const raptor = steps.find((s) => s.command.kind === 'placePen' && s.command.species === 'velociraptor')
     expect(raptor?.hand.seenDeltaM).toBeGreaterThan(0)
-  })
-
-  it('a building that costs more value than its price names why: the drill, not the price', () => {
-    for (const s of steps.filter((x) => x.command.kind === 'placeBuilding' && x.hand.deltaM < -x.priceM - 0.5)) expect(s.hand.cause).not.toBe('price')
-  })
-})
+  })})

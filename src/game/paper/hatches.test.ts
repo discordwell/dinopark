@@ -5,8 +5,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { playIsle } from '../../core/areas/play.ts'
-import { newArea } from '../../core/areas/site.ts'
-import { areaOf } from '../../core/areas/state.ts'
 import { landingZoo } from '../../core/areas/zoo.ts'
 import { usableOf } from '../../core/breach/usable.ts'
 import { HEARTS } from '../../core/data/areas.ts'
@@ -17,16 +15,13 @@ import { isReached, openNear, PERSON, reached } from '../../core/ground/ways.ts'
 import { groundAt } from '../../core/ground/world.ts'
 import { hallMarks } from '../../core/paper/hallMarks.ts'
 import { WAY_OF } from '../../core/data/waysIn.ts'
-import { startJourney } from '../../core/journey/areas.ts'
-import { layLeg } from '../../core/journey/legs.ts'
+import { legInto } from '../../core/testing/isleWith.ts'
 
 const SEED = 7
 const owned = playIsle(SEED, landingZoo(SEED), 'sensible', 22, { breeds: 'none' }).isle
 
 describe.each(HEARTS)('%s: the hatches on its map', (area) => {
-  const isle = areaOf(owned, area) === undefined ? { ...owned, areas: [...owned.areas, newArea(SEED, area, 0)] } : owned
-  const j = startJourney(isle), first = j.areas[0]!
-  const act = layLeg(isle, area === first ? j : { ...j, areas: [first, area], seen: [first, area], done: [first], leg: { kind: 'area', area } }), { level, breach } = act
+  const { act } = legInto(owned, area), { level, breach } = act
   const hatches = level.rooms!.flatMap((r) => r.hatches), onGround = (p: Vec2) => ({ ...p, y: groundAt(level, p) })
 
   it('are the hatches there are, each once, and the way down to the hall is one he can use', () => {

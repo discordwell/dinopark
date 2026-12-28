@@ -25,7 +25,7 @@ it('are those in the window but the one he is in, the nearest first, three at th
 })
 
 it('come to life one a frame, the nearest first, and are drawn by turns then, each with all the time that has gone by since it came', () => {
-  const turns = createTurns(), three = ['stables', 'high', 'woods'] as const, had = new Map<string, number>()
+  const turns = createTurns(), three = ['stables1@1,1', 'high1@5,0', 'woods1@2,1'] as const, had = new Map<string, number>()
   for (let i = 0; i < 40; i++) {
     const now = turns(three, 0.02, 0.05)
     // Three built in one picture were seen as a halt (2026-12-28).
@@ -35,8 +35,8 @@ it('come to life one a frame, the nearest first, and are drawn by turns then, ea
   }
   for (const [i, id] of three.entries()) expect(had.get(id)!, id).toBeGreaterThan((40 - i) * 0.05 - 0.051)
   // Alone it is drawn every frame; and one that was away comes back with nothing of what it was away for.
-  expect(turns(['stables'], 0.02, 0.05)[0]!.at).not.toBeNull()
-  expect(turns(['stables', 'safari'], 0.02, 0.05).find((t) => t.id === 'safari')!.at).toEqual({ seconds: 0.02, life: 0.05 })
+  expect(turns([three[0]], 0.02, 0.05)[0]!.at).not.toBeNull()
+  expect(turns([three[0], 'safari1@1,5'], 0.02, 0.05).find((t) => t.id === 'safari1@1,5')!.at).toEqual({ seconds: 0.02, life: 0.05 })
 })
 
 it('has those of the ten who are about in it, each where the rule has him, and none of another zone', () => {

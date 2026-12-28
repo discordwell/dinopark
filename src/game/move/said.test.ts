@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { HEARTS, areaSpec } from '../../core/data/areas.ts'
+import { landIsle } from '../../core/areas/acts.ts'
+import { nextLandM } from '../../core/areas/landActs.ts'
+import { landingZoo } from '../../core/areas/zoo.ts'
 import { MOVE_LINES, type MoveLineId } from '../../core/data/theMove.ts'
 import { MOVE_HEAD, MOVE_NOTE, MOVE_WORDS } from './moveWords.ts'
 import { saidInOrder } from './said.ts'
@@ -29,7 +31,8 @@ describe('what is said of the move (R148 step 4, R150)', () => {
   })
 
   it('names the price of the next piece of the island as it is there', () => {
-    expect(MOVE_WORDS.nextPieceM).toBe(Math.min(...HEARTS.flatMap((id) => areaSpec(id).priceM || [])))
+    // From version 270 to 2026-12-28 it named the price of the old stables, $30M, for land that begins at 16.5.
+    for (const seed of [1, 2, 3, 4, 5, 6]) expect(nextLandM(landIsle(seed, landingZoo(seed))), `island ${seed}`).toBe(MOVE_WORDS.nextPieceM)
   })
 
   // Round twenty-two: the resorts card opened first and the lease waited in the chat until it was put away.

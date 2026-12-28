@@ -14,12 +14,13 @@ import { TICK_HZ } from '../data/scale.ts'
 import { distance } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { AT, ZONES } from '../testing/zonesThere.ts'
 import { onJeep, signals } from './jeep.ts'
 import { roadNight } from './road.ts'
 import { offLine, pointAlong, yawAlong } from './roadLine.ts'
 
 const from = oneNight('compact')
-const roads = [2, 34, 50].map((seed) => roadNight({ seed, from: 'stables', to: ['high', 'hatchery'], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [], crossed: true } satisfies RoadSpec, from))
+const roads = [2, 34, 50].map((seed) => roadNight({ seed, zones: ZONES, from: AT.stables, to: [AT.high, AT.hatchery], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [], crossed: true } satisfies RoadSpec, from))
 const forkOf = (act: BreachAct): number => offLine(act.level.road!.lines[0]!, act.level.road!.fork!).along
 
 /** He at the wheel, nobody about, so far along an arm at that pace. */
@@ -33,7 +34,8 @@ function driving(act: BreachAct, arm: number, along: number, pace: number) {
       if (!r.ok || r.state.act !== 'breach') throw new Error('the night is over')
       now = r.state
       // It rolls: never a jump to another place, and never round at a stroke.
-      expect(distance(jeep().at, was.at), 'metres in a tick').toBeLessThan(0.65)
+      // At its fastest it rolls 0.31 a tick, and 0.34 while it goes to a side as well; until 2026-12-28 it was thrown a third of a metre over at every joint of its line, 0.67 in one tick.
+      expect(distance(jeep().at, was.at), 'metres in a tick').toBeLessThan(0.45)
       expect(Math.abs(wrapAngle(jeep().yaw - was.yaw)), 'radians in a tick').toBeLessThan(0.12)
       if (each?.() === true) return
     }

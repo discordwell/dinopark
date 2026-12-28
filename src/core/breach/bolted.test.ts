@@ -4,8 +4,6 @@
  */
 import { describe, expect, it } from 'vitest'
 import { playIsle } from '../areas/play.ts'
-import { newArea } from '../areas/site.ts'
-import { areaOf } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import type { HeartId } from '../data/areas.ts'
 import { ROOM } from '../data/room.ts'
@@ -14,17 +12,17 @@ import { groundAt } from '../ground/world.ts'
 import { isReached, openNear, PERSON, reached } from '../ground/ways.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
+import { withKind } from '../testing/isleWith.ts'
 import { boltsBehind } from './roomDoors.ts'
 import { tunnelLegs, walkBelow } from './roomPlace.ts'
 
-const OTHERS: readonly HeartId[] = ['stables', 'hatchery', 'safari', 'aviary', 'high']
-
 describe('the door he came by, once its sensor is out', () => {
-  it.each([[8, 'landing', 0], [8, 'safari', 1], [8, 'stables', 2], [8, 'high', 3], [10, 'hatchery', 3], [10, 'stables', 1]] as const)('is no dead end: island %i, %s, his area %i', (seed, area, nth) => {
+  it.each([[8, 'landing', 0], [8, 'safari', 1], [8, 'stables', 2], [8, 'high', 3], [10, 'hatchery', 3], [10, 'stables', 1]] as const)('is no dead end: island %i, %s, his area %i', (seed, kind, nth) => {
     const played = playIsle(seed, landingZoo(seed), 'sensible', 22, { breeds: 'none' }).isle
-    const isle = areaOf(played, area) === undefined ? { ...played, areas: [...played.areas, newArea(seed, area, 0)] } : played
-    const j = startJourney(isle), seen = area === 'landing' ? [area] : (['landing', ...OTHERS.filter((a) => a !== area).slice(0, nth - 1), area] as const)
-    const { level } = layLeg(isle, { ...j, areas: [...seen, ...OTHERS.filter((a) => !seen.some((s) => s === a))].slice(0, 4), seen, done: seen.slice(0, -1), leg: { kind: 'area', area } })
+    const { isle, id: area } = kind === 'landing' ? { isle: played, id: kind } : withKind(played, kind)
+    // The others of his night before it and after.
+    const j = startJourney(isle), others = j.areas.filter((a) => a !== 'landing' && a !== area), seen: readonly HeartId[] = area === 'landing' ? [area] : ['landing', ...others.slice(0, nth - 1), area]
+    const { level } = layLeg(isle, { ...j, areas: [...seen, ...others.filter((a) => !seen.includes(a))].slice(0, 4), seen, done: seen.slice(0, -1), leg: { kind: 'area', area } })
     const room = level.rooms![0]!, high = (p: Vec2) => ({ ...p, y: groundAt(level, p) }), gate = level.way!.town
     const onward = reached(level, PERSON, [gate.at, sub(gate.gate.at, scale(forward(gate.gate.yaw), -3))].map((p) => openNear(level, 'person', high(p), 4)).find((p) => p !== null)!)
     // Up its ladder, out by its keepers' gate or over its broken fence, and to the way on.

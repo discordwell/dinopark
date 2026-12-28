@@ -17,11 +17,12 @@ import { advanceBreach } from '../../acts/breach.ts'
 import { roadNight } from '../../journey/road.ts'
 import { pointAlong } from '../../journey/roadLine.ts'
 import { oneNight } from '../../testing/oneNight.ts'
+import { AT, ZONES } from '../../testing/zonesThere.ts'
 import { fleesFrom } from './ends.ts'
 import { temperOf, type AfterBite } from './temper.ts'
 
 const from = oneNight('compact')
-const roads = [1, 2, 3, 4, 5, 6].map((n) => roadNight({ seed: n * 16 + 2, from: 'stables', to: ['high', 'hatchery'], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [] } satisfies RoadSpec, from))
+const roads = [1, 2, 3, 4, 5, 6].map((n) => roadNight({ seed: n * 16 + 2, zones: ZONES, from: AT.stables, to: [AT.high, AT.hatchery], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [] } satisfies RoadSpec, from))
 
 /** One pair three metres from him on open ground by the road, in the moment after its bite; nobody else about. */
 function bitten(act: BreachAct, pack: PackId): BreachAct {

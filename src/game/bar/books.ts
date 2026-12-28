@@ -1,0 +1,72 @@
+/**
+ * The three books of the park, as the inside of one window (R442): the money, the guests, the goals, each a page of the other two. Months stand as bars, the last of them
+ * the one that runs; a press on one has what it was made of. It draws what the zoo and the island hand over (running/hud.ts HudView) and decides nothing.
+ */
+import { LINES_IN, LINES_OUT, type BookLine, type Books } from '../../core/running/books.ts'
+import { monthNamed } from '../../core/running/clock.ts'
+import { esc, money } from '../builder/panels.ts'
+import type { Letter } from './inbox.ts'
+import { count } from './reads.ts'
+
+/** One month of the money. `n`: which it is, from 1 of the calendar that runs since the zoo's first. */
+export interface MoneyMonth { readonly n: number; readonly inM: number; readonly outM: number; readonly by?: Books | undefined }
+export interface GuestMonth { readonly n: number; readonly guests: number }
+/** So many who say one thing. */
+export interface Said { readonly what: string; readonly n: number }
+
+export const PAGES = [['money', 'Money'], ['guests', 'Guests'], ['goals', 'Goals']] as const
+export type BookPage = (typeof PAGES)[number][0]
+/** How many months are looked back on, the one that runs among them. */
+export const BACK = 12
+
+const LINE_NAME: Readonly<Record<BookLine, string>> = {
+  rooms: 'Rooms', gate: 'Gate', visits: 'Visits', rides: 'Rides', stalls: 'Stalls', sold: 'Animals sold',
+  wages: 'Food and wages', lease: 'Lease', bank: 'The bank', upkeep: 'Rides, houses', guards: 'Guards, fences', escapes: 'Escapes',
+}
+/** What is a tenth of a million or more, the largest first. */
+const linesOf = (by: Books | undefined, all: readonly BookLine[]): readonly { readonly name: string; readonly m: number }[] =>
+  all.flatMap((l) => ((by?.[l] ?? 0) >= 0.05 ? [{ name: LINE_NAME[l], m: by![l]! }] : [])).sort((a, b) => b.m - a.m)
+/** Whether the lines make up the sum. A month that had begun before there were books has only what came since: no lines are better than a few tenths under $19 million. */
+const allThere = (by: Books | undefined, sum: number, all: readonly BookLine[]): boolean => Math.abs(all.reduce((n, l) => n + (by?.[l] ?? 0), 0) - sum) <= Math.max(0.1, sum * 0.02)
+
+const signed = (m: number): string => `${m < 0 ? '−' : '+'}${money(Math.abs(m))}`
+const letterOf = (n: number): string => monthNamed(n).slice(0, 1)
+const share = (n: number, most: number): string => `${(Math.max(0, Math.min(1, n / most)) * 100).toFixed(1)}%`
+
+export const pagesHtml = (now: BookPage): string => `<nav class="b-leaves">${PAGES.map(([id, name]) => `<button class="b-key${id === now ? ' on' : ''}" data-b="leaf:${id}" aria-pressed="${id === now}">${name}</button>`).join('')}</nav>`
+
+/** The month that is looked at: the one that was pressed while it is there, else the one that runs. */
+export const monthAt = <T extends { readonly n: number }>(months: readonly T[], picked: number | null): T | undefined => months.find((m) => m.n === picked) ?? months.at(-1)
+
+/** `foot`: rows of the game's own under it, the loan among them. */
+export function moneyHtml(cashM: number, all: readonly MoneyMonth[], picked: number | null, rows: string, foot: string): string {
+  const months = all.slice(-BACK), at = monthAt(months, picked), most = Math.max(1, ...months.flatMap((m) => [m.inM, m.outM])), runs = at === months.at(-1)
+  const side = (name: string, sum: number, cls: 'got' | 'gone', lines: readonly BookLine[]): string =>
+    `<div><h3 class="${cls}">${name}<b>${money(sum)}</b></h3>${(allThere(at?.by, sum, lines) ? linesOf(at?.by, lines) : []).map((l) => `<p><span>${l.name}</span>${l.m.toFixed(1)}</p>`).join('')}</div>`
+  return `<div class="figure${cashM < 0 ? ' low' : ''}">${money(cashM)}</div>` + (!at ? '' :
+    `<p class="b-month">${runs ? 'This month' : esc(monthNamed(at.n))} <b class="${at.inM < at.outM ? 'low' : 'up'}">${signed(at.inM - at.outM)}</b></p>` +
+    `<div class="b-chart two">${months.map((m) => `<button class="b-key${m === at ? ' on' : ''}" data-b="month:${m.n}" aria-label="${esc(`${monthNamed(m.n)}: ${money(m.inM)} in, ${money(m.outM)} out`)}"><i class="got" style="height:${share(m.inM, most)}"></i><i class="gone" style="height:${share(m.outM, most)}"></i><span>${letterOf(m.n)}</span></button>`).join('')}</div>` +
+    `<div class="b-sides">${side('In', at.inM, 'got', LINES_IN)}${side('Out', at.outM, 'gone', LINES_OUT)}</div>`) + rows + foot
+}
+
+/** `ask`: how many are wanted, a line across the bars. */
+export function guestsHtml(all: readonly GuestMonth[], picked: number | null, ask: number | null, away: readonly Said[], says: readonly Said[], head: string, rows: string): string {
+  const months = all.slice(-BACK), at = monthAt(months, picked), most = Math.max(20, ask ?? 0, ...months.map((m) => m.guests)) * 1.04, runs = at === months.at(-1)
+  const told = (name: string, of: readonly Said[]): string => {
+    const top = [...of].filter((s) => s.n > 0).sort((a, b) => b.n - a.n).slice(0, 4)
+    return top.length ? `<div class="b-told"><h3>${name}</h3>${top.map((s) => `<p><span>${esc(s.what)}</span><b>${count(s.n)}</b></p>`).join('')}</div>` : ''
+  }
+  return head + (!at ? '' :
+    `<div class="b-chart">${months.map((m) => `<button class="b-key${m === at ? ' on' : ''}" data-b="month:${m.n}" aria-label="${esc(`${monthNamed(m.n)}: ${count(m.guests)} guests`)}"><i class="of" style="height:${share(m.guests, most)}"></i><span>${letterOf(m.n)}</span></button>`).join('')}${ask === null ? '' : `<em style="bottom:calc(18px + (100% - 18px) * ${(ask / most).toFixed(4)})"><span>${count(ask)}</span></em>`}</div>` +
+    (runs ? '' : `<p class="b-month">${esc(monthNamed(at.n))} <b>${count(at.guests)}</b></p>`)) + rows + told('What keeps them away', away) + told('What they say', says)
+}
+
+/** Whose letters say what somebody would have him do. */
+const WANTS = /^(ask|further|wish|party)\b/
+export const goalsOf = (letters: readonly Letter[]): readonly Letter[] => letters.filter((l) => WANTS.test(l.key)).sort((a, b) => Number(b.key.startsWith('ask')) - Number(a.key.startsWith('ask')))
+/** `left`: months of the closing year yet, or null. */
+export function goalsHtml(letters: readonly Letter[], share_: number | null, left: number | null): string {
+  const goals = goalsOf(letters)
+  return `${left === null ? '' : `<p><b>${left} months left</b></p>`}${goals.map((l) =>
+    `<button class="b-goalrow b-key" data-b="goal:${esc(l.key)}"><span class="pic">${l.picture ?? ''}</span><span class="who">${esc(l.from)}</span>${l.pays ? `<span class="pays">${esc(l.pays)}</span>` : ''}<span class="says">${esc(l.says)}</span>${l.key.startsWith('ask') && share_ !== null ? `<span class="run"><i style="width:${share(share_, 1)}"></i></span>` : ''}</button>`).join('')}${goals.length || left !== null ? '' : '<p>No goals.</p>'}`
+}

@@ -18,12 +18,13 @@ import { metresOf, pointAlong } from '../journey/roadLine.ts'
 import { roadNight } from '../journey/road.ts'
 import { encodeNight, openNight } from '../keep/nightKeep.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { AT, ZONES } from '../testing/zonesThere.ts'
 import { nightNow } from './begunAgain.ts'
 import { nightLost } from './hits.ts'
 import { gunRounds } from './ownHands.ts'
 
 const from = oneNight('compact')
-const specOf = (seed: number): RoadSpec => ({ seed, from: 'stables', to: seed % 3 === 0 ? ['town'] : ['high', 'hatchery'], late: seed % 3, bad: [1, 1], hunters: ['velociraptor', 'dilophosaurus'], wild: 'triceratops', strays: [] })
+const specOf = (seed: number): RoadSpec => ({ seed, zones: ZONES, from: AT.stables, to: seed % 3 === 0 ? ['town'] : [AT.high, AT.hatchery], late: seed % 3, bad: [1, 1], hunters: ['velociraptor', 'dilophosaurus'], wild: 'triceratops', strays: [] })
 /** Him on a road, come in at its gate. */
 function road(seed: number): BreachAct {
   const laid = roadNight(specOf(seed), from), at = pointAlong(laid.level.road!.lines[0]!, 14).at

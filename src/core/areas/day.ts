@@ -3,6 +3,7 @@
  * go out, a letter is met as a plane fills the beds or decided at the end of its month, a wish is paid as what it asked for
  * stands. Each is a function from an island to the next; run.ts calls them at their moments (ISLE_MONTH).
  */
+import type { Books } from '../running/books.ts'
 import { HEARTS, HOLD, ISLE_MONTH, LATE, LETTERS, LETTER_ONCE, LOAN, RANGE, type HeartId } from '../data/areas.ts'
 import { WISH_GIVES } from '../data/breeding.ts'
 import { HUNTER } from '../data/island.ts'
@@ -95,6 +96,11 @@ export const guns = (isle: Isle): Passed & { readonly paidM: number } => overRan
 export const heldFor = (isle: Isle): number => (isle.town ? 0 : HOLD.leaseM) + isle.loanM * LOAN.dayShare
 /** What a month costs, $M: the keepers of every area, the lease and the bank. */
 export const billsM = (isle: Isle): number => heldFor(isle) + readIsle(isle).areas.reduce((n, a) => n + a.costsM, 0)
+/** The same by the lines of the books. */
+export const billsBy = (isle: Isle): Readonly<Books> => {
+  const areas = readIsle(isle).areas, of = (m: (a: (typeof areas)[number]) => number): number => areas.reduce((n, a) => n + m(a), 0)
+  return { lease: isle.town ? 0 : HOLD.leaseM, bank: isle.loanM * LOAN.dayShare, guards: of((a) => a.guardsM), wages: of((a) => a.wagesM), upkeep: of((a) => a.costsM - a.guardsM - a.wagesM) }
+}
 /** What the lease's share of `inM` of one month comes to, besides what it takes at any rate, $M. */
 export const leaseShareOf = (isle: Isle, inM: number): number => (isle.town ? 0 : HOLD.leaseShare * Math.max(0, Math.min(inM, HOLD.richM) - HOLD.clearM) + HOLD.richShare * Math.max(0, inM - HOLD.richM))
 /** The money in of the last 1,080 ticks, about: this month's `inM`, and of the last month's what is not a month ago yet. */

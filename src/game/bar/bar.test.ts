@@ -50,6 +50,6 @@ describe('the news in its field', () => {
 // Look A's `goal` is three stripes, a gradient: as the fill of the months' bars it is no colour at all, and they stood black in the Guests window (live from candidate 271 on; found 2026-12-28).
 it.each([['A', LOOK_A], ['B', LOOK_B]] as const)('look %s: what colours a drawing or a letter is a plain colour', (_, { values, css }) => {
   const asked = [...`${BAR_CSS}${WINDOW_CSS}${css}`.matchAll(/(?<![-\w])(?:fill|stroke|color):var\(--b-([\w-]+)/g)].map((m) => m[1]!), of = values as unknown as Readonly<Record<string, string>>
-  expect(asked).toContain('bars')
+  expect(asked).toContain('ink')
   expect([...new Set(asked)].filter((name) => !/^(#[0-9a-f]{3,8}|rgba?\([^)]*\))$/i.test(of[name] ?? ''))).toEqual([])
 })

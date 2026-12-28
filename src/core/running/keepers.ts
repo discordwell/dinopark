@@ -86,7 +86,7 @@ export const billsM = (park: FbPark): number => { const b = billsOf(park); retur
 
 export function keepersTick(run: Run): void {
   const { park } = run
-  if (!run.offers) spend(run, billsM(park) / MONTH_TICKS)
+  if (!run.offers) { const { keepersM, fencesM, ridesM } = billsOf(park); spend(run, billsM(park) / MONTH_TICKS, { wages: keepersM / MONTH_TICKS, guards: fencesM / MONTH_TICKS, upkeep: ridesM / MONTH_TICKS }) }
   if (park.round >= STAR_ROUND.kept && RUN_KEEPERS.rounds.some((share) => isAt(run.tick, share))) {
     const fed = feeds(park)
     for (const y of yardsOf(park)) {

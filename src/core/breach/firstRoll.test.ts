@@ -16,10 +16,11 @@ import { groundAt } from '../ground/world.ts'
 import { onJeep } from '../journey/jeep.ts'
 import { roadNight } from '../journey/road.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { AT, ZONES } from '../testing/zonesThere.ts'
 import { spoken } from '../view/speech.ts'
 import { knowsStill } from './ownHands.ts'
 
-const road = roadNight({ seed: 2, from: 'stables', to: ['high', 'hatchery'], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [], crossed: true } satisfies RoadSpec, oneNight('compact'))
+const road = roadNight({ seed: 2, zones: ZONES, from: AT.stables, to: [AT.high, AT.hatchery], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [], crossed: true } satisfies RoadSpec, oneNight('compact'))
 /** He sits down in a jeep with a dressing on its seat, and stays there for so long: what he says. */
 function sitsDown(hands: Partial<NonNullable<BreachState['hands']>> = {}): { readonly said: readonly string[]; readonly act: BreachAct } {
   const { level, breach: b } = road, { took: _t, ...n } = b.jeeps![0]!, seat = onJeep(n, JEEP.seat), { roll: _r, took: _k, ...own } = b.hands!

@@ -6,8 +6,7 @@ import type { Tick } from '../../contract/ids.ts'
 import type { ZoneHatch } from '../../contract/room.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { playIsle } from '../areas/play.ts'
-import { newArea } from '../areas/site.ts'
-import { areaOf, type Isle } from '../areas/state.ts'
+import type { Isle } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { dinedLastNight, saidWhy, withDeeds } from '../areas/deeds.ts'
 import { BIG_ONE_NIGHT } from '../data/animals.ts'
@@ -15,7 +14,7 @@ import { DINNER } from '../data/dinner.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { groundAt } from '../ground/world.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
-import { startJourney } from '../journey/areas.ts'
+import { legTo, withKind, withPen } from '../testing/isleWith.ts'
 import { nightDeeds } from '../journey/deeds.ts'
 import { leftAs } from '../journey/gates.ts'
 import { layLeg } from '../journey/legs.ts'
@@ -28,21 +27,20 @@ import { tunnelMetres } from './tunnelHappens.ts'
 import { usableOf } from './usable.ts'
 
 const yawTo = (a: Vec2, b: Vec2): number => Math.atan2(-(b.x - a.x), -(b.z - a.z)), wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
-/** A scripted island's high land with a tyrannosaur of its own that is out. */
+/** A zoo of a scripted island with a tyrannosaur of its own that is out: the scripted player keeps his, where he has one, in the landing or on the cliffs, so she is given a pen there. */
 let night: BreachAct, isle: Isle, h: ZoneHatch
 beforeAll(() => {
-  for (const seed of [4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+  for (const seed of [4, 5, 6, 7, 8, 9]) {
     const played = playIsle(seed, landingZoo(seed), 'sensible', 16, { desk: 'good' }).isle
-    const whole = areaOf(played, 'high') === undefined ? { ...played, areas: [...played.areas, newArea(seed, 'high', 0)] } : played, j = startJourney(whole)
-    for (const area of j.areas.slice(1)) {
-      const act = layLeg(whole, { ...j, seen: [j.areas[0]!, area], done: [j.areas[0]!], leg: { kind: 'area', area } }), its = dinnerHatch(act.level)
+    for (const kind of ['townroad', 'woods', 'high'] as const) {
+      const zoo = withKind(played, kind), hers = withPen(zoo.isle, zoo.id, 'tyrannosaurus'), act = legTo(hers, zoo.id), its = dinnerHatch(act.level)
       if (its === null || dinesAt(act.level) === null) continue
-      isle = whole; h = its.h
+      isle = hers; h = its.h
       night = { ...act, breach: { ...act.breach, tick: (120 * TICK_HZ) as Tick, armed: true, opening: null, phase: 'crossing', actors: act.breach.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })) } }
       return
     }
   }
-  throw new Error('no scripted island has a tyrannosaur out over a hall of its own')
+  throw new Error('on none of these islands is a tyrannosaur out over a hall of its own')
 }, 300_000)
 
 /** He stands in her tunnel, so far along the trolley from its middle and so far off it to the open side, looking at it. */
