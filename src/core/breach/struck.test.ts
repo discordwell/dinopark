@@ -5,7 +5,7 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
 import type { LandHarm } from '../../contract/land.ts'
 import { advanceBreach } from '../acts/breach.ts'
-import { HARM } from '../data/land.ts'
+import { ESCAPE, HARM } from '../data/land.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { atan2 } from '../geom/exactMath.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -47,6 +47,8 @@ describe('what an animal has done to his park', () => {
       if (h.deck !== undefined) expect(land.crossings.some((c) => c.id === h.deck!.id), h.id).toBe(false)
     }
     for (const [i, h] of ways.entries()) for (const o of ways.slice(i + 1)) expect(distance(mid(h), mid(o)), `${h.id} and ${o.id}`).toBeGreaterThan(HARM.apart - 1)
+    // Nor does anything the escape has left lie before the gate he leaves by.
+    expect(land.things.filter((t) => t.id.startsWith('escape:') && t.asset !== 'prop.ices' && distance(t.at, level.way!.town.at) < ESCAPE.offGate).map((t) => t.id)).toEqual([])
     expect(reach.held).toEqual([])
     expect(unreached(level, reach)).toEqual([])
     expect(goalsOf(level).length).toBeGreaterThan(2)

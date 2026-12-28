@@ -110,6 +110,8 @@ export const LAND = {
 /** What the escape has left on the ground of an area (land/place/escape.ts, R452): how many of each, how far apart, and how what is knocked over lies. Few and large. */
 export const ESCAPE = {
   carts: 2, stores: 2, dropped: 3, apart: 50,
+  /** Nothing so near the gate he leaves by: the jeep lay four metres before one, and he got out by its side alone (island 11 on squares, 2026-12-28). */
+  offGate: 14,
   /** On its side, its foot so far over the ground. */
   jeep: { roll: 1.5, up: 1.2 },
   /** Of his stands, within so many metres of a pen that broke, so many at most. */
