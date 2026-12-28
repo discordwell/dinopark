@@ -11,7 +11,7 @@ import type { Camp, RoadThing, UnaskedWhat } from '../../contract/journey.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { CaseKind } from '../control/state.ts'
 import { squareAt } from '../data/squares.ts'
-import { AREAS, DEARER, HEARTS, LETTERS, SQUARE_M, WILDS, areaSpec, heartOf, kindOf, areaOrder, type AgainKey, type AreaId, type AreaSpec, type GreatKey, type HeartId, type HeartSpec, type LetterId, type PartyKind, type SeenHow, type SpotId, type WishId, type Kind } from '../data/areas.ts'
+import { AREAS, DEARER, HEART, HEARTS, LETTERS, SQUARE_M, WILDS, areaSpec, isZone, kindOf, areaOrder, type AgainKey, type AreaId, type AreaSpec, type GreatKey, type HeartId, type HeartSpec, type LetterId, type PartyKind, type SeenHow, type SpotId, type WishId, type Kind } from '../data/areas.ts'
 import { waysOf, type IsleWays } from '../squares/ways.ts'
 import { wholeZone, type ZoneOn } from '../squares/zones.ts'
 import type { Asked, Whom } from '../data/breeding.ts'
@@ -490,7 +490,7 @@ export function areaPriceM(isle: Isle, id: AreaId): number | null {
 }
 /** The cheapest piece of the island that is for sale and not ours, and its price now. */
 export function nextArea(isle: Isle): { readonly id: AreaId; readonly priceM: number } | undefined {
-  return AREAS.flatMap((s) => { const priceM = areaPriceM(isle, s.id); return priceM === null ? [] : [{ id: s.id, priceM }] }).sort((a, b) => a.priceM - b.priceM)[0]
+  return AREAS.flatMap((s) => { const id: string = s.id, priceM = isZone(id) ? areaPriceM(isle, id) : null; return priceM === null || !isZone(id) ? [] : [{ id, priceM }] }).sort((a, b) => a.priceM - b.priceM)[0]
 }
 
 /** His areas in the island's order: the plan's, then the rest by kind and number. */
@@ -500,7 +500,7 @@ export const firstOf = (isle: Pick<Isle, 'areas'>, kind: Kind): Area | undefined
 /** What its ground is: how it looks, and what a range on it feeds. */
 export const landOf = (a: Pick<Area, 'id' | 'land'>): AreaSpec['land'] => a.land ?? areaSpec(a.id).land
 /** An area as it lies on the island, and all of them, the landing first; and the roads between them (squares/ways.ts). */
-export const zoneOn = (a: Pick<Area, 'id' | 'squares' | 'heart' | 'land'>): ZoneOn => (a.squares === undefined ? wholeZone(a.id) : { id: a.id, squares: a.squares, halt: heartOf(a).halt, ...(a.land === undefined ? {} : { land: a.land }) })
+export const zoneOn = (a: Pick<Area, 'id' | 'squares' | 'heart' | 'land'>): ZoneOn => (a.squares === undefined ? wholeZone(a.id) : { id: a.id, squares: a.squares, halt: (a.heart ?? HEART[kindOf(a.id)]).halt, ...(a.land === undefined ? {} : { land: a.land }) })
 /** An island begun before land was sold by the square: its areas lie where none can be bought now, and the page does not go on with it. */
 export const beforeSquares = (isle: Pick<Isle, 'areas'>): boolean => isle.areas.some((a) => a.id !== 'landing' && a.squares === undefined)
 const ons = new WeakMap<readonly Area[], readonly ZoneOn[]>()

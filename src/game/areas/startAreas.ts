@@ -18,14 +18,14 @@ import { landIsle } from '../../core/areas/acts.ts'
 import { cutArea } from '../../core/areas/night.ts'
 import { playIsle } from '../../core/areas/play.ts'
 import { openIsle, type IsleOpened } from '../../core/keep/isleKeep.ts'
-import { newArea } from '../../core/areas/site.ts'
-import { areaOf, beforeSquares, type Isle } from '../../core/areas/state.ts'
+import { beforeSquares, firstOf, type Isle } from '../../core/areas/state.ts'
 import { atTheDoor } from '../../core/testing/cut.ts'
 import { manyOfAKind } from '../../core/testing/manyOfAKind.ts'
 import { wellBred } from '../../core/testing/wellBred.ts'
 import { wokenAfter } from '../../core/testing/wokenAfter.ts'
 import { ROSTER } from '../../core/data/risk.ts'
-import { OURS, type HeartId } from '../../core/data/areas.ts'
+import type { HeartId } from '../../core/data/areas.ts'
+import { isKind } from '../../core/squares/zones.ts'
 import type { Breeds } from '../../core/areas/breeders.ts'
 import type { IslePlayer } from '../../core/areas/players.ts'
 import { townKeeps } from '../../core/view/broughtWords.ts'
@@ -64,10 +64,10 @@ export interface AreasPage {
 
 export async function startAreas(stage: Stage, params: URLSearchParams, page: AreasPage): Promise<void> {
   const seed = Number(params.get('seed') ?? 1)
-  // `&days=N` opens on the island a scripted player has built in N days, and `&cut=stables` on the night of an area as it
+  // `&days=N` opens on the island a scripted player has built in N days, and `&cut=stables` (the first of his) or `&cut=stables1@1,1` on the night of an area as it
   // stands: looks at what comes later, saved nowhere. `&big=1` has the big one come that evening, and nothing before it.
   // `&coasters=good`: the zoo left had a scripted player's coaster, whose drawing came along.
-  const days = Number(params.get('days') ?? 0), cut = params.get('cut') as HeartId | null
+  const days = Number(params.get('days') ?? 0), asked = params.get('cut')
   // `&cash=123`: with so many millions in hand at the landing, whatever that zoo brought.
   const left = landingZoo(seed, undefined, params.get('coasters') === 'good' ? 'good' : undefined), cash = params.get('cash')
   const zoo = cash === null ? left : { ...left, cashM: Number(cash), councilM: 0 }
@@ -76,12 +76,11 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
   if (built && params.get('big') === '1') built = { ...built, big: { on: built.day + 1, came: null }, lastOver: built.day * DAY_TICKS }
   // `&bred=1`: its animals bred with care, to look at (core/testing/wellBred.ts).
   if (built && params.get('bred') === '1') built = wellBred(built)
-  if (cut !== null) {
+  if (asked !== null) {
     registerAssets(heartAssets)
     // With no seed and no days it is the player's own, of the game in this browser, or else the one last played here: the night on what you built.
     const kept = params.get('seed') === null ? opened(islandKept()) ?? isleKept() : null
-    let now = built ?? kept?.run.isle ?? landIsle(seed, zoo)
-    if (OURS.includes(cut) && !areaOf(now, cut)) now = { ...now, areas: [...now.areas, newArea(seed, cut, 0)] }
+    const now = built ?? kept?.run.isle ?? landIsle(seed, zoo), cut = isKind(asked) ? firstOf(now, asked)?.id ?? 'landing' : (asked as HeartId)
     // `&journey=1`: the night across the island from its first area on (R339), whichever `cut` names.
     const isle = now, far = journeyOn(params) ? cutJourney(isle) : null
     if (far) {

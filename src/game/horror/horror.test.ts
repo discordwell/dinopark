@@ -434,3 +434,22 @@ it('finds the roof you stand under among what the night draws, so no rain falls 
     expect(Math.hypot(roof!.at.x - x, roof!.at.z - z)).toBeLessThan(assetSpec(roof!.asset).size[2] / 2)
   }
 })
+
+it('has a gallimimus asleep lift its head and no more of itself', () => {
+  const at = (headUp: number): readonly [head: number, hips: number] => {
+    const { root, horror } = look(), a = getAsset('animal.gallimimus', assetSpec('animal.gallimimus').size, 0, 'breach'), e: EntityView = { ...animal('animal.gallimimus', 8, 'sleep', 0), headUp }
+    root.add(a.root)
+    horror.begin(view(), 1)
+    put(a, e)
+    horror.animal(e, a)
+    root.updateMatrixWorld(true)
+    const mesh = bodyIn(root), high = (bone: number, y: number, z: number): number => new T.Vector3(0, y, z).applyMatrix4(mesh.skeleton.bones[bone]!.matrixWorld).applyMatrix4(mesh.matrixWorld).y
+    const out = [high(BONE.head, 2.9, 1.2), high(BONE.pelvis, 1.68, 0)] as const
+    horror.dispose()
+    a.dispose()
+    return out
+  }
+  const [down, up] = [at(0), at(1)]
+  expect(up[0]).toBeGreaterThan(down[0] + 0.3)
+  expect(up[1]).toBeCloseTo(down[1], 3)
+})

@@ -270,3 +270,20 @@ describe('what a round goes into, for the eye and the ear (RoundEnds)', () => {
     expect(roundIn(l, { metres: 30, by: null }, { x: 0, y: 0, z: 0 })).toBeNull()
   })
 })
+
+// 676, and island 4 of the scripted nights (2026-12-28): he crept on the lowest step of the lodge's stair, its verandah's edge a centimetre too low for his head from up there, and stood in the corner of it for an hour.
+it('creeps in under a floor from the lowest step of the stair to it', () => {
+  const lodge: House = { key: 'lodge', plan: 'lodge', at: { x: 20, z: 20 }, turn: 0 }, l = { ...level(builtColliders([lodge]), null), houses: { area: [box(20, 20, 92, 92)], doors: [], houses: [lodge], rounds: [], feeds: [], gates: {} } } as BreachLevel, w = worldOf(l)
+  const floors = l.geometry.colliders.flatMap(({ id, band, shape }) => (/:slab:/.test(id) && band !== undefined && band.from > 1 && band.from < 1.4 && shape.kind === 'box' ? [{ y: band.from, box: shape }] : []))
+  let low = 0
+  for (const s of w.surfaces) for (let x = s.box.min.x + 0.05; x < s.box.max.x; x += 0.07) for (let z = s.box.min.z + 0.05; z < s.box.max.z; z += 0.07) {
+    const y = floorAt(w, { x, z }, 0.3)
+    // So near a floor's edge that he touches it, and that edge lower than his head from there, on ground that lies lower.
+    const by = floors.map((f) => ({ ...f, on: { x: Math.max(f.box.min.x, Math.min(f.box.max.x, x)), z: Math.max(f.box.min.z, Math.min(f.box.max.z, z)) } })).find((f) => { const d = distance(f.on, { x, z }); return d > 0.25 && d < 0.34 && floorAt(w, f.on, 0.3) === 0 })
+    if (by === undefined || y < 0.08 || y > 0.3 || y + 1.15 <= by.y) continue
+    const far = { x: x + (by.on.x - x) * 4, z: z + (by.on.z - z) * 4 }, went = distance(walk(l, you(at(x, z, y), true), far, 1.5, true).at, { x, z })
+    low++
+    expect(went, `from ${x.toFixed(2)},${z.toFixed(2)}, ${y.toFixed(2)} up`).toBeGreaterThan(0.6)
+  }
+  expect(low).toBeGreaterThan(5)
+})

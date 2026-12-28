@@ -60,6 +60,22 @@ it('are level where his riders’ trail goes along one, and no footbridge goes t
   expect(land.ways.some((w) => w.id === 'ride:0')).toBe(true)
 }, 60_000)
 
+// The landing of island 18, 2026-12-28: four squares of his guests' walk were a lane's too. By night the walk was a footbridge of 71 m along the sunk lane, and lay over the end where it comes up: whoever fell in stayed in.
+it('are level where his guests’ walk goes along one, and sunk with a bridge over them where it only crosses', () => {
+  const isle = areaAct({ ...landIsle(3, { cashM: 900, crates: [] }), cashM: 900 }, { do: 'buy', area: 'stables' })
+  if (!isle.ok) throw new Error(JSON.stringify(isle.refusal))
+  const { level, park } = layVisit(isle.isle, 'stables', 'calm'), barns = park.stands!.filter((s) => s.what === 'barn'), [x0, x1, y0, y1] = [Math.min(...barns.map((b) => b.x)) - 1, Math.max(...barns.map((b) => b.x + b.w)), Math.min(...barns.map((b) => b.y)) - 1, Math.max(...barns.map((b) => b.y + b.d)) - 1]
+  // A lane up one side of them and along behind; the walk crosses it on the one side, and goes along it on the other.
+  const square = (x: number, y: number): SiteCell => (y * SITE.width + x) as SiteCell, low = Math.max(...park.stands!.map((s) => s.y + s.d)), cross = low + 1, up = Array.from({ length: low + 4 - y0 }, (_, i) => square(x0, low + 3 - i)), behind = Array.from({ length: x1 - x0 }, (_, i) => square(x0 + 1 + i, y0)), lane = [...up, ...behind]
+  const along = behind.slice(1), walk = [square(x0 - 1, cross), square(x0, cross), square(x0 + 1, cross), ...along, square(x1, y0 - 1)], grid = level.grid.map((k, c) => (lane.includes(c as SiteCell) || walk.includes(c as SiteCell) ? ('path' as const) : k))
+  const land = landOf({ ...level, grid }, { ...park, laid: { ...park.laid!, lane, doors: [], ride: [], walk: [...park.laid!.walk.filter((c) => !lane.includes(c)), ...walk] } }, [], true)!, ground = groundOf(land)
+  const high = (c: number): number => surfaceAt(ground, ((c % SITE.width) + 0.5) * M, (Math.floor(c / SITE.width) + 0.5) * M)
+  expect(along.length).toBeGreaterThan(2)
+  for (const c of along) expect(high(c), `${c % SITE.width},${Math.floor(c / SITE.width)}`).toBeGreaterThan(-0.3)
+  expect(high(square(x0, cross))).toBeLessThan(-1.5)
+  expect(land.crossings.some((c) => c.id.startsWith('walk:') && fromSegment([c.a.x, c.a.z], [c.b.x, c.b.z], { x: (x0 + 0.5) * M, z: (cross + 0.5) * M }) < 2)).toBe(true)
+}, 60_000)
+
 it('has footbridges that go on another way where the way they carry does, and straight ones left whole', () => {
   const at = (n: number, x: (i: number) => number, z: (i: number) => number) => Array.from({ length: n + 1 }, (_, i) => ({ x: x(i), z: z(i) }))
   // East for twenty metres, and south for twenty.

@@ -29,7 +29,7 @@ import { CELL_WORLD_METRES as M, SITE } from '../data/scale.ts'
 import { PACKS } from '../data/species.ts'
 import type { Collider } from '../geom/shapes.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
-import { cellAt, cellCentreWorld, cellOfWorld, cellX, cellY, tickOf } from '../ids.ts'
+import { NO_PEN, cellAt, cellCentreWorld, cellOfWorld, cellX, cellY, tickOf } from '../ids.ts'
 import { landColliders } from '../land/lay.ts'
 import { groundOf, surfaceAt } from '../land/ground.ts'
 import { TOWN_END } from '../data/townEnd.ts'
@@ -225,7 +225,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   const bare: BreachLevel = {
     version: 1, rulesVersion: RULES_VERSION, seed: spec.seed, cellWorldMetres: M,
     grid, door, bunker: park.bunker, strongpoint: park.strongpoint, strongpointStep: park.strongpoint, doorRelays: [], lab: park.lab,
-    headline: { pen: -1 as PenId, species: lead, alpha: false, strength: 3 },
+    headline: { pen: NO_PEN, species: lead, alpha: false, strength: 3 },
     animals: [large.animal, ...(big === null ? [] : [big])], ...(big === null ? {} : { bigOne: { pen: big.pen, species: big.species } }), territories: [large.territory], tunnels: [], relays: [], tour: { waypoints: [], cells: [] }, packs, memberRolls: [0.5],
     stations: huts.map((c) => ({ cell: c, waiting: [], dark: false, rounds, turn: hutTurns[c as number]! })),
     // Whom the cut took or left at home, as on the first leg: the card at the end tells the truth of them (far-4: "The card says Okafor is alive. I had seen him gone in the first seconds").

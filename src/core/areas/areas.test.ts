@@ -40,11 +40,11 @@ const code = (isle: Isle, act: AreaAct): string => { const out = areaAct(isle, a
 describe('an area as it is bought', () => {
   it('stands whole on every seed: its heart on dry open ground, its yard fed, its gates open', () => {
     for (const seed of seeds) for (const heart of OURS) {
-      const area = newArea(seed, heart, 0), h = heartOf({ id: heart })
+      const area = newArea(seed, heart, 0), h = heartOf(area)
       expect(area.site.pens.length).toBe(h.pens.length)
       const paths = stepsFrom(area.site, [doorOf(area.site.buildings[0]!)], isPath)
       for (const run of h.paths) for (const [x, y] of run) expect(paths[cellOf(x, y)], `${heart} ${seed} path ${x},${y}`).toBeGreaterThanOrEqual(0)
-      const gates = rideGates({ id: heart })
+      const gates = rideGates(area)
       if (gates) expect(rideOn(area, [gates.out], gates.home)).not.toBeNull()
       for (const [x, y] of h.jeepGate ?? []) for (const dy of [0, 1]) expect(area.site.terrain[cellOf(x, y + dy)]).toBe('open')
     }
@@ -90,7 +90,7 @@ describe('an area as it is bought', () => {
 describe('the riding loop', () => {
   const isle = whole()
   const area = areaOf(isle, 'stables')!
-  const g = rideGates({ id: 'stables' })!
+  const g = rideGates(newArea(1, 'stables', 0))!
   const by = (...stops: number[]): number[] => stops.concat(g.home).reduce((line, to) => [...line, ...rideOn(area, line, to)!], [g.out])
   const line = by(cellOf(3, 15), cellOf(12, 15))
 

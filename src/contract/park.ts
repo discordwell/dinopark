@@ -241,12 +241,16 @@ export interface ParkState {
   readonly strays?: readonly ParkStray[]
   /** R425: every animal of the island's that has a name and runs loose on one of this ground's ranges. Absent: none does. */
   readonly roamers?: readonly ParkRoamer[]
+  /** His herds on this ground's ranges. Absent: there is none. */
+  readonly herds?: readonly ParkHerd[]
   /**
    * R150 (core round eleven): the exhibit animal the player gave most attention by day (named, painted, moved,
    * looked at, a tower built on it; core's `leaderOf`), for the night to make its big one; null when the player did
    * nothing with any, absent on a park that keeps no count (the old core's).
    */
   readonly leader?: PenId | null
+  /** The kind that leads a night on ground of his with no pen on it, a range of herds or a resort: what hunts there, out and in no pen. Absent: he has a pen here, and the most dangerous of those leads. */
+  readonly led?: SpeciesId
   /**
    * Round twenty, gameplay (07 rule 17, build step 4): an island's pens at night as its rules read them (cut.ts
    * cutReading): `held` (the animal inside), `den` (breached from outside: its animal dead, a pair of the pack near it
@@ -322,6 +326,13 @@ export interface ParkGround {
   readonly species?: PackSpecies
   /** Its animals are out at night (an electric fence is open, as a pen's). */
   readonly out: boolean
+}
+
+/** What grazes on one of this ground's ranges, those with a name (`ParkRoamer`) not counted. */
+export interface ParkHerd {
+  readonly ground: number
+  readonly species: SpeciesId
+  readonly head: number
 }
 
 /** A park with every building, as operations, the IPO and the generator need it. */

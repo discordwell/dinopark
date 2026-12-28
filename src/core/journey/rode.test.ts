@@ -5,24 +5,28 @@
 import { expect, it } from 'vitest'
 import { rodeHome, withDeeds } from '../areas/deeds.ts'
 import { saddlesOf } from '../areas/ride.ts'
-import { areaOf } from '../areas/state.ts'
-import { isleWith } from '../testing/isleWith.ts'
+import { playIsle } from '../areas/play.ts'
+import { areaOf, type Isle } from '../areas/state.ts'
+import { landingZoo } from '../areas/zoo.ts'
+import { kindOf } from '../data/areas.ts'
 import { startJourney } from './areas.ts'
 import { nightDeeds } from './deeds.ts'
 import { leftAs } from './gates.ts'
 import { layLeg, legAfter } from './legs.ts'
 
 it('one of his that the grooms can saddle is gone from its pen in the stables, stands on the road out of them with the saddle on, and is home in the morning', () => {
-  const isle = isleWith((i) => { const j = startJourney(i); return j.rode !== undefined && j.areas.includes('stables') })
-  const j = startJourney(isle), rode = j.rode!, stables = areaOf(isle, 'stables')!
+  // An island of squares: from 2026-12-27 to 28 nobody rode away on one, for the stables were asked for by their kind (`areaOf(isle, 'stables')`).
+  const isle = [5, 6, 7, 8, 9, 10, 11, 12].map((n) => () => playIsle(n, landingZoo(n), 'squares', 18).isle).reduce<Isle | null>((found, play) => { if (found) return found; const i = play(), { rode, areas } = startJourney(i); return rode !== undefined && areas.includes(rode.area) ? i : null }, null)!
+  const j = startJourney(isle), rode = j.rode!, id = rode.area, stables = areaOf(isle, id)!
+  expect(kindOf(id)).toBe('stables')
   expect(saddlesOf(stables).pens).toContain(rode.pen)
   expect(stables.site.pens.find((p) => p.id === rode.pen)!.name).toBe(rode.name)
-  const seen = [...j.areas.filter((a) => a !== 'stables').slice(0, 1), 'stables' as const], there = { ...j, seen, done: seen.slice(0, 1), leg: { kind: 'area' as const, area: 'stables' as const, had: j.hunters! } }
+  const seen = [...j.areas.filter((a) => a !== id).slice(0, 1), id], there = { ...j, seen, done: seen.slice(0, 1), leg: { kind: 'area' as const, area: id, had: j.hunters! } }
   const act = layLeg(isle, there), its = act.level.animals.find((a) => (a.pen as number) === rode.pen)!
   expect(its.away).toBe(true)
   expect(act.breach.actors.some((a) => (a.pen as number | null) === rode.pen)).toBe(false)
   // Somebody rode it out by its gate: the morning has no fence of it to mend.
-  const left = leftAs(act, 'stables')
+  const left = leftAs(act, id)
   expect(left.broken).not.toContain(rode.pen)
   const road = legAfter(isle, { ...there, done: seen, past: [left] }, 'road'), on = road.leg.kind === 'road' ? road.leg.road.field!.his : []
   expect(on.filter((h) => h.saddled)).toEqual([{ ...rode }])
@@ -32,5 +36,5 @@ it('one of his that the grooms can saddle is gone from its pen in the stables, s
   expect(next.leg.kind === 'road' && next.leg.road.field!.his.some((h) => h.saddled)).toBe(false)
   const card = { fates: [], there: [] }, day = isle.day
   expect(rodeHome(withDeeds(isle, nightDeeds(isle, road, card, day)))).toBeNull()
-  expect(rodeHome(withDeeds(isle, nightDeeds(isle, { ...road, rode: { ...rode, met: true } }, card, day)))).toEqual({ area: 'stables', pen: rode.pen, name: rode.name })
+  expect(rodeHome(withDeeds(isle, nightDeeds(isle, { ...road, rode: { ...rode, met: true } }, card, day)))).toEqual({ area: id, pen: rode.pen, name: rode.name })
 }, 300_000)

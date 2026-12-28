@@ -88,6 +88,8 @@ export function nightSiteOf(input: NightSiteInput): BandSite {
     const ga = groundAt.get(a), gb = groundAt.get(b)
     if (ga === undefined && gb === undefined) return undefined
     if (ga === gb) return 'pen'
+    // Two that lie side by side have both their fences between them: one walked in by the open one and never out again (a night on two ranges could not be cut, 2026-12-28).
+    if (ga !== undefined && gb !== undefined) return groundOpen.has(ga) && groundOpen.has(gb) ? 'fence' : null
     const g = (ga ?? gb)!
     const inner = ga !== undefined ? a : b, outer = ga !== undefined ? b : a
     if (groundGates.get(g)!.some((x) => x.inside === inner && x.outside === outer)) return 'gate'

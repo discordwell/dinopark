@@ -123,6 +123,13 @@ export default define('animal.gallimimus', (press) => {
         tail.rotation.set(0.38, -0.98 + (press.night ? 0.31 : 0.019) * wave, 0)
         return
       }
+      if (clip === 'sleep') {
+        // The neck laid back along the spine, the beak to the tail.
+        neck.rotation.set(-1.7 + 0.014 * wave, 0.16, 0)
+        head.rotation.set(1.7, Math.PI, 0)
+        tail.rotation.set(-0.12 + 0.012 * wave, 0.5, 0)
+        return
+      }
       const dash = run ? 1 : 0
       const pitch = 0.182 - 0.42 * alert + 0.57 * dash + 0.81 * hit + 1.423 * eat + 0.78 * dazed + 0.4 * fall
       trunk.rotation.x += 0.091 * dash + 0.08 * hit + 0.33 * eat - 0.13 * alert

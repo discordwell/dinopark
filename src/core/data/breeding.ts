@@ -6,7 +6,7 @@
  * Every number is a [guess] unless marked [tuned] (tools/areas/breeding.ts prints the runs).
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import type { HeartId } from './areas.ts'
+import type { Kind } from './areas.ts'
 import type { Copy, Trait } from './genes.ts'
 
 /**
@@ -46,8 +46,8 @@ export interface OrderForm {
   readonly id: string
   readonly whom: Whom
   readonly wants: readonly Asked[]
-  /** Only once this area is ours: somebody there asks. */
-  readonly needs?: HeartId
+  /** Only once a zone of this kind is ours: somebody there asks. */
+  readonly needs?: Kind
   /** What it brings besides money: a sample no animal here can give. */
   readonly gives?: Asked
 }

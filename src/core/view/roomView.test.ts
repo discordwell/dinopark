@@ -198,7 +198,7 @@ describe('the terminal among several rooms', () => {
       return breachView({ ...many, breach }, []).entities.find((e) => e.asset === 'keeper.terminal')!
     }
     expect(zones.length).toBeGreaterThan(1)
-    const left = (e: { readonly variant?: number }): number => gateHeld(e.variant!).held.reduce((n, k) => n + k, 0)
+    const left = (e: { readonly variant?: number }): number => gateHeld(e.variant!).held.length
     expect([left(under(0, [])), left(under(1, [])), left(under(1, [0]))]).toEqual([zones.length, zones.length, zones.length - 1])
     // The one he is in stays till he has seen its slat fall.
     expect(left(under(0, [0]))).toBe(zones.length)

@@ -20,7 +20,7 @@ const EYES: Readonly<Record<string, Pick<View, 'eye' | 'at' | 'fov'>>> = {
 }
 const wall = ((): Object3D => { const m = new Cut(press); m.panel(K.concrete, 0, 2.5, -0.702, 9, 5); m.quad(K.shade, [-4.5, 0, 6], [4.5, 0, 6], [4.5, 0, -0.7], [-4.5, 0, -0.7]); return m.finish(false) })()
 for (const kind of kinds.split(',') as HubKind[]) for (const plan of plans.split(',').map(Number)) for (const wrong of wrongs.split(',').map(Number)) {
-  const variant = hubVariant(kind, plan, wrong), b = beside.make(variant, 'breach'), t = terminal.make(gateVariant({ held: [1, 1, 2, 1], own: HUB_KINDS.indexOf(kind), wet: false }), 'breach')
+  const variant = hubVariant(kind, plan, wrong), b = beside.make(variant, 'breach'), t = terminal.make(gateVariant({ held: ['The landing', 'Stables', 'Raptor Hill', 'Zoo 2'], own: HUB_KINDS.indexOf(kind) % 4, wet: false }), 'breach')
   b.setPose('idle', 0.7)
   t.setPose(clip, Number(seconds))
   const g = new Group(), lamps = [...(beside.lights?.('idle', 0.7, variant) ?? []), ...(terminal.lights?.(clip, Number(seconds), 0) ?? [])].map(([x, y, z, power]) => [x, y, z, power * 0.42] as const)

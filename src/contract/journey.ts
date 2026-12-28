@@ -172,7 +172,7 @@ export interface Laying {
   readonly late: number
   /** His chair is in it, with the guard post and the airfield: he does not come to it by road. */
   readonly chair?: true
-  /** The area it is, where that is not the first of its kind. */
+  /** The zone it is: a leg of the journey always says so (journey/legs.ts layingOf), a hall laid by itself does not. */
   readonly area?: HeartId
   /** R354: whose hall it has: its kind's own (src/core/data/halls.ts). */
   readonly hall: Kind

@@ -16,8 +16,7 @@ import { inside, middleOf, type Site } from './site.ts'
 
 /** The things of the land with what the escape added and threw down. `out`: where he leaves it, the way people ran. */
 export function escaped(site: Site, land: LandLevel, cuts: Cuts, solids: ColliderSet, out: Vec2, seed: number): readonly LandThing[] {
-  const broken = site.pens.filter((p) => !p.whole).map((p) => middleOf(p.box)), from = broken.length > 0 ? broken : site.pens.map((p) => middleOf(p.box))
-  if (from.length === 0) return land.things
+  const broken = site.pens.filter((p) => !p.whole).map((p) => middleOf(p.box)), from = broken.length > 0 ? broken : site.pens.length > 0 ? site.pens.map((p) => middleOf(p.box)) : site.zones.map((z) => z.mast)
   const near = (p: Vec2): number => Math.min(...from.map((q) => distance(p, q))), roll = (p: Vec2, k: number): number => hash(Math.round(p.x) + k * 131 + (seed & 1023), Math.round(p.z))
   const laid: LandThing[] = []
   const room = (p: Vec2, r: number): boolean =>

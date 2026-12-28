@@ -23,7 +23,7 @@ export function plankOf(b: Breed): Plank {
 }
 
 /** The house with the nurse's door in an area: its middle and its half side, metres of the site, and how it is turned; null where there is none. */
-export function nurseHouse(area: Pick<Area, 'id' | 'nursery'>): { readonly x: number; readonly z: number; readonly half: number; readonly turn: Turn; readonly scale: number } | null {
+export function nurseHouse(area: Pick<Area, 'id' | 'site' | 'heart' | 'nursery'>): { readonly x: number; readonly z: number; readonly half: number; readonly turn: Turn; readonly scale: number } | null {
   const n = area.nursery
   if (n) return { x: (xOf(n.corner) + NURSERY.side / 2) * M, z: (yOf(n.corner) + NURSERY.side / 2) * M, half: (NURSERY.side / 2) * M, turn: n.turn, scale: 0.97 }
   const p = heartOf(area).pieces.find((q) => q.what === 'incubator')

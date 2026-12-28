@@ -35,6 +35,7 @@ import { levelColliders, levelNav } from '../../../level/geometry.ts'
 import { feedingNow, feedingSpot, heldHome, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
 import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
 import { clearLine, fieldTo, localNextPoint, nextPoint, openNear } from '../way.ts'
+import { herdStep } from './herd.ts'
 import { stridesOn } from './bigShown.ts'
 import { bigByNet, bigGoes, STOPS } from './bigWay.ts'
 import { bigOneSetsOut, errandPace, huntsTheNight, PASSING } from './bigOneNight.ts'
@@ -1369,6 +1370,7 @@ function stepActor(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
     bites: (x) => { if (t.growls && t.resting) return x; const hit = land(t, x, true); return hit.held ?? { ...x, mode: 'rest', timer: KEEPER_EARS.stunnedKeepsAwaySeconds } },
   })
   if (glass !== null) return glass
+  if (a.herd !== undefined) return herdStep(t.level, a, t.input)
   const free = a.atPane === undefined ? a : without(a)
   return free.pack === null ? stepLarge(t, free) : stepFodder(t, free, alerted)
 }
