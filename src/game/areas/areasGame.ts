@@ -2468,7 +2468,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (view.half > WHOLE_FROM) looked('area')
     if (glide || view.half > WHOLE_FROM || staying !== null || beside !== null || seat.on()) return
     // Not where the page moved it for what he has open or in his hand: the middle lay over the next zone then, whose turn it was, and the card of a coaster shut before he could sell it (2026-12-28).
-    if (movedFor === slid && (inspect !== null || (lines.has(active) && (lines.now().showing() || lines.now().holding())))) return
+    // Nor from a ride he has begun to lay, wherever he looks meanwhile: it stands in this zone, and went back to its shelf as he moved the map toward the fence.
+    const ride = lines.has(active) ? lines.now() : null
+    if ((movedFor === slid && (inspect !== null || ride?.showing() || ride?.holding())) || (ride?.holding() && ride.drawnOn().size > 0)) return
     const h = hoverArea({ x: view.x, z: view.z })
     if (h && (h !== active || looking)) setActive(h)
     else if (looking === 'town' && Math.hypot(view.x - TOWN.x, view.z - TOWN.z) > 420) looking = null
