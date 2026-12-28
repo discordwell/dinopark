@@ -217,7 +217,7 @@ function landAt(land: LandLevel, p: Vec2): string {
   let best = { d: 1.2, what: 'land' }
   const ask = (d: number, what: string): void => { if (d < best.d) best = { d, what } }
   for (const s of land.stands) if (Math.abs(s.at.x - p.x) + Math.abs(s.at.z - p.z) < 6) ask(signedDistance(s.half === undefined ? { kind: 'circle', center: s.at, radius: s.radius } : { kind: 'wall', a: { x: s.at.x - Math.cos(s.yaw) * s.half, z: s.at.z + Math.sin(s.yaw) * s.half }, b: { x: s.at.x + Math.cos(s.yaw) * s.half, z: s.at.z - Math.sin(s.yaw) * s.half }, thickness: 2 * s.radius }, p).distance, `land:${s.kind}`)
-  for (const c of land.crossings) ask(signedDistance({ kind: 'wall', a: c.a, b: c.b, thickness: 2 * c.half }, p).distance, `land:${c.kind}`)
+  for (const c of land.crossings) ask(signedDistance({ kind: 'wall', a: c.a, b: c.b, thickness: 2 * c.half }, p).distance, 'land:deck')
   for (const r of land.runs) ask(signedDistance({ kind: 'wall', a: r.a, b: r.b, thickness: 2 * r.half }, p).distance, `land:${r.kind}`)
   for (const w of land.ways) if (w.kind === 'steps') for (let k = 0; k + 1 < w.at.length; k++) ask(signedDistance({ kind: 'wall', a: { x: w.at[k]![0], z: w.at[k]![1] }, b: { x: w.at[k + 1]![0], z: w.at[k + 1]![1] }, thickness: 2 * w.half + 0.8 }, p).distance, 'land:steps')
   if (best.what === 'land') for (const w of land.ways) if (goesUp(w)) for (let k = 0; k + 1 < w.at.length; k++) if (signedDistance({ kind: 'wall', a: { x: w.at[k]![0], z: w.at[k]![1] }, b: { x: w.at[k + 1]![0], z: w.at[k + 1]![1] }, thickness: 2 * w.half + 0.8 }, p).distance < 0.3) return 'land:rails up'
@@ -343,12 +343,12 @@ export function disagreements(act: BreachAct, only?: { readonly x: number; reado
         for (const [ox, oz] of [[A, 0], [-A, 0], [0, A], [0, -A]] as const) {
           const q = { x: p.x + ox, z: p.z + oz }
           const f = floorAt(w, q, y)
-          if (f > y + HEIGHTS.clamber.metres + 0.02 && blockers(q, y, crouch).length === 0) spots.push({ kind: 'pop', what: `up ${(f - y).toFixed(0)} m, ${land === undefined || w.land === null ? '' : (crossingAt(w.land, q, y)?.crossing.kind ?? 'floor')}`, at: { ...p, y } })
+          if (f > y + HEIGHTS.clamber.metres + 0.02 && blockers(q, y, crouch).length === 0) spots.push({ kind: 'pop', what: `up ${(f - y).toFixed(0)} m, ${land === undefined || w.land === null ? '' : (crossingAt(w.land, q, y) === null ? 'floor' : 'deck')}`, at: { ...p, y } })
           if (f < y - WALLS.drop && blockers(q, y, stand).length === 0 && w.land !== null && land !== undefined) {
             const off = crossingAt(w.land, p, y)
             const pen = land.pits.find((o) => o.pen !== undefined && Math.max(o.box.min.x - q.x, q.x - o.box.max.x, o.box.min.z - q.z, q.z - o.box.max.z) < 0.8)?.pen
             // Off a bridge with no rail there, or over an edge that has no painted stones and no bollards.
-            if (off?.over === true) spots.push({ kind: 'fall', what: `off a ${off.crossing.kind}`, at: { ...p, y } })
+            if (off !== null) spots.push({ kind: 'fall', what: 'off a deck', at: { ...p, y } })
             else if (!openBrink(land, q, pen) && pic.near(q.x, q.z, y + 0.3, y + 1.2, 0.5).d >= 0.5) spots.push({ kind: 'fall', what: pen === undefined ? 'over a bare edge' : 'over a pen’s bare edge', at: { ...p, y } })
           }
         }

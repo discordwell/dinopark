@@ -174,7 +174,7 @@ export function player(way: Way, rides = false): (act: BreachAct, still?: number
   }
 }
 
-export function playNight(seed: number, days: number, way: Way, most: number, say: (text: string) => void = () => {}, keep?: string, roads?: string, from?: string, watch?: (act: BreachAct, events: readonly GameEvent[], tick: number) => void, lamp?: string, trolley = false) {
+export function playNight(seed: number, days: number, way: Way, most: number, say: (text: string) => void = () => {}, keep?: string, roads?: string, from?: string, watch?: (act: BreachAct, events: readonly GameEvent[], tick: number) => void, lamp?: string, trolley = false, /** What he does in place of what the way has him do. */ rather: (act: BreachAct, said: FirstPersonInput) => FirstPersonInput = (_, said) => said) {
   const isle = isleOf(seed, days), cut = cutJourney(isle)
   if (cut === null) return { way, seed, days, ended: 'no night' }
   let act: BreachAct = from !== undefined ? nextLeg(isle, deserialize(readFileSync(from)) as BreachAct) : { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
@@ -210,7 +210,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
   const row = (ended_: string | null) => ({ own, menHeard: men, by, hunts: ended, way, seed, days, ended: ended_, areas: cut.act.journey!.areas.length, minutes: Math.round(ticks / TICK_HZ / 6) / 10, ...n, down, downAll: Object.values(down).reduce((x, y) => x + y, 0), left: has(act.breach), legs })
   n.men = act.breach.withYou.length
   for (; ticks < most * 60 * TICK_HZ; ticks++) {
-    const before = has(act.breach), said = plays(act, ticks - stood.since), input = IN === 'own' && (way === 'sneak' || way === 'driver' || way === 'clever' || way === 'never') ? mindsTheWay(act, said) : said, t0 = performance.now(), next = advanceBreach(act, input), took = performance.now() - t0
+    const before = has(act.breach), said = rather(act, plays(act, ticks - stood.since)), input = IN === 'own' && (way === 'sneak' || way === 'driver' || way === 'clever' || way === 'never') ? mindsTheWay(act, said) : said, t0 = performance.now(), next = advanceBreach(act, input), took = performance.now() - t0
     if (took > 25) n.slow++
     if (took > 60) n.stalls++
     n.longest = Math.max(n.longest, Math.round(took))

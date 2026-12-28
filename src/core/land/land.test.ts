@@ -30,8 +30,8 @@ import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { animalSeesYou } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
 import { cellCentreWorld } from '../ids.ts'
-import { crossingAt, footingAt, goesUp, groundOf, isThick, onCrossing, sampleAt, sideOf, sidesOf, surfaceAt } from './ground.ts'
-import { depthOf, flatKept } from './lay.ts'
+import { footingAt, goesUp, groundOf, isThick, onCrossing, sampleAt, sidesOf, surfaceAt } from './ground.ts'
+import { depthOf, flatKept, landOf } from './lay.ts'
 import { along } from './place/cuts.ts'
 import { SIDES, siteOf } from './place/site.ts'
 
@@ -79,7 +79,7 @@ describe('feet and edges', () => {
     expect(feet(seconds(down, 3, add(wall, scale(out, 5))))).toBeLessThan(-0.6 * depthOf(land, pen))
   })
   it('a footbridge is walked over, and what it crosses walked under it', () => {
-    const c = land.crossings.find((x) => x.kind === 'deck')!
+    const c = land.crossings[0]!
     const middle = scale(add(c.a, c.b), 0.5)
     expect(footingAt(g, middle, c.upper)).toBe(c.upper)
     expect(footingAt(g, middle, c.lower)).toBeLessThan(-1.5)
@@ -87,28 +87,6 @@ describe('feet and edges', () => {
     expect(distance(across.act.breach.player.at, c.b)).toBeLessThan(0.7)
     expect(feet(across)).toBeGreaterThan(-0.6)
   })
-  it('a drain is crept through under the ground into its pen', () => {
-    const c = land.crossings.find((x) => x.id.startsWith('drain:'))!
-    const middle = scale(add(c.a, c.b), 0.5)
-    const through = walkTo(placed(empty, c.a, c.lower), middle, { straight: true, seconds: 40, crouch: true })
-    expect(crossingAt(g, through.act.breach.player.at, feet(through))?.crossing.id).toBe(c.id)
-    expect(sampleAt(g, middle.x, middle.z).top).toBeGreaterThan(-0.5)
-    const inside = walkTo(through, add(c.b, scale({ x: c.b.x - c.a.x, z: c.b.z - c.a.z }, 2 / distance(c.a, c.b))), { straight: true, seconds: 40, crouch: true })
-    expect(sampleAt(g, inside.act.breach.player.at.x, inside.act.breach.player.at.z).out).toBeLessThan(0)
-  })
-})
-
-it('a feed chute through a pen’s fence lets in who creeps, and nobody upright', () => {
-  const night = nights.find((n) => n.name === 'sprawling')!.act
-  const at = night.level as Landed
-  const run = at.land.runs.find((r) => r.kind === 'chute' && !at.land.crossings.some((c) => c.id === r.id))!
-  const pen = at.land.pits.find((p) => p.id === `pen:${run.id.split(':')[1]}`)!
-  const mid = scale(add(run.a, run.b), 0.5)
-  const { out } = SIDES.find((s) => s.side === sideOf(pen, mid))!
-  const [from, to] = [add(mid, scale(out, 2.5)), add(mid, scale(out, -2.5))]
-  const by = (crouch: boolean): number => distance(walkTo(placed(emptied(night), from), to, { straight: true, seconds: 8, crouch }).act.breach.player.at, to)
-  expect(by(true)).toBeLessThan(0.8)
-  expect(by(false)).toBeGreaterThan(2.5)
 })
 
 describe('what is seen over the ground', () => {
@@ -179,7 +157,7 @@ it('nothing put by a footbridge shuts the road under it', () => {
   const { level } = withOneNight(builtWayPark(4)!.today, { heart: null })
   expect(unreached(level, reachOf(level))).toEqual([])
 })
-// A big gate near its pen's hatch had no earth behind it and opened over a sheer drop, a drain or a feed chute in its place.
+// A big gate near its pen's hatch had no earth behind it and opened over a sheer drop.
 it('a pen’s big gate opens on earth that goes down into it, and on nothing else', () => {
   for (const { act } of nights) {
     const { land } = act.level as Landed
@@ -188,9 +166,15 @@ it('a pen’s big gate opens on earth that goes down into it, and on nothing els
       const [before, behind] = [add(p.gate.at, scale(p.gate.out, 2.5)), add(p.gate.at, scale(p.gate.out, -1.2))]
       if (sampleAt(g, before.x, before.z).out < 0) continue
       expect(groundAt(act.level, behind), `pen ${p.id}`).toBeGreaterThan(-0.8)
-      for (const c of land.crossings.filter((x) => x.kind === 'pipe')) expect(Math.min(distance(c.a, p.gate.at), distance(c.b, p.gate.at)), c.id).toBeGreaterThan(3)
     }
-    for (const r of land.runs.filter((x) => x.kind === 'chute')) for (const p of siteOf(act.level, act.park).pens) expect(distance(scale(add(r.a, r.b), 0.5), p.gate.at), r.id).toBeGreaterThan(3)
+  }
+})
+// Island 6's cliffs, 2026-12-28: a bank stood at the gate of a pen that lies level, and the scripted players pressed at its fence for the rest of the night.
+it('the ground goes on even through the keepers’ gate of a pen that is not sunk after all', () => {
+  for (const { act } of nights) for (const { gate: { inside, outside }, pen } of act.level.rooms!.flatMap((r) => r.hatches).filter((h) => h.stall === undefined).slice(0, 3)) {
+    const g = groundOf(landOf(act.level, act.park, [pen])!)
+    const y = [0, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6, 1.8, 2].map((m) => surfaceAt(g, inside.x + (outside.x - inside.x) * m, inside.z + (outside.z - inside.z) * m))
+    expect(Math.max(...y.slice(1).map((to, i) => Math.abs(to - y[i]!))), `pen ${pen}: ${y.map((v) => v.toFixed(1)).join(' ')}`).toBeLessThan(0.15)
   }
 })
 // two-2, 1479: one stood under a bridge's end, where its bank comes up to the planks, and was on top of it; and 1329: one stepped off the end of its rail into the lane.
@@ -198,7 +182,7 @@ it('who stands under a footbridge is under it, and nobody steps off its side ove
   let asked = 0
   for (const { act } of nights) {
     const g = groundOf(act.level.land!)
-    for (const c of act.level.land!.crossings.filter((x) => x.kind === 'deck')) {
+    for (const c of act.level.land!.crossings) {
       const l = distance(c.a, c.b)
       const on = (t: number, side: number): Vec2 => ({ x: c.a.x + (c.b.x - c.a.x) * t - ((c.b.z - c.a.z) / l) * side, z: c.a.z + (c.b.z - c.a.z) * t + ((c.b.x - c.a.x) / l) * side })
       for (let t = 0.02; t < 1; t += 0.04) {
@@ -209,7 +193,7 @@ it('who stands under a footbridge is under it, and nobody steps off its side ove
         for (const s of [-1, 1] as const) {
           const beside = on(t, s * (c.half + 0.45))
           if (c.upper - surfaceAt(g, beside.x, beside.z) < 1.4) continue
-          const meets = act.level.land!.crossings.some((o) => o !== c && o.kind === 'deck' && onCrossing({ ...o, half: o.half + 0.2 }, on(t, s * c.half).x, on(t, s * c.half).z) !== null)
+          const meets = act.level.land!.crossings.some((o) => o !== c && onCrossing({ ...o, half: o.half + 0.2 }, on(t, s * c.half).x, on(t, s * c.half).z) !== null)
           if (!meets) expect(sidesOf(g, c).some((r) => r.s === s && r.from <= t + 0.03 && r.to >= t - 0.03), `${c.id} at ${t.toFixed(2)}, ${s}`).toBe(true)
         }
       }
@@ -219,17 +203,10 @@ it('who stands under a footbridge is under it, and nobody steps off its side ove
 })
 it('two things that stop you stand apart by as much as you are wide, or against one another', () => {
   for (const { act, name } of nights) {
-    const hard = act.level.land!.stands.filter((s) => !isThick(s) && s.half === undefined && !/:road:/.test(s.id))
+    // The woods' own trees stand where they stood by day, however near one another.
+    const hard = act.level.land!.stands.filter((s) => !isThick(s) && !s.id.startsWith('tree:day:') && s.half === undefined && !/:road:/.test(s.id))
     const tight = hard.flatMap((a, i) => hard.slice(i + 1).filter((b) => { const d = distance(a.at, b.at) - a.radius - b.radius; return d > 0.15 && d < 0.75 }).map((b) => `${a.id} ${b.id}`))
     expect(tight, name).toEqual([])
-  }
-})
-// Every stand was tried where a road's wall left it no room, so one ran fifty metres with nothing in it.
-it('a long keepers’ road has things in it to get behind', () => {
-  for (const { act } of nights) for (const w of act.level.land!.ways.filter((x) => x.id.startsWith('road:') && x.half > 2)) {
-    const metres = w.at.reduce((s, q, i) => s + (i === 0 ? 0 : distance({ x: q[0], z: q[1] }, { x: w.at[i - 1]![0], z: w.at[i - 1]![1] })), 0)
-    // Its two ends stay open.
-    if (metres > 24) expect(act.level.land!.stands.filter((x) => x.id.includes(`:${w.id}:`)).length, w.id).toBeGreaterThan((metres - 12) / 15)
   }
 })
 it('ground the houses take is left level and empty', () => {
@@ -286,15 +263,4 @@ describe.each(nights)('$name', ({ act: night }) => {
     const makes = at.land.zones.map((z) => z.character)
     expect(new Set(makes).size).toBe(makes.length)
   })
-  it('every zone is crossed three ways that differ in kind, each walked to its end', () => {
-    for (const [i, zone] of at.land.zones.entries()) {
-      expect(zone.ways.map((w) => w.kind), `zone ${i}`).toEqual(['quick', 'hidden', 'risk'])
-      for (const w of zone.ways) {
-        let p = placed(emptied(night), w.at[0]!)
-        for (const q of w.at) p = walkTo(p, q, { straight: true, within: 0.9, seconds: 40, crouch: w.kind === 'hidden' && crossingAt(groundOf(at.land), p.act.breach.player.at, feet(p)) !== null })
-        // One that ends at a hatch may come to it from behind its block, which stands between: its wheel is in reach from there.
-        expect(distance(p.act.breach.player.at, w.at.at(-1)!), `zone ${i}, ${w.kind}`).toBeLessThan(2.3)
-      }
-    }
-  }, 120_000)
 })

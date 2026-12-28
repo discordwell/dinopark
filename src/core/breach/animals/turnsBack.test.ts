@@ -37,14 +37,14 @@ describe.each(PARKS)('%s', (park) => {
     // Its way home keeps off the door he came out of: on sprawling it doubled back past it and bit him in his first minute (2026-12-23).
     expect(bigPasses(act.level, from, act.breach.headline.goal!, door)).toBeGreaterThan(distance(from, door) - 8.5)
     const facings: number[] = []
-    let farthest = 0
     for (let i = 0; i < 40 * TICK_HZ; i++) {
       act = stepNight(act).act
       facings.push(act.breach.headline.facing)
-      farthest = Math.max(farthest, distance(from, act.breach.headline.at))
     }
     expect(flips(facings)).toBeLessThan(3)
-    expect(farthest).toBeGreaterThan(40)
+    // Off from the door he stands at, however far from it he saw the last of it (since R446 that is some 68 metres).
+    expect(distance(door, act.breach.headline.at)).toBeGreaterThan(80)
+    expect(distance(door, act.breach.headline.at)).toBeGreaterThan(distance(door, from) + 20)
   })
 
   it('a body sent across the park from any open place goes on and does not turn back and forth', () => {

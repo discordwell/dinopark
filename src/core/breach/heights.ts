@@ -92,7 +92,7 @@ function tornBay(e: EntityView): Collider[] {
 
 /** The three large buildings' bodies, laid as squares before anybody measured what is drawn (the unseen wall before the lit restaurant, two-3, 1887): what is drawn of each takes their place. */
 const ROUGH = /^(strongpoint|lab|visitorCenter):/
-const ROUGH_DRAWN = /^building:(strongpoint|lab|visitorCenter)/
+const ROUGH_DRAWN = /^building:(strongpoint|lab|visitorCenter|yard)/
 
 /**
  * 2026-12-23 (R319: what is drawn between a knee and a head stops you): the bodies of what stands drawn and had none (a crate, the rounds' box, a gate's piers, a deck's

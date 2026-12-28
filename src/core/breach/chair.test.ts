@@ -15,7 +15,7 @@ import { TICK_HZ } from '../data/scale.ts'
 import { LEG_GATE } from '../data/journey.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { clear } from '../ground/sight.ts'
-import { groundAt } from '../ground/world.ts'
+import { floorAt, groundAt, worldOf } from '../ground/world.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
 import { encodeNight, openNight } from '../keep/nightKeep.ts'
@@ -182,7 +182,12 @@ describe("the high land's cable (R402)", () => {
 
   // On this island the pen by the dip has a stegosaurus (2026-12-28): the ride by E alone with everything alive as it is laid.
   it('takes him there with everything alive too: nothing strikes at him that has not growled three seconds before, and he is hurt once at the most', () => {
-    const went = goes(aboard(night), 220, (a) => (a.breach.rooms!.lift === true ? null : chair(a).does === 'stands' ? at(a, 'brake') : chair(a).does === 'hangs' ? at(a, 'crank') : {}))
+    // Each strikes with what it has: until then a stegosaurus had a triceratops' horned beak.
+    const with_: Readonly<Partial<Record<string, number>>> = { velociraptor: 0, dilophosaurus: 1, triceratops: 2, stegosaurus: 3, tyrannosaurus: 4, diplodocus: 5 }
+    const went = goes(aboard(night), 220, (a) => {
+      if (chair(a).under?.struck === a.breach.tick) expect(breachView(a, []).entities.find((e) => e.asset === 'line.claws')?.variant).toBe(with_[chair(a).under!.kind])
+      return a.breach.rooms!.lift === true ? null : chair(a).does === 'stands' ? at(a, 'brake') : chair(a).does === 'hangs' ? at(a, 'crank') : {}
+    })
     expect(inTheRoom(night.level.rooms![0]!, went.act.breach.player.at)).toBe(true)
     for (const [i, blow] of went.did.entries()) if (blow.what === 'draws') expect(blow.at - went.did.slice(0, i).findLast((d) => d.what === 'warns')!.at, 'seconds from its growl to its rearing').toBeGreaterThan(UNDER.warned - 0.01)
     expect(went.did.filter((d) => d.what === 'knock').length).toBeLessThanOrEqual(went.did.filter((d) => d.what === 'draws').length)
@@ -276,8 +281,8 @@ describe("the high land's cable (R402)", () => {
     const pushes = goes(goes(shut, 0.2, () => ({})).act, 2, () => ({ moveZ: 1 })).act.breach.player
     expect((pushes.at.x - g.at.x) * inward.x + (pushes.at.z - g.at.z) * inward.z, 'he is on the deck still').toBeGreaterThan(0.2)
     // One of a pair on the stair, that comes at him.
-    const below = add(g.at, scale(g.out, 2.4)), who = b.actors.findIndex((x) => x.pack !== null && x.mode !== 'dead'), pack = b.actors[who]!.pack!
-    const after = goes({ ...shut, breach: { ...shut.breach, actors: b.actors.map((x, i) => (i === who ? { ...x, at: below, feet: groundAt(night.level, below) + 3.6 } : x.pack === null ? x : { ...x, mode: 'dead' as const })), prowl: shut.breach.prowl!.map((m) => (m.pack === pack ? { ...m, knows: 'coming' as const, sure: 1, senser: b.actors[who]!.id, sensed: { ...on, y: g.at.y } } : m)) } }, 6, () => ({ moveZ: -1 }))
+    const below = add(g.at, scale(g.out, 2.4)), who = b.actors.findIndex((x) => x.pack !== null && x.kind !== 'compy' && x.mode !== 'dead'), pack = b.actors[who]!.pack!
+    const after = goes({ ...shut, breach: { ...shut.breach, actors: b.actors.map((x, i) => (i === who ? { ...x, at: below, feet: floorAt(worldOf(night.level), below, g.at.y) } : x.pack === null ? x : { ...x, mode: 'dead' as const })), prowl: shut.breach.prowl!.map((m) => (m.pack === pack ? { ...m, knows: 'coming' as const, sure: 1, senser: b.actors[who]!.id, sensed: { ...on, y: g.at.y } } : m)) } }, 6, () => ({ moveZ: -1 }))
     const it_ = after.act.breach.actors[who]!
     expect((it_.at.x - g.at.x) * g.out.x + (it_.at.z - g.at.z) * g.out.z, 'and it is on the stair still').toBeGreaterThan(0.5)
   }, 60_000)

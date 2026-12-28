@@ -159,7 +159,7 @@ function placesOf(level: BreachLevel, park: Pick<ParkState, 'views'>): Place[] {
 /** What the land has to stop at: what its placer named, the middle of each bridge, the head of each ramp and stair out of a cut, the streams, and where one way meets another. */
 function onTheLand(land: NonNullable<BreachLevel['land']>, put: (at: Vec2, why: Why, more?: Pick<Place, 'of' | 'faces'>, y?: number) => void): void {
   for (const s of land.stops) put(s.at, s.why, s.faces === undefined ? {} : { faces: s.faces })
-  for (const c of land.crossings) if (c.kind === 'deck') put({ x: (c.a.x + c.b.x) / 2, z: (c.a.z + c.b.z) / 2 }, 'bridge', {}, c.upper)
+  for (const c of land.crossings) put({ x: (c.a.x + c.b.x) / 2, z: (c.a.z + c.b.z) / 2 }, 'bridge', {}, c.upper)
   const flat = land.ways.filter((w) => w.kind === 'walk' || w.kind === 'track'), boxes = boxesOf(flat)
   for (const w of land.ways) {
     const ends = [w.at[0]!, w.at[w.at.length - 1]!]

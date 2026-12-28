@@ -1,7 +1,7 @@
 // The high land's lift (src/assets/looks/brochure/lift, R402) photographed in Node with no browser, in seconds: node tools/look/lift-pieces.ts [folder] [plain|hand] [names, by commas]
 //   cabin   as he stands in its door, its lamp on; dark: the same with its lamp out; ahead: from the middle of it, over its front; brake: down at the brake; running: brake off; crank: turned round, down at the crank; beside: from another deck, ten metres off
 //   gate    from the deck; steps: from three treads below it
-//   raptor, crested, horn   at the side of his cabin. Add -dark for the same without the lamp, -low from a crouch, -rake along the side.
+//   raptor, crested, horn, spikes, jaws, whip   at the side of his cabin. Add -dark for the same without the lamp, -low from a crouch, -rake along the side.
 //   house   the house over the shaft from the ground, nine metres off; far: from sixty; over: coming in over it, as he does; into: straight down into it from the cabin; well: in the shaft, looking down to the hall's light; day: all of it in plain light
 //   sign    the board from 14 metres; sign-far: from 60. Its triangles against the seam's most.
 import { Group, type Object3D } from 'three'
@@ -55,7 +55,7 @@ look('gate', { eye: [1.56, 1.62, -1.48], at: [w, 0.84, 0], lamps }, landing)
 const down = 3 / 17 // nightStation cuts seventeen treads
 look('steps', { eye: [0.91, 1.62 - rise * down, CABLE.stair.run * down], at: [w, 0.75, 0], fov: 70, lamps }, landing)
 
-for (const [kind, name] of ['raptor', 'crested', 'horn'].entries()) {
+for (const [kind, name] of ['raptor', 'crested', 'horn', 'spikes', 'jaws', 'whip'].entries()) {
   const hold = put(cut(name, 220, (m) => hand.claws(m, kind)), -WORKS.half.x, WORKS.side, 0, PI / 2)
   const side: View = { eye: [-0.21, 1.62, 0.28], at: [-WORKS.half.x, WORKS.side + 0.09, 0], fov: 53 }
   look(name, { ...side, lamps: [lamp] }, [...on, hold])
