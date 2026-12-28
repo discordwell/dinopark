@@ -1,8 +1,12 @@
 /**
  * What the HAND on the page does, with the mouse and the keys, on an island of squares as a player has it. The scripted players lay by the rules alone and never through the page's hand: from 2026-12-27 to 28
  * no riding loop could be laid by hand, and no test and no table said so.
- *   OUT=shots node tools/areas/hands.ts [loop] [jeep] [tools [--fresh]] [--seed=1] [--days=14]      on a machine with a build (DRIVE_NO_BUILD=1)
- *   tools  every tool of every tray in one zone of each kind he has (--kinds=safari,aviary: of those alone; --only=gondola,coaster: those tools), money in hand: pointed at where the rules would have it, clicked, and looked for in the zone
+ * Before a version that touches the trays, the cards or the hand:
+ *   OUT=shots node tools/areas/hands.ts tools stands --fresh --days=0 --seed=2      builds the page first; with DRIVE_NO_BUILD=1 it takes the dist/ that is there. About half an hour; it ends with 1 if anything FAILS
+ *   and the same with --kinds=high,townroad for the two zoos an island seldom has; `loop jeep` with --days=14 for the rides that need one that is played
+ *   tools  every tool of every tray in one zone of each kind he has (--kinds=safari,aviary: of those alone, bought if he has none; --only=gondola,coaster: those tools), money in hand: pointed at where the rules would have it, clicked, and looked for in the zone
+ *   stands what stands there: moved, taken back, sold or taken down by its card's own buttons, and whether what comes back is what the button said; every piece of the garden's shelf set down, moved and taken up
+ *   --fresh is a new island with one zone of each use bought; without it the scripted player's as it stands after --days months, where much is full
  *   loop   his stables, the loop taken from its tray and drawn from his gate and home, and riders on it
  *   jeep   a safari's range fenced over the jeeps' gate, and a jeep of the yard that takes him round and home
  * A line for each: `ok` or `FAILS` with what the page said.
@@ -10,17 +14,23 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { tryAct, type AreaAct } from '../../src/core/areas/acts.ts'
-import { nextLand } from '../../src/core/areas/landPlayers.ts'
+import { nextLand, squareSets } from '../../src/core/areas/landPlayers.ts'
 import { atJeepGate } from '../../src/core/areas/range.ts'
 import type { SpeciesId } from '../../src/contract/park.ts'
 import { rideGates, rideOn } from '../../src/core/areas/ride.ts'
 import { groundOf, lent } from '../../src/core/areas/site.ts'
 import type { Area, Isle } from '../../src/core/areas/state.ts'
-import { NET, NURSERY, RESORT, areaSpec, heartOf, kindOf, type HeartId } from '../../src/core/data/areas.ts'
+import { NET, NURSERY, RESORT, areaSpec, heartOf, kindOf, type HeartId, type Kind } from '../../src/core/data/areas.ts'
+import { SCENERY, type SceneryKind } from '../../src/core/data/scenery.ts'
+import { USE, kindFor, useOf } from '../../src/core/data/squares.ts'
 import { H, KIND, TURNS, W, cellOf, penEnds, sideOf, xOf, yOf, type Turn } from '../../src/core/frontback/park.ts'
+import { SH, SW, middleOf, sxOf, syOf, type Placed } from '../../src/core/frontback/pieces.ts'
 import { createRng } from '../../src/core/rng.ts'
+import { MONTH_TICKS } from '../../src/core/running/clock.ts'
 import { goodCoaster } from '../../src/core/running/coasterBuilders.ts'
 import { goodLine } from '../../src/core/running/lineBuilders.ts'
+import { groundsOf } from '../../src/core/squares/ground.ts'
+import { mostly } from '../../src/core/squares/zones.ts'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
 import type { Tool } from '../../src/game/areas/areasUi.ts'
 import { driveBuild } from '../drive.ts'
@@ -146,11 +156,20 @@ await driveBuild(3000, async (page, url) => {
     await page.keyboard.press('Escape'); await step(1)
   }
 
-  if (wants('tools')) {
+  if (wants('tools') || wants('stands')) {
     const rich = (): Promise<void> => page.evaluate(() => { const r = (window as Hooked).__areas!.run() as unknown as { isle: Isle }; r.isle = { ...r.isle, cashM: 900 } })
     // --fresh: on a new island with one zone of each use bought and nothing on it yet; else on the scripted player's as it stands, where much is full.
     first = await open()
     if (args.includes('--fresh')) for (let n = 0; n < 7; n++) { await rich(); const next = nextLand(await isle(), 'squares'); if (next) await act(next.act) }
+    // Of the kinds asked for, those he has none of are bought: a zoo on the high land, or on the town's road.
+    for (const kind of flag('kinds', '').split(',').filter((k): k is Kind => k !== '' && k !== 'landing')) {
+      const i = await isle(), use = useOf(kind)
+      if (use === null || i.areas.some((a) => kindOf(a.id) === kind)) continue
+      await rich()
+      let has = false
+      for (const n of [4, 3, USE[use].least]) for (const squares of has ? [] : squareSets(i, n)) if (kindFor(use, mostly(groundsOf(i.seed, squares))) === kind && (await act({ do: 'zone', use, squares }))) { has = true; break }
+      if (!has) console.log(`      no ground for ${kind} on this island: another seed`)
+    }
     first = await isle()
     console.log(`      the zones: ${first.areas.map((a) => a.id).join(' ')}`)
     /** How much of everything a zone has: what a click has set down shows in it. */
@@ -163,7 +182,7 @@ await driveBuild(3000, async (page, url) => {
     const hand = (): Promise<string> => words('.ar .tip, .run-hand')
     /** What is in the hand put down; with nothing in it Escape would open the menu over everything. */
     const drop = async (): Promise<void> => { for (let i = 0; i < 3 && (await words('.ar .tools .tile.on, .ar .tip, .run-hand')) !== ''; i++) { await page.keyboard.press('Escape'); await step(0.3) } }
-    const seen = new Set<string>(), some = flag('only', ''), only = (what: string): boolean => some === '' || some.split(',').some((w) => what.includes(w))
+    const seen = new Set<string>(), some = flag('only', ''), only = (what: string): boolean => wants('tools') && (some === '' || some.split(',').some((w) => what.includes(w)))
     for (const { id } of first.areas) {
       const kind = kindOf(id), asked = flag('kinds', '')
       if (seen.has(kind) || (asked !== '' && !asked.split(',').includes(kind))) continue
@@ -211,10 +230,12 @@ await driveBuild(3000, async (page, url) => {
       if ((await area(id)).sky) {
         await sets('net', 'a mast', { kind: 'mast' }, 1, (cell) => ({ do: 'mast', area: id, cell }))
         await sets('net', 'a lookout', { kind: 'lookout' }, NET.lookoutSide, (corner, turn) => ({ do: 'lookout', area: id, corner, turn }))
-        await drop()
-        const { a } = await now()
-        await tray('net'); await press('.ar .tools [data-a="flyer"]'); await step(0.3); await press('.ar .tools [data-a="flyer"]'); await step(0.3)
-        await tells('a pteranodon', a, '', await words('.ar .tools [data-a="flyer"]'))
+        if (only('a pteranodon')) {
+          await drop()
+          const { a } = await now()
+          await tray('net'); await press('.ar .tools [data-a="flyer"]'); await step(0.3); await press('.ar .tools [data-a="flyer"]'); await step(0.3)
+          await tells('a pteranodon', a, '', await words('.ar .tools [data-a="flyer"]'))
+        }
       }
       // A range drawn with the button down, one more piece to it, and a herd on it.
       const drags = async (what: string, t: Tool, make: (from: number, to: number) => AreaAct, more: (a: Area) => boolean): Promise<void> => {
@@ -238,7 +259,7 @@ await driveBuild(3000, async (page, url) => {
       }
       await drags('a range', { kind: 'range', id: null, give: false }, (from, to) => ({ do: 'range', area: id, range: null, from, to }), () => true)
       const own = (await area(id)).ranges.at(-1)
-      if (own) {
+      if (own && only('a herd on it')) {
         const had = groundOf(await area(id), own.id)!.cells.length
         await drags('more of that range', { kind: 'range', id: own.id, give: false }, (from, to) => ({ do: 'range', area: id, range: own.id, from, to }), (a) => groundOf(a, own.id)!.cells.length > had)
         await drop()
@@ -304,7 +325,167 @@ await driveBuild(3000, async (page, url) => {
         await tells(what, a, '', await hand())
       }
       await drop()
-      await shot(`tools-${kind}`)
+      if (wants('tools')) await shot(`tools-${kind}`)
+      if (!wants('stands')) continue
+
+      // ---------------------------------------------------------------- what stands: chosen with a click, moved, taken back, taken down, and what comes back for it
+      const money = async (): Promise<number> => (await isle()).cashM
+      /** A button of the card, pressed with the mouse as a hand does: what it says; null: there is none, or something lies over it. */
+      const button = async (sel: string): Promise<string | null> => {
+        const at = await page.evaluate((s) => {
+          const b = [...document.querySelectorAll<HTMLElement>(s)].find((e) => e.getBoundingClientRect().width > 0)
+          if (!b) return null
+          b.scrollIntoView({ block: 'nearest' })
+          const r = b.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2
+          return { x, y, says: b.innerText.trim().replace(/\s*\n\s*/g, ' '), free: b.contains(document.elementFromPoint(x, y)) }
+        }, sel)
+        if (at === null) return null
+        if (!at.free) { console.log(`      something lies over the button "${at.says}"`); return null }
+        await page.mouse.move(at.x - 14, at.y - 14); await page.mouse.move(at.x, at.y); await step(0.2)
+        await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.4)
+        return at.says
+      }
+      const shows = (sel: string): Promise<boolean> => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].some((e) => e.getBoundingClientRect().width > 0), sel)
+      /** Its card open, by a click on one of its cells. */
+      const chosen = async (cells: readonly number[], sel: string): Promise<boolean> => {
+        await drop()
+        for (const c of cells) { await click(id, c); await step(0.4); if (await shows(sel)) return true }
+        return false
+      }
+      const under = (corner: number, side: number): readonly number[] => { const all = Array.from({ length: side * side }, (_, k) => cellOf(xOf(corner) + (k % side), yOf(corner) + Math.floor(k / side))), mid = cellOf(xOf(corner) + (side >> 1), yOf(corner) + (side >> 1)); return [mid, ...all.filter((c) => c !== mid)] }
+      const CARD = '.ar .card, .run-animal, .run-ride, .run-piece'
+      /** A thing with a corner taken up by its card's button and set down elsewhere in the zone, up to four places. */
+      const moves = async (what: string, find: (a: Area) => { readonly corner: number; readonly turn: Turn; readonly side: number } | undefined, sel: string, make: (corner: number, turn: Turn) => AreaAct): Promise<void> => {
+        if (some !== '' && !some.split(',').some((w) => what.includes(w))) return
+        const { i, a, cells } = await now(), was = find(a)
+        if (!was) return console.log(`      ${id}: ${what}: none stands here`)
+        const far = (c: number): number => Math.max(Math.abs(xOf(c) - xOf(was.corner)), Math.abs(yOf(c) - yOf(was.corner))), at = cells.filter((c) => far(c) >= was.side && TURNS.some((turn) => tryAct(i, make(c, turn)).ok)).slice(0, 4)
+        if (at.length === 0) return console.log(`      ${id}: ${what}: the rules know no other place for it here`)
+        if (!(await chosen(under(was.corner, was.side), sel))) { await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`); return says(false, `${id}: ${what}: no card with a button to move it; the page shows ${(await words(CARD)).slice(0, 160)}`) }
+        const label = await button(sel)
+        let heard = await hand()
+        for (const c of at) {
+          await click(id, cellOf(xOf(c) + (was.side >> 1), yOf(c) + (was.side >> 1)))
+          const is = find(await area(id))
+          if (is && is.corner !== was.corner) return says(true, `${id}: ${what} ("${label}") from ${xOf(was.corner)},${yOf(was.corner)} to ${xOf(is.corner)},${yOf(is.corner)}, for $${(i.cashM - (await money())).toFixed(2)}M`)
+          heard = await hand()
+        }
+        await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`)
+        says(false, `${id}: ${what} ("${label}"); the hand said: ${heard || 'nothing'}`)
+      }
+      /** Taken down or sold by its card's button, which may ask twice: that it is gone, and that what came back is what the button said. */
+      const goes = async (what: string, find: (a: Area) => readonly number[] | undefined, sel: string): Promise<void> => {
+        if (some !== '' && !some.split(',').some((w) => what.includes(w))) return
+        const { i, a } = await now(), cells = find(a)
+        if (!cells) return console.log(`      ${id}: ${what}: none stands here`)
+        if (!(await chosen(cells, sel))) { await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`); return says(false, `${id}: ${what}: no card with that button; the page shows ${(await words(CARD)).slice(0, 160)}`) }
+        let label = ''
+        for (let k = 0; k < 2 && find(await area(id)) !== undefined; k++) label = (await button(sel)) ?? label
+        const back = (await money()) - i.cashM, told = /([+−-]?)\s*\$([\d.]+)(M|K)/i.exec(label), sum = told ? Number(told[2]) * (told[3] === 'K' ? 0.001 : 1) * (told[1] === '+' || told[1] === '' ? 1 : -1) : null
+        const gone = find(await area(id)) === undefined, right = sum === null || Math.abs(Math.abs(back) - Math.abs(sum)) < 0.11
+        if (!gone || !right) await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`)
+        says(gone && right, `${id}: ${what} ("${label}"), ${gone ? 'gone' : 'it stands still'}, $${back.toFixed(2)}M came back${right ? '' : ', which is not what the button said'}${gone ? '' : `; the page says: ${await words('.b-news p')}`}`)
+      }
+      const penOf = (n: number) => (a: Area) => { const p = a.site.pens[n]; return p && { corner: p.corner, turn: p.turn, side: sideOf(p), id: p.id } }
+      const houseOf = (what: string) => (a: Area) => { const b = a.site.buildings.findLast((x) => x.kind === what); return b && { corner: b.corner, turn: b.turn, side: 2, id: b.id } }
+      const resortOf = (a: Area) => a.resorts.findLast((r) => !r.given)
+      const siteMove = (find: (a: Area) => { readonly id: number } | undefined, a: Area) => (corner: number, turn: Turn): AreaAct => ({ do: 'site', area: id, action: { type: 'move', id: find(a)!.id, corner, turn } })
+
+      // Set down by hand and had back at once: the whole price comes back while the day lasts.
+      const wasM = async (): Promise<{ readonly n: number; readonly cashM: number }> => { const { a, i } = await now(); return { n: a.site.buildings.length, cashM: i.cashM } }
+      if (some === '' || 'taken back'.includes(some)) {
+        const had = await wasM(), { i, cells } = await now(), c = cells.find((q) => TURNS.some((turn) => tryAct(i, { do: 'site', area: id, action: { type: 'building', kind: 'yard', corner: q, turn } }).ok))
+        if (c === undefined) console.log(`      ${id}: a yard taken back: the rules know no place for one here`)
+        else {
+          await tray('build'); await hold({ kind: 'building', what: 'yard' }); await click(id, cellOf(xOf(c) + 1, yOf(c) + 1)); await drop()
+          const set = houseOf('yard')(await area(id)), paid = had.cashM - (await money())
+          if ((await area(id)).site.buildings.length === had.n) says(false, `${id}: a yard taken back: it could not be set down first`)
+          else {
+            const open_ = (await shows('.ar [data-a="takeBack"]')) || (await chosen(under(set!.corner, 2), '.ar [data-a="takeBack"]')), label = open_ ? await button('.ar [data-a="takeBack"]') : null, now_ = await area(id), cash = await money()
+            says(label !== null && now_.site.buildings.length === had.n && Math.abs(cash - had.cashM) < 0.01, `${id}: a yard just set down for $${paid.toFixed(2)}M taken back ("${label ?? 'no such button'}"), $${(cash - had.cashM + paid).toFixed(2)}M came back`)
+          }
+        }
+      }
+      // A day later a card has its other buttons.
+      await drop()
+      await page.evaluate((n) => (window as Hooked).__areas!.skip(n), MONTH_TICKS + 5); await step(0.5)
+      await look(id, 230)
+      { const { a } = await now()
+        await moves('a pen moved', penOf(0), '.run-animal [data-action="move"]', siteMove(penOf(0), a))
+        await moves('a yard moved', houseOf('yard'), '.ar [data-a="move"]', siteMove(houseOf('yard'), a))
+        await moves('a station moved', houseOf('station'), '.ar [data-a="move"]', siteMove(houseOf('station'), a))
+        await moves('a resort moved', resortOf, '.ar [data-a="moveResort"]', (corner, turn) => ({ do: 'resort', area: id, corner, turn, moving: resortOf(a)!.id }))
+        await moves('a nursery moved', (x) => (x.nursery ? { ...x.nursery, side: NURSERY.side } : undefined), '.ar [data-a="moveNursery"]', (corner, turn) => ({ do: 'nursery', area: id, corner, turn }))
+        const deck = (x: Area) => { const l = x.sky?.lookouts.at(-1); return l && { corner: l.corner, turn: l.turn, side: NET.lookoutSide } }
+        if (a.sky) await moves('a lookout moved', deck, '.ar [data-a="moveLookout"]', (corner, turn) => ({ do: 'lookout', area: id, corner, turn, moving: a.sky!.lookouts.at(-1)!.id }))
+      }
+      const { a: full } = await now(), gone = <T extends { readonly id: number }>(list: (a: Area) => readonly T[], one: T | undefined, cells: (t: T) => readonly number[]) => (a: Area): readonly number[] | undefined => { const t = one && list(a).find((x) => x.id === one.id); return t && cells(t) }
+      const pens = (a: Area) => a.site.pens, whole = (p: Area['site']['pens'][number]): readonly number[] => under(p.corner, sideOf(p))
+      await goes('an animal sold', gone(pens, full.site.pens.at(-1), whole), '.run-animal [data-action="sell"]')
+      await goes('an animal put into a crate', gone(pens, full.site.pens.at(-2), whole), '.run-animal [data-action="crate"]')
+      await goes('a station sent home', gone((a) => a.site.buildings, full.site.buildings.findLast((b) => b.kind === 'station'), (b) => under(b.corner, 2)), '.ar [data-a="guardsGo"]')
+      await goes('a resort pulled down', gone((a) => a.resorts, resortOf(full), (r) => under(r.corner, r.side)), '.ar [data-a="pullDown"]')
+      if (!full.brood?.young.length && !full.brood?.clutches.length) await goes('a nursery pulled down', (a) => (a.nursery ? under(a.nursery.corner, NURSERY.side) : undefined), '.ar [data-a="pullDown"]')
+      if (full.sky) {
+        await goes('a lookout pulled down', gone((a) => a.sky!.lookouts, full.sky.lookouts.at(-1), (l) => under(l.corner, NET.lookoutSide)), '.ar [data-a="pullDown"]')
+        await goes('a mast taken down', (a) => { const m = full.sky!.masts.at(-1)!; return a.sky!.masts.includes(m) ? [m] : undefined }, '.ar [data-a="unmast"]')
+      }
+      await goes('a gondola sold', gone((a) => a.site.lines ?? [], full.site.lines?.at(-1), (l) => l.posts.filter((p) => p.what === 'station').flatMap((p) => under(p.what === 'station' ? p.corner : 0, 4))), '.run-ride [data-action="sell"]')
+      await goes('a coaster sold', gone((a) => a.site.coasters ?? [], full.site.coasters?.at(-1), (l) => under(l.station.corner, 4)), '.run-ride [data-action="sell"]')
+      // Ground given back out of a range with the button down, and the whole of it taken down.
+      const lot = full.ranges.at(-1)
+      if (!lot) console.log(`      ${id}: ground of a range given back: there is no range`)
+      else if (some === '' || some.split(',').some((w) => 'a range'.includes(w))) {
+        const { i, a } = await now(), cells = groundOf(a, lot.id)!.cells, open_ = '.ar [data-a="give"]'
+        const cut = cells.flatMap((from) => cells.filter((to) => xOf(to) >= xOf(from) && yOf(to) >= yOf(from)).map((to) => [from, to] as const)).find(([from, to]) => { const t = tryAct(i, { do: 'range', area: id, range: lot.id, from, to, give: true }); return t.ok && t.isle.areas.find((x) => x.id === id)!.ranges.some((r) => r.id === lot.id) })
+        if (!cut) console.log(`      ${id}: ground of a range given back: the rules let none go`)
+        else if (!(await chosen(cells, open_))) says(false, `${id}: ground of a range given back: no card with that button; the page shows ${(await words(CARD)).slice(0, 160)}`)
+        else {
+          await button(open_)
+          const [p, q] = [await spot(id, cut[0]), await spot(id, cut[1])]
+          await page.mouse.move(p.x - 5, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.2); await page.mouse.down(); await step(0.1); await page.mouse.move((p.x + q.x) / 2, (p.y + q.y) / 2); await step(0.2); await page.mouse.move(q.x, q.y); await step(0.3)
+          const heard = await hand()
+          await page.mouse.up(); await step(0.3)
+          const left = groundOf(await area(id), lot.id)?.cells.length ?? 0
+          says(left > 0 && left < cells.length, `${id}: ground of a range given back, ${cells.length} -> ${left} squares, $${((await money()) - i.cashM).toFixed(2)}M; the hand said: ${heard || 'nothing'}`)
+        }
+        await goes('a range taken down', (a_) => (a_.ranges.some((r) => r.id === lot.id) ? groundOf(a_, lot.id)!.cells : undefined), '.ar [data-a="openUp"]')
+      }
+
+      // ---------------------------------------------------------------- the garden: every piece of its shelf set down, moved, and taken up again
+      await drop(); await tray('garden')
+      const shelf = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .tools [data-action="shelf"]')].map((b) => b.dataset.id ?? ''))
+      const on = async (s: Placed): Promise<{ x: number; y: number }> => { const m = middleOf(s); return page.evaluate(([x, z]) => (window as Hooked).__areas!.pageOf(x!, z!), [areaSpec(id).x + m.x, areaSpec(id).z + m.z]) }
+      const clicks = async (s: Placed): Promise<void> => { const p = await on(s); await page.mouse.move(p.x - 6, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.3); await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3) }
+      for (const piece of shelf.filter((k): k is SceneryKind => k in SCENERY)) {
+        const what = `the garden's ${piece}`
+        if (some !== '' && !some.split(',').some((w) => what.includes(w))) continue
+        await drop()
+        const { i, a } = await now(), had = new Set(a.site.decor?.map((p) => p.id)), of = piece === 'statue' ? { of: a.site.pens[0]?.id } : {}
+        const fits = (s: number, take: readonly number[] = []): Placed | undefined => TURNS.map((turn) => ({ kind: piece, spot: s, turn })).find((p) => tryAct(i, { do: 'site', area: id, action: { type: 'decor', take, put: [{ ...p, look: 0, ink: 0, ...of }] } } as AreaAct).ok)
+        const at: Placed[] = []
+        for (let k = 0; k < SW * SH && at.length < 6; k++) { const s = (k * 1511 + 47) % (SW * SH), p = a.site.squares && !a.site.squares.includes(Math.floor(syOf(s) / (SH / 2)) * 3 + Math.floor(sxOf(s) / (SW / 3))) ? undefined : fits(s); if (p) at.push(p) }
+        if (at.length === 0) { console.log(`      ${id}: ${what}: the rules know no place for it here`); continue }
+        await tray('garden')
+        if (!(await press(`.ar .tools [data-action="shelf"][data-id="${piece}"]`))) { says(false, `${id}: ${what}: no such tile in the tray`); continue }
+        await step(0.3)
+        const fresh = async () => (await area(id)).site.decor?.find((p) => p.kind === piece && !had.has(p.id))
+        let laid: Awaited<ReturnType<typeof fresh>>, k = 0
+        for (; k < at.length && !laid; k++) { await clicks(at[k]!); laid = await fresh() }
+        if (!laid) { const heard = await hand(); await shot(`fails-${kind}-${piece}`); says(false, `${id}: ${what}; the hand said: ${heard || 'nothing'}`); continue }
+        const paid = i.cashM - (await money())
+        await drop(); await clicks(laid)
+        const label = await button('.run-piece [data-action="move"]')
+        for (; label !== null && k < at.length; k++) { await clicks(at[k]!); const p = (await area(id)).site.decor?.find((x) => x.id === laid!.id); if (p && p.spot !== laid.spot) break }
+        const moved = (await area(id)).site.decor?.find((x) => x.id === laid!.id), before = await money()
+        await drop(); await clicks(moved ?? laid)
+        const take = await button('.run-piece [data-action="take"]'), left = (await area(id)).site.decor?.some((x) => x.id === laid!.id) === true, back = (await money()) - before
+        const ok = moved !== undefined && moved.spot !== laid.spot && !left
+        if (!ok) await shot(`fails-${kind}-${piece}`)
+        says(ok, `${id}: ${what}, set down for $${paid.toFixed(2)}M, ${label === null ? 'no button to move it' : moved && moved.spot !== laid.spot ? 'moved' : 'NOT moved'}, ${left ? `NOT taken up ("${take ?? 'no button'}")` : `taken up ("${take}"), $${back.toFixed(2)}M came back`}`)
+      }
+      await drop()
+      await shot(`stands-${kind}`)
     }
   }
 })

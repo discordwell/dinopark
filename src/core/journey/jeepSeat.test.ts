@@ -9,11 +9,12 @@ import { JEEP } from '../data/journey.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { groundAt } from '../ground/world.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { AT, ZONES } from '../testing/zonesThere.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { jeepUses } from './jeep.ts'
 import { roadNight } from './road.ts'
 
-const laid = roadNight({ seed: 2, from: 'stables', to: ['high', 'hatchery'], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [], crossed: true } satisfies RoadSpec, oneNight('compact'))
+const laid = roadNight({ seed: 2, zones: ZONES, from: AT.stables, to: [AT.high, AT.hatchery], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [], crossed: true } satisfies RoadSpec, oneNight('compact'))
 
 it('down as he gets in, he sits up with his eyes over the dashboard; C has him duck, and not before', () => {
   const b = laid.breach, n = b.jeeps!.findIndex((j) => j.dead === undefined), at = b.jeeps![n]!.at

@@ -14,12 +14,13 @@ import { TICK_HZ } from '../data/scale.ts'
 import { distance } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { AT, ZONES } from '../testing/zonesThere.ts'
 import { onJeep, signals } from './jeep.ts'
 import { roadNight } from './road.ts'
 import { offLine, pointAlong, yawAlong } from './roadLine.ts'
 
 const from = oneNight('compact')
-const roads = [2, 34, 50].map((seed) => roadNight({ seed, from: 'stables', to: ['high', 'hatchery'], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [], crossed: true } satisfies RoadSpec, from))
+const roads = [2, 34, 50].map((seed) => roadNight({ seed, zones: ZONES, from: AT.stables, to: [AT.high, AT.hatchery], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [], crossed: true } satisfies RoadSpec, from))
 const forkOf = (act: BreachAct): number => offLine(act.level.road!.lines[0]!, act.level.road!.fork!).along
 
 /** He at the wheel, nobody about, so far along an arm at that pace. */

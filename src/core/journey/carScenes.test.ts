@@ -14,6 +14,7 @@ import { distance, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { openNear, wayBetween, PERSON } from '../ground/ways.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { AT, ZONES } from '../testing/zonesThere.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { aloneAt, carOf } from './carScenes.ts'
 import { lampsOf, onJeep } from './jeep.ts'
@@ -22,7 +23,7 @@ import { metresOf } from './roadLine.ts'
 // A drive takes some seconds, and a minute on a machine that is busy.
 vi.setConfig({ testTimeout: 240_000 })
 const from = oneNight('compact')
-const road = (cars: CarsHad, seed = 2, more: Partial<RoadSpec> = {}): BreachAct => roadOf({ seed, from: 'stables', to: ['high', 'hatchery'], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [], cars, ...more })
+const road = (cars: CarsHad, seed = 2, more: Partial<RoadSpec> = {}): BreachAct => roadOf({ seed, zones: ZONES, from: AT.stables, to: [AT.high, AT.hatchery], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [], cars, ...more })
 import { roadNight } from './road.ts'
 function roadOf(spec: RoadSpec): BreachAct { return roadNight(spec, from) }
 

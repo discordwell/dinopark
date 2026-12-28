@@ -15,10 +15,11 @@ import { roadNight } from './road.ts'
 import { wayBetween } from './place.ts'
 import { madeFor } from './wildPlaces.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { AT, ZONES } from '../testing/zonesThere.ts'
 
 const from = oneNight('compact')
-const spec = (seed: number, from: RoadSpec['from'], to: readonly Goal[], late = 0): RoadSpec => ({ seed: seed * 16 + 1 + late, from, to, late, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'triceratops', strays: [] })
-const ROADS = [spec(1, 'landing', ['hatchery', 'stables', 'high']), spec(2, 'landing', ['stables', 'hatchery', 'aviary']), spec(3, 'hatchery', ['stables', 'high'], 1), spec(4, 'stables', ['safari'], 2), spec(5, 'aviary', ['town'], 3)] as const
+const spec = (seed: number, from: RoadSpec['from'], to: readonly Goal[], late = 0): RoadSpec => ({ seed: seed * 16 + 1 + late, zones: ZONES, from, to, late, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'triceratops', strays: [] })
+const ROADS = [spec(1, 'landing', [AT.hatchery, AT.stables, AT.high]), spec(2, 'landing', [AT.stables, AT.hatchery, AT.aviary]), spec(3, AT.hatchery, [AT.stables, AT.high], 1), spec(4, AT.stables, [AT.safari], 2), spec(5, AT.aviary, ['town'], 3)] as const
 
 describe.each(ROADS.map((s) => [`${s.seed}: ${s.from} to ${s.to.join(', ')}`, s] as const))('the land beside the road %s', (_, of) => {
   const { level } = roadNight(of, from), road = level.road!, land = level.land!
