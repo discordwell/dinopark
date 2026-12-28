@@ -94,6 +94,21 @@ try {
       await shoot(`look-${l.replace(/[^a-z0-9]+/gi, '-')}-on`)
       continue
     }
+    // `tray3`: over the third zone after the landing, the animals' tray with the pointer on the dearest of them.
+    if (what!.startsWith('tray')) {
+      await page.evaluate((n) => { const g = (window as unknown as { __areas: Hooks }).__areas; g.enter(g.isle().areas[n]!.id); for (let i = 0; i < 14; i++) g.step(0.2) }, Number(what!.slice(4)))
+      await page.click('[data-b="sign:animals"]')
+      await step(6)
+      for (const s of ['tyrannosaurus', 'triceratops']) {
+        const tile = page.locator(`.ar .tools .tile[data-v*='"pen"'][data-v*='${s}']`).first()
+        await tile.scrollIntoViewIfNeeded()
+        await tile.hover()
+        await step(1)
+        console.log(s, JSON.stringify(await tile.evaluate((b) => ({ row: (b as HTMLElement).textContent, grey: b.matches(':has(.bad)') || b.classList.contains('poor') }))), 'tip:', await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.b-tip')].filter((t) => !t.hidden).map((t) => t.textContent).join(' ')))
+        await shoot(`look-${l}-${s}`)
+      }
+      continue
+    }
     // `arch2`: the third place where a path of his crosses from one zone into the next, at the hour of --ticks.
     const isle = await page.evaluate(() => (window as unknown as { __areas: Hooks }).__areas.isle()), arches = what!.startsWith('arch') ? crossingsOn(isle) : [], arch = arches[Number(what!.slice(4))] ?? null
     if (what!.startsWith('arch')) console.log(`${arches.length} arches`, JSON.stringify(arch))
