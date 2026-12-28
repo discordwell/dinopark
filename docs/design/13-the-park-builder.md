@@ -64,6 +64,7 @@ By day, as built (R443, home/people, 2026-12-28; the numbers are `src/core/data/
 - **The nine things are pieces of the garden** (`SCENERY`; the swing was one already): $60K to $600K, turned, moved, coloured, taken up for half as any other. Every other party that comes past one stops at it, once, for 28 ticks, two at a time. That is a minute more in the park and nothing else: it draws nobody and rests no legs (as a bench one had brought $590K a day on the island).
 - One comes into the hand with its front to the player, and what the walk has of its own before it, a lamp, a banner, a sunshade, makes way, by night too (`laidGround`).
 - Whoever comes along is there as well: his wife at the camper's fire, two who dance before the bandstand, whoever holds the boy's coat. The bandstand's record and the kettle are heard from close by.
+- By night: 12, "What he built for the ten".
 
 ## The rating
 
