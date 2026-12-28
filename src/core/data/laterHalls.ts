@@ -22,7 +22,7 @@ export const LATER_IDS = [
 export type LaterId = (typeof LATER_IDS)[number]
 
 /** Whose they are, each kind's three in the order above. */
-const KINDS: readonly LaterKind[] = ['hatchery', 'stables', 'high', 'safari', 'aviary', 'woods', 'townroad', 'resort']
+export const LATER_KINDS: readonly LaterKind[] = ['hatchery', 'stables', 'high', 'safari', 'aviary', 'woods', 'townroad', 'resort']
 const EACH = 3
 
 /** Boxes at each of `xs` by each of `zs`. */
@@ -94,6 +94,6 @@ export const LATER: Readonly<Record<LaterId, HallPlan>> = {
  * The room under a zone of that kind, when he has been in these tonight: one of its kind's own, whichever the night begins with (`seed`); those had, one of another kind's; all had, the one longest ago.
  */
 export function laterFor(kind: LaterKind, seed: number, had: readonly LaterId[]): LaterId {
-  const from = KINDS.indexOf(kind), wants = KINDS.flatMap((_, k) => Array.from({ length: EACH }, (_, i) => LATER_IDS[((from + k) % KINDS.length) * EACH + ((seed + i) % EACH)]!))
+  const from = LATER_KINDS.indexOf(kind), wants = LATER_KINDS.flatMap((_, k) => Array.from({ length: EACH }, (_, i) => LATER_IDS[((from + k) % LATER_KINDS.length) * EACH + ((seed + i) % EACH)]!))
   return wants.find((id) => !had.includes(id)) ?? wants.reduce((a, b) => (had.lastIndexOf(b) < had.lastIndexOf(a) ? b : a))
 }

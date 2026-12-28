@@ -7,6 +7,7 @@
 //   --at=tunnel:WHAT:SECONDS  he is in the longest tunnel, and that has been happening there for so long (core/data/tunnelHappens.ts); eyes: `along`, `along-near`
 //   --at=foot  he is at the foot of a ladder some twenty seconds off, and everything is alive: to be played from there
 //   --night=ISLAND:MONTH:KIND[:3[:squares|zoos]]  in place of --halls: the halls of the first so many zones of that kind on an island of squares, each as he comes to it with those before it behind him (R448, R449)
+//   --plans[=heads,lost]  in place of --halls: the small rooms of later zones (core/data/laterHalls.ts), all or by name
 //   --states only writes dist/look-states/hall-AREA-AT.json, for tools/proof/hand.ts: ?state=look-states/hall-AREA-rest.json
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -27,6 +28,12 @@ import { kindOf, type HeartId } from '../../src/core/data/areas.ts'
 import { ROOM } from '../../src/core/data/room.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { distance } from '../../src/core/geom/vec2.ts'
+import type { Seed } from '../../src/contract/ids.ts'
+import { withOneNight } from '../../src/core/breach/oneNight.ts'
+import { LATER_IDS, LATER_KINDS, type LaterId } from '../../src/core/data/laterHalls.ts'
+import { nightOf } from '../../src/core/frontback/night.ts'
+import { atTheDoor } from '../../src/core/testing/cut.ts'
+import { referencePark } from '../../src/core/testing/referenceParks.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
 import { layLeg, legAfter } from '../../src/core/journey/legs.ts'
 import { driveBuild, root } from '../drive.ts'
@@ -102,7 +109,12 @@ function inANight([isle_, month, kind, most, player]: readonly string[]): { read
     return { hall: `${kind}${i + 1}-${act.level.rooms![0]!.plan ?? 'whole'}`, act: asRead(act) }
   })
 }
-const nights = flags.has('night') ? inANight(flags.get('night')!.split(':')) : halls.map((hall) => ({ hall, act: laid(hall) })), served = join(root, 'dist', 'look-states'), file = (hall: string, at: string): string => `hall-${hall}-${at.replaceAll(':', '')}`
+/** The small rooms of later zones by their names, each under one park with the walls of its own kind. */
+function plans(of: readonly LaterId[]): { readonly hall: string; readonly act: BreachAct }[] {
+  const { park, seed: s } = referencePark('compact')
+  return of.map((plan) => ({ hall: plan, act: asRead(withOneNight(atTheDoor(nightOf(park, s as Seed).act), { how: { halls: 1, hall: LATER_KINDS[Math.floor(LATER_IDS.indexOf(plan) / 3)]!, plan, wears: 'sheet', late: 1 } })) }))
+}
+const nights = flags.has('night') ? inANight(flags.get('night')!.split(':')) : flags.has('plans') ? plans((flags.get('plans') || LATER_IDS.join()).split(',') as LaterId[]) : halls.map((hall) => ({ hall, act: laid(hall) })), served = join(root, 'dist', 'look-states'), file = (hall: string, at: string): string => `hall-${hall}-${at.replaceAll(':', '')}`
 const write = async (): Promise<void> => {
   await mkdir(served, { recursive: true })
   for (const { hall, act } of nights) for (const at of ats) await writeFile(join(served, `${file(hall, at)}.json`), JSON.stringify(stood(act, at)))
