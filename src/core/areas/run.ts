@@ -121,7 +121,9 @@ export function tickIsle(r: IsleRun): void {
   if (ofMonth(tick) === 0) turn(r)
   if (isStep(tick)) r.isle = askable(r.isle, tick)
   if (r.isle.letter.at !== undefined && tick >= r.isle.letter.at) posts(r, letterComes(r.isle, tick))
-  if (PLANES.has(ofMonth(tick))) plane(r)
+  // Each guest goes out once in every month he is here, the one he lands in as well: the share of it that is gone goes out as the plane is down. Without that a young island, which grows with every
+  // plane, had a fifth less money than it had by the day, and missed its first letter (2026-12-27, tools/areas/table.ts).
+  const landed = PLANES.has(ofMonth(tick)) ? (Math.max(0, plane(r)) * ofMonth(tick)) / MONTH_TICKS : 0
   if (BROODS.has(ofMonth(tick))) brooded(r)
   for (const what of WHAT) if (isAt(tick, ISLE_MONTH.when[what])) COMES[what](r)
   mends(r)
@@ -134,6 +136,7 @@ export function tickIsle(r: IsleRun): void {
     const { run } = r.walks.get(a.area.id)!
     run.tick = tick
     for (const [pen, until] of run.shut) if (tick >= until) run.shut.delete(pen)
+    if (landed > 0 && read.guests > 0) run.owed += (landed * a.guests) / read.guests
     setOut(run, hereFor(r.isle, read, a), read.roomM, own?.area === a.area.id)
     rideTick(run)
     walkTick(run)
@@ -199,8 +202,8 @@ function mends(r: IsleRun): void {
   }
 }
 
-/** A plane down: it brings, or takes home, a share of the difference between those who are here and those who would come. */
-function plane(r: IsleRun): void {
+/** A plane down: it brings, or takes home, a share of the difference between those who are here and those who would come; how many it brought. */
+function plane(r: IsleRun): number {
   const gap = comingTo(r) - r.isle.guests
   const n = Math.abs(gap) <= 2 ? gap : Math.round(gap * ISLE_MONTH.lands)
   const guests = r.isle.guests + n
@@ -213,6 +216,7 @@ function plane(r: IsleRun): void {
   take(r, wishesMet(r.isle, r.tick))
   take(r, partySees(r.isle))
   if (isAt(r.tick, ISLE_MONTH.planes[PARTY.late.plane])) take(r, partyNoon(r.isle))
+  return n
 }
 
 /** The end of a month: what is due by it is judged, and it goes into the books. */

@@ -80,6 +80,14 @@ describe("the island's month", () => {
     expect(Math.abs(run.today.guests - r.isle.guests)).toBeLessThanOrEqual(3)
   })
 
+  // Regression (2026-12-27): whoever landed in the middle of a month went out by the days that were left of it, so a young island, which grows with every plane, had a fifth less money than by the day.
+  it('has whoever lands in it out as often as those who were there on its first: once', () => {
+    const r = landed()
+    until(r, MONTH_TICKS - 1)
+    expect(r.isle.guests).toBeGreaterThan(20)
+    expect(Math.abs(walkOf(r, 'landing')!.today.guests - r.isle.guests)).toBeLessThanOrEqual(4)
+  })
+
   it('takes about what the hand promises for a month, as guests set out and arrive, and pays its bills as it goes', () => {
     const r = landed(), paid: number[] = []
     until(r, 3 * MONTH_TICKS)
