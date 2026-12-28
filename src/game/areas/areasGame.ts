@@ -274,14 +274,17 @@ export interface AreasHooks {
   pageOf(x: number, z: number): { x: number; y: number }
   /** The men who came home with him, those of the area in view: where each stands (R408). */
   crew(): ReturnType<CrewWalk['where']>
-  /** And the six before it (R417). */
+  /** Of the ten with something of their own to do, those about in the area in view (R443). */
   folk(): readonly { readonly who: string; readonly x: number; readonly z: number; readonly at: string | null; readonly on: { x: number; y: number } | null }[]
+  /** And the six before it (R417). */
   six(): readonly { readonly who: string; readonly x: number; readonly z: number; readonly moves: boolean; readonly on: { x: number; y: number } | null }[]
   /** And those who sit by the roads this evening (R432), in the island's metres. */
   camps(): readonly { readonly who: string; readonly x: number; readonly z: number; readonly on: { x: number; y: number } }[]
   /** Land by the square, as his hand has it (landTool.ts). */
   readonly land: Pick<LandTool, 'open' | 'shut' | 'press' | 'drag' | 'state'>
   chasing(): boolean
+  /** The guests on their feet in an area. */
+  parties(area: HeartId): readonly Party[]
   cost(): ReturnType<ReturnType<typeof createAreasScene>['cost']>
   parts(): ReturnType<ReturnType<typeof createAreasScene>['parts']>
   /** Checks only: the front seat of a ride of the area in view, taken as by its button, his head turned as by the mouse, and up again (R405). */
@@ -3066,6 +3069,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     land,
     camps: () => camps.where().map((m) => ({ ...m, on: scene.toScreen(m.x, m.z, 1) })),
     chasing: () => scene.stageOf(active)?.chasing() ?? false,
+    parties: (area) => walkOf(r, area)?.parties ?? [],
     cost: () => scene.cost(),
     parts: () => scene.parts(),
     seat: { take: (ride) => { if (hasSeat(r)) seat.take(ride) }, lift: (pen) => seat.lift(pen), stand: (x, z, yaw, hours = 'park') => { if (hasSeat(r)) { nights.choose(hours); nights.goes(active); seat.stand(x, z, yaw) } }, night: () => nights.at(), where: () => seat.where(), press: (code, down) => { const e = { code, repeat: false, preventDefault() {} } as unknown as KeyboardEvent; if (down) seat.key(e); else seat.released(e) }, up: (x, z) => scene.up(x, z), guests: () => guestsAt.filter((g) => !g.hidden), riders: () => [...(scene.stageOf(active)?.riding().values() ?? [])], herds: () => scene.stageOf(active)?.herds().map(({ x, z, kind }) => ({ x, z, kind })) ?? [], hatches: hatchesNow, marks: () => hatchMarks.now(), animal: (pen) => stoodAt.get(`pen:${pen}:animal`), faces: (yaw, pitch) => seat.faces(yaw, pitch), on: () => seat.on(), rides: () => seat.rides(), look: (dx, dy) => seat.look(dx, dy), end: () => seat.end() },

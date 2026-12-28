@@ -200,9 +200,9 @@ export interface RunHooks {
   watchWalker(i: number, step: number): void
   /** Where one of the six is on the page, on the morning they stand at the yard. */
   keeperAt(who: number): { x: number; y: number } | null
-  /** And on any other day, on their lanes and off them (R417); and what the player has heard of them. */
-  /** And of the ten with something of their own to do, those who are about (R443); `at`: the thing of his each is at. */
+  /** Of the ten with something of their own to do, those who are about (R443); `at`: the thing of his each is at. */
   folkAt(): readonly { readonly who: string; readonly x: number; readonly z: number; readonly at: string | null; readonly on: { x: number; y: number } | null }[]
+  /** And of the six on any other day, on their lanes and off them (R417); and what the player has heard of them. */
   sixAt(): readonly { readonly who: string; readonly x: number; readonly z: number; readonly moves: boolean; readonly on: { x: number; y: number } | null }[]
   /** An escape ends as it is told; and who of the six stands where his animal is or was, on the page (R410). */
   back(result: EscapeResult): void
