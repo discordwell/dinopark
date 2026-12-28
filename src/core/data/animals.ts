@@ -60,6 +60,8 @@ export const FODDER = {
    */
   /** 05 rule 2, section 7: the striker's window is this much longer (was 2, R125's own). */
   showSeconds: 1.5,
+  /** Out of your view for no longer than this it need not begin again: at the edge of a thicket it was in it and out of it every other tick, and never sprang (2026-12-28). */
+  lapseSeconds: 0.25,
   showMetres: 6.5,
   showDegrees: 15,
   circleDegrees: 50,

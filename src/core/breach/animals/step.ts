@@ -701,8 +701,8 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       if (unseen >= FODDER.forgetSeconds - EPSILON) return { ...a, mode: 'feeding', timer: 0 }
       // R125, R154: what leaps has stood in your frame first; of a pack only its striker comes in, and the rest close round
       // you. The first of a pack stands there `FODDER.showSeconds`; once one has leapt, the next crouches as it comes into view.
-      const viewed = inView(t, a)
-      const shown = viewed ? (a.shown ?? 0) + dt : 0
+      const viewed = inView(t, a), lapsed = a.framed === undefined ? Infinity : ((t.input.tick as number) - (a.framed.at as number)) * dt
+      const shown = viewed ? (a.shown ?? 0) + dt : lapsed <= FODDER.lapseSeconds ? (a.shown ?? 0) : 0
       const flank = a.pack !== null && t.shownPacks.has(a.pack)
       // Once one has leapt the pack comes in company: every one of it is a striker, each coming into your frame. R182 (1),
       // rule 6: one bites at a time, the one longest in your view first (`strikersOf`); the rest wait where you can see them.
