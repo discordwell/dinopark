@@ -168,12 +168,12 @@ it('does not try the same again each frame, while he looks on, where the night c
   }
   expect(night.asked).toHaveLength(1)
   // Another zone, or the sign put away and taken up again, is another matter.
-  it_.looks('hatchery')
+  it_.looks('hatchery1@2,6')
   await waits()
   it_.looks(null)
   it_.looks('landing')
   await waits()
-  expect(night.asked.map((a) => a.area)).toEqual(['landing', 'hatchery', 'landing'])
+  expect(night.asked.map((a) => a.area)).toEqual(['landing', 'hatchery1@2,6', 'landing'])
 })
 
 // 2026-12-28: laid, and it threw as it began: the page was black for good, and tried again each frame.

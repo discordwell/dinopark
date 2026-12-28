@@ -1,6 +1,8 @@
 /** What he made for its own sake in the zoo's garden is there on the island (R420): set out where he likes for nothing, as he had it, and never lost by what he does with it. */
 import { expect, it } from 'vitest'
+import type { HeartId } from '../data/areas.ts'
 import { SCENERY, type SceneryKind } from '../data/scenery.ts'
+import { withKind } from '../testing/isleWith.ts'
 import { act, type Put } from '../frontback/actions.ts'
 import { packingOf } from '../frontback/packing.ts'
 import { N, type FbPark } from '../frontback/park.ts'
@@ -36,8 +38,8 @@ const landed = (): Isle => ({ ...openIsle(encodeIsle({ run: startIsle(landIsle(2
 const left = (isle: Isle, kind: SceneryKind): number => broughtLeft(isle).filter((b) => b.kind === kind).reduce((n, b) => n + b.n, 0)
 const does = (isle: Isle, a: AreaAct): { readonly isle: Isle; readonly priceM: number } => { const out = areaAct(isle, a); if (!out.ok) throw new Error(JSON.stringify(out.refusal)); return out }
 /** Set down on the first ground of an area that takes it. */
-const lay = (isle: Isle, p: Piece, area: 'landing' | 'stables' = 'landing'): { readonly isle: Isle; readonly priceM: number } => does(isle, spots.map((spot): AreaAct => ({ do: 'site', area, action: { type: 'decor', put: [put(p, spot)], take: [] } })).find((a) => tryAct(isle, a).ok)!)
-const last = (isle: Isle, area: 'landing' | 'stables' = 'landing') => areaOf(isle, area)!.site.decor!.at(-1)!
+const lay = (isle: Isle, p: Piece, area: HeartId = 'landing'): { readonly isle: Isle; readonly priceM: number } => does(isle, spots.map((spot): AreaAct => ({ do: 'site', area, action: { type: 'decor', put: [put(p, spot)], take: [] } })).find((a) => tryAct(isle, a).ok)!)
+const last = (isle: Isle, area: HeartId = 'landing') => areaOf(isle, area)!.site.decor!.at(-1)!
 
 it('comes in the save as he had it, what grows by the square and the rest as it stood', () => {
   expect(landed().brought!.map(({ key: _, ...b }) => b)).toEqual([
@@ -48,9 +50,10 @@ it('comes in the save as he had it, what grows by the square and the rest as it 
 })
 
 it('is free to plant in any area, and only as much as he had', () => {
-  let isle = does(landed(), { do: 'buy', area: 'stables' }).isle
+  const there = withKind(landed(), 'stables', 0)
+  let { isle } = there
   const blossom = { kind: 'trees', look: 2 } as const, cash = isle.cashM
-  for (const area of ['landing', 'stables', 'landing', 'stables', 'landing'] as const) isle = lay(isle, blossom, area).isle
+  for (const area of ['landing', there.id, 'landing', there.id, 'landing'] as const) isle = lay(isle, blossom, area).isle
   expect(isle.cashM).toBeCloseTo(cash, 9)
   expect(left(isle, 'trees')).toBe(0)
   expect(lay(isle, blossom).priceM).toBeCloseTo(SCENERY.trees.priceM, 9)

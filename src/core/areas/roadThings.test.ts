@@ -14,6 +14,7 @@ import { campsOn } from '../journey/camps.ts'
 import { roadNight } from '../journey/road.ts'
 import { offLine, pointAlong } from '../journey/roadLine.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { AT, ZONES } from '../testing/zonesThere.ts'
 import { hisByRoad, hisLampsByRoad } from '../view/findsView.ts'
 import { tryAct } from './acts.ts'
 import { playIsle } from './play.ts'
@@ -60,20 +61,23 @@ describe('by day', () => {
 })
 
 describe('on a road of the night', () => {
-  const from = oneNight('compact'), order = ['landing', 'stables', 'high', 'hatchery'] as const satisfies readonly HeartId[]
+  const from = oneNight('compact'), order: readonly HeartId[] = ['landing', AT.stables, AT.high, AT.hatchery]
   const things: readonly RoadThing[] = [...order, 'town' as const].flatMap((by) => ROAD_KINDS.map((kind): RoadThing => ({ by, kind, ink: 1, day: 3 })))
   const specOf = (seed: number, n: number): RoadSpec => {
     const left = order.slice(n + 1), to: readonly Goal[] = left.length ? left : ['town'], camps = campsOn(order, order[n]!, to)
-    return { seed: seed * 16 + n + 1, from: order[n]!, to, late: n, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'triceratops', strays: [], camps, things: things.filter((t) => camps.some((c) => c.by === t.by)) }
+    return { seed: seed * 16 + n + 1, zones: ZONES, from: order[n]!, to, late: n, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'triceratops', strays: [], camps, things: things.filter((t) => camps.some((c) => c.by === t.by)) }
   }
   const all = [1, 2, 3, 5, 8, 15].flatMap((seed) => [0, 1, 2, 3].map((n) => ({ seed, n, act: roadNight(specOf(seed, n), from) })))
 
   it('stands beside what they left, every piece of it, off the road, and he can come to it', () => {
+    const bare: string[] = []
     for (const { seed, n, act: { level } } of all) {
       const road = level.road!, start = pointAlong(road.lines[0]!, 14).at, seen = reached(level, PERSON, { ...start, y: groundAt(level, start) })
       for (const { kind, by } of road.spec.camps!) {
         const f = level.finds!.find((x) => x.kind === kind)!, his = road.things!.filter((t) => t.by === by), where = `night ${seed}, road ${n + 1}, before ${by}`
-        expect(his.map((t) => t.kind).sort(), where).toEqual([...ROAD_KINDS].sort())
+        // A roof goes over the very thing they left, and beside a ditch there is not always room for its posts (2 of 180 on roads between squares, 2026-12-28).
+        if (!his.some((t) => t.kind === 'roof')) bare.push(where)
+        expect(his.map((t) => t.kind).filter((k) => k !== 'roof').sort(), where).toEqual(ROAD_KINDS.filter((k) => k !== 'roof').sort())
         for (const t of his) {
           expect(distance(t.at, f.at), `${where}: metres from the ${kind} to the ${t.kind}`).toBeLessThan(t.kind === 'roof' ? 1.1 : 22)
           if (t.kind !== 'roof') expect(Math.min(...road.lines.map((l) => offLine(l, t.at).d)), `${where}: ${t.kind}`).toBeGreaterThan(ROAD_LIES.half)

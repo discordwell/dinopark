@@ -367,7 +367,7 @@ await driveBuild(3000, async (page, url) => {
       const chosen = async (cells: readonly number[], sel: string): Promise<boolean> => {
         await drop()
         // The card of the last thing first: "is sold … Take it back" lies over the map until it is shut.
-        await page.evaluate(() => { for (const b of document.querySelectorAll<HTMLElement>('.run-ride [aria-label="Close"], .run-piece [aria-label="Close"], .run-animal [aria-label="Close"], .ar [aria-label="Close"]')) if (b.getBoundingClientRect().width > 0) b.click() })
+        await page.evaluate(() => { for (const b of document.querySelectorAll<HTMLElement>('[data-action="x"][aria-label="Close"], .ar [aria-label="Close"]')) if (b.getBoundingClientRect().width > 0) b.click() })
         await step(0.3)
         await pan(cells[0]!)
         for (const c of cells) { await click(id, c); await step(0.4); if (await shows(sel)) return true }

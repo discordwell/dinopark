@@ -12,7 +12,8 @@ import { asDrawn, readLine, type LineReading } from '../frontback/line.ts'
 import { reaches } from '../frontback/lineAct.ts'
 import { cellOf, type FbPark, type LinePost } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
-import { areaAct, landIsle, type AreaAct } from './acts.ts'
+import { asPlanned } from '../testing/zonesThere.ts'
+import { areaAct, type AreaAct } from './acts.ts'
 import { lent } from './site.ts'
 import { areaOf, type Isle } from './state.ts'
 
@@ -25,13 +26,12 @@ describe('a ride over the open range', () => {
   let grazers: FbPark, both: FbPark
   beforeAll(() => {
     // All of it open ground, so that nothing but who lives there is seen.
-    let isle: Isle = done({ ...landIsle(1, { cashM: 900, crates: [] }), cashM: 900 }, { do: 'buy', area: 'safari' })
-    isle = { ...isle, areas: isle.areas.map((a) => ({ ...a, site: { ...a.site, terrain: a.site.terrain.map(() => 'open' as const) } })) }
-    isle = done(isle, { do: 'range', area: 'safari', range: null, from: cellOf(4, 7), to: cellOf(17, 16) })
-    const range = areaOf(isle, 'safari')!.ranges[0]!.id
-    isle = done(done(isle, { do: 'lot', area: 'safari', range, kind: 'gallimimus' }), { do: 'lot', area: 'safari', range, kind: 'gallimimus' })
-    grazers = lent(areaOf(isle, 'safari')!)
-    both = lent(areaOf(done(done(isle, { do: 'lot', area: 'safari', range, kind: 'velociraptor' }), { do: 'lot', area: 'safari', range, kind: 'velociraptor' }), 'safari')!)
+    const { isle: bought, id: area } = asPlanned('safari', 900, true)
+    let isle: Isle = done(bought, { do: 'range', area, range: null, from: cellOf(4, 7), to: cellOf(17, 16) })
+    const range = areaOf(isle, area)!.ranges[0]!.id
+    isle = done(done(isle, { do: 'lot', area, range, kind: 'gallimimus' }), { do: 'lot', area, range, kind: 'gallimimus' })
+    grazers = lent(areaOf(isle, area)!)
+    both = lent(areaOf(done(done(isle, { do: 'lot', area, range, kind: 'velociraptor' }), { do: 'lot', area, range, kind: 'velociraptor' }), area)!)
   })
   /** Over the whole of it, from one side to the other. */
   const over = [mast(9, 6), mast(9, 17)]
@@ -63,7 +63,7 @@ describe('a ride over the open range', () => {
   })
 
   it('has both of them run with a train that goes by their fence', () => {
-    const laid = goodCoaster(both, createRng(5), 45, 12)
+    const laid = goodCoaster(both, createRng(5), 60, 12)
     if (laid?.type !== 'coaster' || laid.do !== 'lay') throw new Error('no coaster')
     const id = both.about!.herds[0]!.id, r = readCoaster(both, { station: laid.station, track: laid.track })!
     expect(r.answers.map((a) => a.pen).sort((a, b) => a - b)).toEqual([herdKey(id, 'pack'), herdKey(id, 'herd')])
@@ -74,6 +74,6 @@ describe('a ride over the open range', () => {
 })
 
 it('shows the pteranodons to a cabin that goes past their net', () => {
-  const isle = done({ ...landIsle(1, { cashM: 900, crates: [] }), cashM: 900 }, { do: 'buy', area: 'aviary' }), park = lent(areaOf(isle, 'aviary')!)
+  const park = lent(asPlanned('aviary', 900).area)
   expect(kinds(readLine(park, asDrawn(park, [mast(19, 4), mast(19, 9)], false)))).toEqual(['flock'])
 })

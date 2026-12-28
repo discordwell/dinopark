@@ -4,7 +4,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { BOARD, BREED, HATCHERY, LAB, kindOf } from '../data/areas.ts'
 import { bornCoat, lacksOf, shown, statsOf, type Genes } from '../data/genes.ts'
 import { squareAt } from '../data/squares.ts'
-import { cellOf, penById, sideOf } from '../frontback/park.ts'
+import { N, cellOf, penById, sideOf } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { stirsOf } from '../running/unrest.ts'
 import { UNREST } from '../data/breaks.ts'
@@ -17,7 +17,8 @@ import { orderPaysM, ordersCome, mayGo } from './orders.ts'
 import { herdLook } from './range.ts'
 import { readIsle } from './reading.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
-import { newArea } from './site.ts'
+import { withKind } from '../testing/isleWith.ts'
+import { asPlanned } from '../testing/zonesThere.ts'
 import { areaOf, type Isle, type Want } from './state.ts'
 import { startIsle } from './run.ts'
 import { DAY, clutches, done, flat, landing, pairOn, settled, stepped, until } from '../testing/nursery.ts'
@@ -33,6 +34,10 @@ function outBeside(isle: Isle, crate: number, fed = false): Isle {
   }
   throw new Error('no place')
 }
+/** With a breeding zone besides, whose laboratory writes eggs. */
+const withLab = (isle: Isle): Isle => withKind(isle, 'hatchery', 0).isle
+/** A safari on open ground, whose house stands where its plan has it. */
+const PLAIN = asPlanned('safari', 900, true)
 const steps = (isle: Isle, n: number, seen: string[] = []): Isle => stepped(isle, n, (h) => seen.push(h.kind))
 
 describe('a nursery', () => {
@@ -40,9 +45,9 @@ describe('a nursery', () => {
     const isle = pairOn('triceratops', {}, {})
     const two = areaAct(isle, { do: 'nursery', area: 'landing', corner: cellOf(20, 13), turn: 'south' })
     expect(!two.ok && two.refusal.code).toBe('has-nursery')
-    const great = done({ ...isle, areas: [...isle.areas, newArea(1, 'stables', 0)] }, { do: 'buy', area: 'hatchery' })
-    const there = areaAct(great, { do: 'nursery', area: 'hatchery', corner: cellOf(24, 14), turn: 'south' })
-    expect(!there.ok && there.refusal.code).toBe('has-nursery')
+    const great = withKind(isle, 'hatchery', 0), there = Array.from({ length: N }, (_, corner) => areaAct(great.isle, { do: 'nursery', area: great.id, corner, turn: 'south' }))
+    expect(there.some((t) => t.ok)).toBe(false)
+    expect(there.some((t) => !t.ok && t.refusal.code === 'has-nursery')).toBe(true)
     const id = landing(isle).nursery!.id
     const busy = areaAct(until(isle, (i) => clutches(i).length > 0), { do: 'pullDown', area: 'landing', resort: id })
     expect(!busy.ok && busy.refusal.code).toBe('lived-in')
@@ -314,7 +319,7 @@ describe('the laboratory', () => {
   /** A pair that gives spots all over, its first young one grown, and the hatchery ours. */
   const raised = (): Isle => {
     const isle = settled(pairOn('triceratops', { marking: ['spots', 'spots'] }, { marking: ['spots', 'spots'] }))
-    return { ...until(isle, (i) => i.bred.jars.length > 0), areas: [...until(isle, (i) => i.bred.jars.length > 0).areas, newArea(1, 'hatchery', 0)] }
+    return withLab(until(isle, (i) => i.bred.jars.length > 0))
   }
   it('has a sample of whatever was raised here and shows it fully, once', () => {
     const isle = raised()
@@ -345,7 +350,7 @@ describe('the laboratory', () => {
     let more = 0, all = 0
     for (let seed = 1; seed <= 60; seed++) {
       let isle = settled(pairOn('gallimimus', {}, {}, seed))
-      isle = until({ ...isle, areas: [...isle.areas, newArea(1, 'hatchery', 0)], bred: { ...isle.bred, jars: [{ trait: 'glow', copy: 'pale', of: null }] } }, (i) => clutches(i).length > 0)
+      isle = until({ ...withLab(isle), bred: { ...isle.bred, jars: [{ trait: 'glow', copy: 'pale', of: null }] } }, (i) => clutches(i).length > 0)
       const c = clutches(isle)[0]!, e = clutches(done(isle, { do: 'write', area: 'landing', clutch: c.key, egg: 0, what: ['glow', 'pale'] }))[0]!.eggs[0]!
       all++
       if (!e.extra) continue
@@ -358,7 +363,7 @@ describe('the laboratory', () => {
 
   it('nudges a pair: every egg of the next clutch takes the copy from each parent that has it', () => {
     let isle = settled(pairOn('triceratops', { marking: ['spots', null] }, { marking: ['spots', null] }))
-    isle = { ...isle, areas: [...isle.areas, newArea(1, 'hatchery', 0)] }
+    isle = withLab(isle)
     const [a, b] = landing(isle).site.pens.map((p) => p.id) as [number, number]
     isle = until(done(isle, { do: 'nudge', area: 'landing', a, b, what: ['marking', 'spots'] }), (i) => clutches(i).length > 0)
     expect(clutches(isle)[0]!.eggs.every((e) => shown(e.genes, 'marking')[0]!.n === 2)).toBe(true)
@@ -369,7 +374,7 @@ describe('the laboratory', () => {
   it('makes a twin, dear and slow', () => {
     const genes: Genes = { size: ['big', null], coat: ['rust', 'moss'] }
     let isle = settled(pairOn('triceratops', genes, {}))
-    isle = { ...isle, areas: [...isle.areas, newArea(1, 'hatchery', 0)] }
+    isle = withLab(isle)
     isle = done(isle, { do: 'twin', area: 'landing', pen: landing(isle).site.pens[0]!.id })
     const seen = steps(isle, LAB.twinDays * DAY - 1)
     expect(seen.bred.kin.some((k) => k.of?.[0] === 1 && k.of[1] === 1)).toBe(false)
@@ -414,32 +419,30 @@ describe('a save', () => {
 
 describe('a herd', () => {
   it('takes after the two of the island let loose in it, and draws more for it', () => {
-    let isle = flat({ ...landIsle(1, { cashM: 0, crates: [] }), cashM: 900 })
-    isle = { ...isle, areas: [...isle.areas, ...flat({ ...isle, areas: [newArea(1, 'safari', 0)] }).areas] }
-    isle = done(isle, { do: 'range', area: 'safari', range: null, from: cellOf(8, 6), to: cellOf(17, 13) })
-    const range = (i: Isle) => areaOf(i, 'safari')!.ranges[0]!
-    isle = done(isle, { do: 'lot', area: 'safari', range: range(isle).id, kind: 'gallimimus' })
-    const wanted = (i: Isle) => readIsle(i).areas.find((a) => a.area.id === 'safari')!.ranges[0]!.wanted
+    let isle = PLAIN.isle
+    isle = done(isle, { do: 'range', area: PLAIN.id, range: null, from: cellOf(8, 6), to: cellOf(17, 13) })
+    const range = (i: Isle) => areaOf(i, PLAIN.id)!.ranges[0]!
+    isle = done(isle, { do: 'lot', area: PLAIN.id, range: range(isle).id, kind: 'gallimimus' })
+    const wanted = (i: Isle) => readIsle(i).areas.find((a) => a.area.id === PLAIN.id)!.ranges[0]!.wanted
     const crate = (key: number, genes: Genes) => ({ key, species: 'gallimimus' as const, name: `N${key}`, genes, who: 90 + key })
     const two = { ...isle, crates: [crate(1, { coat: ['rust', 'rust'], marking: ['stripes', 'stripes'] }), crate(2, { coat: ['moss', 'moss'] })] }
-    const one = done(two, { do: 'found', area: 'safari', range: range(isle).id, crate: 1 }), both = done(one, { do: 'found', area: 'safari', range: range(isle).id, crate: 2 })
+    const one = done(two, { do: 'found', area: PLAIN.id, range: range(isle).id, crate: 1 }), both = done(one, { do: 'found', area: PLAIN.id, range: range(isle).id, crate: 2 })
     expect(herdLook(range(both).founders)).toEqual({ coat: ['rust', 'moss'], marking: ['stripes', null] })
     expect(range(both).prey!.n).toBe(range(isle).prey!.n + 2)
     expect(both.crates).toEqual([])
     expect(wanted(both)).toBeGreaterThan(wanted(isle) * 1.2)
     // One of another kind is somebody among them, and none of them takes after it (R425).
-    const other = done({ ...both, crates: [{ ...crate(3, {}), species: 'triceratops' }] }, { do: 'found', area: 'safari', range: range(isle).id, crate: 3 })
+    const other = done({ ...both, crates: [{ ...crate(3, {}), species: 'triceratops' }] }, { do: 'found', area: PLAIN.id, range: range(isle).id, crate: 3 })
     expect(range(other).prey).toEqual(range(both).prey)
     expect(range(other).founders).toEqual(range(both).founders)
   })
 
   it('is to be had of a kind no dealer sells by the herd, once one of the island leads it', () => {
-    let isle = flat({ ...landIsle(1, { cashM: 0, crates: [] }), cashM: 900 })
-    isle = { ...isle, areas: [...isle.areas, ...flat({ ...isle, areas: [newArea(1, 'safari', 0)] }).areas] }
-    isle = done(isle, { do: 'range', area: 'safari', range: null, from: cellOf(8, 6), to: cellOf(17, 13) })
-    const range = (i: Isle) => areaOf(i, 'safari')!.ranges[0]!, lot = (i: Isle) => areaAct(i, { do: 'lot', area: 'safari', range: range(i).id, kind: 'diplodocus' })
+    let isle = PLAIN.isle
+    isle = done(isle, { do: 'range', area: PLAIN.id, range: null, from: cellOf(8, 6), to: cellOf(17, 13) })
+    const range = (i: Isle) => areaOf(i, PLAIN.id)!.ranges[0]!, lot = (i: Isle) => areaAct(i, { do: 'lot', area: PLAIN.id, range: range(i).id, kind: 'diplodocus' })
     expect(lot(isle).ok).toBe(false)
-    const led = done({ ...isle, crates: [{ key: 1, species: 'diplodocus', name: 'Hazel', genes: { marking: ['back', 'back'] } }] }, { do: 'found', area: 'safari', range: range(isle).id, crate: 1 })
+    const led = done({ ...isle, crates: [{ key: 1, species: 'diplodocus', name: 'Hazel', genes: { marking: ['back', 'back'] } }] }, { do: 'found', area: PLAIN.id, range: range(isle).id, crate: 1 })
     const more = lot(led)
     expect(more.ok && range(more.isle).prey!.n).toBeGreaterThan(1)
     expect(more.ok && range(more.isle).founders).toEqual([{ marking: ['back', 'back'] }])
