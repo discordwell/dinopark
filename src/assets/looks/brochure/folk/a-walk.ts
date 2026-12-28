@@ -55,6 +55,15 @@ export function aloft(m: Cut, col: string) {
 }
 
 export function meadow(m: Cut, col: string) {
+  // What throws a shadow, without the mown round itself: it lay in its own (looked at on the page, 2026-12-28).
+  m.shadowShape(c => {
+    c.post(ink, swivel[0], 2.6, swivel[2], .14, 5.2, .1, 6)
+    c.at([2.925, 0, -2.541], -.829, () => c.box(ink, 0, .6, 0, 3.2, 1, .5))
+    c.at([-.71, 0, -4.002], .154, () => {
+      for (const s of sides) c.box(ink, s * 2.047, .816, 0, .184, 1.632, .197)
+      c.box(ink, 0, 1.2, .1, 4.734, .8, .1)
+    })
+  })
   m.disc('#7aaa43', 0, .019, 0, 5.87, 5.87, 32)
   for (let i = 0; i < 12; i++) {
     const edge = (j: number, s: number): V => {

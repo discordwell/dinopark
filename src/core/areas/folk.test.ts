@@ -29,7 +29,11 @@ describe('on the island', () => {
       const out = folkOnIsle({ ...isle, day })
       expect(out.length).toBeLessThanOrEqual(3)
       expect(out.length).toBeGreaterThan(0)
-      for (const o of out) expect(isle.areas.some((a) => a.id === o.on)).toBe(true)
+      for (const o of out) {
+        // Nor on the sand of a riding loop.
+        const a = isle.areas.find((x) => x.id === o.on)!, cell = Math.floor(o.at.z / 24) * 30 + Math.floor(o.at.x / 24)
+        expect(a.ride?.includes(cell) ?? false).toBe(false)
+      }
     }
   })
   it('what he builds for one is paid once, is in the tray of every area from then on, and stays there when that land is sold', () => {

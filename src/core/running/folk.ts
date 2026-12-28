@@ -14,7 +14,7 @@ import { seenCells } from '../frontback/rules.ts'
 import type { Run } from './state.ts'
 
 /** A ground they may be on: the zoo, or an area of the island; and the squares guests come to on foot. */
-export interface FolkGround { readonly on: string; readonly site: FbPark; readonly reached: (cell: number) => boolean }
+export interface FolkGround { readonly on: string; readonly site: FbPark; readonly reached: (cell: number) => boolean; /** The squares of an area's riding loop: she looked for the moon on its sand. */ readonly ride?: readonly number[] | null }
 export interface FolkOut {
   readonly who: Folk
   readonly on: string
@@ -45,8 +45,8 @@ const ROOM = 3
 const BEFORE = [[1, 1], [1, 0], [0, 1], [2, 2]] as const
 
 /** Where on a ground one may stand with what is his: for each open square by a walk, a place on its grass. */
-function places({ site, reached }: FolkGround): readonly { readonly cell: number; readonly at: Vec2 }[] {
-  const grown = new Set(growthOf(site).map((g) => g.cell)), laid = pieceAt(site.decor), out: { cell: number; at: Vec2 }[] = []
+function places({ site, reached, ride }: FolkGround): readonly { readonly cell: number; readonly at: Vec2 }[] {
+  const grown = new Set([...growthOf(site, ride ?? []).map((g) => g.cell), ...(ride ?? [])]), laid = pieceAt(site.decor), out: { cell: number; at: Vec2 }[] = []
   const free = (c: number): boolean => c >= 0 && site.kind[c] === KIND.free && site.terrain[c] === 'open' && inParcel(site, c) && !grown.has(c)
   const hides = (c: number): boolean => c >= 0 && (site.kind[c] === KIND.building || site.kind[c] === KIND.plot || (site.kind[c] === KIND.free && site.terrain[c] === 'forest'))
   for (let c = 0; c < N; c++) {
@@ -62,8 +62,8 @@ function places({ site, reached }: FolkGround): readonly { readonly cell: number
   }
   return out
 }
-const known = new WeakMap<FbPark, { readonly at: ReturnType<typeof places> }>()
-const placesOn = (g: FolkGround): ReturnType<typeof places> => { let had = known.get(g.site); if (!had) known.set(g.site, (had = { at: places(g) })); return had.at }
+const known = new WeakMap<FbPark, { readonly ride: FolkGround['ride']; readonly at: ReturnType<typeof places> }>()
+const placesOn = (g: FolkGround): ReturnType<typeof places> => { let had = known.get(g.site); if (had?.ride !== g.ride || !had) known.set(g.site, (had = { ride: g.ride, at: places(g) })); return had.at }
 
 const nameNumber = (on: string): number => { let h = 0; for (let i = 0; i < on.length; i++) h = Math.imul(h, 31) + on.charCodeAt(i) | 0; return h }
 

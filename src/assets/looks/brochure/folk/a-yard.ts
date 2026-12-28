@@ -73,6 +73,11 @@ function loan(m: Cut, paint: string) {
 }
 
 export function rack(m: Cut, col: string) {
+  // Without the paving they stand on: it lay in its own shadow (looked at on the page, 2026-12-28).
+  m.shadowShape(c => {
+    c.box(ink, 0, .4, -.985, 5.62, .5, .16)
+    for (const [x, turn] of [[.481, PI / 2 - .624], [1.763, PI / 2 - .624], [postal, PI / 2]] as const) c.at([x, .054, -.04], turn, () => { c.box(ink, 0, .55, 0, 1.5, .5, .08); c.box(ink, x === postal ? -.6 : .1, .95, 0, .5, .35, .34) })
+  })
   m.box('#d5bd8d', 0, .027, -.008, 5.816, .054, 2.572)
   m.box(ink, 0, .106, -.979, 5.61, .212, .214)
   m.box(col, 0, .568, -.989, 5.628, .14, .126)
@@ -101,6 +106,11 @@ function log(m: Cut, color: string, length: number, radius: number) {
 }
 
 export function hearth(m: Cut, col: string) {
+  m.shadowShape(c => {
+    c.post(ink, 0, .17, 0, 1.15, .34, 1.1, 9)
+    for (const [x, z, w, d] of [[-2.01, .18, .5, 1.9], [2.01, .2, .5, 1.9], [.34, -2, 1.9, .5]] as const) c.box(ink, x, .25, z, w, .5, d)
+    for (let i = 0; i < 3; i++) { const [x, z] = arc(i, 3); c.beam(ink, [x * .95, 0, z * .95], [0, 2.3, 0], .1) }
+  })
   m.disc('#684033', 0, .013, 0, 1.116, 1.116, 14, .045)
   for (let i = 0; i < 11; i++) m.at([0, 0, 0], i * PI * 2 / 11, () => {
     const h = .293 + .052 * Math.sin(1.98 * i)

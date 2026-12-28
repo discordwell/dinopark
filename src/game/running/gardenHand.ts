@@ -268,7 +268,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       }
       return best ?? { spot: cornerSpot(cell) + 1 + SW, turn: 'south' }
     }
-    const facing = turned || SCENERY[kind].run ? turn : (isFolkThing(kind) ? freeFront(park, kind, at) : place === 'pen' ? penAround(park, spotUnder(at.x, at.z))?.turn : towardWalk(park, at)) ?? turn
+    const facing = turned || SCENERY[kind].run ? turn : (isFolkThing(kind) || kind === 'swing' ? freeFront(park, kind, at) : place === 'pen' ? penAround(park, spotUnder(at.x, at.z))?.turn : towardWalk(park, at)) ?? turn
     const [w, d] = spanOf(kind, facing)
     const sx = Math.min(SW - w, Math.max(0, Math.round(at.x / SPOT.metres - w / 2))), sy = Math.min(SH - d, Math.max(0, Math.round(at.z / SPOT.metres - d / 2)))
     const but = new Set(moving ? [moving.id] : [])

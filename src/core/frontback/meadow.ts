@@ -6,8 +6,8 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { DayHouse, LaidByDay } from '../../contract/park.ts'
 import type { Disc, MeadowView, WalkRun } from '../../contract/view.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
-import { isFolkThing } from '../data/folk.ts'
-import { SCENERY, SPOT } from '../data/scenery.ts'
+import { FOLK_WANTS } from '../data/folk.ts'
+import { SCENERY, SPOT, type SceneryKind } from '../data/scenery.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { PLAN_LOOK } from '../data/planLook.ts'
 import { hypot2 } from '../geom/exactMath.ts'
@@ -70,13 +70,14 @@ export function builtCells(park: FbPark): Set<number> {
 
 /** The ground his own scenery takes up, spot by spot (R299): what the day sets by itself keeps off it. */
 export const laidGround = (park: Pick<FbPark, 'decor'>): Disc[] =>
-  (park.decor ?? []).filter((p) => SCENERY[p.kind].place !== 'works').flatMap((p) => [...(spotsOf(p) ?? []).map((s) => ({ x: (sxOf(s) + 0.5) * SPOT.metres, z: (syOf(s) + 0.5) * SPOT.metres, r: SPOT.metres / 2 })), ...(isFolkThing(p.kind) ? before(p) : [])])
-/** What is built for one with something of his own to do is seen from where the player looks, the south-east: a lamp and its banner had stood before a telescope (looked at, 2026-12-28). Metres on from its corner, and how wide. */
-const BEFORE = [{ on: 3, r: 4 }, { on: 9, r: 4.5 }] as const
+  (park.decor ?? []).filter((p) => SCENERY[p.kind].place !== 'works').flatMap((p) => [...(spotsOf(p) ?? []).map((s) => ({ x: (sxOf(s) + 0.5) * SPOT.metres, z: (syOf(s) + 0.5) * SPOT.metres, r: SPOT.metres / 2 })), ...(SEEN.has(p.kind) ? before(p) : [])])
+/** What is built for one with something of his own to do is seen whole from where the player looks, the south-east: a lamp and its banner had stood before a telescope, a swing and a kite meadow (looked at, 2026-12-28). Metres on from its middle, over half its side, and how wide; on each of three lines, as broad as it is. */
+const BEFORE = { on: [3, 9], r: 3.5 } as const
 function before(p: FbPiece): Disc[] {
-  const m = middleOf(p), corner = (Math.max(...SCENERY[p.kind].spots) * SPOT.metres) / 2
-  return BEFORE.map(({ on, r }) => ({ x: m.x + corner + on * Math.SQRT1_2, z: m.z + corner + on * Math.SQRT1_2, r }))
+  const m = middleOf(p), half = (Math.max(...SCENERY[p.kind].spots) * SPOT.metres) / 2, k = Math.SQRT1_2
+  return BEFORE.on.flatMap((on) => [-half, 0, half].map((side) => ({ x: m.x + (half + on + side) * k, z: m.z + (half + on - side) * k, r: BEFORE.r })))
 }
+const SEEN: ReadonlySet<SceneryKind> = new Set(Object.values(FOLK_WANTS))
 
 /** R148: a square of the plot on offer, under art/zoo's hay field (no meadow there until it is bought). */
 export function forSale(park: Pick<FbPark, 'round' | 'bought'>, c: number): boolean {

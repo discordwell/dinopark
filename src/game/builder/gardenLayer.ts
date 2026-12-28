@@ -51,7 +51,8 @@ export function createGardenLayer(parent: Group): GardenLayer {
   return {
     draw(pieces, seconds, half, play) {
       const here = new Set<string>(), still: EntityView[] = [], young: EntityView[] = []
-      time += seconds
+      // Without end: all of it stands there at once (areaStage.ts).
+      if (Number.isFinite(seconds)) time += seconds
       for (const p of pieces) {
         const e = fromAfar(p, half)
         // What it is and where: a hedge that joins a new one beside it is the same hedge.
