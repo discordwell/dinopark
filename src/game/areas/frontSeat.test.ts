@@ -17,6 +17,7 @@ import type { CarNow } from '../running/rideHand.ts'
 import type { PenWays } from '../../core/areas/hatches.ts'
 import { SORT, worldMaker, type DrawnWorld } from '../../core/geom/drawnWorld.ts'
 import { createIsoCamera } from '../../gfx/rigs/iso.ts'
+import { fakePage } from '../../testing/fakePage.ts'
 import type { IslandView } from './areasScene.ts'
 import { FOV, createFrontSeat, type FrontSeat, type SeatFrame } from './frontSeat.ts'
 import { createSeatAnswers } from './seatAnswers.ts'
@@ -66,22 +67,6 @@ describe('before the night', () => {
   })
 })
 
-/** As much of a page as the seat needs. */
-function fakePage(): { readonly overlay: HTMLElement; readonly canvas: HTMLCanvasElement } {
-  const el = (): Record<string, unknown> => {
-    const names = new Set<string>(), inside = new Map<string, unknown>()
-    return {
-      style: {}, append() {}, remove() {}, addEventListener() {}, removeEventListener() {}, textContent: '',
-      classList: { add: (n: string) => names.add(n), remove: (n: string) => names.delete(n), contains: (n: string) => names.has(n), toggle: (n: string, on: boolean) => (on ? names.add(n) : names.delete(n)) },
-      querySelector(s: string) { if (!inside.has(s)) inside.set(s, el()); return inside.get(s) },
-    }
-  }
-  vi.stubGlobal('document', { createElement: el, documentElement: el(), addEventListener() {}, removeEventListener() {}, pointerLockElement: null, hasFocus: () => true })
-  vi.stubGlobal('window', { addEventListener() {}, removeEventListener() {} })
-  vi.stubGlobal('innerWidth', 1280)
-  vi.stubGlobal('innerHeight', 720)
-  return { overlay: el() as unknown as HTMLElement, canvas: el() as unknown as HTMLCanvasElement }
-}
 afterEach(() => vi.unstubAllGlobals())
 
 describe('while he sits', () => {
@@ -344,5 +329,7 @@ describe('what answers him', () => {
     expect(wave.slice(0, 10).filter(Boolean).length).toBeGreaterThan(5)
     expect(wave.slice(11).some(Boolean)).toBe(false)
     expect(createSeatAnswers().people([{ x: 2, z: 2, y: 9, facing: 0, clip: 'idle' }] as never, { x: 0, z: 0 })[0]).toMatchObject({ clip: 'idle' })
+    // Those who sit behind him in a jeep stay seated (they stood up in it: looked at, 2026-12-27).
+    expect(createSeatAnswers().people([1, 2, 3, 4].map((x) => ({ x, z: 2, y: 0.4, facing: 0, clip: 'sit', sits: true })) as never, { x: 0, z: 0 }).map((g: { clip?: string }) => g.clip)).toEqual(['sit', 'sit', 'sit', 'sit'])
   })
 })

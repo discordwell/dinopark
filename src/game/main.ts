@@ -3,7 +3,7 @@
  * all that comes after it. Everything else an address can ask for is the test page's (public/test/) or a tool's, each fetched only then:
  *
  *   ?day=run              the game too; with &at=, &played= or &escape= a variant of the zoo (running/testDays.ts)
- *   ?park= ?islandcut=    a test park on the same clock, or a night on it or on a test island (app/testParks.ts)
+ *   ?park=                a test park on the same clock, or a night on it (app/testParks.ts)
  *   ?areas=1              the island of areas at the landing (areas/startAreas.ts)
  *   ?state=<file> ?fixture=breach|ending   a saved or hand-built moment (app/devStates.ts)
  *
@@ -84,15 +84,19 @@ function tellNoSave(): void {
 
 say(null)
 try {
-  // `?bar=1`: the page with one bar at its foot (src/game/bar/seam.ts), while it is tried.
-  if (params.has('bar')) { const [{ BAR }, { barPage }] = await Promise.all([import('./bar/seam.ts'), import('./bar/bar.ts')]); BAR.of = barPage }
+  // The page with one bar at its foot (src/game/bar/seam.ts), in the look the address asks for; `?bar=0`: the panels of before, until none of them is left.
+  if (params.get('bar') !== '0') {
+    const [{ BAR }, { chooseLook }, { barPage }] = await Promise.all([import('./bar/seam.ts'), import('./bar/look.ts'), import('./bar/bar.ts')])
+    chooseLook(params.get('look'))
+    BAR.of = barPage
+  }
   if (params.has('areas')) {
     const { startAreas } = await import('./areas/startAreas.ts')
     await startAreas(stage, params, { headless, save: !headless, tellNoSave })
   } else if (params.has('state') || params.has('fixture')) {
     const { openDevState } = await import('./app/devStates.ts')
     await openDevState(stage, params, headless)
-  } else if (['park', 'attack', 'islandcut'].some((k) => params.has(k))) {
+  } else if (['park', 'attack'].some((k) => params.has(k))) {
     const { openTestPark } = await import('./app/testParks.ts')
     openTestPark(stage, params, headless)
   } else if (params.has('day') && params.has('cut')) {

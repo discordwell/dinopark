@@ -5,17 +5,16 @@
  */
 import type { Camp, CampKind, Goal, RoadKind } from '../../contract/journey.ts'
 import { CAMPS, CAMP_TURNS, turnNow } from '../data/camps.ts'
-import { sitsAt } from '../data/landmarks.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { areasOfTheNight } from '../journey/areas.ts'
 import { campsOf } from '../journey/camps.ts'
-import { thingsBy } from './roadThings.ts'
-import type { Isle } from './state.ts'
+import { roadSpots, thingsBy } from './roadThings.ts'
+import { areaOf, waysOn, type Isle } from './state.ts'
 
 /** The third at the kettle, once: one of the men who came home; `of`: whose mug it was, of those who fell. */
 export interface ThirdMug { readonly man: string; readonly of: string | null }
 /** One of them now: before whose gate, and how many times it has been out before, since the night where that has been. */
-export interface CampOut { readonly kind: CampKind; readonly by: Goal; readonly at: Vec2; readonly nth: number; readonly after: boolean; readonly third?: ThirdMug; /** How far the picture on the easel is (looks/brochure/still/a-easel.ts `daySheet`). */ readonly picture?: number;
+export interface CampOut { readonly kind: CampKind; readonly by: Goal; readonly at: Vec2; /** Where their bench stands, or would. */ readonly bench?: Vec2; readonly nth: number; readonly after: boolean; readonly third?: ThirdMug; /** How far the picture on the easel is (looks/brochure/still/a-easel.ts `daySheet`). */ readonly picture?: number;
   /** What he has set for them there. */
   readonly has?: readonly RoadKind[] }
 
@@ -41,8 +40,8 @@ function before(isle: Dated & Pick<Isle, 'day'>, kind: CampKind): number[] {
 }
 const isAfter = (isle: Pick<Isle, 'big' | 'day'>): boolean => isle.big?.came != null && turnNow(isle) >= isle.big.came
 
-/** Where each of them has its place: where the night had them, once that has been. */
-export const campsAt = (isle: Isle): readonly Camp[] => isle.camps ?? campsOf(areasOfTheNight(isle))
+/** Where each of them has its place: where the night had them, once that has been; but none before a zone he has sold. */
+export const campsAt = (isle: Isle): readonly Camp[] => (isle.camps ?? campsOf(areasOfTheNight(isle))).filter((c) => c.by === 'town' || areaOf(isle, c.by) !== undefined)
 /** The island as it wakes from the big night, with their places as that night had them: whatever he builds from then on, they stay where they were. */
 export const withCamps = (isle: Isle, was: Isle): Isle => ({ ...isle, camps: campsOf(areasOfTheNight(was)) })
 
@@ -56,9 +55,9 @@ export function campsThis(isle: Isle): readonly CampOut[] {
   if (isle.areas.length === 0) return []
   const after = isAfter(isle)
   return campsAt(isle).filter((c) => outOn(isle, turnNow(isle), c.kind)).map(({ kind, by }) => {
-    const [x, z] = sitsAt(by), nth = before(isle, kind).length, third = after && kind === 'kettle' && nth === CAMPS.third ? thirdOf(isle) : undefined, set = thingsBy(isle, by)
+    const ways = waysOn(isle), at = ways.sits(by), nth =before(isle, kind).length, third = after && kind === 'kettle' && nth === CAMPS.third ? thirdOf(isle) : undefined, set = thingsBy(isle, by)
     // As the night begins the picture is as the night finds it, however few turns the painter had.
-    return { kind, by, at: { x, z }, nth, after, ...(set.length ? { has: set.map((t) => t.kind) } : {}), ...(third ? { third } : {}), ...(kind === 'easel' ? { picture: nights(isle) ? PAINTED : pictureOn(nth, after) } : {}) }
+    return { kind, by, at, bench: roadSpots(ways, by).bench, nth, after, ...(set.length ? { has: set.map((t) => t.kind) } : {}), ...(third ? { third } : {}), ...(kind === 'easel' ? { picture: nights(isle) ? PAINTED : pictureOn(nth, after) } : {}) }
   })
 }
 

@@ -4,7 +4,7 @@
  * a letter or a stamp that comes in at the side, slows the game while it is read, and goes by itself. It draws what
  * src/core/view/runView.ts reads and decides nothing.
  */
-import { councilSeal, cruiseSeal, dater, envelope, guestsMark, paperSeal, recordSeal, seal, stationery, televisionSeal, type Party as Seal } from '../../assets/looks/brochure/ui/letters.ts'
+import { councilSeal, cruiseSeal, dater, envelope, guestsMark, paperSeal, parties, recordSeal, seal, stationery, televisionSeal, type Party as Seal } from '../../assets/looks/brochure/ui/letters.ts'
 import { buildIcon } from '../../assets/looks/brochure/island/icons.ts'
 import { GARDEN_ICON } from './gardenIcons.ts'
 import { lobbyIcon, movePicture, type MovePrint } from '../../assets/looks/brochure/ui/move.ts'
@@ -22,7 +22,7 @@ import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import type { Rect } from '../builder/boxPlace.ts'
-import type { Letter } from '../bar/inbox.ts'
+import type { Letter, Plain } from '../bar/inbox.ts'
 import { isPressed } from '../builder/press.ts'
 import { inARead, standsAt, tallest } from '../builder/steadyCards.ts'
 
@@ -164,7 +164,7 @@ export interface Note {
   /** One of several read one after the other: their buttons stand in one place (builder/steadyCards.ts). */
   readonly chain?: true
   /** The same as a letter for the inbox of the page with a bar (src/game/bar); absent: it stands there by itself already (HudView.letters). */
-  readonly letter?: Letter
+  readonly letter?: Plain
 }
 
 /** What the strip at the top says, where it is not a party of the zoo's: whose paper it is, who asks and what, what is counted, and the date. */
@@ -181,6 +181,8 @@ export interface Strip {
 /** On a leaf of the calendar: the month by whose end something is due, `n` from 1 of a calendar that began `since` months ago. */
 const byMonth = (since: number, n: number): string => `<b>BY</b><span>${esc(monthNamed(since + n).slice(0, 3).toUpperCase())}</span>`
 
+/** Whose seals there are. */
+export const SEALS: ReadonlySet<string> = new Set([...parties, 'council', 'cruise', 'record', 'paper', 'television', 'airline'])
 /** A party's seal, the island's among them. */
 export const sealOf = (party: string): string => (party === 'council' ? councilSeal() : party === 'cruise' ? cruiseSeal() : party === 'record' ? recordSeal() : party === 'paper' ? paperSeal() : party === 'television' ? televisionSeal() : seal(party === 'airline' ? 'underwriters' : (party as Seal)))
 
@@ -233,6 +235,8 @@ export interface HudView {
   /** For the page with a bar (src/game/bar): what stands in its inbox now, the park's rating of 100, and who goes for its fence just now, with the place over its pen on the page. */
   readonly letters?: readonly Letter[]
   readonly rating?: number | null
+  /** The month runs to its end at once (HudHandlers.pass). */
+  readonly passing?: boolean
   readonly alarm?: { readonly names: readonly string[]; readonly at: { readonly x: number; readonly y: number } | null } | null
 }
 
@@ -254,7 +258,7 @@ export interface HudHandlers {
   waits?(month: number): void
   /** The card of an evening, opened or put away. */
   evening?(): void
-  /** The rest of a month of the closing year passed at once. */
+  /** The rest of a month passed at once; on the page with a bar once more stops it. */
   pass?(): void
   /** A button of the island's rows (HudView.foot), by its `data-do`. */
   other?(what: string): void

@@ -34,7 +34,7 @@ const zooAt = (n: number, fight?: Parameters<typeof keepZoo>[0]['fight']): Kept 
 }
 const FIGHT = { orders: [{ tick: 20, order: { kind: 'send', unit: 0, aim: { beast: 0 } } }], tick: 50 } as const
 const isleAt = (run: IsleRun, fight?: typeof FIGHT): Kept => ({ save: encodeGame({ at: 'island', isle: encodeIsle({ run, fight }, 0) }, 0), facts: factsOfIsle(run) })
-const islandOn = (days: number): IsleRun => startIsle(playIsle(SEED, landingZoo(SEED), 'sensible', days, { breeds: 'goal', host: true }).isle)
+const islandOn = (days: number): IsleRun => startIsle(playIsle(SEED, landingZoo(SEED), 'squares', days, { breeds: 'goal', host: true }).isle)
 
 const noon = islandOn(12)
 actOn(noon, { do: 'spotters', area: 'landing', resort: noon.isle.areas[0]!.resorts.find((r) => r.given)!.id, on: true })

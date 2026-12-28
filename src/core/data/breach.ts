@@ -292,6 +292,36 @@ export const WAKE = {
 } as const
 
 /**
+ * R436 (src/core/breach/reached.ts): he wakes at the last thing he came to that he can name. `near`: how close he has to have come to each kind, metres; the first six are what a night is told by, and where one of them stands
+ * none of the others counts within `apart` of it. The others (a house, a footbridge, an ice-cream stall, an area's or a road's own tall thing, a lamp that burns, a signpost, flags, a table under its parasol) are what stands between: over
+ * 16 scripted nights of two players on foot the six alone left half of all moments over 54 s and one in four over 100, with them it is 30 s and one in twenty-five. With nothing new for `wide.after` seconds, a new one that he sees `wide.times`
+ * as far off counts too, and he wakes where he was then; the longer there was none, the farther off. `keeps`: so many are kept, `apart` from each other. None nearer than `least` to where he fell; and fallen again within `same` of where he fell before he last woke there, he wakes one further back. He stands `stands` metres before it, the first of them he can, with no fewer than `rounds` in his guns and his coat, or what
+ * the gate would give him if that is less. Undo: `on` false.
+ */
+export const REACHED = {
+  on: true as boolean,
+  near: { hut: 7, camp: 8, jeep: 5, fork: 10, gate: 7, hatch: 4, house: 14, bridge: 8, stall: 6, mark: 10, lamp: 7, sign: 6, flags: 5, table: 5 },
+  wide: [{ after: 70, times: 8 }, { after: 45, times: 2.5 }],
+  keeps: 4,
+  apart: 15,
+  least: 25,
+  same: 30,
+  stands: [6, 5, 7, 4, 3],
+  rounds: 6,
+  /**
+   * Those that killed him come from `past` metres beyond where he fell to look for him there, no nearer to where he wakes than `off`, and half sure of him already (`sure`). What walks a round is `clear` metres off or as far as its round goes;
+   * with a hunter nearer than `tooNear` a place is none to wake at.
+   */
+  past: 10,
+  off: 42,
+  sure: 0.45,
+  clear: 45,
+  tooNear: 18,
+  /** The big one, on the road to the town, is no nearer than this. */
+  big: 70,
+} as const
+
+/**
  * R42, R56: the map. Held up without a break for `circleAfterSeconds`, a circle `circleStartMetres`
  * across shows round you and closes to `circleEndMetres` over `circleCloseSeconds`. A note is made
  * the first time a changed place is within sight: within `noteCells` of its cell centre with nothing

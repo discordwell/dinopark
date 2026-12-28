@@ -5,7 +5,7 @@
 import { FEET } from '../../core/areas/frontSeat.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 import { goes, standNear, type DrawnWorld, type Round, type Stand } from '../../core/geom/drawnWorld.ts'
-import type { Perch } from './perch.ts'
+import type { Perch, Spot } from './perch.ts'
 
 /** What he walks on and among. */
 export interface Underfoot {
@@ -25,6 +25,8 @@ export interface OnFoot extends Perch {
   hold(code: string, down: boolean): boolean
   /** The share of the way down to here that is behind him: he is set down where there is room, which is known a little before he comes. */
   comes(down: number): void
+  /** He stands there: he has got off what carried him. The keys that are down count again. */
+  put(to: Spot): void
 }
 
 /** Half the view's height on the place as the view goes down to it. */
@@ -91,6 +93,7 @@ export function onFoot(at: { readonly x: number; readonly z: number }, yaw: numb
       stepped = Math.floor(walked / PLAYER.strideMetres)
       sound(Math.hypot(vx, vz) > PLAYER.walk + 1 ? 'step.sprint' : 'step.walk', 0.3)
     },
+    put({ x, z, feet }) { s = { x, z, feet, falls: 0 }; eyes = feet; vx = vz = 0 },
     out() { keys.clear() },
   }
 }

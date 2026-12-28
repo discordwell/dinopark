@@ -21,16 +21,16 @@ export const HALL = {
 
 /** What stands on a gate's lintel, by where it leads, nine letters at the most (view/placeName.ts), and `road` on an area's own from inside. The paper has the same words. */
 const GATE_NAMES: Readonly<Record<Kind | 'town' | 'road', string>> = {
-  road: 'The road', town: 'Town gate', landing: 'Landing', stables: 'Stables', safari: 'Range', aviary: 'Cliffs', hatchery: 'Hatchery', high: 'High land', woods: 'Old woods', townroad: 'Town road',
+  road: 'The road', town: 'Town gate', landing: 'Landing', stables: 'Stables', safari: 'Range', aviary: 'Cliffs', hatchery: 'Hatchery', high: 'High land', woods: 'Old woods', townroad: 'Town road', resort: 'Resort',
 }
 
-/** The same for the second of its kind and those after it, with its number: nine letters with it. */
-const GATE_NTH: Readonly<Record<Kind, string>> = { landing: 'Landing', stables: 'Stables', safari: 'Range', aviary: 'Cliffs', hatchery: 'Nursery', high: 'Zoo', woods: 'Zoo', townroad: 'Zoo' }
+/** The same for a zone he laid out himself and gave no name: nine letters with its number, which it has from the second of its kind on. */
+const GATE_NTH: Readonly<Record<Kind, string>> = { landing: 'Landing', stables: 'Stables', safari: 'Safari', aviary: 'Cliffs', hatchery: 'Nursery', high: 'Zoo', woods: 'Zoo', townroad: 'Zoo', resort: 'Resort' }
 /** What stands over a gate: what he called the zone, or its kind. */
 export function gateName(to: Goal | 'road', names?: ZoneNames): string {
   if (to === 'town' || to === 'road') return GATE_NAMES[to]
   const { kind, n, at } = zoneOf(to)
-  return names?.[to] ?? (at === null ? GATE_NAMES[kind] : `${GATE_NTH[kind]} ${n}`)
+  return names?.[to] ?? (at === null ? GATE_NAMES[kind] : n === 1 ? GATE_NTH[kind] : `${GATE_NTH[kind]} ${n}`)
 }
 
 
@@ -115,6 +115,10 @@ export const PATH_LAMPS = { near: 30, most: 3, least: 16, every: 4, seen: 90, hu
 export const AS_PRINTED = {
   /** Turns of the paper's no farther apart than `oneCorner` of its metres are one corner, but for two that are each as sharp as `square`; together less than `least` they are none. */
   oneCorner: 130, square: 60, least: 45,
+  /** So near a gate is the way from it up to the road (squares/ways.ts), which is no corner unless the ways part there. */
+  mouth: 12,
+  /** R449: between many zones a way turns eight times and more, and the ground has no room for that. It has the turns next to its fork then, or to the gate he comes out of: so many of the paper's to a part of it, the first of these there is room for. */
+  corners: [3, 2, 1],
   /** How sharply the ground can turn where the paper has a right angle. */
   turns: [48, 56, 66, 80], turnsBest: 64,
   /**
@@ -131,6 +135,8 @@ export const AS_PRINTED = {
   little: 0.12,
   /** One that costs less than this is good, and none dearer is looked for (asPrinted.ts adds up what is amiss with each: its length, its bends, how near it comes to itself). */
   good: 14,
+  /** One that costs more than this has arms that run into one another, and is laid with fewer corners if that is cheaper. */
+  poor: 40,
   /** A part of it is no longer than so many times the paper's, or than this: every so many metres more tell against it. */
   slow: { times: 1.2, least: 74, metres: 30 },
   /** How long it is from gate to gate. */
@@ -175,6 +181,8 @@ export const ROAD_LIES = {
   beyond: { metres: 24, noFence: 16, trees: { every: 3.4, out: [4.6, 12] } },
   /** Two arms' ends are no nearer each other than this, round the middle (radians). */
   apart: 0.95,
+  /** And no arm goes farther round than this from straight on: beyond it lies the gate he comes out of. */
+  widest: 1.9,
   /** Its fork lies this far along the way from the gate he comes out of to the middle of the ground. */
   forkShare: 0.72,
   /** How far its bends go off the straight line, and one for every so many metres. */

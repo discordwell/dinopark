@@ -4,7 +4,6 @@
  * area of ours, or for sale, is a picture of itself taken by the same camera's angle and laid where it stands, taken
  * again when it changes; the island's shore, woods, roads and town are one mesh drawn once.
  */
-import { alongRoads } from '../../core/paper/isle.ts'
 import { boardsOnPage, type DrawnBoard } from '../builder/boards.ts'
 import {
   Color, DoubleSide, Group, HemisphereLight, LinearFilter, Mesh, OrthographicCamera as OrthoLens, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderTarget,
@@ -12,14 +11,17 @@ import {
 } from 'three'
 import { lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
-import { islandGround, islandGrowth, rounded, shoreOf, siteEdge, type IslandPlan, type Line } from '../../assets/looks/brochure/areas/land.ts'
-import { ISLE_ROADS, isleRoads, haltAt } from '../../core/data/isleRoads.ts'
-import { AREAS, HEARTS, TOWN, areaSpec, type AreaId, type HeartId, type AreaSpec } from '../../core/data/areas.ts'
+import { islandBase, shoreOf } from '../../assets/looks/brochure/areas/isle.ts'
+import type { Line } from '../../assets/looks/brochure/areas/land.ts'
+import { HEARTS, areaSpec, type AreaId, type HeartId } from '../../core/data/areas.ts'
+import { groundOf } from '../../core/squares/ground.ts'
+import { createIsleGround } from './isleGround.ts'
+import { drawnRoad, fencesKey, fencesOn, wildKey, wildOn } from './isleLand.ts'
 import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { H, W } from '../../core/frontback/park.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
-import type { Area, Crate, Isle } from '../../core/areas/state.ts'
+import { waysOn, type Area, type Crate, type Isle } from '../../core/areas/state.ts'
 import type { TownIs } from '../../core/areas/ourTown.ts'
 import { roadsShut, type LitterNow } from '../../core/areas/litter.ts'
 import type { EntityView } from '../../contract/view.ts'
@@ -41,13 +43,6 @@ const PICTURE_ROOM = 0.09
 const PICTURE_WIDTH = 1536
 const PICTURE_HEIGHT = Math.round(PICTURE_WIDTH / 1.72)
 
-/** The roads as they run on the island, round the areas and up to each one's halt. */
-export const ROADS: readonly Line[] = ISLE_ROADS.map((l) => rounded(l as unknown as Line))
-
-/** The plan's areas, and those with a place of their own. */
-const rowsOf = (drawn: ReadonlySet<AreaId>): readonly AreaSpec[] => [...AREAS, ...[...drawn].map(areaSpec).filter((s) => !AREAS.includes(s))]
-export const planOf = (drawn: ReadonlySet<AreaId>): IslandPlan => ({ areas: rowsOf(drawn).map((a) => ({ id: a.id, x: a.x, z: a.z, land: a.land, drawn: drawn.has(a.id) })), town: TOWN, roads: isleRoads([...drawn].filter((id) => id !== 'lake')).map((l) => rounded(l as unknown as Line)) })
-
 /** Seconds a plane is seen before its wheels touch, and after. */
 export const PLANE = { comes: 7, goes: 18 } as const
 
@@ -62,8 +57,6 @@ export interface AreasScene {
   frame(s: {
     readonly seconds: number
     readonly areas: readonly AreaReading[]
-    /** Areas for sale with their hearts standing: read as a new owner would find them. */
-    readonly forSale: readonly AreaReading[]
     readonly active: HeartId
     readonly full: boolean
     readonly skip: number
@@ -101,8 +94,8 @@ export interface AreasScene {
   /** Where the world's origin is on the island now: the area in view's corner. What is laid in the scene is laid from it. */
   origin(): { readonly x: number; readonly z: number }
   /** The view that shows the whole island in a window `aspect` wide for its height, and the one that shows an area. */
-  /** The whole island, in what the panels down the window's right side leave of it: `wide` is their share of its width. */
-  whole(aspect: number, wide?: number): IslandView
+  /** The whole island, in what the panels down the window's right side leave of it: `wide` is their share of its width; `near` that of a card at its left. */
+  whole(aspect: number, wide?: number, near?: number): IslandView
   /** The point itself, or the nearest toward the island's middle that is land: the view is never dragged out to sea. */
   ashore(x: number, z: number): { readonly x: number; readonly z: number }
   over(id: AreaId, aspect: number, left?: number): IslandView
@@ -174,21 +167,32 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   // ---------------------------------------------------------------- the island, once for what is ours and for sale
   let made: { key: string; shade: ReturnType<typeof shadowPass>; dispose(): void } | null = null
   // What stands by its roads, the bridges, and the wreaths of those who fell out there (R394); and the town (R398).
-  const roadside = createRoadside(), theTown = createTown(island)
-  island.add(roadside.root)
+  const roadside = createRoadside(), theTown = createTown(island), wild = groundOf(seed), oneGround = createIsleGround(seed), sea = islandBase()
+  island.add(sea.root, roadside.root)
   const camping = createEntityLayer(island, { instanced: new Set() })
-  const layIsland = (drawn: ReadonlySet<AreaId>): void => {
-    const key = [...drawn].sort().join()
-    if (made?.key === key) return
+  /** His areas as they were in the last frame: the same list for as long as each is the same, for all that is kept by it. */
+  let his: Pick<Isle, 'areas'> = { areas: [] }
+  let walls: { key: string; dispose(): void } | null = null
+  const trips = new Map<HeartId, { readonly line: Line; readonly length: number } | null>()
+  const layIsland = (areas: readonly Area[]): void => {
+    if (his.areas.length !== areas.length || areas.some((a, i) => a !== his.areas[i])) his = { areas }
+    const again = roadside.along(waysOn(his), wild), fenced = fencesKey(his)
+    if (walls?.key !== fenced) {
+      walls?.dispose()
+      const up = fencesOn(his)
+      for (const o of up) island.add(o.root)
+      walls = { key: fenced, dispose() { for (const o of up) { o.root.removeFromParent(); o.dispose() } } }
+    }
+    const key = wildKey(his)
+    if (made?.key === key && !again) return
     made?.dispose()
-    const plan = planOf(drawn)
-    const ground = islandGround(plan), growth = islandGrowth(plan)
-    island.add(ground.root, growth.root)
+    const { roads: laid, growth } = wildOn(his, wild)
+    island.add(laid.root, growth.root)
     // The look's shadow is laid in the world's metres, not its parent's: it is laid again when the island moves under the area in view.
     const shade = shadowPass([growth.root, roadside.root])
     root.add(shade.mesh)
-    const edges = rowsOf(drawn).filter((a) => drawn.has(a.id)).map((a) => { const e = siteEdge(false); e.root.position.set(a.x, 0, a.z); island.add(e.root); return e })
-    made = { key, shade, dispose() { for (const o of [ground, growth, ...edges]) { o.root.removeFromParent(); o.dispose() } shade.mesh.removeFromParent(); shade.dispose() } }
+    made = { key, shade, dispose() { for (const o of [laid, growth]) { o.root.removeFromParent(); o.dispose() } shade.mesh.removeFromParent(); shade.dispose() } }
+    trips.clear()
   }
 
   // ---------------------------------------------------------------- the areas: one whole, the rest their pictures
@@ -271,7 +275,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   const jeeps = Array.from({ length: 7 }, () => { const j = areaPiece('jeep'); island.add(j.root); return j })
   let clock = 0, lived = 0
   const lens = createIsoCamera()
-  const shore = shoreOf(planOf(new Set()))
+  const shore = shoreOf()
   const strip = { x: areaSpec('landing').x + 24, z0: areaSpec('landing').z + 2 * M, z1: areaSpec('landing').z + 16 * M }
   const along = (line: Line, d: number): { x: number; z: number; turn: number } => {
     let left = d
@@ -283,35 +287,20 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     return { x: 0, z: 0, turn: 0 }
   }
   const lengthOf = (line: Line): number => line.reduce((n, p, i) => (i ? n + Math.hypot(p[0] - line[i - 1]![0], p[1] - line[i - 1]![1]) : 0), 0)
-  const trips: Partial<Record<HeartId, { line: Line; length: number }>> = {}
-  {
-    const [trunk, toStables, toSafari] = ROADS as [Line, Line, Line]
-    const from = trunk.slice(0, trunk.findIndex(([x]) => x >= 790) + 1)
-    trips.stables = { line: [...from, ...toStables], length: 0 }
-    trips.aviary = { line: [...trunk.slice(0, trunk.findIndex(([x]) => x >= 590) + 1), [600, 505], [600, 444]], length: 0 }
-    trips.hatchery = { line: trunk, length: 0 }
-    trips.high = { line: [...trunk.slice(0, trunk.findIndex(([x]) => x >= 1440) + 1), [1450, 555], [1450, 484]], length: 0 }
-    trips.woods = { line: [...trunk.slice(0, trunk.findIndex(([x]) => x >= 1660) + 1), ...ROADS[7]!], length: 0 }
-    trips.townroad = { line: [...trunk.filter(([x]) => x < 1690), [1675, 1100], [2240, 1100], [2240, 1166]], length: 0 }
-    trips.safari = { line: [...from, ...toStables.filter(([x, z]) => x < 805 && z < 820), ...toSafari], length: 0 }
-    for (const t of Object.values(trips)) t!.length = lengthOf(t!.line)
-  }
-  /** The drive from the landing to an area's halt. */
-  const tripTo = (id: HeartId): { readonly line: Line; readonly length: number } => {
-    let t = trips[id]
-    if (!t) {
-      const [from, to] = [haltAt('landing'), haltAt(id)], line = alongRoads(isleRoads([id]).map((l) => l.map(([x, z]) => ({ x, z }))), { x: from[0], z: from[1] }, { x: to[0], z: to[1] }).map(({ x, z }) => [x, z] as const)
-      trips[id] = t = { line, length: lengthOf(line) }
+  /** The drive from the landing to an area's halt; null where part of it goes between two zones that touch: there one walks. */
+  const tripTo = (id: HeartId): { readonly line: Line; readonly length: number } | null => {
+    let t = trips.get(id)
+    if (t === undefined) {
+      const ways = waysOn(his), way = ways.between('landing', id), shutWays = new Set(ways.roads.filter((r) => r.hidden).flatMap((r) => r.line.slice(1).map((p, i) => `${r.line[i]!.x},${r.line[i]!.z}>${p.x},${p.z}`)))
+      const between = way.slice(1).some((p, i) => shutWays.has(`${way[i]!.x},${way[i]!.z}>${p.x},${p.z}`) || shutWays.has(`${p.x},${p.z}>${way[i]!.x},${way[i]!.z}`)), line = drawnRoad(way)
+      trips.set(id, (t = between ? null : { line, length: lengthOf(line) }))
     }
     return t
   }
-  // An animal on its way from one area to another in its crate, behind a jeep: back along one trip and out along the other.
+  // An animal on its way from one area to another in its crate, behind a jeep.
   const vans: { readonly asset: Group; readonly dispose: () => void; readonly line: Line; readonly length: number; gone: number }[] = []
   const send = (from: HeartId, to: HeartId, name: string): void => {
-    const a = from === 'landing' ? [ROADS[0]![0]!] : tripTo(from).line, b = to === 'landing' ? [ROADS[0]![0]!] : tripTo(to).line
-    let same = 0
-    while (same < a.length - 1 && same < b.length - 1 && a[same + 1]![0] === b[same + 1]![0] && a[same + 1]![1] === b[same + 1]![1]) same++
-    const line: Line = [...a.slice(same).reverse(), ...b.slice(same + 1)], van = new Group()
+    const line = drawnRoad(waysOn(his).between(from, to)), van = new Group()
     const car = areaPiece('jeep'), box = areaPiece('crate', { name })
     box.root.position.set(0, 0.6, -17)
     box.root.rotation.y = Math.PI / 2
@@ -345,7 +334,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     plane.root.scale.setScalar(Math.max(1, Math.min(2.4, view.half / 320)))
   }
   const drive = (areas: readonly AreaReading[]): void => {
-    const goes = areas.filter((a) => a.area.id !== 'landing' && a.guests > 1).map((a) => ({ id: a.area.id, n: a.guests }))
+    const goes = areas.flatMap((a) => { const trip = a.area.id !== 'landing' && a.guests > 1 ? tripTo(a.area.id) : null; return trip ? [{ trip, n: a.guests }] : [] })
     const total = goes.reduce((n, g) => n + g.n, 0)
     // What the night left on the roads is not driven through (looked at, 2026-12-27).
     const want = shut ? 0 : Math.min(jeeps.length, Math.ceil(total / 9))
@@ -354,7 +343,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       if (i >= want) return
       let pick = ((i + 0.5) / want) * total, to = goes[0]!
       for (const g of goes) { if (pick <= g.n) { to = g; break } pick -= g.n }
-      const trip = tripTo(to.id)
+      const { trip } = to
       const lap = (2 * trip.length) / 38 + 16, t = (lived + (i * lap) / want * 1.13) % lap, d = t * 38
       const out = d < trip.length, home = d >= trip.length + 8 * 38
       const p = along(trip.line, out ? d : home ? Math.max(0, 2 * trip.length + 8 * 38 - d) : trip.length)
@@ -382,20 +371,21 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, tail, fell, lies, camps = [], town, hour, life, crates, about, also, level, lens = null, dark = 0, lamps = [] }) {
+    frame({ seconds, areas, active, full, skip, held, plane: flight, tail, fell, lies, camps = [], town, hour, life, crates, about, also, level, lens = null, dark = 0, lamps = [] }) {
       const seated = lens === 'soon' ? null : lens
       clock += seconds
       paintTail(tail ?? null)
+      const shown = areas
+      layIsland(shown.map((a) => a.area))
       roadside.fell(fell)
       roadside.lies(lies ?? [])
       camping.sync(camps, seconds)
-      shut = roadsShut(lies ?? [], areas.map((a) => a.area.id))
+      shut = roadsShut(lies ?? [], his)
       theTown.set(town ?? null)
       theTown.live(hour, view.half, lived)
       lived += life
       shownNow = active
-      const shown = [...areas, ...forSale]
-      layIsland(new Set<AreaId>(shown.map((a) => a.area.id)))
+      oneGround.bind(his.areas)
       stock.setLights({ time: clock })
       const spec = areaSpec(active)
       base = { x: spec.x, z: spec.z }
@@ -404,9 +394,11 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
         if (a.area.id === active) continue
         const p = pictures.get(a.area.id)
         if (p && p.of === a.area && p.breeds === a.breeds && p.ground === stageFor(a.area.id).ground(a) && (p.full === full || !a.area.resorts.length) && p.crates === cratesAt(a.area.id, crates).map((c) => c.key).join()) continue
+        oneGround.on(a.area.id)
         photograph(a, full, crates)
         break
       }
+      oneGround.on(active)
       for (const [id, p] of pictures) p.mesh.visible = !seated && id !== active && shown.some((a) => a.area.id === id)
       around.show(lens, shown.filter((a) => a.area.id !== active), base, { dark, lamps, gently: Boolean(about?.afoot), here: shown.find((a) => a.area.id === active)!.area })
       for (const [id, s] of stages) if (id !== active) s.root.removeFromParent()
@@ -427,7 +419,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       if (seated) stage.useCamera(camera)
       last = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }
     },
-    whole(aspect, wide = 0) {
+    whole(aspect, wide = 0, near = 0) {
       const r = shore.reach, n = r.length
       let right = 0, up = 0, left = 0, down = 0
       for (let i = 0; i < n; i++) {
@@ -435,8 +427,8 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
         const sx = (x - z) * Math.SQRT1_2, sy = -(x + z) * Math.SQRT1_2 * 0.5
         right = Math.max(right, sx); left = Math.min(left, sx); up = Math.max(up, sy); down = Math.min(down, sy)
       }
-      const half = Math.max(((right - left) / 2 / (aspect * (1 - wide))) * 1.03, ((up - down) / 2) * 1.22)
-      const mx = (right + left) / 2 + wide * half * aspect, my = (up + down) / 2 + half * 0.05
+      const half = Math.max(((right - left) / 2 / (aspect * (1 - wide - near))) * 1.03, ((up - down) / 2) * 1.22)
+      const mx = (right + left) / 2 + (wide - near) * half * aspect, my = (up + down) / 2 + half * 0.05
       // Back from the screen's middle to the ground: right is (1, -1), up is (-1, -1), foreshortened by half.
       return { x: shore.x + mx * Math.SQRT1_2 - my * 2 * Math.SQRT1_2, z: shore.z - mx * Math.SQRT1_2 - my * 2 * Math.SQRT1_2, half }
     },

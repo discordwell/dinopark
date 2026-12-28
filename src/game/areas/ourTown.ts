@@ -16,7 +16,7 @@ import type { Owned } from '../../core/areas/bred.ts'
 import { TOWN, TOWN_NAME } from '../../core/data/areas.ts'
 import { lookOf } from '../../core/data/genes.ts'
 import { gateName } from '../../core/data/journey.ts'
-import { LANDMARKS } from '../../core/data/landmarks.ts'
+import { TOWN_GATE } from '../../core/squares/marks.ts'
 import { createCrowd } from '../builder/crowd.ts'
 import { esc } from '../builder/panels.ts'
 import { SAY_TOWN } from './areasWords.ts'
@@ -60,7 +60,7 @@ export function createTown(parent: Group): TownScene {
       if (is === was) return
       was = is
       clear()
-      const m = new Cut(lookStock('builder')), g = LANDMARKS.find((l) => l.what === 'gate')!
+      const m = new Cut(lookStock('builder')), g = TOWN_GATE
       m.at([TOWN.x, 0, TOWN.z], 0, () => town(m, true, is?.roofs ? coatInk[is.roofs as Coat] : undefined))
       m.at([g.x, 0, g.z], g.turn, () => gate(m, (is?.name ?? gateName('town')).toUpperCase()))
       up.push(instance(m.finish()))

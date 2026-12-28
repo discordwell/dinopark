@@ -54,7 +54,8 @@ describe('a great grazer in its own pen', () => {
         if (n.events.some((e) => e.kind === 'shouldered')) { shoves += 1; last = i }
         blows += n.events.filter((e) => e.kind === 'hurt').length
       }
-      expect(shoves, a.kind).toBeLessThanOrEqual(2)
+      // And once more at the most where he stands in the way it goes aside by (island 1 as land by the square has it, 2026-12-27).
+      expect(shoves, a.kind).toBeLessThanOrEqual(3)
       if (shoves < 2 || blows > 0) continue
       twice += 1
       const it = act.breach.actors[a.id]!, turn = it.facing - yawTo(it.at, act.breach.player.at)

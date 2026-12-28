@@ -87,5 +87,5 @@ export const pushSays = (ahead: string, back: string, use: string): string => `$
 export { TROLLEY_BODY }
 
 /** 587 (playtest far-11, 2026-12-27: "again no. 17, the same number in another park: smiled, minded a little"): the number on the ends of the trolley of a hall's nth long tunnel: each hall has its own four, and no two in a night are alike. */
-const NUMBERS: Readonly<Record<Kind, number>> = { landing: 17, hatchery: 4, stables: 23, high: 8, safari: 31, aviary: 12, woods: 27, townroad: 36 }
+const NUMBERS: Readonly<Record<Kind, number>> = { landing: 17, hatchery: 4, stables: 23, high: 8, safari: 31, aviary: 12, woods: 27, townroad: 36, resort: 42 }
 export const numberOf = (hall: Kind, nth: number): number => NUMBERS[hall] + (nth % 4)

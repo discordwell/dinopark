@@ -107,7 +107,7 @@ export type WildPlace = 'head' | 'crate' | 'truck' | 'bones' | 'camp' | 'rings' 
 export type AcrossRoad = 'bus' | 'tangle'
 
 /** `long`, `block`, `round`: something people of that area had out there, as long and low as a log, as a stack of slabs, as a boulder; `wild`: what grows or lies there by itself; `mark`: its one tall thing; `lamp`: what hangs on a lamp's post. */
-export interface RoadsideLook { readonly of: Kind; readonly piece: 'long' | 'block' | 'round' | 'wild' | 'mark' | 'lamp' }
+export interface RoadsideLook { readonly of: Exclude<Kind, 'resort'>; readonly piece: 'long' | 'block' | 'round' | 'wild' | 'mark' | 'lamp' }
 
 /**
  * A length of something that stands along a line, from `a` to `b` (home/world-enclosure's pieces): `hedge`: clipped, over your

@@ -528,9 +528,8 @@ export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>)
 /** How far along its round a pair starts the night: anywhere on it, fixed by its number. */
 export const startAlong = (round: ProwlRound): number => round.metres * share(round.pack as number)
 
-/** Where the `i`-th of a pair on its round stands as the night begins, and what it is doing. */
-export function prowlStart(round: ProwlRound, i: number): Pick<Actor, 'at' | 'facing' | 'feet'> {
-  const along = startAlong(round)
+/** Where the `i`-th of a pair on its round stands as the night begins, or with the first of them `along` it. */
+export function prowlStart(round: ProwlRound, i: number, along = startAlong(round)): Pick<Actor, 'at' | 'facing' | 'feet'> {
   const at = slotOf(round, along, i)
   return { at: { x: at.x, z: at.z }, feet: at.y, facing: yawOf(at, slotOf(round, along + 1, i)) }
 }

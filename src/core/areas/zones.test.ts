@@ -1,48 +1,92 @@
 /** R449: a zone's id says its kind, its number and its place, so there may be two stables and three zoos, by day and by night. */
 import { describe, expect, it } from 'vitest'
-import type { HeartId } from '../data/areas.ts'
-import { areaSpec, kindOf } from '../data/areas.ts'
+import type { RoadLevel, RoadSpec } from '../../contract/journey.ts'
+import { distance } from '../geom/vec2.ts'
+import { roadLies } from '../journey/roadLies.ts'
+import { KIND } from '../frontback/park.ts'
+import { SQUARE_M, kindOf } from '../data/areas.ts'
 import { gateName } from '../data/journey.ts'
+import { colOf, rowOf, squareAt } from '../data/squares.ts'
+import { skylineOf } from '../journey/skyline.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
-import { startJourney } from '../journey/areas.ts'
+import { areasOfTheNight, startJourney } from '../journey/areas.ts'
 import { layLeg, legAfter } from '../journey/legs.ts'
 import { isleSheetOf } from '../paper/isle.ts'
-import { MANY, manyOfAKind } from '../testing/manyOfAKind.ts'
+import { manyBought, manyIds, manyOfAKind } from '../testing/manyOfAKind.ts'
+import { areaAct, landIsle } from './acts.ts'
+import { cutArea } from './night.ts'
 import { namesOver } from '../view/roadView.ts'
 import { startIsle } from './run.ts'
 import { readIsle } from './reading.ts'
-import { areaOf } from './state.ts'
+import { areaName, areaOf, waysOn, zonesOn, type Isle } from './state.ts'
 
-const seed = 3, isle = manyOfAKind(seed, 14)
+const isle = manyOfAKind(3, 14), ids = manyIds(isle), [stables, second, , oak] = ids
 
-describe('an island with a second stables and three zoos', () => {
+describe('an island with two stables and three zoos', () => {
   it('is built on, earns and is kept', () => {
     const read = readIsle(isle)
-    for (const id of MANY) {
+    expect(ids.map((id) => areaName(isle, id))).toEqual(['Stables', 'Stables 2', 'Zoo', 'Oak Hill', 'Zoo 3'])
+    for (const id of ids) {
       const area = areaOf(isle, id)!
-      expect(area.site.pens.length + area.site.grounds.length, id).toBeGreaterThan(0)
+      expect(area.site.pens.length + area.site.grounds.length + (area.ride === null ? 0 : 1), id).toBeGreaterThan(0)
       expect(read.areas.find((a) => a.area.id === id)!.guests, `${id}: guests`).toBeGreaterThan(0)
     }
-    expect(areaOf(isle, 'stables2@0,7')!.site.terrain.join()).not.toBe(areaOf(isle, 'stables')!.site.terrain.join())
-    const kept = openIsle(encodeIsle({ run: startIsle(isle) }, 0))!
-    expect(kept.run.isle.areas.map((a) => [a.id, a.site.pens.length])).toEqual(isle.areas.map((a) => [a.id, a.site.pens.length]))
+    expect(areaOf(isle, second!)!.site.terrain.join()).not.toBe(areaOf(isle, stables!)!.site.terrain.join())
+    const kept = openIsle(encodeIsle({ run: startIsle(isle) }, 0))!, plain = (i: typeof isle): unknown => i.areas.map((a) => [a.id, a.squares, a.heart, a.name, a.site.pens.length])
+    expect(plain(kept.run.isle)).toEqual(plain(isle))
     expect(kept.gone).toEqual([])
   })
 
   it('has a night through whichever of them he likes, each with the hall of its kind and its own name over its gate', () => {
-    const seen: HeartId[] = ['landing', 'stables', 'stables2@0,7', 'high2@3,7'], j = { ...startJourney(isle), areas: seen }
+    const seen = ['landing' as const, stables!, second!, oak!], j = { ...startJourney(isle), areas: seen }
     const road = layLeg(isle, legAfter(isle, { ...j, done: ['landing'] }, 'road'))
-    expect(namesOver(road.level.road!, () => 0).map((n) => n.text)).toEqual(['Stables', 'Stables 2', 'Zoo 2'])
+    expect(namesOver(road.level.road!, () => 0).map((n) => n.text).sort()).toEqual(['Oak Hill', 'Stables', 'Stables 2'])
     for (const id of seen.slice(1)) {
       const at = layLeg(isle, legAfter(isle, { ...j, done: ['landing'] }, id))
       expect(at.level.rooms!.map((r) => r.hall), id).toEqual([kindOf(id)])
       expect(at.level.animals.length, `${id}: animals`).toBeGreaterThan(0)
     }
-    expect(gateName('stables2@0,7', { 'stables2@0,7': 'Far barn' })).toBe('Far barn')
+    expect(gateName(second!, { [second!]: 'Far barn' })).toBe('Far barn')
   }, 120_000)
 
+  // Two of six scripted nights stopped at this, 2026-12-27: a resort of one square has no room for the pen that a night is led by, and the road beside it, from which its houses are seen, could not be laid.
+  it('has a night past a zone with nobody in it and no room for a pen', () => {
+    const out = areaAct({ ...manyBought(landIsle(3, { cashM: 0, crates: [] })), cashM: 1000 }, { do: 'zone', use: 'resort', squares: [squareAt(6, 0)] })
+    if (!out.ok) throw new Error(JSON.stringify(out.refusal))
+    const resort = out.isle.areas.at(-1)!, full = { ...resort, site: { ...resort.site, kind: resort.site.kind.map((k) => (k === KIND.free ? KIND.building : k)) } }, small: Isle = { ...out.isle, areas: [...out.isle.areas.slice(0, -1), full] }
+    expect(cutArea(small, full.id)).toBeNull()
+    expect(areasOfTheNight(small)).not.toContain(full.id)
+    const road: RoadLevel = layLeg(isle, legAfter(isle, { ...startJourney(isle), done: ['landing'] }, 'road')).level.road!
+    expect(() => skylineOf(small, { ...road, spec: { ...road.spec, from: 'landing' }, ends: road.ends.slice(0, 1), shut: [{ area: full.id, at: { x: 0, z: 0 }, yaw: 0, arm: 0, along: 0, off: 0, from: 1 }] })).not.toThrow()
+  }, 120_000)
+
+  // Island 14 of the scripted nights, 2026-12-27: his stables lay north of the landing and the rest south, and the road's gate to them stood nineteen metres from the one he came out of, wall in wall.
+  it('has every road’s gates clear of one another, whichever zones a night goes through', () => {
+    for (const seed of [1, 2, 3, 4]) {
+      let one: Isle = { ...landIsle(seed, { cashM: 0, crates: [] }), cashM: 900 }
+      // North of the landing, and three south of it.
+      for (const squares of [[[0, 2], [1, 2]], [[0, 5], [1, 5]], [[1, 6], [2, 6]], [[2, 5], [3, 5]]] as const) {
+        const out = areaAct(one, { do: 'zone', use: 'zoo', squares: squares.map(([x, y]) => squareAt(x, y)) })
+        if (!out.ok) throw new Error(JSON.stringify(out.refusal))
+        one = out.isle
+      }
+      const zones = zonesOn(one), names = zones.map((z) => z.id)
+      for (const from of names) for (const a of names) for (const b of names) for (const c of names) {
+        if (new Set([from, a, b, c]).size < 4) continue
+        const { ends } = roadLies({ seed: seed * 16 + 1, from, to: [a, b, c], zones } as unknown as RoadSpec)
+        for (const [i, e] of ends.entries()) for (const f of ends.slice(i + 1)) expect(distance(e.at, f.at), `${from} to ${a}, ${b}, ${c}`).toBeGreaterThan(60)
+      }
+    }
+  })
+
   it('has them all on the printed island, where they stand', () => {
-    const sheet = isleSheetOf({ ...startJourney(isle), names: { 'woods3@6,7': 'Oak hill' } })
-    for (const id of MANY) expect(sheet.areas.find((a) => a.id === id), id).toMatchObject({ kind: kindOf(id), own: true, at: { x: areaSpec(id).x, z: areaSpec(id).z }, name: id === 'woods3@6,7' ? 'Oak hill' : areaSpec(id).name })
+    const sheet = isleSheetOf(startJourney(isle)), ways = waysOn(isle)
+    for (const id of ids) {
+      const drawn = sheet.areas.find((a) => a.id === id)!, zone = ways.zones.find((z) => z.id === id)!
+      expect(drawn, id).toMatchObject({ kind: kindOf(id), own: true, name: areaName(isle, id) })
+      expect(drawn.on!.squares, id).toEqual(zone.squares.map((q) => ({ x: colOf(q) * SQUARE_M, z: rowOf(q) * SQUARE_M })))
+    }
+    // Those and the lake, and nothing that is not his.
+    expect(sheet.areas.filter((a) => a.own)).toHaveLength(isle.areas.length)
   })
 })

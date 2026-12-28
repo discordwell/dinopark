@@ -36,6 +36,8 @@ import { readIsle, type IsleReading } from './reading.ts'
 import { freeResortName, houseNamed } from './resortNames.ts'
 import { isLoop, rideGates } from './ride.ts'
 import { LENT_M, dropGround, freeName, fromDraft, groundOf, layPath, lent, newArea, noneLaid, onSite, resortDoor, gateCells, siteDraft } from './site.ts'
+import { ZONE_NAME } from '../data/squares.ts'
+import { withLess, withMore, withoutZone, zoneFrom, type LandAct, type LandNo } from './landActs.ts'
 import { asksNow } from './ask.ts'
 import { allHome, asPen, changed, fetchedHome, grazes, letLoose, looseBy, makesRoom, namelessIn, offRange, settledRange } from './roamers.ts'
 import { carersHere } from './carers.ts'
@@ -50,7 +52,10 @@ import { STONE_BOX, stoneAnswered, stoneStands, withStone } from './stone.ts'
 import { NO_BROOD, areaOf, areaPriceM, mostEver, withArea, type Area, type Courting, type Crate, type Flyer, type Isle, type Jar, type Nursery, type Order, type Range, type Resort, type Want, type ZooLeft } from './state.ts'
 
 export type AreaAct =
+  /** A whole block of a kind, at its kind's own place: the tests' and the first scripted players'. */
   | { readonly do: 'buy'; readonly area: AreaId; /** What he calls it. */ readonly name?: string }
+  /** Land by the square: a zone, more of one, less of one, its name (landActs.ts). */
+  | LandAct
   /** One of the zoo's own acts on an area's site: a pen, a building, a move, a sale, a fence, a name, a coat, a tower. */
   | { readonly do: 'site'; readonly area: HeartId; readonly action: Action }
   /** An animal of the zoo's out of its crate and into a pen. */
@@ -161,6 +166,8 @@ export type AreaRefusal =
   | { readonly code: 'day'; readonly why: OwnDayRefused }
   | { readonly code: 'not-ours' }
   | { readonly code: 'not-for-sale' }
+  /** Why such squares are no zone of that kind, or no more or less of one (landActs.ts); `least`: how many it wants. */
+  | { readonly code: 'land'; readonly why: LandNo; readonly least?: number }
   /** A range too small, or one more than the area may have. */
   | { readonly code: 'small'; readonly least: number; readonly have: number }
   | { readonly code: 'most' }
@@ -263,6 +270,20 @@ function newcomer(isle: Isle, species: SpeciesId, from: number): { readonly who:
   return { who: { species, name, genes, who: k.who, ...(coat ? { coat } : {}) }, bred: { ...k.bred, asked: found ? null : asked, bought: { ...isle.bred.bought, [species]: (isle.bred.bought[species] ?? 0) + 1 } } }
 }
 
+/** The island with one more area; whoever came with it is named as no other on the island is. */
+function withNew(isle: Isle, got: Area): Isle {
+  const worn = namesWorn(isle)
+  let { bred } = isle, area = got
+  area = { ...area, site: { ...area.site, pens: area.site.pens.map((p, i) => {
+    const name = freeName(worn, isle.seed + i * 7 + 11), genes = genesOf(p, isle.seed, `${area.id}:${p.id}`), k = enrolled(bred, { name, species: p.species, genes, of: null, born: isle.day })
+    worn.add(name)
+    bred = k.bred
+    return { ...p, name, genes, who: k.who }
+  }) } }
+  if (area.sky) area = { ...area, sky: { ...area.sky, flyers: area.sky.flyers.map((f, i) => { const name = freeName(worn, isle.seed + i * 5 + 17); worn.add(name); return { ...f, name } }) } }
+  return { ...isle, bred, areas: [...isle.areas, area], wishes: { ...isle.wishes, [area.id]: 0 } }
+}
+
 /** `tick`: the island's clock, for what can be done until an hour of the day; without it, the day's dawn. */
 export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): AreaOutcome {
   const pay = (next: Isle, priceM: number, laid: Laid = noneLaid): AreaOutcome =>
@@ -347,19 +368,16 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
     if (areaOf(isle, a.area)) return no({ code: 'same' })
     const priceM = areaPriceM(isle, a.area)
     if (priceM === null || !isZone(a.area)) return no({ code: 'not-for-sale' })
-    const id = a.area as HeartId
-    let area: Area = { ...newArea(isle.seed, id, isle.day), ...(a.name === undefined ? {} : { name: a.name }) }
-    // The animals that come with it are named as no other on the island is.
-    const worn = namesWorn(isle)
-    let { bred } = isle
-    area = { ...area, site: { ...area.site, pens: area.site.pens.map((p, i) => {
-      const name = freeName(worn, isle.seed + i * 7 + 11), genes = genesOf(p, isle.seed, `${id}:${p.id}`), k = enrolled(bred, { name, species: p.species, genes, of: null, born: isle.day })
-      worn.add(name)
-      bred = k.bred
-      return { ...p, name, genes, who: k.who }
-    }) } }
-    if (area.sky) area = { ...area, sky: { ...area.sky, flyers: area.sky.flyers.map((f, i) => { const name = freeName(worn, isle.seed + i * 5 + 17); worn.add(name); return { ...f, name } }) } }
-    return pay({ ...isle, bred, areas: [...isle.areas, area], wishes: { ...isle.wishes, [id]: 0 } }, priceM)
+    return pay(withNew(isle, { ...newArea(isle.seed, a.area, isle.day), ...(a.name === undefined ? {} : { name: a.name }) }), priceM)
+  }
+  if (a.do === 'zone') { const out = zoneFrom(isle, a); return 'why' in out ? no({ code: 'land', ...out }) : pay(withNew(isle, out.area), out.priceM) }
+  if (a.do === 'moreLand' || a.do === 'lessLand' || a.do === 'nameZone') {
+    const was = areaOf(isle, a.area)
+    if (!was) return no({ code: 'not-ours' })
+    if (a.do === 'nameZone') { const name = goodName(a.name, ZONE_NAME); return name === null ? no({ code: 'name' }) : name === was.name ? no({ code: 'same' }) : pay(withArea(isle, { ...was, name }), 0) }
+    if (a.do === 'moreLand') { const out = withMore(isle, was, a.squares); return 'why' in out ? no({ code: 'land', ...out }) : pay(withArea(isle, out.area), out.priceM) }
+    const out = withLess(isle, was, a.squares)
+    return 'why' in out ? no({ code: 'land', ...out }) : pay(out.area === null ? withoutZone(isle, a.area) : withArea(isle, out.area), -out.backM)
   }
   const area = areaOf(isle, a.area)
   if (!area) return no({ code: 'not-ours' })

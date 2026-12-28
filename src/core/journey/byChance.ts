@@ -8,7 +8,7 @@ import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { createRng, type Rng } from '../rng.ts'
 import { ROAD_GROUND } from './asPrinted.ts'
-import { placeOnIsle } from './place.ts'
+import { placeOnIsle, waysFor } from './place.ts'
 import type { Lies } from './roadLies.ts'
 import { bridgesOf, onGround } from './roadRiver.ts'
 import { evenly, metresOf, offLine, pointAlong, unit, yawAlong } from './roadLine.ts'
@@ -54,16 +54,20 @@ function bent(rng: Rng, a: Vec2, out: Vec2, b: Vec2, inn: Vec2 | null): Vec2[] {
 
 export function laidByChance(spec: RoadSpec): Lies {
   const rng = createRng(spec.seed).fork('road')
-  const here = placeOnIsle(spec.from)
+  const isle = waysFor(spec), here = placeOnIsle(isle, spec.from)
   // Each arm the way its place lies on the island; two that lie the same way are opened out.
-  const ways = spec.to.map((g) => unit(sub(placeOnIsle(g), here)))
+  const ways = spec.to.map((g) => unit(sub(placeOnIsle(isle, g), here)))
   const mean = unit(ways.reduce(add, { x: 1e-6, z: 0 }))
   const angle = (v: Vec2): number => { const a = exact.atan2(v.z, v.x) - exact.atan2(mean.z, mean.x); return exact.atan2(exact.sin(a), exact.cos(a)) }
   const order = ways.map((_, i) => i).sort((a, b) => angle(ways[a]!) - angle(ways[b]!) || a - b)
   const angles = order.map((i) => angle(ways[i]!))
-  for (let round = 0; round < 24; round++) for (let k = 0; k + 1 < angles.length; k++) {
-    const short = L.apart - (angles[k + 1]! - angles[k]!)
-    if (short > 0) { angles[k] = angles[k]! - short / 2; angles[k + 1] = angles[k + 1]! + short / 2 }
+  for (let round = 0; round < 24; round++) {
+    for (let k = 0; k + 1 < angles.length; k++) {
+      const short = L.apart - (angles[k + 1]! - angles[k]!)
+      if (short > 0) { angles[k] = angles[k]! - short / 2; angles[k + 1] = angles[k + 1]! + short / 2 }
+    }
+    // One that lies back the way he comes from goes off to the side: its gate stood in the wall of the one he comes out of, and nobody got through it (island 14, 2026-12-27).
+    for (let k = 0; k < angles.length; k++) angles[k] = Math.max(-L.widest, Math.min(L.widest, angles[k]!))
   }
   const start = gateAt(scale(mean, -1))
   const gates = spec.to.map((_, i) => gateAt(turned(mean, angles[order.indexOf(i)]!)))

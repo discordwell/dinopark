@@ -9,7 +9,7 @@ import { drawsOn, goesM, livesAt, mayHaveDays, ownDayAhead, ownDayM, ownDayNow, 
 import { kinOf } from '../areas/bred.ts'
 import { readIsle } from '../areas/reading.ts'
 import { asPen, looseIn, type Living } from '../areas/roamers.ts'
-import { areaOf, isleDate, type Area, type Isle } from '../areas/state.ts'
+import { areaOf, isleDate, nameOf, type Area, type Isle } from '../areas/state.ts'
 import { OWN_DAY, type HeartId } from '../data/areas.ts'
 import { bornCoat, type Genes } from '../data/genes.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
@@ -33,7 +33,7 @@ export interface OwnDayView {
   readonly places: readonly { readonly id: number; readonly name: string }[]
   readonly rides: readonly { readonly id: number; readonly name: string }[]
   /** His areas, and whether one can go round there. */
-  readonly areas: readonly { readonly id: HeartId; readonly way: boolean }[]
+  readonly areas: readonly { readonly id: HeartId; readonly name: string; readonly way: boolean }[]
   /** How many waters have lanterns. */
   readonly waters: number
   readonly days: readonly { readonly ahead: number; readonly day: number }[]
@@ -113,7 +113,7 @@ export function ownDayView(isle: Isle, tick: number, picked: OwnDayAsked | null)
   return {
     asked, who: beast(whom.area, livesAt(isle, whom)!), walk: goers,
     rest: all.filter(({ a, p }) => !inIt.has(`${a.id}:${p.id}`)).sort((x, y) => Number(y.a === area) - Number(x.a === area)).map(({ a, p }) => beast(a.id, p)),
-    places: asked.sky.map((id) => ({ id, name: penById(site, id)?.name ?? rideById(site, id)!.name })), rides, waters: asked.water.length, areas: isle.areas.map((a) => ({ id: a.id, way: a === area || walkWay(a.site) !== null })),
+    places: asked.sky.map((id) => ({ id, name: penById(site, id)?.name ?? rideById(site, id)!.name })), rides, waters: asked.water.length, areas: isle.areas.map((a) => ({ id: a.id, name: nameOf(a), way: a === area || walkWay(a.site) !== null })),
     days: can.map((ahead) => ({ ahead, day: isle.since + isle.day + ahead + 1 })), more: Math.round(more),
     costM, moreM: costM - (named?.paidM ?? 0), prices: { foot: (s) => goesM(isle, s, false), sky: each({ sky: [0] }), water: each({ water: [0] }), ride: each({ ride: 0 }) },
     refused: ownDayRefused(isle, tick, asked), named, same: named !== null && alike(asked, asAsked(named, isle.day)), way: way?.cells ?? [],

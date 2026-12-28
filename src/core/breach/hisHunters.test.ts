@@ -154,7 +154,8 @@ it('is so over a whole night, as it is laid, kept and opened again, and in the m
   const shop = startIsle(isle), [here] = morningsOf(isle, { ...journey, hunters: { came: [], fell: [{ area: 'landing', home: FOR_SALE.velociraptor, n: 1 }] } }, { ending: 'escape', there: [], hits: [], reloads: 0, fates: [] } as unknown as EndingCard)
   shop.cut = true
   morningAfterBig(shop, here!.report)
-  const sold = (i: Isle, s: 'velociraptor' | 'dilophosaurus') => forSale({ ...i, day: isle.day }, s)
+  // Whoever stands there on the days to come: two of one kind may by chance be born alike.
+  const sold = (i: Isle, s: 'velociraptor' | 'dilophosaurus') => [0, 4, 8, 12].map((d) => forSale({ ...i, day: isle.day + d }, s))
   expect(sold(shop.isle, 'velociraptor')).not.toEqual(sold(isle, 'velociraptor'))
   expect(sold(shop.isle, 'dilophosaurus')).toEqual(sold(isle, 'dilophosaurus'))
 }, 300_000)

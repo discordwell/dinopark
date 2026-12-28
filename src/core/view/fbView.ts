@@ -9,7 +9,7 @@ import { preview as previewOf, reading, spotOf, type Preview } from '../frontbac
 import { nextPart } from '../frontback/iceAge.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { isDressed } from '../frontback/packing.ts'
-import { H, TURNS, W, buildingById, buildingsOf, cellOf, cheb, endsOf, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
+import { H, TURNS, W, buildingById, buildingsOf, cellOf, cheb, endsOf, inParcel, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
 import { advice, type Advice, type Need } from '../frontback/players.ts'
 import { drawsOf } from '../running/sights.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
@@ -244,7 +244,7 @@ export function heldCorner(park: FbPark, held: Held, cell: number, turn: Turn): 
   const corner = cornerAt(cell, sideOfHeld(park, held))
   if (held.kind === 'stake') return nearestOf(iceAge(park).corners, corner) ?? corner
   // Off our land the ghost stays under the pointer and says so (stranger N: it "snaps back to its old spot with no label").
-  if (xOf(cell) > maxXOf(park)) return corner
+  if (!inParcel(park, cell)) return corner
   const fits = fitCorners(park, held, turn)
   if (fits.includes(corner)) return corner
   const near = nearestOf(fits, corner)

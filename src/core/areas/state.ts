@@ -10,7 +10,10 @@ import type { Sets } from './setBy.ts'
 import type { Camp, RoadThing, UnaskedWhat } from '../../contract/journey.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { CaseKind } from '../control/state.ts'
-import { AREAS, DEARER, HEARTS, LETTERS, WILDS, areaSpec, kindOf, areaOrder, type AgainKey, type AreaId, type GreatKey, type HeartId, type LetterId, type PartyKind, type SeenHow, type SpotId, type WishId, type Kind } from '../data/areas.ts'
+import { squareAt } from '../data/squares.ts'
+import { AREAS, DEARER, HEARTS, LETTERS, SQUARE_M, WILDS, areaSpec, heartOf, kindOf, areaOrder, type AgainKey, type AreaId, type AreaSpec, type GreatKey, type HeartId, type HeartSpec, type LetterId, type PartyKind, type SeenHow, type SpotId, type WishId, type Kind } from '../data/areas.ts'
+import { waysOf, type IsleWays } from '../squares/ways.ts'
+import { wholeZone, type ZoneOn } from '../squares/zones.ts'
 import type { Asked, Whom } from '../data/breeding.ts'
 import type { FenceKind } from '../data/frontBack.ts'
 import type { GoneTo } from '../frontback/left.ts'
@@ -161,6 +164,12 @@ export interface Area {
   readonly id: HeartId
   /** What he called it. Absent: what its kind is called (`areaName`). */
   readonly name?: string
+  /** Its squares by their numbers in the island's grid (R449, data/squares.ts); absent: the whole of its block. */
+  readonly squares?: readonly number[]
+  /** The house that came with it, as it was fitted onto them (squares/heart.ts); absent: its kind's own (data/areas.ts HEART). */
+  readonly heart?: HeartSpec
+  /** The ground most of its squares had as he bought it; absent: its kind's. */
+  readonly land?: AreaSpec['land']
   readonly site: FbPark
   readonly resorts: readonly Resort[]
   readonly ranges: readonly Range[]
@@ -469,7 +478,7 @@ export type Happened =
 /** What an area costs now: more for each bought before it (DEARER.areaM); null where it is ours or not for sale. */
 export function areaPriceM(isle: Isle, id: AreaId): number | null {
   const { priceM } = areaSpec(id)
-  if (id === 'lake' || (kindOf(id) === 'landing' && id !== 'landing')) return null
+  if (kindOf(id) === 'landing' && id !== 'landing') return null
   // Bare ground is sold to whoever has every heart.
   const kept = (WILDS as readonly Kind[]).includes(kindOf(id)) && HEARTS.some((h) => !firstOf(isle, h))
   return priceM === null || kept || areaOf(isle, id) ? null : priceM + DEARER.areaM * (isle.areas.length - 1)
@@ -483,8 +492,34 @@ export function nextArea(isle: Isle): { readonly id: AreaId; readonly priceM: nu
 export const inOrder = (isle: Pick<Isle, 'areas'>): readonly Area[] => [...isle.areas].sort((a, b) => areaOrder(a.id) - areaOrder(b.id))
 /** The first of his of a kind. */
 export const firstOf = (isle: Pick<Isle, 'areas'>, kind: Kind): Area | undefined => inOrder(isle).find((a) => kindOf(a.id) === kind)
+/** What its ground is: how it looks, and what a range on it feeds. */
+export const landOf = (a: Pick<Area, 'id' | 'land'>): AreaSpec['land'] => a.land ?? areaSpec(a.id).land
+/** An area as it lies on the island, and all of them, the landing first; and the roads between them (squares/ways.ts). */
+export const zoneOn = (a: Pick<Area, 'id' | 'squares' | 'heart' | 'land'>): ZoneOn => (a.squares === undefined ? wholeZone(a.id) : { id: a.id, squares: a.squares, halt: heartOf(a).halt, ...(a.land === undefined ? {} : { land: a.land }) })
+/** An island begun before land was sold by the square: its areas lie where none can be bought now, and the page does not go on with it. */
+export const beforeSquares = (isle: Pick<Isle, 'areas'>): boolean => isle.areas.some((a) => a.id !== 'landing' && a.squares === undefined)
+const ons = new WeakMap<readonly Area[], readonly ZoneOn[]>()
+export function zonesOn(isle: Pick<Isle, 'areas'>): readonly ZoneOn[] {
+  let out = ons.get(isle.areas)
+  if (out === undefined) ons.set(isle.areas, (out = isle.areas.map(zoneOn)))
+  return out
+}
+const waysKnown = new WeakMap<readonly Area[], IsleWays>()
+export function waysOn(isle: Pick<Isle, 'areas'>): IsleWays {
+  let out = waysKnown.get(isle.areas)
+  if (out === undefined) waysKnown.set(isle.areas, (out = waysOf(zonesOn(isle))))
+  return out
+}
+/** His area on a place of the island, metres. */
+export function areaUnder(isle: Pick<Isle, 'areas'>, p: { readonly x: number; readonly z: number }): Area | undefined {
+  const q = squareAt(Math.floor(p.x / SQUARE_M), Math.floor(p.z / SQUARE_M))
+  return q < 0 ? undefined : isle.areas[zonesOn(isle).findIndex((z) => z.squares.includes(q))]
+}
 /** What an area is called: as he named it, or as the plan has it. */
-export const areaName = (isle: Pick<Isle, 'areas'>, id: AreaId): string => areaOf(isle, id)?.name ?? areaSpec(id).name
+export const nameOf = (a: Pick<Area, 'id' | 'name'>): string => a.name ?? areaSpec(a.id).name
+export const areaName = (isle: Pick<Isle, 'areas'>, id: AreaId): string => nameOf(areaOf(isle, id) ?? { id })
+/** The same in the middle of a sentence. */
+export const inWords = (name: string): string => name.replace(/^The /, 'the ')
 export const areaOf = (isle: Pick<Isle, 'areas'>, id: AreaId): Area | undefined => isle.areas.find((a) => a.id === id)
 export const withArea = (isle: Isle, area: Area): Isle => ({ ...isle, areas: isle.areas.map((a) => (a.id === area.id ? area : a)) })
 /** A month of the island's, from 0, by the calendar: it runs on from the zoo's. */

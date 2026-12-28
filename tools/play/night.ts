@@ -21,8 +21,6 @@ import { TICK_HZ } from '../../src/core/data/scale.ts'
 import * as exact from '../../src/core/geom/exactMath.ts'
 import { nightOf } from '../../src/core/frontback/night.ts'
 import type { FbPark } from '../../src/core/frontback/park.ts'
-import { islandNight } from '../../src/core/island/night.ts'
-import { newRisk } from '../../src/core/park/newPark.ts'
 import { areaNight, cutArea } from '../../src/core/areas/night.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import { newArea } from '../../src/core/areas/site.ts'
@@ -32,14 +30,13 @@ import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { withFight } from '../../src/core/breach/animals/pack.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { withWay } from '../../src/core/breach/mapNight.ts'
-import { atTheDoor, cutAt } from '../../src/core/testing/cut.ts'
-import { REFERENCE_ISLAND_NAMES, referenceIsland, type ReferenceIslandName } from '../../src/core/testing/islands.ts'
+import { atTheDoor } from '../../src/core/testing/cut.ts'
 import { REFERENCE_PARK_NAMES, referencePark, type ReferenceParkName } from '../../src/core/testing/referenceParks.ts'
 import { breachView } from '../../src/core/view/firstPersonView.ts'
 import { createNightPlay, DEFAULT_ACT_MS, REACTION_MS, summaryText, type Action, type Held } from './nightPlay.ts'
 import { mapText, truthOf } from './nightText.ts'
 
-export const NIGHT_PARKS = [...REFERENCE_PARK_NAMES, ...REFERENCE_ISLAND_NAMES] as const
+export const NIGHT_PARKS = REFERENCE_PARK_NAMES
 /** Those, and the areas of the island: every place these tools open by name. */
 export const NIGHT_PLACES = [...NIGHT_PARKS, ...HEARTS] as const
 /** The seed and the day an area's night is cut at where none is said: five hearts stand, each built on. */
@@ -69,12 +66,6 @@ export function nightAtTheDoor(park: string, seedArg?: number, switches: DoorSwi
     const seed = seedArg ?? found.seed
     built = found.park
     return { act: fought(atTheDoor(nightOf(found.park, seed as Seed).act)), seed }
-  }
-  if ((REFERENCE_ISLAND_NAMES as readonly string[]).includes(park)) {
-    const game = referenceIsland(park as ReferenceIslandName)
-    const seed = seedArg ?? game.seed
-    const { act } = cutAt({ version: 1, act: 'build', seed: seed as Seed, park: islandNight(game.island).state, risk: newRisk(), round: 'seriesA' })
-    return { act: fought(atTheDoor(act)), seed }
   }
   const [area, days] = park.split('@')
   if ((HEARTS as readonly string[]).includes(area!)) {

@@ -12,7 +12,7 @@ import { bornCoat } from '../../core/data/genes.ts'
 import { lastDayOf, missingOf, partyOn, standing, statueShort } from '../../core/areas/parties.ts'
 import { isDone } from '../../core/areas/setBy.ts'
 import { isFriend } from '../../core/areas/given.ts'
-import { letterNow, type Isle, type Party, type PartyOutcome } from '../../core/areas/state.ts'
+import { areaName, inWords, letterNow, type Isle, type Party, type PartyOutcome } from '../../core/areas/state.ts'
 import { areaSpec, type HeartId } from '../../core/data/areas.ts'
 import { months } from '../../core/running/clock.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
@@ -78,7 +78,7 @@ const MEANT = 2
 export function partyLacks(isle: Isle, p: Party): string {
   const m = missingOf(isle, p), s = statueShort(isle, p), name = (who: number): string => standing(isle, who)?.pen.name ?? isle.bred.kin.find((k) => k.who === who)?.name ?? ''
   if (!m) return ''
-  return s && (s.squares === null || s.squares <= s.most * MEANT) ? PARTY_STATUE(s, name) : PARTY_MISSING(m, name, (id) => areaSpec(id).name.replace(/^The /, 'the '))
+  return s && (s.squares === null || s.squares <= s.most * MEANT) ? PARTY_STATUE(s, name) : PARTY_MISSING(m, name, (id) => inWords(areaName(isle, id)))
 }
 
 /** The colours of the plane's tail, once the airline has the statue it asked for: that animal's body and its back, wherever it lives now; null: as it came. */

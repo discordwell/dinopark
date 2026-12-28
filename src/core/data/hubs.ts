@@ -31,7 +31,7 @@ export type HubKind =
 export const HUB_KINDS: readonly HubKind[] = ['breeding', 'arrivals', 'riding', 'lift', 'range', 'flight', 'forest', 'road']
 
 /** What the hub of each kind of area is. */
-export const HUB_OF: Readonly<Record<Kind, HubKind>> = { landing: 'arrivals', hatchery: 'breeding', stables: 'riding', high: 'lift', safari: 'range', aviary: 'flight', woods: 'forest', townroad: 'road' }
+export const HUB_OF: Readonly<Record<Kind, HubKind>> = { landing: 'arrivals', hatchery: 'breeding', stables: 'riding', high: 'lift', safari: 'range', aviary: 'flight', woods: 'forest', townroad: 'road', resort: 'arrivals' }
 /** The same of one area, whichever of its kind it is. */
 export const hubOf = (id: HeartId): HubKind => HUB_OF[kindOf(id)]
 
