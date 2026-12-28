@@ -271,8 +271,10 @@ export function clipper(first: BreachAct, clips: Clips) {
       // ---- his hands and what is in them: they are drawn over the world, so whatever of them is behind something drawn is through it
       own.draw(view.hands === undefined || view.way?.scene != null ? null : view.hands, camera, CLIPS.every / TICK_HZ)
       if (view.hands != null && close.tri.length > 0) {
-        const worst = new Map<string, { deep: number; at: { x: number; y: number; z: number } }>(), touches = view.hands.reach?.at
+        const worst = new Map<string, { deep: number; at: { x: number; y: number; z: number } }>(), touches = view.hands.reach?.at, mine: Near = { tri: [], what: [] }
         own.root.updateMatrixWorld(true)
+        // His hands hide their own farther side: fingers round a rim are behind it, and behind his hand.
+        own.root.traverseVisible((o) => { const mesh = o as T.Mesh; if (!mesh.isMesh || /flash|smoke|fallen/.test(mesh.name) || mesh.name === '') return; const at = mesh.geometry.getAttribute('position'); for (let i = 0; i < at.count; i++) { p.fromBufferAttribute(at, i).applyMatrix4(mesh.matrixWorld); mine.tri.push(p.x, p.y, p.z); if (i % 3 === 0) mine.what.push('') } })
         own.root.traverseVisible((o) => {
           const mesh = o as T.Mesh
           if (!mesh.isMesh || /flash|smoke|fallen/.test(mesh.name) || mesh.name === '') return
@@ -287,6 +289,7 @@ export function clipper(first: BreachAct, clips: Clips) {
             const deep = (1 - hit.t) * p.length()
             // On what he takes hold of a finger's breadth is a hold.
             if (deep < (touches !== undefined && Math.hypot(touches.x - q.x, touches.y - q.y, touches.z - q.z) < 0.3 ? 0.05 : CLIPS.hand)) continue
+            if (meets(mine, [eye.x, eye.y, eye.z], [q.x, q.y, q.z], 0, 1 - 0.004 / Math.max(0.05, Math.hypot(q.x - eye.x, q.y - eye.y, q.z - eye.z))) !== null) continue
             const what = `${HELD[mesh.name] ?? (view.hands!.gun === 'rifle' ? 'the rifle' : 'the revolver')} behind ${close.what[hit.i]!}`
             if (deep > (worst.get(what)?.deep ?? 0)) worst.set(what, { deep, at: q })
           }

@@ -37,7 +37,7 @@ it('with room before him it is held as it always was', () => {
 })
 it('his arm at a wheel, wherever that is before him, goes past his gun and not through it', () => {
   const p = new Vector3(), solids = Object.entries(gunAt(0, 0)).filter(([part]) => part !== 'his right hand' && part !== 'rod')
-  for (const x of [-0.3, -0.15, 0, 0.15]) for (const y of [-0.3, -0.05, 0.1]) for (const done of [0, 0.1, 0.3]) for (const grip of ['wheel', 'crank', 'lever', 'press', 'take'] as const) {
+  for (const x of [-0.3, -0.15, 0, 0.15]) for (const y of [-0.3, -0.05, 0.1]) for (const done of [0, 0.1, 0.3]) for (const grip of ['wheel', 'crank', 'lever', 'press', 'take', 'arm'] as const) {
     rig.pose({ ...now, reach: { grip, at: { x, y, z: -0.62 }, share: 1, done, strain: 0, ...(grip === 'wheel' ? { rim: 0.2 } : {}) } })
     rig.root.updateMatrixWorld(true)
     const back = rig.root.getObjectByName('revolver')!.matrixWorld.clone().invert()
