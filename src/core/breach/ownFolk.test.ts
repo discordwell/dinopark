@@ -8,15 +8,13 @@ import type { NightPiece } from '../../contract/ownPark.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { FOLK_THINGS, type FolkThing } from '../data/folk.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { act } from '../frontback/actions.ts'
 import { nightOf } from '../frontback/night.ts'
-import type { FbPark } from '../frontback/park.ts'
-import { refusedAt } from '../frontback/pieces.ts'
 import { groundAt } from '../ground/world.ts'
 import { isReached } from '../ground/ways.ts'
 import { stillsFor } from '../journey/atLights.ts'
 import { playRunning } from '../running/play.ts'
 import { reachOf, unreached } from '../testing/landReach.ts'
+import { withFolkThings } from '../testing/ownZoo.ts'
 import { builtLamps, findEntities, findMoments, goesOn } from '../view/findsView.ts'
 import { withOneNight } from './oneNight.ts'
 import { atRest, onPiece } from './ownFolk.ts'
@@ -24,22 +22,7 @@ import { atScope } from './scope.ts'
 import { usableOf } from './usable.ts'
 import { walksOf } from './wayThrough.ts'
 
-/** The zoo with one of each where it first goes, spread over it. */
-function withAll(given: FbPark): FbPark {
-  const { shed: _shed, ...all } = given
-  let park: FbPark = { ...all, cashM: 1e4 }
-  FOLK_THINGS.forEach((kind, i) => {
-    for (let n = 0; n < 6000; n++) {
-      const put = { kind, spot: (i * 641 + n * 7) % 6000, turn: (['south', 'east', 'north', 'west'] as const)[i % 4]!, look: 0, ink: 0 }
-      if (refusedAt(park, put) !== null) continue
-      const out = act(park, { type: 'decor', put: [put], take: [] })
-      if (out.ok) { park = out.park; return }
-    }
-    throw new Error(`no room for ${kind}`)
-  })
-  return park
-}
-const night = withOneNight(nightOf(withAll(playRunning(8, 'careful', { days: 9, leaves: true }).run.park), 8 as Seed).act), { level } = night
+const night = withOneNight(nightOf(withFolkThings(playRunning(8, 'careful', { days: 9, leaves: true }).run.park), 8 as Seed).act), { level } = night
 const the = (kind: FolkThing): NightPiece => level.own!.pieces.find((p) => p.kind === kind)!
 const numberOf = (kind: StillKind): number => level.finds!.findIndex((f) => f.kind === kind && f.on)
 /** He stands so many metres from the middle of it, in its own frame, his face to what goes on there; everything that hunts is dead. */
