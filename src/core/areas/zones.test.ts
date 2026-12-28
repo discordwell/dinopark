@@ -1,7 +1,8 @@
 /** R449: a zone's id says its kind, its number and its place, so there may be two stables and three zoos, by day and by night. */
 import { describe, expect, it } from 'vitest'
-import { kindOf } from '../data/areas.ts'
+import { SQUARE_M, kindOf } from '../data/areas.ts'
 import { gateName } from '../data/journey.ts'
+import { colOf, rowOf } from '../data/squares.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg, legAfter } from '../journey/legs.ts'
@@ -46,8 +47,9 @@ describe('an island with two stables and three zoos', () => {
     for (const id of ids) {
       const drawn = sheet.areas.find((a) => a.id === id)!, zone = ways.zones.find((z) => z.id === id)!
       expect(drawn, id).toMatchObject({ kind: kindOf(id), own: true, name: areaName(isle, id) })
-      expect(drawn.on, id).toMatchObject({ squares: zone.squares })
+      expect(drawn.on!.squares, id).toEqual(zone.squares.map((q) => ({ x: colOf(q) * SQUARE_M, z: rowOf(q) * SQUARE_M })))
     }
-    expect(sheet.areas).toHaveLength(isle.areas.length)
+    // Those and the lake, and nothing that is not his.
+    expect(sheet.areas.filter((a) => a.own)).toHaveLength(isle.areas.length)
   })
 })
