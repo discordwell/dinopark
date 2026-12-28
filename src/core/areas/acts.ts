@@ -37,6 +37,7 @@ import { freeResortName, houseNamed } from './resortNames.ts'
 import { isLoop, rideGates } from './ride.ts'
 import { LENT_M, dropGround, freeName, fromDraft, groundOf, layPath, lent, newArea, noneLaid, onSite, resortDoor, gateCells, siteDraft } from './site.ts'
 import { ZONE_NAME } from '../data/squares.ts'
+import { joined } from './joins.ts'
 import { withLess, withMore, withoutZone, zoneFrom, type LandAct, type LandNo } from './landActs.ts'
 import { asksNow } from './ask.ts'
 import { allHome, asPen, changed, fetchedHome, grazes, letLoose, looseBy, makesRoom, namelessIn, offRange, settledRange } from './roamers.ts'
@@ -370,12 +371,12 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
     if (priceM === null || !isZone(a.area)) return no({ code: 'not-for-sale' })
     return pay(withNew(isle, { ...newArea(isle.seed, a.area, isle.day), ...(a.name === undefined ? {} : { name: a.name }) }), priceM)
   }
-  if (a.do === 'zone') { const out = zoneFrom(isle, a); return 'why' in out ? no({ code: 'land', ...out }) : pay(withNew(isle, out.area), out.priceM) }
+  if (a.do === 'zone') { const out = zoneFrom(isle, a); return 'why' in out ? no({ code: 'land', ...out }) : pay(joined(withNew(isle, out.area), out.area.id), out.priceM) }
   if (a.do === 'moreLand' || a.do === 'lessLand' || a.do === 'nameZone') {
     const was = areaOf(isle, a.area)
     if (!was) return no({ code: 'not-ours' })
     if (a.do === 'nameZone') { const name = goodName(a.name, ZONE_NAME); return name === null ? no({ code: 'name' }) : name === was.name ? no({ code: 'same' }) : pay(withArea(isle, { ...was, name }), 0) }
-    if (a.do === 'moreLand') { const out = withMore(isle, was, a.squares); return 'why' in out ? no({ code: 'land', ...out }) : pay(withArea(isle, out.area), out.priceM) }
+    if (a.do === 'moreLand') { const out = withMore(isle, was, a.squares); return 'why' in out ? no({ code: 'land', ...out }) : pay(joined(withArea(isle, out.area), a.area), out.priceM) }
     const out = withLess(isle, was, a.squares)
     return 'why' in out ? no({ code: 'land', ...out }) : pay(out.area === null ? withoutZone(isle, a.area) : withArea(isle, out.area), -out.backM)
   }

@@ -287,6 +287,8 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     ground: groundOf,
     draw(a, seconds, half, high, { full, skip, held, occupied, crates, about, also = null, open = true, level = false, wall = Infinity, looks, quiet = [] }) {
       time += seconds
+      // Shadows and joined paths are cut in the world's metres: drawn at its own corner, and stood beside the zone in view after it (areasScene.ts).
+      root.position.set(0, 0, 0)
       const { site, ride } = a.area, stands = withEmpty(site)
       const fences = site.grounds
       if (!entityFor || entityFor.site !== site || entityFor.ride !== ride || entityFor.ranges !== fences || entityFor.skip !== skip) {

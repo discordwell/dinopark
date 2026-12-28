@@ -57,6 +57,8 @@ export interface AreaLines {
   /** Whether this area has one that stands, or somebody has begun to draw there. */
   has(area: HeartId): boolean
   frame(seconds: number, half: number, mpp: number, runs: boolean, tick: number, cabins?: number): ReturnType<AllRides['frame']> | null
+  /** The rides of an area alive beside the one in view, as they go; null where none stands there (beside.ts). */
+  beside(area: HeartId, seconds: number, half: number, mpp: number, runs: boolean, tick: number): { readonly also: ReturnType<AllRides['frame']>; readonly trains: ReturnType<AllRides['trains']>; readonly glass: ReturnType<AllRides['glass']> } | null
   seat(area: HeartId, line: number, cabin: number, k: number): { x: number; y: number; z: number; facing: number } | null
   dispose(): void
 }
@@ -115,6 +117,11 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
     },
     has,
     frame: (seconds, half, mpp, runs, tick, cabins) => (areaOf(host.isle(), host.active()) && has(host.active()) ? of(host.active()).frame(tick, seconds, half, mpp, runs && lineClock(tick) > lineClock(tick - 1), cabins) : null),
+    beside(id, seconds, half, mpp, runs, tick) {
+      if (ridesOf(areaOf(host.isle(), id)?.site ?? {}).length === 0) return null
+      const h = of(id), also = h.frame(tick, seconds, half, mpp, runs && lineClock(tick) > lineClock(tick - 1))
+      return { also, trains: h.trains(), glass: h.glass() }
+    },
     seat: (id, line, cabin, k) => hands.get(id)?.seat(line, cabin, k) ?? null,
     dispose() { for (const h of hands.values()) h.dispose() },
   }

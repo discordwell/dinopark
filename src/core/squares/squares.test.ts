@@ -208,17 +208,13 @@ describe('the roads', () => {
 })
 
 it('has an arch where his path runs from one zone into the next, and none where only one of them has a path', () => {
-  // Two zoos side by side on open ground; a walk laid along the line between them on both sides by hand.
+  // Two zoos side by side on open ground, joined as they are bought (areas/joins.ts); and the walk of one of them taken away before the line.
   const isle = does(does(rich(3), { do: 'zone', use: 'zoo', squares: [squareAt(3, 2), squareAt(4, 2)] }), { do: 'zone', use: 'zoo', squares: [squareAt(5, 2), squareAt(6, 2)] })
-  const [a, b] = [isle.areas[1]!, isle.areas[2]!], walked = (id: HeartId, x: number, y: number): Isle['areas'][number] => {
-    const area = areaOf(isle, id)!, o = blockOf(id), kind = area.site.kind.slice()
-    kind[cellOf(x - o.x * 10, y - o.y * 10)] = KIND.path
-    return { ...area, site: { ...area.site, kind } }
-  }
-  const one: Isle = { ...isle, areas: [isle.areas[0]!, walked(a.id, 49, 25), b] }, both: Isle = { ...isle, areas: [isle.areas[0]!, walked(a.id, 49, 25), walked(b.id, 50, 25)] }
-  expect(crossingsOn(one).filter((c) => c.at.x === 1200 && c.at.z === 612)).toEqual([])
-  const here = crossingsOn(both).filter((c) => !c.down && Math.abs(c.at.z - 612) < 13)
+  const [a, b] = [isle.areas[1]!, isle.areas[2]!], here = crossingsOn(isle).filter((c) => c.b.id === b.id && c.a.id === a.id)
   expect(here).toHaveLength(1)
-  expect(here[0]).toMatchObject({ a: { id: a.id }, b: { id: b.id }, at: { x: 1200 } })
+  expect(here[0]).toMatchObject({ at: { x: 1200 }, down: false })
+  const kind = b.site.kind.slice()
+  kind[here[0]!.b.cell] = KIND.free
+  expect(crossingsOn({ ...isle, areas: [isle.areas[0]!, a, { ...b, site: { ...b.site, kind } }] }).filter((c) => c.b.id === b.id && c.a.id === a.id)).toEqual([])
   expect(landOf(a)).toBe(landOf({ id: a.id, land: a.land! }))
 })

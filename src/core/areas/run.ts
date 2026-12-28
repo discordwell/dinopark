@@ -44,6 +44,7 @@ import { withDeeds, type Deed } from './deeds.ts'
 import { litterDawn } from './litter.ts'
 import type { LitterThing } from '../../contract/journey.ts'
 import { areaOf, mostEver, withArea, type Area, type Happened, type Isle } from './state.ts'
+import { crossOver, setsOver, shareOver, waysOver } from './crossOver.ts'
 import { areaRun, offersOf, setOut } from './walks.ts'
 import type { HeartId } from '../data/areas.ts'
 
@@ -152,19 +153,21 @@ export function tickIsle(r: IsleRun): void {
   if (due) moves(r, -heldFor(r.isle) * due)
   if (t === HOST_PAYS) take(r, hostPays(r.isle))
   walked(r)
-  const read = readIsle(r.isle)
+  const read = readIsle(r.isle), over = waysOver(r.isle, read)
   let m = 0
   for (const a of read.areas) {
     const { run } = r.walks.get(a.area.id)!
     run.tick = r.tick
     for (const [pen, until] of run.shut) if (r.tick >= until) run.shut.delete(pen)
-    setOut(run, hereFor(r.isle, read, a), read.roomM, thrillsFor(r.isle, read, a))
+    const ways = over.get(a.area.id)
+    setOut(run, hereFor(r.isle, read, a), read.roomM, thrillsFor(r.isle, read, a), ways && ((p, roll) => setsOver(r.walks, a.area.id, ways, p, roll, shareOver(a, ways), read.roomM)))
     rideTick(run)
     walkTick(run)
     keepersTick(run)
     if (due) spend(run, a.costsM * due, doorOf(a.area.site.buildings.find((b) => b.kind === 'lab')!))
     if (run.flowM !== 0) { m += run.flowM; run.flowM = 0 }
   }
+  if (over.size > 0) crossOver(r.walks)
   if (m !== 0) moves(r, m)
 }
 const PLANES: ReadonlySet<number> = new Set(ISLE_DAY.planes.map(tickAt))

@@ -6,7 +6,9 @@
  */
 import { walksUp } from '../../core/frontback/moments.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
-import { RUN_KEEPERS } from '../../core/data/running.ts'
+import { RUN_GUESTS, RUN_KEEPERS } from '../../core/data/running.ts'
+import { cameOver } from '../../core/running/cameOver.ts'
+import { guestOutfits } from '../../assets/looks/brochure/index.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { COASTER_ART } from '../../assets/looks/brochure/coaster/index.ts'
 import { GONDOLA } from '../../assets/looks/brochure/gondola/index.ts'
@@ -67,7 +69,13 @@ interface Figure {
 }
 interface Drawn {
   figures: readonly Figure[]
+  /** Come over from the next zone (running/cameOver.ts): how far behind its place each of them was, and since when; they catch up as they walk on. */
+  behind?: { readonly tick: number; readonly by: readonly { readonly x: number; readonly z: number }[] } | undefined
 }
+/** Each party as whichever of these last drew it, for the one that draws it next. */
+const stood = new WeakMap<Party, Drawn>()
+/** Cells they walk till they have caught up. */
+const CATCH_UP = 3
 
 export interface PartyAt {
   readonly party: Party
@@ -107,13 +115,15 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
   const children = createChildren(), hears = createPlayHeard()
   let beside = false
   let clock = 0, last: { readonly run: Run; readonly now: number; readonly half: number } | null = null
-  const slot = (): number | null => {
-    if (!free.length) {
-      if (pool >= PLAN_LOOK.maxGuests) return null
+  /** `dressed`: the copy they were drawn by before, whose clothes they still have on (guestOutfits: every so many are the same). */
+  const slot = (dressed?: number): number | null => {
+    const same = (): number => (dressed === undefined ? free.length - 1 : free.findIndex((s) => s % guestOutfits === dressed % guestOutfits))
+    while (same() < 0 && pool < PLAN_LOOK.maxGuests) {
       for (let i = 0; i < POOL_STEP; i++) free.push(pool + POOL_STEP - 1 - i)
       pool += POOL_STEP
     }
-    return free.pop()!
+    const at = same()
+    return at < 0 ? free.pop() ?? null : free.splice(at, 1)[0]!
   }
 
   /** A copy from the last figure of whoever stands farthest back at a rail; null: nobody is drawn there. */
@@ -242,14 +252,16 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       for (const p of run.parties) {
         let d = drawn.get(p.id)
         if (!d) {
-          const figures: Figure[] = []
-          for (let k = 0; k < figuresOf(p.size, run.parties.length); k++) {
-            const at = slot()
+          const figures: Figure[] = [], came = cameOver(p), were = came && stood.get(came.as)?.figures, by: { x: number; z: number }[] = []
+          for (let k = 0; k < (were?.length || figuresOf(p.size, run.parties.length)); k++) {
+            const was = were?.[k], at = slot(was?.slot)
             if (at === null) break
-            const to = aim(run, p, k, frac)
-            figures.push({ slot: at, x: to.x, y: to.y, z: to.z, facing: to.facing ?? 0 })
+            const to = aim(run, p, k, frac), from = was ? { x: was.x + came!.dx, z: was.z + came!.dz } : to
+            figures.push({ slot: at, x: from.x, y: to.y, z: from.z, facing: was?.facing ?? to.facing ?? 0 })
+            by.push({ x: from.x - to.x, z: from.z - to.z })
           }
-          drawn.set(p.id, (d = { figures }))
+          drawn.set(p.id, (d = { figures, ...(were?.length ? { behind: { tick: run.tick, by } } : {}) }))
+          stood.set(p, d)
           while (people.length < pool) people.push(HIDDEN)
         }
         // Of a crowd too large to draw whole, whoever rides over it, waits on the deck to, is on the way there or about its garden after is drawn, in place of some who stand at a rail behind others.
@@ -271,9 +283,11 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
         }
         // Off in a jeep or in a saddle: they are drawn there (game/areas/herds.ts), and stand here again when they are back.
         const away = p.doing === 'look' && sightsIn(run).find((s) => s.pen === p.pen)?.aboard === true
+        const late = d.behind ? 1 - (run.tick + frac - d.behind.tick) / (CATCH_UP * RUN_GUESTS.ticksACell) : 0
+        if (late <= 0) d.behind = undefined
         d.figures.forEach((f, k) => {
           if (away) return
-          const to = aim(run, p, k, frac)
+          const at = aim(run, p, k, frac), lag = d!.behind?.by[k], to = lag ? { ...at, x: at.x + lag.x * late, z: at.z + lag.z * late } : at
           // In a cabin they go with it, from when they are in it or it leaves, at any speed of the clock; else they close on their place.
           // On a swing he goes with its seat, once he is on it.
           if (!to.on) f.on = false
