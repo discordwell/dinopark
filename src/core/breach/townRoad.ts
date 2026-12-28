@@ -80,7 +80,9 @@ const toward = (from: Vec2, to: Vec2, most: number): Vec2 => { const d = distanc
 function theirStep(town: TownEnd, b: BreachState, l: GateLeave, was: Vec2): NonNullable<GateLeave['men']> {
   const S = T.among.steps, most = S.pace * TICK_SECONDS, him = b.player.at, went = distance(was, him), way = went > 0.2 * TICK_SECONDS ? scale(sub(him, was), 1 / went) : null, now = { ...b, leaving: l }
   const here = b.withYou.filter((m) => town.stand[m] !== undefined).map((member) => ({ member, at: manAt(town, now, member).at }))
-  return here.map(({ member, at: from }) => {
+  // Where each stands by now: those before him in the row have taken their step, the others have not.
+  const stand = here.map((o) => o.at)
+  return here.map(({ member, at: from }, i) => {
     const off = sub(from, him), before = way === null ? -1 : dot(off, way), beside = way === null ? off : sub(off, scale(way, before)), wide = length(beside)
     let to = meansToBe(town, now, member)
     if (way !== null && before > 0 && before < S.ahead && wide < S.clear) to = add(from, scale(wide < 1e-3 ? { x: -way.z, z: way.x } : scale(beside, 1 / wide), S.clear - wide))
@@ -93,6 +95,9 @@ function theirStep(town: TownEnd, b: BreachState, l: GateLeave, was: Vec2): NonN
       const spun = { x: u.x * exact.cos(turn) - u.z * exact.sin(turn), z: u.x * exact.sin(turn) + u.z * exact.cos(turn) }
       at = toward(from, add(p, scale(spun, r)), most)
     }
+    // Out of his way, but not into one of the others: he stays where he is before he comes nearer to one than they keep. (Two of them stood 0.31 m apart, 2026-12-28.)
+    if (stand.some((p, k) => k !== i && distance(p, at) < Math.min(S.apart, distance(p, from)) - 1e-6)) at = from
+    stand[i] = at
     const step = sub(at, from), d = length(step)
     return { member, at, ...(d > 0.3 * TICK_SECONDS ? { goes: scale(step, 1 / d) } : {}) }
   })
