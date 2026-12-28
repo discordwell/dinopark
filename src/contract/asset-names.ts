@@ -122,6 +122,7 @@ export const ASSETS = [
   { name: 'plant.heliconia', size: [5.3, 4.8, 5.3], pivot: 'base', clips: [], what: 'Heliconia clump: understorey in forest cells.' },
   { name: 'plant.meadow', size: [18, 1.4, 10], pivot: 'base', clips: [], what: 'Low drifts of poppies, daisies or buttercups, with occasional sandy rock gardens.' },
   { name: 'plant.rosette', size: [1.9, 1.5, 1.9], pivot: 'base', clips: [], what: 'Ground rosette scattered over meadow and pen ground.' },
+  { name: 'growth.clump', size: [21, 5, 21], pivot: 'base', clips: [], what: 'By day, what grows and lies on an open square: ferns, rocks or a fallen trunk (core/data/growth.ts), where the night stands the same.' },
 
   // The parts table: pens, fences and gates.
   { name: 'fence.wire', size: [8, 3.0, 0.3], pivot: 'span', clips: [], what: 'Tier-1 wire pen fence bay: comes with every pen; holds nothing strong in the breach. Variant 81 for the distant day plan.' },
@@ -308,7 +309,7 @@ export const ASSETS = [
   { name: 'line.works', size: [1.6, 1.9, 2.8], pivot: 'base', clips: ['on', 'open', 'board', 'dead', 'hold'], what: "What is fixed in the lift's cabin: its brake's quadrant and its lamp at the front, the crank's housing at the back. Variant 1: its lamp burns." },
   { name: 'line.handle', size: [0.6, 0.7, 0.2], pivot: 'base', clips: ['hold'], what: "What his hand moves of them: variant 0 the brake's lever, 1 the crank, turned about its axle by the clip, radians; 2 the straps round the crank's arm as it is folded down, fallen open by the clip, 0 to 1." },
   { name: 'line.gate', size: [2.35, 1.55, 0.2], pivot: 'base', clips: ['hold'], what: "The gate at the head of the stair to the lift's first station, turned about its hinge by the clip, radians: 0 it is shut." },
-  { name: 'line.claws', size: [0.5, 1.1, 0.5], pivot: 'base', clips: [], what: "What gets hold of the edge of the lift's cabin from outside: variant 0 a raptor's claws, 1 a crested one's, 2 a large one's horn and beak." },
+  { name: 'line.claws', size: [0.5, 1.1, 0.5], pivot: 'base', clips: [], what: "What gets hold of the edge of the lift's cabin from outside: variant 0 a raptor's claws, 1 a crested one's, 2 a triceratops' horn and beak, 3 a stegosaurus' tail and its spikes, 4 a tyrannosaur's jaws, 5 the end of a diplodocus' tail." },
   { name: 'line.well', size: [3.6, 6, 3.6], pivot: 'base', clips: [], what: "The shaft from the ground down to the ceiling of the high land's hall; its variant is its length in centimetres." },
   // R326: a car of his coaster at night, its wheels on the rails at y 0, and the head of his own animal that the front one wears: `on` its lamps burn, `dead` they do not.
   { name: 'coaster.car', size: [1.6, 1.2, 2.6], pivot: 'base', clips: ['on', 'dead'], what: 'A car of his coaster, empty, its bars down, in the player’s colours.' },
@@ -347,6 +348,8 @@ export const ASSETS = [
   { name: 'prop.bench', size: [2, 0.91, 0.63], pivot: 'base', clips: [], what: 'Bench along the walk.' },
   { name: 'prop.crate', size: [1.2, 1.2, 1.2], pivot: 'base', clips: [], what: 'Supply crate: cover in the breach and clutter at the lab and stations.' },
   { name: 'prop.carcass', size: [2.5, 0.8, 3], pivot: 'base', clips: [], what: 'Feed carcass at a feeding site where a pack eats.' },
+  { name: 'prop.escape', size: [6, 2.3, 4.6], pivot: 'base', clips: [], what: 'R452, left by the escape: 0 a feed cart over on its side, its load spilt; 1 the crates of a yard, burst.' },
+  { name: 'prop.dropped', size: [3.7, 1.2, 2.9], pivot: 'base', clips: [], what: 'R452: a pushchair and two suitcases where people ran.' },
   { name: 'prop.debris', size: [2.86, 1.04, 3], pivot: 'base', clips: [], what: 'Wreckage at the bunker door and a broken fence.' },
   // prop.still variants: twice a thing's place in STILL_KINDS (contract/journey.ts), and one more once it has stopped.
   { name: 'prop.still', size: [2.4, 2.2, 2.4], pivot: 'base', clips: ['on', 'dead'], what: 'What somebody left a minute ago under a lamp by a night road, still going.' },

@@ -74,6 +74,8 @@ export function occupancy(park: ParkState): Map<SiteCell, 'pen' | 'building' | '
     if (corner !== null) for (const c of buildingCells(kind, corner)) out.set(c, 'building')
   }
   for (const corner of park.otherCenters) for (const c of buildingCells('bunker', corner)) out.set(c, 'building')
+  // His yards and the halt have walls: the cut stood a hut in a yard of his (built 2, 2026-12-27).
+  for (const h of park.laid?.houses ?? []) for (const c of h.cells) out.set(c, 'building')
   for (const c of park.stations) out.set(c, 'station')
   return out
 }

@@ -23,7 +23,7 @@ import { signedDistance } from '../../src/core/geom/shapes.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { inAJeep } from '../../src/core/journey/jeep.ts'
 import { openNear } from '../../src/core/ground/ways.ts'
-import { groundAt, isBore, isEdge, worldOf } from '../../src/core/ground/world.ts'
+import { groundAt, isEdge, worldOf } from '../../src/core/ground/world.ts'
 import { FRESH_DRIVER, nextDriverStep, type DriverMind } from '../../src/core/scripted/driverBot.ts'
 import { startOf } from './one-night.ts'
 
@@ -61,7 +61,7 @@ function counter(c: Count, trace?: (line: string) => void) {
       last.set(a.id as number, { at: a.at, yaw })
       if (gap > 30) continue
       const feet = a.feet ?? groundAt(level, a.at), reach = LONG[a.kind as keyof typeof LONG].tail
-      const by = collidersIn(worldOf(level).set, { min: { x: a.at.x - reach, z: a.at.z - reach }, max: { x: a.at.x + reach, z: a.at.z + reach } }, (x) => x.blocksMove && x.lets === undefined && !isEdge(x) && !isBore(x) && (x.band === undefined || (x.band.from < feet + 1.4 && x.band.to > feet + 1)))
+      const by = collidersIn(worldOf(level).set, { min: { x: a.at.x - reach, z: a.at.z - reach }, max: { x: a.at.x + reach, z: a.at.z + reach } }, (x) => x.blocksMove && x.lets === undefined && !isEdge(x) && (x.band === undefined || (x.band.from < feet + 1.4 && x.band.to > feet + 1)))
       const jeeps = b.jeeps?.some((j) => distance(j.at, a.at) < reach + 2) === true
       if (!jeeps && !by.some((x) => signedDistance(x.shape, a.at).distance < reach)) continue
       c.near++

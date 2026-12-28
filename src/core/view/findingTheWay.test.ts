@@ -82,7 +82,7 @@ describe.each(nights)('on $name', ({ act }) => {
       steps[n] = steps[queue[i]!]! + 1
       queue.push(n)
     }
-    expect(Math.max(0, ...queue.map((k) => steps[k]!))).toBeLessThan(55)
+    expect(Math.max(0, ...queue.map((k) => steps[k]!))).toBeLessThan(70)
     // Each of them lit, whatever else is dark.
     const up = land.ways.filter(goesUp)
     for (const w of up.slice(0, 4)) {

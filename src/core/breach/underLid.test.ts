@@ -76,7 +76,7 @@ describe('under a lid with nothing alive about', () => {
     expect(first.sky).toBeGreaterThan(0.5)
     expect([...first.heard.keys()]).toEqual(expect.arrayContaining(['lift.thunder', 'animal.call']))
     expect(first.heard.get('animal.call')!.x).toBeGreaterThan(h.at.x + 20)
-    const again = looks(under(lay(undefined), 0, gate, ['torn']))
+    const again = looks(under(lay(undefined), 0, gate, ['torn', 'crest']))
     expect(again.had.filter((x) => x === 'torn')).toHaveLength(1)
     expect(again.sky).toBe(0)
     const last = under(lay('nobody'), 0, gate)

@@ -11,7 +11,7 @@ import * as exact from '../../geom/exactMath.ts'
 import { raycast } from '../../geom/ray.ts'
 import { signedDistance, type Collider } from '../../geom/shapes.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
-import { floorAt, isBore, worldOf } from '../../ground/world.ts'
+import { floorAt, worldOf } from '../../ground/world.ts'
 import { inAJeep } from '../../journey/jeep.ts'
 
 export type Rests = NonNullable<Actor['rests']>
@@ -47,7 +47,7 @@ function layOut({ level, kind, feet, jeeps, you, others }: Round, at: Vec2, faci
   for (const place of stripOf(kind)) {
     if (bad > most) break
     const p = onStrip(at, facing, place), y = plane(p)
-    const stands = (c: Collider): boolean => c.blocksMove && !isBore(c) && (c.band === undefined || (c.band.from < y + FALLEN.tall && c.band.to > y + 0.12)) && signedDistance(c.shape, p).distance < reach
+    const stands = (c: Collider): boolean => c.blocksMove && (c.band === undefined || (c.band.from < y + FALLEN.tall && c.band.to > y + 0.12)) && signedDistance(c.shape, p).distance < reach
     if (Math.abs(high(p) - y) > FALLEN.level || distance(p, you) < FALLEN.fromYou || others.some((o) => distance(o, p) < 0.35) || jeeps?.some((n) => inAJeep(n, p) > 0) === true
       || collidersIn(w.set, { min: { x: p.x - reach, z: p.z - reach }, max: { x: p.x + reach, z: p.z + reach } }, stands).length > 0) bad++
   }
@@ -74,7 +74,7 @@ export function restOf(level: BreachLevel, { jeeps, actors }: Pick<BreachState, 
     const key = `${on},${across}`, known = open.get(key)
     if (known !== undefined) return known
     const by = { x: way.x * on - way.z * across, z: way.z * on + way.x * across }, long = exact.hypot2(by.x, by.z), to = { x: a.at.x + by.x, z: a.at.z + by.z }
-    const meets = long > 0 && raycast(w.set, a.at, { x: by.x / long, z: by.z / long }, long + 0.1, (c) => c.blocksMove && !isBore(c) && (c.band === undefined || (c.band.from < stood + 1 && c.band.to > stood + 0.3))) !== null
+    const meets = long > 0 && raycast(w.set, a.at, { x: by.x / long, z: by.z / long }, long + 0.1, (c) => c.blocksMove && (c.band === undefined || (c.band.from < stood + 1 && c.band.to > stood + 0.3))) !== null
     const at = meets || Math.abs(floorAt(w, to, round.feet) - stood) > 0.25 + FALLEN.steep * long * 0.6 ? null : to
     open.set(key, at)
     return at

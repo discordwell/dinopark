@@ -4,15 +4,15 @@
  * along a rim, behind a fence, at the end of a lane, it is all one here. Until 2026-12-25 such places were looked for on the flat night's grid, on which every slope and sunk pen is solid: over 12 islands
  * it crossed in 5 areas of 15 within 200 s, and in one of them he had it before him for three seconds.
  */
-import type { BreachState, HeadlineState } from '../../../contract/breach.ts'
+import type { BreachState, HeadlineState, PlayerState } from '../../../contract/breach.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
-import { FELT } from '../../data/felt.ts'
+import { FELT, type GoesBy } from '../../data/felt.ts'
 import { BIG_ONE_NIGHT } from '../../data/animals.ts'
 import { PLAYER } from '../../data/breach.ts'
 import { TICK_SECONDS } from '../../data/scale.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { add, distance, forward, right, scale, sub, type Spot, type Vec2 } from '../../geom/vec2.ts'
-import { clear } from '../../ground/sight.ts'
+import { clear, eyeHeightOf } from '../../ground/sight.ts'
 import { wayDown } from '../../ground/ways.ts'
 import { groundAt, isEdge, worldOf } from '../../ground/world.ts'
 import { collidersIn } from '../../geom/colliders.ts'
@@ -30,8 +30,9 @@ const eased = (x: number): number => { const t = Math.max(0, Math.min(1, x)); re
 /** How far off it is seen, metres, so many seconds into its walk and so far from its end (breach/felt.ts opensFor). */
 export const seenTo = (seconds: number, left: number): number => S.shut + (S.open - S.shut) * eased(seconds / FELT.opens.seconds) * eased(left / FELT.opens.metres)
 
-/** One who stands at a place and looks a way. */
-export interface Looks { readonly at: Vec2; readonly yaw: number }
+/** One who stands at a place and looks a way; low, he goes on at half the pace, and does not see over a bank (a scripted night's went by behind one, 2026-12-28). */
+export interface Looks extends Pick<PlayerState, 'stoop'> { readonly at: Vec2; readonly yaw: number; readonly stance?: PlayerState['stance'] }
+const paceOf = ({ stance }: Looks): number => (stance === 'crouch' ? PLAYER.crouch : PLAYER.walk)
 export interface Shown { readonly to: Vec2; readonly at: Vec2; readonly worth: number }
 
 /** The best line it can walk from `from` so that he, looking as he does, sees it whole; null: none good enough. `half`: only every second of them, for one who asks again and again. */
@@ -84,7 +85,7 @@ const PACE = BIG_ONE_NIGHT.pace.crosses
 /** It comes no nearer to him than it may, whether he stands or walks on as he looks. */
 function keepsOff(he: Looks, ahead: Vec2, from: Vec2, to: Vec2, long: number): boolean {
   for (let m = 0; m <= long; m += 3) {
-    const p = add(from, scale(sub(to, from), m / long)), on = add(he.at, scale(ahead, PLAYER.walk * (S.lead + m / PACE)))
+    const p = add(from, scale(sub(to, from), m / long)), on = add(he.at, scale(ahead, paceOf(he) * Math.min(S.walksOn, S.lead + m / PACE)))
     if (distance(p, he.at) < S.nearest || distance(p, on) < S.nearest) return false
   }
   return true
@@ -97,7 +98,7 @@ function oversOf(level: BreachLevel): Over {
   let known = overs.get(level)
   if (known === undefined) overs.set(level, (known = {
     trees: (level.land?.stands ?? []).filter((s) => s.kind === 'tree' || s.kind === 'mark').map(({ at, kind }) => ({ at, foot: groundAt(level, at), ...S.hides[kind as 'tree' | 'mark'] })),
-    decks: (level.land?.crossings ?? []).filter((c) => c.kind === 'deck'),
+    decks: level.land?.crossings ?? [],
   }))
   return known
 }
@@ -125,9 +126,18 @@ function hidden({ trees, decks }: Over, eye: Spot, at: Spot): boolean {
   })
 }
 
+/** Whether he has it before him now: in his picture, near enough for the air that is open to him, and nothing before its shoulders. */
+export function hasItBefore(level: BreachLevel, he: Looks, big: Vec2): boolean {
+  const off = distance(big, he.at), foot = groundAt(level, big), eye: Spot = { x: he.at.x, z: he.at.z, y: groundAt(level, he.at) + eyeHeightOf(he) }
+  return off < S.open - 4 && Math.abs(wrapAngle(yawOf(he.at, big) - he.yaw)) <= S.sees && clear(level, eye, { ...big, y: foot + bodyOf(level).shoulders })
+}
+/** Whether he has turned away from a line it is to walk, now that it sets out: neither where it stands nor the middle of its way is anywhere before him. */
+export const turnedAway = (he: Looks, from: Vec2, to: Vec2): boolean => [from, add(from, scale(sub(to, from), 0.5))].every((p) => Math.abs(wrapAngle(yawOf(he.at, p) - he.yaw)) > S.away)
+const bodyOf = (level: BreachLevel): (typeof S.bodies)[GoesBy] => S.bodies[level.bigOne?.species as GoesBy] ?? S.bodies.tyrannosaurus
+
 /** What the line is worth, seconds: how long he has it whole in his picture, walking on and, for half as long, standing, and more where the sky is behind it. Null: not long enough. */
 function worthOf(level: BreachLevel, he: Looks, ahead: Vec2, from: Vec2, to: Vec2): number | null {
-  const long = distance(from, to), step = PACE * S.every, n = Math.floor(long / step), all = oversOf(level)
+  const long = distance(from, to), step = PACE * S.every, n = Math.floor(long / step), all = oversOf(level), body = bodyOf(level)
   const near = (p: Vec2): boolean => distance(p, he.at) < S.open + 4
   const over: Over = { trees: all.trees.filter((t) => near(t.at)), decks: all.decks.filter((c) => near(c.a) || near(c.b)) }
   const goes = scale(sub(to, from), 1 / long)
@@ -136,20 +146,20 @@ function worthOf(level: BreachLevel, he: Looks, ahead: Vec2, from: Vec2, to: Vec
     const t = k * S.every, at = add(from, scale(sub(to, from), (k * step) / long)), foot = groundAt(level, at), far = seenTo(t, long - k * step)
     /** How clearly he has it before him there, 0 to 1. */
     const sees = (eyeAt: Vec2): number => {
-      const off = distance(at, eyeAt), clearly = Math.min(1, (S.clear[1]! - off) / (S.clear[1]! - S.clear[0]!))
+      const off = distance(at, eyeAt), clearly = Math.min(1, (body.clear[1]! - off) / (body.clear[1]! - body.clear[0]!))
       if (clearly <= 0 || off > far - 2 || Math.abs(wrapAngle(yawOf(eyeAt, at) - he.yaw)) > S.picture) return 0
-      const eye: Spot = { x: eyeAt.x, z: eyeAt.z, y: groundAt(level, eyeAt) + PLAYER.eyeHeight }
-      if (!clear(level, eye, { ...at, y: foot + S.legs }) || !clear(level, eye, { ...at, y: foot + S.head }) || hidden(over, eye, { ...at, y: foot + S.shoulders })) return 0
+      const eye: Spot = { x: eyeAt.x, z: eyeAt.z, y: groundAt(level, eyeAt) + eyeHeightOf(he) }
+      if (!clear(level, eye, { ...at, y: foot + body.legs }) || !clear(level, eye, { ...at, y: foot + body.head }) || hidden(over, eye, { ...at, y: foot + body.shoulders })) return 0
       // From its head to its tail, or it is a dark place in a gap.
-      for (const m of [S.long, -S.long]) { const end = { ...add(at, scale(goes, m)), y: foot + S.shoulders }; if (!clear(level, eye, end) || hidden(over, eye, end)) return 0 }
+      for (const m of [body.long, -body.long]) { const end = { ...add(at, scale(goes, m)), y: foot + body.shoulders }; if (!clear(level, eye, end) || hidden(over, eye, end)) return 0 }
       looks++
       // The ground behind its shoulders, as far as the air is open: none.
       const past = S.open / off, end = { x: eyeAt.x + (at.x - eyeAt.x) * past, z: eyeAt.z + (at.z - eyeAt.z) * past }
-      if (groundAt(level, end) < eye.y + (foot + S.shoulders - eye.y) * past) sky++
+      if (groundAt(level, end) < eye.y + (foot + body.shoulders - eye.y) * past) sky++
       return clearly
     }
     stands += sees(he.at) * S.every
-    walks += sees(add(he.at, scale(ahead, PLAYER.walk * (S.lead + t)))) * S.every
+    walks += sees(add(he.at, scale(ahead, paceOf(he) * Math.min(S.walksOn, S.lead + t)))) * S.every
     // What is left cannot be enough.
     const left = (n - k) * S.every
     if (stands + left < S.least[0]! || walks + left < S.least[1]!) return null
@@ -204,6 +214,22 @@ export function placeAhead(level: BreachLevel, b: Pick<BreachState, 'player' | '
   if (distance(p, you) < S.unheard) return null
   const at = bigComesTo(level, p)
   return at === null || shownFrom(level, he, at) === null ? null : { x: at.x, z: at.z }
+}
+
+/** A place it can set out from before him as he stands and looks, and the line it walks from there: the best of some, others each time it is asked, `turn` by turn. Null: none of those. */
+export function setsOutBefore(level: BreachLevel, he: Looks, big: Vec2, turn: number): { readonly from: Vec2; readonly line: Shown } | null {
+  const { ahead, aside, unseen, looks } = S.atOnce, all = ahead.length * aside.length
+  if (distance(big, he.at) < unseen) return null
+  let best: { readonly from: Vec2; readonly line: Shown } | null = null
+  for (let i = 0; i < looks; i++) {
+    const k = (turn * looks + i) % all, p = add(he.at, add(scale(forward(he.yaw), ahead[Math.floor(k / aside.length)]!), scale(right(he.yaw), aside[k % aside.length]!)))
+    if (distance(p, he.at) < unseen) continue
+    const at = bigComesTo(level, p)
+    if (at === null || distance(at, he.at) < unseen) continue
+    const from = { x: at.x, z: at.z }, line = shownFrom(level, he, from)
+    if (line !== null && (best === null || line.worth > best.line.worth)) best = { from, line }
+  }
+  return best
 }
 
 /** From where it stands before him and he sees no line of it, a few strides to a place near by from which he will: one looked at a tick. */

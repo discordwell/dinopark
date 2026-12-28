@@ -1,5 +1,7 @@
 # The land by rule: any park's night has height and cover
 
+(How it was first laid, 2026-12-22. Since 2026-12-28 there are no yards, drains, chutes, slips, hedges or ways across a zone: R452, R263.)
+
 Written 2026-12-22 on `home/land-by-rule` (rulings R255 and R263). Open the night at
 `/?park=sprawling&attack=door&way=map&night=one`, also with `park=exposed` or `park=compact`. Open the builder's day on the
 same ground by leaving out `attack=door`. The owner: "the world feels flat. Like it's a big plain with a few structures and
