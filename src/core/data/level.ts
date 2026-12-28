@@ -254,6 +254,8 @@ export const NIGHT_BODIES = {
   /** 494: the desk along the right half of its back wall, as the art draws it in every hut; one walked through it. The box with the bandages hangs to its left. */
   desk: { box: [-0.07, 2.78, -1.82, -0.73] as readonly [number, number, number, number], high: 0.9 },
   hut: [-3.085, 3.085, -2.06, 2.29] as readonly [number, number, number, number],
+  /** 657: from so high over its floor on, metres, a hut is roof, as the art draws it (2.70 at its beam), and to where. */
+  hutRoof: { from: 2.66, to: 4.9 },
   /** The station's doorway: its middle across (`x`), half its width less a walker's radius (`half`), and where a walker of the grid stands behind it and out in front of it (`behind`, `out`). */
   door: { x: -1.92, half: 0.38, behind: 0.9, out: 3.5 },
   regulation: { half: 1, depth: 0.42 },

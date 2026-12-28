@@ -24,6 +24,7 @@ import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { regionAt } from './bodies.ts'
 import { OUT } from './cableways.ts'
+import { railsNear } from './coasters.ts'
 import { gateFrame } from './gateWay.ts'
 import { topsOf } from './ownScenery.ts'
 import { hallFacing, hallPoint, penSquare } from './roomPlace.ts'
@@ -45,7 +46,7 @@ const inBox = (b: Bounds, p: Vec2, by = 0): boolean => p.x > b.min.x - by && p.x
 const offBox = (b: Bounds, p: Vec2): number => distance(p, { x: Math.max(b.min.x, Math.min(b.max.x, p.x)), z: Math.max(b.min.z, Math.min(b.max.z, p.z)) })
 const step = (a: Vec2, b: Vec2): Vec2 => scale(sub(b, a), 1 / Math.max(1e-6, distance(a, b)))
 
-function groundOf(level: Zoned): Ground {
+function groundOf(level: Zoned, park: ParkState): Ground {
   const m = level.cellWorldMetres, set = levelColliders(level), nav = levelNav(level), door = regionAt(nav, cellCentreWorld(level.door, m)), room = level.rooms[0]!
   const pens = level.animals.map((a): Pen => {
     const { role } = SPECIES[a.species].breach, hold = room.hatches.find((h) => h.pen === a.pen)?.hold
@@ -63,6 +64,8 @@ function groundOf(level: Zoned): Ground {
       // On the area's side of its gate: there is ground behind it too, and nobody goes there.
       if (gateFrame(level.way, p).out < TOWN_GATE.way.out + 6) return false
       if (level.rooms.some((r) => distance(r.mast.at, p) < round + 1.5) || regionAt(nav, p) !== door) return false
+      // R438: nor in the way of a train of his: a tower of it stood in the track of SORRY, DIMPLE (day-6's high land, 972 m along).
+      if (railsNear(level, park, p, round + 2, 19)) return false
       const at = { min: { x: p.x - round, z: p.z - round }, max: { x: p.x + round, z: p.z + round } }
       return collidersIn(set, at, (x) => x.blocksMove && !x.id.startsWith('line:')).every((x) => signedDistance(x.shape, p).distance >= round)
     },
@@ -173,7 +176,7 @@ function hisLine(level: Zoned, g: Ground, shaft: Vec2, lift: Pick<LiftOf, 'shaft
 /** The player's park with the high land's way to its hall hung in it: his own line gone on to the shaft, or the old lift beside whatever he built. The park as it was where no line can be hung. `look`: what the old one wears. */
 export function withLift<P extends ParkState>(level: BreachLevel, park: P, look?: LiftLook): P {
   if (level.way === undefined || level.rooms?.length !== 1) return park
-  const zoned = level as Zoned, room = zoned.rooms[0]!, g = groundOf(zoned), shaft = hallPoint(room, BASIN), facing = hallFacing(room), lift = { shaft, facing, ...(look?.head === undefined ? {} : { head: look.head }) }
+  const zoned = level as Zoned, room = zoned.rooms[0]!, g = groundOf(zoned, park), shaft = hallPoint(room, BASIN), facing = hallFacing(room), lift = { shaft, facing, ...(look?.head === undefined ? {} : { head: look.head }) }
   const own: OwnPark = park.own ?? { pieces: [], cells: [] }, lines = own.lines ?? []
   const his = lines.map((l) => hisLine(zoned, g, shaft, lift, l)).reduce<Tried>((a, b) => (b !== null && (a === null || b.worth > a.worth) ? b : a), null)
   // A gate with no room by it for a station has it farther off, and then a shorter ride: there is always one (island 1015 had none, 2026-12-27).

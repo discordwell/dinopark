@@ -60,6 +60,30 @@
   </head>
   <body>
     <p id="status">Dinopark is loading.</p>
+    <script id="again">
+      // One file of the hundred and more that does not arrive (a bad line, a gateway that refuses for a minute) ends a page of modules for good: it stood at "Dinopark is loading."
+      // (2026-12-27). Until the player has done something here, the page is asked for again by itself; what had come is kept by the browser, so each time gets further.
+      (() => {
+        const waits = [2, 4, 8, 15, 30], key = 'dinopark.again', page = document.documentElement
+        // The game takes its line away as it starts, and a part may be missing after that.
+        const say = (text) => { let line = document.getElementById('status'); if (!line) { line = document.createElement('p'); line.id = 'status'; document.body.append(line) } line.textContent = text }
+        const again = () => {
+          if (page.dataset.begun || page.dataset.again) return
+          page.dataset.again = 'yes'
+          let nth = waits.length
+          // Where nothing can be kept, nobody counts: then once is said and nothing tried, or it would go round for ever.
+          try { nth = Number(sessionStorage.getItem(key)) || 0; sessionStorage.setItem(key, String(nth >= waits.length ? 0 : nth + 1)) } catch { nth = waits.length }
+          if (nth >= waits.length) { say('Dinopark could not load. Check the connection and reload the page.'); return }
+          say(`The connection dropped. Trying again in ${waits[nth]} seconds.`)
+          setTimeout(() => location.reload(), waits[nth] * 1000)
+        }
+        // A script of the page, or one it needs; and a part that the game asks for as it starts (Vite's own word for it).
+        addEventListener('error', (e) => { if (e.target && e.target.tagName === 'SCRIPT') again() }, true)
+        addEventListener('vite:preloadError', again)
+        const begun = () => { if (document.querySelector('canvas')) { page.dataset.begun = 'yes'; try { sessionStorage.removeItem(key) } catch { /* nothing was kept */ } } }
+        for (const what of ['pointerdown', 'keydown']) addEventListener(what, begun, true)
+      })()
+    </script>
     <script type="module" src="./src/game/main.ts"></script>
   </body>
 </html>

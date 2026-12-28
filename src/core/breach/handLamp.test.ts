@@ -24,7 +24,9 @@ import { breachView } from '../view/firstPersonView.ts'
 import { nameSpots } from '../view/roomPieces.ts'
 import { lampBurns, lampIn } from './handLamp.ts'
 import { looseNow } from './looseRounds.ts'
-import { usableOf } from './usable.ts'
+import { add, distance } from '../geom/vec2.ts'
+import { tunnelWay } from './roomPlace.ts'
+import { offLook, usableOf } from './usable.ts'
 
 const laid = new Map<HeartId, BreachAct>()
 beforeAll(() => {
@@ -73,8 +75,25 @@ describe('a dressing that lies there while he has one', () => {
 })
 
 describe('the hand lamp', () => {
-  it('stands in every hall of an area\'s own, where it is seen and comes to hand, and not in the landing\'s', () => {
-    expect(looseNow(laid.get('landing')!.level, laid.get('landing')!.breach).filter((r) => r.what === 'lamp')).toEqual([])
+  // 600 (playtest far-11): "a hand lantern after 36 minutes of dark, by chance". Till 2026-12-27 the landing had none.
+  it('hangs under the landing at the foot of every ladder: down it, looking on along the tunnel, his hand goes to it, and whoever has it finds no other', () => {
+    const act = laid.get('landing')!, { level, breach: b } = act, room = level.rooms![0]!
+    expect(looseNow(level, b).filter((r) => r.what === 'lamp')).toHaveLength(room.hatches.length)
+    for (const h of room.hatches) {
+      // Where he stands as he is down (rooms.ts), and looks.
+      const at = h.at, on = add(at, tunnelWay(h))
+      const down: BreachAct = { ...act, breach: { ...b, opening: null, armed: true, tick: 5000 as Tick, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, yaw: Math.atan2(-(on.x - at.x), -(on.z - at.z)), pitch: 0, inside: null, underground: h.pen } } }
+      // In the picture from there, and his hand is out to it.
+      const l = looseNow(level, b).filter((r) => r.what === 'lamp').reduce((p, q) => (distance(q.at, at) < distance(p.at, at) ? q : p))
+      expect(offLook(at, down.breach.player.yaw, l.at), `pen ${h.pen}`).toBeLessThan((40 * Math.PI) / 180)
+      expect(usableOf(level, down.breach), `pen ${h.pen}`).toMatchObject({ kind: 'rounds', rounds: { what: 'lamp' } })
+      const took = step(down, { use: true })
+      expect(lampBurns(took.act.breach), `pen ${h.pen}`).toBe(true)
+      expect(looseNow(level, took.act.breach).filter((r) => r.what === 'lamp')).toEqual([])
+    }
+  })
+
+  it('stands in every hall of an area\'s own, where it is seen and comes to hand', () => {
     for (const area of HALL_IDS) {
       const act = byIt(area), l = looseNow(act.level, act.breach).filter((r) => r.what === 'lamp')
       expect(l, area).toHaveLength(1)

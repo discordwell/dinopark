@@ -67,7 +67,8 @@ export function hallLife(level: BreachLevel, b: Pick<BreachState, 'player' | 'ro
   if (which === null) return []
   const night = b.rooms!.zones[z]!, own = night.own, facing = hallFacing(room), at = at3(room.room.at, floor), seconds = b.tick / TICK_HZ
   const shade = shadeOver(room, night, b.tick)
-  const thing = own?.done !== undefined ? { clip: 'on' as const, clipTime: (b.tick - own.done) / TICK_HZ } : { clip: 'hold' as const, clipTime: own?.share ?? 0 }
+  // 598: a bell that has rung is pulled anew.
+  const thing = own?.done !== undefined && !(own.rung !== undefined && own.share > 0) ? { clip: 'on' as const, clipTime: (b.tick - own.done) / TICK_HZ } : { clip: 'hold' as const, clipTime: own?.share ?? 0 }
   return [
     // R402: with the cable's shaft going on up from it, the sky is at the top of that.
     entity(`${key}:floor`, 'keeper.own.hall', at, { facing, variant: which + (level.own?.lines?.some((c) => c.lift !== undefined) === true ? 100 : 0), ...(shade > 0 ? { clip: 'on' as const, clipTime: shade } : { clip: 'idle' as const, clipTime: seconds }) }),

@@ -5,8 +5,12 @@
  *
  * Laid twice, as the gondolas are (cableways.ts): its footprints before the land, which goes round them, and the whole of it on the land that lies.
  */
+import { assetSpec } from '../../contract/asset-names.ts'
+import type { BreachAct } from '../../contract/game.ts'
+import type { SiteCell } from '../../contract/ids.ts'
+import type { LandLevel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { Bent, CoasterStop, CoasterWay, OwnCoaster, OwnFloor, OwnLevel, OwnTunnel, RailPlace } from '../../contract/ownPark.ts'
+import type { Aloft, Bent, CoasterStop, CoasterWay, OwnCoaster, OwnFloor, OwnLevel, OwnTunnel, RailPlace } from '../../contract/ownPark.ts'
 import type { ParkState } from '../../contract/park.ts'
 import { COASTER_RUN, feetApart } from '../data/coaster.ts'
 import { COASTER_RUNS, COASTER_STANDS as K, GLASS_STANDS } from '../data/ownNight.ts'
@@ -16,7 +20,8 @@ import * as exact from '../geom/exactMath.ts'
 import { signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
 import { add, distance, dot, normalize, scale, sub, type Bounds, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { groundAt, worldOf } from '../ground/world.ts'
-import { cellOfWorld } from '../ids.ts'
+import { groundOf, surfaceAt } from '../land/ground.ts'
+import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { STRIP_LAPS } from '../../level/built.ts'
 import { OUT, stairSolids } from './cableways.ts'
 
@@ -130,6 +135,29 @@ const mayLieLow = (level: BreachLevel, park: Coasters, pens: ReadonlySet<number>
 
 /** How far on or back from its even place one of those between may stand, in shares of the way from one to the next. */
 const SHIFTS = [0, 0.17, -0.17, 0.34, -0.34, 0.5, -0.5] as const
+const lying = new WeakMap<OwnCoaster, Rails['path']>()
+/** The rails of one of them at the heights they have tonight, down in its glass too. */
+function liesTonight(park: Coasters, o: OwnCoaster): Rails['path'] {
+  let path = lying.get(o)
+  if (path === undefined) lying.set(o, (path = railsOf(o, (park.own?.tunnels ?? []).filter((t) => t.ride === o.id))))
+  return path
+}
+/** R438: how high the track (`mine`, as it lies tonight), or another of his, passes by `p` lower than the rails `m` metres along, `y` high; -Infinity: none does. */
+const railsUnder = (park: Coasters, of: OwnCoaster, mine: Rails['path'], m: number, y: number, p: Vec2): number => (park.coasters ?? []).reduce((most, o) => (o === of ? mine : liesTonight(park, o)).reduce((high, a, i, path) => {
+  const b = path[i + 1], off = Math.abs(a.m - m)
+  if (b === undefined || Math.min(a.y, b.y) > y - 0.3 || (o === of && Math.min(off, of.long - off) < 7)) return high
+  const d = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(p, a), d) / Math.max(1e-9, dot(d, d))))
+  return distance(p, add(a, scale(d, t))) < K.car.wide / 2 + LEG_OFF ? Math.max(high, a.y, b.y) : high
+}, most), -Infinity)
+/** Whether a leg that goes up at `p` to those rails stands in the way of a train that passes lower. */
+const inTheWay = (park: Coasters, of: OwnCoaster, mine: Rails['path'], m: number, y: number, p: Vec2): boolean => railsUnder(park, of, mine, m, y, p) > -Infinity
+/** And one that leans, from its foot at `p` to those rails at `r`: at the height it has where it comes over the lower track. */
+const leansIn = (park: Coasters, of: OwnCoaster, mine: Rails['path'], m: number, r: Vec2 & { readonly y: number }, p: Vec2): boolean => Array.from({ length: 13 }, (_, k) => k / 12).some((t) => {
+  const low = railsUnder(park, of, mine, m, r.y, add(p, scale(sub(r, p), t))), high = r.y * t
+  return low > -Infinity && high > low + K.rider.from - 0.6 && high < low + K.rider.to + 0.6
+})
+/** Metres a leg keeps from the side of a car. */
+const LEG_OFF = 0.7
 
 const plans = new WeakMap<OwnCoaster, { readonly grid: BreachLevel['grid']; readonly plan: Plan }>()
 function planOf(of: OwnCoaster, level: BreachLevel, park: Coasters): Plan {
@@ -149,12 +177,14 @@ function planOf(of: OwnCoaster, level: BreachLevel, park: Coasters): Plan {
   const top = { at: { ...add(a, scale(end.way, K.top.long / 2)), y: headY }, a, b, half: K.top.half }
 
   // ---- what holds it up
-  const feetAt = (m: number, stands: (p: Vec2) => boolean): Vec2[] => {
-    const r = onRails(rails, m)
+  const feetAt = (m: number, may: (p: Vec2) => boolean): Vec2[] => {
+    const r = onRails(rails, m), stands = (p: Vec2): boolean => may(p) && !inTheWay(park, of, path, m, r.y, p)
     if (glass.length > 0 && byGlass(r)) return []
     const by = feetApart(of.look, r.y / K.art) * K.art, across = rightOf(r.way)
     const two = by === 0 ? [] : [add(r, scale(across, by)), add(r, scale(across, -by))]
-    return two.length === 2 && two.every(stands) ? two : [{ x: r.x, z: r.z }].filter(stands)
+    // Nor may a train go between its two feet: there are braces from one to the other at every height (day-6's SORRY, DIMPLE went through a cross of them at 1148 m, a man's face first).
+    const astride = two.length === 2 && [0.2, 0.4, 0.6, 0.8].some((t) => inTheWay(park, of, path, m, r.y, add(two[0]!, scale(sub(two[1]!, two[0]!), t))))
+    return two.length === 2 && !astride && two.every(stands) ? two : [{ x: r.x, z: r.z }].filter(stands)
   }
   // Those he set stand where he set them, on whatever that square is.
   const squareOf = (p: Vec2): number | null => cellOfWorld(p, level.cellWorldMetres)
@@ -165,7 +195,7 @@ function planOf(of: OwnCoaster, level: BreachLevel, park: Coasters): Plan {
   for (let m = P.half + 5; m < of.long - P.half - 5; m += every) {
     if (main.some((q) => Math.abs(q.m - m) < every * 0.6)) continue
     const places = SHIFTS.map((by) => m + by * every).filter((at) => at > P.half + 4 && at < of.long - P.half - 4).map((at) => ({ m: at, feet: feetAt(at, free) }))
-    const aside = places.flatMap(({ m: at }) => { const r = onRails(rails, at), n = rightOf(r.way); return glass.length > 0 && byGlass(r) ? [] : [0, 1.6, -1.6].map((v) => ({ m: at, feet: [add(r, scale(n, v))] })).filter((q) => free(q.feet[0]!)) })
+    const aside = places.flatMap(({ m: at }) => { const r = onRails(rails, at), n = rightOf(r.way); return glass.length > 0 && byGlass(r) ? [] : [0, 1.6, -1.6].map((v) => ({ m: at, feet: [add(r, scale(n, v))] })).filter((q) => free(q.feet[0]!) && !inTheWay(park, of, path, at, r.y, q.feet[0]!) && !leansIn(park, of, path, at, r, q.feet[0]!)) })
     const may = [...places.filter((q) => q.feet.length === 2), ...aside]
     if (may.length > 0) between.push(may)
   }
@@ -180,7 +210,8 @@ function planOf(of: OwnCoaster, level: BreachLevel, park: Coasters): Plan {
   const atBack = add(first, add(scale(out, -P.half), scale(front, P.to - 2)))
   const plan: Plan = {
     ...rails, of, at: { x: first.x, z: first.z }, out, front, side, deck, stairRun: deck / K.stair.slope, walk: { at: walk, half: W.half, side }, top, main, between,
-    down: spots.find((s) => room(s.foot)) ?? null, back: { foot: add(atBack, scale(out, -off)), top: { ...add(atBack, scale(out, 0.7)), y: deck } },
+    // R438: nor where whoever rides below would have it before his face.
+    down: spots.find((s) => room(s.foot) && !inTheWay(park, of, path, crest, s.top.y, s.foot)) ?? null, back: { foot: add(atBack, scale(out, -off)), top: { ...add(atBack, scale(out, 0.7)), y: deck } },
   }
   plans.set(of, { grid: level.grid, plan })
   return plan
@@ -230,6 +261,56 @@ export const underRails = (level: BreachLevel, park: ParkState, at: Vec2, wide: 
   const s = planOf(of, level, park), near = wide + K.car.wide / 2 + 0.3
   return s.path.some((p) => p.y - 0.6 < tall && Math.abs(p.x - at.x) < near + 1.5 && Math.abs(p.z - at.z) < near + 1.5) || s.walk.at.some((p) => p.y - 0.6 < tall && Math.abs(p.x - at.x) < wide + 2 && Math.abs(p.z - at.z) < wide + 2)
 })
+
+/** R438: whether the rails of one of them pass within `by` metres of a place, lower than `under` over the ground: nothing the night puts up by itself stands there, for he may sit in the train. */
+export const railsNear = (level: BreachLevel, park: ParkState, at: Vec2, by: number, under: number): boolean => (park.coasters ?? []).some((of) => {
+  const { path } = planOf(of, level, park)
+  return path.some((p, i) => { const q = path[(i + 1) % path.length]!, d = sub(q, p), t = Math.max(0, Math.min(1, dot(sub(at, p), d) / Math.max(1e-9, dot(d, d)))); return Math.min(p.y, q.y) < under && distance(at, add(p, scale(d, t))) < by })
+})
+
+/** R438: the same of a night whose coasters are laid: whether something `wide` metres round its middle and `tall` over the ground there would be in the room of whoever sits in a train. */
+export function inTheTrainsRoom(level: BreachLevel, at: Vec2, wide: number, tall: number): boolean {
+  const own = level.own?.coasters ?? [], by = wide + K.rider.wide
+  if (own.length === 0) return false
+  const y = groundAt(level, at)
+  return own.some(({ path }) => path.some((p, i) => {
+    const q = path[(i + 1) % path.length]!, d = sub(q, p)
+    if (Math.min(p.y, q.y) + K.rider.from > y + tall || Math.max(p.y, q.y) + K.rider.to < y) return false
+    return distance(at, add(p, scale(d, Math.max(0, Math.min(1, dot(sub(at, p), d) / Math.max(1e-9, dot(d, d))))))) < by
+  }))
+}
+/**
+ * R438: a night's cut less each rock his rails would go through. By day a rock is six metres high and a track goes over it (LINE.ridgeM); by night the same rock is half as high again (houses/props.ts `crag`), and the track lies lower.
+ */
+export function withoutRocks(act: BreachAct): BreachAct {
+  const { level, park } = act, through = (park.stands ?? []).filter((s) => s.what === 'crag' && s.cells.some((c) => railsNear(level, park, cellCentreWorld(c as SiteCell, level.cellWorldMetres), ROCK.wide, ROCK.high)))
+  if (through.length === 0) return act
+  const gone = new Set(through.map((s) => `stand:${s.key}`))
+  return { ...act, park: { ...park, stands: park.stands!.filter((s) => !through.includes(s)) }, level: { ...level, geometry: { ...level.geometry, colliders: level.geometry.colliders.filter((c) => !gone.has(c.id)) } } }
+}
+/** As far as such a rock reaches from the middle of its square, with an arm's length more; and its top, on whatever rise it stands. */
+const ROCK = { wide: 10.3, high: 14 } as const
+
+/**
+ * R438: the land with nothing of its own left where a train of his comes through: a lamp, a sign, a sunshade, a bush, a boulder that by day stood under rails higher than tonight's. Whoever sits in the train has an arm's length free about him.
+ */
+export function clearOfTrains(level: BreachLevel, park: ParkState, land: LandLevel): LandLevel {
+  if (level.own === undefined || (park.coasters ?? []).length === 0) return land
+  const g = groundOf(land), rails = (park.coasters ?? []).flatMap((of) => { const { path } = planOf(of, level, park); return path.map((p, i) => [p, path[(i + 1) % path.length]!] as const) }), R = K.rider
+  const struck = (at: Vec2, wide: number, tall: number): boolean => {
+    const ground = surfaceAt(g, at.x, at.z)
+    return rails.some(([p, q]) => {
+      if (Math.min(p.y, q.y) + R.from > ground + tall || Math.max(p.y, q.y) + R.to < ground || Math.abs(p.x - at.x) > wide + 8 || Math.abs(p.z - at.z) > wide + 8) return false
+      const d = sub(q, p), t = Math.max(0, Math.min(1, dot(sub(at, p), d) / Math.max(1e-9, dot(d, d))))
+      return distance(at, add(p, scale(d, t))) < wide + R.wide
+    })
+  }
+  const along = (at: Vec2, half: number, yaw: number): Vec2[] => (half === 0 ? [at] : [-1, -0.5, 0, 0.5, 1].map((k) => ({ x: at.x + exact.cos(yaw) * half * k, z: at.z - exact.sin(yaw) * half * k })))
+  // A bush's leaves and a lamp's head are drawn somewhat over what they are measured by.
+  const stands = land.stands.filter((s) => s.kind === 'mark' || s.kind === 'place' || !along(s.at, s.half ?? 0, s.yaw).some((p) => struck(p, s.radius + 0.2, s.top + 0.5)))
+  const things = land.things.filter((t) => { const [w, h, d] = assetSpec(t.asset).size; return !struck(t.at, Math.max(w, d) / 2, h + 0.6) }), lamps = land.lamps.filter((l) => l.own !== undefined || !struck(l.at, 1, assetSpec('prop.lamp').size[1] + 1))
+  return stands.length === land.stands.length && things.length === land.things.length && lamps.length === land.lamps.length ? land : { ...land, stands, things, lamps }
+}
 
 // ---------------------------------------------------------------- on the land
 
@@ -294,8 +375,8 @@ function girdersOf(s: Plan, bents: readonly Bent[], level: BreachLevel, park: Pa
     const from = ends[i]!
     if (to - from <= most) return []
     const n = Math.max(2, Math.round((to - from) / G.joint)), at = Array.from({ length: n + 1 }, (_, k) => onRails(s, from + ((to - from) * k) / n))
-    // Its depth at each joint; where there is no room for the least of it, or the glass has them, it is broken off.
-    const deep = at.map((r, k) => { const share = Math.min(1, (3 * Math.min(k, n - k)) / n), room = r.y - groundAt(level, r) - G.room; return (glass.length > 0 && offGlass(glass, r) < GLASS_STANDS.rails.near) || room < G.least ? 0 : Math.min(room, G.least + (G.deep - G.least) * share) })
+    // Its depth at each joint; where there is no room for the least of it over the ground, or (R438) over whoever goes by below in a train, or the glass has them, it is broken off.
+    const deep = at.map((r, k) => { const share = Math.min(1, (3 * Math.min(k, n - k)) / n), room = r.y - Math.max(groundAt(level, r) + G.room, railsUnder(park, s.of, s.path, from + ((to - from) * k) / n, r.y, r) + K.rider.to + 0.6); return (glass.length > 0 && offGlass(glass, r) < GLASS_STANDS.rails.near) || room < G.least ? 0 : Math.min(room, G.least + (G.deep - G.least) * share) })
     const out: CoasterWay['girders'][number][] = []
     for (let k = 0; k <= n; k++) {
       if (deep[k]! === 0) continue
@@ -319,12 +400,28 @@ export function coasterWayOf(of: OwnCoaster, level: BreachLevel, park: ParkState
     }
     return []
   })
-  const n = of.trains.length, stands = of.trains.map((m, k) => (k === 0 ? K.front : m)), bents = [...main, ...between].sort((a, b) => a.m - b.m)
+  // Rails that lie lower than a leg's own foot need none: it would stand beside whoever comes by in the train.
+  const needed = (q: Bent): boolean => onRails(s, q.m).y + K.rider.from >= q.ground + K.foot.high + 0.2
+  const n = of.trains.length, stands = of.trains.map((m, k) => (k === 0 ? K.front : m)), bents = [...main, ...between].filter(needed).sort((a, b) => a.m - b.m)
   return {
     of, path: s.path, long: s.long, station: stopOf(s, groundAt(level, s.at)), walk: s.walk, top: s.top, ladders: [s.back, ...(s.down === null ? [] : [s.down])],
-    bents, girders: girdersOf(s, bents, level, park), stands, round: roundOf(s, K.front, n > 1 ? stands[n - 1]! : s.long + K.front),
+    bents, girders: girdersOf(s, bents, level, park), stands, round: roundOf(s, K.front, n > 1 ? stands[n - 1]! : s.long + K.front), ride: roundOf(s, K.front, s.long + K.front), falls: largestFall(s),
   }
 }
+
+/** Where the largest fall of a track begins and how far down it goes: from a crest to the next place it climbs from again by more than a little. */
+function largestFall({ path }: Rails): CoasterWay['falls'] {
+  let best = { m: 0, metres: 0 }, top = path[0]!, low = path[0]!
+  for (const p of path) {
+    // Up again out of what was the lowest: the next crest is sought from there; over the crest it was: it was none.
+    if (p.y > top.y || p.y > low.y + RISES) { top = p; low = p }
+    // As long as it is all but level up there it has not begun.
+    else if (low === top && p.y > top.y - 0.25) { top = { ...p, y: top.y }; low = top }
+    else if (p.y < low.y) { low = p; if (top.y - low.y > best.metres) best = { m: top.m, metres: top.y - low.y } }
+  }
+  return best
+}
+const RISES = 1.5
 
 /** Rails beside the walk and round its head, each at the height of what it runs along, open where the ladder comes up; `of`: beside which length of the walk, or round its head (the number of its places). */
 export function walkRails(c: Pick<CoasterWay, 'walk' | 'top' | 'ladders'>): (Run & { readonly low: number; readonly high: number; readonly of: number })[] {
@@ -359,7 +456,8 @@ export function coasterSolids(c: CoasterWay): Collider[] {
     ...walkRails(c).map((r, i) => solid(`rail#w${i}`, { kind: 'wall', a: r.a, b: r.b, thickness: 0.1 }, r.low - 0.3, r.high + K.walk.rail, false)),
     ...c.bents.flatMap((q, i) => q.feet.flatMap((f, k) => [
       solid(`foot${i}#${k}a`, round(f, K.foot.radius), q.ground - 0.6, q.ground + K.foot.high),
-      solid(`foot${i}#${k}b`, round(f, K.foot.leg), q.ground + K.foot.high, q.ground + 5),
+      // R438: it leans in under the rails, and ends there.
+      solid(`foot${i}#${k}b`, round(f, K.foot.leg), q.ground + K.foot.high, Math.max(q.ground + K.foot.high, Math.min(q.ground + 5, onRails(c, q.m).y - 0.3))),
     ])),
   ]
 }
@@ -414,12 +512,13 @@ export function clearWalks(level: BreachLevel): BreachLevel {
   return floors === undefined ? level : { ...level, geometry: { ...level.geometry, colliders: level.geometry.colliders.map((c) => endsUnder(level, floors, c)) } }
 }
 
-/** His feet's height over the ground while he stands on a coaster's platform, its walk or a ladder of its; 0 anywhere else. */
-export function onCoaster(level: BreachLevel, you: { readonly at: Vec2; readonly feet?: number }): number {
+/** His feet's height over the ground while he stands on a coaster's platform, its walk or a ladder of its, or rides on it (R438); 0 anywhere else. */
+export function onCoaster(level: BreachLevel, you: { readonly at: Vec2; readonly feet?: number; readonly up?: Aloft }): number {
   const { feet } = you, coasters = level.own?.coasters
   if (coasters === undefined || feet === undefined) return 0
   const over = feet - groundAt(level, you.at)
   if (over < 1) return 0
+  if (you.up?.on === 'seat') return over
   const near = coasters.some((c) => {
     const s = c.station, d = sub(you.at, s.at), [u, v] = [dot(d, s.out), dot(d, s.front)]
     if (Math.abs(u) < K.platform.half + 0.8 && v > 0 && v < K.platform.to + 12) return true
