@@ -121,8 +121,9 @@ const HOLDS = 2.5
  * call on, so what stood there is taken off after it and never before: the page's bare ground was seen between the two for a second.
  * `gone`: the picture has gone already (the control screen's glass is black, or there was none), and nothing shows through from the first frame. `start` is told besides when the night's
  * first picture is due (`HOLDS`): it is built before that and begins then, and not unseen. `holds`: 0 for a page whose clock is moved by hand.
+ * `fails`: no night could be laid, or not begun, for whatever reason: whoever asked for it puts him back where he was (till 2026-12-28 he sat before the snow for good).
  */
-export function whileItIsLaid<T>(night: Promise<T>, start: (act: T, due: Promise<void>) => void | Promise<void>, gone = false, holds: number = HOLDS): void {
+export function whileItIsLaid<T>(night: Promise<T>, start: (act: T, due: Promise<void>) => void | Promise<void>, gone = false, holds: number = HOLDS, fails?: () => void): void {
   const over = document.createElement('canvas')
   over.width = 240
   over.height = 150
@@ -154,11 +155,17 @@ export function whileItIsLaid<T>(night: Promise<T>, start: (act: T, due: Promise
   }
   draw()
   const due = holds > 0 ? new Promise<void>((done) => setTimeout(done, holds * 1000)) : Promise.resolve()
+  const lifts = (): void => void requestAnimationFrame(() => {
+    cancelAnimationFrame(frame)
+    over.remove()
+  })
   void night.then((act) => {
     // The night is mounted under it, and it is gone with the night's first frame.
-    void Promise.all([start(act, due), due]).finally(() => requestAnimationFrame(() => {
-      cancelAnimationFrame(frame)
-      over.remove()
-    }))
+    const begun = start(act, due)
+    void Promise.all([begun, due]).finally(lifts)
+  }).catch((why: unknown) => {
+    console.error('no night could be laid', why)
+    lifts()
+    fails?.()
   })
 }
