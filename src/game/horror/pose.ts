@@ -13,7 +13,7 @@
 import * as T from 'three'
 import type { EntityView, FirstPersonView, OverView } from '../../contract/view.ts'
 import { GRAZED_BODY, HOLDS } from '../../core/data/nightBodies.ts'
-import { AT_YOU, castsAbout, eyesYouFrom, headStirs, holdOf, leadsWith, looksRound, seedOf, type NightDoes } from '../../core/breach/nightBody.ts'
+import { AT_YOU, DOWN, bentOf, castsAbout, eyesYouFrom, headStirs, holdOf, leadsWith, looksRound, seedOf, type NightDoes } from '../../core/breach/nightBody.ts'
 import { BONE, BONES, type Body, type Hold, type HoldName } from './body.ts'
 
 const TAU = Math.PI * 2
@@ -271,7 +271,7 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   const gazeYou = looks || (!build.gentle && AT_YOU.has(name))
   const hinge = v[5]!.set(0, build.hinge[0] + H.up * k, build.hinge[1] + H.ahead * k)
   /** Its head down at the ground, how high over it: at its food, on your scent, over a hatch's glass. */
-  const bent = name === 'feed' ? 0.2 : name === 'scent' ? 0.17 : name === 'guard' ? 0.62 : null
+  const bent = bentOf(build, name)
   if (bent !== null) hinge.set(0, bent * k - hip.y, build.hinge[1] * 0.92)
   hinge.add(hip)
   if (bent === null) hinge.y -= 0.25 * k * pitch
@@ -294,7 +294,7 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
     // Where the day's rig looks, with its nods taken out.
     const way = v[6]!.set(0, 0, 1).applyQuaternion(puppet.skull)
     const turned = Math.atan2(way.x, way.z)
-    const down = name === 'feed' ? 0.95 : name === 'scent' ? 1.05 : name === 'guard' ? 0.8 : name === 'track' ? 0.42 : name === 'call' ? -0.62 : clamp(-Math.asin(clamp(way.y, -1, 1)), -0.12, 0.3) + 0.06
+    const down = DOWN[name] ?? clamp(-Math.asin(clamp(way.y, -1, 1)), -0.12, 0.3) + 0.06
     // On your track it looks to one side and the other as it goes, on its round about it; staring it looks where its body lies.
     const side = name === 'track' ? castsAbout(held.seed, night) : (name === 'walk' || name === 'ease') && !build.gentle ? looksRound(held.seed, night) : name === 'stare' || name === 'scent' || name === 'guard' || name === 'call' ? 0 : clamp(turned, -2.4, 2.4)
     aim.setFromEuler(euler.set(down, yaw + side, 0, 'YXZ'))
