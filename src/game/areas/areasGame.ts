@@ -98,6 +98,7 @@ import { givenComes } from '../../core/view/givenWords.ts'
 import { createDusk, lampsAt, type Light } from '../running/dusk.ts'
 import type { HudHandlers, HudView } from '../running/hud.ts'
 import { TOP, roomOver } from '../bar/style.ts'
+import { boxOf } from '../bar/window.ts'
 import { barPage } from '../bar/bar.ts'
 import { NEAR_HALF, type BarHandlers } from '../bar/seam.ts'
 import { isleLetters, islePages, lostKey } from './isleBar.ts'
@@ -1417,6 +1418,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** The pen whose animal was last heard as its card opened. */
   let heardOn: number | undefined
   const of = <T>(all: Map<HeartId, T>, id: HeartId, make: (id: HeartId) => T): T => { let x = all.get(id); if (!x) all.set(id, (x = make(id))); return x }
+  /** The box on the page of a square of the area in view, `x` and `y` its corner and `side` its width in squares of the ground. */
+  const squareBox = (x: number, y: number, side: number): Rect | null => { const s = areaSpec(active); return boxOf([[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => scene.toScreen(s.x + (x + i! * side) * M, s.z + (y + j! * side) * M))) }
   const toPage = (x: number, z: number, y = 0): { x: number; y: number } | null => {
     const s = areaSpec(active), p = scene.toScreen(s.x + x, s.z + z, y + scene.up(x, z))
     return p.x < 0 || p.y < 0 || p.x > innerWidth || p.y > innerHeight ? null : p
@@ -2667,13 +2670,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // One that runs loose has the same card, and the view stays with it as it goes (R425).
     const runs = !whole && !looking && !tool && !control && !breed.isOpen() && inspect?.kind === 'pen' && !shownPen ? looseBy(areaOf(isle, active)!, inspect.id) : undefined, runsAt = runs && scene.stageOf(active)?.roaming().get(runs.who.id)
     if (staying !== null && staying !== (shownPen?.id ?? runs?.who.id)) staying = null
-    const corner = shownPen ? toPage((xOf(shownPen.corner) + sideOf(shownPen)) * M, yOf(shownPen.corner) * M) : runsAt ? toPage(runsAt.x, runsAt.z) : null, shownWho = shownPen ?? runs?.who
+    const shownWho = shownPen ?? runs?.who
+    const itsBox = shownPen ? squareBox(xOf(shownPen.corner), yOf(shownPen.corner), sideOf(shownPen)) : runsAt ? squareBox(runsAt.x / M - 1, runsAt.z / M - 1, 2) : null
     const known = shownPen ? animalOf(r, active, shownPen.id, lived?.doing(shownPen.id) ?? null) : runs ? looseOf(r, active, runs.who.id, runsAt?.does ?? null) : null
     const ring = ringNow(), set = known && justSet()
     const animal = known && scene.stageOf(active)?.rides(known.pen) ? { ...known, does: SAY.onLoop } : known
     const clicked = animal && set?.id === animal.pen ? { ...animal, justSet: { turns: set.turns, turn: SAY.justSet.turn, back: SAY.justSet.back(set.backM), ...(SAY.justSet.why(set.paidM) ? { why: SAY.justSet.why(set.paidM) } : {}) } } : animal
     const opens = clicked && shownPen && r.escape === null && !ownDay.shows() && hatchOf(shownPen.id) ? { ...clicked, hatch: SEAT_WORDS.lid } : clicked
-    card.frame(opens && ring?.on === 'tower' && ring.tower.pen === opens.pen ? { ...opens, towerWanted: true } : opens, corner, staying !== null, TOP, false, [...hud.right, ...ui.panels.slice(0, 3), ...breed.panels], shownWho ? { shows: breed.born(shownWho.species, shownWho.genes ?? {}), mates: shownPen ? breed.mates(active, shownPen.id) : '', right: Math.min(innerWidth, ...hud.right.map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0).map((b) => b.left)) } : undefined)
+    card.frame(opens && ring?.on === 'tower' && ring.tower.pen === opens.pen ? { ...opens, towerWanted: true } : opens, itsBox, staying !== null, false, seconds, shownWho ? { shows: breed.born(shownWho.species, shownWho.genes ?? {}), mates: shownPen ? breed.mates(active, shownPen.id) : '' } : undefined)
     // Its card opened, it is heard once in its own voice, unless it is asleep.
     if (shownWho?.id !== heardOn) {
       heardOn = shownWho?.id

@@ -127,6 +127,7 @@ import { COASTER_AGAIN, COASTER_COMES } from '../../core/view/coasterWords.ts'
 import { CHAIRS_COME, LINE_COMES, LINE_FOR_FAR } from '../../core/view/lineWords.ts'
 import type { HudHandlers, HudView } from './hud.ts'
 import { TOP, roomOver } from '../bar/style.ts'
+import { boxOf } from '../bar/window.ts'
 import { beenLetter, newsLetter, stampLetter, zooLetters, zooPages, type Evenings } from './zooBar.ts'
 import { barPage } from '../bar/bar.ts'
 import { NEAR_HALF, type BarHandlers } from '../bar/seam.ts'
@@ -746,6 +747,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const { dx, dy } = asideFrom(places.map((p) => screen.pageOf(p.x, p.z)), card, roomNow(), { w: innerWidth, h: innerHeight })
     screen.shift(dx, dy)
   }
+  const penBox = (p: FbPen): Rect | null => boxOf([[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => screen.pageOf((xOf(p.corner) + i! * sideOf(p)) * M, (yOf(p.corner) + j! * sideOf(p)) * M)))
   /** What the bar and its tray leave of the window. */
   function roomNow(): Rect {
     return roomOver()
@@ -1621,9 +1623,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     screen.draw(drawnLast, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
-    const corner = shownPen ? screen.screenOf((xOf(shownPen.corner) + sideOf(shownPen)) * M, yOf(shownPen.corner) * M) : null
     if (screen.staysWith() !== null && screen.staysWith() !== shownPen?.id) screen.stayWith(null, held !== null || garden.holding() !== null || rides.holding())
-    card.frame(shownPen ? animalView(run, shownPen.id, animals.doing(shownPen.id), frame, 0, keeperIn(run, shownPen.id)) : null, corner, screen.staysWith() !== null, TOP, naming !== null, [...hud.right, ...overlay.querySelectorAll<HTMLElement>('.fb-pal')])
+    card.frame(shownPen ? animalView(run, shownPen.id, animals.doing(shownPen.id), frame, 0, keeperIn(run, shownPen.id)) : null, shownPen ? penBox(shownPen) : null, screen.staysWith() !== null, naming !== null, seconds)
     // What the click would do, under the ground it would do it to.
     const inHand = free && frame.hand ? frame.hand : null
     const cornerAt = (i: number, j: number): { x: number; y: number } | null => (inHand ? screen.screenOf((xOf(inHand.corner) + i * inHand.side) * M, (yOf(inHand.corner) + j * inHand.side) * M) : null)

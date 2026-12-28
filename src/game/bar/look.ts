@@ -8,6 +8,7 @@
 import type { SoundCue } from '../../contract/view.ts'
 import { LOOK_A } from './lookA.ts'
 import { LOOK_B } from './lookB.ts'
+import { WINDOW_CSS } from './window.ts'
 
 /** The six signs to build with, in their order. */
 export const SIGNS = ['land', 'animals', 'houses', 'rides', 'garden', 'evenings'] as const
@@ -20,13 +21,17 @@ export interface LookValues {
   /** The tray, and how high its edge in the sign's colour is. */
   readonly tray: string; readonly 'tray-ink': string; readonly 'tray-edge': string
   /** A window's head, and what it is taken hold of by. */
-  readonly head: string; readonly 'head-ink': string; readonly hold: string
+  readonly head: string; readonly 'head-ink': string; readonly 'head-over': string; readonly hold: string
   /** What is read on: a window, a part of it set back, the line between two parts, the edge of the whole. */
   readonly paper: string; readonly sunk: string; readonly rule: string; readonly edge: string
   readonly ink: string; readonly dim: string; readonly faint: string
   /** What is on: a sign whose tray is open, a reading whose window is. */
   readonly on: string; readonly 'on-ink': string
   readonly up: string; readonly down: string
+  /** A key in a window: at rest, under the pointer, and pressed once for good or chosen. */
+  readonly act: string; readonly 'act-ink': string; readonly 'act-edge': string; readonly 'act-over': string; readonly 'act-on': string; readonly 'act-on-ink': string; readonly 'act-on-edge': string
+  /** What is well and what is not, on a window's paper. */
+  readonly good: string; readonly low: string
   /** Danger: the shield, the news, the board over the pen; the shield as it beats, and while they are only restless. */
   readonly alarm: string; readonly 'alarm-ink': string; readonly beat: string; readonly restless: string
   /** How much of the goal is there; the letters not read; the ground behind a face. */
@@ -59,4 +64,5 @@ export const lookCss = (): string => `
 .with-bar{${Object.entries(now.values).map(([k, v]) => `--b-${k}:${v}`).join(';')}}
 ${SIGNS.map((s) => `.with-bar[data-sign="${s}"],.b [data-sign="${s}"]{--hue:${now.hues[s]}}`).join('\n')}
 .b [data-sign="walk"]{--hue:var(--b-ink)}
+${WINDOW_CSS}
 ${now.css}`

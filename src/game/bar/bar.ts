@@ -267,7 +267,7 @@ function createPage(overlay: HTMLElement): BarPage {
   let tipOf: HTMLElement | null = null
   const opened = (b: HTMLElement): boolean => b.classList.contains('on') && b !== fastest
   const tips = (e: Event): void => {
-    const t = e.target instanceof Element ? e.target : null, b = t?.closest<HTMLElement>('[data-tip]:not([data-tip=""])') ?? t?.closest<HTMLElement>('.fb-pal .dp-tile,.ar .tools .tile') ?? null
+    const t = e.target instanceof Element ? e.target : null, b = t?.closest<HTMLElement>('[data-tip]:not([data-tip=""],[data-no],[data-needs])') ?? t?.closest<HTMLElement>('.fb-pal .dp-tile,.ar .tools .tile') ?? null
     // On a tile of the game's own list: why it cannot be had, or what there is to say of it.
     const says = b?.dataset.tip ?? [...(b?.querySelectorAll('.no-room,.bad,small') ?? [])].map((x) => x.textContent?.trim() ?? '').find(Boolean) ?? ''
     tipOf = b

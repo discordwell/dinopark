@@ -7,7 +7,7 @@ import { words } from '../front/words.ts'
 export const BAR_HIGH = 44, TRAY_HIGH = 112
 /** A tray goes along under the pointer's wheel past this width: with its pages on it, it covers 12 of a hundred at 1280 by 800, and no more. */
 const TRAY_WIDE = 1040
-const WINDOW = { wide: 320, high: 420 }
+export const WINDOW = { wide: 320, high: 420 } as const
 /** Pixels kept clear at the window's top. */
 export const TOP = 8
 /** The window without the bar, a tray and its pages, in pixels of the page: where he builds. */
@@ -85,7 +85,8 @@ export const BAR_CSS = `
 .b-win p{margin:4px 12px}.b-win .rows{padding:4px 12px 0}
 .b-win .acts{display:flex;flex-wrap:wrap;gap:7px;padding:6px 12px}
 .b-act{min-height:32px;padding:4px 12px!important;font-weight:600!important}
-.b-act.on{font-weight:700!important}
+.b-act{background:var(--b-act)!important;color:var(--b-act-ink)!important;box-shadow:var(--b-act-edge)}.b-act:hover{background:var(--b-act-over)!important}
+.b-act.on{font-weight:700!important;background:var(--b-act-on)!important;color:var(--b-act-on-ink)!important;box-shadow:var(--b-act-on-edge)}
 .b-letter{border-top:1px solid var(--b-rule);position:relative}.b-letter:first-child{border-top:0}
 .b-letter>.b-key{display:grid;grid-template-columns:32px 1fr auto;gap:0 10px;width:100%;padding:8px 12px 8px 14px!important;text-align:left}
 .b-letter .pic{width:32px;height:30px;grid-row:1/3}.b-letter .pic svg,.b-letter .pic img{width:100%;height:100%;object-fit:contain}

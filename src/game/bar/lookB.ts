@@ -14,11 +14,12 @@ export const LOOK_B: Look = {
   values: {
     bar: 'linear-gradient(#62838a 0 1px,#234e5c 1px,#153c4c 48%,#0d2c3e)', 'bar-ink': '#ffffff', 'bar-dim': '#c0d8db', 'bar-edge': '0 -1px 0 #0b2532,0 -3px 9px #0e273948,inset 0 -2px #071f2e',
     tray: RAIL, 'tray-ink': '#f0f7f4', 'tray-edge': '1px',
-    head: RAIL, 'head-ink': '#ffffff', hold: 'repeating-linear-gradient(0deg,#416673 0 1px,#092736 1px 2px,transparent 2px 4px)',
+    head: RAIL, 'head-ink': '#ffffff', 'head-over': '#346170', hold: 'repeating-linear-gradient(0deg,#416673 0 1px,#092736 1px 2px,transparent 2px 4px)',
     paper: '#f3f6f2', sunk: '#dee7e8', rule: '#c5d1cf', edge: '#092433',
     ink: INK, dim: '#456470', faint: '#a9bcc0',
     on: '#346170', 'on-ink': '#ffffff',
-    up: '#61ead2', down: '#ff9060',
+    up: '#61ead2', down: '#ff9060', good: '#007866', low: '#b5411f',
+    act: METAL, 'act-ink': INK, 'act-edge': RIM, 'act-over': '#fff1bb', 'act-on': LAMP, 'act-on-ink': SEAM, 'act-on-edge': LIT,
     alarm: 'linear-gradient(100deg,#a62231,#741d2b 265px,#4d1d2c)', 'alarm-ink': '#ffffff', beat: '#e32d31', restless: AMBER,
     goal: AMBER, unread: '#ffbf3f', 'unread-ink': SEAM, face: '#ffd374',
     tip: '#082938', 'tip-ink': '#ffffff',
@@ -33,10 +34,10 @@ export const LOOK_B: Look = {
 .b-key:hover{background:#346170}
 .b-key:active{transform:translateY(1px)}
 .b-key.on{background:var(--b-on);color:var(--b-on-ink);box-shadow:inset 0 -3px ${AMBER}}
-.b-bar .b-sign,.b-act,.b-tile{background:${METAL};color:${INK};box-shadow:${RIM}}
+.b-bar .b-sign,.b-tile{background:${METAL};color:${INK};box-shadow:${RIM}}
 .b-bar .b-sign{margin:5px 1.5px;height:34px;width:43px}
-.b-sign:hover,.b-act:hover,.b-tile:hover{background:${METAL};filter:brightness(1.07)}
-.b-bar .b-sign.on,.b-act.on,.b-tile.on{background:${LAMP};box-shadow:${LIT};color:${SEAM}}
+.b-sign:hover,.b-tile:hover{background:${METAL};filter:brightness(1.07)}
+.b-bar .b-sign.on,.b-tile.on{background:${LAMP};box-shadow:${LIT};color:${SEAM}}
 .b-sign.on::before{content:"";position:absolute;left:50%;top:-9px;translate:-50%;border:5px solid transparent;border-bottom:0;border-top:6px solid ${AMBER}}
 .b-news{margin:5px 7px;background:#0a2c3a;box-shadow:inset 0 1px 3px #061b2e91,0 1px #59808a80;border-radius:4px}
 .b-bar .post{margin:5px 2px;height:34px;background:#255163;box-shadow:inset 0 1px #60808b,inset 0 -2px #0b2532}
