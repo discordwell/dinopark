@@ -19,7 +19,7 @@ import { scriptedInput } from '../scripted/run.ts'
 import { helpLine } from './help.ts'
 import { IDLE_UI, screenOf, viewOf } from './screen.ts'
 import { spoilersIn } from './spoilers.ts'
-import { DAY_PART } from './handbook.ts'
+import { HANDBOOK } from './handbook.ts'
 
 /** R37: any member of the detail by name. */
 const NAMED = new RegExp(`\\b(${ROSTER.join('|')})\\b`)
@@ -139,7 +139,7 @@ describe('R31, R32: nothing before the breach gives the second half away', () =>
 
   it('the handbook, as everybody has it (view/handbook.ts): its articles, and the code they come in', () => {
     // By day hunters shoot, and so do guards; and a manager buys planes "with your money".
-    const texts = DAY_PART.articles.map((a) => `${a.title}\n${a.text}`.replaceAll('with your money', ''))
+    const texts = HANDBOOK.flatMap((p) => p.articles.map((a) => ({ ...a, title: `${p.title}\n${a.title}` }))).map((a) => `${a.title}\n${a.text}`.replaceAll('with your money', ''))
     expect(texts.length).toBeGreaterThan(20)
     expect(texts.filter((t) => spoilersIn(t).some((s) => s !== 'shoot') || NAMED.test(t))).toEqual([])
     // What stands in the page's code can be found there: neither the page nor its text imports or offers what a game has to add.

@@ -8,13 +8,13 @@ export type Pictures = (name: string) => string | null
 const inline = (text: string): string => esc(text).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\[(.+?)\]\(#([\w-]+)\)/g, '<a href="#" data-article="$2">$1</a>').replace(/★+/g, '<span class="st">$&</span>')
 const cells = (row: string): readonly string[] => row.slice(1, -1).split('|').map((c) => c.trim())
 /** A column whose every cell is a number, or says that there is none. */
-const NUMBER = /^(?:[+−$]?[\d.,½]+[%KM]?|for good|never|)$/
+const NUMBER = /^(?:[+−$]?[\d.,½]+[%KM]?|for good|never|none|)$/
 
 function tableHtml(rows: readonly string[], picture: Pictures): string {
   const [head, ...body] = rows.map(cells), numbers = head!.map((_, i) => i > 0 && body.every((r) => NUMBER.test(r[i]!)))
   const cell = (tag: 'td' | 'th', text: string, i: number, pictures = ''): string => `<${tag}${numbers[i] ? ' class="n"' : ''}${tag === 'th' && i === 0 && text !== '' ? ' scope="col"' : ''}>${pictures}${inline(text)}</${tag}>`
-  const pictures = body.map((r) => { const all = r[0]!.split(', ').map((name) => picture(name.toLowerCase())); return all.every((p) => p !== null) ? all.join('') : null }), drawn = pictures.some((p) => p !== null)
-  return `<div class="t"><table${drawn ? ' class="drawn"' : ''}><thead><tr>${head!.map((c, i) => cell('th', c, i)).join('')}</tr></thead><tbody>${body.map((r, k) => `<tr>${r.map((c, i) => cell('td', c, i, i === 0 && pictures[k] ? `<i>${pictures[k]}</i>` : '')).join('')}</tr>`).join('')}</tbody></table></div>`
+  const pictures = body.map((r) => { const all = r[0]!.split(', ').map((name) => picture(name.toLowerCase())); return all.every((p) => p !== null) ? all.join('') : null }), drawn = pictures.every((p) => p !== null)
+  return `<div class="t"><table${drawn ? ' class="drawn"' : ''}><thead><tr>${head!.map((c, i) => cell('th', c, i)).join('')}</tr></thead><tbody>${body.map((r, k) => `<tr>${r.map((c, i) => cell('td', c, i, i === 0 && drawn ? `<i>${pictures[k]}</i>` : '')).join('')}</tr>`).join('')}</tbody></table></div>`
 }
 
 export function articleHtml({ title, text }: Pick<Article, 'title' | 'text'>, picture: Pictures = () => null): string {

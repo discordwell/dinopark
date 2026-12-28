@@ -7,7 +7,7 @@ import { parseAst } from 'vite'
 import { describe, expect, it } from 'vitest'
 import { BIG_ONE, RATING } from '../data/areas.ts'
 import { MONTH_TICKS, TOLD, UNREST } from '../data/breaks.ts'
-import { BOARD, LAB } from '../data/breeding.ts'
+import { LAB } from '../data/breeding.ts'
 import { COASTER_ANSWERS, COASTER_CLEAR } from '../data/coaster.ts'
 import { WILD } from '../data/control.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
@@ -19,13 +19,14 @@ import { GLASS_ANSWERS } from '../data/tunnel.ts'
 import { fills } from '../areas/orders.ts'
 import { herdNight } from '../areas/range.ts'
 import { fareShare } from '../frontback/line.ts'
-import { DAY_PART } from './handbook.ts'
+import { HANDBOOK } from './handbook.ts'
 import { NIGHT_PART } from './handbookNight.ts'
+import type { Article } from './handbookSays.ts'
 import { spoilersIn } from './spoilers.ts'
 
-const PARTS = [['handbook.ts', DAY_PART], ['handbookNight.ts', NIGHT_PART]] as const
-const all = PARTS.flatMap(([, p]) => p.articles.map((a) => ({ ...a })))
-const textOf = (id: string): string => all.find((a) => a.id === id)!.text
+const DAY: readonly Article[] = HANDBOOK.flatMap<Article>((p) => p.articles)
+const PARTS: readonly (readonly [file: string, articles: readonly Article[]])[] = [['handbook.ts', DAY], ['handbookNight.ts', NIGHT_PART.articles]]
+const all = PARTS.flatMap(([, of]) => of), textOf = (id: string): string => all.find((a) => a.id === id)!.text
 
 type Node = { readonly type: string } & Readonly<Record<string, unknown>>
 const isNode = (n: unknown): n is Node => typeof n === 'object' && n !== null && typeof (n as { type?: unknown }).type === 'string'
@@ -46,7 +47,7 @@ function written(file: string): string[] {
 }
 
 /** Digits that are no number of the game's: a measure, the two of a chance, or how plots are counted into steps (squares/ways.ts `steps`: one for every two that lie between). */
-const PLAIN = [/of 100 guests/, /for every 10 (m|km\/h)\b/g, /^1 egg in 4 for each of two traits makes 1 in 16 for both\.$/, /\b1 egg in \{\}/, /^1 for every \{\} plots$/, /up to 1 plot away/, /at 2 or 3 plots/, /at 4 or 5,/]
+const PLAIN = [/of 100 guests/, /for every 10 (m|km\/h)\b/g, /^1 egg in 4 for each of two traits makes 1 in 16 for both\.$/, /\b1 egg in \{\}/, /^1 for every \{\} plots$/, /^Up to 1 plot away$/, /^2 or 3 plots away$/, /^4 or 5 plots away$/]
 
 describe('the handbook takes its numbers from the tables', () => {
   it.each(PARTS)('%s: no digit is written down in it', (file) => {
@@ -66,19 +67,18 @@ describe('the handbook takes its numbers from the tables', () => {
   const weak = statsOf('triceratops', { size: ['big', null] }, false), full = statsOf('triceratops', { size: ['big', 'big'] }, false)
   const order = { whom: 'any', wants: [['marking', 'stripes']] } as const
   const SO: readonly (readonly [says: string, is: boolean])[] = [
-    ['one at half its worth', fareShare(0.5, 1) === LINE_DRAW.good && fareShare(0.51, 1) < LINE_DRAW.good],
-    ['one at twice its worth none', fareShare(2, 1) === 0 && fareShare(1.99, 1) > 0],
+    ['Half what the ride is worth', fareShare(0.5, 1) === LINE_DRAW.good && fareShare(0.51, 1) < LINE_DRAW.good],
+    ['Twice what it is worth', fareShare(2, 1) === 0 && fareShare(1.99, 1) > 0],
     ['Half of the hungry predators starve', herdNight(null, { kind: 'velociraptor', n: 10 }, { feeds: 0, cover: 0, water: false, cells: 0 }).starved === 5],
     ['and half of the rest', Math.abs((weak.food - 1) / (full.food - 1) - 0.5) < 1e-9],
     ['and half of the babies get it', eggsMay({ marking: ['stripes', null] }, {}, 'marking').filter((p) => p.includes('stripes')).length === 2],
-    ['for one trait, {} for two, {} for three', BOARD.paysM.length === 3],
     ['Weak traits pay half', fills(order, { species: 'triceratops', genes: { marking: ['stripes', null] } }) === 0.5 && fills(order, { species: 'triceratops', genes: { marking: ['stripes', 'stripes'] } }) === 1],
   ]
-  /** Two and three that are no number of a table. */
-  const PLAINLY = ['the third from the', 'in the third', ', the third {}', 'half of the guests to one at', 'The smallest of three numbers counts', 'the last two named animals of its kind', 'Two towers cannot count the same', 'Two animals of a kind lay eggs', 'for each of two traits', 'has its two colors']
+  /** Two and three that are no number of a table; nor is "Third" at the head of a row. */
+  const PLAINLY = ['the third from the', ', the third {}', 'half of the guests', 'The smallest of three numbers counts', 'the last two named animals of its kind', 'Two towers cannot count the same', 'Two animals of a kind lay eggs', 'for each of two traits', 'has its two colors']
   const WORDS = /\b(half|halves|quarters?|thirds?|twice|double|two|three|four|five|six|seven|eight|nine|ten|dozen)\b/gi
   it.each(PARTS)('%s: what it says in words is so', (file) => {
-    const left = written(file).map((p) => [...SO.map(([s]) => s), ...PLAINLY].reduce((s, says) => s.replaceAll(says, ''), p)).filter((p) => p.search(WORDS) >= 0)
+    const left = written(file).map((p) => [...SO.map(([s]) => s), ...PLAINLY].reduce((s, says) => s.replaceAll(says, ''), p.replace(/^Third$/, ''))).filter((p) => p.search(WORDS) >= 0)
     expect(left).toEqual([])
     expect(SO.filter(([, is]) => !is).map(([says]) => says)).toEqual([])
     expect(SO.map(([says]) => says).filter((says) => !PARTS.some(([f]) => written(f).some((p) => p.includes(says))))).toEqual([])
@@ -103,11 +103,11 @@ describe('the handbook takes its numbers from the tables', () => {
 
 describe('the handbook as it is read', () => {
   it('has a way from every link to its article, and no two of one name', () => {
-    const ids = all.map((a) => a.id as string)
+    const ids = all.map((a) => a.id)
     expect(new Set(ids).size).toBe(ids.length)
-    for (const [, part] of PARTS) {
+    for (const [, of] of PARTS) {
       // The first part leads nowhere outside itself: it would say that there is a second.
-      const own = new Set(part.articles.map((a) => a.id as string)), links = part.articles.flatMap((a) => [...a.text.matchAll(/\]\(#([^)]*)\)/g)].map((m) => m[1]!))
+      const own = new Set(of.map((a) => a.id)), links = of.flatMap((a) => [...a.text.matchAll(/\]\(#([^)]*)\)/g)].map((m) => m[1]!))
       expect(links.filter((to) => !own.has(to))).toEqual([])
     }
     for (const a of all) expect(a.id).toBe(a.title.toLowerCase().replace(/[^a-z0-9 ]/g, '').replaceAll(' ', '-'))
@@ -126,10 +126,10 @@ describe('the handbook as it is read', () => {
   })
 
   it('hints at nothing in its first part', () => {
-    const words = DAY_PART.articles.map((a) => `${a.title}\n${a.text}`).concat(DAY_PART.title).map((w) => w.replaceAll('with your money', ''))
+    const words = DAY.map((a) => `${a.title}\n${a.text}`).concat(HANDBOOK.map((p) => p.title)).map((w) => w.replaceAll('with your money', ''))
     // By day guards and hunters shoot, and are seen to.
     expect(words.flatMap((w) => spoilersIn(w)).filter((s) => s !== 'shoot')).toEqual([])
     expect(words.filter((w) => /\b(nights?|dark\w*|on foot|part (one|two)|bandage\w*|rounds|flashlight|wounds?|terminal|sensor|bites?|you (run|walk|crouch))\b/i.test(w))).toEqual([])
-    expect(NIGHT_PART.articles.map((a) => a.id).filter((id) => JSON.stringify(DAY_PART).includes(id))).toEqual([])
+    expect(NIGHT_PART.articles.map((a) => a.id).filter((id) => JSON.stringify(HANDBOOK).includes(id))).toEqual([])
   })
 })

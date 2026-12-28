@@ -14,11 +14,13 @@ const left = (how: keyof typeof BIG_ONE.aMonth): number => BIG_ONE.count / BIG_O
 
 const NIGHT = [
   article('when-it-comes', 'When it comes',
-    `The night comes once: from the ${BIG_ONE.from}th month on the island, if animals live in ${BIG_ONE.areas} zones and you have ${BIG_ONE.kinds} kinds of predators. A park with Safety under ${BIG_ONE.safe[0]} then has ${left('careless')} months left, one with ${BIG_ONE.safe[1]} or more ${left('safe')}, others ${left('usual')}.`),
+    `The night comes once: from the ${BIG_ONE.from}th month on the island, if animals live in ${BIG_ONE.areas} zones and you have ${BIG_ONE.kinds} kinds of predators. From then on Safety says how long the park has:`,
+    table(['Safety', 'Months left'], [`under ${BIG_ONE.safe[0]}`, left('careless')], [`${BIG_ONE.safe[0]} to ${BIG_ONE.safe[1] - 1}`, left('usual')], [`${BIG_ONE.safe[1]} or more`, left('safe')])),
 
   article('what-opens-the-town-gate', 'What opens the town gate',
     `The night leads through the command center's zone and up to ${JOURNEY.areas - 1} more, those you did the most for. In each a sensor keeps the town gate shut until you pull its wires out of the terminal in the hall below.`,
-    `You choose the order. Later zones are worse: in the second ${percent(WORSE.open[1])} of the pens stand open, in the third ${percent(WORSE.open[2])}, in the fourth ${percent(WORSE.open[3])}.`),
+    'You choose the order. Later zones are worse:',
+    table(['Zone', 'Pens that stand open'], ['Second', percent(WORSE.open[1])], ['Third', percent(WORSE.open[2])], ['Fourth', percent(WORSE.open[3])])),
 
   article('what-predators-see-and-hear', 'What predators see and hear',
     table(['You', 'Seen from (m)', 'In light', 'Heard from'],
@@ -26,7 +28,8 @@ const NIGHT = [
       ['stand or walk', eyes.standMetres, lit(eyes.standMetres), `${ears.step.paving}, on grass ${ears.step.grass}`],
       ['crouch', eyes.crouchMetres, lit(eyes.crouchMetres), 'never'],
       ['crouch and keep still', eyes.stillMetres, lit(eyes.stillMetres), 'never']),
-    `They hear a gate from ${ears.gate} m, a shot from ${ears.shot} m, a jeep from ${JEEP.calls.metres} m, and see nothing behind them. Your flashlight shows you only to those in front of it.`),
+    table(['They also hear', 'From (m)'], ['a gate', ears.gate], ['a shot', ears.shot], ['a jeep', JEEP.calls.metres]),
+    'They see nothing behind them. Your flashlight shows you only to those in front of it.'),
 
   article('bites-and-bandages', 'Bites and bandages',
     'One bite hurts you. The next one kills you, or a guard if one is near (never on the roads between zones).',

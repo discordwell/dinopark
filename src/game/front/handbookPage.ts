@@ -7,7 +7,7 @@ import { flyerHead } from '../../assets/looks/brochure/areas/cliffs/icons.ts'
 import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
-import { DAY_PART, type ArticleId } from '../../core/view/handbook.ts'
+import { HANDBOOK, type ArticleId } from '../../core/view/handbook.ts'
 import type { Article, Part } from '../../core/view/handbookSays.ts'
 import { look } from '../bar/look.ts'
 import { esc } from '../builder/panels.ts'
@@ -18,7 +18,7 @@ import { stop } from './stopped.ts'
 
 const CSS = `
 .hb-back{position:absolute;inset:0;box-sizing:border-box;padding:14px;display:flex;align-items:center;justify-content:center;background:rgb(6 40 48 / .5);pointer-events:auto}
-.hb{display:grid;grid-template:auto minmax(0,1fr) / 226px minmax(0,1fr);width:min(960px,100%);height:min(690px,100%);background:var(--b-paper);color:var(--b-ink);font:500 var(--b-size)/1.45 var(--b-type);border-radius:var(--b-round);box-shadow:var(--b-shade);overflow:hidden;animation:b-opens var(--b-comes)}
+.hb{display:grid;grid-template:auto minmax(0,1fr) / 226px minmax(0,1fr);width:min(960px,100%);height:min(730px,100%);background:var(--b-paper);color:var(--b-ink);font:500 var(--b-size)/1.45 var(--b-type);border-radius:var(--b-round);box-shadow:var(--b-shade);overflow:hidden;animation:b-opens var(--b-comes)}
 .hb button{font:inherit;color:inherit;border:0;cursor:pointer}
 .hb header{grid-column:1/-1;display:flex;align-items:center;gap:12px;height:40px;padding-left:14px;background:var(--b-head);color:var(--b-head-ink);box-shadow:0 1px 0 var(--b-rule);z-index:1}
 .hb h1{margin:0;font:700 var(--b-title)/1.2 var(--b-type)}
@@ -28,8 +28,8 @@ const CSS = `
 .hb input{flex:none;box-sizing:border-box;height:32px;margin:10px 10px 8px;padding:0 10px;font:inherit;color:var(--b-ink);background:var(--b-paper);border:1px solid var(--b-edge);border-radius:var(--b-round-key);outline:0}
 .hb input::placeholder{color:var(--b-dim);opacity:1}.hb input::-webkit-search-cancel-button{cursor:pointer}
 .hb .list{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;padding-bottom:4px}
-.hb .list h3{margin:10px 14px 3px;font:700 var(--b-small)/1.3 var(--b-type);color:var(--b-dim)}.hb .list h3:first-child{margin-top:2px}
-.hb .list button{display:block;width:100%;box-sizing:border-box;padding:3px 10px 4px 14px;background:none;font-weight:600;line-height:1.3;text-align:left}
+.hb .list h3{margin:9px 14px 2px;font:700 var(--b-small)/1.3 var(--b-type);color:var(--b-dim)}.hb .list h3:first-child{margin-top:0}
+.hb .list button{display:block;width:100%;box-sizing:border-box;padding:2px 10px 3px 22px;background:none;font-weight:600;line-height:1.3;text-align:left}
 .hb .list button:hover{background:var(--b-paper)}
 .hb .list button.on{background:var(--b-on);color:var(--b-on-ink)}
 .hb .list p{margin:4px 14px;color:var(--b-dim)}
@@ -54,14 +54,14 @@ const CSS = `
 const picture = (name: string): string | null => (name === 'pteranodon' || name === 'pteranodons' ? flyerHead() : Object.hasOwn(FB_SPECIES, name) ? animalHead(name as SpeciesId) : null)
 
 /** Where he left it: it opens there again. */
-let last: string = DAY_PART.articles[0].id
+let last: string = HANDBOOK[0].articles[0].id
 let open: ((at: string) => void) | null = null
 
 /** `at`: the article to open; none, where he left it. `further`: what this game has to add. */
 export async function openHandbook({ at, further }: { readonly at?: ArticleId | undefined; readonly further?: Promise<Part> | null | undefined } = {}): Promise<void> {
   if (open) return at && open(at)
   // What did not arrive is left out: the rest can be read all the same.
-  const more = further ? await further.catch(() => null) : null, parts: readonly Part[] = [DAY_PART, ...(more ? [more] : [])], all: readonly Article[] = parts.flatMap((p) => p.articles)
+  const more = further ? await further.catch(() => null) : null, parts: readonly Part[] = [...HANDBOOK, ...(more ? [more] : [])], all: readonly Article[] = parts.flatMap((p) => p.articles)
   // Pressed twice while that was on its way.
   if (open) return
   const goOn = stop(), layer = Object.assign(document.createElement('div'), { className: 'overlay' }), back = Object.assign(document.createElement('div'), { className: 'hb-back' }), page = Object.assign(document.createElement('section'), { className: 'hb' })
@@ -79,7 +79,7 @@ export async function openHandbook({ at, further }: { readonly at?: ArticleId | 
 
   const drawList = (): void => {
     const asks = wordsOf(field.value).length > 0, row = (a: Article): string => `<button data-article="${a.id}" class="${a === now ? 'on' : ''}"${a === now ? ' aria-current="true"' : ''}>${esc(a.title)}</button>`
-    list.innerHTML = asks ? listed.map(row).join('') || `<p role="status">${W.none}</p>` : parts.map((p) => (parts.length > 1 ? `<h3>${esc(p.title)}</h3>` : '') + p.articles.map(row).join('')).join('')
+    list.innerHTML = asks ? listed.map(row).join('') || `<p role="status">${W.none}</p>` : parts.map((p) => `<h3>${esc(p.title)}</h3>${p.articles.map(row).join('')}`).join('')
     list.querySelector('.on')?.scrollIntoView({ block: 'nearest' })
   }
   /** What was asked for is marked where it stands. */
