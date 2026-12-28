@@ -18,6 +18,8 @@ import { layLeg, legAfter } from '../journey/legs.ts'
 import { isleSheetOf } from '../paper/isle.ts'
 import { MANY_ISLES, manyBought, manyIds, manyOfAKind } from '../testing/manyOfAKind.ts'
 import { areaAct, landIsle, tryAct } from './acts.ts'
+import { crossingsOn } from './crossings.ts'
+import { newArea } from './site.ts'
 import { cutArea } from './night.ts'
 import { namesOver } from '../view/roadView.ts'
 import { startIsle } from './run.ts'
@@ -40,6 +42,21 @@ describe('an island with two stables and three zoos', () => {
     const kept = openIsle(encodeIsle({ run: startIsle(isle) }, 0))!, plain = (i: typeof isle): unknown => i.areas.map((a) => [a.id, a.squares, a.heart, a.name, a.site.pens.length])
     expect(plain(kept.run.isle)).toEqual(plain(isle))
     expect(kept.gone).toEqual([])
+  })
+
+  // 2026-12-28, found by tools/save-check.ts: the walk that joins the landing to the next zone was taken for one of an older landing's own. It was laid anew at every opening, and a night left on it began again.
+  it('is read back with every walk where it lay, those from zone to zone among them, and a landing that has to be laid anew is joined again', () => {
+    const joins = (i: Isle): string[] => crossingsOn(i).filter((c) => c.a.id === 'landing' || c.b.id === 'landing').map((c) => [c.a.id, c.b.id].sort().join())
+    for (const was of [isle, ...MANY_ISLES]) {
+      const now = openIsle(encodeIsle({ run: startIsle(was) }, 0))!.run.isle
+      for (const a of was.areas) { const b = areaOf(now, a.id)!; expect([...b.site.kind], a.id).toEqual([...a.site.kind]); expect([...b.site.pathParent], a.id).toEqual([...a.site.pathParent]) }
+    }
+    const was = MANY_ISLES.find((i) => joins(i).length > 0)!, { site } = areaOf(was, 'landing')!, own = newArea(was.seed, 'landing', 0).site.pathParent
+    // As another version had it: one of its house's walks is not there.
+    const c = own.indexOf(-1), older: Isle = { ...was, areas: was.areas.map((a) => (a.id === 'landing' ? { ...a, site: { ...site, kind: site.kind.map((k, i) => (i === c ? KIND.free : k)), pathParent: site.pathParent.map((p, i) => (i === c ? -2 : p)) } } : a)) }
+    const back = openIsle(encodeIsle({ run: startIsle(older) }, 0))!.run.isle
+    expect(areaOf(back, 'landing')!.site.pathParent[c]).toBe(-1)
+    expect(new Set(joins(back))).toEqual(new Set(joins(was)))
   })
 
   it('has a night through whichever of them he likes, each with the hall of its kind and its own name over its gate', () => {
