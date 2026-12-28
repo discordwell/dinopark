@@ -7,6 +7,7 @@ import type { Object3D } from 'three'
 import type { EntityView } from '../../contract/view.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import { onRelief, reliefAt, type Relief } from '../../core/view/dayRelief.ts'
+import { bankLife } from './bankLife.ts'
 import { reliefMesh } from './dayRelief.ts'
 import type { GroundOf } from '../../core/areas/relief.ts'
 import type { GroundAnswer, GroundAsk } from './dayGround.worker.ts'
@@ -19,6 +20,8 @@ export interface DayGround {
   readonly relief: Relief
   /** The banks alone, for one on his feet (R444). Made when it is first asked for. */
   banks(): Object3D
+  /** And the stones and the grass on them, for him (bankLife.ts). */
+  life(): Object3D
   /** The day's scenery on it, with a fence on every side of the pens of `fenced`. The same views and the same set give the same answer. */
   on(views: readonly EntityView[], fenced?: ReadonlySet<number>): readonly EntityView[]
   /** Metres it stands over the lawn at a place: whoever is there stands so much higher (D287). */
@@ -26,10 +29,11 @@ export interface DayGround {
 }
 export function layGround(relief: Relief): DayGround & { dispose(): void } {
   const group = reliefMesh(relief), laid = new WeakMap<readonly EntityView[], { readonly fenced: ReadonlySet<number> | undefined; readonly out: readonly EntityView[] }>()
-  let alone: ReturnType<typeof reliefMesh> | null = null
+  let alone: ReturnType<typeof reliefMesh> | null = null, grown: ReturnType<typeof bankLife> | null = null
   return {
     group, relief,
     banks: () => (alone ??= reliefMesh(relief, false)),
+    life: () => (grown ??= bankLife(relief.on)).root,
     on(views, fenced) {
       const was = laid.get(views)
       if (was && was.fenced === fenced) return was.out
@@ -38,7 +42,7 @@ export function layGround(relief: Relief): DayGround & { dispose(): void } {
       return out
     },
     up: (x, z) => reliefAt(relief, x, z),
-    dispose() { for (const m of [group, alone]) { m?.removeFromParent(); m?.geometry.dispose() } },
+    dispose() { for (const m of [group, alone]) { m?.removeFromParent(); m?.geometry.dispose() } grown?.dispose() },
   }
 }
 

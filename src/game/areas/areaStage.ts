@@ -242,11 +242,13 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     if (drops && drops.of === on && drops.site === site) return
     drops?.mesh.removeFromParent()
     drops?.mesh.geometry.dispose()
+    drops?.of.life().removeFromParent()
     drops = null
     if (!on || !site) return
     const pens = sunkPens(on.relief, site), deep = new Set(pens.map((p) => p.pen))
     drops = { of: on, site, pens, fenced: new Set(on.relief.drops.flatMap((d) => (deep.has(d.pen) ? [] : [d.pen]))), mesh: sunkMesh(pens) }
     root.add(drops.mesh)
+    stillRoot.add(on.life())
   }
   /** The banks, standing while nothing is in the hand. */
   let banks: DayGround | null = null, shown: Object3D | null = null
@@ -322,7 +324,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       stock.setGround(day.field)
       const pieceSet = areaPieces(a.area, full, crates, boardOf(a.area, a.breeds))
       const waysKey = far ? day.key : ''
-      const cliffKey = cliffs?.still(a.area, stillRoot) ?? ''
+      const cliffKey = cliffs?.still(a.area, stillRoot, Boolean(about?.afoot)) ?? ''
       const foot = Boolean(about?.afoot)
       const standing = `${foot ? 'afoot' : ''}${about?.under ? `${about.under.x},${about.under.z}` : ''}${cliffKey}${day.key}#${walking?.keys.still ?? ''}#${linesKey(also, site)}#${pieceSet.map((p) => `${p.key}${p.x},${p.z},${p.turn}${p.variant.full}${p.variant.board ? JSON.stringify(p.variant.board) : ''}`).join()}`
       if (ways && (ways.key !== waysKey || standing !== pass.stillKey)) { ways.batch.dispose(); ways = null }

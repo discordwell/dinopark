@@ -40,8 +40,10 @@ export function* footing(root: Object3D, box: { readonly x0: number; readonly z0
     const name = o.name.replace(/@.*/, '')
     if (!o.visible || NOT.has(name)) return
     if (name === 'what moves') { for (const c of o.children) if (STANDS.test(c.name)) walk(c, SORT.thing, false); return }
-    const mine = GROWS.test(name) ? SORT.plant : sort
-    if (o instanceof Mesh) meshes.push({ o, sort: mine })
+    const mine = GROWS.test(name) ? SORT.plant : sort, { stops } = o.userData as { readonly stops?: Float32Array }
+    // What says itself where it stops him: the cliffs' net, whose web hangs over him.
+    if (stops) for (let i = 0; i + 8 < stops.length; i += 9) maker.add(stops[i]!, stops[i + 1]!, stops[i + 2]!, stops[i + 3]!, stops[i + 4]!, stops[i + 5]!, stops[i + 6]!, stops[i + 7]!, stops[i + 8]!, SORT.thing)
+    else if (o instanceof Mesh) meshes.push({ o, sort: mine })
     for (const c of o.children) walk(c, mine, moves)
   }
   root.updateWorldMatrix(true, true)
