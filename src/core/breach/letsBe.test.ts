@@ -20,7 +20,8 @@ import { tickOf } from '../ids.ts'
 const yawTo = (a: Vec2, b: Vec2): number => Math.atan2(-(b.x - a.x), -(b.z - a.z)), GRAZERS = ['diplodocus', 'stegosaurus', 'triceratops']
 let landing: BreachAct
 beforeAll(() => {
-  const isle = playIsle(1, landingZoo(1), 'sensible', 8, { desk: 'good' }).isle, journey = startJourney(isle), area = journey.areas[0]!
+  // One with a few of them at the landing (tools/areas/seeds.ts graze).
+  const isle = playIsle(9, landingZoo(9), 'sensible', 8, { desk: 'good' }).isle, journey = startJourney(isle), area = journey.areas[0]!
   landing = layLeg(isle, { ...journey, seen: [area], done: [], leg: { kind: 'area', area } } as never) as BreachAct
 }, 240_000)
 
