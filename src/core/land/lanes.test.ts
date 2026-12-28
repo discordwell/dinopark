@@ -8,6 +8,7 @@ import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import { isLift } from '../breach/chair.ts'
+import { fromGateFrame } from '../breach/gateLeave.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import { alongWay, groundOf, surfaceAt } from './ground.ts'
 import { landOf } from './lay.ts'
@@ -85,6 +86,15 @@ it('are level where a guests’ deck stands on one, and sunk on either side of i
   const height = (views: typeof park.views): number => surfaceAt(groundOf(landOf({ ...level, grid }, { ...park, views, laid }, [], true)!), ((under % SITE.width) + 0.5) * M, (Math.floor(under / SITE.width) + 0.5) * M)
   expect(height([])).toBeLessThan(-1.5)
   expect(height([deck])).toBeGreaterThan(-0.3)
+}, 60_000)
+
+// 672 (2026-12-28, island 47 of the search): a kiosk of the day's walk stood eight metres before the gate to the road, in the middle, and he went out by its side.
+it('leaves nothing of the day’s walk in the middle of the way in from the gate to the road', () => {
+  const { isle, id } = withKind({ ...landIsle(3, { cashM: 900, crates: [] }), cashM: 900 }, 'stables', 0), { level, park } = layVisit(isle, id, 'calm')
+  const kiosk = (key: string, across: number, out: number) => ({ key, asset: 'prop.ices' as const, at: fromGateFrame(level.way!, across, out), facing: 0, variant: 0 })
+  const land = landOf({ ...level, stations: [] }, { ...park, laid: { ...park.laid!, beside: [kiosk('in the way', 0, 8), kiosk('farther in', 0, 24), kiosk('at its side', 9, 8)] } }, [], true)!
+  expect(land.things.some((t) => t.id === 'in the way')).toBe(false)
+  expect(land.things.some((t) => t.id === 'farther in' || t.id === 'at its side'), 'the others where there is room for them').toBe(true)
 }, 60_000)
 
 it('has footbridges that go on another way where the way they carry does, and straight ones left whole', () => {
