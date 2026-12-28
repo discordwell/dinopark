@@ -32,13 +32,13 @@ export function sunkLanes(site: Site, floor: (p: SitePen) => number): LandWay[] 
   const net = new Net(site.lanes, () => true)
   net.thin((a, b) => hash(a, b))
   const middle = (c: number): Vec2 => cellCentreWorld(c as SiteCell, site.m)
-  // Up at the doors and at every loose end; where a net has neither, at the square farthest from its gates.
-  const up = new Set([...site.lanes].filter((c) => !gates.has(c) && (doors.has(c) || net.joins.get(c)!.size <= 1)))
+  // Up at the doors and at every loose end, but not in the river, where a hump of earth lay across the water (compact); where a net has neither, at the square farthest from its gates.
+  const up = new Set([...site.lanes].filter((c) => !gates.has(c) && !site.wet.has(c) && (doors.has(c) || net.joins.get(c)!.size <= 1)))
   for (const part of net.parts()) {
     if (part.some((c) => up.has(c))) continue
     const own = part.filter((c) => gates.has(c)), far = (c: number): number => Math.min(Infinity, ...own.map((g) => distance(middle(g), middle(c))))
-    const last = part.reduce((a, b) => (far(b) > far(a) ? b : a))
-    if (part.length > 1) up.add(last)
+    const dry = part.filter((c) => !site.wet.has(c))
+    if (part.length > 1 && dry.length > 0) up.add(dry.reduce((a, b) => (far(b) > far(a) ? b : a)))
   }
   const out: LandWay[] = []
   const chains = net.chains((c) => up.has(c) || gates.has(c))

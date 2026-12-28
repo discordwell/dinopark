@@ -275,7 +275,7 @@ describe("the high land's cable (R402)", () => {
     const pushes = goes(goes(shut, 0.2, () => ({})).act, 2, () => ({ moveZ: 1 })).act.breach.player
     expect((pushes.at.x - g.at.x) * inward.x + (pushes.at.z - g.at.z) * inward.z, 'he is on the deck still').toBeGreaterThan(0.2)
     // One of a pair on the stair, that comes at him.
-    const below = add(g.at, scale(g.out, 2.4)), who = b.actors.findIndex((x) => x.pack !== null && x.mode !== 'dead'), pack = b.actors[who]!.pack!
+    const below = add(g.at, scale(g.out, 2.4)), who = b.actors.findIndex((x) => x.pack !== null && x.kind !== 'compy' && x.mode !== 'dead'), pack = b.actors[who]!.pack!
     const after = goes({ ...shut, breach: { ...shut.breach, actors: b.actors.map((x, i) => (i === who ? { ...x, at: below, feet: floorAt(worldOf(night.level), below, g.at.y) } : x.pack === null ? x : { ...x, mode: 'dead' as const })), prowl: shut.breach.prowl!.map((m) => (m.pack === pack ? { ...m, knows: 'coming' as const, sure: 1, senser: b.actors[who]!.id, sensed: { ...on, y: g.at.y } } : m)) } }, 6, () => ({ moveZ: -1 }))
     const it_ = after.act.breach.actors[who]!
     expect((it_.at.x - g.at.x) * g.out.x + (it_.at.z - g.at.z) * g.out.z, 'and it is on the stair still').toBeGreaterThan(0.5)
