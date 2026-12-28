@@ -28,7 +28,7 @@ const M = SPOT.metres * SPOT.aCell
 mkdirSync(out, { recursive: true })
 /** Parks, and mornings on which he is about in each. */
 const mornings: readonly (readonly [number, number])[] = flag('seed', '') ? [[Number(flag('seed', '')), Number(flag('days', '9'))]]
-  : Array.from({ length: 8 }, (_, d) => d + (isle ? 9 : 8)).flatMap((d) => [3, 4, 5, 6, 7, 8].map((s) => [s, d] as const)).filter(([s, d]) => folkTurns(s, d).some((f) => f.who === who))
+  : Array.from({ length: 8 }, (_, d) => d + (isle ? 9 : 8)).flatMap((d) => [3, 4, 5, 6, 7, 8].map((s) => [s, d] as const)).filter(([s, d]) => [d, d + 1].every((t) => folkTurns(s, t).some((f) => f.who === who)))
 
 await driveBuild(3000, async (page, url) => {
   page.setDefaultTimeout(600_000)
@@ -61,7 +61,7 @@ await driveBuild(3000, async (page, url) => {
     if (at) break
   }
   if (!at) return
-  const o = isle ? areaSpec(area as HeartId) : { x: 0, z: 0 }
+  let o: { readonly x: number; readonly z: number } = isle ? areaSpec(area as HeartId) : { x: 0, z: 0 }
   const near = (m: number): number => PLAN_LOOK.zoomSteps.reduce((best, s, i, all) => (Math.abs(s - m) < Math.abs(all[best]! - m) ? i : best), 0)
   const see = async (x: number, z: number, m = half): Promise<void> => {
     if (isle) await page.evaluate(([a, b, c]) => window.__areas!.look({ x: a!, z: b!, half: c! } as never), [o.x + x, o.z + z, m])
@@ -90,7 +90,17 @@ await driveBuild(3000, async (page, url) => {
   console.log('his window:', await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-win]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.innerText.replace(/\s*\n\s*/g, ' / ')).join(' || ')))
   await shot('2-window')
 
-  // Where it is wanted most: by a walk far from the gate that most come past.
+  // Where it is wanted most: by a walk that most come past, on the island in the area with the most of them on their feet. The button first: with it the thing is in his hand.
+  const b = await page.evaluate((q) => { const r = document.querySelector<HTMLElement>(q)?.getBoundingClientRect(); return r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null }, '.run-folk button.wide,[data-a="folk"]')
+  if (!b) return void console.log('NO BUTTON')
+  await click(b.x, b.y)
+  await shot('3-tray')
+  if (isle) {
+    area = await page.evaluate(() => { const n = new Map<string, number>(); for (let i = 0; i < 20; i++) { window.__areas!.skip(4); for (const a of window.__areas!.isle().areas) n.set(a.id, (n.get(a.id) ?? 0) + window.__areas!.parties(a.id).filter((q) => q.doing === 'walk').length) } return [...n].sort((x, y) => y[1] - x[1])[0]![0] })
+    await page.evaluate((a) => window.__areas!.enter(a as never), area)
+    o = areaSpec(area as HeartId)
+    await step(0.4)
+  }
   const { site, passed } = JSON.parse(await page.evaluate((i) => {
     const run = window.__run?.run()
     return JSON.stringify(run ? { site: run.park, passed: [...run.passed] } : { site: window.__areas!.isle().areas.find((x) => x.id === i)!.site, passed: null }, (_, v) => (ArrayBuffer.isView(v) ? { cells: [...(v as Uint8Array)] } : v))
@@ -109,10 +119,6 @@ await driveBuild(3000, async (page, url) => {
     return all.sort((a, b) => a.d - b.d).slice(0, 1)
   })
   if (!spots.length) return void console.log('NO PLACE for it')
-  const b = await page.evaluate((q) => { const r = document.querySelector<HTMLElement>(q)?.getBoundingClientRect(); return r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null }, '.run-folk button.wide,[data-a="folk"]')
-  if (!b) return void console.log('NO BUTTON')
-  await click(b.x, b.y)
-  await shot('3-tray')
   const to = middleOf({ kind, ...spots[0]! })
   await see(to.x, to.z, 40)
   const q = await onPage(to.x, to.z)
