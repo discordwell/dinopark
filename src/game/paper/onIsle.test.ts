@@ -70,4 +70,16 @@ describe('the ring on the island’s sheet, off the road', () => {
     const said = walks.filter(({ road, step }) => show(road, step(50)).says !== undefined).length
     expect(said / walks.length).toBeGreaterThan(0.6)
   })
+
+  // 616 (playtest far-11: "off the road the ring is wide: honest, but it cost me 40 s").
+  it('is drawn in at a thing he can name, however far off the road it lies', () => {
+    const at = (road: (typeof roads)[number], p: Vec2, knows: boolean) => guessOnIsle({ sheet, done: [], came: [road.from], on: true, pen: { from: road.from, to: road.to, lines: road.lies.lines, fork: road.lies.fork, at: p, radius: 0, share: 0, angle: 0, yaw: 0, halfAngle: 0.3, ...(knows ? { knows: true as const } : {}) } })!
+    for (const { road, line, step } of walks) {
+      const [far, by] = [at(road, step(50), false), at(road, step(50), true)]
+      expect(by.r).toBeLessThanOrEqual(far.r)
+      expect(by.r).toBeCloseTo(at(road, pointAlong(line, 60).at, false).r, 0)
+      expect(by.says).toBeUndefined()
+    }
+    expect(walks.filter(({ road, step }) => at(road, step(50), false).r > at(road, step(50), true).r * 1.5).length / walks.length).toBeGreaterThan(0.3)
+  })
 })

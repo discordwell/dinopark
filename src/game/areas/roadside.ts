@@ -1,16 +1,19 @@
 /**
  * What stands by the roads between the areas by day (R394; core/data/landmarks.ts): the night's own tall things, cut as the night cuts them and printed in the day's inks, the bridges,
+ * what belongs to the land before each area's gate (R434, core/data/field.ts: the hives, the scarecrow, the field gate, the trough),
  * and a wreath where one of the men fell on a road (the town's gate stands with the town, ourTown.ts). One mesh for the first two, drawn once; small beside an area's houses, and nothing on them to click.
  */
 import { Group, type Object3D } from 'three'
-import { Cut, instance, type V } from '../../assets/looks/brochure/ink.ts'
+import { Cut, instance, tile, type V } from '../../assets/looks/brochure/ink.ts'
 import { lookStock, wreathOf } from '../../assets/looks/brochure/index.ts'
 import { roadside as areaThings } from '../../assets/looks/brochure/roadside/index.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import { ISLE_ROADS } from '../../core/data/isleRoads.ts'
+import { FIELD_BY_DAY, FIELD_HOME } from '../../core/data/field.ts'
 import { LANDMARKS } from '../../core/data/landmarks.ts'
+import { FIELD_MOTION, hand } from '../../assets/looks/brochure/field/index.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { offLine, pointAlong } from '../../core/journey/roadLine.ts'
 import type { Isle } from '../../core/areas/state.ts'
@@ -18,7 +21,7 @@ import type { LitterNow } from '../../core/areas/litter.ts'
 import { DAY_INKS, mark } from '../scene/landPieces.ts'
 
 /** How many times the night's they are drawn, as every house here is drawn over its size: the ribs as wide as the road wants. */
-export const TIMES = { mark: 2.7, garden: 3.6 } as const
+export const TIMES = { mark: 2.7, garden: 3.6, field: 3 } as const
 const PLANK = ['#c99a62', '#b98a55', '#d6aa72'] as const, RAIL = '#8a6a45', STREAM = ['#5fd9d2', '#2cbccb'] as const
 
 /** A flat bridge over a brook, the road's own width between its rails; +Z the way the road runs. */
@@ -71,6 +74,16 @@ export function createRoadside(): Roadside {
     else if (of) m.at([x, 0, z], turn, () => areaThings.draw(m, of, 'mark', i), TIMES.mark)
     else if (what !== 'gate') m.at([x, 0, z], turn, () => mark(m, what, i, DAY_INKS), what === 'garden' ? TIMES.garden : TIMES.mark)
   })
+  for (const [area, { x, z, turn }] of Object.entries(FIELD_BY_DAY)) {
+    const kind = FIELD_HOME[area as keyof typeof FIELD_HOME], pivot = FIELD_MOTION[kind]?.pivot
+    // Each cut by itself first, in its own frame: some of them are bent once they are cut, by where their corners lie.
+    for (const [part, at] of [[hand.stands, [0, 0, 0]], ...(pivot === undefined ? [] : [[hand.moves, pivot] as const])] as const) {
+      const own = new Cut(lookStock('builder'))
+      part(own, kind)
+      m.at([x, 0, z], turn, () => m.at([...at], 0, () => own.facets((corners, ink, surface) => { m.surface = surface; m.tri(`#${ink.toString(16).padStart(6, '0')}`, ...corners) })), TIMES.field)
+    }
+  }
+  m.surface = tile.enamel
   m.shadowShape((p) => { for (const l of LANDMARKS) if (l.what !== 'bridge') p.disc('#123849', l.x, 9, l.z, l.what === 'garden' ? 9 : 5, 8, 6) })
   const stands = instance(m.finish())
   root.add(stands.root)

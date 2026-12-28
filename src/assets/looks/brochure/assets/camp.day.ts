@@ -41,7 +41,7 @@ export default define('camp.day', (press, variant) => {
   else if (variant === CAMP_DAY.newRecord) { newRecord(m); record(part, other) }
   else stool(m)
   const body = m.finish(), motion = stage >= 0 ? STILL_MOTION.easel : variant === CAMP_DAY.newRecord ? STILL_MOTION.gramophone : variant === CAMP_DAY.kite ? STILL_MOTION.kite : null
-  if (motion === null) return instance(body)
+  if (motion === null) return instance(body, { on: 60 })
   const moves = part.finish()
   // The kite is held, and not pegged down.
   if (variant !== CAMP_DAY.kite) moves.position.set(...motion.pivot)

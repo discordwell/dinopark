@@ -1,5 +1,6 @@
 /** R386: what somebody left a minute ago under a lamp by the road, a beat of each (STILL_SOUND, src/core/data/stillSound.ts), made from the synth's pieces and heard where it stands. */
 import type { SoundName } from '../../contract/view.ts'
+import { FIELD_SOUND } from '../../core/data/fieldSound.ts'
 import { STILL_SOUND, type StillVoice } from '../../core/data/stillSound.ts'
 import { envelope, filter, gain, noise, osc, type Strike, strike, swell, tremolo } from './synth.ts'
 
@@ -31,3 +32,6 @@ function said({ level, ticks = [], tones = [], airs = [] }: StillVoice, given: S
 }
 
 export const STILL_VOICE = Object.fromEntries(Object.entries(STILL_SOUND).map(([name, v]) => [`still.${name}`, (s: Strike) => said(v, s)])) as unknown as Readonly<Record<StillCue, (s: Strike) => void>>
+/** R434: what stands in the open land between the roads. */
+export type FieldCue = Extract<SoundName, `field.${string}`>
+export const FIELD_VOICE = Object.fromEntries(Object.entries(FIELD_SOUND).map(([name, v]) => [`field.${name}`, (s: Strike) => said(v, s)])) as unknown as Readonly<Record<FieldCue, (s: Strike) => void>>
