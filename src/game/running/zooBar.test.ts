@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LETTER } from '../../core/view/fbWords.ts'
-import { ROUNDS } from '../../core/data/frontBack.ts'
+import { ROUNDS, SECTIONS } from '../../core/data/frontBack.ts'
 import { offerView } from '../../core/view/runView.ts'
 import { playRunning } from '../../core/running/play.ts'
 import type { Run } from '../../core/running/state.ts'
@@ -15,6 +15,14 @@ describe('what stands in the zoo’s inbox', () => {
     expect(ask.from).toBe(LETTER[ROUNDS[run.park.round]!.partyId].from)
     expect(ask.says).toMatch(/^[\d,]+ guests by \w+\.$/)
     expect(ask.answers).toBeUndefined()
+  })
+
+  // The bar went live with a letter that named none of them (2026-12-27): a rule began, and nobody said so.
+  it('has in a party’s letter every section of the Act that opens with it, in its own words, and what the lanes took', () => {
+    const run = zoo(1), whole = (round: number, lanes: string | null = null): string => zooLetters({ ...run, park: { ...run.park, round } }, lanes).find((l) => l.key === `ask:${round}`)!.whole!
+    const esc_ = (t: string): string => t.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')
+    for (const round of [0, 3, 4]) for (const id of ['s4', 's7', 's11', 's14'] as const) expect(whole(round).includes(esc_(SECTIONS[id].text)), `${id} in ${round}`).toBe(SECTIONS[id].round === round)
+    expect(whole(0, 'The lanes took $2.0M.')).toContain('The lanes took $2.0M.')
   })
 
   it('has everybody who waits for a yes or a no in the closing year, months gone by among them, each with both answers', () => {

@@ -43,7 +43,7 @@ await driveBuild(2400, async (page: Page, url) => {
   await page.route('**/blank', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
   await page.goto(url('blank'))
   await page.evaluate((t) => localStorage.setItem('dinopark.game', t), encodeGame({ at: 'zoo', zoo }, Date.now()))
-  await page.goto(url('index.html'))
+  await page.goto(url('index.html?bar=0'))
   await page.locator('.plate button.go').evaluate((b) => (b as HTMLButtonElement).click())
   await page.waitForFunction(() => (window as Win).__run !== undefined)
   await zooOn(3)

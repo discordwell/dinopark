@@ -1,7 +1,7 @@
 /**
  * What lies in the inbox (R442): letters, offers, stamps, what the people who run a place would like. Two sorts. What stands is so in the park as long as it is given
  * here, each frame anew, and is gone when it is done or answered. What was posted is told once: it stays until he has opened it, however long that takes, and
- * two months after that. Nothing here opens by itself, slows the clock or runs out unseen.
+ * two months after that. Nothing here opens by itself, slows the clock or runs out unseen. What was posted, and what he has read of the rest, is kept with the game.
  */
 export interface Answer {
   /** Handed back by a press. */
@@ -12,24 +12,28 @@ export interface Answer {
   /** Why it cannot be pressed now, as attributes (builder/no.ts). */
   readonly no?: string
 }
-export interface Letter {
+/** A letter that is posted, plain words and names and no html, for it is kept in a file that may come from anywhere. */
+export interface Plain {
   /** One and the same letter for as long as this is the same. */
   readonly key: string
   readonly from: string
   readonly says: string
   /** At its right: what it brings, or how far it is. */
   readonly pays?: string
-  /** Its picture, as html. */
-  readonly picture?: string
-  /** What is read of it besides once it is open, as html. */
-  readonly whole?: string
-  readonly answers?: readonly Answer[]
+  /** Whose seal it has (running/hud.ts sealOf). */
+  readonly mark?: string
+  /** What is read of it besides once it is open, a paragraph each; and a photograph that came with it, as a data address. */
+  readonly text?: readonly { readonly head?: string; readonly says: string }[]
+  readonly image?: string
   /** A press on it leads to where it is done. */
   readonly goes?: true
 }
-/** A posted one, with what is to happen as it is opened first. */
-export interface Post extends Letter {
-  readonly opened?: () => void
+/** One that stands may be drawn by who gives it, and may be answered. */
+export interface Letter extends Plain {
+  /** Its picture, and more to read, as html. */
+  readonly picture?: string
+  readonly whole?: string
+  readonly answers?: readonly Answer[]
 }
 export interface Lying extends Letter {
   readonly fresh: boolean
@@ -42,7 +46,8 @@ export const KEPT_MONTHS = 2
 export interface Inbox {
   /** What stands now, the first first; and the month it is. */
   stands(all: readonly Letter[], month: number): void
-  post(p: Post): void
+  /** `opened`: what is to happen as it is opened first, on this page. */
+  post(p: Plain, opened?: () => void): void
   /** Opened, or shut again. */
   press(key: string): void
   /** The window is open or not: what is seen in it is no longer new once it is shut again. */
@@ -54,22 +59,53 @@ export interface Inbox {
   came(): number
 }
 
-export function createInbox(): Inbox {
-  interface Row { letter: Post; readonly stands: boolean; readonly nth: number; fresh: boolean; readMonth: number | null }
-  const rows = new Map<string, Row>()
+/** Letters of a kept inbox past which its photographs are left out: the game itself needs the room. */
+const ROOM = 300_000
+interface Kept { readonly seen: readonly string[]; readonly posted: readonly (Plain & { /** Months it lies there yet; absent: it was not read. */ readonly left?: number })[] }
+
+const isText = (v: unknown): v is string => typeof v === 'string'
+const isPicture = (v: unknown): v is string => isText(v) && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v)
+/** What was kept, whatever is in the file: a letter that is none is left out. Null where nothing was ever kept. */
+export function openKept(text: string | null): Kept | null {
+  if (text === null) return null
+  try {
+    const { seen, posted } = JSON.parse(text) as { seen?: unknown; posted?: unknown }
+    return {
+      seen: Array.isArray(seen) ? seen.filter(isText) : [],
+      posted: (Array.isArray(posted) ? (posted as Partial<Kept['posted'][number]>[]) : []).flatMap((p) => !isText(p?.key) || !isText(p.from) || !isText(p.says) ? [] : [{
+        key: p.key, from: p.from, says: p.says, ...(isText(p.pays) ? { pays: p.pays } : {}), ...(isText(p.mark) ? { mark: p.mark } : {}), ...(isPicture(p.image) ? { image: p.image } : {}), ...(p.goes === true ? { goes: true as const } : {}),
+        ...(Array.isArray(p.text) ? { text: p.text.flatMap((t) => (isText(t?.says) ? [{ says: t.says, ...(isText(t.head) ? { head: t.head } : {}) }] : [])) } : {}), ...(typeof p.left === 'number' && Number.isFinite(p.left) ? { left: p.left } : {}),
+      }]),
+    }
+  } catch {
+    return { seen: [], posted: [] }
+  }
+}
+
+/** `kept`: what `keep` was given last, on a page before this one. */
+export function createInbox(kept: string | null = null, keep: (text: string) => void = () => {}): Inbox {
+  interface Row { letter: Letter; readonly stands: boolean; readonly nth: number; fresh: boolean; readMonth: number | null; opened: (() => void) | undefined }
+  const rows = new Map<string, Row>(), was = openKept(kept), seenThen = new Set(was?.seen)
   let nth = 0, now = 0, news = 0, open: string | null = null, first = true, looked: readonly string[] | null = null
   const sorted = (): Row[] => [...rows.values()].sort((a, b) => Number(b.fresh) - Number(a.fresh) || b.nth - a.nth)
   const seen = (r: Row): void => { if (r.fresh) { r.fresh = false; r.readMonth = now } }
+  const written = (images: boolean): string => JSON.stringify({
+    seen: [...rows.values()].filter((r) => r.stands && !r.fresh).map((r) => r.letter.key),
+    posted: [...rows.values()].filter((r) => !r.stands).map(({ letter: { key, from, says, pays, mark, text, image, goes }, readMonth }) => ({ key, from, says, pays, mark, text, ...(images ? { image } : {}), goes, ...(readMonth === null ? {} : { left: KEPT_MONTHS - (now - readMonth) }) })),
+  } satisfies { [K in keyof Kept]: unknown })
+  const keeps = (): void => { const all = written(true); keep(all.length > ROOM ? written(false) : all) }
   return {
     stands(all, month) {
       now = month
+      // Those kept come back as the month is known.
+      if (first) for (const { left, ...letter } of was?.posted ?? []) rows.set(letter.key, { letter, stands: false, nth: nth++, fresh: left === undefined, readMonth: left === undefined ? null : now - KEPT_MONTHS + left, opened: undefined })
       const keys = new Set(all.map((l) => l.key))
       for (const [key, r] of rows) if (r.stands ? !keys.has(key) : r.readMonth !== null && now - r.readMonth > KEPT_MONTHS) rows.delete(key)
       for (const letter of all) {
         const r = rows.get(letter.key)
         if (r) r.letter = letter
         else {
-          rows.set(letter.key, { letter, stands: true, nth: nth++, fresh: true, readMonth: null })
+          rows.set(letter.key, { letter, stands: true, nth: nth++, fresh: !(first && seenThen.has(letter.key)), readMonth: null, opened: undefined })
           // What stood there as the game was opened has not come just now.
           if (!first) news++
         }
@@ -77,26 +113,29 @@ export function createInbox(): Inbox {
       if (open !== null && !rows.has(open)) open = null
       first = false
     },
-    post(p) {
-      rows.set(p.key, { letter: p, stands: false, nth: nth++, fresh: true, readMonth: null })
+    post(p, opened) {
+      rows.set(p.key, { letter: p, stands: false, nth: nth++, fresh: true, readMonth: null, opened })
       news++
+      keeps()
     },
     press(key) {
       const r = rows.get(key)
       if (!r) return
       open = open === key ? null : key
       if (open === null) return
-      const { opened } = r.letter
-      if (opened && r.readMonth === null) opened()
+      r.opened?.()
+      r.opened = undefined
       seen(r)
       r.readMonth ??= now
+      keeps()
     },
     looks(on) {
       if (on) { looked = sorted().map((r) => r.letter.key); return }
       looked = null
       open = null
-      // A posted one that does something as it is opened stays new until it is.
-      for (const r of rows.values()) if (!r.letter.opened) seen(r)
+      // One that has more to it than its line stays new until it is opened.
+      for (const r of rows.values()) if (r.stands || (!r.letter.text?.length && !r.letter.image)) seen(r)
+      keeps()
     },
     unread: () => [...rows.values()].filter((r) => r.fresh).length,
     list: () => (looked ? sorted().sort((a, b) => looked!.indexOf(a.letter.key) - looked!.indexOf(b.letter.key)) : sorted()).map((r) => ({ ...r.letter, fresh: r.fresh, open: r.letter.key === open })),
