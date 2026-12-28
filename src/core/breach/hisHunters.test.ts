@@ -91,6 +91,9 @@ it('makes nobody up where he has too few (R431): those places are open, the pens
   expect(names(whoWalks(level([pack(0, 5), pack(1, 1), pack(2, 9), pack(3, 2)]), { ...his, back: [] }, 'landing'))).toEqual(['veloc 3', 'dilop Basil', 'veloc Nettle', 'dilop '])
   // Where only raptors are about the open places are theirs, through the houses and all.
   expect(names(whoWalks(level([pack(0, 5), pack(1, 1)], []), { ...his, here: [], back: [], again: { rest: [], most: 9 } }, 'landing'))).toEqual(['veloc 3', 'veloc '])
+  // Seven of a range for five places are three pairs and one alone, and not five alone; Basil has the first of them.
+  const seven = whoWalks(level([pack(0, 5), pack(1, 9), pack(2, 1), pack(3, 2), pack(4, 3)]), { here: [basil], come: [[saf(4), saf(3, 7, 'dilophosaurus')]], back: [], most: 'velociraptor', again: { rest: [], most: 9 } }, 'landing')
+  expect(names(seven)).toEqual(['veloc 3+3', 'veloc 3+3', 'dilop Basil+7', 'dilop 7+7', 'dilop '])
   // A road's are the same, and none stands for another.
   expect(roadPairs({ ...his, here: [] }, [], 4).map((p) => p.who.map((h) => h!.name ?? h!.home))).toEqual([[3], ['Fennel'], ['Nettle'], []])
 })
