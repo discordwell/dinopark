@@ -15,7 +15,7 @@
  */
 import type { BreachEvent, BreachState, FirstPersonInput, Hit } from './breach.ts'
 import type { BuilderCommand, Refusal } from './builder.ts'
-import type { AlarmId, MemberId, PenId, Seed, SiteCell, ViewId } from './ids.ts'
+import type { AlarmId, MemberId, PenId, Seed, SiteCell, Tick, ViewId } from './ids.ts'
 import type { BreachLevel, Cause } from './level.ts'
 import type { OperationsState, OpsRefusal, OpsTickInput } from './operations.ts'
 import type { OpenPark, ParkState, PublicPark, RiskActKind, Rounds, RiskRecord, SpeciesId } from './park.ts'
@@ -90,6 +90,13 @@ export interface BreachAct extends ActBase {
   readonly ground?: string
   /** The night across the island (R339, src/contract/journey.ts): which leg of it this level is. Absent: a night of one level. */
   readonly journey?: Journey
+  /**
+   * R444: he is only visiting his own park at night (src/core/visit): there is nothing to do here and nowhere to get to, and he goes back to building when he likes. `calm`: nobody hunts;
+   * `hunted`: his hunters are out as on the great night's first area. Absent: a night of the game's.
+   */
+  readonly visit?: 'calm' | 'hunted'
+  /** On the calm one, its keeper: so many seconds he has been on his round, less those he stood by the visitor; and since when he greets him, or when he last did. Absent: he sets out. */
+  readonly keeper?: { readonly seconds: number; readonly greets?: Tick }
 }
 
 /** The ending card (r94). The founder share is only its score line (R1). */

@@ -111,6 +111,8 @@ const breachStrength = (ctx: ParkRead, pen: PenState): number =>
  */
 function decide(ctx: ParkRead, pen: PenState): LevelAnimal | 'roll' {
   const base = { pen: pen.id, species: pen.species, cells: penCells(pen), ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}) }
+  // R444: on a calm night, visited, nobody has got out, the one the headline is of neither, and every fence stands.
+  if (ctx.park.shut) return { ...base, state: 'held', cause: { kind: 'fence', pen: pen.id } }
   // Round twenty (07 rule 17): an island's pen is in the state its rules read, whatever its fence.
   const night = ctx.park.penNights?.find((n) => n.pen === pen.id)?.state
   if (pen.id === ctx.headline.pen) return { ...base, ...(night === undefined ? {} : { night }), state: 'headline', cause: { kind: 'headline' } }

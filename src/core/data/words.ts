@@ -323,7 +323,7 @@ export const MAP_NIGHT_WORDS_JUDGED: readonly string[] = `
 export const PICTURES_JUDGED: readonly string[] = `
   asset:animal.apex asset:animal.compy asset:animal.dilophosaurus asset:animal.diplodocus asset:animal.gallimimus
   asset:animal.stegosaurus asset:animal.triceratops asset:animal.velociraptor
-  asset:building.bunker asset:building.lab asset:building.visitor-center
+  asset:building.bunker asset:building.lab asset:building.visitor-center asset:building.yard
   asset:fence.broken asset:fence.heavy asset:fence.light asset:fence.wire asset:gate.pen
   asset:fp.hands asset:fp.map asset:fp.rifle asset:fx.blood asset:fx.muzzle asset:fx.spark asset:fx.tracer
   asset:ground.forest asset:ground.moat asset:ground.park asset:ground.path asset:ground.pen asset:ground.water
