@@ -6,7 +6,7 @@ export const GROWTH = {
    */
   every: 0.115, gather: 0.95, second: 0.36,
   /** Which kind it is by the land about it, so many squares round: rock by ridges, thicket by water and woods, dry wood where there is neither; and how much each such square weighs. */
-  about: 4, ridge: 5, wet: 0.6, plain: 1.6,
+  about: 4, ridge: 5, wet: 0.6, plain: 0.7,
   /** How far off the middle of its square one may stand, and how far it reaches from its own middle: it keeps inside the square. */
   stray: 1.4, reach: 10,
 } as const
@@ -29,9 +29,9 @@ const log = (x: number, z: number, half: number, yaw: number, top: number, radiu
 /** Of each kind of land its own, each large enough to lose somebody in: boulders, the greatest over a man's head and one as high as his shoulder; a thicket higher than he is; a great trunk he crouches behind along its whole length. */
 const KINDS = {
   rock: [
-    [rock(-1.8, -0.8, 4.4, 3.6), rock(4.6, 1.6, 2.9, 1.55), rock(0.7, 5.4, 1.8, 1)],
-    [rock(2.4, 0.3, 4, 3.1), rock(-4.2, -1.9, 3.1, 2.3), rock(-2.4, 4.6, 2.3, 1.5)],
-    [rock(-3.6, 1.1, 3.7, 2.9), rock(3.7, -1.4, 3.7, 3.4), rock(1.4, 5.2, 2, 1.45)],
+    [rock(-1.6, -0.8, 3.3, 3.7), rock(3.2, 1.2, 2.5, 1.6), rock(0.1, 3.9, 1.5, 1)],
+    [rock(1.9, 0.3, 3, 3.2), rock(-3.1, -1.5, 2.5, 2.4), rock(-1.6, 3.3, 1.8, 1.5)],
+    [rock(-2.7, 0.9, 2.8, 2.9), rock(2.6, -1.1, 3, 3.6), rock(0.9, 3.9, 1.7, 1.45)],
   ],
   thicket: [
     [fern(0, 0, 3, 2.5), fern(-3.9, 1.2, 2.9, 2.3), fern(3.9, -1, 2.9, 2.4), fern(1.3, 4, 2.8, 2.2), fern(-1.7, -4, 2.8, 2.2), fern(5.4, 3.3, 2.2, 1.9), fern(-5.6, -3, 2.2, 1.9)],
