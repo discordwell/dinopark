@@ -98,7 +98,8 @@ function animalOf(e: EntityView, mode: string, parts: readonly { readonly leg: b
   if (n === 0) return null
   const skin = new Float64Array(n), leg = new Uint8Array(n / 9), min = { x: Infinity, y: Infinity, z: Infinity }, max = { x: -Infinity, y: -Infinity, z: -Infinity }
   let k = 0, [back, ahead] = [0, 0]
-  const [s, c] = [Math.sin(e.facing), Math.cos(e.facing)]
+  // A hunter near him is drawn the way its body lies, which is not always the way it faces.
+  const facing = e.lies ?? e.facing, [s, c] = [Math.sin(facing), Math.cos(facing)]
   for (const p of parts) {
     skin.set(p.corners, k)
     if (p.leg) leg.fill(1, k / 9, (k + p.corners.length) / 9)
@@ -109,7 +110,7 @@ function animalOf(e: EntityView, mode: string, parts: readonly { readonly leg: b
     min.x = Math.min(min.x, x); min.y = Math.min(min.y, y); min.z = Math.min(min.z, z); max.x = Math.max(max.x, x); max.y = Math.max(max.y, y); max.z = Math.max(max.z, z)
     back = Math.min(back, on); ahead = Math.max(ahead, on)
   }
-  return { key: e.key, kind: e.asset.replace('animal.', ''), mode, at: e.at, facing: e.facing, skin, leg, box: { min, max }, long: ahead - back }
+  return { key: e.key, kind: e.asset.replace('animal.', ''), mode, at: e.at, facing, skin, leg, box: { min, max }, long: ahead - back }
 }
 /** Which part of it a place of its skin is. */
 function partOf(a: Animal, i: number): string {
