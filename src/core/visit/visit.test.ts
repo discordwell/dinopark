@@ -5,6 +5,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import { playIsle } from '../areas/play.ts'
 import type { Isle } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
+import { inHisWay } from '../breach/tunnels.ts'
 import { PLAYER } from '../data/breach.ts'
 import { SITE, TICK_HZ } from '../data/scale.ts'
 import { advanceGame } from '../game.ts'
@@ -88,7 +89,8 @@ describe('a calm night', () => {
         if (cells.has(cellOf(calm, start.breach.player.at))) continue
         tried++
         const { player } = goes(start, 7, { moveZ: 1 }).act.breach
-        expect(cells.has(cellOf(calm, player.at)) && (player.feet ?? 0) < -1, `pen ${a.pen} from ${from.x},${from.z}`).toBe(false)
+        // Where a ride of his goes through a pen in glass he may walk under it, as on the great night (R351).
+        expect(cells.has(cellOf(calm, player.at)) && (player.feet ?? 0) < -0.5 && !inHisWay(calm.level, player.at), `pen ${a.pen} from ${from.x},${from.z}`).toBe(false)
       }
     }
     expect(tried).toBeGreaterThan(3)

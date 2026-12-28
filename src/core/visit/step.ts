@@ -37,7 +37,10 @@ function inPen(level: BreachLevel, { x, z }: Vec2): boolean {
 /** Nobody comes, nothing hurts him, he runs as long as he likes, as by day, and at the edge of a sunk pen his foot is held for good: the great night lets him down into it after a while (HEIGHTS.lip). */
 function atPeace(was: BreachState, now: BreachState, { level }: Pick<BreachAct, 'level'>): BreachState {
   const { hurt: _hurt, ...well } = now, { winded: _winded, lip, brink, ...body } = now.player
-  const player = lip === undefined && brink === undefined ? body : inPen(level, body.at) ? body : { ...body, ...(lip === undefined ? {} : { lip }), ...(brink === undefined ? {} : { brink }) }
+  const held = (lip !== undefined || brink !== undefined || body.fell !== undefined) && inPen(level, body.at), { fell, ...stands } = body
+  // Where the pen's bank comes up by the wall it is no deep drop, and the night has no lip there: he does not step off it either.
+  const off = held && fell !== undefined && was.player.fell === undefined
+  const player = off ? { ...stands, at: was.player.at, ...(was.player.feet === undefined ? {} : { feet: was.player.feet }) } : held ? body : { ...body, ...(lip === undefined ? {} : { lip }), ...(brink === undefined ? {} : { brink }) }
   // Nor do the small ones run by, or a lamp of his gutter.
   const { on: _on, ...stirs } = now.stirs ?? {}
   return { ...well, ...(now.stirs === undefined ? {} : { stirs: stirs as StirsState }), player: { ...player, sprintLeft: PLAYER.sprintSeconds }, actors: calmTick(was.actors, player.at, 1 / TICK_HZ), attention: was.attention, headline: startHeadline(level), prowl: [], hits: [], noises: [] }
