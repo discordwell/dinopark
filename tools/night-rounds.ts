@@ -15,7 +15,7 @@ const flag = (name: string, or: string): string => {
   return i >= 0 ? (args[i + 1] ?? or) : or
 }
 const who = flag('--who', 'firstTimer') as NightPlayer
-// Round nineteen: --parks also takes the reference islands (thin, rich, fenced; night-lead's doorNight), and each row
+// Round nineteen: each row
 // counts the hurts, the fights (packs that turned on you) and the men's falls in the frame (R160).
 const parks = flag('--parks', 'compact,sprawling,exposed').split(',') as ReferenceParkName[]
 const [s0, s1] = flag('--seeds', '1-10').split('-').map(Number) as [number, number]
