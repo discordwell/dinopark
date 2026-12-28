@@ -5,7 +5,7 @@
 import type { Goal, RoadPost, RoadSpec, ShutGate } from '../../contract/journey.ts'
 import { TOWN } from '../data/areas.ts'
 import { SHUT_GATE as S } from '../data/dear.ts'
-import { ISLE_HALTS, ISLE_ROADS } from '../data/isleRoads.ts'
+import { haltAt, isleRoads } from '../data/isleRoads.ts'
 import { WAY_BODIES } from '../data/mapNight.ts'
 import { onThing } from '../breach/wayBodies.ts'
 import type { Collider } from '../geom/shapes.ts'
@@ -17,10 +17,9 @@ import { ROAD_GROUND, type Lies } from './roadLies.ts'
 import { metresOf, offLine, pointAlong, yawAlong } from './roadLine.ts'
 import { beside } from './roadPosts.ts'
 
-const ROADS = ISLE_ROADS.map((l) => l.map(([x, z]) => ({ x, z })))
-const haltOf = (g: Goal): Vec2 => (g === 'town' ? { x: TOWN.x - 160, z: TOWN.z } : { x: ISLE_HALTS[g][0], z: ISLE_HALTS[g][1] })
+const haltOf = (g: Goal): Vec2 => (g === 'town' ? { x: TOWN.x - 160, z: TOWN.z } : { x: haltAt(g)[0], z: haltAt(g)[1] })
 /** The way by the island's roads from one area's halt to another's, or to the town. */
-export const wayBetween = (from: Goal, to: Goal): readonly Vec2[] => alongRoads(ROADS, haltOf(from), haltOf(to))
+export const wayBetween = (from: Goal, to: Goal): readonly Vec2[] => alongRoads(isleRoads([from, to]).map((l) => l.map(([x, z]) => ({ x, z }))), haltOf(from), haltOf(to))
 
 const across = (v: Vec2): Vec2 => ({ x: -v.z, z: v.x })
 /** A place of a gate's own frame on the ground. */

@@ -4,7 +4,7 @@
  * screen's hand shows (`tryAct`). Deterministic: the seed, the player and the day give the same clicks.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { HEART, HOST, LOAN, PLANES, RANGE, RESORT, type HeartId, type WishId } from '../data/areas.ts'
+import { HOST, LOAN, PLANES, RANGE, RESORT, heartOf, type HeartId, type WishId } from '../data/areas.ts'
 import { FB_BUILDING, FB_SPECIES } from '../data/frontBack.ts'
 import { TURNS, cellOf, xOf, yOf } from '../frontback/park.ts'
 import { createRng, type Rng } from '../rng.ts'
@@ -22,7 +22,7 @@ import { jeepGateCells, rangeLand } from './range.ts'
 import { readIsle } from './reading.ts'
 import { rideGates, rideOn } from './ride.ts'
 import { groundOf } from './site.ts'
-import { areaOf, nextArea, type Area, type Isle } from './state.ts'
+import { areaOf, nextArea, firstOf, type Area, type Isle } from './state.ts'
 import { wishNow } from './wishes.ts'
 
 /**
@@ -66,7 +66,7 @@ export function moreToSee(isle: Isle, rng: Rng, tries: number, spare: number, ag
     if (only && a.id !== only) continue
     const id = a.id
     // The ground in front of the jeep yard is the range's before it is a pen's.
-    if (HEART[id].jeepGate && !a.ranges.length) continue
+    if (heartOf(a).jeepGate && !a.ranges.length) continue
     for (const c of isle.crates.slice(0, 2)) out.push(look(isle, rng, tries, (corner, turn) => ({ do: 'uncrate', area: id, crate: c.key, corner, turn }), (t) => penWorthIn(id)(t) * 3))
     const here = new Set(a.site.pens.map((p) => p.species))
     for (const s of (Object.keys(FB_SPECIES) as SpeciesId[]).filter((x) => animalPriceM(isle, x) <= isle.cashM - spare && here.has(x) === again)) {
@@ -115,7 +115,7 @@ function beds(isle: Isle, rng: Rng, tries: number, where?: HeartId): Choice | nu
 
 /** A loop through a few sights, the best of a handful drawn. */
 function loop(isle: Isle, area: Area, rng: Rng, tries: number, worth?: (t: Ok) => number): Choice | null {
-  const g = rideGates(area.id)!
+  const g = rideGates(area)!
   let top: Choice | null = null
   for (let i = 0; i < tries; i++) {
     let line: number[] | null = [g.out]
@@ -138,8 +138,8 @@ function loop(isle: Isle, area: Area, rng: Rng, tries: number, worth?: (t: Ok) =
 
 /** What the next range, lot or gun is for the open range's heart. */
 function range(isle: Isle, area: Area, rng: Rng): AreaAct | null {
-  const gate = jeepGateCells(area.id)[0]!
-  const jeeps = area.ranges.find((r) => groundOf(area, r.id)!.cells.some((c) => jeepGateCells(area.id).includes(c)))
+  const gate = jeepGateCells(area)[0]!
+  const jeeps = area.ranges.find((r) => groundOf(area, r.id)!.cells.some((c) => jeepGateCells(area).includes(c)))
   if (!jeeps) {
     // The widest rectangle below the gate the money fences, leaving room for a dozen plant-eaters.
     let top: Choice | null = null
@@ -163,7 +163,7 @@ function range(isle: Isle, area: Area, rng: Rng): AreaAct | null {
 
 /** A second range beside the first, for the breeding wish. */
 function breeding(isle: Isle, area: Area, rng: Rng): AreaAct | null {
-  const other = area.ranges.find((r) => !groundOf(area, r.id)!.cells.some((c) => jeepGateCells(area.id).includes(c)))
+  const other = area.ranges.find((r) => !groundOf(area, r.id)!.cells.some((c) => jeepGateCells(area).includes(c)))
   if (other) {
     if (!other.prey) return { do: 'lot', area: area.id, range: other.id, kind: 'gallimimus' }
     if (!other.pack && other.prey.n >= 20) return { do: 'lot', area: area.id, range: other.id, kind: 'velociraptor' }
@@ -228,7 +228,7 @@ function forWish(isle: Isle, area: Area, wish: WishId, rng: Rng, tries: number):
       case 'loop': case 'loopWater': case 'loopClear': case 'grandLoop': return loop(isle, area, rng, tries * 2, worth)
       case 'station': return look(isle, rng, tries, (corner, turn) => ({ do: 'site', area: id, action: { type: 'building', kind: 'station', corner, turn } }), worth)
       case 'greatRange': {
-        const jeeps = area.ranges.find((x) => groundOf(area, x.id)!.cells.some((c) => jeepGateCells(id).includes(c)))
+        const jeeps = area.ranges.find((x) => groundOf(area, x.id)!.cells.some((c) => jeepGateCells(area).includes(c)))
         return jeeps ? look(isle, rng, tries, (corner) => ({ do: 'range', area: id, range: jeeps.id, from: corner, to: cellOf(Math.min(29, xOf(corner) + 4 + rng.int(8)), Math.min(19, yOf(corner) + 3 + rng.int(6))) }), worth) : null
       }
       default: return null
@@ -291,7 +291,7 @@ function choose(purse: Isle, player: IslePlayer): AreaAct | null {
   }
   const home = homeAgain(isle)
   if (home) return home
-  const nursery = isle.areas.find((a) => a.id === 'hatchery')
+  const nursery = firstOf(isle, 'hatchery')
   if (nursery) { const act = seeOff(isle, nursery, rng, tries >> 2); if (act) return act }
   // With the next area a few days' money off and the last one under way, it saves for that and nothing else.
   const next = nextArea(isle), last = isle.areas.at(-1)!
@@ -310,7 +310,7 @@ function choose(purse: Isle, player: IslePlayer): AreaAct | null {
       // The third house is for whichever of the two sorts has none yet: the nurse asks for both.
       const all = Object.keys(FB_SPECIES) as SpeciesId[], only = [false, true].map((h) => lays.some((p) => isHunter(p.species) === h))
       const kinds = lays.length === 2 && only[0] !== only[1] ? all.filter((s) => isHunter(s) === only[0]) : lays.length < 2 ? all.filter((s) => !isHunter(s)) : all
-      const c = nextPen(isle, nursery, rng, tries >> 1, 0, kinds, (isle.wishes.hatchery ?? 0) < 2)
+      const c = nextPen(isle, nursery, rng, tries >> 1, 0, kinds, (isle.wishes[nursery.id] ?? 0) < 2)
       if (c) return pays(c)
     }
     for (const a of isle.areas) {
@@ -321,7 +321,7 @@ function choose(purse: Isle, player: IslePlayer): AreaAct | null {
         if (w.id === 'breeding') { const act = breeding(isle, a, rng); if (act) { const t = areaAct(isle, act); if (t.ok) return act } }
       }
       if (a.sky) { const act = skyClick(isle, a, rng, 'even', tries); if (act && areaAct(isle, act).ok) return act }
-      if (HEART[a.id].jeepGate) { const act = range(isle, a, rng); if (act) { const t = areaAct(isle, act); if (t.ok) return act } }
+      if (heartOf(a).jeepGate) { const act = range(isle, a, rng); if (act) { const t = areaAct(isle, act); if (t.ok) return act } }
     }
     if (next && isle.cashM >= next.priceM + (player === 'hasty' ? 0 : 6)) return { do: 'buy', area: next.id }
     if (next && isle.areas.length === 1 && isle.areas[0]!.site.pens.length >= 7) return null

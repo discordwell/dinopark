@@ -6,6 +6,7 @@
 //
 //   node tools/play/journey.ts [--seeds=1-10] [--days=8,14,24] [--policy=sneak|driver] [--minutes=90] [--jobs=4] [--json] [--trace] [--keep=DIR]
 //   --keep=DIR   the islands are kept there, for the next run of them
+//   --many       islands with a second stables and three zoos (src/core/testing/manyOfAKind.ts)
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
@@ -25,6 +26,7 @@ import { cellCentreWorld } from '../../src/core/ids.ts'
 import type { BreachLevel } from '../../src/contract/level.ts'
 import { FRESH_DRIVER, nextDriverStep, type DriverMind } from '../../src/core/scripted/driverBot.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
+import { manyOfAKind } from '../../src/core/testing/manyOfAKind.ts'
 
 export interface LegRow {
   readonly leg: string
@@ -158,7 +160,7 @@ if (process.argv[1]?.endsWith('journey.ts') === true) {
   const policy = flags.get('policy') ?? 'sneak', most = Number(flags.get('minutes') ?? 90), keep = flags.get('keep')
   const nights = (flags.get('days') ?? '24').split(',').flatMap((d) => seedsOf(flags.get('seeds') ?? '1-4').map((seed) => ({ seed, days: Number(d) })))
   const say = flags.has('trace') ? (t: string): void => console.error(t) : undefined
-  if (flags.has('one')) for (const n of nights) process.stdout.write(`${JSON.stringify(playJourney(isleOf(n.seed, n.days, keep), n.seed, n.days, policy, most, say))}\n`)
+  if (flags.has('one')) for (const n of nights) process.stdout.write(`${JSON.stringify(playJourney(flags.has('many') ? manyOfAKind(n.seed, n.days) : isleOf(n.seed, n.days, keep), n.seed, n.days, policy, most, say))}\n`)
   else {
     const rows: (JourneyRow | null)[] = []
     let next = 0
@@ -166,7 +168,7 @@ if (process.argv[1]?.endsWith('journey.ts') === true) {
       while (next < nights.length) {
         const k = next++, n = nights[k]!
         rows[k] = await new Promise<JourneyRow | null>((end) => {
-          const child = spawn(process.execPath, [...process.execArgv, process.argv[1]!, '--one', `--seeds=${n.seed}`, `--days=${n.days}`, `--policy=${policy}`, `--minutes=${most}`, ...(keep === undefined ? [] : [`--keep=${keep}`]), ...(say === undefined ? [] : ['--trace'])], { stdio: ['ignore', 'pipe', 'inherit'] })
+          const child = spawn(process.execPath, [...process.execArgv, process.argv[1]!, '--one', `--seeds=${n.seed}`, `--days=${n.days}`, `--policy=${policy}`, `--minutes=${most}`, ...(keep === undefined ? [] : [`--keep=${keep}`]), ...(say === undefined ? [] : ['--trace']), ...(flags.has('many') ? ['--many'] : [])], { stdio: ['ignore', 'pipe', 'inherit'] })
           let text = ''
           child.stdout.on('data', (d: Buffer) => (text += d.toString()))
           child.on('close', (code, signal) => { if (code !== 0) console.error(`${n.seed} ${n.days}: its process ended with ${signal ?? code}; this night is not in the table`); end(text.trim() === '' ? null : (JSON.parse(text) as JourneyRow)) })

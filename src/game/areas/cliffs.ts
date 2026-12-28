@@ -11,7 +11,7 @@ import { CLIFF, cliffs, drawNet, sunk, unsunk, type FlyerClip, type NetDrawn, ty
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
-import { HEART, NET } from '../../core/data/areas.ts'
+import { NET, heartOf } from '../../core/data/areas.ts'
 import { SKY_SOUND } from '../../core/data/skySound.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { coveredBy } from '../../core/areas/net.ts'
@@ -153,7 +153,7 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
     air = cells.filter(deep)
     if (!air.length) air = [...cells]
     water = cells.filter((c) => area.site.terrain[c] === 'water')
-    const g = HEART[area.id].pieces.find((p) => p.what === 'gorge')!, gx = (g.x + g.w / 2) * M, gz = (g.y + g.d / 2) * M
+    const g = heartOf(area).pieces.find((p) => p.what === 'gorge')!, gx = (g.x + g.w / 2) * M, gz = (g.y + g.d / 2) * M
     const tops = area.site.terrain.flatMap((t, c) => (t === 'ridge' && under.has(c) ? [{ ...mid(c), mast: area.sky!.masts.includes(c) }] : []))
     perches = [
       ...cliffs.perches.map((p) => ({ ...p, x: p.x + gx, z: p.z + gz })),
@@ -284,7 +284,7 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
         // Every rock in one mesh, every mast in another: two calls however many stand.
         const rocks = cut((m) => { for (let c = 0; c < N; c++) if (ridge(c)) { const x = xOf(c), y = yOf(c), p = mid(c); m.at([p.x, 0, p.z], 0, () => cliffs.crag(m, c % 23, { n: ridge(at(x, y - 1)), e: ridge(at(x + 1, y)), s: ridge(at(x, y + 1)), w: ridge(at(x - 1, y)) })) } })
         const masts = cut((m) => { for (const c of sky.masts) { const p = mid(c); m.at([p.x, CLIFF.cragTopM, p.z], 0, () => cliffs.mast(m)) } })
-        const g = HEART[area.id].pieces.find((p) => p.what === 'gorge')!, gx = (g.x + g.w / 2) * M, gz = (g.y + g.d / 2) * M
+        const g = heartOf(area).pieces.find((p) => p.what === 'gorge')!, gx = (g.x + g.w / 2) * M, gz = (g.y + g.d / 2) * M
         const rim = cut((m) => cliffs.rim(m)), hole = new Cut(stock)
         rim.root.position.set(gx, 0, gz)
         cliffs.gorge(hole)

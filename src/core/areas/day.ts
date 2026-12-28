@@ -14,7 +14,7 @@ import { namedIn, settledRange } from './roamers.ts'
 import { staying } from './ownDay.ts'
 import { readIsle } from './reading.ts'
 import { groundOf } from './site.ts'
-import { areaOf, letterNow, withArea, type Area, type Happened, type Isle, type LetterOutcome, type Range } from './state.ts'
+import { letterNow, withArea, inOrder, type Area, type Happened, type Isle, type LetterOutcome, type Range } from './state.ts'
 import { whereOf } from './where.ts'
 import { orderOf, wishNow } from './wishes.ts'
 
@@ -142,8 +142,7 @@ export function letterDue(isle: Isle): Passed {
 export function wishesMet(isle: Isle): Passed {
   const happened: Happened[] = []
   let next = isle
-  for (const heart of HEARTS as readonly HeartId[]) {
-    if (!areaOf(isle, heart)) continue
+  for (const { id: heart } of inOrder(isle)) {
     const w = wishNow(next, heart)
     if (!w?.done) continue
     happened.push({ kind: 'wish', heart, id: w.id, paidM: w.paysM })
@@ -160,7 +159,7 @@ export function wishesMet(isle: Isle): Passed {
  */
 export function askable(isle: Isle): Isle {
   let next = isle
-  for (const heart of HEARTS) {
+  for (const { id: heart } of inOrder(isle)) {
     const w = wishNow(next, heart)
     if (!w || w.done || whereOf(next, heart, w.id)) continue
     const at = next.wishes[heart] ?? 0, order = orderOf(next, heart), can = order.find((id, i) => i > at && whereOf(next, heart, id) !== null)

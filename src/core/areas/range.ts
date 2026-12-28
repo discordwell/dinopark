@@ -4,7 +4,7 @@
  * is its fence, so a square is cheap and a finger is dear; a range beside another takes in what is over the other's
  * keep, and the range that takes in the jeep yard's gate is the jeeps' and the hunters'.
  */
-import { HEART, RANGE, areaSpec, type HeartId } from '../data/areas.ts'
+import { RANGE, areaSpec, heartOf, type Hearted } from '../data/areas.ts'
 import { OPEN_GROUND } from '../data/frontBack.ts'
 import { TRAITS, copiesOf, shown, type Copy, type Genes, type Trait } from '../data/genes.ts'
 import type { SpeciesId } from '../../contract/park.ts'
@@ -38,7 +38,7 @@ export function rangeTakes(area: Area): (c: number) => boolean {
   for (const p of area.site.pens) for (const c of ringOf(p.corner, sideOf(p))) nearPens.add(c)
   const { site } = area
   // The jeeps' gate is what a range is for; the riders' are not.
-  const jeeps = new Set(HEART[area.id].jeepGate?.flatMap(([x, y]) => [cellOf(x, y), cellOf(x, y + 1)]) ?? [])
+  const jeeps = new Set(heartOf(area).jeepGate?.flatMap(([x, y]) => [cellOf(x, y), cellOf(x, y + 1)]) ?? [])
   const shut = new Set([...(area.ride ?? []), ...gateCells(area).filter((c) => !jeeps.has(c))])
   const shade = area.sky ? shadeOf(area) : null
   return (c) => c >= 0 && !shade?.[c] && site.kind[c] === KIND.free && site.terrain[c] !== 'ridge' && !nearPens.has(c) && !shut.has(c)
@@ -76,9 +76,9 @@ export function fenceSides(cells: readonly number[]): number {
   return n
 }
 
-export const jeepGateCells = (heart: HeartId): number[] => (HEART[heart].jeepGate ?? []).map(([x, y]) => cellOf(x, y))
+export const jeepGateCells = (area: Hearted): number[] => (heartOf(area).jeepGate ?? []).map(([x, y]) => cellOf(x, y))
 /** The jeeps' gate opens into this range. */
-export const atJeepGate = (area: Area, ground: Pick<FbGround, 'cells'>): boolean => jeepGateCells(area.id).some((c) => ground.cells.includes(c))
+export const atJeepGate = (area: Area, ground: Pick<FbGround, 'cells'>): boolean => jeepGateCells(area).some((c) => ground.cells.includes(c))
 
 /** Two ranges share a fence. */
 export const touching = (a: Pick<FbGround, 'cells'>, b: Pick<FbGround, 'cells'>): boolean => {
