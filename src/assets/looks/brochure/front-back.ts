@@ -3,6 +3,9 @@ import type { EntityView } from '../../../contract/view.ts'
 import { type Resident, penPlaque } from './exhibits.ts'
 import { PI } from './ink.ts'
 
+/** How large a pen's viewing platform is laid by day, and how high; and its floor, in its own metres (platform.viewing.ts), and a tower's lower one (tower.ts). */
+export const DAY_PLATFORM = { scale: 1.46, y: 0.04, floor: 2.83, tower: 4.56 } as const
+
 type Point = { x: number; z: number }
 type Turn = 0 | 1 | 2 | 3
 // Clockwise quarter turns from north, matching the N E S W join bits.
@@ -62,8 +65,8 @@ export function penEnds(
       variant: day ? penPlaque(p.species, number, !!p.unseen) : 100 + number,
     },
     {
-      ...piece('platform.viewing', id + 'view:' + turn, front.cell, opposite, day ? 0.04 : 0.01),
-      scale: day ? 1.46 : 1,
+      ...piece('platform.viewing', id + 'view:' + turn, front.cell, opposite, day ? DAY_PLATFORM.y : 0.01),
+      scale: day ? DAY_PLATFORM.scale : 1,
     },
     { ...piece('gate.keeper', id + 'back', back.gate, opposite), variant: opposite >= 2 ? 1 : 0, clip },
   ]

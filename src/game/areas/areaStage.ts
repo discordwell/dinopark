@@ -364,7 +364,8 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       // From high up they are too small to see, and the crowd is not posed.
       const near = half <= 330
       const feet = (all: readonly Walker[] | undefined): readonly Walker[] => (!near || !all ? [] : banks ? all.map(onFeet) : all)
-      const crowdChanged = guests.draw(feet(about?.guests), time, guestScale(half))
+      // Round him on his feet each stands where he has walked to (running/beside.ts).
+      const crowdChanged = guests.draw(foot ? about!.guests : feet(about?.guests), time, guestScale(half))
       const keepersChanged = keepers.draw(feet(about?.keepers), time, guestScale(half))
       if (standing !== pass.stillKey) {
         pass.stillKey = standing
