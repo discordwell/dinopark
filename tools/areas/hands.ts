@@ -325,7 +325,7 @@ await driveBuild(3000, async (page, url) => {
           }
           await click(id, on)
           console.log(`      its station: ${await hand()}`)
-          await looksOver('a coaster', on)
+          if (/so far/.test(await hand())) await looksOver('a coaster', on)
           // Led round over his own ground, where the hand takes a piece.
           const homes = '.ar [data-action="co-home"]', round = cells.map((c) => ({ c, d: Math.hypot(xOf(c) - xOf(on), yOf(c) - yOf(on)) })).filter(({ d }) => d > 3 && d < 9).slice(0, 40)
           for (const { c } of round) { if (await page.$(homes)) break; await over(id, c); if (/so far/i.test(await hand())) { await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3) } }
@@ -334,6 +334,10 @@ await driveBuild(3000, async (page, url) => {
           await shot(`coaster-${kind}`)
           await press('[data-action="co-yes"]'); await step(0.6)
           await tells('a coaster', a, '', heard)
+          // The card of what he has built moves the map aside; shut again he has his own zone's trays, and not the next one's.
+          await step(1.2); await page.evaluate(() => { for (const b of document.querySelectorAll<HTMLElement>('.run-ride [data-action="x"]')) if (b.getBoundingClientRect().width > 0) b.click() }); await step(0.6)
+          const shelf = await tray('rides')
+          says(/on laying|High|View|Thrill|One more|Another/i.test(shelf), `${id}: a coaster built and its card shut: his trays are ${/View|Thrill|One more|Another/i.test(shelf) ? 'of this zone' : `another zone's (${shelf.slice(0, 90) || 'nothing in them'})`}`)
         }
       }
       for (const [piece, what] of [['trees', 'a tree'], ['bench', 'a bench'], ['fountain', 'a fountain']] as const) {
@@ -450,7 +454,7 @@ await driveBuild(3000, async (page, url) => {
         const had = await wasM(), { i, cells } = await now(), c = cells.find((q) => TURNS.some((turn) => tryAct(i, { do: 'site', area: id, action: { type: 'building', kind: 'yard', corner: q, turn } }).ok))
         if (c === undefined) console.log(`      ${id}: a yard taken back: the rules know no place for one here`)
         else {
-          await tray('build'); await hold({ kind: 'building', what: 'yard' }); await click(id, cellOf(xOf(c) + 1, yOf(c) + 1)); await drop()
+          await pan(c); await tray('build'); await hold({ kind: 'building', what: 'yard' }); await click(id, cellOf(xOf(c) + 1, yOf(c) + 1)); await drop()
           const set = houseOf('yard')(await area(id)), paid = had.cashM - (await money())
           if ((await area(id)).site.buildings.length === had.n) says(false, `${id}: a yard taken back: it could not be set down first`)
           else {
