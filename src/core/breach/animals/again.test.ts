@@ -115,7 +115,7 @@ describe('the same one, that has had him before', () => {
   const its = (act: BreachAct): { readonly m: PairMind; readonly a: Actor; readonly d: number } => { const a = act.breach.actors.find((x) => x.pack !== null && x.mode !== 'dead')!; return { a, m: act.breach.prowl!.find((x) => x.pack === a.pack)!, d: distance(a.at, act.breach.player.at) } }
 
   it('notices him from a third farther off, and no other does', () => {
-    const notices = (metres: number, mind?: Partial<PairMind>): boolean => { let seen = false; idle(stage(metres, mind), 1.4, (act) => { seen ||= its(act).m.knows !== 'unaware' }); return seen }
+    const notices = (metres: number, mind?: Partial<PairMind>): boolean => { let seen = false; idle(stage(metres, mind), 0.5, (act) => { seen ||= its(act).m.sure > 0 }); return seen }
     // He stands in the dark: any other sees him no farther than 21 m. In these moments it comes some two metres nearer on its way.
     expect([notices(24.5), notices(24.5, { had: 1 }), notices(31, { had: 1 })]).toEqual([false, true, false])
   }, 300_000)
@@ -180,7 +180,7 @@ it('looks for a way a little each tick and finds the one it would have found at 
 }, 300_000)
 
 it('has two that are alone find each other, and each is who it was', () => {
-  const { level, breach: b } = landing, kinds = freeOnes(landing).map((m) => ({ m, a: b.actors.find((x) => x.pack === m.pack)! })), one = kinds[0]!, two = kinds[1]!
+  const { level, breach: b } = landing, kinds = freeOnes(landing).map((m) => ({ m, a: b.actors.find((x) => x.pack === m.pack)! })), one = kinds.find((x) => roundOf(level, x.m)!.ring.length > 0)!, two = kinds.find((x) => x !== one)!
   const names = [one, two].map(({ a }) => nameOf(landing, a)), by = roundOf(level, one.m)!.ring[0]!, far = level.prowl!.open!.map((r) => r.home).sort((p, q) => distance(q, by) - distance(p, by))[0]!
   const start: BreachAct = { ...landing, breach: { ...b, tick: tickOf(900), headline: { ...b.headline, phase: 'away' }, player: { ...b.player, at: { x: far.x, z: far.z }, feet: far.y, inside: null, underground: null }, actors: b.actors.map((a): Actor => (a.pack === null ? { ...a, mode: 'dead' } : a.id === two.a.id ? { ...a, kind: one.a.kind, at: { x: by.x + 2, z: by.z }, feet: by.y } : a.id === one.a.id ? { ...a, at: { x: by.x, z: by.z }, feet: by.y } : a)) } }
   // Alone from the first, they stay so.

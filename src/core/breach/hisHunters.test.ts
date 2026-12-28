@@ -115,7 +115,8 @@ it('is so over a whole night, as it is laid, kept and opened again, and in the m
       if (p.species === 'compy') continue
       expect(p.who?.length, 'each of them is told').toBe(p.count)
       expect(p.who!.every((h) => h !== null), 'and there is nobody he does not know').toBe(true)
-      for (const h of p.who!) if (h !== null) here.set(h.name ?? `${h.area}${h.home}`, (here.get(h.name ?? `${h.area}${h.home}`) ?? 0) + 1)
+      // By where each lives, and not by its name: this island may have had a Basil before.
+      for (const h of p.who!) if (h !== null) here.set(`${h.area}${h.home}`, (here.get(`${h.area}${h.home}`) ?? 0) + 1)
     }
     // Nobody twice at once, and of a range no more than it has.
     for (const [who, n] of here) { expect(n, who).toBeLessThanOrEqual(heads.get(who) ?? 1); met.set(who, (met.get(who) ?? 0) + 1) }
