@@ -403,7 +403,7 @@ await driveBuild(3000, async (page, url) => {
       return of(document.documentElement)
     })
     const HINTS = /front seat|cabin yourself|down here since|gets you up|takes a picture|from its hatch|shuts the lid|hatch is by|back to building|where you want to stand|gets on\.|gets off\./i
-    const sign = (): Promise<string | null> => page.evaluate(() => document.querySelector<HTMLElement>('[data-a="walk"]')?.innerText ?? null)
+    const sign = (): Promise<string | null> => page.evaluate(() => document.querySelector('.b-sign[data-sign="walk"]:not([hidden])')?.getAttribute('aria-label') ?? null)
     const press = (sel: string): Promise<boolean> => page.evaluate((s) => { const b = document.querySelector<HTMLElement>(s); b?.click(); return b !== null }, sel)
     /** All of it that one can open: the title's settings, the shelves, the card of each ride, the page Escape stops at. */
     const looked = async (on: (s: number) => Promise<void>, rides: readonly string[]): Promise<{ readonly all: string; readonly cards: readonly string[] }> => {
@@ -525,7 +525,7 @@ await driveBuild(3000, async (page, url) => {
     await isleOn(1)
     check((await sign()) === SEAT_WORDS.walk, `the page has a sign: ${SEAT_WORDS.walk}`)
     const spec = areaSpec(at.id), walked = [...at.site.kind].findIndex((k, c) => k === KIND.path && at.site.kind[c + 1] === KIND.path), spot = { x: spec.x + (xOf(walked) + 0.5) * CELL_WORLD_METRES, z: spec.z + (yOf(walked) + 0.5) * CELL_WORLD_METRES }
-    await press('[data-a="walk"]')
+    await press('.b-sign[data-sign="walk"]')
     await isleOn(0.2)
     check((await words()).includes(SEAT_WORDS.where), `it says: ${SEAT_WORDS.where}`)
     const on = await page.evaluate(({ x, z }) => { const g = (window as Win).__areas!; g.look({ x: x + 30, z: z - 30, half: 110 }); g.step(0.05); return g.pageOf(x, z) }, spot)
