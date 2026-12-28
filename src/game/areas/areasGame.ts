@@ -43,9 +43,9 @@ import { coveredBy, fanOf, shadeOf } from '../../core/areas/net.ts'
 import { atJeepGate, jeepGateCells, rangeLand, rangeNight, rectCells, reshaped } from '../../core/areas/range.ts'
 import { readRide, rideAim, rideGates, rideOn } from '../../core/areas/ride.ts'
 import { clickOf, goneOn, lastStep, numberOf, numbered, paidWith, setBy, takenBack, turnedRound, type Done, type Stood, type Undone } from '../../core/areas/undo.ts'
-import { enterIsle, isleRuns, restood, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from '../../core/areas/run.ts'
+import { booksOf, enterIsle, isleRuns, restood, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from '../../core/areas/run.ts'
 import type { IsleAsLeft } from '../../core/keep/isleKeep.ts'
-import { lastMonthM, leaseShareOf } from '../../core/areas/day.ts'
+import { leaseShareOf } from '../../core/areas/day.ts'
 import { seenSo, standing } from '../../core/areas/parties.ts'
 import { windowOver } from '../../core/areas/windowOver.ts'
 import { ownDayNow } from '../../core/areas/ownDay.ts'
@@ -103,6 +103,8 @@ import { TOP, roomOver } from '../bar/style.ts'
 import { boardHangs } from '../builder/fbScene.ts'
 import { boxOf } from '../bar/window.ts'
 import { barPage } from '../bar/bar.ts'
+import { BACK } from '../bar/books.ts'
+import { thoughtsOf } from '../../core/view/booksView.ts'
 import { NEAR_HALF, type BarHandlers } from '../bar/seam.ts'
 import { isleLetters, islePages, lostKey } from './isleBar.ts'
 import { nearOnIsle } from '../../core/view/nearIsle.ts'
@@ -213,7 +215,7 @@ import { EGG, tipHtml } from './broodUi.ts'
 import { lookoutPiece } from './cliffs.ts'
 import { facesNet, lookoutLines, mastInHand } from './cliffHand.ts'
 import { createGroundMarks, type Wash } from './groundMarks.ts'
-import { animalOf, askOf, calendarOf, looseOf, threatOf, wellAt, whyOf } from './isleView.ts'
+import { animalOf, askOf, looseOf, threatOf, wellAt, whyOf } from './isleView.ts'
 
 export interface AreasStart {
   readonly seed: number
@@ -2836,7 +2838,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     else if (paid.length && clock >= paidTo) { paid.shift(); paidTo = 0 }
     offer = control || r.escape || r.cut || offered ? offer : offers.look(isle)
     // At first they are all there is; what a month costs and the rooms come forward as they stand in his way (R421).
-    const way = inTheWay(isle, read), rooms = tellsRooms(isle, way), whyNow = whyOf(r, tooSafe), days = calendarOf(r)
+    const way = inTheWay(isle, read), rooms = tellsRooms(isle, way), whyNow = whyOf(r, tooSafe)
     const ask = alone ? null : askOf(isle), threat = threatOf(r)
     // The hotel's manager, who asks for a resort, waits as his word does (hint): till they are all out of their crates, or somebody finds no room.
     const asks = (h: HeartId): boolean => !alone && !(h === 'landing' && !rooms && isle.crates.some((c) => c.zoo))
@@ -2847,9 +2849,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     hud.frame({
       alarm: goesNow(), passing: passing !== null, letters: isleLetters(isle, [['stone', stoneOffer(isle)], ['asks', partyOffer(isle)], ['host', hostAsk(isle)]], wishes, partyRow(isle), offered ? null : offer, letterOf), rating: ratingOf([...r.walks.values()].map((w) => w.run)),
       walk: mayWalk() ? { sign: SEAT_WORDS.walk, where: toWalk ? SEAT_WORDS.where : null } : null,
-      ask, shut: null, calendar: alone ? days.map((d) => ({ ...d, due: null })) : days, since: isle.since, why: rooms ? whyNow : { ...whyNow, text: '' }, counted: isle.guests,
-      cashM: isle.cashM, inM: r.inM, outM: r.outM, threat: threat?.needle ?? null, day: isle.day + 1, speed: paused ? -1 : speed, closing: null, came: paid[0] ?? null,
-      foot: tellsMoney(isle, way, askedCosts) ? footOf(isle, read, lastMonthM(isle, r.tick, r.inM)) : footSmall(),
+      ask, shut: null, since: isle.since, why: rooms ? whyNow : { ...whyNow, text: '' }, counted: isle.guests,
+      cashM: isle.cashM, money: [...isle.nights.slice(1 - BACK).map((n) => ({ n: isle.since + n.day, inM: n.inM, outM: n.outM, by: n.by })), { n: isle.since + isle.day + 1, inM: r.inM, outM: r.outM, by: booksOf(r) }], guests: [...isle.nights.slice(1 - BACK).map((n) => ({ n: isle.since + n.day, guests: n.beds })), { n: isle.since + isle.day + 1, guests: isle.guests }], thoughts: thoughtsOf([...r.walks.values()].map((w) => w.run.today.thoughts)),
+      inM: r.inM, outM: r.outM, threat: threat?.needle ?? null, day: isle.day + 1, speed: paused ? -1 : speed, closing: null, came: paid[0] ?? null,
+      foot: tellsMoney(isle, way, askedCosts) ? footOf(isle, read) : footSmall(),
     }, seconds)
     const g = pointer && scene.groundAt(pointer.x, pointer.y)
     const model: UiModel = {

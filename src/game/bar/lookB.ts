@@ -18,7 +18,7 @@ export const LOOK_B: Look = {
     paper: '#f3f6f2', sunk: '#dee7e8', rule: '#c5d1cf', edge: '#092433',
     ink: INK, dim: '#456470', faint: '#a9bcc0',
     on: '#346170', 'on-ink': '#ffffff',
-    up: '#61ead2', down: '#ff9060', good: '#007866', low: '#b5411f',
+    up: '#61ead2', down: '#ff9060', good: '#007866', low: '#b5411f', in: '#18a994', out: '#ff7836',
     act: METAL, 'act-ink': INK, 'act-edge': RIM, 'act-over': '#fff1bb', 'act-on': LAMP, 'act-on-ink': SEAM, 'act-on-edge': LIT,
     alarm: 'linear-gradient(100deg,#a62231,#741d2b 265px,#4d1d2c)', 'alarm-ink': '#ffffff', beat: '#e32d31', restless: AMBER,
     goal: AMBER, unread: '#ffbf3f', 'unread-ink': SEAM, face: '#ffd374',

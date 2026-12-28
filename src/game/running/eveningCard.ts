@@ -2,7 +2,7 @@
  * The night by lamplight on its card (core/view/eveningView.ts): its poster as it would hang, and under it who is on it, which ride runs
  * late and which night, each a click that changes the poster at once. It draws core's view and decides nothing.
  */
-import { px, words } from '../front/words.ts'
+import { px } from '../front/words.ts'
 import { pageHigh } from '../bar/style.ts'
 import { pageFrame } from '../bar/window.ts'
 import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'

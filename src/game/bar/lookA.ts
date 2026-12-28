@@ -22,7 +22,7 @@ export const LOOK_A: Look = {
     paper: PAPER, sunk: '#efefe7', rule: '#d8d9cf', edge: '#13272f57',
     ink: INK, dim: '#5b6a70', faint: '#8a9497',
     on: INK, 'on-ink': PAPER,
-    up: '#1b8549', down: RED, good: '#1b7a44', low: RED,
+    up: '#1b8549', down: RED, good: '#1b7a44', low: RED, in: '#1b8549', out: ORANGE,
     act: '#efefe7', 'act-ink': INK, 'act-edge': 'inset 0 -2px 0 #cfd1c6', 'act-over': '#e4e5da', 'act-on': RED, 'act-on-ink': '#ffffff', 'act-on-edge': 'inset 0 -2px 0 #8e1a10',
     alarm: RED, 'alarm-ink': '#ffffff', beat: '#ffd9d3', restless: '#a9700f',
     goal: `linear-gradient(${RED} 0 2px,${ORANGE} 2px 4px,${GOLD} 4px)`, unread: RED, 'unread-ink': '#ffffff', face: GOLD,

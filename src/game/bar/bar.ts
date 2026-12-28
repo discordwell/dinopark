@@ -7,7 +7,7 @@ import { advisor as faces } from '../../assets/looks/brochure/ui/advisor.ts'
 import type { AdvisorLine } from '../../contract/view.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { LETTER, THREAT_NAME } from '../../core/view/fbWords.ts'
-import { BILL_NEXT, CLOCK_WORDS, MONTH_MONEY, PACK_WORDS, PASS, RUN_STRIP } from '../../core/view/runWords.ts'
+import { BILL_NEXT, CLOCK_WORDS, PACK_WORDS, PASS, RUN_STRIP } from '../../core/view/runWords.ts'
 import type { Advisor } from '../builder/advisor.ts'
 import { unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
@@ -18,6 +18,7 @@ import { words } from '../front/words.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
 import { SEALS, sealOf, type Hud, type HudHandlers, type HudView } from '../running/hud.ts'
 import { SURE, createTwice } from '../running/twice.ts'
+import { PAGES, goalsHtml, guestsHtml, moneyHtml, pagesHtml, type BookPage } from './books.ts'
 import { createInbox, type Letter, type Lying } from './inbox.ts'
 import { SIGNS, look, lookCss, type Heard, type Sign } from './look.ts'
 import { count, readsOf, type Reads } from './reads.ts'
@@ -25,8 +26,9 @@ import type { BarHandlers, BarPage, News, TrayPage } from './seam.ts'
 import { BAR_CSS, NARROW, NEWS_WIDE } from './style.ts'
 
 const SIGN_NAME: Readonly<Record<Sign, string>> = { land: 'Land', animals: 'Animals', houses: 'Paths and houses', rides: 'Rides', garden: 'Garden', evenings: 'Evenings' }
-type Book = 'inbox' | 'money' | 'guests' | 'menu'
-const BOOK_NAME: Readonly<Record<Book, string>> = { inbox: 'Inbox', money: 'Money', guests: 'Guests', menu: 'Menu' }
+type Book = 'inbox' | BookPage | 'menu'
+const BOOK_NAME: Readonly<Record<Book, string>> = { inbox: 'Inbox', money: 'Money', guests: 'Guests', goals: 'Goals', menu: 'Menu' }
+const LEAVES: ReadonlySet<string> = new Set(PAGES.map(([id]) => id))
 /** The one letter whose answers are the hud's own (HudHandlers). */
 const CLOSING = 'closing'
 /** Seconds a line of news stands at the least. */
@@ -132,6 +134,8 @@ function createPage(overlay: HTMLElement): BarPage {
 
   let on: HudHandlers | null = null, host: BarHandlers | null = null, view: HudView | null = null
   let sign: Sign | null = null, page = '', book: Book | null = null, waits = false, carded = false
+  /** The month pressed in a book, and the reading its window stands over: a leaf turned leaves it where it is. */
+  let month: number | null = null, over: Book = 'money'
   let box = createInbox()
   const twice = createTwice()
   const play = (what: Heard): void => host?.sound(sounds[what].sound, sounds[what].volume)
@@ -147,11 +151,14 @@ function createPage(overlay: HTMLElement): BarPage {
     if (book === 'inbox' && b !== 'inbox') box.looks(false)
     if (b) { host?.clears(); openSign(null) }
     book = b
+    month = null
+    if (b) over = b
     taken = false
     win.style.top = win.style.bottom = ''
     twice.letGo()
     if (b === 'inbox') box.looks(true)
   }
+  const opensLetter = (key: string): void => { openBook('inbox'); if (box.list().some((l) => l.key === key && !l.open)) box.press(key) }
   const listOf = (p: TrayPage): string | null => (p.tiles ? null : p.list ?? p.id)
 
   const drawTray = (): void => {
@@ -192,26 +199,23 @@ function createPage(overlay: HTMLElement): BarPage {
   const weightHtml = (r: Reads): string => (r.weight ? `<i class="b-weight" style="width:${Math.round(r.weight.left * 50) * 2}%"></i>` : '')
   const row = (what: string, much: string, cls = ''): string => `<div class="row"><span>${esc(what)}</span><b class="${cls}">${much}</b></div>`
   const act = (what: string, says: string, more = ''): string => `<button class="b-act b-key" data-b="do:${what}" ${more}>${esc(says)}</button>`
-  /** The guests of each month (hud.ts calendar), with what is asked for as a line. */
-  const months = (v: HudView): string => {
-    const all = v.calendar.filter((d) => d.guests !== null).slice(-12), most = Math.max(20, v.ask?.ask ?? 0, ...all.map((d) => d.guests!)), high = (n: number): number => (n / most) * 66, step = 288 / Math.max(6, all.length)
-    return `<svg class="b-months" viewBox="0 0 288 72" preserveAspectRatio="none" role="img" aria-label="Guests, month by month">${all.map((d, i) => `<rect class="${i === all.length - 1 ? 'now' : ''}" x="${(i * step + 2).toFixed(1)}" width="${(step - 5).toFixed(1)}" y="${(70 - high(d.guests!)).toFixed(1)}" height="${Math.max(1, high(d.guests!)).toFixed(1)}"/>`).join('')}${v.ask ? `<path d="M0 ${(70 - high(v.ask.ask)).toFixed(1)}H288"/>` : ''}</svg>`
-  }
   const bookHtml = (b: Book, v: HudView, r: Reads): string => {
     switch (b) {
       case 'inbox': return `${box.list().map(letterHtml).join('') || '<p>No letters.</p>'}${host?.books?.().length ? `<div class="acts">${host.books().map((k) => `<button class="b-act b-key" data-b="page-of:${k.id}">${esc(k.name)}${k.n ? ` ${k.n}` : ''}</button>`).join('')}</div>` : ''}`
-      case 'money': return `<div class="figure${r.low ? ' low' : ''}">${money(v.cashM)}</div><p>${esc(MONTH_MONEY(v.inM, v.outM))}</p>${(v.bills ?? []).map((x) => row(x.what, esc(BILL_NEXT.m(x.m)), r.low ? 'low' : '')).join('')}${v.foot ? `<div class="rows">${v.foot}</div>` : ''}`
-      case 'guests': return `<div class="figure">${r.guests}${r.goal ? ` <small>of ${r.goal.of} by ${r.goal.by}</small>` : ''}</div>${r.goal ? `<span class="run"><i style="width:${(r.goal.share * 100).toFixed(1)}%"></i></span>` : ''}${v.ask?.says ? `<p>${esc(v.ask.says)}</p>` : ''}${months(v)}${r.onLast === null ? '' : `<p class="${r.onLast > 0 ? 'up' : 'low'}">${way(r.guestsWay)} ${count(Math.abs(r.onLast))} on last month</p>`}` +
-        `${r.weight ? `<p class="low">${esc(r.weight.says)}</p><span class="run weight">${weightHtml(r)}</span>` : v.why.text ? `<div class="acts">${act('why', v.why.text)}</div>` : ''}${r.rating === null ? '' : row('Rating, of 100', String(r.rating))}${r.comes ? row(r.comes.what, esc(r.comes.has)) : ''}${v.shut ? `<p class="low">${esc(v.shut)}</p>` : ''}`
+      case 'money': return moneyHtml(v.cashM, v.money, month, (v.bills ?? []).map((x) => row(x.what, esc(BILL_NEXT.m(x.m)), r.low ? 'low' : '')).join(''), v.foot ? `<div class="rows">${v.foot}</div>` : '')
+      case 'guests': return guestsHtml(v.guests, month, v.ask?.ask ?? null, v.thoughts.away, v.thoughts.says,
+        `<div class="figure">${r.guests}${r.goal ? ` <small>of ${r.goal.of} by ${r.goal.by}</small>` : ''}</div>${r.onLast === null ? '' : `<p class="${r.onLast > 0 ? 'up' : 'low'}">${way(r.guestsWay)} ${count(Math.abs(r.onLast))} on last month</p>`}${v.ask?.says ? `<p>${esc(v.ask.says)}</p>` : ''}`,
+        `${r.weight ? `<p class="low">${esc(r.weight.says)}</p><span class="run weight">${weightHtml(r)}</span>` : v.why.text ? `<div class="acts">${act('why', v.why.text)}</div>` : ''}${r.rating === null ? '' : row('Rating, of 100', String(r.rating))}${r.comes ? row(r.comes.what, esc(r.comes.has)) : ''}${v.shut ? `<p class="low">${esc(v.shut)}</p>` : ''}`)
+      case 'goals': return goalsHtml(v.letters, r.goal?.share ?? null, v.closing?.monthsLeft ?? null)
       case 'menu': return `<div class="b-list"><button class="b-key" data-b="set:settings">Settings</button><button class="b-key" data-b="set:sound">Sound<span>${settings().muted ? 'off' : 'on'}</span></button><button class="b-key" data-b="set:ears">Heard through<span>${settings().ears}</span></button></div>`
     }
   }
   const drawBook = (): void => {
     win.hidden = book === null || view === null || waits
     if (!book || !view) return
-    rewrite(win, `<header><h2>${esc(BOOK_NAME[book])}</h2><div class="hold"></div><button class="b-key" data-b="book:" aria-label="Shut">${ic(art.shut)}</button></header><div class="in">${bookHtml(book, view, readsOf(view))}</div><div class="nib"></div>`)
+    rewrite(win, `<header><h2>${esc(BOOK_NAME[book])}</h2><div class="hold"></div><button class="b-key" data-b="book:" aria-label="Shut">${ic(art.shut)}</button></header>${LEAVES.has(book) ? pagesHtml(book as BookPage) : ''}<div class="in">${bookHtml(book, view, readsOf(view))}</div><div class="nib"></div>`)
     if (taken) return
-    const from = { inbox: post, money: purse, guests, menu }[book].getBoundingClientRect(), k = words(), mid = (from.left + from.width / 2) / k
+    const from = { inbox: post, money: purse, guests, goals: guests, menu }[over].getBoundingClientRect(), k = words(), mid = (from.left + from.width / 2) / k
     const left = `${Math.round(Math.max(8, Math.min(innerWidth / k - win.offsetWidth - 8, mid - win.offsetWidth / 2)))}px`
     if (win.style.left !== left) win.style.left = left
     const nib = win.querySelector<HTMLElement>('.nib')!, at = `${Math.round(Math.max(6, Math.min(win.offsetWidth - 24, mid - parseFloat(left) - 9)))}px`
@@ -252,6 +256,9 @@ function createPage(overlay: HTMLElement): BarPage {
         break
       }
       case 'book': { const next = of === '' || of === book ? null : (of as Book); openBook(next); play(next ? 'opens' : 'shuts'); break }
+      case 'leaf': book = of as Book; month = null; play('press'); break
+      case 'month': month = month === Number(of) ? null : Number(of); play('press'); break
+      case 'goal': { const l = view.letters.find((x) => x.key === of); if (l?.goes) { host.leads(of); openBook(null) } else opensLetter(of); play('press'); break }
       case 'letter': { const l = box.list().find((x) => x.key === of); box.press(of); play('press'); if (l?.goes && !l.open) { host.leads(of); openBook(null) } break }
       case 'answer': {
         const at = of.indexOf(':'), says = of.slice(0, at), letter = of.slice(at + 1)
@@ -340,7 +347,7 @@ function createPage(overlay: HTMLElement): BarPage {
     clock.forEach((b, i) => { const is = v.speed === i - 1; b.classList.toggle('on', is); b.setAttribute('aria-pressed', String(is)) })
     fastest.classList.toggle('runs', v.passing === true)
     fastest.dataset.tip = v.speed === 2 ? PASS.button : CLOCK_WORDS.speeds[2]!
-    for (const [b, of] of [[post, 'inbox'], [purse, 'money'], [guests, 'guests'], [menu, 'menu']] as const) { b.classList.toggle('on', book === of); b.setAttribute('aria-expanded', String(book === of)) }
+    for (const [b, of] of [[post, 'inbox'], [purse, 'money'], [guests, 'guests'], [menu, 'menu']] as const) { const is = book !== null && (LEAVES.has(of) ? LEAVES.has(book) && over === of : book === of); b.classList.toggle('on', is); b.setAttribute('aria-expanded', String(is)) }
   }
   const drawAlarm = (v: HudView): void => {
     const a = v.alarm
@@ -428,7 +435,7 @@ function createPage(overlay: HTMLElement): BarPage {
       if (open && !carded && !builds) openSign(null)
       carded = open
     },
-    reads(letter) { openBook('inbox'); if (box.list().some((l) => l.key === letter && !l.open)) box.press(letter) },
+    reads: (letter) => opensLetter(letter),
   }
 }
 
