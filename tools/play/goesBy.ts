@@ -59,7 +59,7 @@ function night(way: string, seed: number, days: number, keep: string | undefined
 }
 
 /** Seen in a picture: so many of its pixels are other for its being there, by so many levels of grey in the middle of them (tools/look/goes-by.ts; 640 x 360). */
-export const SEEN = { pixels: 350, contrast: 9 } as const
+export const SEEN = { pixels: 900, contrast: 9 } as const
 
 function table(rows: readonly (NightOfIt | SeenRow)[]): void {
   const nights = rows.filter((r): r is NightOfIt => r.kind === 'night').sort((a, b) => a.seed - b.seed), seen = new Map(rows.flatMap((r) => (r.kind === 'seen' ? [[r.name, r] as const] : [])))
