@@ -14,7 +14,7 @@ import { slanted } from '../../core/paper/slant.ts'
 import { compass, plaque } from './areaSheet.ts'
 import { INK, SHEET_FACES, TYPE, say, sizeOf, type Ctx, type Set as TypeSet } from './brochure/ink.ts'
 import { wear } from './brochure/wear.ts'
-import { cross, ring, sketch, trail, type Guess } from './ink.ts'
+import { cross, ring, scribble, sketch, trail, type Guess } from './ink.ts'
 import { FOLDS, lie, offSheet, onSheet, SIZE, type Box, type PrintedThing, type PrintedWord, type SheetDrawing, type SheetShape } from './sheet.ts'
 
 type Point = readonly [number, number]
@@ -88,7 +88,7 @@ const armsOf = new WeakMap<PenOnRoad['lines'], ReturnType<typeof armsOnIsle>>()
 export function guessOnIsle({ sheet, pen }: NonNullable<MapNightView['isle']>): Guess | null {
   if (pen === undefined) return null
   let arms = armsOf.get(pen.lines)
-  if (arms === undefined) armsOf.set(pen.lines, (arms = armsOnIsle(pen.lines, pen.fork, pen.to.map((to) => gateToGate(sheet, pen.from, to)))))
+  if (arms === undefined) armsOf.set(pen.lines, (arms = armsOnIsle(pen.lines, pen.fork, pen.to.map((to) => gateToGate(sheet, pen.from, to)), pen.prints)))
   const { at: p, scale, off: aside } = placeOnIsle(arms, pen.at), away = aside * scale * K
   const r = Math.max(PEN.least, pen.radius * scale * K, pen.knows === true ? 0 : away * PEN.away), off = pen.share * r, [x, y] = at(p), [dx, dy] = lie(Math.cos(pen.angle) * off, Math.sin(pen.angle) * off)
   return { x: x + dx, y: y + dy, r, facing: looksOnIsle(arms, pen.at, forward(pen.yaw)), half: pen.halfAngle, ...(away > PEN.verge && pen.knows !== true ? { says: PEN.says } : {}) }
@@ -113,7 +113,7 @@ function strokesOn(way: readonly Point[]): Point[] {
 }
 const STRIKES = 30
 
-export function drawIsleMarks(ctx: Ctx, { sheet, done, came }: NonNullable<MapNightView['isle']>): void {
+export function drawIsleMarks(ctx: Ctx, { sheet, done, came, shutRoads = [] }: NonNullable<MapNightView['isle']>): void {
   ctx.save()
   ctx.fillStyle = '#fff'
   ctx.fillRect(0, 0, SIZE.width, SIZE.height)
@@ -145,6 +145,8 @@ export function drawIsleMarks(ctx: Ctx, { sheet, done, came }: NonNullable<MapNi
     }
     ctx.restore()
   }
+  // R445: a road he has seen to be shut, from a step past where it leaves the other.
+  for (const [i, { from, to }] of shutRoads.entries()) { const [a, b] = [at(from), at(to)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, off = Math.min(7, d * 0.4); scribble(ctx, [a[0] + ((b[0] - a[0]) * off) / d, a[1] + ((b[1] - a[1]) * off) / d], b, 7.5, 61 + 17 * i + from.x) }
   for (const a of halls) {
     const [x, y] = hallAt(sheet, a),
       struck = done.includes(a.id)
@@ -156,6 +158,6 @@ export function drawIsleMarks(ctx: Ctx, { sheet, done, came }: NonNullable<MapNi
   ctx.restore()
 }
 /** What those marks hang on: drawn again only when this changes. */
-export const isleMarksKey = ({ done, came }: NonNullable<MapNightView['isle']>): string => `isle:${done.join()}:${came.join()}`
+export const isleMarksKey = ({ done, came, shutRoads = [] }: NonNullable<MapNightView['isle']>): string => `isle:${done.join()}:${came.join()}:${shutRoads.length}`
 
 export { metres as onIsland }

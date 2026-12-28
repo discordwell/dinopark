@@ -1338,6 +1338,17 @@ machines that stay shut answer E in their own sound (`src/core/breach/shutThings
 always seen to be out, and two rounds before his feet at the guard post are the first thing it goes to. C held is down while it is held, C pressed stays; R pressed loads
 as R held does. The rounds laid through an area's houses are walked outside them by a pair too big for the doors, two at the least. Undo: each by itself, at its R369.
 
+**R437. The road turns as the paper has it.** The coordinating session's (2026-12-27, `home/turns`), reversible; it goes on from R386 and changes R340's bends by chance. A playtester who reads plans for a living trusted the
+paper in the parks, and wrote of the island: "Bore left at the junction, as I thought south; the map puts me north of the gate. Second time that road does this to me. The paper lies about the island. Trust in it down." It did: a road's bends
+were dealt by chance, on one road with a fork in eight the arms lay the other way about, and where the paper has a junction the ground had one way only. Now a road is laid from its printed ways (`src/core/journey/asPrinted.ts`,
+`AS_PRINTED`): out of the gate to the hand the paper has it, where that turns a right angle a turn to the same hand of some fifty to eighty degrees, in its order and at about the same share of the way, and at the fork each arm to its own hand.
+The same two places have the same road every night; only small bends between are by the seed. Where the paper has a junction whose other way leads nowhere he can go tonight, some thirty metres of that road leave to that hand, two on a road at
+the most and those next to its gates first, with the name on a board; and an animal has shut it (R445): the reserve's wire lies torn over it in a knot, before that the telephone's mast, a lorry thrown over or a shuttle on its side with claws
+gone through its roof, its prints go up to it, and one lamp still burns there, so that one sees it from the junction (`roadStubs.ts`). Behind the wire the road goes on into the dark. As he has it before his eyes he strikes that road out
+on the island's sheet with his pen, is heard to do it, and it stays struck out for the night (`struckOut.ts`). The ring goes along the print corner by corner and turns its corners as he turns his. Counted over all 512 roads there can be, every ten metres: the ring out by more than 35 degrees at one step in ten before, at
+one in five hundred now; the arrow one in ten and one in two hundred; thirty metres off the road, by more than 60 degrees, one in thirteen and one in fifty. A road is as long as it was (540 m for 555). A night left on a road goes on on that
+road as it lay (`byChance.ts`); its next one is laid the new way. Undo: `byChance` on every road; `AS_PRINTED.stubs.most` 0 for the shut ones alone.
+
 **R430. In a car that will not start one can pull the door shut and sit still.** The coordinating session's (2026-12-27, `home/still`), reversible; it goes on from R375 and R418. Two players came to the same dead jeep in one afternoon. One
 got out laughing ("of course: door open and lamps on all night, battery flat"). The other saw two heads come in at the door: "I took my hands off everything and sat still. It pulled me out. Fair? Half: I had no way to know what to do in a
 dead car. But it is exactly the scene of the film, and here I sit in it." The open door killed the battery and lets them in. As soon as something comes his hand goes to it, and E pulls it to: held, it clicks; let go of on the way, it bangs.

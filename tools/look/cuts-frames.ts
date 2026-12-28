@@ -1,6 +1,6 @@
 // The cuts of the night's first two minutes on the built page, played through by one hand: whatever stands in one picture is to stand in the next (446).
 //   node tools/look/cuts-frames.ts OUT [--seed=47] [--days=20] [--size=800x450] [--only=door,shut]
-// He runs for the door with the raptor behind him and holds nothing there, so that a guard falls for him and his own hand is seen to try the wheel (445); then he pushes it, sees what is out there,
+// He runs for the door and holds nothing there, so that his own hand is seen to try the wheel (445) till his own arm pulls it to; he sees what is out there (R446),
 // is armed at the guard post, turns to where he saw it, walks up to it, and looks back in at the door's window. The rules are played in Node first; the page is then given the same input tick by tick.
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -8,7 +8,6 @@ import { IDLE_INPUT, type FirstPersonInput } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
-import { biteStage } from '../../src/core/breach/biteStage.ts'
 import { openingPoint, planPoint } from '../../src/core/breach/opening.ts'
 import { wrapAngle } from '../../src/core/breach/player.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
@@ -24,7 +23,7 @@ const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root,
 const seed = Number(flags.get('seed') ?? 47), only = flags.get('only')?.split(',')
 const isle = playIsle(seed, landingZoo(seed), 'sensible', Number(flags.get('days') ?? 20), { desk: 'good' }).isle
 const cut = JSON.parse(JSON.stringify(layLeg(isle, startJourney(isle)))) as BreachAct, { level } = cut
-const { mark } = biteStage(level)
+const { mark } = level.opening.out!
 
 const yawTo = (a: Vec2, b: Vec2): number => Math.atan2(-(b.x - a.x), -(b.z - a.z))
 const turn = (act: BreachAct, to: Vec2, most = 0.12): number => Math.max(-most, Math.min(most, wrapAngle(yawTo(act.breach.player.at, to) - act.breach.player.yaw)))
@@ -33,7 +32,6 @@ const turn = (act: BreachAct, to: Vec2, most = 0.12): number => Math.max(-most, 
 function hand(act: BreachAct, since: number): FirstPersonInput {
   const b = act.breach, o = b.opening
   if (o !== null) {
-    if (o.beat === 'door') return o.fallen !== undefined && o.sinceCut > o.fallen.at + 5.2 ? { ...IDLE_INPUT, use: true } : IDLE_INPUT
     if (o.beat !== 'dome' && o.beat !== 'tunnel') return IDLE_INPUT
     const here = planPoint(level, b.player.at)
     return o.sinceCut < 6 ? IDLE_INPUT : { ...IDLE_INPUT, yawDelta: turn(act, here.v > 23 && Math.abs(here.u) > 0.3 ? openingPoint(level, { u: 0, v: 24 }) : level.opening.door, 9), moveZ: 1, sprint: true }
@@ -48,11 +46,10 @@ function hand(act: BreachAct, since: number): FirstPersonInput {
 
 /** The pictures: each the first tick it holds at. */
 const WANTED: readonly (readonly [string, (act: BreachAct, since: number) => boolean])[] = [
-  ...[0.9, 1.6, 2.4].map((s) => [`door-${s}`, (a: BreachAct) => a.breach.opening?.beat === 'door' && a.breach.opening.fallen !== undefined && a.breach.opening.sinceCut - (a.breach.opening.fallen.at - 3.2) >= s] as const),
   ...[0.45, 0.95, 1.22, 1.5].map((s) => [`try-${s}`, (a: BreachAct) => { const o = a.breach.opening, t = o === null ? null : doorTry(o); return t !== null && t.nth >= 1 && o!.sinceCut - t.from >= s }] as const),
   ...[0.4, 0.9].map((s) => [`shut-${s}`, (a: BreachAct) => (a.breach.opening?.beat === 'door' && a.breach.opening.doorShut >= s)] as const),
   ...[0.05, 0.5, 1, 1.6, 3.2].map((s) => [`turn-${s}`, (a: BreachAct) => a.breach.opening?.beat === 'outside' && a.breach.opening.beatSeconds >= s] as const),
-  ...[0.4, 1.6, 2.6].map((s) => [`bite-${s}`, (a: BreachAct) => a.breach.opening?.beat === 'map' && a.breach.opening.beatSeconds >= s] as const),
+  ...[-1.4, 0.7, 1.7, 4, 6].map((s) => [`eats${s}`, (a: BreachAct) => { const n = a.breach.opening?.out; return n !== undefined && n.seconds - n.has >= s }] as const),
   ...[0.03, 1.2, 2.4, 4.5, 6.8, 13.5].map((s) => [`after-${s}`, (a: BreachAct, since: number) => a.breach.opening === null && since >= s] as const),
 ]
 

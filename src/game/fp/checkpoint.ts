@@ -183,6 +183,14 @@ export interface Staged {
   readonly hands?: OwnHandsView
 }
 
+/** Far under the eye. */
+const UNDER = { x: 0, y: -44, z: 0 } as const
+/**
+ * R446: the hands and what they take up are in the picture from the night's first one, out of sight: made as they were first seen, they held that picture up for 0.9 s, on a card that had
+ * never drawn them, just as the animal outside has gone. Under names of their own: nobody holds them, and a map that is held is a map put away as the scene begins.
+ */
+const READY = [item('ready:hands', 'fp.hands', UNDER, 'approach', 0, 0, PISTOL_HELD.hands), item('ready:pistol', 'fp.pistol', UNDER, 'takePistol', 0)] as const
+
 /** The screen's stage for the scene: it keeps where the scene found your eye and where it left it, on the frame clock. */
 export function createCheckpoint(): (view: FirstPersonView, seconds: number) => Staged {
   let from: CameraView | null = null
@@ -207,7 +215,7 @@ export function createCheckpoint(): (view: FirstPersonView, seconds: number) => 
     // Before the scene both lie on the booth; once it has played they are yours.
     const before = view.opening != null && view.opening.beat !== 'inHand'
     const shelf = before ? onTheBooth(way, -1, view.hands != null && TAKING_UP.on ? takingUpSeconds : 0) : []
-    if (left === null) return { view, shelf }
+    if (left === null) return { view: before ? { ...view, entities: [...view.entities, ...READY] } : view, shelf }
     left.ago += seconds
     const k = CHECKPOINT_EYE.returnSeconds <= 0 ? 1 : smooth(left.ago / CHECKPOINT_EYE.returnSeconds)
     const camera = around(way, left.eye, view.camera, k, view.camera)
