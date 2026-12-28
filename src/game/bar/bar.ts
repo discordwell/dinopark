@@ -128,7 +128,7 @@ function createPage(overlay: HTMLElement): BarPage {
   // ---------------------------------------------------------------- the tray and the window
 
   let on: HudHandlers | null = null, host: BarHandlers | null = null, view: HudView | null = null
-  let sign: Sign | null = null, page = '', book: Book | null = null, waits = false
+  let sign: Sign | null = null, page = '', book: Book | null = null, waits = false, carded = false
   let box = createInbox()
   const twice = createTwice()
   const play = (what: Heard): void => host?.sound(sounds[what].sound, sounds[what].volume)
@@ -142,7 +142,7 @@ function createPage(overlay: HTMLElement): BarPage {
   }
   const openBook = (b: Book | null): void => {
     if (book === 'inbox' && b !== 'inbox') box.looks(false)
-    if (b) host?.clears()
+    if (b) { host?.clears(); openSign(null) }
     book = b
     taken = false
     win.style.top = win.style.bottom = ''
@@ -230,7 +230,7 @@ function createPage(overlay: HTMLElement): BarPage {
     if (!host || !on || !view) return
     if (b.getAttribute('aria-disabled') === 'true') return kind === 'sign' ? play('refuses') : undefined
     switch (kind) {
-      case 'sign': { const s = of as Sign, shut = sign === s; openSign(shut ? null : s); openBook(null); play(shut ? 'shuts' : 'opens'); break }
+      case 'sign': { const s = of as Sign, shut = sign === s; openBook(null); if (!shut) host.clears(); openSign(shut ? null : s); play(shut ? 'shuts' : 'opens'); break }
       case 'walk': openBook(null); openSign(null); on.walk?.(); break
       case 'page': openSign(sign, of); play('press'); break
       case 'tile': {
@@ -264,11 +264,14 @@ function createPage(overlay: HTMLElement): BarPage {
     if (other) on?.other?.(other.dataset.do!)
   })
   // What a sign or a reading is called stands over it while it is pointed at, or has the keyboard.
+  let tipOf: HTMLElement | null = null
+  const opened = (b: HTMLElement): boolean => b.classList.contains('on') && b !== fastest
   const tips = (e: Event): void => {
     const t = e.target instanceof Element ? e.target : null, b = t?.closest<HTMLElement>('[data-tip]:not([data-tip=""])') ?? t?.closest<HTMLElement>('.fb-pal .dp-tile,.ar .tools .tile') ?? null
     // On a tile of the game's own list: why it cannot be had, or what there is to say of it.
     const says = b?.dataset.tip ?? [...(b?.querySelectorAll('.no-room,.bad,small') ?? [])].map((x) => x.textContent?.trim() ?? '').find(Boolean) ?? ''
-    tip.hidden = !b || says === '' || (b.classList.contains('on') && b !== fastest) || (e.type === 'focusin' && !b.matches(':focus-visible'))
+    tipOf = b
+    tip.hidden = !b || says === '' || opened(b) || (e.type === 'focusin' && !b.matches(':focus-visible'))
     if (tip.hidden || !b) return
     tip.textContent = says
     const at = b.getBoundingClientRect(), k = words()
@@ -356,6 +359,7 @@ function createPage(overlay: HTMLElement): BarPage {
       drawNews()
       drawTray()
       drawBook()
+      if (tipOf && (opened(tipOf) || !tipOf.isConnected)) tip.hidden = true
     },
     post: (letter, shown) => box.post(letter, shown),
     waits(yes) { waits = yes },
@@ -405,7 +409,11 @@ function createPage(overlay: HTMLElement): BarPage {
     says(n) { voice = n },
     learns(yes) { learns = yes },
     far(yes) { if (yes !== body.hasAttribute('data-far')) body.toggleAttribute('data-far', yes) },
-    card(open) { if (open && book) openBook(null) },
+    card(open, builds) {
+      if (open && book) openBook(null)
+      if (open && !carded && !builds) openSign(null)
+      carded = open
+    },
     reads(letter) { openBook('inbox'); if (box.list().some((l) => l.key === letter && !l.open)) box.press(letter) },
   }
 }

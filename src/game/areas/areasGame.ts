@@ -2798,7 +2798,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const wishes: Ask[] = inOrder(isle).flatMap(({ id: h }) => { const w = asks(h) ? wishNow(isle, h) : null, at = w && whereOf(isle, h, w.id); return w && at ? [{ ...w, at }] : [] })
     page.learns(alone)
     page.far(view.half > NEAR_HALF)
-    page.card(inspect !== null || breed.isOpen() || ownDay.isOpen())
+    page.card(inspect !== null || breed.isOpen() || ownDay.isOpen() || (lines.has(active) && lines.now().showing()), handFull())
     hud.frame({
       alarm: goesNow(), passing: passing !== null, letters: isleLetters(isle, [['stone', stoneOffer(isle)], ['asks', partyOffer(isle)], ['host', hostAsk(isle)]], wishes, partyRow(isle), offered ? null : offer, letterOf), rating: ratingOf([...r.walks.values()].map((w) => w.run)),
       walk: mayWalk() ? { sign: SEAT_WORDS.walk, where: toWalk ? SEAT_WORDS.where : null } : null,

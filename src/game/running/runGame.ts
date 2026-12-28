@@ -1654,7 +1654,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     given = { evening: closing && eveningLine(), lastDay: closing && lastDayLine(run) }
     page.learns(run.park.record.length === 0)
     page.far(screen.half() > NEAR_HALF)
-    page.card(inspecting !== null || rides.showing() !== false || threatens.isOpen() || evening.isOpen() || lastDay.isOpen() || !pack.el.hidden)
+    page.card(inspecting !== null || rides.showing() !== false || threatens.isOpen() || evening.isOpen() || lastDay.isOpen() || !pack.el.hidden, handFull())
     hud.frame({
       // Who goes for its fence is asked first: that ends the pass.
       alarm: goesNow(), passing: passing !== null, letters: zooLetters(run, lanesPaid?.round === run.park.round ? lanesPaid.text : null), rating: ratingOf([run]),

@@ -71,8 +71,8 @@ export interface BarPage {
   learns(yes: boolean): void
   /** So far off that nothing is read over the ground: boards by the houses, thoughts and voices are for whoever is near. */
   far(yes: boolean): void
-  /** A card of the game's is open: the bar's own window goes. */
-  card(open: boolean): void
+  /** A card of the game's is open: the bar's own window goes, and as it opens the tray, unless he `builds` with something in his hand. */
+  card(open: boolean, builds: boolean): void
   /** The inbox, with this letter open. */
   reads(letter: string): void
 }
