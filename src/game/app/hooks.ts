@@ -7,8 +7,10 @@ import type { PlayerState } from '../../contract/breach.ts'
 import type { DinoHooks } from '../../contract/hooks.ts'
 import type { Advance, EndingCard, GameEvent, GameInput, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { SceneryView, ScreenUi, ScreenView, SoundCue, Vec3 } from '../../contract/view.ts'
+import type { FirstPersonView, SceneryView, ScreenUi, ScreenView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { PLAYER } from '../../core/data/breach.ts'
+import { SEAT_NIGHT } from '../../core/data/seat.ts'
+import { looksFrom } from '../../core/view/seatView.ts'
 import { SAVE_EVENTS, worthKeeping } from '../../core/save.ts'
 import { isNotImplemented } from '../../core/todo.ts'
 import { faced } from '../../core/breach/nightFace.ts'
@@ -74,8 +76,6 @@ export interface LegsHook {
   ahead(act: BreachAct): void
   /** He is through the gate: the next leg, stepped into; null while it is still being laid. */
   next(act: BreachAct): BreachAct | null
-  /** What lies ready for him where he is headed, as it was laid; null: nothing yet. */
-  waiting(): BreachAct | null
 }
 
 /** A mounted screen behind one type: it draws the view it was mounted for, or a placeholder panel. */
@@ -134,7 +134,7 @@ function sceneryOf(game: GameState): SceneryView {
   if (game.act !== 'breach') throw new Error(`no first-person scenery for the ${game.act} act`)
   // The posts the hunters keep off are read from the scenery once a night: here, not in the tick that first asks (posts.ts).
   postsOf(game)
-  return { ...breachScenery(game.level, game.park, game.risk), ...(faced(game.breach) ? { horror: true as const } : {}), ...(game.journey === undefined ? {} : { isle: isleSheetOf(game.journey) }) }
+  return { ...breachScenery(game.level, game.park, game.risk), ...(faced(game.breach) ? { horror: true as const } : {}), ...(game.journey === undefined ? {} : { isle: { ...isleSheetOf(game.journey), ...(game.level.isleAsLeft === undefined ? {} : { asLeft: game.level.isleAsLeft }) } }) }
 }
 
 const ACT_TITLES: Readonly<Record<GameState['act'], string>> = {
@@ -210,6 +210,32 @@ const JUMP_METRES = 2
 const PITCH_LIMIT = PLAYER.pitchLimit
 
 /**
+ * R438: the same in the front seat of his coaster, which goes at 20 metres a second, turns, climbs and leans: the seat, the train and his hands on the bar go back by their share of the tick's move and turn, and his own head is turned in it by the
+ * mouse as it is now.
+ */
+function seatBetween(view: FirstPersonView, rides: NonNullable<FirstPersonView['rides']>, now: PlayerState, look: { yaw: number; pitch: number }, lag: number, moved: Vec3): FirstPersonView {
+  const { pose, turned } = rides.seat!, { camera } = view
+  const seat = { yaw: pose.yaw - turned.yaw * lag, pitch: pose.pitch - turned.pitch * lag, roll: pose.roll - turned.roll * lag }
+  const looks = looksFrom(seat, now.yaw + look.yaw - pose.yaw, Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, now.pitch + look.pitch)))
+  const back = (p: Vec3): Vec3 => ({ x: p.x - moved.x, y: p.y - moved.y, z: p.z - moved.z })
+  // What is within an arm of his eye turns about that with the seat, or it would tremble in every curve.
+  const about = (p: Vec3): Vec3 => {
+    const c = Math.cos(-turned.yaw * lag), s = Math.sin(-turned.yaw * lag), x = p.x - camera.at.x, z = p.z - camera.at.z
+    return back({ x: camera.at.x + c * x + s * z, y: p.y, z: camera.at.z + c * z - s * x })
+  }
+  const train = new Set(rides.entities), { hands } = view
+  return {
+    ...view,
+    camera: { ...camera, at: back(camera.at), ...looks },
+    ...(lag === 0 ? {} : {
+      entities: view.entities.map((e) => (train.has(e.key) ? { ...e, at: Math.hypot(e.at.x - camera.at.x, e.at.z - camera.at.z) < 2.2 ? about(e.at) : back(e.at), facing: e.facing - turned.yaw * lag, tilt: (e.tilt ?? 0) - turned.pitch * lag, roll: (e.roll ?? 0) + (turned.roll / SEAT_NIGHT.eye.rolls) * lag } : e)),
+      lamps: view.lamps.map((l) => (l.key.startsWith(rides.lamps) ? { ...l, at: back(l.at), ...(l.lightY === undefined ? {} : { lightY: l.lightY - moved.y }) } : l)),
+      ...(hands?.wheel === undefined ? {} : { hands: { ...hands, wheel: { ...hands.wheel, left: about(hands.wheel.left), right: about(hands.wheel.right) } } }),
+    }),
+  }
+}
+
+/**
  * A display draws more often than the 30 Hz tick. The eye goes `alpha` of the way from the player
  * before the last tick (`then`) to the player now, and the mouse look not yet ticked is added, so
  * walking and looking move every frame instead of every tick.
@@ -228,6 +254,7 @@ export function betweenTicks(view: ScreenView | null, then: PlayerState | null, 
     const turn = then && now ? Math.atan2(Math.sin(now.yaw - then.yaw), Math.cos(now.yaw - then.yaw)) * lag : 0
     return { ...view, view: { ...view.view, camera: { ...camera, at, walked, yaw: camera.yaw - turn, pitch: back(then?.pitch ?? 0, camera.pitch) } } }
   }
+  if (view.view.rides?.seat !== undefined && now) return { ...view, view: seatBetween(view.view, view.view.rides, now, look, lag, { x: moved('x'), y: view.view.rides.seat.rose * lag, z: moved('z') }) }
   const pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, camera.pitch + look.pitch))
   // What drives him goes with his eye (playtest far-2: the dashboard gone in one frame of so many, his eye still in the seat's back).
   const { rides, entities, lamps } = view.view, along = <T extends { readonly at: Vec3 }>(e: T): T => ({ ...e, at: { ...e.at, x: e.at.x - moved('x'), z: e.at.z - moved('z') } })
@@ -383,7 +410,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     const { game, ui } = session
     try {
       overlay.replaceChildren()
-      const steps = mounting(host, sceneryOf(game))
+      const scenery = sceneryOf(game), steps = mounting(host, scenery)
       let step = steps.next()
       for (; step.done !== true; step = steps.next()) await frame()
       const screen = typed('firstPerson', step.value), view = viewOf(game, ui, [])
@@ -400,9 +427,9 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
         }
       }
       await stage.readied()
-      // Between two legs the new area's map is printed in the dark, or whoever raised it at once held an old coarse one; it is not waited for beyond this.
-      const sheet = legComes && game.act === 'breach' ? game.level.paper : undefined
-      if (sheet !== undefined) await Promise.race([import('../paper/held.ts').then(({ sheetOf }) => sheetOf(stage.renderer, sheet)).catch(() => null), new Promise((done) => setTimeout(done, SHEET_WAITS))])
+      // His map is printed in the dark before each leg, or it is printed while he plays, and the page stands still for it by the piece; it is not waited for beyond this.
+      const { paper, isle } = scenery
+      await Promise.race([import('../paper/held.ts').then(({ sheetsOf }) => sheetsOf(stage.renderer, paper, isle)).catch(() => null), new Promise((done) => setTimeout(done, SHEET_WAITS))])
       await options.behind
       if (stopped) return
       ready = { key: mountKey(game, ui), ...screen }
@@ -492,9 +519,6 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     if (!legOver(game)) {
       if (game.breach.tick % 10 !== 0) return
       legs.ahead(game)
-      // Once he is out by the gate the small pictures of the next area's map are drawn, one between two frames.
-      const sheet = game.journey.through === undefined || options.headless ? undefined : legs.waiting()?.level.paper
-      if (sheet !== undefined) void import('../paper/held.ts').then(({ picturesFor }) => picturesFor(stage.renderer, sheet)).catch(() => null)
       return
     }
     const next = legs.next(game)

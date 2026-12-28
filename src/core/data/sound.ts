@@ -1835,6 +1835,8 @@ export const CLEAR_SOUND = {
  * radio is the night's wordless one (`radio.chatter`).
  * - `chair`: the chair's move one way (7.4: 0.8 to 1.4 s of the two): a castor's roll and a creak; no breath, step, hand or
  *   voice, so nothing in it says a person is in the room.
+ * - `tone`: somebody has died on the second screen: one low tone with its fifth, and nothing after it (home/contain, 2026-12-27).
+ * - `tick`: the last seconds before an animal has somebody, one each, dry and small.
  * - `truck`: the station's truck arriving and stopping: its diesel's firing, `rpm` falling, its tyres, a brake's sigh.
  * - `rotor`: the helicopter passing over: the blades' slap at `slapHz`, the turbine's whine, rising and falling over `seconds`.
  * - `gates`: the main gates on the town road: the motor and the rollers for `rollSeconds`, shut with a clang and a chain,
@@ -1842,6 +1844,8 @@ export const CLEAR_SOUND = {
  */
 export const DESK_SOUND = {
   chair: { level: 1, rollSeconds: 0.6, rollHz: 340, rollQ: 1.4, rumbleHz: 18, roll: 0.8, creakHz: 260, creakBandHz: 1100, creakQ: 12, creakSeconds: 0.24, creak: 0.35 },
+  tone: { level: 0.75, hz: [55, 82.5], seconds: 2.6 },
+  tick: { level: 0.4, hz: 1180, seconds: 0.06 },
   truck: { level: 0.5, seconds: 3.4, firingHz: [42, 26], lowpassHz: 320, tyreHz: 900, tyre: 0.3, brakeAt: 2.6, brakeHz: 5200, brakeSeconds: 0.5, brake: 0.25 },
   rotor: { level: 0.5, seconds: 4.5, slapHz: 5.5, bladeHz: 700, bladeQ: 2, whineHz: 2200, whine: 0.08 },
   gates: { level: 0.55, rollSeconds: 2.4, motorHz: [140, 112], motorBandHz: 700, motor: 0.6, rollHz: 260, roll: 1, clangHz: 620, clangQ: 14, clangSeconds: 1.2, clang: 1.2, thudHz: 95, thudSeconds: 0.25, thud: 0.4, chainHz: 3000, chainSeconds: 0.4, chain: 0.3, latchHz: 1500, latch: 0.8, stopHz: 200, stop: 0.4 },

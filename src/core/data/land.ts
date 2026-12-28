@@ -31,7 +31,7 @@ export const LAND = {
    * 2026-12-23: how an edge is known before a foot goes over it: the coping's blocks painted by turns, a bollard every `every` metres of a drop of `from` metres
    * or more where no fence stands on it, `high` over the ground; and loose stone underfoot within `loose` metres of it, some of which goes over (sounds.ts).
    */
-  brink: { from: 1.3, every: 3, high: 0.62, loose: 1.25 },
+  brink: { from: 1.3, every: 3, high: 0.62, loose: 1.25, /** 599: how high its kerb stands up from the ground: no more than a foot takes in its stride. */ kerb: 0.17 },
   /** How high a post of the island road's edge stands (LandLevel.stakes; where they stand, data/journey.ts). */
   stake: 0.74,
   /** The earth behind a pen's big gate goes down at `slope`, `half` to each side, the first of them that keeps `clear` metres off its hatch and keepers' gate; where a wall has fallen in, at `fallen`. */

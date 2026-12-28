@@ -398,9 +398,9 @@ describe('the night across the island', () => {
     const last = nextLeg(isle, goneOut(act))
     expect(last.level.road!.ends.map((e) => e.to)).toEqual([null, 'town'])
     expect(last.level.bigOne?.species).toBe(landing.level.bigOne?.species)
-    // Its wall stands where the town is and nowhere else, from the gate to both ends of the ground (R339).
+    // The town's wall runs from its gate to both ends of the ground (R339); and since 597 every gate before it stands in one.
     const wall = (a: BreachAct): number => a.level.geometry.colliders.filter((c) => c.id.startsWith('way:wall:')).length
-    expect([landing, road, act].map(wall)).toEqual([0, 0, 0])
+    expect(Math.min(...[landing, road, act].map(wall))).toBeGreaterThan(8)
     expect(wall(last) * TOWN_WALL.bay + 2 * TOWN_WALL.gate).toBeGreaterThanOrEqual(ROAD_GROUND.max.z - ROAD_GROUND.min.z - TOWN_WALL.bay * 2)
     // R335 on this road alone: there it comes to meet him; in an area whose hall has sounded it goes on about its ground.
     const legs = (from: BreachAct): Set<string> => { let a = from; const seen = new Set<string>(); for (let i = 0; i < 40 * TICK_HZ; i++) { a = step(a); seen.add(a.breach.headline.hunt?.leg ?? a.breach.headline.phase) } return seen }

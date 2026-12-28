@@ -25,6 +25,7 @@ import { wrapAngle } from './player.ts'
 import { startRoom } from './room.ts'
 import { doneIn } from './hallAt.ts'
 import { swungIn } from './silences.ts'
+import { letDown } from './cylinder.ts'
 import { knowsStill } from './ownHands.ts'
 import { barredBy, doorsLeft, doorsMoved } from './roomDoors.ts'
 import { clearBelow, type HatchAt, hatchesOf, hatchOfPen, holderOf, inTheRoom, keptPenOf, stoodIn, tunnelWay, zoneBelow } from './roomPlace.ts'
@@ -501,7 +502,7 @@ export function atTheRoomAgain(b: BreachState, level: BreachLevel): BreachState 
     map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null },
     doorSince: null,
     // R238: the gun lowered, with the rounds it and the coat had; what lay loose and was taken since lies there again.
-    hands: knowsStill(b.hands, { ...last.hands, raised: 0, steady: 0, hammer: 0, open: 0, looked: 0 }),
+    hands: knowsStill(b.hands, letDown(last.hands)),
     rooms: { ...rooms, zones },
     ...(night === undefined ? {} : { mapNight: { ...(hands as typeof night), gun: last.gun, ...(last.holstered === undefined ? {} : { holstered: last.holstered }) } }),
   }

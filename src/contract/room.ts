@@ -107,7 +107,13 @@ export interface RoomNight {
   /** The tick you last came into the room (it mended you). Absent: never. Below ground PlayerState.underground holds the pen of the hatch you came down by. */
   readonly enteredAt?: Tick
   /** R354: the thing done by hand in this hall and in no other (HALLS' `work`): how far it is held, 0 to 1, and when it was done. Absent: not touched. */
-  readonly own?: { readonly share: number; readonly done?: Tick }
+  readonly own?: {
+    readonly share: number
+    readonly done?: Tick
+    /** 598: a bell is rung as often as one pulls: how often it has been, `done` the last time; and whether his hand has not let go of the rope since. */
+    readonly rung?: number
+    readonly held?: true
+  }
   /** R418: what this hall has of its own while he is at the wires (data/silences.ts BEHIND) goes, since then and from so much of it, 0 to 1 (breach/behindHim.ts). Absent: it has not been seen yet, nor are they out. */
   readonly behind?: { readonly at: Tick; readonly share: number }
 }
@@ -179,8 +185,6 @@ export type RoomEvent =
 export interface ZoneRoom extends RoomLevel {
   /** The zone's place in `BreachLevel.rooms`, and its job's id. */
   readonly job: RelayId
-  /** The pencil's loop round the zone on the paper: a closed ring of world points round its pens. */
-  readonly loop: readonly Vec2[]
   readonly hatches: readonly ZoneHatch[]
 }
 

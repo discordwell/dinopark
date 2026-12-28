@@ -9,6 +9,8 @@ import type { Vec3 } from '../../contract/view.ts'
 import { lookStock } from '../../assets/looks/brochure/index.ts'
 import { createOwnHands } from '../../assets/looks/brochure/ownHands.ts'
 import { BOTTLES } from '../../core/data/bottles.ts'
+import { createFallenCases } from './cases.ts'
+import { createHandsBetween } from './handsBetween.ts'
 
 /** Seconds the gun takes to come into the frame or leave it, and the free hand to go out and to come back. [guess] */
 const EASE = { drawn: 0.4, out: 0.42, back: 0.26, follow: 0.12, holds: 0.035 } as const
@@ -99,27 +101,32 @@ export interface OwnHandsLayer {
   dispose(): void
 }
 
-export function createOwnHandsLayer(eye: T.Object3D, prepare: (root: T.Object3D) => void): OwnHandsLayer {
+/** `lay`: stands what has fallen from his hands in the world. */
+export function createOwnHandsLayer(eye: T.Object3D, prepare: (root: T.Object3D) => void, lay: (fallen: T.Object3D) => void): OwnHandsLayer {
   const rig = createOwnHands(lookStock('breach'))
   prepare(rig.root)
   rig.root.visible = false
   eye.add(rig.root)
-  const reach = createReach(), holds = createHeldOut()
   // R447: his arm behind a terminal is hidden by it: it is drawn at the depth it stands at, and not over the world as his hands else are.
   const arm = rig.free.map((mesh) => ({ mesh, over: mesh.material, there: mesh.userData.unheld as T.Material }))
+  const cases = createFallenCases(lookStock('breach'))
+  lay(cases.mesh)
+  const reach = createReach(), holds = createHeldOut(), frames = createHandsBetween()
   let drawn = 0
   let shot: number | null = null
   const p = new T.Vector3()
   return {
     root: rig.root,
-    draw(hands, camera, seconds) {
-      rig.root.visible = hands !== null
-      if (hands === null) {
+    draw(given, camera, seconds) {
+      rig.root.visible = given !== null
+      if (given === null) {
+        cases.frame([], () => new T.Matrix4(), seconds)
         drawn = 0
         shot = null
         reach(null, 1)
         return
       }
+      const hands = frames(given, seconds)
       // Taken up off the counter (R271) it is in the frame from the first.
       drawn = hands.lies ? hands.drawn : toward(drawn, hands.gun === null ? 0 : hands.drawn, seconds / EASE.drawn)
       shot = hands.shot
@@ -129,10 +136,13 @@ export function createOwnHandsLayer(eye: T.Object3D, prepare: (root: T.Object3D)
       for (const { mesh, over, there } of arm) mesh.material = hid && there !== undefined ? there : over
       const at = out === null ? null : p.set(out.to.at.x, out.to.at.y, out.to.at.z).applyMatrix4(camera.matrixWorldInverse)
       const bottle = carried === undefined ? {} : { bottle: { parts: carried.parts, took: carried.took, ...(teat === null ? {} : { held: { at: seen(teat.at, camera), way: along(teat.way, camera), share: teat.share } }) } }
-      rig.pose({ ...rest, ...bottle, drawn: drawn * drawn * (3 - 2 * drawn), reach: out === null || at === null ? null : { ...out.to, at: { x: at.x, y: at.y, z: at.z }, ...(out.to.across === undefined ? {} : { across: along(out.to.across, camera) }), ...(out.to.behind === undefined ? {} : { behind: { ...out.to.behind, into: along(out.to.behind.into, camera) } }), share: out.share }, ...(hands.torn === undefined ? {} : { torn: { ...hands.torn, at: seen(hands.torn.at, camera) } }), ...(hands.wheel === undefined ? {} : { wheel: { ...hands.wheel, left: seen(hands.wheel.left, camera), right: seen(hands.wheel.right, camera) } }) })
+      rig.pose({ ...rest, ...bottle, drawn: drawn * drawn * (3 - 2 * drawn), reach: out === null || at === null ? null : { ...out.to, at: { x: at.x, y: at.y, z: at.z }, ...(out.to.across === undefined ? {} : { across: along(out.to.across, camera) }), ...(out.to.behind === undefined ? {} : { behind: { ...out.to.behind, into: along(out.to.behind.into, camera) } }), share: out.share }, ...(hands.torn === undefined ? {} : { torn: { ...hands.torn, at: seen(hands.torn.at, camera) } }), ...(hands.wheel === undefined ? {} : { wheel: { ...hands.wheel, left: seen(hands.wheel.left, camera), right: seen(hands.wheel.right, camera) } }) }, seconds)
+      rig.root.updateWorldMatrix(true, false)
+      cases.frame(hands.cases ?? [], (k) => new T.Matrix4().multiplyMatrices(rig.root.matrixWorld, rig.starred[k]!), seconds)
     },
     flash: () => shot,
     dispose() {
+      cases.dispose()
       rig.root.removeFromParent()
       rig.dispose()
     },

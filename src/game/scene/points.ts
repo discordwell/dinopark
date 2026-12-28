@@ -10,6 +10,7 @@ import * as T from 'three'
 import type { EntityView, LampView } from '../../contract/view.ts'
 import { BRASS_WINKS, EYES, FAR_LIGHTS, HELI_LIGHTS, NIGHT_PRINT } from '../../core/data/look.ts'
 import type { Light } from '../../assets/looks/brochure/index.ts'
+import type { NightPrint } from './print.ts'
 
 const F = FAR_LIGHTS
 const f = (n: number) => n.toFixed(4)
@@ -81,9 +82,11 @@ export interface FarPoints {
 /**
  * The points over the printed frame. Each reads the scene's depth (`depth`) at its own centre: it
  * shows whole when nothing drawn stands in front of that centre, and not at all otherwise, so a
- * light is hidden by a trunk in front of it and never by its own lamp.
+ * light is hidden by a trunk in front of it and never by its own lamp. R438: that depth is read by the planes of the
+ * frame it was drawn with (`clip`): from high up the far one lies farther out, and by the fixed one every lamp of the
+ * land below counted as hidden by the ground it stands on (marks.ts had the same fault, R402).
  */
-export function createFarPoints(viewport: T.Vector2, depth: T.Texture, blend: 'add' | 'over' = 'add'): FarPoints {
+export function createFarPoints({ viewport, depth, clip }: Pick<NightPrint, 'viewport' | 'depth' | 'clip'>, blend: 'add' | 'over' = 'add'): FarPoints {
   const geometry = new T.BufferGeometry()
   let capacity = 0
   const grow = (n: number) => {
@@ -105,12 +108,13 @@ export function createFarPoints(viewport: T.Vector2, depth: T.Texture, blend: 'a
     // sits on. An eye's is laid over the frame (`over`), so a red eye is red on the asset's pale one.
     transparent: blend === 'add',
     blending: blend === 'add' ? T.AdditiveBlending : T.NoBlending,
-    uniforms: { viewport: { value: viewport }, time, depth: { value: depth } },
+    uniforms: { viewport: { value: viewport }, time, depth: { value: depth }, near: clip.near, far: clip.far },
     vertexShader: `
       attribute float kind;
       uniform vec2 viewport;
       uniform float time;
       uniform sampler2D depth;
+      uniform float near, far;
       const vec3 colours[${kinds.length}] = vec3[${kinds.length}](${vec3s(kinds.map((k) => ('tint' in k ? k.tint : k.red ? NIGHT_PRINT.signal : F.white)))});
       const float pulses[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => (k.pulse ? 1 : 0)))});
       const float blinks[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => k.blinkHz))});
@@ -124,14 +128,14 @@ export function createFarPoints(viewport: T.Vector2, depth: T.Texture, blend: 'a
         float d = length(view.xyz);
         int k = int(kind + .5);
         // A lamp's point gives way to the lamp near the eye; an eye stays an eye.
-        float near = eyes[k] > 0. ? 1. : smoothstep(${f(F.nearFrom)}, ${f(F.nearBy)}, d);
-        float seen = skies[k] > 0. ? near : (1. - smoothstep(${f(F.full)}, ${f(F.reach)}, d) * ${f(1 - F.farShare)}) * near;
+        float close = eyes[k] > 0. ? 1. : smoothstep(${f(F.nearFrom)}, ${f(F.nearBy)}, d);
+        float seen = skies[k] > 0. ? close : (1. - smoothstep(${f(F.full)}, ${f(F.reach)}, d) * ${f(1 - F.farShare)}) * close;
         if ((d > ${f(F.reach)} && skies[k] == 0.) || seen <= 0.) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
         vec4 clip = projectionMatrix * view;
         // What the scene drew at the point's centre, in metres from the eye's plane: the far plane where nothing was drawn.
         vec2 at = clip.xy / clip.w * .5 + .5;
         float z = texture2D(depth, at).r;
-        float scene = ${f(NIGHT_PRINT.near)} * ${f(NIGHT_PRINT.far)} / (${f(NIGHT_PRINT.far)} - z * ${f(NIGHT_PRINT.far - NIGHT_PRINT.near)});
+        float scene = near * far / (far - z * (far - near));
         if (clip.w <= 0. || (z < 1. && scene < -view.z - ${f(F.pull)})) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
         clip.z = 0.;
         size = eyes[k] > 0. ? (d < ${f(EYES.nearMetres)} ? ${f(EYES.nearPixels)} : 1.) : (d < ${f(nearMetres)} ? ${f(nearSize)} : d < ${f(midMetres)} ? ${f(midSize)} : 1.) + bigger[k];

@@ -7,7 +7,7 @@
  * - `hoist`: the hunters that walk the range come to what was sent up, over the hall, and are nowhere else.
  * - `beam`: the wings go up all at once, and what lay at the hatches with them.
  * - `smoke`: it goes up by the hatches; what is kept in the woods' pens goes from it to where it is fed, as at the stables.
- * - `bell`: the hunters that walk about the town's road come to where it rings, over the hall, and are nowhere else.
+ * - `bell`: the hunters that walk about the town's road come to where it rings, over the hall, and are nowhere else. It rings as often as it is pulled, and fewer of them come each time (598).
  */
 import type { Actor, BreachState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
@@ -22,7 +22,7 @@ import { groundAt } from '../ground/world.ts'
 import { tickOf } from '../ids.ts'
 import { standGuard } from './animals/prowl.ts'
 import { IGNORING } from './animals/step.ts'
-import { hallWorkOf, workPlace } from './hallAt.ts'
+import { hallWorkOf, workOver, workPlace } from './hallAt.ts'
 import { keptPenOf, layAt } from './roomPlace.ts'
 import { waits } from './rooms.ts'
 import { usableOf } from './usable.ts'
@@ -42,28 +42,32 @@ export function stepHallWork(level: BreachLevel, b: BreachState, use: boolean, e
   let s = b
   level.rooms.forEach((room, z) => {
     const work = hallWorkOf(level, z), was = b.rooms!.zones[z]!.own
-    if (work === undefined || was?.done !== undefined) return
-    const share = was?.share ?? 0
+    if (work === undefined) return
+    if (was?.held === true && !use) { const { held: _h, ...rest } = was; s = withOwn(s, z, rest); return }
+    if (workOver(level, b, z)) return
+    // 598: what has been rung is `done` all the while it is pulled anew.
+    const share = was?.share ?? 0, rang = was?.done === undefined ? {} : { done: was.done, rung: was.rung ?? 1 }
     if (works?.kind !== 'own' || works.zone !== z) {
-      if (share > 0) s = withOwn(s, z, { share: Math.max(0, share - (TICK_SECONDS / work.seconds) * FALLS) })
+      if (share > 0) s = withOwn(s, z, { ...rang, share: Math.max(0, share - (TICK_SECONDS / work.seconds) * FALLS) })
       return
     }
     const { at } = workPlace(room, work), now = share + TICK_SECONDS / work.seconds
     if (now < 1 - 1e-6) {
       events.push({ kind: 'hallHold', what: work.what, share: now, at })
-      s = withOwn(s, z, { share: now })
+      s = withOwn(s, z, { ...rang, share: now })
       return
     }
     events.push({ kind: 'hallDone', what: work.what, zone: z, at })
-    s = changed(level, withOwn(s, z, { share: 1, done: b.tick }), room, z, work.what)
+    const times = (rang.rung ?? 0) + 1
+    s = changed(level, withOwn(s, z, work.what === 'bell' ? { share: 0, done: b.tick, rung: times, held: true } : { share: 1, done: b.tick }), room, z, work.what, times)
   })
   return s
 }
 
 const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
 
-/** What it does overhead. */
-function changed(level: BreachLevel, s: BreachState, room: ZoneRoom, z: number, what: NonNullable<ReturnType<typeof hallWorkOf>>['what']): BreachState {
+/** What it does overhead, done for the `times`th time. */
+function changed(level: BreachLevel, s: BreachState, room: ZoneRoom, z: number, what: NonNullable<ReturnType<typeof hallWorkOf>>['what'], times: number): BreachState {
   const until = tickOf(s.tick + ticks(HALL_WORK.keepsAway))
   const calm = (a: Actor): boolean => a.mode !== 'dead' && a.mode !== 'stunned' && a.mode !== 'rest' && a.busy === undefined && s.prowl?.find((m) => m.pack === a.pack)?.knows !== 'coming'
   if (what === 'damper') return s
@@ -77,7 +81,9 @@ function changed(level: BreachLevel, s: BreachState, room: ZoneRoom, z: number, 
   }
   if (what === 'hoist' || what === 'bell') {
     const walks = new Set((s.prowl ?? []).filter((m) => m.knows !== 'coming').map((m) => m.pack))
-    const free = s.actors.filter((a) => calm(a) && a.pack !== null && walks.has(a.pack) && keptPenOf(level, a) === null && distance(a.at, room.mast.at) <= HALL_WORK.callsMetres)
+    const all = s.actors.filter((a) => calm(a) && a.pack !== null && walks.has(a.pack) && keptPenOf(level, a) === null && distance(a.at, room.mast.at) <= HALL_WORK.callsMetres)
+    // 598: fewer each time: those that would come have learnt that there is nothing there.
+    const packs = [...new Set(all.map((a) => a.pack as number))].sort((p, q) => p - q), come = new Set(packs.slice(0, Math.floor(packs.length * exact.powInt(HALL_WORK.again.comes, times - 1)))), free = all.filter((a) => come.has(a.pack as number))
     if (free.length > 0) s = sentTo(level, s, { zone: z, hatch: 0, until }, free, (i) => add(room.mast.at, { x: 2.6 * exact.cos(i * 1.9), z: 2.6 * exact.sin(i * 1.9) }))
   }
   return s

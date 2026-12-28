@@ -8,7 +8,7 @@
  * simulation speak about, in site cells. The world layer (`geometry`) is the same level in world
  * metres for walking: colliders and a nav grid spec, built at `cellWorldMetres` per cell.
  */
-import type { ParkPaper } from './paper.ts'
+import type { AreaDay, ParkPaper } from './paper.ts'
 import type { Collider } from '../core/geom/shapes.ts'
 import type { Genes } from '../core/data/genes.ts'
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
@@ -330,6 +330,8 @@ export interface BreachLevel {
   }
   /** home/paper-map, 2026-12-22 (src/contract/paper.ts): the printed map in the hands, laid by `withPaper` only (`&night=one`). Absent: today's map. No rule reads it. */
   readonly paper?: ParkPaper
+  /** R445: every area of his as he left it, for the island on the back of the paper: on each leg of the journey (journey/legs.ts). No rule reads it. */
+  readonly isleAsLeft?: readonly AreaDay[]
   /** lane/way, 2026-12-19 (src/contract/way.ts): the map's night's things, laid by `withWay` only. Absent: today's night. */
   readonly way?: WayLevel
   /** R287 (src/contract/ownPark.ts): what the player built for pleasure, laid by the one night only. Absent: he built none. */

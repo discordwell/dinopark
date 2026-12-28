@@ -300,6 +300,8 @@ export function walkBelow(room: RoomLevel, from: Vec2, delta: Vec2, bolted?: Bar
   for (const step of [toTheWay(room, from, delta), { x: delta.x, z: 0 }, { x: 0, z: delta.z }, aslant(delta, 1), aslant(delta, -1)]) {
     if (step !== null && length(step) > 1e-9 && clearBelow(room, add(from, step), bolted)) return add(from, step)
   }
+  const round = roundIt(room, from, delta, bolted)
+  if (round !== null) return round
   // Put by something to where nobody can stand, and pressing a key of his feet: to the nearest place where one can, at his own pace. Without this he is there for the rest of the night, for below
   // nothing even ends it.
   if (length(delta) > 1e-9 && !clearBelow(room, from, bolted)) {
@@ -307,6 +309,26 @@ export function walkBelow(room: RoomLevel, from: Vec2, delta: Vec2, bolted?: Bar
     if (out !== null) return far <= length(delta) ? out : add(from, scale(sub(out, from), length(delta) / far))
   }
   return from
+}
+
+/** So far to the side he is led round something, metres, to where he has so much of his way before him free; and at so much of his pace. */
+const ROUND = { aside: 1.1, ahead: 1.6, pace: 0.55, step: 0.05 } as const
+/**
+ * 601 (playtest far-11, 2026-12-27: "stuck 5 s on the locker's side in the dark"): whoever walks square at the narrow side of something in a hall feels his way along it to its nearer end and goes on past it, as above ground
+ * (HEIGHTS.past.roundMetres). Before a wall, a crank or a cupboard's front he stands, for there is no way on beside it.
+ */
+function roundIt(room: RoomLevel, from: Vec2, delta: Vec2, bolted?: Barred): Vec2 | null {
+  const long = length(delta)
+  if (long < 1e-6 || !inTheRoom(room, from)) return null
+  const u = scale(delta, 1 / long), side = { x: -u.z, z: u.x }
+  for (let s: number = ROUND.step; s <= ROUND.aside; s += ROUND.step) for (const hand of [1, -1]) {
+    const at = (aside: number, on: number): Vec2 => add(from, add(scale(side, hand * aside), scale(u, on)))
+    // Free all the way along it to there, and on from there.
+    if (![0.25, 0.5, 0.75, 1].every((k) => clearBelow(room, at(s * k, 0), bolted)) || ![0.25, 0.5, 0.75, 1].every((k) => clearBelow(room, at(s, ROUND.ahead * k), bolted))) continue
+    const step = add(from, scale(side, hand * Math.min(s, long * ROUND.pace)))
+    return clearBelow(room, step, bolted) ? step : null
+  }
+  return null
 }
 
 /** The nearest place to `p` where a body stands clear below; null: none within two metres. */

@@ -37,7 +37,7 @@ import { createRng } from '../rng.ts'
 import { printOf } from '../save.ts'
 import { withNoScreen } from '../breach/ownHands.ts'
 import { withStrays } from '../breach/strays.ts'
-import { townWallAcross } from '../breach/townWall.ts'
+import { roadWalls, wallAcross, ROAD_WINGS } from '../breach/townWall.ts'
 import { withAid } from '../breach/aid.ts'
 import { NOWHERE } from './byRoad.ts'
 import { ROAD_GROUND, roadLies, type Lies } from './roadLies.ts'
@@ -167,6 +167,8 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   const start = lies.ends[0]!
   const kept: Kept[] = [
     ...lies.ends.flatMap((e) => [{ at: e.at, radius: 9 }, { at: add(e.at, scale(forward(e.yaw), 11)), radius: 5 }]),
+    // 597: and the wall on both sides of each. Under 2.6: none of it widens the land's end (roadLand.ts endsOf).
+    ...lies.ends.flatMap((e) => wallAcross(e, ROAD_GROUND, ROAD_WINGS)).map(([a, b]) => ({ at: scale(add(a, b), 0.5), radius: 2.5 })),
     // R396: the ground where the road parts is open, for a jeep that goes over it to an arm it all but went by.
     ...(lies.fork === null ? [] : [{ at: lies.fork, radius: JEEP.turns.late }]),
     ...huts.map((c) => ({ at: cellCentreWorld(c, M), radius: 8 })),
@@ -230,7 +232,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
     opening: { door: NOWHERE, outward: 0, pairCell: door, pair: { large: big?.species ?? 'tyrannosaurus', small: 'gallimimus' } },
     way, heights: true, land, road, lie: jeeps.lie,
   }
-  const solid: BreachLevel = { ...bare, geometry: { ...bare.geometry, colliders: [...bare.geometry.colliders, ...(town === undefined ? [] : townWallAcross(town, ROAD_GROUND)), ...landColliders(bare, land), ...(open === null ? [] : fieldBodies(land, open.field))] } }
+  const solid: BreachLevel = { ...bare, geometry: { ...bare.geometry, colliders: [...bare.geometry.colliders, ...roadWalls(lies.ends, ROAD_GROUND), ...landColliders(bare, land), ...(open === null ? [] : fieldBodies(land, open.field))] } }
   const tall = withHeights(solid, park, from.risk)
   const strayed = withStrays({ ...tall, ...prowlLevelOf(tall, park) }, park)
   // R375: no large one, its own or one that got away, has its ground nearer than that to a hut's door: he goes to the huts since each has something for him (walked over the same 92 roads: no bite of theirs
