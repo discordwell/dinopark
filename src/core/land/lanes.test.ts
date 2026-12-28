@@ -9,6 +9,9 @@ import { isLift } from '../breach/chair.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import { alongWay, groundOf, surfaceAt } from './ground.ts'
 import { landOf } from './lay.ts'
+import { bends } from './place/paths.ts'
+import { fromSegment } from './place/route.ts'
+import { LAND } from '../data/land.ts'
 import { areaAct, landIsle } from '../areas/acts.ts'
 import { layVisit } from '../visit/lay.ts'
 
@@ -56,3 +59,12 @@ it('are level where his riders’ trail goes along one, and no footbridge goes t
   for (const [x, y] of round) expect(surfaceAt(ground, (x + 0.5) * M, (y + 0.5) * M), `${x},${y}`).toBeGreaterThan(-0.3)
   expect(land.ways.some((w) => w.id === 'ride:0')).toBe(true)
 }, 60_000)
+
+it('has footbridges that go on another way where the way they carry does, and straight ones left whole', () => {
+  const at = (n: number, x: (i: number) => number, z: (i: number) => number) => Array.from({ length: n + 1 }, (_, i) => ({ x: x(i), z: z(i) }))
+  // East for twenty metres, and south for twenty.
+  const corner = [...at(40, (i) => i / 2, () => 0), ...at(39, () => 20, (i) => (i + 1) / 2)], ends = [0, ...bends(corner, 0, corner.length - 1)]
+  expect(ends.slice(1)).toEqual([40, corner.length - 1])
+  expect(bends(at(80, (i) => i / 2, (i) => (i * (80 - i)) / 800), 0, 80)).toEqual([80])
+  for (let k = 1; k < ends.length; k++) for (const p of corner.slice(ends[k - 1], ends[k]! + 1)) { const [a, b] = [corner[ends[k - 1]!]!, corner[ends[k]!]!]; expect(fromSegment([a.x, a.z], [b.x, b.z], p)).toBeLessThanOrEqual(LAND.bridgeStrays) }
+})
