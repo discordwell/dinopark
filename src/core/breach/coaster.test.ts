@@ -125,8 +125,9 @@ const gap = (p: Played, pack: PackId): number => { const at = onRails(c, front(p
 
 test('who ran beside it by day runs beside it by night, and waits by its stair when it is home', () => {
   const there = only(new Map([[ran, on(onRails(c, answer.from))]]))
-  // Stood there as the train goes: while its bell rang they had walked on.
+  // Stood there as the train comes within earshot: while its bell rang, and it climbed, they had walked on.
   let p = letOff(atBrake(there))
+  while (front(p) < answer.from - 130) p = tick(p, IDLE_INPUT)
   p = { ...p, act: { ...p.act, breach: there(p.act.breach) } }
   let nearest = Infinity, runs = false, low = false
   while (train(p).phase === 'runs') { p = tick(p, IDLE_INPUT); nearest = Math.min(nearest, gap(p, ran)); low ||= mind(p, ran).runs?.low === true; runs ||= p.act.breach.actors.some((a) => a.pack === ran && a.prowl?.does === 'runs') }
