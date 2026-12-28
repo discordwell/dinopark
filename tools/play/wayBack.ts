@@ -9,11 +9,15 @@
  * Play that was undone by a death counts once: who wakes with four minutes behind him has four, however often he died there.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import type { BreachState } from '../../src/contract/breach.ts'
+import type { BreachState, Reached } from '../../src/contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../src/contract/game.ts'
+import { roundOf } from '../../src/core/breach/animals/prowlRounds.ts'
+import { spawnActors } from '../../src/core/breach/animals/spawn.ts'
 import { nightLost } from '../../src/core/breach/hits.ts'
+import { atTheLastThing } from '../../src/core/breach/reached.ts'
 import { REACHED } from '../../src/core/data/breach.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
+import { distance } from '../../src/core/geom/vec2.ts'
 import { playNight } from './ways.ts'
 
 interface Row { readonly way: string; readonly seed: number; readonly on: string; readonly leg: string; readonly at: number; readonly lost: number; readonly metres: number; readonly to: string; readonly died?: true }
@@ -30,6 +34,10 @@ function kindOf({ journey, breach: b }: BreachAct): string {
   const hall = b.rooms?.last === undefined ? 'before the hall' : 'after the hall'
   return b.player.underground !== null ? `below, ${hall}` : `area, ${hall}`
 }
+
+/** Those whose own place, as a night begins, is near to where he came up to a thing. */
+const turnedDown = ({ level }: BreachAct, r: Reached): string =>
+  spawnActors(level).flatMap((a) => { const round = roundOf(level, a.pack), d = distance(a.at, r.came); return round === undefined || round.pen !== undefined || d > 45 ? [] : [`${a.kind} ${a.id} ${round.habit} ${Math.round(d)} m, a round of ${Math.round(round.metres)}`] }).join('; ') || 'nobody'
 
 function played(way: Parameters<typeof playNight>[2], seed: number, days: number, minutes: number, states?: string): void {
   const shown = new Map<string, number>()
@@ -57,6 +65,13 @@ function played(way: Parameters<typeof playNight>[2], seed: number, days: number
     if (!his || tick % (10 * TICK_HZ) !== 0) return
     const again = nightLost(b, act.level)
     const from = origin(again), n = shown.get(from.what) ?? 0
+    if (process.argv.includes('--why') && behind[tick]! - (behind[from.tick] ?? 0) > 100 * TICK_HZ) {
+      // Each thing he has, the newest first: how long ago, how far off, and who hunts near where he came up to it.
+      const has = [...(b.reached ?? [])].reverse().map((r) => ({
+        id: r.id, ago: Math.round((tick - (r.snapshot.tick as number)) / TICK_HZ), off: Math.round(distance(r.came, b.player.at)), near: atTheLastThing({ ...b, reached: [r] }, act.level, b) === null ? turnedDown(act, r) : 'he may wake there',
+      }))
+      console.error(JSON.stringify({ way, seed, leg: act.journey!.leg.kind === 'road' ? 'road' : act.journey!.leg.area, at: Math.round(tick / TICK_HZ), below: b.player.underground !== null, up: b.player.up !== undefined, inside: b.player.inside !== null, you: [Math.round(b.player.at.x), Math.round(b.player.at.z)], has }))
+    }
     say(act, tick, b.player.walkedMetres - again.player.walkedMetres, from, false)
     if (states === undefined || n >= 2 || tick % (70 * TICK_HZ) !== 0) return
     shown.set(from.what, n + 1)
