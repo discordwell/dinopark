@@ -36,7 +36,7 @@ function high(of: Isle): BreachAct {
 const night = high(isle), line = night.level.own!.lines!.findIndex(isLift), c = night.level.own!.lines![line] as LiftLine, { lift } = c
 const chair = (a: BreachAct): ChairNight => a.breach.cables![line]!.chair!
 const yawTo = (a: Vec2, b: Vec2): number => Math.atan2(-(b.x - a.x), -(b.z - a.z)), turn = (from: number, to: number): number => Math.atan2(Math.sin(to - from), Math.cos(to - from))
-/** Nobody about, the large one of a pen beside the dip neither: on some islands one lives there and comes under him (7 of 40, 2026-12-28), on others none. */
+/** Nobody about, the large one of a pen beside the dip neither: on some islands one lives there and comes under him (6 of 40, 2026-12-28), on others none. */
 const noHunters = (a: BreachAct): BreachAct => ({ ...a, breach: { ...a.breach, actors: a.breach.actors.map((x) => ({ ...x, mode: 'dead' as const })) } })
 
 /** In its cabin at the first station, as he steps in. */
