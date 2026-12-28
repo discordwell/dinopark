@@ -27,8 +27,8 @@ have it where it's just playing the game natively so we can test game balance!"
 `node tools/play/running.ts` plays whole zoos with the scripted builders and prints when each ask is met, what comes in and how
 long nothing is worth doing. `node tools/play/escapes.ts` plays them at a person's pace and hurried, and prints which small
 escapes come before the move, how far apart, and whether THREAT had named the animal that got out.
-`node tools/play/fences.ts` prints how often each animal gets out behind wire and behind an electric fence, and on which day the first
-is out; `node tools/play/firstOut.ts` who is out first for one who buys no fence, one, one at every warning or one for every pen; `node
+`node tools/play/unrest.ts` prints when each small break comes, of what kind, how many months lie between two, and how long THREAT had named
+that animal before it went, for one who buys no fence, one for whom THREAT says goes any day now, or one for every pen; `node
 tools/play/lanes.ts` how many views the lanes that lay themselves spoil, and what they cut of the garden; `node tools/play/evenings.ts` what a night by lamplight brings; `node tools/play/goodbyes.ts` what the town's last day costs and brings, and what is left for the island; `node tools/areas/offers.ts` what the island brings a player on
 each of its first days, and `node tools/areas/firstDays.ts` its first ten days of money.
 `node tools/play/scenery.ts` plays each zoo with no scenery, with hedges and a garden where they do something, and with the
@@ -55,7 +55,7 @@ at the hour a card or a button comes and goes on with it both ways, nothing else
 `node tools/play/wise/isle.ts all` does the same for whole islands, beside `sensible` (`--still`: his choices cost him no time; one standard error of 24 islands is a twentieth of the takings, so take 48).
 `node tools/play/wise/worth.ts saver,calm --still` plays islands and writes down what lies in the purse by the day, how often it is more than he knows what to do with, from when on the town could be bought, and what each kind of letter paid;
 `worth.ts table BEFORE AFTER` sets two such files side by side (R419).
-Each of them plays with other numbers for one run by `--set=RUN_TALK.hurtDays=2,LAB.nudgeM=1` (`tools/areas/numbers.ts`). `board.ts` finds an island with an order board to look at.
+Each of them plays with other numbers for one run by `--set=WEIGHT.hard.months=6,LAB.nudgeM=1` (`tools/areas/numbers.ts`). `board.ts` finds an island with an order board to look at.
 
 ## The night
 

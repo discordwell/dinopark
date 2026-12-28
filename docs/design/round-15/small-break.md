@@ -2,7 +2,7 @@
 
 home/contain, from 2026-12-27, for R450 and R451 (the owner's words: `docs/owner-notes.md`). It takes the place of
 [round-12/control-screen.md](../round-12/control-screen.md), of which the turn of the chair and the look of the glass stand. Section 1 is what
-there was at 790cf8d9b. Section 2 is the fight as it is built. Section 3 is what sets it off and what it leaves behind, decided and not built yet.
+there was at 790cf8d9b. Sections 2 and 3 are what is built: the fight, and what sets it off and what it leaves behind.
 
 ## 1. What there was
 
@@ -103,44 +103,56 @@ hand), `picture`, `bar`, `map`, `hear`, `look`, `turn`.
 
 ## 3. What sets it off, whose fault it was, and the Maneater
 
-Decided (the coordinating session looked at it on 2026-12-27), and built after the fight.
+All numbers: `src/core/data/breaks.ts`, in months; one line there says how long a month is. Nothing here asks what day or hour it is.
 
-**Unrest.** Each animal's climbs each month by its temper (kind, breeding, Maneater), three times as fast if it is hungry, twice as fast if it is cramped or a
-ride runs past it. Fed, and with room, it sinks. The fence says how high it can climb: wire 1, electric 2, moat 3. At the top the animal goes,
-at some moment of that month. THREAT is the one nearest its top, and says who, why, and what would settle it.
+**Unrest** (`src/core/running/unrest.ts`). Each animal's climbs each month by its temper (its kind, its breeding, whether it has killed), three times as
+fast if it is hungry, twice as fast if a ride runs past it, half as fast beside the command center. Fed, it sinks by a tenth a month. The fence says how high it can
+climb: wire 1, electric 2, moat 3. At the top the animal goes, at a moment of its own within the next 0.6 of a month, once there are people about. Another that is as
+near its top goes with it. Nothing else is thrown, but whether it rains (one in four).
 
 | months until it goes | wire | electric |
 |---|---|---|
-| raptor, hungry | 1 | 2 to 3 |
-| raptor, fed and with room | 5 to 6 | 11 |
-| triceratops, hungry | 3 to 4 | 7 |
-| triceratops, fed and with room | never | never |
+| velociraptor, hungry | 1.2 | 2.4 |
+| velociraptor, fed | 5.6 | 11 |
+| triceratops, hungry | 3.3 | 6.7 |
+| triceratops, fed | never | never |
 
-The first break is owed to everybody, in the zoo, and it is a quiet animal. On the island whoever has met none by the third month meets a quiet one or a
-runner, so that nobody comes to the great one without knowing the screen. Never two within a month, but for a pair that shares a cause.
+THREAT is how near the next one is to its top. It names the very one that will go, says when ("any day now", "in about 3 months"), why, and what would settle it. One
+that can go any day looks over its fence, and leans on it if it is electric.
 
-**Whose fault a death was,** for each one, from the rules:
+After a break nobody goes for a month, and the others are three tenths quieter. The first is owed to everybody, in the zoo, and is a quiet animal, alone. On the island
+whoever has met none by the third month meets one, a quiet animal or a runner if he has one, and the great one waits for it.
+
+*Measured* (`node tools/play/unrest.ts`; 24 zoos of 15 to 17 months, 8 islands of 30). The zoo's first comes in month 3.5 to 4.9. Then, for one who buys no
+fence, a break every 6 months in the zoo and every 2.2 on the island; for one who puts an electric fence round whoever THREAT says goes any day now, every
+10 to 14, and 3.5. THREAT had named the one that went for 1.5 months in the middle, and said "any day now" of it for 0.7 to 0.9 of one; never for less than a tenth.
+
+**Whose fault a death was** (`src/core/control/fault.ts`), for each one, from the rules:
 - **Hard.** In the last fifteen seconds one of his teams had the animal in reach of a live round for long enough to drop it, and did not: darts, no order, or
-  an order to hold back, all the same.
-- **Moderate.** Nobody was there: too few, too far, or sent too late. Whoever holds his men back out of reach until everybody has scattered pays this.
-- **Little.** He was dead sooner than a station six squares off could have dropped it (16 s after the siren for a raptor). It is measured against
+  an order to be elsewhere, all the same.
+- **Moderate.** Everything between: too few, too far, or sent too late. Whoever holds his men back out of reach until everybody has scattered pays this.
+- **Little.** He was dead sooner than a station six squares off could have dropped it. It is measured against
   that station and not against his own, so that building none is no excuse.
 
-One line a death, afterwards: "Station 2 had Hazel in reach for nine seconds, with darts." / "Hazel killed one. Our men were 90 metres away." / "Hazel
+One line a death on the bill: "Station 2 had Hazel in reach for 9 seconds, with darts." / "Hazel killed one. Our men were 90 metres away." / "Hazel
 killed one before anybody could have been there." No line praises him.
 
-**The weight on visitors** is one thing with a name ("Hazel killed two"), a size, and a bar that runs down. A new one adds to what is left; 60% at most.
+**The weight on visitors** (`src/core/running/weight.ts`) is one thing on the strip, with a name, a size and a bar that runs down: "Hazel killed 2 guests: 24% stay at
+home". A new one adds to what is left; 60% at most. One led home with no dart in it brings 12% more for two months, any other good end 5% for one.
 
-| | first death | each further one | gone after |
-|---|---|---|---|
-| little | 3% fewer | 2% | 2 months |
-| moderate | 10% | 5% | 4 months |
-| hard | 30% | 10% | 8 months |
+| | first death | each further one | gone after | the money lost, one dead, and back by |
+|---|---|---|---|---|
+| little | 3% fewer | 2% | 2 months | none |
+| moderate | 10% | 5% | 4 months | $0.3M, month 3 |
+| hard | 30% | 10% | 8 months | $13M, after a year |
+
+The money is measured (`node tools/play/weight.ts`, 12 zoos) with the animal alive. A velociraptor costs $14M: shooting it before it has anybody costs about as much as one hard
+death, and leaves its pen empty until he buys another.
 
 **Maneater.** From its first death the animal carries `Maneater`, from the second person on `Maneater x 2`, within one break too, on its card, on its
-sign and on this screen; danger very high; its unrest climbs twice as fast. If it kills in two separate breaks it is put down, however the second
-ended, and the adviser says "We had to put Hazel down." and nothing else. While one lives a kind of visitor comes that comes for nothing else: 5% more people,
-who pay three times, whom the weight does not keep away. They stand at its rail, they shout, and they are the last to leave when that place
-is cleared. So one moderate death is earned back in the second month, and after that it pays, as long as the fence holds.
+sign and on this screen; "Danger: very high" on its card; its unrest climbs twice as fast. If it kills in two separate breaks it is put down, however the second
+ended, and the adviser says "We had to put Hazel down." and nothing else. While one lives, visitors come for it and for nothing else: 3% more people (it was
+to be 5%: then even a first death paid at once), who pay three times, whom the weight does not keep away. They stand at its rail and shout, stay until it is 16 m
+from them, and are the last to leave a place that is cleared. A second Maneater brings half as many again.
 
 **The pen of one that is dead or gone stands empty,** in the zoo too. **After the great one** whoever was out that night begins half way up.

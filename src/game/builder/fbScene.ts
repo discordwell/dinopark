@@ -116,10 +116,10 @@ export function fbPenEnds(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn'>, 
  * A pen broken in the night hangs art's broken board (`brokenSign`): tipped, every socket empty, and the
  * need that keeps it from mending, or none when it mends at the day's end (04 8.5).
  */
-export function gateSignEntity(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'name' | 'look' | 'genes'>, stars: Stars, lack: Lack, broken = false): EntityView {
+export function gateSignEntity(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'name' | 'look' | 'genes' | 'killed'>, stars: Stars, lack: Lack, broken = false): EntityView {
   const gate = fbPenEnds(p).pieces.find((e) => e.asset === 'gate.pen')!
   const variant = broken ? brokenSign(p.species, p.name, lack) : gateSign(p.species, p.name, stars, lack !== null, p.look?.sign)
-  return entity(`pen:${p.id}:sign`, 'prop.sign.gate', v3(gate.at.x, gate.at.y + FB_VIEW.signLift, gate.at.z), { facing: gate.facing, clip: 'idle', variant, ...(p.genes ? { traits: lookOf(p.species, p.genes) } : {}) })
+  return entity(`pen:${p.id}:sign`, 'prop.sign.gate', v3(gate.at.x, gate.at.y + FB_VIEW.signLift, gate.at.z), { facing: gate.facing, clip: 'idle', variant, ...(p.genes || p.killed ? { traits: { ...lookOf(p.species, p.genes), ...(p.killed ? { killed: p.killed.people } : {}) } } : {}) })
 }
 
 /**

@@ -4,22 +4,20 @@ import { caseOf } from './cases.ts'
 import { commander } from './commanders.ts'
 import { playEscape } from './escape.ts'
 import { afterEscape, resultOf } from './result.ts'
+import { emptyOf } from '../frontback/left.ts'
 import { referencePark } from '../testing/referenceParks.ts'
 
 describe('an escape\'s result', () => {
-  it('puts a new animal under a new name in a lost one\'s place, unpainted, and its pen stands broken', () => {
-    const { park } = referencePark('exposed')
-    const c = caseOf(park, 'hunter', 3)!
-    const played = resultOf(playEscape(park, c, commander('first-timer', { arms: 'lethal' })))
-    const result = { ...played, animals: [{ ...played.animals[0]!, fate: 'dead' as const }] }
-    const lost = park.pens.find((p) => p.id === result.pen)!
-    const after = afterEscape({ ...park, pens: park.pens.map((p) => (p.id === lost.id ? { ...p, coat: 'ember', named: true } : p)) }, result)
-    const now = after.pens.find((p) => p.id === result.pen)!
-    expect(now.name).not.toBe(lost.name)
-    expect(after.pens.filter((p) => p.name === now.name)).toHaveLength(1)
-    expect(now.coat).toBeUndefined()
-    expect(now.species).toBe(lost.species)
-    expect(after.broken).toContain(result.pen)
+  // Until 2026-12-27 another stood there the next moment, under a new name, for a share of its price.
+  it('leaves the pen of a lost one empty, with its name, and nothing of it broken', () => {
+    const { park } = referencePark('exposed'), c = caseOf(park, 'hunter', 3)!, played = resultOf(playEscape(park, c, commander('first-timer', { arms: 'lethal' })))
+    for (const fate of ['dead', 'gone'] as const) {
+      const after = afterEscape(park, { ...played, animals: [{ ...played.animals[0]!, fate }] })
+      expect(after.pens).toHaveLength(park.pens.length - 1)
+      expect(after.pens.some((p) => p.id === played.pen)).toBe(false)
+      expect(emptyOf(after, played.pen)?.name).toBe(park.pens.find((p) => p.id === played.pen)!.name)
+      expect(after.broken).not.toContain(played.pen)
+    }
   })
 
   it('breaks nothing when the animal was led home and nobody was hurt, and breaks the pen when somebody was', () => {

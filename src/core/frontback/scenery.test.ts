@@ -132,7 +132,7 @@ test('a statue wears its animal\'s name and coat while it lives here, and stays 
   const sold = done(painted, { type: 'sell', id: pen })
   expect(statueOf(sold, sold.decor![0]!)).toMatchObject({ name: 'Plum', coat: 'moss', species: 'triceratops' })
   const lost = afterEscape(draftOf(painted), { pen, animals: [{ pen, name: 'Plum', fate: 'gone', hurt: false }] } as unknown as EscapeResult)
-  expect(lost.pens[0]!.name).not.toBe('Plum')
+  expect(lost.pens).toHaveLength(0)
   expect(statueOf(lost, lost.decor![0]!)).toMatchObject({ name: 'Plum', coat: 'moss' })
 })
 

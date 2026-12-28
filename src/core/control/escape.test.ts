@@ -8,7 +8,9 @@ import { parkAtRound } from '../frontback/play.ts'
 import { act } from '../frontback/actions.ts'
 import { newFbPark, type FbPark } from '../frontback/park.ts'
 import { CLEAR, GATES, GUNS, KEEPERS, LASTS, WILD, ticks } from '../data/control.ts'
-import { ORDER, caseOf, nextCase } from './cases.ts'
+import { ORDER, caseOf } from './cases.ts'
+import { caseNow } from '../running/escapes.ts'
+import { startRun } from '../running/step.ts'
 import { commander, type Bent, type CommanderName } from './commanders.ts'
 import { inRing } from './crowd.ts'
 import { giveOrder, playEscape, resumeEscape, startEscape, stepEscape, takes } from './escape.ts'
@@ -280,51 +282,19 @@ describe('a runner', () => {
   })
 })
 
-describe('which break comes next', () => {
-  it('is a quiet one first, then each kind the park has the animals for, and none twice before all have come', () => {
-    for (const park of PARKS) {
-      const met: CaseKind[] = []
-      for (let i = 0; i < 9; i++) met.push(nextCase(park, met, () => 1, i * 77 + 1)!.kind)
-      expect(met[0]).toBe('first')
-      const here = ORDER.filter((k) => caseOf(park, k, 1) !== null)
-      expect(new Set(met.slice(0, here.length)).size).toBe(here.length)
-    }
-  })
-
-  // The kinds were counted off by how many had come, so a park that got its first hunter met its runner twice (2026-12-22).
-  it('is one not met yet when the park has grown since the last', () => {
-    const [park] = LATE
-    const mine = park!
-    const few = { ...mine, pens: mine.pens.filter((p) => WILD[p.species].nature === 'grazer' || WILD[p.species].nature === 'runner') }
-    const met: CaseKind[] = []
-    while (met.length < 2) met.push(nextCase(few, met, () => 1, met.length)!.kind)
-    for (let i = 0; i < 3; i++) met.push(nextCase(mine, met, () => 1, 50 + i)!.kind)
-    expect(new Set(met).size).toBe(met.length)
-  })
-
-  // Seed 109's second pen, 2026-12-22: with the first it shuts the gate and the paths off behind a ridge, so what gets out of it can come to nobody. The escape had no people to begin with, and the page stopped.
-  it('never opens a pen from which no way leads to the people', () => {
-    let park: FbPark = { ...newFbPark(109), cashM: 100 }
-    for (const action of [{ species: 'gallimimus', corner: 330, turn: 'south' }, { species: 'stegosaurus', corner: 457, turn: 'west' }] as const) {
-      const out = act(park, { type: 'pen', fence: 'wire', ...action })
-      if (out.ok) park = out.park
-    }
-    const shutIn = park.pens.find((p) => p.corner === 457)!
-    expect(shutIn).toBeDefined()
-    for (let s = 0; s < 30; s++) for (const met of [[], ['first'], ['first', 'rain']] as CaseKind[][]) {
-      const c = nextCase(park, met, () => 1, s)
-      if (!c) continue
-      expect(c.pens).not.toContain(shutIn.id)
-      expect(() => startEscape(park, c)).not.toThrow()
-    }
-  })
-
-  it('leaves a pen of no weight shut, and a zoo of quiet animals has more than one kind', () => {
-    const [park] = LATE
-    const mine = park!
-    const shut = mine.pens[0]!.id
-    for (let s = 0; s < 40; s++) expect(nextCase(mine, [], (id) => (id === shut ? 0 : 1), s)!.pens).not.toContain(shut)
-    const quiet = { ...mine, pens: mine.pens.filter((p) => WILD[p.species].nature === 'grazer') }
-    expect(nextCase(quiet, ['first'], () => 1, 3)!.kind).not.toBe('first')
-  })
+// Seed 109's second pen, 2026-12-22: with the first it shuts the gate and the paths off behind a ridge, so what gets out of it can come to nobody. The escape had no people to begin with, and the page stopped.
+it('never opens a pen from which no way leads to the people, however restless what is in it', () => {
+  let park: FbPark = { ...newFbPark(109), cashM: 100 }
+  for (const action of [{ species: 'gallimimus', corner: 330, turn: 'south' }, { species: 'stegosaurus', corner: 457, turn: 'west' }] as const) {
+    const out = act(park, { type: 'pen', fence: 'wire', ...action })
+    if (out.ok) park = out.park
+  }
+  const shutIn = park.pens.find((p) => p.corner === 457)!
+  expect(shutIn).toBeDefined()
+  for (const met of [[], ['first']] as CaseKind[][]) {
+    const run = Object.assign(startRun({ seed: 1, endsAt: null, park: { ...park, round: 1 } }), { met, lastOver: -1e6, unrest: new Map([[shutIn.id, 5]]) }), c = caseNow(run)
+    expect(c?.pens ?? []).not.toContain(shutIn.id)
+    if (c) expect(() => startEscape(park, c)).not.toThrow()
+  }
+  for (const kind of ORDER) expect(caseOf(park, kind, 1)?.pens ?? []).not.toContain(shutIn.id)
 })

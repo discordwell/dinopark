@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { BIG_ONE, HOLD, ISLE_DAY, ISLE_ESCAPE, LETTERS, LOST, WISHES, type HeartId } from '../data/areas.ts'
 import { RUN_CLOCK, RUN_ESCAPE } from '../data/running.ts'
+import { MONTH_TICKS, UNREST } from '../data/breaks.ts'
 import { ANIMAL_NAMES, FB_FENCE } from '../data/frontBack.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { ORDER } from '../control/cases.ts'
@@ -161,8 +162,8 @@ describe('a name', () => {
 
 /** The first escape on this island, over, with this fate for each that got out. */
 function escaped(r: IsleRun, fate: 'gone' | 'dead'): { readonly area: HeartId; readonly pen: number } {
-  let quiet = 0, at: ReturnType<typeof dueOut> = null
-  while (!at && r.tick < 6 * DAY_TICKS) { tickIsle(r); quiet += 0.1; at = dueOut(r, quiet) }
+  let at: ReturnType<typeof dueOut> = null
+  while (!at && r.tick < 6 * DAY_TICKS) { tickIsle(r); at = dueOut(r) }
   enterIsle(r, { tick: r.tick, kind: 'out', ...at! })
   until(r, r.tick + 500)
   const over = resultOf(playEscape(fieldOf(areaOf(r.isle, at!.area)!), at!.case, commander('idle')))
@@ -274,28 +275,19 @@ describe('a fence that was paid for', () => {
 })
 
 describe('a small escape on the island', () => {
-  it('is harder the first time than the last in the zoo', () => {
-    for (const met of [['first'], ['first', 'hunter'], ['first', 'hunter', 'runner']] as CaseKind[][]) {
-      const r = landed(undefined, { ...ZOO, met })
-      const c = nextOut(r.isle, r.tick)!
-      expect(ORDER.indexOf(c.case.kind)).toBeGreaterThan(ORDER.indexOf(met.at(-1)!))
-    }
-  })
-
   // The needle's line said "Next to try the fence: Basil" while the draw was made anew at each hour, and another went.
   it('is the animal THREAT has named, whatever the hour', () => {
-    const r = landed(), named = nextOut(r.isle, r.tick)!
-    for (let t = r.tick; t < DAY_TICKS; t += 40) expect(nextOut({ ...r.isle }, t)).toEqual(named)
-    let quiet = 0, at: ReturnType<typeof dueOut> = null
-    while (!at && r.tick < 6 * DAY_TICKS) { tickIsle(r); quiet += 0.1; at = dueOut(r, quiet) }
-    expect([at!.area, at!.case.pens]).toEqual([named.area, named.case.pens])
+    const r = landed()
+    let named = nextOut(r.isle, r.tick), at: ReturnType<typeof dueOut> = null
+    while (!at && r.tick < 6 * DAY_TICKS) { tickIsle(r); at = dueOut(r); if (!at) named = nextOut(r.isle, r.tick) }
+    expect([at!.area, at!.case.pens]).toEqual([named!.area, named!.case.pens])
   })
 
-  it('comes once enough of the player\'s own minutes are gone, stands every clock, and leaves its bill, its pen and its talk', () => {
+  it('comes to whoever has met none by the third month, stands every clock, and leaves its bill, its pen and its talk', () => {
     const r = landed()
-    let quiet = 0, at: ReturnType<typeof dueOut> = null
-    while (!at && r.tick < 6 * DAY_TICKS) { tickIsle(r); quiet += 0.1; at = dueOut(r, quiet) }
-    expect(quiet).toBeGreaterThanOrEqual(ISLE_ESCAPE.firstSeconds)
+    let at: ReturnType<typeof dueOut> = null
+    while (!at && r.tick < 6 * DAY_TICKS) { tickIsle(r); at = dueOut(r) }
+    expect(r.tick).toBeLessThan((UNREST.islandFirst + UNREST.owed + UNREST.within) * MONTH_TICKS + DAY_TICKS)
     expect(enterIsle(r, { tick: r.tick, kind: 'out', ...at! })).toBe(true)
     // What is out is nobody's to sell or crate until it is home: there was no pen to get out of, and the page stood still (a crawler, 2026-12-23).
     const { area, case: { pens: [pen] } } = at!
@@ -404,12 +396,13 @@ describe('the big one', () => {
   })
 
   it('begins as an escape does, over the area the command center is in; the morning after goes on from the next dawn', () => {
-    const isle = { ...ready(), big: { on: played.isle.day + 1, came: null }, areas: played.isle.areas.map((a) => ({ ...a, site: { ...a.site, broken: [] } })) }
+    const isle = { ...ready(), outs: 1, big: { on: played.isle.day + 1, came: null }, areas: played.isle.areas.map((a) => ({ ...a, site: { ...a.site, broken: [] } })) }
     const r = startIsle(isle)
     let came = false
-    while (!came && r.tick < (isle.day + 1) * DAY_TICKS) { tickIsle(r); came = bigNow(r, 1000) }
+    while (!came && r.tick < (isle.day + 1) * DAY_TICKS) { tickIsle(r); came = bigNow(r) }
     expect(came).toBe(true)
-    expect(bigNow(r, 5)).toBe(false)
+    // Not just after a small one, and not before he has met one here.
+    for (const more of [{ lastOver: r.tick - 50 }, { outs: 0 }]) expect(bigNow({ ...r, isle: { ...r.isle, ...more } })).toBe(false)
     expect(enterIsle(r, { tick: r.tick, kind: 'big' })).toBe(true)
     expect(chairIn(r.isle)).toBe('landing' satisfies HeartId)
     expect(r.cut).toBe(true)
@@ -428,7 +421,7 @@ describe('the big one', () => {
     // It comes once.
     const d = r.isle.day
     until(r, (d + 6) * DAY_TICKS)
-    expect(bigNow(r, 1000)).toBe(false)
+    expect(bigNow(r)).toBe(false)
   })
 })
 

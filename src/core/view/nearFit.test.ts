@@ -1,12 +1,13 @@
 /** day-1, 2026-12-23, steps 153 to 190: nine refusals ("Something stands here.") before a place was found for a diplodocus by the river. */
 import { expect, it } from 'vitest'
 import { act } from '../frontback/actions.ts'
+import { emptied } from '../frontback/left.ts'
 import { TURNS, cheb, penEnds, squareCells } from '../frontback/park.ts'
 import { playRunning } from '../running/play.ts'
 import { heldAction, heldCorner, sideOfHeld, type Held } from './fbView.ts'
 import { blockedBy, blockedUnder, nearFit } from './nearFit.ts'
 
-const { run } = playRunning(2, 'careful', { days: 5 })
+const { run } = playRunning(2, 'careful', { days: 5, answers: 'closed' })
 const park = { ...run.park, cashM: 400 }, held: Held = { kind: 'part', part: { type: 'pen', species: 'diplodocus', fence: 'wire' } }, side = sideOfHeld(park, held)
 
 it('names what is in the way, reddens all of it, and marks ground that takes it, none nearer', () => {
@@ -27,6 +28,11 @@ it('names what is in the way, reddens all of it, and marks ground that takes it,
   }
   expect(refused).toBeGreaterThan(10)
 }, 60_000)
+
+it('names the pen of one that is gone as well, which stands empty', () => {
+  const [pen] = park.pens, bare = { ...park, pens: park.pens.slice(1), grounds: [...park.grounds, emptied(pen!, park.day)] }
+  expect(blockedBy(bare, { code: 'occupied', cell: pen!.corner })).toBe(`${pen!.name}’s pen is in the way.`)
+})
 
 it('says no word of a thing where a row of ground is all that is wanted', () => {
   const pen = park.pens[0]!, out = blockedBy(park, { code: 'touches-pen', cell: pen.corner })

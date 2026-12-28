@@ -1,5 +1,5 @@
 // Whole islands by the scripted player who breeds toward an animal he drew, with somebody at the control screen when one gets out.
-//   node tools/areas/isles.ts [seeds 1-20] [days 33] [desk first-timer|good] [--set=ISLE_ESCAPE.firstSeconds=300]
+//   node tools/areas/isles.ts [seeds 1-20] [days 33] [desk first-timer|good] [--set=UNREST.islandFirst=5]
 //   Guests, money, areas, animals out, lost and brought back, and the days until the animal he drew: a row a seed, then the medians.
 //   33 days are an hour at the first speed. A seed is a process of its own, as many at once as there are cores.
 import { spawn } from 'node:child_process'

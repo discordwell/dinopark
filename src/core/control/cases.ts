@@ -1,7 +1,6 @@
 /**
- * Which escape comes next. They grow with the park and none asks what the one before it asked (R249): the first is one
- * quiet animal; then one that hunts; then, as the park has them, a runner, a pair, one in the rain, a large hunter, two
- * at once. Each kind the park has the animals for is met before any comes again.
+ * What kinds of small break there are, and the pens of a park that give one. Which one comes, and when, is the animals' own unrest
+ * (running/unrest.ts); this is for the scripted commanders' breaks (tools/play/control.ts), the tests, and the page's own (`&escape=`).
  */
 import { WILD, type Nature } from '../data/control.ts'
 import { buildingsOf, doorOf, type FbPark, type FbPen } from '../frontback/park.ts'
@@ -9,7 +8,7 @@ import { createRng } from '../rng.ts'
 import { cellMiddle, far, gateOf, groundOf, wayTo } from './ground.ts'
 import type { Case, CaseKind } from './state.ts'
 
-/** The order they are met in. */
+/** From the easiest to the hardest. */
 export const ORDER: readonly CaseKind[] = ['first', 'hunter', 'runner', 'pair', 'rain', 'large', 'two']
 
 const nature = (p: FbPen): Nature => WILD[p.species].nature
@@ -69,24 +68,4 @@ export function pensFor(park: FbPark, kind: CaseKind, seed: number, weigh: Weigh
 export function caseOf(park: FbPark, kind: CaseKind, seed: number, weigh: Weigh = alike): Case | null {
   const pens = pensFor(park, kind, seed, weigh)
   return pens && { kind, pens, rain: kind === 'rain', seed }
-}
-
-/**
- * The next escape of a park that has met `met`, oldest first: of the two kinds next in the order that it has the animals
- * for and has not met, the one whose animal is likelier to be out; once it has met them all, the one it met longest ago.
- * Never the last one's kind while there is another, and the first kind again only when there is no choice.
- */
-export function nextCase(park: FbPark, met: readonly CaseKind[], weigh: Weigh, seed: number): Case | null {
-  const possible = ORDER.filter((k) => pensFor(park, k, seed, weigh) !== null)
-  if (!met.length) return possible.length ? caseOf(park, possible[0]!, seed, weigh) : null
-  const fresh = possible.filter((k) => !met.includes(k) && k !== 'first').slice(0, 2)
-  const ago = possible.filter((k) => k !== 'first' && k !== met.at(-1)).sort((a, b) => met.lastIndexOf(a) - met.lastIndexOf(b))
-  const other = possible.filter((k) => k !== met.at(-1))
-  if (fresh.length) {
-    const cases = fresh.map((k) => caseOf(park, k, seed, weigh)!), likely = (c: Case): number => weigh(c.pens[0]!)
-    const alike = cases.filter((c) => likely(c) === Math.max(...cases.map(likely)))
-    return alike[createRng(seed).fork('which').int(alike.length)]!
-  }
-  const kind = ago[0] ?? other[0] ?? possible[0]
-  return kind ? caseOf(park, kind, seed, weigh) : null
 }

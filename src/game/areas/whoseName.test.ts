@@ -32,7 +32,7 @@ it.each(ISLES)('on the card of an animal nobody is spoken of but that one: %s', 
   const strange = (text: string, own: string): readonly string[] => others.filter((n) => n !== own && new RegExp(`(?<![\\p{L}])${n.replace(/[^\p{L}\p{N} ]/gu, '.')}(?![\\p{L}])`, 'u').test(text.replaceAll(own, '')))
   for (const a of isle.areas) for (const p of livingIn(a)) {
     const pen = a.site.pens.find((q) => q.id === p.id), card = pen ? animalOf(r, a.id, p.id, null) : looseOf(r, a.id, p.id, null)
-    const pressed = pen ? keeperSays({ park: a.site, holds: isle.holds?.filter((h) => h.area === a.id) }, pen)!.text : ''
+    const pressed = pen ? keeperSays(pen)!.text : ''
     for (const [at, text] of [...leaves(card), ['.pressed', pressed] as const]) {
       if (!strange(text, p.name).length) continue
       if (OF_BOTH.includes(at)) both.add(`${at} on the card of ${p.name}: ${text}`)

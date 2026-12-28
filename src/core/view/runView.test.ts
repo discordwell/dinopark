@@ -108,10 +108,9 @@ it('says of a second tower whose tower it takes from, and what it brings with th
 
 it('names the animal the THREAT needle means', () => {
   const run = open(3, 3)
-  const t = threatView(run, 1000)!
+  const t = threatView(run)!
   expect(t.says).toContain(run.park.pens.find((p) => p.id === t.pen)!.name)
-  expect(threatNow(run, 1000)).toBeGreaterThan(0)
-  expect(threatNow(run, 0)).toBe(0)
+  expect(threatNow(run)).toBeGreaterThan(0)
 })
 
 // day-1, 2026-12-23, step 1667: "19 came to look today, 447 yesterday" at 13:05 with 988 guests in: most who come for a far pen reach it in the afternoon.

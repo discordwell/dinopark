@@ -1,10 +1,10 @@
-/** Who on the island is about to try its fence, and in which area (nearView.ts; apart from it, or the zoo's page would load the island's rules). */
+/** Who on the island is about to go for its fence, and in which area (nearView.ts; apart from it, or the zoo's page would load the island's rules). */
 import type { IsleRun } from '../areas/run.ts'
-import { dueOut } from '../areas/escapes.ts'
+import { goesIn, nextOn } from '../areas/escapes.ts'
 import type { HeartId } from '../data/areas.ts'
-import { ahead } from './nearView.ts'
+import { NEAR_TICKS } from './nearView.ts'
 
-export function nearOnIsle(r: IsleRun, quiet: number): { readonly area: HeartId; readonly pens: readonly number[] } | null {
-  const out = ahead(r, quiet, dueOut)
-  return out && { area: out.area, pens: out.case.pens }
+export function nearOnIsle(r: IsleRun): { readonly area: HeartId; readonly pens: readonly number[] } | null {
+  const next = goesIn(r) <= NEAR_TICKS ? nextOn(r.isle, r.tick) : null
+  return next && { area: next.area, pens: next.pens }
 }

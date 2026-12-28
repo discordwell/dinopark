@@ -198,8 +198,7 @@ export const BILL = {
   team: 0.1,
   keepers: 0.05,
   manHurt: 0.4,
-  /** A new animal in a lost one's place, as a share of its price; and what the county asks for one that got away. */
-  lost: 0.3,
+  /** What the county asks for one that got away. */
   away: 1,
 } as const
 

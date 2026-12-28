@@ -7,7 +7,7 @@ import { runFor } from './coaster.ts'
 import { type FbPark, isLane, isPath, KIND, W } from './park.ts'
 import { trackTunnels, tunnelsBy } from './tunnel.ts'
 
-const parkOf = (seed: number): FbPark => ({ ...playRunning(seed, 'careful', { days: 9 }).run.park, cashM: 500 })
+const parkOf = (seed: number): FbPark => ({ ...playRunning(seed, 'careful', { days: 9, answers: 'closed' }).run.park, cashM: 500 })
 const under = (p: { readonly x: number; readonly y: number }): number => Math.floor(p.y) * W + Math.floor(p.x)
 
 // Playtest day-4, 2026-12-26: his gondola came out of a pen in glass, four metres over a keepers' lane. It was built; from then on every change to it was refused with a noise and no word,

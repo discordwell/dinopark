@@ -22,6 +22,8 @@ import { eveningFame, eveningLit, eveningPull } from './evening.ts'
 import { lastDayPull } from './lastDay.ts'
 import { childrenOf, playFor } from './playground.ts'
 import { strollFor, type Stroll } from './stroll.ts'
+import { MANEATER } from '../data/breaks.ts'
+import { maneatersOf, talkShare, thrillFor } from './weight.ts'
 import { pay, penDay, tell, type GaveUp, type Party, type Run, type Thought } from './state.ts'
 
 const roll = (run: Run, label: string): number => createRng(run.seed).fork(label).next()
@@ -38,11 +40,8 @@ export function staysOn(run: Run): number {
   return Math.max(RUN_CLOSING.least, left) + once
 }
 
-/** What people say of the last escape: 1 when nobody speaks of it, less while they tell of the hurt, more after one well handled (RUN_TALK). */
-export function talkNow(run: Run): number {
-  const { talk } = run
-  return talk ? 1 + talk.share * Math.max(0, 1 - (run.tick - talk.from) / talk.ticks) : 1
-}
+/** What people say of the last break: 1 when nobody speaks of it, less while the dead weigh on them, more after one that went well (weight.ts). */
+export const talkNow = (run: Run): number => talkShare(run.talk, run.tick)
 /** The share of what its pens promise that the zoo draws now. */
 export const pull = (run: Run): number => staysOn(run) * talkNow(run) + eveningPull(run) + lastDayPull(run)
 /** The share a pen draws of what its stars promise: more once it has been in the films, and on the day it is on the posters. */
@@ -74,10 +73,18 @@ export function drawNow(run: Run): number {
   return n
 }
 
-/** The gate: those the draw owes come in, a party at a time. */
+/** How many times the price a party pays for what it came for. */
+const pays = (p: Pick<Party, 'thrill'>): number => (p.thrill ? MANEATER.thrill.pays : 1)
+
+/** The gate: those the draw owes come in, a party at a time; and those who come for a Maneater alone, of all its pens promise, whatever weighs on the rest. */
 export function arrivals(run: Run): void {
   const t = ofDay(run.tick)
   if (t > GATE_TO) return
+  const eaters = maneatersOf(run.park)
+  if (eaters.length) {
+    run.thrills += sightsOf(run.park).reduce((n, s) => n + s.guests, 0) * staysOn(run) * thrillFor(eaters.length) * ARRIVAL_SHARE[t]!
+    for (let size: number; (size = RUN_GUESTS.party[Math.floor(roll(run, `party:${run.nextParty}:size`) * RUN_GUESTS.party.length)]!) <= run.thrills; ) { run.thrills -= size; comeIn(run, size, eaters[run.nextParty % eaters.length]) }
+  } else run.thrills = 0
   run.owed += drawNow(run) * ARRIVAL_SHARE[t]!
   const sizes = RUN_GUESTS.party
   for (;;) {
@@ -94,7 +101,7 @@ export function arrivals(run: Run): void {
 }
 
 /** A party comes in at its home and sets out for what it came for, counted in the day. */
-export function enters(run: Run, p: Pick<Party, 'id' | 'size' | 'home' | 'came' | 'wants' | 'legs'>): Party {
+export function enters(run: Run, p: Pick<Party, 'id' | 'size' | 'home' | 'came' | 'thrill' | 'wants' | 'legs'>): Party {
   const party: Party = { ...p, at: p.home, to: p.home, step: 0, of: 1, doing: 'walk', until: 0, slot: 0, pen: p.came, answered: false, seen: [], used: [], trod: [], since: 0, pretty: [], piece: -1, seat: -1, bought: false, spentM: 0, thought: null, thoughtAt: 0 }
   run.parties.push(party)
   const half = Math.floor((ofDay(run.tick) * 2) / RUN_CLOCK.hourTicks)
@@ -103,9 +110,10 @@ export function enters(run: Run, p: Pick<Party, 'id' | 'size' | 'home' | 'came' 
   return party
 }
 
-function comeIn(run: Run, size: number): void {
+/** `eater`: the pen of the Maneater they come for. */
+function comeIn(run: Run, size: number, eater?: number): void {
   const id = run.nextParty++
-  run.owed -= size
+  if (eater === undefined) run.owed -= size
   const sights = sightsOf(run.park)
   if (!sights.length) return
   const gate = gateOf(run.park)
@@ -118,7 +126,8 @@ function comeIn(run: Run, size: number): void {
     return of[of.length - 1]!
   }
   const [least, most] = RUN_GUESTS.legs
-  let came = pick(sights)
+  const its = eater === undefined ? undefined : sights.find((s) => s.pen === eater)
+  let came = its ?? pick(sights)
   // The last train of the day would be gone before they were there: they come for something else.
   if (came.line && !boardsIn(run, came.pen, Math.max(0, home[came.front]!) * RUN_GUESTS.ticksACell)) came = pick(sights.filter((s) => s !== came || sights.length === 1))
   const legs = least + rng.int(most - least + 1)
@@ -127,14 +136,14 @@ function comeIn(run: Run, size: number): void {
   // Late in the day they come for what they can be home from by dark; a pen beyond their legs, or beyond any day, is
   // one they came for all the same, and miss.
   const beyond = legs + restLegs(came) < 2 * steps || reachShare(steps, came) === 0
-  if (!beyond && !byDark(run, 2 * steps, came)) {
+  if (!its && !beyond && !byDark(run, 2 * steps, came)) {
     const early = sights.filter((s) => byDark(run, 2 * home[s.front]!, s))
     if (early.length) came = pick(early)
   }
-  const p = enters(run, { id, size, home: gate, came: came.pen, wants, legs })
+  const p = enters(run, { id, size, home: gate, came: came.pen, ...(its ? { thrill: true as const } : {}), wants: its ? 1 : wants, legs })
   if (reading(run.park).breaches.length === 0) run.today.counted += size
-  p.spentM += size * RUN_MONEY.gateM
-  pay(run, size * RUN_MONEY.gateM, gate)
+  p.spentM += size * RUN_MONEY.gateM * pays(p)
+  pay(run, size * RUN_MONEY.gateM * pays(p), gate)
   // With no light left to try it they turn from it at the gate, to what is nearer.
   if (beyond && !byDark(run, legs)) giveUp(run, p, 'far')
 }
@@ -241,7 +250,7 @@ function looked(run: Run, p: Party, s: Sight): void {
   const theirs = s.pen === p.came && !p.answered
   if (theirs) answer(run, p, true)
   // The zoo's stalls take a little after each look; on the island a guest pays once, for what it came for.
-  const m = p.size * (s.feeM === undefined ? RUN_MONEY.treatM[s.stars]! : theirs ? s.feeM : 0)
+  const m = pays(p) * p.size * (s.feeM === undefined ? RUN_MONEY.treatM[s.stars]! : theirs ? s.feeM : 0)
   day.earnedM += m
   p.spentM += m
   if (m > 0) pay(run, m, s.front)

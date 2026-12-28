@@ -82,14 +82,13 @@ it('shares out as evenly as it goes, and leaves alone who has somebody', () => {
 
 // By day they are keepers, and that is all they are; whoever does not know the rest must notice nothing at all.
 it('what a keeper tells of his animal has happened to it, and points to nothing', () => {
-  const { run } = playRunning(2, 'optimiser', { days: 5 }), pen = { ...run.park.pens[0]!, carer: 2 }, held = [{ pen: pen.id, tick: 5000, kind: 'first' as const, met: 0 }], out = [{ what: 'out' as const, on: 'zoo', when: 'Day 5' }]
-  const says = (holds: typeof held | undefined, had?: typeof out): string => carerSays({ park: run.park, holds }, { ...pen, ...(had ? { had } : {}) })!.text
-  expect(carerSays({ park: run.park, holds: undefined }, pen)).toEqual({ name: 'Dana', text: '' })
-  expect(says(held)).toMatch(new RegExp(`^The fence stopped ${pen.name} at [0-9:]+\\.$`))
-  expect(says(held, out)).toBe(`${pen.name} got out on day 5.`)
+  const { run } = playRunning(2, 'optimiser', { days: 5 }), pen = { ...run.park.pens[0]!, carer: 2 }, out = [{ what: 'out' as const, on: 'zoo', when: 'Day 5' }]
+  const says = (had?: typeof out): string => carerSays({ ...pen, ...(had ? { had } : {}) })!.text
+  expect(carerSays(pen)).toEqual({ name: 'Dana', text: '' })
+  expect(says(out)).toBe(`${pen.name} got out on day 5.`)
   // Pressed with nothing to tell he says whose keeper he is; and nobody speaks of an animal that has none.
-  expect(keeperSays({ park: run.park, holds: undefined }, pen)).toEqual({ who: 'Dana', text: `I look after ${pen.name}.` })
-  expect(keeperSays({ park: run.park, holds: undefined }, { ...pen, carer: undefined } as never)).toBeNull()
-  for (const text of [CARERS.there(true), CARERS.there(false), CARERS.asks, CARERS.asked, CARERS.done, CARERS.mine('Moss'), wellSays(2, 'Moss'), says(held), says(held, out)])
+  expect(keeperSays(pen)).toEqual({ who: 'Dana', text: `I look after ${pen.name}.` })
+  expect(keeperSays({ ...pen, carer: undefined } as never)).toBeNull()
+  for (const text of [CARERS.there(true), CARERS.there(false), CARERS.asks, CARERS.asked, CARERS.done, CARERS.mine('Moss'), wellSays(2, 'Moss'), says(out)])
     for (const word of [...SPOILERS, 'gun', 'radio', 'danger', 'dark', 'dead']) expect(text.toLowerCase(), text).not.toMatch(new RegExp(`\\b${word}\\b`))
 }, 60_000)

@@ -5,6 +5,7 @@
  * said by forecast.ts, from the same rules.
  */
 import { GATES, HUNT, KEEPERS, QUIET, RUNNER, TYRANT, ticks } from '../data/control.ts'
+import { faultOf } from './fault.ts'
 import { breakGate, gateBefore } from './gateWork.ts'
 import { FINE, SITE_X, SITE_Y, clear, far, goes, lengthOf, squareAt, toward, wayTo, type Shun, type Spot } from './ground.ts'
 import { about, armed, goOn, goTo, groundFor, hunts, onFoot, sees, turnTo, walkerOf, type Beast, type Escape, type Guest, type Unit } from './state.ts'
@@ -33,6 +34,7 @@ function kill(e: Escape, b: Beast, g: Guest): void {
   g.way = []
   b.had++
   e.killed++
+  e.deaths.push(faultOf(e, b))
   if (!b.marked) { b.mark = g.at; b.marked = true }
   e.events.push({ kind: 'killed', at: g.at, beast: b.id, guest: g.id })
 }

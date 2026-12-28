@@ -25,7 +25,8 @@ function whoGoes(isle: Isle, area: HeartId, w: Went): readonly string[] {
 
 /** What the four did in an escape that is over: null where there are none of them, or it is one from before that was kept. `isle` is the island as it stood; `tick` the one it ended at. */
 export function huntOf(isle: Isle, area: HeartId, r: EscapeResult, tick: number): Hunt | null {
-  if (!isle.crew?.men.length || !r.went) return null
+  // Of one that had to be put down nobody tells anything: the adviser has said it (R451).
+  if (!isle.crew?.men.length || !r.went || r.animals.some((a) => a.putDown)) return null
   const { site } = areaOf(isle, area)!, { animals, went } = r, nth = (pens: readonly number[]): number[] => pens.map((p) => animals.findIndex((a) => a.pen === p)).filter((i) => i >= 0)
   // One they had put to sleep is theirs only where somebody then fetched it, and it had not walked home by itself.
   const settled = (pen: number): boolean => { const f = animals.find((a) => a.pen === pen)?.fate; return f === 'dead' || f === 'shot' || went.some((w) => w.brought.includes(pen)) }
