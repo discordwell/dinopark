@@ -1,8 +1,8 @@
 /**
- * R418: what each hall has of its own while its siren is wound (src/core/data/sirens.ts): what of it stands still, for the hall's shell, and what moves, a piece each about its own pivot, hung and turned by
+ * R418: what each hall has of its own while he is at the wires (src/core/data/silences.ts): what of it stands still, for the hall's shell, and what moves, a piece each about its own pivot, hung and turned by
  * the frame (src/core/view/behindView.ts). Metres; a hall's own frame as in ./seam.ts.
  */
-import { SCALE } from '../../../../core/data/sirens.ts'
+import { SCALE } from '../../../../core/data/silences.ts'
 import { type Cut, PI, type V } from '../ink.ts'
 import { K } from '../keeper.ts'
 import { flat, lit, sides } from './a-common.ts'
@@ -136,7 +136,7 @@ function pedestal(m: Cut) {
   for (const s of sides) m.panel(K.soot, .196 * s, 1.32, .266, .032, .034)
 }
 
-/** The stables' great scale: the plate in the floor, the post and the face behind it, the wire along the ceiling, and the small face beside the siren. */
+/** The stables' great scale: the plate in the floor, the post and the face behind it, the wire along the ceiling, and the small face beside the terminal. */
 export function scale(m: Cut): void {
   const { plate: p, post, face: f, small: s } = SCALE
   m.at([p.x, 0, p.z], 0, () => deck(m))

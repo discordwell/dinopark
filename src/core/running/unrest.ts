@@ -95,6 +95,9 @@ export function nextOf(h: Herd): Next | null {
 /** The moment of the `nth` break: so many months after its animal was at the top, and after the rest was over, 0 to `UNREST.within`. */
 export const moment = (seed: number, nth: number): number => createRng(seed).fork(`goes:${nth}`).next() * UNREST.within
 
+/** Ticks until these go, as they are kept: once they are past the top by their moment, and the rest since the last one, `since` ticks ago (null: there was none), is over by as much. */
+export const ticksTo = (next: Next, late: number, since: number | null): number => Math.max(0, MONTH_TICKS * Math.max(next.months + late, since === null ? 0 : UNREST.rests + late - since / MONTH_TICKS))
+
 /** The break that these pens give (control/cases.ts), and its weather by the seed. */
 export function breakOf(park: FbPark, pens: readonly number[], seed: number): Case {
   const natures = pens.map((id) => WILD[penById(park, id)!.species].nature), hunters = natures.filter((n) => n === 'hunter').length

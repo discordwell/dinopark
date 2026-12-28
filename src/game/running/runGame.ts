@@ -131,7 +131,11 @@ import { lineClock } from '../../core/running/clock.ts'
 import { COASTER } from '../../core/data/coaster.ts'
 import { COASTER_AGAIN, COASTER_COMES } from '../../core/view/coasterWords.ts'
 import { CHAIRS_COME, LINE_COMES, LINE_FOR_FAR } from '../../core/view/lineWords.ts'
-import { beenNote, createHud, furtherNote, letterNote, newsNote, partySends, stampNote } from './hud.ts'
+import { beenNote, createHud, furtherNote, letterNote, newsNote, partySends, stampNote, type HudHandlers, type HudView } from './hud.ts'
+import { beenLetter, newsLetter, stampLetter, zooLetters, zooPages } from './zooBar.ts'
+import { NEAR_HALF, barOf, type BarHandlers } from '../bar/seam.ts'
+import { ratingOf } from '../../core/view/ratingView.ts'
+import { nearInZoo } from '../../core/view/nearView.ts'
 import { FURTHER_WORDS, furtherRow, furtherSaid, furtherStill, furtherView } from '../../core/view/furtherWords.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
 import { screenKind, screenWanted, type Screen } from '../../core/frontback/screen.ts'
@@ -645,12 +649,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       naming = null
     },
     tab(t) {
-      pack.close()
-      evening.close()
-      lastDay.close()
-      if (tab === 'garden' && t !== 'garden') garden.left()
-      tab = t
-      garden.putDown()
+      turnsTo(t)
       sound?.play('ui.click', 0.6)
     },
     shelf(of, action, data) {
@@ -974,7 +973,58 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const at = people.at().filter((x) => x.party.doing === 'look' && x.party.pen === p.id), who = at[(rockets * 5) % Math.max(1, at.length)]
     if (who) flashes.push({ x: who.x, z: who.z, in: 0.2 })
   }
-  const hud = createHud(overlay, {
+  /** The list turned to another of its tabs. */
+  function turnsTo(t: PaletteTab): void {
+    pack.close()
+    evening.close()
+    lastDay.close()
+    if (tab === 'garden' && t !== 'garden') garden.left()
+    tab = t
+    garden.putDown()
+  }
+  /** The page with one bar at its foot, where the address asks for it (src/game/bar/seam.ts); and what it was given last. */
+  const page = barOf(overlay)
+  let given: Pick<HudView, 'evening' | 'lastDay'> = {}
+  /** As they were drawn last: they are asked for by every sign. */
+  const shelvesLast = (): readonly Shelf[] => drawnLast?.running.shelves ?? shelvesNow(run.park)
+  const housesNow = (): boolean => palette(run.park).some((p) => p.ready && p.part.type === 'building')
+  const barDoes: BarHandlers = {
+    pages: (sign) => (building() ? zooPages(sign, parkNow(), shelvesLast(), housesNow(), given) : []),
+    at: () => tab,
+    wants() {
+      const tile = drawnLast?.frame.palette.find((t) => t.hinted), shelf = shelvesLast().find((s) => s.tiles.some((t) => t.wanted))
+      return held ? null : tile ? (tile.part.type === 'pen' ? 'animals' : 'houses') : shelf?.tab ?? null
+    },
+    opens(_, id) { const to = id === 'rides' || id === 'garden' ? id : id === 'animals' || id === 'houses' ? 'animals' : null; if (to && to !== tab) turnsTo(to) },
+    tile(_, __, id) {
+      if (id === 'land') { held = null; if (doAct({ type: 'land' })) sound?.play('ui.place') }
+      else if (id === 'evening') hudDoes.evening!()
+      else hudDoes.lastDay!()
+    },
+    answers(letter, what) {
+      const [kind, of] = letter.split(':')
+      if (kind === 'sealed') letterAgain()
+      else if (kind === 'further') hudDoes.further!(what === 'come')
+      else if (kind === 'offer' || kind === 'waits') {
+        const { kind: of_ } = (kind === 'waits' ? run.waiting?.find((o) => o.month === Number(of)) : run.offer) ?? {}, yes = what === 'yes'
+        if (take({ tick: run.tick, kind: 'offer', take: yes, ...(kind === 'waits' ? { waits: Number(of) } : {}) })) sound?.play(yes && of_ && !isGift(of_) ? 'ui.cash' : 'ui.click')
+        else no.say(NO_NOW)
+      }
+    },
+    leads() {},
+    busy: () => !building() || handFull() || inspecting !== null || asked !== null || rides.showing() || evening.isOpen() || lastDay.isOpen() || leaving.isOpen() || threatens.isOpen() || !pack.el.hidden,
+    clears() {
+      inspecting = naming = asked = null
+      rides.close()
+      threatens.close()
+      pack.close()
+      evening.close()
+      lastDay.close()
+      paper.close()
+    },
+    sound: (name, volume) => sound?.play(name, volume),
+  }
+  const hudDoes: HudHandlers = {
     pause,
     speed: setSpeed,
     why(pen) {
@@ -1057,7 +1107,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       if (lastDay.isOpen() && !composing) { composing = { paused }; paused = true }
       sound?.play('ui.card', 0.7)
     },
-  })
+  }
+  const hud = page?.hud(hudDoes, barDoes) ?? createHud(overlay, hudDoes)
   const onKey = (e: KeyboardEvent): void => {
     // On the control screen the numbers are its cards' (controlScreen.ts).
     if (e.target instanceof HTMLInputElement || e.repeat || control || run.escape) return
@@ -1088,6 +1139,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     hud.post({
       html: stampNote(partySends(ROUNDS[e.round]!.partyId), e.stamp, e.counted, e.demand, more && run.further?.goes ? FURTHER_WORDS.brings : STAMP_UNDER[e.stamp](e.byDay, nearMissNeeds(e.demand), e.paysM)) + (more ? furtherNote(more) : ''),
       seconds: more ? 18 : 8, slows: more !== null, ...(more ? { holds: () => furtherView(run) !== null } : {}),
+      letter: stampLetter(e),
     })
   }
   /** Those of whom somebody has said, or THREAT has told him, that they would be next to try their fence, by name, till they have been out. */
@@ -1102,7 +1154,14 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     voice.say(() => (holds() ? text : null), seconds)
   }
   const says = (heard: Parameters<typeof saidInOrder>[0]): void => {
+    const cards = page ? saidInOrder(heard).flatMap((s) => ('card' in s ? [s.card] : [])) : []
+    // In the inbox it is one letter, all of it in its order; the closing year shows with it, whenever it is read.
+    if (cards.length) {
+      hud.post({ html: '', seconds: 0, slows: false, letter: newsLetter(cards, closingLine(run.park)), shown: () => sound?.play('move.bad') })
+      if (cards.some((c) => c.id === 'clock')) { closingShown = true; stamped = null }
+    }
     for (const s of saidInOrder(heard)) {
+      if (page && 'card' in s) continue
       if ('chat' in s) chat.push({ text: s.chat.text })
       else {
         const { card } = s
@@ -1189,7 +1248,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       // They have been and looked, on the evening of the letter's own day (R406).
       case 'further': {
         const { further } = e
-        hud.post({ html: beenNote(furtherSaid(run, further)), seconds: 12, slows: false, shown: () => sound?.play(further.shown ? 'move.good' : 'ui.letter') })
+        const been = furtherSaid(run, further)
+        hud.post({ html: beenNote(been), seconds: 12, slows: false, shown: () => sound?.play(further.shown ? 'move.good' : 'ui.letter'), letter: beenLetter(been, e.tick) })
         break
       }
       case 'night':
@@ -1227,18 +1287,18 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         if (e.news === 'closure') says(['goodNews', 'badNews', 'clock'])
         else if (e.news === 'resorts') says(['resorts'])
         else if (e.news === 'lease') {
-          hud.post({ html: newsNote('lease', run.move?.month ?? 0, null, MOVE_LINES.lease.text), seconds: 12, slows: true, shown: () => sound?.play('move.lease') })
+          hud.post({ html: newsNote('lease', run.move?.month ?? 0, null, MOVE_LINES.lease.text), seconds: 12, slows: true, shown: () => sound?.play('move.lease'), letter: { key: 'lease', from: LETTER.ministry.from, says: MOVE_LINES.lease.text } })
           chat.push({ text: COUNCIL_SAYS.been(councilOf(run)) })
         } else {
           // It is a letter, and is read when he has time for it: as a word in passing it had come to nobody in six months (day-5, D202).
-          if (e.news === 'noDice') hud.post({ html: newsNote('lobby', run.move?.month ?? 0, LOBBY_SAYS.from, LOBBY_SAYS.answer(MOVE_LINES.noDice.text)), seconds: 14, slows: true, shown: () => sound?.play('ui.letter') })
+          if (e.news === 'noDice') hud.post({ html: newsNote('lobby', run.move?.month ?? 0, LOBBY_SAYS.from, LOBBY_SAYS.answer(MOVE_LINES.noDice.text)), seconds: 14, slows: true, shown: () => sound?.play('ui.letter'), letter: { key: `lobby:${e.tick}`, from: LOBBY_SAYS.from, says: LOBBY_SAYS.answer(MOVE_LINES.noDice.text) } })
           else chat.push({ text: MOVE_LINES[e.news].text })
           if (e.news === 'nothingGreat') chat.push({ text: COUNCIL_SAYS.first })
         }
         break
       case 'offer':
-        // A question about one of his own does not go by at the second speed (day-7, D339, D356).
-        speed = 0
+        // A question about one of his own does not go by at the second speed (day-7, D339, D356); in the inbox it waits, and no message touches the clock (R442).
+        if (!page) speed = 0
         sound?.play('ui.letter')
         break
       case 'offerOver': {
@@ -1273,6 +1333,22 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
 
   // ---------------------------------------------------------------- an escape goes out, a result comes back
 
+  /**
+   * On the page with a bar: who is about to go for its fence, by name, and where its sign stands (R442). As it begins the clock goes back to its first speed, once; nothing
+   * else that comes by itself touches it.
+   */
+  let goesAt: { readonly tick: number; readonly of: FbPark; readonly pens: readonly number[] } = { tick: -1, of: run.park, pens: [] }
+  const goesNow = (): HudView['alarm'] => {
+    if (goesAt.tick !== run.tick || goesAt.of !== run.park) {
+      const was = goesAt.pens
+      goesAt = { tick: run.tick, of: run.park, pens: run.escape || options.escape ? [] : nearInZoo(run) }
+      if (goesAt.pens.length && !was.length) { speed = 0; named(goesAt.pens) }
+    }
+    const pens = goesAt.pens.flatMap((id) => penById(run.park, id) ?? []), first = pens[0]
+    if (!first) return null
+    const sign = screen.signs().find((s) => s.pen === first.id), middle = sign ? { x: sign.left + sign.width / 2, y: sign.top + sign.height } : screen.pageOf((xOf(first.corner) + sideOf(first) / 2) * M, (yOf(first.corner) + sideOf(first) / 2) * M)
+    return { names: pens.map((p) => p.name), at: middle }
+  }
   /** The kind the test page asks for, from this park; the last pen out is let be. */
   const askedFor = (kind: CaseKind): Case | null => ((run.tick - run.lastOver) / RUN_CLOCK.ticksASecond < ASKED_GAP ? null : caseOf(run.park, kind, run.seed * 31 + run.tick, (pen) => (pen === run.lastOut && run.park.pens.length > 1 ? 0.01 : 1)))
   const escapes = (): void => {
@@ -1650,7 +1726,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const closing = closingShown ? closingView(run) : null
     const shut = shutOf(park)
     const yesterday = run.past.at(-1), comes = furtherRow(run)
+    given = { evening: closing && eveningLine(), lastDay: closing && lastDayLine(run) }
+    page?.learns(run.park.record.length === 0)
+    page?.far(screen.half() > NEAR_HALF)
+    page?.card(inspecting !== null || rides.showing() !== false || threatens.isOpen() || evening.isOpen() || lastDay.isOpen() || !pack.el.hidden)
     hud.frame({
+      ...(page ? { letters: zooLetters(run), rating: ratingOf([run]), alarm: goesNow() } : {}),
       more: furtherView(run) !== null, comes,
       ask: askView(run), between: betweenAsks(run), shut: shut ? shutLine(park, shut) : null, calendar: comes ? calendarOf(run).map((d) => (d.day === comes.day ? { ...d, asked: { says: comes.title, given: true } } : d)) : calendarOf(run), today: Math.min(1, ofDay(run.tick) / DAY_TICKS), hour: hourAt(run.tick),
       byNow: yesterday ? byNow(yesterday, run.tick) : null, why: whyToday(run), counted: run.stage === 'rounds' ? run.today.counted : run.today.guests,
@@ -1737,7 +1818,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** The month's offer and the seconds its card has stood before him: not while the post lies over its place, nor while something is in his hand. */
   let offerUp = { month: -1, seconds: 0 }
   /** The day is nearly out, and he has hardly seen it. */
-  const offerWaits = (): boolean => offerUnread(run, offerUp.month === run.offer?.month ? offerUp.seconds : 0)
+  const offerWaits = (): boolean => !page && offerUnread(run, offerUp.month === run.offer?.month ? offerUp.seconds : 0)
   /** The rest of a month of the closing year goes by at one click: since which day, and what the purse held. An animal that gets out stops it. */
   let passing: { readonly day: number; readonly guests: () => number; readonly had: number } | null = null
   const passed = (): void => {

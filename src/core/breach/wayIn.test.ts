@@ -198,7 +198,7 @@ describe("an area's own way down (R402)", () => {
   }, 180_000)
 
   // 647 (playtest far-11, 2026-12-27, a lift man): "The hoist that drew me into the barn: heard all the time, close, and never seen."
-  it('the hoist that is heard over the feed\'s way hangs there, goes as it is heard, and rests once the siren under it holds', () => {
+  it('the hoist that is heard over the feed\'s way hangs there, goes as it is heard, and rests once the sensor under it is out', () => {
     const act = area('stables'), { level } = act, { h, zone } = own(act), hoist = hoistAt(level)!, { at, inside } = h.gate, step = { x: inside.x - at.x, z: inside.z - at.z }, off = { x: hoist.at.x - at.x, z: hoist.at.z - at.z }
     // In the great stall and straight in from its half door, at the end of the aisle.
     expect(hoist.at.x > h.stall!.min.x && hoist.at.x < h.stall!.max.x && hoist.at.z > h.stall!.min.z && hoist.at.z < h.stall!.max.z).toBe(true)

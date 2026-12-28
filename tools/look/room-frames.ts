@@ -14,7 +14,8 @@ import type { BreachAct } from '../../src/contract/game.ts'
 import type { Seed, Tick } from '../../src/contract/ids.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { furnitureOf } from '../../src/core/breach/roomFurniture.ts'
-import { ALL_CLEAR, ROOM } from '../../src/core/data/room.ts'
+import { ROOM } from '../../src/core/data/room.ts'
+import { TERMINAL } from '../../src/core/data/terminal.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { nightOf } from '../../src/core/frontback/night.ts'
 import { fromCheckpoint } from '../../src/core/scripted/roomBot.ts'
@@ -40,7 +41,7 @@ const played = fromCheckpoint(withOneNight(door))
 const night: BreachAct = { ...played.act, breach: { ...played.act.breach, actors: played.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) } }
 const room = night.level.rooms![zone]!
 const own = night.breach.rooms!.zones[zone]!
-const full = ALL_CLEAR.seconds
+const full = TERMINAL.seconds
 
 interface Stand { readonly at: V; readonly look: V; readonly pitch?: number; readonly below?: number; readonly wheel?: number; readonly ajar?: boolean; readonly lever?: number; readonly done?: boolean; readonly watch?: boolean }
 const ago = (seconds: number): Tick => (night.breach.tick - Math.round(seconds * TICK_HZ)) as Tick

@@ -73,7 +73,7 @@ export function sameOnes(): { readonly see: (act: BreachAct, begunAgain: boolean
     const now = `${journey!.seen.length}${journey!.leg.kind}`, fresh = now !== leg
     if (fresh) { offset = night + 1 - (b.tick as number); leg = now; on = new Map() }
     night = offset + (b.tick as number)
-    // After the last siren they are all gone from there (R377), and he knows it.
+    // After the last sensor they are all gone from there (R377), and he knows it.
     if (b.tide !== undefined) { was = new Map(); return }
     if (begunAgain) { was = new Map(); on = new Map(); fell.clear() }
     const here = new Map<string, Last>(), heads = new Map((journey!.hunters?.heads ?? []).map((h) => [`${h.area}${h.home}`, h.n]))

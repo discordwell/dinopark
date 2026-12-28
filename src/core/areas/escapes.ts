@@ -13,7 +13,7 @@ import type { Case, Fate } from '../control/state.ts'
 import { buildingsOf, penById, type FbPen } from '../frontback/park.ts'
 import { breakOut, endEscape } from '../running/escapes.ts'
 import { talkShare } from '../running/weight.ts'
-import { STEP_TICKS, breakOf, moment, nextOf, owedOf, quieted, steppedOn, type Herd, type Next, type Unrest } from '../running/unrest.ts'
+import { STEP_TICKS, breakOf, moment, nextOf, owedOf, quieted, steppedOn, ticksTo, type Herd, type Next, type Unrest } from '../running/unrest.ts'
 import { withDeeds } from './deeds.ts'
 import { leftEmpty } from './empty.ts'
 import { gotAway } from './lost.ts'
@@ -75,13 +75,14 @@ export function unrestOn(r: IsleRun): void {
   if (r.tick % STEP_TICKS !== 0 || ownDayNow(r.isle)) return
   r.isle = herdsOf(r.isle, r.tick).reduce((isle, { area, herd }) => withUnrest(isle, area, steppedOn(herd)), r.isle)
 }
+/** Ticks until the next one goes, as the island stands; Infinity where nobody ever does. */
+export function goesIn(r: Pick<IsleRun, 'isle' | 'tick' | 'escape' | 'cut'>): number {
+  const { isle, tick } = r, next = r.escape || r.cut || ownDayNow(isle) ? null : nextOn(isle, tick)
+  return next ? ticksTo(next, moment(isle.seed, isle.outs), isle.outs > 0 ? tick - isle.lastOver : null) : Infinity
+}
 /** The break that begins at this tick, or null; asked at every tick, answered as unrest is reckoned, and only while there are people there. */
 export function dueOut(r: IsleRun): { readonly area: HeartId; readonly case: Case } | null {
-  const { isle } = r
-  if (r.escape || r.cut || ownDayNow(isle) || r.tick % STEP_TICKS !== 0) return null
-  const next = nextOn(isle, r.tick), late = moment(isle.seed, isle.outs)
-  if (!next || next.months > -late || (isle.outs > 0 && (r.tick - isle.lastOver) / MONTH_TICKS < UNREST.rests + late) || !walkOf(r, next.area)?.parties.length) return null
-  return nextOut(isle, r.tick)
+  return r.tick % STEP_TICKS === 0 && goesIn(r) === 0 && walkOf(r, nextOn(r.isle, r.tick)!.area)?.parties.length ? nextOut(r.isle, r.tick) : null
 }
 /** Whether he is to meet a small one yet before the great one comes: none has been out on the island, and there is one that can go. */
 export const owesOne = (isle: Isle, tick: number): boolean => isle.outs === 0 && nextOn(isle, tick) !== null

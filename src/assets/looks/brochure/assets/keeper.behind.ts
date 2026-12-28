@@ -1,7 +1,7 @@
 import { Cut, define, instance } from '../kit.ts'
 import { moves } from '../halls/behind.ts'
 
-// What moves of the thing each keepers' hall has of its own while its siren is wound (R418; ../halls/behind.ts), a piece a variant. The lantern of the old woods and the lamp of the time clock burn.
+// What moves of the thing each keepers' hall has of its own while he is at the wires (R418; ../halls/behind.ts), a piece a variant. The lantern of the old woods and the lamp of the time clock burn.
 export default define('keeper.behind', (press, variant) => {
   const m = new Cut(press)
   moves(m, variant)

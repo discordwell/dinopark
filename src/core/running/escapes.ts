@@ -19,7 +19,7 @@ import { lastDayNow } from './lastDay.ts'
 import { setPark, settled } from './rounds.ts'
 import { tell, type Run } from './state.ts'
 import { talkAfter } from './weight.ts'
-import { STEP_TICKS, breakOf, moment, nextOf, owedOf, quieted, steppedOn, type Herd, type Next } from './unrest.ts'
+import { STEP_TICKS, breakOf, moment, nextOf, owedOf, quieted, steppedOn, ticksTo, type Herd, type Next } from './unrest.ts'
 
 /**
  * The zoo's animals; null while none of them goes: before the first round with keepers, and on the day he has given the town, when all the
@@ -51,12 +51,14 @@ export function caseNow(run: Run): Case | null {
   const next = nextNow(run)
   return next && breakOf(run.park, next.pens, createRng(run.seed).fork(`case:${run.met.length}`).int(2147483648))
 }
+/** Ticks until the next one goes, as the zoo stands; Infinity where nobody ever does. */
+export function goesIn(run: Run): number {
+  const h = run.escape || run.cut || run.stage === 'moved' ? null : herdOf(run), next = h && nextOf(h)
+  return next ? ticksTo(next, moment(run.seed, run.met.length), run.met.length ? run.tick - run.lastOver : null) : Infinity
+}
 /** The break that begins at this tick, or null; asked at every tick, answered as unrest is reckoned, and only while there are people. */
 export function dueEscape(run: Run): Case | null {
-  if (run.escape || run.cut || run.stage === 'moved' || run.tick % STEP_TICKS !== 0 || !run.parties.length) return null
-  const h = herdOf(run), next = h && nextOf(h), late = moment(run.seed, run.met.length)
-  if (!next || next.months > -late || (run.met.length && (run.tick - run.lastOver) / MONTH_TICKS < UNREST.rests + late)) return null
-  return caseNow(run)
+  return run.tick % STEP_TICKS === 0 && run.parties.length > 0 && goesIn(run) === 0 ? caseNow(run) : null
 }
 
 /** It is out: people near its pen run for the gate. */

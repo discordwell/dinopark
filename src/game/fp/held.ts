@@ -43,6 +43,7 @@ export function createHeldOverWorld(): HeldOverWorld {
     over(root) {
       root.traverse((node) => {
         if (!(node instanceof T.Mesh || node instanceof T.Line)) return
+        node.userData.unheld = node.material
         node.material = Array.isArray(node.material) ? node.material.map(pressed) : pressed(node.material)
       })
     },

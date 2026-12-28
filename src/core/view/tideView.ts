@@ -1,4 +1,4 @@
-/** R377: what is seen and heard of them after the last siren (breach/tide.ts): their prints over his ways, the wire by the gate, and far off their calls, one answering another, each time farther on. */
+/** R377: what is seen and heard of them after the last sensor (breach/tide.ts): their prints over his ways, the wire by the gate, and far off their calls, one answering another, each time farther on. */
 import type { BreachState } from '../../contract/breach.ts'
 import type { TideLevel } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'

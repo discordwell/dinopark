@@ -20,7 +20,7 @@ import { createRng, type Rng } from '../rng.ts'
 import { goesToLook } from './animals/prowl.ts'
 import { bigOneNear } from './animals/bigOneNight.ts'
 import { huntsBySight } from './sight.ts'
-import { nothingAtAll } from './sirens.ts'
+import { nothingAtAll } from './silences.ts'
 
 interface Source { readonly id: string; readonly kind: StirKind; readonly at: Vec2; readonly by?: SpeciesId; readonly lamp?: number }
 

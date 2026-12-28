@@ -2,7 +2,7 @@
  * The one night, 2026-12-22 (R266, docs/design/round-13/one-night.md): what the night has you say the first time, so that somebody who has
  * never played learns from the night itself what he is there to do. Ten fresh players of its parts said the same thing: nobody told them.
  * Each is said once a night, by you, under your breath, at the thing it is about and never before it: a hunter you see before it sees
- * you; the hatch in its pen; the siren in the room below. The words are speech.ts's; no key is named and nothing is drawn.
+ * you; the hatch in its pen; the terminal in the room below. The words are speech.ts's; no key is named and nothing is drawn.
  */
 import type { BreachEvent, BreachState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
