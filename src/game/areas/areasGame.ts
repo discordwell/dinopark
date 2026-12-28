@@ -314,7 +314,13 @@ const PALETTE_SHARE = 0.15
 /** The share of the window the money, the clock and what people ask for take at its right. */
 const ASKS_SHARE = 0.15
 /** Where news of eggs and young ones is told from: over the yard of the hatchery, or the nursery. */
-const yardOf = (a: Pick<Area, 'nursery'> | undefined): number => (a?.nursery ? a.nursery.corner + W + 1 : cellOf(14, 9))
+const yardOf = (a: Area | undefined): number => {
+  if (a === undefined) return 0
+  if (a.nursery) return a.nursery.corner + W + 1
+  // Of a breeding zone the yard that came with it, wherever on his squares it was fitted.
+  const p = heartOf(a).pieces.find((q) => q.what === 'nursery') ?? heartOf(a).halt
+  return cellOf(p.x + 2, p.y + 1)
+}
 /** Seconds a line stands before another may take its place: a long one as long as it takes to read. */
 const READ = 4
 const NOBODY_RIDES: UiModel['riding'] = new Map()
