@@ -2,7 +2,7 @@
  * What the HAND on the page does, with the mouse and the keys, on an island of squares as a player has it. The scripted players lay by the rules alone and never through the page's hand: from 2026-12-27 to 28
  * no riding loop could be laid by hand, and no test and no table said so.
  *   OUT=shots node tools/areas/hands.ts [loop] [jeep] [tools [--fresh]] [--seed=1] [--days=14]      on a machine with a build (DRIVE_NO_BUILD=1)
- *   tools  every tool of every tray in one zone of each kind he has, money in hand: pointed at where the rules would have it, clicked, and looked for in the zone
+ *   tools  every tool of every tray in one zone of each kind he has (--kinds=safari,aviary: of those alone), money in hand: pointed at where the rules would have it, clicked, and looked for in the zone
  *   loop   his stables, the loop taken from its tray and drawn from his gate and home, and riders on it
  *   jeep   a safari's range fenced over the jeeps' gate, and a jeep of the yard that takes him round and home
  * A line for each: `ok` or `FAILS` with what the page said.
@@ -164,8 +164,8 @@ await driveBuild(3000, async (page, url) => {
     const drop = async (): Promise<void> => { for (let i = 0; i < 2; i++) { await page.keyboard.press('Escape'); await step(0.15) } }
     const seen = new Set<string>()
     for (const { id } of first.areas) {
-      const kind = kindOf(id)
-      if (seen.has(kind)) continue
+      const kind = kindOf(id), asked = flag('kinds', '')
+      if (seen.has(kind) || (asked !== '' && !asked.split(',').includes(kind))) continue
       seen.add(kind)
       /** The zone, its island with money in hand, and his cells of it in an order without a pattern. */
       const now = async (): Promise<{ readonly i: Isle; readonly a: Area; readonly cells: readonly number[] }> => {
@@ -195,10 +195,10 @@ await driveBuild(3000, async (page, url) => {
         await tells(what, a, reaches, heard)
       }
       await look(id, 230)
-      // One off the plane first: until one of his own has a place no other is for sale (R421).
+      // One off the plane first: some seconds after one of his own has a place others are for sale (R421).
       const crate = (await isle()).crates[0]
-      if (crate) await sets('animals', `${crate.species} out of its crate`, { kind: 'crate', key: crate.key }, sideOf(crate), (corner, turn) => ({ do: 'uncrate', area: id, crate: crate.key, corner, turn }))
-      const pen =(species: SpeciesId): Promise<void> => sets('animals', `a pen for a ${species}`, { kind: 'pen', species }, sideOf({ species }), (corner, turn) => ({ do: 'site', area: id, action: { type: 'pen', species, corner, turn, fence: 'wire' } }))
+      if (crate) { await sets('animals', `${crate.species} out of its crate`, { kind: 'crate', key: crate.key }, sideOf(crate), (corner, turn) => ({ do: 'uncrate', area: id, crate: crate.key, corner, turn })); await drop(); await step(20) }
+      const pen = (species: SpeciesId): Promise<void> => sets('animals', `a pen for a ${species}`, { kind: 'pen', species }, sideOf({ species }), (corner, turn) => ({ do: 'site', area: id, action: { type: 'pen', species, corner, turn, fence: 'wire' } }))
       await sets('build', "a keepers' yard", { kind: 'building', what: 'yard' }, 2, (corner, turn) => ({ do: 'site', area: id, action: { type: 'building', kind: 'yard', corner, turn } }))
       await pen('gallimimus')
       await pen('triceratops')
@@ -247,7 +247,7 @@ await driveBuild(3000, async (page, url) => {
       {
         await drop()
         const { a } = await now(), park = { ...lent(a), cashM: 900 }
-        const line = [1, 2, 3, 4, 5, 6].map((k) => goodLine(park, createRng(k), 60)).find((l) => l !== null && l.type === 'line' && l.do === 'lay' && !l.ring && l.posts.every((p) => p.what !== 'mouth'))
+        const line = [1, 2, 3, 4, 5, 6].map((k) => goodLine(park, createRng(k), 60, 0)).find((l) => l !== null && l.type === 'line' && l.do === 'lay' && !l.ring && l.posts.every((p) => p.what !== 'mouth'))
         if (line?.type !== 'line' || line.do !== 'lay') console.log(`      ${id}: a gondola: a scripted builder hangs none here`)
         else {
           await tray('rides'); await press('.ar .tools [data-action="shelf"][data-id="lay"]'); await step(0.3)

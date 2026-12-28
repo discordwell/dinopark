@@ -1,15 +1,18 @@
 /** R337: a zoo and an island written down as they stand and read back are the same to the tick, and what no longer fits today's rules is stood again, given back or crated. */
 import { describe, expect, it } from 'vitest'
+import { areaAct, landIsle } from '../areas/acts.ts'
+import { crossingsOn } from '../areas/crossings.ts'
 import { dueOut } from '../areas/escapes.ts'
-import { playIsle } from '../areas/play.ts'
+import { playOn } from '../areas/play.ts'
 import { enterIsle, isleRuns, startIsle, tickIsle, type IsleRun } from '../areas/run.ts'
 import { PIECE_ID, pieceCells } from '../areas/site.ts'
-import { areaOf } from '../areas/state.ts'
+import { areaOf, type Isle } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
-import { HEART } from '../data/areas.ts'
+import { HEART, type HeartSpec } from '../data/areas.ts'
 import { ANIMAL_NAMES, FB_SPECIES } from '../data/frontBack.ts'
+import { squareAt } from '../data/squares.ts'
 import { act, defaultName, namedFrom } from '../frontback/actions.ts'
-import { KIND, N, penEnds, sideOf, squareCells, type FbPark } from '../frontback/park.ts'
+import { KIND, TURNS, cellOf, penEnds, sideOf, squareCells, type FbPark } from '../frontback/park.ts'
 import { DAY_TICKS } from '../running/clock.ts'
 import { playRunning } from '../running/play.ts'
 import { cashOf, type Run } from '../running/state.ts'
@@ -140,7 +143,19 @@ describe('a park whose things have other sizes now', () => {
 })
 
 describe('an island written down and read back', () => {
-  const isle = playIsle(5, landingZoo(5), 'sensible', 9).isle
+  /**
+   * With two zones that touch neither the landing nor each other. Where zones share an arch, guests on their way over are no part of a save and go home from where they stand (areas/crossOver.ts), so such an island
+   * is the same as it is opened, and from then on not to the last guest (tried on island 5, 2026-12-28: they part after 10 to 23 ticks, by some cents).
+   */
+  const isle = ((): Isle => {
+    let now: Isle = { ...landIsle(5, landingZoo(5)), cashM: 200 }
+    for (const [use, squares] of [['stables', [[4, 1], [5, 1], [6, 1]]], ['zoo', [[5, 6], [6, 6]]]] as const) {
+      const out = areaAct(now, { do: 'zone', use, squares: squares.map(([x, y]) => squareAt(x, y)) })
+      if (!out.ok) throw new Error(JSON.stringify(out.refusal))
+      now = out.isle
+    }
+    return playOn(startIsle(now), 'zookeeper', 9).isle
+  })()
   const on = (r: IsleRun, ticks: number): IsleRun => { for (let i = 0; i < ticks && isleRuns(r); i++) tickIsle(r); return r }
   const again = (r: IsleRun, change: (f: Record<string, any>) => void = () => {}): string => { const f = JSON.parse(encodeIsle({ run: r }, 3)); change(f); return JSON.stringify(f) } // eslint-disable-line @typescript-eslint/no-explicit-any
   it.each([0, 95, 400, 900, 1040])('%i ticks into a day is the same, and stays it for two days', (ticks) => {
@@ -176,22 +191,32 @@ describe('an island written down and read back', () => {
     expect(areaOf(back.run.isle, area.id)!.site.pens.some((p) => p.id === pen.id)).toBe(false)
     expect(isleRuns(on(back.run, DAY_TICKS))).toBe(true)
   })
-  it('a heart that stands otherwise now is stood where it belongs, and what was there makes room', () => {
-    const stables = areaOf(isle, 'stables')!, { site } = stables, treats = HEART.stables.pieces.findIndex((p) => p.what === 'treats'), id = PIECE_ID + treats, at = pieceCells(HEART.stables.pieces[treats]!)
-    // As if the store had stood on open ground elsewhere, with a pen on its place of today and a path of the heart's one square longer.
-    const free = Array.from({ length: N }, (_, c) => squareCells(c, 2)).find((q) => q?.every((c) => site.kind[c] === KIND.free && site.terrain[c] === 'open'))!, pen = site.pens[0]!
-    const kind = site.kind.slice(), owner = site.owner.slice(), pathParent = site.pathParent.slice()
-    for (const c of at) { kind[c] = KIND.pen; owner[c] = pen.id }
-    for (const c of free) { kind[c] = KIND.building; owner[c] = id }
-    const extra = kind.findIndex((k, c) => k === KIND.free && site.terrain[c] === 'open')
-    kind[extra] = KIND.path
-    pathParent[extra] = -1
-    const was = startIsle({ ...isle, areas: isle.areas.map((a) => (a === stables ? { ...stables, site: { ...site, kind, owner, pathParent } } : a)) })
-    const back = openIsle(encodeIsle({ run: was }, 0))!, now = areaOf(back.run.isle, 'stables')!.site
+  // Of the zones the landing alone is kept without the plan of its house: one he bought has it with it (Area.heart) and stands as it stood.
+  it('a landing whose hotel stands otherwise now is stood where it belongs, what was there makes room, and every zone it was joined to is joined still', () => {
+    const plans = HEART as { landing: HeartSpec }, today = plans.landing, hotel = today.pieces.findIndex((p) => p.what === 'hotel'), id = PIECE_ID + hotel, at = pieceCells(today.pieces[hotel]!)
+    // Played under a version that had it seven squares farther east, its walk with it: he set a pen on its place of today, and then a year of the scripted player's went over it.
+    const farther = today.pieces.map((p, i) => (i === hotel ? { ...p, x: p.x + 7 } : p)), walk = [...Array.from({ length: 8 }, (_, i) => [7 + i, 3] as const), [14, 4], [14, 5], [14, 6]] as const
+    plans.landing = { ...today, pieces: farther, paths: [[[5, 2], [5, 3], [6, 3], ...walk]] }
+    let old: Isle, pen: FbPark['pens'][number]
+    try {
+      const first = { ...landIsle(5, landingZoo(5)), cashM: 400 }, set = at.flatMap((corner) => TURNS.map((turn) => areaAct(first, { do: 'site', area: 'landing', action: { type: 'pen', species: 'gallimimus', corner, turn, fence: 'wire' } }))).find((out) => out.ok)
+      if (!set?.ok) throw new Error('no pen stands there')
+      pen = areaOf(set.isle, 'landing')!.site.pens.at(-1)!
+      old = playOn(startIsle(set.isle), 'sensible', 12).isle
+    } finally { plans.landing = today }
+    const kept = areaOf(old, 'landing')!.site, gone = pieceCells(farther[hotel]!)
+    expect([kept.owner[gone[0]!], kept.owner[pen.corner]]).toEqual([id, pen.id])
+    const back = openIsle(encodeIsle({ run: startIsle(old) }, 0))!, now = areaOf(back.run.isle, 'landing')!.site
     expect(back.gone).toEqual([{ what: 'animal', name: pen.name, backM: 0, crated: true }])
     expect(at.every((c) => now.owner[c] === id && now.kind[c] === KIND.building)).toBe(true)
-    expect(free.every((c) => now.owner[c] === -1)).toBe(true)
-    expect(now.kind[extra]).toBe(KIND.free)
+    expect(gone.some((c) => now.owner[c] === id)).toBe(false)
+    // Its last squares led to its door and nowhere else.
+    for (const [x, y] of [[14, 5], [14, 6]] as const) expect(now.pathParent[cellOf(x, y)]).not.toBe(-1)
+    // The zones he bought have their plan with them: nothing of theirs has moved.
+    for (const a of old.areas.filter((x) => x.id !== 'landing')) expect(areaOf(back.run.isle, a.id)!.site.owner).toEqual(a.site.owner)
+    const joins = (i: Isle): readonly string[] => [...new Set(crossingsOn(i).map((c) => `${c.a.id} ${c.b.id}`))].sort()
+    expect(joins(old).filter((x) => x.includes('landing')).length).toBeGreaterThan(1)
+    expect(joins(back.run.isle)).toEqual(joins(old))
     for (const p of now.pens) expect([now.pathParent[penEnds(p).front] !== -2, squareCells(p.corner, sideOf(p))!.every((c) => now.owner[c] === p.id)]).toEqual([true, true])
     // What it was read into is what today's version writes: opened again nothing moves.
     expect(openIsle(encodeIsle(back, 0))!.gone).toEqual([])
