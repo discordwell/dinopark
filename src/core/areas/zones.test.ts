@@ -6,6 +6,7 @@ import { roadLies } from '../journey/roadLies.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import { KIND, TURNS, cellOf, isLane, penEnds } from '../frontback/park.ts'
 import { cellCentreWorld } from '../ids.ts'
+import { goesUp } from '../land/ground.ts'
 import { SQUARE_M, heartOf, kindOf } from '../data/areas.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { townGround, townSide } from '../breach/townWall.ts'
@@ -145,6 +146,19 @@ describe('an island with two stables and three zoos', () => {
       }
     }
     expect(lanes).toBeGreaterThan(5)
+  }, 120_000)
+
+  // 2026-12-28, as the gates came to stand on his lanes: from some it was more than 45 m along the sunk lane to the first stair out of it.
+  it('has a way up out of the sunk lane within reach of each keepers’ gate that opens on one', () => {
+    let sunk = 0
+    for (const id of ids) {
+      const { level } = layLeg(isle, legAfter(isle, { ...startJourney(isle), done: ['landing'] }, id)), land = level.land!
+      for (const { pen, gate: { outside } } of level.rooms!.flatMap((r) => r.hatches).filter((h) => h.stall === undefined && land.ways.some((w) => w.id === `road:gate:${h.pen}`))) {
+        sunk++
+        expect(Math.min(...land.ways.filter((w) => goesUp(w)).map((w) => distance({ x: w.at[0]![0], z: w.at[0]![1] }, outside)), ...land.ways.filter((w) => w.kind === 'road').flatMap((w) => w.at.filter((p) => p[2] > -0.6).map((p) => distance({ x: p[0], z: p[1] }, outside)))), `${id}, pen ${pen}: to a way up`).toBeLessThan(40)
+      }
+    }
+    expect(sunk).toBeGreaterThan(3)
   }, 120_000)
 
   // Island 14 of the scripted nights, 2026-12-27: his stables lay north of the landing and the rest south, and the road's gate to them stood nineteen metres from the one he came out of, wall in wall.
