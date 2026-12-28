@@ -52,4 +52,11 @@ describe('what lies under a sign in the zoo', () => {
     const { park } = zoo(1), tiles = zooPages('evenings', park, [], false, { evening: { can: true, says: null }, lastDay: { can: false, says: null } })[0]!.tiles!
     expect(tiles.map((t) => t.id)).toEqual(['evening'])
   })
+
+  // On the bar's page its sign was only grey for as long as an evening was to come, and nobody said that one was (found 2026-12-28).
+  it('keeps the tile of an evening that is planned, grey, and says when it is', () => {
+    const { park } = zoo(1), says = 'Nettle’s night is in month 4.', [tile] = zooPages('evenings', park, [], false, { evening: { can: false, says }, lastDay: null })[0]!.tiles!
+    expect(tile!.no).toContain(says)
+    expect(zooPages('evenings', park, [], false, { evening: { can: true, says }, lastDay: null })[0]!.tiles![0]).toMatchObject({ says })
+  })
 })

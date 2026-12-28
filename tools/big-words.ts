@@ -82,11 +82,11 @@ await driveBuild(3400, async (page, url) => {
         localStorage.setItem('dinopark.settings', JSON.stringify({ words }))
         if (through) localStorage.setItem('dinopark.been', 'night')
       }, [saves[part] ?? null, words, part === 'settings' || part === 'night'] as const)
-      await page.goto(url('index.html?bar=0'))
+      await page.goto(url('index.html'))
       await page.waitForFunction(() => '__run' in window || '__areas' in window || '__dino' in window)
       await page.waitForTimeout(part === 'move' ? 9000 : 2500)
       if (part === 'first') { await page.mouse.click(width / 2, height * 0.7); await page.waitForTimeout(1500) }
-      if (part === 'settings') { await page.locator('.corner .gear').click(); await page.locator('.set').waitFor() }
+      if (part === 'settings') { await page.locator('.b-bar [data-b="book:menu"]').click(); await page.locator('.b-win [data-b="set:settings"]').click(); await page.locator('.set').waitFor() }
       let shots = 0
       const pictured = async (name: string): Promise<void> => { writeFileSync(join(out, `${part}-${words}-${String(shots++).padStart(2, '0')}-${name.replace(/[^a-z0-9]+/gi, '-').slice(0, 30)}.jpg`), await page.screenshot({ type: 'jpeg', quality: 70 })) }
       const look = async (after: string): Promise<void> => {
@@ -121,7 +121,7 @@ await driveBuild(3400, async (page, url) => {
         if (!next) {
           // A sheet may lie over the rest: shut, and on with what is under it.
           const shut = await page.evaluate(() => {
-            const b = [...document.querySelectorAll<HTMLElement>('button')].filter((x) => /^(✕|×|x|close|done|back)$/i.test((x.textContent ?? '').trim()) || /^close$/i.test(x.getAttribute('aria-label') ?? '')).find((x) => { const r = x.getBoundingClientRect(); return r.width > 4 && document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)?.closest('button') === x })
+            const b = [...document.querySelectorAll<HTMLElement>('button')].filter((x) => /^(✕|×|x|close|done|back)$/i.test((x.textContent ?? '').trim()) || /^(close|shut)$/i.test(x.getAttribute('aria-label') ?? '')).find((x) => { const r = x.getBoundingClientRect(); return r.width > 4 && document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)?.closest('button') === x })
             b?.click()
             return b !== undefined
           })

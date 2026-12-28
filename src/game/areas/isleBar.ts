@@ -15,7 +15,7 @@ import { PAYS } from '../../core/view/runWords.ts'
 import type { Letter } from '../bar/inbox.ts'
 import { look, type Sign } from '../bar/look.ts'
 import { count, dateNow } from '../bar/reads.ts'
-import type { TrayPage } from '../bar/seam.ts'
+import { eveningTile, type TrayPage } from '../bar/seam.ts'
 import { unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import { sealOf } from '../running/hud.ts'
@@ -58,8 +58,8 @@ export function isleLetters(isle: Isle, offers: readonly (readonly [key: string,
 /** Whose tab of the area's list lies under which sign. */
 const UNDER: Readonly<Record<Exclude<Sign, 'land' | 'evenings'>, readonly Tab[]>> = { animals: ['animals', 'range', 'young'], houses: ['build', 'net'], rides: ['rides', 'loop'], garden: ['garden'] }
 /** What is under a sign, over the area in view. */
-export function islePages(sign: Sign, isle: Isle, area: AreaReading | undefined, ownDay: { readonly can: boolean; readonly title: string } | null): readonly TrayPage[] {
-  if (sign === 'evenings') return ownDay?.can ? [{ id: 'evenings', name: 'Evenings', tiles: [{ id: 'ownDay', name: ownDay.title, price: '', icon: look().signs.evenings }] }] : []
+export function islePages(sign: Sign, isle: Isle, area: AreaReading | undefined, ownDay: { readonly can: boolean; readonly says: string | null; readonly title: string } | null): readonly TrayPage[] {
+  if (sign === 'evenings') { const tiles = eveningTile('ownDay', ownDay?.title ?? '', look().signs.evenings, ownDay); return tiles.length ? [{ id: 'evenings', name: 'Evenings', tiles }] : [] }
   if (sign === 'land') {
     const from = nextLandM(isle), tiles = [
       // The grid over the island is where land is seen, priced and bought (landTool.ts): never refused, for looking costs nothing.

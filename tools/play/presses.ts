@@ -11,6 +11,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from 'playwright'
+import { letters, openList, type List } from '../onBar.ts'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
 import type { RunHooks } from '../../src/game/running/runGame.ts'
 import { postAt } from '../../src/core/frontback/line.ts'
@@ -25,7 +26,7 @@ const [, , out = 'shots', ...queries] = process.argv
 mkdirSync(out, { recursive: true })
 await driveBuild(3000, async (page, url) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  for (const [q, query] of queries.entries()) await one(page, url(`index.html?${query}&headless=1&bar=0`), query, q)
+  for (const [q, query] of queries.entries()) await one(page, url(`index.html?${query}&headless=1`), query, q)
 })
 
 async function one(page: Page, address: string, query: string, q: number): Promise<void> {
@@ -84,8 +85,8 @@ async function one(page: Page, address: string, query: string, q: number): Promi
     for (const id of areas) {
       await page.evaluate((a) => window.__areas!.enter(a), id)
       await step(1.2)
-      for (let t = 0, n = await many('.ar .tools [data-a="tab"]'); t < n; t++) {
-        await open('.ar .tools [data-a="tab"]', t)
+      for (const list of await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .tools [data-a="tab"]')].map((b) => b.dataset.v!)) as List[]) {
+        await openList(page, list, () => step(0.4))
         await look(`${id}, a list`)
       }
       // Every animal of ours here, by its board.
@@ -96,25 +97,30 @@ async function one(page: Page, address: string, query: string, q: number): Promi
         await page.keyboard.press('Escape')
         await step(0.2)
       }
+      await openList(page, 'build', () => step(0.4))
       for (let i = 0, n = await many('.ar .tools [data-a="inspect"]'); i < Math.min(n, 5); i++) { await open('.ar .tools [data-a="inspect"]', i); await look(`${id}, a card`); await page.keyboard.press('Escape'); await step(0.2) }
     }
-    await open('[data-a="whole"]')
+    await page.keyboard.press('Home')
     await step(1.2)
     await look('the island')
   } else {
-    for (let i = 0, n = await many('.fb-name'); i < n; i++) {
-      await open('.fb-name', i)
+    // By their ground: from far few of them wear a board.
+    for (const c of await page.evaluate(() => window.__run!.run().park.pens.map((p) => p.corner + 1))) {
+      const p = await page.evaluate((x) => window.__run!.screenAt(x), c)
+      if (!p) continue
+      await click(p.x, p.y)
       await page.keyboard.press('Tab')
       await look('an animal')
       if (await open('.run-animal [data-action="leaf"][data-of="pen"]')) await look('its pen')
       await page.keyboard.press('Escape')
       await step(0.2)
     }
-    if (await open('.run-money .threat')) { await look('THREAT'); await page.keyboard.press('Escape'); await step(0.2) }
-    if (await open('.fb-pal [data-tab="rides"]')) {
+    if (await open('.b-shield')) { await look('THREAT'); await page.keyboard.press('Escape'); await step(0.2) }
+    await openList(page, 'rides', () => step(0.4))
+    if (await many('.fb-pal [data-action="shelf"]')) {
       await look('the rides')
       for (let i = 0, n = await many('.fb-pal [data-id^="line:"], .fb-pal [data-id^="coaster:"]'); i < n; i++) {
-        await open('.fb-pal [data-tab="rides"]')
+        await openList(page, 'rides', () => step(0.4))
         await open('.fb-pal [data-id^="line:"], .fb-pal [data-id^="coaster:"]', i)
         await look('a ride')
         // Each tower of a gondola, by a click on its foot.
@@ -126,8 +132,12 @@ async function one(page: Page, address: string, query: string, q: number): Promi
         await step(0.2)
       }
     }
-    if (await open('.fb-pal [data-tab="garden"]')) await look('the garden')
-    for (const b of ['[data-do="letter"]', '.run-ask .strip', '[data-do="evening"]', '[data-do="lastDay"]', '[data-do="move"]']) if (await open(b)) { await look('the last year'); await page.keyboard.press('Escape'); await step(0.2) }
+    await openList(page, 'garden', () => step(0.4))
+    if (await many('.fb-pal [data-action="shelf"]')) await look('the garden')
+    await page.keyboard.press('Escape')
+    await step(0.2)
+    if ((await letters(page, () => step(0.4))).length) { for (let i = 0, n = await many('.b-letter>.b-key'); i < n; i++) { await open('.b-letter>.b-key', i); await look('a letter') } await page.keyboard.press('Escape'); await step(0.2) }
+    for (const b of ['.b-tray [data-b="tile:evening"]', '.b-tray [data-b="tile:lastDay"]']) if (await open('.b-sign[data-sign="evenings"]') && (await open(b))) { await look('the last year'); await page.keyboard.press('Escape'); await step(0.2) }
   }
   const all = [...rows].sort(([a], [b]) => a.localeCompare(b)), silent = all.filter(([, r]) => r.why.has('NOTHING'))
   console.log(`\n== ${query}: ${cards} cards and lists looked at, ${all.length} grey buttons, ${silent.length} without a word`)

@@ -19,7 +19,7 @@ import { askView, offerView } from '../../core/view/runView.ts'
 import { look, type Sign } from '../bar/look.ts'
 import type { Letter, Plain } from '../bar/inbox.ts'
 import { count, dateNow } from '../bar/reads.ts'
-import type { TrayPage } from '../bar/seam.ts'
+import { eveningTile, type TrayPage } from '../bar/seam.ts'
 import { cannot, unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import type { PaletteTab, Shelf } from '../builder/shelves.ts'
@@ -85,8 +85,8 @@ export function zooPages(sign: Sign, park: FbPark, shelves: readonly Shelf[], ho
     case 'garden': return full('garden') ? [list('garden', 'Garden')] : []
     case 'evenings': {
       const tiles = [
-        ...(v.evening?.can ? [{ id: 'evening', name: EVENING_WORDS.button, price: '', icon: look().signs.evenings }] : []),
-        ...(v.lastDay?.can ? [{ id: 'lastDay', name: LAST_DAY_WORDS.title, price: '', icon: look().signs.evenings }] : []),
+        ...eveningTile('evening', EVENING_WORDS.button, look().signs.evenings, v.evening),
+        ...eveningTile('lastDay', LAST_DAY_WORDS.title, look().signs.evenings, v.lastDay),
       ]
       return tiles.length ? [{ id: 'evenings', name: 'Evenings', tiles }] : []
     }

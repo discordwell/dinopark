@@ -5,6 +5,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from 'playwright'
+import { letters, openList } from '../onBar.ts'
 import { keepZoo, openZoo, type ZooKept } from '../../src/core/keep/zooKeep.ts'
 import type { Saved } from '../../src/core/keep/old.ts'
 import { playRunning } from '../../src/core/running/play.ts'
@@ -43,7 +44,7 @@ await driveBuild(2400, async (page: Page, url) => {
   await page.route('**/blank', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
   await page.goto(url('blank'))
   await page.evaluate((t) => localStorage.setItem('dinopark.game', t), encodeGame({ at: 'zoo', zoo }, Date.now()))
-  await page.goto(url('index.html?bar=0'))
+  await page.goto(url('index.html'))
   await page.locator('.plate button.go').evaluate((b) => (b as HTMLButtonElement).click())
   await page.waitForFunction(() => (window as Win).__run !== undefined)
   await zooOn(3)
@@ -81,7 +82,7 @@ await driveBuild(2400, async (page: Page, url) => {
   console.log(`set down: ${placed}`)
   await isleOn(2)
   const press = async (sel: string): Promise<void> => { await page.locator(sel).first().evaluate((b) => (b as HTMLElement).click()); await isleOn(0.3) }
-  await press('[data-a="tab"][data-v="garden"]')
+  await openList(page, 'garden', () => isleOn(0.3))
   await shot('garden')
   const kinds = [...new Set(await page.evaluate(() => (window as Win).__areas!.isle().brought!.map((b) => b.kind)))]
   for (const kind of (['trees', 'topiary', 'fountain'] as SceneryKind[]).filter((k) => kinds.includes(k)).slice(0, 2)) {
@@ -104,16 +105,17 @@ await driveBuild(2400, async (page: Page, url) => {
   console.log(`the town's picture lies by: ${await pending()}`)
   for (let day = 0; day < 14 && (await pending()); day++) {
     await page.evaluate(() => { const a = (window as Win).__areas!, day = a.isle().day; while (a.isle().day === day) { if (a.run().escape) a.answer(); a.skip(50) } })
-    // Everything else that comes with the post is put away; the town's own is what the look is for.
-    for (let i = 0; i < 40 && (await pending()); i++) { await isleOn(1); if ((await pending()) && (await page.locator('.run-post button').count())) await page.locator('.run-post button').last().evaluate((b) => (b as HTMLElement).click()) }
+    for (let i = 0; i < 40 && (await pending()); i++) await isleOn(1)
   }
   const day = await page.evaluate(() => (window as Win).__areas!.isle().day)
   console.log(`it came on day ${day + 1}: ${!(await pending())}`)
+  console.log('in the inbox:', (await letters(page, () => isleOn(0.6))).join(' | '))
+  await page.locator('.b-letter [data-b="letter:town"]').evaluate((b) => (b as HTMLElement).click()).catch(() => console.log('no letter from the town'))
   await isleOn(0.6)
   await shot('post')
   const wall = await page.evaluate(() => JSON.parse(localStorage.getItem('dinopark.wall.1') ?? '[]').length as number)
   console.log(`on the wall: ${wall}`)
-  if (await page.locator('.run-post button').count()) await page.locator('.run-post button').last().evaluate((b) => (b as HTMLElement).click())
+  await page.keyboard.press('Escape')
   await isleOn(1)
   // The hotel he comes in by, and through its card to the wall.
   const hotel = HEART.landing.pieces.find((p) => p.what === 'hotel')!, at = { x: (hotel.x + hotel.w / 2) * M, z: (hotel.y + hotel.d / 2) * M }
