@@ -15,6 +15,15 @@ export const SEAT_WORDS = {
   /** The sign for it, and what is said while he looks for the place. */
   walk: 'Walk',
   where: 'Click where you want to stand.',
+  /** When he goes, chosen while he looks for the place: the owner, 2026-12-27, "you can choose whether to visit during park hours or night hours"; and by night with his hunters in their pens or out of them. */
+  hours: { park: 'In park hours', calm: 'At night', hunted: 'At night, the hunters out' },
+  /** One of them had him, and he is back over his plan. */
+  caught: 'It caught you. Your park is as you left it.',
+  /** By night: what he does at a gondola's lever and a coaster's, on a tower's ladder, and out of a cabin along its cable. */
+  cable: 'Hold E: the gondola comes.',
+  brake: 'Hold E: the train goes.',
+  rungs: 'E climbs.',
+  rope: 'E climbs along the cable.',
   /** On a pen's card (R429), and how he goes from there. */
   lid: 'Look out from its hatch',
   shuts: 'Esc shuts the lid.',

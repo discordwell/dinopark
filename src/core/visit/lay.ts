@@ -13,15 +13,19 @@ import { namelessIn } from '../areas/roamers.ts'
 import { REVOLVER } from '../data/ownHands.ts'
 import { IGNORING } from '../breach/animals/step.ts'
 import { withOneNight } from '../breach/oneNight.ts'
-import { groundAt } from '../ground/world.ts'
+import { PLAYER } from '../data/breach.ts'
+import { HEIGHTS } from '../data/ground.ts'
+import * as exact from '../geom/exactMath.ts'
+import type { Vec2 } from '../geom/vec2.ts'
+import { fitsAt, floorAt, groundAt, worldOf } from '../ground/world.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layingOf } from '../journey/legs.ts'
 import { calmActors } from './calm.ts'
 import { notHere } from './notHere.ts'
 
 export type VisitKind = NonNullable<BreachAct['visit']>
-/** Where he goes down: metres of the area, and the way he looks, radians as the night has them. */
-export interface VisitAt { readonly x: number; readonly z: number; readonly yaw: number }
+/** Where he goes down: metres of the area, the way he looks, radians as the night has them, and how high he stands, where that is not the ground. */
+export interface VisitAt { readonly x: number; readonly z: number; readonly yaw: number; readonly feet?: number }
 
 /** The night as he would find it there if that area were its first, and nothing set out for a story. */
 function layingFor(isle: Parameters<typeof startJourney>[0], area: HeartId, kind: VisitKind): Laying {
@@ -46,12 +50,19 @@ export function layVisit(isle: Parameters<typeof startJourney>[0] & Cuttable, ar
   return {
     ...night, visit: kind,
     level: { ...laid, geometry: { ...laid.geometry, colliders: laid.geometry.colliders.filter((c) => !notHere(kind, c.id)) }, ...(kind === 'calm' ? { packs: [], loose: [], prowl: { ...laid.prowl!, rounds: [], open: [] } } : {}) },
-    breach: { ...breach, opening: null, phase: 'crossing', armed: kind === 'hunted', rounds: kind === 'hunted' ? REVOLVER.chambers : 0, waiting: [], withYou: [], ...(kind === 'calm' ? { actors, attention: actors.map(() => IGNORING), prowl: [] } : {}) },
+    // On the calm night no cabin dies between two towers.
+    breach: { ...breach, ...(kind === 'calm' && breach.cables ? { cables: breach.cables.map((n) => ({ ...n, died: true as const })) } : {}), opening: null, phase: 'crossing', armed: kind === 'hunted', rounds: kind === 'hunted' ? REVOLVER.chambers : 0, waiting: [], withYou: [], ...(kind === 'calm' ? { actors, attention: actors.map(() => IGNORING), prowl: [] } : {}) },
   }
 }
 
-/** He stands there. */
-export function visitFrom(night: BreachAct, { x, z, yaw }: VisitAt): BreachAct {
-  const at = { x, z }, { breach: b, level } = night, player = { ...b.player, at, feet: groundAt(level, at), yaw, pitch: 0, stance: 'walk' as const, underground: null, inside: null }
+/** He stands there, or as near as there is room for him: by night a thing or two stands elsewhere. */
+export function visitFrom(night: BreachAct, { x, z, yaw, feet }: VisitAt): BreachAct {
+  const { breach: b, level } = night, w = worldOf(level)
+  const placed = (p: Vec2): { at: Vec2; feet: number } | null => { const y = feet === undefined ? groundAt(level, p) : floorAt(w, p, feet); return fitsAt(w, p, y, PLAYER.radius + ROOM.spare, HEIGHTS.you.stand) ? { at: p, feet: y } : null }
+  let there = placed({ x, z })
+  for (let r = ROOM.step; there === null && r <= ROOM.most; r += ROOM.step) for (let k = 0; there === null && k < 16; k++) there = placed({ x: x + r * exact.cos((k * Math.PI) / 8), z: z + r * exact.sin((k * Math.PI) / 8) })
+  const player = { ...b.player, ...(there ?? { at: { x, z }, feet: groundAt(level, { x, z }) }), yaw, pitch: 0, stance: 'walk' as const, underground: null, inside: null }
   return { ...night, breach: { ...b, player } }
 }
+/** Metres: the air he wants round him, and how far off and in what steps a place is looked for. */
+const ROOM = { spare: 0.05, step: 0.4, most: 12 } as const

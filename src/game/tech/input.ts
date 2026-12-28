@@ -294,9 +294,9 @@ export function breachInput(b: BreachState, tick: TickInput): FirstPersonInput {
  * Feeds browser events into `input`: keys on the window, and on the canvas a click that asks for
  * pointer lock, mouse look while locked, and the main button to fire. Where pointer lock is refused,
  * dragging on the canvas looks around instead. While `active()` is false (another screen is up)
- * nothing reaches `input` and the canvas is left to that screen.
+ * nothing reaches `input` and the canvas is left to that screen. With `signal` given up they are gone.
  */
-export function bindInput(canvas: HTMLCanvasElement, input: Input, active: () => boolean = () => true): void {
+export function bindInput(canvas: HTMLCanvasElement, input: Input, active: () => boolean = () => true, signal: AbortSignal = new AbortController().signal): void {
   let dragging = false
   const locked = () => document.pointerLockElement === canvas
 
@@ -304,20 +304,20 @@ export function bindInput(canvas: HTMLCanvasElement, input: Input, active: () =>
     if (!active()) return
     if (GAME_CODES.has(e.code)) e.preventDefault()
     input.press(e.code, e.repeat)
-  })
-  window.addEventListener('keyup', (e) => input.release(e.code))
-  window.addEventListener('blur', () => input.releaseAll())
+  }, { signal })
+  window.addEventListener('keyup', (e) => input.release(e.code), { signal })
+  window.addEventListener('blur', () => input.releaseAll(), { signal })
   // lane/no-screen (R238): the other button raises the gun, the wheel changes it; the page's own menu stays away while the view has the mouse.
   canvas.addEventListener('contextmenu', (e) => {
     if (active()) e.preventDefault()
-  })
+  }, { signal })
   canvas.addEventListener('wheel', (e) => {
     if (active() && locked()) {
       e.preventDefault()
       input.press(pressed('Wheel'), false)
       input.release(pressed('Wheel'))
     }
-  }, { passive: false })
+  }, { passive: false, signal })
   canvas.addEventListener('mousedown', (e) => {
     if (active() && locked()) {
       e.preventDefault()
@@ -328,12 +328,12 @@ export function bindInput(canvas: HTMLCanvasElement, input: Input, active: () =>
     dragging = true
     // Some browsers return no promise here; a refusal leaves drag-to-look in charge.
     Promise.resolve(canvas.requestPointerLock()).catch(() => {})
-  })
+  }, { signal })
   window.addEventListener('mouseup', (e) => {
     input.release(pressed(`Mouse${e.button}`))
     if (e.button === 0) dragging = false
-  })
+  }, { signal })
   window.addEventListener('mousemove', (e) => {
     if (active() && (locked() || dragging)) input.look(e.movementX, e.movementY)
-  })
+  }, { signal })
 }
