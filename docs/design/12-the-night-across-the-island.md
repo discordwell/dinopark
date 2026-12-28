@@ -24,8 +24,8 @@ in that area's keepers' hall (R447, section 11). The board by the gate, the litt
 
 - **One keepers' hall in each area**, in its middle, with tunnels to all its pens, as his words have it, in place of three rooms
   in one. Any pen gets him in; he leaves by another.
-- **Every area with animals** (since 2026-12-28, R449; until then the landing and the three he cared for most). By scripted nights: seven zones an hour, eleven to
-  thirteen two hours, twenty two and a half. A road has three gates at the most (`JOURNEY.arms`), to the nearest that are left; the others he comes to from there. The four stages of
+- **Every area with animals** (since 2026-12-28, R449; until then the landing and the three he cared for most). By scripted nights: five zones an hour, seven an
+  hour and twenty minutes, eleven two hours, fourteen to seventeen two and a half. A road has three gates at the most (`JOURNEY.arms`), to the nearest that are left; the others he comes to from there. The four stages of
   how far an area has gone (R341) are stretched over the whole of the night. A resort with nobody in it is ground he may cross.
 - **His order.** From the landing the roads go where they go by day. He sees the whole island on the second sheet of the paper map
   and picks.
