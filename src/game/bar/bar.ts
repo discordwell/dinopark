@@ -60,7 +60,8 @@ function createPage(overlay: HTMLElement): BarPage {
   bar.setAttribute('role', 'toolbar')
   win.setAttribute('role', 'dialog')
   root.append(alarm, tray, pages, bar, win, tip)
-  overlay.append(style, root)
+  // First of all that is on the page: the Tab key comes to the bar before the boards over the ground.
+  overlay.prepend(style, root)
 
   const key = (cls: string, what: string, name: string): HTMLButtonElement => { const b = el(`b-key ${cls}`, 'button') as HTMLButtonElement; b.type = 'button'; b.dataset.b = what; b.setAttribute('aria-label', name); b.dataset.tip = name; bar.append(b); return b }
   const signs = new Map(SIGNS.map((s) => { const b = key('b-sign', `sign:${s}`, SIGN_NAME[s]); b.dataset.sign = s; b.innerHTML = `<i>${SIGN_ART[s]}</i>`; return [s, b] }))
