@@ -195,9 +195,11 @@ const SAVES_EVERY = 10
 /** The sign over the view and what stands on it. It comes with the night, so that the page names nothing of one. */
 const SIGN_CSS = `
 /* The sign over the view (src/game/app/hooks.ts). Clicks pass through to the view. */
-.lock { position: fixed; left: 50%; top: max(8px, min(58%, calc(100% - 276px * var(--words, 1)))); transform: translateX(-50%); transform-origin: 0 0; scale: var(--words, 1); z-index: 5; pointer-events: none;
+.lock { position: fixed; left: 50%; top: 58%; translate: -50% 0; scale: var(--words, 1); z-index: 5; pointer-events: none;
   background: rgb(20 32 28 / 0.88); color: #fff6c8; font: 600 18px system-ui, sans-serif; padding: 8px 16px; border-radius: 6px; }
 .lock[hidden] { display: none; }
+/* With its keys it is tall: whole in the middle, by its own height and no number of ours, which the list had outgrown (fault 670: its Settings ran out of a window 540 high). */
+.lock:has(.keys:not([hidden])) { top: 8px; bottom: 8px; height: fit-content; max-height: calc((100vh - 16px) / var(--words, 1)); margin-block: auto; box-sizing: border-box; overflow-y: auto; }
 .lock button { display: block; margin: 8px auto 2px; pointer-events: auto; cursor: pointer; background: #ffb928; color: #123849; border: 2px solid #123849; border-radius: 8px; padding: 4px 14px; font: 700 14px system-ui, sans-serif; }
 .lock .keys { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 3px 14px; margin: 10px 0; font: 14px system-ui, sans-serif; text-align: left; }
 .lock .keys[hidden] { display: none; }
