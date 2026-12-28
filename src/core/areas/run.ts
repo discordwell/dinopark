@@ -7,6 +7,7 @@
  * An IsleRun is changed in place, tick by tick, by this file, escapes.ts and bigOne.ts alone. What of it a save keeps is
  * core/keep/isleKeep.ts's.
  */
+import { book, together, type BookLine, type Books } from '../running/books.ts'
 import { BIG_ONE, HATCHERY, ISLE_MONTH, LOAN, PARTY } from '../data/areas.ts'
 import { RUN_ESCAPE } from '../data/running.ts'
 import type { Case, CaseKind } from '../control/state.ts'
@@ -24,7 +25,7 @@ import { areaAct, type AreaAct, type AreaOutcome } from './acts.ts'
 import { bigComes, bigSettled, morningAfterBig } from './bigOne.ts'
 import { broods } from './broods.ts'
 import { carersMet } from './carers.ts'
-import { askable, billsM, guns, herds, leaseTakes, letterComes, letterDue, lettersMet, recordComes, wishesMet, type Passed } from './day.ts'
+import { askable, billsBy, billsM, guns, herds, leaseTakes, letterComes, letterDue, lettersMet, recordComes, wishesMet, type Passed } from './day.ts'
 import { escapeOver, isOut, talkOf, unrestOn } from './escapes.ts'
 import { givenComes } from './given.ts'
 import { hostDawn, hostPays } from './host.ts'
@@ -55,6 +56,8 @@ export interface IsleRun {
   /** $M come in and gone out this month, what was bought aside. */
   inM: number
   outM: number
+  /** What of it went by no area's guests, by its lines (running/books.ts); the rest is in each area's own month (`booksOf`). */
+  by?: Books | undefined
   /** An animal is out: where, and since when. The clock goes on a moment, then stands until its result comes. */
   escape: { readonly area: HeartId; readonly case: Case; readonly tick: number } | null
   /** The big one has come: the night is ahead, and the clock is over once what is out has been seen. */
@@ -68,7 +71,7 @@ export interface IsleRun {
 /** An island as a month begins, set going. */
 export const startIsle = (isle: Isle): IsleRun => isleAt({ isle, tick: isle.day * MONTH_TICKS, inM: 0, outM: 0, escape: null, cut: false })
 /** An island at any tick (keep/isleKeep.ts), with those on their feet in each area as they were. */
-export function isleAt(at: Pick<IsleRun, 'isle' | 'tick' | 'inM' | 'outM' | 'escape' | 'cut'>, walks: ReadonlyMap<string, Partial<Run>> = new Map()): IsleRun {
+export function isleAt(at: Pick<IsleRun, 'isle' | 'tick' | 'inM' | 'outM' | 'by' | 'escape' | 'cut'>, walks: ReadonlyMap<string, Partial<Run>> = new Map()): IsleRun {
   const r: IsleRun = { ...at, walks: new Map(), began: at.isle, events: [], told: 0 }
   walked(r)
   for (const [id, { run }] of r.walks) Object.assign(run, walks.get(id))
@@ -88,9 +91,13 @@ export function moves(r: IsleRun, m: number): void {
   const lease = m > 0 ? m * leaseTakes(r.isle, r.tick, r.inM) : 0
   if (m > 0) r.inM += m
   r.outM += lease - Math.min(0, m)
+  book(r, 'lease', lease)
   const { cashM } = r.isle
   r.isle = { ...r.isle, cashM: m < 0 ? Math.max(cashM + m, Math.min(cashM, -LOAN.owedMostM)) : cashM + m - lease }
 }
+
+/** This month's money by its lines, all over the island. */
+export const booksOf = (r: Pick<IsleRun, 'by' | 'walks'>): Books | undefined => together([r.by, ...[...r.walks.values()].map(({ run }) => run.today.by)])
 
 /** Every area's walkers given what it offers now; one bought since has its own. */
 function walked(r: IsleRun): void {
@@ -138,6 +145,7 @@ export function tickIsle(r: IsleRun): void {
   mends(r)
   if (isLast(tick)) ends(r)
   moves(r, -billsM(r.isle) / MONTH_TICKS)
+  for (const [line, m] of Object.entries(billsBy(r.isle)) as [BookLine, number][]) book(r, line, m / MONTH_TICKS)
   walked(r)
   const read = readIsle(r.isle), own = ofMonth(tick) >= FALLS ? ownDayNow(r.isle) : null
   let m = 0
@@ -176,6 +184,7 @@ const COMES: Readonly<Record<keyof typeof ISLE_MONTH.when, (r: IsleRun) => void>
     const p = guns(r.isle)
     take(r, p)
     moves(r, p.paidM)
+    book(r, 'sold', p.paidM)
     take(r, wishesMet(r.isle, r.tick))
   },
   record(r) { posts(r, recordComes(r.isle, r.tick)) },
@@ -194,7 +203,7 @@ function posts(r: IsleRun, isle: Isle): void {
 function brooded(r: IsleRun): void {
   const b = broods(r.isle)
   take(r, b)
-  if (b.paidM) moves(r, b.paidM)
+  if (b.paidM) { moves(r, b.paidM); book(r, 'sold', b.paidM) }
   // The head nurse was there as each came out of its shell (R399).
   r.isle = withDeeds(r.isle, b.happened.flatMap((h) => (h.kind === 'hatched' ? [{ what: 'hatched' as const, area: h.area, day: r.isle.day, who: h.who }] : [])))
   // An egg laid or a call heard can be what the head nurse asked for.
@@ -233,7 +242,7 @@ function ends(r: IsleRun): void {
   take(r, letterDue(r.isle, r.tick))
   take(r, partyDusk(r.isle))
   r.isle = carersMet(ownDayDusk(r.isle))
-  r.isle = { ...r.isle, nights: [...r.isle.nights, { day: r.isle.day + 1, beds: staying(r.isle), inM: r.inM, outM: r.outM }].slice(-12) }
+  r.isle = { ...r.isle, nights: [...r.isle.nights, { day: r.isle.day + 1, beds: staying(r.isle), inM: r.inM, outM: r.outM, ...((by) => by && { by })(booksOf(r)) }].slice(-12) }
 }
 
 /** A month more. Nobody is told anything but by a day of his own that has come or is over; a rail he has given somebody for the month is shut. */
@@ -242,6 +251,7 @@ function turn(r: IsleRun): void {
   const day = r.isle.day + 1, areas = r.isle.areas.map((a) => (a.site.lines?.length || a.site.coasters?.length ? { ...a, site: { ...a.site, day } } : a))
   r.isle = litterDawn({ ...r.isle, areas, day, shut: r.isle.shut.filter((s) => s.until > r.tick) })
   r.inM = r.outM = 0
+  delete r.by
   tell(r, { kind: 'month', day: r.isle.day + 1 })
   const own = ownDayDawn(r.isle)
   // What was paid for it and comes back is no income: the lease has nothing of it.

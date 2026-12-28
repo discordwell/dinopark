@@ -3,6 +3,7 @@
  * (running/unrest.ts), stepped as the clock runs. The control screen plays it (src/core/control, src/game/control); the clock stands meanwhile
  * and takes its result. The page asks at every tick whether one is due, and what comes is put in the log.
  */
+import { book } from './books.ts'
 import { DAY } from '../data/frontBack.ts'
 import { MONTH_TICKS, UNREST } from '../data/breaks.ts'
 import { RUN_ESCAPE, RUN_OFFERS } from '../data/running.ts'
@@ -88,6 +89,7 @@ export function endEscape(run: Run, r: EscapeResult, where: { readonly on: strin
   for (const a of r.animals) if (a.at !== undefined) draft.pens = happenedTo(draft.pens, a.pen, { what: 'out', ...where, at: a.at })
   setPark(run, afterEscape(draft, r))
   run.today.escapesM += r.billM
+  book(run.today, 'escapes', r.billM)
   if (clean) for (const a of r.animals) run.shut.set(a.pen, run.tick + months(RUN_ESCAPE.shut))
   run.talk = talkAfter(run.talk, run.tick, r)
   run.escape = null

@@ -6,6 +6,7 @@
  * A Run is changed in place, tick by tick, by step.ts and rounds.ts alone. It is a function of its seed and its log:
  * the same acts at the same ticks give the same zoo on every machine, so a save is the log (log.ts).
  */
+import { book, type Books, type InLine, type OutLine } from './books.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { Today } from './back.ts'
 import type { FirstPage } from './firstPage.ts'
@@ -169,6 +170,8 @@ export interface DayTally {
   carried?: Map<number, Map<number, number>>
   /** The most people there were in the zoo at one moment. */
   most?: number
+  /** What its money was for (books.ts); absent for a month from before there were books. */
+  by?: Books
 }
 
 /** What draws guests to a pen now: its promise reached so far, and the word of those who came for it (0 to 1). */
@@ -470,14 +473,16 @@ export function tell(run: Run, event: RunEvent): void {
 }
 
 /** Money in on the clock, counted in the month. */
-export function pay(run: Run, m: number, cell: number): void {
+export function pay(run: Run, m: number, cell: number, line: InLine): void {
   run.flowM += m
   run.today.takenM += m
+  book(run.today, line, m)
   tell(run, { kind: 'pay', cell, m })
 }
-/** Money out: the bills run out tick by tick, and nothing is told of it. */
-export function spend(run: Run, m: number): void {
+/** Money out: the bills run out tick by tick, and nothing is told of it. `by`: the same by its lines. */
+export function spend(run: Run, m: number, by: Readonly<Partial<Record<OutLine, number>>>): void {
   if (m <= 0) return
   run.flowM -= m
   run.today.keptM += m
+  for (const [line, part] of Object.entries(by) as [OutLine, number][]) book(run.today, line, part)
 }

@@ -5,6 +5,7 @@
  * its heart's pieces (data/areas.ts HEART, never stored), the resorts, the ranges with what lives on them, and the
  * stables' riding loop. Plain data; nothing that follows from it is stored (reading.ts works it out).
  */
+import type { Books } from '../running/books.ts'
 import type { LineCrate } from '../frontback/lineAct.ts'
 import type { Sets } from './setBy.ts'
 import type { Camp, RoadThing, UnaskedWhat } from '../../contract/journey.ts'
@@ -307,7 +308,7 @@ export type Said = `again:${AgainKey}` | `great:${GreatKey}`
 /** Who of those he said yes to in the zoo: by what they asked for there, and how many had before them. */
 export interface Friend { readonly kind: Offer['kind']; readonly nth: number }
 /** A month gone by: who slept here at its end, and its money. */
-export interface Night { readonly day: number; readonly beds: number; readonly inM: number; readonly outM: number }
+export interface Night { readonly day: number; readonly beds: number; readonly inM: number; readonly outM: number; /** What the money was for (running/books.ts); absent for a month from before there were books. */ readonly by?: Books | undefined }
 
 /** What the zoo hands over at the landing: its money, its animals, and the kinds of escape met there. */
 export interface ZooLeft {
