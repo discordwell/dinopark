@@ -13,13 +13,13 @@ const HIGH = 2.36
 const CUT = 0.34
 /** Where his hand has its plate, how far in it goes, and how far up the leaf goes (roomView.ts doorHand). */
 const { hub: [HUB, DEEP], off: OFF, sinks: SINKS, rises: RISES } = ROOM_ART.door.plate
-/** The plate's lit face, wide and high; and a hand printed on it, the fingers up. */
+/** The plate's lit face, wide and high; and a hand printed on it, the fingers up: a left one's back, for his left is free. */
 const [ACROSS, TALL] = [0.34, 0.5]
 function handOn(m: Cut, z: number): void {
   m.surface = tile.enamel
-  m.panel(K.soot, 0.005, -0.045, z, 0.1, 0.11)
-  for (const [x, top] of [[-0.036, 0.09], [-0.009, 0.115], [0.018, 0.105], [0.045, 0.07]] as const) m.panel(K.soot, x, (top + 0.01) / 2, z, 0.02, top - 0.01)
-  m.quad(K.soot, [-0.045, -0.085, z], [-0.045, -0.045, z], [-0.092, 0.012, z], [-0.104, -0.008, z])
+  m.panel(K.soot, -0.005, -0.045, z, 0.1, 0.11)
+  for (const [x, top] of [[0.036, 0.09], [0.009, 0.115], [-0.018, 0.105], [-0.045, 0.07]] as const) m.panel(K.soot, x, (top + 0.01) / 2, z, 0.02, top - 0.01)
+  m.quad(K.soot, [0.104, -0.008, z], [0.092, 0.012, z], [0.045, -0.045, z], [0.045, -0.085, z])
 }
 /** The way through, from its foot on the left round to its foot on the right; `by` grows it. */
 const way = (by: number, z: number): V[] => {
