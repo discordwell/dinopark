@@ -35,7 +35,7 @@ import { nightLost } from '../../src/core/breach/hits.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { clearBelow, casingAt, ladderAt, terminalAt, tunnelLegs } from '../../src/core/breach/roomPlace.ts'
 import { shutOff, walksOf } from '../../src/core/breach/wayThrough.ts'
-import { KINDS, kindOf } from '../../src/core/data/areas.ts'
+import { KINDS, kindOf, type HeartId, type Kind } from '../../src/core/data/areas.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { collidersIn } from '../../src/core/geom/colliders.ts'
 import { signedDistance } from '../../src/core/geom/shapes.ts'
@@ -250,7 +250,9 @@ function* restOf(given: Isle): Generator<readonly [string, BreachAct]> {
   const first = cutJourney(given)?.act
   if (first === undefined) return
   const start = onToLeg(given, first, 0), { areas } = start.journey!, goes = given.areas.filter(nightGoesTo)
-  const rest = [...goes.filter((a) => !areas.includes(a.id)).map((a) => ({ isle: given, id: a.id })), ...KINDS.filter((k) => k !== 'landing' && !goes.some((a) => kindOf(a.id) === k)).map((k) => withKind(given, k, 2))]
+  // Where his own of a kind has no room for the pens there is none a night goes to: said, and not passed over.
+  const with2 = (k: Kind): readonly { readonly isle: Isle; readonly id: HeartId }[] => { try { return [withKind(given, k, 2)] } catch (e) { console.log(`--  ${k} not asked: ${(e as Error).message}`); return [] } }
+  const rest = [...goes.filter((a) => !areas.includes(a.id)).map((a) => ({ isle: given, id: a.id })), ...KINDS.filter((k) => k !== 'landing' && !goes.some((a) => kindOf(a.id) === k)).flatMap(with2)]
   for (const { isle, id: area } of rest) {
     const j: Journey = { ...start.journey!, areas: [areas[0]!, area, ...areas.slice(1, 3)], seen: [areas[0]!, area], done: [areas[0]!], leg: { kind: 'area', area } }
     yield [`${area}, not in that night`, stepInto({ ...start, journey: { ...j, seen: [areas[0]!] } }, layLeg(isle, j))]
