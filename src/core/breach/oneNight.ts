@@ -70,9 +70,9 @@ const standing = (asset: 'keeper.bed', at: Vec2, facing: number): EntityView => 
 const OPENS = 6
 
 /** The map's night with its rooms over what he built, his things in `cleared` lying down: what the rest of the night is laid on. */
-const roomsLaid = (act: BreachAct, heart: ReturnType<typeof heartOf>, cleared: ReadonlySet<number>, how?: Laying): BreachAct =>
+const roomsLaid = (act: BreachAct, heart: ReturnType<typeof heartOf>, cleared: ReadonlySet<number>, how?: Laying, struck: Opened['struck'] = NOTHING_OPENED.struck): BreachAct =>
   withWay({ ...act, level: { ...withOwnPieces(act.level, act.park, cleared), heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }, 'map',
-    { rooms: true, ...(how === undefined ? {} : { halls: how.halls, hall: how.hall, late: how.late, silence: how.silence }) })
+    { rooms: true, struck, ...(how === undefined ? {} : { halls: how.halls, hall: how.hall, late: how.late, silence: how.silence }) })
 
 /** No house at the airfield where he built none: its square is open ground. */
 const withoutShelter = (level: BreachLevel): BreachLevel => ({
@@ -91,10 +91,10 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
   let park = act.park
   /** The night's own things, before anything is dug. */
   const built = (): { readonly roomed: BreachAct; readonly housed: BreachLevel; readonly frame: readonly EntityView[] } => {
-    const all = roomsLaid(act, heart, cleared, how)
+    const all = roomsLaid(act, heart, cleared, how, open.struck)
     // R339, R341: an area he comes to by road has no chair of his; the later he comes the fewer of its lamps burn.
-    const open = act.park.noShelter === true && all.level.byRoad !== true ? { ...all, level: withoutShelter(all.level) } : all
-    const lit = how === undefined ? open : { ...open, level: darkened(how.chair === true ? open.level : byRoad(open.level, act.park), how.late) }
+    const his = act.park.noShelter === true && all.level.byRoad !== true ? { ...all, level: withoutShelter(all.level) } : all
+    const lit = how === undefined ? his : { ...his, level: darkened(how.chair === true ? his.level : byRoad(his.level, act.park), how.late) }
     // R402: the high land's own way to its hall, hung from there to near its gate.
     park = how !== undefined && WAY_OF[how.hall] === 'cable' ? withLift(lit.level, act.park, how.lift) : act.park
     const roomed = park === act.park ? lit : { ...lit, level: withPostsOf(lit.level, park) }
@@ -149,9 +149,10 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
       ;({ tall } = stood(ground))
       continue
     }
-    const again = more.raised.size > open.raised.size
+    const hung = more.struck !== open.struck, again = more.raised.size > open.raised.size
     open = more
-    if (again) ground = dug(ground)
+    if (hung) ground = dug(built())
+    else if (again) ground = dug(ground)
     ;({ tall } = stood(ground))
   }
   const { roomed } = ground
