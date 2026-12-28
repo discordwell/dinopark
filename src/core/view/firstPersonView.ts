@@ -59,6 +59,7 @@ import { besideRoad, leavesOf, roadGates, shutLeaves } from './roadView.ts'
 import { gateLamps } from './gateWarns.ts'
 import { skylineLamps } from './skylineView.ts'
 import { dearCoats, dearEntities, dearMoments, shutEntrances } from './dearView.ts'
+import { fieldCoats, fieldEntities, fieldMoments } from './fieldView.ts'
 import { homeCoats, homeEntities, homeMoments } from './homeView.ts'
 import { callMoments, pipeEntities, pipeMoments, unaskedEntities, unaskedMoments } from './unaskedView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
@@ -2343,6 +2344,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   if (level.skyline !== undefined) lamps.push(...skylineLamps(level, yourEye(level, b.player)))
   // R381: and whoever of his comes to a shut gate of his.
   if (level.road?.shut !== undefined) entities.push(...dearEntities(level, b))
+  // R434: what the open land has.
+  if (level.road?.field !== undefined) entities.push(...fieldEntities(level, b))
   // R389: and whoever of his has its pen here.
   if (level.loved !== undefined && b.player.underground === null) entities.push(...homeEntities(level, b))
   level.stiles?.forEach((s, i) => { if (b.player.underground === null && exact.hypot2(s.at.x - b.player.at.x, s.at.z - b.player.at.z) < 70) entities.push(entity(`stile:${i}`, 'prop.stile', v3(s.at.x, s.y - stileHigh(s.within, s.without), s.at.z), { facing: s.facing, variant: 100 * s.within + s.without })) })
@@ -2430,7 +2433,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     ...(!belowRoom(level, b) && (roofed || underGate(level, b) !== null) ? { roofed: true as const } : {}),
     hud,
     sounds: stillness(level, b, b.coasters === undefined ? sounds(events, b, level) : heardFromHigh(level, b, sounds(events, b, level))),
-    moments: [...truceMoments(b), ...(belowRoom(level, b) ? [] : lidMoments(level, b)), ...liftMoments(level, b, seconds), ...dinnerMoments(level, b, seconds), ...dearMoments(level, b), ...homeMoments(level, b), ...unaskedMoments(level, b), ...pipeMoments(level, b), ...callMoments(level, b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b), ...feltMoments(level, b), ...tideMoments(level, b), ...passingMoments(level, b)],
+    moments: [...truceMoments(b), ...(belowRoom(level, b) ? [] : lidMoments(level, b)), ...liftMoments(level, b, seconds), ...dinnerMoments(level, b, seconds), ...dearMoments(level, b), ...fieldMoments(level, b, seconds), ...homeMoments(level, b), ...unaskedMoments(level, b), ...pipeMoments(level, b), ...callMoments(level, b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b), ...feltMoments(level, b), ...tideMoments(level, b), ...passingMoments(level, b)],
     ...((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null ? (airOf(level, b) > 0 ? { over: airOf(level, b) } : {}) : { over: Math.max(liftSees(level, b) ?? seesOver(level, b), airOf(level, b)) }),
     ...((sky) => (sky > 0 ? { sky } : {}))(Math.max(b.cables === undefined ? 0 : skyLit(level, b), belowRoom(level, b) ? 0 : lidSky(b))),
     ...((moon) => (moon === null || belowRoom(level, b) ? {} : { moon }))(moonNow(b)),
@@ -2549,7 +2552,7 @@ function coatsOf(act: BreachAct): Pick<FirstPersonView, 'coats'> {
   const big = level.bigOne === undefined ? level.animals.find((a) => a.state === 'headline')?.coat : coatOf(level.bigOne.pen)
   // R221: and so it does in the opening, the same animal (the owner, 2026-12-19: "that painted dinosaur should show up a lot").
   if (big !== undefined) coats.headline = coats['opening:large'] = big
-  Object.assign(coats, dearCoats(level, b), homeCoats(level, b))
+  Object.assign(coats, dearCoats(level, b), fieldCoats(level), homeCoats(level, b))
   // R433: the young one of the player's own yard, in the hatchery's hall (hallView.ts has its key).
   if (level.yard?.coat !== undefined) level.rooms?.forEach((r, z) => { if (r.hall === 'hatchery') coats[`zone${z}:room:young`] = level.yard!.coat! })
   return Object.keys(coats).length === 0 ? {} : { coats }
