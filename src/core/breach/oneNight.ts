@@ -86,6 +86,8 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
   // R341: his statues lie where he comes late.
   const cleared = new Set<number>((how?.late ?? 0) === 0 ? [] : thrownDown(act.park))
   let open: Opened = NOTHING_OPENED
+  /** No bridge is down (land/place/harm.ts): with one down something was shut off, or held him. */
+  let mended = false
   /** What he built, as it stands tonight: on the high land with the cable to its hall. */
   let park = act.park
   /** The night's own things, before anything is dug. */
@@ -112,7 +114,7 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
   /** And the land dug round them. */
   const dug = (own: ReturnType<typeof built>): ReturnType<typeof built> & { readonly land: LandLevel | null } => {
     const { housed } = own
-    const whole = landOf(housed, park, [...open.raised, ...glassPens(park).filter((p) => !open.raised.has(p))])
+    const whole = landOf(housed, park, [...open.raised, ...glassPens(park).filter((p) => !open.raised.has(p))], mended)
     const laid = whole === null || how === undefined ? whole : clearOfTrains(housed, park, openUnder(whole))
     // 446: the lamp he sees the bite under, from the tunnel's door, is one of the night's.
     const lamps = [...ownLamps(housed), ...(how === undefined || how.chair === true ? [{ at: housed.opening.out?.lamp.at ?? biteStage(housed).post.at, on: true, bite: true as const }] : [])]
@@ -142,6 +144,12 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
   for (let n = 0; n < OPENS; n++) {
     const more = toOpen(tall, park, act.risk, open)
     if (more === null) break
+    if (!mended && ground.land?.harm?.some((h) => h.what === 'bridge') === true) {
+      mended = true
+      ground = dug(ground)
+      ;({ tall } = stood(ground))
+      continue
+    }
     const again = more.raised.size > open.raised.size
     open = more
     if (again) ground = dug(ground)

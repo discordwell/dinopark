@@ -247,8 +247,8 @@ export interface LockedThing {
 }
 
 /** R238: rounds for the revolver lying in the night (src/core/breach/looseRounds.ts): a few loose, or a small carton. */
-/** What his hand comes back with. 608, `nothing`: it went into his coat for a dressing, and there is none. */
-export type Taken = LooseRounds['what'] | 'nothing'
+/** What his hand comes back with. 608, `nothing`: it went into his coat for a dressing, and there is none. R445, `pen`: his own, out of his coat for a moment, to strike something out on the folded map (breach/struck.ts). */
+export type Taken = LooseRounds['what'] | 'nothing' | 'pen'
 
 export interface LooseRounds {
   readonly id: number

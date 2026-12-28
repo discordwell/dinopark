@@ -27,7 +27,7 @@ for (const [name, isle] of isles) {
     const { level, park } = layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area: id } })
     const all = matchesOf(isle.areas.find((a) => a.id === id)!, { level, park }), of = (how: Matched['how']): Matched[] => all.filter((m) => m.how === how)
     const table = (ms: readonly Matched[], key: (m: Matched) => string = (m) => m.kind): string => { const c = new Map<string, number>(); for (const m of ms) c.set(key(m), (c.get(key(m)) ?? 0) + 1); return [...c].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ') || 'none' }
-    console.log(`\n${name}, ${id}: ${of('same').length} at their place, ${of('moved').length} moved, ${of('missing').length} missing, ${of('added').length} besides`)
+    console.log(`\n${name}, ${id}: ${of('same').length} at their place, ${of('moved').length} moved, ${of('missing').length} missing, ${of('harmed').length} an animal has been at, ${of('added').length} besides`)
     console.log('  moved   ', table(of('moved')))
     console.log('  missing ', table(of('missing')))
     for (const from of ['land', 'his', 'escape', 'night'] as const) console.log(`  besides, ${from}:`.padEnd(20), table(of('added').filter((m) => m.from === from)))

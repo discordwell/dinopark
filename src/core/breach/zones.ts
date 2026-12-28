@@ -33,6 +33,7 @@ import { gateFrame } from './gateWay.ts'
 import { penSquare, ringLength } from './roomPlace.ts'
 import { leverOf, mainGate, yawTo, zoneFences } from './room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
+import { dayHouseBodies } from './heights.ts'
 import { townSide } from './townWall.ts'
 import { besideGlass, ringBeside } from './tunnels.ts'
 import { HEIGHTS } from '../data/ground.ts'
@@ -506,7 +507,10 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
   const door = regionAt(nav, doorAt)
   // The heart's houses are stood only after the gates are chosen, so what of them is in a body's way is looked at here: a pen's keepers' gate opened into the crates at the end of the house of nests (island 1088, 2026-12-27).
   const inTheHouses = builtColliders(given.houses?.houses ?? []).filter((c) => c.band === undefined || (c.band.from < HEIGHTS.you.stand && c.band.to > HEIGHTS.step))
-  const solid: BreachLevel = { ...bare, geometry: { ...bare.geometry, colliders: [...noBoxes, ...inTheHouses] } }
+  // Nor do his yards, the halt and the arches have their bodies yet: a gate stood 1.2 m before a yard's wall, and nobody came in by it or got away (island 71 on squares, 2026-12-28).
+  const solid: BreachLevel = { ...bare, geometry: { ...bare.geometry, colliders: [...noBoxes, ...inTheHouses, ...dayHouseBodies(park)] } }
+  // So whether a gate's outside is come to is asked with all of these standing.
+  const gateNav = levelNav(solid), gateDoor = regionAt(gateNav, doorAt)
 
   // ---- what each pen holds
   const packAt = (p: LevelPack): Vec2 => p.at ?? cellCentreWorld(p.cell, m)
@@ -580,7 +584,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     // Its hatch is the first after the pens'.
     const ownAt = () => (mouth === undefined ? undefined : { mouth, want: WAY_LAID.long[ownWay!], nth: group.length })
     // R354: a small hall has doors for the nearest of its pens; and on the journey a pen whose tunnel could only be dug through another, or back through the hall, has none, the farthest of them first.
-    const doors = hallOf(hall), hatchAt = (of: readonly number[]) => (box: Bounds): Vec2[] => [...of.map((i) => gateAndHatch(standing, nav, door, squares[i]!, given.houses?.gates[pens[i]!.pen], mainGate(gateInside(park, park.pens.find((x) => x.id === pens[i]!.pen)!), m), box, hall !== undefined).hatch), ...stalls.map((s) => s.hatch)]
+    const doors = hallOf(hall), hatchAt = (of: readonly number[]) => (box: Bounds): Vec2[] => [...of.map((i) => gateAndHatch(standing, gateNav, gateDoor, squares[i]!, given.houses?.gates[pens[i]!.pen], mainGate(gateInside(park, park.pens.find((x) => x.id === pens[i]!.pen)!), m), box, hall !== undefined).hatch), ...stalls.map((s) => s.hatch)]
     if (hall !== undefined) {
       const least = Math.max(1, 2 - stalls.length)
       if (doors?.most !== undefined) group = [...group].sort((a, b) => distance(mids[a]!, mast.at) - distance(mids[b]!, mast.at) || a - b).slice(0, Math.max(least, doors.most - stalls.length)).sort((a, b) => a - b)
@@ -602,7 +606,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
       const sq = squares[i]!
       const { animal } = c
       const role = SPECIES[animal.species].breach.role.kind
-      const { hatch, gate } = gateAndHatch(standing, nav, door, sq, given.houses?.gates[c.pen.id], mainGate(gateInside(park, c.pen), m), roomBox, hall !== undefined)
+      const { hatch, gate } = gateAndHatch(standing, gateNav, gateDoor, sq, given.houses?.gates[c.pen.id], mainGate(gateInside(park, c.pen), m), roomBox, hall !== undefined)
       const broken = hold === 'out' && (c.big || (role === 'large' && animal.state === 'loose'))
       const glass = park.own?.tunnels?.find((x) => x.pen === animal.pen)?.path
       // The pair that keeps it, or eats in it; a hunter held today as one exhibit is a pair as every pen of its kind is.
