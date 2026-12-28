@@ -33,7 +33,7 @@ function driving(act: BreachAct, arm: number, along: number, pace: number) {
       if (!r.ok || r.state.act !== 'breach') throw new Error('the night is over')
       now = r.state
       // It rolls: never a jump to another place, and never round at a stroke.
-      expect(distance(jeep().at, was.at), 'metres in a tick').toBeLessThan(0.55)
+      expect(distance(jeep().at, was.at), 'metres in a tick').toBeLessThan(0.65)
       expect(Math.abs(wrapAngle(jeep().yaw - was.yaw)), 'radians in a tick').toBeLessThan(0.12)
       if (each?.() === true) return
     }

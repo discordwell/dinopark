@@ -29,6 +29,8 @@ export interface IsleWays {
   /** Beside a halt's road, on ground nobody owns: the tall thing before its gate, and where somebody sits by it of an evening. */
   mark(of: Goal): Vec2
   sits(of: Goal): Vec2
+  /** The garden's arch over the road before the town's gate. */
+  readonly beforeTown: Vec2
   /** Farther out before it, clear of both: what belongs to that land by day (data/field.ts FIELD_HOME). */
   field(of: Goal): Vec2
   /** Steps a guest goes from one zone to the other: none within one, one to the next. */
@@ -133,11 +135,12 @@ function laid(zones: readonly ZoneOn[]): IsleWays {
     }
     roads.push({ line: pointsOf(run), hidden: isHidden(mine.length - 1) })
   }
+  /** Over the road's last stretch, on the town's own ground, which begins 240 m west of its middle: what lies before that may be his. */
+  const beforeTown = ((x: number): Vec2 => { const a = at[gate]!, b = places[town]!; return { x, z: a.z + (b.z - a.z) * Math.max(0, Math.min(1, (x - a.x) / (b.x - a.x))) } })(TOWN.x - 226)
   const haltOf = (g: Goal): Vec2 => { const n = nodeOf.get(g); if (n === undefined) throw new Error(`no road to ${g}`); return places[n]! }
   /** On free ground before the halt: straight out from its road; for one shut in by others, before the nearest of its sides that is not. */
   const before = (g: Goal, metres: number, aside: number): Vec2 => {
-    // On the town's own ground, which begins 240 m west of its middle: what lies before that may be his.
-    if (g === 'town') return { x: TOWN.x - 226 + aside, z: TOWN.z + metres }
+    if (g === 'town') return add(beforeTown, { x: aside, z: metres })
     const z = zones.find((q) => q.id === g)!, h = haltOf(g), o = out.get(g)!, p = add(h, scale(o, 40)), q = { x: Math.floor(p.x / SQUARE_M), y: Math.floor(p.z / SQUARE_M) }
     // Along the road toward the middle of its square, so that no road that crosses there runs over it.
     const along = (v: number): number => (((v % SQUARE_M) + SQUARE_M) % SQUARE_M < SQUARE_M / 2 ? aside : -aside)
@@ -153,7 +156,7 @@ function laid(zones: readonly ZoneOn[]): IsleWays {
     return best?.at ?? { x: s.x + CELL_M, z: s.z + CELL_M }
   }
   return {
-    zones, roads,
+    zones, roads, beforeTown,
     halt: haltOf,
     between(from, to) {
       const a = up(nodeOf.get(from)!), b = up(nodeOf.get(to)!), meet = a.find((n) => b.includes(n))

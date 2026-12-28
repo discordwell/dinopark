@@ -54,9 +54,10 @@ describe('after it', () => {
     const first = (kind: CampKind): number => Array.from({ length: 12 }, (_, i) => i + 1).find((n) => kinds(evening(n)).includes(kind))!
     expect(CAMP_TURNS.map(first)).toEqual(CAMP_TURNS.map((k) => CAMPS.back[k]))
     expect(new Set(CAMP_TURNS.map(first)).size).toBe(4)
-    // Whatever he builds or lets go from then on.
+    // Whatever he builds from then on; and by a zone he has sold there is nobody, for it has no road any more.
     const kept = withCamps(island, island), fewer = { ...kept, areas: kept.areas.slice(0, 2) }
-    expect(campsAt(fewer)).toEqual(campsOf(night))
+    expect(campsAt({ ...kept, areas: [...kept.areas].reverse() })).toEqual(campsOf(night))
+    expect(campsAt(fewer)).toEqual(campsOf(night).filter((c) => c.by === 'town' || fewer.areas.some((a) => a.id === c.by)))
   })
   it('has the picture done on the painter’s third evening, and on his wall from the next day on', () => {
     const all = Array.from({ length: 30 }, (_, i) => evening(i + 1)), out = all.filter((i) => kinds(i).includes('easel')), stage = (i: Isle): number => campsThis(i).find((c) => c.kind === 'easel')!.picture!

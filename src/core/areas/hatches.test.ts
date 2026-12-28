@@ -5,13 +5,12 @@ import { penById, sideOf, xOf, yOf } from '../frontback/park.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
 import { hatchesOf, type PenWays } from './hatches.ts'
-import { playIsle } from './play.ts'
+import { isleWith } from '../testing/isleWith.ts'
 import { areaOf, type Area, type Isle } from './state.ts'
-import { landingZoo } from './zoo.ts'
 
 let isle: Isle, area: Area, day: readonly PenWays[]
 beforeAll(() => {
-  isle = playIsle(5, landingZoo(5), 'sensible', 12, { desk: 'good' }).isle
+  isle = isleWith((i) => i.lost?.some((l) => l.from.area === 'landing') === true, 12, 5, { desk: 'good' })
   area = areaOf(isle, 'landing')!
   day = hatchesOf({ seed: isle.seed, area, lost: isle.lost })
 }, 240_000)
