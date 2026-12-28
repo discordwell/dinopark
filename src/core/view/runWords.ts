@@ -441,7 +441,7 @@ export const BACK_HOME = (r: EscapeResult, by: readonly Brought[] = []): string 
     ...r.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => `${a.name} ${a.fate === 'dead' ? 'is dead' : 'got away'}. Its pen stands empty.`),
     ...(r.killed ? [`${count(r.killed, 'guest is', 'guests are')} dead.`] : []),
     ...(r.menHurt ? [`${count(r.menHurt, 'of ours was', 'of ours were')} hurt.`] : []),
-    `That cost ${sum(r.billM)}.`,
+    ...(r.billM >= 0.005 ? [`That cost ${sum(r.billM)}.`] : []),
   ].join(' ')
 }
 

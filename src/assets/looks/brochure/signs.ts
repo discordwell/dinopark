@@ -169,8 +169,18 @@ export function namedBoard(press: Press, variant: number) {
       m.panel(gold, side * 2, 0.5, -0.17, 0.17, 1)
     }
   const supports = m.vertexCount
+  // R451: the red board over the name of one that has killed, whether its pen stands or lies broken.
+  const killed = m.night ? 0 : press.traits?.killed ?? 0
+  const tagged = (x: number): void => {
+    if (!killed) return
+    const says = signTag(killed)
+    m.panel(ink, x, 4.16, 0.1, 7.88, 1.5)
+    m.panel(red, x, 4.16, 0.13, 7.6, 1.24)
+    lettering(m, says, x, 4.16, 0.16, Math.min(7.1, says.length * 0.66), 0.86, paper)
+  }
   if (!m.night && need !== undefined) {
     worksPlate(m, animal, name, need)
+    tagged(-0.55)
     const board = m.finish(false)
     planPrint(board, flag ? 5.68 : 4.5, supports, false, true)
     return instance(board, clips)
@@ -204,14 +214,7 @@ export function namedBoard(press: Press, variant: number) {
     if (!m.night && stars < 3 && flag) m.at([1.15, 0, 0], 0, () => pennant(m, need ?? stars))
   }
   m.at([shift, 0, 0], 0, print)
-  // R451: the red board over the name of one that has killed.
-  const killed = m.night ? 0 : press.traits?.killed ?? 0
-  if (killed) {
-    const says = signTag(killed)
-    m.panel(ink, shift + 0.05, 4.16, 0.1, 7.88, 1.5)
-    m.panel(red, shift + 0.05, 4.16, 0.13, 7.6, 1.24)
-    lettering(m, says, shift + 0.05, 4.16, 0.16, Math.min(7.1, says.length * 0.66), 0.86, paper)
-  }
+  tagged(shift + 0.05)
   if (m.night) m.at([0, 0, 0], PI, print)
   else starRow(m, stars, shift + 1.35, 1.02, 0.21, 1.47)
   const board = m.finish(false)
