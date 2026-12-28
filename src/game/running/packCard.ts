@@ -5,6 +5,8 @@
  * and "nothing I wanted that would not stay behind"). It draws core's closingView and decides nothing.
  */
 import { px, words } from '../front/words.ts'
+import { pageHigh } from '../bar/style.ts'
+import { pageFrame } from '../bar/window.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { CRATE_INKS } from '../../assets/looks/brochure/crate-look.ts'
 import { CRATE_WOODS } from '../../core/data/theMove.ts'
@@ -22,7 +24,7 @@ import { GARDEN_ICON } from './gardenIcons.ts'
 const CSS = `
 .run-pack{left:50%;transform:translateX(-50%);width:430px;box-sizing:border-box;padding:10px 12px 12px;display:flex;flex-direction:column;gap:7px;z-index:3}
 .run-pack[hidden]{display:none!important}
-.run-pack .head{display:flex;align-items:center;gap:8px;font:700 17px Georgia,serif}
+.run-pack .head{display:flex;align-items:center;gap:8px;font:700 17px var(--b-type)}
 .run-pack .head span{flex:1}
 .run-pack .head button{padding:0 8px;height:26px}
 .run-pack .list{display:flex;flex-direction:column;gap:4px;flex:0 1 auto;min-height:96px;overflow:auto}
@@ -35,16 +37,16 @@ const CSS = `
 .run-pack .buy{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;padding:5px 5px 5px 6px;border:1.5px dashed #12384966;border-radius:7px}
 .run-pack .buy svg{width:28px;height:23px;display:block}
 .run-pack .buy b{display:block;font-size:14px}
-.run-pack .buy small{display:block;font-size:12px;line-height:1.25;color:#45616a}
+.run-pack .buy small{display:block;font-size:12px;line-height:1.25;color:var(--b-dim)}
 .run-pack .buy button{white-space:nowrap;background:var(--gold);border-color:var(--ink)}
 .run-pack .buy button:disabled{background:none}
 .run-pack .list svg{width:28px;height:23px;display:block}
 .run-pack .list b{font-size:14px;overflow:hidden;text-overflow:ellipsis}
-.run-pack .list i{display:flex;gap:4px;align-items:center;font:600 12px system-ui,sans-serif;color:#45616a}
+.run-pack .list i{display:flex;gap:4px;align-items:center;font:600 12px var(--b-type);color:var(--b-dim)}
 .run-pack .list i u{width:18px;height:18px;border-radius:50%;border:1.5px solid #123849}
 .run-pack .grows{display:grid;grid-template-columns:30px 88px 1fr;align-items:center;gap:8px;padding:2px 9px 2px 5px}
 .run-pack .grows.said{grid-template-columns:30px 1fr auto}
-.run-pack .rest{font-size:13px;line-height:1.35;color:#45616a}
+.run-pack .rest{font-size:13px;line-height:1.35;color:var(--b-dim)}
 `
 
 export interface PackCard {
@@ -99,6 +101,7 @@ export function createPackCard(overlay: HTMLElement, look: (pen: number) => void
   })
   const { el } = panel
   el.hidden = true
+  pageFrame(el)
   return {
     el,
     toggle() { open = !open },
@@ -110,7 +113,7 @@ export function createPackCard(overlay: HTMLElement, look: (pen: number) => void
       if (!closing || !open) return
       el.style.top = px(top)
       // Down to where the assistant speaks: the animals scroll, what can be bought stands under them.
-      el.style.maxHeight = px(innerHeight - top - 84 * words())
+      el.style.maxHeight = px(pageHigh())
       panel.set(packRows(closing))
     },
     dispose() {

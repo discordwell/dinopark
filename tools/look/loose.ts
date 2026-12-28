@@ -7,6 +7,7 @@
  */
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { SAID } from '../onBar.ts'
 import { looseIn } from '../../src/core/areas/roamers.ts'
 import { openIsle } from '../../src/core/keep/isleKeep.ts'
 import { groundOf } from '../../src/core/areas/site.ts'
@@ -28,7 +29,7 @@ await driveBuild(3000, async (page, url) => {
   await page.route('**/blank', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
   await page.goto(url('blank'))
   await page.evaluate((all) => { localStorage.clear(); for (const [k, v] of Object.entries(all)) localStorage.setItem(k, v) }, items)
-  await page.goto(url('index.html?bar=0'))
+  await page.goto(url('index.html'))
   const go = page.locator('.plate button.go')
   await go.waitFor()
   await go.evaluate((b) => (b as HTMLButtonElement).click())
@@ -48,7 +49,7 @@ await driveBuild(3000, async (page, url) => {
   // YOUNG=Pim: a young one of theirs on `to`'s range given that name; `name` where it runs, and in the hand where no pen of its size has ground.
   if (process.env.YOUNG) {
     await step(3); await page.keyboard.press('Space')
-    console.log('said:', await words('.ar .say'))
+    console.log('said:', await words(SAID))
     await page.evaluate((id) => window.__areas!.enter(id as never), to); await step(2)
     const id = areaOf(isle, to)!.ranges[0]!.id
     await page.evaluate((q) => document.querySelector<HTMLElement>(q)?.click(), `.ar .chip[data-kind="range"][data-id="${id}"]`); await step(0.6)
@@ -66,12 +67,12 @@ await driveBuild(3000, async (page, url) => {
     return
   }
   console.log('kept with names:', isle.areas.flatMap(looseIn).map((l) => `${l.who.name} (${l.area.id}, ${l.who.coat ?? 'as it came'}, keeper ${l.who.carer})`).join(', '))
-  for (let i = 0; i < 40 && !(await words('.ar .say')).includes('asking for you'); i++) await step(1)
-  console.log('said:', await words('.ar .say'))
+  for (let i = 0; i < 40 && !(await words(SAID)).includes('asking for you'); i++) await step(1)
+  console.log('said:', await words(SAID))
   await shot('01-opened')
   // The clock stands from here on: in this game two of them try their fence that morning.
   await page.keyboard.press('Space')
-  await press('.ar .say .t'); await step(2.5)
+  await press('.b-news [data-b="news"]'); await step(2.5)
   console.log('list:', await words('.ar .tools'))
   console.log('card:', await words('.run-animal'))
   await shot('02-card')

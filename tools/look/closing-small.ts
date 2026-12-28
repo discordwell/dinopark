@@ -1,9 +1,10 @@
 // Usage: node tools/look/closing-small.ts OUT --save=KEPT
 // The small ones of 2026-12-27 (D333, D334, D336, D337, D339, D341) on the built page, in a kept game's zoo of the closing year: two prices in one tile; a keepers' yard in the hand and the ground
-// it would feed; the coaster's hand over land that is not his; a question that waits; one that left, its sign, and the sign hung up again; the news cards' button, card after card.
+// it would feed; the coaster's hand over land that is not his; a question that waits; one that left, its sign, and the sign hung up again.
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from 'playwright'
+import { letters, openList } from '../onBar.ts'
 import type { Saved } from '../../src/core/keep/old.ts'
 import { isDearToHim } from '../../src/core/frontback/left.ts'
 import { N, W } from '../../src/core/frontback/park.ts'
@@ -32,23 +33,13 @@ await driveBuild(2400, async (page: Page, url) => {
   await page.route('**/blank', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
   await page.goto(url('blank'))
   await page.evaluate((t) => localStorage.setItem('dinopark.game', t), encodeGame({ at: 'zoo', zoo }, Date.now()))
-  await page.goto(url('index.html?bar=0'))
+  await page.goto(url('index.html'))
   await page.locator('.plate button.go').evaluate((b) => (b as HTMLButtonElement).click())
   await page.waitForFunction(() => (window as Win).__run !== undefined)
   await on(3)
 
-  // D336: the button of each news card, where it stands.
-  for (let i = 0; i < 12; i++) {
-    const card = await page.evaluate(() => { const b = document.querySelector<HTMLElement>('.run-post .run-card button.go, .run-post .run-card button'); const r = b?.getBoundingClientRect(); return r && r.width ? { says: b!.innerText, x: Math.round(r.x), y: Math.round(r.y) } : null })
-    if (!card) break
-    console.log('news card, its button:', JSON.stringify(card))
-    if (i < 2) await shot(`news-${i + 1}`)
-    await press('.run-post .run-card button')
-    await on(0.6)
-  }
-
   // D334: two prices in one tile, and whether anything of them stands out of it.
-  await press('[data-tab="animals"]')
+  await openList(page, 'animals', () => on(0.3))
   const halves = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.pr.half')].map((e) => { const t = e.closest('.dp-tile')!.getBoundingClientRect(), r = [...e.children].map((c) => c.getBoundingClientRect()); return { says: e.innerText.replace(/\s+/g, ' '), over: Math.round(Math.max(...r.map((c) => c.right)) - t.right), below: Math.round(Math.max(...r.map((c) => c.bottom)) - t.bottom) } }))
   console.log('two prices, pixels past the tile (below nought is inside):', JSON.stringify(halves))
   await shot('tiles')
@@ -74,7 +65,7 @@ await driveBuild(2400, async (page: Page, url) => {
   }
 
   // D333: the coaster's hand over land that is not his.
-  await press('[data-tab="rides"]')
+  await openList(page, 'rides', () => on(0.3))
   if (await press('[data-action="shelf"][data-id^="coaster"]')) {
     let down = false
     for (let c = 0; c < N && !down; c += 2) {
@@ -126,11 +117,9 @@ await driveBuild(2400, async (page: Page, url) => {
     if (i % 40 === 0) console.log(JSON.stringify(s))
     if (s.waits || s.stage !== 'closing') { console.log(JSON.stringify(s)); break }
     await page.evaluate(async () => { const r = (window as Win).__run!; if (r.control()) await r.answer() })
-    for (let k = 0; k < 6 && (await page.locator('.run-post .run-card button').count()); k++) { await press('.run-post .run-card button'); await on(0.5) }
   }
   await on(1)
-  console.log('waits:', (await words('button.waits')).join(' | '))
+  console.log('in the inbox:', (await letters(page, () => on(0.3))).join(' | '))
   await shot('waits')
-  if (await press('button.waits')) { await on(0.5); await shot('waits-asked') }
 }).catch((e: unknown) => { console.error(e); process.exitCode = 1 })
 console.log(`pictures in ${out}`)

@@ -49,7 +49,7 @@ describe('its two buttons', () => {
 describe('the day and what is said of it', () => {
   it('says under a letter that is only passed by who goes home tonight who it counts, and at no other time', () => {
     const isle = named(), sleep = Math.round(readIsle(isle).guests), letter: Isle['letter'] = { open: 7, by: 99, late: false, decided: [], ask: sleep + 40 }, today = { ...isle, day: isle.ownDays!.at(-1)!.on, letter }
-    const says = (guests: number, on: Isle = today): string => askOf({ ...on, guests }).strip.says
+    const says = (guests: number, on: Isle = today): string => askOf({ ...on, guests })?.says ?? ''
     expect(letterNow(today)).not.toBeNull()
     expect(says(sleep + 90)).toBe('They go home tonight: we count who sleeps here.')
     expect(says(sleep + 10)).not.toContain('sleeps here')

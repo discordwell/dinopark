@@ -3,7 +3,7 @@
  * one line under it, the THREAT needle over every area, and an animal's card. The words are areasWords.ts's.
  */
 import type { HeartId } from '../../core/data/areas.ts'
-import { ISLE_ESCAPE, LETTERS, MOVE_IN, areaSpec, type GreatKey } from '../../core/data/areas.ts'
+import { ISLE_ESCAPE, LETTERS, MOVE_IN, areaSpec } from '../../core/data/areas.ts'
 import { TOWER } from '../../core/data/frontBack.ts'
 import { bornCoat, type Genes } from '../../core/data/genes.ts'
 import { headsOn, livingIn, looseBy, namelessIn } from '../../core/areas/roamers.ts'
@@ -21,7 +21,7 @@ import { ownDayNow, staying } from '../../core/areas/ownDay.ts'
 import { partyOn } from '../../core/areas/parties.ts'
 import { readIsle, type AreaReading, type IsleReading } from '../../core/areas/reading.ts'
 import { PARTY_FROM, PARTY_HAS, PARTY_QUIET } from '../../core/view/partyWords.ts'
-import { partyMark, partyRow } from './partyView.ts'
+import { partyMark } from './partyView.ts'
 import { comingTo, walkOf, type IsleRun } from '../../core/areas/run.ts'
 import { DAY_TICKS, hourAt } from '../../core/running/clock.ts'
 import { areaName, areaOf, inWords, letterNow, nameOf, type Area, type Isle } from '../../core/areas/state.ts'
@@ -34,29 +34,19 @@ import { animalView, keeperOn, wellOf, type AnimalView, type CalendarDay, type D
 /** For so many days an animal's card tells of the big night. */
 const NIGHT_NOTE = 8
 import { PEN_SAYS, TALK_OF, THREAT_SAYS, WHY_LINE } from '../../core/view/runWords.ts'
-import type { Party as Paper } from '../../assets/looks/brochure/ui/letters.ts'
-import { sealOf, type Sender, type Strip } from '../running/hud.ts'
 import { BREED_QUOTE } from './breedWords.ts'
 import { parentSays } from './broodWords.ts'
-import { ANIMAL_NOTE, HELD_BY, KEPT_AWAY, KIND_SEEN, LETTER_FROM, LOOSE_SAYS, SAFER, STRIP, THREAT_NEXT, THREAT_WARNS, WANT_LESS, type SafetyIs } from './areasWords.ts'
+import { ANIMAL_NOTE, HELD_BY, KEPT_AWAY, KIND_SEEN, LOOSE_SAYS, SAFER, STRIP, THREAT_NEXT, THREAT_WARNS, WANT_LESS, type SafetyIs } from './areasWords.ts'
 
-const PAPER: Readonly<Record<(typeof LETTERS)[number]['id'], Paper>> = { council: 'founders', tourism: 'tourism', paper: 'welfare', television: 'founders', investors: 'investors', airline: 'underwriters', cruise: 'ministry', record: 'investors' }
-export const senderOf = (id: (typeof LETTERS)[number]['id']): Sender => ({ paper: PAPER[id], mark: sealOf(id), from: LETTER_FROM[id], says: '' })
-
-export interface IsleAsk { readonly party: 'founders'; readonly ask: number; readonly byDay: number }
-export function askOf(isle: Isle): { readonly strip: Strip; readonly ask: IsleAsk | null } {
+export interface IsleAsk { readonly ask: number; readonly byDay: number; /** Why it is not met by those who are here. */ readonly says?: string }
+/** What the letter that counts guests asks for. */
+export function askOf(isle: Isle): IsleAsk | null {
   const l = letterNow(isle)
-  // With no letter that counts guests it is whoever else has written; and with nobody, that the day is his.
-  const p = l ? undefined : isle.party, row = p && partyRow(isle), house = p?.said?.startsWith('great:') ? (p.said.slice(6) as GreatKey) : null
-  if (row) return { strip: { paper: house ? PAPER[house] : 'tourism', mark: sealOf(house ?? 'council'), from: row.from, says: row.text.replace(/, by day \d+$/, ''), counts: STRIP.counts, byDay: p.by }, ask: null }
-  if (!l) return { strip: { paper: 'founders', mark: sealOf('council'), from: STRIP.done, says: '', counts: STRIP.counts, byDay: null }, ask: null }
+  if (!l) return null
   // On a day of his own there are more here than it asks for, and they go home at night: 609 of 500 stood there all day, and nobody said why it did not count (day-3b, D324).
   const guests = ownDayNow(isle) && isle.guests >= l.ask && staying(isle) < l.ask
-  return { strip: { ...senderOf(l.id), ...(guests ? { says: STRIP.homeTonight } : {}), counts: STRIP.counts, byDay: isle.letter.by }, ask: { party: 'founders', ask: l.ask, byDay: isle.letter.by } }
+  return { ask: l.ask, byDay: isle.letter.by, ...(guests ? { says: STRIP.homeTonight } : {}) }
 }
-
-/** The strip before anybody has written: who came (R421). */
-export const cameStrip = (isle: Isle): Strip => ({ paper: 'founders', mark: sealOf('council'), from: STRIP.done, says: STRIP.cameSays(isle.crates.length), counts: STRIP.counts, byDay: null })
 
 /** The nights gone by as bars of who slept here, today's so far with what the next planes would make it, and the letter's date. */
 export function calendarOf(r: IsleRun, behind = 3, ahead = 3): CalendarDay[] {

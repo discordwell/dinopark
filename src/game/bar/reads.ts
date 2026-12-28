@@ -28,6 +28,8 @@ export interface Reads {
   readonly guestsWay: Way
   /** How many are asked for, by when, and how much of it is there, 0 to 1. */
   readonly goal: { readonly of: string; readonly by: string; readonly share: number } | null
+  /** The dead weigh on whoever would come (home/contain, core/running/weight.ts): how much of that is left, 0 to 1, and its words. */
+  readonly weight: { readonly left: number; readonly says: string } | null
   readonly rating: number | null
   readonly danger: Danger | null
   readonly date: ReturnType<typeof dateNow>
@@ -38,6 +40,7 @@ export function readsOf(v: HudView): Reads {
     money: moneyShort(v.cashM), moneyWay: way(v.inM - v.outM), low: v.cashM < 0,
     guests: count(v.counted), guestsWay: way(v.why.ahead ?? 0),
     goal: ask ? { of: count(ask.ask), by: dateNow(ask.byDay).long.split(',')[0]!, share: Math.max(0, Math.min(1, v.counted / Math.max(1, ask.ask))) } : null,
+    weight: v.why.left === undefined ? null : { left: Math.max(0, Math.min(1, v.why.left)), says: v.why.text },
     rating: v.rating ?? null,
     danger: v.alarm ? 3 : v.threat === null ? null : v.threat >= RESTLESS ? 2 : 1,
     date: dateNow(v.day),
