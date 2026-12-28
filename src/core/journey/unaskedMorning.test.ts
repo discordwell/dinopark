@@ -11,6 +11,7 @@ import { areaOf } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { pensOfPacks } from '../breach/animals/alongside.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
+import { withKind } from '../testing/isleWith.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { knowHim } from './gates.ts'
 import { morningsOf } from './morning.ts'
@@ -28,17 +29,16 @@ it('whoever bit him and was let live knows him; whoever he shot does not', () =>
 })
 
 it('is on the island in the morning, and still there once it was kept and opened', () => {
-  const { isle } = playIsle(5, landingZoo(5), 'sensible', 12), r = startIsle(isle), landing = areaOf(isle, 'landing')!, known = landing.site.pens[0]!.id
+  const { isle, id: nests } = withKind(playIsle(5, landingZoo(5), 'sensible', 12).isle, 'hatchery', 0), r = startIsle(isle), landing = areaOf(isle, 'landing')!, known = landing.site.pens[0]!.id
   r.cut = true
-  const hatchery = areaOf(isle, 'hatchery')
-  const journey = { past: [{ area: 'landing', broken: [], dead: [], fallen: [], knows: [known] }, ...(hatchery ? [{ area: 'hatchery', broken: [], dead: [], fallen: [] }] : [])], did: [{ area: 'landing', what: 'sling' }, ...(hatchery ? [{ area: 'hatchery', what: 'lamp' }] : [])] } as unknown as Journey
+  const journey = { past: [{ area: 'landing', broken: [], dead: [], fallen: [], knows: [known] }, { area: nests, broken: [], dead: [], fallen: [] }], did: [{ area: 'landing', what: 'sling' }, { area: nests, what: 'lamp' }] } as unknown as Journey
   const [first, ...others] = morningsOf(isle, journey, { ending: 'escape', there: [], hits: [], reloads: 0, fates: [] } as unknown as EndingCard)
   expect(morningAfterBig(r, first!.report, others)).toBe(true)
   for (const now of [r.isle, openIsle(encodeIsle({ run: r }, 0))!.run.isle]) {
     const a = areaOf(now, 'landing')!
     expect(a.site.pens.filter((p) => p.knows).map((p) => p.id)).toEqual([known])
     expect(a.small).toEqual(['sling'])
-    if (hatchery) expect(areaOf(now, 'hatchery')!.brood!.lamp).toBeDefined()
+    expect(areaOf(now, nests)!.brood!.lamp).toBeDefined()
   }
   expect(landing.small).toBeUndefined()
 })

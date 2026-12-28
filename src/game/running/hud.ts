@@ -3,8 +3,9 @@
  * that stood here before, the strip with its days, the purse and the post at the side, went with it.
  */
 import { councilSeal, cruiseSeal, paperSeal, parties, recordSeal, seal, televisionSeal, type Party as Seal } from '../../assets/looks/brochure/ui/letters.ts'
-import type { AskView, BillRow, CalendarDay, ClosingView, Why } from '../../core/view/runView.ts'
+import type { AskView, BillRow, ClosingView, Why } from '../../core/view/runView.ts'
 import type { FurtherRow } from '../../core/view/furtherWords.ts'
+import type { GuestMonth, MoneyMonth, Said } from '../bar/books.ts'
 import type { Letter, Plain } from '../bar/inbox.ts'
 
 /** Whose seals there are. */
@@ -18,7 +19,6 @@ export interface HudView {
   readonly foot?: string
   /** What shuts the park, in the Act's red, or null. */
   readonly shut: string | null
-  readonly calendar: readonly CalendarDay[]
   /** Months of the calendar gone by before the first of these: the date runs on from the zoo to the island. */
   readonly since: number
   readonly why: Why
@@ -36,7 +36,11 @@ export interface HudView {
   readonly closing: ClosingView | null
   /** Money that came with the post, for as long as it is said. */
   readonly came: { readonly m: string; readonly for: string } | null
-  /** What the clock will take by itself, said before it goes (R327). */
+  /** The months of the money and of the guests, the one that runs last; and what guests thought in it, counted. */
+  readonly money: readonly MoneyMonth[]
+  readonly guests: readonly GuestMonth[]
+  readonly thoughts: { readonly away: readonly Said[]; readonly says: readonly Said[] }
+  /** What the clock will take besides its bills, said before it goes (R327). */
   readonly bills?: readonly BillRow[]
   /** A party he has asked to come: the day, what for, and how much of it is there. */
   readonly comes?: FurtherRow | null

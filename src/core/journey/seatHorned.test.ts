@@ -14,9 +14,10 @@ import { add, distance, forward, right, scale } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { cellOfWorld } from '../ids.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { AT, ZONES } from '../testing/zonesThere.ts'
 import { roadNight } from './road.ts'
 
-const laid = roadNight({ seed: 2, from: 'stables', to: ['high', 'hatchery'], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [], crossed: true } satisfies RoadSpec, oneNight('compact'))
+const laid = roadNight({ seed: 2, zones: ZONES, from: AT.stables, to: [AT.high, AT.hatchery], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [], crossed: true } satisfies RoadSpec, oneNight('compact'))
 const b = laid.breach, id = b.jeeps!.findIndex((j) => j.dead === undefined), jeep = b.jeeps![id]!, wild = b.actors.find((a) => a.kind === 'triceratops')!
 /** He sits in a jeep that has stopped for good; it stands off his window on the driver's side, and has had enough of him. */
 const side = scale(right(jeep.yaw), -1), from = add(jeep.at, scale(side, 9)), tick = 6000 as Tick

@@ -6,11 +6,12 @@ import { expect, it } from 'vitest'
 import type { Goal, RoadSpec } from '../../src/contract/journey.ts'
 import { roadNight } from '../../src/core/journey/road.ts'
 import { oneNight } from '../../src/core/testing/oneNight.ts'
+import { AT, ZONES } from '../../src/core/testing/zonesThere.ts'
 import { walksOver, type Walk } from './openLand.ts'
 
 const from = oneNight('compact')
-const spec = (seed: number, of: RoadSpec['from'], to: readonly Goal[], late: number): RoadSpec => ({ seed: seed * 16 + 1 + late, from: of, to, late, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'triceratops', strays: [], field: { his: [{ species: 'stegosaurus', name: 'Sedge', area: 'landing', pen: 3 }] } })
-const SPECS = [spec(1, 'landing', ['hatchery', 'stables', 'high'], 0), spec(2, 'landing', ['stables', 'aviary'], 0), spec(3, 'hatchery', ['stables', 'high'], 1), spec(4, 'stables', ['safari'], 2), spec(5, 'high', ['woods'], 2)]
+const spec = (seed: number, of: RoadSpec['from'], to: readonly Goal[], late: number): RoadSpec => ({ seed: seed * 16 + 1 + late, zones: ZONES, from: of, to, late, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'triceratops', strays: [], field: { his: [{ species: 'stegosaurus', name: 'Sedge', area: 'landing', pen: 3 }] } })
+const SPECS = [spec(1, 'landing', [AT.hatchery, AT.stables, AT.high], 0), spec(2, 'landing', [AT.stables, AT.aviary], 0), spec(3, AT.hatchery, [AT.stables, AT.high], 1), spec(4, AT.stables, [AT.safari], 2), spec(5, AT.high, [AT.woods], 2)]
 /** The walks out of the gate he comes from. */
 const outOf = (of: RoadSpec): Walk[] => walksOver(roadNight(of, from).level).filter((w) => w.from === of.from)
 const longest = (w: Walk): number => Math.max(...w.stretches.map((s) => s.seconds))

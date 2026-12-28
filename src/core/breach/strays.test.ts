@@ -4,7 +4,7 @@ import { cutArea } from '../areas/night.ts'
 import { gotAway } from '../areas/lost.ts'
 import { leftEmpty } from '../areas/empty.ts'
 import { playIsle } from '../areas/play.ts'
-import { areaOf, withArea, type Isle, type Lost } from '../areas/state.ts'
+import { areaOf, firstOf, withArea, type Isle, type Lost } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
@@ -22,7 +22,7 @@ it('is out in the night by the way the night has for the park’s own', () => {
   const own = landing.site.pens.find((p) => ['large', 'gentle'].includes(SPECIES[p.species].breach.role.kind))!
   const gone = gotAway(withArea(isle, leftEmpty(landing, own, isle.day)), landing, [own])
   const stripes = { marking: ['stripes', 'stripes'] } as const
-  const from = (key: number, species: 'triceratops' | 'velociraptor', name: string, coat: string): Lost => ({ key, animal: { species, name, coat, genes: stripes }, from: { area: 'stables', pen: 40 + key }, day: isle.day - 3, due: 0, seen: null, sent: null, tries: 1 })
+  const from = (key: number, species: 'triceratops' | 'velociraptor', name: string, coat: string): Lost => ({ key, animal: { species, name, coat, genes: stripes }, from: { area: firstOf(isle, 'stables')!.id, pen: 40 + key }, day: isle.day - 3, due: 0, seen: null, sent: null, tries: 1 })
   const lost: Isle = { ...gone, lost: [...gone.lost!, from(7, 'triceratops', 'Moss', 'violet'), from(8, 'velociraptor', 'Thistle', 'red')] }
   const cut = cutArea(lost, 'landing')!, plain = cutArea(isle, 'landing')!
 

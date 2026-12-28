@@ -38,8 +38,8 @@ export const MOVE_WORDS = {
   // Round twenty-three (stranger Z): what the click does to the money stands under the button, before it.
   moveDoes: (cashM: number, councilM: number, startM: number): string => `Your $${cashM.toFixed(1)}M, and $${councilM.toFixed(1)}M from the island council: $${startM.toFixed(1)}M to start with.`,
   /** After it, what the money is for over there: he had 47M in the closing year, and "money is no longer a limit" (day-6, D278). */
-  nextPieceM: 30, // the island's cheapest piece with a heart; its own prices are not in what the plain address loads (plainAddress.test.ts), and said.test.ts holds the two together
-  next: (m: number): string => `One piece of the island is ours; the next costs $${m}M.`,
+  nextPieceM: 16.5, // the cheapest zone as he lands, two squares and a keepers' house; the island's own prices are not in what the plain address loads (plainAddress.test.ts), and said.test.ts holds the two together
+  next: (m: number): string => `One piece of the island is ours; the next costs $${m}M or more.`,
   endForced: 'The clock ran out, and the park moved.',
   /** The last card, under a photograph of it: how long, who came, and who goes with him. */
   endDays: (open: number, guests: number, best: number): string => `${guests.toLocaleString('en-US')} people came in ${open} months, ${best.toLocaleString('en-US')} in the best one.`,

@@ -15,6 +15,7 @@ import { animalIn } from '../areas/lost.ts'
 import { readIsle } from '../areas/reading.ts'
 import { withHouseNames } from '../areas/resortNames.ts'
 import { enterIsle, isleAt, isleRuns, tickIsle, type IsleEntry, type IsleRun } from '../areas/run.ts'
+import { crossingsOn } from '../areas/crossings.ts'
 import { joined } from '../areas/joins.ts'
 import { lent } from '../areas/site.ts'
 import type { Area, Crate, Isle } from '../areas/state.ts'
@@ -53,7 +54,7 @@ function fits(old: Isle): { readonly isle: Isle; readonly gone: readonly Gone[];
   const gone: Gone[] = [], stirred = new Set<string>(), read = namesBack(old)
   let isle = read
   for (const was of read.areas) {
-    const heart = onItsHeart(read.seed, was), { area } = heart, fit = fitted(area.site, (site) => lent({ ...area, site }))
+    const heart = onItsHeart(read.seed, was, crossingsOn(read).flatMap(({ a, b }) => (a.id === was.id ? [a.cell] : b.id === was.id ? [b.cell] : []))), { area } = heart, fit = fitted(area.site, (site) => lent({ ...area, site }))
     if (!fit.stirred && area === was) continue
     const f = { ...fit, gone: [...heart.gone, ...fit.gone], pens: [...heart.pens, ...fit.pens] }
     stirred.add(area.id)

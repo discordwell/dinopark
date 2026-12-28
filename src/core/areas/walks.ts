@@ -112,5 +112,5 @@ export function setOut(run: Run, here: number, roomM: number, thrills = 0, eveni
   const p = enters(run, { id, size, home: run.offers.homes[came.front]!, came: came.pen, ...(its ? { thrill: true as const } : {}), wants, legs })
   const m = size * roomM * (its ? MANEATER.thrill.pays : 1)
   p.spentM += m
-  pay(run, m, p.home)
+  pay(run, m, p.home, 'rooms')
 }

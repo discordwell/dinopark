@@ -337,11 +337,10 @@ export function placesKept(was: readonly (number | null)[], keys: readonly numbe
 /** What a month costs for guards and strong fences over the whole island, $M: a row of its own wherever the bills stand (R373). */
 const guardsOf = (r: IsleReading): number => r.areas.reduce((n, a) => n + a.guardsM, 0)
 /** The island's rows under the zoo's clock: what a month costs and brings, which opens the account, and the bank. `inM`: what has come in over the last month. */
-export const footOf = (isle: Isle, r: IsleReading, inM = 0): string => {
-  const net = r.takesM - r.costsM, guardsM = guardsOf(r), billsAre = billsM(isle)
-  const due = (what: string, m: number): string => `<div class="bills${net < 0 && isle.cashM < -net ? ' bad' : ''}"><span>${what}</span><b class="n">${moneyDelta(-m)}</b></div>`
-  const lease = leaseShareOf(isle, inM), larger = hostBill(isle)
-  return `<div class="isle-foot">${lease >= 0.05 ? `<div class="bills"><span>${SAY.leaseNow}</span><b class="n">${moneyDelta(-lease)}</b></div>` : ''}${due(SAY.bills, billsAre - guardsM)}${guardsM >= 0.05 ? due(SAY.guards, guardsM) : ''}${larger ? `<div class="bills"><span>${larger.what}</span><b class="n">${moneyDelta(-larger.m)}</b></div>` : ''}<button class="net ${net < 0 ? 'bad' : 'good'}" data-do="acct" title="What each area brings and costs">${moneyDelta(net)} a month</button>` +
+export const footOf = (isle: Isle, r: IsleReading): string => {
+  // What went out by its lines stands over it (bar/books.ts); here what is still to come, and the bank.
+  const net = r.takesM - r.costsM, larger = hostBill(isle)
+  return `<div class="isle-foot">${larger ? `<div class="bills"><span>${larger.what}</span><b class="n">${moneyDelta(-larger.m)}</b></div>` : ''}<button class="net ${net < 0 ? 'bad' : 'good'}" data-do="acct" title="What each area brings and costs">${moneyDelta(net)} a month</button>` +
     `<div class="loan"><span title="${`${moneyDelta(-LOAN.stepM * LOAN.dayShare)} a month for each $${LOAN.stepM}M`}">Bank loan <b>$${isle.loanM}M</b></span><button data-do="repay" ${isle.loanM < LOAN.stepM ? cannot(isleNo(isle, { do: 'loan', take: false }, { code: 'bank' })) : isle.cashM < LOAN.stepM ? unpaid(LOAN.stepM) : ''} title="Pay back $${LOAN.stepM}M" aria-label="Pay back">−</button><button data-do="borrow" ${isle.loanM >= loanMostM(isle) ? cannot(isleNo(isle, { do: 'loan', take: true }, { code: 'bank' })) : ''} title="Borrow $${LOAN.stepM}M" aria-label="Borrow">+</button></div></div>`
 }
 

@@ -13,15 +13,16 @@ import { groundAt } from '../ground/world.ts'
 import { PERSON, isReached, reached } from '../ground/ways.ts'
 import { isStair } from '../land/stair.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { AT, ZONES } from '../testing/zonesThere.ts'
 import { findEntities, findMoments } from '../view/findsView.ts'
 import { stillsFor } from './atLights.ts'
 import { roadNight } from './road.ts'
 import { offLine, pointAlong } from './roadLine.ts'
 
 const from = oneNight('compact')
-const spec = (seed: number, of: RoadSpec['from'], to: readonly Goal[], late = 0): RoadSpec => ({ seed: seed * 16 + 1 + late, from: of, to, late, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'triceratops', strays: [] })
+const spec = (seed: number, of: RoadSpec['from'], to: readonly Goal[], late = 0): RoadSpec => ({ seed: seed * 16 + 1 + late, zones: ZONES, from: of, to, late, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'triceratops', strays: [] })
 
-describe.each([spec(1, 'landing', ['hatchery', 'stables', 'high']), spec(3, 'hatchery', ['stables', 'high'], 1), spec(4, 'stables', ['safari'], 2)].map((s) => [s.seed, s] as const))('the lights along road %i', (_, of) => {
+describe.each([spec(1, 'landing', [AT.hatchery, AT.stables, AT.high]), spec(3, AT.hatchery, [AT.stables, AT.high], 1), spec(4, AT.stables, [AT.safari], 2)].map((s) => [s.seed, s] as const))('the lights along road %i', (_, of) => {
   const act = roadNight(of, from), { level } = act, road = level.road!, land = level.land!, finds = level.finds!
   const spot = (p: Vec2) => ({ x: p.x, z: p.z, y: groundAt(level, p) }), seen = reached(level, PERSON, spot(pointAlong(road.lines[0]!, 14).at))
   const there = [...finds.map((f) => f.at), ...(level.loose ?? []).map((l) => l.at)]

@@ -9,10 +9,11 @@ import { ROAD_GROUND } from '../journey/roadLies.ts'
 import { offLine, pointAlong } from '../journey/roadLine.ts'
 import { roadNight } from '../journey/road.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { AT, ZONES } from '../testing/zonesThere.ts'
 import { encodeNight, openNight } from './nightKeep.ts'
 
 it('whoever left his night two hundred metres off the road stands on it again; whoever left it by the road stands where he stood', () => {
-  const laid = roadNight({ seed: 34, from: 'stables', to: ['high', 'hatchery'], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [] } satisfies RoadSpec, oneNight('compact')), { level } = laid, lines = level.road!.lines
+  const laid = roadNight({ seed: 34, zones: ZONES, from: AT.stables, to: [AT.high, AT.hatchery], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [] } satisfies RoadSpec, oneNight('compact')), { level } = laid, lines = level.road!.lines
   const off = (p: Vec2): number => Math.min(...lines.map((l) => offLine(l, p).d)), { min, max } = ROAD_GROUND
   const left = (at: Vec2): BreachAct => ({ ...laid, ground: 'as it was', breach: { ...laid.breach, tick: 9000 as typeof laid.breach.tick, player: { ...laid.breach.player, at, feet: groundAt(level, at), underground: null, inside: null } } })
   const start = pointAlong(lines[0]!, 14).at, land = reached(level, PERSON, { ...start, y: groundAt(level, start) }), stands = (p: Vec2): boolean => isReached(level, land, { ...p, y: groundAt(level, p) }, 1)

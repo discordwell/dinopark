@@ -4,7 +4,7 @@
  * the month, straight into a crate; and each coaster, of which the drawing goes along and, for a price, all of it (day-1 had $65M
  * and "nothing I wanted that would not stay behind"). It draws core's closingView and decides nothing.
  */
-import { px, words } from '../front/words.ts'
+import { px } from '../front/words.ts'
 import { pageHigh } from '../bar/style.ts'
 import { pageFrame } from '../bar/window.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'

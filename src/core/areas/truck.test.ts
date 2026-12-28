@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest'
 import { FH, FW, GROUND, groundOf, middleOf, squareAt, wayTo, type Spot } from '../control/ground.ts'
 import { fieldOf } from './night.ts'
-import { newArea } from './site.ts'
+import { AT, LAND } from '../testing/zonesThere.ts'
 
 /** The squares a way goes over, a metre at a time. */
 const over = (from: Spot, way: readonly Spot[]): number[] => {
@@ -13,7 +13,7 @@ const over = (from: Spot, way: readonly Spot[]): number[] => {
 }
 
 it('goes round the yard of the young from one side of it to the other, where people on foot go straight over it', () => {
-  const g = groundOf(fieldOf(newArea(3, 'hatchery', 0))), yard = [...g.yard.keys()].filter((i) => g.yard[i])
+  const g = groundOf(fieldOf(LAND.areas.find((a) => a.id === AT.hatchery)!)), yard = [...g.yard.keys()].filter((i) => g.yard[i])
   expect(yard.length).toBeGreaterThan(20)
   // From every open square just west of it to the first open one east of it in the same row.
   const rows = [...new Set(yard.map((i) => Math.floor(i / FW)))].filter((y) => y > 0 && y < FH - 1)

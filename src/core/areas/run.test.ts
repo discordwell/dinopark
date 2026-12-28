@@ -1,6 +1,8 @@
 /** The island on the zoo's clock (R272 to R274): its guests on their feet, its money, its escapes, the big one, and what a save plays again. */
 import { describe, expect, it } from 'vitest'
-import { BIG_ONE, HOLD, ISLE_MONTH, ISLE_ESCAPE, LETTERS, LOST, WISHES, type HeartId } from '../data/areas.ts'
+import { BIG_ONE, HOLD, ISLE_MONTH, ISLE_ESCAPE, LETTERS, LOST, WISHES, type HeartId, type Kind } from '../data/areas.ts'
+import { withKind, withPen } from '../testing/isleWith.ts'
+import { asPlanned } from '../testing/zonesThere.ts'
 import { RUN_CLOCK, RUN_ESCAPE } from '../data/running.ts'
 import { UNREST } from '../data/breaks.ts'
 import { ANIMAL_NAMES, FB_FENCE } from '../data/frontBack.ts'
@@ -38,6 +40,8 @@ function does(r: IsleRun, act: AreaAct): void {
   const out = actOn(r, act)
   if (!out.ok) throw new Error(`${act.do} refused: ${JSON.stringify(out.refusal)}`)
 }
+/** He has a zone of a kind besides, on six squares; his purse stays as it was. */
+const buys = (r: IsleRun, kind: Kind): HeartId => { const { isle, id } = withKind(r.isle, kind, 0, [6]); r.isle = isle; return id }
 const until = (r: IsleRun, tick: number): void => { while (r.tick < tick && isleRuns(r)) tickIsle(r) }
 const rich = (r: IsleRun): void => { r.isle = { ...r.isle, cashM: 900 } }
 
@@ -119,34 +123,34 @@ describe('what is asked for', () => {
   it('of the hotel manager is met by a resort anywhere on the island', () => {
     const r = landed()
     rich(r)
-    does(r, { do: 'buy', area: 'hatchery' })
+    // At his breeding zone, where a stegosaurus stands.
+    const nests = buys(r, 'hatchery')
+    r.isle = withPen(r.isle, nests, 'stegosaurus')
     r.isle = { ...r.isle, wishes: { ...r.isle.wishes, landing: WISHES.landing.findIndex((w) => w.id === 'roomView') }, asks: {} }
     expect(wishNow(r.isle, 'landing')?.done).toBe(false)
-    const acts = Array.from({ length: N }, (_, corner) => TURNS.map((turn): AreaAct => ({ do: 'resort', area: 'hatchery', corner, turn }))).flat()
-    const site = (act: AreaAct) => { const t = tryAct(r.isle, act); return t.ok ? t.after.areas.find((a) => a.area.id === 'hatchery')! : null }
+    const acts = Array.from({ length: N }, (_, corner) => TURNS.map((turn): AreaAct => ({ do: 'resort', area: nests, corner, turn }))).flat()
+    const site = (act: AreaAct) => { const t = tryAct(r.isle, act); return t.ok ? t.after.areas.find((a) => a.area.id === nests)! : null }
     const act = acts.find((a) => site(a)?.resorts[0]!.views.includes('stegosaurus'))!, before = site(act)!
     // With a pond before its door as well.
     const pond = viewCells(before.resorts[0]!.resort).find((c) => before.area.site.kind[c] === KIND.free)!
-    r.isle = { ...r.isle, areas: r.isle.areas.map((a) => (a.id === 'hatchery' ? { ...a, site: { ...a.site, terrain: a.site.terrain.map((t, c) => (c === pond ? 'water' as const : t)) } } : a)) }
+    r.isle = { ...r.isle, areas: r.isle.areas.map((a) => (a.id === nests ? { ...a, site: { ...a.site, terrain: a.site.terrain.map((t, c) => (c === pond ? 'water' as const : t)) } } : a)) }
     const built = tryAct(r.isle, act)
     expect(built.ok && wishNow(built.isle, 'landing')).toMatchObject({ id: 'roomView', done: true })
   })
 
   it('is one thing at a time from each heart, though a click may stand for more, and what stands already is paid for once it has been asked', () => {
-    const r = landed()
-    rich(r)
-    does(r, { do: 'buy', area: 'stables' })
-    r.isle = { ...r.isle, areas: r.isle.areas.map((a) => (a.id === 'stables' ? { ...a, site: { ...a.site, terrain: a.site.terrain.map((t, c) => (c === cellOf(16, 12) ? 'water' as const : t === 'water' ? 'open' as const : t)) } } : a)) }
-    const area = areaOf(r.isle, 'stables')!, g = rideGates(area)!
+    const { isle, id } = asPlanned('stables', 900), r = startIsle(isle)
+    r.isle = { ...r.isle, areas: r.isle.areas.map((a) => (a.id === id ? { ...a, site: { ...a.site, terrain: a.site.terrain.map((t, c) => (c === cellOf(16, 12) ? 'water' as const : t === 'water' ? 'open' as const : t)) } } : a)) }
+    const area = areaOf(r.isle, id)!, g = rideGates(area)!
     const line = [cellOf(3, 16), cellOf(15, 15), cellOf(15, 11), g.home].reduce((l, to) => [...l, ...rideOn(area, l, to)!], [g.out])
-    does(r, { do: 'ride', area: 'stables', line })
+    does(r, { do: 'ride', area: id, line })
     // The loop is long enough and goes by water; only the first of the two is paid now.
-    const met = (): string[] => r.events.flatMap((e) => (e.kind === 'wish' && e.heart === 'stables' ? [e.id] : []))
+    const met = (): string[] => r.events.flatMap((e) => (e.kind === 'wish' && e.heart === id ? [e.id] : []))
     expect(met()).toEqual(['loop'])
-    expect(wishNow(r.isle, 'stables')).toBeNull()
+    expect(wishNow(r.isle, id)).toBeNull()
     // With the next plane after a while.
     until(r, months(ISLE_MONTH.planes.find((at) => at > ISLE_MONTH.post)!))
-    expect(wishNow(r.isle, 'stables')?.id).toBe(WISHES.stables[1]!.id)
+    expect(wishNow(r.isle, id)?.id).toBe(WISHES.stables[1]!.id)
     expect(met()).toEqual(['loop'])
   })
 })
@@ -333,22 +337,23 @@ describe('a small escape on the island', () => {
   it('is answered by the stations of its own area at once, and from the next area only after the road', () => {
     const r = landed()
     rich(r)
-    does(r, { do: 'buy', area: 'stables' })
+    const id = buys(r, 'stables')
+    r.isle = withPen(r.isle, id, 'gallimimus')
     expect(roadTo(r.isle, 'landing')).toBe(0)
-    const away = roadTo(r.isle, 'stables')
+    const away = roadTo(r.isle, id)
     expect(away).toBeGreaterThanOrEqual(ISLE_ESCAPE.roadSeconds)
-    const stables = (): ReturnType<typeof fieldOf> => fieldOf(areaOf(r.isle, 'stables')!)
-    const pen = areaOf(r.isle, 'stables')!.site.pens[0]!
+    const stables = (): ReturnType<typeof fieldOf> => fieldOf(areaOf(r.isle, id)!)
+    const pen = areaOf(r.isle, id)!.site.pens[0]!
     const open = (road: number) => startEscape(stables(), { kind: 'runner', pens: [pen.id], rain: false, seed: 1, road })
     const team = open(away).units.find((u) => u.kind === 'team')!
     expect(team.comesAt).toBeGreaterThan(0)
     let placed = false
-    for (let x = 14; x < 28 && !placed; x++) for (let y = 8; y < 18 && !placed; y++) placed = actOn(r, { do: 'site', area: 'stables', action: { type: 'building', kind: 'station', corner: cellOf(x, y), turn: 'north' } }).ok
+    for (let corner = 0; corner < N && !placed; corner++) placed = actOn(r, { do: 'site', area: id, action: { type: 'building', kind: 'station', corner, turn: 'north' } }).ok
     expect(placed).toBe(true)
-    expect(roadTo(r.isle, 'stables')).toBe(0)
+    expect(roadTo(r.isle, id)).toBe(0)
     const own = open(0).units.find((u) => u.kind === 'team')!
     expect(own.comesAt).toBe(0)
-    expect(own.building).toBe(areaOf(r.isle, 'stables')!.site.buildings.find((b) => b.kind === 'station')!.id)
+    expect(own.building).toBe(areaOf(r.isle, id)!.site.buildings.find((b) => b.kind === 'station')!.id)
   })
 })
 
@@ -478,11 +483,11 @@ describe('the letters', () => {
     const pen = areaOf(r.isle, 'landing')!.site.pens[0]!
     expect(pen).toMatchObject({ name: 'Marigold', coat: 'ochre', zoo: true })
     rich(r)
-    does(r, { do: 'buy', area: 'stables' })
+    const id = buys(r, 'stables')
     does(r, { do: 'crate', area: 'landing', pen: pen.id })
     const c = r.isle.crates.find((q) => q.name === 'Marigold')!
     let ok = false
-    for (let x = 14; x < 26 && !ok; x++) for (let y = 8; y < 16 && !ok; y++) ok = actOn(r, { do: 'uncrate', area: 'stables', crate: c.key, corner: cellOf(x, y), turn: 'south' }).ok
-    expect(areaOf(r.isle, 'stables')!.site.pens.find((p) => p.name === 'Marigold')).toMatchObject({ coat: 'ochre', zoo: true })
+    for (let corner = 0; corner < N && !ok; corner++) ok = actOn(r, { do: 'uncrate', area: id, crate: c.key, corner, turn: 'south' }).ok
+    expect(areaOf(r.isle, id)!.site.pens.find((p) => p.name === 'Marigold')).toMatchObject({ coat: 'ochre', zoo: true })
   })
 })

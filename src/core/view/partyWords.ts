@@ -22,7 +22,7 @@ const SEES: Readonly<Record<SeenHow, readonly Writer[]>> = {
 const RAIL: readonly Writer[] = [
   { from: 'A sculptor', stand: { all: 1 } }, { from: 'A string quartet', stand: { all: 4 } }, { from: 'A father', stand: { all: 2, small: 1 } }, { from: 'A house that makes coats', stand: { all: 13 } },
 ]
-const QUIET: readonly Writer[] = [{ from: 'The bird counters' }, { from: 'A film star' }, { from: 'Thirty bad sleepers' }]
+export const QUIET: readonly Writer[] = [{ from: 'The bird counters' }, { from: 'A film star' }, { from: 'Thirty bad sleepers' }]
 /** Those whose wish he has met write once more about the same animal (R395, data/areas.ts AGAIN), for something he sets with his own hands; these come and look at it. */
 const AGAIN_STAND: Partial<Readonly<Record<AgainKey, Heads>>> = {
   'water:0': { all: 1 }, 'water:2': { all: 1 }, 'window:0': { all: 1 }, 'window:1': { all: 2 }, 'rail:0': { all: 1 }, 'rail:1': { all: 41, small: 40 }, 'rail:2': { all: 1 }, 'loop:0': { all: 12, small: 11 },

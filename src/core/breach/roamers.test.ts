@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest'
 import { cutArea } from '../areas/night.ts'
 import { looseIn } from '../areas/roamers.ts'
-import { areaOf, withArea, type Isle, type Roamer } from '../areas/state.ts'
+import { areaOf, withArea, type Area, type Isle, type Roamer } from '../areas/state.ts'
 import { keptIn } from '../journey/kept.ts'
 import { lovedIn } from '../journey/loved.ts'
 import { atTheDoor } from '../testing/cut.ts'
@@ -12,7 +12,8 @@ import { withOneNight } from './oneNight.ts'
 import { placesOn } from './roamers.ts'
 
 it('has a named one of the herd by its range, a named hunter before its pack, and nobody besides', () => {
-  const isle = isleWith((i) => i.areas.some((a) => a.ranges.some((r) => r.prey && r.pack))), area = isle.areas.find((a) => a.ranges.some((r) => r.prey && r.pack))!, range = area.ranges.find((r) => r.prey && r.pack)!
+  // With a pen in it as well: a zone of herds alone has no night yet (home/loan).
+  const hunted = (a: Area): boolean => a.site.pens.length > 0 && a.ranges.some((r) => r.prey && r.pack), isle = isleWith((i) => i.areas.some(hunted)), area = isle.areas.find(hunted)!, range = area.ranges.find((r) => r.prey && r.pack)!
   const one = (id: number, species: Roamer['species'], name: string, carer: number, coat: string): Roamer => ({ id, species, name, genes: {}, coat, carer, who: 900 + id })
   const named: Isle = withArea(isle, { ...area, ranges: area.ranges.map((r) => (r === range ? { ...r, named: [one(800, r.prey!.kind, 'Robin', 1, 'violet'), one(801, r.pack!.kind, 'Hazel', 0, 'red')] } : r)) })
   const night = (i: Isle) => { const cut = cutArea(i, area.id)!; return { cut, act: withOneNight(atTheDoor(cut.act), { built: cut.park }) } }

@@ -62,6 +62,9 @@ export const takesMast = (area: Area, c: number): boolean =>
 /** Squares from the nearest mast, straight: the rope reaches NET.reach. */
 export const ropeTo = (masts: readonly number[], c: number): number => Math.min(...masts.map((m) => exact.hypot2(xOf(m) - xOf(c), yOf(m) - yOf(c))))
 
+/** The rocks a next mast could be set on now. */
+export const rocksInReach = (area: Area): readonly number[] => Array.from({ length: N }, (_, c) => c).filter((c) => takesMast(area, c) && ropeTo(area.sky!.masts, c) <= NET.reach)
+
 /** What `n` pteranodons count for: past NET.full each counts for less. */
 export const birdsWorth = (n: number): number => Math.min(n, NET.full) + Math.max(0, n - NET.full) * NET.moreCount
 

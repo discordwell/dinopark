@@ -101,6 +101,7 @@ describe('R125: what jumps at you is seen jumping', () => {
     const actors = behind(6)
     const shown = actors.map((a, k) => (k === 0 ? { ...a, at: { x: you.at.x, z: you.at.z - 30 }, shown: FODDER.showSeconds } : a))
     const { crouched } = hunt(shown, 3)
-    if (crouched !== null) expect(bearing(you, crouched.at).degrees).toBeLessThanOrEqual(NIGHT_PRINT.fovDegrees / 2)
+    // Nobody crouches at all, or it is the one he sees.
+    expect(crouched === null ? 0 : bearing(you, crouched.at).degrees).toBeLessThanOrEqual(NIGHT_PRINT.fovDegrees / 2)
   })
 })
