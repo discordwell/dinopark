@@ -8,21 +8,21 @@ import { hostSees, planesDueM } from '../../core/areas/host.ts'
 import { findOffer, hasFor, maySpeakOfBeds, newResort, wantsResort, type ResortOffer } from '../../core/areas/hostOffer.ts'
 import { OUT_OF_HEARING, readIsle, type AreaReading, type ResortReading } from '../../core/areas/reading.ts'
 import { areaOf, inWords, nameOf, type Area, type Isle } from '../../core/areas/state.ts'
-import { HOST, PLANES, areaSpec, type HeartId } from '../../core/data/areas.ts'
+import { PLANES, type HeartId } from '../../core/data/areas.ts'
 import type { OfferView } from '../../core/view/runView.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
-import { HEAD, WINDOWS } from './areasWords.ts'
+import { HEAD, VIEW_SAYS } from './areasWords.ts'
 
 const there = (area: Pick<Area, 'id' | 'name'>): string => `at ${inWords(nameOf(area))}`
-const seatsNow = (planes: number): number => (planes ? PLANES.bigger[planes - 1]!.seats : PLANES.seats)
+
 export const SAY_HOST = {
   asks: 'Should I buy larger planes when needed, with your money?',
   back: 'You can change this under Buildings.',
   yes: 'Yes', no: 'No', later: 'Later',
-  told: 'The switch for it is under Build.',
+
   /** The switch in the Build list. */
   title: 'Rooms and planes', me: 'You', him: 'Hotel manager',
-  stands: (wanted: number, rooms: number, seats: number): string => `${wanted} want to come, for ${rooms} rooms and ${seats} seats.`,
+
   /** Among the bills until it is paid; and said as he orders them. */
   bill: 'Larger planes',
   ordered: (seats: number, m: number): string => `I have ordered planes with ${seats} seats, for ${money(m)}.`,
@@ -35,7 +35,7 @@ export const SAY_HOST = {
   leave: 'Later',
   sign: 'Best view',
   /** Under a resort in the hand that the seats would hold back (D354). */
-  withPlanes: (m: number, bringsM: number): string => `With larger planes, ${money(m)} more: brings ${money(bringsM)} a month`,
+  withPlanes: (m: number, bringsM: number): string => `With larger planes for ${money(m)}: ${moneyDelta(bringsM)} a month`,
   /** And where they come with it. */
   comeWith: (m: number): string => `Includes ${money(m)} for larger planes`,
 } as const
@@ -51,8 +51,8 @@ export const HOST_CSS = `
 /** The switch, from the day he asked on; nothing before it. */
 export function hostSwitch(isle: Isle): string {
   if (!isle.host) return ''
-  const sees = hostSees(isle), r = readIsle(isle), b = (says: 'yes' | 'no', text: string, on: boolean): string => `<button data-a="host" data-v="${says}"${on ? ' class="on" aria-pressed="true"' : ''}>${esc(text)}</button>`
-  return `<div class="sub">${esc(SAY_HOST.title)}</div><div class="beds">${b('no', SAY_HOST.me, !sees)}${b('yes', SAY_HOST.him, sees)}${sees ? `<small class="dim n">${esc(SAY_HOST.stands(Math.round(r.wanted), r.rooms, seatsNow(isle.planes)))}</small>` : ''}</div>`
+  const sees = hostSees(isle), b = (says: 'yes' | 'no', text: string, on: boolean): string => `<button data-a="host" data-v="${says}"${on ? ' class="on" aria-pressed="true"' : ''}>${esc(text)}</button>`
+  return `<div class="sub">${esc(SAY_HOST.title)}</div><div class="beds">${b('no', SAY_HOST.me, !sees)}${b('yes', SAY_HOST.him, sees)}</div>`
 }
 /** The bill for the planes he has ordered, for the rows under the purse. */
 export const hostBill = (isle: Isle): { readonly what: string; readonly m: number } | null => { const m = planesDueM(isle); return m === null ? null : { what: SAY_HOST.bill, m } }
@@ -60,7 +60,7 @@ export const hostBill = (isle: Isle): { readonly what: string; readonly m: numbe
 /** One more resort, as his row says it: a click on it goes there with the resort in hand. */
 export function offerRow(o: ResortOffer): string {
   const after = o.place.way.tried.after.areas.find((a) => a.area.id === o.area)!, own = after.resorts.at(-1)!
-  return `<div class="w wrote beds1"><div class="w" data-a="hostShow"><div class="ic">${buildIcon('resort')}</div><span><small>${esc(HEAD.landing)}</small>${esc(SAY_HOST.wanting(o.beds))}<u>${esc(SAY_HOST.one(after.area, o.planes))}: <b class="n" style="color:var(--ink)">${money(o.priceM)}</b></u><small class="good" style="font:600 12px system-ui">${own.views.length ? `${WINDOWS(after.area, own).join(', ')}. ` : ''}${SAY_HOST.brings(o.bringsM)}</small></span></div><button data-a="hostLeave">${esc(SAY_HOST.leave)}</button></div>`
+  return `<div class="w wrote beds1"><div class="w" data-a="hostShow"><div class="ic">${buildIcon('resort')}</div><span><small>${esc(HEAD.landing)}</small>${esc(SAY_HOST.wanting(o.beds))}<u>${esc(SAY_HOST.one(after.area, o.planes))}: <b class="n" style="color:var(--ink)">${money(o.priceM)}</b></u><small class="good" style="font:600 12px system-ui">${own.views.length ? `${VIEW_SAYS(after.area, own).replace(/\.$/, '')}. ` : ''}${SAY_HOST.brings(o.bringsM)}</small></span></div><button data-a="hostLeave">${esc(SAY_HOST.leave)}</button></div>`
 }
 
 /** What a resort in the hand would bring with larger planes, where the seats we have would leave it empty (D354: "Money figure on the label is nothing until the planes go with it"). */
@@ -77,10 +77,12 @@ export function seatsToo(isle: Isle, t: Extract<Tried, { ok: true }>): string | 
  * Why rooms of a house stand empty, and what would help, or that nothing would (D352: "Why it cannot be helped, the old hotel's 26 rooms empty since day 1: never clear"): the noise, and the one
  * with the deep voice, by its name and how far off it is. Beside the runway the rooms can be let to people who love planes, at half the price: what that comes to stands on the button.
  */
+const rooms = (n: number): string => `${n} ${n === 1 ? 'room' : 'rooms'}`
 export const SAY_ROOMS = {
-  strip: (given: boolean, n: number): string => (given ? `${n} rooms empty: too close to the airstrip` : `${n} rooms empty: too close to the airstrip`),
-  guns: (n: number): string => `${n} rooms empty: too close to hunting`,
-  voice: (name: string, n: number): string => `${name}’s deep voice empties ${n} ${n === 1 ? 'room' : 'rooms'}: ${OUT_OF_HEARING} squares off nobody hears it.`,
+  strip: (n: number): string => `${rooms(n)} empty: too close to the airstrip`,
+  guns: (n: number): string => `${rooms(n)} empty: too close to hunting`,
+  voice: (name: string, n: number): string => `${rooms(n)} empty: too close to ${name}’s deep voice. Keep ${OUT_OF_HEARING} squares away.`,
+  path: 'No path',
   goTo: (name: string): string => `Show ${name}`,
   spotters: 'Plane spotters pay half price.',
   let: 'Rent to plane spotters', back: 'Full price again',
@@ -98,7 +100,8 @@ function worthOf(isle: Isle, area: HeartId, r: ResortReading): { readonly rooms:
 /** Those lines, for the house's card. */
 export function roomsHtml(isle: Isle, a: AreaReading, r: ResortReading): string {
   const out: string[] = [], name = a.area.site.pens.find((p) => p.id === r.bellows)?.name
-  if (r.loud) out.push(`<div class="bad">${esc(r.loud === 'strip' ? SAY_ROOMS.strip(r.resort.given, r.emptied.noise) : SAY_ROOMS.guns(r.emptied.noise))}</div>`)
+  if (!r.joined) out.push(`<div class="bad">${SAY_ROOMS.path}</div>`)
+  if (r.loud) out.push(`<div class="bad">${esc(r.loud === 'strip' ? SAY_ROOMS.strip(r.emptied.noise) : SAY_ROOMS.guns(r.emptied.noise))}</div>`)
   if (r.spotters) out.push(`<div class="good">${esc(SAY_ROOMS.spotters)}</div>`)
   if (r.loud === 'strip' || r.spotters) {
     const w = worthOf(isle, a.area.id, r)

@@ -32,6 +32,9 @@ export const orderPaysM = (o: Pick<Order, 'whom' | 'wants'>, share = 1): number 
 export const mayGo = (isle: Isle, o: Order): readonly { readonly who: Owned; readonly share: number }[] =>
   ownedOf(isle, HATCHERY.growDays).filter((a) => a.at.kind !== 'young' || a.at.grown).map((who) => ({ who, share: fills(o, who) })).filter((x) => x.share > 0 && !isHis(isle, x.who)).sort((x, y) => y.share - x.share || FB_SPECIES[x.who.species].priceM - FB_SPECIES[y.who.species].priceM)
 
+/** The first that has all an order asks for and is not offered for it, because it is his own (dear.ts); undefined: none. */
+export const keptBack = (isle: Isle, o: Order): Owned | undefined => ownedOf(isle, HATCHERY.growDays).find((a) => (a.at.kind !== 'young' || a.at.grown) && fills(o, a) === 1 && isHis(isle, a))
+
 /** The next order for the board, or null: nothing to ask for yet. */
 function drawn(isle: Isle, easy: boolean, lately: readonly string[]): Omit<Order, 'key'> | null {
   const { bred } = isle, rng = createRng(isle.seed).fork(`order:${bred.lastOrder}`), up = new Set([...bred.orders.map((o) => o.id), ...lately])

@@ -34,7 +34,7 @@ const good = (text: string): Line => ({ good: true, text: cap(text) }), bad = (t
 const SAVED = (first: SpeciesId): string => `The last incubator is kept for a ${animalName(first).toLowerCase()}`
 
 /** All of them have a pair that lays. The hand and the head nurse say it in the same words: she promised eggs where the tip saw no nest free (day-2, 2026-12-24). */
-const TAKEN = (b: BroodReading): string => `${b.holds.nests === 2 ? 'both' : `all ${b.holds.nests}`} nests are taken`
+const TAKEN = (b: BroodReading): string => `the nursery only takes ${b.holds.nests} ${b.holds.nests === 1 ? 'pair' : 'pairs'}`
 /** Large animals lay only where there is land enough (hatchery.ts roomLacks). */
 const SMALL = (a: AreaReading, species: SpeciesId): string => `they need a zone of ${roomLacks(a.area, species) ?? USE.hatchery.least} plots`
 export const nestsFull =(b: BroodReading): boolean => b.pairs.filter((p) => p.lays).length >= b.holds.nests
@@ -60,7 +60,7 @@ export function penLines(before: AreaReading, after: AreaReading, id: number): L
   else if (!now.pairs.length) out.push(dim('Needs a mate in sight to breed'))
   out.push(...others(before, after, id))
   if (me.seesYard && (now.watched === null || !isHunter(species) || now.watched !== id)) out.push(good('Sees the nursery: +50% guests for its babies'))
-  if (now.watched === id && was.watched === null) out.push(now.young.some((y) => y.hides !== null) ? bad('Sees the nursery: the babies hide') : now.young.length ? dim('It looks into the yard') : dim('Sees the nursery: babies will hide'))
+  if (now.watched === id && was.watched === null) out.push(now.young.some((y) => y.hides !== null) ? bad('Sees the nursery: the babies hide') : dim('Sees the nursery: babies will hide'))
   return out
 }
 
@@ -90,7 +90,7 @@ export const screenedSays = (a: Area, s: ReturnType<typeof screened>): Line[] =>
 /** Whether a hunter would still see them through what is laid and what is in hand; `of`: a pen, or null for the yard; `noRow`: nothing one could lay there would shut it out and leave every two of a kind in sight of each other. */
 export const gapSays = (a: Area, hunter: number, of: number | null, open: boolean, noRow: boolean): Line => {
   const name = (id: number): string => a.site.pens.find((p) => p.id === id)?.name ?? 'the predators in the field', whom = of === null ? 'the nursery' : name(of)
-  return !open ? good(`${name(hunter)} would not see ${whom}`) : noRow ? bad(`No row keeps ${name(hunter)} from ${whom}: move one of them`) : bad(`${name(hunter)} can still see ${whom}`)
+  return !open ? good(`Hides ${whom} from ${name(hunter)}`) : noRow ? bad(`This cannot hide ${whom} from ${name(hunter)}: move one`) : bad(`${name(hunter)} can still see ${whom}`)
 }
 
 export const ON_THE_VIOLET: Line = { good: null, text: 'Build on the marked squares' }
@@ -131,17 +131,15 @@ export const SAY_REST = {
   rest: 'Stop breeding', lay: 'Breed again',
   /** On their row, where there is little room. */
   short: { rest: 'Stop', lay: 'Breed' },
-  does: { rest: 'No eggs until you say so', lay: 'Eggs again, as before', full: 'Even though the yard is full' },
 } as const
 
 export const SAY_BROOD = {
-  about: (nests: number, room: number): string => `Pairs that see each other lay here: ${nests} ${nests === 1 ? 'nest' : 'nests'}, ${room} young.`,
-  gold: (name: string, b: BroodReading): string => `On the gold ground it sees ${name}, ${nestsFull(b) ? `but would wait to lay: ${TAKEN(b)}` : 'and the two will lay'}.`,
+  about: 'Eggs need 2 of a kind in view of each other.',
+  gold: (name: string, b: BroodReading): string => `On the gold squares it breeds with ${name}${nestsFull(b) ? `, but ${TAKEN(b)}` : ''}.`,
   red: (name: string): string => `${name} can see the red squares: no eggs there. A hedge blocks the view.`,
   grown: (name: string): string => `${name} is grown up: sell it or move it to a pen.`,
   full: 'Nursery full: eggs wait until you sell or move a baby.',
-  /** The first time some of them rest by themselves for it (day-7, D377). `pairs`: the two of each. */
-  resting: (pairs: readonly (readonly [string, string])[]): string => `${pairs.length === 1 ? pairs[0]!.join(' and ') : 'The parents'} rest while the yard is full.`,
+
   crate: (name: string): string => `${name} is in a crate: place it in any zone.`,
   road: (name: string, to: string): string => `${name} is on the road to ${to}.`,
 } as const

@@ -8,11 +8,11 @@ import type { Clutch } from '../../core/areas/state.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { Genes } from '../../core/data/genes.ts'
 import { animalName } from '../../core/view/fbWords.ts'
-import { WISH_SAYS } from './breedWords.ts'
+
 import { SAY_NURSE } from './nurseUi.ts'
 import { esc, money } from '../builder/panels.ts'
 import type { PairReading } from '../../core/areas/hatchery.ts'
-import { SAY_REST, YARD_SAYS, cap, pairSays, when, whoIs, youngSays, type Line } from './broodWords.ts'
+import { SAY_BROOD, SAY_REST, YARD_SAYS, cap, pairSays, when, whoIs, youngSays, type Line } from './broodWords.ts'
 
 export const EGG = `<svg viewBox="0 0 32 32"><path d="M3 24Q7 18 16 18t13 6q-3 6-13 6T3 24Z" fill="#edb635" stroke="#123849" stroke-width="2"/><path d="M16 3q8 7 8 14t-8 8-8-8 8-14Z" fill="#fff5d5" stroke="#123849" stroke-width="2"/><circle cx="13" cy="13" r="2" fill="#ac44b7"/><circle cx="19" cy="17" r="2.4" fill="#ac44b7"/><circle cx="14" cy="20" r="1.5" fill="#ac44b7"/><path d="M4 25q12-4 24 0" fill="none" stroke="#123849" stroke-width="1.6"/></svg>`
 const tone = (l: Line): string => (l.good === null ? 'dim' : l.good ? 'good' : 'bad')
@@ -48,8 +48,8 @@ export interface YoungUse {
 export interface Resting { readonly who: string; readonly now: 'his' | 'full' | null }
 /** One press lets them rest, and one has them lay again. `cls`: the card's button is as wide as the card, a row's as narrow as its word. */
 export const restButton = (r: Resting, cls: 'wide' | 'lets' | ''): string => {
-  const what = r.now ? 'lay' as const : 'rest' as const, does = SAY_REST.does[r.now === 'full' ? 'full' : what]
-  return `<button class="${cls}" data-b="rest" data-v="${r.who}" data-on="${r.now !== null}" title="${esc(`${SAY_REST[what]}. ${does}`)}">${cls === 'lets' ? SAY_REST.short[what] : SAY_REST[what]}${cls === 'wide' ? `<small>${esc(does)}</small>` : ''}</button>`
+  const what = r.now ? 'lay' as const : 'rest' as const
+  return `<button class="${cls}" data-b="rest" data-v="${r.who}" data-on="${r.now !== null}" title="${SAY_REST[what]}">${cls === 'lets' ? SAY_REST.short[what] : SAY_REST[what]}</button>`
 }
 
 /** `places`: the young by their keys as they lie in the list, null where one has just left. */
@@ -78,9 +78,9 @@ export function youngTab(a: AreaReading, use: YoungUse, places: readonly (number
   const laying = b.pairs.filter((p) => p.lays && use.rests(a, p)?.now !== 'full').length, looks = use.looks()
   // Whom they are to be hidden from, and the click that shows where (breeds-1, breeds-2: rows of hedge and one gap nobody named).
   const seen = b.pairs.some((p) => p.why === 'hunter') || b.young.some((y) => y.hides !== null)
-  return `${goal && `<div class="sub">${WISH_SAYS.toward}</div>${goal}`}<div class="sub">Pairs, ${laying} of ${b.holds.nests} laying</div>${[...pairs, ...apart].join('') || '<div class="dim">Eggs need 2 of a kind in view of each other</div>'}${seen ? '<button class="tile" data-a="hide"><span>Plant a hedge</span></button>' : ''}` +
-    (eggs.length || looks !== null ? `<div class="sub">On the lamp</div>${eggs.join('')}${anyway.join('')}${looks === null ? '' : `<button class="tile" data-b="nurse"><span>${esc(SAY_NURSE.button)}<small class="dim" style="display:block">${esc(looks)}</small></span></button>`}` : '') +
-    `<div class="sub">In the yard, ${b.young.length} of ${b.holds.room}</div>${young.join('') || '<div class="dim">Nobody yet.</div>'}${sell}`
+  return `${goal}<div class="sub">Breeding pairs: ${laying} of ${b.holds.nests}</div>${[...pairs, ...apart].join('') || `<div class="dim">${SAY_BROOD.about}</div>`}${seen ? '<button class="tile" data-a="hide"><span>Plant a hedge</span></button>' : ''}` +
+    `<div class="sub">Incubators: ${b.clutches.length} of ${b.holds.lamps}</div>${eggs.join('')}${anyway.join('')}${looks === null ? '' : `<button class="tile" data-b="nurse"><span>${esc(SAY_NURSE.button)}<small class="dim" style="display:block">${esc(looks)}</small></span></button>`}` +
+    `<div class="sub">Babies: ${b.young.length} of ${b.holds.room}</div>${young.join('')}${sell}`
 }
 
 /** `picture`: it as it stands in the yard; `born`: its traits and figures (breedUi.ts bornHtml); `places`: whose pens it may take over; `his`: he drew it himself. */
@@ -89,12 +89,11 @@ export function youngCard(a: AreaReading, key: number, close: string, picture: s
   if (!y) return ''
   const v = y.young, s = youngSays(a, y, his || v.named === true)
   return `<div class="h"><div class="ic">${animalHead(v.species, v.coat, v.genes)}</div><input data-young="${key}" maxlength="8" value="${esc(v.name)}" aria-label="Name" spellcheck="false">${close}</div><div class="small">${picture ? `<img src="${picture}" alt="">` : ''}</div>` +
-    `<div>${animalName(v.species).replace(/^./, (c) => c.toUpperCase())}, of ${esc(v.parents[0])} and ${esc(v.parents[1])}.</div>${born}` +
-    `<div class="r"><span class="${tone(s)}">${esc(s.text)}</span></div><div class="n">${Math.round(y.guests) === 1 ? 'One guest a month comes' : `${Math.round(y.guests)} guests a month come`} for it</div>` +
-    (y.calls === null ? '' : `<div class="good">${esc(whoIs(a, y.calls))} calls to it from the fence.</div>`) +
+    `<div>${animalName(v.species).replace(/^./, (c) => c.toUpperCase())}. Parents: ${esc(v.parents[0])} and ${esc(v.parents[1])}.</div>${born}` +
+    `<div class="r"><span class="${tone(s)}">${esc(s.text)}</span></div><div class="n">+${Math.round(y.guests)} ${Math.round(y.guests) === 1 ? 'guest' : 'guests'} a month</div>` +
     `<div class="r">${FB_PLAYERS.coats.filter((c): c is Coat => c in coatInk).map((c) => `<button class="coat${v.coat?.split('+')[0] === c ? ' on' : ''}" data-a="paintYoung" data-id="${key}" data-v="${c}" style="background:${coatInk[c]}" aria-label="${c}"></button>`).join('')}</div>` +
     // Nothing is asked of a small one, and no price stands under it (day-5, D231: "beneath the baby: Sell +$5.0M"); under the one he drew it stands last, by itself.
-    (!y.grown ? '' : `<div class="r"><button data-a="crateYoung" data-id="${key}" title="To stand here, or in another area by road">In a new pen</button>${places ? `</div><div class="r">${places}</div><div class="r">` : ''}${his ? '</div><div class="r" style="margin-top:10px">' : ''}<button data-a="sellYoung" data-id="${key}"${his ? ' style="font-weight:600;font-size:12.5px;opacity:.75"' : ''}>Sell +${money(y.sellsM)}</button></div>`)
+    (!y.grown ? '' : `<div class="r"><button data-a="crateYoung" data-id="${key}">Move to a pen</button>${places ? `</div><div class="r">${places}</div><div class="r">` : ''}${his ? '</div><div class="r" style="margin-top:10px">' : ''}<button data-a="sellYoung" data-id="${key}"${his ? ' style="font-weight:600;font-size:12.5px;opacity:.75"' : ''}>Sell +${money(y.sellsM)}</button></div>`)
 }
 
 /** Over the yard: who is in it and how many come; in red while they hide. With nobody in it and nothing on the lamp, when the eggs come, or what keeps them. */

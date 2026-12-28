@@ -30,12 +30,10 @@ const SEEN: Readonly<Record<SpotId, string>> = {
 export const WHERE_SEEN = (at: SpotId): string => SEEN[at]
 export const spotAt = (at: SpotId): { readonly x: number; readonly z: number } => SPOTS.find((s) => s.id === at)!
 
-/** So many times in ten, as somebody says it. */
-const OFTEN = (share: number): string => (share >= 0.9 ? 'nine times in ten' : share >= 0.78 ? 'four times in five' : share >= 0.7 ? 'three times in four' : share >= 0.6 ? 'two times in three' : 'every other time')
+
 export const LOST_SAYS = {
   fetch: (name: string, m: number): string => `Catch ${name} ${money(m)}`,
-  risk: (l: Lost): string => `They bring it home ${OFTEN(comesHome(l))}; if it runs, the money is gone.`,
-  leave: 'Let it be',
+  risk: (l: Lost): string => `${Math.round(comesHome(l) * 100)}% chance. You pay even if it fails.`,
   /** Beside one that would move into a pen no keeper reaches with its food. */
   unfed: 'Hungry here: keeper yard too far',
   out: (name: string): string => `Guards are out to catch ${name}.`,
@@ -58,8 +56,8 @@ export function emptyCard(isle: Isle, area: HeartId, g: EmptyPen, close: string,
   const here = areaOf(isle, area)!, hungry = (s: SpeciesId): string => (fedIn(here, pen, s) ? '' : `<small class="bad" style="display:block;line-height:1.2">${LOST_SAYS.unfed}</small>`)
   const back = fenceM(pen.fence)
   return `<div class="h"><div class="ic">${animalHead(pen.species, pen.coat ?? null, pen.genes)}</div><b>${esc(pen.name)}’s pen</b>${close}</div>` +
-    `<div>${esc(out ? `${pen.name} escaped in ${isleDate(isle, out.day)}. ${LOST_SAYS.row(out.seen?.at ?? null, out.sent !== null)}.` : to ? `${pen.name} lives ${livesNow(to)} since ${isleDate(isle, since)}.` : `Empty since ${isleDate(isle, since)}.`)} ${esc(out ? 'Brought home while this stands empty, it goes back in.' : '')}</div>` +
-    (out?.seen ? `<div class="r"><button data-lost="letter" data-id="${out.key}">${out.sent === null ? esc(LOST_SAYS.fetch(pen.name, fetchM(pen.species))) : 'The letter'}</button></div>` : '') +
+    `<div>${esc(out ? `${pen.name} escaped in ${isleDate(isle, out.day)}. ${LOST_SAYS.row(out.seen?.at ?? null, out.sent !== null)}.` : to ? `${pen.name} now lives ${livesNow(to)}.` : `Empty since ${isleDate(isle, since)}.`)}</div>` +
+    (out?.seen && out.sent === null ? `<div class="r"><button data-lost="letter" data-id="${out.key}">${esc(LOST_SAYS.fetch(pen.name, fetchM(pen.species)))}</button></div>` : '') +
     (from.length ? `<div class="sub">Your animals, ${money(MOVE_IN.crateM)} each</div><div class="r">${from.slice(0, 6).map((f) => `<button data-a="moveIn" data-pen="${g.id}" data-at='${JSON.stringify(f.at)}'>${esc(f.name)}${hungry(f.who.species)}</button>`).join('')}</div>` : '') +
     `<div class="sub">New animals</div>${kinds.map((s) => { const m = animalPriceM(isle, s), genes = forSale(isle, s); return `<button class="tile${asks(`refill:${g.id}:${s}`) ? ' on' : ''}" data-a="refill" data-asks="refill:${g.id}:${s}" data-much="${m}" data-pen="${g.id}" data-kind="${s}" ${m > isle.cashM ? unpaid(m) : ''}><div class="ic">${animalHead(s, bornCoat(genes) ?? null, genes)}</div><span>${asks(`refill:${g.id}:${s}`) ? SURE(money(m)) : esc(animalName(s))}${hungry(s)}</span><span class="pr n">$${m}M</span></button>` }).join('')}` +
     `<div class="r">${to ? `<button data-a="placeSign" data-id="${g.id}" data-up="${signHangs(g) ? '' : '1'}">${esc(signHangs(g) ? PLACE.signDown : PLACE.signUp)}</button>` : ''}<button data-a="pullDown" data-id="${g.id}">Remove pen${back ? ` +${money(back)}` : ''}</button></div>`

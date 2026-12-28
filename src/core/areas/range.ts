@@ -175,10 +175,6 @@ export function starvesIn(range: Pick<Range, 'prey' | 'pack' | 'keep' | 'named'>
   return null
 }
 
-export const rangeName = (area: Area, range: Pick<Range, 'id' | 'hunted'>): string => {
-  const g = groundOf(area, range.id)
-  return g && atJeepGate(area, g) ? 'Jeep range' : 'Field'
-}
 /** The fence every range stands behind, as the night reads it. */
 export const RANGE_FENCE = OPEN_GROUND.fence
 export const ALL_CELLS = N

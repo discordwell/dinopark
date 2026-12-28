@@ -31,7 +31,7 @@ it.each(ISLES)('on the card of an animal nobody is spoken of but that one: %s', 
   const isle = looked(made()), others = everybody(isle), wrong: string[] = [], both = new Set<string>(), r = startIsle(isle)
   const strange = (text: string, own: string): readonly string[] => others.filter((n) => n !== own && new RegExp(`(?<![\\p{L}])${n.replace(/[^\p{L}\p{N} ]/gu, '.')}(?![\\p{L}])`, 'u').test(text.replaceAll(own, '')))
   for (const a of isle.areas) for (const p of livingIn(a)) {
-    const pen = a.site.pens.find((q) => q.id === p.id), card = pen ? animalOf(r, a.id, p.id, null) : looseOf(r, a.id, p.id, null)
+    const pen = a.site.pens.find((q) => q.id === p.id), card = pen ? animalOf(r, a.id, p.id, null) : looseOf(r, a.id, p.id)
     const pressed = pen ? keeperSays(pen)!.text : ''
     for (const [at, text] of [...leaves(card), ['.pressed', pressed] as const]) {
       if (!strange(text, p.name).length) continue

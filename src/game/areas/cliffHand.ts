@@ -58,7 +58,7 @@ export function mastInHand(isle: Isle, area: Area, hover: number | null, washes:
   marks.push({ cells: more, colour: '#1fb6e0', opacity: 0.5, size: 1 })
   const lines = [short ? bad(handNo(isle, act, (asked as Extract<Tried, { ok: false }>).refusal)) : `<span class="n">${money(t.priceM)}</span>`]
   const room = is.sky!.room - was.sky!.room
-  lines.push(`<span class="n">+${more.length} squares under the net${room > 0 ? `, ${good(`room for ${room} more to fly`)}` : ''}</span>`)
+  lines.push(`<span class="n">+${more.length} squares under the net${room > 0 ? `, ${good(`room for ${room} more ${room === 1 ? 'pteranodon' : 'pteranodons'}`)}` : ''}</span>`)
   // What it gives them to do that they could not do before, whether or not a lookout sees it yet.
   if (is.sky!.water && !was.sky!.water) lines.push(good(`Water below: pteranodons will ${SHOW_SAYS.dive}`), ...(is.sky!.shows.includes('dive') ? [] : ['<span class="dim">No lookout has a view of this water</span>']))
   if (is.sky!.flight >= NET.glide && was.sky!.flight < NET.glide) lines.push(good(`Long net: pteranodons will ${SHOW_SAYS.glide}`))

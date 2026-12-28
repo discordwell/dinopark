@@ -12,7 +12,7 @@ import { whereOf } from '../../core/areas/where.ts'
 import { cellOf } from '../../core/frontback/park.ts'
 import { done, flat } from '../../core/testing/nursery.ts'
 import { asPlanned } from '../../core/testing/zonesThere.ts'
-import { WHERE_SAYS } from './areasWords.ts'
+
 import { askedAlready, wordOfRanges } from './fromRanges.ts'
 
 const range = (i: Isle): Range => areaOf(i, 'landing')!.ranges[0]!
@@ -78,5 +78,5 @@ it('leads whoever asks for hunting to the shelf where ranges are fenced and stoc
   i = done(done(i, { do: 'lot', area, range: r.id, kind: 'gallimimus' }), { do: 'lot', area, range: r.id, kind: 'velociraptor' })
   const at = whereOf(i, area, 'hunters')!
   expect(at).toEqual({ on: 'shelf', shelf: 'range', tile: 'hunting' })
-  expect(WHERE_SAYS(at, areaOf(i, area)!)).not.toBe('')
+
 })

@@ -6,12 +6,12 @@ import type { HeartId } from '../../core/data/areas.ts'
 import { ISLE_ESCAPE, LETTERS, MOVE_IN, areaSpec } from '../../core/data/areas.ts'
 import { TOWER } from '../../core/data/frontBack.ts'
 import { bornCoat, type Genes } from '../../core/data/genes.ts'
-import { headsOn, livingIn, looseBy, namelessIn } from '../../core/areas/roamers.ts'
+import { livingIn, looseBy, namelessIn } from '../../core/areas/roamers.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { RUN_ESCAPE } from '../../core/data/running.ts'
 import { carersHere } from '../../core/areas/carers.ts'
 import { crateSellsM, tryAct } from '../../core/areas/acts.ts'
-import { breedOf, kinOf } from '../../core/areas/bred.ts'
+import { kinOf } from '../../core/areas/bred.ts'
 import { fenceM } from '../../core/areas/empty.ts'
 import { restsNow } from '../../core/areas/hatchery.ts'
 import { nextOn, roadTo, talkOf, threatOn } from '../../core/areas/escapes.ts'
@@ -28,12 +28,12 @@ import { areaName, areaOf, inWords, isleDate, letterNow, nameOf, type Area, type
 import type { SpeciesId } from '../../contract/park.ts'
 import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
 import { furnished } from '../../core/frontback/furnish.ts'
-import { penById, penEnds, xOf, yOf } from '../../core/frontback/park.ts'
+import { penById } from '../../core/frontback/park.ts'
 import { FINE, animalView, keeperOn, wellOf, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
 /** For so many months an animal's card tells of the big night. */
 const NIGHT_NOTE = 8
 import { TALK_OF, THREAT_SAYS, WHY_LINE } from '../../core/view/runWords.ts'
-import { BREED_QUOTE } from './breedWords.ts'
+
 import { parentSays } from './broodWords.ts'
 import { ANIMAL_NOTE, HELD_BY, KEPT_AWAY, KIND_SEEN, LOOSE_SAYS, SAFER, STRIP, THREAT_NEXT, THREAT_WARNS, WANT_LESS, type SafetyIs } from './areasWords.ts'
 
@@ -68,19 +68,19 @@ const MANY_FEWER = 0.08
 export function fewerOf(was: IsleReading, now: IsleReading): string | null {
   const n = was.wanted - now.wanted
   if (n < FEWER) return null
-  const whys: { readonly lost: number; readonly why: keyof typeof WANT_LESS; readonly name: string }[] = []
+  const whys: { readonly lost: number; readonly why: keyof typeof WANT_LESS; readonly name: string; readonly rating: number }[] = []
   for (const a of was.areas) {
     const b = now.areas.find((q) => q.area.id === a.area.id), name = nameOf(a.area)
     if (!b) continue
-    const share = b.comfort * b.road
-    whys.push({ why: 'young', name, lost: ((a.brood?.wanted ?? 0) - (b.brood?.wanted ?? 0)) * share }, { why: 'rating', name, lost: (a.comfort - b.comfort) * (a.wanted / a.comfort) })
+    const share = b.comfort * b.road, { rating } = b
+    whys.push({ why: 'young', name, rating, lost: ((a.brood?.wanted ?? 0) - (b.brood?.wanted ?? 0)) * share }, { why: 'rating', name, rating, lost: (a.comfort - b.comfort) * (a.wanted / a.comfort) })
     for (const p of a.pens) {
       const q = b.pens.find((o) => o.pen === p.pen), who = penById(a.area.site, p.pen)?.name ?? ''
-      whys.push({ why: !q ? 'gone' : q.lack === 'bowl' && p.lack !== 'bowl' ? 'hungry' : 'worse', name: who, lost: (p.guests - (q?.guests ?? 0)) * share })
+      whys.push({ why: !q ? 'gone' : q.lack === 'bowl' && p.lack !== 'bowl' ? 'hungry' : 'worse', name: who, rating, lost: (p.guests - (q?.guests ?? 0)) * share })
     }
   }
   const most = whys.sort((p, q) => q.lost - p.lost)[0]
-  return most && most.lost >= n / 2 ? WANT_LESS[most.why](Math.round(n), most.name) : null
+  return most && most.lost >= n / 2 ? WANT_LESS[most.why](Math.round(n), most.name, most.rating) : null
 }
 
 /**
@@ -185,17 +185,17 @@ function keeperAt(r: IsleRun, area: HeartId, pen: number): string | null {
   const last = isle.outs && isle.lastOut?.area === area ? { tick: isle.lastOver, day: isleDate(isle, Math.floor(isle.lastOver / MONTH_TICKS)) } : null
   return p && keeperOn(p, r.tick, threatOf(r)?.soon.flatMap((g) => (g.area === area ? [g.pen] : [])) ?? [], last) ? wellAt(isle, area, [pen]) : null
 }
-const nthOf = (a: AreaReading, pen: number): number => a.site.pens.find((p) => p.pen.id === pen)?.nth ?? 1
-/** One that runs loose on a range (R425), as the same card says it: where it is, what it is about, who looks after it. It has no pen, and nothing is said of one. */
-export function looseOf(r: IsleRun, area: HeartId, id: number, does: keyof typeof LOOSE_SAYS.does | null): AnimalView | null {
+
+/** One that runs loose on a range (R425), as the same card says it: where it is and who looks after it. It has no pen, and nothing is said of one. */
+export function looseOf(r: IsleRun, area: HeartId, id: number): AnimalView | null {
   const at = areaOf(r.isle, area), l = at && looseBy(at, id), read = l && readIsle(r.isle).areas.find((a) => a.area.id === area)?.ranges.find((x) => x.range.id === l.range.id)
   if (!l || !read) return null
-  const { who, range } = l, parents = [...new Set((kinOf(r.isle.bred, who.who)?.of ?? []).flatMap((w) => kinOf(r.isle.bred, w)?.name ?? []))], heads = headsOn(range), here = carersHere(r.isle), led = range.prey?.kind === who.species && range.founders?.some((g) => JSON.stringify(g) === JSON.stringify(who.genes ?? {})) === true
+  const { who } = l, parents = [...new Set((kinOf(r.isle.bred, who.who)?.of ?? []).flatMap((w) => kinOf(r.isle.bred, w)?.name ?? []))], here = carersHere(r.isle)
   return {
     pen: id, name: who.name, species: who.species, coat: who.coat ?? null, painted: who.coat !== bornCoat(who.genes), look: null, walk: null, loose: true,
-    does: does ? LOOSE_SAYS.does[does] : '', stars: 0, count: LOOSE_SAYS.where(read.jeeps, heads - 1), held: { icon: 'heart', text: LOOSE_SAYS.seen(Math.round(read.wanted), read.jeeps) }, quote: null,
+    does: '', stars: 0, count: LOOSE_SAYS.where(read.jeeps), held: { icon: 'heart', text: LOOSE_SAYS.seen(Math.round(read.wanted), read.front >= 0) }, quote: null,
     broken: false, mendsIn: null, mend: null, fence: null, fenced: false, tower: { sees: null, sharedWith: null, offer: null }, towerWanted: false, towerBrings: 0, towerShares: null, moveM: 0, sellM: 0, furnish: null,
-    notes: [...(led && heads > 1 ? [{ good: true, text: LOOSE_SAYS.led }] : []), ...(who.zoo ? [{ good: null, text: ANIMAL_NOTE.zoo }] : []), ...(parents.length ? [{ good: null, text: LOOSE_SAYS.of(parents) }] : [])],
+    notes: parents.length ? [{ good: null, text: LOOSE_SAYS.of(parents) }] : [],
     ...(here.length ? { carer: { who: who.carer ?? null, name: ROSTER[who.carer ?? -1] ?? '', text: '', of: here } } : {}),
   }
 }
@@ -210,21 +210,20 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
   const own = site.pens.find((p) => p.id === pen)!
   const tower = v.tower.offer ? towerAt(r.isle, area, pen) : null
   const theirs = partyOn(r.isle), safety = v.fence && fencedAll(r.isle, area, [pen])
-  const near = site.pens.filter((p) => { const f = penEnds(p).front, mine = penEnds(own).front; return p.id !== pen && f >= 0 && mine >= 0 && Math.max(Math.abs(xOf(f) - xOf(mine)), Math.abs(yOf(f) - yOf(mine))) <= TOWER.view[0] }).map((p) => p.name)
-  // Who stands at the rail of a breed he named calls it by its name.
-  const breed = breedOf(r.isle.bred, own.species, own.genes ?? {})
+
+
   return {
-    ...v, fence: v.fence && { ...v.fence, safety: safety && safety.more !== 0 ? { good: safety.more > 0, text: SAFER(safety.now, safety.then, safety.more) } : null }, quote: v.quote && breed ? BREED_QUOTE(breed.name) : v.quote,
+    ...v, fence: v.fence && { ...v.fence, safety: safety && safety.more !== 0 ? { good: safety.more > 0, text: SAFER(safety.now, safety.then, safety.more) } : null },
     held: theirs?.kind === 'rail' && theirs.who[0] === own.who ? { icon: 'shut', text: PARTY_HAS(PARTY_FROM(theirs)) } : row?.loud && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.loud(row.loud) } : row && row.walk < 0.9 && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.walk(1 - row.walk) }
       // What makes it draw as a first is said below; that another of its kind takes from it is not so then (day-5, D256: both stood on one card).
       : v.held.icon === 'same' && (row?.own === 'coat' || row?.own === 'look' || row?.breed) ? FINE : v.held,
-    tower: v.tower.offer && !tower ? { sees: near.length ? ANIMAL_NOTE.near(near) : null, sharedWith: null, offer: null } : v.tower,
+    tower: v.tower.offer && !tower ? { sees: null, sharedWith: null, offer: null } : v.tower,
     towerBrings: tower?.guests ?? 0, furnish: v.furnish && { ...v.furnish, guests: 0, priceM: 0, affordable: true },
     notes: [
       ...(v.notes ?? []),
       ...(own.thatNight && r.isle.day + 1 - own.thatNight.day <= NIGHT_NOTE ? [{ good: null, text: ANIMAL_NOTE.thatNight(own.thatNight) }] : []),
-      ...(own.zoo ? [{ good: null, text: ANIMAL_NOTE.zoo }] : []), ...(row?.own && row.own !== 'breed' ? [{ good: true, text: ANIMAL_NOTE[row.own] }] : []), ...(row?.breed && nthOf(read, pen) > 1 ? [{ good: true, text: ANIMAL_NOTE.breed(row.breed) }] : []), ...(read.brood ? parentSays(read, pen, (p) => restsNow(r.isle.bred, read.area, p)) : []),
-      ...(read.ride?.saddled.includes(pen) ? [{ good: true, text: ANIMAL_NOTE.saddle }] : []), ...(tower ? [{ good: null, text: ANIMAL_NOTE.sees(tower.says) }] : []),
+      ...(row?.own === 'drawn' ? [{ good: true, text: ANIMAL_NOTE.drawn }] : []), ...(read.brood ? parentSays(read, pen, (p) => restsNow(r.isle.bred, read.area, p)) : []),
+      ...(read.ride?.saddled.includes(pen) ? [{ good: true, text: ANIMAL_NOTE.saddle }] : []),
     ],
     crateM: MOVE_IN.crateM, sellM: crateSellsM(own), ...(own.fence === 'wire' ? {} : { unfenceM: fenceM(own.fence) }),
   }

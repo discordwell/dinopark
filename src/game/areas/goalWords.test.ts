@@ -10,9 +10,9 @@ const shelf: Where = { on: 'shelf', shelf: 'build', tile: null }
 const all = Object.values(WISHES).flat().map(({ id }) => [id, WISH_SHORT_NOW(id as WishId, shelf, 'The landing')] as const)
 
 it('points at nothing that is not said in it, and names the zone', () => {
-  expect(all.filter(([, says]) => /\b(it|them|they|here|there|this|these)\b/i.test(says.replace(/ across it$/, '')))).toEqual([])
-  expect(WISH_SHORT_NOW('threeStars', shelf, 'The landing')).toBe('Animals at the landing with three stars')
-  expect(WISH_SHORT_NOW('lodgeBeds', shelf, 'Zoo 2')).toBe('A resort at Zoo 2, away from the guns')
+  expect(all.filter(([, says]) => /\b(it|them|they|here|there|this|these)\b/i.test(says))).toEqual([])
+  expect(WISH_SHORT_NOW('threeStars', shelf, 'The landing')).toBe('Animals at the landing with 3 stars')
+  expect(WISH_SHORT_NOW('lodgeBeds', shelf, 'Zoo 2')).toBe('A resort at Zoo 2, away from hunting')
 })
 it('has a picture of everybody who wants it quiet, for none of them asks after an animal', () => {
   for (const { from } of QUIET) expect(partyPicture(from), from).toContain('<svg')

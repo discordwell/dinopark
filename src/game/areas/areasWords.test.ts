@@ -2,8 +2,8 @@ import { expect, test } from 'vitest'
 import { ANIMAL_NOTE, SAY } from './areasWords.ts'
 
 test('an animal\'s card knows of the big night for some months (far-8, D270)', () => {
-  expect(ANIMAL_NOTE.thatNight({ day: 14, out: true, met: true, held: true })).toBe('That night it got out, and you did not shoot it.')
-  expect(ANIMAL_NOTE.thatNight({ day: 14, out: true })).toBe('That night it got out.')
+  expect(ANIMAL_NOTE.thatNight({ day: 14, out: true, met: true, held: true })).toBe('That night it escaped, and you did not shoot it.')
+  expect(ANIMAL_NOTE.thatNight({ day: 14, out: true })).toBe('That night it escaped.')
   expect(ANIMAL_NOTE.thatNight({ day: 14, struck: true, held: true })).toBe('That night it stayed in its pen, and you shot at it.')
 })
 

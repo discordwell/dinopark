@@ -25,12 +25,12 @@ it('names who goes next, where, and what would hold it, and says so aloud only a
   expect(soon.says).toContain('any time now')
   expect(soon.at).toEqual({ area: 'landing', pen: pen.id })
   expect(soon.says).toMatch(/Fennel, at the landing.*electric fence.*\$1\.0M/i)
-  expect(soon.warns).toMatch(/Fennel keeps leaning on the wire/)
+  expect(soon.warns).toMatch(/^Fennel may escape soon\. An electric fence costs/)
   // The cure taken, the dial says what is left to do, and no longer that.
   expect(actOn(r, { do: 'site', area: 'landing', action: { type: 'fence', id: pen.id, fence: 'electric' } }).ok).toBe(true)
   const now = threatOf(r)!
   expect(now.why).not.toBe(soon.why)
-  expect(now.says).toMatch(/Its fence is electric/)
+  expect(now.says).toMatch(/Build a security station there\.|Electric fence already\./)
 })
 
 // breeds-1: 255 wanted to come and a day later 247, "I never learned why". breeds-2: "180 rooms let, of 200", and $28M for larger planes that changed nothing.
@@ -44,7 +44,7 @@ it('says why fewer want to come, and why rooms stand empty', () => {
   expect(fewerOf(morning, readIsle(without(without(r.isle, best!.pen), least!.pen)))).toContain(`${name} is not in its pen`)
   expect(fewerOf(morning, morning)).toBeNull()
   // The landing's own hotel stands beside the runway.
-  expect(HELD_BY({ ...morning, heldBy: 'beds' })).toBe('20 rooms empty: planes too loud for the hotel at the landing')
+  expect(HELD_BY({ ...morning, heldBy: 'beds' })).toBe('20 rooms empty in the hotel at the landing: too close to the airstrip')
 })
 
 const RICH = { cashM: 900, crates: [] } as const

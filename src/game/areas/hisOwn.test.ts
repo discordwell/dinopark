@@ -70,8 +70,8 @@ describe('the card of a young one', () => {
     const born = until(settled(pairOn('triceratops', {}, {})), (i) => landing(i).brood!.young.length > 0)
     for (let days = 0; days < 3 * DAY - 1; days++) expect(card(stepped(born, days), false)).not.toMatch(/Sell|\$/)
     const grown = until(born, (i) => landing(i).brood!.young[0]!.days >= 3)
-    expect(card(grown, false)).toMatch(/In a new pen.*Sell \+\$/)
-    expect(card(grown, true)).toMatch(/In a new pen<\/button><\/div><div[^>]*><button data-a="sellYoung"/)
+    expect(card(grown, false)).toMatch(/Move to a pen.*Sell \+\$/)
+    expect(card(grown, true)).toMatch(/Move to a pen<\/button><\/div><div[^>]*><button data-a="sellYoung"/)
   })
   it('and the one he drew is never sold at one press, whatever is in the purse', () => {
     const grown = until(done(settled(pairOn('triceratops', SPOTTED, SPOTTED)), { do: 'want', want }), (i) => (landing(i).brood!.young[0]?.days ?? 0) >= 3)
