@@ -64,6 +64,8 @@ export function spawnActors(level: BreachLevel): Actor[] {
       })
     }
   }
+  // The last of all, so that everybody else keeps his number.
+  level.herds?.forEach((h, herd) => h.at.forEach((at) => actors.push({ id: nextId(), kind: h.species, at, facing: actors.length * 2.4, mode: 'wander', timer: 0, rounds: UNSTOPPABLE, pack: null, pen: null, cause: { kind: 'ground', ground: h.ground }, herd, penned: 'eats' })))
   return actors
 }
 

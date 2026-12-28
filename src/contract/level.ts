@@ -97,6 +97,14 @@ export interface LevelAnimal {
   readonly roams?: true
 }
 
+/** Some of what grazes on a range of his (breach/animals/herd.ts): where each stands as the night begins, and the range's squares, which they do not leave. */
+export interface LevelHerd {
+  readonly ground: number
+  readonly species: SpeciesId
+  readonly at: readonly Vec2[]
+  readonly cells: readonly SiteCell[]
+}
+
 export interface LevelPack {
   readonly id: PackId
   readonly cell: SiteCell
@@ -237,6 +245,8 @@ export interface BreachLevel {
   /** The order the generator expects, and every cell it walks. */
   readonly tour: { readonly waypoints: readonly TourWaypoint[]; readonly cells: readonly SiteCell[] }
   readonly packs: readonly LevelPack[]
+  /** His herds on this ground. Absent: he has none here, or it is a night from before 2026-12-28. */
+  readonly herds?: readonly LevelHerd[]
   /**
    * r84: the member-death rolls in [0, 1), in the order members take hits; the n-th member hit of
    * the breach uses entry n (cycling). Section 10 keeps a stream in the snapshot instead; drawing

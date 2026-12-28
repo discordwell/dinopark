@@ -459,7 +459,7 @@ export interface LaidZones {
 export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { readonly way: WayLevel }, halls?: 1, late = 0, hall?: Kind, silence?: Silence): (BreachLevel & { readonly way: WayLevel }) | null {
   const { park } = act
   const m = given.cellWorldMetres
-  if (given.animals.length === 0) return null
+  if (given.animals.length === 0 && (given.houses?.stalls ?? []).length === 0) return null
   // R279: an area's heart has a zone of its own, its room under its mast: its stalls, each with a hatch, and the pens nearest it.
   // An animal brought into a stall for the night has left its pen, which is none of a zone's.
   const one = halls === 1

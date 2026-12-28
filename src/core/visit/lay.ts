@@ -64,7 +64,7 @@ export function layVisit(isle: Parameters<typeof startJourney>[0] & Cuttable, ar
   const actors = kind === 'calm' ? calmActors(laid, night.park, herds) : breach.actors
   return {
     ...night, visit: kind,
-    level: { ...laid, geometry: { ...laid.geometry, colliders: laid.geometry.colliders.filter((c) => !notHere(kind, c.id)) }, ...(kind === 'calm' ? { ...allIn(laid), loose: [], prowl: { ...laid.prowl!, rounds: [], open: [] } } : {}) },
+    level: { ...laid, geometry: { ...laid.geometry, colliders: laid.geometry.colliders.filter((c) => !notHere(kind, c.id)) }, ...(kind === 'calm' ? { ...allIn(laid), herds: [], loose: [], prowl: { ...laid.prowl!, rounds: [], open: [] } } : {}) },
     // On the calm night no cabin dies between two towers.
     breach: { ...breach, ...(kind === 'calm' && breach.cables ? { cables: breach.cables.map((n) => ({ ...n, died: true as const })) } : {}), opening: null, phase: 'crossing', armed: kind === 'hunted', rounds: kind === 'hunted' ? REVOLVER.chambers : 0, waiting: [], withYou: [], ...(kind === 'calm' ? { actors, attention: actors.map(() => IGNORING), prowl: [] } : {}) },
   }
