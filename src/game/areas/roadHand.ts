@@ -1,25 +1,20 @@
 /**
- * What he sets for those who sit by the road (R432; core/areas/roadThings.ts): how it stands there by day; the card that opens as he presses one of them, with the four things he may set for them (the owner, 2026-12-27: "you have an
- * option for each one to build something for them"); and what the garden's hand is over a place of theirs, which no area's ground reaches: with a bench, a lamp, a roof or flowers in it he comes near one of them, and there it stands,
- * with its price; with the garden's own way of taking up, whatever of his is under it goes. Metres of the island. No page in it.
+ * What he had set by the island's roads for those who sat there of an evening (R432, till 2026-12-28; core/areas/roadThings.ts): how it stands there by day, and that the garden's own way of taking up takes it from there. Those people are
+ * about on his land now, and what he builds for one of them stands where he likes (13 "People"; game/running/folk.ts): nothing new is set by a road. Metres of the island. No page in it.
  */
-import type { Goal, RoadKind, RoadThing } from '../../contract/journey.ts'
+import type { Goal, RoadThing } from '../../contract/journey.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { campsAt } from '../../core/areas/campsOut.ts'
-import { isRoadKind, ROAD_DRAWN, ROAD_KINDS, ROAD_REACH, roadAfter, roadSpots, thingAt, type RoadAct } from '../../core/areas/roadThings.ts'
+import { ROAD_DRAWN, ROAD_REACH, roadAfter, roadSpots, type RoadAct } from '../../core/areas/roadThings.ts'
 import { areaUnder, waysOn, type Isle } from '../../core/areas/state.ts'
 import type { IsleWays } from '../../core/squares/ways.ts'
-import { INK_COMES, type SceneryKind } from '../../core/data/scenery.ts'
+import type { SceneryKind } from '../../core/data/scenery.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { roadThingDrawn } from '../../core/view/findsView.ts'
-import { ROAD_SAYS } from '../../core/view/campWords.ts'
-import { small } from '../../core/view/gardenView.ts'
-import { esc } from '../builder/panels.ts'
+import { ROAD_UP } from '../../core/view/campWords.ts'
 import type { Light } from '../running/dusk.ts'
 
-const TO_VIEW = Math.PI / 4, RIGHT = { x: Math.cos(TO_VIEW), z: -Math.sin(TO_VIEW) }
-/** A place on the bench that stands at `bench`, so far along it from its middle. */
-export const seatOn = (bench: Vec2, along: number): Vec2 => ({ x: bench.x + RIGHT.x * along, z: bench.z + RIGHT.z * along })
+const TO_VIEW = Math.PI / 4
 
 export function roadThingView(ways: IsleWays, t: Pick<RoadThing, 'by' | 'kind' | 'ink'>, tint: EntityView['tint'] = 'none'): EntityView {
   const at = roadSpots(ways, t.by)[t.kind]
@@ -29,21 +24,7 @@ export function roadThingView(ways: IsleWays, t: Pick<RoadThing, 'by' | 'kind' |
 const LIT = [22, 9] as const
 export const roadThingLights = (ways: IsleWays, all: readonly RoadThing[]): readonly Light[] => all.flatMap((t) => (t.kind === 'lamp' ? LIT.map((r) => ({ ...roadSpots(ways, t.by).lamp, r })) : []))
 
-/** Where their card hangs from: clear of them, at their right on the page. */
-export const cardFrom = (isle: Isle, by: Goal): Vec2 => seatOn(waysOn(isle).sits(by), CARD_OFF)
-const CARD_OFF = 15
-/** What the card's own button does: sets the thing in the colour it comes in, or takes it up. */
-export const cardAct = (isle: Isle, by: Goal, kind: RoadKind): RoadAct => ({ do: 'byRoad', by, kind, ink: thingAt(isle, by, kind) ? null : INK_COMES[kind] ?? 0 })
-/** The four things, each with its price; one that stands there with what it brings back. */
-export function roadCard(isle: Isle, by: Goal, shut: string): string {
-  const one = (kind: RoadKind): string => {
-    const act = cardAct(isle, by, kind), { priceM } = roadAfter(isle, act)!, dear = priceM > isle.cashM
-    return `<div class="r"><button data-a="forThem" data-key="${by}" data-v="${kind}"${dear ? ' disabled' : ''}>${esc((act.ink === null ? ROAD_SAYS.up : ROAD_SAYS.sets)[kind])} <span class="n${dear ? ' bad' : ''}">${priceM < 0 ? '+' : ''}${small(Math.abs(priceM))}</span></button></div>`
-  }
-  return `<div class="h"><b>${esc(ROAD_SAYS.card)}</b>${shut}</div>${ROAD_KINDS.map(one).join('')}`
-}
-
-/** Before whose gate he is, with something in his hand: the nearest place of theirs, on no area's ground; null: at none. */
+/** Before whose gate he is with his hand: the nearest place of theirs, on no area's ground; null: at none. */
 export function placeUnder(isle: Isle, p: Vec2): Goal | null {
   if (areaUnder(isle, p)) return null
   const near = campsAt(isle).map(({ by }) => { const at = waysOn(isle).sits(by); return { by, d: Math.hypot(at.x - p.x, at.z - p.z) } }).sort((a, b) => a.d - b.d)[0]
@@ -51,27 +32,19 @@ export function placeUnder(isle: Isle, p: Vec2): Goal | null {
 }
 
 export interface RoadHand {
-  /** What a press does; null: nothing. */
-  readonly act: RoadAct | null
+  /** What a press does. */
+  readonly act: RoadAct
   /** What it costs, $M; below nothing: what it brings back. */
   readonly priceM: number
   readonly text: string
-  readonly bad: boolean
   readonly ghost: readonly EntityView[]
 }
-/** What is in the garden's hand, over one of their places; null: it is over none of them, and the garden's own business. */
-export function roadHand(isle: Isle, held: SceneryKind | 'take' | null, ink: number, p: Vec2 | null): RoadHand | null {
-  const by = held && p ? placeUnder(isle, p) : null
-  if (!held || !p || by === null) return null
-  const no = (text: string): RoadHand => ({ act: null, priceM: 0, text, bad: true, ghost: [] })
-  if (held === 'take') {
-    const spots = roadSpots(waysOn(isle), by), under = (isle.byRoad ?? []).filter((t) => t.by === by).map((t) => ({ t, d: Math.hypot(spots[t.kind].x - p.x, spots[t.kind].z - p.z) - ROAD_DRAWN[t.kind].half })).sort((a, b) => a.d - b.d)[0]
-    if (!under || under.d > 3) return no(ROAD_SAYS.nothing)
-    const act: RoadAct = { do: 'byRoad', by, kind: under.t.kind, ink: null }
-    return { act, priceM: roadAfter(isle, act)!.priceM, text: ROAD_SAYS.up[under.t.kind], bad: false, ghost: [roadThingView(waysOn(isle), under.t, 'highlight')] }
-  }
-  if (!isRoadKind(held)) return no(ROAD_SAYS.only)
-  const kind: RoadKind = held, act: RoadAct = { do: 'byRoad', by, kind, ink: kind === 'roof' ? 0 : ink }, after = roadAfter(isle, act)
-  if (!after) return no(ROAD_SAYS.has)
-  return { act, priceM: after.priceM, text: thingAt(isle, by, kind) ? ROAD_SAYS.other : ROAD_SAYS.sets[kind], bad: false, ghost: [roadThingView(waysOn(isle), { by, kind, ink: act.ink! }, 'ghostOk')] }
+/** The garden's hand as it takes up, over something of his by a road; null: it is over none, and the garden's own business. */
+export function roadHand(isle: Isle, held: SceneryKind | 'take' | null, p: Vec2 | null): RoadHand | null {
+  const by = held === 'take' && p && isle.byRoad?.length ? placeUnder(isle, p) : null
+  if (!p || by === null) return null
+  const spots = roadSpots(waysOn(isle), by), under = (isle.byRoad ?? []).filter((t) => t.by === by).map((t) => ({ t, d: Math.hypot(spots[t.kind].x - p.x, spots[t.kind].z - p.z) - ROAD_DRAWN[t.kind].half })).sort((a, b) => a.d - b.d)[0]
+  if (!under || under.d > 3) return null
+  const act: RoadAct = { do: 'byRoad', by, kind: under.t.kind, ink: null }
+  return { act, priceM: roadAfter(isle, act)!.priceM, text: ROAD_UP[under.t.kind], ghost: [roadThingView(waysOn(isle), under.t, 'highlight')] }
 }
