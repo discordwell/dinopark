@@ -165,7 +165,7 @@ export function chanceSays(s: Step, species: SpeciesId, want: Genes): string {
   const parts = apartIn(s.first ?? want, s.a.gives, s.b.gives), all = parts.reduce((n, p) => n * p.oneIn, 1)
   if (parts.length < 2 || all < 6) return ''
   const name = (t: Trait): string => (t === 'crown' ? COPY_NAME[OWN_CROWN[species]] : TRAIT_NAME[t].toLowerCase())
-  return `${cap(list(parts.map((p) => `${name(p.trait)} ${oneIn(p.oneIn)}`)))}: ${parts.length === 2 ? 'both' : 'all'} in the same egg, ${oneIn(all)}.`
+  return `${parts.length === 2 ? 'Both' : 'All'} at once: ${parts.map((p) => `${name(p.trait)} ${oneIn(p.oneIn)}`).join(', ')}.`
 }
 
 /** Why the whole of it takes longer than it did: who has gone since; whom it has to wait for till it is grown; or that the last eggs were no nearer. */

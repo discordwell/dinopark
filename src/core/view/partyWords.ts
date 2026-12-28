@@ -184,4 +184,4 @@ export const PARTY_STATUE = (s: { readonly of: number; readonly by: number; read
 /** On its card while its rail is somebody's. */
 export const PARTY_HAS = (from: string): string => `${from} has the rail today, and nobody else.`
 /** On the strip while the island is quiet. */
-export const PARTY_QUIET = (from: string, most: number, wants: number): string => `${most} guests at the most, for ${low(from)}: ${wants} want to come`
+export const PARTY_QUIET = (wants: number): string => `${wants} want to come`
