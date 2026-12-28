@@ -68,8 +68,8 @@ stables." Quiet, quick, and it is one of them: hunters let it pass until it is a
 
 ## 5. The paper (R342)
 
-Two sheets on one board. The first is the area he is in, as now. The second is the island: his areas by their names with their halls
-marked and struck out as they are done, the roads, the town, drawn by the hand that drew the first. `M` raises the one that is on top;
+Two sheets on one board, both pictures from the builder's own angle (R445). The first is the area he is in. The second is the island: his areas
+as they stand, by their names, with their halls marked and struck out as they are done, the roads, the town. `M` raises the one that is on top;
 the wheel turns the sheet over. Jeeps, trails and smoke are not on it.
 
 ## 6. What must hold
