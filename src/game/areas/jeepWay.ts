@@ -38,8 +38,8 @@ function across(cells: ReadonlySet<number>, from: number, to: number, cost: (c: 
  * Points of the way, `POINT` metres apart, from where it stands in the yard and back. `cells`: the range's own that it can drive on; `shut`: squares where something stood in its way; empty where
  * the range has no gate for jeeps or is too small to go round.
  */
-export function jeepWay(area: Pick<Area, 'id' | 'site'>, cells: readonly number[], from: Spot, shut: ReadonlySet<number> = new Set()): readonly Spot[] {
-  const gates = (heartOf({ id: area.id }).jeepGate ?? []).map(([x, y]) => cellOf(x, y)), free = new Set(cells.filter((c) => !shut.has(c))), into = gates.filter((c) => free.has(c))
+export function jeepWay(area: Area, cells: readonly number[], from: Spot, shut: ReadonlySet<number> = new Set()): readonly Spot[] {
+  const gates = (heartOf(area).jeepGate ?? []).map(([x, y]) => cellOf(x, y)), free = new Set(cells.filter((c) => !shut.has(c))), into = gates.filter((c) => free.has(c))
   if (into.length === 0 || free.size < 9) return []
   const cost = (c: number): number => (area.site.terrain[c] === 'forest' ? WOODS : 1), gate = into[0]!, back = into.at(-1)!
   // Those that lie farthest from one another, and then round by them the way of the clock.

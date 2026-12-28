@@ -1083,7 +1083,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!same && t) {
       lastSet.to('tool')
       tool = t
-      if (t.kind === 'loop') { const g = rideGates({ id: active }); if (!g || line[0] !== g.out) { line = g ? [g.out] : []; clicksOf.length = 0 } tab = 'loop'; once('loop', null, SAY.loop, 9) }
+      if (t.kind === 'loop') { const g = rideGates(areaOf(r.isle, active)!); if (!g || line[0] !== g.out) { line = g ? [g.out] : []; clicksOf.length = 0 } tab = 'loop'; once('loop', null, SAY.loop, 9) }
       if (t.kind === 'range') once(t.give ? 'give' : 'range', null, t.give ? SAY.give : SAY.range, 8)
       nestsLesson(t)
       violetLesson()
@@ -1925,7 +1925,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       const land = rangeLand(area, cells)
       washes.push({ cells: tool.give ? rect.filter((c) => own.includes(c)) : cells, colour: t.ok || from === null ? '#ffd23f' : '#ed4034', opacity: from === null ? 0.18 : 0.34, size: 1 })
       // The jeeps' gate is lit while no range has reached it, and a range that would miss it says so.
-      const gate = jeepGateCells({ id: active }), driven = area.ranges.some((r) => r.id !== toolId && atJeepGate(area, groundOf(area, r.id)!))
+      const gate = jeepGateCells(area), driven = area.ranges.some((r) => r.id !== toolId && atJeepGate(area, groundOf(area, r.id)!))
       if (gate.length && !driven && !cells.some((c) => gate.includes(c))) washes.push({ cells: gate, colour: '#1fb6e0', opacity: 0.8, size: 1 })
       if (from === null && !tool.give) return done({ lines: ['Drag to fence', `<span class="dim">${SAY.rangeCosts(RANGE.fenceM)}</span>`], act: null })
       const misses = gate.length > 0 && !driven && !cells.some((c) => gate.includes(c))
@@ -1935,7 +1935,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (tool.kind === 'loop') {
       // On the end of what is drawn the hand says what that is worth so far.
       const stretch = hover === null ? null : line.length > 1 && hover === line.at(-1) ? [] : rideOn(area, line, rideAim(area, line, hover))
-      const whole = [...line, ...(stretch ?? [])], g = rideGates({ id: active })!
+      const whole = [...line, ...(stretch ?? [])], g = rideGates(area)!
       const ride = readRide(area, whole)
       const home = whole[whole.length - 1] === g.home
       const act: AreaAct | null = home ? { do: 'ride', area: active, line: whole } : null
@@ -2078,7 +2078,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         else if (read.comfort < 0.8) lines.push(`<span class="bad">${Math.round((1 - read.comfort) * 100)}% keep away: safety here is ${read.rating} of 10</span>`)
         const was = readIsle(r.isle).areas.find((q) => q.area.id === active)!.ride, now = read.ride
         if (now && was && now.saddles > was.saddles) lines.push(`<span class="good">Carries ${now.saddles - was.saddles} riders</span>`)
-        else if (heartOf({ id: active }).ride && RIDE.saddles[fresh.pen.species] && fresh.keeperSteps > RIDE.reach) lines.push(`<span class="bad">${SAY.farGrooms(fresh.keeperSteps, RIDE.reach)}</span>`)
+        else if (heartOf(area).ride && RIDE.saddles[fresh.pen.species] && fresh.keeperSteps > RIDE.reach) lines.push(`<span class="bad">${SAY.farGrooms(fresh.keeperSteps, RIDE.reach)}</span>`)
       } else if ('lookout' in p.part) {
         lines.push(money2(t), ...lookoutLines(read, p.ignore >= 0 ? p.ignore : area.site.nextId), ...worth(t))
       } else if ('nursery' in p.part) {
