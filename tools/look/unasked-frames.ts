@@ -14,9 +14,8 @@ import { playIsle } from '../../src/core/areas/play.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { HOIST } from '../../src/core/data/waysIn.ts'
 import { hoistAt } from '../../src/core/view/wayInView.ts'
-import { newArea } from '../../src/core/areas/site.ts'
-import { areaOf, type Isle } from '../../src/core/areas/state.ts'
-import type { HeartId } from '../../src/core/data/areas.ts'
+import type { Isle } from '../../src/core/areas/state.ts'
+import { zoneNamed } from '../../src/core/testing/isleWith.ts'
 import { mouthBy } from '../../src/core/breach/treats.ts'
 import { whereIs } from '../../src/core/breach/atHome.ts'
 import { ahead } from '../../src/core/breach/unaskedAt.ts'
@@ -46,10 +45,9 @@ async function stood(spec: string): Promise<BreachAct> {
   // One that is not kept there is played, and kept.
   const kept = `${process.env.ISLES ?? '.audit/isles'}/${seed}-16.v8`
   if (!existsSync(kept)) { await mkdir(dirname(kept), { recursive: true }); await writeFile(kept, serialize(playIsle(Number(seed), landingZoo(Number(seed)), 'sensible', 16, { desk: 'good' }).isle)) }
-  const owned = deserialize(await readFile(kept)) as Isle, own = startJourney(owned), name = area === 'bag' ? 'stables' : area === 'palm' ? own.areas[0]! : area
+  const owned = deserialize(await readFile(kept)) as Isle, name = area === 'bag' ? 'stables' : area === 'palm' || area === 'road' ? 'landing' : area
   // An area that is not in this night is the one after its first; one he does not own, as it stands when it opens.
-  const there = name === 'road' || own.areas.includes(name as never), isle = there || areaOf(owned, name as HeartId) !== undefined ? owned : { ...owned, areas: [...owned.areas, newArea(Number(seed), name as HeartId, 0)] }
-  const j = there ? own : { ...own, areas: [own.areas[0]!, name as HeartId] }, k = name === 'road' ? 0 : j.areas.indexOf(name as never)
+  const { isle, id } = zoneNamed(owned, name), own = startJourney(isle), j = own.areas.includes(id) ? own : { ...own, areas: [own.areas[0]!, id] }, k = j.areas.indexOf(id)
   const at = { ...j, seen: j.areas.slice(0, k + 1), done: j.areas.slice(0, name === 'road' ? 1 : k), leg: { kind: 'area', area: j.areas[k]! } } as typeof j, second = { ...j, seen: j.areas.slice(0, 2), done: j.areas.slice(0, 2), leg: { kind: 'area', area: j.areas[1]! } } as typeof j, act = layLeg(isle, name === 'road' ? legAfter(isle, second, 'road') : at), { level, breach: b } = act
   const him = (p: { x: number; z: number }, to: { x: number; z: number }, high: number, below?: BreachState['player']['underground']): BreachAct => {
     const eye = (below == null ? groundAt(level, p) : 0) + 1.62

@@ -12,31 +12,26 @@ import type { BreachAct } from '../../src/contract/game.ts'
 import type { Tick } from '../../src/contract/ids.ts'
 import type { WayNight } from '../../src/contract/room.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
-import { newArea } from '../../src/core/areas/site.ts'
-import { areaOf } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { alongTunnel, tunnelMetres } from '../../src/core/breach/tunnelHappens.ts'
 import { openSide, ownWay, waySpots } from '../../src/core/breach/wayPlaces.ts'
 import { flashAt } from '../../src/core/view/wayInView.ts'
-import type { HeartId } from '../../src/core/data/areas.ts'
 import { LEG_GATE } from '../../src/core/data/journey.ts'
 import { ROOM } from '../../src/core/data/room.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { add, forward, scale, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { clear } from '../../src/core/ground/sight.ts'
 import { fitsAt, groundAt, worldOf } from '../../src/core/ground/world.ts'
-import { startJourney } from '../../src/core/journey/areas.ts'
-import { layLeg } from '../../src/core/journey/legs.ts'
+import { legTo, zoneNamed } from '../../src/core/testing/isleWith.ts'
 import { driveBuild, root } from '../drive.ts'
 
 const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const k = a.indexOf('='); return [a.slice(2, k < 0 ? undefined : k), k < 0 ? '' : a.slice(k + 1)] }))
 const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root, '.audit', 'way-frames')
-const areas = (flags.get('areas') ?? 'stables,hatchery,aviary').split(',') as HeartId[], ats = (flags.get('at') ?? 'gate,house,mouth,open,foot,along,thing,met,door,hall').split(',')
+const areas = (flags.get('areas') ?? 'stables,hatchery,aviary').split(','), ats = (flags.get('at') ?? 'gate,house,mouth,open,foot,along,thing,met,door,hall').split(',')
 const seed = Number(flags.get('seed') ?? 4), days = Number(flags.get('days') ?? 16), owned = playIsle(seed, landingZoo(seed), 'sensible', days, { desk: 'good' }).isle
 
-function laid(id: HeartId): BreachAct {
-  const isle = areaOf(owned, id) === undefined ? { ...owned, areas: [...owned.areas, newArea(seed, id, 0)] } : owned, j = startJourney(isle), first = j.areas[0]!
-  const act = layLeg(isle, { ...j, areas: [first, id], seen: [first, id], done: [first], leg: { kind: 'area', area: id } })
+function laid(area: string): BreachAct {
+  const { isle, id } = zoneNamed(owned, area), act = legTo(isle, id)
   return JSON.parse(JSON.stringify({ ...act, breach: { ...act.breach, tick: (120 * TICK_HZ) as Tick, armed: true, rounds: 6, opening: null, phase: 'crossing' } })) as BreachAct
 }
 function stood(act: BreachAct, at: string): BreachAct {

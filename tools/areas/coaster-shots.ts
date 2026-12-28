@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
 import type { SpeciesId } from '../../src/contract/park.ts'
-import { areaSpec, type HeartId } from '../../src/core/data/areas.ts'
+import { areaSpec, kindOf } from '../../src/core/data/areas.ts'
 import { act, type Action } from '../../src/core/frontback/actions.ts'
 import { pointAt, trainAt } from '../../src/core/frontback/coaster.ts'
 import { readCoasters } from '../../src/core/frontback/coasterRead.ts'
@@ -18,9 +18,9 @@ import { goodCoaster } from '../../src/core/running/coasterBuilders.ts'
 import { keepPointerInPage } from '../proof/pagePointer.ts'
 
 type Hooks = import('../../src/game/areas/areasGame.ts').AreasHooks
-const [out = 'shots', seed = '5', days = '1', area = 'landing', kinds = ''] = process.argv.slice(2)
+const [out = 'shots', seed = '5', days = '1', word = 'landing', kinds = ''] = process.argv.slice(2)
 mkdirSync(out, { recursive: true })
-const s = areaSpec(area as HeartId), port = 5200 + Math.floor(process.pid % 700)
+const port = 5200 + Math.floor(process.pid % 700)
 const server = spawn('pnpm', ['exec', 'vite', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort', '--bypass-lock'], { stdio: 'ignore' })
 await new Promise((r) => setTimeout(r, 2500))
 const browser = await chromium.launch({ channel: process.env.HAND_CHANNEL || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
@@ -31,6 +31,10 @@ try {
   page.on('pageerror', (e) => console.log('PAGE ERROR ' + e.message))
   await page.goto(`http://127.0.0.1:${port}/?areas=1&headless=1&seed=${seed}&days=${days}`)
   await page.waitForFunction(() => '__areas' in window)
+  // A kind (`stables`) is the first of his of it.
+  const area = (await page.evaluate(() => (window as unknown as { __areas: Hooks }).__areas.isle().areas.map((a) => a.id))).find((id) => id === word || kindOf(id) === word)
+  if (area === undefined) throw new Error(`no ${word} on island ${seed} after ${days} days`)
+  const s = areaSpec(area)
   /** The area as it stands on the page, its cells as the rules have them. */
   const areaNow = async (): Promise<Area> => {
     const text = await page.evaluate((id) => {

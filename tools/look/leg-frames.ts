@@ -22,7 +22,8 @@ import { cellCentreWorld } from '../../src/core/ids.ts'
 import { pickUpMap } from '../../src/core/breach/map.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
 import type { Goal, Journey } from '../../src/contract/journey.ts'
-import type { HeartId } from '../../src/core/data/areas.ts'
+import { kindOf, type HeartId } from '../../src/core/data/areas.ts'
+import { hisZone } from '../../src/core/testing/isleWith.ts'
 import { roadFrom, startJourney } from '../../src/core/journey/areas.ts'
 import { layLeg, onToLeg } from '../../src/core/journey/legs.ts'
 import { offLine, pointAlong } from '../../src/core/journey/roadLine.ts'
@@ -34,7 +35,7 @@ const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).ma
 const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root, '.audit', 'leg-frames')
 const seed = Number(flags.get('seed') ?? 7), days = Number(flags.get('days') ?? 22), leg = Number(flags.get('leg') ?? 1), eyes = (flags.get('eyes') ?? '0/40').split(';')
 const isle = playIsle(seed, landingZoo(seed), 'sensible', days, { desk: 'good' }).isle
-const asked = flags.get('road')?.split('>'), from = asked?.[0] as HeartId | undefined, to = (asked?.[1]?.split(',') ?? []) as Goal[]
+const asked = flags.get('road')?.split('>'), named = (word: string): HeartId => hisZone(isle, kindOf(word as HeartId)).id, from = asked && named(asked[0]!), to = (asked?.[1]?.split(',') ?? []).map((w): Goal => (w === 'town' ? w : named(w)))
 /** The night as he comes out on the road from the one area to the others. */
 const onRoad = (): Journey => { const j: Journey = { ...startJourney(isle), areas: [from!, ...to.filter((g): g is HeartId => g !== 'town')], seen: [from!], done: [from!] }; return { ...j, leg: { kind: 'road', road: { ...roadFrom(isle, j), ...(flags.has('chance') ? { byChance: true as const } : {}) } } } }
 const first = asked === undefined ? layLeg(isle, startJourney(isle)) : layLeg(isle, onRoad()), act = leg === 0 || asked !== undefined ? first : onToLeg(isle, first, leg)
@@ -68,7 +69,7 @@ function eyeOf(name: string): Eye {
   if (kind === 'hut') return fromAfar(cellCentreWorld(level.stations[n % level.stations.length]!.cell, level.cellWorldMetres), Number(off ?? 40), 1.6)
   if (kind === 'look') {
     // `look:AREA:PIECE:FAR`: one of an area's own things by the road.
-    const [, of, piece, far = '12'] = name.split(':'), of1 = [...land.stands, ...land.lamps].filter((s) => s.look?.of === of && s.look?.piece === piece)
+    const [, of, piece, far = '12'] = name.split(':'), of1 = [...land.stands, ...land.lamps].filter((s) => s.look !== undefined && (s.look.of === of || kindOf(s.look.of as HeartId) === of) && s.look.piece === piece)
     return fromAfar(of1[Math.floor(of1.length / 2)]!.at, Number(far), piece === 'mark' ? 4 : piece === 'lamp' ? 3 : 0.8)
   }
   if (kind === 'stub') { const t = road!.stubs![n]!, line = [...road!.lines].sort((a, b) => offLine(a, t.at).d - offLine(b, t.at).d)[0]!, up = -Number(off ?? 0); if (up > 0) return toward({ x: t.at.x + t.out.x * up, z: t.at.z + t.out.z * up }, { x: t.at.x + t.out.x * t.far, z: t.at.z + t.out.z * t.far }, 1.2); return toward(pointAlong(line, offLine(line, t.at).along - Number(off ?? 0)).at, { x: t.at.x + t.out.x * t.far, z: t.at.z + t.out.z * t.far }, 1.4) }

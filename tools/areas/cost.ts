@@ -10,13 +10,13 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { AREAS, SQUARE_M } from '../../src/core/data/areas.ts'
+import { KINDS, SQUARE_M, areaSpec, kindOf } from '../../src/core/data/areas.ts'
 import { zonesOn } from '../../src/core/areas/state.ts'
 import { colOf, rowOf } from '../../src/core/data/squares.ts'
 import type { Breeds } from '../../src/core/areas/breeders.ts'
 import { aLine } from './aLine.ts'
 
-const [query = 'seed=2&days=22', ...asked] = process.argv.slice(2), views = asked.length ? asked : ['whole', ...AREAS.filter((a) => a.priceM !== null).map((a) => a.id)]
+const [query = 'seed=2&days=22', ...asked] = process.argv.slice(2), views = asked.length ? asked : ['whole', ...KINDS]
 const dist = mkdtempSync(join(tmpdir(), 'cost-'))
 const built = spawnSync('pnpm', ['exec', 'vite', 'build', '--minify', 'false', '--outDir', dist, '--emptyOutDir', '--bypass-lock'], { stdio: ['ignore', 'ignore', 'inherit'] })
 if (built.status !== 0) throw new Error('the build failed')
@@ -53,7 +53,7 @@ try {
     return laid
   }, pieces)} pieces of scenery over the landing`)
   if (process.env.LINE) {
-    const q = new URLSearchParams(query), line = aLine(Number(q.get('seed') ?? 1), Number(q.get('days') ?? 0), 'landing', (q.get('breeds') ?? 'none') as Breeds)
+    const q = new URLSearchParams(query), { area: _, ...line } = aLine(Number(q.get('seed') ?? 1), Number(q.get('days') ?? 0), 'landing', (q.get('breeds') ?? 'none') as Breeds)
     console.log(await page.evaluate((line) => {
       const w = window as unknown as Page, g = w.__areas, site = () => g.isle().areas.find((a) => a.id === 'landing')!.site
       if (!g.act({ do: 'site', area: 'landing', action: line as never }) || !g.act({ do: 'site', area: 'landing', action: { type: 'line', do: 'set', id: site().lines!.at(-1)!.id, set: { open: true } } as never })) return 'no gondola: cash ' + g.isle().cashM.toFixed(0)
@@ -93,11 +93,13 @@ try {
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Profiler.enable')
   await cdp.send('Profiler.setSamplingInterval', { interval: 200 })
+  const ids = await page.evaluate(() => (window as unknown as Page).__areas.isle().areas.map((a) => a.id))
   for (const v of views) {
     const [name, half, at] = v.split(':') as [string, string?, string?]
-    // A number is his nth zone, the landing 0: on an island of squares its id says where it lies.
-    const nth = /^\d+$/.test(name) ? await page.evaluate((n) => { const g = (window as unknown as Page).__areas, i = g.isle().areas[n]; if (!i) return null; g.enter(i.id); for (let k = 0; k < 14; k++) g.step(0.1); const v = g.view(); return { id: i.id, x: v.x - 360, z: v.z - 240 } }, Number(name)) : null
-    const a = nth ?? AREAS.find((x) => x.id === name), [px, pz] = at ? at.split(',').map(Number) as [number, number] : [360, 240]
+    // A number is his nth zone, the landing 0; a kind (`stables`) the first of his of it.
+    const of = /^\d+$/.test(name) ? Number(name) : name === 'landing' ? -1 : ids.findIndex((id) => id === name || kindOf(id) === name), nth = of >= 0 ? await page.evaluate((n) => { const g = (window as unknown as Page).__areas, i = g.isle().areas[n]; if (!i) return null; g.enter(i.id); for (let k = 0; k < 14; k++) g.step(0.1); const v = g.view(); return { id: i.id, x: v.x - 360, z: v.z - 240 } }, of) : null
+    if (nth === null && name !== 'whole' && name !== 'landing') { console.log(`no ${name} on this island, only ${ids.join(', ')}`); continue }
+    const a = nth ?? (name === 'landing' ? areaSpec('landing') : null), [px, pz] = at ? at.split(',').map(Number) as [number, number] : [360, 240]
     const seen = await page.evaluate(({ a, half, px, pz }) => {
       const g = (window as unknown as Page).__areas
       if (a) { g.enter(a.id); g.look({ x: a.x + px, z: a.z + pz, half: half ?? 300 }) } else g.look({ x: 1450, z: 900, half: half ?? 1050 })

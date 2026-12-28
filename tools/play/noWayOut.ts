@@ -28,14 +28,14 @@ import type { Journey } from '../../src/contract/journey.ts'
 import type { ZoneRoom } from '../../src/contract/room.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import type { IslePlayer } from '../../src/core/areas/players.ts'
-import { newArea } from '../../src/core/areas/site.ts'
-import { areaOf, type Isle } from '../../src/core/areas/state.ts'
+import { firstOf, type Isle } from '../../src/core/areas/state.ts'
+import { zoneNamed } from '../../src/core/testing/isleWith.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { nightLost } from '../../src/core/breach/hits.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { clearBelow, casingAt, ladderAt, terminalAt, tunnelLegs } from '../../src/core/breach/roomPlace.ts'
 import { shutOff, walksOf } from '../../src/core/breach/wayThrough.ts'
-import { HEART, kindOf, type HeartId } from '../../src/core/data/areas.ts'
+import { KINDS, kindOf } from '../../src/core/data/areas.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { collidersIn } from '../../src/core/geom/colliders.ts'
 import { signedDistance } from '../../src/core/geom/shapes.ts'
@@ -246,12 +246,12 @@ function* legsOf(isle: Isle, seed: number): Generator<readonly [string, BreachAc
 }
 
 /** Each area that is not in that night, come to by road as its second; one he has not opened as it stands when it opens. */
-function* restOf(given: Isle, seed: number): Generator<readonly [string, BreachAct]> {
+function* restOf(given: Isle): Generator<readonly [string, BreachAct]> {
   const first = cutJourney(given)?.act
   if (first === undefined) return
-  const start = onToLeg(given, first, 0), { areas } = start.journey!, ids = Object.keys(HEART) as HeartId[]
-  for (const area of ids.filter((a) => !areas.includes(a))) {
-    const isle = areaOf(given, area) === undefined ? { ...given, areas: [...given.areas, newArea(seed, area, 0)] } : given
+  const start = onToLeg(given, first, 0), { areas } = start.journey!
+  for (const name of [...given.areas.map((a) => a.id).filter((id) => !areas.includes(id)), ...KINDS.filter((k) => firstOf(given, k) === undefined)]) {
+    const { isle, id: area } = zoneNamed(given, name)
     const j: Journey = { ...start.journey!, areas: [areas[0]!, area, ...areas.slice(1, 3)], seen: [areas[0]!, area], done: [areas[0]!], leg: { kind: 'area', area } }
     yield [`${area}, not in that night`, stepInto({ ...start, journey: { ...j, seen: [areas[0]!] } }, layLeg(isle, j))]
   }
@@ -265,7 +265,7 @@ if (process.argv.includes('--one')) {
   const kept = `${process.env.ISLES}/${seed}-${days}.v8`, isle = process.env.ISLES && existsSync(kept) ? deserialize(readFileSync(kept)) as Isle : playIsle(Number(seed), landingZoo(Number(seed)), player, Number(days), { desk: 'good' }).isle
   let last = performance.now()
   try {
-    for (const [name, act] of process.argv.includes('--rest') ? restOf(isle, Number(seed)) : legsOf(isle, Number(seed))) {
+    for (const [name, act] of process.argv.includes('--rest') ? restOf(isle) : legsOf(isle, Number(seed))) {
       const found = only.flatMap((c) => { try { return CHECKS[c](act) } catch (e) { return [{ what: `the ${c} check broke`, at: { x: 0, z: 0 }, why: String((e as Error).stack).slice(0, 300) } as Found] } })
       console.log(`${found.every((f) => f.only) ? 'ok ' : 'BAD'} ${seed}:${days}:${player} ${name} ${((performance.now() - last) / 1000).toFixed(0)} s`)
       found.forEach((f, i) => {
