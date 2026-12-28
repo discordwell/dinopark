@@ -8,8 +8,9 @@ import { animalName } from './fbWords.ts'
 export interface Article<Id extends string = string> { readonly id: Id; readonly title: string; readonly text: string }
 /** Articles under one heading. */
 export interface Part { readonly title: string; readonly articles: readonly Article[] }
+const printed = (text: string): string => text.replaceAll("'", '’')
 /** `text`: its blocks, one under the other. */
-export const article = <const Id extends string>(id: Id, title: string, ...text: readonly string[]): Article<Id> => ({ id, title, text: text.join('\n\n') })
+export const article = <const Id extends string>(id: Id, title: string, ...text: readonly string[]): Article<Id> => ({ id, title: printed(title), text: printed(text.join('\n\n')) })
 export const points = (...of: readonly string[]): string => of.map((p) => `- ${p}`).join('\n')
 export const table = (head: readonly string[], ...rows: readonly (readonly (string | number)[])[]): string => [head, ...rows].map((r) => `| ${r.join(' | ')} |`).join('\n')
 

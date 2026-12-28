@@ -171,7 +171,7 @@ export const HANDBOOK = [
       `The second animal of a kind counts ${share(COASTER_ANSWER.again)}, the third ${share(COASTER_ANSWER.again ** 2)}.`,
       `With too many trains (or ${Math.round(1 / GLASS_TIRES.cabin)} times as many cabins) an animal tires of a tunnel, turns its back and gives less Thrill. It recovers when fewer run, ${times(GLASS_TIRES.blinds / GLASS_TIRES.rests)} as fast behind closed blinds. Blinds open again at the end of the month.`)),
 
-  article('the-zoos-last-year', 'The zoo’s last year',
+  article('the-zoos-last-year', "The zoo's last year",
     points(
       `Land bought in the ${LAND.backDays} months before the news is paid back, and you keep it.`,
       `Once the island is found, ${percent(RUN_CLOSING.fadesAMonth)} fewer guests come each month.`,

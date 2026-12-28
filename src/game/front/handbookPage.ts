@@ -27,13 +27,13 @@ const CSS = `
 .hb nav{display:flex;flex-direction:column;min-height:0;background:var(--b-sunk);box-shadow:inset -1px 0 0 var(--b-rule)}
 .hb input{flex:none;box-sizing:border-box;height:32px;margin:10px 10px 8px;padding:0 10px;font:inherit;color:var(--b-ink);background:var(--b-paper);border:1px solid var(--b-edge);border-radius:var(--b-round-key);outline:0}
 .hb input::placeholder{color:var(--b-dim);opacity:1}.hb input::-webkit-search-cancel-button{cursor:pointer}
-.hb .list{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;padding-bottom:8px}
+.hb .list{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;padding-bottom:4px}
 .hb .list h3{margin:10px 14px 3px;font:700 var(--b-small)/1.3 var(--b-type);color:var(--b-dim)}.hb .list h3:first-child{margin-top:2px}
 .hb .list button{display:block;width:100%;box-sizing:border-box;padding:3px 10px 4px 14px;background:none;font-weight:600;line-height:1.3;text-align:left}
 .hb .list button:hover{background:var(--b-paper)}
 .hb .list button.on{background:var(--b-on);color:var(--b-on-ink)}
 .hb .list p{margin:4px 14px;color:var(--b-dim)}
-.hb :is(button,input,a):focus-visible,.hb .text:focus-visible{outline:2px solid var(--b-good);outline-offset:-2px}
+.hb :is(button,input,a):focus-visible{outline:2px solid var(--b-good);outline-offset:-2px}
 .hb .text{overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:18px 26px 28px;outline:0;user-select:text;-webkit-user-select:text}
 .hb h2{margin:0 0 10px;font:700 24px/1.2 var(--b-type)}
 .hb .text :is(p,ul){max-width:620px;margin:0 0 12px}.hb ul{padding-left:18px}.hb li{margin-bottom:6px}
