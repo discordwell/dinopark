@@ -78,6 +78,8 @@ try {
     console.log(`\n## ${v}: ${seen.cost.calls} draw calls, ${seen.cost.triangles.toLocaleString('en')} triangles, ${seen.cost.pictures} pictures of ${seen.cost.pictureMB.toFixed(0)} MB, ${seen.people} guests on their feet`)
     for (const p of [...seen.parts].sort((x, y) => y.triangles - x.triangles)) console.log(`- ${p.part}: ${p.calls} calls, ${p.triangles.toLocaleString('en')} triangles${p.of.length > 1 ? ` (${p.of.map(([n, t]) => `${n} ${Math.round(t / 1000)}k`).join(', ')})` : ''}`)
     const FRAMES = 90
+    // What was drawn for the account above is drawn to the end first: in software that takes half a minute, and the first frame that asked the renderer for anything waited for it.
+    await page.evaluate(() => { for (const c of document.querySelectorAll('canvas')) { const gl = c.getContext('webgl2'); if (gl) { gl.finish(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)) } } })
     await cdp.send('Profiler.start')
     const each = await page.evaluate((n) => { const w = window as unknown as Page, all: number[] = []; w.__blind = true; for (let i = 0; i < n && !w.__areas.control(); i++) { const t = performance.now(); w.__areas.step(1 / 60); all.push(performance.now() - t) } w.__blind = false; return all }, FRAMES)
     const ms = each.reduce((n, x) => n + x, 0) / each.length, slow = [...each].sort((x, y) => y - x)
