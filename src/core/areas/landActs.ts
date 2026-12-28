@@ -2,16 +2,17 @@
  * Land by the square (R449; docs/design/13, "The land"): what some squares cost and are large enough for, a zone bought on them, squares added to one, empty ones sold for half, a zone
  * named. The page's grid and the scripted players ask `landSays`; acts.ts does what comes of a click. Pure.
  */
-import { usualName, zoneOf, zoneId, type HeartId } from '../data/areas.ts'
+import { kindOf, usualName, zoneOf, zoneId, type HeartId } from '../data/areas.ts'
 import { LAND_M, SQUARES, USE, USES, ZONE_NAME, kindFor, squareIs, useOf, type SquareLand, type Use } from '../data/squares.ts'
 import { coastersClear } from '../frontback/coasterAct.ts'
 import { KIND, N, xOf, yOf } from '../frontback/park.ts'
 import { linesClear } from '../frontback/lineAct.ts'
 import { laidOn, cellOfSpot } from '../frontback/pieces.ts'
 import { groundsOf } from '../squares/ground.ts'
+import { housesMore } from '../squares/heart.ts'
 import { besides, blockFor, canAdd, inBlock, joined, lacksFor, mostly, squareOfCell, squaresM, squaresRefused, type SquaresNo } from '../squares/zones.ts'
 import { goodName } from './hatchery.ts'
-import { NOT_HIS, PIECE_ID, lent, newZone } from './site.ts'
+import { NOT_HIS, PIECE_ID, lent, newZone, pieceCells } from './site.ts'
 import { zoneOn, zonesOn, type Area, type Isle } from './state.ts'
 
 export type LandAct =
@@ -73,7 +74,12 @@ export function withMore(isle: Pick<Isle, 'areas'>, area: Area, squares: readonl
   if (!joined(all)) return { why: 'apart' }
   const kind = area.site.kind.slice(), owner = area.site.owner.slice()
   for (const c of cellsOn(area, squares)) { kind[c] = KIND.free; owner[c] = -1 }
-  return { area: { ...area, squares: all, site: { ...area.site, kind, owner, squares: inBlock(area.id, all) } }, priceM: squaresM(squares, bought(isle)) }
+  // A breeding zone grown to four squares, and to six, is given the nest house that one bought so large has.
+  const here = inBlock(area.id, all), fresh = new Set(cellsOn(area, squares)), over = !!area.site.lines?.length || !!area.site.coasters?.length, laid = new Set([...laidOn(area.site.decor).keys()].map(cellOfSpot))
+  const bare = (c: number): boolean => fresh.has(c) || (!over && kind[c] === KIND.free && !laid.has(c) && !area.ride?.includes(c))
+  const grown = area.heart === undefined ? null : housesMore(kindOf(area.id), area.heart, here, area.site.terrain, bare)
+  grown?.heart.pieces.forEach((p, i) => { if (i >= area.heart!.pieces.length) for (const c of pieceCells(p)) { kind[c] = KIND.building; owner[c] = PIECE_ID + i } })
+  return { area: { ...area, squares: all, ...(grown === null ? {} : { heart: grown.heart }), site: { ...area.site, kind, owner, squares: here, ...(grown === null ? {} : { terrain: [...grown.terrain] }) } }, priceM: squaresM(squares, bought(isle)) }
 }
 
 /** Whether nothing stands on these of a zone's squares: no house, no walk, nothing of the garden, and no cable or track over them. */

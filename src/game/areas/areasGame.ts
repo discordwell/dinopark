@@ -161,7 +161,7 @@ import { ARRIVAL, inTheWay, onlyThey, tellsMoney, tellsRooms } from './arrival.t
 import { createSeek } from './placeSeek.ts'
 import { isDone, type Sets } from '../../core/areas/setBy.ts'
 import { createLastSet } from './lastSet.ts'
-import { createLandTool, type LandTool } from './landTool.ts'
+import { LAND_CARD_PX, createLandTool, type LandTool } from './landTool.ts'
 import { createTownCard } from './ourTown.ts'
 import { createCrewWalk, type CrewWalk } from './crewWalk.ts'
 import { SPOT } from '../../core/data/scenery.ts'
@@ -1497,7 +1497,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       return out
     },
     sound: (ok) => sound(ok ? 'park.plot' : 'ui.refuse', ok ? 1 : 0.5),
-    opened(open) { paints = false; if (open) { putDown(); inspect = asked = staying = watch = null; looking = null; glideTo(wholeIsle(), 0.9) } sound('ui.click', 0.6) },
+    opened(open) { paints = false; if (open) { putDown(); inspect = asked = staying = watch = null; looking = null; glideTo(scene.whole(aspect(), 0, Math.min(0.4, LAND_CARD_PX / innerWidth)), 0.9) } sound('ui.click', 0.6) },
   })
   scene.over3d.add(land.root)
   const ownCard = createOwnCard(overlay, { go: ownGoes, later: () => { own.over(clock, false); sound('ui.click') } })

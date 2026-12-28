@@ -136,6 +136,34 @@ export function fitHeart(kind: Kind, squares: readonly number[], terrain: readon
   return { heart, terrain: cleared(heart, terrain, gates) }
 }
 
+/**
+ * The houses that a zone grown to so many squares (`squares`, by their place in the block) wants and has not: each on `free` cells of it, near what stands, its ground cleared. Those there
+ * is no room for are left out. Null where nothing is wanted or fits.
+ */
+export function housesMore(kind: Kind, heart: HeartSpec, squares: readonly number[], terrain: readonly Terrain[], free: (cell: number) => boolean): Fitted | null {
+  const has = new Set(squares), taken = new Set<number>(), pieces = [...heart.pieces], first = heart.pieces[0]
+  for (const { from, piece } of HEART_PLANS[kind]?.more ?? []) {
+    if (squares.length < from || pieces.some((p) => p.key === piece.key) || first === undefined) continue
+    const one = houseNear(piece, (w, d) => {
+      let best: { readonly at: Cell; readonly worth: number } | null = null
+      for (let y = 0; y + d <= H; y++) for (let x = 0; x + w <= W; x++) {
+        const cells = Array.from({ length: w * d }, (_, i) => cellOf(x + (i % w), y + Math.floor(i / w)))
+        if (!cells.every((c) => has.has(squareOfCell(xOf(c), yOf(c))) && free(c) && !taken.has(c))) continue
+        const worth = cells.reduce((n, c) => n + BAD[terrain[c]!], 0) + (Math.abs(x + w / 2 - first.x) + Math.abs(y + d / 2 - first.y)) * 0.3
+        if (best === null || worth < best.worth - 1e-9) best = { at: [x, y], worth }
+      }
+      return best?.at ?? null
+    })
+    if (one === null) continue
+    pieces.push(one)
+    for (let j = 0; j < one.d; j++) for (let i = 0; i < one.w; i++) taken.add(cellOf(one.x + i, one.y + j))
+  }
+  if (pieces.length === heart.pieces.length) return null
+  const out = [...terrain]
+  for (const p of pieces.slice(heart.pieces.length)) for (let j = -1; j <= p.d; j++) for (let i = -1; i <= p.w; i++) { const c = cellOf(p.x + i, p.y + j); if (c >= 0) out[c] = 'open' }
+  return { heart: { ...heart, pieces }, terrain: out }
+}
+
 /** A house with its own ground and a cell free all round it, either way round. */
 function houseNear(piece: HeartPiece, place: (w: number, d: number) => Cell | null): HeartPiece | null {
   for (const across of [piece.w > piece.d, piece.w <= piece.d]) {

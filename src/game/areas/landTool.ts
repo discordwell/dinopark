@@ -26,9 +26,20 @@ export function drawnOver(had: readonly number[], q: number, can: (q: number) =>
   return fresh ? [q] : had
 }
 
+/** The four sides of a square as strips `w` wide within it: its north, its west, its south and its east. */
+const sides = (w: number): readonly (readonly [number, number, number, number])[] => [[0, 0, SQUARE_M, w], [0, 0, w, SQUARE_M], [0, SQUARE_M - w, SQUARE_M, SQUARE_M], [SQUARE_M - w, 0, SQUARE_M, SQUARE_M]]
+
 const money = (m: number): string => `$${Number(m.toFixed(1))}M`
 const ICON: Readonly<Record<Use, string>> = { zoo: buildIcon('pen'), stables: buildIcon('stable'), safari: buildIcon('track'), aviary: NET_ICON, hatchery: EGG, resort: buildIcon('resort') }
-const INK = { line: [1, 1, 1, 0.55], free: [1, 1, 1, 0.1], over: [1, 0.93, 0.6, 0.42], drawn: [1, 0.72, 0.16, 0.55], his: [0.07, 0.22, 0.29, 0.34], chosen: [0.16, 0.62, 0.86, 0.42], can: [0.55, 0.9, 1, 0.36], bad: [0.9, 0.25, 0.2, 0.5] } as const
+/** In linear light, as vertex colours are: `edge` is #123849 and `drawn` #ffb928, the page's own two. */
+const INK = {
+  line: [1, 1, 1, 0.8], free: [1, 1, 1, 0.08], over: [1, 0.8, 0.3, 0.5], drawn: [1, 0.485, 0.021, 0.68], edge: [0.006, 0.04, 0.067, 0.95], his: [0.006, 0.04, 0.067, 0.4], chosen: [0.02, 0.25, 0.65, 0.5],
+  can: [0.2, 0.75, 1, 0.42], bad: [0.75, 0.04, 0.02, 0.55],
+} as const
+/** Half the width of a line of the grid, and the whole of one round what he has drawn, metres. */
+const LINE_M = 5, EDGE_M = 12
+/** How much of the window's left the card takes, pixels: the island is shown beside it. */
+export const LAND_CARD_PX = 292
 
 const CSS = `
 .land-card{position:absolute;left:12px;top:64px;width:266px;box-sizing:border-box;padding:12px;background:#fff6dd;border:2px solid #123849;border-radius:12px;color:#123849;font:600 14px/1.35 system-ui;pointer-events:auto;z-index:6;max-height:calc(100% - 150px);overflow:auto}
@@ -127,7 +138,12 @@ export function createLandTool(overlay: HTMLElement, on: { act(a: AreaAct): Area
       const c = drawn.includes(q) ? INK.drawn : q === hover && can(q) ? INK.over : whose !== undefined ? (whose === zone ? INK.chosen : INK.his) : more.includes(q) ? INK.can : area === undefined ? INK.free : null
       if (c) quad(x + 5, z + 5, x + SQUARE_M - 5, z + SQUARE_M - 5, touching !== null && q === hover && !drawn.includes(q) && touching === drawn ? INK.bad : c)
       if (is !== 'land') continue
-      for (const [a, b, d, e] of [[0, 0, SQUARE_M, 3], [0, 0, 3, SQUARE_M], [0, SQUARE_M - 3, SQUARE_M, SQUARE_M], [SQUARE_M - 3, 0, SQUARE_M, SQUARE_M]] as const) quad(x + a, z + b, x + d, z + e, INK.line)
+      for (const [a, b, d, e] of sides(LINE_M)) quad(x + a, z + b, x + d, z + e, INK.line)
+    }
+    // Round what he has drawn, and round the zone he has pressed: a dark edge where the next square is not of it.
+    for (const set of [drawn, area?.squares ?? []]) for (const q of set) {
+      const x = colOf(q) * SQUARE_M, z = rowOf(q) * SQUARE_M
+      for (const [i, [a, b, d, e]] of sides(EDGE_M).entries()) { const n = squareAt(colOf(q) + [0, -1, 0, 1][i]!, rowOf(q) + [-1, 0, 1, 0][i]!); if (!set.includes(n)) quad(x + a, z + b, x + d, z + e, INK.edge) }
     }
     wash.geometry.dispose()
     wash.geometry = new BufferGeometry()
