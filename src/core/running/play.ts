@@ -181,6 +181,9 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
       due = Math.max(due, run.tick + pace.letter * S)
     }
     if (run.tick >= due && !run.escape) {
+      // Whoever plays by a script is fond of none of them: the place one has left, or died in (frontback/left.ts), is ground for the next.
+      const left = emptyPens(run.park)[0]
+      if (left) enterNow({ tick: run.tick, kind: 'act', action: { type: 'sell', id: left.id } })
       const said = leaving && run.stage === 'closing' ? leave(run, leaving, asked, enterNow) : null
       if (said === 'gone') break
       const park: FbPark = { ...run.park, cashM: cashOf(run) }
@@ -213,9 +216,6 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
 function leave(run: Run, how: Leaving, asked: Set<number>, enterNow: (e: Entry) => boolean): 'did' | 'gone' | null {
   const { tick } = run, move = run.move!
   if (how.lobby && move.paid === null && enterNow({ tick, kind: 'lobby' })) return 'did'
-  // Whoever plays by a script is fond of none of them: the place one has left (frontback/left.ts) is ground for the next, as for anybody who is short of it.
-  const left = emptyPens(run.park)[0]
-  if (left && enterNow({ tick, kind: 'act', action: { type: 'sell', id: left.id } })) return 'did'
   const sale = !asked.has(move.month) ? run.park.sale : undefined
   if (sale) {
     asked.add(move.month)

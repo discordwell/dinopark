@@ -31,11 +31,11 @@ import { fieldOf } from './night.ts'
 import { ratingOf } from './reading.ts'
 import { tell, walkOf, type IsleRun } from './run.ts'
 import { namedIn, settledRange } from './roamers.ts'
-import { areaOf, mostEver, withArea, type Area, type Isle, type Range, type SmallOne } from './state.ts'
+import { areaOf, mostEver, withArea, inOrder, type Area, type Isle, type Range, type SmallOne } from './state.ts'
 
 /** Things of the player's own in an area. */
 export const builtIn = (a: Area): number =>
-  a.site.pens.length + a.resorts.filter((r) => !r.given).length + a.ranges.filter((r) => r.prey || r.pack).length + (a.ride ? 1 : 0) + (a.sky ? a.sky.masts.length - givenMasts(a.id).length + a.sky.lookouts.length : 0) + a.site.buildings.filter((b) => b.kind === 'yard' || b.kind === 'station').length
+  a.site.pens.length + a.resorts.filter((r) => !r.given).length + a.ranges.filter((r) => r.prey || r.pack).length + (a.ride ? 1 : 0) + (a.sky ? a.sky.masts.length - givenMasts(a).length + a.sky.lookouts.length : 0) + a.site.buildings.filter((b) => b.kind === 'yard' || b.kind === 'station').length
 
 /** The animals on the island that hunt: penned, and loose on the ranges. */
 export const hunters = (isle: Isle): number => isle.areas.reduce((n, a) =>
@@ -59,7 +59,7 @@ export function waits(isle: Isle): number {
 export const bigSettled = (isle: Isle): Isle => (isle.big || !ripe(isle) ? isle : { ...isle, big: { on: isle.day + 1 + waits(isle), came: null } })
 
 /** The area where the player's chair is: the command center's. */
-export const chairIn = (isle: Isle): HeartId => HEARTS.find((h) => { const a = areaOf(isle, h); return !!a && buildingsOf(a.site, 'control').length > 0 })!
+export const chairIn = (isle: Isle): HeartId => inOrder(isle).find((a) => buildingsOf(a.site, 'control').length > 0)!.id
 
 /** Whether it may come before the next dawn: its day is here, or has gone by with no calm evening. */
 export const bigDue = ({ big, day }: Pick<Isle, 'big' | 'day'>): boolean => big !== undefined && big !== null && big.came === null && day + 1 >= big.on

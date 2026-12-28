@@ -91,7 +91,7 @@ export interface PaperPlace {
 
 /** The second sheet (R342): the island as it is printed on the back of the first. Metres of the island. */
 export interface IslePaper {
-  readonly areas: readonly { readonly id: string; readonly name: string; /** Its north-west corner. */ readonly at: Vec2; readonly land: 'shore' | 'meadow' | 'plain' | 'cliff' | 'high' | 'forest'; /** It is his. */ readonly own: boolean; /** A keepers' hall of the night's is in it. */ readonly hall: boolean; /** R414: and the way down to it is the area's own, no pen's hatch. */ readonly way?: WayIn }[]
+  readonly areas: readonly { readonly id: string; /** What it is (data/areas.ts Kind), or the lake. */ readonly kind: string; readonly name: string; /** Its north-west corner. */ readonly at: Vec2; readonly land: 'shore' | 'meadow' | 'plain' | 'cliff' | 'high' | 'forest'; /** It is his. */ readonly own: boolean; /** A keepers' hall of the night's is in it. */ readonly hall: boolean; /** R414: and the way down to it is the area's own, no pen's hatch. */ readonly way?: WayIn }[]
   /** Every area's size. */
   readonly size: Vec2
   readonly roads: readonly (readonly Vec2[])[]

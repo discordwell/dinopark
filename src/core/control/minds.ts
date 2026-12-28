@@ -24,6 +24,8 @@ const set = (e: Escape, b: Beast, mood: Beast['mood'], seconds = 0): void => {
   b.goal = null
   b.pace = 0
 }
+/** After somebody, and the way to him looked for at once: with none the red number said 0.0 of one three hundred metres off, for a third of a second (the great evening, 2026-12-27). */
+const hunt = (e: Escape, b: Beast): void => { set(e, b, 'hunt'); b.thinkAt = e.tick; thinks(e, b) }
 const call = (e: Escape, b: Beast, why: 'startle' | 'charge'): void => void e.events.push({ kind: 'call', at: b.at, beast: b.id, why })
 const goesHome = (e: Escape, b: Beast, why: 'nobody' | 'enough'): void => { b.homeFor = why; set(e, b, 'in') }
 
@@ -46,7 +48,7 @@ export function mind(e: Escape, b: Beast): void {
   if (b.mood === 'wake') {
     b.pace = 0
     if (hunts(b)) thinks(e, b)
-    if (e.tick >= b.until) { set(e, b, b.wild.nature === 'runner' ? 'away' : 'hunt', RUNNER.runs); if (hunts(b)) call(e, b, 'charge') }
+    if (e.tick >= b.until) { if (hunts(b)) { hunt(e, b); call(e, b, 'charge') } else set(e, b, 'away', RUNNER.runs) }
     return
   }
   if (b.wild.nature === 'grazer') quiet(e, b)
@@ -69,7 +71,7 @@ function hunter(e: Escape, b: Beast): void {
     if (!full) thinks(e, b)
     if (e.tick < b.until) return
     if (full) return goesHome(e, b, 'enough')
-    set(e, b, 'hunt')
+    hunt(e, b)
   }
   if (b.mood === 'charge') return charge(e, b)
   if (b.mood === 'held') {
@@ -77,7 +79,7 @@ function hunter(e: Escape, b: Beast): void {
     if (e.tick < b.until) return
     breakGate(e, b.preyUnit)
     b.preyUnit = -1
-    set(e, b, 'hunt')
+    hunt(e, b)
   }
   // Whoever it was after is in a house, or another's: it turns to the next at once.
   if (b.prey >= 0 && !about(e.guests[b.prey]!)) b.thinkAt = e.tick
@@ -124,7 +126,7 @@ function choose(e: Escape, b: Beast, tyrant: boolean): void {
 /** Men who fire at the tyrant are gone for, now and then. */
 function charge(e: Escape, b: Beast): void {
   const u = e.units[b.preyUnit]
-  const ends = (): void => { b.preyUnit = -1; b.spentTo = e.tick + ticks(TYRANT.again); set(e, b, 'hunt') }
+  const ends = (): void => { b.preyUnit = -1; b.spentTo = e.tick + ticks(TYRANT.again); hunt(e, b) }
   if (!u || !armed(u) || far(u.at, b.at) > TYRANT.menM * 1.5 || e.tick >= b.until) return ends()
   goTo(e, b, u.at, b.wild.run, 'large', 1)
   if (far(b.at, u.at) > b.wild.reach) return

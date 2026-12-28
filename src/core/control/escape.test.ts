@@ -259,6 +259,19 @@ describe('a quiet one', () => {
   })
 })
 
+// The great evening on the page, 2026-12-27: a tyrannosaur that had just woken stood under a red 0.0, and the screen's edge was red, with nobody within three hundred metres.
+it('never says that it has him in a moment while it is far off', () => {
+  for (const kind of ['hunter', 'pair', 'large'] as const) for (const park of PARKS) for (const seed of [1, 2]) {
+    const c = caseOf(park, kind, seed)
+    if (!c) continue
+    const e = startEscape(park, c)
+    for (let i = 0; i < 400; i++) {
+      stepEscape(e)
+      for (const b of e.beasts) { const d = dangerOf(e, b); if (d?.kind === 'has' && d.seconds < 1) expect(Math.hypot(e.guests[b.prey]!.at.x - b.at.x, e.guests[b.prey]!.at.y - b.at.y)).toBeLessThan(30) }
+    }
+  }
+}, 60_000)
+
 describe('a runner', () => {
   it('is gone if nobody stops it, and is stopped by what one does', () => {
     const idle = played('idle', ['runner'], PARKS, [1, 2])

@@ -9,7 +9,7 @@ import { campsAt } from '../../core/areas/campsOut.ts'
 import { isRoadKind, ROAD_DRAWN, ROAD_KINDS, ROAD_REACH, roadAfter, roadSpots, thingAt, type RoadAct } from '../../core/areas/roadThings.ts'
 import type { Isle } from '../../core/areas/state.ts'
 import { OURS, areaSpec } from '../../core/data/areas.ts'
-import { SITS } from '../../core/data/landmarks.ts'
+import { sitsAt } from '../../core/data/landmarks.ts'
 import { INK_COMES, type SceneryKind } from '../../core/data/scenery.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { roadThingDrawn } from '../../core/view/findsView.ts'
@@ -31,7 +31,7 @@ const LIT = [22, 9] as const
 export const roadThingLights = (all: readonly RoadThing[]): readonly Light[] => all.flatMap((t) => (t.kind === 'lamp' ? LIT.map((r) => ({ ...roadSpots(t.by).lamp, r })) : []))
 
 /** Where their card hangs from: clear of them, at their right on the page. */
-export const cardFrom = (by: Goal): Vec2 => ({ x: SITS[by][0] + RIGHT.x * CARD_OFF, z: SITS[by][1] + RIGHT.z * CARD_OFF })
+export const cardFrom = (by: Goal): Vec2 => ({ x: sitsAt(by)[0] + RIGHT.x * CARD_OFF, z: sitsAt(by)[1] + RIGHT.z * CARD_OFF })
 const CARD_OFF = 15
 /** What the card's own button does: sets the thing in the colour it comes in, or takes it up. */
 export const cardAct = (isle: Isle, by: Goal, kind: RoadKind): RoadAct => ({ do: 'byRoad', by, kind, ink: thingAt(isle, by, kind) ? null : INK_COMES[kind] ?? 0 })
@@ -46,8 +46,8 @@ export function roadCard(isle: Isle, by: Goal, shut: string): string {
 
 /** Before whose gate he is, with something in his hand: the nearest place of theirs, on no area's ground; null: at none. */
 export function placeUnder(isle: Isle, p: Vec2): Goal | null {
-  if (OURS.some((a) => { const s = areaSpec(a); return p.x >= s.x && p.x < s.x + 720 && p.z >= s.z && p.z < s.z + 480 })) return null
-  const near = campsAt(isle).map(({ by }) => ({ by, d: Math.hypot(SITS[by][0] - p.x, SITS[by][1] - p.z) })).sort((a, b) => a.d - b.d)[0]
+  if ([...OURS, ...isle.areas.map((a) => a.id)].some((a) => { const s = areaSpec(a); return p.x >= s.x && p.x < s.x + 720 && p.z >= s.z && p.z < s.z + 480 })) return null
+  const near = campsAt(isle).map(({ by }) => ({ by, d: Math.hypot(sitsAt(by)[0] - p.x, sitsAt(by)[1] - p.z) })).sort((a, b) => a.d - b.d)[0]
   return near && near.d <= ROAD_REACH ? near.by : null
 }
 

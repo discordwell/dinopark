@@ -13,6 +13,7 @@ import { cableFault, cableSquares, doorPathM, lineFault, linePrice, postCells, p
 import { reading } from '../frontback/hand.ts'
 import { lineUpkeepM, ridesOf } from '../frontback/rides.ts'
 import { towersToward } from '../frontback/lineWay.ts'
+import { emptyOf } from '../frontback/left.ts'
 import { H, W, buildingById, cellOf, herdName, isLane, isPath, penById, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../frontback/park.ts'
 import { middleOf, plantedOn, statueOf } from '../frontback/pieces.ts'
 import { COASTER_HAND, WILL_NOT } from './coasterWords.ts'
@@ -225,7 +226,7 @@ export function thingAt(park: FbPark, cell: number): string | null {
   const k = park.kind[cell]!, owner = park.owner[cell]!
   if (isLane(k)) return WORKS_CALLED.lane
   if (isPath(k)) return 'the walk'
-  const pen = penById(park, owner)
+  const pen = penById(park, owner) ?? emptyOf(park, owner)
   if (pen) return `${pen.name}’s pen`
   const house = buildingById(park, owner), ride = ridesOf(park).find((r) => r.id === owner)
   if (house) return WORKS_CALLED[house.kind]
