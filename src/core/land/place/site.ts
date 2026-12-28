@@ -81,7 +81,7 @@ export interface Site {
   readonly doors: readonly { readonly at: Vec2; readonly out: Vec2 }[]
   /** Where his last steps go, out between the leaves of the gate he leaves by: a parasol of the walk stood in them. */
   readonly leaves: Bounds | undefined
-  /** The squares of his keepers' lanes that are sunk, all but where the gate he leaves by stands on one: behind its leaves was a pit with no way out (islands 2 and 7, day-6's high land); and where a cable's stair comes down: the old cable's hung over the lane, and it is the only way to that hall (2026-12-28); and where his riders' trail goes along one (`alongside`). */
+  /** The squares of his keepers' lanes that are sunk, all but where the gate he leaves by stands on one: behind its leaves was a pit with no way out (islands 2 and 7, day-6's high land); and where a cable's stair comes down: the old cable's hung over the lane, and it is the only way to that hall (2026-12-28); and where his riders' trail or his guests' walk goes along one (`alongside`, `walkedAlong`). What else holds him in one once all of it stands is asked then (breach/opened.ts `levelled`). */
   readonly lanes: ReadonlySet<number>
   readonly doorsOfLanes: readonly number[]
   /** What of the day stands beside his ways and on the open ground (contract/park.ts). */
@@ -239,7 +239,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
   const underStairs = linePads(level, park)
   pads.push(...underStairs, ...coasterPads(level, park), ...tunnelPads(level, park))
 
-  const steps = new Set<number>(), ridden = alongside(laid?.ride ?? [], lane, m)
+  const steps = new Set<number>(), oneWay = new Set([...alongside(laid?.ride ?? [], lane, m), ...walkedAlong(walk, lane)])
   park.walk.forEach((c, i) => {
     const next = park.walk[i + 1]
     if (next !== undefined && next !== c) steps.add(pairKey(c, next))
@@ -247,7 +247,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
   const free = (c: number): boolean => use[c] === 'open'
   return {
     m, bounds: { min: { x: 0, z: 0 }, max: { x: SITE.width * m, z: SITE.height * m } }, use, pens, zones, steps, spots, pads, kept, doors: level.houses?.doors ?? [],
-    lanes: new Set([...lane].filter((c) => !ridden.has(c) && (use[c] === 'lane' || use[c] === 'walk') && (way === undefined || distance(centre(c as SiteCell), way.town.gate.at) > m / 2) && !underStairs.some(({ box: b }) => { const q = cellBox(c as SiteCell); return b.min.x < q.max.x && b.max.x > q.min.x && b.min.z < q.max.z && b.max.z > q.min.z }))), doorsOfLanes: laid?.doors ?? [], burn: new Set<number>(way?.lamps ?? []), wet: overWater(use), leaves: way && lastSteps(way.town.gate),
+    lanes: new Set([...lane].filter((c) => !oneWay.has(c) &&(use[c] === 'lane' || use[c] === 'walk') && (way === undefined || distance(centre(c as SiteCell), way.town.gate.at) > m / 2) && !underStairs.some(({ box: b }) => { const q = cellBox(c as SiteCell); return b.min.x < q.max.x && b.max.x > q.min.x && b.min.z < q.max.z && b.max.z > q.min.z }))), doorsOfLanes: laid?.doors ?? [], burn: new Set<number>(way?.lamps ?? []), wet: overWater(use), leaves: way && lastSteps(way.town.gate),
     day: laid ? { ...laid, growth: laid.growth.filter((p) => free(p.cell)) } : { walk: use.flatMap((u, c) => (u === 'walk' || u === 'square' ? [c as SiteCell] : [])), lane: [...lane] as SiteCell[], ride: [], growth: growsOn(park, free), lamps: [], beside: [], houses: [] },
     ridges: use.flatMap((u, c) => ((u === 'open' || u === 'forest') && park.terrain[c] === 'ridge' ? [centre(c as SiteCell)] : [])),
     cables: level.own === undefined ? [] : [...lowRails(level, park), ...(park.own?.lines ?? []).flatMap(({ posts, ring }) => posts.flatMap((p, i) => { const q = posts[i + 1] ?? (ring ? posts[0] : undefined); return q === undefined ? [] : [[p, q] as const] }))],
@@ -269,6 +269,15 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
 function alongside(ride: readonly Vec2[], lane: ReadonlySet<number>, m: number): ReadonlySet<number> {
   const on = ride.map((p) => cellAt(Math.floor(p.x / m), Math.floor(p.z / m)) as number).filter((c, i, all) => c !== all[i - 1])
   return new Set(on.filter((c, i) => lane.has(c) && [on[i - 1], on[i + 1]].some((n) => n !== undefined && lane.has(n))))
+}
+
+/**
+ * And those his guests' walk goes along: squares of both, side by side. Sunk, the walk was one footbridge of 71 m over the lane, and where the lane came up it came up under the planks; whoever fell in did not get out (the landing of
+ * island 18, 2026-12-28). One square of both is a crossing, and has its bridge.
+ */
+const walkedAlong = (walk: ReadonlySet<number>, lane: ReadonlySet<number>): number[] => {
+  const both = (c: number | null): boolean => c !== null && walk.has(c) && lane.has(c)
+  return [...lane].filter((c) => both(c) && SIDES.some(({ out: o }) => both(cellAt(cellX(c as SiteCell) + o.x, cellY(c as SiteCell) + o.z))))
 }
 
 /** The squares a walk, a lane or a strip of ground lies on over the river, which runs on under it. */
