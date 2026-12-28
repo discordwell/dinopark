@@ -2574,7 +2574,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (land.on() && (control || r.escape || seat.on())) land.shut()
     land.frame(isle, scene.origin())
     // The zones beside this one live as well (beside.ts).
-    const alive = looking || control || sits ? [] : zonesBeside(isle, active, view, aspect()).map((id) => aboutBeside(r, id, { life, seconds, owed: paused ? 0 : Math.min(1, owed), half: view.half }, of(lives, id, createLife), of(people, id, (h) => createPeople((l, cabin, k) => lines.seat(h, l, cabin, k)))))
+    const alive = looking || control || sits ? [] : zonesBeside(isle, active, view, aspect()).map((id) => aboutBeside(r, id, { life, seconds, owed: paused ? 0 : Math.min(1, owed), half: view.half }, of(lives, id, createLife), of(people, id, (h) => createPeople((l, cabin, k) => lines.seat(h, l, cabin, k))),
+      lines.beside(id, seconds, view.half, (2 * view.half) / Math.max(1, innerHeight), !paused && isleRuns(r), r.tick + (paused ? 0 : Math.min(1, owed)))))
     scene.frame({
       beside: alive, seconds, life, areas: read.areas, active: lookingAt() ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, level: tool !== null, plane: flight(), tail: tailOf(isle), fell: isle.fell, lies: litterNow(isle, hourAt(r.tick)), camps: [...camps.views(), ...(isle.byRoad ?? []).filter((t) => !forThem?.ghost.some((g) => g.tint === 'highlight' && g.key === `byroad:${t.by}:${t.kind}:highlight`)).map((t) => roadThingView(waysOn(isle), t)), ...(forThem?.ghost ?? [])], town: isle.town ? isle.townIs ?? AS_IT_WAS : null, hour: hourAt(r.tick), open, crates: isle.crates,
       also: going, lens: sits ? sits.lens ?? 'soon' : null, dark: sits ? lampsAt(hourAt(r.tick + owed)) : 0, lamps: sits ? lights() : [],

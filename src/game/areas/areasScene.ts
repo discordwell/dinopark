@@ -387,7 +387,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       for (const o of hidden) o.visible = true
     },
     frame({ seconds, areas, active, full, skip, held, plane: flight, tail, fell, lies, camps = [], town, hour, open, life, crates, about, beside = [], also, level, lens = null, dark = 0, lamps = [] }) {
-      const seated = lens === 'soon' ? null : lens, alive = new Map(seated ? [] : beside.map((b) => [b.id, b.about]))
+      const seated = lens === 'soon' ? null : lens, alive = new Map(seated ? [] : beside.map((b) => [b.id, b]))
       clock += seconds
       paintTail(tail ?? null)
       const shown = areas
@@ -433,7 +433,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
         const its = alive.get(a.area.id)
         if (its === undefined || a.area.id === active) continue
         const s = stageFor(a.area.id), at = areaSpec(a.area.id)
-        s.draw(a, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip: -1, held: null, occupied: false, crates, about: its, open, wall: seconds, looks: { x: view.x - at.x, z: view.z - at.z } })
+        s.draw(a, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip: -1, held: null, occupied: false, crates, about: its.about, also: its.also, open, wall: seconds, looks: { x: view.x - at.x, z: view.z - at.z } })
         if (s.root.parent !== root) root.add(s.root)
         s.root.position.set(at.x - base.x, 0, at.z - base.z)
       }

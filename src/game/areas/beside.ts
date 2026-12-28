@@ -9,7 +9,8 @@ import { SQUARE_M, type HeartId } from '../../core/data/areas.ts'
 import { colOf, rowOf } from '../../core/data/squares.ts'
 import type { createPeople } from '../running/people.ts'
 import type { createLife } from '../running/life.ts'
-import type { About } from './areaStage.ts'
+import type { AreaLines } from './areaLine.ts'
+import type { About, Also } from './areaStage.ts'
 import type { IslandView } from './areasScene.ts'
 
 /** So many beside the one in view, from no higher than this: half the view's height in metres, from where the crowd is drawn (areaStage.ts). */
@@ -31,15 +32,15 @@ export function zonesBeside(isle: Pick<Isle, 'areas'>, active: HeartId, view: Is
   }).sort((a, b) => a.near - b.near).slice(0, BESIDE.most).map((z) => z.id)
 }
 
-export interface Beside { readonly id: HeartId; readonly about: About | null }
+export interface Beside { readonly id: HeartId; readonly about: About | null; readonly also: Also | null }
 
-/** Who is about in the zones beside, each with its own day; `life` and `folk` are the page's own, so that a zone gone into goes on as it was seen. */
-export function aboutBeside(r: IsleRun, id: HeartId, at: { readonly life: number; readonly seconds: number; readonly owed: number; readonly half: number }, lives: ReturnType<typeof createLife>, folk: ReturnType<typeof createPeople>): Beside {
-  const run = walkOf(r, id)
-  if (!run) return { id, about: null }
-  const out = r.escape?.area === id ? r.escape.case.pens : [], poses = lives.frame(run, at.life, [], at.seconds, [], [])
+/** Who is about in the zones beside, each with its own day; `life` and `folk` are the page's own, so that a zone gone into goes on as it was seen. `rides`: its gondolas and coasters, as they go. */
+export function aboutBeside(r: IsleRun, id: HeartId, at: { readonly life: number; readonly seconds: number; readonly owed: number; readonly half: number }, lives: ReturnType<typeof createLife>, folk: ReturnType<typeof createPeople>, rides: ReturnType<AreaLines['beside']>): Beside {
+  const run = walkOf(r, id), also = rides?.also ?? null
+  if (!run) return { id, about: null, also }
+  const out = r.escape?.area === id ? r.escape.case.pens : [], trains = rides?.trains ?? [], poses = lives.frame(run, at.life, trains, at.seconds, rides?.glass ?? [], [])
   const seen = folk.frame(run, at.owed, at.life, new Set(lives.called().map((c) => c.pen)), undefined, !r.isle.crew, at.half)
   // What is heard of them is heard in the zone he is in.
   lives.sparks(); lives.knocks(); lives.cries()
-  return { id, about: { ...seen, poses, out } }
+  return { id, about: { ...seen, poses, out, trains }, also }
 }
