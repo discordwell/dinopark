@@ -70,7 +70,7 @@ stables." Quiet, quick, and it is one of them: hunters let it pass until it is a
 
 Two sheets on one board, both pictures from the builder's own angle (R445). The first is the area he is in. The second is the island: his areas
 as they stand, by their names, with their halls marked and struck out as they are done, the roads, the town. `M` raises the one that is on top;
-the wheel turns the sheet over. Jeeps, trails and smoke are not on it.
+the wheel turns the sheet over. Jeeps, trails and smoke are not on it. What an animal has done to an area he strikes out on the first as he sees it (R445), and it is there till he leaves the area.
 
 ## 6. What must hold
 
