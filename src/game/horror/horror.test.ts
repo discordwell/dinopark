@@ -368,7 +368,8 @@ it("a prowling hunter's body says what it is doing: head level as it walks, up t
   expect(calls).toBeGreaterThan(listens)
   expect(goes).toBeLessThan(walks - 0.1)
   expect(looks).toBeLessThan(walks - 0.05)
-  expect(sniffs).toBeLessThan(goes - 0.2)
+  // Of its skull this is the hinge: the snout is on the ground then (trueShot.test.ts), and was a foot under it when the hinge was lower.
+  expect(sniffs).toBeLessThan(goes - 0.1)
   expect(guards).toBeLessThan(looks)
 })
 
