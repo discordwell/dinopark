@@ -70,8 +70,8 @@ function field(spec: RoadSpec, lies: Lies, keeps: readonly Kept[]): Float64Array
       const [u, v] = [parts[a]![k]!, parts[b]![k]!], near = Math.min(u, v)
       if (near > E.wall.from && near < trunk![k]! * 0.8 && parts.every((o, c) => c === a || c === b || o[k]! > near)) d = Math.min(d, Math.max(Math.abs(u - v) / 2 - E.wall.half, E.wall.from - near))
     }
-    // R437: over a road that is shut it ends where that is, and from there goes back to either side, so that nobody walks round what shuts it; and nowhere so near the road he is on.
-    lies.stubs.forEach((s, n) => { const q = sub(p, s.at), into = q.x * s.out.x + q.z * s.out.z, aside = Math.abs(q.z * s.out.x - q.x * s.out.z); if (into > 6 && aside < 60) d = Math.min(d, Math.max(s.far + Math.max(0, aside - B.across) * B.comesIn - into, (aside < B.wire ? ends[n]! : B.leaves) - Math.min(...off.map((o) => o[k]!)))) })
+    // R437: over a road that is shut it ends where that is, and from there goes back to either side, so that nobody walks round what shuts it; nowhere so near the road he is on, and no farther behind than one sees the road go on (it had no end there, and cut into the land by another arm 118 m away).
+    lies.stubs.forEach((s, n) => { const q = sub(p, s.at), into = q.x * s.out.x + q.z * s.out.z, aside = Math.abs(q.z * s.out.x - q.x * s.out.z); if (into > 6 && aside < 60) d = Math.min(d, Math.max(s.far + Math.max(0, aside - B.across) * B.comesIn - into, into - s.far - B.behind, (aside < B.wire ? ends[n]! : B.leaves) - Math.min(...off.map((o) => o[k]!)))) })
     // Within its ground; and at a gate no farther than the gate, but for the way through it and round its wings.
     d = Math.min(d, p.x - min.x - E.edge, max.x - E.edge - p.x, p.z - min.z - E.edge, max.z - E.edge - p.z)
     for (const e of lies.ends) {

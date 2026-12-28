@@ -148,10 +148,10 @@ export const AS_PRINTED = {
   /**
    * The roads that leave it and are shut (roadStubs.ts): so many at the most; how far off its middle the land ends across one, the first that fits; the way the road goes is looked at so far before and
    * behind. What it is clear of, from so far out to so far past its end: the ground's edge, every road, the river, the gates, another; and how far from a gate, along the road, and from the fork it leaves.
-   * `across`: half as wide as the land's end lies square over it, and from there to either side goes back so much a metre, and leaves the road he is on so much land; at its end the land ends by wire so far
+   * `across`: half as wide as the land's end lies square over it, and from there to either side goes back so much a metre, and leaves the road he is on so much land, and is none any more so far behind; at its end the land ends by wire so far
    * to either side, and that is `torn` so far; the ground kept along it; how far before its end that lies in its knot, and before it what else does; so far the road goes on behind; its lamp; and the prints of what did it, one every so many metres.
    */
-  stubs: { most: 2, far: [30, 33, 36], looks: 16, clear: { from: 12, past: 8, edge: 12, slants: 0.78, road: 27, wall: 14, river: 14, gates: 42, each: 60, start: 34, fork: 50 }, across: 9, comesIn: 0.7, leaves: 30, wire: 15, torn: 3.3, kept: 5, tangle: 0.7, before: { mast: 6.2, truck: 5.6, bus: 5.4 }, goesOn: 14, lamp: 10, prints: { from: 6, every: 4.6, aside: 0.9 } },
+  stubs: { most: 2, far: [30, 33, 36], looks: 16, clear: { from: 12, past: 8, edge: 12, slants: 0.78, road: 27, wall: 14, river: 14, gates: 42, each: 60, start: 34, fork: 50 }, across: 9, comesIn: 0.7, leaves: 28, behind: 34, wire: 15, torn: 3.3, kept: 5, tangle: 0.7, before: { mast: 6.2, truck: 5.6, bus: 5.4 }, goesOn: 14, lamp: 10, prints: { from: 6, every: 4.6, aside: 0.9 } },
 } as const
 
 /** R445: he strikes a road out on the island's sheet that he has seen to be shut: no farther from what lies there, so near the middle of his look (radians), for so long together; seen a little before it and so high over the ground. */

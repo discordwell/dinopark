@@ -52,7 +52,7 @@ describe.each(ROADS.map((s) => [`${s.seed}: ${s.from} to ${s.to.join(', ')}`, s]
     for (const r of land.runs) {
       const mid = { x: (r.a.x + r.b.x) / 2, z: (r.a.z + r.b.z) / 2 }, near = road.lines.map((l) => offLine(l, mid)).sort((a, b) => a.d - b.d)
       // Between two arms the wall stands as near as they lie to one another.
-      if (road.ends.some((e) => distance(e.at, mid) < 75) || (road.stubs ?? []).some((t) => distance({ x: t.at.x + t.out.x * t.far, z: t.at.z + t.out.z * t.far }, mid) < 40) || (near.length > 1 && near[0]!.along > s && near.filter((o) => o.d < 60).length > 1)) continue
+      if (road.ends.some((e) => distance(e.at, mid) < 75) || (road.stubs ?? []).some((t) => distance({ x: t.at.x + t.out.x * t.far, z: t.at.z + t.out.z * t.far }, mid) < 34) || (near.length > 1 && near[0]!.along > s && near.filter((o) => o.d < 60).length > 1)) continue
       expect(near[0]!.d, `${r.kind} ${r.id} at ${mid.x.toFixed(0)}, ${mid.z.toFixed(0)}: metres off the road`).toBeGreaterThan(27)
     }
   })
