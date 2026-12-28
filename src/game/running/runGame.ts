@@ -931,13 +931,16 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const waved = new Set<number>()
   /** The night by lamplight: whom, which ride and when, on its poster. */
   const evening = createEveningCard(overlay, (asked) => {
-    const up = take({ tick: run.tick, kind: 'evening', ...asked })
+    const up = take({ tick: run.tick, kind: 'evening', ...asked }), p = eveningPlanned(run)
+    // It is all he hears of it till its month begins.
+    if (up && p) chat.unshift({ text: p.now ? EVENING_WORDS.now(p.evening) : EVENING_WORDS.planned(p.evening) })
     sound?.play(up ? 'move.good' : 'ui.refuse')
     return up
   }, () => sound?.play('ui.click', 0.6), () => lastDay.toggle())
   /** The town's last day: who goes round, the sky, the last ride and the month. */
   const lastDay = createLastDayCard(overlay, (asked) => {
-    const told = take({ tick: run.tick, kind: 'lastDay', ...asked })
+    const told = take({ tick: run.tick, kind: 'lastDay', ...asked }), { says } = lastDayLine(run)
+    if (told && says) chat.unshift({ text: says })
     sound?.play(told ? 'move.lease' : 'ui.refuse')
     return told
   }, () => { const off = take({ tick: run.tick, kind: 'noLastDay' }); sound?.play(off ? 'ui.cash' : 'ui.refuse'); return off }, () => sound?.play('ui.click', 0.6), () => evening.toggle())
@@ -1186,6 +1189,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         pictured = true
         if (e.day === 2) once('click', RUN_FIRST.click, FB_VIEW.reactSeconds * 2)
         { const his = eveningNow(run); if (his) chat.push({ text: EVENING_SAYS.now(his), holds: () => eveningAhead(run)?.on === run.park.day }) }
+        if (lastDayNow(run)) chat.push({ text: lastDayLine(run).says ?? '', holds: () => lastDayNow(run) !== null })
         break
       case 'pay': {
         const at = cellCentre(e.cell)
