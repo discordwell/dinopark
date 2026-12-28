@@ -2,6 +2,8 @@ IDLE: nothing to build
 
 # Status
 
+**From home, 2026-12-28T20:34Z.** Live: candidate 289. **A coaster by the next zone can be sold, priced and named again** (`home/mend`): the page moved the view aside so that the card covered nothing, took that for a walk to the neighbour's zone, and shut the card 0.7 s after it had come. 2 of 7 coasters on one island.
+
 **From home, 2026-12-28T19:36Z.** Live: candidate 288. **The tests play the islands players have** (`home/true-ground`, first part whole: 64 files of the night and its roads), and what that found: cliffs are laid by the rocks first, so that its net reaches at least three, and land with none in reach says so before it is bought; the jeep no longer jumps sideways where two roads join; moving to the island one is told the true price of the next land.
 
 **From home, 2026-12-28T19:05Z.** Live: candidate 287. **The books** (`home/bar`, R441, R442): one window of three pages, Money, Guests and Goals. The last twelve months stand as bars, and a press on a month shows what it was made of, in and out; fewer guests have their reason beside them; the goals are all that somebody wants of him, each with its zone and what it pays, and a press leads there. **Mended:** on the island, with an animal in his hand, a press on Money or Guests did nothing.
