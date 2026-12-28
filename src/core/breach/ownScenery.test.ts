@@ -96,7 +96,7 @@ test('what the night digs beside his garden has its way up: nobody falls in and 
   // What the builder lays changes with the builder: through these zoos until one is found where something had to make way.
   let dug = 0
   for (const seed of [20, 21, 23, 13, 5]) {
-    const { level } = withOneNight(nightOf(furnished(playRunning(seed, 'optimiser', { days: 9, leaves: true, lines: 'good' }).run.park), seed as Seed).act)
+    const { level } = withOneNight(nightOf(furnished(playRunning(seed, 'optimiser', { days: 9, leaves: true, lines: 'good', answers: 'closed' }).run.park), seed as Seed).act)
     expect(ownOpened(level).traps).toEqual([])
     // A few of his things, and no more, are down for it.
     const { pieces } = level.own!

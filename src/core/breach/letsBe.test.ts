@@ -21,7 +21,7 @@ const yawTo = (a: Vec2, b: Vec2): number => Math.atan2(-(b.x - a.x), -(b.z - a.z
 let landing: BreachAct
 beforeAll(() => {
   // One with a few of them at the landing (tools/areas/seeds.ts graze).
-  const isle = playIsle(9, landingZoo(9), 'sensible', 8, { desk: 'good' }).isle, journey = startJourney(isle), area = journey.areas[0]!
+  const isle = playIsle(5, landingZoo(5), 'sensible', 8).isle, journey = startJourney(isle), area = journey.areas[0]!
   landing = layLeg(isle, { ...journey, seen: [area], done: [], leg: { kind: 'area', area } } as never) as BreachAct
 }, 240_000)
 

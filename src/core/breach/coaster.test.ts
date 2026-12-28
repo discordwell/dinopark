@@ -27,7 +27,7 @@ import { drowned, hearsFar, inBrakeLight, roundSeconds, trainFronts } from './tr
 import { usableOf } from './usable.ts'
 import { sentTo } from './wayThrough.ts'
 
-const { seed: SEED, park: zoo, night } = coasterNight(41)
+const { seed: SEED, park: zoo, night } = coasterNight(24)
 const { level } = night, c = level.own!.coasters![0]!, s = c.station
 const on = (p: Vec2) => ({ x: p.x, z: p.z, y: groundAt(level, p) })
 const you = (p: Played): PlayerState => p.act.breach.player
@@ -124,8 +124,10 @@ const mind = (p: Played, pack: PackId) => p.act.breach.prowl!.find((m) => m.pack
 const gap = (p: Played, pack: PackId): number => { const at = onRails(c, front(p)); return Math.min(...p.act.breach.actors.filter((a) => a.pack === pack && a.mode !== 'dead').map((a) => distance(a.at, at))) }
 
 test('who ran beside it by day runs beside it by night, and waits by its stair when it is home', () => {
-  const there = onRails(c, answer.from)
-  let p = letOff(atBrake(only(new Map([[ran, on(there)]]))))
+  const there = only(new Map([[ran, on(onRails(c, answer.from))]]))
+  // Stood there as the train goes: while its bell rang they had walked on.
+  let p = letOff(atBrake(there))
+  p = { ...p, act: { ...p.act, breach: there(p.act.breach) } }
   let nearest = Infinity, runs = false, low = false
   while (train(p).phase === 'runs') { p = tick(p, IDLE_INPUT); nearest = Math.min(nearest, gap(p, ran)); low ||= mind(p, ran).runs?.low === true; runs ||= p.act.breach.actors.some((a) => a.pack === ran && a.prowl?.does === 'runs') }
   expect([low, runs]).toEqual([true, true])
