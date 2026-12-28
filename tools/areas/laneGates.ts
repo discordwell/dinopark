@@ -7,7 +7,6 @@ import { areaOf } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { isLane, penEnds, xOf, yOf } from '../../src/core/frontback/park.ts'
 import { CELL_WORLD_METRES as M } from '../../src/core/data/scale.ts'
-import { distance } from '../../src/core/geom/vec2.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
 import { layLeg, legAfter } from '../../src/core/journey/legs.ts'
 import { seedsOf } from '../play/one-night.ts'
@@ -23,7 +22,8 @@ for (const seed of seedsOf(arg('islands', '1-8'))) {
       all.pens++
       if (h === undefined) continue
       all.hatches++
-      const by = (c: number): boolean => c >= 0 && distance({ x: (xOf(c) + 0.5) * M, z: (yOf(c) + 0.5) * M }, h.gate.at) < M / 2 + 0.5
+      // Anywhere on the edge that square has with the pen, and not at its middle alone.
+      const by = (c: number): boolean => c >= 0 && Math.max(Math.abs((xOf(c) + 0.5) * M - h.gate.at.x), Math.abs((yOf(c) + 0.5) * M - h.gate.at.z)) < M / 2 + 0.01
       if (lane) all.lanes++
       if (lane && by(back)) all.there++
       if (by(front)) all.front++
