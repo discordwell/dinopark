@@ -12,6 +12,9 @@ import { keepZoo, zooOf } from '../src/core/keep/zooKeep.ts'
 import { playRunning } from '../src/core/running/play.ts'
 import { encodeGame } from '../src/game/app/gameSave.ts'
 import { WORD_SIZES } from '../src/game/front/settings.ts'
+import { playIsle } from '../src/core/areas/play.ts'
+import { landingZoo } from '../src/core/areas/zoo.ts'
+import { encodeIsle } from '../src/core/keep/isleKeep.ts'
 import { driveBuild } from './drive.ts'
 
 const [out = '.', size = '1280x800', ...only] = process.argv.slice(2)
@@ -24,6 +27,8 @@ const old = JSON.parse(gunzipSync(readFileSync(new URL(readdirSync(dir).filter((
 const saves: Record<string, string | null> = { first: null, settings: null }
 for (const [part, { save }] of Object.entries(old.parts)) saves[part] = save
 const zoo = playRunning(5, 'careful', { leaves: true })
+// An island kept before it was laid out in squares does not go on (home/squares): one of today, played by rule.
+saves.island = encodeGame({ at: 'island', isle: encodeIsle({ run: playIsle(3, landingZoo(3), 'sensible', 12) }, Date.now()) }, Date.now())
 saves.move = encodeGame({ at: 'zoo', zoo: keepZoo(zooOf({ seed: 5, endsAt: 3, entries: zoo.entries, tick: zoo.run.tick })) }, Date.now())
 
 interface Fault { readonly what: 'out of the window' | 'cut' | 'under'; readonly text: string; readonly at: string }
@@ -95,7 +100,7 @@ await driveBuild(3400, async (page, url) => {
           const id = `${f.what}|${f.text.replace(/\d+/g, '#')}|${f.at}`
           if (known.has(id)) continue
           known.add(id)
-          if (words === 1) continue
+          if (words === 1) { console.log(`${part} at the ordinary size, after ${after}: ${f.what}: "${f.text}" (${f.at})`); continue }
           found++; bad++
           console.log(`${part} at ${words}, after ${after}: ${f.what}: "${f.text}" (${f.at})`)
         }
