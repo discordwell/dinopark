@@ -1,0 +1,4 @@
+[
+  { "say": "on the page with the bar", "enter": "landing", "hour": 12 }, { "look": [12, 15, 110] }, { "step": 1, "by": 0.1 }, { "shot": "bar" },
+  { "sign": true }, { "shot": "where" }, { "click": [14.2, 15.7] }, { "step": 1.6, "by": 0.1 }, { "step": 5, "by": 0.25 }, { "face": [9, 15.6], "pitch": 0.02 }, { "shot": "afoot" }, { "esc": true }, { "step": 1.3, "by": 0.1 }, { "shot": "up" }
+]

@@ -1,0 +1,6 @@
+[
+  { "name": "rail", "area": "landing", "hour": 11, "at": [7.1, 16.35], "waits": 17, "looks": [ { "name": "nettle", "to": "animal", "pen": 28, "pitch": 0.08 } ] },
+  { "name": "drop", "area": "landing", "hour": 11.3, "at": [15.12, 17.6], "waits": 17, "looks": [ { "name": "pippin", "to": "animal", "pen": 29, "pitch": 0.05 }, { "name": "edge", "to": [14.6, 18.6], "pitch": -0.35 } ] },
+  { "name": "under", "area": "landing", "hour": 13, "at": [15.6, 15.6], "waits": 1, "looks": [ { "name": "w", "to": [9, 13], "pitch": 0.3 }, { "name": "e", "to": [22, 15.3], "pitch": 0.25 } ] },
+  { "name": "puddle", "area": "aviary", "hour": 11, "at": [23.1, 1.4], "waits": 16, "looks": [ { "name": "puddle", "to": "animal", "pen": 6, "pitch": 0.12 } ] }
+]

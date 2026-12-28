@@ -1,0 +1,17 @@
+[
+  { "enter": "landing", "hour": 11 },
+  { "look": [12, 15, 130] }, { "step": 0.3 },
+  { "sign": true }, { "shot": "sign" },
+  { "click": [15.12, 17.4] },
+  { "step": 0.35, "by": 0.05 }, { "shot": "fall-1" },
+  { "step": 0.35, "by": 0.05 }, { "shot": "fall-2" },
+  { "step": 0.3, "by": 0.05 }, { "shot": "fall-3" },
+  { "step": 0.25, "by": 0.05 }, { "shot": "fall-4" },
+  { "step": 0.4, "by": 0.05 },
+  { "face": [13, 17.6], "pitch": -0.1 }, { "shot": "drop" },
+  { "step": 14, "by": 0.2 }, { "face": "animal", "pen": 29, "pitch": -0.05 }, { "shot": "pippin" },
+  { "face": [15.2, 14], "pitch": 0 }, { "shot": "north" },
+  { "until": [15.5, 15.6] }, { "until": [12.5, 15.75], "keys": ["KeyW", "ShiftLeft"] }, { "shot": "path" },
+  { "face": [12.5, 14.5], "pitch": 0.1 }, { "shot": "bramble" },
+  { "esc": true }, { "step": 0.4, "by": 0.05 }, { "shot": "rise-1" }, { "step": 0.4, "by": 0.05 }, { "shot": "rise-2" }, { "step": 0.8, "by": 0.05 }, { "shot": "up" }
+]

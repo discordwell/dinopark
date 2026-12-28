@@ -1,0 +1,18 @@
+[
+  { "name": "gate", "area": "landing", "hour": 11, "at": [6.5, 3.5], "looks": [
+    { "name": "n", "to": [6.5, 0] }, { "name": "e", "to": [12, 3.5] }, { "name": "s", "to": [7.5, 10] }, { "name": "w", "to": [0, 3.5] } ] },
+  { "name": "rail", "area": "landing", "hour": 12, "at": [11.5, 15.3], "looks": [
+    { "name": "animal", "to": "animal", "pen": 3 }, { "name": "pen", "to": [12, 13] }, { "name": "along", "to": [20, 15.3] }, { "name": "back", "to": [12.5, 18] } ] },
+  { "name": "bridge", "area": "woods", "hour": 12, "at": [19.5, 12.5], "looks": [
+    { "name": "e", "to": [22, 12.5] }, { "name": "w", "to": [14, 12.5] }, { "name": "n", "to": [21, 8] }, { "name": "s", "to": [18, 15] } ] },
+  { "name": "under", "area": "landing", "hour": 13, "at": [8.5, 15.5], "looks": [
+    { "name": "up", "to": [12, 14], "pitch": 0.35 }, { "name": "e", "to": [16, 15.5], "pitch": 0.1 }, { "name": "n", "to": [8, 10], "pitch": 0.2 }, { "name": "s", "to": [11, 18] } ] },
+  { "name": "garden", "area": "landing", "hour": 14, "at": [10.5, 15.6], "looks": [
+    { "name": "s", "to": [10.8, 18] }, { "name": "statue", "to": [9.5, 14.2] }, { "name": "e", "to": [14, 16.5] }, { "name": "corner", "to": [14.5, 13.5] } ] },
+  { "name": "hotel", "area": "stables", "hour": 14, "at": [17.5, 5.5], "looks": [
+    { "name": "e", "to": [20, 6.5] }, { "name": "n", "to": [18, 1] }, { "name": "s", "to": [17.5, 12] }, { "name": "w", "to": [13, 7] } ] },
+  { "name": "loop", "area": "stables", "hour": 15, "at": [17.5, 9.4], "looks": [
+    { "name": "e", "to": [21, 9.5] }, { "name": "s", "to": [19.5, 14] }, { "name": "marrow", "to": "animal", "pen": 6 }, { "name": "w", "to": [10, 9.5] } ] },
+  { "name": "hill", "area": "landing", "hour": 16, "at": [19.5, 13.5], "looks": [
+    { "name": "w", "to": [12, 13.5] }, { "name": "s", "to": [20, 19] }, { "name": "e", "to": [27, 15] }, { "name": "n", "to": [17, 6] } ] }
+]

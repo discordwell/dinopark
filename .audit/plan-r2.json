@@ -1,0 +1,9 @@
+[
+  { "say": "the gondola of day-3b, one stop", "enter": "landing", "hour": 13 }, { "look": [10, 6, 110] }, { "step": 1, "by": 0.1 },
+  { "sign": true }, { "click": [10.0, 5.3] }, { "step": 1.6, "by": 0.1 },
+  { "until": [10.0, 5.0], "near": 0.5 }, { "until": [10.0, 4.45], "near": 0.5 }, { "until": [10.0, 4.3], "near": 0.8 },
+  { "till": "document.querySelector('.run-seat b').classList.contains('on')", "max": 80, "by": 0.25 }, { "step": 0.3, "by": 0.1 }, { "shot": "gdeck" },
+  { "press": "KeyE" }, { "step": 1.6, "by": 0.1 }, { "shot": "gseat" }, { "eval": "window.__areas.seat.faces(Math.PI, -0.08)" }, { "step": 0.1, "by": 0.1 }, { "shot": "gfellows" }, { "eval": "window.__areas.seat.faces(0.9, -0.3)" },
+  { "till": "!document.querySelector('.run-seat b').classList.contains('on')", "max": 30, "by": 0.25 }, { "step": 5, "by": 0.25 }, { "shot": "gover" },
+  { "till": "document.querySelector('.run-seat b').classList.contains('on')", "max": 300, "by": 0.5 }, { "press": "KeyE" }, { "step": 1.6, "by": 0.1 }, { "shot": "goff" }, { "eval": "JSON.stringify(window.__areas.seat.where())" }, { "keys": ["KeyW"], "s": 1 }
+]

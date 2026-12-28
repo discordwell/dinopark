@@ -1,0 +1,12 @@
+[
+  { "say": "the riding loop", "enter": "stables", "hour": 12 }, { "look": [6, 9, 110] }, { "step": 1, "by": 0.1 },
+  { "sign": true }, { "click": [5.3, 10.7] }, { "step": 1.6, "by": 0.1 }, { "face": [5.5, 13], "pitch": 0 }, { "step": 1, "by": 0.25 }, { "face": [5.5, 9.5], "pitch": 0 }, { "step": 0.5, "by": 0.25 },
+  { "until": [5.45, 9.78], "near": 0.8 }, { "till": "document.querySelector('.run-seat b').classList.contains('on')", "max": 6, "by": 0.25 }, { "press": "KeyE" }, { "step": 1.6, "by": 0.1 }, { "shot": "up" }, { "step": 40, "by": 0.25 }, { "shot": "loop" },
+  { "press": "KeyE" }, { "step": 1.4, "by": 0.1 }, { "eval": "JSON.stringify([window.__areas.seat.where(), document.querySelector('.run-seat b').textContent])" }, { "eval": "window.__areas.seat.faces(window.__areas.seat.riders().map((b) => { const s = window.__areas.seat.where(); return { d: Math.hypot(b.x - s.x, b.z - s.z), a: Math.atan2(b.x - s.x, b.z - s.z) } }).sort((p, q) => p.d - q.d)[0].a, 0)" }, { "step": 0.1, "by": 0.1 }, { "shot": "down" }, { "esc": true }, { "step": 1.4, "by": 0.1 },
+  { "say": "in the jeep, back", "enter": "safari", "hour": 13 }, { "look": [11, 5, 110] }, { "step": 1, "by": 0.1 },
+  { "sign": true }, { "click": [10.75, 5.05] }, { "step": 1.6, "by": 0.1 }, { "until": [10.9, 4.85], "near": 0.6 }, { "till": "document.querySelector('.run-seat b').classList.contains('on')", "max": 6, "by": 0.25 }, { "press": "KeyE" }, { "step": 1.4, "by": 0.1 }, { "eval": "window.__areas.seat.faces(2.5, -0.15)" }, { "step": 0.1, "by": 0.1 }, { "shot": "behind" }, { "esc": true }, { "step": 1.4, "by": 0.1 },
+  { "say": "the chairs of day-7", "enter": "safari", "hour": 14 }, { "look": [28, 7, 110] }, { "step": 1, "by": 0.1 },
+  { "sign": true }, { "click": [27.7, 7.2] }, { "step": 1.6, "by": 0.1 }, { "until": [28.05, 7.0], "near": 0.5 }, { "until": [28.55, 7.0], "near": 0.5 }, { "until": [28.7, 7.0], "near": 0.7 },
+  { "till": "document.querySelector('.run-seat b').classList.contains('on')", "max": 90, "by": 0.25 }, { "press": "KeyE" }, { "step": 1.6, "by": 0.1 }, { "till": "!document.querySelector('.run-seat b').classList.contains('on')", "max": 30, "by": 0.25 }, { "step": 8, "by": 0.25 }, { "eval": "window.__areas.seat.faces(0.3, -0.25)" }, { "step": 0.1, "by": 0.1 }, { "shot": "chair" },
+  { "till": "document.querySelector('.run-seat b').classList.contains('on')", "max": 200, "by": 0.5 }, { "press": "KeyE" }, { "step": 1.4, "by": 0.1 }, { "eval": "JSON.stringify(window.__areas.seat.where())" }
+]

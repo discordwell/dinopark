@@ -1,0 +1,11 @@
+[
+  { "name": "gate", "area": "landing", "hour": 12, "at": "guests", "looks": [ { "name": "guests", "to": "guests" } ] },
+  { "name": "guests", "area": "stables", "hour": 13, "at": "guests", "looks": [ { "name": "guests", "to": "guests" } ] },
+  { "name": "safari", "area": "safari", "hour": 13, "at": "guests", "looks": [ { "name": "guests", "to": "guests" } ] },
+  { "name": "rail", "area": "landing", "hour": 14, "at": [12.35, 15.12], "looks": [
+    { "name": "bramble", "to": "animal", "pen": 3, "within": 24 } ] },
+  { "name": "bridge", "area": "woods", "hour": 12, "at": [17.9, 12.5], "looks": [
+    { "name": "over", "to": [21, 12.45], "pitch": 0.08 }, { "name": "plum", "to": "animal", "pen": 5, "pitch": 0.1 } ] },
+  { "name": "loop", "area": "stables", "hour": 14, "at": [16.4, 9.12], "looks": [
+    { "name": "rider", "to": "rider", "within": 18 }, { "name": "marrow", "to": "animal", "pen": 6 } ] }
+]

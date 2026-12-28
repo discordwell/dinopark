@@ -1,0 +1,9 @@
+[
+  { "say": "the coaster of day-3b", "enter": "landing", "hour": 12 }, { "look": [22, 8, 110] }, { "step": 1, "by": 0.1 },
+  { "sign": true }, { "click": [21.5, 7.2] }, { "step": 1.6, "by": 0.1 },
+  { "until": [21.95, 7.0], "near": 0.5 }, { "until": [22.55, 7.0], "near": 0.5 }, { "until": [22.75, 7.0], "near": 0.6 },
+  { "till": "document.querySelector('.run-seat b').classList.contains('on')", "max": 80, "by": 0.25 }, { "step": 0.3, "by": 0.1 }, { "shot": "deck" },
+  { "press": "KeyE" }, { "step": 1.6, "by": 0.1 }, { "shot": "seat" }, { "eval": "window.__areas.seat.faces(Math.PI, -0.08)" }, { "step": 0.1, "by": 0.1 }, { "shot": "fellows" }, { "eval": "window.__areas.seat.faces(0, -0.05)" },
+  { "step": 14, "by": 0.25 }, { "shot": "s14" }, { "step": 10, "by": 0.25 }, { "shot": "s24" }, { "step": 8, "by": 0.25 }, { "shot": "s32" }, { "step": 8, "by": 0.25 }, { "shot": "s40" },
+  { "till": "document.querySelector('.run-seat b').classList.contains('on')", "max": 80, "by": 0.25 }, { "press": "KeyE" }, { "step": 1.6, "by": 0.1 }, { "shot": "off" }, { "eval": "JSON.stringify([window.__areas.seat.where(), window.__areas.seat.guests().filter((g) => g.sits).length, window.__areas.seat.guests().length])" }
+]

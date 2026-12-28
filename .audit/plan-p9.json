@@ -1,0 +1,5 @@
+[
+  { "say": "the fence from above", "enter": "safari", "hour": 13.5 }, { "look": [11.5, 9.5, 60] }, { "step": 1, "by": 0.1 }, { "shot": "above" },
+  { "sign": true }, { "click": [10.93, 9.5] }, { "step": 1.6, "by": 0.1 },
+  { "step": 34, "by": 0.5 }, { "face": [13, 9.5], "pitch": -0.02 }, { "shot": "herd" }
+]

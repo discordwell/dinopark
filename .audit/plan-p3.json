@@ -1,0 +1,4 @@
+[
+  { "enter": "landing", "hour": 12 }, { "look": [12, 15, 110] }, { "step": 1, "by": 0.1 }, { "profile": 0.5 },
+  { "sign": true }, { "click": [15.5, 15.9] }, { "step": 1.6, "by": 0.05 }, { "profile": 0.5 }, { "step": 1, "by": 0.05 }, { "profile": 0.5 }
+]

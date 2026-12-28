@@ -1,0 +1,8 @@
+[
+  { "name": "gate", "area": "landing", "hour": 9.4, "at": "guests", "waits": 1, "looks": [ { "name": "guests", "to": "guests" } ] },
+  { "name": "gate2", "area": "stables", "hour": 10.5, "at": "guests", "waits": 1, "looks": [ { "name": "guests", "to": "guests" } ] },
+  { "name": "rail", "area": "landing", "hour": 11, "at": "rail", "waits": 0.5, "looks": [ { "name": "animal", "to": "animal", "pitch": 0.04 } ] },
+  { "name": "rail2", "area": "stables", "hour": 12, "at": "rail", "waits": 0.5, "looks": [ { "name": "animal", "to": "animal", "pitch": 0.04 } ] },
+  { "name": "hotel", "area": "stables", "hour": 13, "at": [21.4, 4.4], "waits": 1, "looks": [ { "name": "poppys", "to": [19.3, 6.3], "pitch": 0.2 }, { "name": "west", "to": [15, 3.6], "pitch": 0.05 } ] },
+  { "name": "herd", "area": "safari", "hour": 14, "at": [10.9, 9.5], "waits": 1, "looks": [ { "name": "range", "to": [16, 9.5] }, { "name": "north", "to": [14, 6.5] } ] }
+]
