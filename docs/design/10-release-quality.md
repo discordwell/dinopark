@@ -52,9 +52,9 @@ SENSOR signs and their boxes in the open go when the rooms stand (R228) [mine].
 **Settled 2026-12-22 (R255), by six fresh players in two of the worlds that were tried.** Both. An area's ready-built heart is
 a place you go through, under and over, laid by hand from houses: halls, corridors, stairs, decks, crawl spaces. The
 player's own zoo round it is land with height, shaped by rule from what he placed: a pen is sunk behind its wall with a
-drop on the guests' side and a gate on the keepers' yard; a walk runs between banks; the river runs in a cut; tracks go
-through the leftover ground. From the third world come hedges, barred slips, a feed chute and a feed rail, as pieces of
-both. One system of heights carries them.
+drop on the guests' side and a gate on the keepers' lane; a walk runs between banks; the river runs in a cut; tracks go
+through the leftover ground. One system of heights carries them. (Clipped hedges, barred slips, feed chutes and drains, which
+stood there at night alone, went with R452.)
 
 ## 4. The night: the animals
 

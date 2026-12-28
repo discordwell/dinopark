@@ -1,8 +1,12 @@
 // footprints.ts's own part that needs the art, loaded as Vite loads it.
 import * as T from 'three'
-import { getAsset } from '../../src/assets/registry.ts'
+import { heartAssets } from '../../src/assets/looks/brochure/areas/nightHeart.ts'
+import { getAsset, registerAssets } from '../../src/assets/registry.ts'
 import { tile as ink } from '../../src/assets/looks/brochure/ink.ts'
+import { HEART_PIECES } from '../../src/core/view/firstPersonView.ts'
 import { assetSpec, type AssetName } from '../../src/contract/asset-names.ts'
+
+registerAssets(heartAssets)
 
 /** What stands still in the night and had no body, or one unlike its picture, as the night poses it. */
 const DRAWN: readonly { readonly asset: AssetName; readonly variant?: number; readonly clip?: string; /** A place on the floor inside it, where it is gone into by a door drawn shut. */ readonly inside?: readonly [x: number, z: number]; /** And that door, which opens as one comes. */ readonly door?: Rect; /** Only so near its middle: a tree's trunk. */ readonly trunk?: number }[] = [
@@ -12,6 +16,7 @@ const DRAWN: readonly { readonly asset: AssetName; readonly variant?: number; re
   { asset: 'gate.containment', clip: 'closed' }, { asset: 'gate.pen', clip: 'open' }, { asset: 'gate.pen', clip: 'closed' }, { asset: 'keeper.bed' }, { asset: 'vehicle.helicopter-wreck' }, { asset: 'vehicle.helicopter-wreck', variant: 1 },
   { asset: 'prop.sign.exhibit' }, { asset: 'prop.sign.regulation' }, { asset: 'prop.flowerbed' }, { asset: 'prop.jeep', clip: 'wreck' },
   { asset: 'plant.sea-almond', trunk: 0.4 }, { asset: 'plant.areca', trunk: 0.4 }, { asset: 'garden.pool' },
+  ...['halt', 'rideGate', 'jeepGate'].map((what) => ({ asset: 'building.heart' as const, variant: HEART_PIECES.indexOf(what) })),
 ]
 const C = 0.1
 const [KNEE, HEAD] = [0.5, 1.65]

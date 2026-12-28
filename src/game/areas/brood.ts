@@ -19,7 +19,7 @@ import { along, drawnScale, lookOf } from '../../core/data/genes.ts'
 import { heartOf } from '../../core/data/areas.ts'
 import { xOf, yOf } from '../../core/frontback/park.ts'
 import type { AnimalPose } from '../builder/roam.ts'
-import { YAW } from './areaEntities.ts'
+import { YAW } from '../../core/frontback/meadow.ts'
 
 /** Seconds of the yard's round: the walk behind the keeper, the play after it; and of a call, on its own beat. */
 const WALK = 26, PLAY = 15, LAP = WALK + PLAY

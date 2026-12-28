@@ -46,32 +46,6 @@ export const LOST_SAYS = {
   seen: (name: string, at: SpotId): string => `${name} was seen ${SEEN[at]}.`,
 } as const
 
-export const LOST_CSS = `
-.lost-note{width:352px;box-sizing:border-box;padding:12px 14px 13px;background:#fffdf4;border:2px solid #123849;border-radius:5px;box-shadow:3px 5px 0 #0326334d;color:#123849;font:600 14px/1.35 system-ui,sans-serif;display:flex;flex-direction:column;gap:8px}
-.run-post .lost-note{pointer-events:auto;margin-left:auto;animation:run-post .45s cubic-bezier(.2,1.2,.4,1) both}.run-post.going .lost-note{opacity:0;transform:translateX(60px);transition:.3s ease-in}
-.lost-note .pic{height:132px;margin:-4px 0 0;border-radius:4px;border:2px solid #123849;background:radial-gradient(circle at 50% 72%,#fff,#dff3c8 58%,#bfe3a0);display:flex;align-items:center;justify-content:center;overflow:hidden}
-.lost-note .pic img{height:158px}.lost-note .pic svg{height:92px;width:92px}
-.lost-note b.from{font:700 15px Georgia,serif;color:#136372}
-.lost-note .risk{font-size:12.5px;color:#45616a}
-.lost-note .two{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}
-.lost-note button{font:700 14px system-ui;color:#123849;background:#fffaea;border:1.5px solid #12384955;border-radius:7px;padding:5px 12px;cursor:pointer}
-.lost-note button.yes{background:#ffb928;border-color:#123849}.lost-note button:disabled{opacity:.45;cursor:default}
-.lost-note .left{height:4px;border-radius:3px;background:#12384922;overflow:hidden}.lost-note .left i{display:block;height:100%;background:#123849;transform-origin:left}
-`
-
-/** The letter: one of the lost as it looks, who has seen it and where, and what can be done. `picture`: its portrait, or null. */
-export function lostNote(isle: Isle, l: Lost, picture: string | null): string {
-  const { species, name, coat, genes } = l.animal, m = fetchM(species), away = l.sent !== null
-  return `<div class="lost-note"><div class="pic">${picture ? `<img src="${picture}" alt="">` : animalHead(species, coat ?? null, genes)}</div><b class="from">${esc(LOST_SAYS.seen(name, l.seen!.at))}</b>` +
-    (away ? `<div class="risk">${esc(LOST_SAYS.out(name))}</div><div class="two"><button data-lost="map" data-id="${l.key}">On the map</button><button>OK</button></div>`
-      : `<div class="risk">${esc(LOST_SAYS.risk(l))}</div><div class="two"><button data-lost="map" data-id="${l.key}">On the map</button><button>${LOST_SAYS.leave}</button><button class="yes" data-lost="fetch" data-id="${l.key}" ${isle.cashM >= m ? '' : unpaid(m)}>${esc(LOST_SAYS.fetch(name, m))}</button></div>`) +
-    `<div class="left"><i></i></div></div>`
-}
-
-/** One of the lost by the asks at the window's side: where it was seen; a click opens the letter again. */
-export const lostRow = (l: Lost): string =>
-  `<div class="w" ${l.seen ? `data-lost="letter" data-id="${l.key}" style="cursor:pointer"` : ''}><div class="ic">${animalHead(l.animal.species, l.animal.coat ?? null, l.animal.genes)}</div><span><small>${esc(l.animal.name)}</small>${esc(LOST_SAYS.row(l.seen?.at ?? null, l.sent !== null))}</span></div>`
-
 /** The card of a pen nobody lives in: whose it was, who could move in, and to take it down. */
 export function emptyCard(isle: Isle, area: HeartId, g: EmptyPen, close: string, asks: (key: string) => boolean): string {
   const { pen, since, to } = g.empty, out = isle.lost?.find((l) => l.from.area === area && l.from.pen === g.id && l.animal.name === pen.name)

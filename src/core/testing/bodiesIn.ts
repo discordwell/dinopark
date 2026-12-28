@@ -8,7 +8,7 @@ import * as exact from '../geom/exactMath.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
 import type { Vec2 } from '../geom/vec2.ts'
-import { groundAt, isBore, isEdge, worldOf } from '../ground/world.ts'
+import { groundAt, isEdge, worldOf } from '../ground/world.ts'
 
 export interface BodyIn { readonly part: 'middle' | 'front' | 'back'; readonly by: string; readonly metres: number }
 
@@ -19,7 +19,7 @@ const TRUNK = [0.42, 0.72] as const
 export function bodyIn(level: BreachLevel, b: Pick<BreachState, 'jeeps'>, a: Actor): BodyIn | null {
   const tall = assetSpec(`animal.${a.kind}` as AssetName).size[1] as number, { nose, tail } = LONG[a.kind as keyof typeof LONG]
   const feet = a.feet ?? groundAt(level, a.at), [low, high] = [feet + tall * TRUNK[0], feet + tall * TRUNK[1]], { set } = worldOf(level)
-  const solid = (c: Collider): boolean => c.blocksMove && c.lets === undefined && !isBore(c) && !isEdge(c) && (c.band === undefined || (c.band.from < high && c.band.to > low))
+  const solid = (c: Collider): boolean => c.blocksMove && c.lets === undefined && !isEdge(c) && (c.band === undefined || (c.band.from < high && c.band.to > low))
   let worst: BodyIn | null = null
   const lies = a.lies ?? a.facing
   const n = Math.ceil((nose + tail) / 0.2)

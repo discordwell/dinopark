@@ -1,6 +1,5 @@
 /** 494, 506, 466 (playtest far-10, 2026-12-27): what looks solid is, and as high and as wide as it is drawn. tools/play/walls.ts counts it over the pictures themselves; here is what each of its causes was. */
 import { describe, expect, it } from 'vitest'
-import type { BreachAct } from '../../contract/game.ts'
 import type { RoadSpec } from '../../contract/journey.ts'
 import { inHut } from '../../level/hutTurn.ts'
 import { AID } from '../data/breach.ts'
@@ -13,13 +12,6 @@ import { groundAt, worldOf } from '../ground/world.ts'
 import { roadNight } from '../journey/road.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { atHead, treesOf } from './forms.ts'
-import { hedgeTop } from './lay.ts'
-
-/** How high over the ground at `p` something of these stands there, whatever is under a man's knee left out. */
-function high({ level }: BreachAct, p: Vec2, of: RegExp): number {
-  const y = groundAt(level, p)
-  return collidersIn(worldOf(level).set, { min: p, max: p }, (c) => c.blocksMove && of.test(c.id)).filter((c) => signedDistance(c.shape, p).distance <= 0 && (c.band?.from ?? -Infinity) <= y + 0.5).reduce((top, c) => Math.max(top, (c.band?.to ?? Infinity) - y), 0)
-}
 
 describe('a tree', () => {
   it('on a bank has no crown at the head of whoever stands over its foot (642): there is a palm there', () => {
@@ -31,28 +23,6 @@ describe('a tree', () => {
       expect(groundAt(level, s.at) + 2.8 * scale - groundAt(level, p), `${s.id}, ${r} m from it`).toBeGreaterThan(1.65)
     }
   })
-})
-
-describe('a clipped hedge', () => {
-  it('stands as high over the ground as its leaves all along it, on a slope too, and no higher where they sink into a bank', () => {
-    const act = oneNight('sprawling'), hedges = act.level.land!.runs.filter((r) => r.kind === 'hedge')
-    expect(hedges.length).toBeGreaterThan(10)
-    let slopes = 0, sunk = 0
-    for (const h of hedges) {
-      const ys = [0.12, 0.5, 0.88].map((t) => groundAt(act.level, { x: h.a.x + (h.b.x - h.a.x) * t, z: h.a.z + (h.b.z - h.a.z) * t }))
-      if (Math.max(...ys) - Math.min(...ys) > 0.4) slopes++
-      const drawn = hedgeTop(h, (p) => groundAt(act.level, p))
-      for (const t of [0.12, 0.3, 0.5, 0.7, 0.88]) {
-        const p = { x: h.a.x + (h.b.x - h.a.x) * t, z: h.a.z + (h.b.z - h.a.z) * t }, leaves = Math.min(h.top, drawn(p) - groundAt(act.level, p)), body = high(act, p, /^land:hedge/)
-        if (leaves < h.top - 0.45) sunk++
-        // What is lower than a knee stops nobody either way.
-        if (leaves > 0.6) expect(body, `${h.id} at ${t}`).toBeGreaterThan(leaves - 0.45)
-        expect(body, `${h.id} at ${t}`).toBeLessThan(Math.max(leaves, 0) + 0.45)
-      }
-    }
-    expect(slopes, 'some of them on a slope').toBeGreaterThan(0)
-    expect(sunk, 'and some with an end in a bank').toBeGreaterThan(0)
-  }, 60_000)
 })
 
 describe('the desk in a security hut', () => {

@@ -36,7 +36,7 @@ export interface LiftHand {
    */
   gate(m: Cut): void
   /**
-   * What gets its claws on the edge of the cabin from outside: a forefoot of a hunter, `kind` 0 a raptor's (three long hooked claws), 1 a crested one's, or 2 the horn and the edge of the beak of a large one. The edge of the side it hangs on runs
+   * What gets its claws on the edge of the cabin from outside: a forefoot of a hunter, `kind` 0 a raptor's (three long hooked claws), 1 a crested one's; or what a large one strikes with: 2 a triceratops' horn and the edge of its beak, 3 a stegosaurus' tail with its spikes, 4 a tyrannosaur's jaws, 5 the end of a diplodocus' tail. The edge of the side it hangs on runs
    * along X through the origin (Y 0 its top, a rail 0.09 thick); outside is -Z, inside +Z. The claws lie over the edge to z 0.16 and y -0.12 inside, the wrist and arm go down outside to y -0.9. Wet, dark, larger than one would like. At most 220.
    */
   claws(m: Cut, kind: number): void

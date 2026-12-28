@@ -113,8 +113,8 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   By every way out of a pen burns the green lamp of the stairs (`src/core/land/outs.ts`; 631, 643): inside the keepers' gate of one that stands whole, over the slopes of one that lies broken, and never by a big gate that is shut.
 - **An area** has one hall with tunnels to its eight nearest pens. Come to by road it has no chair of his and no airfield. How far it has gone
   (0 to 3) is its place in his order, a step sooner where it was rated unsafe by day and a step later where it was very safe (`areas.ts` `gone`).
-  No more than 7 or 8 pairs of hunters walk free there. Of the huts nearest his ways from the gate to the hatches at least three hold 3 to 5 rounds.
-  Where an area has a keepers' yard by day it has one by night: the laboratory and its eggs are the landing's.
+  No more than 7 or 8 pairs of hunters walk free there. Of the huts he built, at least three of those nearest his ways from the gate to the hatches hold 3 to 5 rounds; the night stands none of its own (R452).
+  Every keepers' yard stands by night where it stands by day: the laboratory and its eggs are the landing's. The ground is laid as in R452 and R263: `src/core/land/lay.ts`.
 - **Each area's hall is its own** (R354; `src/core/data/halls.ts`), chosen by the area alone, laid with it, its terminal on the one wall without a door. The hatchery's is a dark room with a
   quilted tent of lamps over tubs of eggs: one lamp is out, its shell broken from inside, and something cries by it; pull the cord and it goes in to the warmth, and what walks overhead for it is
   quiet. The stables' is a long feed hall with a saddle for each riding animal and one tree bare; its lever runs the feed, and what stands over the hatches goes to eat. The high land's is cut in the
@@ -199,7 +199,9 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
 - **A light on a kiosk** means that something small lies on its counter (R374, `breach/kiosks.ts`): a third of an area's, far from one another. The others are dark, their shutters down.
 - **What only stands about holds nobody**: low things are got over, higher ones he is led round, a gap beside them that looks open is open (`breach/pastThings.ts`). Fences, gates and walls hold.
 - **An area's tyrannosaurus** is felt once in each area come to by road, each time another way (R371; `src/core/breach/felt.ts`): its tread comes up through the ground, or everything falls silent as it goes by, or it crosses before
-  him, whole against the sky (R374; `animals/bigShown.ts`). He is not hunted by it.
+  him, whole against the sky (R374; `animals/bigShown.ts`). He is not hunted by it. The crossing comes once in a night, where a tyrannosaur lives, or a triceratops where none is on his way, and in the first area he
+  comes to only if no other to come has one (`src/core/journey/goesBy.ts`, 2026-12-28); it is shown to him as he looks, before the siren or after it, and again on this ground or the next if he had turned away. How often
+  it is seen in whole nights: `tools/play/goesBy.ts`, and in the picture `tools/look/goes-by.ts`.
 - **After the last siren** (R377; `src/core/journey/tide.ts` lays it, `src/core/breach/tide.ts` steps it, `src/core/data/tide.ts` has every number) those that hunted him have gone to the town. The level of the night's last area
   and that of the road to the town each have what is left of them (`BreachLevel.tide`): prints, a run of wire by the gate, the place where one still stands, what they dropped, and the way they went, along which their far calls come.
   In a tunnel of sixty metres and more they go over him before he is at the lid, and he hears them come, and go.

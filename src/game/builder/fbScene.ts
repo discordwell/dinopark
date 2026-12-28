@@ -9,7 +9,7 @@ import type { AssetName } from '../../contract/asset-names.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { FenceTier, SpeciesId } from '../../contract/park.ts'
-import type { Disc, EntityView, ExhibitRecord, GroundOutline, MeadowView, PenPlan, Vec3, WalkRun } from '../../contract/view.ts'
+import type { EntityView, ExhibitRecord, GroundOutline, MeadowView, PenPlan, Vec3 } from '../../contract/view.ts'
 import { lanePieces, penEnds as artEnds, yardPieces } from '../../assets/looks/brochure/front-back.ts'
 import { brokenSign, gateSign, type Stars } from '../../assets/looks/brochure/signs.ts'
 import { steppeFence, steppeHerd, steppePieces } from '../../assets/looks/brochure/mammoth.ts'
@@ -27,7 +27,7 @@ import { HERD_NAME } from '../../core/view/fbWords.ts'
 import { forestTrees } from '../../core/view/parkPlan.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { emptyPens, signHangs, withEmpty } from '../../core/frontback/left.ts'
-import { H, W, KIND, TURNS, cellOf, plotOnOffer, occupiedRoom, doorOf, endsOf, isLane, isPath, maxXOf, penEnds, sideOf, squareCells, xOf, yOf, type FbBuilding, type FbGround, type FbPark, type FbPen, type FbPiece, type FbPlot, type Turn } from '../../core/frontback/park.ts'
+import { H, W, KIND, TURNS, plotOnOffer, occupiedRoom, doorOf, endsOf, isLane, isPath, maxXOf, penEnds, sideOf, squareCells, xOf, yOf, type FbBuilding, type FbGround, type FbPark, type FbPen, type FbPiece, type FbPlot, type Turn } from '../../core/frontback/park.ts'
 import { createRng } from '../../core/rng.ts'
 import { mendTurns, type Lack } from '../../core/frontback/rules.ts'
 import { checkpointOf } from '../../core/frontback/checkpoint.ts'
@@ -36,12 +36,15 @@ import { TOWER_WEARS, WORN, pavingCode } from '../../core/data/corners.ts'
 import { cornerPlant } from '../../core/view/cornerView.ts'
 import { cornersOf, pavingAt, wearsAt, type Corners } from '../../core/frontback/corners.ts'
 import { gardenPiece } from '../../assets/looks/brochure/garden/index.ts'
-import { SCENERY, SPOT, takesCorner } from '../../core/data/scenery.ts'
+import { SCENERY, takesCorner } from '../../core/data/scenery.ts'
+import { growthOf } from '../../core/frontback/growth.ts'
+import { builtCells, forSale, joinMask, laidGround, meadowIn, pathMasks, straight, walkLampsOf } from '../../core/frontback/meadow.ts'
 import { treesStanding } from '../../core/frontback/hides.ts'
-import { stationsIn } from '../../core/frontback/rides.ts'
-import { across, cellOfSpot, kindOn, spotsOf, statueOf, sxOf, syOf } from '../../core/frontback/pieces.ts'
+import { cellOfSpot, kindOn, statueOf } from '../../core/frontback/pieces.ts'
 import { rideRoomOf } from './rideRoom.ts'
 import { clearOf } from './walkLife.ts'
+
+export { forSale, pathMasks, pathRuns } from '../../core/frontback/meadow.ts'
 
 const M = CELL_WORLD_METRES
 
@@ -116,6 +119,8 @@ export function fbPenEnds(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn'>, 
  * A pen broken in the night hangs art's broken board (`brokenSign`): tipped, every socket empty, and the
  * need that keeps it from mending, or none when it mends at the day's end (04 8.5).
  */
+/** Where a pen's board hangs, metres of its ground. */
+export const boardHangs = (p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn'>): { readonly x: number; readonly z: number } => fbPenEnds(p).pieces.find((e) => e.asset === 'gate.pen')!.at
 export function gateSignEntity(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'name' | 'look' | 'genes' | 'killed'>, stars: Stars, lack: Lack, broken = false): EntityView {
   const gate = fbPenEnds(p).pieces.find((e) => e.asset === 'gate.pen')!
   const variant = broken ? brokenSign(p.species, p.name, lack) : gateSign(p.species, p.name, stars, lack !== null, p.look?.sign)
@@ -364,48 +369,10 @@ export function builtEntities(b: Pick<FbBuilding, 'id' | 'kind' | 'corner' | 'tu
 
 // ---------------------------------------------------------------- terrain and the two networks
 
-const MASK = { north: 1, east: 2, south: 4, west: 8 } as const
-const STEP: Readonly<Record<keyof typeof MASK, readonly [number, number]>> = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] }
-const SIDES = ['north', 'east', 'south', 'west'] as const
-
-function joinMask(c: number, joins: (n: number) => boolean): number {
-  let mask = 0
-  for (const side of SIDES) {
-    const n = cellOf(xOf(c) + STEP[side][0], yOf(c) + STEP[side][1])
-    if (n >= 0 && joins(n)) mask |= MASK[side]
-  }
-  return mask
-}
-
-/** The pen standing on each cell. */
 function penOfCells(park: FbPark): Map<number, FbPen> {
   const out = new Map<number, FbPen>()
   for (const p of park.pens) for (const c of squareCells(p.corner, sideOf(p)) ?? []) out.set(c, p)
   return out
-}
-
-/** Path cells' tile masks: the sides that join more path, the visitor center, or (at a front) the pen's gate. */
-export function pathMasks(park: FbPark): Map<number, number> {
-  const vc = new Set(park.buildings.filter((b) => b.kind === 'visitorCenter').flatMap((b) => squareCells(b.corner, BUILDING_SIDE) ?? []))
-  const fronts = new Map<number, number>()
-  for (const p of park.pens) {
-    const ends = fbPenEnds(p)
-    const c = penEnds(p).front
-    if (c >= 0) fronts.set(c, (fronts.get(c) ?? 0) | ends.front.bit)
-  }
-  // The paving runs on to the foot of a ride's stairs.
-  for (const p of stationsIn(park)) fronts.set(p.door, (fronts.get(p.door) ?? 0) | MASK[across(p.turn)])
-  const out = new Map<number, number>()
-  for (let c = 0; c < park.kind.length; c++) {
-    if (!isPath(park.kind[c]!)) continue
-    out.set(c, joinMask(c, (n) => isPath(park.kind[n]!) || vc.has(n)) | (fronts.get(c) ?? 0))
-  }
-  return out
-}
-
-/** The ground the player's own scenery takes, as discs a spot across: what the look lays by itself steps aside for it. */
-function laidGround(park: FbPark): Disc[] {
-  return (park.decor ?? []).filter((p) => SCENERY[p.kind].place !== 'works').flatMap((p) => (spotsOf(p) ?? []).map((s) => ({ x: (sxOf(s) + 0.5) * SPOT.metres, z: (syOf(s) + 0.5) * SPOT.metres, r: SPOT.metres / 2 })))
 }
 
 /** The player's own scenery where it stands (R299), the pieces in `lifted` left out. */
@@ -424,20 +391,12 @@ export function wornBy(p: Pick<FbPiece, 'kind' | 'spot' | 'ink'>, corners: Corne
 
 /** What the look plants along a straight run of path: a lamp, flowers at the paving's edge. */
 function pathDressing(park: FbPark, masks: ReadonlyMap<number, number>, corners: Corners): EntityView[] {
-  const out: EntityView[] = []
   const d = PLAN_LOOK.walkDressing
-  for (const [cell, mask] of masks) {
-    if (isLane(park.kind[cell]!)) continue
-    const c = centre(cell)
-    const alongX = mask === (MASK.east | MASK.west)
-    const alongZ = mask === (MASK.north | MASK.south)
-    if (!alongX && !alongZ) continue
-    const rng = createRng(park.mapSeed).fork(`walk-dress:${cell}`)
-    const side = (xOf(cell) + yOf(cell)) % 2 === 0 ? 1 : -1
-    const [lx, lz] = alongX ? [0, side * d.lampOffset] : [side * d.lampOffset, 0]
+  return walkLampsOf(masks, park).flatMap(({ cell, at, facing }) => {
+    const c = centre(cell), alongX = straight(masks.get(cell)!) === 'x', rng = createRng(park.mapSeed).fork(`walk-dress:${cell}`)
     const lamp = wearsAt(corners.get(cell)?.pen, 'lamps'), planted = wearsAt(corners.get(cell)?.pen, 'paving')
     // The instanced posts are laid again when their keys change, so what one wears is in the key.
-    out.push(entity(`walk:${cell}:lamp${lamp ? `:${lamp}` : ''}`, 'prop.lamp', v3(c.x + lx, 0, c.z + lz), { facing: alongX ? (side > 0 ? Math.PI : 0) : side > 0 ? -Math.PI / 2 : Math.PI / 2, ...(lamp ? { variant: WORN + lamp } : {}) }))
+    const out = [entity(`walk:${cell}:lamp${lamp ? `:${lamp}` : ''}`, 'prop.lamp', v3(at.x, 0, at.z), { facing, ...(lamp ? { variant: WORN + lamp } : {}) })]
     for (const edge of [-1, 1]) {
       for (let k = 0; k < d.flowersPerEdge; k++) {
         const t = (k + 0.5) / d.flowersPerEdge - 0.5 + (rng.next() - 0.5) * 0.08
@@ -446,8 +405,8 @@ function pathDressing(park: FbPark, masks: ReadonlyMap<number, number>, corners:
         else out.push(entity(`walk:${cell}:flower:${edge}:${k}`, 'plant.rosette', v3(c.x + fx, 0, c.z + fz), { facing: rng.next() * 2 * Math.PI, scale: d.flowerScale, variant: 1 + (k % 3) }))
       }
     }
-  }
-  return out
+    return out
+  })
 }
 
 /** The ports art/back's lanes end at: each pen's keeper gate, each yard's gate, the lab's door. */
@@ -466,6 +425,9 @@ function lanePorts(park: FbPark): ReturnType<typeof fbPenEnds>['back'][] {
   }
   return out
 }
+
+/** The clump of a square (core/frontback/growth.ts). */
+export const growthKey = (cell: number): string => `growth:${cell}`
 
 /**
  * Everything standing in the park as the plan draws it, keyed stably. `stars` gives each pen's gate
@@ -502,6 +464,8 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
     const stand = park.decor?.length && !pen ? new Set(treesStanding(park, c).map((t) => `${t.x},${t.z}`)) : null
     out.push(...(pen ? trees.filter((e) => e.at.z - yOf(pen.corner) * M > sideOf(pen) * M * PLAN_LOOK.pondReach) : stand ? trees.filter((e) => stand.has(`${e.at.x},${e.at.z}`)) : trees))
   })
+
+  for (const g of growthOf(park)) if (!steppe.has(g.cell) && !forSale(park, g.cell)) out.push({ ...entity(growthKey(g.cell), 'growth.clump', v3(g.at.x, 0, g.at.z), { variant: g.look }), facing: g.yaw })
 
   const read = new Map(reading(park).pens.map((r) => [r.pen.id, r]))
   const towers = new Map(reading(park).towers.map((t) => [t.pen, t]))
@@ -596,49 +560,6 @@ export function laneDepths(park: FbPark): Int16Array {
 }
 
 /** Cells something stands on or is laid on. */
-function builtCells(park: FbPark): Set<number> {
-  const out = new Set<number>()
-  for (let c = 0; c < park.kind.length; c++) if (park.kind[c] !== KIND.free) out.add(c)
-  for (const p of park.pens) {
-    const { front, back } = penEnds(p)
-    for (const c of [front, back]) if (c >= 0) out.add(c)
-  }
-  return out
-}
-
-/** The path as runs of cell centres for art's walk helpers: the tree of laid cells from the visitor center's door, a new run at each fork. */
-export function pathRuns(park: FbPark): WalkRun[] {
-  const children = new Map<number, number[]>()
-  const roots: number[] = []
-  for (let c = 0; c < park.pathParent.length; c++) {
-    const p = park.pathParent[c]!
-    if (p === -2) continue
-    if (p === -1) roots.push(c)
-    else children.set(p, [...(children.get(p) ?? []), c])
-  }
-  const top = LAYER.path + assetSpec('ground.path').size[1]
-  const runs: number[][] = []
-  const follow = (from: number[]): void => {
-    let run = from
-    for (;;) {
-      const last = run[run.length - 1]!
-      const next = children.get(last) ?? []
-      if (next.length === 0) break
-      for (const other of next.slice(1)) follow([last, other])
-      run.push(next[0]!)
-    }
-    if (run.length > 1) runs.push(run)
-  }
-  for (const r of roots) follow([r])
-  return runs.map((r) => ({ key: `${r[0]}-${r[1]}`, points: r.map((c) => ({ ...centre(c), y: top })) }))
-}
-
-/** R148: a cell of the plot on offer, under art/zoo's hay field (no meadow there until it is bought). */
-export function forSale(park: Pick<FbPark, 'round' | 'bought'>, c: number): boolean {
-  const sale = plotOnOffer(park)
-  return sale !== null && xOf(c) >= sale.x && xOf(c) < sale.x + sale.columns
-}
-
 /** What the stands, parasols and flags along the walks wear, by the square each stands on. */
 function wearsOnWalks(park: FbPark): Pick<MeadowView, 'wears'> {
   const wears = new Map([...cornersOf(park)].flatMap(([c, { pen }]) => { const w = wearsAt(pen, 'stall'); return w ? [[c, w] as const] : [] }))
@@ -649,16 +570,7 @@ const meadows = new WeakMap<FbPark, MeadowView>()
 export function fbMeadow(park: FbPark): MeadowView {
   const known = meadows.get(park)
   if (known) return known
-  const taken = builtCells(park)
-  const out: MeadowView = {
-    seed: park.mapSeed,
-    clear: park.terrain.flatMap((t, i) => (t === 'open' && !taken.has(i) && !forSale(park, i) ? [i as SiteCell] : [])),
-    walks: pathRuns(park),
-    keepFree: [],
-    ...(park.decor?.length ? { over: laidGround(park) } : {}),
-    ...wearsOnWalks(park),
-    ...((rides) => (rides ? { rides } : {}))(rideRoomOf(park)),
-  }
+  const rides = rideRoomOf(park), out: MeadowView = { ...meadowIn(park), ...wearsOnWalks(park), ...(rides ? { rides } : {}) }
   meadows.set(park, out)
   return out
 }
