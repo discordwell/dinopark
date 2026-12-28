@@ -7,7 +7,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { areaAct } from '../areas/acts.ts'
 import { squareSets } from '../areas/landPlayers.ts'
 import { playIsle, type PlayOptions } from '../areas/play.ts'
-import { areaOf, inOrder, type Area, type Isle } from '../areas/state.ts'
+import { areaOf, firstOf, inOrder, type Area, type Isle } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { kindOf, type HeartId, type Kind } from '../data/areas.ts'
 import { USE, kindFor, useOf } from '../data/squares.ts'
@@ -33,6 +33,12 @@ export function withKind(isle: Isle, kind: Kind, pens = 1): ZoneThere {
   const id = own?.id ?? now.areas.at(-1)!.id
   while (areaOf(now, id)!.site.pens.length < pens) now = withPen(now, id, 'gallimimus')
   return { isle: { ...now, cashM: isle.cashM }, id, area: areaOf(now, id)! }
+}
+/** His own first zone of a kind, as he has it. It throws where he has none: a test that goes on without one asks nothing, and is green. */
+export function hisZone(isle: Isle, kind: Kind): Area {
+  const his = firstOf(isle, kind)
+  if (his === undefined) throw new Error(`island ${isle.seed} has no zone of the kind ${kind}, only ${isle.areas.map((a) => a.id).join(', ')}: withKind buys one`)
+  return his
 }
 /** The island with a pen more in a zone, at the first place that takes it; its animal has the highest id there. His purse stays as it was. */
 export function withPen(isle: Isle, id: HeartId, species: SpeciesId): Isle {
