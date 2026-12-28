@@ -6,14 +6,14 @@
 import type { Dear, FieldSpec, Goal, HisHunters, HisOut, HuntersOf, Journey, Leg, RoadSpec, ShutArea } from '../../contract/journey.ts'
 import type { Tick } from '../../contract/ids.ts'
 import type { PackSpecies, ParkStray, SpeciesId } from '../../contract/park.ts'
-import { areaOrder, MORNING, heartOf, type AreaSpec, type HeartId } from '../data/areas.ts'
+import { areaOrder, MORNING, heartOf, kindOf, type AreaSpec, type HeartId } from '../data/areas.ts'
 import { HIS_HUNTERS, JOURNEY, ROAD_LIFE, WORSE } from '../data/journey.ts'
 import { FIELD } from '../data/field.ts'
 import { SPECIES } from '../data/species.ts'
 import { attentionOf } from '../frontback/attention.ts'
 import { chairIn } from '../areas/bigOne.ts'
 import { kinOf } from '../areas/bred.ts'
-import { areaOf, landOf, zonesOn, type Area, type Isle } from '../areas/state.ts'
+import { areaOf, inOrder, landOf, zonesOn, type Area, type Isle } from '../areas/state.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { penId } from '../ids.ts'
 import { ratingOf } from '../areas/reading.ts'
@@ -76,7 +76,7 @@ function namesOf(isle: Pick<Isle, 'areas'>): Pick<Journey, 'names'> {
 
 /** The journey as the night begins: in the first of its areas, nothing done. */
 export function startJourney(isle: Isle): Journey {
-  const areas = areasOfTheNight(isle), on = Math.round(isle.guests), had = HIS_HUNTERS.on ? asItBegins(isle) : undefined, rode = FIELD.on ? takenBy(isle) : undefined
+  const areas = areasOfTheNight(isle), on = Math.round(isle.guests), had = HIS_HUNTERS.on ? asItBegins(isle) : undefined, rode = FIELD.on ? takenBy(isle, areas) : undefined
   return { opens: 'shutters', ...(rode === undefined ? {} : { rode }), ...(on > 0 ? { guests: { on, out: on - Math.round(on * MORNING.guests) } } : {}), ...(had === undefined ? {} : { hunters: had }), areas, owns: isle.areas.map((a) => a.id), ...namesOf(isle), zones: zonesOn(isle), seen: [areas[0]!], done: [], leg: { kind: 'area', area: areas[0]!, ...(had === undefined ? {} : { had }) }, before: 0 as Tick, past: [] }
 }
 
@@ -127,21 +127,22 @@ export function straysOn(isle: Pick<Isle, 'lost' | 'day'>, j: Journey): readonly
  */
 function outBy(isle: Pick<Isle, 'areas' | 'bred'>, j: Journey): FieldSpec {
   const { met: _m, ...rode } = j.rode ?? {}
-  return { ...(j.field === undefined ? {} : { had: j.field }), his: [...(j.rode !== undefined && rodeOn(j) ? [rode as HisOut] : []), ...outOf(isle, j)] }
+  return { ...(j.field === undefined ? {} : { had: j.field }), his: [...(j.rode !== undefined && rodeOn(j, j.rode.area) ? [rode as HisOut] : []), ...outOf(isle, j)] }
 }
-/** On which road the one that somebody rode away on is met: out of the stables, where he has just seen the trestle with no saddle on it; or, where the night does not go there, on its second. */
-const rodeOn = (j: Journey): boolean => (j.areas.includes('stables') ? j.seen.at(-1) === 'stables' : j.seen.length === Math.min(2, j.areas.length))
-/** Of those the grooms can saddle the one he has done most for. */
-function takenBy(isle: Pick<Isle, 'areas' | 'bred'>): HisOut | undefined {
-  const a = areaOf(isle, 'stables')
-  if (a === undefined) return undefined
-  const can = new Set(saddlesOf(a).pens), much = doneFor(isle, a), p = a.site.pens.filter((q) => can.has(q.id) && q.species !== 'gallimimus').sort((x, y) => much(y) - much(x) || x.id - y.id)[0]
-  return p === undefined ? undefined : { ...asDear(p), area: 'stables', pen: p.id, saddled: true }
+/** On which road the one that somebody rode away on is met: out of its stables, where he has just seen the trestle with no saddle on it; or, where the night does not go there, on its second. */
+const rodeOn = (j: Journey, from: HeartId): boolean => (j.areas.includes(from) ? j.seen.at(-1) === from : j.seen.length === Math.min(2, j.areas.length))
+/** Of those the grooms can saddle, in the first stables on the night's way where they can (where it goes through none, in his first), the one he has done most for. */
+function takenBy(isle: Pick<Isle, 'areas' | 'bred'>, night: readonly HeartId[]): HisOut | undefined {
+  const all = inOrder(isle).filter((a) => kindOf(a.id) === 'stables'), on = all.filter((a) => night.includes(a.id)).sort((a, b) => night.indexOf(a.id) - night.indexOf(b.id))
+  return [...on, ...all].flatMap((a): HisOut[] => {
+    const can = new Set(saddlesOf(a).pens), much = doneFor(isle, a), p = a.site.pens.filter((q) => can.has(q.id) && q.species !== 'gallimimus').sort((x, y) => much(y) - much(x) || x.id - y.id)[0]
+    return p === undefined ? [] : [{ ...asDear(p), area: a.id, pen: p.id, saddled: true }]
+  })[0]
 }
 function outOf(isle: Pick<Isle, 'areas' | 'bred'>, j: Journey): readonly HisOut[] {
   const left = j.past.at(-1), a = left === undefined ? undefined : areaOf(isle, left.area)
   if (left === undefined || a === undefined) return []
-  const much = doneFor(isle, a), gone = new Set([...left.dead.map((d) => d.home), ...(left.seen ?? []), ...(a.id === 'stables' && j.rode !== undefined ? [j.rode.pen] : [])])
+  const much = doneFor(isle, a), gone = new Set([...left.dead.map((d) => d.home), ...(left.seen ?? []), ...(a.id === j.rode?.area ? [j.rode.pen] : [])])
   return a.site.pens.filter((p) => left.broken.includes(p.id) && !gone.has(p.id) && ['large', 'gentle'].includes(SPECIES[p.species].breach.role.kind) && p.species !== 'tyrannosaurus').sort((p, q) => much(q) - much(p) || p.id - q.id).slice(0, FIELD.his.most).map((p): HisOut => ({ ...asDear(p), area: a.id, pen: p.id }))
 }
 
