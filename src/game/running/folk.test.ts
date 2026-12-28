@@ -53,6 +53,21 @@ describe('one with something of his own to do', () => {
     expect(show.where().find((w) => w.who === 'gazer')!.at).toBeNull()
     expect(y()).toBeLessThan(0.3)
   })
+  test('the small girl swings where no family’s child has the seat, and waits before it while both are taken', () => {
+    const park = when('small'), there = built(park, 'small'), show = createFolkShow(), piece = there.decor!.find((p) => p.kind === 'swing')!, still = { sways: new Map(), coats: [] }
+    const at = (seats: readonly boolean[]): { y: number; sways: readonly (readonly number[])[] } => {
+      let high = 0, most: readonly (readonly number[])[] = []
+      for (let t = 0; t < 4; t += 0.1) { show.frame({ ...now(there), seats: () => seats }, 0.1, 0.1, HALF, seen); high = Math.max(high, show.views().find((v) => v.key === 'folk:small:small')!.at.y); const s = [...show.swings(still).sways.values()]; if (s.length) most = s }
+      return { y: high, sways: most }
+    }
+    go(show, there, 90)
+    expect(show.find('small')!.out.piece!.id).toBe(piece.id)
+    const alone = at([])
+    expect(alone.y).toBeGreaterThan(0.3)
+    expect(alone.sways[0]![1]).not.toBe(0)
+    expect(at([true, true]).sways).toEqual([])
+    expect(show.views().find((v) => v.key === 'folk:small:small')!.at.y).toBeLessThan(0.2)
+  })
   test('runs when an animal is out, is gone, and is there again after it', () => {
     const park = when('painter'), show = createFolkShow()
     go(show, park, 1)

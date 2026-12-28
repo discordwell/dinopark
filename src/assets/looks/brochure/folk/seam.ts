@@ -20,10 +20,10 @@ export interface FolkKit { readonly size: V; readonly skin: string; readonly hai
 
 /** How somebody stands, at the angle `a` of a beat (0 to 2 pi, over and over): radians of the body and the head, where each wrist is in the chest's own frame, metres; whether he stands, sits or kneels. */
 export interface FolkPose { readonly body: V; readonly head: V; readonly right: V; readonly left: V; readonly legs?: 'stands' | 'sits' | 'kneels' }
-export const FOLK_CLIPS = ['gaze', 'peer', 'conduct', 'phone', 'write', 'water', 'strike', 'swung', 'swings', 'steady'] as const
+export const FOLK_CLIPS = ['gaze', 'peer', 'conduct', 'phone', 'write', 'water', 'strike', 'swung', 'swings', 'steady', 'ropes'] as const
 export type FolkClip = (typeof FOLK_CLIPS)[number]
 /** Seconds of one beat of each. */
-export const FOLK_BEATS: Readonly<Record<FolkClip, number>> = { gaze: 5.2, peer: 6.4, conduct: 2.4, phone: 3.1, write: 1.9, water: 3.6, strike: 2.2, swung: 1.8, swings: 1.8, steady: 4 }
+export const FOLK_BEATS: Readonly<Record<FolkClip, number>> = { gaze: 5.2, peer: 6.4, conduct: 2.4, phone: 3.1, write: 1.9, water: 3.6, strike: 2.2, swung: 1.8, swings: 1.8, steady: 4, ropes: 2.1 }
 
 /** A place for somebody on or by a thing, metres of its own frame, `y` his feet, `facing` from its front. The first is his whose thing it is; the others are for guests. */
 export interface FolkPlace { readonly x: number; readonly y: number; readonly z: number; readonly facing: number; readonly clip: FolkClip | 'idle' | 'sit' | 'paint' | 'fly' }

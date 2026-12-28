@@ -38,7 +38,7 @@ export type ClipName =
   | 'open' | 'closed' | 'dead' | 'on' | 'hold' | 'stir' | 'breached' | 'takeoff' | 'burn' | 'wreck'
   | 'turn' | 'bent' | 'board' | 'torn' | 'drops'
   | 'dance' | 'paint' | 'fly'
-  | 'gaze' | 'peer' | 'conduct' | 'phone' | 'write' | 'water' | 'strike' | 'swung' | 'swings' | 'steady'
+  | 'gaze' | 'peer' | 'conduct' | 'phone' | 'write' | 'water' | 'strike' | 'swung' | 'swings' | 'steady' | 'ropes'
 
 export interface AssetSpec {
   readonly name: string
@@ -95,7 +95,7 @@ export const ASSETS = [
   { name: 'person.coat', size: [0.62, 1.8, 0.45], drawn: [0.66, 1.86, 0.56], pivot: 'base', clips: [...PERSON_CLIPS, 'interact', 'sit', 'hold', 'wave'], what: 'R446: the man outside as the night begins, in the park\'s rain coat, its hood up: 0 a guard, 1 a last visitor.' },
   { name: 'person.camp', size: [0.68, 1.85, 0.5], drawn: [0.68, 1.85, 0.6], pivot: 'base', clips: [...PERSON_CLIPS, 'dance', 'paint', 'fly', 'strike', 'interact', 'sit', 'hold'], what: 'R432: the people who are out by the island’s roads of an evening, by day alone, in the order of CAMPERS (looks/brochure/assets/person.camp.ts): two at a kettle, two who dance, a painter, a child with a kite, whoever holds its coat.' },
   { name: 'camp.day', size: [1.7, 1.9, 1], drawn: [6, 11, 1.2], pivot: 'base', clips: ['on'], what: 'R432: what stands about them that the night has not: 0 a folding stool, 1 a third mug, 2 the kite on its line from a hand, 3 the gramophone with another record, from 10 the easel, its picture so many evenings on.' },
-  { name: 'person.folk', size: [1.05, 1.86, 1.24], pivot: 'base', clips: [...PERSON_CLIPS, 'dance', 'paint', 'fly', 'gaze', 'peer', 'conduct', 'phone', 'write', 'water', 'strike', 'swung', 'swings', 'steady', 'interact', 'sit', 'hold'], what: 'People with something of their own to do, by day (13, "People"): their variant is their place in FOLK_FIGURES (looks/brochure/folk/seam.ts).' },
+  { name: 'person.folk', size: [1.05, 1.86, 1.24], pivot: 'base', clips: [...PERSON_CLIPS, 'dance', 'paint', 'fly', 'gaze', 'peer', 'conduct', 'phone', 'write', 'water', 'strike', 'swung', 'swings', 'steady', 'ropes', 'interact', 'sit', 'hold'], what: 'People with something of their own to do, by day (13, "People"): their variant is their place in FOLK_FIGURES (looks/brochure/folk/seam.ts).' },
   { name: 'folk.prop', size: [1.85, 1.85, 1.3], pivot: 'base', clips: ['on'], what: 'What stands by one of them for whom nothing is built yet: its variant is its place in FOLK_PROPS.' },
   { name: 'folk.part', size: [4.1, 1.7, 1.8], pivot: 'base', clips: ['on'], what: 'What moves of a thing built for one of them, about its pivot: a telescope, a record, a wind sock. Its variant is its place in FOLK_THINGS, times six, and its colour.' },
   { name: 'camp.roof', size: [4.9, 3.1, 3.4], pivot: 'base', clips: [], what: 'R432: the garden’s roof as it stands over those who sit by a road of the island, by day and by night: small, planted, on four posts.' },

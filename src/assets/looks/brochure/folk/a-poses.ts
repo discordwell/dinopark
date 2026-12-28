@@ -94,4 +94,6 @@ function steady(a: number): FolkPose {
 
 export const poses: FolkHand['poses'] = {
   gaze, peer, conduct, phone, write, water, strike, swung: a => pair(a, true), swings: a => pair(a, false), steady,
+  // On the seat of a swing, a rope in each hand, legs out as she goes forward (the builder's hand, 2026-12-28).
+  ropes: a => ({ legs: 'sits', body: [-.12 - .1 * Math.sin(a), 0, 0], head: [-.05 + .12 * Math.sin(a), 0, 0], right: [.27, .56, .2], left: [-.27, .56, .2] }),
 }

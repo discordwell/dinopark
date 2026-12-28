@@ -15,10 +15,13 @@ import { FOLK_FIGURES, FOLK_PROPS, type FolkClip, type FolkFigure, type FolkPlac
 import { GARDEN_INKS } from '../../src/assets/looks/brochure/garden/seam.ts'
 import { Cut, type Press } from '../../src/assets/looks/brochure/ink.ts'
 import { tile } from '../../src/assets/looks/brochure/kit.ts'
-import { FOLK, FOLK_THINGS, type FolkThing } from '../../src/core/data/folk.ts'
-import type { FbPark } from '../../src/core/frontback/park.ts'
+import { gardenAssets, gardenPiece } from '../../src/assets/looks/brochure/garden/index.ts'
+import { FOLK, FOLK_THINGS, FOLK_WANTS, type FolkThing } from '../../src/core/data/folk.ts'
+import type { FbPark, FbPiece } from '../../src/core/frontback/park.ts'
+import { middleOf, spotAt } from '../../src/core/frontback/pieces.ts'
+import { partsOf } from '../../src/game/builder/playParts.ts'
 import { createFolkShow, type FolkNow } from '../../src/game/running/folk.ts'
-import { INK_COMES } from '../../src/core/data/scenery.ts'
+import { INK_COMES, SCENERY } from '../../src/core/data/scenery.ts'
 
 const [dir = 'shots/folk', kinds = 'things,people,props,plan', these = ''] = process.argv.slice(2), parts = kinds.split(','), some = these ? these.split(',') : null
 const press = { night: false, stock: undefined } as unknown as Press
@@ -71,6 +74,24 @@ if (parts.includes('scenes')) {
     }
   }
   sheet(`${dir}/scenes.png`, rows, W, H, 6)
+}
+// And each at what was built for him, as the page lays it, five times four seconds apart.
+if (parts.includes('there')) {
+  const garden = new Map(gardenAssets(new Map()).map((d) => [d.name as string, d])), DEFS = new Map<string, { make: typeof personFolk.make }>([['person.folk', personFolk], ['person.camp', personCamp]])
+  const W = 340, H = 240, rows: Uint8Array[] = []
+  for (const who of FOLK.filter((f) => !some || some.includes(f))) {
+    const kind = FOLK_WANTS[who], piece: FbPiece = { id: 1, kind, spot: spotAt(20, 20), turn: 'south', look: 0, ink: INK_COMES[kind] ?? 0, day: 0 }, mid = middleOf(piece), show = createFolkShow()
+    const now: FolkNow = { on: 'x', site: {} as FbPark, out: [{ who, on: 'x', piece, at: mid, nth: 2 }], run: false, gate: mid }, e = gardenPiece('p', piece, () => undefined, null)
+    for (let t = 0, shots = 0; shots < 5; t += 0.05) {
+      show.frame(now, 0.05, 0.05, 20, () => true)
+      if (t < shots * 4.1) continue
+      shots++
+      const seen = [e, ...partsOf(e, show.swings({ sways: new Map(), coats: [] }).sways, t), ...show.views()].map((v) => { const a = (garden.get(v.asset) ?? DEFS.get(v.asset)!).make(v.variant ?? 0, 'builder'); if (v.clip) a.setPose(v.clip, v.clipTime); const g = new Group(); g.add(a.root); g.position.set(v.at.x - mid.x, v.at.y - (v.asset.startsWith('person') ? 0.12 : 0), v.at.z - mid.z); g.rotation.set(-(v.tilt ?? 0), v.facing, v.roll ?? 0, 'YXZ'); g.scale.setScalar(v.scale); return g })
+      const far = SCENERY[kind].spots[0] === 2 ? 14 : 8
+      rows.push(picture([floor, ...seen], { light: 'day', width: W, height: H, eye: [far * 0.6, far * 0.5, far * 0.75], at: [0, 1.2, 0], fov: 46 }))
+    }
+  }
+  sheet(`${dir}/there.png`, rows, W, H, 5)
 }
 if (parts.includes('props')) {
   const row = FOLK_PROPS.map((_, i) => { const a = folkProp.make(i, 'builder'); a.setPose('on', 0.4); return at(a.root, (i - 2.5) * 1.7, 0, 0, 0.3) })

@@ -85,8 +85,8 @@ export interface People {
   /** `called`: pens whose animal has just called to its platform: the people there wave back. */
   /** `clear`: metres round the middle of the way of the town's last day on which nobody of them is drawn while the town stands by it (walkShow.ts). */
   /** `six`: the keepers by name are drawn by somebody else (sixByDay.ts). `half`: metres of half the view's height, by which people and what they sit on are drawn larger. */
-  /** `his`: pieces at which one with something of his own to do is just now (folk.ts): the first place there is his. */
-  frame(run: Run, frac: number, seconds: number, called?: ReadonlySet<number>, clear?: (x: number, z: number, y: number) => boolean, six?: boolean, half?: number, his?: ReadonlySet<number>): { readonly guests: readonly Walker[]; readonly keepers: readonly GuestView[]; /** What the children of the garden have set going (R439). */ readonly play: PlayNow }
+  /** `his`: pieces at which one with something of his own to do is just now, and the places there that are his (folk.ts `has`). */
+  frame(run: Run, frac: number, seconds: number, called?: ReadonlySet<number>, clear?: (x: number, z: number, y: number) => boolean, six?: boolean, half?: number, his?: ReadonlyMap<number, readonly number[]>): { readonly guests: readonly Walker[]; readonly keepers: readonly GuestView[]; /** What the children of the garden have set going (R439). */ readonly play: PlayNow }
   /** Where each party stands as last drawn, its first figure. */
   at(): readonly PartyAt[]
   /** He is among them on his feet (R444), and sees where theirs go. */
@@ -97,7 +97,7 @@ export interface People {
   heard(seen: (x: number, z: number) => boolean, wall: number): readonly PlayHeard[]
 }
 
-const NOBODYS: ReadonlySet<number> = new Set()
+const NOBODYS: ReadonlyMap<number, readonly number[]> = new Map()
 const HIDDEN: Walker = { x: -500, z: -500, facing: 0, variant: 0, hidden: true }
 
 /** `seat`: where the `k`th of a gondola's cabin sits (gondolaScene.ts); null while it is not drawn. */
@@ -169,8 +169,8 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       if (piece?.kind === 'bench' && k < 2) return children.seated(piece, across)
       if (piece && isFolkThing(piece.kind)) {
         // At what was built for one of the ten: on the places it has, but for his own while he is there; whoever finds none stands before it.
-        const before = run.parties.filter((q) => q.doing === 'rest' && q.seat === piece.id && q.id < p.id).reduce((m, q) => m + Math.min(2, q.size), theirs.has(piece.id) ? 1 : 0)
-        const place = k < 2 ? folkHand.places[piece.kind][before + k] : undefined
+        const before = run.parties.filter((q) => q.doing === 'rest' && q.seat === piece.id && q.id < p.id).reduce((m, q) => m + Math.min(2, q.size), 0)
+        const place = k < 2 ? folkHand.places[piece.kind].filter((_, i) => !theirs.get(piece.id)?.includes(i))[before + k] : undefined
         if (place) return children.placed(piece, place)
       }
       const out = piece?.kind === 'bench' ? 2 : 3.6 + (p.id % 2) * 1.2

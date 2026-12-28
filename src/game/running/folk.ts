@@ -8,7 +8,7 @@ import { LOOSE } from '../../assets/looks/brochure/assets/folk.prop.ts'
 import { CAMPERS, type Camper } from '../../assets/looks/brochure/assets/person.camp.ts'
 import { folkHand } from '../../assets/looks/brochure/folk/index.ts'
 import { FOLK_FIGURES, FOLK_PROPS, type FolkFigure, type FolkProp } from '../../assets/looks/brochure/folk/seam.ts'
-import { FACING } from '../../assets/looks/brochure/garden/index.ts'
+import { FACING, PLAY_SHAPE } from '../../assets/looks/brochure/garden/index.ts'
 import { guestScale } from '../../assets/looks/brochure/guests.ts'
 import type { AssetName, ClipName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
@@ -18,6 +18,7 @@ import type { FbPark, FbPiece } from '../../core/frontback/park.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
 import type { FolkOut } from '../../core/running/folk.ts'
 import { afar } from '../builder/afar.ts'
+import { swayKey, type PlayNow } from '../builder/playParts.ts'
 
 /** They face whoever looks at them, as what is on the page does. */
 const TO_VIEW = Math.PI / 4
@@ -31,7 +32,7 @@ const LOOKS = 2.6
 export interface At { readonly x: number; readonly z: number }
 /** In a scene's own frame, metres of life size: to the right on the page and toward whoever looks, or a thing's own frame; `turn` from the way to the player, or from the thing's front. */
 interface Pose extends At { readonly turn: number; readonly clip: ClipName; readonly y?: number }
-interface Actor extends Pose { readonly fig: Camper | FolkFigure }
+interface Actor extends Pose { readonly fig: Camper | FolkFigure; /** On a swing: how far his feet are under the place and before it, metres of his own size, and how far he is over, radians. */ readonly below?: number; readonly ahead?: number; readonly tilt?: number }
 interface Thing extends At { readonly key: string; readonly asset: AssetName; readonly variant: number; readonly y?: number; readonly turn?: number; readonly tilt?: number; readonly roll?: number; readonly clip?: ClipName; readonly large?: number }
 interface Scene { readonly people: readonly Actor[]; readonly things: readonly Thing[] }
 
@@ -131,16 +132,49 @@ const BEFORE: Readonly<Record<Folk, (t: number, out: FolkOut) => Scene>> = {
   },
 }
 
+interface Part { readonly s: number; readonly clip: ClipName; readonly back?: number; readonly turn?: number }
 /** At his thing: from his own place on it (folk/seam.ts `places`), so many metres back from what he works at, and there again. */
-const THERE: Readonly<Partial<Record<Folk, readonly { readonly s: number; readonly clip: ClipName; readonly back?: number; readonly turn?: number }[]>>> = {
+const THERE: Readonly<Partial<Record<Folk, readonly Part[]>>> = {
   painter: [{ s: 9, clip: 'paint' }, { s: 4, clip: 'idle', back: 0.9 }, { s: 6, clip: 'paint' }, { s: 2.6, clip: 'idle', back: 0.5 }],
   gazer: [{ s: 13, clip: 'peer' }, { s: 4.5, clip: 'gaze', back: 0.35 }],
+  bandmaster: [{ s: 14.4, clip: 'conduct' }, { s: 2.4, clip: 'idle', turn: Math.PI }, { s: 9.6, clip: 'conduct' }],
+  reporter: [{ s: 12.4, clip: 'phone' }, { s: 3.8, clip: 'write' }],
+  gardener: [{ s: 7.2, clip: 'water' }, { s: 2, clip: 'interact', turn: 1.4 }, { s: 1.4, clip: 'idle' }, { s: 7.2, clip: 'water', turn: 2.6 }],
+  postman: [{ s: 4, clip: 'steady' }, { s: 2.6, clip: 'interact' }, { s: 5, clip: 'idle', turn: 1.2 }],
 }
 const FIGURE: Readonly<Record<Folk, Camper | FolkFigure>> = { painter: 'painter', gazer: 'gazer', flyer: 'child', small: 'minder', camper: 'him', bandmaster: 'bandmaster', reporter: 'reporter', gardener: 'gardener', walker: 'walker', postman: 'postman' }
+/** Who comes along, and which place there is that one's. */
+const ALONG: Readonly<Partial<Record<Folk, { readonly fig: Camper | FolkFigure; readonly place: number }>>> = { flyer: { fig: 'coat', place: 2 }, camper: { fig: 'her', place: 1 } }
+/** Before the bandstand two dance round each other: seconds of a turn, how far each is from the middle, and where that is, metres of the thing's own frame. */
+const DANCE = { round: 13, apart: 0.36, z: 7.2 } as const
+/** The small girl's swing: seconds to and fro, how far it goes when it goes highest, and seconds till then. */
+const SWINGS = { beat: 2.1, most: 0.6, grows: 9 } as const
+/** Her hip over her feet as she sits, metres (staff.ts sits a figure so high). */
+const HIP = 0.53 * folkHand.kits.small.size[1]
+
+/** Which seat of a swing is hers: one no family's child has just now; null: she waits. */
+const seatFree = (taken: readonly boolean[]): number | null => (!taken[1] ? 1 : !taken[0] ? 0 : null)
+const swayAt = (t: number): number => SWINGS.most * Math.min(1, 0.25 + t / SWINGS.grows) * Math.sin((2 * Math.PI * t) / SWINGS.beat)
+
+/** Everybody of his at his thing, he first. `taken`: the seats of a swing that families have. */
+function allThere(who: Folk, piece: FbPiece, t: number, taken: readonly boolean[]): readonly Actor[] {
+  if (piece.kind === 'swing') {
+    const { bar, rope, seats } = PLAY_SHAPE.swing, k = seatFree(taken)
+    if (k === null) return [{ fig: 'minder', x: 0.9, z: 3.6, turn: Math.PI + 0.3, clip: 'idle' }, { fig: 'small', x: 0, z: 3.4, turn: Math.PI, clip: 'fly' }]
+    const a = swayAt(t), down = HIP * Math.sin(a) - 0.06
+    return [{ fig: 'minder', x: seats[k]!, z: -2.6, turn: 0, clip: 'swings' }, { fig: 'small', x: seats[k]!, z: rope * Math.sin(a), y: bar - rope * Math.cos(a), below: HIP * Math.cos(a) - 0.05, ahead: down, turn: 0, tilt: a, clip: 'ropes' }]
+  }
+  const he = there(who, piece, t), along = ALONG[who], place = along && isFolkThing(piece.kind) ? folkHand.places[piece.kind][along.place] : undefined
+  if (along && place) return [he, { fig: along.fig, x: place.x, y: place.y, z: place.z, turn: place.facing, clip: place.clip }]
+  if (who !== 'bandmaster') return [he]
+  const a = (t / DANCE.round) * 2 * Math.PI, dx = Math.sin(a) * DANCE.apart, dz = Math.cos(a) * DANCE.apart
+  return [he, { fig: 'leads', x: -dx, z: DANCE.z - dz, turn: a, clip: 'dance' }, { fig: 'follows', x: dx, z: DANCE.z + dz, turn: a + Math.PI, clip: 'dance' }]
+}
+
 /** Seconds of a step back or forth. */
 const STEPS = 0.8
 function there(who: Folk, piece: FbPiece, t: number): Actor {
-  const place = isFolkThing(piece.kind) ? folkHand.places[piece.kind][0]! : { x: 0, y: 0, z: 0, facing: 0, clip: 'idle' as const }, parts = THERE[who] ?? [{ s: 10, clip: place.clip }]
+  const place = isFolkThing(piece.kind) ? folkHand.places[piece.kind][0]! : { x: 0, y: 0, z: 0, facing: 0, clip: 'idle' as const }, parts: readonly Part[] = THERE[who] ?? [{ s: 10, clip: place.clip }]
   let left = t % parts.reduce((n, p) => n + p.s, 0), i = 0
   while (left >= parts[i]!.s) left -= parts[i++]!.s
   const part = parts[i]!, was = parts[(i + parts.length - 1) % parts.length]!, k = Math.min(1, left / STEPS), back = (was.back ?? 0) + ((part.back ?? 0) - (was.back ?? 0)) * k
@@ -160,6 +194,8 @@ export interface FolkNow {
   readonly run: boolean
   /** The gate: where they come from and go to. */
   readonly gate: At
+  /** The seats of a swing that children of families have just now. */
+  readonly seats?: (piece: FbPiece) => readonly boolean[]
 }
 interface Man { readonly who: Folk; out: FolkOut; x: number; z: number; way: At[]; to: string; /** Seconds since he came to where he is. */ for: number; facing: number; leaves: boolean }
 
@@ -173,8 +209,10 @@ export interface FolkShow {
   looksUp(who: Folk): void
   /** One that is about now, and where he is. */
   find(who: Folk): { readonly out: FolkOut; readonly x: number; readonly z: number; readonly tall: number } | null
-  /** The pieces somebody of them is at just now: his own place on it is taken. */
-  has(): ReadonlySet<number>
+  /** The pieces somebody of them is at just now, and the places there that are theirs (folk/seam.ts `places`). */
+  has(): ReadonlyMap<number, readonly number[]>
+  /** What the children of the garden have set going (playParts.ts), and the small girl on her swing with them. */
+  swings(play: PlayNow): PlayNow
   /** Where each is, for whoever plays the page by script. */
   where(): readonly { readonly who: Folk; readonly x: number; readonly z: number; readonly walks: boolean; readonly at: string | null }[]
 }
@@ -194,7 +232,8 @@ export function createFolkShow(): FolkShow {
     const old = CAMPERS.indexOf(fig as Camper)
     return { key, asset: old >= 0 ? 'person.camp' : 'person.folk', variant: old >= 0 ? old : FOLK_FIGURES.indexOf(fig as FolkFigure), at: { x: p.x, y: 0.12 + p.y, z: p.z }, facing, clip, clipTime: time, scale: size, length: null, tint: 'none' }
   }
-  const sceneOf = (m: Man): Scene => (m.out.piece ? { people: [there(m.who, m.out.piece, m.for)], things: [] } : BEFORE[m.who](m.for, m.out))
+  let seats: NonNullable<FolkNow['seats']> = () => []
+  const sceneOf = (m: Man): Scene => (m.out.piece ? { people: allThere(m.who, m.out.piece, m.for, m.out.piece.kind === 'swing' ? seats(m.out.piece) : []), things: [] } : BEFORE[m.who](m.for, m.out))
   /** Where he is drawn now, his feet so high. */
   const hereIs = (m: Man): At & { readonly y: number } => {
     if (m.way.length) return { x: m.x, z: m.z, y: 0 }
@@ -207,6 +246,7 @@ export function createFolkShow(): FolkShow {
       large = afar(half)
       clock += life
       if (!g) { men.clear(); ground = ''; return }
+      seats = g.seats ?? (() => [])
       const opens = g.on !== ground
       if (opens) { men.clear(); ground = g.on }
       for (const [who, m] of men) if (g.run || !g.out.some((o) => o.who === who)) m.leaves = true; else m.leaves = false
@@ -248,7 +288,9 @@ export function createFolkShow(): FolkShow {
         people.forEach((p, i) => {
           const spot = piece ? over(piece, p) : onGrass(m.out, p), front = piece ? FACING[piece.turn] : TO_VIEW
           const turned = up && i === 0 && p.clip !== 'walk'
-          out.push(figure(i ? `${key}:${p.fig}` : key, p.fig, { ...spot, y: (p.y ?? 0) * large }, turned ? TO_VIEW : front + p.turn, turned && p.clip !== 'sit' ? 'idle' : p.clip, p.clip === 'swung' || p.clip === 'swings' ? clock : clock + i * 1.3))
+          const f = front + p.turn, ahead = (p.ahead ?? 0) * size, stands = { x: spot.x + Math.sin(f) * ahead, z: spot.z + Math.cos(f) * ahead, y: (p.y ?? 0) * large - (p.below ?? 0) * size }
+          const one = figure(i ? `${key}:${p.fig}` : key, p.fig, stands, turned ? TO_VIEW : f, turned && p.clip !== 'sit' ? 'idle' : p.clip, p.clip === 'swung' || p.clip === 'swings' ? clock : p.clip === 'ropes' ? m.for : clock + i * 1.3)
+          out.push(p.tilt === undefined ? one : { ...one, tilt: p.tilt })
         })
         for (const t of things) {
           const spot = onGrass(m.out, t)
@@ -270,7 +312,13 @@ export function createFolkShow(): FolkShow {
     },
     looksUp(who) { looks = { who, for: 0 } },
     find(who) { const m = men.get(who); return m && !m.leaves ? { out: m.out, ...hereIs(m), tall: 1.75 * size } : null },
-    has: () => new Set([...men.values()].flatMap((m) => (m.out.piece && !m.leaves ? [m.out.piece.id] : []))),
+    has: () => new Map([...men.values()].flatMap((m) => (m.out.piece && !m.leaves ? [[m.out.piece.id, ALONG[m.who] ? [0, ALONG[m.who]!.place] : [0]] as const] : []))),
+    swings(play) {
+      const m = men.get('small'), piece = m?.out.piece, k = m && !m.way.length && piece?.kind === 'swing' ? seatFree(seats(piece)) : null
+      if (!m || !piece || k === null) return play
+      const at = swayKey(middleOf(piece)), was = play.sways.get(at) ?? [0, 0]
+      return { ...play, sways: new Map([...play.sways, [at, was.map((a, i) => (i === k ? swayAt(m.for) : a))]]) }
+    },
     where: () => [...men.values()].map((m) => ({ who: m.who, ...hereIs(m), walks: m.way.length > 0, at: m.out.piece && !m.way.length ? m.out.piece.kind : null })),
   }
 }
