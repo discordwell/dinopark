@@ -920,26 +920,25 @@ function printShop(night: boolean) {
         stencilRef: 0,
         stencilZPass: T.IncrementStencilOp,
         uniforms: { sun: { value: sun }, ...holes },
-        // What stands in a sunk pen throws its shadow on that pen's ground, and nothing else throws one there.
+        // What stands in a sunk pen throws its shadow on that pen's ground, and so does what stands by it and whose shadow falls in. By the corners alone: a fragment that
+        // may be thrown away is worked out before the stencil can turn it down, and under a tree a picture took a second (2026-12-27).
         vertexShader: `
           uniform vec3 sun;
-          varying vec3 on;
           ${holesGLSL}
           void main(){
+            vec2 fall=sun.xz*.49/max(.26,sun.y);
             vec3 p=position;
-            float deep=holeCount>0?holeAt(p.xz):0.;
-            p.xz-=sun.xz*(p.y+deep)*.49/max(.26,sun.y);
+            float deep=0.;
+            if(holeCount>0){
+              deep=holeAt(p.xz);
+              if(deep==0.) deep=holeAt(p.xz-fall*p.y);
+            }
+            p.xz-=fall*(p.y+deep);
             p.y=.074-deep;
-            on=p;
             gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
           }`,
         fragmentShader: `
-          varying vec3 on;
-          ${holesGLSL}
-          void main(){
-            if(holeCount>0 && on.y>0. && holeAt(on.xz)>0.) discard;
-            gl_FragColor=vec4(.025,.235,.265,.34);
-          }`,
+          void main(){ gl_FragColor=vec4(.025,.235,.265,.34); }`,
       })
   let sources: readonly Light[] = []
   function setLights(state: Lighting) {
