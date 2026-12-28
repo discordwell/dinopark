@@ -10,6 +10,8 @@ import { OWN_DAY_NO, OWN_DAY_WORDS as T, ownDayPicks, type Beast, type OwnDayVie
 import { cannot, unpaid } from '../builder/no.ts'
 import { createPanel, esc, money } from '../builder/panels.ts'
 import { px, words } from '../front/words.ts'
+import { pageHigh } from '../bar/style.ts'
+import { pageFrame } from '../bar/window.ts'
 import { DAY_CARD_CSS, dayCard, offButton } from '../running/dayFoot.ts'
 import { asItIs } from '../running/eveningCard.ts'
 import { createTwice } from '../running/twice.ts'
@@ -18,7 +20,7 @@ const CSS = `
 .own-day{left:12px;width:min(348px,calc(100vw - 24px));box-sizing:border-box;padding:10px 12px 12px;z-index:4}
 .own-day[hidden]{display:none!important}
 .overlay.lays .ar .tools,.overlay.lays .ar .chips,.overlay.lays .ar .p.card{visibility:hidden}
-.own-day .head{display:flex;align-items:center;gap:8px;font:700 16px Georgia,serif;margin-bottom:7px}
+.own-day .head{display:flex;align-items:center;gap:8px;font:700 16px var(--b-type);margin-bottom:7px}
 .own-day .head span{flex:1}
 .own-day .head button{padding:0 8px;height:26px}
 .own-day .bill{position:relative;padding:13px 12px 11px;margin-bottom:9px;border:2px solid #123849;border-radius:9px;color:#fff3d0;text-align:center;background:radial-gradient(circle at 50% 34%,#7d3b63 0,#4a2a5e 46%,#1d2a4d 100%)}
@@ -26,29 +28,29 @@ const CSS = `
 .own-day .bill .beast svg{width:86px;height:64px}
 .own-day .bill input{width:100%;box-sizing:border-box;border:0;border-bottom:1.5px dashed #ffffff55;background:none;color:inherit;text-align:center;padding:3px 2px;margin:0}
 .own-day .bill input:focus{outline:2px solid #ffcf5a;border-radius:5px}
-.own-day .bill input.name{font:800 21px/1.1 Georgia,serif;text-transform:uppercase}
-.own-day .bill input.words{font:italic 600 13.5px/1.2 Georgia,serif;margin-top:5px}
+.own-day .bill input.name{font:800 21px/1.1 var(--b-type);text-transform:uppercase}
+.own-day .bill input.words{font:italic 600 13.5px/1.2 var(--b-type);margin-top:5px}
 .own-day .bill input::placeholder{color:#fff3d099}
-.own-day .bill select{font:600 12.5px system-ui,sans-serif;color:#fff3d0;background:#0000;border:0;max-width:100%}
+.own-day .bill select{font:600 12.5px var(--b-type);color:#fff3d0;background:#0000;border:0;max-width:100%}
 .own-day .bill select option{color:#123849}
 .own-day .tools{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .own-day .tools button{padding:4px 2px;min-height:34px;font-size:12.5px;line-height:1.1}
 .own-day .tools button.on,.own-day .pick button.on{background:var(--gold);border-color:var(--ink)}
-.own-day .hint{font-size:12.5px;line-height:1.3;color:#45616a;margin:5px 0 7px}
+.own-day .hint{font-size:12.5px;line-height:1.3;color:var(--b-dim);margin:5px 0 7px}
 .own-day .row{display:grid;grid-template-columns:30px minmax(0,1fr) auto 26px 24px;gap:5px;align-items:center;margin-bottom:3px}
 .own-day .row .beast{width:30px;height:24px}
 .own-day .row .beast svg{width:30px;height:24px}
-.own-day .row b{font:700 14px/1.05 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.own-day .row i{display:block;font:600 11px system-ui,sans-serif;color:#45616a}
+.own-day .row b{font:700 14px/1.05 var(--b-type);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.own-day .row i{display:block;font:600 11px var(--b-type);color:var(--b-dim)}
 .own-day .row button{padding:2px 5px;min-height:25px;font-size:11.5px;white-space:nowrap}
-.own-day h4{margin:8px 0 4px;font:700 13px system-ui,sans-serif}
-.own-day h4 small{font-weight:600;color:#45616a;margin-left:6px}
+.own-day h4{margin:8px 0 4px;font:700 13px var(--b-type)}
+.own-day h4 small{font-weight:600;color:var(--b-dim);margin-left:6px}
 .own-day .pick{display:flex;flex-wrap:wrap;gap:4px;max-height:92px;overflow:auto}
 .own-day .pick button{padding:3px 8px;min-height:27px;font-size:12.5px}
-.own-day .say{font-size:12.5px;line-height:1.35;color:#45616a;margin:8px 0}
+.own-day .say{font-size:12.5px;line-height:1.35;color:var(--b-dim);margin:8px 0}
 .own-day .go{width:100%;min-height:36px;font-size:14.5px;background:var(--gold);border-color:var(--ink)}
 .own-day .pick button.lost{border:1.5px dashed #c0341f;color:#8d1f10}
-.own-day .hides{margin:7px 0 0;padding:5px 8px;border-left:5px solid #c0341f;font:600 12.5px/1.3 system-ui,sans-serif}
+.own-day .hides{margin:7px 0 0;padding:5px 8px;border-left:5px solid #c0341f;font:600 12.5px/1.3 var(--b-type)}
 .overlay.lays .ar .chips .chip.here{visibility:visible}
 `
 
@@ -118,6 +120,7 @@ export function createOwnDayCard(overlay: HTMLElement, on: { held(asked: OwnDayA
   })
   const { el } = panel
   el.hidden = true
+  pageFrame(el)
   // What is written is in the day as it is written, and the walk goes on beside it.
   el.addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if (t.dataset.action === 'name' || t.dataset.action === 'words') pick(t.dataset.action, t.value) })
   return {
@@ -138,8 +141,7 @@ export function createOwnDayCard(overlay: HTMLElement, on: { held(asked: OwnDayA
       if (!open || !shown) return
       el.style.top = px(top)
       // As tall as the window leaves it, whatever lies on it: its two buttons stand still (dayFoot.ts).
-      // The bar and its news stand at the foot of the page (R442): the button that ends the card lay under them in a window 700 high.
-      el.style.height = px(innerHeight - top - 94 * words())
+      el.style.height = px(pageHigh())
       const at = document.activeElement, writes = at instanceof HTMLInputElement && el.contains(at)
       if (!writes) panel.set(ownDayHtml(shown, points, twice.asks('off')))
     },

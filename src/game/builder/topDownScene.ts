@@ -9,6 +9,7 @@ import { px } from '../front/words.ts'
 import { labelsShown } from './groundLabels.ts'
 import { Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light, type Object3D } from 'three'
 import { boardsOnPage, type DrawnBoard } from './boards.ts'
+import { isQuiet, type Hangs } from '../bar/boards.ts'
 import { arrivals, batchWays, commandGlow, commandReach, guestOutfits, guestScale, lookStock, penDisplay, setCoat, shadowPass, spaceSigns, stationReach, type Coat } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -97,6 +98,8 @@ export interface PlanFrame {
    * opening frames the park in the room beside it (art/morning2), from the first frame it shows on.
    */
   readonly paletteRight?: number
+  /** Boards that are not drawn now (bar/boards.ts), by where they hang. */
+  readonly quiet?: readonly Hangs[]
   /**
    * Round twenty-four: the pixels at the window's top that panels keep; the opening frames the park below them, so none
    * covers a pen's sign. Kept once shown, as the palette's room is.
@@ -474,6 +477,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
 
   let ways: { key: string; batch: ReturnType<typeof batchWays> } | null = null
+  /** Those not drawn in the last frame. */
+  let quieted: readonly Object3D[] = []
   /** The gate boards of the last frame, as spaceSigns seated them. */
   let drawn: readonly Object3D[] = []
   let room = 0
@@ -535,7 +540,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
 
   return {
-    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, roomTop: top = 0, pointing = false, still: handStill = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted, life = seconds, poses: lived, also, play }) {
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, quiet = [], roomTop: top = 0, pointing = false, still: handStill = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted, life = seconds, poses: lived, also, play }) {
       poses = lived
       const entities = litSeat(dressed ? placedEntities : dressPens(placedEntities, pens, pennants), commandCenters)
       if (extra !== extraShown) {
@@ -624,8 +629,11 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       } else passes.moving?.update()
       // art/morning2: the gate boards, scene banners, towers' roof badges and sale boards (art/zoo) seated clear of one another at this zoom.
       const signs = [...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name))
-      spaceSigns(signs, half, stage.renderer.domElement.clientHeight || stage.renderer.domElement.height)
-      drawn = signs.filter((o) => o.name !== 'prop.sign.scene')
+      quieted = signs.filter((o) => o.name === 'prop.sign.gate' && isQuiet(quiet, o.position))
+      for (const o of signs) o.visible = !quieted.includes(o)
+      const hung = signs.filter((o) => o.visible)
+      spaceSigns(hung, half, stage.renderer.domElement.clientHeight || stage.renderer.domElement.height)
+      drawn = hung.filter((o) => o.name !== 'prop.sign.scene')
       drawGlow(commandCenters)
       if (coverage) drawReach(`station ${JSON.stringify(coverage)}`, () => stationReach(coverage))
       else if (reach) drawReach(`seat ${JSON.stringify(reach)} ${meadow?.clear.length}`, () => commandReach(reach.center, openGround(meadow), reach.watched))
@@ -651,9 +659,13 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       if (!a || box.width < 8 || box.height < 8) return
       watched = typeof pen === 'string' ? pen : null
       const hidden = [...(signs ? [] : [...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name))), markGroup, ...(extraShown ? [extraShown] : [])].filter((o) => o.visible)
+      // A photograph of the whole has every board.
+      const back = signs ? quieted : []
+      for (const o of back) o.visible = true
       for (const o of hidden) o.visible = false
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
+      for (const o of back) o.visible = false
     },
     stayWith(pen, atOnce = false) {
       if (pen === null) {

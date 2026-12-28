@@ -18,11 +18,12 @@ export const LOOK_A: Look = {
   values: {
     bar: PAPER, 'bar-ink': INK, 'bar-dim': '#5b6a70', 'bar-edge': '0 -1px 0 #13272f52',
     tray: PAPER, 'tray-ink': INK, 'tray-edge': '4px',
-    head: PAPER, 'head-ink': INK, hold: `linear-gradient(${RED} 0 2px,transparent 2px 4px,${ORANGE} 4px 6px,transparent 6px 8px,${GOLD} 8px)`,
+    head: PAPER, 'head-ink': INK, 'head-over': '#efefe7', hold: `linear-gradient(${RED} 0 2px,transparent 2px 4px,${ORANGE} 4px 6px,transparent 6px 8px,${GOLD} 8px)`,
     paper: PAPER, sunk: '#efefe7', rule: '#d8d9cf', edge: '#13272f57',
     ink: INK, dim: '#5b6a70', faint: '#8a9497',
     on: INK, 'on-ink': PAPER,
-    up: '#1b8549', down: RED,
+    up: '#1b8549', down: RED, good: '#1b7a44', low: RED,
+    act: '#efefe7', 'act-ink': INK, 'act-edge': 'inset 0 -2px 0 #cfd1c6', 'act-over': '#e4e5da', 'act-on': RED, 'act-on-ink': '#ffffff', 'act-on-edge': 'inset 0 -2px 0 #8e1a10',
     alarm: RED, 'alarm-ink': '#ffffff', beat: '#ffd9d3', restless: '#a9700f',
     goal: `linear-gradient(${RED} 0 2px,${ORANGE} 2px 4px,${GOLD} 4px)`, unread: RED, 'unread-ink': '#ffffff', face: GOLD,
     tip: INK, 'tip-ink': PAPER,
@@ -47,10 +48,7 @@ export const LOOK_A: Look = {
 .b-tile.on{background:var(--hue);color:var(--b-on-ink)}
 /* B's: which speed runs is seen at once. */
 .b-time{color:#7d888b}.b-time.on{background:${GOLD};color:var(--b-ink);box-shadow:inset 0 -3px 0 ${ORANGE}}
-.b-act{background:var(--b-sunk);box-shadow:inset 0 -2px 0 #cfd1c6}
-.b-act:hover{background:#e4e5da}
 .b-act:active{transform:translateY(2px);box-shadow:none}
-.b-act.on{background:${RED};color:#fff;box-shadow:inset 0 -2px 0 #8e1a10}
 .b-letter>.b-key.b-key{background:none}.b-letter>.b-key:hover{background:var(--b-sunk)}
 `,
   signs: {
@@ -69,6 +67,7 @@ export const LOOK_A: Look = {
     pause: small(`<path ${I} d="M5 4H10V20H5ZM14 4H19V20H14Z"/>`),
     speeds: [small(`<path ${I} d="M7 4 19 12 7 20Z"/>`), small(`<path ${I} d="M2.5 5 12 12 2.5 19ZM12 5 21.5 12 12 19Z"/>`), small(`<path ${I} d="M0 6 8 12 0 18ZM8 6 16 12 8 18ZM16 6 24 12 16 18Z"/>`)],
     // The three stripes: the menu.
+    walk: sign(`<circle ${C} cx="13.6" cy="3.4" r="2.6"/><path ${K} d="M10.4 7.2 14.6 6.8 16.6 11 20 12.6 19.2 14.6 15 12.9 14.2 11.4 13.2 14.6 16.6 18 17.6 22.8H15L14.2 19.2 10.8 16.2 9.4 19.4 5.6 22.9 3.9 21.2 7.2 18 9.6 10 7.8 11.2 7 14.4 4.8 13.9 6 9.8Z"/>`),
     menu: small(`<path fill="${RED}" d="M2 3.6H22V7.8H2Z"/><path fill="${ORANGE}" d="M2 9.9H22V14.1H2Z"/><path fill="${GOLD}" d="M2 16.2H22V20.4H2Z"/>`),
     shut: small('<path stroke="currentColor" stroke-width="3.4" d="M3 3 21 21M21 3 3 21"/>'),
     shield: [

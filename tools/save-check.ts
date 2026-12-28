@@ -403,7 +403,7 @@ await driveBuild(3000, async (page, url) => {
       return of(document.documentElement)
     })
     const HINTS = /front seat|cabin yourself|down here since|gets you up|takes a picture|from its hatch|shuts the lid|hatch is by|back to building|where you want to stand|gets on\.|gets off\.|in park hours|hunters out|gondola comes|the train goes|and it goes\.|it caught you/i
-    const sign = (): Promise<string | null> => page.evaluate(() => document.querySelector<HTMLElement>('[data-a="walk"]')?.innerText ?? null)
+    const sign = (): Promise<string | null> => page.evaluate(() => document.querySelector('.b-sign[data-sign="walk"]:not([hidden])')?.getAttribute('aria-label') ?? null)
     const press = (sel: string): Promise<boolean> => page.evaluate((s) => { const b = document.querySelector<HTMLElement>(s); b?.click(); return b !== null }, sel)
     /** All of it that one can open: the title's settings, the shelves, the card of each ride, the page Escape stops at. */
     const looked = async (on: (s: number) => Promise<void>, rides: readonly string[]): Promise<{ readonly all: string; readonly cards: readonly string[] }> => {
@@ -525,7 +525,7 @@ await driveBuild(3000, async (page, url) => {
     await isleOn(1)
     check((await sign()) === SEAT_WORDS.walk, `the page has a sign: ${SEAT_WORDS.walk}`)
     const spec = areaSpec(at.id), walked = [...at.site.kind].findIndex((k, c) => k === KIND.path && at.site.kind[c + 1] === KIND.path), spot = { x: spec.x + (xOf(walked) + 0.5) * CELL_WORLD_METRES, z: spec.z + (yOf(walked) + 0.5) * CELL_WORLD_METRES }
-    await press('[data-a="walk"]')
+    await press('.b-sign[data-sign="walk"]')
     await isleOn(0.2)
     check((await words()).includes(SEAT_WORDS.where), `it says: ${SEAT_WORDS.where}`)
     const on = await page.evaluate(({ x, z }) => { const g = (window as Win).__areas!; g.look({ x: x + 30, z: z - 30, half: 110 }); g.step(0.05); return g.pageOf(x, z) }, spot)
@@ -551,11 +551,11 @@ await driveBuild(3000, async (page, url) => {
     check(!(await seat()).on && Math.hypot(up.x - where!.x - spec.x, up.z - where!.z - spec.z) < 1, 'Escape takes him up over the place he stood at')
     check((await pace()) === fast, 'with his clock as he had it')
 
-    // And there by night: chosen beside the sign, the night of that area takes over where he stands, and Escape gives him back with the island as it was.
-    await press('[data-a="walk"]')
+    // And there by night: chosen over the sign, the night of that area takes over where he stands, and Escape gives him back with the island as it was.
+    await press('.b-sign[data-sign="walk"]')
     await isleOn(0.2)
     check((await words()).includes(SEAT_WORDS.hours.calm), `beside the sign he chooses: ${Object.values(SEAT_WORDS.hours).join(', ')}`)
-    await press('[data-a="hours"][data-id="calm"]')
+    await press('[data-b="hours:calm"]')
     await isleOn(0.2)
     await page.evaluate(({ x, z }) => { const g = (window as Win).__areas!; g.look({ x: x + 30, z: z - 30, half: 110 }); g.step(0.05) }, spot)
     await page.mouse.move(on.x, on.y)
@@ -579,9 +579,9 @@ await driveBuild(3000, async (page, url) => {
     const above = await view()
     check(Math.hypot(above.x - walkedTo.night!.x - spec.x, above.z - walkedTo.night!.z - spec.z) < 1, 'Escape takes him up over the place he stood at in the night')
     check((await pace()) === fast, 'with his clock as he had it')
-    await press('[data-a="walk"]')
+    await press('.b-sign[data-sign="walk"]')
     await isleOn(0.2)
-    await press('[data-a="hours"][data-id="park"]')
+    await press('[data-b="hours:park"]')
     await page.keyboard.press('Escape')
     await isleOn(0.2)
 

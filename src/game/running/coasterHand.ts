@@ -824,9 +824,9 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       for (const key of heard.keys()) if (!running.some((t) => t.key === key)) heard.delete(key)
       return { still: scene.still, moving: scene.moving, keys }
     },
-    card(top) {
-      if (top === null) { over.clear(); return cardEl.frame(null, 0, false) }
-      cardEl.frame(cardView(), top, card !== null && test !== null && test.till === null)
+    card(on, seconds) {
+      if (!on) { over.clear(); return cardEl.frame(null, false, seconds) }
+      cardEl.frame(cardView(), card !== null && test !== null && test.till === null, seconds)
       const c = bring ? openOne() ?? (card === 'drawn' && hold.station && whole ? { station: hold.station, track: whole } : null) : null
       bring = false
       if (c) host.aside([...stationCells(c.station), ...c.track.map((n) => n.cell)], cardEl.el.getBoundingClientRect())

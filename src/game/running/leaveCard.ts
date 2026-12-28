@@ -8,16 +8,17 @@ import type { ClosingView } from '../../core/view/runView.ts'
 import { unpaid } from '../builder/no.ts'
 import { createPanel, esc, money } from '../builder/panels.ts'
 import { px } from '../front/words.ts'
+import { pageFrame } from '../bar/window.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
 
 const CSS = `
-.run-leave{z-index:4;width:min(430px,calc(100vw - 32px));box-sizing:border-box;padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 40px)}
+.run-leave{z-index:4;width:min(430px,calc(100vw - 32px));box-sizing:border-box;padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 110px)}
 .run-leave[hidden]{display:none!important}
-.run-leave>b{font:700 18px/1.25 Georgia,serif}
+.run-leave>b{font:700 18px/1.25 var(--b-type)}
 .run-leave .rows{display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0}
 .run-leave .row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;border:2px solid var(--ink);border-radius:9px;padding:7px 9px;background:#fffaea}
 .run-leave .row b{font-size:15px}
-.run-leave .row small{grid-column:1;font-size:12.5px;line-height:1.3;color:#45616a}
+.run-leave .row small{grid-column:1;font-size:12.5px;line-height:1.3;color:var(--b-dim)}
 .run-leave .row button{grid-column:2;grid-row:1/3;min-height:34px;min-width:118px}
 .run-leave .row button.sure{background:var(--gold)}
 .run-leave p:empty{display:none}
@@ -59,6 +60,7 @@ export function createLeaveCard(overlay: HTMLElement, ship: (id: number) => void
     else { open = false; if (action === 'go') go() }
   })
   panel.el.hidden = true
+  pageFrame(panel.el)
   return {
     el: panel.el,
     open() { open = true },

@@ -154,7 +154,7 @@ const CSS = `
 .run-piece .row{display:flex;align-items:center;gap:6px}
 .run-piece .row svg{width:28px;height:28px;flex:none}
 .run-piece b{font-size:14px;flex:1}
-.run-piece .says{font-size:13px;line-height:1.3;color:#45616a}
+.run-piece .says{font-size:13px;line-height:1.3;color:var(--b-dim)}
 .run-piece .says{max-width:250px}
 .run-piece .do button{flex:1;min-height:28px;padding:4px 7px;white-space:nowrap}
 .gd-pick{display:flex;flex-wrap:wrap;gap:5px;padding:2px 1px}
@@ -168,12 +168,12 @@ const CSS = `
 .gd-plates div{position:absolute;left:0;top:0;max-width:210px;padding:1px 8px 2px;font:italic 600 12px/1.25 Georgia,serif;text-align:center;color:#3d2c08;background:linear-gradient(#f3d98a,#d8b04e);border:1.5px solid #7a5a16;border-radius:3px;box-shadow:1px 2px 0 #0326334d}
 .gd-plates div.bare{pointer-events:auto;cursor:pointer;border-style:dashed}
 .gd-lives{display:grid}.gd-lives>div{grid-area:1/1}.gd-lives .no{visibility:hidden}
-.gd-ask{font:700 12px system-ui,sans-serif;padding:3px 1px 0}
+.gd-ask{font:700 12px var(--b-type);padding:3px 1px 0}
 .gd-had button{text-align:left;flex:1 1 100%}.gd-had small{float:right;font-weight:500;color:var(--dim);padding-left:8px}
 .gd-hint{font-size:12px;color:var(--dim);display:flex;flex-wrap:wrap;align-items:center;gap:3px 9px}
 /* What is not to be said now keeps its place: with it went a line, and the names over it moved under the hand (day-6, D281: the wrong animal picked). */
 .gd-hint span{white-space:nowrap}.gd-hint span.no{visibility:hidden}
-.gd-hint kbd{font:700 11px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 5px;color:var(--ink)}
+.gd-hint kbd{font:700 11px var(--b-type);border:1.5px solid var(--ink);border-radius:4px;padding:0 5px;color:var(--ink)}
 `
 
 export function createGardenHand(overlay: HTMLElement, host: GardenHost): GardenHand {
