@@ -2,7 +2,7 @@
 // tools/play/README.md says how to play it.
 //
 //   node tools/play/night.ts <park> [seed] [port] [--reaction-ms=250] [--out=dir]
-//     park: compact | sprawling | exposed (the test door's reference parks) | thin | rich | fenced (its islands at the cut)
+//     park: compact | sprawling | exposed (the test door's reference parks)
 //           | landing | stables | safari (an area of the island of areas as a scripted player has it on day 16: ?areas=1&seed=5&days=16&cut=; landing@22: on day 22)
 //     seed: the night's seed (default: the park's own, as the test door plays it); port: default 47890
 //     --fight=wound, --way=map: the test door's &fight=wound and &way=map (the second fight; the map's night, no arrow);

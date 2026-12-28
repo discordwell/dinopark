@@ -5,7 +5,7 @@ import { withFight } from '../src/core/breach/animals/pack.ts'
 import type { ReferenceParkName } from '../src/core/testing/referenceParks.ts'
 import { doorNight } from './night-lead.ts'
 
-const places = process.argv.slice(2).length > 0 ? process.argv.slice(2) : ['compact:1', 'sprawling:1', 'exposed:1', 'thin:0', 'rich:0', 'fenced:0']
+const places = process.argv.slice(2).length > 0 ? process.argv.slice(2) : ['compact:1', 'sprawling:1', 'exposed:1']
 for (const place of places) {
   const [name, seed] = place.split(':') as [string, string | undefined]
   const today = doorNight(name as ReferenceParkName, Number(seed ?? 0))

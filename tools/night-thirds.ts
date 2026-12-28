@@ -1,4 +1,4 @@
-// Usage: node tools/night-thirds.ts [--way today,map] [--who skilled,firstTimer] [--parks compact,sprawling,exposed,thin,rich,fenced] [--seeds 1-10]
+// Usage: node tools/night-thirds.ts [--way today,map] [--who skilled,firstTimer] [--parks compact,sprawling,exposed] [--seeds 1-10]
 // lane/pack, 2026-12-20 (09 section 14 step 1, "the island worsens, on today's night"; sim table E): one JSON row a night,
 // played from the door by a scripted player, on today's night or the map's night (`withWay`): the fights by third of the
 // night, the longest stretch with no animal minding the player, men lost, deaths, rounds fired, hurts, the jobs done, the
@@ -143,7 +143,7 @@ export function thirdsNight(way: NightWay, park: ReferenceParkName, seed: number
 if (import.meta.url === `file://${process.argv[1]}`) {
   const ways = flag('--way', 'today,map').split(',') as NightWay[]
   const whos = flag('--who', 'skilled,firstTimer').split(',') as BreachProfile[]
-  const parks = flag('--parks', 'compact,sprawling,exposed,thin,rich,fenced').split(',') as ReferenceParkName[]
+  const parks = flag('--parks', 'compact,sprawling,exposed').split(',') as ReferenceParkName[]
   const [s0, s1] = flag('--seeds', '1-10').split('-').map(Number) as [number, number]
   for (const way of ways) for (const who of whos) for (const park of parks) for (let seed = s0; seed <= (s1 ?? s0); seed++) console.log(JSON.stringify(thirdsNight(way, park, seed, who)))
 }

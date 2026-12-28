@@ -1,6 +1,6 @@
 // Where the one night's picture and its walls disagree (2026-12-23, R319: "what is drawn between a knee and a head stops you, and nothing else does").
 //
-//   node tools/play/walls.ts [--places=compact,sprawling,exposed,built,own,zoo,thin,rich,fenced] [--seeds=1-3] [--jobs=3] [--json=FILE] [--at=x,z,r | --at=below]
+//   node tools/play/walls.ts [--places=compact,sprawling,exposed,built,own,zoo] [--seeds=1-3] [--jobs=3] [--json=FILE] [--at=x,z,r | --at=below]
 //
 // A body is stood a quarter metre apart everywhere a person gets to, over the meshes the night really draws (wallsOf.ts), and below in every room and tunnel:
 // - through: its middle is inside something drawn between a knee and a head;

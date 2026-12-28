@@ -74,8 +74,8 @@ export function offerRun(where: string, savedAt: number, now: number, discard: (
  * by where it stands; null, and he begins anew.
  */
 export const refusedIsle = (next: 'zoo' | 'island' | null): Promise<void> => card((show, close) => {
-  const [zoo, on] = next === 'zoo' ? ['Your other zoo goes on, and will move to the new island.', 'Open that zoo'] : next === 'island' ? ['Your other game opens next.', 'Go on'] : ['The zoo you moved from is closed, so you begin with a new one.', 'Begin a new zoo']
-  show('Your island is from before the squares', ['You now buy land square by square, so this island cannot go on. It stays in this browser.', zoo!], [[on!, true, () => close()]])
+  const [zoo, on] = next === 'zoo' ? ['Your other zoo goes on, and will move to the new island.', 'Open that zoo'] : next === 'island' ? ['Your other game opens next.', 'Go on'] : ['The zoo you left is closed: you begin with a new one.', 'Begin a new zoo']
+  show('Your island is from before the squares', ['You now buy land by the square, so it cannot go on.', 'It stays in this browser.', zoo!], [[on!, true, () => close()]])
 })
 /** A save that could not be opened (R337): said plainly, once, and a new zoo begins. */
 export const refusedRun = (): Promise<void> =>
