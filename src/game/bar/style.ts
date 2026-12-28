@@ -99,13 +99,13 @@ export const BAR_CSS = `
 .with-bar .fb-pal .no-room,.with-bar .ar .tools .tile small,.with-bar .ar .tools .tile br{display:none!important}
 .with-bar .fb-pal .dp-tile:has(.no-room),.with-bar .fb-pal .roomless,.with-bar .ar .tools .tile:has(.bad),.with-bar .ar .tools .tile.poor{color:var(--b-faint)}
 .with-bar .fb-pal .dp-tile:has(.no-room) svg,.with-bar .fb-pal .roomless svg,.with-bar .ar .tools .tile:has(.bad) .ic,.with-bar .ar .tools .tile.poor .ic{filter:grayscale(1);opacity:.45}
-.with-bar .ar .tools .sub{flex:none;writing-mode:vertical-rl;rotate:180deg;margin:0;padding:4px 1px;text-align:center;font:600 12px/1.1 var(--b-type);color:var(--b-dim);border-right:1px solid var(--b-rule)}
-.with-bar .ar .tools .sub small,.with-bar .fb-pal .none-fits{display:none}
+.with-bar .ar .tools>.sub{flex:none;writing-mode:vertical-rl;rotate:180deg;margin:0;padding:4px 1px;text-align:center;font:600 12px/1.1 var(--b-type);color:var(--b-dim);border-right:1px solid var(--b-rule)}
+.with-bar .ar .tools>.sub small,.with-bar .fb-pal .none-fits{display:none}
 .with-bar .ar .just{top:auto!important;bottom:${BAR_HIGH + TRAY_HIGH + 34}px;left:8px}
 .with-bar .ar .acct{bottom:${BAR_HIGH + 8}px}
 .with-bar .run-threatens{top:auto!important;right:8px!important;bottom:${BAR_HIGH + 8}px}
 /* Near and far. */
-.with-bar[data-far] .run-said,.with-bar[data-far] .run-thought,.with-bar[data-far] .ar .chip:not(.lost):not(.eggs):not(.here):not(.warn){display:none!important}
+.with-bar[data-far] .run-said,.with-bar[data-far] .run-thought,.with-bar[data-far] .line-board,.with-bar[data-far] .ar .chip:not(.lost):not(.eggs):not(.here):not(.warn){display:none!important}
 /* From over the whole island a name is on the pointer, and only what needs him wears a mark. */
 .with-bar .ar .area:not(.at){opacity:0;pointer-events:none}.with-bar .ar .area .ours,.with-bar .ar .area>button,.with-bar .ar .area .about{display:none}
 
