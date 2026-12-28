@@ -320,6 +320,7 @@ function surfaceFields(g: Ground): { readonly pave: Float32Array; readonly earth
   const fields = { pave: make(), earth: make(), gravel: make(), bed: make() }
   const { min } = g.land.bounds
   for (const w of g.land.ways) {
+    if (w.bare === true) continue
     const field = w.kind === 'walk' ? fields.pave : w.kind === 'track' ? fields.earth : w.kind === 'stream' ? fields.bed : fields.gravel
     const reach = w.half + 3
     const xs = w.at.map((p) => p[0])

@@ -350,7 +350,8 @@ function build(land: LandLevel): Ground {
       }
       continue
     }
-    for (const s of stretchesOf(w.at)) for (let q = 0, end = along(s, w.half + REACH); q < end; q++) draws(near.k[q]!, max(0, near.d[q]! - w.half), near.y[q]!)
+    const half = w.half + (w.verge ?? 0)
+    for (const s of stretchesOf(w.at)) for (let q = 0, end = along(s, half + REACH); q < end; q++) draws(near.k[q]!, max(0, near.d[q]! - half), near.y[q]!)
   }
   for (const p of land.pads) over(p.box, REACH, (k, x, z) => draws(k, max(0, outOfBox(p.box, p.round, x, z)), 0))
   for (const c of land.clearings) over({ min: c.at, max: c.at }, c.radius + REACH, (k, x, z) => {
@@ -842,7 +843,7 @@ export function surfaceKind(g: Ground, p: Vec2, y: number): LandSurface {
     const gap = d - w.half
     if (w.kind === 'stream' ? gap > 0.6 : gap > 0) continue
     if (w.kind === 'stream' && (Math.abs(at - y) < 1 || (w.deep !== undefined && y < at))) return 'water'
-    if (cut !== walled(w)) continue
+    if (cut !== walled(w) || w.bare === true) continue
     const kind: LandSurface = w.kind === 'walk' ? 'paving' : w.kind === 'track' ? 'earth' : 'gravel'
     if (best === null || gap < best.gap) best = { gap, kind }
   }

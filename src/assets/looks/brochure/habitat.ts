@@ -116,7 +116,7 @@ export const habitats: Record<Resident, Palette> = {
 }
 
 // Inclined strata. Reverse the cant of adjacent plates.
-export function crag(m: Cut, p: Palette, h: number, r: number, tilt: number) {
+export function crag(m: Cut, p: Pick<Palette, 'rock'>, h: number, r: number, tilt: number) {
   const lean = tilt * r * 0.28
   m.lathe(
     (_, j) => p.rock[j]!,
@@ -130,7 +130,7 @@ export function crag(m: Cut, p: Palette, h: number, r: number, tilt: number) {
   )
 }
 
-function leaves(m: Cut, p: Palette, n: number, wide: number, high: number, drop: number) {
+export function leaves(m: Cut, p: Pick<Palette, 'leaves'>, n: number, wide: number, high: number, drop: number) {
   for (let i = 0; i < n; i++) {
     const [s, c] = arc(i, n)
     const h = high * (1 + 0.21 * Math.sin(i * 9))

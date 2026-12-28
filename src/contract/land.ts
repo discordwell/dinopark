@@ -44,6 +44,10 @@ export interface LandWay {
   readonly half: number
   /** 493, of water: its bed goes on down inside its edge at the slope of its banks, so many metres more. Absent: it is level, and one wades it. */
   readonly deep?: number
+  /** So many metres beside it are as level as it is, as by day beside a walk of his. Absent: the ground rises from its edge. */
+  readonly verge?: number
+  /** Grass, and no trodden earth: a way through the banks that nobody made. */
+  readonly bare?: true
 }
 
 /** A sunk floor with a wall round it: a pen behind its ha-ha, the keepers' yard (`yard:<zone>`), a ditch's end. */
@@ -168,10 +172,11 @@ export interface LandZone {
 /** One of the park's own pieces, as the day places it, put on the land: a kiosk, a bench, a sign, a jeep. */
 export interface LandThing {
   readonly id: string
-  readonly asset: 'prop.ices' | 'prop.parasol' | 'prop.bench' | 'prop.bin' | 'prop.sign.exhibit' | 'prop.sign.pip' | 'prop.flags' | 'prop.jeep' | 'prop.crate' | 'prop.carcass' | 'prop.balloons'
+  readonly asset: 'prop.ices' | 'prop.parasol' | 'prop.bench' | 'prop.bin' | 'prop.sign.exhibit' | 'prop.sign.pip' | 'prop.flags' | 'prop.jeep' | 'prop.crate' | 'prop.carcass' | 'prop.balloons' | 'prop.left'
   readonly at: Vec2
   /** Its facing, as an entity's (0 leaves its front at +Z). */
   readonly facing: number
+  readonly variant?: number
 }
 
 export interface LandLamp {

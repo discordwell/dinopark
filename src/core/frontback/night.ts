@@ -16,8 +16,8 @@
  *   footprint beside its door; armouries are not carried (the night has no s.11 yet);
  * - the yards are not carried, and the lane only as walk: gameplay's 07:50Z ask names the lane as one
  *   more kind of way and the yards as errand sites (`cutOf` gives them as data).
- * - a park with no control room or no shelter (any before the licence) gets each on the free open
- *   cell beside the walk nearest the visitor center's door, unpaid, as the cut supplies what the night needs;
+ * - a park with no control room or no shelter (any before the licence) has the night's own door and the way off by air each on the free open
+ *   cell beside the walk nearest the visitor center's door; no shelter stands there (`noShelter`);
  * - a path or lane over water is written as dry ground (a bridge), which the old rules never had;
  * - cash is the one funding round; the detail is the roster.
  * - a ground (06 rule 2, core round nine) is not written: the old park has no open ground. Its cells are
@@ -38,6 +38,7 @@ import { cutAt, type Cut } from '../testing/cut.ts'
 import { BUILDING_SIDE, type FenceKind } from '../data/frontBack.ts'
 import { leaderOf } from './attention.ts'
 import { groundsAtCut } from './grounds.ts'
+import { laidByDay } from './meadow.ts'
 import { ownCells, ownCoastersOf, ownCornersOf, ownParkOf } from './ownPark.ts'
 import { withoutRides } from './rides.ts'
 import { reading } from './hand.ts'
@@ -171,6 +172,8 @@ export function parkStateOf(built: FbPark): ParkState {
   const stops = [...views].sort((a, b) => firstAt(a) - firstAt(b)).map((v) => v.id)
   // A young park has no control room or shelter: the cut would place them by the old rules and finds no room on some sites.
   const taken = ownCells(built)
+  const laid = laidByDay(built)
+  for (const g of laid.growth) taken.add(g.cell)
   const onWalk = new Set<number>(walk)
   // Where nothing of his stands, while there is such a place.
   const near = (opens?: (c: number, onto: number) => boolean): SiteCell | null => freeNear(park, doorOf(vc), onWalk, taken, opens) ?? freeNear(park, doorOf(vc), onWalk, supplied, opens)
@@ -179,6 +182,7 @@ export function parkStateOf(built: FbPark): ParkState {
   const bunker = controls[0] ? doorSide(controls[0]) : (near((c, onto) => !domeOnGate(cell(doorOf(vc)), { inside: cell(c), outside: cell(onto) })) ?? near())
   if (bunker !== null) for (const on of [taken, supplied]) on.add(bunker)
   const strongpoint = shelter ? doorSide(shelter) : near()
+  // Of the ground as he left it: a ride's stations go below, and its squares are his by night too.
   const own = ownParkOf(built), coasters = ownCoastersOf(built), corners = ownCornersOf(built)
   return {
     version: 1,
@@ -205,6 +209,7 @@ export function parkStateOf(built: FbPark): ParkState {
     ipo: null,
     nextId,
     leader: leader === null ? null : penId(leader),
+    laid, ...(shelter ? {} : { noShelter: true as const }),
     ...(own === undefined ? {} : { own }),
     ...(coasters === undefined ? {} : { coasters }),
     ...(corners === undefined ? {} : { corners }),

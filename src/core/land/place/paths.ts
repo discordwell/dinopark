@@ -1,75 +1,21 @@
 /**
- * The lines feet have worn between what the player placed: the guests' walk and the service roads along their own paved
- * cells, wound between the pens and the roads dug before them; tracks through the ground left over; the river in its bed.
+ * The lines between what the player placed: the guests' walk down the middle of its own squares; tracks through the ground left over; the river in its bed.
  * Where a line comes over a cut or the river it goes by a bridge (a track fords the river).
  */
 import type { LandCrossing, LandPoint, LandWay } from '../../../contract/land.ts'
 import type { SiteCell } from '../../../contract/ids.ts'
 import { LAND } from '../../data/land.ts'
 import { distance, type Bounds, type Vec2 } from '../../geom/vec2.ts'
-import { cellAt, cellX, cellY } from '../../ids.ts'
+import { cellAt, cellCentreWorld, cellX, cellY } from '../../ids.ts'
 import { hash, noise } from '../ground.ts'
 import { outOfCuts, point, type Cuts } from './cuts.ts'
+import { Net, resampled } from './net.ts'
 import { inside, pairKey, SIDES, type Site } from './site.ts'
 import { fromSegment, onto, route, smooth, TILE, type Tiles } from './route.ts'
 
 const { sqrt, min, max } = Math
 const metresOf = (at: readonly Vec2[]): number => at.reduce((s, q, i) => (i === 0 ? 0 : s + distance(at[i - 1]!, q)), 0)
 const cellBox = (c: number, m: number): Bounds => ({ min: { x: cellX(c as SiteCell) * m, z: cellY(c as SiteCell) * m }, max: { x: (cellX(c as SiteCell) + 1) * m, z: (cellY(c as SiteCell) + 1) * m } })
-
-/** Cells joined to their neighbours, and the chains they make between the cells where more or fewer than two meet. */
-class Net {
-  readonly joins = new Map<number, Set<number>>()
-  constructor(cells: Iterable<number>, joined: (a: number, b: number) => boolean) {
-    for (const c of cells) this.joins.set(c, new Set())
-    for (const c of this.joins.keys()) for (const { out } of SIDES) {
-      const n = cellAt(cellX(c as SiteCell) + out.x, cellY(c as SiteCell) + out.z)
-      if (n !== null && this.joins.has(n) && joined(c, n)) this.joins.get(c)!.add(n)
-    }
-  }
-  cut(a: number, b: number): void {
-    this.joins.get(a)?.delete(b)
-    this.joins.get(b)?.delete(a)
-  }
-  has(a: number, b: number): boolean {
-    return this.joins.get(a)?.has(b) ?? false
-  }
-  /** Every square of four cells joined all round loses one of its sides, the one `keeps` least: what is joined stays joined. */
-  thin(keeps: (a: number, b: number) => number): void {
-    for (const c of [...this.joins.keys()].sort((a, b) => a - b)) {
-      const [x, y] = [cellX(c as SiteCell), cellY(c as SiteCell)]
-      const [e, s, d] = [cellAt(x + 1, y), cellAt(x, y + 1), cellAt(x + 1, y + 1)]
-      if (e === null || s === null || d === null) continue
-      const sides = [[c, e], [c, s], [e, d], [s, d]] as const
-      if (!sides.every(([a, b]) => this.has(a, b))) continue
-      const least = sides.reduce((a, b) => (keeps(b[0], b[1]) < keeps(a[0], a[1]) ? b : a))
-      this.cut(least[0], least[1])
-    }
-  }
-  chains(ends: (c: number) => boolean): number[][] {
-    const out: number[][] = []
-    const used = new Set<number>()
-    const isEnd = (c: number): boolean => this.joins.get(c)!.size !== 2 || ends(c)
-    const follow = (from: number, to: number): void => {
-      if (used.has(pairKey(from, to))) return
-      const chain = [from, to]
-      used.add(pairKey(from, to))
-      while (!isEnd(chain[chain.length - 1]!) && chain[chain.length - 1] !== from) {
-        const at = chain[chain.length - 1]!
-        const next = [...this.joins.get(at)!].find((n) => n !== chain[chain.length - 2])
-        if (next === undefined || used.has(pairKey(at, next))) break
-        used.add(pairKey(at, next))
-        chain.push(next)
-      }
-      out.push(chain)
-    }
-    const cells = [...this.joins.keys()].sort((a, b) => a - b)
-    for (const c of cells) if (isEnd(c)) for (const n of [...this.joins.get(c)!].sort((a, b) => a - b)) follow(c, n)
-    // A ring with no end on it.
-    for (const c of cells) for (const n of [...this.joins.get(c)!].sort((a, b) => a - b)) follow(c, n)
-    return out
-  }
-}
 
 // ---------------------------------------------------------------- the river
 
@@ -115,6 +61,13 @@ export function streamsOf(site: Site): LandWay[] {
 /** A place in a cell for a line to come to: as clear as the cell has, and a little off its middle. */
 function anchorIn(site: Site, tiles: Tiles, cuts: Cuts, c: number): Vec2 {
   const box = cellBox(c, site.m)
+  // His own walk runs down the middle of its squares, as the day draws it.
+  if (site.use[c] === 'walk') {
+    const middle = { x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2 }
+    let near = { at: middle, d: tiles.clear[tiles.at(middle)]! > 1 && outOfCuts(cuts, middle) > 1 ? 0 : Infinity }
+    if (near.d > 0) tiles.over(box, -2.5, (k, p) => { const d = distance(p, middle); if (tiles.clear[k]! > 1 && outOfCuts(cuts, p) > 1 && d < near.d) near = { at: p, d } })
+    return near.at
+  }
   if (site.use[c] === 'square') {
     // Before a station's door, which looks south; and before whatever else stands in the middle of its cell.
     return { x: (box.min.x + box.max.x) / 2, z: box.max.z - 4 }
@@ -135,7 +88,7 @@ export interface Paths {
 
 export function layWalks(site: Site, tiles: Tiles, cuts: Cuts, streams: readonly LandWay[]): Paths {
   const paved = new Set<number>()
-  site.use.forEach((u, c) => { if (u === 'walk' || u === 'road' || u === 'square') paved.add(c) })
+  site.use.forEach((u, c) => { if (u === 'walk' || u === 'square') paved.add(c) })
   const net = new Net(paved, () => true)
   // The guests' own round stays; of what is only paved beside it, the draw says.
   net.thin((a, b) => (site.steps.has(pairKey(a, b)) ? 1 : 0) + 0.5 * hash(a, b))
@@ -152,33 +105,41 @@ export function layWalks(site: Site, tiles: Tiles, cuts: Cuts, streams: readonly
       const c = cellAt(Math.floor(p.x / site.m), Math.floor(p.z / site.m))
       return c !== null && cells.has(c)
     }
-    const kind = chain.filter((c) => site.use[c] === 'walk').length * 2 >= chain.length ? 'walk' : 'drive'
-    const half = LAND.half[kind]
+    const half = LAND.half.walk
     const [a, b] = [at(chain[0]!), at(chain[chain.length - 1]!)]
-    const G = { room: half + 3.5, wander: 1.5, salt: i, within }
+    const line = chain.map((c) => cellCentreWorld(c as SiteCell, site.m))
+    const off = (p: Vec2): number => line.reduce((d, q, k) => (k === 0 ? d : min(d, fromSegment([line[k - 1]!.x, line[k - 1]!.z], [q.x, q.z], p))), Infinity)
+    const G = { room: half, salt: i, within, price: (_: number, p: Vec2) => 1 + 0.5 * off(p) }
     const found = route(tiles, a, [b], { ...G, keep: half + 0.6 }) ?? route(tiles, a, [b], { ...G, keep: 0.8 })
     if (found === null) return
-    lay(out, cuts, streams, { id: `${kind}:${i}`, kind, half }, smooth(found, 1.2))
+    lay(out, cuts, streams, { id: `walk:${i}`, kind: 'walk', half, verge: LAND.verge.walk }, smooth(found, 1.6))
   })
   for (const w of out.ways) tiles.line(w.at, w.half + 1, LAND.price.walk)
   return out
 }
 
-/** A walk from each opening in the wall of ground something else lays to the nearest of the park's own. */
+/** The riders' trail where the player drew it, trodden earth as by day. */
+export function layRide(site: Site, cuts: Cuts, streams: readonly LandWay[]): Paths {
+  const out: Paths = { ways: [], crossings: [] }
+  if (site.day.ride.length > 1) lay(out, cuts, streams, { id: 'ride:0', kind: 'track', half: LAND.ride.half, verge: LAND.verge.ride - LAND.ride.half }, smooth(site.day.ride, 0.2, 2))
+  return out
+}
+
+/** The ground kept open from each opening in the wall of ground something else lays to the nearest of the park's own walks: no paving, for by day there is none. */
 export function layDoors(site: Site, tiles: Tiles, cuts: Cuts, streams: readonly LandWay[], walks: Paths): void {
   site.doors.forEach((d, i) => {
     const from = { x: d.at.x + d.out.x * 1.2, z: d.at.z + d.out.z * 1.2 }
     if (!(from.x > 2 && from.z > 2 && from.x < site.bounds.max.x - 2 && from.z < site.bounds.max.z - 2) || site.kept.some((b) => inside(b, from))) return
     const goals = walks.ways.flatMap((w) => resampled(w.at.map(([x, z]) => ({ x, z })), 2).filter((p) => distance(p, from) < 70 && outOfCuts(cuts, p) > 1))
     const found = route(tiles, from, goals, { keep: 0.6, room: LAND.half.drive + 1.5, wander: 0.8, salt: i, most: 160 })
-    if (found !== null && metresOf(found) > 2) lay(walks, cuts, streams, { id: `walk:door:${i}`, kind: 'walk', half: LAND.half.drive }, smooth(found, 1.2))
+    if (found !== null && metresOf(found) > 2) lay(walks, cuts, streams, { id: `track:door:${i}`, kind: 'track', half: LAND.half.drive, bare: true }, smooth(found, 1.2))
   })
 }
 
 /** The way with its bridges: wherever it comes over a cut or the river it goes straight over, on planks. */
-function lay(out: Paths, cuts: Cuts, streams: readonly LandWay[], of: Pick<LandWay, 'id' | 'kind' | 'half'>, points: readonly Vec2[]): void {
+function lay(out: Paths, cuts: Cuts, streams: readonly LandWay[], of: Omit<LandWay, 'at'>, points: readonly Vec2[]): void {
   const line = resampled(points, 0.5)
-  const ford = of.kind === 'track'
+  const ford = of.bare === true
   const wet = (p: Vec2): number => {
     let d = Infinity
     for (const s of streams) for (let i = 0; i + 1 < s.at.length; i++) d = min(d, fromSegment(s.at[i]!, s.at[i + 1]!, p) - s.half + (s.at[i]![2] + 0.45) / LAND.streamSlope)
@@ -249,15 +210,6 @@ function floorAt(cuts: Cuts, p: Vec2): number {
   return low
 }
 
-export function resampled(points: readonly Vec2[], every: number): Vec2[] {
-  const out: Vec2[] = [points[0]!]
-  for (let i = 0; i + 1 < points.length; i++) {
-    const [a, b] = [points[i]!, points[i + 1]!]
-    const n = max(1, Math.round(distance(a, b) / every))
-    for (let k = 1; k <= n; k++) out.push({ x: a.x + ((b.x - a.x) * k) / n, z: a.z + ((b.z - a.z) * k) / n })
-  }
-  return out
-}
 
 // ---------------------------------------------------------------- tracks
 
@@ -315,13 +267,13 @@ export function layTracks(site: Site, tiles: Tiles, cuts: Cuts, streams: readonl
       const way = distance(r[0]!, at(chain[k]!)) < 1e-9 ? r : [...r].reverse()
       return k === 0 ? way : way.slice(1)
     })
-    lay(out, cuts, streams, { id: `track:${i}`, kind: 'track', half: LAND.half.track }, smooth(points, 1.2))
+    lay(out, cuts, streams, { id: `track:${i}`, kind: 'track', half: LAND.half.track, bare: true }, smooth(points, 1.2))
   })
 
   // ---- out onto the walks
   const doors = [...left].flatMap((c) => SIDES.flatMap(({ out: o }) => {
     const n = cellAt(cellX(c as SiteCell) + o.x, cellY(c as SiteCell) + o.z)
-    return n !== null && (site.use[n] === 'walk' || site.use[n] === 'road') ? [{ c, n: n as number, w: hash(c + 3, n) }] : []
+    return n !== null && site.use[n] === 'walk' ? [{ c, n: n as number, w: hash(c + 3, n) }] : []
   })).sort((p, q) => p.w - q.w || p.c - q.c)
   const opened = new Map<number, number>()
   doors.forEach(({ c, n, w }, i) => {
@@ -331,7 +283,7 @@ export function layTracks(site: Site, tiles: Tiles, cuts: Cuts, streams: readonl
     const goals = walks.ways.flatMap((x) => resampled(x.at.map(([px, pz]) => ({ x: px, z: pz })), 2).filter((p) => cellOf(p) === n && outOfCuts(cuts, p) > 1))
     const found = route(tiles, at(c), goals, { ...going([c, n], i + 400), most: 90 })
     if (found === null || metresOf(found) < 4) return
-    lay(out, cuts, streams, { id: `gap:${i}`, kind: 'track', half: LAND.half.gap }, smooth(found, 1.2))
+    lay(out, cuts, streams, { id: `gap:${i}`, kind: 'track', half: LAND.half.gap, bare: true }, smooth(found, 1.2))
     opened.set(g, had + 1)
   })
   // ---- through the bank between two walks side by side

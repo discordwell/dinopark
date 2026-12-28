@@ -120,6 +120,7 @@ export const ASSETS = [
   { name: 'plant.heliconia', size: [5.3, 4.8, 5.3], pivot: 'base', clips: [], what: 'Heliconia clump: understorey in forest cells.' },
   { name: 'plant.meadow', size: [18, 1.4, 10], pivot: 'base', clips: [], what: 'Low drifts of poppies, daisies or buttercups, with occasional sandy rock gardens.' },
   { name: 'plant.rosette', size: [1.9, 1.5, 1.9], pivot: 'base', clips: [], what: 'Ground rosette scattered over meadow and pen ground.' },
+  { name: 'growth.clump', size: [11, 2.8, 11], pivot: 'base', clips: [], what: 'By day, what grows and lies on an open square: ferns, rocks or a fallen trunk (core/data/growth.ts), where the night stands the same.' },
 
   // The parts table: pens, fences and gates.
   { name: 'fence.wire', size: [8, 3.0, 0.3], pivot: 'span', clips: [], what: 'Tier-1 wire pen fence bay: comes with every pen; holds nothing strong in the breach. Variant 81 for the distant day plan.' },

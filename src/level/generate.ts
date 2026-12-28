@@ -214,6 +214,8 @@ function buildSite(ctx: ParkRead, animals: readonly LevelAnimal[]): Site & { rea
   // home/areas (R253): a building of an area's heart, or a resort, is nobody's way through.
   for (const s of park.stands ?? []) if (s.walls === 'solid' || s.walls === 'rooms') for (const c of s.cells) grid[c as SiteCell] = 'blocked'
 
+  for (const h of park.laid?.houses ?? []) if (h.what === 'yard') for (const c of h.cells) grid[c] = 'blocked'
+
   const steps = walkSteps(park)
   /**
    * Whether a held pen's fence lets you cross from `inner` (in pen `pen`) to `outer`: never. Round nineteen (stranger U,

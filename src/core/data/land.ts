@@ -37,7 +37,10 @@ export const LAND = {
   /** The earth behind a pen's big gate goes down at `slope`, `half` to each side, the first of them that keeps `clear` metres off its hatch and keepers' gate; where a wall has fallen in, at `fallen`. */
   ramp: { gate: [{ slope: 0.27, half: 2.8 }, { slope: 0.4, half: 2.4 }, { slope: 0.55, half: 2 }], clear: 2.4, fallen: 0.5 },
   /** Half the width of each way, metres; `gap`: a track's way out through a bank. */
-  half: { walk: 2.6, drive: 2.3, track: 1.3, gap: 1.1 },
+  half: { walk: 4, drive: 2.3, track: 1.3, gap: 1.1 },
+  /** His walk's paving is eight metres broad by day, and the ground as level for three beside it (view/dayRelief.ts); the riders' trail, from the day's drawing of it (looks/brochure/areas/land.ts bridlePath), its pale posts `off` its middle. */
+  verge: { walk: 3, ride: 6.6 },
+  ride: { half: 5.4, post: 6.1, every: 7.5 },
   /** The river: half its bed, and how deep the bed lies. */
   streamHalf: 2.4,
   streamBed: -2.6,
@@ -63,8 +66,8 @@ export const LAND = {
   mark: { radius: 1.7, top: 2.2 },
   /** Two things that stop you stand at least so far apart, or against one another: you are 0.7 m wide. */
   passes: 0.85,
-  /** Things over the banks and in the pens: one tried every so many metres; the share of them tried in a pen, in a yard. */
-  over: { every: 5.4, pen: 0.74, yard: 0.5 },
+  /** The rock, planting and trunks of a sunk pen: one tried every so many metres, and the share of them tried (till 2026-12-27 0.74: a pen by day has a tree or two and a bank of planting, and by night it was a jungle). */
+  over: { every: 5.4, pen: 0.3 },
   /** Hills in a pen, one for so many square metres: their radius and rise. */
   hills: { each: 1000, radius: [8, 14], rise: [1.5, 2.7] },
   /** The site's own ridges, a hill a cell of them. */
@@ -90,6 +93,7 @@ export const LAND = {
     'prop.crate': { half: 0, radius: 0.72, top: 1.15 },
     'prop.carcass': null,
     'prop.balloons': null,
+    'prop.left': null,
   },
   /** The bodies of the keepers' hatch (its concrete block, `back` metres behind the wheel toward the fence), the mast's foot and a lamp's post. */
   hatch: { back: 1.05, half: 1.2, radius: 0.7, top: 1.15 },
