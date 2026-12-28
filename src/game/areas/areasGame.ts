@@ -22,6 +22,8 @@ import { yardReach, yardSays } from '../../core/view/yardReach.ts'
 import { FETCHED } from '../../core/view/runWords.ts'
 import { fetchAt, fetchOf, type Fetch } from '../builder/fetched.ts'
 import type { AnimalPose } from '../builder/roam.ts'
+import type { Walker } from '../builder/crowd.ts'
+import type { Body } from '../builder/lived.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
 import { SKY_SOUND } from '../../core/data/skySound.ts'
 import { isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
@@ -58,9 +60,9 @@ import { playEscape } from '../../core/control/escape.ts'
 import { resultOf, type EscapeResult } from '../../core/control/result.ts'
 import { atItsRail } from '../../core/frontback/furnish.ts'
 import { isRide } from '../../core/frontback/rides.ts'
-import { H, N, TURNS, W, buildingsOf, cellOf, cheb, endsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPen, type Had, type Sold, type Turn } from '../../core/frontback/park.ts'
+import { H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, endsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPen, type Had, type Sold, type Turn } from '../../core/frontback/park.ts'
 import { isleDay, momentsOf } from '../../core/frontback/moments.ts'
-import { DAY_TICKS, GATE_FROM, OPEN_TICKS, dayNamed, hourAt, ofDay, tickAt } from '../../core/running/clock.ts'
+import { DAY_TICKS, GATE_FROM, OPEN_TICKS, dayNamed, hourAt, ofDay, ridesOn, tickAt } from '../../core/running/clock.ts'
 import { byNow, gateSays, guestSays, pathSays, thoughtSays, type Says } from '../../core/view/runView.ts'
 import { BACK_HOME, IS_OUT, POINTED, RUN_FIRST, SOLD, TOWER_WORDS } from '../../core/view/runWords.ts'
 import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
@@ -102,7 +104,9 @@ import { ratingOf } from '../../core/view/ratingView.ts'
 import { createLife } from '../running/life.ts'
 import { KNOCKS } from '../running/atGlass.ts'
 import { besidePanel, createOverheads } from '../running/overheads.ts'
+import { createBeside } from '../running/beside.ts'
 import { createPeople } from '../running/people.ts'
+import { stairsIn, type Stairs } from '../running/stairs.ts'
 import { NOBODY_PLAYS } from '../builder/playParts.ts'
 import { createVoice } from '../running/voice.ts'
 import { words } from '../front/words.ts'
@@ -118,7 +122,7 @@ import { boardAt, nurseHouse } from './breedBoard.ts'
 import { createBreedGame } from './breedGame.ts'
 import { ONE_OF, SAY_OWN } from './breedWords.ts'
 import { createPortraits } from './portrait.ts'
-import { crateStands, mid, nurseryPiece, rangeFence, resortPiece } from './areaEntities.ts'
+import { areaEntities, crateStands, mid, nurseryPiece, rangeFence, resortPiece } from './areaEntities.ts'
 import { createAreaGarden, type AreaGarden, type AreaPlanting } from './areaGarden.ts'
 import { photograph, pictureIn } from '../running/picture.ts'
 import { drawnWhole } from '../tech/drawnWhole.ts'
@@ -127,13 +131,16 @@ import { createFilm } from './film.ts'
 import { PRINT, createHisCamera } from './hisWall.ts'
 import { BESIDE, PHOTO, createKeepsake, photoAt, photoFits, type KeepsakeWall, type PhotoAt } from './keepsake.ts'
 import { createOwnDayPage } from './ownDayPage.ts'
-import { hasSeat } from '../../core/areas/frontSeat.ts'
+import { FEET, hasSeat } from '../../core/areas/frontSeat.ts'
 import { seatToTell } from '../../core/areas/seatTold.ts'
 import { SEAT_TOLD } from '../../core/view/seatTold.ts'
 import type { PenWays } from '../../core/areas/hatches.ts'
 import { hatchToTell } from '../../core/areas/hatchTold.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
+import type { Round, Stand } from '../../core/geom/drawnWorld.ts'
 import { FOV, createFrontSeat } from './frontSeat.ts'
+import { createNearTalk } from './nearTalk.ts'
+import { createGround } from './underfoot.ts'
 import { createSeatAnswers } from './seatAnswers.ts'
 import { createAtLid, heardUnder } from './atLid.ts'
 import { createHatches } from './hatchAsk.ts'
@@ -251,7 +258,7 @@ export interface AreasHooks {
   cost(): ReturnType<ReturnType<typeof createAreasScene>['cost']>
   parts(): ReturnType<ReturnType<typeof createAreasScene>['parts']>
   /** Checks only: the front seat of a ride of the area in view, taken as by its button, his head turned as by the mouse, and up again (R405). */
-  readonly seat: { take(ride: number): void; /** Under the lid of a pen's hatch (R429), and where those of the area in view are. */ lift(pen: number): void; hatches(): readonly PenWays[]; /** Those written on the ground now. */ marks(): PenWays | null; animal(pen: number): AnimalPose | undefined; faces(yaw: number, pitch: number): void; on(): boolean; rides(): boolean; look(dx: number, dy: number): void; end(): void }
+  readonly seat: { take(ride: number): void; /** Under the lid of a pen's hatch (R429), and where those of the area in view are. */ lift(pen: number): void; /** On his feet at a place of the area in view, in its metres (R444), and how high its ground is there. */ stand(x: number, z: number, yaw?: number): void; where(): Stand | null; press(code: string, down: boolean): void; up(x: number, z: number): number; /** Who is about in the area in view, in its metres: its guests, and those that carry one round the riding loop. */ guests(): readonly Walker[]; riders(): readonly Body[]; /** Those of its ranges' herds. */ herds(): readonly { readonly x: number; readonly z: number; readonly kind: string }[]; hatches(): readonly PenWays[]; /** Those written on the ground now. */ marks(): PenWays | null; animal(pen: number): AnimalPose | undefined; faces(yaw: number, pitch: number): void; on(): boolean; rides(): boolean; look(dx: number, dy: number): void; end(): void }
   dispose(): void
 }
 
@@ -265,6 +272,8 @@ const OWN_PRINT = { width: 720, height: 450 }
 const FILM_PACE = 0.3
 /** And the hour it is lit at, whenever he looks at it: it was made that night, after dusk. */
 const FILM_HOUR = 21.2
+/** Milliseconds of a picture that go to reading the ground he is on his way to walk on (R444). */
+const READS_MS = 4
 /** How near he comes to the town he owns (R398), and what it is before he has done anything there. */
 const TOWN_VIEW = 150, AS_IT_WAS: TownIs = {}
 const NEAREST = 24
@@ -860,7 +869,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return true
   }
   /** Those on their way out, each so many seconds in; and where each animal of the area in view stood last. */
-  let fetches: { readonly area: HeartId; readonly of: Fetch; readonly tick: number; t: number; shut?: true }[] = [], stoodAt: ReadonlyMap<string, AnimalPose> = new Map()
+  let fetches: { readonly area: HeartId; readonly of: Fetch; readonly tick: number; t: number; shut?: true }[] = [], stoodAt: ReadonlyMap<string, AnimalPose> = new Map(), guestsAt: readonly Walker[] = []
   /** Whoever looked after one that went, or that has come home, where it stood (R410). */
   const keeperStands = createCarerStands()
   function isFetched(area: HeartId, pen: number): void {
@@ -1120,6 +1129,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     act(name, d) {
       const id = Number(d.id ?? d.pen ?? d.range), area = active
       switch (name) {
+        case 'walk': walkSign(); break
         case 'turn': turnHand(); break
         case 'turnSet': setAgain('turn', id); break
         case 'takeBack': setAgain('back', id); break
@@ -1326,9 +1336,22 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   /** The clock as he had it when he sat down. */
   let had = { speed: 0, paused: false }
+  /** The ground he walks on (R444), and who is in his way there. */
+  const walkedOn = createGround()
+  const nearTalk = createNearTalk()
+  let inHisWay: readonly Round[] = [], toWalk = false
+  /** Pictures since he took up the sign. */
+  let readied = 0
+  /** The rides' own ticks they have gone on for beyond the island's clock since he is on his feet. */
+  let ridden = 0
   /** The front seat of his own rides, once he has lived through the night (R405). */
   const seat = createFrontSeat({
-    overlay, canvas, headless: start.headless, rides: () => lines.now(), origin: () => areaSpec(active), view: () => view, cue: (c) => void cues.push(c),
+    overlay, canvas, headless: start.headless, rides: () => lines.now(), origin: () => areaSpec(active),
+    underfoot: {
+      world: (now) => walkedOn.world(now), ground: (x, z) => scene.up(x, z), rounds: () => inHisWay,
+      // In nobody's pen, on no range and in no house: beside it.
+      may(x, z) { const { site } = areaOf(r.isle, active)!, c = Math.floor(z / M) * W + Math.floor(x / M), k = site.kind[c]; return k !== KIND.pen && k !== KIND.building && !site.grounds?.some((g) => g.cells.includes(c)) },
+    }, view: () => view, cue: (c) => void cues.push(c),
     lid(id) {
       const at = hatchOf(id), pen = penById(areaOf(r.isle, active)!.site, id)
       // The first he sees is its animal, or, with nobody there, the middle of the pen.
@@ -1341,6 +1364,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       view = from
       glide = null
       keys.clear()
+      walkedOn.drop()
+      inHisWay = []
       // The last picture he took from there is held up, for the empty frame (R400).
       if (shot !== null) { const url = shot; shot = null; fromSeat = true; camera.holds(url) }
     },
@@ -1383,6 +1408,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const hedgeAsked = (): boolean => said.has('hedge') && tab !== 'garden' && garden.wanted() !== null
   /** Under the pointer, in the metres of the area in view. */
   const pointOf = (p: { x: number; y: number } | null): { x: number; z: number } | null => { const g = p && scene.groundAt(p.x, p.y), s = areaSpec(active); return g && { x: g.x - s.x, z: g.z - s.z } }
+  const besides = new Map<HeartId, ReturnType<typeof createBeside>>()
+  /** The stairs of the area in view, as long as nothing else is built there. */
+  let stairsOf: { readonly area: Area; readonly all: readonly Stairs[] } | null = null
+  const stairsNow = (): readonly Stairs[] => { const a = areaOf(r.isle, active)!; if (stairsOf?.area.site !== a.site) stairsOf = { area: a, all: stairsIn(areaEntities(a), a.site) }; return stairsOf!.all }
   const people = new Map<HeartId, ReturnType<typeof createPeople>>()
   const six = createSixByDay()
   // Those who sit by the roads of an evening (R432): from near as large as the tall thing they sit by, which is over its size; at a guest's own they were ants beside it (looked at, 2026-12-27).
@@ -2111,8 +2140,27 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   })
   /** What is in the garden's hand, over a place of those who sit by the road; null: it is over none. */
   const byRoadNow = (): ReturnType<typeof roadHand> => (garden.hand.holding() && pointer ? roadHand(r.isle, garden.hand.holding(), garden.hand.ink(), scene.groundAt(pointer.x, pointer.y)) : null)
+  /** He may walk in his park (R444): after his night, and with nothing going on that wants him here. */
+  const mayWalk = (): boolean => hasSeat(r) && r.escape === null && control === null && !ownDay.shows()
+  /** The sign: he looks for the place to stand at, or thinks better of it. */
+  const walkSign = (): void => {
+    if (!mayWalk()) return
+    toWalk = !toWalk
+    if (toWalk) { putDownAll(); if (lines.has(active)) lines.now().putDown(); inspect = asked = null }
+    sound('ui.click', 0.7)
+  }
+  /** Down to where he has clicked, in whichever area of his that is. */
+  const walkTo = (): void => {
+    const g = pointer && scene.groundAt(pointer.x, pointer.y), h = g && hoverArea(g)
+    if (!g || !h || !areaOf(r.isle, h)) return sound('ui.refuse', 0.6)
+    toWalk = false
+    setActive(h as HeartId)
+    const s = areaSpec(h)
+    seat.stand(g.x - s.x, g.z - s.z)
+  }
   const click = (): void => {
     if (camera.on()) return
+    if (toWalk) return walkTo()
     const c = cellAt(pointer)
     if (carried) { if (carried.at) { photoTo(carried.at); sound('ui.place') } else sound('ui.click', 0.6); return }
     if (ownDay.isOpen() && view.half <= WHOLE_FROM && !looking && ownDay.click(pointOf(pointer), c)) return
@@ -2328,6 +2376,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // On the control screen the numbers are its cards' (control/controlScreen.ts).
     if (e.target instanceof HTMLInputElement || control || r.escape) return
     if (seat.on()) return seat.key(e)
+    if (e.code === 'Escape' && toWalk) { toWalk = false; return }
     keys.add(e.code)
     if (e.repeat) return
     tapped.add(e.code)
@@ -2349,7 +2398,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (e.code === 'Equal') zoom(1 / ZOOM, { x: innerWidth / 2, y: innerHeight / 2 })
     if (e.code === 'Minus') zoom(ZOOM, { x: innerWidth / 2, y: innerHeight / 2 })
   }
-  const onKeyUp = (e: KeyboardEvent): void => void keys.delete(e.code)
+  const onKeyUp = (e: KeyboardEvent): void => { keys.delete(e.code); seat.released(e) }
   const onLeave = (): void => { if (!press) pointer = null }
   canvas.addEventListener('pointerdown', onDown)
   canvas.addEventListener('pointermove', onMove)
@@ -2475,14 +2524,15 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (firstSet === null && !onlyThey(r.isle)) firstSet = clock
       if (clock > ARRIVAL.waits || (firstSet !== null && !tool && clock > firstSet + ARRIVAL.after)) { alone = false; letterUp() }
     }
-    const life = runClock(seconds)
+    const ran = runClock(seconds), life = ran > 0 && seat.afoot() ? seconds : ran
     if (done && (done.tick !== r.tick || done.isle !== r.isle)) { backFor -= seconds; done = goneOn(done, r.isle, r.tick) }
     news()
-    draw(seconds, life)
+    draw(seconds, life, ran)
     giveEscape()
   }
 
-  const draw = (seconds: number, life: number): void => {
+  /** `life`: seconds of what lives; `ran`: of the island's clock, by which the people go where the rules have them. The same but while he is on his feet (R444). */
+  const draw = (seconds: number, life: number, ran: number): void => {
     const filmed = film.view(seconds), along = filmed ?? ownDay.goes(seconds)
     if (along) { view = along; glide = null; staying = beside = null; watch = null }
     else if (glide) {
@@ -2534,12 +2584,17 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const forThem = whole || looking ? null : byRoadNow(), planted = whole || looking ? null : garden.frame(forThem || (press?.moved && !garden.hand.holding()) ? null : pointOf(pointer), (2 * view.half) / Math.max(1, innerHeight))
     // Over a place of those who sit by the road the garden's hand is for them (R432, roadHand.ts).
     const planting: AreaPlanting | null = forThem ? { held: { entities: [], pieces: [] }, washes: [], three: null, bad: forThem.bad || forThem.priceM > isle.cashM, lines: [forThem.bad ? `<span class="bad">${esc(forThem.text)}</span>` : `${esc(forThem.text)}: <span class="n${forThem.priceM > isle.cashM ? ' bad' : ''}">${forThem.priceM < 0 ? '+' : ''}${small(Math.abs(forThem.priceM))}</span>`] } : planted
+    // Something in his hand, or something that wants him here: he is not going down.
+    if (toWalk && (tool || garden.hand.holding() || lining() || !mayWalk())) toWalk = false
+    canvas.style.cursor = toWalk ? 'crosshair' : ''
     if (areaOf(isle, active)) garden.hand.card()
     const shows = planting ? planting.three : now.three?.root ?? crossesOf(whole || looking || seat.on() ? null : inspect)
     if (threeShown !== shows) { threeShown?.removeFromParent(); threeShown = shows; if (threeShown) three.add(threeShown) }
+    // While he is on his feet the island's clock nearly stands, and the trains go at their own speed all the same.
+    ridden = seat.afoot() ? ridden + (ran > 0 ? seconds * RUN_CLOCK.ticksASecond * (FEET.rides - FEET.pace) : 0) : 0
     // A gondola in the hand, those that stand with who rides them, and the empty cabin on its first round.
     if ((whole || looking || r.escape || control) && lines.has(active)) lines.now().putDown()
-    const going = lines.frame(seconds, view.half, (2 * view.half) / Math.max(1, innerHeight), !paused && isleRuns(r), ownDay.ridesAt(paused ? 0 : Math.min(1, owed)) ?? r.tick + (paused ? 0 : Math.min(1, owed)))
+    const going = lines.frame(seconds, view.half, (2 * view.half) / Math.max(1, innerHeight), !paused && isleRuns(r), ownDay.ridesAt(paused ? 0 : Math.min(1, owed)) ?? ridesOn(r.tick + (paused ? 0 : Math.min(1, owed)), ridden))
     // Where his eyes are, now that the trains stand where they do.
     const sits = seat.frame(seconds)
     if (sits) { view = sits.view; scene.look(view) }
@@ -2559,7 +2614,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const read = readIsle(asTried(isle)), run = walkOf(r, active), t = ofDay(r.tick), open = t > GATE_FROM && t < OPEN_TICKS
     // Everyone in the area in view, as the zoo's own screens have them.
     const lived = run && !looking ? of(lives, active, createLife) : null, folk = run && !looking ? of(people, active, (id) => createPeople((l, cabin, k) => lines.seat(id, l, cabin, k))) : null
-    const poses = run && lived ? lived.frame(run, life, lines.has(active) ? lines.now().trains() : [], seconds, lines.has(active) ? lines.now().glass() : [], threatOf(r)?.soon.flatMap((g) => (g.area === active ? [g.pen] : []))) : new Map()
+    const poses = run && lived ? lived.frame(run, life, lines.has(active) ? lines.now().trains() : [], seconds, lines.has(active) ? lines.now().glass() : [], threatOf(r)?.soon.flatMap((g) => (g.area === active ? [g.pen] : [])), sits?.afoot ? seat.where() : null) : new Map()
     // One that can go at any moment leans on its electric fence now and then, and is thrown back: seen, and not said.
     if (lived && clock > leansAt && !r.escape) { leansAt = clock + LEANS; for (const g of threatOf(r)?.soon ?? []) if (g.area === active && penById(areaOf(isle, active)!.site, g.pen)?.fence === 'electric') lived.tries(g.pen) }
     // Whoever he comes by looks up at him, and one that knows him calls.
@@ -2571,7 +2626,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (knocks) under.knocked(knocks)
     } else atLid.over()
     if (under && sits.lens) under.before(sits.lens)
-    const greets = sits?.lens && lived && !under ? answers.animals(poses, sits.lens.position, new Set(areaOf(isle, active)?.site.pens.flatMap((p) => (p.knows ? [p.id] : []))), life) : []
+    const greets = sits?.lens && lived && !under && !sits.afoot ? answers.animals(poses, sits.lens.position, new Set(areaOf(isle, active)?.site.pens.flatMap((p) => (p.knows ? [p.id] : []))), life) : []
     if (!sits) answers.over()
     const walking = ownDay.frame(paused ? 0 : Math.min(1, owed), seconds, life, poses, ui.panels[0]!.getBoundingClientRect().top || 76)
     const called = [...(lived?.called() ?? []), ...greets]
@@ -2590,18 +2645,31 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       on: active, site: run.park, seed: isle.seed, day: isle.day, hour: hourAt(r.tick), lanes: lanesOf(run, paused ? 0 : Math.min(1, owed)), visit: !isle.crew && visitAt(isle.day, isle.seed, hourAt(r.tick)), out: new Set(r.escape?.area === active ? r.escape.case.pens : []),
       usual: !r.escape && !isle.big && ownDayNow(isle) === null, away: keeperStands.man(),
     } : null, life, seconds, view.half, inSight)
-    const seen = run && folk ? folk.frame(run, paused ? 0 : Math.min(1, owed), life, new Set([...called.map((c) => c.pen), ...leaving.filter((f) => f.leaves).map((f) => f.pen)]), undefined, !isle.crew, view.half) : { guests: [], keepers: [], play: NOBODY_PLAYS }
+    const seen = run && folk ? folk.frame(run, paused ? 0 : Math.min(1, owed), ran,new Set([...called.map((c) => c.pen), ...leaving.filter((f) => f.leaves).map((f) => f.pen)]), undefined, !isle.crew, view.half) : { guests: [], keepers: [], play: NOBODY_PLAYS }
     if (folk && !paused) for (const h of folk.heard(inSight, seconds)) cues.push({ sound: h.sound, at: { x: areaSpec(active).x + h.x, y: 2, z: areaSpec(active).z + h.z }, volume: h.volume })
     // Whoever has a rail for the day stands at it.
     const theirs = run && folk ? atTheRail(isle, active, run.park, clock, open, shipGone(shipMet, r.tick)) : []
     camps.frame(alone || sits ? [] : campsNow(isle, hourAt(r.tick)), seconds, paused ? 0 : seconds, view.half, r.cut)
-    const about = theirs.length ? [...theirs, ...seen.guests] : seen.guests
+    // Round him who walks among them there are more, and each goes on his own feet (R444).
+    const with_ = run && folk && hasSeat(r) ? of(besides, active, () => createBeside(folk)) : null, afoot = sits?.afoot === true && run && !looking ? seat.where() ?? { x: view.x - areaSpec(active).x, z: view.z - areaSpec(active).z, feet: 0, falls: 0 } : null
+    if (with_ && run) with_.notes(run)
+    folk?.beside(afoot !== null)
+    if (!afoot) with_?.over()
+    const about = with_ && run && afoot ? with_.frame(run, Math.min(1, owed), seconds, theirs.length ? [...seen.guests, ...theirs] : seen.guests, afoot, walkedOn.world(), stairsNow(), scene.up) : theirs.length ? [...theirs, ...seen.guests] : seen.guests
+    inHisWay = with_ && afoot ? [...with_.rounds(), ...[...seen.keepers, ...crewWalk.where(), ...six.where()].filter((k) => Math.hypot(k.x - afoot.x, k.z - afoot.z) < 3).map((k) => ({ x: k.x, z: k.z, r: 0.2 })), ...[...(scene.stageOf(active)?.riding().values() ?? [])].map((b) => ({ x: b.x, z: b.z, r: 1.5 }))] : []
+    guestsAt = about
     scene.frame({
       seconds, life, areas: read.areas, forSale: forSale(), active: lookingAt() ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, level: tool !== null, plane: flight(), tail: tailOf(isle), fell: isle.fell, lies: litterNow(isle, hourAt(r.tick)), camps: [...camps.views(), ...(isle.byRoad ?? []).filter((t) => !forThem?.ghost.some((g) => g.tint === 'highlight' && g.key === `byroad:${t.by}:${t.kind}:highlight`)).map((t) => roadThingView(t)), ...(forThem?.ghost ?? [])], town: isle.town ? isle.townIs ?? AS_IT_WAS : null, hour: hourAt(r.tick), open, crates: isle.crates,
-      also: going, lens: sits ? sits.lens ?? 'soon' : null, dark: sits ? lampsAt(hourAt(r.tick + owed)) : 0, lamps: sits ? lights() : [],
+      also: going, lens: sits ? sits.lens ?? 'soon' : toWalk ? 'soon' : null, dark: sits ? lampsAt(hourAt(r.tick + owed)) : 0, lamps: sits || toWalk ? lights() : [],
       // After the night each of them has his post by day (crewWalk.ts): on the lanes goes nobody in particular then, or one man would be in two places.
-      about: run && !looking ? { ...seen, keepers: isle.crew ? seen.keepers.map((k) => ({ ...k, variant: 0 })) : seen.keepers, guests: !sits?.lens ? about : under ? atLid.people(about) : answers.people(about, sits.lens.position), under: under?.at, poses, trains: lines.has(active) ? lines.now().trains() : [], out: r.escape?.area === active ? r.escape.case.pens : [], more: [...leaving.flatMap((f) => f.views), ...keeperStands.views(view.half, clock), ...six.views(view.half, clock), ...(isle.crew ? [] : byTheCrates(crateStands(active, isle.crates), new Set(six.where().map((m) => ROSTER.indexOf(m.who))), view.half, clock)), ...wasThere.views(view.half, clock), ...crewWalk.views(view.half, clock)], walking } : null,
+      about: run && !looking ? { ...seen, keepers: isle.crew ? seen.keepers.map((k) => ({ ...k, variant: 0 })) : seen.keepers, guests: !sits?.lens || sits.afoot ? about : under ? atLid.people(about) : answers.people(about, sits.lens.position), lifeSize: under ? 1 : sits?.life ?? 0, afoot: sits?.afoot === true && (seat.where() ?? { x: view.x - areaSpec(active).x, z: view.z - areaSpec(active).z }), under: under?.at, poses, trains: lines.has(active) ? lines.now().trains() : [], out: r.escape?.area === active ? r.escape.case.pens : [], more: [...leaving.flatMap((f) => f.views), ...keeperStands.views(view.half, clock), ...six.views(view.half, clock), ...(isle.crew ? [] : byTheCrates(crateStands(active, isle.crates), new Set(six.where().map((m) => ROSTER.indexOf(m.who))), view.half, clock)), ...wasThere.views(view.half, clock), ...crewWalk.views(view.half, clock)], walking } : null,
     })
+    // What only he sees who walks there is made while he looks for the place, a thing in a picture.
+    readied = toWalk ? readied + 1 : 0
+    if (readied > 1) scene.stageOf(active)?.ready(readied - 2)
+    if (sits?.afoot) walkedOn.frame(scene.stageOf(active)!, READS_MS)
+    // Whoever is before him and near says what is in his mind.
+    if (seat.on()) seat.hears(nearTalk.frame(seconds, seat.where(), seat.yaw(), () => (folk && with_ ? folk.at().flatMap((p) => { const s = with_.at(p.slot); return s ? [{ party: p.party, x: s.x, y: s.feet, z: s.z }] : [] }) : []), (p) => (run ? guestSays(run, p).text : '')))
     if (seat.snaps()) { const wide = Math.min(innerWidth, innerHeight * PRINT.shape), high = wide / PRINT.shape; shot = pictureIn(stage, { x: (innerWidth - wide) / 2, y: (innerHeight - high) / 2, width: wide, height: high }, PRINT.wide) }
     // The clicked pen's animal: its card, and the window in it, drawn after the frame.
     // One page at a time: under the breeding pages it is put away (breeds-3).
@@ -2754,6 +2822,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const right = Math.max(...hud.right.map((el) => (el.hidden || !el.childElementCount ? 0 : el.getBoundingClientRect().bottom))) + (hud.empty() ? 0 : 16)
     const g = pointer && scene.groundAt(pointer.x, pointer.y)
     const model: UiModel = {
+      walk: mayWalk() ? { sign: SEAT_WORDS.walk, where: toWalk ? SEAT_WORDS.where : null } : null,
       isle, outMen: menOut(isle, r.tick), reading: read, active, whole, looking: lookingAt() && areaOf(isle, lookingAt()!) ? null : looking, tab, tool, garden: whole || looking || !areaOf(isle, active) ? null : tab === 'garden' ? gardenShelf() : tab === 'rides' ? ridesShelf() : null, wanted: whole || looking || !areaOf(isle, active) ? null : hedgeAsked() ? 'garden' : tab !== 'build' && breed.wants() ? 'build' : tab === 'build' && boxed ? 'animals' : null, inspect, wishes, ring, line: line$ && line$.text === leads?.text ? { ...line$, goes: true } : line$,
 
  watching: watch, under: right,
@@ -2761,7 +2830,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         : now.lines.length && pointer && (!press?.moved || tool?.kind === 'range') ? { held: now.ground ? onPage(...now.ground) : around(pointer), clear: panelsNow(), lines: few(now.lines), bad: now.bad } : null,
       hoverArea: g && whole ? hoverArea(g) : null,
       floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, age: f.age } }),
-      alone, opens: alone && whole && glide !== null, rooms, pictures: onWall.length > 0, busy: planting !== null || roped?.holding() === true, road: roadTo(isle, active), room: roomNow(), herdSold: herdDay === r.isle.day ? herdSold : null, justSet: whole || looking ? null : justSet(), signs: whole || looking ? [] : ownDay.isOpen() ? ownDay.signs() : signsNow(),
+      alone, opens: alone && whole && glide !== null, rooms, pictures: onWall.length > 0, busy: planting !== null || roped?.holding() === true || toWalk, road: roadTo(isle, active), room: roomNow(), herdSold: herdDay === r.isle.day ? herdSold : null, justSet: whole || looking ? null : justSet(), signs: whole || looking ? [] : ownDay.isOpen() ? ownDay.signs() : signsNow(),
       toScreen: scene.toScreen, shows: breed.shows, wishSign: breed.sign, saleTill: breed.saleTill, saleFoot: breed.saleFoot, born: breed.born, picture: breed.young, places: breed.places, young: breed.use, party: partyRow(isle), offer: offered ? null : offer, roaming: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.roaming() ?? NOBODY_RIDES, riding: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.riding() ?? NOBODY_RIDES,
     }
     wantsNow = model.wanted
@@ -2914,7 +2983,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     chasing: () => scene.stageOf(active)?.chasing() ?? false,
     cost: () => scene.cost(),
     parts: () => scene.parts(),
-    seat: { take: (ride) => { if (hasSeat(r)) seat.take(ride) }, lift: (pen) => seat.lift(pen), hatches: hatchesNow, marks: () => hatchMarks.now(), animal: (pen) => stoodAt.get(`pen:${pen}:animal`), faces: (yaw, pitch) => seat.faces(yaw, pitch), on: () => seat.on(), rides: () => seat.rides(), look: (dx, dy) => seat.look(dx, dy), end: () => seat.end() },
+    seat: { take: (ride) => { if (hasSeat(r)) seat.take(ride) }, lift: (pen) => seat.lift(pen), stand: (x, z, yaw) => { if (hasSeat(r)) seat.stand(x, z, yaw) }, where: () => seat.where(), press: (code, down) => { const e = { code, repeat: false, preventDefault() {} } as unknown as KeyboardEvent; if (down) seat.key(e); else seat.released(e) }, up: (x, z) => scene.up(x, z), guests: () => guestsAt.filter((g) => !g.hidden), riders: () => [...(scene.stageOf(active)?.riding().values() ?? [])], herds: () => scene.stageOf(active)?.herds().map(({ x, z, kind }) => ({ x, z, kind })) ?? [], hatches: hatchesNow, marks: () => hatchMarks.now(), animal: (pen) => stoodAt.get(`pen:${pen}:animal`), faces: (yaw, pitch) => seat.faces(yaw, pitch), on: () => seat.on(), rides: () => seat.rides(), look: (dx, dy) => seat.look(dx, dy), end: () => seat.end() },
     dispose() {
       cancelAnimationFrame(raf)
       over = true

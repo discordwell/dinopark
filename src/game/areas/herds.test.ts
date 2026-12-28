@@ -21,3 +21,22 @@ it('draws the herd of an animal of the player’s own colours and shape', () => 
   herds.dispose()
   expect(parent.children).toHaveLength(0)
 })
+
+// R444, looked at on 2026-12-27: he stood at the open range's fence for half a minute, and the herd was a few white dots at the far end of it.
+it('comes over to him who stands at its fence, and goes its own way again', () => {
+  const act = (isle: Isle, a: AreaAct): Isle => { const out = tryAct(isle, a); if (!out.ok) throw new Error(`${a.do}: ${out.refusal.code}`); return out.isle }
+  const bare = newArea(1, 'safari', 0), land = landIsle(1, { cashM: 900, crates: [] })
+  let isle: Isle = { ...land, areas: [...land.areas, { ...bare, site: { ...bare.site, terrain: bare.site.terrain.map(() => 'open' as const) } }] }
+  isle = act(isle, { do: 'range', area: 'safari', range: null, from: cellOf(6, 5), to: cellOf(17, 13) })
+  for (let i = 0; i < 2; i++) isle = act(isle, { do: 'lot', area: 'safari', range: isle.areas[1]!.ranges[0]!.id, kind: 'gallimimus' })
+  const parent = new Group(), herds = createHerds(parent), reading = readIsle(isle).areas[1]!, him = { x: 6 * 24 - 3, z: 6.5 * 24 }
+  /** How many of them are within thirty metres of him after so many seconds. */
+  const near = (seconds: number, there: boolean): number => {
+    for (let t = 0; t < seconds; t += 0.1) herds.draw(reading, 0.1, 1, 24, true, [], [], 1, there ? him : null)
+    return herds.placed().filter((p) => Math.hypot(p.x - him.x, p.z - him.z) < 32).length
+  }
+  expect(near(30, false)).toBeLessThan(5)
+  expect(near(55, true)).toBeGreaterThan(5)
+  expect(near(60, true)).toBeLessThan(6)
+  herds.dispose()
+})

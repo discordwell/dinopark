@@ -5,11 +5,12 @@
  * its fence while it is the next to go for it, calls over the rail to another of its kind that it can see and is answered (R387), and sleeps through the night. What it is about is said on its card, so what a player reads is what he sees it do.
  */
 import { habitatPlaces } from '../../assets/looks/brochure/assets/ground.exhibit.ts'
-import type { ClipName } from '../../contract/asset-names.ts'
+import { assetSpec, type ClipName } from '../../contract/asset-names.ts'
 import { along } from '../../core/data/genes.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { WILD } from '../../core/data/control.ts'
 import type { SceneryKind } from '../../core/data/scenery.ts'
+import { SPECIES } from '../../core/data/species.ts'
 import { kinOf } from '../../core/frontback/looksOver.ts'
 import { penById, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../core/frontback/park.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
@@ -26,8 +27,8 @@ import { cellCentre } from '../builder/fbScene.ts'
 import type { AnimalPose } from '../builder/roam.ts'
 
 export interface Life {
-  /** Everyone `seconds` of the zoo's life on. `trains`: those that run now, the empty one by the page's own time (`page`). `over`: whom THREAT names, while they can go for their fence at any hour. */
-  frame(run: Run, seconds: number, trains?: readonly TrainNow[], page?: number, glass?: readonly GlassNow[], over?: readonly number[]): Map<string, AnimalPose>
+  /** Everyone `seconds` of the zoo's life on. `trains`: those that run now, the empty one by the page's own time (`page`). `over`: whom THREAT names, while they can go for their fence at any hour. `him`: where the player stands among them on his own feet (R444), in the site's metres; they are as large as life then. */
+  frame(run: Run, seconds: number, trains?: readonly TrainNow[], page?: number, glass?: readonly GlassNow[], over?: readonly number[], him?: { readonly x: number; readonly z: number } | null): Map<string, AnimalPose>
   /** What it is about, and whether it is still on its way to it. */
   doing(pen: number): { readonly what: Doing; readonly there: boolean; readonly to?: number } | null
   /** Animals that called to their platform in this frame, or to the one of their kind in the pen `to`. */
@@ -87,6 +88,8 @@ interface Animal {
   tryAt?: Place
   /** It is one of those that THREAT names. */
   over?: boolean
+  /** The place on its fence before which he stands (R444), in shares of its pen's side. */
+  him?: Place | null
   /** The pen of the one it calls to, and whether that one called first. */
   to?: number
   answers?: boolean
@@ -95,6 +98,8 @@ interface Animal {
 const M = CELL_WORLD_METRES
 /** Nearer than this share of its pen to a fence, the plan would draw it small (day-pen.ts). */
 const EDGE = 0.29
+/** As large as life, for him who stands beside its fence (R444), it comes so many metres near it with its nose. He is at its fence within so many metres, and how often it stays with him there or comes back. */
+const NOSE = 1.5, AT_RAIL = 12, STAYS_BY = 0.6
 /** The same where the player set something by the fence himself: he wants it there. */
 const BY_THE_FENCE = 0.2
 /** What it does at each thing the player put in its pen: which, how far from its middle it stands, and whether it looks at it. */
@@ -107,12 +112,19 @@ export function createLife(): Life {
   const all = new Map<number, Animal>(), beside = createBeside(), atGlass = createAtGlass()
   let time = 0
   let called: Called[] = [], sparks: { pen: number; x: number; z: number }[] = []
-  const inside = (v: number): number => Math.min(1 - EDGE, Math.max(EDGE, v))
+  /** They are as large as life now, and not as the plan draws them. */
+  let lifeSize = false
+  const inside = (p: FbPen, v: number): number => { const edge = lifeSize ? Math.min(EDGE, (assetSpec(SPECIES[p.species].asset).size[2] / 2 + NOSE) / (sideOf(p) * M)) : EDGE; return Math.min(1 - edge, Math.max(edge, v)) }
+  /** Where on its fence he stands before, or null. */
+  const atFence = (p: FbPen, him: { readonly x: number; readonly z: number }): Place | null => {
+    const span = sideOf(p) * M, x = him.x - xOf(p.corner) * M, z = him.z - yOf(p.corner) * M, in_ = (v: number): number => Math.min(span, Math.max(0, v))
+    return Math.hypot(x - in_(x), z - in_(z)) > AT_RAIL ? null : { x: in_(x) / span, z: in_(z) / span }
+  }
 
   /** A place in the pen, as shares of its side, turned to what it is about. */
   const place = (p: FbPen, x: number, z: number, to: { x: number; z: number } | null): NonNullable<Animal['goal']> => {
     const span = sideOf(p) * M, x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M
-    const at = { x: x0 + inside(x) * span, z: z0 + inside(z) * span }
+    const at = { x: x0 + inside(p, x) * span, z: z0 + inside(p, z) * span }
     return { ...at, facing: to ? Math.atan2(x0 + to.x * span - at.x, z0 + to.z * span - at.z) : null }
   }
   /** The middle of its fence on one side of it, from the cell outside. */
@@ -193,8 +205,9 @@ export function createLife(): Life {
       case 'drinks': a.goal = place(p, places.water!.x, places.water!.z + 0.24, places.water); a.left = 5 + r.next() * 4; break
       case 'eats': a.goal = place(p, places.food.x, places.food.z + 0.22, places.food); a.left = MEAL; break
       case 'shows': {
-        const g = gateOf(p, ends.front)
-        a.goal = place(p, 0.5 + (g.x - 0.5) * 0.46, 0.5 + (g.z - 0.5) * 0.46, g)
+        // To him who stands at its fence it comes right up.
+        const g = a.him ?? gateOf(p, ends.front), k = lifeSize ? 1 : 0.46
+        a.goal = place(p, 0.5 + (g.x - 0.5) * k, 0.5 + (g.z - 0.5) * k, g)
         a.left = 7 + r.next() * 5
         break
       }
@@ -226,6 +239,7 @@ export function createLife(): Life {
     if (hungry && (a.last !== 'paces' || a.rng.next() < 0.7)) return 'paces'
     if (a.over && !hungry && a.doing !== 'gazes' && a.rng.next() < GAZES) return 'gazes'
     if (p.knows && !a.over && !hungry && a.doing !== 'knows' && a.rng.next() < KNOWS) return 'knows'
+    if (a.him && a.rng.next() < STAYS_BY) return 'shows'
     if (looking >= CROWD && a.doing !== 'shows' && a.rng.next() < 0.75) return 'shows'
     const kin = a.doing === 'hails' ? undefined : kinOf(run.park).get(p.id)
     if (kin && a.rng.next() < HAILS) { a.to = kin[Math.floor(a.rng.next() * Math.min(2, kin.length))]!; a.answers = false; return 'hails' }
@@ -259,7 +273,8 @@ export function createLife(): Life {
   const tried = new Map<number, Place | undefined>()
 
   return {
-    frame(run, seconds, trains = [], page = seconds, glass = [], over = []) {
+    frame(run, seconds, trains = [], page = seconds, glass = [], over = [], him = null) {
+      lifeSize = him !== null
       beside.begin()
       atGlass.begin()
       const through = new Map(glass.map((g) => [g.tunnel.place.id, g] as const))
@@ -291,6 +306,8 @@ export function createLife(): Life {
         }
         const crowd = looking.get(p.id) ?? 0, hungry = sights.get(p.id)?.lack === 'bowl', begins = over.includes(p.id) && !a.over
         a.over = over.includes(p.id)
+        const stands = him && atFence(p, him), meets = stands !== null && !a.him && time >= a.fedTo && a.doing !== 'hides'
+        a.him = stands
         const hour = hourAt(run.tick), night = hour < UP || hour > DOWN
         const fenced = a.doing === 'tries' || a.doing === 'stung', window = through.get(p.id)
         // A ride through its very home calls it to the glass (R351); between two of them it lives on its own side of that.
@@ -318,8 +335,8 @@ export function createLife(): Life {
           continue
         }
         // Its feed, the night and the morning call it away from anything.
-        const want: Doing | null = fenced ? null : night ? 'sleeps' : a.doing === 'sleeps' ? next(run, a, p, crowd, hungry) : time < a.fedTo && a.doing !== 'eats' ? 'eats' : begins && !hungry && a.doing !== 'hides' ? 'gazes' : null
-        if (want && want !== a.doing) begin(a, park, p, want)
+        const want: Doing | null = fenced ? null : night ? 'sleeps' : a.doing === 'sleeps' ? next(run, a, p, crowd, hungry) : time < a.fedTo && a.doing !== 'eats' ? 'eats' : begins && !hungry && a.doing !== 'hides' ? 'gazes' : meets ? 'shows' : null
+        if (want && (want !== a.doing || (want === 'shows' && meets))) begin(a, park, p, want)
         const { goal } = a
         const dx = goal ? goal.x - a.x : 0, dz = goal ? goal.z - a.z : 0, d = Math.hypot(dx, dz)
         const step = (a.doing === 'tries' ? CHARGES : a.doing === 'stung' ? CHARGES * 0.7 : a.doing === 'eats' || a.doing === 'paces' || a.doing === 'tramps' || a.doing === 'gazes' || a.doing === 'hails' ? TROTS : WALKS) * (1 + 0.14 * along(p.genes, 'temper')) * seconds
