@@ -62,7 +62,7 @@ export const COASTER_HAND = {
   /** `glass`: a tunnel of his goes with them (day-4, D124: "I thought it was thrown away"). */
   goes: (n: number, glass: boolean): string => (glass ? `${n} pieces have to go for it, the glass with them. “${COASTER_TILES.go}” has them back.` : n === 1 ? 'One piece has to go for it.' : `${n} pieces have to go for it.`),
   rough: (worth: number, over: number): string => `${over} km/h too fast: Thrill ${more(worth)}. Brakes: ${KEY.brake}`,
-  stirs: (name: string): string => `${name} will try the fence sooner for it`,
+  stirs: (name: string): string => `${name} will get out sooner for it`,
   tooDear: (m: number, have: number): string => `${sum(m)} for this change. We have ${sum(have)}.`,
   change: (m: number): string => (m > 0 ? `${sum(m)} for this change` : m < 0 ? `${sum(-m)} back` : 'It costs nothing'),
   /** The piece pointed at would be the last that can be laid: why, and what would do. */

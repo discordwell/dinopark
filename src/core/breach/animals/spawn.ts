@@ -131,9 +131,13 @@ export function feedingNow(level: BreachLevel, pack: LevelPack, a: Actor, tick: 
 /** Whose an animal is, away from them with a round of his in it or not (R423). For who hunts with whom ask `Actor.pack`. */
 export const packOf = (a: Pick<Actor, 'pack' | 'grazed'>): PackId | null => a.pack ?? a.grazed?.away?.pack ?? null
 
+/** R431: the pair an animal was laid with, by which it is who it is, whomever it goes with since. */
+export const laidWith = (a: Pick<Actor, 'pack' | 'grazed' | 'own'>): PackId | null => a.own ?? packOf(a)
+
 /** A pack animal's place in its pack (ids run in spawn order, a pack's together); 0 for any other. */
 export function indexInPack(level: BreachLevel, a: Actor): number {
   if (a.pack === null) return 0
+  if (a.own !== undefined && a.own !== a.pack) return 1
   // As `spawnActors` has them: R221 found the big one counted here where it is not the headline, so each pack's places were one off.
   let first = level.animals.filter((x) => walksHere(level, x)).length
   for (const p of level.packs) {
@@ -146,8 +150,10 @@ export function indexInPack(level: BreachLevel, a: Actor): number {
 /** R427: who an animal of a pack is by day; null: nobody he knows; undefined: it is in no pack, or on a night whose hunters are not told apart. */
 export function whoIs(level: BreachLevel, a: Actor): HunterIs | null | undefined {
   // One that was only grazed is of no pack while it is off (R423), and is who it is.
-  const pack = packOf(a), who = pack === null ? undefined : level.packs.find((p) => p.id === pack)?.who
-  return who === undefined ? undefined : (who[indexInPack(level, { ...a, pack })] ?? null)
+  const pack = laidWith(a), who = pack === null ? undefined : level.packs.find((p) => p.id === pack)?.who
+  if (who === undefined) return undefined
+  const { own: _o, ...at } = a
+  return who[indexInPack(level, { ...at, pack })] ?? null
 }
 
 // ---------------------------------------------------------------- pens

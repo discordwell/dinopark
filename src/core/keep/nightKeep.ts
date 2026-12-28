@@ -19,7 +19,7 @@ import type { Isle } from '../areas/state.ts'
 import { startJourney } from '../journey/areas.ts'
 import { wayOutWhole } from '../breach/animals/bigOneNight.ts'
 import { hurtStill } from '../breach/animals/grazed.ts'
-import { packOf } from '../breach/animals/spawn.ts'
+import { laidWith } from '../breach/animals/spawn.ts'
 import { insideOf, movePlayer } from '../breach/player.ts'
 import { standYet } from '../breach/reached.ts'
 import { goneAgain } from '../breach/tide.ts'
@@ -171,7 +171,7 @@ function onOtherGround(was: BreachState, act: BreachAct): BreachState {
   const you = standing(level, was.player, fresh.player, out), player = peek !== undefined ? { ...you, at: lid!.at, underground: lid!.pen, inside: null } : goes(level, you) ? you : { ...fresh.player, yaw: was.player.yaw }
   const actors = fresh.actors.map((a): Actor => {
     const then = was.actors[a.id]
-    if (then === undefined || then.kind !== a.kind || packOf(then) !== a.pack) return a
+    if (then === undefined || then.kind !== a.kind || laidWith(then) !== a.pack) return a
     return then.mode === 'dead' ? { ...a, ...then } : { ...a, ...(then.damaged ? { damaged: true as const } : {}), ...hurtStill(then) }
   })
   const lives = { actors, attention: fresh.attention, headline: { ...fresh.headline, ...(was.headline.damaged ? { damaged: true as const } : {}) } }
