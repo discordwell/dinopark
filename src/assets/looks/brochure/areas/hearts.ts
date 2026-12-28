@@ -12,10 +12,11 @@ import { nightCrag, nightGorge, nightLookout, nightMast } from './cliffs/night.t
 import { incubator, nestHouse, nursery, silo } from './hatchery.ts'
 import { lampHouse } from './lampHouse.ts'
 import { nameBoard, type NameBoard } from './nameBoard.ts'
+import { openJeep } from './openJeep.ts'
 
 const timber = '#a4552d', plank = '#c98a4f', straw = '#edb635', dirt = '#d9a765', stone = '#8d97a5', dark = '#5b3a2a'
 
-export type AreaPiece = 'strip' | 'hotel' | 'resort' | 'barn' | 'treats' | 'rideYard' | 'lodge' | 'jeepYard' | 'gunRoom' | 'halt' | 'plane' | 'jeep' | 'rideGate' | 'jeepGate' | 'crate' | 'nestHouse' | 'incubator' | 'nursery' | 'silo' | 'lampHouse'
+export type AreaPiece = 'strip' | 'hotel' | 'resort' | 'barn' | 'treats' | 'rideYard' | 'lodge' | 'jeepYard' | 'gunRoom' | 'halt' | 'plane' | 'jeep' | 'openJeep' | 'rideGate' | 'jeepGate' | 'crate' | 'nestHouse' | 'incubator' | 'nursery' | 'silo' | 'lampHouse'
   // The cliffs' as the night stands them (R275); by day they are drawn together, by game/areas/cliffs.ts.
   | 'gorge' | 'crag' | 'mast' | 'lookout'
 
@@ -158,6 +159,7 @@ export function drawPiece(press: Press, name: AreaPiece, v: AreaVariant = {}): A
     case 'halt': halt(m); break
     case 'plane': plane(m, false, v.tail); break
     case 'jeep': taxi(m); break
+    case 'openJeep': openJeep(m); break
     case 'rideGate': arch(m, 9, v.home ? blue : red); break
     case 'jeepGate': arch(m, 20, gold); break
     case 'nestHouse': nestHouse(m); break

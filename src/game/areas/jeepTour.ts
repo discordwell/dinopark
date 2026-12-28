@@ -3,9 +3,7 @@
  * him round the range, a keeper at the wheel, by the way jeepWay.ts finds. It stops for whatever stands before it and slows by the herds. He gets on and off in the yard: out there are the animals.
  */
 import type { Object3D } from 'three'
-import { YARD_JEEPS } from '../../assets/looks/brochure/areas/hearts.ts'
-import { getAsset } from '../../assets/registry.ts'
-import { assetSpec } from '../../contract/asset-names.ts'
+import { YARD_JEEPS, areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
 import { heartOf } from '../../core/data/areas.ts'
@@ -25,7 +23,7 @@ const ANIMALS = { slows: 24, stops: 8, wide: 2.6, waits: 5 } as const
 const SETS_OFF = 1.6, ON = 4.2
 /** In its own metres, its nose to +Z and its left to +X: he sits on the driver's right; the driver and two behind, and how high their feet are. */
 const HIS = { left: JEEP.seat.right, ahead: JEEP.seat.ahead, eye: JEEP.seat.eye } as const
-const OTHERS = [[-JEEP.seat.right, -0.28], [0.42, -1.12], [-0.42, -1.12]] as const, FEET = 0.32
+const OTHERS = [[-JEEP.seat.right, -0.28], [0.42, -1.24], [-0.42, -1.24]] as const, FEET = 0.4
 /** How far and how fast it rocks as it goes, and seconds between two sounds of its motor by its pace. */
 const ROCKS = { m: 0.018, turn: 0.006 } as const, MOTOR = { drives: 0.9, rolls: 1.1, idles: 1.4 } as const
 
@@ -96,7 +94,7 @@ export function createJeepTour(parent: Object3D): JeepTour {
       read(a)
       shows(yard !== null)
       if (!yard) return
-      if (!jeeps.length) for (let k = 0; k < yard.stands.length; k++) { const j = getAsset('prop.jeep', assetSpec('prop.jeep').size, 0, 'builder'); j.setPose('idle', 0); j.root.name = 'prop.jeep'; jeeps.push(j); parent.add(j.root) }
+      if (!jeeps.length) for (let k = 0; k < yard.stands.length; k++) { const j = areaPiece('openJeep'); j.root.name = 'prop.jeep'; jeeps.push(j); parent.add(j.root) }
       if (his) drive(his, seconds)
       yard.stands.forEach((s, k) => { if (his?.k === k) { const p = alongWay(his.way, his.s); place(k, p.x, p.z, p.facing) } else place(k, s.x, s.z, s.facing) })
     },
