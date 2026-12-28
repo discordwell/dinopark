@@ -166,14 +166,14 @@ function dialOf(r: IsleRun, quiet: number): IsleThreat | null {
   const goes = next.case.pens.map((pen): Goes => ({ area: next.area, pen })), nameAt = (g: Goes): string => `${penById(areaOf(isle, g.area)!.site, g.pen)!.name}, at ${areaSpec(g.area).name.replace(/^The /, 'the ')}`
   if (kept && rest) {
     const after = goes.filter((g) => g.area !== last!.area || g.pen !== kept.id)
-    return { needle: threatOn(isle, quiet), at: { area: last!.area, pen: kept.id }, all: [{ area: last!.area, pen: kept.id }, ...after], soon: [], says: [HELD_TODAY(kept.name, clockText(hourAt(last!.tick))) + (after.length ? THREAT_THEN(after.map(nameAt)) : ''), wellAt(isle, last!.area, [kept.id]) ?? ''].join(' ').trim(), why: 'held', warns: null }
+    return { needle: threatOn(isle, quiet), at: { area: last!.area, pen: kept.id }, all: [{ area: last!.area, pen: kept.id }, ...after], soon: [], says: HELD_TODAY(kept.name, clockText(hourAt(last!.tick))) + (after.length ? THREAT_THEN(after.map(nameAt)) : ''), why: 'held', warns: null }
   }
   const then = thenOut(isle, r.tick)
   const wired = pens.filter((p) => p.fence === 'wire'), hungry = why === 'hungry', safe = wired.length ? tooSafeWith(isle, next.area, wired.map((p) => p.id)) : null, cure = hungry ? 'feed' : safe ? 'thrill' : wired.length ? 'fence' : roadTo(isle, next.area) > 0 ? 'station' : 'none', at = areaSpec(next.area).name
   return {
     needle: threatOn(isle, quiet), at: { area: next.area, pen: (wired[0] ?? pens[0]!).id }, why: `${next.area}:${next.case.pens.join()}:${cure}`,
     // A fence that held before the first is out gives no rest: who is next is said with it.
-    says: `${kept && isle.outs === 0 ? `${HELD_AT(kept.name, clockText(hourAt(last!.tick)))} ` : ''}${THREAT_NEXT(names, at, rest, cure, fenceM('electric') * wired.length, untried(site, next.case.pens, hasHeldIn(isle, next.area)) !== null, wired.map((p) => p.name), safe)}${then.length ? THREAT_THEN(then.map(nameAt)) : ''} ${wellAt(isle, next.area, next.case.pens) ?? ''}`.trim(),
+    says: `${kept && isle.outs === 0 ? `${HELD_AT(kept.name, clockText(hourAt(last!.tick)))} ` : ''}${THREAT_NEXT(names, at, rest, cure, fenceM('electric') * wired.length, untried(site, next.case.pens, hasHeldIn(isle, next.area)) !== null, wired.map((p) => p.name), safe)}${then.length ? THREAT_THEN(then.map(nameAt)) : ''}`,
     all: [...goes, ...then], soon: rest ? [] : goes, warns: quiet >= from - BEGINS && cure !== 'thrill' ? THREAT_WARNS(names, cure, fenceM('electric'), wired.map((p) => p.name)) : null,
   }
 }
