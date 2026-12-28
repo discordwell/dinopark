@@ -54,7 +54,7 @@ export const CARD_CSS = `
 .run-animal .eater{display:flex;justify-content:space-between;align-items:center;margin:-8px -10px 2px;padding:5px 10px;background:var(--b-alarm);color:var(--b-alarm-ink);font-weight:600}
 .run-animal .eater b{font-weight:700;font-size:var(--b-large)}
 /* The buttons under it stand still while its lines change, and where they stood on the last animal's card: room for two lines of guests, and two of what holds it back. */
-.run-animal .came{height:36px;overflow:hidden;color:var(--b-dim)}.run-animal .run-held{display:flex;align-items:center;gap:7px;height:36px;overflow:hidden}.run-animal .run-held svg{width:24px;height:24px;flex:none}
+.run-animal .run-word{color:var(--b-dim);margin-bottom:-3px}.run-animal .run-held{display:flex;align-items:center;gap:7px;height:36px;overflow:hidden}.run-animal .run-held svg{width:24px;height:24px;flex:none}
 .run-animal .run-by{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.run-animal .run-by i{font-style:normal;color:var(--b-dim);flex:1 1 100%}
 .run-animal .run-by button{display:flex;align-items:center;gap:7px}
 .run-animal .run-by svg{display:block;width:26px;height:26px;flex:none}
@@ -288,9 +288,9 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       el.classList.toggle('near', near)
             const stars = v.broken || v.loose ? '' : `<span class="stars" aria-label="${v.stars} stars">${[0, 1, 2].map((i) => (i < v.stars ? '<b>&#9733;</b>' : '&#9733;')).join('')}</span>`
       set(glass, `<i>${esc(v.does)}</i>${stars}`)
-      const held = `<div class="run-held">${picture(v.held.icon)}<span>${esc(v.broken && v.mendsIn !== null ? MENDS_IN(v.mendsIn) : v.held.text)}</span></div>`
+      const held = `<div class="run-held">${picture(v.held.icon)}<span><b>${esc(v.count)}</b> ${esc(v.broken && v.mendsIn !== null ? MENDS_IN(v.mendsIn) : v.held.text)}</span></div>`
       const worn = coatParts(v.coat).body
-      const coats = `<div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${worn === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${worn === c ? 'disabled' : ''}></button>`).join('')}${v.painted ? `<button class="coat own" data-action="paint" data-coat="" title="${esc(CARD_WORDS.unpaint)}" aria-label="${esc(CARD_WORDS.unpaint)}">&#8634;</button>` : ''}</div>`
+      const coats = `<div class="run-word">${esc(CARD_WORDS.colour)}</div><div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${worn === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${worn === c ? 'disabled' : ''}></button>`).join('')}${v.painted ? `<button class="coat own" data-action="paint" data-coat="" title="${esc(CARD_WORDS.unpaint)}" aria-label="${esc(CARD_WORDS.unpaint)}">&#8634;</button>` : ''}</div>`
       look = v.look ?? PLAIN
       const leaf = (of: string, text: string, on: boolean): string => `<button data-action="leaf" data-of="${of}" class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(text)}</button>`
       if (v.loose) opened = false
@@ -323,7 +323,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         : `<div class="run-by">${v.carer.who === null ? `<button class="none" data-action="carers">${esc(CARERS.nobody)}</button>` : `<button data-action="carers">${keeperFace[v.carer.name]!}<span>${esc(CARERS.by)} <b>${esc(v.carer.name)}</b></span></button>`}${v.carer.text ? `<p>“${esc(v.carer.text)}”</p>` : ''}</div>`
       // While its pen is being dressed the card is about nothing else.
       if (opened) set(paper, `<div class="do">${pens}</div>`)
-      else set(paper, `${near ? `<div class="does">${esc(v.does)}</div>` : ''}${v.tag ? `<div class="eater"><b>${esc(v.tag.says)}</b>${esc(v.tag.danger)}</div>` : ''}${near ? stars : ''}<div class="came">${esc(v.count)}</div>${held}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
+      else set(paper, `${near ? `<div class="does">${esc(v.does)}</div>` : ''}${v.tag ? `<div class="eater"><b>${esc(v.tag.says)}</b>${esc(v.tag.danger)}</div>` : ''}${near ? stars : ''}${held}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
       // Close to it the animal has the middle of the page: beside that, then.
       place.at(`${v.pen}:${near}`, near ? { left: innerWidth * 0.3, right: innerWidth * 0.7, top: innerHeight * 0.25, bottom: innerHeight * 0.75 } : of, seconds)
       if (!opened || near) brought = false

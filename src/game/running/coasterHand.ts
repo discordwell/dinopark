@@ -10,7 +10,7 @@ import { LINE_DRAW, type LineTune } from '../../core/data/gondola.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { Answer } from '../../core/frontback/answers.ts'
 import { brakedAll, brakedAt, pointAt, pointAtTick, roughIn, roundOf, runFor, trainAt, trainsMost, type TrackRun } from '../../core/frontback/coaster.ts'
-import { coasterSoldM, drawingOf, newIn, stationCells, stood, type CoasterSet } from '../../core/frontback/coasterAct.ts'
+import { coasterSoldM, drawingM, drawingOf, newIn, stationCells, stood, type CoasterSet } from '../../core/frontback/coasterAct.ts'
 import { coasterById, readCoasters, stirs, type CoasterReading } from '../../core/frontback/coasterRead.ts'
 import { chalkGround, goalOf, headOf, homeward, wayHome, wholeOf } from '../../core/frontback/coasterWay.ts'
 import { TURNS, cellOf, penById, sideOf, xOf, yOf, type FbCoaster, type FbPark, type TrackNode } from '../../core/frontback/park.ts'
@@ -610,11 +610,11 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       const park = host.park(), on = groundOf(park, hold), tiles: ShelfTile[] = [], begun = hold.station !== null && !hold.of
       const costs = begun && on ? laidPriceM(park, hold, on, whole ?? hold.before) : 0
       if (whole && begun) tiles.push({ id: 'coaster:drawn', name: LINE_TILES.drawn, icon: TILE_ICON, price: LINE_TILES.toBuild(money(costs)), on: card === 'drawn', wanted: costs <= host.cashM() && stuck(whole) === null })
-      tiles.push({ id: 'coaster:lay', name: begun || (park.chalk && !hold.of) ? COASTER_TILES.go : coasters().length ? COASTER_TILES.more : COASTER_TILES.start, icon: TILE_ICON, price: begun ? COASTER_HAND.soFar(costs) : noStation(park) ?? 'about $40M', on: inHand && !hold.paper && !hold.of,
+      tiles.push({ id: 'coaster:lay', name: begun || (park.chalk && !hold.of) ? COASTER_TILES.go : COASTER_TILES.start, icon: TILE_ICON, price: begun ? COASTER_HAND.soFar(costs) : noStation(park) ?? '$40M', on: inHand && !hold.paper && !hold.of,
         // Until he has had it in hand: whoever looks under Rides for the gondola sees that something else came (co-new-2).
         ...(!tried && !begun && !park.chalk && !coasters().length && !park.drawings?.length ? { fresh: NEW } : {}) })
-      for (const c of coasters()) tiles.push({ id: `coaster:${c.id}`, name: c.name, icon: iconOf(c), price: c.open !== undefined ? COASTER_TILES.thrill(readOf(c)?.thrill ?? 0) : COASTER_CARD.notOpen, on: card === c.id || (inHand && hold.of?.id === c.id) })
-      ;(park.drawings ?? []).forEach((d, i) => tiles.push({ id: `coaster:paper:${d.id}`, name: d.name, icon: PAPER_ICON, price: d.shipped ? COASTER_TILES.came : COASTER_TILES.half, on: inHand && hold.paper?.id === d.id && !hold.station, ...(i ? {} : { under: d.shipped ? COASTER_TILES.pieces : COASTER_TILES.paper }) }))
+      for (const c of coasters()) tiles.push({ id: `coaster:${c.id}`, name: c.name, icon: iconOf(c), price: c.open !== undefined ? '' : COASTER_CARD.notOpen, on: card === c.id || (inHand && hold.of?.id === c.id), his: true })
+      for (const d of park.drawings ?? []) tiles.push({ id: `coaster:paper:${d.id}`, name: (d.shipped ? COASTER_TILES.pieces : COASTER_TILES.paper)(d.name), icon: PAPER_ICON, price: d.shipped ? COASTER_TILES.came : `$${Math.round(drawingM(d))}M`, on: inHand && hold.paper?.id === d.id && !hold.station })
       let under = ''
       if (inHand && hold.station) {
         const s = shape(), r = s?.reading, home = !homing && (hold.before.length > 1 || hold.after.length > 0)

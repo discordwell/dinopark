@@ -4,13 +4,15 @@
  */
 import { seal } from '../../assets/looks/brochure/ui/letters.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
-import { ROUNDS, SECTIONS, TOWER } from '../../core/data/frontBack.ts'
+import { FB_BUILDING, LAND, ROUNDS, SECTIONS, TOWER } from '../../core/data/frontBack.ts'
+import { LINE } from '../../core/data/gondola.ts'
 import { RUN_ROUNDS } from '../../core/data/running.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import type { Run, RunEvent } from '../../core/running/state.ts'
 import { monthNamed } from '../../core/running/clock.ts'
 import { CALL_EVENING } from '../../core/view/eveningView.ts'
 import { saleSign, sectionsOpening } from '../../core/view/fbView.ts'
+import { NTH } from '../../core/view/lineWords.ts'
 import { towerNote } from '../../core/view/towerSays.ts'
 import { LETTER, STAMP, nearMissNeeds } from '../../core/view/fbWords.ts'
 import { furtherView, type furtherSaid } from '../../core/view/furtherWords.ts'
@@ -71,6 +73,19 @@ export const beenLetter = (b: ReturnType<typeof furtherSaid>, tick: number): Pla
 /** What there is of an evening now: whether one can be called or changed, and what is said of those that are; null: nothing of it. */
 export interface Evening { readonly can: boolean; readonly says: string | null }
 /** What is under a sign in the zoo. */
+/** When a sign with nothing under it yet will have something: by the letter or the animal it comes with. What the evenings wait for tells nothing of the year they come in. */
+export function zooWhen(sign: Sign, park: FbPark): string | null {
+  const letter = (round: number): string => `with the ${NTH[round]} letter`
+  switch (sign) {
+    case 'land': { const plot = LAND.plots[park.bought]; return !plot ? 'all of it is ours' : park.round < plot.round ? letter(plot.round) : 'no more is for sale' }
+    case 'animals': return null
+    case 'houses': return letter(Math.min(...(['yard', 'station', 'control', 'shelter'] as const).map((k) => FB_BUILDING[k].round)))
+    case 'rides': return letter(LINE.round)
+    case 'garden': return 'with your first animal'
+    case 'evenings': return 'once every letter is met'
+  }
+}
+
 export function zooPages(sign: Sign, park: FbPark, shelves: readonly Shelf[], houses: boolean, evening: Evening | null): readonly TrayPage[] {
   const list = (tab: PaletteTab, name: string): TrayPage => ({ id: sign, name, list: tab }), full = (tab: PaletteTab): boolean => shelves.some((s) => s.tab === tab && s.tiles.length > 0)
   switch (sign) {

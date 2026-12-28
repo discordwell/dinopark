@@ -569,3 +569,8 @@ export function sellCoaster(park: FbPark, id: number, finish: Finish): Outcome {
   prune(draft)
   return finish(draft, -coasterSoldM(c), NONE)
 }
+/** What a drawing costs set down anew, $M: what its pieces, its station and its chain come to, at a drawing's share. It hangs on its ways and heights and not on the ground. */
+export function drawingM(d: Drawing): number {
+  const station: CoasterStation = { corner: Math.floor(W / 2) + W * Math.floor(W / 2), turn: 'south', door: 0, flip: d.flip }, track = placed(d, station), run = runFor({ station, track })
+  return cents(COASTER.drawingShare * (COASTER.priceM.station + piecesOf(station, track).reduce((n, p) => n + p.m, 0) + (run ? chainM(run) : 0)))
+}

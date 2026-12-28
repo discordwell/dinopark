@@ -148,9 +148,8 @@ export const HELD_BY: Readonly<Record<GaveUp, (n: number) => string>> = {
 
 /** What a pen's card says of its month. */
 export const PEN_SAYS = {
-  /** Whoever is still on the way to it counts too: early on a far pen has seen hardly anybody (day-1: "19 came to look today, 447 yesterday", with 988 in). */
-  looked: (now: number, coming: number, before: number | null): string =>
-    `${now} so far this month${coming > 0 ? `, ${coming} on their way` : ''}${before === null ? '' : `, ${before} last month`}.`,
+  /** One number, a whole month's as soon as there is one: three of them side by side judged nothing (the coordinator, 2026-12-28). */
+  looked: (now: number, before: number | null): string => (before === null ? `${now} so far this month.` : `${before} last month.`),
   shut: 'Shut while its keepers settle it.',
   filmed: 'The film crew has its platform this month.',
   path: 'No path to its front.',
@@ -245,7 +244,7 @@ export const CARD_WORDS = {
   unpaint: 'Its own colours again',
   /** The card's two leaves: this and PEN_WORDS.open. */
   itself: 'The animal',
-  rail: (now: number, looked: string): string => (now > 0 ? `${count(now, 'guest')} at the rail. ${looked}` : looked),
+  colour: 'Colour',
   fence: 'Electric fence',
   /** Said where it is bought, and true to the rule (data/breaks.ts UNREST.height): two strangers paid for it again and again, and saw the very animal get out. */
   fenceDoes: `${sum(FB_FENCE.electric.dayM)} a month: it holds an animal twice as long as wire.`,

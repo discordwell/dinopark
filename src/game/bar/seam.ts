@@ -36,6 +36,8 @@ export const eveningPage = (id: string, name: string, icon: string, e: { readonl
 export interface BarHandlers {
   /** What a sign has under it here and now; nothing: it is grey. */
   pages(sign: Sign): readonly TrayPage[]
+  /** When a sign that has nothing under it yet will have: said by the pointer on it. Null: it is only for a moment. */
+  when?(sign: Sign): string | null
   /** The page the game's own list is at: it turns by itself when he has clicked an ask. */
   at(): string
   /** The page on which lies what he was just told of: its sign is marked while its tray is shut. */

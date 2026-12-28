@@ -18,8 +18,7 @@ export const COASTER_COMES = 'There is room for something loud. A coaster, say. 
 export const COASTER_AGAIN = (m: number, closing: boolean): string => `We have $${Math.floor(m)}M lying about. A coaster is about $40M${closing ? ', and its drawing comes with us' : ''}. It is under Rides.`
 
 export const COASTER_TILES = {
-  start: 'Coaster',
-  more: 'One more',
+  start: 'Roller coaster',
   go: 'Go on laying',
   home: 'Bring it home',
   join: 'Join it up',
@@ -32,10 +31,9 @@ export const COASTER_TILES = {
   back: 'Right click takes the last piece back.',
   turn: 'R sends the train the other way.',
   get turnPaper() { return `${KEY.turn} turns it. What does not fit is red: you lay that yourself.` },
-  paper: 'On paper',
-  /** Over one that was taken apart in the zoo and sent. */
-  pieces: 'In pieces',
-  half: 'half its price', came: 'came along',
+  paper: (name: string): string => `${name}, from your drawing`,
+  /** One that was taken apart in the zoo and sent. */
+  pieces: (name: string): string => `${name}, in pieces`, came: 'came along',
 } as const
 
 export const COASTER_HAND = {
