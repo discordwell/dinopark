@@ -57,7 +57,7 @@ export function penLines(before: AreaReading, after: AreaReading, id: number): L
     else if (pair.why === 'rests') out.push(dim(`You stopped it breeding with ${mate}`))
     else if (me.hunter === null) out.push(bad(`A predator can see ${mate}: no eggs`))
   } else if (me.unseen !== null) out.push(bad(`${whoIs(after, me.unseen)} cannot see it here: no eggs`))
-  else if (!now.pairs.length) out.push(dim('Needs a mate in sight to breed'))
+  else if (!now.pairs.length) out.push(dim('Needs a mate in view to breed'))
   out.push(...others(before, after, id))
   if (me.seesYard && (now.watched === null || !isHunter(species) || now.watched !== id)) out.push(good('Sees the nursery: +50% guests for its babies'))
   if (now.watched === id && was.watched === null) out.push(now.young.some((y) => y.hides !== null) ? bad('Sees the nursery: the babies hide') : dim('Sees the nursery: babies will hide'))

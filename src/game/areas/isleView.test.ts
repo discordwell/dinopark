@@ -18,7 +18,7 @@ it('names who goes next, where, and what would hold it, and says so aloud only a
   const r = startIsle({ ...isle, areas: isle.areas.map((a) => ({ ...a, site: { ...a.site, terrain: a.site.terrain.map(() => 'open' as const) } })) })
   expect(actOn(r, { do: 'uncrate', area: 'landing', crate: 1, corner: cellOf(12, 4), turn: 'west' }).ok).toBe(true)
   const pen = areaOf(r.isle, 'landing')!.site.pens[0]!, calm = threatOf(r)!, restless = (at: number): void => { r.isle = { ...r.isle, unrest: [{ area: 'landing', pen: pen.id, at }] } }
-  expect(calm.says).toMatch(/Fennel, at the landing, not for a year/)
+  expect(calm.says).toMatch(/Fennel, at the landing, in over a year/)
   expect(calm.warns).toBeNull()
   restless(1)
   const soon = threatOf(r)!
@@ -90,11 +90,11 @@ it('says once that an area is too safe, and not while people talk of the hurt', 
   const dull = { ...landing, rating: 9, comfort: 0.7, wanted: 60 }
   vi.spyOn(reading, 'readIsle').mockReturnValue({ ...read, areas: [dull], heldBy: 'wanted', wanted: 60, rooms: 200 })
   const safe = new Map()
-  expect(whyOf(r, safe).text).toMatch(/too safe/)
+  expect(whyOf(r, safe).text).toContain('safety 9/10')
   r.isle = { ...r.isle, day: r.isle.day + 1 }
-  expect(whyOf(r, safe).text).not.toMatch(/too safe/)
+  expect(whyOf(r, safe).text).not.toContain('safety')
   r.isle = { ...r.isle, talk: { share: -0.3, from: r.tick, ticks: 1e5, pen: 0, name: 'Pippin' } }
   expect(whyOf(r).text).toMatch(/Pippin and the dead/)
   r.isle = { ...r.isle, talk: { share: -0.3, from: r.tick - 95000, ticks: 1e5, pen: 0, name: 'Pippin' } }
-  expect(whyOf(r).text).not.toMatch(/too safe/)
+  expect(whyOf(r).text).not.toContain('safety')
 })
