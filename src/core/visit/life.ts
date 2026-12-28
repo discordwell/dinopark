@@ -56,7 +56,8 @@ export function lampsOfCalm(act: BreachAct, lamps: readonly LampView[]): LampVie
   }
   const of = lamps.flatMap((l): LampView[] => {
     if (l.key.startsWith('lamp:built:')) {
-      const on = (l.light?.power ?? 1) > 0 && share(`${level.seed}${l.key}`) * 100 < WINDOWS.lit
+      // The lantern outside, over a house's steps, burns whenever it is calm: by it the house draws him over the dark land (the coordinating session, 2026-12-28).
+      const on = (l.light?.power ?? 1) > 0 && (l.light?.pool === 'street' || share(`${level.seed}${l.key}`) * 100 < WINDOWS.lit)
       return on ? [far({ ...l, on: true })] : [{ ...l, on: false }]
     }
     if (l.key.startsWith('lamp:own:brake:')) return trainLit(b.coasters![Number(l.key.slice(15))]!, b.tick) ? [l] : []

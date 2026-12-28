@@ -128,6 +128,10 @@ describe('a calm night', () => {
     const houses = v.lamps.filter((l) => l.key.startsWith('lamp:built:')), windows = v.lamps.filter((l) => l.key.startsWith('lamp:visit:window:'))
     expect(houses.filter((l) => l.on).length).toBeLessThan(houses.length / 2)
     expect(windows.length).toBeGreaterThan(0)
+    // And over the steps of each house that has one, its lantern.
+    const lanterns = houses.filter((l) => l.light?.pool === 'street')
+    expect(lanterns.length).toBeGreaterThan(0)
+    expect(lanterns.every((l) => l.on)).toBe(true)
     expect(v.entities.filter((e) => e.key === 'visit:keeper').length).toBe(1)
     const stands = visitScenery('calm', breachScenery(calm.level, calm.park, calm.risk)), keys = [...v.entities, ...stands.entities].map((e) => e.key)
     expect(keys.filter((k) => /^(way:|relay:|opening:|held:|left:)/.test(k))).toEqual([])
