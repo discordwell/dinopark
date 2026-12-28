@@ -10,7 +10,7 @@ import { cutArea } from '../areas/night.ts'
 import { playIsle } from '../areas/play.ts'
 import { newArea } from '../areas/site.ts'
 import { areaOf, type Isle } from '../areas/state.ts'
-import { HEART, type HeartId } from '../data/areas.ts'
+import { HEART, kindOf, type HeartId } from '../data/areas.ts'
 import { nightOfPiece } from '../data/houses/hearts/index.ts'
 import { KEEPER_GATE } from '../data/room.ts'
 import { SPECIES } from '../data/species.ts'
@@ -69,7 +69,7 @@ beforeAll(() => {
 
 describe('a heart by night', () => {
   it('has a night written for every piece that stands in it by day', () => {
-    for (const h of HEARTS) for (const p of HEART[h].pieces) expect(nightOfPiece(p), `${h} ${p.key}`).toBeDefined()
+    for (const h of HEARTS) for (const p of HEART[kindOf(h)].pieces) expect(nightOfPiece(p), `${h} ${p.key}`).toBeDefined()
   })
 
   it('stands on the cells its pieces stood on by day, and nowhere else', () => {
@@ -194,9 +194,9 @@ describe('a heart by night', () => {
     const door = level.houses!.doors.filter((d) => d.at.x > r.x * 24 - 1 && d.at.x < (r.x + r.w) * 24 + 1 && d.at.z > r.y * 24 - 1 && d.at.z < (r.y + r.d) * 24 + 1), out = { x: Math.sin(board[0]!.facing), z: Math.cos(board[0]!.facing) }
     expect(door.some((d) => d.out.x * out.x + d.out.z * out.z > 0.99)).toBe(true)
     expect(board[0]!.at.y - board[0]!.height / 2).toBeGreaterThan(2.7)
-    expect(surveyOf(level, park).buildings.find((b) => b.key === `stand:${r.key}`)!.heart!.name).toBe(r.name)
+    expect(surveyOf(level, park).houses.find((b) => b.key === `stand:${r.key}`)!.name).toBe(r.name)
     // The hotel, which he has given none, is the hotel.
-    expect(surveyOf(level, park).buildings.find((b) => b.key === 'stand:hotel')!.heart!.name).toBe('Hotel')
+    expect(surveyOf(level, park).houses.find((b) => b.key === 'stand:hotel')!.name).toBe('Hotel')
   })
 
   it('puts the gorge two floors down, walked into by its slopes and its boards, and no hunter takes its edge in a bound', () => {

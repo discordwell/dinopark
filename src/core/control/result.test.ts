@@ -25,8 +25,8 @@ describe('an escape\'s result', () => {
   it('breaks nothing when the animal was led home and nobody was hurt, and breaks the pen when somebody was', () => {
     const { park } = referencePark('exposed')
     const played = resultOf(playEscape(park, caseOf(park, 'first', 3)!, commander('good')))
-    const clean = { ...played, hurt: 0, menHurt: 0, rounds: 'stun' as const, animals: played.animals.map((a) => ({ ...a, fate: 'home' as const, hurt: false })) }
+    const clean = { ...played, killed: 0, menHurt: 0, rounds: 'stun' as const, animals: played.animals.map((a) => ({ ...a, fate: 'home' as const, hurt: false })) }
     expect(afterEscape(park, clean)).toBe(park)
-    expect(afterEscape(park, { ...clean, hurt: 1 }).broken).toContain(clean.pen)
+    expect(afterEscape(park, { ...clean, killed: 1 }).broken).toContain(clean.pen)
   })
 })

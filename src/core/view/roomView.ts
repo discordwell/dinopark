@@ -23,7 +23,7 @@ import { liftFloor } from '../breach/chair.ts'
 import { depthUnder, hatchAt, hatchesOf, hatchOfPen, inTheRoom, atLeaf, ladderAt, machineAt, planOf, tunnelLegs, zoneBelow } from '../breach/roomPlace.ts'
 import { groundAt } from '../ground/world.ts'
 import { eyeHeightOf } from '../ground/sight.ts'
-import { BOLT_AREAS } from '../data/journey.ts'
+import { BOLT } from '../data/journey.ts'
 import { PLAYER } from '../data/breach.ts'
 import { ALL_CLEAR, FIRST_DOWN, HATCH_PEEK, KEEPER_GATE, LADDER, ROOM, ROOM_LOOK } from '../data/room.ts'
 import { FURNITURE, HATCH_OPEN, ROOM_ART } from '../data/roomArt.ts'
@@ -319,11 +319,11 @@ function boltsOf(b: Pick<BreachState, 'rooms'>, own: number): number {
 
 /**
  * The same on the journey (R339), where the gate has a bolt for each area of the night, and on each the area's name (two strangers took the others for this hall's
- * own, which would fall in their time): those he has seen to, the one he is in, and the rest, a digit each past the hundred thousands (BOLT_AREAS).
+ * own, which would fall in their time): those he has seen to, the one he is in, and the rest, two digits each past the hundred thousands (BOLT).
  */
 export function areasBolts({ areas, done, seen }: Pick<Journey, 'areas' | 'done' | 'seen'>): number {
   const here = seen.at(-1)!, order = [...done.filter((a) => a !== here), here, ...areas.filter((a) => a !== here && !done.includes(a))]
-  const own = order.indexOf(here), names = order.reduceRight((n, a) => n * 10 + BOLT_AREAS.indexOf(a) + 1, 0)
+  const own = order.indexOf(here), names = order.reduceRight((n, a) => n * 100 + BOLT.of(a), 0)
   return areas.length + 10 * own + 100 * ((1 << own) - 1) + 100_000 * names
 }
 

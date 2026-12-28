@@ -58,7 +58,10 @@ function through(rng: Rng, corners: readonly Vec2[], sets: 1 | -1 | null = null)
 
 export function roadLies(spec: RoadSpec): Lies {
   if (spec.byChance === true) return laidByChance(spec)
-  const rng = createRng(spec.seed).fork('road'), ways = spec.to.map((to) => wayBetween(spec.from, to)), { start, trunk, arms } = shapeOf(spec.from, spec.to, ways)
+  const ways = spec.to.map((to) => wayBetween(spec.from, to)), shape = shapeOf(spec.from, spec.to, ways)
+  // One there is no room for lies as roads did before, and the ring goes along it by length: a night is never without its road.
+  if (shape === null) return laidByChance(spec)
+  const rng = createRng(spec.seed).fork('road'), { start, trunk, arms } = shape
   const ends: RoadEnd[] = [{ at: start.at, yaw: yawAlong(start.inward), to: null }, ...arms.map((a, i): RoadEnd => ({ at: a.corners.at(-1)!.at, yaw: yawAlong(a.inward), to: spec.to[i]! }))]
   const fork = trunk.at(-1)?.at ?? null, out = add(start.at, scale(start.inward, A.square_))
   const before = fork === null ? [] : [start.at, ...through(rng.fork('trunk'), [out, ...trunk.map((c) => c.at)])]

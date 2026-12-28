@@ -46,7 +46,7 @@ export function stubsOn(spec: RoadSpec, lies: Pick<Lies, 'ends' | 'fork' | 'line
   const { min, max } = ROAD_GROUND, out: Stub[] = [], deck = shutBy(spec), parts = lies.fork === null ? 0 : offLine(lies.lines[0]!, lies.fork).along
   // One that leads to where he can go is none; and one that is but the few steps to an entrance of his has that, shut (shutGates.ts).
   const none = new Set<Goal>([spec.from, ...spec.to]), his = new Set<Goal>((spec.shut ?? []).map((s) => s.area))
-  const all = branchesOf(ways).filter((b) => !none.has(b.to) && !(his.has(b.to) && distance(b.printed.from, haltOf(b.to)) <= SHUT_GATE.passes)).map((b) => ({ b, off: Math.min(b.m, metresOf(ways[b.way]!) - b.m) })).sort((a, b) => a.off - b.off || a.b.m - b.b.m)
+  const all = branchesOf(ways, [spec.from, ...spec.to]).filter((b) => !none.has(b.to) && !(his.has(b.to) && distance(b.printed.from, haltOf(b.to)) <= SHUT_GATE.passes)).map((b) => ({ b, off: Math.min(b.m, metresOf(ways[b.way]!) - b.m) })).sort((a, b) => a.off - b.off || a.b.m - b.b.m)
   const offRoads = (p: Vec2): number => Math.min(...lies.lines.map((l) => offLine(l, p).d))
   // Between two arms that the paper prints as one a wall of rock stands (landEnds.ts): none runs into that.
   const walls = lies.lines.flatMap((l, i) => lies.lines.slice(i + 1).flatMap((o, k) => (crosses(ways, i, i + 1 + k) ? [] : [[l, o] as const]))), offWalls = (p: Vec2): number => Math.min(99, ...walls.map(([l, o]) => Math.abs(offLine(l, p).d - offLine(o, p).d) / 2))

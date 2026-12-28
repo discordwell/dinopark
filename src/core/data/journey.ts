@@ -3,7 +3,8 @@
  * under `BreachAct.journey`. Every number a [guess] until a tool or a player has tried it. Metres and seconds.
  */
 
-import type { FindKind, Goal, StillKind } from '../../contract/journey.ts'
+import type { FindKind, Goal, StillKind, ZoneNames } from '../../contract/journey.ts'
+import { KINDS, zoneId, zoneOf, type HeartId, type Kind } from './areas.ts'
 
 export const JOURNEY = {
   /** How many areas the night goes through at most, the landing among them ("up to four areas"). */
@@ -19,12 +20,24 @@ export const HALL = {
 } as const
 
 /** What stands on a gate's lintel, by where it leads, nine letters at the most (view/placeName.ts), and `road` on an area's own from inside. The paper has the same words. */
-export const GATE_NAMES: Readonly<Record<Goal | 'road', string>> = {
+const GATE_NAMES: Readonly<Record<Kind | 'town' | 'road', string>> = {
   road: 'The road', town: 'Town gate', landing: 'Landing', stables: 'Stables', safari: 'Range', aviary: 'Cliffs', hatchery: 'Hatchery', high: 'High land', woods: 'Old woods', townroad: 'Town road',
 }
 
-/** The areas by the numbers a bolt of the siren's machine is told them by, from 1 (keeper.clear's variant). */
-export const BOLT_AREAS: readonly Exclude<Goal, 'town'>[] = ['landing', 'stables', 'safari', 'aviary', 'hatchery', 'high', 'woods', 'townroad']
+/** The same for the second of its kind and those after it, with its number: nine letters with it. */
+const GATE_NTH: Readonly<Record<Kind, string>> = { landing: 'Landing', stables: 'Stables', safari: 'Range', aviary: 'Cliffs', hatchery: 'Nursery', high: 'Zoo', woods: 'Zoo', townroad: 'Zoo' }
+/** What stands over a gate: what he called the zone, or its kind. */
+export function gateName(to: Goal | 'road', names?: ZoneNames): string {
+  if (to === 'town' || to === 'road') return GATE_NAMES[to]
+  const { kind, n, at } = zoneOf(to)
+  return names?.[to] ?? (at === null ? GATE_NAMES[kind] : `${GATE_NTH[kind]} ${n}`)
+}
+
+/** How a bolt of the siren's machine is told its area (keeper.clear's variant): two digits each, its kind from 1 and eight more for every one of its kind before it. */
+export const BOLT = {
+  of: (id: HeartId): number => { const { kind, n, at } = zoneOf(id); return 1 + KINDS.indexOf(kind) + (at === null ? 0 : KINDS.length * (n - 1)) },
+  name: (bolt: number): string => (bolt < 1 ? '' : bolt <= KINDS.length ? gateName(KINDS[bolt - 1]!) : gateName(zoneId(KINDS[(bolt - 1) % KINDS.length]!, Math.floor((bolt - 1) / KINDS.length) + 1, 0, 0))),
+} as const
 
 /** A gate between a leg and the next (the area's gate on its road, and the road's own ends). */
 export const LEG_GATE = {
@@ -110,14 +123,14 @@ export const AS_PRINTED = {
   /** How sharply the ground can turn where the paper has a right angle. */
   turns: [48, 56, 66, 80], turnsBest: 64,
   /**
-   * The shortest its straight parts are: out of the gate, between two corners, into a gate; how far from square an arm comes in, and how far where that bends it back from its last corner; how long it is at the most; how far apart two arms go off; and how what is left
+   * The shortest its straight parts are: out of the gate, between two corners, into a gate; how far from square an arm comes in, and how far where that bends it back from its last corner; how long it is at the least and at the most; how far apart two arms go off; and how what is left
    * of its length is shared out among its parts: by the paper's lengths to this power, or most of it to one. A road that cannot be laid so is laid by the next.
    */
   rooms: [
-    { first: 52, least: 50, last: 50, askew: 32, undoes: 10, most: 660, fork: 48, offs: [-36, -28, -24, -14, 0, 14, 24, 28, 36], shares: [0, 0.5, 1] },
-    { first: 48, least: 42, last: 46, askew: 42, undoes: 14, most: 690, fork: 44, offs: [-48, -36, -24, -12, 0, 12, 24, 36, 48], shares: [0, 0.5, 1, 'last', 'first'] },
-    { first: 44, least: 36, last: 40, askew: 60, undoes: 20, most: 740, fork: 40, offs: [-64, -50, -36, -24, -12, 0, 12, 24, 36, 50, 64], shares: [0, 0.5, 1, 'last', 'first'] },
-    { first: 40, least: 32, last: 38, askew: 60, undoes: 60, most: 760, fork: 42, offs: [-64, -50, -36, -24, -12, 0, 12, 24, 36, 50, 64], shares: [0, 0.5, 1, 'last', 'first'] },
+    { first: 52, least: 50, last: 50, askew: 32, undoes: 10, long: 470, most: 660, fork: 48, offs: [-36, -28, -24, -14, 0, 14, 24, 28, 36], shares: [0, 0.5, 1] },
+    { first: 48, least: 42, last: 46, askew: 42, undoes: 14, long: 470, most: 690, fork: 44, offs: [-48, -36, -24, -12, 0, 12, 24, 36, 48], shares: [0, 0.5, 1, 'last', 'first'] },
+    { first: 44, least: 36, last: 40, askew: 60, undoes: 20, long: 470, most: 740, fork: 40, offs: [-64, -50, -36, -24, -12, 0, 12, 24, 36, 50, 64], shares: [0, 0.5, 1, 'last', 'first'] },
+    { first: 40, least: 32, last: 38, askew: 60, undoes: 60, long: 456, most: 760, fork: 42, offs: [-64, -50, -36, -24, -12, 0, 12, 24, 36, 50, 64], shares: [0, 0.5, 1, 'last', 'first'] },
   ],
   /** Where most of it goes to one, each of the others has so much of that. */
   little: 0.12,
@@ -126,7 +139,7 @@ export const AS_PRINTED = {
   /** A part of it is no longer than so many times the paper's, or than this: every so many metres more tell against it. */
   slow: { times: 1.2, least: 74, metres: 30 },
   /** How long it is from gate to gate. */
-  long: { least: 470, want: 550 },
+  long: { want: 550 },
   /** How long it is before the arms part, by how long the paper's is: nothing of it, and 800 metres of it and more. */
   trunk: [120, 145, 170, 195, 220], trunkOf: [120, 215],
   /** An arm goes off by so much of the paper's angle, give or take one of a room's `offs`, and where the paper turns off by no less than `least`; the road bends there over so many metres to either side. */

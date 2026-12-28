@@ -141,7 +141,7 @@ function waysOn(room: Room, trunk: readonly Laid[], sets: number, corners: reado
       if (askew > (undoes ? room.undoes : room.askew)) continue
       let at = from.at, m = walked, strays = 0, stands = 0
       const parts = legs.map((_, i) => least[i]! + by[i]! * k), metres = walked + parts.reduce((n, p) => n + p, 0)
-      if (metres > room.most || metres < A.long.least) continue
+      if (metres > room.most || metres < room.long) continue
       const line = [from.at, ...parts.map((p, i) => (at = add(at, scale(steps[i]!, p))))]
       if (offCorner(inward, at) < A.offCorner || line.slice(1, -1).some((p) => within(p) < A.inside)) continue
       // How far each corner is from its share of the way; and a few steps of the paper's that are a long walk on the ground: his ring would stand still while he goes.
@@ -169,16 +169,18 @@ function besides(a: Way, b: Way): number {
   return near([a, b]) + near([b, a]) + nearer((A.gates - distance(a.line.at(-1)!, b.line.at(-1)!)) * 1.4)
 }
 
-const laid = new Map<string, Shape>()
+const laid = new Map<string, Shape | null>()
 
-/** How the road from one place to others lies on its ground, from the printed ways to each. */
-export function shapeOf(from: Goal, to: readonly Goal[], ways: readonly (readonly Vec2[])[]): Shape {
+/**
+ * How the road from one place to others lies on its ground, from the printed ways to each. Null: there is no room for it as the paper has it. All 512 between the plan's areas have it; of those that lead to a zone
+ * with a place of its own, by a spur at any angle (R449), two to four in a hundred have not.
+ */
+export function shapeOf(from: Goal, to: readonly Goal[], ways: readonly (readonly Vec2[])[]): Shape | null {
   const key = `${from}>${to.join()}`, known = laid.get(key)
   if (known !== undefined) return known
   let best: Found | null = null
   for (const room of A.rooms) { best = (ways.length === 1 ? alone(ways[0]!, room, best) : parting(ways, room, best)) ?? best; if (best !== null && best.cost < A.good) break }
-  if (best === null) throw new Error(`no road can be laid from ${key}`)
-  const shape: Shape = { start: best.start, trunk: best.trunk, arms: best.arms.map((w) => ({ corners: w.points, inward: w.inward })) }
+  const shape: Shape | null = best === null ? null : { start: best.start, trunk: best.trunk, arms: best.arms.map((w) => ({ corners: w.points, inward: w.inward })) }
   laid.set(key, shape)
   return shape
 }
@@ -201,7 +203,10 @@ function alone(way: readonly Vec2[], room: Room, than: Found | null): Found | nu
 const offsOf = (turn: number, room: Room): readonly number[] => (Math.abs(turn) < A.least * DEG ? room.offs : room.offs.filter((off) => ((turn * A.fork.eases) / DEG + off) * Math.sign(turn) >= A.fork.least))
 /** One whose arms part. */
 function parting(ways: readonly (readonly Vec2[])[], room: Room, than: Found | null): Found | null {
-  const shared = together(ways), trunk = cornersOf(ways[0]!, 0, shared), order = handsOf(ways)
+  const shared = together(ways)
+  // They part at the gate itself, whose halt lies on the road: the paper has no way up to a fork.
+  if (shared < 1) return than
+  const trunk = cornersOf(ways[0]!, 0, shared), order = handsOf(ways)
   // A slant just before the fork, or just past it, is of the turn he takes there.
   const slant = trunk.corners.length === 0 ? trunk.first : 0
   const arms = ways.map((way) => { const long = metresOf(way), { corners, first } = cornersOf(way, shared, long); return { long, corners, turn: wrapped(turnAt(way, shared) + first + slant) } })

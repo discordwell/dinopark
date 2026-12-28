@@ -4,7 +4,8 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { Goal, RoadSpec } from '../../contract/journey.ts'
-import type { HeartId } from '../data/areas.ts'
+import { KINDS, zoneId, type HeartId } from '../data/areas.ts'
+import { createRng } from '../rng.ts'
 import { AS_PRINTED } from '../data/journey.ts'
 import { ISLE_HALTS } from '../data/isleRoads.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
@@ -132,7 +133,7 @@ describe('a road of the night and the printed map', () => {
   it.skipIf(!SHUT)('where the paper has a junction he cannot take tonight a road leaves to that hand, at the most two, those by the gates first', () => {
     let some = 0
     for (const { name, from, to, ways, lies } of laid) {
-      const all = branchesOf(ways)
+      const all = branchesOf(ways, [from, ...to])
       expect(lies.stubs.length).toBeLessThanOrEqual(2)
       some += lies.stubs.length > 0 ? 1 : 0
       for (const s of lies.stubs) {
@@ -151,6 +152,21 @@ describe('a road of the night and the printed map', () => {
     expect(some / laid.length).toBeGreaterThan(0.9)
   })
 })
+
+it('a road to a zone with a place of its own, wherever on the island that is, is laid, and as the paper has it but for a few in a hundred', () => {
+  // R449: by a spur at any angle and of any length, or with its halt on a road itself. Until it was tried, two in a hundred of them threw, and a night with such a road could not have been laid.
+  const rng = createRng(11), pick = <T>(l: readonly T[]): T => l[rng.int(l.length)]!
+  let all = 0, printed = 0
+  for (let k = 0; k < 120; k++) {
+    const places: HeartId[] = [...IDS, ...Array.from({ length: 6 }, (_, i) => zoneId(pick(KINDS), 2 + i, rng.int(11), rng.int(7)))], from = pick(places), to: Goal[] = [...new Set(Array.from({ length: 1 + rng.int(3) }, () => pick(places)))].filter((g) => g !== from)
+    const lies = roadLies(spec(1 + (k % 24), from, to.length === 0 ? ['town'] : to))
+    all++
+    if (lies.prints !== undefined) printed++
+    for (const l of lies.lines) { expect(l.every((p) => Number.isFinite(p.x + p.z)), `${from} to ${to.join(', ')}`).toBe(true); expect(metresOf(l)).toBeGreaterThan(330) }
+  }
+  // Counted on three hundred and more: two to four in a hundred go by the old laying. These zones are thrown anywhere, over one another too, which the player's own are not.
+  expect(printed / all).toBeGreaterThan(0.93)
+}, 120_000)
 
 describe('a road that is shut', () => {
   const from = oneNight('compact')

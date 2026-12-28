@@ -13,6 +13,7 @@
  * by a ramp, steps or a stream's bank. Everything here is data; src/core/land/ground.ts turns it into the grids that the
  * rules and the picture both read.
  */
+import type { Kind } from '../core/data/areas.ts'
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
 import type { PenId } from './ids.ts'
 import type { Goal } from './journey.ts'
@@ -106,7 +107,7 @@ export type WildPlace = 'head' | 'crate' | 'truck' | 'bones' | 'camp' | 'rings' 
 export type AcrossRoad = 'bus' | 'tangle'
 
 /** `long`, `block`, `round`: something people of that area had out there, as long and low as a log, as a stack of slabs, as a boulder; `wild`: what grows or lies there by itself; `mark`: its one tall thing; `lamp`: what hangs on a lamp's post. */
-export interface RoadsideLook { readonly of: Exclude<Goal, 'town'>; readonly piece: 'long' | 'block' | 'round' | 'wild' | 'mark' | 'lamp' }
+export interface RoadsideLook { readonly of: Kind; readonly piece: 'long' | 'block' | 'round' | 'wild' | 'mark' | 'lamp' }
 
 /**
  * A length of something that stands along a line, from `a` to `b` (home/world-enclosure's pieces): `hedge`: clipped, over your
@@ -126,6 +127,8 @@ export interface LandRun {
   readonly top: number
   /** R437, a `wire`: something went through it here, and what is left of it lies there as a thing of its own (the `tangle` across a road that is shut). */
   readonly torn?: true
+  /** 614: rock one comes to from either side; else it has a face to the land and a back that is only an outline against the sky. */
+  readonly both?: true
 }
 
 /** A way of earth out of a pit, from its `foot` inside to its `head` on the wall's line: behind a pen's big gate, or a stretch of wall that fell (`fallen`). */

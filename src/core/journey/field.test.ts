@@ -8,7 +8,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { Goal, HisOut, RoadSpec } from '../../contract/journey.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { fieldNight } from '../breach/field.ts'
-import { AREAS, type HeartId } from '../data/areas.ts'
+import { AREAS, kindOf, type Kind } from '../data/areas.ts'
 import { FIELD, FIELD_BY_DAY, FIELD_HOME, FIELD_MAKES, HIS_OUT } from '../data/field.ts'
 import { ISLE_HALTS, ISLE_ROADS } from '../data/isleRoads.ts'
 import { LANDMARKS } from '../data/landmarks.ts'
@@ -33,11 +33,11 @@ describe.each(ROADS.map((s) => [`${s.from} to ${s.to.join(', ')}`, s] as const))
     for (const e of road.ends) {
       const area = e.to ?? of.from
       if (area === 'town') continue
-      const its = field.things.filter((t) => t.kind === FIELD_HOME[area])
-      expect(its, `${FIELD_HOME[area]} before ${area}`).toHaveLength(1)
+      const its = field.things.filter((t) => t.kind === FIELD_HOME[kindOf(area)])
+      expect(its, `${FIELD_HOME[kindOf(area)]} before ${area}`).toHaveLength(1)
       expect(distance(its[0]!.at, e.at)).toBeLessThanOrEqual(FIELD.home[1])
     }
-    const homes = new Set(road.ends.map((e) => e.to ?? of.from).flatMap((a) => (a === 'town' ? [] : [FIELD_HOME[a]])))
+    const homes = new Set(road.ends.map((e) => e.to ?? of.from).flatMap((a) => (a === 'town' ? [] : [FIELD_HOME[kindOf(a)]])))
     for (const t of field.things) if (Object.values(FIELD_HOME).includes(t.kind)) expect(homes.has(t.kind), t.kind).toBe(true)
   })
 
@@ -65,12 +65,12 @@ describe.each(ROADS.map((s) => [`${s.from} to ${s.to.join(', ')}`, s] as const))
 
 it('what belongs before a gate stands there by day too: by that area\'s road, on nobody\'s ground, clear of the roads and the landmarks', () => {
   const roads = ISLE_ROADS.map((l) => l.map(([x, z]) => ({ x, z })))
-  for (const [id, p] of Object.entries(FIELD_BY_DAY) as [HeartId, Vec2][]) {
-    const to = (o: HeartId): number => distance(p, { x: ISLE_HALTS[o][0], z: ISLE_HALTS[o][1] })
+  for (const [id, p] of Object.entries(FIELD_BY_DAY) as [Kind, Vec2][]) {
+    const to = (o: Kind): number => distance(p, { x: ISLE_HALTS[o][0], z: ISLE_HALTS[o][1] })
     expect(AREAS.some((a) => p.x > a.x - 12 && p.x < a.x + 732 && p.z > a.z - 12 && p.z < a.z + 492), id).toBe(false)
     expect(Math.min(...roads.map((r) => offLine(r, p).d)), id).toBeGreaterThan(21)
     expect(Math.min(...LANDMARKS.map((m) => distance(m, p))), id).toBeGreaterThan(40)
-    expect((Object.keys(ISLE_HALTS) as HeartId[]).reduce((a, b) => (to(b) < to(a) ? b : a)), id).toBe(id)
+    expect((Object.keys(ISLE_HALTS) as Kind[]).reduce((a, b) => (to(b) < to(a) ? b : a)), id).toBe(id)
   }
 })
 

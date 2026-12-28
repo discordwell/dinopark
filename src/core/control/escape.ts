@@ -1,27 +1,40 @@
 /**
- * One small escape on the control screen: a case goes in, orders are given at their ticks, a result comes out
- * (docs/design/round-12/control-screen.md). The one call for whoever runs the day:
+ * One small break on the control screen: a case goes in, orders are given at their ticks, a result comes out
+ * (docs/design/round-15/small-break.md). The one call for whoever runs the park:
  *
- *   const c = nextCase(park)            which animals get out, and in what weather (cases.ts); caseFrom(park, pen) for a pen the day chose
+ *   const c = nextCase(park)            which animals get out, and in what weather (cases.ts)
  *   openControl(host, park, c, done)    the player answers it (src/game/control), or
  *   playEscape(park, c, orders)         it is played without a screen, from orders or by a scripted commander
  *   afterEscape(park, result)           the park as it leaves it (result.ts)
  */
-import { GUESTS, HELI, KEEPERS, LASTS, SENSES, SIGHT, TEAM, WILD, ticks } from '../data/control.ts'
+import { BILL, CLEAR, GUESTS, HUNT, KEEPERS, LASTS, QUIET, RUNNER, TEAM, WILD, ticks } from '../data/control.ts'
+import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { buildingsOf, doorOf, type FbPark } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
-import { SITE_X, SITE_Y, type Ground, along, cellMiddle, far, footing, gateOf, groundOf, inSite, lengthOf, underTrees, wayTo, type Spot } from './ground.ts'
-import { comeIn, guest, newGuest, strollPlaces } from './crowd.ts'
-import { crew, drugs, hides, send, shoot } from './crew.ts'
+import { SITE_X, SITE_Y, type Ground, along, cellMiddle, far, footing, gateOf, groundOf, inSite, lengthOf, squareAt, wayTo, type Spot } from './ground.ts'
+import { guest, inRing, newGuest, strollPlaces } from './crowd.ts'
+import { changeArms, crew, drugs, send, shoot } from './crew.ts'
+import { gatesOf } from './gates.ts'
+import { moveGate, stepGates } from './gateWork.ts'
 import { mind } from './minds.ts'
-import { LOOKS_OUT, about, armed, inAir, loose, onFoot, sees, type Beast, type Case, type Escape, type Order, type TimedOrder, type Unit, type UnitKind } from './state.ts'
+import { armed, loose, type Beast, type Case, type Escape, type Order, type TimedOrder, type Unit, type UnitKind } from './state.ts'
 
 const mean = (cells: readonly Spot[]): Spot => ({ x: cells.reduce((n, s) => n + s.x, 0) / cells.length, y: cells.reduce((n, s) => n + s.y, 0) / cells.length })
 
-/** Metres from its gate a plant-eater is found. */
-const STRAYED = 110
+/** The doors of the houses an area of the island has beside its buildings: where each is nearest to a path. */
+function houseDoors(park: FbPark, g: Ground): Spot[] {
+  return (park.stands ?? []).filter((s) => s.walls === 'rooms').flatMap((s) => {
+    const at = { x: (s.x + s.w / 2) * CELL_WORLD_METRES, y: (s.y + s.d / 2) * CELL_WORLD_METRES }
+    let best: Spot | null = null
+    for (let y = -s.d / 2 - 1; y <= s.d / 2 + 1; y += 0.5) for (let x = -s.w / 2 - 1; x <= s.w / 2 + 1; x += 0.5) {
+      const p = { x: at.x + x * CELL_WORLD_METRES, y: at.y + y * CELL_WORLD_METRES }
+      if (p.x > 3 && p.y > 3 && p.x < SITE_X - 3 && p.y < SITE_Y - 3 && g.path[squareAt(p)] && (!best || far(p, at) < far(best, at))) best = p
+    }
+    return best ? [best] : []
+  })
+}
 
-/** The escape as it stands at its first tick. */
+/** The break as it stands at its first tick. */
 export function startEscape(park: FbPark, c: Case): Escape {
   const ground = groundOf(park)
   const rng = createRng(c.seed)
@@ -34,58 +47,55 @@ export function startEscape(park: FbPark, c: Case): Escape {
     return {
       id, pen: penId, name: pen.name, species: pen.species, wild, out: g.out, gate: g.gate, home: g.middle,
       at: g.out, face: { x: (g.out.x - g.middle.x) / d, y: (g.out.y - g.middle.y) / d }, pace: 0,
-      mood: 'wake', until: ticks(wild.nature === 'runner' ? SENSES.bolts : SENSES.wakes) + id * 12, goal: null, way: [], wayFor: null, wayAt: 0,
-      heard: null, fright: null, nervousTo: 0, prey: -1, preyUnit: -1, preyAt: 0, knows: new Map(), bored: new Map(), nerve: 1, had: 0, put: 0, putAt: -1e9, homeFor: null,
-      darts: 0, rounds: 0, downAt: -1, wakesAt: 0, thinkAt: id * 2, seen: true, shown: g.out, shownAt: 0, callAt: ticks(6), fate: null, decoy: c.kind === 'pair' && id === 0, mark: g.out, marked: false, tookBy: -1, fetchedBy: -1,
+      mood: wild.nature === 'grazer' ? 'quiet' : 'wake', until: ticks(HUNT.wakes) + id * 12, thinkAt: id * 2, way: [], wayAt: 0, prey: -1, preyUnit: -1, goal: null, bolt: null, press: 0, spentTo: 0,
+      had: 0, under: 0, idle: 0, darts: 0, rounds: 0, downAt: -1, fate: null, homeFor: null, mark: g.out, marked: false, tookBy: -1, fetchedBy: -1,
     }
   })
   const from = mean(beasts.map((b) => b.at))
   const vc = park.buildings.find((b) => b.kind === 'visitorCenter')!
-  const doors = [cellMiddle(doorOf(vc)), ...buildingsOf(park, 'shelter').map((b) => cellMiddle(doorOf(b)))].map((s) => footing(ground, 'foot', s))
+  const exit = footing(ground, 'foot', cellMiddle(doorOf(vc)))
+  const doors = [exit, ...park.buildings.filter((b) => b !== vc).map((b) => footing(ground, 'foot', cellMiddle(doorOf(b)))), ...houseDoors(park, ground)]
+  const gates = gatesOf(park)
   const e: Escape = {
-    park, case: c, ground, rng, tick: 0, beasts, units: unitsFor(park, ground, from, c), guests: [], doors, crowd: from, arms: 'stun', evacuated: false, evacuatedAt: 0,
-    orders: [], menHurt: 0, guestsHurt: 0, sentHome: 0, paidOut: 0, billM: 0, nextComing: ticks(GUESTS.every), events: [], clearAt: -1, over: false,
+    park, case: c, ground, closed: ground, rng, tick: 0, beasts, units: unitsFor(park, ground, from, c), guests: [], gates, gatesNow: gates.map(() => ({ shut: false, moves: 0, broken: false })), cleared: [], callsAt: 0,
+    doors, exit, crowd: from, orders: [], killed: 0, menHurt: 0, billM: 0, events: [], clearAt: -1, over: false,
   }
   // The people: most at one place on the path a run away from the gate, the rest along the paths about it.
   // Measured from between those that are out; from the gate of one where that is ground nobody can walk from (six out at once, a house in their midst).
   const placesFrom = (o: Spot) => strollPlaces(e).map((s) => ({ s, d: lengthOf(o, wayTo(ground, 'foot', o, s)), n: Math.min(...beasts.map((b) => far(b.at, s))) })).filter((p) => p.d > 0).sort((p, q) => p.d - q.d)
   const places = [from, ...beasts.map((b) => b.out)].reduce<ReturnType<typeof placesFrom>>((found, o) => (found.length ? found : placesFrom(o)), [])
   const wanted = beasts.some((b) => b.wild.nature === 'grazer') ? 165 : 115
-  const crowd = (places.filter((p) => p.n > 75 && p.d >= wanted)[0] ?? places.at(-1))?.s ?? doors[0]!
+  const crowd = (places.filter((p) => p.n > 75 && p.d >= wanted)[0] ?? places.at(-1))?.s ?? exit
   ;(e as { crowd: Spot }).crowd = crowd
-  // A quiet one is not missed at once: it is well on its way to them when the alarm goes.
   for (const b of beasts) {
-    if (b.wild.nature !== 'grazer') continue
-    const way = wayTo(ground, 'large', b.out, crowd)
-    b.at = along(b.out, [...way], Math.max(0, Math.min(STRAYED, lengthOf(b.out, way) - 55)))
-    b.shown = b.at
-    b.mood = 'graze'
-    b.until = ticks(3.5)
-  }
-  // One that runs has been running: it is a good way from the gate out, wherever its pen stands.
-  for (const b of beasts) {
-    if (b.wild.nature !== 'runner') continue
-    const at = places.map((p) => ({ s: p.s, out: lengthOf(p.s, wayTo(ground, 'small', p.s, doors[0]!)), d: far(p.s, b.out) })).filter((p) => p.out > 290 && p.out < 420).sort((p, q) => p.d - q.d)[0]
-    if (at && lengthOf(b.out, wayTo(ground, 'small', b.out, doors[0]!)) < 290) { b.at = at.s; b.shown = at.s }
+    // A quiet one is not missed at once: it is well on its way to them when the alarm goes.
+    if (b.wild.nature === 'grazer') {
+      const way = wayTo(ground, 'large', b.out, crowd)
+      b.at = along(b.out, [...way], Math.max(0, Math.min(QUIET.strayed, lengthOf(b.out, way) - QUIET.amongM)))
+    }
+    // One that runs has been running: it is a good way from the gate out, wherever its pen stands.
+    if (b.wild.nature === 'runner') {
+      const [least, most] = RUNNER.fromGate, now = lengthOf(b.out, wayTo(ground, 'small', b.out, exit))
+      const at = now >= least && now <= most ? undefined : places.map((p) => ({ s: p.s, out: lengthOf(p.s, wayTo(ground, 'small', p.s, exit)), d: far(p.s, b.out) })).filter((p) => p.out > least && p.out < most).sort((p, q) => p.d - q.d)[0]
+      if (at) b.at = at.s
+    }
   }
   const near = places.filter((p) => p.n > 82 && far(p.s, crowd) < 190 && far(p.s, crowd) > 26 && beasts.every((b) => far(b.at, p.s) > 40))
   for (let i = 0; i < GUESTS.about; i++) {
     const place = i < GUESTS.about * 0.55 || near.length === 0 ? crowd : near[rng.int(near.length)]!.s
     const at = footing(ground, 'foot', inSite({ x: place.x + (rng.next() - 0.5) * 26, y: place.y + (rng.next() - 0.5) * 26 }))
     const g = newGuest(i, at, place)
-    g.until = rng.int(ticks(5))
+    g.until = rng.int(ticks(6))
     e.guests.push(g)
   }
-  look(e)
   return e
 }
 
 /**
- * Who answers: the nearest keepers' yard (or the lab's), the two nearest stations (or the lab's guards), the helicopter of a
- * staff shelter's pad. On the island, where no station stands: the command center's guards, or a team from the next area,
- * which is at the halt only once it has driven there (areas/escapes.ts `roadTo`).
+ * Who answers: a team from every station, the nearest first, or the lab's men; and the keepers of the nearest yard, who come by themselves. On the
+ * island, where no station stands: the command center's guards, or a team from the next area, which is at the halt only once it has driven there (areas/escapes.ts `roadTo`).
  */
-function unitsFor(park: FbPark, ground: Ground, from: Spot, { rain, road }: Case): Unit[] {
+function unitsFor(park: FbPark, ground: Ground, from: Spot, { road }: Case): Unit[] {
   const units: Unit[] = []
   const add = (kind: UnitKind, building: number): void => {
     const b = park.buildings.find((x) => x.id === building)!
@@ -93,31 +103,32 @@ function unitsFor(park: FbPark, ground: Ground, from: Spot, { rain, road }: Case
     const door = cellMiddle(doorOf(b)), beside = units.some((u) => u.building === building)
     const post = beside ? footing(ground, 'truck', { x: door.x + 11, y: door.y - 11 }) : door
     units.push({
-      id: units.length, kind, building, post, at: post, face: { x: 0, y: 1 }, truck: post, men: kind === 'team' ? TEAM.men : kind === 'keepers' ? KEEPERS.men : 1, down: 0,
-      mode: 'post', until: 0, aim: null, stop: null, way: [], wayFor: null, wayAt: 0, covered: false, readyAt: 0, beast: -1, fuel: ticks(HELI.fuel), grounded: kind === 'helicopter' && rain, comesAt: 0, noiseAt: 0, moved: 0, used: false, fired: 0, hits: 0,
+      id: units.length, kind, building, post, at: post, face: { x: 0, y: 1 }, truck: post, men: kind === 'team' ? TEAM.men : KEEPERS.men, down: 0,
+      mode: 'post', until: 0, aim: null, way: [], wayFor: null, wayAt: 0, arms: 'stun', readyAt: 0, beast: -1, comesAt: 0, moved: 0, used: false, fired: 0,
     })
   }
-  const byDist = (kind: 'yard' | 'lab' | 'station' | 'shelter' | 'control' | 'visitorCenter') => buildingsOf(park, kind).map((b) => ({ id: b.id, d: far(cellMiddle(doorOf(b)), from) })).sort((p, q) => p.d - q.d || p.id - q.id).map((x) => x.id)
+  const byDist = (kind: 'yard' | 'lab' | 'station' | 'control' | 'visitorCenter') => buildingsOf(park, kind).map((b) => ({ id: b.id, d: far(cellMiddle(doorOf(b)), from) })).sort((p, q) => p.d - q.d || p.id - q.id).map((x) => x.id)
   add('keepers', byDist('yard')[0] ?? byDist('lab')[0]!)
-  const stations = byDist('station').slice(0, 2)
+  const stations = byDist('station').slice(0, TEAM.most)
   if (stations.length || road === undefined) for (const s of stations.length ? stations : byDist('lab').slice(0, 1)) add('team', s)
   else {
     add('team', road === 0 ? byDist('control')[0]! : byDist('visitorCenter')[0]!)
-    if (road > 0) Object.assign(units.at(-1)!, { grounded: true, comesAt: ticks(road) })
+    if (road > 0) units.at(-1)!.comesAt = ticks(road)
   }
-  const pad = byDist('shelter')[0]
-  if (pad !== undefined) add('helicopter', pad)
   return units
 }
 
 /** Whether an order does something now. */
 export function takes(e: Escape, order: Order): boolean {
   if (e.over || e.clearAt >= 0) return false
-  if (order.kind === 'evacuate') return !e.evacuated
-  if (order.kind === 'arms') return order.arms !== e.arms
+  switch (order.kind) {
+    case 'clear': return e.tick >= e.callsAt && !e.cleared.some((c) => far(c.at, order.at) < CLEAR.metres / 2) && inRing(e, order.at) > 0
+    case 'gate': { const g = e.gatesNow[order.gate]; return g !== undefined && !g.broken && g.shut !== order.shut }
+    case 'arms': return e.units.some((u) => u.kind === 'team' && (order.unit === undefined || u.id === order.unit) && armed(u) && u.arms !== order.arms)
+  }
   const u = e.units[order.unit]
-  if (!u || u.grounded || !armed(u) || u.mode === 'load') return false
-  if ('beast' in order.aim) return e.beasts[order.aim.beast]?.fate === null
+  if (!u || u.kind !== 'team' || !armed(u)) return false
+  if ('beast' in order.aim) { const b = e.beasts[order.aim.beast]; return b !== undefined && loose(b) }
   const { x, y } = order.aim.spot
   return x >= 0 && y >= 0 && x < SITE_X && y < SITE_Y
 }
@@ -126,71 +137,49 @@ export function takes(e: Escape, order: Order): boolean {
 export function giveOrder(e: Escape, order: Order): boolean {
   if (!takes(e, order)) return false
   e.orders.push({ tick: e.tick, order })
-  if (order.kind === 'evacuate') { e.evacuated = true; e.evacuatedAt = e.tick } else if (order.kind === 'arms') e.arms = order.arms
-  else send(e, e.units[order.unit]!, order.aim)
+  switch (order.kind) {
+    case 'clear': e.cleared.push({ at: order.at, tick: e.tick }); e.callsAt = e.tick + ticks(CLEAR.every); break
+    case 'gate': moveGate(e, order.gate, order.shut); break
+    case 'arms': for (const u of e.units) if (u.kind === 'team' && (order.unit === undefined || u.id === order.unit)) changeArms(e, u, order.arms); break
+    case 'send': send(e, e.units[order.unit]!, order.aim)
+  }
   return true
-}
-
-/** What the screen can see: the park's cameras, its people, the guests. An animal none of them sees is shown where it last was, or was last heard. */
-function look(e: Escape): void {
-  for (const b of e.beasts) {
-    const before = b.seen
-    b.seen = b.fate !== null || seenNow(e, b)
-    if (b.seen) { b.shown = b.at; b.shownAt = e.tick; b.callAt = e.tick + ticks(7) }
-    if (b.seen !== before) e.events.push({ kind: b.seen ? 'seen' : 'lost', beast: b.id })
-    if (!b.seen && e.tick >= b.callAt) {
-      // Heard, not seen: about there.
-      const m = 16
-      b.shown = inSite({ x: b.at.x + (e.rng.next() - 0.5) * 2 * m, y: b.at.y + (e.rng.next() - 0.5) * 2 * m })
-      b.shownAt = e.tick - ticks(2)
-      b.callAt = e.tick + ticks(6 + e.rng.next() * 5)
-      e.events.push({ kind: 'call', at: b.shown, beast: b.id, why: 'unseen' })
-    }
-  }
-}
-function seenNow(e: Escape, b: Beast): boolean {
-  // The first of all is in everybody's sight: one thing to learn at a time.
-  if (e.case.kind === 'first') return true
-  // A dart that has gone home is a light on the map: the keepers know where to go.
-  if (b.mood === 'follow' || b.mood === 'maul' || b.mood === 'asleep' || b.mood === 'slowed' || b.downAt >= 0) return true
-  const hidden = underTrees(e.ground, b.at)
-  const by = (at: Spot, metres: number, own = 0): boolean => sees(e, at, b.at, hidden ? Math.min(metres, 15) : metres, own)
-  for (const u of e.units) {
-    if (u.kind === 'helicopter') { if (inAir(u) && !hidden && far(u.at, b.at) < HELI.sees) return true } else if (u.mode !== 'post' && by(u.at, onFoot(u) ? SIGHT.men : SIGHT.truck, onFoot(u) ? LOOKS_OUT : 0)) return true
-  }
-  for (const c of e.park.buildings) if (by(cellMiddle(doorOf(c)), SIGHT.camera)) return true
-  return e.guests.some((g) => about(g) && by(g.at, SIGHT.guest))
 }
 
 /** One tick of the whole. */
 export function stepEscape(e: Escape): void {
   if (e.over) return
   e.events = []
-  const before = e.beasts.map((b) => b.fate)
-  for (const u of e.units) if (u.comesAt > 0 && e.tick >= u.comesAt) { u.comesAt = 0; u.grounded = false; e.events.push({ kind: 'arrive', unit: u.id, at: u.at }) }
-  for (const u of e.units) { u.covered = hides(e, u); crew(e, u) }
+  const before = e.beasts.map((b) => b.fate), full = e.cleared.map((c) => inRing(e, c.at) > 0)
+  stepGates(e)
+  for (const u of e.units) { if (u.comesAt > 0 && e.tick === u.comesAt) e.events.push({ kind: 'arrive', unit: u.id, at: u.at }); crew(e, u) }
   for (const u of e.units) shoot(e, u)
   for (const b of e.beasts) { drugs(e, b); mind(e, b); if (!b.marked && loose(b) && far(b.at, b.out) > far(b.mark, b.out)) b.mark = b.at }
   for (const g of e.guests) guest(e, g)
-  comeIn(e)
-  look(e)
-  e.beasts.forEach((b, i) => { if (b.fate !== null && before[i] === null) e.events.push({ kind: 'done', beast: b.id, fate: b.fate, at: b.at }) })
+  full.forEach((was, n) => { const { at } = e.cleared[n]!; if (was && inRing(e, at) === 0) e.events.push({ kind: 'cleared', at }) })
   e.tick++
-  if (e.clearAt < 0 && e.beasts.every((b) => b.fate !== null)) e.clearAt = e.tick
-  if (e.tick >= ticks(LASTS.most) && e.clearAt < 0) {
-    for (const b of e.beasts) if (b.fate === null) b.fate = 'home'
-    e.clearAt = e.tick
+  if (e.clearAt < 0 && e.tick >= ticks(LASTS.most)) for (const b of e.beasts) if (loose(b)) { b.mood = 'in'; b.homeFor = 'enough'; b.way = []; b.goal = null }
+  if (e.clearAt < 0 && !e.beasts.some(loose)) e.clearAt = e.tick
+  if (e.clearAt >= 0 && e.tick >= e.clearAt + ticks(e.beasts.some((b) => b.mood === 'follow') ? LASTS.led : LASTS.after)) { settle(e); e.over = true }
+  e.beasts.forEach((b, i) => { if (b.fate !== null && before[i] === null) e.events.push({ kind: 'done', beast: b.id, fate: b.fate, at: b.at }) })
+}
+/** Nothing is loose: whoever sleeps is fetched, and whoever is on its way home gets there. */
+function settle(e: Escape): void {
+  const keepers = e.units.find((u) => u.kind === 'keepers')!
+  for (const b of e.beasts) {
+    if (b.mood === 'follow' || (b.fate === 'home' && b.fetchedBy === keepers.id)) { b.fate = 'home'; b.fetchedBy = keepers.id; if (!b.darts && !b.rounds) b.led = true }
+    if (b.fate !== null) continue
+    if (b.mood === 'asleep') { b.fate = 'carried'; b.fetchedBy = keepers.id; if (!keepers.used) { keepers.used = true; e.billM += BILL.keepers } } else b.fate = 'home'
   }
-  if (e.clearAt >= 0 && e.tick >= e.clearAt + ticks(LASTS.after)) e.over = true
 }
 
-/** What is kept of an escape while it is played: what was ordered, and the tick it stood at. Its result takes this one's place. */
+/** What is kept of a break while it is played: what was ordered, and the tick it stood at. Its result takes this one's place. */
 export interface Fight {
   readonly orders: readonly TimedOrder[]
   readonly tick: number
 }
 
-/** An escape as it was left: its orders given again, each at its tick. */
+/** A break as it was left: its orders given again, each at its tick. */
 export function resumeEscape(park: FbPark, c: Case, left: Fight): Escape {
   const e = startEscape(park, c)
   let next = 0
@@ -204,7 +193,7 @@ export function resumeEscape(park: FbPark, c: Case, left: Fight): Escape {
 /** Who gives the orders when nobody is at the screen. */
 export type Commander = (e: Escape) => readonly Order[]
 
-/** An escape played to its end, from orders kept or by a scripted commander. */
+/** A break played to its end, from orders kept or by a scripted commander. */
 export function playEscape(park: FbPark, c: Case, orders: readonly TimedOrder[] | Commander): Escape {
   const e = startEscape(park, c)
   let next = 0

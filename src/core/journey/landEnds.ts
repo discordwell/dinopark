@@ -155,11 +155,12 @@ export function landEnds(spec: RoadSpec, lies: Lies, keeps: readonly Kept[], cha
       const kind = kinds[i]!, part = line.slice(i, j + 1), id = `end:${loop}:${i}`
       if (kind !== 'deep') part.slice(1).forEach((b, k) => runs.push({ ...E.stand(kind, `${id}:${k}`, part[k]!, b, noise(b.x / 7, b.z / 7)), ...(torn(part[k]!, b) ? { torn: true as const } : {}) }))
       else {
-        // Out from the land's end to where the water is deep, and along it there; a spur of rock closes each end of it.
+        // Out from the land's end to where the water is deep, and along it there; a spur of rock closes each end of it. 614 (day-6, 12299 to 12308: "a huge flat dark-green wall without any drawing on it in the river, which I
+        // walked into"): he wades at the back of the one at its far end, so each has a face to both sides.
         const outward = (k: number, by: number): Vec2 => { const [a, b] = [part[Math.max(0, k - 2)]!, part[Math.min(part.length - 1, k + 2)]!], l = Math.max(1e-6, distance(a, b)); return add(part[k]!, scale({ x: (b.z - a.z) / l, z: -(b.x - a.x) / l }, by)) }
         const deep = part.map((_, k) => outward(k, E.lake.deep))
         deep.slice(1).forEach((b, k) => runs.push(E.stand('deep', `${id}:${k}`, deep[k]!, b, 0)))
-        for (const [k, of] of [[0, 'a'], [part.length - 1, 'b']] as const) if (!(closed && j - i === n)) for (let m = 0, all = Math.max(1, Math.round(E.lake.deep / 4)); m < all; m++) runs.push(E.stand('crag', `${id}:${of}${m}`, outward(k, (E.lake.deep * m) / all), outward(k, (E.lake.deep * (m + 1)) / all), noise(k + m, i)))
+        for (const [k, of] of [[0, 'a'], [part.length - 1, 'b']] as const) if (!(closed && j - i === n)) for (let m = 0, all = Math.max(1, Math.round(E.lake.deep / 4)); m < all; m++) runs.push({ ...E.stand('crag', `${id}:${of}${m}`, outward(k, (E.lake.deep * m) / all), outward(k, (E.lake.deep * (m + 1)) / all), noise(k + m, i)), both: true })
         const bed = part.map((_, k) => outward(k, E.lake.out)).filter((_, k) => k % 2 === 0 || k === part.length - 1)
         lakes.push({ id: `stream:shore:${loop}:${i}`, kind: 'stream', half: E.lake.half, deep: E.lake.falls, at: bed.map((p) => [p.x, p.z, LAND.streamBed] as const) })
       }

@@ -6,7 +6,7 @@
  * One table for all of them. A way lies where the hatch of the area's heart lies (contract/houses.ts HeartStall) and is laid by zones.ts as a tunnel is; `m` everywhere below is metres along
  * it from the hall's door. Metres and seconds. Every number a [guess] that may be turned. Undo: WAY_OF empty.
  */
-import type { HeartId } from './areas.ts'
+import type { Kind } from './areas.ts'
 import { HALL_SOUND } from './hallSound.ts'
 
 /** Under the barn's boards; through the burrow under the mother's nest; along the face of the gorge; over the high land in a cabin of the cable. In the order of the art's variants (src/assets/looks/brochure/ways). */
@@ -16,9 +16,9 @@ export const WAY_IDS: readonly WayIn[] = ['feed', 'nest', 'nets', 'cable']
 export type WayBelow = Exclude<WayIn, 'cable'>
 
 /** Whose hall has a way of its own. */
-export const WAY_OF: Readonly<Partial<Record<HeartId, WayIn>>> = { stables: 'feed', hatchery: 'nest', aviary: 'nets', high: 'cable' }
+export const WAY_OF: Readonly<Partial<Record<Kind, WayIn>>> = { stables: 'feed', hatchery: 'nest', aviary: 'nets', high: 'cable' }
 /** The same for those with a way under the ground. */
-export const wayBelowOf = (hall: HeartId | undefined): WayBelow | undefined => { const way = hall === undefined ? undefined : WAY_OF[hall]; return way === 'cable' ? undefined : way }
+export const wayBelowOf = (hall: Kind | undefined): WayBelow | undefined => { const way = hall === undefined ? undefined : WAY_OF[hall]; return way === 'cable' ? undefined : way }
 
 /** What the rules and the art share of a way: how high it is inside, and where its mouth's handle is, in the mouth's own frame (its front +Z, the opening in its middle). */
 export interface WayShape {

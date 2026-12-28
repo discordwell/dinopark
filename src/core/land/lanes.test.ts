@@ -2,10 +2,33 @@
 import { expect, it } from 'vitest'
 import type { LandLevel } from '../../contract/land.ts'
 import { gapTo } from '../geom/shapes.ts'
-import { groundAt } from '../ground/world.ts'
+import { LAND } from '../data/land.ts'
+import { distance } from '../geom/vec2.ts'
+import { clear } from '../ground/sight.ts'
+import { groundAt, topAt } from '../ground/world.ts'
+import { goesUp, groundOf, intoTheCut, openBrink, upLampOf } from './ground.ts'
 import { metresOf, pointAlong } from '../journey/roadLine.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { clearLanes, landColliders } from './lay.ts'
+
+/** 599 (playtest far-11: fell into the keepers' lanes three times in a night, "40 s not knowing how to cross"). A drain's mouth is left out: it is the hidden way, in a hollow one walks out of. */
+it('from wherever he stands at the open edge of a keepers’ lane he has a lit stair in sight within fifty metres, or a footbridge within eighteen', () => {
+  let [places, without] = [0, [] as string[]]
+  for (const park of ['compact', 'sprawling', 'exposed'] as const) {
+    const { level } = oneNight(park), land = level.land!, g = groundOf(land)
+    const stairs = land.ways.filter(goesUp).map((w) => { const { post, glass } = upLampOf(w); return { ...glass, y: groundAt(level, post) + LAND.up.lamp.high } }), bridges = land.crossings.filter((c) => c.kind === 'deck').flatMap((c) => [c.a, c.b]), mouths = land.crossings.filter((c) => c.kind === 'pipe').flatMap((c) => [c.a, c.b])
+    g.edges.forEach((e, i) => {
+      const mid = { x: (e.a.x + e.b.x) / 2, z: (e.a.z + e.b.z) / 2 }
+      if (i % 3 !== 0 || e.pen !== undefined || e.high - e.low <= LAND.brink.from || !openBrink(land, mid, e.pen) || mouths.some((m) => distance(m, mid) < 6)) return
+      const into = intoTheCut(g, e), you = { x: mid.x - into.x * 0.8, z: mid.z - into.z * 0.8 }, eye = { ...you, y: groundAt(level, you) + 1.62 }
+      if (Math.abs(eye.y - 1.62 - e.high) > 0.8) return
+      places++
+      if (!stairs.some((s) => distance(s, you) < 50 && clear(level, eye, s)) && !bridges.some((b) => distance(b, you) < 18 && clear(level, eye, { ...b, y: topAt(level, b) + 0.9 }))) without.push(`${park} ${mid.x.toFixed(0)},${mid.z.toFixed(0)}`)
+    })
+  }
+  expect(places).toBeGreaterThan(200)
+  expect(without.length / places, without.slice(0, 6).join(' | ')).toBeLessThan(0.01)
+}, 120_000)
 
 it('whoever keeps to the middle of a keepers’ lane in the dark, give or take half a metre, walks into nothing that stands in it', () => {
   const parks = ['compact', 'sprawling', 'exposed'] as const

@@ -1,31 +1,21 @@
 /**
- * home/paper-map, 2026-12-22 (R240, docs/design/round-12/paper-map.md): the printed map's survey (src/contract/paper.ts),
- * taken from the night's own ground so that what is on the paper is where the player walks, and from the builder's park for
- * what the night's rules do not carry: the names the player gave, which ways are the keepers' own, the towers.
- *
- * The park in its pristine state (the owner, 2026-12-19): fences whole, every pen as built, nothing the night left. What the
- * night's ground does not have is not on it either: a keeper yard and the mammoths' staked plots stand by day only.
+ * home/paper-map, 2026-12-22 (R240): where the night's own ground has what the printed map names (src/contract/paper.ts): each pen with its
+ * gates, its front and its hatch, the houses of an area's heart, the places; and with them the names the player gave, from the builder's park.
+ * The boards, the doors and the signposts of the night say what is here. The picture on the sheet is not from here but from the day itself (R445).
  */
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { MapSource, PaperBuilding, PaperFence, PaperLine, PaperPen, PaperPlace, PaperRun, ParkPaper } from '../../contract/paper.ts'
+import type { MapSource, PaperDay, PaperFence, PaperHouse, PaperPen, PaperPlace, ParkPaper } from '../../contract/paper.ts'
 import type { FenceTier, PublicPark } from '../../contract/park.ts'
-import { hutStep } from '../../level/hutTurn.ts'
-import { assetSpec } from '../../contract/asset-names.ts'
 import { gateInside } from '../../level/geometry.ts'
-import { isLane, isPath } from '../frontback/park.ts'
+import type { FbPark } from '../frontback/park.ts'
 import { SITE } from '../data/scale.ts'
-import { isLift } from '../breach/chair.ts'
-import { add, distance, forward, normalize, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { add, forward, normalize, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
 import { penCells } from '../park/footprint.ts'
-import { pavedLayout } from '../view/dressing.ts'
-import { groundOnPaper } from './ground.ts'
+import { HEART_NAMES } from './heartNames.ts'
 import { HEART_PIECES } from '../view/firstPersonView.ts'
-
-/** What the paper calls each piece of a heart: the thing itself. */
-const HEART_NAMES: Readonly<Record<string, string>> = { strip: 'Airstrip', hotel: 'Hotel', resort: 'Resort', barn: 'Barn', treats: 'Treat store', rideYard: 'Riding yard', lodge: 'Lodge', jeepYard: 'Jeeps', gunRoom: 'Gun room', nestHouse: 'House of nests', incubator: 'Egg hall', nursery: 'Young ones’ yard', silo: 'Silo', gorge: 'Gorge' }
 
 const FENCE: Readonly<Record<FenceTier, PaperFence>> = { 1: 'wire', 2: 'electric', 3: 'moat' }
 
@@ -34,7 +24,6 @@ export function surveyOf(level: BreachLevel, park: PublicPark, built?: MapSource
   const m = level.cellWorldMetres
   const centre = (c: SiteCell): Vec2 => cellCentreWorld(c, m)
   const corner = (c: SiteCell): Vec2 => ({ x: cellX(c) * m, z: cellY(c) * m })
-  const terrain = (kind: string): Vec2[] => park.terrain.flatMap((t, i) => (t === kind ? [corner(i as SiteCell)] : []))
 
   const hatches = (level.rooms ?? []).flatMap((r) => r.hatches)
   const cleared = new Set(level.way?.cleared ?? [])
@@ -88,44 +77,12 @@ export function surveyOf(level: BreachLevel, park: PublicPark, built?: MapSource
     })
   }
 
-  // The ways as they are paved at night: every paved cell joined to its paved neighbours.
-  const paved = pavedLayout(level, park)
-  const inHeart = new Set((park.stands ?? []).flatMap((s) => s.cells))
-  const paths: PaperRun[] = []
-  const lanes: PaperRun[] = []
-  const wet = (c: SiteCell): boolean => built !== undefined && built.terrain[c] === 'water'
-  const guests = (c: SiteCell): boolean => (built === undefined ? true : isPath(built.kind[c]!))
-  for (const [cell, joins] of paved.joins)
-    for (const side of joins) {
-      if (side === 'west' || side === 'north') continue
-      const next = cellAt(cellX(cell) + (side === 'east' ? 1 : 0), cellY(cell) + (side === 'south' ? 1 : 0))!
-      // The ground of an area's heart is paved for the night's rules; on the paper it is its houses.
-      if (inHeart.has(cell) || inHeart.has(next)) continue
-      const run = { a: centre(cell), b: centre(next), bridge: wet(cell) || wet(next) }
-      const keepers = built !== undefined && (isLane(built.kind[cell]!) || isLane(built.kind[next]!))
-      const solid = (c: SiteCell): boolean => paved.kind.get(c) === 'square'
-      ;((guests(cell) || solid(cell)) && (guests(next) || solid(next)) && !(keepers && (solid(cell) || solid(next))) ? paths : lanes).push(run)
-    }
-
-  const land = groundOnPaper(level)
-  return {
-    site: { width: SITE.width * m, height: SITE.height * m, cell: m },
-    pens,
-    paths: land?.paths ?? paths,
-    lanes: land?.lanes ?? lanes,
-    // The river as it runs, under its bridges too: the night's rules write a bridged cell as dry ground. Laid in a bed of its own, it is the land's.
-    water: land !== null ? [] : built === undefined ? terrain('water') : built.terrain.flatMap((t, i) => (t === 'water' ? [corner(i as SiteCell)] : [])),
-    trees: terrain('forest'),
-    rock: terrain('ridge'),
-    buildings: buildingsOf(level, park),
-    places: placesOf(level),
-    lines: [...linesOf(m, level), ...(land?.lines ?? [])],
-    ground: land?.ground ?? { banks: [], streams: [], cuts: [], yards: [], houses: [], courts: [] },
-    ...(level.own?.lines === undefined ? {} : { rides: level.own.lines.map((c) => ({ c, line: c.line, from: isLift(c) ? c.stations[c.lift.station]!.at : undefined })).map(({ line, from }) => ({ name: line.name, posts: line.posts.map((p) => ({ at: { x: p.x, z: p.z }, station: p.what === 'station', ...(from !== undefined && distance(from, p) < 1 ? { way: true as const } : {}) })), ring: line.ring, ink: line.ink })) }),
-    ...(level.own?.glass === undefined ? {} : { glass: level.own.glass.map((g) => ({ at: g.ribs.map((r) => r.at), ink: g.of.ink })) }),
-    ...(level.own?.coasters === undefined ? {} : { tracks: level.own.coasters.map((c) => ({ name: c.of.name, at: c.path.filter((_, i) => i % 2 === 0).map(({ x, z }) => ({ x, z })), station: { at: c.station.at, out: c.station.out }, ink: c.of.ink })) }),
-  }
+  const asLeft = dayOf(built)
+  return { ...(asLeft === undefined ? {} : { asLeft }), site: { width: SITE.width * m, height: SITE.height * m, cell: m }, pens, houses: housesOn(level, park), places: placesOf(level) }
 }
+
+/** What the sheet is a picture of: the area the night was cut from, or the whole of a zoo. */
+const dayOf = (built: MapSource | undefined): PaperDay | undefined => built?.asLeft ?? (built !== undefined && 'buildings' in built ? { zoo: built as FbPark } : undefined)
 
 /** The step from a cell to the nearest cell of a pen. */
 function towardCells(from: SiteCell, cells: readonly SiteCell[]): Vec2 {
@@ -194,34 +151,17 @@ export function outlineOf(cells: readonly SiteCell[], m: number): Vec2[] {
 }
 
 /** The hatch that comes up inside a piece of an area's heart: of pieces that lie over one another (the net over the gorge), the smallest round it has it. */
-function housed(level: BreachLevel, stands: NonNullable<PublicPark['stands']>, of: NonNullable<PublicPark['stands']>[number]): Pick<PaperBuilding, 'hatch' | 'own'> {
+function hatchIn(level: BreachLevel, stands: NonNullable<PublicPark['stands']>, of: NonNullable<PublicPark['stands']>[number]): Pick<PaperHouse, 'hatch' | 'own'> {
   const m = level.cellWorldMetres, holds = (s: typeof of, p: Vec2): boolean => p.x > s.x * m && p.x < (s.x + s.w) * m && p.z > s.y * m && p.z < (s.y + s.d) * m
   const h = (level.rooms ?? []).flatMap((r) => r.hatches).find((x) => x.stall !== undefined && stands.filter((s) => holds(s, x.at)).sort((a, b) => a.w * a.d - b.w * b.d)[0] === of)
-  return h === undefined ? {} : { hatch: h.at, ...(h.own === undefined ? {} : { own: { way: h.own, runs: [h.at, ...(h.bend === undefined ? [] : [h.bend]), h.mouth] } }) }
+  return h === undefined ? {} : { hatch: h.at, ...(h.own === undefined ? {} : { own: h.own }) }
 }
-
-function buildingsOf(level: BreachLevel, park: PublicPark): PaperBuilding[] {
-  const m = level.cellWorldMetres
-  const size = (asset: Parameters<typeof assetSpec>[0]): Vec2 => ({ x: assetSpec(asset).size[0], z: assetSpec(asset).size[2] })
-  // The visitor center and the laboratory stand on the middle of their two by two cells, their fronts to the south.
-  const square = (c: SiteCell): Vec2 => ({ x: (cellX(c) + 1) * m, z: (cellY(c) + 1) * m })
-  const south: Vec2 = { x: 0, z: 1 }
-  const huts = level.stations.filter((s) => s.cell !== level.strongpoint).map((s): PaperBuilding => ({ key: `station:${s.cell}`, kind: 'station', at: cellCentreWorld(s.cell, m), size: s.turn === 1 || s.turn === 3 ? ((w) => ({ x: w.z, z: w.x }))(size('station.security')) : size('station.security'), door: hutStep(s.turn, 0, 1), aid: s.aid ?? true }))
-  if (level.road !== undefined) return huts
-  return [
-    { key: 'visitorCenter', kind: 'visitorCenter', at: square(park.visitorCenter), size: size('building.visitor-center'), door: south },
-    level.byRoad === true ? { key: 'yard', kind: 'yard', at: square(park.lab), size: size('building.yard'), door: south } : { key: 'laboratory', kind: 'laboratory', at: square(park.lab), size: size('building.lab'), door: south },
-    ...(level.byRoad === true ? [] : [{ key: 'controlRoom', kind: 'controlRoom', at: cellCentreWorld(level.bunker, m), size: size('building.bunker'), door: normalize(sub(cellCentreWorld(level.door, m), cellCentreWorld(level.bunker, m))) },
-    { key: 'shelter', kind: 'shelter', at: cellCentreWorld(level.strongpoint, m), size: size('building.strongpoint'), door: normalize(sub(cellCentreWorld(level.strongpointStep, m), cellCentreWorld(level.strongpoint, m))) }] satisfies PaperBuilding[]),
-    ...(level.closedCenters ?? []).map((c): PaperBuilding => ({ key: `controlRoom:${c.corner}`, kind: 'controlRoom', at: cellCentreWorld(c.door, m), size: size('building.bunker'), door: normalize(sub(cellCentreWorld(c.step, m), cellCentreWorld(c.door, m))) })),
-    // What the night has no piece for (the cliffs' net, R275) has no picture on the paper either: printed as the first piece to hand, it was a barn's roof over all the paths.
-    ...(park.stands ?? []).filter((s) => HEART_PIECES.includes(s.what)).map((s): PaperBuilding => ({
-      key: `stand:${s.key}`, kind: 'heart', at: { x: (s.x + s.w / 2) * m, z: (s.y + s.d / 2) * m }, size: { x: s.w * m, z: s.d * m }, door: { south, north: { x: 0, z: -1 }, east: { x: 1, z: 0 }, west: { x: -1, z: 0 } }[s.turn],
-      heart: { variant: HEART_PIECES.indexOf(s.what), name: s.name ?? HEART_NAMES[s.what] ?? '', flat: s.walls === 'open' || s.walls === 'rail' },
-      ...housed(level, park.stands ?? [], s),
-    })),
-    ...huts,
-  ]
+function housesOn(level: BreachLevel, park: PublicPark): PaperHouse[] {
+  const m = level.cellWorldMetres, stands = park.stands ?? []
+  // What the night has no piece for is no house (the cliffs' net, R275).
+  return level.road !== undefined ? [] : stands.filter((s) => HEART_PIECES.includes(s.what)).map((s): PaperHouse => ({
+    key: `stand:${s.key}`, name: s.name ?? HEART_NAMES[s.what] ?? '', at: { x: (s.x + s.w / 2) * m, z: (s.y + s.d / 2) * m }, size: { x: s.w * m, z: s.d * m }, ...hatchIn(level, stands, s),
+  }))
 }
 
 /** The town's gate, the airfield's apron and the guard post, where the map's night stands them; none on a night without one. */
@@ -238,15 +178,6 @@ function placesOf(level: BreachLevel): PaperPlace[] {
     gate,
     { kind: 'airfield', at: apron, front: normalize(sub(apron, at)) },
     { kind: 'guardPost', at: way.checkpoint.desk, front: forward(way.checkpoint.facing) },
-  ]
-}
-
-/** The wall round the park, and the town's own round its gate and the guests' way in (breach/townWall.ts). */
-function linesOf(m: number, level: BreachLevel): PaperLine[] {
-  const [w, h] = [SITE.width * m, SITE.height * m]
-  return [
-    { kind: 'parkWall', at: [{ x: 0, z: 0 }, { x: w, z: 0 }, { x: w, z: h }, { x: 0, z: h }, { x: 0, z: 0 }], width: 1 },
-    ...level.geometry.colliders.flatMap((c): PaperLine[] => (c.id.startsWith('way:wall:') && c.shape.kind === 'wall' ? [{ kind: 'parkWall', at: [c.shape.a, c.shape.b], width: 1 }] : [])),
   ]
 }
 

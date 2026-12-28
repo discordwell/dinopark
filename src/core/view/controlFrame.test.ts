@@ -27,7 +27,7 @@ it('keeps every animal somebody sees in the frame (exposed: one ran off its edge
         lens = wide
         stepped++
       }
-      for (const b of e.beasts) if (b.fate === null && b.seen) {
+      for (const b of e.beasts) if (b.fate === null) {
         const p = onScreen(lens, b.at)
         expect(p.x > 0 && p.x < 1280 && p.y > 0 && p.y < 728, `${name} ${kind} ${who}: ${b.name} at ${p.x.toFixed(0)}, ${p.y.toFixed(0)}`).toBe(true)
       }

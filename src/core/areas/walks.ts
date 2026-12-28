@@ -4,7 +4,7 @@
  * jeep or a saddle, pay for it there, look at what else is near while their legs last, and are in bed by dark. What an
  * area offers them is worked out here from its reading; how they walk is the zoo's own code (running/guests.ts).
  */
-import { HATCHERY, HEART, ISLE_DAY, PEN, type PieceKind } from '../data/areas.ts'
+import { HATCHERY, ISLE_DAY, PEN, heartOf, type PieceKind } from '../data/areas.ts'
 import { count } from '../data/genes.ts'
 import { RUN_CLOCK, RUN_DRAW, RUN_GUESTS } from '../data/running.ts'
 import { H, N, W, doorOf, isPath, penEnds } from '../frontback/park.ts'
@@ -44,7 +44,7 @@ export function setsOut(area: Area): { readonly steps: Int16Array; readonly door
 /** The path cell guests board at beside a yard of the heart's (the jeeps', the riders'): the nearest to the way in; -1 with none. */
 export function boardAt(area: Area, what: PieceKind, steps: Int16Array): number {
   let best = -1
-  for (const p of HEART[area.id].pieces) {
+  for (const p of heartOf(area).pieces) {
     if (p.what !== what) continue
     for (let y = Math.max(0, p.y - 1); y <= Math.min(H - 1, p.y + p.d); y++) for (let x = Math.max(0, p.x - 1); x <= Math.min(W - 1, p.x + p.w); x++) {
       const c = y * W + x

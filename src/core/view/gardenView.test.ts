@@ -67,7 +67,7 @@ describe('the gold spots', () => {
   it('hide the works from the guests they name, all of them planted', () => {
     let rows = 0
     for (const seed of [2, 3, 5]) {
-      const park: FbPark = { ...settled(playRunning(seed, 'follower', { days: 7, gardens: 'none' }).run), cashM: 50 }, row = goldRow(park, { x: 0, z: 0 })
+      const park: FbPark = { ...settled(playRunning(seed, 'follower', { days: 7, gardens: 'none', answers: 'closed' }).run), cashM: 50 }, row = goldRow(park, { x: 0, z: 0 })
       if (!row) continue
       rows++
       const after = done(park, { type: 'decor', put: row.put, take: [] })
@@ -87,7 +87,7 @@ describe('the gold spots', () => {
   it('are of what the assistant asked for', () => {
     let asked = 0, other = 0
     for (const seed of [2, 3, 5, 6]) {
-      const park: FbPark = { ...settled(playRunning(seed, 'careful', { days: 5, gardens: 'none', leaves: true, lines: 'good' }).run), cashM: 50 }, want = screenWanted(park)
+      const park: FbPark = { ...settled(playRunning(seed, 'careful', { days: 5, gardens: 'none', answers: 'closed', leaves: true, lines: 'good' }).run), cashM: 50 }, want = screenWanted(park)
       if (!want) continue
       asked++
       if (want.kind !== 'hedge') other++
@@ -112,7 +112,7 @@ it('the Garden has "Take up" at its place from the first thing it offers, before
 
 describe('a roof in hand', () => {
   it('says what it does for the riders over the works they see, and points there from anywhere else', () => {
-    const park: FbPark = { ...settled(playRunning(3, 'careful', { days: 5, gardens: 'none', leaves: true, lines: 'good' }).run), cashM: 50 }
+    const park: FbPark = { ...settled(playRunning(3, 'careful', { days: 5, gardens: 'none', answers: 'closed', leaves: true, lines: 'good' }).run), cashM: 50 }
     const ride = park.lines!.find((l) => l.open)!, seen = new Set(readingOf(park, ride.id)!.marks.flatMap((m) => (m.mark === 'works' ? m.cells : [])))
     const over = (cell: number): string => said(park, 'roof', { type: 'decor', put: [{ kind: 'roof', spot: cornerSpot(cell), turn: 'south', look: 0, ink: 0 }], take: [] }).join(' ')
     const lanes = [...park.kind.keys()].filter((c) => isLane(park.kind[c]!)), off = lanes.filter((c) => !seen.has(c)).map(over).filter((t) => !t.includes('View +') && !t.includes('It goes over'))

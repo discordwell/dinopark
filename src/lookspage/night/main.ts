@@ -25,7 +25,7 @@ const scene = new T.Scene()
 const { near, far, fovDegrees } = NIGHT_PRINT
 const camera = new T.PerspectiveCamera(fovDegrees, 16 / 9, near, far)
 let time = Number(params.get('t') ?? .48)
-const old = createFarPoints(print.viewport, print.depth)
+const old = createFarPoints(print)
 const eye = PLAYER.eyeHeight
 scene.add(stock.atmosphere(), camera)
 const set = new T.Group()
