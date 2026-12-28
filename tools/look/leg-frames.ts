@@ -141,7 +141,7 @@ else {
       if (paper) {
         await page.evaluate(() => { Object.assign(window, { __fpNoHeld: false }) })
         // The sheet is printed between frames; until it is, he holds an unprinted one.
-        for (let k = 0; k < 600 && !(await page.evaluate(() => '__paperLook' in window)); k++) { await page.evaluate(() => window.__dino!.step(0)); await page.waitForTimeout(500) }
+        for (let k = 0; k < 900 && !(await page.evaluate((n) => '__paperLook' in window && ((window as unknown as { __paperDone?: number[] }).__paperDone ?? []).length >= n, road === undefined ? 2 : 1)); k++) { await page.evaluate(() => window.__dino!.step(0)); await page.waitForTimeout(500) }
         const near = (flags.get('map') ?? '').split(',').map(Number)
         await page.evaluate(() => { window.__dino!.act({ hold: { map: true } }); for (let k = 0; k < 30; k++) window.__dino!.step(1 / 30) })
         if (near.length === 2) await page.evaluate(([x, y]) => { (window as unknown as { __paperLook(c: unknown): void }).__paperLook({ x, y, lean: 1 }); for (let k = 0; k < 5; k++) window.__dino!.step(1 / 30) }, near)
