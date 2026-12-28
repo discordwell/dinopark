@@ -91,7 +91,7 @@ export function huntSays(hunt: Hunt, name: string, all: readonly string[]): stri
       grave ? 'I had the wheel. I keep driving it again in my head.' : 'I had the wheel. My hands have only just stopped shaking.',
       large ? `It took ${word(t.fired)} darts to bring it down. That is a great deal of animal.`
         : `${t.fired === 1 ? 'One dart' : `${cap(word(t.fired))} darts`}, and ${it} lay down. ${grave ? 'I wish it had been sooner.' : 'I held my breath the whole time.'}`,
-      large ? 'It lay there, and let us come close. You could hear it breathe.'
+      large ? 'It lay there, and let us come close. We could hear it breathe.'
         : brought ? (grave ? 'We lifted it on the truck, and nobody said a word.' : 'We lifted it on the truck. It weighs more than it looks.')
           : grave ? 'I knelt by it until the keepers came. I could feel its heart.' : 'I knelt by it until the keepers came. It snores.',
       rides,
