@@ -5,7 +5,7 @@
  */
 import type { Rect } from '../builder/boxPlace.ts'
 import { words } from '../front/words.ts'
-import { BAR_HIGH, TOP, WINDOW } from './style.ts'
+import { BAR_HIGH, TOP, WINDOW, footHigh } from './style.ts'
 
 /** Pixels between a window and its thing, and round the page. */
 const GAP = 14, EDGE = 8
@@ -80,7 +80,7 @@ export function windowPlace(el: HTMLElement, head: string, whole = false): Windo
         x = Math.max(EDGE, Math.min(innerWidth - EDGE - b.width, (of.left + of.right - b.width) / 2))
         y = innerHeight - (BAR_HIGH + 11) * words() - b.height
       } else if (!taken && (age === 0 || (age < SETTLES && !under))) {
-        const k = words(), page = { left: EDGE, top: TOP, right: innerWidth - EDGE, bottom: innerHeight - (BAR_HIGH + EDGE) * k }, thing = of ?? from ?? { left: page.right, right: page.right, top: page.top, bottom: page.top }
+        const k = words(), page = { left: EDGE, top: TOP, right: innerWidth - EDGE, bottom: innerHeight - footHigh() - EDGE * k }, thing = of ?? from ?? { left: page.right, right: page.right, top: page.top, bottom: page.top }
         // With room for all of its height, however much it says now: it grows downward and never has to move.
         const to = besideIt(b.width, Math.min(Math.max(b.height, WINDOW.high * k), page.bottom - page.top), thing, page)
         x = to.x
@@ -96,11 +96,16 @@ export function windowPlace(el: HTMLElement, head: string, whole = false): Windo
   }
 }
 
+/** Makes `el` a page of the game's in the same frame: its size and its place are its own (style.ts pageHigh). */
+export const pageFrame = (el: HTMLElement): void => { el.dataset.win = 'page' }
+
 const HEAD = ':is(.top,.head,.h)'
 /** The head's key that shuts is its last; the grip stands before it. */
 export const WINDOW_CSS = `
 .with-bar .dp-panel,.with-bar .ar,.with-bar .breed{--stock:var(--b-paper);--ink:var(--b-ink);--sea:var(--b-dim);--gold:var(--b-act-on);--alert:var(--b-down);--bad:var(--b-low);--good:var(--b-good);--leaf:var(--b-good);--paving:var(--b-sunk);--rule:var(--b-rule);--dim:var(--b-dim)}
-[data-win]{position:absolute;box-sizing:border-box;width:${WINDOW.wide}px!important;max-height:min(${WINDOW.high}px,calc(100cqh - ${BAR_HIGH + 16}px))!important;padding:0!important;gap:0!important;display:flex;flex-direction:column;overflow:hidden!important;border:0!important;border-radius:var(--b-round)!important;box-shadow:var(--b-shade)!important;background:var(--b-paper);color:var(--b-ink);font:500 var(--b-size)/1.3 var(--b-type)!important;z-index:4;animation:b-opens var(--b-comes)}
+[data-win]{--b-foot:${BAR_HIGH}px}
+[data-win]:not([data-win=page]){width:${WINDOW.wide}px!important;max-height:min(${WINDOW.high}px,calc(100cqh - var(--b-foot) - 16px))!important;padding:0!important;gap:0!important;display:flex;flex-direction:column;overflow:hidden!important}
+[data-win]{position:absolute;box-sizing:border-box;border:0!important;border-radius:var(--b-round)!important;box-shadow:var(--b-shade)!important;background:var(--b-paper);color:var(--b-ink);font:500 var(--b-size)/1.3 var(--b-type)!important;z-index:4;animation:b-opens var(--b-comes)}
 [data-win][hidden]{display:none!important}
 [data-win] ${HEAD}{flex:none;display:flex;align-items:center;gap:9px;box-sizing:border-box;height:36px;padding:0 0 0 10px;background:var(--b-head);color:var(--b-head-ink);cursor:grab;touch-action:none}
 [data-win] ${HEAD}:active{cursor:grabbing}
@@ -115,9 +120,11 @@ export const WINDOW_CSS = `
 [data-win] button:not(${HEAD} button,.ink,.coat,.glass,.leaves button):hover:not(:disabled){background:var(--b-act-over)}
 [data-win] button:is(.on,.sure,.yes,.buy,.go):not(${HEAD} button,.ink,.coat,.glass,.leaves button){background:var(--b-act-on);color:var(--b-act-on-ink);box-shadow:var(--b-act-on-edge);animation:none}
 [data-win] button:is(:disabled,[aria-disabled=true]){opacity:.5;cursor:default}
-[data-win=whole]{overflow:hidden auto!important;scrollbar-width:thin;padding:0 10px 10px!important;gap:7px!important}
+[data-win=whole]:not([data-win=page]){overflow:hidden auto!important;scrollbar-width:thin;padding:0 10px 10px!important;gap:7px!important}
 [data-win=whole]>*{flex-shrink:0}[data-win=whole]>p{margin:0}
 [data-win=whole]>${HEAD}{position:sticky;top:0;z-index:2;margin:0 -10px}
+/* A page stands in the middle by a transform of its own, which nothing may move. */
+[data-win=page]{padding-top:0!important;animation:none}[data-win=page]>${HEAD}{margin:0 calc(var(--b-side,12px)*-1) 2px;cursor:default}
 /* What it does, and what it costs at the right; the sentence to it is on the pointer. */
 [data-win] .do{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 [data-win] .do>button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left}

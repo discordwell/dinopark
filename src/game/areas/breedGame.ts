@@ -3,6 +3,7 @@
  * what the nurse says and when, and the clicks of all of it. The rules are src/core/areas (hatchery.ts, goal.ts, acts.ts);
  * the pages are breedUi.ts. One page is open at a time, and none opens by itself.
  */
+import { pageFrame } from '../bar/window.ts'
 import { words } from '../front/words.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { HATCHERY, LAB, MARKET, NURSERY, type HeartId } from '../../core/data/areas.ts'
@@ -129,6 +130,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   const style = Object.assign(document.createElement('style'), { textContent: BREED_CSS + NURSE_CSS + WALL_CSS })
   const twice = createTwice()
   const sheet = Object.assign(document.createElement('div'), { className: 'breed' }), strip = Object.assign(document.createElement('div'), { className: 'breed wantstrip' })
+  pageFrame(sheet)
   // The strip lies on the page's floor: a card, or what the hand says, is over it.
   overlay.append(style, sheet)
   overlay.prepend(strip)

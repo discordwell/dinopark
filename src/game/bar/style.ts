@@ -8,6 +8,12 @@ export const BAR_HIGH = 44, TRAY_HIGH = 112
 /** A tray goes along under the pointer's wheel past this width: with its pages on it, it covers 12 of a hundred at 1280 by 800, and no more. */
 const TRAY_WIDE = 1040
 export const WINDOW = { wide: 320, high: 420 } as const
+/** How high the news is where it lies on the bar. */
+const NEWS_HIGH = 42
+/** What the bar takes at the window's foot, with the news where that lies on it, in pixels of the page. */
+export const footHigh = (): number => (BAR_HIGH + (innerWidth / words() <= NARROW ? NEWS_HIGH : 0)) * words()
+/** How tall a page of the game's may be that stands from the window's top. */
+export const pageHigh = (): number => innerHeight - TOP - footHigh() - 8 * words()
 /** Pixels kept clear at the window's top. */
 export const TOP = 8
 /** The window without the bar, a tray and its pages, in pixels of the page: where he builds. */
@@ -147,9 +153,10 @@ export const BAR_CSS = `
 .with-bar .ar .area:not(.at){opacity:0;pointer-events:none}.with-bar .ar .area .ours,.with-bar .ar .area>button,.with-bar .ar .area .about{display:none}
 
 @container page (max-width:${NARROW}px){
-  .b-news{position:absolute;left:0;bottom:${BAR_HIGH}px;max-width:${NEWS_WIDE}px;height:42px;padding:0 12px 0 8px;background:var(--b-bar);color:var(--b-bar-ink);box-shadow:var(--b-shade)}
+  .b-news{position:absolute;left:0;bottom:${BAR_HIGH}px;max-width:${NEWS_WIDE}px;height:${NEWS_HIGH}px;padding:0 12px 0 8px;background:var(--b-bar);color:var(--b-bar-ink);box-shadow:var(--b-shade)}
   .b-news.alarm{background:var(--b-alarm);color:var(--b-alarm-ink)}
   .b-news:empty{display:none}
+  [data-win]{--b-foot:${BAR_HIGH + NEWS_HIGH}px}
   .b-bar .gap{flex:1}
   /* Out of a tray's way, whose reasons stand over its tiles. */
   [data-tray=list] .b-news,[data-tray=own] .b-news{left:auto;right:0;bottom:${BAR_HIGH + TRAY_HIGH}px}
