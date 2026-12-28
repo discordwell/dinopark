@@ -1,7 +1,9 @@
+import { HALL_WORK } from '../../../../../core/data/halls.ts'
+import { control } from './control.ts'
 import { LATER } from '../../../../../core/data/laterHalls.ts'
 import { type Cut, PI, random } from '../../ink.ts'
 import { K, pipe } from '../../keeper.ts'
-import { flat, lamp, sides } from '../a-common.ts'
+import { clamp, flat, lamp, part, sides } from '../a-common.ts'
 import { courses, eye, lens } from './works.ts'
 import type { LaterRoom } from './seam.ts'
 
@@ -40,16 +42,13 @@ function bullwheel(m: Cut) {
   m.disc('#101515', 0, .229, 0, 2.059, 2.059, 24)
   for (let i = 0; i < 16; i++) m.at([0, 0, 0], i * PI / 8, () => {
     m.box(slate, 0, .319, 1.393, .546, .17, .501)
-    if (i >= 5 && i < 13) lens(m, () => flat(m, '#96e8b0', 0, .412, 1.393, .459, .391))
+    if ((i >= 6 && i < 12) || i === 2) lens(m, () => flat(m, '#589b83', 0, .412, 1.393, .459, .391))
     m.box(black, 0, .429, 1.39, .041, .044, .451)
   })
-  m.lathe((_, j) => [black, oxide, rope, K.bright, rope, oxide, copper, slate, black][j]!,
-    [[.58, 1.688, 1.688], [.58, 2.029, 2.029], [.697, 2.064, 2.064], [.739, 1.948, 1.948],
-      [.869, 1.948, 1.948], [.908, 2.064, 2.064], [1.017, 2.051, 2.051], [1.046, 1.747, 1.747], [.981, 1.688, 1.688], [.58, 1.688, 1.688]], 28, false)
   // The rubbing strakes on the fixed guard catch the pit light.
   for (let i = 0; i < 9; i++) m.at([0, 0, 0], PI + (i - 4) * PI / 14, () => {
     m.box(black, 0, .516, 1.927, .433, .094, .171)
-    lens(m, () => m.panel(i === 1 ? '#28443c' : '#53a881', 0, .519, 2.016, .344, .03))
+    lens(m, () => m.panel(i === 1 ? '#28443c' : '#3d7860', 0, .519, 2.016, .344, .03))
   })
   // Stationary kingpost and thrust bearing, then the square head of the drive.
   m.lathe((_, j) => [green, K.iron, K.steel, slate, copper, K.iron, green, slate, K.iron][j]!,
@@ -68,19 +67,14 @@ function bullwheel(m: Cut) {
       m.panel(oxide, 0, -.113, .055, .086, .428)
     })
   }
-  // Brake shoes and the spring which takes the load off the hand lever.
+  // Brake housings on the far side of the drive.
   for (const s of sides) {
     m.at([0, 0, 0], PI + s * .828, () => {
       m.box(slate, 0, .666, 2.251, .508, .883, .312)
       m.box(K.iron, 0, .844, 2.132, .657, .413, .144)
       m.box(copper, 0, 1.106, 2.134, .602, .083, .49)
       for (const t of sides) m.post(K.steel, .175 * t, 1.184, 2.227, .063, .096, .066, 6)
-      if (s < 0) {
-        m.post(K.steel, 0, 1.414, 2.235, .036, .628)
-        for (let j = 0; j < 6; j++) m.post(K.iron, 0, 1.18 + .069 * j, 2.234, .102, .042)
-        m.beam(stripe, [0, 1.675, 2.235], [.858, 1.286, 2.151], .095)
-        m.beam(black, [.653, 1.381, 2.172], [.954, 1.242, 2.111], .127)
-      }
+
     })
   }
   // Return and haul run. Both disappear vertically into fairleads.
@@ -91,18 +85,7 @@ function bullwheel(m: Cut) {
     m.post(rope, x, 3.025, 1.917, .069, 3.949)
     m.beam(K.iron, [s * 1.499, .477, 1.667], [s * 1.746, 1.151, 1.569], .175)
     pipe(m, K.steel, x - (s > 0 ? .284 : .159), x + (s > 0 ? .159 : .284), 1.166, 1.569, .091)
-    pipe(m, black, x - .121, x + .121, 1.166, 1.569, .365, 12)
-    pipe(m, copper, x - .132, x + .132, 1.166, 1.569, .262, 12)
-    if (s < 0) {
-      // Just above the guides a length has begun to unlay.
-      for (let i = 0; i < 5; i++) {
-        const a = i * .384, y = 1.731 + i * .165, d = x + .186 + .174 * Math.cos(a)
-        m.beam(K.steel, [x, y, 1.917], [d, y + .274, 1.915 - a * .166], .027)
-        m.beam(K.bright, [d, y + .274, 1.915 - a * .166], [d + .026, y + .482, 1.972 - a * .227], .017)
-      }
-    }
     m.box(K.iron, x, 4.793, 1.917, .591, .413, .676)
-    for (const y of [2.841, 2.991, 3.141]) m.post(stripe, x, y, 1.917, .081, .074)
   }
 }
 
@@ -122,18 +105,68 @@ export const windlass: LaterRoom = {
     eye(m, K.steel, 1.618, .742, .968, .073, .026)
     for (let j = 0; j < 28; j++) m.at([0, .01, -1], j * PI / 14, () => flat(m, K.ochre, 0, 0, 3.275, .463, .074))
   },
-  lamps: () => [lamp(-.982, .648, -1.98, 'glass', 1.85), lamp(1.112, .601, -1.791, 'glass', 1.31)],
+  lamps: () => [lamp(-.982, .648, -1.98, 'glass', .85), lamp(1.117, .565, -.234, 'glass', .53)],
   piece: splice,
-  stirs: {
-    at: [0, .814, -1],
-    draw(m) {
-      for (let k = 0; k < 10; k++) m.at([0, 0, 0], k * PI / 5, () => {
+  thing(press) {
+    const root = control('windlass')
+    part(root, press, [0, 0, 0], m => {
+      m.box(black, .414, .63, .304, .526, .827, .159)
+      m.box(slate, .414, .696, .391, .414, .601, .057)
+      for (const s of sides) {
+        m.box(K.bright, .412 + s * .158, .593, .428, .033, .602, .046)
+        m.post(oxide, .412 + s * .158, .961, .423, .048, .153)
+      }
+      m.at([.41, .682, .463], 0, () => m.post(copper, 0, 0, 0, .169, .153), 1, 0, PI / 2)
+    })
+    const lever = part(root, press, [.41, .682, .426], m => {
+      m.beam(K.steel, [0, 0, 0], [-.411, .471, 0], .084)
+      m.beam(stripe, [-.149, .177, 0], [-.411, .471, 0], .089)
+      pipe(m, stripe, -.616, -.204, .471, 0, .074)
+      for (const s of sides) {
+        const x = -.41 + s * .177
+        pipe(m, black, x - .039, x + .039, .471, 0, .083)
+        pipe(m, K.bright, x - s * .064 - .017, x - s * .064 + .017, .471, 0, .079)
+      }
+      lens(m, () => m.panel('#98733d', -.411, .477, .076, .177, .061))
+    })
+    const wheel = part(root, press, [0, 0, -1.8], m => {
+      m.lathe((_, j) => [black, oxide, rope, K.bright, rope, oxide, copper, slate, black][j]!,
+        [[.58, 1.688, 1.688], [.58, 2.029, 2.029], [.697, 2.064, 2.064], [.739, 1.948, 1.948],
+          [.869, 1.948, 1.948], [.908, 2.064, 2.064], [1.017, 2.051, 2.051], [1.046, 1.747, 1.747], [.981, 1.688, 1.688], [.58, 1.688, 1.688]], 28, false)
+      for (let k = 0; k < 10; k++) m.at([0, .814, 0], k * PI / 5, () => {
         m.box(oxide, 0, 0, 1.144, .161, .311, 1.174)
         m.box(copper, 0, .149, 1.141, .211, .052, 1.147)
         m.box(K.steel, 0, .179, 1.548, .094, .038, .107)
+        flat(m, k ? black : stripe, 0, .235, 1.873, .147, .218)
+        m.panel(k ? K.iron : stripe, 0, .149, 2.072, .113, .095)
       })
-    },
-    pose(it, t) { it.rotation.y = .041 * t + .025 * Math.sin(.814 * t) },
+    })
+    // The return runs in the opposite direction.
+    const guides = sides.map(s => part(root, press, [s * 1.958, 1.166, -.231], m => {
+      pipe(m, black, -.121, .121, 0, 0, .365, 12)
+      pipe(m, copper, -.132, .132, 0, 0, .262, 12)
+      m.box(slate, 0, 0, 0, .277, .085, .432)
+    }))
+    const spliceMark = part(root, press, [1.958, 2.8, .117], m => {
+      for (const y of [-.11, 0, .11]) m.post(stripe, 0, y, 0, .081, .061)
+      for (let i = 0; i < 4; i++) {
+        const x = -.081 - i * .019
+        m.beam(K.bright, [0, .081, 0], [x, .196, .024 * i], .017)
+        m.beam(K.steel, [x, .196, .024 * i], [x - .049, .432, .012 * i], .016)
+      }
+    })
+    return { root, pose(share, since) {
+      const end = HALL_WORK.runs.drum, t = Math.min(end, since ?? 0)
+      // Integrate a one-second run-up and two seconds of braking. Complete
+      // turns keep the witness mark where it belongs for the next start.
+      const travel = t < 1 ? .5 * t * t : t - .5 - Math.max(0, t - end + 2) ** 2 / 4
+      const turns = 20 * travel / (end - 1.5)
+      lever.rotation.z = -1.484 * (since === null ? share : clamp((end - t) / 1.1))
+      wheel.rotation.y = 2 * PI * turns
+      guides.forEach((guide, i) => { guide.rotation.x = -sides[i]! * 11 * PI * turns })
+      spliceMark.position.y = 1.3 + ((1.5 + turns * 12) % 4)
+      spliceMark.visible = spliceMark.position.y > 1.42 && spliceMark.position.y < 4.976
+    } }
   },
 }
 
@@ -200,7 +233,7 @@ function coach(m: Cut) {
     m.box(K.steel, s * .205, 4.574, 0, .154, .082, .26)
   }
   m.box(cream, -.424, 3.021, -.13, .354, .123, 1.356)
-  lens(m, () => m.box('#ffda8e', -.424, 2.946, -.13, .281, .058, 1.223))
+  lens(m, () => m.box('#ddb37a', -.424, 2.946, -.13, .281, .058, 1.223))
   for (const s of sides) m.box(K.steel, .394, 2.916, 1.291 * s, .053, .268, .053)
   m.box(K.bright, .394, 2.798, 0, .054, .054, 3.461)
   // Green laminated glass in the four small corner lights. One has
@@ -282,7 +315,7 @@ export const cabin: LaterRoom = {
     // Oblique spill from the open door, broken on the floor joints.
     for (let j = 0; j < 4; j++) {
       const x = 1.253 + .438 * j, w = .52 + .127 * j
-      m.quad(j < 2 ? '#ae895b' : '#897653', [x, .019, -1.6 - w], [x + .425, .019, -1.73 - w], [x + .425, .019, -1.516 + w], [x, .019, -1.612 + w])
+      m.quad(j < 2 ? '#7e6441' : '#655839', [x, .019, -1.6 - w], [x + .425, .019, -1.73 - w], [x + .425, .019, -1.516 + w], [x, .019, -1.612 + w])
     }
     const rand = random(4141)
     for (let i = 0; i < 35; i++) {
@@ -305,16 +338,55 @@ export const cabin: LaterRoom = {
       m.box(stripe, .147, .683, .303, .076, .067, .041)
     })
   },
-  lamps: () => [lamp(-.424, 2.674, -1.73, 'sodium', 2.11)],
+  lamps: () => [lamp(-.424, 2.674, -1.73, 'sodium', .773)],
   piece: leaf,
-  stirs: {
-    at: [.394, 2.798, -2.16],
-    draw(m) {
+  thing(press) {
+    const root = control('cabin')
+    // The last side light. A conductor's bell still hangs from the lintel.
+    part(root, press, [0, 2.543, .212], m => {
+      m.box(black, .06, .232, 0, .529, .113, .149)
+      m.box(copper, 0, .155, 0, .112, .214, .126)
+      m.box(slate, -.167, -.319, 0, .061, 1.095, .117)
+      m.beam(K.steel, [-.171, -.369, 0], [.016, -.369, .143], .038)
+      m.box(black, .016, -.369, .148, .131, .112, .093)
+    })
+    const bell = part(root, press, [0, 2.631, .223], m => {
+      m.lathe((k, j) => [black, copper, '#e0b371', oxide, k % 3 ? '#a77036' : '#bf864a', copper, K.iron][j]!,
+        [[-.31, .151, .151], [-.438, .237, .237], [-.446, .268, .268], [-.397, .27, .27],
+          [-.359, .214, .214], [-.146, .154, .154], [-.078, .114, .114], [-.027, .056, .056]], 12, false)
+      pipe(m, K.bright, -.113, .113, 0, 0, .059)
+    })
+    const tongue = part(root, press, [0, 2.568, .227], m => {
+      m.post(black, 0, -.217, 0, .023, .422)
+      m.post(K.steel, 0, -.408, 0, .069, .119, .084)
+    })
+    const wire = part(root, press, [0, 2.175, .395], m => {
+      m.box(K.bright, 0, -.153, 0, .032, .337, .032)
+    })
+    const pull = part(root, press, [0, 1.6, .395], m => {
+      // Smooth ivory where fingers close round the steel.
+      for (const s of sides) m.beam(stripe, [0, .231, 0], [s * .166, 0, 0], .047)
+      pipe(m, copper, -.199, .199, 0, 0, .051)
+      pipe(m, cream, -.128, .128, 0, 0, .056)
+      lens(m, () => m.panel('#a58a63', 0, 0, .058, .176, .032))
+      m.post(K.iron, 0, .257, 0, .068, .092)
+    })
+    const strap = part(root, press, [1.76, 2.798, -.506], m => {
       m.box('#633a29', 0, -.221, 0, .076, .483, .042)
       m.box(K.ochre, 0, -.093, 0, .089, .065, .057)
       eye(m, cream, 0, -.532, 0, .137, .034)
-    },
-    pose(it, t) { it.rotation.z = .18 * Math.sin(t * 1.73) * (.58 + .417 * Math.cos(t * .43)) },
+    })
+    strap.rotation.set(0, -PI / 2, 0, 'YXZ')
+    return { root, pose(share, since) {
+      const t = since ?? 0, stroke = since === null ? share : 1 - clamp(t / .349)
+      pull.position.y = 1.6 - .298 * stroke
+      wire.scale.y = 1 + .298 * stroke / .316
+      // The tongue strikes the far lip. The hand loop answers once the
+      // striker has already settled.
+      bell.rotation.z = -.108 * stroke + .117 * Math.sin(t * 21) * Math.exp(-4 * t)
+      tongue.rotation.z = since === null ? share * .303 : .47 * Math.cos(t * 19) * Math.exp(-2.86 * t)
+      strap.rotation.z = -.206 * Math.sin(t * 4.71) * Math.exp(-.631 * t)
+    } }
   },
 }
 // An upright drum in a square shoe. The shiny line climbs continuously
@@ -394,7 +466,7 @@ export const drums: LaterRoom = {
     for (const z of [-4.6, -1.4, 1.8]) {
       for (const s of sides) m.box(K.iron, 3.332, 3.837, z + s, .048, 1.912, .049)
       m.box(green, 3.332, 2.93, z, .339, .166, 2.398)
-      lens(m, () => m.box(z < 0 ? '#8dbfdc' : '#3c6b86', 3.332, 2.811, z, .237, .079, 2.298))
+      lens(m, () => m.box(z < 0 ? '#6593a6' : '#2a404e', 3.332, 2.811, z, .237, .079, 2.298))
       for (const s of sides) m.box(black, 3.332, 2.826, z + 1.034 * s, .27, .128, .081)
     }
     for (const s of sides) {
@@ -405,8 +477,20 @@ export const drums: LaterRoom = {
         })
       }
     }
-    m.beam(rope, [-1.904, 3.222, -1.4], [-.062, 2.396, -.563], .071)
-    m.beam(rope, [-.062, 2.396, -.563], [1.9, 2.981, 1.837], .071)
+    // Two guide pins at the same height. A loose end snags in the
+    // collar of the nearest drum.
+    for (const s of sides) {
+      const z = s < 0 ? -1.4 : 1.8
+      m.post(K.iron, s * 1.9, 3.099, z, .083, .477)
+      m.post(copper, s * 1.9, 3.25, z, .124, .083)
+    }
+    m.at([1.263, 2.465, -4.988], 0, () => {
+      m.beam(K.steel, [.096, -.073, .066], [0, 0, 0], .043)
+      m.beam(K.steel, [0, 0, 0], [-.118, -.327, -.147], .041)
+      m.beam(K.steel, [-.118, -.327, -.147], [-.076, -.767, -.183], .041)
+      for (let i = -3; i <= 3; i++) m.beam(i % 2 ? copper : K.bright, [-.076, -.767, -.183], [-.076 + i * .042, -1.154 + .068 * Math.cos(i), -.193 + .108 * Math.sin(i)], .017)
+      m.box(stripe, -.076, -.766, -.186, .079, .136, .083)
+    })
     // Offcuts bent double in the oil under the brake. Thin enough to tread on.
     m.disc('#222928', 1.29, .012, -.19, .652, .441, 12, .262)
     for (let i = 0; i < 5; i++) {
@@ -421,20 +505,30 @@ export const drums: LaterRoom = {
     }
   },
   lamps: t => [
-    lamp(3.334, 2.69, -4.6, 'cold', 2.434),
-    lamp(3.334, 2.69, -1.4, 'cold', .6 + .39 * Math.cos(.89 * t)),
-    lamp(3.334, 2.69, 1.8, 'cold', .31),
+    lamp(3.334, 2.69, -4.6, 'cold', .714),
+    lamp(3.334, 2.69, -1.4, 'cold', .45 - .26 * clamp(2 - Math.abs((t + 34) % 57 - 2))),
+    lamp(3.334, 2.69, 1.8, 'cold', .14),
   ],
   piece: puller,
   stirs: {
-    at: [1.263, 2.465, -4.988],
+    at: [0, 3.25, .2],
     draw(m) {
-      m.beam(K.steel, [.096, -.073, .066], [0, 0, 0], .043)
-      m.beam(K.steel, [0, 0, 0], [-.118, -.327, -.147], .041)
-      m.beam(K.steel, [-.118, -.327, -.147], [-.076, -.767, -.183], .041)
-      for (let i = -3; i <= 3; i++) m.beam(i % 2 ? copper : K.bright, [-.076, -.767, -.183], [-.076 + i * .042, -1.154 + .068 * Math.cos(i), -.193 + .108 * Math.sin(i)], .017)
-      m.box(stripe, -.076, -.766, -.186, .079, .136, .083)
+      for (let i = -4; i < 4; i++) {
+        const a = i / 4, b = (i + 1) / 4
+        m.beam(i % 2 ? rope : K.steel, [1.9 * a, .99 * (a * a - 1), 1.6 * a], [1.9 * b, .99 * (b * b - 1), 1.6 * b], .066)
+      }
+      // A tin crimp where the cable was repaired.
+      m.at([0, -.979, 0], -.7, () => {
+        pipe(m, stripe, -.111, .111, 0, 0, .067)
+        for (const s of sides) pipe(m, black, s * .071 - .018, s * .071 + .018, 0, 0, .071)
+      })
     },
-    pose(it, t) { it.rotation.x = .077 * Math.cos(1.51 * t) },
+    pose(it, t) {
+      // Tension from above takes up the slack. Both ends stay in their pins.
+      const u = (t + 34) % 57
+      const take = clamp(u / .82), drop = clamp((u - 2.38) / 1.54)
+      const ring = Math.max(0, u - 3.92)
+      it.scale.y = 1 - .54 * (Math.sin(take * PI / 2) - drop * drop) - .092 * Math.sin(ring * 12) * Math.max(0, 1 - ring / 2) ** 2
+    },
   },
 }

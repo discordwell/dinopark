@@ -1,11 +1,36 @@
 import { LATER } from '../../../../../core/data/laterHalls.ts'
 import { type Cut, PI, random } from '../../ink.ts'
 import { K, pipe } from '../../keeper.ts'
-import { flat, lamp, sides } from '../a-common.ts'
+import { clamp, flat, lamp, sides } from '../a-common.ts'
 import { courses, lens } from './works.ts'
 import type { LaterRoom } from './seam.ts'
 
 const teal = '#2e655f', ivory = '#f3e3b9', clay = '#ae5431', night = '#14232a', yolk = '#ffba44'
+
+function ease(x: number) {
+  const v = clamp(x)
+  return v * v * (3 - 2 * v)
+}
+
+function candled(m: Cut, on: boolean, shell: string) {
+  const draw = () => m.lathe((i, row) => on ? ['#ffbd46', '#ff912e', '#ad491e'][row]! : i % 3 ? shell : '#bfa883',
+    [[0, .117, .119], [.17, .216, .206], [.308, .205, .196], [.495, .076, .074]], 6)
+  if (on) lens(m, draw)
+  else {
+    draw()
+    for (const s of sides) {
+      m.panel('#82634b', -.041, .237, s * .188, .039, .046)
+      m.panel('#82715a', .052, .328, s * .157, .061, .039)
+    }
+  }
+  if (on) {
+    // The dark fork inside the shell.
+    for (const s of sides) {
+      m.tri('#6c3328', [s * .197, .165, -.103], [s * .197, .165, -.053], [s * .187, .308, .031])
+      m.tri('#6c3328', [s * .184, .22, -.059], [s * .19, .243, -.051], [s * .184, .257, -.104])
+    }
+  }
+}
 
 // A single egg per well. The rack scans a whole clutch from below.
 function clutch(m: Cut, bank: number) {
@@ -36,7 +61,7 @@ function clutch(m: Cut, bank: number) {
     }
     for (let k = 0; k < 4; k++) {
       const z = -.998 + .66 * k, x = (rand() - .5) * .27
-      m.disc(night, x, y + .058, z, .306, .292, 5)
+      m.disc(night, bank === 0 && j === 1 && k === 0 ? 0 : x, y + .058, z, .306, .292, 5)
       if (bank === 0 && j === 1 && k === 1) {
         // The retaining ring is still closed over the empty lens.
         m.at([x, y + .233, z], 0, () => {
@@ -47,25 +72,9 @@ function clutch(m: Cut, bank: number) {
         continue
       }
       const shell = rand() > .6 ? '#bfbe94' : '#e2d6ae'
-      m.at([x, y + .069, z], 0, () => {
-        const draw = () => m.lathe((i, row) => on ? ['#ffbd46', '#ff912e', '#ad491e'][row]! : i % 3 ? shell : '#bfa883',
-          [[0, .117, .119], [.17, .216, .206], [.308, .205, .196], [.495, .076, .074]], 6)
-        if (on) lens(m, draw)
-        else {
-          draw()
-          for (const s of sides) {
-            m.panel('#82634b', -.041, .237, s * .188, .039, .046)
-            m.panel('#82715a', .052, .328, s * .157, .061, .039)
-          }
-        }
-        if (on) {
-          // The dark fork inside the shell.
-          for (const s of sides) {
-            m.tri('#6c3328', [s * .197, .165, -.103], [s * .197, .165, -.053], [s * .187, .308, .031])
-            m.tri('#6c3328', [s * .184, .22, -.059], [s * .19, .243, -.051], [s * .184, .257, -.104])
-          }
-        }
-      }, 1 + rand() * .091, (rand() - .5) * .57)
+      const size = 1 + rand() * .091, lean = (rand() - .5) * .57
+      if (bank === 0 && j === 1 && k === 0) continue // loose in its well
+      m.at([x, y + .069, z], 0, () => candled(m, on, shell), size, lean)
     }
   }
 }
@@ -96,6 +105,11 @@ function viewer(m: Cut) {
 export const trays: LaterRoom = {
   shell(m) {
     courses(m, 'trays', '#243433', K.iron, ['#758882', '#6e8077', '#657973', '#718781'], 11, 17)
+    m.at([-1.25, 1.059, -4.134], .417, () => {
+      m.beam(K.steel, [-.035, 0, 0], [.038, -.208, 0], .023)
+      m.box(ivory, .038, -.267, 0, .021, .195, .174)
+      m.box(clay, .038, -.311, 0, .028, .051, .176)
+    })
     LATER.trays.solids.forEach(({ x, z }, i) => m.at([x, 0, z], 0, () => clutch(m, i)))
     for (const s of sides) {
       m.box(K.joint, s * 1.75, 4.83, 0, 1.016, .31, 17)
@@ -115,17 +129,31 @@ export const trays: LaterRoom = {
   piece: viewer,
   pieceLamps: [lamp(0, 1.63, .819, 'cold', .48)],
   stirs: {
-    at: [-1.25, 1.059, -4.134],
-    draw(m) {
-      m.beam(K.steel, [-.035, 0, 0], [.038, -.208, 0], .023)
-      m.box(ivory, .038, -.267, 0, .021, .195, .174)
-      m.box(clay, .038, -.311, 0, .028, .051, .176)
+    at: [-1.75, 1.02, -4.798],
+    draw(m) { candled(m, true, ivory) },
+    pose(it, t) {
+      // A soft knock, a wait, a harder double knock. Rock on the foot
+      // of the shell rather than turning the entire tray.
+      const u = (t + 38) % 59
+      const tap = (start: number) => {
+        const a = u - start
+        return a < 0 || a > .94 ? 0 : Math.sin(a * 15) * Math.exp(-a * 3.65) * (1 - ease((a - .65) / .29))
+      }
+      const angle = .18 * tap(0) + .307 * tap(1.86) - .177 * tap(2.33)
+      it.rotation.z = .087 + angle
+      it.position.y = 1.02 + .108 * Math.abs(angle)
     },
-    pose(it, t) { it.rotation.y = .43 + .55 * Math.cos(t * 1.21) },
   },
 }
 
 const pine = '#b68049', bark = '#604128', chaff = '#d09942'
+
+function wicket(m: Cut) {
+  for (let j = 0; j < 3; j++) m.box(teal, -.681, .412 + j * .251, 0, 1.363, .224, .068)
+  m.beam('#75a18c', [-1.317, .953, -.052], [-.076, .31, -.052], .097)
+  m.box(K.ochre, -1.232, .886, -.084, .239, .076, .055)
+  for (const y of [.414, .913]) m.box(K.iron, -.121, y, -.061, .362, .093, .065)
+}
 
 // The small gate folds IN. A loose breast board keeps the deep litter in the pen.
 function pen(m: Cut, n: number) {
@@ -145,12 +173,11 @@ function pen(m: Cut, n: number) {
     m.box(bark, s * .723, .497, -1.025, .105, .994, .11)
   }
   for (let j = 0; j < 6; j++) m.box(j % 2 ? pine : '#865c36', 0, .211 + .211 * j, 1.014, 2.665, .196, .107)
-  m.at([.687, 0, -1.039], open ? 1.33 : 0, () => {
-    for (let j = 0; j < 3; j++) m.box(teal, -.681, .412 + j * .251, 0, 1.363, .224, .068)
-    m.beam('#75a18c', [-1.317, .953, -.052], [-.076, .31, -.052], .097)
-    m.box(K.ochre, -1.232, .886, -.084, .239, .076, .055)
-    for (const y of [.414, .913]) m.box(K.iron, -.121, y, -.061, .362, .093, .065)
-  })
+  if (!open) m.at([.687, 0, -1.039], 0, () => wicket(m))
+  else {
+    m.post(K.ochre, .687, .702, -1.039, .047, .742)
+    m.box(K.iron, -.692, .886, -1.074, .159, .109, .065)
+  }
   for (let i = 0; i < 282; i++) {
     const a = i * 2.43, r = .34 + .666 * rand(), x = 1.166 * r * Math.cos(a), z = .947 * r * Math.sin(a)
     m.tri(i % 3 ? chaff : '#f7d378', [x, .36, z], [x + .081, .365, z - .109], [x + .51 * rand() - .27, .4 + r * rand() * .274, z + .3 * rand()])
@@ -166,7 +193,7 @@ function radiant(m: Cut, y: number, off: boolean) {
     m.box(clay, 0, .113, 0, 1.419, .156, .556)
     m.box(K.iron, 0, .023, 0, 1.486, .096, .66)
     for (let j = -1; j <= 1; j++) {
-      const rod = () => pipe(m, off ? K.steel : j ? '#ff8d2f' : '#ffdda4', -.648, .648, -.077, j * .19, .064, 6)
+      const rod = () => pipe(m, off ? K.steel : j ? '#c86f2c' : '#f7b960', -.648, .648, -.077, j * .19, .064, 6)
       if (off) rod()
       else lens(m, rod)
     }
@@ -195,11 +222,11 @@ function milk(m: Cut) {
 
 export const nursery: LaterRoom = {
   shell(m) {
-    courses(m, 'nursery', '#493d33', K.joint, ['#7a6e55', '#7f755f', '#736950', '#786954'], 10, 10)
+    courses(m, 'nursery', '#493d33', K.joint, ['#59513f', '#5b5240', '#514b3a', '#5e5242'], 10, 10)
     for (const z of [-2.9, .9]) m.box(K.iron, 0, 4.831, z, 15, .282, .28)
     LATER.nursery.solids.forEach(({ x, z }, n) => m.at([x, 0, z], n < 2 ? 0 : PI, () => {
       pen(m, n)
-      radiant(m, [1.818, 2.22, 1.574, 1.933][n]!, n === 1)
+      radiant(m, [1.818, 2.22, 1.255, 1.933][n]!, n !== 2)
     }))
     // Drying cloths on the inner rail of the far pair. From the aisle you
     // have to put your head round the end to see into the last bed.
@@ -247,18 +274,19 @@ export const nursery: LaterRoom = {
       m.lathe((_, j) => [K.steel, K.bright, K.iron, K.shade][j]!, [[-.22, .15, .15], [.172, .211, .211], [.207, .223, .223], [.207, .197, .197], [-.206, .14, .14]], 10)
     }, 1, 0, -1.608)
   },
-  lamps: () => [lamp(-2.3, 1.597, -2.9, 'brood', 1.19), lamp(-2.3, 1.363, .9, 'brood', .47), lamp(2.3, 1.727, .9, 'brood', 1.44)],
+  lamps: () => [lamp(-2.3, 1.083, .9, 'brood', .72)],
   piece: milk,
   stirs: {
-    at: [3.021, .975, -3.928],
-    draw(m) {
-      m.box(K.steel, 0, 0, -.034, .079, .047, .142)
-      m.box(K.iron, 0, -.171, -.074, .045, .386, .038)
-      m.box(K.ochre, 0, -.364, -.073, .096, .095, .063)
+    at: [2.987, 0, -3.939],
+    draw: wicket,
+    pose(it, t) {
+      // The gate starts to close, sticks, and inches open again.
+      const u = (t + 27) % 63
+      it.rotation.y = 1.33 - .418 * ease(u / 2.4) + .046 * ease((u - 2.4) / .25) + .372 * ease((u - 4.17) / 1.98)
     },
-    pose(it, t) { it.rotation.z = .187 * Math.sin(t * 2.28) * (.55 + .42 * Math.cos(t * .72)) },
   },
 }
+
 // Pieces laid back together on a former. The missing wedge faces the light.
 // Inside, the fibres go on across the break.
 function specimen(m: Cut, missing: number) {
@@ -313,9 +341,17 @@ function wash(m: Cut) {
   }
 }
 
+// A slipping joint. The inspection light turns a little further with
+// each slip. Every other time the arm goes back the other way.
+function swing(t: number) {
+  const u = (t + 11) % 116, a = u % 58
+  const turn = .163 * ease(a / 1.6) + .214 * ease((a - 2.8) / 1.91)
+  return u < 58 ? turn : .377 - turn
+}
+
 export const shells: LaterRoom = {
   shell(m) {
-    courses(m, 'shells', K.joint, '#3a5253', ['#6c8887', '#769088', '#869591', '#779794'], 24, 17)
+    courses(m, 'shells', K.joint, '#3a5253', ['#425958', '#536865', '#526362', '#506761'], 24, 17)
     for (const z of [-2.25, -.15]) m.box(K.joint, 0, 4.872, z, 17, .239, .236)
     m.at([0, 0, -1.2], 0, () => {
       flat(m, '#293031', 0, .008, 0, 7.228, 1.529)
@@ -371,30 +407,39 @@ export const shells: LaterRoom = {
       // A jointed surgical lamp on the far edge.
       m.post(K.iron, -.93, 1.984, .492, .073, 1.794)
       m.beam(teal, [-.93, 2.711, .492], [-.41, 3.389, -.244], .114)
-      pipe(m, K.steel, -.443, .887, 3.375, -.241, .071)
-      for (const x of [-.931, .827]) m.at([x, x < 0 ? 2.714 : 3.377, x < 0 ? .491 : -.246], 0, () => {
-        m.post(teal, 0, 0, 0, .124, .196)
-        m.post(K.ochre, 0, -.105, 0, .073, .033)
-      }, 1, 0, PI / 2)
-      m.beam(K.steel, [.827, 3.375, -.241], [.905, 2.813, -.499], .082)
-      m.at([.827, 2.738, -.524], -.655, () => {
-        m.lathe((_, j) => j ? teal : K.iron, [[-.106, .579, .579], [.024, .576, .576], [.238, .238, .238]], 12)
-        for (let i = 0; i < 6; i++) m.at([0, 0, 0], i * PI / 3, () => {
-          lens(m, () => m.post('#c7feff', 0, -.139, .335, .141, .069, .171))
-        })
-        m.post(K.iron, 0, -.18, 0, .056, .225)
-      }, 1, -.743, -.31)
+      m.post(teal, -.41, 3.373, -.241, .132, .194)
+      m.at([-.931, 2.714, .491], 0, () => m.post(teal, 0, 0, 0, .124, .196), 1, 0, PI / 2)
+      m.at([-.936, 2.55, .486], .71, () => {
+        m.box(K.iron, .124, 0, 0, .299, .073, .063)
+        for (const s of sides) m.beam(K.steel, [.227, 0, 0], [.227 + s * .043, -.632, 0], .027)
+        m.box(clay, .227, -.37, 0, .114, .054, .045)
+      })
     })
   },
-  lamps: () => [lamp(.614, 2.408, -1.929, 'tube', 1.49)],
+  lamps(t) {
+    const a = swing(t), c = Math.cos(a), s = Math.sin(a)
+    return [lamp(-.41 + .967 * c - .332 * s, 2.244, -1.441 - .967 * s - .332 * c, 'cold', .79)]
+  },
   piece: wash,
   stirs: {
-    at: [-.936, 2.55, -.714],
+    at: [-.41, 3.375, -1.441],
     draw(m) {
-      m.box(K.iron, .124, 0, 0, .299, .073, .063)
-      for (const s of sides) m.beam(K.steel, [.227, 0, 0], [.227 + s * .043, -.632, 0], .027)
-      m.box(clay, .227, -.37, 0, .114, .054, .045)
+      m.at([.41, -3.375, .241], 0, () => {
+        pipe(m, K.steel, -.443, .887, 3.375, -.241, .071)
+        m.at([.827, 3.377, -.246], 0, () => {
+          m.post(teal, 0, 0, 0, .124, .196)
+          m.post(K.ochre, 0, -.105, 0, .073, .033)
+        }, 1, 0, PI / 2)
+        m.beam(K.steel, [.827, 3.375, -.241], [.905, 2.813, -.499], .082)
+        m.at([.827, 2.738, -.524], -.655, () => {
+          m.lathe((_, j) => j ? teal : K.iron, [[-.106, .579, .579], [.024, .576, .576], [.238, .238, .238]], 12)
+          for (let i = 0; i < 6; i++) m.at([0, 0, 0], i * PI / 3, () => {
+            lens(m, () => m.post('#93caca', 0, -.139, .335, .141, .069, .171))
+          })
+          m.post(K.iron, 0, -.18, 0, .056, .225)
+        }, 1, -.743, -.31)
+      })
     },
-    pose(it, t) { it.rotation.y = -.71 + .284 * Math.sin(t * .877) },
+    pose(it, t) { it.rotation.y = swing(t) },
   },
 }

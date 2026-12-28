@@ -1,6 +1,9 @@
+import { HALL_WORK } from '../../../../../core/data/halls.ts'
+import { control } from './control.ts'
+import { breaker, ease } from './part2-common.ts'
 import { PI, arc, loft, random, type Cut, type V } from '../../ink.ts'
 import { K, pipe } from '../../keeper.ts'
-import { flat, lamp, lit, sides } from '../a-common.ts'
+import { clamp, flat, lamp, lit, part, sides } from '../a-common.ts'
 import { band, brass, courses, line, link, tar, wheel } from './range.ts'
 import type { LaterRoom } from './seam.ts'
 
@@ -29,8 +32,8 @@ export const cage: LaterRoom = {
       // Hot slits between the floor bars throw a fan across the lip.
       for (let i = -6; i <= 6; i++) {
         const x = i * .23
-        m.wash('#b37b3a', '#57463b', [x - .068, .011, -1.63], [x + .068, .011, -1.63], [x * 1.7 + .132, .011, -3.16], [x * 1.7 - .132, .011, -3.16])
-        lit(m, () => m.panel('#bc672e', x, .16, -1.602, .14, .132))
+        m.wash('#795d3c', '#57463b', [x - .068, .011, -1.63], [x + .068, .011, -1.63], [x * 1.7 + .132, .011, -3.16], [x * 1.7 - .132, .011, -3.16])
+        lit(m, () => m.panel('#924827', x, .16, -1.602, .14, .132))
       }
       const rand = random(642)
       for (let j = 0; j < 3; j++) for (let i = 0; i < 11; i++) {
@@ -40,7 +43,7 @@ export const cage: LaterRoom = {
       m.box(K.iron, 0, .17, 0, 3.19, .34, 3.19)
       m.box(oak, 0, .35, 0, 3.1, .09, 3.12)
       m.box(tar, 0, .4, -.24, 2.41, .05, 2.05)
-      lit(m, () => flat(m, '#ffac44', 0, .43, -.24, 2.22, 1.9))
+      lit(m, () => flat(m, '#d58843', 0, .43, -.24, 2.22, 1.9))
       for (let i = -7; i <= 7; i++) m.box(scale, i * .15, .45, -.24, .104, .067, 1.94)
       for (let i = -5; i <= 5; i++) {
         m.box(i % 2 ? oak : '#653b2c', i * .26, 1.67, 1.46, .252, 2.64, .13)
@@ -88,26 +91,53 @@ export const cage: LaterRoom = {
       m.beam(brass, [0, 1.45, 1.69], [-.79, 1.15, 1.69], .096, .055)
       m.box(tar, -.79, 1.15, 1.69, .153, .29, .085)
       for (let i = 0; i < 10; i++) m.box(i % 2 ? K.joint : K.steel, 0, 1.87 + i * .065, 1.632, .18, .055, .052)
-      // One pawl caught before the other.
-      m.at([0, 2.29, -1.49], 0, () => {
-        for (const y of [.16, 1.46]) m.box(K.rust, 0, y, 0, 2.67, .24, .15)
-        for (let i = -4; i <= 4; i++) {
-          m.box(K.steel, i * .28, .81, 0, .096, 1.18, .096)
-          tine(m, i * .28, 0, -.04, i === -2 ? .17 : .45)
-        }
-      }, 1, .128)
       pipe(m, scale, -1.59, 1.59, 3.81, -1.4, .087)
       for (const s of sides) {
         pipe(m, K.rust, s - .12, s + .12, 3.81, -1.4, .237, 12)
-        m.box(tar, s, 3.79 + s * .067, -1.57, .077, .47 - s * .133, .046)
       }
       m.box(K.iron, 0, 3.36, -.53, 3.1, .16, .16)
     })
   },
-  lamps: () => [lamp(0, .86, -1.66, 'brood', 1.63)],
-  stirs: {
-    at: [0, 3.33, -1.73],
-    draw(m) {
+  lamps: () => [lamp(-.197, .762, -1.372, 'brood', .842)],
+  thing(p) {
+    const root = control('cage')
+    part(root, p, [0, 0, 0], m => {
+      m.box(K.iron, 0, 1.44, .226, .373, .656, .148)
+      m.box(K.rust, 0, 1.44, .295, .278, .533, .083)
+      wheel(m, tar, -.086, 1.484, .336, .121, .083)
+      wheel(m, K.steel, -.086, 1.484, .39, .057, .045)
+      m.box(K.steel, .416, 1.577, .257, .035, 2.286, .039)
+      // Two stop blocks on the counterweight guide.
+      for (const y of [.386, 2.253]) m.box(K.rust, .416, y, .245, .279, .064, .173)
+      // Rod leads from the catch along the side of the trap.
+      line(m, K.steel, .041, [.061, 1.65, .27], [.061, 2.733, .265], [2.64, 2.733, .265], [2.64, 3.72, .265])
+      for (const x of [.061, 2.64]) wheel(m, brass, x, 2.733, .258, .096, .078)
+    })
+    const catchArm = part(root, p, [-.086, 1.484, .398], m => {
+      m.beam(brass, [0, 0, 0], [.081, -.239, 0], .085, .054)
+      pipe(m, K.ochre, -.055, .208, -.239, .032, .061)
+      lit(m, () => pipe(m, '#ab8650', .006, .135, -.239, .032, .064))
+      m.beam(K.steel, [0, 0, 0], [.138, .154, -.061], .041)
+    })
+    // Local +X runs towards the gate. One pawl caught before the other.
+    const gate = part(root, p, [2.69, 2.29, -1.3], m => {
+      for (const y of [.16, 1.46]) m.box(K.rust, 0, y, 0, 2.67, .24, .15)
+      for (let i = -4; i <= 4; i++) {
+        m.box(K.steel, i * .28, .81, 0, .096, 1.18, .096)
+        tine(m, i * .28, 0, -.04, i === -2 ? .17 : .45)
+      }
+    })
+    gate.rotation.order = 'YXZ'
+    gate.rotation.y = -PI / 2
+    const belts = part(root, p, [2.77, 3.91, -1.3], m => {
+      for (const s of sides) m.box(tar, 0, -.5, s, .045, 1, .091)
+    })
+    const weight = part(root, p, [.416, .648, .257], m => {
+      m.box(K.iron, 0, 0, 0, .232, .46, .153)
+      m.box(K.rust, 0, .183, 0, .251, .078, .17)
+      m.box(K.lagging, 0, -.147, 0, .24, .06, .161)
+    })
+    const bait = part(root, p, [1.73, 3.33, -1.3], m => {
       m.box(K.iron, 0, -.43, 0, .048, .86, .05)
       for (let i = 0; i < 6; i++) link(m, 0, -.91 - i * .127, 0, .115, i % 2 ? 1.2 : -.27)
       line(m, K.bright, .065, [0, -1.45, 0], [0, -1.72, 0], [.14, -1.86, 0], [.25, -1.79, 0], [.26, -1.63, 0])
@@ -115,8 +145,21 @@ export const cage: LaterRoom = {
         [[-2.47, .09, .13, -.14], [-2.34, .29, .25, -.08], [-2.04, .245, .19, .04], [-1.94, .13, .14, .11], [-1.83, .07, .07, .15]], 9)
       m.beam(K.bone, [.11, -2, 0], [.21, -1.7, 0], .102)
       for (const s of sides) m.post(K.bone, .21 + s * .058, -1.691, 0, .085, .118, .062, 6)
-    },
-    pose(it, t) { it.rotation.y = .69 * Math.sin(t * .41); it.rotation.z = .038 * Math.sin(t * 1.6) },
+    })
+    function pose(share: number, since: number | null) {
+      const t = since ?? 0
+      catchArm.rotation.z = 1.414 * (since === null ? share : 1 - ease((t - .37) / .49))
+      const fall = clamp(t / .224) ** 2 * (1 - ease((t - .349) / .547))
+      gate.position.y = 2.29 - 1.34 * fall
+      gate.rotation.z = .128 * (1 - fall)
+      belts.scale.y = .295 + 1.34 * fall
+      weight.position.y = .648 + 1.34 * fall
+      const shock = Math.max(0, t - .222)
+      bait.rotation.z = .194 * Math.sin(shock * 4.83) * Math.exp(-shock * .81)
+      bait.rotation.y = -PI / 2 + .39 * Math.sin(shock * 3.02) * Math.exp(-shock * .63)
+    }
+    pose(0, null)
+    return { root, pose }
   },
   piece(m) {
     for (const s of sides) {
@@ -224,18 +267,18 @@ export const saw: LaterRoom = {
         }
       })
       m.box(K.iron, .46, 3.58, -.61, .6, .13, .42)
-      lit(m, () => m.box('#81c5cf', .673, 3.49, -.61, .125, .059, .34))
+      lit(m, () => m.box('#609ba7', .673, 3.49, -.61, .125, .059, .34))
       m.box(K.iron, 0, 4.49, .18, .26, 1.02, .28)
       m.box(K.iron, .15, 3.74, -4.16, 2.66, .11, .12)
       for (const x of [-.9, 1.2]) m.box(tar, x, 4.38, -4.16, .044, 1.24, .044)
       m.box(K.iron, 1.43, 2.91, -4.16, .16, 1.78, .19)
-      lit(m, () => m.box('#ddfffc', 1.354, 2.86, -4.16, .137, 1.41, .134))
+      lit(m, () => m.box('#a3cdcd', 1.354, 2.86, -4.16, .137, 1.41, .134))
     })
   },
-  lamps: () => [lamp(1.51, 2.53, -5.49, 'cold', 1.89), lamp(1.02, 3.27, -1.89, 'cold', .49)],
-  stirs: {
-    at: [.3, 2.557, -1.01],
-    draw(m) {
+  lamps: () => [lamp(1.51, 2.53, -5.49, 'cold', .857), lamp(1.02, 3.27, -1.89, 'cold', .436)],
+  thing(p) {
+    const root = control('saw'), throwSwitch = breaker(root, p, 1.15, .5)
+    const blade = part(root, p, [2.71, 2.557, -.3], m => {
       wheel(m, K.steel, 0, 0, 0, 1.304, .065, 40)
       for (const s of sides) {
         band(m, K.bright, 0, 0, .036 * s, 1.302, 1.211, 40)
@@ -245,8 +288,38 @@ export const saw: LaterRoom = {
         const [a, b] = arc(i, 40), [c, d] = arc(i + 1, 40)
         m.tri(K.bright, [a * 1.28, b * 1.28, 0], [c * 1.29, d * 1.29, 0], [c * 1.468, d * 1.468, 0])
       }
-    },
-    pose(it, t) { it.rotation.order = 'YXZ'; it.rotation.y = PI / 2; it.rotation.z = -.056 * t - .025 * Math.sin(1.7 * t) },
+      // The dark sector and the witness line on its boss give the speed away.
+      for (const s of sides) {
+        band(m, K.joint, 0, 0, .039 * s, 1.112, .46, 40, 0, 2)
+        band(m, brass, 0, 0, .041 * s, .464, .191, 40, 0, 2)
+        for (let j = 0; j < 6; j++) {
+          const [x, y] = arc(j, 6)
+          wheel(m, tar, x * .321, y * .321, s * .047, .05, .022, 6)
+        }
+      }
+    })
+    part(root, p, [0, 0, 0], m => {
+      // The clear cover got knocked off the contactor. Only its hinge remains.
+      for (let i = -2; i <= 2; i++) pipe(m, i % 2 ? K.rust : K.steel, .076 * i - .034, .076 * i + .034, 1.318, .369, .027)
+      m.box(K.moss, 0, .879, .249, .57, .72, .232)
+      line(m, tar, .049, [.18, .731, .383], [.298, .512, .398], [.61, .456, .398], [.78, .662, .382])
+      m.box(K.iron, .919, .544, .323, .632, .634, .179)
+      wheel(m, tar, .919, .544, .42, .298, .076, 16)
+      for (let i = -3; i <= 3; i++) m.box(K.steel, .919, .544 + i * .078, .499, .611, .024, .03)
+    })
+    const fan = part(root, p, [.919, .544, .463], m => {
+      wheel(m, brass, 0, 0, 0, .063, .051)
+      for (let i = 0; i < 5; i++) m.at([0, 0, 0], 0, () =>
+        m.quad(K.steel, [0, .041, 0], [-.087, .244, .012], [.041, .264, -.008], [.042, .043, -.01]), 1, i * PI * .4)
+    })
+    return { root, pose(share, since) {
+      throwSwitch(share, since)
+      // Half a second to wind up, two to coast. A whole number of turns before the next start.
+      const end = HALL_WORK.runs.drum, t = Math.min(since ?? 0, end)
+      const spin = t < .5 ? t * t : t - .25 - Math.max(0, t - end + 2) ** 2 / 4
+      blade.rotation.z = -PI * 2 * 173 * spin / (end - 1.25)
+      fan.rotation.z = -2 * blade.rotation.z
+    } }
   },
   piece(m) {
     m.box(bog, 0, .134, .445, 2.59, .26, .88)
@@ -262,101 +335,177 @@ export const saw: LaterRoom = {
   },
 }
 
-// The forcing beds. The underside of a cap is luminous, the crown waxy and thin.
-function cap(m: Cut, x: number, z: number, h: number, lean: number, broad: number, old = false) {
-  const n = old ? 10 : 6, top = h - .21 * broad
-  m.at([x, .58, z], 0, () => {
-    const r = old ? .129 : .061
-    m.lathe((i, j) => j === 0 ? '#778863' : i % 3 ? '#c3dcc0' : '#789987',
-      [[0, r * 1.53, r * 1.4], [h * .26, r, r, lean * .17], [h * .67, r * .84, r * .77, lean], [top, r * 1.15, r, lean]], 5, false)
-    m.at([lean, top, 0], 0, () => {
-      m.lathe((i, j) => j === 0 ? '#b4d9ac' : i % 3 ? '#d4e6c6' : '#90baa0',
-        [[-.09, .51, .48], [-.012, .462, .453], [.304, .239, .205], [.336, .001, .001]], n, false)
-      if (old) {
-        // Torn veil and its collar on old stems. The strands get longer in the dark.
-        m.lathe('#8cb098', [[-.392, .20, .19], [-.207, .063, .06]], 8, false)
-        for (let i = 0; i < n; i++) {
-          const [s, c] = arc(i, n), [u, v] = arc(i + .76, n)
-          const length = .15 + .241 * Math.cos(i * 7.82 + z) ** 2
-          m.tri(i % 2 ? '#88b596' : '#cfdb9c', [s * .475, -.08, c * .449], [u * .49, -.079, v * .45], [s * .377, -length, c * .36])
-        }
+// The feed house. Each fold rolls away from the wet slit, its underside in the shade.
+const stem = '#cec59f', bruise = '#716244', meal = '#ada17d'
+function ears(m: Cut, x: number, y: number, z: number, yaw: number, count: number) {
+  m.at([x, y, z], yaw, () => {
+    for (let j = 0; j < count; j++) {
+      const k = (j % 2 ? 1 : -1) * (.043 + j * .018), h = j * .086
+      const root: V = [0, h - .127, -.056], fold: V = [k, h + .017, .149]
+      const edge = (i: number): V => {
+        const [s, c] = arc(i - 2, 9)
+        return [k + s * .227, h + c * .079 - .025 * s, .066 + c * (.21 - j * .019)]
       }
-      lit(m, () => {
-        for (let i = 0; i < n; i++) {
-          const [a, b] = arc(i, n), [c, d] = arc(i + 1, n)
-          m.quad('#87d5a6', [a * .511, -.096, b * .481], [c * .511, -.096, d * .481], [c * .465, -.011, d * .456], [a * .465, -.011, b * .456])
-          m.tri(i % 2 ? '#7eeaba' : '#bafad5', [a * .51, -.095, b * .48], [c * .51, -.095, d * .48], [0, -.177, 0])
-        }
-      })
-    }, broad, .13 - lean * .73)
+      for (let i = 0; i < 4; i++) {
+        const a = edge(i), b = edge(i + 1)
+        m.tri(i % 2 ? meal : stem, fold, a, b)
+        m.tri(i % 2 ? bruise : '#998565', root, b, a)
+      }
+      for (const i of [0, 4]) m.tri(meal, root, edge(i), fold)
+    }
+  })
+}
+
+function sack(m: Cut, z: number, y: number, turn: number) {
+  m.at([0, y, z], turn, () => {
+    m.lathe((i, j) => j === 3 ? K.rust : i % 3 ? '#615238' : '#453e2a',
+      [[0, .159, .161], [.12, .284, .256], [.794, .257, .267, .064], [1.009, .071, .073], [1.12, .123, .128]], 7)
+    m.box(tar, 0, (4.73 - y + 1) / 2, 0, .031, 4.73 - y - 1, .031)
+    m.tri(tar, [-.142, .732, .252], [.181, .741, .249], [-.013, .128, .268])
+    ears(m, -.043, .427, .238, -.263, 4)
+    ears(m, .095, .69, .235, .34, 3)
+    // A wet, folded lip, and a ribbon of cloth pulled down into the split.
+    m.tri('#95865b', [-.149, .752, .252], [-.043, .525, .296], [-.221, .139, .37])
+    for (let i = 0; i < 6; i++) {
+      const x = i * .047 - .116
+      m.tri(K.bright, [x, .542, .391], [x + .026, .559, .388], [x + .037, .261, .363])
+    }
+    for (const s of sides) {
+      m.lathe(meal, [[-.121 + s * .095, .054, .039, s * .143, .389], [.149, .077, .059, s * .094, .312], [.416, .072, .066, s * .066, .193]], 5)
+    }
   })
 }
 
 export const caps: LaterRoom = {
   shell(m) {
-    courses(m, 'caps', ['#393f35', '#434c42', '#3b443f'], tar, 14, 14)
-    const rand = random(864)
-    for (const x of [-2.6, 0, 2.6]) {
-      m.box(K.moss, x, .27, -1.4, 1.19, .54, 5)
-      m.box('#261f20', x, .556, -1.4, 1.16, .058, 4.98)
-      flat(m, tar, x, .009, -1.4, 1.38, 5.23)
+    courses(m, 'caps', ['#252b26', '#31352c', '#34362f'], tar, 12, 6)
+    const rand = random(734)
+    for (const x of [-2.6, 0, 2.6]) m.at([x, 0, 0], 0, () => {
+      flat(m, tar, 0, .009, -1.4, 1.44, 5.2)
+      m.box('#353c2f', 0, .264, -1.4, 1.192, .528, 5)
+      m.box('#211e16', 0, .538, -1.4, 1.16, .062, 4.94)
       for (const s of sides) {
-        m.box(K.steel, x + s * .562, .542, -1.4, .073, .132, 5)
-        m.box(K.steel, x, .542, -1.4 + s * 2.46, 1.2, .132, .08)
-        for (let i = 0; i < 5; i++) m.box(K.iron, x + s * .59, .274, -3.76 + i * 1.18, .052, .55, .073)
+        m.box(K.joint, s * .568, .52, -1.4, .077, .164, 5)
+        m.box(K.steel, 0, .533, -1.4 + s * 2.46, 1.202, .121, .08)
+        for (let i = 0; i < 4; i++) m.box(K.iron, s * .59, .283, -3.751 + i * 1.558, .061, .566, .091)
       }
-      for (let i = 0; i < 7; i++) {
-        const big = i % 3 === 1, side = i % 2 ? -1 : 1, z = -3.55 + i * .7
-        const h = big ? 1.07 + rand() * .94 + (x === 0 ? .62 : 0) : .37 + rand() * .47
-        if (x === 0 && i === 4) cap(m, x - .116, z, 1.46, .081, 1.24, true)
-        else if (x === 0 && i === 3) cap(m, x + .24, z, 1.325, -.094, 1.04, true)
-        else if (x === 0 && i === 5) cap(m, x - .27, z, 1.79, .066, .863, true)
-        else cap(m, x + side * .19, z, h, -side * .29, big ? 1.03 : .631, big)
-        if (!big && i !== 6) cap(m, x - side * .24, z - .177, .23 + rand() * .34, side * .131, .426)
+      m.box(K.iron, 0, 4.809, 0, .112, .215, 14)
+      // The feed was taken from the near end. Some of the stumps have wept black.
+      const rows = x === 0 ? 4 : 10
+      for (let j = 0; j < rows; j++) for (let i = -1; i <= 1; i++) {
+        const dx = .321 * i + (rand() - .5) * .087, z = -3.589 + j * .465 + rand() * .109
+        const short = x < 0 ? j < 5 : x > 0 ? j < 1 : j < 2
+        const h = short ? .089 + .094 * rand() : .479 + rand() * .484
+        const bend = (rand() - .5) * .214
+        m.lathe((u, k) => u === 0 ? '#dbd2b1' : !k ? bruise : u % 3 ? meal : stem,
+          [[.537, .115, .112, dx, z], [.565 + h * .51, .081, .084, dx + bend * .39, z + .041],
+            [.566 + h, short ? .096 : .052, .083, dx + bend, z]], 5)
+        if (!short) {
+          m.tri('#e2d9c7', [dx - .046, .63, z - .079], [dx - .023, .648, z - .094], [dx + bend - .019, h + .536, z - .075])
+          m.tri('#7a7355', [dx + .033, .714, z + .113], [dx + .073, .664, z + .081], [dx + bend, .557 + h, z + .076])
+        }
+        if (short) m.disc(rand() < .18 ? '#322a22' : stem, dx + bend, .572 + h, z, .066, .062, 5)
+        else ears(m, dx + bend, .564 + h, z, PI + (rand() - .5) * 2.13, 2)
       }
-      const soil = random(48 + Math.round(10 * x))
-      for (let i = 0; i < 65; i++) {
-        const a = x + soil() * .934 - .467, b = -3.77 + soil() * 4.65
-        m.tri(i % 4 ? '#76593b' : K.mint, [a, .59, b], [a + .076, .595, b + .046], [a - .039, .614, b + .156])
+      if (x) {
+        sack(m, -2.771, 1.658, x > 0 ? -2.39 : 2.49)
+        sack(m, -.415, 1.823, x > 0 ? -1.59 : 2.19)
       }
-      m.box(K.iron, x, 4.728, 0, .144, .144, 14)
-      for (const z of [-3.3, -1.2, .86]) {
-        m.box(tar, x, 4.84, z, .216, .316, .217)
-        m.post(K.rust, x, 4.565, z, .145, .213, .066, 6)
-      }
+    })
+    // Behind the centre bed, a slot under the screw conveyor to the upper pen.
+    m.box(K.iron, 0, 1.92, -1.423, 1.144, 2.749, .63)
+    // Sheets screwed over the auger. One lower corner has been peeled back.
+    for (let i = 0; i < 3; i++) {
+      const y = 1.023 + i * .87
+      m.panel(i % 2 ? K.moss : '#464837', 0, y, -1.744, 1.063, .819)
+      for (const x of [-.463, .463]) for (const dy of [-.337, .337]) m.panel(K.steel, x, y + dy, -1.752, .047, .048)
     }
+    for (let j = 0; j < 5; j++) m.panel(tar, 0, 2.54 + j * .099, -1.754, .649, .05)
+    m.tri(tar, [-.523, .632, -1.754], [-.523, 1.132, -1.754], [-.127, .632, -1.754])
+    m.tri(K.joint, [-.523, 1.132, -1.754], [-.127, .632, -1.754], [-.178, .967, -1.917])
+    m.box(tar, 0, 3.845, -1.648, 1.119, 1.292, .207)
+    m.box(K.joint, 0, 3.251, -1.301, 1.051, .083, .491)
+    for (let i = -3; i <= 3; i++) m.box(K.iron, i * .128, 3.832, -1.519, .036, 1.091, .038)
+    m.box(K.moss, 0, 4.652, -1.42, 1.124, .693, .646)
+    for (const s of sides) {
+      m.box(K.steel, s * .52, 2.439, -1.329, .106, 3.814, .534)
+      m.box(K.iron, s * .556, 2.413, -.821, .089, 3.707, .109)
+      m.box(K.joint, s * .536, 4.226, -.934, .166, .216, .752)
+      m.box(K.iron, s * .544, .823, .91, .113, .624, .251)
+    }
+    m.box(K.iron, 0, 1.038, .988, 1.184, .181, .183)
+    m.box(tar, 1.294, 3.625, -2.145, .039, 2.75, .039)
+    m.post(K.iron, 1.294, 2.336, -2.145, .201, .232, .096, 8)
+    lit(m, () => m.post('#abc5b6', 1.294, 2.202, -2.145, .136, .087, .143))
   },
-  lamps: () => [lamp(0, 2.12, -3, 'glass', 1.12), lamp(-2.6, 1.45, -.77, 'glass', .8), lamp(2.41, 1.08, -3.15, 'glass', .66)],
-  stirs: {
-    at: [-2.6, 4.47, -1.2],
-    draw(m) { m.lathe(K.mint, [[-.039, .022, .022], [0, .04, .04], [.107, .004, .004]], 5) },
-    pose(it, t) {
-      const fall = Math.max(0, (t * .147 % 1) * 8 - 7)
-      it.position.y = 4.426 - fall * fall * 3.84
-      it.scale.y = .59 + 1.21 * fall
-    },
+  lamps: () => [lamp(1.296, 2.074, -2.179, 'cold', .58)],
+  thing(p) {
+    const root = control('caps')
+    part(root, p, [0, 1.012, .257], m => {
+      pipe(m, K.steel, -.255, .255, 0, 0, .059)
+      for (const x of [-.225, .225]) m.box(K.rust, x, 0, 0, .063, .139, .094)
+    })
+    const lever = part(root, p, [0, 1.007, .263], m => {
+      for (const s of sides) m.beam(K.ochre, [s * .141, 0, 0], [s * .141, .143, .169], .044)
+      pipe(m, brass, -.218, .218, .143, .169, .054)
+      lit(m, () => pipe(m, '#947647', -.119, .119, .143, .169, .057))
+    })
+    // The whole trough rises, then pivots just above the lower lip of the chute.
+    const box = part(root, p, [0, 1.028, -1.632], m => {
+      m.box(K.moss, 0, -.04, .81, .946, .08, 1.62)
+      for (const s of sides) {
+        m.box(K.green, s * .455, .146, .81, .07, .363, 1.619)
+        m.box(K.steel, s * .455, .339, .81, .082, .042, 1.621)
+        pipe(m, brass, s * .521 - .069, s * .521 + .069, 0, 0, .089)
+      }
+      m.box('#59482a', 0, .166, 1.59, .86, .345, .071)
+      for (const x of [-.33, .33]) m.box(K.iron, x, .141, 1.637, .069, .371, .039)
+    })
+    const load = part(root, p, [0, 1.028, -1.632], m => {
+      const rand = random(503)
+      for (let j = 0; j < 4; j++) for (let i = -1; i <= 1; i++) {
+        m.at([i * .252, .11 + j * .16, .219 + rand() * .371], 0, () => {
+          loft(m, [[0, 0, .091, .094], [.41, .03, .077, .068], [.836, 0, .116, .096]], j % 2 ? meal : stem, 6)
+          ears(m, 0, .031, .836, 0, 2)
+        }, 1, .088 * i)
+      }
+    })
+    const chains = part(root, p, [0, 4.19, -1.631], m => {
+      for (const s of sides) m.box(K.steel, s * .566, -.5, 0, .031, 1, .033)
+    })
+    function pose(share: number, since: number | null) {
+      const t = (since ?? 0) / HALL_WORK.runs.feed
+      lever.rotation.x = share * 1.56
+      const rise = ease(t / .574), tilt = ease((t - .558) / .286), slide = ease((t - .687) / .281)
+      const y = 1.028 + 2.272 * rise
+      box.position.y = y
+      chains.scale.y = 4.19 - y
+      box.rotation.x = -1.118 * tilt
+      load.rotation.x = box.rotation.x
+      // As the stems pass the lip, their ends vanish into the slot and the
+      // rest follow. The opening is an opaque recess under the screw.
+      load.position.set(0, y + .038 * slide, -1.632 - slide * .812)
+      load.scale.z = 1 - slide * .934
+      load.visible = slide < 1
+    }
+    pose(0, null)
+    return { root, pose }
   },
   piece(m) {
-    m.box(K.moss, 0, .47, .39, 2.39, .94, .774)
-    m.box(K.steel, 0, .937, .39, 2.4, .062, .78)
+    // A guillotine for cutting the wet stalks to length.
+    m.box(K.moss, 0, .436, .389, 2.367, .872, .756)
+    m.box(K.steel, 0, .901, .387, 2.395, .071, .757)
+    m.box(tar, .16, .944, .421, 1.937, .023, .481)
     for (const s of sides) {
-      m.panel(K.green, s * .58, .48, .788, 1.095, .754)
-      m.box(K.bone, s * .21, .71, .77, .21, .045, .056)
+      m.box(K.iron, s * .873, 1.445, .361, .112, 1.086, .145)
+      m.box(bruise, s * .873, 1.661, .388, .166, .198, .214)
     }
-    m.disc(K.soot, .452, .97, .41, .196, .201, 12, .09)
-    m.at([.45, .391, .42], 0, () => {
-      cap(m, -.061, 0, .465, .047, .362)
-      cap(m, .079, .084, .248, -.023, .204)
+    m.box(K.iron, 0, 1.917, .381, 1.939, .158, .166)
+    m.box(K.steel, 0, 1.576, .334, 1.674, .373, .051)
+    m.box(K.bright, 0, 1.404, .342, 1.653, .064, .043)
+    for (let i = -2; i <= 2; i++) m.at([i * .254, 1.021, .169], 0, () => {
+      loft(m, [[0, 0, .09, .076], [.316, .03, .074, .078], [.56, 0, .106, .083]], meal, 6)
+      ears(m, 0, .083, .179, PI / 2, 2)
     })
-    for (let i = -2; i <= 2; i++) {
-      if (i === 1) continue
-      m.at([i * .452, .974, .41], 0, () => {
-        m.lathe((j, k) => k === 0 ? K.moss : j === 2 ? K.bright : K.water,
-          [[0, .184, .184], [.29, .197, .197], [.543, .19, .19], [.614, .125, .125]], 10)
-        m.post(K.iron, 0, .64, 0, .155, .073)
-        m.panel(K.bone, 0, .217, .196, .168, .118)
-        m.panel(K.mint, .081, .427, .171, .031, .182)
-      })
-    }
   },
 }

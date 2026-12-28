@@ -1,6 +1,8 @@
+import { HALL_WORK } from '../../../../../core/data/halls.ts'
+import { control } from './control.ts'
 import { type Cut, PI, loft, random, type V } from '../../ink.ts'
 import { K, pipe } from '../../keeper.ts'
-import { flat, lamp, sides } from '../a-common.ts'
+import { clamp, flat, lamp, part, sides } from '../a-common.ts'
 import { courses, eye, lens } from './works.ts'
 import type { LaterRoom } from './seam.ts'
 
@@ -114,29 +116,12 @@ export const stocks: LaterRoom = {
     }
     m.box(K.iron, 0, 3.57, -3.54, 3, .26, .4)
     m.at([0, 0, -3.54], 0, () => { for (const s of sides) jaw(m, s) })
-    for (let i = 0; i < 7; i++) m.box(i % 2 ? '#543329' : '#694033', 0, .55 + i * .348, .8, 2.48, .337, .18)
-    m.beam(blue, [-1.2, .44, .95], [1.18, 2.64, .95], .147)
-    for (const y of [.67, 2.41]) {
-      m.box(K.steel, -.88, y, .962, .91, .17, .086)
-      m.post(K.ochre, -1.247, y, .982, .095, .29)
-      for (const x of [-1, -.56]) m.panel(coal, x, y, 1.01, .056, .057)
+    // Polished channels and the two stops at the foot of the gate.
+    for (const s of sides) {
+      m.box(K.steel, s * 1.167, 1.96, .674, .077, 3.25, .065)
+      m.box(blue, s * 1.109, .39, .82, .326, .133, .381)
+      m.box(K.iron, s * 1.04, 3.663, .8, .166, 1.126, .242)
     }
-    m.box(K.steel, .82, 1.53, .96, 1.18, .23, .122)
-    pipe(m, brass, .27, 1.42, 1.53, 1.04, .067)
-    for (const x of [.53, .95, 1.31]) m.box(blue, x, 1.53, 1.027, .11, .25, .191)
-    m.box(K.bright, .32, 1.34, 1.044, .067, .36, .069)
-    for (let j = 0; j < 4; j++) {
-      const x = -.86 + .147 * j
-      m.tri('#dba66c', [x, 1.91, .896], [x + .09, 1.91, .896], [x + .22, 1.23 - .05 * j, .896])
-      m.tri('#351e14', [x, 1.91, .898], [x + .055, 1.9, .898], [x + .21, 1.31 - .05 * j, .898])
-    }
-    // The missing rasp has been driven right through a plank from the inside.
-    m.at([-.41, 1.62, .8], -.36, () => {
-      m.box(K.bright, 0, 0, .02, .158, .035, .87)
-      for (let k = 0; k < 12; k++) flat(m, K.joint, 0, .021, -.33 + .062 * k, .14, .021)
-      m.box(pad, 0, 0, -.59, .105, .088, .395)
-      m.box(brass, 0, 0, -.415, .116, .1, .068)
-    }, 1, .54, .73)
     for (const s of sides) {
       m.box(blue, s * 1.31, 4.832, 0, .33, .28, 16)
       m.beam(K.iron, [s * 1.31, 3.41, .8], [s * 1.31, 4.84, -.38], .111)
@@ -144,7 +129,7 @@ export const stocks: LaterRoom = {
     }
     // One inspection tube clipped to the left slide.
     m.box(coal, 1.33, 1.57, -3.84, .24, 2.09, .1)
-    lens(m, () => m.box('#b6fff8', 1.33, 1.57, -3.905, .119, 1.96, .069))
+    lens(m, () => m.box('#97cbc9', 1.33, 1.57, -3.905, .119, 1.96, .069))
     for (const y of [.71, 2.43]) m.box(blue, 1.33, y, -3.89, .215, .06, .12)
     m.disc('#283d3d', .31, .011, -4.09, 1.46, .74, 17, .27)
     flat(m, coal, 0, .013, -4.11, 2.83, .31)
@@ -170,16 +155,71 @@ export const stocks: LaterRoom = {
     pipe(m, K.steel, -1.5, 1.5, 3.45, -2.68, .079)
     pipe(m, blue, -1.5, 1.5, 2.31, -.88, .109)
   },
-  lamps: () => [lamp(1.23, 1.65, -4.2, 'cold', 2.18)],
+  lamps: () => [lamp(1.23, 1.65, -4.135, 'cold', .83)],
   piece: cutters,
-  stirs: {
-    at: [-1.49, 3.45, -2.68],
-    draw(m) {
+  thing(press) {
+    const root = control('stocks')
+    // Work from the keeper's side. The pawl is behind the worn pull.
+    part(root, press, [0, 1.2, .268], m => {
+      m.box(coal, -.107, .049, 0, .83, .547, .075)
+      m.box(blue, -.107, .049, .042, .787, .476, .055)
+      m.panel(K.iron, -.035, -.006, .074, .455, .254)
+      for (const s of sides) {
+        m.box(K.bright, -.111, .158 * s, .09, .702, .041, .074)
+        m.panel(brass, .224, .205 * s, .072, .046, .049)
+      }
+      for (let j = 0; j < 7; j++) m.panel(K.joint, -.447 + .044 * j, .008, .076, .022, .319)
+    })
+    const catchBar = part(root, press, [0, 1.2, .45], m => {
+      m.box(K.steel, -.307, 0, -.107, .78, .102, .094)
+      // The dog reaches round behind the guide to support the lower rail.
+      m.box(K.iron, -.637, -.088, -.26, .105, .108, .382)
+      m.box(K.bright, -.637, -.144, -.419, .118, .075, .127)
+      m.box(brass, 0, 0, -.014, .111, .374, .107)
+      for (const s of sides) {
+        m.box(coal, 0, .166 * s, -.014, .136, .058, .129)
+        m.box(chalk, 0, .109 * s, -.014, .118, .042, .114)
+      }
+      lens(m, () => m.panel('#986730', 0, 0, .042, .078, .167))
+    })
+    // The lever withdraws the dog. Gravity, then the counterweight.
+    const gate = part(root, press, [.2, .717, -1.2], m => {
+      for (let i = 0; i < 7; i++) m.box(i % 2 ? '#543329' : '#694033', 0, .55 + i * .348, .8, 2.48, .337, .18)
+      m.beam(blue, [-1.2, .44, .95], [1.18, 2.64, .95], .147)
+      for (const y of [.67, 2.41]) {
+        m.box(K.steel, -.88, y, .962, .91, .17, .086)
+        m.post(K.ochre, -1.247, y, .982, .095, .29)
+        for (const x of [-1, -.56]) m.panel(coal, x, y, 1.01, .056, .057)
+      }
+      m.box(K.iron, 0, .419, .796, 2.36, .122, .265)
+      for (const s of sides) m.box(K.bright, s * 1.04, 3.007, .8, .092, .792, .094)
+      for (let j = 0; j < 4; j++) {
+        const x = -.86 + .147 * j
+        m.tri('#dba66c', [x, 1.91, .896], [x + .09, 1.91, .896], [x + .22, 1.23 - .05 * j, .896])
+        m.tri('#351e14', [x, 1.91, .898], [x + .055, 1.9, .898], [x + .21, 1.31 - .05 * j, .898])
+      }
+      // The missing rasp has been driven right through a plank from the inside.
+      m.at([-.41, 1.62, .8], -.36, () => {
+        m.box(K.bright, 0, 0, .02, .158, .035, .87)
+        for (let k = 0; k < 12; k++) flat(m, K.joint, 0, .021, -.33 + .062 * k, .14, .021)
+        m.box(pad, 0, 0, -.59, .105, .088, .395)
+        m.box(brass, 0, 0, -.415, .116, .1, .068)
+      }, 1, .54, .73)
+    })
+    gate.rotation.y = -PI / 2
+    const strap = part(root, press, [2.88, 3.45, -2.69], m => {
       m.box(pad, 0, -.72, 0, .062, 1.57, .21)
       for (let i = 0; i < 6; i++) m.box(coal, 0, -.77 - .107 * i, 0, .066, .048, .044)
       m.at([0, -1.6, 0], PI / 2, () => eye(m, brass, 0, 0, 0, .184, .043))
-    },
-    pose(it, t) { it.rotation.x = .107 * Math.sin(t * 1.84) + .028 * Math.cos(t * 3.21) },
+    })
+    strap.rotation.set(0, -PI / 2, 0, 'YXZ')
+    return { root, pose(share, since) {
+      const t = since ?? 0, fall = clamp(t / .273), lift = clamp((t - .401) / (HALL_WORK.again.seconds - .401))
+      catchBar.position.x = .227 * (since === null ? share : 1 - lift)
+      gate.position.y = .717 - .644 * (fall * fall - lift * lift * (3 - 2 * lift))
+      const hit = Math.max(0, t - .273)
+      strap.rotation.x = .208 * Math.sin(hit * 5.89) * Math.exp(-hit * 1.63)
+    } }
   },
 }
 
@@ -264,22 +304,9 @@ function smithy(m: Cut) {
     const x = 1.18 - rand() * 2.2, z = -3.06 - rand() * rand() * 1.17
     m.tri(j % 7 ? '#201b1a' : '#b95f32', [x, .015, z], [x + .067, .015, z], [x + .012, .022, z - rand() * .092])
   }
-  // The pleats of the great bellows, closed towards the tuyere.
-  m.at([0, 1.77, -.922], 0, () => {
-    m.box('#492d22', 0, 0, .048, 1.87, .805, .096)
-    for (let j = 0; j < 4; j++) {
-      const y = -.34 + .17 * j
-      m.quad('#a34b28', [-.82, y * .51, .103], [.86, y, .103], [.86, y + .094, .173], [-.82, (y + .094) * .51, .12])
-      m.quad('#602f23', [-.82, (y + .094) * .51, .12], [.86, y + .094, .173], [.86, y + .169, .103], [-.82, (y + .169) * .51, .103])
-    }
-    for (const s of sides) m.beam('#ae6d3a', [-.93, s * .186, .135], [.99, s * .385, .135], .098)
-    m.box(K.ochre, -.929, 0, .124, .131, .433, .135)
-    m.box(K.iron, .681, 0, .184, .112, .788, .061)
-    m.box(K.bright, .681, -.236, .219, .114, .074, .028)
-    m.box(K.iron, -1.057, 0, .041, .206, .242, .203)
-  })
-  for (const s of sides) {
-    m.at([s * 1.25, 1.54, -1.51], s * PI / 2, () => {
+  // Intake louvres opposite the bellows and on the blind side.
+  for (const [x, z, yaw] of [[1.25, -1.51, PI / 2], [0, -.86, 0]] as const) {
+    m.at([x, 1.54, z], yaw, () => {
       m.box('#704530', 0, 0, 0, .768, .517, .064)
       for (let i = -2; i <= 2; i++) {
         m.panel(coal, i * .127, 0, .037, .09, .416)
@@ -335,7 +362,7 @@ function smithy(m: Cut) {
 
 export const forge: LaterRoom = {
   shell: smithy,
-  lamps: t => [lamp(-.26, 1.63, -2.81, 'brood', 2.62), lamp(.39, 1.54, -1.2, 'ember', .81 + .14 * Math.cos(3 * t))],
+  lamps: t => [lamp(-.26, 1.63, -2.81, 'brood', .78), lamp(.39, 1.54, -1.2, 'ember', .37 + .09 * Math.cos(3 * t))],
   piece(m) {
     m.box('#4a3127', 0, 1.35, .128, 2.93, 2.65, .25)
     for (const y of [.41, 1.94]) m.box(K.iron, 0, y, .29, 2.99, .157, .078)
@@ -349,22 +376,69 @@ export const forge: LaterRoom = {
       m.at([x, 1.472, .505], 0, () => shoe(m, false), .87, x < 0 ? -.045 : .157)
     }
   },
-  stirs: {
-    at: [-.31, 1.52, -2.2],
-    draw(m) {
+  thing(press) {
+    const root = control('forge')
+    // The top board is fixed. Push up against it with both hands.
+    part(root, press, [0, 1.964, .209], m => {
+      m.box('#583425', 0, 0, 0, 1.476, .119, .312)
+      for (const s of sides) {
+        m.box(K.iron, s * .656, -.446, .079, .073, 1.036, .078)
+        m.box(brass, s * .656, -.947, .079, .091, .067, .098)
+        m.box(K.steel, s * .54, 0, .091, .115, .146, .145)
+      }
+      m.beam(K.iron, [.501, .02, 0], [.715, .178, 0], .157)
+      m.box(brick, .74, .182, -.104, .216, .162, .373)
+    })
+    const folds = part(root, press, [0, 1.918, .206], m => {
+      for (let j = 0; j < 5; j++) {
+        const y = -.128 * j
+        m.lathe((_, k) => k ? '#aa5933' : '#48271f', [[y - .128, .576, .113], [y - .056, .693, .19], [y, .576, .113]], 10, false)
+      }
+    })
+    const board = part(root, press, [0, 1.231, .217], m => {
+      m.box('#9d5833', 0, 0, 0, 1.429, .112, .314)
+      for (const s of sides) {
+        m.box(K.iron, .65 * s, 0, .091, .153, .143, .166)
+        m.beam(K.steel, [s * .245, 0, .11], [s * .245, -.082, .259], .061)
+        pipe(m, coal, .246 * s - .052, .246 * s + .052, -.081, .263, .072)
+        pipe(m, brass, .125 * s - .077, .125 * s + .077, -.081, .263, .063)
+      }
+      pipe(m, K.bright, -.177, .177, -.081, .263, .058)
+      lens(m, () => m.panel('#b18959', 0, -.081, .324, .231, .044))
+    })
+    // A dirty ribbon folding into the hood. At rest there is only the shoe.
+    const smoke = part(root, press, [-.796, 1.29, -.106], m => {
+      m.lathe((k, j) => j < 2 ? '#77432b' : k % 2 ? '#392e2b' : '#473936',
+        [[0, .077, .067], [.164, .123, .116, -.077], [.384, .174, .139, .088, -.083],
+          [.593, .138, .13, .124, -.167], [.791, .274, .167, -.097], [1.162, .33, .324, -.125, -.105]], 7)
+    })
+    const sparks = part(root, press, [-.765, 1.386, -.092], m => {
       lens(m, () => {
-        for (let i = 0; i < 8; i++) {
-          const x = .25 * Math.sin(i * 5), y = .037 * i, z = .142 * Math.cos(i)
+        for (let i = 0; i < 15; i++) {
+          const x = .328 * Math.sin(i * 5), y = .023 * i, z = .164 * Math.cos(i)
           m.tri(i % 3 ? hot : K.amber, [x, y, z], [x + .023, y, z], [x - .02, y + .061, z])
         }
       })
-    },
-    pose(it, t) {
-      const u = (t / 4.7) % 1
-      it.position.y = 1.35 + u * .83
-      it.scale.setScalar(Math.sin(u * PI))
-      it.rotation.y = u * 2
-    },
+    })
+    smoke.visible = sparks.visible = false
+    return { root, pose(share, since) {
+      const t = since ?? 0, u = clamp(t / HALL_WORK.runs.smoke)
+      const pressure = share * (1 - clamp((t - 1.42) / 2.617))
+      board.position.y = 1.231 + pressure * .441
+      folds.scale.y = 1 - pressure * .441 / .64
+      smoke.visible = sparks.visible = since !== null && u < 1
+      const width = (.67 + .127 * Math.sin(6 * t)) * (1 - u ** 3)
+      smoke.scale.set(width, clamp(.054 + t * 2.1), width)
+      smoke.rotation.y = t * 1.725
+      const rise = (t * 1.346) % 1
+      sparks.position.y = 1.386 + rise * .81
+      sparks.scale.setScalar(.01 + Math.sin(rise * PI) * (1 - u))
+      sparks.rotation.y = t * 2
+    } }
+  },
+  thingLamps(share, since) {
+    const u = clamp((since ?? 0) / HALL_WORK.runs.smoke)
+    return share && u < 1 ? [lamp(-.716, 1.633, -2.38, 'ember', share * (1 - u) * .81)] : []
   },
 }
 
@@ -432,16 +506,19 @@ function chopper(m: Cut) {
 
 export const hay: LaterRoom = {
   shell(m) {
-    courses(m, 'hay', '#251e1a', '#342722', ['#795637', '#815e37', '#6a5437', '#745335'], 24, 5)
+    courses(m, 'hay', '#251e1a', '#342722', ['#594432', '#604732', '#554231', '#594332'], 24, 5)
     const rand = random(17)
-    for (let i = -3; i <= 3; i++) m.box('#50311d', 0, 4.829, 2.477 * i, 13, .333, .222)
+    for (let i = -3; i <= 3; i++) if (i) m.box('#50311d', 0, 4.829, 2.477 * i, 13, .333, .222)
+    m.box('#50311d', -2.949, 4.829, 0, 7.1, .333, .222)
+    m.box('#50311d', 4.649, 4.829, 0, 3.7, .333, .222)
     for (const s of sides) {
       m.box('#543824', s * 3.91, 4.708, 0, .29, .191, 17)
       const x = 1.7 * s, z = s < 0 ? -2.9 : .7
       flat(m, '#3b2c1c', x, .007, z, 5.18, 1.68)
-      m.box('#49361c', x, 1.248, z, 4.64, 2.323, .889)
+      if (s < 0) m.box('#49361c', x, 1.248, z, 4.64, 2.323, .889)
       for (let j = 0; j < 4; j++) for (let k = -1; k <= 1; k++) {
-        if (j === 3 && (k === s || (s > 0 && !k))) continue
+        if (j === 3 && (k === s || s > 0)) continue
+        if (s > 0 && j > 0 && !k) continue
         const torn = j === 2 && k === 1 && s < 0
         m.at([x + k * 1.654 + (j === 3 ? s * .667 : 0) + rand() * .083 - .041, j * .833, z + rand() * .054 - .027],
           (rand() - .5) * (j === 3 ? .32 : .085), () => bale(m, rand, torn), 1, j === 3 ? .027 : 0)
@@ -451,12 +528,13 @@ export const hay: LaterRoom = {
         m.tri(j % 3 ? rye : oat, [u, .017, v], [u + .053, .017, v], [u + rand() * .62 - .31, .019, v + .24 * Math.sin(j)])
       }
     }
-    // Cold from the slatted loading trap. A fan of narrow bars across the boards.
-    m.at([1.63, 0, -3.144], -.38, () => {
-      m.box(coal, 0, 4.682, 0, 2.23, .129, 3.51)
-      for (let j = -3; j <= 3; j++) {
-        lens(m, () => flat(m, '#7798a8', 0, 4.613, j * .448, 1.96, .176))
-        flat(m, '#8f9d94', -.031, .011, j * .471, 1.873, .165)
+    // Cold through a few open slats over the dogleg. From either end of
+    // the store the first bales cut the foot of the light off.
+    m.at([.39, 0, -1.126], -.124, () => {
+      m.box(coal, 0, 4.843, 0, 2.412, .213, 1.133)
+      for (let j = -2; j <= 2; j++) {
+        lens(m, () => flat(m, '#465f67', 0, 4.728, j * .214, 2.17, .074))
+        flat(m, '#586360', 0, .011, j * .249, 2.13, .085)
       }
     })
     // The spill reaches the next row. A dragged binding winds into it and stops.
@@ -469,8 +547,8 @@ export const hay: LaterRoom = {
       m.quad(twine, [x, .027, z], [x + .042, .027, z], [u + .042, .027, z + .15], [u, .027, z + .15])
     }
     // Fork left in the side.
-    m.at([1.61, 1.16, -.061], -.072, () => {
-      m.beam('#c79854', [0, 0, 0], [.93, 2.63, -.093], .093)
+    m.at([3.21, 1.16, -.061], -.072, () => {
+      m.beam('#c79854', [0, 0, 0], [.493, 2.521, -.093], .093)
       for (let j = -2; j <= 2; j++) {
         m.beam(K.steel, [0, 0, 0], [j * .156, -.188, -.046], .052)
         m.beam(K.bright, [j * .156, -.188, -.046], [j * .182, -.316, .35], .049)
@@ -478,15 +556,61 @@ export const hay: LaterRoom = {
       m.box(K.iron, 0, .043, 0, .148, .192, .131)
     })
   },
-  lamps: () => [lamp(1.57, 4.23, -2.76, 'sky', 1.48), lamp(1.15, 4.14, -4.58, 'cold', 1.39)],
+  lamps: () => [lamp(.201, 3.114, -1.183, 'cold', .744)],
   piece: chopper,
-  stirs: {
-    at: [.375, 2.466, -3.646],
-    draw(m) {
-      m.beam(rye, [0, 0, .073], [-.047, -.64, -.054], .042)
-      m.beam(twine, [-.047, -.64, -.054], [-.025, -1.121, -.091], .046)
-      for (let i = -2; i <= 2; i++) m.tri(oat, [-.053, -1.1, -.093], [-.007, -1.1, -.093], [.054 * i, -1.36 + .046 * Math.cos(i), -.121])
-    },
-    pose(it, t) { it.rotation.z = .123 * Math.sin(1.8 * t) + .076 * Math.sin(.86 * t) },
+  thing(press) {
+    const root = control('hay')
+    // The lift takes the middle pair. A low bale stays on the floor.
+    part(root, press, [.5, 4.852, -.4], m => {
+      flat(m, '#080e11', 0, .123, 0, 1.983, 1.77)
+      for (const s of sides) {
+        m.box(K.iron, s * 1.024, 0, 0, .136, .288, 2.023)
+        m.box(K.iron, 0, 0, s * .917, 2.177, .288, .141)
+      }
+      m.box(K.ochre, -.5, -.148, .916, .183, .194, .176)
+    })
+    const cord = part(root, press, [0, 4.734, .5], m => {
+      m.box('#bc9e69', 0, -1.491, 0, .043, 2.992, .043)
+    })
+    const handle = part(root, press, [0, 1.631, .5], m => {
+      eye(m, brass, 0, 0, 0, .161, .042, 12)
+      pipe(m, K.bone, -.118, .118, -.131, 0, .047)
+      for (let i = 0; i < 4; i++) m.post(i % 2 ? pad : rye, 0, .173 + .043 * i, 0, .044, .043)
+      lens(m, () => m.panel('#a48653', 0, -.131, .048, .148, .037))
+    })
+    const lift = part(root, press, [.5, .9, -.4], m => {
+      const rand = random(972)
+      for (const y of [0, .838]) m.at([0, y, 0], 0, () => bale(m, rand, false))
+      m.box('#563620', 0, -.041, 0, 1.665, .084, 1.473)
+      // Short stalks caught under the boards show the height of the lift.
+      for (let j = 0; j < 31; j++) {
+        const x = rand() * 1.454 - .727
+        m.tri(j % 3 ? rye : oat, [x, -.051, .72], [x + .061, -.05, .742], [x + .158 * Math.cos(j), -.071 - rand() * .179, .745])
+      }
+      for (const s of sides) {
+        m.box(pad, s * .257, .819, 0, .093, 1.769, 1.485)
+        m.box(K.steel, s * .257, .719, .745, .123, .142, .033)
+        m.beam(pad, [s * .257, 1.695, 0], [0, 2.136, 0], .079)
+      }
+      eye(m, K.iron, 0, 2.182, 0, .108, .036)
+    })
+    const line = part(root, press, [.5, 4.96, -.4], m => {
+      m.box(K.steel, 0, -.913, 0, .049, 1.826, .049)
+    })
+    const leaf = part(root, press, [.5, 4.83, -.4], m => {
+      for (let i = -3; i <= 3; i++) m.box('#593a26', i * .271, 0, 0, .258, .115, 1.728)
+      for (const s of sides) m.box(K.iron, 0, -.071, .539 * s, 1.874, .077, .109)
+    })
+    return { root, pose(share, since) {
+      const u = clamp((since ?? 0) / HALL_WORK.runs.feed)
+      const pull = share * (1 - clamp(u * 3)), height = 4.167 * clamp((u - .128) / .795)
+      cord.scale.y = 1 + .298 * pull / 2.982
+      handle.position.y = 1.631 - .298 * pull
+      leaf.position.x = .5 + 1.989 * clamp(Math.min(u, 1 - u) / .09)
+      lift.position.y = .9 + height
+      lift.visible = height < 4.15
+      line.scale.y = Math.max(.001, 1 - height / 1.826)
+      line.visible = height < 1.826
+    } }
   },
 }

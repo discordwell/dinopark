@@ -1,6 +1,9 @@
+import { HALL_WORK } from '../../../../../core/data/halls.ts'
+import { control } from './control.ts'
+import { ease } from './part2-common.ts'
 import { PI, arc, loft, random, tile, type Cut, type V } from '../../ink.ts'
 import { K, pipe } from '../../keeper.ts'
-import { flat, lamp, lit, sides } from '../a-common.ts'
+import { flat, lamp, lit, part, sides } from '../a-common.ts'
 import { band, brass, courses, line, link, tar, wheel } from './range.ts'
 import type { LaterRoom } from './seam.ts'
 
@@ -20,9 +23,14 @@ function wing(m: Cut, s: number) {
   bone(m, root, elbow, .207, .146)
   bone(m, elbow, wrist, .134, .118)
   bone(m, [elbow[0], elbow[1] - .094, elbow[2] - .074], [wrist[0], wrist[1] - .143, wrist[2]], .086)
-  bone(m, wrist, first, .114, .091)
-  bone(m, first, last, .082, .061)
-  bone(m, last, [s * 6.429, 2.127, 1.07], .063, .005)
+  if (s < 0) {
+    bone(m, wrist, first, .114, .091)
+    bone(m, first, last, .082, .061)
+    bone(m, last, [s * 6.429, 2.127, 1.07], .063, .005)
+  } else {
+    // There is play in the loop around the first joint of the long finger.
+    link(m, ...first, .214, PI / 2)
+  }
   for (let j = 0; j < 3; j++) {
     const p: V = [s * (2.541 + j * .266), 3.366 - j * .065, -.47]
     m.beam(ivory, wrist, p, .066)
@@ -121,21 +129,34 @@ export const bones: LaterRoom = {
         m.post(tar, 0, -.141, 0, .69, .082, .69, 12)
         for (let j = 0; j < 6; j++) {
           const [x, z] = arc(j, 6)
-          lit(m, () => m.post('#cafff9', x * .413, -.197, z * .413, .177, .049, .186))
+          lit(m, () => m.post('#a4c6c8', x * .413, -.197, z * .413, .177, .049, .186))
         }
       }, 1, .316)
     })
   },
-  lamps: () => [lamp(-.521, 3.606, -3.193, 'tube', 1.966)],
+  lamps: () => [lamp(-.521, 3.606, -3.193, 'tube', .824)],
   stirs: {
     at: [2.97, 3.011, -1.598],
     draw(m) {
-      m.box(K.lagging, 0, -.216, 0, .016, .438, .018)
-      m.box(K.bone, 0, -.51, 0, .176, .279, .014)
-      m.panel(K.iron, 0, -.412, -.009, .039, .039)
-      m.panel(K.ochre, 0, -.609, -.009, .17, .028)
+      const first: V = [1.438, -.112, .36], last: V = [2.67, -.45, .889]
+      bone(m, [0, 0, 0], first, .114, .091)
+      bone(m, first, last, .082, .061)
+      bone(m, last, [3.459, -.884, 1.468], .063, .005)
+      m.at(last, .35, () => {
+        m.box(K.lagging, 0, -.141, 0, .016, .282, .018)
+        m.box(K.bone, 0, -.352, 0, .176, .222, .014)
+        m.panel(K.iron, 0, -.274, -.009, .039, .039)
+        m.panel(K.ochre, 0, -.431, -.009, .17, .028)
+      })
     },
-    pose(it, t) { it.rotation.y = .27 + .69 * Math.sin(t * .648) },
+    pose(it, t) {
+      // Three diminishing loads overhead. The bone comes up against the wire each time.
+      const u = t % 58 - 42
+      const foot = (v: number) => v < 0 || v > 1.39 ? 0 : Math.sin(v * 9.04) * Math.exp(-2.2 * v) * ease((1.39 - v) * 3)
+      const flex = foot(u) + .81 * foot(u - 1.21) + .53 * foot(u - 2.574)
+      it.rotation.z = -.037 * flex
+      it.rotation.y = .028 * flex
+    },
   },
   piece(m) {
     m.box(slate, 0, 1.36, .084, 2.773, 2.721, .147)
@@ -158,8 +179,8 @@ function hood(m: Cut, skin: string, crest: number) {
   for (const s of sides) {
     const x = s * .266
     m.at([x, .389, -.202], -s * .32, () => {
-      wheel(m, hideEdge, 0, 0, 0, .162, .053)
-      wheel(m, skin, 0, 0, -.031, .124, .046)
+      wheel(m, hideEdge, 0, 0, 0, .162, .053, 8)
+      wheel(m, skin, 0, 0, -.031, .124, .046, 8)
       for (let j = 0; j < 9; j++) {
         const [a, b] = arc(j, 9), [c, d] = arc(j + .52, 9)
         m.quad(old, [a * .122, b * .122, -.044], [c * .122, d * .122, -.044], [c * .141, d * .141, -.044], [a * .141, b * .141, -.044])
@@ -167,7 +188,8 @@ function hood(m: Cut, skin: string, crest: number) {
     })
     for (let j = 0; j < 4; j++) {
       const y = .104 + j * .109
-      m.beam(K.lagging, [s * .085, y, .266], [-s * .085, y + .109, .266], .023)
+      m.quad(K.lagging, [s * .085, y, .266], [s * .085, y + .024, .266],
+        [-s * .085, y + .133, .266], [-s * .085, y + .109, .266])
     }
     m.beam(K.lagging, [s * .128, .736, -.153], [s * .244, .591, -.206], .024)
     m.beam(K.lagging, [s * .244, .591, -.206], [s * .424, .443, -.137], .024)
@@ -201,35 +223,42 @@ export const mews: LaterRoom = {
         m.at([0, h, 0], 0, () => m.lathe((_, j) => j % 3 ? old : hideEdge,
           Array.from({ length: 14 }, (_, j) => [(j - 6.5) * .093, .127, .127]), 6), 1, PI / 2)
         m.box(hideEdge, x, h + .124, 0, .417, .155, .253)
-        m.at([x, h + .181, 0], i % 2 ? .14 : -.15, () => hood(m, [hide, K.moss, hideEdge, saddle][i]!, i % 2 ? .238 : .437), 1, i === 3 ? .279 : 0)
+        if (i > 0) m.at([x, h + .181, 0], i % 2 ? .14 : -.15, () => hood(m, [hide, K.moss, hideEdge, saddle][i]!, i % 2 ? .238 : .437), 1, i === 3 ? .279 : 0)
         // Claws have cut clear through the wrapping in a few places.
         for (let j = 0; j < 3; j++) {
           const u = (i % 2 ? .51 : -.49) + j * .053
           m.beam(tar, [u, h + .09, -.091], [u + .055, h - .053, -.128], .024)
         }
         // A slit in the throat, tailed on one side.
-        m.beam(saddle, [x - .084, h + .209, -.24], [x - .135, h - .249, -.189], .039)
-        m.beam(hideEdge, [x + .118, h + .216, -.23], [x + .276, h - .166, -.169], .031)
+        if (i > 0) m.beam(saddle, [x - .084, h + .209, -.24], [x - .135, h - .249, -.189], .039)
+        if (i > 0) m.beam(hideEdge, [x + .118, h + .216, -.23], [x + .276, h - .166, -.169], .031)
         m.box(K.iron, 0, .269, 0, 1.976, .109, .217)
       })
     }
-    for (let j = 0; j < 9; j++) {
-      const z = -5.6 + j * 1.06
-      m.wash('#465962', '#94b4bc', [3.57, .007, z + .843], [3.57, .007, z + .392], [.26, .007, z - .236], [.26, .007, z + .245])
-      lit(m, () => flat(m, '#96c3e8', 1.084, 4.969, z, .768, .49))
-      m.box(slate, 1.084, 4.843, z - .365, 1.1, .292, .11)
-    }
-  },
-  lamps: () => [lamp(1.16, 4.589, -5.196, 'sky', 2.1), lamp(1.16, 4.589, .528, 'sky', 1.22)],
-  stirs: {
-    at: [-.441, 1.35, -4.4],
-    draw(m) {
+    m.at([-.441, 1.35, -4.4], 0, () => {
       link(m, 0, -.142, 0, .19, .28, brass)
       m.box(hide, 0, -.589, 0, .108, .743, .033)
       for (let j = 0; j < 5; j++) m.panel(tar, 0, -.913 + .077 * j, -.019, .035, .032)
       m.box(brass, 0, -.926, 0, .115, .056, .037)
+    })
+    for (let j = 0; j < 9; j++) {
+      const z = -5.6 + j * 1.06
+      m.wash('#465962', '#94b4bc', [3.57, .007, z + .843], [3.57, .007, z + .392], [.26, .007, z - .236], [.26, .007, z + .245])
+      lit(m, () => flat(m, '#7499b5', 1.084, 4.969, z, .768, .49))
+      m.box(slate, 1.084, 4.843, z - .365, 1.1, .292, .11)
+    }
+  },
+  lamps: () => [lamp(1.16, 4.589, -5.196, 'sky', .811), lamp(1.16, 4.589, .528, 'sky', .598)],
+  stirs: {
+    at: [.341, 1.53, -4.4],
+    draw(m) {
+      m.at([0, 0, 0], 0, () => hood(m, hide, .319), [.731, 1, .723])
     },
-    pose(it, t) { it.rotation.z = .101 * Math.sin(t * .97); it.rotation.y = .452 * Math.sin(t * .62) },
+    pose(it, t) {
+      // First the cross-lacing. On the way back the blind side is looking down the lane.
+      const turn = ease((t % 114 - 39) / 4.72) - ease((t % 114 - 97) / 4.559)
+      it.rotation.y = 2.921 - turn * 2.696
+    },
   },
   piece(m) {
     m.box(hideEdge, 0, 1.55, .097, 2.784, .44, .176)
@@ -305,7 +334,7 @@ function tub(m: Cut, h: number, yaw: number, full: boolean) {
 export const fish: LaterRoom = {
   shell(m) {
     courses(m, 'fish', ['#35484a', '#444f50', '#355254'], tar, 14, 10)
-    for (const x of [-3.46, 0, 3.46]) m.box('#3c4142', x, 4.821, 0, .297, .347, 14)
+    for (const x of [-3.46, -1.05, 1.05, 3.46]) m.box('#3c4142', x, 4.821, 0, .297, .347, 14)
     for (const s of sides) for (const d of sides) {
       const x = s * 2.7, z = -.7 + d * 2.2
       m.at([x, 0, z], 0, () => tub(m, 1.042 + .131 * s + .068 * d, s * 1.756 + d, s * d < 0))
@@ -317,43 +346,73 @@ export const fish: LaterRoom = {
         m.tri(i % 3 ? '#86968c' : '#d4d1b4', [x, .014, z], [x + .063, .016, z + .04], [x + .01, .024, z + .071])
       }
       tub(m, 1.269, .684, true)
-      // The lid propped up, its two ledges underneath.
-      m.at([0, 1.769, .542], 0, () => {
-        wheel(m, hideEdge, 0, 0, 0, .772, .068, 16)
-        band(m, brass, 0, 0, .041, .73, .698, 16)
-        for (const s of sides) m.box(K.iron, s * .206, 0, .087, .089, .092, .117)
-        pipe(m, K.steel, -.22, .22, 0, .14, .04)
-        for (let i = -4; i <= 4; i++) m.box(i % 2 ? saddle : '#7b5339', i * .163, 0, -.036, .157, Math.sqrt(.575 - (i * .163) ** 2) * 2, .058)
-        for (const s of sides) m.box(hideEdge, 0, s * .328, -.071, 1.372, .116, .063)
-      }, 1, .268, .311)
-      for (let j = -1; j <= 1; j++) {
-        const x = j * .368
-        m.at([x, 1.804 + j * .047, -.417], j * .28, () => herring(m), 1.053, .17 * j, -PI / 2)
-        m.box(K.lagging, x, 2.411, -.417, .022, .696, .019)
-        m.box(hideEdge, x, 2.13 + j * .047, -.417, .124, .041, .104)
+      // The two guides disappear into a throat just larger than the basket.
+      m.lathe(K.iron, [[3.951, .807, .807], [4.996, .807, .807]], 12, false)
+      m.lathe(K.joint, [[4.092, .838, .838], [4.181, .838, .838]], 12, false)
+      m.disc('#080c0d', 0, 4.987, 0, .807, .807, 12)
+      for (const s of sides) {
+        m.box(K.steel, s * .694, 2.685, 0, .046, 2.91, .046)
+        m.box(K.iron, s * .692, 1.312, 0, .153, .17, .214)
+        m.box(K.rust, s * .694, 3.938, 0, .15, .176, .14)
       }
-      pipe(m, tar, -.643, .643, 2.749, -.417, .038)
-      for (const s of sides) m.box(K.iron, s * .59, 3.885, -.417, .031, 2.23, .036)
-      m.box(tar, 0, 3.937, -.904, .043, 2.124, .04)
-      m.post(K.iron, 0, 2.904, -.904, .326, .069, .316, 10)
-      m.post(K.iron, 0, 2.302, -.904, .297, .071, .303, 10)
+      m.box(tar, -.662, 3.937, -1.042, .043, 2.124, .04)
+      m.post(K.iron, -.662, 2.904, -1.042, .326, .069, .316, 10)
+      m.post(K.iron, -.662, 2.302, -1.042, .297, .071, .303, 10)
       const before = m.surface
-      m.surface = tile.lit
-      m.post('#ffc976', 0, 2.59, -.904, .221, .531, .231)
+      m.surface = tile.interlock
+      m.post('#c3995f', -.662, 2.59, -1.042, .221, .531, .231)
       m.surface = before
       for (let i = 0; i < 8; i++) {
         const [x, z] = arc(i, 8)
-        m.box(K.iron, x * .239, 2.583, z * .239 - .904, .026, .556, .034)
+        m.box(K.iron, x * .239 - .662, 2.583, z * .239 - 1.042, .026, .556, .034)
       }
     })
   },
-  lamps: () => [lamp(-.116, 2.707, -1.81, 'brood', 1.06)],
-  stirs: {
-    at: [-2.7, .748, -2.9],
-    draw(m) {
-      for (let i = 0; i < 3; i++) m.at([.176, 0, -.109], 0, () => band(m, K.bright, 0, 0, 0, .14 + i * .115, .128 + i * .115, 16, 3 * i, 9 + 3 * i), 1, 0, PI / 2)
-    },
-    pose(it, t) { const r = 1 + .166 * Math.sin(t * 1.28); it.scale.set(r, 1, r) },
+  lamps: () => [lamp(-.645, 2.486, -1.687, 'brood', .806)],
+  thing(p) {
+    const root = control('fish')
+    part(root, p, [0, 1.18, .379], m => {
+      m.box(K.iron, 0, -.036, .032, .56, .413, .143)
+      m.box(K.moss, 0, -.032, .12, .464, .356, .072)
+      for (const s of sides) {
+        wheel(m, brass, s * .166, -.04, .167, .041, .053, 6)
+        m.beam(K.rust, [s * .214, -.16, -.017], [s * .503, -.384, -.161], .06)
+      }
+      m.panel(tar, 0, .016, .159, .193, .251)
+    })
+    const pull = part(root, p, [0, 1.117, .541], m => {
+      m.beam(K.steel, [0, 0, 0], [0, .183, .036], .053)
+      pipe(m, brass, -.192, .192, .183, .036, .048)
+      lit(m, () => pipe(m, '#ae884b', -.087, .087, .183, .036, .05))
+    })
+    const basket = part(root, p, [0, 1.379, -.4], m => {
+      m.post(K.iron, 0, 0, 0, .482, .06, .482, 12)
+      for (let j = 0; j < 4; j++) {
+        const y = .081 + j * .136, r = .497 + .039 * j
+        m.lathe(j % 2 ? hideEdge : saddle, [[y, r, r], [y + .057, r + .016, r + .016]], 12, false)
+      }
+      for (let i = 0; i < 12; i++) {
+        const [x, z] = arc(i, 12)
+        m.beam(i % 3 ? old : K.iron, [x * .468, 0, z * .468], [x * .631, .558, z * .631], .048)
+        if (!(i % 3)) m.beam(K.iron, [x * .612, .512, z * .612], [0, .894, 0], .032)
+      }
+      for (const x of [-.68, .68]) m.box(K.steel, x, .506, 0, .186, .152, .124)
+      // A tail is caught between two hoops. At rest it hides the torn side.
+      for (let i = 0; i < 8; i++) {
+        const [x, z] = arc(i, 8)
+        m.at([x * .27, .279 + .043 * i, z * .269], i * PI / 4, () => herring(m), .91, .213, i ? -.362 : .176)
+      }
+      for (let i = -1; i <= 1; i++) m.at([i * .259, .544, -.022], i * .446, () => herring(m), .918, -.128, -1.227)
+    })
+    const chain = part(root, p, [0, 4.954, -.4], m => m.box(K.steel, 0, -.5, 0, .036, 1, .033))
+    function pose(share: number, since: number | null) {
+      pull.rotation.x = share * 2.452
+      const t = (since ?? 0) / HALL_WORK.runs.hoist
+      basket.position.y = 1.379 + 2.624 * ease(t)
+      chain.scale.y = 4.954 - basket.position.y - .888
+    }
+    pose(0, null)
+    return { root, pose }
   },
   piece(m) {
     m.box(K.green, 0, .64, .447, 2.566, .239, .868)
