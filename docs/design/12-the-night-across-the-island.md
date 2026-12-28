@@ -199,7 +199,9 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
 - **A light on a kiosk** means that something small lies on its counter (R374, `breach/kiosks.ts`): a third of an area's, far from one another. The others are dark, their shutters down.
 - **What only stands about holds nobody**: low things are got over, higher ones he is led round, a gap beside them that looks open is open (`breach/pastThings.ts`). Fences, gates and walls hold.
 - **An area's tyrannosaurus** is felt once in each area come to by road, each time another way (R371; `src/core/breach/felt.ts`): its tread comes up through the ground, or everything falls silent as it goes by, or it crosses before
-  him, whole against the sky (R374; `animals/bigShown.ts`). He is not hunted by it.
+  him, whole against the sky (R374; `animals/bigShown.ts`). He is not hunted by it. The crossing comes once in a night, where a tyrannosaur lives, or a triceratops where none is on his way, and in the first area he
+  comes to only if no other to come has one (`src/core/journey/goesBy.ts`, 2026-12-28); it is shown to him as he looks, before the siren or after it, and again on this ground or the next if he had turned away. How often
+  it is seen in whole nights: `tools/play/goesBy.ts`, and in the picture `tools/look/goes-by.ts`.
 - **After the last siren** (R377; `src/core/journey/tide.ts` lays it, `src/core/breach/tide.ts` steps it, `src/core/data/tide.ts` has every number) those that hunted him have gone to the town. The level of the night's last area
   and that of the road to the town each have what is left of them (`BreachLevel.tide`): prints, a run of wire by the gate, the place where one still stands, what they dropped, and the way they went, along which their far calls come.
   In a tunnel of sixty metres and more they go over him before he is at the lid, and he hears them come, and go.

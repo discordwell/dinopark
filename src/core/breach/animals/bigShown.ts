@@ -129,10 +129,10 @@ function hidden({ trees, decks }: Over, eye: Spot, at: Spot): boolean {
 /** Whether he has it before him now: in his picture, near enough for the air that is open to him, and nothing before its shoulders. */
 export function hasItBefore(level: BreachLevel, he: Looks, big: Vec2): boolean {
   const off = distance(big, he.at), foot = groundAt(level, big), eye: Spot = { x: he.at.x, z: he.at.z, y: groundAt(level, he.at) + PLAYER.eyeHeight }
-  return off < S.clear[1]! && Math.abs(wrapAngle(yawOf(he.at, big) - he.yaw)) <= S.sees && clear(level, eye, { ...big, y: foot + bodyOf(level).shoulders })
+  return off < S.open - 4 && Math.abs(wrapAngle(yawOf(he.at, big) - he.yaw)) <= S.sees && clear(level, eye, { ...big, y: foot + bodyOf(level).shoulders })
 }
-/** Whether a line it was to walk is still one on which he sees it, now that it sets out. */
-export const stillShown = (level: BreachLevel, he: Looks, from: Vec2, to: Vec2): boolean => { const ahead = forward(he.yaw); return keepsOff(he, ahead, from, to, distance(from, to)) && worthOf(level, he, ahead, from, to) !== null }
+/** Whether he has turned away from a line it is to walk, now that it sets out: neither where it stands nor the middle of its way is anywhere before him. */
+export const turnedAway = (he: Looks, from: Vec2, to: Vec2): boolean => [from, add(from, scale(sub(to, from), 0.5))].every((p) => Math.abs(wrapAngle(yawOf(he.at, p) - he.yaw)) > S.away)
 const bodyOf = (level: BreachLevel): (typeof S.bodies)[GoesBy] => S.bodies[level.bigOne?.species as GoesBy] ?? S.bodies.tyrannosaurus
 
 /** What the line is worth, seconds: how long he has it whole in his picture, walking on and, for half as long, standing, and more where the sky is behind it. Null: not long enough. */
@@ -146,7 +146,7 @@ function worthOf(level: BreachLevel, he: Looks, ahead: Vec2, from: Vec2, to: Vec
     const t = k * S.every, at = add(from, scale(sub(to, from), (k * step) / long)), foot = groundAt(level, at), far = seenTo(t, long - k * step)
     /** How clearly he has it before him there, 0 to 1. */
     const sees = (eyeAt: Vec2): number => {
-      const off = distance(at, eyeAt), clearly = Math.min(1, (S.clear[1]! - off) / (S.clear[1]! - S.clear[0]!))
+      const off = distance(at, eyeAt), clearly = Math.min(1, (body.clear[1]! - off) / (body.clear[1]! - body.clear[0]!))
       if (clearly <= 0 || off > far - 2 || Math.abs(wrapAngle(yawOf(eyeAt, at) - he.yaw)) > S.picture) return 0
       const eye: Spot = { x: eyeAt.x, z: eyeAt.z, y: groundAt(level, eyeAt) + PLAYER.eyeHeight }
       if (!clear(level, eye, { ...at, y: foot + body.legs }) || !clear(level, eye, { ...at, y: foot + body.head }) || hidden(over, eye, { ...at, y: foot + body.shoulders })) return 0
@@ -216,19 +216,20 @@ export function placeAhead(level: BreachLevel, b: Pick<BreachState, 'player' | '
   return at === null || shownFrom(level, he, at) === null ? null : { x: at.x, z: at.z }
 }
 
-/** A place it can set out from before him as he stands and looks, `you` where he is now, and the line it walks from there: some looked at each time it is asked, `turn` by turn. Null: none of those. */
+/** A place it can set out from before him as he stands and looks, `you` where he is now, and the line it walks from there: the best of some, others each time it is asked, `turn` by turn. Null: none of those. */
 export function setsOutBefore(level: BreachLevel, he: Looks, you: Vec2, big: Vec2, turn: number): { readonly from: Vec2; readonly line: Shown } | null {
   const { ahead, aside, unseen, looks } = S.atOnce, all = ahead.length * aside.length
   if (distance(big, you) < unseen) return null
+  let best: { readonly from: Vec2; readonly line: Shown } | null = null
   for (let i = 0; i < looks; i++) {
     const k = (turn * looks + i) % all, p = add(he.at, add(scale(forward(he.yaw), ahead[Math.floor(k / aside.length)]!), scale(right(he.yaw), aside[k % aside.length]!)))
     if (distance(p, you) < unseen) continue
     const at = bigComesTo(level, p)
     if (at === null || distance(at, you) < unseen) continue
     const from = { x: at.x, z: at.z }, line = shownFrom(level, he, from)
-    if (line !== null) return { from, line }
+    if (line !== null && (best === null || line.worth > best.line.worth)) best = { from, line }
   }
-  return null
+  return best
 }
 
 /** From where it stands before him and he sees no line of it, a few strides to a place near by from which he will: one looked at a tick. */

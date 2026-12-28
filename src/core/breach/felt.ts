@@ -12,7 +12,7 @@ import { feetOf } from '../ground/world.ts'
 import { tickOf } from '../ids.ts'
 import { createRng } from '../rng.ts'
 import { bigOneWalks, crossesOver, holdsBack, huntsTheNight } from './animals/bigOneNight.ts'
-import { hasItBefore, heGoesTo, setsOutBefore, shownFrom, stillShown } from './animals/bigShown.ts'
+import { hasItBefore, heGoesTo, setsOutBefore, shownFrom, turnedAway } from './animals/bigShown.ts'
 import { standGuard } from './animals/prowl.ts'
 import { yawOf } from './animals/prowlRounds.ts'
 import { HAPPENS } from '../data/tunnelHappens.ts'
@@ -35,7 +35,7 @@ export const hasGoneBy = (b: Pick<BreachState, 'felt'>): boolean => (b.felt?.see
 function goesOn(level: BreachLevel, b: BreachState, h: HeadlineState, hunt: BigHunt, felt: NonNullable<BreachState['felt']>): BreachState {
   const seen = felt.seen ?? 0, sets = (hunt.sets ?? hunt.since) as number
   if (hunt.leg === 'crosses' && b.tick >= sets) return hasItBefore(level, b.player, h.at) ? { ...b, felt: { ...felt, seen: seen + 6 / TICK_HZ } } : b
-  if (seen >= FELT.shown.seen || (hunt.leg === 'crosses' && (b.tick < sets - 6 || stillShown(level, b.player, h.at, hunt.over!.to)))) return b
+  if (seen >= FELT.shown.seen || (hunt.leg === 'crosses' && (b.tick < sets - 6 || !turnedAway(b.player, h.at, hunt.over!.to)))) return b
   const { went: _w, seen: _s, ...again } = felt
   return { ...b, headline: holdsBack(b, h, hunt), felt: { ...again, rests: tickOf(b.tick + FELT.shown.rests * TICK_HZ) } }
 }

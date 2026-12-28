@@ -31,17 +31,20 @@ export const FELT = {
   /**
    * Where it can be shown (animals/bigShown.ts). A body is seen to `shut` metres, and with the air opened for it to `open`. It begins its walk `begins` metres from him, at least `ahead` of them the way he
    * looks, and walks `metres` across to a place `over` metres to the other side of his way and so much `deeper` or less; it is never nearer than `nearest`, stand he or walk on. It is in his `picture` (radians
-   * to either side of its middle), from its `legs` to its `head` (metres over its feet), for `least` seconds if he stands and if he walks on, or it does not go: a second as far off as the first of `clear` counts whole, as far as the last not at all; looked at `every` so often, no tree's crown and no bridge before it; the sky behind all of it, at its `shoulders`, is
+   * to either side of its middle), from its `legs` to its `head` (metres over its feet), for `least` seconds if he stands and if he walks on, or it does not go: a second as far off as the first of its `clear` counts whole, as far as the last not at all; looked at `every` so often, no tree's crown and no bridge before it; the sky behind all of it, at its `shoulders`, is
    * worth `sky` seconds more; a line worth `enough` is taken at once.
    */
   shown: {
     /** Looked for from so many seconds after he has come into the area, for there he stands in the open and looks; a hunter that is awake and knows nothing of him keeps so many metres off meanwhile. */
     first: 5, clearMetres: 14,
     /** He has seen it once he has had it before him so many seconds; else it is for another time. */
-    seen: 1.5, /** Before him is wider than where it is best shown (`picture`): all of what he sees, radians to either side. */ sees: 0.66, /** Held back, it rests so many seconds. */ rests: 14,
-    shut: 25, open: 54, clear: [40, 50], begins: [33, 60], ahead: 24, over: [18, 12, 26, 36], deeper: [0, 8, -8, 16, -16, 24], metres: [24, 66], nearest: 18, picture: 0.56, least: [1.6, 2.8], every: 0.8, sky: 2, enough: 6,
-    /** How high its legs, its head and its shoulders are over its feet, and its head and its tail so far from its middle, metres. */
-    bodies: { tyrannosaurus: { legs: 1.9, head: 4.6, shoulders: 3.2, long: 2.8 }, triceratops: { legs: 1.1, head: 2.6, shoulders: 2.4, long: 2.7 } },
+    seen: 1.5, /** Before him is wider than where it is best shown (`picture`): all of what he sees, radians to either side. */ sees: 0.66, /** Turned farther than this from where it stands and from where it goes, he has turned away. */ away: 1.05, /** Held back, it rests so many seconds. */ rests: 14,
+    shut: 25, open: 54, begins: [30, 60], ahead: 22, over: [18, 12, 26, 36], deeper: [0, 8, -8, 16, -16, 24], metres: [24, 66], nearest: 18, picture: 0.56, least: [1.6, 2.8], every: 0.8, sky: 2, enough: 6,
+    /**
+     * How high its legs, its head and its shoulders are over its feet, and its head and its tail so far from its middle, metres; and how far off it is `clear` to him: a triceratops is half as high, and at 43 metres it was a
+     * dark spot on the page (2026-12-28).
+     */
+    bodies: { tyrannosaurus: { legs: 1.9, head: 4.6, shoulders: 3.2, long: 2.8, clear: [36, 47] }, triceratops: { legs: 1.1, head: 2.6, shoulders: 2.4, long: 2.7, clear: [27, 38] } },
     /** A tree's crown, a tall mark: so wide about its middle, from so high over its foot to so high. A bridge's boards and rails: from so far under what one walks on to so far over it. */
     hides: { tree: { wide: 1.7, from: 2.4, to: 7 }, mark: { wide: 1, from: 0, to: 9 }, deck: [-0.6, 1.15] },
     /** Who walks as he sees it walks on for so many seconds, as it is judged, and stands: nobody goes on towards it all the while (and if he does, it goes another way: `turnsAside`). */
@@ -51,10 +54,10 @@ export const FELT = {
     /** To be before him it is set down, out of his hearing (`unheard` metres) from where to where, by one of these `places`, metres down the way he is on (within `onWay` of it; else straight before him, `straightOn` at most), `waits` metres ahead of and beside it, and stands there `seconds`. */
     unheard: 65, places: [40, 80, 60, 100, 50, 120, 70, 140, 30], onWay: 14, straightOn: 30, waits: { ahead: [40, 34, 46], aside: [-20, 20, -30, 30, -12, 12], seconds: 60 },
     /**
-     * Or it is set down there and then where it can set out from: so many metres before him as he looks and to a side, `unseen` metres from him at the least, which is far beyond what the mist lets see of it. (2026-12-28: in ten
+     * Or it is set down there and then where it can set out from: so many metres before him as he looks and to a side, `unseen` metres from him at the least, which is well beyond what the mist lets see of it. (2026-12-28: in ten
      * whole nights he hardly ever came by where it stood as he had been thought to: he hides, waits, looks at his map and goes another way.)
      */
-    atOnce: { ahead: [44, 50, 38, 55], aside: [14, -14, 24, -24, 32, -32, 6, -6], unseen: 42, /** So many of them looked at each time. */ looks: 4 },
+    atOnce: { ahead: [36, 42, 30, 48], aside: [14, -14, 24, -24, 32, -32, 6, -6], unseen: 34, /** So many of them looked at each time. */ looks: 4 },
     /** Standing there within reach of his eyes and not to be shown, it takes some strides one of so many `ways`, so many `metres`. */
     aside: { ways: 12, metres: [13, 22] },
     /** He has come upon it: off it goes, so many metres straight away from him or turned so far from that, radians. */
