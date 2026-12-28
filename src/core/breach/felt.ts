@@ -52,8 +52,8 @@ export function stepFelt(level: BreachLevel, b: BreachState, journey: Journey | 
     const turn = (b.tick as number) / 6, line = shownFrom(level, player, h.at, turn % 2 === 0 ? 0 : 1)
     if (line !== null) return { ...b, headline: crossesOver(b, h, h.hunt, line), felt: { ...felt, went: true } }
     // From where it is there is none: from somewhere before him, where it is set down unseen.
-    // By turns before him as he looks now, and as he will look a few steps down his way.
-    const now = turn % 2 === 0 ? setsOutBefore(level, player, player.at, h.at, turn / 2) : setsOutBefore(level, { ...heGoesTo(level, b, FELT.shown.then), stance: player.stance }, player.at, h.at, (turn - 1) / 2)
+    // By turns before him as he looks now, and as he will a few steps down his way.
+    const now = setsOutBefore(level, turn % 2 === 0 ? player : { ...player, yaw: heGoesTo(level, b, FELT.shown.then).yaw }, h.at, Math.floor(turn / 2))
     if (now !== null) { const { feet: _f, ...off } = h; return { ...b, headline: crossesOver(b, { ...off, at: now.from, facing: yawOf(now.from, now.line.to) }, h.hunt, now.line), felt: { ...felt, went: true } } }
     if (secondsSince(b, felt.since) < FELT.crossSeconds) return b
     const { shows: _s, ...hunt } = h.hunt

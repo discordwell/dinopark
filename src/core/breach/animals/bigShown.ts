@@ -216,16 +216,16 @@ export function placeAhead(level: BreachLevel, b: Pick<BreachState, 'player' | '
   return at === null || shownFrom(level, he, at) === null ? null : { x: at.x, z: at.z }
 }
 
-/** A place it can set out from before him as he stands and looks, `you` where he is now, and the line it walks from there: the best of some, others each time it is asked, `turn` by turn. Null: none of those. */
-export function setsOutBefore(level: BreachLevel, he: Looks, you: Vec2, big: Vec2, turn: number): { readonly from: Vec2; readonly line: Shown } | null {
+/** A place it can set out from before him as he stands and looks, and the line it walks from there: the best of some, others each time it is asked, `turn` by turn. Null: none of those. */
+export function setsOutBefore(level: BreachLevel, he: Looks, big: Vec2, turn: number): { readonly from: Vec2; readonly line: Shown } | null {
   const { ahead, aside, unseen, looks } = S.atOnce, all = ahead.length * aside.length
-  if (distance(big, you) < unseen) return null
+  if (distance(big, he.at) < unseen) return null
   let best: { readonly from: Vec2; readonly line: Shown } | null = null
   for (let i = 0; i < looks; i++) {
     const k = (turn * looks + i) % all, p = add(he.at, add(scale(forward(he.yaw), ahead[Math.floor(k / aside.length)]!), scale(right(he.yaw), aside[k % aside.length]!)))
-    if (distance(p, you) < unseen) continue
+    if (distance(p, he.at) < unseen) continue
     const at = bigComesTo(level, p)
-    if (at === null || distance(at, you) < unseen) continue
+    if (at === null || distance(at, he.at) < unseen) continue
     const from = { x: at.x, z: at.z }, line = shownFrom(level, he, from)
     if (line !== null && (best === null || line.worth > best.line.worth)) best = { from, line }
   }
