@@ -42,7 +42,7 @@ export const LOOK_A: Look = {
 .b-key:not([aria-disabled=true]):hover i{transform:translateY(-2px)}
 .b-key:not([aria-disabled=true]):active i{transform:translateY(1px) scale(.95);transition-duration:.03s}
 .b-key:active .ic{transform:scale(.88);transition-duration:.03s}
-.b-sign:not([aria-disabled=true]):hover,.b-tile:not([aria-disabled=true]):hover{background:color-mix(in srgb,var(--hue) 15%,var(--b-paper))}
+.b-sign:not(.on,[aria-disabled=true]):hover,.b-tile:not(.on,[aria-disabled=true]):hover{background:color-mix(in srgb,var(--hue) 15%,var(--b-paper))}
 .b-sign.on{--c:var(--b-on-ink);--k:var(--b-on-ink);background:var(--hue)}
 .b-tile.on{background:var(--hue);color:var(--b-on-ink)}
 /* B's: which speed runs is seen at once. */
