@@ -143,6 +143,29 @@ it('two that have him before them behind a shut gate stand with their faces at i
   expect(places.size, 'each has gone on to another place').toBeGreaterThanOrEqual(4)
 }, 60_000)
 
+// 638: "two heads through one another". Two of a pair whose bodies cross, both standing; and one that walks up behind the other.
+it('two of a pair have their bodies beside one another and not through one another', () => {
+  const b = night(open), line = (a: Actor): Vec2[] => { const { nose, tail } = LONG.velociraptor, f = a.lies ?? a.facing; return Array.from({ length: 20 }, (_, i) => { const s = -tail + ((nose + tail) * i) / 19; return { x: a.at.x - Math.sin(f) * s, z: a.at.z - Math.cos(f) * s } }) }
+  const apart = (x: Actor, y: Actor): number => Math.min(...line(x).flatMap((p) => line(y).map((q) => distance(p, q))))
+  const both = (first: Actor, second: Actor, seconds: number, goes: (a: Actor) => Actor = (a) => a): readonly Actor[] => {
+    let now: readonly Actor[] = [first, second]
+    for (let i = 0; i < seconds * TICK_HZ; i++) now = standClear(level, { jeeps: undefined, actors: now }, b.player, now.map(goes))
+    return now
+  }
+  // Both with their heads over one place; and crossed.
+  for (const [at, facing] of [[{ x: 2.4, z: 1.2 }, Math.PI / 2], [{ x: 0.9, z: -1.1 }, 2.2]] as const) {
+    const [x, y] = [one(open, 0), one(add(open, at), facing, { id: 1 as Actor['id'] })] as const, [p, q] = both(x, y, 2) as [Actor, Actor]
+    expect(apart(p, q), JSON.stringify(at)).toBeGreaterThan(0.35)
+    expect(distance(q.at, y.at)).toBeLessThan(2)
+  }
+  const does = { prowl: { does: 'walks' as const, since: breach.tick } }, step = (a: Actor): Actor => ({ ...a, at: { x: a.at.x, z: a.at.z - 1.6 / TICK_HZ } })
+  const [lead, last] = both(one(open, 0, does), one(add(open, { x: 0.1, z: 3 }), 0, { ...does, id: 1 as Actor['id'] }), 4, step) as [Actor, Actor]
+  expect(apart(lead, last)).toBeGreaterThan(0.3)
+  // A body's length and a step behind it, and no farther.
+  expect(last.at.z - lead.at.z).toBeLessThan(5.4)
+  expect(Math.cos(last.lies!)).toBeGreaterThan(0.98)
+})
+
 // The owner, 2026-12-27: "Fix clipping." Counted by tools/play/clips.ts over three parks' nights: heads and tails up to two metres in the bank wherever a cut's wall was beside one, 123 of 600 seconds near him in one of them.
 describe('in a cut', () => {
   // The foot of its walls where there is level ground for five metres out from them and two each way along them.
