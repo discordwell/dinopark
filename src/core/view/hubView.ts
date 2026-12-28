@@ -13,7 +13,8 @@ import { heldFor } from '../breach/silences.ts'
 import { inTheRoom } from '../breach/roomPlace.ts'
 import { HALL_WORK } from '../data/halls.ts'
 import { HALL_SOUND } from '../data/hallSound.ts'
-import { gateVariant, HUB_KINDS, HUB_OF, hubOf, HUBS, hubVariant, ONE_PARK, type HubKind } from '../data/hubs.ts'
+import { gateVariant, HUB_KINDS, HUB_OF, hubOf, HUBS, hubVariant, ONE_PARK, type GateHeld, type HubKind } from '../data/hubs.ts'
+import { gateName } from '../data/journey.ts'
 import { WARNING } from '../data/look.ts'
 import { ROOM } from '../data/room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
@@ -52,21 +53,24 @@ export function besideOf(level: BreachLevel, zone: number, seen: Journey['seen']
   return hubVariant(kind, (first + nth) % plans, (Math.floor(first / plans) + nth + Math.floor(nth / plans)) % wrongs)
 }
 
-export function terminalEntities(level: BreachLevel, b: BreachState, room: ZoneRoom, night: ZoneNight, zone: number, key: string, floor: number, journey?: Pick<Journey, 'areas' | 'done' | 'seen'>): EntityView[] {
+export function terminalEntities(level: BreachLevel, b: BreachState, room: ZoneRoom, night: ZoneNight, zone: number, key: string, floor: number, journey?: Pick<Journey, 'areas' | 'done' | 'seen' | 'names'>): EntityView[] {
   const { at, facing } = placeOf(room), seconds = b.tick / TICK_HZ, p = v3(at.x, floor, at.z)
   const clip = night.thrownAt !== undefined ? { clip: 'dead' as const, clipTime: heldFor(night, b.tick)! } : night.lever > 0 ? { clip: 'hold' as const, clipTime: night.lever } : { clip: 'on' as const, clipTime: seconds % (20 * HALL_WORK.wet.every) }
   return [
-    entity(`${key}:panel`, 'keeper.terminal', p, { variant: gateVariant({ ...(journey === undefined ? { held: heldBy(b.rooms!.zones.filter((n, z) => z === zone || n.thrownAt === undefined).map(() => ONE_PARK)), own: ONE_PARK } : areasHeld(journey)), wet: isWet(level, b, zone) }), facing, ...clip }),
+    entity(`${key}:panel`, 'keeper.terminal', p, { variant: gateVariant({ ...(journey === undefined ? hallsHeld(b, zone) : areasHeld(journey)), wet: isWet(level, b, zone) }), facing, ...clip }),
     entity(`${key}:beside`, 'keeper.beside', p, { variant: besideOf(level, zone, journey?.seen), facing, clip: 'idle', clipTime: seconds % 60 }),
   ]
 }
 
-/** How many there are of each. */
-const heldBy = (kinds: readonly number[]): number[] => Array.from({ length: ONE_PARK + 1 }, (_, k) => kinds.filter((x) => x === k).length)
-/** What still holds the town's gate on the journey, by kind: every area of the night he has not seen to, and the one he is in, whose slat falls before his eyes. */
-export function areasHeld({ areas, done, seen }: Pick<Journey, 'areas' | 'done' | 'seen'>): { readonly held: readonly number[]; readonly own: number } {
-  const here = seen.at(-1)!, nth = (a: Journey['areas'][number]): number => HUB_KINDS.indexOf(hubOf(a))
-  return { held: heldBy(areas.filter((a) => a === here || !done.includes(a)).map(nth)), own: nth(here) }
+/** What still holds the town's gate on the journey, by name: every zone of the night he has not seen to, and the one he is in, whose slat falls before his eyes. */
+export function areasHeld({ areas, done, seen, names }: Pick<Journey, 'areas' | 'done' | 'seen' | 'names'>): Pick<GateHeld, 'held' | 'own'> {
+  const here = seen.at(-1)!, left = areas.filter((a) => a === here || !done.includes(a))
+  return { held: left.map((a) => gateName(a, names)), own: left.indexOf(here) }
+}
+/** The same in a night of one park, whose halls have no names. */
+function hallsHeld(b: BreachState, zone: number): Pick<GateHeld, 'held' | 'own'> {
+  const left = b.rooms!.zones.flatMap((n, z) => (z === zone || n.thrownAt === undefined ? [z] : []))
+  return { held: left.map(() => ONE_PARK), own: left.indexOf(zone) }
 }
 
 /** How far his eyes are used to its glass, 0 to 1 (TERMINAL.dark). */
