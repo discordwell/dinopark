@@ -33,13 +33,15 @@ export default define('fence.wire', (press, variant) => {
     m.box(cap, x, 2.78, 0, .5, .24, .3)
     m.box(crest, x, 2.94, 0, .5, .12, .3)
   }
-  if (m.night) {
-    // R227 (the coordinating session's, 2026-12-22; the cold check's frame 658: pressed near an enclosure's fence, its top
-    // band, a solid 0.6 m at 2.45 m, stood across the word SENSOR behind it): by night the band is its two rails, open
-    // between them. OVERHEAD.groundFence is the upper one.
-    for (const y of [2.2, 2.89]) for (const s of [-1,1]) m.panel(band,0,y,s*.13,7.54,.12)
-    m.quad(crest,[-3.77,2.95,.13],[3.77,2.95,.13],[3.77,2.95,-.13],[-3.77,2.95,-.13])
-  } else m.box(band, 0, 2.452, 0, 7.54, .625, .263)
+  // R227 (the coordinating session's, 2026-12-22; the cold check's frame 658: pressed near an enclosure's fence, its top
+  // band, a solid 0.6 m at 2.45 m, stood across the word SENSOR behind it): the band is its two rails, open between them.
+  // OVERHEAD.groundFence is the upper one. By day too (the coordinating session's, 2026-12-27, R444): to a man at the
+  // fence it hid the heads of the herd that had come over to him. Nothing wide between 1.3 and 2.6 m.
+  for (const y of [2.2, 2.89]) {
+    if (m.night) for (const s of [-1,1]) m.panel(band,0,y,s*.13,7.54,.12)
+    else m.box(band,0,y,0,7.54,.12,.263)
+  }
+  m.quad(crest,[-3.77,2.952,.13],[3.77,2.952,.13],[3.77,2.952,-.13],[-3.77,2.952,-.13])
   for (let i = 0; i < 3; i++) {
     const y = .53 + .74 * i
     const a: V = [-3.85,y,0], b: V = [3.85,y,0], dip: V = [0,y-.26,0]
@@ -52,10 +54,11 @@ export default define('fence.wire', (press, variant) => {
   }
   for (const i of [-1, 0, 1]) {
     const x = i * 2.35
-    if (m.night) m.panel(post,x,1.29,.043,.086,1.79)
-    else m.box(post, x, 1.29, 0, .086, 1.79, .086)
-    m.at([x,2.15,.142], 0, () => {
-      m.disc(i ? gold : red, 0, 0, 0, .363, .363, 6)
+    if (m.night) m.panel(post,x,1.65,.043,.086,2.5)
+    else m.box(post, x, 1.65, 0, .086, 2.5, .086)
+    // Its plates hang on the upper rail, over the heads of whoever looks in: at 2.15 m the red one was before the animal's face.
+    m.at([x,2.8,.142], 0, () => {
+      m.disc(i ? gold : red, 0, 0, 0, .4, .2, 6)
     }, 1, 0, Math.PI / 2)
   }
   m.shadowShape((c) => {
