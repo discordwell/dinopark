@@ -20,14 +20,14 @@ import { esc, money } from '../builder/panels.ts'
 import { ANIMAL_PLURAL } from './areasWords.ts'
 import { cap } from './broodWords.ts'
 import { SAY_NURSE } from './nurseUi.ts'
-import { COPY_NAME, ORDER_FROM, THROAT, SAY_BREED, SALE_SAYS, SAY_LAB, SAY_ORDER, TRAIT_FOR, TRAIT_NAME, WHOM_SAYS, WISH_SAYS, askedSays, chanceSays, copySays, figuresOf, jarSays, lookSays, rowsOf, stepSays, type Figure } from './breedWords.ts'
+import { COPY_NAME, ORDER_FROM, THROAT, SAY_BREED, SALE_SAYS, SAY_LAB, SAY_ORDER, TRAIT_FOR, TRAIT_NAME, WHOM_SAYS, askedSays, chanceSays, copySays, figuresOf, jarSays, lookSays, rowsOf, stepSays, type Figure } from './breedWords.ts'
 
 export type Picture = (species: SpeciesId, genes: Genes, coat?: string | null) => string | null
 
 export const BREED_CSS = `
 .breed{position:absolute;pointer-events:auto;background:var(--stock);border:2px solid #123849;border-radius:12px;box-shadow:3px 5px 0 #0326334d;color:#123849;font:14px/1.35 var(--b-type);z-index:6;user-select:none;-webkit-user-select:none}
 .breed[hidden]{display:none}
-.ar .area .wish{background:var(--stock);color:#123849;font:700 13px/1.2 var(--b-type);padding:3px 10px;display:flex;flex-flow:row nowrap;align-items:center;gap:7px;white-space:nowrap;width:max-content}.ar .area .wish:hover{background:#ffe7a8}.ar .area .wish.has{padding:2px 10px 2px 3px}.ar .area .wish img{width:58px;height:42px;object-fit:cover;border-radius:5px;flex:none}
+.ar .area .wish{background:var(--stock);color:#123849;font:700 13px/1.2 var(--b-type);padding:2px 10px 2px 3px;display:flex;flex-flow:row nowrap;align-items:center;gap:7px;white-space:nowrap;width:max-content}.ar .area .wish:hover{background:#ffe7a8}.ar .area .wish img{width:58px;height:42px;object-fit:cover;border-radius:5px;flex:none}
 .wantstrip .say b.nest{font:700 13px/1.3 var(--b-type);display:inline}
 .lampcard .step{display:inline-block;font:700 12px/1.3 var(--b-type);color:#7a4a00;background:#ffe7a8;border-radius:5px;padding:0 6px;margin:3px 0}
 .breed button{font:inherit;color:#123849;background:var(--b-paper);border:1.5px solid #12384933;border-radius:8px;cursor:pointer;padding:3px 9px;font-weight:700}
@@ -219,9 +219,8 @@ export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinne
 
 const chanceHtml = (s: Step, species: SpeciesId, want: Genes): string => { const says = chanceSays(s, species, want); return says ? ` <span class="dim">${esc(says)}</span>` : '' }
 
-/** On the hatchery's sign: the question, or the animal he drew and that it begins there; with the hatchery his, the animal alone. */
-export const wishSignHtml = (w: Want | null, ours: boolean, picture: Picture): string =>
-  !w ? (ours ? '' : `<button class="wish" data-b="want">${WISH_SAYS.asks}</button>`) : `<button class="wish has" data-b="want" title="${esc(w.name)}">${img(picture(w.species, w.genes))}<span>${esc(ours ? w.name : WISH_SAYS.begins(w.name))}</span></button>`
+/** On his breeding zone's sign on the island's map: the animal he has drawn. */
+export const wishSignHtml = (w: Want | null, picture: Picture): string => (w ? `<button class="wish" data-b="want" title="${esc(w.name)}">${img(picture(w.species, w.genes))}<span>${esc(w.name)}</span></button>` : '')
 
 /** The strip at the window's edge: the animal he wants and the next step to it, and under it the book's other pages. */
 export const stripHtml = (w: Want | null, step: Step | null, picture: Picture, tabs: readonly { readonly tab: Tab; readonly n: number }[], hall: boolean, hand: number, way = '', near: { readonly name: string; readonly t: NonNullable<ReturnType<typeof towards>> } | null = null, days = '', nest = ''): string => {

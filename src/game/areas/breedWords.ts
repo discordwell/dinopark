@@ -186,12 +186,8 @@ export const DAYS_LEFT = (days: number, was: Longer | null): string => {
   return `All of it: about ${n}${!was ? '' : 'gone' in was ? `, and it was ${was.days} with ${was.gone} here` : 'waits' in was ? `, for ${was.waits} has to grow first` : `, for the last eggs were no nearer`}.`
 }
 
-/** On the hatchery's sign on the island's map, before it is his (day-4, D148: "Why did it take until day 10 of the island to show me this?!"); and what the first step is while there is no nest anywhere. */
-export const WISH_SAYS = {
-  asks: 'What animal would you want?',
-  begins: (name: string): string => `${name} begins here`,
-  nest: (m: string): string => `It begins at the hatchery, or in a nursery for ${m}.`,
-} as const
+/** What the first step to the animal he wants is while there is no nest anywhere. */
+export const WISH_SAYS = { nest: (m: string): string => `It begins at the hatchery, or in a nursery for ${m}.` } as const
 
 /** Of the animals for sale (day-4, D146: taller horns were there on the one day he was too poor for them, and nothing had said that it was one day). */
 export const SALE_SAYS = {

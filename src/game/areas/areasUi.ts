@@ -107,8 +107,8 @@ export interface UiModel {
   readonly active: HeartId
   /** The whole island is in view, not one area's ground. */
   readonly whole: boolean
-  /** The area for sale the view is down in; null in one of ours. */
-  readonly looking: HeartId | 'town' | null
+  /** The view is at the town, which is no area of his. */
+  readonly looking: 'town' | null
   /** The grid is up, and he draws land. */
   readonly land: boolean
   readonly tab: Tab
@@ -150,8 +150,8 @@ export interface UiModel {
   readonly watching: number | null
   /** What an animal for sale or in its crate shows, in a line; and what one was born with, for its card (breedGame.ts). */
   readonly shows: (species: SpeciesId, genes: Genes) => string
-  /** The animal he would want, for the hatchery's sign on the island's map (breedUi.ts wishSignHtml). */
-  readonly wishSign: (ours: boolean) => string
+  /** The animal he wants, for his breeding zone's sign on the island's map (breedUi.ts wishSignHtml). */
+  readonly wishSign: () => string
   /** Until when the animals for sale are those, and what is said under one of them in hand (breedGame.ts). */
   readonly saleTill: () => string
   readonly saleFoot: (species: SpeciesId) => string
@@ -280,8 +280,6 @@ const CSS = `
 .ar .area:hover .nm{border-color:var(--gold)}
 /* The name of one of ours keeps its place however many live there: with a second row of them it had gone up, and a press where it had been was an animal's (day-6, D348). */
 .ar .area.mine{transform:translate(-50%,-24px);padding-top:3px}.ar .area.mine>.nm{position:absolute;bottom:calc(100% - 3px);left:50%;translate:-50% 0;width:max-content;max-width:300px;box-sizing:border-box}
-.ar .area.sale{transform:translate(-50%,0)}.ar .area.sale:hover{z-index:3}
-.ar .area .about{font:600 13.5px/1.3 system-ui;width:250px;padding:5px 10px 6px;text-wrap:balance}.ar .area .about .dearer{display:block;margin-top:3px;font-size:12.5px;color:#b3261e}
 .ar .area button{background:var(--gold);border:2px solid var(--ink);box-shadow:1px 2px 0 #0326334d;font-size:15px}
 .ar .float{position:absolute;transform:translate(-50%,-50%);font:900 18px system-ui;color:#fff;background:var(--bad);border-radius:7px;padding:1px 9px;white-space:nowrap}
 .ar .float.good{background:var(--good)}
@@ -293,7 +291,7 @@ const CSS = `
 /* In a small window, or with large words: what stands at the left keeps clear of the strip of days, and the signs over the island of each other. */
 @container page (max-width:1100px){
   .ar .tools{top:120px;max-height:calc(100% - 212px)}
-  .ar .area{scale:.82;transform-origin:50% 100%}.ar .area.sale,.ar .area.mine{transform-origin:50% 0}
+  .ar .area{scale:.82;transform-origin:50% 100%}.ar .area.mine{transform-origin:50% 0}
 }
 `
 
@@ -626,7 +624,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         // Below the middle of its ground: the words cover no house of it.
         const mid = placeOnIsle(waysOn(m.isle), id), at = m.toScreen(mid.x + 60, mid.z + 60), net = ours.takesM - ours.costsM
         const text = `<small class="n">${Math.round(ours.guests * Math.min(1, m.isle.guests / Math.max(1, m.reading.guests)))} guests <span class="${net < 0 ? 'bad' : 'good'}">${moneyDelta(net)}</span></small>${over ? `<small class="dim">${esc(roadSays(ours))}</small>` : ''}`
-        pin(`area:${id}`, `area mine${over ? ' at' : ''}`,`<div class="nm" data-a="enter" data-v="${id}">${esc(areaName(m.isle, id))}${text}</div><div class="ours">${headsOf(ours.area).map((h) => `<button ${h.pen === null ? `data-a="enter" data-v="${id}"` : `data-a="find" data-area="${id}" data-id="${h.pen}"`} title="${esc(h.name)}">${h.species === 'pteranodon' ? flyerHead(h.coat) : head(h.species, h.coat, h.genes)}${h.n > 1 ? `<b>${h.n}</b>` : ''}</button>`).join('')}</div>${kindOf(id) === 'hatchery' ? m.wishSign(true) : ''}`, { x: at.x, y: at.y + 30 }, { a: 'enter', v: id })
+        pin(`area:${id}`, `area mine${over ? ' at' : ''}`,`<div class="nm" data-a="enter" data-v="${id}">${esc(areaName(m.isle, id))}${text}</div><div class="ours">${headsOf(ours.area).map((h) => `<button ${h.pen === null ? `data-a="enter" data-v="${id}"` : `data-a="find" data-area="${id}" data-id="${h.pen}"`} title="${esc(h.name)}">${h.species === 'pteranodon' ? flyerHead(h.coat) : head(h.species, h.coat, h.genes)}${h.n > 1 ? `<b>${h.n}</b>` : ''}</button>`).join('')}</div>${kindOf(id) === 'hatchery' ? m.wishSign() : ''}`, { x: at.x, y: at.y + 30 }, { a: 'enter', v: id })
       }
       const at = m.toScreen(TOWN.x, TOWN.z)
       pin('town', `area${m.isle.town ? '' : ' wild'}`, `<div class="nm"${m.isle.town ? ' data-a="ourTown" style="cursor:pointer"' : ''}>${m.isle.town ? esc(m.isle.townIs?.name ?? SAY_TOWN.none) : 'The town'}</div>${m.isle.town || m.land ? '' : `<button data-a="town" ${TOWN.priceM > m.isle.cashM ? unpaid(TOWN.priceM) : ''}>Buy it, $${TOWN.priceM}M</button>`}`, { x: at.x, y: at.y + (m.isle.town ? 47 : 64) })

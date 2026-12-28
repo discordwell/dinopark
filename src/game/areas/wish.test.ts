@@ -9,12 +9,9 @@ import { chanceSays, stepSays } from './breedWords.ts'
 
 const KEVZILLA: Want = { species: 'tyrannosaurus', name: 'Kevzilla', genes: { crown: ['horns', 'horns'], marking: ['stripes', 'stripes'] } }
 
-it('is asked for on the hatchery’s sign before the hatchery is ours, and stands there once it is drawn', () => {
-  expect(wishSignHtml(null, false, () => null)).toContain('What animal would you want?')
-  expect(wishSignHtml(KEVZILLA, false, () => null)).toContain('Kevzilla begins here')
-  expect(wishSignHtml(KEVZILLA, true, () => null)).toContain('Kevzilla')
-  // Ours, and nothing drawn: the page is on the strip and in the book by then.
-  expect(wishSignHtml(null, true, () => null)).toBe('')
+it('stands on his breeding zone’s sign once it is drawn, and nothing before', () => {
+  expect(wishSignHtml(KEVZILLA, () => null)).toContain(KEVZILLA.name)
+  expect(wishSignHtml(null, () => null)).toBe('')
 })
 
 it('says why it is one egg in sixteen: two things, each one egg in four', () => {

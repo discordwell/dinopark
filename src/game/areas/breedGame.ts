@@ -102,8 +102,8 @@ export interface BreedGame {
   readonly use: YoungUse
   /** What one for sale or in its crate shows, in a line with the breed it is one of and how near it comes; nothing for one like any other. */
   shows(species: SpeciesId, genes: Genes): string
-  /** On the hatchery's sign on the island's map: the animal he would want, asked for or drawn (R383). */
-  sign(ours: boolean): string
+  /** On his breeding zone's sign on the island's map: the animal he wants, once it is drawn (R383). */
+  sign(): string
   /** Until when the animals for sale are those; and under one of them in hand, how long it is there, whether the like of it comes again and who would find one. */
   saleTill(): string
   saleFoot(species: SpeciesId): string
@@ -620,7 +620,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       if (asked?.species === species && asked.what[1] === top.copy) return `<div class="room good">${esc(till)}. ${esc(SALE_SAYS.finds)}</div>`
       return `<div class="room good">${esc(till)}. ${esc(SALE_SAYS.again)}<button data-b="ask" data-s="${species}" data-t="${top.t}" data-v="${top.copy}" ${isle().cashM >= MARKET.askM ? '' : unpaid(MARKET.askM)}>${esc(SALE_SAYS.find(species, top.copy, money(MARKET.askM)))}</button></div>`
     },
-    sign: (ours) => wishSignHtml(bred().want, ours, picture),
+    sign: () => wishSignHtml(bred().want, picture),
     hint() {
       const i = isle(), a = areaOf(i, on.active())
       if (!a) return false
