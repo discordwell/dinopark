@@ -56,6 +56,7 @@ import type { IslandView } from '../src/game/areas/areasScene.ts'
 import type { ControlHooks } from '../src/game/control/controlScreen.ts'
 import { encodeGame, type Stands } from '../src/game/app/gameSave.ts'
 import type { RunHooks } from '../src/game/running/runGame.ts'
+import { stairsIn } from '../src/game/running/stairs.ts'
 import { driveBuild } from './drive.ts'
 
 type Win = Window & { __run?: RunHooks; __areas?: AreasHooks; __dino?: DinoHooks; __control?: ControlHooks }
@@ -513,6 +514,35 @@ await driveBuild(3000, async (page, url) => {
     const up = await view()
     check(!(await seat()).on && Math.hypot(up.x - where!.x - spec.x, up.z - where!.z - spec.z) < 1, 'Escape takes him up over the place he stood at')
     check((await pace()) === fast, 'with his clock as he had it')
+
+    // And up the stairs of a station of his, by E into what comes in there, and by E out of it again.
+    const stop = stairsIn([], at.site).find((q) => q.of)
+    check(stop !== undefined, 'a ride of his has a station')
+    if (stop) {
+      const legs = (to: { readonly x: number; readonly z: number }, near: number): Promise<number> => page.evaluate(({ to, near }) => {
+        const g = (window as Win).__areas!
+        let n = 0
+        for (g.seat.press('KeyW', true); n < 400; n++) { const w = g.seat.where()!; if (Math.hypot(w.x - to.x, w.z - to.z) < near) break; g.seat.faces(Math.atan2(to.x - w.x, to.z - w.z), 0); g.step(1 / 15) }
+        g.seat.press('KeyW', false)
+        return n
+      }, { to, near }), hint = (): Promise<string> => page.evaluate(() => { const b = document.querySelector('.run-seat b'); return b?.classList.contains('on') ? (b.textContent ?? '') : '' })
+      const till = async (says: string, most: number): Promise<boolean> => { for (let i = 0; i < most * 4; i++) { if ((await hint()) === says) return true; await page.evaluate(() => (window as Win).__areas!.step(1 / 4)) } return false }
+      await page.evaluate(({ x, z }) => (window as Win).__areas!.seat.stand(x, z), stop.foot)
+      for (let i = 0; i < 90 && !(await feet()); i++);
+      for (const to of [stop.foot, stop.top, stop.on]) await legs(to, 0.7)
+      check(await till(SEAT_WORDS.on, 130), `on its deck it says: ${SEAT_WORDS.on}`)
+      await page.keyboard.press('KeyE')
+      check(await till('', 40), 'and he goes off in it')
+      const went = (await feet())!
+      check(await till(SEAT_WORDS.off, 400), `at a station it says: ${SEAT_WORDS.off}`)
+      await page.keyboard.press('KeyE')
+      for (let i = 0; i < 60; i++) where = await feet()
+      const down = stairsIn([], at.site).some((q) => q.of && Math.hypot(q.of.x - where!.x, q.of.z - where!.z) < 24)
+      check(down, `he stands on the deck of one of his stations, ${Math.hypot(went.x - where!.x, went.z - where!.z).toFixed(0)} m from where he was under way`)
+      await page.keyboard.press('Escape')
+      for (let i = 0; i < 90 && (await seat()).on; i++);
+      check(!(await seat()).on, 'and Escape takes him up from there')
+    }
   }
   console.log('all of it goes on from where it was left')
 })
