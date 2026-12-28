@@ -58,6 +58,12 @@ export function freeFrom(run: Pick<Run, 'parties' | 'tick'>, piece: Pick<PlayPie
   for (const q of run.parties) if (q.play && q.seat === piece.id) for (const k of q.play.places) free[k] = Math.max(free[k]!, q.play.to)
   return free
 }
+/** Which of a piece's places the children of families have at a tick. */
+export function placesTaken(run: Pick<Run, 'parties'>, id: number, now: number): readonly boolean[] {
+  const out: boolean[] = []
+  for (const q of run.parties) if (q.doing === 'rest' && q.play && q.seat === id && now >= q.play.from && now < q.play.to) for (const k of q.play.places) out[k] = true
+  return out
+}
 /** Somebody sits alone on this see-saw, or will. */
 const alone = (run: Pick<Run, 'parties'>, id: number): boolean => run.parties.reduce((n, q) => n + (q.play && q.seat === id ? q.play.places.length : 0), 0) === 1
 

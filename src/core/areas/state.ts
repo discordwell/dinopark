@@ -16,6 +16,7 @@ import { waysOf, type IsleWays } from '../squares/ways.ts'
 import { wholeZone, type ZoneOn } from '../squares/zones.ts'
 import type { Asked, Whom } from '../data/breeding.ts'
 import type { FenceKind } from '../data/frontBack.ts'
+import type { SceneryKind } from '../data/scenery.ts'
 import type { GoneTo } from '../frontback/left.ts'
 import type { Copy, Genes, Trait } from '../data/genes.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
@@ -328,6 +329,8 @@ export interface ZooLeft {
   readonly kept?: readonly FbPiece[]
   /** The rest of its garden, in crates and cuttings (R420, frontback/brought.ts). */
   readonly garden?: readonly Brought[]
+  /** The kinds he had built there for people with something of their own to do (data/folk.ts). */
+  readonly asked?: readonly SceneryKind[]
   /** Names of those that were his there and do not come along: nobody on the island gets one of them (names.ts, D389). */
   readonly gone?: readonly string[]
 }
@@ -359,6 +362,8 @@ export interface Isle {
   readonly drawings?: readonly Drawing[]
   /** What came of the zoo's garden, as it was at the landing (brought.ts); absent where nothing did, and on an island from before it was brought (2026-12-27). */
   readonly brought?: readonly Brought[]
+  /** The kinds he had built in the zoo, or on land that is sold, for people with something of their own to do; those of his areas are written on their sites (areas/folk.ts). */
+  readonly asked?: readonly SceneryKind[]
   /** The letter open: its place in LETTERS, the month by whose end it is due, and what became of those before it. */
   readonly letter: { readonly open: number; readonly by: number; readonly late: boolean; /** The one letter more that counts guests is written once so many are here (R395): till then none lies there. */ readonly waits?: true; readonly decided: readonly LetterOutcome[]; /** The tick it comes at, while it is still on its way: a while after the last was decided (letterNow). */ readonly at?: number; /** The month it came in, or the last was decided in. */ readonly from?: number; /** What this one asks and pays, set as it was opened (ask.ts); absent: LETTERS' own. */ readonly ask?: number; readonly paysM?: number }
   /** Who else has written, until it is over; and those before him, the last of them last. */

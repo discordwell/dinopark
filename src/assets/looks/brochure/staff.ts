@@ -4,6 +4,7 @@ import { drop as landing } from './detail.ts'
 import type { AssetInstance } from '../../../contract/assets.ts'
 import type { Vec3 } from '../../../contract/view.ts'
 import { Cut, cream, gold, ink, instance, PI, tau, tile, type Press, type V } from './ink.ts'
+import type { FolkPose } from './folk/seam.ts'
 import { isSave, resistance, struggleOf, saveBeats, saveLengths, windUp, type SaveClip } from './save.ts'
 import { clamp, ease, sides, step, twins, knee, solveJoint, restOnFloor } from './motion.ts'
 
@@ -24,6 +25,8 @@ export interface Staff {
   jacket?: boolean
   /** R432: somebody out by the road of an evening, in bare hands: one who leads a dance, one who follows, or neither. */
   evening?: 'leads' | 'follows' | 'neither'
+  /** People with something of their own to do (folk/seam.ts): clips of their own, each with the seconds of one beat. */
+  poses?: Readonly<Record<string, { readonly beat: number; readonly at: (a: number) => FolkPose }>>
   /** R446: one who carries no gun and can lift an arm over his head. */
   waves?: boolean
 }
@@ -190,6 +193,7 @@ export function staff(press: Press, kit: Staff) {
     run: 0.645,
     death: 1.14,
     ...(kit.evening ? { dance: 1.7, paint: 3.4, fly: 3.1 } : {}),
+    ...Object.fromEntries(Object.entries(kit.poses ?? {}).map(([clip, { beat }]) => [clip, beat])),
     ...(keeper ? { interact: 1.66, sit: 4.1, hold: 2.9, ...(kit.waves ? { wave: 1.69 } : {}) } : { aim: 1.34, fire: 0.51, tackle: 0.86, wait: 3.55, wave: 1.69, panic: 2.2, ...saveLengths,
       thrown: saveLengths.saveApex, trampled: saveLengths.saveApex }),
   }
@@ -360,7 +364,8 @@ export function staff(press: Press, kit: Staff) {
       head.rotation.x = .13
     }
     // By day (R417): on a stool or a bench, knees bent, hands in his lap.
-    const sits = keeper && clip === 'sit'
+    const own = kit.poses?.[clip]?.at(a), kneels = own?.legs === 'kneels'
+    const sits = keeper && (clip === 'sit' || own?.legs === 'sits')
     if (sits) {
       pelvis.position.y = .53 + .004 * Math.sin(a)
       body.rotation.x = .1
@@ -373,6 +378,8 @@ export function staff(press: Press, kit: Staff) {
       body.rotation.set(0.03, 0.05 * lead, 0.075 * lead * Math.sin(a))
       head.rotation.set(lead > 0 ? 0.12 : -0.1, 0.3 * lead, -0.05 * lead * Math.sin(a))
     }
+    if (own) { body.rotation.set(...own.body); head.rotation.set(...own.head) }
+    if (kneels) pelvis.position.y = 0.5
     if (paints) { body.rotation.set(0.07, -0.12, 0.03 * Math.sin(a)); head.rotation.set(0.02 + 0.07 * Math.sin(a), 0.1, 0.09) }
     if (flies) { body.rotation.set(-0.09, 0, 0.04 * Math.sin(a)); head.rotation.set(-0.5, 0.12 * Math.sin(a), 0) }
     if (intercept) {
@@ -420,6 +427,8 @@ export function staff(press: Press, kit: Staff) {
         knot.rotation.x = 1.5
         ankle.rotation.x = -.02
       }
+      // On one knee, the other foot before him.
+      if (kneels) { hip.rotation.x = s > 0 ? -1.5 : 0.05; knot.rotation.x = s > 0 ? 1.55 : 1.5; ankle.rotation.x = s > 0 ? -0.05 : 0.5 }
       if (panic) {
         const flail = struggle * (0.5 + s * 0.5 * Math.sin(7 * a))
         hip.rotation.x -= flail * 1.29
@@ -469,6 +478,7 @@ export function staff(press: Press, kit: Staff) {
       if (s > 0 && keeper && clip === 'hold') wrist.set(.14, .16 + .008 * Math.sin(a), .46)
       // One hand of each in the other's, out to the side; his other at her back, hers on his shoulder.
       if (dances) { if (s === -lead) wrist.set(s * .46, .42, .3); else wrist.set(s * .1, lead > 0 ? .24 : .45, .47) }
+      if (own) wrist.set(...(s > 0 ? own.right : own.left))
       if (paints) { if (s > 0) wrist.set(.17 + .08 * Math.sin(3 * a), .44 + .1 * Math.sin(2 * a), .47); else wrist.set(-.17, .19, .33) }
       if (flies) wrist.set(s * .05, .34 + s * .05 + .035 * Math.sin(a * 2 + s), .34)
       if (s < 0 && wave) wrist.lerp(target.set(-0.408 + 0.16 * Math.sin(a * 3), 0.921, 0.193), wave)

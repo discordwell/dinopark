@@ -17,7 +17,7 @@ import type { ZooLeft } from './state.ts'
 
 export const zooLeft = (park: FbPark, cashM: number, met: readonly CaseKind[] = [], more: Pick<ZooLeft, 'councilM' | 'given' | 'month'> = {}): ZooLeft => ({
   cashM, met, ...more, ...((c) => (c ? { gondola: c } : {}))(crateOf(park)), ...((d) => (d.length ? { drawings: d } : {}))(drawingsLeft(park)),
-  ...((k) => (k.length ? { kept: k } : {}))(packingOf(park).kept), ...((g) => (g.length ? { garden: g } : {}))(packingOf(park).garden),
+  ...((k) => (k.length ? { kept: k } : {}))(packingOf(park).kept), ...((g) => (g.length ? { garden: g } : {}))(packingOf(park).garden), ...(park.asked ? { asked: park.asked } : {}),
   // Whoever went before, and whoever stands there yet and does not come along.
   ...((g) => (g.length ? { gone: g } : {}))([...(park.gone ?? []), ...park.pens.flatMap((p) => (packingOf(park).animals.some((a) => a.pen === p.id) ? [] : [p.name]))]),
   // What was made for it goes with it: the list the zoo's last card was read from.

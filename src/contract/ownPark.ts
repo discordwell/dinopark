@@ -198,6 +198,8 @@ export interface OwnFloor {
   readonly y1: number
   /** Of the box only the strip from `a` to `b`, so wide to each side, from `y0` at `a` to `y1` at `b`: a walk that runs askew. */
   readonly strip?: { readonly a: Vec2; readonly b: Vec2; readonly half: number }
+  /** It is the deck of a piece of his garden, by its id (breach/ownFolk.ts). Absent: a station's. */
+  readonly piece?: number
 }
 
 /**

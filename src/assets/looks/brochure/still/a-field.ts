@@ -35,13 +35,14 @@ export function telephone(m: Cut, over = false) {
   m.panel('#44452e', -.232, .844, .194, .225, .126)
   m.panel(end, -.232, .906, .201, .225, .043)
   m.box(iron, .239, .774, .105, .101, .094, .124)
-  // 570: hung up, the piece lies across its two hooks, its cord in a bight under it.
-  if (over) {
-    m.beam(tar, [.239, .774, .13], [.3, .62, .19], .034)
-    m.beam(tar, [.3, .62, .19], [.33, .9, .23], .034)
-    m.beam(tar, [.33, .9, .23], [.2, 1.215, .27], .034)
-    m.at([-.054 + .211, 1.262, .264], 0, () => handset(m), 1, -PI / 2)
-  }
+  if (over) hungUp(m)
+}
+/** 570: hung up, the piece lies across its two hooks, its cord in a bight under it. */
+export function hungUp(m: Cut) {
+  m.beam(tar, [.239, .774, .13], [.3, .62, .19], .034)
+  m.beam(tar, [.3, .62, .19], [.33, .9, .23], .034)
+  m.beam(tar, [.33, .9, .23], [.2, 1.215, .27], .034)
+  m.at([-.054 + .211, 1.262, .264], 0, () => handset(m), 1, -PI / 2)
 }
 
 function handset(m: Cut) {

@@ -12,6 +12,8 @@ export type SceneryKind =
   | 'rack' | 'pool' | 'shade' | 'post'
   /** R390: never for sale (GIVEN). */
   | 'stone'
+  /** Each is there for one who has something of his own to do (data/folk.ts), and comes to the tray when he builds the first. */
+  | 'easel' | 'telescope' | 'bandstand' | 'kites' | 'phone' | 'tap' | 'shelter' | 'cycles' | 'fireplace'
 
 /** Where it stands: on open ground and beside the paving; over a walk; over the works; inside a pen. */
 export type SceneryPlace = 'open' | 'walk' | 'works' | 'pen'
@@ -55,12 +57,21 @@ export const SCENERY: Readonly<Record<SceneryKind, ScenerySpec>> = {
   pool: { priceM: 0.4, place: 'pen', spots: [2, 2], body: null, looks: 2, inks: 1 },
   shade: { priceM: 0.15, place: 'pen', spots: [1, 1], body: { w: 7, d: 7, from: 2.6, to: 10 }, looks: 3, inks: 1 },
   post: { priceM: 0.15, place: 'pen', spots: [1, 1], body: null, looks: 2, inks: 1 },
+  easel: { priceM: 0.2, place: 'open', spots: [1, 1], body: null, looks: 1, inks: 6 },
+  telescope: { priceM: 0.3, place: 'open', spots: [1, 1], body: null, looks: 1, inks: 6 },
+  bandstand: { priceM: 0.6, place: 'open', spots: [2, 2], body: null, looks: 1, inks: 6 },
+  kites: { priceM: 0.15, place: 'open', spots: [2, 2], body: null, looks: 1, inks: 6 },
+  phone: { priceM: 0.1, place: 'open', spots: [1, 1], body: null, looks: 1, inks: 6 },
+  tap: { priceM: 0.12, place: 'open', spots: [1, 1], body: null, looks: 1, inks: 6 },
+  shelter: { priceM: 0.25, place: 'open', spots: [1, 1], body: null, looks: 1, inks: 6 },
+  cycles: { priceM: 0.06, place: 'open', spots: [1, 1], body: null, looks: 1, inks: 6 },
+  fireplace: { priceM: 0.08, place: 'open', spots: [1, 1], body: null, looks: 1, inks: 6 },
 }
 export const SCENERY_KINDS = Object.keys(SCENERY) as SceneryKind[]
 /** What nobody can buy, on no list and never new in the morning: it lies in a crate for him, or there is none (R390, areas/stone.ts). */
 export const GIVEN: ReadonlySet<SceneryKind> = new Set<SceneryKind>(['stone'])
 /** The colour each comes to the hand in, until the player chooses another. */
-export const INK_COMES: Readonly<Partial<Record<SceneryKind, number>>> = { hedge: 0, flowers: 2, bench: 1, lamp: 1, swing: 2, seesaw: 5, sandpit: 1, wall: 5, stall: 2, fountain: 5, arch: 2, rack: 2 }
+export const INK_COMES: Readonly<Partial<Record<SceneryKind, number>>> = { hedge: 0, flowers: 2, bench: 1, lamp: 1, swing: 2, seesaw: 5, sandpit: 1, wall: 5, stall: 2, fountain: 5, arch: 2, rack: 2, easel: 5, telescope: 4, bandstand: 2, kites: 2, phone: 2, tap: 5, shelter: 1, cycles: 5, fireplace: 1 }
 const CORNERED: ReadonlySet<SceneryKind> = new Set<SceneryKind>(['lamp', 'stall', 'bench', 'swing', 'seesaw', 'sandpit'])
 /** R350: whether a lamp, a stall, a bench or a thing to play on takes its colours from the walk it stands by: one he gave a colour of his own keeps it. */
 export const takesCorner = (p: { readonly kind: SceneryKind; readonly ink: number }): boolean => CORNERED.has(p.kind) && p.ink === INK_COMES[p.kind]

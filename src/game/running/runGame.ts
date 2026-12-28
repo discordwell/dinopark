@@ -46,6 +46,11 @@ import { PAGE } from '../../core/view/pageWords.ts'
 import { carersAsk, yardOf } from '../../core/running/carers.ts'
 import { CARERS, keeperSays } from '../../core/view/carerWords.ts'
 import { createSixByDay, lanesOf, visitAt, type Ground } from './sixByDay.ts'
+import { createFolkShow, type FolkNow } from './folk.ts'
+import { createFolkCard } from './folkCard.ts'
+import { FOLK_WANTS } from '../../core/data/folk.ts'
+import { folkHere } from '../../core/running/folk.ts'
+import { placesTaken } from '../../core/running/playground.ts'
 import { needAt } from '../../core/view/needAt.ts'
 import { BACK_STUCK, NOTHING_BACK, NO_NOW, noSays, purseOf } from '../../core/view/noWords.ts'
 import { squareOf } from '../../core/frontback/since.ts'
@@ -193,7 +198,9 @@ export interface RunHooks {
   watchWalker(i: number, step: number): void
   /** Where one of the six is on the page, on the morning they stand at the yard. */
   keeperAt(who: number): { x: number; y: number } | null
-  /** And on any other day, on their lanes and off them (R417); and what the player has heard of them. */
+  /** Of the ten with something of their own to do, those who are about (R443); `at`: the thing of his each is at. */
+  folkAt(): readonly { readonly who: string; readonly x: number; readonly z: number; readonly at: string | null; readonly on: { x: number; y: number } | null }[]
+  /** And of the six on any other day, on their lanes and off them (R417); and what the player has heard of them. */
   sixAt(): readonly { readonly who: string; readonly x: number; readonly z: number; readonly moves: boolean; readonly on: { x: number; y: number } | null }[]
   /** An escape ends as it is told; and who of the six stands where his animal is or was, on the page (R410). */
   back(result: EscapeResult): void
@@ -528,6 +535,18 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         sound?.play('ui.pick', 0.6)
         return
       }
+      // One with something of his own to do looks up; for whom nothing is built yet, his window says what might be.
+      const one = held || rides.holding() || run.escape || garden.holding() !== null ? null : folk.under(pointer, (x, z, y) => screen.screenOf(x, z, y))
+      if (one !== null) {
+        folk.looksUp(one)
+        naming = asked = null
+        inspecting = null
+        rides.close()
+        if (folk.find(one)!.out.piece) folkCard.close(); else folkCard.open(one)
+        sound?.play('ui.pick', 0.6)
+        return
+      }
+      folkCard.close()
       if (!held && rides.pick()) return
       if (!held) {
         naming = null
@@ -765,6 +784,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const yard = createYardMorning(), keeperStands = createCarerStands()
   /** What one of the six has to say has been heard (R417): over his head, or on his animal's card. */
   const six = createSixByDay()
+  /** The ten with something of their own to do (R443). */
+  const folk = createFolkShow()
+  const folkNow = (): FolkNow | null => (run.stage === 'moved' || run.cut ? null : { on: 'zoo', site: run.park, out: folkHere(run), run: run.escape !== null, gate: cellCentre(gateOf(run.park)), seats: (piece) => placesTaken(run, piece.id, run.tick) })
   /** As usual, and not while they stand at the yard: that is yardMorning.ts's. */
   const sixAre = (frac: number): Ground | null => (yard.here() ? null : {
     on: 'zoo', site: run.park, seed: run.seed, day: run.park.day, part: ofMonth(run.tick) / MONTH_TICKS, lanes: lanesOf(run, frac), visit: visitAt(run.park.day, run.seed, ofMonth(run.tick) / MONTH_TICKS), out: new Set(run.escape?.case.pens ?? []),
@@ -900,6 +922,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   }
   const sold = createSoldCard(overlay, unsell)
   /** The place one of his has left: its card, and it taken up. */
+  /** His button puts the thing in the hand, and the tray it is in from now on opens with it. */
+  const folkCard = createFolkCard(overlay, (who) => { tab = 'garden'; garden.hold(FOLK_WANTS[who], true) })
   const place = createPlaceCard(overlay, (id) => { if (doAct({ type: 'sell', id })) sound?.play('ui.place') }, (id, up) => { if (doAct({ type: 'placeSign', id, up })) sound?.play('ui.click') })
   /** Those that are being fetched (R391), each so many seconds in; and how many had gone when that was last looked at. A game opened again has it behind it. */
   let fetches: { readonly of: Fetch; readonly tick: number; t: number; said: boolean; shut?: true }[] = [], goneSeen = run.gone?.length ?? 0
@@ -1533,7 +1557,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     yard.frame(run, life, seconds, screen.half(), inSight)
     keeperStands.frame('zoo', run.park.day, seconds, inSight)
     six.frame(sixAre(frac), life, seconds, screen.half(), inSight)
-    const others = [...fetched, ...keeperStands.views(screen.half(), clock), ...(run.escape ? [] : yard.views(screen.half(), clock)), ...six.views(screen.half(), clock)]
+    folk.frame(folkNow(), life, seconds, screen.half(), inSight)
+    const others = [...fetched, ...keeperStands.views(screen.half(), clock), ...(run.escape ? [] : yard.views(screen.half(), clock)), ...six.views(screen.half(), clock), ...folk.views()]
     const moved = others.length ? { moved: goes?.moved ?? NONE_MOVED, aside: goes?.aside ?? (() => false), more: [...(goes?.more ?? []), ...others] } : goes
     // The last ride of all: the view goes with it.
     const by = goes?.part === 'ride' && lastTrain ? { x: lastTrain.x - lastTrain.y * Math.sqrt(1.5), z: lastTrain.z - lastTrain.y * Math.sqrt(1.5), half: 28 } : goes?.focus ?? null
@@ -1550,7 +1575,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     lastTrain = last === null ? null : rides.seat(last, LAST_TRAIN, 2) ?? lastTrain
     if (also.still.parent !== laid.still) { laid.still.add(also.still, walk.still); laid.moving.add(also.moving, walk.moving) }
     const both_ = walk.keys(), all = { ...laid, keys: { still: `${also.keys.still}&${both_.still}`, moving: `${also.keys.moving}&${both_.moving}` } }
-    const seen = people.frame(run, paused ? 0 : Math.min(1, owed), life, new Set([...called.map((c) => c.pen), ...waved]), goes ? (x, z, y) => y < 4 && goes.off(x, z) < (y > 1 ? HALF + 8 : HALF + 1.5) : undefined, !yard.here(), screen.half())
+    const seen = people.frame(run, paused ? 0 : Math.min(1, owed), life, new Set([...called.map((c) => c.pen), ...waved]), goes ? (x, z, y) => y < 4 && goes.off(x, z) < (y > 1 ? HALF + 8 : HALF + 1.5) : undefined, !yard.here(), screen.half(), folk.has())
     pictures(life, called.map((c) => c.pen))
     celebrate(life)
     // The rockets as they go up and as they open, near or far; the town; and the evening's waltz, each phrase where its part of the evening is.
@@ -1566,6 +1591,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
     if (!slow && phrase && phrase !== 'night' && goes && t >= EVENING.over) { if (walkPage.shows() && clock > phraseTo - 1.5) sound?.play('evening.phrase', 0.9, GOODNIGHT); if (clock > phraseTo - 1.5) phrase = 'night' }
     if (!paused) for (const h of people.heard((x, z) => screen.screenOf(x, z) !== null, seconds)) sound?.play(h.sound, h.volume, { at: h })
+    if (!paused) for (const h of folk.heard(screen.middle(), screen.half())) sound?.play(h.sound, h.volume, { at: h.at!, ...(h.count === undefined ? {} : { count: h.count }) })
     // It calls to the people at its rail, heard while it is on the screen.
     for (const c of called) if (screen.screenOf(c.x, c.z)) sound?.call(penById(park, c.pen)!.species, c.x, c.z)
     for (const c of animals.cries()) if (!goes?.moved.has(`pen:${c.pen}:animal`) && screen.screenOf(c.x, c.z)) sound?.cry(penById(park, c.pen)!.species, c.how, c.x, c.z)
@@ -1597,7 +1623,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     drawnLast = {
       park: asTried(park), frame, phase, inspecting, guests: last === null ? seen.guests : [...seen.guests, ...lastRiders(last)], held: free ? held : null, turn, naming: inspecting === null ? null : naming,
-      running: { panels: [...hud.panels, ...rides.els, threatens.el, sold.el, place.el, leaving.el, paper.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, still: handBusy(), ask: own.button(), keepers: seen.keepers, play: seen.play, life, arriving: true, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also: all, walking: moved, marks: free ? [...(threatens.isOpen() && seen_ ? (squareCells(seen_.corner, sideOf(seen_)) ?? []).map((cell) => ({ cell, colour: '#ed4034', opacity: 0.32 })) : []), ...rides.marks(), ...lastDay.way().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.55 })), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(yardGround?.all ?? []).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.4 })), ...(yardGround?.grazers ?? []).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.24 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? []), ...(free && frame.hand ? yardMarks(park, frame.hand) : []), ...farStation().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.85, through: true as const }))] : [], gain, anyWay: turnsItself(), asked: wordAsked ?? (leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } }) },
+      running: { panels: [...hud.panels, ...rides.els, threatens.el, sold.el, place.el, folkCard.el, leaving.el, paper.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, still: handBusy(), ask: own.button(), keepers: seen.keepers, play: folk.swings(seen.play), life, arriving: true, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also: all, walking: moved, marks: free ? [...(threatens.isOpen() && seen_ ? (squareCells(seen_.corner, sideOf(seen_)) ?? []).map((cell) => ({ cell, colour: '#ed4034', opacity: 0.32 })) : []), ...rides.marks(), ...lastDay.way().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.55 })), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(yardGround?.all ?? []).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.4 })), ...(yardGround?.grazers ?? []).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.24 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? []), ...(free && frame.hand ? yardMarks(park, frame.hand) : []), ...farStation().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.85, through: true as const }))] : [], gain, anyWay: turnsItself(), asked: wordAsked ?? (leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } }) },
     }
     screen.draw(drawnLast, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
@@ -1619,7 +1645,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
     rides.card(free, seconds)
     // One card at a time.
-    if (inspecting !== null || rides.showing() || held || garden.holding() !== null || rides.holding() || !pack.el.hidden || evening.isOpen()) { sold.close(); place.close() }
+    if (inspecting !== null || rides.showing() || held || garden.holding() !== null || rides.holding() || !pack.el.hidden || evening.isOpen()) { sold.close(); place.close(); folkCard.close() }
+    if (place.isOpen()) folkCard.close()
+    folkCard.frame(free && !run.escape ? (who) => { const f = folk.find(who); return f && !f.out.piece ? { cashM: run.park.cashM, box: boxOf([screen.screenOf(f.out.at.x, f.out.at.z, 0), screen.screenOf(f.out.at.x, f.out.at.z, f.tall)].flatMap((p) => p ?? []), 8) } : null } : () => null, seconds)
     const gone = free ? lastSold(run.park) : null
     if (free) place.frame((id) => emptyOf(run.park, id) ?? null, (g) => penBox(g.empty.pen), seconds)
     if (free) sold.frame(gone, () => gone?.priceM ?? 0, seconds)
@@ -1900,6 +1928,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     walkers: () => walkers,
     watchWalker(i, step) { const w = walkers[i]; if (w) screen.look(w.x, w.z, step) },
     keeperAt(who) { const p = yard.where(who); return p && screen.screenOf(p.x, p.z, 1) },
+    folkAt: () => folk.where().map((m) => ({ ...m, on: screen.screenOf(m.x, m.z, 1) })),
     sixAt: () => six.where().map((m) => ({ ...m, on: screen.screenOf(m.x, m.z, 1) })),
     back: finish,
     standsNow: () => keeperStands.views(screen.half(), 0).map((e) => ({ who: (e.variant ?? 0) - KEEPER_SIX, at: { x: e.at.x, z: e.at.z }, on: screen.screenOf(e.at.x, e.at.z, 1) })),
@@ -1939,6 +1968,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       threatens.dispose()
       sold.dispose()
       place.dispose()
+      folkCard.dispose()
       no.dispose()
       evening.dispose()
       lastDay.dispose()

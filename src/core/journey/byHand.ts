@@ -6,10 +6,11 @@
  */
 import type { BreachState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
-import type { LeftKind } from '../../contract/journey.ts'
+import type { Find, LeftKind } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Vec3 } from '../../contract/view.ts'
 import { goesToLook } from '../breach/animals/prowl.ts'
+import { inReach } from '../breach/ownFolk.ts'
 import { BY_HAND as H } from '../data/journey.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -21,9 +22,9 @@ export interface LeftAt { readonly find: number; readonly what: LeftKind; readon
 const KINDS: readonly string[] = ['telephone', 'tap', 'gramophone'] satisfies readonly LeftKind[]
 const isLeft = (k: string): k is LeftKind => KINDS.includes(k)
 /** A point of a find's own frame in the world, `y` over its ground: +Z before it. */
-const placed = (level: BreachLevel, f: { readonly at: Vec2; readonly facing: number }, [x, y, z]: readonly [number, number, number]): Vec3 => {
-  const [c, s] = [exact.cos(f.facing), exact.sin(f.facing)]
-  return { x: f.at.x + x * c + z * s, y: groundAt(level, f.at) + y, z: f.at.z - x * s + z * c }
+const placed = (level: BreachLevel, f: Pick<Find, 'at' | 'facing' | 'on'>, [x, y, z]: readonly [number, number, number]): Vec3 => {
+  const [c, s] = [exact.cos(f.facing), exact.sin(f.facing)], k = f.on?.size ?? 1
+  return { x: f.at.x + (x * c + z * s) * k, y: groundAt(level, f.at) + (f.on?.up ?? 0) + y * k, z: f.at.z + (z * c - x * s) * k }
 }
 
 /** Seconds since he did it at the `i`th of the finds: hung it up, shut it, had it wound; null: he has not. */
@@ -37,7 +38,7 @@ export function leftAt(level: BreachLevel, b: Pick<BreachState, 'player' | 'hand
   const { player } = b
   if (level.finds === undefined || player.underground !== null || player.jeep !== undefined || player.up !== undefined) return null
   for (const [find, f] of level.finds.entries()) {
-    if (!isLeft(f.kind) || distance(f.at, player.at) > H.reach || sinceDone(b, find) !== null) continue
+    if (!isLeft(f.kind) || !inReach(level, f, player, H.reach) || sinceDone(b, find) !== null) continue
     const share = b.handled?.find((x) => x.find === find)?.share ?? 0
     if (f.kind !== 'gramophone') return { find, what: f.kind, at: placed(level, f, H.at[f.kind]), share }
     // Round with its crank's handle.

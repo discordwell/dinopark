@@ -557,6 +557,8 @@ export interface FbPark {
   readonly brought?: readonly Brought[]
   /** R309: the kinds of it that have come so far, in the order they came; absent where all of them are there. */
   readonly shed?: readonly SceneryKind[]
+  /** The kinds he has built for people with something of their own to do (data/folk.ts), in that order: from then on they are in the garden's tray. */
+  readonly asked?: readonly SceneryKind[]
   /** The id its next piece takes: their own count, so that a hedge never moves the names and numbers of the animals after it. */
   readonly nextPiece?: number
 }

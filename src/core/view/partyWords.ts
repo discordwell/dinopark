@@ -104,6 +104,7 @@ export const CAME_TO_SEE = (said: PartyOutcome['said']): Heads | null => (said &
 const THINGS: Readonly<Record<Sets['piece'], readonly [string, string]>> = {
   flowers: ['bed of flowers', 'beds of flowers'], hedge: ['hedge', 'hedges'], trees: ['tree', 'trees'], bench: ['bench', 'benches'], lamp: ['lamp', 'lamps'], swing: ['swing', 'swings'], seesaw: ['see-saw', 'see-saws'], sandpit: ['sandpit', 'sandpits'], wall: ['piece of wall', 'pieces of wall'], stall: ['stall', 'stalls'], fountain: ['fountain', 'fountains'],
   arch: ['arch over a walk', 'arches over a walk'], topiary: ['bush of the topiary', 'bushes of the topiary'], statue: ['statue', 'statues'], roof: ['roof', 'roofs'], rack: ['rack', 'racks'], pool: ['pool', 'pools'], shade: ['shade tree', 'shade trees'], post: ['post to scratch on', 'posts to scratch on'], stone: ['stone', 'stones'], ride: ['ride', 'rides'],
+  easel: ['painter’s deck', 'painters’ decks'], telescope: ['telescope', 'telescopes'], bandstand: ['bandstand', 'bandstands'], kites: ['kite meadow', 'kite meadows'], phone: ['phone box', 'phone boxes'], tap: ['tap', 'taps'], shelter: ['shelter', 'shelters'], cycles: ['bicycle rack', 'bicycle racks'], fireplace: ['fireplace', 'fireplaces'],
 }
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 const thingsOf = (s: Sets): string => (s.n === 1 ? `${/^[aeiou]/.test(THINGS[s.piece][0]) ? 'an' : 'a'} ${THINGS[s.piece][0]}` : `${COUNT[s.n] ?? s.n} ${THINGS[s.piece][1]}`)

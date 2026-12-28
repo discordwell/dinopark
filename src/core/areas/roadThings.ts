@@ -1,8 +1,8 @@
 /**
- * What he sets for the people by the road (R432; playtest day-6: "I want lamps, huts and somebody's kettle there when it is day again"): a bench, a lamp, a small roof over them, a bed of flowers, of the garden's own things and at
+ * What he set for the people by the road, till 2026-12-28 (R432; playtest day-6: "I want lamps, huts and somebody's kettle there when it is day again"): a bench, a lamp, a small roof over them, a bed of flowers, of the garden's own things and at
  * the garden's own price, one of each at each place of theirs. No road has the squares an area has, so each thing has its one spot there, found once, off the road and off whatever stands by it. It is his as anything in the garden is:
- * taken up on the turn he set it (data/camps.ts `turnNow`) it brings all of its price back, later what the garden brings. It draws no guest, is asked for by nobody, and nobody thanks him: they use it, at once (campsOut.ts `has`,
- * game/areas/camps.ts). On a road of the night it stands beside what they left (journey/roadThings.ts). Functions of the island alone.
+ * taken up on the turn he set it (data/camps.ts `turnNow`) it brings all of its price back, later what the garden brings. It draws no guest. What he builds for them now stands on his
+ * land (data/folk.ts); the page sets nothing new here (game/areas/roadHand.ts). On a road of the night it stands beside what they left (journey/roadThings.ts). Functions of the island alone.
  */
 import type { Goal, RoadKind, RoadThing } from '../../contract/journey.ts'
 import { SQUARE_M } from '../data/areas.ts'

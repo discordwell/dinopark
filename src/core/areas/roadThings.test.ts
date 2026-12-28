@@ -16,7 +16,6 @@ import { offLine, pointAlong } from '../journey/roadLine.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { hisByRoad, hisLampsByRoad } from '../view/findsView.ts'
 import { tryAct } from './acts.ts'
-import { campsThis } from './campsOut.ts'
 import { playIsle } from './play.ts'
 import { ROAD_DRAWN, ROAD_KINDS, ROAD_REACH, roadSpots, roadWorthM } from './roadThings.ts'
 import { waysOn, type Isle } from './state.ts'
@@ -57,13 +56,6 @@ describe('by day', () => {
     expect(roadWorthM({ day: 9 }, set.byRoad![0]!)).toBeCloseTo(SCENERY.bench.priceM * SCENERY_SELLS, 6)
     expect(tryAct(isle, { do: 'byRoad', by: at, kind: 'lamp', ink: null }).ok).toBe(false)
     expect(tryAct({ ...isle, cashM: 0.01 }, { do: 'byRoad', by: at, kind: 'roof', ink: 0 }).ok).toBe(false)
-  })
-
-  it('is theirs from the moment it stands there, whichever evening they are out, and nobody else’s', () => {
-    const evenings = (i: Isle): ReturnType<typeof campsThis> => Array.from({ length: 14 }, (_, d) => campsThis({ ...i, day: d })).flat(), { by } = evenings(isle).find((c) => c.kind === 'kettle')!
-    const out = evenings(done(isle, by, 'lamp', 1))
-    expect(out.length).toBeGreaterThan(14)
-    for (const c of out) expect(c.has, c.kind).toEqual(c.kind === 'kettle' ? ['lamp'] : undefined)
   })
 })
 
