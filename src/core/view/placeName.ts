@@ -1,13 +1,15 @@
 /**
  * Look round thirty-two (R194, ruling A: the name the paper prints by a ring "stands on a sign at the place, lit"): a
  * place's name carried to its sign's art as the entity's variant, since an entity carries no words: its letters in the
- * art's metal sorts (upper case, nine at most, a letter the sorts lack drawn as '?'), counted past NAMED, so a variant
+ * art's metal sorts (upper case, a letter the sorts lack drawn as '?'), counted past NAMED, so a variant
  * below it (0, or the day's survey 81) names nothing. `placeName` reads it back for the art (prop.sign.place,
  * gate.containment).
  *
  * Map night round three (R202, ruling I, the coordinating session's): a sensor's board stands dark until the lockdown
  * and rises from its box over the job's mast; both ride above the letters (`PlaceSign`), in whole multiples of PAST.
  */
+import { toldAs, toldBy } from '../data/told.ts'
+
 const SORTS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-'.?"
 const NAMED = 1000
 /**
@@ -31,19 +33,23 @@ export interface PlaceSign {
   readonly beside: boolean
 }
 
+/** A name of more letters, which his zones may have (squares.ts ZONE_NAME), is not cut: past every name of nine stands which of those told (data/told.ts) it is, over its three flags. */
+const LONGER = NAMED + 8 * PAST
+
 export function placeVariant(name: string, how: { readonly dark?: boolean; readonly overBox?: boolean; readonly beside?: boolean } = {}): number {
-  const letters = name.toUpperCase().replace(/\s+/g, ' ').trim().replace(/[^ A-Z0-9'.?-]/g, '?').slice(0, PLACE_LETTERS)
+  const letters = name.toUpperCase().replace(/\s+/g, ' ').trim().replace(/[^ A-Z0-9'.?-]/g, '?'), flags = (how.dark === true ? 1 : 0) + (how.overBox === true ? 2 : 0) + (how.beside === true ? 4 : 0)
+  if (letters.length > PLACE_LETTERS) return LONGER + 8 * toldAs(letters) + flags
   let type = 0
   for (const c of letters) type = type * SORTS.length + SORTS.indexOf(c)
-  return NAMED + type + PAST * ((how.dark === true ? 1 : 0) + (how.overBox === true ? 2 : 0) + (how.beside === true ? 4 : 0))
+  return NAMED + type + PAST * flags
 }
 
 /** The sign a variant carries (placeVariant), or null: it names nothing. */
 export function placeSign(variant: number): PlaceSign | null {
   if (variant < NAMED) return null
-  const flags = Math.floor((variant - NAMED) / PAST)
-  let type = (variant - NAMED) % PAST
-  let name = ''
+  const long = variant >= LONGER, flags = long ? (variant - LONGER) % 8 : Math.floor((variant - NAMED) / PAST)
+  let type = long ? 0 : (variant - NAMED) % PAST
+  let name = long ? toldBy(Math.floor((variant - LONGER) / 8)) ?? '' : ''
   while (type > 0 && name.length < PLACE_LETTERS) {
     name = SORTS[type % SORTS.length] + name
     type = Math.floor(type / SORTS.length)
