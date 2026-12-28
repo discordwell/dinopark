@@ -359,7 +359,8 @@ function createPage(overlay: HTMLElement): BarPage {
   overlay.addEventListener('wheel', alongList, { passive: false, capture: true })
   // Escape shuts what is open, the window before the tray; what is in the hand and the game's own cards go first, by their own keys. Heard before those, or one press would do both.
   const onKey = (e: KeyboardEvent): void => {
-    if (e.code !== 'Escape' || e.repeat || e.target instanceof HTMLInputElement || !host) return
+    // A page over the game, the settings or the handbook, has the key to itself: the window it was opened from is there when it is gone.
+    if (e.code !== 'Escape' || e.repeat || e.target instanceof HTMLInputElement || !host || isStopped()) return
     if (view?.passing) { e.stopImmediatePropagation(); on?.pass(); return }
     if (host.busy()) return
     if (book) openBook(null)
