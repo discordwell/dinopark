@@ -8,7 +8,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { cutArea } from '../areas/night.ts'
 import { playIsle } from '../areas/play.ts'
-import { newArea } from '../areas/site.ts'
+import { stocked } from '../testing/stocked.ts'
 import { areaOf, type Isle } from '../areas/state.ts'
 import { HEART, kindOf, type HeartId } from '../data/areas.ts'
 import { nightOfPiece } from '../data/houses/hearts/index.ts'
@@ -47,7 +47,7 @@ const throughOf = ({ level }: BreachAct) => level.prowl!.rounds.filter((r) => r.
 function islandOf(seed: number, hearts: readonly HeartId[], days: number): Partial<Record<HeartId, BreachAct>> {
   let isle: Isle = playIsle(seed, landingZoo(seed), 'sensible', days).isle
   return Object.fromEntries(hearts.map((h) => {
-    if (!areaOf(isle, h)) isle = { ...isle, areas: [...isle.areas, newArea(seed, h, 0)] }
+    if (!areaOf(isle, h)) isle = { ...isle, areas: [...isle.areas, stocked(seed, h)] }
     return [h, atTheDoor(cutArea(isle, h)!.act)]
   }))
 }

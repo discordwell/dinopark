@@ -8,7 +8,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { PackId, Tick } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { playIsle } from '../areas/play.ts'
-import { newArea } from '../areas/site.ts'
+import { stocked } from '../testing/stocked.ts'
 import { areaOf } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import type { HeartId } from '../data/areas.ts'
@@ -23,7 +23,7 @@ import { usableOf } from './usable.ts'
 let laid: BreachAct
 beforeAll(() => {
   const played = playIsle(8, landingZoo(8), 'sensible', 8, { breeds: 'none' }).isle, area = 'townroad' as const, seen: HeartId[] = ['landing', area]
-  const isle = areaOf(played, area) === undefined ? { ...played, areas: [...played.areas, newArea(8, area, 0)] } : played
+  const isle = areaOf(played, area) === undefined ? { ...played, areas: [...played.areas, stocked(8, area)] } : played
   laid = layLeg(isle, { ...startJourney(isle), areas: seen, seen, done: ['landing'], leg: { kind: 'area', area } })
 }, 400_000)
 
