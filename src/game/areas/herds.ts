@@ -23,6 +23,7 @@ import type { AreaReading } from '../../core/areas/reading.ts'
 import { bornCoat, drawnScale, lookKey, lookOf, type Genes } from '../../core/data/genes.ts'
 import { W, xOf, yOf, type FbPen } from '../../core/frontback/park.ts'
 import { createRng, type Rng } from '../../core/rng.ts'
+import { PLAYER } from '../../core/data/breach.ts'
 import type { AnswerKind } from '../../core/data/coaster.ts'
 import { isHunterKind } from '../../core/data/island.ts'
 import { namelessIn } from '../../core/areas/roamers.ts'
@@ -66,6 +67,15 @@ export interface Herds {
   draw(area: AreaReading, seconds: number, grow: number, half: number, open: boolean, loose?: readonly number[], trains?: readonly TrainNow[], lifeSize?: number, him?: { readonly x: number; readonly z: number } | null): boolean
   /** Whether a pack is after its herd now. */
   chasing(): boolean
+  /**
+   * He walks at `at` (null: he does not): by the loop's beginning one under a saddle stands ready for him, with nobody on it, as soon as neither it nor the place it comes to is in his sight.
+   * Told before each `draw`.
+   */
+  saddles(at: { readonly x: number; readonly z: number } | null, sees: (x: number, y: number, z: number) => boolean): void
+  /** That one, while it waits or carries him: `eyes` over its middle and behind it, in its own metres; `ends`: it has come home. */
+  mount(): { readonly root: Object3D; readonly eyes: readonly [number, number]; readonly went: number; readonly ends: boolean } | null
+  /** He gets on it, and off. */
+  mounts(on: boolean): void
   /** Checks only: where each of the herds and the packs is. */
   placed(): readonly { readonly x: number; readonly z: number; readonly kind: 'prey' | 'hunter' | 'jeep' }[]
   /** Those out on the riding loop now, by their pens, and where each is: it is not in its pen meanwhile (day-2, 2026-12-24: "Not my Sorrel"). */
@@ -87,6 +97,10 @@ const animal = (s: SpeciesId, g?: Genes, coat = bornCoat(g)): AssetInstance => {
 const ON_THE_LOOP = 0.85
 /** Seconds a round of the loop takes at the most, seen from above; and metres a second it is ridden at, seen from beside it. */
 const LAP_SECONDS = 45, AT_A_WALK = 2.6
+/** Squares before and behind it over which a bend is round. */
+const BEND = 0.4
+/** Metres from the loop's beginning within which one waits there for him who walks (R444), and beyond which it waits no more; the seconds in which it comes to its pace. */
+const SADDLE = { near: 45, gone: 80, starts: 1.5 } as const
 /**
  * Rounds from one setting out to the next, for so many under saddle: one is somewhere on the loop in every hour the yard is open, two of three, three of more, and the rest of
  * the time each is in its pen for those who come to see it there. (day-3, 2026-12-25, bought the stables "because people will RIDE dinosaurs" and saw nobody on the loop for
@@ -94,7 +108,8 @@ const LAP_SECONDS = 45, AT_A_WALK = 2.6
  */
 export const roundsApart = (saddled: number): number => (saddled < 2 ? 1 : Math.max(1.4, saddled / 3))
 /** One of his under a rider, in its own coat, marks and crown: the stables' saddle, and a guest on it. */
-function mounted({ species: s, genes, coat }: Pick<FbPen, 'species' | 'genes' | 'coat'>, outfit: number): AssetInstance {
+interface Mounted { readonly asset: AssetInstance; readonly guest: Object3D; /** Where the eyes of whoever sits there are, over its middle and back from it, in its own metres. */ readonly eyes: readonly [number, number] }
+function mounted({ species: s, genes, coat }: Pick<FbPen, 'species' | 'genes' | 'coat'>, outfit: number): Mounted {
   const a = animal(s, genes, coat ?? bornCoat(genes))
   const seat = new Cut(lookStock('builder'))
   saddle(seat)
@@ -110,7 +125,13 @@ function mounted({ species: s, genes, coat }: Pick<FbPen, 'species' | 'genes' | 
   rider.setPose('idle', 0)
   rider.root.position.set(0, on.position.y + 3.1 * k - 0.75, -0.4 * k)
   a.root.add(rider.root)
-  return a
+  return { asset: a, guest: rider.root, eyes: [rider.root.position.y + PLAYER.eyeHeight, rider.root.position.z] }
+}
+/** Where the loop has gone to at so many squares along it, metres, its bends round and not at a corner; and the way it goes there. */
+function onLoop(line: readonly number[], s: number): { readonly x: number; readonly z: number; readonly facing: number } {
+  const at = (q: number): { x: number; z: number } => { const t = Math.min(line.length - 1, Math.max(0, q)), i = Math.min(line.length - 2, Math.floor(t)), a = mid(line[i]!), b = mid(line[i + 1]!); return { x: a.x + (b.x - a.x) * (t - i), z: a.z + (b.z - a.z) * (t - i) } }
+  const d = Math.min(BEND, s, line.length - 1 - s), a = at(s - d), b = at(s), c = at(s + d), from = at(s - BEND), to = at(s + BEND)
+  return { x: a.x / 4 + b.x / 2 + c.x / 4, z: a.z / 4 + b.z / 2 + c.z / 4, facing: Math.atan2(to.x - from.x, to.z - from.z) }
 }
 
 /** What one of his looks like, in a word: drawn anew when it changes. */
@@ -120,7 +141,11 @@ export function createHerds(parent: Object3D): Herds {
   const root = new Group()
   parent.add(root)
   let flocks: Flock[] = []
-  let riders: { asset: AssetInstance; batch: string; phase: number; pen: number; species: SpeciesId; size: number; is: readonly [number, number, number] }[] = []
+  /** The one that is his: which, squares along the loop, for how long it has gone, and whether he is on it. */
+  let his: { readonly pen: number; s: number; t: number; on: boolean } | null = null
+  /** The loop as it was drawn last, and squares along it that each under a saddle was, null in its pen. */
+  let loop: { readonly line: readonly number[]; readonly at: ReadonlyMap<number, number | null> } | null = null
+  let riders: { asset: AssetInstance; guest: Object3D; eyes: readonly [number, number]; batch: string; phase: number; pen: number; species: SpeciesId; size: number; is: readonly [number, number, number] }[] = []
   const riding = new Map<number, Body>(), roaming = new Map<number, Roams>()
   let ridersKey = ''
   let batch: ReturnType<typeof batchCopies> | null = null
@@ -213,7 +238,7 @@ export function createHerds(parent: Object3D): Herds {
     if (rk !== ridersKey) {
       changed = true
       for (const r of riders) r.asset.dispose()
-      riders = saddled.map((p, i) => ({ asset: mounted(p, i % 12), batch: `r:${wornBy(p)}`, phase: i / saddled.length, pen: p.id, species: p.species, size: drawnScale(p.genes), is: assetSpec(SPECIES[p.species].asset).size }))
+      riders = saddled.map((p, i) => ({ ...mounted(p, i % 12), batch: `r:${wornBy(p)}`, phase: i / saddled.length, pen: p.id, species: p.species, size: drawnScale(p.genes), is: assetSpec(SPECIES[p.species].asset).size }))
       ridersKey = rk
     }
     if (changed) {
@@ -268,6 +293,20 @@ export function createHerds(parent: Object3D): Herds {
     roaming: () => roaming,
     chasing: () => flocks.some((f) => clock < f.chase),
     placed: () => flocks.flatMap((f) => f.movers),
+    saddles(at, sees) {
+      if (!loop || his?.on) return
+      const { line, at: were } = loop, from = onLoop(line, 0), off = (p: { readonly x: number; readonly z: number }): number => (at ? Math.hypot(p.x - at.x, p.z - at.z) : Infinity)
+      if (his) { const p = onLoop(line, his.s); if (!at || (off(p) > SADDLE.gone && !sees(p.x, 2, p.z))) his = null; return }
+      if (off(from) > SADDLE.near || sees(from.x, 2, from.z)) return
+      // One that is in its pen, or else one that is out: whichever he does not see go.
+      const pick = [...were].sort((a, b) => Number(a[1] !== null) - Number(b[1] !== null)).find(([pen, s]) => { const p = s === null ? null : onLoop(line, s), who = riders.find((r) => r.pen === pen); return who && (!p || !sees(p.x, 2, p.z)) })
+      if (pick) his = { pen: pick[0], s: 0, t: 0, on: false }
+    },
+    mount() {
+      const r = his && riders.find((q) => q.pen === his!.pen)
+      return r && loop && his && loop.at.get(his.pen) !== null && loop.at.has(his.pen) ? { root: r.asset.root, eyes: r.eyes, went: his.s * M, ends: his.s >= loop.line.length - 1 } : null
+    },
+    mounts(on) { if (his) his = { ...his, on, t: 0 } },
     draw(a, seconds, grow, half, open, loose = [], trains = [], lifeSize = 0, him = null) {
       const changed = sync(a)
       clock += seconds
@@ -343,19 +382,22 @@ export function createHerds(parent: Object3D): Herds {
         // From above the round is over in good time; beside them they go at the walk they are seen to take.
         const lap = line.length * M, plan = Math.max(6.5, lap / LAP_SECONDS), pace = plan + (AT_A_WALK - plan) * lifeSize, apart = roundsApart(riders.length)
         ridden = ridden === null ? clock * plan : ridden + seconds * pace
+        const were = new Map<number, number | null>(), last = line.length - 1
         for (const r of riders) {
-          const at = (ridden / lap + apart * r.phase) % apart
-          const s = Math.min(line.length - 1.001, at * line.length)
-          const home = at >= 1 || !open || loose.includes(r.pen)
-          const i = Math.floor(s), a0 = mid(line[i]!), a1 = mid(line[Math.min(line.length - 1, i + 1)]!), k = s - i
-          const x = a0.x + (a1.x - a0.x) * k, z = a0.z + (a1.z - a0.z) * k
-          if (!home) { r.asset.root.position.set(x, 0.1, z); const want = Math.atan2(a1.x - a0.x, a1.z - a0.z), was = r.asset.root.rotation.y; r.asset.root.rotation.y = was + Math.atan2(Math.sin(want - was), Math.cos(want - was)) * Math.min(1, seconds * 5) }
+          const own = his?.pen === r.pen ? his : null, at = (ridden / lap + apart * r.phase) % apart
+          const home = loose.includes(r.pen) || (!own && (at >= 1 || !open))
+          if (own?.on) { own.t += seconds; own.s = Math.min(last, own.s + (seconds * AT_A_WALK * Math.min(1, own.t / SADDLE.starts)) / M) }
+          const s = own ? own.s : Math.min(last, at * line.length), { x, z, facing: want } = onLoop(line, s), goes = own ? own.on && own.s < last : true
+          were.set(r.pen, home ? null : s)
+          if (!home) { r.asset.root.position.set(x, 0.1, z); const was = r.asset.root.rotation.y; r.asset.root.rotation.y = was + Math.atan2(Math.sin(want - was), Math.cos(want - was)) * (own?.s === 0 ? 1 : Math.min(1, seconds * 5)) }
+          r.guest.scale.setScalar(own ? 0 : 1)
           const plan = planScale(r.species, half) * ON_THE_LOOP, scale = (plan + (1 - plan) * lifeSize) * r.size
           if (!home) riding.set(r.pen, { x, z, long: r.is[2] * scale, tall: r.is[1] * scale * 1.25 })
           r.asset.root.scale.setScalar(home ? 0 : scale)
-          r.asset.setPose(home ? 'idle' : 'walk', (home || lifeSize < 0.5 ? clock * 1.1 : ridden / WALKS_AT[r.species]) + r.phase * 9)
+          r.asset.setPose(home || !goes ? 'idle' : 'walk', (home || !goes || lifeSize < 0.5 ? clock * 1.1 : (own ? own.s * M : ridden) / WALKS_AT[r.species]) + r.phase * 9)
         }
-      }
+        loop = { line, at: were }
+      } else loop = his = null
       batch?.update()
       return changed
     },

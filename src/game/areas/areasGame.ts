@@ -137,13 +137,14 @@ import { SEAT_TOLD } from '../../core/view/seatTold.ts'
 import type { PenWays } from '../../core/areas/hatches.ts'
 import { hatchToTell } from '../../core/areas/hatchTold.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
-import { floorAt, roomAt, type Round, type Stand } from '../../core/geom/drawnWorld.ts'
+import { floorAt, roomAt, standNear, type Round, type Stand } from '../../core/geom/drawnWorld.ts'
 import { coasterById } from '../../core/frontback/coasterRead.ts'
 import { lineById } from '../../core/frontback/line.ts'
 import { FOV, createFrontSeat } from './frontSeat.ts'
 import { createNearTalk } from './nearTalk.ts'
 import { COMES_IN, createBoards, seesBy, stationBy } from './boards.ts'
 import { createFellows } from './fellows.ts'
+import { saddleAt } from './saddle.ts'
 import { createGround } from './underfoot.ts'
 import { createSeatAnswers } from './seatAnswers.ts'
 import { createAtLid, heardUnder } from './atLid.ts'
@@ -1361,7 +1362,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       world: (now) => walkedOn.world(now), ground: (x, z) => scene.up(x, z), rounds: () => inHisWay,
       // In nobody's pen, on no range and in no house: beside it.
       may(x, z) { const { site } = areaOf(r.isle, active)!, c = Math.floor(z / M) * W + Math.floor(x / M), k = site.kind[c]; return k !== KIND.pen && k !== KIND.building && !site.grounds?.some((g) => g.cells.includes(c)) },
-    }, boards: (s) => boards.at(s), view: () => view, cue: (c) => void cues.push(c),
+    }, boards: (s) => boards.at(s) ?? saddleAt({ saddle: () => scene.stageOf(active)?.saddle, beside: (x, z) => { const w = walkedOn.world(); return w && standNear(w, x, z, scene.up, undefined, 5) } }, s), view: () => view, cue: (c) => void cues.push(c),
     lid(id) {
       const at = hatchOf(id), pen = penById(areaOf(r.isle, active)!.site, id)
       // The first he sees is its animal, or, with nobody there, the middle of the pen.
@@ -2609,11 +2610,13 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const going = lines.frame(seconds, view.half, (2 * view.half) / Math.max(1, innerHeight), !paused && isleRuns(r), ridesNow ?? ridesOn(tickNow, ridden.trains), ridesNow ?? ridesOn(tickNow, ridden.cabins))
     // Where his eyes are, now that the trains stand where they do.
     const sits = seat.frame(seconds)
-    if (sits?.lens && sits.afoot && !sits.carried && seat.where()) {
-      // On his way up to a track with one train he finds it coming in, if neither it nor where it comes from is in his sight.
-      const by = stationBy(stairsNow(), scene.up, seat.where()!, COMES_IN.stairs)
-      if (by) ridden = { ...ridden, trains: ridden.trains + lines.now().sooner(by.of.ride, COMES_IN.seconds * RUN_CLOCK.ticksASecond * FEET.rides, seesBy(sits.lens)) }
-    }
+    const stands = sits?.afoot && sits.lens && !sits.carried ? seat.where() : null
+    if (stands && sits?.lens) {
+      // On his way up to a track with one train he finds it coming in, if neither it nor where it comes from is in his sight; and by the riding loop one that stands ready.
+      const by = stationBy(stairsNow(), scene.up, stands, COMES_IN.stairs), sees = seesBy(sits.lens)
+      if (by) ridden = { ...ridden, trains: ridden.trains + lines.now().sooner(by.of.ride, COMES_IN.seconds * RUN_CLOCK.ticksASecond * FEET.rides, sees) }
+      scene.stageOf(active)?.saddle.saddles(stands, sees)
+    } else if (!sits) scene.stageOf(active)?.saddle.saddles(null, () => false)
     if (sits) { view = sits.view; scene.look(view) }
     const roped = going && !whole && !looking ? lines.now() : null
     // One he has stood somewhere goes home where something else has come to stand there since.

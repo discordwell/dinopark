@@ -114,6 +114,8 @@ export interface AreaStage {
   roaming(): ReadonlyMap<number, Roams>
   /** Checks only: where the herds of its ranges are. */
   herds(): ReturnType<Herds['placed']>
+  /** The riding loop's, for him who walks here (R444). */
+  readonly saddle: Pick<Herds, 'saddles' | 'mount' | 'mounts'>
   /** A pack is after its herd on one of its ranges now. */
   chasing(): boolean
   /** Its card's window looks at this pen's animal this frame: in the next it is drawn in full, however far off the view is. */
@@ -403,6 +405,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     animalAt: (pen) => bodies.get(`pen:${pen}:animal`) ?? herds.roaming().get(pen) ?? null,
     roaming: () => herds.roaming(),
     herds: () => herds.placed(),
+    saddle: herds,
     up,
     youngAt: (key) => yard.at(key),
     watch(pen) { watched = `pen:${pen}:animal` },

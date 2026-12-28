@@ -209,6 +209,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
       on.sits()
       now.rides = on
       now.boards = null
+      now.t = 0
       ;({ yaw, pitch } = on.ahead)
     }
     sound('line.open', 0.5)
@@ -298,14 +299,15 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
       hint.textContent = [SEAT_WORDS.walks, ...(host.hangs() ? [SEAT_WORDS.takes] : []), SEAT_WORDS.back].join(' ')
       sound('step.walk', 0.4)
     }
-    hint.classList.toggle('on', is.t < HINT)
+    hint.classList.toggle('on', is.t < HINT && !is.rides)
     // It is gone from under him: he stands where he sat.
-    if (is.rides && is.rides.now(seconds) === null) { ;({ yaw, pitch } = faces()); is.rides.out(); is.rides = null; foot.put({ x: eye.x, z: eye.z, feet: host.underfoot!.ground(eye.x, eye.z) }) }
+    const how = is.rides?.now(seconds)
+    if (is.rides && how === null) { ;({ yaw, pitch } = faces()); is.rides.out(); is.rides = null; foot.put({ x: eye.x, z: eye.z, feet: host.underfoot!.ground(eye.x, eye.z) }) }
     const at = is.rides ?? foot
     at.hears(sound)
     place(at, seconds)
     is.boards = is.rides || is.steps ? null : host.boards?.(foot.where()) ?? null
-    const says = is.steps ? null : is.rides ? (is.rides.off() ? SEAT_WORDS.off : null) : is.boards ? SEAT_WORDS.on : null
+    const says = is.steps ? null : is.rides ? ((!is.rides.anywhere || is.t < HINT || how === 'over') && is.rides.off() ? SEAT_WORDS.off : null) : is.boards ? SEAT_WORDS.on : null
     if (says !== null) acts.textContent = says
     acts.classList.toggle('on', says !== null)
     return { view: { x: o.x + eye.x, z: o.z + eye.z, half: NEAR }, lens, ears, afoot: true, life: 1, ...(is.rides ? { carried: true } : {}) }

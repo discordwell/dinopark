@@ -30,6 +30,8 @@ export interface Perch {
 export interface Carries extends Perch {
   /** Where he would stand if he got off now, in the area's metres; null while it goes. */
   off(): Spot | null
+  /** He can get off it anywhere: he is told so as he gets on, and where its way ends. */
+  readonly anywhere?: true
 }
 export interface Spot { readonly x: number; readonly z: number; readonly feet: number }
 export const eased =(x: number): number => { const u = Math.min(1, Math.max(0, x)); return u * u * (3 - 2 * u) }
