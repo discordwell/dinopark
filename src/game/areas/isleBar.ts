@@ -62,7 +62,7 @@ export function isleLetters(isle: Isle, offers: readonly (readonly [key: string,
 const UNDER: Readonly<Record<Exclude<Sign, 'land' | 'evenings'>, readonly Tab[]>> = { animals: ['animals', 'range', 'young'], houses: ['build', 'net'], rides: ['rides', 'loop'], garden: ['garden'] }
 /** When a sign with nothing under it here will have something. */
 export function isleWhen(sign: Sign): string | null {
-  return sign === 'land' ? 'all of it is ours' : sign === 'evenings' ? `once you have ${OWN_DAY.areas} zones` : sign === 'rides' ? 'with three animals in a zone' : sign === 'garden' ? 'with a zone’s first animal' : null
+  return sign === 'land' ? 'you own all of it' : sign === 'evenings' ? `needs ${OWN_DAY.areas} zones` : sign === 'rides' ? 'needs 3 animals in the zone' : sign === 'garden' ? 'needs an animal in the zone' : null
 }
 /** What is under a sign, over the area in view. */
 export function islePages(sign: Sign, isle: Isle, area: AreaReading | undefined, ownDay: { readonly can: boolean; readonly says: string | null } | null): readonly TrayPage[] {

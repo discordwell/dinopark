@@ -13,7 +13,7 @@ export function ratingOf(runs: Iterable<Pick<Run, 'today' | 'past'>>): number | 
 }
 
 const RAISES: Readonly<Record<GaveUp, string>> = {
-  far: 'Shorter ways to the animals would raise it most.', full: 'More room at the rails would raise it most.', shut: 'Pens that stay open would raise it most.',
+  far: 'Shorter paths to the pens would raise it most.', full: 'More room at the pens would raise it most.', shut: 'Pens that stay open would raise it most.',
 }
 /** What would raise it most: the one thing that kept the most of them from an animal; null where next to nobody went without. */
 export function raisesOf(runs: Iterable<Pick<Run, 'today' | 'past'>>): string | null {

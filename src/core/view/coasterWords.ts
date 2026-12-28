@@ -24,16 +24,14 @@ export const COASTER_TILES = {
   join: 'Join it up',
   nextToo: 'Take out the next one too',
   build: 'Build it',
-  set: 'Set it down',
-  thrill: (n: number): string => `Thrill ${n.toFixed(1)}`,
   /** The wheel is the view's here as everywhere (day-7, D381: "The wheel over the map while a track is laid changes its height and not the view"). */
   get keys() { return `${KEY.trackUp} and ${KEY.trackDown}: higher and lower.` },
   back: 'Right click takes the last piece back.',
   turn: 'R sends the train the other way.',
   get turnPaper() { return `${KEY.turn} turns it. What does not fit is red: you lay that yourself.` },
-  paper: (name: string): string => `${name}, from your drawing`,
-  /** One that was taken apart in the zoo and sent. */
-  pieces: (name: string): string => `${name}, in pieces`, came: 'came along',
+  paper: (m: string): string => `blueprint, ${m}`,
+  /** One that was taken apart in the zoo and sent: it stands again for nothing. */
+  pieces: 'in pieces, free',
 } as const
 
 export const COASTER_HAND = {

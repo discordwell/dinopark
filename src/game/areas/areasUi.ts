@@ -655,7 +655,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           const full = m.reading.heldBy === 'beds'
           // A resort says something only while it has something to say: rooms nobody takes, no path, or no room left.
           if (!full && (!r.loud || !m.rooms) && r.joined) continue
-          pin(`resort:${r.resort.id}`, `chip${r.loud || !r.joined ? ' warn' : ''}`, `<div class="ic">${buildIcon('resort')}</div><span class="n">${r.resort.name ? `${esc(r.resort.name)}: ` : ''}${r.joined ? `${r.rooms}${r.rooms < r.beds ? ` of ${r.beds}` : ''} rooms${full && !r.loud ? ', full' : ''}${r.loud === 'strip' ? ': too near the airstrip' : r.loud === 'guns' ? ': too near the hunting' : ''}` : 'No path to it'}</span>`, p, { a: 'inspect', kind: 'resort', id: String(r.resort.id) })
+          pin(`resort:${r.resort.id}`, `chip${r.loud || !r.joined ? ' warn' : ''}`, `<div class="ic">${buildIcon('resort')}</div><span class="n">${r.resort.name ? `${esc(r.resort.name)}: ` : ''}${r.joined ? (r.loud ? `${r.beds - r.rooms} of ${r.beds} rooms empty: too close to ${r.loud === 'strip' ? 'the airstrip' : 'hunting'}` : `${r.rooms}${r.rooms < r.beds ? ` of ${r.beds}` : ''} rooms${full ? ', full' : ''}`) : 'No path to it'}</span>`, p, { a: 'inspect', kind: 'resort', id: String(r.resort.id) })
         }
         for (const r of a.ranges) {
           const c = r.ground.cells
@@ -672,7 +672,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         if (a.sky) {
           const c = a.sky.cells, n = Math.round(a.sky.wanted * a.comfort * a.road), x = c.reduce((t, q) => t + (q % 30) + 0.5, 0) / c.length, z = Math.min(...c.map((q) => Math.floor(q / 30)))
           pin('sky', `chip${a.sky.wanted > 0 ? '' : ' warn'}`, `<div class="ic">${flyerHead()}</div><span class="n">${a.sky.wanted > 0 ? `${n} come to see them` : 'Nobody can see them'}</span>`, on3(x * 24, z * 24, 64), { a: 'tab', v: 'net' })
-          for (const l of a.sky.lookouts) if (l.under || !l.sees.length) { const q = l.lookout.corner; pin(`deck:${l.lookout.id}`, 'chip warn', `<span>${l.under ? 'It stands under the net' : 'The net is out of its view'}</span>`, on3(((q % 30) + 1) * 24, (Math.floor(q / 30) + 1) * 24, 30), { a: 'inspect', kind: 'lookout', id: String(l.lookout.id) }) }
+          for (const l of a.sky.lookouts) if (l.under || !l.sees.length) { const q = l.lookout.corner; pin(`deck:${l.lookout.id}`, 'chip warn', `<span>${l.under ? 'It stands under the net' : 'No view of the net'}</span>`, on3(((q % 30) + 1) * 24, (Math.floor(q / 30) + 1) * 24, 30), { a: 'inspect', kind: 'lookout', id: String(l.lookout.id) }) }
         }
         if (a.ride) {
           const n = Math.round(Math.min(a.ride.wanted, a.ride.saddles) * a.comfort * a.road)
@@ -692,11 +692,11 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
 
   const arrow = (n: number): string => (n > 0 ? '<span class="good">▲</span>' : n < 0 ? '<span class="bad">▼</span>' : '')
   const rangeChip = (r: RangeReading): string => {
-    if (!r.range.prey && !r.range.pack) return `<div class="ic">${FENCE}</div><span>Empty: grass for ${r.land.feeds}</span>`
+    if (!r.range.prey && !r.range.pack) return `<div class="ic">${FENCE}</div><span>Empty: feeds ${r.land.feeds} plant-eaters</span>`
     const n = rangeNight(r.range, r.land)
     const one = (k: PreyKind | HunterKind, now: number, next: number): string => `<div class="ic">${head(k)}</div><span class="n">${now}${arrow(next - now)}</span>`
     const along = guestsIn(r.range), kinds = [...new Set(along.map((g) => g.species as PreyKind | HunterKind))]
-    const short = r.starvesIn !== null && r.starvesIn < 4 ? '<span>: too little prey</span>' : ''
+    const short = r.starvesIn !== null && r.starvesIn < 4 ? '<span>: too few plant-eaters</span>' : ''
     return `${r.range.prey ? one(r.range.prey.kind, r.range.prey.n, n.prey) : ''}${r.range.pack ? one(r.range.pack.kind, r.range.pack.n, n.hunters) : ''}${kinds.map((k) => { const m = along.filter((g) => g.species === k).length; return one(k, m, m) }).join('')}${short}`
   }
 

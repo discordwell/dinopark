@@ -87,7 +87,6 @@ export function PARTY_GIVES(p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend' | '
     default: return null
   }
 }
-export const PRINT_HANGS = 'It hangs on your wall.'
 /** Under the picture he is given, and on his wall. */
 export const PRINT_SAYS = (from: string, names: readonly string[], date: string): string => `${names.filter(Boolean).join(' and ')}, ${date}. From ${low(from).replace(/^an? /, 'the ')}`
 /** At the end of a month: whom the television people, served in it, film just now; a click on that shows it. `day`: which month, as the island counts them, from one. `who`: the animal, by its number among the kin. */

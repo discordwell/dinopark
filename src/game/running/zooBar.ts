@@ -73,16 +73,16 @@ export const beenLetter = (b: ReturnType<typeof furtherSaid>, tick: number): Pla
 /** What there is of an evening now: whether one can be called or changed, and what is said of those that are; null: nothing of it. */
 export interface Evening { readonly can: boolean; readonly says: string | null }
 /** What is under a sign in the zoo. */
-/** When a sign with nothing under it yet will have something: by the letter or the animal it comes with. What the evenings wait for tells nothing of the year they come in. */
+/** When a sign with nothing under it yet will have something: by the goal or the animal it comes with. What the evenings wait for tells nothing of the year they come in. */
 export function zooWhen(sign: Sign, park: FbPark): string | null {
-  const letter = (round: number): string => `with the ${NTH[round]} letter`
+  const after = (round: number): string => `after your ${NTH[round - 1]} goal`
   switch (sign) {
-    case 'land': { const plot = LAND.plots[park.bought]; return !plot ? 'all of it is ours' : park.round < plot.round ? letter(plot.round) : 'no more is for sale' }
+    case 'land': { const plot = LAND.plots[park.bought]; return !plot ? 'you own all of it' : park.round < plot.round ? after(plot.round) : 'none is for sale' }
     case 'animals': return null
-    case 'houses': return letter(Math.min(...(['yard', 'station', 'control', 'shelter'] as const).map((k) => FB_BUILDING[k].round)))
-    case 'rides': return letter(LINE.round)
+    case 'houses': return after(Math.min(...(['yard', 'station', 'control', 'shelter'] as const).map((k) => FB_BUILDING[k].round)))
+    case 'rides': return after(LINE.round)
     case 'garden': return 'with your first animal'
-    case 'evenings': return 'once every letter is met'
+    case 'evenings': return 'after your last goal'
   }
 }
 

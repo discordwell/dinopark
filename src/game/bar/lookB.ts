@@ -58,7 +58,9 @@ export const LOOK_B: Look = {
 .with-bar .fb-pal .dp-tile:hover,.with-bar .ar .tools .dp-tile:hover,.with-bar .ar .tools .tile:hover{background:#fff1bb;box-shadow:inset 0 0 0 3px #ffae18,${RIM}}
 .with-bar .fb-pal .dp-tile.on,.with-bar .ar .tools .dp-tile.on,.with-bar .ar .tools .tile.on{background:${LAMP};box-shadow:${LIT};color:${SEAM}}
 .with-bar .fb-pal .dp-tile:has(.no-room),.with-bar .fb-pal .roomless,.with-bar .ar .tools .tile:has(.bad),.with-bar .ar .tools .tile.poor{background:#b6c6c9;color:#475c63;box-shadow:inset 0 2px #0002}
-.with-bar .ar .tools>.sub{color:#c0d8db}
+.with-bar .ar .tools>.sub,.with-bar .fb-pal .dp-tiles>i,.with-bar .ar .tools .gd>i,.with-bar .ar .tools .rd>i{color:#c0d8db;text-indent:3px;line-height:15px!important}
+/* The tiles are plates here: the word stands on the metal over them and not on the first of them. */
+.with-bar :is(.dp-tiles,.gd,.rd):has(>i)>:is(.dp-tile,.tile),.with-bar .ar .tools:has(>.sub) .tile{margin-top:16px;padding-top:3px!important;height:calc(100% - 16px)!important}
 `,
   signs: {
     land: one('<path fill="#103347" d="M1 20 15 12 31 19V24L17 31 1 24Z"/><path fill="#38b9a3" d="M4 20 15 14 28 19 17 24.5Z"/><path fill="#a8efe0" d="m4 21 13 5 11-5-11 7Z"/><path d="M13 18V2H15.5V18Z" fill="#103347"/><path fill="#ff6928" stroke="#103347" stroke-width="1.6" stroke-linejoin="round" d="M14.4 3Q18 1 21 3T29 3L27 7 29 11Q25 13 21 11T14.4 11Z"/>'),

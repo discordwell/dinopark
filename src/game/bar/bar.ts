@@ -25,7 +25,7 @@ import { count, readsOf, type Reads } from './reads.ts'
 import type { BarHandlers, BarPage, News, TrayPage } from './seam.ts'
 import { BAR_CSS, NARROW, NEWS_WIDE } from './style.ts'
 
-const SIGN_NAME: Readonly<Record<Sign, string>> = { land: 'Land', animals: 'Animals', houses: 'Houses', rides: 'Rides', garden: 'Garden', evenings: 'Evenings' }
+const SIGN_NAME: Readonly<Record<Sign, string>> = { land: 'Land', animals: 'Animals', houses: 'Buildings', rides: 'Rides', garden: 'Garden', evenings: 'Evenings' }
 type Book = 'inbox' | BookPage | 'menu'
 const BOOK_NAME: Readonly<Record<Book, string>> = { inbox: 'Inbox', money: 'Money', guests: 'Guests', goals: 'Goals', menu: 'Menu' }
 const LEAVES: ReadonlySet<string> = new Set(PAGES.map(([id]) => id))
@@ -388,7 +388,7 @@ function createPage(overlay: HTMLElement): BarPage {
     rating.classList.toggle('none', r.rating === null)
     if (r.rating !== null) set(rating, `${ic(art.rating)}${r.rating}`)
     shield.classList.toggle('none', r.danger === null)
-    shield.dataset.tip = r.dangerIs ?? THREAT_NAME
+    shield.dataset.tip = alarmed ?? r.dangerIs ?? THREAT_NAME
     if (r.danger !== null) { set(shield, ic(art.shield[r.danger - 1]!)); shield.classList.toggle('danger-1', r.danger === 1); shield.classList.toggle('danger-2', r.danger === 2); shield.classList.toggle('danger-3', r.danger === 3) }
     set(date, `<span class="long">${r.date.long}</span><span class="short">${r.date.short}</span>`)
     clock.forEach((b, i) => { const is = v.speed === i - 1; b.classList.toggle('on', is); b.setAttribute('aria-pressed', String(is)) })

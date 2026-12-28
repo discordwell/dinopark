@@ -97,8 +97,6 @@ export const LINE_REFUSED: Readonly<Partial<Record<Refusal['code'], string>>> = 
   glass: 'No glass goes through there.',
 }
 
-/** The same where none of these is the reason. */
-export const CANNOT_STAND = 'It cannot stand like this.'
 
 /** On the card of a ride that is only drawn, when something has come to stand in its way since: it says which post, what is there and what to do. */
 export const LINE_STUCK = {

@@ -154,10 +154,10 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
  * bring more guests" was the first thing said, over an empty meadow. From the second on NEED_LINE says it.
  */
 export const FIRST_LINE = {
-  animal: (species: SpeciesId): string => `Guests come for dinosaurs: start with a ${speciesName(species).toLowerCase()}.`,
-  yard: (penName: string): string => `${penName} is hungry: build a keepers’ yard to feed it.`,
+  animal: (species: SpeciesId): string => `Buy a ${speciesName(species).toLowerCase()} to bring guests.`,
+  yard: (penName: string): string => `${penName} is hungry: build a keeper yard.`,
   /** Before any letter has been met: he has not read one, and knows nobody who asks. */
-  open: 'That is enough for now: let the guests come.',
+  open: 'Enough for now: let guests come.',
 } as const
 
 /**
@@ -309,7 +309,6 @@ export const STAKE_NO_ROOM = 'No room beside the mammoths’ ground: move what s
  */
 export const LANES_LAID = (names: readonly string[]): string => `Brown lanes are for keepers: the lab’s now reach ${namesSaid(names)}.`
 
-export const PER_MONTH = 'a month'
 
 /** The party's one sentence in its letter when a round opens; the number and the day are the letter's own marks. */
 export const LETTER: Readonly<Record<PartyId, { readonly from: string; readonly says: string }>> = {
