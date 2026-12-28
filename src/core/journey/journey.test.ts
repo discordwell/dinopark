@@ -154,7 +154,7 @@ describe('the night across the island', () => {
       const at = cellCentreWorld(cell, level.cellWorldMetres), inside = step({ ...area, breach: { ...b, player: { ...b.player, at, inside: null, underground: null } } })
       expect(inside.breach.withYou, 'and nobody joins him there').toEqual(others)
     }
-    const waiting = [{ station: level.stations[0]!.cell, members: [1, 2, 3] as never[] }], back = <T extends object>(s: T): T => ({ ...s, withYou: [...others, dead, others[0]!], waiting })
+    const waiting = [{ station: level.stations[0]?.cell ?? level.door, members: [1, 2, 3] as never[] }], back = <T extends object>(s: T): T => ({ ...s, withYou: [...others, dead, others[0]!], waiting })
     const kept = encodeNight({ ...area, breach: back({ ...b, save: { ...b.save, snapshot: back(b.save.snapshot) }, arrived: { ...b.arrived!, snapshot: back(b.arrived!.snapshot) } }) }, 0)
     const again = openNight(kept, area)!.breach
     for (const s of [again, again.save.snapshot, again.arrived!.snapshot]) expect([...s.withYou, ...s.waiting.flatMap((w) => w.members)]).not.toContain(dead)

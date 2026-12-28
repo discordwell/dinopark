@@ -139,7 +139,7 @@ function knownOn(land: LandLevel, road: Pick<RoadLevel, 'jeeps' | 'posts' | 'tur
     ...finds.map((f): Known => ({ at: f.at, high: 1.2, reach: 0.5, lit: true, ...(H[f.kind] === undefined ? {} : { heard: H[f.kind]!.metres }) })),
     ...road.jeeps.map((j): Known => ({ at: j.at, high: 1.7, reach: 2, lit: true, heard: 40 })), ...road.posts.map((p): Known => ({ at: p.at, high: 2.4, reach: 0.3 })), ...(road.turns ?? []).map((t): Known => ({ at: t.at, high: 3.5, reach: 1, lit: true })),
     ...(road.shut ?? []).map((g): Known => ({ at: g.at, high: 5, reach: 8 })), ...huts.map((at): Known => ({ at, high: 3, reach: 3, lit: true })),
-    ...land.crossings.filter((c) => c.kind === 'deck').map((c): Known => ({ at: scale(add(c.a, c.b), 0.5), high: 0.8, reach: 2 })),
+    ...land.crossings.map((c): Known => ({ at: scale(add(c.a, c.b), 0.5), high: 0.8, reach: 2 })),
   ]
 }
 

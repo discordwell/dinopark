@@ -214,6 +214,9 @@ function buildSite(ctx: ParkRead, animals: readonly LevelAnimal[]): Site & { rea
   // home/areas (R253): a building of an area's heart, or a resort, is nobody's way through.
   for (const s of park.stands ?? []) if (s.walls === 'solid' || s.walls === 'rooms') for (const c of s.cells) grid[c as SiteCell] = 'blocked'
 
+  // Nor is a keepers' yard of an area.
+  if (park.stands !== undefined) for (const h of park.laid?.houses ?? []) if (h.what === 'yard') for (const c of h.cells) grid[c] = 'blocked'
+
   const steps = walkSteps(park)
   /**
    * Whether a held pen's fence lets you cross from `inner` (in pen `pen`) to `outer`: never. Round nineteen (stranger U,
@@ -370,7 +373,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     const publicWalk = [...new Set([...walkCells, ...park.views.flatMap((v) => v.cells), ...doorRoad])].filter((c) => walking(door, c) !== Infinity)
     const stepsOut = (c: SiteCell): number => Math.min(...[...refugeCells, ...supplied].map((r) => walking(c, r)))
     const most = BAND.refugeSeconds / FIRST_RIFLE.secondsPerStep
-    for (let k = 0; k < BAND.suppliedMax; k++) {
+    // On an area of his island there is no hut he did not build (R452).
+    for (let k = 0; k < (park.stands === undefined ? BAND.suppliedMax : 0); k++) {
       const worst = publicWalk.map((c) => ({ c, steps: stepsOut(c) })).filter((x) => x.steps < Infinity).sort((a, b) => b.steps - a.steps || a.c - b.c)[0]
       if (worst === undefined || worst.steps <= most) break
       // Not on a ground: its cells are open in the grid but fenced in for its animals (core round eleven).

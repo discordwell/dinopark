@@ -28,7 +28,8 @@ describe('a hunter shot dead', () => {
     }
   })
   it('beside wire, gates, pillars, walls and at the foot and the lip of a cut lies in none of it and on its own ground', () => {
-    // A metre from every so many of them, on each side, shot from four sides and turned any way.
+    // A metre from every so many of them, on each side, shot from four sides and turned any way; not on the stairs out of the lanes, which are narrower between their rails than it is long.
+    const onAStair = (p: Vec2): boolean => solids.some((q) => q.id.startsWith('rails:steps:') && signedDistance(q.shape, p).distance < 2.2)
     let [all, bad, worst, were] = [0, 0, 0, 0]
     solids.forEach((c, n) => {
       if (n % 23 !== 0 || c.shape.kind !== 'wall') return
@@ -37,7 +38,7 @@ describe('a hunter shot dead', () => {
       const mid = scale(add(from, to), 0.5), out = { x: (to.z - from.z) / long, z: (from.x - to.x) / long }
       for (const side of [1, -1]) {
         const at = add(mid, scale(out, side * 1))
-        if (solids.some((q) => signedDistance(q.shape, at).distance < 0.45)) continue
+        if (solids.some((q) => signedDistance(q.shape, at).distance < 0.45) || onAStair(at)) continue
         const a = dead(at, n * 1.7 + side), shot = add(at, scale(add(scale(out, side), { x: Math.sin(n), z: Math.cos(n) }), 5)), rests = restOf(level, none, a, shot)!
         const left = inThings(level, a, rests, shot)
         all++

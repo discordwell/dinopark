@@ -7,17 +7,18 @@ import { TICK_HZ } from '../data/scale.ts'
 import { STIRS } from '../data/stirs.ts'
 import { distance } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
-import { tickOf } from '../ids.ts'
+import { cellCentreWorld, tickOf } from '../ids.ts'
 import { oneNight, stepNight } from '../testing/oneNight.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { stepStirs } from './stirs.ts'
 
 const isStir = (e: GameEvent): e is StirEvent => e.kind === 'nightStirs'
-/** The night from the guard post, the big one far off its errands and every hunter dead: nobody but him. */
+/** The night, on compact from his walk, for its guard post stands in a walled yard, the big one far off its errands and every hunter dead: nobody but him. */
 function alone(park: 'compact' | 'sprawling' | 'exposed'): BreachAct {
   let act = oneNight(park)
   while (act.breach.opening !== null) act = stepNight(act).act
-  return { ...act, breach: { ...act.breach, headline: { ...act.breach.headline, phase: 'away', goal: undefined, hunt: undefined } as unknown as BreachAct['breach']['headline'], actors: act.breach.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })) } }
+  const { walk } = act.park, at = park === 'compact' ? cellCentreWorld(walk[Math.floor(walk.length / 3)]!, act.level.cellWorldMetres) : act.breach.player.at
+  return { ...act, breach: { ...act.breach, player: { ...act.breach.player, at, feet: groundAt(act.level, at) }, headline: { ...act.breach.headline, phase: 'away', goal: undefined, hunt: undefined } as unknown as BreachAct['breach']['headline'], actors: act.breach.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })) } }
 }
 
 describe.each(['compact', 'sprawling', 'exposed'] as const)('%s', (park) => {

@@ -67,8 +67,8 @@ export function roadLand(spec: RoadSpec, lies: Lies, kept: readonly Kept[], ends
   const out = { x: mid.x - start.x, z: mid.z - start.z }
   const zoneBox = (at: Vec2): LandLevel['zones'][number]['box'] => ({ min: { x: at.x - 60, z: at.z - 60 }, max: { x: at.x + 60, z: at.z + 60 } })
   const zones: LandLevel['zones'] = [
-    { character: country[0]!, box: zoneBox(add(start, scale(out, 0.25))), pens: [], yard: start, ways: [] },
-    { character: country[1]!, box: zoneBox(add(mid, scale(out, 0.75))), pens: [], yard: mid, ways: [] },
+    { character: country[0]!, box: zoneBox(add(start, scale(out, 0.25))), pens: [], yard: start },
+    { character: country[1]!, box: zoneBox(add(mid, scale(out, 0.75))), pens: [], yard: mid },
   ]
   const characterAt = countryAt(spec, lies)
 
@@ -84,7 +84,7 @@ export function roadLand(spec: RoadSpec, lies: Lies, kept: readonly Kept[], ends
   lies.stubs.forEach((s, i) => { const long = s.far + AS_PRINTED.stubs.goesOn - 1, n = Math.ceil(long / 4); roads.push({ id: `road:stub:${i}`, kind: 'drive', half: L.half * 0.9, at: Array.from({ length: n + 1 }, (_, k) => point(add(s.at, scale(s.out, 1 + (long * k) / n)))) }) })
   const river: LandWay = { id: 'stream:0', kind: 'stream', half: L.river.half, at: lies.river.map((p) => point(p, LAND.streamBed)) }
   const bank = L.river.half - LAND.streamBed / LAND.streamSlope
-  const crossings: LandCrossing[] = lies.bridges.map((b, i) => ({ id: `road:bridge:${i}`, kind: 'deck', a: add(b.at, scale(b.along, -bank - 0.8)), b: add(b.at, scale(b.along, bank + 0.8)), half: 2.4, upper: 0, lower: LAND.streamBed }))
+  const crossings: LandCrossing[] = lies.bridges.map((b, i) => ({ id: `road:bridge:${i}`, a: add(b.at, scale(b.along, -bank - 0.8)), b: add(b.at, scale(b.along, bank + 0.8)), half: 2.4, upper: 0, lower: LAND.streamBed }))
 
   const offRoad = (p: Vec2): number => Math.min(...lies.lines.map((l) => offLine(l, p).d)) - L.half
   const offRiver = (p: Vec2): number => offLine(lies.river, p).d - L.river.half
