@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { ROSTER } from '../../core/data/risk.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { penEnds, xOf, yOf } from '../../core/frontback/park.ts'
+import { penEnds, sideOf, xOf, yOf } from '../../core/frontback/park.ts'
 import { carersAsk } from '../../core/running/carers.ts'
 import { OPEN_TICKS, ofDay } from '../../core/running/clock.ts'
 import { HURRIED, playRunning } from '../../core/running/play.ts'
@@ -29,33 +29,30 @@ describe('the six at their yard', () => {
     }
   }, 60_000)
 
-  it('ask, answer with a word of themselves, go to their animals by the lane, and are gone after dark', () => {
+  it('ask, go to their animals by the lane, and are gone after dark', () => {
     const run = morning(2), yard = createYardMorning(), pens = run.park.pens
     yard.frame(run, 0, 0.1, 40, seen)
-    expect(yard.says(run)!.text).toContain(CARERS.asks(pens.length))
-    const words = new Set(ROSTER.map((_, i) => { yard.speaks(i); return yard.says(run)!.text }))
-    expect(words.size).toBe(ROSTER.length)
+    expect(yard.says(run)!.text).toContain(CARERS.asks)
+    ROSTER.forEach((name, i) => { yard.speaks(i); expect(yard.says(run)).toMatchObject({ who: name, text: `${name}: “${CARERS.asked}”` }) })
     // Dana to every one of them, the second while she is on her way to the first.
     pens.forEach((p, n) => {
       yard.speaks(2)
       expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'carer', id: p.id, who: 2 } })).toBe(true)
       yard.goes(run, 2, p.id)
-      expect(yard.says(run)!.text).toContain(p.name)
       yard.frame(run, 0.4 + n, 0.1, 40, seen)
     })
+    // Marsh has the last word: with himself off the page it stands over the animal given out last.
+    const far = pens.at(-1)!
+    yard.frame(run, 0, 0.1, 40, () => false)
+    const at = yard.says(run)!
+    expect([at.who, at.text]).toEqual(['Marsh', `Marsh: “${CARERS.done}”`])
+    expect(Math.hypot(at.at.x - (xOf(far.corner) + sideOf(far) / 2) * M, at.at.z - (yOf(far.corner) + sideOf(far) / 2) * M)).toBeLessThan(M)
     const steps = Array.from({ length: 60 }, () => { const a = yard.where(2)!; yard.frame(run, 0.5, 0.5, 40, seen); const b = yard.where(2)!; return Math.hypot(a.x - b.x, a.z - b.z) })
     expect(Math.max(...steps)).toBeLessThan(8)
     const back = penEnds(run.park.pens.at(-1)!).back, she = yard.where(2)!
     expect(Math.hypot(she.x - (xOf(back) + 0.5) * M, she.z - (yOf(back) + 0.5) * M)).toBeLessThan(1)
-    // With himself off the page what he says stands over the animal; and Marsh has the last word there too.
-    const far = run.park.pens[0]!
-    yard.speaks(5)
-    enter(run, { tick: run.tick, kind: 'act', action: { type: 'carer', id: far.id, who: 5 } })
-    yard.goes(run, 5, far.id)
-    yard.frame(run, 0, 0.1, 40, () => false)
-    const at = yard.says(run)!
-    expect(at.who).toBe('Lindqvist')
-    expect(Math.hypot(at.at.x - (xOf(far.corner) + 2) * M, at.at.z - (yOf(far.corner) + 2) * M)).toBeLessThan(M)
+    // It is said, and not again.
+    expect(yard.says(run)).toBeNull()
     while (ofDay(run.tick) < OPEN_TICKS || carersAsk(run)) tickRun(run)
     for (let i = 0; i < 80; i++) yard.frame(run, 0.5, 0.5, 40, seen)
     expect(yard.here()).toBe(false)

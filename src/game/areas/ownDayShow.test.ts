@@ -5,7 +5,7 @@ import { playIsle } from '../../core/areas/play.ts'
 import type { Isle } from '../../core/areas/state.ts'
 import { DAY_TICKS } from '../../core/running/clock.ts'
 import { walkWay } from '../../core/running/walkWay.ts'
-import { ownDayPicks, ownDayView, writersThere } from '../../core/view/ownDayView.ts'
+import { ownDayPicks, ownDayView } from '../../core/view/ownDayView.ts'
 import { finaleOf, layOf, lineUp, somebodyGoes } from '../running/walkTime.ts'
 import { heldAs } from './ownDayShow.ts'
 
@@ -45,13 +45,5 @@ describe('the evening of his day', () => {
     const { park } = heldAs(ISLE, { ...view.asked, on: ISLE.day, hung: ISLE.day, rideName: null, paidM: 0 })!
     expect(finaleOf(park, { sky: [], ride: null }).sky).toBeNull()
     expect(finaleOf(park, { sky: [], ride: null, water: [12] }).sky).not.toBeNull()
-  })
-
-  it('has those in the crowd who have written to him and were given what they asked, and nobody else', () => {
-    const letters = (how: 'met' | 'missed'): Isle => ({ ...ISLE, given: undefined as never, letter: { ...ISLE.letter, decided: [{ id: 'paper', day: 1, how }] } })
-    expect(writersThere(letters('met')).map((w) => w.from)).toEqual(['The Sunday paper'])
-    expect(writersThere(letters('missed'))).toEqual([])
-    const sign = { ...letters('missed'), given: [{ kind: 'sign' as const, nth: 0, species: 'triceratops' as const, name: 'Nettle', on: 1, came: true as const }] }
-    expect(writersThere(sign)[0]!.says).toContain('Nettle')
   })
 })

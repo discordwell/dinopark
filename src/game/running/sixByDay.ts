@@ -2,10 +2,10 @@
  * The six keepers through a day, with their things and with each other (R417). Between the rounds each is by his animal's back gate, off and on, and what is his lies by him: a lunch tin, a mouth organ, a toy
  * with one horn gone, a book with a pair of glasses on it, a patience, a drawing. They are the things that lie in the cupboards of the island's night (data/keeperChest.ts `whose`). In the forenoon Okafor takes
  * the tin to where Abara sits, sets it down and goes; at noon two of them sit on a bench with a kettle and two mugs, on each day another two; some afternoons Dana and Lindqvist carry one bucket.
- * All of it is seen and nobody speaks of it: no mark, no tip, no line at the foot of the page.
+ * All of it is seen and nobody speaks of it: no mark, no tip, no line at the foot of the page. On some forenoons Lindqvist has his daughter with him.
  *
  * Each is one figure and never two: on his round he is the keeper of the lane (core/running/keepers.ts), and from there he goes where he sits on foot. Where nobody looks he is there at once.
- * For the zoo and an area of the island alike. What he says when he is pressed is core/view/keeperTalk.ts's. No page in it.
+ * For the zoo and an area of the island alike. What he says when he is pressed is core/view/carerWords.ts's. No page in it.
  */
 import { KEEPER_SIX, SMALL_ONE } from '../../assets/looks/brochure/assets/person.keeper.ts'
 import type { EntityView } from '../../contract/view.ts'
@@ -18,9 +18,7 @@ import { ROSTER } from '../../core/data/risk.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { doorOf, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../core/frontback/park.ts'
 import { yardOf } from '../../core/running/carers.ts'
-import { isUsual } from '../../core/running/keeperTalk.ts'
 import type { Run } from '../../core/running/state.ts'
-import type { Sentence } from '../../core/view/keeperTalk.ts'
 import { inSight, stands } from './standing.ts'
 import { laneKeeper } from './people.ts'
 
@@ -31,8 +29,8 @@ export const HOURS = { by: [8.2, 19], noon: [10, 15.2], tin: [8.2, 15.5], bucket
 const GOES = 17, ONE = 4
 /** Pixels round him that are him, at the most, and how high he has to be on the page to be pressed at all: from farther off a press is for the pen beside him. */
 const PICK = 26, TALL = 13
-/** Seconds what he says stands over him, and seconds of it that are to have heard it. */
-const SAYS = 9, HEARD = 2
+/** Seconds what he says stands over him. */
+const SAYS = 9
 /** Seconds he stops for it who is pressed on his way, his face to the player; and how much quicker he goes till he has caught up with his round. */
 const HALTS = 6, HURRIES = 1.6
 /** Hours the clock goes on between two frames that are more than a frame: the night of the zoo is over in a few seconds, and nobody is about then. */
@@ -62,7 +60,7 @@ export interface Ground {
   readonly usual: boolean
   /** Pens whose animal is not there. */
   readonly out: ReadonlySet<number>
-  /** Lindqvist's daughter is there. */
+  /** Lindqvist's daughter is there (visitAt). */
   readonly visit: boolean
   /** One of them stands somewhere else just now, by his name (carerStands.ts). */
   readonly away: string | null
@@ -75,6 +73,8 @@ export const pairOn = (day: number, seed: number): readonly [number, number] => 
 /** The two carry the bucket on every third day. */
 export const bucketOn = (day: number, seed: number): boolean => (day + seed) % 3 === 1
 const within = (hour: number, [from, to]: readonly [number, number]): boolean => hour >= from && hour < to
+/** Lindqvist's daughter comes along on the forenoon of every ninth day. */
+export const visitAt = (day: number, seed: number, hour: number): boolean => (day + seed) % 9 === 4 && within(hour, [8, 12])
 /** The house of a back gate, about the middle of its pen's edge: half as long as it is along that, how far it comes out over it to either side, and how high it is, metres (gate.keeper). */
 const GATE = { along: 11, across: 8, high: 10 }, RISE = Math.tan((PLAN_LOOK.iso.pitchDegrees * Math.PI) / 180), TO_VIEW = Math.PI / 4
 /** So far at most he is turned from the player while he stands by his animal, radians. */
@@ -163,16 +163,17 @@ export function sceneOf(g: Ground, who: number, set: boolean): Scene | null {
 }
 
 interface Man extends At { x: number; z: number; facing: number; way: At[]; to: string; moves: boolean; /** He goes with the keeper of the lane. */ lane: boolean; idle: boolean; /** He has stopped to speak. */ halts: boolean }
+interface Says { readonly who: string; readonly text: string }
 export interface SixByDay {
-  /** `g`: what is in view, null: none of it; `life`: seconds its day went on, `seconds` of the player's; `on`: whether a place is on the page; `seen`: seconds in which words over a head could be read there. */
-  frame(g: Ground | null, life: number, seconds: number, half: number, on: (x: number, z: number) => boolean, seen?: number): void
+  /** `g`: what is in view, null: none of it; `life`: seconds its day went on, `seconds` of the player's; `on`: whether a place is on the page. */
+  frame(g: Ground | null, life: number, seconds: number, half: number, on: (x: number, z: number) => boolean): void
   views(half: number, time: number): readonly EntityView[]
   /** Which of them is under a point of the page, by his place in ROSTER. */
   at(p: { readonly x: number; readonly y: number }, page: (x: number, z: number, y: number) => { readonly x: number; readonly y: number } | null): number | null
   /** The pen he stands by, if it is his animal's. */
   by(who: number): number | null
   /** He is pressed, and says that; or no longer. */
-  speaks(who: number, says: Sentence | null): void
+  speaks(who: number, says: Says | null): void
   /** Somebody else is pressed. */
   hush(): void
   says(): { readonly who: string; readonly text: string; readonly at: { readonly x: number; readonly z: number; readonly y: number } } | null
@@ -183,14 +184,13 @@ export interface SixByDay {
 const sizeAt = (half: number): number => Math.min(PLAN_LOOK.guestScale, Math.max(1.7, half / PLAN_LOOK.guestLifeSizeBelow))
 const cellMid = (cell: number): At => ({ x: (xOf(cell) + 0.5) * M, z: (yOf(cell) + 0.5) * M })
 
-/** `heard`: what he said has stood there long enough to have been heard. */
-export function createSixByDay(heard: (says: Sentence) => void): SixByDay {
+export function createSixByDay(): SixByDay {
   const men = new Map<number, Man>()
   let ground: Ground | null = null, scenes = new Map<number, Scene>(), tall = 1.75, last = { on: '', day: -1, at: 0 }, set = false
-  let talk: { readonly who: number; readonly says: Sentence; for: number; seen: number } | null = null
+  let talk: { readonly who: number; readonly says: Says; for: number } | null = null
   const clear = (): void => { men.clear(); scenes.clear(); talk = null }
   return {
-    frame(g, life, seconds, half, on, seen = seconds) {
+    frame(g, life, seconds, half, on) {
       ground = g
       tall = 1.75 * sizeAt(half)
       if (!g) return clear()
@@ -243,10 +243,7 @@ export function createSixByDay(heard: (says: Sentence) => void): SixByDay {
         if (who === OKAFOR && scene?.carries) set = true
       }
       if (talk) {
-        const was = talk.seen
         talk.for += seconds
-        talk.seen += seen
-        if (was < HEARD && talk.seen >= HEARD) heard(talk.says)
         if (talk.for >= SAYS || !men.has(talk.who)) talk = null
       }
     },
@@ -293,28 +290,13 @@ export function createSixByDay(heard: (says: Sentence) => void): SixByDay {
       return best
     },
     by(who) { const g = ground, m = men.get(who), pen = g && ownPen(g, who); if (!m || m.moves || m.lane || !pen) return null; const at = placeBy(g.site, pen); return Math.hypot(at.x - m.x, at.z - m.z) < 8 ? pen.id : null },
-    speaks(who, says) { talk = says && men.has(who) ? { who, says, for: 0, seen: 0 } : null },
+    speaks(who, says) { talk = says && men.has(who) ? { who, says, for: 0 } : null },
     hush() { talk = null },
     says() {
       const m = talk && men.get(talk.who)
-      return m && talk ? { who: talk.says.who, text: `${talk.says.who}: ${quoted(talk.says.text)}`, at: { x: m.x, z: m.z, y: tall + 0.4 } } : null
+      return m && talk ? { who: talk.says.who, text: `${talk.says.who}: “${talk.says.text}”`, at: { x: m.x, z: m.z, y: tall + 0.4 } } : null
     },
     where: () => [...men].map(([who, m]) => ({ who: ROSTER[who]!, x: m.x, z: m.z, moves: m.moves })),
-  }
-}
-
-/** In quotation marks, but for one that begins with somebody else's words in them. */
-export const quoted = (text: string): string => (text.startsWith('“') ? text : `“${text}”`)
-
-/** Seconds a sentence has to have stood on a card to have been read; and one that he may say again tomorrow is that card's as soon as it is seen, so that the next card he opens has another. */
-const READ = { new: 1.2, usual: 0.2 } as const
-/** What stands on a card as his sentence is heard once it has stood there long enough: told each frame what stands there. */
-export function createReads(heard: (says: Sentence) => void): (says: Sentence | null, seconds: number) => void {
-  let on: string | null = null, stood = 0
-  return (says, seconds) => {
-    const told = says?.told ?? null, key = told && `${told.who}:${told.line}:${told.on}:${told.pen}`
-    if (key !== on) { on = key; stood = 0 }
-    if (says && told && (stood += seconds) >= (isUsual(told.line) ? READ.usual : READ.new)) { stood = 0; heard(says) }
   }
 }
 

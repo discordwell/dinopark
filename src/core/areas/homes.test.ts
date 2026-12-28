@@ -1,4 +1,4 @@
-/** What the nurse does by herself once she is told what he looks for (R393): the grown ones nobody has a use for go to good homes, and word comes from there; and a pair may rest (day-5, D254). */
+/** What the nurse does by herself once she is told what he looks for (R393): the grown ones nobody has a use for go to good homes; and a pair may rest (day-5, D254). */
 import { describe, expect, it } from 'vitest'
 import { HATCHERY, HOMES } from '../data/areas.ts'
 import { DAY, done, pairOn, settled, stepped, until } from '../testing/nursery.ts'
@@ -29,16 +29,11 @@ describe('the grown ones', () => {
     // day-6 and day-3b, 2026-12-27 (D322): "Find them good homes" was chosen by itself as soon as they asked her for less.
     expect(yard(broods(withYard(all, { ...NOTHING, sizes: ['small'] })).isle)).toHaveLength(5)
   })
-  it('are heard of once each, some days later, never two at a time', () => {
-    let isle = withYard([plain(1), plain(2)], { ...NOTHING, homes: true })
-    const words: { day: number; name: string | null }[] = []
-    for (let d = 0; d < 14; d++) for (let i = 0; i < HATCHERY.hours.length; i++) {
-      const out = broods({ ...isle, day: base.day + d })
-      isle = out.isle
-      for (const h of out.happened) if (h.kind === 'word') { words.push({ day: d, name: h.name }); expect(h.to).toBeLessThan(h.name === null ? HOMES.eggs : homesFor(h.species)) }
-    }
-    expect(words.filter((w) => w.name !== null).map((w) => w.name)).toEqual(['Plain1', 'Plain2'])
-    for (let i = 1; i < words.length; i++) expect(words[i]!.day - words[i - 1]!.day).toBeGreaterThanOrEqual(HOMES.wordDays)
+  it('go to a home of their sort each, and the island knows the last of them', () => {
+    const out = broods(withYard([plain(1), plain(2)], { ...NOTHING, homes: true })), { sent, n } = out.isle.bred.homes!
+    expect(sent.map((h) => h.name)).toEqual(['Plain1', 'Plain2'])
+    expect(n).toBe(2)
+    for (const h of sent) expect(h.to).toBeLessThan(homesFor(h.species))
   })
   it('are the same that he can sell with one click', () => {
     const isle = withYard([plain(1), plain(2, { named: true })], null), a = isle.areas.find((x) => x.brood)!

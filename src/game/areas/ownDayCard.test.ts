@@ -51,14 +51,14 @@ describe('the day and what is said of it', () => {
     const isle = named(), sleep = Math.round(readIsle(isle).guests), letter: Isle['letter'] = { open: 7, by: 99, late: false, decided: [], ask: sleep + 40 }, today = { ...isle, day: isle.ownDays!.at(-1)!.on, letter }
     const says = (guests: number, on: Isle = today): string => askOf({ ...on, guests }).strip.says
     expect(letterNow(today)).not.toBeNull()
-    expect(says(sleep + 90)).toBe('They go home tonight. We count who sleeps here.')
+    expect(says(sleep + 90)).toBe('They go home tonight: we count who sleeps here.')
     expect(says(sleep + 10)).not.toContain('sleeps here')
     expect(says(sleep + 90, { ...today, day: isle.day })).not.toContain('sleeps here')
   })
   it('names the hotel and his wall only where a picture hangs there', () => {
     const d = { ...named().ownDays!.at(-1)!, guests: 405 }
-    expect(OWN_DAY_SAYS.over(d, true, true)).toMatch(/^405 people were here for .+\. The picture hangs in the hotel, and one on your wall\.$/)
-    expect(OWN_DAY_SAYS.over(d, true, false)).toMatch(/The picture hangs in the hotel\.$/)
+    expect(OWN_DAY_SAYS.over(d, true, true)).toMatch(/^405 people were here for .+; the picture hangs in the hotel and on your wall\.$/)
+    expect(OWN_DAY_SAYS.over(d, true, false)).toMatch(/the picture hangs in the hotel\.$/)
     expect(OWN_DAY_SAYS.over(d, false, false)).not.toContain('picture')
     expect(ownDayPrint(d, 405).startsWith(ownDayIs(d))).toBe(true)
   })

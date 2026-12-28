@@ -108,8 +108,8 @@ function livingLine(card: EndingCard): { living?: string } {
 
 function deathLines(card: EndingCard, park: ParkState): { deaths: string[]; faces: (MemberId | null)[] } {
   const named = shownDead(card).flatMap((f) => {
-    // R160: the claw's man, taken in your frame in the control room.
-    if (f.fate === 'culled') return [{ line: `${f.name} was taken by the claw.`, member: f.member }]
+    // R446: the man before the tunnel's door. R160: on a night without him the claw's man, taken in your frame in the control room.
+    if (f.fate === 'culled') return [{ line: card.outside === undefined ? `${f.name} was taken by the claw.` : `${f.name} was taken by the ${SPECIES[card.outside].name.toLowerCase()} outside the command center.`, member: f.member }]
     const hit = card.hits.find((h) => h.died && h.takenBy === f.member)
     return [{ line: hit ? `${f.name} died: ${causeText(hit.cause, park)}.` : `${f.name} died.`, member: f.member }]
   })

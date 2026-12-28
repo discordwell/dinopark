@@ -224,13 +224,15 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('player.hurt'), cue('step.bump.wall')]
     case 'doorBites':
       return [cue('player.hurt'), cue('animal.call', ground(event.at), HURT.callVolume)]
-    // R334: in the voices the night's hunters have, a room's width off.
-    case 'domeHunter':
-      return [cue(prowlSound(event), ground(event.at), PROWL_VOICES.volume[event.what])]
     case 'raptorDrop':
       return [cue('pack.chitter', ground(event.at))]
     case 'doorSlam':
       return [...(event.alone === true ? [] : [cue('animal.charge', ground(event.at))]), cue('door.open', ground(event.at), 0.6)]
+    // R446: heard on the scene's own clock, as it is drawn (outThereView.ts); and his own death, as anywhere in the night.
+    case 'eaten':
+      return []
+    case 'openingTakes':
+      return dying(SPECIES[event.by].asset, event.taken.teeth)
     case 'chomp':
       // Heard when the drawn jaws close, which the view stages after the rules' bite (opening.ts momentsOf, 'bite').
       return []
@@ -650,8 +652,6 @@ export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing |
     // Sound seven: a man's scene hears its animal where it struck from (its hit's `at`), not where the two go down.
     if (e.kind === 'guardSaves') {
       const hit = events.find((h): h is Extract<GameEvent, { kind: 'hit' }> => h.kind === 'hit' && h.hit.takenBy === e.member)
-      // R334: the opening's is no actor and no hit of the night's: it struck where the event says.
-      if (e.by === 'opening') return saveCues(e, e.striker?.at ?? e.at, undefined, 'animal.velociraptor', e.at)
       const lies = e.by === 'headline' ? null : (hearing?.actorAt(e.by) ?? null)
       return saveCues(e, hit?.at ?? e.at, hit?.you, hearing?.assetOf?.(e.by), lies ?? hit?.at ?? e.at)
     }
@@ -671,10 +671,10 @@ export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing |
 }
 
 /** R385: his own death: the blow and his fall, who stands over him, and the bite it goes black on (TAKEN_HEARD); with nobody to show, the bite at once, as it was. */
-function dying(asset: string | undefined): SoundCue[] {
+function dying(asset: string | undefined, teeth?: true): SoundCue[] {
   if (!TAKEN.on || asset === undefined) return [cue('player.die')]
   const by = Object.values(SPECIES).find((s) => s.asset === asset)?.id ?? Object.entries(PACKS).find(([, p]) => p.asset === asset)?.[0]
-  const over = TAKEN_HEARD.over[wayOf(asset)].map((o): SoundCue => ({ ...cue(o.sound, null, o.volume), after: o.at, upon: true, ...(by === undefined ? {} : { by: by as NonNullable<SoundCue['by']> }) }))
+  const over = TAKEN_HEARD.over[wayOf(asset)].filter((o) => teeth !== true || o.at < TAKEN.teeth.from).map((o): SoundCue => ({ ...cue(o.sound, null, o.volume), after: o.at, upon: true, ...(by === undefined ? {} : { by: by as NonNullable<SoundCue['by']> }) }))
   return [cue('player.thrown'), ...over, { ...cue('player.die'), after: WAKE.holdSeconds - TAKEN_HEARD.biteAfter }]
 }
 

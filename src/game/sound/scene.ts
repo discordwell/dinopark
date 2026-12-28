@@ -15,6 +15,9 @@ import { penCentre, speedOf } from '../../core/breach/animals/spawn.ts'
 import { distance, type Vec2 } from '../../core/geom/vec2.ts'
 import { OPENING, OPENING_PLAN } from '../../core/data/opening.ts'
 import { openingPoint } from '../../core/breach/opening.ts'
+import { eaterAt } from '../../core/breach/outThere.ts'
+import { breakerOf } from '../../core/breach/shutters.ts'
+import { SHUTTERS, TEARS, WINDOW } from '../../core/data/openingNight.ts'
 import { townBreath } from '../../core/breach/townRoad.ts'
 import { heartUp } from '../../core/breach/aid.ts'
 import { nobodyHeard } from '../../core/breach/silences.ts'
@@ -295,23 +298,27 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
   const o = b.opening
   // Sound fifteen (R182 (2)): before its claw is in, the claw's animal is at the dome where it tears through (the thump
   // and the tear are its own), not at its place in the rules' park; ears.ts --strays heard both from no animal.
-  const tear = o ? openingPoint(level, OPENING_PLAN.hole) : null
-  if (o && tear && o.beat === 'dome' && o.sinceCut < OPENING.clawSeconds) return { kind: 'hold', animals: [animal(tear, level.headline.species)] }
+  // R446: on the one night it is at the window's shutters, and through them, at the tunnel's mouth.
+  const shut = o?.shutters, tear = !o ? null : shut === undefined ? openingPoint(level, OPENING_PLAN.hole) : openingPoint(level, { u: 0, v: shut.through === undefined ? WINDOW.v + 1.5 : SHUTTERS.mouth.at + 1 })
+  const breaker = shut === undefined ? level.headline.species : breakerOf(level)
+  if (o && tear && o.beat === 'dome' && o.sinceCut < (shut === undefined ? OPENING.clawSeconds : TEARS.down)) return { kind: 'hold', animals: [animal(tear, breaker)] }
   if (o && (o.beat === 'dome' || o.beat === 'tunnel' || o.beat === 'door')) {
-    const inside = [animal(o.claw?.at ?? b.headline.at, level.headline.species)]
+    const inside = [animal(shut === undefined ? o.claw?.at ?? b.headline.at : tear!, breaker)]
     // Sound nine: the opening's raptor catches you only after a second in your frame (R139); that second is heard.
     if (o.raptor) {
-      const about = o.hunter !== undefined && o.hunter.does !== 'comes'
-      const coming = o.raptorFramed === undefined || about || o.fallen !== undefined ? undefined : comingOf(Math.max(0, distance(o.raptor.at, b.player.at) - OPENING.raptorReachMetres) / OPENING.raptorSpeed, o.raptorFramed)
-      inside.push({ ...animal(o.raptor.at, o.raptor.kind), key: o.fallen === undefined ? 'opening:raptor' : 'opening:mate', ...(coming !== undefined ? { coming } : {}), ...(about ? { prowls: 'about' as const } : {}) })
+      const coming = o.raptorFramed === undefined ? undefined : comingOf(Math.max(0, distance(o.raptor.at, b.player.at) - OPENING.raptorReachMetres) / OPENING.raptorSpeed, o.raptorFramed)
+      inside.push({ ...animal(o.raptor.at, o.raptor.kind), key: 'opening:raptor', ...(coming !== undefined ? { coming } : {}) })
     }
     return { kind: 'room', animals: inside, ...breathOfYou(level, b), ...(faced(b) ? { speaks: true as const } : {}) }
   }
-  const animals: HeardAnimal[] = b.actors.filter((a) => a.mode !== 'dead').map((a) => {
+  // R446: the one that eats the man out there is heard where it is seen, and not in its place of the rules' as well.
+  const out = o?.out === undefined ? undefined : level.opening.out, eater = out === undefined ? null : eaterAt(out, o!.out!)
+  const animals: HeardAnimal[] = b.actors.filter((a) => a.mode !== 'dead' && a.pen !== out?.eater.pen).map((a) => {
     const knows = a.pack === null ? undefined : b.prowl?.find((m) => m.pack === a.pack)?.knows
     const prowls = knows === undefined || knows === 'coming' || a.prowl?.does === 'sleeps' ? undefined : knows === 'curious' || knows === 'searching' || knows === 'guarding' || knows === 'following' || knows === 'shy' || knows === 'ending' ? ('about' as const) : ('round' as const)
     return { ...actorHeard(a, b.attention[a.id], b.tick, b.player.at), ...(prowls === undefined ? {} : { prowls }) }
   })
+  if (eater !== null) animals.push({ ...animal(eater.at, out!.eater.species), key: 'opening:eater', hunts: false })
   const fallen: HeardAnimal[] = b.actors.filter((a) => a.mode === 'dead' && a.gone === undefined).map((a) => animal(a.at, a.kind))
   const hl = b.headline
   // Sound seven: the big one stunned lies 'away' where a man's shot put it down, and is heard there until it is up.
@@ -323,7 +330,7 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
   // R220: hunting the walk to the gate it is awake to you: near, and standing or looking round, it is heard breathing where it
   // is (PROWL), so one in a refuge knows it is outside and hears it go. And whatever its kind, it hunts.
   const after = hl.phase === 'called' && ['cuts', 'stands', 'comes', 'looks'].includes(hl.hunt?.leg ?? '')
-  if (hl.phase !== 'away' || o || hlStunned !== undefined) animals.push({ ...animal(hl.at, bigKind), key: 'headline', alone: true, ...(after ? { hunts: true, stirred: 'roused' as const } : {}), ...(hlStunned !== undefined ? { stunned: hlStunned } : {}), ...(hlComing !== undefined ? { coming: hlComing } : {}), ...(hl.damaged === true ? { limping: true as const } : {}) })
+  if ((hl.phase !== 'away' || o || hlStunned !== undefined) && out?.eater.round !== true) animals.push({ ...animal(hl.at, bigKind), key: 'headline', alone: true, ...(after ? { hunts: true, stirred: 'roused' as const } : {}), ...(hlStunned !== undefined ? { stunned: hlStunned } : {}), ...(hlComing !== undefined ? { coming: hlComing } : {}), ...(hl.damaged === true ? { limping: true as const } : {}) })
   // Sound eleven: the big one hurt, going home: its limp is heard (gait.ts), and it hunts no one as it goes.
   else if (hl.damaged === true) animals.push({ ...animal(hl.at, bigKind), key: 'headline', alone: true, hunts: false, limping: true })
   // Sound fourteen (gameplay's bigOneLeaves): whole and going home, not yet at its pen's middle, it is heard walking there.
@@ -336,7 +343,7 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
   if (o?.pair) animals.push(animal(bite?.mark ?? o.pair.large.at, o.pair.large.kind), animal(bite?.mark ?? o.pair.small.at, o.pair.small.kind))
   // Sound fifteen (R182 (2)): the door shut on it, the opening's raptor is still there, hitting the door behind you; its
   // blow on the door is its own (ears.ts --strays heard it from no animal, the nearest 17 m off). It can reach no one.
-  if (o?.raptor && o.beat !== 'dome' && o.beat !== 'tunnel' && o.beat !== 'door') animals.push({ ...animal(o.raptor.at, o.raptor.kind), key: o.fallen === undefined ? 'opening:raptor' : 'opening:mate', hunts: false })
+  if (o?.raptor && o.beat !== 'dome' && o.beat !== 'tunnel' && o.beat !== 'door') animals.push({ ...animal(o.raptor.at, o.raptor.kind), key: 'opening:raptor', hunts: false })
   const p = b.player.at
   // Sound fifteen (WALLED): each animal near enough to matter with something that blocks sight between it and you.
   const colliders = levelColliders(level)
