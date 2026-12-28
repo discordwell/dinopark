@@ -200,6 +200,8 @@ function clear(w: DrawnWorld, x: number, z: number, feet: number, rounds: readon
   for (let i = 0; i < 10; i++) {
     deepest(w, x, z, feet, rounds)
     if (push.by <= SKIN) return { x, z }
+    // In the middle of something he is not put out of it at the far side.
+    if (push.by > MAN.radius * 2) return null
     x += push.x * (push.by + SKIN); z += push.z * (push.by + SKIN)
   }
   deepest(w, x, z, feet, rounds)

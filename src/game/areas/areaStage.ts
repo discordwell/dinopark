@@ -30,6 +30,7 @@ import { animalKey, inWalk, withLoose } from '../builder/loose.ts'
 import { roam, type AnimalPose } from '../builder/roam.ts'
 import { clearInside, roundLid } from '../builder/rideRoom.ts'
 import { splitStill } from '../builder/still.ts'
+import { LIP, sunkAt, sunkMesh, sunkPens, type SunkPen } from '../builder/sunkPens.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { cutKey } from '../../core/data/genes.ts'
@@ -49,6 +50,8 @@ const linesKey = (also: Also | null, site: Pick<FbPark, 'lines'>): string => als
 
 const PLAN_INSTANCED: ReadonlySet<string> = new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, 'fence.wire', 'fence.electric', 'fence.heavy', 'prop.lamp', 'corner.plant'])
 const SEATED: ReadonlySet<string> = new Set(['prop.sign.gate', 'platform.tower'])
+/** What lies, grows, stands or lives on a pen's own ground, and goes down with it: neither its fence nor its gates. */
+const SINKS = /^(ground\.exhibit|plant\.|corner\.plant|garden\.|prop\.(left|post)|animal\.)/
 /** Whoever is drawn this high, metres, is no longer on the ground: in a cabin, a car of a coaster, on a platform. */
 const OVER_GROUND = 2
 
@@ -76,6 +79,8 @@ export interface About {
   readonly walking?: Walking | null
   /** He is among them, under a hatch's lid (R429) or on his feet (R444): every animal is as large as life, and not as the plan has them to be seen from above. */
   readonly lifeSize?: boolean
+  /** On his feet: the sunk pens lie as deep as they are (builder/sunkPens.ts), and are not painted so. */
+  readonly afoot?: boolean
   /** He looks out from a hatch here: nothing grows before his eyes. */
   readonly under?: { readonly x: number; readonly z: number } | undefined
 }
@@ -213,13 +218,43 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   let ownLines: GondolaScene | null = null, laid: Also | null = null
   let walked: Walking | null = null
 
+  /** The sunk pens while he is on his feet here (R444), of the ground and the site they were read from; and what stands in one stands so much lower. */
+  interface Drops { readonly of: DayGround; readonly site: FbPark; readonly pens: readonly SunkPen[]; readonly fenced: ReadonlySet<number>; readonly mesh: Mesh }
+  let drops: Drops | null = null
+  const sinks = (e: EntityView): EntityView => {
+    if (!drops?.pens.length || !SINKS.test(e.asset)) return e
+    const deep = sunkAt(drops.pens, e.at.x, e.at.z)
+    // What is drawn in patches is laid again by its key; what moves is the same one.
+    return deep === 0 ? e : { ...e, key: e.clip === null ? `${e.key}~` : e.key, at: { ...e.at, y: e.at.y - deep } }
+  }
+  const lowered = new WeakMap<readonly EntityView[], { readonly in: Drops; readonly out: readonly EntityView[] }>()
+  const sunk = (views: readonly EntityView[]): readonly EntityView[] => {
+    if (!drops?.pens.length) return views
+    const was = lowered.get(views)
+    if (was?.in === drops) return was.out
+    const out = views.map(sinks)
+    lowered.set(views, { in: drops, out })
+    return out
+  }
+  const dig = (on: DayGround | null, site: FbPark | null): void => {
+    if (drops && drops.of === on && drops.site === site) return
+    drops?.mesh.removeFromParent()
+    drops?.mesh.geometry.dispose()
+    drops = null
+    if (!on || !site) return
+    const pens = sunkPens(on.relief, site), deep = new Set(pens.map((p) => p.pen))
+    drops = { of: on, site, pens, fenced: new Set(on.relief.drops.flatMap((d) => (deep.has(d.pen) ? [] : [d.pen]))), mesh: sunkMesh(pens) }
+    root.add(drops.mesh)
+  }
   /** The banks, standing while nothing is in the hand. */
-  let banks: DayGround | null = null
-  const stand = (on: DayGround | null): void => {
-    if (on === banks) return
-    banks?.group.removeFromParent()
+  let banks: DayGround | null = null, shown: Object3D | null = null
+  const stand = (on: DayGround | null, foot: boolean): void => {
+    const show = on && (foot ? on.banks() : on.group)
     banks = on
-    if (on) root.add(on.group)
+    if (show === shown) return
+    shown?.removeFromParent()
+    shown = show
+    if (show) root.add(show)
   }
   const up = (x: number, z: number): number => banks?.up(x, z) ?? 0
   /** Whoever and whatever is on the ground stands on it as it is drawn, bank or lawn (D287: the four stood in it to the hair); who rides over it in a cabin or a car does not. */
@@ -285,11 +320,14 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const pieceSet = areaPieces(a.area, full, crates, boardOf(a.area, a.breeds))
       const waysKey = far ? day.key : ''
       const cliffKey = cliffs?.still(a.area, stillRoot) ?? ''
-      const standing = `${about?.under ? `${about.under.x},${about.under.z}` : ''}${cliffKey}${day.key}#${walking?.keys.still ?? ''}#${linesKey(also, site)}#${pieceSet.map((p) => `${p.key}${p.x},${p.z},${p.turn}${p.variant.full}${p.variant.board ? JSON.stringify(p.variant.board) : ''}`).join()}`
+      const foot = about?.afoot === true
+      const standing = `${foot ? 'afoot' : ''}${about?.under ? `${about.under.x},${about.under.z}` : ''}${cliffKey}${day.key}#${walking?.keys.still ?? ''}#${linesKey(also, site)}#${pieceSet.map((p) => `${p.key}${p.x},${p.z},${p.turn}${p.variant.full}${p.variant.board ? JSON.stringify(p.variant.board) : ''}`).join()}`
       if (ways && (ways.key !== waysKey || standing !== pass.stillKey)) { ways.batch.dispose(); ways = null }
       const banked = groundOf(a)
-      stand(level ? null : banked)
-      const on = (views: readonly EntityView[]): readonly EntityView[] => (banks ? banks.on(views) : views)
+      stand(level ? null : banked, foot)
+      dig(foot ? banks : null, site)
+      stock.setHoles(drops?.pens.map((p) => ({ x0: p.x0 + LIP, z0: p.z0 + LIP, x1: p.x1 - LIP, z1: p.z1 - LIP, deep: p.deep })) ?? [])
+      const on = (views: readonly EntityView[]): readonly EntityView[] => (banks ? sunk(banks.on(views, drops?.fenced)) : views)
       const plain = ground(day.park)
       layer.sync(on(walking ? plain.filter((e) => !walking.aside(e)) : plain))
       const rode = fbMeadow(stands).rides ?? null
@@ -299,7 +337,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const planted = all.filter(isGarden)
       garden.draw(on(fbMeadow(stands).rides?.clears(planted) ?? planted), wall, half, about?.play && { ...about.play, coats: on(about.play.coats) })
       // Those that break out together are made one after another: all in the frame of the alarm, they held it up.
-      movers.sync(banks ? moving.map(onGround) : moving, 0, about?.out.length ? 2 : Infinity)
+      movers.sync(banks ? moving.map((e) => sinks(onGround(e))) : moving, 0, about?.out.length ? 2 : Infinity)
       heldCoat = held?.coat ?? null
       heldLayer.sync((held?.entities ?? []).flatMap((e) => heldFromAfar(e, half)))
       heldPieces(held?.pieces ?? [])
@@ -356,6 +394,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     dispose() {
       pieces([]); heldPieces([]); laidTrail(null, false); heldTrail(null, false)
       ways?.batch.dispose()
+      dig(null, null)
       for (const p of [pass.still, pass.moving]) { p?.mesh.removeFromParent(); p?.dispose() }
       layer.dispose(); flowers.dispose(); movers.dispose(); heldLayer.dispose()
       guests.dispose(); keepers.dispose(); flutter.dispose(); garden.dispose(); herds.dispose(); yard.dispose(); small.dispose(); cliffs?.dispose(); ownLines?.dispose()

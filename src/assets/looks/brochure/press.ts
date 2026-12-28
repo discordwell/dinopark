@@ -51,6 +51,11 @@ export function lookStock(look: Look) {
   return shop
 }
 
+/** The most sunk pens an area can have. */
+const HOLES = 24
+const holesGLSL = `uniform vec4 holes[${HOLES}];uniform float holeDeep[${HOLES}];uniform int holeCount;
+      float holeAt(vec2 p){for(int i=0;i<${HOLES};i++){if(i>=holeCount)break;vec4 h=holes[i];if(p.x>h.x&&p.y>h.y&&p.x<h.z&&p.y<h.w)return holeDeep[i];}return 0.;}`
+
 function printShop(night: boolean) {
   const site = night ? new T.Vector2() : new T.Vector2(720, 480)
   // Preserve the walked grass RGB (also sampled inside exhibits). Only
@@ -103,10 +108,13 @@ function printShop(night: boolean) {
     viewport: { value: viewport },
   }
   const printInk = { value: true }
+  // Pens whose ground lies under the lawn's (R444): as rectangles, how deep, and how many. Nothing that lies flat on the lawn is printed over one.
+  const holes = { holes: { value: Array.from({ length: HOLES }, () => new T.Vector4()) }, holeDeep: { value: new Float32Array(HOLES) }, holeCount: { value: 0 } }
   const stock = new T.ShaderMaterial({
     side: T.DoubleSide,
     defines: { ...(night ? { NIGHT: 1 } : {}) },
     uniforms: {
+      ...(night ? {} : holes),
       ...Object.fromEntries(Object.entries(maps).map(([k, value]) => [k, { value }])),
       sun: { value: sun },
       wash: { value: wash },
@@ -298,8 +306,15 @@ function printShop(night: boolean) {
         }
       }
       #endif
+      #ifndef NIGHT
+      ${holesGLSL}
+      #endif
       void main(){
         int kind=int(ink.w+.5);
+        #ifndef NIGHT
+          // The lawn over a sunk pen, a wood's floor there, and the island's own land under both (areas/land.ts LOW): not what stands or walks in it.
+          if(holeCount>0 && abs(norm.y)>.9 && world.y<.12 && ((world.y>-.5 && (kind==2 || kind==${tile.glade})) || (kind==0 && abs(world.y+1.4)<.02)) && holeAt(world.xz)>0.) discard;
+        #endif
         bool kerb=kind==${tile.kerb}, pavingStrip=kind==${tile.paving};
         if(pavingStrip) kind=3;
         bool cornerStone=kind==${tile.stone};
@@ -904,17 +919,27 @@ function printShop(night: boolean) {
         stencilFunc: T.EqualStencilFunc,
         stencilRef: 0,
         stencilZPass: T.IncrementStencilOp,
-        uniforms: { sun: { value: sun } },
+        uniforms: { sun: { value: sun }, ...holes },
+        // What stands in a sunk pen throws its shadow on that pen's ground, and nothing else throws one there.
         vertexShader: `
           uniform vec3 sun;
+          varying vec3 on;
+          ${holesGLSL}
           void main(){
             vec3 p=position;
-            p.xz-=sun.xz*p.y*.49/max(.26,sun.y);
-            p.y=.074;
+            float deep=holeCount>0?holeAt(p.xz):0.;
+            p.xz-=sun.xz*(p.y+deep)*.49/max(.26,sun.y);
+            p.y=.074-deep;
+            on=p;
             gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
           }`,
         fragmentShader: `
-          void main(){ gl_FragColor=vec4(.025,.235,.265,.34); }`,
+          varying vec3 on;
+          ${holesGLSL}
+          void main(){
+            if(holeCount>0 && on.y>0. && holeAt(on.xz)>0.) discard;
+            gl_FragColor=vec4(.025,.235,.265,.34);
+          }`,
       })
   let sources: readonly Light[] = []
   function setLights(state: Lighting) {
@@ -990,5 +1015,10 @@ function printShop(night: boolean) {
     pass.renderOrder = 10
     return pass
   }
-  return { night, stock, fades, shadow, maps, lightUniforms, setLights, setGround, atmosphere, bytes }
+  /** The sunk pens of what is drawn next, as their ground's rectangles and how deep it lies; none of them, and the lawn is whole. */
+  function setHoles(of: readonly { readonly x0: number; readonly z0: number; readonly x1: number; readonly z1: number; readonly deep: number }[]): void {
+    const n = (holes.holeCount.value = Math.min(HOLES, of.length))
+    for (let i = 0; i < n; i++) { const h = of[i]!; holes.holes.value[i]!.set(h.x0, h.z0, h.x1, h.z1); holes.holeDeep.value[i] = h.deep }
+  }
+  return { night, stock, fades, shadow, maps, lightUniforms, setLights, setGround, setHoles, atmosphere, bytes }
 }
