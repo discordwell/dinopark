@@ -36,7 +36,7 @@ const SAVED = (first: SpeciesId): string => `The last lamp is kept for a ${anima
 /** All of them have a pair that lays. The hand and the head nurse say it in the same words: she promised eggs where the tip saw no nest free (day-2, 2026-12-24). */
 const TAKEN = (b: BroodReading): string => `${b.holds.nests === 2 ? 'both' : `all ${b.holds.nests}`} nests are taken`
 /** Large animals lay only where there is land enough (hatchery.ts roomLacks). */
-const SMALL = (a: AreaReading, species: SpeciesId): string => `they breed on ${roomLacks(a.area, species) ?? USE.hatchery.least} squares of breeding land`
+const SMALL = (a: AreaReading, species: SpeciesId): string => `they breed in a zone of ${roomLacks(a.area, species) ?? USE.hatchery.least} squares`
 export const nestsFull =(b: BroodReading): boolean => b.pairs.filter((p) => p.lays).length >= b.holds.nests
 
 /** What a pen in the hand means to the nests: its mate, who would see it, whom it would stop, and the yard. `id` is the pen's own. */

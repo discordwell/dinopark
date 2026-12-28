@@ -11,7 +11,7 @@ import { EGGS, HATCHERY, MEETS, NURSERY, PEN, heartOf, type HeartId } from '../d
 import { isMixed } from '../data/coatMix.ts'
 import { CLUTCH, COPIES, bornCoat, childOf, copiesOf, count, givesOf, lacksOf, ofItsKind, shown, statsOf, withCopies, type Copy, type Genes, type Trait } from '../data/genes.ts'
 import { FB_SPECIES, NAME_MAX, NOVELTY } from '../data/frontBack.ts'
-import { BREEDS_FROM, SQUARES_MOST, USE } from '../data/squares.ts'
+import { BREEDS_FROM, SQUARES_MOST } from '../data/squares.ts'
 import type { ParkReading } from '../frontback/rules.ts'
 import { sideOf, squareCells, type FbPen } from '../frontback/park.ts'
 import { createRng, type Rng } from '../rng.ts'
@@ -84,12 +84,12 @@ export const isGreat = (area: Pick<Area, 'id'>): boolean => heartOf(area).pieces
 const housing = (area: Pick<Area, 'id' | 'heart' | 'squares'>): Housing => (!isGreat(area) ? NURSERY : area.squares === undefined ? HATCHERY : { nests: Math.min(HATCHERY.nests, Math.floor(area.squares.length / 2)), lamps: HATCHERY.lamps, room: HATCHERY.room })
 
 /**
- * How many squares a kind wants of a breeding zone before it lays, where it is more than there are; null where there is room ("minimum space requirements ... like dinosaur breeding if you
- * want to breed the big, valuable ones", the owner 2026-12-27). One nursery in a zone of another kind has room for the small ones.
+ * How many squares a kind wants of a zone before it lays there, where it is more than there are; null where there is room ("minimum space requirements ... like dinosaur breeding if you
+ * want to breed the big, valuable ones", the owner 2026-12-27). A nursery in a zone of another kind goes by that zone's squares, the landing's six among them.
  */
-export function roomLacks(area: Pick<Area, 'id' | 'heart' | 'squares'>, species: SpeciesId): number | null {
+export function roomLacks(area: Pick<Area, 'squares'>, species: SpeciesId): number | null {
   const wants = BREEDS_FROM[species] ?? 0
-  return wants > (isGreat(area) ? area.squares?.length ?? SQUARES_MOST : USE.hatchery.least) ? wants : null
+  return wants > (area.squares?.length ?? SQUARES_MOST) ? wants : null
 }
 
 /** The yard's cells, where the area has one. */
