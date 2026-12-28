@@ -89,17 +89,20 @@ const kindOf = (p: PaperPen): string => {
   return p.kind === 'ground' ? many(p.head ?? 0, kind.toLowerCase()) : p.breed === undefined ? kind : `${p.breed} ${kind.toLowerCase()}`
 }
 
-/** `day`: the picture of the ground, as large as the sheet. */
-export function areaSheet(paper: ParkPaper, day: HTMLCanvasElement): SheetDrawing {
+export function areaSheet(paper: ParkPaper): SheetDrawing {
   const left = paper.asLeft!, site = siteOf(left)
+  const bare: SheetDrawing['bare'] = ({ ctx, at }) => {
+    ctx.fillStyle = INK.paper
+    ctx.fillRect(0, 0, SIZE.width, SIZE.height)
+    border(ctx, at)
+  }
   return {
+    bare,
     shape: AREA_SHAPE,
     faces: SHEET_FACES,
-    draw({ ctx, at }) {
+    draw({ ctx, at }, day) {
       const words: PrintedWord[] = [], things: PrintedThing[] = []
-      ctx.fillStyle = INK.paper
-      ctx.fillRect(0, 0, SIZE.width, SIZE.height)
-      border(ctx, at)
+      bare({ ctx, at })
       ctx.drawImage(day, 0, 0, SIZE.width, SIZE.height)
       const under = inkUnder(day), off = offSheet(AREA_SHAPE)
       const corners = (p: Vec2, size: Vec2, up = 0): Point[] => [at(p, up), at({ x: p.x + size.x, z: p.z }, up), at({ x: p.x + size.x, z: p.z + size.z }, up), at({ x: p.x, z: p.z + size.z }, up)]

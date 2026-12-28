@@ -29,7 +29,8 @@ How the paper is made (the coordinating session's, 2026-12-27, reversible; it ta
 - Few words: his animals, what he has named himself, the command center, the airfield, the way on. What a house or a yard is, its picture says.
 - What is below the ground is in his own ink: a small mark at every hatch that leads down to a hall, and a larger one, "Keepers' room", where the way down to it is.
 - A pin stands where he is, his ring and the way he looks lie on the ground; no word of his own lies under them.
-- It is printed in the dark before each part of the night, and not while he plays.
+- Its printing is begun in the dark before each part of the night, beside the page (`src/game/paper/print.worker.ts`), and never stops the picture: what is not done when he plays goes on a few
+  milliseconds of the card at a time, and who raises the map sees it as far as it is printed, the names last.
 
 **R446. How the night begins.** The command centre has blast shutters. The animal has to tear its way through them, "really ripping the metal", and that gives him time to find his bearings and the door. A couple of other people are in the room; they run out ahead of him into the night and are not seen again. When he comes out, one of his larger animals eats a man, as a scene that always plays.
 
