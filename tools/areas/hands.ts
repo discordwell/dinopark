@@ -1,7 +1,7 @@
 /**
  * What the HAND on the page does, with the mouse and the keys, on an island of squares as a player has it. The scripted players lay by the rules alone and never through the page's hand: from 2026-12-27 to 28
  * no riding loop could be laid by hand, and no test and no table said so.
- *   OUT=shots node tools/areas/hands.ts [loop] [jeep] [tools] [--seed=1] [--days=14]      on a machine with a build (DRIVE_NO_BUILD=1)
+ *   OUT=shots node tools/areas/hands.ts [loop] [jeep] [tools [--fresh]] [--seed=1] [--days=14]      on a machine with a build (DRIVE_NO_BUILD=1)
  *   tools  every tool of every tray in one zone of each kind he has, money in hand: pointed at where the rules would have it, clicked, and looked for in the zone
  *   loop   his stables, the loop taken from its tray and drawn from his gate and home, and riders on it
  *   jeep   a safari's range fenced over the jeeps' gate, and a jeep of the yard that takes him round and home
@@ -10,6 +10,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { tryAct, type AreaAct } from '../../src/core/areas/acts.ts'
+import { nextLand } from '../../src/core/areas/landPlayers.ts'
 import { atJeepGate } from '../../src/core/areas/range.ts'
 import type { SpeciesId } from '../../src/contract/park.ts'
 import { rideGates, rideOn } from '../../src/core/areas/ride.ts'
@@ -146,8 +147,12 @@ await driveBuild(3000, async (page, url) => {
   }
 
   if (wants('tools')) {
-    first = await open()
     const rich = (): Promise<void> => page.evaluate(() => { const r = (window as Hooked).__areas!.run() as unknown as { isle: Isle }; r.isle = { ...r.isle, cashM: 900 } })
+    // --fresh: on a new island with one zone of each use bought and nothing on it yet; else on the scripted player's as it stands, where much is full.
+    first = await open()
+    if (args.includes('--fresh')) for (let n = 0; n < 7; n++) { await rich(); const next = nextLand(await isle(), 'squares'); if (next) await act(next.act) }
+    first = await isle()
+    console.log(`      the zones: ${first.areas.map((a) => a.id).join(' ')}`)
     /** How much of everything a zone has: what a click has set down shows in it. */
     const holds = (a: Area): Record<string, number> => ({
       pens: a.site.pens.length, houses: a.site.buildings.length, resorts: a.resorts.length, nursery: a.nursery ? 1 : 0, garden: a.site.decor?.length ?? 0, lines: a.site.lines?.length ?? 0, coasters: a.site.coasters?.length ?? 0,
