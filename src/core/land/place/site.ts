@@ -81,7 +81,7 @@ export interface Site {
   readonly doors: readonly { readonly at: Vec2; readonly out: Vec2 }[]
   /** Where his last steps go, out between the leaves of the gate he leaves by: a parasol of the walk stood in them. */
   readonly leaves: Bounds | undefined
-  /** The squares of his keepers' lanes that are sunk, all but where the gate he leaves by stands on one: behind its leaves was a pit with no way out (islands 2 and 7, day-6's high land); and those before the doors they begin at. */
+  /** The squares of his keepers' lanes that are sunk, all but where the gate he leaves by stands on one: behind its leaves was a pit with no way out (islands 2 and 7, day-6's high land); and where a cable's stair comes down: the old cable's hung over the lane, and it is the only way to that hall (2026-12-28). */
   readonly lanes: ReadonlySet<number>
   readonly doorsOfLanes: readonly number[]
   /** What of the day stands beside his ways and on the open ground (contract/park.ts). */
@@ -236,7 +236,8 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
   // The control room's dome and its tunnel, where the night begins.
   pads.push({ box: grown(boundsOf([-9, 9].flatMap((u) => [1, 41].map((v) => openingPoint(level, { u, v }))).map((p) => ({ min: p, max: p }))), 1), round: 2 })
   for (const b of kept) pads.push({ box: grown(b, 2), round: 2 })
-  pads.push(...linePads(level, park), ...coasterPads(level, park), ...tunnelPads(level, park))
+  const underStairs = linePads(level, park)
+  pads.push(...underStairs, ...coasterPads(level, park), ...tunnelPads(level, park))
 
   const steps = new Set<number>()
   park.walk.forEach((c, i) => {
@@ -246,7 +247,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
   const free = (c: number): boolean => use[c] === 'open'
   return {
     m, bounds: { min: { x: 0, z: 0 }, max: { x: SITE.width * m, z: SITE.height * m } }, use, pens, zones, steps, spots, pads, kept, doors: level.houses?.doors ?? [],
-    lanes: new Set([...lane].filter((c) => (use[c] === 'lane' || use[c] === 'walk') && (way === undefined || distance(centre(c as SiteCell), way.town.gate.at) > m / 2))), doorsOfLanes: laid?.doors ?? [], burn: new Set<number>(way?.lamps ?? []), wet: overWater(use), leaves: way && lastSteps(way.town.gate),
+    lanes: new Set([...lane].filter((c) => (use[c] === 'lane' || use[c] === 'walk') && (way === undefined || distance(centre(c as SiteCell), way.town.gate.at) > m / 2) && !underStairs.some(({ box: b }) => { const q = cellBox(c as SiteCell); return b.min.x < q.max.x && b.max.x > q.min.x && b.min.z < q.max.z && b.max.z > q.min.z }))), doorsOfLanes: laid?.doors ?? [], burn: new Set<number>(way?.lamps ?? []), wet: overWater(use), leaves: way && lastSteps(way.town.gate),
     day: laid ? { ...laid, growth: laid.growth.filter((p) => free(p.cell)) } : { walk: use.flatMap((u, c) => (u === 'walk' || u === 'square' ? [c as SiteCell] : [])), lane: [...lane] as SiteCell[], ride: [], growth: growsOn(park, free), lamps: [], beside: [], houses: [] },
     ridges: use.flatMap((u, c) => ((u === 'open' || u === 'forest') && park.terrain[c] === 'ridge' ? [centre(c as SiteCell)] : [])),
     cables: level.own === undefined ? [] : [...lowRails(level, park), ...(park.own?.lines ?? []).flatMap(({ posts, ring }) => posts.flatMap((p, i) => { const q = posts[i + 1] ?? (ring ? posts[0] : undefined); return q === undefined ? [] : [[p, q] as const] }))],
