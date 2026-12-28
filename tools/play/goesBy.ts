@@ -1,14 +1,17 @@
 /**
  * How the largest animal of an area goes by before him in his own night (R371; src/core/journey/goesBy.ts, src/core/breach/felt.ts), a whole scripted night played through:
  *
- *   node tools/play/goesBy.ts <sneak|run|shoot> <seed> [days=22] [--keep=DIR]     one night, a row of JSON
+ *   node tools/play/goesBy.ts <sneak|run|shoot> <seed> [days=22] [--looks] [--keep=DIR]     one night, a row of JSON
  *   node tools/play/goesBy.ts --table FILE ...                                     those rows as a table, with what tools/look/goes-by.ts found in the pictures (its rows in the same files)
  *
+ * --looks: he does what one does who hears a heavy tread by him: half a second later he stands and turns to where it was, and looks till it is gone. Without it the scripted player looks where his way goes and at nothing else.
  * `areas`: each area he came to by road: its largest, whether it is the one where that goes by, how it was felt there, and after how many seconds. `by`: each time it set out over his way: which area, when, how long, how
  * near, and the seconds he had it before him by the rules (in his picture, nothing between, nearer than 45 m). --keep: up to six moments of it as he sees them, for the page.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { IDLE_INPUT, type FirstPersonInput } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
+import { nothingAfterHim } from '../../src/core/breach/mapNight.ts'
 import { FELT } from '../../src/core/data/felt.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { distance } from '../../src/core/geom/vec2.ts'
@@ -22,6 +25,11 @@ export interface NightOfIt { readonly kind: 'night'; readonly way: string; reado
 export interface SeenRow { readonly kind: 'seen'; readonly name: string; readonly metres: number; readonly pixels: number; readonly contrast: number }
 
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
+const turned = (act: BreachAct, said: FirstPersonInput): FirstPersonInput => {
+  const { headline: h, player: p, tick } = act.breach
+  if (act.level.byRoad !== true || h.phase !== 'called' || h.hunt?.leg !== 'crosses' || tick - h.hunt.since < TICK_HZ / 2 || p.underground !== null || p.inside !== null || !nothingAfterHim(act.breach)) return said
+  return { ...IDLE_INPUT, crouch: said.crouch, yawDelta: Math.max(-0.07, Math.min(0.07, wrap(Math.atan2(-(h.at.x - p.at.x), -(h.at.z - p.at.z)) - p.yaw))) }
+}
 function night(way: string, seed: number, days: number, keep: string | undefined): NightOfIt {
   const areas: AreaRow[] = [], by: ByRow[] = []
   let on: ByRow | null = null, moments: BreachAct[] = []
@@ -52,7 +60,7 @@ function night(way: string, seed: number, days: number, keep: string | undefined
     if (p.underground === null && p.inside === null && Math.abs(wrap(Math.atan2(-(h.at.x - p.at.x), -(h.at.z - p.at.z)) - p.yaw)) < FELT.shown.picture && off < 45 && openBetween(level, p.at, h.at, 2)) on.before += 1 / TICK_HZ
     if (t % Math.round(TICK_HZ / 2) === 0) moments.push(act)
   }
-  const r = playNight(seed, days, way as Parameters<typeof playNight>[2], 120, () => {}, undefined, undefined, undefined, watch) as { readonly ended: string | null; readonly minutes?: number }
+  const r = playNight(seed, days, way as Parameters<typeof playNight>[2], 120, () => {}, undefined, undefined, undefined, watch, undefined, false, process.argv.includes('--looks') ? turned : undefined) as { readonly ended: string | null; readonly minutes?: number }
   over()
   const tidy = (x: number): number => Math.round(x * 10) / 10
   return { kind: 'night', way, seed, ended: r.ended, minutes: r.minutes ?? 0, areas, held: by.filter((x) => x.seconds === 0).length, by: by.filter((x) => x.seconds > 0).map((x) => ({ ...x, seconds: tidy(x.seconds), near: tidy(x.near), before: tidy(x.before) })) }

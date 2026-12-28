@@ -84,13 +84,14 @@ test('one who has turned away as it goes by is to have it another time, after th
   const { act } = crossesOn(5), sets = (a: BreachAct): boolean => a.breach.headline.hunt?.leg === 'crosses' && a.breach.tick >= (a.breach.headline.hunt.sets as number)
   let away = walks(act, sets).act
   expect(sets(away)).toBe(true)
-  const yaw = yawOf(away.breach.headline.at, away.breach.player.at)
+  const yaw = yawOf(away.breach.headline.at, away.breach.player.at), looked = away.breach.player.yaw
   for (let t = 0; t < 40 * TICK_HZ && away.breach.headline.hunt?.shows !== true; t++) away = next(away, { yawDelta: wrapAngle(yaw - away.breach.player.yaw) })
   expect(away.breach.headline.hunt?.shows).toBe(true)
   expect(hasGoneBy(away.breach)).toBe(false)
   expect(bigOneStirs(away.level, away.breach, 1).headline.hunt?.shows).toBe(true)
-  // He turns to look, and it goes by.
-  const saw = walks(away, (a) => hasGoneBy(a.breach)).act
+  // He stands and looks as he did, and it goes by.
+  let saw = away
+  for (let t = 0; t < 90 * TICK_HZ && !hasGoneBy(saw.breach); t++) saw = next(saw, { yawDelta: Math.max(-0.12, Math.min(0.12, wrapAngle(looked - saw.breach.player.yaw))) })
   expect(hasGoneBy(saw.breach)).toBe(true)
   expect(saw.breach.headline.hunt?.shows).toBeUndefined()
 }, 300_000)

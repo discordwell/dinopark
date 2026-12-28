@@ -49,12 +49,11 @@ export function stepFelt(level: BreachLevel, b: BreachState, journey: Journey | 
     if (felt.went === true && h.hunt !== undefined && h.hunt.shows !== true && h.phase === 'called') return goesOn(level, b, h, h.hunt, felt)
     // It was to cross his way: it has; or it does as soon as he would see it whole from where he is; or after so long it only calls.
     if (felt.way !== 'crosses' || h.hunt?.shows !== true || h.phase !== 'called' || (felt.rests !== undefined && b.tick < felt.rests) || !quietly(b, true)) return b
-    // He goes on his way as it does: what he looks at now, and what he will look at a few steps on. (On the page of a scripted night it went by at the edge of his eye as he turned to go.)
-    const turn = (b.tick as number) / 6, on = heGoesTo(level, b, FELT.shown.then), then = { ...on, still: true as const }, line = shownFrom(level, player, h.at, turn % 2 === 0 ? 0 : 1, then)
+    const turn = (b.tick as number) / 6, line = shownFrom(level, player, h.at, turn % 2 === 0 ? 0 : 1)
     if (line !== null) return { ...b, headline: crossesOver(b, h, h.hunt, line), felt: { ...felt, went: true } }
     // From where it is there is none: from somewhere before him, where it is set down unseen.
-    // By turns before him as he looks now, and as he will look down his way.
-    const now = turn % 2 === 0 ? setsOutBefore(level, player, player.at, h.at, turn / 2, then) : setsOutBefore(level, { ...on, stance: player.stance }, player.at, h.at, (turn - 1) / 2)
+    // By turns before him as he looks now, and as he will look a few steps down his way.
+    const now = turn % 2 === 0 ? setsOutBefore(level, player, player.at, h.at, turn / 2) : setsOutBefore(level, { ...heGoesTo(level, b, FELT.shown.then), stance: player.stance }, player.at, h.at, (turn - 1) / 2)
     if (now !== null) { const { feet: _f, ...off } = h; return { ...b, headline: crossesOver(b, { ...off, at: now.from, facing: yawOf(now.from, now.line.to) }, h.hunt, now.line), felt: { ...felt, went: true } } }
     if (secondsSince(b, felt.since) < FELT.crossSeconds) return b
     const { shows: _s, ...hunt } = h.hunt
