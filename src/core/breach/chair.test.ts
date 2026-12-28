@@ -181,7 +181,12 @@ describe("the high land's cable (R402)", () => {
 
   // On this island the pen by the dip has a stegosaurus (2026-12-28): the ride by E alone with everything alive as it is laid.
   it('takes him there with everything alive too: nothing strikes at him that has not growled three seconds before, and he is hurt once at the most', () => {
-    const went = goes(aboard(night), 220, (a) => (a.breach.rooms!.lift === true ? null : chair(a).does === 'stands' ? at(a, 'brake') : chair(a).does === 'hangs' ? at(a, 'crank') : {}))
+    // Each strikes with what it has: until then a stegosaurus had a triceratops' horned beak.
+    const with_: Readonly<Partial<Record<string, number>>> = { velociraptor: 0, dilophosaurus: 1, triceratops: 2, stegosaurus: 3, tyrannosaurus: 4, diplodocus: 5 }
+    const went = goes(aboard(night), 220, (a) => {
+      if (chair(a).under?.struck === a.breach.tick) expect(breachView(a, []).entities.find((e) => e.asset === 'line.claws')?.variant).toBe(with_[chair(a).under!.kind])
+      return a.breach.rooms!.lift === true ? null : chair(a).does === 'stands' ? at(a, 'brake') : chair(a).does === 'hangs' ? at(a, 'crank') : {}
+    })
     expect(inTheRoom(night.level.rooms![0]!, went.act.breach.player.at)).toBe(true)
     for (const [i, blow] of went.did.entries()) if (blow.what === 'draws') expect(blow.at - went.did.slice(0, i).findLast((d) => d.what === 'warns')!.at, 'seconds from its growl to its rearing').toBeGreaterThan(UNDER.warned - 0.01)
     expect(went.did.filter((d) => d.what === 'knock').length).toBeLessThanOrEqual(went.did.filter((d) => d.what === 'draws').length)

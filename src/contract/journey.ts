@@ -87,6 +87,8 @@ export interface Journey {
   readonly fell?: readonly { readonly name: string; readonly at: Vec2 }[]
   /** R371: something large has stood across the road in his lamps tonight: it is met once (playtest far-5: "the same scene again"). */
   readonly crossed?: true
+  /** R371: an area's largest animal has gone by before him tonight (core/journey/goesBy.ts): once. Absent: not yet. */
+  readonly goneBy?: true
   /** R390: the pens whose animal has stood before him in the area he is in (core/journey/stood.ts). */
   readonly stood?: readonly number[]
   /** R409: what lies about in the areas and on the roads he has been over. */

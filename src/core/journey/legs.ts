@@ -23,6 +23,7 @@ import { MAP_LIE } from '../data/mapNight.ts'
 import { silenceOf } from '../data/silences.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { metOnRoad } from '../breach/dear.ts'
+import { hasGoneBy } from '../breach/felt.ts'
 import { rodeMet } from '../breach/field.ts'
 import { jokesOver, jokesTold } from '../breach/houseMovers.ts'
 import { kindsTried } from '../breach/locked.ts'
@@ -41,6 +42,7 @@ import { roadNight } from './road.ts'
 import { offLine } from './roadLine.ts'
 import { skylineOf } from './skyline.ts'
 import { findsOf } from './finds.ts'
+import { goesByHere } from './goesBy.ts'
 import { passingOf, withPassing } from './passing.ts'
 import { keptIn, nearFirst } from './kept.ts'
 import { lovedIn } from './loved.ts'
@@ -81,7 +83,9 @@ function remembering(act: BreachAct): Journey {
   const { jeeps } = act.breach, drove = jeeps?.some((n) => n.road !== undefined) === true ? 1 : 0, died = jeeps?.some((n) => n.dead === undefined ? n.flat !== undefined || n.has === true : n.has === true) === true
   const had: Journey = drove === 0 && !died ? was : { ...was, cars: { drove: (was.cars?.drove ?? 0) + drove, ...(died || was.cars?.died === true ? { died: true as const } : {}) } }
   const rode: Journey = rodeMet(level, act.breach) && had.rode !== undefined && had.rode.met !== true ? { ...had, rode: { ...had.rode, met: true } } : had
-  const j: Journey = rode.crossed !== true && jeeps?.some((n) => n.met?.actor != null) === true ? { ...rode, crossed: true } : rode
+  const by: Journey = rode.crossed !== true && jeeps?.some((n) => n.met?.actor != null) === true ? { ...rode, crossed: true } : rode
+  // R371: what goes by before him has gone by: not on another ground too.
+  const j: Journey = by.goneBy !== true && hasGoneBy(act.breach) ? { ...by, goneBy: true } : by
   // R435: fed, she is so on the last road too.
   const fed = act.breach.headline.fed === true ? { fed: true as const } : {}
   if (level.road !== undefined || level.bigOne === undefined || (j.big !== undefined && fed.fed !== true)) return j
@@ -103,7 +107,7 @@ export function legAfter(isle: Parameters<typeof roadFrom>[0], j: Journey, to: G
 const withIsle = (isle: Cuttable, level: BreachLevel): BreachLevel => ({ ...level, isleAsLeft: isle.areas.map((area) => ({ seed: isle.seed, area, breeds: isle.bred.breeds })) })
 export function layLeg(isle: Cuttable, j: Journey): BreachAct {
   const plain = laid(isle, j)
-  const act = { ...plain, level: { ...withIsle(isle, withWaySigns(withTreats(withHallPipe(withUnasked(plain.level), j.done.length)))), ...(j.leg.kind === 'road' ? {} : { loved: lovedIn(isle, j.leg.area), kept: keptIn(isle, j.leg.area), ...yardIn(isle, j.leg.area) }) } }
+  const act = { ...plain, level: { ...withIsle(isle, withWaySigns(withTreats(withHallPipe(withUnasked(plain.level), j.done.length)))), ...(j.leg.kind === 'road' ? {} : { loved: lovedIn(isle, j.leg.area), kept: keptIn(isle, j.leg.area), ...yardIn(isle, j.leg.area), ...(goesByHere(isle, j, plain.level) ? { goesBy: true as const } : {}) }) } }
   // The big one's way out is known whole from the first, on the night as it is laid and as it is laid again.
   wayOutWhole(act.level)
   return act
