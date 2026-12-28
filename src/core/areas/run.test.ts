@@ -13,7 +13,7 @@ import type { CaseKind } from '../control/state.ts'
 import { KIND, N, TURNS, cellOf, type Turn } from '../frontback/park.ts'
 import { DAY_TICKS, OPEN_TICKS, ofDay, tickAt } from '../running/clock.ts'
 import { landIsle, tryAct, type AreaAct } from './acts.ts'
-import { bigNow, builtIn, chairIn, ripe, waits } from './bigOne.ts'
+import { bigNow, bigPutOff, builtIn, chairIn, ripe, waits } from './bigOne.ts'
 import { emptyOf, emptyPens } from './empty.ts'
 import { dueOut, nextOut, roadTo } from './escapes.ts'
 import { comesHome, fetchM } from './lost.ts'
@@ -422,6 +422,20 @@ describe('the big one', () => {
     const d = r.isle.day
     until(r, (d + 6) * DAY_TICKS)
     expect(bigNow(r)).toBe(false)
+  })
+
+  it('is put off, with nothing lost, where no night can be laid; and comes another evening', () => {
+    const isle = { ...ready(), outs: 1, big: { on: played.isle.day + 1, came: null }, areas: played.isle.areas.map((a) => ({ ...a, site: { ...a.site, broken: [] } })) }, r = startIsle(isle)
+    until(r, r.tick + DAY_TICKS / 2)
+    const before = r.isle
+    enterIsle(r, { tick: r.tick, kind: 'big' })
+    bigPutOff(r)
+    expect({ ...r.isle, big: null }).toEqual({ ...before, big: null })
+    expect(isleRuns(r)).toBe(true)
+    let came = false
+    const seen: number[] = []
+    while (!came && r.isle.day < isle.day + 8) { tickIsle(r); if (r.escape) { r.escape = null; continue } came = bigNow(r); if (came) seen.push(r.isle.day - isle.day) }
+    expect(seen[0]).toBeGreaterThan(0)
   })
 })
 

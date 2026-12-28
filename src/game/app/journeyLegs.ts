@@ -8,22 +8,25 @@ import { headedFor, journeyToward, stepInto } from '../../core/journey/legs.ts'
 import { layOnIsle } from './cutNight.ts'
 import type { LegsHook } from './hooks.ts'
 
-export function legsOf(isle: Isle): LegsHook {
+/** `fails`: he is through a gate, and what lies behind it cannot be laid. Told once. */
+export function legsOf(isle: Isle, fails?: () => void): LegsHook {
   /** What is laid, or being laid, by where he is and where it leads. */
-  let ahead: { readonly key: string; act: BreachAct | null } | null = null
+  interface Ahead { readonly key: string; act: BreachAct | null; fails?: true }
+  let ahead: Ahead | null = null, told = false
   const lay = (act: BreachAct): void => {
     const to = headedFor(act), j = act.journey!
     if (to === null) return
     const key = `${j.seen.length}:${j.leg.kind}:${to}`
     if (ahead?.key === key) return
-    const mine: { readonly key: string; act: BreachAct | null } = (ahead = { key, act: null })
-    void layOnIsle(isle, journeyToward(isle, act, to)).then((laid) => { mine.act = laid })
+    const mine: Ahead = (ahead = { key, act: null })
+    void layOnIsle(isle, journeyToward(isle, act, to)).then((laid) => { mine.act = laid }, (why: unknown) => { console.error('no night could be laid', why); mine.fails = true })
   }
   return {
     ahead: lay,
     next(act) {
       lay(act)
       const laid = ahead?.act ?? null
+      if (ahead?.fails === true && !told) { told = true; fails?.() }
       if (laid === null) return null
       ahead = null
       return stepInto(act, laid)

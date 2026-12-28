@@ -126,6 +126,8 @@ interface PenChoice {
   readonly given?: PenHold
   /** His tunnel goes through it. */
   readonly glass?: true
+  /** The pair that broke in and feeds there came with the cut. */
+  readonly breaker?: true
 }
 
 const isHunter = (s: string): boolean => s === 'velociraptor' || s === 'dilophosaurus'
@@ -159,9 +161,9 @@ function nightsOf(p: PenChoice): readonly PenHold[] {
  * R235: what each pen of a zone holds: of every way its pens can stand, the one with two ways in that differ, no more than one pen
  * open to anyone (and that only where this night's draw says the zone has one), something on its round, and the fewest
  * packs brought in from outside; what is left equal, the seed decides. On the journey (R339) `gaps` is how far each lies from the area's gate, and of the pens that
- * stand open one is among the nearest: the only one that did was 565 m off, and the area took a quarter of an hour.
+ * stand open one is among the nearest: the only one that did was 565 m off, and the area took a quarter of an hour. `pairs`: how many may still be brought in to feed.
  */
-function holdsOf(pens: readonly PenChoice[], seed: number, zone: number, late: number, gaps: readonly number[]): readonly PenHold[] {
+function holdsOf(pens: readonly PenChoice[], seed: number, zone: number, late: number, gaps: readonly number[], pairs: number): readonly PenHold[] {
   const rng = createRng(seed).fork(`rooms:${zone}`)
   const wantsOpen = rng.fork('open').next() < PEN_WAYS.openShare
   const taste = pens.map((p) => new Map(nightsOf(p).map((h) => [h, rng.fork(`${p.animal.pen}:${h}`).next() * 6] as const)))
@@ -169,6 +171,8 @@ function holdsOf(pens: readonly PenChoice[], seed: number, zone: number, late: n
     const kinds = new Set(holds)
     const opens = holds.filter(open).length
     const held = holds.filter((h) => h === 'held').length
+    // Two pens each reckoned on the one pair there was, and the night could not be laid (2026-12-28: six of 48 safaris, visited with the hunters out).
+    if (holds.filter((h, i) => h === 'feeding' && pens[i]!.breaker !== true).length > pairs) return Infinity
     const walk = late === 0 || opens === 0 ? 0 : (Math.min(...gaps.filter((_, i) => open(holds[i]!))) - Math.min(...gaps)) / WORSE.walk
     return (
       walk +
@@ -526,6 +530,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
       own: given.packs.filter((p) => (p.cause.kind === 'fence' || p.cause.kind === 'stun') && p.cause.pen === animal.pen).sort(near),
       near: taken.size >= mayTake ? [] : grounds.filter((p) => !taken.has(p.id)).sort(near),
       big: given.bigOne?.pen === animal.pen,
+      ...(given.packs.some((p) => p.den === animal.pen) ? { breaker: true as const } : {}),
       ...(park.own?.tunnels?.some((x) => x.pen === animal.pen) === true ? { glass: true as const } : {}),
       ...(given.houses?.gates[animal.pen] === undefined ? {} : { given: given.houses.gates[animal.pen]!.hold }),
     }
@@ -599,7 +604,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     const half = halfFacing(plan, faces ?? 0)
     const roomBox: Bounds = { min: sub(mast.at, half), max: add(mast.at, half) }
     const choices = group.map(choiceOf)
-    const holds = holdsOf(choices, given.seed, z, late, group.map((i) => distance(mids[i]!, given.way.town.gate.at)))
+    const holds = holdsOf(choices, given.seed, z, late, group.map((i) => distance(mids[i]!, given.way.town.gate.at)), mayTake - taken.size)
     const hatches = group.map((i, k): ZoneHatch => {
       const c = choices[k]!
       const hold = holds[k]!
