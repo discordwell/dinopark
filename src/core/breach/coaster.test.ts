@@ -14,7 +14,7 @@ import { playRunning } from '../running/play.ts'
 import { encodeNight, openNight } from '../keep/nightKeep.ts'
 import { eventsOf, tick, type Played } from '../scripted/roomBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
-import { headed } from '../testing/ownZoo.ts'
+import { besideIt, coasterNight } from '../testing/coasterNight.ts'
 import { seesOver } from '../view/trainView.ts'
 import { eyesOn, reachOf } from './animals/prowl.ts'
 import { pensOfPacks } from './animals/alongside.ts'
@@ -30,8 +30,7 @@ import { drowned, hearsFar, inBrakeLight, roundSeconds, trainFronts } from './tr
 import { usableOf } from './usable.ts'
 import { sentTo } from './wayThrough.ts'
 
-const zoo = headed(playRunning(14, 'follower', { days: 16, leaves: true, lines: 'good', coasters: 'good' }).run.park)
-const night = withOneNight(atTheDoor(nightOf(zoo, 14 as Seed).act))
+const { seed: SEED, park: zoo, night } = coasterNight(Number(process.env.NIGHT ?? 13))
 const { level } = night, c = level.own!.coasters![0]!, s = c.station
 const on = (p: Vec2) => ({ x: p.x, z: p.z, y: groundAt(level, p) })
 const you = (p: Played): PlayerState => p.act.breach.player
@@ -123,9 +122,7 @@ test('the brake takes both hands; the train goes round once, empty, and stands a
   expect(usableOf(level, p.act.breach)?.kind).toBe('brake')
 }, 240_000)
 
-/** A free pair of hunters of a pen that answered the train by day, and one of a pen that did not. */
-const answered = new Set(c.of.answers.map((a) => a.pen)), free = level.prowl!.rounds.filter((r) => r.pen === undefined && r.habit === 'rounds').map((r) => r.pack)
-const ran = free.find((k) => answered.has(pensOfPacks(level).get(k)!))!, other = free.find((k) => pensOfPacks(level).get(k) !== null && !answered.has(pensOfPacks(level).get(k)!))!
+const { ran, other, large } = besideIt(level, c)!
 const mind = (p: Played, pack: PackId) => p.act.breach.prowl!.find((m) => m.pack === pack)!
 const gap = (p: Played, pack: PackId): number => { const at = onRails(c, front(p)); return Math.min(...p.act.breach.actors.filter((a) => a.pack === pack && a.mode !== 'dead').map((a) => distance(a.at, at))) }
 
@@ -161,7 +158,7 @@ test('a pair that is sure of him is not drawn off by it', () => {
 })
 
 test('a large animal of a pen that answered comes to its fence for the train', () => {
-  const large = c.of.answers.find((a) => level.rooms!.some((r) => r.hatches.some((h) => h.pen === a.pen && h.keeps !== undefined && h.keeps.pack === null)))!, h = level.rooms!.flatMap((r) => r.hatches).find((x) => x.pen === large.pen)!
+  const h = level.rooms!.flatMap((r) => r.hatches).find((x) => x.pen === large.pen)!
   let p = letOff(atBrake(alone)), nearest = Infinity
   const mid = onRails(c, (large.from + large.to) / 2), box = penGround(level, h), off = (at: Vec2): number => distance(at, { x: Math.max(box.min.x, Math.min(box.max.x, mid.x)), z: Math.max(box.min.z, Math.min(box.max.z, mid.z)) })
   while (train(p).phase === 'runs') { p = tick(p, IDLE_INPUT); nearest = Math.min(nearest, off(p.act.breach.actors.find((a) => a.pen === large.pen)!.at)) }
@@ -234,7 +231,7 @@ test('no room of the night is dug under its feet, and no tree of the land grows 
 })
 
 test('a park with no coaster has nothing of one in its night', () => {
-  const bare = withOneNight(atTheDoor(nightOf(withoutRides(zoo), 14 as Seed).act))
+  const bare = withOneNight(atTheDoor(nightOf(withoutRides(zoo), SEED as Seed).act))
   expect([bare.breach.coasters, bare.level.own?.coasters, bare.level.geometry.colliders.some((x) => x.id.startsWith('coaster:'))]).toEqual([undefined, undefined, false])
 }, 60_000)
 
