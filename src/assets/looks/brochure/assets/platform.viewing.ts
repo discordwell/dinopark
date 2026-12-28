@@ -108,9 +108,11 @@ export default define('platform.viewing', (press, variant) => {
     m.box(glass, s * 3.68, 1.8, 1.69, 0.29, 2.09, 0.26)
     for (const d of [-1, 1]) m.beam(ink, [s * 3.68, 1.48, 1.68], [s * 3.68 + d * 1.91, 0.53, 1.68], 0.13)
     if (!m.night || s < 0) m.at([s * 3.76, 2.83, 1.24], s * -0.21, () => scope(m))
-    rail(m, s * 6.08, 2.83, 0.12, 1.18, 2, PI / 2)
+    // By day the platform is laid 1.46 times as large (front-back.ts DAY_PLATFORM), and its rail stood at the eyes of whoever went up to look over it (R444).
+    const low = (x: number, z: number, width: number, bays: number, angle = 0): void => m.at([x, 2.83, z], 0, () => rail(m, 0, 0, 0, width, bays, angle), [1, m.night ? 1 : 0.66, 1])
+    low(s * 6.08, 0.12, 1.18, 2, PI / 2)
     m.at([0, 0, 0], s === 1 ? 0 : PI, () => {
-      if (!m.night || s > 0) rail(m, 0, 2.83, 2.02, 12.12, 10)
+      if (!m.night || s > 0) low(0, 2.02, 12.12, 10)
       else {
         rail(m, 2.91, 2.83, 2.02, 6.24, 5)
         m.at([-3.53, 2.69, 2.08], 0, () => rail(m, 0, 0, 0, 4.8, 4), 1, 0.33)
