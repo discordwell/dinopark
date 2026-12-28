@@ -31,7 +31,7 @@ import { RUN_CLOCK } from '../../core/data/running.ts'
 import { areaAct, landIsle, loanMostM, resortPriceM, tryAct, type AreaAct, type AreaRefusal, type Tried } from '../../core/areas/acts.ts'
 import { bigNow } from '../../core/areas/bigOne.ts'
 import { dueOut, roadTo } from '../../core/areas/escapes.ts'
-import { fieldOf } from '../../core/areas/night.ts'
+import { areaNight, fieldOf } from '../../core/areas/night.ts'
 import { bestWay, viewsLost, waysAt, type IsleWay } from '../../core/areas/facing.ts'
 import { emptyOf, emptyPens, fenceM, fitsIn } from '../../core/areas/empty.ts'
 import { fedIn, nearestPlace, type Found, type InHand, type Place } from '../../core/areas/places.ts'
@@ -1335,7 +1335,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** The ground he walks on (R444), and who is in his way there. */
   const walkedOn = createGround()
   const nearTalk = createNearTalk()
-  let inHisWay: readonly Round[] = [], toWalk = false
+  let inHisWay: readonly Round[] = [], toWalk = false, noNightTill = 0
   /** Pictures since he took up the sign. */
   let readied = 0
   /** The rides' own ticks they have gone on for beyond the island's clock since he is on his feet. */
@@ -2189,6 +2189,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const walkTo = (): void => {
     const g = pointer && scene.groundAt(pointer.x, pointer.y), h = g && hoverArea(g)
     if (!g || !h || !areaOf(r.isle, h)) return sound('ui.refuse', 0.6)
+    if (nights.hours() !== 'park' && areaNight(r.isle, h as HeartId) === null) { noNightTill = clock + 5; return sound('ui.refuse', 0.6) }
     toWalk = false
     setActive(h as HeartId)
     const s = areaSpec(h)
@@ -2873,7 +2874,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     page.card(inspect !== null || threatens.isOpen() || breed.isOpen() || ownDay.isOpen() || (lines.has(active) && lines.now().showing()), handFull())
     hud.frame({
       alarm: goesNow(), passing: passing !== null, letters: isleLetters(isle, [['stone', stoneOffer(isle)], ['asks', partyOffer(isle)], ['host', hostAsk(isle)]], wishes, partyRow(isle), offered ? null : offer, letterOf), rating: ratingOf([...r.walks.values()].map((w) => w.run)),
-      walk: mayWalk() ? { sign: SEAT_WORDS.walk, where: toWalk ? SEAT_WORDS.where : null, hours: (['park', 'calm', 'hunted'] as const).map((id) => ({ id, name: SEAT_WORDS.hours[id], on: nights.hours() === id })) } : null,
+      walk: mayWalk() ? { sign: SEAT_WORDS.walk, where: toWalk ? (clock < noNightTill ? SEAT_WORDS.noNight : SEAT_WORDS.where) : null, hours: (['park', 'calm', 'hunted'] as const).map((id) => ({ id, name: SEAT_WORDS.hours[id], on: nights.hours() === id })) } : null,
       ask, shut: null, calendar: alone ? days.map((d) => ({ ...d, due: null })) : days, why: rooms ? whyNow : { ...whyNow, text: '' }, counted: isle.guests,
       cashM: isle.cashM, inM: r.inM, outM: r.outM, threat: threat?.needle ?? null, day: dayNamed(r.tick), speed: paused ? -1 : speed, closing: null, came: paid[0] ?? null,
       foot: tellsMoney(isle, way, askedCosts) ? footOf(isle, read, bills, r.inM) : footSmall(),

@@ -155,6 +155,23 @@ it('drops the night he has thought better of: another hour, the sign put away, o
   expect(it_.dark()).toBe(0)
 })
 
+it('does not try the same again each frame, while he looks on, where the night cannot be laid', async () => {
+  it_.choose('calm')
+  for (let i = 0; i < 20; i++) {
+    it_.looks('landing')
+    await waits()
+    if (i === 0) night.asked[0]!.fail()
+  }
+  expect(night.asked).toHaveLength(1)
+  // Another zone, or the sign put away and taken up again, is another matter.
+  it_.looks('hatchery')
+  await waits()
+  it_.looks(null)
+  it_.looks('landing')
+  await waits()
+  expect(night.asked.map((a) => a.area)).toEqual(['landing', 'hatchery', 'landing'])
+})
+
 it('lets him walk on by day where the night cannot be laid', async () => {
   it_.choose('calm')
   it_.goes('landing')

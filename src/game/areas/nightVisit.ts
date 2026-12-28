@@ -58,7 +58,8 @@ const page = (): Promise<typeof import('../app/visitPage.ts')> => import('../app
 export function createNightVisit(host: NightVisitHost): NightVisit {
   interface Asked { readonly area: HeartId; readonly kind: 'calm' | 'hunted'; readonly drop: () => void; laid: BreachAct | null; plays: Awaited<ReturnType<typeof page>>['playVisit'] | null }
   interface Playing { readonly visit: Visit; readonly behind: () => void; up: boolean; ends: { readonly how: 'left' | 'caught'; readonly at: VisitAt } | null }
-  let hours: Hours = 'park', asked: Asked | null = null, goes = false, dark = 0, veil = 0, playing: Playing | null = null
+  /** `cannot`: the last that could not be laid, which is not tried again each frame while he looks on. */
+  let hours: Hours = 'park', asked: Asked | null = null, cannot: Asked | null = null, goes = false, dark = 0, veil = 0, playing: Playing | null = null
   const el = Object.assign(document.createElement('div'), { hidden: true })
   el.style.cssText = 'position:fixed;inset:0;z-index:40;background:#04090c;pointer-events:none'
   document.body.append(el)
@@ -66,7 +67,7 @@ export function createNightVisit(host: NightVisitHost): NightVisit {
   const drop = (): void => { asked?.drop(); asked = null }
   const ask = (area: HeartId): void => {
     if (hours === 'park' || playing) return drop()
-    if (asked?.area === area && asked.kind === hours) return
+    if ((asked?.area === area && asked.kind === hours) || (cannot?.area === area && cannot.kind === hours)) return
     drop()
     let dropped = false, work: { drop(): void } | null = null
     const mine: Asked = { area, kind: hours, laid: null, plays: null, drop() { dropped = true; work?.drop() } }, isle = host.isle()
@@ -80,6 +81,7 @@ export function createNightVisit(host: NightVisitHost): NightVisit {
     }).catch(() => {
       if (asked !== mine) return
       asked = null
+      cannot = mine
       if (goes) { goes = false; host.fails() }
     })
   }
@@ -117,7 +119,7 @@ export function createNightVisit(host: NightVisitHost): NightVisit {
   return {
     hours: () => hours,
     choose(next) { hours = next },
-    looks(area) { if (goes || playing) return; if (area === null) drop(); else ask(area) },
+    looks(area) { if (goes || playing) return; if (area === null) { cannot = null; drop() } else ask(area) },
     goes(area) { ask(area); goes = asked !== null },
     up() { if (playing) return; goes = false; drop() },
     dark: () => dark,
