@@ -9,7 +9,7 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
 import type { OutNight } from '../../contract/openingNight.ts'
 import type { EntityView } from '../../contract/view.ts'
-import { OUT_THERE, SHUTTERS, TEARS } from '../data/openingNight.ts'
+import { HUNTERS_BY_SIZE, OUT_THERE, SHUTTERS, TEARS } from '../data/openingNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
 import { signedDistance } from '../geom/shapes.ts'
@@ -21,7 +21,8 @@ import { openingLine } from '../view/opening.ts'
 import { endingCard } from './ending.ts'
 import { withOneNight } from './oneNight.ts'
 import { openingPoint, planPoint } from './opening.ts'
-import { manAt } from './outThere.ts'
+import { outOf } from './outPlace.ts'
+import { eaterAt, manAt } from './outThere.ts'
 import { oneOfTheTwo } from './shutters.ts'
 
 const cutOf = (name: ReferenceParkName): BreachAct => { const { park, seed } = referencePark(name); return withOneNight(nightOf(park, seed as Seed).act as BreachAct) }
@@ -179,6 +180,20 @@ describe('the man outside', () => {
     for (const k of [0.3, 0.45, 0.6, 0.75, 0.9]) { const p = lerp(you, out.mark, k); expect(solids.filter((c) => signedDistance(c.shape, p).distance <= 0).map((c) => c.id), `on the way ${k}`).toEqual([]) }
     expect(near(out.mark)).toBeGreaterThan(2.5)
     expect(near(out.stands)).toBeGreaterThan(0.6)
+  })
+})
+
+describe('with no hunter out on his island', () => {
+  it('the one from the shutters runs him down, and through nothing: the lamp stands off its way', () => {
+    const bare = { ...level, animals: level.animals.filter((a) => !HUNTERS_BY_SIZE.includes(a.species)), bigOne: { ...level.bigOne!, species: 'triceratops' as const } }, out = outOf(bare)
+    expect(out.eater.species).toBe('triceratops')
+    for (let t = -OUT_THERE.comes; t < OUT_THERE.over; t += 0.1) {
+      const it = eaterAt(out, { seconds: OUT_THERE.has + t, has: OUT_THERE.has, sure: 0, deaths: 0 })
+      if (it === null) continue
+      // Its body, from its nose to its tail, four metres each way.
+      const f = { x: -Math.sin(it.facing), z: -Math.cos(it.facing) }
+      for (let k = -4; k <= 4; k++) expect(distance({ x: it.at.x + f.x * k, z: it.at.z + f.z * k }, out.lamp.at), t.toFixed(1)).toBeGreaterThan(1.3)
+    }
   })
 })
 

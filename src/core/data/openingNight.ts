@@ -145,4 +145,6 @@ export const OUT_PLACE = {
   slant: 22,
   room: 4.6, sight: 1.6, way: 1.9, in_: 15, out: 17,
   lamp: { side: -4.2, toward: 1.6 },
+  /** One that runs him down goes on past where he stood, over where that lamp is: for it the lamp stands beyond. */
+  lampBeyond: { side: -2.2, toward: -4 },
 } as const

@@ -5,7 +5,7 @@
  */
 import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { OpeningOut } from '../../contract/openingNight.ts'
-import { HUNTERS_BY_SIZE, OUT_PLACE as P, OUT_THERE } from '../data/openingNight.ts'
+import { EATS, HUNTERS_BY_SIZE, OUT_PLACE as P, OUT_THERE } from '../data/openingNight.ts'
 import { OPENING_PLAN } from '../data/opening.ts'
 import { collidersIn, createColliderSet } from '../geom/colliders.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -44,13 +44,14 @@ export function outOf(level: BreachLevel): OpeningOut {
     for (let i = 0; i <= n; i++) if (!free(lerp(a, b, i / n), r)) return false
     return true
   }
+  const eater = eaterOf(level), lamp = EATS[eater.species] === 'runsDown' ? P.lampBeyond : P.lamp
   const place = (metres: number, degrees: number, side: 1 | -1, leaves: number, long: number): OpeningOut => {
     const yaw = level.opening.outward - radians(degrees), away = forward(yaw), across = scale(right(yaw), side), mark = add(you, scale(away, metres)), s = radians(P.slant), M = OUT_THERE.man
     const comes = add(scale(across, exact.cos(s)), scale(away, exact.sin(s)))
     // Off into the dark: on the way it was going and away from him, by so many degrees from straight away.
     const a = radians(leaves), off = add(mark, scale(add(scale(away, exact.cos(a)), scale(across, -exact.sin(a))), long))
-    const at = add(mark, add(scale(across, P.lamp.side), scale(away, -P.lamp.toward))), arm = sub(mark, at)
-    return { eater: eaterOf(level), man: level.detail.inRoom, mark, stands: add(mark, add(scale(away, M.metres), scale(across, -M.aside))), from: add(mark, scale(comes, long)), off, lamp: { at, facing: exact.atan2(arm.x, arm.z) } }
+    const at = add(mark, add(scale(across, lamp.side), scale(away, -lamp.toward))), arm = sub(mark, at)
+    return { eater, man: level.detail.inRoom, mark, stands: add(mark, add(scale(away, M.metres), scale(across, -M.aside))), from: add(mark, scale(comes, long)), off, lamp: { at, facing: exact.atan2(arm.x, arm.z) } }
   }
   const fits = (o: OpeningOut, room: number): boolean =>
     free(o.mark, room) && free(o.stands, 1.2) && free(o.lamp.at, 0.5) && strip(o.mark, o.stands, 1) && strip(add(you, scale(sub(o.mark, you), 2.5 / distance(o.mark, you))), o.mark, P.sight) && strip(o.mark, o.from, P.way) && strip(o.mark, o.off, P.way)
