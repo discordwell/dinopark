@@ -6,6 +6,7 @@ import { keepPointerInPage } from '../proof/pagePointer.ts'
 import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
+import { crossingsOn } from '../../src/core/areas/crossings.ts'
 
 type Hooks = import('../../src/game/areas/areasGame.ts').AreasHooks
 const args = process.argv.slice(2), flags = args.filter((a) => a.startsWith('--')), [out = 'shots', query = 'seed=3&cash=400', ...buys] = args.filter((a) => !a.startsWith('--'))
@@ -73,15 +74,19 @@ try {
   if (hour) await page.evaluate((n) => { const g = (window as unknown as { __areas: Hooks }).__areas; for (let i = 0; i < n; i += 10) { g.skip(10); g.answer() } }, Number(hour))
   for (const l of looks) {
     const [what, half] = l.split(':')
-    const cost = await page.evaluate(({ what, half }) => {
+    // `arch2`: the third place where a path of his crosses from one zone into the next, at the hour of --ticks.
+    const isle = await page.evaluate(() => (window as unknown as { __areas: Hooks }).__areas.isle()), arches = what!.startsWith('arch') ? crossingsOn(isle) : [], arch = arches[Number(what!.slice(4))] ?? null
+    if (what!.startsWith('arch')) console.log(`${arches.length} arches`, JSON.stringify(arch))
+    const cost = await page.evaluate(({ what, half, arch }) => {
       const g = (window as unknown as { __areas: Hooks }).__areas, areas = g.isle().areas
-      if (what === 'whole') g.look({ x: 1440, z: 960, half: half ?? 1060 })
+      if (arch) { g.enter(arch.a.id); for (let i = 0; i < 14; i++) g.step(0.2); g.look({ ...arch.at, half: half ?? 60 }); for (let i = 0; i < 160; i++) g.step(0.1) }
+      else if (what === 'whole') g.look({ x: 1440, z: 960, half: half ?? 1060 })
       else { const a = areas[Number(what)]!; g.enter(a.id); for (let i = 0; i < 14; i++) g.step(0.2); if (half) g.look({ ...g.view(), half }) }
       for (let i = 0; i < 8; i++) g.step(0.2)
       const t = performance.now()
       for (let i = 0; i < 3; i++) g.step(0.033)
       return { ...g.cost(), ms: Math.round((performance.now() - t) / 3) }
-    }, { what: what!, half: half ? Number(half) : null })
+    }, { what: what!, half: half ? Number(half) : null, arch })
     console.log(JSON.stringify(cost))
     await shoot(`look-${l.replace(/[^a-z0-9]+/gi, '-')}`)
   }
