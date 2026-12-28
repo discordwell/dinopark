@@ -15,7 +15,7 @@ import { LAND } from '../../core/data/land.ts'
 import { lampedAs } from '../../core/journey/roadside.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { alongWay, bollardOn, goesUp, groundOf, intoTheCut, noise, openBrink, pavedAt, railsOf, sampleAt, sidesOf, surfaceAt, trestlesOf, upLampOf, type Ground } from '../../core/land/ground.ts'
-import { BALE, bedsOf, coursesOf, rockMake } from '../../core/land/bodies.ts'
+import { BALE, bedsOf, coursesOf, dipOf, rockMake } from '../../core/land/bodies.ts'
 import { standLies } from '../../core/land/rests.ts'
 import { log } from './landLog.ts'
 import { ROAD_BODY, roadside } from '../../assets/looks/brochure/roadside/index.ts'
@@ -724,7 +724,7 @@ function tank(m: Cut, s: LandStand, y: number): void {
 function boulder(m: Cut, s: LandStand, y: number, r: () => number): void {
   m.surface = tile.outcrop
   const beds = bedsOf(s), make = rockMake(s.at)
-  const dip = [0.18, 0.05, 0.26, 0.12][make]! * (0.6 + 0.8 * r()), inks = make === 0 || make === 3 ? INK.rock : INK.boulder
+  const dip = dipOf(s), inks = make === 0 || make === 3 ? INK.rock : INK.boulder
   m.at([s.at.x, y, s.at.z], 0, () => {
     beds.forEach(({ from, to, wide, turn, corners, x: ox, z: oz }, b) => {
       const sides = corners.length

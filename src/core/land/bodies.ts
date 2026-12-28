@@ -91,6 +91,29 @@ export function bedsOf(s: Pick<LandStand, 'at' | 'radius' | 'top'>): readonly Be
   return out
 }
 
+/** How far a rock's beds lie tilted, all one way: so much higher for each metre toward +X. */
+export const dipOf = (s: Pick<LandStand, 'at'>): number => [0.18, 0.05, 0.26, 0.12][rockMake(s.at)]! * (0.6 + 0.8 * hash(Math.round(s.at.x * 53) + 7, Math.round(s.at.z * 53) + 3))
+
+/**
+ * One bed as a body. 642 (far-1: "I walk through the thin trunks and rocks now and then, a trunk or rock fills the picture"): it was one round, level piece, and the bed is drawn tilted and, split off square, has corners standing
+ * out of that round: a man got a quarter to half a metre into 377 of a park's rocks. Of few corners it is a thick line from its middle to each, as high as the bed is there; rounder, a round one and a second, higher, on
+ * the side it goes up to. One no broader than `SMALL` is within a hand of its round.
+ */
+const SMALL = 0.8
+function bedBody(b: Bed, lowest: boolean, dip: number): Piece[] {
+  const n = b.corners.length, from = lowest ? -0.5 : b.from, up = (x: number): { readonly from: number; readonly to: number } => ({ from: lowest ? -0.5 : b.from + Math.min(0, x * dip), to: b.to + x * dip })
+  if (b.wide <= SMALL) return [{ shape: round(b.x, b.z, b.wide * 0.95), from, to: b.to }]
+  if (n > 5) {
+    const high = { shape: round(b.x + Math.sign(dip) * b.wide * 0.4, b.z, b.wide * 0.57), ...up(b.x + Math.sign(dip) * b.wide * 0.6) }
+    return [{ shape: round(b.x, b.z, b.wide * 0.95), from, to: b.to }, ...(b.wide * Math.abs(dip) > 0.12 ? [high] : [])]
+  }
+  return b.corners.map((e, i) => {
+    // As thick as has its side on the straight between two corners.
+    const a = b.turn + (i / n) * 6.28318, far = b.wide * e, thick = 0.5 * far * sin(6.28318 / n), end = far - thick
+    return { shape: line(b.x, b.z, b.x + sin(a) * end, b.z + cos(a) * end, thick), ...up(b.x + sin(a) * far * 0.7) }
+  })
+}
+
 /** A feed bale, as the keepers stack them. */
 export const BALE = { long: 1.15, high: 0.62, deep: 0.8 } as const
 
@@ -152,7 +175,7 @@ function ofStand(s: LandStand): Piece[] {
   if (s.look !== undefined && s.kind === 'rock') return [{ shape: round(0, 0, 0.92 * r) }]
   if (s.look !== undefined && s.kind === 'mark') return tallBodies(s.look.of)
   switch (s.kind) {
-    case 'rock': return bedsOf(s).map((b, i) => ({ shape: round(b.x, b.z, b.wide * 0.95), from: i === 0 ? -0.5 : b.from, to: b.to }))
+    case 'rock': return bedsOf(s).flatMap((b, i) => bedBody(b, i === 0, dipOf(s)))
     case 'crates': {
       const { first, boxes, gap } = coursesOf(s)
       const reach = half + 0.87 * r
