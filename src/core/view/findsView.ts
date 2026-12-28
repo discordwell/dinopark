@@ -59,7 +59,7 @@ const BROOD = { lie: [[-0.55, 0.1], [0.05, -0.35], [0.5, 0.25], [-0.1, 0.55]], s
 const HIS: Readonly<Record<RoadKind, AssetName>> = { bench: 'garden.bench', lamp: 'garden.lamp', flowers: 'garden.flowers', roof: 'camp.roof' }
 /** A piece's colour in its variant, as the garden reads it (looks/brochure/garden/index.ts `pieceVariant`). */
 const inkOf = (t: { readonly ink: number }): number => t.ink * 16
-/** By day too (game/areas/camps.ts): which asset it is, and which of its variants. */
+/** By day too (game/areas/roadHand.ts): which asset it is, and which of its variants. */
 export const roadThingDrawn = (t: { readonly kind: RoadKind; readonly ink: number }): { readonly asset: AssetName; readonly variant: number } => ({ asset: HIS[t.kind], variant: t.kind === 'roof' ? 0 : inkOf(t) })
 export const hisByRoad = (level: BreachLevel): EntityView[] => (level.road?.things ?? []).map((t) => { const { asset, variant } = roadThingDrawn(t); return entity(`find:his:${t.by}:${t.kind}`, asset, v3(t.at.x, groundAt(level, t.at), t.at.z), { facing: t.facing, variant, scale: NIGHT_SIZE[t.kind], ...(t.kind === 'lamp' && t.burns !== true ? { clip: 'dead' as const } : {}) }) })
 /** His lamps there, with a light as the land's own have. */

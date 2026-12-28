@@ -5,7 +5,7 @@ import { FOLK_BEATS } from '../folk/seam.ts'
 import { staff } from '../staff.ts'
 
 /**
- * R432: the people who sit by the island's roads of an evening (src/game/areas/camps.ts), always the same ones, each to be known again by colour and outline. Each has something of what the night finds there: the
+ * R432: those whose things the night finds by the island's roads; by day they are among the ten with something of their own to do (src/game/running/folk.ts), always the same ones, each to be known again by colour and outline. Each has something of what the night finds there: the
  * two at the kettle the colours of their mugs, the two who dance the shapes in the gramophone's lid, the painter the blue of his picture, the child the kite's red.
  */
 export const CAMPERS = ['her', 'him', 'leads', 'follows', 'painter', 'child', 'coat'] as const
