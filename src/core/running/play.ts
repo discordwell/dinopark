@@ -86,8 +86,8 @@ export interface PlayRunning {
   readonly lines?: LineBuilder
   /** He lays a coaster too, once it has come and there is money for one. */
   readonly coasters?: LineBuilder
-  /** Who sits at the control screen (control/commanders.ts). */
-  readonly answers?: CommanderName
+  /** Who sits at the control screen (control/commanders.ts); 'closed': nothing gets out, for whoever wants a zoo to look at something else in. */
+  readonly answers?: CommanderName | 'closed'
   /** What he does with a letter that has come (R308): opens it at once, or lets it lie and builds till it opens itself. */
   readonly post?: 'opens' | 'waits'
   /** Whether he has a party come and look on the letter's own day (R406), when he has met its ask before; he then sees to what it would like first. Left out, he takes the money. */
@@ -166,7 +166,7 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
   }
   while (run.park.day < days && (run.stage === 'rounds' || (leaving && run.stage === 'closing')) && !run.cut) {
     if (run.escape && !runs(run)) {
-      const result = playedBy(run, run.escape, answers)
+      const result = playedBy(run, run.escape, answers as CommanderName)
       escapes.push({ at: run.tick / S, result })
       enterNow({ tick: run.tick, kind: 'result', result })
       quietFrom = run.tick
@@ -204,7 +204,7 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
     }
     if (!runs(run)) continue
     tickRun(run)
-    const out = dueEscape(run, (run.tick - quietFrom) / S)
+    const out = answers === 'closed' ? null : dueEscape(run, (run.tick - quietFrom) / S)
     if (out && out.held !== null) { enterNow({ tick: run.tick, kind: 'held', pen: out.held, case: out.case.kind }); quietFrom = run.tick } else if (out) enterNow({ tick: run.tick, kind: 'out', case: out.case })
     onTick?.(run)
   }
