@@ -343,8 +343,8 @@ export const ASSETS = [
   { name: 'prop.bench', size: [2, 0.91, 0.63], pivot: 'base', clips: [], what: 'Bench along the walk.' },
   { name: 'prop.crate', size: [1.2, 1.2, 1.2], pivot: 'base', clips: [], what: 'Supply crate: cover in the breach and clutter at the lab and stations.' },
   { name: 'prop.carcass', size: [2.5, 0.8, 3], pivot: 'base', clips: [], what: 'Feed carcass at a feeding site where a pack eats.' },
-  { name: 'prop.escape', size: [5.2, 2.2, 4.4], pivot: 'base', clips: [], what: 'R452, left by the escape: 0 a feed cart over on its side, its load spilt; 1 the crates of a yard, burst.' },
-  { name: 'prop.dropped', size: [3.2, 1.1, 2.6], pivot: 'base', clips: [], what: 'R452: a pushchair and two suitcases where people ran.' },
+  { name: 'prop.escape', size: [6, 2.3, 4.6], pivot: 'base', clips: [], what: 'R452, left by the escape: 0 a feed cart over on its side, its load spilt; 1 the crates of a yard, burst.' },
+  { name: 'prop.dropped', size: [3.7, 1.2, 2.9], pivot: 'base', clips: [], what: 'R452: a pushchair and two suitcases where people ran.' },
   { name: 'prop.debris', size: [2.86, 1.04, 3], pivot: 'base', clips: [], what: 'Wreckage at the bunker door and a broken fence.' },
   // prop.still variants: twice a thing's place in STILL_KINDS (contract/journey.ts), and one more once it has stopped.
   { name: 'prop.still', size: [2.4, 2.2, 2.4], pivot: 'base', clips: ['on', 'dead'], what: 'What somebody left a minute ago under a lamp by a night road, still going.' },

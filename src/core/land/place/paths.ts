@@ -125,8 +125,8 @@ export function layWalks(site: Site, tiles: Tiles, cuts: Cuts, streams: readonly
 export function layLevelLanes(site: Site, cuts: Cuts, streams: readonly LandWay[]): Paths {
   const out: Paths = { ways: [], crossings: [] }, half = site.m / 2
   for (const c of site.day.lane) {
-    if (site.lanes.has(c) || site.use[c] !== 'square') continue
-    const at = cellCentreWorld(c, site.m), ends = SIDES.filter(({ out: o }) => { const n = cellAt(cellX(c) + o.x, cellY(c) + o.z); return n !== null && site.day.lane.includes(n) }).map(({ out: o }) => ({ x: at.x + o.x * half, z: at.z + o.z * half }))
+    if (site.lanes.has(c) || !['square', 'lane'].includes(site.use[c]!)) continue
+    const at = cellCentreWorld(c, site.m), ends = SIDES.filter(({ out: o }) => { const n = cellAt(cellX(c) + o.x, cellY(c) + o.z); return n !== null && site.day.lane.includes(n) }).map(({ out: o }) => { const far = site.lanes.has(cellAt(cellX(c) + o.x, cellY(c) + o.z)!) ? 2 * half : half; return { x: at.x + o.x * far, z: at.z + o.z * far } })
     ends.forEach((e, i) => lay(out, cuts, streams, { id: `drive:${c}:${i}`, kind: 'drive', half: LAND.half.drive }, [at, e]))
   }
   return out

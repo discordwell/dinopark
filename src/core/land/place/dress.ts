@@ -135,14 +135,13 @@ function drawn<T extends { readonly share: number }>(of: readonly T[], pick: num
 /** The clumps of the open ground, each part where the day has it; the woods' own trees; and in the sunk pens the rock, planting and trunks their animals have. */
 export function grown(site: Site, land: LandLevel, cuts: Cuts, solids: ColliderSet): LandStand[] {
   const g = groundOf(land)
-  const out: LandStand[] = []
+  const out: LandStand[] = [], inACable = (p: Vec2): boolean => site.cables.some(([a, b]) => fromSegment([a.x, a.z], [b.x, b.z], p) < CABLE.treesM)
   for (const c of site.day.growth) partsOfGrowth(c).forEach((p, i) => {
     const s: LandStand = { id: `grown:${c.cell}:${i}`, kind: p.kind, at: { x: p.x, z: p.z }, radius: p.radius, top: p.top, yaw: p.yaw, ...(p.half === undefined ? {} : { half: p.half }) }
-    if (spineOf(s).every((q) => sampleAt(g, q.x, q.z).out > 0.2)) out.push(s)
+    if (spineOf(s).every((q) => sampleAt(g, q.x, q.z).out > 0.2 && !site.kept.some((b) => inside(b, q, p.radius)))) out.push(s)
   })
   site.trees.forEach((at, i) => {
-    if (outOfCuts(cuts, at) < 0.9) return
-    if (site.cables.some(([a, b]) => fromSegment([a.x, a.z], [b.x, b.z], at) < CABLE.treesM)) return
+    if (outOfCuts(cuts, at) < 0.9 || inACable(at)) return
     out.push({ id: `tree:day:${i}`, kind: 'tree', at, radius: 0.34, top: 9, yaw: hash(i, 3) * 6.28 })
   })
   // ---- in the pens
@@ -170,7 +169,7 @@ export function grown(site: Site, land: LandLevel, cuts: Cuts, solids: ColliderS
       const at = { x: (i + 0.1 + 0.8 * hash(i, j)) * every, z: (j + 0.1 + 0.8 * hash(i + 501, j)) * every }
       if (outOfBox(pit.box, 0, at.x, at.z) >= 0 || hash(i + 3, j + 311) > share) continue
       const { kind } = drawn(PEN_OVER, hash(i, j + 901)), s = standOf(kind, hash(i + 77, j + 33), hash(i + 9, j + 5) * 6.28)
-      if (!free({ at, ...s })) continue
+      if ((kind === 'tree' && inACable(at)) || !free({ at, ...s })) continue
       out.push({ id: `${kind}:${i}:${j}`, at, ...s })
       for (const q of spineOf({ at, ...s })) shelf.put(q, s.radius + 0.4)
     }

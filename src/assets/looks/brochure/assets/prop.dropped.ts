@@ -5,7 +5,7 @@ const iron = '#4d5a5e'
 
 function luggage(m: Cut): void {
   // On its side, its hood to the ground, two wheels up.
-  m.at([-0.55, 0.34, 0], 0.3, () => {
+  m.at([-0.55, 0.43, 0], 0.3, () => {
     for (const s of [-1, 1]) { m.beam(iron, [s * 0.27, -0.3, -0.35], [s * 0.27, 0.55, 0.35], 0.045); m.beam(iron, [s * 0.27, -0.3, 0.35], [s * 0.27, 0.6, -0.55], 0.045) }
     m.beam(iron, [-0.27, 0.6, -0.55], [0.27, 0.6, -0.55], 0.055)
     m.box('#2f7f93', 0, 0.12, 0.02, 0.5, 0.1, 0.55)
