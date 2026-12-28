@@ -240,6 +240,7 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
 - **A dead jeep** lets him in, and ducked in any jeep its steel is between him and all eyes but of what has its head in at the window (`JEEP.ducked`).
 - **The dark between two legs** has his own steps in it, whatever he holds (`LEG_GATE.steps`).
 - **His death** (R385; `src/core/breach/taken.ts`, `src/core/view/takenView.ts`): thrown on his back, he sees who took him over him for two seconds, each kind in its own way; then black, on the sound of it, and only then where he wakes.
+- **Where he wakes** (R436; `src/core/breach/reached.ts`): before the last thing with a name that he came to, looking at it, with what he had there; those that killed him look for him where he fell.
 - **What crouches is heard to its spring** (R385; `src/game/sound/tells.ts`): the snap is the leap, whoever of a pair it is and whatever he fired a moment ago.
 - **What a crate still holds** (`src/core/breach/crates.ts`) is settled as he first comes near it, by what he carries, and stays so for that night.
 - **The road to the town** has the opening's animal on it (R335), which waits half way and, not having found him, again before the gate, unless it has bitten him.

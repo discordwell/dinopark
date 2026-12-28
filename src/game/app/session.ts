@@ -9,7 +9,7 @@ import type { ConsoleCommand } from '../../contract/operations.ts'
 import type { ScreenUi } from '../../contract/view.ts'
 import { advanceGame } from '../../core/game.ts'
 import { IDLE_UI } from '../../core/view/screen.ts'
-import { breachInput, climbs, createInput, type Input } from '../tech/input.ts'
+import { breachInput, createInput, crouchKeyOf, type Input } from '../tech/input.ts'
 
 /** The game as the shell holds it: the state, the screens' UI state, held input and queued console commands. */
 export interface Session {
@@ -62,7 +62,7 @@ export function createSession(start: GameState, advance: (state: GameState, inpu
   }
 
   const tick = (): void => {
-    const taken = input.take(game.act === 'breach' && climbs(game.breach))
+    const taken = input.take(game.act === 'breach' ? crouchKeyOf(game.breach) : undefined)
     switch (game.act) {
       case 'operations':
         run({ act: 'operations', input: { kind: 'tick', input: { command: commands.shift() ?? null } } })

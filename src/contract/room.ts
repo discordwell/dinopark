@@ -6,12 +6,10 @@
  * night is `PenHold`. Laid by the one night alone (src/core/breach/zones.ts); every number is in src/core/data/room.ts.
  */
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
-import type { BreachSnapshot } from './breach.ts'
+import type { NightThen } from './breach.ts'
 import type { ActorId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { PackSpecies } from './park.ts'
-import type { HandsState } from './ownHands.ts'
 import type { Joke } from './houses.ts'
-import type { MapNight } from './way.ts'
 import type { Kind } from '../core/data/areas.ts'
 import type { HallWork } from '../core/data/halls.ts'
 import type { LidSight } from '../core/data/lids.ts'
@@ -379,7 +377,7 @@ export interface RoomsNight {
   /** R348: the rounds you have sent past an animal from the hip, and when the last went. Absent: none, or it is no matter any more. */
   readonly hip?: { readonly misses: number; readonly last: Tick }
   /** Where a lost night begins again: the last room reached, and the night as you came into it. Absent: at the checkpoint. */
-  readonly last?: { readonly zone: number; readonly snapshot: BreachSnapshot; readonly gun: MapNight['gun']; readonly holstered?: MapNight['holstered']; /** Your hands as they were: the six in the cylinder and what is in the coat (R238). */ readonly hands: HandsState }
+  readonly last?: NightThen & { readonly zone: number }
 }
 
 /** The events of the night of rooms, beside RoomEvent's (whose `hatch` is then the hatch's place in its own zone, `zone` the zone's). */
