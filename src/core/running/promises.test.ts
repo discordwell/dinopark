@@ -164,7 +164,7 @@ it('gives back what land cost that was bought in the last days before the zoo is
 
 // play-run-2: "That cost $0.1M" after a card that said $150K.
 it('says what an escape cost as the control screen counted it', () => {
-  const home = { pen: 1, billM: 0.15, rounds: 'stun', team: 1, hurt: 0, kind: 'first', rain: false, seconds: 40, menHurt: 0, sentHome: 0, animals: [{ pen: 1, name: 'Moss', fate: 'home', hurt: false }] } as const
+  const home = { pen: 1, billM: 0.15, rounds: 'stun', team: 1, killed: 0, kind: 'first', rain: false, seconds: 40, menHurt: 0, animals: [{ pen: 1, name: 'Moss', fate: 'home', hurt: false }] } as const
   expect(BACK_HOME(home, () => '')).toContain('$150K')
   expect(BACK_HOME({ ...home, billM: 2.9 }, () => '')).toContain('$2.9M')
 })
@@ -235,7 +235,7 @@ it('says what is in the way of a station wherever it refuses one, and has the ne
   const none = { posts: [], next: 'station', of: null } as unknown as Parameters<typeof aimAt>[1]
   let refused = 0
   for (const seed of [2, 5]) {
-    const park = { ...playRunning(seed, 'optimiser', { days: 6 }).run.park, cashM: 60 }
+    const park = { ...playRunning(seed, 'optimiser', { days: 6, answers: 'closed' }).run.park, cashM: 60 }
     for (let y = 1; y < 29; y += 3) for (let x = 1; x < 29; x += 3) {
       const at = { x: x + 0.5, y: y + 0.5 }, aim = aimAt(park, none, at)
       if (!aim?.fault) continue
@@ -256,8 +256,8 @@ const GROUND = 20
 // co-new-2: food and wages went from $200K to $920K with the gondola, and nothing said so before it was bought nor after.
 it('names the rides in the bill they are in, and says what one costs by the month before it is paid for', () => {
   let billed = 0
-  for (const seed of [2, 4, 6]) {
-    const { run } = playRunning(seed, 'optimiser', { days: 6 }), park = { ...run.park, cashM: 60 }
+  for (const seed of [1, 4, 6]) {
+    const { run } = playRunning(seed, 'optimiser', { days: 6, answers: 'closed' }), park = { ...run.park, cashM: 60 }
     const a = LINE_BUILDER.good(park, createRng(seed).fork('x'), 30)
     if (a?.type !== 'line' || a.do !== 'lay') continue
     const out = act(park, { ...a, set: { open: true } })

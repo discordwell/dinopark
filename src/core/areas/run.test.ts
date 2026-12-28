@@ -315,7 +315,7 @@ describe('a small escape on the island', () => {
     expect(enterIsle(r, { tick: r.tick, kind: 'result', result })).toBe(true)
     expect(r.isle.cashM).toBeCloseTo(cash - result.billM, 6)
     expect(r.isle.met.length).toBe(ZOO.met!.length + 1)
-    if (result.hurt > 0) { const { site } = areaOf(r.isle, 'landing')!; expect(r.isle.talk!.share).toBeLessThan(0); expect(site.broken.length + emptyPens(site).length).toBeGreaterThan(0) }
+    if (result.killed > 0) { const { site } = areaOf(r.isle, 'landing')!; expect(r.isle.talk!.share).toBeLessThan(0); expect(site.broken.length + emptyPens(site).length).toBeGreaterThan(0) }
     expect(isleRuns(r)).toBe(true)
   })
 
@@ -341,14 +341,13 @@ describe('a small escape on the island', () => {
     const pen = areaOf(r.isle, 'stables')!.site.pens[0]!
     const open = (road: number) => startEscape(stables(), { kind: 'runner', pens: [pen.id], rain: false, seed: 1, road })
     const team = open(away).units.find((u) => u.kind === 'team')!
-    expect(team.grounded).toBe(true)
     expect(team.comesAt).toBeGreaterThan(0)
     let placed = false
     for (let x = 14; x < 28 && !placed; x++) for (let y = 8; y < 18 && !placed; y++) placed = actOn(r, { do: 'site', area: 'stables', action: { type: 'building', kind: 'station', corner: cellOf(x, y), turn: 'north' } }).ok
     expect(placed).toBe(true)
     expect(roadTo(r.isle, 'stables')).toBe(0)
     const own = open(0).units.find((u) => u.kind === 'team')!
-    expect(own.grounded).toBe(false)
+    expect(own.comesAt).toBe(0)
     expect(own.building).toBe(areaOf(r.isle, 'stables')!.site.buildings.find((b) => b.kind === 'station')!.id)
   })
 })

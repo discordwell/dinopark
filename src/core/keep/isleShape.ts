@@ -74,7 +74,7 @@ const bred = thing<Bred>({
 
 const hunt = thing<Hunt>({
   day: num, back: num, hurt: num, animals: list(thing<Hunted>({ name: str, species, fate: oneOf('home', 'carried', 'shot', 'dead', 'gone'), by: orNull(oneOf('team', 'keepers')) })),
-  trucks: list(thing<Truck>({ kind: oneOf('team', 'keepers'), men: list(str), hurt: list(str), fired: num, hits: num, took: list(num), brought: list(num) })),
+  trucks: list(thing<Truck>({ kind: oneOf('team', 'keepers'), men: list(str), hurt: list(str), fired: num, took: list(num), brought: list(num) })),
 })
 const crew = thing<Crew>({ hunt: maybe(hunt), day: num, men: list(thing<CrewMan>({ name: str, post: maybe(thing<Post>({ area: heart, building: num })) })), lost: list(thing<LostMan>({ name: str, how: oneOf('room', 'first', 'fell') })), owes: flag })
 const goal: Shape<Camp['by']> = { is: 'zone or town', read: (raw, on) => (raw === 'town' ? raw : heart.read(raw, on)), write: (v) => v }

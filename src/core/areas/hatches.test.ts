@@ -4,14 +4,18 @@ import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { penById, sideOf, xOf, yOf } from '../frontback/park.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
+import { leftEmpty } from './empty.ts'
 import { hatchesOf, type PenWays } from './hatches.ts'
+import { gotAway } from './lost.ts'
 import { playIsle } from './play.ts'
-import { areaOf, type Area, type Isle } from './state.ts'
+import { areaOf, withArea, type Area, type Isle } from './state.ts'
 import { landingZoo } from './zoo.ts'
 
 let isle: Isle, area: Area, day: readonly PenWays[]
 beforeAll(() => {
-  isle = playIsle(6, landingZoo(6), 'sensible', 14, { desk: 'first-timer' }).isle
+  // One of his got away through its gate, and is out on the island yet.
+  const built = playIsle(5, landingZoo(5), 'sensible', 12).isle, at = areaOf(built, 'landing')!, one = at.site.pens.at(-1)!
+  isle = gotAway(withArea(built, leftEmpty(at, one, built.day)), at, [one])
   area = areaOf(isle, 'landing')!
   day = hatchesOf({ seed: isle.seed, area, lost: isle.lost })
 }, 240_000)

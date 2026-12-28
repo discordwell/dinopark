@@ -201,7 +201,7 @@ describe('the guests', () => {
 
 describe('an escape', () => {
   const led = (pen: number, name: string, more: Partial<EscapeResult> = {}): EscapeResult => ({
-    pen, billM: 0.2, rounds: 'stun', team: 1, hurt: 0, kind: 'first', rain: false, seconds: 40, menHurt: 0, sentHome: 0, animals: [{ pen, name, fate: 'home', hurt: false }], ...more,
+    pen, billM: 0.2, rounds: 'stun', team: 1, killed: 0, kind: 'first', rain: false, seconds: 40, menHurt: 0, animals: [{ pen, name, fate: 'home', hurt: false }], ...more,
   })
   const outAtNoon = (): Run => {
     const run = zoo()
@@ -237,13 +237,12 @@ describe('an escape', () => {
     expect(run.shut.has(pen.id)).toBe(false)
   })
 
-  it('that hurt people breaks the pen, empties the zoo when they were sent out, and keeps some away for months', () => {
+  it('that killed people breaks the pen, and keeps some away for months', () => {
     const run = outAtNoon()
     const pen = run.park.pens[0]!
     go(run, 500)
-    enter(run, { tick: run.tick, kind: 'result', result: led(pen.id, pen.name, { hurt: 4, sentHome: 20 }) })
+    enter(run, { tick: run.tick, kind: 'result', result: led(pen.id, pen.name, { killed: 4 }) })
     expect(run.park.broken).toEqual([pen.id])
-    expect(run.parties.every((p) => p.pen < 0)).toBe(true)
     expect(pull(run)).toBeCloseTo(1 - 4 * RUN_TALK.aHurt, 6)
     go(run, 2 * MONTH_TICKS + 5)
     expect(pull(run)).toBeLessThan(1)

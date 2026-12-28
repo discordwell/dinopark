@@ -10,7 +10,6 @@ import type { Need } from '../frontback/players.ts'
 import { livesNow } from './givenWords.ts'
 import type { Brought } from '../areas/hunt.ts'
 import { broughtHome } from './crewWords.ts'
-import type { Evacuated } from '../control/evacuated.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Fate } from '../control/state.ts'
 import { dateOf, monthNamed } from '../running/clock.ts'
@@ -36,7 +35,7 @@ export const namesOf = (names: readonly string[]): string =>
 /** The one thing that made today what it is, beside the sign of better or worse. */
 /** What they talk about when fewer come: with how many were hurt, or that it was the big night (far-8, D273: "nobody ever tells me what Sorrel did or who was hurt"). */
 export const TALK_OF = (t: { readonly name: string; readonly hurt?: number; readonly night?: true }): string =>
-  t.night ? `They talk about the night ${t.name} got out` : t.hurt ? `They talk about ${t.name}, who got out: ${t.hurt === 1 ? 'one guest was' : `${t.hurt} guests were`} hurt` : WHY_LINE.hurt(t.name)
+  t.night ? `They talk about the night ${t.name} got out` : t.hurt ? `They talk about ${t.name}, who got out: ${t.hurt === 1 ? 'one guest is' : `${t.hurt} guests are`} dead` : WHY_LINE.hurt(t.name)
 export const WHY_LINE: Readonly<Record<WhyKind, (pen: string, squares?: number) => string>> = {
   new: (p) => `${p} is new`,
   fed: (p) => `${p} is fed`,
@@ -52,7 +51,7 @@ export const WHY_LINE: Readonly<Record<WhyKind, (pen: string, squares?: number) 
   cabins: (p) => `${p} is full: it wants more cabins`,
   trains: (p) => `${p} is full: it wants one more train`,
   shut: (p) => `${p}’s pen was shut`,
-  hurt: (p) => `They talk about ${p} and the hurt`,
+  hurt: (p) => `They talk about ${p} and the dead`,
   /** "Bramble is in the papers" told nobody that it is why more come (day-3). */
   calm: (p) => `They read about ${p} in the papers`,
   star: (p) => `They come for ${p}, from the films`,
@@ -414,33 +413,23 @@ const both = (names: readonly string[]): string => names.join(' and ')
 /** The advisor as the siren goes. */
 export const IS_OUT = (names: readonly string[]): string => `${both(names)} ${names.length > 1 ? 'are' : 'is'} out!`
 /**
- * The advisor as the chair turns back: what became of each animal, who was hurt and what it cost (three strangers looked
+ * The advisor as the chair turns back: what became of each animal, who died and what it cost (three strangers looked
  * for a stun's price in the day's sum). `newcomer`: the name of the animal that has a lost one's pen now; null on the island, where it stands empty (R331).
- * `by`: whom the four brought home, by their names (R412, areas/hunt.ts).
+ * `by`: whom the four brought home, by their names (R412, areas/hunt.ts). Facts and counts: no line of it praises him, and none scolds (the coordinating session's, 2026-12-27).
  */
-export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | null, out: Evacuated | null = null, by: readonly Brought[] = []): string => {
+export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | null, by: readonly Brought[] = []): string => {
   const named = new Set(by.flatMap((b) => b.animals))
-  const of = (fates: readonly Fate[]): string[] => r.animals.filter((a) => fates.includes(a.fate)).map((a) => a.name)
-  const are = (names: readonly string[]): string => (names.length > 1 ? 'are' : 'is')
-  const home = of(['home', 'carried']).filter((n) => !named.has(n)), shot = of(['shot'])
-  const hurt = r.hurt + r.menHurt
+  const home = r.animals.filter((a) => a.fate !== 'dead' && a.fate !== 'gone' && !named.has(a.name)).map((a) => a.name)
   return [
     ...broughtHome(by),
-    ...(home.length ? [`${both(home)} ${are(home)} home${hurt || by.length ? '.' : ', and nobody was hurt.'}`] : []),
-    ...(by.length && !hurt ? ['Nobody was hurt.'] : []),
-    ...(shot.length ? [`${both(shot)} ${are(shot)} home, with a bullet in it.`] : []),
-    ...r.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => { const now = newcomer(a.pen); return `${a.name} ${a.fate === 'dead' ? 'is dead' : 'got away'}, and ${now === null ? 'its pen stands empty' : `${now} has the pen now`}.` }),
-    ...(r.hurt ? [`${count(r.hurt, 'guest was', 'guests were')} hurt.`] : []),
+    ...(home.length ? [`${both(home)} ${home.length > 1 ? 'are' : 'is'} home${r.killed || r.menHurt || by.length ? '.' : ', and nobody was hurt.'}`] : []),
+    ...(by.length && !r.killed && !r.menHurt ? ['Nobody was hurt.'] : []),
+    ...r.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => { const now = newcomer(a.pen); return `${a.name} ${a.fate === 'dead' ? 'is dead' : 'got away'}. ${now === null ? 'Its pen stands empty.' : `${now} has the pen now.`}` }),
+    ...(r.killed ? [`${count(r.killed, 'guest is', 'guests are')} dead.`] : []),
     ...(r.menHurt ? [`${count(r.menHurt, 'of ours was', 'of ours were')} hurt.`] : []),
     `That cost ${sum(r.billM)}.`,
-    ...(out ? [SENT_OUT(out)] : []),
   ].join(' ')
 }
-/**
- * After an escape in which he sent everybody out: what it cost, and whom it kept from being hurt (R387), as the escape played again without it has it.
- */
-const SENT_OUT = ({ billM, spared }: Evacuated): string =>
-  spared > 0 ? `Sending everybody out kept ${count(spared, 'guest')} from being hurt.` : `Everybody was sent out${billM >= 0.05 ? `, for ${sum(billM)} of that` : ''}.`
 
 /**
  * The THREAT needle, said when it is clicked: which animal gets out next as the zoo stands, and what would change that. The

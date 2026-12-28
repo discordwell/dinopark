@@ -170,7 +170,7 @@ export function escapeOver(r: IsleRun, result: EscapeResult): boolean {
   }
   run.park = area.site
   // R399: the keeper it went home behind was there.
-  if (result.hurt === 0) r.isle = withDeeds(r.isle, result.animals.flatMap((a) => (a.led && a.at !== undefined ? [{ what: 'home' as const, area: escape.area, day: r.isle.day, pen: a.pen, at: a.at }] : [])))
+  if (result.killed === 0) r.isle = withDeeds(r.isle, result.animals.flatMap((a) => (a.led && a.at !== undefined ? [{ what: 'home' as const, area: escape.area, day: r.isle.day, pen: a.pen, at: a.at }] : [])))
   if (hunt) r.isle = { ...r.isle, crew: { ...r.isle.crew!, hunt } }
   tell(r, { kind: 'back', area: escape.area, result })
   return true
