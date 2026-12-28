@@ -92,7 +92,7 @@ function meets(n: Near, a: readonly [number, number, number], b: readonly [numbe
 }
 
 /** An animal of this frame: its skin, corner by corner, whether each three are of a leg, its box, its length and the way it looks. */
-interface Animal { readonly key: string; readonly kind: string; readonly mode: string; readonly at: { x: number; y: number; z: number }; readonly facing: number; readonly skin: Float64Array; readonly leg: Uint8Array; readonly box: Box; readonly long: number }
+interface Animal { readonly key: string; readonly kind: string; readonly mode: string; readonly does: string; readonly at: { x: number; y: number; z: number }; readonly facing: number; readonly skin: Float64Array; readonly leg: Uint8Array; readonly box: Box; readonly long: number }
 function animalOf(e: EntityView, mode: string, parts: readonly { readonly leg: boolean; readonly corners: Skin }[]): Animal | null {
   const n = parts.reduce((s, p) => s + p.corners.length, 0)
   if (n === 0) return null
@@ -110,7 +110,7 @@ function animalOf(e: EntityView, mode: string, parts: readonly { readonly leg: b
     min.x = Math.min(min.x, x); min.y = Math.min(min.y, y); min.z = Math.min(min.z, z); max.x = Math.max(max.x, x); max.y = Math.max(max.y, y); max.z = Math.max(max.z, z)
     back = Math.min(back, on); ahead = Math.max(ahead, on)
   }
-  return { key: e.key, kind: e.asset.replace('animal.', ''), mode, at: e.at, facing, skin, leg, box: { min, max }, long: ahead - back }
+  return { key: e.key, kind: e.asset.replace('animal.', ''), mode, does: e.clip ?? 'still', at: e.at, facing, skin, leg, box: { min, max }, long: ahead - back }
 }
 /** Which part of it a place of its skin is. */
 function partOf(a: Animal, i: number): string {
@@ -231,8 +231,8 @@ export function clipper(first: BreachAct, clips: Clips) {
             if (over < lowest) { lowest = over; atLow = i }
           }
           const name = `${a.mode === 'dead' ? 'dead ' : ''}${a.kind}`
-          if (sunk > CLIPS.sunk) { const q = { x: a.skin[atSunk]!, y: a.skin[atSunk + 1]!, z: a.skin[atSunk + 2]! }; count('animal in the ground', `${name}: ${partOf(a, atSunk)}`, sunk, onScreen(q.x, q.y + sunk + 0.05, q.z), q) }
-          if (lowest > CLIPS.over && Number.isFinite(lowest)) { const q = { x: a.skin[atLow]!, y: a.skin[atLow + 1]!, z: a.skin[atLow + 2]! }; count('animal over the ground', name, lowest, onScreen(q.x, q.y, q.z), q) }
+          if (sunk > CLIPS.sunk) { const q = { x: a.skin[atSunk]!, y: a.skin[atSunk + 1]!, z: a.skin[atSunk + 2]! }; count('animal in the ground', `${name}: ${partOf(a, atSunk)}${a.mode === 'dead' ? '' : ` (${a.does})`}`, sunk, onScreen(q.x, q.y + sunk + 0.05, q.z), q) }
+          if (lowest > CLIPS.over && Number.isFinite(lowest)) { const q = { x: a.skin[atLow]!, y: a.skin[atLow + 1]!, z: a.skin[atLow + 2]! }; count('animal over the ground', a.mode === 'dead' ? name : `${name} (${a.does})`, lowest, onScreen(q.x, q.y, q.z), q) }
         }
       }
       for (let i = 0; i < animals.length; i++) for (let j = 0; j < animals.length; j++) {
