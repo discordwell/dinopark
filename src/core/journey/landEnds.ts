@@ -16,7 +16,7 @@ import { crosses } from '../paper/onIsle.ts'
 import type { Kept } from './roadLand.ts'
 import { ROAD_GROUND, type Lies } from './roadLies.ts'
 import { metresOf, offLine, pointAlong } from './roadLine.ts'
-import { wayBetween } from './isleWays.ts'
+import { wayBetween } from './place.ts'
 
 export type EndKind = 'crag' | 'wire' | 'deep'
 export interface LandEnds {
@@ -53,7 +53,7 @@ const pastFork = (line: readonly Vec2[], fork: Vec2): readonly Vec2[] => { const
 
 /** How far inside the land's end each corner of the grid is. */
 function field(spec: RoadSpec, lies: Lies, keeps: readonly Kept[]): Float64Array {
-  const off = offArms(lies.lines), ways = spec.to.map((to) => wayBetween(spec.from, to)), out = new Float64Array(COLS * ROWS), arms = lies.lines.length
+  const off = offArms(lies.lines), ways = spec.to.map((to) => wayBetween(spec, to)), out = new Float64Array(COLS * ROWS), arms = lies.lines.length
   // Past the fork each arm by itself, and the trunk: before the fork the arms are one line, as far from any place as each other, and the wall between them stood along both sides of it (2026-12-26).
   const parts = lies.fork === null ? [] : offArms(lies.lines.map((l) => pastFork(l, lies.fork!))), trunk = lies.fork === null ? null : offArms([lies.lines[0]!.slice(0, lies.lines[0]!.length - pastFork(lies.lines[0]!, lies.fork).length + 1)])[0]!
   const shut = lies.lines.flatMap((_, i) => lies.lines.flatMap((_, k) => (k > i && !crosses(ways, i, k) ? [[i, k] as const] : [])))

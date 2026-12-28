@@ -10,7 +10,7 @@ import type { Collider } from '../geom/shapes.ts'
 import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { together } from '../paper/onIsle.ts'
 import { onTheGround } from '../paper/print.ts'
-import { haltOf, wayBetween } from './isleWays.ts'
+import { wayBetween, waysFor } from './place.ts'
 import type { Kept } from './roadLand.ts'
 import { ROAD_GROUND, type Lies } from './roadLies.ts'
 import { metresOf, offLine, pointAlong, yawAlong } from './roadLine.ts'
@@ -28,7 +28,7 @@ const steps = (from: number, to: number, every: number): number[] => { const n =
 
 export function shutGates(spec: RoadSpec, lies: Lies, kept: readonly Kept[]): readonly ShutGate[] {
   if (spec.shut === undefined || spec.shut.length === 0) return []
-  const ways = spec.to.map((to) => wayBetween(spec.from, to)), shared = lies.fork === null ? 0 : together(ways), out: ShutGate[] = [], { min, max } = ROAD_GROUND
+  const ways = spec.to.map((to) => wayBetween(spec, to)), shared = lies.fork === null ? 0 : together(ways), out: ShutGate[] = [], { min, max } = ROAD_GROUND
   const fits = (g: Pick<ShutGate, 'at' | 'yaw'>, off: number): boolean => {
     if (lies.ends.some((e) => distance(e.at, g.at) < S.clear.ends) || (lies.fork !== null && distance(lies.fork, g.at) < S.clear.fork) || out.some((o) => distance(o.at, g.at) < S.clear.each)) return false
     const ground = steps(-S.half, S.half, 6).flatMap((x) => steps(-S.deep, 1, 6).map((z) => byGate(g, x, z))), way = [-3, 0, 3].flatMap((x) => steps(2, off - 5, 4).map((z) => byGate(g, x, z)))
@@ -36,7 +36,7 @@ export function shutGates(spec: RoadSpec, lies: Lies, kept: readonly Kept[]): re
       && [...ground, ...way].every((p) => kept.every((k) => distance(k.at, p) > k.radius + 0.6)) && way.every((p) => offLine(lies.river, p).d > S.clear.river)
   }
   for (const { area, dear } of spec.shut) {
-    const halt = haltOf(area)
+    const halt = waysFor(spec).halt(area)
     lies.lines.forEach((line, arm) => {
       const o = offLine(ways[arm]!, halt), far = metresOf(ways[arm]!), long = metresOf(line), parts = lies.fork === null ? 0 : offLine(line, lies.fork).along
       if (o.d > S.passes || o.along < S.clearIsle || far - o.along < S.clearIsle) return

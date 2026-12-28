@@ -6,14 +6,13 @@
 import type { EscapeResult, Went } from '../control/result.ts'
 import { CREW, areaSpec, type HeartId } from '../data/areas.ts'
 import { menAt, type Hunt, type Truck } from './crew.ts'
-import { roadHops } from './reading.ts'
-import { areaOf, type Isle } from './state.ts'
+import { areaOf, waysOn, type Isle } from './state.ts'
 
 /** The names of those of the four who are sent when a team or a cart goes from a building of an area; over the road they are those of the nearest area that has men (escapes.ts roadTo). */
 function whoGoes(isle: Isle, area: HeartId, w: Went): readonly string[] {
   let men = menAt(isle, area, w.building)
   if (w.road) {
-    const off = (id: HeartId): number => roadHops(areaSpec(id).id, area), has = (kind: 'station' | 'control') => isle.areas.flatMap((a) => (a.id === area ? [] : a.site.buildings.filter((b) => b.kind === kind).map((b) => ({ area: a.id, id: b.id }))))
+    const off = (id: HeartId): number => waysOn(isle).steps(id, area), has = (kind: 'station' | 'control') => isle.areas.flatMap((a) => (a.id === area ? [] : a.site.buildings.filter((b) => b.kind === kind).map((b) => ({ area: a.id, id: b.id }))))
     const doors = [...has('station'), ...has('control')], near = doors.length ? doors.reduce((a, b) => (off(b.area) < off(a.area) ? b : a)).area : null
     const from = doors.filter((d) => d.area === near)
     men = from.flatMap((d) => menAt(isle, d.area, d.id))

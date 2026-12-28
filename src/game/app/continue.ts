@@ -70,5 +70,8 @@ export function offerRun(where: string, savedAt: number, now: number, discard: (
 }
 
 /** A save that could not be opened (R337): said plainly, once, and a new zoo begins. */
+/** An island begun before land was sold by the square (R449): it is not carried over, and he is told. */
+export const refusedIsle = (): Promise<void> =>
+  card((show, close) => show('Your island is from before the squares', ['Land is now bought by the square. That island cannot go on.', 'It stays in this browser. You begin with a new zoo.'], [['Begin', true, () => close()]]))
 export const refusedRun = (): Promise<void> =>
   card((show, close) => show('Your saved game is too old', ['It was left in a Dinopark this one cannot read any more.', 'It stays in this browser, and you begin with a new zoo.'], [['Begin', true, () => close()]]))

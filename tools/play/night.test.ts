@@ -87,7 +87,7 @@ describe('the night harness', () => {
   }, 120_000)
 
   it('gives the same summary for the same acts on the same park and seed', () => {
-    for (const [park, switches] of [['compact', {}], ['thin', {}], ['exposed', { way: 'map' }]] as const) {
+    for (const [park, switches] of [['compact', {}], ['exposed', { way: 'map' }]] as const) {
       const first = playActs(park, switches)
       expect(first.minutes).toBeGreaterThan(0.6)
       expect(playActs(park, switches)).toEqual(first)

@@ -1,5 +1,5 @@
 /**
- * The test page's parks and islands (`?park=`, `?islandcut=`, testDoor.ts): a night on one at once, or a test park on the running clock, in
+ * The test page's parks (`?park=`, testDoor.ts): a night on one at once, or a test park on the running clock, in
  * its round, to the cut its rounds make or B brings; and the morning after, on the clock again. `&escape=<kind>` as testDays.ts has it.
  * Nothing of it is saved, and the game never loads it.
  */

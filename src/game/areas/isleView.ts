@@ -24,7 +24,7 @@ import { PARTY_FROM, PARTY_HAS, PARTY_QUIET } from '../../core/view/partyWords.t
 import { partyMark } from './partyView.ts'
 import { comingTo, walkOf, type IsleRun } from '../../core/areas/run.ts'
 import { DAY_TICKS, hourAt } from '../../core/running/clock.ts'
-import { areaOf, letterNow, type Area, type Isle } from '../../core/areas/state.ts'
+import { areaName, areaOf, inWords, letterNow, nameOf, type Area, type Isle } from '../../core/areas/state.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
 import { furnished } from '../../core/frontback/furnish.ts'
@@ -71,7 +71,7 @@ export function fewerOf(was: IsleReading, now: IsleReading): string | null {
   if (n < FEWER) return null
   const whys: { readonly lost: number; readonly why: keyof typeof WANT_LESS; readonly name: string }[] = []
   for (const a of was.areas) {
-    const b = now.areas.find((q) => q.area.id === a.area.id), name = areaSpec(a.area.id).name
+    const b = now.areas.find((q) => q.area.id === a.area.id), name = nameOf(a.area)
     if (!b) continue
     const share = b.comfort * b.road
     whys.push({ why: 'young', name, lost: ((a.brood?.wanted ?? 0) - (b.brood?.wanted ?? 0)) * share }, { why: 'rating', name, lost: (a.comfort - b.comfort) * (a.wanted / a.comfort) })
@@ -108,7 +108,7 @@ export function whyOf(r: IsleRun, safe: Map<HeartId, number> = new Map()): Why {
     text: quiet?.kind === 'quiet' ? PARTY_QUIET(Math.round(read.guests)) : (talk < -0.005 || talk > 0.04) && isle.talk?.name ? (talk < 0 ? (_: string) => TALK_OF(isle.talk!, -talk) : isle.talk.led ? WHY_LINE.led : WHY_LINE.calm)(isle.talk.name)
       // While rooms or seats hold them back that comes first, unless a good part of them have gone.
       : (read.heldBy === 'wanted' || readIsle(r.began).wanted - read.wanted > read.wanted * MANY_FEWER ? fewerOf(readIsle(r.began), read) : null)
-        ?? (read.heldBy === 'wanted' && kept ? KEPT_AWAY(areaSpec(kept.a.area.id).name, Math.round(kept.lost), kept.a.rating) : HELD_BY(read)),
+        ?? (read.heldBy === 'wanted' && kept ? KEPT_AWAY(nameOf(kept.a.area), Math.round(kept.lost), kept.a.rating) : HELD_BY(read)),
   }
 }
 
@@ -155,7 +155,7 @@ function dialOf(r: IsleRun): IsleThreat | null {
   const cure = next.why === 'hungry' ? 'feed' : safe ? 'thrill' : wired.length ? 'fence' : roadTo(isle, next.area) > 0 ? 'station' : 'none'
   return {
     needle, at: { area: next.area, pen: (wired[0] ?? pens[0]!).id }, why: `${next.area}:${next.pens.join()}:${cure}`,
-    says: THREAT_NEXT(names, areaSpec(next.area).name, next.months, next.why, cure, fenceM('electric') * wired.length, wires, safe),
+    says: THREAT_NEXT(names, areaName(isle, next.area), next.months, next.why, cure, fenceM('electric') * wired.length, wires, safe),
     all, soon: soon ? all : [], warns: soon && cure !== 'thrill' ? THREAT_WARNS(names, cure, fenceM('electric'), wires) : null,
   }
 }

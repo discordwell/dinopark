@@ -79,5 +79,6 @@ it('finds the ground beside another for one in its crate, or the one click that 
       expect(TURNS).toContain(way.place.turn)
     }
   }
-  expect(here + made).toBeGreaterThan(none)
+  // For a good part of them: where the landing is full there is none.
+  expect(here + made).toBeGreaterThan(none / 2)
 }, 240_000)

@@ -1257,6 +1257,10 @@ export function setLooking(level: BreachLevel, minds: readonly PairMind[], pack:
   return next
 }
 
+/** R436: those that killed him look for him where he fell, `sure` of him by so much already. */
+export const looksWhereHeFell = (minds: readonly PairMind[], pack: PackId, at: Spot, sure: number, pair: readonly Actor[], tick: Tick): readonly PairMind[] =>
+  minds.map((m) => (m.pack === pack && pair.length > 0 ? { ...searching(tick, m, at, pair, []), sure } : m))
+
 /** You came up out of a hatch beside a pair that lay at it: it is up, and sure enough of you to need no more than its warning (R81). */
 export const sprung = (level: BreachLevel, minds: readonly PairMind[], pack: PackId, at: Vec2, pair: readonly Actor[], tick: Tick, events: GameEvent[]): readonly PairMind[] => {
   const said: BreachEvent[] = []
@@ -1276,6 +1280,10 @@ export const liesStill = (b: Pick<BreachState, 'prowl'>, a: Actor): boolean => {
   const does = a.prowl?.does
   return does !== undefined && does !== 'walks' && does !== 'goes' && does !== 'runs' && b.prowl?.some((m) => m.pack === a.pack && (m.knows === 'shy' || m.knows === 'ending')) === true
 }
+
+/** 637: whether something runs at you now: a pair that is sure of you, a large one in its charge, the big one. */
+export const runsAtYou = (b: Pick<BreachState, 'prowl' | 'actors' | 'player' | 'headline'>): boolean =>
+  b.headline.phase === 'striking' || b.actors.some((a) => a.mode !== 'dead' && distance(a.at, b.player.at) <= 45 && (a.mode === 'charge' || (a.pack !== null && b.prowl?.some((m) => m.pack === a.pack && m.knows === 'coming') === true)))
 
 /** Whether a prowling pair is after you now, near enough that a hurt does not mend and your hands stay ready (hits.ts, the view). */
 export const prowlersMind = (b: Pick<BreachState, 'prowl' | 'actors' | 'player'>, metres = 45): boolean =>

@@ -14,6 +14,8 @@ export interface Stairs {
   readonly on: Spot
   /** The deck, metres over the ground. */
   readonly high: number
+  /** Of a station: whose, and its middle. */
+  readonly of?: { readonly ride: number; readonly x: number; readonly z: number }
 }
 /** In a platform's own metres (looks/brochure/assets/platform.viewing.ts): thirteen steps at either end, turned to the back. */
 const PLATFORM = { side: 7.04, foot: -2.75, top: 1.4, on: 5.1, high: 2.83 } as const
@@ -29,11 +31,11 @@ export function stairsIn(entities: readonly EntityView[], site: Pick<FbPark, 'co
     const p = at(e.at.x, e.at.z, e.facing, e.scale)
     for (const s of [-1, 1]) out.push({ foot: p(s * PLATFORM.side, PLATFORM.foot), top: p(s * PLATFORM.side, PLATFORM.top), on: p(s * PLATFORM.on, PLATFORM.top), high: PLATFORM.high * e.scale })
   }
-  const station = (post: { readonly corner: number; readonly turn: keyof typeof YAW }, of: { readonly foot: number; readonly top: number; readonly on: number }, high: number): void => {
-    const p = at((xOf(post.corner) + 1) * M, (yOf(post.corner) + 1) * M, YAW[post.turn], 1)
-    out.push({ foot: p(0, of.foot), top: p(0, of.top), on: p(0, of.on), high })
+  const station = (post: { readonly corner: number; readonly turn: keyof typeof YAW }, of: { readonly foot: number; readonly top: number; readonly on: number }, high: number, ride: number): void => {
+    const x = (xOf(post.corner) + 1) * M, z = (yOf(post.corner) + 1) * M, p = at(x, z, YAW[post.turn], 1)
+    out.push({ foot: p(0, of.foot), top: p(0, of.top), on: p(0, of.on), high, of: { ride, x, z } })
   }
-  for (const c of site.coasters ?? []) station(stationPost(c.station), TRAIN, COASTER_ART.station.deckM)
-  for (const l of site.lines ?? []) for (const p of l.posts) if (p.what === 'station') station(p, CABIN, GONDOLA.station.deckM)
+  for (const c of site.coasters ?? []) station(stationPost(c.station), TRAIN, COASTER_ART.station.deckM, c.id)
+  for (const l of site.lines ?? []) for (const p of l.posts) if (p.what === 'station') station(p, CABIN, GONDOLA.station.deckM, l.id)
   return out
 }

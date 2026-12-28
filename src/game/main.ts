@@ -3,7 +3,7 @@
  * all that comes after it. Everything else an address can ask for is the test page's (public/test/) or a tool's, each fetched only then:
  *
  *   ?day=run              the game too; with &at=, &played= or &escape= a variant of the zoo (running/testDays.ts)
- *   ?park= ?islandcut=    a test park on the same clock, or a night on it or on a test island (app/testParks.ts)
+ *   ?park=                a test park on the same clock, or a night on it (app/testParks.ts)
  *   ?areas=1              the island of areas at the landing (areas/startAreas.ts)
  *   ?state=<file> ?fixture=breach|ending   a saved or hand-built moment (app/devStates.ts)
  *
@@ -93,7 +93,7 @@ try {
   } else if (params.has('state') || params.has('fixture')) {
     const { openDevState } = await import('./app/devStates.ts')
     await openDevState(stage, params, headless)
-  } else if (['park', 'attack', 'islandcut'].some((k) => params.has(k))) {
+  } else if (['park', 'attack'].some((k) => params.has(k))) {
     const { openTestPark } = await import('./app/testParks.ts')
     openTestPark(stage, params, headless)
   } else if (params.has('day') && params.has('cut')) {

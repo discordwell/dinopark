@@ -6,7 +6,7 @@ import { distance, type Vec2 } from '../geom/vec2.ts'
 import { atan2, cos, sin } from '../geom/exactMath.ts'
 import { armsOnIsle, placeOnIsle } from '../paper/onIsle.ts'
 import { roadLies } from './roadLies.ts'
-import { wayBetween } from './isleWays.ts'
+import { wayBetween } from './place.ts'
 
 /** A thing's front along +Z, from the way it looks (as PlayerState.yaw). */
 const facingOf = (yaw: number): number => atan2(-sin(yaw), -cos(yaw))
@@ -20,7 +20,7 @@ export function leavesLying({ level, breach, journey }: Pick<BreachAct, 'level' 
     const s = areaSpec(leg.area)
     return level.byRoad === true ? [] : (level.way?.airfield.wrecks ?? []).map((w) => ({ what: 'helicopter' as const, x: s.x + w.at.x, z: s.z + w.at.z, turn: facingOf(w.yaw) }))
   }
-  const spec = leg.road, lies = level.road ?? roadLies(spec), arms = armsOnIsle(lies.lines, lies.fork, spec.to.map((to) => wayBetween(spec.from, to)), lies.prints)
+  const spec = leg.road, lies = level.road ?? roadLies(spec), arms = armsOnIsle(lies.lines, lies.fork, spec.to.map((to) => wayBetween(spec, to)), lies.prints)
   /** Its place on the island, and the way it points there: the map bends a road, and what lies on it with it. */
   const placed = (what: LitterThing['what'], at: Vec2, turn: number): LitterThing => {
     const a = placeOnIsle(arms, at).at, b = placeOnIsle(arms, { x: at.x + sin(turn) * 4, z: at.z + cos(turn) * 4 }).at

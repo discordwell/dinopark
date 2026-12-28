@@ -129,10 +129,11 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
   let ridden = 0, mine: { readonly ride: number; readonly k: number } | null = null
   /** A train that goes once more for him after the last one is home: the tick it sets out. */
   let sentOut: { readonly ride: number; readonly k: number; readonly from: number } | null = null, tickNow = 0
-  const trainNow = (c: FbCoaster, run: TrackRun, k: number): { readonly stands: boolean; readonly s: number } => {
-    if (sentOut?.ride !== c.id || sentOut.k !== k) return trainAt(run, c.trains, k, ridden)
+  /** `goes`: ticks till it sets out, where it stands; one that is home for the day would once more for whoever sat down in it (`mine`). */
+  const trainNow = (c: FbCoaster, run: TrackRun, k: number): { readonly stands: boolean; readonly s: number; readonly goes: number } => {
+    if (sentOut?.ride !== c.id || sentOut.k !== k) { const t = trainAt(run, c.trains, k, ridden); return { stands: t.stands, s: t.s, goes: COASTER_RUN.standTicks - (t.boards ? t.into : 0) } }
     const t = tickNow - sentOut.from
-    return t <= 0 || t >= run.ticks ? { stands: true, s: 0 } : { stands: false, s: pointAtTick(run, t).s }
+    return t <= 0 || t >= run.ticks ? { stands: true, s: 0, goes: t <= 0 ? -t : COASTER_RUN.standTicks } : { stands: false, s: pointAtTick(run, t).s, goes: 0 }
   }
   /** The one that stands in the station when all are home. */
   const homeTrain = (c: FbCoaster, run: TrackRun): number => Math.max(0, Array.from({ length: c.trains }, (_, k) => trainAt(run, c.trains, k, ridden)).findIndex((t) => t.stands && t.s === 0))
@@ -578,7 +579,17 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       const c = coasterById(host.park(), id), run = c && runFor(c), car = scene.front(id, k)
       if (!c || !run || !car) return null
       const t = trainNow(c, run, k), p = pointAt(run, t.s)
-      return { car, kind: 'train', stands: t.stands, v: t.stands ? 0 : p.v, slope: p.slope, chain: run.pieces[p.piece]?.chain ?? false, glass: p.glass === true, falls: p.slope < 0 ? fallsBy(run, t.s) : 0, riders: host.riders?.(id, k) ?? 0 }
+      return { car, kind: 'train', stands: t.stands, v: t.stands ? 0 : p.v, slope: p.slope, chain: run.pieces[p.piece]?.chain ?? false, glass: p.glass === true, falls: p.slope < 0 ? fallsBy(run, t.s) : 0, riders: host.riders?.(id, k) ?? 0,
+        stop: t.stands && t.s === 0 ? { ...middleOf(c), ticks: t.goes } : null }
+    },
+    sooner(id, within, sees) {
+      const n = tool.next(id), more = n ? n.ticks - within : 0
+      if (more <= 0) return 0
+      const hidden = (at: number): boolean => coasters().every((c) => {
+        const run = c.open === undefined ? undefined : runFor(c)
+        return !run || Array.from({ length: c.trains }, (_, k) => trainAt(run, c.trains, k, at).s).every((s) => [0, 0.9, 1.75].every((back) => { const p = pointAt(run, (((s - back) % run.long) + run.long) % run.long); return !sees(p.x * M, p.h, p.y * M) }))
+      })
+      return hidden(ridden) && hidden(ridden + more) ? more : 0
     },
     next(id) {
       const c = coasterById(host.park(), id), run = c && runFor(c), now = Math.floor(ridden)

@@ -8,10 +8,11 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { Goal, HisOut, RoadSpec } from '../../contract/journey.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { fieldNight } from '../breach/field.ts'
-import { AREAS, kindOf, type Kind } from '../data/areas.ts'
-import { FIELD, FIELD_BY_DAY, FIELD_HOME, FIELD_MAKES, HIS_OUT } from '../data/field.ts'
-import { ISLE_HALTS, ISLE_ROADS } from '../data/isleRoads.ts'
-import { LANDMARKS } from '../data/landmarks.ts'
+import { waysOn } from '../areas/state.ts'
+import { kindOf, type HeartId } from '../data/areas.ts'
+import { FIELD, FIELD_HOME, FIELD_MAKES, HIS_OUT } from '../data/field.ts'
+import { landmarksOn } from '../squares/marks.ts'
+import { MANY_ISLES, byOpenRoad, onZones } from '../testing/manyOfAKind.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { PERSON, isReached, reached } from '../ground/ways.ts'
@@ -24,7 +25,9 @@ import { offLine, pointAlong } from './roadLine.ts'
 const from = oneNight('compact')
 const his: HisOut[] = [{ species: 'stegosaurus', name: 'Sedge', area: 'landing', pen: 3 }, { species: 'triceratops', name: 'Plum', area: 'landing', pen: 4 }]
 const spec = (seed: number, of: RoadSpec['from'], to: readonly Goal[], late = 0): RoadSpec => ({ seed: seed * 16 + 1 + late, from: of, to, late, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'triceratops', strays: [], field: { his } })
-const ROADS = [spec(1, 'landing', ['hatchery', 'stables', 'high']), spec(3, 'hatchery', ['stables', 'high'], 1), spec(4, 'stables', ['safari'], 2), spec(5, 'aviary', ['town'], 3)] as const
+/** To the open range, with the gate that belongs before it: on one such road in four the land has no level place so wide. */
+const toRange = [4, 5, 6, 7].map((seed) => spec(seed, 'stables', ['safari'], 2)).find((s) => roadNight(s, from).level.road!.field!.things.some((t) => t.kind === FIELD_HOME.safari))!
+const ROADS = [spec(1, 'landing', ['hatchery', 'stables', 'high']), spec(3, 'hatchery', ['stables', 'high'], 1), toRange, spec(5, 'aviary', ['town'], 3)] as const
 
 describe.each(ROADS.map((s) => [`${s.from} to ${s.to.join(', ')}`, s] as const))('the open land beside the road from %s', (_, of) => {
   const act = roadNight(of, from), { level } = act, road = level.road!, field = road.field!, spot = (p: Vec2) => ({ x: p.x, z: p.z, y: groundAt(level, p) }), start = spot(pointAlong(road.lines[0]!, 14).at)
@@ -38,7 +41,8 @@ describe.each(ROADS.map((s) => [`${s.from} to ${s.to.join(', ')}`, s] as const))
       expect(distance(its[0]!.at, e.at)).toBeLessThanOrEqual(FIELD.home[1])
     }
     const homes = new Set(road.ends.map((e) => e.to ?? of.from).flatMap((a) => (a === 'town' ? [] : [FIELD_HOME[kindOf(a)]])))
-    for (const t of field.things) if (Object.values(FIELD_HOME).includes(t.kind)) expect(homes.has(t.kind), t.kind).toBe(true)
+    // A bench belongs to a resort, and stands on a road's one rise besides.
+    for (const t of field.things) if (t.kind !== 'bench' && Object.values(FIELD_HOME).includes(t.kind)) expect(homes.has(t.kind), t.kind).toBe(true)
   })
 
   it('stands on ground as level as its foot, and one comes up to all of it', () => {
@@ -64,13 +68,12 @@ describe.each(ROADS.map((s) => [`${s.from} to ${s.to.join(', ')}`, s] as const))
 })
 
 it('what belongs before a gate stands there by day too: by that area\'s road, on nobody\'s ground, clear of the roads and the landmarks', () => {
-  const roads = ISLE_ROADS.map((l) => l.map(([x, z]) => ({ x, z })))
-  for (const [id, p] of Object.entries(FIELD_BY_DAY) as [Kind, Vec2][]) {
-    const to = (o: Kind): number => distance(p, { x: ISLE_HALTS[o][0], z: ISLE_HALTS[o][1] })
-    expect(AREAS.some((a) => p.x > a.x - 12 && p.x < a.x + 732 && p.z > a.z - 12 && p.z < a.z + 492), id).toBe(false)
-    expect(Math.min(...roads.map((r) => offLine(r, p).d)), id).toBeGreaterThan(21)
-    expect(Math.min(...LANDMARKS.map((m) => distance(m, p))), id).toBeGreaterThan(40)
-    expect((Object.keys(ISLE_HALTS) as Kind[]).reduce((a, b) => (to(b) < to(a) ? b : a)), id).toBe(id)
+  for (const isle of MANY_ISLES) for (const id of byOpenRoad(waysOn(isle))) {
+    const ways = waysOn(isle), p = ways.field(id), to = (o: HeartId): number => distance(p, ways.halt(o)), where = `${id}, island ${isle.seed}`
+    expect(onZones(ways, p, 12), where).toBe(false)
+    expect(Math.min(...ways.roads.map((r) => offLine(r.line, p).d)), where).toBeGreaterThan(21)
+    expect(Math.min(...landmarksOn(ways).map((m) => distance(m, p))), where).toBeGreaterThan(40)
+    expect(ways.zones.map((z) => z.id).reduce((a, b) => (to(b) < to(a) ? b : a)), where).toBe(id)
   }
 })
 
