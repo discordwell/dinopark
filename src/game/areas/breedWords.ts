@@ -134,10 +134,10 @@ function lends(kind: string, { copy, donor }: Missing, species: SpeciesId): stri
 export function stepSays(s: Step, species: SpeciesId, lab: boolean, short = false): string {
   const kind = animalName(species).toLowerCase()
   const lacks = (m: Missing): string => {
-    const is = m.trait === 'coat' ? `has any ${COPY_NAME[m.copy]} on it` : does(species, m.copy, 1), none = `Nobody here ${is} yet`
-    return m.from === 'sale' ? `Buy the ${kind} for sale: it ${is}.` : m.from === 'jar' ? `${none}: ${lab ? 'the laboratory' : 'the hatchery’s laboratory'} can write it.`
+    const is = m.trait === 'coat' ? `has ${COPY_NAME[m.copy]} on it` : does(species, m.copy, 1)
+    return m.from === 'sale' ? `Buy the ${kind} for sale: it ${is}.` : m.from === 'jar' ? `${lab ? 'The laboratory' : 'The hatchery’s laboratory'} can make one that ${is}.`
       : m.from === 'sent' ? `The dealer brings a ${kind} that ${is} next month.`
-      : m.from === 'kind' ? `${none}: ask the dealer for one.` : lends(kind, m, species)
+      : m.from === 'kind' ? `Ask the dealer for a ${kind} that ${is}.` : lends(kind, m, species)
   }
   switch (s.kind) {
     case 'here': return s.who.at.kind === 'egg' ? `It is on the lamp: ${s.who.name}.` : `${s.who.name} is the one.`

@@ -514,10 +514,10 @@ export function guessOnIsle({ sheet, pen }: NonNullable<MapNightView['isle']>): 
   let arms = armsOf.get(pen.lines)
   if (arms === undefined) armsOf.set(pen.lines, (arms = armsOnIsle(pen.lines, pen.fork, pen.to.map((to) => gateToGate(sheet, pen.from, to).map(([x, y]) => ({ x: (x - 68) / K, z: (y - 110) / K }))))))
   const { at: p, scale, off: aside } = placeOnIsle(arms, pen.at), [x, y] = at(p), away = aside * scale * K
-  const r = Math.max(PEN.least, pen.radius * scale * K, away * PEN.away), off = pen.share * r
+  const r = Math.max(PEN.least, pen.radius * scale * K, pen.knows === true ? 0 : away * PEN.away), off = pen.share * r
   return {
     x: x + Math.cos(pen.angle) * off, y: y + Math.sin(pen.angle) * off, r, facing: looksOnIsle(arms, pen.at, forward(pen.yaw)), half: pen.halfAngle,
-    ...(away > PEN.verge ? { says: PEN.says } : {}),
+    ...(away > PEN.verge && pen.knows !== true ? { says: PEN.says } : {}),
   }
 }
 /**

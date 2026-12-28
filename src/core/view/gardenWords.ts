@@ -141,7 +141,7 @@ export const CALLED = (p: Pick<FbPiece, 'kind' | 'of' | 'plate' | 'names'>): str
 /** What is built over and never lost (day-3, D75): before the click, after it, in the Garden and on the List. `n`: how many. */
 export const CRATED = {
   will: (names: string, n: number): string => `${capital(names)} ${n > 1 ? 'go into crates, and stand' : 'goes into a crate, and stands'} again for nothing.`,
-  did: (names: string, n: number): string => `${capital(names)} ${n > 1 ? 'are in crates' : 'is in a crate'}, under Garden, and free to stand again.`,
+  did: (names: string, n: number): string => `${capital(names)} ${n > 1 ? 'are in crates' : 'is in a crate'}, under Garden, for nothing.`,
   tile: 'free',
   asks: 'Out of its crate, for nothing',
   fresh: 'a new one',

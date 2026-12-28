@@ -186,7 +186,7 @@ export const HELD_BY = (r: IsleReading): string => {
     const empty = new Map<string, number>(), at = new Map<string, string>()
     for (const a of r.areas) for (const h of a.resorts) {
       const name = a.area.site.pens.find((p) => p.id === h.bellows)?.name ?? 'somebody'
-      for (const [why, n] of h.joined ? [[h.loud === 'guns' ? 'the guns are too loud' : 'the planes are too loud', h.emptied.noise], [`${name} is too loud`, h.emptied.voice]] as const : [['no path to the door', h.beds]] as const) {
+      for (const [why, n] of h.joined ? [[h.loud === 'guns' ? 'guns too loud for' : 'planes too loud for', h.emptied.noise], [`${name} too loud for`, h.emptied.voice]] as const : [['no path to', h.beds]] as const) {
         if (n <= 0) continue
         empty.set(why, (empty.get(why) ?? 0) + n)
         if (!at.has(why)) at.set(why, `${houseName(h.resort)} at ${areaSpec(a.area.id).name.replace(/^The /, 'the ')}`)
@@ -194,7 +194,7 @@ export const HELD_BY = (r: IsleReading): string => {
     }
     const why = [...empty].sort((p, q) => q[1] - p[1])[0]?.[0]
     // Which house it is (day-4, D223: "which hotel, and what to do, never understood"); what would help is on its card, one click on this away.
-    return `${want} want to come, for ${r.rooms} rooms, and ${r.beds - r.rooms} stand empty${why ? `: ${why} for ${at.get(why)}` : ''}`
+    return `${r.beds - r.rooms} rooms empty${why ? `: ${why} ${at.get(why)}` : ''}`
   }
   if (r.heldBy === 'seats') return `${want} want to come: the planes seat ${r.seats}`
   return `${want} want to come, and we have ${r.rooms} rooms`
@@ -288,26 +288,31 @@ export const NO_ROOM_HERE = (no: NoRoomHere): string => ('nextM' in no ? `No roo
 /** `mates`: he breeds its kind, or brought it here himself, and would know whether a second one has room beside it. */
 /** A refusal these words do not know: isleNo.ts handNo has a sentence for each, and says that. */
 export const NOT_HERE_YET = 'Not here'
-export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, needs: number | null, mates = false, runs: string | null = null, asked: { readonly from: string; /** Neither here nor by one click: what is said of the rest of the ground stands after it. */ readonly none: boolean; readonly other: string } | null = null): { readonly text: string; readonly button: string | null; readonly good: boolean } => {
+export const ROOM_SAYS = (it: string, area: Area, f: Found, needs: number | null, mates = false, runs: string | null = null, asked: { readonly from: string; /** Neither here nor by one click: what is said of the rest of the ground stands after it. */ readonly none: boolean; readonly other: string } | null = null): { readonly text: string; readonly button: string | null; readonly good: boolean } => {
   if (asked?.none) {
-    const rest = ROOM_SAYS(it, area, areaName, f, needs, mates, runs), no = `No ground here is as ${low(asked.from)} wants it.`
-    return f.both ? { text: `${no} ${capped(areaSpec(f.both).name.replace(/^The /, 'the '))} has room for both: ${it}, then ${asked.other} on the violet.`, button: null, good: false } : { ...rest, text: `${no} ${rest.text}` }
+    if (f.both) return { text: `${capped(areaSpec(f.both).name.replace(/^The /, 'the '))} has room for both: ${it}, then ${asked.other} on the violet.`, button: null, good: false }
+    const rest = ROOM_SAYS(it, area, f, needs, mates, runs)
+    return { ...rest, text: rest.good ? `Gold is best for ${it}, ${money(f.best!.way.priceM)}, but not what ${low(asked.from)} wants.` : `Not as ${low(asked.from)} wants it: ${rest.text}` }
   }
   const { best, makes } = f, unfed = best !== null && needs !== null && best.way.fed === 0
   if (best && !unfed && asked) return { text: `On the gold ${low(asked.from)} would have it: ${money(best.way.priceM)}.`, button: null, good: true }
-  if (best && !unfed) return { text: `Gold is the best place here for ${it}, ${money(best.way.priceM)}.${!mates ? '' : best.way.mate === 1 ? ' Another of its kind fits in its sight.' : best.way.mate === 0 ? ' No mate fits in its sight.' : ''}`, button: null, good: true }
-  const lead = runs && !asked ? `${unfed ? `No keeper reaches a place for ${it} here.` : `No pen for ${it} fits here yet.`} ${runs}` : asked ? `${unfed ? `No keeper reaches ground here that ${low(asked.from)} would have.` : `No ground here is as ${low(asked.from)} wants it yet.`}` : unfed ? `No keeper reaches a place for ${it} here.` : `${capped(it)} fits nowhere here yet.`
+  if (best && !unfed) return { text: `Gold is best for ${it}, ${money(best.way.priceM)}${!mates ? '' : best.way.mate === 1 ? ', with room for a mate in sight' : best.way.mate === 0 ? ', but no mate fits in sight' : ''}.`, button: null, good: true }
+  // One sentence: it can run on a range as it is, or it has a pen after the one click that is on the button.
+  const or = (then: string): string => (asked ? `${asked.from} would have it once ${then}.` : runs ? `${capped(it)} ${runs}, or fits once ${then}.` : `${capped(it)} fits once ${then}.`)
   if (makes) {
-    const what = makes.what === 'yard' ? 'A keepers’ yard' : makes.what === 'crate' ? null : THING(area, makes.id), m = money(makes.priceM)
-    // An animal that has room then, and nobody more who comes for it all: said before he pays (day-3, D205).
-    const nobody = needs !== null && Math.round(makes.brings) < 1 ? ' It brings no more guests.' : ''
-    return makes.what === 'crate' ? { text: `${lead} With ${area.site.pens.find((p) => p.id === makes.id)?.name ?? 'somebody'} in a crate the gold is free.${nobody}`, button: `Crate up ${area.site.pens.find((p) => p.id === makes.id)?.name ?? ''} ${m}`, good: false }
-      : makes.what === 'yard' ? { text: `${lead} ${what} on the blue ground would do it.${nobody}`, button: `Build the yard there ${m}`, good: false }
-        : { text: `${lead} With ${what} on the blue ground it has the gold.${nobody}`, button: `Move ${what} there ${m}`, good: false }
+    const m = money(makes.priceM), nobody = needs !== null && Math.round(makes.brings) < 1 ? ', no more guests' : ''
+    // An animal that has room then, and nobody more who comes for it all: said before he pays (day-3, D205), and where he does.
+    if (makes.what === 'crate') { const name = area.site.pens.find((p) => p.id === makes.id)?.name ?? 'somebody'; return { text: or(`${name} is in a crate`), button: `Crate up ${name} ${m}${nobody}`, good: false } }
+    const what = makes.what !== 'yard' ? THING(area, makes.id) : runs ? 'a yard' : 'a keepers’ yard'
+    return { text: or(`${what} is on the blue`), button: `${makes.what === 'yard' ? 'Build the yard' : `Move ${what}`} there ${m}${nobody}`, good: false }
   }
-  if (f.elsewhere) return { text: `${lead} ${f.elsewhere.ours ? 'It has a place in' : 'It would have one in'} ${areaSpec(f.elsewhere.area).name.replace(/^The /, 'the ')}.`, button: f.elsewhere.ours ? 'Go there' : 'Have a look', good: false }
-  if (runs && !asked) return { text: lead, button: null, good: false }
-  return { text: `${lead}${needs === null ? '' : ` It wants ${needs} squares each way and one free round them.`}`, button: null, good: false }
+  if (f.elsewhere) {
+    const there = `${f.elsewhere.ours ? 'has' : 'would have'} a place in ${areaSpec(f.elsewhere.area).name.replace(/^The /, 'the ')}`
+    return { text: `${capped(it)} ${runs && !asked ? `${runs}, or ` : ''}${there}.`, button: f.elsewhere.ours ? 'Go there' : 'Have a look', good: false }
+  }
+  if (runs && !asked) return { text: `No pen fits ${it} here, but it ${runs}.`, button: null, good: false }
+  if (asked) return { text: `No ground here is as ${low(asked.from)} wants it yet.`, button: null, good: false }
+  return { text: unfed ? `No keeper reaches a place for ${it} here.` : needs === null ? `${capped(it)} fits nowhere here yet.` : `No room: ${it} needs ${needs} by ${needs} squares, one free round them.`, button: null, good: false }
 }
 
 /** What he was refused for last, as something the ground he is shown is free of. */
@@ -451,11 +456,11 @@ export const SAY = {
   /** R425: of one let loose before whoever ran on a range kept its name; its keeper's, once. */
   back: (name: string): string => `${name} is out on the range.`,
   /** R425: true of it, and all of it. The line before this one was read as a kindness, and cost somebody five animals (day-7, 2026-12-27). */
-  founds: (name: string, herd: 'none' | 'first' | 'second'): string => `Let ${name} run free here: ${herd === 'none' ? 'a herd you buy here takes after it' : `the herd takes after ${herd === 'second' ? 'them both' : 'it'}`}.`,
+  founds: (name: string, herd: 'none' | 'first' | 'second'): string => `Let ${name} run free: ${herd === 'none' ? 'a herd bought here takes after it' : `the herd takes after ${herd === 'second' ? 'them both' : 'it'}`}.`,
   /** Under it: nothing is done that cannot be undone. */
   foundsHome: 'You can fetch it home from its card.',
   /** Under one in the hand for which no pen has ground (D371): a range would take it; `area`: of another area, by its name, or null for one here. */
-  runsOn: (area: string | null): string => (area === null ? 'It can run free on the range here.' : `It can run free on the range in ${area}.`),
+  runsOn: (area: string | null): string => (area === null ? 'can run free' : `can run free in ${area}`),
   /** Over those in the list that hatched or were bought here and run on a range. */
   runFree: 'Running free',
   /** Whose the young one on a range is, and where its name goes (D373); and by its parent's keeper, the first time. */
