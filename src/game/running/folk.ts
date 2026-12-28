@@ -11,7 +11,8 @@ import { FOLK_FIGURES, FOLK_PROPS, type FolkFigure, type FolkProp } from '../../
 import { FACING, PLAY_SHAPE } from '../../assets/looks/brochure/garden/index.ts'
 import { guestScale } from '../../assets/looks/brochure/guests.ts'
 import type { AssetName, ClipName } from '../../contract/asset-names.ts'
-import type { EntityView } from '../../contract/view.ts'
+import type { EntityView, SoundCue } from '../../contract/view.ts'
+import { CAMP_SOUND, campCount, phraseSeconds } from '../../core/data/campSound.ts'
 import { isFolkThing, type Folk } from '../../core/data/folk.ts'
 import { wayOnFoot } from '../../core/frontback/onFoot.ts'
 import type { FbPark, FbPiece } from '../../core/frontback/park.ts'
@@ -213,6 +214,8 @@ export interface FolkShow {
   has(): ReadonlyMap<number, readonly number[]>
   /** What the children of the garden have set going (playParts.ts), and the small girl on her swing with them. */
   swings(play: PlayNow): PlayNow
+  /** What begins to be heard of them in this frame, for a view on this place of the ground, from close by alone and low: the waltz off the bandstand's record, the kettle over the fire. */
+  heard(view: At, half: number): readonly SoundCue[]
   /** Where each is, for whoever plays the page by script. */
   where(): readonly { readonly who: Folk; readonly x: number; readonly z: number; readonly walks: boolean; readonly at: string | null }[]
 }
@@ -221,7 +224,7 @@ const goalOf = (o: FolkOut): string => (o.piece ? `piece:${o.piece.id}:${o.piece
 
 export function createFolkShow(): FolkShow {
   const men = new Map<Folk, Man>()
-  let ground = '', size = 1, large = 1, clock = 0, looks: { readonly who: Folk; for: number } | null = null
+  let ground = '', size = 1, large = 1, clock = 0, before = 0, looks: { readonly who: Folk; for: number } | null = null
   /** A place of a piece's own frame on the ground, as large as it is drawn. */
   const over = (p: FbPiece, a: At): At => { const m = middleOf(p), f = FACING[p.turn], c = Math.cos(f), s = Math.sin(f); return { x: m.x + (a.x * c + a.z * s) * large, z: m.z + (a.z * c - a.x * s) * large } }
   const c = Math.cos(TO_VIEW), s = Math.sin(TO_VIEW)
@@ -244,7 +247,9 @@ export function createFolkShow(): FolkShow {
     frame(g, life, seconds, half, on) {
       size = guestScale(half)
       large = afar(half)
-      clock += life
+      before = clock
+      // What they do goes by the player's own seconds, at any speed of the calendar: a kite that pulls three times as fast is no kite.
+      clock += life > 0 ? seconds : 0
       if (!g) { men.clear(); ground = ''; return }
       seats = g.seats ?? (() => [])
       const opens = g.on !== ground
@@ -262,7 +267,7 @@ export function createFolkShow(): FolkShow {
         if (m.to !== key) { m.to = key; m.way = [...(wayOnFoot(g.site, m, to) ?? [to])].map(({ x, z }) => ({ x, z })) }
         if (!on(m.x, m.z) && (m.leaves || !on(to.x, to.z))) { Object.assign(m, to); m.way = [] }
         let left = (m.leaves && g.run ? RUNS : GOES) * life
-        if (!m.way.length) { if (m.leaves) men.delete(who); else m.for += life; continue }
+        if (!m.way.length) { if (m.leaves) men.delete(who); else m.for += life > 0 ? seconds : 0; continue }
         m.for = 0
         while (m.way.length && left > 0) {
           const next = m.way[0]!, d = Math.hypot(next.x - m.x, next.z - m.z)
@@ -318,6 +323,18 @@ export function createFolkShow(): FolkShow {
       if (!m || !piece || k === null) return play
       const at = swayKey(middleOf(piece)), was = play.sways.get(at) ?? [0, 0]
       return { ...play, sways: new Map([...play.sways, [at, was.map((a, i) => (i === k ? swayAt(m.for) : a))]]) }
+    },
+    heard(view, half) {
+      const { halfM, off, volume: [low, loud] } = CAMP_SOUND.near
+      return [...men.values()].flatMap((m): SoundCue[] => {
+        const { piece } = m.out, kettle = piece?.kind === 'fireplace'
+        if (!piece || m.way.length || (!kettle && piece.kind !== 'bandstand')) return []
+        const at = middleOf(piece), near = Math.min(1 - half / halfM, 1 - Math.hypot(at.x - view.x, at.z - view.z) / (half * off)), every = kettle ? CAMP_SOUND.kettle.every : phraseSeconds(0), n = Math.floor(clock / every)
+        // Each begins with its own beat: whoever comes near in the middle of one hears the next.
+        if (near <= 0 || clock === before || n === Math.floor(before / every)) return []
+        const cue = { at: { x: at.x, y: 2, z: at.z }, volume: low + (loud - low) * near }
+        return [kettle ? { sound: 'camp.kettle', ...cue } : { sound: 'camp.waltz', ...cue, count: campCount(0, n) }]
+      })
     },
     where: () => [...men.values()].map((m) => ({ who: m.who, ...hereIs(m), walks: m.way.length > 0, at: m.out.piece && !m.way.length ? m.out.piece.kind : null })),
   }

@@ -1605,6 +1605,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
     if (!slow && phrase && phrase !== 'night' && goes && t >= EVENING.over) { if (walkPage.shows() && clock > phraseTo - 1.5) sound?.play('evening.phrase', 0.9, GOODNIGHT); if (clock > phraseTo - 1.5) phrase = 'night' }
     if (!paused) for (const h of people.heard((x, z) => screen.screenOf(x, z) !== null, seconds)) sound?.play(h.sound, h.volume, { at: h })
+    if (!paused) for (const h of folk.heard(screen.middle(), screen.half())) sound?.play(h.sound, h.volume, { at: h.at!, ...(h.count === undefined ? {} : { count: h.count }) })
     // It calls to the people at its rail, heard while it is on the screen.
     for (const c of called) if (screen.screenOf(c.x, c.z)) sound?.call(penById(park, c.pen)!.species, c.x, c.z)
     for (const c of animals.cries()) if (!goes?.moved.has(`pen:${c.pen}:animal`) && screen.screenOf(c.x, c.z)) sound?.cry(penById(park, c.pen)!.species, c.how, c.x, c.z)

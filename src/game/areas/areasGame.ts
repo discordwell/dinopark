@@ -2982,7 +2982,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // The pteranodons are heard where they are, and only from near enough to see them do it.
     const near = Math.max(0, 1 - view.half / SKY_SOUND.fromHalfM), here = areaSpec(lookingAt() ?? active)
     for (const h of scene.stageOf(lookingAt() ?? active)?.heard() ?? []) if (near > 0) cues.push({ sound: h.sound, at: { x: here.x + h.x, y: 0, z: here.z + h.z }, volume: 0.35 + 0.65 * near })
-    cues.push(...camps.heard(view))
+    cues.push(...camps.heard(view), ...ten.heard({ x: view.x - o.x, z: view.z - o.z }, view.half).map((h) => ({ ...h, at: { x: o.x + h.at!.x, y: 2, z: o.z + h.at!.z } })))
     player?.play(cues, sits?.ears ?? null, hears(read, under !== undefined))
     cues = []
     ownDay.rendered()
