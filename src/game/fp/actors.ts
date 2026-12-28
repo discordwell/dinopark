@@ -129,7 +129,8 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
       prowls = view.prowls ?? {}
       laid = new Map(view.entities.map((x) => [x.key, x.at]))
       you = { x: view.camera.at.x, z: view.camera.at.z }
-      eye = view.camera.at
+      // R439, 651: what is far off is far from where it is seen: in a telescope from near it.
+      eye = view.scope?.at ?? view.camera.at
       farther = NIGHT_PRINT.overMetres * (view.over ?? 0)
       pairs = []
       // A staging tool reads whose eyes were drawn this frame (tools/actors/rise-frames.ts); play never reads it.

@@ -11,6 +11,7 @@ import type { RelayId, SiteCell, Tick } from '../../contract/ids.ts'
 import type { BreachLevel, LevelAnimal } from '../../contract/level.ts'
 import type { Bearings, Gun, MapNight, Way, WayLevel, WaySign } from '../../contract/way.ts'
 import { aloft } from './aloft.ts'
+import { FIELD_MAKES } from '../data/field.ts'
 import { GATE_LEAVE, GATE_WARNS, LESSON, BEARINGS, boardHalf, CHECKPOINT, MAP_LIE, PISTOL, PLACE_SIGNS, RADIO, TOWN_GATE, WAY_BODIES } from '../data/mapNight.ts'
 import { AMMO, PLAYER } from '../data/breach.ts'
 import { BIG_ONE_NIGHT } from '../data/animals.ts'
@@ -34,6 +35,7 @@ import { groundWaysOut, mendApproaches } from './wayApproach.ts'
 import type { Kind } from '../data/areas.ts'
 import type { SirenPlace } from '../data/sirens.ts'
 import { layZones } from './zones.ts'
+import { railsNear } from './coasters.ts'
 import { startRooms } from './rooms.ts'
 import { clearTheGatesWay, gateFrame, gateParted } from './gateWay.ts'
 import { allNightLamps, burningAt, jobLamps } from './wayLamps.ts'
@@ -124,7 +126,9 @@ export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
     return true
   }
   const clear = (p: Vec2): boolean => cellOfWorld(p, m) !== null && solid.every((c) => signedDistance(c.shape, p).distance > PLACE_SIGNS.clearMetres) &&
-    !moveCircle(solidSet, radio, sub(p, radio), PLAYER.radius).touched && boxClear(p)
+    !moveCircle(solidSet, radio, sub(p, radio), PLAYER.radius).touched && boxClear(p) &&
+    // R438: nor where a train of his comes by at its height.
+    !railsNear(level, park, p, half + 1.2, PLACE_SIGNS.board.y.airfield + 3)
   const out = PLACE_SIGNS.airfieldOut.map((z) => onThing(apron, along, [0, z]))
   const signs = PLACE_SIGNS.names === null ? undefined : [
     { place: 'airfield' as const, at: out.find(clear) ?? out[out.length - 1]!, yaw: along },
@@ -393,6 +397,22 @@ export function signNear(way: WayLevel, at: Vec2, sensorsNamed = true): WayLevel
   return best
 }
 
+/**
+ * R434, 616 (playtest far-11: "off the road the ring is wide: honest, but it cost me 40 s"): whether he stands on a road's land at something he can name and find again: a thing that stands alone there, a bridge, a made place, a tall mark, what
+ * somebody left at a light. His pen draws the ring in to it then, as it does at a hut.
+ */
+const placed = new WeakMap<BreachLevel, readonly { readonly at: Vec2; readonly reach: number }[]>()
+export function atAPlace(level: BreachLevel, at: Vec2): boolean {
+  const { road, land } = level
+  if (road === undefined || land === undefined) return false
+  let all = placed.get(level)
+  if (all === undefined) placed.set(level, (all = [
+    ...(road.field?.things ?? []).map((t) => ({ at: t.at, reach: Math.min(3, FIELD_MAKES[t.kind].radius) })), ...land.stands.flatMap((s) => (s.kind === 'place' || s.kind === 'mark' ? [{ at: s.at, reach: s.radius }] : [])),
+    ...land.crossings.filter((c) => c.kind === 'deck').map((c) => ({ at: { x: (c.a.x + c.b.x) / 2, z: (c.a.z + c.b.z) / 2 }, reach: distance(c.a, c.b) / 2 })), ...(level.finds ?? []).map((f) => ({ at: f.at, reach: 0.5 })), ...road.posts.map((p) => ({ at: p.at, reach: 0 })),
+  ]))
+  return all.some((p) => distance(p.at, at) <= p.reach + BEARINGS.signMetres)
+}
+
 // ---------------------------------------------------------------- bearings (08 section 2.3)
 
 /** What one tick did that moves the bearings. */
@@ -575,7 +595,7 @@ export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachS
     turned: wrapAngle(b.player.yaw - before.player.yaw),
     running: b.player.stance === 'sprint',
     struck,
-    nearSign: b.player.underground === null && signNear(way, b.player.at, night.lockdown !== undefined) !== null,
+    nearSign: b.player.underground === null && (signNear(way, b.player.at, night.lockdown !== undefined) !== null || atAPlace(level, b.player.at)),
     lit: b.player.underground !== null || b.player.inside !== null || burningAt(level, b.relaysOn, b.player.at),
     seed: level.seed,
   }, TICK_SECONDS)

@@ -174,6 +174,11 @@ export const HALL_WORK = {
   keepsAway: 75,
   /** The feed runs so long; the hoist; the shaft's louvres fall shut; the lamp comes up; the wings are gone. */
   runs: { feed: 7, hoist: 9, damper: 1.2, lamp: 1.6, beam: 4, smoke: 8, bell: 6 },
+  /**
+   * 598 (playtest far-11, 3111 to 3119: "wanted to ring the BELL a second time to call the heavy feet away from my door: it hangs there with rope and toggle, but gives nothing any more. A bell rings as often as you pull"):
+   * the rope hangs still again after so many seconds, and one pulls anew. Of the pairs overhead that would come the first time so great a share comes each time after it, for they have learnt that there is nothing there.
+   */
+  again: { seconds: 0.9, comes: 0.5 },
   /** With the wind in it the siren goes round by itself between these shares of a turn a second, and whoever holds the crank gets it no farther than so much of the whole. */
   wind: { turns: [0.12, 0.42], winds: 0.4 },
   /** Down to the ground over the hall's middle they are drawn from so far. */

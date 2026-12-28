@@ -35,11 +35,14 @@ import { hallWorkAt } from './hallAt.ts'
 import { KNOCKER } from '../data/unasked.ts'
 import { pipeAt } from './knocker.ts'
 import { phoneAt } from './phone.ts'
+import { atScope, scopeAt } from './scope.ts'
 import { leftAt } from '../journey/byHand.ts'
 import type { LeftKind } from '../../contract/journey.ts'
 import { mouthBy } from './treats.ts'
 import { unaskedAt } from './unaskedAt.ts'
 import { trolleyAt } from './rails.ts'
+import { SEAT_NIGHT } from '../data/seat.ts'
+import { barAt, barDown, gunwaleOf, hisCar, mayStand, seatOf } from './seat.ts'
 import { CHEST } from '../data/keeperChest.ts'
 import { chestUses, type ChestUse } from './keeperChest.ts'
 import { cardUse, type CardUse } from './timeClock.ts'
@@ -67,6 +70,8 @@ export type Usable =
   | { readonly kind: 'phone'; readonly at: Vec3 }
   /** 570, 602, 560: something somebody left by the road that his hand can do something for (journey/byHand.ts). */
   | { readonly kind: 'left'; readonly what: LeftKind; readonly share: number; readonly at: Vec3 }
+  /** R439, 651: a telescope by a road (scope.ts). */
+  | { readonly kind: 'scope'; readonly at: Vec3 }
   /** R389: a treat on his open palm, to whoever has come to its fence to him (treats.ts). */
   | { readonly kind: 'palm'; readonly pen: PenId; readonly at: Vec3 }
   /** R389: what nobody asks of him here (unasked.ts). */
@@ -85,6 +90,8 @@ export type UpUsable =
   | { readonly kind: 'rope'; readonly line: number; readonly to: Spot; readonly mast: number; readonly at: Vec3 }
   /** R326: the brake of one of his coasters (train.ts), while its train stands and the brake is full. */
   | { readonly kind: 'brake'; readonly coaster: number; readonly at: Vec3 }
+  /** R438: the front car at the platform, to get into; in it, the bar, to stand up (seat.ts). */
+  | { readonly kind: 'seat'; readonly coaster: number; readonly at: Vec3 }
   /** R402: in the cabin that goes to the high land's hall, its brake, its lamp or its crank (chair.ts). */
   | { readonly kind: 'chair'; readonly line: number; readonly part: ChairPart; readonly at: Vec3 }
 /** The keeper rooms' (rooms.ts): a pen's gate, a hatch's wheel (and its lid, once turned), the ladder under one, the all-clear's crank. */
@@ -107,7 +114,7 @@ export type RoomUsable =
   | { readonly kind: 'bottle'; readonly slot: number | null; readonly at: Vec3 }
 
 /** What `usableOf` reads of the night. */
-export type UsableFrom = Pick<BreachState, 'tick' | 'hits' | 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters' | 'jeeps' | 'part' | 'unasked' | 'homes' | 'actors' | 'bottles' | 'young'>
+export type UsableFrom = Pick<BreachState, 'tick' | 'hits' | 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters' | 'jeeps' | 'part' | 'unasked' | 'homes' | 'actors' | 'bottles' | 'young' | 'scope'>
 
 /**
  * A lever's bar (src/assets/looks/brochure/lever.ts `leverGrip`, the asset the night draws): across the box's front `z`
@@ -235,6 +242,8 @@ function upUsable(level: BreachLevel, b: UsableFrom): { readonly u: UpUsable; re
       const pull = (n.pull ?? 0) / JOB.pullSeconds, held = b.useHeld && pull > 0, bar = barOf(s.brake.at, s.brake.facing, at, pull)
       if (bar !== null && gap(at, bar) <= ARM.metres.lever * (held ? 1.25 : 1)) add({ kind: 'brake', coaster, at: { ...bar, y: bar.y + s.deck } }, held ? -1 : offLook(at, yaw, bar))
     }
+    // R438: the front car, while it stands with its bar up: before the lever, or while its bell rings.
+    if (c.free === true && (n.phase === 'stands' || n.phase === 'rings') && Math.abs(feet - s.deck) < 0.6) { const side = gunwaleOf(c); if (gap(at, side) <= SEAT_NIGHT.reach) add({ kind: 'seat', coaster, at: side }) }
     for (const l of c.ladders) {
       const y = groundAt(level, l.foot)
       if (Math.abs(feet - l.top.y) < 0.6 && gap(at, l.top) <= CLIMBS.reach) add({ kind: 'rungs', line: -1, up: false, to: { ...l.foot, y }, mast: null, at: { x: l.top.x, y: l.top.y + 0.9, z: l.top.z } }, offLook(at, yaw, l.foot))
@@ -334,6 +343,11 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   const { at, yaw } = b.player
   // R402: let down into the hall in a cabin, nothing of the hall is in his reach yet.
   if (b.player.up !== undefined && b.player.underground !== null) return null
+  // R438: in the front seat, the bar, once it may be put up.
+  const seat = seatOf(b)
+  if (seat !== null) return mayStand(b) ? { kind: 'seat', coaster: seat.coaster, at: { ...barAt(hisCar(level, b, seat), barDown(b, seat.coaster), 0) } } : null
+  // Nor anything else while his eye is at a telescope.
+  if (atScope(b)) return null
   const pulling = b.holding !== null && 'relay' in b.holding.target ? b.holding.target.relay : null
   const found: { readonly u: Usable; readonly off: number }[] = roomUsable(level, b)
   if (armWants(b)) {
@@ -348,6 +362,8 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   if (left !== null) { const off = offLook(at, yaw, left.at); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'left', what: left.what, share: left.share, at: left.at }, off: left.share > 0 && b.useHeld ? -1 : off }) }
   const phone = phoneAt(level, b)
   if (phone !== null) { const off = offLook(at, yaw, phone.at); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'phone', at: phone.at }, off }) }
+  const scope = scopeAt(level, b)
+  if (scope !== null) { const off = offLook(at, yaw, scope.at); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'scope', at: scope.at }, off }) }
   // R389: his open palm, to one of his at its fence.
   const mouth = mouthBy(level, b)
   if (mouth !== null) { const off = (b.hands.offers ?? 0) > 0 && b.useHeld ? -1 : offLook(at, yaw, mouth.at); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'palm', pen: mouth.pen, at: mouth.at }, off }) }
@@ -390,7 +406,8 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     for (const r of looseNow(level, b)) {
       if (r.zone === undefined || r.zone !== zone || b.hands.taken.includes(r.id) || (r.what === 'roll' && b.hands.roll === true)) continue
       // 501 (playtest far-10, 2026-12-27, twenty seconds at a hall's first aid: "too far, too near, wrong thing (a drawer). MINDED"): hurt and with no dressing on him, his hand goes to that before a drawer beside it, and from as far round as it sees it.
-      const wants = r.what === 'roll' && b.hurt !== undefined, off = offLook(at, yaw, r.at)
+      // 600: and to the first lamp, which hangs on the wall by the ladder he has come down, before all else there.
+      const wants = (r.what === 'roll' && b.hurt !== undefined) || (r.what === 'lamp' && r.on !== undefined), off = offLook(at, yaw, r.at)
       if (gap(at, r.at) <= ARM.metres.rounds + (wants ? 0.3 : 0) && off <= radians(wants ? ARM.roomDegrees + 12 : ARM.lookDegrees)) found.push({ u: { kind: 'rounds', rounds: r, at: { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z } }, off: /* Behind what he has hold of already (-1). */ wants ? off * 0.1 - 0.5 : off })
     }
     return best()

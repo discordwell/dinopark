@@ -98,14 +98,29 @@ function cutWall(c: Collider, ways: readonly GlassWay[]): Collider[] {
     else left.push([k, k])
   }
   if (left.length === 1 && left[0]![0] === 0 && left[0]![1] === n) return [c]
-  return left.filter(([p, q]) => ((q - p) * long) / n > 0.3).map(([p, q], i) => ({ ...c, id: `${c.id}:glass${i}`, shape: { ...shape, a: at(p), b: at(q) } }))
+  // 597's class (tools/play/gates.ts on day-6's night, 2026-12-27): where the glass meets the fence aslant the cut is wider than the gateway, and one walked out of a pen that stood whole between its pier and the fence's end.
+  // The fence goes on from there to the pier.
+  const piers = ways.flatMap((g) => [g.ribs[0]!, g.ribs.at(-1)!].flatMap((r) => [1, -1].map((s) => add(r.at, scale(r.right, s * S.pier.off)))))
+  const toPier = (from: Vec2, i: string): Collider[] => { const pier = piers.reduce((p, q) => (distance(q, from) < distance(p, from) ? q : p)), gap = distance(pier, from); return gap < 0.4 || gap > PIER_MOST ? [] : [{ ...c, id: `${c.id}:pier${i}`, shape: { ...shape, a: from, b: pier } }] }
+  return left.filter(([p, q]) => ((q - p) * long) / n > 0.3).flatMap(([p, q], i) => [
+    { ...c, id: `${c.id}:glass${i}`, shape: { ...shape, a: at(p), b: at(q) } },
+    ...(p > 0 ? toPier(at(p), `${i}a`) : []), ...(q < n ? toPier(at(q), `${i}b`) : []),
+  ])
 }
+/** No fence goes on to a pier farther off than this, metres: that end is another gateway's. */
+const PIER_MOST = 7
 
 /** One with its vault as high as its coaster's rails need it. */
 function raised(level: BreachLevel, g: GlassWay): GlassWay {
   const path = level.own?.coasters?.find((c) => c.of.id === g.of.ride)?.path
   if (path === undefined) return g
-  return { ...g, ribs: g.ribs.map((r) => { const p = path.reduce((a, b) => (distance(b, r.at) < distance(a, r.at) ? b : a)); return { ...r, rise: distance(p, r.at) > 4 ? 0 : Math.max(0, p.y - r.y - S.rails.over) } }) }
+  // As high as they come to it from where they are highest within its own thickness: a gateway stood level with the eyes of whoever came down to it in the train.
+  const top = (at: Vec2, low: number, y: number): number => path.reduce((most, a, i) => {
+    const b = path[(i + 1) % path.length]!, d = sub(b, a), long = Math.max(1e-6, distance(a, b)), on = dot(sub(at, a), d) / (long * long)
+    return [on - S.rails.thick / long, on + S.rails.thick / long].reduce((m, t) => { const k = Math.max(0, Math.min(1, t)), q = a.y + (b.y - a.y) * k; return q < low && distance(add(a, scale(d, k)), at) < S.rails.thick + 0.3 ? Math.max(m, q) : m }, most)
+  }, y)
+  // R438: of the rails that pass a rib those that go through it, and not the same track where it goes over its own tunnel: the vault had been raised to that.
+  return { ...g, ribs: g.ribs.map((r) => { const low = Math.min(...path.filter((q) => distance(q, r.at) < 4).map((q) => q.y)) + 2.6, p = path.reduce((a, b) => (b.y < low && (a.y >= low || distance(b, r.at) < distance(a, r.at)) ? b : a)); return { ...r, rise: distance(p, r.at) > 4 ? 0 : Math.max(0, top(r.at, low, p.y) - r.y - S.rails.over) } }) }
 }
 /** Where a coaster's rails come down through it at the height of a body, or of its legs: he goes by them, along the glass. */
 function railsAt(level: BreachLevel, g: GlassWay, k: number): Collider[] {
@@ -190,7 +205,7 @@ export const paneAt = (g: GlassWay, m: number, side: 1 | -1): number => {
 }
 
 /** A blow on a pane, `by` whom and how hard: what it has taken then, and what of it is seen and heard. */
-export function strikePane(level: BreachLevel, b: BreachState, glass: number, pane: number, hard: number, by: ActorId | 'you' | 'itself', events: GameEvent[]): BreachState {
+export function strikePane(level: BreachLevel, b: BreachState, glass: number, pane: number, hard: number, by: ActorId | 'headline' | 'you' | 'itself', events: GameEvent[]): BreachState {
   const was = b.glass?.[glass], g = glassOf(level)[glass]
   if (was === undefined || g === undefined || was.hurt[pane] === undefined || was.hurt[pane]! >= G.holds || hard <= 0) return b
   const before = was.hurt[pane]!, now = Math.min(G.holds, before + hard), at: Spot = { ...beforePane(g, pane, S.half), y: g.ribs[pane >> 1]!.y + 1.5 }, say = (what: 'struck' | 'gives' | 'gone'): void => void events.push({ kind: 'pane', glass, pane, at, what, broken: brokenBy(now), by })

@@ -5,11 +5,11 @@
 import { describe, expect, it } from 'vitest'
 import type { CampKind, Goal, RoadSpec } from '../../contract/journey.ts'
 import { STILL_KINDS } from '../../contract/journey.ts'
-import { areaSpec, OURS, type HeartId } from '../data/areas.ts'
+import { OURS, kindOf, type HeartId } from '../data/areas.ts'
 import { AT_LIGHTS, ROAD_LIES } from '../data/journey.ts'
 import { landmarksOn } from '../squares/marks.ts'
-import { waysOf } from '../squares/ways.ts'
-import { wholeZone } from '../squares/zones.ts'
+import { waysOn } from '../areas/state.ts'
+import { MANY_ISLES, byOpenRoad, onZones } from '../testing/manyOfAKind.ts'
 import { distance } from '../geom/vec2.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { stillsFor } from './atLights.ts'
@@ -44,15 +44,14 @@ describe('who has which place', () => {
     expect(campsOf(['landing', 'stables', 'high', 'hatchery']).some((c) => c.by === 'landing')).toBe(false)
   })
   it('is by its area’s own tall thing by day, beside the road and on no area’s ground', () => {
-    const ways = waysOf(OURS.map(wholeZone)), marks = landmarksOn(ways)
-    for (const id of [...OURS, 'town'] as const) {
-      const { x, z } = ways.sits(id), mark = marks.find((l) => (id === 'town' ? l.what === 'garden' : l.of === id))!
+    for (const ways of MANY_ISLES.map(waysOn)) for (const id of [...byOpenRoad(ways), 'town' as const]) {
+      const { x, z } = ways.sits(id), mark = landmarksOn(ways).filter((l) => (id === 'town' ? l.what === 'garden' : l.of === kindOf(id))).reduce((a, b) => (distance(b, { x, z }) < distance(a, { x, z }) ? b : a))
       expect(distance(mark, { x, z }), `${id}: metres to it`).toBeLessThan(30)
       expect(distance(mark, { x, z }), `${id}: metres to it`).toBeGreaterThan(12)
       const off = Math.min(...ways.roads.map((l) => offLine(l.line, { x, z }).d))
       expect(off, `${id}: metres off the road`).toBeGreaterThan(11)
-      expect(off, `${id}: metres off the road`).toBeLessThan(40)
-      for (const a of OURS) { const s = areaSpec(a); expect(x > s.x - 4 && x < s.x + 724 && z > s.z - 4 && z < s.z + 484, `${id} on ${a}`).toBe(false) }
+      expect(off, `${id}: metres off the road`).toBeLessThan(id === 'town' ? 40 : 26)
+      expect(onZones(ways, { x, z }, 4), `${id} on somebody's ground`).toBe(false)
     }
   })
 })

@@ -7,6 +7,7 @@ import type { Goal, RoadSpec } from '../../contract/journey.ts'
 import { WILD_PLACES } from '../data/wild.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { PERSON, isReached, reached, wayBetween as wayOn } from '../ground/ways.ts'
+import { clear } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
 import { crosses } from '../paper/onIsle.ts'
 import { offLine, pointAlong } from './roadLine.ts'
@@ -57,6 +58,19 @@ describe.each(ROADS.map((s) => [`${s.seed}: ${s.from} to ${s.to.join(', ')}`, s]
     }
   })
 
+  // 614 (playtest day-6, 2026-12-27: "a huge flat dark-green wall without any drawing on it in the river beside the road, which I walked into; could not tell what it was"): rock has a face to the land, on the right of
+  // the line it runs along, and a back that is only an outline against the sky, but for the spurs at the ends of a shore, which have two.
+  it('shows nobody the blank back of its rock from nearer than five metres', () => {
+    const blank = land.runs.filter((r) => r.kind === 'crag' && r.both !== true).flatMap((r) => {
+      const l = distance(r.a, r.b), u = { x: (r.b.x - r.a.x) / l, z: (r.b.z - r.a.z) / l }, at = (along: number, back: number): Vec2 => ({ x: r.a.x + u.x * along + u.z * back, z: r.a.z + u.z * along - u.x * back })
+      return [0.2, 0.5, 0.8].flatMap((t) => [0.8, 1.6, 2.6, 3.6].flatMap((m) => {
+        const you = at(l * t, r.half + m), eye = { ...you, y: groundAt(level, you) + 1.6 }, back = at(l * t, r.half + 0.05)
+        return isReached(level, seen, spot(you), 0.3) && clear(level, eye, { ...back, y: Math.max(groundAt(level, back) + 1, eye.y) }, `land:${r.id}`) ? [`${r.id} from ${you.x.toFixed(0)}, ${you.z.toFixed(0)}`] : []
+      }))
+    })
+    expect(blank).toEqual([])
+  }, 60_000)
+
   it('is shut between two arms that the printed map runs together as one road, and open between two that it does not', () => {
     const ways = of.to.map((to) => wayBetween(of, to))
     of.to.forEach((_, i) => of.to.forEach((__, k) => {
@@ -65,7 +79,8 @@ describe.each(ROADS.map((s) => [`${s.seed}: ${s.from} to ${s.to.join(', ')}`, s]
       const both = [i, k].map((n) => { const l = road.lines[n]!, from = offLine(l, road.fork!).along; return (m: number): Vec2 => pointAlong(l, from + m).at }), parted = Array.from({ length: 60 }, (_, n) => 4 * n).find((m) => distance(both[0]!(m), both[1]!(m)) >= 60)!
       const [a, b] = both.map((at) => at(parted + 50)) as [Vec2, Vec2], way = wayOn(level, PERSON, spot(a), spot(b))
       expect(way, 'a way by the fork at the least').not.toBeNull()
-      if (!crosses(ways, i, k)) expect(way!.metres, `${of.to[i]} to ${of.to[k]}: round by the fork`).toBeGreaterThan(distance(a, b) + 40)
+      // Over a third that lies between them and that the paper parts from both he may go from the one to the other.
+      if (!crosses(ways, i, k) && !of.to.some((___, j) => j !== i && j !== k && crosses(ways, i, j) && crosses(ways, j, k))) expect(way!.metres, `${of.to[i]} to ${of.to[k]}: round by the fork`).toBeGreaterThan(distance(a, b) + 40)
     }))
   }, 60_000)
 })

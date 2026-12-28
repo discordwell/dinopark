@@ -29,6 +29,8 @@ export interface IsleWays {
   /** Beside a halt's road, on ground nobody owns: the tall thing before its gate, and where somebody sits by it of an evening. */
   mark(of: Goal): Vec2
   sits(of: Goal): Vec2
+  /** Farther out before it, clear of both: what belongs to that land by day (data/field.ts FIELD_HOME). */
+  field(of: Goal): Vec2
   /** Steps a guest goes from one zone to the other: none within one, one to the next. */
   steps(from: HeartId, to: HeartId): number
 }
@@ -134,7 +136,8 @@ function laid(zones: readonly ZoneOn[]): IsleWays {
   const haltOf = (g: Goal): Vec2 => { const n = nodeOf.get(g); if (n === undefined) throw new Error(`no road to ${g}`); return places[n]! }
   /** On free ground before the halt: straight out from its road; for one shut in by others, before the nearest of its sides that is not. */
   const before = (g: Goal, metres: number, aside: number): Vec2 => {
-    if (g === 'town') return { x: TOWN.x - 262 + aside, z: TOWN.z + metres }
+    // On the town's own ground, which begins 240 m west of its middle: what lies before that may be his.
+    if (g === 'town') return { x: TOWN.x - 226 + aside, z: TOWN.z + metres }
     const z = zones.find((q) => q.id === g)!, h = haltOf(g), o = out.get(g)!, p = add(h, scale(o, 40)), q = { x: Math.floor(p.x / SQUARE_M), y: Math.floor(p.z / SQUARE_M) }
     // Along the road toward the middle of its square, so that no road that crosses there runs over it.
     const along = (v: number): number => (((v % SQUARE_M) + SQUARE_M) % SQUARE_M < SQUARE_M / 2 ? aside : -aside)
@@ -159,6 +162,7 @@ function laid(zones: readonly ZoneOn[]): IsleWays {
     },
     mark: (g) => before(g, 30, 34),
     sits: (g) => before(g, 16, 18),
+    field: (g) => before(g, 66, 80),
     steps(from, to) {
       if (from === to) return 0
       const [a, b] = [from, to].map((id) => (zones.find((z) => z.id === id) ?? wholeZone(id)).squares) as [readonly number[], readonly number[]]

@@ -4,21 +4,32 @@ import { playOn } from '../areas/play.ts'
 import { startIsle } from '../areas/run.ts'
 import type { Isle } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
-import type { HeartId } from '../data/areas.ts'
-import { squareAt, type Use } from '../data/squares.ts'
+import { SQUARE_M, type HeartId } from '../data/areas.ts'
+import { colOf, rowOf, squareAt, type Use } from '../data/squares.ts'
+import type { Vec2 } from '../geom/vec2.ts'
+import { offLine } from '../journey/roadLine.ts'
+import type { IsleWays } from '../squares/ways.ts'
 
 const FIRST: readonly (readonly [use: Use, squares: readonly (readonly [x: number, y: number])[], name?: string])[] = [
   ['stables', [[3, 2], [4, 2], [5, 2]]], ['stables', [[0, 5], [1, 5], [2, 5]]], ['zoo', [[6, 6], [7, 6]]], ['zoo', [[3, 6], [4, 6], [5, 6]], 'Oak Hill'], ['zoo', [[7, 4], [8, 4], [9, 4]]],
 ]
 
-/** The first five of its zones after the landing are those, in this order. */
-export function manyOfAKind(seed: number, days: number): Isle {
-  let isle: Isle = { ...landIsle(seed, landingZoo(seed)), cashM: 400 }
+/** Those bought on an island, and nothing yet built on them. */
+export function manyBought(isle: Isle): Isle {
+  let now = { ...isle, cashM: 400 }
   for (const [use, squares, name] of FIRST) {
-    const out = areaAct(isle, { do: 'zone', use, squares: squares.map(([x, y]) => squareAt(x, y)), ...(name === undefined ? {} : { name }) })
-    if (!out.ok) throw new Error(`no ${use} there on island ${seed}: ${JSON.stringify(out.refusal)}`)
-    isle = out.isle
+    const out = areaAct(now, { do: 'zone', use, squares: squares.map(([x, y]) => squareAt(x, y)), ...(name === undefined ? {} : { name }) })
+    if (!out.ok) throw new Error(`no ${use} there on island ${isle.seed}: ${JSON.stringify(out.refusal)}`)
+    now = out.isle
   }
-  return playOn(startIsle(isle), 'squares', days, { desk: 'good' }).isle
+  return now
 }
+/** Islands with those zones on four grounds, for whatever has to hold wherever he builds. */
+export const MANY_ISLES: readonly Isle[] = [1, 2, 3, 4].map((seed) => manyBought(landIsle(seed, { cashM: 0, crates: [] })))
+/** Whether a place is on a zone's ground, or within so many metres of it. */
+export const onZones = (ways: Pick<IsleWays, 'zones'>, p: Vec2, by = 0): boolean => ways.zones.some((z) => z.squares.some((q) => { const x = colOf(q) * SQUARE_M, y = rowOf(q) * SQUARE_M; return p.x > x - by && p.x < x + SQUARE_M + by && p.z > y - by && p.z < y + SQUARE_M + by }))
+/** Those whose road comes over land that is nobody's: the halt of one shut in by its neighbours has none to stand anything by. */
+export const byOpenRoad = (ways: IsleWays): readonly HeartId[] => ways.zones.map((z) => z.id).filter((id) => ways.roads.some((r) => !r.hidden && offLine(r.line, ways.halt(id)).d < 1))
+/** The first five of its zones after the landing are those, in this order. */
+export const manyOfAKind = (seed: number, days: number): Isle => playOn(startIsle(manyBought(landIsle(seed, landingZoo(seed)))), 'squares', days, { desk: 'good' }).isle
 export const manyIds = (isle: Isle): readonly HeartId[] => isle.areas.slice(1, 1 + FIRST.length).map((a) => a.id)
