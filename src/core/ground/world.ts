@@ -114,12 +114,22 @@ export function stopsAt(w: World, p: Vec2, feet: number, tall: number, bounds = 
     if (isEdge(c) && (bounds || onDeck)) return false
     if (goesPast(c, animal)) return false
     const meets = inTheWay(c, feet, tall)
-    if (!isEdge(c)) return meets
+    if (!isEdge(c)) return meets && (animal || !goesUnder(w, c, p, feet, tall))
     // Up a slope the foot in front stands higher than you do: a lip is stepped onto from there. Down one it stands lower, and what looked like a step from where you are is a wall
     // (playtest day-3, 2026-12-26: he went six centimetres into it, was put back, and ducked and stood up at every tick of it).
     const front = floorAt(w, before(c.shape, p), feet)
     return inTheWay(c, front, tall) && (meets || (front < feet && (stands ??= floorAt(w, p, feet) >= feet - HEIGHTS.step)))
   }
+}
+
+/**
+ * Whether a person goes in under what is overhead though his head is over its lower edge where he stands: the floor under that edge is lower than the one he stands on, and there he has room. 676: one who crept on the lowest step of the
+ * lodge's stair, twelve centimetres up, was held by the edge of its verandah for a centimetre, and in the corner of it for an hour (island 4, 2026-12-28).
+ */
+function goesUnder(w: World, { band, shape }: Collider, p: Vec2, feet: number, tall: number): boolean {
+  if (band === undefined || band.from <= feet + HEIGHTS.step || shape.kind !== 'box' || band.from < feet - HEIGHTS.step + tall) return false
+  const edge = { x: Math.max(shape.min.x, Math.min(shape.max.x, p.x)), z: Math.max(shape.min.z, Math.min(shape.max.z, p.z)) }
+  return band.from >= floorAt(w, edge, feet) + tall
 }
 
 /** On the ground in front of a cut's edge, where a body at `p` puts its foot to go over it. */
