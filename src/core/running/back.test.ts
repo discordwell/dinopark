@@ -24,6 +24,7 @@ const ground = (): unknown => [run.park.decor ?? [], run.park.pens, [...run.park
 beforeAll(() => {
   run = playRunning(5, 'careful', { days: 6 }).run
   run.park = { ...run.park, cashM: run.park.cashM + 300 }
+  run.escape = null
   while (run.tick % DAY_TICKS !== 40) tickRun(run)
 }, 120_000)
 
