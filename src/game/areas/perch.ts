@@ -26,4 +26,10 @@ export interface Perch {
   /** Up again, and whenever he is no longer to be in it. */
   out(): void
 }
-export const eased = (x: number): number => { const u = Math.min(1, Math.max(0, x)); return u * u * (3 - 2 * u) }
+/** What carries one who is on his feet (R444), from where he got on until he gets off: a ride of his at any of its stations, an animal of the riding loop, a jeep. */
+export interface Carries extends Perch {
+  /** Where he would stand if he got off now, in the area's metres; null while it goes. */
+  off(): Spot | null
+}
+export interface Spot { readonly x: number; readonly z: number; readonly feet: number }
+export const eased =(x: number): number => { const u = Math.min(1, Math.max(0, x)); return u * u * (3 - 2 * u) }

@@ -56,7 +56,7 @@ export interface AreaLines {
   left(area: HeartId): void
   /** Whether this area has one that stands, or somebody has begun to draw there. */
   has(area: HeartId): boolean
-  frame(seconds: number, half: number, mpp: number, runs: boolean, tick: number): ReturnType<AllRides['frame']> | null
+  frame(seconds: number, half: number, mpp: number, runs: boolean, tick: number, cabins?: number): ReturnType<AllRides['frame']> | null
   seat(area: HeartId, line: number, cabin: number, k: number): { x: number; y: number; z: number; facing: number } | null
   dispose(): void
 }
@@ -114,7 +114,7 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
       h.card(null)
     },
     has,
-    frame: (seconds, half, mpp, runs, tick) => (areaOf(host.isle(), host.active()) && has(host.active()) ? of(host.active()).frame(tick, seconds, half, mpp, runs && lineClock(tick) > lineClock(tick - 1)) : null),
+    frame: (seconds, half, mpp, runs, tick, cabins) => (areaOf(host.isle(), host.active()) && has(host.active()) ? of(host.active()).frame(tick, seconds, half, mpp, runs && lineClock(tick) > lineClock(tick - 1), cabins) : null),
     seat: (id, line, cabin, k) => hands.get(id)?.seat(line, cabin, k) ?? null,
     dispose() { for (const h of hands.values()) h.dispose() },
   }
