@@ -6,6 +6,8 @@ import { playIsle } from '../areas/play.ts'
 import type { Isle } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { PLAYER } from '../data/breach.ts'
+import { KEPT, keptPlan } from '../data/houses/kept.ts'
+import { PLANS } from '../data/houses/plans.ts'
 import { SITE, TICK_HZ } from '../data/scale.ts'
 import { advanceGame } from '../game.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
@@ -107,11 +109,21 @@ describe('a calm night', () => {
     // With lightning told of at all, the land has no light of its own (game/horror/storm.ts).
     expect('sky' in v).toBe(false)
     expect(v.hands).toBeUndefined()
-    expect(v.lamps.filter((l) => l.key.startsWith('lamp:')).every((l) => l.on)).toBe(true)
+    // Every one on its post; of his houses' a few, and here and there a window.
+    expect(v.lamps.filter((l) => l.key.startsWith('lamp:land:')).every((l) => l.on)).toBe(true)
+    const houses = v.lamps.filter((l) => l.key.startsWith('lamp:built:')), windows = v.lamps.filter((l) => l.key.startsWith('lamp:visit:window:'))
+    expect(houses.filter((l) => l.on).length).toBeLessThan(houses.length / 2)
+    expect(windows.length).toBeGreaterThan(0)
     expect(v.entities.filter((e) => e.key === 'visit:keeper').length).toBe(1)
     const stands = visitScenery('calm', breachScenery(calm.level, calm.park, calm.risk)), keys = [...v.entities, ...stands.entities].map((e) => e.key)
     expect(keys.filter((k) => /^(way:|relay:|opening:|held:|left:)/.test(k))).toEqual([])
     expect(stands.gateNames ?? []).toEqual([])
+    // His land and his houses as he keeps them: no trunk lying about, no wreck, and nothing of either stops him; no pane of a house is broken.
+    expect(calm.level.land!.stands.filter((s) => s.kind === 'log' || s.kind === 'crates')).toEqual([])
+    expect(calm.level.geometry.colliders.filter((c) => /^land:(log|crates):/.test(c.id))).toEqual([])
+    expect(stands.entities.filter((e) => e.asset === 'built.house').every((e) => e.variant! >= KEPT)).toBe(true)
+    const kept = JSON.stringify(Object.values(PLANS).map(keptPlan))
+    expect(kept).not.toMatch(/"(broken|shards|claws|smear|tableOver|carcass)"/)
     expect(v.hud.prompt).toBeNull()
     expect(screenOf(calm, IDLE_UI)).toBe('firstPerson')
   })

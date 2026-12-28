@@ -3,7 +3,10 @@
  * him alone"): which of his windows somebody is awake behind, the lamps along a track that he rides, and an owl now and then.
  */
 import type { BreachAct } from '../../contract/game.ts'
+import type { WallSkin } from '../../contract/houses.ts'
+import type { BreachLevel } from '../../contract/level.ts'
 import type { LampView, OpeningMoment } from '../../contract/view.ts'
+import { placed, planOf } from '../../level/built.ts'
 import { onRails } from '../breach/coasters.ts'
 import { coastersOf, trainLit } from '../breach/train.ts'
 import { WARNING } from '../data/look.ts'
@@ -17,9 +20,29 @@ import { v3 } from '../view/parkPlan.ts'
 /** Of a house's lamps so many of a hundred burn; from so far, metres, to so far each is a point of light, where nothing stands between. */
 const WINDOWS = { lit: 34, from: 24, to: 118 } as const
 /** The lamps along a track: metres from one to the next and over the rails, how strong, and how fast they come on from the platform outward, metres a second; how far one sees them. */
-const TRACK = { every: 9, over: 1.15, power: 3.1, runs: 95, to: 125 } as const
+const TRACK = { every: 9, over: 1.15, power: 3.1, runs: 95, to: 125, /** What is left of the train's own lamps. */ bow: 0.45 } as const
 /** An owl calls about every so many seconds, from so far, so high. */
 const OWL = { every: 34, luck: 0.7, from: 22, to: 46, high: 9, volume: 0.8 } as const
+
+/** The windows of the houses people sleep in: of so many of a hundred of them somebody has a lamp on behind it; how strong, and metres over the sill. */
+const AWAKE = { lit: 16, power: 1.7, over: 0.5 } as const
+const SLEPT_IN: ReadonlySet<WallSkin> = new Set(['hotel', 'log'])
+const awake = new WeakMap<object, readonly LampView[]>()
+function windowsOf(level: BreachLevel): readonly LampView[] {
+  const { houses } = level
+  if (houses === undefined) return []
+  let all = awake.get(houses)
+  if (all === undefined) awake.set(houses, (all = houses.houses.flatMap((h) => planOf(h).parts.flatMap((p, i) => {
+    if (p.k !== 'wall' || !SLEPT_IN.has(p.skin)) return []
+    const long = distance(p.a, p.b), on = { x: (p.b.x - p.a.x) / long, z: (p.b.z - p.a.z) / long }
+    return (p.open ?? []).flatMap((o, k): LampView[] => {
+      if ((o.fill !== 'glass' && o.fill !== 'broken') || o.from < 0.5 || share(`${level.seed}${h.key}:${i}:${k}`) * 100 >= AWAKE.lit) return []
+      const at = placed(h, { x: p.a.x + on.x * o.at, z: p.a.z + on.z * o.at })
+      return [{ key: `lamp:visit:window:${h.key}:${i}:${k}`, at: v3(at.x, 0, at.z), lightY: p.from + o.from + AWAKE.over, colour: 0xffd7a0, on: true, light: { power: AWAKE.power, pool: 'ember' } }]
+    })
+  }))))
+  return all
+}
 
 const share = (text: string): number => { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return ((h ^ (h >>> 13)) >>> 0) / 4294967296 }
 
@@ -28,7 +51,7 @@ export function lampsOfCalm(act: BreachAct, lamps: readonly LampView[]): LampVie
   const { level, breach: b } = act, eye = yourEye(level, b.player), tracks = coastersOf(level)
   const far = (l: LampView): LampView => {
     const at = { x: l.at.x, y: l.lightY ?? l.at.y, z: l.at.z }, d = distance(at, eye), { far: _far, ...near } = l
-    return d > WINDOWS.from && d < WINDOWS.to && clear(level, eye, at) ? { ...near, far: true } : near
+    return d > WINDOWS.from && d < WINDOWS.to && clear(level, eye, at) ? { ...near, far: true, warm: true } : near
   }
   const of = lamps.flatMap((l): LampView[] => {
     if (l.key.startsWith('lamp:built:')) {
@@ -36,6 +59,8 @@ export function lampsOfCalm(act: BreachAct, lamps: readonly LampView[]): LampVie
       return on ? [far({ ...l, on: true })] : [{ ...l, on: false }]
     }
     if (l.key.startsWith('lamp:own:brake:')) return trainLit(b.coasters![Number(l.key.slice(15))]!, b.tick) ? [l] : []
+    // Its own lamp before the bow was made for a dark that this night has not.
+    if (l.key.startsWith('lamp:own:train:')) return [l.light === undefined ? l : { ...l, warm: true, light: { ...l.light, power: l.light.power * TRACK.bow } }]
     return [l.on || !l.key.startsWith('lamp:') ? l : { ...l, on: true }]
   })
   const strung = tracks.flatMap((c, i): LampView[] => {
@@ -47,10 +72,10 @@ export function lampsOfCalm(act: BreachAct, lamps: readonly LampView[]): LampVie
       const m = (j * c.long) / k, p = onRails(c, m), away = Math.min(m, c.long - m)
       if (away > on || distance(p, eye) > TRACK.to) return null
       const at = v3(p.x + p.way.z * 1.3 * side(j), p.y, p.z - p.way.x * 1.3 * side(j)), y = p.y + TRACK.over
-      return { key: `lamp:visit:track:${i}:${j}`, at, lightY: y, colour: 0xffd7a0, on: true, light: { power: TRACK.power, pool: 'street' }, ...(distance(p, eye) > WINDOWS.from && clear(level, eye, { x: at.x, y, z: at.z }, 'coaster:') ? { far: true as const } : {}) }
+      return { key: `lamp:visit:track:${i}:${j}`, at, lightY: y, colour: 0xffd7a0, on: true, light: { power: TRACK.power, pool: 'street' }, ...(distance(p, eye) > WINDOWS.from && clear(level, eye, { x: at.x, y, z: at.z }, 'coaster:') ? { far: true as const, warm: true as const } : {}) }
     }).filter((l) => l !== null)
   })
-  return [...of, ...strung]
+  return [...of, ...windowsOf(level).map(far), ...strung]
 }
 
 /** The owl: out of a tree somewhere about him, never the same one twice running. */

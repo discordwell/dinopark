@@ -130,6 +130,8 @@ export interface LampView {
   readonly light?: { readonly power: number; readonly pool?: 'sodium' | 'torch' | 'street' | 'hall' | 'ember' | 'exit' | 'flare'; readonly mark?: 'hatch' | 'stairs' | `by.${LampedMark | WildLamp}` }
   /** R294: it hangs over the mist and nothing stands before it: from beyond the drawn frame it is a point of light (src/game/scene/points.ts), at `lightY`. */
   readonly far?: true
+  /** R444: and that point is as warm as the lamp. Absent: white. */
+  readonly warm?: true
 }
 
 /** Sounds to start this frame. Built from the events of the last advance. */

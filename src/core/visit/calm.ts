@@ -105,7 +105,7 @@ const wayOf = (level: BreachLevel): readonly Vec2[] => {
 const GREETS = { from: 4.6, stands: 3, nods: [1, 1.9], bows: 0.2, again: 45 } as const
 /** A tick of his. */
 export function keeperTick(level: BreachLevel, was: BreachAct['keeper'], him: Vec2, tick: Tick): NonNullable<BreachAct['keeper']> {
-  const { seconds, greets } = was ?? { seconds: 0 }, since = greets === undefined ? Infinity : (tick - greets) / TICK_HZ
+  const { seconds, greets } = was ?? { seconds: tick / TICK_HZ, greets: undefined }, since = greets === undefined ? Infinity : (tick - greets) / TICK_HZ
   if (since < GREETS.stands) return was!
   const k = since > GREETS.again ? keeperNow(level, seconds) : null
   return k !== null && distance(k.at, him) < GREETS.from ? { seconds, greets: tick } : { seconds: seconds + 1 / TICK_HZ, ...(greets === undefined ? {} : { greets }) }
