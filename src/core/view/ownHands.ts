@@ -42,6 +42,7 @@ import { jeepHands } from './jeepView.ts'
 import { onTheBar } from '../breach/ride.ts'
 import { seatHands } from './seatView.ts'
 import { barHands } from './trolleyView.ts'
+import { liftGrip } from './liftView.ts'
 import { dinnerHands } from './dinnerView.ts'
 import { belowRoom, cardHand, doorHand, eyeDrop, ladderHand, roomReachOf } from './roomView.ts'
 import { TREATS } from '../data/unasked.ts'
@@ -126,8 +127,10 @@ function reachesFor(act: BreachAct, caps: readonly Keycap[], hold: number | null
       case 'chair': {
         const x = b.cables![u.line]!.chair!
         if (u.part === 'lamp') return { grip: 'press', at: u.at, done: b.useHeld ? 1 : null, strain: 0 }
-        if (u.part === 'crank') return { grip: 'wheel', at: u.at, done: b.useHeld ? (x.wound ?? 0) : null, strain: b.useHeld ? 0.7 : 0 }
-        return { grip: 'lever', at: x.does === 'stands' ? inFrame(b, u.at) : u.at, done: b.useHeld && (x.pull ?? 0) > 0 ? Math.min(1, x.pull! / CHAIR.pull) : null, strain: x.does === 'stands' && b.useHeld ? 0.5 : 0 }
+        const grip = u.part === 'gate' ? null : liftGrip(level, b, u.part), at = grip?.at ?? u.at
+        if (u.part === 'crank') return { grip: 'crank', at, done: b.useHeld ? (x.wound ?? 0) : null, strain: b.useHeld ? 0.7 : 0, ...(grip === null ? {} : { across: grip.line }) }
+        // Till he pulls it his hand is shown him before it, in the frame; pulling, it has hold of it.
+        return { grip: 'lever', at: x.does === 'stands' && !(b.useHeld && (x.pull ?? 0) > 0) ? inFrame(b, at) : at, done: b.useHeld && (x.pull ?? 0) > 0 ? Math.min(1, x.pull! / CHAIR.pull) : null, strain: x.does === 'stands' && b.useHeld ? 0.5 : 0 }
       }
       // R389: what nobody asks of him.
       case 'unasked':
