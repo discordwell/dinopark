@@ -9,6 +9,11 @@ import { isLift } from '../breach/chair.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import { alongWay, groundOf, surfaceAt } from './ground.ts'
 import { landOf } from './lay.ts'
+import { bends } from './place/paths.ts'
+import { fromSegment } from './place/route.ts'
+import { LAND } from '../data/land.ts'
+import { areaAct, landIsle } from '../areas/acts.ts'
+import { layVisit } from '../visit/lay.ts'
 
 it('are sunk along his own squares, and level at the doors they begin at', () => {
   const lanes = (a: { readonly site: { readonly laneParent: ArrayLike<number> } }): number => Array.from(a.site.laneParent).filter((p) => p >= 0).length
@@ -36,3 +41,30 @@ it('are not sunk where a cable’s stair comes down', () => {
   // The rest of it lies sunk.
   expect(Math.min(...lane.slice(0, 3).map((c) => surfaceAt(groundOf(land), (c % SITE.width + 0.5) * M, (Math.floor(c / SITE.width) + 0.5) * M)))).toBeLessThan(-2)
 }, 180_000)
+
+// Island 42 of the scripted ones, 2026-12-28: his riding trail went along a lane behind his barns, and round the corner. The lane lay sunk, and the trail went over all of it on one footbridge, straight through both barns.
+it('are level where his riders’ trail goes along one, and no footbridge goes through a house of his', () => {
+  const isle = areaAct({ ...landIsle(3, { cashM: 900, crates: [] }), cashM: 900 }, { do: 'buy', area: 'stables' })
+  if (!isle.ok) throw new Error(JSON.stringify(isle.refusal))
+  const { level, park } = layVisit(isle.isle, 'stables', 'calm'), barns = park.stands!.filter((s) => s.what === 'barn'), [x0, x1, y0, y1] = [Math.min(...barns.map((b) => b.x)) - 1, Math.max(...barns.map((b) => b.x + b.w)), Math.min(...barns.map((b) => b.y)) - 1, Math.max(...barns.map((b) => b.y + b.d)) - 1]
+  // Up one side of them, along behind and down the other: a lane, and the trail on it.
+  const round = [...Array.from({ length: y1 - y0 + 1 }, (_, i) => [x0, y1 - i]), ...Array.from({ length: x1 - x0 - 1 }, (_, i) => [x0 + 1 + i, y0]), ...Array.from({ length: y1 - y0 + 1 }, (_, i) => [x1, y0 + i])] as [number, number][], lane = round.map(([x, y]) => (y * SITE.width + x) as SiteCell)
+  expect(x0 >= 0 && y0 >= 0 && x1 < SITE.width).toBe(true)
+  const grid = level.grid.map((k, c) => (lane.includes(c as SiteCell) ? ('path' as const) : k)), ride = [[x0, y1 + 1] as const, ...round, [x1, y1 + 1] as const].map(([x, y]) => ({ x: (x + 0.5) * M, z: (y + 0.5) * M }))
+  const land = landOf({ ...level, grid }, { ...park, laid: { ...park.laid!, lane, doors: [], ride, walk: park.laid!.walk.filter((c) => !lane.includes(c)) } })!, ground = groundOf(land)
+  for (const c of land.crossings) for (let t = 0; t <= 1; t += 0.02) {
+    const p = { x: c.a.x + (c.b.x - c.a.x) * t, z: c.a.z + (c.b.z - c.a.z) * t }
+    expect(level.houses!.area.some((b) => p.x > b.min.x && p.x < b.max.x && p.z > b.min.z && p.z < b.max.z), `${c.id} at ${p.x.toFixed(0)},${p.z.toFixed(0)}`).toBe(false)
+  }
+  for (const [x, y] of round) expect(surfaceAt(ground, (x + 0.5) * M, (y + 0.5) * M), `${x},${y}`).toBeGreaterThan(-0.3)
+  expect(land.ways.some((w) => w.id === 'ride:0')).toBe(true)
+}, 60_000)
+
+it('has footbridges that go on another way where the way they carry does, and straight ones left whole', () => {
+  const at = (n: number, x: (i: number) => number, z: (i: number) => number) => Array.from({ length: n + 1 }, (_, i) => ({ x: x(i), z: z(i) }))
+  // East for twenty metres, and south for twenty.
+  const corner = [...at(40, (i) => i / 2, () => 0), ...at(39, () => 20, (i) => (i + 1) / 2)], ends = [0, ...bends(corner, 0, corner.length - 1)]
+  expect(ends.slice(1)).toEqual([40, corner.length - 1])
+  expect(bends(at(80, (i) => i / 2, (i) => (i * (80 - i)) / 800), 0, 80)).toEqual([80])
+  for (let k = 1; k < ends.length; k++) for (const p of corner.slice(ends[k - 1], ends[k]! + 1)) { const [a, b] = [corner[ends[k - 1]!]!, corner[ends[k]!]!]; expect(fromSegment([a.x, a.z], [b.x, b.z], p)).toBeLessThanOrEqual(LAND.bridgeStrays) }
+})
