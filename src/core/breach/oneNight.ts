@@ -112,19 +112,19 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
     return { roomed, housed, frame }
   }
   /** And the land dug round them. */
-  const dug = (own: ReturnType<typeof built>): ReturnType<typeof built> & { readonly land: LandLevel | null } => {
+  const dug = (own: ReturnType<typeof built>): ReturnType<typeof built> & { readonly land: LandLevel } => {
     const { housed } = own
     const whole = landOf(housed, park, [...open.raised, ...glassPens(park).filter((p) => !open.raised.has(p))], mended)
-    const laid = whole === null || how === undefined ? whole : clearOfTrains(housed, park, openUnder(whole))
+    const laid = how === undefined ? whole : clearOfTrains(housed, park, openUnder(whole))
     // 446: the lamp he sees the bite under, from the tunnel's door, is one of the night's.
     const lamps = [...ownLamps(housed), ...(how === undefined || how.chair === true ? [{ at: housed.opening.out?.lamp.at ?? biteStage(housed).post.at, on: true, bite: true as const }] : [])]
-    return { ...own, land: laid === null || lamps.length === 0 ? laid : { ...laid, lamps: [...laid.lamps, ...lamps] } }
+    return { ...own, land: lamps.length === 0 ? laid : { ...laid, lamps: [...laid.lamps, ...lamps] } }
   }
   /** Everything stood on it, but what is opened. */
   const stood = ({ housed, frame, land: whole }: ReturnType<typeof dug>): { readonly tall: BreachLevel; readonly traps: readonly Spot[] } => {
-    const land = whole === null ? null : landOpened(whole, open)
+    const land = landOpened(whole, open)
     const kept = housed.geometry.colliders.filter((c) => !open.solids.has(c.id))
-    const grounded: BreachLevel = { ...housed, ...(land === null ? {} : { land }), geometry: { ...housed.geometry, colliders: land === null ? kept : [...kept.filter((c) => flatKept(housed, land, c)), ...landColliders(housed, land)] } }
+    const grounded: BreachLevel = { ...housed, land, geometry: { ...housed.geometry, colliders: [...kept.filter((c) => flatKept(housed, land, c)), ...landColliders(housed, land)] } }
     // What the player built for pleasure (R287): at the heights it stands at, and torn open where it stood across the only way.
     const his = ownStands(grounded, park, open.own)
     const { level: tall, traps } = ownOpened(clearWalks(withDecks(withHeights(withTunnels(withCoasters(withCableways(his, park, [...topsOf(his), ...tunnelTops(his, park), ...railTops(his, park), ...cableTops(park, his.cellWorldMetres, his.grid)]), park), park), park, act.risk, frame), park)))

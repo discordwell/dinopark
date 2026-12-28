@@ -54,12 +54,12 @@ describe('an island with two stables and three zoos', () => {
     expect(gateName(second!, { [second!]: 'Far barn' })).toBe('Far barn')
   }, 120_000)
 
-  // Two of six scripted nights stopped at this, 2026-12-27: a resort of one square has no room for the pen that a night is led by, and the road beside it, from which its houses are seen, could not be laid.
-  it('has a night past a zone with nobody in it and no room for a pen', () => {
+  // Two of six scripted nights stopped at this, 2026-12-27: a resort of one square had no room for the pen that a night was led by then, and the road beside it, from which its houses are seen, could not be laid.
+  it('has a night past a zone with nobody in it and no free square, and one on it', () => {
     const out = areaAct({ ...manyBought(landIsle(3, { cashM: 0, crates: [] })), cashM: 1000 }, { do: 'zone', use: 'resort', squares: [squareAt(6, 0)] })
     if (!out.ok) throw new Error(JSON.stringify(out.refusal))
     const resort = out.isle.areas.at(-1)!, full = { ...resort, site: { ...resort.site, kind: resort.site.kind.map((k) => (k === KIND.free ? KIND.building : k)) } }, small: Isle = { ...out.isle, areas: [...out.isle.areas.slice(0, -1), full] }
-    expect(cutArea(small, full.id)).toBeNull()
+    expect(cutArea(small, full.id)!.act.park.pens).toEqual([])
     expect(areasOfTheNight(small)).not.toContain(full.id)
     const road: RoadLevel = layLeg(isle, legAfter(isle, { ...startJourney(isle), done: ['landing'] }, 'road')).level.road!
     expect(() => skylineOf(small, { ...road, spec: { ...road.spec, from: 'landing' }, ends: road.ends.slice(0, 1), shut: [{ area: full.id, at: { x: 0, z: 0 }, yaw: 0, arm: 0, along: 0, off: 0, from: 1 }] })).not.toThrow()
