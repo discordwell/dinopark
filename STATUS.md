@@ -2,6 +2,8 @@ IDLE: nothing to build
 
 # Status
 
+**From home, 2026-12-28T14:21Z.** Live: candidate 279. **The riders' trail along a keepers' lane** (`home/trail-lane`, live since 272): the night sank the lane and bridged the trail from the lane's one end to its other, 192 m on one island and through both barns; a man was held there and a pair's round barred. Where the two go along each other the lane stays level now, and a footbridge bends with the way it carries.
+
 **From home, 2026-12-28T13:48Z.** Live: candidate 278. **Visits by night, mended** (`home/visit-mend`, live since 273): with the hunters out a safari with pens could not be laid on 6 of 48 islands, nor could a resort of one square with no free square beside its walk; both are laid now. And whatever the reason a night cannot be laid for, he is put back where he was and sits before no dark screen.
 
 **From home, 2026-12-28T13:24Z.** Live: candidate 277. **A dead end closed, live since 272** (`home/yard-gate`): the night could put a pen's keepers' gate where a yard, an arch or a house of his stands right before it, and whoever came up through that pen's hatch was held there. The place of a gate is chosen now with all that he built standing.

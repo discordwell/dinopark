@@ -81,7 +81,7 @@ export interface Site {
   readonly doors: readonly { readonly at: Vec2; readonly out: Vec2 }[]
   /** Where his last steps go, out between the leaves of the gate he leaves by: a parasol of the walk stood in them. */
   readonly leaves: Bounds | undefined
-  /** The squares of his keepers' lanes that are sunk, all but where the gate he leaves by stands on one: behind its leaves was a pit with no way out (islands 2 and 7, day-6's high land); and where a cable's stair comes down: the old cable's hung over the lane, and it is the only way to that hall (2026-12-28). */
+  /** The squares of his keepers' lanes that are sunk, all but where the gate he leaves by stands on one: behind its leaves was a pit with no way out (islands 2 and 7, day-6's high land); and where a cable's stair comes down: the old cable's hung over the lane, and it is the only way to that hall (2026-12-28); and where his riders' trail goes along one (`alongside`). */
   readonly lanes: ReadonlySet<number>
   readonly doorsOfLanes: readonly number[]
   /** What of the day stands beside his ways and on the open ground (contract/park.ts). */
@@ -239,7 +239,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
   const underStairs = linePads(level, park)
   pads.push(...underStairs, ...coasterPads(level, park), ...tunnelPads(level, park))
 
-  const steps = new Set<number>()
+  const steps = new Set<number>(), ridden = alongside(laid?.ride ?? [], lane, m)
   park.walk.forEach((c, i) => {
     const next = park.walk[i + 1]
     if (next !== undefined && next !== c) steps.add(pairKey(c, next))
@@ -247,7 +247,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
   const free = (c: number): boolean => use[c] === 'open'
   return {
     m, bounds: { min: { x: 0, z: 0 }, max: { x: SITE.width * m, z: SITE.height * m } }, use, pens, zones, steps, spots, pads, kept, doors: level.houses?.doors ?? [],
-    lanes: new Set([...lane].filter((c) => (use[c] === 'lane' || use[c] === 'walk') && (way === undefined || distance(centre(c as SiteCell), way.town.gate.at) > m / 2) && !underStairs.some(({ box: b }) => { const q = cellBox(c as SiteCell); return b.min.x < q.max.x && b.max.x > q.min.x && b.min.z < q.max.z && b.max.z > q.min.z }))), doorsOfLanes: laid?.doors ?? [], burn: new Set<number>(way?.lamps ?? []), wet: overWater(use), leaves: way && lastSteps(way.town.gate),
+    lanes: new Set([...lane].filter((c) => !ridden.has(c) && (use[c] === 'lane' || use[c] === 'walk') && (way === undefined || distance(centre(c as SiteCell), way.town.gate.at) > m / 2) && !underStairs.some(({ box: b }) => { const q = cellBox(c as SiteCell); return b.min.x < q.max.x && b.max.x > q.min.x && b.min.z < q.max.z && b.max.z > q.min.z }))), doorsOfLanes: laid?.doors ?? [], burn: new Set<number>(way?.lamps ?? []), wet: overWater(use), leaves: way && lastSteps(way.town.gate),
     day: laid ? { ...laid, growth: laid.growth.filter((p) => free(p.cell)) } : { walk: use.flatMap((u, c) => (u === 'walk' || u === 'square' ? [c as SiteCell] : [])), lane: [...lane] as SiteCell[], ride: [], growth: growsOn(park, free), lamps: [], beside: [], houses: [] },
     ridges: use.flatMap((u, c) => ((u === 'open' || u === 'forest') && park.terrain[c] === 'ridge' ? [centre(c as SiteCell)] : [])),
     cables: level.own === undefined ? [] : [...lowRails(level, park), ...(park.own?.lines ?? []).flatMap(({ posts, ring }) => posts.flatMap((p, i) => { const q = posts[i + 1] ?? (ring ? posts[0] : undefined); return q === undefined ? [] : [[p, q] as const] }))],
@@ -260,6 +260,15 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     // None where the night has a hut of its own, on a park made by hand (nor a clump, above).
     trees: laid?.trees.filter((p) => { const u = use[cellAt(Math.floor(p.x / m), Math.floor(p.z / m)) ?? 0]; return u !== 'square' && u !== 'building' }) ?? level.geometry.colliders.flatMap((c) => (c.id.startsWith('trunk:') && c.shape.kind === 'circle' ? [c.shape.center] : [])),
   }
+}
+
+/**
+ * The squares of his lanes that his riders' trail goes along, and not only across: by day the two are one way there. Sunk, the trail was bridged over all of it at once, straight from where it came on to the lane to where it left it, and
+ * where it goes round his barns that was 192 m of planks and rails through both of them: a stall and an aisle nobody got out of (island 42, 2026-12-28).
+ */
+function alongside(ride: readonly Vec2[], lane: ReadonlySet<number>, m: number): ReadonlySet<number> {
+  const on = ride.map((p) => cellAt(Math.floor(p.x / m), Math.floor(p.z / m)) as number).filter((c, i, all) => c !== all[i - 1])
+  return new Set(on.filter((c, i) => lane.has(c) && [on[i - 1], on[i + 1]].some((n) => n !== undefined && lane.has(n))))
 }
 
 /** The squares a walk, a lane or a strip of ground lies on over the river, which runs on under it. */
