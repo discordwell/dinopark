@@ -249,7 +249,7 @@ test.each([[10, 'optimiser', 14], [8, 'follower', 16]] as const)('zoo %i: he goe
   const n = his.walk.at.length - 1, [from, to] = [his.walk.at[Math.round(n * 0.3)]!, his.walk.at[Math.round(n * 0.55)]!], pack = l.prowl!.rounds.find((r) => r.pen === undefined)!.pack, { breach } = laid
   const actors = breach.actors.map((a, k): Actor => { if (a.pack === null) return a; if (a.pack !== pack) return { ...a, mode: 'dead' }; const { prowl: _p, ...rest } = a; return { ...rest, at: { x: from.x + (k % 2) * 0.3, z: from.z }, feet: from.y } })
   const prowl = breach.prowl!.map((m) => (m.pack === pack ? { ...m, knows: 'coming' as const, sure: 1, hadYou: breach.tick, at: { x: to.x, z: to.z } } : m))
-  // Whichever way he looks, his back to them first: they stood ten metres below him for good, for on a stair there is no way round into his view (home/months, 2026-12-28; on 7 of 90 places of 18 zoos).
+  // Whichever way he looks, his back to them first: they stood ten metres below him for good, for on a stair there is no way round into his view (home/months, 2026-12-28; on 6 of 90 places of 18 zoos).
   for (const turned of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
     const p = goes({ act: { ...laid, breach: { ...breach, phase: 'crossing', opening: null, doorSince: null, actors, prowl, player: { ...breach.player, at: { x: to.x, z: to.z }, feet: to.y, yaw: Math.atan2(-(to.x - from.x), -(to.z - from.z)) + turned, pitch: 0, inside: null } } }, events: [], ended: null }, 14 * TICK_HZ)
     expect(p.events.filter((e) => e.kind === 'tell' || e.kind === 'hurt').map((e) => e.kind).slice(0, 2)).toEqual(['tell', 'hurt'])
