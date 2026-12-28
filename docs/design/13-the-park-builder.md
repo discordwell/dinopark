@@ -30,7 +30,7 @@ Zoom stays (his): from the whole island to one bench. Near by one sees people do
 
 - The island is 12 by 8 squares of 240 m (10 by 10 cells); some 69 are for sale, the rest is sea, lake, the town and the landing, which is given. A square shows its ground before he buys it.
 - He drags over squares that touch, sees the price and which kinds they are large enough for, picks a kind, gives a name. Any kind as often as he likes (his). At most six squares inside a block of three by two; three by three later. He can add squares, sell an empty one for half.
-- Price by distance from the town: $3M a square at seven or more, $5M at five, $9M at three, $16M at two, $30M beside it, and 2 % more for each he owns. The town stays $604M. The $14M more for every area bought before is gone.
+- Price by distance from the town: $5M a square at seven or more, $8M at five, $13M at three, $22M at two, $40M beside it, and 15 % more for each he has bought. The town stays $604M. (Until 2026-12-28: 3, 5, 9, 16, 30 and 2 %; whoever plays sensibly had fourteen zones by day 20. Now eight by day 22, as many as there were areas by then, and fourteen between day 40 and 50.)
 
 | Kind | Least | House | What goes in | The room below |
 |---|---|---|---|---|
@@ -38,12 +38,12 @@ Zoom stays (his): from the whole island to one bench. Near by one sees people do
 | Stables | 2 | barn, $14M | a riding loop | tack room |
 | Safari | 3 | lodge, $20M | one open range, to drive or to hunt | gun room, larder |
 | Cliffs | 3, one of rock | net house, $18M | masts, net, lookouts | net loft |
-| Breeding | 2, 4 or 6 | incubator hall, $16M | nest houses | incubators, one beside the terminal (his) |
+| Breeding | 2, 3 or 6 | incubator hall, $16M | nest houses | incubators, one beside the terminal (his) |
 | Resort | 1 | hotel, $12M | beds, pools, views | none: no animals, no sensor |
 
 Paths, rides, gardens and guard posts go into any of them.
 
-- **Breeding needs room (his).** Two squares: gallimimus, velociraptor, dilophosaurus. Four: stegosaurus and triceratops as well. Six: diplodocus and tyrannosaur. Nests stand in breeding zones only.
+- **Breeding needs room (his).** Two squares: gallimimus, velociraptor, dilophosaurus. Three: stegosaurus and triceratops as well. Six: diplodocus and tyrannosaur. Nests stand in breeding zones only.
 - **Variety (his).** A kind of animal draws in full in the first zone that shows it, then 0.7, 0.5, 0.35. A breed of his own with a name counts as a kind. The adviser says once: "Visitors want variety." Twenty zoos are allowed, and pay for whoever breeds.
 - **The first zoo** is four squares on the mainland, with two more to buy (his two plots). There the keepers' lanes are the puzzle, as now.
 - **On the island** a zone with animals has one keepers' house. It feeds, below ground, every pen inside its circle (330 m, eight at most), and he sees the circle and the lines when he points at it. No lanes there: the puzzle is which zones, beside which, joined how.

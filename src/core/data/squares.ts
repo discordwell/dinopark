@@ -63,10 +63,11 @@ export const LIES: Readonly<Record<SquareLand, { readonly woods: readonly [numbe
 }
 
 /**
- * What a square costs, $M, by how many squares it lies from the town: "it costs more as the areas become more inhabited" (the owner). `more`: this share more for each square he owns.
- * An empty one goes back for `back` of what it costs.
+ * What a square costs, $M, by how many squares it lies from the town: "it costs more as the areas become more inhabited" (the owner). `more`: this share more for each square he has bought.
+ * An empty one goes back for `back` of what it costs. Until 2026-12-28 3, 5, 9, 16, 30 and 0.02: one who plays sensibly had fourteen zones by day 20, where he had had eight whole areas by
+ * day 22 (tools/areas/land-table.ts). With these he has eight by then, and fourteen between day 40 and 50.
  */
-export const LAND_M = { from: [[7, 3], [5, 5], [3, 9], [2, 16], [1, 30]] as readonly (readonly [number, number])[], more: 0.02, back: 0.5 } as const
+export const LAND_M = { from: [[7, 5], [5, 8], [3, 13], [2, 22], [1, 40]] as readonly (readonly [number, number])[], more: 0.15, back: 0.5 } as const
 
 /** What he picks from: what the zone is for. The landing is given, and there is one. */
 export type Use = 'zoo' | 'stables' | 'safari' | 'aviary' | 'hatchery' | 'resort'
@@ -95,7 +96,7 @@ export const useOf = (kind: Kind): Use | null => (kind === 'landing' ? null : ki
 /**
  * "If you want to breed the big, valuable ones you'll need to allocate more space" (the owner): the squares a breeding zone wants before a kind lays in it. Kinds not named lay in any.
  */
-export const BREEDS_FROM: Readonly<Record<string, number>> = { stegosaurus: 4, triceratops: 4, diplodocus: 6, tyrannosaurus: 6 }
+export const BREEDS_FROM: Readonly<Record<string, number>> = { stegosaurus: 3, triceratops: 3, diplodocus: 6, tyrannosaurus: 6 }
 
 /** A kind of animal draws in full in the first zone that shows it, then so much of it ("the game will tell you that visitors want variety", the owner). A breed of his own is a kind of its own. */
 export const SEEN_BEFORE = [1, 0.7, 0.5, 0.35] as const
