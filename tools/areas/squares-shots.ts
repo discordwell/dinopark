@@ -94,12 +94,29 @@ try {
       await shoot(`look-${l.replace(/[^a-z0-9]+/gi, '-')}-on`)
       continue
     }
+    // `tray3`: over the third zone after the landing, the animals' tray with the pointer on the dearest of them.
+    if (what!.startsWith('tray')) {
+      await page.evaluate((n) => { const g = (window as unknown as { __areas: Hooks }).__areas; if (g.run().escape) g.answer(); g.enter(g.isle().areas[n]!.id); for (let i = 0; i < 14; i++) g.step(0.2) }, Number(what!.slice(4)))
+      const grey = await page.evaluate(() => document.querySelector<HTMLButtonElement>('[data-b="sign:animals"]')?.outerHTML.slice(0, 200) ?? 'no such sign')
+      if (/aria-disabled="true"|no such sign/.test(grey)) { console.log(`the sign is grey: ${grey}`, JSON.stringify(await page.evaluate(() => { const g = (window as unknown as { __areas: Hooks }).__areas; return { out: g.run().escape !== null, areas: g.isle().areas.map((a) => a.id) } }))); await shoot(`look-${l}-grey`); continue }
+      await page.click('[data-b="sign:animals"]')
+      await step(6)
+      for (const s of ['tyrannosaurus', 'triceratops']) {
+        const tile = page.locator(`.ar .tools .tile[data-v*='"pen"'][data-v*='${s}']`).first()
+        await tile.scrollIntoViewIfNeeded()
+        await tile.hover()
+        await step(1)
+        console.log(s, JSON.stringify(await tile.evaluate((b) => ({ row: (b as HTMLElement).textContent, grey: b.matches(':has(.bad)') || b.classList.contains('poor') }))), 'tip:', await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.b-tip')].filter((t) => !t.hidden).map((t) => t.textContent).join(' ')))
+        await shoot(`look-${l}-${s}`)
+      }
+      continue
+    }
     // `arch2`: the third place where a path of his crosses from one zone into the next, at the hour of --ticks.
     const isle = await page.evaluate(() => (window as unknown as { __areas: Hooks }).__areas.isle()), arches = what!.startsWith('arch') ? crossingsOn(isle) : [], arch = arches[Number(what!.slice(4))] ?? null
     if (what!.startsWith('arch')) console.log(`${arches.length} arches`, JSON.stringify(arch))
     const cost = await page.evaluate(({ what, half, arch }) => {
       const g = (window as unknown as { __areas: Hooks }).__areas, areas = g.isle().areas
-      if (arch) { g.enter(arch.a.id); for (let i = 0; i < 14; i++) g.step(0.2); g.look({ ...arch.at, half: half ?? 60 }); for (let i = 0; i < 160; i++) g.step(0.1) }
+      if (arch) { g.enter(arch.a.id); for (let i = 0; i < 14; i++) g.step(0.2); g.look({ ...arch.at, half: half ?? 60 }); for (let i = 0; i < 30; i++) g.step(0.3) }
       else if (what === 'whole') g.look({ x: 1440, z: 960, half: half ?? 1060 })
       else { const a = areas[Number(what)]!; g.enter(a.id); for (let i = 0; i < 14; i++) g.step(0.2); if (half) g.look({ ...g.view(), half }) }
       for (let i = 0; i < 8; i++) g.step(0.2)

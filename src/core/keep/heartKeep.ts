@@ -26,7 +26,8 @@ export function onItsHeart(seed: number, area: Area): OnItsHeart {
   const house = (s: FbPark, c: number): boolean => s.owner[c]! >= PIECE_ID || ids.has(s.owner[c]!)
   const root = (parent: Int16Array, c: number): boolean => parent[c] === -1
   const cells = Array.from({ length: N }, (_, c) => c)
-  if (cells.every((c) => (house(h, c) || house(site, c) ? h.owner[c] === site.owner[c] : true) && root(h.pathParent, c) === root(site.pathParent, c) && root(h.laneParent, c) === root(site.laneParent, c))) return { area, pens: [], gone: [] }
+  // Every walk of today's is there. One more is that which joins the landing to the zone beside it (areas/joins.ts), a root as they are: until 2026-12-28 that made it one of another version, and it was laid anew at each opening.
+  if (cells.every((c) => (house(h, c) || house(site, c) ? h.owner[c] === site.owner[c] : true) && (!root(h.pathParent, c) || root(site.pathParent, c)) && root(h.laneParent, c) === root(site.laneParent, c))) return { area, pens: [], gone: [] }
 
   const draft = draftOf(site), wants = cells.filter((c) => house(h, c) || root(h.pathParent, c) || root(h.laneParent, c))
   const way = (c: number, path: boolean, lane: boolean): void => { draft.kind[c] = path && lane ? KIND.under : path ? KIND.path : lane ? KIND.lane : KIND.free }

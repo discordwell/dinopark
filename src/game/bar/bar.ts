@@ -310,7 +310,7 @@ function createPage(overlay: HTMLElement): BarPage {
   const tips = (e: Event): void => {
     const t = e.target instanceof Element ? e.target : null, b = t?.closest<HTMLElement>('[data-tip]:not([data-tip=""],[data-no],[data-needs])') ?? t?.closest<HTMLElement>('.fb-pal .dp-tile,.ar .tools .tile') ?? null
     // On a tile of the game's own list: why it cannot be had, or what there is to say of it.
-    const says = b?.dataset.tip ?? [...(b?.querySelectorAll('.no-room,.bad,small') ?? [])].map((x) => x.textContent?.trim() ?? '').find(Boolean) ?? ''
+    const says = b?.dataset.tip ?? ['.no-room,.bad', 'small'].flatMap((of) => [...(b?.querySelectorAll(of) ?? [])]).map((x) => x.textContent?.trim() ?? '').find(Boolean) ?? ''
     tipOf = b
     tip.hidden = !b || says === '' || opened(b) || (e.type === 'focusin' && !b.matches(':focus-visible'))
     if (tip.hidden || !b) return
