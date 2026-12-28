@@ -1,9 +1,11 @@
 import { bone, brass, oak, petrol, scarlet, sides, tar } from '../still/a-common.ts'
 import { type Cut, define, type V } from '../kit.ts'
+import { folkHand } from '../folk/index.ts'
+import { FOLK_BEATS } from '../folk/seam.ts'
 import { staff } from '../staff.ts'
 
 /**
- * R432: the people who sit by the island's roads of an evening (src/game/areas/camps.ts), always the same ones, each to be known again by colour and outline. Each has something of what the night finds there: the
+ * R432: those whose things the night finds by the island's roads; by day they are among the ten with something of their own to do (src/game/running/folk.ts), always the same ones, each to be known again by colour and outline. Each has something of what the night finds there: the
  * two at the kettle the colours of their mugs, the two who dance the shapes in the gramophone's lid, the painter the blue of his picture, the child the kite's red.
  */
 export const CAMPERS = ['her', 'him', 'leads', 'follows', 'painter', 'child', 'coat'] as const
@@ -66,5 +68,5 @@ const KITS: Readonly<Record<Camper, Kit>> = {
 
 export default define('person.camp', (press, variant) => {
   const who = CAMPERS[Math.max(0, variant) % CAMPERS.length]!, { hat, gear, beard, size, ...inks } = KITS[who]
-  return staff(press, { ...inks, size, hat, gear, ...(beard ? { beard } : {}), evening: who === 'leads' || who === 'follows' ? who : 'neither' })
+  return staff(press, { ...inks, size, hat, gear, ...(beard ? { beard } : {}), evening: who === 'leads' || who === 'follows' ? who : 'neither', poses: { strike: { beat: FOLK_BEATS.strike, at: folkHand.poses.strike } } })
 })

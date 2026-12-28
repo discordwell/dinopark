@@ -4,28 +4,30 @@
  * what the zoo had not written so that the night can read it. The herds on the ranges are the night's packs on open
  * ground; the heart's pieces and the resorts go as `ParkState.stands`, each with how it stands, its floors, its height
  * and what is in it, for whoever shapes the night's ground to raise (home/world-*); until then a solid one is a solid
- * block, and an open floor is open ground. What the night cannot do without and the area has not (a command center, a
- * shelter, stations) is stood by the zoo's own rules on free ground, unpaid, as the test door does for a young zoo.
+ * block, and an open floor is open ground. What the area has not (a shelter, guards' stations) the night has not either.
  */
-import type { Seed } from '../../contract/ids.ts'
+import type { Seed, SiteCell } from '../../contract/ids.ts'
 import type { GameState } from '../../contract/game.ts'
 import type { AreaDay } from '../../contract/paper.ts'
 import type { LevelPack } from '../../contract/level.ts'
-import type { PackSpecies, ParkRoamer, ParkStand, ParkState, ParkStray, SpeciesId } from '../../contract/park.ts'
+import type { DayHouse, PackSpecies, ParkRoamer, ParkStand, ParkState, ParkStray, SpeciesId } from '../../contract/park.ts'
 import { penId } from '../ids.ts'
 import { startBreach } from '../breach/start.ts'
 import { NURSERY, heartOf, type HeartId } from '../data/areas.ts'
-import { BUILDING_SIDE, ROUNDS } from '../data/frontBack.ts'
+import { ROUNDS } from '../data/frontBack.ts'
+import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { PACKS } from '../data/species.ts'
-import { act, type PlaceableBuilding } from '../frontback/actions.ts'
+import { act } from '../frontback/actions.ts'
+import { growthOf } from '../frontback/growth.ts'
+import { YAW, laidByDay, yardHouse } from '../frontback/meadow.ts'
 import { parkStateOf } from '../frontback/night.ts'
-import { H, KIND, TURNS, W, buildingsOf, cellOf, cheb, doorOf, doorSide, squareCells, xOf, yOf, type FbGround, type FbPark, type FbPen } from '../frontback/park.ts'
-import { uncoveredPath } from '../frontback/rules.ts'
+import { isSolid, H, KIND, TURNS, W, buildingsOf, cellOf, cheb, doorOf, doorSide, squareCells, xOf, yOf, type FbGround, type FbPark, type FbPen } from '../frontback/park.ts'
 import { newRisk } from '../park/newPark.ts'
 import { cutAt, type Cut } from '../testing/cut.ts'
 import { breedOf } from './bred.ts'
 import { emptyOf, emptyPens } from './empty.ts'
 import { coveredBy } from './net.ts'
+import { rideGates } from './ride.ts'
 import { looseIn } from './roamers.ts'
 import { LENT_M, pieceCells } from './site.ts'
 import { areaOf, type Area, type Isle, type Resort } from './state.ts'
@@ -44,6 +46,21 @@ export function standsOf(area: Area): ParkStand[] {
     walls: 'rooms', storeys: 1, highM: 16, inside: 'a warm room of eggs under lamps with one door, a yard before it with a low rail and a hut one crawls into',
   } satisfies ParkStand] : []
   return [...pieces, ...resorts, ...nursery, ...cliffStands(area)]
+}
+
+/**
+ * What else has walls or an arch by day in an area: its keepers' yards (the first of them is what the zoo's rules call the laboratory), the halt its road ends at, where the landing has its visitor center,
+ * and the arches of its trail and its jeeps. The day draws them (game/areas/areaEntities.ts), and the night the same.
+ */
+export function dayHouses(area: Area): DayHouse[] {
+  const { halt, jeepGate } = heartOf(area), gates = rideGates(area)
+  const arch = (key: string, what: DayHouse['what'], x: number, z: number): DayHouse => ({ key, what, at: { x, z }, facing: 0, scale: 1, cells: [] })
+  return [
+    ...area.site.buildings.filter((b) => b.kind === 'lab' || b.kind === 'yard').map(yardHouse),
+    ...(area.id === 'landing' ? [] : [{ key: 'halt', what: 'halt', at: { x: (halt.x + 1) * M, z: (halt.y + 1) * M }, facing: YAW[halt.turn], scale: 1, cells: squareCells(cellOf(halt.x, halt.y), 2)! as SiteCell[] } satisfies DayHouse]),
+    ...(gates === null ? [] : [gates.out, gates.home].map((c, i) => arch(`rideGate:${i}`, 'rideGate', (xOf(c) + 0.5) * M, yOf(c) * M + 2))),
+    ...(!jeepGate ? [] : [arch('jeepGate', 'jeepGate', (jeepGate[0]![0] + jeepGate.length / 2) * M, jeepGate[0]![1] * M + 1)]),
+  ]
 }
 
 /** The rock a mast stands on, metres, and the mast's head over the ground: as the day draws them (looks/brochure/areas/cliffs/seam.ts). */
@@ -77,16 +94,6 @@ export function fieldOf(area: Area): FbPark {
 }
 const fields = new WeakMap<Area, FbPark>()
 
-/** Stands a building the night needs on the free ground nearest `near`, by how far `off` it first; the park as it was where none fits. */
-function stand(park: FbPark, kind: PlaceableBuilding, near: number, far = 0, off: (corner: number) => number = () => 0): FbPark {
-  const corners = Array.from({ length: W * H }, (_, c) => c).filter((c) => park.kind[c] === KIND.free && cheb(c, near) >= far).sort((a, b) => off(a) - off(b) || cheb(a, near) - cheb(b, near) || a - b)
-  for (const corner of corners) for (const turn of TURNS) {
-    const out = act(park, { type: 'building', kind, corner, turn })
-    if (out.ok) return out.park
-  }
-  return park
-}
-
 function standPen(park: FbPark, species: SpeciesId, near: number): FbPark {
   const corners = Array.from({ length: W * H }, (_, c) => c).filter((c) => park.kind[c] === KIND.free && cheb(c, near) >= 5).sort((a, b) => cheb(a, near) - cheb(b, near) || a - b)
   for (const corner of corners) for (const turn of TURNS) {
@@ -106,7 +113,30 @@ export function straysOf(isle: Cuttable, area: Area): ParkStray[] {
   })
 }
 
-/** The area's site as the night's park: its ranges as grounds, and every building the night cannot do without. `empty`: the pens whose animal is out, which stand as they did. */
+/** The squares one walks to from the door of the guests' house, over open ground and his ways and through nothing that stands: a square between the strip and the river had no way to it, and no night could be cut (islands 10 to 17). */
+function walkedTo(site: FbPark): ReadonlySet<number> {
+  const on = (c: number): boolean => !isSolid(site.kind[c]!) && (site.terrain[c] !== 'water' || site.kind[c] !== KIND.free), queue = [doorOf(buildingsOf(site, 'visitorCenter')[0]!)], seen = new Set(queue)
+  for (let i = 0; i < queue.length; i++) {
+    const [x, y] = [xOf(queue[i]!), yOf(queue[i]!)]
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const n = cellOf(x + dx, y + dy); if (n >= 0 && !seen.has(n) && on(n)) { seen.add(n); queue.push(n) } }
+  }
+  return seen
+}
+
+/**
+ * The square beside the area's own strip (R280) where the way off by air is, the nearest to the strip's middle with nothing on it; undefined where it has no strip. (Till 2026-12-27 a shelter stood there that
+ * he had never built, and stations wherever a walk had none.)
+ */
+function besideStrip(area: Area): SiteCell | undefined {
+  const strip = heartOf(area).pieces.find((p) => p.what === 'strip')
+  if (strip === undefined) return undefined
+  const { kind, terrain } = area.site, reached = walkedTo(area.site), grown = new Set(growthOf(area.site, area.ride ?? []).map((g) => g.cell)), middle = cellOf(strip.x + strip.w, strip.y + Math.floor(strip.d / 2))
+  const beside = Array.from({ length: W * H }, (_, c) => c).filter((c) => kind[c] === KIND.free && terrain[c] === 'open' && !grown.has(c) && reached.has(c) &&
+    Math.max(strip.x - xOf(c), xOf(c) - strip.x - strip.w + 1, 0) + Math.max(strip.y - yOf(c), yOf(c) - strip.y - strip.d + 1, 0) === 1)
+  return beside.sort((a, b) => cheb(a, middle) - cheb(b, middle) || a - b)[0] as SiteCell | undefined
+}
+
+/** The area's site as the night's park: its ranges as grounds. `empty`: the pens whose animal is out, which stand as they did. */
 export function nightPark(area: Area, empty: readonly FbPen[] = []): FbPark {
   const ranges = new Map(area.ranges.map((r) => [r.id, r]))
   const grounds: FbGround[] = area.site.grounds.flatMap((g) => {
@@ -118,17 +148,6 @@ export function nightPark(area: Area, empty: readonly FbPen[] = []): FbPark {
   const door = doorOf(buildingsOf(park, 'visitorCenter')[0]!)
   // Today's night is led by a pen's animal: an area of ranges alone lends one of its herd a pen.
   if (!park.pens.length) park = standPen(park, grounds[0]?.species ?? 'gallimimus', door)
-  if (!buildingsOf(park, 'control').length) park = stand(park, 'control', door, 4)
-  // The way off by air: beside the area's own strip where it has one (R280), else in the far corner.
-  const strip = heartOf(area).pieces.find((p) => p.what === 'strip')
-  // Nearest to any of the strip, its two ends too: asked of its middle alone, one whose player had filled the ground there had its helicopters 230 metres off.
-  const beside = strip && ((c: number): number => Math.max(strip.x - xOf(c) - BUILDING_SIDE, xOf(c) - strip.x - strip.w, strip.y - yOf(c) - BUILDING_SIDE, yOf(c) - strip.y - strip.d, 0))
-  if (!buildingsOf(park, 'shelter').length) park = strip === undefined ? stand(park, 'shelter', cellOf(W - 4, H - 4)) : stand(park, 'shelter', cellOf(strip.x + strip.w, strip.y + Math.floor(strip.d / 2)), 0, beside)
-  for (let i = 0; i < 6; i++) {
-    const bare = uncoveredPath(park)[0]
-    if (bare === undefined) break
-    park = stand(park, 'station', bare, 1)
-  }
   return { ...park, cashM: 0 }
 }
 
@@ -145,7 +164,8 @@ export function areaNight(isle: Cuttable, heart: HeartId): AreaNight | null {
   const park: FbPark = { ...laid, pens: laid.pens.map((p) => { const breed = p.genes && breedOf(isle.bred, p.species, p.genes)?.name; return breed ? { ...p, breed } : p }) }
   // "Oh we had to turn back": what flies on this island met the helicopters, whichever area the night is on (08 section 6.2).
   const aviary = isle.areas.some((a) => a.sky && a.sky.flyers.length > 0)
-  const state = parkStateOf(park)
+  const all = parkStateOf(park), strip = all.noShelter === true ? besideStrip(area) : undefined
+  const state: ParkState = { ...all, laid: laidByDay(area.site, area.ride ?? [], dayHouses(area)), ...(strip === undefined ? {} : { strongpoint: strip }) }
   // Whoever has a name on one of its ranges (R425).
   const roamers = looseIn(area).map(({ who: { id, name, species, coat, genes }, range }): ParkRoamer => ({ pen: penId(id), ground: range.id, name, species, ...(coat ? { coat } : {}), ...(genes ? { genes } : {}) }))
   // 316: each hut looks the way it does by day, its door to the walk it was set by.
@@ -157,10 +177,12 @@ export function areaNight(isle: Cuttable, heart: HeartId): AreaNight | null {
  * The night on an area, cut now. It is cut as a park past its bell is, so that the cut supplies nothing: the old rules
  * it places a missing station by do not know what else stands on the ground, and stood one inside the lodge.
  */
-export function cutArea(isle: Cuttable, heart: HeartId): (Cut & { readonly park: FbPark & { readonly asLeft: AreaDay } }) | null {
+export function cutArea(isle: Cuttable, heart: HeartId, shut = false): (Cut & { readonly park: FbPark & { readonly asLeft: AreaDay } }) | null {
   const night = areaNight(isle, heart)
   if (!night) return null
-  const cut = cutAt({ version: 1, act: 'ipo', seed: isle.seed as Seed, park: night.state, risk: newRisk() } as unknown as GameState)
+  // `shut`: nobody has got out, and the ranges' fences stand (R444, a visit on a calm night).
+  const park = shut ? { ...night.state, shut: true as const, ...(night.state.grounds ? { grounds: night.state.grounds.map((g) => ({ ...g, out: false })) } : {}) } : night.state
+  const cut = cutAt({ version: 1, act: 'ipo', seed: isle.seed as Seed, park, risk: newRisk() } as unknown as GameState)
   const area = areaOf(isle, heart)!, level = { ...cut.act.level, packs: ownPacks(isle, area, cut.act.level.packs) }
   return { ...cut, park: { ...night.park, asLeft: { seed: isle.seed, area, breeds: isle.bred.breeds } }, act: { ...cut.act, level, breach: startBreach(cut.act.park, cut.act.risk, level) } }
 }

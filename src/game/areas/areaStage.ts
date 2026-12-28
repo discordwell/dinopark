@@ -38,7 +38,8 @@ import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { cutKey } from '../../core/data/genes.ts'
 import { INSTANCED } from '../render/instanced.ts'
-import { areaEntities, areaPieces, rideLine, type PlacedPiece } from './areaEntities.ts'
+import { areaEntities, areaPieces, type PlacedPiece } from './areaEntities.ts'
+import { rideLine } from '../../core/frontback/meadow.ts'
 import { boardOf } from './breedBoard.ts'
 import type { TrainNow } from '../running/coasterHand.ts'
 import { chasedBy, createCliffs } from './cliffs.ts'
@@ -259,11 +260,11 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   const dig = (on: DayGround | null, site: FbPark): void => {
     const next = on && dugFor(on, site)
     if (next === drops) return
-    for (const m of drops ? [drops.mesh, drops.rope, drops.of.life()] : []) m.removeFromParent()
+    for (const m of drops ? [drops.mesh, drops.rope, drops.of.old] : []) m?.removeFromParent()
     drops = next
     if (!next) return
     root.add(next.mesh, next.rope)
-    stillRoot.add(next.of.life())
+    if (next.of.old) stillRoot.add(next.of.old)
   }
   /** The banks, standing while nothing is in the hand. */
   let banks: DayGround | null = null, shown: Object3D | null = null
@@ -286,6 +287,8 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     ground: groundOf,
     draw(a, seconds, half, high, { full, skip, held, occupied, crates, about, also = null, open = true, level = false, wall = Infinity, looks, quiet = [] }) {
       time += seconds
+      // Shadows and joined paths are cut in the world's metres: drawn at its own corner, and stood beside the zone in view after it (areasScene.ts).
+      root.position.set(0, 0, 0)
       const { site, ride } = a.area, stands = withEmpty(site)
       const fences = site.grounds
       if (!entityFor || entityFor.site !== site || entityFor.ride !== ride || entityFor.ranges !== fences || entityFor.skip !== skip) {
@@ -417,7 +420,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     heard: () => cliffs?.heard() ?? [],
     laid: () => pass.stillKey,
     // One thing a call: together they were a tenth of a second in the picture in which he goes down.
-    ready(n) { if (!banks || !entityFor) return; if (n === 0) banks.banks(); else if (n === 1) banks.life(); else if (n === 2) dugFor(banks, entityFor.site as FbPark) },
+    ready(n) { if (!banks || !entityFor) return; if (n === 0) banks.banks(); else if (n === 1) dugFor(banks, entityFor.site as FbPark) },
     boards: () => seated,
     dispose() {
       pieces([]); heldPieces([]); laidTrail(null, false); heldTrail(null, false)

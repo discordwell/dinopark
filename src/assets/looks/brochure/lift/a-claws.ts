@@ -1,4 +1,5 @@
 import { ring, tile, type Cut, type V } from '../ink.ts'
+import { jaws, spikes, whip } from './a-strikes.ts'
 
 const black = '#10161a', slate = '#263235', wet = '#91afb0', horn = '#726452', bone = '#ddcca4'
 
@@ -147,7 +148,8 @@ function nose(m: Cut) {
 }
 
 export function claws(m: Cut, kind: number) {
-  if (kind === 2) nose(m)
-  else hand(m, kind === 1)
+  const large = [nose, spikes, jaws, whip][kind - 2]
+  if (large === undefined) hand(m, kind === 1)
+  else large(m)
   m.surface = tile.enamel
 }

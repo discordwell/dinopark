@@ -159,7 +159,7 @@ function placesOf(level: BreachLevel, park: Pick<ParkState, 'views'>): Place[] {
 /** What the land has to stop at: what its placer named, the middle of each bridge, the head of each ramp and stair out of a cut, the streams, and where one way meets another. */
 function onTheLand(land: NonNullable<BreachLevel['land']>, put: (at: Vec2, why: Why, more?: Pick<Place, 'of' | 'faces'>, y?: number) => void): void {
   for (const s of land.stops) put(s.at, s.why, s.faces === undefined ? {} : { faces: s.faces })
-  for (const c of land.crossings) if (c.kind === 'deck') put({ x: (c.a.x + c.b.x) / 2, z: (c.a.z + c.b.z) / 2 }, 'bridge', {}, c.upper)
+  for (const c of land.crossings) put({ x: (c.a.x + c.b.x) / 2, z: (c.a.z + c.b.z) / 2 }, 'bridge', {}, c.upper)
   const flat = land.ways.filter((w) => w.kind === 'walk' || w.kind === 'track'), boxes = boxesOf(flat)
   for (const w of land.ways) {
     const ends = [w.at[0]!, w.at[w.at.length - 1]!]
@@ -282,10 +282,10 @@ function laid(level: BreachLevel, pack: LevelPack, home: Spot, places: readonly 
   }
 }
 
-/** A round laid by hand, for the pair that walks it. */
-function given(level: BreachLevel, pack: LevelPack, r: GivenRound): ProwlRound {
+/** A round laid by hand, for the pair that walks it; null where what stands on his ground bars it: then that pair has a round by rule like any other (2026-12-28: a night over his stables that could not be laid at all). */
+function given(level: BreachLevel, pack: LevelPack, r: GivenRound): ProwlRound | null {
   const way = joined(level, { fit: fitOf(pack.species), bounds: false }, r.stops.map((s) => s.at))
-  if (way === null) throw new Error(`prowl: pack ${pack.id} cannot walk the round laid from ${r.stops[0]!.at.x},${r.stops[0]!.at.z}`)
+  if (way === null) return null
   return {
     pack: pack.id, habit: 'rounds', home: r.stops[0]!.at, ring: way.ring, metres: ringMetres(way.ring),
     places: r.stops.flatMap((s, i): ProwlPlace[] => (s.wait === 0 ? [] : [{ at: s.at, faces: s.looks[0] ?? yawOf(way.came[i]!, s.at), ...(s.looks.length > 0 ? { looks: s.looks } : {}), seconds: s.wait, along: way.along[i]!, why: 'house' }])),
@@ -433,9 +433,11 @@ export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>)
     const at = r.stops[0]!.at
     const pack = nearestFree(at, Infinity, (p) => fitOf(p.species) === r.fit) ?? (r.fit === 'big' ? nearestFree(at, Infinity) : undefined)
     if (pack === undefined) { unwalked.push(r); continue }
+    const round = given(level, pack, r)
+    if (round === null) continue
     free.delete(pack)
     through.push(pack)
-    rounds.push(given(level, pack, r))
+    rounds.push(round)
   }
   // R369: where one pair walks a place it is empty for a minute at a time, and where none fits its doors, all night (a player of dilophosaurs alone: his barns and his
   // nest houses). Such a round is walked outside the walls it was laid in, by the nearest pair that has none, which looks in where the others would have stood.
@@ -467,10 +469,12 @@ export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>)
     const { p, r } = found, { den: _den, at: _at, ...own } = p, stop = r.stops[0]!.at
     const who = (from: number, to: number): Pick<LevelPack, 'who'> => (p.who === undefined ? {} : { who: p.who.slice(from, to) })
     const one: LevelPack = { ...own, ...who(p.count - 1, p.count), id: (Math.max(...level.packs.map((x) => x.id as number), ...parted.map((x) => x.id as number)) + 1) as PackId, count: 1, at: { x: stop.x, z: stop.z } }
+    unwalked.splice(unwalked.indexOf(r), 1)
+    const round = given(level, one, r)
+    if (round === null) continue
     parted.push({ ...p, count: p.count - 1, ...who(0, p.count - 1) }, one)
     through.push(one)
-    unwalked.splice(unwalked.indexOf(r), 1)
-    rounds.push(given(level, one, r))
+    rounds.push(round)
   }
   for (const at of level.houses?.feeds ?? []) {
     const pack = nearestFree(at, Infinity, (p) => fitOf(p.species) === 'small' && p.count > 0)

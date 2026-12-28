@@ -130,6 +130,8 @@ export interface LampView {
   readonly light?: { readonly power: number; readonly pool?: 'sodium' | 'torch' | 'street' | 'hall' | 'ember' | 'exit' | 'flare'; readonly mark?: 'hatch' | 'stairs' | `by.${LampedMark | WildLamp}` }
   /** R294: it hangs over the mist and nothing stands before it: from beyond the drawn frame it is a point of light (src/game/scene/points.ts), at `lightY`. */
   readonly far?: true
+  /** R444: and that point is as warm as the lamp. Absent: white. */
+  readonly warm?: true
 }
 
 /** Sounds to start this frame. Built from the events of the last advance. */
@@ -276,7 +278,7 @@ export type SoundName =
   // 2026-12-24: a round going in where it ends (RoundEnds, breach.ts): earth, water, stone, wood, tin, and the leaves it goes through.
   | 'round.earth' | 'round.water' | 'round.stone' | 'round.wood' | 'round.metal' | 'round.leaves'
   // 2026-12-23 (STIRS): the night where nothing hunts near you: a stall's tune running down, a flag's rope on its pole, a bin gone over, a bough down, a lamp guttering, the small ones running.
-  | 'stir.stall' | 'stir.flag' | 'stir.bin' | 'stir.bough' | 'stir.lamp' | 'stir.small'
+  | 'stir.stall' | 'stir.flag' | 'stir.bin' | 'stir.bough' | 'stir.lamp' | 'stir.small' | 'stir.owl'
   | 'desk.tone' | 'desk.tick' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
   // R222: the town's gate shutting behind you: its leaves rolling, meeting, and what was after you against them: a large animal, a pack.
   | 'gate.roll' | 'gate.under' | 'gate.slam' | 'gate.hit' | 'gate.claws'
@@ -643,6 +645,8 @@ export interface FirstPersonView {
   readonly moon?: { readonly open: number; readonly at: Vec2; readonly yaw: number }
   /** R439, 651: his eye is at a telescope: the picture in it, in place of what his own eye sees. Absent: it is not. */
   readonly scope?: ScopeView
+  /** Pieces of his garden, by their ids, at which something still goes on: a record, a tap (breach/ownFolk.ts). Absent: none. */
+  readonly goes?: readonly number[]
   /** R355: what of the town past its gate is lit and open. Absent: this ground has no town. */
   readonly town?: TownView
   /** R351: the glass of his tunnels as it is. Absent: he has none. */
@@ -932,6 +936,8 @@ export interface SceneryView {
   readonly paper?: ParkPaper
   /** R342, on the journey: the island, on the back of it; on a road, which has no sheet of its own, the one that comes up. */
   readonly isle?: IslePaper
+  /** R444: a calm night, visited: dry, a moon over all the land, the air blue far off, his banners whole (game/horror/calm.ts). Absent: any other. */
+  readonly calm?: true
   /** The land's signposts with the names of places on their boards, on the one night (src/core/view/signposts.ts); absent: the day's own signs. */
   readonly signposts?: readonly SignpostView[]
   /** The pens' names along their fences, on the one night (src/core/view/penSigns.ts). */

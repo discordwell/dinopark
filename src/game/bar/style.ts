@@ -38,7 +38,7 @@ export const BAR_CSS = `
 .b-sign.asks::after{content:"";position:absolute;right:4px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--b-unread);box-shadow:0 0 0 2px var(--b-bar)}
 .b-sign[aria-disabled=true]{cursor:default}.b-sign[aria-disabled=true] i{filter:grayscale(1);opacity:.35}
 .b-bar .ic{width:20px;height:20px;flex:none}
-.b-bar .way{width:9px;height:9px;flex:none}.b .way.up{color:var(--b-up)}.b .way.down{color:var(--b-down)}.b .on .way{color:inherit}
+.b .way{display:inline-block;width:9px;height:9px;flex:none}.b .way.up{color:var(--b-up)}.b .way.down{color:var(--b-down)}.b .on .way{color:inherit}
 .b .low{color:var(--b-down)}
 .b-news{flex:1;min-width:0;display:flex;align-items:center;padding:0 12px 0 16px;overflow:hidden}
 .b-news button{background:none;display:flex;align-items:center;gap:9px;min-width:0;max-width:100%;cursor:default;animation:b-says var(--b-comes)}.b-news.alarm button{animation:none}
@@ -52,7 +52,7 @@ export const BAR_CSS = `
 .b-bar .b-guests{position:relative}.b-weight{display:block;height:4px;background:var(--b-alarm)}.b-bar .b-weight{position:absolute;left:0;bottom:0}.b-win .run.weight{height:6px}.b-win .run.weight .b-weight{height:100%;background:var(--b-alarm)}
 .b-bar .post{position:relative;padding:0 14px 0 9px}
 .b-bar .post em{position:absolute;left:21px;top:5px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--b-unread);color:var(--b-unread-ink);font:700 12px/17px var(--b-type);text-align:center}
-.b-bar .danger-2{color:var(--b-restless)}.b-bar .danger-3{color:var(--b-alarm);animation:b-beat .8s steps(2,jump-none) infinite}
+.b-bar .danger-2{color:var(--b-restless)}.b-bar .danger-3{color:var(--b-low);animation:b-beat .8s steps(2,jump-none) infinite}
 @keyframes b-beat{to{background:var(--b-beat)}}
 .b-date{display:flex;align-items:center;padding:0 9px;font-weight:600;font-size:var(--b-large);white-space:nowrap}.b-date .short{display:none}
 .b-bar .b-time{width:28px;padding:0}.b-bar .b-time .ic{width:18px;height:18px}
@@ -76,6 +76,8 @@ export const BAR_CSS = `
 .b-pages{position:absolute;left:0;bottom:${BAR_HIGH + TRAY_HIGH}px;display:flex;z-index:2}
 .b-pages button{padding:0 12px;height:26px;background:var(--b-sunk);box-shadow:inset 0 0 0 .5px var(--b-edge);font-weight:600;color:var(--b-dim)}
 .b-pages button.on{background:var(--hue);color:var(--b-on-ink)}
+/* When he goes to walk (R444), over its sign: no tray lies under them. */
+.b-hours{--hue:var(--b-ink);bottom:${BAR_HIGH}px}.b-hours button{height:34px;padding:0 14px}
 
 .b .b-more{position:absolute;bottom:${BAR_HIGH}px;left:0;height:${TRAY_HIGH - 4}px;width:30px;display:grid;place-items:center;background:var(--b-tray);color:var(--b-tray-ink);box-shadow:-10px 0 12px -4px var(--b-tray);z-index:3}.b .b-more.back{box-shadow:10px 0 12px -4px var(--b-tray)}.b .b-more.back .ic{scale:-1 1}.b-more .ic{width:18px;height:18px}
 

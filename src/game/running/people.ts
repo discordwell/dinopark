@@ -6,7 +6,9 @@
  */
 import { walksUp } from '../../core/frontback/moments.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
-import { RUN_KEEPERS } from '../../core/data/running.ts'
+import { RUN_GUESTS, RUN_KEEPERS } from '../../core/data/running.ts'
+import { cameOver } from '../../core/running/cameOver.ts'
+import { guestOutfits } from '../../assets/looks/brochure/index.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { COASTER_ART } from '../../assets/looks/brochure/coaster/index.ts'
 import { GONDOLA } from '../../assets/looks/brochure/gondola/index.ts'
@@ -17,6 +19,8 @@ import { rideById } from '../../core/frontback/rides.ts'
 import { penById, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { LINE_CABINS } from '../../core/data/gondola.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
+import { isFolkThing } from '../../core/data/folk.ts'
+import { folkHand } from '../../assets/looks/brochure/folk/index.ts'
 import { nextCell } from '../../core/frontback/ways.ts'
 import { eveningNow } from '../../core/running/evening.ts'
 import { sightsIn, stepsTo } from '../../core/running/sights.ts'
@@ -67,7 +71,13 @@ interface Figure {
 }
 interface Drawn {
   figures: readonly Figure[]
+  /** Come over from the next zone (running/cameOver.ts): how far behind its place each of them was, and since when; they catch up as they walk on. */
+  behind?: { readonly tick: number; readonly by: readonly { readonly x: number; readonly z: number }[] } | undefined
 }
+/** Each party as whichever of these last drew it, for the one that draws it next. */
+const stood = new WeakMap<Party, Drawn>()
+/** Cells they walk till they have caught up. */
+const CATCH_UP = 3
 
 export interface PartyAt {
   readonly party: Party
@@ -83,7 +93,8 @@ export interface People {
   /** `called`: pens whose animal has just called to its platform: the people there wave back. */
   /** `clear`: metres round the middle of the way of the town's last day on which nobody of them is drawn while the town stands by it (walkShow.ts). */
   /** `six`: the keepers by name are drawn by somebody else (sixByDay.ts). `half`: metres of half the view's height, by which people and what they sit on are drawn larger. */
-  frame(run: Run, frac: number, seconds: number, called?: ReadonlySet<number>, clear?: (x: number, z: number, y: number) => boolean, six?: boolean, half?: number): { readonly guests: readonly Walker[]; readonly keepers: readonly GuestView[]; /** What the children of the garden have set going (R439). */ readonly play: PlayNow }
+  /** `his`: pieces at which one with something of his own to do is just now, and the places there that are his (folk.ts `has`). */
+  frame(run: Run, frac: number, seconds: number, called?: ReadonlySet<number>, clear?: (x: number, z: number, y: number) => boolean, six?: boolean, half?: number, his?: ReadonlyMap<number, readonly number[]>): { readonly guests: readonly Walker[]; readonly keepers: readonly GuestView[]; /** What the children of the garden have set going (R439). */ readonly play: PlayNow }
   /** Where each party stands as last drawn, its first figure. */
   at(): readonly PartyAt[]
   /** He is among them on his feet (R444), and sees where theirs go. */
@@ -94,6 +105,7 @@ export interface People {
   heard(seen: (x: number, z: number) => boolean, wall: number): readonly PlayHeard[]
 }
 
+const NOBODYS: ReadonlyMap<number, readonly number[]> = new Map()
 const HIDDEN: Walker = { x: -500, z: -500, facing: 0, variant: 0, hidden: true }
 
 /** `seat`: where the `k`th of a gondola's cabin sits (gondolaScene.ts); null while it is not drawn. */
@@ -105,15 +117,17 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
   const cheer = new Map<number, number>()
   let places: PartyAt[] = []
   const children = createChildren(), hears = createPlayHeard()
-  let beside = false
+  let beside = false, theirs = NOBODYS
   let clock = 0, last: { readonly run: Run; readonly now: number; readonly half: number } | null = null
-  const slot = (): number | null => {
-    if (!free.length) {
-      if (pool >= PLAN_LOOK.maxGuests) return null
+  /** `dressed`: the copy they were drawn by before, whose clothes they still have on (guestOutfits: every so many are the same). */
+  const slot = (dressed?: number): number | null => {
+    const same = (): number => (dressed === undefined ? free.length - 1 : free.findIndex((s) => s % guestOutfits === dressed % guestOutfits))
+    while (same() < 0 && pool < PLAN_LOOK.maxGuests) {
       for (let i = 0; i < POOL_STEP; i++) free.push(pool + POOL_STEP - 1 - i)
       pool += POOL_STEP
     }
-    return free.pop()!
+    const at = same()
+    return at < 0 ? free.pop() ?? null : free.splice(at, 1)[0]!
   }
 
   /** A copy from the last figure of whoever stands farthest back at a rail; null: nobody is drawn there. */
@@ -163,6 +177,12 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       }
       if (piece?.kind === 'statue') { const far = 5.4 + (p.id % 3) * 1.5; return { x: c.x + fx * far + fz * across * 1.3, y: 0, z: c.z + fz * far + fx * across * 1.3, facing: Math.atan2(-fx, -fz) } }
       if (piece?.kind === 'bench' && k < 2) return children.seated(piece, across)
+      if (piece && isFolkThing(piece.kind)) {
+        // At what was built for one of the ten: on the places it has, but for his own while he is there; whoever finds none stands before it.
+        const before = run.parties.filter((q) => q.doing === 'rest' && q.seat === piece.id && q.id < p.id).reduce((m, q) => m + Math.min(2, q.size), 0)
+        const place = k < 2 ? folkHand.places[piece.kind].filter((_, i) => !theirs.get(piece.id)?.includes(i))[before + k] : undefined
+        if (place) return children.placed(piece, place)
+      }
       const out = piece?.kind === 'bench' ? 2 : 3.6 + (p.id % 2) * 1.2
       return { x: c.x + fx * out + fz * across, y: 0, z: c.z + fz * out + fx * across, facing: Math.atan2(fx, fz) }
     }
@@ -224,7 +244,8 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
   })
 
   return {
-    frame(run, frac, seconds, called, clear, six = false, half = PLAN_LOOK.guestLifeSizeBelow) {
+    frame(run, frac, seconds, called, clear, six = false, half = PLAN_LOOK.guestLifeSizeBelow, his = NOBODYS) {
+      theirs = his
       clock += seconds
       last = { run, now: run.tick + frac, half }
       const play = children.frame(run, last.now, clock, half)
@@ -242,14 +263,16 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       for (const p of run.parties) {
         let d = drawn.get(p.id)
         if (!d) {
-          const figures: Figure[] = []
-          for (let k = 0; k < figuresOf(p.size, run.parties.length); k++) {
-            const at = slot()
+          const figures: Figure[] = [], came = cameOver(p), were = came && stood.get(came.as)?.figures, by: { x: number; z: number }[] = []
+          for (let k = 0; k < (were?.length || figuresOf(p.size, run.parties.length)); k++) {
+            const was = were?.[k], at = slot(was?.slot)
             if (at === null) break
-            const to = aim(run, p, k, frac)
-            figures.push({ slot: at, x: to.x, y: to.y, z: to.z, facing: to.facing ?? 0 })
+            const to = aim(run, p, k, frac), from = was ? { x: was.x + came!.dx, z: was.z + came!.dz } : to
+            figures.push({ slot: at, x: from.x, y: to.y, z: from.z, facing: was?.facing ?? to.facing ?? 0 })
+            by.push({ x: from.x - to.x, z: from.z - to.z })
           }
-          drawn.set(p.id, (d = { figures }))
+          drawn.set(p.id, (d = { figures, ...(were?.length ? { behind: { tick: run.tick, by } } : {}) }))
+          stood.set(p, d)
           while (people.length < pool) people.push(HIDDEN)
         }
         // Of a crowd too large to draw whole, whoever rides over it, waits on the deck to, is on the way there or about its garden after is drawn, in place of some who stand at a rail behind others.
@@ -271,9 +294,11 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
         }
         // Off in a jeep or in a saddle: they are drawn there (game/areas/herds.ts), and stand here again when they are back.
         const away = p.doing === 'look' && sightsIn(run).find((s) => s.pen === p.pen)?.aboard === true
+        const late = d.behind ? 1 - (run.tick + frac - d.behind.tick) / (CATCH_UP * RUN_GUESTS.ticksACell) : 0
+        if (late <= 0) d.behind = undefined
         d.figures.forEach((f, k) => {
           if (away) return
-          const to = aim(run, p, k, frac)
+          const at = aim(run, p, k, frac), lag = d!.behind?.by[k], to = lag ? { ...at, x: at.x + lag.x * late, z: at.z + lag.z * late } : at
           // In a cabin they go with it, from when they are in it or it leaves, at any speed of the clock; else they close on their place.
           // On a swing he goes with its seat, once he is on it.
           if (!to.on) f.on = false

@@ -26,10 +26,11 @@ const shuffled = <T>(of: readonly T[], rng: Rng): T[] => { const out = [...of]; 
 
 const SOMEBODYS: Readonly<Record<CampKind, true>> = { kettle: true, gramophone: true, easel: true, kite: true }
 /** What is still going on a road of the night and is nobody's in particular: dealt out over it, so that none of a road's is on the next. Without `camps` of its own a road is from before R432, and all ten are in the deal. */
-export function stillsFor(spec: Pick<RoadSpec, 'seed' | 'camps'>): readonly StillKind[] {
+export function stillsFor(spec: Pick<RoadSpec, 'seed' | 'camps' | 'built'>): readonly StillKind[] {
   const all = shuffled(STILL_KINDS, createRng(Math.floor(spec.seed / 16)).fork('still')), nth = Math.max(0, (spec.seed % 16) - 1)
   const [deck, n] = spec.camps === undefined ? [all, L.stills] : [all.filter((k) => !(k in SOMEBODYS)), L.nobodys]
-  return Array.from({ length: n }, (_, i) => deck[(nth * n + i) % deck.length]!)
+  // Dealt as ever, so that a road keeps what it had but for what he has built.
+  return Array.from({ length: n }, (_, i) => deck[(nth * n + i) % deck.length]!).filter((k) => !spec.built?.includes(k))
 }
 
 /** `taken`: what stands on the road already that is no part of its land: its huts, posts, jeeps and gates. */

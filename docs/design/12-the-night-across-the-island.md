@@ -70,7 +70,7 @@ stables." Quiet, quick, and it is one of them: hunters let it pass until it is a
 
 Two sheets on one board, both pictures from the builder's own angle (R445). The first is the area he is in. The second is the island: his areas
 as they stand, by their names, with their halls marked and struck out as they are done, the roads, the town. `M` raises the one that is on top;
-the wheel turns the sheet over. Jeeps, trails and smoke are not on it.
+the wheel turns the sheet over. Jeeps, trails and smoke are not on it. What an animal has done to an area he strikes out on the first as he sees it (R445), and it is there till he leaves the area.
 
 ## 6. What must hold
 
@@ -113,8 +113,8 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   By every way out of a pen burns the green lamp of the stairs (`src/core/land/outs.ts`; 631, 643): inside the keepers' gate of one that stands whole, over the slopes of one that lies broken, and never by a big gate that is shut.
 - **An area** has one hall with tunnels to its eight nearest pens. Come to by road it has no chair of his and no airfield. How far it has gone
   (0 to 3) is its place in his order, a step sooner where it was rated unsafe by day and a step later where it was very safe (`areas.ts` `gone`).
-  No more than 7 or 8 pairs of hunters walk free there. Of the huts nearest his ways from the gate to the hatches at least three hold 3 to 5 rounds.
-  Where an area has a keepers' yard by day it has one by night: the laboratory and its eggs are the landing's.
+  No more than 7 or 8 pairs of hunters walk free there. Of the huts he built, at least three of those nearest his ways from the gate to the hatches hold 3 to 5 rounds; the night stands none of its own (R452).
+  Every keepers' yard stands by night where it stands by day: the laboratory and its eggs are the landing's. The ground is laid as in R452 and R263: `src/core/land/lay.ts`.
 - **Each area's hall is its own** (R354; `src/core/data/halls.ts`), chosen by the area alone, laid with it, its terminal on the one wall without a door. The hatchery's is a dark room with a
   quilted tent of lamps over tubs of eggs: one lamp is out, its shell broken from inside, and something cries by it; pull the cord and it goes in to the warmth, and what walks overhead for it is
   quiet. The stables' is a long feed hall with a saddle for each riding animal and one tree bare; its lever runs the feed, and what stands over the hatches goes to eat. The high land's is cut in the
@@ -169,8 +169,11 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   `tools/look/field-frames.ts` photographs such a walk. A road of a night begun before has no `field` and is as it was.
 - **What lies at a light** (R386; `src/core/journey/atLights.ts`): each lamp that burns on a tall thing by a road has something at its foot, and the others are dead: five of ten things that are still going (`STILL_KINDS`; `prop.still`) and
   stop as he comes within five metres, two broods, one light with one round. By each stands the battery lamp of whoever left it. The tall things that do not say what they are have a keepers' board (`MARK_NAMES`).
-  Since R432 four of the ten (kettle, gramophone, easel, kite) belong to people who sit there of an evening by day, and lie at the last tall thing before a gate, one to a gate, on every arm that leads to it (`camps.ts`,
-  `RoadSpec.camps`), and once more, over, as he comes out of that gate; a road has three of the other six beside them.
+  Four of the ten (kettle, gramophone, easel, kite) lie at the last tall thing before a gate, one to a gate, on every arm that leads to it (R432; `camps.ts`, `RoadSpec.camps`), and once more, over, as he comes out of that gate; a road has
+  three of the other six beside them.
+- **What he built for the ten** (13 "People", R452; `src/core/breach/ownFolk.ts`, its numbers `src/core/data/ownFolk.ts`) stands by night where he put it, and what the night would have left by a road goes on there and by no road
+  (`RoadSpec.built`): the record on the bandstand, the telephone off its hook in its box, the tap, the kettle over the fire. He gets up on the painter's deck, the telescope's and the bandstand; hangs up, turns off, winds and looks through as by
+  a road; the fire and the shelter's lantern burn, and there is no battery lamp by them. One of all these stops as he comes, as before. On the calm night of a visit nothing goes on: it is all put away.
 - **Where a road parts** (R386; `src/core/journey/roadTurns.ts`) each arm's name stands in lit letters at its own mouth, and nothing between them and the road.
 - **To know where one is**: over every gate its name stands in lit letters, seen from some 110 m, and over an area's own gate, from within, THE ROAD. Every 95 m
   or so a tall mark stands by the road, no two of a make while there are makes left. Whose land it is what stands there tells (R370, `roadside.ts`): baggage by the landing's half of a road, bales and saddles
@@ -199,7 +202,9 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
 - **A light on a kiosk** means that something small lies on its counter (R374, `breach/kiosks.ts`): a third of an area's, far from one another. The others are dark, their shutters down.
 - **What only stands about holds nobody**: low things are got over, higher ones he is led round, a gap beside them that looks open is open (`breach/pastThings.ts`). Fences, gates and walls hold.
 - **An area's tyrannosaurus** is felt once in each area come to by road, each time another way (R371; `src/core/breach/felt.ts`): its tread comes up through the ground, or everything falls silent as it goes by, or it crosses before
-  him, whole against the sky (R374; `animals/bigShown.ts`). He is not hunted by it.
+  him, whole against the sky (R374; `animals/bigShown.ts`). He is not hunted by it. The crossing comes once in a night, where a tyrannosaur lives, or a triceratops where none is on his way, and in the first area he
+  comes to only if no other to come has one (`src/core/journey/goesBy.ts`, 2026-12-28); it is shown to him as he looks, before the siren or after it, and again on this ground or the next if he had turned away. How often
+  it is seen in whole nights: `tools/play/goesBy.ts`, and in the picture `tools/look/goes-by.ts`.
 - **After the last siren** (R377; `src/core/journey/tide.ts` lays it, `src/core/breach/tide.ts` steps it, `src/core/data/tide.ts` has every number) those that hunted him have gone to the town. The level of the night's last area
   and that of the road to the town each have what is left of them (`BreachLevel.tide`): prints, a run of wire by the gate, the place where one still stands, what they dropped, and the way they went, along which their far calls come.
   In a tunnel of sixty metres and more they go over him before he is at the lid, and he hears them come, and go.

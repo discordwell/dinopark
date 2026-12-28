@@ -111,6 +111,8 @@ const breachStrength = (ctx: ParkRead, pen: PenState): number =>
  */
 function decide(ctx: ParkRead, pen: PenState): LevelAnimal | 'roll' {
   const base = { pen: pen.id, species: pen.species, cells: penCells(pen), ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}) }
+  // R444: on a calm night, visited, nobody has got out, the one the headline is of neither, and every fence stands.
+  if (ctx.park.shut) return { ...base, state: 'held', cause: { kind: 'fence', pen: pen.id } }
   // Round twenty (07 rule 17): an island's pen is in the state its rules read, whatever its fence.
   const night = ctx.park.penNights?.find((n) => n.pen === pen.id)?.state
   if (pen.id === ctx.headline.pen) return { ...base, ...(night === undefined ? {} : { night }), state: 'headline', cause: { kind: 'headline' } }
@@ -213,6 +215,9 @@ function buildSite(ctx: ParkRead, animals: readonly LevelAnimal[]): Site & { rea
 
   // home/areas (R253): a building of an area's heart, or a resort, is nobody's way through.
   for (const s of park.stands ?? []) if (s.walls === 'solid' || s.walls === 'rooms') for (const c of s.cells) grid[c as SiteCell] = 'blocked'
+
+  // Nor is a keepers' yard of an area.
+  if (park.stands !== undefined) for (const h of park.laid?.houses ?? []) if (h.what === 'yard') for (const c of h.cells) grid[c] = 'blocked'
 
   const steps = walkSteps(park)
   /**
@@ -370,7 +375,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     const publicWalk = [...new Set([...walkCells, ...park.views.flatMap((v) => v.cells), ...doorRoad])].filter((c) => walking(door, c) !== Infinity)
     const stepsOut = (c: SiteCell): number => Math.min(...[...refugeCells, ...supplied].map((r) => walking(c, r)))
     const most = BAND.refugeSeconds / FIRST_RIFLE.secondsPerStep
-    for (let k = 0; k < BAND.suppliedMax; k++) {
+    // On an area of his island there is no hut he did not build (R452).
+    for (let k = 0; k < (park.stands === undefined ? BAND.suppliedMax : 0); k++) {
       const worst = publicWalk.map((c) => ({ c, steps: stepsOut(c) })).filter((x) => x.steps < Infinity).sort((a, b) => b.steps - a.steps || a.c - b.c)[0]
       if (worst === undefined || worst.steps <= most) break
       // Not on a ground: its cells are open in the grid but fenced in for its animals (core round eleven).

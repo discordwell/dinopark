@@ -7,7 +7,7 @@
  * - the **top**: guests' ground at 0, and the spoil thrown up between one way and the next (a bank rises with the distance
  *   from the nearest path, pen or clearing), the stream's bed below it;
  * - the **cut**: what a zoo digs, with a wall round it: a sunk pen, the keepers' yard, the keepers' roads, a ramp out;
- * - a **crossing**: a footbridge over a cut or the stream (`deck`), a culvert under a path (`pipe`).
+ * - a **crossing**: a footbridge over a cut or the stream.
  *
  * An edge of the cut stops whoever stands below it, and nobody above it: you can drop into a cut and not climb out of it but
  * by a ramp, steps or a stream's bank. Everything here is data; src/core/land/ground.ts turns it into the grids that the
@@ -16,7 +16,6 @@
 import type { Kind } from '../core/data/areas.ts'
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
 import type { PenId } from './ids.ts'
-import type { Goal } from './journey.ts'
 
 /** A point of a way: world x and z, and the way's height there. */
 export type LandPoint = readonly [x: number, z: number, y: number]
@@ -44,24 +43,26 @@ export interface LandWay {
   readonly half: number
   /** 493, of water: its bed goes on down inside its edge at the slope of its banks, so many metres more. Absent: it is level, and one wades it. */
   readonly deep?: number
+  /** So many metres beside it are as level as it is, as by day beside a walk of his. Absent: the ground rises from its edge. */
+  readonly verge?: number
+  /** Grass, and no trodden earth: a way through the banks that nobody made. */
+  readonly bare?: true
 }
 
-/** A sunk floor with a wall round it: a pen behind its ha-ha, the keepers' yard (`yard:<zone>`), a ditch's end. */
+/** A sunk floor with a wall round it: a pen behind its ha-ha, the ground before its keepers' gate (`court:<pen>`). */
 export interface LandPit {
   readonly id: string
   readonly box: Bounds
   readonly y: number
   /** How round its corners are, metres. */
   readonly round: number
-  /** The pen it is; absent, the keepers' yard. */
+  /** The pen it is; absent, a court. */
   readonly pen?: PenId
 }
 
-/** Where one layer passes over the other, along the line `a` to `b`, `half` to each side. */
+/** Where one layer passes over the other, along the line `a` to `b`, `half` to each side: a footbridge, walked on at `upper` and walked under. */
 export interface LandCrossing {
   readonly id: string
-  /** `deck`: a footbridge, walked on at `upper`, walked under. `pipe`: a culvert under a path, crept through at `lower`. */
-  readonly kind: 'deck' | 'pipe'
   readonly a: Vec2
   readonly b: Vec2
   readonly half: number
@@ -74,11 +75,11 @@ export interface LandStand {
   readonly id: string
   /**
    * `rock`: a boulder. `thicket`: planting you can creep into. `reeds`: the same at the water, over your head. `tree`: its trunk.
-   * `seat`: a low stone wall the guests sit on. `bed`: a raised flower bed. `log`: a trunk left lying. `stack`: the yard's bales.
-   * `skip`: its iron container. `tank`: its water tank. `shed`: its store. `crates`: the stores' boxes, one on another.
+   * `seat`: a low stone wall the guests sit on. `bed`: a raised flower bed. `log`: a trunk left lying. `stack`: the stores' bales.
+   * `skip`: their iron container. `crates`: their boxes, one on another.
    * `slab`: cut stone, stacked. `mark`: the zone's own tall thing (`LandZone.character`). `place`: R386, one of the places of the open land beside a road (`place`).
    */
-  readonly kind: 'rock' | 'thicket' | 'reeds' | 'tree' | 'seat' | 'bed' | 'log' | 'stack' | 'skip' | 'tank' | 'shed' | 'crates' | 'slab' | 'mark' | 'place'
+  readonly kind: 'rock' | 'thicket' | 'reeds' | 'tree' | 'seat' | 'bed' | 'log' | 'stack' | 'skip' | 'crates' | 'slab' | 'mark' | 'place'
   readonly at: Vec2
   readonly radius: number
   /** A long thing: half its length, lying along its own X (`yaw` as three.js turns it). Absent: round. */
@@ -110,16 +111,12 @@ export type AcrossRoad = 'bus' | 'tangle'
 export interface RoadsideLook { readonly of: Exclude<Kind, 'resort'>; readonly piece: 'long' | 'block' | 'round' | 'wild' | 'mark' | 'lamp' }
 
 /**
- * A length of something that stands along a line, from `a` to `b` (home/world-enclosure's pieces): `hedge`: clipped, over your
- * head, seen through by nothing and walked through by nobody. `slip`: a keepers' gap barred with posts: a person goes between
- * them, a hunter does not, and both see and hear through. `chute`: a feed chute through a fence, its flap hanging: who
- * creeps goes under. `rail`: the hunters' feed on its overhead rail: nothing stops at it.
- * R386, where the land beside a road ends (src/core/journey/landEnds.ts): `crag`: rock over anybody's head. `wire`: the reserve's own wire, seen through. `deep`: from here the water is over his
- * head; nothing is drawn there but the water.
+ * A length of something that stands along a line, from `a` to `b`: R386, where the land beside a road ends (src/core/journey/landEnds.ts). `crag`: rock over anybody's head. `wire`: the
+ * reserve's own wire, seen through. `deep`: from here the water is over his head; nothing is drawn there but the water.
  */
 export interface LandRun {
   readonly id: string
-  readonly kind: 'hedge' | 'slip' | 'chute' | 'rail' | 'crag' | 'wire' | 'deep'
+  readonly kind: 'crag' | 'wire' | 'deep'
   readonly a: Vec2
   readonly b: Vec2
   /** Half its depth, and how high it stands over the ground at its foot, metres. */
@@ -162,22 +159,21 @@ export interface LandZone {
   /** Round its pens, metres. */
   readonly box: Bounds
   readonly pens: readonly PenId[]
-  /** The keepers' yard's middle, over the room. */
+  /** Its mast's foot, or its pens' middle. */
   readonly yard: Vec2
-  /**
-   * Ways across it to its yard, that differ in kind. `quick`: by the guests' walk, lit, paved and seen. `hidden`: between banks, by
-   * tracks, ditches and streams, slower. `risk`: down where nothing is seen till it is near, by the keepers' roads or through a pen.
-   */
-  readonly ways: readonly { readonly kind: 'quick' | 'hidden' | 'risk'; readonly at: readonly Vec2[] }[]
 }
 
 /** One of the park's own pieces, as the day places it, put on the land: a kiosk, a bench, a sign, a jeep. */
 export interface LandThing {
   readonly id: string
-  readonly asset: 'prop.ices' | 'prop.parasol' | 'prop.bench' | 'prop.bin' | 'prop.sign.exhibit' | 'prop.sign.pip' | 'prop.flags' | 'prop.jeep' | 'prop.crate' | 'prop.carcass' | 'prop.balloons'
+  readonly asset: 'prop.ices' | 'prop.parasol' | 'prop.bench' | 'prop.bin' | 'prop.sign.exhibit' | 'prop.sign.pip' | 'prop.flags' | 'prop.jeep' | 'prop.crate' | 'prop.carcass' | 'prop.balloons' | 'prop.left' | 'prop.escape' | 'prop.dropped' | 'prop.spoor'
   readonly at: Vec2
   /** Its facing, as an entity's (0 leaves its front at +Z). */
   readonly facing: number
+  readonly variant?: number
+  /** Knocked over: how far it lies to its side, radians, and how far up its foot is then, metres. */
+  readonly roll?: number
+  readonly up?: number
 }
 
 export interface LandLamp {
@@ -192,6 +188,21 @@ export interface LandLamp {
   readonly bite?: true
 }
 
+/** R445: what an animal has done to something the paper prints whole (core/land/place/harm.ts). He strikes it out once he has any of `seen` before his eyes (core/breach/struck.ts): a cross on a path, from `a` to `b` over it; a jagged line along a pen's side, and its animal's name through. */
+export interface LandHarm {
+  readonly id: string
+  readonly what: 'bridge' | 'tree' | 'wire' | 'pen'
+  readonly seen: readonly Vec2[]
+  readonly a: Vec2
+  readonly b: Vec2
+  /** A `bridge`: the footbridge that lies in the cut. */
+  readonly deck?: LandCrossing
+  /** A `tree` or a `wire`: the stand that it is (`LandLevel.stands`). */
+  readonly stand?: string
+  /** A `pen`: whose side it is. */
+  readonly pen?: PenId
+}
+
 /** A place on the land worth a pause to whoever walks a round there (src/core/breach/animals/prowlRounds.ts): what it is, and the way one looks from it (as Actor.facing). */
 export interface LandStop {
   readonly at: Vec2
@@ -200,6 +211,8 @@ export interface LandStop {
 }
 
 export interface LandLevel {
+  /** What an animal has done here to what he built. Absent: nothing, as on a road and in a park made by hand. */
+  readonly harm?: readonly LandHarm[]
   /** The ground laid: everything outside it is the park as it was, and out of reach. */
   readonly bounds: Bounds
   /** The ground the held map's sheet shows: the zone, not the whole park. */

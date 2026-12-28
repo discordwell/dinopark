@@ -12,6 +12,7 @@ import { leaseMonth } from '../frontback/move.ts'
 import { cheb, isPath, N } from '../frontback/park.ts'
 import { MONTH_TICKS, months, ofMonth } from './clock.ts'
 import { MOMENT, SCENERY_DOES, type Worth } from '../data/scenery.ts'
+import { FOLK_USED } from '../data/folk.ts'
 import { stopsFor } from '../frontback/moments.ts'
 import { alongOf } from '../frontback/scenery.ts'
 import { nextCell } from '../frontback/ways.ts'
@@ -373,6 +374,15 @@ function passes(run: Run, p: Party): boolean {
     p.doing = 'rest'
     p.seat = spot
     p.until = run.tick + MOMENT.stopTicks
+    return true
+  }
+  // What is built for one with something of his own to do is tried by some of those who come past, each once, while it has room; their legs have nothing of it.
+  const tried = by.tries.find((id) => (p.id + id) % FOLK_USED.every === 0 && !p.used.includes(id) && run.parties.reduce((n, q) => n + (q.doing === 'rest' && q.seat === id ? 1 : 0), 0) < FOLK_USED.most)
+  if (tried !== undefined) {
+    use(tried)
+    p.doing = 'rest'
+    p.seat = tried
+    p.until = run.tick + FOLK_USED.ticks
     return true
   }
   if (!by.rest.length || p.since < SCENERY_DOES.restEvery) return false

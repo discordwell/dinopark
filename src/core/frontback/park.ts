@@ -557,6 +557,8 @@ export interface FbPark {
   readonly brought?: readonly Brought[]
   /** R309: the kinds of it that have come so far, in the order they came; absent where all of them are there. */
   readonly shed?: readonly SceneryKind[]
+  /** The kinds he has built for people with something of their own to do (data/folk.ts), in that order: from then on they are in the garden's tray. */
+  readonly asked?: readonly SceneryKind[]
   /** The id its next piece takes: their own count, so that a hedge never moves the names and numbers of the animals after it. */
   readonly nextPiece?: number
 }
@@ -654,7 +656,9 @@ export function plotOnOffer(park: Pick<FbPark, 'round' | 'bought'>): { readonly 
   const x = maxXOf({ round: park.round, bought: park.bought, bridged: false, late: false }) + 1
   return { plot: park.bought, priceM: plot.priceM, x, columns: Math.min(plot.columns, W - x) }
 }
-export const inParcel = (park: ParcelOf, c: number): boolean => c >= 0 && xOf(c) <= maxXOf(park) && (park.squares === undefined || park.squares.includes(Math.floor(yOf(c) / 10) * 3 + Math.floor(xOf(c) / 10)))
+/** On the squares of the island he bought for it (R449); a site from before them is all his. */
+export const onSquares = (park: Pick<FbPark, 'squares'>, c: number): boolean => park.squares === undefined || park.squares.includes(Math.floor(yOf(c) / 10) * 3 + Math.floor(xOf(c) / 10))
+export const inParcel = (park: ParcelOf, c: number): boolean => c >= 0 && xOf(c) <= maxXOf(park) && onSquares(park, c)
 
 /**
  * Core round thirteen: how full the parcel is, as a player sees it: the share of its ground a pen may stand on where

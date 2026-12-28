@@ -2,10 +2,11 @@
  * Land by the square (R449; docs/design/13, "The land"): what some squares cost and are large enough for, a zone bought on them, squares added to one, empty ones sold for half, a zone
  * named. The page's grid and the scripted players ask `landSays`; acts.ts does what comes of a click. Pure.
  */
-import { kindOf, usualName, zoneOf, zoneId, type HeartId } from '../data/areas.ts'
+import { heartOf, kindOf, usualName, zoneOf, zoneId, type HeartId } from '../data/areas.ts'
 import { LAND_M, SQUARES, USE, USES, ZONE_NAME, kindFor, squareIs, useOf, type SquareLand, type Use } from '../data/squares.ts'
 import { coastersClear } from '../frontback/coasterAct.ts'
-import { KIND, N, xOf, yOf } from '../frontback/park.ts'
+import { askedOn } from './folk.ts'
+import { KIND, N, cellOf, xOf, yOf } from '../frontback/park.ts'
 import { linesClear } from '../frontback/lineAct.ts'
 import { laidOn, cellOfSpot } from '../frontback/pieces.ts'
 import { groundsOf } from '../squares/ground.ts'
@@ -85,17 +86,19 @@ export function withMore(isle: Pick<Isle, 'areas'>, area: Area, squares: readonl
 
 /** Whether nothing stands on these of a zone's squares: no house, no walk, nothing of the garden, and no cable or track over them. */
 export function isBare(area: Area, squares: readonly number[]): boolean {
-  const cells = cellsOn(area, squares), { site } = area, on = new Set(cells)
-  if (cells.some((c) => site.kind[c] !== KIND.free) || site.grounds.some((g) => g.cells.some((c) => on.has(c))) || [...laidOn(site.decor).keys()].some((s) => on.has(cellOfSpot(s)))) return false
+  const cells = cellsOn(area, squares), { site } = area, on = new Set(cells), came = new Set(heartOf(area).paths.flatMap((run) => run.map(([x, y]) => cellOf(x, y))))
+  // The walk that joins it to the zone beside it (joins.ts) is nothing he put there: it goes with the square.
+  const joins = (c: number): boolean => site.kind[c] === KIND.path && site.pathParent[c] === -1 && !came.has(c)
+  if (cells.some((c) => site.kind[c] !== KIND.free && !joins(c)) || site.grounds.some((g) => g.cells.some((c) => on.has(c))) || [...laidOn(site.decor).keys()].some((s) => on.has(cellOfSpot(s)))) return false
   if (area.ride?.some((c) => on.has(c)) || area.sky?.masts.some((c) => on.has(c))) return false
   if (!site.lines?.length && !site.coasters?.length) return true
   const after = shut(area, squares)
   return linesClear(lent(after), lent(area)) === null && coastersClear(lent(after), lent(area)) === null
 }
 function shut(area: Area, squares: readonly number[]): Area {
-  const kind = area.site.kind.slice(), owner = area.site.owner.slice(), left = zoneOn(area).squares.filter((q) => !squares.includes(q))
-  for (const c of cellsOn(area, squares)) { kind[c] = KIND.building; owner[c] = NOT_HIS }
-  return { ...area, squares: left, site: { ...area.site, kind, owner, squares: inBlock(area.id, left) } }
+  const kind = area.site.kind.slice(), owner = area.site.owner.slice(), pathParent = area.site.pathParent.slice(), left = zoneOn(area).squares.filter((q) => !squares.includes(q))
+  for (const c of cellsOn(area, squares)) { kind[c] = KIND.building; owner[c] = NOT_HIS; pathParent[c] = -2 }
+  return { ...area, squares: left, site: { ...area.site, kind, owner, pathParent, squares: inBlock(area.id, left) } }
 }
 /** Whether a zone has nothing on it but what came with it. */
 export function isUntouched(area: Area): boolean {
@@ -125,7 +128,7 @@ export function withoutZone(isle: Isle, id: HeartId): Isle {
   const less = <V>(of: Readonly<Partial<Record<HeartId, V>>>): Partial<Record<HeartId, V>> => Object.fromEntries(Object.entries(of).filter(([k]) => k !== id)) as Partial<Record<HeartId, V>>
   const byRoad = isle.byRoad?.filter((t) => t.by !== id), { byRoad: _b, ...rest } = isle
   return {
-    ...rest, areas: isle.areas.filter((a) => a.id !== id), wishes: less(isle.wishes), asks: less(isle.asks), shut: isle.shut.filter((s) => s.area !== id), lastOut: isle.lastOut?.area === id ? null : isle.lastOut,
+    ...rest, ...((k) => (k.length ? { asked: k } : {}))(askedOn(isle)), areas: isle.areas.filter((a) => a.id !== id), wishes: less(isle.wishes), asks: less(isle.asks), shut: isle.shut.filter((s) => s.area !== id), lastOut: isle.lastOut?.area === id ? null : isle.lastOut,
     ...(isle.order ? { order: less(isle.order) } : {}), ...(isle.unrest ? { unrest: isle.unrest.filter((u) => u.area !== id) } : {}), ...(byRoad?.length ? { byRoad } : {}),
   }
 }

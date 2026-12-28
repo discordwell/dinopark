@@ -38,6 +38,7 @@ export type ClipName =
   | 'open' | 'closed' | 'dead' | 'on' | 'hold' | 'stir' | 'breached' | 'takeoff' | 'burn' | 'wreck'
   | 'turn' | 'bent' | 'board' | 'torn' | 'drops'
   | 'dance' | 'paint' | 'fly'
+  | 'gaze' | 'peer' | 'conduct' | 'phone' | 'write' | 'water' | 'strike' | 'swung' | 'swings' | 'steady' | 'ropes'
 
 export interface AssetSpec {
   readonly name: string
@@ -92,8 +93,11 @@ export const ASSETS = [
   { name: 'keeper.day', size: [1.7, 0.9, 0.55], pivot: 'base', clips: [], what: "What stands about the six keepers by day (R417): 0 a stool, 1 an upturned feed box, 2 a feed bucket, 3 a bench; from 10 what lies in the night's cupboards (keeper.chest), with those it belongs to." },
   { name: 'person.desk', size: [0.62, 1.78, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'interact', 'sit', 'hold'], what: 'R446: the two at the screens of the command center as the night begins: 0 a man in his shirt sleeves, 1 a woman with a mug.' },
   { name: 'person.coat', size: [0.62, 1.8, 0.45], drawn: [0.66, 1.86, 0.56], pivot: 'base', clips: [...PERSON_CLIPS, 'interact', 'sit', 'hold', 'wave'], what: 'R446: the man outside as the night begins, in the park\'s rain coat, its hood up: 0 a guard, 1 a last visitor.' },
-  { name: 'person.camp', size: [0.68, 1.85, 0.5], drawn: [0.68, 1.85, 0.6], pivot: 'base', clips: [...PERSON_CLIPS, 'dance', 'paint', 'fly', 'interact', 'sit', 'hold'], what: 'R432: the people who are out by the island’s roads of an evening, by day alone, in the order of CAMPERS (looks/brochure/assets/person.camp.ts): two at a kettle, two who dance, a painter, a child with a kite, whoever holds its coat.' },
-  { name: 'camp.day', size: [1.7, 1.9, 1], drawn: [6, 11, 1.2], pivot: 'base', clips: ['on'], what: 'R432: what stands about them that the night has not: 0 a folding stool, 1 a third mug, 2 the kite on its line from a hand, 3 the gramophone with another record, from 10 the easel, its picture so many evenings on.' },
+  { name: 'person.camp', size: [0.68, 1.85, 0.5], drawn: [0.68, 1.85, 0.6], pivot: 'base', clips: [...PERSON_CLIPS, 'dance', 'paint', 'fly', 'strike', 'interact', 'sit', 'hold'], what: 'R432: the people who are out by the island’s roads of an evening, by day alone, in the order of CAMPERS (looks/brochure/assets/person.camp.ts): two at a kettle, two who dance, a painter, a child with a kite, whoever holds its coat.' },
+  { name: 'camp.day', size: [1.7, 1.9, 1], drawn: [6, 11, 1.2], pivot: 'base', clips: ['on'], what: 'What three of them have by them: 0 a folding stool, 1 the kite on its line from a hand, from 10 the easel, its picture so far on.' },
+  { name: 'person.folk', size: [1.05, 1.86, 1.24], pivot: 'base', clips: [...PERSON_CLIPS, 'dance', 'paint', 'fly', 'gaze', 'peer', 'conduct', 'phone', 'write', 'water', 'strike', 'swung', 'swings', 'steady', 'ropes', 'interact', 'sit', 'hold'], what: 'People with something of their own to do, by day (13, "People"): their variant is their place in FOLK_FIGURES (looks/brochure/folk/seam.ts).' },
+  { name: 'folk.prop', size: [1.85, 1.85, 1.3], pivot: 'base', clips: ['on'], what: 'What stands by one of them for whom nothing is built yet: its variant is its place in FOLK_PROPS.' },
+  { name: 'folk.part', size: [5.4, 3.7, 2.4], pivot: 'base', clips: ['on', 'dead'], what: 'What moves of a thing built for one of them, about its pivot: a telescope, a record, a wind sock. Its variant is its place in FOLK_THINGS, times six, and its colour.' },
   { name: 'camp.roof', size: [4.9, 3.1, 3.4], pivot: 'base', clips: [], what: 'R432: the garden’s roof as it stands over those who sit by a road of the island, by day and by night: small, planted, on four posts.' },
   { name: 'person.founder', size: [0.62, 1.8, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'wave'], what: 'The player seen from outside: on the test-ride deck in the builder and on the ending card.' },
 
@@ -122,6 +126,7 @@ export const ASSETS = [
   { name: 'plant.heliconia', size: [5.3, 4.8, 5.3], pivot: 'base', clips: [], what: 'Heliconia clump: understorey in forest cells.' },
   { name: 'plant.meadow', size: [18, 1.4, 10], pivot: 'base', clips: [], what: 'Low drifts of poppies, daisies or buttercups, with occasional sandy rock gardens.' },
   { name: 'plant.rosette', size: [1.9, 1.5, 1.9], pivot: 'base', clips: [], what: 'Ground rosette scattered over meadow and pen ground.' },
+  { name: 'growth.clump', size: [21, 5, 21], pivot: 'base', clips: [], what: 'By day, what grows and lies on an open square: ferns, rocks or a fallen trunk (core/data/growth.ts), where the night stands the same.' },
 
   // The parts table: pens, fences and gates.
   { name: 'fence.wire', size: [8, 3.0, 0.3], pivot: 'span', clips: [], what: 'Tier-1 wire pen fence bay: comes with every pen; holds nothing strong in the breach. Variant 81 for the distant day plan.' },
@@ -279,6 +284,15 @@ export const ASSETS = [
   { name: 'garden.seesaw', size: [5.6, 1.1, 2.7], pivot: 'base', clips: [], what: 'What a see-saw stands on.' },
   { name: 'garden.seesawPlank', size: [5.2, 0.8, 0.62], pivot: 'base', clips: [], what: 'Its plank, its pivot at the axle.' },
   { name: 'garden.sandpit', size: [6.1, 3, 6.1], pivot: 'base', clips: [], what: 'A sandpit with a small wooden dinosaur in it to climb on.' },
+  { name: 'garden.easel', size: [6, 3.8, 6], pivot: 'base', clips: [], what: "A painter's deck with an easel." },
+  { name: 'garden.telescope', size: [6, 3.3, 6.3], pivot: 'base', clips: [], what: 'A deck with a telescope; its tube is folk.part.' },
+  { name: 'garden.bandstand', size: [12, 8, 12], pivot: 'base', clips: [], what: 'A bandstand with a gramophone on it.' },
+  { name: 'garden.kites', size: [12, 6, 12], pivot: 'base', clips: [], what: 'A mown meadow for kites, with a pole for the wind sock.' },
+  { name: 'garden.phone', size: [2.4, 3.9, 3], pivot: 'base', clips: [], what: 'A telephone box.' },
+  { name: 'garden.tap', size: [6, 2, 6], pivot: 'base', clips: [], what: 'A tap between raised beds.' },
+  { name: 'garden.shelter', size: [6, 4, 6], pivot: 'base', clips: [], what: 'A small roof over a bench.' },
+  { name: 'garden.cycles', size: [6, 1.7, 6], pivot: 'base', clips: [], what: 'A rack with bicycles.' },
+  { name: 'garden.fireplace', size: [6, 2.6, 6], pivot: 'base', clips: [], what: 'A ring of stones with a kettle, and logs to sit on.' },
   { name: 'garden.coats', size: [1.2, 0.65, 0.5], pivot: 'base', clips: [], what: "Children's coats on a bench." },
   { name: 'garden.stall', size: [5.6, 7.4, 5], pivot: 'base', clips: [], what: 'A stall under a striped awning.' },
   { name: 'garden.fountain', size: [12, 7, 12], pivot: 'base', clips: [], what: 'A fountain in a round basin.' },
@@ -308,7 +322,7 @@ export const ASSETS = [
   { name: 'line.works', size: [1.6, 1.9, 2.8], pivot: 'base', clips: ['on', 'open', 'board', 'dead', 'hold'], what: "What is fixed in the lift's cabin: its brake's quadrant and its lamp at the front, the crank's housing at the back. Variant 1: its lamp burns." },
   { name: 'line.handle', size: [0.6, 0.7, 0.2], pivot: 'base', clips: ['hold'], what: "What his hand moves of them: variant 0 the brake's lever, 1 the crank, turned about its axle by the clip, radians; 2 the straps round the crank's arm as it is folded down, fallen open by the clip, 0 to 1." },
   { name: 'line.gate', size: [2.35, 1.55, 0.2], pivot: 'base', clips: ['hold'], what: "The gate at the head of the stair to the lift's first station, turned about its hinge by the clip, radians: 0 it is shut." },
-  { name: 'line.claws', size: [0.5, 1.1, 0.5], pivot: 'base', clips: [], what: "What gets hold of the edge of the lift's cabin from outside: variant 0 a raptor's claws, 1 a crested one's, 2 a large one's horn and beak." },
+  { name: 'line.claws', size: [0.5, 1.1, 0.5], pivot: 'base', clips: [], what: "What gets hold of the edge of the lift's cabin from outside: variant 0 a raptor's claws, 1 a crested one's, 2 a triceratops' horn and beak, 3 a stegosaurus' tail and its spikes, 4 a tyrannosaur's jaws, 5 the end of a diplodocus' tail." },
   { name: 'line.well', size: [3.6, 6, 3.6], pivot: 'base', clips: [], what: "The shaft from the ground down to the ceiling of the high land's hall; its variant is its length in centimetres." },
   // R326: a car of his coaster at night, its wheels on the rails at y 0, and the head of his own animal that the front one wears: `on` its lamps burn, `dead` they do not.
   { name: 'coaster.car', size: [1.6, 1.2, 2.6], pivot: 'base', clips: ['on', 'dead'], what: 'A car of his coaster, empty, its bars down, in the player’s colours.' },
@@ -347,6 +361,8 @@ export const ASSETS = [
   { name: 'prop.bench', size: [2, 0.91, 0.63], pivot: 'base', clips: [], what: 'Bench along the walk.' },
   { name: 'prop.crate', size: [1.2, 1.2, 1.2], pivot: 'base', clips: [], what: 'Supply crate: cover in the breach and clutter at the lab and stations.' },
   { name: 'prop.carcass', size: [2.5, 0.8, 3], pivot: 'base', clips: [], what: 'Feed carcass at a feeding site where a pack eats.' },
+  { name: 'prop.escape', size: [6, 2.3, 4.6], pivot: 'base', clips: [], what: 'R452, left by the escape: 0 a feed cart over on its side, its load spilt; 1 the crates of a yard, burst.' },
+  { name: 'prop.dropped', size: [3.7, 1.2, 2.9], pivot: 'base', clips: [], what: 'R452: a pushchair and two suitcases where people ran.' },
   { name: 'prop.debris', size: [2.86, 1.04, 3], pivot: 'base', clips: [], what: 'Wreckage at the bunker door and a broken fence.' },
   // prop.still variants: twice a thing's place in STILL_KINDS (contract/journey.ts), and one more once it has stopped.
   { name: 'prop.still', size: [2.4, 2.2, 2.4], pivot: 'base', clips: ['on', 'dead'], what: 'What somebody left a minute ago under a lamp by a night road, still going.' },

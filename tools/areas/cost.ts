@@ -10,7 +10,9 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { AREAS } from '../../src/core/data/areas.ts'
+import { AREAS, SQUARE_M } from '../../src/core/data/areas.ts'
+import { zonesOn } from '../../src/core/areas/state.ts'
+import { colOf, rowOf } from '../../src/core/data/squares.ts'
 import type { Breeds } from '../../src/core/areas/breeders.ts'
 import { aLine } from './aLine.ts'
 
@@ -61,6 +63,33 @@ try {
       return 'a gondola over the landing: ' + site().lines!.at(-1)!.posts.length + ' posts, ' + site().lines!.at(-1)!.cabins + ' cabins'
     }, line))
   }
+  // `PAN=300` in front of it, half the view's height: along his zones from the landing to the last of them and back, ten metres a picture, each picture timed: what it costs that zones come to life as they come into the window.
+  // The first time each zone is built from nothing as it comes, the second they have all been there.
+  if (process.env.PAN) for (const lap of ['there, each zone for the first time', 'and back', 'there again']) {
+    const middles = zonesOn(await page.evaluate(() => (window as unknown as Page).__areas.isle())).map(({ id, squares }) => ({ id, x: (squares.reduce((n, q) => n + colOf(q), 0) / squares.length + 0.5) * SQUARE_M, z: (squares.reduce((n, q) => n + rowOf(q), 0) / squares.length + 0.5) * SQUARE_M }))
+    if (lap === 'and back') middles.reverse()
+    const each = await page.evaluate(({ half, middles }) => {
+      const w = window as unknown as Page, g = w.__areas, all: { ms: number; in: string }[] = []
+      g.enter(middles[0]!.id)
+      for (let k = 0; k < 14; k++) g.step(0.1)
+      w.__blind = true
+      for (const [i, to] of middles.entries()) {
+        const from = middles[i - 1] ?? to, n = Math.max(1, Math.round(Math.hypot(to.x - from.x, to.z - from.z) / 10))
+        for (let k = 1; k <= n && !g.control(); k++) {
+          const at = { x: from.x + ((to.x - from.x) * k) / n, z: from.z + ((to.z - from.z) * k) / n, half }
+          if (k === Math.ceil(n / 2)) g.enter(to.id)
+          g.look(at)
+          const t = performance.now()
+          g.step(1 / 60)
+          all.push({ ms: performance.now() - t, in: k === Math.ceil(n / 2) ? `to ${to.id}` : '' })
+        }
+      }
+      w.__blind = false
+      return all
+    }, { half: Number(process.env.PAN), middles })
+    const slow = [...each].sort((x, y) => y.ms - x.ms), over = (m: number): number => each.filter((x) => x.ms > m).length
+    console.log(`\n## a pan ${lap}, half ${process.env.PAN}: ${each.length} pictures, middle ${slow[slow.length >> 1]!.ms.toFixed(1)} ms, one in twenty over ${slow[Math.floor(slow.length / 20)]!.ms.toFixed(1)}, ${over(16.7)} over 16.7, ${over(33)} over 33; the longest ${slow.slice(0, 6).map((x) => `${x.ms.toFixed(0)}${x.in ? ` (${x.in})` : ''}`).join(', ')}`)
+  }
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Profiler.enable')
   await cdp.send('Profiler.setSamplingInterval', { interval: 200 })
@@ -78,6 +107,8 @@ try {
     console.log(`\n## ${v}: ${seen.cost.calls} draw calls, ${seen.cost.triangles.toLocaleString('en')} triangles, ${seen.cost.pictures} pictures of ${seen.cost.pictureMB.toFixed(0)} MB, ${seen.people} guests on their feet`)
     for (const p of [...seen.parts].sort((x, y) => y.triangles - x.triangles)) console.log(`- ${p.part}: ${p.calls} calls, ${p.triangles.toLocaleString('en')} triangles${p.of.length > 1 ? ` (${p.of.map(([n, t]) => `${n} ${Math.round(t / 1000)}k`).join(', ')})` : ''}`)
     const FRAMES = 90
+    // What was drawn for the account above is drawn to the end first: in software that takes half a minute, and the first frame that asked the renderer for anything waited for it.
+    await page.evaluate(() => { for (const c of document.querySelectorAll('canvas')) { const gl = c.getContext('webgl2'); if (gl) { gl.finish(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)) } } })
     await cdp.send('Profiler.start')
     const each = await page.evaluate((n) => { const w = window as unknown as Page, all: number[] = []; w.__blind = true; for (let i = 0; i < n && !w.__areas.control(); i++) { const t = performance.now(); w.__areas.step(1 / 60); all.push(performance.now() - t) } w.__blind = false; return all }, FRAMES)
     const ms = each.reduce((n, x) => n + x, 0) / each.length, slow = [...each].sort((x, y) => y - x)

@@ -95,9 +95,6 @@ export function settled(w: World, p: Vec2, feet: number, dt: number): number {
 // ---------------------------------------------------------------- in the way
 
 export const isEdge = (c: Collider): boolean => c.id.startsWith('edge:')
-/** A culvert's own walls: they lie in the earth, and are met by who is in it. */
-export const isBore = (c: Collider): boolean => c.id.startsWith('pipe:')
-
 /** Whether a collider lets this one by: a person, or an animal (every one of them takes an edge in a bound). */
 export const goesPast = (c: Collider, animal: boolean): boolean => c.lets === (animal ? 'animal' : 'person')
 
@@ -106,19 +103,15 @@ export const inTheWay = (c: Collider, feet: number, tall: number): boolean =>
   c.blocksMove && (c.band === undefined || (c.band.to > feet + HEIGHTS.step && c.band.from < feet + tall))
 
 /**
- * What stops a body `tall` metres high whose feet are at `feet` over `p`. On a footbridge no edge of the cut it crosses; in a
- * culvert its own walls and nothing that stands on the earth over it; out of it, none of its walls. `bounds`: it takes a cut's edge in a bound (a hunter).
+ * What stops a body `tall` metres high whose feet are at `feet` over `p`. On a footbridge no edge of the cut it crosses. `bounds`: it takes a cut's edge in a bound (a hunter).
  * `animal`: what lets animals by lets it by, as in the net: a big one, which bounds nowhere, was held at a stair's rail its way went over.
  */
 export function stopsAt(w: World, p: Vec2, feet: number, tall: number, bounds = false, animal = bounds): Blocks {
-  const on = w.land === null ? null : crossingAt(w.land, p, feet)
-  const own = on === null ? null : `${on.crossing.kind}:${on.crossing.id}:`
+  const onDeck = w.land !== null && crossingAt(w.land, p, feet) !== null
   /** On the ground under him, and not on his way down from an edge he has just gone over. */
   let stands: boolean | undefined
   return (c) => {
-    if (isBore(c)) return own !== null && c.id.startsWith(own)
-    if (on !== null && !on.over) return false
-    if (isEdge(c) && (bounds || own !== null)) return false
+    if (isEdge(c) && (bounds || onDeck)) return false
     if (goesPast(c, animal)) return false
     const meets = inTheWay(c, feet, tall)
     if (!isEdge(c)) return meets
@@ -139,12 +132,10 @@ function before(edge: Shape, p: Vec2): Vec2 {
   return gap <= FOOT ? p : { x: foot.x + ((p.x - foot.x) / gap) * FOOT, z: foot.z + ((p.z - foot.z) / gap) * FOOT }
 }
 
-/** The height of what is overhead at `p` for feet at `feet`: a culvert's roof, a footbridge's planks. Infinity in the open (a house's ceilings are solids). */
+/** The height of what is overhead at `p` for feet at `feet`: a footbridge's planks. Infinity in the open (a house's ceilings are solids). */
 export function roofAt(land: Ground | null, p: Vec2, feet: number): number {
-  if (land === null) return Infinity
-  const on = crossingAt(land, p, feet)
-  if (on !== null) return on.over ? Infinity : on.crossing.lower + LAND.pipeHigh
-  const over = land.land.crossings.find((c) => c.kind === 'deck' && c.upper > feet + HEIGHTS.step && crossingAt(land, p, c.upper)?.crossing === c)
+  if (land === null || crossingAt(land, p, feet) !== null) return Infinity
+  const over = land.land.crossings.find((c) => c.upper > feet + HEIGHTS.step && crossingAt(land, p, c.upper) === c)
   return over === undefined ? Infinity : over.upper - LAND.deckThick
 }
 

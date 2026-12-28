@@ -7,6 +7,7 @@ import type { AssetName } from '../../contract/asset-names.ts'
 import type { NightPiece, OwnLevel } from '../../contract/ownPark.ts'
 import type { EntityView, SceneryView } from '../../contract/view.ts'
 import { PIECE_WEARS } from '../../core/data/corners.ts'
+import { isFolkThing } from '../../core/data/folk.ts'
 import { wornOn } from '../../core/view/landView.ts'
 import { lookOf } from '../../core/data/genes.ts'
 import { SCENERY, isPlay, takesCorner } from '../../core/data/scenery.ts'
@@ -37,9 +38,12 @@ function wears(p: NightPiece, corners: SceneryView['corners']): number {
 const WIND = { most: 0.42, beat: 3.1, seen: 60 } as const
 /** How hard it blows, 0 to 1: next to nothing for a while, and then a gust that comes up and goes. */
 const gust = (seconds: number): number => 0.08 + 0.92 * Math.max(0, 0.62 * Math.sin(seconds * 0.23) + 0.38 * Math.sin(seconds * 0.097 + 1.3))
-/** What hangs on what children play on: the seats of his swings in the wind, the plank of a see-saw on one end. */
-export function ownParts(own: OwnLevel | undefined, corners: SceneryView['corners'], eye: { readonly x: number; readonly z: number }, seconds: number): EntityView[] {
+/** What moves of the things for those with something of their own to do: the wind has these, whatever else is over; and they are larger, so seen from farther. */
+const BLOWN: ReadonlySet<NightPiece['kind']> = new Set(['kites', 'shelter', 'easel']), FAR = 110
+/** What hangs on what children play on: the seats of his swings in the wind, the plank of a see-saw on one end. `goes`: pieces at which something still goes on (core/view/findsView.ts). */
+export function ownParts(own: OwnLevel | undefined, corners: SceneryView['corners'], eye: { readonly x: number; readonly z: number }, seconds: number, goes: readonly number[] = []): EntityView[] {
   return (own?.pieces ?? []).flatMap((p) => {
+    if (isFolkThing(p.kind)) return p.broken === true || Math.hypot(p.x - eye.x, p.z - eye.z) > FAR ? [] : partsOf(drawn(p, corners), undefined, seconds, BLOWN.has(p.kind) || goes.includes(p.id))
     if (!isPlay(p.kind) || p.broken === true || Math.hypot(p.x - eye.x, p.z - eye.z) > WIND.seen) return []
     // Each has the gust a moment after the last, and its two seats do not keep step.
     const t = seconds - p.id * 0.7, far = WIND.most * gust(t), go = (k: number): number => far * (1 - 0.25 * k) * Math.sin((2 * Math.PI * t) / WIND.beat + k * 0.9)

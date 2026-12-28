@@ -9,5 +9,7 @@ export const STIR_SOUND = {
   bin: { level: 1.2, fallHz: 420, shellHz: 238, over: [[1.7, 0.6], [2.9, 0.4], [4.3, 0.2]], ribs: 12, ribHz: 640 },
   bough: { level: 1.1, crackHz: 1250, cracks: [0, 0.05, 0.19], fallsAt: 0.32, fallSeconds: 0.9, leavesHz: 3400, thudHz: 92, thudAt: 1.12 },
   lamp: { level: 0.8, humHz: 100, buzzes: [[0, 0.5], [0.8, 0.25], [1.4, 0.9]], diesAt: 2.35 },
+  /** R444, on a calm night: a long low hoot, and after a while a short one and a long one; each: when, and how long. */
+  owl: { level: 0.9, hz: 372, hoots: [[0, 0.46], [1.35, 0.17], [1.62, 0.62]], sinks: 0.93, breathHz: 820 },
   small: { level: 0.9, feet: 26, gap: 0.055, footHz: [1500, 2900], chirps: [0.35, 0.95], chirpHz: [2600, 3700] },
 } as const

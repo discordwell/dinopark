@@ -6,6 +6,7 @@
  * each field. The personal risk record is kept beside the park, not in it (`RiskRecord`).
  */
 import type { Genes } from '../core/data/genes.ts'
+import type { AssetName } from './asset-names.ts'
 import type { MemberId, PenId, SiteCell, ViewId } from './ids.ts'
 import type { OwnCoaster, OwnCorners, OwnPark } from './ownPark.ts'
 
@@ -220,6 +221,10 @@ export interface ParkState {
    * buildings: the pieces of its heart and its resorts (src/core/areas/night.ts). Absent on every other park.
    */
   readonly stands?: readonly ParkStand[]
+  /** He built no staff shelter: the airfield is where `strongpoint` says, and no house stands there. */
+  readonly noShelter?: true
+  /** What he laid on the ground by day and what the day set beside it, for the night's ground to be the same (core/frontback/meadow.ts). Absent: a park made by hand. */
+  readonly laid?: LaidByDay
   /** R287: what the player built for pleasure, for the one night to stand where he put it (src/contract/ownPark.ts). Absent: he built none. */
   readonly own?: OwnPark
   /** R350: the walks that wear their pens' looks. Absent: none does. */
@@ -245,6 +250,8 @@ export interface ParkState {
    * night, where the fence decides.
    */
   readonly penNights?: readonly { readonly pen: PenId; readonly state: 'held' | 'den' | 'out' }[]
+  /** R444: a calm night, visited: nobody has got out, and every fence stands. Never kept: a visit is in no save. */
+  readonly shut?: true
   /**
    * Round twenty, gameplay (07 rule 17, section 12: "the other two patrol between their pens and the jobs"): an island's
    * leaders after the first whose pens the night placed. Absent: none patrol.
@@ -256,6 +263,43 @@ export interface ParkState {
    * `first.plane`). Absent: no plane (the zoo's night).
    */
   readonly overrunPairs?: number
+}
+
+/** A clump of ferns, rocks or a fallen trunk on an open square (core/frontback/growth.ts): `look` is which of CLUMPS (core/data/growth.ts), `yaw` its turn as three.js turns a thing. */
+export interface Growth {
+  readonly cell: number
+  readonly at: { readonly x: number; readonly z: number }
+  readonly yaw: number
+  readonly look: number
+}
+
+/** A house of the day that is no pen, no resort and none of a heart's own pieces (`ParkStand`), as the day draws it: a keepers' yard, the halt an area's road ends at, the arches of the trail and of the jeeps. */
+export interface DayHouse {
+  readonly key: string
+  readonly what: 'yard' | 'halt' | 'rideGate' | 'jeepGate'
+  readonly at: { readonly x: number; readonly z: number }
+  /** The way its front looks, as three.js turns a thing. */
+  readonly facing: number
+  readonly scale: number
+  /** The squares it takes up; none for an arch. */
+  readonly cells: readonly SiteCell[]
+}
+
+/** The ways he laid, square by square, and what stands beside them and on the ground left over by day. */
+export interface LaidByDay {
+  readonly walk: readonly SiteCell[]
+  /** His keepers' lanes, and the squares before the doors they begin at. */
+  readonly lane: readonly SiteCell[]
+  readonly doors: readonly SiteCell[]
+  /** The line of the riders' trail, from the stables' out gate to its home gate, metres. */
+  readonly ride: readonly { readonly x: number; readonly z: number }[]
+  readonly growth: readonly Growth[]
+  /** The trees of the woods that still stand. */
+  readonly trees: readonly { readonly x: number; readonly z: number }[]
+  readonly houses: readonly DayHouse[]
+  readonly lamps: readonly { readonly cell: number; readonly at: { readonly x: number; readonly z: number }; readonly facing: number }[]
+  /** The benches with what was left on them, the beds, stands, sunshades and flags along the walk. */
+  readonly beside: readonly { readonly key: string; readonly asset: AssetName; readonly at: { readonly x: number; readonly z: number }; readonly facing: number; readonly variant: number }[]
 }
 
 /** An open ground at the cut (core's `CutGround`, what the night reads of it). */

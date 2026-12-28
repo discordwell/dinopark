@@ -15,6 +15,7 @@ import { animalIn } from '../areas/lost.ts'
 import { readIsle } from '../areas/reading.ts'
 import { withHouseNames } from '../areas/resortNames.ts'
 import { enterIsle, isleAt, isleRuns, tickIsle, type IsleEntry, type IsleRun } from '../areas/run.ts'
+import { joined } from '../areas/joins.ts'
 import { lent } from '../areas/site.ts'
 import type { Area, Crate, Isle } from '../areas/state.ts'
 import { onItsHeart } from './heartKeep.ts'
@@ -63,6 +64,8 @@ function fits(old: Isle): { readonly isle: Isle; readonly gone: readonly Gone[];
       ...isle, areas: isle.areas.map((a) => (a === was ? { ...area, site: f.park, ...(brood ? { brood } : {}) } : a)),
       crates: [...isle.crates, ...f.pens.map((p, i) => crated(p, was, isle.nextCrate + i))], nextCrate: isle.nextCrate + f.pens.length,
     }
+    // One laid anew has the walks of its house, and none to the zones beside it.
+    if (area !== was) isle = joined(isle, area.id)
   }
   // Whoever had a name on a range whose ground is another's now is in its crate (R425).
   for (const was of read.areas) for (const r of was.ranges) if (r.named?.length && !isle.areas.find((a) => a.id === was.id)!.ranges.some((x) => x.id === r.id)) isle = allHome(isle, was, r)

@@ -1,6 +1,5 @@
 /**
- * R432: when the people by the island's roads are out (areas/campsOut.ts), and how seldom one of them speaks (view/campWords.ts). EVERY number of theirs that is of time stands here and nowhere else
- * (R441): `turnNow` alone knows what a turn is, and it is a month.
+ * R432: whose things the night finds at the last tall thing before a gate (journey/camps.ts), and when the painter's picture is done after it (areas/campsOut.ts). `turnNow` alone knows what a turn is, and it is a month.
  */
 import type { CampKind } from '../../contract/journey.ts'
 
@@ -11,14 +10,10 @@ export const turnNow = (isle: { readonly day: number }): number => isle.day
 export const CAMP_TURNS: readonly CampKind[] = ['kettle', 'gramophone', 'easel', 'kite']
 
 export const CAMPS = {
-  /** Of so many turns, on the one of this number there is one of them out and not two. */
+  /** Of so many turns, on the one of this number there is one of them and not two. */
   alone: { of: 3, on: 1 },
-  /** On which turn after the big night each is there again, the first after it being 1. */
-  back: { kettle: 3, easel: 4, gramophone: 6, kite: 7 } as Readonly<Record<CampKind, number>>,
-  /** The painter goes on with a picture every so many of its own turns before the night; after it so many are left to do on it; and it hangs on his wall from the turn after the last of them, if it does not hang there by so many turns later. */
-  picture: { every: 2, after: 3, hangs: 3 },
-  /** On which of its own turns after the night there is a third mug by the kettle, the first of them being 0. */
-  third: 1,
-  /** One of them has a line on one of so many of its own turns; on the others nobody says anything. */
-  says: 3,
+  /** On which turn after the big night the painter is at his picture again, the first after it being 1. */
+  back: { easel: 4 },
+  /** After the night so many of his turns are left to do on it; and it hangs on his wall from the turn after the last of them, if it does not hang there by so many turns later. */
+  picture: { after: 3, hangs: 3 },
 } as const

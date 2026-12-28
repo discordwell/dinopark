@@ -32,6 +32,16 @@ export function wallFoot(a: Vec2, b: Vec2, ground: (p: Vec2) => number): { reado
   return { low: Math.min(...y), high: Math.max(...y) }
 }
 
+/**
+ * Whether a place lies on the town's side of the great gate, in the strip between its two ends and out from its line: ground the wall takes from whoever is inside. Asked before the wall is laid, for the keepers'
+ * gate of a pen beside the gatehouse (R449: a zone's gate stands in its middle, with pens to either side; until then it was at the edge of the site). He came up in such a pen and was shut in with it.
+ */
+export function townSide({ way }: Pick<BreachLevel, 'way'>, p: Vec2): boolean {
+  if (way === undefined) return false
+  const { at, yaw } = way.town.gate, out = scale(forward(yaw), -1), side = right(yaw), d = { x: p.x - at.x, z: p.z - at.z }
+  return d.x * out.x + d.z * out.z > -TOWN_WALL.thick && Math.abs(d.x * side.x + d.z * side.z) < TOWN_WALL.gate
+}
+
 /** The ground inside a wall that is laid: nothing is dug there, or a drain's bore comes out behind the gate (a furnished zoo's did: one crept in from a pen and was shut in with the town). */
 export function townGround(level: Pick<BreachLevel, 'geometry'>): Bounds[] {
   const ends = level.geometry.colliders.flatMap((c) => (c.id.startsWith('way:wall:') && c.shape.kind === 'wall' ? [c.shape.a, c.shape.b] : []))

@@ -361,7 +361,8 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   const pipe = b.rooms?.move !== undefined ? null : pipeAt(level, b)
   if (pipe !== null) { const off = offLook(at, yaw, pipe), by = gap(pipe, at) <= KNOCKER.reach; if (off <= radians(by ? KNOCKER.round : ARM.lookDegrees)) found.push({ u: { kind: 'pipe', at: pipe }, off: by ? off * 0.3 : off }) }
   const left = leftAt(level, b)
-  if (left !== null) { const off = offLook(at, yaw, left.at); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'left', what: left.what, share: left.share, at: left.at }, off: left.share > 0 && b.useHeld ? -1 : off }) }
+  // His face to the whole of it is enough: close by a large one the crank he turns goes out of his look and in again.
+  if (left !== null) { const off = Math.min(offLook(at, yaw, left.at), offLook(at, yaw, level.finds![left.find]!.at)); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'left', what: left.what, share: left.share, at: left.at }, off: left.share > 0 && b.useHeld ? -1 : off }) }
   const phone = phoneAt(level, b)
   if (phone !== null) { const off = offLook(at, yaw, phone.at); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'phone', at: phone.at }, off }) }
   const scope = scopeAt(level, b)

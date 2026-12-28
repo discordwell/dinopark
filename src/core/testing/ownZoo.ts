@@ -3,6 +3,7 @@
  * walks, a wall, lamps, stalls, fountains, statues of its own animals, and furniture in every pen. The scripted builders lay
  * a hedge where it pays and one garden (running/gardener.ts); a player who likes gardens lays this.
  */
+import { FOLK_THINGS } from '../data/folk.ts'
 import { SCENERY, type SceneryKind } from '../data/scenery.ts'
 import { act, type Put } from '../frontback/actions.ts'
 import { KIND, N, isLane, isPath, penById, penEnds, sideOf, type FbPark, type Turn } from '../frontback/park.ts'
@@ -57,6 +58,17 @@ export function furnished(given: FbPark): FbPark {
     for (const [kind, i, j] of [['shade', 2, 2], ['pool', side - 5, 3], ['rack', 3, side - 4], ['post', side - 3, side - 3]] as const) park = laid(park, piece(kind, spotAt(sxOf(c) + i, syOf(c) + j)))
   }
   return park
+}
+
+/** The park with one of each thing he builds for those with something of their own to do (data/folk.ts), wherever it first goes, spread over it: the test page's `&folk=all`. */
+export function withFolkThings(given: FbPark): FbPark {
+  return FOLK_THINGS.reduce((park, kind, i) => {
+    for (let n = 0; n < 6000; n++) {
+      const next = laid(park, piece(kind, (900 + i * 560 + n * 7) % 6000, (['south', 'east', 'north', 'west'] as const)[i % 4]!))
+      if (next !== park) return next
+    }
+    throw new Error(`no room for ${kind}`)
+  }, given)
 }
 
 /** The park with the head of an animal that answers it on the front car of each coaster that has none: a hunter's before another's. */

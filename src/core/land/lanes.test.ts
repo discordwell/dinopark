@@ -1,60 +1,70 @@
-/** R386 (playtest far-7, 2067 to 2108, the keepers' lane north of a pen: "so dark that I walked my face into crates and walls again and again ... Felt clumsy, not frightening. Worst stretch of part 8"). */
+/** His keepers' lanes by night (place/lanes.ts): sunk where he laid them and nowhere else, up at every door they begin at, and down to the floor of the pens whose keepers' gate opens on one. */
 import { expect, it } from 'vitest'
-import type { LandLevel } from '../../contract/land.ts'
-import { gapTo } from '../geom/shapes.ts'
+import { startJourney } from '../journey/areas.ts'
+import { layLeg } from '../journey/legs.ts'
+import { kindOf } from '../data/areas.ts'
+import { CELL_WORLD_METRES as M, SITE } from '../data/scale.ts'
+import { isleWith } from '../testing/isleWith.ts'
+import { isLift } from '../breach/chair.ts'
+import type { SiteCell } from '../../contract/ids.ts'
+import { alongWay, groundOf, surfaceAt } from './ground.ts'
+import { landOf } from './lay.ts'
+import { bends } from './place/paths.ts'
+import { fromSegment } from './place/route.ts'
 import { LAND } from '../data/land.ts'
-import { distance } from '../geom/vec2.ts'
-import { clear } from '../ground/sight.ts'
-import { groundAt, topAt } from '../ground/world.ts'
-import { goesUp, groundOf, intoTheCut, openBrink, upLampOf } from './ground.ts'
-import { metresOf, pointAlong } from '../journey/roadLine.ts'
-import { oneNight } from '../testing/oneNight.ts'
-import { clearLanes, landColliders } from './lay.ts'
+import { areaAct, landIsle } from '../areas/acts.ts'
+import { layVisit } from '../visit/lay.ts'
 
-/** 599 (playtest far-11: fell into the keepers' lanes three times in a night, "40 s not knowing how to cross"). A drain's mouth is left out: it is the hidden way, in a hollow one walks out of. */
-it('from wherever he stands at the open edge of a keepers’ lane he has a lit stair in sight within fifty metres, or a footbridge within eighteen', () => {
-  let [places, without] = [0, [] as string[]]
-  for (const park of ['compact', 'sprawling', 'exposed'] as const) {
-    const { level } = oneNight(park), land = level.land!, g = groundOf(land)
-    const stairs = land.ways.filter(goesUp).map((w) => { const { post, glass } = upLampOf(w); return { ...glass, y: groundAt(level, post) + LAND.up.lamp.high } }), bridges = land.crossings.filter((c) => c.kind === 'deck').flatMap((c) => [c.a, c.b]), mouths = land.crossings.filter((c) => c.kind === 'pipe').flatMap((c) => [c.a, c.b])
-    g.edges.forEach((e, i) => {
-      const mid = { x: (e.a.x + e.b.x) / 2, z: (e.a.z + e.b.z) / 2 }
-      if (i % 3 !== 0 || e.pen !== undefined || e.high - e.low <= LAND.brink.from || !openBrink(land, mid, e.pen) || mouths.some((m) => distance(m, mid) < 6)) return
-      const into = intoTheCut(g, e), you = { x: mid.x - into.x * 0.8, z: mid.z - into.z * 0.8 }, eye = { ...you, y: groundAt(level, you) + 1.62 }
-      if (Math.abs(eye.y - 1.62 - e.high) > 0.8) return
-      places++
-      if (!stairs.some((s) => distance(s, you) < 50 && clear(level, eye, s)) && !bridges.some((b) => distance(b, you) < 18 && clear(level, eye, { ...b, y: topAt(level, b) + 0.9 }))) without.push(`${park} ${mid.x.toFixed(0)},${mid.z.toFixed(0)}`)
-    })
+it('are sunk along his own squares, and level at the doors they begin at', () => {
+  const lanes = (a: { readonly site: { readonly laneParent: ArrayLike<number> } }): number => Array.from(a.site.laneParent).filter((p) => p >= 0).length
+  const isle = isleWith((i) => i.areas.some((a) => a.id === startJourney(i).areas[0] && lanes(a) > 12)), j = startJourney(isle), id = j.areas[0]!
+  const { level, park } = layLeg(isle, { ...j, seen: [id], leg: { kind: 'area', area: id } }), land = level.land!, his = new Set<number>(park.laid!.lane), roads = land.ways.filter((w) => w.kind === 'road')
+  const cell = (x: number, z: number): number => Math.floor(z / M) * SITE.width + Math.floor(x / M)
+  expect(roads.length).toBeGreaterThan(0)
+  // A gate's own bit begins in its fence; the rest lies on his squares.
+  for (const w of roads) for (const [x, z] of w.at.slice(w.id.startsWith('road:gate:') ? 2 : 0)) expect(his.has(cell(x, z)), `${w.id} at ${Math.round(x)},${Math.round(z)}`).toBe(true)
+  expect(Math.min(...roads.flatMap((w) => w.at.map((p) => p[2])))).toBeLessThan(-2)
+  for (const c of park.laid!.doors) {
+    const at = { x: ((c % SITE.width) + 0.5) * M, z: (Math.floor(c / SITE.width) + 0.5) * M }, near = roads.map((w) => alongWay(w, at.x, at.z)).filter(({ d }) => d < 1)
+    for (const { y } of near) expect(y, `the lane before the door at ${at.x},${at.z}`).toBeGreaterThan(-0.4)
   }
-  expect(places).toBeGreaterThan(200)
-  expect(without.length / places, without.slice(0, 6).join(' | ')).toBeLessThan(0.01)
-}, 120_000)
+}, 180_000)
 
-it('whoever keeps to the middle of a keepers’ lane in the dark, give or take half a metre, walks into nothing that stands in it', () => {
-  const parks = ['compact', 'sprawling', 'exposed'] as const
-  let [walked, was, now, posts] = [0, 0, 0, 0]
-  for (const park of parks) {
-    const { level } = oneNight(park), land = level.land!, clear = clearLanes(land)
-    posts += (clear.stakes ?? []).length
-    const met = (of: LandLevel): number => {
-      const bodies = landColliders(level, of).filter((c) => /^land:(crates|stack|rock|log):road:/.test(c.id))
-      let n = 0
-      for (const w of of.ways.filter((q) => q.kind === 'road' && q.id.startsWith('road:') && q.half >= 2.5)) {
-        const line = w.at.map(([x, z]) => ({ x, z }))
-        for (let m = 1; m < metresOf(line) - 1; m++) {
-          const { at, along } = pointAlong(line, m), y = groundAt(level, at)
-          if (of === land) walked++
-          if ([-0.5, 0, 0.5].some((o) => bodies.some((c) => (c.band === undefined || (c.band.to > y + 0.45 && c.band.from < y + 1.2)) && gapTo(c.shape, at.x - along.z * o, at.z + along.x * o) < 0.35))) n++
-        }
-      }
-      return n
-    }
-    was += met(land); now += met(clear)
+it('are not sunk where a cable’s stair comes down', () => {
+  const isle = isleWith((i) => startJourney(i).areas.some((id) => kindOf(id) === 'high')), j = startJourney(isle), n = j.areas.findIndex((id) => kindOf(id) === 'high')
+  const { level, park } = layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area: j.areas[n]! } })
+  const line = level.own!.lines!.find(isLift)!, { stair: { foot }, turn } = line.stations[line.lift.station]!, under = Math.floor(foot.z / M) * SITE.width + Math.floor(foot.x / M)
+  // A lane of his that goes on under the stair's foot to the station itself, from the side the stair comes down to; and the cable as the night has it (breach/liftLine.ts).
+  const away = { west: -1, east: 1, north: -SITE.width, south: SITE.width }[turn], lane = [3, 2, 1, 0, -1].map((k) => (under + k * away) as SiteCell), grid = level.grid.map((k, c) => (lane.includes(c as SiteCell) ? ('path' as const) : k))
+  const own = { ...park.own!, lines: [...(park.own?.lines ?? []).filter((l) => l.id !== line.line.id), line.line] }, land = landOf({ ...level, grid }, { ...park, own, laid: { ...park.laid!, lane: [...park.laid!.lane, ...lane], walk: park.laid!.walk.filter((c) => !lane.includes(c)) } })!
+  expect(Math.abs(surfaceAt(groundOf(land), foot.x, foot.z))).toBeLessThan(0.3)
+  // The rest of it lies sunk: deep enough to hide a man who crouches.
+  expect(Math.min(...lane.slice(0, 3).map((c) => surfaceAt(groundOf(land), (c % SITE.width + 0.5) * M, (Math.floor(c / SITE.width) + 0.5) * M)))).toBeLessThan(-1.5)
+}, 180_000)
+
+// Island 42 of the scripted ones, 2026-12-28: his riding trail went along a lane behind his barns, and round the corner. The lane lay sunk, and the trail went over all of it on one footbridge, straight through both barns.
+it('are level where his riders’ trail goes along one, and no footbridge goes through a house of his', () => {
+  const isle = areaAct({ ...landIsle(3, { cashM: 900, crates: [] }), cashM: 900 }, { do: 'buy', area: 'stables' })
+  if (!isle.ok) throw new Error(JSON.stringify(isle.refusal))
+  const { level, park } = layVisit(isle.isle, 'stables', 'calm'), barns = park.stands!.filter((s) => s.what === 'barn'), [x0, x1, y0, y1] = [Math.min(...barns.map((b) => b.x)) - 1, Math.max(...barns.map((b) => b.x + b.w)), Math.min(...barns.map((b) => b.y)) - 1, Math.max(...barns.map((b) => b.y + b.d)) - 1]
+  // Up one side of them, along behind and down the other: a lane, and the trail on it.
+  const round = [...Array.from({ length: y1 - y0 + 1 }, (_, i) => [x0, y1 - i]), ...Array.from({ length: x1 - x0 - 1 }, (_, i) => [x0 + 1 + i, y0]), ...Array.from({ length: y1 - y0 + 1 }, (_, i) => [x1, y0 + i])] as [number, number][], lane = round.map(([x, y]) => (y * SITE.width + x) as SiteCell)
+  expect(x0 >= 0 && y0 >= 0 && x1 < SITE.width).toBe(true)
+  const grid = level.grid.map((k, c) => (lane.includes(c as SiteCell) ? ('path' as const) : k)), ride = [[x0, y1 + 1] as const, ...round, [x1, y1 + 1] as const].map(([x, y]) => ({ x: (x + 0.5) * M, z: (y + 0.5) * M }))
+  const land = landOf({ ...level, grid }, { ...park, laid: { ...park.laid!, lane, doors: [], ride, walk: park.laid!.walk.filter((c) => !lane.includes(c)) } })!, ground = groundOf(land)
+  for (const c of land.crossings) for (let t = 0; t <= 1; t += 0.02) {
+    const p = { x: c.a.x + (c.b.x - c.a.x) * t, z: c.a.z + (c.b.z - c.a.z) * t }
+    expect(level.houses!.area.some((b) => p.x > b.min.x && p.x < b.max.x && p.z > b.min.z && p.z < b.max.z), `${c.id} at ${p.x.toFixed(0)},${p.z.toFixed(0)}`).toBe(false)
   }
-  expect(walked).toBeGreaterThan(100)
-  // As they were laid till 2026-12-26, for it to be a test of anything.
-  expect(was / walked).toBeGreaterThan(0.1)
-  expect(now / walked).toBeLessThan(0.01)
-  // And the walls' foot gives him back his light.
-  expect(posts).toBeGreaterThan(walked / 12)
-}, 120_000)
+  for (const [x, y] of round) expect(surfaceAt(ground, (x + 0.5) * M, (y + 0.5) * M), `${x},${y}`).toBeGreaterThan(-0.3)
+  expect(land.ways.some((w) => w.id === 'ride:0')).toBe(true)
+}, 60_000)
+
+it('has footbridges that go on another way where the way they carry does, and straight ones left whole', () => {
+  const at = (n: number, x: (i: number) => number, z: (i: number) => number) => Array.from({ length: n + 1 }, (_, i) => ({ x: x(i), z: z(i) }))
+  // East for twenty metres, and south for twenty.
+  const corner = [...at(40, (i) => i / 2, () => 0), ...at(39, () => 20, (i) => (i + 1) / 2)], ends = [0, ...bends(corner, 0, corner.length - 1)]
+  expect(ends.slice(1)).toEqual([40, corner.length - 1])
+  expect(bends(at(80, (i) => i / 2, (i) => (i * (80 - i)) / 800), 0, 80)).toEqual([80])
+  for (let k = 1; k < ends.length; k++) for (const p of corner.slice(ends[k - 1], ends[k]! + 1)) { const [a, b] = [corner[ends[k - 1]!]!, corner[ends[k]!]!]; expect(fromSegment([a.x, a.z], [b.x, b.z], p)).toBeLessThanOrEqual(LAND.bridgeStrays) }
+})

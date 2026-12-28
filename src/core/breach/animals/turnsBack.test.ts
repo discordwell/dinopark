@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { Actor } from '../../../contract/breach.ts'
+import { FELT } from '../../data/felt.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
 import * as exact from '../../geom/exactMath.ts'
@@ -36,15 +37,17 @@ describe.each(PARKS)('%s', (park) => {
     const from = act.breach.headline.at, door = act.level.opening.door
     // Its way home keeps off the door he came out of: on sprawling it doubled back past it and bit him in his first minute (2026-12-23).
     expect(bigPasses(act.level, from, act.breach.headline.goal!, door)).toBeGreaterThan(distance(from, door) - 8.5)
+    // He stands at the door, and saw the last of it some 68 metres off (R446): its way may bend, as on sprawling, but he has it in no picture again, and in a minute it is well away.
     const facings: number[] = []
-    let farthest = 0
-    for (let i = 0; i < 40 * TICK_HZ; i++) {
+    let nearest = Infinity
+    for (let i = 0; i < 60 * TICK_HZ; i++) {
       act = stepNight(act).act
       facings.push(act.breach.headline.facing)
-      farthest = Math.max(farthest, distance(from, act.breach.headline.at))
+      nearest = Math.min(nearest, distance(door, act.breach.headline.at))
     }
     expect(flips(facings)).toBeLessThan(3)
-    expect(farthest).toBeGreaterThan(40)
+    expect(nearest).toBeGreaterThan(FELT.shown.open)
+    expect(distance(door, act.breach.headline.at)).toBeGreaterThan(80)
   })
 
   it('a body sent across the park from any open place goes on and does not turn back and forth', () => {

@@ -45,7 +45,8 @@ interface Finger {
   y: number
 }
 
-export function bindTouch(canvas: HTMLCanvasElement, input: Input): TouchControls {
+/** With `signal` given up they are gone from the page. */
+export function bindTouch(canvas: HTMLCanvasElement, input: Input, signal: AbortSignal = new AbortController().signal): TouchControls {
   let touched = matchMedia('(pointer: coarse)').matches
   let firstPerson = false
   let up = false
@@ -56,12 +57,13 @@ export function bindTouch(canvas: HTMLCanvasElement, input: Input): TouchControl
     `<style>${CSS}</style><div class="tip">Left thumb walks (push far to run); drag on the right to look. A keyboard and mouse play best.</div>` +
     `<div class="stick" hidden><div></div></div>${BUTTONS.map(([code, label]) => `<button data-code="${code}">${label}</button>`).join('')}`
   document.body.append(root)
+  signal.addEventListener('abort', () => root.remove())
   const tip = root.querySelector<HTMLElement>('.tip')!
   const stick = root.querySelector<HTMLElement>('.stick')!
   const knob = stick.firstElementChild as HTMLElement
   const fingers = new Map<number, Finger>()
   // A finger anywhere (the card's button that cuts to the breach) brings the controls up with the first-person screen.
-  window.addEventListener('pointerdown', (e) => void (touched ||= e.pointerType === 'touch'), { capture: true })
+  window.addEventListener('pointerdown', (e) => void (touched ||= e.pointerType === 'touch'), { capture: true, signal })
 
   const walk = (f: Finger | null): void => {
     const dx = f ? (f.x - f.x0) / STICK_PX : 0
@@ -87,7 +89,7 @@ export function bindTouch(canvas: HTMLCanvasElement, input: Input): TouchControl
     stick.style.left = `${e.clientX}px`
     stick.style.top = `${e.clientY}px`
     walk(finger)
-  })
+  }, { signal })
   canvas.addEventListener('pointermove', (e) => {
     const f = fingers.get(e.pointerId)
     if (!f) return
@@ -95,7 +97,7 @@ export function bindTouch(canvas: HTMLCanvasElement, input: Input): TouchControl
     f.x = e.clientX
     f.y = e.clientY
     if (f.stick) walk(f)
-  })
+  }, { signal })
   const lift = (e: PointerEvent): void => {
     const f = fingers.get(e.pointerId)
     fingers.delete(e.pointerId)
@@ -103,8 +105,8 @@ export function bindTouch(canvas: HTMLCanvasElement, input: Input): TouchControl
     walk(null)
     stick.hidden = true
   }
-  canvas.addEventListener('pointerup', lift)
-  canvas.addEventListener('pointercancel', lift)
+  canvas.addEventListener('pointerup', lift, { signal })
+  canvas.addEventListener('pointercancel', lift, { signal })
 
   for (const button of root.querySelectorAll<HTMLButtonElement>('button')) {
     const code = button.dataset.code ?? ''

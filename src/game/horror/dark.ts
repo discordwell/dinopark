@@ -13,6 +13,7 @@ import { topsOf } from '../../core/breach/moon.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { MOON } from '../../core/data/moon.ts'
 import { alongWay, groundOf, surfaceAt, walled } from '../../core/land/ground.ts'
+import { CALM, inkGLSL } from './calm.ts'
 
 /** Bearings the light of far fires and lamps is told by, a turn. */
 export const BEARINGS = 24
@@ -94,6 +95,7 @@ export const darkHeadGLSL = `
       uniform vec2 lane; // whether he stands in a keepers' lane, 0 to 1, and how high its rim lies
       uniform vec3 moonAt; // R424: where the middle of the moon's light lies, and how far the cloud is open, 0 to 1
       uniform vec3 moonTo; // the way to the moon
+      uniform float calm; // R444: a calm night, visited (calm.ts), 1; else 0
       struct Here {
         vec3 at;      // where it is, metres
         vec3 ray;     // the way there, of length 1
@@ -188,11 +190,12 @@ export const darkGLSL = `
       }
       // R424: a moon's light through the one tear of the night, on whatever is not in the shadow of the land or of what stands on it. The rules have the same light and the same shadows (core/breach/moon.ts).
       vec3 moonOn(Here h, float pool){
-        float gap=smoothstep(${(MOON.radius + 4).toFixed(1)},${(MOON.radius - 4).toFixed(1)},distance(h.at.xz,moonAt.xy)+6.*(heaps(h.at.xz/9.)-.5))*moonAt.z;
+        // On a calm night (R444) it lies on all the land, a thin cloud going over it.
+        float gap=calm>0. ? moonAt.z*(.72+.42*smoothstep(.25,.7,heaps(h.at.xz/46.+h.clock*.012))) : smoothstep(${(MOON.radius + 4).toFixed(1)},${(MOON.radius - 4).toFixed(1)},distance(h.at.xz,moonAt.xy)+6.*(heaps(h.at.xz/9.)-.5))*moonAt.z;
         if(gap<=0.) return vec3(0.);
         // Whoever walks in it has a shadow (storm.ts), and he: from his feet away from the moon, as long as he stands high.
         vec2 off=-normalize(moonTo.xz), v=h.at.xz-origin.xz;
-        float tall=(origin.y-lie(origin.xz).r+.12)*${(MOON.high.along / MOON.high.up / 2).toFixed(3)}, across=dot(v,vec2(-off.y,off.x))/.27, along=(dot(v,off)-tall)/(tall+.15);
+        float tall=(origin.y-lie(origin.xz).r+.12)*.5*length(moonTo.xz)/moonTo.y, across=dot(v,vec2(-off.y,off.x))/.27, along=(dot(v,off)-tall)/(tall+.15);
         if(h.ground) gap*=smoothstep(.45,1.,across*across+along*along);
         for(int i=0;i<count;i++){
           vec2 w=h.at.xz-shadows[i].xy, axis=shadows[i].zw;
@@ -211,6 +214,8 @@ export const darkGLSL = `
         float gives=mix(h.ground ? mix(mix(.42+.75*loam.g*loam.r+.2*loam.r,.9,bare),1.1,stone) : .36,.10,pool);
         // A bank's side to the light is bright and its other black: the slope counts twice.
         vec3 light=vec3(.270,.344,.375)*(h.ground ? pow(falls,1.6)*1.5 : falls)*gives;
+        // The calm night's is higher and softer: a bank is no brighter than the lawn, and nothing but still water glitters.
+        if(calm>0.) return ${inkGLSL(CALM.light)}*(h.ground || pool>0. ? .30+.70*falls : .16+.84*falls)*gives*gap;
         vec3 wave=normalize(vec3((fine.r-.5)*.42,1.,(fine.g-.5)*.42)), between=normalize(moonTo-h.ray);
         if(h.ground || pool>0.) light+=vec3(.42,.49,.52)*pow(max(0.,dot(wave,between)),mix(24.,42.,pool))*mix(.2*stone+.1*bare,1.,pool);
         return light*gap;
@@ -225,8 +230,10 @@ export const darkGLSL = `
         if(glass>0.) return moonAt.z*mix(vec3(.10,.125,.14)*pow(to,220.)*(.3+thin),vec3(.60,.65,.66)*(1.5*face-.52)*(.55+.45*thin),smoothstep(.99940,.99950,to));
         return moonAt.z*(vec3(.30,.36,.40)*pow(to,40.)*(.2+thin)+vec3(.06,.08,.095)*pow(to,6.)*(.15+thin)+vec3(.60,.65,.66)*face*smoothstep(.99940,.99972,to)*(.25+.75*thin));
       }
+      vec3 calmNight(vec3 c, Here h);
       vec3 dark(vec3 c, Here h){
         if(h.r<1.25) return c;
+        if(calm>0.) return calmNight(c,h);
         vec2 bearing=h.ray.xz/max(length(h.ray.xz),.0001);
         vec3 light=skyFrom(h.ray,bearing);
         if(moonAt.z>0. && h.sky && h.ray.y>0.) light+=moonSky(h.ray,h.clock);

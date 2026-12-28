@@ -6,7 +6,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { deflateSync } from 'node:zlib'
-import { Matrix4, Mesh, Object3D, PerspectiveCamera, Vector3, type BufferAttribute } from 'three'
+import { InstancedMesh, Matrix4, Mesh, Object3D, PerspectiveCamera, Vector3, type BufferAttribute } from 'three'
 
 export interface View {
   readonly eye: readonly [number, number, number]
@@ -112,8 +112,10 @@ export function picture(things: readonly Object3D[], view: View): Uint8Array {
     thing.traverseVisible((o) => {
       if (!(o instanceof Mesh)) return
       const at = o.geometry.getAttribute('position') as BufferAttribute, paint = o.geometry.getAttribute('paint') as BufferAttribute | undefined
-      for (let i = 0; i + 2 < at.count; i += 3) {
-        a.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(at, i + 1).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(at, i + 2).applyMatrix4(o.matrixWorld)
+      // Arms and legs are one mesh laid twice.
+      const laid = o instanceof InstancedMesh ? Array.from({ length: o.count }, (_, k) => { const m = new Matrix4(); o.getMatrixAt(k, m); return m.premultiply(o.matrixWorld) }) : [o.matrixWorld]
+      for (const world of laid) for (let i = 0; i + 2 < at.count; i += 3) {
+        a.fromBufferAttribute(at, i).applyMatrix4(world); b.fromBufferAttribute(at, i + 1).applyMatrix4(world); c.fromBufferAttribute(at, i + 2).applyMatrix4(world)
         const ink = paint === undefined ? [0.7, 0.7, 0.7] as const : [Math.abs(paint.getX(i)), paint.getY(i), paint.getZ(i)] as const
         const surface = paint?.getW(i) ?? 0
         facet([a, b, c], ink, surface === 5 || surface === 29 || surface === 60)

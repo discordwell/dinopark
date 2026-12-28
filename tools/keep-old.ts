@@ -43,14 +43,17 @@ for (let i = 0; i < DAY_TICKS - 150; i++) tickIsle(noon)
 {
   const walked = [...noon.walks].flatMap(([id, { run }]) => [...run.passed].map((n, cell) => ({ id, cell, n }))).sort((a, b) => b.n - a.n)[0]!, { id, site } = noon.isle.areas.find((a) => a.id === walked.id)!
   const way = { x: (xOf(walked.cell) + 0.5) * CELL_WORLD_METRES, z: (yOf(walked.cell) + 0.5) * CELL_WORLD_METRES }
-  const far = (spot: number): number => { const m = middleOf({ kind: 'swing', spot, turn: 'south' }); return Math.hypot(m.x - way.x, m.z - way.z) }
-  const spots = Array.from({ length: SW * SH }, (_, spot) => spot).filter((spot) => refusedAt(site, { kind: 'swing', spot, turn: 'south' }) === null).sort((a, b) => far(a) - far(b) || a - b)
   // The scripted player owes the bank at that hour, and a swing is not lent on.
   noon.isle = { ...noon.isle, cashM: Math.max(5, noon.isle.cashM) }
-  if (!spots.some((spot) => actOn(noon, { do: 'site', area: id, action: { type: 'decor', take: [], put: [{ kind: 'swing', spot, turn: 'south', look: 0, ink: 2 }] } }).ok)) throw new Error('no room for a swing')
+  // And beside it a telescope, built for one with something of his own to do (data/folk.ts): the first of its kind is written down.
+  for (const kind of ['swing', 'telescope'] as const) {
+    const far = (spot: number): number => { const m = middleOf({ kind, spot, turn: 'south' }); return Math.hypot(m.x - way.x, m.z - way.z) }
+    const spots = Array.from({ length: SW * SH }, (_, spot) => spot).filter((spot) => refusedAt(site, { kind, spot, turn: 'south' }) === null).sort((a, b) => far(a) - far(b) || a - b)
+    if (!spots.some((spot) => actOn(noon, { do: 'site', area: id, action: { type: 'decor', take: [], put: [{ kind, spot, turn: 'south', look: 0, ink: 2 }] } }).ok)) throw new Error(`no room for a ${kind}`)
+  }
 }
 const atPlay = (): boolean => [...noon.walks.values()].some(({ run }) => run.parties.some((p) => p.play))
-for (let i = 0; i < 650 || !atPlay(); i++) { if (i > 950) throw new Error('no child came by the swing'); tickIsle(noon) }
+for (let i = 0; i < 650 || !atPlay(); i++) { if (i > 950 + 2 * DAY_TICKS) throw new Error('no child came by the swing'); tickIsle(noon) }
 const loose = islandOn(6)
 while (!loose.escape) { tickIsle(loose); const due = dueOut(loose); if (due) enterIsle(loose, { tick: loose.tick, kind: 'out', ...due }) }
 const evening = ((r) => startIsle({ ...r.isle, outs: 1, big: { on: r.isle.day + 1, came: null }, lastOver: r.isle.day * DAY_TICKS }))(islandOn(16))

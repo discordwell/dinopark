@@ -150,6 +150,17 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
 }
 
 /**
+ * The same to one who has none of it yet: what a first one is for. The coordinating session, 2026-12-28, of the live page as a new visitor meets it: "A triceratops would
+ * bring more guests" was the first thing said, over an empty meadow. From the second on NEED_LINE says it.
+ */
+export const FIRST_LINE = {
+  animal: (species: SpeciesId): string => `Guests come for dinosaurs: start with a ${speciesName(species).toLowerCase()}.`,
+  yard: (penName: string): string => `${penName} is hungry: build a keepers’ yard to feed it.`,
+  /** Before any letter has been met: he has not read one, and knows nobody who asks. */
+  open: 'That is enough for now: let the guests come.',
+} as const
+
+/**
  * The advisor's line the first time each lack hangs on a sign, after the pennant's picture: what it is
  * and what mends it (round thirteen: stranger G "acted on the man's sentences and the +N on the ghost"
  * and never on a sign, and read the crossed eye as "unfed" for a round).
@@ -182,7 +193,7 @@ export const SHUT_LINE: Readonly<Record<SectionId, (pen: string | null, park: { 
   // Stranger R's seed 1 at the headline, with $3.3M: the line sent him to a button he could not pay. A shut park's
   // guests still pay at the gate, so when the weapons cost more than the cash the line says the way out: a day run.
   s11: (_, p) => (p.armouryM !== null
-    ? `Shut: armoury needs $${p.armouryM.toFixed(1)}M, which a day earns.`
+    ? `Shut: armoury needs $${p.armouryM.toFixed(1)}M, which a month earns.`
     : `Shut: armoury ${p.short} weapon${p.short === 1 ? '' : 's'} short, on a station’s card.`),
   s14: (_, p) => (p.shelter ? 'Shut: shelter too near control room.' : 'Shut: no staff shelter.'),
 }
@@ -242,7 +253,7 @@ export const nearMissNeeds = (demand: number): number => Math.ceil(demand * (1 -
  * 04 8.1: the Ice Age project's sentence when it opens (core: "the words are yours to place"): the
  * advisor's line until the first part is staked. Nothing counts down (04 8: "never N").
  */
-export const ICE_AGE_LETTER = 'Mammoths land in ten days: mark out their ground.'
+export const ICE_AGE_LETTER = 'Mammoths land in ten months: mark out their ground.'
 /** The project's tile and a staked part's name. */
 export const ICE_AGE_PART = 'Mammoth ground'
 

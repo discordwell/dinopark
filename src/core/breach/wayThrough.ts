@@ -12,8 +12,7 @@ import { collidersIn } from '../geom/colliders.ts'
 import { openingPoint } from '../geom/planPoint.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
 import { add, distance, forward, scale, type Spot, type Vec2 } from '../geom/vec2.ts'
-import { groundAt, inTheWay, isBore, isEdge } from '../ground/world.ts'
-import { fromSegment } from '../land/place/route.ts'
+import { groundAt, inTheWay, isEdge } from '../ground/world.ts'
 import { isReached, leadsBack, netOf, nodeCentre, PERSON, reached, stepsTo, type Gait, type Net } from '../ground/ways.ts'
 import { rackPoint } from './power.ts'
 import { penGround } from './roomPlace.ts'
@@ -99,14 +98,8 @@ export interface HeldNodes { readonly nodes: readonly number[]; readonly pen?: P
 export function heldIn(level: BreachLevel, net: Net, w: Walks): readonly HeldNodes[] {
   // A pen that stands level and a stall of a heart are shut as a sunk one is.
   const shut = (level.rooms ?? []).flatMap((r) => r.hatches.filter((h) => h.fence === 'whole').map((h) => ({ pen: h.pen, box: penGround(level, h) })))
-  /**
-   * The bore of a feed chute goes with the pen it comes out of, though its middle lies outside that: whoever is in it came by the pen, and by the pen's gate he leaves. Taken for open ground it was a
-   * pit "one can drop into and has no way out of" (island 8, 2026-12-24), under two metres of earth and open at both ends, and the laying broke things open for it.
-   */
-  const bores = (level.land?.crossings ?? []).flatMap((c) => { const pen = c.kind === 'pipe' ? shut.find((h) => c.id === `chute:${h.pen}`)?.pen : undefined; return pen === undefined ? [] : [{ c, pen }] })
   const penAt = (n: number): PenId | undefined => {
     const p = nodeCentre(net, n)
-    if (n >= net.cols * net.rows) { const bore = bores.find(({ c }) => Math.abs(p.y - c.lower) < HEIGHTS.step && fromSegment([c.a.x, c.a.z], [c.b.x, c.b.z], p) < c.half); if (bore !== undefined) return bore.pen }
     return shut.find(({ box: b }) => p.x > b.min.x && p.x < b.max.x && p.z > b.min.z && p.z < b.max.z)?.pen
   }
   const held = new Map<number, number[]>()
@@ -142,7 +135,7 @@ function squeezesOut(level: BreachLevel, net: Net, nodes: readonly number[], bac
   const r = PLAYER.radius
   const { x: x0, z: z0 } = nodeCentre(net, nodes[0]!)
   const place = (i: number, j: number): Vec2 => ({ x: x0 + i * FINE.step, z: z0 + j * FINE.step })
-  const clear = (p: Vec2, y: number): boolean => collidersIn(net.world.set, { min: { x: p.x - r, z: p.z - r }, max: { x: p.x + r, z: p.z + r } }, (c) => c.blocksMove && c.lets !== 'person' && !isBore(c) && inTheWay(c, y, HEIGHTS.you.crouch)).every((c) => signedDistance(c.shape, p).distance > r - 1e-3)
+  const clear = (p: Vec2, y: number): boolean => collidersIn(net.world.set, { min: { x: p.x - r, z: p.z - r }, max: { x: p.x + r, z: p.z + r } }, (c) => c.blocksMove && c.lets !== 'person' && inTheWay(c, y, HEIGHTS.you.crouch)).every((c) => signedDistance(c.shape, p).distance > r - 1e-3)
   const known = new Set<number>()
   const key = (i: number, j: number): number => (i + 4000) * 8000 + j + 4000
   const queue: (readonly [number, number, number])[] = nodes.map((n) => { const p = nodeCentre(net, n); return [Math.round((p.x - x0) / FINE.step), Math.round((p.z - z0) / FINE.step), net.y[n]!] as const })
@@ -189,7 +182,7 @@ export function wayThrough(level: BreachLevel, among: Uint8Array, ends: readonly
   const { set } = net.world
   const r = PLAYER.radius
   const at = (k: number): Spot => nodeCentre(net, k)
-  const solid = (c: Collider): boolean => !isEdge(c) && !isBore(c) && c.lets !== 'person' && c.blocksMove
+  const solid = (c: Collider): boolean => !isEdge(c) && c.lets !== 'person' && c.blocksMove
   const near = (p: Vec2, y: number, by: number): readonly Collider[] =>
     collidersIn(set, { min: { x: p.x - by, z: p.z - by }, max: { x: p.x + by, z: p.z + by } }, (c) => solid(c) && inTheWay(c, y, HEIGHTS.you.crouch)).filter((c) => signedDistance(c.shape, p).distance < by - 1e-3)
   /** What shuts a cell; where that is a cut's wall alone, what stands so near it that nobody passes between the two. */

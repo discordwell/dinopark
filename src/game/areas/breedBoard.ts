@@ -11,7 +11,7 @@ import type { Area, Breed } from '../../core/areas/state.ts'
 import { NURSERY, heartOf } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { xOf, yOf, type Turn } from '../../core/frontback/park.ts'
-import { YAW } from './areaEntities.ts'
+import { YAW } from '../../core/frontback/meadow.ts'
 import { COVERS, housesOf, isBehind, type House } from './behind.ts'
 
 const DARK = '#231e37'

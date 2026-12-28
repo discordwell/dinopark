@@ -16,7 +16,6 @@ import { worksHere } from '../../core/view/crewWords.ts'
 import { icons } from '../../assets/looks/brochure/ui/icons.ts'
 import { CRATE_INKS } from '../../assets/looks/brochure/crate-look.ts'
 import { CRATE_WOODS } from '../../core/data/theMove.ts'
-import type { Goal } from '../../contract/journey.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 
 import { HEARTS, HOLD, LOAN, LOTS, NET, NURSERY, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, heartOf, kindOf, areaOrder, type AreaId, type HeartId, type WishId, type Kind } from '../../core/data/areas.ts'
@@ -58,7 +57,8 @@ import { createStillLists } from './stillList.ts'
 import { headsOf } from './isleView.ts'
 import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab, type YoungUse } from './broodUi.ts'
 import { SAY_BROOD, when } from './broodWords.ts'
-import { cardFrom, roadCard } from './roadHand.ts'
+import { folkHtml } from '../running/folkCard.ts'
+import type { Folk } from '../../core/data/folk.ts'
 import { PLACE } from '../../core/view/runWords.ts'
 import { emptyCard, spotAt } from './lostUi.ts'
 import { HOST_CSS, hostBill, hostSwitch, roomsHtml } from './hostUi.ts'
@@ -97,7 +97,7 @@ export type Tool =
   /** The cliffs' (R275): a mast for the net, a lookout to watch it from. */
   | { readonly kind: 'mast' }
   | { readonly kind: 'lookout'; readonly moving?: number }
-export type Inspect = { readonly kind: 'pen' | 'range' | 'resort' | 'building' | 'flyer' | 'mast' | 'lookout' | 'young' | 'nursery' | 'empty'; readonly id: number } | { readonly kind: 'loop' } | { readonly kind: 'heart'; readonly key: string } | { readonly kind: 'camp'; readonly key: Goal }
+export type Inspect = { readonly kind: 'pen' | 'range' | 'resort' | 'building' | 'flyer' | 'mast' | 'lookout' | 'young' | 'nursery' | 'empty'; readonly id: number } | { readonly kind: 'loop' } | { readonly kind: 'heart'; readonly key: string } | { readonly kind: 'folk'; readonly who: Folk; readonly zone: HeartId; readonly at: { readonly x: number; readonly z: number; readonly tall: number } }
 
 export interface UiModel {
   readonly isle: Isle
@@ -195,7 +195,8 @@ const CSS = `
 .ar button{font:inherit;color:var(--ink);background:#fffaea;border:1.5px solid #12384933;border-radius:7px;cursor:pointer;padding:3px 8px;font-weight:700}
 .ar button:hover:not(:disabled){border-color:var(--gold);background:#fff}
 .ar button:disabled{opacity:.42;cursor:default}
-.ar button.on{background:var(--gold);border-color:var(--ink)}
+/* What is chosen is seen to be with the pointer still on it, too. */
+.ar button.on,.ar button.on:hover:not(:disabled){background:var(--gold);border-color:var(--ink)}
 .ar svg{display:block;width:100%;height:100%}
 .ar .n{font-variant-numeric:tabular-nums}
 .ar .bad{color:var(--bad)}.ar .warn{color:#9a5b00}.ar .good{color:var(--good)}.ar .dim{color:#123849a6}
@@ -449,8 +450,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     `<button class="tile ${cls}${rung(m, tileOf(t))}${sameTool(m.tool, t) ? ' on' : ''}${priceM !== null && priceM > m.isle.cashM ? ' poor' : ''}" data-a="hold" data-v='${JSON.stringify(t)}' title="${esc(name)}"><div class="ic">${icon}</div><span>${esc(name)}${about}${noRoomOn(t, m)}</span>${priceM === null ? '' : `<span class="pr n">$${priceM.toFixed(0)}M</span>`}</button>`
 
   const about = (text: string): string => `<small class="dim" style="display:block;line-height:1.2">${esc(text)}</small>`
-  /** Where young are raised, on the row of a kind that lays only in a larger zone (hatchery.ts roomLacks): said before he buys two of them. */
-  const lays = (a: AreaReading, s: SpeciesId): string => { const n = a.brood ? roomLacks(a.area, s) : null; return n === null ? '' : `<small class="bad" style="display:block;line-height:1.2">${esc(LAND.breeds(n))}</small>` }
+  /** Where young are raised, on the row of a kind that lays only in a larger zone (hatchery.ts roomLacks): said before he buys two of them. Not `bad`, which is for what cannot be had: the bar draws that grey. */
+  const lays = (a: AreaReading, s: SpeciesId): string => { const n = a.brood ? roomLacks(a.area, s) : null; return n === null ? '' : `<small style="display:block;line-height:1.2">${esc(LAND.breeds(n))}</small>` }
   // They keep their places as long as there are any, whatever tab is opened meanwhile, their rows too: what lies under them stays where the next click looks for it (breeds-2, step 265: Gallimimus for sale in place of Copper). At a dawn they close up.
   let slots: readonly (number | null)[] = [], slotsOf = -1
   const crateSlots = (isle: Isle): (Isle['crates'][number] | null)[] => {
@@ -489,7 +490,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       if (m.isle.crates.length) body += `<div class="sub">${m.isle.crates.some((c) => c.at) ? 'In their crates' : 'Off the plane'}</div><div class="crates">${crateSlots(m.isle).map((c) => (c === null ? '<div class="tile gone"></div>' : `<button class="tile${m.tool?.kind === 'crate' && m.tool.key === c.key ? ' on' : ''}" data-a="hold" data-v='${JSON.stringify({ kind: 'crate', key: c.key })}' title="${esc(names(c.species))}"${c.wood ? ` style="box-shadow:inset 6px 0 0 ${CRATE_INKS[CRATE_WOODS[c.wood]!].panel}"` : ''}><div class="ic">${head(c.species, c.coat, c.genes)}</div><span>${esc(c.name)}</span></button>`)).join('')}</div>${also}`
       const ours = zooPens(m.isle)
       // What can be bought comes once one of his own has a place (R421).
-      if (!m.alone) body += `<div class="sub">New animals <small>${esc(m.saleTill())}</small></div>` + (Object.keys(FB_SPECIES) as SpeciesId[]).map((s) => tile({ kind: 'pen', species: s }, head(s, bornCoat(forSale(m.isle, s)), forSale(m.isle, s)), names(s), animalPriceM(m.isle, s), m, '', m.shows(s, forSale(m.isle, s)) + lays(a, s))).join('')
+      if (!m.alone) body += `<div class="sub">New animals <small>${esc(m.saleTill())}</small></div>` + (Object.keys(FB_SPECIES) as SpeciesId[]).map((s) => tile({ kind: 'pen', species: s }, head(s, bornCoat(forSale(m.isle, s)), forSale(m.isle, s)), names(s), animalPriceM(m.isle, s), m, '', lays(a, s) + m.shows(s, forSale(m.isle, s)))).join('')
       // Below what can be bought: a zoo of fifteen would push the prices out of sight.
       if (ours.length) body += `<div class="sub">From the zoo</div><div class="crates">${zooPlaces(m.isle).map((o) => o === null ? '<div class="tile gone"></div>' : `<button class="tile" data-a="find" data-area="${o.area}" data-id="${o.pen.id}" title="${esc(`${names(o.pen.species)}${o.area === m.active ? '' : `, at ${inWords(areaName(m.isle, o.area))}`}`)}"><div class="ic">${head(o.pen.species, o.pen.coat, o.pen.genes)}</div><span>${esc(o.pen.name)}</span></button>`).join('')}</div>`
       // Of those that never were in the zoo a pen has a board to be found by; one that runs loose has this (R425).
@@ -715,7 +716,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     const x = '<button class="x" data-a="x" aria-label="Close">✕</button>'
     if (a && i && !m.whole && !m.looking) {
       const place = (corner: number, w: number, h = w): void => { const cx = corner % 30, cz = Math.floor(corner / 30); at = boxOf([[0, 0], [w, 0], [0, h], [w, h]].map(([i, j]) => m.toScreen(s.x + (cx + i!) * 24, s.z + (cz + j!) * 24))) }
-      if (i.kind === 'camp') { const p = cardFrom(m.isle, i.key); at = boxOf([m.toScreen(p.x - 8, p.z), m.toScreen(p.x + 8, p.z)]); html = roadCard(m.isle, i.key, x) }
+      if (i.kind === 'folk') { const o = areaSpec(i.zone); at = boxOf([m.toScreen(o.x + i.at.x, o.z + i.at.z), m.toScreen(o.x + i.at.x, o.z + i.at.z, i.at.tall)], 8); html = folkHtml(i.who, m.isle.cashM, `data-a="folk" data-key="${i.who}"`, x) }
       if (i.kind === 'young' && a.brood) {
         const n = a.area.nursery, y = a.area.brood!.young.find((q) => q.key === i.id)
         place(n ? n.corner : 7 * 30 + 15, NURSERY.side)

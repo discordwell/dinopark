@@ -87,9 +87,9 @@ export function areaRun(isle: Isle, area: Area, tick: number): Run {
 /**
  * The guests set out, a party at a time and all through the month: of the `here` who sleep on the island for this area each goes out once
  * in it. Each pays its room as it leaves the door it slept behind. `thrills`: how many of them came for a Maneater there and nothing else; `evening`: the light has
- * gone, on a day of his own.
+ * gone, on a day of his own. `over`: whoever walks over from the zone beside this one sets out there (crossOver.ts), and this one has no more to do with it.
  */
-export function setOut(run: Run, here: number, roomM: number, thrills = 0, evening = false): void {
+export function setOut(run: Run, here: number, roomM: number, thrills = 0, evening = false, over?: (p: { readonly size: number; readonly came: number; readonly front: number; readonly wants: number; readonly legs: number }, roll: number) => boolean): void {
   if (!run.offers?.sights.length) return
   run.owed += here / MONTH_TICKS
   if (run.owed < 1) return
@@ -106,7 +106,10 @@ export function setOut(run: Run, here: number, roomM: number, thrills = 0, eveni
   const eaters = thrills > 0 ? maneatersOf(run.park) : [], its = eaters.length && rng.next() < thrills / here ? sights.find((s) => s.pen === eaters[run.nextParty % eaters.length]) : undefined
   const came = its ?? sights.find((s) => (left -= now(s)) < 0) ?? sights.at(-1)!
   const [least, most] = RUN_GUESTS.legs
-  const p = enters(run, { id: run.nextParty++, size, home: run.offers.homes[came.front]!, came: came.pen, ...(its ? { thrill: true as const } : {}), wants: its ? 1 : ISLE_MONTH.wants[rng.int(ISLE_MONTH.wants.length)]!, legs: least + rng.int(most - least + 1) })
+  const wants = its ? 1 : ISLE_MONTH.wants[rng.int(ISLE_MONTH.wants.length)]!, legs = least + rng.int(most - least + 1), id = run.nextParty++
+  // Whoever came for a Maneater goes to it and nowhere else.
+  if (!its && over?.({ size, came: came.pen, front: came.front, wants, legs }, rng.next())) return
+  const p = enters(run, { id, size, home: run.offers.homes[came.front]!, came: came.pen, ...(its ? { thrill: true as const } : {}), wants, legs })
   const m = size * roomM * (its ? MANEATER.thrill.pays : 1)
   p.spentM += m
   pay(run, m, p.home, 'rooms')

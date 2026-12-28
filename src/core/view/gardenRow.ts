@@ -4,8 +4,8 @@
  */
 import { SCENERY, SPOT, type SceneryKind } from '../data/scenery.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
-import { H, W, cellOf, isPath, type FbPark, type Turn } from '../frontback/park.ts'
-import { refusedAt, spotAt, sxOf, syOf, type Placed } from '../frontback/pieces.ts'
+import { H, KIND, W, cellOf, isPath, type FbPark, type Turn } from '../frontback/park.ts'
+import { pieceAt, refusedAt, spotAt, spotUnder, sxOf, syOf, type Placed } from '../frontback/pieces.ts'
 
 /** Toward the nearest walk within a square of a point of the ground, or null. */
 export function towardWalk(park: Pick<FbPark, 'kind'>, at: { readonly x: number; readonly z: number }): Turn | null {
@@ -17,6 +17,22 @@ export function towardWalk(park: Pick<FbPark, 'kind'>, at: { readonly x: number;
     if (!best || d < best.d) best = { d, turn: Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'east' : 'west') : dz > 0 ? 'south' : 'north' }
   }
   return best?.turn ?? null
+}
+
+/** What hides a thing behind it, and how much: a house and a wood, a pen's fence, a hedge or a stall of his. */
+const TALL: ReadonlySet<SceneryKind> = new Set<SceneryKind>(['hedge', 'wall', 'trees', 'stall', 'topiary', 'statue'])
+/**
+ * The front of what is built for one with something of his own to do (data/folk.ts), as it comes into the hand: toward the player, who looks from the south-east, so south or east; of those the side with nothing tall before it, and of two
+ * alike the one a walk goes by.
+ */
+export function freeFront(park: Pick<FbPark, 'kind' | 'terrain' | 'decor'>, kind: SceneryKind, at: { readonly x: number; readonly z: number }): Turn {
+  const M = CELL_WORLD_METRES, half = (Math.max(...SCENERY[kind].spots) * SPOT.metres) / 2, laid = pieceAt(park.decor)
+  const hides = (dx: number, dz: number): number => [3, 9, 15, 21].reduce((n, d) => {
+    const x = at.x + dx * (half + d), z = at.z + dz * (half + d), c = cellOf(Math.floor(x / M), Math.floor(z / M)), k = c < 0 ? KIND.free : park.kind[c]!
+    const own = laid(spotUnder(x, z))
+    return n + (k === KIND.building || k === KIND.plot || (k === KIND.free && c >= 0 && park.terrain[c] === 'forest') ? 4 : k === KIND.pen ? 2 : own && TALL.has(own.kind) ? 3 : isPath(k) ? -0.1 : 0)
+  }, 0)
+  return hides(1, 0) < hides(0, 1) ? 'east' : 'south'
 }
 
 /** The middle of a spot, in metres. */

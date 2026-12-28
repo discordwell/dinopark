@@ -12,10 +12,12 @@ import { buffersOf, nightMade, type NightMade } from '../../core/ground/made.ts'
 import type { Journey, Laying } from '../../contract/journey.ts'
 import { cutArea, type Cuttable } from '../../core/areas/night.ts'
 import type { HeartId } from '../../core/data/areas.ts'
+import type { Isle } from '../../core/areas/state.ts'
+import { layVisit, type VisitKind } from '../../core/visit/lay.ts'
 import { printOf } from '../../core/save.ts'
 
 /** A cut to lay the night on, an area of an island to cut it on, or a leg of the journey over one (R339); and the night that was left on it (`encodeNight`'s text). */
-export type LayAsk = ({ readonly cut: BreachAct; readonly built?: MapSource; readonly how?: Laying } | { readonly isle: Cuttable; readonly area: HeartId } | { readonly isle: Cuttable; readonly journey: Journey }) & { readonly left?: string }
+export type LayAsk = ({ readonly cut: BreachAct; readonly built?: MapSource; readonly how?: Laying } | { readonly isle: Isle; readonly area: HeartId; /** He only visits it (R444). */ readonly visit: VisitKind } | { readonly isle: Cuttable; readonly area: HeartId } | { readonly isle: Cuttable; readonly journey: Journey }) & { readonly left?: string }
 /** What the page says to the worker: lay this and hand it over; lay it and keep it (`ahead`) until it is asked for; or hand over what is kept, which it knows to be what it wants (`kept`). */
 export type LayWord = { readonly ask: LayAsk; readonly ahead?: true } | { readonly kept: true }
 
@@ -30,6 +32,7 @@ const thread = self as unknown as { onmessage: ((e: MessageEvent<LayWord>) => vo
 /** What a night is laid from, by all that is read of it: an island goes on all day and the night on it is the same, unless somebody built. */
 function laidFrom(ask: LayAsk): { readonly of: unknown; readonly lay: () => BreachAct } {
   if ('cut' in ask) return { of: ask, lay: () => withOneNight(ask.cut, { built: ask.built, how: ask.how }) }
+  if ('visit' in ask) return { of: ask, lay: () => layVisit(ask.isle, ask.area, ask.visit) }
   const { isle, left } = ask
   const cut = cutArea(isle, 'journey' in ask ? ask.journey.areas[0]! : ask.area)
   if (cut === null) throw new Error('the night has no such area')

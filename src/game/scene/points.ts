@@ -69,7 +69,7 @@ export function brassPoints(entities: readonly EntityView[], eye: { readonly x: 
 }
 
 /** R294: the lamps that hang over the mist and are in view from beyond the drawn frame. */
-export const lampPoints = (lamps: readonly LampView[]): FarLight[] => lamps.flatMap((l): FarLight[] => (l.far === true && l.on ? [[l.at.x, l.lightY ?? l.at.y, l.at.z, 'lamp']] : []))
+export const lampPoints = (lamps: readonly LampView[]): FarLight[] => lamps.flatMap((l): FarLight[] => (l.far === true && l.on ? [[l.at.x, l.lightY ?? l.at.y, l.at.z, l.warm === true ? 'warm' : 'lamp']] : []))
 
 export interface FarPoints {
   /** Added to the print's `over` scene. */

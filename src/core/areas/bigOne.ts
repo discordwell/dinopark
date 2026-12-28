@@ -108,6 +108,13 @@ export function bigComes(r: IsleRun): boolean {
   return true
 }
 
+/** No night can be laid on the island as it stands (a fault of ours): the evening goes on, everybody is in its pen, nothing is lost, and it comes again in the month after, over an island that is another by then. */
+export function bigPutOff(r: IsleRun): void {
+  r.cut = false
+  r.escape = null
+  r.isle = { ...r.isle, big: { on: r.isle.day + 2, came: null } }
+}
+
 /**
  * The morning after: the next month on the same island, for the night is the last of its own. The pens it broke stand open until the keepers mend them, the
  * dead are named where they fell, most guests have gone home, and the letter waits.

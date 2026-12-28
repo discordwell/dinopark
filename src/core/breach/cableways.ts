@@ -361,7 +361,7 @@ export function withCableways(level: BreachLevel, park: ParkState, under: readon
   const lines = park.own?.lines
   if (lines === undefined || level.own === undefined) return level
   const laid = lines.map((l) => cablewayOf(l, (p) => groundAt(level, p), under))
-  const own: OwnLevel = { ...level.own, lines: laid, floors: laid.flatMap(cableFloors) }
+  const own: OwnLevel = { ...level.own, lines: laid, floors: [...(level.own.floors ?? []), ...laid.flatMap(cableFloors)] }
   return { ...level, own, geometry: { ...level.geometry, colliders: [...level.geometry.colliders.filter((c) => !isLine(c)), ...laid.flatMap(cableSolids)] } }
 }
 

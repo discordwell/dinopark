@@ -99,11 +99,14 @@ export function buildingDoor(park: ParkState, kind: BuildingKind, corner: SiteCe
   const own = new Set(cells)
   const net = networkCells(park)
   for (const s of park.stations) net.add(s)
-  const taken = occupancy(park)
+  const taken = occupancy(park), houses = new Set<SiteCell>()
+  // Nor into a house of an area: the airfield's step lay inside his hotel, and no night could be cut (island 10).
+  for (const h of park.stands ?? []) if (h.walls === 'solid' || h.walls === 'rooms') for (const c of h.cells) houses.add(c as SiteCell)
+  for (const h of park.laid?.houses ?? []) for (const c of h.cells) if (!own.has(c)) houses.add(c)
   const ring: Door[] = []
   for (const inside of cells) {
     for (const outside of neighbours(inside)) {
-      if (!own.has(outside) && park.terrain[outside] !== 'water') ring.push({ inside, outside })
+      if (!own.has(outside) && park.terrain[outside] !== 'water' && !houses.has(outside)) ring.push({ inside, outside })
     }
   }
   ring.sort((a, b) => a.outside - b.outside || a.inside - b.inside)
@@ -685,7 +688,7 @@ export const BLOCKERS: readonly { readonly id: RegExp; readonly kind: BlockerKin
   { id: /^hatch:/, kind: 'cover', reads: 'solid' },
   // What a torn fence leaves standing (src/core/breach/heights.ts).
   { id: /^torn:/, kind: 'penFence', reads: 'solid' },
-  { id: /^(visitorCenter|lab|bunker|strongpoint|center:\d+)[:]/, kind: 'building', reads: 'solid' },
+  { id: /^(visitorCenter|lab|yard|bunker|strongpoint|center:\d+)[:]/, kind: 'building', reads: 'solid' },
   // R199 (F), under the map's night only (src/core/breach/wayBodies.ts): the checkpoint's booth, a wrecked helicopter, the town's gate.
   { id: /^way:booth:/, kind: 'booth', reads: 'solid' },
   { id: /^way:wreck:/, kind: 'wreck', reads: 'solid' },
