@@ -136,7 +136,7 @@ export const SAY_REST = {
 export const SAY_BROOD = {
   about: 'Eggs need 2 of a kind in view of each other.',
   gold: (name: string, b: BroodReading): string => `On the gold squares it breeds with ${name}${nestsFull(b) ? `, but ${TAKEN(b)}` : ''}.`,
-  red: (name: string): string => `${name} can see the red squares: no eggs there. A hedge blocks the view.`,
+  red: (name: string): string => `No eggs on the red squares: ${name} can see them.`,
   grown: (name: string): string => `${name} is grown up: sell it or move it to a pen.`,
   full: 'Nursery full: eggs wait until you sell or move a baby.',
 

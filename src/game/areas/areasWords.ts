@@ -39,12 +39,8 @@ export const WHERE_NIGHT = ({ isle }: Pick<IsleRun, 'isle'>): string => `The isl
 export const SAYS_ISLE = (r: Pick<IsleRun, 'isle' | 'tick'>): Says => ({ where: WHERE_ISLE(r), ...(r.isle.guests > 0 ? { guests: `${r.isle.guests} guests` } : {}) })
 export const SAYS_NIGHT = (r: Pick<IsleRun, 'isle'>): Says => ({ where: WHERE_NIGHT(r) })
 
-/** The strip: what is counted, and whose it is while nobody asks. */
-export const STRIP = { counts: 'on the island', done: 'The island',
-  /** Under a letter whose number is only passed by those who have come for an evening of his own (D324). */
-  homeAfter: 'Evening guests do not count for the goal.',
-  /** Before the first of them has a place (R421). */
-  cameSays: (n: number): string => (n === 1 ? 'One of yours came over with you.' : `${n} of yours came over with you.`) } as const
+/** Under a letter whose number is only passed by those who have come for an evening of his own (D324). */
+export const HOME_AFTER = 'Evening guests do not count for the goal.'
 /** Under a letter's stamp; `month`: the one they wait for, from 1 of the calendar. */
 export const STAMPED: Readonly<Record<'met' | 'late' | 'more' | 'missed', (paid: string, month: number) => string>> = {
   met: (paid) => `${paid}.`,
@@ -114,7 +110,7 @@ export const HUNT_SAYS = (on: boolean, pack: { readonly name: string; readonly k
   !pack ? 'Hunting needs predators here.'
     : `${on ? 'Hunters' : 'Hunters would'} shoot ${pack.name} down to ${pack.keep} and pay ${money(headM)} each. ${HUNT_NOISE}`
 /** What it costs besides. */
-const HUNT_NOISE = 'Fewer other guests. Hotels and pens within 5 squares lose guests too.'
+const HUNT_NOISE = 'Fewer other guests, also at hotels and pens within 5 squares.'
 
 /** Who speaks for a heart, and what each asks for. */
 export const HEAD: Readonly<Record<Kind, string>> = { landing: 'Hotel manager', stables: 'Stable manager', safari: 'Safari guide', aviary: 'Pteranodon keeper', hatchery: 'Head nurse', high: 'Head keeper', woods: 'Head keeper', townroad: 'Head keeper', resort: 'Hotel manager' }
@@ -181,8 +177,9 @@ export const HELD_BY = (r: IsleReading): string => {
   return `${r.rooms} rooms, only ${want} guests want to come`
 }
 
-/** Guests an area's safety keeps from coming: they like it from 3 to 7 of 10 (RATING.comfort, the owner's band). */
-export const KEPT_AWAY = (area: string, guests: number, rating: number): string => `${guests} fewer guests at ${area.replace(/^The /, 'the ')}: safety ${rating}/10, they like 3 to 7`
+/** Why a zone's safety keeps guests away, behind a colon: they like it from 3 to 7 of 10 (RATING.comfort, the owner's band). */
+export const NOT_SAFE_SO = (rating: number): string => `safety ${rating}/10, they like 3 to 7`
+export const KEPT_AWAY = (area: string, guests: number, rating: number): string => `${guests} fewer guests at ${area.replace(/^The /, 'the ')}: ${NOT_SAFE_SO(rating)}`
 
 /** What stands in a heart, as somebody points at it. */
 const PIECE: Readonly<Record<PieceKind, string>> = {
@@ -249,7 +246,7 @@ export const SHOW_SAYS: Readonly<Record<Show, string>> = { circle: 'circle', han
 /** `Rook`, `Rook and Moss`, `Rook, Moss and Fig`; nothing for none. */
 export const inARow = (names: readonly string[]): string => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0] ?? '')
 export const showsSay = (shows: readonly Show[]): string => inARow(shows.map((s) => SHOW_SAYS[s]))
-export const VIEW_NAME = (v: string): string => (v.startsWith('ride:') ? esc(v.slice(5)) : v === 'herd' ? 'a herd' : v === 'pack' ? 'predators' : v === 'flyers' ? 'the pteranodons' : v === 'water' ? 'water' : v === 'voice' ? 'an animal with a high voice' : `a ${v}`)
+export const VIEW_NAME = (v: string): string => (v.startsWith('ride:') ? esc(v.slice(5)) : v === 'herd' ? 'a herd' : v === 'pack' ? 'predators' : v === 'flyers' ? 'the pteranodons' : v === 'water' ? 'water' : `a ${v}`)
 /** What a resort has before its windows, each by the name it goes by here: an animal's own, two of a kind together, for a window counts a kind once (day-3, D88: "what counts as a thing to look at?"). A high voice is nothing one sees: VOICE_SAYS. */
 export const WINDOWS = (area: Area, r: Pick<ResortReading, 'views' | 'sees'>): string[] => r.views.filter((v) => v !== 'voice').map((v) => {
   const at = windowSees(v)
@@ -265,7 +262,7 @@ export const VIEW_SAYS = (area: Area, r: Pick<ResortReading, 'views' | 'sees' | 
 /** With a resort in the hand, where a square beside this one gives its windows more (core/areas/windowOver.ts). `names`: as WINDOWS has them, HTML already. */
 export const WINDOW_OVER = (has: number, names: string): string => (has ? `One square over: view of ${names} too` : `One square over: view of ${names}`)
 /** Under a resort in the hand and on its card, while there is room for one more. */
-export const WINDOW_WANTS = (m: number): string => `Each new kind of animal, ride or water in front: +${money(m)} a month`
+export const WINDOW_WANTS = (m: number): string => `Each kind of animal, ride or water in front: +${money(m)} a month`
 /** Why the rooms in the hand would bring nobody: as many as want to come have a bed, or the planes are full (day-3, D92: "-0.5M a day"). */
 export const ROOMS_EMPTY = (held: IsleReading['heldBy'], wanted: number, rooms: number): string => (held === 'seats' ? 'Would stay empty: not enough plane seats' : `Would stay empty: only ${wanted} guests for ${rooms} rooms`)
 
@@ -298,14 +295,10 @@ export const SAY = {
   mending: 'Keepers are repairing the fences.',
   /** The first words after a night from before the men were kept: who is not there to hear them. Those the cut took were on no card of the night's (R160), so it says when. */
   morning: (fallen: NightReport['fallen']): string => {
-    const [died, before] = [fallen.filter((f) => !f.cut), fallen.filter((f) => f.cut)].map((of) => inARow(of.map((f) => f.name)))
-    const lost = died && before ? ` We lost ${died} in the night, and ${before} as it began.` : died ? ` We lost ${died}.` : before ? ` We lost ${before} as the night began.` : ''
-    return `Keepers are repairing the fences.${lost}`
+    return fallen.length ? `Keepers are repairing the fences, and ${inARow(fallen.map((f) => f.name))} died.` : SAY.mending
   },
   starved: (n: number, what: string): string => `${n} ${what} starved: too few plant-eaters.`,
   tooMany: (what: string, months: number): string => `Too many ${what} for this herd: some starve ${months <= 0 ? 'this month' : months === 1 ? 'next month' : `in ${months} months`}.`,
-  /** Over the purse: three players were in debt by them before they knew there were any (2026-12-22). */
-  bills: 'Bills a month',
   /** Their own row, so that whoever wants money back finds it (R373); and on a station's card, what sends its men away. */
   guards: 'Guards, fences',
   guardsGo: 'Sell',
@@ -317,14 +310,14 @@ export const SAY = {
   crosses: (riders: number): string => `Crosses the riding trail: ${riders} fewer ${riders === 1 ? 'rider' : 'riders'}`,
   inView: (names: readonly string[]): string => `Spoils the view of ${names.length > 2 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(' and ')}`,
   /** On the tiles of the build tab, before anything teaches it the hard way. */
-  stationDoes: (road: number, have: boolean): string => `Guards catch escaped animals. Costs ${money(HOLD.station)} a month.${!have && road > 0 ? ` Nearest guards: ${road} seconds away.` : ''}`,
+  stationDoes: (road = 0): string => `Guards catch escaped animals for ${money(HOLD.station)} a month.${road > 0 ? ` Nearest guards: ${road} seconds away.` : ''}`,
   planesBring: (seats: number, more: number, rooms: boolean): string => `${seats} seats: ${more >= 1 ? `+${more} guests${rooms ? ', then all rooms are full' : ''}` : rooms ? 'no use yet, all rooms are full' : 'no use yet, planes are not full'}`,
   fieldFeeds: (squares: number, feeds: number): string => `${squares} ${squares === 1 ? 'square' : 'squares'}, food for ${feeds} small plant-eaters`,
   rangeCosts: (sideM: number): string => `$${sideM.toFixed(2)}M per square of fence`,
   /** At the edge of an area, and from too high. */
   offGround: (area: string): string => `Outside ${area.replace(/^The /, 'the ')}`,
   /** Safety, where a predator in the hand takes from it. */
-  lessSafe: (to: number): string => `Safety drops to ${to}/10. Build a security station.`,
+  lessSafe: (to: number): string => `Safety drops to ${to}/10: build a security station`,
   toLight: 'Place it on the light squares.',
   /** The thing in hand stands beside the pointer, on the nearest ground that takes it (D294). */
   aside: 'Moved to the nearest free place.',
@@ -365,7 +358,7 @@ export const SAY = {
   /** On the open range's sign (day-4, D147): how many go, what they bring, all of them, and those of today had back. */
 
   herd: { sell: 'Sell', /** Where some on it have a name: they are not in the count (R425). */ named: 'Named animals are never sold.', home: (names: string, many: boolean): string => `Removing the field puts ${names} in ${many ? 'crates' : 'a crate'}.`, all: (n: number): string => `All ${n}`, back: (n: number, what: string, m: number): string => `Undo sale of ${n} ${what} −${money(m)}` },
-  justSet: { turn: 'Turn', back: (m: number): string => (Math.abs(m) >= 0.05 ? `Undo ${moneyDelta(m)}` : 'Undo'), /** Under it, where somebody paid for it as it was set down. */ why: (paidM: number): string => (paidM >= 0.05 ? `Includes paying back the ${money(paidM)} goal` : ''), no: 'It can stand no other way here' },
+  justSet: { turn: 'Turn', back: (m: number): string => (Math.abs(m) >= 0.05 ? `Undo ${moneyDelta(m)}` : 'Undo'), /** Under it, where somebody paid for it as it was set down. */ why: (paidM: number): string => (paidM >= 0.05 ? `Includes paying back the ${money(paidM)} goal` : '') },
   /** Beside a ride in hand: what it is to the place besides those who ride it (R358), and why hardly anybody would come for it there. */
   ride: {
     windows: (rooms: number, m: number): string => `View from ${rooms} rooms: ${moneyDelta(m)} a month`,
@@ -382,10 +375,10 @@ export const SAY = {
 
   },
   feeds: (names: readonly string[]): string => `Feeds ${names.join(', ')}`,
-  loop: 'Click to lay the trail. Right click: undo.',
+  loop: 'Click to lay the trail, right click to undo.',
   /** In the hand before the first click: he had laid it from the wrong side (day-4, D134). */
   loopFrom: 'From the red arch to the blue',
-  noWay: 'No way through. Right click: undo',
+  noWay: 'No way through: right click to undo',
 
   give: 'Drag over the squares to remove.',
   town: 'You own the town: no more lease.',

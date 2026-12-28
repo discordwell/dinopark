@@ -481,7 +481,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     const what = COPY_NAME[j.copy]
     if (j.of === null) { on.say(NURSE, SAY_LAB.jarSent(j.copy), 9); return }
     const kin = bred().kin.findLast((k) => k.name === j.of), shows = kin ? copySays(kin.species, j.copy, 2) : what
-    if (bred().jars[0] === j || bred().jars.length === 1) on.say(NURSE, hasLab(isle()) ? SAY_LAB.jarHere(j.of, shows) : SAY_LAB.jarFar(j.of, shows), 13)
+    if (bred().jars[0] === j || bred().jars.length === 1) on.say(NURSE, hasLab(isle()) ? SAY_LAB.jarHere(shows) : SAY_LAB.jarFar(shows), 13)
   }
   let jarsSeen = bred().jars.length
   const tellJars = (): void => { for (const j of bred().jars.slice(jarsSeen)) if (j.of === null) tellJar(j); jarsSeen = bred().jars.length }

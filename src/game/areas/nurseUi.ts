@@ -19,7 +19,7 @@ export const SAY_NURSE = {
   title: 'Which eggs do you want?',
   says: 'Other eggs are sold, unless they have a new trait.',
   /** She asks for it, once, when he has had a good many clutches. */
-  offer: 'Too many eggs? Tell me which ones you want.',
+  offer: 'Tell me which eggs you want, and I sell the rest.',
   every: 'All eggs', only: 'Only these',
   /** Under the pointer on a picture: what the egg has to have. */
   drawn: 'Your design, or the closest so far', letters: 'Fits an order', pair: (a: string, b: string): string => `All eggs from ${a} and ${b}`,

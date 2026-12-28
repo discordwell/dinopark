@@ -169,7 +169,7 @@ import { DUSK_FILM, PARTY_ENDS, PARTY_FROM, PARTY_GROUND, PARTY_HAND, PARTY_PAST
 import { ASHORE, atTheRail, partyLacks, partyNames, partyOffer, printOf, partyRow, shipGone, stoneOffer, tailOf } from './partyView.ts'
 import { footOf, footSmall, mountAreasUi, ridersOf, type Ask, type Inspect, type Tab, type Tool, type UiModel, type UiHandlers } from './areasUi.ts'
 import { askedAlready, wordOfRanges } from './fromRanges.ts'
-import { ANIMAL_PLURAL, NEAREST_SAYS, askerOf, FOR_TOWER, LETTER_FROM, PAID_BY, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, ROOMS_EMPTY_OF, SAFER, STAMPED, THING, VIEW_SAYS, WINDOWS, WINDOW_OVER, WINDOW_WANTS, WISH_RULE, WISH_SAYS } from './areasWords.ts'
+import { ANIMAL_PLURAL, NEAREST_SAYS, NOT_SAFE_SO, askerOf, FOR_TOWER, LETTER_FROM, PAID_BY, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, ROOMS_EMPTY_OF, SAFER, STAMPED, THING, VIEW_SAYS, WINDOWS, WINDOW_OVER, WINDOW_WANTS, WISH_RULE, WISH_SAYS } from './areasWords.ts'
 import { LOST_SAYS, spotAt } from './lostUi.ts'
 import { SAY_HOST, createOfferSeek, hostAsk, seatsToo } from './hostUi.ts'
 import { hostSees } from '../../core/areas/host.ts'
@@ -2084,7 +2084,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         if (row.seenIn > 0) lines.push(`<span class="bad">${esc(LAND.seen(row.seenIn, SEEN_BEFORE[Math.min(row.seenIn, SEEN_BEFORE.length - 1)]!))}</span>`)
         const rated = readIsle(r.isle).areas.find((q) => q.area.id === active)!.rating
         if (read.rating < rated && read.rating <= 3) lines.push(`<span class="bad">${SAY.lessSafe(read.rating)}</span>`)
-        else if (read.comfort < 0.8) lines.push(`<span class="bad">${Math.round((1 - read.comfort) * 100)}% fewer guests: safety ${read.rating}/10, they like 3 to 7</span>`)
+        else if (read.comfort < 0.8) lines.push(`<span class="bad">${Math.round((1 - read.comfort) * 100)}% fewer guests: ${NOT_SAFE_SO(read.rating)}</span>`)
         const was = readIsle(r.isle).areas.find((q) => q.area.id === active)!.ride, now = read.ride
         if (now && was && now.saddles > was.saddles) lines.push(`<span class="good">Can carry ${now.saddles - was.saddles} riders a month</span>`)
         else if (heartOf(area).ride && RIDE.saddles[fresh.pen.species] && fresh.keeperSteps > RIDE.reach) lines.push(`<span class="bad">${SAY.farGrooms(fresh.keeperSteps, RIDE.reach)}</span>`)

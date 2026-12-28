@@ -35,7 +35,7 @@ const NIGHT_NOTE = 8
 import { TALK_OF, THREAT_SAYS, WHY_LINE } from '../../core/view/runWords.ts'
 
 import { parentSays } from './broodWords.ts'
-import { ANIMAL_NOTE, HELD_BY, KEPT_AWAY, KIND_SEEN, LOOSE_SAYS, SAFER, STRIP, THREAT_NEXT, THREAT_WARNS, WANT_LESS, type SafetyIs } from './areasWords.ts'
+import { ANIMAL_NOTE, HELD_BY, KEPT_AWAY, KIND_SEEN, LOOSE_SAYS, SAFER, HOME_AFTER, THREAT_NEXT, THREAT_WARNS, WANT_LESS, type SafetyIs } from './areasWords.ts'
 
 export interface IsleAsk { readonly ask: number; readonly byDay: number; /** Why it is not met by those who are here. */ readonly says?: string }
 /** What the letter that counts guests asks for. */
@@ -44,7 +44,7 @@ export function askOf(isle: Isle): IsleAsk | null {
   if (!l) return null
   // In the month of an evening of his own there are more here than it asks for, and they go home after it: 609 of 500 stood there all day, and nobody said why it did not count (day-3b, D324).
   const guests = ownDayNow(isle) && isle.guests >= l.ask && staying(isle) < l.ask
-  return { ask: l.ask, byDay: isle.letter.by, ...(guests ? { says: STRIP.homeAfter } : {}) }
+  return { ask: l.ask, byDay: isle.letter.by, ...(guests ? { says: HOME_AFTER } : {}) }
 }
 
 /** The months gone by as bars of who stayed at the end of each, this one's so far with what the next planes would make it, and the letter's date. */

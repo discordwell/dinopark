@@ -213,7 +213,7 @@ export const SAY_BREED = {
   /** The first clutch: they differ in size alone. */
   first: (a: string, b: string): string => `${a} and ${b} laid 3 eggs: choose 1 to hatch.`,
   /** The rule, once, when the first marking shows (11 section 4). */
-  rule: 'One egg has a weak pattern: breed two like it for a full one.',
+  rule: 'Breed two with a weak pattern to get a full one.',
   /** The one trait that can cost him guests, as it shows in a shell for the first time; the eggs' own words tell of the others. */
   deep: 'One egg has a deep voice: keep it away from resorts.',
   lamp: { title: (a: string, b: string): string => `${a} and ${b}’s eggs`, keep: 'Keep', others: (paid: string, n: number): string => (n === 1 ? `The other is sold for ${paid}.` : `The others are sold for ${paid} each.`), twice: 'Keep 2.', waits: 'Choose before they hatch, or the nurse will.' },
@@ -260,7 +260,7 @@ export function askedSays(species: SpeciesId, wants: readonly Asked[]): string {
   const w = wants.map(([t, c]) => (t === 'coat' ? COPY_NAME[c] : t === 'crown' ? `${MANY.has(c as Crown) ? '' : 'a '}large ${CROWN[c as Crown]}` : copySays(species, c, 2)))
   return w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w.at(-1)}` : w[0]!
 }
-export const WHOM_SAYS = (w: Whom): string => (w === 'any' ? 'Any kind' : w === 'hunter' ? 'A hunter' : w === 'grazer' ? 'A plant-eater' : cap(`a ${animalName(w).toLowerCase()}`))
+export const WHOM_SAYS = (w: Whom): string => (w === 'any' ? 'Any kind' : w === 'hunter' ? 'A predator' : w === 'grazer' ? 'A plant-eater' : cap(`a ${animalName(w).toLowerCase()}`))
 export const SAY_ORDER = {
   first: (from: string): string => `${from} wants to buy an animal: see Orders.`,
   /** One that the animal he has drawn would do for (R373): as it comes, and on the board. */
@@ -276,9 +276,9 @@ export const SAY_ORDER = {
   empty: 'No orders',
 } as const
 export const SAY_LAB = {
-  /** The first jar, before and after the hatchery is ours. */
-  jarFar: (name: string, what: string): string => `DNA sample from ${name}: ${what}. Use it in a breeding zone.`,
-  jarHere: (name: string, what: string): string => `DNA sample from ${name}: ${what}. The lab can add it to an egg.`,
+  /** The first sample, before and after the breeding zone is his. */
+  jarFar: (what: string): string => `New DNA sample, ${what}: use it in a breeding zone.`,
+  jarHere: (what: string): string => `New DNA sample, ${what}: the lab can add it to an egg.`,
   jarSent: (c: Copy): string => (c === 'pale' ? 'New DNA sample: glowing belly.' : `New DNA sample: ${COPY_NAME[c]}.`),
   // Owner's wording, 2026-12-17, kept verbatim (docs/owner-notes.md): what the laboratory says of itself.
   dart: 'What, you thought we could clone dinosaurs with zero idea of what we’re doing? Oh, no no no. They say biology is like throwing darts blindfolded but we know at least something!',

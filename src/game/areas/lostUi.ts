@@ -38,7 +38,7 @@ export const LOST_SAYS = {
   unfed: 'Hungry here: keeper yard too far',
   out: (name: string): string => `Guards are out to catch ${name}.`,
   home: (name: string, own: boolean): string => (own ? `${name} is back.` : `${name} is back, in a crate: it needs a pen.`),
-  ran: (name: string): string => `${name} was not caught. The money is gone.`,
+  ran: (name: string): string => `${name} was not caught: the money is gone.`,
   row: (at: SpotId | null, sent: boolean): string => (sent ? 'Guards are out to catch it' : at ? `Seen ${SEEN[at]}` : 'Not seen yet'),
   /** Over the letter of whoever has seen one. */
   seen: (name: string, at: SpotId): string => `${name} was seen ${SEEN[at]}.`,

@@ -81,7 +81,7 @@ const rooms = (n: number): string => `${n} ${n === 1 ? 'room' : 'rooms'}`
 export const SAY_ROOMS = {
   strip: (n: number): string => `${rooms(n)} empty: too close to the airstrip`,
   guns: (n: number): string => `${rooms(n)} empty: too close to hunting`,
-  voice: (name: string, n: number): string => `${rooms(n)} empty: too close to ${name}’s deep voice. Keep ${OUT_OF_HEARING} squares away.`,
+  voice: (name: string, n: number): string => `${rooms(n)} empty: too close to ${name}’s deep voice, keep ${OUT_OF_HEARING} squares away`,
   path: 'No path',
   goTo: (name: string): string => `Show ${name}`,
   spotters: 'Plane spotters pay half price.',
