@@ -33,11 +33,6 @@ export function gateName(to: Goal | 'road', names?: ZoneNames): string {
   return names?.[to] ?? (at === null ? GATE_NAMES[kind] : `${GATE_NTH[kind]} ${n}`)
 }
 
-/** How a bolt of the siren's machine is told its area (keeper.clear's variant): two digits each, its kind from 1 and eight more for every one of its kind before it. */
-export const BOLT = {
-  of: (id: HeartId): number => { const { kind, n, at } = zoneOf(id); return 1 + KINDS.indexOf(kind) + (at === null ? 0 : KINDS.length * (n - 1)) },
-  name: (bolt: number): string => (bolt < 1 ? '' : bolt <= KINDS.length ? gateName(KINDS[bolt - 1]!) : gateName(zoneId(KINDS[(bolt - 1) % KINDS.length]!, Math.floor((bolt - 1) / KINDS.length) + 1, 0, 0))),
-} as const
 
 /** A gate between a leg and the next (the area's gate on its road, and the road's own ends). */
 export const LEG_GATE = {

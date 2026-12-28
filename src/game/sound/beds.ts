@@ -388,7 +388,7 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
   }
 }
 
-/** R371: what is left of the wind and the rain in the quiet after the last siren. */
+/** R371: what is left of the wind and the rain in the quiet after the last sensor. */
 const STILL = { wind: 0.12, rain: 0.3 } as const
 
 export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hearing, rng: () => number, at: number, tuning: NightTuning['bed'] = SPOKEN.bed): Bed {
@@ -458,7 +458,7 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
         rain.on = raining
         rain.level.gain.setTargetAtTime(!rain.on ? 0 : scene.rain ? 1 : tuning.rain, now, RAIN.inSeconds / 3)
       }
-      // R371: after the last siren the wind is down and the rain all but.
+      // R371: after the last sensor the wind is down and the rain all but.
       if ((scene.still === true) !== still) {
         still = scene.still === true
         parts.wind.gain.setTargetAtTime(still ? STILL.wind : 1, now, still ? 0.8 : 5)

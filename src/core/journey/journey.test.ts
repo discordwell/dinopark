@@ -25,9 +25,9 @@ import { buildingCells } from '../park/footprint.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { HALL_IDS } from '../data/halls.ts'
 import { ISLE_ROADS } from '../data/isleRoads.ts'
-import { BOLT } from '../data/journey.ts'
+import { gateHeld, gateVariant, HUB_KINDS } from '../data/hubs.ts'
 import { alongRoads } from '../paper/isle.ts'
-import { areasBolts } from '../view/roomView.ts'
+import { areasHeld } from '../view/hubView.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { TOWN_WALL } from '../breach/townWall.ts'
 import { shutOff } from '../breach/wayThrough.ts'
@@ -45,7 +45,7 @@ const step = (act: BreachAct, input = IDLE_INPUT): BreachAct => {
   if (!n.ok || n.state.act !== 'breach') throw new Error('the night is over')
   return n.state
 }
-/** The hall's all-clear given, and he out by the gate; or off a road by the end that goes to `to`. */
+/** The hall's sensor torn out, and he out by the gate; or off a road by the end that goes to `to`. */
 function goneOut(given: BreachAct, to?: Goal): BreachAct {
   let act = given
   const { road } = act.level, gate = road === undefined ? act.level.way!.town.gate : road.ends.find((e) => e.to === to)!
@@ -160,14 +160,14 @@ describe('the night across the island', () => {
     expect(again.withYou, 'and each of them once').toEqual(others)
   }, 60_000)
 
-  it('has a bolt on the town gate for every area, on the machine of each hall, and those he has seen to are drawn', () => {
-    const areas = ['landing', 'stables', 'hatchery'] as const, name = (a: (typeof areas)[number]): number => BOLT.of(a)
-    const first = areasBolts({ areas, done: [], seen: ['landing'] }), last = areasBolts({ areas, done: ['landing', 'hatchery'], seen: ['landing', 'hatchery', 'stables'] })
-    expect(first % 100_000, 'three, the first under his hands').toBe(3)
-    expect(last % 100_000, 'two drawn, the last under his hands').toBe(3 + 20 + 300)
-    // Whose each is, the one under his hands after those he has seen to.
-    expect(Math.floor(first / 100_000)).toBe(name('landing') + 100 * name('stables') + 10_000 * name('hatchery'))
-    expect(Math.floor(last / 100_000)).toBe(name('landing') + 100 * name('hatchery') + 10_000 * name('stables'))
+  it('tells on the little gate by each terminal how many zones of each kind still hold the town\'s, his own among them till he leaves it', () => {
+    const areas = ['landing', 'stables', 'hatchery'] as const, of = (x: ReturnType<typeof areasHeld>): Record<string, number> => Object.fromEntries(x.held.flatMap((n, k) => (n > 0 ? [[HUB_KINDS[k]!, n]] : [])))
+    const first = areasHeld({ areas, done: [], seen: ['landing'] }), last = areasHeld({ areas, done: ['landing', 'hatchery', 'stables'], seen: ['landing', 'hatchery', 'stables'] })
+    expect([of(first), HUB_KINDS[first.own]]).toEqual([{ arrivals: 1, breeding: 1, riding: 1 }, 'arrivals'])
+    expect([of(last), HUB_KINDS[last.own]]).toEqual([{ riding: 1 }, 'riding'])
+    // Twenty zones, several of a kind, told in one number and read back whole.
+    const many = { held: [3, 1, 5, 0, 4, 2, 5, 0, 0], own: 4, wet: true }
+    expect(gateHeld(gateVariant(many))).toEqual(many)
   })
 
   it('has his pen follow the roads from one area to the next, and not cross what lies between', () => {
@@ -352,7 +352,7 @@ describe('the night across the island', () => {
       expect(inTheRoom(room, woke) || distance(woke, way[0]) < 1, `${area}: in it again`).toBe(true)
       const goes = (from: BreachAct): number => Math.max(...[0, 1, 2, 3].map((k) => { let a: BreachAct = { ...from, breach: { ...from.breach, player: { ...from.breach.player, yaw: (k * Math.PI) / 2 } } }; for (let i = 0; i < 4 * TICK_HZ; i++) a = step(a, { ...IDLE_INPUT, moveZ: 1 }); return distance(a.breach.player.at, from.breach.player.at) }))
       expect(goes(act), `${area}: metres he gets from where he woke`).toBeGreaterThan(1.5)
-      // Nor in the doorway he came in by, which is bolted once the siren has sounded (a scripted night of the high land, seed 2).
+      // Nor in the doorway he came in by, which is bolted once the wires are out (a scripted night of the high land, seed 2).
       const shut = { ...act.breach, rooms: { ...act.breach.rooms!, zones: act.breach.rooms!.zones.map((z) => ({ ...z, bolted: h.pen })) } }
       expect(goes({ ...act, breach: nightLost(shut, act.level) }), `${area}: and with that door bolted`).toBeGreaterThan(1.5)
       const inIt = { ...act, breach: { ...shut, player: { ...act.breach.player, at: act.breach.rooms!.last!.snapshot.player.at } } }
@@ -364,7 +364,7 @@ describe('the night across the island', () => {
   }, 120_000)
 
   // R377: marked as gone and back at their places, they stood about there like statues, whoever had begun again or opened a night kept by an older version.
-  it('leaves nobody in the last area after its siren but the one by the gate, also begun again and opened on other ground', () => {
+  it('leaves nobody in the last area after its sensor but the one by the gate, also begun again and opened on other ground', () => {
     const { areas } = landing.journey!, area = areas.at(-1)!, at = layLeg(isle, { ...landing.journey!, seen: areas, done: areas.slice(0, -1), leg: { kind: 'area', area } })
     const h = at.level.rooms![0]!.hatches[0]!, way = tunnelLegs(h)[0]!, off = distance(way[0], way[1]), from = { x: way[0].x + ((way[1].x - way[0].x) / off) * 2, z: way[0].z + ((way[1].z - way[0].z) / off) * 2 }
     let act: BreachAct = { ...at, breach: { ...at.breach, armed: true, opening: null, phase: 'crossing', player: { ...at.breach.player, at: from, yaw: Math.atan2(from.x - way[0].x, from.z - way[0].z), underground: h.pen, inside: null } } }
@@ -398,9 +398,9 @@ describe('the night across the island', () => {
     const last = nextLeg(isle, goneOut(act))
     expect(last.level.road!.ends.map((e) => e.to)).toEqual([null, 'town'])
     expect(last.level.bigOne?.species).toBe(landing.level.bigOne?.species)
-    // Its wall stands where the town is and nowhere else, from the gate to both ends of the ground (R339).
+    // The town's wall runs from its gate to both ends of the ground (R339); and since 597 every gate before it stands in one.
     const wall = (a: BreachAct): number => a.level.geometry.colliders.filter((c) => c.id.startsWith('way:wall:')).length
-    expect([landing, road, act].map(wall)).toEqual([0, 0, 0])
+    expect(Math.min(...[landing, road, act].map(wall))).toBeGreaterThan(8)
     expect(wall(last) * TOWN_WALL.bay + 2 * TOWN_WALL.gate).toBeGreaterThanOrEqual(ROAD_GROUND.max.z - ROAD_GROUND.min.z - TOWN_WALL.bay * 2)
     // R335 on this road alone: there it comes to meet him; in an area whose hall has sounded it goes on about its ground.
     const legs = (from: BreachAct): Set<string> => { let a = from; const seen = new Set<string>(); for (let i = 0; i < 40 * TICK_HZ; i++) { a = step(a); seen.add(a.breach.headline.hunt?.leg ?? a.breach.headline.phase) } return seen }

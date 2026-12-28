@@ -175,6 +175,8 @@ export const COASTER_STANDS = {
   front: 8.5,
   /** From one car's middle to the next, and how long, wide and high one is. */
   car: { apart: 2.7, long: 2.4, wide: 1.5, high: 0.95 },
+  /** R438: the room of whoever sits in the front one, an arm's length about his head with it: over the rails from and to, and to each side of their middle. */
+  rider: { from: 0.35, to: 1.95, wide: 0.8 },
   /** The stair beside the first climb: how far out from the track its middle runs, half its width, its treads over the rails, its rail; and from how high over the ground it `clears` what stands under it, which reaches down to `deepest`. */
   walk: { out: 2.25, half: 0.8, overRail: 0.15, rail: 1.05, every: 3, clears: 3, deepest: -30 },
   /** The widened place at its head, and how far it goes on. */
@@ -225,6 +227,17 @@ export const ALONGSIDE = {
   penMetres: 34,
   /** The night's big one roars at the train from so near. */
   roars: 42,
+  /**
+   * R438, the train he rides himself, the loudest thing on the island. A free pair that hears it from as far as `heard` gets to the first place ahead of it, no more than `goes` off, where the rails run `low` to `high` over the ground, and
+   * is under them as it comes; one within `after` with no such place goes after it. `clear`: metres of rail before the station and after it where none waits. Those within `station` of its stair as it leaves go no farther with it than its
+   * far end, and stay there for the rest of the ride and `away` seconds longer; of the others one pair comes in with it: `comesIn` seconds before that the rest let it go. `asks`: ticks from one time a pair is asked to the next. `springs`: one that is so far ahead of his car and so far beside it, and it so far up over that, springs at it, once.
+   */
+  his: { most: 5, heard: 170, after: 95, goes: 130, low: 2.3, high: 6.6, step: 7, clear: 34, station: 100, away: 60, comesIn: 14, asks: 15, springs: { ahead: [2, 13], aside: 7.5, up: [1.6, 6.6] },
+    /** Home, the first time tonight, the pair that came in with it goes up its stair, quickly for so long, and stands beside the front car and looks for him so many seconds (SEAT_NIGHT.stir: who sits still is not found); and is there `by` then or gives it up. */
+    looks: { hurries: 7, stands: 15, by: 45 },
+    /** The large one at the glass of its pen strikes at the pane before its nose: it begins so many `seconds` before its jaws are there (0.46: where they stand widest in its attack, animal.apex, from 0.25 on), so that the front car is then so many
+     *  metres short of it (`ahead`), where he sees it without turning his head; up to so `late`, if it is no farther than `reach` from the middle of the glass; so hard (GLASS_NIGHT.holds: the pane is all cracks, and holds). */
+    bites: { ahead: 8, seconds: 0.46, late: 6, reach: 12, hard: 3 } },
 } as const
 
 /**
@@ -240,7 +253,7 @@ export const ON_HIGH = { from: 6, to: 20, share: 1.4, most: 3, crouched: 0.62, h
 export const GLASS_STANDS = { half: 3, rib: 3, high: 4.75, lintel: 2.75, level: 6.5, before: 5, gate: 3.3, pier: { off: 3.2, radius: 0.34 }, off: 5.5,
   /** The rails in one lie `low` on its floor and climb so much of what they do by day, and from `over` it on its vault goes up with them; down from where they run outside over so many metres `before` it, and nothing that holds them up stands so `near` its gateways; where they come in over that
    *  they stop a body from `under` them, `wide` across. */
-  rails: { low: 0.25, climbs: 0.35, over: 2.4, before: 12, near: 4, under: 0.4, wide: 1.7 } } as const
+  rails: { low: 0.25, climbs: 0.35, /* R438: 2.4 till 2026-12-27; a gateway's fanlight then hung a hand's breadth over whoever sits in the train. */ over: 1.7, /* and so many metres to each side of a rib */ thick: 1.8, before: 12, near: 4, under: 0.4, wide: 1.7 } } as const
 
 /**
  * R351: what the glass takes. A pane `holds` so many points; from `stars` on it is starred, from `webs` on all of it is cracks, and from `gives` on it goes on breaking by itself, a point every

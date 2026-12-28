@@ -1,16 +1,16 @@
-/** R418: what a hall has of its own while its siren is wound, in the frame: the pieces of it that move (src/assets/looks/brochure/halls/behind.ts), by how much of it is there (breach/behindHim.ts). */
+/** R418: what a hall has of its own while he is at the wires, in the frame: the pieces of it that move (src/assets/looks/brochure/halls/behind.ts), by how much of it is there (breach/behindHim.ts). */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ZoneNight, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, OpeningMoment } from '../../contract/view.ts'
 import { behindShare, cardsStruck, clockIn, comesBehind, hookSwings, scaleHand, WARM } from '../breach/behindHim.ts'
-import { sirenOwnOf } from '../breach/hallAt.ts'
+import { hallOwnOf } from '../breach/hallAt.ts'
 import { byClock, cardNow } from '../breach/timeClock.ts'
 import { hallFacing, hallPoint, inTheRoom } from '../breach/roomPlace.ts'
 import { BASIN, HALL_WORK, LARDER, TRUNK } from '../data/halls.ts'
 import { WARNING } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { BEHIND, CARDS, LANTERN, SCALE } from '../data/sirens.ts'
+import { BEHIND, CARDS, LANTERN, SCALE } from '../data/silences.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
@@ -32,7 +32,7 @@ export function behindEntities(level: BreachLevel, b: Night, room: ZoneRoom, z: 
     const p = hallPoint(room, at)
     return entity(`${key}:behind:${name}`, 'keeper.behind', v3(p.x, floor + high, p.z), { facing: facing + turn, ...more })
   }
-  switch (sirenOwnOf(room)) {
+  switch (hallOwnOf(room)) {
     case 'scale': {
       const { face, small } = SCALE, roll = -2 * Math.PI * SCALE.turns * scaleHand(level, b, z)
       return [piece('hand', { x: 0, z: face.z }, face.high, 0, { variant: HAND, scale: face.radius, roll }), piece('small', small, small.high, small.turn, { variant: HAND, scale: small.radius, roll })]
@@ -56,7 +56,7 @@ export function behindEntities(level: BreachLevel, b: Night, room: ZoneRoom, z: 
   }
 }
 
-/** How far up the hoist has a bundle, 0 to 1: the rows by turns, the half nearer the siren after the other. */
+/** How far up the hoist has a bundle, 0 to 1: the rows by turns, the half nearer the terminal after the other. */
 function liftOf(n: ZoneNight, tick: number, row: number, i: number): number {
   const t = n.own?.done === undefined ? 0 : clamp((tick - n.own.done) / TICK_HZ / HALL_WORK.runs.hoist)
   return clamp((t - row * 0.5 - (i < 3 ? 0.182 : 0)) / 0.318)

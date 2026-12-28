@@ -173,7 +173,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
       return hit ? [hit.distance, owner(hit.object)] : null
     })
   }
-  const points = printer ? createFarPoints(printer.viewport, printer.depth) : null
+  const points = printer ? createFarPoints(printer) : null
   // art/night-life: the eyes on you are a level pair read from each animal's own posed head (actors.ts).
   const eyes = printer ? eyePairs(printer.viewport, printer.depth) : null
   const relief = scenery.land === undefined ? undefined : groundOf(scenery.land)
@@ -407,6 +407,9 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
       if (view.hands !== undefined) own ??= createOwnHandsLayer(eyeGroup, (rig) => {
         night?.apply(rig, 'fp.own')
         overWorld.over(rig)
+      }, (fallen) => {
+        night?.apply(fallen, 'prop.rounds')
+        root.add(fallen)
       })
       own?.draw(scope !== null ? null : staged.hands ?? (view.hands === undefined || view.way?.scene != null ? null : view.hands), camera, frameSeconds)
       const inEye: EntityView[] = []
@@ -482,6 +485,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
           inRoom: view.room?.inRoom === true,
           ...(view.room?.behindDoor === undefined ? {} : { behindDoor: view.room.behindDoor }),
           ...(buried && view.room?.current !== undefined ? { current: view.room.current } : {}),
+          ...(buried && view.room?.dazed !== undefined ? { dazed: view.room.dazed } : {}),
           ...(feet === null ? {} : { feet }),
           ...(g === null ? {} : { ground: (x: number, z: number) => surfaceAt(g, x, z) }),
           roofed: view.roofed === true,

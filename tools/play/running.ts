@@ -74,7 +74,7 @@ for (const player of players) {
       (outAt[i] ??= []).push(e.at / 60)
       kinds.set(`${i + 1} ${e.result.kind}`, (kinds.get(`${i + 1} ${e.result.kind}`) ?? 0) + 1)
       bill.push(e.result.billM)
-      hurt.push(e.result.hurt)
+      hurt.push(e.result.killed)
       long.push(e.result.seconds)
       if (i > 0 && g.escapes[i - 1]!.result.kind === e.result.kind) alike++
     })

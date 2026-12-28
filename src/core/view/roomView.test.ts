@@ -1,13 +1,15 @@
 /**
  * The keeper rooms as the frame draws them (roomView.ts): nothing of them on any other night; on the one night the pens' fences whole
  * and open at their keeper's gates, the zone you are under and its tunnels round you, the eye below ground, the rain gone
- * there, the hand that goes to the wheel and the crank, and the bolts on its little gate.
+ * there, the hand that goes to the wheel and in behind the terminal, and what its little gate says.
  */
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { Seed } from '../../contract/ids.ts'
 import { withWay } from '../breach/mapNight.ts'
-import { ALL_CLEAR, HATCH_PEEK, ROOM, ROOM_LOOK } from '../data/room.ts'
+import { HATCH_PEEK, ROOM, ROOM_LOOK } from '../data/room.ts'
+import { gateHeld } from '../data/hubs.ts'
+import { TERMINAL } from '../data/terminal.ts'
 import { PLAYER } from '../data/breach.ts'
 import { nightOf } from '../frontback/night.ts'
 import { groundAt } from '../ground/world.ts'
@@ -72,8 +74,8 @@ describe('the rooms in the frame', () => {
     }
   })
 
-  // 2026-12-23 (playtest two-4, 1509): the all-clear's red lamp lay in the gutters of the tunnel outside its shut door, and was taken for blood.
-  it("no lamp of the room reaches down a tunnel whose door is shut, its bay's and its all-clear's among them", () => {
+  // 2026-12-23 (playtest two-4, 1509): the red lamp of the siren of then lay in the gutters of the tunnel outside its shut door, and was taken for blood.
+  it("no lamp of the room reaches down a tunnel whose door is shut, its bay's and its terminal's among them", () => {
     const h = room.hatches[out]!
     const [mouth, next] = tunnelLegs(h)[0]!
     const long = Math.hypot(next.x - mouth.x, next.z - mouth.z)
@@ -81,7 +83,7 @@ describe('the rooms in the frame', () => {
     expect(down(0.5).room!.behindDoor).toBeUndefined()
     const shut = down(Math.min(long, 8))
     const { min, max } = shut.room!.behindDoor!
-    for (const e of shut.entities.filter((x) => [ART.clear, ART.floor, ART.bay, ART.bench, ART.rack].includes(x.asset as never))) {
+    for (const e of shut.entities.filter((x) => ['keeper.terminal', ART.floor, ART.bay, ART.bench, ART.rack].includes(x.asset as never))) {
       expect(e.at.x > min.x && e.at.x < max.x && e.at.z > min.z && e.at.z < max.z, e.key).toBe(true)
     }
   })
@@ -147,7 +149,7 @@ describe('the rooms in the frame', () => {
     }
   })
 
-  it("your hand goes to a hatch's wheel and round with its knob, and to the all-clear's crank, and E does nothing where it does not go", () => {
+  it("your hand goes to a hatch's wheel and round with its knob, and in behind the terminal, and E does nothing where it does not go", () => {
     const h = room.hatches[out]!
     const handOf = (p: Played) => breachView(p.act, []).hands!.reach
     // (The guard post's paper has gone down first: both hands were on it.)
@@ -168,40 +170,51 @@ describe('the rooms in the frame', () => {
     p = facing(hold(p, ROOM.wheelSeconds / 4, { use: true }), h.facing)
     expect(tick(p, { ...IDLE_INPUT, use: true }).act.breach.rooms!.zones[zone]!.wheels[out]).toBeGreaterThan(p.act.breach.rooms!.zones[zone]!.wheels[out]!)
     p = facing(hold(placed(roomed, room.lever.at, true), 1.5), room.lever.facing)
-    expect(handOf(p)?.grip).toBe('crank')
-    p = hold(p, ALL_CLEAR.seconds + 0.1, { use: true })
+    const waits = handOf(p)!, casing = seen(p).find((e) => e.asset === 'keeper.terminal')!, toWall = { x: -Math.sin(casing.facing), z: -Math.cos(casing.facing) }
+    expect([waits.grip, waits.done, waits.behind!.in]).toEqual(['behind', null, 0])
+    // One press; and a while on it is round behind the casing, nearer the wall than its middle.
+    p = hold(tick(p, { ...IDLE_INPUT, use: true }), 4)
+    const inside = handOf(p)!
+    expect([inside.grip, inside.behind!.in]).toEqual(['behind', 1])
+    expect((inside.at.x - casing.at.x) * toWall.x + (inside.at.z - casing.at.z) * toWall.z).toBeGreaterThan(0.2)
+    p = hold(p, TERMINAL.seconds - 2)
     expect(p.act.breach.rooms!.zones[zone]!.thrownAt).toBeDefined()
-    expect(handOf(p)).toBeNull()
-    expect(seen(p).find((e) => e.asset === ART.clear)?.clip).toBe('dead')
+    expect([handOf(p), breachView(p.act, []).hands!.torn !== undefined]).toEqual([null, true])
+    expect(seen(p).find((e) => e.asset === 'keeper.terminal')?.clip).toBe('dead')
+    // His eyes are used to the glass: for a while after it is dark he makes out little.
+    const dazed = (q: Played): number => breachView(q.act, []).room!.dazed ?? 0
+    expect([dazed(p), dazed(hold(p, TERMINAL.dark.stays + TERMINAL.dark.back))]).toEqual([1, 0])
+    expect(breachView(hold(p, 4).act, []).hands!.torn).toBeUndefined()
   })
 })
 
-describe('the all-clear among several rooms', () => {
-  it('its little gate has a bolt for each room, and which are drawn is told in every one of them', () => {
+describe('the terminal among several rooms', () => {
+  it('its little gate says how many rooms still hold the town gate, and says it in every one of them', () => {
     const many = roomed.act
     const zones = many.level.rooms!
     const under = (z: number, signalled: readonly number[]) => {
       const night = many.breach.rooms!
       const breach = { ...many.breach, player: { ...many.breach.player, at: zones[z]!.lever.at, inside: null, underground: zones[z]!.hatches[0]!.pen }, rooms: { ...night, zones: night.zones.map((x, i) => (signalled.includes(i) ? { ...x, thrownAt: many.breach.tick } : x)) } }
-      return breachView({ ...many, breach }, []).entities.find((e) => e.asset === ART.clear)!
+      return breachView({ ...many, breach }, []).entities.find((e) => e.asset === 'keeper.terminal')!
     }
     expect(zones.length).toBeGreaterThan(1)
-    expect(under(0, []).variant).toBe(zones.length)
-    expect(under(1, []).variant).toBe(zones.length + 10)
-    expect(under(1, [0]).variant).toBe(zones.length + 10 + 100)
+    const left = (e: { readonly variant?: number }): number => gateHeld(e.variant!).held.reduce((n, k) => n + k, 0)
+    expect([left(under(0, [])), left(under(1, [])), left(under(1, [0]))]).toEqual([zones.length, zones.length, zones.length - 1])
+    // The one he is in stays till he has seen its slat fall.
+    expect(left(under(0, [0]))).toBe(zones.length)
     expect([under(0, []).clip, under(0, [0]).clip]).toEqual(['on', 'dead'])
   })
 
-  // Fresh player one-3, 2026-12-23: "a ratchet and a heavy clunk" far off after the first siren sent him back across the hall to see what had opened.
-  it("signalled, the bolt that falls is heard at the machine and seen there, and only then counted aloud", () => {
+  // Fresh player one-3, 2026-12-23: "a ratchet and a heavy clunk" far off after the first of the sirens there were then sent him back across the hall to see what had opened.
+  it("its wires out, the slat that falls is heard at the terminal and seen there, and only then counted aloud", () => {
     const z = level.rooms!.findIndex((r) => r.hatches.length > 1)
     const lever = level.rooms![z]!.lever
     let p = placed(roomed, lever.at, true)
     p = { ...p, act: { ...p.act, breach: { ...p.act.breach, player: { ...p.act.breach.player, yaw: lever.facing, underground: level.rooms![z]!.hatches[0]!.pen }, mapNight: { ...p.act.breach.mapNight!, lockdown: { tick: p.act.breach.tick, at: 'town' as const } } } } }
-    for (let i = 0; i < (ALL_CLEAR.seconds + 2) * 30 && !p.events.some((e) => e.kind === 'allClear'); i++) p = tick({ ...p, events: [] }, { ...IDLE_INPUT, use: true })
+    for (let i = 0; i < (TERMINAL.seconds + 4) * 30 && !p.events.some((e) => e.kind === 'sensorOut'); i++) p = tick({ ...p, events: [] }, { ...IDLE_INPUT, use: true })
     const { sounds, entities } = breachView(p.act, p.events)
-    const bolt = sounds.find((c) => c.sound === 'clear.bolt')!
-    const machine = entities.find((e) => e.asset === ART.clear)!
+    const bolt = sounds.find((c) => c.sound === 'wire.slat')!
+    const machine = entities.find((e) => e.asset === 'keeper.terminal')!
     expect(bolt.at).not.toBeNull()
     expect(Math.hypot(bolt.at!.x - machine.at.x, bolt.at!.z - machine.at.z)).toBeLessThan(ROOM.panel.deepMetres + 0.1)
     expect(sounds.some((c) => c.sound === 'job.done')).toBe(false)

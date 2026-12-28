@@ -12,7 +12,8 @@ import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from 'three'
 import { expect, it } from 'vitest'
 import type { FbPark } from '../../src/core/frontback/park.ts'
 import { slotsOf } from '../../src/game/builder/rideWays.ts'
-import { readPark, struckOf } from './struckOf.ts'
+import { readPark } from './readPark.ts'
+import { struckOf } from './struckOf.ts'
 import { struckBy } from './struckBy.ts'
 
 const kept = readPark<Record<string, unknown>>(gunzipSync(readFileSync(join(import.meta.dirname, 'struck.parks.json.gz'))).toString())
