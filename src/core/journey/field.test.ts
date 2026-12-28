@@ -25,7 +25,9 @@ import { offLine, pointAlong } from './roadLine.ts'
 const from = oneNight('compact')
 const his: HisOut[] = [{ species: 'stegosaurus', name: 'Sedge', area: 'landing', pen: 3 }, { species: 'triceratops', name: 'Plum', area: 'landing', pen: 4 }]
 const spec = (seed: number, of: RoadSpec['from'], to: readonly Goal[], late = 0): RoadSpec => ({ seed: seed * 16 + 1 + late, from: of, to, late, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'triceratops', strays: [], field: { his } })
-const ROADS = [spec(1, 'landing', ['hatchery', 'stables', 'high']), spec(3, 'hatchery', ['stables', 'high'], 1), spec(4, 'stables', ['safari'], 2), spec(5, 'aviary', ['town'], 3)] as const
+/** To the open range, with the gate that belongs before it: on one such road in four the land has no level place so wide. */
+const toRange = [4, 5, 6, 7].map((seed) => spec(seed, 'stables', ['safari'], 2)).find((s) => roadNight(s, from).level.road!.field!.things.some((t) => t.kind === FIELD_HOME.safari))!
+const ROADS = [spec(1, 'landing', ['hatchery', 'stables', 'high']), spec(3, 'hatchery', ['stables', 'high'], 1), toRange, spec(5, 'aviary', ['town'], 3)] as const
 
 describe.each(ROADS.map((s) => [`${s.from} to ${s.to.join(', ')}`, s] as const))('the open land beside the road from %s', (_, of) => {
   const act = roadNight(of, from), { level } = act, road = level.road!, field = road.field!, spot = (p: Vec2) => ({ x: p.x, z: p.z, y: groundAt(level, p) }), start = spot(pointAlong(road.lines[0]!, 14).at)
@@ -39,7 +41,8 @@ describe.each(ROADS.map((s) => [`${s.from} to ${s.to.join(', ')}`, s] as const))
       expect(distance(its[0]!.at, e.at)).toBeLessThanOrEqual(FIELD.home[1])
     }
     const homes = new Set(road.ends.map((e) => e.to ?? of.from).flatMap((a) => (a === 'town' ? [] : [FIELD_HOME[kindOf(a)]])))
-    for (const t of field.things) if (Object.values(FIELD_HOME).includes(t.kind)) expect(homes.has(t.kind), t.kind).toBe(true)
+    // A bench belongs to a resort, and stands on a road's one rise besides.
+    for (const t of field.things) if (t.kind !== 'bench' && Object.values(FIELD_HOME).includes(t.kind)) expect(homes.has(t.kind), t.kind).toBe(true)
   })
 
   it('stands on ground as level as its foot, and one comes up to all of it', () => {
