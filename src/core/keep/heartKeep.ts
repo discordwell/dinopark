@@ -5,7 +5,7 @@
  */
 import { NURSERY, RANGE, RESORT, NET } from '../data/areas.ts'
 import { FB_BUILDING } from '../data/frontBack.ts'
-import { KIND, N, draftOf, type FbPark, type FbPen } from '../frontback/park.ts'
+import { KIND, N, cellOf, draftOf, xOf, yOf, type FbPark, type FbPen } from '../frontback/park.ts'
 import { prune } from '../frontback/ways.ts'
 import { PIECE_ID, fromDraft, layPath, newArea } from '../areas/site.ts'
 import type { Area } from '../areas/state.ts'
@@ -18,7 +18,22 @@ export interface OnItsHeart {
   readonly gone: readonly Gone[]
 }
 
-export function onItsHeart(seed: number, area: Area): OnItsHeart {
+/** The shortest way over `old` walks from a cell to one of `walks`, both ends in it; empty where they do not lead there. */
+function wayBack(from: number, old: (c: number) => boolean, walks: ReadonlySet<number>): readonly number[] {
+  const next = new Map([[from, -1]]), queue = [from]
+  for (let i = 0; i < queue.length; i++) {
+    const c = queue[i]!
+    if (walks.has(c)) { const way: number[] = []; for (let p = c; p >= 0; p = next.get(p)!) way.push(p); return way }
+    for (const [x, y] of [[xOf(c), yOf(c) - 1], [xOf(c) + 1, yOf(c)], [xOf(c), yOf(c) + 1], [xOf(c) - 1, yOf(c)]] as const) {
+      const n = cellOf(x, y)
+      if (n >= 0 && !next.has(n) && (old(n) || walks.has(n))) { next.set(n, c); queue.push(n) }
+    }
+  }
+  return []
+}
+
+/** `arches`: the cells of its site where a walk goes over into the next zone (areas/crossings.ts). */
+export function onItsHeart(seed: number, area: Area, arches: readonly number[] = []): OnItsHeart {
   // A zone of squares is kept with the house that was fitted onto it (squares/heart.ts): it stands as it stood.
   if (area.heart !== undefined) return { area, pens: [], gone: [] }
   const { site } = area, now = newArea(seed, area.id, area.since), h = now.site, ids = new Set(h.buildings.map((b) => b.id))
@@ -47,8 +62,15 @@ export function onItsHeart(seed: number, area: Area): OnItsHeart {
     draft.laneParent[c] = root(h.laneParent, c) ? -1 : -2
     if (house(h, c)) { draft.kind[c] = KIND.building; draft.owner[c] = h.owner[c]! } else way(c, root(h.pathParent, c), root(h.laneParent, c))
   }
+  // What of the old walks leads from an arch to today's stays: his lanes and pens have come to lie round it, and a new one (areas/joins.ts) often finds no way. The rest went with the old house.
+  const walks = new Set(cells.filter((c) => root(h.pathParent, c)))
+  for (const arch of arches) for (const c of wayBack(arch, (n) => root(site.pathParent, n) && !house(h, n), walks)) {
+    walks.add(c)
+    draft.pathParent[c] = -1
+    way(c, true, draft.laneParent[c] !== -2)
+  }
   draft.terrain = terrain
-  draft.buildings = [...h.buildings, ...site.buildings.filter((b) => !ids.has(b.id) && !taken.has(b.id))]
+  draft.buildings =[...h.buildings, ...site.buildings.filter((b) => !ids.has(b.id) && !taken.has(b.id))]
   draft.pens = site.pens.filter((p) => !taken.has(p.id))
   draft.grounds = site.grounds.filter((g) => !taken.has(g.id))
   prune(draft)

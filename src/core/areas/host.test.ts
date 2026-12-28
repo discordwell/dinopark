@@ -6,14 +6,18 @@ import { MONTH_TICKS, isAt } from '../running/clock.ts'
 import { areaAct, resortPriceM, tryAct, type AreaAct } from './acts.ts'
 import { hostKeepsM, hostMayAsk, planesDueM } from './host.ts'
 import { bedsWanting, newResort, offerNow } from './hostOffer.ts'
-import { playIsle } from './play.ts'
+import { isleWith } from '../testing/isleWith.ts'
 import { readIsle } from './reading.ts'
 import { actOn, startIsle, tickIsle, type IsleRun } from './run.ts'
 import type { Happened, Isle } from './state.ts'
-import { landingZoo } from './zoo.ts'
 
-/** A player's island after ten days, rich, nobody asking for anything. */
-const TEN: Isle = (() => { const { party: _, ...isle } = playIsle(3, landingZoo(3), 'sensible', 10).isle; return { ...isle, cashM: 500, loanM: 0 } })()
+/** Bare of resorts but for so many, whatever the island had. */
+const withResorts = (isle: Isle, n: number): Isle => { let left = n; return { ...isle, areas: isle.areas.map((a) => ({ ...a, resorts: a.resorts.filter((x) => x.given || left-- > 0) })) } }
+/** A player's island after ten days, rich, nobody asking for anything; so many want to come that with one resort of his own every bed and every seat of the small planes is taken. */
+const TEN: Isle = (() => {
+  const { party: _, ...isle } = isleWith((i) => i.areas.flatMap((a) => a.resorts).filter((x) => !x.given).length >= HOST.resorts && readIsle(withResorts({ ...i, planes: 0 }, 1)).wanted > PLANES.seats + RESORT.beds, 10)
+  return { ...isle, cashM: 500, loanM: 0 }
+})()
 const YES: Isle = { ...TEN, host: { says: 'yes', on: TEN.day } }
 /** The same with small planes: more want to come, and have a bed, than there are seats. */
 const FULL: Isle = { ...YES, planes: 0 }
@@ -35,8 +39,6 @@ function looked(isle: Isle, cashM = isle.cashM): IsleRun {
   until(r, LOOKS + 0.01)
   return r
 }
-/** Bare of resorts but for so many, whatever the island had. */
-const withResorts = (isle: Isle, n: number): Isle => { let left = n; return { ...isle, areas: isle.areas.map((a) => ({ ...a, resorts: a.resorts.filter((x) => x.given || left-- > 0) })) } }
 
 describe('the hotel manager asks', () => {
   it('once the third resort stands and larger planes were bought twice, and not before', () => {
@@ -150,6 +152,7 @@ it('a game kept while he sees to it goes on with him, his order and all', () => 
   const r = looked(FULL), open = openIsle(encodeIsle({ run: r }, 0))!
   expect(open.run.isle.host).toEqual({ says: 'yes', on: TEN.day, planes: true })
   for (let i = 0; i < MONTH_TICKS / 2; i++) { tickIsle(r); tickIsle(open.run) }
-  expect([open.run.isle.planes, open.run.isle.cashM]).toEqual([r.isle.planes, r.isle.cashM])
-  expect(r.isle.planes).toBe(1)
+  expect([open.run.isle.planes, r.isle.planes]).toEqual([1, 1])
+  // Not to the cent: guests on their way over to the next zone are no part of a save (crossOver.ts).
+  expect(Math.abs(open.run.isle.cashM - r.isle.cashM)).toBeLessThan(0.1)
 })

@@ -5,7 +5,8 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { Goal } from '../../contract/journey.ts'
 import { playIsle } from '../areas/play.ts'
 import { areaAct, landIsle } from '../areas/acts.ts'
-import { areaName, type Isle } from '../areas/state.ts'
+import { areaName, areaOf, firstOf, waysOn, type Isle } from '../areas/state.ts'
+import type { HeartId } from '../data/areas.ts'
 import { startIsle } from '../areas/run.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { advanceBreach } from '../acts/breach.ts'
@@ -25,7 +26,6 @@ import { cellCentreWorld } from '../ids.ts'
 import { buildingCells } from '../park/footprint.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { HALL_IDS } from '../data/halls.ts'
-import { waysAmong } from '../squares/ways.ts'
 import { metresOf } from './roadLine.ts'
 import { gateHeld, gateVariant } from '../data/hubs.ts'
 import { squareAt } from '../data/squares.ts'
@@ -182,9 +182,10 @@ describe('the night across the island', () => {
   })
 
   it('has his pen follow the roads from one area to the next, and not cross what lies between', () => {
-    const ways = waysAmong(['stables', 'woods', 'safari']), roads = ways.roads.map((r) => r.line)
-    // From the landing's halt to the woods', which lie beyond the stables: as the roads themselves have it.
-    for (const to of ['stables', 'woods', 'safari'] as const) {
+    const ways = waysOn(isle), roads = ways.roads.map((r) => r.line)
+    // From the landing's halt to that of every zone of his, those that lie beyond another too: as the roads themselves have it.
+    expect(isle.areas.length).toBeGreaterThan(3)
+    for (const { id: to } of isle.areas.slice(1)) {
       const way = alongRoads(roads, ways.halt('landing'), ways.halt(to))
       expect(way[0]).toEqual(ways.halt('landing'))
       expect(way.at(-1)).toEqual(ways.halt(to))
@@ -210,7 +211,8 @@ describe('the night across the island', () => {
   })
 
   it('has near him in an area whoever looks after its animals by day', () => {
-    const to = road.level.road!.ends.map((e) => e.to).find((x) => x === 'stables') as 'stables', men = [1, 3, 4, 5].map((m) => m as (typeof road.breach.withYou)[number])
+    // The one of those the road leads to where most of his animals live.
+    const pens = (id: HeartId): number => areaOf(isle, id)!.site.pens.length, to = road.level.road!.ends.flatMap((e) => (e.to === null || e.to === 'town' || e.to === 'landing' ? [] : [e.to])).sort((a, b) => pens(b) - pens(a))[0]!, men = [1, 3, 4, 5].map((m) => m as (typeof road.breach.withYou)[number])
     const out = goneOut({ ...road, breach: { ...road.breach, withYou: men } }, to), into = (carers: readonly (number | undefined)[]): BreachAct => nextLeg({ ...isle, areas: isle.areas.map((a) => (a.id !== to ? a : {
       ...a, site: { ...a.site, pens: a.site.pens.map(({ carer: _, ...p }, i) => { const carer = carers[Math.min(i, carers.length - 1)]; return { ...p, ...(carer === undefined ? {} : { carer }) } }) },
     })) }, out)
@@ -365,7 +367,7 @@ describe('the night across the island', () => {
 
   // Ten of fourteen scripted nights that stuck (2026-12-25) stood on the middle of a hall, inside a net or a rack: whoever died in an area after he had been in its hall was put there and could not move.
   it('begins a night lost in any area again in its hall, where he can walk', () => {
-    const at = layLeg(isle, { ...landing.journey!, seen: ['landing', 'stables'], done: ['landing'], leg: { kind: 'area', area: 'stables' } })
+    const his = firstOf(isle, 'stables')!.id, at = layLeg(isle, { ...landing.journey!, seen: ['landing', his], done: ['landing'], leg: { kind: 'area', area: his } })
     for (const area of HALL_IDS) {
       const room = { ...at.level.rooms![0]!, hall: area }, h = room.hatches[0]!
       const inside = { ...at, level: { ...at.level, rooms: [room] } }, way = tunnelLegs(h)[0]!, off = distance(way[0], way[1]), from = { x: way[0].x + ((way[1].x - way[0].x) / off) * 2, z: way[0].z + ((way[1].z - way[0].z) / off) * 2 }

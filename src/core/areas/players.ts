@@ -23,21 +23,17 @@ import { readIsle } from './reading.ts'
 import { rideGates, rideOn } from './ride.ts'
 import { isLandPlayer, nextLand, type LandPlayer } from './landPlayers.ts'
 import { groundOf } from './site.ts'
-import { areaOf, nextArea, firstOf, type Area, type Isle } from './state.ts'
+import { areaOf, firstOf, type Area, type Isle } from './state.ts'
 import { wishNow } from './wishes.ts'
 
 /**
  * 'sensible' does what the letters, the wishes and the numbers say; 'zookeeper' only pens and beds and never leaves the
- * landing until its money is idle; 'hasty' takes the first place that fits.
+ * landing until its money is idle; 'hasty' takes the first place that fits. All of them buy land by the square, as 'squares' does (landPlayers.ts).
  */
 export type IslePlayer = 'sensible' | 'zookeeper' | 'hasty' | LandPlayer
 export const ISLE_PLAYERS: readonly IslePlayer[] = ['sensible', 'zookeeper', 'hasty']
-/** The next land for him, whole blocks at their old places or squares of his own choosing. */
-function nextFor(isle: Isle, player: IslePlayer): { readonly act: AreaAct; readonly priceM: number } | undefined {
-  if (isLandPlayer(player)) return nextLand(isle, player) ?? undefined
-  const next = nextArea(isle)
-  return next && { act: { do: 'buy', area: next.id }, priceM: next.priceM }
-}
+/** The next land for him, squares of his own choosing: something of each, but for those who are out for zoos or for breeding. */
+const nextFor = (isle: Isle, player: IslePlayer): { readonly act: AreaAct; readonly priceM: number } | undefined => nextLand(isle, isLandPlayer(player) ? player : 'squares') ?? undefined
 
 type Ok = Extract<Tried, { ok: true }>
 export interface Choice { readonly act: AreaAct; readonly worth: number; readonly tried: Ok }
@@ -288,7 +284,7 @@ function choose(purse: Isle, player: IslePlayer): AreaAct | null {
   const sees = hostSees(purse), r = readIsle(purse)
   // What the hotel manager is about to spend on planes is not his to spend.
   const isle = savesForPlanes(purse) ? { ...purse, cashM: purse.cashM - planesWanted(purse)!.priceM - hostKeepsM(purse) } : purse
-  const rng = createRng(isle.seed).fork(`${player}:${isle.day}:${Math.round(isle.cashM)}:${isle.areas.map((a) => a.site.nextId).join()}`)
+  const rng = createRng(isle.seed).fork(`${player === 'sensible' ? 'squares' : player}:${isle.day}:${Math.round(isle.cashM)}:${isle.areas.map((a) => a.site.nextId).join()}`)
   const tries = TRIES[player]
   const pays = (c: Choice | null): AreaAct | null => (c && c.tried.priceM <= isle.cashM ? c.act : null)
   // The crates come first: the animals are ours.

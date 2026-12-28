@@ -8,16 +8,13 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { playIsle } from '../areas/play.ts'
-import { stocked } from '../testing/stocked.ts'
-import { areaOf } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
-import type { HeartId } from '../data/areas.ts'
+import type { Kind } from '../data/areas.ts'
 import { TERMINAL } from '../data/terminal.ts'
 import { HALL_IDS } from '../data/halls.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { OWN_OF, SCALE, STIRS, stirsAt } from '../data/silences.ts'
-import { startJourney } from '../journey/areas.ts'
-import { layLeg } from '../journey/legs.ts'
+import { legInto } from '../testing/isleWith.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { ownHandsOf } from '../view/ownHands.ts'
 import { usableOf } from './usable.ts'
@@ -28,19 +25,15 @@ import { standsAt } from './terminal.ts'
 
 // Its wires torn out takes some seconds in every hall, and minutes on a machine that is busy.
 vi.setConfig({ testTimeout: 300_000 })
-const laid = new Map<HeartId, BreachAct>()
+const laid = new Map<Kind, BreachAct>()
 beforeAll(() => {
   const played = playIsle(8, landingZoo(8), 'sensible', 22, { breeds: 'none' }).isle
-  laid.set('landing', layLeg(played, startJourney(played)))
-  for (const area of HALL_IDS) {
-    const isle = areaOf(played, area) === undefined ? { ...played, areas: [...played.areas, stocked(8, area)] } : played, j = startJourney(isle), seen: HeartId[] = ['landing', area]
-    // The second of four, over whose hall what lives there gathers as over the first.
-    laid.set(area, layLeg(isle, { ...j, areas: [...seen, ...HALL_IDS.filter((h) => h !== area).slice(0, 2)], seen, done: ['landing'], leg: { kind: 'area', area } }))
-  }
+  // Each hall as his second of four, over which what lives there gathers as over the first.
+  for (const area of ['landing', ...HALL_IDS] as const) laid.set(area, legInto(played, area).act)
 }, 600_000)
 
 /** He stands at the terminal of `area` with what is done by hand there done (`left`: not), and nothing that hunts is about; `men` of the six live. */
-function atSiren(area: HeartId, { left = false, men = 4 } = {}): BreachAct {
+function atSiren(area: Kind, { left = false, men = 4 } = {}): BreachAct {
   const act = laid.get(area)!, { lever, hatches } = act.level.rooms![0]!, at = standsAt(act.level.rooms![0]!), b = act.breach
   return {
     ...act, breach: {

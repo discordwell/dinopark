@@ -5,16 +5,15 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
 import type { RoomsEvent } from '../../contract/room.ts'
 import { advanceBreach } from '../acts/breach.ts'
-import { newArea } from '../areas/site.ts'
 import { playIsle } from '../areas/play.ts'
-import { areaOf } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
-import type { HeartId } from '../data/areas.ts'
+import type { Kind } from '../data/areas.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { FEED, HOIST, NETS, WAY_LAID, WAY_LIFTS, WAY_OF, type WayBelow, type WayIn } from '../data/waysIn.ts'
 import { distance } from '../geom/vec2.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
+import { legInto } from '../testing/isleWith.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { tunnelWay } from './roomPlace.ts'
 import { alongTunnel, tunnelMetres } from './tunnelHappens.ts'
@@ -23,19 +22,18 @@ import { hoistAt, wayThings } from '../view/wayInView.ts'
 import { nestAt, onTheWay, ownWay, sleeperAt, wayBays, waySpots } from './wayPlaces.ts'
 
 const isle = playIsle(4, landingZoo(4), 'sensible', 16, { desk: 'good' }).isle
-const laid = new Map<HeartId, BreachAct>()
+const laid = new Map<Kind, BreachAct>()
 /** The area as he comes to it second. */
-function area(id: HeartId): BreachAct {
+function area(id: Kind): BreachAct {
   let act = laid.get(id)
   if (act === undefined) {
-    const with_ = areaOf(isle, id) === undefined ? { ...isle, areas: [...isle.areas, newArea(4, id, 0)] } : isle, j = startJourney(with_), first = j.areas[0]!
-    act = layLeg(with_, { ...j, areas: [first, id], seen: [first, id], done: [first], leg: { kind: 'area', area: id } })
+    act = legInto(isle, id).act
     laid.set(id, act = { ...act, breach: { ...act.breach, tick: (120 * TICK_HZ) as Tick, armed: true, opening: null, phase: 'crossing', headline: { ...act.breach.headline, phase: 'away' } } })
   }
   return act
 }
 /** Those that go under the ground; the high land's is chair.test.ts's. */
-const WAYS = (Object.entries(WAY_OF) as [HeartId, WayIn][]).filter((x): x is [HeartId, WayBelow] => x[1] !== 'cable')
+const WAYS = (Object.entries(WAY_OF) as [Kind, WayIn][]).filter((x): x is [Kind, WayBelow] => x[1] !== 'cable')
 const own = (act: BreachAct) => ownWay(act.level)!
 type Way = Extract<RoomsEvent, { kind: 'way' }>
 interface Went { readonly act: BreachAct; readonly events: readonly GameEvent[]; readonly met: readonly Way['what'][] }
@@ -53,7 +51,7 @@ function goes(from: BreachAct, seconds: number, how: (a: BreachAct, t: number) =
   return { act, events, met: events.flatMap((e) => (e.kind === 'way' ? [e.what] : [])) }
 }
 /** Stood in it so many metres from the hall's door, to go toward the door; calm above unless `hunters`. */
-function stood(id: HeartId, metres: number, hunters = false): BreachAct {
+function stood(id: Kind, metres: number, hunters = false): BreachAct {
   const act = area(id), { h } = own(act), { at, dir } = alongTunnel(h, metres), b = act.breach
   return { ...act, breach: { ...b, ...(hunters ? {} : { actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const })) }), player: { ...b.player, at, underground: h.pen, inside: null, pitch: 0, stance: 'walk', yaw: Math.atan2(dir.x, dir.z) } } }
 }
@@ -75,7 +73,8 @@ describe("an area's own way down (R402)", () => {
     expect(long).toBeGreaterThan(18)
     expect(wayBays(h).reduce((s, b) => s + b.long, 0)).toBeCloseTo(long - WAY_LAID.foot - (h.bend === undefined ? 0 : 2 * WAY_LAID.turn), 4)
     expect(waySpots(h).length).toBeGreaterThan(0)
-    expect(level.waySigns!.length, 'boards from the gate to it').toBeGreaterThan(1)
+    // On squares his house may stand so near the gate that the one before it is all there is room for (on 1 to 3 zones of 10, 2026-12-28).
+    expect(level.waySigns!.length, 'boards from the gate to it').toBeGreaterThan(0)
     expect(ownWay(layLeg(isle, startJourney(isle)).level)).toBeNull()
   }, 180_000)
 

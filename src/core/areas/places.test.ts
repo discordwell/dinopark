@@ -19,17 +19,22 @@ const does = (isle: Isle, a: AreaAct): Isle => { const out = areaAct({ ...isle, 
 
 describe('what is in hand', () => {
   // breeds-3: $7.4M for the yard a tip proposed for Ember, and its own lane ran through the only ground she fitted; "Something stands in the way", about sixty times.
-  it('has a place where it stands as it is said, or one click that makes one, in every area of a full island', () => {
+  it('has a place where it stands as it is said, or one click that makes one, or a zone that has one, in every zone of a full island; and where it is said to have none anywhere, it has none', () => {
     const { isle } = playIsle(3, landingZoo(3), 'sensible', 12, { breeds: 'goal' })
-    const said = { place: 0, one: 0, elsewhere: 0 }
+    const said = { place: 0, one: 0, elsewhere: 0, nowhere: 0 }
+    /** Whether any corner of the whole island would do for it. */
+    const anywhere = (hand: InHand, eats: boolean): boolean => isle.areas.some((a) => TURNS.some((turn) => fitCorners(a, hand.part, turn).some((corner) => {
+      const t = areaAct({ ...isle, cashM: 1e6 }, hand.act(a.id, corner, turn))
+      return t.ok && (!eats || readIsle(t.isle).areas.find((x) => x.area.id === a.id)!.site.pens.at(-1)!.kept)
+    })))
     for (const { id } of isle.areas) for (const [hand, eats] of [...(['gallimimus', 'triceratops', 'diplodocus', 'tyrannosaurus'] as const).map((s) => [pen(s), true] as const), [house('yard'), false] as const, [house('station'), false] as const]) {
       const found: Found = placeFor(isle, id, hand), fedAt = (i: Isle): boolean => !eats || readIsle(i).areas.find((a) => a.area.id === id)!.site.pens.at(-1)!.kept
       if (found.best && (!eats || found.best.way.fed > 0)) { said.place++; expect(fedAt(does(isle, hand.act(id, found.best.corner, found.best.turn)))).toBe(true) }
       else if (found.makes) { said.one++; const { act, then } = found.makes; expect(fedAt(does(does(isle, act), hand.act(id, then.corner, then.turn)))).toBe(true) }
-      else { said.elsewhere++; expect(found.elsewhere).not.toBeNull() }
+      else if (found.elsewhere) { said.elsewhere++; const { area, place } = found.elsewhere; expect(area).not.toBe(id); expect(areaAct({ ...isle, cashM: 1e6 }, hand.act(area, place.corner, place.turn)).ok).toBe(true) }
+      else { said.nowhere++; expect(anywhere(hand, eats), `in the hand at ${id}`).toBe(false) }
     }
-    expect(said.place).toBeGreaterThan(0)
-    expect(said.one).toBeGreaterThan(0)
+    expect(Object.entries(said).filter(([, n]) => n === 0)).toEqual([])
   }, 120_000)
 })
 
