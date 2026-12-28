@@ -252,6 +252,7 @@ export function animal(press: Press, spec: Animal) {
     ...(spec.charge ? { charge: runPeriod } : {}),
     stunned: 2.6,
     warn: spec.warn,
+    ...(spec.kind === 'gallimimus' && { sleep: 2.5 }),
     ...extra,
     ...(species && { flinch: recoilSeconds, limp: walk * .8, stumble: walk * 1.2 }),
   }

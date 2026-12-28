@@ -66,6 +66,8 @@ export interface EntityView {
   readonly traits?: Traits
   /** R385: over him who lies there: where it holds its head, or puts its foot. Absent: as its clip has it. */
   readonly over?: OverView
+  /** It lies asleep and has lifted its head so far, 0 to 1 (a calm night's herd, core/visit/view.ts). Absent: its head is down. */
+  readonly headUp?: number
   /** R423: where it has a round of his, and lives: its tail hangs, or it goes lame on the foot on that side of it. Absent: whole. */
   readonly hurt?: 'tail' | 'left' | 'right'
 }
