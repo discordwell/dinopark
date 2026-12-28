@@ -1,13 +1,13 @@
 /**
- * An area's heart in another version (R337): where its houses, its paths or its lanes stand otherwise in today's table (data/areas.ts HEART) than in
- * the area as it was kept, the heart is stood where it belongs now, and what the player had there makes room. What hangs on the old ways is laid
- * again by keep.ts `fitted` after it, and here for the grounds: a resort, a nursery, a lookout, a range.
+ * The landing's house in another version (R337): where its houses, its paths or its lanes stand otherwise in today's table (data/areas.ts HEART) than in
+ * the landing as it was kept, they are stood where they belong now, and what the player had there makes room. What hangs on the old ways is laid
+ * again by keep.ts `fitted` after it, and here for the grounds: a resort, a nursery, a range.
  */
-import { NURSERY, RANGE, RESORT, NET } from '../data/areas.ts'
+import { NURSERY, RANGE, RESORT } from '../data/areas.ts'
 import { FB_BUILDING } from '../data/frontBack.ts'
 import { KIND, N, cellOf, draftOf, xOf, yOf, type FbPark, type FbPen } from '../frontback/park.ts'
 import { prune } from '../frontback/ways.ts'
-import { PIECE_ID, fromDraft, layPath, newArea } from '../areas/site.ts'
+import { PIECE_ID, fromDraft, layPath, theLanding } from '../areas/site.ts'
 import type { Area } from '../areas/state.ts'
 import { leads, type Gone } from './keep.ts'
 
@@ -36,7 +36,7 @@ function wayBack(from: number, old: (c: number) => boolean, walks: ReadonlySet<n
 export function onItsHeart(seed: number, area: Area, arches: readonly number[] = []): OnItsHeart {
   // A zone of squares is kept with the house that was fitted onto it (squares/heart.ts): it stands as it stood.
   if (area.heart !== undefined) return { area, pens: [], gone: [] }
-  const { site } = area, now = newArea(seed, area.id, area.since), h = now.site, ids = new Set(h.buildings.map((b) => b.id))
+  const { site } = area, now = theLanding(seed), h = now.site, ids = new Set(h.buildings.map((b) => b.id))
   /** What of a site is the heart's: a house, or a root of its paths or lanes. */
   const house = (s: FbPark, c: number): boolean => s.owner[c]! >= PIECE_ID || ids.has(s.owner[c]!)
   const root = (parent: Int16Array, c: number): boolean => parent[c] === -1
@@ -84,17 +84,16 @@ export function onItsHeart(seed: number, area: Area, arches: readonly number[] =
   prune(draft)
 
   const { nursery, brood, ...rest } = area, stays = <T extends { readonly id: number }>(all: readonly T[]): T[] => all.filter((x) => !taken.has(x.id)), goes = (all: readonly { readonly id: number }[]): number => all.filter((x) => taken.has(x.id)).length
-  const lookouts = area.sky?.lookouts ?? [], houses = (n: number, what: Gone['what'], backM: number): Gone[] => Array.from({ length: n }, () => ({ what, name: null, backM }))
-  const wanted = new Set(wants), masts = area.sky && now.sky ? [...now.sky.masts, ...area.sky.masts.filter((m) => !now.sky!.masts.includes(m) && !wanted.has(m) && site.terrain[m] === 'ridge')] : []
+  const houses = (n: number, what: Gone['what'], backM: number): Gone[] => Array.from({ length: n }, () => ({ what, name: null, backM }))
   return {
     area: {
-      ...rest, site: { ...fromDraft(area, draft), terrain }, resorts: [...now.resorts, ...stays(area.resorts.filter((r) => !r.given))], ranges: stays(area.ranges), ride: area.ride?.some((c) => wanted.has(c)) ? null : area.ride,
-      sky: area.sky && { ...area.sky, masts, lookouts: stays(lookouts) }, ...(nursery && !taken.has(nursery.id) ? { nursery } : {}), ...(brood && !(nursery && taken.has(nursery.id)) ? { brood } : {}),
+      ...rest, site: { ...fromDraft(area, draft), terrain }, resorts: [...now.resorts, ...stays(area.resorts.filter((r) => !r.given))], ranges: stays(area.ranges),
+      ...(nursery && !taken.has(nursery.id) ? { nursery } : {}), ...(brood && !(nursery && taken.has(nursery.id)) ? { brood } : {}),
     },
     pens: site.pens.filter((p) => taken.has(p.id)),
     gone: [
       ...site.buildings.filter((b) => taken.has(b.id)).map((b): Gone => ({ what: 'building', name: b.kind, backM: FB_BUILDING[b.kind].priceM })), ...houses(goes(area.resorts), 'resort', RESORT.priceM), ...houses(goes(nursery ? [nursery] : []), 'nursery', NURSERY.priceM),
-      ...houses(goes(lookouts), 'lookout', NET.lookoutM), ...area.ranges.filter((r) => taken.has(r.id)).map((r): Gone => ({ what: 'range', name: null, backM: (site.grounds.find((g) => g.id === r.id)?.cells.length ?? 0) * RANGE.fenceM })),
+      ...area.ranges.filter((r) => taken.has(r.id)).map((r): Gone => ({ what: 'range', name: null, backM: (site.grounds.find((g) => g.id === r.id)?.cells.length ?? 0) * RANGE.fenceM })),
     ],
   }
 }

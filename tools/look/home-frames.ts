@@ -17,8 +17,7 @@ import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { distance } from '../../src/core/geom/vec2.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
 import { tickOf } from '../../src/core/ids.ts'
-import { startJourney } from '../../src/core/journey/areas.ts'
-import { layLeg } from '../../src/core/journey/legs.ts'
+import { legTo, zoneNamed } from '../../src/core/testing/isleWith.ts'
 import { driveBuild, root } from '../drive.ts'
 import { besideThePen } from '../play/homes.ts'
 
@@ -27,8 +26,7 @@ const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root,
 
 async function stood(spec: string): Promise<BreachAct> {
   const [seed, area, name, seconds, how] = spec.split('/') as [string, string, string, string, string?], down = how === 'down' || how === 'feet' ? how : undefined
-  const isle = deserialize(await readFile(`${process.env.ISLES ?? '.audit/isles'}/${seed}-16.v8`)) as Isle, j = startJourney(isle), k = j.areas.indexOf(area as never)
-  const act = layLeg(isle, { ...j, seen: j.areas.slice(0, k + 1), done: j.areas.slice(0, k), leg: { kind: 'area', area: area as never } }), { level, breach: b } = act
+  const isle = deserialize(await readFile(`${process.env.ISLES ?? '.audit/isles'}/${seed}-16.v8`)) as Isle, there = zoneNamed(isle, area), act = legTo(there.isle, there.id), { level, breach: b } = act
   const l = level.loved!.find((x) => x.name === name)!, deck = how !== 'deck' && how !== 'stair' ? undefined : breachScenery(level, act.park).entities.find((e) => e.asset === 'platform.deck' && act.park.views.some((v) => `view:${v.id}` === e.key && v.pen === l.pen))!
   const on = (x: number, z: number): { x: number; z: number } => ({ x: deck!.at.x + x * Math.cos(deck!.facing) + z * Math.sin(deck!.facing), z: deck!.at.z - x * Math.sin(deck!.facing) + z * Math.cos(deck!.facing) })
   const at = deck === undefined ? besideThePen(act, l)! : how === 'deck' ? on(0, 2) : on(10.5, -4.5), feet = how === 'deck' ? groundAt(level, deck!.at) + DECK.high : groundAt(level, at), w = whereIs(level, b, l), sq = penSquare(level.animals.find((x) => x.pen === l.pen)!.cells, level.cellWorldMetres), mid = { x: (sq.min.x + sq.max.x) / 2, z: (sq.min.z + sq.max.z) / 2 }

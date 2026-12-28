@@ -57,13 +57,15 @@ function shutOn(isle: Pick<Isle, 'areas' | 'bred'>, j: Journey): readonly ShutAr
   return j.owns.filter((id) => !j.areas.includes(id)).flatMap((area) => { const a = areaOf(isle, area), dear = a === undefined || j.met?.includes(area) === true ? undefined : dearestIn(isle, a); return [{ area, ...(dear === undefined ? {} : { dear }) }] })
 }
 
+/**
+ * Whether a night can go to an area: by its animals and not by its kind, for he may keep some in a resort, and a resort with none has no hall. One way down is enough, a pen's hatch or, where they run in herds, that of the house: he goes
+ * down and comes up by it, for a door is bolted behind him only where two others are left (breach/roomDoors.ts). (Till 2026-12-28 a hall wanted two, and a zone more than one square.)
+ */
+export const nightGoesTo = (a: Area): boolean => a.site.pens.length > 0 || (heartOf(a).pieces.length > 0 && a.ranges.some((r) => r.prey || r.pack))
 /** The areas of the night: the one his chair is in first, then every other in which animals live (R449), those he cared for most before the rest; of two as dear, the one that is nearer it in the island's own order. */
 export function areasOfTheNight(isle: Isle): readonly HeartId[] {
   const first = chairIn(isle)
-  // By its animals and not by its kind: he may keep some in a resort, and a resort with none has no hall. One way down is enough, a pen's hatch or, where they run in herds, that of the house: he goes down and comes up by it, for
-  // a door is bolted behind him only where two others are left (breach/roomDoors.ts). (Till 2026-12-28 a hall wanted two, and a zone more than one square.)
-  const animals = (a: Area): boolean => a.site.pens.length > 0 || (heartOf(a).pieces.length > 0 && a.ranges.some((r) => r.prey || r.pack))
-  const rest = isle.areas.filter((a) => a.id !== first && animals(a))
+  const rest = isle.areas.filter((a) => a.id !== first && nightGoesTo(a))
     .map((a) => ({ id: a.id, dear: caredFor(isle, a) }))
     .sort((a, b) => b.dear - a.dear || areaOrder(a.id) - areaOrder(b.id))
   return [first, ...rest.map((a) => a.id)]
@@ -91,7 +93,7 @@ export function goalsOf(j: Journey): readonly Goal[] {
 function armsFrom(j: Journey, from: HeartId): readonly Goal[] {
   const left = goalsOf(j)
   if (left.length <= JOURNEY.arms) return left
-  const ways = waysFor({ from, to: left, ...(j.zones === undefined ? {} : { zones: j.zones }) }), far = new Map(left.map((g) => [g, metresOf(ways.between(from, g))]))
+  const ways = waysFor({ from, to: left, zones: j.zones }), far = new Map(left.map((g) => [g, metresOf(ways.between(from, g))]))
   const near = [...left].sort((a, b) => far.get(a)! - far.get(b)! || left.indexOf(a) - left.indexOf(b)).slice(0, JOURNEY.arms)
   return left.filter((g) => near.includes(g))
 }
@@ -173,5 +175,5 @@ export function roadFrom(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day' | 'b
   const away = lostOn(isle, j).flatMap(({ from: at, animal: { species, name, coat, genes } }): HuntersOf[] => hunterOf(species).map((s) => ({ area: at.area, home: at.pen, species: s, n: 1, name, ...(coat ? { coat } : {}), ...(genes ? { genes } : {}) })))
   // R418: one of the night's roads has one alone on it, the first he comes by.
   const lone = j.seen.length === 1 + isle.seed % Math.max(1, j.areas.length - 1) && !allDone(j)
-  return { ...(j.names === undefined ? {} : { names: j.names }), ...(j.zones === undefined ? {} : { zones: j.zones }), ...(shut.length === 0 ? {} : { shut }), camps, ...(built.length === 0 ? {} : { built }), ...(things.length === 0 ? {} : { things }), seed: isle.seed * 16 + j.seen.length, from, to, ...(later.length === 0 ? {} : { later }), late: lateness(j), bad: to.map((g) => (g === 'town' ? 0 : gone(isle, g, stageOf(j.seen.length, j.areas.length)))), hunters: huntersOnIsle(isle), ...(his === undefined ? {} : { pairs: roadPairs(his, away, ROAD_LIFE.pairs.most, lone) }), ...(j.big !== undefined && allDone(j) ? { big: j.big } : {}), ...(j.crossed === true ? { crossed: true as const } : {}), cars: j.cars ?? { drove: 0 }, ...(lone ? { lone: true as const } : {}), wild: WILD_LARGE[landOf(areaOf(isle, from) ?? { id: from })], strays: straysOn(isle, j), ...(FIELD.on ? { field: outBy(isle, j) } : {}) }
+  return { ...(j.names === undefined ? {} : { names: j.names }), zones: j.zones, ...(shut.length === 0 ? {} : { shut }), camps, ...(built.length === 0 ? {} : { built }), ...(things.length === 0 ? {} : { things }), seed: isle.seed * 16 + j.seen.length, from, to, ...(later.length === 0 ? {} : { later }), late: lateness(j), bad: to.map((g) => (g === 'town' ? 0 : gone(isle, g, stageOf(j.seen.length, j.areas.length)))), hunters: huntersOnIsle(isle), ...(his === undefined ? {} : { pairs: roadPairs(his, away, ROAD_LIFE.pairs.most, lone) }), ...(j.big !== undefined && allDone(j) ? { big: j.big } : {}), ...(j.crossed === true ? { crossed: true as const } : {}), cars: j.cars ?? { drove: 0 }, ...(lone ? { lone: true as const } : {}), wild: WILD_LARGE[landOf(areaOf(isle, from) ?? { id: from })], strays: straysOn(isle, j), ...(FIELD.on ? { field: outBy(isle, j) } : {}) }
 }

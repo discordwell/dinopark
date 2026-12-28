@@ -71,11 +71,13 @@ describe('on a road of the night', () => {
 
   it('stands beside what they left, every piece of it, off the road, and he can come to it', () => {
     const bare: string[] = []
+    let camps = 0
     for (const { seed, n, act: { level } } of all) {
       const road = level.road!, start = pointAlong(road.lines[0]!, 14).at, seen = reached(level, PERSON, { ...start, y: groundAt(level, start) })
       for (const { kind, by } of road.spec.camps!) {
         const f = level.finds!.find((x) => x.kind === kind)!, his = road.things!.filter((t) => t.by === by), where = `night ${seed}, road ${n + 1}, before ${by}`
         // A roof goes over the very thing they left, and beside a ditch there is not always room for its posts (2 of 180 on roads between squares, 2026-12-28).
+        camps++
         if (!his.some((t) => t.kind === 'roof')) bare.push(where)
         expect(his.map((t) => t.kind).filter((k) => k !== 'roof').sort(), where).toEqual(ROAD_KINDS.filter((k) => k !== 'roof').sort())
         for (const t of his) {
@@ -86,6 +88,7 @@ describe('on a road of the night', () => {
         expect([[1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]].some(([x, z]) => { const p = { x: f.at.x + x!, z: f.at.z + z! }; return isReached(level, seen, { ...p, y: groundAt(level, p) }, 0.8) }), `${where}: reached`).toBe(true)
       }
     }
+    expect(bare.length / camps, `${camps} camps, no roof ${bare.join('; ')}`).toBeLessThan(0.05)
   }, 120_000)
 
   it('is drawn where it stands, his lamp with a light that burns or is out the whole night through', () => {

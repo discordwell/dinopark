@@ -1,78 +1,111 @@
+import { HALL_WORK } from '../../../../../core/data/halls.ts'
+import { control } from './control.ts'
 import { type Cut, PI, arc, loft, random, type V } from '../../ink.ts'
 import { K, pipe } from '../../keeper.ts'
-import { flat, lamp, lit, sides } from '../a-common.ts'
+import { clamp, part, flat, lamp, lit, sides } from '../a-common.ts'
 import { black, brass, ivory, lip, oval, room, rubber } from './house.ts'
 import type { LaterRoom } from './seam.ts'
 
-const felt = ['#439c83', '#c16141', '#637db0', '#e7a43f']
-const velvet = '#773437', plum = '#462b32'
+const felt = ['#635c49', '#57574b', '#3e524b', '#746148']
+const velvet = '#773437', plum = '#462b32', hollow = '#0b1215'
 
-// The keeper sees out through the smile. The eyes are sewn on over it.
-function mask(m: Cut, i: number) {
-  const skin = felt[i]!
-  loft(m, [[-.44, .18, .26, .26], [-.24, .17, .54, .48], [.12, .14, .55, .44],
-    [.37, .06, .46, .28], [.62, .08, .43, .24], [.72, .05, .34, .16]], skin)
-  loft(m, [[-.32, -.17, .39, .27], [.13, -.27, .49, .23], [.58, -.27, .39, .17]], black)
-  loft(m, [[-.31, -.37, .34, .13], [.2, -.47, .47, .135], [.61, -.48, .32, .09]], '#f1b95e')
+// A pair of empty shells. There is daylight through the teeth and nothing
+// behind the holes where the eyes should be. The wearer looked out at the jaw.
+function mask(m: Cut, skin: string, split: boolean) {
+  loft(m, [[-.406, .032, .297, .314], [-.168, .143, .463, .485], [.223, .176, .452, .39],
+    [.506, .097, .329, .219], [.836, .143, .307, .192], [.912, .124, .226, .102]], skin, 8)
+  loft(m, [[-.33, -.251, .369, .194], [.057, -.295, .405, .119],
+    [.604, split ? -.514 : -.381, .26, .085], [.824, split ? -.558 : -.377, .182, .054]], skin, 6)
+  // The neck of the hood, with its underside open over the peg.
+  m.lathe((j) => j === 1 ? '#303534' : skin,
+    [[-.563, .315, .288, 0, -.177], [-.071, .427, .309, 0, -.127]], 8, false)
   for (const s of sides) {
-    m.at([s * .297, .417, .319], s * .43, () => {
-      loft(m, [[-.18, 0, .181, .213], [0, 0, .178, .22], [.09, 0, .135, .175]], ivory)
-      if (i === 2 && s > 0) {
-        oval(m, '#413033', 0, 0, .096, .117, .146)
-        for (let j = -2; j <= 2; j++)
-          m.beam(ivory, [-.09, j * .047, .098], [.09, j * .047 + .041, .098], .012)
-        return
+    m.at([s * .35, .337, .275], s * .92, () => {
+      oval(m, hollow, 0, 0, .018, .154, .126, 8)
+      m.tri('#867b64', [-.16, .038, .03], [.143, .113, .025], [.032, .181, -.042])
+    }, 1, -.311 * s, -.298)
+    oval(m, hollow, s * .117, .144, .917, .049, .044, 5)
+    for (let j = 0; j < 6; j++) {
+      if (split && j === 3 && s > 0) continue
+      const z = .121 + .122 * j, x = [.36, .338, .297, .269, .26, .245][j]!
+      const y = -.133 - .053 * Math.sin(3.72 * j) - (j === 4 ? .134 : .063)
+      m.tri('#c9b98d', [s * x, .028, z], [s * (x - .009), .014, z + .116], [s * (x + .012), y, z + .061])
+      if (j > 1) {
+        const jaw = -.234 - j * (split ? .053 : .017)
+        m.tri(K.lagging, [s * (x - .025), jaw, z], [s * (x - .068), jaw - .024, z + .117], [s * (x - .047), jaw + .104, z + .031])
       }
-      oval(m, black, -.023 * s, -.028, .094, .084, .116)
-      oval(m, ivory, -.05 * s, .029, .097, .019, .027, 5)
-    }, 1, -s * .18)
-    oval(m, rubber, s * .208, .087, .724, .055, .048, 7)
-    for (let j = 0; j < 3; j++) {
-      const z = -.047 + .161 * j, a = .465 - .025 * j
-      m.tri(ivory, [s * a, -.046, z], [s * (a - .019), -.052, z + .164], [s * (a + .012), -.261, z + .061])
     }
-    m.tri(ivory, [s * .29, -.105, .71], [s * .14, -.105, .718], [s * .21, -.285, .671])
-    m.tri(ivory, [s * .296, -.422, .604], [s * .17, -.415, .621], [s * .218, -.315, .619])
+    m.tri('#c9b98d', [s * .19, .045, .903], [s * .067, .033, .901], [s * .141, -.159, .858])
+    for (let j = 0; j < 5; j++) {
+      const y = -.33 + .072 * j
+      m.tri(K.lagging, [s * .371, y, -.208], [s * .369, y + .021, -.214], [s * .423, y + .038, -.121])
+    }
   }
-  for (let j = 0; j < 3; j++) {
-    const z = .083 - .17 * j
-    m.post(i === 1 ? '#478d87' : '#c65939', 0, .702 - j * .067, z, .153, .38 - j * .031, .02, 5)
+}
+
+function suit(m: Cut, skin: string, wet: boolean, lean: number) {
+  // Wooden shoulders in collapsed canvas. No cap across the neck or cuffs.
+  m.box(K.steel, 0, 2.316, 0, .022, .291, .022)
+  for (const s of sides) {
+    const cuff = 1.302 + lean * s, x = .342 * s
+    m.beam('#796349', [0, 2.198, 0], [s * .244, 2.056, 0], .035)
+    m.lathe((_, j) => j === 0 ? hollow : wet && j < 3 ? '#2a3c39' : skin, [
+      [cuff + .017, .083, .072, x, .096], [cuff, .102, .097, x, .096],
+      [cuff + .282, .084, .085, .371 * s, .053], [1.78, .123, .119, .343 * s, .028],
+      [2.09, .112, .117, .213 * s]], 6, false)
+    m.disc(hollow, x, cuff + .018, .096, .083, .076, 6)
+    const foot = .186 + .051 * s + lean
+    m.lathe((_, j) => j === 0 ? hollow : wet && j < 3 ? '#273935' : skin, [
+      [foot, .14, .134, .154 * s], [foot + .064, .128, .129, .157 * s],
+      [.511, .086, .115, .13 * s, -.04], [.7, .138, .143, .134 * s, .047],
+      [1.231, .162, .163, .119 * s]], 7, false)
+    m.disc(hollow, .154 * s, foot + .034, 0, .12, .12, 7)
+    m.tri('#424641', [.039 * s, 1.187, .137], [.256 * s, 1.124, .072], [.158 * s, .756, .173])
+  }
+  m.lathe((i, j) => i === 3 || i === 4 ? (wet ? '#212e2d' : '#383b35') : i === 0 || i === 7 ? (wet && j < 4 ? '#414741' : '#867e65') : skin,
+    [[.969, .244, .134], [1.199, .307, .206], [1.49, .248, .167, lean / 2],
+      [1.785, .268, .195], [2.046, .305, .177], [2.139, .152, .124]], 8, false)
+  m.disc(hollow, 0, 2.089, 0, .174, .125, 8)
+  m.tri(hollow, [-.183, 2.105, -.145], [.183, 2.105, -.145], [0, 1.451, -.216])
+  for (let j = 0; j < 6; j++) m.panel('#161f20', 0, 1.06 + .051 * j, -.201, .023, .031)
+  for (const s of sides) {
+    m.beam('#a59777', [s * .172, 2.105, -.117], [0, 1.451, -.209], .016)
+    m.tri('#363834', [s * .228, 1.995, .076], [s * .111, 1.776, .182], [s * .157, 1.93, .151])
+  }
+  m.box(brass, 0, 1.391, -.208, .028, .133, .018)
+  if (wet) {
+    for (let j = -3; j <= 3; j++) {
+      const x = .027 * j, y = 1.773 + .136 * Math.cos(3 * j)
+      m.tri('#253a37', [x, y, .191], [x + .043, 1.481, .182], [x - .023, 1.131, .209])
+    }
+    m.tri('#293f3f', [-.124, 1.5, -.202], [.101, 1.387, -.217], [.038, .803, -.167])
+    for (const s of sides) {
+      const x = s * .154
+      m.tri('#4c696a', [x, .757, -.091], [x + .033, .722, -.111], [x - .039, .347, -.152])
+      m.tri('#738388', [x, .372, -.156], [x + .015, .38, -.157], [x + .009, .255, -.149])
+      m.tri('#889898', [x, .109, -.103], [x + .016, .076, -.105], [x - .011, .065, -.107])
+    }
+    m.disc('#1b3132', .091, .016, -.029, .507, .485, 13, .21)
+    for (let j = 0; j < 6; j++) {
+      const x = -.106 + .059 * j
+      m.tri('#496263', [x, .018, .031], [x + .029, .018, .026], [x - .054, .018, .198])
+    }
   }
 }
 
 function suits(m: Cut, s: number) {
   m.at([3.3 * s, 0, -1], -s * PI / 2, () => {
-    flat(m, '#192327', 0, .011, 0, 3.13, .8)
+    flat(m, '#161c1d', 0, .011, 0, 3.164, .778)
     for (const t of sides) {
       m.box(K.iron, 1.421 * t, .07, 0, .15, .14, .61)
-      m.box(K.steel, 1.421 * t, 1.375, 0, .066, 2.75, .066)
+      m.box(K.steel, 1.421 * t, 1.264, 0, .066, 2.528, .066)
     }
-    pipe(m, K.bright, -1.48, 1.48, 2.714, 0, .055)
-    m.box(K.iron, 0, .198, 0, 2.84, .098, .092)
-    for (const t of sides) m.at([.694 * t, 0, 0], t * .123, () => {
-      const skin = felt[(s + 1) + (t + 1) / 2]!
-      m.post(plum, 0, 2.408, 0, .217, .098, .249)
-      m.disc(black, 0, 2.46, 0, .198, .181)
-      m.box(K.steel, 0, 2.612, 0, .026, .235, .026)
-      for (const k of sides) {
-        m.beam(brass, [0, 2.513, 0], [k * .347, 2.37, 0], .043)
-        m.beam(skin, [k * .313, 2.297, 0], [k * .501, 1.88, .04], .253)
-        m.beam(skin, [k * .501, 1.96, .04], [k * .479, 1.516 + k * .097, .109], .216)
-        m.lathe((_, j) => j ? skin : plum, [[.336, .142, .184, .231 * k], [.431, .161, .17, .223 * k],
-          [.697, .114, .11, .193 * k], [1.329, .217, .204, .166 * k]], 7)
-      }
-      m.lathe((i, j) => i === 3 || i === 4 ? plum : i === 7 || i === 0 ? (j % 2 ? '#dca361' : '#ecc787') : skin,
-        [[1, .284, .148], [1.27, .406, .226], [1.604, .358, .223], [1.81, .318, .196],
-          [2.11, .357, .243], [2.323, .392, .2], [2.406, .206, .178]], 8)
-      // A half-open zip down the spine.
-      m.tri(black, [-.155, 2.396, -.174], [.155, 2.396, -.174], [0, 1.848, -.224])
-      for (const k of sides) m.beam(K.lagging, [k * .153, 2.376, -.168], [0, 1.85, -.238], .026)
-      m.box(brass, 0, 1.804, -.244, .048, .132, .031)
-      for (let n = 0; n < 4; n++) {
-        const y = 1.59 - n * .145
-        m.tri('#c37746', [0, y, -.196], [0, y - .168, -.198], [.015, y - .127, -.304])
-      }
-    })
+    pipe(m, K.steel, -1.48, 1.48, 2.454, 0, .055)
+    m.box(K.iron, 0, .146, 0, 2.84, .067, .067)
+    for (let j = -1; j <= 1; j++) {
+      const lean = .055 * Math.sin(3 * s + j * 4)
+      m.at([.917 * j, 0, 0], .181 * s + lean, () => suit(m, felt[1 + j + (s > 0 ? 1 : 0)]!, s > 0 && !j, lean))
+    }
   })
 }
 
@@ -122,56 +155,64 @@ function mending(m: Cut) {
   }
 }
 
+function rack(m: Cut) {
+  m.disc('#151c1e', 0, .008, 0, 1.389, 1.315, 18, .074)
+  m.post(rubber, 0, .091, 0, 1.19, .175, 1.191, 14)
+  m.post(K.iron, 0, 1.279, 0, .106, 2.39)
+  for (let j = 0; j < 8; j++) m.at([0, 0, 0], j * PI / 4, () => {
+    m.box('#384043', 0, .492, 1.127, .042, .701, .042)
+    m.beam(rubber, [0, .691, 1.113], [0, 1.241, .031], .054)
+  })
+  for (const y of [.31, .825]) m.lathe('#454c49', [[y, 1.167, 1.167], [y + .054, 1.167, 1.167]], 16, false)
+  // A damp hood has slipped off its former into the wire basket.
+  m.at([-.178, .169, -.66], -.82, () => {
+    m.lathe((i, j) => j > 2 ? '#222f2b' : i % 3 ? '#495952' : '#334039',
+      [[0, .627, .308], [.153, .56, .355], [.41, .332, .268, .129], [.543, .229, .198, .179],
+        [.534, .197, .165, .179], [.248, .17, .152, .139]], 9, false)
+    m.disc(hollow, .139, .251, 0, .184, .155, 9)
+  })
+  // One on the lower peg, facing the corner. Two more sit above it on a shared swivel.
+  m.post(K.steel, .218, .859, .589, .059, 1.443)
+  m.at([.218, 1.482, .576], 1.748, () => mask(m, '#555348', true), .873, -.172, .193)
+}
+
 export const heads: LaterRoom = {
   shell(m) {
-    room(m, 7, 7, '#4b3b37', '#343442')
+    room(m, 7, 7, '#212626', '#262e32')
     const rand = random(24)
-    for (let i = -20; i <= 20; i++) for (let j = 0; j < 4; j++)
-      flat(m, rand() < .5 ? '#87593d' : '#956a48', i * .34, .002, -5.25 + 3.5 * j, .332, 3.49)
+    for (let i = -10; i <= 10; i++) for (let j = 0; j < 5; j++)
+      flat(m, rand() < .5 ? '#353939' : '#383b39', i * .666, .002, -5.6 + 2.8 * j, .654, 2.779)
     for (const s of sides) {
       suits(m, s)
-      m.box(plum, 3.3 * s, 4.866, 0, .235, .248, 14)
+      m.box(K.iron, 3.3 * s, 4.866, 0, .235, .248, 14)
     }
-    for (let j = 0; j < 53; j++) {
-      const [s, c] = arc(rand(), 1), r = 1.662 + rand() * 1.062, x = s * r, z = c * r - 1
-      m.tri('#835034', [x, .011, z], [x + rand() * .204, .011, z], [x, .011, z + .029])
-    }
-    m.at([0, 0, -1], 0, () => {
-      for (let i = 0; i < 20; i++) {
-        const ray = (a: number): V => {
-          const [s, c] = arc(a, 20)
-          return [s * 2.73, .006, c * 2.73]
-        }
-        m.tri(i % 2 ? velvet : '#a77643', [0, .006, 0], ray(i), ray(i + 1))
-      }
-      m.at([0, .008, 0], 0, () => lip(m, plum, 0, 0, 0, 2.804, 2.689, 20), 1, 0, PI / 2)
-      m.disc(plum, 0, .009, 0, 1.704, 1.732, 20, .054)
-      m.disc(black, 0, .012, 0, 1.36, 1.38, 20)
-      m.lathe((i, j) => [rubber, brass, i % 2 ? '#24595a' : '#387771', brass, velvet, brass][j]!,
-        [[0, 1.22, 1.22], [.118, 1.22, 1.22], [.18, 1.19, 1.19], [.841, 1, 1],
-          [.915, 1.218, 1.218], [1.04, 1.218, 1.218], [1.103, 1.159, 1.159]], 16)
-      m.post(velvet, 0, 1.812, 0, .251, 1.444)
-      for (let i = 0; i < 4; i++) m.at([0, 0, 0], PI + i * PI / 2 + .127, () => {
-        const y = [1.787, 2.662, 1.902, 2.918][i]!
-        m.post(brass, 0, (y + .736) / 2, .612, .081, y - 1.382)
-        m.at([0, y, .57], [.103, -.307, -.366, .131][i]!, () => mask(m, i), 1, i % 2 ? .182 : -.093, i ? .132 : -.064)
-        for (let j = -1; j <= 1; j++) m.at([0, 0, 0], j * .39, () => {
-          m.post(K.iron, 0, 1.143, 1.104, .099, .083)
-          lit(m, () => m.post(K.glow, 0, 1.218, 1.104, .081, .094, .063))
-        })
-      })
-    })
+    m.at([0, 0, -1], 0, () => rack(m))
+    // A single inspection tube beyond the heads, down at the level of their mouths.
+    for (const s of sides) m.box(K.iron, s * 1.909, 4.151, .894, .026, 1.698, .026)
+    m.box(K.iron, 0, 3.277, .894, 4.001, .139, .193)
+    lit(m, () => m.box('#77978e', 0, 3.162, .856, 3.811, .146, .093))
   },
-  lamps: () => [lamp(.25, 1.345, -2.58, 'sodium', 1.36), lamp(-1.313, 1.345, .076, 'brood', .92)],
+  lamps: () => [lamp(-.187, 3.095, .826, 'cold', .664)],
   piece: mending,
   stirs: {
-    at: [3.3, 2.725, -1],
+    at: [0, 2.806, -1],
     draw(m) {
-      m.box(brass, 0, -.167, 0, .025, .335, .025)
-      for (const s of sides) m.beam(brass, [0, -.328, 0], [0, -.46, s * .282], .036)
-      m.box(brass, 0, -.46, 0, .031, .031, .585)
+      m.box(K.iron, 0, -.414, 0, 1.416, .081, .086)
+      m.post(K.steel, 0, -.414, 0, .142, .142, .142, 8)
+      for (const s of sides) {
+        m.box(K.steel, .642 * s, -.217, 0, .062, .493, .062)
+        m.at([s * .642, .083 + s * .137, 0], PI - s * .984, () =>
+          mask(m, s < 0 ? '#646254' : '#475b56', s > 0), 1.14, .154 * s, .136 + .092 * s)
+      }
     },
-    pose(it, t) { it.rotation.y = .34 + .29 * Math.sin(.84 * t) },
+    pose(it, t) {
+      // A stiff swivel creeps round, binds, and stays where it stopped.
+      const stops = [-.448, .324, -.165, -.894, .109, .718, -.062]
+      const cycle = Math.floor(t / 56.7), from = stops[cycle % stops.length]!, to = stops[(cycle + 1) % stops.length]!
+      const move = clamp((t % 56.7 - 32.4) / 4.85)
+      const slide = move * move * (3 - 2 * move) - .054 * Math.sin(move * 4 * PI) * Math.sin(move * PI)
+      it.rotation.y = from + (to - from) * slide
+    },
   },
 }
 
@@ -264,30 +305,34 @@ function shelves(m: Cut, i: number) {
     if (i !== 1) m.panel('#253939', 0, 1.457, -.364, 2.41, 2.65)
     else {
       m.box(K.iron, -.211, 2.096, -.385, 1.702, .064, .126)
-      lit(m, () => m.box('#e5914a', -.211, 2.051, -.405, 1.453, .046, .09))
+      lit(m, () => m.box('#99643e', -.211, 2.051, -.405, 1.453, .046, .09))
     }
     for (let j = -2; j <= 2; j++) for (const s of sides) {
       m.box(K.iron, 1.218 * j, 1.461, .41 * s, .089, 2.922, .08)
       for (let k = 0; k < 4; k++) m.panel(K.steel, 1.218 * j, .354 + .612 * k, s * .454, .029, .049)
     }
     for (const s of sides) {
+      if (i === 2 && s > 0) continue
       m.beam(K.steel, [s * 2.43, .137, -.39], [s * 1.21, 2.769, -.39], .057)
       m.beam(K.iron, [s * 2.43, 2.769, -.39], [s * 1.21, .137, -.39], .057)
     }
     for (let j = 0; j < 5; j++) {
       const y = .123 + j * .672
-      m.box('#3f534d', 0, y, 0, 5, .082, .899)
-      for (const s of sides) m.panel('#b38551', 0, y + .019, .452 * s, 4.98, .027)
+      // Double-height bay for the exchange phone.
+      const cut = i === 2 && j === 2 ? 1.282 : 0
+      m.box('#3f534d', -cut / 2, y, 0, 5 - cut, .082, .899)
+      for (const s of sides) m.panel('#b38551', -cut / 2, y + .019, .452 * s, 4.98 - cut, .027)
       if (j === 4) continue
       for (let k = 0; k < 4; k++) {
         const a = 16 * i + 4 * j + k, u = (k - 1.5) * 1.218
         if (a === 9) {
           m.box(K.iron, u, y + .604, .364, 1.14, .048, .173)
-          lit(m, () => m.box('#ffefbc', u, y + .577, .379, .932, .035, .107))
+          lit(m, () => m.box('#a5c3c9', u, y + .577, .379, .932, .035, .107))
           m.at([u, y + .044, .081], .052, () => burst(m), [1, .81, 1])
           continue
         }
-        if (a === 10 || a === 39) {
+        if (a === 39 || a === 43) continue
+        if (a === 10) {
           m.at([u, y + .043, .153], .062, () => camera(m))
           continue
         }
@@ -330,7 +375,7 @@ function scale(m: Cut) {
 
 export const lost: LaterRoom = {
   shell(m) {
-    room(m, 6, 8.5, '#57554d', '#485456')
+    room(m, 6, 8.5, '#343836', '#343d41')
     for (let i = -3; i <= 3; i++) {
       m.box(K.iron, 0, 4.894, 2.26 * i, 12, .202, .118)
       flat(m, K.iron, 0, .002, i * 2.26, 12, .026)
@@ -353,23 +398,96 @@ export const lost: LaterRoom = {
       })
     }
     m.box(rubber, -.531, 4.82, -5.689, 3.5, .328, 1.231)
-    lit(m, () => flat(m, '#8cbcca', -.531, 4.651, -5.689, 3.38, 1.162))
+    flat(m, '#3c504e', -.531, 4.651, -5.689, 3.38, 1.162)
     for (let i = -6; i <= 6; i++) m.box(K.iron, -.531 + i * .247, 4.589, -5.689, .086, .144, 1.222)
   },
-  lamps: () => [lamp(-.66, 3.612, -5.68, 'sky', 1.25), lamp(-.351, 1.989, -4.981, 'cold', 1.2), lamp(1.108, 2.104, -.54, 'sodium', 1.45)],
+  lamps: () => [lamp(-.351, 1.989, -4.856, 'cold', .495), lamp(1.108, 2.008, -.56, 'sodium', .46)],
   piece: scale,
-  stirs: {
-    at: [-.318, 2.137, -1.674],
-    draw: tag,
-    pose(it, t) {
-      it.rotation.z = .09 + .135 * Math.sin(2.04 * t)
-      it.rotation.y = 2.82 + .344 * Math.sin(1.73 * t)
-    },
+  thing(p) {
+    const root = control('lost')
+    part(root, p, [0, 0, 0], m => {
+      m.box('#41362a', .067, 1.436, -.33, 1.14, 1.259, .071)
+      m.box(black, 0, 1.354, -.215, .614, 1.044, .194)
+      m.box(rubber, 0, .862, .124, .718, .107, .624)
+      m.box('#253130', 0, 1.036, .077, .638, .294, .465)
+      // A finger wheel on a sloping face.
+      m.at([0, 1.025, .359], 0, () => {
+        m.box(black, 0, 0, -.049, .616, .299, .128)
+        oval(m, '#ac8b57', 0, 0, .019, .137, .137, 20)
+        oval(m, black, 0, 0, .022, .077, .077)
+        oval(m, K.bone, 0, 0, .025, .05, .05)
+        for (let i = 0; i < 10; i++) {
+          const [x, y] = arc(i, 11)
+          oval(m, black, .106 * x, .106 * y, .023, .022, .022, 7)
+        }
+        m.box(K.steel, -.101, -.076, .033, .069, .016, .028)
+      }, 1, 0, -.451)
+      for (const s of sides) {
+        m.box(K.iron, .184 * s, 1.197, .309, .039, .123, .166)
+        m.box(brass, .184 * s, 1.237, .416, .039, .087, .029)
+        const x = .162 * s
+        loft(m, [[-.122, 1.684, .125, .125, x], [-.05, 1.684, .134, .134, x],
+          [.017, 1.684, .098, .098, x], [.052, 1.684, .042, .042, x]], (j, i) => j === 0 ? K.iron : i % 4 ? '#96613c' : '#d9a65d', 12)
+        oval(m, black, x, 1.684, .055, .024, .024, 6)
+      }
+      m.box(brass, 0, 1.463, -.074, .081, .071, .123)
+      m.box(K.iron, .344, .933, .263, .079, .105, .243)
+      // The broken line is only visible on the way back past the rack.
+      m.box(K.iron, -.227, 1.57, -.409, .276, .19, .091)
+      for (const s of sides) oval(m, brass, -.227 + s * .092, 1.61, -.46, .019, .019, 6)
+      m.beam(black, [-.186, 1.53, -.429], [-.168, 1.221, -.479], .049)
+      m.beam(black, [-.168, 1.221, -.479], [-.074, 1.143, -.493], .049)
+      m.beam(black, [.423, 2.102, -.39], [.443, 1.34, -.398], .047)
+      m.beam(black, [.443, 1.34, -.398], [.288, 1.21, -.435], .047)
+      m.box(K.steel, .428, 1.829, -.407, .093, .045, .081)
+      for (const s of sides) {
+        m.beam('#c28850', [-.075, 1.143, -.493], [-.002, 1.09 + s * .033, -.498], .013)
+        m.beam('#c28850', [.286, 1.21, -.435], [.218, 1.151 + s * .033, -.434], .013)
+      }
+      // The old index slip is blank except for its two drawing pins.
+      m.panel(K.lagging, .446, 1.565, -.288, .192, .239)
+      for (const s of sides) oval(m, K.rust, .446 + s * .066, 1.657, -.281, .013, .013, 6)
+    })
+    const handset = part(root, p, [0, 1.316, .356], m => {
+      pipe(m, '#654127', -.207, .207, 0, 0, .065)
+      pipe(m, '#d89b42', -.161, .161, 0, 0, .067)
+      m.panel(ivory, .018, .017, .067, .143, .02)
+      for (const s of sides) {
+        m.beam(black, [s * .172, 0, 0], [s * .283, -.059, 0], .105, .116)
+        m.lathe((_, j) => j === 1 ? K.rust : black,
+          [[-.138, .094, .095, s * .302], [-.101, .107, .107, s * .302], [-.087, .104, .104, s * .302],
+            [.017, .064, .062, s * .269]], 10)
+        m.disc(K.steel, .302 * s, -.14, 0, .064, .064, 10)
+      }
+    })
+    const flex = part(root, p, [.371, .933, .318], m => {
+      const point = (k: number): V => [.044 * Math.sin(k * PI / 24) + .019 * Math.sin(k * PI / 2),
+          k * .013, .035 + .021 * Math.cos(k * PI / 2)]
+      for (let j = 0; j < 24; j++) {
+        m.beam(rubber, point(j), point(j + 1), .014)
+      }
+    })
+    const hammer = part(root, p, [0, 1.46, -.03], m => {
+      m.box(K.steel, 0, .149, 0, .017, .297, .023)
+      m.post('#b88b53', 0, .292, 0, .033, .061)
+    })
+    return { root, pose(share, since) {
+      const t = since ?? 0
+      // Lift, slam home, then only the striker between the bells keeps moving.
+      const lift = since === null ? share : Math.max(0, 1 - (t / .22) ** 2)
+      handset.position.y = 1.316 + .167 * lift
+      handset.position.z = .356 + .069 * lift
+      handset.rotation.z = -.096 * lift
+      flex.scale.y = 1 + .41 * lift
+      flex.rotation.x = .154 * lift
+      hammer.rotation.z = .235 * Math.sin(t * 30) * clamp((1.65 - t) * 2)
+    } }
   },
 }
+
 const porcelain = '#c6d8cd', enamel = '#5d9392', grime = '#3b676b'
 
-function washer(m: Cut, running: boolean) {
+function washer(m: Cut, loaded: boolean) {
   flat(m, rubber, 0, .009, 0, 2.104, 2.058)
   m.box(K.iron, 0, .165, 0, 1.88, .33, 1.894)
   m.box(enamel, 0, 1.225, 0, 1.9, 1.978, 1.747)
@@ -395,11 +513,11 @@ function washer(m: Cut, running: boolean) {
     oval(m, K.iron, .764 * s, 1.224 + .764 * c, .992, .032, .032, 6)
   }
   for (const s of sides) for (let k = 0; k < 4; k++) m.panel(K.steel, s * .503, .14 + k * .044, .952, .553, .016)
-  if (running) lit(m, () => oval(m, '#b7d94e', .191, 2.364, .887, .036, .036))
+  oval(m, K.iron, .191, 2.364, .887, .043, .043)
   m.box(K.steel, -.807, 1.226, .939, .177, .507, .14)
   m.box(K.iron, .784, 1.226, .965, .143, .271, .128)
   m.box(K.bright, .789, 1.126, 1.031, .077, .385, .062)
-  if (!running) {
+  if (!loaded) {
     // Small enough to miss in the lip of the unloaded machine.
     m.quad('#b0a076', [.095, .713, .934], [.144, .812, .934], [.286, .754, .934], [.228, .67, .934])
     m.tri(K.bone, [.144, .811, .934], [.106, .713, .934], [-.132, .762, .934])
@@ -407,7 +525,7 @@ function washer(m: Cut, running: boolean) {
     oval(m, '#263f4e', 0, 1.224, .921, .567, .567, 20)
     for (let i = 0; i < 3; i++) m.at([0, 1.224, .925], 0, () => m.panel(rubber, 0, .473, 0, .083, .181), 1, i * 2 * PI / 3)
   }
-  if (running) {
+  if (loaded) {
     // Water stays level as the canvas turns behind the glass.
     const rand = random(1)
     m.quad('#527f82', [-.465, .842, .94], [.465, .842, .94], [.573, 1.034, .94], [-.574, 1.034, .94])
@@ -429,7 +547,7 @@ function washer(m: Cut, running: boolean) {
     for (const y of [2.668, 4.433]) m.post(K.steel, s * .528, y, -.534, .211, .134)
   }
   // Drain staining beneath the catch.
-  for (let k = 0; k < (running ? 7 : 2); k++) {
+  for (let k = 0; k < (loaded ? 7 : 2); k++) {
     const x = .643 + k * .039
     m.tri('#79553c', [x, .938, .903], [x + .035, .946, .903], [x - .013, .546 + .207 * Math.sin(k + .58), .903])
   }
@@ -440,7 +558,7 @@ function washer(m: Cut, running: boolean) {
     m.box(K.steel, s * .592, 2.355, -.901, .186, .148, .127)
     m.box(K.rust, s * .203, .398, -.914, .191, .162, .109)
   }
-  for (let i = 0; i < 6; i++) m.panel(K.steel, 0, 1.813 - i * .139, -.884, 1.39, .071)
+  if (!loaded) for (let i = 0; i < 6; i++) m.panel(K.steel, 0, 1.813 - i * .139, -.884, 1.39, .071)
 }
 
 function sling(m: Cut) {
@@ -546,7 +664,7 @@ export const wash: LaterRoom = {
     room(m, 5.5, 8.5, '#354e57', '#33434d')
     const rand = random(26)
     for (let x = -5; x < 5; x++) for (let z = -8; z < 8; z++) {
-      flat(m, rand() < .23 ? '#546e70' : '#426169', x + .5, .001, z + .5, .98, .98)
+      flat(m, rand() < .23 ? '#445657' : '#344b51', x + .5, .001, z + .5, .98, .98)
       if (rand() < .44) m.tri(K.joint, [x, .004, z], [x, .004, z + rand() * .21], [x + .14, .004, z])
     }
     for (const s of sides) {
@@ -557,7 +675,7 @@ export const wash: LaterRoom = {
     }
     for (let i = -8; i <= 8; i++) flat(m, rubber, 0, .002, i, 11, .022)
     for (let i = -5; i <= 5; i++) flat(m, rubber, i, .003, 0, .021, 17)
-    for (const s of sides) m.at([s * 1.8, 0, -3.6], PI, () => washer(m, s > 0))
+    for (const s of sides) m.at([s * 1.8, 0, -3.6], PI, () => washer(m, s < 0))
     sling(m)
     for (const s of sides) {
       const x = s * 1.8
@@ -569,17 +687,63 @@ export const wash: LaterRoom = {
     for (const x of [-2.07, 1.81]) {
       for (const u of sides) m.box(K.iron, x + u * .973, 4.138, -5.393, .027, 1.724, .027)
       m.box(K.steel, x, 3.334, -5.393, 2.444, .152, .526)
-      lit(m, () => m.box(x < 0 ? '#32596c' : '#bcf4ff', x, 3.219, -5.393, 2.289, .109, .324))
+      lit(m, () => m.box(x < 0 ? '#233849' : '#9cc1cd', x, 3.219, -5.393, 2.289, .109, .324))
     }
   },
   lamps(t) {
     const phase = t % 13.12
-    return [lamp(1.672, 3.023, -5.541, 'tube', 1.696), lamp(-1.835, 3.031, -5.521, 'cold', phase < 2.3 || phase > 12.82 ? .874 : .056)]
+    return [lamp(1.672, 3.023, -5.541, 'tube', .74), lamp(-1.835, 3.031, -5.521, 'cold', phase < 2.3 || phase > 12.82 ? .375 : .023)]
   },
   piece: chute,
-  stirs: {
-    at: [1.8, 1.224, -4.527],
-    draw(m) {
+  thingLamps: (_, since) => since !== null && since < HALL_WORK.runs.drum ? [lamp(-1.8, 1.861, -2.418, 'glass', .22)] : [],
+  thing(p) {
+    const root = control('wash')
+    part(root, p, [0, 1.224, 0], m => {
+      oval(m, black, 0, 0, .291, .641, .641, 24)
+      lip(m, K.steel, 0, 0, .304, .627, .58, 24)
+      // Fixed bars over the drum pulley. The switch box bridges the guard.
+      for (let j = -3; j <= 3; j++) {
+        const x = j * .153, h = Math.sqrt(.613 ** 2 - x ** 2)
+        m.box(K.iron, x, 0, .381, .023, 2 * h, .033)
+        for (const s of sides) oval(m, K.bright, x, h * s, .402, .024, .024, 6)
+      }
+      m.box(rubber, 0, 0, .382, 1.169, .101, .059)
+      m.box('#3d5753', -.061, -.032, .4, .782, .361, .061)
+      m.panel(black, -.052, -.032, .433, .674, .284)
+      oval(m, K.steel, -.232, -.015, .438, .097, .097)
+      for (const s of sides) for (const k of sides) oval(m, K.bright, -.061 + s * .361, -.031 + k * .143, .436, .016, .016, 6)
+      // Bare metal where the bottom of the handle has dragged through the paint.
+      const wear = (a: number, r: number): V => [r * Math.cos(a) - .232, -.015 - r * Math.sin(a), .435]
+      for (let i = 0; i < 7; i++) {
+        const a = i * .124
+        m.quad(i % 3 ? '#675943' : '#9c9377', wear(a, .166), wear(a, .183), wear(a + .115, .18), wear(a + .115, .166))
+      }
+      m.box(K.iron, .011, .659, .355, .23, .105, .144)
+      m.panel(black, .011, .659, .432, .185, .072)
+    })
+    const pulley = part(root, p, [0, 1.224, .325], m => {
+      lip(m, grime, 0, 0, 0, .544, .417, 24)
+      lip(m, K.steel, 0, 0, .006, .52, .48, 24)
+      for (let j = 0; j < 5; j++) m.at([0, 0, 0], 0, () => {
+        m.box(K.steel, 0, .239, 0, .085, .393, .037)
+        m.panel(j ? K.iron : K.bone, 0, .441, .022, .073, .144)
+      }, 1, .4 * PI * j)
+      oval(m, K.iron, 0, 0, .021, .159, .159)
+    })
+    const lever = part(root, p, [-.232, 1.209, .452], m => {
+      m.box('#87532c', .178, 0, 0, .397, .083, .047)
+      m.box('#e8a33e', .244, 0, .024, .277, .128, .081)
+      m.panel('#f9cc78', .244, .021, .068, .223, .054)
+      m.panel(K.bone, .222, .036, .071, .095, .018)
+      for (const x of [.115, .373]) m.box(K.rust, x, 0, .026, .024, .136, .088)
+      oval(m, K.iron, 0, 0, .033, .049, .049, 6)
+    })
+    const pilot = part(root, p, [0, 0, 0], m => lit(m, () => {
+      m.panel('#9df3c4', .011, 1.883, .436, .144, .042)
+      oval(m, '#b8e297', -.191, 2.364, -1.487, .035, .035)
+    }))
+    pilot.visible = false
+    const load = part(root, p, [0, 1.224, -1.523], m => {
       oval(m, '#273949', 0, 0, 0, .571, .57, 24)
       for (let j = 0; j < 3; j++) m.at([0, 0, -.002 * (j + 1)], 0, () => {
         const cloth = [K.steel, '#395c65', '#9b8351'][j]!
@@ -588,8 +752,25 @@ export const wash: LaterRoom = {
         m.tri(black, [.196, .314, -.001], [.306, .188, -.001], [.216, -.114, -.001])
         m.tri(porcelain, [-.13, .421, -.001], [.115, .377, -.001], [.203, .244, -.001])
       }, 1, 2.094 * j)
-      lip(m, rubber, 0, 0, -.011, .616, .508, 24)
-    },
-    pose(it, t) { it.rotation.z = .153 * t + .09 * Math.sin(t * 1.532) },
+      lip(m, rubber, 0, 0, -.008, .616, .508, 24)
+      m.at([-.182, .302, -.01], 0, () => {
+        for (const s of sides) {
+          m.box(brass, .122 * s, 0, 0, .032, .153, .004)
+          m.box(K.lagging, 0, s * .081, 0, .276, .021, .004)
+        }
+        m.panel(K.ochre, -.048, .002, -.004, .129, .021)
+      }, 1, -.64)
+    })
+    return { root, pose(share, since) {
+      const duration = HALL_WORK.runs.drum
+      const t = Math.min(since ?? 0, duration)
+      // One second each to spin up and coast. An integral number of turns at rest.
+      const ramp = (x: number) => x < 1 ? x * x * .5 : x - .5
+      const travel = t < duration / 2 ? ramp(t) : duration - 1 - ramp(duration - t)
+      const angle = travel * 2 * PI * 47 / (duration - 1)
+      pulley.rotation.z = load.rotation.z = angle
+      lever.rotation.z = -.94 * (since === null ? share : clamp(duration - t))
+      pilot.visible = since !== null && t < duration
+    } }
   },
 }

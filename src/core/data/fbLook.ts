@@ -29,8 +29,6 @@ export const FB_VIEW = {
   ownerBeatSeconds: 2,
   /** Seconds a lack's first line stands before the owner's line that came with it (the words lane's item 3: the eye named first; the owner's line then follows, not lost). */
   introBeatSeconds: 5,
-  /** Round twenty-four: the owner's line stands this long before the advisor's tower move takes the chat after it. [builder's guess] */
-  ownerThenMoveSeconds: 8,
   /** On the running clock, a long line of his is put away after its letters at this many a second. */
   readCharsPerSecond: 20,
   /** Up for less than this before a hand is filled or a day turns, it has not been said. */

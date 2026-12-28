@@ -7,7 +7,7 @@
 import { spawn } from 'node:child_process'
 import { availableParallelism } from 'node:os'
 import './numbers.ts'
-import { AREAS, LETTERS, WISHES } from '../../src/core/data/areas.ts'
+import { KINDS, LETTERS, WISHES, kindOf } from '../../src/core/data/areas.ts'
 import { RUN_CLOCK } from '../../src/core/data/running.ts'
 import type { CommanderName } from '../../src/core/control/commanders.ts'
 import type { AreaAct } from '../../src/core/areas/acts.ts'
@@ -23,13 +23,13 @@ if (!seeds.length) throw new Error('seeds are given as 1-10')
 const players = (args[2]?.split(',') ?? ISLE_PLAYERS) as readonly IslePlayer[]
 const desk = (flag('desk')?.split('=')[1] ?? null) as CommanderName | null, night = flag('night') !== undefined
 const MINUTE = 60 * RUN_CLOCK.ticksASecond
-const places = (x: AreaAct): boolean => ['buy', 'uncrate', 'resort', 'range', 'ride', 'mast', 'lookout'].includes(x.do) || (x.do === 'site' && ['pen', 'building', 'move', 'tower'].includes(x.action.type))
-const sold = AREAS.filter((s) => s.priceM !== null && s.priceM > 0)
+const places = (x: AreaAct): boolean => ['zone', 'moreLand', 'uncrate', 'resort', 'range', 'ride', 'mast', 'lookout'].includes(x.do) || (x.do === 'site' && ['pen', 'building', 'move', 'tower'].includes(x.action.type))
+const sold = KINDS.filter((k) => k !== 'landing')
 const tens = Array.from({ length: Math.floor(minutes / 10) }, (_, i) => (i + 1) * 10)
 
 /** What an act or an event is, when it is the first of it that is news: an area, a kind of animal, a kind of building, a letter, a wish, a plane, a kind of escape. */
 const NEWS = {
-  act: (x: AreaAct): string | null => (x.do === 'buy' ? `area ${x.area}` : x.do === 'lot' ? `lot ${x.kind}` : x.do === 'planes' || x.do === 'town' ? null
+  act: (x: AreaAct): string | null => (x.do === 'zone' ? `zone ${x.use}` : x.do === 'lot' ? `lot ${x.kind}` : x.do === 'planes' || x.do === 'town' ? null
     : x.do === 'site' ? (x.action.type === 'pen' ? `animal ${x.action.species}` : x.action.type === 'building' ? `building ${x.action.kind}` : x.action.type === 'tower' ? 'tower' : null)
       : ['resort', 'range', 'ride', 'mast', 'lookout', 'flyer', 'young'].includes(x.do) ? x.do : null),
   event: (x: IsleGame['happened'][number]): string | null => (x.kind === 'letter' ? `letter ${x.id} ${x.how}` : x.kind === 'wish' ? `wish ${x.id}` : x.kind === 'back' ? `escape ${x.result.kind}` : ['hatched', 'grown', 'born', 'shot', 'big'].includes(x.kind) ? x.kind : null),
@@ -42,7 +42,7 @@ interface Row {
 }
 function rowOf(seed: number, player: IslePlayer): Row {
   const g = playIsle(seed, landingZoo(seed), player, (minutes * MINUTE) / DAY_TICKS, { desk, night })
-  const at = g.acts.filter((x) => places(x.act)).map((x) => x.tick / MINUTE)
+  const at = g.acts.filter((x) => places(x.act)).map((x) => x.tick / MINUTE), zones = g.acts.filter((x) => x.act.do === 'zone')
   const longest = (t: readonly number[]): number => Math.max(...[...t, minutes].map((x, i) => x - (i ? t[i - 1]! : 0)))
   const seen = new Set<string>()
   const news = [...g.acts.map((x) => ({ t: x.tick, what: NEWS.act(x.act) })), ...g.happened.map((x) => ({ t: x.tick, what: NEWS.event(x) })), ...g.acts.filter((x) => x.act.do === 'planes').map((x, i) => ({ t: x.tick, what: `planes ${i}` }))]
@@ -51,7 +51,7 @@ function rowOf(seed: number, player: IslePlayer): Row {
   const per = (t: readonly number[]): number[] => tens.map((m) => t.filter((x) => x >= m - 10 && x < m).length)
   return {
     n: at.length, gap: longest(at), where: Array.from({ length: Math.floor(minutes / 2) }, (_, i) => at.filter((t) => t >= i * 2 && t < i * 2 + 2).length), quiet: longest(news), news: per(news),
-    bought: sold.map((s) => { const x = g.acts.find((q) => q.act.do === 'buy' && q.act.area === s.id); return x ? x.tick / MINUTE : -1 }),
+    bought: sold.map((kind) => { const x = zones.find((_, i) => kindOf(g.isle.areas[i + 1]!.id) === kind); return x ? x.tick / MINUTE : -1 }),
     guests: tens.map((m) => day(m).guests), cash: tens.map((m) => day(m).cashM), net: tens.map((m) => day(m).inM - day(m).outM), placed: per(at),
     letters: g.isle.letter.decided.filter((d) => d.how !== 'missed').length, wishes: Object.values<number | undefined>(g.isle.wishes).reduce<number>((n, w) => n + (w ?? 0), 0), outs: g.isle.outs,
     big: g.cutAt === null ? -1 : g.cutAt / MINUTE, raised: g.happened.filter((x) => x.kind === 'grown').length,
@@ -74,7 +74,7 @@ if (flag('one')) {
 
   const median = (v: readonly number[]): number => { const s = [...v].sort((x, y) => x - y); return s[Math.floor(s.length / 2)] ?? NaN }
   const cells = (row: readonly string[]): string => `| ${row.join(' | ')} |`
-  const head = ['Player', 'Seeds', 'Placements', 'Longest gap, min', `Empty 2-min stretches of ${Math.floor(minutes / 2)}`, 'Longest with nothing new, min', `${sold.map((s) => s.name).join(', ')} bought, min`, 'Letters met', 'Wishes done', 'Young raised', 'Escapes', 'The big one, min']
+  const head = ['Player', 'Seeds', 'Placements', 'Longest gap, min', `Empty 2-min stretches of ${Math.floor(minutes / 2)}`, 'Longest with nothing new, min', `${sold.join(', ')} first bought, min`, 'Letters met', 'Wishes done', 'Young raised', 'Escapes', 'The big one, min']
   console.log(cells(head))
   console.log(cells(head.map(() => '---')))
   for (const player of players) {

@@ -20,7 +20,7 @@ import { squareAt, squareIs } from '../data/squares.ts'
 import { groundsOf, siteGround } from '../squares/ground.ts'
 import { fitHeart } from '../squares/heart.ts'
 import { blockOf, inBlock, mostly, squareOfCell } from '../squares/zones.ts'
-import { areaLand } from './land.ts'
+import { landingLand } from './land.ts'
 import { coveredBy } from './net.ts'
 import { NO_BROOD, type Area, type Nursery, type Resort } from './state.ts'
 
@@ -34,8 +34,8 @@ export const LENT_M = 1e6
 
 /** Whose the ground of a site is that is no square of the zone's: a building of nobody's, so that no way goes over it and nothing stands on it (and `inParcel` says why). */
 export const NOT_HIS = 9900
-/** An area on a whole block, with its kind's own land and heart: the landing, and those a test or a first scripted player names by their kind. */
-export const newArea = (seed: number, id: HeartId, since: number): Area => areaWith(seed, id, since, areaLand(seed, id), HEART[kindOf(id)])
+/** The landing as it is given: a whole block, with a land and a house of its own. */
+export const theLanding = (seed: number): Area => areaWith(seed, 'landing', 0, landingLand(seed), HEART.landing)
 /** A zone on the squares he bought: the island's own ground, and the house that comes with it fitted there; null where it finds no place. `owned`: every square that is somebody's by now. */
 export function newZone(seed: number, id: HeartId, since: number, squares: readonly number[], owned: ReadonlySet<number>): Area | null {
   const block = blockOf(id), kind = kindOf(id)

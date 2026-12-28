@@ -59,6 +59,8 @@ export const LOOK_B: Look = {
 .with-bar .fb-pal .dp-tile.on,.with-bar .ar .tools .dp-tile.on,.with-bar .ar .tools .tile.on{background:${LAMP};box-shadow:${LIT};color:${SEAM}}
 .with-bar .fb-pal .dp-tile:has(.no-room),.with-bar .fb-pal .roomless,.with-bar .ar .tools .tile:has(.bad),.with-bar .ar .tools .tile.poor{background:#b6c6c9;color:#475c63;box-shadow:inset 0 2px #0002}
 .with-bar .ar .tools>.sub,.with-bar .fb-pal .dp-tiles>i,.with-bar .ar .tools .gd>i,.with-bar .ar .tools .rd>i{color:#c0d8db;text-indent:3px;line-height:15px!important}
+/* Rows of the young lie on the metal itself: what is good or bad of them in the bar's own light colours. */
+.with-bar .ar .tools .brood .good{color:#61ead2}.with-bar .ar .tools .brood .bad{color:#ff9f78}.with-bar .ar .tools .brood .dim,.with-bar .ar .tools .lets{color:#c0d8db}
 /* The tiles are plates here: the word stands on the metal over them and not on the first of them. */
 .with-bar :is(.dp-tiles,.gd,.rd):has(>i)>:is(.dp-tile,.tile),.with-bar .ar .tools:has(>.sub) .tile{margin-top:16px;padding-top:3px!important;height:calc(100% - 16px)!important}
 `,

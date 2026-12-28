@@ -656,7 +656,7 @@ export function plotOnOffer(park: Pick<FbPark, 'round' | 'bought'>): { readonly 
   const x = maxXOf({ round: park.round, bought: park.bought, bridged: false, late: false }) + 1
   return { plot: park.bought, priceM: plot.priceM, x, columns: Math.min(plot.columns, W - x) }
 }
-/** On the squares of the island he bought for it (R449); a site from before them is all his. */
+/** On the squares of the island he bought for it (R449); the zoo's and the landing's sites are all his. */
 export const onSquares = (park: Pick<FbPark, 'squares'>, c: number): boolean => park.squares === undefined || park.squares.includes(Math.floor(yOf(c) / 10) * 3 + Math.floor(xOf(c) / 10))
 export const inParcel = (park: ParcelOf, c: number): boolean => c >= 0 && xOf(c) <= maxXOf(park) && onSquares(park, c)
 

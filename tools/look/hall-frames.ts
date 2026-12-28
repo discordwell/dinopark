@@ -15,8 +15,6 @@ import type { BreachAct } from '../../src/contract/game.ts'
 import type { Tick } from '../../src/contract/ids.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import type { IslePlayer } from '../../src/core/areas/players.ts'
-import { newArea } from '../../src/core/areas/site.ts'
-import { areaOf } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { clockIn } from '../../src/core/breach/behindHim.ts'
 import { workPlace, hallWorkOf } from '../../src/core/breach/hallAt.ts'
@@ -24,10 +22,7 @@ import { furnitureOf } from '../../src/core/breach/roomFurniture.ts'
 import { depthUnder, hallPoint, inHallFrame, planOf, tunnelWay } from '../../src/core/breach/roomPlace.ts'
 import { alongTunnel, tunnelMetres } from '../../src/core/breach/tunnelHappens.ts'
 import type { Happens } from '../../src/core/data/tunnelHappens.ts'
-import { kindOf, type HeartId } from '../../src/core/data/areas.ts'
-import { ROOM } from '../../src/core/data/room.ts'
-import { TICK_HZ } from '../../src/core/data/scale.ts'
-import { distance } from '../../src/core/geom/vec2.ts'
+import { kindOf } from '../../src/core/data/areas.ts'
 import type { Seed } from '../../src/contract/ids.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { LATER_IDS, LATER_KINDS, type LaterId } from '../../src/core/data/laterHalls.ts'
@@ -36,22 +31,24 @@ import { atTheDoor } from '../../src/core/testing/cut.ts'
 import { referencePark } from '../../src/core/testing/referenceParks.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
 import { layLeg, legAfter } from '../../src/core/journey/legs.ts'
+import { ROOM } from '../../src/core/data/room.ts'
+import { TICK_HZ } from '../../src/core/data/scale.ts'
+import { distance } from '../../src/core/geom/vec2.ts'
+import { legTo, zoneNamed } from '../../src/core/testing/isleWith.ts'
 import { driveBuild, root } from '../drive.ts'
 
 const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const k = a.indexOf('='); return [a.slice(2, k < 0 ? undefined : k), k < 0 ? '' : a.slice(k + 1)] }))
 const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root, '.audit', 'hall-frames')
-const halls = (flags.get('halls') ?? 'hatchery,stables,high,safari,aviary').split(',') as HeartId[]
+const halls = (flags.get('halls') ?? 'hatchery,stables,high,safari,aviary').split(',')
 const ats = (flags.get('at') ?? 'rest').split(','), eyes = (flags.get('eyes') ?? 'door;ahead;back;thing').split(';')
 const seed = Number(flags.get('seed') ?? 3), days = Number(flags.get('days') ?? 22)
 type P = { readonly x: number; readonly z: number }
 interface Eye { readonly x: number; readonly z: number; readonly y: number; readonly yaw: number; readonly pitch: number }
 
-let played: ReturnType<typeof playIsle>['isle'] | undefined
-function laid(hall: HeartId): BreachAct {
-  const owned = (played ??= playIsle(seed, landingZoo(seed), 'sensible', days, { desk: 'good' }).isle)
-  const isle = areaOf(owned, hall) === undefined ? { ...owned, areas: [...owned.areas, newArea(seed, hall, 0)] } : owned
-  const j = startJourney(isle), first = j.areas[0]!
-  return asRead(layLeg(isle, hall === first ? j : { ...j, areas: [first, hall], seen: [first, hall], done: [first], leg: { kind: 'area', area: hall } }))
+let owned: ReturnType<typeof playIsle>['isle'] | undefined
+function laid(hall: string): BreachAct {
+  const { isle, id } = zoneNamed((owned ??= playIsle(seed, landingZoo(seed), 'sensible', days, { desk: 'good' }).isle), hall, 2)
+  return asRead(legTo(isle, id))
 }
 /** Read back as the page reads it: what was remembered of the level while it was laid (roomPlace.ts depthUnder) is of the ground before its pens were sunk. */
 function asRead(act: BreachAct): BreachAct {

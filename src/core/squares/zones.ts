@@ -2,7 +2,7 @@
  * Zones on the island's grid (R449, data/squares.ts): which squares a zone has, whether some squares can be one, what they are large enough for and what they cost. The day's rules, the
  * page's grid and the night's roads all read a zone as `ZoneOn`. Pure.
  */
-import { HEART, KINDS, SQUARE_M, areaSpec, zoneOf, type AreaSpec, type HeartId, type Kind } from '../data/areas.ts'
+import { HEART, KINDS, SQUARE_M, areaSpec, type AreaSpec, type HeartId, type Kind } from '../data/areas.ts'
 import { BLOCK, GRID, LAND_M, SQUARES, SQUARES_MOST, SQUARE_CELLS, TOWN_ROAD, USE, USES, colOf, rowOf, squareAt, squareIs, type SquareLand, type Use } from '../data/squares.ts'
 import type { Turn } from '../frontback/park.ts'
 
@@ -21,8 +21,8 @@ export const siteAt = (id: HeartId): { readonly x: number; readonly z: number } 
 export const blockOf = (id: HeartId): { readonly x: number; readonly y: number } => { const s = siteAt(id); return { x: s.x / SQUARE_M, y: s.z / SQUARE_M } }
 /** Every square of a block, on the grid or off it (-1). */
 export const blockSquares = (b: { readonly x: number; readonly y: number }): readonly number[] => Array.from({ length: SQUARES_MOST }, (_, i) => squareAt(b.x + (i % BLOCK.w), b.y + Math.floor(i / BLOCK.w)))
-/** A zone named by its kind alone: its whole block, its kind's own halt. */
-export const wholeZone = (id: HeartId): ZoneOn => ({ id, squares: blockSquares(blockOf(id)).filter((q) => q >= 0), halt: HEART[zoneOf(id).kind].halt })
+/** The landing, which is given: the whole of its block. */
+export const LANDING_ON: ZoneOn = { id: 'landing', squares: blockSquares(blockOf('landing')), halt: HEART.landing.halt }
 
 /** Which of its block's squares are the zone's, by their place in the block (0 to 5). */
 export const inBlock = (id: HeartId, squares: readonly number[]): readonly number[] => { const block = blockSquares(blockOf(id)); return squares.map((q) => block.indexOf(q)).filter((i) => i >= 0).sort((a, b) => a - b) }

@@ -9,13 +9,13 @@ import { squareSets } from '../areas/landPlayers.ts'
 import { playIsle, type PlayOptions } from '../areas/play.ts'
 import { areaOf, firstOf, inOrder, type Area, type Isle } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
-import { kindOf, type HeartId, type Kind } from '../data/areas.ts'
+import { KINDS, kindOf, type HeartId, type Kind } from '../data/areas.ts'
 import { USE, kindFor, useOf } from '../data/squares.ts'
 import { N, TURNS } from '../frontback/park.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
 import { groundsOf } from '../squares/ground.ts'
-import { mostly } from '../squares/zones.ts'
+import { isKind, mostly } from '../squares/zones.ts'
 
 export function isleWith(has: (isle: Isle) => boolean, days = 14, from = 5, options: PlayOptions = {}): Isle {
   for (let n = from; n < from + 24; n++) {
@@ -39,6 +39,17 @@ export function hisZone(isle: Isle, kind: Kind): Area {
   const his = firstOf(isle, kind)
   if (his === undefined) throw new Error(`island ${isle.seed} has no zone of the kind ${kind}, only ${isle.areas.map((a) => a.id).join(', ')}: withKind buys one`)
   return his
+}
+/**
+ * The zone a word given to a tool names: one of his by its id (`stables1@1,1`), or by its kind the first of his of that kind, and where he has none one bought for it. A tool that took
+ * the word for an id found nothing on an island of squares, laid a whole area in its place and said nothing of it (nine of them, 2026-12-27 to 28). `pens`: so many in it at the least; a
+ * night wants two of a zone with no house (journey/areas.ts nightGoesTo).
+ */
+export function zoneNamed(isle: Isle, name: string, pens = 0): ZoneThere {
+  const area = isle.areas.find((a) => a.id === name)
+  if (area !== undefined) return { isle, id: area.id, area }
+  if (!isKind(name)) throw new Error(`island ${isle.seed} has no zone ${name}, only ${isle.areas.map((a) => a.id).join(', ')}; a kind will do: ${KINDS.join(', ')}`)
+  return withKind(isle, name, pens)
 }
 /** The island with a pen more in a zone, at the first place that takes it; its animal has the highest id there. His purse stays as it was. */
 export function withPen(isle: Isle, id: HeartId, species: SpeciesId): Isle {

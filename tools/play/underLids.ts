@@ -6,24 +6,19 @@
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { Tick } from '../../src/contract/ids.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
-import { newArea } from '../../src/core/areas/site.ts'
-import { areaOf } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { stepUnderLid } from '../../src/core/breach/underLid.ts'
-import type { HeartId } from '../../src/core/data/areas.ts'
 import { HALL_IDS } from '../../src/core/data/halls.ts'
 import { LID_SIGHTS, LIDS, type LidSight } from '../../src/core/data/lids.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
-import { startJourney } from '../../src/core/journey/areas.ts'
-import { layLeg } from '../../src/core/journey/legs.ts'
+import { legInto } from '../../src/core/testing/isleWith.ts'
 
 const [seeds = '8', days = '22'] = process.argv.slice(2), all: Record<string, number> = {}
 let looks = 0, none = 0
 for (const seed of seeds.split(',').map(Number)) {
-  const isle = playIsle(seed, landingZoo(seed), 'sensible', Number(days), { desk: 'good' }).isle, j = startJourney(isle)
-  for (const area of ['landing', ...HALL_IDS] as HeartId[]) {
-    const has = areaOf(isle, area) === undefined ? { ...isle, areas: [...isle.areas, newArea(seed, area, 0)] } : isle
-    const act: BreachAct = area === 'landing' ? layLeg(has, j) : layLeg(has, { ...j, areas: ['landing', 'stables', area], seen: ['landing', 'stables', area], done: ['landing', 'stables'], leg: { kind: 'area', area } })
+  const { isle } = playIsle(seed, landingZoo(seed), 'sensible', Number(days), { desk: 'good' })
+  for (const area of ['landing', ...HALL_IDS] as const) {
+    const { act } = legInto(isle, area)
     const fits: Record<string, number> = {}, blind: string[] = []
     let n = 0
     for (const [hatch, h] of act.level.rooms![0]!.hatches.entries()) for (let k = 0; k < 8; k++) {

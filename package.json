@@ -5,8 +5,8 @@
   "packageManager": "pnpm@10.34.5",
   "scripts": {
     "dev": "vite",
-    "typecheck": "tsc && tsc -p tsconfig.game.json",
-    "build": "tsc && tsc -p tsconfig.game.json && vite build",
+    "typecheck": "tsc",
+    "build": "tsc && vite build",
     "test": "vitest run",
     "shots:look": "node src/lookpage/shots.ts",
     "shots:look:brochure": "node src/lookspage/brochure/shots.ts",

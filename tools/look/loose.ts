@@ -1,7 +1,7 @@
 /**
  * A kept game opened as its player opens it, and what is there of those he let loose on a range (R425): the line, the list, the card, one fetched home and let run
  * somewhere else, the range's own card.
- *   OUT=shots SAVE=island.txt MORE=Nettle,Wren node tools/look/loose.ts [name] [area whose range takes it next]     SAVE: the browser's items as JSON, between SAVE and END or bare;
+ *   OUT=shots SAVE=island.txt MORE=Nettle,Wren node tools/look/loose.ts [name] [kind of zone whose range takes it next]    SAVE: the browser's items as JSON, between SAVE and END or bare;
  *   MORE: others held over that range after it, once a herd has been bought to it
  * On a machine with a build (dinopark's worker), never beside another one; `DRIVE_NO_BUILD=1` where dist/ is built.
  */
@@ -12,15 +12,16 @@ import { looseIn } from '../../src/core/areas/roamers.ts'
 import { openIsle } from '../../src/core/keep/isleKeep.ts'
 import { groundOf } from '../../src/core/areas/site.ts'
 import { areaOf } from '../../src/core/areas/state.ts'
-import { areaSpec, type HeartId } from '../../src/core/data/areas.ts'
+import { areaSpec, type HeartId, type Kind } from '../../src/core/data/areas.ts'
+import { hisZone } from '../../src/core/testing/isleWith.ts'
 import { W } from '../../src/core/frontback/park.ts'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
 import { driveBuild } from '../drive.ts'
 
 declare global { interface Window { __areas?: AreasHooks } }
-const out = process.env.OUT ?? 'shots', [name = 'Robin', to = 'safari'] = process.argv.slice(2) as [string?, HeartId?]
+const out = process.env.OUT ?? 'shots', [name = 'Robin', kind = 'safari'] = process.argv.slice(2) as [string?, Kind?]
 const items = JSON.parse(readFileSync(process.env.SAVE!, 'utf8').replace(/^SAVE/, '').replace(/END\s*$/, '')) as Record<string, string>
-const isle = openIsle((JSON.parse(items['dinopark.game']!) as { stands: { isle: string } }).stands.isle)!.run.isle
+const isle = openIsle((JSON.parse(items['dinopark.game']!) as { stands: { isle: string } }).stands.isle)!.run.isle, to = hisZone(isle, kind).id
 mkdirSync(out, { recursive: true })
 
 await driveBuild(3000, async (page, url) => {

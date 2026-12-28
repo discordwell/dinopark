@@ -59,12 +59,8 @@ it('the hotel may have a name as well, and is the hotel again without one', () =
   expect(sign(done(named, { do: 'nameHouse', area: 'landing', resort: hotel.id, name: '' }))).toBeUndefined()
 })
 
-it('is kept, and the resorts of an island from before they had names get one each', () => {
+it('is kept', () => {
   const two = built(built(isle)), id = houses(two).at(-1)!.id, named = done(two, { do: 'nameHouse', area: 'landing', resort: id, name: 'Lake House' })
   const again = openIsle(encodeIsle({ run: startIsle(named) }, 0))!.run.isle
   expect(houses(again).map((r) => r.name)).toEqual(houses(named).map((r) => r.name))
-  const before: Isle = { ...two, areas: two.areas.map((a) => ({ ...a, resorts: a.resorts.map(({ name: _, ...r }) => r) })) }
-  const names = houses(openIsle(encodeIsle({ run: startIsle(before) }, 0))!.run.isle).filter((r) => !r.given).map((r) => r.name)
-  expect(names.every((n) => n !== undefined && RESORT_NAMES.includes(n))).toBe(true)
-  expect(new Set(names).size).toBe(names.length)
 }, 30_000)

@@ -13,7 +13,7 @@ import { asksHim } from './underWay.ts'
 
 /** Whether somebody has asked something of him this morning: the letter of the day, one that has been asking for him, a card with buttons that waits, or whoever has just written. `fresh`: what the dawn brought. */
 export const askedAlready = (isle: Isle, fresh: readonly Happened[]): boolean =>
-  isle.letter.from === isle.day || isle.back !== undefined || stoneOffer(isle) !== null || partyOffer(isle) !== null || hostAsk(isle) !== null || fresh.some((h) => h.kind === 'order' || (h.kind === 'party' && h.how === 'comes') || asksHim(isle, h))
+  isle.letter.from === isle.day || stoneOffer(isle) !== null || partyOffer(isle) !== null || hostAsk(isle) !== null || fresh.some((h) => h.kind === 'order' || (h.kind === 'party' && h.how === 'comes') || asksHim(isle, h))
 
 /** `as`: whichever of the six says it. */
 export interface RangeWord { readonly key: string; readonly text: string; readonly as: string; readonly area: HeartId; readonly range: number }

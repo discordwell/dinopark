@@ -16,9 +16,8 @@ import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { cutArea } from '../../src/core/areas/night.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import type { IslePlayer } from '../../src/core/areas/players.ts'
-import { newArea } from '../../src/core/areas/site.ts'
-import { areaOf } from '../../src/core/areas/state.ts'
-import { HEART, type HeartId } from '../../src/core/data/areas.ts'
+import { HEART } from '../../src/core/data/areas.ts'
+import { zoneNamed } from '../../src/core/testing/isleWith.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { nightOf } from '../../src/core/frontback/night.ts'
 import type { Journey } from '../../src/contract/journey.ts'
@@ -55,9 +54,8 @@ function* nightsOf(what: string, as: readonly string[]): Generator<readonly [str
     return
   }
   if (who in HEART) {
-    const { isle } = playIsle(Number(seed), landingZoo(Number(seed)), 'sensible', 22)
     // An area he did not open is laid as it stands when it opens.
-    const cut = cutArea(areaOf(isle, who as HeartId) === undefined ? { ...isle, areas: [...isle.areas, newArea(Number(seed), who as HeartId, 0)] } : isle, who as HeartId)
+    const { isle, id } = zoneNamed(playIsle(Number(seed), landingZoo(Number(seed)), 'sensible', 22).isle, who), cut = cutArea(isle, id)
     if (cut !== null) yield [what, () => withOneNight(atTheDoor(cut.act))]
     return
   }

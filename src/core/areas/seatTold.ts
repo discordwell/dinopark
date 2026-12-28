@@ -3,7 +3,7 @@
  * (day-3b, D326). So one of those who came home with him says it, once: on a quiet morning after the night, with a ride of his running and the seat not taken yet. It waits for a morning
  * that brings nothing else, but for no more than so many. Never before that night, and never once he has sat there. Functions of the island alone; the words are view/seatTold.ts.
  */
-import { OURS, type HeartId } from '../data/areas.ts'
+import type { HeartId } from '../data/areas.ts'
 import type { FbPark } from '../frontback/park.ts'
 import { inOrder, type Isle } from './state.ts'
 

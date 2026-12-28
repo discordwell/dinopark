@@ -3,15 +3,15 @@
 import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
-import { areaSpec, type HeartId } from '../../src/core/data/areas.ts'
+import { areaSpec } from '../../src/core/data/areas.ts'
 import { postAt } from '../../src/core/frontback/line.ts'
 import { keepPointerInPage } from '../proof/pagePointer.ts'
 import { aLine } from './aLine.ts'
 
-const [out = 'shots', seed = '5', days = '1', area = 'landing'] = process.argv.slice(2)
+const [out = 'shots', seed = '5', days = '1', word = 'landing'] = process.argv.slice(2)
 mkdirSync(out, { recursive: true })
-const line = aLine(Number(seed), Number(days), area)
-const s = areaSpec(area as HeartId), at = line.posts.map(postAt), mid = { x: s.x + (at.reduce((n, p) => n + p.x, 0) / at.length) * 24, z: s.z + (at.reduce((n, p) => n + p.y, 0) / at.length) * 24 }
+const { area, ...line } = aLine(Number(seed), Number(days), word)
+const s = areaSpec(area), at = line.posts.map(postAt), mid = { x: s.x + (at.reduce((n, p) => n + p.x, 0) / at.length) * 24, z: s.z + (at.reduce((n, p) => n + p.y, 0) / at.length) * 24 }
 const first = { x: s.x + at[0]!.x * 24, z: s.z + at[0]!.y * 24 }
 const port = 5200 + Math.floor(process.pid % 700)
 const server = spawn('pnpm', ['exec', 'vite', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort', '--bypass-lock'], { stdio: 'ignore' })

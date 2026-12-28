@@ -11,7 +11,7 @@ import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
 import { bridlePath } from '../../assets/looks/brochure/areas/land.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, GuestView, PenPlan } from '../../contract/view.ts'
-import { HEART, kindOf } from '../../core/data/areas.ts'
+import { kindOf } from '../../core/data/areas.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
@@ -162,7 +162,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   const herds = createHerds(movingRoot), jeeps = createJeepTour(movingRoot)
   const yard = createYard(movingRoot), small = createSmallOnes(movingRoot)
   // The cliffs stand their own rocks where every other area lays low ones (R275).
-  const cliffs = HEART[kindOf(heart)].net ? createCliffs(root, movingRoot) : null
+  const cliffs = kindOf(heart) === 'aviary' ? createCliffs(root, movingRoot) : null
   let bare: { of: readonly EntityView[]; park: readonly EntityView[] } | null = null
   const ground = (park: readonly EntityView[]): readonly EntityView[] => { if (!cliffs) return park; if (bare?.of !== park) bare = { of: park, park: park.filter((e) => e.asset !== 'ground.ridge') }; return bare.park }
   const dayOf = areaDay()
@@ -401,7 +401,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       for (const o of seated) o.visible = !hides.includes(o)
       seated = seated.filter((o) => o.visible)
       spaceSigns(seated as Object3D[], half, high)
-      const seat = occupied && HEART[kindOf(heart)].control ? occupiedGlow(site) : null
+      const seat = occupied && heart === 'landing' ? occupiedGlow(site) : null
       glow.visible = seat !== null
       if (seat) { glow.position.set(seat.x, PLAN_LOOK.glow.y, seat.z); const s = Math.max(1, seat.span / M); glow.scale.set(s, 1, s) }
     },

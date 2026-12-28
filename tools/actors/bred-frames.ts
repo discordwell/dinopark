@@ -9,7 +9,7 @@ import { cutArea } from '../../src/core/areas/night.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
-import type { HeartId } from '../../src/core/data/areas.ts'
+import { zoneNamed } from '../../src/core/testing/isleWith.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { raycast } from '../../src/core/geom/ray.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
@@ -23,8 +23,8 @@ const args = process.argv.slice(2)
 const flag = (name: string, or: string): string => (args.includes(name) ? args[args.indexOf(name) + 1]! : or)
 const [out = 'shots', ...asked] = args.filter((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--'))
 const seed = Number(flag('--seed', '5'))
-const isle = wellBred(playIsle(seed, landingZoo(seed), 'sensible', Number(flag('--days', '16'))).isle)
-const cut = cutArea(isle, flag('--area', 'landing') as HeartId)
+const { isle, id } = zoneNamed(wellBred(playIsle(seed, landingZoo(seed), 'sensible', Number(flag('--days', '16'))).isle), flag('--area', 'landing'))
+const cut = cutArea(isle, id)
 if (!cut) throw new Error('no night there')
 const play = createNightPlay({ start: withOneNight(atTheDoor(cut.act), { built: cut.park }), park: 'bred', seed, out: null })
 play.act([], 14 * TICK_HZ)

@@ -1,6 +1,7 @@
 // Usage: node tools/look/day-unasked.ts OUT [--seed=9] [--seconds=14]
 // R389, 332: the morning after a night in which he did something for an animal in every area he owns, on the built page: whoever knows him by its fence, the young one's bed and lamp in the hatchery's yard,
-// the small ones about the oldest house. ISLES: the folder ways.ts keeps islands in (SEED-16.v8).
+// the small ones about the oldest house. ISLES: the folder ways.ts keeps islands in (SEED-16.v8); one that is not there is played.
+import { existsSync } from 'node:fs'
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { deserialize } from 'node:v8'
@@ -8,9 +9,11 @@ import type { Page } from 'playwright'
 import type { EndingCard } from '../../src/contract/game.ts'
 import type { Deed, Journey } from '../../src/contract/journey.ts'
 import { morningAfterBig } from '../../src/core/areas/bigOne.ts'
+import { playIsle } from '../../src/core/areas/play.ts'
 import { startIsle } from '../../src/core/areas/run.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
-import { areaSpec, type HeartId } from '../../src/core/data/areas.ts'
+import { landingZoo } from '../../src/core/areas/zoo.ts'
+import { areaSpec, kindOf, type Kind } from '../../src/core/data/areas.ts'
 import { FB_SPECIES } from '../../src/core/data/frontBack.ts'
 import { CELL_WORLD_METRES as M } from '../../src/core/data/scale.ts'
 import { buildingsOf, cellOf, doorOf, xOf, yOf } from '../../src/core/frontback/park.ts'
@@ -22,12 +25,12 @@ import { driveBuild, root } from '../drive.ts'
 type Win = Window & { __areas?: AreasHooks }
 const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const k = a.indexOf('='); return [a.slice(2, k), a.slice(k + 1)] as const }))
 const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root, '.audit', 'day-unasked'), seed = Number(flags.get('seed') ?? 9), seconds = Number(flags.get('seconds') ?? 14)
-const DID: Partial<Record<HeartId, Deed>> = { landing: 'sling', hatchery: 'lamp', aviary: 'net', woods: 'hollow', townroad: 'coat' }
+const DID: Partial<Record<Kind, Deed>> = { landing: 'sling', hatchery: 'lamp', aviary: 'net', woods: 'hollow', townroad: 'coat' }
 
-const isle = deserialize(await readFile(`${process.env.ISLES ?? '.audit/isles'}/${seed}-16.v8`)) as Isle, r = startIsle(isle)
+const file = `${process.env.ISLES ?? '.audit/isles'}/${seed}-16.v8`, isle = existsSync(file) ? deserialize(await readFile(file)) as Isle : playIsle(seed, landingZoo(seed), 'squares', 16, { desk: 'good' }).isle, r = startIsle(isle)
 r.cut = true
 const past = isle.areas.map((a) => ({ area: a.id, broken: [], dead: [], fallen: [], knows: a.site.pens.slice(0, 2).map((p) => p.id) }))
-const did = isle.areas.flatMap((a) => { const what = DID[a.id as HeartId]; return what === undefined ? [] : [{ area: a.id, what }] })
+const did = isle.areas.flatMap((a) => { const what = DID[kindOf(a.id)]; return what === undefined ? [] : [{ area: a.id, what }] })
 const [first, ...others] = morningsOf(isle, { past, did: [...did, { area: isle.areas[1]!.id, what: 'crate' }] } as unknown as Journey, { ending: 'escape', there: [], hits: [], reloads: 0, fates: [] } as unknown as EndingCard)
 console.log('the morning:', morningAfterBig(r, first!.report, others), r.isle.areas.map((a) => `${a.id}: ${a.site.pens.filter((p) => p.knows).length} know him, small ${(a.small ?? []).join(' ') || 'none'}`).join('; '))
 const shots = r.isle.areas.flatMap((a) => {

@@ -3,10 +3,11 @@ import { expect, it } from 'vitest'
 import { Mesh } from 'three'
 import { drawPiece, type AreaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
 import { lookStock } from '../../assets/looks/brochure/index.ts'
-import { HEART, HEARTS } from '../../core/data/areas.ts'
+import { HEART } from '../../core/data/areas.ts'
+import { HEART_PLANS } from '../../core/data/heartPlans.ts'
 import { HEART_PIECES } from '../../core/view/firstPersonView.ts'
 
-const kinds = [...new Set(HEARTS.flatMap((h) => HEART[h].pieces.map((p) => p.what)))]
+const kinds = [...new Set([...HEART.landing.pieces, ...Object.values(HEART_PLANS).flatMap((h) => [...h.pieces, ...h.more.map((m) => m.piece)])].map((p) => p.what))]
 
 it.each(kinds)('%s', (what: AreaPiece) => {
   expect(HEART_PIECES).toContain(what)

@@ -27,6 +27,8 @@ import type { ControlHooks } from '../../src/game/control/controlScreen.ts'
 import { driveBuild } from '../drive.ts'
 
 declare global { interface Window { __areas?: AreasHooks; __run?: RunHooks; __control?: ControlHooks } }
+/** Bought on island 9 its house stands where the plan of a safari has it (core/testing/zonesThere.ts asPlanned): the squares below are counted from there. */
+const SAFARI = 'safari1@8,1'
 const out = process.env.OUT ?? 'shots', things = process.argv.slice(2)
 mkdirSync(out, { recursive: true })
 
@@ -203,40 +205,40 @@ await driveBuild(3000, async (page, url) => {
   }
 
   if (things.includes('fence')) {
-    await open('areas=1&days=1&seed=1&cash=600')
+    await open('areas=1&days=0&seed=9&cash=600')
     await page.keyboard.press('Space')
-    await act({ do: 'buy', area: 'safari' })
-    await act({ do: 'range', area: 'safari', range: null, from: cellOf(4, 6), to: cellOf(14, 12) })
-    await look('safari', 16, 11, 190); await step(0.5)
+    await act({ do: 'zone', use: 'safari', squares: [20, 21, 22, 32, 33, 34] })
+    await act({ do: 'range', area: SAFARI, range: null, from: cellOf(4, 6), to: cellOf(14, 12) })
+    await look(SAFARI, 16, 11, 190); await step(0.5)
     await openList(page, 'range', () => step(0.2)); await press('.ar .tools .tile', 'Fence new range')
-    const from = await at('safari', 17.5, 9.5), to = await at('safari', 24.5, 15.5)
+    const from = await at(SAFARI, 17.5, 9.5), to = await at(SAFARI, 24.5, 15.5)
     await page.mouse.move(from.x, from.y); await step(0.2); await page.mouse.down(); await step(0.1); await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2); await step(0.2); await page.mouse.move(to.x, to.y); await step(0.4)
     console.log('second range', await words('.ar .tip')); await shot('fence'); await page.mouse.up(); await step(0.3)
   }
   if (things.includes('range')) {
-    await open('areas=1&days=1&seed=1&cash=600')
+    await open('areas=1&days=0&seed=9&cash=600')
     await page.keyboard.press('Space')
-    await act({ do: 'buy', area: 'safari' })
-    await act({ do: 'range', area: 'safari', range: null, from: cellOf(4, 6), to: cellOf(17, 14) })
-    const range = (await areaNow('safari')).ranges[0]!.id
-    for (const kind of ['gallimimus', 'gallimimus', 'velociraptor', 'velociraptor'] as const) await act({ do: 'lot', area: 'safari', range, kind })
-    await look('safari', 13, 9.5, 190)
+    await act({ do: 'zone', use: 'safari', squares: [20, 21, 22, 32, 33, 34] })
+    await act({ do: 'range', area: SAFARI, range: null, from: cellOf(4, 6), to: cellOf(17, 14) })
+    const range = (await areaNow(SAFARI)).ranges[0]!.id
+    for (const kind of ['gallimimus', 'gallimimus', 'velociraptor', 'velociraptor'] as const) await act({ do: 'lot', area: SAFARI, range, kind })
+    await look(SAFARI, 13, 9.5, 190)
     await step(1)
     await openList(page, 'rides', () => step(0.2))
     console.log('tiles', await words('.ar .tools button'))
     await press('.ar .tools button', 'Gondola')
-    const go = async (x: number, y: number): Promise<void> => { const p = await at('safari', x, y); await click(p.x, p.y) }
+    const go = async (x: number, y: number): Promise<void> => { const p = await at(SAFARI, x, y); await click(p.x, p.y) }
     await go(17, 4)
     console.log('station', await words('.run-hand'))
     await press('button[data-next="high"]')
     await go(16.5, 5.5)
-    const far = await at('safari', 14.5, 15.5)
+    const far = await at(SAFARI, 14.5, 15.5)
     await page.mouse.move(far.x - 5, far.y); await page.mouse.move(far.x, far.y); await step(0.5)
     console.log('over them', await words('.run-hand'))
     await shot('range-hand')
     await click(far.x, far.y)
     await go(18.5, 6)
-    const home = await at('safari', 17, 3.5)
+    const home = await at(SAFARI, 17, 3.5)
     await page.mouse.move(home.x - 5, home.y); await page.mouse.move(home.x, home.y); await step(0.5)
     console.log('home', await words('.run-hand'))
     await shot('range-home')
@@ -248,28 +250,28 @@ await driveBuild(3000, async (page, url) => {
     if (bar) { await page.mouse.move(bar.x, bar.y); await step(0.3); console.log('tip', await words('.run-tip')); await shot('range-tip') }
     if (things.includes('tip')) return
     // Built, and the chase from above.
-    const posts = (await areaNow('safari')).site.lines?.at(-1)
+    const posts = (await areaNow(SAFARI)).site.lines?.at(-1)
     console.log('stands', JSON.stringify(posts?.posts))
     await press('button', 'Build it')
     await step(2)
     await page.keyboard.press('Escape')
     await page.keyboard.press('Space')
     await page.evaluate(() => window.__areas!.skip(420))
-    await look('safari', 11, 10, 95)
+    await look(SAFARI, 11, 10, 95)
     for (let i = 0; i < 400 && !(await page.evaluate(() => window.__areas!.chasing())); i++) await step(0.2)
     await step(2.2)
     await shot('range-chase')
     // A train along their fence.
-    const site = { ...lent(await areaNow('safari')), cashM: 900 }, laid = goodCoaster(site, createRng(5), 60, 90)
-    if (!laid || !(await act({ do: 'site', area: 'safari', action: laid }))) return void console.log('no coaster')
-    const park = lent(await areaNow('safari')), c = park.coasters!.at(-1)!, r = readCoasters(park).get(c.id)!
+    const site = { ...lent(await areaNow(SAFARI)), cashM: 900 }, laid = goodCoaster(site, createRng(5), 60, 90)
+    if (!laid || !(await act({ do: 'site', area: SAFARI, action: laid }))) return void console.log('no coaster')
+    const park = lent(await areaNow(SAFARI)), c = park.coasters!.at(-1)!, r = readCoasters(park).get(c.id)!
     const a = r.answers.reduce((p, q) => (q.worth > p.worth ? q : p)), m = pointAt(r.run, (a.from + a.to) / 2)
     console.log(`Thrill ${r.thrill}, ${r.answers.map((x) => `${x.name} ${x.does} ${x.from.toFixed(1)} to ${x.to.toFixed(1)} +${x.worth}`).join('; ')}`)
     const tick = await page.evaluate(() => window.__areas!.run().tick)
     let k = 0
     while (k < 5000) { const t = trainAt(r.run, c.trains, 0, tick + k); if (!t.stands && t.s > a.from - 3.2 && t.s < a.from - 2.4) break; k++ }
     await page.evaluate((n) => { window.__areas!.skip(n); window.__areas!.answer() }, k)
-    await look('safari', m.x, m.y, 80)
+    await look(SAFARI, m.x, m.y, 80)
     for (let i = 0; i < 3; i++) { await step(0.7); await shot(`range-train${i}`) }
   }
 })

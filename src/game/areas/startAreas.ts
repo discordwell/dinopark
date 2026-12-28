@@ -18,7 +18,7 @@ import { landIsle } from '../../core/areas/acts.ts'
 import { cutArea } from '../../core/areas/night.ts'
 import { playIsle } from '../../core/areas/play.ts'
 import { openIsle, type IsleOpened } from '../../core/keep/isleKeep.ts'
-import { beforeSquares, firstOf, type Isle } from '../../core/areas/state.ts'
+import { firstOf, type Isle } from '../../core/areas/state.ts'
 import { atTheDoor } from '../../core/testing/cut.ts'
 import { manyOfAKind } from '../../core/testing/manyOfAKind.ts'
 import { wellBred } from '../../core/testing/wellBred.ts'
@@ -44,7 +44,7 @@ function keeper(tellNoSave: () => void): IsleKeeper {
   }
   return { works: () => works, island, night: island }
 }
-const opened = (text: string | null): IsleOpened | null => { const left = text === null ? null : openIsle(text); return left && beforeSquares(left.run.isle) ? null : left }
+const opened = (text: string | null): IsleOpened | null => (text === null ? null : openIsle(text))
 function isleKept(): IsleOpened | null {
   try { return opened(window.localStorage.getItem(AREAS_KEY)) } catch { return null }
 }

@@ -11,10 +11,9 @@ import { deserialize, serialize } from 'node:v8'
 import type { FirstPersonInput } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
-import { newArea } from '../../src/core/areas/site.ts'
-import { areaOf, type Isle } from '../../src/core/areas/state.ts'
+import type { Isle } from '../../src/core/areas/state.ts'
+import { zoneNamed } from '../../src/core/testing/isleWith.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
-import type { HeartId } from '../../src/core/data/areas.ts'
 import { pickUpMap } from '../../src/core/breach/map.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { floorAt, groundAt, worldOf } from '../../src/core/ground/world.ts'
@@ -50,10 +49,9 @@ function wayOut(level: BreachLevel, torn: boolean, nth: number): { readonly at: 
 
 interface Walk { readonly face: readonly [number, number] | null; readonly act: BreachAct; readonly hold: Partial<FirstPersonInput>; readonly seconds: readonly number[] }
 function walkOf(spec: string): Walk {
-  const [seed, named, plan, from, to, when, keys = ''] = spec.split('/') as [string, string, string, string, string, string, string?], road = named.startsWith('road-'), area = named.replace('road-', '')
-  const owned = isleOf(Number(seed)), own = startJourney(owned), there = own.areas.includes(area as never)
-  const isle = there || areaOf(owned, area as HeartId) !== undefined ? owned : { ...owned, areas: [...owned.areas, newArea(Number(seed), area as HeartId, 0)] }
-  const j = there ? own : { ...own, areas: [own.areas[0]!, area as HeartId] }, k = j.areas.indexOf(area as never)
+  const [seed, named, plan, from, to, when, keys = ''] = spec.split('/') as [string, string, string, string, string, string, string?], road = named.startsWith('road-')
+  const { isle, id: area } = zoneNamed(isleOf(Number(seed)), named.replace('road-', '')), own = startJourney(isle)
+  const j = own.areas.includes(area) ? own : { ...own, areas: [own.areas[0]!, area] }, k = j.areas.indexOf(area)
   const on: Journey = { ...j, seen: j.areas.slice(0, k + 1), done: j.areas.slice(0, k), leg: { kind: 'area', area: j.areas[k]! } }
   const act = layLeg(isle, road ? legAfter(isle, { ...on, done: j.areas.slice(0, k + 1) }, 'road') : on), { level, breach: b } = act
   const gate = /^gate\d$/.test(plan) ? (level.road?.ends[Number(plan.slice(4))] ?? level.way!.town.gate) : /^(torn|whole)\d$/.test(plan) ? wayOut(level, plan.startsWith('torn'), Number(plan.slice(-1))) : null

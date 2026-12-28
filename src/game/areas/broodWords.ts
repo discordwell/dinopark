@@ -135,7 +135,7 @@ export const SAY_REST = {
 } as const
 
 export const SAY_BROOD = {
-  about: `Pairs that see each other lay here: ${NURSERY.nests} nests, ${NURSERY.room} young.`,
+  about: (nests: number, room: number): string => `Pairs that see each other lay here: ${nests} ${nests === 1 ? 'nest' : 'nests'}, ${room} young.`,
   gold: (name: string, b: BroodReading): string => `On the gold ground it sees ${name}, ${nestsFull(b) ? `but would wait to lay: ${TAKEN(b)}` : 'and the two will lay'}.`,
   red: (name: string): string => `Red is the ground ${name} can see: anything you build blocks it.`,
   grown: (name: string): string => `${name} is grown: it wants a pen, or a buyer.`,

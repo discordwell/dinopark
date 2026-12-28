@@ -7,7 +7,7 @@
 //   node tools/play/journey.ts [--seeds=1-10] [--days=8,14,24] [--policy=sneak|driver] [--minutes=90] [--jobs=4] [--json] [--trace] [--keep=DIR]
 //   --keep=DIR   the islands are kept there, for the next run of them
 //   --stuck=DIR  a night that is not out is kept there as it stood at the end (v8), to be opened and asked why
-//   --player=squares|zoos|breeder|sensible   who built the island: `sensible` takes whole areas at their old places
+//   --player=squares|zoos|breeder|sensible   who built the island; `sensible` is another name of `squares`
 //   --many       islands with two stables and three zoos (src/core/testing/manyOfAKind.ts)
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'

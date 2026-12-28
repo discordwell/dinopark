@@ -8,16 +8,14 @@ import { join } from 'node:path'
 import { deserialize, serialize } from 'node:v8'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
-import { newArea } from '../../src/core/areas/site.ts'
-import { areaOf, type Isle } from '../../src/core/areas/state.ts'
+import type { Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { NIGHT_PRINT } from '../../src/core/data/look.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { clear } from '../../src/core/ground/sight.ts'
 import { fitsAt, worldOf } from '../../src/core/ground/world.ts'
 import { tickOf } from '../../src/core/ids.ts'
-import { startJourney } from '../../src/core/journey/areas.ts'
-import { layLeg } from '../../src/core/journey/legs.ts'
+import { legInto } from '../../src/core/testing/isleWith.ts'
 import { placed } from '../../src/level/built.ts'
 import { driveBuild, root } from '../drive.ts'
 
@@ -40,10 +38,7 @@ function isleOf(seed: number): Isle {
 }
 /** The stables of that island, everybody dead, twenty seconds into them. */
 function stablesOf(seed: number): BreachAct {
-  const owned = isleOf(seed), own = startJourney(owned), there = own.areas.includes('stables')
-  const isle = there || areaOf(owned, 'stables') !== undefined ? owned : { ...owned, areas: [...owned.areas, newArea(seed, 'stables', 0)] }
-  const j = there ? own : { ...own, areas: [own.areas[0]!, 'stables' as const] }, k = j.areas.indexOf('stables')
-  const act = layLeg(isle, { ...j, seen: j.areas.slice(0, k + 1), done: j.areas.slice(0, k), leg: { kind: 'area', area: 'stables' } }), b = act.breach
+  const { act } = legInto(isleOf(seed), 'stables'), b = act.breach
   return { ...act, breach: { ...b, actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const, at: { x: -400, z: -400 } })), opening: null, phase: 'crossing', armed: true, tick: tickOf(TICK_HZ * 20), player: { ...b.player, underground: null, inside: null } } } as BreachAct
 }
 

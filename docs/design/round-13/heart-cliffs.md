@@ -38,7 +38,7 @@ The net and all that is not the net want the same ground.
 
 The rocks lie differently on every seed, so which way the net can go, and what it would take, is asked anew.
 
-**No one right answer** (measured, `tools/areas/cliffs.ts 1-10 150`: the same land and the same $150M given to three
+**No one right answer** (measured on the whole areas of before 270, by a tool that went with them: the same land and the same $150M given to three
 players, one who hangs all the net he can, one who keeps it small and builds round it, one who weighs each click by its
 guests for the money). The strongest of the three is the wide one on six seeds, the careful one on three and the small one
 on one. The weakest brings 81% of the strongest's guests, 64% at the least. Of the ground either of two of them uses, they

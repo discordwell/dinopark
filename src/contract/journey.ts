@@ -70,8 +70,8 @@ export interface Journey {
   readonly owns: readonly HeartId[]
   /** What he called them. Absent: nothing. */
   readonly names?: ZoneNames
-  /** R449: which squares of the island they lie on, and where their roads come in, the landing first (squares/zones.ts). Absent: whole blocks. */
-  readonly zones?: readonly ZoneOn[]
+  /** R449: which squares of the island they lie on, and where their roads come in, the landing first (squares/zones.ts). */
+  readonly zones: readonly ZoneOn[]
   /** Those he has come to, in his own order; the last is the one he is in, or came from. */
   readonly seen: readonly HeartId[]
   /** Those whose sensor he has torn out. */
@@ -280,7 +280,7 @@ export interface RoadSpec {
   readonly from: HeartId
   /** What he called his zones, and where they lie (Journey.names, zones). */
   readonly names?: ZoneNames
-  readonly zones?: readonly ZoneOn[]
+  readonly zones: readonly ZoneOn[]
   /** Where its arms go, in the order the signpost at the fork has them; one: no fork. */
   readonly to: readonly Goal[]
   /** How many areas he has seen to by now: what is left of the night's order out here (R341). */

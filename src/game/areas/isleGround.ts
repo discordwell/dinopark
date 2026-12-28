@@ -3,7 +3,7 @@
  * once and says where the area's corner lies (`ground(area)`): then wild land and zones side by side are one print, however many of them are drawn in a frame.
  */
 import { isleFields, lookStock } from '../../assets/looks/brochure/index.ts'
-import { landOf, zonesOn, type Area } from '../../core/areas/state.ts'
+import { zonesOn, type Area } from '../../core/areas/state.ts'
 import { areaSpec, SQUARE_M, type HeartId } from '../../core/data/areas.ts'
 import { SQUARE_CELLS, squareAt } from '../../core/data/squares.ts'
 import { W } from '../../core/frontback/park.ts'
@@ -27,8 +27,8 @@ export function createIsleGround(seed: number): {
         const field = isleFields(WIDE, DEEP, (x, y) => {
           const i = whose.get(at(x, y))
           if (i === undefined || areas[i]!.squares !== undefined) return ground.squares[at(x, y)] ?? null
-          const land = landOf(areas[i]!)
-          return land === 'cliff' ? 'high' : land
+          // The landing.
+          return 'shore'
         }, (x, y) => {
           const i = whose.get(at(x, y))
           if (i === undefined) return ground.cells[y * WIDE + x]!

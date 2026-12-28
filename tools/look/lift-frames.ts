@@ -14,8 +14,7 @@ import type { Tick } from '../../src/contract/ids.ts'
 import type { ChairNight } from '../../src/contract/ownPark.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
-import { newArea } from '../../src/core/areas/site.ts'
-import { areaOf, type Isle } from '../../src/core/areas/state.ts'
+import type { Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { handAt, isLift, type LiftLine } from '../../src/core/breach/chair.ts'
 import { cabinNow } from '../../src/core/breach/cableways.ts'
@@ -26,8 +25,7 @@ import { add, distance, forward, scale, type Vec2 } from '../../src/core/geom/ve
 import { deckGate } from '../../src/core/breach/deckGate.ts'
 import { clear } from '../../src/core/ground/sight.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
-import { startJourney } from '../../src/core/journey/areas.ts'
-import { layLeg } from '../../src/core/journey/legs.ts'
+import { legTo, withKind } from '../../src/core/testing/isleWith.ts'
 import { withHisLine } from '../areas/his-line.ts'
 import { driveBuild, root } from '../drive.ts'
 
@@ -38,8 +36,7 @@ const seed = Number(flags.get('seed') ?? 4), days = Number(flags.get('days') ?? 
 
 async function laid(): Promise<BreachAct> {
   const kept = flags.get('island'), played = kept === undefined ? playIsle(seed, landingZoo(seed), 'sensible', days, { desk: 'good' }).isle : (deserialize(await readFile(kept)) as Isle)
-  const whole = areaOf(played, 'high') === undefined ? { ...played, areas: [...played.areas, newArea(seed, 'high', 0)] } : played, isle = flags.has('his') ? withHisLine(whole, 'high') : whole, j = startJourney(isle), first = j.areas[0]!
-  const act = layLeg(isle, { ...j, areas: [first, 'high'], seen: [first, 'high'], done: [first], leg: { kind: 'area', area: 'high' } })
+  const { isle, id } = withKind(played, 'high'), act = legTo(flags.has('his') ? withHisLine(isle, id) : isle, id)
   return { ...act, breach: { ...act.breach, tick: (120 * TICK_HZ) as Tick, armed: true, rounds: 6, opening: null, phase: 'crossing', map: act.breach.map ?? { raisedSeconds: 0, circle: null, notes: [] } } }
 }
 const act = await laid(), { level } = act, line = (level.own?.lines ?? []).findIndex(isLift)

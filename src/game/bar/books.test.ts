@@ -40,10 +40,10 @@ describe('the money', () => {
 describe('the guests', () => {
   it('have what is asked for as a line across their months, and what they think, counted, the most first', () => {
     const says = [{ what: 'They liked the ride.', n: 3 }, { what: 'They liked what they saw.', n: 412 }, { what: 'Never.', n: 0 }]
-    const html = guestsHtml([{ n: 1, guests: 300 }, { n: 2, guests: 500 }], null, 1000, [{ what: 'Too far to walk: they turned back.', n: 61 }], says, '', '')
+    const html = guestsHtml([{ n: 1, guests: 300 }, { n: 2, guests: 500 }], null, 1000, says, '', '')
     expect(html).toContain('<em style=')
-    expect(words(html)).toMatch(/What keeps them away Too far to walk: they turned back\. 61 What they say They liked what they saw\. 412 They liked the ride\. 3$/)
-    expect(guestsHtml([{ n: 1, guests: 300 }], null, null, [], [], '', '')).not.toContain('<em')
+    expect(words(html)).toMatch(/What they say They liked what they saw\. 412 They liked the ride\. 3$/)
+    expect(guestsHtml([{ n: 1, guests: 300 }], null, null, [], '', '')).not.toContain('<em')
   })
 })
 

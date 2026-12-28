@@ -23,7 +23,7 @@ const OWN: { readonly [C in Own]: By<C> } = {
   day: (r) => (r.why === 'cash' ? 'There is not money enough for it.' : OWN_DAY_NO[r.why]),
   'not-ours': () => 'This land is not ours yet.',
   land: (r) => LAND_NO(r.why, r.least),
-  'not-for-sale': (_, { a }) => (a.do === 'buy' ? 'It is for sale once every area with a road is ours.' : 'He has none like that.'),
+  'not-for-sale': () => 'He has none like that.',
   small: (r) => `It wants ${r.least} squares at the least, and this is ${r.have}.`,
   most: (_, { a }) => (a.do === 'planes' ? 'There are no larger planes.' : a.do === 'mast' ? `The net hangs from ${NET.mastsMost} masts at the most: move one.` : a.do === 'range' ? `${RANGE.most} ranges are the most here: make one of them larger.` : 'There is no room for more of them here: move one.'),
   other: (r) => `${animalName(r.kind)} live here: sell them first, or fence in another range.`,

@@ -154,7 +154,7 @@ async function goesOn(stage: Stage, start: RunDayStart, games: Games, last: Game
   const early = !room && !straight && last.says ? plateFor(games, last, before(last.says)) : null
   const [{ beforeSquares, openIsle, playIsleDay, workAheadLeft },{ SAYS_ISLE, SAYS_NIGHT }] = await Promise.all([import('../areas/isleDay.ts'), import('../areas/areasWords.ts')])
   const left = openIsle(stands.isle)
-  if (!left || beforeSquares(left.run.isle)) { early?.plate.away(); return left ? 'before squares' : false }
+  if (!left) { early?.plate.away(); return beforeSquares(stands.isle) ? 'before squares' : false }
   const mine = games.play(last.n), keep = keeperIn(mine), says = stands.at === 'night' ? SAYS_NIGHT(left.run) : SAYS_ISLE(left.run)
   const open = (): void => playIsleDay(stage, { seed: left.run.isle.seed, headless: start.headless, zoo: { cashM: 0, crates: [] }, left, keepsake: mine.keepsake, ...(stands.at === 'night' ? { night: stands.night } : {}), keep })
   if (straight) { open(); said(left.gone) } else {
