@@ -2,6 +2,7 @@
  * Every word on the control screen. What a team is, what it fires, one button, and the names the player gave his animals; time and
  * people are numbers.
  */
+import type { Death } from '../control/state.ts'
 import { BUTTON } from './fbWords.ts'
 
 export const TEAM_WORD = 'Station'
@@ -30,6 +31,9 @@ export const TEAM_IS = { nobody: 'nobody left', noWay: 'no way there' } as const
 export const BEAST_IS = { follow: 'Follows the keepers home', asleep: 'Asleep', nobody: 'Nobody in reach: it goes home', enough: 'It has had enough: it goes home' } as const
 /** By a gate the pointer is on. */
 export const GATE_IS = { open: 'Shut it', shut: 'Open it', broken: 'Broken' } as const
+/** One line for each death, afterwards, on the bill (R450): what could have been done, as a fact. No line praises him where nobody died. `team`: as its card has it. */
+export const DEATH_SAYS = (d: Death, name: string, team: string): string => (d.fault === 'hard' ? `${team} had ${name} in reach for ${d.seconds === 1 ? 'a second' : `${d.seconds} seconds`}${d.darts ? ', with darts' : ''}.`
+  : d.fault === 'little' ? `${name} killed one before anybody could have been there.` : `${name} killed one. ${d.metres === undefined ? 'There were no men to send.' : `Our men were ${d.metres} metres away.`}`)
 /** Beside the counts, at the top and on the bill. */
 export const COUNT_WORD = { dead: 'dead', men: 'of ours hurt' } as const
 /** On the bill, under one that was led home. */
