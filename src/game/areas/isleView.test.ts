@@ -20,7 +20,7 @@ it('names who goes next, where, and what would hold it, and says so aloud only a
   expect(calm.warns).toBeNull()
   restless(1)
   const soon = threatOf(r)!
-  expect(soon.says).toContain('any day now')
+  expect(soon.says).toContain('any time now')
   expect(soon.at).toEqual({ area: 'landing', pen: pen.id })
   expect(soon.says).toMatch(/Fennel, at the landing.*electric fence.*\$1\.0M/i)
   expect(soon.warns).toMatch(/Fennel keeps leaning on the wire/)
