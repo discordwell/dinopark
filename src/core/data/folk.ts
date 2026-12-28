@@ -16,8 +16,8 @@ export type FolkThing = (typeof FOLK_THINGS)[number]
 const THINGS: ReadonlySet<SceneryKind> = new Set<SceneryKind>(FOLK_THINGS)
 export const isFolkThing = (kind: SceneryKind): kind is FolkThing => THINGS.has(kind)
 
-/** Of the parties that come past what is built for one of them, one in so many stops at it if it is free, for so many ticks: a look through the telescope. It pays nothing. Whoever has walked a while rests there, as on a bench, while no more than so many parties do: twelve stood round one telescope (looked at, 2026-12-28). */
-export const FOLK_USED = { every: 4, ticks: 18, most: 3 } as const
+/** Of the parties that come past what is built for one of them, one in so many stops at it, once, for so many ticks, and no more than so many at a time: a look through the telescope, a minute more in the park. It pays nothing. */
+export const FOLK_USED = { every: 2, ticks: 28, most: 2 } as const
 
 export const FOLK_ABOUT = {
   /** At most so many at once. */

@@ -55,7 +55,10 @@ it('one press sets one statue: the hand waits to hear whose the next is, and hol
   hand.hold('telescope', true)
   expect(hand.forOne()).toBe(true)
   const at = free()
+  // It comes with its front to the player, and nothing is said but what it costs, and what of the walk's own goes for it.
+  expect(hand.frame(at)!.lines.filter((l) => !/way for it/.test(l.text)).map((l) => l.text)).toEqual(['$300K'])
   hand.click(at)
+  expect(['south', 'east']).toContain(park.decor!.at(-1)!.turn)
   expect([of('telescope'), hand.holding(), hand.forOne()]).toEqual([1, null, false])
   hand.click({ x: at.x + 40, z: at.z + 40 })
   expect(of('telescope')).toBe(1)

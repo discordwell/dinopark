@@ -16,9 +16,11 @@ export function steps(m: Cut, width: number, height: number, depth: number, coun
   }
 }
 
-export const canvas: V = [.35, .54 + 1.52 * 1.24, -.64 + .06 * 1.24]
+/** How much larger than the one by the road his easel is here: the canvas is what one is to see from the builder's height, over a pen's fence too (2026-12-28; it was 1.24). */
+const large = 1.75
+export const canvas: V = [.45, .54 + 1.52 * large, -1.02 + .06 * large]
 export function painting(m: Cut) {
-  m.at([0, 0, 0], 0, () => daySheet(m, 3), 1.24, 0, -.06)
+  m.at([0, 0, 0], 0, () => daySheet(m, 3), large, 0, -.06)
 }
 
 export function studio(m: Cut, col: string) {
@@ -46,8 +48,8 @@ export function studio(m: Cut, col: string) {
     for (const [x, y, color] of [[-.147, -.372, petrol], [.02, -.496, scarlet], [.1, -.2, honey]] as const)
       m.panel(color, x, y, .144, .118, .143)
   })
-  m.at([.35, .54, -.64], 0, () => easel(m), 1.24)
-  m.at([-1.48, .54, -.9], .4, () => {
+  m.at([.45, .54, -1.02], 0, () => easel(m), large)
+  m.at([-1.72, .54, -1.35], .4, () => {
     // The stool has become a table.
     for (const i of [0, 1, 2]) {
       const [x, z] = arc(i, 3)
@@ -63,8 +65,14 @@ export function studio(m: Cut, col: string) {
 }
 
 const rise = 1.1, r = 2.48
-export const aim = 2.12, pier: V = [0, rise + 1.966, -.4]
+/** Across the deck: whichever of its two sides that face the builder is the front, the tube lies along the page and not away over it. */
+export const aim = PI / 2, pier: V = [0, rise + 1.966, -.4]
 export function tube(m: Cut) {
+  // The long half of it (the builder's hand, 2026-12-28: "the tube is what one must see, brass and long, against the grass").
+  m.at([0, 0, 0], aim, () => m.at([0, 0, 0], 0, () => m.at([0, .03, 2.25], 0, () => {
+    m.lathe((_, j) => [brass, gold, ink, brass, brass, ink][j]!, [[-1.3, .27, .27], [-.55, .3, .3], [-.42, .355, .355], [-.3, .33, .33], [.62, .38, .38], [.74, .47, .47], [1.24, .5, .5]], 9, false)
+    m.disc('#8fd9dc', 0, 1.16, 0, .47, .47, 9)
+  }, 1, 0, PI / 2), 1, 0, -.36))
   // Knurled focus knob below the drawtube, and a small sight along the top.
   m.at([0, 0, 0], aim, () => {
     m.at([0, 0, 0], 0, () => {

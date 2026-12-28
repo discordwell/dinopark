@@ -65,10 +65,7 @@ export const GARDEN_SAYS = {
   garden: 'A garden: people sit down in it.',
   rests: (names: string): string => `A rest on the way to ${names}.`,
   tooSoon: 'Too near the gate: nobody is tired yet.',
-  sits: 'People who have walked a while sit down here.',
-  /** Of what is built for one with something of his own to do (data/folk.ts). */
-  stops: 'People who come past stop here.',
-  passes: (n: number): string => `About ${n} a day come past.`,
+  sits: 'People who have walked a while sit down here.',  passes: (n: number): string => `About ${n} a day come past.`,
   /** Everybody buys at one stall a visit. */
   soldTo: 'They have all been to a stall by then.',
   lit: (names: string): string => `The walk to ${names} is lit: people stay later.`,

@@ -12,7 +12,7 @@ import { leaseMonth } from '../frontback/move.ts'
 import { cheb, isPath, N } from '../frontback/park.ts'
 import { ARRIVAL_SHARE, CLOSES, GATE_TO, OPEN_TICKS, ofDay } from './clock.ts'
 import { MOMENT, SCENERY_DOES, type Worth } from '../data/scenery.ts'
-import { FOLK_USED, isFolkThing } from '../data/folk.ts'
+import { FOLK_USED } from '../data/folk.ts'
 import { stopsFor } from '../frontback/moments.ts'
 import { alongOf } from '../frontback/scenery.ts'
 import { nextCell } from '../frontback/ways.ts'
@@ -399,8 +399,8 @@ function passes(run: Run, p: Party): boolean {
     p.until = run.tick + Math.max(1, Math.min(MOMENT.stopTicks, spareFor(run, p, sightsIn(run).find((s) => s.pen === p.pen) ?? null)))
     return true
   }
-  // What is built for one with something of his own to do is tried by some of those who come past, each once, while no others are at it; their legs have nothing of it.
-  const tried = ofDay(run.tick) < CLOSES ? by.rest.find((id) => (p.id + id) % FOLK_USED.every === 0 && !p.used.includes(id) && isFolkThing(run.park.decor!.find((d) => d.id === id)!.kind) && !run.parties.some((q) => q.doing === 'rest' && q.seat === id)) : undefined
+  // What is built for one with something of his own to do is tried by some of those who come past, each once, while it has room; their legs have nothing of it.
+  const tried = ofDay(run.tick) < CLOSES ? by.tries.find((id) => (p.id + id) % FOLK_USED.every === 0 && !p.used.includes(id) && run.parties.reduce((n, q) => n + (q.doing === 'rest' && q.seat === id ? 1 : 0), 0) < FOLK_USED.most) : undefined
   if (tried !== undefined) {
     use(tried)
     p.doing = 'rest'
@@ -409,10 +409,7 @@ function passes(run: Run, p: Party): boolean {
     return true
   }
   if (!by.rest.length || p.since < SCENERY_DOES.restEvery || ofDay(run.tick) >= CLOSES) return false
-  // Round a telescope there is room for a few; whoever finds it taken goes on to the next place.
-  const free = by.rest.filter((id) => !isFolkThing(run.park.decor!.find((d) => d.id === id)!.kind) || run.parties.reduce((n, q) => n + (q.doing === 'rest' && q.seat === id ? 1 : 0), 0) < FOLK_USED.most)
-  if (!free.length) return false
-  const seat = free[p.id % free.length]!
+  const seat = by.rest[p.id % by.rest.length]!
   if (!by.stall.includes(seat)) use(seat)
   p.doing = 'rest'
   p.seat = seat

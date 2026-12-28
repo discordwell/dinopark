@@ -27,7 +27,8 @@ import { SH, SW, castIs, cellOfSpot, cornerSpot, hasCome, isDear, kindOn, laidOn
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
 
 import type { Run } from '../../core/running/state.ts'
-import { besideTheWay, middleOfSpot, towardWalk } from '../../core/view/gardenRow.ts'
+import { besideTheWay, freeFront, middleOfSpot, towardWalk } from '../../core/view/gardenRow.ts'
+import { isFolkThing } from '../../core/data/folk.ts'
 import { darkWalk, gardenList, goldRow, pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
 import { cratedNames } from '../../core/view/cutSays.ts'
 import { CAME_ALONG, COMES_TO, CRATED, DRAW_HINT, PEN_HINT, FIELD_HINT, FOR_LOOKS, GARDEN_SAYS, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PLATE, PIECE_NAME, STATUE_STANDS, TAKE_UP } from '../../core/view/gardenWords.ts'
@@ -267,7 +268,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       }
       return best ?? { spot: cornerSpot(cell) + 1 + SW, turn: 'south' }
     }
-    const facing = turned || SCENERY[kind].run ? turn : (place === 'pen' ? penAround(park, spotUnder(at.x, at.z))?.turn : towardWalk(park, at)) ?? turn
+    const facing = turned || SCENERY[kind].run ? turn : (isFolkThing(kind) ? freeFront(park, kind, at) : place === 'pen' ? penAround(park, spotUnder(at.x, at.z))?.turn : towardWalk(park, at)) ?? turn
     const [w, d] = spanOf(kind, facing)
     const sx = Math.min(SW - w, Math.max(0, Math.round(at.x / SPOT.metres - w / 2))), sy = Math.min(SH - d, Math.max(0, Math.round(at.z / SPOT.metres - d / 2)))
     const but = new Set(moving ? [moving.id] : [])

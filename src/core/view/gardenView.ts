@@ -184,7 +184,7 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
     if ([...by].some((c) => along.rest[c] && !before.rest[c])) said.push(line('flower', GARDEN_SAYS.garden))
     else if (beds && beds < SCENERY_DOES.gardenBeds) said.push(line(null, GARDEN_SAYS.beds(beds)))
   }
-  if ((kind === 'bench' || kind === 'stall' || isFolkThing(kind)) && put.length) {
+  if ((kind === 'bench' || kind === 'stall') && put.length) {
     const by = put.flatMap((p) => reaches(after, middleOf(p)))
     const home = seenCells(after), rested = now.filter((p) => p.walk.rests > was.get(p.pen.id)!.walk.rests)
     const past = now.filter((p) => cellsTo(home, penEnds(p.pen).front).some((c) => by.includes(c))).reduce((n, p) => n + p.guests, 0)
@@ -192,7 +192,6 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
     else {
       if (kind === 'stall') said.push(line('walk', GARDEN_SAYS.passes(past)), ...(past && !sells ? [line(null, GARDEN_SAYS.soldTo, true)] : []))
       if (rested.length) said.push(line('heart', GARDEN_SAYS.rests(names(rested.map((p) => p.pen.id)))))
-      else if (isFolkThing(kind)) said.push(line('walk', GARDEN_SAYS.stops))
       else if (kind === 'bench') said.push(line('walk', by.every((c) => home[c]! >= 0 && home[c]! < SCENERY_DOES.restEvery) ? GARDEN_SAYS.tooSoon : GARDEN_SAYS.sits))
     }
   }
@@ -217,7 +216,7 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
     said.push(more ? line('eye', GARDEN_SAYS.roofMore(more.n, more.ride)) : line('eye', GARDEN_SAYS.roofGold(below.name)))
   }
   // Something or nothing (zoo-1, zoo-2: "+$0.0M a day" on rocks and trees). What children play on says nothing of itself: who looks sees them on it (R439, R443).
-  if (said.length === 1 && gain === 0 && put.length && !GIVEN.has(kind) && !isPlay(kind)) said.push(line(null, GARDEN_SAYS.looks))
+  if (said.length === 1 && gain === 0 && put.length && !GIVEN.has(kind) && !isPlay(kind) && !isFolkThing(kind)) said.push(line(null, GARDEN_SAYS.looks))
   return said
 }
 
