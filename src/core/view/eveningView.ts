@@ -48,20 +48,20 @@ export const eveningCan = (run: Run): boolean => eveningView(run, {}) !== null &
 const people = (n: number): string => n.toLocaleString('en-US')
 const possessive = (name: string): string => (name.endsWith('s') ? `${name}’` : `${name}’s`)
 /** The one way to have it dark (the owner, 2026-12-27: no night of its own; design/13-the-park-builder.md): the button under the clock, in the zoo and on the island, whichever of the three evenings it is for. */
-export const CALL_EVENING = 'Call an evening'
+export const CALL_EVENING = 'Plan an evening'
 export const EVENING_WORDS = {
-  title: 'A night by lamplight',
-  who: 'On the posters',
-  ride: 'Runs late',
+  title: 'Late opening',
+  who: 'Star animal',
+  ride: 'Ride open late',
   noRide: 'No ride',
   when: 'When',
   month: (ahead: number, month: number): string => (ahead === 0 ? 'This month' : monthNamed(month)),
   more: (n: number): string => `+${people(n)} guests`,
   longer: 'The longer the posters hang, the more come.',
-  hang: (m: string): string => `Hang the posters ${m}`,
+  hang: (m: string): string => `Plan it ${m}`,
   /** The clock is to go on over posters that are made and not hung: a player had missed the button, and waited two months for a night nobody knew of (day-2, 2026-12-24). */
-  notHung: 'These posters are not hung: start the clock again to drop them.',
-  short: (m: string, have: string): string => `Posters, lamps and a band are ${m}, and we have ${have}.`,
+  notHung: 'Not planned yet: press “Plan it”, or start the clock to drop it.',
+  short: (m: string, have: string): string => `Costs ${m}, you have ${have}`,
   /** On the poster itself. */
   one: 'ONE NIGHT ONLY',
   by: (month: number): string => `by lamplight, ${monthNamed(month)}`,
@@ -73,9 +73,9 @@ export const EVENING_WORDS = {
 
 /** The assistant's: that one could be put on; as its month begins; and what it came to. */
 export const EVENING_SAYS = {
-  could: (name: string): string => `We could open one night by lamplight, with ${name} on the posters.`,
+  could: (name: string): string => `Plan a late opening with ${name}: it brings more guests.`,
   now: (e: Evening): string => `${possessive(e.name)} night is this month, once the light goes.`,
-  over: (e: Evening): string => `${people(e.guests ?? 0)} came on ${possessive(e.name)} night.`,
+  over: (e: Evening): string => `${people(e.guests ?? 0)} guests came to ${possessive(e.name)} late opening.`,
 } as const
 /** Of all of them, on the last card. */
 export function eveningsTold(past: readonly Evening[]): string {

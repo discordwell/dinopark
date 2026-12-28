@@ -9,7 +9,7 @@ import { LINE } from '../../core/data/gondola.ts'
 import { RUN_ROUNDS } from '../../core/data/running.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import type { Run, RunEvent } from '../../core/running/state.ts'
-import { monthNamed } from '../../core/running/clock.ts'
+import { MONTH_TICKS, monthNamed } from '../../core/running/clock.ts'
 import { CALL_EVENING } from '../../core/view/eveningView.ts'
 import { saleSign, sectionsOpening } from '../../core/view/fbView.ts'
 import { NTH } from '../../core/view/lineWords.ts'
@@ -27,21 +27,21 @@ import { esc, money } from '../builder/panels.ts'
 import type { PaletteTab, Shelf } from '../builder/shelves.ts'
 import { SURE, isMuch } from './twice.ts'
 
-/** The rest of a party's letter: what it wants, how this park makes its tower or what the keepers' lanes took (`lanes`), and the sections of the Act that open with it. */
-function restOf(run: Run, says: string, lanes: string | null): string {
-  const note = lanes ?? (run.park.round === TOWER.round ? towerNote(run.park) : null)
-  return `<p>${esc(says)}</p>${note ? `<p>${esc(note)}</p>` : ''}${sectionsOpening(run.park).map((id) => `<p><b>s.${id.slice(1)}</b> ${esc(SECTIONS[id].text)}</p>`).join('')}`
+/** The rest of a party's letter: what it wants, how this park makes its tower, and the sections of the Act that open with it. */
+function restOf(run: Run, says: string): string {
+  const note = run.park.round === TOWER.round ? towerNote(run.park) : null
+  return `${says ? `<p>${esc(says)}</p>` : ''}${note ? `<p>${esc(note)}</p>` : ''}${sectionsOpening(run.park).map((id) => `<p><b>s.${id.slice(1)}</b> ${esc(SECTIONS[id].text)}</p>`).join('')}`
 }
-/** What stands in the zoo's inbox now: the ask, a letter not opened yet, the question under a stamp, and everybody who waits for a yes or a no. `lanes`: what is said of the keepers' lanes that came with the letter. */
-export function zooLetters(run: Run, lanes: string | null = null): Letter[] {
+/** What stands in the zoo's inbox now: the ask, a letter not opened yet, the question under a stamp, and everybody who waits for a yes or a no. */
+export function zooLetters(run: Run): Letter[] {
   const out: Letter[] = [], ask = askView(run), round = run.park.round, further = furtherView(run)
   if (ask) {
     const { from, says } = LETTER[ask.party], grantM = RUN_ROUNDS[round]!.grantM * run.park.grantShare
-    out.push({ key: `ask:${round}`, from, says: `${count(ask.ask)} guests by ${monthNamed(ask.byDay)}.`, picture: seal(ask.party), whole: restOf(run, says, lanes), ...(grantM > 0 ? { pays: PAYS(grantM) } : {}) })
+    out.push({ key: `ask:${round}`, from, says: `${count(ask.ask)} guests a month by ${monthNamed(ask.byDay)}.`, picture: seal(ask.party), whole: restOf(run, says), ...(grantM > 0 ? { pays: PAYS(grantM) } : {}) })
   }
   if (run.stage === 'rounds' && run.sealed) {
     const party = ROUNDS[run.sealed.round]!.partyId
-    out.push({ key: `sealed:${run.sealed.round}`, from: LETTER[party].from, says: SEALED.says, picture: seal(party), answers: [{ what: 'open', says: SEALED.open }] })
+    out.push({ key: `sealed:${run.sealed.round}`, from: LETTER[party].from, says: SEALED.says(Math.ceil((run.sealed.opensAt - run.tick) / MONTH_TICKS)), picture: seal(party), answers: [{ what: 'open', says: SEALED.open }] })
   }
   if (further) {
     const party = ROUNDS[round]!.partyId
@@ -94,7 +94,7 @@ export function zooPages(sign: Sign, park: FbPark, shelves: readonly Shelf[], ho
       return s ? [{ id: 'land', name: 'Land', tiles: [{ id: 'land', name: 'Land', price: money(s.priceM), icon: look().signs.land, ...(s.priceM > park.cashM ? { no: unpaid(s.priceM) } : s.refused ? { no: cannot(s.refused) } : {}), ...(isMuch(s.priceM, park.cashM) ? { sure: SURE(money(s.priceM)) } : {}) }] }] : []
     }
     case 'animals': return [list('animals', 'Animals')]
-    case 'houses': return houses ? [list('animals', 'Houses')] : []
+    case 'houses': return houses ? [list('animals', 'Buildings')] : []
     case 'rides': return full('rides') ? [list('rides', 'Rides')] : []
     case 'garden': return full('garden') ? [{ ...list('garden', 'Garden'), article: 'garden' }] : []
     case 'evenings': {

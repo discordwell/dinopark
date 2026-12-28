@@ -33,7 +33,7 @@ export function givesAway(isle: Isle, a: AreaAct): Gives | null {
     case 'site': {
       if (a.action.type !== 'sell' || !area) return null
       const { id } = a.action, { site } = area, p = site.pens.find((x) => x.id === id), b = site.buildings.find((x) => x.id === id), ride = [...(site.lines ?? []), ...(site.coasters ?? [])].find((x) => x.id === id)
-      return p ? { animals: 1, worthM: FB_SPECIES[p.species].priceM, what: p.name, ...his(p.who) } : b ? { animals: 0, worthM: FB_BUILDING[b.kind].priceM, what: b.kind === 'station' ? 'the guard station' : 'it' } : ride ? { animals: 0, worthM: ride.costM, what: ride.name } : null
+      return p ? { animals: 1, worthM: FB_SPECIES[p.species].priceM, what: p.name, ...his(p.who) } : b ? { animals: 0, worthM: FB_BUILDING[b.kind].priceM, what: b.kind === 'station' ? 'the security station' : 'it' } : ride ? { animals: 0, worthM: ride.costM, what: ride.name } : null
     }
     case 'clear': return herds([rest(area?.ranges.find((x) => x.id === a.range), a.what, a.n)])
     case 'openUp': { const g = area?.ranges.find((x) => x.id === a.range); return herds([rest(g, 'prey'), rest(g, 'pack')]) }
@@ -56,7 +56,7 @@ export const isMuchGiven = (g: Gives | null, cashM: number): g is Gives => g !==
 /** What the box beside the button asks. */
 export function givesAsks(isle: Isle, a: AreaAct, g: Gives): string {
   const out = tryAct({ ...isle, cashM: LENT_M }, a), back = out.ok ? -out.priceM : 0
-  return `${a.do === 'pullDown' ? 'Pull down' : a.do === 'send' ? 'Send' : 'Sell'} ${g.what}${back > 0.05 ? ` for ${money(back)}` : ''}? Click again.`
+  return `${a.do === 'pullDown' ? 'Sell' : a.do === 'send' ? 'Sell' : 'Sell'} ${g.what}${back > 0.05 ? ` for ${money(back)}` : ''}? Click again.`
 }
 /** Several at one press: the young nobody has a use for. */
-export const GIVES_YOUNG = (n: number, m: number): string => `Sell ${n} young ones for ${money(m)}? Click again.`
+export const GIVES_YOUNG = (n: number, m: number): string => `Sell ${n} babies for ${money(m)}? Click again.`

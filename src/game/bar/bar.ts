@@ -110,7 +110,7 @@ function createPage(overlay: HTMLElement): BarPage {
   root.append(told)
   news.setAttribute('role', 'status')
   bar.append(news, el('gap'))
-  const post = key('post', 'book:inbox', BOOK_NAME.inbox), goals = key('b-goals', 'book:goals', BOOK_NAME.goals), purse = key('b-purse', 'book:money', BOOK_NAME.money), guests = key('b-guests', 'book:guests', BOOK_NAME.guests), rating = key('b-rating', 'book:guests', 'Rating, of 100'), shield = key('b-shield', 'do:threat', THREAT_NAME)
+  const post = key('post', 'book:inbox', BOOK_NAME.inbox), goals = key('b-goals', 'book:goals', BOOK_NAME.goals), purse = key('b-purse', 'book:money', BOOK_NAME.money), guests = key('b-guests', 'book:guests', BOOK_NAME.guests), rating = key('b-rating', 'book:guests', 'Park rating'), shield = key('b-shield', 'do:threat', THREAT_NAME)
   const date = el('b-date')
   bar.append(date)
   const clock = [CLOCK_WORDS.pause, ...CLOCK_WORDS.speeds].map((name, i) => { const b = key('b-time', `clock:${i}`, name); b.innerHTML = ic(i ? art.speeds[i - 1]! : art.pause); return b })
@@ -245,11 +245,11 @@ function createPage(overlay: HTMLElement): BarPage {
   const act = (what: string, says: string, more = ''): string => `<button class="b-act b-key" data-b="do:${what}" ${more}>${esc(says)}</button>`
   const bookHtml = (b: Book, v: HudView, r: Reads): string => {
     switch (b) {
-      case 'inbox': return `${box.list().map(letterHtml).join('') || '<p>No letters.</p>'}${host?.books?.().length ? `<div class="acts">${host.books().map((k) => `<button class="b-act b-key" data-b="page-of:${k.id}">${esc(k.name)}${k.n ? ` ${k.n}` : ''}</button>`).join('')}</div>` : ''}`
+      case 'inbox': return `${box.list().map(letterHtml).join('') || '<p>No letters</p>'}${host?.books?.().length ? `<div class="acts">${host.books().map((k) => `<button class="b-act b-key" data-b="page-of:${k.id}">${esc(k.name)}${k.n ? ` ${k.n}` : ''}</button>`).join('')}</div>` : ''}`
       case 'money': return moneyHtml(v.cashM, v.money, month, (v.bills ?? []).map((x) => row(x.what, esc(BILL_NEXT.m(x.m)), r.low ? 'low' : '')).join(''), v.foot ? `<div class="rows">${v.foot}</div>` : '')
       case 'guests': return guestsHtml(v.guests, month, v.ask?.ask ?? null, v.thoughts,
-        `<div class="figure">${r.guests}${r.goal ? ` <small>of ${r.goal.of} by ${r.goal.by}</small>` : ''}</div>${r.onLast === null ? '' : `<p class="${r.onLast > 0 ? 'up' : 'low'}">${way(r.guestsWay)} ${count(Math.abs(r.onLast))} on last month</p>`}${v.ask?.says ? `<p>${esc(v.ask.says)}</p>` : ''}`,
-        `${r.weight ? `<p class="low">${esc(r.weight.says)}</p><span class="run weight">${weightHtml(r)}</span>` : v.why.text ? `<div class="acts">${act('why', v.why.text)}</div>` : ''}${r.rating === null ? '' : `${row('Rating, of 100', String(r.rating))}${v.raises ? `<p class="why">${esc(v.raises)}</p>` : ''}`}${r.comes ? row(r.comes.what, esc(r.comes.has)) : ''}${v.shut ? `<p class="low">${esc(v.shut)}</p>` : ''}`)
+        `<div class="figure">${r.guests}${r.goal ? ` <small>goal ${r.goal.of} by ${r.goal.by}</small>` : ''}</div>${r.onLast === null ? '' : `<p class="${r.onLast > 0 ? 'up' : 'low'}">${way(r.guestsWay)} ${count(Math.abs(r.onLast))} vs last month</p>`}${v.ask?.says ? `<p>${esc(v.ask.says)}</p>` : ''}`,
+        `${r.weight ? `<p class="low">${esc(r.weight.says)}</p><span class="run weight">${weightHtml(r)}</span>` : v.why.text ? `<div class="acts">${act('why', v.why.text)}</div>` : ''}${r.rating === null ? '' : `${row('Park rating', String(r.rating))}${v.raises ? `<p class="why">${esc(v.raises)}</p>` : ''}`}${r.comes ? row(r.comes.what, esc(r.comes.has)) : ''}${v.shut ? `<p class="low">${esc(v.shut)}</p>` : ''}`)
       case 'goals': return goalsHtml(v.letters, r.goal?.share ?? null, v.closing?.monthsLeft ?? null)
       case 'menu': return `<div class="b-list"><button class="b-key" data-b="set:settings">Settings</button><button class="b-key" data-b="handbook">${HANDBOOK_WORDS.title}</button><button class="b-key" data-b="set:sound">Sound<span>${settings().muted ? 'off' : 'on'}</span></button><button class="b-key" data-b="set:ears">Heard through<span>${settings().ears}</span></button></div>`
     }
@@ -396,8 +396,8 @@ function createPage(overlay: HTMLElement): BarPage {
     const unread = box.unread()
     set(post, `${ic(art.letter)}${unread ? `<em>${unread}</em>` : ''}`)
     set(purse, `<span class="${r.low ? 'low' : ''}">${r.money}</span>${way(r.moneyWay)}`)
-    set(guests, `${ic(art.guests)}<span class="b-goal"><b>${r.guests}${r.goal ? `<small>of ${r.goal.of}</small>` : ''}</b>${r.goal ? `<span class="run"><i style="width:${Math.round(r.goal.share * 100)}%"></i></span>` : ''}</span>${way(r.guestsWay)}${weightHtml(r)}`)
-    guests.dataset.tip = r.weight ? r.weight.says : r.goal ? `${r.goal.of} guests by ${r.goal.by}` : BOOK_NAME.guests
+    set(guests, `${ic(art.guests)}<span class="b-goal"><b>${r.guests}${r.goal ? `<small>goal ${r.goal.of}</small>` : ''}</b>${r.goal ? `<span class="run"><i style="width:${Math.round(r.goal.share * 100)}%"></i></span>` : ''}</span>${way(r.guestsWay)}${weightHtml(r)}`)
+    guests.dataset.tip = r.weight ? r.weight.says : r.goal ? `Goal: ${r.goal.of} guests by ${r.goal.by}` : BOOK_NAME.guests
     // What is not there yet keeps its place: the keys beside it stay where they are.
     rating.classList.toggle('none', r.rating === null)
     if (r.rating !== null) set(rating, `${ic(art.rating)}${r.rating}`)

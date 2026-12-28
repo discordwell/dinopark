@@ -41,7 +41,7 @@ describe('R333: the huts of the one night', () => {
     } }
     step({})
     step({ use: true })
-    expect(act.breach.hands!.roll, 'it is in his coat').toBe(true)
+    expect(act.breach.hands!.roll, 'it is too far away, in his coat').toBe(true)
     expect(breachView(act, []).hands!.took, 'and he sees it in his hand').toMatchObject({ what: 'roll' })
     expect(stationHolds(level, act.breach, hut.cell), 'the box is empty').toBe(false)
     step({}, 6 * TICK_HZ)

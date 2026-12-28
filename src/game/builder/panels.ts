@@ -307,7 +307,7 @@ export const lettersOf = (text: string): number => text.replace(/\s+/g, ' ').tri
 export const boxSays = (most: number, left: number): string | null => {
   if (most < 20 || (left > 10 && most < 40)) return null
   const n = Math.abs(left), letters = `${n} ${n === 1 ? 'letter' : 'letters'}`
-  return left > 0 ? `${letters} left` : left < 0 ? `${letters} too many` : `That is all: it takes ${most} letters.`
+  return left > 0 ? `${letters} left` : left < 0 ? `${letters} too many` : `${most} letters at most`
 }
 /** Under a name box that takes no more letters, why: SUPERGRAPE came out as SUPERGRA without a word (breeds-2, and the zoo's gondola board). */
 function tellsFull(overlay: HTMLElement): () => void {
@@ -326,7 +326,7 @@ function tellsFull(overlay: HTMLElement): () => void {
   const onInput = (e: InputEvent): void => {
     const box = e.target
     if (!(box instanceof HTMLInputElement) || !e.data || !isFull(box, e.data)) return
-    say(box, boxSays(box.maxLength, 0) ?? `The board takes ${box.maxLength} letters.`)
+    say(box, boxSays(box.maxLength, 0) ?? `${box.maxLength} letters at most`)
     gone = window.setTimeout(hide, 3500)
   }
   const onTyped = (e: Event): void => {

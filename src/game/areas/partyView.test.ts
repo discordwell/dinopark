@@ -45,14 +45,14 @@ it('says of a statue he has set for one of two how far it is, and of the animals
   let at: Isle | null = null
   for (let c = 0; c < 600 && !at; c++) for (const turn of TURNS) { const out = areaAct(isle, { do: 'uncrate', area: 'landing', crate: isle.crates[0]!.key, corner: c, turn }); if (out.ok && penEnds(out.isle.areas[0]!.site.pens[0]!).front % 30 > 12) { at = out.isle; break } }
   const pen = at!.areas[0]!.site.pens[0]!, front = penEnds(pen).front, p: Party = { kind: 'sees', nth: 0, on: 1, by: 4, paysM: 12, costM: 3, how: 'rail', who: isle.crates.map((c) => c.who!) }
-  expect(partyLacks(at!, p)).toBe('Hazel is in no pen yet')
+  expect(partyLacks(at!, p)).toBe('Hazel is not in a pen')
   const said = new Set<string>()
   for (let spot = 0; spot < SW * SH; spot += 7) {
     const out = areaAct(at!, { do: 'site', area: 'landing', action: { type: 'decor', take: [], put: [{ kind: 'statue', spot, turn: 'south', look: 0, ink: 0, model: { species: 'velociraptor', name: 'Hazel' } }] } })
     if (!out.ok || statueFor(out.isle, p)) continue
     const far = Math.min(...squaresUnder({ kind: 'statue', spot, turn: 'south' }).map((c) => cheb(c, front)))
     said.add(partyLacks(out.isle, p))
-    expect(partyLacks(out.isle, p)).toBe(far <= 6 ? `Hazel’s statue is ${far} squares from Bramble’s rail: 3 at most` : 'Hazel is in no pen yet')
+    expect(partyLacks(out.isle, p)).toBe(far <= 6 ? `Hazel’s statue is ${far} squares from Bramble’s rail: 3 at most` : 'Hazel is not in a pen')
   }
   expect(said.size).toBeGreaterThan(1)
 })

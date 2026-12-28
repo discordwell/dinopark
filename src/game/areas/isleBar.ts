@@ -46,12 +46,12 @@ export function isleLetters(isle: Isle, offers: readonly (readonly [key: string,
     })
   }
   if (party) out.push({ key: 'party', from: party.from, says: party.text, pays: `+${money(party.paysM)}`, ...((face) => (face ? { picture: face } : {}))(party.species ? animalHead(party.species) : partyPicture(party.from)), ...(party.costs || party.missing || party.gives ? { whole: `<p>${esc([party.costs, party.gives, party.missing].filter(Boolean).join(' '))}</p>` } : {}), goes: true })
-  if (resort) out.push({ key: `resort:${resort.area}`, from: HEAD.landing, says: `${SAY_HOST.wanting(resort.beds)}. ${SAY_HOST.one(areaOf(isle, resort.area)!, resort.planes)}: ${money(resort.priceM)}.`, picture: buildIcon('resort'), answers: [{ what: 'show', says: 'Go there' }, { what: 'leave', says: SAY_HOST.leave }] })
+  if (resort) out.push({ key: `resort:${resort.area}`, from: HEAD.landing, says: `${SAY_HOST.wanting(resort.beds)}. ${SAY_HOST.one(areaOf(isle, resort.area)!, resort.planes)}: ${money(resort.priceM)}.`, picture: buildIcon('resort'), answers: [{ what: 'show', says: 'Show me' }, { what: 'leave', says: SAY_HOST.leave }] })
   for (const l of isle.lost ?? []) {
     const m = fetchM(l.animal.species)
     out.push({
       key: lostKey(l), from: l.animal.name, says: LOST_SAYS.row(l.seen?.at ?? null, l.sent !== null), picture: animalHead(l.animal.species, l.animal.coat ?? null, l.animal.genes),
-      ...(l.seen && l.sent === null ? { whole: `${pictured(portrait(l))}<p>${esc(LOST_SAYS.risk(l))}</p>`, answers: [{ what: 'fetch', says: LOST_SAYS.fetch(l.animal.name, m), ...(isle.cashM < m ? { no: unpaid(m) } : {}) }, { what: 'map', says: 'On the map' }] } : {}),
+      ...(l.seen && l.sent === null ? { whole: `${pictured(portrait(l))}<p>${esc(LOST_SAYS.risk(l))}</p>`, answers: [{ what: 'fetch', says: LOST_SAYS.fetch(l.animal.name, m), ...(isle.cashM < m ? { no: unpaid(m) } : {}) }, { what: 'map', says: 'Show me' }] } : {}),
     })
   }
   for (const w of wishes) out.push({ key: `wish:${w.heart}:${w.id}`, from: askerOf(w.heart, w.id), says: `${WISH_SHORT_NOW(w.id, w.at, areaName(isle, w.heart))}${w.need === null ? '' : `: ${Math.floor(w.have ?? 0)} of ${w.need}`}`, pays: `+$${w.paysM}M`, picture: HERO[kindOf(w.heart)], goes: true })

@@ -4,9 +4,7 @@
  * does. What is in hand stays there until Escape or another choice, whatever it is.
  */
 import { cornersOf } from '../../core/frontback/corners.ts'
-import { fbMeadow, wornBy } from '../builder/fbScene.ts'
-import { dayGround } from '../builder/island.ts'
-import { makesWay } from '../builder/walkLife.ts'
+import { wornBy } from '../builder/fbScene.ts'
 import { px, tall, wide, words } from '../front/words.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 import { GARDEN_INKS, gardenPiece } from '../../assets/looks/brochure/garden/index.ts'
@@ -19,7 +17,7 @@ import { reading } from '../../core/frontback/hand.ts'
 import { readLines } from '../../core/frontback/line.ts'
 import { grows, likeIt } from '../../core/frontback/brought.ts'
 import { BROUGHT } from '../../core/view/broughtWords.ts'
-import { H, KIND, TURNS, W, cellOf, isPath, penEnds, sideOf, xOf, yOf, type Brought, type FbPark, type FbPiece, type Had, type Turn } from '../../core/frontback/park.ts'
+import { KIND, TURNS, cellOf, isPath, penEnds, sideOf, xOf, yOf, type Brought, type FbPark, type FbPiece, type Had, type Turn } from '../../core/frontback/park.ts'
 import { closeKinds, nearRail } from '../../core/frontback/scenery.ts'
 import { cutOn } from '../../core/frontback/moments.ts'
 import { MASON, momentSays } from '../../core/view/momentWords.ts'
@@ -31,10 +29,9 @@ import { besideTheWay, freeFront, middleOfSpot, towardWalk } from '../../core/vi
 import { isFolkThing } from '../../core/data/folk.ts'
 import { darkWalk, gardenList, goldRow, pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
 import { cratedNames } from '../../core/view/cutSays.ts'
-import { CAME_ALONG, COMES_TO, CRATED, DRAW_HINT, PEN_HINT, FIELD_HINT, FOR_LOOKS, GARDEN_SAYS, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PLATE, PIECE_NAME, STATUE_STANDS, TAKE_UP } from '../../core/view/gardenWords.ts'
+import { CAME_ALONG, COMES_TO, CRATED, DRAW_HINT, PEN_HINT, FIELD_HINT, FOR_LOOKS, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PLATE, PIECE_NAME, STATUE_STANDS, TAKE_UP } from '../../core/view/gardenWords.ts'
 import type { HandLine } from '../../core/view/runView.ts'
-import { namesOf } from '../../core/view/runWords.ts'
-import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import { BEST_PLACE } from '../../core/view/runWords.ts'
 import { GOLD_EDGE, createEdgeButton, offWindow } from '../builder/edgeMark.ts'
 import { drawTo } from '../builder/isoPointer.ts'
 import { createPanel, esc, lettersOf, roomFor } from '../builder/panels.ts'
@@ -43,15 +40,6 @@ import type { CellMark } from '../builder/topDownScene.ts'
 import { GARDEN_ICON } from './gardenIcons.ts'
 
 type Held = SceneryKind | 'take'
-/** What the walks have of their own, as it is told that it makes way. */
-const ITS_OWN: Readonly<Partial<Record<EntityView['asset'], string>>> = { 'prop.ices': 'ice cream stand', 'prop.parasol': 'sunshade', 'prop.flags': 'banner', 'prop.flowerbed': 'flower bed', 'prop.bin': 'bin', 'prop.sign.pip': 'sign', 'prop.bench': 'bench' }
-const walksOwn = dayGround({ width: W, height: H, cellWorldMetres: CELL_WORLD_METRES })
-function wayMade(park: FbPark, after: FbPark): HandLine[] {
-  if (after === park) return []
-  const was = fbMeadow(park)
-  const names = makesWay(walksOwn(was).life, was.over ?? [], fbMeadow(after).over ?? []).flatMap((a) => ITS_OWN[a] ?? [])
-  return names.length ? [{ icon: null, text: GARDEN_SAYS.makesWay(namesOf(names), names.length > 1), bad: false }] : []
-}
 type Decor = Extract<Action, { readonly type: 'decor' }>
 interface Point { readonly x: number; readonly z: number }
 /** A piece of a row, and which way the row runs at it. */
@@ -349,7 +337,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     const off = offWindow({ width: innerWidth, height: innerHeight }, at, EDGE, covered) ?? under ?? null
     const to = off ?? (spot === null ? null : over(host.pageOf(mid[0]!.x, mid[0]!.z)))
     goldAt = to && { x: mid.reduce((n, m) => n + m.x, 0) / mid.length, z: mid.reduce((n, m) => n + m.z, 0) / mid.length }
-    edge.show(to && { at: to, colour: '#ffb928', icon: GOLD_EDGE, over: off === null }, EDGE, covered)
+    edge.show(to && { at: to, colour: '#ffb928', icon: GOLD_EDGE, over: off === null, ...(off === null ? {} : { says: BEST_PLACE() }) }, EDGE, covered)
   }
 
   let plan: { key: string; of: FbPark; kind: SceneryKind; action: Decor; out: Outcome; now: GardenNow } | null = null
@@ -432,7 +420,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     const spots = [...at.keys(), ...left.map((s) => s.spot).filter((s) => farFrom(point, s) < GOLD_CLEAR)]
     const foot = spots.length ? { x0: Math.min(...spots.map(sxOf)) * 6, x1: (Math.max(...spots.map(sxOf)) + 1) * 6, z0: Math.min(...spots.map(syOf)) * 6, z1: (Math.max(...spots.map(syOf)) + 1) * 6 } : null
     const works = [...marks.map((m) => (m.spot === undefined ? middleOfCell(m.cell as number) : middleOfSpot(m.spot))), ...walkBy(park, point)]
-    plan = { key, of: park, kind, action, out, now: { ghost, marks, after, crossed: minds, lines: put.length ? [...plantSays(park, kind, action, out), ...wayMade(park, after)] : [], foot, works } }
+    plan = { key, of: park, kind, action, out, now: { ghost, marks, after, crossed: minds, lines: put.length ? plantSays(park, kind, action, out) : [], foot, works } }
     return plan
   }
 
@@ -545,7 +533,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       const tile = (id: Held, name: string, price: string, shut?: number): Shelf['tiles'][number] => ({ id, name, icon: GARDEN_ICON[id], price, on: held === id, ...(wanted === id && held !== id ? { wanted: true } : {}), ...(id !== 'take' && !GIVEN.has(id) && !seen.has(id) ? { fresh: NEW } : {}), ...(shut === undefined ? {} : { shut }) })
       const of = (k: SceneryKind): Shelf['tiles'][number] => (boxes(park, k).length ? { ...tile(k, PIECE_NAME[k], CRATED.tile), wanted: held !== k && !GIVEN.has(k) } : k === 'statue' && came(park) !== undefined ? { ...tile(k, PIECE_NAME[k], CAME_ALONG), wanted: held !== k } : park.brought?.some((b) => b.kind === k && b.n > 0) ? tile(k, PIECE_NAME[k], CAME_ALONG) : forLooks(park, k) ? tile(k, PIECE_NAME[k], FOR_LOOKS.price) : tile(k, PIECE_NAME[k], small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9 ? SCENERY[k].priceM : undefined))
       const inPen = kinds.find((k) => SCENERY[k].place === 'pen')
-      const tiles = gardenList(kinds).map((id) => (id === 'take' ? tile(id, TAKE_UP, '') : id === inPen ? { ...of(id), under: park.about ? FOR_LOOKS.over : IN_A_PEN } : of(id)))
+      const tiles = gardenList(kinds).map((id) => (id === 'take' ? tile(id, TAKE_UP, '') : id === inPen ? { ...of(id), under: IN_A_PEN } : of(id)))
       let under = ''
       if (held && held !== 'take') {
         const wait = moving ? [] : boxes(park, held), out = boxed(park), came_ = moving ? [] : sorts(park, held), ours = out ? undefined : sortNow(park)

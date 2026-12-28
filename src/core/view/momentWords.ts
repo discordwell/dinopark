@@ -6,19 +6,19 @@ export const inARow = (names: readonly string[]): string => (names.length < 2 ? 
 const DOES: Readonly<Record<AnswerKind, string>> = {
   races: 'Running beside', runs: 'Running beside', roars: 'Roaring at', charges: 'Charging beside', swings: 'Swinging at', peers: 'Looking in at', flies: 'Flying beside', looks: 'Looking up at',
   // At a ride's glass (data/tunnel.ts).
-  leaps: 'Up on the glass of', spits: 'Spitting at', bites: 'Biting at', pushes: 'Pushing at', thumps: 'Thumping at', stoops: 'Looking down at', hops: 'Hopping over', lands: 'Sitting on', gathers: 'All round',
+  leaps: 'Jumping at', spits: 'Spitting at', bites: 'Biting at', pushes: 'Pushing at', thumps: 'Thumping at', stoops: 'Looking down at', hops: 'Hopping over', lands: 'Sitting on', gathers: 'Gathered around',
 }
 export const MASON = {
   /** R390, the morning after a night that cost somebody: once, and no more is said if it is not wanted. */
   from: 'The mason',
-  stone: (names: readonly string[]): string => `I would cut a stone for ${inARow(names)}, for nothing, with your words.`,
-  yes: 'Please do',
-  no: 'No, thank you',
-  asks: 'Which moment?',
+  stone: (names: readonly string[]): string => `A free memorial stone for ${inARow(names)}? You write the words.`,
+  yes: 'Yes',
+  no: 'No',
+  asks: 'Pose',
   asIs: (name: string): string => `As ${name} stands`,
   /** Beside the hand: it would stand where it happened; it would not, and that ground is lit. */
-  here: 'It happened here, and people will stop before it.',
-  lit: 'The gold ground is where it happened.',
+  here: 'Guests will stop here to look.',
+  lit: 'On the gold squares guests stop to look.',
 } as const
 
 /** A moment, as the mason says it of `name`. */
@@ -27,7 +27,7 @@ export function momentSays(m: Moment, name: string): string {
     case 'out': return `When ${name} got out`
     case 'beside': return `${DOES[m.does ?? 'looks']} ${m.ride ?? 'the train'}`
     case 'hatched': return 'Just hatched'
-    case 'posters': return 'On the posters'
+    case 'posters': return 'Late opening'
     case 'night': return 'Out in the night'
     case 'day': return `On ${m.ride ?? 'its evening'}`
   }
@@ -38,7 +38,7 @@ export function cutLines(m: Moment): readonly [string, string] {
     case 'out': return ['The escape', m.when]
     case 'beside': return [DOES[m.does ?? 'looks'], `${m.ride ?? 'the train'} - ${m.when}`]
     case 'hatched': return ['Just hatched', m.when]
-    case 'posters': return ['On the posters', m.when]
+    case 'posters': return ['Late opening', m.when]
     case 'night': return ['Out in the night', m.when]
     case 'day': return [m.ride ?? 'Its evening', m.when]
   }
@@ -46,11 +46,11 @@ export function cutLines(m: Moment): readonly [string, string] {
 /** What one who stops before it says, `here` where it happened. */
 export function momentTold(m: Moment, name: string, here: boolean): string {
   switch (m.what) {
-    case 'out': return here ? `It was right here that ${name} got out.` : `That’s when ${name} got out.`
+    case 'out': return here ? `${name} escaped right here.` : `That’s when ${name} escaped.`
     case 'beside': return here ? `This is where ${name} always waits for the train.` : `That’s ${name} with ${m.ride ?? 'the train'}!`
     case 'hatched': return `Look how small ${name} was!`
     case 'posters': return `I’ve got that poster of ${name} at home.`
-    case 'night': return `${name} was out that whole night, they say.`
+    case 'night': return `They say ${name} was loose all night.`
     case 'day': return `On ${m.ride ?? 'that evening'} ${name} went right past me.`
   }
 }

@@ -27,8 +27,8 @@ describe('who came home', () => {
   })
   it('is said good morning by one of them, by name, with everybody who is there and everybody who is not; and by nobody where none lives', () => {
     const said = goodMorning(withCrew(base, cameHome(FAR8)).crew!, 1)!
-    expect(said).toEqual({ by: 'Dana', text: 'Reyes, Dana, Marsh and Abara came through the night, Okafor and Lindqvist did not.' })
-    expect(goodMorning({ men: [{ name: 'Marsh' }, { name: 'Dana' }], lost: [] }, 0)!.text).toBe('Marsh and Dana came through the night.')
+    expect(said).toEqual({ by: 'Dana', text: 'Reyes, Dana, Marsh and Abara survived the night. Okafor and Lindqvist died.' })
+    expect(goodMorning({ men: [{ name: 'Marsh' }, { name: 'Dana' }], lost: [] }, 0)!.text).toBe('Marsh and Dana survived the night.')
     expect(goodMorning({ men: [], lost: [{ name: 'Abara', how: 'fell' }] }, 0)).toBeNull()
   })
   it('is kept with the island from the morning on', () => {
@@ -48,7 +48,7 @@ describe('the animals, after it', () => {
     morningAfterBig(r, { ending: 'escape', broken: [a, b], fallen: [], seen: [b, c], held: [b], struck: [a] })
     const of = (id: number) => r.isle.areas[0]!.site.pens.find((p) => p.id === id)!.thatNight, day = base.day + 1
     expect([of(a), of(b), of(c), of(d)]).toEqual([{ day, out: true, struck: true }, { day, out: true, met: true, held: true }, { day, met: true }, undefined])
-    expect(TALK_OF(r.isle.talk!)).toMatch(/^They talk about the night .+ got out$/)
+    expect(TALK_OF(r.isle.talk!)).toMatch(/^Guests fear .+ since that night$/)
     expect(TALK_OF({ name: 'Sorrel', hurt: 4 })).toBe('Sorrel killed 4 guests')
   })
 })

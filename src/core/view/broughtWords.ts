@@ -5,7 +5,7 @@ import type { Brought } from '../frontback/park.ts'
 import { INK_NAME, LOOK_NAME, PIECE_NAME } from './gardenWords.ts'
 
 const and = (all: readonly string[]): string => all.join(', ').replace(/, ([^,]*)$/, ' and $1')
-const MANY: Readonly<Partial<Record<SceneryKind, string>>> = { bench: 'Benches', lamp: 'Lamps', swing: 'Swings', seesaw: 'See-saws', sandpit: 'Sandpits', wall: 'Walls', stall: 'Stalls', fountain: 'Fountains', arch: 'Arches', roof: 'Roofs', easel: 'Painters’ decks', telescope: 'Telescopes', bandstand: 'Bandstands', kites: 'Kite meadows', phone: 'Phone boxes', tap: 'Taps and beds', shelter: 'Shelters', cycles: 'Bicycle racks', fireplace: 'Fireplaces' }
+const MANY: Readonly<Partial<Record<SceneryKind, string>>> = { bench: 'Benches', lamp: 'Lamps', swing: 'Swings', seesaw: 'See-saws', sandpit: 'Sandpits', wall: 'Walls', stall: 'Stalls', fountain: 'Fountains', arch: 'Arches', roof: 'Roofs', easel: 'Easels', telescope: 'Telescopes', bandstand: 'Bandstands', kites: 'Kite meadows', phone: 'Phone booths', tap: 'Garden taps', shelter: 'Shelters', cycles: 'Bike racks', fireplace: 'Fireplaces' }
 
 /** What tells one of a kind from another: its shape, its colour, both or neither. */
 function sortOf({ kind, look, ink }: Pick<Brought, 'kind' | 'look' | 'ink'>): string {
@@ -28,11 +28,11 @@ const plantOf = (b: Pick<Brought, 'kind' | 'look'>): string => (b.kind === 'tree
 
 /** In the Garden on the island, under a kind of which something came. */
 export const BROUGHT = {
-  asks: 'Out of your garden at the zoo, for nothing',
+  asks: 'From your zoo, free',
   /** So many of one look and colour: "9 Blossom", "Beast, Blue". */
   sort: (b: Pick<Brought, 'kind' | 'look' | 'ink'>, n: number): string => `${n > 1 || !sortOf(b) ? `${n} ` : ''}${sortOf(b) || (n > 1 ? MANY[b.kind] ?? PIECE_NAME[b.kind] : PIECE_NAME[b.kind])}`,
   /** Taken up: no money, and nothing lost. */
-  back: 'It came along from the zoo, and waits here.',
+  back: 'From your zoo: free to place again.',
 } as const
 
 /** What stands under the town's picture of the zoo he left. `plant`: what he set most of there that is still there. */

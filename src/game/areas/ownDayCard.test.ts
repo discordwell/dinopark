@@ -51,7 +51,7 @@ describe('the day and what is said of it', () => {
     const isle = named(), sleep = Math.round(readIsle(isle).guests), letter: Isle['letter'] = { open: 7, by: 99, late: false, decided: [], ask: sleep + 40 }, today = { ...isle, day: isle.ownDays!.at(-1)!.on, letter }
     const says = (guests: number, on: Isle = today): string => askOf({ ...on, guests })?.says ?? ''
     expect(letterNow(today)).not.toBeNull()
-    expect(says(sleep + 90)).toBe('They go home after the evening: we count who stays.')
+    expect(says(sleep + 90)).toBe('Evening guests do not count for the goal.')
     expect(says(sleep + 10)).not.toContain('who stays')
     expect(says(sleep + 90, { ...today, day: isle.day })).not.toContain('who stays')
   })
@@ -71,7 +71,7 @@ describe('the way', () => {
     const v = view(PLAYED), { site } = areaOf(PLAYED, v.asked.area)!, own = v.who.pen
     const said = view(PLAYED, ownDayPicks(v, 'past', String(own)))
     expect(said.stops).toHaveLength(1)
-    expect(said.stops[0]).toMatchObject({ id: own, name: `${v.who.name}’s rail`, is: 'past' })
+    expect(said.stops[0]).toMatchObject({ id: own, name: `${v.who.name}’s pen`, is: 'past' })
     expect(ownDayHtml(said, 'past')).toContain(`Past ${v.who.name}’s rail`)
     // A pen whose rail no walk reaches.
     const lost = { ...PLAYED, areas: PLAYED.areas.map((a) => (a.id === v.asked.area ? { ...a, site: { ...a.site, kind: a.site.kind.map((k, c) => (c === penEnds(site.pens.find((p) => p.id === own)!).front ? KIND.free : k)) } } : a)) }

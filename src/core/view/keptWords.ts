@@ -10,8 +10,8 @@ const sum = (m: number): string => `$${m < 10 ? m.toFixed(1).replace(/\.0$/, '')
 function called(gone: readonly Gone[]): string[] {
   const pieces = gone.filter((g) => g.what === 'piece').length
   return [
-    ...gone.flatMap((g) => (g.what === 'piece' ? [] : [g.what === 'building' ? `the ${(PART_NAME[g.name as keyof typeof PART_NAME] ?? 'building').toLowerCase()}` : g.name ?? `one ${g.what}`])),
-    ...(pieces ? [pieces === 1 ? 'a piece of your garden' : `${pieces} pieces of your garden`] : []),
+    ...gone.flatMap((g) => (g.what === 'piece' ? [] : [g.what === 'building' ? `the ${(PART_NAME[g.name as keyof typeof PART_NAME] ?? 'building').toLowerCase()}` : g.name ?? `1 ${g.what}`])),
+    ...(pieces ? [pieces === 1 ? '1 garden piece' : `${pieces} garden pieces`] : []),
   ]
 }
 
@@ -19,7 +19,7 @@ export function goneLine(gone: readonly Gone[]): string | null {
   const crated = gone.filter((g) => g.crated).map((g) => g.name ?? 'an animal'), rest = gone.filter((g) => !g.crated), backM = rest.reduce((m, g) => m + g.backM, 0), names = called(rest)
   if (!gone.length) return null
   return [
-    'Dinopark has changed since you were last here.',
+    'The game was updated.',
     ...(names.length ? [`${listed(names).replace(/^./, (c) => c.toUpperCase())} no longer ${names.length === 1 && !/^\d/.test(names[0]!) ? 'fits where it' : 'fit where they'} stood${backM >= 0.05 ? `, and ${sum(backM)} came back` : ''}.`] : []),
     ...(crated.length ? [`${listed(crated)} ${crated.length === 1 ? 'is in a crate by its' : 'are in crates by their'} road, for a new pen.`] : []),
   ].join(' ')

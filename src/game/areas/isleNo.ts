@@ -14,40 +14,40 @@ export const islePurse = (isle: Isle): Purse => { const n = isle.nights.at(-1); 
 
 type Own = Exclude<AreaRefusal['code'], Refusal['code']>
 type By<C extends Own> = (r: Extract<AreaRefusal, { readonly code: C }>, at: { readonly isle: Isle; readonly a: AreaAct; readonly area: Area | undefined }) => string
-const months = (n: number): string => (n === 1 ? 'one month' : `${n} months`)
-export const TOO_SMALL = (lived: number): string => `It is still too small: ${months(Math.max(1, HATCHERY.growDays - lived))} more.`
+const months = (n: number): string => (n === 1 ? '1 month' : `${n} months`)
+export const TOO_SMALL = (lived: number): string => `Still a baby: grown up in ${months(Math.max(1, HATCHERY.growDays - lived))}.`
 
 const OWN: { readonly [C in Own]: By<C> } = {
-  ride: () => 'The riding loop goes through here.',
-  gate: () => 'It would stand in front of a gate.',
-  day: (r) => (r.why === 'cash' ? 'There is not money enough for it.' : OWN_DAY_NO[r.why]),
-  'not-ours': () => 'This land is not ours yet.',
+  ride: () => 'The riding trail runs here.',
+  gate: () => 'This would block a gate.',
+  day: (r) => (r.why === 'cash' ? 'Not enough money.' : OWN_DAY_NO[r.why]),
+  'not-ours': () => 'Not your land.',
   land: (r) => LAND_NO(r.why, r.least),
-  'not-for-sale': () => 'He has none like that.',
+  'not-for-sale': () => 'The dealer has none like that.',
   small: (r) => `It wants ${r.least} squares at the least, and this is ${r.have}.`,
-  most: (_, { a }) => (a.do === 'planes' ? 'There are no larger planes.' : a.do === 'mast' ? `The net hangs from ${NET.mastsMost} masts at the most: move one.` : a.do === 'range' ? `${RANGE.most} ranges are the most here: make one of them larger.` : 'There is no room for more of them here: move one.'),
-  other: (r) => `${animalName(r.kind)} live here: sell them first, or fence in another range.`,
+  most: (_, { a }) => (a.do === 'planes' ? 'There are no larger planes.' : a.do === 'mast' ? `Only ${NET.mastsMost} masts per zone: remove one first.` : a.do === 'range' ? `Only ${RANGE.most} fields per zone: enlarge one.` : 'There is no room for more of them here: move one.'),
+  other: (r) => `${animalName(r.kind)} live here: sell them, or fence another field.`,
   'open-loop': () => 'It has to come home to the blue arch.',
-  bank: (_, { a }) => (a.do === 'loan' && a.take ? 'The bank lends no more until another letter is met.' : 'Nothing is owed to the bank.'),
-  'no-jeeps': () => 'The jeeps do not come here: only to the jeep yard’s gate.',
+  bank: (_, { a }) => (a.do === 'loan' && a.take ? 'The bank lends no more.' : 'You have no loan.'),
+  'no-jeeps': () => 'Only in a safari field, at the jeep gate.',
   'nothing-to-eat': () => 'It hunts, and nothing without a name on this range feeds it.',
   young: (_, { isle, a, area }) => {
     const y = a.do === 'young' ? area?.brood?.young.find((q) => q.key === a.key) : a.do === 'swap' && a.from.kind === 'young' ? areaOf(isle, a.from.area)?.brood?.young.find((q) => q.key === (a.from as { readonly key: number }).key) : undefined
-    return y ? TOO_SMALL(y.days) : 'It is still too small.'
+    return y ? TOO_SMALL(y.days) : 'Still a baby.'
   },
-  'lived-in': () => 'Eggs or young ones are in it, and have to leave first.',
+  'lived-in': () => 'Not while eggs or babies are inside.',
   'has-nursery': () => 'There is a nursery here already, which can be moved.',
-  'other-size': () => 'It wants a pen of another size.',
-  'no-lab': () => 'A laboratory comes with a breeding zone, and we have none yet.',
-  'no-jar': () => 'There is no sample of it in the drawer.',
-  'not-it': () => 'That is not what they asked for.',
-  'no-lamp': (_, { area }) => (area?.brood ? 'Every lamp has eggs: one is free when the next hatch.' : 'There is no lamp here: a nursery has some.'),
-  unseen: () => 'They cannot see each other from there: too far, or something between.',
-  net: () => 'It would stand under the net.',
-  rock: () => 'A mast stands on rock.',
-  rope: (r) => (r.squares > NET.reach ? `The rope reaches ${NET.reach} squares, and this is ${r.squares}.` : 'Another mast hangs from it: that one first.'),
-  covers: (r) => `It would come down over the ${r.what === 'resort' ? 'resort' : 'range'}.`,
-  room: (r, { a }) => (a.do === 'mast' ? `The net would have room for ${r.room}, and ${r.have} fly under it.` : `The net has room for ${r.room}: one more mast makes it larger.`),
+  'other-size': () => 'Wrong pen size.',
+  'no-lab': () => 'Needs a lab: buy a breeding zone.',
+  'no-jar': () => 'No DNA sample of that yet.',
+  'not-it': () => 'Not what the order asks for.',
+  'no-lamp': (_, { area }) => (area?.brood ? 'All incubators are full: wait for eggs to hatch.' : 'No incubator here: build a nursery.'),
+  unseen: () => 'They cannot see each other: move one.',
+  net: () => 'Not under the net.',
+  rock: () => 'A mast needs rock.',
+  rope: (r) => (r.squares > NET.reach ? `The rope reaches ${NET.reach} squares, and this is ${r.squares}.` : 'Remove the mast farther out first.'),
+  covers: (r) => `The net would cover the ${r.what === 'resort' ? 'resort' : 'range'}.`,
+  room: (r, { a }) => (a.do === 'mast' ? `The net would hold only ${r.room} of ${r.have} pteranodons.` : `The net has room for ${r.room}: one more mast makes it larger.`),
 }
 
 /** In the hand, in a few words; and where those few would say nothing, the whole sentence (day-4, D157: "Not here" on five rocks for the net, whose own coaster went round it). */
@@ -63,7 +63,7 @@ export function isleNo(isle: Isle, a: AreaAct, r: AreaRefusal, purse: Purse = is
   // It is the net that comes down over the ride, not a train that comes through the mast.
   if (a.do === 'mast' && (r.code === 'under-track' || r.code === 'under-line')) {
     const rides = (r.code === 'under-track' ? area?.site.coasters : area?.site.lines) ?? []
-    return `The net would hang into ${rides.length === 1 ? rides[0]!.name : 'one of the rides'}.`
+    return `The net would touch ${rides.length === 1 ? rides[0]!.name : 'a ride'}.`
   }
   // What is in the way is called by the island's own names for it.
   if (area && (r.code === 'occupied' || r.code === 'touches-pen')) return `${REFUSED(r, area)}.`

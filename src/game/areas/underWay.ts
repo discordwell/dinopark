@@ -18,4 +18,4 @@ export function asksHim(isle: Isle, h: Happened): boolean {
 const NEARLY = M * 0.4
 /** Whether the map is so far from where it glides to that what he pressed on is not where it will be. */
 export const onItsWay = (view: IslandView, to: IslandView | null): boolean => to !== null && Math.hypot(to.x - view.x, to.z - view.z) + Math.abs(to.half - view.half) > NEARLY
-export const ON_ITS_WAY = 'The map was still moving. Press again.'
+export const ON_ITS_WAY = 'The map was moving. Click again.'

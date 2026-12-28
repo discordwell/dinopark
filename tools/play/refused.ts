@@ -67,7 +67,7 @@ export function pressesOf(park: FbPark, isle: boolean): Press<Action>[] {
     for (const k of CABIN_KINDS) if (k !== l.cabin && park.round >= CABIN_ROUND[k]) set(`cabins of another kind`, { cabin: k })
     l.posts.forEach((q, i) => {
       if (q.what === 'mast') add('gondola', q.high ? 'a tower: Low' : 'a tower: High', towerTurned(l, i, !q.high))
-      if (q.what !== 'station') add('gondola', q.what === 'mouth' ? 'Take the glass out' : 'Take the tower out', { type: 'line', do: 'lay', id: l.id, ring: l.ring, posts: withoutPost(park, l, i) })
+      if (q.what !== 'station') add('gondola', q.what === 'mouth' ? 'Remove the tunnel' : 'Take the tower out', { type: 'line', do: 'lay', id: l.id, ring: l.ring, posts: withoutPost(park, l, i) })
     })
     add('gondola', 'Sell', { type: 'sell', id: l.id, back: true })
     if (!lineCells(l).length) throw new Error('a line on no ground')
@@ -102,7 +102,7 @@ function zooHour(run: Run): void {
   for (const p of pressesOf(park, false)) one(p)
   if (saleSign(park)) one({ on: 'sale sign', label: 'Buy the land', act: { type: 'land' } })
   if (run.stage !== 'closing') return
-  if (park.sale) one({ on: 'packing list', label: 'Into a crate', act: { type: 'ahead' } })
+  if (park.sale) one({ on: 'packing list', label: 'Pack in a crate', act: { type: 'ahead' } })
   for (const c of park.coasters ?? []) one({ on: 'packing list', label: 'It goes along', act: { type: 'coaster', do: 'ship', id: c.id } })
   if (run.move && run.move.paid === null) tried('letter', 'Pay the lobbyists', cashOf(run) < MOVE_CLOCK.lobbyM ? { code: 'cash', says: noSays(park, null, { code: 'cash', priceM: MOVE_CLOCK.lobbyM, cashM: cashOf(run) }, purse) } : null)
   for (const p of park.pens) { const no = eveningRefused(run, { pen: p.id, ride: null, ahead: 1 }); tried('posters', 'Hang them', no && { code: no, says: '(on the button itself)' }) }
@@ -134,10 +134,10 @@ function isleHour(r: IsleRun): void {
   for (const area of isle.areas) {
     const a = area.id
     for (const p of pressesOf(lent(area, isle.day), true)) one(p.on, p.label, { do: 'site', area: a, action: p.act })
-    for (const p of area.site.pens) { one('animal', 'Into a crate', { do: 'crate', area: a, pen: p.id }); one('animal', 'A twin of it', { do: 'twin', area: a, pen: p.id }) }
-    for (const s of area.resorts) one('resort', 'Pull down', { do: 'pullDown', area: a, resort: s.id })
-    if (area.nursery) one('nursery', 'Pull down', { do: 'pullDown', area: a, resort: area.nursery.id })
-    for (const b of area.site.buildings) if (b.kind === 'station') one('guard station', 'Send them home', { do: 'site', area: a, action: { type: 'sell', id: b.id, back: true } })
+    for (const p of area.site.pens) { one('animal', 'Pack in a crate', { do: 'crate', area: a, pen: p.id }); one('animal', 'A twin of it', { do: 'twin', area: a, pen: p.id }) }
+    for (const s of area.resorts) one('resort', 'Sell', { do: 'pullDown', area: a, resort: s.id })
+    if (area.nursery) one('nursery', 'Sell', { do: 'pullDown', area: a, resort: area.nursery.id })
+    for (const b of area.site.buildings) if (b.kind === 'station') one('guard station', 'Sell', { do: 'site', area: a, action: { type: 'sell', id: b.id, back: true } })
     for (const g of area.ranges) {
       for (const l of LOTS) one('range', `Let ${l.kind} loose`, { do: 'lot', area: a, range: g.id, kind: l.kind })
       one('range', 'Open it up', { do: 'openUp', area: a, range: g.id })
@@ -151,9 +151,9 @@ function isleHour(r: IsleRun): void {
       for (const m of area.sky.masts) one('net', 'Take the mast down', { do: 'mast', area: a, cell: m, down: true })
     }
     for (const y of area.brood?.young ?? []) { one('young one', 'Sell', { do: 'young', area: a, key: y.key, to: 'sell' }); one('young one', 'In a new pen', { do: 'young', area: a, key: y.key, to: 'crate' }) }
-    for (const c of area.brood?.clutches ?? []) { one('eggs', 'Keep this one', { do: 'egg', area: a, clutch: c.key, egg: 0 }); one('eggs', 'Let it hatch', { do: 'hatch', area: a, clutch: c.key }) }
-    for (const p of area.site.pens) for (const q of area.site.pens) if (p.id < q.id && p.species === q.species) one('match', 'Put them together', { do: 'pair', area: a, a: p.id, b: q.id })
-    for (const e of emptyPens(area.site)) for (const s of new Set<SpeciesId>(LOTS.map((l) => l.kind as SpeciesId))) one('empty pen', 'Somebody new', { do: 'refill', area: a, pen: e.id, species: s })
+    for (const c of area.brood?.clutches ?? []) { one('eggs', 'Keep', { do: 'egg', area: a, clutch: c.key, egg: 0 }); one('eggs', 'Let it hatch', { do: 'hatch', area: a, clutch: c.key }) }
+    for (const p of area.site.pens) for (const q of area.site.pens) if (p.id < q.id && p.species === q.species) one('match', 'Pair them', { do: 'pair', area: a, a: p.id, b: q.id })
+    for (const e of emptyPens(area.site)) for (const s of new Set<SpeciesId>(LOTS.map((l) => l.kind as SpeciesId))) one('empty pen', 'New animals', { do: 'refill', area: a, pen: e.id, species: s })
   }
   for (const c of isle.crates) one('crate', 'Sell', { do: 'sellCrate', crate: c.key })
 }

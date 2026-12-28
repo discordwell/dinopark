@@ -30,7 +30,7 @@ const CSS = `
 .run-film .dark{position:absolute;inset:0;background:#05070a}
 `
 /** Words on the picture; the rest of it is the island's. */
-export const FILM_SAYS = { live: 'LIVE', name: (a: string): string => `${a}, at home` } as const
+export const FILM_SAYS = { live: 'LIVE', name: (a: string): string => `${a}` } as const
 
 export function createFilm(overlay: HTMLElement): Film {
   const style = Object.assign(document.createElement('style'), { textContent: CSS }), el = Object.assign(document.createElement('div'), { className: 'run-film', hidden: true })

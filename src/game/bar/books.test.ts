@@ -20,7 +20,7 @@ describe('the money', () => {
     const picked = words(moneyHtml(44.1, all, 5, '', ''))
     expect(picked).toContain('July +$9.0M')
     expect(picked).toContain('In $14.0M Gate 11.0 Visits 3.0 Out $5.0M Food and wages 4.0 Guards, fences 1.0')
-    expect(picked).not.toContain('The bank')
+    expect(picked).not.toContain('Loan interest')
   })
 
   it('has bars and no lines for a month from before there were books, and opens with no month at all', () => {
@@ -39,7 +39,7 @@ describe('the money', () => {
 
 describe('the guests', () => {
   it('have what is asked for as a line across their months, and what they think, counted, the most first', () => {
-    const says = [{ what: 'They liked the ride.', n: 3 }, { what: 'They liked what they saw.', n: 412 }, { what: 'Never.', n: 0 }]
+    const says = [{ what: 'Liked the ride.', n: 3 }, { what: 'Liked the animal.', n: 412 }, { what: 'Never.', n: 0 }]
     const html = guestsHtml([{ n: 1, guests: 300 }, { n: 2, guests: 500 }], null, 1000, says, '', '')
     expect(html).toContain('<em style=')
     expect(words(html)).toMatch(/What they say They liked what they saw\. 412 They liked the ride\. 3$/)
@@ -53,7 +53,7 @@ describe('the goals', () => {
     const letters = [letter('offer:3', 'a'), letter('wish:safari:pack', 'b'), letter('ask:2', 'c'), letter('news:clock', 'd'), letter('party', 'e')]
     expect(goalsOf(letters).map((l) => l.key)).toEqual(['ask:2', 'wish:safari:pack', 'party'])
     expect(goalsHtml(letters, 0.25, null)).toContain('width:25.0%')
-    expect(words(goalsHtml([], null, null))).toBe('No goals.')
+    expect(words(goalsHtml([], null, null))).toBe('No goals')
     expect(words(goalsHtml([], null, 9))).toBe('9 months left')
   })
 })

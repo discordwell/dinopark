@@ -21,7 +21,7 @@ it('knows a name that is typed beside its box by its third letter', () => {
 it('says how many letters a long box still takes, and how many are too many', () => {
   expect(boxSays(72, 71)).toBe('71 letters left')
   expect(boxSays(72, 1)).toBe('1 letter left')
-  expect(boxSays(72, 0)).toBe('That is all: it takes 72 letters.')
+  expect(boxSays(72, 0)).toBe('72 letters at most')
   expect(boxSays(72, -5)).toBe('5 letters too many')
   expect(roomFor(72)).toBe('maxlength="152" data-most="72"')
   expect(lettersOf('  She  wanted to see the other side. Then she walked home. ')).toBeLessThanOrEqual(PLATE_MAX)

@@ -1,16 +1,15 @@
 /**
- * What is in the way of what is held, by its name, and the nearest ground that would take it: beside every refusal, so that a
+ * What is in the way of what is held, for the plan to redden, and the nearest ground that would take it: beside every refusal, so that a
  * place somebody has set his heart on is moved a few squares and not hunted for (day-1, steps 153 to 190: nine refusals for a
  * diplodocus by the river). The best ground there is stays gold (goodSpot.ts); this is the ground nearest to where he points.
  */
 import { hypot2 } from '../geom/exactMath.ts'
-import { KIND, TURNS, cheb, groundTakes, penById, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import type { Refusal } from '../frontback/actions.ts'
+import { KIND, TURNS, cheb, groundTakes, isSolid, penById, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { litFor, richOf } from './bestTurn.ts'
 import { cornerAt, fitCorners, sideOfHeld, type Held } from './fbView.ts'
 import { goodSpot } from './goodSpot.ts'
-import { thingAt } from './lineView.ts'
-import { IN_THE_WAY, NEAR_FIT } from './runWords.ts'
+import { NEAR_FIT } from './runWords.ts'
 
 export interface NearFit { readonly cells: readonly number[]; /** Squares from where it is held now, on the larger axis. */ readonly off: number; readonly fed: boolean }
 
@@ -35,12 +34,12 @@ export function blockedUnder(park: FbPark, held: Held, corner: number): number[]
   return (squareCells(corner, sideOfHeld(park, held)) ?? []).filter((c) => !groundTakes(park.terrain[c]!, isPen(park, held)) || (park.kind[c] !== KIND.free && park.owner[c] !== own))
 }
 
-const capped = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
-/** The refusal with the name of what is in the way; null where the rules' own words say it all. */
-export function blockedBy(park: FbPark, refusal: Refusal): string | null {
-  if (refusal.code !== 'occupied' && refusal.code !== 'ground' && refusal.code !== 'touches-pen') return null
-  const thing = thingAt(park, refusal.cell)
-  return thing && (refusal.code === 'touches-pen' ? IN_THE_WAY.touches(thing) : IN_THE_WAY.stands(capped(thing)))
+const STANDS: ReadonlySet<Refusal['code']> = new Set(['occupied', 'ground', 'house', 'low', 'tall', 'glass'])
+/** What a ride in hand would stand on or strike, all the squares it has: they are reddened, for the line beside the hand says only that something is in the way. */
+export function struck(park: FbPark, fault: Refusal): number[] {
+  if (!STANDS.has(fault.code) || !('cell' in fault) || fault.cell < 0) return []
+  const { cell } = fault, owner = park.owner[cell]!
+  return isSolid(park.kind[cell]!) && owner >= 0 ? [...park.owner.keys()].filter((c) => park.owner[c] === owner && park.kind[c] === park.kind[cell]) : [cell]
 }
 /** Whether the nearest is the best there is as well, which is gold already. */
 export function isGold(park: FbPark, held: Held, near: NearFit): boolean {

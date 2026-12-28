@@ -41,7 +41,7 @@ export interface RunDayStart {
 /** The zoo's rounds end where the closure begins (its letter in place of the fourth). */
 export const ZOO_ENDS_AT = 3
 /** Said once as a new game begins beside a save of the game there was before this one (R314). */
-const OLDER = 'Your park from the older Dinopark stays, but does not fit here.'
+const OLDER = 'Your old save is kept but does not work here.'
 
 /** The zoo on the page, until it is left. */
 export function playZoo(stage: Stage, options: RunGameOptions): RunGame {
