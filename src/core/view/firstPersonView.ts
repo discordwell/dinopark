@@ -29,7 +29,7 @@ import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER, QUIET_SENDS } from '..
 import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, HIT_READ,SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FEED_DECK, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, WALK_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, SHOULDER, STRIKE_WARNING, TRUCE, BIG_ONE_NIGHT } from '../data/animals.ts'
 import { reeling } from '../breach/shoulder.ts'
-import { nobodyHeard } from '../breach/sirens.ts'
+import { nobodyHeard } from '../breach/silences.ts'
 import { opensFor, trembles } from '../breach/felt.ts'
 import { isStair, STAIR_HIGH } from '../land/stair.ts'
 import { FELT } from '../data/felt.ts'
@@ -37,7 +37,7 @@ import { heartUp } from '../breach/aid.ts'
 import { feltMoments } from './feltView.ts'
 import { passingMoments } from './passingView.ts'
 import { tideEntities, tideMoments } from './tideView.ts'
-import { SIREN } from '../data/sirens.ts'
+import { SILENCE } from '../data/silences.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { ROAD_LIES } from '../data/journey.ts'
@@ -68,7 +68,7 @@ import { townAir, townFrame, townMoments, townViewOf } from './townView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
 import { stileHigh } from '../breach/stiles.ts'
 import { smallOnes } from '../breach/stirs.ts'
-import { crankAt, holderOf, zoneBelow } from '../breach/roomPlace.ts'
+import { holderOf, zoneBelow } from '../breach/roomPlace.ts'
 import { CLEAR_SOUND } from '../data/sound.ts'
 import { beforeTheGatesName } from '../breach/wayBodies.ts'
 import { noBoomAt } from '../breach/overhead.ts'
@@ -526,7 +526,7 @@ function relayRigs(level: BreachLevel, park: ParkState): readonly RelayRig[] {
   const m = level.cellWorldMetres
   const lamps = walkLamps(level, park)
   const rigs = level.relays.map((r): RelayRig => {
-    // home/rooms (R234): a zone's all-clear has no box above the ground, and no cable to one.
+    // home/rooms (R234): a zone's sensor has no box above the ground, and no cable to one.
     if (r.zone !== undefined) return { facing: 0, cable: null }
     const box = r.box
     const first = lamps.find((l) => l.key === `lamp:${r.lamps[0]}`) ?? lamps.find((l) => l.relay === r.id)
@@ -1702,7 +1702,7 @@ const breachEvents = (events: readonly GameEvent[]): BreachEvent[] =>
 // Edited by the actors lane, 2026-12-19 (round eleven): every kind of the breach's events, named once per kind, so one added
 // to BreachEvent fails the build here instead of being dropped from the frame (the rules' `guardSaves` was, found wiring R140).
 const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
-  climbs: true, handSlips: true, trolley: true, dinner: true, chest: true, punched: true, jeep: true, find: true, gateUnder: true, manHeard: true, ofTheirs: true, unasked: true, fed: true, pipeKnocked: true, phoneLifted: true, handled: true, winds: true, gateStill: true, clearLetGo: true, shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, grazed: true, hit: true, bottle: true,
+  climbs: true, handSlips: true, trolley: true, dinner: true, chest: true, punched: true, jeep: true, find: true, gateUnder: true, manHeard: true, ofTheirs: true, unasked: true, fed: true, pipeKnocked: true, phoneLifted: true, handled: true, winds: true, gateStill: true, shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, grazed: true, hit: true, bottle: true,
   memberJoined: true, clawTear: true, grab: true, raptorDrop: true, doorSlam: true, chomp: true, attention: true,
   noise: true, steppedIn: true, scatter: true, memberWaits: true, reloaded: true, animalLooks: true, pairLooks: true,
   saved: true, refilled: true, holdProgress: true, relayOn: true, jobPulled: true, lastSocket: true, doorOpen: true,
@@ -1724,9 +1724,9 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   // lane/room, 2026-12-20 (src/contract/room.ts): the room's events, sent only under it.
   // lane/no-screen, 2026-12-22 (R238): your own hands, and rounds taken from the ground.
   hands: true, roundsTaken: true, binds: true, lamp: true,
-  wheel: true, hatchAjar: true, hatchDown: true, hatchUp: true, keeperGate: true, roomEntered: true, leverHold: true, leverThrown: true,
+  wheel: true, hatchAjar: true, hatchDown: true, hatchUp: true, keeperGate: true, roomEntered: true, wires: true, sensorOut: true,
   // home/rooms: every zone's rooms' own.
-  clearSiren: true, clearFalls: true, allClear: true, firstTime: true, stirs: true, wakes: true, roomDoor: true, doorWheel: true, watches: true, hallHold: true, hallDone: true, crankTorn: true, doorBolts: true, lampsSink: true, behind: true, tunnel: true,
+  firstTime: true, stirs: true, wakes: true, roomDoor: true, doorPlate: true, watches: true, hallHold: true, hallDone: true, doorBolts: true, lampsSink: true, behind: true, tunnel: true,
   // home/prowl: what a pair does that is seen and heard.
   prowl: true, cable: true, coaster: true, pane: true, fell: true,
   // R334: the opening's.
@@ -1758,7 +1758,7 @@ const sounds = (all: readonly GameEvent[], b: BreachState, level: BreachLevel): 
   return soundsFor(events, { actorAt: (id) => b.actors[id]?.at ?? null, packAt: (pack) => near(b.actors.filter((a) => a.pack === pack && a.mode !== 'dead')), armed: b.armed, relayAt: (id) => {
     const r = level.relays.find((x) => x.id === id)
     return r ? r.box : null
-  }, ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }), assetOf, rounds: b.rounds, headlineAt: b.headline.at, ...(under === undefined ? {} : { machine: crankAt(under) }), ownWayAt: (at) => { const own = ownWay(level); return own !== null && [own.h.at, own.h.mouth].some((p) => p.x === at.x && p.z === at.z) ? own.way : null }, ...(brink === null ? {} : { brink }) })
+  }, ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }), assetOf, rounds: b.rounds, headlineAt: b.headline.at, ...(under === undefined ? {} : { below: true as const }), ownWayAt: (at) => { const own = ownWay(level); return own !== null && [own.h.at, own.h.mouth].some((p) => p.x === at.x && p.z === at.z) ? own.way : null }, ...(brink === null ? {} : { brink }) })
 }
 
 /**
@@ -1961,9 +1961,9 @@ const entityOf = (level: BreachLevel, b: BreachState, a: Actor, seconds: number)
   return a.lies === undefined && a.grazed === undefined ? e : { ...e, ...(a.lies === undefined ? {} : { lies: facingOfYaw(a.lies) }), ...(a.grazed === undefined || a.mode === 'dead' ? {} : { hurt: a.grazed.where }) }
 }
 
-/** R371: where nobody comes to a siren nothing alive is heard, but what is upon him. */
+/** R371: where nobody comes to a hall's horns nothing alive is heard, but what is upon him. */
 const stillness = (level: BreachLevel, b: BreachState, cues: SoundCue[]): SoundCue[] =>
-  b.rooms === undefined || !nobodyHeard(level, b) ? cues : cues.filter((c) => !/^(animal|pack|big)\./.test(c.sound) || c.at === null || (b.player.underground === null && distance(c.at, b.player.at) < SIREN.nobody.nearMetres))
+  b.rooms === undefined || !nobodyHeard(level, b) ? cues : cues.filter((c) => !/^(animal|pack|big)\./.test(c.sound) || c.at === null || (b.player.underground === null && distance(c.at, b.player.at) < SILENCE.nobody.nearMetres))
 
 /** Its eyes, where they are on you. */
 function glintsOf(b: BreachState, a: Actor, e: EntityView): Glint[] {

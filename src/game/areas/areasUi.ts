@@ -49,6 +49,7 @@ import { SURE, createTwice, isMuch, steady } from '../running/twice.ts'
 import type { PartyRow } from './partyView.ts'
 import { shelfTiles, type Shelf } from '../builder/shelves.ts'
 import { createSpeaker } from '../builder/speaksBeside.ts'
+import { barOf } from '../bar/seam.ts'
 import { clearOf } from './clearOf.ts'
 import { createStillLists } from './stillList.ts'
 import { headsOf } from './isleView.ts'
@@ -329,7 +330,7 @@ const ISLAND = `<svg viewBox="0 0 32 32"><path d="M2 20Q5 11 14 9T29 14Q32 21 22
 const QUIET = `<svg viewBox="0 0 32 32"><path d="M20 5a11 11 0 1 0 7 17A12 12 0 0 1 20 5Z" fill="#ffe08a" stroke="#123849" stroke-width="2"/></svg>`
 const FENCE = `<svg viewBox="0 0 32 32"><path d="M3 11l13-7 13 7v11l-13 7-13-7z" fill="#a5de5d" stroke="#123849" stroke-width="2"/><path d="M3 15l13 7 13-7M3 20l13 7 13-7M16 20v9M9 17v8M23 17v8" fill="none" stroke="#fff5d5" stroke-width="2.2"/></svg>`
 const LOOP = `<svg viewBox="0 0 32 32"><path d="M9 27V14Q9 5 17 5t8 8-7 8q-4 0-4 6" fill="none" stroke="#123849" stroke-width="7" stroke-linecap="round"/><path d="M9 27V14Q9 5 17 5t8 8-7 8q-4 0-4 6" fill="none" stroke="#ffe2ad" stroke-width="4" stroke-linecap="round"/><circle cx="9" cy="27" r="3" fill="#ed4034"/><circle cx="14" cy="27" r="3" fill="#2ec4c7"/></svg>`
-const HERO: Readonly<Record<Kind, string>> = { landing: buildIcon('resort'), stables: buildIcon('stable'), safari: buildIcon('track'), aviary: NET_ICON, hatchery: EGG, high: ISLAND, woods: ISLAND, townroad: ISLAND }
+export const HERO: Readonly<Record<Kind, string>> = { landing: buildIcon('resort'), stables: buildIcon('stable'), safari: buildIcon('track'), aviary: NET_ICON, hatchery: EGG, high: ISLAND, woods: ISLAND, townroad: ISLAND }
 const TURN = `<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 12a8 8 0 1 1 3 6" fill="none" stroke="#123849" stroke-width="2.6"/><path d="M3 21l3-5 4 4z" fill="#123849"/></svg>`
 
 
@@ -637,7 +638,14 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     just.style.top = px(tools.getBoundingClientRect().bottom + 8)
   }
 
+  /** On the page with a bar he who speaks is in its news (src/game/bar/seam.ts). */
+  const page = barOf(host)
   const drawSay = (m: UiModel): void => {
+    if (page) {
+      const l = m.line
+      page.says(l && { text: l.text, face: l.who ? HERO[kindOf(l.who)] : (l.as !== undefined && detail[l.as]?.day) || faces.neutral, ...(l.as || l.who ? { who: l.as ?? askerOf(l.who!, l.by ?? null) } : {}), ...(l.goes ? { go: () => on.line() } : {}) })
+      return
+    }
     hidden(say, m.line === null)
     if (!m.line) return
     set(say, `${m.line.who ? `<div class="badge">${HERO[kindOf(m.line.who)]}</div>` : `<div class="face">${(m.line.as !== undefined && detail[m.line.as]?.day) || faces.neutral}</div>`}<div class="t${m.line.text.length > 180 ? ' long' : ''}" data-a="say">${m.line.as || m.line.who ? `<b>${m.line.as ?? askerOf(m.line.who!, m.line.by ?? null)}</b>` : ''}${esc(m.line.text)}${m.line.goes ? '<b class="goes">Show me &#9656;</b>' : ''}</div>`)
@@ -683,7 +691,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         const net = ours ? ours.takesM - ours.costsM : 0
         const text = ours ? `<small class="n">${Math.round(ours.guests * Math.min(1, m.isle.guests / Math.max(1, m.reading.guests)))} guests <span class="${net < 0 ? 'bad' : 'good'}">${moneyDelta(net)}</span></small>${over ? `<small class="dim">${esc(roadSays(ours))}</small>` : ''}` : ''
         const about = sale && over ? `<div class="nm about">${esc(HEART_SAYS[kindOf(a.id as HeartId)])}${AREAS.some((o) => o.id !== a.id && areaPriceM(m.isle, o.id) !== null) ? `<span class="dearer">${esc(SAY.dearer(DEARER.areaM))}</span>` : ''}</div>` : ''
-        pin(`area:${a.id}`, `area${sale ? ' sale' : ours ? ' mine' : ' wild'}`, `<div class="nm" data-a="enter" data-v="${a.id}" title="${ours || sale ? '' : WILD_SAYS[a.id as keyof typeof WILD_SAYS] ?? ''}">${esc(ours?.area.name ?? a.name)}${text}</div>${sale ? `<button data-a="buy" data-v="${a.id}" ${priceM > m.isle.cashM ? unpaid(priceM) : ''}>Buy it, $${priceM}M</button>${a.id === 'hatchery' ? m.wishSign(false) : ''}${about}` : ''}${ours ? `<div class="ours">${headsOf(ours.area).map((h) => `<button ${h.pen === null ? `data-a="enter" data-v="${a.id}"` : `data-a="find" data-area="${a.id}" data-id="${h.pen}"`} title="${esc(h.name)}">${h.species === 'pteranodon' ? flyerHead(h.coat) : head(h.species, h.coat, h.genes)}${h.n > 1 ? `<b>${h.n}</b>` : ''}</button>`).join('')}</div>${a.id === 'hatchery' ? m.wishSign(true) : ''}` : ''}`, { x: at.x, y: at.y + (sale ? -32 : ours ? 30 : 13) }, { a: 'enter', v: a.id })
+        pin(`area:${a.id}`, `area${sale ? ' sale' : ours ? ' mine' : ' wild'}${over ? ' at' : ''}`, `<div class="nm" data-a="enter" data-v="${a.id}" title="${ours || sale ? '' : WILD_SAYS[a.id as keyof typeof WILD_SAYS] ?? ''}">${esc(ours?.area.name ?? a.name)}${text}</div>${sale ? `<button data-a="buy" data-v="${a.id}" ${priceM > m.isle.cashM ? unpaid(priceM) : ''}>Buy it, $${priceM}M</button>${a.id === 'hatchery' ? m.wishSign(false) : ''}${about}` : ''}${ours ? `<div class="ours">${headsOf(ours.area).map((h) => `<button ${h.pen === null ? `data-a="enter" data-v="${a.id}"` : `data-a="find" data-area="${a.id}" data-id="${h.pen}"`} title="${esc(h.name)}">${h.species === 'pteranodon' ? flyerHead(h.coat) : head(h.species, h.coat, h.genes)}${h.n > 1 ? `<b>${h.n}</b>` : ''}</button>`).join('')}</div>${a.id === 'hatchery' ? m.wishSign(true) : ''}` : ''}`, { x: at.x, y: at.y + (sale ? -32 : ours ? 30 : 13) }, { a: 'enter', v: a.id })
       }
       const at = m.toScreen(TOWN.x, TOWN.z)
       pin('town', `area${m.isle.town ? '' : ' wild'}`, `<div class="nm"${m.isle.town ? ' data-a="ourTown" style="cursor:pointer"' : ''}>${m.isle.town ? esc(m.isle.townIs?.name ?? SAY_TOWN.none) : 'The town'}</div>${m.isle.town ? '' : `<button data-a="town" ${TOWN.priceM > m.isle.cashM ? unpaid(TOWN.priceM) : ''}>Buy it, $${TOWN.priceM}M</button>`}`, { x: at.x, y: at.y + (m.isle.town ? 47 : 64) })

@@ -75,7 +75,7 @@ function shell(m: Cut) {
         for (let i = 1; i < 7; i++) m.disc(stain, x - s * i * .32, .01, z + .21 * Math.sin(i), .135 - i * .013, .073, 6, .3)
       }
     }
-    // Two converging lines of cable, paid out from the wheel by the siren.
+    // Two converging lines of cable, paid out from the wheel by the terminal.
     m.beam(K.ochre, [2.5 * s, 4.68, 5.4], [-3.6, 4.28, 12.58], .067)
   }
   // The trap's crosshead carries both rails, with a turning block
@@ -205,7 +205,7 @@ export const safari: Room = {
   shell, wall, piece,
   lamps(seconds) {
     const fail = seconds % 5.73
-    const lamps = [lamp(0, 4.15, 10.1, 'tube', 1.8)]
+    const lamps = [lamp(0, 4.15, 10.1, 'tube', .33)]
     for (const s of sides) for (const z of [-8.4, -2.4, 3.6]) {
       if ((s < 0) !== (z === -2.4)) continue
       if (z === -2.4 && (fail < .24 || fail > .52 && fail < 1.01 || fail > 3.02 && fail < 3.19)) continue

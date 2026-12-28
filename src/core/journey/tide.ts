@@ -1,6 +1,6 @@
 /**
- * R377: where they went after the night's last siren (data/tide.ts), laid with the ground: in the last area their trails over his ways to its gate, all one way, a run of wire beside that gate with the bay they went over,
- * and the place one of them stands; on the road to the town their trails along it, till they leave it a little before the town, and what they left lying. What of it is there before the siren stands (the wire) has its body
+ * R377: where they went after the last of the night's sensors (data/tide.ts), laid with the ground: in the last area their trails over his ways to its gate, all one way, a run of wire beside that gate with the bay they went over,
+ * and the place one of them stands; on the road to the town their trails along it, till they leave it a little before the town, and what they left lying. What of it is there before the last sensor is out (the wire) has its body
  * from the first; the rest is seen from then on (breach/tide.ts). Pure, from the level alone.
  */
 import type { PrintOf, TideLevel } from '../../contract/journey.ts'
@@ -121,9 +121,9 @@ function without(level: BreachLevel, clears: ReadonlySet<string>): BreachLevel {
   return { ...level, land: { ...land, stands: land.stands.filter((s) => !clears.has(s.id)), things: land.things.filter((t) => !clears.has(t.id)) }, geometry: { ...level.geometry, colliders: level.geometry.colliders.filter((c) => { const id = ofTheLand(c.id); return id === null || !clears.has(id) }) } }
 }
 
-/** What the last area has of it: for a level whose siren is the last (`nobody`), once its ways are laid. */
+/** What the last area has of it: for a level whose sensor is the last (`nobody`), once its ways are laid. */
 export function withTide(given: BreachLevel): BreachLevel {
-  const { way, rooms } = given, room = rooms?.find((r) => r.siren === 'nobody')
+  const { way, rooms } = given, room = rooms?.find((r) => r.silence === 'nobody')
   if (way === undefined || room === undefined || given.land === undefined) return given
   const gate = way.town.gate.at, kinds = kindsOf(given), rng = createRng(given.seed).fork('tide'), T = TIDE.trails
   // From outside the keeper's gate of each pen; what lies within it is that pen's own.

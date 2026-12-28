@@ -8,7 +8,7 @@ import type { ZoneRoom } from '../../contract/room.ts'
 import type { Vec3 } from '../../contract/view.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { HALL_WORK, TUBS, YOUNG_OF, YOUNG_ONE, type HallId, type HallPlan, type HallWork } from '../data/halls.ts'
-import { OWN_OF, type SirenOwn } from '../data/sirens.ts'
+import { OWN_OF, type HallOwn } from '../data/silences.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, forward, right, scale, sub, add, type Vec2 } from '../geom/vec2.ts'
@@ -17,8 +17,8 @@ import { clearBelow, hallFacing, hallPoint, hatchOfPen, inHallFrame, inTheRoom, 
 /** The thing of the `z`th zone's hall; undefined: it has none. */
 export const hallWorkOf = (level: Pick<BreachLevel, 'rooms'>, z: number): HallPlan['work'] => (level.rooms?.[z] === undefined ? undefined : planOf(level.rooms[z]!)?.work)
 
-/** R418: what a hall has of its own while its siren is wound (data/sirens.ts); undefined: it is the landing's, or a night of one park. */
-export const sirenOwnOf = (room: Pick<ZoneRoom, 'hall'>): SirenOwn | undefined => (planOf(room) === undefined ? undefined : OWN_OF[room.hall as HallId])
+/** R418: what a hall has of its own while he is at the wires (data/silences.ts); undefined: it is the landing's, or a night of one park. */
+export const hallOwnOf = (room: Pick<ZoneRoom, 'hall'>): HallOwn | undefined => (planOf(room) === undefined ? undefined : OWN_OF[room.hall as HallId])
 
 /** Whether what is done by hand in the `z`th zone's hall is `what`, and done. */
 export const doneIn = (level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState, 'rooms'>, z: number, what: HallWork): boolean => b.rooms?.zones[z]?.own?.done !== undefined && hallWorkOf(level, z)?.what === what
@@ -85,5 +85,5 @@ export function roundYoung(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachStat
   }
   return player
 }
-/** The way from a hall's middle to its siren, and that wall's right as he faces it. */
+/** The way from a hall's middle to its terminal, and that wall's right as he faces it. */
 export const hallAxes = (room: Pick<ZoneRoom, 'lever'>): { readonly ahead: Vec2; readonly right: Vec2 } => ({ ahead: forward(room.lever.facing), right: right(room.lever.facing) })

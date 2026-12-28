@@ -31,6 +31,7 @@ import { layDoors, layTracks, layWalks, rolled, streamsOf, type Paths } from './
 import { Tiles } from './place/route.ts'
 import { decksOf, SIDES, siteOf, type Site, type SitePen } from './place/site.ts'
 import { LAND_ENDS } from '../data/wild.ts'
+import { outsOf } from './outs.ts'
 import { waysAcross } from './place/across.ts'
 
 /** What of the flat night never stands on the land: the river is waded, and what grew or stood along the walk is laid again. */
@@ -225,7 +226,8 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
   const stood: LandLevel = { ...flat, stands: [...flat.stands, ...planted.stands.filter(off)] }
   const ways = zones.map((_, i) => waysAcross(site, level, stood, dug, drains, solids, i))
   planted.cover(ways.flat().map((w) => w.at))
-  return { ...stood, stands: [...bare.stands, ...planted.stands.filter(off)], zones: zones.map((z, i) => ({ ...z, ways: ways[i]! })) }
+  const stands = [...bare.stands, ...planted.stands.filter(off)]
+  return { ...stood, stands, zones: zones.map((z, i) => ({ ...z, ways: ways[i]! })), outs: outsOf(site.pens, bare.ramps, stands) }
 }
 
 /**
