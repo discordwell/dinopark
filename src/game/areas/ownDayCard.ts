@@ -138,7 +138,8 @@ export function createOwnDayCard(overlay: HTMLElement, on: { held(asked: OwnDayA
       if (!open || !shown) return
       el.style.top = px(top)
       // As tall as the window leaves it, whatever lies on it: its two buttons stand still (dayFoot.ts).
-      el.style.height = px(innerHeight - top - 16 * words())
+      // The bar and its news stand at the foot of the page (R442): the button that ends the card lay under them in a window 700 high.
+      el.style.height = px(innerHeight - top - 94 * words())
       const at = document.activeElement, writes = at instanceof HTMLInputElement && el.contains(at)
       if (!writes) panel.set(ownDayHtml(shown, points, twice.asks('off')))
     },
