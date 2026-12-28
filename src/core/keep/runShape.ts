@@ -1,4 +1,5 @@
 /** The shapes (shape.ts) of the zoo's clock as it is kept, with everybody on their feet; the island's areas walk by the same. How to change one: keep.ts. */
+import { BOOK_LINES, type BookLine, type Books } from '../running/books.ts'
 import type { Fault } from '../data/breaks.ts'
 import type { Aim, Case, CaseKind, Death, Order, TimedOrder } from '../control/state.ts'
 import type { Fight } from '../control/escape.ts'
@@ -50,8 +51,10 @@ const keeper = thing<Keeper>({ id: num, yard: num, who: maybe(num), route: whole
 const penDay = thing<PenDay>({
   looked: num, gaveUp: thing<Record<GaveUp, number>>({ far: num, full: num, shut: num }), earnedM: num, promised: num, stars: oneOf(0, 1, 2, 3), lack: later(orNull(oneOf('path', 'bowl', 'eye')), null), tower: later(orNull(oneOf(3, 5)), null),
 })
+/** A month's money by its lines. */
+export const books = recordOf(namesOf<BookLine>(BOOK_LINES), num) as Shape<Books>
 const tally = thing<DayTally>({
-  day: num, guests: num, counted: num, takenM: num, keptM: num, escapesM: num, pens: mapOf(num, penDay), thoughts: recordOf(thought, num) as Shape<DayTally['thoughts']>, carried: maybe(mapOf(num, mapOf(num, num))), most: maybe(num),
+  day: num, guests: num, counted: num, takenM: num, keptM: num, escapesM: num, pens: mapOf(num, penDay), thoughts: recordOf(thought, num) as Shape<DayTally['thoughts']>, carried: maybe(mapOf(num, mapOf(num, num))), most: maybe(num), by: maybe(books),
 })
 export const talk = thing<Talk>({ share: num, from: num, ticks: num, pen: num, name: str, hurt: maybe(num), night: flag, led: flag })
 export const offerKind = namesOf<Offer['kind']>({ buyer: 1, company: 1, sign: 1, film: 1, class: 1, museum: 1, camp: 1 })

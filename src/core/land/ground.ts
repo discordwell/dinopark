@@ -334,7 +334,10 @@ function build(land: LandLevel): Ground {
     floor[k] = near.y[q]!
     pit[k] = -1
   }
-  for (let k = 0; k < n; k++) if (out[k]! < REACH && land.pits[pit[k]!]?.y !== 0) draws(k, max(0, out[k]!), max(0, floor[k]!))
+  // A pen that is not sunk lies as high as the land round it. Often one way alone is in reach of its fence, whose height the ground had to the last metre of that reach and none beyond: a metre's step before a keepers' gate,
+  // from a track 26 m off (sprawling with its gates by day, 2026-12-28). By such a pen, and in it, the height of what is far off dies away.
+  const dies = 8 / (REACH * REACH * REACH)
+  for (let k = 0; k < n; k++) if (out[k]! < REACH) { if (land.pits[pit[k]!]?.y === 0) weight[k] = weight[k]! + dies; else draws(k, max(0, out[k]!), max(0, floor[k]!)) }
   // A pen that stands level is level ground: guests look over its fence.
   land.pits.forEach((p) => { if (p.y === 0) over(p.box, 0, (k) => { out[k] = FAR; floor[k] = 0; pit[k] = -1; open[k] = 0 }) })
 

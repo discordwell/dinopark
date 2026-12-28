@@ -135,7 +135,7 @@ export function stepSays(s: Step, species: SpeciesId, lab: boolean, short = fals
   const kind = animalName(species).toLowerCase()
   const lacks = (m: Missing): string => {
     const is = m.trait === 'coat' ? `has ${COPY_NAME[m.copy]} on it` : does(species, m.copy, 1)
-    return m.from === 'sale' ? `Buy the ${kind} for sale: it ${is}.` : m.from === 'jar' ? `${lab ? 'The laboratory' : 'The hatchery’s laboratory'} can make one that ${is}.`
+    return m.from === 'sale' ? `Buy the ${kind} for sale: it ${is}.` : m.from === 'jar' ? `${lab ? 'The laboratory' : 'The laboratory in your breeding zone'} can make one that ${is}.`
       : m.from === 'sent' ? `The dealer brings a ${kind} that ${is} next month.`
       : m.from === 'kind' ? `Ask the dealer for a ${kind} that ${is}.` : lends(kind, m, species)
   }
@@ -187,7 +187,7 @@ export const DAYS_LEFT = (days: number, was: Longer | null): string => {
 }
 
 /** What the first step to the animal he wants is while there is no nest anywhere. */
-export const WISH_SAYS = { nest: (m: string): string => `It begins at the hatchery, or in a nursery for ${m}.` } as const
+export const WISH_SAYS = { nest: (m: string): string => `It begins in your breeding zone, or in a nursery for ${m}.` } as const
 
 /** Of the animals for sale (day-4, D146: taller horns were there on the one day he was too poor for them, and nothing had said that it was one day). */
 export const SALE_SAYS = {
@@ -295,13 +295,13 @@ export const SAY_ORDER = {
 } as const
 export const SAY_LAB = {
   /** The first jar, before and after the hatchery is ours. */
-  jarFar: (name: string, what: string): string => `We have a sample of ${name}, ${what}, for the hatchery’s laboratory.`,
+  jarFar: (name: string, what: string): string => `We have a sample of ${name}, ${what}, for your breeding zone.`,
   jarHere: (name: string, what: string): string => `We have a sample of ${name}, ${what}: it goes into any egg.`,
   jarSent: (c: Copy): string => (c === 'pale' ? 'A jar came as well: a belly that shines in the dark.' : `The falconer found a sample under the net: ${COPY_NAME[c]}.`),
   // Owner's wording, 2026-12-17, kept verbatim (docs/owner-notes.md): what the laboratory says of itself.
   dart: 'What, you thought we could clone dinosaurs with zero idea of what we’re doing? Oh, no no no. They say biology is like throwing darts blindfolded but we know at least something!',
   extra: (what: string): string => `It has ${what} as well.`,
-  far: 'The laboratory is in the hatchery.',
+  far: 'The laboratory is in your breeding zone.',
   /** The hatchery is ours, and an egg is on a lamp. */
   open: 'The laboratory in my hall puts a jar’s colour into an egg.',
   /** Before it is paid for (breeds-2: "$10M for a shining belly: did it work?"). */

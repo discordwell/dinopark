@@ -40,6 +40,10 @@ export const BAR_CSS = `
 .b-bar .ic{width:20px;height:20px;flex:none}
 .b .way{display:inline-block;width:9px;height:9px;flex:none}.b .way.up{color:var(--b-up)}.b .way.down{color:var(--b-down)}.b .on .way{color:inherit}
 .b .low{color:var(--b-down)}
+/* The owner's own lines: beside his head, as wide as they need, over the bar. */
+.b-owner{position:absolute;bottom:${BAR_HIGH + 10}px;z-index:3;display:flex;align-items:center;gap:12px;box-sizing:border-box;max-width:min(560px,calc(100% - 16px));padding:10px 16px 10px 12px;background:var(--b-paper);color:var(--b-ink);border-radius:var(--b-round);box-shadow:var(--b-shade);cursor:pointer;pointer-events:auto!important;animation:b-says var(--b-comes)}
+.b-owner[hidden]{display:none}.b-owner .face{flex:none;width:52px;height:52px;border-radius:50%;overflow:hidden;background:var(--b-face)}.b-owner .face svg{width:100%;height:100%;display:block}.b-owner p{margin:0;font-size:var(--b-large);line-height:1.4}
+.b-win .why{margin:-3px 0 4px;padding:0 12px;color:var(--b-dim)}
 .b-news{flex:1;min-width:0;display:flex;align-items:center;padding:0 12px 0 16px;overflow:hidden}
 .b-news button{background:none;display:flex;align-items:center;gap:9px;min-width:0;max-width:100%;cursor:default;animation:b-says var(--b-comes)}.b-news.alarm button{animation:none}
 .b-news button.goes{cursor:pointer}.b-news button.goes:hover p{text-decoration:underline;text-underline-offset:3px}
@@ -110,8 +114,19 @@ export const BAR_CSS = `
 .b-letter.new::before{content:"";position:absolute;left:4px;top:14px;width:7px;height:7px;border-radius:50%;background:var(--b-unread)}
 .b-letter .whole{padding:0 12px 4px 56px}.b-letter .whole img{max-width:100%;display:block}
 .b-letter .acts{padding-left:56px}
-.b-months{display:block;width:calc(100% - 24px)!important;height:72px!important;margin:4px 12px}
-.b-months rect{fill:var(--b-bars)}.b-months .now{fill:var(--b-ink)}.b-months path{stroke:var(--b-dim);stroke-dasharray:4 3}
+/* The three books are pages of one window; a month is a key with its bars on it. */
+.b-leaves{flex:none;display:grid;grid-template-columns:repeat(3,1fr);background:var(--b-sunk);box-shadow:inset 0 -1px 0 var(--b-rule)}
+.b .b-leaves .b-key{height:28px;text-align:center;font-weight:600;color:var(--b-dim);background:none;box-shadow:none;border-radius:0}.b .b-leaves .b-key.on{background:var(--b-paper);color:var(--b-ink);box-shadow:inset 0 3px 0 var(--b-act-on)}
+.b-chart{position:relative;display:flex;align-items:stretch;height:104px;margin:6px 10px 4px;border-bottom:0}
+.b .b-chart .b-key{position:relative;flex:1 1 0;max-width:40px;display:flex;align-items:flex-end;justify-content:center;gap:1px;padding:0 1px 18px;background:none;box-shadow:inset 0 -18px 0 -17px var(--b-ink);border-radius:0}.b .b-chart .b-key:hover{background:var(--b-sunk)}.b .b-chart .b-key.on{background:var(--b-sunk);color:inherit}
+.b-chart i{display:block;width:9px;min-height:1px;background:var(--b-in)}.b-chart i.gone{width:6px;background:var(--b-out)}.b-chart i.of{width:16px;background:var(--b-ink)}
+.b-chart .b-key>span{position:absolute;left:0;right:0;bottom:1px;text-align:center;font-size:var(--b-small);color:var(--b-dim)}.b-chart .b-key.on>span{color:var(--b-ink);font-weight:700}
+.b-chart em{position:absolute;left:0;right:0;height:0;border-top:2px dashed var(--b-act-on);pointer-events:none}.b-chart em span{position:absolute;right:0;bottom:2px;font:600 var(--b-small)/1 var(--b-type)}
+.b-sides{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;padding:2px 12px 8px}.b-sides h3,.b-told h3{display:flex;margin:4px 0 2px;font:700 var(--b-size)/1.3 var(--b-type)}.b-sides h3 b{margin-left:auto}
+.b-sides h3::before{content:"";align-self:center;width:9px;height:9px;margin-right:6px;background:var(--b-in)}.b-sides h3.gone::before{background:var(--b-out)}
+.b-sides p,.b-told p{display:flex;gap:8px;margin:0;line-height:20px}.b-sides p span,.b-told p span{flex:1;color:var(--b-dim)}.b-told{padding:4px 12px}.b-told p{line-height:1.25;padding:2px 0}.b-told p b{font-weight:600}
+.b .b-goalrow{display:grid;grid-template-columns:32px 1fr auto;gap:0 10px;width:100%;padding:8px 12px!important;text-align:left;border-top:1px solid var(--b-rule)!important;border-radius:0!important}.b-goalrow .pic{grid-row:1/3;width:32px;height:30px}.b-goalrow .pic :is(svg,img){width:100%;height:100%;object-fit:contain}
+.b .b-goalrow.b-key:hover{background:var(--b-sunk);color:inherit}.b-goalrow .who{font-weight:700}.b-goalrow .pays{color:var(--b-dim)}.b-goalrow .says{grid-column:2/4}.b-goalrow .run{grid-column:2/4;margin:4px 0 0}
 .b-list button{display:flex;align-items:center;gap:10px;width:100%;height:34px;padding:0 12px;font-weight:600}.b-list span{margin-left:auto;color:var(--b-dim);font-weight:500}
 
 .b-tip{position:absolute;max-width:300px;padding:4px 9px 5px;background:var(--b-tip);color:var(--b-tip-ink);border-radius:var(--b-round-key);font-weight:600;pointer-events:none!important;z-index:9}
@@ -136,9 +151,11 @@ export const BAR_CSS = `
 .with-bar .fb-pal .no-room,.with-bar .ar .tools .tile small,.with-bar .ar .tools .tile br{display:none!important}
 .with-bar .fb-pal .dp-tile:has(.no-room),.with-bar .fb-pal .roomless,.with-bar .ar .tools .tile:has(.bad),.with-bar .ar .tools .tile.poor{color:var(--b-faint)}
 .with-bar .fb-pal .dp-tile:has(.no-room) svg,.with-bar .fb-pal .roomless svg,.with-bar .ar .tools .tile:has(.bad) .ic,.with-bar .ar .tools .tile.poor .ic{filter:grayscale(1);opacity:.45}
-.with-bar .ar .tools>.sub{flex:none;writing-mode:vertical-rl;rotate:180deg;margin:0;padding:4px 1px;text-align:center;font:600 12px/1.1 var(--b-type);color:var(--b-dim);border-right:1px solid var(--b-rule)}
+/* The word of a group stands over it, at its beginning: it takes no room of its own, and the tiles leave a line free for it. */
+.with-bar .ar .tools>.sub{flex:none;align-self:flex-start;position:relative;z-index:1;width:0;height:0;margin:0;padding:0;border:0;overflow:visible;white-space:nowrap;text-indent:8px;font:600 12px/18px var(--b-type);color:var(--b-dim)}
 /* A heading within a list stands on its edge, before what it is of. */
-.with-bar .fb-pal .dp-tiles>i,.with-bar .ar .tools .gd>i,.with-bar .ar .tools .rd>i{flex:none;writing-mode:vertical-rl;rotate:180deg;margin:0;padding:4px 1px;text-align:center;font:600 12px/1.1 var(--b-type)!important;color:var(--b-dim);border-right:1px solid var(--b-rule)}
+.with-bar .fb-pal .dp-tiles>i,.with-bar .ar .tools .gd>i,.with-bar .ar .tools .rd>i{flex:none;align-self:flex-start;position:relative;z-index:1;width:0;height:0;margin:0;padding:0;border:0;overflow:visible;white-space:nowrap;text-indent:8px;font:600 12px/18px var(--b-type)!important;color:var(--b-dim)}
+.with-bar :is(.dp-tiles,.gd,.rd):has(>i)>:is(.dp-tile,.tile),.with-bar .ar .tools:has(>.sub) .tile{padding-top:17px!important}.with-bar :is(.dp-tiles,.gd,.rd)>i:not(:first-child)+*,.with-bar .ar .tools>.sub:not(:first-child)+*{border-left:1px solid var(--b-rule)!important}
 .with-bar .ar .tools{width:max-content}.with-bar .ar .tools>*{flex:none}
 /* The young, two by two and one by one: a row of the old list is a tile as wide as its words. */
 .with-bar .ar .tools :is(.brood,.lets){flex:none;width:auto;min-height:0;height:100%;padding:4px 10px;background:none;border:0;border-radius:0;box-shadow:none;color:inherit;font:600 var(--b-size)/1.2 var(--b-type)}

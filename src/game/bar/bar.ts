@@ -7,7 +7,7 @@ import { advisor as faces } from '../../assets/looks/brochure/ui/advisor.ts'
 import type { AdvisorLine } from '../../contract/view.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { LETTER, THREAT_NAME } from '../../core/view/fbWords.ts'
-import { BILL_NEXT, CLOCK_WORDS, MONTH_MONEY, PACK_WORDS, PASS, RUN_STRIP } from '../../core/view/runWords.ts'
+import { BILL_NEXT, CLOCK_WORDS, PACK_WORDS, PASS, RUN_STRIP } from '../../core/view/runWords.ts'
 import type { Advisor } from '../builder/advisor.ts'
 import { unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
@@ -18,15 +18,17 @@ import { words } from '../front/words.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
 import { SEALS, sealOf, type Hud, type HudHandlers, type HudView } from '../running/hud.ts'
 import { SURE, createTwice } from '../running/twice.ts'
+import { PAGES, goalsHtml, guestsHtml, moneyHtml, pagesHtml, type BookPage } from './books.ts'
 import { createInbox, type Letter, type Lying } from './inbox.ts'
 import { SIGNS, look, lookCss, type Heard, type Sign } from './look.ts'
 import { count, readsOf, type Reads } from './reads.ts'
 import type { BarHandlers, BarPage, News, TrayPage } from './seam.ts'
 import { BAR_CSS, NARROW, NEWS_WIDE } from './style.ts'
 
-const SIGN_NAME: Readonly<Record<Sign, string>> = { land: 'Land', animals: 'Animals', houses: 'Paths and houses', rides: 'Rides', garden: 'Garden', evenings: 'Evenings' }
-type Book = 'inbox' | 'money' | 'guests' | 'menu'
-const BOOK_NAME: Readonly<Record<Book, string>> = { inbox: 'Inbox', money: 'Money', guests: 'Guests', menu: 'Menu' }
+const SIGN_NAME: Readonly<Record<Sign, string>> = { land: 'Land', animals: 'Animals', houses: 'Buildings', rides: 'Rides', garden: 'Garden', evenings: 'Evenings' }
+type Book = 'inbox' | BookPage | 'menu'
+const BOOK_NAME: Readonly<Record<Book, string>> = { inbox: 'Inbox', money: 'Money', guests: 'Guests', goals: 'Goals', menu: 'Menu' }
+const LEAVES: ReadonlySet<string> = new Set(PAGES.map(([id]) => id))
 /** The one letter whose answers are the hud's own (HudHandlers). */
 const CLOSING = 'closing'
 /** Seconds a line of news stands at the least. */
@@ -97,15 +99,20 @@ function createPage(overlay: HTMLElement): BarPage {
   hours.hidden = true
   root.append(hours)
   const news = el('b-news')
+  /** The owner's own lines (core/data/advisor.ts OWNER_LINES), said whole over the bar and not in its news, where the first of them stood as half a sentence (the coordinator, 2026-12-28). */
+  const told = el('b-owner')
+  told.hidden = true
+  root.append(told)
   news.setAttribute('role', 'status')
   bar.append(news, el('gap'))
-  const post = key('post', 'book:inbox', BOOK_NAME.inbox), purse = key('b-purse', 'book:money', BOOK_NAME.money), guests = key('b-guests', 'book:guests', BOOK_NAME.guests), rating = key('b-rating', 'book:guests', 'Rating, of 100'), shield = key('b-shield', 'do:threat', THREAT_NAME)
+  const post = key('post', 'book:inbox', BOOK_NAME.inbox), goals = key('b-goals', 'book:goals', BOOK_NAME.goals), purse = key('b-purse', 'book:money', BOOK_NAME.money), guests = key('b-guests', 'book:guests', BOOK_NAME.guests), rating = key('b-rating', 'book:guests', 'Rating, of 100'), shield = key('b-shield', 'do:threat', THREAT_NAME)
   const date = el('b-date')
   bar.append(date)
   const clock = [CLOCK_WORDS.pause, ...CLOCK_WORDS.speeds].map((name, i) => { const b = key('b-time', `clock:${i}`, name); b.innerHTML = ic(i ? art.speeds[i - 1]! : art.pause); return b })
   const fastest = clock.at(-1)!
   const menu = key('menu', 'book:menu', BOOK_NAME.menu)
   menu.innerHTML = ic(art.menu)
+  goals.innerHTML = ic(art.goals)
 
   const written = new WeakMap<HTMLElement, string>()
   const set = (e: HTMLElement, html: string): boolean => {
@@ -129,6 +136,7 @@ function createPage(overlay: HTMLElement): BarPage {
   /** Of the island's voice, of what the assistant answers, of the one thing to do next: the first there is. */
   let voice: News | null = null, answer: { readonly text: string; readonly from: number; readonly till: number } | null = null, next: { readonly news: News; readonly since: number } | null = null
   let learns = true, alarmed: string | null = null
+  let own: { readonly text: string; readonly close: () => void } | null = null
   const newsNow = (): News | null => ((view?.walk?.where ? { text: view.walk.where } : null) ?? voice ?? (answer && time >= answer.from && time < answer.till ? { text: answer.text, face: faces.neutral } : null) ?? (view?.came ? { text: `${view.came.m} ${view.came.for}` } : null) ?? (next && next.news.text !== '' && (learns || time < next.since + Math.max(STANDS, next.news.text.length / FB_VIEW.readCharsPerSecond)) ? next.news : null))
   /** The line that is up, and since when: a long one is read a page at a time. */
   let paged = { of: '', since: 0 }
@@ -142,7 +150,9 @@ function createPage(overlay: HTMLElement): BarPage {
     return cut.parts
   }
   const drawNews = (): void => {
-    const n = newsNow(), says = alarmed ?? n?.text ?? ''
+    const tells = alarmed === null ? own : null, n = tells ? null : newsNow(), says = alarmed ?? n?.text ?? ''
+    told.hidden = tells === null
+    if (tells) { set(told, `<span class="face">${faces.neutral}</span><p>${esc(tells.text)}</p>`); told.style.left = `${Math.max(8, news.offsetLeft)}px` }
     news.classList.toggle('alarm', alarmed !== null)
     // Two rows of it, by the room there is: in the bar what the readings leave, in a narrow page the news lies on the bar and has its own.
     const parts = pagesHere(says, !alarmed && n?.face !== undefined), who = n?.who && !alarmed && parts.length === 1 && says.length + n.who.length < 60 ? n.who : null
@@ -159,6 +169,8 @@ function createPage(overlay: HTMLElement): BarPage {
 
   let on: HudHandlers | null = null, host: BarHandlers | null = null, view: HudView | null = null
   let sign: Sign | null = null, page = '', book: Book | null = null, waits = false, carded = false
+  /** The month pressed in a book, and the reading its window stands over: a leaf turned leaves it where it is. */
+  let month: number | null = null, over: Book = 'money'
   let box = createInbox()
   const twice = createTwice()
   const play = (what: Heard): void => host?.sound(sounds[what].sound, sounds[what].volume)
@@ -174,11 +186,14 @@ function createPage(overlay: HTMLElement): BarPage {
     if (book === 'inbox' && b !== 'inbox') box.looks(false)
     if (b) { host?.clears(); openSign(null) }
     book = b
+    month = null
+    if (b) over = b
     taken = false
     win.style.top = win.style.bottom = ''
     twice.letGo()
     if (b === 'inbox') box.looks(true)
   }
+  const opensLetter = (key: string): void => { openBook('inbox'); if (box.list().some((l) => l.key === key && !l.open)) box.press(key) }
   const listOf = (p: TrayPage): string | null => (p.tiles ? null : p.list ?? p.id)
 
   const drawTray = (): void => {
@@ -191,7 +206,9 @@ function createPage(overlay: HTMLElement): BarPage {
       b.classList.toggle('on', s === sign)
       b.classList.toggle('asks', s !== sign && wants !== null && under.get(s)!.some((p) => p.id === wants))
       b.setAttribute('aria-expanded', String(s === sign))
-      b.setAttribute('aria-disabled', String(!under.get(s)!.length))
+      const shut = !under.get(s)!.length, when = shut ? host?.when?.(s) ?? null : null
+      b.setAttribute('aria-disabled', String(shut))
+      b.dataset.tip = when ? `${SIGN_NAME[s]}: ${when}` : SIGN_NAME[s]
     }
     const kind = !now ? '' : now.tiles ? 'own' : 'list'
     if ((body.dataset.tray ?? '') !== kind) { if (kind) body.dataset.tray = kind; else delete body.dataset.tray }
@@ -219,26 +236,23 @@ function createPage(overlay: HTMLElement): BarPage {
   const weightHtml = (r: Reads): string => (r.weight ? `<i class="b-weight" style="width:${Math.round(r.weight.left * 50) * 2}%"></i>` : '')
   const row = (what: string, much: string, cls = ''): string => `<div class="row"><span>${esc(what)}</span><b class="${cls}">${much}</b></div>`
   const act = (what: string, says: string, more = ''): string => `<button class="b-act b-key" data-b="do:${what}" ${more}>${esc(says)}</button>`
-  /** The guests of each month (hud.ts calendar), with what is asked for as a line. */
-  const months = (v: HudView): string => {
-    const all = v.calendar.filter((d) => d.guests !== null).slice(-12), most = Math.max(20, v.ask?.ask ?? 0, ...all.map((d) => d.guests!)), high = (n: number): number => (n / most) * 66, step = 288 / Math.max(6, all.length)
-    return `<svg class="b-months" viewBox="0 0 288 72" preserveAspectRatio="none" role="img" aria-label="Guests, month by month">${all.map((d, i) => `<rect class="${i === all.length - 1 ? 'now' : ''}" x="${(i * step + 2).toFixed(1)}" width="${(step - 5).toFixed(1)}" y="${(70 - high(d.guests!)).toFixed(1)}" height="${Math.max(1, high(d.guests!)).toFixed(1)}"/>`).join('')}${v.ask ? `<path d="M0 ${(70 - high(v.ask.ask)).toFixed(1)}H288"/>` : ''}</svg>`
-  }
   const bookHtml = (b: Book, v: HudView, r: Reads): string => {
     switch (b) {
       case 'inbox': return `${box.list().map(letterHtml).join('') || '<p>No letters.</p>'}${host?.books?.().length ? `<div class="acts">${host.books().map((k) => `<button class="b-act b-key" data-b="page-of:${k.id}">${esc(k.name)}${k.n ? ` ${k.n}` : ''}</button>`).join('')}</div>` : ''}`
-      case 'money': return `<div class="figure${r.low ? ' low' : ''}">${money(v.cashM)}</div><p>${esc(MONTH_MONEY(v.inM, v.outM))}</p>${(v.bills ?? []).map((x) => row(x.what, esc(BILL_NEXT.m(x.m)), r.low ? 'low' : '')).join('')}${v.foot ? `<div class="rows">${v.foot}</div>` : ''}`
-      case 'guests': return `<div class="figure">${r.guests}${r.goal ? ` <small>of ${r.goal.of} by ${r.goal.by}</small>` : ''}</div>${r.goal ? `<span class="run"><i style="width:${(r.goal.share * 100).toFixed(1)}%"></i></span>` : ''}${v.ask?.says ? `<p>${esc(v.ask.says)}</p>` : ''}${months(v)}${r.onLast === null ? '' : `<p class="${r.onLast > 0 ? 'up' : 'low'}">${way(r.guestsWay)} ${count(Math.abs(r.onLast))} on last month</p>`}` +
-        `${r.weight ? `<p class="low">${esc(r.weight.says)}</p><span class="run weight">${weightHtml(r)}</span>` : v.why.text ? `<div class="acts">${act('why', v.why.text)}</div>` : ''}${r.rating === null ? '' : row('Rating, of 100', String(r.rating))}${r.comes ? row(r.comes.what, esc(r.comes.has)) : ''}${v.shut ? `<p class="low">${esc(v.shut)}</p>` : ''}`
+      case 'money': return moneyHtml(v.cashM, v.money, month, (v.bills ?? []).map((x) => row(x.what, esc(BILL_NEXT.m(x.m)), r.low ? 'low' : '')).join(''), v.foot ? `<div class="rows">${v.foot}</div>` : '')
+      case 'guests': return guestsHtml(v.guests, month, v.ask?.ask ?? null, v.thoughts.away, v.thoughts.says,
+        `<div class="figure">${r.guests}${r.goal ? ` <small>of ${r.goal.of} by ${r.goal.by}</small>` : ''}</div>${r.onLast === null ? '' : `<p class="${r.onLast > 0 ? 'up' : 'low'}">${way(r.guestsWay)} ${count(Math.abs(r.onLast))} on last month</p>`}${v.ask?.says ? `<p>${esc(v.ask.says)}</p>` : ''}`,
+        `${r.weight ? `<p class="low">${esc(r.weight.says)}</p><span class="run weight">${weightHtml(r)}</span>` : v.why.text ? `<div class="acts">${act('why', v.why.text)}</div>` : ''}${r.rating === null ? '' : `${row('Rating, of 100', String(r.rating))}${v.raises ? `<p class="why">${esc(v.raises)}</p>` : ''}`}${r.comes ? row(r.comes.what, esc(r.comes.has)) : ''}${v.shut ? `<p class="low">${esc(v.shut)}</p>` : ''}`)
+      case 'goals': return goalsHtml(v.letters, r.goal?.share ?? null, v.closing?.monthsLeft ?? null)
       case 'menu': return `<div class="b-list"><button class="b-key" data-b="set:settings">Settings</button><button class="b-key" data-b="set:sound">Sound<span>${settings().muted ? 'off' : 'on'}</span></button><button class="b-key" data-b="set:ears">Heard through<span>${settings().ears}</span></button></div>`
     }
   }
   const drawBook = (): void => {
     win.hidden = book === null || view === null || waits
     if (!book || !view) return
-    rewrite(win, `<header><h2>${esc(BOOK_NAME[book])}</h2><div class="hold"></div><button class="b-key" data-b="book:" aria-label="Shut">${ic(art.shut)}</button></header><div class="in">${bookHtml(book, view, readsOf(view))}</div><div class="nib"></div>`)
+    rewrite(win, `<header><h2>${esc(BOOK_NAME[book])}</h2><div class="hold"></div><button class="b-key" data-b="book:" aria-label="Shut">${ic(art.shut)}</button></header>${LEAVES.has(book) ? pagesHtml(book as BookPage) : ''}<div class="in">${bookHtml(book, view, readsOf(view))}</div><div class="nib"></div>`)
     if (taken) return
-    const from = { inbox: post, money: purse, guests, menu }[book].getBoundingClientRect(), k = words(), mid = (from.left + from.width / 2) / k
+    const from = { inbox: post, money: purse, guests, goals, menu }[over].getBoundingClientRect(), k = words(), mid = (from.left + from.width / 2) / k
     const left = `${Math.round(Math.max(8, Math.min(innerWidth / k - win.offsetWidth - 8, mid - win.offsetWidth / 2)))}px`
     if (win.style.left !== left) win.style.left = left
     const nib = win.querySelector<HTMLElement>('.nib')!, at = `${Math.round(Math.max(6, Math.min(win.offsetWidth - 24, mid - parseFloat(left) - 9)))}px`
@@ -280,6 +294,9 @@ function createPage(overlay: HTMLElement): BarPage {
         break
       }
       case 'book': { const next = of === '' || of === book ? null : (of as Book); openBook(next); play(next ? 'opens' : 'shuts'); break }
+      case 'leaf': book = of as Book; month = null; play('press'); break
+      case 'month': month = month === Number(of) ? null : Number(of); play('press'); break
+      case 'goal': { const l = view.letters.find((x) => x.key === of); if (l?.goes) { host.leads(of); openBook(null) } else opensLetter(of); play('press'); break }
       case 'letter': { const l = box.list().find((x) => x.key === of); box.press(of); play('press'); if (l?.goes && !l.open) { host.leads(of); openBook(null) } break }
       case 'answer': {
         const at = of.indexOf(':'), says = of.slice(0, at), letter = of.slice(at + 1)
@@ -346,6 +363,10 @@ function createPage(overlay: HTMLElement): BarPage {
     down = null
     if (book || sign) { openBook(null); openSign(null) }
   }
+  // The first press goes on from what he said, and does besides what it does.
+  const heard = (): void => { if (own && !told.hidden) { own.close(); own = null } }
+  window.addEventListener('pointerdown', heard, { capture: true })
+  window.addEventListener('keydown', heard, { capture: true })
   window.addEventListener('pointerdown', onDown, { capture: true })
   window.addEventListener('pointerup', onUp, { capture: true })
 
@@ -367,12 +388,13 @@ function createPage(overlay: HTMLElement): BarPage {
     rating.classList.toggle('none', r.rating === null)
     if (r.rating !== null) set(rating, `${ic(art.rating)}${r.rating}`)
     shield.classList.toggle('none', r.danger === null)
+    shield.dataset.tip = alarmed ?? r.dangerIs ?? THREAT_NAME
     if (r.danger !== null) { set(shield, ic(art.shield[r.danger - 1]!)); shield.classList.toggle('danger-1', r.danger === 1); shield.classList.toggle('danger-2', r.danger === 2); shield.classList.toggle('danger-3', r.danger === 3) }
     set(date, `<span class="long">${r.date.long}</span><span class="short">${r.date.short}</span>`)
     clock.forEach((b, i) => { const is = v.speed === i - 1; b.classList.toggle('on', is); b.setAttribute('aria-pressed', String(is)) })
     fastest.classList.toggle('runs', v.passing === true)
     fastest.dataset.tip = v.speed === 2 ? PASS.button : CLOCK_WORDS.speeds[2]!
-    for (const [b, of] of [[post, 'inbox'], [purse, 'money'], [guests, 'guests'], [menu, 'menu']] as const) { b.classList.toggle('on', book === of); b.setAttribute('aria-expanded', String(book === of)) }
+    for (const [b, of] of [[post, 'inbox'], [goals, 'goals'], [purse, 'money'], [guests, 'guests'], [menu, 'menu']] as const) { const is = book !== null && (LEAVES.has(of) ? LEAVES.has(book) && over === of : book === of); b.classList.toggle('on', is); b.setAttribute('aria-expanded', String(is)) }
   }
   const drawAlarm = (v: HudView): void => {
     const a = v.alarm
@@ -413,6 +435,8 @@ function createPage(overlay: HTMLElement): BarPage {
     dispose() {
       window.removeEventListener('keydown', onKey, { capture: true })
       window.removeEventListener('pointerdown', onDown, { capture: true })
+      window.removeEventListener('pointerdown', heard, { capture: true })
+      window.removeEventListener('keydown', heard, { capture: true })
       window.removeEventListener('pointerup', onUp, { capture: true })
       overlay.removeEventListener('wheel', alongList, { capture: true })
       for (const e of [style, root, top, right]) e.remove()
@@ -438,7 +462,9 @@ function createPage(overlay: HTMLElement): BarPage {
 
   const news_: Advisor = {
     instruct(line: AdvisorLine & { readonly go?: (() => void) | null; readonly close?: () => void }, act_) {
-      const go = act_ ?? line.close ?? line.go ?? undefined, was = next?.news.text === line.text
+      own = line.close && line.text ? { text: line.text, close: line.close } : null
+      if (own) return
+      const go = act_ ?? line.go ?? undefined, was = next?.news.text === line.text
       next = { news: { text: line.text, face: faces.neutral, ...(go ? { go } : {}) }, since: was ? next!.since : time }
     },
     react(text, seconds, delay = 0) { answer = text === '' ? null : { text, from: time + delay, till: time + delay + seconds } },
@@ -460,7 +486,7 @@ function createPage(overlay: HTMLElement): BarPage {
       if (open && !carded && !builds) openSign(null)
       carded = open
     },
-    reads(letter) { openBook('inbox'); if (box.list().some((l) => l.key === letter && !l.open)) box.press(letter) },
+    reads: (letter) => opensLetter(letter),
   }
 }
 

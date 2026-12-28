@@ -4,12 +4,12 @@
  */
 import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
 import { buildIcon } from '../../assets/looks/brochure/island/icons.ts'
-import { TOWN, kindOf } from '../../core/data/areas.ts'
+import { OWN_DAY, TOWN, kindOf } from '../../core/data/areas.ts'
 import type { ResortOffer } from '../../core/areas/hostOffer.ts'
 import { nextLandM } from '../../core/areas/landActs.ts'
 import { fetchM } from '../../core/areas/lost.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
-import { areaOf, letterNow, type Isle, type Lost } from '../../core/areas/state.ts'
+import { areaName, areaOf, letterNow, type Isle, type Lost } from '../../core/areas/state.ts'
 import { monthNamed } from '../../core/running/clock.ts'
 import { CALL_EVENING } from '../../core/view/eveningView.ts'
 import type { OfferView } from '../../core/view/runView.ts'
@@ -27,6 +27,7 @@ import { HERO, tabsOf, type Ask, type Tab } from './areasUi.ts'
 import { SAY_HOST } from './hostUi.ts'
 import { LAND } from './landWords.ts'
 import { LOST_SAYS } from './lostUi.ts'
+import { partyPicture } from './partyPictures.ts'
 import type { PartyRow } from './partyView.ts'
 
 /** The letter about one who got away: a new one once somebody has seen it. */
@@ -44,7 +45,7 @@ export function isleLetters(isle: Isle, offers: readonly (readonly [key: string,
       answers: [...(v.yes === null ? [] : [{ what: 'yes', says: v.yes, ...(v.sure ? { sure: v.sure } : {}) }]), ...(v.later ? [{ what: 'later', says: v.later }] : []), { what: 'no', says: v.no }],
     })
   }
-  if (party) out.push({ key: 'party', from: party.from, says: party.text, pays: `+${money(party.paysM)}`, ...(party.species ? { picture: animalHead(party.species) } : {}), ...(party.costs || party.missing || party.gives ? { whole: `<p>${esc([party.costs, party.gives, party.missing].filter(Boolean).join(' '))}</p>` } : {}), goes: true })
+  if (party) out.push({ key: 'party', from: party.from, says: party.text, pays: `+${money(party.paysM)}`, ...((face) => (face ? { picture: face } : {}))(party.species ? animalHead(party.species) : partyPicture(party.from)), ...(party.costs || party.missing || party.gives ? { whole: `<p>${esc([party.costs, party.gives, party.missing].filter(Boolean).join(' '))}</p>` } : {}), goes: true })
   if (resort) out.push({ key: `resort:${resort.area}`, from: HEAD.landing, says: `${SAY_HOST.wanting(resort.beds)}. ${SAY_HOST.one(areaOf(isle, resort.area)!, resort.planes)}: ${money(resort.priceM)}.`, picture: buildIcon('resort'), answers: [{ what: 'show', says: 'Go there' }, { what: 'leave', says: SAY_HOST.leave }] })
   for (const l of isle.lost ?? []) {
     const m = fetchM(l.animal.species)
@@ -53,12 +54,16 @@ export function isleLetters(isle: Isle, offers: readonly (readonly [key: string,
       ...(l.seen && l.sent === null ? { whole: `${pictured(portrait(l))}<p>${esc(LOST_SAYS.risk(l))}</p>`, answers: [{ what: 'fetch', says: LOST_SAYS.fetch(l.animal.name, m), ...(isle.cashM < m ? { no: unpaid(m) } : {}) }, { what: 'map', says: 'On the map' }] } : {}),
     })
   }
-  for (const w of wishes) out.push({ key: `wish:${w.heart}:${w.id}`, from: askerOf(w.heart, w.id), says: `${WISH_SHORT_NOW(w.id, w.at)}${w.need === null ? '' : `: ${Math.floor(w.have ?? 0)} of ${w.need}`}`, pays: `+$${w.paysM}M`, picture: HERO[kindOf(w.heart)], goes: true })
+  for (const w of wishes) out.push({ key: `wish:${w.heart}:${w.id}`, from: askerOf(w.heart, w.id), says: `${WISH_SHORT_NOW(w.id, w.at, areaName(isle, w.heart))}${w.need === null ? '' : `: ${Math.floor(w.have ?? 0)} of ${w.need}`}`, pays: `+$${w.paysM}M`, picture: HERO[kindOf(w.heart)], goes: true })
   return out
 }
 
 /** Whose tab of the area's list lies under which sign. */
 const UNDER: Readonly<Record<Exclude<Sign, 'land' | 'evenings'>, readonly Tab[]>> = { animals: ['animals', 'range', 'young'], houses: ['build', 'net'], rides: ['rides', 'loop'], garden: ['garden'] }
+/** When a sign with nothing under it here will have something. */
+export function isleWhen(sign: Sign): string | null {
+  return sign === 'land' ? 'you own all of it' : sign === 'evenings' ? `needs ${OWN_DAY.areas} zones` : sign === 'rides' ? 'needs 3 animals in the zone' : sign === 'garden' ? 'needs an animal in the zone' : null
+}
 /** What is under a sign, over the area in view. */
 export function islePages(sign: Sign, isle: Isle, area: AreaReading | undefined, ownDay: { readonly can: boolean; readonly says: string | null } | null): readonly TrayPage[] {
   if (sign === 'evenings') return eveningPage('ownDay', CALL_EVENING, look().signs.evenings, ownDay)

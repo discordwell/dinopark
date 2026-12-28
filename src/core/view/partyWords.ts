@@ -22,7 +22,7 @@ const SEES: Readonly<Record<SeenHow, readonly Writer[]>> = {
 const RAIL: readonly Writer[] = [
   { from: 'A sculptor', stand: { all: 1 } }, { from: 'A string quartet', stand: { all: 4 } }, { from: 'A father', stand: { all: 2, small: 1 } }, { from: 'A house that makes coats', stand: { all: 13 } },
 ]
-const QUIET: readonly Writer[] = [{ from: 'The bird counters' }, { from: 'A film star' }, { from: 'Thirty bad sleepers' }]
+export const QUIET: readonly Writer[] = [{ from: 'The bird counters' }, { from: 'A film star' }, { from: 'Thirty bad sleepers' }]
 /** Those whose wish he has met write once more about the same animal (R395, data/areas.ts AGAIN), for something he sets with his own hands; these come and look at it. */
 const AGAIN_STAND: Partial<Readonly<Record<AgainKey, Heads>>> = {
   'water:0': { all: 1 }, 'water:2': { all: 1 }, 'window:0': { all: 1 }, 'window:1': { all: 2 }, 'rail:0': { all: 1 }, 'rail:1': { all: 41, small: 40 }, 'rail:2': { all: 1 }, 'loop:0': { all: 12, small: 11 },
@@ -87,7 +87,6 @@ export function PARTY_GIVES(p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend' | '
     default: return null
   }
 }
-export const PRINT_HANGS = 'It hangs on your wall.'
 /** Under the picture he is given, and on his wall. */
 export const PRINT_SAYS = (from: string, names: readonly string[], date: string): string => `${names.filter(Boolean).join(' and ')}, ${date}. From ${low(from).replace(/^an? /, 'the ')}`
 /** At the end of a month: whom the television people, served in it, film just now; a click on that shows it. `day`: which month, as the island counts them, from one. `who`: the animal, by its number among the kin. */

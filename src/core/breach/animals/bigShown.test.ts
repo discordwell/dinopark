@@ -85,7 +85,8 @@ test('one who walks from an area\'s gate to its nearest hatch has the tyrannosau
     seen = before
   }
   expect(seen, 'seconds he has it before him').toBeGreaterThan(3)
-}, 300_000)
+  // Most of it is playing islands till one has such a pen; with the gates where the day has them it takes the third. On whole nights he has it before him as often as before: 21 of 24, with and without (tools/play/goesBy.ts --looks, 2026-12-28).
+}, 600_000)
 
 // Counted over whole scripted nights, 2026-12-28 (tools/play/goesBy.ts): it went by behind him, or was forgotten at the siren, and never came again.
 test('one who has turned away as it goes by is to have it another time, after the siren too; one who has seen it is not', () => {

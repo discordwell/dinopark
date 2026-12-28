@@ -93,7 +93,7 @@ export function penFacts(park: ParkState, risk: RiskRecord, pen: PenState): PenF
     pen: pen.id,
     cells,
     fenceCells: 4 * side,
-    gate: gateOf(park, cells),
+    gate: pen.front ?? gateOf(park, cells),
     habitat: forest / cells.length >= PEN_FACTS.habitatForestShare,
     hungry,
     tunnel: park.keeperTunnels.some((t) => t.pen === pen.id),

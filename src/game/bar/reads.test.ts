@@ -3,8 +3,8 @@ import type { HudView } from '../running/hud.ts'
 import { dateNow, moneyShort, readsOf } from './reads.ts'
 
 const view = (over: Partial<HudView> = {}): HudView => ({
-  ask: null, shut: null, calendar: [], since: 0, why: { ahead: null, pen: null, kind: null, text: '' }, counted: 0, cashM: 0, inM: 0, outM: 0, threat: null,
-  day: 1, speed: 0, closing: null, came: null, letters: [], rating: null, passing: false, alarm: null, ...over,
+  ask: null, shut: null, since: 0, why: { ahead: null, pen: null, kind: null, text: '' }, counted: 0, cashM: 0, inM: 0, outM: 0, threat: null,
+  day: 1, speed: 0, closing: null, came: null, letters: [], money: [], guests: [], thoughts: { away: [], says: [] }, rating: null, passing: false, alarm: null, ...over,
 })
 
 describe('what the bar reads', () => {
@@ -55,4 +55,12 @@ describe('what the bar reads', () => {
     expect([0.1, 0.5, 0.99].map((threat) => readsOf(view({ threat })).danger)).toEqual([1, 2, 2])
     expect(readsOf(view({ threat: 0.1, alarm: { names: ['Basil'], at: null } })).danger).toBe(3)
   })
+})
+
+it('says on the shield who may go next, or that all fences hold', () => {
+  const says = (over: Partial<HudView>): string | null => readsOf(view(over)).dangerIs
+  expect(says({ threat: 0, restless: ['Rosie'] })).toBe('All fences hold')
+  expect(says({ threat: 1, restless: ['Rosie', 'Otto'] })).toBe('Rosie and Otto grow restless')
+  expect(says({ threat: 1, restless: ['Rosie'] })).toBe('Rosie grows restless')
+  expect(says({ threat: null })).toBeNull()
 })

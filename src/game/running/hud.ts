@@ -3,8 +3,9 @@
  * that stood here before, the strip with its days, the purse and the post at the side, went with it.
  */
 import { councilSeal, cruiseSeal, paperSeal, parties, recordSeal, seal, televisionSeal, type Party as Seal } from '../../assets/looks/brochure/ui/letters.ts'
-import type { AskView, BillRow, CalendarDay, ClosingView, Why } from '../../core/view/runView.ts'
+import type { AskView, BillRow, ClosingView, Why } from '../../core/view/runView.ts'
 import type { FurtherRow } from '../../core/view/furtherWords.ts'
+import type { GuestMonth, MoneyMonth, Said } from '../bar/books.ts'
 import type { Letter, Plain } from '../bar/inbox.ts'
 
 /** Whose seals there are. */
@@ -18,7 +19,6 @@ export interface HudView {
   readonly foot?: string
   /** What shuts the park, in the Act's red, or null. */
   readonly shut: string | null
-  readonly calendar: readonly CalendarDay[]
   /** Months of the calendar gone by before the first of these: the date runs on from the zoo to the island. */
   readonly since: number
   readonly why: Why
@@ -27,6 +27,8 @@ export interface HudView {
   readonly inM: number
   readonly outM: number
   readonly threat: number | null
+  /** Who may go for a fence next, by name (core/view/threatWords). */
+  readonly restless?: readonly string[]
   /** The sign to walk in his park (R444), and what is said while he looks for the place; null: there is none, and not a word of it. */
   readonly walk?: { readonly sign: string; readonly where: string | null; /** When he goes, to choose from while he looks. */ readonly hours?: readonly { readonly id: string; readonly name: string; readonly on: boolean }[] } | null
   /** Which month it is, from 1. */
@@ -36,13 +38,19 @@ export interface HudView {
   readonly closing: ClosingView | null
   /** Money that came with the post, for as long as it is said. */
   readonly came: { readonly m: string; readonly for: string } | null
-  /** What the clock will take by itself, said before it goes (R327). */
+  /** The months of the money and of the guests, the one that runs last; and what guests thought in it, counted. */
+  readonly money: readonly MoneyMonth[]
+  readonly guests: readonly GuestMonth[]
+  readonly thoughts: { readonly away: readonly Said[]; readonly says: readonly Said[] }
+  /** What the clock will take besides its bills, said before it goes (R327). */
   readonly bills?: readonly BillRow[]
   /** A party he has asked to come: the day, what for, and how much of it is there. */
   readonly comes?: FurtherRow | null
   /** What stands in the inbox now, and the park's rating of 100. */
   readonly letters: readonly Letter[]
   readonly rating: number | null
+  /** What would raise it most (core/view/ratingView.ts). */
+  readonly raises?: string | null
   /** The month runs to its end at once (HudHandlers.pass). */
   readonly passing: boolean
   /** Who goes for its fence just now, with the place over its pen on the page. */

@@ -27,7 +27,7 @@ import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/
 import { rodeIn } from '../../core/running/ride.ts'
 import { stationBy } from '../../core/frontback/lineAct.ts'
 import { drawsOf, gateOf, walkTo, wayTo } from '../../core/running/sights.ts'
-import { animalView, askView, betweenAsks, billRows, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, keeperIn, pathSays, shortOf, thoughtSays, threatView, threatensView, wellOf, whyToday, type Says } from '../../core/view/runView.ts'
+import { animalView, askView, betweenAsks, billRows, closingView, crossedOut, gateSays, guestSays, handSays, keeperIn, pathSays, shortOf, thoughtSays, threatView, threatensView, wellOf, whyToday, type Says } from '../../core/view/runView.ts'
 import { FETCHED, NO_ROOM, BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, GIFT_SAYS, IS_OUT, LAB_CLICKED, LAND_BACK, LANES_COME, LANES_PAID, LOBBY_SAYS, OWN_WAY, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SALE_SAYS, TOWER_WORDS, SOLD, THREAT_IS, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { COUNCIL_SAYS, closingSays, type Told } from '../../core/view/councilView.ts'
@@ -131,10 +131,12 @@ import { CHAIRS_COME, LINE_COMES, LINE_FOR_FAR } from '../../core/view/lineWords
 import type { HudHandlers, HudView } from './hud.ts'
 import { TOP, roomOver } from '../bar/style.ts'
 import { boxOf } from '../bar/window.ts'
-import { beenLetter, newsLetter, stampLetter, zooLetters, zooPages, type Evening } from './zooBar.ts'
+import { beenLetter, newsLetter, stampLetter, zooLetters, zooPages, zooWhen, type Evening } from './zooBar.ts'
 import { barPage } from '../bar/bar.ts'
+import { BACK } from '../bar/books.ts'
+import { thoughtsOf } from '../../core/view/booksView.ts'
 import { NEAR_HALF, type BarHandlers } from '../bar/seam.ts'
-import { ratingOf } from '../../core/view/ratingView.ts'
+import { raisesOf, ratingOf } from '../../core/view/ratingView.ts'
 import { nearInZoo } from '../../core/view/nearView.ts'
 import { furtherRow, furtherSaid, furtherStill } from '../../core/view/furtherWords.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
@@ -1031,6 +1033,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   }
   const barDoes: BarHandlers = {
     pages: (sign) => (building() ? zooPages(sign, parkNow(), shelvesLast(), housesNow(), given) : []),
+    when: (sign) => (building() ? zooWhen(sign, parkNow()) : null),
     at: () => tab,
     wants() {
       const tile = drawnLast?.frame.palette.find((t) => t.hinted), shelf = shelvesLast().find((s) => s.tiles.some((t) => t.wanted))
@@ -1663,9 +1666,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     page.card(inspecting !== null || rides.showing() !== false || threatens.isOpen() || evening.isOpen() || lastDay.isOpen() || !pack.el.hidden, handFull())
     hud.frame({
       // Who goes for its fence is asked first: that ends the pass.
-      alarm: goesNow(), passing: passing !== null, letters: zooLetters(run, lanesPaid?.round === run.park.round ? lanesPaid.text : null), rating: ratingOf([run]),
-      comes, ask: askView(run), shut: shut ? shutLine(park, shut) : null, calendar: calendarOf(run), since: 0, why: whyToday(run), counted: run.came,
-      cashM: cashOf(run), bills: billRows(run), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: run.park.pens.length ? threatNow(run) : null, day: run.park.day + 1, speed: paused ? -1 : speed,
+      alarm: goesNow(), passing: passing !== null, letters: zooLetters(run, lanesPaid?.round === run.park.round ? lanesPaid.text : null), rating: ratingOf([run]), raises: raisesOf([run]), restless: (dial?.pens ?? []).map((id) => penById(run.park, id)?.name ?? '').filter(Boolean),
+      comes, ask: askView(run), shut: shut ? shutLine(park, shut) : null, since: 0, why: whyToday(run), counted: run.came,
+      cashM: cashOf(run), money: [...run.past.slice(1 - BACK), run.today].map((m) => ({ n: m.day, inM: m.takenM, outM: m.keptM + m.escapesM, by: m.by })), guests: [...run.past.slice(1 - BACK).map((m) => ({ n: m.day, guests: m.guests })), { n: run.today.day, guests: run.came }], thoughts: thoughtsOf([run.today.thoughts]), bills: billRows(run).filter((b) => b.why === null), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: run.park.pens.length ? threatNow(run) : null, day: run.park.day + 1, speed: paused ? -1 : speed,
       closing, came: sums[0] ?? null,
     }, seconds)
     leaving.frame(closing?.canMove && free ? { ...closing, day: unheld() } : null, closing ? landsWith(closing.early) : '')

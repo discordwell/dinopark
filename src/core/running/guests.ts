@@ -130,7 +130,7 @@ function comeIn(run: Run, size: number, eater?: number): void {
     run.cameAt[ofMonth(run.tick)]! += size
   }
   p.spentM += size * RUN_MONEY.gateM * pays(p)
-  pay(run, size * RUN_MONEY.gateM * pays(p), gate)
+  pay(run, size * RUN_MONEY.gateM * pays(p), gate, 'gate')
 }
 
 /** Parties standing at a pen's platform, or waiting for it. */
@@ -237,7 +237,7 @@ function looked(run: Run, p: Party, s: Sight): void {
   const m = pays(p) * p.size * (s.feeM === undefined ? RUN_MONEY.treatM[s.stars]! : theirs ? s.feeM : 0)
   day.earnedM += m
   p.spentM += m
-  if (m > 0) pay(run, m, s.front)
+  if (m > 0) pay(run, m, s.front, 'visits')
   think(run, p, s.lack === 'bowl' ? 'hungry' : s.lack === 'eye' ? 'works' : s.nth > 1 ? 'same' : 'lovely')
   const next = nextSight(run, p)
   p.doing = 'walk'
@@ -364,7 +364,7 @@ function passes(run: Run, p: Party): boolean {
     use(by.stall[0]!)
     const m = p.size * SCENERY_DOES.stallM
     p.spentM += m
-    pay(run, m, p.at)
+    pay(run, m, p.at, 'stalls')
   }
   if (spot !== undefined) {
     use(spot)

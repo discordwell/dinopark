@@ -380,8 +380,7 @@ export function penSays(run: Run, pen: number): PenSaysView | null {
   const s = sightsIn(run).find((x) => x.pen === pen)
   const now = today.pens.get(pen)
   const was = run.past.at(-1)?.pens.get(pen)
-  const coming = run.parties.reduce((n, q) => n + (q.pen === pen && q.doing !== 'look' ? q.size : 0), 0)
-  const count = PEN_SAYS.looked(now?.looked ?? 0, coming, was?.looked ?? null)
+  const count = PEN_SAYS.looked(now?.looked ?? 0, was?.looked ?? null)
   const r = reading(park).pens.find((p) => p.pen.id === pen)
   const star = run.fame.get(pen)
   if (star && run.tick < star.from) return { count, held: { icon: 'shut', text: PEN_SAYS.filmed } }
@@ -682,7 +681,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
   const kin = run.offers !== null ? [] : (kinOf(run.park).get(pen) ?? []).slice(0, 2).map((id) => nameOf(run.park, id))
   return {
     pen, name: p.name, species: p.species, coat: p.coat ?? null, painted: p.coat !== bornCoat(p.genes), look: p.look ?? null, walk: walkOffer(run.park, p, cash), does: doing ? (other ? (doing.there ? KIN.calls : KIN.goes)(other.name) : (doing.there ? null : GOING_SAYS[doing.what]) ?? DOING_SAYS[doing.what]) : '', stars: sign?.stars ?? 0,
-    count: CARD_WORDS.rail(looking.reduce((n, q) => n + q.size, 0), says.count), held: says.held, quote,
+    count: says.count, held: says.held, quote,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
     fence: fenceOffer(run, p),
     fenced: p.fence === 'electric', ...(p.fence === 'electric' ? { unfenceM: 0 } : {}),
