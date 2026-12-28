@@ -35,7 +35,10 @@ await driveBuild(2400, async (page, url) => {
   }
   await to(1, 0.05)
   await shot('zoo-day')
-  if (await press('[data-do="evening"]')) {
+  if (await press('[data-b="book:money"]')) { await step(0.3); await shot('money'); await press('[data-b="book:money"]') }
+  await press('[data-b="sign:evenings"]')
+  await step(0.3)
+  if (await press('[data-b="tile:evening"]')) {
     await step(0.3)
     await shot('evening-card')
     if (await press('[data-action="other"]')) { await step(0.3); await shot('evening-card-other'); await press('[data-action="other"]'); await step(0.3) }
