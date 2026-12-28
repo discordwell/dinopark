@@ -13,7 +13,7 @@ import { likenessOf, setNow, standing, standsInOn, statueFor } from '../../core/
 import { countsOn, isDone, isStatueOf } from '../../core/areas/setBy.ts'
 import { broughtLeft, withBrought } from '../../core/areas/brought.ts'
 import { withStone } from '../../core/areas/stone.ts'
-import { areaOf, withArea, type Area, type Isle, type Party } from '../../core/areas/state.ts'
+import { areaOf, inWords, nameOf, withArea, type Area, type Isle, type Party } from '../../core/areas/state.ts'
 import { PARTY_COUNTS, PARTY_ELSEWHERE, PARTY_FROM, PARTY_HAND, PARTY_OF_OTHER, PARTY_VIOLET } from '../../core/view/partyWords.ts'
 import { SCENERY, SPOT, forLooks, type SceneryKind } from '../../core/data/scenery.ts'
 import { PARTY, RESORT, areaSpec, type HeartId } from '../../core/data/areas.ts'
@@ -40,6 +40,8 @@ import type { Held } from './areaStage.ts'
 import type { Wash } from './groundMarks.ts'
 
 export interface AreaGardenHost {
+  /** Where the pointer is on the page. */
+  pointer(): { readonly x: number; readonly y: number } | null
   isle(): Isle
   active(): HeartId
   run(): Run | undefined
@@ -93,7 +95,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     kept = { isle, at, site: area.site, ride: area.ride, park: same ? kept!.park : withStone(isle, withBrought(isle, lent(area, isle.day, isle.cashM))) }
     return kept.park
   }
-  const hand = createGardenHand(overlay, { park, run: () => host.run()!, act: host.act, play: host.play, screenOf: host.screenOf, others: host.others, moments: host.moments, ground: host.active, pageOf: host.pageOf, look: host.look, aside: host.aside, covered: host.covered })
+  const hand = createGardenHand(overlay, { park, run: () => host.run()!, act: host.act, play: host.play, screenOf: host.screenOf, others: host.others, moments: host.moments, ground: host.active, pointer: host.pointer, pageOf: host.pageOf, look: host.look, aside: host.aside, covered: host.covered })
 
   const wanted = (): ReturnType<typeof hidesWanted> => hidesWanted(areaOf(host.isle(), host.active())!.site)
 
@@ -158,7 +160,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
       const ground = countsOn(isle, at, p.sets, area), has = setNow(next, p) ?? 0
       // Whatever he holds for a letter says whether it counts there, in every part of the island: twenty tries at a statue for the airline, and nothing by the hand had spoken of it (day-3b, D317).
       if (statue && !of(p.who[0]!)) return out([esc(PARTY_OF_OTHER(p, at.pen.name))], ground)
-      if (!ground.length) return out([esc(PARTY_ELSEWHERE(p, at.pen.name, areaSpec(p.sets.at === 'landing' ? 'landing' : at.area.id).name.replace(/^The /, 'the ')))])
+      if (!ground.length) return out([esc(PARTY_ELSEWHERE(p, at.pen.name, inWords(p.sets.at === 'landing' ? areaSpec('landing').name : nameOf(at.area))))])
       return out(has > (setNow(isle, p) ?? 0) ? [good(PARTY_COUNTS(p, has))] : [esc(PARTY_VIOLET(p))], ground)
     }
     if (kind !== 'statue' || p.who.length < 2 || statueFor(isle, p)) return out([])

@@ -1,10 +1,10 @@
 /** R432, point 4 (playtest day-6: "I want lamps, huts and somebody's kettle there when it is day again"): what he sets for those who sit by the road, by day and on a road of the night. */
 import { describe, expect, it } from 'vitest'
 import type { Goal, RoadKind, RoadSpec, RoadThing } from '../../contract/journey.ts'
-import { areaSpec, OURS, type HeartId } from '../data/areas.ts'
-import { ISLE_ROADS } from '../data/isleRoads.ts'
+import type { HeartId } from '../data/areas.ts'
 import { ROAD_LIES } from '../data/journey.ts'
-import { LANDMARKS, SITS, sitsAt } from '../data/landmarks.ts'
+import { landmarksOn } from '../squares/marks.ts'
+import { MANY_ISLES, byOpenRoad, onZones } from '../testing/manyOfAKind.ts'
 import { SCENERY, SCENERY_SELLS } from '../data/scenery.ts'
 import { distance } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
@@ -19,24 +19,23 @@ import { tryAct } from './acts.ts'
 import { campsThis } from './campsOut.ts'
 import { playIsle } from './play.ts'
 import { ROAD_DRAWN, ROAD_KINDS, ROAD_REACH, roadSpots, roadWorthM } from './roadThings.ts'
-import type { Isle } from './state.ts'
+import { waysOn, type Isle } from './state.ts'
 import { landingZoo } from './zoo.ts'
 
-const BY = Object.keys(SITS) as Goal[]
-const played = playIsle(5, landingZoo(5), 'sensible', 14, { breeds: 'none' }).isle, isle: Isle = { ...played, day: 4, big: null, cashM: 50 }
+const played = playIsle(5, landingZoo(5), 'sensible', 14, { breeds: 'none' }).isle, isle: Isle = { ...played, day: 4, big: null, cashM: 50 }, at = isle.areas[1]!.id
 const done = (i: Isle, by: Goal, kind: RoadKind, ink: number | null): Isle => { const out = tryAct(i, { do: 'byRoad', by, kind, ink }); if (!out.ok) throw new Error(JSON.stringify(out.refusal)); return out.isle }
 
 describe('by day', () => {
   it('has a spot for each thing at each place: off the road, off what stands there, off every area, within reach of the hand, and none on another', () => {
-    for (const by of BY) {
-      const spots = roadSpots(by), mid = { x: sitsAt(by)[0], z: sitsAt(by)[1] }
+    for (const ways of MANY_ISLES.map(waysOn)) for (const by of [...byOpenRoad(ways), 'town' as const]) {
+      const spots = roadSpots(ways, by), mid = ways.sits(by), marks = landmarksOn(ways)
       for (const kind of ROAD_KINDS) {
         const p = spots[kind], { half } = ROAD_DRAWN[kind], what = `${kind} before ${by}`
         expect(distance(p, mid), `${what}: metres from the middle`).toBeLessThan(ROAD_REACH)
         if (kind === 'roof') continue
-        expect(Math.min(...ISLE_ROADS.map((l) => offLine(l.map(([x, z]) => ({ x, z })), p).d)), `${what}: metres off the road`).toBeGreaterThan(8 + half)
-        for (const l of LANDMARKS) expect(distance(l, p), `${what}: metres off ${l.what}`).toBeGreaterThan(6 + half)
-        for (const a of OURS) { const s = areaSpec(a); expect(p.x > s.x - half && p.x < s.x + 720 + half && p.z > s.z - half && p.z < s.z + 480 + half, `${what} on ${a}`).toBe(false) }
+        expect(Math.min(...ways.roads.map((l) => offLine(l.line, p).d)), `${what}: metres off the road`).toBeGreaterThan(8 + half)
+        for (const l of marks) expect(distance(l, p), `${what}: metres off ${l.what}`).toBeGreaterThan(6 + half)
+        expect(onZones(ways, p, half), `${what} on somebody's ground`).toBe(false)
         if (kind === 'lamp') expect((p.x - mid.x + p.z - mid.z) / Math.SQRT2, `${what}: metres before them on the page`).toBeLessThan(3)
         for (const other of ROAD_KINDS) if (other !== kind) expect(distance(spots[other], p), `${what}: metres to the ${other}`).toBeGreaterThan(half + 1)
       }
@@ -44,20 +43,20 @@ describe('by day', () => {
   })
 
   it('costs what it costs in the garden, stands once at each place, and brings back all of it that day and the garden’s share later', () => {
-    const set = done(isle, 'high', 'bench', 1)
-    expect(set.byRoad).toEqual([{ by: 'high', kind: 'bench', ink: 1, day: 4 }])
+    const set = done(isle, at, 'bench', 1)
+    expect(set.byRoad).toEqual([{ by: at, kind: 'bench', ink: 1, day: 4 }])
     expect(isle.cashM - set.cashM).toBeCloseTo(SCENERY.bench.priceM, 6)
     // The same again changes nothing; another colour goes in its place.
-    expect(tryAct(set, { do: 'byRoad', by: 'high', kind: 'bench', ink: 1 }).ok).toBe(false)
-    const red = done(set, 'high', 'bench', 2)
+    expect(tryAct(set, { do: 'byRoad', by: at, kind: 'bench', ink: 1 }).ok).toBe(false)
+    const red = done(set, at, 'bench', 2)
     expect(red.byRoad).toHaveLength(1)
     expect(red.cashM).toBeCloseTo(set.cashM, 6)
-    const up = done(red, 'high', 'bench', null)
+    const up = done(red, at, 'bench', null)
     expect(up.byRoad).toBeUndefined()
     expect(up.cashM).toBeCloseTo(isle.cashM, 6)
     expect(roadWorthM({ day: 9 }, set.byRoad![0]!)).toBeCloseTo(SCENERY.bench.priceM * SCENERY_SELLS, 6)
-    expect(tryAct(isle, { do: 'byRoad', by: 'high', kind: 'lamp', ink: null }).ok).toBe(false)
-    expect(tryAct({ ...isle, cashM: 0.01 }, { do: 'byRoad', by: 'high', kind: 'roof', ink: 0 }).ok).toBe(false)
+    expect(tryAct(isle, { do: 'byRoad', by: at, kind: 'lamp', ink: null }).ok).toBe(false)
+    expect(tryAct({ ...isle, cashM: 0.01 }, { do: 'byRoad', by: at, kind: 'roof', ink: 0 }).ok).toBe(false)
   })
 
   it('is theirs from the moment it stands there, whichever evening they are out, and nobody else’s', () => {
@@ -70,7 +69,7 @@ describe('by day', () => {
 
 describe('on a road of the night', () => {
   const from = oneNight('compact'), order = ['landing', 'stables', 'high', 'hatchery'] as const satisfies readonly HeartId[]
-  const things: readonly RoadThing[] = BY.flatMap((by) => ROAD_KINDS.map((kind): RoadThing => ({ by, kind, ink: 1, day: 3 })))
+  const things: readonly RoadThing[] = [...order, 'town' as const].flatMap((by) => ROAD_KINDS.map((kind): RoadThing => ({ by, kind, ink: 1, day: 3 })))
   const specOf = (seed: number, n: number): RoadSpec => {
     const left = order.slice(n + 1), to: readonly Goal[] = left.length ? left : ['town'], camps = campsOn(order, order[n]!, to)
     return { seed: seed * 16 + n + 1, from: order[n]!, to, late: n, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'triceratops', strays: [], camps, things: things.filter((t) => camps.some((c) => c.by === t.by)) }

@@ -9,6 +9,7 @@
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { Genes } from '../core/data/genes.ts'
 import type { HeartId, Kind } from '../core/data/areas.ts'
+import type { ZoneOn } from '../core/squares/zones.ts'
 import type { LidSight } from '../core/data/lids.ts'
 import type { Silence } from '../core/data/silences.ts'
 import type { PassingKind } from '../core/data/passing.ts'
@@ -67,6 +68,8 @@ export interface Journey {
   readonly owns: readonly HeartId[]
   /** What he called them. Absent: nothing. */
   readonly names?: ZoneNames
+  /** R449: which squares of the island they lie on, and where their roads come in, the landing first (squares/zones.ts). Absent: whole blocks. */
+  readonly zones?: readonly ZoneOn[]
   /** Those he has come to, in his own order; the last is the one he is in, or came from. */
   readonly seen: readonly HeartId[]
   /** Those whose sensor he has torn out. */
@@ -123,6 +126,9 @@ export interface Journey {
    */
   readonly through?: { readonly to: Goal | 'road'; readonly at: Tick; readonly goes?: Tick; /** What was close behind him, which runs into the shut leaves. */ readonly after?: 'headline' | ActorId; /** He came under it from its outer side: it is dark at once, for beyond it lies the ground he knows. */ readonly inward?: true }
 }
+
+/** R399, R436: what he has done in the area he is in: what is taken back of it when he falls there. */
+export type Deeds = Pick<Journey, 'shots' | 'trod' | 'faced' | 'struck' | 'led' | 'train'>
 
 /** `slept`: whoever lives there lay asleep from then on, as far as he was in that area; `hatch`: one of them stood over its hatch while he was down there. */
 export interface LedInto { readonly pen: number; readonly slept: boolean; readonly hatch: boolean }
@@ -263,8 +269,9 @@ export interface TideNight {
 export interface RoadSpec {
   readonly seed: number
   readonly from: HeartId
-  /** What he called his zones (Journey.names). */
+  /** What he called his zones, and where they lie (Journey.names, zones). */
   readonly names?: ZoneNames
+  readonly zones?: readonly ZoneOn[]
   /** Where its arms go, in the order the signpost at the fork has them; one: no fork. */
   readonly to: readonly Goal[]
   /** How many areas he has seen to by now: what is left of the night's order out here (R341). */

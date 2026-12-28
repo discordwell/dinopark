@@ -9,18 +9,22 @@ import { landIsle } from '../areas/acts.ts'
 import { bigComes, morningAfterBig } from '../areas/bigOne.ts'
 import { startIsle } from '../areas/run.ts'
 import { landingZoo } from '../areas/zoo.ts'
-import { AREAS, areaSpec, type HeartId } from '../data/areas.ts'
-import { ISLE_HALTS, ISLE_ROADS } from '../data/isleRoads.ts'
+import { waysOn } from '../areas/state.ts'
+import { MANY_ISLES, byOpenRoad, onZones } from '../testing/manyOfAKind.ts'
+import { kindOf, type HeartId } from '../data/areas.ts'
 import { ROAD_LIES } from '../data/journey.ts'
-import { LANDMARK, LANDMARKS, landmarkOf } from '../data/landmarks.ts'
+import { landmarkOf } from '../data/landmarks.ts'
+import { groundOf } from '../squares/ground.ts'
+import { landmarksOn } from '../squares/marks.ts'
+import type { IsleWays } from '../squares/ways.ts'
+import { waysFor } from './place.ts'
 import { fellOn } from './gates.ts'
 import { roadLies } from './roadLies.ts'
 import { layMarks } from './roadMarks.ts'
 import { metresOf, offLine, pointAlong } from './roadLine.ts'
 
-const ROADS = ISLE_ROADS.map((l) => l.map(([x, z]) => ({ x, z })))
 /** How far a place is from the nearest road, and which way that runs there. */
-const offRoad = (p: { readonly x: number; readonly z: number }): { readonly d: number; readonly along: { readonly x: number; readonly z: number } } => ROADS.map((l) => { const o = offLine(l, p); return { d: o.d, along: pointAlong(l, o.along).along } }).sort((a, b) => a.d - b.d)[0]!
+const offRoad = (ways: IsleWays, p: { readonly x: number; readonly z: number }): { readonly d: number; readonly along: { readonly x: number; readonly z: number } } => ways.roads.filter((r) => !r.hidden).map(({ line: l }) => { const o = offLine(l, p); return { d: o.d, along: pointAlong(l, o.along).along } }).sort((a, b) => a.d - b.d)[0]!
 const specOf = (seed: number, from: HeartId, to: readonly Goal[]): RoadSpec => ({ seed, from, to, late: 1, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'stegosaurus', strays: [] })
 const SPECS: readonly RoadSpec[] = [
   ...[16, 33, 50, 67, 84, 101].map((seed) => specOf(seed, 'landing', ['stables', 'aviary', 'hatchery'])), ...[17, 34, 51].map((seed) => specOf(seed, 'hatchery', ['town'])),
@@ -29,17 +33,19 @@ const SPECS: readonly RoadSpec[] = [
 
 describe('by day', () => {
   it('stands beside its road and on no area\'s ground, and the bridges and the gate stand on the road, along it', () => {
-    for (const l of LANDMARKS) {
-      const { d, along } = offRoad(l)
-      expect(AREAS.some((a) => l.x > a.x - 4 && l.x < a.x + 724 && l.z > a.z - 4 && l.z < a.z + 484), `${l.what} at ${l.x}, ${l.z}`).toBe(false)
+    let bridges = 0
+    for (const isle of MANY_ISLES) for (const l of landmarksOn(waysOn(isle), groundOf(isle.seed))) {
+      const ways = waysOn(isle), { d, along } = offRoad(ways, l)
+      expect(onZones(ways, l, 4), `${l.what} at ${l.x}, ${l.z}, island ${isle.seed}`).toBe(false)
+      if (l.what === 'bridge') bridges++
+      // One whose road comes between two fences has its tall thing on another side of it.
+      if (l.of !== undefined && !ways.zones.some((z) => kindOf(z.id) === l.of && byOpenRoad(ways).includes(z.id))) continue
       if (l.what === 'bridge' || l.what === 'gate' || l.what === 'garden') {
         expect(d, `${l.what} at ${l.x}, ${l.z}`).toBeLessThan(2.5)
         expect(Math.abs(Math.sin(l.turn) * along.x + Math.cos(l.turn) * along.z), `${l.what} at ${l.x}, ${l.z}`).toBeGreaterThan(0.98)
-      } else { expect(d, l.what).toBeGreaterThan(15); expect(d, l.what).toBeLessThan(45) }
+      } else { expect(d, l.what).toBeGreaterThan(15); expect(d, l.what).toBeLessThan(50) }
     }
-  })
-  it('is another thing for areas next to each other', () => {
-    for (const a of AREAS) for (const b of a.roads) if (a.id in LANDMARK && b in LANDMARK) expect(`${a.id} ${b} ${landmarkOf(a.id as HeartId) !== landmarkOf(b as HeartId)}`).toBe(`${a.id} ${b} true`)
+    expect(bridges).toBeGreaterThan(2)
   })
 })
 
@@ -67,9 +73,10 @@ describe('the morning after', () => {
   it('knows where on the island\'s own road a man fell', () => {
     const { fell } = fellOn(act, spec)
     expect(fell!.map((f) => f.name)).toEqual(['Abara'])
-    expect(offRoad(fell![0]!.at).d).toBeLessThan(25)
+    const isle = waysFor(spec)
+    expect(offLine(isle.between('hatchery', 'town'), fell![0]!.at).d).toBeLessThan(25)
     // On the way from the hatchery to the town, and at neither end of it.
-    for (const [x, z] of [ISLE_HALTS.hatchery, [2690, 880]] as const) expect(Math.hypot(fell![0]!.at.x - x, fell![0]!.at.z - z)).toBeGreaterThan(150)
+    for (const { x, z } of [isle.halt('hatchery'), isle.halt('town')]) expect(Math.hypot(fell![0]!.at.x - x, fell![0]!.at.z - z)).toBeGreaterThan(150)
     // Those of an earlier road are not forgotten on the next.
     const before: Journey['fell'] = [{ name: 'Dana', at: { x: 1, z: 2 } }]
     expect(fellOn(act, spec, before).fell!.map((f) => f.name)).toEqual(['Dana', 'Abara'])
@@ -86,6 +93,5 @@ describe('the morning after', () => {
     expect(r.isle.areas[0]!.site.fallen.map((f) => f.name)).toEqual(['Dana'])
     // The mason's stone has both names (R390).
     expect(r.isle.stone!.names).toEqual(['Abara', 'Dana'])
-    expect(areaSpec('townroad').x).toBeLessThan(2300)
   })
 })

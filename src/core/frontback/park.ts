@@ -547,6 +547,8 @@ export interface FbPark {
    * by the button, whose rule stays the square of five by five round the platform.
    */
   readonly sightlines?: true
+  /** R449: on the island, the squares of the site's block that are his (0 to 5, of ten by ten cells, row by row); absent: all of it. The rest of it is a building of nobody's (areas/site.ts NOT_HIS). */
+  readonly squares?: readonly number[]
   /** R299: the player's own scenery, oldest first; absent while he has laid none. */
   readonly decor?: readonly FbPiece[]
   /** What was built over and is never lost (pieces.ts `isKept`), each whole in a crate, to stand again for nothing: his second coaster had swallowed two statues, one with his own words on it (day-3, D75). */
@@ -629,8 +631,8 @@ export function ringOf(corner: number, side: number): number[] {
   return out
 }
 
-/** What the parcel's edge depends on: the round, the plots bought (R148), and a bridge or a day late. */
-export type ParcelOf = Pick<FbPark, 'round' | 'bridged' | 'late' | 'bought'>
+/** What the parcel's edge depends on: the round, the plots bought (R148), and a bridge or a day late; and on the island the squares of the zone. */
+export type ParcelOf = Pick<FbPark, 'round' | 'bridged' | 'late' | 'bought' | 'squares'>
 /**
  * The last open column: the round's parcel and the plots bought beside it (R148, LAND), and during a bridge or a
  * day late (R127 (1)) the bridge's strip beyond that (BRIDGE.columns).
@@ -652,7 +654,9 @@ export function plotOnOffer(park: Pick<FbPark, 'round' | 'bought'>): { readonly 
   const x = maxXOf({ round: park.round, bought: park.bought, bridged: false, late: false }) + 1
   return { plot: park.bought, priceM: plot.priceM, x, columns: Math.min(plot.columns, W - x) }
 }
-export const inParcel = (park: ParcelOf, c: number): boolean => c >= 0 && xOf(c) <= maxXOf(park)
+/** On the squares of the island he bought for it (R449); a site from before them is all his. */
+export const onSquares = (park: Pick<FbPark, 'squares'>, c: number): boolean => park.squares === undefined || park.squares.includes(Math.floor(yOf(c) / 10) * 3 + Math.floor(xOf(c) / 10))
+export const inParcel = (park: ParcelOf, c: number): boolean => c >= 0 && xOf(c) <= maxXOf(park) && onSquares(park, c)
 
 /**
  * Core round thirteen: how full the parcel is, as a player sees it: the share of its ground a pen may stand on where

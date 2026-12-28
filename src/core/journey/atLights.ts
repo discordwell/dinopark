@@ -37,7 +37,8 @@ export function atLights(spec: RoadSpec, lies: Lies, ends: LandEnds, land: LandL
   const rng = createRng(spec.seed).fork('lights'), lit = land.stands.filter((s) => s.lamp === true), sunk = land.ways.filter((w) => w.kind === 'stream' || w.id.startsWith('ditch')).map((w) => ({ half: w.half + (w.kind === 'stream' ? 3.4 : 0.6), line: w.at.map(([x, z]) => ({ x, z })) }))
   const offRoad = (p: Vec2): number => Math.min(...lies.lines.map((l) => offLine(l, p).d)), reach = (s: LandStand): number => s.radius + (s.half ?? 0)
   const nearest = (p: Vec2): { readonly at: Vec2; readonly along: number; readonly arm: number; readonly way: Vec2 } => {
-    const q = lies.lines.map((l, arm) => ({ arm, o: offLine(l, p) })).sort((a, b) => a.o.d - b.o.d || a.arm - b.arm)[0]!, on = pointAlong(lies.lines[q.arm]!, q.o.along)
+    // Before the fork the arms are one way, told as the first one's; each is cut into its own lengths, and on a bend they lie some centimetres apart.
+    const all = lies.lines.map((l, arm) => ({ arm, o: offLine(l, p) })), least = Math.min(...all.map((a) => a.o.d)), q = all.find((a) => a.o.d < least + 0.5)!, on = pointAlong(lies.lines[q.arm]!, q.o.along)
     return { at: on.at, along: q.o.along, arm: q.arm, way: on.along }
   }
   const open = (p: Vec2, by: LandStand): boolean => ends.inside(p) > L.room && offRoad(p) > ROAD_LIES.half + L.room && land.stands.every((s) => s === by || distance(s.at, p) > reach(s) + L.room) && taken.every((k) => distance(k.at, p) > k.radius + 0.4)

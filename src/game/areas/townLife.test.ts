@@ -1,10 +1,10 @@
 /** The town by its hours (D288): far-8 waited at the gate from dusk to morning, "its lamp never burned and no window lit", though the first window had been the end of its night. */
 import { expect, it } from 'vitest'
 import { TOWN } from '../../core/data/areas.ts'
-import { LANDMARKS } from '../../core/data/landmarks.ts'
+import { TOWN_GATE } from '../../core/squares/marks.ts'
 import { HOUSES, litHouses, townFolk, townLights } from './townLife.ts'
 
-const gate = LANDMARKS.find((l) => l.what === 'gate')!
+const gate = TOWN_GATE
 
 it('lights its windows one after another as it gets dark, the one at the end of the street from the gate first, and that one goes dark last', () => {
   expect(litHouses(18)).toEqual([])

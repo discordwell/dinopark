@@ -4,18 +4,20 @@
  */
 import { Group } from 'three'
 import { heartAssets } from '../../assets/looks/brochure/areas/nightHeart.ts'
-import { islandGround, islandGrowth } from '../../assets/looks/brochure/areas/land.ts'
-import { lookStock, penDisplay, setCoat, shadowPass } from '../../assets/looks/brochure/index.ts'
+import { islandBase } from '../../assets/looks/brochure/areas/isle.ts'
+import { groundFields, lookStock, penDisplay, setCoat, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { registerAssets } from '../../assets/registry.ts'
 import type { AreaDay, IslePaper } from '../../contract/paper.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { readAlone } from '../../core/areas/reading.ts'
-import type { AreaId } from '../../core/data/areas.ts'
+import { waysOn } from '../../core/areas/state.ts'
 import { CELL_WORLD_METRES as M, SITE } from '../../core/data/scale.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import type { Bounds, Vec2 } from '../../core/geom/vec2.ts'
 import { createAreaStage } from '../areas/areaStage.ts'
-import { planOf } from '../areas/areasScene.ts'
+import { groundOf } from '../../core/squares/ground.ts'
+import { createIsleGround } from '../areas/isleGround.ts'
+import { fencesOn, wildOn } from '../areas/isleLand.ts'
 import { areaDay } from '../areas/dayOf.ts'
 import { createTown } from '../areas/ourTown.ts'
 import { createRoadside } from '../areas/roadside.ts'
@@ -60,7 +62,9 @@ export async function areaScene({ area, seed, breeds }: AreaDay, high: number, g
   stage.draw(readAlone(area, breeds), 0, HALF, high, { full: true, skip: -1, held: null, occupied: false, crates: [], also: { ...rides, keys: { still: 'printed', moving: 'printed' } } })
   // The boards over the pens: their names are printed.
   for (const b of stage.boards()) if (b.name === 'prop.sign.gate') b.visible = false
-  return { root: stage.root, bounds: SITE_BOUNDS, bind: () => stage.bind(), dispose() { rides.dispose(); stage.dispose(); ground?.dispose() } }
+  // Its ground is a piece of the island's one (areas/isleGround.ts).
+  const isle = createIsleGround(seed)
+  return { root: stage.root, bounds: SITE_BOUNDS, bind() { isle.bind([area]); isle.on(area.id) }, dispose() { rides.dispose(); stage.dispose(); ground?.dispose() } }
 }
 
 /** A zoo as he left it, without the town round it. */
@@ -76,7 +80,7 @@ export function zooScene(park: FbPark): DayScene {
     const pose = roam(pen, 0), d = penDisplay(pen.species, pen, pose, HALF, false, e.scale)
     return { ...e, scale: e.scale * d.scale, variant: d.variant, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: d.facing, clip: pose.clip }
   })
-  const { still, moving: moves } = splitStill(entities), meadow = fbMeadow(park), day = areaDay('meadow')(still.filter((e) => !isGarden(e)), fbExhibits(park), meadow, entities)
+  const { still, moving: moves } = splitStill(entities), meadow = fbMeadow(park), field = groundFields(SITE.width, SITE.height, still.filter((e) => e.asset === 'ground.forest' || e.asset === 'ground.water' || e.asset === 'ground.ridge')), day = areaDay()(still.filter((e) => !isGarden(e)), fbExhibits(park), meadow, entities)
   const layer = createEntityLayer(standing, { shareStill: true, instanced: new Set([...INSTANCED, ...WALK_LIFE_INSTANCED]) }), movers = createEntityLayer(moving, { placed: (e, made) => setCoat(made, coats.get(e.key) ?? null) }), garden = createGardenLayer(root)
   layer.sync([...day.park, ...day.flowers, ...day.flags])
   movers.sync(moves)
@@ -84,18 +88,19 @@ export function zooScene(park: FbPark): DayScene {
   const shade = shadowPass([standing, moving])
   shade.mesh.name = 'shadows'
   root.add(shade.mesh)
-  return { root, bounds: SITE_BOUNDS, bind: () => stock.setGround(day.field), dispose() { shade.dispose(); layer.dispose(); movers.dispose(); garden.dispose(); rides.dispose() } }
+  return { root, bounds: SITE_BOUNDS, bind() { stock.setGround(field); stock.setOrigin(0, 0) }, dispose() { shade.dispose(); layer.dispose(); movers.dispose(); garden.dispose(); rides.dispose() } }
 }
 
-/** The island with its shore, its woods, its roads and the town; where an area of his lies, only the ground under it. */
+/** The island with its shore, its woods, its roads and the town; where a zone of his lies, only the ground under it. */
 export function isleScene(isle: IslePaper): DayScene {
-  const root = new Group(), plan = planOf(new Set(isle.areas.filter((a) => a.own).map((a) => a.id as AreaId))), ground = islandGround(plan), growth = islandGrowth(plan), roadside = createRoadside(), town = createTown(root)
+  const root = new Group(), areas = (isle.asLeft ?? []).map((a) => a.area), seed = isle.asLeft?.[0]?.seed ?? 0, one = createIsleGround(seed), wild = wildOn({ areas }, groundOf(seed)), fences = fencesOn({ areas }), sea = islandBase(), roadside = createRoadside(), town = createTown(root)
   town.set(null)
-  root.add(ground.root, growth.root, roadside.root)
-  const shade = shadowPass([growth.root, roadside.root])
+  roadside.along(waysOn({ areas }), groundOf(seed))
+  root.add(sea.root, wild.roads.root, wild.growth.root, roadside.root, ...fences.map((f) => f.root))
+  const shade = shadowPass([wild.growth.root, roadside.root])
   shade.mesh.name = 'shadows'
   root.add(shade.mesh)
-  return { root, bounds: { min: { x: -4000, z: -4000 }, max: { x: 8000, z: 8000 } }, bind() {}, dispose() { shade.dispose(); ground.dispose(); growth.dispose(); roadside.dispose(); town.dispose() } }
+  return { root, bounds: { min: { x: -4000, z: -4000 }, max: { x: 8000, z: 8000 } }, bind() { one.bind(areas); one.on(null) }, dispose() { for (const o of [shade, sea, wild.roads, wild.growth, ...fences, roadside, town]) o.dispose() } }
 }
 
 /** One thing of every way a scene has of drawing: by itself, one of many alike, and their shadow. */

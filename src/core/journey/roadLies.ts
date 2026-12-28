@@ -9,7 +9,7 @@ import type { Print } from '../paper/print.ts'
 import { createRng, type Rng } from '../rng.ts'
 import { shapeOf, type Laid } from './asPrinted.ts'
 import { laidByChance } from './byChance.ts'
-import { wayBetween } from './isleWays.ts'
+import { wayBetween } from './place.ts'
 import { evenly, metresOf, offLine, unit, yawAlong } from './roadLine.ts'
 import { bridgesOf, riverAcross } from './roadRiver.ts'
 import { stubsOn } from './roadStubs.ts'
@@ -58,7 +58,7 @@ function through(rng: Rng, corners: readonly Vec2[], sets: 1 | -1 | null = null)
 
 export function roadLies(spec: RoadSpec): Lies {
   if (spec.byChance === true) return laidByChance(spec)
-  const ways = spec.to.map((to) => wayBetween(spec.from, to)), shape = shapeOf(spec.from, spec.to, ways)
+  const ways = spec.to.map((to) => wayBetween(spec, to)), shape = shapeOf(spec.from, spec.to, ways)
   // One there is no room for lies as roads did before, and the ring goes along it by length: a night is never without its road.
   if (shape === null) return laidByChance(spec)
   const rng = createRng(spec.seed).fork('road'), { start, trunk, arms } = shape

@@ -12,7 +12,7 @@ import { groundAt } from '../ground/world.ts'
 import { crosses } from '../paper/onIsle.ts'
 import { offLine, pointAlong } from './roadLine.ts'
 import { roadNight } from './road.ts'
-import { wayBetween } from './isleWays.ts'
+import { wayBetween } from './place.ts'
 import { madeFor } from './wildPlaces.ts'
 import { oneNight } from '../testing/oneNight.ts'
 
@@ -72,14 +72,15 @@ describe.each(ROADS.map((s) => [`${s.seed}: ${s.from} to ${s.to.join(', ')}`, s]
   }, 60_000)
 
   it('is shut between two arms that the printed map runs together as one road, and open between two that it does not', () => {
-    const ways = of.to.map((to) => wayBetween(of.from, to))
+    const ways = of.to.map((to) => wayBetween(of, to))
     of.to.forEach((_, i) => of.to.forEach((__, k) => {
       if (k <= i) return
       // From where the two lie well apart, and some way on: over the wall it would be the straight line, a few steps about.
       const both = [i, k].map((n) => { const l = road.lines[n]!, from = offLine(l, road.fork!).along; return (m: number): Vec2 => pointAlong(l, from + m).at }), parted = Array.from({ length: 60 }, (_, n) => 4 * n).find((m) => distance(both[0]!(m), both[1]!(m)) >= 60)!
       const [a, b] = both.map((at) => at(parted + 50)) as [Vec2, Vec2], way = wayOn(level, PERSON, spot(a), spot(b))
       expect(way, 'a way by the fork at the least').not.toBeNull()
-      if (!crosses(ways, i, k)) expect(way!.metres, `${of.to[i]} to ${of.to[k]}: round by the fork`).toBeGreaterThan(distance(a, b) + 40)
+      // Over a third that lies between them and that the paper parts from both he may go from the one to the other.
+      if (!crosses(ways, i, k) && !of.to.some((___, j) => j !== i && j !== k && crosses(ways, i, j) && crosses(ways, j, k))) expect(way!.metres, `${of.to[i]} to ${of.to[k]}: round by the fork`).toBeGreaterThan(distance(a, b) + 40)
     }))
   }, 60_000)
 })

@@ -17,8 +17,11 @@ import { metresOf, offLine, pointAlong } from './roadLine.ts'
 type Area = RoadsideLook['of']
 const K = ROAD_LIES.roadside
 
-/** The town has no land of its own out here: what stands before its gate is the town road's. */
-const areaOf = (g: Goal): Area => (g === 'town' ? 'townroad' : kindOf(g))
+/** The town has no land of its own out here: what stands before its gate is the town road's; and a resort's is the landing's. */
+export function areaOf(g: Goal): Area {
+  const kind = g === 'town' ? 'townroad' : kindOf(g)
+  return kind === 'resort' ? 'landing' : kind
+}
 
 /** Whose land a place by the road is: the area's he comes from, then that of where the arm goes. */
 export function landOfWhom(spec: RoadSpec, lies: Pick<Lies, 'lines'>, p: Vec2): Area {

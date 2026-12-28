@@ -159,6 +159,8 @@ export function areaNight(isle: Cuttable, heart: HeartId): AreaNight | null {
   if (!area) return null
   const strays = straysOf(isle, area), out = new Set(strays.filter((s) => s.here).map((s) => s.pen as number))
   const laid = nightPark(area, emptyPens(area.site).filter((g) => out.has(g.id)).map((g) => g.empty.pen))
+  // A small zone with nobody in it and no room for the pen a night is led by, a resort of one square, has none: no night goes into it, and nothing of it is seen from the road.
+  if (laid.pens.length === 0) return null
   const park: FbPark = { ...laid, pens: laid.pens.map((p) => { const breed = p.genes && breedOf(isle.bred, p.species, p.genes)?.name; return breed ? { ...p, breed } : p }) }
   // "Oh we had to turn back": what flies on this island met the helicopters, whichever area the night is on (08 section 6.2).
   const aviary = isle.areas.some((a) => a.sky && a.sky.flyers.length > 0)

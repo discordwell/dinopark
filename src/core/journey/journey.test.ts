@@ -24,7 +24,8 @@ import { cellCentreWorld } from '../ids.ts'
 import { buildingCells } from '../park/footprint.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { HALL_IDS } from '../data/halls.ts'
-import { ISLE_ROADS } from '../data/isleRoads.ts'
+import { waysAmong } from '../squares/ways.ts'
+import { metresOf } from './roadLine.ts'
 import { gateHeld, gateVariant, HUB_KINDS } from '../data/hubs.ts'
 import { alongRoads } from '../paper/isle.ts'
 import { areasHeld } from '../view/hubView.ts'
@@ -171,13 +172,14 @@ describe('the night across the island', () => {
   })
 
   it('has his pen follow the roads from one area to the next, and not cross what lies between', () => {
-    const roads = ISLE_ROADS.map((l) => l.map(([x, z]) => ({ x, z })))
-    // From the landing's halt to the stables', and to the hatchery's, which lies beyond them.
-    expect(alongRoads(roads, { x: 348, z: 1190 }, { x: 880, z: 830 })).toEqual([[348, 1186], [348, 1120], [800, 1120], [800, 832], [876, 832]].map(([x, z]) => ({ x, z })))
-    const far = alongRoads(roads, { x: 120, z: 560 }, { x: 1746, z: 800 })
-    expect(far[0]).toEqual({ x: 120, z: 560 })
-    expect(far.at(-1)).toEqual({ x: 1746, z: 800 })
-    expect(far.length).toBeGreaterThan(5)
+    const ways = waysAmong(['stables', 'woods', 'safari']), roads = ways.roads.map((r) => r.line)
+    // From the landing's halt to the woods', which lie beyond the stables: as the roads themselves have it.
+    for (const to of ['stables', 'woods', 'safari'] as const) {
+      const way = alongRoads(roads, ways.halt('landing'), ways.halt(to))
+      expect(way[0]).toEqual(ways.halt('landing'))
+      expect(way.at(-1)).toEqual(ways.halt(to))
+      expect(metresOf(way)).toBeCloseTo(metresOf(ways.between('landing', to)), 0)
+    }
   })
 
   it('has one hall in an area, and a road to every area that has not sounded', () => {

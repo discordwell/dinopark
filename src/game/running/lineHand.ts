@@ -468,8 +468,11 @@ export function createLineHand(host: OneRideHost): LineHand {
       const round = roundFor(park, l), c = cabinAt(round, l, k, ridden), here = ropeAt(round.rope, c.s), on = ropeAt(round.rope, c.s + 0.1 * c.way)
       const dive = divesOf(round.rope, l.posts).find((d) => d.way === c.way && Math.abs(d.at - c.s) < 0.4)
       // He gets off where the line ends, or where he got on if it goes round: a station it only calls at is on his way.
-      return { car, kind: l.cabin, stands: c.stand !== null && ends(l, c), v: c.stand === null ? CABIN_GOES * M : 0, slope: (on.h - here.h) / (0.1 * M), chain: false, glass: here.h < TUNNEL.floorM + LINE.hangM + 0.6, falls: dive ? 8 + 4 * dive.deep : 0, riders: host.riders?.(id, k) ?? 0 }
+      return { car, kind: l.cabin, stands: c.stand !== null && ends(l, c), v: c.stand === null ? CABIN_GOES * M : 0, slope: (on.h - here.h) / (0.1 * M), chain: false, glass: here.h < TUNNEL.floorM + LINE.hangM + 0.6, falls: dive ? 8 + 4 * dive.deep : 0, riders: host.riders?.(id, k) ?? 0,
+        stop: c.stand === null ? null : { x: postAt(l.posts[c.stand]!).x * M, z: postAt(l.posts[c.stand]!).y * M, ticks: LINE_CABINS.standTicks - c.into } }
     },
+    // There is always one of them on its way.
+    sooner: () => 0,
     next(id) {
       const park = host.park(), l = lineById(park, id)
       if (!l?.open) return null

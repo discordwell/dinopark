@@ -11,7 +11,7 @@ import { PARTY_FROM, PARTY_HAND, PARTY_PAST } from '../../core/view/partyWords.t
 import { readIsle } from '../../core/areas/reading.ts'
 import { rideGives, rideStands } from '../../core/areas/rideHere.ts'
 import { lent } from '../../core/areas/site.ts'
-import { areaOf, type Area, type Isle } from '../../core/areas/state.ts'
+import { areaName, areaOf, type Area, type Isle } from '../../core/areas/state.ts'
 import { PEN, areaSpec, type HeartId } from '../../core/data/areas.ts'
 import type { Action } from '../../core/frontback/actions.ts'
 import { rideById, ridesOf } from '../../core/frontback/rides.ts'
@@ -56,7 +56,7 @@ export interface AreaLines {
   left(area: HeartId): void
   /** Whether this area has one that stands, or somebody has begun to draw there. */
   has(area: HeartId): boolean
-  frame(seconds: number, half: number, mpp: number, runs: boolean, tick: number): ReturnType<AllRides['frame']> | null
+  frame(seconds: number, half: number, mpp: number, runs: boolean, tick: number, cabins?: number): ReturnType<AllRides['frame']> | null
   seat(area: HeartId, line: number, cabin: number, k: number): { x: number; y: number; z: number; facing: number } | null
   dispose(): void
 }
@@ -87,13 +87,13 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
         // Somebody waits for a ride past one of his (D317): whether this one is it.
         const p = host.isle().party, asked = p?.sets?.piece === 'ride' && !seenSo(host.isle(), p) ? standing(host.isle(), p.who[0]!) : null
         const past = p && asked?.area.id === id ? [row(null, `${ridePast(areaOf(t.isle, id)!, asked.pen.id, host.isle().day, true) ? PARTY_HAND.does(PARTY_FROM(p)) : PARTY_PAST(PARTY_FROM(p), asked.pen.name)}.`)] : []
-        const says = [...past, ...(g.shy ? [row(null, `${SAY.ride.shy[g.shy]}.`, true)] : []), ...(g.held ? [row(null, `${g.held === 'beds' ? SAY.noRooms : SAY.noSeats}.`, true)] : []), ...(g.roomsM >= 0.05 ? [row('view', `${SAY.ride.windows(g.rooms, g.roomsM)}.`)] : []), ...(g.far >= 1 ? [row(null, `${SAY.ride.far(g.far, areaSpec(id).name)}.`)] : [])]
+        const says = [...past, ...(g.shy ? [row(null, `${SAY.ride.shy[g.shy]}.`, true)] : []), ...(g.held ? [row(null, `${g.held === 'beds' ? SAY.noRooms : SAY.noSeats}.`, true)] : []), ...(g.roomsM >= 0.05 ? [row('view', `${SAY.ride.windows(g.rooms, g.roomsM)}.`)] : []), ...(g.far >= 1 ? [row(null, `${SAY.ride.far(g.far, areaName(host.isle(), id))}.`)] : [])]
         const site = areaOf(host.isle(), id)!.site
         return { guests: g.guests, says, cuts: cutBy(site, areaOf(t.isle, id)!.site, t.laid), loses: t.after.areas.find((a) => a.area.id === id)!.site.pens.filter((p) => p.stars < (stars.get(p.pen.id) ?? 0)).map((p) => p.pen.name) }
       },
       here(ride) {
         const r = rideById(areaOf(host.isle(), id)!.site, ride), h = r && rideStands(readIsle(host.isle()), id, ride, r.name)
-        return h ? { guests: h.guests, says: [...(h.rooms ? [SAY.ride.looks(h.rooms)] : []), ...(h.known ? [SAY.ride.known(h.known, areaSpec(id).name)] : [])].join(' ') } : null
+        return h ? { guests: h.guests, says: [...(h.rooms ? [SAY.ride.looks(h.rooms)] : []), ...(h.known ? [SAY.ride.known(h.known, areaName(host.isle(), id))] : [])].join(' ') } : null
       },
       carried(line) {
         const run = host.run(id), to = run && [...(run.past.at(-1)?.carried?.get(line) ?? [])].sort((a, b) => b[1] - a[1])[0]
@@ -114,7 +114,7 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
       h.card(null)
     },
     has,
-    frame: (seconds, half, mpp, runs, tick) => (areaOf(host.isle(), host.active()) && has(host.active()) ? of(host.active()).frame(tick, seconds, half, mpp, runs && lineClock(tick) > lineClock(tick - 1)) : null),
+    frame: (seconds, half, mpp, runs, tick, cabins) => (areaOf(host.isle(), host.active()) && has(host.active()) ? of(host.active()).frame(tick, seconds, half, mpp, runs && lineClock(tick) > lineClock(tick - 1), cabins) : null),
     seat: (id, line, cabin, k) => hands.get(id)?.seat(line, cabin, k) ?? null,
     dispose() { for (const h of hands.values()) h.dispose() },
   }

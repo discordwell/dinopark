@@ -4,7 +4,7 @@
  */
 import type { IslePaper } from '../../contract/paper.ts'
 import type { MapNightView, PenOnRoad } from '../../contract/way.ts'
-import { heartOf, type HeartId } from '../../core/data/areas.ts'
+import { SQUARE_M, heartOf, type HeartId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as CELL } from '../../core/data/scale.ts'
 import { forward, type Vec2 } from '../../core/geom/vec2.ts'
 import { alongRoads } from '../../core/paper/isle.ts'
@@ -29,11 +29,16 @@ export const ISLE_SHAPE: SheetShape = ((): SheetShape => {
 const at = onSheet(ISLE_SHAPE), K = ISLE_SHAPE.k
 const metres = offSheet(ISLE_SHAPE)
 
-/** Of an area: its middle on the sheet, and over that his mark for its hall, and under it its name. */
-const middle = (a: Area, size: Vec2): Point => at({ x: a.at.x + size.x / 2, z: a.at.z + size.z / 2 })
+/** Of an area: its middle on the sheet, and over that his mark for its hall, and under it its name. Of a zone the middle of its own squares, or of the one nearest to that. */
+const middle = (a: Area, size: Vec2): Point => {
+  const half = SQUARE_M / 2, mids = a.on?.squares.map((q) => ({ x: q.x + half, z: q.z + half }))
+  if (mids === undefined) return at({ x: a.at.x + size.x / 2, z: a.at.z + size.z / 2 })
+  const m = { x: mids.reduce((n, p) => n + p.x, 0) / mids.length, z: mids.reduce((n, p) => n + p.z, 0) / mids.length }, far = (p: Vec2): number => Math.hypot(p.x - m.x, p.z - m.z)
+  return at(a.on!.squares.some((q) => m.x >= q.x && m.x <= q.x + SQUARE_M && m.z >= q.z && m.z <= q.z + SQUARE_M) ? m : mids.reduce((p, q) => (far(q) < far(p) ? q : p)))
+}
 const hallAt = (isle: IslePaper, a: Area): Point => { const [x, y] = middle(a, isle.size); return [x, y - 16] }
 /** Where the road comes into it: the halt he built by. */
-const gateOf = (a: Area): Vec2 => { const { halt } = heartOf({ id: a.id as HeartId }); return { x: a.at.x + (halt.x + 1) * CELL, z: a.at.z + (halt.y + 1) * CELL } }
+const gateOf = (a: Area): Vec2 => { if (a.on !== undefined) return a.on.halt; const { halt } = heartOf({ id: a.id as HeartId }); return { x: a.at.x + (halt.x + 1) * CELL, z: a.at.z + (halt.y + 1) * CELL } }
 // The last few metres of the east road finish at the gate, short of town.
 function townGate(isle: IslePaper): Vec2 {
   let east: Vec2 | undefined
@@ -83,7 +88,7 @@ export function gateToGate(sheet: IslePaper, from: string, to: string): readonly
   const [a, b] = [from, to].map((id) => sheet.areas.find((q) => q.id === id))
   if (!a || (!b && to !== 'town')) return []
   const out = gateOf(a), into = b ? gateOf(b) : townGate(sheet)
-  return [out, ...alongRoads(sheet.roads, out, into), into]
+  return [out, ...alongRoads([...sheet.roads, ...sheet.between], out, into), into]
 }
 
 const armsOf = new WeakMap<PenOnRoad['lines'], ReturnType<typeof armsOnIsle>>()

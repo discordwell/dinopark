@@ -7,7 +7,6 @@ import type { Object3D } from 'three'
 import type { EntityView } from '../../contract/view.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import { onRelief, reliefAt, type Relief } from '../../core/view/dayRelief.ts'
-import { bankLife } from './bankLife.ts'
 import { reliefMesh } from './dayRelief.ts'
 import { oldCable } from './oldCable.ts'
 import type { GroundOf } from '../../core/areas/relief.ts'
@@ -21,8 +20,8 @@ export interface DayGround {
   readonly relief: Relief
   /** The banks alone, for one on his feet (R444). Made when it is first asked for. */
   banks(): Object3D
-  /** And the stones and the grass on them, for him (bankLife.ts). */
-  life(): Object3D
+  /** What the land itself has standing there, for him: the high land's old cable. */
+  readonly old: Object3D | undefined
   /** The day's scenery on it, with a fence on every side of the pens of `fenced`. The same views and the same set give the same answer. */
   on(views: readonly EntityView[], fenced?: ReadonlySet<number>): readonly EntityView[]
   /** Metres it stands over the lawn at a place: whoever is there stands so much higher (D287). */
@@ -30,15 +29,12 @@ export interface DayGround {
 }
 /** What is drawn of a ground, where it has been worked out already. */
 export function made(relief: Relief): DayGround & { dispose(): void } {
-  // The high land's old cable is there for one on his feet too.
-  const old = relief.cable && oldCable(relief.cable, (x, z) => reliefAt(relief, x, z))
-  const land = (from?: boolean): ReturnType<typeof reliefMesh> => { const m = reliefMesh(relief, from); if (old) m.add(old.clone()); return m }
-  const group = land(), laid = new WeakMap<readonly EntityView[], { readonly fenced: ReadonlySet<number> | undefined; readonly out: readonly EntityView[] }>()
-  let alone: ReturnType<typeof reliefMesh> | null = null, grown: ReturnType<typeof bankLife> | null = null
+  const old = relief.cable && oldCable(relief.cable, (x, z) => reliefAt(relief, x, z)), group = reliefMesh(relief), laid = new WeakMap<readonly EntityView[], { readonly fenced: ReadonlySet<number> | undefined; readonly out: readonly EntityView[] }>()
+  let alone: ReturnType<typeof reliefMesh> | null = null
+  if (old) group.add(old.clone())
   return {
-    group, relief,
-    banks: () => (alone ??= land(false)),
-    life: () => (grown ??= bankLife(relief.on)).root,
+    group, relief, old,
+    banks: () => (alone ??= reliefMesh(relief, false)),
     on(views, fenced) {
       const was = laid.get(views)
       if (was && was.fenced === fenced) return was.out
@@ -47,7 +43,7 @@ export function made(relief: Relief): DayGround & { dispose(): void } {
       return out
     },
     up: (x, z) => reliefAt(relief, x, z),
-    dispose() { for (const m of [group, alone]) { m?.removeFromParent(); m?.geometry.dispose() } old?.geometry.dispose(); grown?.dispose() },
+    dispose() { for (const m of [group, alone]) { m?.removeFromParent(); m?.geometry.dispose() } old?.removeFromParent(); old?.geometry.dispose() },
   }
 }
 

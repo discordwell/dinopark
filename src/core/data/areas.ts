@@ -47,17 +47,17 @@ export const AREAS_EDITION = 12
 export type WildId = 'high' | 'woods' | 'townroad'
 export const WILDS: readonly WildId[] = ['high', 'woods', 'townroad']
 /** What a zone is (R449, "Kind apart from place"): the house that comes with it, what is done there, its hall at night. Every table that asks what an area is asks for this. */
-export type Kind = 'landing' | 'stables' | 'safari' | 'aviary' | 'hatchery' | WildId
+export type Kind = 'landing' | 'stables' | 'safari' | 'aviary' | 'hatchery' | WildId | 'resort'
 export const HEARTS: readonly Kind[] = ['landing', 'stables', 'safari', 'aviary', 'hatchery']
-export const KINDS: readonly Kind[] = [...HEARTS, ...WILDS]
+export const KINDS: readonly Kind[] = [...HEARTS, ...WILDS, 'resort']
 /**
  * A zone that can be the player's: its kind, its number among those of its kind, and its place, the square of the island its ground begins at (`SQUARE_M`): `stables2@4,3`. The kind alone is
- * the one that stands where the plan has it (AREAS).
+ * the one that stands where AREAS has it: the landing, which is given, and the whole blocks of six that the tests and the first scripted players build on.
  */
 export type HeartId = Kind | `${Kind}${number}@${number},${number}`
-/** Every area of the plan that can be bought or is had from the first: the hearts, then the bare ones. */
-export const OURS: readonly HeartId[] = KINDS
-export type AreaId = HeartId | 'lake'
+/** Every area of AREAS that can be bought or is had from the first: the hearts, then the bare ones. */
+export const OURS: readonly HeartId[] = [...HEARTS, ...WILDS]
+export type AreaId = HeartId
 /** One square of the island, metres to a side: ten of a site's cells. */
 export const SQUARE_M = 240
 
@@ -85,53 +85,52 @@ export interface AreaSpec {
   /** The north-west corner of its site on the island, metres. A site is 720 by 480. */
   readonly x: number
   readonly z: number
-  /** What buying it costs, with its heart where it has one, $M; null: not for sale. */
+  /** What a whole block of its kind costs, $M, where a test or a first scripted player buys one by its kind alone; what he pays is squares.ts LAND_M and USE. Null: not for sale. */
   readonly priceM: number | null
-  /** The areas a road runs to. */
-  readonly roads: readonly AreaId[]
-  /** The land's look and what an open cell of it feeds (RANGE.feeds). */
+  /** The land's look and what an open cell of it feeds (RANGE.feeds), where the area does not say (state.ts landOf). */
   readonly land: 'shore' | 'meadow' | 'plain' | 'cliff' | 'high' | 'forest'
 }
 
 /**
- * The plan: nine sites with wild land between them, the landing on the west shore, the town past the east one ("you
- * basically start 3/4 of the way across the island from the one town", the owner).
+ * Where a zone lies that is named by its kind alone, on the squares of the grid (squares.ts OUTLINE): the landing on the west shore, the town past the east one ("you basically start 3/4 of
+ * the way across the island from the one town", the owner).
  */
 export const AREAS: readonly AreaSpec[] = [
-  { id: 'aviary', name: 'The cliffs', x: 240, z: -40, priceM: 36, roads: ['landing', 'high'], land: 'cliff' },
-  { id: 'high', name: 'The high land', x: 1090, z: 0, priceM: 2, roads: ['aviary', 'stables', 'woods'], land: 'high' },
-  { id: 'woods', name: 'The old woods', x: 1930, z: -60, priceM: 6, roads: ['high', 'hatchery'], land: 'forest' },
-  { id: 'landing', name: 'The landing', x: 0, z: 570, priceM: 0, roads: ['aviary', 'stables', 'safari'], land: 'shore' },
-  { id: 'stables', name: 'The stables', x: 880, z: 640, priceM: 30, roads: ['landing', 'high', 'hatchery', 'lake'], land: 'meadow' },
-  { id: 'hatchery', name: 'The hatchery', x: 1750, z: 560, priceM: 38, roads: ['stables', 'woods', 'townroad'], land: 'meadow' },
-  { id: 'safari', name: 'The open range', x: 180, z: 1190, priceM: 44, roads: ['landing', 'lake'], land: 'plain' },
-  { id: 'lake', name: 'The lake', x: 1040, z: 1260, priceM: null, roads: ['safari', 'stables', 'townroad'], land: 'meadow' },
-  { id: 'townroad', name: 'The town road', x: 1880, z: 1170, priceM: 14, roads: ['lake', 'hatchery'], land: 'shore' },
+  { id: 'aviary', name: 'The cliffs', x: 2 * SQUARE_M, z: 0, priceM: 36, land: 'cliff' },
+  { id: 'high', name: 'The high land', x: 5 * SQUARE_M, z: 0, priceM: 2, land: 'high' },
+  { id: 'woods', name: 'The old woods', x: 8 * SQUARE_M, z: 0, priceM: 6, land: 'forest' },
+  { id: 'landing', name: 'The landing', x: 0, z: 3 * SQUARE_M, priceM: 0, land: 'shore' },
+  { id: 'stables', name: 'The stables', x: 3 * SQUARE_M, z: 2 * SQUARE_M, priceM: 30, land: 'meadow' },
+  { id: 'hatchery', name: 'The hatchery', x: 6 * SQUARE_M, z: 2 * SQUARE_M, priceM: 38, land: 'meadow' },
+  { id: 'safari', name: 'The open range', x: 0, z: 5 * SQUARE_M, priceM: 44, land: 'plain' },
+  { id: 'townroad', name: 'The town road', x: 8 * SQUARE_M, z: 5 * SQUARE_M, priceM: 14, land: 'shore' },
+  { id: 'resort', name: 'The resort', x: 3 * SQUARE_M, z: 5 * SQUARE_M, priceM: null, land: 'shore' },
 ]
-/** What a zone is called that he gave no name: its kind and its number. */
-const NTH: Readonly<Record<Kind, string>> = { landing: 'Landing', stables: 'Stables', safari: 'Open range', aviary: 'Cliffs', hatchery: 'Hatchery', high: 'Zoo', woods: 'Zoo', townroad: 'Zoo' }
+/** What a zone is called that he gave no name: its kind, and from the second on its number. */
+const NTH: Readonly<Record<Kind, string>> = { landing: 'Landing', stables: 'Stables', safari: 'Safari', aviary: 'Cliffs', hatchery: 'Breeding', high: 'Zoo', woods: 'Zoo', townroad: 'Zoo', resort: 'Resort' }
+export const usualName = (kind: Kind, n: number): string => (n === 1 ? NTH[kind] : `${NTH[kind]} ${n}`)
 const placed = new Map<HeartId, AreaSpec>()
-/** An area's row: the plan's, or for a zone with a place of its own its kind's, moved there. No road of the plan runs to it (reading.ts roadHops). */
+/** An area's row: that of AREAS, or for a zone with a place of its own its kind's, moved there. */
 export function areaSpec(id: AreaId): AreaSpec {
   const row = AREAS.find((a) => a.id === id)
-  if (row !== undefined || id === 'lake') return row!
+  if (row !== undefined) return row
   let own = placed.get(id)
   if (own === undefined) {
     const { kind, n, at } = zoneOf(id), of = AREAS.find((a) => a.id === kind)!
-    placed.set(id, (own = { ...of, id, name: `${NTH[kind]} ${n}`, x: at!.x * SQUARE_M, z: at!.y * SQUARE_M, roads: [] }))
+    placed.set(id, (own = { ...of, id, name: usualName(kind, n), x: at!.x * SQUARE_M, z: at!.y * SQUARE_M }))
   }
   return own
 }
-/** Where an area stands among others in a list: the plan's in the plan's order, then the rest by kind and number. */
+/** Where an area stands among others in a list: those of AREAS in its order, then the rest by kind and number. */
 export const areaOrder = (id: AreaId): number => {
   const i = AREAS.findIndex((a) => a.id === id)
-  if (i >= 0 || id === 'lake') return i
+  if (i >= 0) return i
   const { kind, n } = zoneOf(id)
   return AREAS.length + n * KINDS.length + KINDS.indexOf(kind)
 }
-/** The town, past the park's gate: where its middle stands, metres, and the area the road to it leaves from. */
+/** The town, past the park's gate: where its middle stands, metres. */
 /** "it costs more as the areas become more inhabited and becomes prohibitively expensive if you want to buy out the town's grid itself though there's a cheevo for that" (the owner). [07: $604M] */
-export const TOWN = { x: 2850, z: 880, from: 'hatchery' as AreaId, priceM: 604 } as const
+export const TOWN = { x: 11 * SQUARE_M, z: 4 * SQUARE_M, priceM: 604 } as const
 /** The letters its name may have, on the gate and on the map (R398). */
 export const TOWN_NAME = 12
 
@@ -269,12 +268,16 @@ export const HEART: Readonly<Record<Kind, HeartSpec>> = {
   high: { halt: { x: 14, y: 18, turn: 'north' }, keepers: { x: 19, y: 18, turn: 'north' }, control: null, pieces: [], paths: [], lanes: [], ride: null, jeepGate: null, pens: [] },
   woods: { halt: { x: 14, y: 18, turn: 'north' }, keepers: { x: 9, y: 18, turn: 'north' }, control: null, pieces: [], paths: [], lanes: [], ride: null, jeepGate: null, pens: [] },
   townroad: { halt: { x: 14, y: 0, turn: 'south' }, keepers: { x: 19, y: 0, turn: 'south' }, control: null, pieces: [], paths: [], lanes: [], ride: null, jeepGate: null, pens: [] },
+  resort: {
+    halt: { x: 4, y: 0, turn: 'south' }, keepers: { x: 17, y: 0, turn: 'south' }, control: null, paths: [[[5, 2], [6, 2], [7, 2], [7, 3], [7, 4]]], lanes: [], ride: null, jeepGate: null, pens: [],
+    pieces: [{ key: 'hotel', what: 'hotel', x: 4, y: 3, w: 3, d: 3, turn: 'east', walls: 'rooms', storeys: 3, highM: 36, inside: 'a lobby, a kitchen, corridors of rooms, shutters' }],
+  },
 }
 
 /** An area by what stands in it. */
-export interface Hearted { readonly id: HeartId }
+export interface Hearted { readonly id: HeartId; /** As it was fitted onto his squares (squares/heart.ts); absent: its kind's own, on a whole block. */ readonly heart?: HeartSpec }
 /** The heart an area has: its kind's. */
-export const heartOf = (a: Hearted): HeartSpec => HEART[kindOf(a.id)]
+export const heartOf = (a: Hearted): HeartSpec => a.heart ?? HEART[kindOf(a.id)]
 
 /** What each area's land is made of, drawn by the seed round the heart (land.ts). */
 export const LAND: Readonly<Record<Kind, { readonly crags?: readonly [number, number]; readonly stream: boolean; readonly pools: readonly [number, number]; readonly woods: readonly [number, number]; readonly ridges: readonly [number, number] }>> = {
@@ -287,6 +290,7 @@ export const LAND: Readonly<Record<Kind, { readonly crags?: readonly [number, nu
   high: { crags: [7, 10], stream: false, pools: [1, 2], woods: [1, 2], ridges: [3, 5] },
   woods: { stream: true, pools: [1, 2], woods: [8, 11], ridges: [0, 1] },
   townroad: { stream: false, pools: [2, 3], woods: [2, 4], ridges: [0, 1] },
+  resort: { stream: false, pools: [2, 3], woods: [2, 4], ridges: [0, 0] },
 }
 
 /** Sound that carries: beds and pens near it are worth less (R252). Cells, on the larger axis. */
@@ -713,7 +717,7 @@ export const WISHES: Readonly<Record<Kind, readonly { readonly id: WishId; reado
     { id: 'rexEgg', paysM: 24 },
   ],
   // Nobody runs these but the player.
-  high: [], woods: [], townroad: [],
+  high: [], woods: [], townroad: [], resort: [],
 }
 export const WISH = { loopCells: 24, loopSights: 4, rangeCells: 40, saddled: 3, stars: 3, preyHeads: 24, views: 2, viewsMore: 3, starsMore: 6, manyRiders: 50, grandSights: 7, rating: 5, greatCells: 150, callers: 2, away: 3, raptorHeads: 10, netCells: 150, shows: 5, young: 6 } as const
 
@@ -726,7 +730,7 @@ export const ISLE_ESCAPE = {
 /** Places on the wild ground between the areas where one that got away is seen (R331), metres. Nobody owns them. */
 export type SpotId = 'lake' | 'road' | 'beach' | 'rocks' | 'woods' | 'town'
 export const SPOTS: readonly { readonly id: SpotId; readonly x: number; readonly z: number }[] = [
-  { id: 'lake', x: 1180, z: 1700 }, { id: 'road', x: 1000, z: 1160 }, { id: 'beach', x: 100, z: 1120 }, { id: 'rocks', x: 1025, z: 300 }, { id: 'woods', x: 2600, z: 480 }, { id: 'town', x: 2700, z: 1010 },
+  { id: 'lake', x: 1170, z: 1080 }, { id: 'road', x: 1000, z: 1230 }, { id: 'beach', x: 520, z: 1860 }, { id: 'rocks', x: 1110, z: 90 }, { id: 'woods', x: 2290, z: 620 }, { id: 'town', x: 2370, z: 1240 },
 ]
 /**
  * One of the island's own that got away through a gate (R331): days until somebody sees it, the hour they write at, and what

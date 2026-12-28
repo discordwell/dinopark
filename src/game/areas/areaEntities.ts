@@ -7,7 +7,9 @@ import type { AreaPiece, AreaVariant } from '../../assets/looks/brochure/areas/h
 import type { NameBoard } from '../../assets/looks/brochure/areas/nameBoard.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
-import { HEART, NURSERY, heartOf, type HeartId } from '../../core/data/areas.ts'
+import { NURSERY, heartOf, type Hearted, type HeartId } from '../../core/data/areas.ts'
+import { BLOCK, SQUARE_CELLS } from '../../core/data/squares.ts'
+import { inBlock, squareOfCell } from '../../core/squares/zones.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { beside } from '../../core/areas/range.ts'
@@ -16,6 +18,7 @@ import { YAW } from '../../core/frontback/meadow.ts'
 import { groundOf } from '../../core/areas/site.ts'
 import type { Area, Crate, Nursery } from '../../core/areas/state.ts'
 import { W, cellOf, xOf, yOf, type FbGround, type Turn } from '../../core/frontback/park.ts'
+import { clearOfRides } from '../builder/clearOfRides.ts'
 import { buildingEntities, fbEntities, growthKey } from '../builder/fbScene.ts'
 
 /** A piece of art's areas/ in an area, in the site's metres. */
@@ -39,9 +42,9 @@ const entity = (key: string, asset: EntityView['asset'], x: number, z: number, e
 export const cratesAt = (id: HeartId, crates: readonly Crate[]): Crate[] => crates.filter((c) => (c.at ?? 'landing') === id)
 
 /** Where each stands: the zoo's animals wait by the plane, and one crated up in another area beside its road until it is sent for. */
-export const crateStands = (id: HeartId, crates: readonly Crate[]): readonly { readonly crate: Crate; readonly x: number; readonly z: number }[] => {
-  const { halt } = heartOf({ id }), east = halt.turn === 'east'
-  return cratesAt(id, crates).slice(0, 11).map((crate, i) => ({ crate, ...(id === 'landing' ? { x: 2.72 * M, z: (4.1 + i * 1.12) * M } : { x: (halt.x + (east ? 0.6 : 3) + i * 1.1) * M, z: (halt.y + (east ? 2.7 : 0.6)) * M }) }))
+export const crateStands = (area: Hearted, crates: readonly Crate[]): readonly { readonly crate: Crate; readonly x: number; readonly z: number }[] => {
+  const { id } = area, { halt } = heartOf(area), east = halt.turn === 'east' || halt.turn === 'west'
+  return cratesAt(id, crates).slice(0, 11).map((crate, i) => ({ crate, ...(id === 'landing' ? { x: 2.72 * M, z: (4.1 + i * 1.12) * M } : { x: (halt.x + (halt.turn === 'west' ? 1.4 - i * 1.1 : (east ? 0.6 : 3) + i * 1.1)) * M, z: (halt.y + (east ? 2.7 : 0.6)) * M }) }))
 }
 
 /** The heart's pieces, the resorts and the gates. `full`: the beds are taken (the resorts' lights and parasols); `board`: what is painted over the nursery's door (breedBoard.ts). */
@@ -54,7 +57,7 @@ export function areaPieces(area: Area, full: boolean, crates: readonly Crate[] =
   }])
   for (const r of area.resorts) if (!r.given) out.push(resortPiece(r, `resort:${r.id}`, full))
   if (area.nursery) out.push({ ...nurseryPiece(area.nursery, 'ownNursery'), variant: over })
-  for (const { crate: c, x, z } of crateStands(area.id, crates)) out.push({ key: `crate:${c.key}`, name: 'crate', variant: { name: c.name, ...(c.wood ? { wood: c.wood } : {}) }, turn: Math.PI / 2, scale: 0.92, x, z })
+  for (const { crate: c, x, z } of crateStands(area, crates)) out.push({ key: `crate:${c.key}`, name: 'crate', variant: { name: c.name, ...(c.wood ? { wood: c.wood } : {}) }, turn: Math.PI / 2, scale: 0.92, x, z })
   for (const h of dayHouses(area)) if (h.what !== 'yard') out.push({ key: h.key, name: h.what, variant: h.what === 'rideGate' ? { home: h.key === 'rideGate:1' } : {}, x: h.at.x, z: h.at.z, turn: h.facing, scale: h.scale })
   return out
 }
@@ -70,23 +73,32 @@ export const nurseryPiece = (n: Pick<Nursery, 'corner' | 'turn'>, key: string): 
 /** What the suburb's zoo has at its gate and an island's area has not. */
 const LEFT_OUT = (key: string): boolean => key === 'containment' || key.startsWith('ground:') || key === 'building:visitorCenter' || key === 'building:lab'
 
+/** What of a site is on his squares (R449), whose ground is laid square by square: the rest of the block is the island's to draw, or another zone's. */
+function onHisSquares(id: HeartId, squares: readonly number[], all: readonly EntityView[]): EntityView[] {
+  const his = new Set(inBlock(id, squares)), side = SQUARE_CELLS * M, inside = (x: number, z: number): boolean => his.has(squareOfCell(Math.floor(x / M), Math.floor(z / M)))
+  return all.flatMap((e): EntityView[] => (e.key === 'ground'
+    ? [...his].map((k) => ({ ...e, key: `ground${k}`, at: { x: ((k % BLOCK.w) + 0.5) * side, y: e.at.y, z: (Math.floor(k / BLOCK.w) + 0.5) * side }, length: side, scale: side / assetSpec('ground.park').size[2] }))
+    : inside(e.at.x, e.at.z) || inside(e.at.x - 1, e.at.z - 1) ? [e] : []))
+}
+
 /** The site's entities: the zoo's own drawing, the keepers' yard as a yard, and each range's fence. */
 export function areaEntities(area: Area, skip = -1): EntityView[] {
   // The riders' way is the area's, and not the site's: nothing grows on it.
   const ridden = new Set(area.ride?.map(growthKey))
-  const out = fbEntities(area.site, skip).filter((e) => !LEFT_OUT(e.key) && !ridden.has(e.key))
+  const all = fbEntities(area.site, skip).filter((e) => !LEFT_OUT(e.key) && !ridden.has(e.key)), out = area.squares === undefined ? all : onHisSquares(area.id, area.squares, all)
   for (const b of area.site.buildings) {
     if (b.kind === 'lab') out.push(...buildingEntities({ ...b, kind: 'yard' }))
     if (b.kind === 'visitorCenter' && area.id === 'landing') out.push(...buildingEntities(b).map((e) => ({ ...e, key: 'arrivals' })))
   }
-  for (const r of area.ranges) out.push(...rangeFence(groundOf(area, r.id)!, area.id))
-  return out
+  for (const r of area.ranges) out.push(...rangeFence(groundOf(area, r.id)!, area))
+  // The gates; the trees once more where they stand on a bank (areaStage.ts).
+  return [...clearOfRides(out, area.site)]
 }
 
 /** A range's fence: a run of wire on each side a cell of it shares with none of its own, and the gate guests look from. */
-export function rangeFence(g: Pick<FbGround, 'id' | 'cells' | 'front'>, heart: HeartId, tint: EntityView['tint'] = 'none'): EntityView[] {
+export function rangeFence(g: Pick<FbGround, 'id' | 'cells' | 'front'>, area: Hearted, tint: EntityView['tint'] = 'none'): EntityView[] {
   const own = new Set(g.cells)
-  const jeeps = new Set((heartOf({ id: heart }).jeepGate ?? []).map(([x, y]) => cellOf(x, y)))
+  const jeeps = new Set((heartOf(area).jeepGate ?? []).map(([x, y]) => cellOf(x, y)))
   const bay = assetSpec('fence.wire').size[0]
   const out: EntityView[] = []
   const sides = [
