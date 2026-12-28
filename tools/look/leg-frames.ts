@@ -8,6 +8,7 @@
 //           `stub:N:FAR` a road that is shut (R437), from FAR metres before it leaves, or, less than nothing, so far up it; any of them with `+map` after it: the paper held up before him there
 //   --road=hatchery>stables,high   in place of a leg of that island's own night: its road from the one area to the others; --chance: as it was laid before R437
 //   --map   with the paper held up before him: on a road the island's sheet; `--map=15,10` at his face, over that cell of 30 by 20
+//   --struck  the roads that are shut are struck out on the paper (R445)
 //   --one=KIND[ --off=9] one hunter of that kind so far before him and nobody else
 //   --states  only writes dist/look-states/NAME.json with him at the first eye, to be played from (tools/proof/hand.ts, ?state=look-states/NAME.json)
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -114,7 +115,7 @@ function eyeOf(name: string): Eye {
 }
 function stood(e: Eye): BreachAct {
   const b = act.breach, tick = Math.max(b.tick, 200 * TICK_HZ) as Tick
-  return { ...act, breach: { ...b, tick, opening: null, map: b.map ?? pickUpMap(level, tick), player: { ...b.player, at: { x: e.x, z: e.z }, feet: groundAt(level, e), yaw: e.yaw, pitch: e.pitch, inside: null, underground: null }, ...(flags.has('one') ? { actors: b.actors.map((x, i) => (i === b.actors.findIndex((q) => q.kind === flags.get('one')) ? { ...x, at: { x: e.x - Math.sin(e.yaw) * Number(flags.get('off') ?? 9), z: e.z - Math.cos(e.yaw) * Number(flags.get('off') ?? 9) }, facing: e.yaw + Math.PI } : { ...x, mode: 'dead' as const, at: { x: 2, z: 2 } })) } : {}), ...(flags.has('no-actors') ? { actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const, at: { x: 2, z: 2 } })) } : {}) } }
+  return { ...act, breach: { ...b, tick, opening: null, map: b.map ?? pickUpMap(level, tick), ...(flags.has('struck') && b.mapNight !== undefined ? { mapNight: { ...b.mapNight, shutRoads: (road?.stubs ?? []).map((_, i) => i) } } : {}), player: { ...b.player, at: { x: e.x, z: e.z }, feet: groundAt(level, e), yaw: e.yaw, pitch: e.pitch, inside: null, underground: null }, ...(flags.has('one') ? { actors: b.actors.map((x, i) => (i === b.actors.findIndex((q) => q.kind === flags.get('one')) ? { ...x, at: { x: e.x - Math.sin(e.yaw) * Number(flags.get('off') ?? 9), z: e.z - Math.cos(e.yaw) * Number(flags.get('off') ?? 9) }, facing: e.yaw + Math.PI } : { ...x, mode: 'dead' as const, at: { x: 2, z: 2 } })) } : {}), ...(flags.has('no-actors') ? { actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const, at: { x: 2, z: 2 } })) } : {}) } }
 }
 /** The park a night carries for its paper has typed arrays, which JSON makes objects of: the page takes plain ones as well. */
 const plain = (_: string, v: unknown): unknown => (ArrayBuffer.isView(v) ? Array.from(v as unknown as ArrayLike<number>) : v)
