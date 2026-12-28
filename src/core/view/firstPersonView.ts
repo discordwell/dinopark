@@ -5,6 +5,7 @@
  * Every rule number comes from the data tables. The numbers in `LOOK` are presentation only (how
  * many trees a forest cell shows, how long a hit's member stays on screen), never rules.
  */
+import { HEART_PIECES } from '../data/heartPieces.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { coatOf as coatText, coatParts } from '../data/coatMix.ts'
 import { aLittle, bornScale, lookOf, type Genes, type Look } from '../data/genes.ts'
@@ -571,8 +572,7 @@ function entityReach(e: EntityView): Vec2[] {
 /** R213: a pen's fence by its tier, as FENCES draws it (fence.wire, fence.electric, fence.heavy), for its wire under the cap. */
 const FENCE_WIRE = { 1: 'wire', 2: 'electric', 3: 'heavy' } as const
 
-/** home/areas: the pieces `building.heart` draws, by its variant (src/assets/looks/brochure/areas/nightHeart.ts). */
-export const HEART_PIECES: readonly string[] = ['strip', 'hotel', 'resort', 'barn', 'treats', 'rideYard', 'lodge', 'jeepYard', 'gunRoom', 'gorge', 'crag', 'mast', 'lookout', 'nestHouse', 'incubator', 'nursery', 'silo', 'lampHouse', 'halt', 'rideGate', 'jeepGate']
+export { HEART_PIECES }
 /** A floor lies as it was laid; a building's front faces its side. */
 const standFacing = (s: ParkStand): number => (s.walls === 'open' || s.walls === 'rail' ? 0 : { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[s.turn])
 
