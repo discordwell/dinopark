@@ -20,11 +20,12 @@ import { settled } from './rounds.ts'
 import { enter, replay, runs, tickRun, type Entry } from './step.ts'
 import { cashOf, type Offer, type Run } from './state.ts'
 
-/** A built zoo at the news, and `months` on. */
-function closing(months: number, seed = 2): Run {
+/** A built zoo in this month after the news, its question asked and its animal for sale; what would get out meanwhile stays in. */
+function closing(month: number, seed = 2): Run {
   const { run } = playRunning(seed, 'optimiser', { answers: 'closed' })
   expect(run.stage).toBe('closing')
-  for (let i = 0; i < months * DAY_TICKS && runs(run); i++) tickRun(run)
+  run.escape = null
+  while (runs(run) && (run.move!.month < month || ofMonth(run.tick) <= months(RUN_WHEN.offer) + 1)) { tickRun(run); run.escape = null }
   return run
 }
 /** Every pen with a sign of its own, and a statue of the first animal somewhere on free ground. */

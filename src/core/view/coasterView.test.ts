@@ -52,7 +52,7 @@ it('says over land that is not ours that it is not, before anything else, and wh
   }
 }, 60_000)
 it('names the works its riders look at, though a dull stretch be worse', () => {
-  const { park } = playRunning(3, 'optimiser', { days: 10, coasters: 'good', leaves: true }).run, [r] = [...readCoasters(park).values()]
+  const { park } = playRunning(2, 'careful', { days: 9, coasters: 'good', leaves: true, answers: 'closed' }).run, [r] = [...readCoasters(park).values()]
   expect(r!.worst!.mark).toBe('dull')
   expect(r!.marks.some((m) => m.mark === 'works')).toBe(true)
   expect(coasterSentence(park, r!)).toContain('in plain sight')
