@@ -4,6 +4,7 @@
  * area of ours, or for sale, is a picture of itself taken by the same camera's angle and laid where it stands, taken
  * again when it changes; the island's shore, woods, roads and town are one mesh drawn once.
  */
+import { alongRoads } from '../../core/paper/isle.ts'
 import { boardsOnPage, type DrawnBoard } from '../builder/boards.ts'
 import {
   Color, DoubleSide, Group, HemisphereLight, LinearFilter, Mesh, OrthographicCamera as OrthoLens, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderTarget,
@@ -12,8 +13,8 @@ import {
 import { lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
 import { islandGround, islandGrowth, rounded, shoreOf, siteEdge, type IslandPlan, type Line } from '../../assets/looks/brochure/areas/land.ts'
-import { ISLE_ROADS } from '../../core/data/isleRoads.ts'
-import { AREAS, HEARTS, TOWN, areaSpec, type AreaId, type HeartId } from '../../core/data/areas.ts'
+import { ISLE_ROADS, isleRoads, haltAt } from '../../core/data/isleRoads.ts'
+import { AREAS, HEARTS, TOWN, areaSpec, type AreaId, type HeartId, type AreaSpec } from '../../core/data/areas.ts'
 import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { H, W } from '../../core/frontback/park.ts'
@@ -43,7 +44,9 @@ const PICTURE_HEIGHT = Math.round(PICTURE_WIDTH / 1.72)
 /** The roads as they run on the island, round the areas and up to each one's halt. */
 export const ROADS: readonly Line[] = ISLE_ROADS.map((l) => rounded(l as unknown as Line))
 
-export const planOf = (drawn: ReadonlySet<AreaId>): IslandPlan => ({ areas: AREAS.map((a) => ({ id: a.id, x: a.x, z: a.z, land: a.land, drawn: drawn.has(a.id) })), town: TOWN, roads: ROADS })
+/** The plan's areas, and those with a place of their own. */
+const rowsOf = (drawn: ReadonlySet<AreaId>): readonly AreaSpec[] => [...AREAS, ...[...drawn].map(areaSpec).filter((s) => !AREAS.includes(s))]
+export const planOf = (drawn: ReadonlySet<AreaId>): IslandPlan => ({ areas: rowsOf(drawn).map((a) => ({ id: a.id, x: a.x, z: a.z, land: a.land, drawn: drawn.has(a.id) })), town: TOWN, roads: isleRoads([...drawn].filter((id) => id !== 'lake')).map((l) => rounded(l as unknown as Line)) })
 
 /** Seconds a plane is seen before its wheels touch, and after. */
 export const PLANE = { comes: 7, goes: 18 } as const
@@ -184,7 +187,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     // The look's shadow is laid in the world's metres, not its parent's: it is laid again when the island moves under the area in view.
     const shade = shadowPass([growth.root, roadside.root])
     root.add(shade.mesh)
-    const edges = AREAS.filter((a) => drawn.has(a.id)).map((a) => { const e = siteEdge(false); e.root.position.set(a.x, 0, a.z); island.add(e.root); return e })
+    const edges = rowsOf(drawn).filter((a) => drawn.has(a.id)).map((a) => { const e = siteEdge(false); e.root.position.set(a.x, 0, a.z); island.add(e.root); return e })
     made = { key, shade, dispose() { for (const o of [ground, growth, ...edges]) { o.root.removeFromParent(); o.dispose() } shade.mesh.removeFromParent(); shade.dispose() } }
   }
 
@@ -291,12 +294,21 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     trips.woods = { line: [...trunk.slice(0, trunk.findIndex(([x]) => x >= 1660) + 1), ...ROADS[7]!], length: 0 }
     trips.townroad = { line: [...trunk.filter(([x]) => x < 1690), [1675, 1100], [2240, 1100], [2240, 1166]], length: 0 }
     trips.safari = { line: [...from, ...toStables.filter(([x, z]) => x < 805 && z < 820), ...toSafari], length: 0 }
-    for (const t of Object.values(trips)) t.length = lengthOf(t.line)
+    for (const t of Object.values(trips)) t!.length = lengthOf(t!.line)
+  }
+  /** The drive from the landing to an area's halt. */
+  const tripTo = (id: HeartId): { readonly line: Line; readonly length: number } => {
+    let t = trips[id]
+    if (!t) {
+      const [from, to] = [haltAt('landing'), haltAt(id)], line = alongRoads(isleRoads([id]).map((l) => l.map(([x, z]) => ({ x, z }))), { x: from[0], z: from[1] }, { x: to[0], z: to[1] }).map(({ x, z }) => [x, z] as const)
+      trips[id] = t = { line, length: lengthOf(line) }
+    }
+    return t
   }
   // An animal on its way from one area to another in its crate, behind a jeep: back along one trip and out along the other.
   const vans: { readonly asset: Group; readonly dispose: () => void; readonly line: Line; readonly length: number; gone: number }[] = []
   const send = (from: HeartId, to: HeartId, name: string): void => {
-    const a = trips[from]?.line ?? [ROADS[0]![0]!], b = trips[to]?.line ?? [ROADS[0]![0]!]
+    const a = from === 'landing' ? [ROADS[0]![0]!] : tripTo(from).line, b = to === 'landing' ? [ROADS[0]![0]!] : tripTo(to).line
     let same = 0
     while (same < a.length - 1 && same < b.length - 1 && a[same + 1]![0] === b[same + 1]![0] && a[same + 1]![1] === b[same + 1]![1]) same++
     const line: Line = [...a.slice(same).reverse(), ...b.slice(same + 1)], van = new Group()
@@ -342,7 +354,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       if (i >= want) return
       let pick = ((i + 0.5) / want) * total, to = goes[0]!
       for (const g of goes) { if (pick <= g.n) { to = g; break } pick -= g.n }
-      const trip = trips[to.id]!
+      const trip = tripTo(to.id)
       const lap = (2 * trip.length) / 38 + 16, t = (lived + (i * lap) / want * 1.13) % lap, d = t * 38
       const out = d < trip.length, home = d >= trip.length + 8 * 38
       const p = along(trip.line, out ? d : home ? Math.max(0, 2 * trip.length + 8 * 38 - d) : trip.length)
@@ -377,7 +389,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       roadside.fell(fell)
       roadside.lies(lies ?? [])
       camping.sync(camps, seconds)
-      shut = roadsShut(lies ?? [])
+      shut = roadsShut(lies ?? [], areas.map((a) => a.area.id))
       theTown.set(town ?? null)
       theTown.live(hour, view.half, lived)
       lived += life

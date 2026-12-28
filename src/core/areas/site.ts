@@ -10,7 +10,7 @@
  */
 import type { Terrain } from '../../contract/park.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { HEART, LATE_NAMES, MORE_NAMES, NURSERY, PEN, RESORT, RIDE, type HeartId } from '../data/areas.ts'
+import { LATE_NAMES, MORE_NAMES, NURSERY, PEN, RESORT, RIDE, heartOf, type HeartId } from '../data/areas.ts'
 import { HUNTER, PREY } from '../data/island.ts'
 import { ANIMAL_NAMES, BUILDING_SIDE, NAME_MAX, ROUNDS } from '../data/frontBack.ts'
 import { act, type Action, type Laid, type Refusal } from '../frontback/actions.ts'
@@ -30,7 +30,7 @@ export const LENT_M = 1e6
 
 /** An area as it is bought: its land by the seed, its heart standing, its paths laid, its own animals in their pens. */
 export function newArea(seed: number, id: HeartId, since: number): Area {
-  const h = HEART[id]
+  const h = heartOf({ id })
   const terrain: Terrain[] = areaLand(seed, id)
   const kind = new Uint8Array(N)
   const owner = new Int16Array(N).fill(-1)
@@ -75,7 +75,7 @@ export const groundOf = (area: Area, id: number): FbGround | undefined => area.s
 
 /** The cells in front of a heart's gates that nothing may shut: the riders' two before a loop is drawn, the jeeps' until a range takes them in. */
 export function gateCells(area: Pick<Area, 'id' | 'ride' | 'site'>): readonly number[] {
-  const { ride, jeepGate } = HEART[area.id]
+  const { ride, jeepGate } = heartOf(area)
   const cells = [...(ride && !area.ride ? [ride.out, ride.in] : []), ...(jeepGate ?? [])].flatMap(([x, y]) => [cellOf(x, y), cellOf(x, y + 1)])
   return cells.filter((c) => area.site.kind[c] === KIND.free)
 }
@@ -95,13 +95,13 @@ function aboutOf(area: Pick<Area, 'id' | 'ride' | 'site'> & Partial<Area>): Abou
   let out = abouts.get(area)
   if (out) return out
   const { nursery, resorts = [], ranges = [], sky } = area
-  const yard = nursery && nurseryCells(nursery), pieces = HEART[area.id].pieces
+  const yard = nursery && nurseryCells(nursery), pieces = heartOf(area).pieces
   const young = area.brood?.young.length ?? 0, yardCells = yard ? yard.yard : pieces.filter((p) => p.what === 'nursery').flatMap(pieceCells), saddled = area.site.pens.filter((p) => RIDE.saddles[p.species]).length
   out = {
     kept: new Set([...(area.ride ?? []), ...gateCells(area)]),
     high: new Map([
       ...pieces.flatMap((p) => { const m = DRAWN_M[p.what]; return m && p.highM < TALL ? pieceCells(p).map((c) => [c, m] as const) : [] }),
-      ...(area.id === 'landing' ? [] : squareCells(cellOf(HEART[area.id].halt.x, HEART[area.id].halt.y), 2) ?? []).map((c) => [c, DRAWN_M.halt] as const),
+      ...(area.id === 'landing' ? [] : squareCells(cellOf(heartOf(area).halt.x, heartOf(area).halt.y), 2) ?? []).map((c) => [c, DRAWN_M.halt] as const),
       ...gateCells(area).map((c) => [c, DRAWN_M.gate] as const),
     ]),
     tall: new Set([

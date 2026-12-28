@@ -9,10 +9,10 @@ import type { Asked } from '../data/breeding.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { TRAITS, copiesOf, ofItsKind, shown, withCopies, type Copy, type Genes, type Trait } from '../data/genes.ts'
 import { createRng } from '../rng.ts'
-import { areaOf, type Bred, type Clutch, type Egg, type Happened, type Isle, type Jar } from './state.ts'
+import { firstOf, type Bred, type Clutch, type Egg, type Happened, type Isle, type Jar } from './state.ts'
 
 /** The laboratory is the hatchery's: it works for a clutch anywhere on the island. */
-export const hasLab = (isle: Isle): boolean => areaOf(isle, 'hatchery') !== undefined
+export const hasLab = (isle: Isle): boolean => firstOf(isle, 'hatchery') !== undefined
 /** Whether the drawer has a sample. Any colour the brush has, it has from the first: that much the zoo's tins taught us. */
 export const hasJar = (bred: Pick<Bred, 'jars'>, [t, copy]: Asked): boolean => t === 'coat' || bred.jars.some((j) => j.trait === t && j.copy === copy)
 /** A copy of another kind's costs more to write than one of its own. */

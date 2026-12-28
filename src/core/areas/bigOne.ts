@@ -30,7 +30,7 @@ import { ratingOf } from './reading.ts'
 import { tell, walkOf, type IsleRun } from './run.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { livingIn, namedIn, settledRange } from './roamers.ts'
-import { areaOf, isleDate, withArea, type Area, type Isle, type Range, type SmallOne } from './state.ts'
+import { areaOf, inOrder, isleDate, withArea, type Area, type Isle, type Range, type SmallOne } from './state.ts'
 
 /** Animals of the player's live in it: in pens, on a range or under a net. */
 const lived = (a: Area): boolean => a.site.pens.length > 0 || a.ranges.some((r) => (r.prey?.n ?? 0) + (r.pack?.n ?? 0) + (r.named?.length ?? 0) > 0) || (a.sky?.flyers.length ?? 0) > 0
@@ -58,7 +58,7 @@ export function bigSettled(isle: Isle): Isle {
 }
 
 /** The area where the player's chair is: the command center's. */
-export const chairIn = (isle: Isle): HeartId => HEARTS.find((h) => { const a = areaOf(isle, h); return !!a && buildingsOf(a.site, 'control').length > 0 })!
+export const chairIn = (isle: Isle): HeartId => inOrder(isle).find((a) => buildingsOf(a.site, 'control').length > 0)!.id
 
 /** Whether it may come this month: its own is here, or has gone by with no calm moment. */
 export const bigDue = ({ big, day }: Pick<Isle, 'big' | 'day'>): boolean => big !== undefined && big !== null && big.came === null && day + 1 >= big.on

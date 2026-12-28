@@ -6,6 +6,7 @@
  */
 import type { Goal, RoadSpec } from '../../contract/journey.ts'
 import type { LandLevel, LandStand, RoadsideLook } from '../../contract/land.ts'
+import { kindOf } from '../data/areas.ts'
 import { ROAD_LAMPS, ROAD_LIES, type LampedMark } from '../data/journey.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -17,7 +18,7 @@ type Area = RoadsideLook['of']
 const K = ROAD_LIES.roadside
 
 /** The town has no land of its own out here: what stands before its gate is the town road's. */
-const areaOf = (g: Goal): Area => (g === 'town' ? 'townroad' : g)
+const areaOf = (g: Goal): Area => (g === 'town' ? 'townroad' : kindOf(g))
 
 /** Whose land a place by the road is: the area's he comes from, then that of where the arm goes. */
 export function landOfWhom(spec: RoadSpec, lies: Pick<Lies, 'lines'>, p: Vec2): Area {

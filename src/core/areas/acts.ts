@@ -4,7 +4,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { landedM } from '../frontback/move.ts'
-import { DEARER, HATCHERY, HEART, LAB, LETTERS, LOAN, LOTS, MARKET, MOVE_IN, NET, NURSERY, PLANES, RANGE, RESORT, RIDE, TOWN, type AreaId, type HeartId } from '../data/areas.ts'
+import { DEARER, HATCHERY, LAB, LETTERS, LOAN, LOTS, MARKET, MOVE_IN, NET, NURSERY, PLANES, RANGE, RESORT, RIDE, TOWN, isZone, type AreaId, type HeartId } from '../data/areas.ts'
 import { FB_SPECIES, MOVE, NAME_MAX, type FenceKind } from '../data/frontBack.ts'
 import { bornCoat, genesOf, givesOf, ofItsKind, statsOf, type Genes } from '../data/genes.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../data/island.ts'
@@ -50,7 +50,7 @@ import { STONE_BOX, stoneAnswered, stoneStands, withStone } from './stone.ts'
 import { NO_BROOD, areaOf, areaPriceM, mostEver, withArea, type Area, type Courting, type Crate, type Flyer, type Isle, type Jar, type Nursery, type Order, type Range, type Resort, type Want, type ZooLeft } from './state.ts'
 
 export type AreaAct =
-  | { readonly do: 'buy'; readonly area: AreaId }
+  | { readonly do: 'buy'; readonly area: AreaId; /** What he calls it. */ readonly name?: string }
   /** One of the zoo's own acts on an area's site: a pen, a building, a move, a sale, a fence, a name, a coat, a tower. */
   | { readonly do: 'site'; readonly area: HeartId; readonly action: Action }
   /** An animal of the zoo's out of its crate and into a pen. */
@@ -346,9 +346,9 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
   if (a.do === 'buy') {
     if (areaOf(isle, a.area)) return no({ code: 'same' })
     const priceM = areaPriceM(isle, a.area)
-    if (priceM === null || !(a.area in HEART)) return no({ code: 'not-for-sale' })
+    if (priceM === null || !isZone(a.area)) return no({ code: 'not-for-sale' })
     const id = a.area as HeartId
-    let area = newArea(isle.seed, id, isle.day)
+    let area: Area = { ...newArea(isle.seed, id, isle.day), ...(a.name === undefined ? {} : { name: a.name }) }
     // The animals that come with it are named as no other on the island is.
     const worn = namesWorn(isle)
     let { bred } = isle
@@ -668,7 +668,7 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
       return done(withRange(area, { ...r, hunted: a.on }), 0)
     }
     case 'ride': {
-      if (!rideGates(area.id)) return no({ code: 'unknown', id: -1 })
+      if (!rideGates(area)) return no({ code: 'unknown', id: -1 })
       if (a.line === null) return area.ride ? done({ ...area, ride: null }, 0) : no({ code: 'same' })
       const line = a.line
       if (!isLoop(area, line)) return no({ code: 'open-loop' })
@@ -783,7 +783,7 @@ function mast(area: Area, a: Extract<AreaAct, { do: 'mast' }>, done: (next: Area
   const before = coveredBy(sky.masts)
   if (a.down) {
     if (!sky.masts.includes(a.cell)) return no({ code: 'unknown', id: a.cell })
-    if (givenMasts(area.id).includes(a.cell)) return no({ code: 'fixed' })
+    if (givenMasts(area).includes(a.cell)) return no({ code: 'fixed' })
     const masts = sky.masts.filter((m) => m !== a.cell), room = roomOf(masts)
     // A mast that held a further one within its rope's reach cannot go before it.
     if (masts.some((m) => masts.length > 1 && ropeTo(masts.filter((x) => x !== m), m) > NET.reach)) return no({ code: 'rope', squares: NET.reach })

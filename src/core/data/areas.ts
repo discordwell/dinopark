@@ -43,15 +43,40 @@ export const LATE_NAMES: readonly string[] = [
 export const AREAS_EDITION = 12
 
 /** The hearts that are built; the other areas are on paper (areas.md) and wild on the island. */
-/** Areas sold bare, once every heart is the player's (R282): ground, a halt on the road and a keepers' yard, and nothing else. */
+/** Kinds sold bare, once every heart is the player's (R282): ground, a halt on the road and a keepers' yard, and nothing else. Each is a zoo, by the land it lies on. */
 export type WildId = 'high' | 'woods' | 'townroad'
 export const WILDS: readonly WildId[] = ['high', 'woods', 'townroad']
-/** An area that can be the player's. */
-export type HeartId = 'landing' | 'stables' | 'safari' | 'aviary' | 'hatchery' | WildId
-export const HEARTS: readonly HeartId[] = ['landing', 'stables', 'safari', 'aviary', 'hatchery']
-/** Every area that can be bought or is had from the first: the hearts, then the bare ones. */
-export const OURS: readonly HeartId[] = [...HEARTS, ...WILDS]
+/** What a zone is (R449, "Kind apart from place"): the house that comes with it, what is done there, its hall at night. Every table that asks what an area is asks for this. */
+export type Kind = 'landing' | 'stables' | 'safari' | 'aviary' | 'hatchery' | WildId
+export const HEARTS: readonly Kind[] = ['landing', 'stables', 'safari', 'aviary', 'hatchery']
+export const KINDS: readonly Kind[] = [...HEARTS, ...WILDS]
+/**
+ * A zone that can be the player's: its kind, its number among those of its kind, and its place, the square of the island its ground begins at (`SQUARE_M`): `stables2@4,3`. The kind alone is
+ * the one that stands where the plan has it (AREAS).
+ */
+export type HeartId = Kind | `${Kind}${number}@${number},${number}`
+/** Every area of the plan that can be bought or is had from the first: the hearts, then the bare ones. */
+export const OURS: readonly HeartId[] = KINDS
 export type AreaId = HeartId | 'lake'
+/** One square of the island, metres to a side: ten of a site's cells. */
+export const SQUARE_M = 240
+
+interface ZoneIs { readonly kind: Kind; readonly n: number; readonly at: { readonly x: number; readonly y: number } | null }
+const zones = new Map<string, ZoneIs>()
+/** What an id says. The kind alone is the first of its kind, at the plan's place. */
+export function zoneOf(id: HeartId): ZoneIs {
+  let z = zones.get(id)
+  if (z === undefined) {
+    const said = /^([a-z]+)(\d+)@(-?\d+),(-?\d+)$/.exec(id)
+    z = said === null ? { kind: id as Kind, n: 1, at: null } : { kind: said[1] as Kind, n: Number(said[2]), at: { x: Number(said[3]), y: Number(said[4]) } }
+    zones.set(id, z)
+  }
+  return z
+}
+export const kindOf = (id: HeartId): Kind => zoneOf(id).kind
+export const zoneId = (kind: Kind, n: number, x: number, y: number): HeartId => `${kind}${n}@${x},${y}`
+/** Whether a word names a zone: a kind, or a kind with its number and its place. */
+export const isZone = (id: string): id is HeartId => (KINDS as readonly string[]).includes(zoneOf(id as HeartId).kind)
 
 export interface AreaSpec {
   readonly id: AreaId
@@ -83,7 +108,27 @@ export const AREAS: readonly AreaSpec[] = [
   { id: 'lake', name: 'The lake', x: 1040, z: 1260, priceM: null, roads: ['safari', 'stables', 'townroad'], land: 'meadow' },
   { id: 'townroad', name: 'The town road', x: 1880, z: 1170, priceM: 14, roads: ['lake', 'hatchery'], land: 'shore' },
 ]
-export const areaSpec = (id: AreaId): AreaSpec => AREAS.find((a) => a.id === id)!
+/** What a zone is called that he gave no name: its kind and its number. */
+const NTH: Readonly<Record<Kind, string>> = { landing: 'Landing', stables: 'Stables', safari: 'Open range', aviary: 'Cliffs', hatchery: 'Hatchery', high: 'Zoo', woods: 'Zoo', townroad: 'Zoo' }
+const placed = new Map<HeartId, AreaSpec>()
+/** An area's row: the plan's, or for a zone with a place of its own its kind's, moved there. No road of the plan runs to it (reading.ts roadHops). */
+export function areaSpec(id: AreaId): AreaSpec {
+  const row = AREAS.find((a) => a.id === id)
+  if (row !== undefined || id === 'lake') return row!
+  let own = placed.get(id)
+  if (own === undefined) {
+    const { kind, n, at } = zoneOf(id), of = AREAS.find((a) => a.id === kind)!
+    placed.set(id, (own = { ...of, id, name: `${NTH[kind]} ${n}`, x: at!.x * SQUARE_M, z: at!.y * SQUARE_M, roads: [] }))
+  }
+  return own
+}
+/** Where an area stands among others in a list: the plan's in the plan's order, then the rest by kind and number. */
+export const areaOrder = (id: AreaId): number => {
+  const i = AREAS.findIndex((a) => a.id === id)
+  if (i >= 0 || id === 'lake') return i
+  const { kind, n } = zoneOf(id)
+  return AREAS.length + n * KINDS.length + KINDS.indexOf(kind)
+}
 /** The town, past the park's gate: where its middle stands, metres, and the area the road to it leaves from. */
 /** "it costs more as the areas become more inhabited and becomes prohibitively expensive if you want to buy out the town's grid itself though there's a cheevo for that" (the owner). [07: $604M] */
 export const TOWN = { x: 2850, z: 880, from: 'hatchery' as AreaId, priceM: 604 } as const
@@ -134,7 +179,7 @@ export interface HeartSpec {
   readonly net?: { readonly rocks: readonly (readonly [number, number])[]; readonly masts: readonly (readonly [number, number])[]; readonly flyers: number }
 }
 
-export const HEART: Readonly<Record<HeartId, HeartSpec>> = {
+export const HEART: Readonly<Record<Kind, HeartSpec>> = {
   /** The airstrip on the shore, the hotel beside it, the command center with its tunnel and guard post. */
   landing: {
     halt: { x: 4, y: 0, turn: 'south' },
@@ -226,8 +271,13 @@ export const HEART: Readonly<Record<HeartId, HeartSpec>> = {
   townroad: { halt: { x: 14, y: 0, turn: 'south' }, keepers: { x: 19, y: 0, turn: 'south' }, control: null, pieces: [], paths: [], lanes: [], ride: null, jeepGate: null, pens: [] },
 }
 
+/** An area by what stands in it. */
+export interface Hearted { readonly id: HeartId }
+/** The heart an area has: its kind's. */
+export const heartOf = (a: Hearted): HeartSpec => HEART[kindOf(a.id)]
+
 /** What each area's land is made of, drawn by the seed round the heart (land.ts). */
-export const LAND: Readonly<Record<HeartId, { readonly crags?: readonly [number, number]; readonly stream: boolean; readonly pools: readonly [number, number]; readonly woods: readonly [number, number]; readonly ridges: readonly [number, number] }>> = {
+export const LAND: Readonly<Record<Kind, { readonly crags?: readonly [number, number]; readonly stream: boolean; readonly pools: readonly [number, number]; readonly woods: readonly [number, number]; readonly ridges: readonly [number, number] }>> = {
   landing: { stream: false, pools: [2, 3], woods: [3, 4], ridges: [1, 2] },
   stables: { stream: true, pools: [0, 1], woods: [3, 5], ridges: [0, 1] },
   safari: { stream: false, pools: [2, 3], woods: [2, 3], ridges: [2, 3] },
@@ -619,7 +669,7 @@ export type WishId =
   | 'range' | 'prey' | 'hunters' | 'breeding' | 'lodgeBeds' | 'station' | 'greatRange' | 'raptorHeads' | 'rexHead'
   | 'pair' | 'calls' | 'teeth' | 'away' | 'fullYard' | 'rexEgg'
   | 'lookout' | 'dive' | 'flock' | 'cliffBeds' | 'greatNet' | 'allShows'
-export const WISHES: Readonly<Record<HeartId, readonly { readonly id: WishId; readonly paysM: number }[]>> = {
+export const WISHES: Readonly<Record<Kind, readonly { readonly id: WishId; readonly paysM: number }[]>> = {
   landing: [
     { id: 'quietBeds', paysM: 6 },
     { id: 'roomView', paysM: 7 },

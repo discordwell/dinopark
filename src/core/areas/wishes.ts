@@ -3,10 +3,10 @@
  * how far it has come. The wishes are how a heart says what it wants beside it; none is a rule, and nothing stops when
  * one is left.
  */
-import { NET, WISH, WISHES, type HeartId, type WishId } from '../data/areas.ts'
+import { NET, WISH, WISHES, kindOf, type HeartId, type WishId } from '../data/areas.ts'
 import { isHunter } from './hatchery.ts'
 import { readIsle, type AreaReading } from './reading.ts'
-import type { Isle } from './state.ts'
+import { firstOf, type Isle } from './state.ts'
 
 export interface Wish {
   readonly id: WishId
@@ -65,11 +65,11 @@ function progress(a: AreaReading, id: WishId, resorts: AreaReading['resorts']): 
 }
 
 /** A heart's wishes in the order it asks them. */
-export const orderOf = (isle: Pick<Isle, 'order'>, heart: HeartId): readonly WishId[] => isle.order?.[heart] ?? WISHES[heart].map((w) => w.id)
-/** The heart's open wish; null when all of them are done, the heart is not ours, or its last was met just now and the next comes in a while. */
+export const orderOf = (isle: Pick<Isle, 'order'>, heart: HeartId): readonly WishId[] => isle.order?.[heart] ?? WISHES[kindOf(heart)].map((w) => w.id)
+/** The heart's open wish; null when all of them are done, the heart is not ours or not the first of its kind (whose people have asked already), or its last was met just now and the next comes in a while. */
 export function wishNow(isle: Isle, heart: HeartId): Wish | null {
-  if (isle.asks[heart] !== undefined) return null
-  const id = orderOf(isle, heart)[isle.wishes[heart] ?? 0], w = WISHES[heart].find((x) => x.id === id)
+  if (isle.asks[heart] !== undefined || firstOf(isle, kindOf(heart))?.id !== heart) return null
+  const id = orderOf(isle, heart)[isle.wishes[heart] ?? 0], w = WISHES[kindOf(heart)].find((x) => x.id === id)
   const { areas } = readIsle(isle), a = areas.find((x) => x.area.id === heart)
   return w && a ? { ...w, heart, ...progress(a, w.id, areas.flatMap((x) => x.resorts)) } : null
 }

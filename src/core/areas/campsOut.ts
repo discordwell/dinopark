@@ -5,7 +5,7 @@
  */
 import type { Camp, CampKind, Goal, RoadKind } from '../../contract/journey.ts'
 import { CAMPS, CAMP_TURNS, turnNow } from '../data/camps.ts'
-import { SITS } from '../data/landmarks.ts'
+import { sitsAt } from '../data/landmarks.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { areasOfTheNight } from '../journey/areas.ts'
 import { campsOf } from '../journey/camps.ts'
@@ -56,7 +56,7 @@ export function campsThis(isle: Isle): readonly CampOut[] {
   if (isle.areas.length === 0) return []
   const after = isAfter(isle)
   return campsAt(isle).filter((c) => outOn(isle, turnNow(isle), c.kind)).map(({ kind, by }) => {
-    const [x, z] = SITS[by], nth = before(isle, kind).length, third = after && kind === 'kettle' && nth === CAMPS.third ? thirdOf(isle) : undefined, set = thingsBy(isle, by)
+    const [x, z] = sitsAt(by), nth = before(isle, kind).length, third = after && kind === 'kettle' && nth === CAMPS.third ? thirdOf(isle) : undefined, set = thingsBy(isle, by)
     // As the night begins the picture is as the night finds it, however few turns the painter had.
     return { kind, by, at: { x, z }, nth, after, ...(set.length ? { has: set.map((t) => t.kind) } : {}), ...(third ? { third } : {}), ...(kind === 'easel' ? { picture: nights(isle) ? PAINTED : pictureOn(nth, after) } : {}) }
   })
