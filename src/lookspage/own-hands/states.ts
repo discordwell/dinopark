@@ -68,5 +68,9 @@ export const STATES: Readonly<Record<string, Partial<OwnHands>>> = {
   riflelow: { gun: 'rifle', low: 1 },
   rifleeye: { gun: 'rifle', raised: 1 },
   mag12: { gun: 'rifle', open: 1, magazine: { out: 1, rounds: 12, holds: 12 } },
+  mag20: { gun: 'rifle', open: 0.2, magazine: { out: 0.2, rounds: 7, holds: 12 } },
+  mag36: { gun: 'rifle', open: 0.36, magazine: { out: 0.36, rounds: 7, holds: 12 } },
+  mag50: { gun: 'rifle', open: 0.5, magazine: { out: 0.5, rounds: 7, holds: 12 } },
+  mag70: { gun: 'rifle', open: 0.7, magazine: { out: 0.7, rounds: 7, holds: 12 } },
   mag3: { gun: 'rifle', open: 1, magazine: { out: 1, rounds: 3, holds: 12 } },
 }

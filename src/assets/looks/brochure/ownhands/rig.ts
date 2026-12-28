@@ -8,6 +8,7 @@ import { between, clamp, DOWN, frameOf, hangOpen, held, inChamber, leftAtCylinde
 import { createRevolver, CYLINDER, HAMMER, MUZZLE, OPENS, ROD, SIGHT_LINE, TRIGGER } from './revolver.ts'
 import { createPieces, cutCarton, cutCase, cutRound, cutTreat } from './rounds.ts'
 import { createRifle, RIFLE } from './rifle.ts'
+import { COMES_TO_IT, FORE_HOLD, MAGAZINE_HOLD, wristOn } from './rifleHold.ts'
 import { BOTTLE, cutBottle } from './bottle.ts'
 import { cutLamp, LAMP_HELD } from './lamp.ts'
 
@@ -449,10 +450,11 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
       } else rifle.show(h.magazine?.rounds ?? 12, h.magazine?.holds ?? 12)
       // The rifle's magazine: in its well, or out of it and up before the eye.
       const magazineTo = (out: number): Hang => {
-        const well: Hang = { at: v(...RIFLE.well).applyMatrix4(gunTo), turn: gunTurn }
-        const k2 = between(out, 0.12, 0.95)
+        // Straight down out of the well first, as long as it is in it; then round to his eye.
+        const [x, y, z] = RIFLE.well, well: Hang = { at: v(x, y - 0.095 * between(out, COMES_TO_IT, 0.6), z).applyMatrix4(gunTo), turn: gunTurn }
+        const k2 = between(out, 0.46, 0.98)
         const to = mix(well, MAGAZINE, k2)
-        to.at.y -= 0.09 * Math.sin(PI * k2)
+        to.at.y -= 0.03 * Math.sin(PI * k2)
         return to
       }
       rifle.magazine.visible = gunned && !pistol
@@ -514,6 +516,7 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
       // ---- the left hand: where it is wanted most
       const inGun = (p: Vector3): Vector3 => p.applyMatrix4(gunTo)
       const gunWay = (d: Vector3): Vector3 => d.applyQuaternion(gunTurn)
+      const underFore = (): Wrist => ({ at: inGun(FORE_HOLD.at.clone()), turn: gunTurn.clone().multiply(FORE_HOLD.turn), pose: FORE_HOLD.pose })
       let want: Wrist | null = null
       let near = 0.075, inHand: Pick<AtCylinder, 'shut' | 'fingers'> & { readonly n: number } | null = null
       let palmful = 0, rolled = false, lamped = false
@@ -574,8 +577,10 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
         near = 0
         inHand = { n: c.palm, shut: c.shut, fingers: c.fingers }
       } else if (mag > 0.02) {
-        want = held(magazineTo(mag).at.clone().add(v(-0.092, -0.142, 0.012)), v(0.62, 0.62, -0.42), v(0.72, -0.2, 0.55), HAND.pinch)
-        near = 0.05
+        // Off the fore-end, opened and under it, to the magazine while that is in its well; and from then on the two are one.
+        const { at, turn } = magazineTo(mag), on = wristOn(at, turn), comes = between(mag, 0.02, COMES_TO_IT), away = Math.sin(PI * comes), cradles = underFore()
+        want = { at: cradles.at.clone().lerp(on.at, comes).add(gunWay(v(-0.035 * away, -0.05 * away, 0))), turn: cradles.turn.clone().slerp(on.turn, comes), pose: blend(blend(cradles.pose, MAGAZINE_HOLD.pose, comes), HAND.open, 0.8 * away) }
+        near = 0
       } else if (W !== null) {
         const on = onWheel(W.left, -1, false, s, h.hurt), k = clamp(W.share)
         want = { at: DOWN.at.clone().lerp(on.at, k), turn: DOWN.turn.clone().slerp(on.turn, k), pose: blend(HAND.rest, on.pose, k) }
@@ -594,7 +599,7 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
         lamped = true
         near = 0.07
       } else if (gunned && !pistol) {
-        want = held(inGun(v(-0.03, -0.028, -0.17)), gunWay(v(0.38, 0.2, -1)), gunWay(v(0.35, 1, 0)), HAND.cradle)
+        want = underFore()
         near = 0.02
       }
       // R447: behind a terminal it stays where it is, however fast he turns his head.
