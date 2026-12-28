@@ -105,6 +105,7 @@ for (const night of nights) {
 }
 // States a page tool has kept (tools/look/lift-frames.ts --states and the like).
 for (const file of arg('states', '').split(',').filter((x) => x !== '')) apart(JSON.parse(readFileSync(file, 'utf8')) as BreachAct, file.split('/').at(-1)!, [1.5])
+if (pictures.length === 0) { console.log('nothing of that in these nights'); process.exit(0) }
 const columns = Number(arg('columns', '6'))
 sheet(`${out}/sheet.png`, pictures.map((x) => x.rgb), w, h, columns)
 pictures.forEach((x, i) => console.log(`${Math.floor(i / columns) + 1}.${(i % columns) + 1}  ${x.said}`))
