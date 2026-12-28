@@ -41,7 +41,7 @@ it.each(ISLES)('on the card of an animal nobody is spoken of but that one: %s', 
       for (const says of [saysToday(talk, p.carer!, on), saysMet(talk, p.carer!, on)]) {
         if (!says) continue
         // Two that call to one another: his sentence is of both, and says so.
-        if (strange(says.text, p.name).length && says.told?.line !== 'calls') wrong.push(`${p.name}, ${says.who}: ${says.text}`)
+        if (strange(says.text, p.name).length && !/\bcall(s|ed)\b/.test(says.text)) wrong.push(`${p.name}, ${says.who}: ${says.text}`)
       }
       const told = saysToday(talk, p.carer!, on)?.told
       if (told) isle = { ...isle, heard: hears(isle.heard, told, isle.day) ?? isle.heard ?? [] }

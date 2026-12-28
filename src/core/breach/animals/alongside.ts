@@ -13,6 +13,7 @@
 import type { Actor, AnimalTickInput, BreachEvent, BreachState } from '../../../contract/breach.ts'
 import type { GameEvent } from '../../../contract/game.ts'
 import type { PackId, PenId, Tick } from '../../../contract/ids.ts'
+import type { PackSpecies } from '../../../contract/park.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { CoasterWay, OwnCoaster } from '../../../contract/ownPark.ts'
 import type { PairMind, Prowling } from '../../../contract/prowl.ts'
@@ -26,6 +27,7 @@ import { fitOf, HUNTER, openNear, wayBetween } from '../../ground/ways.ts'
 import { tickOf } from '../../ids.ts'
 import { onRails } from '../coasters.ts'
 import { hatchOfPen, keptPenOf, penGround } from '../roomPlace.ts'
+import { besideCar } from '../seat.ts'
 import { bigComesTo } from './bigWay.ts'
 import type { KeptPlace } from './holders.ts'
 import { roundOf, yawOf } from './prowlRounds.ts'
@@ -44,6 +46,9 @@ export interface Rumble {
   /** Times it was let off tonight. */
   readonly runs: number
   readonly stair: Vec2
+  /** R438: he sits in it; and it is the first time tonight that he rides. */
+  readonly his?: true
+  readonly once?: true
 }
 
 type Answer = OwnCoaster['answers'][number]
@@ -98,12 +103,33 @@ function secondsTo(c: CoasterWay, t: Rumble, m: number): number {
   const at = (x: number): number => (c.round.find((p) => p.m >= x) ?? c.round.at(-1)!).t
   return Math.max(0, at(m) - at(t.m))
 }
-/** Where a pair that ran beside the train by day goes for it now: where it always ran, till the train is there; then beside it, a little ahead. */
-function racesTo(level: BreachLevel, t: Rumble, a: Answer, lead: Actor): Pick<NonNullable<PairMind['runs']>, 'at' | 'aside' | 'low' | 'pace'> {
-  const c = coasterOf(level, t), start = under(level, c, a.from), left = secondsTo(c, t, a.from - F.startsMetres)
-  // One that would come there too late goes for the train.
-  if (left > 0 && (distance(lead.at, start.at) * F.detour) / speedOf(lead.kind) < left + 3) return { ...start, low: true }
+/** Where a pair that ran beside the train by day goes for it now: where it always ran (`from`, metres along), till the train is there; then beside it, a little ahead. */
+function racesTo(level: BreachLevel, t: Rumble, from: number | null, lead: Actor): Pick<NonNullable<PairMind['runs']>, 'at' | 'aside' | 'low' | 'pace'> {
+  const c = coasterOf(level, t)
+  if (from !== null) {
+    const start = under(level, c, from), left = secondsTo(c, t, from - F.startsMetres)
+    // One that would come there too late goes for the train.
+    if (left > 0 && (distance(lead.at, start.at) * F.detour) / speedOf(lead.kind) < left + 3) return { ...start, low: true }
+  }
   return { ...under(level, c, t.m + F.ahead + t.speed * 0.4), pace: t.speed }
+}
+const farEnds = new WeakMap<CoasterWay, number>()
+/** R438: the metres along its rails at which a coaster is farthest from its station. */
+function farEnd(c: CoasterWay): number {
+  let m = farEnds.get(c)
+  if (m === undefined) farEnds.set(c, (m = c.path.reduce((a, p) => (distance(p, c.station.at) > distance(a, c.station.at) ? p : a)).m))
+  return m
+}
+/** R438: the first place ahead of the train he rides where it goes so low that he sees what runs under it, and that this pair is at before it; null: none. */
+function meetsIt(level: BreachLevel, t: Rumble, lead: Actor): number | null {
+  const c = coasterOf(level, t), pace = speedOf(lead.kind), { low, high, step } = F.his
+  for (let m = Math.max(t.m, F.his.clear) + step; m < c.long - F.his.clear; m += step) {
+    const p = onRails(c, m), off = distance(lead.at, p)
+    if (off > F.his.goes) continue
+    const { at } = under(level, c, m), up = p.y - at.y
+    if (up > low && up < high && (off * F.detour) / pace + 1.5 < secondsTo(c, t, m) && openNear(level, fitOf(lead.kind), at, 5) !== null) return m
+  }
+  return null
 }
 
 /** One tick of who goes with the trains, after the pairs have thought and before they move. */
@@ -114,9 +140,9 @@ export function followTrains(level: BreachLevel, input: Pick<AnimalTickInput, 't
   const penOf = (m: PairMind): Bounds | null => { const pen = roundOf(level, m)!.pen; return pen === undefined ? null : penGround(level, level.rooms![pen.zone]!.hatches[pen.hatch]!) }
   const outOfReach = (m: PairMind): boolean => player.up !== undefined || pairs.get(m.pack)!.every((a) => feetOf(level, player) - feetOf(level, a) > HEIGHTS.bound.most)
   /** It comes to where it last heard the train, stands there and looks round, and goes home. */
-  const comesTo = (m: PairMind, lead: Actor): PairMind => {
-    const last = m.runs!.train, at = openNear(level, fitOf(lead.kind), { ...last, y: groundAt(level, last) }, 8)
-    return at === null ? { ...lets(m, 'givingUp', tick), senser: lead.id } : { ...lets(m, 'unaware', tick), visits: { at, by: tickOf((tick as number) + ticks(distance(lead.at, at) / PROWLERS.visits.pace + 30)), stands: F.standSeconds } }
+  const comesTo = (m: PairMind, lead: Actor, stays?: number): PairMind => {
+    const last = m.runs!.train, at = openNear(level, fitOf(lead.kind), { ...last, y: groundAt(level, last) }, 8), walks = distance(lead.at, at ?? last) / PROWLERS.visits.pace
+    return at === null ? { ...lets(m, 'givingUp', tick), senser: lead.id } : { ...lets(m, 'unaware', tick), visits: { at, by: tickOf((tick as number) + ticks(walks + 30)), stands: stays === undefined ? F.standSeconds : Math.max(F.standSeconds, stays - walks), ...(stays === undefined ? {} : { far: true }) } }
   }
 
   const next = minds.map((m): PairMind => {
@@ -128,13 +154,25 @@ export function followTrains(level: BreachLevel, input: Pick<AnimalTickInput, 't
     let r = m.runs
     if (t.moves) {
       const answer = r.ran === true ? answerOf(level, t, pensOfPacks(level).get(m.pack)) : null
-      const heard = near(pair, t.at) <= (answer === null ? COASTER_HEARD.train : F.ran)
+      const heard = near(pair, t.at) <= (r.meets !== undefined && t.m < r.meets ? F.his.heard : answer === null && r.ran !== true ? COASTER_HEARD.train : F.ran)
       const { low: _l, pace: _p, ...on } = r, last = heard ? { train: t.at, heard: tick } : {}
-      if (answer !== null) r = { ...on, ...last, ...racesTo(level, t, answer, lead) }
+      // R438: after the one he rides they go till they no longer have it. Those that were about the station go no farther with it than its far end, and stay there a good while after it is home; of the rest one pair comes in with it.
+      if (t.his === true && r.ran === true && pen === null) {
+        const c = coasterOf(level, t), left = secondsTo(c, t, Infinity), lost = (tick as number) - (r.heard as number) > ticks(1)
+        if (r.near === true && (lost || t.m > farEnd(c))) return comesTo({ ...m, runs: { ...r, ...last } }, lead, left + F.his.away)
+        // The second time they have learnt that it only goes round: nobody comes in with it.
+        if (lost || (left < F.his.comesIn && t.once !== true) || (left < F.his.comesIn && minds.some((o) => o !== m && o.runs?.coaster === t.coaster && o.runs.ran === true && o.runs.rank < r.rank && roundOf(level, o)!.pen === undefined))) return comesTo({ ...m, runs: r }, lead)
+        return { ...m, runs: { ...on, ...last, ...racesTo(level, t, r.meets ?? null, lead) } }
+      }
+      if (answer !== null) r = { ...on, ...last, ...racesTo(level, t, answer.from, lead) }
       else if (heard) r = { ...on, ...last, ...under(level, coasterOf(level, t), t.m) }
       // Out of its pen's hearing, or of its own, it lets it go; one that only came to see goes to where that was.
       if (pen !== null && answer !== null && t.m > answer.from && offBox(pen, t.at) > F.penMetres * 1.5) return { ...lets(m, 'givingUp', tick), senser: lead.id }
       if (answer === null && ((tick as number) - (r.heard as number) > ticks(1) || distance(lead.at, roundOf(level, m)!.home) > F.roams)) return comesTo({ ...m, runs: r }, lead)
+    } else if (t.his === true && pen === null && r.ran === true) {
+      // R438: it has stood, and what they ran with sits in it: up the stair they go, and look for him along the cars.
+      const front = coasterOf(level, t), at = openNear(level, fitOf(lead.kind), besideCar(front), 2.5)
+      return at === null ? { ...lets(m, 'givingUp', tick), senser: lead.id } : { ...lets(m, 'unaware', tick), visits: { at, by: tickOf((tick as number) + ticks(F.his.looks.by)), stands: F.his.looks.stands, hurries: tickOf((tick as number) + ticks(F.his.looks.hurries)), far: true } }
     } else if (r.ran !== true) return comesTo(m, lead)
     else if (pen !== null) return { ...lets(m, 'givingUp', tick), senser: lead.id }
     else if (r.waits === undefined) {
@@ -163,12 +201,15 @@ export function followTrains(level: BreachLevel, input: Pick<AnimalTickInput, 't
     let racing = next.filter((m) => m.runs?.coaster === t.coaster && m.runs.ran === true && roundOf(level, m)!.pen === undefined).length
     for (const { m, k, pen, d, answer } of found) {
       const lead = pairs.get(m.pack)![0]!, ear = lead.prowl?.does === 'sleeps' ? PROWLERS.ears.sleeps : lead.prowl?.does === 'eats' ? PROWLERS.ears.eats : 1
-      const races = answer !== null && (pen === null ? racing < F.most && d <= F.ran : penHears(level, t, answer, lead))
+      // R438: the one he rides is the loudest thing on the island: whoever is free and hears it goes to where it will come by low, or after it.
+      if (t.his === true && pen === null && m.visits?.far === true) continue
+      const meets = t.his === true && pen === null && racing < F.his.most && d <= F.his.heard * ear && (tick as number) % F.his.asks === k % F.his.asks ? meetsIt(level, t, lead) : null
+      const races = meets !== null || (t.his === true && pen === null ? racing < F.his.most && d <= F.his.after * ear : answer !== null && (pen === null ? racing < F.most && d <= F.ran : penHears(level, t, answer, lead)))
       if (!races && (pen !== null || d > COASTER_HEARD.train * ear || m.visits?.stands === F.standSeconds)) continue
       if (races && pen === null) racing++
       const { until: _u, stands: _s, visits: _v, guards: _g, heading: _h, follows: _f, ...rest } = m
       say(m, lead, 'huh')
-      next[k] = { ...rest, knows: 'following', since: tick, sure: Math.min(m.sure, 0.9), runs: { coaster: t.coaster, train: t.at, heard: tick, ...here, rank: ranks(), ...(races ? { ran: true as const } : {}) } }
+      next[k] = { ...rest, knows: 'following', since: tick, sure: Math.min(m.sure, 0.9), runs: { coaster: t.coaster, train: t.at, heard: tick, ...here, rank: ranks(), ...(races ? { ran: true as const } : {}), ...(meets === null ? {} : { meets }), ...(t.his === true && distance(lead.at, t.stair) < F.his.station ? { near: true as const } : {}) } }
     }
   }
   return next
@@ -200,6 +241,21 @@ export function runOn(level: BreachLevel, a: Actor, mind: PairMind, i: number, t
   const on = walk(a, way, pace), does = runs ? 'runs' : 'goes'
   return inMode(on.a, { does, since: since(does), way: on.way })
 }
+
+/** R438: one of those that run beneath the train he rides springs at his car, once in a ride, from before it and to one side, where he sees it; it falls short (view/seatView.ts springsSeen). */
+export function springsAtHim(level: BreachLevel, b: BreachState, trains: readonly Rumble[] | undefined, events: BreachEvent[]): BreachState {
+  const t = trains?.find((x) => x.his === true && x.moves), n = t === undefined ? undefined : b.coasters![t.coaster]!
+  if (t === undefined || n!.springs !== undefined) return b
+  const { ahead: [near, far], aside, up: [low, high] } = F.his.springs, before = near + t.speed * 0.35, a = b.actors.find((x) => {
+    if (x.mode === 'dead' || x.pack === null || !(x.kind in PACKS_SPRING) || b.prowl?.find((m) => m.pack === x.pack)?.runs?.ran !== true) return false
+    const d = sub(x.at, t.at), on = d.x * t.way.x + d.z * t.way.z, off = d.z * t.way.x - d.x * t.way.z, over = t.at.y - feetOf(level, x)
+    return on > before && on < far + t.speed * 0.35 && Math.abs(off) < aside && Math.abs(off) > 1 && over > low && over < high
+  })
+  if (a === undefined) return b
+  events.push({ kind: 'coaster', coaster: t.coaster, at: { x: a.at.x, z: a.at.z, y: t.at.y - 0.8 }, what: 'springs', by: a.kind as PackSpecies })
+  return { ...b, coasters: b.coasters!.map((x, i) => (i === t.coaster ? { ...x, springs: { actor: a.id, at: b.tick } } : x)) }
+}
+const PACKS_SPRING = { velociraptor: 1, dilophosaurus: 1 } as const
 
 // ---------------------------------------------------------------- the pens' own
 

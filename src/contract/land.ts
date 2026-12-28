@@ -127,6 +127,8 @@ export interface LandRun {
   /** Half its depth, and how high it stands over the ground at its foot, metres. */
   readonly half: number
   readonly top: number
+  /** 614: rock one comes to from either side; else it has a face to the land and a back that is only an outline against the sky. */
+  readonly both?: true
 }
 
 /** A way of earth out of a pit, from its `foot` inside to its `head` on the wall's line: behind a pen's big gate, or a stretch of wall that fell (`fallen`). */
@@ -233,6 +235,8 @@ export interface LandLevel {
    * guests' alone, which have the wall and no fence by day too.
    */
   readonly haha: readonly { readonly pen: PenId; readonly sides: readonly LandSide[]; readonly looks: readonly LandSide[] }[]
+  /** 631, 643: the green lamp by each way out of a pen (src/core/land/outs.ts), the one that burns at the stairs out of a lane: its post, and its glass on an arm over the way, so high over the post's foot. */
+  readonly outs?: readonly { readonly pen: PenId; readonly post: Vec2; readonly glass: Vec2; readonly high: number }[]
 }
 
 export type LandSide = 'north' | 'south' | 'west' | 'east'

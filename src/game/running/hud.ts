@@ -22,6 +22,7 @@ import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import type { Rect } from '../builder/boxPlace.ts'
+import type { Letter } from '../bar/inbox.ts'
 import { isPressed } from '../builder/press.ts'
 import { inARead, standsAt, tallest } from '../builder/steadyCards.ts'
 
@@ -161,6 +162,8 @@ export interface Note {
   readonly from?: string
   /** One of several read one after the other: their buttons stand in one place (builder/steadyCards.ts). */
   readonly chain?: true
+  /** The same as a letter for the inbox of the page with a bar (src/game/bar); absent: it stands there by itself already (HudView.letters). */
+  readonly letter?: Letter
 }
 
 /** What the strip at the top says, where it is not a party of the zoo's: whose paper it is, who asks and what, what is counted, and the date. */
@@ -225,6 +228,10 @@ export interface HudView {
   readonly more?: boolean
   /** A party he has asked to come: the day, what for, and how much of it is there. */
   readonly comes?: FurtherRow | null
+  /** For the page with a bar (src/game/bar): what stands in its inbox now, the park's rating of 100, and who goes for its fence just now, with the place over its pen on the page. */
+  readonly letters?: readonly Letter[]
+  readonly rating?: number | null
+  readonly alarm?: { readonly names: readonly string[]; readonly at: { readonly x: number; readonly y: number } | null } | null
 }
 
 export interface HudHandlers {

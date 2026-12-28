@@ -144,6 +144,8 @@ if (mode === 'shoot') {
   await load()
   const cdp = await page.context().newCDPSession(page)
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(30 / Number(process.env.FILM_EVERY ?? 1)), '-c:v', 'mjpeg', '-i', '-', ...(process.env.FILM_CODEC ? ['-c:v', process.env.FILM_CODEC, '-preset', 'veryfast', '-crf', '14'] : ['-c:v', 'h264_videotoolbox', '-b:v', '24M']), '-pix_fmt', 'yuv420p', out], { stdio: ['pipe', 'inherit', 'inherit'] })
+  // Without its encoder there is no film: until 2026-12-27 it went on filming into nothing.
+  ff.on('exit', (code) => { if (code) { console.error('ffmpeg ended with ' + code); process.exit(1) } })
   const began = performance.now()
   // Every so many frames one: a look at the whole of it costs a third.
   const every = Number(process.env.FILM_EVERY ?? 1)

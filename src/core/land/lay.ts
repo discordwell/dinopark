@@ -23,12 +23,14 @@ import { standLies } from './rests.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import { alongWay, groundOf, isThick, outOfBox, sampleAt, sideOf, surfaceAt } from './ground.ts'
+import { alongWay, groundOf, isThick, outOfBox, sampleAt, sideOf, surfaceAt, type Ground } from './ground.ts'
 import { bridgedOver, dig, outOfCuts, type Cuts } from './place/cuts.ts'
 import { furnish, grown, zoneAt } from './place/dress.ts'
 import { layDoors, layRide, layTracks, layWalks, rolled, streamsOf, type Paths } from './place/paths.ts'
 import { Tiles } from './place/route.ts'
-import { siteOf, type Site, type SitePen } from './place/site.ts'
+import { SIDES, siteOf, type Site, type SitePen } from './place/site.ts'
+import { LAND_ENDS } from '../data/wild.ts'
+import { outsOf } from './outs.ts'
 
 /** What of the flat night never stands on the land: the river is waded, and what grew or stood along the walk is laid again. */
 const GONE = /^(water|trunk|body):/
@@ -138,10 +140,35 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
       ...streams.flatMap((s) => s.at.filter((_, i) => i % 6 === 3).map(([x, z]) => ({ at: { x, z }, why: 'water' as const }))),
     ],
   }
-  const planted = grown(site, bare, cuts, solids)
+  const flat: LandLevel = { ...bare, runs: brokenInto(site, bare, groundOf(bare)) }, planted = grown(site, flat, cuts, solids)
   // Ferns filled the open gate and a boulder lay in the road beyond (two nights by hand, 2026-12-23).
   const off = (s: LandStand): boolean => level.way === undefined || !onTheTownsRoad(level.way, s.at, s.radius)
-  return { ...bare, stands: [...bare.stands, ...planted.filter(off)] }
+  const stands = [...flat.stands, ...planted.filter(off)]
+  return { ...flat, stands, outs: outsOf(site.pens, flat.ramps, stands) }
+}
+
+/**
+ * 597's class, found by tools/play/gates.ts on two of 170 pens (island 1008, 2026-12-27): on the sides guests look in from a sunk pen has its own wall and no fence, and where a keepers' lane went round its corner the
+ * one cut ran into the other: one walked out of a pen that stood whole, its gate shut, by a gap of a metre or two. The reserve's wire stands across it.
+ */
+function brokenInto(site: Site, land: LandLevel, g: Ground): LandRun[] {
+  const low = (p: Vec2): boolean => surfaceAt(g, p.x, p.z) < -1
+  return land.haha.flatMap(({ pen, sides }) => {
+    const pit = land.pits.find((p) => p.pen === pen)
+    if (pit === undefined || site.pens.find((p) => p.id === pen)?.whole !== true) return []
+    const { min, max } = pit.box
+    return SIDES.filter((s) => sides.includes(s.side)).flatMap(({ side, out }) => {
+      const from = { x: out.x > 0 ? max.x : min.x, z: out.z > 0 ? max.z : min.z }, along = { x: Math.abs(out.z), z: Math.abs(out.x) }, long = along.x * (max.x - min.x) + along.z * (max.z - min.z), runs: LandRun[] = []
+      const open = (m: number): boolean => { const p = add(from, scale(along, m)); return low(add(p, scale(out, 0.3))) && low(add(p, scale(out, -0.6))) }
+      for (let m = 0.15; m < long; m += 0.25) {
+        if (!open(m)) continue
+        const begins = m
+        while (m < long && open(m)) m += 0.25
+        runs.push(LAND_ENDS.stand('wire', `broken:${pen}:${side}:${runs.length}`, add(from, scale(along, begins - 0.5)), add(from, scale(along, m + 0.5)), 0))
+      }
+      return runs
+    })
+  })
 }
 
 /**

@@ -3,7 +3,7 @@ import { CLUMPS } from '../../../../core/data/growth.ts'
 import { crag, leaves, snag } from '../habitat.ts'
 import { Cut, define, ink, instance, tile } from '../kit.ts'
 
-const FERN = { leaves: ['#2a9150', '#5cc24a', '#b4e052'] } as const
+const FERN = { leaves: ['#1f8248', '#4fb83f', '#c3e84f'] } as const
 const STONE = { rock: ['#b06a4a', '#e0a062', '#ffd790'] } as const
 /** As long as habitat.ts draws a fallen trunk, and as thick at its foot. */
 const TRUNK = { long: 5.13, foot: 0.83 } as const
@@ -16,8 +16,8 @@ export default define('growth.clump', (press, variant) => {
     else m.at([p.x, 0, p.z], p.yaw, () => {
       m.surface = tile.brush
       // Those round the foot lie out over the ground, those in the middle stand.
-      leaves(m, FERN, 9, p.radius, p.top * 0.55, p.top * 0.34)
-      m.at([0, 0, 0], 0.4, () => leaves(m, FERN, 7, p.radius * 0.66, p.top * 0.86, p.top * 0.3))
+      leaves(m, FERN, 11, p.radius * 1.08, p.top * 0.6, p.top * 0.36)
+      m.at([0, 0, 0], 0.4, () => leaves(m, FERN, 8, p.radius * 0.7, p.top * 0.84, p.top * 0.3))
       m.surface = tile.enamel
     })
   }

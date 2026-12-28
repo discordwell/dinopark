@@ -16,10 +16,11 @@ import { wayOutWhole } from '../breach/animals/bigOneNight.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { placeCell } from '../breach/mapNight.ts'
 import { doorRelaysOf } from '../breach/power.ts'
+import { letDown } from '../breach/cylinder.ts'
 import { snapshotOf } from '../acts/breach.ts'
 import { LEG_GATE } from '../data/journey.ts'
 import { MAP_LIE } from '../data/mapNight.ts'
-import { sirenOf } from '../data/sirens.ts'
+import { silenceOf } from '../data/silences.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { metOnRoad } from '../breach/dear.ts'
 import { rodeMet } from '../breach/field.ts'
@@ -58,8 +59,8 @@ export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly buil
 
 /** How an area is laid on the journey, by how many he saw to before it. */
 export function layingOf(isle: Pick<Cuttable, 'areas' | 'seed' | 'bred' | 'day'>, j: Journey): Laying {
-  const nth = j.seen.length - 1, area = j.seen.at(-1)!, hall = kindOf(area), siren = sirenOf(nth, j.areas.length), his = j.leg.kind === 'area' ? hisOn(isle, j, j.leg) : undefined
-  return { halls: 1, area, hall, ...(his === undefined ? {} : { his }), finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, area, nth), ...(siren === undefined ? {} : { siren }), ...(nth === 0 ? { chair: true as const } : {}), ...(WAY_OF[hall] === 'cable' ? { lift: liftLook(isle, area) } : {}) }
+  const nth = j.seen.length - 1, area = j.seen.at(-1)!, hall = kindOf(area), silence = silenceOf(nth, j.areas.length), his = j.leg.kind === 'area' ? hisOn(isle, j, j.leg) : undefined
+  return { halls: 1, area, hall, ...(his === undefined ? {} : { his }), finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, area, nth), ...(silence === undefined ? {} : { silence }), ...(nth === 0 ? { chair: true as const } : {}), ...(WAY_OF[hall] === 'cable' ? { lift: liftLook(isle, area) } : {}) }
 }
 /**
  * R402: what the high land's cable wears: the cabins and inks of the best line he hung, on the high land itself before any other area; and on its cabin's front the head of the animal he chose for that line, which is the first
@@ -181,7 +182,7 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   const lids = rooms?.lids?.had ?? last.journey!.lids
   const jokes = jokesTold(was, last.journey!.jokes), told = rooms?.first ?? last.journey!.told, met = rooms?.below === undefined ? last.journey!.below : { met: rooms.below.met, stood: rooms.below.stood, ...(rooms.below.rode === undefined ? {} : { rode: rooms.below.rode }), ...(rooms.below.pushes === undefined ? {} : { pushes: rooms.below.pushes }) }
   // What his hand last took is in the coat by now: with the old clock's time on it the hand would hold it up till the end of the night.
-  const { took: _k, ...rest } = hands ?? ({} as Partial<HandsState>), held = { ...rest, ...(rest.fills === undefined ? {} : { fills: { ...rest.fills, from: 0 } }), ...(rest.lamp === undefined ? {} : { lamp: moved(rest.lamp, ['at'], by) }) }
+  const { took: _k, dropped: _c, ...rest } = hands ?? ({} as Partial<HandsState>), held = { ...rest, ...(rest.fills === undefined ? {} : { fills: { ...rest.fills, from: 0 } }), ...(rest.lamp === undefined ? {} : { lamp: moved(rest.lamp, ['at'], by) }) }
   // Who is with him is with him, and nobody waits anywhere further on. (Till 2026-12-26 all five waited at the first hut of the next area, the dead too: day-4,
   // 7885, "'MARSH. Still here.' MARSH? I saw him die at the landing ... If it forgot, it spoils the best sad thing it had".)
   const waiting = fresh.breach.waiting.map((w) => ({ ...w, members: [] }))
@@ -195,7 +196,7 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
     // R389: who knocked has been found, and one thing has stopped as he came: neither is again.
     ...(was.pipe === undefined ? {} : { pipe: { ...moved(was.pipe, ['at'], by), away: true as const } }), ...(was.stopped === undefined ? {} : { stopped: -1 }), ...(was.moon === undefined ? {} : { moon: { ...was.moon, from: -1 } }),
     ...(hurt === undefined ? {} : { hurt: moved(hurt, ['at', 'mindedAt'], by) }), ...(hurtTold === undefined ? {} : { hurtTold: tickOf(hurtTold - by) }), ...(flares === undefined ? {} : { flares }),
-    ...(hands === undefined ? {} : { hands: { ...moved(held as HandsState, ['shotAt', 'fellAt'], by), taken: [], tried: kindsTried(hands), raised: 0, steady: 0, hammer: 0, open: 0, looked: 0 } }),
+    ...(hands === undefined ? {} : { hands: { ...moved(letDown(held as HandsState), ['shotAt', 'fellAt'], by), taken: [], tried: kindsTried(hands) } }),
     ...(mapNight === undefined ? {} : { mapNight: nightCarried(mapNight, fresh.breach.mapNight!, by, level) }),
   }
   const b: BreachState = {

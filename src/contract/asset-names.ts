@@ -120,7 +120,7 @@ export const ASSETS = [
   { name: 'plant.heliconia', size: [5.3, 4.8, 5.3], pivot: 'base', clips: [], what: 'Heliconia clump: understorey in forest cells.' },
   { name: 'plant.meadow', size: [18, 1.4, 10], pivot: 'base', clips: [], what: 'Low drifts of poppies, daisies or buttercups, with occasional sandy rock gardens.' },
   { name: 'plant.rosette', size: [1.9, 1.5, 1.9], pivot: 'base', clips: [], what: 'Ground rosette scattered over meadow and pen ground.' },
-  { name: 'growth.clump', size: [11, 2.8, 11], pivot: 'base', clips: [], what: 'By day, what grows and lies on an open square: ferns, rocks or a fallen trunk (core/data/growth.ts), where the night stands the same.' },
+  { name: 'growth.clump', size: [19, 5, 19], pivot: 'base', clips: [], what: 'By day, what grows and lies on an open square: ferns, rocks or a fallen trunk (core/data/growth.ts), where the night stands the same.' },
 
   // The parts table: pens, fences and gates.
   { name: 'fence.wire', size: [8, 3.0, 0.3], pivot: 'span', clips: [], what: 'Tier-1 wire pen fence bay: comes with every pen; holds nothing strong in the breach. Variant 81 for the distant day plan.' },
@@ -205,7 +205,7 @@ export const ASSETS = [
   { name: 'building.visitor-center', size: [36, 12, 30], pivot: 'base', clips: [], what: 'The visitor center: start and end of the guest walk, where the level spine begins.' },
 
   // Zone control. Keep the feed gate and the old tunnel cage separate.
-  { name: 'zone.hatch', size: [4, 3.6, 3.6], pivot: 'base', clips: ['turn', 'open'], what: 'Sloping wheel hatch. Outside 0, ladder side 1 clear, 2 raptor, 3 dilo, 4 apex, 5 outside with its well open.' },
+  { name: 'zone.hatch', size: [4, 3.6, 3.6], pivot: 'base', clips: ['turn', 'open'], what: 'Sloping hatch, a handle sunk in its lid (R447): turn 0 to 1 it comes up and goes a quarter round. Outside 0, ladder side 1 clear, 2 raptor, 3 dilo, 4 apex, 5 outside with its well open.' },
   { name: 'gate.wicket', size: [8, 3.5, 6], pivot: 'span', clips: ['closed', 'open', 'bent'], what: 'Pedestrian pen span, either latch, positive Z outside. Pen portrait 200–206.' },
   { name: 'zone.floor', size: [24, 5, 20], pivot: 'base', clips: [], what: 'Concrete crossing and its lid with nine fluorescent fittings.' },
   { name: 'zone.wall', size: [4, 5, .4], pivot: 'span', clips: [], what: 'Four metres of tiled skirting and concrete facing the crossing.' },
@@ -220,7 +220,7 @@ export const ASSETS = [
   { name: 'keeper.lamp', size: [1.2, 0.5, 0.6], pivot: 'base', clips: [], what: 'Caged lamp hung from a tunnel ceiling, origin at its foot, light under it. 0 amber, 1 a cold tube, 2 dead and hanging by one end.' },
   { name: 'keeper.shaft', size: [4, 6.4, 5.2], pivot: 'base', clips: [], what: 'The foot of a hatch: the blind end of a tunnel, the ladder and the round well up to the pen.' },
   { name: 'keeper.corner', size: [3.2, 3, 3.2], pivot: 'base', clips: [], what: 'Where a keeper tunnel turns a right angle: come into along +X, left toward +Z (kind 0) or -Z (1); variant as the tunnel bay.' },
-  { name: 'keeper.door', size: [3.24, 5, 1], pivot: 'base', clips: ['open', 'turn'], what: 'The pressure door between a keeper tunnel and its room, +Z to the room, the pen it leads to on a board over it; turn 0 to 1 its wheel under a hand, open 0 shut to 1 up in its wall.' },
+  { name: 'keeper.door', size: [3.24, 5, 1], pivot: 'base', clips: ['open', 'hold'], what: 'The pressure door between a keeper tunnel and its room, +Z to the room, the pen it leads to on a board over it; hold 0 to 1 its push plate in under a hand and filling with light, open 0 shut to 1 up in its wall.' },
   { name: 'keeper.hall', size: [24, 5, 20], pivot: 'base', clips: [], what: "The keeper room's floor and ceiling: wet concrete, a worn painted way, drains, beams, a duct and six shaded lamps." },
   // R354: an area's own hall on the journey, by its place in HALL_IDS (src/core/data/halls.ts; src/assets/looks/brochure/halls).
   // R354: what happens in a tunnel, laid over a plain bay of it, local +X toward the pen (src/core/view/belowView.ts).
@@ -229,7 +229,7 @@ export const ASSETS = [
   { name: 'keeper.handcar', size: [2.5, 1.3, 1], pivot: 'base', clips: ['on', 'hold'], what: "The keepers' trolley, going toward local +X: on the metres it has rolled, hold its bar going over from the other end, 0 to 1. Lantern low 0, out 1, bright 2." },
   { name: 'keeper.dinner', size: [3.2, 3, 1.4], pivot: 'base', clips: ['hold'], what: "R435, the dinner of the large hunter that is out, going toward local +X, its wall at +Z: 0 its trolley with all of it on, 1 half, 2 the bones (the clip the metres it has rolled); 3 the frame of its lift, the hatch over that open by the clip, 4 the lift's platform, 5 its lever, down by the clip; 6 the trap in the pen, open by the clip." },
   { name: 'keeper.chest', size: [1.8, 2, 1], pivot: 'base', clips: ['open'], what: "The cupboard in a keepers' hall that opens to his hand, back on the wall, front +Z: 0 the cupboard, 1 its tall door, 2 and 3 its drawers (open, 0 to 1), from 10 what somebody left in it." },
-  { name: 'keeper.own.hall', size: [34, 8, 34], pivot: 'base', clips: ['idle', 'on'], what: "An area's own keepers' hall: floor, ceiling, what stands free in it and its lamps, +Z to its siren. `on`: something stands over its shaft, 0 to 1." },
+  { name: 'keeper.own.hall', size: [34, 8, 34], pivot: 'base', clips: ['idle', 'on'], what: "An area's own keepers' hall: floor, ceiling, what stands free in it and its lamps, +Z to its terminal. `on`: something stands over its shaft, 0 to 1." },
   { name: 'keeper.way.bay', size: [4, 6, 4.4], pivot: 'base', clips: ['idle', 'on'], what: "R402: an area's own way down to its keepers' hall, ten variants a way (feed, nest, nets): 0 to 3 four metres of it, local +X outward, 4 and 5 where it turns (toward +Z, -Z), 6 its outer end, front +Z to the passage, 7 what is seen past the net. `on` lightning over it, 0 to 1." },
   { name: 'keeper.way.mouth', size: [4, 3.5, 3], pivot: 'base', clips: ['turn', 'open'], what: "Where that way goes down, in a hatch's place, front +Z, ten variants a way, its board's picture lit on four sides over it: turn how far it is worked loose, open how far it stands open." },
   { name: 'keeper.way.door', size: [3.24, 4.5, 1], pivot: 'base', clips: ['open'], what: "The hall's end of that way, front +Z into the hall: what hangs in it, 0 shut to 1 pushed aside." },
@@ -240,9 +240,9 @@ export const ASSETS = [
   { name: 'keeper.own.piece', size: [3.4, 3.2, 1.7], pivot: 'base', clips: [], what: "What stands along that hall's walls, back on the wall, front +Z: 10 x the hall and its own number; on the hatchery's shelves (0) a hundred times the bottles he has taken, a bit for each." },
   { name: 'keeper.bottle', size: [0.12, 0.3, 0.12], pivot: 'base', clips: [], what: 'A feeding bottle of the hatchery, standing where he put it down: 0 empty to 6 full.' },
   { name: 'keeper.own.thing', size: [34, 8, 34], pivot: 'base', clips: ['hold', 'on'], what: 'The one thing in it that is done by hand and what that sets going, in the hall\'s frame: hold 0 to 1, on the seconds since.' },
-  { name: 'keeper.behind', size: [0.4, 1.7, 0.4], pivot: 'span', clips: [], what: "R418: what moves of the thing each hall has of its own while its siren is wound, by its own pivot, front +Z: 0 the hand of the stables' scale, a metre's face." },
+  { name: 'keeper.behind', size: [0.4, 1.7, 0.4], pivot: 'span', clips: [], what: "R418: what moves of the thing each hall has of its own while he is at the wires, by its own pivot, front +Z: 0 the hand of the stables' scale, a metre's face." },
   { name: 'keeper.wall', size: [4, 5, 0.4], pivot: 'span', clips: [], what: 'Four metres of the keeper room wall, front +Z into the room: a painted dado, a rail, conduit, an old tide line.' },
-  { name: 'keeper.bay', size: [8.2, 5, 5.4], drawn: [8.2, 5, 5.62], pivot: 'base', clips: ['idle', 'hold', 'on', 'stir'], what: "The treatment bay behind its glass, origin on the glass line, the room at +Z: a young triceratops asleep in a sling. `stir` (548): seconds since the hall's siren holds." },
+  { name: 'keeper.bay', size: [8.2, 5, 5.4], drawn: [8.2, 5, 5.62], pivot: 'base', clips: ['idle', 'hold', 'on', 'stir'], what: "The treatment bay behind its glass, origin on the glass line, the room at +Z: a young triceratops asleep in a sling. `stir` (548): seconds since the hall's terminal went dumb." },
   { name: 'keeper.rack', size: [3.6, 3.1, 0.85], pivot: 'base', clips: [], what: "The dart store: four air guns, darts in their blocks, vials; 0 behind a shut mesh, 1 open." },
   { name: 'keeper.board', size: [3.5, 4, 0.35], pivot: 'base', clips: ['on', 'dead'], what: "The board of the zone's pens. 0 the board; 1000 + a tunnel variant one pen's tag, its lamp red (on) or pale (dead)." },
   { name: 'keeper.bench', size: [3.1, 2.6, 1.5], pivot: 'base', clips: [], what: "The keepers' workbench: kettle, mugs, lamp, wireless, a chair with a jacket over it." },
@@ -250,7 +250,8 @@ export const ASSETS = [
   { name: 'keeper.stores', size: [2.4, 2.1, 1.1], pivot: 'base', clips: [], what: "Crates of darts, one broken open, gas bottles on a chain." },
   { name: 'keeper.trolley', size: [2.1, 2.2, 1.2], pivot: 'base', clips: [], what: "The keepers' feed barrow with a cut bale, a bucket and a fork." },
   { name: 'keeper.bed', size: [4.8, 2.8, 4.3], pivot: 'base', clips: [], what: "A pen animal's bed (home/rooms): trodden straw in a timber kerb under a heat lamp on an arm, its post on the far side (-Z)." },
-  { name: 'keeper.clear', size: [3.3, 4.4, 1.84], pivot: 'base', clips: ['on', 'hold', 'dead'], what: "The all-clear: a machine worked by hand that shows the town's gate it holds. on at rest, hold 0 to 1 being worked, dead signalled. Variant rooms + 10 x this one + 100 x a bit for each signalled." },
+  { name: 'keeper.terminal', size: [2, 4.5, 1.1], pivot: 'base', clips: ['on', 'hold', 'dead'], what: "R447: the terminal of a hall's sensor, a hand's breadth off its wall, and to its right the town's gate in small. on: the clock; hold: his seconds at the wires behind it; dead: since they came out. Variant rooms + 10 x this one + 100 x a bit for each seen to, and past the hundred thousands the slats' areas." },
+  { name: 'keeper.beside', size: [2.2, 4.3, 1.1], pivot: 'base', clips: ['idle'], what: "R448: what stands beside it by the kind of its zone (core/data/hubs.ts): 100 x the kind, 10 x its plan, what is wrong with it tonight." },
   { name: 'prop.mast', size: [4, 28, 4], pivot: 'base', clips: [], what: 'Steady white lamp above stations and zone control. Survey variants 81 and 82.' },
   { name: 'fp.dart', size: [.23, .32, .82], pivot: 'eye', clips: ['idle', 'raise', 'fire', 'empty'], what: 'Single dart air gun carried with hands variant 8.' },
 
@@ -308,7 +309,7 @@ export const ASSETS = [
   // R326: a car of his coaster at night, its wheels on the rails at y 0, and the head of his own animal that the front one wears: `on` its lamps burn, `dead` they do not.
   { name: 'coaster.car', size: [1.6, 1.2, 2.6], pivot: 'base', clips: ['on', 'dead'], what: 'A car of his coaster, empty, its bars down, in the player’s colours.' },
   { name: 'coaster.brake', size: [1.3, 1.9, 0.7], pivot: 'base', clips: ['hold'], what: 'The brake of his coaster: a bar between two posts, drawn down with both hands, and the gauge of its air. `hold`: how far down it is, 0 to 1.' },
-  { name: 'coaster.head', size: [1.6, 2, 2.2], pivot: 'base', clips: [], what: "The head of one of the player's own animals on the front car." },
+  { name: 'coaster.head', size: [1.6, 2, 2.2], pivot: 'base', clips: ['lower'], what: "The head of one of the player's own animals on the front car. `lower`: on the low bow one looks over from its seat (R438)." },
   { name: 'prop.flowerbed', size: [5, 1.3, 1.8], pivot: 'base', clips: [], what: 'A raised ribbon of marigolds and scarlet flowers on the walk.' },
   { name: 'prop.flags', size: [5, 5.5, 1.7], pivot: 'base', clips: ['flutter'], what: 'Twin swallowtails and a string of pennants beside the walk.' },
   { name: 'prop.parasol', size: [4.4, 3.4, 4.4], pivot: 'base', clips: [], what: 'Picnic table and stools under a striped sunshade.' },

@@ -13,14 +13,13 @@ import { readAlone } from '../../core/areas/reading.ts'
 import type { AreaId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M, SITE } from '../../core/data/scale.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
-import type { Bounds } from '../../core/geom/vec2.ts'
+import type { Bounds, Vec2 } from '../../core/geom/vec2.ts'
 import { createAreaStage } from '../areas/areaStage.ts'
 import { planOf } from '../areas/areasScene.ts'
 import { areaDay } from '../areas/dayOf.ts'
 import { createTown } from '../areas/ourTown.ts'
 import { createRoadside } from '../areas/roadside.ts'
 import { createCoasterScene } from '../builder/coasterScene.ts'
-import { groundOnce } from '../builder/dayGround.ts'
 import { fbEntities, fbExhibits, fbMeadow, fbPenPlans } from '../builder/fbScene.ts'
 import { createGardenLayer, isGarden } from '../builder/gardenLayer.ts'
 import { createGondolaScene } from '../builder/gondolaScene.ts'
@@ -29,6 +28,7 @@ import { splitStill } from '../builder/still.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
+import type { Press } from './press.ts'
 
 export interface DayScene {
   readonly root: Group
@@ -55,8 +55,8 @@ function ridesOf(site: FbPark): { readonly still: Group; readonly moving: Group;
 }
 
 /** An area as he left it. `high`: pixels of the whole picture's height. */
-export async function areaScene({ area, seed, breeds }: AreaDay, high: number): Promise<DayScene> {
-  const ground = await groundOnce({ seed, area }), stage = createAreaStage(area.id, () => ground), rides = ridesOf(area.site)
+export async function areaScene({ area, seed, breeds }: AreaDay, high: number, groundOf: Press['ground']): Promise<DayScene> {
+  const ground = await groundOf({ seed, area }), stage = createAreaStage(area.id, () => ground), rides = ridesOf(area.site)
   stage.draw(readAlone(area, breeds), 0, HALF, high, { full: true, skip: -1, held: null, occupied: false, crates: [], also: { ...rides, keys: { still: 'printed', moving: 'printed' } } })
   // The boards over the pens: their names are printed.
   for (const b of stage.boards()) if (b.name === 'prop.sign.gate') b.visible = false
@@ -96,4 +96,14 @@ export function isleScene(isle: IslePaper): DayScene {
   shade.mesh.name = 'shadows'
   root.add(shade.mesh)
   return { root, bounds: { min: { x: -4000, z: -4000 }, max: { x: 8000, z: 8000 } }, bind() {}, dispose() { shade.dispose(); ground.dispose(); growth.dispose(); roadside.dispose(); town.dispose() } }
+}
+
+/** One thing of every way a scene has of drawing: by itself, one of many alike, and their shadow. */
+export function sampleScene(at: Vec2): DayScene {
+  const root = new Group(), layer = createEntityLayer(root, { shareStill: true, instanced: new Set(['plant.rosette']) })
+  layer.sync((['plant.rosette', 'plant.sea-almond'] as const).map((asset): EntityView => ({ key: asset, asset, at: { x: at.x, y: 0, z: at.z }, facing: 0, scale: 1, length: null, clip: null, clipTime: 0, tint: 'none' })))
+  const shade = shadowPass([root])
+  shade.mesh.name = 'shadows'
+  root.add(shade.mesh)
+  return { root, bounds: SITE_BOUNDS, bind() {}, dispose() { shade.dispose(); layer.dispose() } }
 }

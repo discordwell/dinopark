@@ -468,7 +468,7 @@ function comesForYou(level: BreachLevel & { readonly way: WayLevel }, b: BreachS
   return errand(h, b, 'comes', near, { ...kept(hunt), heard: you, you: near })
 }
 
-/** After the last siren on the one night (R335, `BIG_ONE_NIGHT.last`): it stands down your way out, comes up it to meet you, looks, and goes back to stand ahead of you. */
+/** After the last sensor on the one night (R335, `BIG_ONE_NIGHT.last`): it stands down your way out, comes up it to meet you, looks, and goes back to stand ahead of you. */
 function theLastWalk(level: BreachLevel & { readonly way: WayLevel }, b: BreachState, h: HeadlineState, hunt: BigHunt, events: BreachEvent[], last: boolean): HeadlineState {
   const L = N.last
   const tick = b.tick as number

@@ -236,7 +236,7 @@ export function playedNight(policy: NightPolicy, place: string, seedArg: number 
       if (b.prowl?.some((m) => m.follows !== undefined) === true) rode.followed = 1
     }
     if (b.coasters !== undefined) {
-      if (events.some((e) => e.kind === 'coaster' && e.what === 'goes')) sent ??= { at: tick, ran: new Set(), came: new Set(), near: 0, hurts: 0, home: null }
+      if (events.some((e) => e.kind === 'coaster' && e.what === 'off')) sent ??= { at: tick, ran: new Set(), came: new Set(), near: 0, hurts: 0, home: null }
       if (sent !== null) {
         if (sent.home === null && events.some((e) => e.kind === 'coaster' && e.what === 'stands')) sent.home = tick
         for (const m of b.prowl ?? []) if (m.runs !== undefined) (m.runs.ran ? sent.ran : sent.came).add(m.pack)

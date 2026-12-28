@@ -173,7 +173,7 @@ export interface MapNight {
   readonly lockdown?: { readonly tick: Tick; readonly at: 'airfield' | 'town' }
   /** The tick the last job was pulled and the gate began to open; open from MAP_LIE.gateOpenSeconds after it. R335, on the one night: the tick its leaves began to part, as you came to it. */
   readonly gateOpens?: Tick
-  /** R335, the one night: the tick the last all-clear drew its bolts; it stands shut until you come (TOWN_GATE.comes). */
+  /** R335, the one night: the tick the last sensor let go of it; it stands shut until you come (TOWN_GATE.comes). */
   readonly gateUnlocked?: Tick
   /**
    * 08 section 2.4: "You can also click to show points of interest": a click (the fire key) with the map up shows or
@@ -199,6 +199,15 @@ export interface MapNight {
   readonly asksAgainAt?: Tick
   /** Seconds the map has been up since the checkpoint, in all (for the night's record, `op=played`). */
   readonly upSeconds: number
+  /** R438: what he saw of the area from the head of his own coaster. Absent: he has not ridden it here tonight. */
+  readonly sighted?: Sighted
+}
+
+/** R438 (src/core/breach/fromHigh.ts): where they walked as the sky lit up, world metres; and what was still in each hut in view. */
+export interface Sighted {
+  readonly at: Tick
+  readonly hunters: readonly { readonly at: Vec2; readonly large?: true }[]
+  readonly huts: readonly { readonly cell: SiteCell; readonly rounds: boolean; readonly aid: boolean }[]
 }
 
 // ---------------------------------------------------------------- the view (for look and actors)
@@ -258,6 +267,8 @@ export interface MapNightView {
    * rack), at its cell's middle; `emptied` once you have drawn its rack dry. Off until asked for.
    */
   readonly points: readonly { readonly kind: 'rack'; readonly x: number; readonly y: number; readonly emptied: boolean }[] | null
+  /** R438: what he saw from the head of his coaster, site cells. Absent: nothing. */
+  readonly sighted?: { readonly hunters: readonly { readonly x: number; readonly y: number; readonly large: boolean }[]; readonly huts: readonly { readonly x: number; readonly y: number; readonly rounds: boolean; readonly aid: boolean }[] }
   /** R342, on the journey: the second sheet, the island, with what he has put on it: the halls that have sounded struck out, the place he is in, and the way he has come. `on`: it is the one that comes up, for he is on a road. */
   readonly isle?: { readonly sheet: IslePaper; readonly done: readonly string[]; readonly came: readonly string[]; readonly on: boolean; /** On a road: its arms on the ground, and where his pen has him. */ readonly pen?: PenOnRoad }
   /** 08 section 2.5: the lesson's line and the margin's two drawings show on this raise (R206: never "Press M to bring up the map."). */
@@ -407,7 +418,7 @@ export type WayEvent =
   | { readonly kind: 'lockdown'; readonly at: 'airfield' | 'town' }
   /** The last job is pulled: the town's gate starts to open, far off at `at`. */
   | { readonly kind: 'gateOpens'; readonly at: Vec2 }
-  /** R335: the last all-clear has drawn the town's gate's bolts, far off; it opens as you come to it (`gateOpens`). */
+  /** R335: the last sensor has let go of the town's gate, far off; it opens as you come to it (`gateOpens`). */
   | { readonly kind: 'gateUnlocks'; readonly at: Vec2 }
   /** R222: you are out through the town's gate and the night is closing (GateLeave). */
   | { readonly kind: 'gatePassed'; readonly at: Vec2 }

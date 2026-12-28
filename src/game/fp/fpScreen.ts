@@ -173,7 +173,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
       return hit ? [hit.distance, owner(hit.object)] : null
     })
   }
-  const points = printer ? createFarPoints(printer.viewport, printer.depth) : null
+  const points = printer ? createFarPoints(printer) : null
   // art/night-life: the eyes on you are a level pair read from each animal's own posed head (actors.ts).
   const eyes = printer ? eyePairs(printer.viewport, printer.depth) : null
   const relief = scenery.land === undefined ? undefined : groundOf(scenery.land)
@@ -261,8 +261,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
   // Where the printed map is coming, nobody has today's in his hands before it: its picture is not made (0.3 s of the night's first frame).
   const plan = scenery.paper?.asLeft === undefined && scenery.plan !== undefined ? { ...scenery.plan, entities: exhibitsOnPaper(scenery.plan.entities, scenery.pens) } : undefined
   const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] }, { northUp: MAP_FACE.northUp })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
-  // home/paper-map (R240): the printed map in the hands, where the level has one: loaded only then, and until it
-  // is printed the night holds today's.
+  // home/paper-map (R240): the printed map in the hands, where the level has one: loaded only then.
   let paper: import('../paper/held.ts').HeldPaper | null = null
   let gone = false
   /** What holds it is ready before the night is shown, whatever has been printed by then. */
@@ -270,12 +269,13 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
   if (scenery.paper?.asLeft || scenery.isle?.asLeft) {
     const held = import('../paper/held.ts'), standing = held.then(({ createPaperStand }) => (gone ? null : createPaperStand(renderer.domElement)))
     stands = standing.then((stand) => stand?.ready).catch(() => null)
-    void Promise.all([held, standing]).then(async ([{ sheetsOf, createHeldPaper }, stand]) => {
+    void Promise.all([held, import('../paper/sheets.ts'), standing]).then(([{ createHeldPaper }, { sheetsOf, wholeOf }, stand]) => {
       if (stand === null) return
-      const [top, ...rest] = await sheetsOf(renderer, scenery.paper, scenery.isle)
+      const [top, ...rest] = sheetsOf(renderer, scenery.paper, scenery.isle)
       if (gone || top === undefined) return stand.dispose()
-      mapFace.printed(top.canvas)
+      // He has it as far as it is printed; on the guard post's wall it hangs once it is done.
       paper = createHeldPaper(renderer.domElement, stand, [top, ...rest])
+      void top.done.then(() => { if (!gone) mapFace.printed(wholeOf(top, 2)) })
     })
   }
   // The map's face as drawn, for the look tools (.audit and tools/look); play never reads it.
@@ -407,6 +407,9 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
       if (view.hands !== undefined) own ??= createOwnHandsLayer(eyeGroup, (rig) => {
         night?.apply(rig, 'fp.own')
         overWorld.over(rig)
+      }, (fallen) => {
+        night?.apply(fallen, 'prop.rounds')
+        root.add(fallen)
       })
       own?.draw(scope !== null ? null : staged.hands ?? (view.hands === undefined || view.way?.scene != null ? null : view.hands), camera, frameSeconds)
       const inEye: EntityView[] = []
@@ -482,6 +485,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
           inRoom: view.room?.inRoom === true,
           ...(view.room?.behindDoor === undefined ? {} : { behindDoor: view.room.behindDoor }),
           ...(buried && view.room?.current !== undefined ? { current: view.room.current } : {}),
+          ...(buried && view.room?.dazed !== undefined ? { dazed: view.room.dazed } : {}),
           ...(feet === null ? {} : { feet }),
           ...(g === null ? {} : { ground: (x: number, z: number) => surfaceAt(g, x, z) }),
           roofed: view.roofed === true,

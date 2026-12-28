@@ -439,7 +439,7 @@ function build(land: LandLevel): Ground {
   const walls = edges.flatMap((e, k): Collider[] => e.high - e.low <= HEIGHTS.clamber.metres ? [] : [{ id: `edge:${k}`, shape: { kind: 'wall', a: e.a, b: e.b, thickness: 0.2 }, blocksMove: true, blocksSight: false, band: { from: e.low, to: e.high } }])
   const posts = edges.flatMap((e, k): Collider[] => {
     const at = bollardOn(land, e, () => intoTheCut(shape, e))
-    return at === null ? [] : [{ id: `bollard:${k}`, shape: { kind: 'circle', center: at, radius: 0.1 }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: e.high - 0.3, to: e.high + 0.06 + LAND.brink.high } }]
+    return at === null ? [] : [{ id: `bollard:${k}`, shape: { kind: 'circle', center: at, radius: 0.1 }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: e.high - 0.3, to: e.high + LAND.brink.kerb + LAND.brink.high } }]
   })
   return { ...shape, edges, stops: [...walls, ...posts, ...land.crossings.flatMap((c) => [...sideWalls(shape, c), ...(c.kind === 'deck' ? underDeck(shape, c) : mouthsOf(c))]), ...land.ways.flatMap((w) => (goesUp(w) ? railsUp(shape, w) : []))] }
 }

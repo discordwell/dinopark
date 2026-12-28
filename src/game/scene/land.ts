@@ -154,6 +154,7 @@ export function createLand(land: Ground['land'], wells: SceneryView['wells'] = [
     const [dx, dz] = [r.foot[0] - r.head[0], r.foot[1] - r.head[1]]
     m.at([r.head[0], r.head[2], r.head[1]], Math.atan2(dx, dz), () => rubble(m, r.half, Math.hypot(dx, dz), r.head[2] - r.foot[2], Math.round(r.head[0])))
   })
+  for (const o of land.outs ?? []) put(o.post.x, o.post.z, (m) => upLamp(m, g, o, Math.atan2(o.glass.x - o.post.x, o.glass.z - o.post.z)))
   for (const w of land.ways) {
     // Water and steps by the length, so a river's patches are drawn as they come into view.
     if (w.kind === 'stream') for (let k = 0; k + 1 < w.at.length; k++) put(w.at[k]![0], w.at[k]![1], (m) => water(m, w, k))
@@ -431,21 +432,28 @@ function wall(m: Cut, g: Ground, e: Ground['edges'][number]): void {
   const c = 0.17
   const brink = e.high - e.low > LAND.brink.from && openBrink(g.land, mid, e.pen)
   const [i, o] = [brink ? -0.5 : -0.34, 0.16]
-  const top = e.high + 0.06
-  // Painted by turns, as a quay's edge is, where nothing else stands between a foot and the drop.
-  const ink = !brink ? INK.coping : Math.floor(mid.x + mid.z + 0.5) % 2 === 0 ? INK.painted : INK.stone
+  // 599 (far-11: three falls in a night into the keepers' lanes, "went past the stairs in the dark, held by an edge"): it lay flat, and from four steps off, against the black of the far wall, there was nothing to see. So where nothing
+  // else stands between a foot and the drop it stands up from the ground a hand high, its face to whoever comes, and is pale all along.
+  const top = e.high + (brink ? LAND.brink.kerb : 0.06)
+  // Painted by turns, as a quay's edge is.
+  const ink = !brink ? INK.coping : Math.floor(mid.x + mid.z + 0.5) % 2 === 0 ? INK.painted : INK.coping
   if (brink) m.surface = tile.lip
   m.quad(ink, at(-0.02, top - c, o), at(1.02, top - c, o), at(1.02, top, o), at(-0.02, top, o))
   m.quad(ink, at(-0.02, top, o), at(1.02, top, o), at(1.02, top, i), at(-0.02, top, i))
   if (!brink) return
-  m.quad(ink, at(1.02, top - 0.1, i), at(-0.02, top - 0.1, i), at(-0.02, top, i), at(1.02, top, i))
+  m.quad(ink, at(1.02, e.high - 0.04, i), at(-0.02, e.high - 0.04, i), at(-0.02, top, i), at(1.02, top, i))
   const post = bollardOn(g.land, e, () => ({ x: nx, z: nz }))
   if (post === null) return
   m.surface = tile.enamel
   const h = LAND.brink.high
   m.at([post.x, top, post.z], Math.atan2(ux, uz), () => {
     m.box(INK.painted, 0, h * 0.5, 0, 0.17, h, 0.17)
-    m.box(INK.tarred, 0, h * 0.72, 0, 0.18, h * 0.16, 0.18)
+    m.box(INK.tarred, 0, h * 0.72, 0, 0.18, h * 0.26, 0.18)
+    // What gives a light back, as on the stakes of the island's road, to both sides.
+    m.surface = tile.lit
+    m.box(INK.painted, 0, h * 0.72, 0, 0.09, h * 0.14, 0.2)
+    m.box(INK.painted, 0, h * 0.72, 0, 0.2, h * 0.14, 0.09)
+    m.surface = tile.enamel
   })
 }
 
@@ -642,7 +650,12 @@ function run(m: Cut, g: Ground, w: LandRun): void {
   if (w.kind === 'deep') return
   if (w.kind === 'crag' || w.kind === 'wire') {
     const from = m.vertexCount, n = Math.abs(seed * 7 + Math.round(z * 3)) % 997
-    m.at([x, surfaceAt(g, x, z), z], yaw, () => (w.kind === 'crag' ? wild.crag(m, long, w.half, w.top, n) : wild.wire(m, long, w.top, n, n % 6 === 0)))
+    m.at([x, surfaceAt(g, x, z), z], yaw, () => {
+      if (w.kind === 'wire') return wild.wire(m, long, w.top, n, n % 6 === 0)
+      if (w.both !== true) return wild.crag(m, long, w.half, w.top, n)
+      // Two of them back to back, each half as deep.
+      for (const [turn, k] of [[0, n], [Math.PI, (n + 41) % 997]] as const) m.at([0, 0, turn === 0 ? w.half / 2 : -w.half / 2], turn, () => wild.crag(m, long, w.half / 2, w.top, k))
+    })
     return settle(m, from, (px, pz) => surfaceAt(g, px, pz), w.kind === 'crag' ? () => 0 : (px, pz) => surfaceAt(g, px, pz) - surfaceAt(g, x, z), 0.42)
   }
   m.at([x, surfaceAt(g, x, z), z], yaw, () => {
@@ -922,14 +935,18 @@ function railed(m: Cut, g: Ground, w: LandWay): void {
     for (const t of [0, long * 0.5]) m.beam(INK.rail, on(t, inner, floor(t)), on(t, inner, floor(t) + high), 0.07)
     m.beam(INK.rail, on(0, inner, floor(0) + high), on(long, inner, head[2] + high), 0.065)
   }
-  const { post, glass } = upLampOf(w)
+  upLamp(m, g, { ...upLampOf(w), high: LAND.up.lamp.high }, Math.atan2(ux, uz))
+}
+
+/** The green lamp of a way up out of a cut, or out of a pen (core/land/outs.ts): its post, and its glass on an arm over the way, turned so. */
+function upLamp(m: Cut, g: Ground, { post, glass, high: top }: ReturnType<typeof upLampOf> & { readonly high: number }, yaw: number): void {
+  m.surface = tile.enamel
   const y = surfaceAt(g, post.x, post.z)
-  const top = LAND.up.lamp.high
   const arm: V = [post.x, y + top + 0.2, post.z]
   m.beam(INK.tarred, [post.x, y - 0.1, post.z], arm, 0.09)
   m.beam(INK.tarred, arm, [glass.x, y + top + 0.2, glass.z], 0.07)
   m.beam(INK.tarred, [post.x, y + top - 0.35, post.z], [(post.x + glass.x) / 2, y + top + 0.2, (post.z + glass.z) / 2], 0.05)
-  m.at([glass.x, y, glass.z], Math.atan2(ux, uz), () => {
+  m.at([glass.x, y, glass.z], yaw, () => {
     m.box(INK.tarred, 0, top + 0.17, 0, 0.42, 0.05, 0.26)
     m.surface = tile.interlock
     m.box('#c9ffd8', 0, top + 0.03, 0, 0.34, 0.2, 0.15)

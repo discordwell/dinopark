@@ -35,7 +35,8 @@ export const shapeOf = (p: Pick<FbPark, 'pens' | 'kind' | 'decor'>): string =>
 const newWorker = (): Worker => new Worker(new URL('./dayGround.worker.ts', import.meta.url), { type: 'module' })
 
 type Made = DayGround & { dispose(): void }
-function made(relief: Relief): Made {
+/** What is drawn of a ground, where it has been worked out already. */
+export function made(relief: Relief): Made {
   const group = reliefMesh(relief), laid = new WeakMap<readonly EntityView[], readonly EntityView[]>()
   return {
     group,

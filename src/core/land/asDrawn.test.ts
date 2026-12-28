@@ -12,6 +12,7 @@ import type { Vec2 } from '../geom/vec2.ts'
 import { groundAt, worldOf } from '../ground/world.ts'
 import { roadNight } from '../journey/road.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { atHead, treesOf } from './forms.ts'
 import { hedgeTop } from './lay.ts'
 
 /** How high over the ground at `p` something of these stands there, whatever is under a man's knee left out. */
@@ -19,6 +20,18 @@ function high({ level }: BreachAct, p: Vec2, of: RegExp): number {
   const y = groundAt(level, p)
   return collidersIn(worldOf(level).set, { min: p, max: p }, (c) => c.blocksMove && of.test(c.id)).filter((c) => signedDistance(c.shape, p).distance <= 0 && (c.band?.from ?? -Infinity) <= y + 0.5).reduce((top, c) => Math.max(top, (c.band?.to ?? Infinity) - y), 0)
 }
+
+describe('a tree', () => {
+  it('on a bank has no crown at the head of whoever stands over its foot (642): there is a palm there', () => {
+    const { level } = oneNight('sprawling'), land = level.land!, forms = treesOf(land), broad = land.stands.filter((s) => forms.get(s.id)?.asset === 'plant.sea-almond')
+    expect(broad.length).toBeGreaterThan(20)
+    expect(land.stands.filter((s) => s.kind === 'tree' && atHead(land, s.at, forms.get(s.id)!.scale)).length, 'some of them where a crown would').toBeGreaterThan(0)
+    for (const s of broad) for (const r of [1, 1.5, 2, 2.4]) for (let k = 0; k < 16; k++) {
+      const scale = forms.get(s.id)!.scale, p = { x: s.at.x + r * scale * Math.sin((k * Math.PI) / 8), z: s.at.z + r * scale * Math.cos((k * Math.PI) / 8) }
+      expect(groundAt(level, s.at) + 2.8 * scale - groundAt(level, p), `${s.id}, ${r} m from it`).toBeGreaterThan(1.65)
+    }
+  })
+})
 
 describe('a clipped hedge', () => {
   it('stands as high over the ground as its leaves all along it, on a slope too, and no higher where they sink into a bank', () => {

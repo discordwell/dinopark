@@ -36,7 +36,7 @@ function leftThere({ level, breach: b }: BreachAct): ReadonlyMap<string, readonl
       if (h === null || a === undefined || a.mode === 'dead') return
       // One that lies hurt somewhere lies there till it is over that (R423). `now` 0: nobody has walked that ground (`onToLeg`), and they have had all the time there is.
       const lies = a.grazed?.away === undefined ? Infinity : now - (a.grazed.away.back as number), had = about !== undefined ? now - about : now === 0 ? Infinity : now
-      // After the last siren they went out before him, by the gate he takes (R377).
+      // After the last sensor they went out before him, by the gate he takes (R377).
       const back = b.tide !== undefined && a.at.x === NOWHERE.x && a.at.z === NOWHERE.z ? 0 : distance(a.at, b.player.at)
       const ready = Math.min(lies, had) / TICK_HZ - (back * AGAIN.winds) / PASSES.hurryPace
       out.set(key(h), [...(out.get(key(h)) ?? []), { ready, mark: markOf(h, a, b) }])

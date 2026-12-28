@@ -20,7 +20,7 @@ import { goesOver } from './tunnelHappens.ts'
 
 const secondsSince = (b: Pick<BreachState, 'tick'>, t: number): number => ((b.tick as number) - t) / TICK_HZ
 
-/** The way it is felt in the area he is in: each area by road another, and the last, where nobody comes to the siren, not the one that shows it. */
+/** The way it is felt in the area he is in: each area by road another, and the last, where nobody comes to the horns, not the one that shows it. */
 export function feltWayOf(level: Pick<BreachLevel, 'seed'>, { areas, seen }: Pick<Journey, 'areas' | 'seen'>): FeltWay {
   const nth = seen.length - 2, last = areas.length - 2, rng = createRng(level.seed).fork('felt'), quiet: FeltWay[] = rng.next() < 0.5 ? ['treads', 'hush'] : ['hush', 'treads']
   const shows = last <= 0 ? 0 : rng.int(last), order = Array.from({ length: 3 }, (_, i): FeltWay => (i === shows ? 'crosses' : quiet.shift() ?? 'calls'))

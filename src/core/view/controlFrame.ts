@@ -40,19 +40,19 @@ const about = (s: Spot, m: number): Spot[] => [{ x: s.x - m, y: s.y - m }, { x: 
 export function lensOf(e: Escape, box: Box, most: number): Lens {
   const spots: Spot[] = [...about(e.crowd, 34), ...e.beasts.flatMap((b) => [...about(b.out, 40), ...about(b.at, 24), b.home])]
   // One that runs makes for the way out, wherever that is.
-  if (e.beasts.some((b) => b.wild.nature === 'runner')) spots.push(...about(e.doors[0]!, 18))
+  if (e.beasts.some((b) => b.wild.nature === 'runner')) spots.push(...about(e.exit, 18))
   // The posts and doors near enough to matter come into the frame; far ones come in from its edge.
   const from = e.beasts[0]!.out
-  const near = [...e.doors, ...e.units.map((x) => x.post)].sort((a, b) => far(a, from) - far(b, from))
+  const near = [...e.gates.map((g) => g.at), ...e.doors, ...e.units.map((x) => x.post)].sort((a, b) => far(a, from) - far(b, from))
   let lens = lensFor(spots, box, most)
   for (const s of near) { const next = lensFor([...spots, s], box, most); if (next.k >= most * 0.78) { spots.push(s); lens = next } }
   for (const g of e.guests) { const next = lensFor([...spots, g.at], box, most); if (next.k >= most * 0.74) { spots.push(g.at); lens = next } }
   return lens
 }
 
-/** The wider lens for an animal that has come to the frame's edge, or null. An unseen one counts where it was last seen: the frame tells nothing the map does not. */
+/** The wider lens for an animal that has come to the frame's edge, or null. */
 export function widened(e: Escape, v: Lens, box: Box, most: number): Lens | null {
-  const off = e.beasts.filter((b) => b.fate === null).map((b) => (b.seen ? b.at : b.shown)).filter((s) => {
+  const off = e.beasts.filter((b) => b.fate === null).map((b) => b.at).filter((s) => {
     const p = onScreen(v, s)
     return p.x < box.x || p.x > box.x + box.w || p.y < box.y || p.y > box.y + box.h
   })
