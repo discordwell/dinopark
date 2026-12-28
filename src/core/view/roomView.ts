@@ -357,7 +357,9 @@ export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): 
   if (u.kind === 'gate') return { grip: 'press', at: u.at, done: b.useHeld ? 1 : null, strain: 0 }
   if (u.kind === 'ladder') {
     const foot = FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!)
-    return { grip: 'lever', at: v3(u.at.x, foot + G.rungMetres, u.at.z), done: null, strain: 0 }
+    // 2026-12-27: to the rung he looks at. It went to the one at his chin wherever he looked, and with his eyes down the shaft there was an arm in the picture and no hand (tools/play/reaches.ts).
+    const { every, from, to } = G.rungs, off = Math.max(0.35, distance(b.player.at, u.at)), looks = eyeHeightOf(b.player) - 0.1 + off * exact.tan(Math.max(-1.2, Math.min(0.7, b.player.pitch)))
+    return { grip: 'lever', at: v3(u.at.x, foot + every * Math.round(Math.max(from, Math.min(to, looks)) / every), u.at.z), done: null, strain: 0 }
   }
   // R433: to the bottle he looks at.
   if (u.kind === 'bottle') return { grip: 'take', at: v3(u.at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + u.at.y, u.at.z), done: null, strain: 0 }

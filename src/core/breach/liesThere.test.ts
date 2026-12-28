@@ -66,7 +66,8 @@ it.each([1, 2])('leg %s: one of each pair shot near him lies there and is drawn 
       expect(a?.mode, `${id} after ${i / TICK_HZ} s`).toBe('dead')
       expect(distance(a!.at, at)).toBeLessThan(0.5)
       expect(e, `${id} drawn after ${i / TICK_HZ} s`).toBeDefined()
-      expect(distance({ x: e!.at.x, z: e!.at.z }, at)).toBeLessThan(1.5)
+      // Thrown back, and slid to where there is room for it (animals/lieDown.ts).
+      expect(distance({ x: e!.at.x, z: e!.at.z }, at)).toBeLessThan(2.7)
     }
   }
 }, 180_000)

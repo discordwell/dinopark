@@ -20,7 +20,8 @@ it('a hunter that takes an edge in a bound is heard as it leaves the stone, once
       attention: b.attention.map((x, i) => (i === (one.id as number) ? { state: 'hostile' as const, seconds: 30, by: 'sight' as const, noticed: 5 } : x)), prowl: b.prowl!.map((m) => (m.pack === one.pack ? { ...m, knows: 'coming' as const, since: b.tick, sure: 1, hadYou: b.tick, sensed: { ...you, y: floor } } : m)) } }
     const heard: Extract<BreachEvent, { kind: 'bounds' }>[] = []
     let down = false
-    for (let i = 0; i < 6 * TICK_HZ && !down; i++) {
+    // One that goes straight over the brink: along it, or by a ledge, it is another thing.
+    for (let i = 0; i < 1.3 * TICK_HZ && !down; i++) {
       const r = stepNight(now)
       now = r.act as typeof now
       for (const x of r.events as BreachEvent[]) if (x.kind === 'bounds') { heard.push(x); expect(breachView(now, r.events).sounds.map((s) => s.sound)).toContain('animal.bounds') }

@@ -1630,14 +1630,14 @@ const inLight = (t: Tick): boolean => t.input.inLight?.() ?? t.input.lit
 
 /** It goes home, or with `until` feeds or rests first where it stands; after the siren it stays deaf to horns. */
 function goHome(h: HeadlineState, until: TickNo | null): HeadlineState {
-  const { goal: _g, until: _u, hits: _h, framed: _f, toldAt: _t, toldSeen: _s, shoves: _p, means: _m, ...rest } = h
+  const { goal: _g, until: _u, hits: _h, framed: _f, toldAt: _t, toldSeen: _s, shoves: _p, means: _m, stands: _w, ...rest } = h
   return { ...rest, phase: 'away', unseenFor: 0, ...(until !== null ? { until } : {}) }
 }
 
 function startCharge(t: Tick, h: HeadlineState, hits: number): HeadlineState {
   // Fed, she says nothing yet (R435, `stepCharge`).
   if (h.fed !== true || h.hunt === undefined) t.events.push({ kind: 'strikeStart', from: h.at })
-  const { until: _u, turnedAt: _limp, shoves: _p, means: _m, ...rest } = h
+  const { until: _u, turnedAt: _limp, shoves: _p, means: _m, stands: _w, ...rest } = h
   // R220: on the map's night it rears first. R435: fed, she stands and looks at him for a good while before that.
   const hunt = h.hunt === undefined ? {} : { hunt: { ...h.hunt, rears: ticksAfter(t, BIG_ONE_NIGHT.rears.seconds + (h.fed === true ? DINNER.fed.looks : 0)) } }
   return tellIfUnseen(t, 'headline', { ...rest, ...hunt, phase: 'striking', hits, facing: yawTo(h.at, t.player.at), unseenFor: 0 })
@@ -1691,7 +1691,13 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   const framedMoved = withFramed(moved, framedNext(t, h.framed, moved.at))
   // R182 (1): near you with its growl gone stale (a long charge), it growls again before it may bite.
   const growled = t.growls && near && !fresh(t, framedMoved) ? told(t, 'headline', framedMoved) : framedMoved
-  if (distance(moved.at, p.at) > REACH.largeMetres + EPSILON || !bigReaches(t, moved.at) || !open(t) || spelled(t, 'headline', null)) return growled
+  const reaches = distance(moved.at, p.at) <= REACH.largeMetres + EPSILON && bigReaches(t, moved.at)
+  // It sees him and gets no nearer: that it means it is the end of that too.
+  if (!reaches && seen && h.hunt !== undefined && open(t) && !(t.growls && t.resting)) {
+    const stands = h.stands !== undefined && distance(h.stands.at, moved.at) <= MEANS_IT.about ? h.stands : { at: moved.at, since: t.input.tick }
+    return (t.input.tick as number) - (stands.since as number) >= MEANS_IT.stands * TICK_HZ ? meansIt(t, moved, h.hunt) : { ...growled, stands }
+  }
+  if (!reaches || !open(t) || spelled(t, 'headline', null)) return growled
   if (t.growls && t.resting) return growled
   // R139: unwarned, it stands over you, roaring, until its hit may land.
   if (!warned(t, growled)) return told(t, 'headline', growled)
@@ -1706,7 +1712,7 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
 }
 
 /** 422: it stops before him, rears and roars, and that is no shove. */
-function meansIt(t: Tick, h: HeadlineState, hunt: NonNullable<HeadlineState['hunt']>): HeadlineState {
+function meansIt(t: Tick, { stands: _s, ...h }: HeadlineState, hunt: NonNullable<HeadlineState['hunt']>): HeadlineState {
   t.events.push({ kind: 'strikeStart', from: h.at })
   return told(t, 'headline', { ...h, means: true, hunt: { ...hunt, rears: ticksAfter(t, MEANS_IT.warns) }, facing: yawTo(h.at, t.player.at) })
 }
@@ -1714,7 +1720,7 @@ function meansIt(t: Tick, h: HeadlineState, hunt: NonNullable<HeadlineState['hun
 /** r91: the charge lost you; it searches where it was (after the siren, it goes back to the shelter's door). */
 function lostYou(t: Tick, h: HeadlineState, why: 'lostSight' | 'underground' | 'station'): HeadlineState {
   t.events.push({ kind: 'strikeEnd', why })
-  const { until: _u, hits: _h, framed: _f, toldAt: _t, toldSeen: _s, shoves: _p, means: _m, ...rest } = h
+  const { until: _u, hits: _h, framed: _f, toldAt: _t, toldSeen: _s, shoves: _p, means: _m, stands: _w, ...rest } = h
   // R220: on the map's night it looks round where it lost you, then goes on with its errands.
   if (h.hunt !== undefined) {
     const { sets: _x, by: _b, over: _o, rears: _r, ...hunt } = h.hunt
