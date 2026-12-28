@@ -11,7 +11,7 @@ import { besideCorner, cornerAt, crossedBy } from './coasterAct.ts'
 import { cableM, ropeAt, ropeOf } from './line.ts'
 import { postCells } from './lineAct.ts'
 import { cellOf, type FbLine, type FbPark, type LinePost } from './park.ts'
-import { lineWays, placeAt } from './tunnel.ts'
+import { homeOf, lineWays, placeAt } from './tunnel.ts'
 
 /**
  * Squares from the middle of a cable to the far side of its cabins; near a mouth, where its way is rounded and cuts the corner; and to the far side of what is a ride
@@ -82,13 +82,18 @@ const BY_CORNER = 0.42
  */
 export function glassUp(park: FbPark, line: Pick<FbLine, 'posts' | 'ring'>): readonly Passed[] {
   const out = new Map<number, { cell: number; low: number; high: number }>()
-  for (const { way } of lineWays(park, line)) way.forEach((p, i) => {
-    const a = way[Math.max(0, i - 1)]!, b = way[Math.min(way.length - 1, i + 1)]!, l = Math.max(1e-9, exact.hypot2(b.x - a.x, b.y - a.y)), ax = -(b.y - a.y) / l, ay = (b.x - a.x) / l, x = Math.round(p.x), y = Math.round(p.y), side = SIDE.rides
-    const over = (cell: number): void => { const o = out.get(cell), high = p.h + TUNNEL.topM - TUNNEL.floorM; if (o) { o.low = Math.min(o.low, p.h); o.high = Math.max(o.high, high) } else out.set(cell, { cell, low: p.h, high }) }
-    for (const k of [-side, 0, side]) { const cell = cellOf(Math.floor(p.x + ax * k), Math.floor(p.y + ay * k)); if (cell >= 0) over(cell) }
-    // Rails lie up to a sixth of a square beside the corner they are known by, and the gateways are wider than the glass.
-    if (Math.abs(p.x - x) < BY_CORNER && Math.abs(p.y - y) < BY_CORNER) over(cornerAt(x, y))
-  })
+  for (const { way } of lineWays(park, line)) {
+    // Its gateways stand a step outside the fence, as they are drawn (tunnelScene.ts).
+    const cells = homeOf(park, way)?.cells, home = way.map((p) => cells?.has(cellOf(Math.floor(p.x), Math.floor(p.y))) === true), gates = [Math.max(0, home.indexOf(true) - 1), Math.min(way.length - 1, home.lastIndexOf(true) + 1)]
+    way.forEach((p, i) => {
+      const a = way[Math.max(0, i - 1)]!, b = way[Math.min(way.length - 1, i + 1)]!, l = Math.max(1e-9, exact.hypot2(b.x - a.x, b.y - a.y)), ax = -(b.y - a.y) / l, ay = (b.x - a.x) / l, x = Math.round(p.x), y = Math.round(p.y), side = SIDE.rides
+      const high = p.h + (gates.includes(i) ? TUNNEL.gateM : TUNNEL.topM) - TUNNEL.floorM
+      const over = (cell: number): void => { const o = out.get(cell); if (o) { o.low = Math.min(o.low, p.h); o.high = Math.max(o.high, high) } else out.set(cell, { cell, low: p.h, high }) }
+      for (const k of [-side, 0, side]) { const cell = cellOf(Math.floor(p.x + ax * k), Math.floor(p.y + ay * k)); if (cell >= 0) over(cell) }
+      // Rails lie up to a sixth of a square beside the corner they are known by, and the gateways are wider than the glass.
+      if (Math.abs(p.x - x) < BY_CORNER && Math.abs(p.y - y) < BY_CORNER) over(cornerAt(x, y))
+    })
+  }
   return [...out.values()]
 }
 

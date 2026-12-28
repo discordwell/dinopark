@@ -270,15 +270,16 @@ await driveBuild(3000, async (page, url) => {
         await tells('a herd on it', a, '', await words(lot))
       }
       /** With a ride begun he moves the map by its keys till the next zone lies in the middle, and back: it is in his hand still. */
-      const looksOver = async (what: string): Promise<void> => {
-        const at = (): Promise<{ readonly x: number; readonly z: number; readonly half: number }> => page.evaluate(() => (window as Hooked).__areas!.view()), from = await at(), was = await hand(), i = await isle()
+      const looksOver = async (what: string, by: number): Promise<void> => {
+        const at = (): Promise<{ readonly x: number; readonly z: number; readonly half: number }> => page.evaluate(() => (window as Hooked).__areas!.view()), from = await at(), i = await isle(), mine = cellOf(Math.min(W - 1, xOf(by) + 4), Math.min(H - 1, yOf(by) + 1))
+        // What is in the hand says so only where the pointer is over his ground.
+        const holds_ = async (): Promise<string> => { await over(id, mine); return hand() }, was = await holds_()
         const far = (a: Area): number => { const s = areaSpec(a.id), q = a.site.squares ?? [0, 1, 2, 3, 4, 5]; return Math.min(...q.map((k) => Math.hypot(s.x + ((k % 3) + 0.5) * 240 - from.x, s.z + (Math.floor(k / 3) + 0.5) * 240 - from.z))) }
         const next = i.areas.filter((a) => a.id !== id).sort((a, b) => far(a) - far(b))[0]!, s = areaSpec(next.id), q = (next.site.squares ?? [0, 1, 2, 3, 4, 5]).map((k) => ({ x: s.x + ((k % 3) + 0.5) * 240, z: s.z + (Math.floor(k / 3) + 0.5) * 240 })).sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z))[0]!
         await page.evaluate((v) => (window as Hooked).__areas!.look(v as never), { ...from, x: q.x, z: q.z }); await page.keyboard.press('KeyD'); await step(0.4)
-        const there = await hand()
         await page.evaluate((v) => (window as Hooked).__areas!.look(v as never), from); await step(0.4)
-        const still = await hand()
-        says(was !== '' && still !== '', `${id}: ${what} begun, a look over at ${next.id} and back: ${still === '' ? `out of his hand (there the hand said: ${there || 'nothing'})` : 'in his hand still'}`)
+        const still = await holds_()
+        says(was !== '' && still !== '', `${id}: ${what} begun, a look over at ${next.id} and back: ${was === '' ? 'nothing was in his hand before it' : still === '' ? 'out of his hand' : 'in his hand still'}`)
         if (still === '') { await tray('rides'); await press(`.ar .tools [data-action="shelf"][data-id="${what === 'a coaster' ? 'coaster:lay' : 'lay'}"]`); await step(0.4) }
       }
       // A gondola as a good scripted builder would hang it, post by post.
@@ -292,7 +293,7 @@ await driveBuild(3000, async (page, url) => {
           for (const [k, p] of line.posts.entries()) {
             if (k > 0) { await press(`.ar [data-action="next"][data-next="${p.what === 'station' ? 'station' : p.what === 'mast' && p.high ? 'high' : 'low'}"]`); await step(0.2) }
             await click(id, p.what === 'station' ? p.corner : p.cell)
-            if (k === 0) await looksOver('a gondola')
+            if (k === 0 && p.what === 'station') await looksOver('a gondola', p.corner)
           }
           const heard = await hand()
           await press('.ar .tools [data-action="shelf"][data-id="drawn"]'); await step(0.4)
@@ -318,7 +319,7 @@ await driveBuild(3000, async (page, url) => {
           }
           await click(id, on)
           console.log(`      its station: ${await hand()}`)
-          await looksOver('a coaster')
+          await looksOver('a coaster', on)
           // Led round over his own ground, where the hand takes a piece.
           const homes = '.ar [data-action="co-home"]', round = cells.map((c) => ({ c, d: Math.hypot(xOf(c) - xOf(on), yOf(c) - yOf(on)) })).filter(({ d }) => d > 3 && d < 9).slice(0, 40)
           for (const { c } of round) { if (await page.$(homes)) break; await over(id, c); if (/so far/i.test(await hand())) { await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3) } }
