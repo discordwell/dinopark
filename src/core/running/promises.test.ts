@@ -71,7 +71,7 @@ describe('an animal at half its price', () => {
   // play-run-2, step 451: "The card on the ground said $18.6M in all, I had $15.2M, yet the ground was lit. I clicked and paid $10.6M."
   it('says in the hand what the click then takes', () => {
     const { run, place, billM } = onSale(1)
-    expect(inHand(run, place)[0]).toContain(`$${billM.toFixed(1)}M in all`)
+    expect(inHand(run, place)[0]).toContain(`Costs $${billM.toFixed(1)}M`)
     const had = cashOf(run)
     expect(enter(run, { tick: run.tick, kind: 'act', action: place })).toBe(true)
     expect(had - cashOf(run)).toBeCloseTo(billM, 6)

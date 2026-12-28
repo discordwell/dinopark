@@ -73,7 +73,7 @@ describe('an animal held where nobody feeds it', () => {
       if (eats) expect(hungryThere(run.park, [species])).toEqual([])
     }
     expect(LAND_HUNGRY([], 2)).toBe('')
-    expect(LAND_HUNGRY(['velociraptor', 'gallimimus'], 2)).toBe('No keeper gets there yet: it wants a keepers’ yard beside it.')
-    expect(LAND_HUNGRY(['velociraptor'], 2)).toBe('It wants another keepers’ yard beside it, for a velociraptor.')
+    expect(LAND_HUNGRY(['velociraptor', 'gallimimus'], 2)).toBe('Needs a keeper yard nearby.')
+    expect(LAND_HUNGRY(['velociraptor'], 2)).toBe('Needs another keeper yard for a velociraptor.')
   })
 })

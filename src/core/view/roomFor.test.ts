@@ -19,7 +19,7 @@ describe('what has no ground on our land (R380)', () => {
     expect(roomFor(open, { pen: 'diplodocus' })).toBeNull()
     const park = full(1), no = roomFor(park, { pen: 'diplodocus' })
     expect(no).toEqual({ how: 'land', priceM: plotOnOffer(park)!.priceM })
-    expect(NO_ROOM_FOR.row(no!)).toBe('No room, but land for $6.0M')
+    expect(NO_ROOM_FOR.row(no!)).toBe('No room: more land costs $6.0M')
     // What is said would make room does.
     const bought = act({ ...park, cashM: 1e6 }, { type: 'land' })
     expect(bought.ok && roomFor(bought.park, { pen: 'diplodocus' })).toBeNull()

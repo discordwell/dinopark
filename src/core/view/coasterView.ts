@@ -209,7 +209,7 @@ function inTheWay(park: FbPark, hold: CoasterHold, fault: Refusal, own: number):
     return other ? COASTER_BLOCKED.track(other.name) : COASTER_BLOCKED.own
   }
   const pen = penById(park, park.owner[cell]!), house = buildingById(park, park.owner[cell]!)
-  return COASTER_BLOCKED.low(pen ? pen.name : house ? WORKS_CALLED[house.kind] : isPath(k) ? 'the walk' : k === KIND.lane ? WORKS_CALLED.lane : 'the rocks')
+  return COASTER_BLOCKED.low(pen ? pen.name : house ? WORKS_CALLED[house.kind] : isPath(k) ? 'the path' : k === KIND.lane ? WORKS_CALLED.lane : 'the rocks')
 }
 
 /** A stretch of a drawing that does not fit where it is held, all of it for one thing: its pieces, the piece the word goes to, and what is in the way. */
@@ -283,7 +283,7 @@ function overWhat(park: FbPark, run: TrackRun, from: number, own: number): strin
     if ('code' in need || need.m <= top) continue
     top = need.m
     const k = park.kind[o.cell]!, pen = penById(park, park.owner[o.cell]!), house = buildingById(park, park.owner[o.cell]!)
-    what = pen ? pen.name : house ? WORKS_CALLED[house.kind] : isPath(k) ? 'the walk' : k === KIND.lane ? WORKS_CALLED.lane : 'the rocks'
+    what = pen ? pen.name : house ? WORKS_CALLED[house.kind] : isPath(k) ? 'the path' : k === KIND.lane ? WORKS_CALLED.lane : 'the rocks'
   }
   return what
 }
@@ -382,7 +382,7 @@ export interface RideNote {
 const over = (park: FbPark, run: TrackRun, s: number): string => {
   const p = pointAt(run, s), c = cellOf(Math.floor(p.x), Math.floor(p.y))
   if (c < 0) return ''
-  return penById(park, park.owner[c]!)?.name ?? (park.terrain[c] === 'water' ? 'the water' : isPath(park.kind[c]!) ? 'the walk' : '')
+  return penById(park, park.owner[c]!)?.name ?? (park.terrain[c] === 'water' ? 'the water' : isPath(park.kind[c]!) ? 'the path' : '')
 }
 function thrillNote(park: FbPark, r: CoasterReading, t: ThrillAt): RideNote {
   const base = { at: t.at, from: t.at, to: t.at, worth: t.worth, thrill: true }
@@ -391,10 +391,10 @@ function thrillNote(park: FbPark, r: CoasterReading, t: ThrillAt): RideNote {
       const a = t.answer!, { name } = a
       return { ...base, from: a.from, to: a.to, kind: 'answer', says: `${DOES_SAY[a.does](name, a.to - a.from)}: +${a.worth.toFixed(1)}${a.nth > 1 ? ' (the second of a kind counts half)' : ''}`, pops: name, answer: a }
     }
-    case 'fall': { const what = over(park, r.run, t.at); return { ...base, kind: 'thrill', says: THRILL_SAYS.fall(t.m ?? 0, t.worth), pops: what ? `${t.m} m, over ${what}` : `${t.m} m down` } }
+    case 'fall': { const what = over(park, r.run, t.at); return { ...base, kind: 'thrill', says: THRILL_SAYS.fall(t.m ?? 0, t.worth), pops: what ? `${t.m} m drop over ${what}` : `${t.m} m down` } }
     case 'speed': return { ...base, kind: 'thrill', says: THRILL_SAYS.speed(t.m ?? 0, t.worth), pops: `${t.m} km/h` }
-    case 'lift': return { ...base, kind: 'thrill', says: THRILL_SAYS.lift(t.worth), pops: 'Out of the seat' }
-    case 'press': return { ...base, kind: 'thrill', says: THRILL_SAYS.press(t.worth), pops: 'Round the bend' }
+    case 'lift': return { ...base, kind: 'thrill', says: THRILL_SAYS.lift(t.worth), pops: 'Lifted off the seats' }
+    case 'press': return { ...base, kind: 'thrill', says: THRILL_SAYS.press(t.worth), pops: 'Fast curve' }
     case 'rough': return { ...base, kind: 'rough', says: THRILL_SAYS.rough(t.worth, t.m ?? 0), pops: COASTER_BRAKE.over(t.m ?? 0), ...(t.piece === undefined ? {} : { piece: t.piece }) }
   }
 }

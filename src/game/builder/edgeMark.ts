@@ -30,7 +30,7 @@ export const GOLD_EDGE = 'M0 -8L2.2 -2.8L7.8 -2.4L3.5 1.2L4.9 6.7L0 3.7L-4.9 6.7
 
 /** The mark itself, its point towards what is off the window; a click on it goes there and builds nothing where it stands. */
 export function createEdgeButton(parent: HTMLElement, go: () => void): { show(mark: { readonly at: Point; readonly colour: string; readonly icon: string; /** It stands over the place itself, on the window, and points down at it; 'through': and a click there is for the ground under it. */ readonly over?: boolean | 'through' } | null, margin: number, covered: (at: Point) => boolean): void } {
-  const el = Object.assign(document.createElement('button'), { className: 'dp-edge', hidden: true, ariaLabel: 'Show it' }), style = document.createElement('style')
+  const el = Object.assign(document.createElement('button'), { className: 'dp-edge', hidden: true, ariaLabel: 'Show me' }), style = document.createElement('style')
   style.textContent = CSS
   el.addEventListener('click', go)
   parent.append(style, el)

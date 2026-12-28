@@ -128,9 +128,9 @@ describe('the session behind window.__dino', () => {
 // the door: the page opened paused, and the pause's line stood where it would be).
 describe('the one box over the view', () => {
   it('says how to look around until the mouse has first been held, and only then that the night waits', () => {
-    expect(signSays(true, false, false)).toBe('Click the view to look around.')
-    expect(signSays(false, false, false)).toBe('Click the view to look around.')
-    expect(signSays(true, true, false)).toBe('Paused. Click the view to go on.')
-    expect(signSays(true, false, true)).toBe('Touch the view to look around.')
+    expect(signSays(true, false, false)).toBe('Click to look around.')
+    expect(signSays(false, false, false)).toBe('Click to look around.')
+    expect(signSays(true, true, false)).toBe('Paused. Click to continue.')
+    expect(signSays(true, false, true)).toBe('Touch to look around.')
   })
 })

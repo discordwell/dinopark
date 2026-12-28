@@ -144,7 +144,7 @@ export function areaSheet(paper: ParkPaper): SheetDrawing {
       // The way on and the airfield, named beyond the edge.
       const plates = paper.places.flatMap((p) => {
         if (p.kind === 'guardPost') return []
-        const place = at(p.at), b = block(ctx, [{ text: p.name ?? { townGate: 'Town gate', airfield: 'Airfield' }[p.kind], font: TYPE.name, size: LETTERS.place, ink: INK.cream }]), [w, h] = [b.w + 9, b.h + 8], out = BEYOND.edge
+        const place = at(p.at), b = block(ctx, [{ text: p.name ?? { townGate: 'Town gate', airfield: 'Airstrip' }[p.kind], font: TYPE.name, size: LETTERS.place, ink: INK.cream }]), [w, h] = [b.w + 9, b.h + 8], out = BEYOND.edge
         const spots = [-240, -180, -120, -80, -40, 0, 40, 80, 120, 180, 240].flatMap((s): Spot[] => {
           const [x, z] = [Math.max(0, Math.min(W, p.at.x + s)), Math.max(0, Math.min(H, p.at.z + s))], north = at({ x, z: -out }), west = at({ x: -out, z }), south = at({ x, z: H + out }), east = at({ x: W + out, z })
           const spot = (px: number, py: number, foot: Point): Spot => ({ x: px, y: py, cost: 0.3 * Math.hypot(foot[0] - place[0], foot[1] - place[1]) })

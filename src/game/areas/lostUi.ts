@@ -25,7 +25,7 @@ import { esc, money } from '../builder/panels.ts'
 
 /** Where one is seen. */
 const SEEN: Readonly<Record<SpotId, string>> = {
-  lake: 'by the lake', road: 'on the road south', beach: 'on the west beach', rocks: 'among the rocks up north', woods: 'at the edge of the old woods', town: 'in a garden outside the town',
+  lake: 'by the lake', road: 'on the road south', beach: 'on the west beach', rocks: 'in the northern rocks', woods: 'by the woods', town: 'near the town',
 }
 export const WHERE_SEEN = (at: SpotId): string => SEEN[at]
 export const spotAt = (at: SpotId): { readonly x: number; readonly z: number } => SPOTS.find((s) => s.id === at)!
@@ -33,15 +33,15 @@ export const spotAt = (at: SpotId): { readonly x: number; readonly z: number } =
 /** So many times in ten, as somebody says it. */
 const OFTEN = (share: number): string => (share >= 0.9 ? 'nine times in ten' : share >= 0.78 ? 'four times in five' : share >= 0.7 ? 'three times in four' : share >= 0.6 ? 'two times in three' : 'every other time')
 export const LOST_SAYS = {
-  fetch: (name: string, m: number): string => `Send for ${name} ${money(m)}`,
+  fetch: (name: string, m: number): string => `Catch ${name} ${money(m)}`,
   risk: (l: Lost): string => `They bring it home ${OFTEN(comesHome(l))}; if it runs, the money is gone.`,
   leave: 'Let it be',
   /** Beside one that would move into a pen no keeper reaches with its food. */
-  unfed: 'No keeper gets there with its food',
-  out: (name: string): string => `The men are out for ${name}.`,
-  home: (name: string, own: boolean): string => (own ? `${name} is home.` : `${name} is home, in a crate: somebody else has its pen.`),
-  ran: (name: string): string => `${name} ran from them, and the money is gone.`,
-  row: (at: SpotId | null, sent: boolean): string => (sent ? 'They are out for it' : at ? `Seen ${SEEN[at]}` : 'Nobody has seen it yet'),
+  unfed: 'Hungry here: keeper yard too far',
+  out: (name: string): string => `Guards are out to catch ${name}.`,
+  home: (name: string, own: boolean): string => (own ? `${name} is back.` : `${name} is back, in a crate: it needs a pen.`),
+  ran: (name: string): string => `${name} was not caught. The money is gone.`,
+  row: (at: SpotId | null, sent: boolean): string => (sent ? 'Guards are out to catch it' : at ? `Seen ${SEEN[at]}` : 'Not seen yet'),
   /** Over the letter of whoever has seen one. */
   seen: (name: string, at: SpotId): string => `${name} was seen ${SEEN[at]}.`,
 } as const
@@ -58,9 +58,9 @@ export function emptyCard(isle: Isle, area: HeartId, g: EmptyPen, close: string,
   const here = areaOf(isle, area)!, hungry = (s: SpeciesId): string => (fedIn(here, pen, s) ? '' : `<small class="bad" style="display:block;line-height:1.2">${LOST_SAYS.unfed}</small>`)
   const back = fenceM(pen.fence)
   return `<div class="h"><div class="ic">${animalHead(pen.species, pen.coat ?? null, pen.genes)}</div><b>${esc(pen.name)}’s pen</b>${close}</div>` +
-    `<div>${esc(out ? `${pen.name} got away in ${isleDate(isle, out.day)}. ${LOST_SAYS.row(out.seen?.at ?? null, out.sent !== null)}.` : to ? `${pen.name} lives ${livesNow(to)} since ${isleDate(isle, since)}.` : `Nobody lives here since ${isleDate(isle, since)}.`)} ${esc(out ? 'Brought home while this stands empty, it goes back in.' : '')}</div>` +
+    `<div>${esc(out ? `${pen.name} escaped in ${isleDate(isle, out.day)}. ${LOST_SAYS.row(out.seen?.at ?? null, out.sent !== null)}.` : to ? `${pen.name} lives ${livesNow(to)} since ${isleDate(isle, since)}.` : `Empty since ${isleDate(isle, since)}.`)} ${esc(out ? 'Brought home while this stands empty, it goes back in.' : '')}</div>` +
     (out?.seen ? `<div class="r"><button data-lost="letter" data-id="${out.key}">${out.sent === null ? esc(LOST_SAYS.fetch(pen.name, fetchM(pen.species))) : 'The letter'}</button></div>` : '') +
-    (from.length ? `<div class="sub">Somebody of ours, ${money(MOVE_IN.crateM)}</div><div class="r">${from.slice(0, 6).map((f) => `<button data-a="moveIn" data-pen="${g.id}" data-at='${JSON.stringify(f.at)}'>${esc(f.name)}${hungry(f.who.species)}</button>`).join('')}</div>` : '') +
-    `<div class="sub">Somebody new</div>${kinds.map((s) => { const m = animalPriceM(isle, s), genes = forSale(isle, s); return `<button class="tile${asks(`refill:${g.id}:${s}`) ? ' on' : ''}" data-a="refill" data-asks="refill:${g.id}:${s}" data-much="${m}" data-pen="${g.id}" data-kind="${s}" ${m > isle.cashM ? unpaid(m) : ''}><div class="ic">${animalHead(s, bornCoat(genes) ?? null, genes)}</div><span>${asks(`refill:${g.id}:${s}`) ? SURE(money(m)) : esc(animalName(s))}${hungry(s)}</span><span class="pr n">$${m}M</span></button>` }).join('')}` +
-    `<div class="r">${to ? `<button data-a="placeSign" data-id="${g.id}" data-up="${signHangs(g) ? '' : '1'}">${esc(signHangs(g) ? PLACE.signDown : PLACE.signUp)}</button>` : ''}<button data-a="pullDown" data-id="${g.id}">Take the pen down${back ? ` +${money(back)}` : ''}</button></div>`
+    (from.length ? `<div class="sub">Your animals, ${money(MOVE_IN.crateM)} each</div><div class="r">${from.slice(0, 6).map((f) => `<button data-a="moveIn" data-pen="${g.id}" data-at='${JSON.stringify(f.at)}'>${esc(f.name)}${hungry(f.who.species)}</button>`).join('')}</div>` : '') +
+    `<div class="sub">New animals</div>${kinds.map((s) => { const m = animalPriceM(isle, s), genes = forSale(isle, s); return `<button class="tile${asks(`refill:${g.id}:${s}`) ? ' on' : ''}" data-a="refill" data-asks="refill:${g.id}:${s}" data-much="${m}" data-pen="${g.id}" data-kind="${s}" ${m > isle.cashM ? unpaid(m) : ''}><div class="ic">${animalHead(s, bornCoat(genes) ?? null, genes)}</div><span>${asks(`refill:${g.id}:${s}`) ? SURE(money(m)) : esc(animalName(s))}${hungry(s)}</span><span class="pr n">$${m}M</span></button>` }).join('')}` +
+    `<div class="r">${to ? `<button data-a="placeSign" data-id="${g.id}" data-up="${signHangs(g) ? '' : '1'}">${esc(signHangs(g) ? PLACE.signDown : PLACE.signUp)}</button>` : ''}<button data-a="pullDown" data-id="${g.id}">Remove pen${back ? ` +${money(back)}` : ''}</button></div>`
 }

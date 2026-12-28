@@ -69,7 +69,7 @@ function round(piece: FbPiece): number[] { const { x, z } = middleOf(piece), i =
 function stopsOf(a: Area, past: readonly number[], met: readonly number[]): OwnDayView['stops'] {
   return past.flatMap((id): OwnDayView['stops'][number][] => {
     const pen = penById(a.site, id), ride = rideById(a.site, id), piece = a.site.decor?.find((d) => d.id === -id)
-    const name = pen ? `${pen.name}’s rail` : ride?.name ?? (piece && CALLED(piece))
+    const name = pen ? `${pen.name}’s pen` : ride?.name ?? (piece && CALLED(piece))
     return name === undefined ? [] : [{ id, name, is: met.includes(id) ? 'past' : (pen ? [penEnds(pen).front] : piece ? round(piece) : ride!.stops.map((s) => s.door)).some((c) => c >= 0 && isPath(a.site.kind[c]!)) ? 'far' : 'cut' }]
   })
 }
@@ -154,43 +154,43 @@ const people = (n: number): string => n.toLocaleString('en-US')
 const great = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
 const T = {
   /** The button that opens it, under the clock. */
-  title: 'An evening of your own',
+  title: 'Evening parade',
   for: 'For',
-  name: 'Its name',
-  words: 'A line of your own, if you like',
-  who: 'Who goes round',
+  name: 'Name',
+  words: 'Your words (optional)',
+  who: 'In the parade',
   where: 'Where',
-  hint: { who: 'Click any of yours, here or on the island.', past: 'Click what they shall go past: a pen, a ride, a statue.', sky: 'Click a pen or a ride, for rockets over it.', water: 'Click any water, for lanterns on it.' },
-  tools: { who: 'Who goes', past: 'Past what', sky: 'Rockets', water: 'Lanterns' },
+  hint: { who: 'Click animals, here or on the island.', past: 'Click pens, rides or statues to pass.', sky: 'Click pens or rides for fireworks.', water: 'Click water for floating lanterns.' },
+  tools: { who: 'Animals', past: 'Route', sky: 'Fireworks', water: 'Lanterns' },
   /** What a thing he has pointed at does to the way, beside its name and over it on the island. */
-  stop: { past: (name: string): string => `Past ${name}`, far: (name: string): string => `${great(name)}: too far for one walk`, cut: (name: string): string => `${great(name)}: no walk leads there` },
+  stop: { past: (name: string): string => `Passes ${name}`, far: (name: string): string => `${great(name)}: too far`, cut: (name: string): string => `${great(name)}: no path there` },
   /** What stands before the way, on the card; and over it on the island. */
   hides: (what: string, squares: number): string => `${what} stands before ${squares === 1 ? 'one square' : `${squares} squares`} of the way: nobody sees them there.`,
-  behind: 'Behind this nobody sees them',
+  behind: 'Hides the parade from you',
   each: (m: string): string => `${m} each`,
   free: 'free',
   foot: 'On foot',
   float: 'On a float',
   last: 'last of all',
-  sooner: (name: string): string => `${name} one place sooner`,
-  ride: 'The last ride',
+  sooner: (name: string): string => `Move ${name} up`,
+  ride: 'Ride at the end',
   noRide: 'None',
   when: 'When',
   in: (ahead: number, month: number): string => (ahead === 0 ? 'This month' : monthNamed(month)),
   /** What it brings, and that it is no business. */
-  brings: (more: number): string => `About ${people(more)} more come for it, which does not pay for it.`,
-  go: (m: string): string => `Hold it: ${m}`,
-  change: (m: number, sum: string): string => (Math.abs(m) < 0.05 ? 'Change it' : m > 0 ? `Change it, ${sum} more` : `Change it, ${sum} back`),
-  off: (m: string): string => `Call it off, ${m} back`,
-  isSo: 'It is so already.',
+  brings: (more: number): string => `About +${people(more)} guests. Costs more than it earns.`,
+  go: (m: string): string => `Plan the parade ${m}`,
+  change: (m: number, sum: string): string => (Math.abs(m) < 0.05 ? 'Change' : m > 0 ? `Change for ${sum} more` : `Change, ${sum} back`),
+  off: (m: string): string => `Cancel, ${m} back`,
+  isSo: 'Nothing changed yet.',
   till: 'Until half of that month is over you can change it.',
   /** Under the clock, once it is named; `date`: its month. */
   named: (d: OwnDay, now: boolean, date: string): string => (now ? `${d.name} is this month: they go round when the light goes.` : `${d.name} is in ${date}.`),
 } as const
 export const OWN_DAY_WORDS = T
 export const OWN_DAY_NO: Readonly<Record<Exclude<OwnDayRefused, 'cash'>, string>> = {
-  few: `It is for whoever owns ${OWN_DAY.areas} parts of the island.`, held: 'This month’s has begun.', when: 'It can be two to six months from now.', name: 'It has no name yet.', nobody: 'Somebody has to go round.',
-  way: 'No path here is long enough to go round on.', who: 'One of them is not here any more.', ride: 'That ride does not run.', many: 'One evening has no room for more: take another off first.',
+  few: `It is for whoever owns ${OWN_DAY.areas} parts of the island.`, held: 'Too late to change it.', when: 'Pick another month.', name: 'Give it a name.', nobody: 'Add an animal.',
+  way: 'The paths here are too short.', who: 'Something you chose is gone.', ride: 'That ride does not run.', many: 'Full: remove one first.',
 }
 /** What the assistant says as its month begins, and when it is over: once each. */
 export const OWN_DAY_SAYS = {

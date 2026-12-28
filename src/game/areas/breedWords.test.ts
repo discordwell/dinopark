@@ -15,7 +15,7 @@ describe('what an animal looks like, in words', () => {
   it('never names a colour that is not there', () => {
     expect(says({ size: ['small', 'small'], coat: [null, null] })).toBe('Small')
     expect(says({ coat: [null, 'moss'] })).toBe('A green back')
-    expect(says({})).toBe('Like any other')
+    expect(says({})).toBe('Nothing special')
   })
 })
 

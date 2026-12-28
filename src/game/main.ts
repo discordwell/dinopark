@@ -58,11 +58,11 @@ window.addEventListener('error', (e) => {
   // A part did not arrive and the page is asked for again (index.html): that is what is said then.
   if (!isTheGames(e) || document.documentElement.dataset.again) return
   const what = e.error instanceof Error ? e.error.message : e.message
-  say(`Dinopark hit an error (${what}): reload the page if it stopped.`)
+  say(`Error (${what}). Reload the page if the game stopped.`)
 })
 const canvas = stage.renderer.domElement
 onSettings((s) => stage.setLean(s.lean))
-canvas.addEventListener('webglcontextlost', () => say('The graphics card stopped: reload the page if it stays so.'))
+canvas.addEventListener('webglcontextlost', () => say('The graphics stopped. Reload the page.'))
 canvas.addEventListener('webglcontextrestored', () => say(null))
 // Every button the game makes, on every screen: one clicked with the mouse or a finger gives its
 // focus back, so Space or Enter never presses it again. A button reached with Tab keeps it.
@@ -80,7 +80,7 @@ let toldNoSave = false
 function tellNoSave(): void {
   if (toldNoSave) return
   toldNoSave = true
-  tell('This browser cannot save Dinopark: a closed tab ends the game.')
+  tell('This browser cannot save: closing the tab loses your progress.')
 }
 
 say(null)

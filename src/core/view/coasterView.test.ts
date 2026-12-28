@@ -47,7 +47,7 @@ it('says over land that is not ours that it is not, before anything else, and wh
   const says = (h: CoasterHold, x: number): string[] => { const at = { x: x + 0.5, y: 9.5 }, aim = aimCoaster(park, h, at)!; return coasterSays(park, h, aim, groundOf(park, h), null, null, { guests: 0, loses: [] }, 1000).map((r) => r.text) }
   for (const h of [NO_COASTER, hold]) {
     expect(says(h, sale.x)[0]).toMatch(/not ours.*for sale/)
-    if (sale.x + sale.columns < W) expect(says(h, sale.x + sale.columns)[0]).toBe('This land is not ours.')
+    if (sale.x + sale.columns < W) expect(says(h, sale.x + sale.columns)[0]).toBe('This land is not for sale yet.')
     expect(says(h, sale.x - 1).join(' ')).not.toMatch(/not ours/)
   }
 }, 60_000)
@@ -76,7 +76,7 @@ it('says of every piece of a drawing that does not fit what is in its way, on th
     }
     // Whatever of it has both ends on the land is drawn, though the rest runs off it.
     laid.track.forEach((t, i) => expect(drawn.has(i), `spot ${k}, piece ${i}`).toBe(t.cell >= 0 && (i === 0 || laid.track[i - 1]!.cell >= 0)))
-    if (all.some((m) => m.says === 'Our land ends here')) edges++
+    if (all.some((m) => m.says === 'Your land ends here')) edges++
     // With that pen gone nothing of it is in the way any more.
     const pen = park.pens.find((p) => all.some((m) => m.what === `${p.name}’s pen`)), gone = pen && sold < 6 ? act(park, { type: 'sell', id: pen.id }) : null
     if (pen && gone?.ok) { sold++; expect(misfitsOf(gone.park, station, setDown(gone.park, drawing!, station)).some((m) => m.what === `${pen.name}’s pen`), pen.name).toBe(false) }

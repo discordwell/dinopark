@@ -23,53 +23,53 @@ interface Voice {
 const VOICE: Readonly<Record<Want['kind'], Voice>> = {
   kinds: {
     if: ({ n }) => `if all ${word(n)} kinds are here`,
-    row: ({ n }) => `All ${word(n)} kinds`,
-    wants: ({ n }) => `to see all ${word(n)} kinds`,
+    row: ({ n }) => `All ${word(n)} kinds of animals`,
+    wants: ({ n }) => `to see all ${word(n)} kinds of animals`,
   },
   close: {
     if: () => 'if one of them has all three',
-    row: () => 'Pool, shade and post at one rail',
-    wants: () => 'to see a pool, shade and a post at one rail',
+    row: () => 'Pool, shade tree and scratching post at one pen',
+    wants: () => 'to see a pool, shade tree and scratching post at one pen’s front',
   },
   each: {
     if: () => 'if every one of them has all three',
-    row: () => 'Pool, shade and post at every rail',
-    wants: () => 'to see a pool, shade and a post at every rail',
+    row: () => 'Pool, shade tree and scratching post at every pen',
+    wants: () => 'to see a pool, shade tree and scratching post at every pen’s front',
   },
   kin: {
     if: ({ who }) => `if ${who} can see another of its kind`,
-    row: ({ who }) => `Another of its kind for ${who} to see`,
-    wants: ({ who }) => `to see ${who} with another of its kind`,
+    row: ({ who }) => `Another of its kind that ${who} can see`,
+    wants: ({ who }) => `to see ${who} near another of its kind`,
   },
   ride: {
     if: ({ n }) => `if one ride shows ${word(n)} kinds`,
     row: ({ n }) => `${word(n).charAt(0).toUpperCase()}${word(n).slice(1)} kinds from one ride`,
-    wants: ({ n }) => `to see ${word(n)} kinds from one ride`,
+    wants: ({ n }) => `to see ${word(n)} kinds of animals from one ride`,
   },
   inside: {
     if: ({ n }) => `if ${n} people are here at once`,
-    row: ({ n }) => `${n} people here at once`,
-    wants: ({ n }) => `to find ${n} people here at once`,
+    row: ({ n }) => `${n} guests at once`,
+    wants: ({ n }) => `to see ${n} guests here at once`,
   },
 }
 
 export const FURTHER_WORDS = {
   /** On the strip, until the post comes. */
-  open: 'More?',
-  now: (m: number): string => `Send the ${sum(m)}`,
+  open: 'Extra goal',
+  now: (m: number): string => `Take ${sum(m)} now`,
   come: (month: number): string => `Come in ${monthNamed(month)}`,
-  back: (m: number): string => `No, send the ${sum(m)}`,
+  back: (m: number): string => `Take ${sum(m)} now`,
   coming: (month: number): string => `They come at the end of ${monthNamed(month)}.`,
   /** What they would come for. */
-  asks: (month: number, wants: string): string => `They would come at the end of ${monthNamed(month)} ${wants}.`,
+  asks: (month: number, wants: string): string => `They can come at the end of ${monthNamed(month)} ${wants}.`,
   /** What came of it. */
-  saw: 'They saw what they came for.',
-  not: 'They did not see what they came for.',
+  saw: 'They saw what they wanted.',
+  not: 'They did not see what they wanted.',
   /** Under the stamp, once he has asked them to. */
   brings: 'They keep the money till they come.',
 } as const
 
-const aboutOf = (run: Pick<Run, 'park'>, f: Further): About => ({ day: f.by, n: 'n' in f.want ? f.want.n : 0, who: f.want.kind === 'kin' ? nameOf(run.park, f.want.pen) || 'the last one' : '' })
+const aboutOf = (run: Pick<Run, 'park'>, f: Further): About => ({ day: f.by, n: 'n' in f.want ? f.want.n : 0, who: f.want.kind === 'kin' ? nameOf(run.park, f.want.pen) || 'an animal now gone' : '' })
 const partyOf = (f: Further): PartyId => ROUNDS[f.round]!.partyId
 /** "the investors come". */
 const theyCome = (f: Further): string => { const { from } = LETTER[partyOf(f)]; return `${from.charAt(0).toLowerCase()}${from.slice(1)} ${partyOf(f) === 'welfare' ? 'comes' : 'come'}` }
@@ -115,5 +115,5 @@ export function furtherStill(run: Run): string | null {
 
 /** They have been: what they say of it, and what comes with the next post. */
 export const furtherSaid = (f: Further): { readonly party: PartyId; readonly from: string; readonly says: string; readonly pays: string } => ({
-  party: partyOf(f), from: LETTER[partyOf(f)].from, says: FURTHER_WORDS[f.shown ? 'saw' : 'not'], pays: `+${sum(f.shown ? f.moreM : f.elseM)} with the next post`,
+  party: partyOf(f), from: LETTER[partyOf(f)].from, says: FURTHER_WORDS[f.shown ? 'saw' : 'not'], pays: `+${sum(f.shown ? f.moreM : f.elseM)} next month`,
 })

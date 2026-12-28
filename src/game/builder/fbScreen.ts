@@ -832,7 +832,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         el.dataset.pen = pen
         el.title = title
         el.dataset.lack = sign?.lack || down ? title : ''
-        el.setAttribute('aria-label', `Name ${sign?.name ?? ''}`)
+        el.setAttribute('aria-label', `${sign?.name ?? ''}`)
       }
       // The badge hangs at the board's right end: the button reaches over it, a board's height more.
       const box = d ? { left: d.left, top: d.top, width: Math.max(w, d.width) + (sign?.lack ? d.height : 0), height: Math.max(FB_VIEW.nameMinPixels, d.height) } : { left: at.x - w / 2, top: at.y - h / 2, width: w, height: h }

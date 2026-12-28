@@ -103,7 +103,7 @@ export const NO_ROOM_FOR = {
   /** Before a ride is built, that takes the last of it. */
   takes: (names: readonly string[]): string => `It takes the last room for ${names.length > 1 ? `${names.slice(0, -1).map((n) => `a ${n}`).join(', ')} or a ${names.at(-1)!}` : `a ${names[0]!}`}.`,
   /** On its row, under its name. */
-  row: (r: NoRoom): string => (r.how === 'land' ? `No room, but land for ${sum(r.priceM)}` : r.how === 'move' ? `No room, unless ${r.name} moves: ${sum(r.priceM)}` : 'No room here'),
+  row: (r: NoRoom): string => (r.how === 'land' ? `No room: more land costs ${sum(r.priceM)}` : r.how === 'move' ? `No room: moving ${r.name} costs ${sum(r.priceM)}` : 'No room'),
   /** Over the list, once, where none of the animals on it fits: what makes room, for which of them, and its price (09:05Z: six rows said it at once). */
   none: (all: readonly { readonly what: string; readonly no: NoRoom }[]): string => {
     const by = all.filter((a): a is { what: string; no: Exclude<NoRoom, { how: null }> } => a.no.how !== null).sort((a, b) => a.no.priceM - b.no.priceM)[0]

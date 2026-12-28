@@ -9,16 +9,16 @@ import { hasLamp } from '../front/settings.ts'
 const KEYS: readonly (readonly [readonly [KeyId, ...KeyId[]], string])[] = [
   [['night.forward', 'night.left', 'night.back', 'night.right'], 'walk'],
   [['night.run'], 'run'],
-  [['night.low'], 'get down, and again, up; held, down while you hold it'],
-  [['night.use'], 'use what your hand goes to'],
+  [['night.low'], 'Crouch'],
+  [['night.use'], 'Use (hold)'],
   // R404 (playtest far-8: a bandage carried for three hours, and its key "found by guessing"): it is the same key, held.
-  [['night.use'], 'held, where nothing is after you: bind a wound, with a bandage'],
-  [['night.map'], 'the map'],
+  [['night.use'], 'Bandage yourself (hold, when safe)'],
+  [['night.map'], 'Map'],
   [['night.fire'], 'fire'],
-  [['night.aim'], 'raise the gun'],
-  [['night.open'], 'open the gun, and load it'],
-  [['night.other'], 'the other gun'],
-  [['night.lamp'], 'the hand lamp'],
+  [['night.aim'], 'Aim'],
+  [['night.open'], 'Reload'],
+  [['night.other'], 'Switch gun'],
+  [['night.lamp'], 'Flashlight'],
 ]
 
 export function pauseKeys(): HTMLElement {

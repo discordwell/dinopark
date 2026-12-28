@@ -27,8 +27,8 @@ describe('who came home', () => {
   })
   it('is said good morning by one of them, by name, with everybody who is there and everybody who is not; and by nobody where none lives', () => {
     const said = goodMorning(withCrew(base, cameHome(FAR8)).crew!, 1)!
-    expect(said).toEqual({ by: 'Dana', text: 'Reyes, Dana, Marsh and Abara came through the night, Okafor and Lindqvist did not.' })
-    expect(goodMorning({ men: [{ name: 'Marsh' }, { name: 'Dana' }], lost: [] }, 0)!.text).toBe('Marsh and Dana came through the night.')
+    expect(said).toEqual({ by: 'Dana', text: 'Reyes, Dana, Marsh and Abara survived the night. Okafor and Lindqvist died.' })
+    expect(goodMorning({ men: [{ name: 'Marsh' }, { name: 'Dana' }], lost: [] }, 0)!.text).toBe('Marsh and Dana survived the night.')
     expect(goodMorning({ men: [], lost: [{ name: 'Abara', how: 'fell' }] }, 0)).toBeNull()
   })
   it('is kept with the island from the morning on', () => {

@@ -15,7 +15,7 @@ describe('a thing in the hand', () => {
   it('that has moved aside from the pointer says what is in the way there, and which squares of it', () => {
     const hover = 8 * W + 10, corner = cornerUnder(corners, 3, hover)
     expect(corner).not.toBe(7 * W + 9)
-    expect(asideFor(site, 3, hover, corner)).toEqual({ what: 'the keepers’ lane', cells: [7 * W + 10, 8 * W + 10, 9 * W + 10] })
+    expect(asideFor(site, 3, hover, corner)).toEqual({ what: 'the staff path', cells: [7 * W + 10, 8 * W + 10, 9 * W + 10] })
   })
   it('says nothing where it stands under the pointer, or where only it itself is there', () => {
     expect(asideFor(site, 3, 8 * W + 4, cornerUnder(corners, 3, 8 * W + 4))).toBeNull()

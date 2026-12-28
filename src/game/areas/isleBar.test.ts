@@ -49,7 +49,7 @@ describe('what stands in the island’s inbox', () => {
   })
 
   it('has an offer with its answers, the one that puts it off among them', () => {
-    const [host] = isleLetters(isle, [['host', { kind: 'host', species: null, from: 'Hotel manager', says: 'Shall I?', yes: 'Please do', no: 'No', later: 'Later' }]], [], null, null, none).filter((l) => l.key === 'host')
+    const [host] = isleLetters(isle, [['host', { kind: 'host', species: null, from: 'Hotel manager', says: 'Shall I?', yes: 'Yes', no: 'No', later: 'Later' }]], [], null, null, none).filter((l) => l.key === 'host')
     expect(host!.answers!.map((a) => a.what)).toEqual(['yes', 'later', 'no'])
   })
 })

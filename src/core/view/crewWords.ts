@@ -11,11 +11,11 @@ const namesOf = (men: readonly { readonly name: string }[]): string => row(men.m
 /** The first words of a morning after the night, and who says them; null where none of them lives. */
 export function goodMorning({ men, lost }: { readonly men: Crew['men']; readonly lost: readonly LostMan[] }, by: number): { readonly by: string; readonly text: string } | null {
   const me = men[by % Math.max(1, men.length)]
-  return me ? { by: me.name, text: lost.length ? `${namesOf(men)} came through the night, ${namesOf(lost)} did not.` : `${namesOf(men)} came through the night.` } : null
+  return me ? { by: me.name, text: lost.length ? `${namesOf(men)} survived the night. ${namesOf(lost)} died.` : `${namesOf(men)} survived the night.` } : null
 }
 
 /** Who he is, where one is pointed at. `of`: whose stone or wreath he stands at. */
-export const crewSays = (name: string, of: readonly string[] | null, stone: boolean): string => (of ? `${name}, by the ${stone ? 'stone' : 'wreath'} for ${row(of)}` : `${name}, who came through the night with you`)
+export const crewSays = (name: string, of: readonly string[] | null, stone: boolean): string => (of ? `${name}, by the ${stone ? 'stone' : 'wreath'} for ${row(of)}` : `${name} survived the night with you`)
 
 /** On the card of the house they work in; `out`: those who are out with the truck. */
 export const worksHere = (names: readonly string[], out: readonly string[] = []): string => (out.length === names.length ? 'Out with the truck.' : out.length ? `${row(out)} ${out.length > 1 ? 'are' : 'is'} out with the truck.` : names.length > 1 ? `${row(names)} work here.` : `${names[0]!} works here.`)

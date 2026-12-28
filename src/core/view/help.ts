@@ -31,7 +31,7 @@ const WORDS: Readonly<Record<Controls, Readonly<Record<'move' | 'use' | 'press' 
     move: 'The left thumb walks, a drag on the right looks',
     use: 'Hold Use',
     press: 'Use:',
-    map: 'Hold Map for the map',
+    map: 'Tap Map',
     contain: 'Hold Use at the gate',
   },
 }

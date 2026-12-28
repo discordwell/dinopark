@@ -77,7 +77,7 @@ describe('after a hunt (R412)', () => {
     const c = createCrewWalk(), page = (x: number, z: number) => ({ x: x * 10, y: z * 10 })
     c.frame(hunted, 'landing', hunt.back + 1, 0, () => false, 0.1)
     const dana = c.where().find((m) => m.name === 'Dana')!
-    expect(c.under({ x: dana.x * 10, y: dana.z * 10 }, page, hunted)!.text).toBe('Dana, who came through the night with you')
+    expect(c.under({ x: dana.x * 10, y: dana.z * 10 }, page, hunted)!.text).toBe('Dana survived the night with you')
     expect(c.under(null, page, hunted)).toBeNull()
   })
 })

@@ -585,7 +585,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!t?.warns || !t.at || r.isle.day < warned + 2 || said.has(`warns:${t.why}`)) return
     said.add(`warns:${t.why}`)
     warned = r.isle.day
-    say(t.at.area, () => { const n = threatOf(r); return n?.why === t.why && !r.escape ? n.warns : null }, 14, undefined, undefined, 'The head keeper')
+    say(t.at.area, () => { const n = threatOf(r); return n?.why === t.why && !r.escape ? n.warns : null }, 14, undefined, undefined, 'Head keeper')
   }
   /** What is clicked on such a letter, on the island's map or by the asks. */
   const onLost = (e: MouseEvent): void => {
@@ -1777,7 +1777,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const callIt = (t: Tool): string => {
     if (t.kind === 'crate') return r.isle.crates.find((c) => c.key === t.key)?.name ?? 'it'
     if (t.kind === 'pen') return `a ${animalName(t.species).toLowerCase()}`
-    if (t.kind === 'building') return t.what === 'yard' ? 'a keepers’ yard' : 'a guard station'
+    if (t.kind === 'building') return t.what === 'yard' ? 'a keeper yard' : 'a security station'
     if (t.kind === 'move') { const from = areaOf(r.isle, t.from); return from?.site.pens.find((p) => p.id === t.id)?.name ?? (from ? THING(from, t.id) : 'it') }
     return `${'moving' in t && t.moving !== undefined ? 'the' : 'a'} ${t.kind === 'nursery' ? 'nursery' : 'resort'}`
   }
@@ -1786,10 +1786,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const p = tool && place && partOf(tool)
     if (!tool || !place || !p) return []
     const s = areaSpec(active), over = (corner: number, side: number) => ({ x: s.x + (xOf(corner) + side / 2) * M, z: s.z + (yOf(corner) + side / 2) * M }), side = partSide(p.part), gold = goldOf(tool), { makes } = place
-    if (gold) return hand?.ground?.[0] === gold.corner ? [] : [{ key: 'best', gold: true, text: gold === forTower ? 'For the tower' : gold === nearBy?.found ? 'The nearest' : gold === offered?.place ? SAY_HOST.sign : placeAsked?.best === gold ? 'Here' : 'Best place', ...over(gold.corner, side) }]
+    if (gold) return hand?.ground?.[0] === gold.corner ? [] : [{ key: 'best', gold: true, text: gold === forTower ? 'For the viewing tower' : gold === nearBy?.found ? 'Nearest place' : gold === offered?.place ? SAY_HOST.sign : placeAsked?.best === gold ? 'Here' : 'Best place', ...over(gold.corner, side) }]
     if (!makes) return []
     const what = makes.what === 'yard' ? 'a yard' : makes.what === 'move' ? THING(areaOf(r.isle, active)!, makes.id) : ''
-    return [...(makes.to ? [{ key: 'first', gold: false, text: `First ${what} here`, ...over(makes.to.corner, makes.to.side) }] : []), { key: 'then', gold: true, text: `Then ${callIt(tool).replace(/^a /, 'the ')} here`, ...over(makes.then.corner, side) }]
+    return [...(makes.to ? [{ key: 'first', gold: false, text: `First: ${what}`, ...over(makes.to.corner, makes.to.side) }] : []), { key: 'then', gold: true, text: `Then ${callIt(tool).replace(/^a /, 'the ')} here`, ...over(makes.then.corner, side) }]
   }
   /** What the panel says under what is in hand of its place here. */
   /** A range that would take what is in its crate, one here first (D371): asked anew only for another crate or another island. */
@@ -1934,7 +1934,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       // The jeeps' gate is lit while no range has reached it, and a range that would miss it says so.
       const gate = jeepGateCells(area), driven = area.ranges.some((r) => r.id !== toolId && atJeepGate(area, groundOf(area, r.id)!))
       if (gate.length && !driven && !cells.some((c) => gate.includes(c))) washes.push({ cells: gate, colour: '#1fb6e0', opacity: 0.8, size: 1 })
-      if (from === null && !tool.give) return done({ lines: ['Drag to fence', `<span class="dim">${SAY.rangeCosts(RANGE.fenceM)}</span>`], act: null })
+      if (from === null && !tool.give) return done({ lines: ['Drag to draw the field', `<span class="dim">${SAY.rangeCosts(RANGE.fenceM)}</span>`], act: null })
       const misses = gate.length > 0 && !driven && !cells.some((c) => gate.includes(c))
       const lines = [`<span class="n">${land.cells} squares, feeds ${land.feeds}${land.water ? ', water' : ''}</span>`, ...(from === null ? [`<span class="dim">${SAY.rangeCosts(RANGE.fenceM)}</span>`] : []), ...(misses ? [`<span class="bad">${SAY.missesGate}</span>`] : []), ...(gate.length > 0 && driven && toolId === null && !cells.some((c) => gate.includes(c)) ? [`<span class="dim">${SAY.offJeeps}</span>`] : []), ...(t.ok ? [money2(t)] : [`<span class="bad">${handNo(r.isle, act, t.refusal)}</span>`])]
       return done({ act, tried: t, lines, bad: !t.ok, held: { entities: ghost(rangeFence({ id: 999, cells, front: -1 }, area), t.ok), pieces: [] } })
@@ -1951,7 +1951,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       const lines = hover !== null && !stretch ? [`<span class="bad">${SAY.noWay}</span>`] : [
         ...(line.length <= 1 ? [`<span class="n">${SAY.loopFrom}</span>`] : []),
         `<span class="n">${ride.cells} squares${ride.crossings ? `, <span class="bad">${ride.crossings} crossings</span>` : ''}</span>`,
-        `Passes ${ride.sights.length ? ride.sights.map((s) => SIGHT_NAME[s.sight]).join(', ') : 'nothing yet'}`,
+        `Sights: ${ride.sights.length ? ride.sights.map((s) => SIGHT_NAME[s.sight]).join(', ') : 'none yet'}`,
         ...loopFor(whole),
         ...(ride.wanted > 0 ? [`<span class="n good">${Math.round(ride.wanted)} would ride</span>${ride.saddles < ride.wanted ? `, <span class="n">saddles for ${ride.saddles}</span>` : ''}`] : []),
         ...(t ? [t.ok ? money2(t) : `<span class="bad">${REFUSED(t.refusal)}</span>`] : []),
@@ -2072,10 +2072,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         if (fresh.lack === 'bowl') lines.push(`<span class="bad">${across ? SAY.acrossLane(esc(across)) : fresh.keeperSteps >= 0 ? SAY.farKeepers(fresh.keeperSteps, reach) : SAY.noKeepers}</span>`, other?.fed ? SAY.turnFed : gold ? SAY.toGold : fits.lit.near.length ? SAY.toLight : place ? SAY.atLeft : '')
         else lines.push(`<span class="dim">${SAY.fedFrom(fresh.keeperSteps, reach)}</span>`)
         if (fresh.lack === 'eye') lines.push(`<span class="bad">${turnsItself || !other?.clear ? SAY.worksAll : SAY.works}</span>`, ...(other?.clear ? [SAY.turnClear] : []))
-        if (row.walk < 0.9) lines.push(`<span class="bad">${Math.round((1 - row.walk) * 100)}% would turn back: a long walk from their beds</span>`)
-        if (row.dark) lines.push('<span class="good">Under the net: it cannot get out</span>', '<span class="bad">and guests see half of it</span>')
-        if (row.loud) lines.push(`<span class="bad">${row.loud === 'strip' ? 'In earshot of the planes' : 'In earshot of the guns'}</span>`)
-        if (row.own === 'coat' || row.own === 'look') lines.push(`<span class="good">${row.own === 'coat' ? 'Nobody has seen a coat like it' : 'No other of its kind here looks like this'}: it draws as a first</span>`)
+        if (row.walk < 0.9) lines.push(`<span class="bad">${Math.round((1 - row.walk) * 100)}% fewer guests: too far from hotel rooms</span>`)
+        if (row.dark) lines.push('<span class="good">Cannot escape under the net</span>', '<span class="bad">50% fewer guests: under the net</span>')
+        if (row.loud) lines.push(`<span class="bad">${row.loud === 'strip' ? '40% fewer guests: too close to the airstrip' : '40% fewer guests: too close to hunting'}</span>`)
+        if (row.own === 'coat' || row.own === 'look') lines.push(`<span class="good">${row.own === 'coat' ? 'First of this color here' : 'First with this look here'}: counts as a new kind</span>`)
         else if (row.own === 'pair') lines.push(`<span class="good">${after!.site.pens.some((q) => q.id !== fresh.pen.id && q.species === fresh.pen.species && isFamily(t.isle.bred, q.who, fresh.pen.who)) ? 'Two of one family' : 'One of a pair'}: they come to see the two of them</span>`)
         else if (row.breed && fresh.nth > 1) lines.push(`<span class="good">${esc(ONE_OF(row.breed).replace(/^./, (c) => c.toUpperCase()))}: it draws as a first</span>`)
         else if (fresh.nth > 1) lines.push(`<span class="dim">The ${fresh.nth === 2 ? 'second' : 'third'} here draws less</span>`)
@@ -2084,7 +2084,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         if (read.rating < rated && read.rating <= 3) lines.push(`<span class="bad">${SAY.lessSafe(rated, read.rating)}</span>`)
         else if (read.comfort < 0.8) lines.push(`<span class="bad">${Math.round((1 - read.comfort) * 100)}% keep away: safety here is ${read.rating} of 10</span>`)
         const was = readIsle(r.isle).areas.find((q) => q.area.id === active)!.ride, now = read.ride
-        if (now && was && now.saddles > was.saddles) lines.push(`<span class="good">Carries ${now.saddles - was.saddles} riders</span>`)
+        if (now && was && now.saddles > was.saddles) lines.push(`<span class="good">Can carry ${now.saddles - was.saddles} riders a month</span>`)
         else if (heartOf(area).ride && RIDE.saddles[fresh.pen.species] && fresh.keeperSteps > RIDE.reach) lines.push(`<span class="bad">${SAY.farGrooms(fresh.keeperSteps, RIDE.reach)}</span>`)
       } else if ('lookout' in p.part) {
         lines.push(money2(t), ...lookoutLines(read, p.ignore >= 0 ? p.ignore : area.site.nextId), ...worth(t))
@@ -2092,9 +2092,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         const b = read.brood!, was = readIsle(r.isle).areas.find((q) => q.area.id === active)!.brood
         const apart = b.parents.find((q) => q.unseen !== null)
         const pairs = b.pairs.filter((q) => q.lays).map((q) => q.pens.map((id) => after!.site.pens.find((o) => o.id === id)!.name).join(' and '))
-        lines.push(money2(t), pairs.length ? `<span class="good">${pairs.join(', ')} would lay</span>` : b.pairs[0] ? tipHtml(pairSays(read, b.pairs[0]))
-          : apart ? `<span class="bad">${whoIs(read, apart.pen)} and ${whoIs(read, apart.unseen!)} would lay, if they saw each other</span>` : '<span class="dim">Two of a kind that see each other would lay</span>')
-        if (b.watched !== null && was?.watched !== b.watched) lines.push(`<span class="bad">${whoIs(read, b.watched)} could see the yard: young of another kind would hide</span>`)
+        lines.push(money2(t), pairs.length ? `<span class="good">${pairs.join(', ')} would lay eggs</span>` : b.pairs[0] ? tipHtml(pairSays(read, b.pairs[0]))
+          : apart ? `<span class="bad">${whoIs(read, apart.pen)} and ${whoIs(read, apart.unseen!)} cannot see each other: no eggs</span>` : '<span class="dim">Eggs need 2 of a kind in view of each other</span>')
+        if (b.watched !== null && was?.watched !== b.watched) lines.push(`<span class="bad">${whoIs(read, b.watched)} would see the nursery: babies of other kinds hide</span>`)
       } else if ('resort' in p.part) {
         const rs = read.resorts.find((q) => q.resort.id === (p.ignore >= 0 ? p.ignore : area.site.nextId))!, asks = r.isle.party, seated = p.ignore < 0 && !short ? seatsToo(r.isle, t) : null
         // Somebody waits for such a window (D317), and this is not it; where it is, `done` says so.
@@ -2119,7 +2119,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
           if (road > 0) lines.push(`<span class="good">${SAY.onTheSpot(road)}</span>`)
           const was = readIsle(r.isle).areas.find((q) => q.area.id === active)!
           // What makes a place too safe to be a thrill says so before it is paid for (day-3, D93).
-          lines.push(`<span class="n${read.comfort < was.comfort ? ' bad' : read.comfort > was.comfort ? ' good' : ''}">${read.comfort === was.comfort ? `Safety here ${was.rating} to ${read.rating}, of 10` : SAFER(was.rating, read.rating, Math.round(t.wanted))}</span>`)
+          lines.push(`<span class="n${read.comfort < was.comfort ? ' bad' : read.comfort > was.comfort ? ' good' : ''}">${read.comfort === was.comfort ? `Safety ${was.rating} → ${read.rating}/10` : SAFER(was.rating, read.rating, Math.round(t.wanted))}</span>`)
         }
       }
     }
@@ -2828,7 +2828,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const led = !line$ && !hushed && !r.escape && !control && !paused ? ledLastNight(isle) : null
     if (led) {
       const { deed: d, name } = led, text = LED(name, d.slept, d.hatch)
-      say(d.area, text, 10, undefined, undefined, 'The head keeper')
+      say(d.area, text, 10, undefined, undefined, 'Head keeper')
       leads = { text, go: () => find(d.area, d.pen) }
       enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what: 'led' } })
     }
@@ -2843,14 +2843,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const fed = !led && !dined && !line$ && !hushed && !r.escape && !control && !paused ? fedLastNight(isle) : null
     if (fed) {
       const { area, young } = fed
-      say(area, AT_THE_BOTTLES, 9, undefined, undefined, 'The head nurse')
+      say(area, AT_THE_BOTTLES, 9, undefined, undefined, 'Head nurse')
       if (young !== null) leads = { text: AT_THE_BOTTLES, go: () => findYoung(area, young) }
       enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what: 'bottle' } })
     }
     // R434, 650: he met the one that somebody rode away on, and it is home. The line leads to it.
     const rode = !led && !dined && !fed && !line$ && !hushed && !r.escape && !control && !paused ? rodeHome(isle) : null
     if (rode) {
-      say(rode.area, RODE, 10, undefined, undefined, 'The head groom')
+      say(rode.area, RODE, 10, undefined, undefined, 'Stable manager')
       leads = { text: RODE, go: () => find(rode.area, rode.pen) }
       enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what: 'rode' } })
     }
@@ -2864,7 +2864,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const tells = !led && !dined && !fed && !rode && !went && !line$ && !waiting.length && !hushed && !r.escape && !control && !paused ? seatToTell(isle) : null
     if (tells) {
       const text = SEAT_TOLD[tells.what]
-      say(tells.by === null ? tells.area : null, text, 14, undefined, undefined, tells.by ?? 'The head keeper')
+      say(tells.by === null ? tells.area : null, text, 14, undefined, undefined, tells.by ?? 'Head keeper')
       leads = { text, go: () => { enter(tells.area); putDown(); tab = 'rides'; lines.now().open(tells.ride) } }
       enterNow({ tick: r.tick, kind: 'act', act: { do: 'toldSeat' } })
     }

@@ -564,7 +564,7 @@ type Controls = 'keys' | 'touch'
 
 const WORDS: Readonly<Record<Controls, Readonly<Record<'run' | 'door', string>>>> = {
   keys: { run: 'hold Shift and W to run', door: 'Hold E to shut the door.' },
-  touch: { run: 'push the stick under your left thumb all the way to run', door: 'Hold Use to shut the door.' },
+  touch: { run: 'drag your left thumb far to run', door: 'Hold Use to shut the door.' },
 }
 
 /** Something is after him and he may not know how to run. R446: the two have run before his eyes and he stands there yet. */
@@ -576,10 +576,10 @@ function tunnelFrom(level: BreachLevel, b: BreachState): string {
   const d = sub(mouth, b.player.at)
   const look = forward(b.player.yaw)
   const ahead = (d.x * look.x + d.z * look.z) / Math.max(1e-6, exact.hypot2(d.x, d.z))
-  if (ahead < -0.5) return 'The tunnel is behind you'
-  if (ahead > 0.7) return 'The tunnel is ahead'
+  if (ahead < -0.5) return 'Tunnel behind you'
+  if (ahead > 0.7) return 'Tunnel ahead'
   const side = d.x * -look.z + d.z * look.x
-  return side > 0 ? 'The tunnel is to your right' : 'The tunnel is to your left'
+  return side > 0 ? 'Tunnel on your right' : 'Tunnel on your left'
 }
 
 /**

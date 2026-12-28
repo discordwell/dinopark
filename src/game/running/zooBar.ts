@@ -37,7 +37,7 @@ export function zooLetters(run: Run, lanes: string | null = null): Letter[] {
   const out: Letter[] = [], ask = askView(run), round = run.park.round, further = furtherView(run)
   if (ask) {
     const { from, says } = LETTER[ask.party], grantM = RUN_ROUNDS[round]!.grantM * run.park.grantShare
-    out.push({ key: `ask:${round}`, from, says: `${count(ask.ask)} guests by ${monthNamed(ask.byDay)}.`, picture: seal(ask.party), whole: restOf(run, says, lanes), ...(grantM > 0 ? { pays: PAYS(grantM) } : {}) })
+    out.push({ key: `ask:${round}`, from, says: `${count(ask.ask)} guests a month by ${monthNamed(ask.byDay)}.`, picture: seal(ask.party), whole: restOf(run, says, lanes), ...(grantM > 0 ? { pays: PAYS(grantM) } : {}) })
   }
   if (run.stage === 'rounds' && run.sealed) {
     const party = ROUNDS[run.sealed.round]!.partyId
@@ -94,7 +94,7 @@ export function zooPages(sign: Sign, park: FbPark, shelves: readonly Shelf[], ho
       return s ? [{ id: 'land', name: 'Land', tiles: [{ id: 'land', name: 'Land', price: money(s.priceM), icon: look().signs.land, ...(s.priceM > park.cashM ? { no: unpaid(s.priceM) } : s.refused ? { no: cannot(s.refused) } : {}), ...(isMuch(s.priceM, park.cashM) ? { sure: SURE(money(s.priceM)) } : {}) }] }] : []
     }
     case 'animals': return [list('animals', 'Animals')]
-    case 'houses': return houses ? [list('animals', 'Houses')] : []
+    case 'houses': return houses ? [list('animals', 'Buildings')] : []
     case 'rides': return full('rides') ? [list('rides', 'Rides')] : []
     case 'garden': return full('garden') ? [list('garden', 'Garden')] : []
     case 'evenings': {

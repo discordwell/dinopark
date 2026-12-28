@@ -225,14 +225,14 @@ const standsAt = (park: FbPark, cell: number, posts: readonly LinePost[]): strin
 export function thingAt(park: FbPark, cell: number): string | null {
   const k = park.kind[cell]!, owner = park.owner[cell]!
   if (isLane(k)) return WORKS_CALLED.lane
-  if (isPath(k)) return 'the walk'
+  if (isPath(k)) return 'the path'
   const pen = penById(park, owner) ?? emptyOf(park, owner)
   if (pen) return `${pen.name}’s pen`
   const house = buildingById(park, owner), ride = ridesOf(park).find((r) => r.id === owner)
   if (house) return WORKS_CALLED[house.kind]
   if (ride) return ride.name
   const ground = park.terrain[cell]
-  return ground === 'ridge' ? 'the ridge' : ground === 'water' ? 'the water' : null
+  return ground === 'ridge' ? 'the rocks' : ground === 'water' ? 'the water' : null
 }
 
 /**

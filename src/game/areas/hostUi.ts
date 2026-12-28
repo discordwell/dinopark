@@ -16,28 +16,28 @@ import { HEAD, WINDOWS } from './areasWords.ts'
 const there = (area: Pick<Area, 'id' | 'name'>): string => `at ${inWords(nameOf(area))}`
 const seatsNow = (planes: number): number => (planes ? PLANES.bigger[planes - 1]!.seats : PLANES.seats)
 export const SAY_HOST = {
-  asks: 'Shall I count beds and seats, and order larger planes when needed?',
-  back: 'You can change it at any time, under Build.',
-  yes: 'Please do', no: 'No, thank you', later: 'Ask me later',
+  asks: 'Should I buy larger planes when needed, with your money?',
+  back: 'You can change this under Buildings.',
+  yes: 'Yes', no: 'No', later: 'Later',
   told: 'The switch for it is under Build.',
   /** The switch in the Build list. */
-  title: 'Beds and seats', me: 'I count them', him: 'The hotel manager',
+  title: 'Rooms and planes', me: 'You', him: 'Hotel manager',
   stands: (wanted: number, rooms: number, seats: number): string => `${wanted} want to come, for ${rooms} rooms and ${seats} seats.`,
   /** Among the bills until it is paid; and said as he orders them. */
-  bill: 'Larger planes, ordered',
+  bill: 'Larger planes',
   ordered: (seats: number, m: number): string => `I have ordered planes with ${seats} seats, for ${money(m)}.`,
-  landed: (seats: number): string => `The larger planes are here, with ${seats} seats.`,
-  notNow: 'I sent the larger planes back: the money was needed elsewhere.',
+  landed: (seats: number): string => `Larger planes are here: ${seats} seats.`,
+  notNow: 'No larger planes: not enough money.',
   /** His row while beds are wanting. */
-  wanting: (n: number): string => `${n} more would come if they had a bed`,
-  one: (area: Pick<Area, 'id' | 'name'>, planes: boolean): string => `One more resort ${there(area)}${planes ? ', and larger planes' : ''}`,
+  wanting: (n: number): string => `${n} more guests would come: too few rooms`,
+  one: (area: Pick<Area, 'id' | 'name'>, planes: boolean): string => `New resort ${there(area)}${planes ? ' and larger planes' : ''}`,
   brings: (m: number): string => `${moneyDelta(m)} a month`,
-  leave: 'Not now',
-  sign: 'Best windows',
+  leave: 'Later',
+  sign: 'Best view',
   /** Under a resort in the hand that the seats would hold back (D354). */
   withPlanes: (m: number, bringsM: number): string => `With larger planes, ${money(m)} more: brings ${money(bringsM)} a month`,
   /** And where they come with it. */
-  comeWith: (m: number): string => `${money(m)} of it for larger planes`,
+  comeWith: (m: number): string => `Includes ${money(m)} for larger planes`,
 } as const
 
 /** His question, up till it is answered or the day is over. */
@@ -78,14 +78,14 @@ export function seatsToo(isle: Isle, t: Extract<Tried, { ok: true }>): string | 
  * with the deep voice, by its name and how far off it is. Beside the runway the rooms can be let to people who love planes, at half the price: what that comes to stands on the button.
  */
 export const SAY_ROOMS = {
-  strip: (given: boolean, n: number): string => (given ? `The planes keep ${n} rooms empty, and nothing helps against that.` : `The planes keep ${n} rooms empty: it fills off the red ground.`),
-  guns: (n: number): string => `The guns keep ${n} rooms empty: it fills off the red ground.`,
+  strip: (given: boolean, n: number): string => (given ? `${n} rooms empty: too close to the airstrip` : `${n} rooms empty: too close to the airstrip`),
+  guns: (n: number): string => `${n} rooms empty: too close to hunting`,
   voice: (name: string, n: number): string => `${name}’s deep voice empties ${n} ${n === 1 ? 'room' : 'rooms'}: ${OUT_OF_HEARING} squares off nobody hears it.`,
-  goTo: (name: string): string => `Go to ${name}`,
-  spotters: 'Let at half the price, to people who love planes.',
-  let: 'Let it to people who love planes', back: 'Let it as before',
+  goTo: (name: string): string => `Show ${name}`,
+  spotters: 'Plane spotters pay half price.',
+  let: 'Rent to plane spotters', back: 'Full price again',
   /** Under the button: what it would do. */
-  would: (rooms: number, m: number): string => `${rooms > 0 ? `Half the price, and ${rooms} more rooms let` : `The full price, and ${-rooms} rooms empty again`}: ${moneyDelta(m)} a month`,
+  would: (rooms: number, m: number): string => `${rooms > 0 ? `Half price, ${rooms} more rooms full` : `${-rooms} rooms empty again`}: ${moneyDelta(m)} a month`,
 } as const
 const worths = new WeakMap<Isle['areas'], Map<string, { readonly rooms: number; readonly m: number } | null>>()
 /** What letting a house the other way would do, worked out once for an island as it stands. */

@@ -11,7 +11,7 @@ import { hiddenAt, thingsOf } from './yardMorning.ts'
 // D313: nothing he writes is cut off, on the board as in the field.
 it('has every word of the longest line there is, in as many rows as fit under the picture', () => {
   const wide = (text: string, px: number): number => text.length * px * 0.56, room = PRINT.w - 40
-  for (const line of ['Basil, at home', 'She wanted to see the other side. Then she walked home.', `${'walked home and '.repeat(9)}`.slice(0, PAGE_MAX).trim()]) {
+  for (const line of ['Basil', 'She wanted to see the other side. Then she walked home.', `${'walked home and '.repeat(9)}`.slice(0, PAGE_MAX).trim()]) {
     const { size, rows } = lineSet(line, wide, room)
     expect(rows.join(' ')).toBe(line)
     expect(size).toBeGreaterThan(24)

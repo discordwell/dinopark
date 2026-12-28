@@ -55,7 +55,7 @@ describe('what lies under a sign in the zoo', () => {
 
   // It is all he is told between hanging the posters and the light going, and on the bar's page it was nowhere (found 2026-12-28, and by the months' lane beside).
   it('says beside the tile which evening is called and when, whether or not another can be called now', () => {
-    const { park } = zoo(1), says = 'Nettle’s night is in June.', page = (can: boolean) => zooPages('evenings', park, [], false, { can, says })[0]!
+    const { park } = zoo(1), says = 'Nettle’s night is too far away, in June.', page = (can: boolean) => zooPages('evenings', park, [], false, { can, says })[0]!
     expect([page(true).says, page(false).says]).toEqual([says, says])
     expect(page(true).tiles![0]!.no).toBeUndefined()
     expect(page(false).tiles![0]!.no).toContain(says)

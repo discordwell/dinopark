@@ -106,7 +106,7 @@ export function walkOf(level: BreachLevel, things: readonly Thing[], from: strin
       const off = d - (t.reach ?? 0), near = off <= SEEN
       if ((near || t.high >= 3) && seesIt(shown(eye, t.at, t.high, Math.min(3, t.reach ?? 0)), off, t.lit === true) && clear(level, eye, { x: t.at.x, z: t.at.z, y: groundAt(level, t.at) + t.high * 0.85 }, t.own)) said(s, t.what, near ? 'seen' : 'sky', p)
     }
-    if (distance(p, end) < SEEN) { moments.push({ s, what: 'the gate', how: 'seen' }); at.push(p); break }
+    if (distance(p, end) < SEEN) { moments.push({ s, what: 'the entrance', how: 'seen' }); at.push(p); break }
   }
   const marks = [{ s: 0, what: 'sets out', at: places[0]! }, ...moments.map((m, i) => ({ s: m.s, what: m.what, at: at[i]! }))]
   return { from, to, seconds: moments.at(-1)?.s ?? 0, moments, places, stretches: marks.slice(1).map((m, i) => ({ seconds: m.s - marks[i]!.s, from: marks[i]!.what, to: m.what, at: marks[i]!.at })) }

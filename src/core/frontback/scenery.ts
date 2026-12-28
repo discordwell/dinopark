@@ -209,7 +209,7 @@ export function bareOfPlate(park: Pick<FbPark, 'decor'>): { readonly id: number;
   const all = (park.decor ?? []).filter((p) => PLATES.has(p.kind) && p.kind !== 'trees')
   if (all.some((p) => p.plate)) return null
   const p = all.find((x) => x.kind === 'statue') ?? all.find((x) => x.kind === 'bench') ?? all[0]
-  return p ? { id: p.id, name: p.of ? `the statue of ${p.of.name}` : p.kind === 'topiary' ? 'the clipped hedge' : `the ${p.kind}` } : null
+  return p ? { id: p.id, name: p.of ? `the statue of ${p.of.name}` : p.kind === 'topiary' ? 'the topiary' : `the ${p.kind}` } : null
 }
 export const furnitureOf = (park: Pick<FbPark, 'decor' | 'kind' | 'owner' | 'pens' | 'grounds'>, pen: number): readonly FbPiece[] =>
   furnitureIn(park.decor).filter((p) => penAround(park, p.spot)?.id === pen)

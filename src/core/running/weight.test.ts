@@ -55,7 +55,7 @@ describe('the weight of the dead on the visitors', () => {
     const d = (more: Partial<Death>): Death => ({ pen: 1, fault: 'moderate', ...more })
     expect(DEATH_SAYS(d({ fault: 'hard', seconds: 9, darts: true }), 'Hazel', 'Station 2')).toBe('Station 2 had Hazel in reach for 9 seconds, with darts.')
     expect(DEATH_SAYS(d({ metres: 90 }), 'Hazel', '')).toBe('Hazel killed one. Our men were 90 metres away.')
-    expect(DEATH_SAYS(d({ fault: 'little', metres: 90 }), 'Hazel', '')).toBe('Hazel killed one before anybody could have been there.')
+    expect(DEATH_SAYS(d({ fault: 'little', metres: 90 }), 'Hazel', '')).toBe('Hazel killed a guest before guards could arrive.')
   })
 })
 

@@ -409,7 +409,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     if (!area || !p || !q || a.area !== b.area || !mayPair(area, p, q)) return says(WAY_SAYS.apart(s.a.name, s.b.name), 'bad')
     if (!area.brood) return says(WAY_SAYS.house, 'bad')
     const seen = [p, q].map((x) => ({ x, by: watcherOf(area, x) })).find((x) => x.by !== null)
-    if (seen) return says(WAY_SAYS.watched(penById(area.site, seen.by!)?.name ?? 'The pack on the range', seen.x.name), 'bad')
+    if (seen) return says(WAY_SAYS.watched(penById(area.site, seen.by!)?.name ?? 'the predators in the field', seen.x.name), 'bad')
     const pair = readingOf(a.area)?.brood?.pairs.find((r) => r.pens.includes(p.id) && r.pens.includes(q.id))
     return pair?.lays ? says(WAY_SAYS.laying(eggsWhen(readingOf(a.area)!, pair)), 'good') : pair ? says(pairSays(readingOf(a.area)!, pair).text, pair.why === 'rests' ? 'dim' : 'bad') : `<div style="margin-top:5px"><button data-b="putTogether" data-area="${a.area}" data-x="${p.id}" data-y="${q.id}">${WAY_SAYS.together}</button></div>`
   }
@@ -475,7 +475,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   const twinButton = (area: HeartId, pen: number): string => {
     const p = penById(areaOf(isle(), area)!.site, pen)!, m = twinM(p.species)
     const sure = twice.asks(`twin:${pen}`)
-    return `<button class="wide${sure ? ' sure' : ''}" data-b="twin" data-id="${pen}" ${isle().cashM >= m ? '' : unpaid(m)} title="${esc(SAY_LAB.twin(p.name, LAB.twinDays))}">${sure ? SURE(money(m)) : `A twin of it ${money(m)}`}</button>`
+    return `<button class="wide${sure ? ' sure' : ''}" data-b="twin" data-id="${pen}" ${isle().cashM >= m ? '' : unpaid(m)} title="${esc(SAY_LAB.twin(p.name, LAB.twinDays))}">${sure ? SURE(money(m)) : `Clone ${money(m)}`}</button>`
   }
   /** The first jar opens the laboratory's door, and she says where that is; the rest are quietly put with it. */
   const tellJar = (j: Jar): void => {
@@ -525,7 +525,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
           return true
         }
         case 'grown': {
-          on.float(h.area, `${h.name} is grown`, true)
+          on.float(h.area, `${h.name} grew up`, true)
           // Of the one he drew nothing is said but on its own card (hisOwn.ts): neither how a grown one is housed, nor who would buy it.
           if (bred().got.some((g) => g.who === areaOf(i, h.area)?.brood?.young.find((y) => y.key === h.key)?.who)) return true
           if (on.once('grown', NURSE, SAY_BROOD.grown(h.name), 9)) return true
@@ -535,7 +535,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
           return true
         }
         case 'home':
-          on.float(h.area, `${h.name} has a home`, true)
+          on.float(h.area, `${h.name} sold`, true)
           // Not each time: the first, and one now and then.
           on.once(`home:${Math.floor(i.day / 4)}`, NURSE, HOME_FOUND(h.name, h.species, h.to), 8)
           return true
@@ -595,7 +595,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       (hasLab(isle()) && areaOf(isle(), area)?.brood ? twinButton(area, pen) : ''),
     places(who) {
       const area = who.at.kind === 'young' ? who.at.area : on.active(), rows = places(area, { ...who, name: '', who: undefined, coat: undefined })
-      return rows.map((p) => `<button data-b="swap" data-pen="${p.pen}" data-at='${JSON.stringify(who.at)}' title="${esc(SAY_BREED.swap(p.name))}">In ${esc(p.name)}'s place</button>`).join('')
+      return rows.map((p) => `<button data-b="swap" data-pen="${p.pen}" data-at='${JSON.stringify(who.at)}' title="${esc(SAY_BREED.swap(p.name))}">Swap with ${esc(p.name)}</button>`).join('')
     },
     use: {
       pages: () => bred().clutches > 0,
@@ -635,7 +635,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       if (watched.some((w) => !w.by)) return false
       // Two that like each other, and a hunter looks on: nothing would come of a nursery, and she says so before one is paid for as well as after.
       const w = none || a.brood?.clutches.length === 0 ? watched[0] : undefined
-      if (w?.by) return ask(`watched:${w.by.p.id}:${w.by.hunter}`, SAY_BREED.watched(w.pq[0].name, w.pq[1].name, penById(a.site, w.by.hunter!)?.name ?? 'The pack on the range', w.by.p.name), 11, () => { const now = areaOf(isle(), a.id), p = now && penById(now.site, w.by!.p.id); return !now || !p || watcherOf(now, p) === null })
+      if (w?.by) return ask(`watched:${w.by.p.id}:${w.by.hunter}`, SAY_BREED.watched(w.pq[0].name, w.pq[1].name, penById(a.site, w.by.hunter!)?.name ?? 'the predators in the field', w.by.p.name), 11, () => { const now = areaOf(isle(), a.id), p = now && penById(now.site, w.by!.p.id); return !now || !p || watcherOf(now, p) === null })
       const apart = a.brood?.clutches.length === 0 && !seers.length ? pens.flatMap((p) => pens.filter((q) => q.id > p.id && q.species === p.species).map((q) => [p, q] as const))[0] : undefined
       return apart !== undefined && ask(`apart:${apart[0].id}:${apart[1].id}`, SAY_BREED.apart(apart[0].name, apart[1].name), 11, () => { const now = areaOf(isle(), a.id), [p, q] = apart.map((o) => now && penById(now.site, o.id)); return !now || !p || !q || mayPair(now, p, q) })
     },

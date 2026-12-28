@@ -16,40 +16,40 @@ export interface Couple { readonly who: readonly [number, number]; readonly name
 
 const list = (w: readonly string[]): string => (w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w.at(-1)}` : w[0] ?? '')
 export const SAY_NURSE = {
-  title: 'What are you looking for?',
-  says: 'I call you for this, and for what nobody has seen yet.',
+  title: 'Which eggs do you want?',
+  says: 'Other eggs are sold, unless they have a new trait.',
   /** She asks for it, once, when he has had a good many clutches. */
-  offer: 'Tell me what you look for, and I call you only then.',
-  every: 'Every clutch', only: 'Only what I look for',
-  drawn: (name: string): string => `${name}, and any step to it`, letters: 'What somebody has written for',
-  coat: 'A colour', size: 'A size', pair: 'All the eggs of a pair',
+  offer: 'Too many eggs? Tell me which ones you want.',
+  every: 'All eggs', only: 'Only these',
+  drawn: (name: string): string => `${name}, or the closest so far`, letters: 'Fits an order',
+  coat: 'A colour', size: 'A size', pair: 'All eggs from',
   none: 'None for now',
-  grown: 'Grown, unnamed', homes: 'Find them good homes', stay: 'They stay here', rest: 'Let them rest',
+  grown: 'When grown up', homes: 'Sell spare ones', stay: 'Keep', rest: 'Stop breeding',
   /** On the button that opens her card: what he has told her. */
   short: (l: LooksFor, drawn: string | null, couples: readonly Couple[]): string => {
-    const all = [...(l.drawn && drawn ? [drawn] : []), ...l.coats.map((c) => COPY_NAME[c]), ...l.sizes, ...(l.letters ? ['the letters'] : []), ...l.pairs.flatMap((p) => couples.filter((c) => c.who[0] === p[0] && c.who[1] === p[1]).map((c) => `${c.names[0]} and ${c.names[1]}'s`))]
-    return all.length ? list(all) : 'None for now'
+    const all = [...(l.drawn && drawn ? [drawn] : []), ...l.coats.map((c) => COPY_NAME[c]), ...l.sizes, ...(l.letters ? ['orders'] : []), ...l.pairs.flatMap((p) => couples.filter((c) => c.who[0] === p[0] && c.who[1] === p[1]).map((c) => `${c.names[0]} and ${c.names[1]}'s`))]
+    return all.length ? list(all) : 'Only new traits'
   },
-  button: 'What I look for',
+  button: 'Say which eggs you want',
   /** What it would mean for the clutches that lie there now. */
   now: (clutches: number, called: number): string => clutches === 0 ? 'No eggs on the lamps just now.' : `Of ${clutches === 1 ? 'one clutch' : `${clutches} clutches`} on the lamps I would call you for ${called === 0 ? 'none' : called === 1 ? 'one' : called}.`,
   /** A clutch he is called to, by what is in it. */
   calls: (a: string, b: string, why: Reason, species: SpeciesId, want: string | null): string => {
-    const lead = `${a} and ${b} laid`
+    const lead = `New egg from ${a} and ${b}:`
     switch (why.kind) {
       case 'drawn': return `${lead} an egg nearer to ${want} than any.`
-      case 'letter': return `${lead} what ${ORDER_FROM[why.order.id]!.replace(/^./, (c) => c.toLowerCase())} wrote for.`
+      case 'letter': return `${lead} fits the order from ${ORDER_FROM[why.order.id]!.replace(/^./, (c) => c.toLowerCase())}.`
       case 'coat': return `${lead} a ${COPY_NAME[why.coat]} one.`
       case 'size': return `${lead} a ${why.size} one.`
-      case 'pair': return `${a} and ${b} have laid.`
-      case 'new': return `${lead} what nobody has seen yet: ${copySays(species, why.copy, 2)}.`
+      case 'pair': return `New eggs from ${a} and ${b}.`
+      case 'new': return `${lead} new trait, ${copySays(species, why.copy, 2)}.`
     }
   },
   /** On a clutch he is not called to: in the list, and under it at the lamp. */
-  quiet: (n: number, when: string): string => `${n} eggs to look at, gone ${when}`,
-  others: (paid: string): string => `Nothing you look for: unless kept, they sell for ${paid} each.`,
+  quiet: (n: number, when: string): string => `${n} eggs: will be sold ${when}`,
+  others: (paid: string): string => `Sold for ${paid} each unless you keep one.`,
   /** Under an egg nobody has seen the like of. */
-  unseen: 'Nobody has seen one',
+  unseen: 'New trait',
 } as const
 
 /** Where they go that nobody here has a use for: those that eat plants, and those that hunt (HOMES has how many). */
@@ -73,10 +73,10 @@ export function nurseHtml(looks: LooksFor | null, drawn: { readonly name: string
   const on = (b: boolean): string => (b ? ' class="on" aria-pressed="true"' : ''), line = (name: string, opts: string): string => `<div class="ln"><b>${esc(name)}</b><div class="opts">${opts}</div></div>`
   return `<div class="hd"><h3>${esc(SAY_NURSE.title)}</h3><button class="x" data-b="shut" aria-label="Close">&#10005;</button></div><div class="q">&ldquo;${esc(SAY_NURSE.says)}&rdquo;</div>` +
     `<div class="how"><button data-b="looks" data-of="every"${on(!looks)}>${esc(SAY_NURSE.every)}</button><button data-b="looks" data-of="only"${on(!!looks)}>${esc(SAY_NURSE.only)}</button></div><div class="in${looks ? '' : ' off'}">` +
-    (drawn ? line('What I drew', `<button data-b="looks" data-of="drawn"${on(looks?.drawn === true)}>${drawn.picture ? `<img src="${drawn.picture}" alt="">` : ''}${esc(SAY_NURSE.drawn(drawn.name))}</button>`) : '') +
+    (drawn ? line('Your design', `<button data-b="looks" data-of="drawn"${on(looks?.drawn === true)}>${drawn.picture ? `<img src="${drawn.picture}" alt="">` : ''}${esc(SAY_NURSE.drawn(drawn.name))}</button>`) : '') +
     line(SAY_NURSE.coat, COPIES.coat.map((c) => `<button class="tin${looks?.coats.includes(c) ? ' on' : ''}" data-b="looks" data-of="coat" data-v="${c}" style="background:${coatInk[c as Coat]}" title="${esc(COPY_NAME[c])}" aria-label="${esc(COPY_NAME[c])}" aria-pressed="${looks?.coats.includes(c) === true}"></button>`).join('')) +
     line(SAY_NURSE.size, COPIES.size.map((s) => `<button data-b="looks" data-of="size" data-v="${s}"${on(looks?.sizes.includes(s) === true)}>${esc(COPY_NAME[s].replace(/^./, (x) => x.toUpperCase()))}</button>`).join('')) +
-    (letters ? line('The board', `<button data-b="looks" data-of="letters"${on(looks?.letters === true)}>${esc(SAY_NURSE.letters)}</button>`) : '') +
+    (letters ? line('Orders', `<button data-b="looks" data-of="letters"${on(looks?.letters === true)}>${esc(SAY_NURSE.letters)}</button>`) : '') +
     (couples.length ? line(SAY_NURSE.pair, couples.map((c) => `<button data-b="looks" data-of="pair" data-v="${c.who.join()}"${on(looks?.pairs.some((p) => p[0] === c.who[0] && p[1] === c.who[1]) === true)}>${c.looks.map(([coat, genes]) => animalHead(c.species, coat ?? null, genes)).join('')}${esc(c.names[0])} and ${esc(c.names[1])}</button>`).join('')) : '') +
     line(SAY_NURSE.grown, `<button data-b="looks" data-of="homes" data-v="stay"${on(!looks?.homes)}>${esc(SAY_NURSE.stay)}</button><button data-b="looks" data-of="homes" data-v="go"${on(looks?.homes === true)}>${esc(SAY_NURSE.homes)}</button>`) + '</div>' +
     // Whether she calls him or not: two that lay may be let rest.
