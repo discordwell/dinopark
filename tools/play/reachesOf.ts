@@ -9,10 +9,6 @@ import { picture, sheet } from '../look/cut-view.ts'
 import { clipper, type Sight } from './clipsOf.ts'
 import { clipsOfNight } from './clipsNight.ts'
 
-// A piece that is still a box with its name on it paints that name: on nothing, here.
-const brush: object = new Proxy({}, { get: (_, key) => (key === 'measureText' ? () => ({ width: 0 }) : () => undefined), set: () => true })
-;(globalThis as { document?: unknown }).document ??= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: () => brush }), createElementNS: () => ({ style: {} }) }
-
 const arg = (name: string, or: string): string => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? or
 const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? '.audit/reaches', each = Number(arg('each', '2')), w = Number(arg('width', '480')), h = Math.round((w * 9) / 16)
 const nights = [...arg('places', '').split(','), ...arg('journeys', '').split(',').map((x) => x.replace(':', '>')), ...arg('kept', '').split(',').map((x) => (x === '' ? '' : `kept=${x}`))].filter((x) => x !== '')

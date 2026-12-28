@@ -170,7 +170,14 @@ function assetSoup(e: EntityView): Soup {
   const key = `${e.asset}#${e.variant ?? 0}#${e.clip ?? ''}#${e.clip === null ? 0 : e.clipTime.toFixed(2)}`
   let s = cut.get(key)
   if (s === undefined) {
-    const made: AssetInstance = getAsset(e.asset, assetSpec(e.asset).size, e.variant ?? 0, 'breach')
+    let made: AssetInstance
+    try { made = getAsset(e.asset, assetSpec(e.asset).size, e.variant ?? 0, 'breach') } catch (why) {
+      // What has no look but a box with its name painted on it, for which there is no canvas here.
+      if (!String(why).includes('document is not defined')) throw why
+      console.log(`${e.asset}: not to be drawn here, left out`)
+      cut.set(key, (s = { what: e.asset, at: new Float32Array(0), box: new T.Box3() }))
+      return s
+    }
     if (e.clip !== null && made.clips.includes(e.clip)) made.setPose(e.clip, e.clipTime)
     const trunks = e.asset.startsWith('plant.') ? [[0, 0]] : e.asset === 'garden.trees' ? [[-1.4, 0.4], [1.4, -0.4]] : null
     cut.set(key, (s = soupOf(made.root, e.asset, (w, _, p) => !LEAVES.has(w) && (trunks === null || trunks.some(([x, z]) => Math.hypot(p.x - x!, p.z - z!) < 0.5)))))
