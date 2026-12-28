@@ -179,6 +179,8 @@ export const makeHorror: MakeHorror = (stage) => {
     const mesh = skinned(body.geometry, material, BONES)
     const { head, jaw } = body.build.skull ? jaws(press, false, asset === 'animal.dilophosaurus', traits) : { head: null, jaw: null }
     if (head) put(head)
+    // Whose it is, for whoever asks a drawn beast something (tools/actors/drawnBody.ts).
+    for (const o of [mesh, head, jaw]) if (o) o.userData.of = instance.root
     // The day's legs are drawn in pairs, thigh, shin and foot.
     const pairsOf: T.InstancedMesh[] = []
     instance.root.traverse((o) => void ((o as T.InstancedMesh).isInstancedMesh && pairsOf.push(o as T.InstancedMesh)))
@@ -418,7 +420,8 @@ export const makeHorror: MakeHorror = (stage) => {
     pose(d.body, d.bones, h, e, puppet, frame, camera.position, looking.has(e.key) || (build.gentle === true && e.clip !== 'eat' && frame.position.distanceTo(camera.position) < NOTICES_METRES) || e.key === 'opening:raptor' || (e.key === 'opening:large' && e.clip === 'watch'), now, view?.prowls?.[e.key], weather.ground.height, view?.hands?.seconds)
     under.position.setFromMatrixPosition(im.multiplyMatrices(frame.matrixWorld, d.bones[BONE.pelvis]!.matrixWorld).multiply(new T.Matrix4().setPosition(d.body.bind[BONE.pelvis]!)))
     under.rotation.copy(frame.rotation)
-    if (e.clip === 'death') {
+    // One the rules have laid lies on its own ground already (Actor.rests).
+    if (e.clip === 'death' && e.tilt === undefined) {
       const by = layBy(r.position, r.position.y, under.position, weather.ground.height)
       p.set(by.x, by.y, by.z).multiplyScalar(h.follow)
       frame.position.add(p)
@@ -459,6 +462,7 @@ export const makeHorror: MakeHorror = (stage) => {
       const { material, own } = hide(build.markInk)
       wear(own, kind, e.traits)
       grazers.set(e.key, (g = { body, material, own, mesh: skinned(body.geometry, material, beastBones(build).count), held: carriedFor(e.key) }))
+      g.mesh.userData.of = instance.root
     }
     if (!seen) {
       r.visible = false

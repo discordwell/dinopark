@@ -120,12 +120,20 @@ export const LONG = {
 } as const
 export const noseOf = (kind: string): number => (kind in LONG ? LONG[kind as keyof typeof LONG].nose : 1)
 /**
+ * One that lies dead (animals/lieDown.ts), metres: the strip it covers, ahead of its place and behind it, and all of it to its right, measured on its skin; looked at every `by`; what stands lower than `tall` over the ground
+ * and within `clear` of a place is in it; the ground is no more than `level` off one slope, nor that steeper than `steep`; and none of it within `fromYou` of the man who shot it.
+ */
+export const FALLEN = {
+  strip: { velociraptor: { ahead: 1.6, back: 2.5, right: 1.55 }, dilophosaurus: { ahead: 2.5, back: 3.55, right: 2 } },
+  by: 0.45, tall: 0.5, clear: 0.2, level: 0.22, steep: 0.8, fromYou: 0.8,
+} as const
+/**
  * A hunter keeps its whole length on its own side of wire, gate, pillar and wall, while he is within `metres` (animals/standClear.ts; far-3, 2026-12-23: a raptor stood with its head and
  * shoulders in a jeep; far-4, 2026-12-24: two behind a pen's gate, "their heads come through the wire, the steel gate, the concrete pillar"). No more than `wire` of it past what stands there: a
  * nose against the wire is as it should be (`in`: where it is laid to eat). One that stands or turns gives back for it at `pace`, one that sleeps lies round at `turns` degrees a second, and one that goes its way
- * lies aside, `round` degrees a second at most. Each tick its body comes `share` of what is left nearer to the way it wants to lie. [guess] all.
+ * lies aside, `round` degrees a second at most; one that stands comes round at `comesRound`. The line of its body comes no nearer to another hunter's than `mate`; one that walks (no faster than `walks`) at another's tail goes at `drops` of its pace till there is room. Slower than `goes` it stands or turns about where it is, metres a second (nightBody.ts wantsToLie). Each tick its body comes `share` of what is left nearer to the way it wants to lie. [guess] all.
  */
-export const STANDS_CLEAR = { in: 0.2, wire: 0.12, pace: 1.6, turns: 60, round: 420, share: 0.21, metres: 70 } as const
+export const STANDS_CLEAR = { in: 0.2, wire: 0.12, pace: 1.6, turns: 60, round: 420, comesRound: 200, share: 0.21, metres: 70, mate: 0.45, walks: 2.4, drops: 0.35, goes: 0.9 } as const
 
 /** r70, table 3.7: large animals. */
 export const LARGE = {

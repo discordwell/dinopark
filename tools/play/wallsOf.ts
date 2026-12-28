@@ -59,9 +59,9 @@ type Kind = 'through' | 'unseen' | 'slit' | 'fall' | 'pop'
 export interface Place { readonly kind: Kind; readonly what: string; readonly at: Spot; readonly size: number }
 
 /** Triangles, nine numbers each, and what drew them. */
-interface Soup { readonly what: string; readonly at: Float32Array; readonly box: T.Box3 }
+export interface Soup { readonly what: string; readonly at: Float32Array; readonly box: T.Box3 }
 
-function soupOf(root: T.Object3D, what: string, keep: (w: number, ny: number, p: T.Vector3) => boolean): Soup {
+export function soupOf(root: T.Object3D, what: string, keep: (w: number, ny: number, p: T.Vector3) => boolean): Soup {
   root.updateMatrixWorld(true)
   const out: number[] = []
   const [a, b, c, n, e] = [new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3()]
@@ -178,7 +178,7 @@ function assetSoup(e: EntityView): Soup {
   return s
 }
 
-function placed(e: EntityView): Soup {
+export function placed(e: EntityView): Soup {
   const own = assetSoup(e)
   const spec = assetSpec(e.asset)
   const m = new T.Matrix4()
@@ -247,6 +247,26 @@ function gathered(spots: readonly { readonly kind: Kind; readonly what: string; 
   return out
 }
 
+const solid = (e: EntityView): boolean => !SOFT.test(e.asset)
+/** Whether a thing of the frame is a wall to whoever meets it: no animal, nothing held, no light and no leaf. */
+export const standsDrawn = (e: EntityView): boolean => solid(e) && !/^(actor|held|fx|own-hand)/.test(e.key) && e.asset !== 'fp.map'
+/** The land's own picture round a place, without its ground and its leaves. */
+export const landSoup = (patch: T.Object3D): Soup => soupOf(patch, 'land', (q, ny) => !LEAVES.has(q) && !(GROUND.has(q) && ny > 0.7))
+/** All that the night draws and that never moves. */
+export function drawnStills(act: BreachAct): { readonly stills: Soup[]; readonly scenery: ReturnType<typeof breachScenery> } {
+  const scenery = breachScenery(act.level, act.park, act.risk), stills = nightStills(scenery).filter(solid).map(placed), caps = scenery.railCaps ?? []
+  const [cap, wire] = [createRailCap(caps), createFenceWire(caps, scenery.gatePosts ?? [])]
+  for (const [o, what] of [[cap, 'rail'], [wire, 'wire']] as const) if (o !== null) stills.push(soupOf(o, what, () => true))
+  // A finger post: its post and its stone foot (src/game/horror/signposts.ts), whose boards hang over the head.
+  for (const q of scenery.signposts ?? []) {
+    const post = new T.Mesh(new T.BoxGeometry(0.13, 2.8, 0.13))
+    post.position.set(q.at.x, q.at.y + 1.4, q.at.z)
+    stills.push(soupOf(post, 'signpost', () => true))
+  }
+  for (const g of drawCableways(scenery.own).pieces) stills.push(soupOf(g, g.name, () => true))
+  return { stills, scenery }
+}
+
 export function disagreements(act: BreachAct, only?: { readonly x: number; readonly z: number; readonly r: number } | 'below'): { readonly places: readonly Place[]; readonly stood: number } {
   const { level } = act
   if (only === 'below') return { places: gathered((level.rooms ?? []).flatMap((room) => below(act, room)), 0.8), stood: 0 }
@@ -257,19 +277,7 @@ export function disagreements(act: BreachAct, only?: { readonly x: number; reado
   const gates = (level.rooms ?? []).flatMap((r) => r.hatches.filter((h) => h.fence === 'whole').map((h) => [on(h.gate.outside), on(h.gate.inside)] as const))
   // An area or a road he comes to by road is walked from where he comes in.
   const seen = reached(level, { ...PERSON, drops: true }, on(level.byRoad === true || level.road !== undefined ? act.breach.player.at : openingPoint(level, { u: 0, v: -4 })), gates)
-  const scenery = breachScenery(level, act.park, act.risk)
-  const solid = (e: EntityView): boolean => !SOFT.test(e.asset)
-  const stills = nightStills(scenery).filter(solid).map(placed)
-  const caps = scenery.railCaps ?? []
-  const [cap, wire] = [createRailCap(caps), createFenceWire(caps, scenery.gatePosts ?? [])]
-  for (const [o, what] of [[cap, 'rail'], [wire, 'wire']] as const) if (o !== null) stills.push(soupOf(o, what, () => true))
-  // A finger post: its post and its stone foot (src/game/horror/signposts.ts), whose boards hang over the head.
-  for (const q of scenery.signposts ?? []) {
-    const post = new T.Mesh(new T.BoxGeometry(0.13, 2.8, 0.13))
-    post.position.set(q.at.x, q.at.y + 1.4, q.at.z)
-    stills.push(soupOf(post, 'signpost', () => true))
-  }
-  for (const g of drawCableways(scenery.own).pieces) stills.push(soupOf(g, g.name, () => true))
+  const { stills, scenery } = drawnStills(act)
   const drawnLand = land === undefined ? null : createLand(land, scenery.wells)
   const patches = new Map<string, Soup>()
   const { stand, crouch } = HEIGHTS.you
@@ -296,12 +304,12 @@ export function disagreements(act: BreachAct, only?: { readonly x: number; reado
     for (const s of stills) pic.draw(s)
     const middle = { x: x0 + G / 2, z: z0 + G / 2 }
     const there = { ...act, breach: { ...act.breach, opening: null, player: { ...act.breach.player, at: middle, feet: groundAt(level, middle), inside: null, underground: null } } }
-    for (const e of breachView(there, []).entities) if (solid(e) && !/^(actor|held|fx|own-hand)/.test(e.key) && e.asset !== 'fp.map' && Math.abs(e.at.x - middle.x) < 40 && Math.abs(e.at.z - middle.z) < 40) pic.draw(placed(e))
+    for (const e of breachView(there, []).entities) if (standsDrawn(e) && Math.abs(e.at.x - middle.x) < 40 && Math.abs(e.at.z - middle.z) < 40) pic.draw(placed(e))
     if (drawnLand !== null) {
       drawnLand.follow(middle.x, middle.z, true, Infinity)
       for (const patch of drawnLand.group.children) {
         let s = patches.get(patch.name)
-        if (s === undefined) patches.set(patch.name, (s = soupOf(patch, 'land', (q, ny) => !LEAVES.has(q) && !(GROUND.has(q) && ny > 0.7))))
+        if (s === undefined) patches.set(patch.name, (s = landSoup(patch)))
         pic.draw(s)
       }
     }

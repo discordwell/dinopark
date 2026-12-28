@@ -31,6 +31,8 @@ export interface Frame {
   readonly at: readonly number[]
   /** Where the skull hinges on the nape. */
   readonly hinge: readonly [y: number, z: number]
+  /** How high that hinge is over the ground with the snout on it, the head bent down to its food or a scent: a share of the hip's height over 0.88 (nightBody.ts `bentOf`). */
+  readonly snout: number
   /** How it holds itself where that is not a hunter's way (HOLDS). */
   readonly holds?: Readonly<Partial<Record<HoldName, Hold>>>
 }
@@ -89,6 +91,7 @@ export const FRAMES = {
     ],
     at: [0.6, 1.9, 3, 4.3, 6, 9, 11, 12.6, 14],
     hinge: [0.33, 1.0],
+    snout: 0.5,
   },
   dilophosaurus: {
     grow: 1,
@@ -114,6 +117,7 @@ export const FRAMES = {
     ],
     at: [0.6, 1.9, 3, 4.3, 6, 9, 11, 12.6, 14],
     hinge: [0.7, 1.78],
+    snout: 0.4,
   },
   gallimimus: {
     grow: 1,
@@ -140,6 +144,7 @@ export const FRAMES = {
     ],
     at: [0.6, 1.6, 2.5, 3.5, 5.5, 7.6, 9.2, 11.5, 14],
     hinge: [1.07, 1.12],
+    snout: 0.31,
     holds: {
       ease: { h: 0.96, pitch: 0.0, up: -0.14, ahead: 0.05, lean: 0, gape: 0, still: 0, arm: 0, tail: 0.02 },
       walk: { h: 0.93, pitch: 0.03, up: -0.12, ahead: 0.09, lean: 0.02, gape: 0, still: 0, arm: 0, tail: 0.0 },
@@ -172,6 +177,7 @@ export const FRAMES = {
     ],
     at: [0.6, 1.6, 2.6, 3.6, 5, 7, 8.4, 9.7, 11],
     hinge: [0.112, 0.255],
+    snout: 0.4,
   },
 } as const satisfies Readonly<Partial<Record<SpeciesId | PackSpecies, Frame>>>
 

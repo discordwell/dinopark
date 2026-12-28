@@ -5,6 +5,7 @@
  * and with it a foot in its swing, which is met anywhere in it.
  */
 import { describe, expect, it } from 'vitest'
+import { groundAt } from '../../core/ground/world.ts'
 import { drawnNight } from '../../../tools/actors/drawnBody.ts'
 import { openStage, place, told } from '../../../tools/actors/trueShot.ts'
 
@@ -24,4 +25,22 @@ describe('the picture and the rules have one body', () => {
     expect(t.missed, `drawn and not hit:\n${t.picture()}`).toBeLessThan(0.12)
     expect(t.air, `hit and not drawn:\n${t.picture()}`).toBeLessThan(0.5)
   })
+})
+
+// The owner, 2026-12-27: "Fix clipping." Whatever ate or sniffed had its face up to 42 cm in level ground.
+it.each([['velociraptor', 'eats'], ['velociraptor', 'sniffs'], ['dilophosaurus', 'eats'], ['dilophosaurus', 'sniffs'], ['velociraptor', 'walks'], ['dilophosaurus', 'looks']] as const)('a %s that %s stands on its ground with nothing of it in that', (kind, pose) => {
+  const night = drawnNight(stage.act), clock = { seconds: 0 }
+  let [low, snout] = [Infinity, Infinity]
+  for (let k = 0; k < 6; k++) {
+    const { act } = place(night, stage, clock, kind, pose, 90, 5, 0), a = act.breach.actors.find((x) => x.kind === kind && Math.hypot(x.at.x - act.breach.player.at.x, x.at.z - act.breach.player.at.z) < 9)!, skin = night.skin()!, way = a.lies ?? a.facing
+    for (let i = 0; i < skin.length; i += 3) {
+      const over = skin[i + 1]! - groundAt(act.level, { x: skin[i]!, z: skin[i + 2]! })
+      low = Math.min(low, over)
+      if ((a.at.x - skin[i]!) * Math.sin(way) + (a.at.z - skin[i + 2]!) * Math.cos(way) > 0.8) snout = Math.min(snout, over)
+    }
+  }
+  night.dispose()
+  expect(low).toBeGreaterThan(-0.05)
+  expect(low).toBeLessThan(0.05)
+  if (pose === 'eats' || pose === 'sniffs') expect(snout).toBeLessThan(0.12)
 })

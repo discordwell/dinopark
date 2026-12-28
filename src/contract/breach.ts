@@ -158,6 +158,8 @@ export interface Actor {
   readonly facing: number
   /** Which way a hunter's body lies near you, as `facing` says a way (animals/standClear.ts): it comes round to the way it goes, or to you, and through nothing. Absent: as it faces. */
   readonly lies?: number
+  /** How a dead hunter lies, once and for all: where, how high the ground is there, turned as `facing` is, and how that ground rises along X and Z (animals/lieDown.ts). Absent: where and as it fell. */
+  readonly rests?: { readonly at: Vec2; readonly feet: number; readonly facing: number; readonly rises: Vec2 }
   readonly mode: ActorMode
   /** Seconds in this mode, or until it ends; the mode says which. */
   readonly timer: number

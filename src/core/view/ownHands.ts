@@ -23,6 +23,7 @@ import { AMMO, JOB } from '../data/breach.ts'
 import { STATION_ROOM } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { inPalm, roundTakes } from '../breach/cylinder.ts'
+import { GUN_ROOM, roomAhead } from '../breach/gunRoom.ts'
 import { aimOf, pulledBy } from '../breach/ownHands.ts'
 import { triedAs } from '../breach/locked.ts'
 import { asksToBind, heartUp } from '../breach/aid.ts'
@@ -221,6 +222,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     bound: h.bound === true,
     ...(h.nearly === undefined ? {} : { nearly: true as const }),
     walk: { metres: b.player.walkedMetres, pace: h.stir < 0.15 ? 'still' : b.player.stance === 'sprint' ? 'run' : b.player.stance === 'crouch' ? 'crouch' : 'walk' },
+    ...((room) => (room < GUN_ROOM ? { ahead: room } : {}))(gun === null ? GUN_ROOM : roomAhead(act.level, b)),
     low: b.player.stoop ?? 0,
     seconds: b.tick / TICK_HZ,
     hurt: b.hurt !== undefined,

@@ -1958,6 +1958,11 @@ function underTheCenter(level: BreachLevel, park: BreachAct['park'], p: Vec2): b
 /** One of the night's animals as the frame has it, before the land and its birth are asked. */
 const entityOf = (level: BreachLevel, b: BreachState, a: Actor, seconds: number): EntityView => {
   const e = actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds, getsOn(b, a), mindOf(b, a))
+  // One that lies dead lies where there is room for it, on the ground's own slope there (animals/lieDown.ts).
+  if (a.mode === 'dead' && a.rests !== undefined) {
+    const { at, feet, rises } = a.rests, facing = facingOfYaw(a.rests.facing), [s, c] = [exact.sin(facing), exact.cos(facing)]
+    return { ...e, at: v3(at.x, feet, at.z), facing, tilt: exact.atan2(rises.x * s + rises.z * c, 1), roll: exact.atan2(rises.x * c - rises.z * s, 1) }
+  }
   return a.lies === undefined && a.grazed === undefined ? e : { ...e, ...(a.lies === undefined ? {} : { lies: facingOfYaw(a.lies) }), ...(a.grazed === undefined || a.mode === 'dead' ? {} : { hurt: a.grazed.where }) }
 }
 
@@ -2631,7 +2636,7 @@ function thrownOf(level: BreachLevel, b: BreachState, happened: readonly BreachE
   const thrown: Record<string, number> = {}, lands: Record<string, { readonly up: number; readonly slope: Vec2 }> = {}
   for (const e of happened) {
     const a = e.kind === 'shot' && e.hit !== null ? b.actors[e.hit] : undefined
-    if (e.kind !== 'shot' || a?.mode !== 'dead') continue
+    if (e.kind !== 'shot' || a?.mode !== 'dead' || a.rests !== undefined) continue
     const out = sub(a.at, e.from), metres = exact.hypot2(out.x, out.z), way = metres > 0 ? { x: out.x / metres, z: out.z / metres } : forward(a.facing)
     const free = lineReach(level, { x: a.at.x, z: a.at.z, y: feetOf(level, a) + HIT_READ.bodyHigh }, way, 0, HIT_READ.throwMetres + HIT_READ.bodyHalf, (c) => c.blocksMove && !isEdge(c), false)
     const back = Math.max(0, Math.min(HIT_READ.throwMetres, free - HIT_READ.bodyHalf)), stood = feetOf(level, a)
