@@ -202,6 +202,8 @@ const CSS = `
 .ar .home .ic{width:24px;height:24px}
 .ar .home .dearer{max-width:128px;font-size:12px;line-height:1.2;color:#123849a6;padding-right:4px}
 .ar .home .where{max-width:150px;font:600 14px/1.2 system-ui,sans-serif;padding:0 8px 0 2px}
+/* While he chooses the hour to walk at it lies over the list below it: he has nothing of that in his hand. */
+.ar .home:has([data-a="hours"]){flex-wrap:wrap;width:300px;max-width:300px;z-index:3}
 /* On the page with a bar (bar/style.ts) this panel is gone but for the sign to walk, till the bar has one of its own. */
 .with-bar .ar .home:has([data-a="walk"]){display:flex!important}
 .with-bar .ar .home>:not([data-a="walk"],.where,[data-a="hours"]){display:none}

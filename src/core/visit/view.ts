@@ -23,7 +23,7 @@ function keeper(act: BreachAct): { readonly entities: readonly EntityView[]; rea
 }
 
 export function visitView(act: BreachAct, view: FirstPersonView): FirstPersonView {
-  const calm = act.visit === 'calm', { hands, holds: _holds, ...rest } = view, round = calm ? keeper(act) : { entities: [], lamps: [] }
+  const calm = act.visit === 'calm', { hands, holds: _holds, sky, ...rest } = view, round = calm ? keeper(act) : { entities: [], lamps: [] }
   const entities = view.entities.filter((e) => !notHere(act.visit!, e.key)).map((e) => (calm && e.asset === 'prop.lamp' && e.clip === 'dead' ? { ...e, clip: 'on' as const } : e))
   const lamps = view.lamps.map((l) => (calm && !l.on && l.key.startsWith('lamp:') ? { ...l, on: true } : l))
   return {
@@ -31,8 +31,9 @@ export function visitView(act: BreachAct, view: FirstPersonView): FirstPersonVie
     entities: [...entities, ...round.entities], lamps: [...lamps, ...round.lamps],
     rain: false, moments: calm ? [] : view.moments, keycaps: [],
     hud: { ...view.hud, prompt: null, hold: null, map: null, caption: null, detail: [], ...(calm ? { crosshair: false, rounds: 0, roundsMax: 0 } : {}) } as FirstPersonView['hud'],
-    // No lightning out of a clear sky, as there is over a coaster's fall on the great night.
-    ...(calm ? { sky: 0, moon: { open: MOON, at: { x: act.breach.player.at.x, z: act.breach.player.at.z }, yaw: MOON_YAW }, over: Math.max(view.over ?? 0, OVER) } : {}),
+    // And no lightning out of a clear sky, as there is over a coaster's fall on the great night: the land lies in its own light only while there is none at all (horror/storm.ts).
+    ...(calm || sky === undefined ? {} : { sky }),
+    ...(calm ? { moon: { open: MOON, at: { x: act.breach.player.at.x, z: act.breach.player.at.z }, yaw: MOON_YAW }, over: Math.max(view.over ?? 0, OVER) } : {}),
   }
 }
 /** How far the cloud is open: at 1 grass was snow (looked at, 2026-12-28); the way the moon stands; and how far one sees by it, as metres he would stand high for that (firstPersonView.ts `over`). */

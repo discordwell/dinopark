@@ -6,7 +6,9 @@ import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import type { Advance, BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { PLAYER } from '../data/breach.ts'
-import { TICK_HZ } from '../data/scale.ts'
+import type { SiteCell } from '../../contract/ids.ts'
+import { SITE, TICK_HZ } from '../data/scale.ts'
+import type { Vec2 } from '../geom/vec2.ts'
 import { usableOf } from '../breach/usable.ts'
 import { startHeadline } from '../breach/animals/spawn.ts'
 import { calmTick } from './calm.ts'
@@ -22,10 +24,15 @@ export function visitTick(act: BreachAct, input: FirstPersonInput, tick: (act: B
   if (!out.ok || out.state.act !== 'breach') return out
   const now = out.state, { gateOpens: _o, gateUnlocked: _u, ...mapNight } = now.breach.mapNight ?? {}
   const breach: BreachState = now.breach.mapNight === undefined ? now.breach : { ...now.breach, mapNight: mapNight as NonNullable<typeof now.breach.mapNight> }
-  return { ...out, state: { ...now, breach: calm ? atPeace(b, breach, level) : breach } }
+  return { ...out, state: { ...now, breach: calm ? atPeace(b, breach, now) : breach } }
 }
-/** Nobody comes, nothing hurts him, and he runs as long as he likes, as by day. */
-function atPeace(was: BreachState, now: BreachState, level: BreachLevel): BreachState {
-  const { hurt: _hurt, ...well } = now, { winded: _winded, ...player } = now.player
+function inPen(level: BreachLevel, { x, z }: Vec2): boolean {
+  const m = level.cellWorldMetres, cell = (Math.floor(z / m) * SITE.width + Math.floor(x / m)) as SiteCell
+  return level.animals.some((a) => a.cells.includes(cell))
+}
+/** Nobody comes, nothing hurts him, he runs as long as he likes, as by day, and at the edge of a sunk pen his foot is held for good: the great night lets him down into it after a while (HEIGHTS.lip). */
+function atPeace(was: BreachState, now: BreachState, { level }: Pick<BreachAct, 'level'>): BreachState {
+  const { hurt: _hurt, ...well } = now, { winded: _winded, lip, brink, ...body } = now.player
+  const player = lip === undefined && brink === undefined ? body : inPen(level, body.at) ? body : { ...body, ...(lip === undefined ? {} : { lip }), ...(brink === undefined ? {} : { brink }) }
   return { ...well, player: { ...player, sprintLeft: PLAYER.sprintSeconds }, actors: calmTick(was.actors, player.at, 1 / TICK_HZ), attention: was.attention, headline: startHeadline(level), prowl: [], hits: [], noises: [] }
 }
