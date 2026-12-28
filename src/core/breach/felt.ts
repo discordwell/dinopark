@@ -27,7 +27,7 @@ export function feltWayOf(level: Pick<BreachLevel, 'seed' | 'goesBy'>, { seen, g
   return quiet[Math.max(0, Math.min(2, seen.length - 2 - (goneBy === true ? 1 : 0)))]!
 }
 /** Whether it has gone by before him on this ground: it was to, and waits for it no more. */
-export const hasGoneBy = (b: Pick<BreachState, 'felt' | 'headline'>): boolean => b.felt?.way === 'crosses' && b.headline.hunt?.shows !== true
+export const hasGoneBy = (b: Pick<BreachState, 'felt' | 'headline'>): boolean => b.felt?.went === true && b.headline.hunt?.shows !== true
 
 /** One tick of it, on the journey alone. */
 export function stepFelt(level: BreachLevel, b: BreachState, journey: Journey | undefined, events: GameEvent[]): BreachState {
@@ -38,16 +38,17 @@ export function stepFelt(level: BreachLevel, b: BreachState, journey: Journey | 
     // It was to cross his way: it has; or it does as soon as he would see it whole from where he is; or after so long it only calls.
     if (felt.way !== 'crosses' || h.hunt?.shows !== true || h.phase !== 'called' || !quietly(b, true)) return b
     const line = shownFrom(level, player, h.at, ((b.tick as number) / 6) % 2 === 0 ? 0 : 1)
-    if (line !== null) return { ...b, headline: crossesOver(b, h, h.hunt, line) }
+    if (line !== null) return { ...b, headline: crossesOver(b, h, h.hunt, line), felt: { ...felt, went: true } }
     if (secondsSince(b, felt.since) < FELT.crossSeconds) return b
     const { shows: _s, ...hunt } = h.hunt
     events.push({ kind: 'bigOneCalls', from: h.at })
     return { ...b, headline: { ...h, hunt }, felt: { way: 'calls', since: b.tick, from: h.at } }
   }
   const metres = distance(h.at, player.at)
-  if (secondsSince(b, 0) < FELT.firstSeconds || h.phase !== 'called' || h.hunt?.leg !== 'about' || metres < FELT.metres[0]! || metres > FELT.metres[1]! || !quietly(b)) return b
-  const way = feltWayOf(level, journey), next: BreachState = { ...b, felt: { way, since: b.tick, from: h.at } }
-  if (way === 'crosses') return { ...next, headline: { ...h, hunt: { ...h.hunt, shows: true } } }
+  const way = feltWayOf(level, journey), shows = way === 'crosses'
+  if (secondsSince(b, 0) < (shows ? FELT.shown.first : FELT.firstSeconds) || h.phase !== 'called' || h.hunt?.leg !== 'about' || metres < FELT.metres[0]! || metres > FELT.metres[1]! || !quietly(b, shows)) return b
+  const next: BreachState = { ...b, felt: { way, since: b.tick, from: h.at } }
+  if (shows) return { ...next, headline: { ...h, hunt: { ...h.hunt, shows: true } } }
   if (way !== 'hush' || b.prowl === undefined || level.rooms === undefined) return next
   // What hunts by him lies down where it is.
   let prowl = b.prowl
@@ -58,12 +59,15 @@ export function stepFelt(level: BreachLevel, b: BreachState, journey: Journey | 
   return { ...next, prowl }
 }
 
-/** He is out in the open and has it to himself: nothing after him nor awake by him, no map up, some time after he came up. `stirs`: whatever small thing stirs by him meanwhile (it stood before him for 14 seconds while a frog did). */
-function quietly(b: BreachState, stirs = false): boolean {
+/**
+ * He is out in the open and has it to himself: nothing after him nor awake by him, no map up, some time after he came up. `shows`: it is to go by before him, which needs less: whatever small thing stirs by him meanwhile (it
+ * stood before him for 14 seconds while a frog did), and what is awake and knows nothing of him, but close by.
+ */
+function quietly(b: BreachState, shows = false): boolean {
   const { player } = b
-  if (player.underground !== null || player.inside !== null || player.fell !== undefined || !nothingAfterHim(b) || (b.map?.raisedSeconds ?? 0) > 0 || (!stirs && b.stirs?.on !== undefined)) return false
+  if (player.underground !== null || player.inside !== null || player.fell !== undefined || !nothingAfterHim(b) || (b.map?.raisedSeconds ?? 0) > 0 || (!shows && b.stirs?.on !== undefined)) return false
   if (b.rooms?.move !== undefined || b.rooms?.peek !== undefined) return false
-  return !b.actors.some((a) => a.mode !== 'dead' && a.pack !== null && a.prowl?.does !== 'sleeps' && distance(a.at, player.at) < FELT.clearMetres)
+  return !b.actors.some((a) => a.mode !== 'dead' && a.pack !== null && a.prowl?.does !== 'sleeps' && distance(a.at, player.at) < (shows ? FELT.shown.clearMetres : FELT.clearMetres))
 }
 
 /** Seconds since it is felt that way, or null. */

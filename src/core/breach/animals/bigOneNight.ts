@@ -142,7 +142,8 @@ export function bigOneStirs(level: BreachLevel, b: BreachState, done: number): {
   if (!huntsTheNight(level) || h.phase === 'striking' || h.phase === 'contain' || done <= (h.hunt?.sensors ?? 0)) return none
   const rests = h.until ?? h.hunt?.until
   if (h.phase === 'away' && rests !== undefined && b.tick < rests) return none
-  return { headline: errand(h, b, 'about', h.at, { sensors: done, crossed: h.hunt?.crossed ?? 0, heard: b.player.at }), events: [{ kind: 'bigOneCalls', from: h.at }] }
+  // R371: where it is still to be shown to him it is so after the siren too, on his way back to the gate. (Till 2026-12-28 the siren had it forget that.)
+  return { headline: errand(h, b, 'about', h.at, { sensors: done, crossed: h.hunt?.crossed ?? 0, ...(h.hunt?.shows === true ? { shows: true as const } : {}), heard: b.player.at }), events: [{ kind: 'bigOneCalls', from: h.at }] }
 }
 
 /** The big one set on an errand to `goal` from this tick: what it was at before it is dropped but its sensors and what `more` keeps. */

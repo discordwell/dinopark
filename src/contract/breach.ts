@@ -826,7 +826,7 @@ export interface BreachState extends BreachSnapshot {
   /** R424: the one tear in the cloud tonight (breach/moon.ts): since when, where the middle of its light lies half way through, and which way the moon stands (a yaw); `from` -1: it was on a leg before. Absent: not yet. */
   readonly moon?: { readonly from: number; readonly at: Vec2; readonly yaw: number }
   /** R371: how and since when the largest hunter of an area has been felt (breach/felt.ts), and where it was. Absent: not yet, or it has none. */
-  readonly felt?: { readonly way: FeltWay; readonly since: Tick; readonly from: Vec2 }
+  readonly felt?: { readonly way: FeltWay; readonly since: Tick; readonly from: Vec2; /** It was to go by before him, and has set out to. */ readonly went?: true }
   /** R231, R232: what each prowling pair knows of you, present exactly when `BreachLevel.prowl` is. */
   readonly prowl?: readonly PairMind[]
   /**

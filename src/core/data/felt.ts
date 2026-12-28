@@ -24,8 +24,8 @@ export const FELT = {
   hush: { seconds: 11, breathAt: 5.6, breathFrom: 13, lies: 70, treadAt: 9.6 },
   /** Who goes by before him, once in a night (journey/goesBy.ts): the first of these that lives in an area he comes to by road. The others that are large by night only swing a tail, and those that hunt in pairs are no height against the sky. */
   goesBy: ['tyrannosaurus', 'triceratops'],
-  /** So long after it was first looked for a place to cross his way, it calls instead. */
-  crossSeconds: 260,
+  /** So long after it was first looked for a place to cross his way, it calls instead: he has been down by then and is on his way back to the gate (260 till 2026-12-28, most of which he was below). */
+  crossSeconds: 480,
   /** While it crosses the rain thins and the air opens, `share` of what one sees from over the mist (NIGHT_PRINT.overMetres): it goes by at 25 to 40 m, and at 26 the air had taken it. In over `seconds`, and shut again over its last `metres`. */
   opens: { share: 1, seconds: 2.5, metres: 12 },
   /**
@@ -35,6 +35,8 @@ export const FELT = {
    * worth `sky` seconds more; a line worth `enough` is taken at once.
    */
   shown: {
+    /** Looked for from so many seconds after he has come into the area; what is awake and knows nothing of him keeps so many metres off meanwhile. */
+    first: 12, clearMetres: 20,
     shut: 25, open: 54, clear: [40, 50], begins: [33, 60], ahead: 24, over: [18, 12, 26, 36], deeper: [0, 8, -8, 16, -16, 24], metres: [24, 66], nearest: 22, picture: 0.56, least: [1.6, 2.8], every: 0.8, sky: 2, enough: 6,
     /** How high its legs, its head and its shoulders are over its feet, and its head and its tail so far from its middle, metres. */
     bodies: { tyrannosaurus: { legs: 1.9, head: 4.6, shoulders: 3.2, long: 2.8 }, triceratops: { legs: 1.1, head: 2.6, shoulders: 2.4, long: 2.7 } },
