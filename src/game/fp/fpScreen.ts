@@ -173,7 +173,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
       return hit ? [hit.distance, owner(hit.object)] : null
     })
   }
-  const points = printer ? createFarPoints(printer.viewport, printer.depth) : null
+  const points = printer ? createFarPoints(printer) : null
   // art/night-life: the eyes on you are a level pair read from each animal's own posed head (actors.ts).
   const eyes = printer ? eyePairs(printer.viewport, printer.depth) : null
   const relief = scenery.land === undefined ? undefined : groundOf(scenery.land)

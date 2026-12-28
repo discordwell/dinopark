@@ -2,16 +2,27 @@
  * The lights the night draws by kind (R57, R79, src/game/scene/marks.ts) and the points it still
  * draws (src/game/scene/points.ts): every fixture's kind reaches the marks, spill reaches none.
  */
+import { Texture, Vector2, type ShaderMaterial } from 'three'
 import { describe, expect, test } from 'vitest'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { STATION_ROOM } from '../../core/data/look.ts'
 import { tagged } from './marks.ts'
 import { createMovingLights, entityLights } from './night.ts'
+import { createFarPoints } from './points.ts'
 
 const thing = (key: string, asset: EntityView['asset'], clip: EntityView['clip'], length: number | null = null): EntityView =>
   ({ key, asset, at: { x: 100, y: 0, z: 0 }, facing: 0, clip, clipTime: 0, scale: 1, length, tint: 'none' })
 const kinds = (e: EntityView) => entityLights(e).filter(tagged).map((l) => l[4])
+
+// R438 (2026-12-27): from high up the camera's far plane lies farther out; the points read the depth by a fixed one, and every lamp of the land below counted as behind the ground.
+test("the far lights read the picture's depth by the planes it was drawn with", () => {
+  const clip = { near: { value: 0.1 }, far: { value: 60 } }, points = createFarPoints({ viewport: new Vector2(320, 180), depth: new Texture(), clip }), { uniforms, vertexShader } = points.object.material as ShaderMaterial
+  clip.far.value = 160
+  expect([uniforms.near!.value, uniforms.far!.value]).toEqual([0.1, 160])
+  expect(vertexShader).toMatch(/scene = near \* far/)
+  points.dispose()
+})
 
 describe('the marks are given every light by its kind', () => {
   test('a lit walk lamp is one walk mark, a dead one none: the walk without power is a gap', () => {

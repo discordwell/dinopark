@@ -35,7 +35,7 @@ export function nightStills(scenery: SceneryView): readonly EntityView[] {
   const on = scenery.land === undefined ? null : groundOf(scenery.land), over = (x: number, z: number): number => surfaceAt(on!, x, z)
   // A drift of the meadow is one piece, some ten metres to each side: on banks it was under the ground at one end and hung over a pen's floor at the other. On the land it lies where that is level.
   const laid = on === null ? walk.laid : walk.laid.flatMap((e) => { const y = levelAt(over, e.at, DRIFT); return y === null ? [] : [{ ...e, at: { ...e.at, y: e.at.y + y } }] })
-  const stills = spoorStills([...riverForms(exhibitsAtNight(walk.standing, pens)), ...arrivalScenery(walk.standing), ...laid, ...ownStills(scenery.own, scenery.corners)], scenery.animals)
+  const stills = spoorStills([...riverForms(exhibitsAtNight(walk.standing, pens, scenery.own)), ...arrivalScenery(walk.standing), ...laid, ...ownStills(scenery.own, scenery.corners)], scenery.animals)
   // What lies at a broken bay is laid out from the fence's foot, which on the land is the top of a sunk pen's wall.
   return on === null ? stills : stills.map((e) => (e.key.startsWith('spoor:') ? rested(over, { ...e, at: { ...e.at, y: e.asset === 'prop.spoor' ? 0.03 : 0 } }) : e))
 }

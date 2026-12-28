@@ -29,6 +29,8 @@ import { chairHeard } from './underChair.ts'
 import { pulledBy, sprungBack } from './ownHands.ts'
 import { movePlayer, stride, wrapAngle } from './player.ts'
 import { droppedMetres } from './animals/prowl.ts'
+import { carried, readyToGo, stepSeat, type SeatInput } from './seat.ts'
+import { cabinInHisWay } from './seatWay.ts'
 import { stepCoasters } from './train.ts'
 import { usableOf, type UsableFrom } from './usable.ts'
 
@@ -38,7 +40,15 @@ export const linesOf = (level: Pick<BreachLevel, 'own'>): readonly Cableway[] =>
 /** Every line still, its cabins hanging where they stopped: none in a station. */
 export function startCables(level: BreachLevel, tick: Tick): readonly CableNight[] | undefined {
   if (linesOf(level).length === 0) return undefined
-  return linesOf(level).map((c, i): CableNight => (isLift(c) ? startChair(c, tick) : { run: (0.25 + 0.5 * hash(level.seed, c.line.id * 7 + i)) * (c.long / c.line.cabins), speed: 0, phase: 'still', since: tick, station: 0, cabin: 0, to: 0, rides: 0 }))
+  return linesOf(level).map((c, i): CableNight => (isLift(c) ? startChair(c, tick) : { run: stoppedAt(level, c, (0.25 + 0.5 * hash(level.seed, c.line.id * 7 + i)) * (c.long / c.line.cabins)), speed: 0, phase: 'still', since: tick, station: 0, cabin: 0, to: 0, rides: 0 }))
+}
+/** R438: where its cabins stopped: at `run`, or as near that as none of them hangs over the rails of a coaster of his at the height of who sits in it. */
+function stoppedAt(level: BreachLevel, c: Cableway, run: number): number {
+  const rails = level.own?.coasters ?? [], apart = c.long / c.line.cabins
+  if (rails.length === 0) return run
+  const free = (at: number): boolean => Array.from({ length: c.line.cabins }, (_, k) => cabinSpot(c, at, k)).every((p) => !rails.some((q) => cabinInHisWay(q, p)))
+  for (let by = 0; by < apart / 2; by += 1.5) for (const at of by === 0 ? [run] : [run + by, run - by]) if (free(at)) return at
+  return run
 }
 
 /** Whether its door stands open: only the one that waits at a deck. */
@@ -146,7 +156,9 @@ function diesAt(level: BreachLevel, c: Cableway, n: CableNight, towers: readonly
 
 /** The two hands on a lever or a brake, on rungs or on the cable: no gun. */
 export const cableHolds = (level: BreachLevel, b: UsableFrom, use: boolean): boolean =>
-  (b.cables !== undefined || b.coasters !== undefined) && (b.player.up?.on === 'climb' || (use && ['cable', 'brake', 'chair'].includes(usableOf(level, b)?.kind ?? '')))
+  (b.cables !== undefined || b.coasters !== undefined) && (b.player.up?.on === 'climb' || onTheBar(b.player.up) || (use && ['cable', 'brake', 'chair'].includes(usableOf(level, b)?.kind ?? '')))
+/** R438: and on the bar over his knees, or on the gate he gets over; let go by it, he has them again, and the gun. */
+export const onTheBar = (up: Aloft | undefined): boolean => up?.on === 'seat' && up.does !== 'open'
 
 const climb = (b: BreachState, how: Extract<Aloft, { on: 'climb' }>['how'], line: number, from: Spot, to: Spot, mast: number | null): Aloft => {
   const metres = exact.hypot2(distance(from, to), to.y - from.y)
@@ -154,7 +166,7 @@ const climb = (b: BreachState, how: Extract<Aloft, { on: 'climb' }>['how'], line
 }
 
 /** One tick of his gondolas, of him on them or on a ladder, and of his coasters, before he moves. */
-export function stepCables(level: BreachLevel, given: BreachState, input: Pick<FirstPersonInput, 'use'>, events: GameEvent[]): BreachState {
+export function stepCables(level: BreachLevel, given: BreachState, input: SeatInput, events: GameEvent[]): BreachState {
   if (given.cables === undefined && given.coasters === undefined) return given
   let b = given
   const lines = linesOf(level), pressed = input.use && !b.useHeld
@@ -213,7 +225,10 @@ export function stepCables(level: BreachLevel, given: BreachState, input: Pick<F
   } else if (pressed && (works?.kind === 'rungs' || works?.kind === 'rope')) {
     b = { ...b, player: { ...b.player, up: climb(b, works.kind === 'rope' ? 'along' : works.up ? 'up' : 'down', works.line, { ...b.player.at, y: b.player.feet ?? groundAt(level, b.player.at) }, works.to, works.mast) } }
   }
-  return stepCoasters(level, given.cables === undefined ? b : { ...b, cables }, works, events)
+  // R438: into the front seat of his coaster and out of it, the trains, and he with the one he sits in.
+  b = stepSeat(level, given.cables === undefined ? b : { ...b, cables }, works, input, events)
+  const sat = b
+  return carried(level, stepCoasters(level, b, works, (coaster) => readyToGo(sat, coaster), events))
 }
 /** A hand on the next rung. */
 const RUNG_TICKS = 12
@@ -230,6 +245,11 @@ export function upStep(level: BreachLevel, b: BreachState, input: FirstPersonInp
   if ((b.cables === undefined && b.coasters === undefined) || (b.player.underground !== null && b.player.up?.on !== 'cabin')) return null
   const { player } = b, { up } = player
   const lines = linesOf(level)
+  if (up?.on === 'seat') {
+    // R438: only his head is his own; where he is, is the train's (seat.ts carried).
+    const { yaw, pitch, sprintLeft, winded } = stride(player, { ...input, moveX: 0, moveZ: 0, sprint: false, crouch: false }, dt), { winded: _w, fell: _f, ...rest } = player
+    return { player: { ...rest, yaw, pitch, stance: 'walk', sprintLeft, inside: null, ...(winded ? { winded } : {}) }, walkedCells: 0 }
+  }
   if (up?.on === 'climb' || up?.on === 'tower') {
     const { yaw, pitch, dir, stance, sprintLeft, winded, metres } = stride(player, input, dt)
     const { winded: _w, fell: _f, ...rest } = player

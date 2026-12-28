@@ -114,7 +114,13 @@ const PIER_MOST = 7
 function raised(level: BreachLevel, g: GlassWay): GlassWay {
   const path = level.own?.coasters?.find((c) => c.of.id === g.of.ride)?.path
   if (path === undefined) return g
-  return { ...g, ribs: g.ribs.map((r) => { const p = path.reduce((a, b) => (distance(b, r.at) < distance(a, r.at) ? b : a)); return { ...r, rise: distance(p, r.at) > 4 ? 0 : Math.max(0, p.y - r.y - S.rails.over) } }) }
+  // As high as they come to it from where they are highest within its own thickness: a gateway stood level with the eyes of whoever came down to it in the train.
+  const top = (at: Vec2, low: number, y: number): number => path.reduce((most, a, i) => {
+    const b = path[(i + 1) % path.length]!, d = sub(b, a), long = Math.max(1e-6, distance(a, b)), on = dot(sub(at, a), d) / (long * long)
+    return [on - S.rails.thick / long, on + S.rails.thick / long].reduce((m, t) => { const k = Math.max(0, Math.min(1, t)), q = a.y + (b.y - a.y) * k; return q < low && distance(add(a, scale(d, k)), at) < S.rails.thick + 0.3 ? Math.max(m, q) : m }, most)
+  }, y)
+  // R438: of the rails that pass a rib those that go through it, and not the same track where it goes over its own tunnel: the vault had been raised to that.
+  return { ...g, ribs: g.ribs.map((r) => { const low = Math.min(...path.filter((q) => distance(q, r.at) < 4).map((q) => q.y)) + 2.6, p = path.reduce((a, b) => (b.y < low && (a.y >= low || distance(b, r.at) < distance(a, r.at)) ? b : a)); return { ...r, rise: distance(p, r.at) > 4 ? 0 : Math.max(0, top(r.at, low, p.y) - r.y - S.rails.over) } }) }
 }
 /** Where a coaster's rails come down through it at the height of a body, or of its legs: he goes by them, along the glass. */
 function railsAt(level: BreachLevel, g: GlassWay, k: number): Collider[] {
@@ -199,7 +205,7 @@ export const paneAt = (g: GlassWay, m: number, side: 1 | -1): number => {
 }
 
 /** A blow on a pane, `by` whom and how hard: what it has taken then, and what of it is seen and heard. */
-export function strikePane(level: BreachLevel, b: BreachState, glass: number, pane: number, hard: number, by: ActorId | 'you' | 'itself', events: GameEvent[]): BreachState {
+export function strikePane(level: BreachLevel, b: BreachState, glass: number, pane: number, hard: number, by: ActorId | 'headline' | 'you' | 'itself', events: GameEvent[]): BreachState {
   const was = b.glass?.[glass], g = glassOf(level)[glass]
   if (was === undefined || g === undefined || was.hurt[pane] === undefined || was.hurt[pane]! >= G.holds || hard <= 0) return b
   const before = was.hurt[pane]!, now = Math.min(G.holds, before + hard), at: Spot = { ...beforePane(g, pane, S.half), y: g.ribs[pane >> 1]!.y + 1.5 }, say = (what: 'struck' | 'gives' | 'gone'): void => void events.push({ kind: 'pane', glass, pane, at, what, broken: brokenBy(now), by })
