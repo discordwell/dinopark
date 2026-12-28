@@ -1,5 +1,5 @@
 /**
- * The gates between the legs of the journey (R339): an area's own, which its hall's all-clear opens, and those at a road's far ends, which
+ * The gates between the legs of the journey (R339): an area's own, which opens as its hall's sensor is torn out, and those at a road's far ends, which
  * stand open. He walks through by himself, the leaves come together behind him, and nothing on this side of them can reach him any more:
  * what is after him runs to them. He stands there some seconds as he likes, and as long as his hands are at work; as he goes on along the road it grows dark, and the next leg begins once
  * it is laid (legs.ts).

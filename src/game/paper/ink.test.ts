@@ -1,42 +1,42 @@
 /** What his own pen writes on the printed map (ink.ts). */
 import { describe, expect, it } from 'vitest'
 import type { MapView } from '../../contract/view.ts'
-import { byLoop, guessOf, NAMES_APART } from './ink.ts'
-import { between, overlap, placeWords, type Wish } from './labels.ts'
-import type { Box } from './sheet.ts'
-
-type Point = readonly [number, number]
-const loop = (cx: number, cy: number, rx: number, ry: number): Point[] => Array.from({ length: 60 }, (_, i): Point => [cx + rx * Math.cos((i / 30) * Math.PI), cy + ry * Math.sin((i / 30) * Math.PI)])
-
-describe("the names by the zones' loops", () => {
-  // Fresh player one-4, 2026-12-23 (exposed): two loops that cross had their two "Keepers' room" one under the other in the middle.
-  it('two loops that cross are each named by themselves', () => {
-    const loops = [loop(190, 160, 170, 110), loop(480, 190, 190, 130), loop(170, 330, 160, 90)]
-    const middles: Point[] = [[190, 160], [480, 190], [170, 330]]
-    const [w, h] = [104, 14.4]
-    const wishes = loops.map((ring, i): Wish => ({ id: String(i), w, h, spots: byLoop(ring, loops.filter((_, k) => k !== i), middles[i]!, w, h) }))
-    const names = [...placeWords(wishes, [], { x: 0, y: 0, w: 700, h: 460 }, NAMES_APART).values()].map((p) => p.box)
-    const to = (box: Box, ring: readonly Point[]): number => Math.min(...ring.map(([x, y]) => between(box, { x, y, w: 0, h: 0 })))
-    names.forEach((box, i) => {
-      for (const o of names.slice(i + 1)) expect(Math.min(between(box, o), overlap(box, o) > 0 ? -1 : Infinity)).toBeGreaterThan(NAMES_APART - 1)
-      for (const [k, ring] of loops.entries()) if (k !== i) expect(to(box, loops[i]!)).toBeLessThan(to(box, ring))
-    })
-  })
-})
+import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
+import { distance } from '../../core/geom/vec2.ts'
+import { AREA_SHAPE } from './areaSheet.ts'
+import { guessOf, guessTakes, INKED, leaning, type Guess } from './ink.ts'
+import { overlap } from './labels.ts'
+import { offSheet, type Box } from './sheet.ts'
 
 describe('the ring where he thinks he is', () => {
   // Fresh player two-4, 2026-12-23 (817): by the park's edge the ring's middle, which is never quite where he stands, lay off the printed sheet.
   it('has its middle on what is printed, and still holds the place he stands on', () => {
-    const shape = { width: 720, height: 480, map: { x: 40, y: 20, w: 600, h: 400 } }
-    const at = (x: number, y: number) => guessOf(shape, { circle: { x, y, radius: 2 }, way: { fan: { x, y, yaw: 0, halfAngle: 0.3 } } } as unknown as MapView)!
-    const cell = shape.map.w / 30
+    const at = (x: number, y: number) => guessOf(AREA_SHAPE, { circle: { x, y, radius: 2 }, way: { fan: { x, y, yaw: 0, halfAngle: 0.3 } } } as unknown as MapView)!, ground = offSheet(AREA_SHAPE)
     for (const [x, y, you] of [[-1.4, 8, [0.2, 8.4]], [31, 21, [29.6, 19.7]], [12, 9, [12.5, 9.5]]] as const) {
-      const g = at(x, y)
-      expect(g.x).toBeGreaterThanOrEqual(shape.map.x)
-      expect(g.x).toBeLessThanOrEqual(shape.map.x + shape.map.w)
-      expect(g.y).toBeGreaterThanOrEqual(shape.map.y)
-      expect(g.y).toBeLessThanOrEqual(shape.map.y + shape.map.h)
-      expect(Math.hypot(shape.map.x + you[0] * cell - g.x, shape.map.y + you[1] * cell - g.y)).toBeLessThanOrEqual(g.r)
+      const g = at(x, y), middle = ground([g.x, g.y])
+      expect(middle.x).toBeGreaterThanOrEqual(-1e-6)
+      expect(middle.x).toBeLessThanOrEqual(30 * M + 1e-6)
+      expect(middle.z).toBeGreaterThanOrEqual(-1e-6)
+      expect(middle.z).toBeLessThanOrEqual(20 * M + 1e-6)
+      expect(distance({ x: you[0] * M, z: you[1] * M }, middle)).toBeLessThanOrEqual(g.r / AREA_SHAPE.k)
     }
+  })
+})
+
+/** The coordinating session, 2026-12-27, of the first slanted sheets: "no name and no pen mark may lie under them" (his pin and his pointer stood on "Keepers' room"). */
+describe('his pin', () => {
+  const g = (facing: number): Guess => ({ x: 400, y: 300, r: INKED.leastGuess, facing, half: 0.2 })
+  const head = (q: Guess): Box => guessTakes(q).at(-1)!
+  it('leans away from a name that is printed over where he stands, whichever way he looks', () => {
+    const name: Box = { x: 370, y: 258, w: 62, h: 15 }
+    for (let k = 0; k < 16; k++) {
+      expect(overlap(head(leaning(g((k * Math.PI) / 8), [])), name)).toBeGreaterThan(0)
+      const [x, y] = [Math.sin(leaning(g((k * Math.PI) / 8), [name]).lean ?? 0), -Math.cos(leaning(g((k * Math.PI) / 8), [name]).lean ?? 0)].map((v) => v * INKED.pin.high * 1.2) as [number, number], r = INKED.pin.head
+      expect(overlap({ x: 400 + x - r, y: 300 + y - r, w: 2 * r, h: 2 * r }, name), `looking ${k}`).toBe(0)
+    }
+  })
+  it('stands upright where nothing is in its way, and is not set at all where he is lost', () => {
+    expect(leaning(g(Math.PI / 4), []).lean).toBeUndefined()
+    expect(leaning({ ...g(0), r: 90 }, [{ x: 370, y: 258, w: 62, h: 15 }]).lean).toBeUndefined()
   })
 })

@@ -42,14 +42,14 @@ function night(way: string, seed: number, minutes: number): object {
   let was: BreachAct | null = null
   const nose: [number, string, number, string][] = []
   // R423: rounds in a tail or a foot; those who had one that were one of their pair again; bites of one that had had one; and how long they bled where he could have gone after them.
-  // 545: the wheels of the doors below that he turned, the seconds he stood at them, and what came by its bites while he was below at all.
-  const hurt = { grazed: 0, back: 0, bit: 0, wheels: 0, wheelSeconds: 0, below: 0 }, belowHow: string[] = []
-  let wheelAt = -Infinity
+  // 545: the plates of the doors below that he had in, and what came by its bites while he was below at all.
+  const hurt = { grazed: 0, back: 0, bit: 0, plates: 0, below: 0 }, belowHow: string[] = []
+  let plateAt = -Infinity
   const watch = (act: BreachAct, events: readonly GameEvent[], tick: number): void => {
-    for (const e of events) if (e.kind === 'doorWheel') { wheelAt = tick; hurt.wheelSeconds += 1 / TICK_HZ; if (e.share >= 1) hurt.wheels++ } else if ((e.kind === 'hurt' || e.kind === 'guardSaves') && act.breach.player.underground !== null) {
+    for (const e of events) if (e.kind === 'doorPlate') { plateAt = tick; hurt.plates++ } else if ((e.kind === 'hurt' || e.kind === 'guardSaves') && act.breach.player.underground !== null) {
       const b = act.breach, m = b.rooms?.move, by = typeof e.by === 'number' ? b.actors[e.by]?.kind : e.by
       hurt.below++
-      belowHow.push(`${m === undefined ? (b.rooms?.peek !== undefined ? 'under the lid' : 'in the tunnels') : m.kind} by ${by} ${Math.round(distance(e.at, b.player.at))} m, last wheel ${Math.round((tick - wheelAt) / TICK_HZ)} s ago`)
+      belowHow.push(`${m === undefined ? (b.rooms?.peek !== undefined ? 'under the lid' : 'in the tunnels') : m.kind} by ${by} ${Math.round(distance(e.at, b.player.at))} m, last door ${Math.round((tick - plateAt) / TICK_HZ)} s ago`)
     }
     for (const e of events) if (e.kind === 'grazed') hurt.grazed++; else if ((e.kind === 'hurt' || e.kind === 'guardSaves') && typeof e.by === 'number' && act.breach.actors[e.by]?.grazed !== undefined) hurt.bit++
     if (was !== null && was.level === act.level) for (const a of was.breach.actors) if (a.grazed?.away !== undefined && act.breach.actors[a.id]?.mode !== 'dead' && act.breach.actors[a.id]?.grazed !== undefined && act.breach.actors[a.id]!.grazed!.away === undefined) hurt.back++
@@ -104,13 +104,13 @@ function sameSniff(nose: readonly (readonly [number, string, number, string])[])
 
 const args = process.argv.slice(2)
 if (args[0] === '--table') {
-  const rows = args.slice(1).flatMap((f) => readFileSync(f, 'utf8').split('\n').filter((l) => l.startsWith('{')).map((l) => JSON.parse(l) as { way: string; wheels?: number; wheelSeconds?: number; below?: number; belowHow?: string[]; nose?: [number, string, number, string][]; seed: number; bites: number; again: number; fired: number; hit?: number; down?: number; minutes?: number; grazed?: number; back?: number; bit?: number; ended: string | null; ends: { after: string; how: Ending }[] }))
+  const rows = args.slice(1).flatMap((f) => readFileSync(f, 'utf8').split('\n').filter((l) => l.startsWith('{')).map((l) => JSON.parse(l) as { way: string; plates?: number; below?: number; belowHow?: string[]; nose?: [number, string, number, string][]; seed: number; bites: number; again: number; fired: number; hit?: number; down?: number; minutes?: number; grazed?: number; back?: number; bit?: number; ended: string | null; ends: { after: string; how: Ending }[] }))
   for (const way of [...new Set(rows.map((r) => r.way))]) {
     const of = rows.filter((r) => r.way === way), n = of.length, sum = (f: (r: (typeof of)[number]) => number): number => of.reduce((s, r) => s + f(r), 0)
     console.log(`${way}, ${n} nights: bites ${(sum((r) => r.bites) / n).toFixed(2)} a night, begins again ${sum((r) => r.again)} times in ${of.filter((r) => r.again > 0).length} nights, shots ${(sum((r) => r.fired) / n).toFixed(1)}, ended other than by the town ${of.filter((r) => r.ended !== 'town' && r.ended !== 'evacuated' && r.ended !== 'escaped').length}`)
     const each = (f: (r: (typeof of)[number]) => number | undefined): string => (sum((r) => f(r) ?? 0) / n).toFixed(2)
     console.log(`  a night: ${each((r) => r.minutes)} minutes, down ${each((r) => r.down)}, a round in a tail or a foot ${each((r) => r.grazed)}, of those one of their pair again ${each((r) => r.back)}, bites by one that had had one ${each((r) => r.bit)}`)
-    if (of.some((r) => r.wheels !== undefined)) console.log(`  below: ${each((r) => r.wheels)} wheels turned in ${each((r) => r.wheelSeconds)} seconds, ${each((r) => r.below)} bites`)
+    if (of.some((r) => r.below !== undefined)) console.log(`  below: ${each((r) => r.plates)} doors pushed open, ${each((r) => r.below)} bites`)
     for (const r of of) for (const how of r.belowHow ?? []) console.log(`    island ${r.seed}: ${how}`)
     const same = of.flatMap((r) => (r.nose === undefined ? [] : [...sameSniff(r.nose)])), told = of.filter((r) => r.nose !== undefined).length
     if (told > 0) console.log(`  one sniffs behind him at the same faintness for twenty seconds and more: ${same.length} times in ${told} nights, ${(same.reduce((a, b) => a + b, 0) / told).toFixed(0)} s a night, the longest ${Math.max(0, ...same)} s`)

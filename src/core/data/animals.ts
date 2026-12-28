@@ -278,7 +278,7 @@ export const BIG_ONE_NIGHT = {
    * can be at before you, it comes to where you were from where it is, at `pace.cuts` while that is over `farMetres` off.
    */
   /**
-   * R335 (the coordinating session's, 2026-12-23), on the one night in place of `hunts`: the last walk is its. As the last siren sounds it calls, and goes to stand
+   * R335 (the coordinating session's, 2026-12-23), on the one night in place of `hunts`: the last walk is its. As the last sensor goes dumb it calls, and goes to stand
    * `ahead` metres down your way out from where you will come up, never within `gateMetres` of the gate; it calls again as you come up, and comes down that way to meet
    * you, slowly, standing to listen `listenSeconds` every `legMetres`; to `shortMetres` short of where it heard you or, having heard nothing, of where you are; looks round; goes back to stand ahead
    * of you again; and so on until you are out, it has been driven off, or it has had its bite. It hears a step at `walkMetres`, a run at `runMetres`, a shot or a lid at `shotMetres`. One who lies still beside

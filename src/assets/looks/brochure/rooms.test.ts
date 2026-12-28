@@ -6,6 +6,7 @@ import { batchCopies, hatchSight, dartAdvance, flankDarts, shadowPass, worldLigh
 import { PLATES } from '../../../core/view/roomPieces.ts'
 import { bounds } from './measure.ts'
 import { ROOM_ART } from '../../../core/data/roomArt.ts'
+import { gateVariant } from '../../../core/data/hubs.ts'
 import { ALONG } from './assets/keeper.along.ts'
 
 function make(name: AssetName, v = 0, day = false) {
@@ -40,7 +41,8 @@ it('keeps every piece of the keeper area within its budget, whatever it shows', 
     ['keeper.door', [1840], 1100, 4, 1],
     ['keeper.hall', [0], 2200, 1, 6],
     ['keeper.wall', [0, 1, 2, 3, 4], 220, 1, 0],
-    ['keeper.clear', [0, 4, 314], 1700, 9, 1],
+    // R447: with the little gate's slats and leaves, the picture's three rows, and what flies as the wires come out. The dearest: twenty zones, of every kind.
+    ['keeper.terminal', [0, gateVariant({ held: [1, 1, 1, 1], own: 0, wet: false }), gateVariant({ held: [3, 2, 4, 2, 3, 2, 2, 2], own: 2, wet: true })], 4200, 15, 1],
     // Whose room it is (src/core/view/roomDress.ts): the bay's hunter on its table is the dearest of them.
     // R389: with the winch of its sling on this side of the glass. 548: and lids to its eyes.
     ['keeper.bay', [0], 3440, 11, 2],
@@ -66,10 +68,9 @@ it('keeps every piece of the keeper area within its budget, whatever it shows', 
   }
 })
 
-// The step-mode walk, 2026-12-20 (frames 241, 244): the wheel let go at half its turn looked as it did untouched. The
-// same holds for the crank of the all-clear, which is let go at any share and may run back.
-it('a kept turn shows: the wheel and the crank stand at an angle of their own for every share', () => {
-  for (const [name, clip] of [['zone.hatch', 'turn'], ['keeper.clear', 'hold']] as const) {
+// The step-mode walk, 2026-12-20 (frames 241, 244): the wheel let go at half its turn looked as it did untouched. 
+it('a kept turn shows: the wheel stands at an angle of its own for every share', () => {
+  for (const [name, clip] of [['zone.hatch', 'turn']] as const) {
     const a = make(name)
     const places = [0, 0.125, 0.25, 1 / 3, 0.5, 2 / 3, 0.75, 1].map((t) => {
       a.setPose(clip, t)
@@ -128,13 +129,13 @@ it('keeps the crossing and the exterior within separate budgets', () => {
   if (process.env.LOOK_COSTS) console.log('crossing, pen and held', totals)
   for (let v = 1; v <= 4; v++) {
     const port = make('zone.hatch', v)
-    expect(count(port.root)).toEqual([[1643, 1645, 1652, 1624][v - 1], 3, 1])
+    expect(count(port.root)).toEqual([[1495, 1497, 1504, 1476][v - 1], 3, 1])
     if (process.env.LOOK_COSTS) console.log('glass', v, count(port.root))
     port.dispose()
   }
   expect(totals).toEqual([
     [8730, 35, 16],
-    [2933, 6, 1],
+    [2783, 6, 1],
     [2047, 6, 0],
   ])
   const copies = ['zone.wall', 'zone.ladder'].flatMap((key, i) =>

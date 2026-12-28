@@ -194,9 +194,9 @@ describe('a heart by night', () => {
     const door = level.houses!.doors.filter((d) => d.at.x > r.x * 24 - 1 && d.at.x < (r.x + r.w) * 24 + 1 && d.at.z > r.y * 24 - 1 && d.at.z < (r.y + r.d) * 24 + 1), out = { x: Math.sin(board[0]!.facing), z: Math.cos(board[0]!.facing) }
     expect(door.some((d) => d.out.x * out.x + d.out.z * out.z > 0.99)).toBe(true)
     expect(board[0]!.at.y - board[0]!.height / 2).toBeGreaterThan(2.7)
-    expect(surveyOf(level, park).buildings.find((b) => b.key === `stand:${r.key}`)!.heart!.name).toBe(r.name)
+    expect(surveyOf(level, park).houses.find((b) => b.key === `stand:${r.key}`)!.name).toBe(r.name)
     // The hotel, which he has given none, is the hotel.
-    expect(surveyOf(level, park).buildings.find((b) => b.key === 'stand:hotel')!.heart!.name).toBe('Hotel')
+    expect(surveyOf(level, park).houses.find((b) => b.key === 'stand:hotel')!.name).toBe('Hotel')
   })
 
   it('puts the gorge two floors down, walked into by its slopes and its boards, and no hunter takes its edge in a bound', () => {
@@ -252,9 +252,9 @@ describe('a heart by night', () => {
       const reach = reachOf(level)
       expect(level.houses!.cartridges!.length, h).toBeGreaterThan(0)
       for (const c of level.houses!.cartridges!) expect(reach.reaches(c.at, 0.8), `${h} ${c.at.x},${c.at.z}`).toBe(true)
-      // On its floor, whatever that stands on, and a siren's in its room.
+      // On its floor, whatever that stands on, and a sensor's in its room.
       expect(lostRounds(night[h]!), h).toEqual([])
-      expect(level.loose!.some((r) => r.zone !== undefined), `${h}: some by a siren`).toBe(true)
+      expect(level.loose!.some((r) => r.zone !== undefined), `${h}: some by a terminal`).toBe(true)
     }
     for (const [h, act] of Object.entries(other)) expect(lostRounds(act!), `${h}, another island's`).toEqual([])
   }, 240_000)

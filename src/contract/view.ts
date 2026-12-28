@@ -229,15 +229,17 @@ export type SoundName =
   | 'town.shutter' | 'town.door' | 'gate.scrapes' | 'gate.leans'
   // R354: an area's own keepers' hall: what it sounds like by itself, the thing done by hand in it, what is small in it, what gathers over it; and what happens once in a tunnel.
   | 'hall.warm' | 'hall.grain' | 'hall.wind' | 'hall.cold' | 'hall.sea' | 'hall.give' | 'hall.cord' | 'hall.feed' | 'hall.damper' | 'hall.hoist' | 'hall.beam' | 'hall.smoke' | 'hall.bell' | 'crank.torn' | 'hall.bolts' | 'hall.dims' | 'hall.lit'
-  | 'hall.tap' | 'hall.peep' | 'hall.turns' | 'hall.hooks' | 'hall.wing' | 'over.herd' | 'over.mother' | 'over.looks' | 'over.pack' | 'over.wings' | 'over.answer' | 'over.roof'
-  // R418: what a hall has of its own while he winds: a tooth of the scale's small face, the steel of its plate giving under something, and that stepping off it; the rain down a shaft, and one drop; the great
+  | 'hall.tap' | 'hall.peep' | 'hall.hooks' | 'hall.wing' | 'over.herd' | 'over.mother' | 'over.looks' | 'over.pack' | 'over.wings' | 'over.answer' | 'over.roof'
+  // R447: a hall's terminal: what it sounds like by itself, his hand behind it, the wires as they give and come out, a relay in the wall, and the slat with its place's name; and over the ground the horns of its sensor.
+  | 'wire.hum' | 'wire.bell' | 'wire.in' | 'wire.feels' | 'wire.gives' | 'wire.stings' | 'wire.spits' | 'wire.slides' | 'wire.out' | 'wire.relay' | 'wire.slat' | 'mast.drone' | 'mast.barks' | 'mast.dies'
+  // R418: what a hall has of its own while he is at them: a tooth of the scale's small face, the steel of its plate giving under something, and that stepping off it; the rain down a shaft, and one drop; the great
   // tree leaned on; a card struck in the time clock.
   | 'behind.tooth' | 'behind.bears' | 'behind.off' | 'behind.rain' | 'behind.drop' | 'behind.leans' | 'behind.stamps'
   // R433: a feeding bottle off its shelf among others, and put down on stone; one that sucks at it, and pushes against the hand that holds it; and nothing left in it.
   | 'bottle.taken' | 'bottle.down' | 'bottle.sucks' | 'bottle.butts' | 'bottle.empty'
   // R418: from under a lid: a small one's feet in the wet grass, its nose at the gap, its sneeze; a ball that rolls through grass, and touches steel.
   | 'lid.trot' | 'lid.sniffs' | 'lid.sneezes' | 'lid.rolls' | 'lid.touches'
-  // R377: after the last siren, on open ground: one of them calling, far off (count: 1 a raptor, 2 a dilophosaurus, 3 one of the heavy ones, 4 the tyrannosaurus).
+  // R377: after the last sensor, on open ground: one of them calling, far off (count: 1 a raptor, 2 a dilophosaurus, 3 one of the heavy ones, 4 the tyrannosaurus).
   | 'far.call'
   // R384: the keepers' trolley: rolling (count: how fast, 1 to 5), over a joint, its bar taken and swung over, its shriek, run against its stop, against what lies on the rails, and that pushed aside.
   | 'trolley.rolls' | 'trolley.joint' | 'trolley.takes' | 'trolley.swings' | 'trolley.shrieks' | 'trolley.bangs' | 'trolley.strikes' | 'trolley.aside'
@@ -261,19 +263,19 @@ export type SoundName =
   | 'animal.growl' | 'animal.prowl'
   // Sound sixteen (R188 (2), 09 section 12): prototype 1's room (the room lane's events) and prototype 2's second screen.
   // From below, an animal's feet overhead and one at a hatch through the steel are the engine's own (scene `below`).
-  | 'gate.bell' | 'gate.clack' | 'gate.falls' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies'
+  | 'gate.bell' | 'gate.clack' | 'gate.falls' | 'hatch.ratchet' | 'hatch.handle' | 'door.plate' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum'
   | 'dart.pop' | 'dart.reload' | 'animal.stumble' | 'animal.slur' | 'animal.overhead' | 'hatch.rumble'
-  // home/rooms, 2026-12-22 (R235, R236): the all-clear's siren wound by hand (`share` its note), its steady note, and a pen's sleeper: its breath, and its sigh as it stirs.
-  | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh'
+  // home/rooms, 2026-12-22 (R235, R236): a pen's sleeper: its breath, and its sigh as it stirs.
+  | 'animal.sleep' | 'animal.sigh'
   // Branch home/room-art: a tunnel's pressure door, water falling in a tunnel, the bay's monitor.
   | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor'
-  // 2026-12-23: the town's gate's bolt dropping on the all-clear's own little gate; rain on a hatch's steel lid; stones your boots send over an edge.
-  | 'clear.bolt' | 'hatch.rain' | 'edge.stones'
+  // 2026-12-23: rain on a hatch's steel lid; stones your boots send over an edge.
+  | 'hatch.rain' | 'edge.stones'
   // 2026-12-24: a round going in where it ends (RoundEnds, breach.ts): earth, water, stone, wood, tin, and the leaves it goes through.
   | 'round.earth' | 'round.water' | 'round.stone' | 'round.wood' | 'round.metal' | 'round.leaves'
   // 2026-12-23 (STIRS): the night where nothing hunts near you: a stall's tune running down, a flag's rope on its pole, a bin gone over, a bough down, a lamp guttering, the small ones running.
   | 'stir.stall' | 'stir.flag' | 'stir.bin' | 'stir.bough' | 'stir.lamp' | 'stir.small'
-  | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
+  | 'desk.tone' | 'desk.tick' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
   // R222: the town's gate shutting behind you: its leaves rolling, meeting, and what was after you against them: a large animal, a pack.
   | 'gate.roll' | 'gate.under' | 'gate.slam' | 'gate.hit' | 'gate.claws'
   // R232 (`&night=one`): what a prowling pair says (src/game/sound/prowlVoices.ts).
@@ -838,7 +840,7 @@ export interface GatePost {
  * The still parts of a level: ground tiles, fences, buildings, trees. Built once per level by
  * `breachScenery(level, park)`, so a renderer adds them once and only diffs FirstPersonView.entities.
  */
-/** Where a pen's name hangs below: on the plate over its door, on the signs along its tunnel, at the corner, at the foot of its ladder and on the board by the all-clear. */
+/** Where a pen's name hangs below: on the plate over its door, on the signs along its tunnel, at the corner, at the foot of its ladder and on the board by the terminal. */
 export interface NameSpot {
   readonly pen: number
   readonly at: Vec3

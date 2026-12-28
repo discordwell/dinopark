@@ -254,7 +254,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   return { ...act, level: whole, ground: printOf(whole) }
 }
 
-/** It is about from the first: it has heard the last siren, and is between him and the town. */
+/** It is about from the first: it has heard the last of the horns, and is between him and the town. */
 function outOnTheRoad(level: BreachLevel, tick: Tick): HeadlineState {
   // Where it can walk from: on one road it stood all night in a pocket between two banks (2026-12-23).
   const home = startHeadline(level), at = putDown(level, home.at, level.spawn.at)

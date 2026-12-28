@@ -27,7 +27,7 @@ import { clear, yourEye } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
 import { boltedDoor, handOn, lockedOf, nearIt, secondRoll } from './locked.ts'
 import { shutThings } from './shutThings.ts'
-import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
+import { casingAt, gateAt, hatchAt, hatchOfPen, ladderAt, terminalAt, type HatchAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
 import { bottleAt, offered } from './bottleAt.ts'
 import { dinnerAt } from './dinnerAt.ts'
@@ -46,7 +46,7 @@ import { barAt, barDown, gunwaleOf, hisCar, mayStand, seatOf } from './seat.ts'
 import { CHEST } from '../data/keeperChest.ts'
 import { chestUses, type ChestUse } from './keeperChest.ts'
 import { cardUse, type CardUse } from './timeClock.ts'
-import { HIS_CARD } from '../data/sirens.ts'
+import { HIS_CARD } from '../data/silences.ts'
 import { jeepUses, jeepWaits, type JeepUse } from '../journey/jeep.ts'
 import * as exact from '../geom/exactMath.ts'
 import { aidAt, aidPoint, packHolds, rackAt, rackPoint, refugeDark } from './power.ts'
@@ -94,12 +94,12 @@ export type UpUsable =
   | { readonly kind: 'seat'; readonly coaster: number; readonly at: Vec3 }
   /** R402: in the cabin that goes to the high land's hall, its brake, its lamp or its crank (chair.ts). */
   | { readonly kind: 'chair'; readonly line: number; readonly part: ChairPart; readonly at: Vec3 }
-/** The keeper rooms' (rooms.ts): a pen's gate, a hatch's wheel (and its lid, once turned), the ladder under one, the all-clear's crank. */
+/** The keeper rooms' (rooms.ts, terminal.ts): a pen's gate, a hatch's wheel (and its lid, once turned), the ladder under one, the hall's terminal. */
 export type RoomUsable =
   | { readonly kind: 'gate'; readonly x: HatchAt; readonly at: Vec3 }
   | { readonly kind: 'wheel'; readonly x: HatchAt; readonly at: Vec3 }
   | { readonly kind: 'ladder'; readonly x: HatchAt; readonly at: Vec3 }
-  | { readonly kind: 'crank'; readonly zone: number; readonly at: Vec3 }
+  | { readonly kind: 'terminal'; readonly zone: number; readonly at: Vec3 }
   /** A door or a drawer of a hall's cupboard that is shut and would open (keeperChest.ts). */
   | { readonly kind: 'chest'; readonly use: ChestUse; readonly at: Vec3 }
   /** 585: the mouth of the time clock (timeClock.ts). */
@@ -166,7 +166,7 @@ const radians = (degrees: number): number => (degrees * Math.PI) / 180
 
 /**
  * What use works of the keeper rooms (rooms.ts keeps their distances), with how far off your look it is: in a pen or at its gate;
- * below, a ladder or the all-clear. A wheel or a crank under your hands stays there wherever you look, so you can watch your back.
+ * below, a ladder or the terminal. A wheel under your hands, or the terminal your arm is behind, stays there wherever you look, so you can watch your back.
  */
 function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; readonly off: number }[] {
   if (b.rooms === undefined || b.rooms.move !== undefined || b.rooms.peek !== undefined) return []
@@ -178,10 +178,12 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
     const off = held ? -1 : Math.max(0, offLook(at, yaw, u.at) - exact.atan2(half, gap(at, u.at)))
     if (off <= radians(ARM.roomDegrees)) found.push({ u, off })
   }
-  const zone = machineAt(level, b)
+  const zone = terminalAt(level, b), { arm } = b.rooms
   if (zone !== null) {
-    const face = crankAt(level.rooms![zone]!)
-    add({ kind: 'crank', zone, at: { x: face.x, y: ROOM_LOOK.leverKeyMetres, z: face.z } }, ARM.half.crank, b.useHeld && b.rooms.zones[zone]!.lever > 0)
+    const face = casingAt(level.rooms![zone]!), u: Usable = { kind: 'terminal', zone, at: { x: face.x, y: ROOM_LOOK.leverKeyMetres, z: face.z } }
+    // R447: with his arm behind it there is nothing else for that hand.
+    if (arm?.zone === zone) return [{ u, off: -1 }]
+    add(u, ARM.half.terminal, false)
   }
   // R384: with his hands on its bar there is nothing else for them.
   const trolley = trolleyAt(level, b)
@@ -318,7 +320,7 @@ export function handIsAt(u: Usable): string {
   switch (u.kind) {
     case 'wheel': case 'ladder': return `hatch:${u.x.zone}:${u.x.hatch}`
     case 'gate': return `gate:${u.x.zone}:${u.x.hatch}`
-    case 'crank': case 'own': return `${u.kind}:${u.zone}`
+    case 'terminal': case 'own': return `${u.kind}:${u.zone}`
     case 'lever': return `lever:${u.relay.id}`
     case 'cable': return `cable:${u.line}:${u.station}`
     case 'brake': return `brake:${u.coaster}`
@@ -329,10 +331,10 @@ export function handIsAt(u: Usable): string {
   }
 }
 /**
- * 457: what is worked by holding E, and so is begun by a press of its own and never by one that was for something else: the siren's crank first of all, a hatch's wheel, a lever, the thing of a hall,
+ * 457: what is worked by holding E, and so is begun by a press of its own and never by one that was for something else: a hatch's wheel, a lever, the thing of a hall,
  * a bolt nobody asked him to draw. What answers a press alone does nothing for a held key anyway; his own arm and a jeep's key go on under one hold, as they are meant to.
  */
-const HELD_FOR: ReadonlySet<Usable['kind']> = new Set(['crank', 'wheel', 'ladder', 'lever', 'own', 'cable', 'brake', 'unasked'])
+const HELD_FOR: ReadonlySet<Usable['kind']> = new Set(['wheel', 'ladder', 'lever', 'own', 'cable', 'brake', 'unasked'])
 export const heldFor = (u: Usable): boolean => HELD_FOR.has(u.kind) || (u.kind === 'dinner' && u.part === 'lever')
 /** 592: at which of them a tap does nothing: a hatch's wheel his hands turn on by themselves (rooms.ts turnsOn), and a ladder answers a press. */
 export const wantsHold = (u: Usable): boolean => (heldFor(u) && u.kind !== 'wheel' && u.kind !== 'ladder') || u.kind === 'palm' || (u.kind === 'chair' && u.part === 'crank')
@@ -428,7 +430,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     if (d <= metres * (kept ? 1.25 : 1) + 1e-9 && off <= radians(kept ? ARM.heldDegrees : ARM.lookDegrees)) found.push({ u, off: kept ? -1 : off })
   }
   for (const relay of level.relays) {
-    // A zone's all-clear is worked in its room and never from the ground over it.
+    // A zone's sensor has its wires in its hall, and nothing on the ground over it.
     if (relay.zone !== undefined || b.relaysOn[relay.id] === true || gap(at, relay.box) > ARM.metres.lever + 1.5) continue
     const bar = barFrom(b, relay, at)
     if (bar !== null) add({ kind: 'lever', relay, at: bar }, ARM.metres.lever)

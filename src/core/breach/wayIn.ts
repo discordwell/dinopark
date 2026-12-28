@@ -125,7 +125,7 @@ function asleepThere(level: BreachLevel, given: BreachState, here: OnTheWay, n: 
 /** Seconds from its letting go to its wing being by him. */
 const PASSES = 0.9
 
-/** What hunts near is called to a place, as by a siren's first note. */
+/** What hunts near is called to a place, as by the first bark of the horns. */
 const called = (b: BreachState, at: Vec2, metres: number): BreachState => ({ ...b, horn: { at, left: 1, next: tickOf(b.tick + 1), metres } })
 /** She sleeps no more, and stands by the way he came. */
 function upAndAbout(b: BreachState, { zone, hatch, h }: OnTheWay): BreachState {
@@ -140,7 +140,7 @@ const isPack = (kind: string): kind is PackSpecies => kind === 'velociraptor' ||
 function onTheBoards(level: BreachLevel, given: BreachState, here: OnTheWay, n: WayNight, moves: boolean, events: GameEvent[]): BreachState {
   let b = given
   const long = tunnelMetres(here.h), spots = waySpots(here.h), m = here.metres, { stance } = b.player
-  const quietNow = here.room.siren === 'nobody' && b.rooms!.zones[here.zone]!.thrownAt !== undefined
+  const quietNow = here.room.silence === 'nobody' && b.rooms!.zones[here.zone]!.thrownAt !== undefined
   if (n.over === undefined) {
     if (Math.min(m, long - m) < FEED.after || quietNow || spots.length === 0) return withWay(b, n)
     // The nearest of the park's own that hunts and lives.

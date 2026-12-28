@@ -22,7 +22,7 @@ const said = (a: (typeof g.acts)[number]['act']): string => {
   return `${'area' in a ? `${a.area}:` : ''}${a.do}${'kind' in a ? ` ${a.kind}` : ''}${'line' in a && a.line ? ` ${a.line.length}` : ''}`
 }
 const told = (x: (typeof g.happened)[number]): string =>
-  x.kind === 'letter' ? `LETTER ${x.id} ${x.how} +${x.paidM.toFixed(1)}` : x.kind === 'wish' ? `WISH ${x.id} +${x.paidM}` : x.kind === 'out' ? `OUT at ${x.area}` : x.kind === 'back' ? `${x.result.kind}: ${x.result.hurt} hurt, $${x.result.billM}M, ${x.result.seconds} s` : `${x.kind}${'n' in x ? ` ${x.n}` : ''}`
+  x.kind === 'letter' ? `LETTER ${x.id} ${x.how} +${x.paidM.toFixed(1)}` : x.kind === 'wish' ? `WISH ${x.id} +${x.paidM}` : x.kind === 'out' ? `OUT at ${x.area}` : x.kind === 'back' ? `${x.result.kind}: ${x.result.killed} hurt, $${x.result.billM}M, ${x.result.seconds} s` : `${x.kind}${'n' in x ? ` ${x.n}` : ''}`
 const dayOf = (tick: number): number => Math.floor(tick / DAY_TICKS) + 1
 for (const r of g.rows) {
   const did = g.acts.filter((a) => dayOf(a.tick) === r.day).map((a) => `${said(a.act)} $${a.priceM.toFixed(1)}`).join('; ')

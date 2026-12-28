@@ -4,15 +4,23 @@ import { K, plateOf, streak } from '../keeper.ts'
 import { ROOM_ART } from '../../../../core/data/roomArt.ts'
 
 // The pressure door between a tunnel and the room, +Z to the room: a steel bulkhead with a round-cornered way through,
-// its coaming, the leaf behind it with its six dogs and a wheel, which goes up into the wall over the way once the wheel is round (`turn` 0 to 1; till 2026-12-23 it swung back along the tunnel, into you). Over it, on the
+// its coaming, the leaf behind it with its six dogs and a push plate on either side (R447; till then a wheel), which goes up into the wall over the way once the plate is full of light (`hold` 0 to 1; till 2026-12-23 it swung back along the tunnel, into you). Over it, on the
 // room's wall, the pen it leads to: the animal's plate, and room for the pen's name (nameSpots). `open` 0 shut, 1 up.
 // R371: he chooses one, so it says what he needs (roomPieces.ts roomDoors; the variant's last digit): the board's lamp burns while they are at home and is dark when they are
-// out (1, 3); the strip on the lintel is pale while the door opens, and red (2, 3) with two bolts shot across the leaf once the siren has taken its current.
+// out (1, 3); the strip on the lintel is pale while the door opens, and red (2, 3) with two bolts shot across the leaf once the terminal has taken its current.
 const WIDE = 1.16
 const HIGH = 2.36
 const CUT = 0.34
-/** Where his hand has its wheel, how far it goes round, and how far up the leaf goes (roomView.ts doorHand). */
-const { hub: [HUB, DEEP], off: OFF, turns: TURNS, rises: RISES } = ROOM_ART.door.wheel
+/** Where his hand has its plate, how far in it goes, and how far up the leaf goes (roomView.ts doorHand). */
+const { hub: [HUB, DEEP], off: OFF, sinks: SINKS, rises: RISES } = ROOM_ART.door.plate
+/** The plate's lit face, wide and high; and a hand printed on it, the fingers up: a left one's back, for his left is free. */
+const [ACROSS, TALL] = [0.34, 0.5]
+function handOn(m: Cut, z: number): void {
+  m.surface = tile.enamel
+  m.panel(K.soot, -0.005, -0.045, z, 0.1, 0.11)
+  for (const [x, top] of [[0.036, 0.09], [0.009, 0.115], [-0.018, 0.105], [-0.045, 0.07]] as const) m.panel(K.soot, x, (top + 0.01) / 2, z, 0.02, top - 0.01)
+  m.quad(K.soot, [0.104, -0.008, z], [0.092, 0.012, z], [0.045, -0.045, z], [0.045, -0.085, z])
+}
 /** The way through, from its foot on the left round to its foot on the right; `by` grows it. */
 const way = (by: number, z: number): V[] => {
   const [w, h, c] = [WIDE + by, HIGH + by, CUT + by * 0.4]
@@ -78,29 +86,36 @@ export default define('keeper.door', (press, variant) => {
   for (const z of [0.085, -0.085]) {
     for (const y of [0.62, 1.86]) l.box(K.iron, 1.1, y, z, 2.0, 0.1, 0.05)
     for (const [x, y] of [[0.24, 1.24], [2.06, 1.24], [2.06, 0.4], [2.06, 2.0], [0.24, 0.4], [0.24, 2.0]] as const) l.box(K.ochre, x, y, z * 1.25, 0.24, 0.09, 0.06)
+    for (const s of [-1, 1]) { l.box(K.iron, WIDE + s * 0.23, HUB, z, 0.05, 0.64, 0.06); l.box(K.iron, WIDE, HUB + s * 0.305, z, 0.51, 0.05, 0.06) }
   }
   const leaf = l.finish(false)
   leaf.position.set(-WIDE, 0, -DEEP)
   root.add(leaf)
-  // 545: its wheel is turned by hand, from the room and from the tunnel, on either side the way that opens it there.
-  const wheels = [1, -1].map((face) => {
-    const w = new Cut(press)
-    w.surface = tile.enamel
-    w.at([0, 0, 0], 0, () => {
-      w.lathe('#d9a441', [[-0.02, 0.3, 0.3], [0.03, 0.3, 0.3], [0.03, 0.22, 0.22], [-0.02, 0.22, 0.22], [-0.02, 0.3, 0.3]], 12, false)
-      for (const r of [0, PI / 3, (2 * PI) / 3]) w.at([0, 0, 0], r, () => w.box('#b98a34', 0, 0, 0, 0.48, 0.04, 0.05))
-      w.post(K.iron, 0, -0.05, 0, 0.07, 0.18)
-    }, 1, 0, (face * PI) / 2)
-    const wheel = w.finish(false)
-    wheel.position.set(WIDE, HUB, face * OFF)
-    leaf.add(wheel)
-    return { wheel, face }
-  })
-  const a = instance(root, { open: 1, turn: 1 }, (clip, t) => {
-    // Slow off its sill, then up, and a hand's breadth of it stays in sight under the lintel: not its wheels.
-    const k = clip === 'open' ? clamp(t) : 0, round = 2 * PI * TURNS * (clip === 'turn' ? clamp(t) : k > 0 ? 1 : 0)
+  // R447: its plate, on the room's side and the tunnel's, in a frame of its own; as he has it in it fills with light from the foot. Red, and it does not fill, once the bolts are home.
+  const f = new Cut(press), g = new Cut(press), dim = bolted ? '#8a2a1a' : '#5fae94'
+  for (const yaw of [0, PI]) {
+    f.at([0, 0, 0], yaw, () => {
+      f.surface = tile.armour
+      f.box(K.bright, 0, 0, OFF - 0.02, ACROSS + 0.05, TALL + 0.05, 0.04)
+      f.surface = bolted ? tile.stop : tile.interlock
+      f.panel(dim, 0, 0, OFF + 0.002, ACROSS, TALL)
+      handOn(f, OFF + 0.009)
+    })
+    g.at([0, 0, 0], yaw, () => { g.surface = tile.interlock; g.panel('#d5ffe6', 0, TALL / 2, OFF + 0.005, ACROSS, TALL) })
+  }
+  const plates = f.finish(false), full = g.finish(false)
+  plates.position.set(WIDE, HUB, 0)
+  full.position.set(WIDE, HUB - TALL / 2, 0)
+  leaf.add(plates, full)
+  const a = instance(root, { open: 1, hold: 1 }, (clip, t) => {
+    // Slow off its sill, then up, and a hand's breadth of it stays in sight under the lintel: not its plates.
+    const k = clip === 'open' ? clamp(t) : 0, light = clip === 'hold' ? clamp(t) : k > 0 ? 1 : 0
     leaf.position.y = RISES * k * k * (3 - 2 * k)
-    for (const { wheel, face } of wheels) { wheel.rotation.z = face * round; wheel.visible = k < 0.98 }
+    plates.visible = k < 0.98
+    full.visible = plates.visible && light > 0 && !bolted
+    // In by `SINKS` within the first sixth of it.
+    plates.scale.z = full.scale.z = 1 - (SINKS / OFF) * Math.min(1, 6 * light)
+    full.scale.y = Math.max(0.001, light)
   })
   a.setPose('open', 0)
   return a

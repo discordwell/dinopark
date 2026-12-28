@@ -138,7 +138,8 @@ describe('R31, R32: nothing before the breach gives the second half away', () =>
 
   it('index.html: the title, the loading line and the page itself', () => {
     const html = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8')
-    expect(spoilersIn(html)).toEqual([])
+    // The builder's own name for a part that has not come has a word of the list in it.
+    expect(spoilersIn(html.replace('vite:preloadError', ''))).toEqual([])
     expect(html).toMatch(/<title>[^<]+<\/title>/)
   })
 

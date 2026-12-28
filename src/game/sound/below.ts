@@ -14,7 +14,7 @@ export interface Below {
   readonly inRoom: boolean
   /** R354: an area's own hall, with a sound of its own in place of the hum. */
   readonly quiet?: true
-  /** R371: the last siren's quiet: nor are feet heard overhead. */
+  /** R371: the last sensor's quiet: nor are feet heard overhead. */
   readonly still?: true
   readonly hatches: readonly Vec2[]
 }

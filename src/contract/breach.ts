@@ -189,7 +189,7 @@ export interface Actor {
   /** How often a pen's great animal has put him aside since he came in to it (LETS_BE): from the second on it lets him be. Absent: never. */
   readonly shoves?: number
   /**
-   * home/rooms (R235; 09 rule 7): it saw you go down, or the siren called it to the hatch it lives beside: it waits here, at that hatch
+   * home/rooms (R235; 09 rule 7): it saw you go down, or the horns over the hall called it to the hatch it lives beside: it waits here, at that hatch
    * (`zone`, `hatch`), until it senses you again or `until`. Absent: it waits nowhere.
    */
   readonly watches?: { readonly zone: number; readonly hatch: number; readonly at: Vec2; readonly until: Tick; /** R354: not at the hatch: it was called off it, and eats where `at` is. */ readonly eats?: true }
@@ -414,7 +414,7 @@ export interface BigHunt {
   readonly retry?: Tick
   /** Charging: the tick it runs from; until then it stands where it saw you, turned to you, and roars. */
   readonly rears?: Tick
-  /** R335: after the last siren, the tick you came up from below. Absent: not yet. */
+  /** R335: after the last sensor, the tick you came up from below. Absent: not yet. */
   readonly up?: Tick
   /** R371: in an area he comes to by road it crosses his way once, to be seen (breach/felt.ts); gone once it sets out over it. */
   readonly shows?: true
@@ -461,8 +461,8 @@ export interface Noise {
   readonly kind: NoiseKind
   readonly at: Vec2
   readonly cells: number
-  /** home/rooms (R236): a call of a zone's all-clear, whose siren is heard by itself: no job's horn sounds for it. */
-  readonly siren?: true
+  /** home/rooms (R236): a bark of the horns over a zone's hall, heard by itself: no job's horn sounds for it. */
+  readonly horns?: true
 }
 
 /** What a save stores; a reload restores it whole (r83, r86). */
@@ -807,7 +807,7 @@ export interface BreachState extends BreachSnapshot {
   readonly quiet?: { readonly since: Tick; readonly sent: number; readonly toward?: Vec2; /** R256: the place you have been about, and since when (PROWLERS.linger). */ readonly about?: { readonly at: Vec2; readonly since: Tick }; /** Where you were a few seconds ago, for which way you are walking (PROWLERS.visits). */ readonly walked?: { readonly at: Vec2; readonly since: Tick }; /** How many pairs in a row had no way to come. */ readonly missed?: number }
   /** 2026-12-23: what stirs in the night where nothing hunts near you, and its clock (src/core/breach/stirs.ts). Absent: any night but the one. */
   readonly stirs?: StirsState
-  /** R377: after the night's last siren, who has gone to the town, and the one that looks after them (breach/tide.ts). Absent: before it, and wherever it is not the last. */
+  /** R377: after the last of the night's sensors, who has gone to the town, and the one that looks after them (breach/tide.ts). Absent: before it, and wherever it is not the last. */
   readonly tide?: TideNight
   /** R381: on a road that goes by an area of his that is shut tonight, the animal behind each such gate (breach/dear.ts). Absent: none has minded him yet. */
   readonly dears?: readonly DearNight[]
@@ -1045,7 +1045,7 @@ export type BreachEvent =
    * completes. `at` its lever; `packs` the red lamps it showed, the packs its horn now calls one at a time (0:
    * the horn calls nothing, the first job's always); `done` the sockets filled now, `needed` K.
    */
-  | { readonly kind: 'jobPulled'; readonly job: RelayId; readonly at: Vec2; readonly packs: number; readonly done: number; readonly needed: number; /** home/rooms: the job is a zone's all-clear (LevelRelay.zone): its siren is its own event. */ readonly zone?: number }
+  | { readonly kind: 'jobPulled'; readonly job: RelayId; readonly at: Vec2; readonly packs: number; readonly done: number; readonly needed: number; /** home/rooms: the job is a zone's sensor (LevelRelay.zone): it has events of its own. */ readonly zone?: number }
   /** 05 rule 11 (asked by sound): the last socket is filled and the shelter's door opens; `at` the shelter. Sent with `doorOpen`. */
   | { readonly kind: 'lastSocket'; readonly at: Vec2 }
   | { readonly kind: 'doorOpen' }
@@ -1317,7 +1317,7 @@ export interface AnimalTickInput {
    * nothing growls or bites. Absent: false.
    */
   readonly helpless?: boolean
-  /** The one night: your hands are on a hatch's wheel or the crank, and one bite now would not be the end of you (PROWLERS.hunt.busy). */
+  /** The one night: your hands are on a hatch's wheel, and one bite now would not be the end of you (PROWLERS.hunt.busy). */
   readonly busy?: true
 }
 
