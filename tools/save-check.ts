@@ -352,14 +352,17 @@ await driveBuild(3000, async (page, url) => {
     console.log('before')
     const [, parts] = oldGames().find(([, p]) => Object.entries(p).some(([k, { save }]) => k.startsWith('island') && isBefore(save)))!, was = Object.entries(parts).find(([k, { save }]) => k.startsWith('island') && isBefore(save))![1]
     await lay({ [KEY]: was.save, 'dinopark.last': '1' })
-    console.log(await told('before-alone'))
+    const alone = await told('before-alone')
+    check(/begin with a new one/.test(alone), `he is told: ${alone.split('\n').filter(Boolean).join(' / ')}`)
     await page.waitForFunction(() => (window as Win).__run !== undefined)
     check((await page.evaluate(() => (window as Win).__run!.run().park.pens.length)) === 0 && (await page.locator('.plate').count()) === 0, 'a new zoo begins, with nothing asked')
     check(await page.evaluate(() => (localStorage.getItem('dinopark.game.aside') ?? '').length > 1000), 'and the island is still in this browser')
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/before-then.jpg`, type: 'jpeg', quality: 88 })
     // A zoo of his in another place goes on.
     await lay({ [KEY]: was.save, 'dinopark.game.2': encodeGame(zooAt(12), Date.now()), 'dinopark.last': '1' })
-    console.log(await told('before-with-a-zoo'))
+    // Until 2026-12-28 it said that he begins with a new zoo, and then this one opened.
+    const beside = await told('before-with-a-zoo')
+    check(/other zoo goes on/.test(beside) && !/begin/i.test(beside), `with a zoo of his in another place: ${beside.split('\n').filter(Boolean).join(' / ')}`)
     await page.locator('.plate').waitFor()
     check(/zoo/i.test(await page.locator('.plate p').innerText()), `then the title says "${(await page.locator('.plate p').innerText()).split('\n').filter(Boolean).join(', ')}"`)
   }
