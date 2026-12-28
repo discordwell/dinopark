@@ -133,7 +133,7 @@ export const FALLEN = {
  * nose against the wire is as it should be (`in`: where it is laid to eat). One that stands or turns gives back for it at `pace`, one that sleeps lies round at `turns` degrees a second, and one that goes its way
  * lies aside, `round` degrees a second at most; one that stands comes round at `comesRound`. The line of its body comes no nearer to another hunter's than `mate`; one that walks (no faster than `walks`) at another's tail goes at `drops` of its pace till there is room. Slower than `goes` it stands or turns about where it is, metres a second (nightBody.ts wantsToLie). Each tick its body comes `share` of what is left nearer to the way it wants to lie. [guess] all.
  */
-export const STANDS_CLEAR = { in: 0.2, wire: 0.12, pace: 1.6, turns: 60, round: 420, comesRound: 200, share: 0.21, metres: 70, mate: 0.45, walks: 3.2, drops: 0.35, goes: 0.9 } as const
+export const STANDS_CLEAR = { in: 0.2, wire: 0.12, pace: 1.6, turns: 60, round: 420, comesRound: 200, share: 0.21, metres: 70, mate: 0.45, walks: 2.4, drops: 0.35, goes: 0.9 } as const
 
 /** r70, table 3.7: large animals. */
 export const LARGE = {
