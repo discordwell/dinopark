@@ -31,7 +31,7 @@ const corners = ((): readonly { readonly his: Vec2; readonly its: Vec2 }[] => {
   }
   return out
 })()
-const LARGE = (Object.keys(SPECIES) as SpeciesId[]).filter((s) => SPECIES[s].breach.role.kind !== 'fodder' && s !== ('compy' as string))
+const LARGE = (Object.keys(SPECIES) as SpeciesId[]).filter((s) => ['large', 'gentle'].includes(SPECIES[s].breach.role.kind))
 
 interface Went { readonly over: number | null; readonly hurt: number; readonly told: number | null }
 function before({ his, its }: { readonly his: Vec2; readonly its: Vec2 }, species: SpeciesId): Went {
