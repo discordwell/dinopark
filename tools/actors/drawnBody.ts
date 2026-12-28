@@ -87,7 +87,12 @@ export function drawnNight(first: BreachAct): DrawnNight {
       }
       return out.length === 0 ? null : out
     },
-    bodies() { return [...stands].filter(([, o]) => o.parent !== null).map(([key, o]) => ({ key, root: o, parts: this.parts(o) })) },
+    // The night's own beasts are hung in a group of their own, each told by whose it is (src/game/horror/index.ts); the rest are where the day has them.
+    bodies() {
+      const loose = new Map<unknown, T.Object3D[]>()
+      root.traverseVisible((o) => { if (o.userData.of !== undefined) loose.set(o.userData.of, [...(loose.get(o.userData.of) ?? []), o]) })
+      return [...stands].map(([key, o]) => ({ key, root: o, parts: (loose.get(o) ?? [o]).filter((q) => q.parent !== null).flatMap((q) => this.parts(q)) })).filter((b) => b.parts.length > 0)
+    },
     parts(of = root) {
       const out: { leg: boolean; corners: Skin }[] = []
       const p = new T.Vector3()

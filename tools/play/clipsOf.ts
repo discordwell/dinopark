@@ -144,6 +144,8 @@ function through(a: Animal, t: readonly number[], i: number): { readonly deep: n
     }
   }
   if (!crosses) return null
+  // What it stands on is a floor: a foot's breadth in that is asked of the ground below.
+  if (Math.abs(ny) > 0.75 && Math.min(over, under) < 0.14) return null
   return over < under ? { deep: over, at: atOver } : { deep: under, at: atUnder }
 }
 
@@ -175,10 +177,8 @@ export function clipper(first: BreachAct, clips: Clips) {
     looks(act: BreachAct, events: readonly GameEvent[], where: string): void {
       if (t++ % CLIPS.every !== 0) return
       const seconds = (t * 1) / TICK_HZ, b = act.breach, you = b.player.at
-      const near = new Set(b.actors.filter((a) => a.gone === undefined && Math.hypot(a.at.x - you.x, a.at.z - you.z) < CLIPS.near).map((a) => `actor:${a.id}`))
       const isNear = (e: EntityView): boolean => e.asset.startsWith('animal.') && Math.hypot(e.at.x - you.x, e.at.z - you.z) < CLIPS.near
       const view: FirstPersonView = drawn.frame(act, isNear, seconds, events), eye = view.camera.at
-      void near
       camera.position.set(eye.x, eye.y, eye.z)
       camera.rotation.set(view.camera.pitch, view.camera.yaw, 0, 'YXZ')
       camera.updateMatrixWorld(true)

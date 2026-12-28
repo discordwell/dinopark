@@ -41,7 +41,7 @@ function begun(what: string): { readonly act: BreachAct; readonly isle: Isle | n
 export function clipsOfNight(what: string, minutes: number): NightClips {
   const clips: Clips = new Map(), start = begun(what)
   let { act } = start, mind: DriverMind = FRESH_DRIVER, t = 0, looks = clipper(act, clips)
-  const legOf = (a: BreachAct): string => (a.journey === undefined ? what : `${what.replace(/^kept=.*\/([^/]+)\/kept\//, '$1/')} ${a.journey.leg.kind === 'area' ? a.journey.leg.area : 'road'}`)
+  const legOf = (a: BreachAct): string => (a.journey === undefined ? what : `${what.replace(/^kept=.*\/|\.txt$/g, '')} ${a.journey.leg.kind === 'area' ? a.journey.leg.area : 'road'}`)
   for (; t < minutes * 60 * TICK_HZ; t++) {
     const s = nextDriverStep(act, 0.7, mind, start.isle !== null)
     mind = s.mind

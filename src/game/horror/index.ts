@@ -179,6 +179,8 @@ export const makeHorror: MakeHorror = (stage) => {
     const mesh = skinned(body.geometry, material, BONES)
     const { head, jaw } = body.build.skull ? jaws(press, false, asset === 'animal.dilophosaurus', traits) : { head: null, jaw: null }
     if (head) put(head)
+    // Whose it is, for whoever asks a drawn beast something (tools/actors/drawnBody.ts).
+    for (const o of [mesh, head, jaw]) if (o) o.userData.of = instance.root
     // The day's legs are drawn in pairs, thigh, shin and foot.
     const pairsOf: T.InstancedMesh[] = []
     instance.root.traverse((o) => void ((o as T.InstancedMesh).isInstancedMesh && pairsOf.push(o as T.InstancedMesh)))
@@ -459,6 +461,7 @@ export const makeHorror: MakeHorror = (stage) => {
       const { material, own } = hide(build.markInk)
       wear(own, kind, e.traits)
       grazers.set(e.key, (g = { body, material, own, mesh: skinned(body.geometry, material, beastBones(build).count), held: carriedFor(e.key) }))
+      g.mesh.userData.of = instance.root
     }
     if (!seen) {
       r.visible = false
