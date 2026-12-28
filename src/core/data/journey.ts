@@ -26,6 +26,8 @@ const GATE_NAMES: Readonly<Record<Kind | 'town' | 'road', string>> = {
 
 /** The same for a zone he laid out himself and gave no name: nine letters with its number, which it has from the second of its kind on. */
 const GATE_NTH: Readonly<Record<Kind, string>> = { landing: 'Landing', stables: 'Stables', safari: 'Safari', aviary: 'Cliffs', hatchery: 'Nursery', high: 'Zoo', woods: 'Zoo', townroad: 'Zoo', resort: 'Resort' }
+/** A kind by one word, for all he has of it: as over their gates, but his zoos by the ground they lie on, or three kinds of hall had one name. */
+export const kindWord = (kind: Kind): string => (GATE_NTH[kind] === 'Zoo' ? GATE_NAMES[kind] : GATE_NTH[kind])
 /** What stands over a gate: what he called the zone, or its kind. */
 export function gateName(to: Goal | 'road', names?: ZoneNames): string {
   if (to === 'town' || to === 'road') return GATE_NAMES[to]

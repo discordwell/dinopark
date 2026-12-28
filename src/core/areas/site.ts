@@ -10,7 +10,7 @@
  */
 import type { Terrain } from '../../contract/park.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { LATE_NAMES, MORE_NAMES, NURSERY, PEN, RESORT, RIDE, heartOf, kindOf, type HeartId, type HeartSpec } from '../data/areas.ts'
+import { HEART, LATE_NAMES, MORE_NAMES, NURSERY, PEN, RESORT, RIDE, heartOf, kindOf, type HeartId, type HeartSpec } from '../data/areas.ts'
 import { HUNTER, PREY } from '../data/island.ts'
 import { ANIMAL_NAMES, BUILDING_SIDE, NAME_MAX, ROUNDS } from '../data/frontBack.ts'
 import { act, type Action, type Laid, type Refusal } from '../frontback/actions.ts'
@@ -35,7 +35,7 @@ export const LENT_M = 1e6
 /** Whose the ground of a site is that is no square of the zone's: a building of nobody's, so that no way goes over it and nothing stands on it (and `inParcel` says why). */
 export const NOT_HIS = 9900
 /** An area on a whole block, with its kind's own land and heart: the landing, and those a test or a first scripted player names by their kind. */
-export const newArea = (seed: number, id: HeartId, since: number): Area => areaWith(seed, id, since, areaLand(seed, id), heartOf({ id }))
+export const newArea = (seed: number, id: HeartId, since: number): Area => areaWith(seed, id, since, areaLand(seed, id), HEART[kindOf(id)])
 /** A zone on the squares he bought: the island's own ground, and the house that comes with it fitted there; null where it finds no place. `owned`: every square that is somebody's by now. */
 export function newZone(seed: number, id: HeartId, since: number, squares: readonly number[], owned: ReadonlySet<number>): Area | null {
   const block = blockOf(id), kind = kindOf(id)

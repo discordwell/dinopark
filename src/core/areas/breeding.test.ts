@@ -1,8 +1,9 @@
 /** Breeding over the island as rules (docs/design/round-13/breeding.md; R290 to R293, R302 to R305). */
 import { describe, expect, it } from 'vitest'
 import type { SpeciesId } from '../../contract/park.ts'
-import { BOARD, BREED, HATCHERY, LAB } from '../data/areas.ts'
+import { BOARD, BREED, HATCHERY, LAB, kindOf } from '../data/areas.ts'
 import { bornCoat, lacksOf, shown, statsOf, type Genes } from '../data/genes.ts'
+import { squareAt } from '../data/squares.ts'
 import { cellOf, penById, sideOf } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { stirsOf } from '../running/unrest.ts'
@@ -243,6 +244,19 @@ describe('the board', () => {
     }
     // Nobody writes before there is anything to see.
     expect(ordersCome(pairOn('triceratops', {}, {})).bred.orders).toEqual([])
+  })
+
+  // From 2026-12-27 to 28 neither of the two was ever written on an island of squares: they asked for the area `stables`, and his is `stables1@3,1`.
+  it('has whoever wants one for the saddle write once there is a zone of stables, whichever it is', () => {
+    const wrote = (at: Isle): Set<string> => {
+      const ids = new Set<string>()
+      // One that somebody here fills stays up, so that whoever writes next may ask for more; the last is sent off again.
+      for (let i = 0, isle = at; i < 60; i++) { isle = ordersCome(isle); for (const o of isle.bred.orders) ids.add(o.id); isle = { ...isle, bred: { ...isle.bred, orders: isle.bred.orders.slice(0, 1) } } }
+      return ids
+    }
+    const bare = settled(pairOn('triceratops', { temper: ['gentle', null] }, { size: ['big', null] })), his = done({ ...bare, cashM: 900 }, { do: 'zone', use: 'stables', squares: [squareAt(6, 1), squareAt(7, 1), squareAt(8, 1)] })
+    expect(kindOf(his.areas.at(-1)!.id)).toBe('stables')
+    expect([wrote(bare).has('saddle'), wrote(his).has('saddle')]).toEqual([false, true])
   })
 
   // breeds-2, steps 357 and 678: the harbour police's letter came twice, word for word, in two days.

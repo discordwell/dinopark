@@ -18,7 +18,7 @@ import { placeCell } from '../breach/mapNight.ts'
 import { doorRelaysOf } from '../breach/power.ts'
 import { nightNow } from '../breach/begunAgain.ts'
 import { letDown } from '../breach/cylinder.ts'
-import { LEG_GATE } from '../data/journey.ts'
+import { LEG_GATE, gateName } from '../data/journey.ts'
 import { MAP_LIE } from '../data/mapNight.ts'
 import { silenceOf } from '../data/silences.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
@@ -107,7 +107,7 @@ export function legAfter(isle: Parameters<typeof roadFrom>[0], j: Journey, to: G
 const withIsle = (isle: Cuttable, level: BreachLevel): BreachLevel => ({ ...level, isleAsLeft: isle.areas.map((area) => ({ seed: isle.seed, area, breeds: isle.bred.breeds })) })
 export function layLeg(isle: Cuttable, j: Journey): BreachAct {
   const plain = laid(isle, j)
-  const act = { ...plain, level: { ...withIsle(isle, withWaySigns(withTreats(withHallPipe(withUnasked(plain.level), j.done.length)))), ...(j.leg.kind === 'road' ? {} : { loved: lovedIn(isle, j.leg.area), kept: keptIn(isle, j.leg.area), ...yardIn(isle, j.leg.area), ...(goesByHere(isle, j, plain.level) ? { goesBy: true as const } : {}) }) } }
+  const act = { ...plain, level: { ...withIsle(isle, withWaySigns(withTreats(withHallPipe(withUnasked(plain.level), j.done.length)))), ...(j.leg.kind === 'road' ? {} : { called: gateName(j.leg.area, j.names), loved: lovedIn(isle, j.leg.area), kept: keptIn(isle, j.leg.area), ...yardIn(isle, j.leg.area), ...(goesByHere(isle, j, plain.level) ? { goesBy: true as const } : {}) }) } }
   // The big one's way out is known whole from the first, on the night as it is laid and as it is laid again.
   wayOutWhole(act.level)
   return act
