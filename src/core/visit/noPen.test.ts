@@ -110,6 +110,20 @@ describe('a herd by night', () => {
   }, 60_000)
 })
 
+// Eight of 24 scripted safaris of herds could not be laid at first, for where his ranges lay: beyond one's fence there was no yard and no gate to go to, and between two side by side he came in and never out.
+it('is laid wherever his ranges lie: one beside another, and one across the whole of it', () => {
+  const onRiver = done(landed, { do: 'zone', use: 'safari', squares: [squareAt(1, 5), squareAt(2, 5), squareAt(1, 6), squareAt(2, 6)] }), there = onRiver.areas.at(-1)!.id
+  const ranged = (...boxes: readonly (readonly [number, number, number, number, 'velociraptor' | null])[]): Isle => boxes.reduce((at, [x0, y0, x1, y1, hunts]) => {
+    const more = done(at, { do: 'range', area: there, range: null, from: cellOf(x0, y0), to: cellOf(x1, y1) }), range = more.areas.at(-1)!.ranges.at(-1)!.id
+    return (hunts === null ? ['gallimimus' as const] : ['gallimimus' as const, hunts]).reduce((i, kind) => done(i, { do: 'lot', area: there, range, kind }), more)
+  }, onRiver)
+  for (const at of [ranged([0, 4, 19, 9, 'velociraptor'], [2, 10, 16, 16, null]), ranged([0, 4, 19, 9, 'velociraptor'])]) for (const kind of ['calm', 'hunted'] as const) {
+    const { level } = layVisit(at, there, kind)
+    expect(level.rooms!.flatMap((r) => r.hatches)).toHaveLength(1)
+    expect(shutOff(level).held).toEqual([])
+  }
+}, 120_000)
+
 it('a zone with nobody on it is there by night too: his hotels, the cliffs', () => {
   for (const use of ['resort', 'aviary'] as const) {
     const at = zoneOf(landed, use), { id } = at.areas.at(-1)!
