@@ -88,6 +88,13 @@ By day, as built (R444, home/walk, 2026-12-27; the numbers are to start from):
 - Where a man looks in at animals nothing wide is between 1.3 and 2.6 m: a fence's top band is two rails, by day as at night.
 - A sunk pen lies 2.1 m deep, with its wall, as at night. The banks have some of the night's own boulders, and grass where the night has thickets.
 
+By night, as built (R444, home/walk, 2026-12-28):
+
+- Beside the sign he chooses the hour as he looks for the place: in park hours, at night, or at night with the hunters out. It gets dark as he falls, the guests have gone home, and **the great night's own engine takes over where he stands** (`src/core/visit`, `src/game/areas/nightVisit.ts`). The island stands still behind it and loses nothing.
+- **Calm:** everybody is in its pen, six in ten asleep; one that is awake turns its head after him. All his lamps burn, the cloud is a little open for the moon, and a keeper goes round with a lamp. Nothing of the great night's story is there: no rain, no thunder, no gate, no terminal, no gun. Nothing can hurt him, and at the edge of a sunk pen his foot is held.
+- **The hunters out:** the great night's first area as it would be laid there, with its numbers and six rounds, and none of its story. There is no measure of difficulty of its own. One of them has him, and he is over his plan again, with one line.
+- His rides go at night as they do in the great night: he pulls the lever himself. On the calm night no cabin stops between two towers.
+
 ## Words
 
 A line is one sentence of twelve words at most and says who, what and how much. At most 40 words on the page at rest, 90 with the tray; at most a hundred unasked in an hour; about 12,000 in the code by day (31,171). Nobody praises the player, the park or the game.

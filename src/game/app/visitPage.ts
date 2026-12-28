@@ -51,7 +51,8 @@ export function playVisit(stage: Stage, night: BreachAct, from: VisitAt, headles
   let where: VisitAt = from, up = false, seconds = 0, looks = 0
   const act = (): BreachAct | null => { const { game } = app.hooks.state(); return game.act === 'breach' ? game : null }
   const at = (): VisitAt => {
-    const p = act()?.breach.player
+    // Once one of them has had him the night has him wake elsewhere: he goes up over the place where it had him.
+    const b = act()?.breach, p = b?.reloads === night.breach.reloads ? b.player : null
     if (p) where = { x: p.at.x, z: p.at.z, yaw: p.yaw, ...(p.feet === undefined ? {} : { feet: p.feet }) }
     return where
   }
@@ -63,6 +64,7 @@ export function playVisit(stage: Stage, night: BreachAct, from: VisitAt, headles
     settled, at,
     frame(s) {
       if (!up) return
+      at()
       seconds += s
       looks -= s
       says.hint(seconds < HINT ? `${SEAT_WORDS.walks} ${SEAT_WORDS.back}` : null)

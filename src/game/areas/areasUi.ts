@@ -193,7 +193,8 @@ const CSS = `
 .ar button{font:inherit;color:var(--ink);background:#fffaea;border:1.5px solid #12384933;border-radius:7px;cursor:pointer;padding:3px 8px;font-weight:700}
 .ar button:hover:not(:disabled){border-color:var(--gold);background:#fff}
 .ar button:disabled{opacity:.42;cursor:default}
-.ar button.on{background:var(--gold);border-color:var(--ink)}
+/* What is chosen is seen to be with the pointer still on it, too. */
+.ar button.on,.ar button.on:hover:not(:disabled){background:var(--gold);border-color:var(--ink)}
 .ar svg{display:block;width:100%;height:100%}
 .ar .n{font-variant-numeric:tabular-nums}
 .ar .bad{color:var(--bad)}.ar .warn{color:#9a5b00}.ar .good{color:var(--good)}.ar .dim{color:#123849a6}
