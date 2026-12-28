@@ -78,6 +78,14 @@ describe('a road of the night and the printed map', () => {
     }
   })
 
+  it('is one road up to where its arms part, point for point', () => {
+    for (const { name, lies } of laid) if (lies.fork !== null) {
+      const s = offLine(lies.lines[0]!, lies.fork).along - 26, trunk = lies.lines[0]!.filter((_, i, l) => metresOf(l.slice(0, i + 1)) < s)
+      expect(trunk.length, name).toBeGreaterThan(20)
+      for (const l of lies.lines) expect(l.slice(0, trunk.length), name).toEqual(trunk)
+    }
+  })
+
   it('no arm crosses another or itself, none is a road out of all proportion, and each comes in at the edge of its ground', () => {
     const long: number[] = []
     for (const { name, lies } of laid) for (const [i, line] of lies.lines.entries()) {

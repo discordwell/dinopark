@@ -69,7 +69,8 @@ export function roadLies(spec: RoadSpec): Lies {
     const near = (to: Vec2): Vec2 => add(fork, scale(unit(sub(to, fork)), Math.min(A.fork.bend, distance(fork, to) * 0.45))), last = before.at(-2)!
     // The outermost arms lean away from the others.
     const others = arms.flatMap((o, k) => (k === i ? [] : [handAt(own[0]!, fork, add(fork, sub(fork, o.corners[0]!.at)))])), away = others.every((h) => h === 1) ? -1 : others.every((h) => h === -1) ? 1 : null
-    return evenly([...before.slice(0, -1), near(last), fork, near(own[0]!), ...through(r, [near(own[0]!), ...own], away).slice(1), gate], 4)
+    // Up to where the arms begin to part it is one road, point for point: laid out for each arm in steps of its own they lay some millimetres apart, and which arm a thing by it was on went by chance.
+    return [...evenly([...before.slice(0, -1), near(last)], 4), ...evenly([near(last), fork, near(own[0]!), ...through(r, [near(own[0]!), ...own], away).slice(1), gate], 4).slice(1)]
   })
   const prints = lines.map((line, i) => printOf(line, [start, ...trunk, ...arms[i]!.corners]))
   // Before the fork, or in the middle of a road that has none, so that whoever goes along it crosses it once.
