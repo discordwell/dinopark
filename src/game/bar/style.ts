@@ -40,13 +40,13 @@ export const BAR_CSS = `
 .b-bar .menu{width:44px;padding:0}
 
 /* Each reading has room for its longest, so that no key moves from under the pointer as a number grows. */
-.b-bar .b-purse{width:104px}.b-bar .b-guests{width:148px}.b-bar .b-rating{width:68px}.b-bar .b-shield{width:40px}.b-bar .b-date{width:142px;box-sizing:border-box;justify-content:center}.b-bar .post{width:52px}
+.b-bar .b-purse{width:100px}.b-bar .b-guests{width:148px}.b-bar .b-rating{width:64px}.b-bar .b-shield{width:36px}.b-bar .b-date{width:158px;box-sizing:border-box;justify-content:center}.b-bar .post{width:52px}
 .b-bar .none{visibility:hidden}
 
 /* The tray: over the bar at the left, from the sign that was pressed. Its pages, where it has more than one, stand on its edge. */
 .b-tray{position:absolute;left:0;bottom:${BAR_HIGH}px;height:${TRAY_HIGH}px;max-width:100%;box-sizing:border-box;display:flex;background:var(--b-paper);border-top:3px solid var(--hue);box-shadow:var(--b-shade);z-index:2;animation:b-rise var(--b-comes);overflow:auto hidden;scrollbar-width:thin}
 @keyframes b-rise{from{transform:translateY(100%)}}
-.b-tile{flex:none;width:94px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;border-radius:var(--b-round-tile)!important}
+.b .b-tile{flex:none;width:94px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;border-radius:var(--b-round-tile)!important}
 .b-tile i{width:52px;height:50px;display:block}
 .b-tile b{font-weight:600;line-height:16px;max-width:90px}.b-tile span{color:var(--b-dim)}.b-tile.on span{color:inherit}
 .b-tile[aria-disabled=true]{cursor:default;color:var(--b-dim)}.b-tile[aria-disabled=true] i{filter:grayscale(1);opacity:.4}
@@ -64,7 +64,7 @@ export const BAR_CSS = `
 .b-win .figure{padding:6px 12px 2px;font-size:var(--b-figure);font-weight:700;line-height:1.15}
 .b-win .row{display:flex;align-items:center;gap:8px;min-height:25px;padding:0 12px}.b-win .row>span:first-child{flex:1;color:var(--b-dim)}.b-win .row b{font-weight:600}
 .b-win .run{margin:4px 12px 6px;height:9px}
-.b-win p{margin:4px 12px}
+.b-win p{margin:4px 12px}.b-win .rows{padding:4px 12px 0}
 .b-win .acts{display:flex;flex-wrap:wrap;gap:7px;padding:6px 12px}
 .b-act{min-height:32px;padding:4px 12px!important;font-weight:600!important}
 .b-act.on{font-weight:700!important}

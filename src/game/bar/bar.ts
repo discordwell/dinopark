@@ -36,15 +36,14 @@ const el = (cls: string, tag = 'div'): HTMLElement => Object.assign(document.cre
 const ic = (art: string): string => `<span class="ic">${art}</span>`
 const way = (w: Reads['moneyWay']): string => (w ? `<span class="way ${w}">${ART[w]}</span>` : '')
 
-/** Letters of a line that stand on the bar at once; a longer one is cut between its sentences, or between its words. */
-const ON_ONE = 100
-export function pagesOf(says: string): readonly string[] {
+/** A line cut into pages of so many letters at the most: between its sentences, or between its words where one is longer. */
+export function pagesOf(says: string, most = 100): readonly string[] {
   const out: string[] = []
   for (const s of says.match(/[^.!?]+[.!?]+[’”"]*\s*|[^.!?]+$/g) ?? [says]) {
     const last = out.at(-1)
-    if (last !== undefined && last.length + s.trimEnd().length <= ON_ONE) { out[out.length - 1] = last + s; continue }
+    if (last !== undefined && last.length + s.trimEnd().length <= most) { out[out.length - 1] = last + s; continue }
     let rest = s
-    while (rest.trimEnd().length > ON_ONE) { const cut = rest.lastIndexOf(' ', ON_ONE); if (cut < 1) break; out.push(rest.slice(0, cut)); rest = rest.slice(cut + 1) }
+    while (rest.trimEnd().length > most) { const cut = rest.lastIndexOf(' ', most); if (cut < 1) break; out.push(rest.slice(0, cut)); rest = rest.slice(cut + 1) }
     out.push(rest)
   }
   return out.map((p) => p.trim()).filter(Boolean)
@@ -103,14 +102,15 @@ function createPage(overlay: HTMLElement): BarPage {
   const drawNews = (): void => {
     const n = newsNow(), says = alarmed ?? n?.text ?? ''
     news.classList.toggle('alarm', alarmed !== null)
-    const parts = pagesOf(says)
+    // Two rows of it, by the room the bar has here; a letter of this type is some seven pixels wide.
+    const parts = pagesOf(says, Math.max(44, Math.floor((news.clientWidth - 78) / 7.4) * 2 - 4)), who = n?.who && !alarmed && parts.length === 1 && says.length + n.who.length < 60 ? n.who : null
     if (paged.of !== says) paged = { of: says, since: time }
     // Once through, a page at a time, and back to its beginning, where it rests; the whole of it is on the pointer.
     let at = 0
     for (let t = time - paged.since; at < parts.length && t > readFor(parts[at]!); at++) t -= readFor(parts[at]!)
     const shown = parts[at] ?? (parts.length > 1 ? `${parts[0]!} …` : says)
-    news.dataset.tip = parts.length > 1 ? says : ''
-    set(news, says === '' ? '' : `<button data-b="news" class="${alarmed || n?.go ? 'goes' : ''}">${alarmed || !n?.face ? '' : `<span class="face">${n.face}</span>`}<p>${n?.who && !alarmed ? `<b>${esc(n.who)}:</b> ` : ''}${esc(shown)}</p></button>`)
+    news.dataset.tip = parts.length > 1 || (n?.who && !who) ? `${n?.who ? `${n.who}: ` : ''}${says}` : ''
+    set(news, says === '' ? '' : `<button data-b="news" class="${alarmed || n?.go ? 'goes' : ''}">${alarmed || !n?.face ? '' : `<span class="face">${n.face}</span>`}<p>${who ? `<b>${esc(who)}:</b> ` : ''}${esc(shown)}</p></button>`)
   }
 
   // ---------------------------------------------------------------- the tray and the window
