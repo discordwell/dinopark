@@ -45,6 +45,7 @@ import { areaDay } from './dayOf.ts'
 import { callPose, createYard, yardMid } from './brood.ts'
 import { createSmallOnes } from './smallOnes.ts'
 import { createHerds, type Herds, type Roams } from './herds.ts'
+import { createJeepTour, type JeepTour } from './jeepTour.ts'
 import type { Walking } from './ownDayShow.ts'
 
 /** What the lines that stand change with, before they are laid for this frame. */
@@ -117,6 +118,8 @@ export interface AreaStage {
   herds(): ReturnType<Herds['placed']>
   /** The riding loop's, for him who walks here (R444). */
   readonly saddle: Pick<Herds, 'saddles' | 'mount' | 'mounts'>
+  /** Those of the open range's yard, for him (R444). */
+  readonly jeeps: Pick<JeepTour, 'at' | 'people' | 'rounds'>
   /** A pack is after its herd on one of its ranges now. */
   chasing(): boolean
   /** Its card's window looks at this pen's animal this frame: in the next it is drawn in full, however far off the view is. */
@@ -157,7 +160,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   const keepers = createCrowd(movingRoot, 'person.keeper', 2 + ROSTER.length, 24)
   const flutter = createFlutter(movingRoot)
   const garden = createGardenLayer(root)
-  const herds = createHerds(movingRoot)
+  const herds = createHerds(movingRoot), jeeps = createJeepTour(movingRoot)
   const yard = createYard(movingRoot), small = createSmallOnes(movingRoot)
   // The cliffs stand their own rocks where every other area lays low ones (R275).
   const cliffs = heartOf({ id: heart }).net ? createCliffs(root, movingRoot) : null
@@ -337,10 +340,10 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const day = dayOf(still, fbExhibits(stands), fbMeadow(stands), posed)
       field = day.field
       stock.setGround(day.field)
-      const pieceSet = areaPieces(a.area, full, crates, boardOf(a.area, a.breeds))
-      const waysKey = far ? day.key : ''
-      const cliffKey = cliffs?.still(a.area, stillRoot, Boolean(about?.afoot)) ?? ''
       const foot = Boolean(about?.afoot)
+      const pieceSet = areaPieces(a.area, full, crates, boardOf(a.area, a.breeds)).map((p) => (foot && p.name === 'jeepYard' ? { ...p, variant: { ...p.variant, empty: true } } : p))
+      const waysKey = far ? day.key : ''
+      const cliffKey = cliffs?.still(a.area, stillRoot, foot) ?? ''
       const standing = `${foot ? 'afoot' : ''}${about?.under ? `${about.under.x},${about.under.z}` : ''}${cliffKey}${day.key}#${walking?.keys.still ?? ''}#${linesKey(also, site)}#${pieceSet.map((p) => `${p.key}${p.x},${p.z},${p.turn}${p.variant.full}${p.variant.board ? JSON.stringify(p.variant.board) : ''}`).join()}`
       if (ways && (ways.key !== waysKey || standing !== pass.stillKey)) { ways.batch.dispose(); ways = null }
       const banked = groundOf(a)
@@ -365,6 +368,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       heldTrail(held?.trail?.line ?? null, held?.trail?.home ?? false)
       const grow = Math.min(PLAN_LOOK.guestScale, Math.max(1, half / PLAN_LOOK.guestLifeSizeBelow))
       const herdsChanged = herds.draw(a, seconds, grow, half, open, about?.walking?.loose.length ? [...(about.out ?? []), ...about.walking.loose] : about?.out, about?.trains, about?.lifeSize, (!about?.carried && about?.afoot) || null), smallChanged = small.draw(a, seconds, grow, open, up), yardChanged = yard.draw(a, seconds, grow, open, looks === undefined ? null : { ...looks, half }) || smallChanged
+      if (foot) jeeps.draw(a, seconds, herds.placed().filter((m) => m.kind !== 'jeep'), up); else jeeps.gone()
       const flockChanged = cliffs?.move(a, seconds, 1 + (grow - 1) * 1.45, guestScale(half), chasedBy(about?.trains ?? [])) ?? false
       const flagsChanged = flutter.draw(day.flags, time)
       // In a picture of the area its gondolas stand still.
@@ -406,7 +410,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     animalAt: (pen) => bodies.get(`pen:${pen}:animal`) ?? herds.roaming().get(pen) ?? null,
     roaming: () => herds.roaming(),
     herds: () => herds.placed(),
-    saddle: herds,
+    saddle: herds, jeeps,
     up,
     youngAt: (key) => yard.at(key),
     watch(pen) { watched = `pen:${pen}:animal` },
@@ -423,7 +427,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       for (const m of dug ? [dug.mesh, dug.rope] : []) m.geometry.dispose()
       for (const p of [pass.still, pass.moving]) { p?.mesh.removeFromParent(); p?.dispose() }
       layer.dispose(); flowers.dispose(); movers.dispose(); heldLayer.dispose()
-      guests.dispose(); keepers.dispose(); flutter.dispose(); garden.dispose(); herds.dispose(); yard.dispose(); small.dispose(); cliffs?.dispose(); ownLines?.dispose()
+      guests.dispose(); keepers.dispose(); flutter.dispose(); garden.dispose(); herds.dispose(); jeeps.dispose(); yard.dispose(); small.dispose(); cliffs?.dispose(); ownLines?.dispose()
       ;(glow as Mesh).geometry.dispose()
       root.removeFromParent()
     },
