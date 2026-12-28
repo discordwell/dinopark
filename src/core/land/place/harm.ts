@@ -50,8 +50,8 @@ export function walksBroken(walks: readonly LandWay[], c: LandCrossing): LandWay
 interface Lies { readonly harm: LandHarm; readonly stand: LandStand; readonly felled?: string }
 /** The ground before a thing that lies across a walk, on either side: it hides what is under and behind itself. `along` the walk, a unit step. */
 const before = (at: Vec2, along: Vec2): readonly Vec2[] => [1, -1].map((s) => add(at, scale(along, s * HARM.before)))
-/** What lies over his walks, `had` of the harm done already: the tree and the wire. */
-export function overWalks(site: Site, land: LandLevel, cuts: Cuts, solids: ColliderSet, gate: Vec2, seed: number, had: number): readonly Lies[] {
+/** What lies over his walks, with the bridge that is `down` already: the tree and the wire. */
+export function overWalks(site: Site, land: LandLevel, cuts: Cuts, solids: ColliderSet, gate: Vec2, seed: number, down: LandCrossing | undefined): readonly Lies[] {
   const walks = land.ways.filter((w) => w.kind === 'walk'), T = HARM.tree, out: Lies[] = []
   /** Whether a length lies on level ground with nothing of his under it but the walk. */
   const free = (a: Vec2, b: Vec2, wide: number, but?: string): boolean => {
@@ -72,12 +72,12 @@ export function overWalks(site: Site, land: LandLevel, cuts: Cuts, solids: Colli
     }
     return best
   }
-  const apart = (p: Vec2): boolean => out.every((o) => distance(o.stand.at, p) > HARM.apart)
+  const apart = (p: Vec2): boolean => [...out.map((o) => o.stand.at), ...(down === undefined ? [] : [scale(add(down.a, down.b), 0.5)])].every((q) => distance(q, p) > HARM.apart)
   const tree = (): Lies | null => {
     const can = land.stands.flatMap((s): Lies[] => {
       if (!s.id.startsWith('tree:day:')) return []
       const on = onWalk(s.at)
-      if (on === null || on.d < T.off[0] || on.d > T.off[1] || !apart(s.at)) return []
+      if (on === null || on.d < T.off[0] || on.d > T.off[1] || !apart(on.at)) return []
       const u = scale(sub(on.at, s.at), 1 / on.d), a = add(on.at, scale(u, -T.long / 2)), b = add(on.at, scale(u, T.long / 2))
       if (!free(a, b, T.radius, s.id)) return []
       const stand: LandStand = { id: `harm:${s.id}`, kind: 'log', at: on.at, half: T.long / 2, radius: T.radius, top: T.top, yaw: atan2(-u.z, u.x) }
@@ -99,7 +99,7 @@ export function overWalks(site: Site, land: LandLevel, cuts: Cuts, solids: Colli
   }
   // By turns, so that no two areas of a night have the same; and a second tree where there is nothing else.
   const turns = (seed & 1) === 0 ? [tree, wire, tree] : [wire, tree, tree]
-  for (const next of turns) if (had + out.length < onWays(site)) { const one = next(); if (one !== null) out.push(one) }
+  for (const next of turns) if ((down === undefined ? 0 : 1) + out.length < onWays(site)) { const one = next(); if (one !== null) out.push(one) }
   return out
 }
 

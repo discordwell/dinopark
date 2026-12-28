@@ -140,7 +140,7 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
   const flat: LandLevel = { ...bare, runs: brokenInto(site, bare, groundOf(bare)) }, planted = grown(site, flat, cuts, solids)
   // Ferns filled the open gate and a boulder lay in the road beyond (two nights by hand, 2026-12-23).
   const off = (s: LandStand): boolean => level.way === undefined || !onTheTownsRoad(level.way, s.at, s.radius)
-  const stood = [...flat.stands, ...planted.filter(off)], lies = harmed ? overWalks(site, { ...flat, stands: stood }, cuts, solids, gate, seed, down === undefined ? 0 : 1) : []
+  const stood = [...flat.stands, ...planted.filter(off)], lies = harmed ? overWalks(site, { ...flat, stands: stood }, cuts, solids, gate, seed, down) : []
   const stands = [...stood.filter((s) => !lies.some((l) => l.felled === s.id)), ...lies.map((l) => l.stand)]
   const grownLand: LandLevel = { ...flat, stands, outs: outsOf(site.pens, flat.ramps, stands), ...(harmed ? { harm: [...(down === undefined ? [] : [bridgeHarm(down)]), ...lies.map((l) => l.harm), ...penHarm(site)] } : {}) }
   // A park made by hand has no escape to have left anything.

@@ -5,6 +5,7 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
 import type { LandHarm } from '../../contract/land.ts'
 import { advanceBreach } from '../acts/breach.ts'
+import { HARM } from '../data/land.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { atan2 } from '../geom/exactMath.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -45,7 +46,7 @@ describe('what an animal has done to his park', () => {
       if (h.stand !== undefined) expect(land.stands.some((s) => s.id === h.stand), h.id).toBe(true)
       if (h.deck !== undefined) expect(land.crossings.some((c) => c.id === h.deck!.id), h.id).toBe(false)
     }
-    for (const [i, h] of ways.entries()) for (const o of ways.slice(i + 1)) expect(distance(mid(h), mid(o)), `${h.id} and ${o.id}`).toBeGreaterThan(20)
+    for (const [i, h] of ways.entries()) for (const o of ways.slice(i + 1)) expect(distance(mid(h), mid(o)), `${h.id} and ${o.id}`).toBeGreaterThan(HARM.apart - 1)
     expect(reach.held).toEqual([])
     expect(unreached(level, reach)).toEqual([])
     expect(goalsOf(level).length).toBeGreaterThan(2)
