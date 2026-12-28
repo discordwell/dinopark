@@ -99,7 +99,7 @@ try {
     if (what!.startsWith('arch')) console.log(`${arches.length} arches`, JSON.stringify(arch))
     const cost = await page.evaluate(({ what, half, arch }) => {
       const g = (window as unknown as { __areas: Hooks }).__areas, areas = g.isle().areas
-      if (arch) { g.enter(arch.a.id); for (let i = 0; i < 14; i++) g.step(0.2); g.look({ ...arch.at, half: half ?? 60 }); for (let i = 0; i < 160; i++) g.step(0.1) }
+      if (arch) { g.enter(arch.a.id); for (let i = 0; i < 14; i++) g.step(0.2); g.look({ ...arch.at, half: half ?? 60 }); for (let i = 0; i < 30; i++) g.step(0.3) }
       else if (what === 'whole') g.look({ x: 1440, z: 960, half: half ?? 1060 })
       else { const a = areas[Number(what)]!; g.enter(a.id); for (let i = 0; i < 14; i++) g.step(0.2); if (half) g.look({ ...g.view(), half }) }
       for (let i = 0; i < 8; i++) g.step(0.2)
