@@ -116,9 +116,11 @@ function stood(e: Eye): BreachAct {
   const b = act.breach, tick = Math.max(b.tick, 200 * TICK_HZ) as Tick
   return { ...act, breach: { ...b, tick, opening: null, map: b.map ?? pickUpMap(level, tick), player: { ...b.player, at: { x: e.x, z: e.z }, feet: groundAt(level, e), yaw: e.yaw, pitch: e.pitch, inside: null, underground: null }, ...(flags.has('one') ? { actors: b.actors.map((x, i) => (i === b.actors.findIndex((q) => q.kind === flags.get('one')) ? { ...x, at: { x: e.x - Math.sin(e.yaw) * Number(flags.get('off') ?? 9), z: e.z - Math.cos(e.yaw) * Number(flags.get('off') ?? 9) }, facing: e.yaw + Math.PI } : { ...x, mode: 'dead' as const, at: { x: 2, z: 2 } })) } : {}), ...(flags.has('no-actors') ? { actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const, at: { x: 2, z: 2 } })) } : {}) } }
 }
+/** The park a night carries for its paper has typed arrays, which JSON makes objects of: the page takes plain ones as well. */
+const plain = (_: string, v: unknown): unknown => (ArrayBuffer.isView(v) ? Array.from(v as unknown as ArrayLike<number>) : v)
 const served = join(root, 'dist', 'look-states'), name = flags.get('states') ?? `leg-${seed}-${leg}`
 await mkdir(served, { recursive: true })
-if (flags.has('states')) await writeFile(join(served, `${name}.json`), JSON.stringify(stood(eyeOf(eyes[0]!))))
+if (flags.has('states')) await writeFile(join(served, `${name}.json`), JSON.stringify(stood(eyeOf(eyes[0]!)), plain))
 else {
   await mkdir(out, { recursive: true })
   const [width, height] = (flags.get('size') ?? '800x500').split('x').map(Number) as [number, number]
@@ -131,7 +133,7 @@ else {
       const paper = flags.has('map') || spec.endsWith('+map')
       try { eye = eyeOf(spec.replace('+map', '')) } catch { console.log(`${i} ${spec}: none here`); continue }
       await mkdir(served, { recursive: true })
-      await writeFile(join(served, `${name}-${i}.json`), JSON.stringify(stood(eye)))
+      await writeFile(join(served, `${name}-${i}.json`), JSON.stringify(stood(eye), plain))
       await page.goto('about:blank')
       await page.goto(url(`index.html?headless=1&seed=1&state=look-states/${name}-${i}.json`))
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
