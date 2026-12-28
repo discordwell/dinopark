@@ -5,7 +5,8 @@
  * again when it changes; the island's shore, woods, roads and town are one mesh drawn once.
  */
 import { alongRoads } from '../../core/paper/isle.ts'
-import type { Hangs } from '../bar/boards.ts'
+import { quietPens, type Hangs } from '../bar/boards.ts'
+import { boardHangs } from '../builder/fbScene.ts'
 import { boardsOnPage, type DrawnBoard } from '../builder/boards.ts'
 import {
   Color, DoubleSide, Group, HemisphereLight, LinearFilter, Mesh, OrthographicCamera as OrthoLens, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderTarget,
@@ -218,7 +219,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     const id = a.area.id, s = stageFor(id), spec = areaSpec(id)
     const lens = isoPictureCamera({ min: { x: 0, z: 0 }, max: { x: SITE_M.w, z: SITE_M.d } }, 1.72, PICTURE_ROOM)
     const wide = lens.right - lens.left, high = lens.top - lens.bottom
-    s.draw(a, 0, high / 2, PICTURE_WIDTH / 1.72, { full, skip: -1, held: null, occupied: false, crates })
+    s.draw(a, 0, high / 2, PICTURE_WIDTH / 1.72, { full, skip: -1, held: null, occupied: false, crates, quiet: quietPens(a.area.site, Infinity, []).map(boardHangs) })
     let p = pictures.get(id)
     if (!p) {
       const target = sheet(false)
