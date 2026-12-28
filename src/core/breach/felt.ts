@@ -36,7 +36,7 @@ function goesOn(level: BreachLevel, b: BreachState, h: HeadlineState, hunt: BigH
   if (hunt.leg === 'crosses' && b.tick >= sets) return hasItBefore(level, b.player, h.at) ? { ...b, felt: { ...felt, seen: seen + 6 / TICK_HZ } } : b
   if (seen >= FELT.shown.seen || (hunt.leg === 'crosses' && (b.tick < sets - 6 || stillShown(level, b.player, h.at, hunt.over!.to)))) return b
   const { went: _w, seen: _s, ...again } = felt
-  return { ...b, headline: holdsBack(b, h, hunt), felt: again }
+  return { ...b, headline: holdsBack(b, h, hunt), felt: { ...again, rests: tickOf(b.tick + FELT.shown.rests * TICK_HZ) } }
 }
 
 /** One tick of it, on the journey alone. */
@@ -47,8 +47,7 @@ export function stepFelt(level: BreachLevel, b: BreachState, journey: Journey | 
   if (felt !== undefined) {
     if (felt.went === true && h.hunt !== undefined && h.hunt.shows !== true && h.phase === 'called') return goesOn(level, b, h, h.hunt, felt)
     // It was to cross his way: it has; or it does as soon as he would see it whole from where he is; or after so long it only calls.
-    if (felt.way !== 'crosses' || h.hunt?.shows !== true || h.phase !== 'called' || !quietly(b, true)) return b
-    if (h.hunt.retry !== undefined && b.tick < h.hunt.retry) return b
+    if (felt.way !== 'crosses' || h.hunt?.shows !== true || h.phase !== 'called' || (felt.rests !== undefined && b.tick < felt.rests) || !quietly(b, true)) return b
     const line = shownFrom(level, player, h.at, ((b.tick as number) / 6) % 2 === 0 ? 0 : 1)
     if (line !== null) return { ...b, headline: crossesOver(b, h, h.hunt, line), felt: { ...felt, went: true } }
     // From where it is there is none: from somewhere before him, where it is set down unseen.

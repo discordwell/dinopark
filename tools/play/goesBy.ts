@@ -17,7 +17,8 @@ import { playNight } from './ways.ts'
 
 export interface AreaRow { readonly area: string; readonly big: string; readonly here: boolean; felt: string | null; at: number | null; seconds: number }
 export interface ByRow { readonly area: string; readonly big: string; readonly at: number; seconds: number; near: number; before: number; readonly kept: string[] }
-export interface NightOfIt { readonly kind: 'night'; readonly way: string; readonly seed: number; readonly ended: string | null; readonly minutes: number; readonly areas: readonly AreaRow[]; readonly by: readonly ByRow[] }
+/** `held`: how often it was heard to set out and did not, for he had turned away. */
+export interface NightOfIt { readonly kind: 'night'; readonly way: string; readonly seed: number; readonly ended: string | null; readonly minutes: number; readonly areas: readonly AreaRow[]; readonly by: readonly ByRow[]; readonly held: number }
 export interface SeenRow { readonly kind: 'seen'; readonly name: string; readonly metres: number; readonly pixels: number; readonly contrast: number }
 
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
@@ -26,7 +27,7 @@ function night(way: string, seed: number, days: number, keep: string | undefined
   let on: ByRow | null = null, moments: BreachAct[] = []
   const over = (): void => {
     if (on === null) return
-    if (keep !== undefined && moments.length > 0) {
+    if (keep !== undefined && on.seconds > 0 && moments.length > 0) {
       mkdirSync(keep, { recursive: true })
       const n = Math.min(6, moments.length)
       for (let i = 0; i < n; i++) { const name = `${way}-${seed}-${by.length}-${i}`; writeFileSync(`${keep}/${name}.json`, JSON.stringify(moments[Math.floor(((i + 0.5) * moments.length) / n)]!)); on.kept.push(name) }
@@ -54,7 +55,7 @@ function night(way: string, seed: number, days: number, keep: string | undefined
   const r = playNight(seed, days, way as Parameters<typeof playNight>[2], 120, () => {}, undefined, undefined, undefined, watch) as { readonly ended: string | null; readonly minutes?: number }
   over()
   const tidy = (x: number): number => Math.round(x * 10) / 10
-  return { kind: 'night', way, seed, ended: r.ended, minutes: r.minutes ?? 0, areas, by: by.map((x) => ({ ...x, seconds: tidy(x.seconds), near: tidy(x.near), before: tidy(x.before) })) }
+  return { kind: 'night', way, seed, ended: r.ended, minutes: r.minutes ?? 0, areas, held: by.filter((x) => x.seconds === 0).length, by: by.filter((x) => x.seconds > 0).map((x) => ({ ...x, seconds: tidy(x.seconds), near: tidy(x.near), before: tidy(x.before) })) }
 }
 
 /** Seen in a picture: so many of its pixels are other for its being there, by so many levels of grey in the middle of them (tools/look/goes-by.ts; 640 x 360). */
@@ -64,7 +65,7 @@ function table(rows: readonly (NightOfIt | SeenRow)[]): void {
   const nights = rows.filter((r): r is NightOfIt => r.kind === 'night').sort((a, b) => a.seed - b.seed), seen = new Map(rows.flatMap((r) => (r.kind === 'seen' ? [[r.name, r] as const] : [])))
   const drawn = (x: ByRow): readonly SeenRow[] => x.kept.flatMap((n) => seen.get(n) ?? []), plain = (s: SeenRow): boolean => s.pixels >= SEEN.pixels && s.contrast >= SEEN.contrast
   for (const n of nights) {
-    console.log(`${String(n.seed).padStart(3)} ${n.way} to ${n.ended} in ${n.minutes} min | ${n.areas.map((a) => `${a.area} ${a.big.slice(0, 5)}${a.here ? ' HERE' : ''} ${a.felt ?? 'not felt'}${a.at === null ? '' : ` ${a.at}`} of ${a.seconds} s`).join('; ')}`)
+    console.log(`${String(n.seed).padStart(3)} ${n.way} to ${n.ended} in ${n.minutes} min, held back ${n.held} | ${n.areas.map((a) => `${a.area} ${a.big.slice(0, 5)}${a.here ? ' HERE' : ''} ${a.felt ?? 'not felt'}${a.at === null ? '' : ` ${a.at}`} of ${a.seconds} s`).join('; ')}`)
     for (const x of n.by) console.log(`      goes by in ${x.area}, ${x.big}, at ${x.at} s for ${x.seconds} s, ${x.near} m off at the nearest, ${x.before} s before him${drawn(x).length === 0 ? '' : `; pictures ${drawn(x).filter(plain).length} of ${drawn(x).length} (${drawn(x).map((s) => `${s.pixels}/${s.contrast}`).join(' ')})`}`)
   }
   const it = nights.filter((n) => n.by.length > 0), had = it.filter((n) => n.by.some((x) => x.before >= 1.5)), looked = it.filter((n) => n.by.some((x) => drawn(x).length > 0)), saw = looked.filter((n) => n.by.some((x) => drawn(x).filter(plain).length >= 2))
