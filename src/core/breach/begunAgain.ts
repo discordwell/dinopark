@@ -31,7 +31,8 @@ export function againFrom(level: BreachLevel, b: BreachState, then: NightThen, p
   const { snapshot: was } = then
   const actors = spawnActors(level).map((a): Actor => {
     const it = was.actors[a.id]
-    return it === undefined ? a : it.mode === 'dead' ? it : { ...a, ...(it.damaged === true ? { damaged: true as const } : {}), ...hurtStill(it) }
+    // R431: and who had not come over from the last ground yet has that way before him still.
+    return it === undefined ? a : it.mode === 'dead' || it.gone !== undefined ? it : { ...a, ...(it.damaged === true ? { damaged: true as const } : {}), ...hurtStill(it) }
   })
   const night = b.mapNight
   const { holstered: _h, ...hands } = night ?? { holstered: undefined }

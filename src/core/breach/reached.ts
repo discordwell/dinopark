@@ -164,7 +164,7 @@ function about(level: BreachLevel, b: BreachState, fell: PlayerState, killer: Pa
   let { actors } = b
   let prowl = (b.prowl ?? []).map((m) => {
     const round = roundOf(level, m.pack)
-    if (round === undefined || round.habit !== 'rounds' || distance(slotOf(round, m.along, 0), you) >= R.clear) return m
+    if (round === undefined || round.habit !== 'rounds' || distance(slotOf(round, m.along, 0), you) >= R.clear || actors.some((a) => a.pack === m.pack && a.gone !== undefined)) return m
     const all = Array.from({ length: Math.max(1, Math.floor(round.metres / 6)) }, (_, k) => startAlong(round) + k * 6), off = (along: number): number => distance(slotOf(round, along, 0), you)
     const along = (all.find((s) => off(s) >= R.clear) ?? all.reduce((a, s) => (off(s) > off(a) ? s : a))) % round.metres
     let i = 0
