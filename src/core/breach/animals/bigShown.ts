@@ -85,7 +85,7 @@ const PACE = BIG_ONE_NIGHT.pace.crosses
 /** It comes no nearer to him than it may, whether he stands or walks on as he looks. */
 function keepsOff(he: Looks, ahead: Vec2, from: Vec2, to: Vec2, long: number): boolean {
   for (let m = 0; m <= long; m += 3) {
-    const p = add(from, scale(sub(to, from), m / long)), on = add(he.at, scale(ahead, paceOf(he) * (S.lead + m / PACE)))
+    const p = add(from, scale(sub(to, from), m / long)), on = add(he.at, scale(ahead, paceOf(he) * Math.min(S.walksOn, S.lead + m / PACE)))
     if (distance(p, he.at) < S.nearest || distance(p, on) < S.nearest) return false
   }
   return true
@@ -150,7 +150,7 @@ function worthOf(level: BreachLevel, he: Looks, ahead: Vec2, from: Vec2, to: Vec
       return clearly
     }
     stands += sees(he.at) * S.every
-    walks += sees(add(he.at, scale(ahead, paceOf(he) * (S.lead + t)))) * S.every
+    walks += sees(add(he.at, scale(ahead, paceOf(he) * Math.min(S.walksOn, S.lead + t)))) * S.every
     // What is left cannot be enough.
     const left = (n - k) * S.every
     if (stands + left < S.least[0]! || walks + left < S.least[1]!) return null
@@ -207,14 +207,19 @@ export function placeAhead(level: BreachLevel, b: Pick<BreachState, 'player' | '
   return at === null || shownFrom(level, he, at) === null ? null : { x: at.x, z: at.z }
 }
 
-/** A place it can set out from before him now, as he stands and looks, and the line it walks from there: one looked at each time it is asked, `turn` by turn. Null: not that one. */
+/** A place it can set out from before him now, as he stands and looks, and the line it walks from there: some looked at each time it is asked, `turn` by turn. Null: none of those. */
 export function setsOutBefore(level: BreachLevel, he: Looks, big: Vec2, turn: number): { readonly from: Vec2; readonly line: Shown } | null {
-  const { ahead, aside, unseen } = S.atOnce, k = turn % (ahead.length * aside.length), f = ahead[Math.floor(k / aside.length)]!, r = aside[k % aside.length]!
+  const { ahead, aside, unseen, looks } = S.atOnce, all = ahead.length * aside.length
   if (distance(big, he.at) < unseen) return null
-  const at = bigComesTo(level, add(he.at, add(scale(forward(he.yaw), f), scale(right(he.yaw), r))))
-  if (at === null || distance(at, he.at) < unseen) return null
-  const from = { x: at.x, z: at.z }, line = shownFrom(level, he, from)
-  return line === null ? null : { from, line }
+  for (let i = 0; i < looks; i++) {
+    const k = (turn * looks + i) % all, p = add(he.at, add(scale(forward(he.yaw), ahead[Math.floor(k / aside.length)]!), scale(right(he.yaw), aside[k % aside.length]!)))
+    if (distance(p, he.at) < unseen) continue
+    const at = bigComesTo(level, p)
+    if (at === null || distance(at, he.at) < unseen) continue
+    const from = { x: at.x, z: at.z }, line = shownFrom(level, he, from)
+    if (line !== null) return { from, line }
+  }
+  return null
 }
 
 /** From where it stands before him and he sees no line of it, a few strides to a place near by from which he will: one looked at a tick. */

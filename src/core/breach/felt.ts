@@ -50,7 +50,7 @@ export function stepFelt(level: BreachLevel, b: BreachState, journey: Journey | 
   }
   const metres = distance(h.at, player.at)
   const way = feltWayOf(level, journey), shows = way === 'crosses'
-  if (secondsSince(b, 0) < (shows ? FELT.shown.first : FELT.firstSeconds) || h.phase !== 'called' || h.hunt?.leg !== 'about' || metres < FELT.metres[0]! || metres > FELT.metres[1]! || !quietly(b, shows)) return b
+  if (secondsSince(b, 0) < (shows ? FELT.shown.first : FELT.firstSeconds) || h.phase !== 'called' || h.hunt?.leg !== 'about' || metres < FELT.metres[0]! || (metres > FELT.metres[1]! && !shows) || !quietly(b, shows)) return b
   const next: BreachState = { ...b, felt: { way, since: b.tick, from: h.at } }
   if (shows) return { ...next, headline: { ...h, hunt: { ...h.hunt, shows: true } } }
   if (way !== 'hush' || b.prowl === undefined || level.rooms === undefined) return next
