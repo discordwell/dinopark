@@ -44,7 +44,7 @@ const CSS = `
 .hb th{vertical-align:bottom;font-weight:600;font-size:var(--b-small);color:var(--b-dim)}.hb td:first-child{font-weight:600}
 .hb .n{text-align:right}
 .hb td i{display:inline-flex;gap:2px;margin-right:8px;vertical-align:-7px}.hb td i :is(svg,img){width:28px;height:24px;display:block}.hb .drawn td{padding-top:3px;padding-bottom:3px}
-.hb .st{color:var(--b-restless);letter-spacing:1px}
+.hb .st{color:color-mix(in srgb,var(--b-restless) 78%,var(--b-ink));letter-spacing:1px}
 .hb mark{background:var(--b-face);color:var(--b-ink)}
 @container page (max-width:820px){.hb{grid-template-columns:186px minmax(0,1fr)}.hb .text{padding:14px 16px 20px}.hb :is(th,td){padding-right:12px}.hb h2{font-size:20px}}
 @container page (max-width:560px){.hb{grid-template:auto minmax(0,2fr) minmax(0,5fr) / 100%}}
