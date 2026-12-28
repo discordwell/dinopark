@@ -43,7 +43,7 @@ import { chasedBy, createCliffs } from './cliffs.ts'
 import { areaDay } from './dayOf.ts'
 import { callPose, createYard, yardMid } from './brood.ts'
 import { createSmallOnes } from './smallOnes.ts'
-import { createHerds, type Roams } from './herds.ts'
+import { createHerds, type Herds, type Roams } from './herds.ts'
 import type { Walking } from './ownDayShow.ts'
 
 /** What the lines that stand change with, before they are laid for this frame. */
@@ -110,6 +110,8 @@ export interface AreaStage {
   riding(): ReadonlyMap<number, Body>
   /** Those with a name on its ranges, by their numbers on the site: where each is, in the site's metres, and what it is about (R425). */
   roaming(): ReadonlyMap<number, Roams>
+  /** Checks only: where the herds of its ranges are. */
+  herds(): ReturnType<Herds['placed']>
   /** A pack is after its herd on one of its ranges now. */
   chasing(): boolean
   /** Its card's window looks at this pen's animal this frame: in the next it is drawn in full, however far off the view is. */
@@ -398,6 +400,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     chasing: () => herds.chasing(),
     animalAt: (pen) => bodies.get(`pen:${pen}:animal`) ?? herds.roaming().get(pen) ?? null,
     roaming: () => herds.roaming(),
+    herds: () => herds.placed(),
     up,
     youngAt: (key) => yard.at(key),
     watch(pen) { watched = `pen:${pen}:animal` },
