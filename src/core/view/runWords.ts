@@ -424,7 +424,7 @@ export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | n
     ...broughtHome(by),
     ...(home.length ? [`${both(home)} ${home.length > 1 ? 'are' : 'is'} home${r.killed || r.menHurt || by.length ? '.' : ', and nobody was hurt.'}`] : []),
     ...(by.length && !r.killed && !r.menHurt ? ['Nobody was hurt.'] : []),
-    ...r.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => { const now = newcomer(a.pen); return `${a.name} ${a.fate === 'dead' ? 'is dead' : 'got away'}. ${now === null ? 'Its pen stands empty.' : `${now} has the pen now.`}` }),
+    ...r.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => { const now = newcomer(a.pen); return `${a.name} ${a.fate === 'dead' ? 'is dead' : 'got away'}, and ${now === null ? 'its pen stands empty' : `${now} has the pen now`}.` }),
     ...(r.killed ? [`${count(r.killed, 'guest is', 'guests are')} dead.`] : []),
     ...(r.menHurt ? [`${count(r.menHurt, 'of ours was', 'of ours were')} hurt.`] : []),
     `That cost ${sum(r.billM)}.`,
