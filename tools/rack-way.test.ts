@@ -10,10 +10,10 @@ import { doorNight } from './night-lead.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
 
 describe('a scripted player with rounds in hand takes only the racks on its way', () => {
-  it('the thin island at seed 2: the first-timer pulls its third job inside five minutes and walks under 2 km', () => {
+  it('the compact park at seed 2: the first-timer pulls its third job inside five minutes and walks under 2 km', () => {
     const jobs: number[] = []
     let walked = 0
-    playNight(doorNight('thin' as Parameters<typeof doorNight>[0], 2), 'firstTimer', (t) => {
+    playNight(doorNight('compact', 2), 'firstTimer', (t) => {
       if (t.before.act === 'breach' && t.after.act === 'breach') walked += Math.hypot(t.after.breach.player.at.x - t.before.breach.player.at.x, t.after.breach.player.at.z - t.before.breach.player.at.z)
       for (const e of t.events) if (e.kind === 'jobPulled') jobs.push(t.tick / TICK_HZ)
     })

@@ -1,7 +1,6 @@
 /**
  * Unit `shell`. The test door (the owner, 2026-12-18: "options to just Trigger the attack early and
- * do the attack with some prebuilt park"). Loaded by testParks.ts only when the address carries `park=` or
- * `islandcut=`; a plain page never imports this file, so nothing of it reaches a player. public/test/
+ * do the attack with some prebuilt park"). Loaded by testParks.ts only when the address carries `park=`; a plain page never imports this file, so nothing of it reaches a player. public/test/
  * lists every address:
  *
  *   ?park=<name>              a reference park (src/core/testing/referenceParks.ts) on the running clock, B armed
@@ -9,8 +8,6 @@
  *   ?park=<name>&attack=door  the breach at the door after the opening scene, the map not yet taken
  *   ?park=<name>&attack=last  the one night before its last all-clear, in that room (src/core/testing/lastRoom.ts)
  *   ?park=<name>&morning=1    the morning after its night, on a night the door reports (endNight)
- *   ?islandcut=<name>&attack=1|door  a reference island at its cut (src/core/testing/islands.ts), its night from the cut
- *                             or at the door (round twenty: 07's "the test door gains an island at the cut")
  *
  * Every night of the door's is the one the game cuts to (R260 to R267, breach/oneNight.ts), laid off the page as the game lays it.
  * `&way=map&night=one`, which chose it while there were others, may stand in an address and choose nothing.
@@ -30,12 +27,9 @@ import { squareCells, type FbPark } from '../../core/frontback/park.ts'
 import { BUILDING_SIDE } from '../../core/data/frontBack.ts'
 import { DAY_TICKS } from '../../core/running/clock.ts'
 import type { RunLog, RunStart } from '../../core/running/step.ts'
-import { atTheDoor, cutAt, type Supplied } from '../../core/testing/cut.ts'
+import { atTheDoor, type Supplied } from '../../core/testing/cut.ts'
 import { atTheLastRoom } from '../../core/testing/lastRoom.ts'
 import { isReferencePark, referencePark } from '../../core/testing/referenceParks.ts'
-import { islandNight } from '../../core/island/night.ts'
-import { REFERENCE_ISLAND_NAMES, referenceIsland, type ReferenceIslandName } from '../../core/testing/islands.ts'
-import { newRisk } from '../../core/park/newPark.ts'
 import { layOneNight } from './cutNight.ts'
 
 /** A park whose night is ahead, and how the clock came to it. */
@@ -136,17 +130,6 @@ export function openTestDoor(params: URLSearchParams): TestDoor {
   }
   const keys = { cut, arm: (onB: (door: boolean) => void) => armed('KeyB', (e) => onB(e.shiftKey)), armNight: (end: () => void) => armed('KeyN', end) }
 
-  // Not `island=`: that is the island's own first screen (lane/island, its 11:34Z ask).
-  const island = params.get('islandcut')
-  if (island !== null) {
-    // Round twenty: an island at its cut, as core round twelve hands it to the night (islandNight, then the cut as
-    // the reference parks go). Its night has no morning: the ending card's button loads the page again.
-    if (!(REFERENCE_ISLAND_NAMES as readonly string[]).includes(island)) throw new Error(`Test door: no reference island named ${island}; try ${REFERENCE_ISLAND_NAMES.join(', ')}.`)
-    const game = referenceIsland(island as ReferenceIslandName)
-    const block = islandNight(game.island)
-    const { act, supplied } = cutAt({ version: 1, act: 'build', seed: game.seed as Seed, park: block.state, risk: newRisk(), round: 'seriesA' })
-    return { ...keys, zoo: undefined, cutFrom: undefined, morning: undefined, night: laid(act, supplied, block.park, form === 'door') }
-  }
   const name = params.get('park')
   if (name === null) throw new Error('Test door: no park named; try ?park=compact, sprawling or exposed.')
   if (!isReferencePark(name)) throw new Error(`Test door: no reference park named ${name}; try compact, sprawling or exposed.`)

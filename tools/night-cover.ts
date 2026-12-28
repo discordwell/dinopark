@@ -2,7 +2,7 @@
  * How much of a night's ground hides you (docs/design/10-release-quality.md section 6, "The world"), and whether it lets you
  * go where the night sends you and out again:
  *
- *   node tools/night-cover.ts [--parks compact,sprawling,exposed,landing,stables,safari] [--built 40] [--islands] [--no-heart] [--ways] [--json out.json]
+ *   node tools/night-cover.ts [--parks compact,sprawling,exposed,landing,stables,safari] [--built 40] [--no-heart] [--ways] [--json out.json]
  *
  * on the one night (`&way=map&night=one`). `--no-heart`: the land alone, no houses laid by hand on it.
  * An area's heart is read by itself too: its ground, and its floors over that.
@@ -138,7 +138,6 @@ const nights: { name: string; act: () => BreachAct }[] = names.map((name) => ({ 
   const found = referencePark(name as (typeof REFERENCE_PARK_NAMES)[number])
   return laid(atTheDoor(nightOf(found.park, found.seed as Seed).act))
 } }))
-if (args.includes('--islands')) for (const name of ['thin', 'rich', 'fenced']) nights.push({ name, act: () => laid(nightAtTheDoor(name).act) })
 if (built > 0) for (const p of wayParks(built).slice(REFERENCE_PARK_NAMES.length)) nights.push({ name: p.name, act: () => laid(p.today) })
 const all: Read[] = []
 console.log(`places every ${STEP} m; a hunter ${RANGE} m off in ${DIRECTIONS} directions, where one can stand. The share of places hidden from it in half of them or more, on your feet (crouched)`)

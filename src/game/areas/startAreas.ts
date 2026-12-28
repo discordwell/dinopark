@@ -19,7 +19,7 @@ import { cutArea } from '../../core/areas/night.ts'
 import { playIsle } from '../../core/areas/play.ts'
 import { openIsle, type IsleOpened } from '../../core/keep/isleKeep.ts'
 import { newArea } from '../../core/areas/site.ts'
-import { areaOf, type Isle } from '../../core/areas/state.ts'
+import { areaOf, beforeSquares, type Isle } from '../../core/areas/state.ts'
 import { atTheDoor } from '../../core/testing/cut.ts'
 import { manyOfAKind } from '../../core/testing/manyOfAKind.ts'
 import { wellBred } from '../../core/testing/wellBred.ts'
@@ -44,7 +44,7 @@ function keeper(tellNoSave: () => void): IsleKeeper {
   }
   return { works: () => works, island, night: island }
 }
-const opened = (text: string | null): IsleOpened | null => (text === null ? null : openIsle(text))
+const opened = (text: string | null): IsleOpened | null => { const left = text === null ? null : openIsle(text); return left && beforeSquares(left.run.isle) ? null : left }
 function isleKept(): IsleOpened | null {
   try { return opened(window.localStorage.getItem(AREAS_KEY)) } catch { return null }
 }
@@ -72,7 +72,7 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
   const left = landingZoo(seed, undefined, params.get('coasters') === 'good' ? 'good' : undefined), cash = params.get('cash')
   const zoo = cash === null ? left : { ...left, cashM: Number(cash), councilM: 0 }
   // `&many=1`: with a second stables and three zoos from the first day (core/testing/manyOfAKind.ts).
-  let built: Isle | undefined = params.get('many') === '1' ? manyOfAKind(seed, days) : days > 0 ? playIsle(seed, zoo, (params.get('player') ?? 'sensible') as IslePlayer, days, { breeds: (params.get('breeds') ?? 'none') as Breeds }).isle : undefined
+  let built: Isle | undefined = params.get('many') === '1' ? manyOfAKind(seed, days) : days > 0 ? playIsle(seed, zoo, (params.get('player') ?? 'squares') as IslePlayer, days, { breeds: (params.get('breeds') ?? 'none') as Breeds }).isle : undefined
   if (built && params.get('big') === '1') built = { ...built, big: { on: built.day + 1, came: null }, lastOver: built.day * DAY_TICKS }
   // `&bred=1`: its animals bred with care, to look at (core/testing/wellBred.ts).
   if (built && params.get('bred') === '1') built = wellBred(built)

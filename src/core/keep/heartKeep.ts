@@ -19,6 +19,8 @@ export interface OnItsHeart {
 }
 
 export function onItsHeart(seed: number, area: Area): OnItsHeart {
+  // A zone of squares is kept with the house that was fitted onto it (squares/heart.ts): it stands as it stood.
+  if (area.heart !== undefined) return { area, pens: [], gone: [] }
   const { site } = area, now = newArea(seed, area.id, area.since), h = now.site, ids = new Set(h.buildings.map((b) => b.id))
   /** What of a site is the heart's: a house, or a root of its paths or lanes. */
   const house = (s: FbPark, c: number): boolean => s.owner[c]! >= PIECE_ID || ids.has(s.owner[c]!)

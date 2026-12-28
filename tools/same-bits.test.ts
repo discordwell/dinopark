@@ -15,6 +15,9 @@ import { nodeEngine, playRun } from './proof/run.ts'
 
 const UNSPECIFIED = ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh', 'exp', 'expm1', 'log', 'log1p', 'log2', 'log10', 'pow', 'cbrt', 'hypot'] as const
 
+/** Three parks, each at two seeds. */
+const PINNED = (['compact', 'sprawling', 'exposed'] as const).flatMap((place) => [[place, 1], [place, 2]] as const)
+
 describe('the rules ask Math for nothing whose last bit the engine picks', () => {
   const calls = new Map<string, number>()
   beforeEach(() => {
@@ -30,7 +33,7 @@ describe('the rules ask Math for nothing whose last bit the engine picks', () =>
   afterEach(() => vi.restoreAllMocks())
 
   it('making the six pinned levels', () => {
-    for (const place of ['compact', 'sprawling', 'exposed', 'thin', 'rich', 'fenced']) doorNight(place as never, 1)
+    for (const [place, seed] of PINNED) doorNight(place, seed)
     expect(Object.fromEntries(calls)).toEqual({})
   }, 60_000)
 
@@ -92,7 +95,7 @@ describe("the rules' order never rests on the engine's sort", () => {
     ['cmp(left, right) > 0', (cmp, right, left) => cmp(left, right) > 0],
   ]
   const hash = (x: unknown): string => createHash('sha1').update(JSON.stringify(x)).digest('hex').slice(0, 10)
-  const levels = (): string[] => ['compact', 'sprawling', 'exposed', 'thin', 'rich', 'fenced'].map((place) => hash(doorNight(place as never, 1).level))
+  const levels = (): string[] => PINNED.map(([place, seed]) => hash(doorNight(place, seed).level))
   const r2 = async (): Promise<string> => {
     const seed = seedOf(3)
     const run = await playRun(seed, nodeEngine(seed), proofPlayer(), { moves: 20_000, clockSeconds: 7200 })

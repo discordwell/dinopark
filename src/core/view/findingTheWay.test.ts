@@ -1,35 +1,25 @@
 /**
  * What a player has to find by looking and listening, with no arrow and no mark (docs/play/one-1 to one-4, 2026-12-23): a signpost's words, a
  * hatch in the dark of its pen, a way up out of a keepers' cut, an edge before the foot goes over it, and which keepers' room this is.
- * On the three test parks and one island.
+ * On the three test parks.
  */
 import { describe, expect, it } from 'vitest'
 import type { BreachAct } from '../../contract/game.ts'
-import type { Seed } from '../../contract/ids.ts'
 import type { LandLevel } from '../../contract/land.ts'
-import { withOneNight } from '../breach/oneNight.ts'
 import { LAND, SIGNPOST } from '../data/land.ts'
 import { SPECIES } from '../data/species.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { fitsAt, groundAt, worldOf } from '../ground/world.ts'
-import { islandNight } from '../island/night.ts'
 import { goesUp, groundOf, insideRim, outOfBox, sampleAt, sideOf } from '../land/ground.ts'
 import { along } from '../land/place/cuts.ts'
 import { SIDES } from '../land/place/site.ts'
-import { newRisk } from '../park/newPark.ts'
-import { atTheDoor, cutAt } from '../testing/cut.ts'
-import { referenceIsland } from '../testing/islands.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
 import { fromCheckpoint } from '../scripted/roomBot.ts'
 import { breachScenery, breachView } from './firstPersonView.ts'
 import { dressesOf } from './roomDress.ts'
 
-const island = (): BreachAct => {
-  const game = referenceIsland('thin')
-  return withOneNight(atTheDoor(cutAt({ version: 1, act: 'build', seed: game.seed as Seed, park: islandNight(game.island).state, risk: newRisk(), round: 'seriesA' }).act))
-}
-const nights = [...REFERENCE_PARK_NAMES.map((name) => ({ name: name as string, act: oneNight(name) })), { name: 'an island', act: island() }]
+const nights = REFERENCE_PARK_NAMES.map((name) => ({ name, act: oneNight(name) }))
 
 describe.each(nights)('on $name', ({ act }) => {
   const { level } = act

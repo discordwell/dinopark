@@ -4,7 +4,7 @@
  * is its fence, so a square is cheap and a finger is dear; a range beside another takes in what is over the other's
  * keep, and the range that takes in the jeep yard's gate is the jeeps' and the hunters'.
  */
-import { RANGE, areaSpec, heartOf, type Hearted } from '../data/areas.ts'
+import { RANGE, heartOf, type Hearted } from '../data/areas.ts'
 import { OPEN_GROUND } from '../data/frontBack.ts'
 import { TRAITS, copiesOf, shown, type Copy, type Genes, type Trait } from '../data/genes.ts'
 import type { SpeciesId } from '../../contract/park.ts'
@@ -13,7 +13,7 @@ import { H, KIND, N, W, cellOf, ringOf, sideOf, xOf, yOf, type FbGround } from '
 import { shadeOf } from './net.ts'
 import { NOBODY_NAMED, guestsIn, namedIn, type Named } from './roamers.ts'
 import { groundOf, gateCells } from './site.ts'
-import type { Area, Head, Range } from './state.ts'
+import { landOf, type Area, type Head, type Range } from './state.ts'
 
 export const beside = (c: number): number[] => {
   const x = xOf(c), y = yOf(c), out: number[] = []
@@ -92,7 +92,7 @@ export function rangeLand(area: Area, cells: readonly number[]): RangeLand {
   const t = area.site.terrain
   const open = cells.filter((c) => t[c] === 'open').length, wood = cells.filter((c) => t[c] === 'forest').length
   const water = cells.some((c) => t[c] === 'water' || beside(c).some((n) => t[n] === 'water'))
-  const feeds = (open * RANGE.feeds[areaSpec(area.id).land] + wood * RANGE.forest) * (water ? RANGE.water : 1)
+  const feeds = (open * RANGE.feeds[landOf(area)] + wood * RANGE.forest) * (water ? RANGE.water : 1)
   return { feeds: Math.floor(feeds), cover: Math.floor(wood * RANGE.cover), water, cells: cells.length }
 }
 

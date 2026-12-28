@@ -1,6 +1,6 @@
-// Usage: node tools/look/landmarks.ts [--parks compact,sprawling,exposed] [--islands] [--json <file>]
+// Usage: node tools/look/landmarks.ts [--parks compact,sprawling,exposed] [--json <file>]
 // Look round twenty-nine, step 4b (R182 (5), 08 section 2.6: "Landmarks carry the whole mechanic"): over the map's
-// night on the test parks (and with --islands the reference islands too), two checks, the eyes' half of the way lane's
+// night on the test parks, two checks, the eyes' half of the way lane's
 // rules:
 //  (1) from every point of a main walk (each walk or road cell's middle) one lit thing that the map draws is in view:
 //      a lamp of a built thing that burns (FirstPersonView.lamps, `on`), within FAR_LIGHTS.reach (the farthest a lamp
@@ -19,27 +19,18 @@ import { rackAt } from '../../src/core/breach/power.ts'
 import { FAR_LIGHTS } from '../../src/core/data/look.ts'
 import { cellAt, cellCentreWorld } from '../../src/core/ids.ts'
 import { atTheDoor, cutAt } from '../../src/core/testing/cut.ts'
-import { REFERENCE_ISLAND_NAMES, referenceIsland, type ReferenceIslandName } from '../../src/core/testing/islands.ts'
 import type { ReferenceParkName } from '../../src/core/testing/referenceParks.ts'
-import type { BuildAct } from '../../src/contract/game.ts'
-import type { Seed } from '../../src/contract/ids.ts'
-import { islandNight } from '../../src/core/island/night.ts'
-import { newRisk } from '../../src/core/park/newPark.ts'
 import { breachScenery, breachView } from '../../src/core/view/firstPersonView.ts'
 import { buildReferencePark } from '../test-door/parks.ts'
 
 const args = process.argv.slice(2)
 const flag = (name: string, or: string): string => (args.includes(name) ? (args[args.indexOf(name) + 1] ?? or) : or)
 const parks = flag('--parks', 'compact,sprawling,exposed').split(',')
-const islands = args.includes('--islands') ? [...REFERENCE_ISLAND_NAMES] : []
 /** [mine] Something tall: this many metres high or more, within this many metres of the place. */
 const TALL = { metres: 5, nearMetres: 24 }
 
 function night(name: string): BreachAct {
-  const island = (REFERENCE_ISLAND_NAMES as readonly string[]).includes(name) ? referenceIsland(name as ReferenceIslandName) : null
-  // An island at its cut as the test door's ?islandcut= builds it (tools/night-lead.ts islandBuild).
-  const build: BuildAct = island ? { version: 1, act: 'build', seed: island.seed as Seed, park: islandNight(island.island).state, risk: newRisk(), round: 'seriesA' } : buildReferencePark(name as ReferenceParkName)
-  return withWay(atTheDoor(cutAt(build).act), 'map')
+  return withWay(atTheDoor(cutAt(buildReferencePark(name as ReferenceParkName)).act), 'map')
 }
 
 type P = { readonly x: number; readonly z: number }
@@ -64,7 +55,7 @@ function seen(act: BreachAct, a: P, b: P): boolean {
 }
 
 const report: Record<string, unknown> = {}
-for (const name of [...parks, ...islands]) {
+for (const name of parks) {
   const act = night(name)
   const { level } = act
   const m = level.cellWorldMetres

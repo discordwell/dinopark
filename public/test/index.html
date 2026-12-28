@@ -33,7 +33,7 @@
 <!-- The owner, 2026-12-22: "The days should happen kinda like roller coaster tycoon until they're interrupted". -->
 <p><a href="../" title="the plain address"><b>Play from the first screen</b></a>: the whole game, as anybody finds it. The days run by themselves: <kbd>Space</kbd> pauses, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> set the speed, and you can build at any time. <b>Garden</b> comes with your first animal, with something new in it each morning, and <b>Rides</b> (the gondola) with the second letter. A letter waits until you open it. It keeps one save in this browser, whatever part of it you are in, and a reload offers to go on from there.</p>
 <!-- The owner, 2026-12-22: "the island is much larger ... basically the precon zone + built zoo per area". -->
-<p><a href="../?areas=1" title="?areas=1"><b>Play the new island</b></a>: nine areas joined by roads, five of them with their middle ready built (the landing, the stables, the open range, the cliffs, the hatchery), and bare ground for sale once those are yours; build your own zoo around each. Breed your animals from the first morning, draw the one you want, and write it into an egg in the laboratory. A gondola, hedges and a statue of one of yours go up in any of them. It is where the zoo above moves to; here it opens with a zoo already built. Or see one <a href="../?areas=1&amp;seed=5&amp;days=16" title="?areas=1&amp;seed=5&amp;days=16">sixteen days on</a>, or <a href="../?areas=1&amp;seed=3&amp;days=14&amp;breeds=goal" title="?areas=1&amp;seed=3&amp;days=14&amp;breeds=goal">one where animals have been bred for two weeks</a>.</p>
+<p><a href="../?areas=1" title="?areas=1"><b>Play the new island</b></a>: a grid of squares. Press <b>Land</b>, drag over squares that touch, pick what they become (a zoo, stables, a safari, cliffs, breeding, a resort), name it and buy; as many of each as you like. Breed your animals from the first morning, draw the one you want, and write it into an egg in the laboratory. A gondola, hedges and a statue of one of yours go up in any of them. It is where the zoo above moves to; here it opens with a zoo already built. Or see one <a href="../?areas=1&amp;seed=5&amp;days=16" title="?areas=1&amp;seed=5&amp;days=16">sixteen days on</a>, or <a href="../?areas=1&amp;seed=3&amp;days=14&amp;breeds=goal" title="?areas=1&amp;seed=3&amp;days=14&amp;breeds=goal">one where animals have been bred for two weeks</a>.</p>
 
 <!-- The owner, 2026-12-22: "you're going to be doing a lot of sneaking around, avoiding being spotted by prowling dinosaurs, until you can find a pen that will let you get into the keeper area". -->
 <h2>The night on a prebuilt park</h2>
@@ -61,22 +61,6 @@
 <p class="muted">What each park's night adds, as its rules ask and the park lacks, not paid for: compact <span data-supplied="compact">6 stations</span>, sprawling <span data-supplied="sprawling">7 stations</span>, exposed <span data-supplied="exposed">6 stations</span>.</p>
 <p>The night is made from the park by the core's conversion (<code>nightOf</code>): the path and lane become the walk, each pen's front its viewing point, and a park with no control room or shelter gets each on the free ground nearest the gate. What the night still lacks (the stations its regulation asks for) is added, not paid for, and the browser's console (its developer tools) says what was added.</p>
 
-<h2>The night on a prebuilt island</h2>
-<p>Three islands of an older form of the island, each played by one of the core's island players and kept at the month it cuts to the night: the 2 by 2 block of zones round its landing. There is no morning: the ending card's button loads the page again, and so does <kbd>N</kbd>'s.</p>
-<table>
-  <tr><th>Island</th><th>From the beginning</th><th>From the first steps outside</th></tr>
-  <tr><td><b>thin</b><br><span class="muted">The neglecter's island on seed 10, cut in month 15: $120M, five zones built, 11 wild raptors in two packs and the zoo's six in a pen.</span></td>
-    <td><a href="../?islandcut=thin&amp;attack=1" title="?islandcut=thin&amp;attack=1">From the cut</a></td>
-    <td><a href="../?islandcut=thin&amp;attack=door" title="?islandcut=thin&amp;attack=door">At the door</a></td></tr>
-  <tr><td><b>rich</b><br><span class="muted">The follower's island on seed 7, cut in month 14: $133M, five zones built of seven taken, 29 wild raptors in three packs among four herds, eight pens.</span></td>
-    <td><a href="../?islandcut=rich&amp;attack=1" title="?islandcut=rich&amp;attack=1">From the cut</a></td>
-    <td><a href="../?islandcut=rich&amp;attack=door" title="?islandcut=rich&amp;attack=door">At the door</a></td></tr>
-  <tr><td><b>fenced</b><br><span class="muted">The careful player's island on seed 3, cut in month 15: its eight pens, the zoo's raptors among them, inside the landing zone's fence, its pack of 11 in a fenced tours zone rated 7; five of its pens hold at night.</span></td>
-    <td><a href="../?islandcut=fenced&amp;attack=1" title="?islandcut=fenced&amp;attack=1">From the cut</a></td>
-    <td><a href="../?islandcut=fenced&amp;attack=door" title="?islandcut=fenced&amp;attack=door">At the door</a></td></tr>
-</table>
-<p class="muted">What each island's night adds, not paid for: thin <span data-supplied="thin">4 stations</span>, rich <span data-supplied="rich">5 stations</span>, fenced <span data-supplied="fenced">4 stations</span>.</p>
-
 <h2>The night on your own island</h2>
 <p>With an island of your own in this browser, the night on it as it stands: <a href="../?areas=1&amp;cut=landing" title="?areas=1&amp;cut=landing">from the control room</a>, or <a href="../?areas=1&amp;cut=landing&amp;attack=door" title="?areas=1&amp;cut=landing&amp;attack=door">from the first steps outside</a>. <code>cut=</code> names any area you own; with no island saved it is the land as it is sold. Your save is read and never written.</p>
 
@@ -88,12 +72,12 @@
   <tr><td><a href="../?park=compact&amp;escape=hunter" title="?park=compact&amp;escape=hunter">One kind of escape</a></td><td>compact, <code>sprawling</code> or <code>exposed</code> with one escape after another of the kind named: <code>first</code>, <code>hunter</code>, <code>runner</code>, <code>pair</code>, <code>rain</code>, <code>large</code> or <code>two</code>.</td></tr>
 </table>
 
-<h2>The island of areas</h2>
-<p>The larger island (docs/design/10 section 7): nine areas joined by roads, five of them with what stands at their middle ready built and three sold bare after them. An hour at the first speed is 33 days. The days are the zoo's: space stops them, 1 to 3 set their pace; planes bring the guests, who walk to what they came for, and an animal that gets out is answered on the control screen. Wheel out for the whole island and in on an area; build in each with the zoo's hands, fence open range, draw the stables' riding loop.</p>
+<h2>The island of squares</h2>
+<p>The larger island (docs/design/13, "The land"): 12 by 8 squares, bought and joined into zones, with roads along the grid between them. An hour at the first speed is 33 days. The days are the zoo's: space stops them, 1 to 3 set their pace; planes bring the guests, who walk to what they came for, and an animal that gets out is answered on the control screen. Wheel out for the whole island and in on a zone; build in each with the zoo's hands, fence open range, draw the stables' riding loop.</p>
 <table>
   <tr><th>Link</th><th>What it does</th></tr>
-  <tr><td><a href="../?areas=1" title="?areas=1">The island of areas, from the landing</a></td><td>Saved in this browser apart from every other run; a reload offers to continue it. <code>seed=</code> opens a new one on that land.</td></tr>
-  <tr><td><a href="../?areas=1&amp;seed=5&amp;days=16" title="?areas=1&amp;seed=5&amp;days=16">Sixteen days on, five hearts</a>, <a href="../?areas=1&amp;seed=2&amp;days=36" title="?areas=1&amp;seed=2&amp;days=36">thirty-six, all eight areas</a></td><td>The island as a scripted player builds it, saved nowhere. <code>days=</code> says how far.</td></tr>
+  <tr><td><a href="../?areas=1" title="?areas=1">The island, from the landing</a></td><td>Saved in this browser apart from every other run; a reload offers to continue it. <code>seed=</code> opens a new one on that land.</td></tr>
+  <tr><td><a href="../?areas=1&amp;seed=5&amp;days=16" title="?areas=1&amp;seed=5&amp;days=16">Sixteen days on</a>, <a href="../?areas=1&amp;seed=2&amp;days=36" title="?areas=1&amp;seed=2&amp;days=36">thirty-six</a>, <a href="../?areas=1&amp;seed=1&amp;days=30&amp;player=zoos" title="?areas=1&amp;seed=1&amp;days=30&amp;player=zoos">nothing but zoos</a>, <a href="../?areas=1&amp;seed=1&amp;days=30&amp;player=breeder" title="?areas=1&amp;seed=1&amp;days=30&amp;player=breeder">large animals bred</a></td><td>The island as a scripted player builds it, saved nowhere. <code>days=</code> says how far.</td></tr>
   <tr><td><a href="../?areas=1&amp;seed=5&amp;days=16&amp;big=1" title="?areas=1&amp;seed=5&amp;days=16&amp;big=1">The same, on the evening it all goes</a></td><td>The day runs to dusk, a minute and a half at the first speed.</td></tr>
   <tr><td><a href="../?areas=1&amp;seed=5&amp;days=16&amp;cut=stables" title="?areas=1&amp;seed=5&amp;days=16&amp;cut=stables">The night on its stables</a></td><td>The night on one area as it was built. <code>cut=</code> is <code>landing</code>, <code>stables</code>, <code>safari</code>, <code>aviary</code>, <code>hatchery</code>, <code>high</code>, <code>woods</code> or <code>townroad</code>.</td></tr>
 </table>
