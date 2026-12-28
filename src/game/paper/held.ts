@@ -8,22 +8,21 @@
  * down when it is let go. While it is nearer than arm's length the mouse moves the eyes over the paper and not the head.
  * It comes up where the eyes last were on it, never where the player is: finding that is his.
  */
-import { BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, NoColorSpace, PerspectiveCamera, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer, type Texture } from 'three'
+import { BufferAttribute, BufferGeometry, CanvasTexture, Color, DataTexture, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, NoColorSpace, PerspectiveCamera, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer, type Texture } from 'three'
 import { lookStock } from '../../assets/looks/brochure/index.ts'
 import { createHand, handFrame, sleeve } from '../../assets/looks/brochure/ownHands.ts'
-import type { IslePaper, ParkPaper } from '../../contract/paper.ts'
-import { drawIsleMarks, guessOnIsle, ISLE_SHAPE, isleMarksKey, islandSheet } from './island.ts'
+import { drawIsleMarks, guessOnIsle, isleMarksKey } from './island.ts'
 import type { FirstPersonView } from '../../contract/view.ts'
 import { compiled } from '../../gfx/compiled.ts'
 import { MAP_FACE } from '../../core/data/look.ts'
 import { LESSON } from '../../core/data/mapNight.ts'
-import { AREA_SHAPE, areaSheet } from './areaSheet.ts'
-import { SHEET_FACES } from './brochure/ink.ts'
-import { drawGuess, drawLesson, drawMarks, guessOf, guessReach, guessTakes, leaning, marksKey, PEN_FACES, type Guess } from './ink.ts'
+import { AREA_SHAPE } from './areaSheet.ts'
+import { drawGuess, drawLesson, drawMarks, guessOf, guessReach, guessTakes, leaning, marksKey, type Guess } from './ink.ts'
 import { overlap } from './labels.ts'
-import { loadFaces, onSheet, printSheet, scatter, SHEET, SIZE, type Box, type SheetDrawing, type Printed } from './sheet.ts'
+import { sizesOf } from './print.ts'
+import type { MadeSheet } from './sheets.ts'
+import { onSheet, scatter, SIZE, type Box } from './sheet.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { dayPicture, islePicture } from './dayPicture.ts'
 
 /** How the sheet is held. Lengths in shares of the window's height unless named otherwise. */
 export const HOLD = {
@@ -52,6 +51,8 @@ export const HOLD = {
    */
   light: { least: 0.34, most: 0.66, atFace: 0.74, lamp: 0.3, lampMetres: 11, colour: 0.62 },
   fov: 26,
+  /** Milliseconds of a frame that go to laying new print on it, while he reads it and while he does not. */
+  ink: { up: 3, down: 1.5 },
 } as const
 
 /** What the night leaves of an ink on the paper, or of a hand: the light at `p` (window heights from the eyes' place) and the lamp's. */
@@ -155,37 +156,6 @@ const HAND_FRAGMENT = `
     gl_FragColor = vec4(colour, 1.);
   }`
 
-/** A sheet as it is printed: the area he is in, or on the back of it the island (R342). */
-export interface MadeSheet { readonly canvas: HTMLCanvasElement; readonly printed: Printed; readonly drawing: SheetDrawing; readonly isle?: true }
-
-/** A task of the page's between two pieces: whatever else is drawn goes on. */
-const pause = (): Promise<void> => new Promise((done) => setTimeout(done))
-const across = (renderer: WebGLRenderer): number => Math.min(SHEET.pixels, renderer.capabilities.maxTextureSize)
-const faces = (): Promise<void> => loadFaces([...SHEET_FACES, ...PEN_FACES])
-
-/** One sheet a park in a page's life: a night begun again does not print it again. */
-const areas = new WeakMap<ParkPaper, Promise<MadeSheet>>()
-/** The sheet of the ground he is on; asked for ahead of the night it is for, it is ready then. */
-export function sheetOf(renderer: WebGLRenderer, paper: ParkPaper): Promise<MadeSheet> {
-  let made = areas.get(paper)
-  if (made === undefined) areas.set(paper, (made = Promise.all([dayPicture(renderer, paper.asLeft!, AREA_SHAPE, across(renderer), pause), faces()]).then(([day]) => { const drawing = areaSheet(paper, day); return { ...printSheet(drawing, day.width), drawing } })))
-  return made
-}
-
-/** The back of the paper, printed once a night: every leg of it is handed the same island anew. */
-let isle: { readonly of: string; readonly made: Promise<MadeSheet> } | null = null
-export function isleOf(renderer: WebGLRenderer, of: IslePaper): Promise<MadeSheet> {
-  const key = JSON.stringify(of)
-  if (isle?.of !== key) isle = { of: key, made: Promise.all([islePicture(renderer, of, ISLE_SHAPE, across(renderer), pause), faces()]).then(([day]) => { const drawing = islandSheet(of, day); return { ...printSheet(drawing, day.width), drawing, isle: true } }) }
-  return isle.made
-}
-
-/** What is on the board: the area he is in on top and the island on the back, on a road the island alone (R342). */
-export async function sheetsOf(renderer: WebGLRenderer, paper: ParkPaper | undefined, back: IslePaper | undefined): Promise<readonly MadeSheet[]> {
-  const top = paper?.asLeft === undefined ? [] : [await sheetOf(renderer, paper)]
-  return back?.asLeft === undefined ? top : [...top, await isleOf(renderer, back)]
-}
-
 export interface HeldPaper {
   /** Draws the sheet as `view` holds it. Call once a frame, after the night is drawn or before: it has its own canvas. */
   frame(view: FirstPersonView, seconds: number): void
@@ -211,7 +181,8 @@ export interface PaperStand {
   readonly uniforms: Record<string, { value: unknown }>
   readonly pages: { readonly marks: CanvasRenderingContext2D; readonly guess: CanvasRenderingContext2D; readonly wet: CanvasRenderingContext2D }
   readonly textures: { readonly marks: Texture; readonly guess: Texture; readonly wet: Texture }
-  print(sheet: HTMLCanvasElement): Texture
+  /** A sheet as the card has it: `ink` lays on it what has been printed since, for so many milliseconds and no longer; whether all there is lies there. */
+  print(sheet: MadeSheet): { readonly texture: Texture; ink(ms: number): boolean; dispose(): void }
   fit(): void
   /** Its programs are made and have drawn once. */
   readonly ready: Promise<void>
@@ -303,7 +274,41 @@ export function createPaperStand(night: HTMLCanvasElement): PaperStand {
     canvas, renderer, scene, camera, held, grips, textures, fit,
     uniforms: material.uniforms,
     pages: { marks, guess, wet },
-    print: (from) => texture(from, true),
+    print(sheet) {
+      const { width, height } = sheet, t = new DataTexture(null, width, height)
+      t.colorSpace = NoColorSpace
+      t.minFilter = LinearMipmapLinearFilter
+      t.magFilter = LinearFilter
+      t.anisotropy = anisotropy
+      t.generateMipmaps = true
+      // It is given its room at all its sizes, and nothing to put there yet.
+      t.source.dataReady = false
+      t.needsUpdate = true
+      renderer.initTexture(t)
+      const gl = renderer.getContext() as WebGL2RenderingContext, own = (renderer.properties.get(t) as { __webglTexture: WebGLTexture }).__webglTexture
+      // The small sizes first: they are the whole of it at arm's length.
+      const waits = Array.from({ length: sizesOf(width, height) }, () => new Set<string>()), wait = (key: string): void => void waits[Number(key.split(':')[0])]!.add(key)
+      for (const key of sheet.pieces.keys()) wait(key)
+      const off = sheet.told(wait)
+      return {
+        texture: t,
+        ink(ms) {
+          const from = performance.now()
+          for (let size = waits.length - 1; size >= 0; size--) for (const key of waits[size]!) {
+            if (performance.now() - from > ms) return false
+            const { image, x, y } = sheet.pieces.get(key)!
+            renderer.state.activeTexture(gl.TEXTURE0)
+            renderer.state.bindTexture(gl.TEXTURE_2D, own)
+            for (const how of [gl.UNPACK_FLIP_Y_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL]) gl.pixelStorei(how, false)
+            gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4)
+            gl.texSubImage2D(gl.TEXTURE_2D, size, x, y, gl.RGBA, gl.UNSIGNED_BYTE, image)
+            waits[size]!.delete(key)
+          }
+          return true
+        },
+        dispose() { off(); t.dispose() },
+      }
+    },
     ready: compiled(renderer, scene, camera).then(() => { if (!gone) renderer.render(scene, camera) }),
     dispose() {
       gone = true
@@ -321,12 +326,12 @@ export function createPaperStand(night: HTMLCanvasElement): PaperStand {
 
 /** `sheets`: what is on the board, the one on top first; the wheel, turned toward him at arm's length, turns it over (R342). The stand is the paper's from here on. */
 export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, sheets: readonly [MadeSheet, ...MadeSheet[]]): HeldPaper {
-  const { shape } = sheets[0].drawing
+  const { shape } = sheets[0]
   let made: MadeSheet = sheets[0]
   const { width: W, height: H } = SIZE
   const { canvas, renderer, scene, camera, held, grips, fit, uniforms: u, pages: { marks, guess, wet }, textures: { marks: marksTexture, guess: guessTexture, wet: wetTexture } } = stand
-  const prints = sheets.map((s) => stand.print(s.canvas))
-  u.uSheet!.value = prints[0]
+  const prints = sheets.map((s) => stand.print(s))
+  u.uSheet!.value = prints[0]!.texture
   const pool = u.uPool!.value as Vector2, dim = u.uDim as { value: number }, light = u.uLight as { value: Vector3 }, lamp = u.uLamp as { value: Vector3 }
 
   // ---------------------------------------------------------------- what the player does with it
@@ -437,10 +442,11 @@ export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, she
       marksTexture.needsUpdate = true
       return
     }
-    const guess = guessOf(shape, map)
-    guessNow = guess && leaning(guess, made.printed.words.map((w) => w.box))
+    const guess = guessOf(shape, map), printed = made.printed()
+    guessNow = guess && leaning(guess, printed.words.map((w) => w.box))
     taught = night2.lesson ? (taught ?? guessNow) : null
-    const key = marksKey(night2) + (taught === null ? '' : 'lesson')
+    // Once its names are printed his own words keep clear of them.
+    const key = `${marksKey(night2)}${taught === null ? '' : 'lesson'}${printed.words.length}`
     // As it comes up none of his own words lies where he now is; while he walks on with it up they stand.
     const takes = guessNow === null ? [] : guessTakes(guessNow), inTheWay = fresh && written.some((w) => takes.some((t) => overlap(w, t) > 0))
     fresh = false
@@ -448,8 +454,8 @@ export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, she
       marked = key
       const units = marks.canvas.width / W
       marks.setTransform(units, 0, 0, units, 0, 0)
-      const names = (written = drawMarks(marks, shape, made.printed, night2, takes))
-      if (taught !== null) drawLesson(marks, shape, { ...made.printed, words: [...made.printed.words, ...names.map((box) => ({ text: '', of: 'pen', box }))] }, taught, LESSON.margin)
+      const names = (written = drawMarks(marks, shape, printed, night2, takes))
+      if (taught !== null) drawLesson(marks, shape, { ...printed, words: [...printed.words, ...names.map((box) => ({ text: '', of: 'pen', box }))] }, taught, LESSON.margin)
       marksTexture.needsUpdate = true
     }
     penned(guessNow)
@@ -467,7 +473,7 @@ export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, she
   }
 
   // Rain: a drop darkens the paper where it lands; the sheet keeps the last few dozen.
-  const chance = scatter(Math.round(W + made.printed.words.length * 97))
+  const chance = scatter(Math.round(W + 97))
   const drops: { x: number; y: number; r: number }[] = []
   let due = 0.4
   const rain = (seconds: number): void => {
@@ -499,21 +505,15 @@ export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, she
   let raised = 0
   let hung = 0
   let time = 0
-  let gone = false
-
-  // Its big pictures go to the graphics card before he first asks for it, or the frame in which it comes up waits for them: each in a frame of its own.
-  void (async () => {
-    for (const p of prints) {
-      await new Promise((done) => requestAnimationFrame(done))
-      if (!gone) renderer.initTexture(p)
-    }
-  })()
 
   return {
     get lean() {
       return lean
     },
     frame(view, seconds) {
+      // What has been printed since: a little of it a frame, whether he has it up or not.
+      let left: number = up ? HOLD.ink.up : HOLD.ink.down
+      for (const p of prints) { const from = performance.now(); if (!p.ink(left)) break; left -= performance.now() - from }
       const e = view.entities.find((x) => x.key === 'held:map')
       const scene2 = view.way?.scene != null
       up = !scene2 && e !== undefined && e.at.y >= MAP_FACE.way.lift - 1e-6
@@ -559,7 +559,7 @@ export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, she
         turning = Math.min(1, turning + seconds / HOLD.seconds.turn)
         if (was < 0.5 && turning >= 0.5) {
           made = sheets[(sheets.indexOf(made) + 1) % sheets.length]!
-          u.uSheet!.value = prints[sheets.indexOf(made)]
+          u.uSheet!.value = prints[sheets.indexOf(made)]!.texture
           marked = guessed = ''
           ink(view)
         }
@@ -602,7 +602,6 @@ export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, she
       window.removeEventListener('mousemove', onMove, true)
       window.removeEventListener('contextmenu', onMenu, true)
       window.removeEventListener('blur', away)
-      gone = true
       for (const t of prints) t.dispose()
       stand.dispose()
     },

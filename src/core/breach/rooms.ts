@@ -414,6 +414,8 @@ function sawYouGo(level: Zoned, s: BreachState, x: HatchAt, events: GameEvent[])
   const saw = (a: Actor): boolean => {
     if (a.mode === 'dead' || a.mode === 'stunned' || a.busy !== undefined) return false
     const mind = s.prowl?.find((m) => m.pack === a.pack)
+    // R431: one alone does not lie down before the lid of a man who has shot one of them (`about`: a night on which the same ones come again).
+    if (mind?.about !== undefined && s.hands?.hurtOne === true && s.actors.filter((x) => x.pack === a.pack && x.mode !== 'dead').length === 1) return false
     if (mind !== undefined) return mind.knows === 'coming' || (mind.knows === 'curious' && mind.hadYou !== undefined) || (mind.knows === 'searching' && mind.sensed !== undefined && distance(mind.sensed, x.h.at) <= HATCH_WATCH.searchMetres) || (mind.knows === 'shy' && distance(mind.gun!.at, x.h.at) <= HATCH_WATCH.searchMetres)
     const att = s.attention[a.id] ?? IGNORING
     return att.state !== 'ignoring' || att.noticed > HUNTER_SIGHT.warnSeconds / 2 || (a.mode === 'search' && a.searchAt !== undefined && distance(a.searchAt, x.h.at) <= HATCH_WATCH.searchMetres)

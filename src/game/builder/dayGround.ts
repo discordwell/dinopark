@@ -27,7 +27,8 @@ export interface DayGround {
   /** Metres it stands over the lawn at a place: whoever is there stands so much higher (D287). */
   up(x: number, z: number): number
 }
-export function layGround(relief: Relief): DayGround & { dispose(): void } {
+/** What is drawn of a ground, where it has been worked out already. */
+export function made(relief: Relief): DayGround & { dispose(): void } {
   const group = reliefMesh(relief), laid = new WeakMap<readonly EntityView[], { readonly fenced: ReadonlySet<number> | undefined; readonly out: readonly EntityView[] }>()
   let alone: ReturnType<typeof reliefMesh> | null = null, grown: ReturnType<typeof bankLife> | null = null
   return {
@@ -58,12 +59,12 @@ export const shapeOf = (p: Pick<FbPark, 'pens' | 'kind' | 'decor'>): string =>
 
 const newWorker = (): Worker => new Worker(new URL('./dayGround.worker.ts', import.meta.url), { type: 'module' })
 
-type Made = ReturnType<typeof layGround>
+type Made = ReturnType<typeof made>
 
 /** The ground of one place, once, for a picture of it; null where it is level. */
 export const groundOnce = (of: GroundOf): Promise<Made | null> => new Promise((done) => {
   const worker = newWorker()
-  worker.onmessage = ({ data }: MessageEvent<GroundAnswer>) => { worker.terminate(); done(data.relief && layGround(data.relief)) }
+  worker.onmessage = ({ data }: MessageEvent<GroundAnswer>) => { worker.terminate(); done(data.relief && made(data.relief)) }
   worker.onerror = () => { worker.terminate(); done(null) }
   worker.postMessage({ id: '', turn: 0, of } satisfies GroundAsk)
 })
@@ -75,7 +76,7 @@ export function createDayGrounds(): DayGrounds {
     const at = places.get(data.id)
     if (!at || at.turn !== data.turn) return
     at.ground?.dispose()
-    at.ground = data.relief && layGround(data.relief)
+    at.ground = data.relief && made(data.relief)
   }
   return {
     of(id, shape, asked) {

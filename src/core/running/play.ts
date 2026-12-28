@@ -115,7 +115,6 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
   const clicks: { at: number; action: Action }[] = []
   const escapes: { at: number; result: EscapeResult }[] = []
   /** The tick the player's quiet began, his time being the clock's at the first speed. */
-  let quietFrom = run.tick
   const memo = newMemo()
   const rng = createRng(seed).fork(`pace:${player}`)
   const strewn = new Map<string, number>()
@@ -169,7 +168,6 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
       const result = playedBy(run, run.escape, answers as CommanderName)
       escapes.push({ at: run.tick / S, result })
       enterNow({ tick: run.tick, kind: 'result', result })
-      quietFrom = run.tick
       continue
     }
     if (run.sealed && options.post !== 'waits') enterNow({ tick: run.tick, kind: 'open' })
@@ -183,6 +181,9 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
       due = Math.max(due, run.tick + pace.letter * S)
     }
     if (run.tick >= due && !run.escape) {
+      // Whoever plays by a script is fond of none of them: the place one has left, or died in (frontback/left.ts), is ground for the next.
+      const left = emptyPens(run.park)[0]
+      if (left) enterNow({ tick: run.tick, kind: 'act', action: { type: 'sell', id: left.id } })
       const said = leaving && run.stage === 'closing' ? leave(run, leaving, asked, enterNow) : null
       if (said === 'gone') break
       const park: FbPark = { ...run.park, cashM: cashOf(run) }
@@ -204,8 +205,8 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
     }
     if (!runs(run)) continue
     tickRun(run)
-    const out = answers === 'closed' ? null : dueEscape(run, (run.tick - quietFrom) / S)
-    if (out && out.held !== null) { enterNow({ tick: run.tick, kind: 'held', pen: out.held, case: out.case.kind }); quietFrom = run.tick } else if (out) enterNow({ tick: run.tick, kind: 'out', case: out.case })
+    const out = answers === 'closed' ? null : dueEscape(run)
+    if (out) enterNow({ tick: run.tick, kind: 'out', case: out })
     onTick?.(run)
   }
   return { run, entries, clicks, escapes }
@@ -215,9 +216,6 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
 function leave(run: Run, how: Leaving, asked: Set<number>, enterNow: (e: Entry) => boolean): 'did' | 'gone' | null {
   const { tick } = run, move = run.move!
   if (how.lobby && move.paid === null && enterNow({ tick, kind: 'lobby' })) return 'did'
-  // Whoever plays by a script is fond of none of them: the place one has left (frontback/left.ts) is ground for the next, as for anybody who is short of it.
-  const left = emptyPens(run.park)[0]
-  if (left && enterNow({ tick, kind: 'act', action: { type: 'sell', id: left.id } })) return 'did'
   const sale = !asked.has(move.month) ? run.park.sale : undefined
   if (sale) {
     asked.add(move.month)

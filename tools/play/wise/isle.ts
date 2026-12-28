@@ -97,7 +97,7 @@ export function playWise(seed: number, name: string, w: IsleWay, days: number, s
   const zoo = zooOf(seed, w.zoo ?? 'wise'), left = w.lands ? { ...zoo, crates: zoo.crates.slice(0, w.lands.animals) } : zoo, landed = landIsle(seed, { ...left, cashM: Math.max(-20, left.cashM + (w.purse ?? 0)) }), r = startIsle(w.lands ? { ...landed, cashM: w.lands.cashM } : landed), desk = w.desk ?? 'good', S = RUN_CLOCK.ticksASecond
   const n: Record<string, number> = {}, spent: Record<string, number> = {}, happened: (Happened & { tick: number })[] = [], escapes: EscapeResult[] = [], rows: { day: number; cash: number; loan: number; guests: number; wanted: number; rooms: number; net: number; pens: number; areas: number; held: string; clicks: number; idle: number; safe: number }[] = []
   const bought: Record<string, number> = {}
-  let guards = 0, quiet = 0, told = 0, free = 0, clicks = 0, idle = 0, asks = 0, ripe = 0, longest = 0, since = 0
+  let guards = 0, told = 0, free = 0, clicks = 0, idle = 0, asks = 0, ripe = 0, longest = 0, since = 0
   const choices = ['egg', 'young', 'send', 'sellCrate', 'want', 'ask', 'breed', 'pair', 'write', 'nudge', 'loan']
   // --still: he stops the clock for what a person stops it for, his eggs and his letters (zoo-5: "I stopped the clock for every building bout"), so that they cost him money and no time.
   const still = process.argv.includes('--still') ? [...choices, 'swap', 'nursery', 'crate'] : []
@@ -114,14 +114,13 @@ export function playWise(seed: number, name: string, w: IsleWay, days: number, s
       free = r.tick + (!a ? 10 : w.still || still.includes(a.do) ? 1 : choices.includes(a.do) ? 4 : 10) * S
     }
     tickIsle(r)
-    quiet += 1 / S
     if (!r.escape) {
-      const due = dueOut(r, quiet)
-      if (due && due.held !== null) { enterIsle(r, { tick: r.tick, kind: 'held', area: due.area, pen: due.held, case: due.case.kind }); quiet = 0 } else if (due) enterIsle(r, { tick: r.tick, kind: 'out', area: due.area, case: due.case })
+      const due = dueOut(r)
+      if (due) enterIsle(r, { tick: r.tick, kind: 'out', ...due })
     }
     if (r.escape && !isleRuns(r)) {
       const result = resultOf(playEscape(fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, commander(desk)))
-      escapes.push(result); enterIsle(r, { tick: r.tick, kind: 'result', result }); quiet = 0
+      escapes.push(result); enterIsle(r, { tick: r.tick, kind: 'result', result })
     }
     for (const h of r.events.slice(Math.max(0, r.events.length - (r.told - told)))) happened.push(h)
     told = r.told

@@ -59,8 +59,8 @@ export interface ControlView {
   dispose(): void
 }
 
-/** How long the bill stands before the chair turns, in seconds. */
-const BILL = { stands: 2.9 } as const
+/** How long the bill stands before the chair turns, in seconds; and longer for each death, whose line is to be read. */
+const BILL = { stands: 2.9, aDeath: 2.2, most: 9 } as const
 /** Once nothing is loose: seconds before the rest is hurried, and how much. */
 const QUICK = { after: 1.5, rate: 3 } as const
 /** Pixels a team is taken from, a gate, and an animal, which does not stand still for the hand. */
@@ -536,7 +536,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
         acc = 1
         paint()
         bar.bill(result!)
-        if (t >= BILL.stands) {
+        if (t >= Math.min(BILL.most, BILL.stands + BILL.aDeath * (result!.deaths?.length ?? 0))) {
           beat = 'back'
           t = 0
           waiting = true

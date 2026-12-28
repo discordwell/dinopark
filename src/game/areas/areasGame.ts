@@ -64,7 +64,7 @@ import { H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, endsOf, isPath, penByI
 import { isleDay, momentsOf } from '../../core/frontback/moments.ts'
 import { DAY_TICKS, GATE_FROM, OPEN_TICKS, dayNamed, hourAt, ofDay, ridesOn, tickAt } from '../../core/running/clock.ts'
 import { byNow, gateSays, guestSays, pathSays, thoughtSays, type Says } from '../../core/view/runView.ts'
-import { BACK_HOME, FENCE_HELD, IS_OUT, POINTED, RUN_FIRST, SOLD, TOWER_WORDS } from '../../core/view/runWords.ts'
+import { BACK_HOME, IS_OUT, POINTED, RUN_FIRST, SOLD, TOWER_WORDS } from '../../core/view/runWords.ts'
 import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
 import { cellOfSpot, middleOf as middleOfPiece, type StatueOf } from '../../core/frontback/pieces.ts'
 import { squareOf } from '../../core/frontback/since.ts'
@@ -264,6 +264,8 @@ export interface AreasHooks {
 
 /** Half the view's height, metres, past which the whole island is in view and an area's tools are put away. */
 const WHOLE_FROM = 470
+/** Seconds between two times that one which can go at any moment leans on its electric fence. */
+const LEANS = 16
 /** Pixels of the photograph of a day of his own, as the zoo's last evening's. */
 const OWN_PRINT = { width: 720, height: 450 }
 /** What the island's clock goes at while a film is on, in times its first speed. */
@@ -420,7 +422,6 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let unfinished = r.escape ? start.left?.fight : undefined
   /** The first morning with none of them set down (R421, arrival.ts), when the first of them was, and whether he has asked what a day costs. */
   let alone = onlyThey(r.isle), firstSet: number | null = null, askedCosts = false
-  let quiet = Math.max(0, r.tick - r.isle.lastOver) / RUN_CLOCK.ticksASecond
   let rain = 0, dryAt = -1
   let over = false
   /** The game's picture is to be taken with the next frame. */
@@ -559,13 +560,13 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   const showLost = (l: Lost, picture: string | null): void => { post({ html: lostNote(r.isle, l, picture), seconds: 24, slows: true, from: l.animal.name }); sound('ui.card') }
   /** Whoever looks after the one that goes next has seen it begin, and says so once for each animal and cure, on no two days running (R332: three in a row got out before anybody named one). */
-  let warned = -9
+  let warned = -9, leansAt = 0
   const warnNow = (): void => {
-    const t = threatOf(r, quiet)
+    const t = threatOf(r)
     if (!t?.warns || !t.at || r.isle.day < warned + 2 || said.has(`warns:${t.why}`)) return
     said.add(`warns:${t.why}`)
     warned = r.isle.day
-    say(t.at.area, () => { const n = threatOf(r, quiet); return n?.why === t.why && !r.escape ? n.warns : null }, 14, undefined, undefined, 'The head keeper')
+    say(t.at.area, () => { const n = threatOf(r); return n?.why === t.why && !r.escape ? n.warns : null }, 14, undefined, undefined, 'The head keeper')
   }
   /** What is clicked on such a letter, on the island's map or by the asks. */
   const onLost = (e: MouseEvent): void => {
@@ -679,13 +680,6 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         if (at) glideTo({ x: s.x + at.x, z: s.z + at.z, half: OUT_VIEW }, 0.7)
         break
       }
-      case 'held': {
-        const name = nameOf(h.area, h.pen)
-        // Seen where the view is on it (life.ts, a spark where it meets the wire); said wherever he is.
-        if (h.area === active && view.half <= WHOLE_FROM) of(lives, h.area, createLife).tries(h.pen)
-        else { sound('relay.breaker', 0.4); say(null, [FENCE_HELD(name), wellAt(r.isle, h.area, [h.pen]) ?? ''].join(' ').trim(), 7) }
-        break
-      }
       case 'back': {
         const { result, area } = h
         // Its keeper is by its gate as it comes home, whoever brought it, and by the gate of one that does not (R410).
@@ -695,7 +689,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         }
         // Whoever got away leaves its pen empty (R331): nobody new has it.
         const by = broughtBy(huntToday(r.isle))
-        line$ = { who: null, text: BACK_HOME(result, () => null, by), since: clock, until: clock + FB_VIEW.reactSeconds * (by.length ? 2.1 : 1.6) }
+        line$ = { who: null, text: BACK_HOME(result, by), since: clock, until: clock + FB_VIEW.reactSeconds * (by.length ? 2.1 : 1.6) }
         const at = middleOf(area, result.pen) ?? emptyMid(area, result.pen)
         if (at) float(at, moneyDelta(-result.billM), false)
         break
@@ -811,21 +805,16 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (ofDay(r.tick) === 0) start.onSoon?.(r, false)
     // While he sits in a ride of his nothing breaks out.
     if (seat.on()) return
-    if (bigNow(r, quiet)) { enterNow({ tick: r.tick, kind: 'big' }); return }
+    if (bigNow(r)) { enterNow({ tick: r.tick, kind: 'big' }); return }
     if (own.keepsPeace(clock)) return
     // As in the zoo, a test ride comes home first.
     if (lines.has(active) && lines.now().testing()) return
-    const c = dueOut(r, quiet)
-    if (!c) return
-    if (c.held === null) return void enterNow({ tick: r.tick, kind: 'out', area: c.area, case: c.case })
-    // The fence held: as after an escape, nothing tries again for a while.
-    quiet = 0
-    enterNow({ tick: r.tick, kind: 'held', area: c.area, pen: c.held, case: c.case.kind })
+    const due = dueOut(r)
+    if (due) enterNow({ tick: r.tick, kind: 'out', ...due })
   }
   const runClock = (seconds: number): number => {
     const ticks = rate()
     if (!isleRuns(r)) { owed = 0; return 0 }
-    if (!paused && !isStopped() && !ownDay.isOpen() && !seat.on()) quiet += seconds
     owed += seconds * ticks
     while (owed >= 1 && isleRuns(r)) { tickIsle(r); owed--; comes() }
     if (!isleRuns(r)) owed = 0
@@ -834,7 +823,6 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return paused ? 0 : (seconds * ticks) / RUN_CLOCK.ticksASecond
   }
   const finish = (result: EscapeResult): void => {
-    quiet = 0
     enterNow({ tick: r.tick, kind: 'result', result })
     // The builder as it was left.
     if (before) { view = before; before = null; glide = null }
@@ -1455,10 +1443,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       inspect = { kind: 'resort', id: empty.h.resort.id }
     },
     threat() {
-      const t = threatOf(r, quiet)
+      const t = threatOf(r)
       if (!t) return
       // As it stands from one moment to the next, with the cure; and there, with the card that has it.
-      say(null, () => threatOf(r, quiet)?.says ?? null, 12)
+      say(null, () => threatOf(r)?.says ?? null, 12)
       if (t.at) find(t.at.area, t.at.pen)
     },
     letter() { if (hud.empty()) letterUp() },
@@ -1530,7 +1518,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const goesNow = (): HudView['alarm'] => {
     if (goesAt.tick !== r.tick || goesAt.of !== r.isle) {
       const was = goesAt.who
-      goesAt = { tick: r.tick, of: r.isle, who: r.escape || r.cut || control || seat.on() || own.keepsPeace(clock) ? null : nearOnIsle(r, quiet) }
+      goesAt = { tick: r.tick, of: r.isle, who: r.escape || r.cut || control || seat.on() || own.keepsPeace(clock) ? null : nearOnIsle(r) }
       if (goesAt.who && !was) speed = 0
     }
     const { who } = goesAt, middle = who && middleOf(who.area, who.pens[0]!), p = middle && scene.toScreen(middle.x, middle.z, 14)
@@ -2196,7 +2184,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const man = pointer && !tool && view.half <= WHOLE_FROM && !looking && !r.escape && garden.hand.holding() === null && !(lines.has(active) && lines.now().holding()) ? six.at(pointer, (x, z, y) => toPage(x, z, y)) : null
     if (man !== null) {
       const by = six.by(man), { site } = areaOf(r.isle, active)!
-      six.speaks(man, keeperSays({ park: site, holds: r.isle.holds?.filter((h) => h.area === active) }, site.pens.find((p) => (by === null ? p.carer === man : p.id === by))))
+      six.speaks(man, keeperSays(site.pens.find((p) => (by === null ? p.carer === man : p.id === by))))
       staying = watch = null
       inspect = asked = null
       sound('ui.pick', 0.6)
@@ -2626,7 +2614,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const read = readIsle(asTried(isle)), run = walkOf(r, active), t = ofDay(r.tick), open = t > GATE_FROM && t < OPEN_TICKS
     // Everyone in the area in view, as the zoo's own screens have them.
     const lived = run && !looking ? of(lives, active, createLife) : null, folk = run && !looking ? of(people, active, (id) => createPeople((l, cabin, k) => lines.seat(id, l, cabin, k))) : null
-    const poses = run && lived ? lived.frame(run, life, lines.has(active) ? lines.now().trains() : [], seconds, lines.has(active) ? lines.now().glass() : [], threatOf(r, quiet)?.soon.flatMap((g) => (g.area === active ? [g.pen] : [])), sits?.afoot ? seat.where() : null) : new Map()
+    const poses = run && lived ? lived.frame(run, life, lines.has(active) ? lines.now().trains() : [], seconds, lines.has(active) ? lines.now().glass() : [], threatOf(r)?.soon.flatMap((g) => (g.area === active ? [g.pen] : [])), sits?.afoot ? seat.where() : null) : new Map()
+    // One that can go at any moment leans on its electric fence now and then, and is thrown back: seen, and not said.
+    if (lived && clock > leansAt && !r.escape) { leansAt = clock + LEANS; for (const g of threatOf(r)?.soon ?? []) if (g.area === active && penById(areaOf(isle, active)!.site, g.pen)?.fence === 'electric') lived.tries(g.pen) }
     // Whoever he comes by looks up at him, and one that knows him calls.
     const under = sits?.under, own_ = under && run ? penById(run.park, under.pen) : undefined, its = under && hatchOf(under.pen)
     // Under the lid of its hatch it is the pen's own animal that comes to him, and nobody else knows that he is there.
@@ -2688,7 +2678,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const runs = !whole && !looking && !tool && !control && !breed.isOpen() && inspect?.kind === 'pen' && !shownPen ? looseBy(areaOf(isle, active)!, inspect.id) : undefined, runsAt = runs && scene.stageOf(active)?.roaming().get(runs.who.id)
     if (staying !== null && staying !== (shownPen?.id ?? runs?.who.id)) staying = null
     const corner = shownPen ? toPage((xOf(shownPen.corner) + sideOf(shownPen)) * M, yOf(shownPen.corner) * M) : runsAt ? toPage(runsAt.x, runsAt.z) : null, shownWho = shownPen ?? runs?.who
-    const known = shownPen ? animalOf(r, active, shownPen.id, lived?.doing(shownPen.id) ?? null, quiet) : runs ? looseOf(r, active, runs.who.id, runsAt?.does ?? null) : null
+    const known = shownPen ? animalOf(r, active, shownPen.id, lived?.doing(shownPen.id) ?? null) : runs ? looseOf(r, active, runs.who.id, runsAt?.does ?? null) : null
     const ring = ringNow(), set = known && justSet()
     const animal = known && scene.stageOf(active)?.rides(known.pen) ? { ...known, does: SAY.onLoop } : known
     const clicked = animal && set?.id === animal.pen ? { ...animal, justSet: { turns: set.turns, turn: SAY.justSet.turn, back: SAY.justSet.back(set.backM), ...(SAY.justSet.why(set.paidM) ? { why: SAY.justSet.why(set.paidM) } : {}) } } : animal
@@ -2699,12 +2689,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       heardOn = shownWho?.id
       if (shownWho?.genes && !(shownPen && lived?.doing(shownPen.id)?.what === 'sleeps')) cues.push({ sound: 'animal.call', at: null, volume: 0.28, by: shownWho.species, cents: voiceCents(shownWho.genes) })
     }
-    // One thrown back by its fence: the spark, its cry, and whose it was, as it happens.
+    // One thrown back by its fence: the spark and its cry.
     for (const s of lived?.sparks() ?? []) {
       const p = penById(areaOf(isle, active)!.site, s.pen), at = { x: areaSpec(active).x + s.x, y: 2, z: areaSpec(active).z + s.z }
       over_.spark(s.x, s.z)
-      cues.push({ sound: 'relay.breaker', at, volume: 0.8 }, { sound: 'park.gasp', at: null, volume: 0.35 })
-      if (p) { cues.push({ sound: 'animal.roar', at, volume: 0.7, by: p.species, cents: voiceCents(p.genes) }); say(null, [FENCE_HELD(p.name), wellAt(isle, active, [p.id]) ?? ''].join(' ').trim(), 7) }
+      cues.push({ sound: 'relay.breaker', at, volume: 0.8 })
+      if (p) cues.push({ sound: 'animal.roar', at, volume: 0.7, by: p.species, cents: voiceCents(p.genes) })
     }
     for (const k of lived?.knocks() ?? []) cues.push({ sound: KNOCKS[k.how].sound, at: { x: areaSpec(active).x + k.x, y: 2, z: areaSpec(active).z + k.z }, volume: 0.6, count: KNOCKS[k.how].heavy })
     for (const c of lived?.cries() ?? []) cues.push({ sound: c.how === 'roar' ? 'animal.roar' : 'animal.call', at: { x: areaSpec(active).x + c.x, y: 2, z: areaSpec(active).z + c.z }, volume: 0.6, by: penById(areaOf(isle, active)!.site, c.pen)!.species })
@@ -2815,7 +2805,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     offer = control || r.escape || r.cut || offered ? offer : offers.look(isle)
     // On the first morning they are all there is; what a day costs and the rooms come forward as they stand in his way (R421).
     const bills = billsNext(r), way = inTheWay(isle, read, bills), rooms = tellsRooms(isle, way), whyNow = whyOf(r, tooSafe), days = calendarOf(r)
-    const { strip, ask } = alone ? { strip: cameStrip(isle), ask: null } : askOf(isle), was = isle.nights.at(-1), threat = threatOf(r, quiet)
+    const { strip, ask } = alone ? { strip: cameStrip(isle), ask: null } : askOf(isle), was = isle.nights.at(-1), threat = threatOf(r)
     // The hotel's manager, who asks for a resort, waits as his word does (hint): till they are all out of their crates, or somebody finds no room.
     const asks = (h: HeartId): boolean => !alone && !(h === 'landing' && !rooms && isle.crates.some((c) => c.zoo))
     const wishes: Ask[] = inOrder(isle).flatMap(({ id: h }) => { const w = asks(h) ? wishNow(isle, h) : null, at = w && whereOf(isle, h, w.id); return w && at ? [{ ...w, at }] : [] })
