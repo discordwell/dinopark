@@ -242,7 +242,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
   const underStairs = linePads(level, park)
   pads.push(...underStairs, ...coasterPads(level, park), ...tunnelPads(level, park))
 
-  const steps = new Set<number>(), oneWay = new Set([...alongside(laid?.ride ?? [], lane, m), ...walkedAlong(walk, lane)])
+  const steps = new Set<number>(), oneWay = new Set([...alongside(laid?.ride ?? [], lane, m), ...walkedAlong(walk, lane), ...deckedOver(park, lane)])
   park.walk.forEach((c, i) => {
     const next = park.walk[i + 1]
     if (next !== undefined && next !== c) steps.add(pairKey(c, next))
@@ -282,6 +282,9 @@ const walkedAlong = (walk: ReadonlySet<number>, lane: ReadonlySet<number>): numb
   const both = (c: number | null): boolean => c !== null && walk.has(c) && lane.has(c)
   return [...lane].filter((c) => both(c) && SIDES.some(({ out: o }) => both(cellAt(cellX(c as SiteCell) + o.x, cellY(c as SiteCell) + o.z))))
 }
+
+/** And those a guests' deck before a pen stands on: by day it stands on the level, and with the lane sunk under it its foot was on that floor, two metres and more down (687, 2026-12-28: 12 of 373 zones with lanes). */
+const deckedOver = (park: Pick<ParkState, 'views'>, lane: ReadonlySet<number>): number[] => park.views.flatMap((v) => (v.kind === 'glass' ? [] : v.cells.filter((c) => lane.has(c))))
 
 /** The squares a walk, a lane or a strip of ground lies on over the river, which runs on under it. */
 function overWater(use: readonly Use[]): Set<number> {

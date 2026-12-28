@@ -76,6 +76,17 @@ it('are level where his guests’ walk goes along one, and sunk with a bridge ov
   expect(land.crossings.some((c) => c.id.startsWith('walk:') && fromSegment([c.a.x, c.a.z], [c.b.x, c.b.z], { x: (x0 + 0.5) * M, z: (cross + 0.5) * M }) < 2)).toBe(true)
 }, 60_000)
 
+// 687 (2026-12-28): of 373 zones with lanes twelve had a guests' deck with its foot on the floor of a sunk one, two metres and more under where it stands by day.
+it('are level where a guests’ deck stands on one, and sunk on either side of it', () => {
+  const { isle, id } = withKind({ ...landIsle(3, { cashM: 900, crates: [] }), cashM: 900 }, 'stables', 0), { level, park } = layVisit(isle, id, 'calm')
+  const barns = park.stands!.filter((s) => s.what === 'barn'), x = Math.min(...barns.map((b) => b.x)) - 1, y = Math.min(...barns.map((b) => b.y)) - 1, low = Math.max(...park.stands!.map((s) => s.y + s.d)) + 4
+  const lane = Array.from({ length: low - y }, (_, i) => ((low - i) * SITE.width + x) as SiteCell), under = lane[Math.floor(lane.length / 2)]!, grid = level.grid.map((k, c) => (lane.includes(c as SiteCell) ? ('path' as const) : k))
+  const laid = { ...park.laid!, lane, doors: [], ride: [], walk: park.laid!.walk.filter((c) => !lane.includes(c)) }, deck = { id: 1 as never, pen: 1 as never, kind: 'deck' as const, cells: [under], dve: 0 }
+  const height = (views: typeof park.views): number => surfaceAt(groundOf(landOf({ ...level, grid }, { ...park, views, laid }, [], true)!), ((under % SITE.width) + 0.5) * M, (Math.floor(under / SITE.width) + 0.5) * M)
+  expect(height([])).toBeLessThan(-1.5)
+  expect(height([deck])).toBeGreaterThan(-0.3)
+}, 60_000)
+
 it('has footbridges that go on another way where the way they carry does, and straight ones left whole', () => {
   const at = (n: number, x: (i: number) => number, z: (i: number) => number) => Array.from({ length: n + 1 }, (_, i) => ({ x: x(i), z: z(i) }))
   // East for twenty metres, and south for twenty.
