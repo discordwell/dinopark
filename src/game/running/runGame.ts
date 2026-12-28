@@ -689,7 +689,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   })
 
   const garden = createGardenHand(overlay, {
-    ground: () => 'zoo',
+    ground: () => 'zoo', pointer: () => pointer,
     moments(id) { const pen = penById(run.park, id); return pen ? [...hadBefore(run, pen), ...momentsOf(run.park, pen, 'zoo', (day) => calledDay(run, day))] : [] },
     park: () => parkNow(), run: () => run, act: doAct, play: (s, v) => sound?.play(s, v), screenOf: (x, z, y) => screen.screenOf(x, z, y), pageOf: (x, z) => screen.pageOf(x, z), far: () => screen.half() > GARDEN_FAR, look: (x, z) => screen.look(x, z), covered: (x, y) => screen.covered(x, y),
     aside(places) { const list = overlay.querySelector('.fb-pal')?.getBoundingClientRect(); if (list) asideAt(places, list) },

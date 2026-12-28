@@ -75,6 +75,8 @@ export interface GardenHost {
   /** The map goes from under the list, where any of these places of the ground lies under it, by no more than it must. */
   aside(places: readonly Point[]): void
   covered(x: number, y: number): boolean
+  /** Where the pointer is on the page. */
+  pointer?(): { readonly x: number; readonly y: number } | null
   /** The view is so far off that a piece is a few pixels. */
   far?(): boolean
 }
@@ -490,13 +492,11 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   /** The plates near enough to be read, each on the foot of what it is on. */
   const plates = document.createElement('div'), brass = new Map<number, HTMLElement>()
   let invited: number | null = null
-  const pointer = { x: -999, y: -999 }, onPointer = (e: PointerEvent): void => { pointer.x = e.clientX; pointer.y = e.clientY }
-  window.addEventListener('pointermove', onPointer, { capture: true })
   plates.className = 'gd-plates'
   overlay.prepend(plates)
   plates.addEventListener('click', () => { if (invited !== null) { tool.open(invited); host.play('ui.card', 0.7) } })
   const drawPlates = (): void => {
-    const seen = new Set<number>()
+    const seen = new Set<number>(), pointer = host.pointer?.()
     for (const p of host.park().decor ?? []) {
       const asks = !p.plate && p.id === invited
       if (!p.plate && !asks) continue
@@ -508,7 +508,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       const text = p.plate ?? PLATE.bare
       if (el.textContent !== text) el.textContent = text
       // On the page with a bar one is read from afar only where the pointer is (src/game/bar/style.ts).
-      el.className = asks ? 'bare' : Math.hypot(pointer.x - at.x, pointer.y - at.y) < POINTED ? 'at' : ''
+      el.className = asks ? 'bare' : pointer && Math.hypot(pointer.x - at.x, pointer.y - at.y) < POINTED ? 'at' : ''
       el.style.transform = `translate(${Math.round(at.x)}px,${Math.round(at.y + 6)}px) translate(-50%,0)`
     }
     for (const [id, el] of brass) if (!seen.has(id)) { el.remove(); brass.delete(id) }
@@ -670,7 +670,6 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       panel.el.style.top = px(Math.min(innerHeight - h - 90 * words(), Math.max(150 * words(), (at?.y ?? innerHeight / 2) - h / 2)))
     },
     dispose() {
-      window.removeEventListener('pointermove', onPointer, { capture: true })
       panel.dispose()
       plates.remove()
       style.remove()
