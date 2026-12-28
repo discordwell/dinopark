@@ -114,7 +114,8 @@ export function createLastDayCard(overlay: HTMLElement, name: (asked: LastDayAsk
       el.hidden = !shown
       if (!shown) return
       el.style.top = px(top)
-      el.style.height = px(Math.min(TALL * words(), innerHeight - top - 20 * words()))
+      // The bar and its news stand at the foot of the page (R442): the button that ends the card lay under them in a window 700 high.
+      el.style.height = px(Math.min(TALL * words(), innerHeight - top - 94 * words()))
       panel.set(lastDayHtml(shown, twice.asks('off')))
     },
     dispose() { panel.dispose(); style.remove() },
