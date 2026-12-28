@@ -391,7 +391,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   onLand.append(towerMoveArrow)
   let towerEdgeKey = ''
   const scene = createTopDownScene(host, { width: W, height: H, cellWorldMetres: M }, (cell) => on.pick(cell), { draws: () => on.draws?.() ?? false, onDraw: (_, done) => on.drawn?.(done) })
-  const advisor = barOf(overlay)?.advisor() ?? createAdvisor(overlay)
+  const page = barOf(overlay), advisor = page?.advisor() ?? createAdvisor(overlay)
   let askedAt: NonNullable<RunningPart['asked']> | null = null
 
   const pal = createPanel(overlay, 'fb-pal', (action, data) => {
@@ -1269,7 +1269,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         advisor.react(LIT_GROUND, FB_VIEW.reactSeconds)
       }
       const repeat = heldNow !== null && heldNow !== lastHeld ? repeatKind(m.park, m.held) : null
-      if (repeat && !firstSaid.has('repeat')) {
+      // On the page with a bar the hand's own words say it at the pointer, and nothing is said twice (R442).
+      if (repeat && !page && !firstSaid.has('repeat')) {
         firstSaid.add('repeat')
         advisor.react(REPEAT_KIND(animalName(repeat.species), repeat.nth, repeat.share), FB_VIEW.reactSeconds)
       }
