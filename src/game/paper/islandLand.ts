@@ -294,7 +294,7 @@ function plain(ctx: Ctx, seed: number, amount: number, ink: string): void {
 
 function relief(c: SheetContext, a: IslePaper['areas'][number]): void {
   const { ctx } = c
-  if (a.id === 'lake') {
+  if (a.kind === 'lake') {
     bank(ctx, [[-25, 72], [-4, 99], [42, 113], [58, 107], [23, 92], [7, 68], [-6, 63]])
     bank(ctx, [[118, 107], [159, 95], [188, 73], [189, 54], [168, 60], [154, 78], [116, 93]])
     lake(ctx)
@@ -363,7 +363,7 @@ function relief(c: SheetContext, a: IslePaper['areas'][number]): void {
       break
     }
     case 'shore':
-      if (a.id === 'landing') {
+      if (a.kind === 'landing') {
         grove(c, [[60, -1], [77, 3], [159, 28], [159, 50], [45, 119], [60, 122]], true)
         if (a.own) {
           ctx.fillStyle = INK.navy
@@ -380,8 +380,8 @@ function relief(c: SheetContext, a: IslePaper['areas'][number]): void {
       }
       break
     case 'meadow':
-      plain(ctx, a.id === 'stables' ? 73 : 240, 40, '#90b65d')
-      if (a.id === 'stables') {
+      plain(ctx, a.kind === 'stables' ? 73 : 240, 40, '#90b65d')
+      if (a.kind === 'stables') {
         brook(ctx, [[48, -49], [35, -20], [-4, -8], [-3, 29], [-2, 82], [4, 112], [86, 115], [44, 152], [66, 169], [61, 196]])
         water(ctx, [[33, -62], [61, -62], [70, -55], [55, -42], [28, -45]])
         grove(c, [[130, -2], [155, -1], [142, 3], [179, 86], [9, 109], [18, 116], [35, 118]])

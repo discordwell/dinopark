@@ -6,7 +6,7 @@
  * it, and a square of net two lookouts see counts once. So the net and all that is not the net want the same ground.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { HEART, NET, type HeartId } from '../data/areas.ts'
+import { NET, heartOf, type Hearted } from '../data/areas.ts'
 import { N, cellOf, endsOf, isPath, sideOf, squareCells, xOf, yOf, type Turn } from '../frontback/park.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { Area, Lookout } from './state.ts'
@@ -54,7 +54,7 @@ export function flightOf(masts: readonly number[]): number {
 }
 
 export const roomOf = (masts: readonly number[]): number => Math.min(NET.flyersMost, Math.floor(coveredBy(masts).length / NET.room))
-export const givenMasts = (heart: HeartId): readonly number[] => (HEART[heart].net?.masts ?? []).map(([x, y]) => cellOf(x, y))
+export const givenMasts = (area: Hearted): readonly number[] => (heartOf(area).net?.masts ?? []).map(([x, y]) => cellOf(x, y))
 
 /** Rock a mast may stand on: a ridge square with no mast on it or beside it. */
 export const takesMast = (area: Area, c: number): boolean =>
@@ -127,7 +127,7 @@ export function readSky(area: Area): SkyReading | null {
   })
   const seen = cells.length ? seenN / cells.length : 0, n = sky.flyers.length
   // Rock to hang on: a rock's face in the net that no mast stands on, or the gorge's own ledges.
-  const gorge = new Set(HEART[area.id].pieces.filter((p) => p.what === 'gorge').flatMap((p) => Array.from({ length: p.w * p.d }, (_, i) => cellOf(p.x + (i % p.w), p.y + Math.floor(i / p.w)))))
+  const gorge = new Set(heartOf(area).pieces.filter((p) => p.what === 'gorge').flatMap((p) => Array.from({ length: p.w * p.d }, (_, i) => cellOf(p.x + (i % p.w), p.y + Math.floor(i / p.w)))))
   const shows = n === 0 || seenN === 0 ? [] : SHOWS.filter((s) => s === 'circle' || (s === 'glide' && flight >= NET.glide) || (s === 'flock' && n >= NET.flock)
     || (s === 'hang' && cells.some((c) => had[c] && (gorge.has(c) || (site.terrain[c] === 'ridge' && !sky.masts.includes(c)))))
     || (s === 'dive' && cells.some((c) => had[c] && site.terrain[c] === 'water')))

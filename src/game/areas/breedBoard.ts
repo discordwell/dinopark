@@ -8,7 +8,7 @@ import { coatInk, type Coat } from '../../assets/looks/brochure/index.ts'
 import { ROOF_SIGN, roofSignWide } from '../../assets/looks/brochure/island/arrival.ts'
 import { natural } from '../../assets/looks/brochure/island/portraits.ts'
 import type { Area, Breed } from '../../core/areas/state.ts'
-import { HEART, NURSERY } from '../../core/data/areas.ts'
+import { NURSERY, heartOf } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { xOf, yOf, type Turn } from '../../core/frontback/park.ts'
 import { YAW } from './areaEntities.ts'
@@ -26,7 +26,7 @@ export function plankOf(b: Breed): Plank {
 export function nurseHouse(area: Pick<Area, 'id' | 'nursery'>): { readonly x: number; readonly z: number; readonly half: number; readonly turn: Turn; readonly scale: number } | null {
   const n = area.nursery
   if (n) return { x: (xOf(n.corner) + NURSERY.side / 2) * M, z: (yOf(n.corner) + NURSERY.side / 2) * M, half: (NURSERY.side / 2) * M, turn: n.turn, scale: 0.97 }
-  const p = HEART[area.id].pieces.find((q) => q.what === 'incubator')
+  const p = heartOf(area).pieces.find((q) => q.what === 'incubator')
   return p ? { x: (p.x + p.w / 2) * M, z: (p.y + p.d / 2) * M, half: (p.w / 2) * M, turn: p.turn, scale: 1 } : null
 }
 
