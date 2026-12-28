@@ -110,7 +110,7 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
     ...(level.skyline === undefined ? {} : { skyline: level.skyline }),
     ...(level.road?.town === undefined ? {} : { town: townScene(level)! }),
     // And over an area's own gate, for whoever looks for the way out of it (far-1 sought it for a minute with the paper saying he stood at it).
-    ...(level.onward !== true || level.way === undefined ? {} : { gateNames: [nameOverGate(level.way.town.gate, (p) => surfaceAt(g, p.x, p.z), level.rooms?.[0]?.hall)] }),
+    ...(level.onward !== true || level.way === undefined ? {} : { gateNames: [nameOverGate(level.way.town.gate, (p) => surfaceAt(g, p.x, p.z), level.called)] }),
     ...(level.rooms === undefined || level.paper === undefined ? {} : { namesBelow: [...nameSpots(level), ...houseNames(level)] }),
     railCaps: (flat.railCaps ?? []).flatMap((c) => capsOnLand(land, g, c)),
     cables: [],

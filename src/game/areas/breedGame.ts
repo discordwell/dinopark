@@ -6,7 +6,7 @@
 import { pageFrame } from '../bar/window.ts'
 import { words } from '../front/words.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { HATCHERY, LAB, MARKET, NURSERY, type HeartId } from '../../core/data/areas.ts'
+import { HATCHERY, LAB, MARKET, NURSERY, type HeartId, type Speaker } from '../../core/data/areas.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
 import { COPIES, DRAWN, TRAITS, copiesOf, givesOf, lacksOf, ofItsKind, shown, withCopies, type Copy, type Genes, type Pair, type Trait } from '../../core/data/genes.ts'
 import type { Asked } from '../../core/data/breeding.ts'
@@ -38,7 +38,7 @@ import { BREED_CSS, bookHtml, bornHtml, clicked, familyHtml, labHtml, lampHtml, 
 import type { Portraits } from './portrait.ts'
 
 /** The nurse speaks for every nursery, wherever it stands. */
-const NURSE: HeartId = 'hatchery'
+const NURSE: Speaker = 'hatchery'
 /** Pixels the strip's picture gives where there is no room (breedUi.ts `.wantstrip.small`). */
 const STRIP_GIVES = 52
 /** Milliseconds what the nurse says of the animal he wants stands open in an area when it is new. */
@@ -51,9 +51,9 @@ export interface BreedHost {
   readonly active: () => HeartId
   readonly act: (a: AreaAct) => boolean
   /** As a function a line is said for as long as it is so (R328). */
-  readonly say: (who: HeartId | null, line: string | (() => string | null), seconds?: number) => void
+  readonly say: (who: Speaker | null, line: string | (() => string | null), seconds?: number) => void
   /** Says it unless it has been said; true when it was now. */
-  readonly once: (key: string, who: HeartId | null, line: string | (() => string | null), seconds?: number) => boolean
+  readonly once: (key: string, who: Speaker | null, line: string | (() => string | null), seconds?: number) => boolean
   /** A click on this line does that. */
   readonly leads: (text: string, go: () => void) => void
   /** The pictures he has hung (hisWall.ts, R400), all that hang there from now on, and the camera in his hand. */

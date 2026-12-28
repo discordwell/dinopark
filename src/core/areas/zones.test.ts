@@ -6,7 +6,7 @@ import { roadLies } from '../journey/roadLies.ts'
 import { KIND, TURNS, cellOf } from '../frontback/park.ts'
 import { SQUARE_M, heartOf, kindOf } from '../data/areas.ts'
 import { withOneNight } from '../breach/oneNight.ts'
-import { townSide } from '../breach/townWall.ts'
+import { townGround, townSide } from '../breach/townWall.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { reachOf, unreached } from '../testing/landReach.ts'
 import { gateName } from '../data/journey.ts'
@@ -70,12 +70,12 @@ describe('an island with two stables and three zoos', () => {
     expect(gateName(second!, { [second!]: 'Far barn' })).toBe('Far barn')
   }, 120_000)
 
-  // Two of six scripted nights stopped at this, 2026-12-27: a resort of one square has no room for the pen that a night is led by, and the road beside it, from which its houses are seen, could not be laid.
-  it('has a night past a zone with nobody in it and no room for a pen', () => {
+  // Two of six scripted nights stopped at this, 2026-12-27: a resort of one square had no room for the pen that a night was led by then, and the road beside it, from which its houses are seen, could not be laid.
+  it('has a night past a zone with nobody in it and no free square, and one on it', () => {
     const out = areaAct({ ...manyBought(landIsle(3, { cashM: 0, crates: [] })), cashM: 1000 }, { do: 'zone', use: 'resort', squares: [squareAt(6, 0)] })
     if (!out.ok) throw new Error(JSON.stringify(out.refusal))
     const resort = out.isle.areas.at(-1)!, full = { ...resort, site: { ...resort.site, kind: resort.site.kind.map((k) => (k === KIND.free ? KIND.building : k)) } }, small: Isle = { ...out.isle, areas: [...out.isle.areas.slice(0, -1), full] }
-    expect(cutArea(small, full.id)).toBeNull()
+    expect(cutArea(small, full.id)!.act.park.pens).toEqual([])
     expect(areasOfTheNight(small)).not.toContain(full.id)
     const road: RoadLevel = layLeg(isle, legAfter(isle, { ...startJourney(isle), done: ['landing'] }, 'road')).level.road!
     expect(() => skylineOf(small, { ...road, spec: { ...road.spec, from: 'landing' }, ends: road.ends.slice(0, 1), shut: [{ area: full.id, at: { x: 0, z: 0 }, yaw: 0, arm: 0, along: 0, off: 0, from: 1 }] })).not.toThrow()
@@ -115,6 +115,18 @@ describe('an island with two stables and three zoos', () => {
     // The dilophosaurus' pen, whose west side is that wall, is one of those with a way up.
     expect(level.rooms!.flatMap((r) => r.hatches).map((h) => h.pen as number)).toContain(areaOf(stables, id)!.site.pens[0]!.id)
     expect(unreached(level, reachOf(level))).toEqual([])
+  }, 60_000)
+
+  // 2026-12-28: whether a gate's outside is come to was asked from the night's door. In a zone he comes to by road nobody comes out of that, and it may lie behind the wall of the great gate: of all the places along this
+  // pen's fence the one on the ground behind that wall was then the only one that was come to.
+  it('hangs no keepers’ gate on to the ground behind the wall of the great gate', () => {
+    const land = areaAct({ ...landIsle(2, { cashM: 0, crates: [] }), cashM: 5000 }, { do: 'zone', use: 'zoo', squares: [squareAt(5, 0), squareAt(6, 0), squareAt(7, 0)] })
+    if (!land.ok) throw new Error(JSON.stringify(land.refusal))
+    const { id } = land.isle.areas.at(-1)!, built = TURNS.map((turn) => tryAct(land.isle, { do: 'site', area: id, action: { type: 'pen', species: 'velociraptor', corner: cellOf(2, 5), turn, fence: 'electric' } })).find((t) => t.ok)
+    if (!built?.ok) throw new Error('no pen there')
+    const { level } = layLeg(built.isle, legAfter(built.isle, { ...startJourney(built.isle), done: ['landing'] }, id)), [walled] = townGround(level), hatches = level.rooms!.flatMap((r) => r.hatches)
+    expect(hatches.map((h) => h.pen as number)).toContain(areaOf(built.isle, id)!.site.pens[0]!.id)
+    for (const { gate: { outside: p } } of hatches) expect(p.x > walled!.min.x && p.x < walled!.max.x && p.z > walled!.min.z && p.z < walled!.max.z, `${p.x},${p.z}`).toBe(false)
   }, 60_000)
 
   // Island 14 of the scripted nights, 2026-12-27: his stables lay north of the landing and the rest south, and the road's gate to them stood nineteen metres from the one he came out of, wall in wall.

@@ -13,7 +13,7 @@ import type { WayLevel } from '../../contract/way.ts'
 import type { HeartGate, HeartStall } from '../../contract/houses.ts'
 import { HEART_ZONE, KEEPER_GATE, PEN_WAYS, ROOM, ZONES } from '../data/room.ts'
 import { SPECIES } from '../data/species.ts'
-import { HALL, WORSE } from '../data/journey.ts'
+import { HALL, LEG_GATE, WORSE } from '../data/journey.ts'
 import { RIDE, type Kind } from '../data/areas.ts'
 import { BASIN, hallOf, type HallPlan } from '../data/halls.ts'
 import { WAY_LAID, WAY_OF, wayBelowOf } from '../data/waysIn.ts'
@@ -464,7 +464,7 @@ export interface LaidZones {
 export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { readonly way: WayLevel }, halls?: 1, late = 0, hall?: Kind, silence?: Silence, struck?: ReadonlyMap<PenId, readonly Vec2[]>): (BreachLevel & { readonly way: WayLevel }) | null {
   const { park } = act
   const m = given.cellWorldMetres
-  if (given.animals.length === 0) return null
+  if (given.animals.length === 0 && (given.houses?.stalls ?? []).length === 0) return null
   // R279: an area's heart has a zone of its own, its room under its mast: its stalls, each with a hatch, and the pens nearest it.
   // An animal brought into a stall for the night has left its pen, which is none of a zone's.
   const one = halls === 1
@@ -515,8 +515,9 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
   // Nor does the wall of the great gate, which is laid when all this stands: a gate whose way out it barred held whoever came up there (islands 194 and 43 on squares, 2026-12-28; oneNight.ts).
   const wall = given.heights === true ? townWall({ ...bare, geometry: { ...bare.geometry, colliders: [...noBoxes, ...inTheHouses] } }, park, silence === 'nobody') : []
   const solid: BreachLevel = { ...bare, geometry: { ...bare.geometry, colliders: [...noBoxes, ...inTheHouses, ...dayHouseBodies(park), ...wall] } }
-  // So whether a gate's outside is come to is asked with all of these standing.
-  const gateNav = levelNav(solid), gateDoor = regionAt(gateNav, doorAt)
+  // So whether a gate's outside is come to is asked with all of these standing; and from inside the great gate, for in an area he comes to by road nobody comes out of the night's door, which may lie behind that wall
+  // (island 3's safari, 2026-12-28: no place along any fence was come to from there, and each gate went where it was nearest to the hall).
+  const { gate } = given.way.town, gateNav = levelNav(solid), gateDoor = regionAt(gateNav, wall.length === 0 ? doorAt : add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres)))
 
   // ---- what each pen holds
   const packAt = (p: LevelPack): Vec2 => p.at ?? cellCentreWorld(p.cell, m)
@@ -547,10 +548,13 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
   const rooms: ZoneRoom[] = []
   const moved = new Set<PackId>()
 
-  /** The hatch of a stall of the heart: what sleeps or eats beside it, or nothing where the park has none to put there. */
-  const stallHatch = (s: HeartStall): ZoneHatch => {
+  /**
+   * The hatch of a stall of the heart: what sleeps or eats beside it, or nothing where the park has none to put there. `alone`: there is no other way out of the hall, and no pair eats in it: they stood between him and the one door,
+   * and whoever had no rounds left stayed below (the lodge of a safari with no pen, 2026-12-28).
+   */
+  const stallHatch = (s: HeartStall, alone: boolean): ZoneHatch => {
     const mount = brought.get(s)
-    const pack = s.who === 'mount' ? undefined : given.packs.filter((p) => isHunter(p.species) && p.truce !== true && p.den === undefined && !taken.has(p.id) && !moved.has(p.id) && distance(packAt(p), s.bed) <= HEART_ZONE.pairMetres)
+    const pack = s.who === 'mount' || alone ? undefined : given.packs.filter((p) => isHunter(p.species) && p.truce !== true && p.den === undefined && !taken.has(p.id) && !moved.has(p.id) && distance(packAt(p), s.bed) <= HEART_ZONE.pairMetres)
       .sort((a, b) => (a.species === 'velociraptor' ? 0 : 1) - (b.species === 'velociraptor' ? 0 : 1) || distance(packAt(a), s.bed) - distance(packAt(b), s.bed) || a.id - b.id)[0]
     // With nothing to put in it, it stands shut and empty: whoever tries its door finds straw.
     const hold: PenHold = mount === undefined && pack === undefined ? 'kept' : s.who === 'eaters' ? 'feeding' : 'asleep'
@@ -643,7 +647,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
         ...(keeps === undefined || keeps.pack === null ? {} : { holder: { pack: keeps.pack, ring: keeps.ring, roundSeconds: keeps.roundSeconds } }),
       }
     })
-    if (heart || one) hatches.push(...stalls.map(stallHatch))
+    if (heart || one) hatches.push(...stalls.map((s) => stallHatch(s, group.length + stalls.length === 1)))
     const tunnels = tunnelsOf(roomBox, hatches.map((h) => h.at), faces === undefined ? {} : doorsOf(plan, faces, ownAt()?.nth))
     const joined = hatches.map((h, k): ZoneHatch => ({ ...h, ...tunnels[k]! }))
     const zoneSquares = [...group.map((i) => squares[i]!), ...(heart || one ? [...stalls.map((s) => s.box), shrink({ min: mast.at, max: mast.at }, -6)] : [])]

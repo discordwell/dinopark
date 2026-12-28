@@ -207,6 +207,8 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     })
     if (of.length > 0) zones.push(zoneOf(middleOf(boundsOf(of.map((p) => p.box))), false, of))
   }
+  // Where he has no pen and no house with a way down, a town or a wood, all of it is one.
+  if (zones.length === 0) zones.push(zoneOf(half, false, []))
 
   // ---- what stands: level ground round it
   const way = level.way

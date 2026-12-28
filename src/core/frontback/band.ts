@@ -303,6 +303,8 @@ export function bandOf(site: BandSite, seed: number): Band {
   for (const door of site.yards) add(door, 'a yard', null)
   add(site.labDoor, 'the lab', null)
   stations.forEach((s, i) => add(s.door, `station ${i + 1}`, null))
+  // Ground of his with no pen, whose yards and gates all lie beyond a range's fence or his rocks: the place he walks to that is farthest from the door.
+  if (!pool.length) { const [far] = site.nodes.filter((n) => !taken.has(n) && seconds(start, n) < Infinity).sort((a, b) => seconds(start, b) - seconds(start, a) || a - b); if (far !== undefined) add(far, 'the far end', null) }
   if (!pool.length) throw new Error('band: the park has no place for a job')
 
   // Round twenty-one (BAND_05.denJobs): a den's place (its front, else its back gate), a job the walk must take.

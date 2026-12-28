@@ -81,10 +81,9 @@ export const openUnder = (land: LandLevel): LandLevel => {
 }
 
 /** `raised`: pens that are not sunk after all. `mended`: no bridge is down, for with one down something was shut off. `levelled`: squares of his lanes that are not sunk either. */
-export function landOf(level: BreachLevel, park: ParkState, raised: readonly SitePen['id'][] = [], mended = false, levelled: ReadonlySet<number> = new Set()): LandLevel | null {
+export function landOf(level: BreachLevel, park: ParkState, raised: readonly SitePen['id'][] = [], mended = false, levelled: ReadonlySet<number> = new Set()): LandLevel {
   const { site: whole, solids, streams, ground } = unbrokenOf(level, park)
   let site = standingLevel(levelled.size === 0 ? whole : { ...whole, lanes: new Set([...whole.lanes].filter((c) => !levelled.has(c))) }, raised)
-  if (site.pens.length === 0) return null
   // What is dug, and the guests' and the keepers' lines over it. A pen that cannot be left by its keepers' gate stands level with the ground
   // outside it, and all of it is laid again round that.
   const laidOver = (over: Tiles): { readonly cuts: Cuts; readonly walks: Paths; readonly tracks: Paths } => {

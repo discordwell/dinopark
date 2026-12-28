@@ -35,9 +35,9 @@ function begun(isle: Isle, area: HeartId, seed: number): Isle {
     isle = { ...isle, cashM: 300 }
     doing({ do: 'buy', area })
     if (!areaOf(isle, area)) return isle
-    if (!heartOf({ id: area }).jeepGate) for (let k = 0; k < 3; k++) { const c = moreToSee(isle, createRng(seed * 10 + k), 30, 0, false, area); if (c) isle = c.tried.isle }
+    if (!heartOf(areaOf(isle, area)!).jeepGate) for (let k = 0; k < 3; k++) { const c = moreToSee(isle, createRng(seed * 10 + k), 30, 0, false, area); if (c) isle = c.tried.isle }
   }
-  if (heartOf({ id: area }).jeepGate) {
+  if (heartOf(areaOf(isle, area)!).jeepGate) {
     if (!areaOf(isle, area)!.ranges.length) doing({ do: 'range', area, range: null, from: cellOf(4, 6), to: cellOf(17, 14) })
     const range = areaOf(isle, area)!.ranges[0]
     for (const kind of ['gallimimus', 'gallimimus', 'velociraptor'] as const) if (range && !(kind === 'velociraptor' ? range.pack : range.prey && range.prey.n >= 20)) doing({ do: 'lot', area, range: range.id, kind })

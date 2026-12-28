@@ -7,7 +7,7 @@
  * (HATCHERY.steps); both are functions of the island alone.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { EGGS, HATCHERY, MEETS, NURSERY, PEN, heartOf, type HeartId } from '../data/areas.ts'
+import { EGGS, HATCHERY, MEETS, NURSERY, PEN, heartOf, type Hearted, type HeartId } from '../data/areas.ts'
 import { isMixed } from '../data/coatMix.ts'
 import { CLUTCH, COPIES, bornCoat, childOf, copiesOf, count, givesOf, lacksOf, ofItsKind, shown, statsOf, withCopies, type Copy, type Genes, type Trait } from '../data/genes.ts'
 import { FB_SPECIES, NAME_MAX, NOVELTY } from '../data/frontBack.ts'
@@ -79,9 +79,9 @@ export const STEP = 1 / HATCHERY.steps
 
 /** What houses a brood: the hatchery's three long houses, hall and yard, or one nursery. */
 export type Housing = Readonly<Record<'nests' | 'lamps' | 'room', number>>
-export const isGreat = (area: Pick<Area, 'id'>): boolean => heartOf(area).pieces.some((p) => p.what === 'nursery')
+export const isGreat = (area: Hearted): boolean => heartOf(area).pieces.some((p) => p.what === 'nursery')
 /** Of a hatchery's nests one to each two squares of its zone. */
-const housing = (area: Pick<Area, 'id' | 'heart' | 'squares'>): Housing => (!isGreat(area) ? NURSERY : area.squares === undefined ? HATCHERY : { nests: Math.min(HATCHERY.nests, Math.floor(area.squares.length / 2)), lamps: HATCHERY.lamps, room: HATCHERY.room })
+const housing = (area: Pick<Area, 'id' | 'site' | 'heart' | 'squares'>): Housing => (!isGreat(area) ? NURSERY : area.squares === undefined ? HATCHERY : { nests: Math.min(HATCHERY.nests, Math.floor(area.squares.length / 2)), lamps: HATCHERY.lamps, room: HATCHERY.room })
 
 /**
  * How many squares a kind wants of a zone before it lays there, where it is more than there are; null where there is room ("minimum space requirements ... like dinosaur breeding if you
@@ -93,7 +93,7 @@ export function roomLacks(area: Pick<Area, 'squares'>, species: SpeciesId): numb
 }
 
 /** The yard's cells, where the area has one. */
-export const yardCells = (area: Pick<Area, 'id' | 'nursery'>): readonly number[] => (area.nursery ? nurseryCells(area.nursery).yard : heartOf(area).pieces.filter((p) => p.what === 'nursery').flatMap(pieceCells))
+export const yardCells = (area: Pick<Area, 'id' | 'site' | 'heart' | 'nursery'>): readonly number[] => (area.nursery ? nurseryCells(area.nursery).yard : heartOf(area).pieces.filter((p) => p.what === 'nursery').flatMap(pieceCells))
 
 const penCells = (p: FbPen): number[] => squareCells(p.corner, sideOf(p)) ?? []
 
@@ -191,7 +191,7 @@ export function readBrood(area: Area, site: ParkReading, drawn: SpeciesId | null
   }
 }
 /** Every place in the yard has a young one in it. */
-export const yardFull = (area: Pick<Area, 'id' | 'brood'>): boolean => (area.brood?.young.length ?? 0) >= housing(area).room
+export const yardFull = (area: Pick<Area, 'id' | 'site' | 'heart' | 'squares' | 'brood'>): boolean => (area.brood?.young.length ?? 0) >= housing(area).room
 /**
  * Whether two that would lay rest by themselves (day-7, D377: the eggs "begin to come round like a bus ... a coop fills up with animals I have names for and no time for"): while the yard is
  * full. They are ready as soon as somebody leaves it, and what is on the lamp stays there. Those whose eggs he waits for do not rest: the kind of the animal he drew, a pair he asked to see
