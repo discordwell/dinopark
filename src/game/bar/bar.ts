@@ -14,11 +14,14 @@ import { esc, money } from '../builder/panels.ts'
 import { isPressed } from '../builder/press.ts'
 import { KEPT } from '../front/next.ts'
 import { change, settings } from '../front/settings.ts'
+import type { ArticleId } from '../../core/view/handbook.ts'
+import { HANDBOOK_WORDS } from '../front/handbookWords.ts'
 import { words } from '../front/words.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
 import { isStopped } from '../front/stopped.ts'
 import { SEALS, sealOf, type Hud, type HudHandlers, type HudView } from '../running/hud.ts'
 import { SURE, createTwice } from '../running/twice.ts'
+import { askMark } from './ask.ts'
 import { PAGES, goalsHtml, guestsHtml, moneyHtml, pagesHtml, type BookPage } from './books.ts'
 import { createInbox, type Letter, type Lying } from './inbox.ts'
 import { SIGNS, look, lookCss, type Heard, type Sign } from './look.ts'
@@ -218,8 +221,9 @@ function createPage(overlay: HTMLElement): BarPage {
     if (body.dataset.sign !== (sign ?? '')) body.dataset.sign = sign ?? ''
     if (body.dataset.page !== page) body.dataset.page = page
     // Its list may be out of sight yet, while the view comes down to where he builds.
-    pages.hidden = all.length < 2 || (kind === 'list' && overlay.querySelector<HTMLElement>('.fb-pal,.ar .tools')?.hidden !== false)
-    if (all.length > 1) set(pages, all.map((p) => `<button data-b="page:${p.id}" class="${p.id === page ? 'on' : ''}">${esc(p.name)}</button>`).join(''))
+    const asks = now?.article ? askMark(now.article) : ''
+    pages.hidden = (all.length < 2 && !asks) || (kind === 'list' && overlay.querySelector<HTMLElement>('.fb-pal,.ar .tools')?.hidden !== false)
+    if (all.length > 1 || asks) set(pages, (all.length > 1 ? all.map((p) => `<button data-b="page:${p.id}" class="${p.id === page ? 'on' : ''}">${esc(p.name)}</button>`).join('') : '') + asks)
     tray.hidden = !now?.tiles
     if (sign) { tray.dataset.sign = sign; pages.dataset.sign = sign }
     if (now?.tiles) rewrite(tray, now.tiles.map((t) => `<button class="b-key b-tile${twice.asks(`tile:${t.id}`) ? ' on' : ''}" data-b="tile:${esc(t.id)}" ${t.no ? `${t.no} aria-disabled="true"` : ''}><i>${t.icon}</i><b>${esc(t.name)}</b><span>${esc(twice.asks(`tile:${t.id}`) && t.sure ? t.sure : t.price)}</span></button>`).join('') + (now.says ? `<p class="b-beside">${esc(now.says)}</p>` : ''))
@@ -247,13 +251,13 @@ function createPage(overlay: HTMLElement): BarPage {
         `<div class="figure">${r.guests}${r.goal ? ` <small>of ${r.goal.of} by ${r.goal.by}</small>` : ''}</div>${r.onLast === null ? '' : `<p class="${r.onLast > 0 ? 'up' : 'low'}">${way(r.guestsWay)} ${count(Math.abs(r.onLast))} on last month</p>`}${v.ask?.says ? `<p>${esc(v.ask.says)}</p>` : ''}`,
         `${r.weight ? `<p class="low">${esc(r.weight.says)}</p><span class="run weight">${weightHtml(r)}</span>` : v.why.text ? `<div class="acts">${act('why', v.why.text)}</div>` : ''}${r.rating === null ? '' : `${row('Rating, of 100', String(r.rating))}${v.raises ? `<p class="why">${esc(v.raises)}</p>` : ''}`}${r.comes ? row(r.comes.what, esc(r.comes.has)) : ''}${v.shut ? `<p class="low">${esc(v.shut)}</p>` : ''}`)
       case 'goals': return goalsHtml(v.letters, r.goal?.share ?? null, v.closing?.monthsLeft ?? null)
-      case 'menu': return `<div class="b-list"><button class="b-key" data-b="set:settings">Settings</button><button class="b-key" data-b="set:sound">Sound<span>${settings().muted ? 'off' : 'on'}</span></button><button class="b-key" data-b="set:ears">Heard through<span>${settings().ears}</span></button></div>`
+      case 'menu': return `<div class="b-list"><button class="b-key" data-b="set:settings">Settings</button><button class="b-key" data-b="handbook">${HANDBOOK_WORDS.title}</button><button class="b-key" data-b="set:sound">Sound<span>${settings().muted ? 'off' : 'on'}</span></button><button class="b-key" data-b="set:ears">Heard through<span>${settings().ears}</span></button></div>`
     }
   }
   const drawBook = (): void => {
     win.hidden = book === null || view === null || waits
     if (!book || !view) return
-    rewrite(win, `<header><h2>${esc(BOOK_NAME[book])}</h2><div class="hold"></div><button class="b-key" data-b="book:" aria-label="Shut">${ic(art.shut)}</button></header>${LEAVES.has(book) ? pagesHtml(book as BookPage) : ''}<div class="in">${bookHtml(book, view, readsOf(view))}</div><div class="nib"></div>`)
+    rewrite(win, `<header><h2>${esc(BOOK_NAME[book])}</h2><div class="hold"></div>${host && LEAVES.has(book) ? askMark(host.articles[book as BookPage]) : ''}<button class="b-key" data-b="book:" aria-label="Shut">${ic(art.shut)}</button></header>${LEAVES.has(book) ? pagesHtml(book as BookPage) : ''}<div class="in">${bookHtml(book, view, readsOf(view))}</div><div class="nib"></div>`)
     if (taken) return
     const from = { inbox: post, money: purse, guests, goals, menu }[over].getBoundingClientRect(), k = words(), mid = (from.left + from.width / 2) / k
     const left = `${Math.round(Math.max(8, Math.min(innerWidth / k - win.offsetWidth - 8, mid - win.offsetWidth / 2)))}px`
@@ -281,6 +285,11 @@ function createPage(overlay: HTMLElement): BarPage {
 
   // ---------------------------------------------------------------- what a press does
 
+  /** The handbook, at one article or where he left it. */
+  const reads = (at?: ArticleId): void => { play('opens'); void import('../front/handbookPage.ts').then(({ openHandbook }) => openHandbook({ at, further: host?.further?.() })) }
+  /** The "?" of any window that is up while the bar is, its own and the game's: nothing under it hears the press. */
+  const onAsk = (e: MouseEvent): void => { const b = e.target instanceof Element ? e.target.closest<HTMLElement>('.b-ask') : null; if (b) { e.stopPropagation(); reads(b.dataset.article as ArticleId) } }
+  document.addEventListener('click', onAsk, { capture: true })
   const press = (what: string, b: HTMLElement): void => {
     const cut = what.indexOf(':'), kind = cut < 0 ? what : what.slice(0, cut), of = cut < 0 ? '' : what.slice(cut + 1)
     if (!host || !on || !view) return
@@ -310,6 +319,7 @@ function createPage(overlay: HTMLElement): BarPage {
       }
       case 'page-of': openBook(null); host.book?.(of); break
       // The fastest again, while it runs: the month to its end at once, and once more stops it.
+      case 'handbook': openBook(null); reads(); break
       case 'clock': if (of === '0') on.pause(); else if (view.passing || (of === '3' && view.speed === 2)) on.pass(); else on.speed(Number(of) - 1); break
       case 'news': if (alarmed) { openBook(null); on.threat() } else newsNow()?.go?.(); break
       // The window first: what this opens is a card of the game's, and one would shut the other.
@@ -438,6 +448,7 @@ function createPage(overlay: HTMLElement): BarPage {
     putAway() { openBook(null) },
     dispose() {
       window.removeEventListener('keydown', onKey, { capture: true })
+      document.removeEventListener('click', onAsk, { capture: true })
       window.removeEventListener('pointerdown', onDown, { capture: true })
       window.removeEventListener('pointerdown', heard, { capture: true })
       window.removeEventListener('keydown', heard, { capture: true })

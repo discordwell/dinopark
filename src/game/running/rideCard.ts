@@ -7,6 +7,7 @@
 import { words } from '../front/words.ts'
 import { TOP, WINDOW } from '../bar/style.ts'
 import { windowPlace } from '../bar/window.ts'
+import type { ArticleId } from '../../core/view/handbook.ts'
 import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
 import { LINE_INKS, LINE_NAME_MAX, LINE_TUNES, type LineInk, type LineTune } from '../../core/data/gondola.ts'
 import type { RideReading } from '../../core/frontback/rideSight.ts'
@@ -141,8 +142,8 @@ export interface RideCard<V extends RideCardBase> {
   dispose(): void
 }
 
-/** `write`: what stands on its paper, under the window; `sure`: a sale was asked for once. */
-export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on: RideCardHandlers, write: (v: V, sure: boolean) => string): RideCard<V> {
+/** `write`: what stands on its paper, under the window; `sure`: a sale was asked for once; `article`: what its "?" opens of the handbook. */
+export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on: RideCardHandlers, write: (v: V, sure: boolean) => string, article: ArticleId): RideCard<V> {
   const style = document.createElement('style')
   style.textContent = CSS
   overlay.append(style)
@@ -171,7 +172,7 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
   const panel = createPanel(overlay, 'run-ride', (action, data) => {
     if (twice.pressed(action, action === 'sell')) on.act(action, data)
   })
-  const { el } = panel, place = windowPlace(el, '.top')
+  const { el } = panel, place = windowPlace(el, '.top', false, article)
   el.hidden = true
   const div = (className: string): HTMLDivElement => Object.assign(document.createElement('div'), { className })
   const top = div('top'), live = div('live'), glass = div('glass'), paper = div('paper'), skip = Object.assign(document.createElement('button'), { className: 'skip', textContent: LINE_CARD.skip })

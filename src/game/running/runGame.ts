@@ -1032,6 +1032,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     sound?.play('ui.card', 0.7)
   }
   const barDoes: BarHandlers = {
+    articles: { money: 'money-in-the-zoo', guests: 'why-guests-come', goals: 'goals' },
     pages: (sign) => (building() ? zooPages(sign, parkNow(), shelvesLast(), housesNow(), given) : []),
     when: (sign) => (building() ? zooWhen(sign, parkNow()) : null),
     at: () => tab,

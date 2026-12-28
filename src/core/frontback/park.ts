@@ -577,7 +577,7 @@ export function squareGap(a: number, sideA: number, b: number, sideB: number): n
 }
 
 /** The least side of a pen. */
-const LEAST_SIDE = 3
+export const LEAST_SIDE = 3
 /** The side of a kind's pen, or of one animal's own: small all over, it takes one square less (genes.ts). */
 export const sideOf = (of: SpeciesId | Pick<FbPen, 'species' | 'genes'>): number =>
   typeof of === 'string' ? FB_SPECIES[of].side : Math.max(LEAST_SIDE, FB_SPECIES[of.species].side - penLess(of.genes))

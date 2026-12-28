@@ -72,7 +72,7 @@ export function createThreatCard(overlay: HTMLElement, on: { fence(key: string):
     else if (action === 'fence' && isArmed('fence', from, pointer)) on.fence(data.key!)
   })
   panel.el.hidden = true
-  const place = windowPlace(panel.el, '.head', true)
+  const place = windowPlace(panel.el, '.head', true, 'when-animals-escape')
   return {
     el: panel.el,
     toggle() { open = !open; named = []; from = { ...pointer } },

@@ -132,5 +132,5 @@ export function createCoasterCard(overlay: HTMLElement, on: RideCardHandlers): R
   const style = document.createElement('style')
   style.textContent = CSS
   overlay.append(style)
-  return createRideCard(overlay, on, write)
+  return createRideCard(overlay, on, write, 'coasters')
 }

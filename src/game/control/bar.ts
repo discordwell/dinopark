@@ -7,6 +7,7 @@ import { CLEAR as CLEARS, ticks } from '../../core/data/control.ts'
 import { arrives } from '../../core/control/forecast.ts'
 import type { EscapeResult } from '../../core/control/result.ts'
 import { armed, loose, nobodyLeft, type Arms, type Escape, type Fate, type Unit } from '../../core/control/state.ts'
+import { askMark } from '../bar/ask.ts'
 import type { FigureName, Figures } from './figures.ts'
 import { GONE_PATH, LOOK, saidIn, type Tint } from './look.ts'
 
@@ -75,6 +76,7 @@ export const CSS = `
 .ctl-bill .a em{font:600 calc(13px*var(--u))/1 ${LOOK.font};letter-spacing:0;text-transform:none;opacity:.85}
 .ctl-bill .ctl-deaths{flex-direction:column;gap:calc(9px*var(--u))}
 .ctl-bill .ctl-deaths p{margin:0;font:600 calc(17px*var(--u))/1.25 ${LOOK.font};letter-spacing:0;text-transform:none;color:${LOOK.people}}
+.ctl-bill .b-ask.b-ask.b-ask{position:absolute;right:calc(6px*var(--u));top:calc(4px*var(--u));scale:var(--u);transform-origin:100% 0;color:${LOOK.line};pointer-events:auto}.ctl-bill .b-ask.b-ask.b-ask:hover{background:none;color:#fff}
 .ctl-bill strong{font-size:calc(30px*var(--u));font-variant-numeric:tabular-nums;color:${LOOK.line}}
 `
 
@@ -217,6 +219,8 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
       const lines = make('ctl-deaths')
       for (const text of says) { const p = document.createElement('p'); p.textContent = text; lines.append(p) }
       bill.append(animals, people, ...(says.length ? [lines] : []), make('', money(r.billM), 'strong'))
+      // Nothing is loose any more: what it all brings can be read, and the bill waits meanwhile.
+      bill.insertAdjacentHTML('beforeend', askMark('after-an-escape'))
     },
   }
 }

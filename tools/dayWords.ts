@@ -21,6 +21,8 @@ const NOT_THE_GAME = /^src\/(lookspage|lookpage|soundpage|viewer|testing|techdem
 const BY_NIGHT = /^src\/core\/view\/(firstPersonView|opening|openingSet|unaskedView|jeepView|lidView|liftView|trolleyView|hallView|hubView|silenceView|tideView|townView|trainView|roomView|roomPieces|roomDress|belowView|cableView|sirenView|roadView|skylineView|passingView|takenView|findsView|homeView|glassNightView|spoilers|sounds|speech|dressing|ownHands|wayInView|builtView|behindView|feltView|dearView|stoodBack|chestView|bottleView|parkPlan|landView|voice|said|ownView|gateWarns|wayView)\.ts|^src\/core\/data\/(heardWords|words|parts|look|mapNight|speech|sound|ownHands|houses|taken|passing|unasked|corners|trolley|journey)|^src\/core\/areas\/night\.ts/
 /** The founder's game of before the running zoo: in the code, and met by nobody; and what is told to whoever draws the keepers' halls (data/hubs.ts), where only how many there are is read. */
 const BEFORE = /^src\/core\/data\/hubs\.ts|^src\/core\/(ops|park|ratings|island|paper)\/|^src\/core\/data\/(economy|risk|operations|species|advisor)\.ts|^src\/core\/view\/(builderView|consoleView|cardView|advisor|help)\.ts|^src\/game\/paper\//
+/** The handbook, opened from the menu or by the "?" of a window: nobody meets it unasked, and it is there so that everything that is met can say less (the owner, 2026-12-28). */
+const ASKED_FOR = /^src\/core\/view\/handbook(Night|Says)?\.ts/
 /** Not shown: notes for whoever builds the houses (`inside`), what a round of the first game added, the owner's note that is kept as he wrote it. */
 const NOTE = /\.inside$|^SECTIONS\.|^ROUNDS\.adds$|^MOVE_LINES\.clock\./
 /** A style, a path, a mark-up attribute: no words. */
@@ -68,7 +70,7 @@ export function linesOf(file: string, source: string): DayLine[] {
 }
 
 export function dayLines(root: string): DayLine[] {
-  const files = globSync('src/**/*.ts', { cwd: root }).filter((f) => !/\.(test|d)\.ts$/.test(f) && !NOT_THE_GAME.test(f) && !BY_NIGHT.test(f) && !BEFORE.test(f)).sort()
+  const files = globSync('src/**/*.ts', { cwd: root }).filter((f) => !/\.(test|d)\.ts$/.test(f) && !NOT_THE_GAME.test(f) && !BY_NIGHT.test(f) && !BEFORE.test(f) && !ASKED_FOR.test(f)).sort()
   return files.flatMap((f) => linesOf(f, readFileSync(join(root, f), 'utf8')))
 }
 

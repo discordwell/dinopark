@@ -9,6 +9,7 @@ import type { SoundCue } from '../../contract/view.ts'
 import { LOOK_A } from './lookA.ts'
 import { LOOK_B } from './lookB.ts'
 import { WINDOW_CSS } from './window.ts'
+import { ASK_CSS } from './ask.ts'
 
 /** The six signs to build with, in their order. */
 export const SIGNS = ['land', 'animals', 'houses', 'rides', 'garden', 'evenings'] as const
@@ -66,5 +67,5 @@ export const lookCss = (): string => `
 .with-bar{${Object.entries(now.values).map(([k, v]) => `--b-${k}:${v}`).join(';')}}
 ${SIGNS.map((s) => `.with-bar[data-sign="${s}"],.b [data-sign="${s}"]{--hue:${now.hues[s]}}`).join('\n')}
 .b [data-sign="walk"]{--hue:var(--b-ink)}
-${WINDOW_CSS}
+${WINDOW_CSS}${ASK_CSS}
 ${now.css}`

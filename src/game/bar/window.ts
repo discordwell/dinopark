@@ -5,6 +5,8 @@
  */
 import type { Rect } from '../builder/boxPlace.ts'
 import { words } from '../front/words.ts'
+import type { ArticleId } from '../../core/view/handbook.ts'
+import { askIn } from './ask.ts'
 import { BAR_HIGH, TOP, WINDOW, footHigh } from './style.ts'
 
 /** Pixels between a window and its thing, and round the page. */
@@ -41,8 +43,11 @@ export interface WindowPlace {
   dispose(): void
 }
 
-/** Makes `el` a window: its head is `head`, a selector in it. `whole`: under the head there are loose rows, and all of it scrolls; else it has a paper of its own that does. */
-export function windowPlace(el: HTMLElement, head: string, whole = false): WindowPlace {
+/**
+ * Makes `el` a window: its head is `head`, a selector in it. `whole`: under the head there are loose rows, and all of it scrolls; else it has a paper of its own that does.
+ * `article`: what the "?" in its head opens of the handbook, or how it is known now; none, no "?".
+ */
+export function windowPlace(el: HTMLElement, head: string, whole = false, article: ArticleId | (() => ArticleId | null) | null = null): WindowPlace {
   el.dataset.win = whole ? 'whole' : ''
   let key: string | null = null, age = 0, taken = false, x = 0, y = 0, from: Rect | null = null
   const pointer = { x: -1, y: -1 }
@@ -87,6 +92,7 @@ export function windowPlace(el: HTMLElement, head: string, whole = false): Windo
         y = to.y
       }
       stand()
+      askIn(el.querySelector(head), typeof article === 'function' ? article() : article)
     },
     shut() { key = null },
     dispose() {

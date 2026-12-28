@@ -6,6 +6,9 @@ import type { SoundCue } from '../../contract/view.ts'
 import type { Advisor } from '../builder/advisor.ts'
 import type { Hud, HudHandlers } from '../running/hud.ts'
 import { cannot } from '../builder/no.ts'
+import type { ArticleId } from '../../core/view/handbook.ts'
+import type { Part } from '../../core/view/handbookSays.ts'
+import type { BookPage } from './books.ts'
 import type { Sign } from './look.ts'
 
 /** One thing in a tray that the bar draws itself. */
@@ -29,6 +32,8 @@ export interface TrayPage {
   readonly says?: string
   /** What the game calls its list there (`at`), where that is not `id`. */
   readonly list?: string
+  /** What the "?" on its edge opens of the handbook. */
+  readonly article?: ArticleId
 }
 /** The page of the sign Evenings: the one way to call one, and beside it, to be read without a pointer, what is said of one that is called: nothing else tells him of it till the light goes. */
 export const eveningPage = (id: string, name: string, icon: string, e: { readonly can: boolean; readonly says: string | null } | null): readonly TrayPage[] =>
@@ -57,6 +62,9 @@ export interface BarHandlers {
   books?(): readonly { readonly id: string; readonly name: string; readonly n: number }[]
   book?(id: string): void
   sound(sound: SoundCue['sound'], volume: number): void
+  /** What the "?" of each book opens of the handbook; and what this game has to add to it, which is fetched as it is opened: null where there is nothing, and then nothing says so. */
+  readonly articles: Readonly<Record<BookPage, ArticleId>>
+  further?(): Promise<Part> | null
   /** The inbox as it was kept with this game, and where it is kept now; absent on a page that keeps nothing. */
   readonly inbox?: { readonly kept: string | null; keep(text: string): void }
 }

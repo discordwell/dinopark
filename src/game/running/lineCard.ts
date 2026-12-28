@@ -109,4 +109,4 @@ export function write(v: LineCardView, sure: boolean): string {
   }
   return stripSvg(r, v.says, v.at) + nums + said + does + tower + onward + drag + (v.told ? glassRow(v.glass) : '') + settings
 }
-export const createLineCard = (overlay: HTMLElement, on: RideCardHandlers): RideCard<LineCardView> => createRideCard(overlay, on, write)
+export const createLineCard = (overlay: HTMLElement, on: RideCardHandlers): RideCard<LineCardView> => createRideCard(overlay, on, write, 'gondolas')

@@ -3,7 +3,7 @@
  * move, the island and the night are each fetched as they come near. This walks the static imports of the page's entry and of the
  * game it opens, and holds that none of those is among them and that the page itself names none of them.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, globSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -49,9 +49,16 @@ describe('the plain address', () => {
     ['the island: its rules, numbers, screens or art', /^src\/(game|core)\/(areas|island)\/|^src\/core\/data\/(areas|hatchery|island\w*)\.ts$|^src\/assets\/looks\/brochure\/areas\//],
     ['the night: its app, its view, its look, its map', /^src\/game\/(horror|paper|scene)\/|^src\/game\/fp\/(?!flight\.ts)|^src\/game\/app\/(hooks|nightPage|cutNight|session|cards)\b|^src\/core\/paper\//],
     ['the night: its rules', /^src\/core\/acts\/|^src\/core\/game\.ts|^src\/core\/breach\/|^src\/core\/view\/(firstPerson|opening\.ts)|^src\/assets\/looks\/brochure\/own[hH]ands/],
+    ['the handbook: its page and its text', /^src\/game\/front\/handbook(Page|Html)\b|^src\/core\/view\/handbook/],
     ['the test page: its parks, its islands, its scripted players', /^src\/(core\/)?testing\/|^src\/core\/scripted\/|^src\/game\/app\/(test|dev)|^src\/game\/running\/testDays\b/],
   ])('comes with nothing of %s', (_what, re) => {
     expect(reached(re)).toEqual([])
+  })
+
+  it('has the handbook’s second part from the island alone, which asks first whether he has been through it', () => {
+    const named = globSync('src/**/*.ts', { cwd: root }).filter((f) => !f.endsWith('.test.ts') && /from '[^']*handbookNight|import\('[^']*handbookNight/.test(readFileSync(join(root, f), 'utf8')))
+    expect(named).toEqual(['src/game/areas/areasGame.ts'])
+    expect(readFileSync(join(root, named[0]!), 'utf8')).toMatch(/further: \(\) => \(hasSeat\(r\) \? import\('[^']*handbookNight\.ts'\)[^:]*: null\)/)
   })
 
   it('names nothing of it in the page', () => {

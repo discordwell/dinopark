@@ -1498,6 +1498,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** The tab of the area's list on which lies what was just spoken of (UiModel.wanted). */
   let wantsNow: Tab | null = null
   const barDoes: BarHandlers = {
+    articles: { money: 'money-on-the-island', guests: 'guests-on-the-island', goals: 'goals' },
+    further: () => (hasSeat(r) ? import('../../core/view/handbookNight.ts').then((m) => m.NIGHT_PART) : null),
     pages: (sign) => (r.escape || r.cut || control ? [] : islePages(sign, r.isle, readIsle(r.isle).areas.find((a) => a.area.id === active), ownDay.line())),
     when: (sign) => (r.escape || r.cut || control ? null : isleWhen(sign)),
     at: () => tab,

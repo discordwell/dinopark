@@ -76,5 +76,5 @@ export function islePages(sign: Sign, isle: Isle, area: AreaReading | undefined,
     return tiles.length ? [{ id: 'land', name: 'Land', tiles }] : []
   }
   const has = area ? tabsOf(isle, area) : []
-  return UNDER[sign].filter((t) => has.includes(t)).map((t) => ({ id: t, name: SHELF_NAME[t] }))
+  return UNDER[sign].filter((t) => has.includes(t)).map((t) => ({ id: t, name: SHELF_NAME[t], ...(t === 'garden' ? { article: 'garden' } as const : {}) }))
 }
