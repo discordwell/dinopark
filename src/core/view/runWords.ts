@@ -396,7 +396,7 @@ export const YARD_FIRST = (animal: string, reach: number): string => `A ${animal
 
 /** The advisor's needs that spoke of the day's button, on a clock that runs. The rest are fbWords.ts's. */
 export const RUN_NEED: Readonly<Partial<Record<Need['kind'], string>>> = {
-  save: 'Save up: the gate pays as they come in.',
+  save: 'Save up: every guest pays at the gate.',
   open: 'Enough for this letter: let them come.',
 }
 /** Nothing more fits: land only while some is for sale (R328: nothing he says cannot be done). */
@@ -409,7 +409,9 @@ export const LONG_WALK = (turnBack: number, ride = false): string => `${turnBack
 /** The advisor when the ask is not in reach and no click he knows would bring it: what would help or what costs most, else the draw. The ask itself stands on the strip. */
 export const SHORT_DRAW = (draws: number, ask: number, why: string): string => (why ? `${why}.` : `We draw ${draws} a month of the ${ask} they ask.`)
 /** The same where the pens promise enough and fewer come: why, else how many a month. */
-export const SHORT_COMES = (by: number, ask: number, why: string): string => (why ? `${why}.` : `About ${by} a month come of the ${ask} they ask.`)
+export const SHORT_COMES = (by: number, ask: number, why: string): string => (why ? `${why}.` : `About ${roundly(by)} a month come of the ${ask} they ask.`)
+/** "About" so many: in tens, and never as many as there are not. It counted one by one, and the line was written anew at each guest (seen 2026-12-28: 1013, 1014, 1015 ...). */
+const roundly = (n: number): number => { const step = n < 100 ? 5 : 10; return Math.floor(n / step) * step }
 /** After it, the animal that would make it up (running/advice.ts). */
 export const WOULD_BRING = (kind: string, gain: number): string => `A ${kind} would bring ${gain} more`
 

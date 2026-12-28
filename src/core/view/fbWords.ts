@@ -150,6 +150,17 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
 }
 
 /**
+ * The same to one who has none of it yet: what a first one is for. The coordinating session, 2026-12-28, of the live page as a new visitor meets it: "A triceratops would
+ * bring more guests" was the first thing said, over an empty meadow. From the second on NEED_LINE says it.
+ */
+export const FIRST_LINE = {
+  animal: (species: SpeciesId): string => `Guests come for dinosaurs: start with a ${speciesName(species).toLowerCase()}.`,
+  yard: (penName: string): string => `${penName} is hungry: build a keepers’ yard to feed it.`,
+  /** Before any letter has been met: he has not read one, and knows nobody who asks. */
+  open: 'That is enough for now: let the guests come.',
+} as const
+
+/**
  * The advisor's line the first time each lack hangs on a sign, after the pennant's picture: what it is
  * and what mends it (round thirteen: stranger G "acted on the man's sentences and the +N on the ghost"
  * and never on a sign, and read the crossed eye as "unfed" for a round).

@@ -57,7 +57,7 @@ import { yardForHand, type YardSpot } from '../../core/view/yardSpot.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { cratedBy, cutBy } from '../../core/view/cutSays.ts'
 import { CRATED } from '../../core/view/gardenWords.ts'
-import { LETTER, MENDED_NOW, STAR_EARNED, animalName } from '../../core/view/fbWords.ts'
+import { FIRST_LINE, LETTER, MENDED_NOW, STAR_EARNED, animalName } from '../../core/view/fbWords.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import type { SpeciesId } from '../../contract/park.ts'
@@ -1492,7 +1492,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       if (yard.calls() && keepersWait()) return keepersWord()
       // And so does the town's paper (R411), till he has seen its page, or for as long.
       if (paperCalls()) return paperWord()
-      if (need.kind === 'open' || spoken.quiet) return quietLine('open') ?? shortOf(run, more) ?? furtherStill(run) ?? (need.kind === 'open' ? RUN_NEED.open! : '')
+      if (need.kind === 'open' || spoken.quiet) return quietLine('open') ?? shortOf(run, more) ?? furtherStill(run) ?? (need.kind === 'open' ? (run.park.record.length ? RUN_NEED.open! : FIRST_LINE.open) : '')
       if (need.kind === 'animal' && need.scene) return tower?.text ?? ''
       return (need.kind === 'eye' && screen_ ? HEDGE_NEED(penById(park, need.pen)?.name ?? '', screen_) : need.kind === 'no-room' ? NO_ROOM(saleSign(park) !== null) : null) ?? RUN_NEED[need.kind] ?? base.line
     }

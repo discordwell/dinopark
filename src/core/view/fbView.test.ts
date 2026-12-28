@@ -1,4 +1,6 @@
+import { playRunning } from '../running/play.ts'
 import { ARMOURY_WHERE, NEED_LINE } from './fbWords.ts'
+import { SHORT_COMES } from './runWords.ts'
 import { describe, expect, it } from 'vitest'
 import { DAY, FB_SPECIES, ICE_AGE, LAND, ROUNDS, SECTIONS, TOWER } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
@@ -179,6 +181,33 @@ describe('a tool the cash no longer pays for', () => {
     expect(penClickedThrough(park, { kind: 'moving', id: pen.id }, onPen, pen.corner)).toBeNull()
     const ground = park.owner.findIndex((o) => o === -1)
     expect(penClickedThrough(park, held, onPen, ground)).toBeNull()
+  })
+})
+
+// The live page as a new visitor met it (2026-12-28): over an empty meadow it began "A triceratops would bring more guests." More than none?
+describe('the first sentences of a new zoo', () => {
+  const entries = playRunning(7, 'follower', { days: 5 }).entries, parkWhen = (is: (p: FbPark) => boolean): FbPark => {
+    let found: FbPark | null = null
+    playRunning(7, 'follower', { days: 5, onTick: (run) => { if (!found && is(run.park)) found = run.park } })
+    if (!found) throw new Error('never came')
+    return found
+  }
+  it('say what a first animal is for, and of the second that it brings more', () => {
+    expect(entries.length).toBeGreaterThan(3)
+    const none = parkWhen((p) => p.pens.length === 0), one = parkWhen((p) => p.pens.length === 1)
+    expect(fbFrame(none, FB_IDLE).line).toMatch(/^Guests come for dinosaurs: start with a [a-z]+\.$/)
+    expect(fbFrame(one, FB_IDLE).line).toMatch(/would bring more guests\.$/)
+  })
+  it('say what a first yard is for, and of the next where it goes', () => {
+    const none = parkWhen((p) => advice(p).need.kind === 'bowl' && !p.buildings.some((b) => b.kind === 'yard'))
+    expect(fbFrame(none, FB_IDLE).line).toMatch(/is hungry: build a keepers’ yard to feed it\.$/)
+    const next = parkWhen((p) => advice(p).need.kind === 'bowl' && p.buildings.some((b) => b.kind === 'yard') && advice(p).click?.type !== 'move')
+    expect(fbFrame(next, FB_IDLE).line).toMatch(/beside its lane\.$/)
+  })
+  it('count in tens how many come, so that the line is not another at each guest', () => {
+    expect(new Set([1013, 1014, 1019].map((n) => SHORT_COMES(n, 1040, ''))).size).toBe(1)
+    expect(SHORT_COMES(1039, 1040, '')).toBe('About 1030 a month come of the 1040 they ask.')
+    expect(SHORT_COMES(63, 80, '')).toBe('About 60 a month come of the 80 they ask.')
   })
 })
 
