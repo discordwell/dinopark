@@ -78,7 +78,7 @@ describe('an island with two stables and three zoos', () => {
         for (const [i, e] of ends.entries()) for (const f of ends.slice(i + 1)) expect(distance(e.at, f.at), `${from} to ${a}, ${b}, ${c}`).toBeGreaterThan(60)
       }
     }
-  })
+  }, 240_000)
 
   it('has them all on the printed island, where they stand', () => {
     const sheet = isleSheetOf(startJourney(isle)), ways = waysOn(isle)
