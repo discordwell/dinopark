@@ -1906,7 +1906,7 @@ const bigEyes = (t: Tick, at: Vec2): Pick<Actor, 'at' | 'feet' | 'kind'> => ({ a
 const bigReaches = (t: Tick, at: Vec2): boolean => jawsReach(t.level, bigEyes(t, at), t.player)
 
 /** Whether its feet are near enough yours, up and down, for a bite. */
-const nearInHeight = (t: Tick, a: Pick<Actor, 'at' | 'feet'>, metres: number): boolean => t.level.heights === undefined || Math.abs(feetOf(t.level, a) - feetOf(t.level, t.player)) <= metres
+const nearInHeight = (t: Pick<Tick, 'level' | 'player'>, a: Pick<Actor, 'at' | 'feet'>, metres: number): boolean => t.level.heights === undefined || Math.abs(feetOf(t.level, a) - feetOf(t.level, t.player)) <= metres
 
 /** Whether something higher than its jaws stands between it at `from` and you, a shut gate or a fence: it bites over what is lower, and through nothing (new-2, 19:45). */
 function walledOff(t: Tick, a: Actor, from: Vec2): boolean {
