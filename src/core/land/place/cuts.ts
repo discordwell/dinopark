@@ -116,8 +116,8 @@ export function bridgedOver(cuts: Pick<Cuts, 'ways'>, crossings: readonly LandCr
 function stepsAlong(site: Site, tiles: Tiles, cuts: Cuts, w: LandWay): void {
   const { from, first, every, yard, step } = LAND.flight.along
   const legs = w.at.slice(1).map((b, i) => ({ a: w.at[i]!, b, long: distance({ x: w.at[i]![0], z: w.at[i]![1] }, { x: b[0], z: b[1] }) }))
-  const metres = legs.reduce((s, l) => s + l.long, 0)
-  if (metres < from) return
+  const metres = legs.reduce((s, l) => s + l.long, 0), deep = [w.at[0]!, w.at.at(-1)!].map(([, , y]) => y < -LAND.cutMetres * 0.7)
+  if (metres < (deep.every(Boolean) ? LAND.flight.along.deep.from : from)) return
   /** Steps up at the first place from `start` with `room` round them, and before `end`; how far along they are, or null. */
   const upFrom = (start: number, end: number, room?: number): number | null => {
     for (let went = start; went < end; went += step) {
@@ -132,7 +132,7 @@ function stepsAlong(site: Site, tiles: Tiles, cuts: Cuts, w: LandWay): void {
     }
     return null
   }
-  const end = metres - yard
+  const end = metres - (deep[1] ? LAND.flight.along.deep.yard : yard)
   for (let due: number = first; due < end; ) {
     // Where a stretch has no room for them with ground to spare, a tight place will do.
     const stretch = Math.min(end, due + every / 2)

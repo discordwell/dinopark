@@ -149,6 +149,17 @@ function dryWays(park: FbPark): Terrain[] {
   return park.terrain.map((t, c) => (t === 'water' && (isPath(park.kind[c]!) || isLane(park.kind[c]!)) ? 'open' : t))
 }
 
+/**
+ * R445: his pens with their two gates where the day has them: the big one at a pen's front, where its deck stands, and the keepers' where his lane comes to it. Whatever he plays has them so: his zones (areas/night.ts) and his
+ * zoo's own night (`nightOf`, `byDay`). The parks saved for the tests and the test door have not: they stay as they were saved, whatever the rules become (testing/referenceParks.ts), each gate where walk and hall are nearest.
+ */
+export const gatesByDay = (park: FbPark, pens: readonly PenState[]): PenState[] => pens.map((p) => {
+  const his = park.pens.find((q) => q.id === (p.id as number))
+  if (his === undefined) return p
+  const { front, back } = penEnds(his)
+  return { ...p, ...(front >= 0 ? { front: cell(front) } : {}), ...(back >= 0 && isLane(park.kind[back]!) ? { lane: cell(back) } : {}) }
+})
+
 /** The FbPark as the old core's ParkState, before the cut supplies anything. */
 export function parkStateOf(built: FbPark): ParkState {
   const park = withoutRides(built)
@@ -227,10 +238,10 @@ const isPackSpecies = (s: SpeciesId | 'mammoth'): s is PackSpecies & SpeciesId =
 
 /**
  * The night on this park, cut now: the old core's `cutAt` on the park written as a ParkState, with
- * what it had to supply (a command center, a strongpoint, stations for the old regulation's reach).
+ * what it had to supply (a command center, a strongpoint, stations for the old regulation's reach). `byDay`: a zoo of his own, its gates where he has them (gatesByDay).
  */
-export function nightOf(park: FbPark, seed: Seed): Cut {
-  const state: BuildAct = { version: 1, act: 'build', seed, park: parkStateOf(park), risk: newRisk(), round: 'seriesA' }
+export function nightOf(park: FbPark, seed: Seed, byDay = false): Cut {
+  const all = parkStateOf(park), state: BuildAct = { version: 1, act: 'build', seed, park: byDay ? { ...all, pens: gatesByDay(park, all.pens) } : all, risk: newRisk(), round: 'seriesA' }
   return cutAt(state as GameState)
 }
 

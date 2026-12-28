@@ -171,7 +171,9 @@ it('a pen’s big gate opens on earth that goes down into it, and on nothing els
 })
 // Island 6's cliffs, 2026-12-28: a bank stood at the gate of a pen that lies level, and the scripted players pressed at its fence for the rest of the night.
 it('the ground goes on even through the keepers’ gate of a pen that is not sunk after all', () => {
-  for (const { act } of nights) for (const { gate: { inside, outside }, pen } of act.level.rooms!.flatMap((r) => r.hatches).filter((h) => h.stall === undefined).slice(0, 3)) {
+  // And with that gate on his lane, where the day has it (2026-12-28): the ground there had no height of its own, took that of a track 26 m off beyond the lane, and stood a metre high a step from the leaf.
+  const { park, seed } = referencePark('sprawling'), byDay = { act: withOneNight(atTheDoor(nightOf(park, seed as Seed, true).act)) }
+  for (const { act } of [...nights, byDay]) for (const { gate: { inside, outside }, pen } of act.level.rooms!.flatMap((r) => r.hatches).filter((h) => h.stall === undefined).slice(0, act === byDay.act ? undefined : 3)) {
     const g = groundOf(landOf(act.level, act.park, [pen])!)
     const y = [0, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6, 1.8, 2].map((m) => surfaceAt(g, inside.x + (outside.x - inside.x) * m, inside.z + (outside.z - inside.z) * m))
     expect(Math.max(...y.slice(1).map((to, i) => Math.abs(to - y[i]!))), `pen ${pen}: ${y.map((v) => v.toFixed(1)).join(' ')}`).toBeLessThan(0.15)
