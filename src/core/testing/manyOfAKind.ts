@@ -15,15 +15,15 @@ const FIRST: readonly (readonly [use: Use, squares: readonly (readonly [x: numbe
   ['stables', [[3, 2], [4, 2], [5, 2]]], ['stables', [[0, 5], [1, 5], [2, 5]]], ['zoo', [[6, 6], [7, 6]]], ['zoo', [[3, 6], [4, 6], [5, 6]], 'Oak Hill'], ['zoo', [[7, 4], [8, 4], [9, 4]]],
 ]
 
-/** Those bought on an island, and nothing yet built on them. */
+/** Those bought on an island, and nothing yet built on them; with as much in hand, whatever land costs, as leaves a player something to do. */
 export function manyBought(isle: Isle): Isle {
-  let now = { ...isle, cashM: 400 }
+  let now = { ...isle, cashM: 5000 }
   for (const [use, squares, name] of FIRST) {
     const out = areaAct(now, { do: 'zone', use, squares: squares.map(([x, y]) => squareAt(x, y)), ...(name === undefined ? {} : { name }) })
     if (!out.ok) throw new Error(`no ${use} there on island ${isle.seed}: ${JSON.stringify(out.refusal)}`)
     now = out.isle
   }
-  return now
+  return { ...now, cashM: 250 }
 }
 /** Islands with those zones on four grounds, for whatever has to hold wherever he builds. */
 export const MANY_ISLES: readonly Isle[] = [1, 2, 3, 4].map((seed) => manyBought(landIsle(seed, { cashM: 0, crates: [] })))

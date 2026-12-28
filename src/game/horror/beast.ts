@@ -17,7 +17,8 @@ import type { EntityView } from '../../contract/view.ts'
 import type { Look as Traits } from '../../core/data/genes.ts'
 import { Cutter, ringAt, skinSpine, type Body, type Ring, type Section, type Tone } from './body.ts'
 import { filled, grow, liesOf, type Own } from './own.ts'
-import { headOver, joint, limb, seedOf } from './pose.ts'
+import { joint, limb } from './limbs.ts'
+import { headOver, seedOf } from './pose.ts'
 
 export interface Beast {
   /** Its hips' height standing, which the cut's heights are from. */

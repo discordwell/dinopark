@@ -5,7 +5,7 @@
 import * as T from 'three'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { OverView } from '../../contract/view.ts'
-import { joint } from './pose.ts'
+import { joint } from './limbs.ts'
 
 /** Which of the two; where under its ankle the sole is. */
 const FOOT = { which: 0, sole: new T.Vector3(0, -0.66, 0.5) } as const

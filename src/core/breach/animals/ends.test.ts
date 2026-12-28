@@ -203,10 +203,10 @@ describe('how it leaves off', () => {
           if (a.breach.prowl!.find((m) => m.pack === r.pack)!.hadYou === a.breach.tick) saw++
           for (const e of n.events) if (e.kind === 'prowl' && e.pack === r.pack && e.what === 'sniff') told.push(t / TICK_HZ)
         }
-        // Only where it has him in its sight a good part of the time.
-        if (saw < 25 * TICK_HZ) continue
+        // Only where it has him in its sight a good while as it goes round. (Until 2026-12-27: forty seconds, which only two that stuck in one another at a wall had.)
+        if (saw < 14 * TICK_HZ) continue
         seen++
-        expect(told.length, told.map((t) => t.toFixed(0)).join(' ')).toBeLessThanOrEqual(7)
+        expect(told.length, told.map((t) => t.toFixed(0)).join(' ')).toBeLessThanOrEqual(3)
       }
     }
     expect(seen).toBeGreaterThan(0)

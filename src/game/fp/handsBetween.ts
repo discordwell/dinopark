@@ -3,6 +3,7 @@
  * and all his hands do went in steps of a thirtieth of a second under an eye that did not.
  */
 import type { OwnHandsView } from '../../contract/ownHands.ts'
+import { GUN_ROOM } from '../../core/breach/gunRoom.ts'
 import { TICK_SECONDS } from '../../core/data/scale.ts'
 
 const to = (a: number, b: number, k: number): number => a + (b - a) * k
@@ -26,7 +27,7 @@ export function handsBetween(was: OwnHandsView, now: OwnHandsView, k: number): O
     took: now.took === null || was.took === null ? now.took : { ...now.took, seconds: on(was.took.seconds, now.took.seconds, k) }, binding: now.binding === null || was.binding === null ? now.binding : on(was.binding, now.binding, k),
     // R447: the wires in his fist, up before his eyes and falling.
     ...(now.torn === undefined || was.torn === undefined ? {} : { torn: { ...now.torn, seconds: on(was.torn.seconds, now.torn.seconds, k) } }),
-    walk: { ...now.walk, metres: to(was.walk.metres, now.walk.metres, k) }, low: to(was.low, now.low, k), seconds: to(was.seconds, now.seconds, k),
+    walk: { ...now.walk, metres: to(was.walk.metres, now.walk.metres, k) }, ...(was.ahead === undefined && now.ahead === undefined ? {} : { ahead: to(was.ahead ?? GUN_ROOM, now.ahead ?? GUN_ROOM, k) }), low: to(was.low, now.low, k), seconds: to(was.seconds, now.seconds, k),
   }
 }
 /** Chambers turned, on or back: a step back is counted as five on (cylinder.ts). */

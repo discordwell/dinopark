@@ -6,7 +6,11 @@ import { playIsle } from '../../src/core/areas/play.ts'
 import { readIsle } from '../../src/core/areas/reading.ts'
 import type { SpeciesId } from '../../src/contract/park.ts'
 import { FB_SPECIES } from '../../src/core/data/frontBack.ts'
+import { LAND_M } from '../../src/core/data/squares.ts'
 
+// `LAND=5,8,13,22,40:0.15` in front of it: other prices of a square, the farthest from the town first, and the share more for each he owns.
+const [from_, more] = (process.env.LAND ?? '').split(':')
+if (from_) Object.assign(LAND_M, { from: LAND_M.from.map(([far], i) => [far, Number(from_.split(',')[i])]), more: Number(more) })
 const args = process.argv.slice(2), [a, b] = (args[0] ?? '1-4').split('-').map(Number) as [number, number?], days = Number(args[1] ?? 60), players = (args[2]?.split(',') ?? LAND_PLAYERS) as readonly LandPlayer[], every = Number(args[3] ?? 10)
 for (const player of players) for (let seed = a; seed <= (b ?? a); seed++) {
   const from = performance.now(), rows: string[] = [], bought: string[] = []

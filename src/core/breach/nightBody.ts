@@ -16,7 +16,7 @@ import type { Does } from '../../contract/prowl.ts'
 import type { EntityView } from '../../contract/view.ts'
 
 import { BODY_ROOM, EYES, GAIT, GROWL_BODY, LIFE, NOTICE } from '../data/look.ts'
-import { ASLEEP, FRAMES, GRAZED_BODY, HOLDS, LARGE_BODIES, SKULLS, type Frame, type Hold, type HoldName, type LargeBody, type Ring } from '../data/nightBodies.ts'
+import { ASLEEP, FRAMES, GRAZED_BODY, HOLDS, LARGE_BODIES, SKULLS, type Frame, type Hold, type HoldName, type LargeBody, type Ring, type SleepingLength } from '../data/nightBodies.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { Spot } from '../geom/vec2.ts'
 import { stoodBack } from '../view/stoodBack.ts'
@@ -191,10 +191,13 @@ function kneeOf(hip: Yz, ankle: Yz, thigh: number, shin: number): Yz {
 
 /** The leap: how much higher its hips are at the top of it, by kind, how long it is drawn for, seconds, and how far under them and ahead its feet are, shares of the hip's height (pose.ts). */
 const LEAP = { up: { velociraptor: 0.73, dilophosaurus: 0.23, gallimimus: 0, compy: 1.55 }, seconds: 0.625, under: 0.48, ahead: 0.3 } as const
-/** The head bent down to the ground, over it by this share of the hip's height (over 0.88, pose.ts `bent`). */
-const BENT: Readonly<Partial<Record<HoldName, number>>> = { feed: 0.2, scent: 0.17, guard: 0.62 }
+/**
+ * The head bent down to the ground: its skull's hinge over it by this share of the hip's height (over 0.88), for the rule and the picture (pose.ts) alike; null: it is not. At its food and on a scent its snout is at the ground
+ * (Frame.snout): at a fifth of its hip's height, until 2026-12-27, whatever ate or sniffed had its face in the earth up to the eyes (tools/play/clips.ts: 35 to 42 cm).
+ */
+export const bentOf = ({ snout }: Pick<Frame, 'snout'>, name: HoldName): number | null => (name === 'feed' || name === 'scent' ? snout : name === 'guard' ? 0.62 : null)
 /** How far down its skull points where it does not look at you, radians. */
-const DOWN: Readonly<Partial<Record<HoldName, number>>> = { feed: 0.95, scent: 1.05, guard: 0.8, track: 0.42, call: -0.62 }
+export const DOWN: Readonly<Partial<Record<HoldName, number>>> = { feed: 0.95, scent: 1.05, guard: 0.8, track: 0.42, call: -0.62 }
 
 /** How far a foot falls ahead of its place and leaves the ground behind it, at `speed` metres a second at scale 1 (pose.ts: a leg reaches so far and no farther). */
 function strideOf(k: number, speed: number): number {
@@ -224,8 +227,8 @@ function standing(kind: keyof typeof FRAMES, name: HoldName, { gaze, speed, stir
   const chestAt = plus(hip, turned(minus(chest, pelvis), back))
   const root = plus(chestAt, turned(minus(neck1, chest), upper))
   // The skull's hinge, and the neck from the shoulders to it, bowed up and back.
-  const bent = BENT[name]
-  let nape: Yz = bent === undefined ? [hip[0] + frame.hinge[0] + H.up * k - 0.25 * k * back, hip[1] + frame.hinge[1] + H.ahead * k] : [(bent + stirs.y) * k, hip[1] + frame.hinge[1] * 0.92 + stirs.z * k]
+  const bent = bentOf(frame, name)
+  let nape: Yz = bent === null ? [hip[0] + frame.hinge[0] + H.up * k - 0.25 * k * back, hip[1] + frame.hinge[1] + H.ahead * k] : [(bent + stirs.y) * k, hip[1] + frame.hinge[1] * 0.92 + stirs.z * k]
   const [l1, l2] = [longOf(minus(neck2, neck1)), longOf(minus(head, neck2))]
   const far = longOf(minus(nape, root))
   const d = Math.min((l1 + l2) * 1.06, Math.max((l1 + l2) * 0.45, far))
@@ -304,6 +307,13 @@ const largeBars = (body: LargeBody): Bar[] => [
   ...body.legs.flatMap(([x, z, top, r]) => [1, -1].map((side): Bar => ({ a: [side * x, top, z], b: [side * x, r * 0.8, z], ra: r * 1.2, rb: r, flat: 0.85 }))),
 ]
 
+/** One curled up asleep, to its left (1) or its right. */
+const MIRRORED = { trunk: 'trunk', tail: 'tail', left: 'right', right: 'left' } as const
+const asleepBars = (body: readonly SleepingLength[], side: 1 | -1): Bar[] => body.map(([part, ax, ay, az, bx, by, bz, ra, rb, flat]): Bar => {
+  const of = side > 0 ? part : MIRRORED[part]
+  return { a: [side * ax, ay, az], b: [side * bx, by, bz], ra, rb, flat, ...(of === 'trunk' ? {} : { part: of }) }
+})
+
 // ---------------------------------------------------------------- the round
 
 /** No part of any body is drawn farther than this from where the rules stand it, metres: the longest neck, and what it is moved back by. */
@@ -342,7 +352,7 @@ export function bodyOf({ e: given, looks, does, speed, seconds }: Seen, eye: Spo
   }
   const scale = e.scale * FRAMES[kind].grow
   const asleep = e.clip === 'sleep' ? ASLEEP[kind] : undefined
-  if (asleep !== undefined) return { at: place, yaw, scale, bars: largeBars(asleep) }
+  if (asleep !== undefined) return { at: place, yaw, scale, bars: asleepBars(asleep, seedOf(e.key) > 0.5 ? 1 : -1) }
   const name = holdOf(e, looks, does)
   const frame: Frame = FRAMES[kind]
   const aims = looks || (frame.gentle !== true && AT_YOU.has(name))
