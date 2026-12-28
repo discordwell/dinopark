@@ -140,7 +140,17 @@ export function layDoors(site: Site, tiles: Tiles, cuts: Cuts, streams: readonly
   })
 }
 
-/** The way with its bridges: wherever it comes over a cut or the river it goes straight over, on planks. */
+/**
+ * Where a bridge over all of `line` from its one end to its other goes on another way: nowhere, while its straight line lies near enough to the way it carries, or else at the bend farthest from that, and so on. It stays on the squares
+ * of its way then, and goes through nothing that stands beside them (island 42's barns, 2026-12-28).
+ */
+export function bends(line: readonly Vec2[], i: number, j: number): number[] {
+  let far = 0, at = i
+  for (let k = i + 1; k < j; k++) { const d = fromSegment([line[i]!.x, line[i]!.z], [line[j]!.x, line[j]!.z], line[k]!); if (d > far) [far, at] = [d, k] }
+  return far <= LAND.bridgeStrays ? [j] : [...bends(line, i, at), ...bends(line, at, j)]
+}
+
+/** The way with its bridges: wherever it comes over a cut or the river it goes straight over, on planks; a bridge that bends is several, end to end. */
 function lay(out: Paths, cuts: Cuts, streams: readonly LandWay[], of: Omit<LandWay, 'at'>, points: readonly Vec2[]): void {
   const line = resampled(points, 0.5)
   const ford = of.bare === true
@@ -174,10 +184,17 @@ function lay(out: Paths, cuts: Cuts, streams: readonly LandWay[], of: Omit<LandW
   spans.forEach(([a, b], n) => {
     const [i, j] = [max(0, a - 2), min(line.length - 1, b + 2)]
     if (i === 0 && a === 0 && j === line.length - 1) return
-    kept.push(...line.slice(from, i + 1), line[j]!)
+    const turns = [i, ...bends(line, i, j)]
+    kept.push(...line.slice(from, i + 1), ...turns.slice(1).map((k) => line[k]!))
     from = j + 1
     const low = Math.min(...line.slice(a, b + 1).map((p, k) => (gap[a + k]!.cut < 0 ? floorAt(cuts, p) : LAND.streamBed)))
-    if (distance(line[i]!, line[j]!) > 1) out.crossings.push({ id: `${of.id}:${n}`, a: line[i]!, b: line[j]!, half: wide, upper: 0, lower: low })
+    turns.slice(1).forEach((q, k) => {
+      const a = line[turns[k]!]!, b = line[q]!, l = distance(a, b), u = { x: (b.x - a.x) / l, z: (b.z - a.z) / l }
+      // Where two meet each goes on so far that their outer rails do.
+      const past = (o: number | undefined, end: Vec2): number => { if (o === undefined) return 0; const p = line[o]!, m = distance(p, end), d = { x: (p.x - end.x) / m, z: (p.z - end.z) / m }; return (wide * Math.abs(d.x * u.z - d.z * u.x)) / (1 + Math.abs(d.x * u.x + d.z * u.z)) }
+      const [back, on] = [past(k === 0 ? undefined : turns[k - 1], a), past(turns[k + 2], b)]
+      if (l > 1) out.crossings.push({ id: `${of.id}:${n}${k === 0 ? '' : `:${k}`}`, a: { x: a.x - u.x * back, z: a.z - u.z * back }, b: { x: b.x + u.x * on, z: b.z + u.z * on }, half: wide, upper: 0, lower: low })
+    })
   })
   kept.push(...line.slice(from))
   const at = [...thin(kept, out.crossings.filter((c) => c.id.startsWith(`${of.id}:`)))].map((p) => point(p, 0))
