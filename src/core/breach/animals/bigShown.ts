@@ -30,9 +30,9 @@ const eased = (x: number): number => { const t = Math.max(0, Math.min(1, x)); re
 /** How far off it is seen, metres, so many seconds into its walk and so far from its end (breach/felt.ts opensFor). */
 export const seenTo = (seconds: number, left: number): number => S.shut + (S.open - S.shut) * eased(seconds / FELT.opens.seconds) * eased(left / FELT.opens.metres)
 
-/** One who stands at a place and looks a way; low, he goes on at half the pace. */
-export interface Looks { readonly at: Vec2; readonly yaw: number; readonly stance?: PlayerState['stance'] }
-const paceOf = ({ stance }: Looks): number => (stance === 'crouch' ? PLAYER.crouch : PLAYER.walk)
+/** One who stands at a place and looks a way; low, he goes on at half the pace; `still`: he is only asked about as he stands there. */
+export interface Looks { readonly at: Vec2; readonly yaw: number; readonly stance?: PlayerState['stance']; readonly still?: true }
+const paceOf = ({ stance, still }: Looks): number => (still === true ? 0 : stance === 'crouch' ? PLAYER.crouch : PLAYER.walk)
 export interface Shown { readonly to: Vec2; readonly at: Vec2; readonly worth: number }
 
 /** The best line it can walk from `from` so that he, looking as he does, sees it whole; null: none good enough. `half`: only every second of them, for one who asks again and again; `then`: how he will stand and look a little farther on, from where he is to see it as well. */
@@ -141,6 +141,7 @@ function worthOf(level: BreachLevel, he: Looks, ahead: Vec2, from: Vec2, to: Vec
   const near = (p: Vec2): boolean => distance(p, he.at) < S.open + 4
   const over: Over = { trees: all.trees.filter((t) => near(t.at)), decks: all.decks.filter((c) => near(c.a) || near(c.b)) }
   const goes = scale(sub(to, from), 1 / long)
+  const least = [S.least[0]!, he.still === true ? S.least[0]! : S.least[1]!] as const
   let stands = 0, walks = 0, sky = 0, looks = 0
   for (let k = 1; k <= n; k++) {
     const t = k * S.every, at = add(from, scale(sub(to, from), (k * step) / long)), foot = groundAt(level, at), far = seenTo(t, long - k * step)
@@ -162,9 +163,9 @@ function worthOf(level: BreachLevel, he: Looks, ahead: Vec2, from: Vec2, to: Vec
     walks += sees(add(he.at, scale(ahead, paceOf(he) * Math.min(S.walksOn, S.lead + t)))) * S.every
     // What is left cannot be enough.
     const left = (n - k) * S.every
-    if (stands + left < S.least[0]! || walks + left < S.least[1]!) return null
+    if (stands + left < least[0] || walks + left < least[1]) return null
   }
-  return stands < S.least[0]! || walks < S.least[1]! ? null : Math.min(walks, 2 * stands) + (S.sky * sky) / Math.max(1, looks)
+  return stands < least[0] || walks < least[1] ? null : Math.min(walks, 2 * stands) + (S.sky * sky) / Math.max(1, looks)
 }
 
 const ways = new WeakMap<BreachLevel, Map<number, readonly Vec2[]>>()
@@ -216,15 +217,15 @@ export function placeAhead(level: BreachLevel, b: Pick<BreachState, 'player' | '
   return at === null || shownFrom(level, he, at) === null ? null : { x: at.x, z: at.z }
 }
 
-/** A place it can set out from before him now, as he stands and looks, and the line it walks from there: some looked at each time it is asked, `turn` by turn. Null: none of those. */
-export function setsOutBefore(level: BreachLevel, he: Looks, big: Vec2, turn: number, then?: Looks): { readonly from: Vec2; readonly line: Shown } | null {
+/** A place it can set out from before him as he stands and looks, `you` where he is now, and the line it walks from there: some looked at each time it is asked, `turn` by turn. Null: none of those. */
+export function setsOutBefore(level: BreachLevel, he: Looks, you: Vec2, big: Vec2, turn: number, then?: Looks): { readonly from: Vec2; readonly line: Shown } | null {
   const { ahead, aside, unseen, looks } = S.atOnce, all = ahead.length * aside.length
-  if (distance(big, he.at) < unseen) return null
+  if (distance(big, you) < unseen) return null
   for (let i = 0; i < looks; i++) {
     const k = (turn * looks + i) % all, p = add(he.at, add(scale(forward(he.yaw), ahead[Math.floor(k / aside.length)]!), scale(right(he.yaw), aside[k % aside.length]!)))
-    if (distance(p, he.at) < unseen) continue
+    if (distance(p, you) < unseen) continue
     const at = bigComesTo(level, p)
-    if (at === null || distance(at, he.at) < unseen) continue
+    if (at === null || distance(at, you) < unseen) continue
     const from = { x: at.x, z: at.z }, line = shownFrom(level, he, from, undefined, then)
     if (line !== null) return { from, line }
   }
