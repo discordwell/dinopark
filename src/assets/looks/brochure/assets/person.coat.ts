@@ -10,6 +10,7 @@ export default define('person.coat', (press, variant) => {
     trousers: under,
     shirt: coat,
     accent: coat,
+    waves: true,
     hat(m) {
       m.post(coat, 0, 0.03, -0.035, 0.17, 0.24, 0.165)
       m.box(coat, 0, 0.2, 0.09, 0.24, 0.05, 0.12)

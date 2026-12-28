@@ -112,9 +112,9 @@ export const OUT_THERE = {
   listens: 4.9,
   goes: 7.1,
   /** It is far enough off by then: the guard post's scene begins. */
-  over: 10.8,
+  over: 12.2,
   /** Metres a second as it goes off. */
-  pace: 3.4,
+  pace: 4.2,
   /** He may look about, and walk so far from where he stands; his feet slow down toward it. */
   roams: 2.6,
   /**
