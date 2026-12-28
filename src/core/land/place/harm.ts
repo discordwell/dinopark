@@ -48,6 +48,8 @@ export function walksBroken(walks: readonly LandWay[], c: LandCrossing): LandWay
 }
 
 interface Lies { readonly harm: LandHarm; readonly stand: LandStand; readonly felled?: string }
+/** The ground before a thing that lies across a walk, on either side: it hides what is under and behind itself. `along` the walk, a unit step. */
+const before = (at: Vec2, along: Vec2): readonly Vec2[] => [1, -1].map((s) => add(at, scale(along, s * HARM.before)))
 /** What lies over his walks, `had` of the harm done already: the tree and the wire. */
 export function overWalks(site: Site, land: LandLevel, cuts: Cuts, solids: ColliderSet, gate: Vec2, seed: number, had: number): readonly Lies[] {
   const walks = land.ways.filter((w) => w.kind === 'walk'), T = HARM.tree, out: Lies[] = []
@@ -79,7 +81,7 @@ export function overWalks(site: Site, land: LandLevel, cuts: Cuts, solids: Colli
       const u = scale(sub(on.at, s.at), 1 / on.d), a = add(on.at, scale(u, -T.long / 2)), b = add(on.at, scale(u, T.long / 2))
       if (!free(a, b, T.radius, s.id)) return []
       const stand: LandStand = { id: `harm:${s.id}`, kind: 'log', at: on.at, half: T.long / 2, radius: T.radius, top: T.top, yaw: atan2(-u.z, u.x) }
-      return [{ stand, felled: s.id, harm: { id: `tree:${s.id}`, what: 'tree', seen: [stand.at, a], a: add(on.at, scale(u, -4)), b: add(on.at, scale(u, 4)), stand: stand.id } }]
+      return [{ stand, felled: s.id, harm: { id: `tree:${s.id}`, what: 'tree', seen: before(on.at, { x: -u.z, z: u.x }), a: add(on.at, scale(u, -4)), b: add(on.at, scale(u, 4)), stand: stand.id } }]
     })
     return can.sort((p, q) => worth(site, seed, q.stand.at, 2) - worth(site, seed, p.stand.at, 2))[0] ?? null
   }
@@ -91,7 +93,7 @@ export function overWalks(site: Site, land: LandLevel, cuts: Cuts, solids: Colli
       const l = distance(from, p) || 1, along = scale(sub(p, from), 1 / l), over = { x: -along.z, z: along.x }, [a, b] = [add(p, scale(over, -W.half)), add(p, scale(over, W.half))]
       if (!free(a, b, 1.2)) return []
       const stand: LandStand = { id: `harm:wire:${w.id}`, kind: 'place', place: 'tangle', at: p, ...W.body, yaw: atan2(-over.z, over.x) }
-      return [{ stand, harm: { id: `wire:${w.id}`, what: 'wire', seen: [p], a: add(p, scale(over, -4)), b: add(p, scale(over, 4)), stand: stand.id } }]
+      return [{ stand, harm: { id: `wire:${w.id}`, what: 'wire', seen: before(p, along), a: add(p, scale(over, -4)), b: add(p, scale(over, 4)), stand: stand.id } }]
     }))
     return can.sort((p, q) => worth(site, seed, q.stand.at, 3) - worth(site, seed, p.stand.at, 3))[0] ?? null
   }
@@ -101,10 +103,11 @@ export function overWalks(site: Site, land: LandLevel, cuts: Cuts, solids: Colli
   return out
 }
 
-/** The pens whose fence lies broken, side by side: what is no more of each. */
+/** The pens whose fence lies broken, side by side: what is no more of each. Seen by the ground before it, for the pen behind it may lie deep. */
 export const penHarm = (site: Site): LandHarm[] => brokenOf(site).flatMap(({ id, box: { min, max } }) => ([
-  ['north', { x: min.x, z: min.z }, { x: max.x, z: min.z }], ['east', { x: max.x, z: min.z }, { x: max.x, z: max.z }], ['south', { x: min.x, z: max.z }, { x: max.x, z: max.z }], ['west', { x: min.x, z: min.z }, { x: min.x, z: max.z }],
-] as const).map(([side, a, b]): LandHarm => ({ id: `pen:${id}:${side}`, what: 'pen', pen: id, a, b, seen: [0.2, 0.5, 0.8].map((t) => add(a, scale(sub(b, a), t))) })))
+  ['north', { x: min.x, z: min.z }, { x: max.x, z: min.z }, { x: 0, z: -1 }], ['east', { x: max.x, z: min.z }, { x: max.x, z: max.z }, { x: 1, z: 0 }],
+  ['south', { x: min.x, z: max.z }, { x: max.x, z: max.z }, { x: 0, z: 1 }], ['west', { x: min.x, z: min.z }, { x: min.x, z: max.z }, { x: -1, z: 0 }],
+] as const).map(([side, a, b, out]): LandHarm => ({ id: `pen:${id}:${side}`, what: 'pen', pen: id, a, b, seen: [0.2, 0.5, 0.8].map((t) => add(add(a, scale(sub(b, a), t)), scale(out, HARM.before))) })))
 
 /** What did it, to be seen beside each thing that lies on his ways: the ground torn up by a heavy one at a bridge and a tree, what was dragged along at a wire; on the side of the pen that broke. */
 export function marksOf(site: Site, harm: readonly LandHarm[]): LandThing[] {

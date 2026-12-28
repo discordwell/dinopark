@@ -164,6 +164,10 @@ export function marksKey(night: MapNightView): string {
 }
 
 /** Every lasting mark, on a white ground the sheet's size; `ctx`'s unit is the sheet's. `keepOff`: where he is, which none of his words lies under. Gives back where he has written. */
+/** Where his crosses over what an animal has done stand on the sheet. */
+export const crossesOf = (shape: SheetShape, night: Pick<MapNightView, 'struck'>): readonly Point[] =>
+  (night.struck ?? []).filter((s) => s.what !== 'pen').map((s) => onSheet(shape)({ x: ((s.a.x + s.b.x) / 2) * M, z: ((s.a.y + s.b.y) / 2) * M }))
+
 export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: MapNightView, keepOff: readonly Box[] = []): readonly Box[] {
   const cell = shape.k * M, on = onSheet(shape), at = (p: Cell): Point => on({ x: p.x * M, z: p.y * M })
   ctx.fillStyle = '#fff'
@@ -189,10 +193,10 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
     if (c > 0.5) pen(ctx, [[x + s * 0.94, y - s], [x + s * 0.1, y + s * 0.02], [x - s * 0.9, y + s * 0.94]], 2.6, c * 2 - 1)
   })
   // R445: what an animal has done, struck out: a cross on a path, a jagged line along a fence, and through the name of whoever lived behind it.
+  for (const [i, [x, y]] of crossesOf(shape, night).entries()) { cross(ctx, x, y, INKED.gone, 61 + i); mark(x, y, INKED.gone) }
   for (const [i, s] of (night.struck ?? []).entries()) {
-    const [a, b] = [at(s.a), at(s.b)], share = drawn(s.since)
-    if (s.what === 'pen') jagged(ctx, a, b, 61 + i, share)
-    else { const [x, y] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; cross(ctx, x, y, INKED.gone, 61 + i); mark(x, y, INKED.gone) }
+    const share = drawn(s.since)
+    if (s.what === 'pen') jagged(ctx, at(s.a), at(s.b), 71 + i, share)
     const word = s.name === undefined ? undefined : printed.words.find((w) => w.text.toLowerCase() === s.name!.toLowerCase())?.box
     if (word !== undefined && share === 1) for (const [k, lean] of [[0.42, 1.6], [0.62, -1.4]] as const) pen(ctx, [[word.x - 3, word.y + word.h * k + lean], [word.x + word.w * 0.5, word.y + word.h * k - lean * 0.4], [word.x + word.w + 3, word.y + word.h * k - lean]], 2.1)
   }
@@ -272,6 +276,8 @@ export interface Guess {
   readonly lean?: number
   /** What he writes by it (R386: he is where the print has no word for). */
   readonly says?: string
+  /** His crosses near by, from its middle, sheet units: he looks at a thing as he strikes it out, so its cross lay under his own pointer. Ring, band and pointer leave each its place. Absent: none. */
+  readonly spares?: readonly Point[]
 }
 
 export function guessOf(shape: SheetShape, map: MapView): Guess | null {
@@ -324,7 +330,14 @@ export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
   ctx.fillStyle = '#fff'
   ctx.fillRect(0, 0, size, size)
   ctx.setTransform(s, 0, 0, s, size / 2, size / 2)
-  const [r, from, to] = [g.r, g.facing - g.half, g.facing + g.half], lay = lie
+  const [r, from, to] = [g.r, g.facing - g.half, g.facing + g.half], lay = lie, all = guessReach(g)
+  /** Draws all but where a cross of his stands. */
+  const sparing = (draw: () => void): void => {
+    ctx.save()
+    for (const [x, y] of g.spares ?? []) { ctx.beginPath(); ctx.rect(-all, -all, 2 * all, 2 * all); ctx.arc(x, y, INKED.gone + 3, 0, Math.PI * 2); ctx.clip('evenodd') }
+    draw()
+    ctx.restore()
+  }
   /** Round the middle on the ground, from one way out to another. */
   const arc = (out: number, a: number, b: number): Point[] => Array.from({ length: 49 }, (_, i): Point => { const t = a + ((b - a) * i) / 48; return lay(Math.cos(t) * out, Math.sin(t) * out) })
   const round = (points: readonly Point[]): void => { ctx.beginPath(); for (const [i, p] of points.entries()) i === 0 ? ctx.moveTo(...p) : ctx.lineTo(...p); ctx.closePath() }
@@ -346,7 +359,7 @@ export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
   }
   ctx.stroke()
   ctx.restore()
-  pen(ctx, loops(0, 0, r, 2.1, 5), 2.4)
+  sparing(() => pen(ctx, loops(0, 0, r, 2.1, 5), 2.4))
   if (lost < 1) {
     // Clear of the shading, so that at arm's length it is a dot and no darker patch.
     const sure = Math.min(1, 2 * (1 - lost))
@@ -370,15 +383,17 @@ export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
   // piece of a ring, and which way it looked "hard to read" (playtest two-2).
   const [near, far] = [r + 4, r + 4 + INKED.band]
   const wide = Math.max(from + 0.24, to)
-  round([...arc(near, from, wide), ...arc(far, wide, from)])
-  ctx.fillStyle = 'rgba(36,86,255,.42)'
-  ctx.fill()
   const point = (out: number, aside: number): Point => lay(Math.cos(g.facing) * out - Math.sin(g.facing) * aside, Math.sin(g.facing) * out + Math.cos(g.facing) * aside)
   const { long, half } = INKED.pointer
-  round([point(near - 1, -half), point(far + long, 0), point(near - 1, half)])
-  ctx.fillStyle = 'rgba(24,62,230,.95)'
-  ctx.fill()
-  pen(ctx, [...arc(near, from, wide), ...arc(far, wide, from), lay(Math.cos(from) * near, Math.sin(from) * near)], 1.5)
+  sparing(() => {
+    round([...arc(near, from, wide), ...arc(far, wide, from)])
+    ctx.fillStyle = 'rgba(36,86,255,.42)'
+    ctx.fill()
+    round([point(near - 1, -half), point(far + long, 0), point(near - 1, half)])
+    ctx.fillStyle = 'rgba(24,62,230,.95)'
+    ctx.fill()
+    pen(ctx, [...arc(near, from, wide), ...arc(far, wide, from), lay(Math.cos(from) * near, Math.sin(from) * near)], 1.5)
+  })
   if (g.says === undefined) return
   // Under the ring, or over it where he looks down the sheet.
   ctx.save()

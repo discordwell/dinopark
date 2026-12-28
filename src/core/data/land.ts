@@ -119,8 +119,8 @@ export const ESCAPE = {
 /** What an animal has done to his ways (land/place/harm.ts, R445): with the pens that lie broken `all` of them, between `least` and `most` on the ways; so far apart, and so far from the gate he leaves by; `dice`: what a throw weighs against metres from a broken pen. */
 export const HARM = {
   all: 5, ways: { least: 1, most: 3 }, apart: 45, offGate: 40, dice: 60,
-  /** The torn ground's middle, so far before it. */
-  marks: 2.6,
+  /** The torn ground's middle, so far before it; and the place by which he sees the thing. */
+  marks: 2.6, before: 1.8,
   /** No longer than this, and over a lane only where a stair goes up within so many metres on either side. */
   bridge: { long: 16, stair: 45 },
   /** One that stood so far from the middle of a walk, torn out and lying across it. */

@@ -59,10 +59,10 @@ describe('what an animal has done to his park', () => {
   it('is the same on the same night', () => expect(layLeg(isle, journey).level.land!.harm).toEqual(harm))
 })
 
-/** He before a thing, `metres` from what he can see of it, his eyes on it or turned from it, with nobody about. */
-function stands(act: BreachAct, h: LandHarm, metres: number, away = false): BreachAct {
-  const at = h.seen[0]!, o = sub(mid(h), at), along = h.what === 'bridge' ? scale(sub(h.a, h.b), 1 / distance(h.a, h.b)) : distance(mid(h), at) > 1 ? scale(o, 1 / distance(mid(h), at)) : { x: (h.b.z - h.a.z) / distance(h.a, h.b), z: (h.a.x - h.b.x) / distance(h.a, h.b) }
-  const from = add(at, scale(along, metres)), to = away ? add(from, sub(from, at)) : at, b = act.breach
+/** He before a thing, so many metres from it on one side of it, his eyes on it or turned from it, with nobody about. */
+function stands(act: BreachAct, h: LandHarm, metres: number, { side = 1, away = false }: { readonly side?: 1 | -1; readonly away?: boolean } = {}): BreachAct {
+  const l = distance(h.a, h.b), u = scale(sub(h.a, h.b), side / l), out = h.what === 'bridge' ? u : { x: u.z, z: -u.x }, at = mid(h)
+  const from = add(at, scale(out, metres + (h.what === 'bridge' ? l / 2 : 0))), to = away ? add(from, sub(from, at)) : at, b = act.breach
   return { ...act, breach: { ...b, tick: 3000 as Tick, opening: null, armed: true, phase: 'crossing', map: b.map ?? pickUpMap(act.level, b.tick), actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at: from, feet: groundAt(act.level, from), yaw: atan2(from.x - to.x, from.z - to.z), pitch: 0, inside: null, underground: null } } }
 }
 function run(act: BreachAct, seconds: number): { readonly act: BreachAct; readonly events: readonly GameEvent[] } {
@@ -84,8 +84,14 @@ describe('his pen', () => {
     expect(pencil(run(seen.act, 3).events)).toEqual([])
   })
 
+  it.each(journey.areas.map((id, n) => [id, n] as const))('%s: strikes out each thing there from one side of it or the other, and a pen by one of its fences', (_, n) => {
+    const act = areaOf(n), all = act.level.land!.harm!, struck = (h: LandHarm): boolean => ([1, -1] as const).some((side) => run(stands(act, h, 9, { side }), 1).act.breach.mapNight!.struck?.some((s) => s.id === h.id || (h.pen !== undefined && s.id.startsWith(`pen:${h.pen}:`))) === true)
+    expect(onWays(all).filter((h) => !struck(h)).map((h) => h.id)).toEqual([])
+    for (const pen of new Set(all.flatMap((h) => (h.pen === undefined ? [] : [h.pen])))) expect(all.filter((h) => h.pen === pen).some(struck), String(pen)).toBe(true)
+  })
+
   it('does not for what is behind him or far off', () => {
-    expect(pencil(run(stands(night, bridge, 6, true), 2).events)).toEqual([])
+    expect(pencil(run(stands(night, bridge, 6, { away: true }), 2).events)).toEqual([])
     expect(pencil(run(stands(night, bridge, 34), 1).events).length).toBe(0)
   })
 
