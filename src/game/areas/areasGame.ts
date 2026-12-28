@@ -1142,6 +1142,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     act(name, d) {
       const id = Number(d.id ?? d.pen ?? d.range), area = active
       switch (name) {
+        case 'walk': walkSign(); break
         case 'turn': turnHand(); break
         case 'turnSet': setAgain('turn', id); break
         case 'takeBack': setAgain('back', id); break
@@ -1349,7 +1350,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let had = { speed: 0, paused: false }
   /** The ground he walks on (R444), and who is in his way there. */
   const walkedOn = createGround()
-  let inHisWay: readonly Round[] = []
+  let inHisWay: readonly Round[] = [], toWalk = false
   /** The front seat of his own rides, once he has lived through the night (R405). */
   const seat = createFrontSeat({
     overlay, canvas, headless: start.headless, rides: () => lines.now(), origin: () => areaSpec(active),
@@ -2096,8 +2097,27 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   })
   /** What is in the garden's hand, over a place of those who sit by the road; null: it is over none. */
   const byRoadNow = (): ReturnType<typeof roadHand> => (garden.hand.holding() && pointer ? roadHand(r.isle, garden.hand.holding(), garden.hand.ink(), scene.groundAt(pointer.x, pointer.y)) : null)
+  /** He may walk in his park (R444): after his night, and with nothing going on that wants him here. */
+  const mayWalk = (): boolean => hasSeat(r) && r.escape === null && control === null && !ownDay.shows()
+  /** The sign: he looks for the place to stand at, or thinks better of it. */
+  const walkSign = (): void => {
+    if (!mayWalk()) return
+    toWalk = !toWalk
+    if (toWalk) { putDownAll(); if (lines.has(active)) lines.now().putDown(); inspect = asked = null }
+    sound('ui.click', 0.7)
+  }
+  /** Down to where he has clicked, in whichever area of his that is. */
+  const walkTo = (): void => {
+    const g = pointer && scene.groundAt(pointer.x, pointer.y), h = g && hoverArea(g)
+    if (!g || !h || !areaOf(r.isle, h)) return sound('ui.refuse', 0.6)
+    toWalk = false
+    setActive(h as HeartId)
+    const s = areaSpec(h)
+    seat.stand(g.x - s.x, g.z - s.z)
+  }
   const click = (): void => {
     if (camera.on()) return
+    if (toWalk) return walkTo()
     const c = cellAt(pointer)
     if (carried) { if (carried.at) { photoTo(carried.at); sound('ui.place') } else sound('ui.click', 0.6); return }
     if (ownDay.isOpen() && view.half <= WHOLE_FROM && !looking && ownDay.click(pointOf(pointer), c)) return
@@ -2315,6 +2335,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // On the control screen the numbers are its cards' (control/controlScreen.ts).
     if (e.target instanceof HTMLInputElement || control || r.escape) return
     if (seat.on()) return seat.key(e)
+    if (e.code === 'Escape' && toWalk) { toWalk = false; return }
     keys.add(e.code)
     if (e.repeat) return
     tapped.add(e.code)
@@ -2521,6 +2542,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const forThem = whole || looking ? null : byRoadNow(), planted = whole || looking ? null : garden.frame(forThem || (press?.moved && !garden.hand.holding()) ? null : pointOf(pointer), (2 * view.half) / Math.max(1, innerHeight))
     // Over a place of those who sit by the road the garden's hand is for them (R432, roadHand.ts).
     const planting: AreaPlanting | null = forThem ? { held: { entities: [], pieces: [] }, washes: [], three: null, bad: forThem.bad || forThem.priceM > isle.cashM, lines: [forThem.bad ? `<span class="bad">${esc(forThem.text)}</span>` : `${esc(forThem.text)}: <span class="n${forThem.priceM > isle.cashM ? ' bad' : ''}">${forThem.priceM < 0 ? '+' : ''}${small(Math.abs(forThem.priceM))}</span>`] } : planted
+    // Something in his hand, or something that wants him here: he is not going down.
+    if (toWalk && (tool || garden.hand.holding() || lining() || !mayWalk())) toWalk = false
+    canvas.style.cursor = toWalk ? 'crosshair' : ''
     if (areaOf(isle, active)) garden.hand.card()
     const shows = planting ? planting.three : now.three?.root ?? crossesOf(whole || looking || seat.on() ? null : inspect)
     if (threeShown !== shows) { threeShown?.removeFromParent(); threeShown = shows; if (threeShown) three.add(threeShown) }
@@ -2584,7 +2608,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     guestsAt = about
     scene.frame({
       seconds, life, areas: read.areas, forSale: forSale(), active: lookingAt() ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, level: tool !== null, plane: flight(), tail: tailOf(isle), fell: isle.fell, lies: litterNow(isle, hourAt(r.tick)), camps: [...camps.views(), ...(isle.byRoad ?? []).filter((t) => !forThem?.ghost.some((g) => g.tint === 'highlight' && g.key === `byroad:${t.by}:${t.kind}:highlight`)).map((t) => roadThingView(t)), ...(forThem?.ghost ?? [])], town: isle.town ? isle.townIs ?? AS_IT_WAS : null, hour: hourAt(r.tick), open, crates: isle.crates,
-      also: going, lens: sits ? sits.lens ?? 'soon' : null, dark: sits ? lampsAt(hourAt(r.tick + owed)) : 0, lamps: sits ? lights() : [],
+      also: going, lens: sits ? sits.lens ?? 'soon' : toWalk ? 'soon' : null, dark: sits ? lampsAt(hourAt(r.tick + owed)) : 0, lamps: sits || toWalk ? lights() : [],
       // After the night each of them has his post by day (crewWalk.ts): on the lanes goes nobody in particular then, or one man would be in two places.
       about: run && !looking ? { ...seen, keepers: isle.crew ? seen.keepers.map((k) => ({ ...k, variant: 0 })) : seen.keepers, guests: !sits?.lens || sits.afoot ? about : under ? atLid.people(about) : answers.people(about, sits.lens.position), lifeSize: under ? 1 : sits?.life ?? 0, afoot: sits?.afoot === true && (seat.where() ?? { x: view.x - areaSpec(active).x, z: view.z - areaSpec(active).z }), under: under?.at, poses, trains: lines.has(active) ? lines.now().trains() : [], out: r.escape?.area === active ? r.escape.case.pens : [], more: [...leaving.flatMap((f) => f.views), ...keeperStands.views(view.half, clock), ...six.views(view.half, clock), ...(isle.crew ? [] : byTheCrates(crateStands(active, isle.crates), new Set(six.where().map((m) => ROSTER.indexOf(m.who))), view.half, clock)), ...wasThere.views(view.half, clock), ...crewWalk.views(view.half, clock)], walking } : null,
     })
@@ -2734,6 +2758,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const asks = (h: HeartId): boolean => !alone && !(h === 'landing' && !rooms && isle.crates.some((c) => c.zoo))
     const wishes: Ask[] = inOrder(isle).flatMap(({ id: h }) => { const w = asks(h) ? wishNow(isle, h) : null, at = w && whereOf(isle, h, w.id); return w && at ? [{ ...w, at }] : [] })
     const model: UiModel = {
+      walk: mayWalk() ? { sign: SEAT_WORDS.walk, where: toWalk ? SEAT_WORDS.where : null } : null,
       isle, outMen: menOut(isle, r.tick), reading: read, active, whole, looking: lookingAt() && areaOf(isle, lookingAt()!) ? null : looking, tab, tool, garden: whole || looking || !areaOf(isle, active) ? null : tab === 'garden' ? gardenShelf() : tab === 'rides' ? ridesShelf() : null, wanted: whole || looking || !areaOf(isle, active) ? null : hedgeAsked() ? 'garden' : tab !== 'build' && breed.wants() ? 'build' : tab === 'build' && boxed ? 'animals' : null, inspect, wishes, ring, line: line$ && line$.text === leads?.text ? { ...line$, goes: true } : line$,
 
  watching: watch, under: right,

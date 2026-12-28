@@ -138,6 +138,8 @@ export interface UiModel {
   readonly rooms: boolean
   /** Something hangs on his wall (R400, R420): the hotel leads there, for whoever has no nurse yet. */
   readonly pictures: boolean
+  /** The sign to walk in the park (R444), and whether he is looking for the place; null: there is none, and not a word of it. */
+  readonly walk: { readonly sign: string; readonly where: string | null } | null
   /** The garden's hand or a ride's holds something. */
   readonly busy: boolean
   /** Pixels from the window's top that the panels at the right end at: the wishes stand under them. */
@@ -612,7 +614,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (m.looking === 'town') return set(home, `<button data-a="whole"><div class="ic">${ISLAND}</div>Island</button><b>${esc(m.isle.townIs?.name ?? SAY_TOWN.none)}</b>`)
     const priceM = m.looking && areaPriceM(m.isle, m.looking)
     if (m.looking && priceM !== null) return set(home, `<button data-a="whole"><div class="ic">${ISLAND}</div>Island</button><b>${esc(areaSpec(m.looking).name)}</b><button class="on" data-a="buy" data-v="${m.looking}" ${priceM > m.isle.cashM ? unpaid(priceM) : ''}>Buy it, $${priceM}M</button>${AREAS.some((o) => o.id !== m.looking && areaPriceM(m.isle, o.id) !== null) ? `<small class="dearer">${esc(SAY.dearer(DEARER.areaM))}</small>` : ''}`)
-    set(home, m.whole ? `<div class="ic" style="padding-left:6px">${ISLAND}</div><b>The island</b>` : `<button data-a="whole"><div class="ic">${ISLAND}</div>Island</button><b>${esc(areaSpec(m.active).name)}</b>`)
+    const walk = m.walk ? `<button data-a="walk" class="${m.walk.where ? 'on' : ''}">${esc(m.walk.sign)}</button>` : ''
+    if (m.walk?.where) return set(home, `${walk}<b>${esc(m.walk.where)}</b>`)
+    set(home, (m.whole ? `<div class="ic" style="padding-left:6px">${ISLAND}</div><b>The island</b>` : `<button data-a="whole"><div class="ic">${ISLAND}</div>Island</button><b>${esc(areaSpec(m.active).name)}</b>`) + walk)
   }
 
   /**
