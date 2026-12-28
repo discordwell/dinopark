@@ -40,13 +40,13 @@ function clearUnder(level: BreachLevel, c: CoasterWay): boolean {
   return true
 }
 
-/** With his seat free on its first coaster, all of those beside it, room under it, and a big one that has somewhere to come from: the first from this number on. */
+/** With his seat free on its first coaster, two ladders down from its head, all of those beside it, room under it, and a big one that has somewhere to come from: the first from this number on. */
 export function coasterNight(from: number): { readonly seed: number; readonly park: FbPark; readonly night: BreachAct } {
   for (let seed = from; seed < from + 24; seed++) {
-    const { park } = playRunning(seed, 'follower', { days: 16, leaves: true, lines: 'good', coasters: 'good' }).run
+    const { park } = playRunning(seed, 'follower', { days: 16, leaves: true, lines: 'good', coasters: 'good', answers: 'closed' }).run
     if (!park.coasters?.length) continue
     const his = headed(park), night = withOneNight(atTheDoor(nightOf(his, seed as Seed).act)), { level } = night, c = level.own?.coasters?.[0]
-    if (!c?.free || !level.bigOne || !clearUnder(level, c)) continue
+    if (!c?.free || c.ladders.length < 2 || !level.bigOne || !clearUnder(level, c)) continue
     const beside = besideIt(level, c)
     if (beside && bigBeside(level, c, beside.answer)) return { seed, park: his, night }
   }
