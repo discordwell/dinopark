@@ -1,11 +1,12 @@
 // Usage: node tools/look/months.ts OUT [--zoo='seed=5&played=careful&days=13&coasters=good'] [--isle='seed=1&days=16']
 // What R441 looks like on the built page: the one button for an evening and its card, a month in which one is called, by its light from day to dark and to the next month; and the great night, as it
-// comes by daylight on a scripted island and the light goes while people run. `DRIVE_NO_BUILD=1` where dist/ is built.
+// comes by daylight on a scripted island and the light goes while people run; and, once that night is behind him, he on his feet among his guests, by day and as the light goes on an evening he has called. `DRIVE_NO_BUILD=1` where dist/ is built.
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
 import type { RunHooks } from '../../src/game/running/runGame.ts'
 import { MONTH_TICKS, months } from '../../src/core/running/clock.ts'
+import { ownDayView } from '../../src/core/view/ownDayView.ts'
 import { driveBuild } from '../drive.ts'
 
 declare global { interface Window { __run?: RunHooks; __areas?: AreasHooks } }
@@ -45,6 +46,25 @@ await driveBuild(2400, async (page, url) => {
     for (const share of [0.6, 0.72, 0.8, 0.92, 0.985]) { await to(0, share); await shot(`evening-${share}`) }
     await to(1, 0.04)
     await shot('month-after')
+  }
+
+  // On his feet (R444), an island whose night is behind him.
+  await page.goto(url(`index.html?areas=1&headless=1&${isle}`))
+  await page.waitForFunction(() => window.__areas !== undefined, undefined, { timeout: 300_000, polling: 200 })
+  const his = await page.evaluate(([to, m]) => { const h = window.__areas!, r = h.run(); r.isle = { ...r.isle, cashM: 900, big: { on: r.isle.day, came: r.isle.day } }; h.enter('landing'); h.skip(to! - (r.tick % m!)); h.step(0.4); return { isle: h.isle(), tick: h.run().tick } }, [months(0.2), MONTH_TICKS])
+  const lays = ownDayView(his.isle, his.tick, null)
+  if (lays) console.log('an evening called:', lays.refused, await page.evaluate((asked) => window.__areas!.act({ do: 'ownDay', asked }), { ...lays.asked, ahead: 0 }))
+  await page.evaluate(() => {
+    const h = window.__areas!, all = h.seat.guests(), near = (p: { x: number; z: number }): number => all.filter((q) => Math.hypot(p.x - q.x, p.z - q.z) < 12).length
+    const at = [...all].sort((a, b) => near(b) - near(a))[0]
+    if (at) h.seat.stand(at.x, at.z)
+    for (let k = 0; k < 60; k++) h.step(0.1)
+  })
+  console.log('on his feet:', await page.evaluate(() => JSON.stringify([window.__areas!.seat.on(), window.__areas!.seat.where(), window.__areas!.seat.guests().length])))
+  await shot('walks-day')
+  for (const share of [0.8, 0.9, 0.98]) {
+    await page.evaluate(([to, m]) => { const h = window.__areas!; h.skip(to! - (h.run().tick % m!)); for (let k = 0; k < 20; k++) h.step(0.1) }, [months(share), MONTH_TICKS])
+    await shot(`walks-${share}`)
   }
 
   await page.goto(url(`index.html?areas=1&headless=1&${isle}`))
