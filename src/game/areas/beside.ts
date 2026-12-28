@@ -32,15 +32,32 @@ export function zonesBeside(isle: Pick<Isle, 'areas'>, active: HeartId, view: Is
   }).sort((a, b) => a.near - b.near).slice(0, BESIDE.most).map((z) => z.id)
 }
 
-export interface Beside { readonly id: HeartId; readonly about: About | null; readonly also: Also | null }
+/** `at`: the seconds since it was drawn last, of the page and of the island's life; null: it stands this frame as it was drawn in the one before. */
+export interface Beside { readonly id: HeartId; readonly about: About | null; readonly also: Also | null; readonly at: { readonly seconds: number; readonly life: number } | null }
+
+/** Whose turn it is: more than one zone beside the one in view are drawn by turns, each every second frame, so that four alive cost little more than two. One that comes into the window is drawn at once. */
+export function createTurns(): (ids: readonly HeartId[], seconds: number, life: number) => readonly { readonly id: HeartId; readonly at: Beside['at'] }[] {
+  let waits = new Map<HeartId, { readonly seconds: number; readonly life: number }>(), beat = 0
+  return (ids, seconds, life) => {
+    beat++
+    const next: typeof waits = new Map(), out = ids.map((id, i) => {
+      const was = waits.get(id), at = { seconds: (was?.seconds ?? 0) + seconds, life: (was?.life ?? 0) + life }, due = was === undefined || ids.length < 2 || (beat + i) % 2 === 0
+      next.set(id, due ? { seconds: 0, life: 0 } : at)
+      return { id, at: due ? at : null }
+    })
+    waits = next
+    return out
+  }
+}
 
 /** Who is about in the zones beside, each with its own day; `life` and `folk` are the page's own, so that a zone gone into goes on as it was seen. `rides`: its gondolas and coasters, as they go. */
 export function aboutBeside(r: IsleRun, id: HeartId, at: { readonly life: number; readonly seconds: number; readonly owed: number; readonly half: number }, lives: ReturnType<typeof createLife>, folk: ReturnType<typeof createPeople>, rides: ReturnType<AreaLines['beside']>): Beside {
   const run = walkOf(r, id), also = rides?.also ?? null
-  if (!run) return { id, about: null, also }
+  const { life, seconds } = at
+  if (!run) return { id, about: null, also, at: { life, seconds } }
   const out = r.escape?.area === id ? r.escape.case.pens : [], trains = rides?.trains ?? [], poses = lives.frame(run, at.life, trains, at.seconds, rides?.glass ?? [], [])
   const seen = folk.frame(run, at.owed, at.life, new Set(lives.called().map((c) => c.pen)), undefined, !r.isle.crew, at.half)
   // What is heard of them is heard in the zone he is in.
   lives.sparks(); lives.knocks(); lives.cries()
-  return { id, about: { ...seen, poses, out, trains }, also }
+  return { id, about: { ...seen, poses, out, trains }, also, at: { life, seconds } }
 }

@@ -161,7 +161,7 @@ import { createSeek } from './placeSeek.ts'
 import { isDone, type Sets } from '../../core/areas/setBy.ts'
 import { createLastSet } from './lastSet.ts'
 import { boundFor } from '../../core/areas/crossOver.ts'
-import { aboutBeside, zonesBeside } from './beside.ts'
+import { aboutBeside, createTurns, zonesBeside } from './beside.ts'
 import { SEEN_BEFORE } from '../../core/data/squares.ts'
 import { shownTwice } from '../../core/areas/variety.ts'
 import { LAND } from './landWords.ts'
@@ -1398,7 +1398,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   // He is greeted before a letter comes, and before anybody speaks of money.
   if (morn) own.quiet(16)
   const wasThere = createWhoWasThere((what) => void enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what } }))
-  const lives = new Map<HeartId, ReturnType<typeof createLife>>()
+  const lives = new Map<HeartId, ReturnType<typeof createLife>>(), turns = createTurns()
   /** The pen whose animal was last heard as its card opened. */
   let heardOn: number | undefined
   const of = <T>(all: Map<HeartId, T>, id: HeartId, make: (id: HeartId) => T): T => { let x = all.get(id); if (!x) all.set(id, (x = make(id))); return x }
@@ -2570,8 +2570,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (land.on() && (control || r.escape || seat.on())) land.shut()
     land.frame(isle, scene.origin())
     // The zones beside this one live as well (beside.ts).
-    const alive = looking || control || sits ? [] : zonesBeside(isle, active, view, aspect()).map((id) => aboutBeside(r, id, { life, seconds, owed: paused ? 0 : Math.min(1, owed), half: view.half }, of(lives, id, createLife), of(people, id, (h) => createPeople((l, cabin, k) => lines.seat(h, l, cabin, k))),
-      lines.beside(id, seconds, view.half, (2 * view.half) / Math.max(1, innerHeight), !paused && isleRuns(r), r.tick + (paused ? 0 : Math.min(1, owed)))))
+    const alive = turns(looking || control || sits ? [] : zonesBeside(isle, active, view, aspect()), seconds, life).map(({ id, at }) => at === null ? { id, about: null, also: null, at } : aboutBeside(r, id, { ...at, owed: paused ? 0 : Math.min(1, owed), half: view.half }, of(lives, id, createLife), of(people, id, (h) => createPeople((l, cabin, k) => lines.seat(h, l, cabin, k))),
+      lines.beside(id, at.seconds, view.half, (2 * view.half) / Math.max(1, innerHeight), !paused && isleRuns(r), r.tick + (paused ? 0 : Math.min(1, owed)))))
     scene.frame({
       beside: alive, seconds, life, areas: read.areas, active: lookingAt() ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, level: tool !== null, plane: flight(), tail: tailOf(isle), fell: isle.fell, lies: litterNow(isle, hourAt(r.tick)), camps: [...camps.views(), ...(isle.byRoad ?? []).filter((t) => !forThem?.ghost.some((g) => g.tint === 'highlight' && g.key === `byroad:${t.by}:${t.kind}:highlight`)).map((t) => roadThingView(waysOn(isle), t)), ...(forThem?.ghost ?? [])], town: isle.town ? isle.townIs ?? AS_IT_WAS : null, hour: hourAt(r.tick), open, crates: isle.crates,
       also: going, lens: sits ? sits.lens ?? 'soon' : null, dark: sits ? lampsAt(hourAt(r.tick + owed)) : 0, lamps: sits ? lights() : [],

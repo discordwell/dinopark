@@ -423,7 +423,9 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
         const its = alive.get(a.area.id)
         if (its === undefined || a.area.id === active) continue
         const s = stageFor(a.area.id), at = areaSpec(a.area.id)
-        s.draw(a, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip: -1, held: null, occupied: false, crates, about: its.about, also: its.also, open, wall: seconds, looks: { x: view.x - at.x, z: view.z - at.z } })
+        // One whose turn it is not stands as it was drawn last (createTurns); one not here yet is drawn whatever its turn.
+        const by = its.at ?? (s.root.parent === root ? null : { life, seconds })
+        if (by) s.draw(a, by.life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip: -1, held: null, occupied: false, crates, about: its.about, also: its.also, open, wall: by.seconds, looks: { x: view.x - at.x, z: view.z - at.z } })
         if (s.root.parent !== root) root.add(s.root)
         s.root.position.set(at.x - base.x, 0, at.z - base.z)
       }
