@@ -113,7 +113,7 @@ export function whyOf(r: IsleRun, safe: Map<HeartId, number> = new Map()): Why {
   }).sort((p, q) => q.lost - p.lost)[0]
   return {
     ahead: Math.abs(more) >= 2 ? more : null, pen: null, kind: null,
-    text: quiet?.kind === 'quiet' ? PARTY_QUIET(PARTY_FROM(quiet), quiet.most!, Math.round(read.guests)) : (talk < -0.01 || talk > 0.04) && isle.talk?.name ? (talk < 0 ? (_: string) => TALK_OF(isle.talk!) : WHY_LINE.calm)(isle.talk.name)
+    text: quiet?.kind === 'quiet' ? PARTY_QUIET(Math.round(read.guests)) : (talk < -0.01 || talk > 0.04) && isle.talk?.name ? (talk < 0 ? (_: string) => TALK_OF(isle.talk!) : WHY_LINE.calm)(isle.talk.name)
       // While rooms or seats hold them back that comes first, unless a good part of them have gone.
       : (read.heldBy === 'wanted' || readIsle(r.began).wanted - read.wanted > read.wanted * MANY_FEWER ? fewerOf(readIsle(r.began), read) : null)
         ?? (read.heldBy === 'wanted' && kept ? KEPT_AWAY(areaSpec(kept.a.area.id).name, Math.round(kept.lost), kept.a.rating) : HELD_BY(read)),

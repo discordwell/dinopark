@@ -56,8 +56,8 @@ export const CARD_CSS = `
 .run-animal .stars{font-size:19px;letter-spacing:2px;color:#507883;line-height:1}
 .run-animal .stars b{color:#ffca28;-webkit-text-stroke:1px #123849}
 .run-animal .row .run-count{display:flex;align-items:center}
-/* The buttons under it stand still while its lines change, and where they stood on the last animal's card: room for three lines of guests, and four of what holds it back (three cut the first sentence of a new zoo at top and bottom: day-5, 2026-12-26; PEN_SAYS keeps to four). */
-.run-animal .row .run-count{height:48px;overflow:hidden}.run-animal .run-held{height:66px;overflow:hidden}
+/* The buttons under it stand still while its lines change, and where they stood on the last animal's card: room for three lines of guests, and three of what holds it back, which is a sentence of twelve words at the most (R442; when they were longer, three cut the first one of a new zoo at top and bottom: day-5, 2026-12-26). */
+.run-animal .row .run-count{height:48px;overflow:hidden}.run-animal .run-held{height:50px;overflow:hidden}
 .run-animal .run-by{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.run-animal .run-by i{font:600 12px system-ui,sans-serif;color:#45616a;flex:1 1 100%}
 .run-animal .run-by button{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;padding:2px 10px 2px 4px}.run-animal .run-by button.on{background:var(--gold)}
 .run-animal .run-by svg{display:block;width:34px;height:34px;flex:none}.run-animal .run-by button.none{padding:5px 10px}
