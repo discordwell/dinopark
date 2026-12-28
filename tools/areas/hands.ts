@@ -20,7 +20,7 @@ import type { SpeciesId } from '../../src/contract/park.ts'
 import { rideGates, rideOn } from '../../src/core/areas/ride.ts'
 import { groundOf, lent } from '../../src/core/areas/site.ts'
 import type { Area, Isle } from '../../src/core/areas/state.ts'
-import { NET, NURSERY, RESORT, areaSpec, heartOf, kindOf, type HeartId, type Kind } from '../../src/core/data/areas.ts'
+import { KINDS, NET, NURSERY, RESORT, areaSpec, heartOf, kindOf, type HeartId, type Kind } from '../../src/core/data/areas.ts'
 import { SCENERY, type SceneryKind } from '../../src/core/data/scenery.ts'
 import { USE, kindFor, useOf } from '../../src/core/data/squares.ts'
 import { H, KIND, TURNS, W, cellOf, penEnds, sideOf, xOf, yOf, type Turn } from '../../src/core/frontback/park.ts'
@@ -526,14 +526,16 @@ await driveBuild(3000, async (page, url) => {
       const shelf = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .tools [data-action="shelf"]')].map((b) => b.dataset.id ?? ''))
       const on = async (s: Placed): Promise<{ x: number; y: number }> => { const m = middleOf(s); return page.evaluate(([x, z]) => (window as Hooked).__areas!.pageOf(x!, z!), [areaSpec(id).x + m.x, areaSpec(id).z + m.z]) }
       const clicks = async (s: Placed): Promise<void> => { await pan(cellOf(sxOf(s.spot) >> 2, syOf(s.spot) >> 2)); const p = await on(s); await page.mouse.move(p.x - 6, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.3); await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3) }
-      for (const piece of shelf.filter((k): k is SceneryKind => k in SCENERY)) {
+      // Shared out over the kinds of zone, two or three to each: all of it in one (--garden) takes half an hour more.
+      for (const [q, piece] of shelf.filter((k): k is SceneryKind => k in SCENERY).entries()) {
+        if (some === '' && !args.includes('--garden') && q % 8 !== KINDS.indexOf(kind) % 8) continue
         const what = `the garden's ${piece}`
         if (some !== '' && !some.split(',').some((w) => what.includes(w))) continue
         await drop()
         const { i, a } = await now(), had = new Set(a.site.decor?.map((p) => p.id)), of = piece === 'statue' ? { of: a.site.pens[0]?.id } : {}
         const fits = (s: number, take: readonly number[] = []): Placed | undefined => TURNS.map((turn) => ({ kind: piece, spot: s, turn })).find((p) => tryAct(i, { do: 'site', area: id, action: { type: 'decor', take, put: [{ ...p, look: 0, ink: 0, ...of }] } } as AreaAct).ok)
         const at: Placed[] = []
-        for (let k = 0; k < SW * SH && at.length < 6; k++) { const s = (k * 1511 + 47) % (SW * SH), p = a.site.squares && !a.site.squares.includes(Math.floor(syOf(s) / (SH / 2)) * 3 + Math.floor(sxOf(s) / (SW / 3))) ? undefined : fits(s); if (p) at.push(p) }
+        for (let k = 0; k < SW * SH && at.length < 8; k++) { const s = (k * 1511 + 47) % (SW * SH), p = a.site.squares && !a.site.squares.includes(Math.floor(syOf(s) / (SH / 2)) * 3 + Math.floor(sxOf(s) / (SW / 3))) ? undefined : fits(s); if (p) at.push(p) }
         if (at.length === 0) { console.log(`      ${id}: ${what}: the rules know no place for it here`); continue }
         await tray('garden')
         if (!(await press(`.ar .tools [data-action="shelf"][data-id="${piece}"]`))) { says(false, `${id}: ${what}: no such tile in the tray`); continue }
@@ -547,7 +549,7 @@ await driveBuild(3000, async (page, url) => {
         const label = await button('.run-piece [data-action="move"]')
         // Set down again it is a piece with a new number.
         const elsewhere = async () => (await area(id)).site.decor?.find((x) => x.kind === piece && !had.has(x.id) && x.spot !== laid!.spot)
-        for (; label !== null && k < at.length && !(await elsewhere()); k++) await clicks(at[k]!)
+        for (const to of at.filter((p) => p.spot !== laid!.spot)) { if (label === null || (await elsewhere())) break; await clicks(to) }
         const moved = await elsewhere(), before = await money()
         await drop(); await clicks(moved ?? laid)
         const take = await button('.run-piece [data-action="take"]'), left = (await area(id)).site.decor?.some((x) => x.id === (moved ?? laid!).id) === true, back = (await money()) - before
