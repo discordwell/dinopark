@@ -3,7 +3,6 @@
  * areas; it is played on that area's own site, by the men of the stations that stand there. An area with none is helped by the nearest that
  * has, over the road, and that takes its time: so where a station stands matters by day.
  */
-import { isleDay } from '../frontback/moments.ts'
 import { ISLE_ESCAPE, areaSpec, type HeartId } from '../data/areas.ts'
 import { MONTH_TICKS, UNREST } from '../data/breaks.ts'
 import { createRng } from '../rng.ts'
@@ -24,7 +23,7 @@ import { parted } from './names.ts'
 import { underNet } from './reading.ts'
 import type { IsleRun } from './run.ts'
 import { moves, tell, walkOf } from './run.ts'
-import { withArea, areaOf, waysOn, type Area, type Isle } from './state.ts'
+import { withArea, areaOf, isleDate, waysOn, type Area, type Isle } from './state.ts'
 
 /** What people say of the last break, on the island as in the zoo: 1 when nobody speaks of it. */
 export const talkOf = (isle: Isle, tick: number): number => talkShare(isle.talk, tick)
@@ -70,7 +69,7 @@ export function nextOut(isle: Isle, tick: number): { readonly area: HeartId; rea
   const next = nextOn(isle, tick)
   return next && { area: next.area, case: { ...breakOf(areaOf(isle, next.area)!.site, next.pens, createRng(isle.seed).fork(`case:${isle.outs}`).int(2147483648)), road: roadTo(isle, next.area) } }
 }
-/** Each step of the clock: every animal of the island grows more restless, or less. On a day of his own none does. */
+/** Each step of the clock: every animal of the island grows more restless, or less. In the month of a day of his own none does. */
 export function unrestOn(r: IsleRun): void {
   if (r.tick % STEP_TICKS !== 0 || ownDayNow(r.isle)) return
   r.isle = herdsOf(r.isle, r.tick).reduce((isle, { area, herd }) => withUnrest(isle, area, steppedOn(herd)), r.isle)
@@ -113,7 +112,7 @@ export function escapeOver(r: IsleRun, result: EscapeResult): boolean {
   const { escape } = r, run = escape && walkOf(r, escape.area)
   // Asked of the island as it stood: one that died has left its pen after it.
   const hunt = escape && huntOf(r.isle, escape.area, result, r.tick)
-  if (!escape || !run || !endEscape(run, result, { on: escape.area, when: isleDay(r.isle.day + 1) })) return false
+  if (!escape || !run || !endEscape(run, result, { on: escape.area, when: isleDate(r.isle, r.isle.day) })) return false
   r.escape = null
   // The site's purse is the island's: the bill is all that was in it.
   moves(r, run.park.cashM)

@@ -15,7 +15,7 @@ import { encodeNight, openNight } from '../keep/nightKeep.ts'
 import { playRunning } from '../running/play.ts'
 import { eventsOf, tick, type Played } from '../scripted/roomBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
-import { headed } from '../testing/ownZoo.ts'
+import { coasterNight } from '../testing/coasterNight.ts'
 import { looksFrom } from '../view/seatView.ts'
 import { viewOf } from '../view/screen.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
@@ -28,8 +28,7 @@ import { roundSeconds, trainFronts } from './train.ts'
 import { usableOf } from './usable.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 
-const zoo = headed(playRunning(14, 'follower', { days: 16, leaves: true, lines: 'good', coasters: 'good' }).run.park)
-const night = withOneNight(atTheDoor(nightOf(zoo, 14 as Seed).act))
+const { night } = coasterNight(10)
 const { level } = night, c = level.own!.coasters![0]!, s = c.station
 const train = (p: Played) => p.act.breach.coasters![0]!, you = (p: Played) => p.act.breach.player
 const up = (p: Played) => { const u = you(p).up; return u?.on === 'seat' ? u : null }

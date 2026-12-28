@@ -1,8 +1,8 @@
-/** R410 on the island: whoever looked after it in the zoo comes over with it, what is new is shared out at nightfall, and nobody who did not come back from the night looks after anybody. */
+/** R410 on the island: whoever looked after it in the zoo comes over with it, what is new is shared out before the month is over, and nobody who did not come back from the night looks after anybody. */
 import { describe, expect, it } from 'vitest'
 import { ROSTER } from '../data/risk.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
-import { OPEN_TICKS, ofDay } from '../running/clock.ts'
+import { isLast } from '../running/clock.ts'
 import { bigComes, morningAfterBig } from './bigOne.ts'
 import { tryAct } from './acts.ts'
 import { carersHere } from './carers.ts'
@@ -15,7 +15,7 @@ const zoo = landingZoo(3)
 const ours = { ...zoo, crates: zoo.crates.map((c, i) => ({ ...c, carer: i % ROSTER.length })) }
 const isle = playIsle(3, ours, 'sensible', 8).isle
 const pensOf = (i: Isle) => i.areas.flatMap((a) => a.site.pens.map((p) => ({ ...p, area: a.id })))
-const evening = (i: Isle): ReturnType<typeof startIsle> => { const r = startIsle(i); while (ofDay(r.tick) <= OPEN_TICKS) tickIsle(r); return r }
+const monthOn = (i: Isle): ReturnType<typeof startIsle> => { const r = startIsle(i); do tickIsle(r); while (!isLast(r.tick - 1)); return r }
 
 describe('who looks after whom on the island', () => {
   it('comes over with it in its crate, and stays with it', () => {
@@ -24,12 +24,12 @@ describe('who looks after whom on the island', () => {
     for (const p of came) expect(p.carer, p.name).toBe(ours.crates.find((c) => c.name === p.name)!.carer)
   }, 60_000)
 
-  it('is settled at nightfall for whatever is new or came from a game before this, and stays as the player says it', () => {
+  it('is settled within the month for whatever is new or came from a game before this, and stays as the player says it', () => {
     const none: Isle = { ...isle, areas: isle.areas.map((a) => ({ ...a, site: { ...a.site, pens: a.site.pens.map(({ carer: _, ...p }) => p) } })) }, one = pensOf(none)[0]!
     const said = tryAct(none, { do: 'site', area: one.area, action: { type: 'carer', id: one.id, who: 4 } })
     expect(said).toMatchObject({ ok: true, priceM: 0 })
     if (!said.ok) return
-    const r = evening(said.isle), pens = pensOf(r.isle), many = ROSTER.map((_, i) => pens.filter((p) => p.carer === i).length)
+    const r = monthOn(said.isle), pens = pensOf(r.isle), many = ROSTER.map((_, i) => pens.filter((p) => p.carer === i).length)
     expect(pens.find((p) => p.area === one.area && p.id === one.id)!.carer).toBe(4)
     expect(pens.every((p) => p.carer !== undefined)).toBe(true)
     expect(Math.max(...many) - Math.min(...many)).toBeLessThanOrEqual(1)

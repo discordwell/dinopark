@@ -21,10 +21,9 @@ const HEARS = { chain: 0.95, rush: 1.1, grip: 2.6 }
 const IN_IT = 2.5
 
 /** Null where no train or cabin of it comes. `one`: that very one, which stands before him (R444); else the next that comes in. */
-export function rideSeat(rides: () => Pick<RideHand, 'car' | 'next' | 'mine' | 'waits'>, ride: number, one?: { readonly k: number; readonly at: { readonly x: number; readonly z: number } }): Perch | null {
-  if (!one) rides().waits(ride)
+export function rideSeat(rides: () => Pick<RideHand, 'car' | 'next' | 'mine'>, ride: number, one?: { readonly k: number; readonly at: { readonly x: number; readonly z: number } }): Perch | null {
   const next = one ?? rides().next(ride)
-  if (!next) { rides().waits(null); return null }
+  if (!next) return null
   const { k, at } = next
   let clock = 0, c: CarNow | null = null, inIt = false, left = false, home = false, since = 0, leaves = false, settled = false
   const heard = { chainAt: -9, rushAt: -9, fell: false, clack: -9 }
@@ -88,6 +87,6 @@ export function rideSeat(rides: () => Pick<RideHand, 'car' | 'next' | 'mine' | '
         if (clock - heard.clack > HEARS.grip) { heard.clack = clock; sound('coaster.chain', 0.1) }
       }
     },
-    out() { rides().mine(null); rides().waits(null) },
+    out() { rides().mine(null) },
   }
 }

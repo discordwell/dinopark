@@ -13,7 +13,7 @@ it('says of a line that is only drawn what the hand said of it, on the island as
   const { run } = playRunning(2, 'optimiser', { lines: 'good' }), line = run.park.lines![0]!
   for (const per of [1, PEN.per]) {
     const drawn = { line: null, reading: readLine(run.park, line), per, sentence: '', says: [], at: null, riding: false, before: null, told: true, crowd: '', gain: null, build: { priceM: 8, paid: true, says: [], guests: 7, stuck: null }, backM: null, sellM: null, cashM: 20, tower: null, hint: false, onward: false, carries: null } as unknown as LineCardView
-    expect(write(drawn, false)).toContain('+7 guests a day')
+    expect(write(drawn, false)).toContain('+7 guests a month')
   }
 }, 60_000)
 

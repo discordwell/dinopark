@@ -239,7 +239,7 @@ export function landIsle(seed: number, zoo: ZooLeft): Isle {
     areas: [landingWith(newArea(seed, 'landing', 0), zoo.kept ?? [])], ...(zoo.garden?.length ? { brought: zoo.garden } : {}),
     crates, nextCrate: crates.length + 1, ...(zoo.given?.length ? { given: givenHere(zoo.given, crates) } : {}), ...(zoo.gondola ? { gondola: zoo.gondola } : {}), ...(zoo.drawings ? { drawings: zoo.drawings.map((d) => ({ ...d, zoo: true as const })) } : {}), ...((g) => (g.length ? { gone: g } : {}))(goneInZoo(zoo)),
     letter: { open: 0, by: LETTERS[0]!.days, late: false, decided: [] },
-    wishes: { landing: 0 }, asks: {}, nights: [], shut: [], talk: null, met: zoo.met ?? [], outs: 0, lastOut: null, lastOver: 0, big: null, bred,
+    wishes: { landing: 0 }, asks: {}, since: zoo.month ?? 0, nights: [], shut: [], talk: null, met: zoo.met ?? [], outs: 0, lastOut: null, lastOver: 0, big: null, bred,
   })
 }
 

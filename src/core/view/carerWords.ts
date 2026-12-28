@@ -28,7 +28,7 @@ export const wellSays = (who: number | undefined, name: string): string => `${RO
 /** What has happened to an animal that its keeper can tell, on its card: that it was out. Empty where it never was; null while nobody looks after it. */
 export function carerSays(pen: Pick<FbPen, 'name' | 'carer' | 'had'>): { readonly name: string; readonly text: string } | null {
   const name = ROSTER[pen.carer ?? -1], out = pen.had?.findLast((h) => h.what === 'out')
-  return name === undefined ? null : { name, text: out ? `${pen.name} got out on ${out.when.replace(/^D/, 'd')}.` : '' }
+  return name === undefined ? null : { name, text: out ? `${pen.name} got out in ${out.when}.` : '' }
 }
 /** The same of one of them who is pressed: `pen`, the animal he stands by, or the first of his. */
 export function keeperSays(pen: FbPen | undefined): { readonly who: string; readonly text: string } | null {

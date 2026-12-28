@@ -76,9 +76,9 @@ describe('the hotel manager', () => {
     }
     expect(hostSwitch(BUSY)).toBe('')
   })
-  it('has his bill among the others from the dawn he orders', () => {
+  it('has his bill among the others from when he orders', () => {
     expect(hostBill({ ...BUSY, host: { says: 'yes', on: 3 } })).toBeNull()
-    expect(hostBill({ ...BUSY, planes: 0, host: { says: 'yes', on: 3, planes: true } })).toEqual({ what: 'Planes at 12:00', m: PLANES.bigger[0]!.priceM })
+    expect(hostBill({ ...BUSY, planes: 0, host: { says: 'yes', on: 3, planes: true } })).toEqual({ what: 'Larger planes, ordered', m: PLANES.bigger[0]!.priceM })
   })
   it('offers one more with the beds wanting, the place, what it looks out on, what it brings and what it costs', () => {
     // Without the resorts he had built.
@@ -86,7 +86,7 @@ describe('the hotel manager', () => {
     const row = plain(offerRow(offer)), out = areaAct(isle, newResort().act(offer.area, offer.place.corner, offer.place.turn))
     expect(row).toContain(`${offer.beds} more would come if they had a bed`)
     expect(row).toMatch(/One more resort (at|on) the/)
-    expect(row).toMatch(/\+\$\d+\.\dM a day/)
+    expect(row).toMatch(/\+\$\d+\.\dM a month/)
     expect(out.ok && row).toContain(`$${(out.ok ? out.priceM : NaN).toFixed(1)}M`)
   })
   it('keeps his row up while the page looks for a better place, and takes it away with the money, the beds wanting or the ground', () => {
@@ -106,7 +106,8 @@ describe('the hotel manager', () => {
     // Somebody has built on that ground.
     const built = done(later, newResort().act(first.area, first.place.corner, first.place.turn))
     expect(seek.look(built)).toBeNull()
-    expect(until(built)?.place.corner).not.toBe(first.place.corner)
+    const next = until(built)
+    expect([next?.area, next?.place.corner]).not.toEqual([first.area, first.place.corner])
     expect(seek.look({ ...built, host: { says: 'no', on: 0 } })).toBeNull()
   })
   it('counts the planes in under a resort in the hand, whether he sees to them or not (D354)', () => {
@@ -116,7 +117,7 @@ describe('the hotel manager', () => {
     // Alone the resort brings next to nothing, for every seat is taken: with the planes it says what it is worth, and that is what both together bring.
     const both = areaAct(t.out.isle, { do: 'planes' }), net = (i: Isle): number => { const r = readIsle(i); return r.takesM - r.costsM }
     expect(t.out.after.heldBy).toBe('seats')
-    expect(both.ok && seatsToo(t.isle, t.out)).toBe(`With larger planes, $16.0M more: brings $${(both.ok ? net(both.isle) - net(t.isle) : NaN).toFixed(1)}M a day`)
+    expect(both.ok && seatsToo(t.isle, t.out)).toBe(`With larger planes, $16.0M more: brings $${(both.ok ? net(both.isle) - net(t.isle) : NaN).toFixed(1)}M a month`)
     // Where he sees to them they come with it.
     expect(seatsToo(seen.isle, seen.out)).toBe('$16.0M of it for larger planes')
     expect(seen.out.priceM - t.out.priceM).toBeCloseTo(16, 6)

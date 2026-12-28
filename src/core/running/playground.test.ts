@@ -75,20 +75,20 @@ describe('what children play on', () => {
     const run = zoo(), swing = lay(run, 'swing'), cell = playedFrom(run.park, swing)[0]!
     const near = playsBy(run.park).get(cell)!, piece = near[0]!.piece, both = [{ ...near[0]!, piece: { ...piece, id: 9001, kind: 'seesaw' as const } }, near[0]!]
     const park = { ...run.park, decor: [...run.park.decor!.filter((d) => !isPlay(d.kind)), both[0]!.piece, piece] }, at = (id: number): Party => ({ id, size: 3, at: cell } as unknown as Party)
-    const first = playFor({ park, parties: [], tick: 100 }, at(0), 9999)!
+    const first = playFor({ park, parties: [], tick: 100 }, at(0))!
     expect(first.piece).toBe(piece.id)
     const alone = { ...at(7), doing: 'rest', seat: 9001, play: { out: 90, from: 95, to: 165, places: [0] } } as unknown as Party
-    for (const id of [8, 9]) expect(playFor({ park, parties: [alone], tick: 100 }, at(id), 9999)).toMatchObject({ piece: 9001, play: { places: [1] } })
+    for (const id of [8, 9]) expect(playFor({ park, parties: [alone], tick: 100 }, at(id))).toMatchObject({ piece: 9001, play: { places: [1] } })
   }, 60_000)
 
-  it('is not gone to over water, from no walk, nor with no time before dark', () => {
+  it('is not gone to over water, from no walk, nor without a child', () => {
     const run = zoo(), id = lay(run, 'swing'), from = playedFrom(run.park, id)
     expect(from.length).toBeGreaterThan(0)
     expect(from.every((c) => isPath(run.park.kind[c]!))).toBe(true)
     const flooded = { ...run.park, decor: [...run.park.decor!], terrain: run.park.terrain.map((t, c) => (isPath(run.park.kind[c]!) ? t : 'water' as const)) }
     expect(playedFrom(flooded, id)).toEqual([])
     const p = { id: 1, size: 4, at: from[0]! } as unknown as Party
-    expect(playFor({ park: run.park, parties: [], tick: 0 }, p, PLAY.ticks - 1)).toBeNull()
-    expect(playFor({ park: run.park, parties: [], tick: 0 }, { ...p, size: 2 }, 9999)).toBeNull()
+    expect(playFor({ park: run.park, parties: [], tick: 0 }, p)).not.toBeNull()
+    expect(playFor({ park: run.park, parties: [], tick: 0 }, { ...p, size: 2 })).toBeNull()
   }, 60_000)
 })

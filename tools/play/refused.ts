@@ -23,7 +23,7 @@ import { atItsRail } from '../../src/core/frontback/furnish.ts'
 import { lineCells } from '../../src/core/frontback/lineAct.ts'
 import { lookOfPen } from '../../src/core/frontback/corners.ts'
 import type { FbPark } from '../../src/core/frontback/park.ts'
-import { DAY_TICKS, OPEN_TICKS, ofDay } from '../../src/core/running/clock.ts'
+import { DAY_TICKS, ofDay } from '../../src/core/running/clock.ts'
 import { eveningRefused } from '../../src/core/running/evening.ts'
 import { lastDayRefused, type LastDayAsked } from '../../src/core/running/lastDay.ts'
 import { lastDayPicks, lastDayView } from '../../src/core/view/lastDayView.ts'
@@ -159,7 +159,7 @@ function isleHour(r: IsleRun): void {
 const [, , where = 'zoo', ways = where === 'zoo' ? 'wise' : 'sensible', seeds = '4', first = '201', days = '14'] = process.argv
 let hours = 0
 for (const way of ways.split(',')) for (let s = Number(first); s < Number(first) + Number(seeds); s++) {
-  const at = (tick: number): boolean => ofDay(tick) < OPEN_TICKS && ofDay(tick) % Math.floor(DAY_TICKS / 6) === 40
+  const at = (tick: number): boolean => ofDay(tick) % Math.floor(DAY_TICKS / 6) === 40
   if (where === 'zoo') playWay(s, way, WAYS[way]!, (run) => { if (at(run.tick) && !run.escape) { hours++; zooHour(run) } })
   else playWise(s, way, ISLE_WAYS[way]!, Number(days), (r) => { if (at(r.tick) && !r.escape && !r.cut) { hours++; isleHour(r) } })
 }

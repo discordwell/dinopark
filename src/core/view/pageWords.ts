@@ -1,16 +1,17 @@
 /** The words of the town's paper and its first page (R411). The Ministry's letter keeps its own to the letter: they are the owner's, and nothing here touches them. */
+import { dateOf } from '../running/clock.ts'
 import type { FirstPage } from '../running/firstPage.ts'
 
 export const PAGE = {
   /** The assistant, that morning; a click on it lays the page open. */
-  asks: 'Which of ours goes on the first page of tomorrow’s paper?',
+  asks: 'Which of ours goes on the first page of the next paper?',
   /** The same once it is said, till it is printed. */
-  goes: (name: string): string => `${name} is on the first page tomorrow, unless you change it.`,
-  /** The morning it is out. */
+  goes: (name: string): string => `${name} is on the next first page, unless you change it.`,
+  /** Once it is out. */
   out: (name: string): string => `${name} is on the first page, which hangs at our gate.`,
   /** The head of the paper, and what stands small beside it. */
   head: 'The Town Paper',
-  small: (day: number): string => `Day ${day}`,
+  small: (month: number): string => dateOf(month - 1),
   /** Under the picture where he writes nothing, and where the paper had to choose for itself. */
   plain: (name: string): string => `${name}, at home`,
   own: (name: string): string => `Most of us went to see ${name}`,

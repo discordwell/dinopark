@@ -9,7 +9,7 @@ import { cornerSpot } from '../frontback/pieces.ts'
 import { stepsFrom } from '../frontback/ways.ts'
 import { areaAct, landIsle, tryAct, type AreaAct } from './acts.ts'
 import { namesWorn } from './names.ts'
-import { guns, night } from './day.ts'
+import { guns, herds } from './day.ts'
 import { cutArea, standsOf } from './night.ts'
 import { playIsle } from './play.ts'
 import { fenceSides, herdNight, rangeLand } from './range.ts'
@@ -179,7 +179,7 @@ describe('open range', () => {
     for (let k = 0; k < 2; k++) i = done(i, { do: 'lot', area: 'safari', range: b.id, kind: 'velociraptor' })
     i = done(done(i, { do: 'keep', area: 'safari', range: b.id, n: 3 }), { do: 'hunt', area: 'safari', range: a.id, on: true })
     i = done(i, { do: 'keep', area: 'safari', range: a.id, n: 0 })
-    const seen = new Set([...night(i).happened, ...guns(night(i).isle).happened].map((h) => h.kind))
+    const seen = new Set([...herds(i).happened, ...guns(herds(i).isle).happened].map((h) => h.kind))
     expect(seen).toContain('moved')
     expect(seen).toContain('shot')
   })
@@ -196,7 +196,7 @@ describe('open range', () => {
     i = done(i, { do: 'clear', area: 'safari', range: gate, what: 'prey' })
     for (let k = 0; k < 2; k++) i = done(i, { do: 'lot', area: 'safari', range: gate, kind: 'triceratops' })
     i = done(i, rex(gate))
-    expect(night(i).happened.some((h) => h.kind === 'starved')).toBe(false)
+    expect(herds(i).happened.some((h) => h.kind === 'starved')).toBe(false)
     i = done(done(i, { do: 'keep', area: 'safari', range: gate, n: 0 }), { do: 'hunt', area: 'safari', range: gate, on: true })
     expect(areaOf(guns(i).isle, 'safari')!.shot).toEqual({ tyrannosaurus: 1 })
   })

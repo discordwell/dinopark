@@ -21,6 +21,7 @@ import type { Copy, Genes, Trait } from '../data/genes.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { Furnished } from '../frontback/packing.ts'
 import type { Attention, Brought, Cast, Drawing, FbPark, FbPen, FbPiece, Had, Killed, PenLook, Turn } from '../frontback/park.ts'
+import { dateOf } from '../running/clock.ts'
 import type { Offer, Talk } from '../running/state.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Crew } from './crew.ts'
@@ -305,11 +306,13 @@ export type FirstKey = `${SeenHow | 'day' | 'quiet'}:${number}`
 export type Said = `again:${AgainKey}` | `great:${GreatKey}`
 /** Who of those he said yes to in the zoo: by what they asked for there, and how many had before them. */
 export interface Friend { readonly kind: Offer['kind']; readonly nth: number }
-/** A day gone by: who slept here that night, and the day's money. */
+/** A month gone by: who slept here at its end, and its money. */
 export interface Night { readonly day: number; readonly beds: number; readonly inM: number; readonly outM: number }
 
 /** What the zoo hands over at the landing: its money, its animals, and the kinds of escape met there. */
 export interface ZooLeft {
+  /** Months of the calendar gone by when he lands; absent for a zoo made by hand: none. */
+  readonly month?: number
   readonly cashM: number
   /** What the island council sends for it, $M; absent: what it sends for a zoo nobody counted (data/theMove.ts LANDING). */
   readonly councilM?: number
@@ -336,7 +339,7 @@ export interface Isle {
   readonly cashM: number
   /** Owed to the bank (LOAN). */
   readonly loanM: number
-  /** Guests on the island now: each plane moves it toward the guests who would come (ISLE_DAY.lands). */
+  /** Guests on the island now: each plane moves it toward the guests who would come (ISLE_MONTH.lands). */
   readonly guests: number
   readonly planes: number
   /** The most there have been at once; absent on an island from before it was counted. */
@@ -356,8 +359,8 @@ export interface Isle {
   readonly drawings?: readonly Drawing[]
   /** What came of the zoo's garden, as it was at the landing (brought.ts); absent where nothing did, and on an island from before it was brought (2026-12-27). */
   readonly brought?: readonly Brought[]
-  /** The letter open: its place in LETTERS, the day by whose night it is due, and what became of those before it. */
-  readonly letter: { readonly open: number; readonly by: number; readonly late: boolean; /** The one letter more that counts guests is written once so many are here (R395): till then none lies there. */ readonly waits?: true; readonly decided: readonly LetterOutcome[]; /** The day it is opened on: the morning after the last was decided (letterNow). */ readonly from?: number; /** What this one asks and pays, set as it was opened (ask.ts); absent: LETTERS' own. */ readonly ask?: number; readonly paysM?: number }
+  /** The letter open: its place in LETTERS, the month by whose end it is due, and what became of those before it. */
+  readonly letter: { readonly open: number; readonly by: number; readonly late: boolean; /** The one letter more that counts guests is written once so many are here (R395): till then none lies there. */ readonly waits?: true; readonly decided: readonly LetterOutcome[]; /** The tick it comes at, while it is still on its way: a while after the last was decided (letterNow). */ readonly at?: number; /** The month it came in, or the last was decided in. */ readonly from?: number; /** What this one asks and pays, set as it was opened (ask.ts); absent: LETTERS' own. */ readonly ask?: number; readonly paysM?: number }
   /** Who else has written, until it is over; and those before him, the last of them last. */
   readonly party?: Party
   readonly parties?: readonly PartyOutcome[]
@@ -382,9 +385,11 @@ export interface Isle {
   readonly wishes: Readonly<Partial<Record<HeartId, number>>>
   /** The order a heart asks in where it is another than WISHES': what could not be had when its turn came waits (day.ts askable). */
   readonly order?: Readonly<Partial<Record<HeartId, readonly WishId[]>>>
-  /** The day each heart's next wish is asked on: the morning after its last was met (day.ts wishesMet). */
+  /** The hearts that ask for nothing just now, each till a tick: a while after its last wish was met (day.ts wishesMet). */
   readonly asks: Readonly<Partial<Record<HeartId, number>>>
-  /** The days gone by, the newest last, for the calendar. */
+  /** Months of the calendar gone by when he landed: the date runs on from the zoo's (isleDate). */
+  readonly since: number
+  /** The months gone by, the newest last, for the books. */
   readonly nights: readonly Night[]
   /** Pens shut until a tick of the island's clock, after an escape led home. */
   readonly shut: readonly { readonly area: HeartId; readonly pen: number; readonly until: number }[]
@@ -397,8 +402,10 @@ export interface Isle {
   readonly unrest?: readonly { readonly area: HeartId; readonly pen: number; readonly at: number }[]
   readonly lastOut: { readonly area: HeartId; readonly pen: number } | null
   readonly lastOver: number
-  /** The big one (R274): the day it is to come on, once it is settled; and the day it came. */
+  /** The big one (R274): the month it is to come in, from 1, once that is settled; and the one it came in. */
   readonly big: { readonly on: number; readonly came: number | null } | null
+  /** The count that brings it (bigOne.ts bigSettled), which nobody is told of; absent till it has begun. */
+  readonly nears?: number
   /** The day he first sat in a ride of his own, after that night (R405); absent till he has. */
   readonly sat?: number
   /** Whether one of them has told him of that seat, and since when he could have been (seatTold.ts); absent till then. */
@@ -420,9 +427,10 @@ export interface Isle {
 
 /** Something that happened as the clock ran, for the screen to say where it happened. */
 export type Happened =
-  /** A day begins; night falls. */
-  | { readonly kind: 'dawn'; readonly day: number }
-  | { readonly kind: 'dusk'; readonly day: number }
+  /** A month is over and the next begins. Nothing comes of it: it is for the books, and for whoever keeps the game. */
+  | { readonly kind: 'month'; readonly day: number }
+  /** The next letter is here. */
+  | { readonly kind: 'post' }
   /** A plane is down, and so many more or fewer guests are on the island for it. */
   | { readonly kind: 'plane'; readonly n: number }
   /** The larger planes the hotel manager had ordered are paid for (R422), so many seats; `paidM` null: he let them go, for the money went elsewhere. */
@@ -514,9 +522,11 @@ export const areaName = (isle: Pick<Isle, 'areas'>, id: AreaId): string => nameO
 export const inWords = (name: string): string => name.replace(/^The /, 'the ')
 export const areaOf = (isle: Pick<Isle, 'areas'>, id: AreaId): Area | undefined => isle.areas.find((a) => a.id === id)
 export const withArea = (isle: Isle, area: Area): Isle => ({ ...isle, areas: isle.areas.map((a) => (a.id === area.id ? area : a)) })
-/** The letter that is open, with what it asks and pays (ask.ts), or null: they have all been met, or the next comes with the morning after the last was decided. */
-export function letterNow({ letter, day }: Pick<Isle, 'letter' | 'day'>): (typeof LETTERS)[number] | null {
-  const l = letter.waits || (letter.from ?? 0) > day ? undefined : LETTERS[letter.open]
+/** A month of the island's, from 0, by the calendar: it runs on from the zoo's. */
+export const isleDate = (isle: Pick<Isle, 'since'>, month: number): string => dateOf(isle.since + month)
+/** The letter that is open, with what it asks and pays (ask.ts), or null: they have all been met, or the next is on its way. */
+export function letterNow({ letter }: Pick<Isle, 'letter'>): (typeof LETTERS)[number] | null {
+  const l = letter.waits || letter.at !== undefined ? undefined : LETTERS[letter.open]
   return l ? { ...l, ask: letter.ask ?? l.ask, paysM: letter.paysM ?? l.paysM } : null
 }
 /** The most guests there have been at once, as far as is known. */

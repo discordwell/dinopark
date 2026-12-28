@@ -10,7 +10,6 @@ import { RUN_DRAW, RUN_GUESTS } from '../data/running.ts'
 import { LINE_CARRIES } from '../data/gondola.ts'
 import { readLines } from '../frontback/line.ts'
 import { readingOf, ridesOf } from '../frontback/rides.ts'
-import { GATE_FROM, OPEN_TICKS } from './clock.ts'
 
 export interface Sight {
   /** The pen's id, or the mammoths'. */
@@ -19,7 +18,7 @@ export interface Sight {
   readonly front: number
   readonly stars: 0 | 1 | 2 | 3
   readonly lack: Lack
-  /** Guests a day its stars promise. */
+  /** Guests a month its stars promise. */
   readonly guests: number
   /** Which of its kind it is, from 1. */
   readonly nth: number
@@ -35,7 +34,7 @@ export interface Sight {
   readonly aboard?: true
   /** No platform stands there: they stand along a rail beside the path and look over it this way, squares x and y. */
   readonly look?: readonly [number, number]
-  /** On the island: the share more who come for it in the afternoon, and half as many fewer in the morning (a belly that shines). */
+  /** On the island: the share more who come for it once the light goes on an evening of his (a belly that shines). */
   readonly dusk?: number
   /** What guests call it, where it is no animal with a name. */
   readonly name?: string
@@ -131,11 +130,9 @@ export const BARE: Furnished = { rests: 0, lit: false }
 /** The legs those who walk it have more of when they are there. */
 export const restLegs = (way: Furnished): number => way.rests * SCENERY_DOES.restLegs
 
-/** The share of parties whose legs last to a platform `steps` from the gate and home again; none where no day is long enough. */
+/** The share of parties whose legs last to a platform `steps` from the gate and home again. */
 export function reachShare(steps: number, way: Furnished = BARE): number {
   const [least, most] = RUN_GUESTS.legs
-  // Sitting down never makes a pen too far: those pressed for time get up sooner (guests.ts).
-  if (GATE_FROM + 2 * steps * RUN_GUESTS.ticksACell > OPEN_TICKS + (way.lit ? SCENERY_DOES.litTicks : 0)) return 0
   return Math.min(1, Math.max(0, (most + restLegs(way) - 2 * steps + 1) / (most - least + 1)))
 }
 

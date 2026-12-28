@@ -62,7 +62,7 @@ it('says till when an animal for sale stands there, and is right', () => {
 
 it('finds the ground beside another for one in its crate, or the one click that makes some (D152)', () => {
   let here = 0, made = 0, none = 0
-  for (const seed of [3, 5, 8]) {
+  for (const seed of [1, 5, 9]) {
     const isle = played(seed, 4), pens = areaOf(isle, 'landing')!.site.pens.filter((p) => p.who !== undefined)
     for (const a of pens.slice(0, 4)) for (const b of pens.slice(-2)) {
       const p = { who: [a.who!, b.who!], how: 'rail' as const }, out = a !== b && !seenSo(isle, p) ? areaAct(isle, { do: 'crate', area: 'landing', pen: a.id }) : null

@@ -19,11 +19,11 @@ const kinds = (isle: Isle): CampKind[] => campsThis(isle).map((c) => c.kind)
 const DAYS = Array.from({ length: 24 }, (_, d) => d)
 
 describe('before the night', () => {
-  it('is one or two of them on an evening, each again within a week, from six till the last ferry', () => {
+  it('is one or two of them at a time, each again within seven turns, by daylight', () => {
     expect(night.length, 'an island with areas for all of them').toBe(4)
     for (const day of DAYS) { const n = kinds(on(day)).length; expect(n, `day ${day}`).toBeGreaterThan(0); expect(n, `day ${day}`).toBeLessThan(3) }
     for (const kind of CAMP_TURNS) for (const day of DAYS.slice(0, 17)) expect(DAYS.slice(day, day + 7).some((d) => kinds(on(d)).includes(kind)), `${kind} from day ${day}`).toBe(true)
-    expect([17.9, 18, 20.5, 20.95, 3].map((h) => campsNow(on(3), h).length > 0)).toEqual([false, true, true, false, false])
+    expect(campsNow(on(3))).toEqual(campsThis(on(3)))
   })
   it('is always where the night begun that evening would have it', () => {
     for (const day of DAYS) for (const c of campsThis(on(day))) {

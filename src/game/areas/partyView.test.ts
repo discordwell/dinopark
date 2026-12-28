@@ -62,30 +62,29 @@ it('whoever missed the boat goes with the one that is sent back', () => {
   let some = 0
   for (const isle of islands()) {
     const on: Isle = { ...isle, given: [], parties: [{ kind: 'sets', day: isle.day + 1, how: 'met', who: [isle.areas[0]!.site.pens[0]!.who!], said: 'great:cruise' }] }, site = areaOf(on, 'landing')!.site
-    const there = (gone: boolean, i = on, open = true): number => atTheRail(i, 'landing', site, 3, open, gone).length
+    const there = (gone: boolean, i = on): number => atTheRail(i, 'landing', site, 3, gone).length
     if (!there(false)) continue
     some++
     expect(there(false)).toBe(11)
-    // Gone with it; at nightfall at the latest; and not there again the next day.
-    expect([there(true), there(false, on, false), there(false, { ...on, day: on.day + 1 })]).toEqual([0, 0, 0])
+    // Gone with it, and not there again the next month.
+    expect([there(true), there(false, { ...on, day: on.day + 1 })]).toEqual([0, 0])
   }
   expect(some).toBeGreaterThan(5)
-  const HOUR = 70
-  expect([shipGone(null, 900), shipGone(500, 500 + 2.6 * HOUR), shipGone(500, 500 + 3 * HOUR)]).toEqual([false, false, true])
+  expect([shipGone(null, 900), shipGone(500, 500 + 100), shipGone(500, 500 + 200)]).toEqual([false, false, true])
 })
 
-it('has as many at a rail as the letter says, on the day it says so', () => {
+it('has as many at a rail as the letter says, in the month it says so', () => {
   let rails = 0, all = 0
   for (const isle of islands()) {
     const g = { ...isle.given![0]!, came: true as const }, on: Isle = { ...isle, day: g.on, given: [g] }, site = areaOf(on, 'landing')!.site
     expect(givenComes(g, 'Moss')).toBe('Class 3b is here to see Moss.')
-    const there = atTheRail(on, 'landing', site, 3, true)
+    const there = atTheRail(on, 'landing', site, 3)
     rails++
     if (there.filter((w) => w.size !== undefined).length === 26 && there.length === 27) all++
-    expect(atTheRail({ ...on, day: g.on + 1 }, 'landing', site, 3, true)).toEqual([])
-    // With the rail theirs for a day they are there as well, and not twice.
+    expect(atTheRail({ ...on, day: g.on + 1 }, 'landing', site, 3)).toEqual([])
+    // With the rail theirs for a month they are there as well, and not twice.
     const p = { kind: 'rail' as const, nth: 0, on: g.on, by: g.on + 1, paysM: 1, costM: 1, who: [g.who!], yes: true as const, friend: { kind: 'class' as const, nth: 0 } }
-    expect(atTheRail({ ...on, party: p }, 'landing', site, 3, true)).toHaveLength(Math.min(there.length, PARTY_STANDS(p).all))
+    expect(atTheRail({ ...on, party: p }, 'landing', site, 3)).toHaveLength(Math.min(there.length, PARTY_STANDS(p).all))
   }
   expect(rails).toBeGreaterThan(10)
   // Where the ground before a small pen is built up some of them stand behind it, out of sight.

@@ -1,12 +1,12 @@
 /** day-4, 2026-12-26: "$80M and nothing here I want to buy with it any more: I wait for the island ... Boredom is starting" (R382). */
 import { beforeAll, describe, expect, it } from 'vitest'
-import { LAST_DAY, RUN_CLOSING } from '../data/running.ts'
+import { EVENING_TIMES, LAST_DAY, RUN_CLOSING } from '../data/running.ts'
 import { KIND, penEnds, xOf, yOf, type FbPiece } from '../frontback/park.ts'
 import { spotAt } from '../frontback/pieces.ts'
 import { keepZoo, openZoo } from '../keep/zooKeep.ts'
 import { LAST_DAY_NO } from '../view/noWords.ts'
 import { lastDayLine, lastDayTold, lastDayView } from '../view/lastDayView.ts'
-import { DAY_TICKS, ofDay, tickAt } from './clock.ts'
+import { DAY_TICKS, months, ofDay } from './clock.ts'
 import { councilOf } from './council.ts'
 import { dueEscape, threatNow } from './escapes.ts'
 import { ridesOpen } from './evening.ts'
@@ -21,9 +21,11 @@ import { hiddenAt, walkWay } from './walkWay.ts'
 let base: Run
 beforeAll(() => { base = playRunning(5, 'careful', { days: 12, leaves: { builds: true, lobby: false, takes: () => false, buys: false, goodbye: false, stays: 12 }, coasters: 'good' }).run }, 120_000)
 const until = (run: Run, day: number): void => { while (run.park.day < day && run.stage === 'closing') tickRun(run) }
-/** The zoo at the dawn of the fourth month, with money. */
+/** The zoo as the fourth month begins, with money. */
 function zoo(cashM = 120): Run {
   const run = structuredClone(base)
+  // Whatever was out as the player stopped is home: the clock stands while one is.
+  run.escape = null
   while (run.move!.month < LAST_DAY.from || ofDay(run.tick) > 100) tickRun(run)
   run.park = { ...run.park, cashM }
   run.flowM = 0
@@ -64,7 +66,7 @@ describe('the town\'s last day', () => {
       if (why !== 'cash') expect(LAST_DAY_NO[why as keyof typeof LAST_DAY_NO]).toMatch(/^[A-Z].*\.$/)
     }
     expect(cashOf(run)).toBeCloseTo(had, 9)
-    while (ofDay(run.tick) < tickAt(LAST_DAY.till)) tickRun(run)
+    while (ofDay(run.tick) < months(EVENING_TIMES.till)) tickRun(run)
     expect(lastDayRefused(run, { ...a, ahead: 0, walk: a.walk.slice(1, 2), sky: [], ride: null })).toBe('late')
     // One such evening at a time.
     const lamps = zoo()
@@ -127,12 +129,12 @@ describe('the town\'s last day', () => {
   }, 60_000)
 
   it('is paid back where he leaves before they have set out, and not after', () => {
-    for (const [ahead, hour, back] of [[1, 9, true], [0, 15, true], [0, 19, false]] as const) {
+    for (const [ahead, share, back] of [[1, 0.15, true], [0, 0.6, true], [0, EVENING_TIMES.stands, false]] as const) {
       const run = zoo(), had = cashOf(run)
       name(run, asked(run, { ahead }))
       const { paidM } = run.lastDay!
       run.park = { ...run.park, cashM: had - paidM }
-      while (ofDay(run.tick) < tickAt(hour)) tickRun(run)
+      while (ofDay(run.tick) < months(share)) tickRun(run)
       const before = cashOf(run)
       expect(lastDayBackM(run)).toBe(back ? paidM : 0)
       expect(enter(run, { tick: run.tick, kind: 'move' })).toBe(true)

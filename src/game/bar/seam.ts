@@ -17,8 +17,6 @@ export interface BarTile {
   readonly icon: string
   /** Why it cannot be had, as attributes (builder/no.ts `cannot`, `unpaid`): it is grey, and the pointer says it. */
   readonly no?: string
-  /** What there is to say of it, on the pointer. */
-  readonly says?: string
   /** Much money: its first press asks, by these words. */
   readonly sure?: string
 }
@@ -27,12 +25,14 @@ export interface TrayPage {
   readonly id: string
   readonly name: string
   readonly tiles?: readonly BarTile[]
+  /** Said beside its tiles. */
+  readonly says?: string
   /** What the game calls its list there (`at`), where that is not `id`. */
   readonly list?: string
 }
-/** Something held of an evening. It keeps its tile once it is planned and nothing more can be chosen: grey then, and it says when it is. */
-export const eveningTile = (id: string, name: string, icon: string, e: { readonly can: boolean; readonly says: string | null } | null): readonly BarTile[] =>
-  !e || (!e.can && e.says === null) ? [] : [{ id, name, price: '', icon, ...(e.can ? (e.says === null ? {} : { says: e.says }) : { no: cannot(e.says!) }) }]
+/** The page of the sign Evenings: the one way to call one, and beside it, to be read without a pointer, what is said of one that is called: nothing else tells him of it till the light goes. */
+export const eveningPage = (id: string, name: string, icon: string, e: { readonly can: boolean; readonly says: string | null } | null): readonly TrayPage[] =>
+  !e || (!e.can && e.says === null) ? [] : [{ id: 'evenings', name: 'Evenings', tiles: [{ id, name, price: '', icon, ...(e.can ? {} : { no: cannot(e.says!) }) }], ...(e.says === null ? {} : { says: e.says }) }]
 export interface BarHandlers {
   /** What a sign has under it here and now; nothing: it is grey. */
   pages(sign: Sign): readonly TrayPage[]

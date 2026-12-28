@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import type { BreachState } from '../../contract/breach.ts'
 import type { Journey } from '../../contract/journey.ts'
 import { STRIKE_WARNING } from '../data/animals.ts'
+import { ISLE_MONTH } from '../data/areas.ts'
+import { isAt } from '../running/clock.ts'
 import { act } from '../frontback/actions.ts'
 import type { FbPiece } from '../frontback/park.ts'
 import { SH, SW, refusedAt } from '../frontback/pieces.ts'
@@ -49,12 +51,12 @@ describe('the stone for the men', () => {
     expect(morning([]).isle.stone).toBeUndefined()
   })
 
-  it('is not spoken of again once it was declined, or a day has gone by without an answer', () => {
+  it('is not spoken of again once it was declined, or a month has gone by without an answer', () => {
     const no = morning(NAMES)
     does(no, { do: 'stone', yes: false })
     expect(no.isle.stone).toBeUndefined()
     const none = morning(NAMES), { day } = none.isle
-    while (none.isle.day === day && isleRuns(none)) tickIsle(none)
+    while ((none.isle.day === day || !isAt(none.tick, ISLE_MONTH.when.crew)) && isleRuns(none)) tickIsle(none)
     expect(none.isle.day).toBe(day + 1)
     expect(none.isle.stone).toBeUndefined()
   })

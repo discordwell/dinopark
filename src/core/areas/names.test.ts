@@ -19,15 +19,15 @@ it('the hat has every name once, each fits a sign, and none is one of the six', 
 })
 
 it('whoever was sold in the zoo leaves her name there, and one he only calls something else does not', () => {
-  const { run } = playRunning(2, 'optimiser', { days: 6 }), [first, second] = run.park.pens, sells = act(run.park, { type: 'sell', id: first!.id })
+  const { run } = playRunning(2, 'optimiser', { days: 6 }), before = run.park.gone ?? [], [first, second] = run.park.pens, sells = act(run.park, { type: 'sell', id: first!.id })
   if (!sells.ok) throw new Error(sells.refusal.code)
   setPark(run, sells.park)
-  expect(run.park.gone).toEqual([first!.name])
+  expect(run.park.gone).toEqual([...before, first!.name])
   for (let id = 0; id < 60; id++) expect(defaultName({ ...run.park, nextId: id })).not.toBe(first!.name)
   const called = act(run.park, { type: 'rename', id: second!.id, name: 'Olga' })
   if (!called.ok) throw new Error(called.refusal.code)
   setPark(run, called.park)
-  expect(run.park.gone).toEqual([first!.name])
+  expect(run.park.gone).toEqual([...before, first!.name])
   // And goes along to the island, where nobody gets it either.
   const isle = landIsle(3, zooLeft(run.park, 50))
   expect(isle.gone).toContain(first!.name)

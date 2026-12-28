@@ -71,6 +71,8 @@ export const BAR_CSS = `
 .b-tile i{width:52px;height:50px;display:block}
 .b-tile b{font-weight:600;line-height:16px;max-width:90px}.b-tile span{color:var(--b-dim)}.b-tile.on span{color:inherit}
 .b-tile[aria-disabled=true]{cursor:default;color:var(--b-dim)}.b-tile[aria-disabled=true] i{filter:grayscale(1);opacity:.4}
+.b-beside{align-self:center;max-width:300px;margin:0;padding:0 16px 0 12px;color:var(--b-tray-ink)}
+.b-win p.up{color:var(--b-good)}.b-win p .way{display:inline-block}
 .b-pages{position:absolute;left:0;bottom:${BAR_HIGH + TRAY_HIGH}px;display:flex;z-index:2}
 .b-pages button{padding:0 12px;height:26px;background:var(--b-sunk);box-shadow:inset 0 0 0 .5px var(--b-edge);font-weight:600;color:var(--b-dim)}
 .b-pages button.on{background:var(--hue);color:var(--b-on-ink)}

@@ -12,12 +12,9 @@ export const HATCHERY = {
   sight: LOOKS.animals,
   /** Pairs that have a nest: one for each long house. */
   nests: 3,
-  /**
-   * The hours a brood is moved on at, each by an equal share of a day (R272: the island's day, 108 seconds of play): so
-   * what is laid, hatches and is grown falls through the day, where people are about to see it, and not all at one dawn.
-   */
-  hours: [8, 11, 14, 17],
-  /** Days between a settled pair's eggs, and how many of them are gone already for a pair just made. */
+  /** How often in a month a brood is moved on, each time by an equal share of it: so what is laid, hatches and is grown falls all through the month and never on its first. All its days are months (R441). */
+  steps: 4,
+  /** Months between a settled pair's eggs, and how many of them are gone already for a pair just made. */
   seasonDays: 2,
   soonDays: 1,
   /** Days an egg lies under the lamps, and a young one grows in the yard. */

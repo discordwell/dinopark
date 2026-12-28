@@ -13,6 +13,7 @@ import {
 } from '../frontback/park.ts'
 import type { GoneTo } from '../frontback/left.ts'
 import { costNothing } from '../frontback/pieces.ts'
+import { momentDated } from './dated.ts'
 import { asRow, bool, cellsOf, digits, either, flag, list, maybe, namedCells, namesOf, notKept, num, oneOf, orNull, pair, priced, recordOf, str, thing, whole, type Maybe, type Shape } from './shape.ts'
 
 export const species: Shape<SpeciesId> = namesOf<SpeciesId>(FB_SPECIES)
@@ -31,7 +32,7 @@ export const penLook: Shape<PenLook> = thing<PenLook>({ fence: num, ground: num,
 export const attention: Shape<Attention> = thing<Attention>({ named: num, painted: num, moved: num, looked: num, tower: num } satisfies Record<keyof typeof ATTENTION, Shape<number>>)
 
 const momentIn = { what: oneOf('out', 'beside', 'hatched', 'posters', 'night', 'day'), when: str, at: maybe(num), ride: maybe(str), does: maybe(oneOf(...ANSWERS)) }
-export const had: Shape<Had> = thing<Had>({ ...momentIn, on: str })
+export const had: Shape<Had> = thing<Had>({ ...momentIn, on: str }, momentDated)
 const plated = thing<Exclude<Cast, number>>({ cast: num, plate: str })
 /** A statue on its way: a number, or with its plate. */
 export const cast: Shape<Cast> = { is: `number or ${plated.is}`, read: (raw, on) => (typeof raw === 'number' ? num.read(raw, on) : plated.read(raw, on)), write: (v) => (typeof v === 'number' ? v : plated.write(v)) }
@@ -45,7 +46,7 @@ const pen = thing<FbPen>({
 const building = thing<FbBuilding>({ id: num, kind: namesOf(FB_BUILDING), corner: num, turn, armoury: bool, weapons: num })
 const piece = thing<FbPiece>({
   id: num, kind: namesOf(SCENERY), spot: num, turn, look: num, ink: num, day: num,
-  names: maybe(list(str)), of: maybe(thing<NonNullable<FbPiece['of']>>({ pen: num, species, name: str, coat: maybe(str), genes: maybe(genes), moment: maybe(thing<Moment>(momentIn)) })), plate: maybe(str), plated: maybe(num), came: flag, from: maybe(num),
+  names: maybe(list(str)), of: maybe(thing<NonNullable<FbPiece['of']>>({ pen: num, species, name: str, coat: maybe(str), genes: maybe(genes), moment: maybe(thing<Moment>(momentIn, momentDated)) })), plate: maybe(str), plated: maybe(num), came: flag, from: maybe(num),
 })
 /** A player with a garden brings some twenty of them. */
 export const brought = asRow(thing<Brought>({ key: num, kind: namesOf(SCENERY), look: num, ink: num, turn, n: num }), ['key', 'kind', 'look', 'ink', 'turn', 'n'])

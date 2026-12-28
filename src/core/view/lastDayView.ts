@@ -8,6 +8,7 @@ import { LAST_DAY, RUN_CLOSING } from '../data/running.ts'
 import { attentionOrder } from '../frontback/attention.ts'
 import { penById } from '../frontback/park.ts'
 import { rideById } from '../frontback/rides.ts'
+import { dateOf, monthNamed, monthOf } from '../running/clock.ts'
 import { ridesOpen } from '../running/evening.ts'
 import { NOTHING_ON_IT, drawsMore, lastDayAhead, lastDayM, lastDayNow, lastDayOpen, lastDayRefused, walkM, type LastDayAsked, type LastDayRefused } from '../running/lastDay.ts'
 import { sightsOf } from '../running/sights.ts'
@@ -63,7 +64,7 @@ export function lastDayView(run: Run, picked: Partial<LastDayAsked>): LastDayVie
     who: pens.map((p) => { const i = asked.walk.findIndex((w) => w.pen === p.id); const coat = p.coat ?? bornCoat(p.genes); return { pen: p.id, name: p.name, species: p.species, ...(coat ? { coat } : {}), ...(p.genes ? { genes: p.genes } : {}), at: i < 0 ? null : i + 1, float: asked.walk[i]?.float ?? false, footM: walkM(p.species, false), floatM: walkM(p.species, true) } }),
     sky: [...pens.map((p) => ({ id: p.id, name: p.name })), ...rides].map((x) => ({ ...x, on: asked.sky.includes(x.id) })),
     rides, asked, costM, moreM, haveM: cashOf(run), refused: lastDayRefused(run, asked), named, same: named !== null && alike(asked, named, park.day), way: way?.cells ?? [], past: way?.past.length ?? 0,
-    months: can.map((n) => ({ ahead: n, month: run.move!.month + n + 1, more: Math.round(draws * (RUN_CLOSING.goodbye + drawsMore(costM, named && n + park.day > named.hung ? n + park.day - named.hung : n))) })),
+    months: can.map((n) => ({ ahead: n, month: park.day + n + 1, more: Math.round(draws * (RUN_CLOSING.goodbye + drawsMore(costM, named && n + park.day > named.hung ? n + park.day - named.hung : n))) })),
   }
 }
 /** What a click on the card makes of what is picked: an animal put in the line or taken out of it (`who`), on foot or on a float (`how`), one place sooner (`up`), a place in the sky, the ride, whose picture is on its front, the month; anything else, nothing on it. */
@@ -80,10 +81,10 @@ export function lastDayPicks({ asked }: LastDayView, action: string, id: string)
     default: return { ...asked, ...NOTHING_ON_IT }
   }
 }
-/** What stands for it under the clock: whether it can be named or changed now, and the day that is named. */
+/** What stands for it under the clock: whether it can be named or changed now, and the month that is named. */
 export function lastDayLine(run: Run): { readonly can: boolean; readonly says: string | null } {
-  const d = lastDayAhead(run), can = lastDayView(run, {}) !== null
-  return { can, says: d ? (lastDayNow(run) ? T.today(d) : T.named(d)) : can ? T.does(run.move!.said.includes('lease')) : null }
+  const d = lastDayAhead(run)
+  return { can: lastDayView(run, {}) !== null, says: d && (lastDayNow(run) ? T.now(d) : T.named(d)) }
 }
 
 const people = (n: number): string => n.toLocaleString('en-US')
@@ -92,15 +93,13 @@ const names = (of: readonly string[]): string => (of.length < 2 ? of.join('') : 
 const millions = (m: number): string => `$${m.toFixed(1)}M`
 
 const T = {
-  /** The button under the clock, and the card's title. */
-  title: 'One last day for the town',
-  /** `found`: the island is named, and whoever has said goodbye stays away. */
-  does: (found: boolean): string => `Everyone comes once more${found ? ', and few after' : ''}; the council counts them.`,
-  named: (d: LastDay): string => `The town’s last day is in month ${d.month + 1}${d.paidM > 0 ? `, and ${millions(d.paidM)} is paid` : ''}.`,
-  today: (d: LastDay): string => (d.walk.length ? 'The town’s last day: they go round at a quarter past six.' : 'Today is the town’s last day.'),
+  /** The card's title. */
+  title: 'One last evening for the town',
+  named: (d: LastDay): string => `The town’s last evening is in ${monthOf(d.on)}${d.paidM > 0 ? `, and ${millions(d.paidM)} is paid` : ''}.`,
+  now: (d: LastDay): string => (d.walk.length ? 'The town’s last evening is this month, once the light goes.' : 'The town says goodbye this month.'),
   /** On the card. */
-  one: 'ONE LAST DAY',
-  month: (month: number): string => `month ${month}`,
+  one: 'ONE LAST EVENING',
+  month: (month: number): string => monthNamed(month),
   who: 'Who goes round',
   how: (past: number): string => `They go round on your paths, past ${past} of your rails.`,
   foot: 'On foot',
@@ -114,18 +113,18 @@ const T = {
   noRide: 'None',
   face: 'On its front',
   when: 'When',
-  in: (ahead: number, month: number): string => (ahead === 0 ? 'Today' : ahead === 1 ? 'Next month' : `Month ${month}`),
+  in: (ahead: number, month: number): string => (ahead === 0 ? 'This month' : monthNamed(month)),
   more: (n: number): string => `+${people(n)} guests`,
-  council: 'The council pays by how many come: name the day early.',
-  give: (m: string): string => `Give them this day ${m}`,
+  council: 'The council pays by how many come: tell the town early.',
+  give: (m: string): string => `Give them this evening ${m}`,
   free: 'Say goodbye, for nothing',
   change: (m: number): string => (m > 0.05 ? `Change it, ${millions(m)} more` : m < -0.05 ? `Change it, ${millions(-m)} back` : 'Change it'),
   isSo: 'It is named so already.',
   off: (m: string): string => `Call it off${m ? `, ${m} back` : ''}`,
   /** Until when it can still be changed. */
-  till: 'Until noon of that day you can change it.',
+  till: 'Until half of that month is over you can change it.',
   /** The page while they go round. */
-  walks: 'The town’s last day',
+  walks: 'The town’s last evening',
   along: 'Go along',
   /** In place of it while the last ride runs. */
   goes: (ride: string): string => `The last ride: ${ride}`,
@@ -133,20 +132,20 @@ const T = {
   goOn: 'Go on',
   panels: 'Show the panels',
   /** On the page that asks before he leaves. */
-  leaves: 'The town’s last day',
-  leavesSo: (d: LastDay): string => `It is in month ${d.month + 1}, not if we go now${d.paidM > 0 ? `: ${millions(d.paidM)} comes back` : ''}.`,
-  leavesToday: (d: LastDay): string => `It is tonight, not if we go now: ${millions(d.paidM)} comes back.`,
+  leaves: 'The town’s last evening',
+  leavesSo: (d: LastDay): string => `It is in ${monthOf(d.on)}, not if we go now${d.paidM > 0 ? `: ${millions(d.paidM)} comes back` : ''}.`,
+  leavesNow: (d: LastDay): string => `It is this month, not if we go now: ${millions(d.paidM)} comes back.`,
 } as const
 export const LAST_DAY_WORDS = T
 
-/** The assistant's: that the town asks for it; on its morning; and what it came to. */
+/** The assistant's: that the town asks for it; and what it came to. */
 export const LAST_DAY_SAYS = {
-  asks: 'The town asks for one last day with all of them.',
+  asks: 'The town asks for one last evening with all of them.',
   over: (d: LastDay): string => `${people(d.guests ?? 0)} came to say goodbye${d.walk.length ? ` to ${names(d.walk.map((w) => w.name))}` : ''}.`,
 } as const
 
 /** On the last card: who went round, and who came. */
 export const lastDayTold = (d: LastDay | undefined): string =>
-  (d && d.guests !== null && d.walk.length ? `${people(d.guests)} people came on the town’s last day, in month ${d.month + 1}.` : '')
+  (d && d.guests !== null && d.walk.length ? `${people(d.guests)} people came for the town’s last evening, in ${dateOf(d.on)}.` : '')
 /** Under its photograph. */
-export const lastDayPrint = (d: LastDay, guests: number): string => `Our last day with the town, month ${d.month + 1}: ${people(guests)} people, and ${names(d.walk.map((w) => w.name))}.`
+export const lastDayPrint = (d: LastDay, guests: number): string => `Our last evening with the town, ${dateOf(d.on)}: ${people(guests)} people, and ${names(d.walk.map((w) => w.name))}.`

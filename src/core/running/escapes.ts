@@ -9,13 +9,13 @@ import { RUN_ESCAPE, RUN_OFFERS } from '../data/running.ts'
 import { createRng } from '../rng.ts'
 import { afterEscape, cleanEnd, type EscapeResult } from '../control/result.ts'
 import { happenedTo } from '../frontback/moments.ts'
-import { calledDay } from './clock.ts'
 import { leadsOut } from '../control/cases.ts'
 import type { Case } from '../control/state.ts'
 import { draftOf, penById, penEnds } from '../frontback/park.ts'
-import { DAY_TICKS } from './clock.ts'
+import { dateOf, months } from './clock.ts'
 import { scatter } from './guests.ts'
 import { lastDayNow } from './lastDay.ts'
+import { eveningOn } from './light.ts'
 import { setPark, settled } from './rounds.ts'
 import { tell, type Run } from './state.ts'
 import { talkAfter } from './weight.ts'
@@ -56,9 +56,9 @@ export function goesIn(run: Run): number {
   const h = run.escape || run.cut || run.stage === 'moved' ? null : herdOf(run), next = h && nextOf(h)
   return next ? ticksTo(next, moment(run.seed, run.met.length), run.met.length ? run.tick - run.lastOver : null) : Infinity
 }
-/** The break that begins at this tick, or null; asked at every tick, answered as unrest is reckoned, and only while there are people. */
+/** The break that begins at this tick, or null; asked at every tick, answered as unrest is reckoned, only while there are people, and never once the light has gone on an evening of his. */
 export function dueEscape(run: Run): Case | null {
-  return run.tick % STEP_TICKS === 0 && run.parties.length > 0 && goesIn(run) === 0 ? caseNow(run) : null
+  return run.tick % STEP_TICKS === 0 && run.parties.length > 0 && !eveningOn(run) && goesIn(run) === 0 ? caseNow(run) : null
 }
 
 /** It is out: people near its pen run for the gate. */
@@ -76,10 +76,10 @@ export function breakOut(run: Run, c: Case): boolean {
 
 /**
  * It is over, however it was played: the one place an escape touches the park. The bill is paid; the pens stand shut for
- * an hour, or broken when somebody was hurt or an animal was; a lost animal's stands empty (control/result.ts);
+ * a while, or broken when somebody was hurt or an animal was; a lost animal's stands empty (control/result.ts);
  * and what people tell of it brings fewer, or more, for some months (weight.ts).
  */
-export function endEscape(run: Run, r: EscapeResult, where: { readonly on: string; readonly when: string } = { on: 'zoo', when: calledDay(run, run.park.day) }): boolean {
+export function endEscape(run: Run, r: EscapeResult, where: { readonly on: string; readonly when: string } = { on: 'zoo', when: dateOf(run.park.day) }): boolean {
   if (!run.escape || run.escape.case.pens[0] !== r.pen) return false
   const draft = draftOf(settled(run))
   draft.cashM -= r.billM
@@ -88,7 +88,7 @@ export function endEscape(run: Run, r: EscapeResult, where: { readonly on: strin
   for (const a of r.animals) if (a.at !== undefined) draft.pens = happenedTo(draft.pens, a.pen, { what: 'out', ...where, at: a.at })
   setPark(run, afterEscape(draft, r))
   run.today.escapesM += r.billM
-  if (clean) for (const a of r.animals) run.shut.set(a.pen, run.tick + RUN_ESCAPE.shutTicks)
+  if (clean) for (const a of r.animals) run.shut.set(a.pen, run.tick + months(RUN_ESCAPE.shut))
   run.talk = talkAfter(run.talk, run.tick, r)
   run.escape = null
   run.lastOver = run.tick

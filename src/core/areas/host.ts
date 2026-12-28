@@ -4,8 +4,8 @@
  * bills from the dawn until it is paid; a resort set down meanwhile comes with the seats it needs; and he offers one more where beds are wanting (hostOffer.ts). He borrows nothing and
  * never takes the last of the money. Functions of the island alone.
  */
-import { HOST, PLANES } from '../data/areas.ts'
-import { billM, type Passed } from './day.ts'
+import { HOST, ISLE_MONTH, PLANES } from '../data/areas.ts'
+import { billsM, type Passed } from './day.ts'
 import { readIsle } from './reading.ts'
 import type { Isle } from './state.ts'
 
@@ -38,8 +38,8 @@ export function hostTold(isle: Isle, says: Host['says'] | 'leave'): Isle | null 
   return { ...isle, host: { says, on: day } }
 }
 
-/** What stays in the purse whatever he buys: the next of the day's bills, and something over. */
-export const hostKeepsM = (isle: Isle): number => billM(isle) + HOST.keepsM
+/** What stays in the purse whatever he buys: half a month's bills, and something over. */
+export const hostKeepsM = (isle: Isle): number => billsM(isle) / 2 + HOST.keepsM
 const netM = (isle: Isle): number => { const r = readIsle(isle); return r.takesM - r.costsM }
 
 /** The next larger planes, where people who have a bed find no seat; null: ours will do, or there are none larger. */
@@ -65,16 +65,16 @@ export function withSeats(isle: Isle): { readonly isle: Isle; readonly priceM: n
 /** The bill for the planes he has ordered, $M; null with none. */
 export const planesDueM = ({ host, planes }: Pick<Isle, 'host' | 'planes'>): number | null => (host?.planes ? PLANES.bigger[planes]?.priceM ?? null : null)
 
-/** A dawn: a question that had no answer is asked again some other day; and he looks whether larger planes are wanted, and whether what the morning brings will have made up the money by the hour of the bills. */
+/** Once a month (ISLE_MONTH.when.host): a question that had no answer is asked again some other month; and he looks whether larger planes are wanted, and whether what comes in will have made up the money by the time they are paid. */
 export function hostDawn(isle: Isle): Isle {
   const { host, day } = isle
   if (host?.says === 'asks') return host.on < day ? { ...isle, host: { says: 'later', on: day } } : isle
   if (host?.says !== 'yes') return isle
-  const next = planesWanted(isle), orders = next !== null && affords({ ...isle, cashM: isle.cashM + Math.max(0, netM(isle)) / 2 }, next.priceM)
+  const next = planesWanted(isle), orders = next !== null && affords({ ...isle, cashM: isle.cashM + Math.max(0, netM(isle)) * (ISLE_MONTH.when.planes - ISLE_MONTH.when.host) }, next.priceM)
   return orders === (host.planes === true) ? isle : { ...isle, host: orders ? { ...host, planes: true } : unordered(host) }
 }
 
-/** The hour of that bill (HOST.hour): paid if they are wanted still and the money is still there. */
+/** Their bill (ISLE_MONTH.when.planes): paid if they are wanted still and the money is still there. */
 export function hostPays(isle: Isle): Passed {
   const { host } = isle
   if (!host?.planes) return { isle, happened: [] }

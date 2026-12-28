@@ -1,10 +1,10 @@
 /**
- * The people who sit by the island's roads of an evening (R432), and what the night finds where they sat, on the built page, from a game as the page keeps it:
- *   SAVE=island.txt node tools/look/camps.ts OUT [--day=5] [--hour=18.5] [--half=60,150] [--only=kettle,gramophone] [--no-night] [--no-day] [--press]
- * By day one picture of each camp that is out and each `half`, metres from the middle of the view to its top; `--day`: so many days on from the save's (0). `--press`: and what each of them says as he is pressed. By night the first road that
+ * The people who sit by the island's roads (R432), and what the night finds where they sat, on the built page, from a game as the page keeps it:
+ *   SAVE=island.txt node tools/look/camps.ts OUT [--day=5] [--at=0.5] [--half=60,150] [--only=kettle,gramophone] [--no-night] [--no-day] [--press]
+ * By day one picture of each camp that is out and each `half`, metres from the middle of the view to its top; `--day`: so many months on from the save's (0), and `--at` which share of that one. `--press`: and what each of them says as he is pressed. By night the first road that
  * leads to each, he on it with his lamp on what lies there, and what is over as he comes out of its gate. SAVE: the browser's items as JSON, between SAVE and END or bare, standing on the island. `DRIVE_NO_BUILD=1` where dist/ is built.
  *   node tools/look/camps.ts OUT --after=Reyes,Dana [--island='seed=5&days=16'] [--back=3,9] [--wall]
- * The same people on so many evenings after a scripted island's big night, from which these men came home; `--wall`: and his wall, once the painter's picture hangs there.
+ * The same people so many months after a scripted island's big night, from which these men came home; `--wall`: and his wall, once the painter's picture hangs there.
  *   node tools/look/camps.ts OUT --build=bench,lamp,roof,flowers [--island='seed=5&days=9'] [--only=kettle]
  * He presses one of them on a scripted island and sets these for them from the card that opens; the bench first, and whoever goes over to it is seen on the way and there; and the night, with what he set beside what they left.
  */
@@ -15,6 +15,7 @@ import type { BreachAct } from '../../src/contract/game.ts'
 import type { CampKind, Goal, RoadKind } from '../../src/contract/journey.ts'
 import { campsAt, campsNow, pictureHangs, type CampOut } from '../../src/core/areas/campsOut.ts'
 import { roadAfter, type RoadAct } from '../../src/core/areas/roadThings.ts'
+import { MONTH_TICKS, months } from '../../src/core/running/clock.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { yawOf } from '../../src/core/breach/animals/prowlRounds.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
@@ -28,7 +29,7 @@ import { firstLeg, keptIsle } from '../play/whose.ts'
 declare global { interface Window { __areas?: AreasHooks } }
 const args = process.argv.slice(2), out = args.find((a) => !a.startsWith('--')) ?? 'shots/camps', save = process.env.SAVE!
 const flag = (name: string): string | undefined => { const a = args.find((x) => x === `--${name}` || x.startsWith(`--${name}=`)); return a === undefined ? undefined : a.includes('=') ? a.slice(a.indexOf('=') + 1) : '' }
-const after = flag('after'), build = flag('build')?.split(','), isle = after === undefined && !build ? keptIsle(save) : null, only = flag('only')?.split(','), hour = Number(flag('hour') ?? 18.5), halves = (flag('half') ?? '60,150').split(',').map(Number), days = Number(flag('day') ?? 0)
+const after = flag('after'), build = flag('build')?.split(','), isle = after === undefined && !build ? keptIsle(save) : null, only = flag('only')?.split(','), share = Number(flag('at') ?? 0.5), halves = (flag('half') ?? '60,150').split(',').map(Number), days = Number(flag('day') ?? 0)
 if (typeof isle === 'string') throw new Error(isle)
 mkdirSync(out, { recursive: true })
 mkdirSync(join(root, 'dist', 'look-states'), { recursive: true })
@@ -99,14 +100,14 @@ await driveBuild(3000, async (page, url) => {
   const shot = async (name: string): Promise<void> => { await page.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 86 }); console.log('shot', name) }
   /** Those out now, of the island as the page has it. */
   const isleNow = async (): Promise<Isle> => JSON.parse(await page.evaluate(() => { const { isle } = window.__areas!.run(); return JSON.stringify({ areas: isle.areas, seed: isle.seed, day: isle.day, big: isle.big, bred: isle.bred, crew: isle.crew, camps: isle.camps, byRoad: isle.byRoad, guests: isle.guests }) })) as Isle
-  /** On to this hour of the day so many days from today. */
-  const goTo = async (d: number, h: number): Promise<void> => {
-    await page.evaluate(([d, h]) => { const a = window.__areas!, day = 1080, t = a.run().tick, at = Math.round((h! - 7) * 70); a.skip(d! * day + at - (t % day)) }, [d, h])
+  /** On to this share of the month so many from now. */
+  const goTo = async (d: number, s: number): Promise<void> => {
+    await page.evaluate(([d, at, month]) => { const a = window.__areas!, t = a.run().tick; a.skip(d! * month! + at! - (t % month!)) }, [d, months(s), MONTH_TICKS])
     await step(0.2)
   }
   const look = async (name: string): Promise<void> => {
-    const live = await isleNow(), all = campsNow(live, hour)
-    console.log(`the island’s day ${live.day + 1}, its night ${JSON.stringify(live.big)}; out: ${all.map((c) => `${c.kind} before ${c.by}`).join(', ') || 'nobody'}`)
+    const live = await isleNow(), all = campsNow(live)
+    console.log(`the island’s month ${live.day + 1}, its night ${JSON.stringify(live.big)}; out: ${all.map((c) => `${c.kind} before ${c.by}`).join(', ') || 'nobody'}`)
     for (const c of all) {
       if (only !== undefined && !only.includes(c.kind as CampKind)) continue
       for (const half of halves) {
@@ -125,11 +126,11 @@ await driveBuild(3000, async (page, url) => {
   await step(1)
   if (build) {
     const whole = async (): Promise<Isle> => JSON.parse(await page.evaluate(() => JSON.stringify(window.__areas!.run().isle))) as Isle
-    /** On to the first evening from tomorrow on, or from today, that has whom he builds for. */
+    /** On to the first month from the next on, or from this, that has whom he builds for. */
     const evening = async (from: number): Promise<CampOut> => {
-      const i = await whole(), d = Array.from({ length: 12 }, (_, k) => from + k).find((k) => campsNow({ ...i, day: i.day + k }, hour).some((c) => only === undefined || only.includes(c.kind)))!
-      await goTo(d, hour)
-      return campsNow(await whole(), hour).find((c) => only === undefined || only.includes(c.kind))!
+      const i = await whole(), d = Array.from({ length: 12 }, (_, k) => from + k).find((k) => campsNow({ ...i, day: i.day + k }).some((c) => only === undefined || only.includes(c.kind)))!
+      await goTo(d, share)
+      return campsNow(await whole()).find((c) => only === undefined || only.includes(c.kind))!
     }
     const c = await evening(0), was = (await whole()).cashM, where = (): Promise<ReturnType<AreasHooks['camps']>> => page.evaluate(() => window.__areas!.camps())
     await page.evaluate(({ at, half }) => window.__areas!.look({ x: at.x, z: at.z, half }), { at: c.at, half: 45 })
@@ -145,16 +146,16 @@ await driveBuild(3000, async (page, url) => {
       if (kind === 'bench') { await shot(`${c.kind}-goes`); await step(4); await shot(`${c.kind}-sits`) }
     }
     const set = await whole()
-    console.log(`he set ${set.byRoad?.map((t) => t.kind).join(', ') ?? 'NOTHING'} before ${c.by} for the ${c.kind}; $${((was - set.cashM) * 1e6).toFixed(0)}; the hour ${(7 + (await page.evaluate(() => window.__areas!.run().tick % 1080)) / 70).toFixed(1)}`)
+    console.log(`he set ${set.byRoad?.map((t) => t.kind).join(', ') ?? 'NOTHING'} before ${c.by} for the ${c.kind}; $${((was - set.cashM) * 1e6).toFixed(0)}`)
     await shot(`${c.kind}-built`)
     return
   }
-  // The clock stands while a picture is taken: an evening is over in twenty seconds, and one takes a second or two here.
-  if (after === undefined) { await page.keyboard.press('Space'); await goTo(days, hour); await look('day'); return }
+  // The clock stands while a picture is taken.
+  if (after === undefined) { await page.keyboard.press('Space'); await goTo(days, share); await look('day'); return }
   const came = (await isleNow()).big!.came!
-  /** On to an evening after the night, the first being 1. */
+  /** On to a month after the night, the first being 1. */
   const evening = async (n: number, h: number): Promise<void> => goTo(came + n - 1 - (await page.evaluate(() => Math.floor(window.__areas!.run().tick / 1080))), h)
-  for (const n of (flag('back') ?? '3').split(',').map(Number)) { await evening(n, hour); await look(`back-${n}`) }
+  for (const n of (flag('back') ?? '3').split(',').map(Number)) { await evening(n, share); await look(`back-${n}`) }
   if (flag('wall') === undefined) return
   const start = await isleNow(), n = Array.from({ length: 40 }, (_, i) => i + 1).find((k) => pictureHangs({ ...start, day: came + k - 1 }))!
   await evening(n, 8)

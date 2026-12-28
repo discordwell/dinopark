@@ -3,8 +3,8 @@
  * fed, lay a clutch a season while no hunter of another kind can see either. Three eggs lie a day on the lamp, and the player
  * keeps one, or the nurse the one nearest to what he wants. The young one grows in the yard, where guests come for it and
  * stay when a grown one of its kind calls to it from its own fence; grown, it is sold or crated up to stand in any area. Who
- * sees whom is sight.ts. `readBrood` reads an area as it stands; `broodStep` moves it on by a part of a day
- * (HATCHERY.hours); both are functions of the island alone.
+ * sees whom is sight.ts. `readBrood` reads an area as it stands; `broodStep` moves it on by a part of a month
+ * (HATCHERY.steps); both are functions of the island alone.
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { EGGS, HATCHERY, MEETS, NURSERY, PEN, heartOf, type HeartId } from '../data/areas.ts'
@@ -74,8 +74,8 @@ export interface BroodReading {
   readonly wanted: number
 }
 
-/** The part of a day each step moves a brood on by. */
-export const STEP = 1 / HATCHERY.hours.length
+/** The part of a month each step moves a brood on by. */
+export const STEP = 1 / HATCHERY.steps
 
 /** What houses a brood: the hatchery's three long houses, hall and yard, or one nursery. */
 export type Housing = Readonly<Record<'nests' | 'lamps' | 'room', number>>

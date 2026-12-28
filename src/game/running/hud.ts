@@ -19,6 +19,8 @@ export interface HudView {
   /** What shuts the park, in the Act's red, or null. */
   readonly shut: string | null
   readonly calendar: readonly CalendarDay[]
+  /** Months of the calendar gone by before the first of these: the date runs on from the zoo to the island. */
+  readonly since: number
   readonly why: Why
   readonly counted: number
   readonly cashM: number
@@ -27,6 +29,7 @@ export interface HudView {
   readonly threat: number | null
   /** The sign to walk in his park (R444), and what is said while he looks for the place; null: there is none, and not a word of it. */
   readonly walk?: { readonly sign: string; readonly where: string | null } | null
+  /** Which month it is, from 1. */
   readonly day: number
   /** -1 paused, else the speed's place. */
   readonly speed: number

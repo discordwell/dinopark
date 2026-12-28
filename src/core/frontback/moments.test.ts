@@ -5,7 +5,7 @@ import { TODAY } from '../keep/shape.ts'
 import { SCENERY } from '../data/scenery.ts'
 import { act, type Put } from './actions.ts'
 import { readCoasters } from './coasterRead.ts'
-import { cutOn, happenedTo, isleDay, momentsOf, onTheSpot } from './moments.ts'
+import { cutOn, happenedTo, momentsOf, onTheSpot } from './moments.ts'
 import { N, penById, xOf, yOf, type FbPark, type FbPen, type Had } from './park.ts'
 import { castIs, castOf, cornerSpot, refusedAt } from './pieces.ts'
 
@@ -19,7 +19,7 @@ describe('the statue of a moment (R349)', () => {
     const park = zoo(), pen = park.pens.find((p) => p.had?.some((h) => h.what === 'out'))!
     expect(pen).toBeDefined()
     const out = pen.had!.find((h) => h.what === 'out')!
-    expect(out.when).toMatch(/^(Day|Month) \d+$/)
+    expect(out.when).toMatch(/^[A-Z][a-z]+, year \d+$/)
     const spot = near(park, out.at!), put: Put = { kind: 'statue', spot, turn: 'south', look: 1, ink: 0, of: pen.id, moment: { had: out, on: 'zoo' } }
     const set = act(park, { type: 'decor', put: [put], take: [] })
     if (!set.ok) throw new Error(set.refusal.code)
@@ -42,12 +42,12 @@ describe('the statue of a moment (R349)', () => {
     expect(when({ ...pen, stands: open + 3 })).toBe(String(open + 3))
   })
 
-  it('the same day in the zoo and on the island are two days', () => {
+  it('the same date in the zoo and on the island are two things', () => {
     const bare = (p: FbPen): FbPen => ({ ...p, had: [] })
     const [pen] = zoo().pens, had = (on: string, when: string, at: number): Had => ({ what: 'out', when, at, on })
-    const both = happenedTo(happenedTo([bare(pen!)], pen!.id, had('zoo', 'Day 7', 164)), pen!.id, had('landing', isleDay(7), 66))[0]!
+    const both = happenedTo(happenedTo([bare(pen!)], pen!.id, had('zoo', 'June, year 2', 164)), pen!.id, had('landing', 'June, year 2', 66))[0]!
     expect(both.had!.map((h) => h.at)).toEqual([164, 66])
-    expect(cutOn(both.had![0]!, 'landing')).toEqual({ what: 'out', when: 'Day 7' })
+    expect(cutOn(both.had![0]!, 'landing')).toEqual({ what: 'out', when: 'June, year 2' })
     expect(cutOn(both.had![1]!, 'landing').at).toBe(66)
   })
 

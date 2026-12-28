@@ -1,16 +1,14 @@
 // Pictures of the island of areas, several from one opening, and what each frame costs. On a machine with a build:
 //   node tools/areas/shots.ts <outDir> 'seed=1&days=13' 'whole' 'landing' 'stables:120' 'safari:290:x,z'
 // A view is an area's name, with half its height in metres and a point of its site (metres) where given; `whole` is the island.
-// `@20.5` after it: at that hour, the day run on to it and any escape brought home.
+// `@0.5` after it: at that share of the month, run on to it and any escape brought home.
 import { keepPointerInPage } from '../proof/pagePointer.ts'
 import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
-import { DAY_TICKS, hourAt } from '../../src/core/running/clock.ts'
+import { MONTH_TICKS, months } from '../../src/core/running/clock.ts'
 import { areaSpec, isZone } from '../../src/core/data/areas.ts'
 
-/** The tick of a day at which its clock first says `hour`. */
-const tickOf = (hour: number): number => { let t = 0; while (t < DAY_TICKS - 1 && hourAt(t) < hour) t++; return t }
 const [out = 'shots', query = 'seed=1', ...views] = process.argv.slice(2)
 mkdirSync(out, { recursive: true })
 const port = 5200 + Math.floor(process.pid % 700)
@@ -29,7 +27,7 @@ try {
   console.log(`opened in ${Date.now() - t0} ms`)
   for (const v of views) {
     // A zone's id has its place after an `@` too: `stables2@0,7`.
-    const [, where = v, hour] = /^(.*)@([\d.]+)$/.exec(v) ?? [], [name = '', half, at] = where.split(':') as [string, string?, string?]
+    const [, where = v, share] = /^(.*)@([\d.]+)$/.exec(v) ?? [], [name = '', half, at] = where.split(':') as [string, string?, string?]
     const a = isZone(name) ? areaSpec(name) : undefined
     const [px, pz] = at ? at.split(',').map(Number) as [number, number] : [360, 240]
     const cost = await page.evaluate(async ({ a, half, px, pz, tick, day }) => {
@@ -40,7 +38,7 @@ try {
       const t = performance.now()
       for (let i = 0; i < 3; i++) g.step(0.033)
       return { ...g.cost(), ms: Math.round((performance.now() - t) / 3) }
-    }, { a: a ? { id: a.id, x: a.x, z: a.z } : null, half: half ? Number(half) : null, px, pz, tick: hour === undefined ? null : tickOf(Number(hour)), day: DAY_TICKS })
+    }, { a: a ? { id: a.id, x: a.x, z: a.z } : null, half: half ? Number(half) : null, px, pz, tick: share === undefined ? null : months(Number(share)), day: MONTH_TICKS })
     const file = `${out}/${v.replace(/[^a-z0-9]+/gi, '-')}.jpg`
     await page.screenshot({ path: file, type: 'jpeg', quality: 88 })
     console.log(`${file} ${JSON.stringify(cost)}`)

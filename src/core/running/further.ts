@@ -1,7 +1,7 @@
 /**
- * Would he go further (R406)? An ask met before its own day has a second half: its party says what it would come to see on that day, for more
- * than it pays now, or for less if it is not there by that evening. The money now stays the answer of whoever says nothing; the next letter
- * comes the next morning either way. docs/design/round-15/further.md says what each party would like, and why.
+ * Would he go further (R406)? An ask met before its own date has a second half: its party says what it would come to see by then, for more
+ * than it pays now, or for less if it is not there. The money now stays the answer of whoever says nothing; the next letter
+ * comes as soon either way. docs/design/round-15/further.md says what each party would like, and why.
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { ROUNDS, type PartyId } from '../data/frontBack.ts'
@@ -26,8 +26,8 @@ const kindsSeen = (park: FbPark): ReadonlySet<SpeciesId> => new Set(reading(park
 export const kindsFrom = (park: FbPark, ride: number): number => new Set(readingOf(park, ride)?.marks.flatMap((m) => (m.mark === 'sight' && m.thing.species ? [m.thing.species] : [])) ?? []).size
 const ridesOf = (park: FbPark): readonly number[] => [...(park.lines ?? []).filter((l) => l.open), ...(park.coasters ?? []).filter((c) => c.open !== undefined)].map((r) => r.id)
 const bestRide = (park: FbPark): number => Math.max(0, ...ridesOf(park).map((id) => kindsFrom(park, id)))
-/** The most who were still here when the lamps were lit. */
-const bestDusk = (run: Run): number => Math.max(run.today.dusk ?? 0, ...run.past.map((d) => d.dusk ?? 0))
+/** The most who were ever here at one moment. */
+const mostInside = (run: Run): number => Math.max(run.today.most ?? 0, ...run.past.map((d) => d.most ?? 0))
 
 /** How much of it is there now, and how much it is; `park`: as it would be. */
 export function shows(run: Pick<Run, 'park' | 'today'>, want: Want, park: FbPark = run.park): { readonly has: number; readonly of: number } {
@@ -37,7 +37,7 @@ export function shows(run: Pick<Run, 'park' | 'today'>, want: Want, park: FbPark
     case 'each': return { has: park.pens.filter((p) => comfortsOf(park, p) === COMFORTS.length).length, of: Math.max(1, park.pens.length) }
     case 'kin': return { has: kinOf(park).has(want.pen) ? 1 : 0, of: 1 }
     case 'ride': return { has: bestRide(park), of: want.n }
-    case 'dusk': return { has: run.today.dusk ?? 0, of: want.n }
+    case 'inside': return { has: run.today.most ?? 0, of: want.n }
   }
 }
 export const isThere = (run: Pick<Run, 'park' | 'today'>, want: Want): boolean => { const { has, of } = shows(run, want); return has >= of }
@@ -59,8 +59,8 @@ const WISHES: Readonly<Partial<Record<PartyId, (run: Run) => readonly Want[]>>> 
     return [{ kind: 'each' }, ...(lonely ? [{ kind: 'kin', pen: lonely.id } as const] : [])]
   },
   investors(run) {
-    const { park } = run, n = Math.max(2, bestRide(park) + 1), dusk = bestDusk(run)
-    return [...(kindsSeen(park).size >= n ? [{ kind: 'ride', n } as const] : []), ...(dusk > 0 ? [{ kind: 'dusk', n: Math.round((dusk + FURTHER.dusk.more) / 10) * 10 } as const] : [])]
+    const { park } = run, n = Math.max(2, bestRide(park) + 1), most = mostInside(run)
+    return [...(kindsSeen(park).size >= n ? [{ kind: 'ride', n } as const] : []), ...(most > 0 ? [{ kind: 'inside', n: Math.round((most * FURTHER.inside.times) / 10) * 10 } as const] : [])]
   },
 }
 const could = (park: FbPark, want: Want): boolean => (want.kind !== 'close' && want.kind !== 'each') || COMFORTS.every((k) => hasCome(park, k))
@@ -84,14 +84,14 @@ export function answerFurther(run: Run, go: boolean): boolean {
   run.further = { ...further, goes: go }
   return true
 }
-/** The evening of the letter's own day: they have been round. */
+/** The end of the letter's own month: they have been round. */
 export function theyLook(run: Run): void {
   const { further } = run
   if (!further?.goes || further.shown !== undefined || run.park.day + 1 < further.by) return
   run.further = { ...further, shown: isThere(run, further.want) }
   tell(run, { kind: 'further', further: run.further })
 }
-/** What they pay for it, with the post of the morning after; and then it is over. Null while there is nothing to pay. */
+/** What they pay for it, a while after (RUN_WHEN.party); and then it is over. Null while there is nothing to pay. */
 export function furtherPays(run: Run): { readonly round: number; readonly m: number } | null {
   const { further } = run
   if (further?.shown === undefined) return null

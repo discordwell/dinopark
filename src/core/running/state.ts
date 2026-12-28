@@ -137,28 +137,27 @@ export interface Keeper {
   feedUntil: number
 }
 
-/** What one pen did today. */
+/** What one pen did this month. */
 export interface PenDay {
   /** Guests who stood at its platform, and those who came for it and gave up. */
   looked: number
   readonly gaveUp: Record<GaveUp, number>
   earnedM: number
-  /** Its guests a day by its stars, summed over the day's ticks (divided by them: the day's mean promise). */
+  /** Its guests a month by its stars, summed over the month's ticks (divided by them: the month's mean promise). */
   promised: number
-  /** Its stars, what it lacks and its platform's tower as the day last had them. */
+  /** Its stars, what it lacks and its platform's tower as the month last had them. */
   stars: 0 | 1 | 2 | 3
   lack: Lack
   tower: 3 | 5 | null
 }
 
-/** One day's count. */
+/** One month's count, for the books. What an ask is met by is `Run.came`. */
 export interface DayTally {
+  /** Which month, from 1. */
   readonly day: number
   /** Guests through the gate, and those of them the party counts (none while the Act shuts the park). */
   guests: number
   counted: number
-  /** Guests in by each half hour of the open day, from the first. */
-  readonly byHalf: number[]
   /** Taken at the gate and the stalls; paid to keepers and stations; paid for animals that got out. */
   takenM: number
   keptM: number
@@ -168,8 +167,8 @@ export interface DayTally {
   readonly thoughts: Partial<Record<Thought, number>>
   /** Guests each gondola took part of their way, by the pen they went to (-1: home). */
   carried?: Map<number, Map<number, number>>
-  /** Guests still here as the lamps were lit (FURTHER.dusk.at); absent before that hour. */
-  dusk?: number
+  /** The most people there were in the zoo at one moment. */
+  most?: number
 }
 
 /** What draws guests to a pen now: its promise reached so far, and the word of those who came for it (0 to 1). */
@@ -215,7 +214,7 @@ export interface Offer {
   /** Who asks: a rancher for the animal, a small zoo for it, two for its sign, a film crew or a class for its rail, a museum for its statue, people with tents for a place by its fence. */
   readonly kind: 'buyer' | 'company' | 'sign' | 'film' | 'class' | 'museum' | 'camp'
   readonly month: number
-  /** The tick the month is out. */
+  /** The tick a month after it came: it is over then. */
   readonly until: number
   readonly pen: number
   readonly species: SpeciesId
@@ -287,15 +286,15 @@ export type Want =
   | { readonly kind: 'kin'; readonly pen: number }
   /** So many kinds from one ride. */
   | { readonly kind: 'ride'; readonly n: number }
-  /** So many guests still here as the lamps are lit, on the day they come. */
-  | { readonly kind: 'dusk'; readonly n: number }
-/** The second half of an ask that was met before its own day (R406): the money now, or more of it if there is what they would like by then. */
+  /** So many people in the zoo at one moment, in the month they come. */
+  | { readonly kind: 'inside'; readonly n: number }
+/** The second half of an ask that was met before its own date (R406): the money now, or more of it if there is what they would like by then. */
 export interface Further {
   readonly round: number
-  /** The letter's own day, on which they come and look. */
+  /** The letter's own month, at the end of which they come and look. */
   readonly by: number
   readonly want: Want
-  /** $M with the next post; and in its place, the morning after they came, if it was there and if it was not. */
+  /** $M with the next post; and in its place, once they have come, if it was there and if it was not. */
   readonly nowM: number
   readonly moreM: number
   readonly elseM: number
@@ -305,10 +304,10 @@ export interface Further {
   readonly shown?: boolean
 }
 
-/** A letter not opened yet: the round it opens (the one past the zoo's last is the closure's), and the day it opens itself. */
+/** A letter not opened yet: the round it opens (the one past the zoo's last is the closure's), and the tick it opens itself. */
 export interface Sealed {
   readonly round: number
-  readonly opensOn: number
+  readonly opensAt: number
 }
 
 /** What happened, for the screen and the sound; kept for a while and never read by a rule. */
@@ -330,10 +329,9 @@ export type RunEvent =
   | { readonly kind: 'lanes'; readonly pens: readonly number[]; readonly m: number }
   /** With the Ministry's news: what the land bought in the last days before it had cost. */
   | { readonly kind: 'landBack'; readonly m: number }
-  | { readonly kind: 'night'; readonly day: number }
-  | { readonly kind: 'morning'; readonly day: number }
+  /** A month is over and the next begins. Nothing comes of it: it is for the books, and for whoever keeps the game. */
+  | { readonly kind: 'month'; readonly day: number }
   | { readonly kind: 'pay'; readonly cell: number; readonly m: number }
-  | { readonly kind: 'spend'; readonly cell: number; readonly m: number }
   | { readonly kind: 'gaveUp'; readonly pen: number; readonly why: GaveUp }
   | { readonly kind: 'out'; readonly pen: number }
   | { readonly kind: 'back'; readonly result: EscapeResult }
@@ -385,12 +383,21 @@ export interface Run {
   readonly shut: Map<number, number>
   keepers: Keeper[]
   nextKeeper: number
+  /** The guests the party counts who came in the last month, up to this tick: what every ask is met by; and of them, how many came at each tick of a month, for those a month ago to go out of it again. */
+  came: number
+  readonly cameAt: Uint16Array
+  /** The month that runs. */
   today: DayTally
-  /** Every day before this one, oldest first. */
+  /** Every month before this one, oldest first. */
   readonly past: DayTally[]
-  /** Parties that crossed each path cell today. */
+  /** Post without a letter since the zoo's last ask; and the lines of the closing year this month has still to say (RUN_WHEN.news). */
+  quiet?: number | undefined
+  toSay?: readonly ('noDice' | 'nothingGreat' | 'lease' | 'resorts')[] | undefined
+  /** Ticks the men have been at each broken pen (rounds.ts mends); absent while none is. */
+  mending?: ReadonlyMap<number, number> | undefined
+  /** Parties that crossed each path cell this month. */
   readonly passed: Uint16Array
-  /** Guests who sat on, bought at or first saw each piece of the player's scenery today, by its id. */
+  /** Guests who sat on, bought at or first saw each piece of the player's scenery this month, by its id. */
   readonly used: Map<number, number>
   escape: Escape | null
   /** The kinds of escape met so far, oldest first; the pen of the last, and the tick it was over. */
@@ -445,7 +452,7 @@ export interface Run {
 export const cashOf = (run: Run): number => run.park.cashM + run.flowM
 
 export const emptyDay = (day: number): DayTally => ({
-  day, guests: 0, counted: 0, byHalf: [], takenM: 0, keptM: 0, escapesM: 0, pens: new Map(), thoughts: {},
+  day, guests: 0, counted: 0, takenM: 0, keptM: 0, escapesM: 0, pens: new Map(), thoughts: {},
 })
 
 export function penDay(tally: DayTally, pen: number): PenDay {
@@ -462,15 +469,15 @@ export function tell(run: Run, event: RunEvent): void {
   if (run.events.length > EVENTS_KEPT * 2) run.events.splice(0, run.events.length - EVENTS_KEPT)
 }
 
-/** Money in or out on the clock, counted in the day. */
+/** Money in on the clock, counted in the month. */
 export function pay(run: Run, m: number, cell: number): void {
   run.flowM += m
   run.today.takenM += m
   tell(run, { kind: 'pay', cell, m })
 }
-export function spend(run: Run, m: number, cell: number): void {
+/** Money out: the bills run out tick by tick, and nothing is told of it. */
+export function spend(run: Run, m: number): void {
   if (m <= 0) return
   run.flowM -= m
   run.today.keptM += m
-  tell(run, { kind: 'spend', cell, m })
 }

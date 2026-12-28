@@ -19,7 +19,7 @@ export function goneNow(run: Run, was: Pick<FbPark, 'pens'>, action: Action): vo
 /** How many went the way this one goes before it. */
 export const goneBefore = (run: Pick<Run, 'gone'>, kind: Gone['to']['kind']): number => (run.gone ?? []).filter((g) => g.to.kind === kind).length
 
-/** Dawn: word of the first that has been away long enough. */
+/** Once a month (RUN_WHEN.fares): word of the first that has been away long enough. */
 export function goneFares(run: Run): void {
   const g = run.gone?.find((x) => !x.told && run.park.day >= x.on + GONE.after)
   if (!g) return

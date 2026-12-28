@@ -14,7 +14,6 @@ import { coasterSoldM, drawingOf, newIn, stationCells, stood, type CoasterSet } 
 import { coasterById, readCoasters, stirs, type CoasterReading } from '../../core/frontback/coasterRead.ts'
 import { chalkGround, goalOf, headOf, homeward, wayHome, wholeOf } from '../../core/frontback/coasterWay.ts'
 import { TURNS, cellOf, penById, sideOf, xOf, yOf, type FbCoaster, type FbPark, type TrackNode } from '../../core/frontback/park.ts'
-import { RIDE_TICKS, lineClock } from '../../core/running/clock.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
 import { NO_COASTER, aimCoaster, cameraAt, coasterDoes, coasterSays, coasterSentence, groundOf, halfOf, laidPriceM, lifted, liftedTo, litForCoaster, misfitsOf, readLaid, rideNotes, trackStuck, type CoasterAim, type CoasterHold, type RideNote } from '../../core/view/coasterView.ts'
 import { MOST, noSays } from '../../core/view/noWords.ts'
@@ -92,8 +91,8 @@ function fallsBy({ points }: TrackRun, s: number): number {
 /** Pixels off the track a press still takes it. */
 const GRAB = 16
 const BACK_SECONDS = 12
-/** Ticks a train still stands, at the least, for him to get on it; and after which one that is sent out for him alone leaves. */
-const LEAST_STAND = 14, SENT_AFTER = 14
+/** Ticks a train still stands, at the least, for him to get on it. */
+const LEAST_STAND = 14
 /** Squares the pointer is drawn along before the next piece lies: a press that moves lays as it goes. */
 const PULL = 1.7
 /** Squares from the track's end, and from a ring, within which a press takes hold of it. */
@@ -127,16 +126,8 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
   let running: readonly TrainNow[] = []
   /** Ticks the rides have run, as they were drawn last; the train he sits in himself (R405), and which is in the station next, asked anew each tick. */
   let ridden = 0, mine: { readonly ride: number; readonly k: number } | null = null
-  /** A train that goes once more for him after the last one is home: the tick it sets out. */
-  let sentOut: { readonly ride: number; readonly k: number; readonly from: number } | null = null, tickNow = 0
-  /** `goes`: ticks till it sets out, where it stands; one that is home for the day would once more for whoever sat down in it (`mine`). */
-  const trainNow = (c: FbCoaster, run: TrackRun, k: number): { readonly stands: boolean; readonly s: number; readonly goes: number } => {
-    if (sentOut?.ride !== c.id || sentOut.k !== k) { const t = trainAt(run, c.trains, k, ridden); return { stands: t.stands, s: t.s, goes: COASTER_RUN.standTicks - (t.boards ? t.into : 0) } }
-    const t = tickNow - sentOut.from
-    return t <= 0 || t >= run.ticks ? { stands: true, s: 0, goes: t <= 0 ? -t : COASTER_RUN.standTicks } : { stands: false, s: pointAtTick(run, t).s, goes: 0 }
-  }
-  /** The one that stands in the station when all are home. */
-  const homeTrain = (c: FbCoaster, run: TrackRun): number => Math.max(0, Array.from({ length: c.trains }, (_, k) => trainAt(run, c.trains, k, ridden)).findIndex((t) => t.stands && t.s === 0))
+  /** `goes`: ticks till it sets out, where it stands. */
+  const trainNow = (c: FbCoaster, run: TrackRun, k: number): { readonly stands: boolean; readonly s: number; readonly goes: number } => { const t = trainAt(run, c.trains, k, ridden); return { stands: t.stands, s: t.s, goes: COASTER_RUN.standTicks - (t.boards ? t.into : 0) } }
   let nextOf: { readonly run: TrackRun; readonly trains: number; readonly now: number; readonly is: { readonly k: number; readonly at: number } | null } | null = null
   /** The last photograph of each: of which track in which dress, on which day, with how many people in it. */
   const photos = new Map<number, { readonly url: string; readonly of: string; readonly day: number; readonly riders: number; /** Who ran beside the train in it. */ readonly beside: string }>()
@@ -456,7 +447,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
   /** What a piece of it costs a step higher or lower, $M; or why it cannot be. */
   const liftsTo = (c: FbCoaster, i: number, by: number): number | string => {
     const to = lifted(host.park(), c, i, by)
-    return to.track ? to.priceM : to.fault ? noSays(host.park(), liftedTo(c, i, by), to.fault, { cashM: host.cashM(), dayM: null, per: 'day' }) : MOST.end
+    return to.track ? to.priceM : to.fault ? noSays(host.park(), liftedTo(c, i, by), to.fault, { cashM: host.cashM(), monthM: null }) : MOST.end
   }
   const cardView = (): CoasterCardView | null => {
     const s = card === null ? null : shape()
@@ -595,20 +586,13 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       const c = coasterById(host.park(), id), run = c && runFor(c), now = Math.floor(ridden)
       if (!c || !run || c.open === undefined) return null
       if (nextOf?.run !== run || nextOf.trains !== c.trains || nextOf.now !== now) {
-        const day = Math.floor(now / RIDE_TICKS)
         let is: { k: number; at: number } | null = null
-        for (let dt = 0; is === null && dt < roundOf(run) + 60 && Math.floor((now + dt) / RIDE_TICKS) === day; dt += 2) for (let k = 0; k < c.trains && is === null; k++) { const t = trainAt(run, c.trains, k, now + dt); if (t.boards && t.into < COASTER_RUN.standTicks - LEAST_STAND) is = { k, at: now + dt } }
+        for (let dt = 0; is === null && dt < roundOf(run) + 60; dt += 2) for (let k = 0; k < c.trains && is === null; k++) { const t = trainAt(run, c.trains, k, now + dt); if (t.boards && t.into < COASTER_RUN.standTicks - LEAST_STAND) is = { k, at: now + dt } }
         nextOf = { run, trains: c.trains, now, is }
       }
-      return nextOf.is ? { k: nextOf.is.k, ticks: nextOf.is.at - now, at: middleOf(c) } : { k: homeTrain(c, run), ticks: 0, at: middleOf(c) }
+      return nextOf.is && { k: nextOf.is.k, ticks: nextOf.is.at - now, at: middleOf(c) }
     },
-    waits() {},
-    mine(at) {
-      mine = at
-      const c = at && coasterById(host.park(), at.ride), run = c && runFor(c)
-      // None sets out any more today: this one does, for him.
-      sentOut = at && run && !trainAt(run, c.trains, at.k, ridden).boards ? { ...at, from: tickNow + SENT_AFTER } : null
-    },
+    mine(at) { mine = at },
     trains: () => running,
     glass() {
       const park = host.park()
@@ -803,11 +787,9 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
           } else if (test.t >= test.till!) test = null
         }
       }
-      const shown = coasters().filter((c) => c.id !== hold.of?.id), resting = new Set(coasters().filter((c) => c.open === undefined).map((c) => c.id)), rides = lineClock(tick)
-      ridden = rides
-      tickNow = tick
-      const his = sentOut && coasterById(park, sentOut.ride), hisRun = his && runFor(his)
-      const keys = scene.frame({ park, coasters: shown, drawn, resting, clock: rides, mine: mine && { coaster: mine.ride, train: mine.k, ...(hisRun ? { s: trainNow(his!, hisRun, mine.k).s } : {}) }, picked: typeof card === 'number' && picked !== null ? { coaster: card, piece: picked } : null, test: test ? { coaster: test.id, s: test.s } : null, half, mpp }, seconds)
+      const shown = coasters().filter((c) => c.id !== hold.of?.id), resting = new Set(coasters().filter((c) => c.open === undefined).map((c) => c.id))
+      ridden = tick
+      const keys = scene.frame({ park, coasters: shown, drawn, resting, clock: tick, mine: mine && { coaster: mine.ride, train: mine.k }, picked: typeof card === 'number' && picked !== null ? { coaster: card, piece: picked } : null, test: test ? { coaster: test.id, s: test.s } : null, half, mpp }, seconds)
       running = [
         ...shown.filter((c) => !resting.has(c.id)).flatMap((c) => { const run = runFor(c)!, { answers } = readOf(c)!; return Array.from({ length: c.trains }, (_, k) => ({ k, t: trainNow(c, run, k) })).filter(({ t }) => !t.stands).map(({ k, t }): TrainNow => ({ key: `${c.id}:${k}`, of: c.id, run, answers, s: t.s, riders: host.riders?.(c.id, k) ?? 0 })) }),
         ...(test ? ((s) => (s && test!.till === null ? [{ key: TEST_TRAIN, of: s.coaster?.id ?? null, run: s.reading.run, answers: s.reading.answers, s: test!.s, riders: 0 }] : []))(shape()) : []),

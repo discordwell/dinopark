@@ -22,7 +22,8 @@ import type { Tag } from '../../core/data/frontBack.ts'
 import type { NightReport } from '../../core/frontback/morning.ts'
 import type { Shelf, Tile, Where } from '../../core/areas/where.ts'
 import { KIND, isPath, type FbPen } from '../../core/frontback/park.ts'
-import { daysAt } from '../../core/running/clock.ts'
+import { monthNamed } from '../../core/running/clock.ts'
+import { isleDate } from '../../core/areas/state.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
 import { ONE_OF } from './breedWords.ts'
@@ -30,28 +31,27 @@ import { ONE_OF } from './breedWords.ts'
 export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', paper: 'The Sunday paper', investors: 'The investors', airline: 'The airline', television: 'The television people', cruise: 'The cruise line', record: 'The Book of Records' }
 
 /** The first screen's Continue card for an island. */
-export const WHERE_ISLE = ({ isle, tick }: Pick<IsleRun, 'isle' | 'tick'>): string => {
+export const WHERE_ISLE = ({ isle }: Pick<IsleRun, 'isle' | 'tick'>): string => {
   const zones = isle.areas.length
-  // Once the night is over the clock stands a tick before the next dawn.
-  return `The island, day ${daysAt(tick + 1) + 1}, ${zones === 1 ? 'one zone' : `${zones} zones`}`
+  return `The island, ${isleDate(isle, isle.day)}, ${zones === 1 ? 'one zone' : `${zones} zones`}`
 }
 /** Where a game left in the night stands. */
-export const WHERE_NIGHT = ({ isle }: Pick<IsleRun, 'isle'>): string => `The island, the night of day ${isle.day + 1}`
+export const WHERE_NIGHT = ({ isle }: Pick<IsleRun, 'isle'>): string => `The island at night, ${isleDate(isle, isle.day)}`
 /** What the title and the list of games say of either. */
 export const SAYS_ISLE = (r: Pick<IsleRun, 'isle' | 'tick'>): Says => ({ where: WHERE_ISLE(r), ...(r.isle.guests > 0 ? { guests: `${r.isle.guests} guests` } : {}) })
 export const SAYS_NIGHT = (r: Pick<IsleRun, 'isle'>): Says => ({ where: WHERE_NIGHT(r) })
 
 /** The strip: what is counted, and whose it is while nobody asks. */
 export const STRIP = { counts: 'on the island', done: 'The island',
-  /** Under a letter whose number is only passed by those who have come for a day of his own (D324). */
-  homeTonight: 'They go home tonight: we count who sleeps here.',
+  /** Under a letter whose number is only passed by those who have come for an evening of his own (D324). */
+  homeAfter: 'They go home after the evening: we count who stays.',
   /** Before the first of them has a place (R421). */
   cameSays: (n: number): string => (n === 1 ? 'One of yours came over with you.' : `${n} of yours came over with you.`) } as const
-/** Under a letter's stamp. */
-export const STAMPED: Readonly<Record<'met' | 'late' | 'more' | 'missed', (paid: string, day: number) => string>> = {
+/** Under a letter's stamp; `month`: the one they wait for, from 1 of the calendar. */
+export const STAMPED: Readonly<Record<'met' | 'late' | 'more' | 'missed', (paid: string, month: number) => string>> = {
   met: (paid) => `${paid}.`,
   late: (paid) => `${paid}, for being late.`,
-  more: (_, day) => `They wait till day ${day}.`,
+  more: (_, month) => `They wait till the end of ${monthNamed(month)}.`,
   missed: () => 'They stopped waiting.',
 }
 /** What a letter's number counts. */
@@ -61,10 +61,10 @@ export const GUESTS_AT_ONCE = 'guests at once'
 export const ANIMAL_NOTE = {
   zoo: 'Came with us from the zoo.',
   saddle: 'The grooms can saddle it.',
-  /** For some days after the big night: whether it was out, and what it and he had with each other. */
+  /** For some months after the big night: whether it was out, and what it and he had with each other. */
   thatNight: (n: NonNullable<FbPen['thatNight']>): string => {
     const was = n.struck ? ', and you shot at it' : n.held ? ', and you did not shoot it' : n.met ? ', and it stood before you' : ''
-    return `${n.out ? 'Out' : 'In its pen'} in the night of day ${n.day}${was}.`
+    return `That night it ${n.out ? 'got out' : 'stayed in its pen'}${was}.`
   },
   coat: 'Nobody has seen a coat like it: it draws as a first.',
   look: 'No other here looks like this: it draws as a first.',
@@ -81,7 +81,7 @@ export const ANIMAL_NOTE = {
 export const LOOSE_SAYS = {
   does: { walks: 'Out for a walk', runs: 'Running', eats: 'Grazing', looks: 'Looking about' },
   where: (jeeps: boolean, others: number): string => `Runs free on the ${jeeps ? 'jeep range' : 'range'}${others > 1 ? `, with ${others} others` : others === 1 ? ', with one other' : ''}.`,
-  seen: (guests: number, jeeps: boolean): string => (guests > 0 ? `${guests} ${guests === 1 ? 'guest' : 'guests'} a day ${jeeps ? (guests === 1 ? 'drives by it in a jeep' : 'drive by it in the jeeps') : guests === 1 ? 'looks over that fence' : 'look over that fence'}.` : jeeps ? 'No jeep has driven by it yet.' : 'Nobody comes by that range yet.'),
+  seen: (guests: number, jeeps: boolean): string => (guests > 0 ? `${guests} ${guests === 1 ? 'guest' : 'guests'} a month ${jeeps ? (guests === 1 ? 'drives by it in a jeep' : 'drive by it in the jeeps') : guests === 1 ? 'looks over that fence' : 'look over that fence'}.` : jeeps ? 'No jeep has driven by it yet.' : 'Nobody comes by that range yet.'),
   led: 'The herd takes after it.',
   /** Whose young it is, where anybody knows. */
   of: (parents: readonly string[]): string => `The young of ${inARow(parents)}.`,
@@ -111,7 +111,7 @@ export const THREAT_WARNS = (all: readonly string[], cure: Exclude<Cure, 'thrill
     : cure === 'fence' ? `${who} ${many ? 'keep' : 'keeps'} leaning on the wire: an electric fence costs ${money(fenceM)}.`
       : `${who} ${many ? 'are' : 'is'} at the electric fence${cure === 'station' ? ', and no guard station is near' : ''}.`
 }
-/** Why fewer want to come than this morning, where one thing is most of it (breeds-1: from 255 to 247 in a day, "I never learned why"). */
+/** Why fewer want to come than as the month began, where one thing is most of it (breeds-1: from 255 to 247 in a day, "I never learned why"). */
 export const WANT_LESS: Readonly<Record<'young' | 'hungry' | 'gone' | 'rating' | 'worse', (n: number, name: string) => string>> = {
   young: (n) => `${n} fewer want to come: the young have grown or gone`, hungry: (n, name) => `${n} fewer want to come: ${name} is hungry`,
   gone: (n, name) => `${n} fewer want to come: ${name} is not in its pen`, rating: (n, name) => `${n} fewer want to come: the safety of ${name.replace(/^The /, 'the ')} has changed`,
@@ -350,7 +350,7 @@ export const WINDOWS = (area: Area, r: Pick<ResortReading, 'views' | 'sees' | 's
 /** With a resort in the hand, where a square beside this one gives its windows more (core/areas/windowOver.ts). `names`: as WINDOWS has them, HTML already. */
 export const WINDOW_OVER = (has: number, names: string): string => (has ? `One square over it would have ${names} before its windows as well` : `One square over it would look out on ${names}`)
 /** Under a resort in the hand and on its card, while there is room for one more: what a window counts and what it does not. */
-export const WINDOW_WANTS = (has: number, m: number): string => `${has === 0 ? 'One thing' : has === 1 ? 'A second thing' : 'A third thing'} before its door is ${money(m)} a night more: water, animals, rides.`
+export const WINDOW_WANTS = (has: number, m: number): string => `${has === 0 ? 'One thing' : has === 1 ? 'A second thing' : 'A third thing'} before its door is ${money(m)} a month more: water, animals, rides.`
 /** Why the rooms in the hand would bring nobody: as many as want to come have a bed, or the planes are full (day-3, D92: "-0.5M a day"). */
 export const ROOMS_EMPTY = (held: IsleReading['heldBy'], wanted: number, rooms: number, seats: number): string => (held === 'seats' ? `They would stand empty: the planes seat ${seats}, and are full` : `They would stand empty: ${wanted} want to come, for ${rooms} rooms`)
 
@@ -359,8 +359,8 @@ export const SAY = {
   buyFor: (m: number): string => `Buy for $${m.toFixed(0)}M?`,
 
   landed: 'The animals came in crates: put each one where you want it.',
-  /** The money's panel on the first day, till what a day costs has stood in his way (R421): a press shows all of it. */
-  dayCosts: 'What a day costs',
+  /** The money's panel in the first month, till what a month costs has stood in his way (R421): a press shows all of it. */
+  monthCosts: 'What a month costs',
   crates: 'Guests come by the path in front, keepers by the lane behind.',
   firstBeds: (rooms: number): string => `Only ${rooms} rooms are let: build a resort for more guests.`,
   /** As the first crate with a statue in it is opened (R329). */
@@ -378,8 +378,8 @@ export const SAY = {
   farOff: 'No station stands there: ours come by the road.',
   onTheSpot: (road: number): string => `Men on the spot, who now need ${road} seconds by road`,
   mended: (name: string): string => `${name}’s fence stands again.`,
-  night: 'They sleep where there are rooms; planes bring more in the morning.',
-  /** The morning after, once one of those who came home has said good morning; or where none of them lives, and nobody has (R408). */
+  sleep: 'They sleep where there are rooms, and the next planes bring more.',
+  /** After the big night, once one of those who came home has said good morning; or where none of them lives, and nobody has (R408). */
   mending: 'The keepers are out mending the fences.',
   /** The first words after a night from before the men were kept: who is not there to hear them. Those the cut took were on no card of the night's (R160), so it says when. */
   morning: (fallen: NightReport['fallen']): string => {
@@ -388,22 +388,23 @@ export const SAY = {
     return `The keepers are out mending the fences.${lost}`
   },
   starved: (n: number, what: string): string => `${n} ${what} starved: they ate faster than the herd breeds.`,
-  tooMany: (what: string, nights: number): string => (nights <= 0 ? `Too many ${what} for this herd: some starve tonight.` : `Too many ${what} for this herd: some starve in ${nights} nights.`),
-  /** Over the purse, until they are paid: three players were in debt by them before they knew there were any (2026-12-22). */
-  billsAt: (hour: number): string => `Bills at ${hour}:00`,
+  tooMany: (what: string, months: number): string => `Too many ${what} for this herd: some starve ${months <= 0 ? 'this month' : months === 1 ? 'next month' : `in ${months} months`}.`,
+  /** Over the purse: three players were in debt by them before they knew there were any (2026-12-22). */
+  bills: 'Bills a month',
   /** Their own row, so that whoever wants money back finds it (R373); and on a station's card, what sends its men away. */
   guards: 'Guards, fences',
   guardsGo: 'Send them home',
-  billsTake: (m: number, hour: number): string => `The bills at ${hour}:00 take ${money(m)}, more than this leaves`,
+  /** Of a price that leaves less than a month takes: `m`, what goes out in it over what comes in. */
+  billsTake: (m: number): string => `We lose ${money(m)} a month, and this leaves less`,
   leaseIs: (m: number, share: number, over: number, rich: number, more: number): string => `$${m}M, ${Math.round(share * 100)}% of what comes in over $${over}M, and ${Math.round(more * 100)}% over $${rich}M`,
-  /** Under the bills, once a day has brought so much that the lease has its share (day-4, D145, D150: $17M gone on an afternoon, "do not know where"); and by the assistant, the first time. */
+  /** Under the bills, once a month has brought so much that the lease has its share (day-4, D145, D150: $17M gone on an afternoon, "do not know where"); and by the assistant, the first time. */
   leaseNow: 'The lease’s share',
-  leaseFirst: (over: number, share: number): string => `Of all over $${over}M a day ${Math.round(share * 100)}% goes to the lease.`,
+  leaseFirst: (over: number, share: number): string => `Of all over $${over}M a month ${Math.round(share * 100)}% goes to the lease.`,
   givenStands: 'It came with the island, and stays where it is.',
   crosses: (riders: number): string => (riders > 0 ? `It would cross the loop: ${riders} fewer ${riders === 1 ? 'rider' : 'riders'}` : 'It would cross the riding loop'),
   inView: (names: readonly string[]): string => `Those who come to see ${names.length > 2 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(' and ')} would look at it`,
   /** On the tiles of the build tab, before anything teaches it the hard way. */
-  stationDoes: (road: number, have: boolean): string => `Guards who catch what gets out, for ${money(HOLD.station)} a day: ${have ? 'we have one here' : road > 0 ? `none here, and by road it is ${road} seconds` : 'only the command center’s are here'}`,
+  stationDoes: (road: number, have: boolean): string => `Guards who catch what gets out, for ${money(HOLD.station)} a month: ${have ? 'we have one here' : road > 0 ? `none here, and by road it is ${road} seconds` : 'only the command center’s are here'}`,
   planesBring: (seats: number, more: number, rooms: boolean): string => `${seats} seats: ${more >= 1 ? `${more} more would come${rooms ? ', and then the rooms are full' : ''}` : rooms ? 'nobody more, the rooms are full' : 'nobody more wants to come yet'}`,
   rangeCosts: (sideM: number): string => `$${sideM.toFixed(2)}M for each square along the fence, and its gate’s path`,
   /** At the edge of an area, and from too high. */
@@ -450,10 +451,10 @@ export const SAY = {
   calfOf: (parents: readonly string[]): string => `Of ${inARow(parents)}`,
   calfName: 'Name it',
   calf: (parents: readonly string[]): string => `${inARow(parents)} ${parents.length > 1 ? 'have' : 'has'} a young one without a name.`,
-  /** Among a herd of another kind; and one that hunts, with what it does there: `n` of them a night. */
+  /** Among a herd of another kind; and one that hunts, with what it does there: `n` of them a month. */
   foundsAmong: (name: string, herd: string): string => `Let ${name} run free here, among the ${herd}.`,
   foundsHunter: (name: string): string => `Let ${name} run free here.`,
-  huntsThere: (name: string, herd: string, n: number): string => `${name} will hunt the ${herd}, ${n} a night, none with a name.`,
+  huntsThere: (name: string, herd: string, n: number): string => `${name} will hunt the ${herd}, ${n} a month, none with a name.`,
   wrongMeat: 'It eats only the triceratops on that range.',
   noRooms: 'No rooms for them yet',
   noSeats: 'No seats on the planes for them',
@@ -472,7 +473,7 @@ export const SAY = {
   justSet: { turn: 'Turn it', back: (m: number): string => (Math.abs(m) >= 0.05 ? `Take it back, ${moneyDelta(m)}` : 'Take it back'), /** Under it, where somebody paid for it as it was set down. */ why: (paidM: number): string => (paidM >= 0.05 ? `The ${money(paidM)} it brought goes back too` : ''), no: 'It can stand no other way here' },
   /** Beside a ride in hand: what it is to the place besides those who ride it (R358), and why hardly anybody would come for it there. */
   ride: {
-    windows: (rooms: number, m: number): string => `${rooms} rooms would look out on it: ${moneyDelta(m)} a night`,
+    windows: (rooms: number, m: number): string => `${rooms} rooms would look out on it: ${moneyDelta(m)} a month`,
     far: (n: number, area: string): string => `${n} more would come the long way to ${area.replace(/^The /, 'the ')} for it`,
     shy: {
       path: 'Nobody comes: no path leads to it from their beds',

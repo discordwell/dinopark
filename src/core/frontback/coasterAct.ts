@@ -9,7 +9,7 @@ import { FB_SPECIES } from '../data/frontBack.ts'
 import { LINE_NAME_MAX } from '../data/gondola.ts'
 import { LINE, LINE_DRAW, LINE_INKS, LINE_TUNES, ROOF_M, type LineInk, type LineTune } from '../data/gondola.ts'
 import { lay, type Laid, type Outcome, type Refusal } from './actions.ts'
-import { endsOfStation, longOf, roundsADay, runFor, sameEnd, shapeOf, trainsMost, type PieceShape, type TrackPoint, type TrackRun } from './coaster.ts'
+import { endsOfStation, longOf, roundsAMonth, runFor, sameEnd, shapeOf, trainsMost, type PieceShape, type TrackPoint, type TrackRun } from './coaster.ts'
 import { coasterById, readCoaster } from './coasterRead.ts'
 import { LINE_STANDS, postFault, standsOn } from './lineAct.ts'
 import { TRACK_SLACK, cabinsOver, cableOver, trackOver, wayDownOver } from './overhead.ts'
@@ -507,7 +507,7 @@ export function coasterAct(park: FbPark, action: CoasterAction, finish: Finish):
 
 /** A coaster with what its glass is to those behind it, as of today; none in one that has no tunnel. */
 function glazed(park: FbPark, c: FbCoaster, was: FbCoaster | null, tunnels: readonly Tunnel[], blinds?: boolean): FbCoaster {
-  const { glass: _, ...bare } = c, glass = wornNow(park, was, tunnels.map((t) => t.place), was ? roundsADay(runFor(was)!, was.trains) : 0, blinds === undefined ? was?.glass?.blinds : blinds ? park.day : undefined)
+  const { glass: _, ...bare } = c, glass = wornNow(park, was, tunnels.map((t) => t.place), was ? roundsAMonth(runFor(was)!, was.trains) : 0, blinds === undefined ? was?.glass?.blinds : blinds ? park.day : undefined)
   return glass ? { ...bare, glass } : bare
 }
 

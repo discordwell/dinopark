@@ -9,8 +9,8 @@ import type { Area } from '../../core/areas/state.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 
 export const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
-/** When something so many days off will be: 'today', 'tomorrow', 'in 2 days'. */
-export const when = (days: number): string => { const n = Math.ceil(days - 0.5); return n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days` }
+/** When something so many months off will be: 'this month', 'next month', 'in 2 months'. */
+export const when = (months: number): string => { const n = Math.ceil(months - 0.5); return n <= 0 ? 'this month' : n === 1 ? 'next month' : `in ${n} months` }
 
 /** A pen's or a hunted range's name in the area, for a line about who sees whom. */
 export const whoIs = (a: AreaReading, id: number): string => a.area.site.pens.find((p) => p.id === id)?.name ?? 'the hunters on the range'
@@ -48,7 +48,7 @@ export function penLines(before: AreaReading, after: AreaReading, id: number): L
   if (me.hunter !== null && (pair || me.unseen !== null)) out.push(bad(`${whoIs(after, me.hunter)} can see it: it would lay nothing here`))
   if (pair) {
     const mate = whoIs(after, pair.pens[0] === id ? pair.pens[1] : pair.pens[0])
-    if (pair.lays) out.push(good(`It sees ${mate}: eggs every ${HATCHERY.seasonDays} days`))
+    if (pair.lays) out.push(good(`It sees ${mate}: eggs every ${HATCHERY.seasonDays} months`))
     else if (pair.why === 'hungry') out.push(dim(`It sees ${mate}: they lay once keepers feed them both`))
     else if (pair.why === 'nests') out.push(bad(`It sees ${mate}, but they would wait: ${TAKEN(now)}`))
     else if (pair.why === 'lamps') out.push(bad(`It sees ${mate}, but no lamp is free`))
@@ -95,7 +95,7 @@ export const gapSays = (a: Area, hunter: number, of: number | null, open: boolea
 
 export const ON_THE_VIOLET: Line = { good: null, text: 'On the violet spots it stops that' }
 
-/** When a pair lays next. The island's first clutch comes within the day, sooner than any after it: "tomorrow" stood there, and the eggs came the same afternoon (day-1, step 3526). */
+/** When a pair lays next. The island's first clutch comes within the month, sooner than any after it: "tomorrow" stood there, and the eggs came at once (day-1, step 3526). */
 export const eggsWhen = (a: AreaReading, p: PairReading): string => (a.area.brood!.next === 1 && p.inDays <= 1 ? 'soon' : when(p.inDays))
 /** A pair in the young's tab: how long until its egg, or what stops it. `full`: they rest by themselves, while the yard is full (hatchery.ts restsNow). */
 export const pairSays = (a: AreaReading, p: PairReading, full = false): Line => {

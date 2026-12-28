@@ -50,7 +50,7 @@ function thirdOf({ crew, seed }: Isle): ThirdMug | undefined {
   return man && { man: man.name, of: crew!.lost.find((l) => l.how === 'fell')?.name ?? null }
 }
 
-/** Those who are out this turn, whatever the hour. */
+/** Those who are out this turn. */
 export function campsThis(isle: Isle): readonly CampOut[] {
   if (isle.areas.length === 0) return []
   const after = isAfter(isle)
@@ -63,8 +63,7 @@ export function campsThis(isle: Isle): readonly CampOut[] {
 
 let asked: { readonly of: readonly unknown[]; readonly out: readonly CampOut[] } | null = null
 /** Those who are out now. Asked every frame, and worked out again when something of the island has changed that it hangs on. */
-export function campsNow(isle: Isle, hour: number): readonly CampOut[] {
-  if (hour < CAMPS.hours[0] || hour >= CAMPS.hours[1]) return []
+export function campsNow(isle: Isle): readonly CampOut[] {
   const of = [isle.areas, turnNow(isle), isle.big, isle.bred, isle.camps, isle.crew?.men, isle.byRoad]
   if (asked === null || of.some((o, i) => o !== asked!.of[i])) asked = { of, out: campsThis(isle) }
   return asked.out

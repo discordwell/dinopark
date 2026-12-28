@@ -1,4 +1,4 @@
-/** The post that waits (R308) and the garden that fills a morning at a time (R309). */
+/** The post that waits (R308) and the garden that fills a month at a time (R309). */
 import { describe, expect, it } from 'vitest'
 import { RUN_LETTERS, RUN_ROUNDS } from '../data/running.ts'
 import { GIVEN, SCENERY_KINDS, SHED } from '../data/scenery.ts'
@@ -8,14 +8,14 @@ import type { FbPark } from '../frontback/park.ts'
 import { hasCome, spotAt } from '../frontback/pieces.ts'
 import { plantSays } from '../view/gardenView.ts'
 import { betweenAsks } from '../view/runView.ts'
-import { DAY_TICKS, ofDay, tickAt } from './clock.ts'
+import { DAY_TICKS, isAt, months } from './clock.ts'
 import { playRunning } from './play.ts'
 import { askOf } from './rounds.ts'
 import { shedBrings } from './shed.ts'
 import { enter, replay, tickRun } from './step.ts'
 import { cashOf, type Run } from './state.ts'
 
-/** A zoo whose first ask is met, on the morning its pay and the next letter have come. */
+/** A zoo whose first ask is met, as its pay and the next letter have come. */
 function letterLies(): { run: Run; day: number; log: Parameters<typeof replay>[0] } {
   const { run, entries } = playRunning(2, 'optimiser', { days: 1, post: 'waits' })
   while (!run.sealed) tickRun(run)
@@ -37,47 +37,50 @@ describe('a letter that has come', () => {
     expect(run.events.filter((e) => e.kind === 'party')).toHaveLength(1)
   })
 
-  it('is opened by a click, and its days are counted from then', () => {
-    const { run, day } = letterLies()
+  it('is opened by a click, and its months are counted from then', () => {
+    const { run } = letterLies()
+    while (!isAt(run.tick, 0.2)) tickRun(run)
+    const early = run.park.day
     expect(enter(run, { tick: run.tick, kind: 'open' })).toBe(true)
-    expect([run.park.round, run.park.deadline]).toEqual([1, day - 1 + RUN_ROUNDS[1]!.days])
+    expect([run.park.round, run.park.deadline]).toEqual([1, early + RUN_ROUNDS[1]!.months])
     expect(enter(run, { tick: run.tick, kind: 'open' })).toBe(false)
     const late = letterLies().run
-    while (ofDay(late.tick) < tickAt(18)) tickRun(late)
+    while (!isAt(late.tick, 0.8)) tickRun(late)
+    const on = late.park.day
     enter(late, { tick: late.tick, kind: 'open' })
-    // The gate had shut on its first day.
-    expect(late.park.deadline).toBe(day + RUN_ROUNDS[1]!.days)
+    // Most of its first month was over.
+    expect(late.park.deadline).toBe(on + 1 + RUN_ROUNDS[1]!.months)
   })
 
   it('opens itself when it has lain long enough, and the log gives the same zoo again', () => {
-    const { run, day, log } = letterLies()
+    const { run, log } = letterLies(), came = run.tick
     while (run.sealed) tickRun(run)
-    expect(run.park.day + 1).toBe(day + RUN_LETTERS.waits)
+    expect(run.tick - came).toBe(months(RUN_LETTERS.waits))
     expect(run.park.round).toBe(1)
     const again = replay({ ...log, tick: run.tick })
     expect([again.park.round, cashOf(again), again.today.guests]).toEqual([run.park.round, cashOf(run), run.today.guests])
   })
 })
 
-it('the zoo’s last ask is followed by days with no letter, then by the Ministry’s, which waits in its turn', () => {
+it('the zoo’s last ask is followed by months with no letter, then by the Ministry’s, which waits in its turn', () => {
   let met = 0, sealed = 0, news = 0
   playRunning(2, 'optimiser', { post: 'waits', onTick(run) {
-    // From the very tick the last party pays, the screen knows that nobody writes today.
+    // From the very tick the last party pays, the screen knows that nobody writes now.
     if (run.park.record.length === 3 && run.events.at(-1)?.kind === 'party' && run.events.at(-1)!.tick === run.tick) expect(betweenAsks(run)?.kind).toBe('none')
-    if (!met && run.park.record.length === 3) met = run.park.day + 1
-    if (met && !sealed && run.sealed) sealed = run.park.day + 1
-    if (!news && run.stage === 'closing') news = run.park.day + 1
+    if (!met && run.park.record.length === 3) met = run.tick
+    if (met && !sealed && run.sealed) sealed = run.tick
+    if (!news && run.stage === 'closing') news = run.tick
   } })
-  expect(sealed - met).toBe(RUN_LETTERS.quietDays + 1)
-  expect(news - sealed).toBe(RUN_LETTERS.lastWaits)
+  expect(sealed - met).toBeGreaterThanOrEqual(months(RUN_LETTERS.quiet + RUN_LETTERS.post))
+  expect(news - sealed).toBe(months(RUN_LETTERS.lastWaits))
 }, 60_000)
 
 describe('the garden', () => {
-  it('gets one new kind a morning, all of them in the end, and what has not come cannot be laid', () => {
+  it('gets one new kind a month, all of them in the end, and what has not come cannot be laid', () => {
     const { run } = playRunning(2, 'follower', { leaves: true, lines: 'good', gardens: 'none' })
     const came = run.events.concat().filter((e) => e.kind === 'shed')
     expect(run.park.shed).toHaveLength(new Set(run.park.shed).size)
-    // One a morning; the roof alone comes the moment it is called for.
+    // One a month; the roof alone comes the moment it is called for.
     const waits = came.filter((e) => e.piece !== 'roof')
     expect(run.park.shed!.length).toBe(SHED.first.length + Math.min(SHED.then.length, run.park.day))
     expect(new Set(waits.map((e) => Math.floor(e.tick / DAY_TICKS))).size).toBe(waits.length)

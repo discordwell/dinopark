@@ -11,7 +11,7 @@ import { KIND, cellOf, newFbPark, penEnds, type FbPark, type LinePost } from '..
 import { zooLeft } from '../areas/zoo.ts'
 import { landIsle } from '../areas/acts.ts'
 import type { Seed } from '../../contract/ids.ts'
-import { DAY_TICKS, OPEN_TICKS } from './clock.ts'
+import { DAY_TICKS } from './clock.ts'
 import { drawsOf, linksOf, sightsOf, stepsTo, gateOf } from './sights.ts'
 import { enter, replay, startRun, tickRun, type Entry } from './step.ts'
 import { cashOf, type Run } from './state.ts'
@@ -34,7 +34,7 @@ const day = (park: FbPark, days = 1): Run => { const run = startRun({ seed: 3, e
 describe('a gondola in the running zoo', () => {
   const park = done(farPark(), lay()), line = park.lines![0]!
 
-  it('is come for, ridden and paid for, and everybody is down again by night', () => {
+  it('is come for, ridden and paid for, and never carries more than it has seats', () => {
     const run = startRun({ seed: 3, endsAt: 3, park })
     let most = 0, over = 0
     for (let i = 0; i < DAY_TICKS - 1; i++) {
@@ -50,7 +50,6 @@ describe('a gondola in the running zoo', () => {
     expect(most).toBeGreaterThan(1)
     expect(over).toBe(0)
     expect(run.today.thoughts.rode).toBeGreaterThan(0)
-    expect(run.parties.filter((p) => p.doing === 'ride').length).toBe(0)
   })
 
   it('stands unridden until it opens', () => {
@@ -89,14 +88,16 @@ describe('a gondola in the running zoo', () => {
     const a = play(), b = replay({ seed: 3, endsAt: 3, entries: log, tick: DAY_TICKS + 200 }, { seed: 3, endsAt: 3, park })
     expect(cashOf(b)).toBe(cashOf(a))
     expect(b.parties).toEqual(a.parties)
-    expect(a.parties.some((p) => p.ride)).toBe(false)
     expect(a.past[0]!.guests).toBeGreaterThan(50)
   })
 
-  it('stops for the night with its cabins where they hang', () => {
+  // The owner, 2026-12-27: no night of its own, so no closing time.
+  it('runs without a stop, the first of a month like any other time', () => {
     const run = startRun({ seed: 3, endsAt: 3, park })
-    for (let i = 0; i < OPEN_TICKS + 60; i++) tickRun(run)
-    expect(run.parties).toEqual([])
+    for (let i = 0; i < DAY_TICKS - 100; i++) tickRun(run)
+    let rode = 0
+    for (let i = 0; i < 200; i++) { tickRun(run); rode += run.parties.filter((p) => p.doing === 'ride').length }
+    expect(rode).toBeGreaterThan(0)
   })
 })
 
