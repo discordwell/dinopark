@@ -13,7 +13,7 @@ import { groundOf, surfaceAt } from '../land/ground.ts'
 import { v3 } from './parkPlan.ts'
 
 /** The places every post points to, as the map prints them: the two ways out of a park. */
-const PLACES = [['airfield', 'Airstrip'], ['townGate', 'Town gate']] as const
+const PLACES = [['airfield', 'Airfield'], ['townGate', 'Town gate']] as const
 
 export function signpostsOf(land: LandLevel, paper: ParkPaper): SignpostView[] {
   const g = groundOf(land)

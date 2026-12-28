@@ -42,7 +42,7 @@ it('says which tower of a drawn line is in the way, and of what, when a lane has
   const i = line.posts.findIndex((p) => p.what === 'mast'), laid = kind.slice()
   laid[postCells(line.posts[i]!)[0]!] = KIND.lane
   const is = stuckAt(bare(laid, owner), line)
-  expect(is).toEqual({ post: i, says: 'Tower 1 is in the way of the keepers’ lane now: drag it aside.' })
+  expect(is).toEqual({ post: i, says: 'Move pylon 1: the staff path is in the way.' })
   const card = write({ line: null, reading: readLine(free, line), per: 1, sentence: '', says: [], at: null, riding: false, before: null, told: true, crowd: '', gain: null, build: { priceM: 8, paid: true, says: [], guests: 7, stuck: is!.says }, backM: null, sellM: null, cashM: 20, tower: null, hint: false, onward: false, carries: null } as unknown as LineCardView, false)
   expect(card).toContain(is!.says)
   expect(card).toMatch(/data-action="build"[^>]*disabled/)

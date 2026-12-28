@@ -134,7 +134,7 @@ describe('the morning after', () => {
     const station = cut.buildings.find((b) => b.kind === 'station')!
     const m = morningAfter(cut, { ending: 'escape', broken: [], fallen: [{ name: 'Reyes', building: station.id, cut: true }, { name: 'Okafor', building: station.id }] })
     expect(m.fallen).toEqual([{ name: 'Reyes', building: station.id, cut: true }, { name: 'Okafor', building: station.id }])
-    expect(lostLines(m)).toEqual(['Reyes was lost at the station as the night began.', 'Okafor died at the station.'])
+    expect(lostLines(m)).toEqual(['Reyes was lost at the security station as the night began.', 'Okafor died at the security station.'])
   })
   it('rings a broken pen no guest reaches, as the need the advisor names', () => {
     const cut = playGame(1, 'follower').park
@@ -145,7 +145,7 @@ describe('the morning after', () => {
     const f = fbFrame({ ...m, kind, cashM: 200 }, FB_IDLE)
     expect(f.need).toEqual({ kind: 'path', pen: pen.id })
     expect(f.needPen).toBe(pen.id)
-    expect(MEND_PATH(pen.name)).toContain('no guest reaches')
+    expect(MEND_PATH(pen.name)).toContain('No path reaches')
   })
 })
 
@@ -281,9 +281,9 @@ describe('the letter that opens the towers', () => {
           expect(said.cells).toEqual(squareCells(click.corner, sideOf(click.species)))
           const pr = preview(park, click), hand = { corner: click.corner, side: sideOf(click.species), turn: click.turn, held: tile, preview: pr }
           expect(pr.ok && towersOpened(park, pr).length).toBeGreaterThan(0)
-          expect(towerHere(park, hand)).toMatch(/^A viewing tower (here|at .+ rail) would show three /)
+          expect(towerHere(park, hand)).toMatch(/^A viewing tower (here|at .+ pen) would see 3 /)
         }
-        expect(towerThere(park, tile, TURNS)).toMatch(/On the \w+ ground/)
+        expect(towerThere(park, tile, TURNS)).toMatch(/^Put it on the \w+ squares/)
       }
     }
     expect(named).toBe(4)
@@ -668,7 +668,7 @@ describe('a hungry pen no yard can reach', () => {
     const name = park.pens.find((p) => p.id === (a.need as { pen: number }).pen)!.name
     const frame = fbFrame(park, FB_IDLE)
     expect(frame.line).toBe(BOWL_MOVE(name))
-    expect(frame.line).not.toContain('keeper yard')
+    expect(frame.line).not.toContain('build')
     expect(frame.palette.find((t) => t.id === 'building.yard')?.hinted ?? false).toBe(false)
   })
 })
