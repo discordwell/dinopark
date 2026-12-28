@@ -54,6 +54,8 @@ export interface HunterMark extends HomeOf { readonly hurt?: { readonly where: '
 export interface RoadPair { readonly species: PackSpecies; readonly who: readonly (HunterIs | null)[] }
 
 export interface Journey {
+  /** R448: under every zone after the first of its kind lies a small room (ZoneRoom.plan). Absent: a night from before 2026-12-28, whose halls are their kinds' whole ones. */
+  readonly small?: true
   /** R446: how its first scene goes. Absent: a night from before 2026-12-27. */
   readonly opens?: 'shutters'
   /** R446: what had the man before the tunnel's door, for what is said of him at the end. */

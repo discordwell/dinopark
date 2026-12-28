@@ -8,7 +8,10 @@ import type { Vec2 } from '../geom/vec2.ts'
 import { penId } from '../ids.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { hallWorkAt, workPlace } from './hallAt.ts'
+import { HALL_WORK } from '../data/halls.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { hushed } from './animals/prowl.ts'
+import { hallWorkAt, underDin, workPlace } from './hallAt.ts'
 import { furnitureOf } from './roomFurniture.ts'
 import { clearBelow } from './roomPlace.ts'
 
@@ -66,6 +69,12 @@ describe('the small rooms under the later zones of a kind', () => {
     expect(crossed({ ...room, lever: { ...room.lever, at: before } }), 'and comes there from every door').toBe(true)
     const level = { rooms: [room] } as unknown as BreachLevel, b = { player: { at: before, underground: penId(1) }, rooms: { zones: [{}] }, tick: 0 } as unknown as BreachState
     expect(hallWorkAt(level, b)?.zone).toBe(0)
+  })
+  it('cover what he does by their hatches while a machine runs in one, and a shot not', () => {
+    const room = roomOf('saw', [0, 0, 0]), level = { rooms: [room] } as unknown as BreachLevel, { at } = room.hatches[0]!, far = { x: at.x - HALL_WORK.din.metres - 1, z: at.z }
+    const left = (seconds: number, where: Vec2, done: number | undefined = 100): number => underDin(level, { rooms: { zones: [{ own: { share: 0, ...(done === undefined ? {} : { done }) } }] }, tick: 100 + seconds * TICK_HZ } as unknown as BreachState, where)
+    expect([left(1, at), left(HALL_WORK.runs.drum - 1, at), left(HALL_WORK.runs.drum + 1, at), left(1, far)]).toEqual([HALL_WORK.din.leaves, HALL_WORK.din.leaves, 1, 1])
+    expect(hushed([{ kind: 'step', at, metres: 10 }, { kind: 'shot', at, metres: 100 }], left(1, at)).map((s) => s.metres)).toEqual([10 * HALL_WORK.din.leaves, 100])
   })
   it('leave him a way of his own width between any two things that stand in them', () => {
     for (const plan of LATER_IDS) {
