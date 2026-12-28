@@ -63,7 +63,7 @@ describe('an ask met before its own day', () => {
       if (shown) run.further = { ...run.further!, want: { kind: 'kinds', n: 1 } }
       till(run, by, OPEN_TICKS)
       expect(run.events.findLast((e) => e.kind === 'further')).toMatchObject({ further: { shown } })
-      expect(furtherSaid(run, run.further!).pays).toContain(String(shown ? moreM : elseM))
+      expect(furtherSaid(run.further!).pays).toContain(String(shown ? moreM : elseM))
       till(run, by + 1, 20)
       expect(paid(run)).toEqual([shown ? moreM : elseM])
       expect(run.further).toBeUndefined()

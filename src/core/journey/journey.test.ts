@@ -33,7 +33,7 @@ import { atTheDoor } from '../testing/cut.ts'
 import { TOWN_WALL } from '../breach/townWall.ts'
 import { shutOff } from '../breach/wayThrough.ts'
 import { ROAD_GROUND } from './roadLies.ts'
-import { goalsOf, startJourney } from './areas.ts'
+import { goalsOf, roadFrom, startJourney } from './areas.ts'
 import { legOver, veilOf } from './clock.ts'
 import { layLooseRounds, looseNow } from '../breach/looseRounds.ts'
 import { cutJourney, headedFor, layingOf, layLeg, legAfter, nextLeg, onToLeg } from './legs.ts'
@@ -269,6 +269,19 @@ describe('the night across the island', () => {
     let [a, c] = [act, back]
     for (let i = 0; i < 90; i++) [a, c] = [step(a, { ...IDLE_INPUT, moveZ: 1 }), step(c, { ...IDLE_INPUT, moveZ: 1 })]
     expect(c.breach).toEqual(a.breach)
+  }, 120_000)
+
+  it('a night left on a road before roads turned as the paper has them goes on on that road, and the next is laid the new way (R437)', () => {
+    const j = road.journey!, leg = j.leg as Extract<typeof j.leg, { kind: 'road' }>, was = layLeg(isle, { ...j, leg: { ...leg, road: { ...leg.road, byChance: true } } })
+    // As that version wrote it: its number, and no word of how the road was laid.
+    const text = JSON.stringify({ ...JSON.parse(encodeNight(was, 0)) as object, night: 1, journey: j }), journey = journeyIn(text, isle)!, back = openNight(text, layLeg(isle, journey))!
+    expect(back.ground).toBe(was.ground)
+    expect(back.ground).not.toBe(road.ground)
+    expect(back.breach.player.at).toEqual(was.breach.player.at)
+    // Kept again by today's it is the same road still.
+    expect(layLeg(isle, journeyIn(encodeNight(back, 0), isle)!).ground).toBe(was.ground)
+    const { leg: _, ...rest } = back.journey!
+    expect(roadFrom(isle, { ...rest, leg: { kind: 'area', area: j.areas[1]! } }).byChance).toBeUndefined()
   }, 120_000)
 
   // 2026-12-23: an animal's genes come back from a save in another order, and the night was taken for one on another ground, its animals sent home.

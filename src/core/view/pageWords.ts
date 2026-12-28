@@ -3,14 +3,14 @@ import type { FirstPage } from '../running/firstPage.ts'
 
 export const PAGE = {
   /** The assistant, that morning; a click on it lays the page open. */
-  asks: 'The town’s paper wants one of ours on its first page tomorrow. Which one?',
+  asks: 'Which of ours goes on the first page of tomorrow’s paper?',
   /** The same once it is said, till it is printed. */
-  goes: (name: string): string => `${name} is on the first page tomorrow. It can still be changed.`,
+  goes: (name: string): string => `${name} is on the first page tomorrow, unless you change it.`,
   /** The morning it is out. */
-  out: (name: string): string => `${name} is on the first page. It hangs at our gate.`,
+  out: (name: string): string => `${name} is on the first page, which hangs at our gate.`,
   /** The head of the paper, and what stands small beside it. */
   head: 'The Town Paper',
-  small: (day: number): string => `Day ${day}. Free to whoever can read`,
+  small: (day: number): string => `Day ${day}`,
   /** Under the picture where he writes nothing, and where the paper had to choose for itself. */
   plain: (name: string): string => `${name}, at home`,
   own: (name: string): string => `Most of us went to see ${name}`,

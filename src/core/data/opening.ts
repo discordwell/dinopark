@@ -129,71 +129,13 @@ export const OPENING = {
 } as const
 
 /**
- * R334 (the coordinating session's, 2026-12-23, reversible): the first half minute of the one night is its rule in one room. The
- * careful player of four "was caught twice, any move was punished and I learned nothing"; another froze by luck. So the raptor
- * that drops in is a hunter as the night's are (PROWLERS): it sees what moves in front of it, hears what runs, and goes past
- * what is still. The set on the desk asks for the man just taken, by name, and that is what it comes down to. Lifting its head
- * to you it gives you `leastSeconds`; be still `letsGoSeconds` and it goes on. Moved on, it comes, and as it has you there is a gunshot and
- * the guard runs in (the owner; R140): the first mistake costs somebody else, and there is no second: his killer's mate only
- * follows you to the door. Undo: `on` false, the opening of R51 to R154.
+ * At the door it comes in its own time, and a door pushed late is late (far-7, 2026-12-26: it "never arrives while the door waits half shut"; R64's and R374's grace held it off for as
+ * long as he liked). `leastSeconds`: it is in the doorway no sooner after he is; nearer than that, it stands and shows its teeth, turning to him at `turns` degrees a second, and then comes as fast as it can. So
+ * whoever pushes as he sees it always makes it (doorShutSeconds). A leaf shut less than `holdsShare` as it comes does not hold it: it flings it back in `flungSeconds` (half shut, the leaf hid all of what came: he
+ * sees what has him, R385), and is at him through the gap (`ajar`, and at the side the leaf leaves, `gap`), by so many metres of its nose (`through`), for `biteSeconds`, and he slams it in `slamSeconds`, hurt.
+ * One who has never touched the door has his own arm (R374). Since R446 (2026-12-27) only what is no wider than the tunnel comes to it (openingNight.ts SHUTTERS.narrow).
  */
-export const OPENING_HUNT = {
-  on: true as boolean,
-  /** The set on the desk asks for him this long after the grab; the raptor drops in as it ends (raptorAfterGrabSeconds). */
-  asksAfterGrab: 1.1,
-  /** Dropped in, its nose is at the set this long; then its head is up, over the room, this long. */
-  sniffsSeconds: 2.2,
-  listensSeconds: 1.6,
-  /**
-   * Its round of the dome, plan points: how long it stands at each, nosing or listening, and the way it faces there (the plan's yaw: 0 looks out through the
-   * tunnel, positive to the left of one walking out). Before your face first, where you stood at the cut; after the last it goes on from `again`.
-   */
-  round: [
-    { u: 0.6, v: 37.35, seconds: 2.8, does: 'listens', faces: 'you' },
-    { u: 4.8, v: 31.2, seconds: 4.2, does: 'sniffs', faces: -90 },
-    { u: 1.4, v: 26.4, seconds: 2, does: 'listens', faces: 0 },
-    { u: -4.7, v: 29.6, seconds: 4.4, does: 'sniffs', faces: 100 },
-    { u: -5, v: 35.2, seconds: 4.4, does: 'sniffs', faces: 120 },
-  ],
-  again: 1,
-  /** Where it comes down off the desk, to one side of you or the other. */
-  lands: { u: 1.5, v: 37.6 },
-  pace: 1.6,
-  /** It does not walk through you: it goes round you at this distance. */
-  asideMetres: 1.35,
-  /** Degrees a second it turns at, nosing about and as you caught its eye. */
-  turn: { easy: 150, quick: 320 },
-  /** How far round it sees (PROWLERS.eyes): whole to `wideDegrees` off its nose, `edgeShare` of it at `blindDegrees`, nothing behind. */
-  eyes: { wideDegrees: 55, blindDegrees: 115, edgeShare: 0.35, farMetres: 16, farShare: 0.3 },
-  /** How sure it gets of you, a second, by how you move where it sees you; walked near it (`stepsMetres`) or run anywhere, heard behind it; still, it lets go. */
-  sure: { run: 4, walk: 1.5, creep: 0.4, hearsRun: 2.4, hearsWalk: 0.5, stepsMetres: 5.5, fades: 0.35, notices: 0.35 },
-  /** Its head up at you, it does not come sooner than this; and you still this long, it lets you go. */
-  leastSeconds: 1.2,
-  letsGoSeconds: 1.7,
-  /** Its bark, before it runs. */
-  barkSeconds: 0.45,
-  /**
-   * In the room it comes before your face and nowhere else: round you, `beforeMetres` off along your look; there it rears for `rearsSeconds` in your
-   * frame, and then it has you.
-   */
-  beforeMetres: 2.5,
-  rearsSeconds: 0.75,
-  /**
-   * It has you: a blow that throws you on your back in `seconds`, as far as leaves `roomMetres` of open floor before your eyes for what comes then
-   * (`metres`, the least and the most), and keeps you down until `upAfter` from the shot.
-   */
-  blow: { seconds: 0.6, roomMetres: 6.4, metres: [0.8, 4], upAfter: 1.4 },
-  /** After his scene, how long before its mate may come in, and only once you are at the door. */
-  mateSeconds: 1.5,
-  /**
-   * At the door it comes in its own time, and a door pushed late is late (far-7, 2026-12-26: it "never arrives while the door waits half shut"; R64's and R374's grace held it off for as
-   * long as he liked). `leastSeconds`: it is in the doorway no sooner after he is; nearer than that, it stands and shows its teeth, and then comes as fast as it can. So whoever pushes as
-   * he sees it always makes it (doorShutSeconds). A leaf shut less than `holdsShare` as it comes does not hold it: it flings it
-   * back in `flungSeconds` (half shut, the leaf hid all of what came: he sees what has him, R385). Then a guard pays; or, nobody left to, it is at him through the gap (`ajar`, and at the side the leaf leaves, `gap`), by so
-   * many metres of its nose (`through`), for `biteSeconds`, and he slams it in `slamSeconds`, hurt. One who has never touched the door has his own arm (R374).
-   */
-  door: { leastSeconds: 2.7, holdsShare: 0.6, flungSeconds: 0.18, ajar: 0.3, gap: -0.5, biteSeconds: 0.7, through: 2.35, slamSeconds: 0.45 },
-} as const
+export const OPENING_DOOR = { leastSeconds: 2.7, turns: 320, holdsShare: 0.6, flungSeconds: 0.18, ajar: 0.3, gap: -0.5, biteSeconds: 0.7, through: 2.35, slamSeconds: 0.45 } as const
 
 /**
  * 531 (2026-12-27, far-11, who mends lifts: "the game turned me round and put my hand on it; the wheel was not turned by me, hand only lay on it; I would have wanted to dog it"): the wheel turns under his hand.
@@ -206,11 +148,10 @@ export const DOGS = { pull: 1 / 6, turns: 0.5, seconds: 1.1, ownArmSeconds: 1.7,
  * 445 (2026-12-27, far-10: "my hand hangs frozen on the wheel 6 s like a glove", and "4 s not knowing the wheel waits for me"): while he stands at the open door and E is not held, his hand tries the
  * wheel by itself, over and over, and it is not enough: it closes on the rim, he throws his weight on it, the leaf comes a hand's breadth and groans, his grip slides off and the leaf falls back, and his hand
  * shakes till it has it again. So it is seen what is to be done and that it wants him. Seconds into each try of `every`: `grips` closed, `heaves` at its farthest, `slips` off the rim, `again` near it once more.
- * `leaf`: how far the leaf comes (as `doorShut`, which stays 0: only holding E shuts it, or his own arm, R374). A guard in the doorway for him he only clings to it, and flinches `flinch` seconds
- * after each of his shots begins; `afterHim`: he tries again so long after both have fallen. Undo: `every` 0.
+ * `leaf`: how far the leaf comes (as `doorShut`, which stays 0: only holding E shuts it, or his own arm, R374). Undo: `every` 0.
  * 461: `tells` seconds into it the key is named (data/ownHands.ts `doorSays`), and stands there till the door is on its way. Whoever clicks there has it shut as well (`OpeningState.tapped`).
  */
-export const DOOR_TRIES = { every: 2.3, grips: 0.38, heaves: 1.05, slips: 1.25, again: 1.7, leaf: 0.17, flinch: 0.35, afterHim: -0.6, tells: 0.7 } as const
+export const DOOR_TRIES = { every: 2.3, grips: 0.38, heaves: 1.05, slips: 1.25, again: 1.7, leaf: 0.17, tells: 0.7 } as const
 
 /**
  * R41 beat 5: "a large dino just chomps a small dino in front of you". The bite lands at

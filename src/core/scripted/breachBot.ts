@@ -28,6 +28,8 @@ import { penCells } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
 import { OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { GRAB_AT, openingPoint, planPoint } from '../breach/opening.ts'
+import { sinceOver } from '../breach/outThere.ts'
+import { TEARS } from '../data/openingNight.ts'
 import { FRESH_EYE, look, type EyeGoal, type ScreenEye } from './screenEye.ts'
 import { costTo, inSight, onward, openAhead, takenFor } from './feet.ts'
 import { leadOf } from '../breach/lead.ts'
@@ -501,18 +503,18 @@ function contain(act: BreachAct, p: Profile): FirstPersonInput {
 /**
  * R51: in the dome, stand until the claw has its man and the profile has reacted; then sprint for the
  * tunnel's mouth and down the tunnel, and hold use at the door. Outside, wait for the view; at the
- * map, walk to it and hold use.
+ * map, walk to it and hold use. R446: it runs from the first blow on the shutters, and stands still while the man outside is eaten.
  */
 function openingInput(level: BreachLevel, b: BreachState, p: Profile): FirstPersonInput {
   const o = b.opening
-  if (o === null || o.beat === 'outside') return IDLE_INPUT
+  if (o === null || o.beat === 'outside' || (o.out !== undefined && sinceOver(o.out) < 0)) return IDLE_INPUT
   if (o.beat === 'map') {
     const map = openingPoint(level, OPENING_PLAN.map)
     if (distance(b.player.at, map) <= OPENING.mapReachMetres * BOT.useRangeShare) return { ...IDLE_INPUT, use: true }
     return { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, yawTo(b.player.at, map)) }
   }
   if (o.beat === 'door') return { ...IDLE_INPUT, use: true }
-  if (o.sinceCut < GRAB_AT + p.reactionSeconds) return IDLE_INPUT
+  if (o.sinceCut < (o.shutters === undefined ? GRAB_AT : TEARS.blows[0]) + p.reactionSeconds) return IDLE_INPUT
   const here = planPoint(level, b.player.at)
   const mouth = OPENING_PLAN.tunnel.lengthMetres
   const goal = here.v > mouth - 1 && Math.abs(here.u) > BOT.openingAxisMetres ? openingPoint(level, { u: 0, v: mouth }) : level.opening.door

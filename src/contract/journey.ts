@@ -52,6 +52,10 @@ export interface HunterMark extends HomeOf { readonly hurt?: { readonly where: '
 export interface RoadPair { readonly species: PackSpecies; readonly who: readonly (HunterIs | null)[] }
 
 export interface Journey {
+  /** R446: how its first scene goes. Absent: a night from before 2026-12-27. */
+  readonly opens?: 'shutters'
+  /** R446: what had the man before the tunnel's door, for what is said of him at the end. */
+  readonly eaten?: SpeciesId
   /** R427: what the night has had of his hunters. Absent: a night from before that; its pairs are of the kinds of each area's own pens. */
   readonly hunters?: HadHunters
   /** The areas of the night, the landing first: those he lives in, at most JOURNEY.areas of them. */
@@ -77,6 +81,8 @@ export interface Journey {
   readonly did?: readonly { readonly area: HeartId; readonly what: Deed }[]
   /** What each area he has left was like as he left it, for the morning after. */
   readonly past: readonly LeftArea[]
+  /** R445: the roads of the paper's that he has struck out, for he has seen them shut (journey/struckOut.ts). Absent: none. */
+  readonly shutRoads?: readonly PrintedRoad[]
   /** R394: the men who fell on the roads he has been over, each at its place on the island, metres: a wreath lies there by day. */
   readonly fell?: readonly { readonly name: string; readonly at: Vec2 }[]
   /** R371: something large has stood across the road in his lamps tonight: it is met once (playtest far-5: "the same scene again"). */
@@ -175,6 +181,8 @@ export interface Laying {
   readonly lift?: LiftLook
   /** R427: whose its hunters are. Absent: a night from before that. */
   readonly his?: HisHunters
+  /** R446: it begins with the shutters and the man outside. Absent: a night from before that, whose ground is laid as it was. */
+  readonly opens?: 'shutters'
 }
 /** R402: the cabins and colours of the line he hung elsewhere on the island, and the head of the animal of the high land he did most for (src/core/journey/legs.ts). 630: not its name, which is that line's own, where it hangs. */
 export type LiftLook = Partial<Pick<OwnLine, 'cabin' | 'ink'>> & { readonly head?: NonNullable<LiftOf['head']> }
@@ -285,6 +293,8 @@ export interface RoadSpec {
   readonly strays: readonly ParkStray[]
   /** R381: his areas that are not the night's: where the road goes by one its entrance stands shut (shutGates.ts). Absent: he has none, or a night from before. */
   readonly shut?: readonly ShutArea[]
+  /** R437: a road he was on before 2026-12-27, whose bends were by chance: it goes on as it lay (journey/byChance.ts). Every other turns as the paper has it. */
+  readonly byChance?: true
   /** R432: what those left who sat by it in the evening (camps.ts). Absent: a night from before 2026-12-27, whose stills lie wherever its road's number has them. */
   readonly camps?: readonly CampOnRoad[]
   /** R432: what he had set for them there. Absent: nothing. */
@@ -292,6 +302,13 @@ export interface RoadSpec {
   /** R434: its open land has something on every straight way (fieldPlaces.ts), and whom of his is out there. Absent: a night from before that, whose land is as it was. */
   readonly field?: FieldSpec
 }
+
+/** R437, R445: what an animal has done to a road of the paper's that he cannot go tonight, before the reserve's wire that it dragged over it: the telephone's mast torn down, a lorry thrown over, a shuttle on its side with claws gone through its roof; `wire`: that alone. */
+export type StubBy = 'mast' | 'truck' | 'bus' | 'wire'
+/** A piece of a road as the island's sheet has it, metres of the island: from the junction on. */
+export interface PrintedRoad { readonly from: Vec2; readonly to: Vec2 }
+/** One as it leaves the road: at which place of its middle, the way it goes, how far to where it is shut, which place its board names, and how the paper has it. */
+export interface RoadStub { readonly at: Vec2; readonly out: Vec2; readonly far: number; readonly to: Goal; readonly by: StubBy; readonly printed: PrintedRoad }
 
 /**
  * R434: what stands by itself in the open land between the roads (data/field.ts): hives, a scarecrow in a visitor's raincoat, a line of washing, a horse trough, a boat turned over, a field gate, a balloon caught on a fence, a hat put on a
@@ -436,6 +453,10 @@ export interface RoadLevel {
   readonly fork: Vec2 | null
   /** Each arm's middle line from the gate he comes out of to its own end, every few metres. */
   readonly lines: readonly (readonly Vec2[])[]
+  /** R437: how each arm goes with its printed way: metres along the one, metres along the other, corner by corner. Absent: a road from before it, by length alone. */
+  readonly prints?: readonly (readonly (readonly [ground: number, paper: number])[])[]
+  /** R437: the roads that leave it and are shut tonight. */
+  readonly stubs?: readonly RoadStub[]
   /** What its country is made of, from the gate he comes out of on. */
   readonly country: readonly LandCharacter[]
   readonly jeeps: readonly RoadJeep[]
@@ -499,6 +520,8 @@ export interface RoadPost {
   readonly arms: readonly number[]
   /** R381: it stands at the turning to a shut entrance, by its place in RoadLevel.shut, and names that alone. */
   readonly shut?: number
+  /** R437: it stands where a road leaves that is shut tonight, by its place in RoadLevel.stubs: that has a board too. */
+  readonly stub?: number
 }
 
 /** What a jeep wants before it runs, one thing at the most. */

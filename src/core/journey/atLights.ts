@@ -58,15 +58,16 @@ export function atLights(spec: RoadSpec, lies: Lies, ends: LandEnds, land: LandL
   // One can climb to the stair's lamp, and there are rounds under it (looseRounds.ts).
   const all = lit.flatMap((s) => { const spot = spotBy(s); return spot === null ? [] : [{ s, ...spot, ...((n) => ({ arm: n.arm, along: n.along }))(nearest(s.at)) }] }), places = all.filter((p) => !isStair(p.s))
   // R432: at the tall thing next to its gate, the stair too, lies what somebody had there in the evening; where there is no room by that, at the light nearest the gate. Those he comes to before the one he has left behind.
-  const theirs = new Map<(typeof places)[number], CampOnRoad>()
+  const byStub = (s: LandStand): boolean => s.id.startsWith('stub:'), theirs = new Map<(typeof places)[number], CampOnRoad>()
   for (const camp of [...(spec.camps ?? [])].sort((a, b) => Number(a.by === spec.from) - Number(b.by === spec.from))) {
     // The way out of the gate he comes from is every arm's, and is told as the first one's.
     const arm = Math.max(0, spec.to.indexOf(camp.by)), gate = lies.ends[camp.by === spec.from ? 0 : arm + 1]!.at
-    const near = all.filter((p) => p.arm === arm && !theirs.has(p)).sort((a, b) => Number(a.s.kind !== 'mark') - Number(b.s.kind !== 'mark') || distance(a.s.at, gate) - distance(b.s.at, gate))[0]
+    const near = all.filter((p) => p.arm === arm && !theirs.has(p) && !byStub(p.s)).sort((a, b) => Number(a.s.kind !== 'mark') - Number(b.s.kind !== 'mark') || distance(a.s.at, gate) - distance(b.s.at, gate))[0]
     if (near !== undefined) theirs.set(near, camp)
   }
   // As many as there is something for, each as far from the others as it can be, the first where he comes to it soonest.
-  const nobodys = [...stillsFor(spec), ...L.others], most = theirs.size + Math.min(places.filter((p) => !theirs.has(p)).length, nobodys.length), kept: typeof places = [...theirs.keys()]
+  // R437: the lamps by which one sees what shuts a road burn, and something lies at them before any other.
+  const nobodys = [...stillsFor(spec), ...L.others], most = theirs.size + Math.min(places.filter((p) => !theirs.has(p)).length, nobodys.length), kept: typeof places = [...theirs.keys(), ...places.filter((p) => byStub(p.s))]
   while (kept.length < most) {
     const gap = (p: (typeof places)[number]): number => (kept.length === 0 ? -p.along : Math.min(...kept.map((k) => distance(k.at, p.at))))
     kept.push(places.filter((p) => !kept.includes(p)).reduce((a, b) => (gap(b) > gap(a) ? b : a)))
@@ -74,7 +75,7 @@ export function atLights(spec: RoadSpec, lies: Lies, ends: LandEnds, land: LandL
   const deck: (FindKind | 'rounds')[] = nobodys.slice(0, most - theirs.size), finds: Find[] = [], rounds: Vec2[] = []
   const order = shuffled(deck, rng)
   kept.sort((a, b) => a.along - b.along || a.arm - b.arm).forEach((p) => { const { at, facing } = p, camp = theirs.get(p), what = camp?.kind ?? order.shift()!; if (what === 'rounds') rounds.push(at); else finds.push({ kind: what, at, facing, ...(camp?.over ? { over: true as const } : {}) }) })
-  const burns = new Set([...kept.map((k) => k.s.id), ...lit.filter(isStair).map((s) => s.id)])
+  const burns = new Set([...kept.map((k) => k.s.id), ...lit.filter((s) => isStair(s) || byStub(s)).map((s) => s.id)])
   const his = thingsOnRoad({ spec, lies, ends, land, taken, finds }, [...theirs].map(([{ at, facing }, camp]) => ({ camp, at, facing })))
   return { finds, rounds, things: his.things, land: { ...his.land, stands: his.land.stands.map((s) => { if (s.lamp !== true || burns.has(s.id)) return s; const { lamp: _l, ...dead } = s; return dead }) } }
 }

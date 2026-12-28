@@ -30,14 +30,9 @@ export interface Crew {
   readonly lost: readonly LostMan[]
   /** Nobody has said good morning yet: their night was before they were kept (crewSince), and one of them does with the next morning. */
   readonly owes?: true
-  /** An animal one of the lost had looked after, and who does from this morning on (R410). */
-  readonly passed?: Passed
-  /** All the animals the lost had looked after, by name, and whose each was: those who are left speak of them later (R417). */
-  readonly theirs?: readonly Omit<Passed, 'now'>[]
   /** The last time something got out by day, and what they did about it (hunt.ts, R412). */
   readonly hunt?: Hunt
 }
-export interface Passed { readonly animal: string; readonly was: string; readonly now: string }
 
 /** A truck or a cart with some of the four in it. */
 export interface Truck {
@@ -61,8 +56,6 @@ export interface Hunt {
   readonly animals: readonly Hunted[]
   /** People it hurt, guests and the park's own. */
   readonly hurt: number
-  /** Those who have told him of it. */
-  readonly told: readonly string[]
 }
 /** The hunt of this day, till the next dawn. */
 export const huntToday = (isle: Pick<Isle, 'crew' | 'day'>): Hunt | null => (isle.crew?.hunt?.day === isle.day ? isle.crew.hunt : null)

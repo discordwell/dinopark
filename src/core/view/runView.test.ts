@@ -156,13 +156,12 @@ it('knows an offer that is going home unread, late in its month and not before',
 it('says with a crossed eye whose guests they are', () => {
   const { run } = playRunning(4, 'optimiser', { days: 5 }), pen = run.park.pens.at(-1)!, door = penEnds(pen).front
   const says = thoughtSays(run, 'works', { x: (xOf(door) + 0.5) * CELL_WORLD_METRES, z: (yOf(door) + 0.5) * CELL_WORLD_METRES })
-  expect(says).toContain(`They came to see ${pen.name}`)
-  expect(says).toContain('from its rail')
+  expect(says).toContain(`At ${pen.name}’s rail they saw our lanes and yards`)
 }, 60_000)
 
-// day-5, 2026-12-26 (039, 098, 243): the first sentence under a new animal's name was cut at top and bottom on its card. Its row holds four lines of some thirty letters (.run-held, animalCard.ts).
+// day-5, 2026-12-26 (039, 098, 243): the first sentence under a new animal's name was cut at top and bottom on its card. Its row holds three lines of some thirty letters (.run-held, animalCard.ts).
 it('what a card says of a pen fits the row it stands in', () => {
   const said = Object.entries(PEN_SAYS).filter(([key]) => key !== 'looked').map(([key, say]) => [key, typeof say === 'string' ? say : key === 'same' ? (say as typeof PEN_SAYS.same)('dilophosaurus', 0.5) : (say as typeof PEN_SAYS.rising)(1280, 2960)] as const)
   expect(said.length).toBeGreaterThan(10)
-  expect(said.filter(([, text]) => text.length > 118).map(([key, text]) => `${key}: ${text.length}`)).toEqual([])
+  expect(said.filter(([, text]) => text.length > 88).map(([key, text]) => `${key}: ${text.length}`)).toEqual([])
 })

@@ -74,4 +74,4 @@ export function offerRun(where: string, savedAt: number, now: number, discard: (
 export const refusedIsle = (): Promise<void> =>
   card((show, close) => show('Your island is from before the squares', ['Land is now bought by the square. That island cannot go on.', 'It stays in this browser. You begin with a new zoo.'], [['Begin', true, () => close()]]))
 export const refusedRun = (): Promise<void> =>
-  card((show, close) => show('Your saved game is too old', ['It was left in a Dinopark this one cannot read any more.', 'It stays in this browser. Here you begin with a new zoo, and that one will last.'], [['Begin', true, () => close()]]))
+  card((show, close) => show('Your saved game is too old', ['It was left in a Dinopark this one cannot read any more.', 'It stays in this browser, and you begin with a new zoo.'], [['Begin', true, () => close()]]))

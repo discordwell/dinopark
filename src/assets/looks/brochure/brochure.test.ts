@@ -60,8 +60,8 @@ for (const look of ['builder', 'breach'] as const)
           0,
         )
         const box = new Box3().setFromObject(model.root, true)
-        // By night a planter's walls go on into the bank it stands level on (R374); the hoist hangs from its ridge, its lowest point over the floor it is placed on (647).
-        const sunk = look === 'breach' && def.name === 'prop.flowerbed' ? 0.6 : def.name === 'barn.hoist' ? -2.35 : 0
+        // By night a planter's walls go on into the bank it stands level on (R374); the hoist hangs from its ridge, its lowest point over the floor it is placed on (647), and the shutters in their window, over the floor of the dome (R446).
+        const sunk = look === 'breach' && def.name === 'prop.flowerbed' ? 0.6 : def.name === 'barn.hoist' ? -2.35 : look === 'breach' && def.name === 'opening.shutters' ? -1.41 : 0
         box.min.y += sunk
         const size = box.getSize(new Vector3())
         size

@@ -38,7 +38,7 @@ it('takes for much whatever sends off more than one animal, or more than a tenth
   const { isle, range } = open(), asks = (a: AreaAct): boolean => isMuchGiven(givesAway(isle, a), isle.cashM)
   const all: AreaAct = { do: 'clear', area: 'safari', range, what: 'pack' }
   expect(asks(all)).toBe(true)
-  expect(givesAsks(isle, all, givesAway(isle, all)!)).toMatch(/^Sell 28 raptors for \$[\d.]+M\? Click once more\.$/)
+  expect(givesAsks(isle, all, givesAway(isle, all)!)).toMatch(/^Sell 28 raptors for \$[\d.]+M\? Click again\.$/)
   expect(asks({ do: 'openUp', area: 'safari', range })).toBe(true)
   expect(asks({ ...all, n: 1 })).toBe(false)
   expect(asks({ do: 'planes' })).toBe(false)

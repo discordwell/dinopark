@@ -1,135 +1,91 @@
 /**
- * How a road lies (R340; docs/design/12 section 4): its gates, its fork, its bends, the river it crosses, from its
- * spec alone. North on it is the island's north, so the arm to the open range goes the way the open range lies. Pure.
+ * How a road lies (R340, R437; docs/design/12 section 4): its gates, its fork, its bends, the river it crosses and the roads that leave it and are shut, from its spec alone. It turns as the printed map
+ * has it (asPrinted.ts); between two corners it bends a little, by its seed. Pure.
  */
-import type { RoadEnd, RoadSpec } from '../../contract/journey.ts'
-import { ROAD_LIES } from '../data/journey.ts'
-import { CELL_WORLD_METRES as M } from '../data/scale.ts'
-import { add, distance, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
-import * as exact from '../geom/exactMath.ts'
+import type { RoadEnd, RoadSpec, RoadStub } from '../../contract/journey.ts'
+import { AS_PRINTED as A, ROAD_LIES } from '../data/journey.ts'
+import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import type { Print } from '../paper/print.ts'
 import { createRng, type Rng } from '../rng.ts'
-import { placeOnIsle, waysFor } from './place.ts'
-import { evenly, metresOf, offLine, pointAlong, unit, yawAlong } from './roadLine.ts'
+import { shapeOf, type Laid } from './asPrinted.ts'
+import { laidByChance } from './byChance.ts'
+import { wayBetween } from './place.ts'
+import { evenly, metresOf, offLine, unit, yawAlong } from './roadLine.ts'
+import { bridgesOf, riverAcross } from './roadRiver.ts'
+import { stubsOn } from './roadStubs.ts'
 
-const L = ROAD_LIES
+export { ROAD_GROUND } from './asPrinted.ts'
 
-/** The ground a road is laid on. */
-export const ROAD_GROUND: Bounds = { min: { x: L.cells.from * M, z: L.cells.top * M }, max: { x: L.cells.to * M, z: L.cells.bottom * M } }
+/** A road of the paper's that leaves this one and leads nowhere he can go tonight: on which arm, and how far along it. */
+export interface Stub extends RoadStub { readonly arm: number; readonly along: number }
 
 export interface Lies {
   readonly ends: readonly RoadEnd[]
   readonly fork: Vec2 | null
   /** Each arm from the gate he comes out of, a point every few metres. */
   readonly lines: readonly (readonly Vec2[])[]
+  /** R437: how each of them goes with its printed way; absent, by length alone: a road begun before it. */
+  readonly prints?: readonly Print[]
+  /** R437: the roads that leave it and are shut tonight. */
+  readonly stubs: readonly Stub[]
   /** The river's bed, from one edge of the ground to another; it runs under every arm. */
   readonly river: readonly Vec2[]
   /** Where it runs under them. */
   readonly bridges: readonly { readonly at: Vec2; readonly along: Vec2 }[]
 }
 
-const turned = (v: Vec2, a: number): Vec2 => ({ x: v.x * exact.cos(a) - v.z * exact.sin(a), z: v.x * exact.sin(a) + v.z * exact.cos(a) })
-const side = (v: Vec2): Vec2 => ({ x: -v.z, z: v.x })
+const across = (v: Vec2): Vec2 => ({ x: -v.z, z: v.x })
 
-/** Where a ray from the middle of the ground meets its edge, a little inside it, and the way in from there. */
-function gateAt(dir: Vec2): { readonly at: Vec2; readonly inward: Vec2 } {
-  const { min, max } = ROAD_GROUND
-  const mid = { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 }
-  const half = { x: (max.x - min.x) / 2 - L.gateIn, z: (max.z - min.z) / 2 - L.gateIn }
-  const [tx, tz] = [Math.abs(dir.x) < 1e-9 ? Infinity : half.x / Math.abs(dir.x), Math.abs(dir.z) < 1e-9 ? Infinity : half.z / Math.abs(dir.z)]
-  const t = Math.min(tx, tz)
-  const at = { x: mid.x + dir.x * t, z: mid.z + dir.z * t }
-  // Clear of the ground's corners: a gate and the verge either side of it.
-  const keep = 34
-  return tx <= tz
-    ? { at: { x: at.x, z: Math.max(min.z + keep, Math.min(max.z - keep, at.z)) }, inward: { x: -Math.sign(dir.x), z: 0 } }
-    : { at: { x: Math.max(min.x + keep, Math.min(max.x - keep, at.x)), z: at.z }, inward: { x: 0, z: -Math.sign(dir.z) } }
-}
+/** To which hand one turns at `b` on the way from `a` to `c`. */
+const handAt = (a: Vec2, b: Vec2, c: Vec2): 1 | -1 => ((b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x) >= 0 ? 1 : -1)
 
-/** A way from `a` to `b` with bends in it, setting off along `out` and coming in along `inn`. */
-function bent(rng: Rng, a: Vec2, out: Vec2, b: Vec2, inn: Vec2 | null): Vec2[] {
-  const from = add(a, scale(out, 26))
-  const to = inn === null ? b : add(b, scale(inn, -26))
-  const straight = distance(from, to)
-  const n = Math.max(1, Math.round(straight / L.bends.every))
-  const u = unit(sub(to, from)), v = side(u)
-  let hand = rng.next() < 0.5 ? 1 : -1
-  const mids = Array.from({ length: n }, (_, i): Vec2 => {
-    const t = (i + 0.35 + 0.3 * rng.next()) / n
-    const off = (L.bends.off[0] + (L.bends.off[1] - L.bends.off[0]) * rng.next()) * hand
-    hand = -hand
-    return add(add(from, scale(u, straight * t)), scale(v, off))
+/**
+ * A part of a road through its corners, with small bends between them by turns to either hand. Those next to a corner lie to the hand to which it turns: so it is felt as the turn it is, and nothing before it
+ * looks like one. `sets`: to which hand it leans as it sets out.
+ */
+function through(rng: Rng, corners: readonly Vec2[], sets: 1 | -1 | null = null): Vec2[] {
+  return corners.flatMap((b, i) => {
+    if (i === 0) return [b]
+    const a = corners[i - 1]!, long = distance(a, b), u = unit(sub(b, a)), n = Math.floor(long / A.bends.every), any = rng.next() < 0.5 ? 1 as const : -1 as const
+    const first = i > 1 ? handAt(corners[i - 2]!, a, b) : sets, last = i + 1 < corners.length ? handAt(a, b, corners[i + 1]!) : null
+    const mids = Array.from({ length: n }, (_, k): Vec2 => {
+      const hand = k === 0 && i === 1 && sets !== null ? sets : k === n - 1 && last !== null ? last : k === 0 && first !== null ? first : (k % 2 === 0 ? 1 : -1) * (first ?? any), off = (A.bends.off[0] + (A.bends.off[1] - A.bends.off[0]) * rng.next()) * hand
+      return add(add(a, scale(u, (long * (k + 0.5 + 0.24 * (rng.next() - 0.5))) / n)), scale(across(u), off))
+    })
+    return [...mids, b]
   })
-  const { min, max } = ROAD_GROUND
-  const kept = (p: Vec2): Vec2 => ({ x: Math.max(min.x + 26, Math.min(max.x - 26, p.x)), z: Math.max(min.z + 26, Math.min(max.z - 26, p.z)) })
-  return [a, from, ...mids.map(kept), ...(inn === null ? [b] : [to, b])]
 }
 
 export function roadLies(spec: RoadSpec): Lies {
-  const rng = createRng(spec.seed).fork('road')
-  const isle = waysFor(spec), here = placeOnIsle(isle, spec.from)
-  // Each arm the way its place lies on the island; two that lie the same way are opened out.
-  const ways = spec.to.map((g) => unit(sub(placeOnIsle(isle, g), here)))
-  const mean = unit(ways.reduce(add, { x: 1e-6, z: 0 }))
-  const angle = (v: Vec2): number => { const a = exact.atan2(v.z, v.x) - exact.atan2(mean.z, mean.x); return exact.atan2(exact.sin(a), exact.cos(a)) }
-  const order = ways.map((_, i) => i).sort((a, b) => angle(ways[a]!) - angle(ways[b]!) || a - b)
-  const angles = order.map((i) => angle(ways[i]!))
-  for (let round = 0; round < 24; round++) {
-    for (let k = 0; k + 1 < angles.length; k++) {
-      const short = L.apart - (angles[k + 1]! - angles[k]!)
-      if (short > 0) { angles[k] = angles[k]! - short / 2; angles[k + 1] = angles[k + 1]! + short / 2 }
-    }
-    // One that lies back the way he comes from goes off to the side: its gate stood in the wall of the one he comes out of, and nobody got through it (island 14, 2026-12-27).
-    for (let k = 0; k < angles.length; k++) angles[k] = Math.max(-L.widest, Math.min(L.widest, angles[k]!))
-  }
-  const start = gateAt(scale(mean, -1))
-  const gates = spec.to.map((_, i) => gateAt(turned(mean, angles[order.indexOf(i)]!)))
-  const middle = { x: (ROAD_GROUND.min.x + ROAD_GROUND.max.x) / 2, z: (ROAD_GROUND.min.z + ROAD_GROUND.max.z) / 2 }
-  const ends: RoadEnd[] = [
-    { at: start.at, yaw: yawAlong(start.inward), to: null },
-    ...gates.map((g, i): RoadEnd => ({ at: g.at, yaw: yawAlong(g.inward), to: spec.to[i]! })),
-  ]
-  const forked = spec.to.length > 1
-  const fork = forked ? add(start.at, scale(sub(middle, start.at), L.forkShare)) : null
-  const trunk = fork === null ? null : bent(rng.fork('trunk'), start.at, start.inward, fork, null)
-  const lines = gates.map((g, i) => {
-    const r = rng.fork(`arm:${i}`)
-    const inn = scale(g.inward, -1)
-    if (trunk === null || fork === null) return evenly(bent(r, start.at, start.inward, g.at, inn), 4)
-    // Off the trunk by a turn one can see: it sets out from the fork toward its own gate.
-    return evenly([...trunk.slice(0, -1), fork, ...bent(r, fork, unit(sub(g.at, fork)), g.at, inn).slice(1)], 4)
+  if (spec.byChance === true) return laidByChance(spec)
+  const ways = spec.to.map((to) => wayBetween(spec, to)), shape = shapeOf(spec.from, spec.to, ways)
+  // One there is no room for lies as roads did before, and the ring goes along it by length: a night is never without its road.
+  if (shape === null) return laidByChance(spec)
+  const rng = createRng(spec.seed).fork('road'), { start, trunk, arms } = shape
+  const ends: RoadEnd[] = [{ at: start.at, yaw: yawAlong(start.inward), to: null }, ...arms.map((a, i): RoadEnd => ({ at: a.corners.at(-1)!.at, yaw: yawAlong(a.inward), to: spec.to[i]! }))]
+  const fork = trunk.at(-1)?.at ?? null, out = add(start.at, scale(start.inward, A.square_))
+  const before = fork === null ? [] : [start.at, ...through(rng.fork('trunk'), [out, ...trunk.map((c) => c.at)])]
+  const lines = arms.map((a, i) => {
+    const r = rng.fork(`arm:${i}`), gate = a.corners.at(-1)!.at, into = add(gate, scale(a.inward, A.square_)), own = [...a.corners.slice(0, -1).map((c) => c.at), into]
+    if (fork === null) return evenly([start.at, ...through(r, [out, ...own]), gate], 4)
+    // It leaves the fork by a bend no wider than a jeep needs, so that it goes through the fork and not past it.
+    const near = (to: Vec2): Vec2 => add(fork, scale(unit(sub(to, fork)), Math.min(A.fork.bend, distance(fork, to) * 0.45))), last = before.at(-2)!
+    // The outermost arms lean away from the others.
+    const others = arms.flatMap((o, k) => (k === i ? [] : [handAt(own[0]!, fork, add(fork, sub(fork, o.corners[0]!.at)))])), away = others.every((h) => h === 1) ? -1 : others.every((h) => h === -1) ? 1 : null
+    // Up to where the arms begin to part it is one road, point for point: laid out for each arm in steps of its own they lay some millimetres apart, and which arm a thing by it was on went by chance.
+    return [...evenly([...before.slice(0, -1), near(last)], 4), ...evenly([near(last), fork, near(own[0]!), ...through(r, [near(own[0]!), ...own], away).slice(1), gate], 4).slice(1)]
   })
-  // The river: across the way before the fork, or across the middle of a road with none, so that whoever goes along it crosses it once.
-  const first = lines[0]!
-  const s = fork === null ? metresOf(first) * (0.42 + 0.16 * rng.fork('river').next()) : offLine(first, fork).along * 0.62
-  const at = pointAlong(first, s)
-  const over = side(at.along)
-  const r = rng.fork('bed')
-  const reach = 420
-  const arm = (hand: 1 | -1): Vec2[] => [40, 110, 200, 300, reach].map((d) => add(add(at.at, scale(over, d * hand)), scale(at.along, (r.next() - 0.5) * (18 + d * 0.16))))
-  const wild = [...arm(-1).reverse(), add(at.at, scale(over, -9)), at.at, add(at.at, scale(over, 9)), ...arm(1)]
-  const river = clipped(evenly(wild, 6, 2))
-  return { ends, fork, lines, river, bridges: crossed(lines, river) }
+  const prints = lines.map((line, i) => printOf(line, [start, ...trunk, ...arms[i]!.corners]))
+  // Before the fork, or in the middle of a road that has none, so that whoever goes along it crosses it once.
+  const first = lines[0]!, parts = fork === null ? null : offLine(first, fork).along, corners = [...prints[0]!.slice(1, -1).map(([m]) => m)]
+  const river = riverAcross(rng.fork('river'), lines, corners, parts === null ? metresOf(first) * 0.5 : parts * 0.58, ends.map((e) => e.at))
+  const laid = { ends, fork, lines, prints, river, bridges: bridgesOf(lines, river) }
+  return { ...laid, stubs: stubsOn(spec, laid, ways) }
 }
 
-/** Every place an arm goes over the river, once each. */
-function crossed(lines: readonly (readonly Vec2[])[], river: readonly Vec2[]): Lies['bridges'] {
-  const out: { at: Vec2; along: Vec2 }[] = []
-  for (const line of lines) for (let i = 0; i + 1 < line.length; i++) for (let j = 0; j + 1 < river.length; j++) {
-    const [a, b, c, d] = [line[i]!, line[i + 1]!, river[j]!, river[j + 1]!]
-    const [r, s] = [sub(b, a), sub(d, c)]
-    const cross = r.x * s.z - r.z * s.x
-    if (Math.abs(cross) < 1e-9) continue
-    const ac = sub(c, a)
-    const t = (ac.x * s.z - ac.z * s.x) / cross, u = (ac.x * r.z - ac.z * r.x) / cross
-    if (t < 0 || t > 1 || u < 0 || u > 1) continue
-    const at = add(a, scale(r, t))
-    if (!out.some((o) => distance(o.at, at) < 16)) out.push({ at, along: unit(r) })
-  }
-  return out
-}
-
-/** The part of a line that lies on the ground. */
-function clipped(line: readonly Vec2[]): Vec2[] {
-  const { min, max } = ROAD_GROUND
-  return line.filter((p) => p.x >= min.x - 4 && p.x <= max.x + 4 && p.z >= min.z - 4 && p.z <= max.z + 4)
+/** Where each corner came to lie along the line as it is rounded, with the paper's metres it stands for. */
+function printOf(line: readonly Vec2[], corners: readonly Laid[]): Print {
+  const out: [number, number][] = [[0, 0]], long = metresOf(line)
+  for (const c of corners.slice(1, -1)) { const { along } = offLine(line, c.at); if (along > out.at(-1)![0] + 4 && along < long - 4) out.push([along, c.m]) }
+  return [...out, [long, corners.at(-1)!.m]]
 }

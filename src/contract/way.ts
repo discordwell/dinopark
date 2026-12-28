@@ -11,7 +11,7 @@
  */
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, RelayId, SiteCell, Tick } from './ids.ts'
-import type { Goal } from './journey.ts'
+import type { PrintedRoad, Goal } from './journey.ts'
 import type { IslePaper } from './paper.ts'
 import type { WayIn } from '../core/data/waysIn.ts'
 
@@ -151,6 +151,9 @@ export interface MapNight {
    */
   readonly holstered?: { readonly gun: Gun; readonly rounds: number }
   readonly rings: readonly Ring[]
+  /** R445 (journey/struckOut.ts): the roads off this one that he has struck out on the paper, by their places in RoadLevel.stubs; and the one he has before his eyes, since when. Absent: none. */
+  readonly shutRoads?: readonly number[]
+  readonly shutSince?: { readonly stub: number; readonly at: Tick }
   /**
    * The first objective turned at each (R195, ruling B, MAP_LIE.seen): a wreck seen or the radio reached; the town's gate
    * seen or reached. The tick. Absent: not yet.
@@ -221,6 +224,8 @@ export interface PenOnRoad {
   readonly to: readonly string[]
   readonly lines: readonly (readonly Vec2[])[]
   readonly fork: Vec2 | null
+  /** R437: how each arm goes with its printed way (RoadLevel.prints). */
+  readonly prints?: readonly (readonly (readonly [ground: number, paper: number])[])[]
   readonly at: Vec2
   readonly radius: number
   /** R434, 616: he stands at something he can name (breach/mapNight.ts `atAPlace`): the ring is drawn in to it, however far off the road it lies. */
@@ -270,7 +275,7 @@ export interface MapNightView {
   /** R438: what he saw from the head of his coaster, site cells. Absent: nothing. */
   readonly sighted?: { readonly hunters: readonly { readonly x: number; readonly y: number; readonly large: boolean }[]; readonly huts: readonly { readonly x: number; readonly y: number; readonly rounds: boolean; readonly aid: boolean }[] }
   /** R342, on the journey: the second sheet, the island, with what he has put on it: the halls that have sounded struck out, the place he is in, and the way he has come. `on`: it is the one that comes up, for he is on a road. */
-  readonly isle?: { readonly sheet: IslePaper; readonly done: readonly string[]; readonly came: readonly string[]; readonly on: boolean; /** On a road: its arms on the ground, and where his pen has him. */ readonly pen?: PenOnRoad }
+  readonly isle?: { readonly sheet: IslePaper; readonly done: readonly string[]; readonly came: readonly string[]; readonly on: boolean; /** R445: the roads he has struck out. Absent: none. */ readonly shutRoads?: readonly PrintedRoad[]; /** On a road: its arms on the ground, and where his pen has him. */ readonly pen?: PenOnRoad }
   /** 08 section 2.5: the lesson's line and the margin's two drawings show on this raise (R206: never "Press M to bring up the map."). */
   readonly lesson: boolean
   /**
@@ -406,7 +411,7 @@ export type WayEvent =
   /** The checkpoint's scene: `begins` as control is taken, `pistol` as the hands take it, `map` as they take the map, `ends` as control returns. */
   | { readonly kind: 'checkpoint'; readonly beat: 'begins' | 'pistol' | 'map' | 'ends' }
   /** The rings changed: drawn at the checkpoint, the sensors' rings at the lockdown, a cross. The pencil's scratch. */
-  | { readonly kind: 'rings'; readonly why: 'start' | 'lockdown' | 'crossed' }
+  | { readonly kind: 'rings'; readonly why: 'start' | 'lockdown' | 'crossed' | /** R445: a road an animal has shut, on the island's sheet. */ 'struck' }
   | { readonly kind: 'wrecksFound'; readonly at: Vec2 }
   /** The town's gate found locked down, at `at`. */
   | { readonly kind: 'gateShut'; readonly at: Vec2 }

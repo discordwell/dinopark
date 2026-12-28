@@ -9,6 +9,7 @@ import { onThing } from '../breach/wayBodies.ts'
 import type { Collider } from '../geom/shapes.ts'
 import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { together } from '../paper/onIsle.ts'
+import { onTheGround } from '../paper/print.ts'
 import { wayBetween, waysFor } from './place.ts'
 import type { Kept } from './roadLand.ts'
 import { ROAD_GROUND, type Lies } from './roadLies.ts'
@@ -39,7 +40,7 @@ export function shutGates(spec: RoadSpec, lies: Lies, kept: readonly Kept[]): re
     lies.lines.forEach((line, arm) => {
       const o = offLine(ways[arm]!, halt), far = metresOf(ways[arm]!), long = metresOf(line), parts = lies.fork === null ? 0 : offLine(line, lies.fork).along
       if (o.d > S.passes || o.along < S.clearIsle || far - o.along < S.clearIsle) return
-      const m = o.along < shared ? (o.along / shared) * parts : parts + ((o.along - shared) / Math.max(1, far - shared)) * (long - parts)
+      const m = lies.prints !== undefined ? onTheGround(lies.prints[arm]!, o.along) : o.along < shared ? (o.along / shared) * parts : parts + ((o.along - shared) / Math.max(1, far - shared)) * (long - parts)
       // Before the fork the arms are one.
       if (m < parts && arm > 0) return
       for (let k = 0; k <= 2 * S.slides; k++) for (const hand of [o.hand, -o.hand] as const) for (const off of S.off) {

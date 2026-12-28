@@ -81,7 +81,7 @@ describe('an animal of a kind the park has, in hand', () => {
     const first = park.pens[0]!.species
     const again = repeatKind(park, { kind: 'part', part: { type: 'pen', species: first, fence: 'wire' } })
     expect(again).toEqual({ species: first, nth: 2, share: 0.5 })
-    expect(REPEAT_KIND('Triceratops', again!.nth, again!.share)).toBe("A second Triceratops draws 50% of the first's guests: people come for new kinds. It has a pen of its own, and in sight of each other they call.")
+    expect(REPEAT_KIND('Triceratops', again!.nth, again!.share)).toBe('A second Triceratops draws 50% of the first’s guests.')
     const other = (['gallimimus', 'stegosaurus', 'triceratops'] as const).find((s) => s !== first)!
     expect(repeatKind(park, { kind: 'part', part: { type: 'pen', species: other, fence: 'wire' } })).toBeNull()
     expect(repeatKind(park, null)).toBeNull()
@@ -199,7 +199,7 @@ describe('the letter that opens the towers', () => {
   it('is the round towers open in, and says what makes one and where it is made', () => {
     const species = Object.keys(FB_SPECIES).filter((s) => FB_SPECIES[s as keyof typeof FB_SPECIES].round <= TOWER.round), notes = Object.keys(TOWER_MARK_COLOUR).flatMap((t) => [...species.map((s) => TOWER_WORDS.note(`a ${s}`, t as Tag)), TOWER_WORDS.noteUp('Daisybel')])
     for (const note of notes) {
-      expect(note).toMatch(/viewing towers, where people see three/)
+      expect(note).toMatch(/^New: a viewing tower/)
       // Round twenty-one: art's tall sheet has three lines under its rule; at 156 characters it ran off the sheet's foot.
       expect(note.length, note).toBeLessThanOrEqual(FB_VIEW.tallNoteChars)
     }
@@ -253,7 +253,7 @@ describe('the letter that opens the towers', () => {
           expect(said.cells).toEqual(squareCells(click.corner, sideOf(click.species)))
           const pr = preview(park, click), hand = { corner: click.corner, side: sideOf(click.species), turn: click.turn, held: tile, preview: pr }
           expect(pr.ok && towersOpened(park, pr).length).toBeGreaterThan(0)
-          expect(towerHere(park, hand)).toMatch(/would see .*: three .*viewing tower/)
+          expect(towerHere(park, hand)).toMatch(/^A viewing tower (here|at .+ rail) would show three /)
         }
         expect(towerThere(park, tile, TURNS)).toMatch(/On the \w+ ground/)
       }
@@ -267,7 +267,7 @@ describe('the letter that opens the towers', () => {
     for (const seed of [2, 4, 5]) {
       const park = parkAtRound(seed, 'follower', TOWER.round)
       const f = fbFrame(park, FB_IDLE)
-      expect(towerNote(park)).toMatch(/viewing towers/)
+      expect(towerNote(park)).toMatch(/viewing tower/)
       // Where only one he has made his own could be moved for it, nobody is named (day-4, D118: "is he told to undo it?").
       if (f.towerMove === null) { expect(towerNote(park)).not.toMatch(/ground/); continue }
       expect(isHisOwn(park, penById(park, f.needPen!)!)).toBe(false)
@@ -604,7 +604,7 @@ describe('s.11 shut with the weapons out of reach', () => {
       expect(need ?? 0).toBeGreaterThan(shut.cashM)
       const line = SHUT_LINE.s11(null, { short: 3, shelter: true, armouryM: need })
       expect(line).toContain(`$${(need ?? 0).toFixed(1)}M`)
-      expect(line).toContain('Run the day')
+      expect(line).toContain('which a day earns')
       expect(armouryOutOfReachM({ ...shut, cashM: need ?? 0 })).toBeNull()
       // A shut park's guests still pay: one day earns what the weapons cost.
       expect(reading(shut).guests * DAY.ticketM).toBeGreaterThan((need ?? 0) - shut.cashM)

@@ -20,7 +20,7 @@ export const fencesKey = (isle: Areas): string => `${zonesOn(isle).map((z) => `$
 export function fencesOn(isle: Areas): readonly Laid[] {
   const ways = waysOn(isle), all = crossingsOn(isle)
   return [
-    ...zonesOn(isle).map((z) => zoneFence(z.squares, [{ ...ways.halt(z.id), r: 24 }, ...all.filter((c) => c.a.id === z.id || c.b.id === z.id).map((c) => ({ ...c.at, r: 15 }))])),
+    ...zonesOn(isle).map((z) => zoneFence(z.squares, [{ ...ways.halt(z.id), r: 19 }, ...all.filter((c) => c.a.id === z.id || c.b.id === z.id).map((c) => ({ ...c.at, r: 15 }))])),
     zoneArches(all.map((c) => ({ at: c.at, turn: c.down ? 0 : Math.PI / 2, name: areaName(isle, c.a.id), behind: areaName(isle, c.b.id) }))),
   ]
 }
