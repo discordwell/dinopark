@@ -203,6 +203,8 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'gate.clack': 'a wire gate clacking',
   'gate.falls': 'the wire gate falling shut on its latch',
   'hatch.ratchet': 'a steel wheel ratcheting',
+  'hatch.handle': 'a heavy handle grinding round in steel',
+  'door.plate': 'a plate pushed in, air going into a cylinder',
   'hatch.ajar': 'a heavy lid coming off its seal',
   'hatch.open': 'a steel hatch swung over',
   'ladder.climb': 'boots on a ladder',

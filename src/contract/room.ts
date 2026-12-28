@@ -159,8 +159,8 @@ export type RoomEvent =
   | { readonly kind: 'keeperGate'; readonly hatch: number; readonly at: Vec2 }
   /** Branch home/room-art: the pressure door at a tunnel's mouth started open before you, or came home behind you (roomDoors.ts). */
   | { readonly kind: 'roomDoor'; readonly hatch: number; readonly opens: boolean; readonly at: Vec2 }
-  /** 545: its wheel goes round under his hand, so far. */
-  | { readonly kind: 'doorWheel'; readonly hatch: number; readonly share: number; readonly at: Vec2 }
+  /** 545, R447: its plate is in under his hand and fills, so far. */
+  | { readonly kind: 'doorPlate'; readonly hatch: number; readonly share: number; readonly at: Vec2 }
   /** 585: he has punched his card at the time clock, in or out. */
   | { readonly kind: 'punched'; readonly rack: 'down' | 'up'; readonly at: Vec2 }
   /** He has opened a door or a drawer of a hall's cupboard (breach/keeperChest.ts). */
@@ -342,8 +342,8 @@ export interface RoomsNight {
   readonly acts?: readonly { readonly what: 'gate' | 'wheel' | 'wheelQuiet' | 'lid'; readonly at: Vec2 }[]
   /** How far up each pressure door of the zone you are under is, 0 shut to 1 (roomDoors.ts). Absent: all shut, or you are not below. */
   readonly doors?: readonly number[]
-  /** 545: how far round his hand has the wheel of each, 0 to 1; only then does it go up: 1, he has opened it. Absent: none is turned but of those that are up. */
-  readonly dogs?: readonly number[]
+  /** 545, R447: how far the plate his hand has in has filled, of each, 0 to 1; only then does it go up: 1, he has opened it. Absent: none is pushed but of those that are up. */
+  readonly plates?: readonly number[]
   /** R354, on the journey: what happens and stands in this area's tunnels, what of it he has met tonight, and the tunnel he is in, or has only the open door of (`looks`). Absent: he has been in none. */
   readonly below?: MetBelow & { readonly things: readonly TunnelThing[]; readonly at?: number; readonly looks?: true }
   /** R384: the trolleys of this area's long tunnels, each from when he first saw it; and the one he is on: he is on its board from `since` on, and got on at `from`. Absent: none. */

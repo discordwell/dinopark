@@ -326,7 +326,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
 
 /** Above ground every door below is shut. */
 function shutBehind(n: RoomsNight): RoomsNight {
-  const { doors: _doors, dogs: _dogs, ...rest } = n
+  const { doors: _doors, plates: _plates, ...rest } = n
   return rest
 }
 

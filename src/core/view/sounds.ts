@@ -383,7 +383,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       // R402: no ratchet and no steel where an area's own way goes down: a rope and boards, straw, a bolt in its rust; now and then as it gives.
       const own = hearing?.ownWayAt?.(event.at) ?? null
       if (own !== null) return Math.floor(event.share * 5) !== Math.floor((event.share - 0.012) * 5) ? [cue(own === 'nest' ? 'way.straw' : own === 'feed' ? 'train.creaks' : 'hall.give', ground(event.at), own === 'feed' ? 0.7 : 1)] : []
-      return [{ ...cue('hatch.ratchet', ground(event.at)), share: event.share }]
+      return [{ ...cue('hatch.handle', ground(event.at)), share: event.share }]
     }
     case 'hatchAjar': {
       const own = hearing?.ownWayAt?.(event.at) ?? null
@@ -411,9 +411,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       if (own !== null) return [cue(own === 'nets' ? 'gate.clack' : own === 'nest' ? 'way.straw' : 'hall.wing', ground(event.at), 0.8)]
       return [cue(event.opens ? 'bulkhead.open' : 'bulkhead.shut', ground(event.at))]
     }
-    // 545: its wheel under his hand, as a hatch's.
-    case 'doorWheel':
-      return [{ ...cue('hatch.ratchet', ground(event.at), 0.9), share: event.share }]
+    // 545, R447: its plate under his hand: once, as it goes in.
+    case 'doorPlate':
+      return event.share < 0.075 ? [cue('door.plate', ground(event.at))] : []
     // R447: his hand behind a hall's terminal; at each pull the horns over his head, through the ground.
     case 'wires': {
       const at = ground(event.at)

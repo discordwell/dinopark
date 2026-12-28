@@ -24,19 +24,20 @@ export const ROOM_ART = {
    */
   door: { half: 1.16, deep: 0.42, opens: 3.4, /** 583: what hangs in an area's own way is pushed open by who goes for it from `opens` on, or is so near. */ near: 0.9, shuts: 4.6, seconds: 0.5, /** R371: the door he came by is bolted behind him only where so many others are left to go out by. */ waysLeft: 2,
     /**
-     * 545 (2026-12-27, far-11, who mends lifts: "opens BY ITSELF as I walk up, wheel not turned by anybody. Did NOT believe it. This one swings like a shop door"): walking at it, within `reach` of its leaf, his free
-     * hand turns its wheel, so many `turns`, in `seconds`, in `runs` where he runs; then the leaf goes up, in `lifts`, and he is through under it from `through` of its way on. `hub`: over the floor and into the bulkhead from
-     * the sill, the wheel's own two sides `off` that; `rim`: how far out his hand has it, metres. `lets`: so far up it is out of his hand. While it turns he is held `stands` off the leaf: nearer, he saw its upper edge and no more (on the page).
+     * R447 (the owner, 2026-12-27, of the siren's crank: "it doesn't fit the setting"): a push plate, lit, in the middle of its leaf, on either side. 545 (2026-12-27, far-11, who mends lifts: "opens BY ITSELF as I walk up. Did NOT
+     * believe it"; until R447 a wheel he turned): walking at it, within `reach` of its leaf, his free hand lies on the plate and has it in, which fills in `seconds`, in `runs` where he runs; then the leaf goes up, in `lifts`, and he is through
+     * under it from `through` of its way on. `hub`: over the floor and into the bulkhead from the sill, the plate's own two sides `off` that; `sinks` so far. `lets`: so far up it is out of his hand. While it fills he is held `stands`
+     * off the leaf: nearer, he saw its upper edge and no more (on the page).
      */
-    wheel: { reach: 1.5, stands: 0.9, seconds: 1, runs: 0.5, turns: 0.5, lifts: 0.8, through: 0.6, lets: 0.3, hub: [1.24, 0.34], off: 0.16, rim: 0.26, rises: 2.26 } },
+    plate: { reach: 1.5, stands: 0.9, seconds: 1, runs: 0.5, lifts: 0.8, through: 0.6, lets: 0.3, hub: [1.24, 0.34], off: 0.11, sinks: 0.03, rises: 2.26 } },
   /** The terminal stands this far out from its wall by its own origin (keeper.terminal: its back at Z -0.70). */
   clearBack: 0.7,
   /**
-   * The knob your free hand goes round with (roomView.ts roomReachOf), as the art has it, metres. `wheel` (zone.hatch): its hub in the
-   * lid's own frame, the lid's `slope`, how far the knob stands off the hub and over it, its `turns` clockwise. `rung`: the rung of a ladder a hand goes to, over the floor.
+   * The handle your free hand has a hatch open by (zone.hatch; R447, until then a wheel), sunk in its lid: in the lid's own frame its middle, the lid's `slope`, where on it the hand is, from its middle; it comes up by `lifts` in the first
+   * `by` of the whole, and then goes round by `turns`, toward him. `rung`: the rung of a ladder a hand goes to, over the floor.
    */
-  grip: { wheel: { turns: 0.75, hub: [0, 0.28, 1.38], slope: 0.61, radius: 0.354, knob: 0.13 }, rungMetres: 1.5,
-    /** Its wheel turned, the hand goes in under the lid's edge (in the lid's own frame) and tries its weight: so far more open, so often. That E lifts it now is said by the hand. */
+  grip: { handle: { turns: 0.25, hub: [0, 0.13, 1.38], slope: 0.61, radius: 0.19, lifts: 0.17, by: 0.2 }, rungMetres: 1.5,
+    /** Its handle turned, the hand goes in under the lid's edge (in the lid's own frame) and tries its weight: so far more open, so often. That E lifts it now is said by the hand. */
     rim: { at: [-0.5, -0.03, 1.8], lifts: 0.022, everySeconds: 1.5 } },
   /** The window in the hatch's lid, in the hatch's frame (kit porthole.ts hatchSight): the eye under it and what it looks at. */
   sight: { eye: [0, 0.25, -0.6], target: [0, 1.029, -0.328] },

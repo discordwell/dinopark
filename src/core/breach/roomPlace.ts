@@ -173,12 +173,12 @@ const isBarred = (pen: PenId, by: Barred | undefined): boolean => (typeof by ===
 /** Whether a body of PLAYER.radius stands clear below ground at `p`: in the room, or in a tunnel from its mouth to its ladder, and not in the doorway of one that is `bolted`. */
 export function clearBelow(room: RoomLevel, p: Vec2, bolted?: Barred): boolean {
   const r = PLAYER.radius
-  // At a wheel he stands an arm's length off it.
+  // At its plate he stands an arm's length off it.
   if (typeof bolted === 'object') for (const h of room.hatches) {
     const off = bolted.get(h.pen) ?? 0
     if (off === 0) continue
     const { along, side } = byDoor(h, p), [mouth, on] = tunnelLegs(h)[0]!
-    if (side < ROOM.tunnelWidthMetres / 2 && Math.abs(along - ROOM_ART.door.wheel.hub[1]) < off && along < distance(mouth, on) - 0.02) return false
+    if (side < ROOM.tunnelWidthMetres / 2 && Math.abs(along - ROOM_ART.door.plate.hub[1]) < off && along < distance(mouth, on) - 0.02) return false
   }
   const box = { min: sub(room.room.at, room.room.half), max: add(room.room.at, room.room.half) }
   if (within(p, shrink(box, r))) return !within(p, grow(panelBox(room), r)) && !furnitureBoxes(room).some((f) => within(p, grow(f, r))) && !hallBoxes(room).some((f) => within(p, grow(f, r)))

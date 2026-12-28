@@ -1779,6 +1779,9 @@ export const BEHIND = {
 export const ROOM_SOUND = {
   gate: { level: 0.5, squealHz: [1800, 2500], squealSeconds: 0.22, squeal: 0.3, latchAt: 0.24, latchHz: [2600, 1400], latch: 1.6, rattleHz: 3400, rattleSeconds: 0.3, rattle: 0.6, rattleRateHz: 24, postHz: 110, postSeconds: 0.14, post: 0.25 },
   ratchet: { level: 1.4, everySeconds: 0.14, pawlHz: 2300, pawlRise: 0.3, bodyHz: 620, bodySeconds: 0.05, body: 0.7, ringHz: 1900, ringSeconds: 0.08, ring: 0.12, groanFrom: 0.7, groanHz: 85, groanSeconds: 0.16, groan: 0.35 },
+  /** R447: a hatch's handle: out of its bed, then grinding round, a dog out of its seat at each of `dogs` of the way; one grain every `everySeconds`. And a door's push plate: its click, and air into the cylinder till the leaf lets go. */
+  handle: { level: 1.1, everySeconds: 0.14, groanHz: [92, 138], groanBandHz: 520, groanSeconds: 0.2, groan: 0.9, gritHz: 1500, grit: 0.35, dogs: [0.2, 0.46, 0.72, 0.97], dogHz: 760, dogSeconds: 0.09, dog: 1.6, thudHz: 120, thud: 0.7 },
+  plate: { level: 0.6, clickHz: 1500, click: 1.1, thudHz: 150, thud: 0.6, airHz: [900, 2600], air: 0.5, seconds: 0.95, latchAt: 0.93, latchHz: 1100, latch: 0.9 },
   ajar: { level: 0.55, suckHz: 3000, suckSeconds: 0.16, suck: 0.35, groanHz: 70, groanBandHz: 420, groanSeconds: 0.55, groan: 0.7, stayAt: 0.6, stayHz: 320, staySeconds: 0.2, stay: 0.8 },
   open: { level: 0.6, groanHz: [90, 62], groanBandHz: 380, groanSeconds: 0.95, groan: 0.75, clangAt: 1.0, clangHz: 880, clangSeconds: 0.8, clang: 0.7, thudHz: 170, thudSeconds: 0.18, thud: 0.9 },
   ladder: { level: 1, rungs: 6, everySeconds: 0.42, bootHz: 1100, rungHz: 460, rungSeconds: 0.16, rung: 0.8, handAt: 0.18, handHz: 2200, hand: 0.25 },

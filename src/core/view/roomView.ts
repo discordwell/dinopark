@@ -15,7 +15,7 @@ import type { PenId } from '../../contract/ids.ts'
 import { watched } from '../breach/room.ts'
 import { moveSeconds, moveShare, rimShares } from '../breach/rooms.ts'
 import type { RoomUsable } from '../breach/usable.ts'
-import { atWheel, fromDoor } from '../breach/roomDoors.ts'
+import { atPlate, fromDoor } from '../breach/roomDoors.ts'
 import { byClock, cardNow } from '../breach/timeClock.ts'
 import { clockIn } from '../breach/behindHim.ts'
 import { furnitureOf } from '../breach/roomFurniture.ts'
@@ -34,7 +34,6 @@ import { HALL_SOUND } from '../data/hallSound.ts'
 import { beatsOf, STIRS } from '../data/silences.ts'
 import { TERMINAL } from '../data/terminal.ts'
 import { add, distance, forward, length, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
-import { acrossWheel } from './acrossWheel.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { breathes, DRESSES } from './roomDress.ts'
 import { withGaps } from './bottleView.ts'
@@ -163,7 +162,7 @@ export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<
       if (inside === undefined) insideMemo.set(room, (inside = sunk(level, room, roomPieces(level, room, key))))
       return [...pastTheNet(level, b, key, [...withGaps(b, darkened(b, room, room.hatches.some((h) => h.own !== undefined) ? inside.map((e) => wayLit(level, b, e)) : inside, key)), ...sunk(level, room, [
         ...room.hatches.map((h, i) => hatchOf(level, b, h, night, z, i, key, true)),
-        ...roomDoors(level, room, b.rooms!.doors, key, (heldFor(night, b.tick) ?? 0) >= HALL_SOUND.work.bolts.after ? night.bolted : undefined, b.rooms!.dogs), ...roomLife(level, room, b.tick / TICK_HZ, key, slingNow(level, b, z) ?? stirNow(level, b, room, z), isAtIt(b) ? (level.bigOne!.pen as number) : null), ...dinnerThings(level, b, room, key),
+        ...roomDoors(level, room, b.rooms!.doors, key, (heldFor(night, b.tick) ?? 0) >= HALL_SOUND.work.bolts.after ? night.bolted : undefined, b.rooms!.plates), ...roomLife(level, room, b.tick / TICK_HZ, key, slingNow(level, b, z) ?? stirNow(level, b, room, z), isAtIt(b) ? (level.bigOne!.pen as number) : null), ...dinnerThings(level, b, room, key),
         ...hallLife(level, b, room, z, key, FLOOR_Y), ...tunnelThings(level, b, room, key, FLOOR_Y), ...trolleyThings(b, room, key), ...wayThings(level, b, room, key), ...chestThings(level, b, room, z, key, FLOOR_Y), ...terminalEntities(level, b, room, night, z, key, FLOOR_Y, journey),
       ])])]
     }
@@ -350,8 +349,8 @@ export function roomViewOf(level: BreachLevel, b: BreachState): RoomView | undef
 }
 
 /**
- * Where your free hand goes to a thing of the rooms (usable.ts), and how far it has it: round with the knob of a hatch's wheel as the art
- * turns it (zone.hatch: ROOM_ART.grip), in behind a terminal (hubView.ts), flat on a gate's push bar, on a ladder's rung.
+ * Where your free hand goes to a thing of the rooms (usable.ts), and how far it has it: on the handle of a hatch as the art
+ * has it (zone.hatch: ROOM_ART.grip), in behind a terminal (hubView.ts), flat on a gate's push bar, on a ladder's rung.
  */
 export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): WorldReach {
   const G = ROOM_ART.grip
@@ -385,10 +384,10 @@ export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): 
       return { grip: 'lever', at: v3(at.x, groundAt(level, h.at) + y + 0.1 * done, at.z), done: b.useHeld ? (up ? 1 : done) : null, strain: b.useHeld ? 0.3 : 0 }
     }
     const lifted = b.rooms!.zones[u.x.zone]!.hatches[u.x.hatch]!.state === 'ajar'
-    const a = -2 * Math.PI * G.wheel.turns * (lifted ? 1 : (share ?? Math.min(1, b.rooms!.zones[u.x.zone]!.wheels[u.x.hatch]! / ROOM.wheelSeconds)))
-    // The wheel lies on the lid's slope: its knob in the lid's own frame, tipped with it, then turned the way the hatch faces.
-    const [x, y, z] = lifted ? G.rim.at : [G.wheel.radius * exact.sin(a), G.wheel.hub[1] + G.wheel.knob, G.wheel.hub[2] + G.wheel.radius * exact.cos(a)]
-    const [c, s] = [exact.cos(G.wheel.slope), exact.sin(G.wheel.slope)]
+    // The handle lies in the lid's slope: the end of it that is by his hand, in the lid's own frame, tipped with it, then turned the way the hatch faces.
+    const { up, round } = handleAt(lifted ? 1 : (share ?? Math.min(1, b.rooms!.zones[u.x.zone]!.wheels[u.x.hatch]! / ROOM.wheelSeconds))), H = G.handle, a = 2 * Math.PI * H.turns * round
+    const [x, y, z] = lifted ? G.rim.at : [-H.radius * exact.cos(a), H.hub[1] + H.lifts * up, H.hub[2] + H.radius * exact.sin(a)]
+    const [c, s] = [exact.cos(H.slope), exact.sin(H.slope)]
     const at = turned(h.at, hatchFacing(h), x, y * s + z * c - c)
     if (lifted) return { grip: 'lever', at: onLid(level, h, lidAjar(level, b, u.x), [x, y, z]), done: b.useHeld ? 1 : null, strain: b.useHeld ? 0.9 : 0.2 }
     return { grip: 'crank', at: v3(at.x, groundAt(level, h.at) + 0.8 + s + y * c - z * s, at.z), done: b.useHeld ? (share ?? 1) : null, strain: b.useHeld ? 0.35 : 0 }
@@ -396,22 +395,22 @@ export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): 
   return terminalReach(level, b, u.zone, FLOOR_Y - depthUnder(level, level.rooms![u.zone]!))
 }
 
-/** 545: the free hand at the wheel of the door he goes for below, round with it, and up with the leaf till that is out of it (ROOM_ART.door.wheel). Null: at none. */
+/** 545, R447: the free hand flat on the plate of the door he goes for below, in with it, and up with the leaf till that is out of it (ROOM_ART.door.plate). Null: at none. */
 export function doorHand(level: BreachLevel, b: BreachState): WorldReach | null {
-  const room = zoneBelow(level, b.player), W = ROOM_ART.door.wheel, { doors, dogs } = b.rooms ?? {}
-  if (room === undefined || doors === undefined || dogs === undefined || b.rooms!.move !== undefined) return null
+  const room = zoneBelow(level, b.player), P = ROOM_ART.door.plate, { doors, plates } = b.rooms ?? {}
+  if (room === undefined || doors === undefined || plates === undefined || b.rooms!.move !== undefined) return null
   const left = b.rooms!.zones[level.rooms!.indexOf(room)]!.left
-  const hatch = room.hatches.findIndex((h, i) => h.own === undefined && dogs[i]! > 0 && doors[i]! < W.lets && atWheel(h, b.player.at))
+  const hatch = room.hatches.findIndex((h, i) => h.own === undefined && plates[i]! > 0 && doors[i]! < P.lets && atPlate(h, b.player.at))
   if (hatch < 0 || (doors[hatch] === 0 && left?.includes(hatch) === true)) return null
   const h = room.hatches[hatch]!, [mouth, on] = tunnelLegs(h)[0]!, into = scale(sub(on, mouth), 1 / Math.max(1e-6, distance(on, mouth)))
-  const [high, deep] = W.hub, { x, z } = b.player.at, side = (x - mouth.x) * into.x + (z - mouth.z) * into.z < deep ? -1 : 1, up = doors[hatch]!
-  const at = add(mouth, scale(into, deep + side * W.off))
-  return { grip: 'wheel', at: v3(at.x, FLOOR_Y - depthUnder(level, room) + high + W.rises * up * up * (3 - 2 * up), at.z), done: W.turns * dogs[hatch]!, strain: 0.5, rim: W.rim, across: acrossWheel(facingAlong(into), b.player.yaw) }
+  const [high, deep] = P.hub, { x, z } = b.player.at, side = (x - mouth.x) * into.x + (z - mouth.z) * into.z < deep ? -1 : 1, up = doors[hatch]!
+  const at = add(mouth, scale(into, deep + side * (P.off - P.sinks * Math.min(1, 6 * plates[hatch]!))))
+  return { grip: 'push', at: v3(at.x, FLOOR_Y - depthUnder(level, room) + high + P.rises * up * up * (3 - 2 * up), at.z), done: plates[hatch]!, strain: 0.3 }
 }
 
 /** A point of a hatch's lid (in the lid's own frame, ROOM_ART.grip) in the world, with the lid so far open. */
 function onLid(level: BreachLevel, h: RoomHatch, open: number, [x, y, z]: readonly [number, number, number]): Vec3 {
-  const { slope } = ROOM_ART.grip.wheel, [c, s] = [exact.cos(slope), exact.sin(slope)], [co, si] = [exact.cos(slope - 1.91 * open), exact.sin(slope - 1.91 * open)]
+  const { slope } = ROOM_ART.grip.handle, [c, s] = [exact.cos(slope), exact.sin(slope)], [co, si] = [exact.cos(slope - 1.91 * open), exact.sin(slope - 1.91 * open)]
   const at = turned(h.at, hatchFacing(h), x, y * si + z * co - c)
   return v3(at.x, groundAt(level, h.at) + 0.8 + s + y * co - z * si, at.z)
 }
@@ -438,6 +437,9 @@ export function cardHand(level: BreachLevel, b: BreachState): WorldReach | null 
   const p = byClock(clock, card.at)
   return { grip: 'take', at: v3(p.x, FLOOR_Y - depthUnder(level, room!) + card.at[1], p.z), done: 1, strain: 0 }
 }
+
+/** R447: how far up a hatch's handle is out of its lid, and how far round, 0 to 1 each, `share` of the whole of it (ROOM_ART.grip.handle): as the art has it (zone.hatch). */
+export const handleAt = (share: number): { readonly up: number; readonly round: number } => { const { by } = ROOM_ART.grip.handle, s = Math.max(0, Math.min(1, share)); return { up: Math.min(1, s / by), round: Math.max(0, (s - 0.6 * by) / (1 - 0.6 * by)) } }
 
 /** How far down the hand has each hall's thing when it is done, metres. */
 const HALL_PULL = { lamp: 0.22, feed: 0.62, damper: 0.62, hoist: 0.55, beam: 0, smoke: 0.5, bell: 0.34 } as const

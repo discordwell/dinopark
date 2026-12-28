@@ -795,6 +795,13 @@ function reaching(r: Reach, s: number, hurt: boolean): Wrist {
       wrist = at.clone().add(v(-0.03, working ? 0.02 : 0.05, working ? 0.075 : 0.13))
       pose = working ? HAND.fist : HAND.open
       break
+    case 'push':
+      // R447: the flat of it on the plate, the fingers up, his arm behind it.
+      along = v(dir.x * 0.25 + 0.16, 1, -0.22)
+      palm = v(0.02, 0.18, -1)
+      wrist = at.clone().add(v(-0.015, -0.1, working ? 0.03 : 0.12))
+      pose = HAND.open
+      break
     case 'behind': {
       // R447: in along the casing's side, and round behind it, the fingers after whatever is there.
       const B = r.behind ?? { in: 0, into: { x: 0, y: 0, z: -1 } }, into = v(B.into.x, B.into.y, B.into.z), across = v(r.across?.x ?? 1, r.across?.y ?? 0, r.across?.z ?? 0)
