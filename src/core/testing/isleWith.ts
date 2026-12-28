@@ -3,6 +3,7 @@
  * (ownWay, hisHunters, roamers, 2026-12-27), and said nothing of what they are for.
  */
 import type { BreachAct } from '../../contract/game.ts'
+import type { SpeciesId } from '../../contract/park.ts'
 import { areaAct } from '../areas/acts.ts'
 import { squareSets } from '../areas/landPlayers.ts'
 import { playIsle, type PlayOptions } from '../areas/play.ts'
@@ -30,19 +31,26 @@ export function withKind(isle: Isle, kind: Kind, pens = 1): ZoneThere {
   const rich: Isle = { ...isle, cashM: 1e5 }, own = inOrder(isle).filter((a) => kindOf(a.id) === kind).sort((a, b) => Math.min(pens, b.site.pens.length) - Math.min(pens, a.site.pens.length))[0]
   let now = own === undefined ? bought(rich, kind) : rich
   const id = own?.id ?? now.areas.at(-1)!.id
-  for (let corner = 0; corner < N && areaOf(now, id)!.site.pens.length < pens; corner++) for (const turn of TURNS) {
-    const out = areaAct(now, { do: 'site', area: id, action: { type: 'pen', species: 'gallimimus', corner, turn, fence: 'wire' } })
-    if (out.ok) { now = out.isle; break }
+  while (areaOf(now, id)!.site.pens.length < pens) now = withPen(now, id, 'gallimimus')
+  return { isle: { ...now, cashM: isle.cashM }, id, area: areaOf(now, id)! }
+}
+/** The island with a pen more in a zone, at the first place that takes it; its animal has the highest id there. His purse stays as it was. */
+export function withPen(isle: Isle, id: HeartId, species: SpeciesId): Isle {
+  for (let corner = 0; corner < N; corner++) for (const turn of TURNS) {
+    const out = areaAct({ ...isle, cashM: 1e5 }, { do: 'site', area: id, action: { type: 'pen', species, corner, turn, fence: 'wire' } })
+    if (out.ok) return { ...out.isle, cashM: isle.cashM }
   }
-  const area = areaOf(now, id)!
-  if (area.site.pens.length < pens) throw new Error(`${pens} pens do not stand in ${id} of island ${isle.seed}`)
-  return { isle: { ...now, cashM: isle.cashM }, id, area }
+  throw new Error(`no pen for a ${species} stands in ${id} of island ${isle.seed}`)
 }
 /** The night as he comes into that zone out of the landing, two more ahead of him; of the landing itself, as it begins. */
+export function legTo(isle: Isle, id: HeartId): BreachAct {
+  const j = startJourney(isle), seen: readonly HeartId[] = ['landing', id]
+  return id === 'landing' ? layLeg(isle, j) : layLeg(isle, { ...j, areas: [...seen, ...j.areas.filter((a) => !seen.includes(a)).slice(0, 2)], seen, done: ['landing'], leg: { kind: 'area', area: id } })
+}
+/** The same into a zone of that kind (withKind). */
 export function legInto(isle: Isle, kind: Kind, pens = 1): ZoneThere & { readonly act: BreachAct } {
-  if (kind === 'landing') return { isle, id: 'landing', area: areaOf(isle, 'landing')!, act: layLeg(isle, startJourney(isle)) }
-  const there = withKind(isle, kind, pens), { id } = there, j = startJourney(there.isle), seen: readonly HeartId[] = ['landing', id]
-  return { ...there, act: layLeg(there.isle, { ...j, areas: [...seen, ...j.areas.filter((a) => !seen.includes(a)).slice(0, 2)], seen, done: ['landing'], leg: { kind: 'area', area: id } }) }
+  const there = kind === 'landing' ? { isle, id: kind, area: areaOf(isle, kind)! } : withKind(isle, kind, pens)
+  return { ...there, act: legTo(there.isle, there.id) }
 }
 function bought(isle: Isle, kind: Kind): Isle {
   const use = useOf(kind)
