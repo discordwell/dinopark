@@ -7,7 +7,7 @@
 //   --road  the road out of that area, by its first arm, where --at is S metres along the way: the island's sheet
 //   --done  its hall has sounded: the marks crossed
 //   --struck  what an animal has done there struck out on the area's sheet, as if he had seen it all
-//   --down  a picture of what he sees with the paper down, too
+//   --down  a picture of what he sees with the paper down, too; --down=S: after S seconds there
 // For each place: K-far.jpg at arm's length, K-near.jpg at his face over where he is; K-back.jpg the other side of it.
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -49,7 +49,7 @@ await driveBuild(3600, async (page, url) => {
     await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
     await page.evaluate(() => { window.__dino!.step(1 / 30); window.__dino!.step(0) })
     const shot = (name: string): Promise<unknown> => page.screenshot({ path: join(out, `${k}-${name}.jpg`), type: 'jpeg', quality: 88, timeout: 300_000 })
-    if (flags.has('down')) { await page.waitForTimeout(1500); await page.evaluate(() => { window.__dino!.step(1 / 30); window.__dino!.step(0) }); await shot('down') }
+    if (flags.has('down')) { await page.waitForTimeout(1500); await page.evaluate((n) => { for (let i = 0; i < n; i++) window.__dino!.step(1 / 30); window.__dino!.step(0) }, Math.max(1, Math.round(Number(flags.get('down')) * 30))); await shot('down') }
     const began = Date.now()
     // Both sheets of an area wholly printed (src/game/paper/sheets.ts): the paper itself is there from the first, as far as it has got.
     const sheets = act.level.road === undefined ? 2 : 1
