@@ -207,6 +207,22 @@ const dartPop = (s: Strike): void => {
   r.connect(re).connect(s.out)
 }
 
+/** The second screen, as somebody dies on it: one low tone and its fifth, let go. */
+const deskTone = (s: Strike): void => {
+  const v = D.tone
+  v.hz.forEach((hz, i) => {
+    const e = envelope(s.ctx)
+    swell(e.gain, s.t, i ? 0.3 : 0.8, 0.03, v.seconds, v.seconds * 0.85)
+    osc(s, 'sine', hz, s.t, v.seconds + 0.1).connect(e).connect(s.out)
+  })
+}
+/** And a second gone of those that somebody has left. */
+const deskTick = (s: Strike): void => {
+  const e = envelope(s.ctx)
+  strike(e.gain, s.t, 0.8, 0.001, D.tick.seconds)
+  osc(s, 'square', D.tick.hz, s.t, D.tick.seconds + 0.02).connect(e).connect(s.out)
+}
+
 /** The dart gun's slow reload: the breech opened, a dart slid in and seated, the breech shut, the gas charged. */
 const dartReload = (s: Strike): void => {
   const v = R.dart
@@ -442,7 +458,7 @@ function underLintel(s: Strike): void {
   noise(s, s.t, v.rain.seconds + 0.3).connect(filter(s.ctx, 'bandpass', v.rain.hz, 0.6)).connect(r).connect(s.out)
 }
 
-export type ProtoCue = Extract<SoundName, 'gate.bell' | 'gate.falls' | 'house.lift.opens' | 'house.lift.shuts' | 'house.belt' | 'house.creaks' | 'gate.roll' | 'gate.under' | 'gate.slam' | 'gate.hit' | 'gate.claws' | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open' | 'animal.sleep' | 'animal.sigh' | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor' | 'hatch.rain' | 'edge.stones'>
+export type ProtoCue = Extract<SoundName, 'gate.bell' | 'desk.tone' | 'desk.tick' | 'gate.falls' | 'house.lift.opens' | 'house.lift.shuts' | 'house.belt' | 'house.creaks' | 'gate.roll' | 'gate.under' | 'gate.slam' | 'gate.hit' | 'gate.claws' | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open' | 'animal.sleep' | 'animal.sigh' | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor' | 'hatch.rain' | 'edge.stones'>
 
 /** The prototypes' voices that are no animal's. */
 export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
@@ -468,6 +484,8 @@ export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
   'animal.sleep': (s) => sleeping(into(s, C.sleep.level)),
   'animal.sigh': (s) => sigh(into(s, C.sigh.level)),
   'chair.roll': (s) => chairRoll(into(s, D.chair.level)),
+  'desk.tone': (s) => deskTone(into(s, D.tone.level)),
+  'desk.tick': (s) => deskTick(into(s, D.tick.level)),
   'truck.arrive': (s) => truck(into(s, D.truck.level)),
   'rotor.pass': (s) => rotor(into(s, D.rotor.level)),
   'gates.shut': (s) => gatesOf(into(s, D.gates.level), true),

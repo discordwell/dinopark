@@ -397,28 +397,6 @@ export function hallFaces(plan: HallPlan | undefined, at: Vec2, hatches: (box: B
   return [0, Math.PI, Math.PI / 2, -Math.PI / 2].map((faces) => ({ faces, cost: cost(faces) })).reduce((a, b) => (b.cost < a.cost - 1e-6 ? b : a)).faces
 }
 
-/** The closed loop the pencil draws round a zone: the hull of its pens' squares grown by ZONES.loopOutMetres, its corners cut. */
-export function loopRound(squares: readonly Bounds[]): readonly Vec2[] {
-  const grown = squares.map((s) => shrink(s, -ZONES.loopOutMetres)).flatMap((b) => [b.min, { x: b.max.x, z: b.min.z }, b.max, { x: b.min.x, z: b.max.z }])
-  const pts = [...grown].sort((a, b) => a.x - b.x || a.z - b.z)
-  const cross = (o: Vec2, a: Vec2, b: Vec2): number => (a.x - o.x) * (b.z - o.z) - (a.z - o.z) * (b.x - o.x)
-  const half = (of: readonly Vec2[]): Vec2[] => {
-    const h: Vec2[] = []
-    for (const p of of) {
-      while (h.length >= 2 && cross(h[h.length - 2]!, h[h.length - 1]!, p) <= 0) h.pop()
-      h.push(p)
-    }
-    return h.slice(0, -1)
-  }
-  const hull = [...half(pts), ...half([...pts].reverse())]
-  return hull.flatMap((p, i) => {
-    const before = hull[(i + hull.length - 1) % hull.length]!
-    const after = hull[(i + 1) % hull.length]!
-    const cut = (to: Vec2): Vec2 => add(p, scale(sub(to, p), Math.min(ZONES.loopCornerMetres, distance(p, to) * 0.4) / distance(p, to)))
-    return [cut(before), cut(after)]
-  })
-}
-
 /** What a pen's animals keep to: the square of their round inside its fence, the seconds of it with its stops, and where they lie or eat. */
 function keptIn(sq: Bounds, hatch: Vec2, gate: Vec2, pack: PackId | null, hold: PenHold, glass?: readonly Vec2[]): PenKept {
   const W = pack === null ? PEN_WAYS.large : PEN_WAYS.pair
@@ -661,7 +639,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     const zone: Bounds = { min: { x: Math.min(...zoneSquares.map((s) => s.min.x)), z: Math.min(...zoneSquares.map((s) => s.min.z)) }, max: { x: Math.max(...zoneSquares.map((s) => s.max.x)), z: Math.max(...zoneSquares.map((s) => s.max.z)) } }
     rooms.push({
       zone, room: { at: mast.at, half }, mast: hall !== undefined && WAY_OF[hall] === 'cable' ? mastAside(bare, nav, door, mast) : mast, lever: faces === undefined ? leverOf(mast.at, joined.map((h) => h.mouth)) : { at: add(mast.at, scale(forward(faces), (Math.abs(forward(faces).x) > 0.5 ? half.x : half.z) - ROOM.leverOffWallMetres)), facing: faces },
-      hatches: joined, job: z as RelayId, loop: loopRound(zoneSquares), ...(hall === undefined ? {} : { hall }), ...(silence === undefined ? {} : { silence }),
+      hatches: joined, job: z as RelayId, ...(hall === undefined ? {} : { hall }), ...(silence === undefined ? {} : { silence }),
     })
   }
 

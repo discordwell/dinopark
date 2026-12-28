@@ -131,9 +131,9 @@ const atHome = (h: RoomHatch): boolean => h.hold !== 'out'
 
 /** What the map prints where a hatch comes up: the pen's name and its kind, or the house it lies in (far-4, 95: "the barn has no name"). */
 export function doorWords(level: BreachLevel, h: Pick<ZoneHatch, 'pen' | 'at' | 'whose'>): { readonly name: string; readonly kind: string | null } {
-  const house = level.paper?.buildings.find((x) => x.hatch !== undefined && x.heart !== undefined && Math.abs(x.hatch.x - h.at.x) + Math.abs(x.hatch.z - h.at.z) < 0.5)
+  const house = level.paper?.houses.find((x) => x.hatch !== undefined && Math.abs(x.hatch.x - h.at.x) + Math.abs(x.hatch.z - h.at.z) < 0.5)
   const species = level.animals.find((a) => a.pen === h.pen)?.species, kind = species === undefined ? null : SPECIES[species].name
-  const name = house?.heart?.name ?? level.paper?.pens.find((p) => p.id === h.pen)?.name ?? null
+  const name = house?.name ?? level.paper?.pens.find((p) => p.id === h.pen)?.name ?? null
   // A stall's own, by its name (R370).
   const own = h.whose === undefined ? undefined : level.paper?.pens.find((p) => p.id === h.whose!.pen)?.name
   return name === null ? { name: kind ?? '', kind: null } : { name, kind: own ?? kind }

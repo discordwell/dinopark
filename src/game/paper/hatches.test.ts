@@ -15,7 +15,8 @@ import { add, distance, forward, scale } from '../../core/geom/vec2.ts'
 import { yawOf } from '../../core/breach/animals/prowlRounds.ts'
 import { isReached, openNear, PERSON, reached } from '../../core/ground/ways.ts'
 import { groundAt } from '../../core/ground/world.ts'
-import { markOn } from './brochure/marks.ts'
+import { hallMarks } from '../../core/paper/hallMarks.ts'
+import { WAY_OF } from '../../core/data/waysIn.ts'
 import { startJourney } from '../../core/journey/areas.ts'
 import { layLeg } from '../../core/journey/legs.ts'
 
@@ -28,15 +29,12 @@ describe.each(HEARTS)('%s: the hatches on its map', (area) => {
   const act = layLeg(isle, area === first ? j : { ...j, areas: [first, area], seen: [first, area], done: [first], leg: { kind: 'area', area } }), { level, breach } = act
   const hatches = level.rooms!.flatMap((r) => r.hatches), onGround = (p: Vec2) => ({ ...p, y: groundAt(level, p) })
 
-  it('are the hatches there are, each once, and one in a house is marked where it lies', () => {
-    const paper = level.paper!, houses = paper.buildings.filter((b) => b.hatch !== undefined)
-    const marks = [...paper.pens.flatMap((p) => (p.hatch === null ? [] : [p.hatch])), ...houses.map((b) => b.hatch!)]
-    const order = (ps: readonly Vec2[]) => ps.map((p) => `${p.x.toFixed(2)},${p.z.toFixed(2)}`).sort()
-    expect(order(marks)).toEqual(order(hatches.map((h) => h.at)))
-    for (const b of houses) {
-      const [x, z] = markOn([b.hatch!.x, b.hatch!.z], { x: b.at.x - b.size.x / 2, y: b.at.z - b.size.z / 2, w: b.size.x, h: b.size.z })
-      expect(distance({ x, z }, b.hatch!), b.key).toBeLessThan(12)
-    }
+  it('are the hatches there are, each once, and the way down to the hall is one he can use', () => {
+    const order = (ps: readonly Vec2[]) => ps.map((p) => `${p.x.toFixed(2)},${p.z.toFixed(2)}`).sort(), marks = level.rooms!.map((r) => hallMarks(level, r)), way = WAY_OF[area]
+    const lift = marks.filter((m) => m.way === 'cable')
+    expect(order(marks.flatMap((m) => [...m.hatches, ...(m.way === 'cable' ? [] : [m.stair])]))).toEqual(order(hatches.map((h) => h.at)))
+    expect(marks.map((m) => m.way)).toEqual(marks.map(() => way))
+    for (const m of lift) expect(level.own!.lines!.some((l) => l.stations.some((s) => distance(s.at, m.stair) < 0.01))).toBe(true)
   })
 
   it('can each be walked up to, its gate opened and its wheel turned', () => {

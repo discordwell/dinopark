@@ -24,7 +24,17 @@ export default define('prop.rounds', (press, variant) => {
   const m = new Cut(press)
   m.surface = tile.leaflet
   const dice = random(41 + variant * 17)
-  if (variant === 10) {
+  if (variant === 11) {
+    // 600: the same lamp on an arm out of a wall (at -X), before a pale board, burning low: its glass to whoever comes off the ladder (+Z).
+    m.box('#d9d2ba', -0.44, 0.15, 0, 0.02, 0.5, 0.36)
+    m.box('#8f2f26', -0.428, 0.38, 0, 0.006, 0.03, 0.36)
+    m.surface = tile.enamel
+    m.box('#7f8a88', -0.21, 0.3, 0, 0.45, 0.024, 0.024)
+    m.box('#7f8a88', 0.012, 0.315, 0, 0.02, 0.05, 0.022)
+    m.at([0, 0, 0], PI, () => cutLamp(m, true), 1.6)
+    m.surface = tile.lit
+    m.at([0, 0.086 * 1.6, 0.0815], 0, () => m.disc('#ffd98a', 0, 0, 0, 0.05, 0.05, 10), 1, 0, PI / 2)
+  } else if (variant === 10) {
     // R389: a paper bag of treats, its neck open, three of them slid out on the counter; as much larger as the rounds are.
     m.box('#c9b283', 0, 0.075, -0.02, 0.16, 0.15, 0.1)
     m.box('#b59d6e', 0, 0.15, -0.02, 0.13, 0.02, 0.075)

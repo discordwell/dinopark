@@ -32,8 +32,11 @@ import { armWants, handIsAt, heldFor, usableOf, wantsHold } from '../breach/usab
 import { opensChest } from '../breach/keeperChest.ts'
 import { punches } from '../breach/timeClock.ts'
 import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep } from '../breach/ride.ts'
+import { seenFromHigh } from '../breach/fromHigh.ts'
+import { asTheyHaveHim, hidesInSeat, ridesIt } from '../breach/seat.ts'
 import { asideOfTrain, drowned, inBrakeLight, rumblesOf } from '../breach/train.ts'
-import { trainWakes } from '../breach/animals/alongside.ts'
+import { springsAtHim, trainWakes } from '../breach/animals/alongside.ts'
+import { bitesAtTrain } from '../breach/animals/atTrain.ts'
 import { goesToLook } from '../breach/animals/prowl.ts'
 import { shouldered } from '../breach/shoulder.ts'
 import { stepCrates } from '../breach/crates.ts'
@@ -85,6 +88,7 @@ import { doorHeard, hidesHim } from '../journey/shutCar.ts'
 import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
 import { inLampLight, inTheLight } from '../breach/wayLamps.ts'
+import { keepsPress } from '../breach/keptPress.ts'
 import { comingUp, fillsOn, handsInput, pressedOpen, pulledBy, shotCells, sprungBack, stepOwnHands, takeLoose, tryLocked } from '../breach/ownHands.ts'
 import { knowsOfOne, stepArm, stepAsked, stepBinding, takeAid } from '../breach/aid.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
@@ -175,6 +179,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // lane/no-screen (R238): the gun or its cylinder asked for puts the paper down, and nobody runs with either.
   b = stepLamp(b, input, events)
   const wantsGun = input.fire || input.aim === true
+  ;[b, input] = keepsPress(b, input)
   input = dinnerInput(b, rideInput(b, input))
   ;[b, input] = withBottle(level, b, input, events)
   ;[b, input] = withScope(b, input)
@@ -337,7 +342,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // home/rooms (R235): what the pens' animals hear of you, before they step.
   if (b.rooms !== undefined) b = stepPens(level, act.breach.player, b, events)
   // R326: and of the train of his coaster.
-  const trains = rumblesOf(level, b)
+  const trains = rumblesOf(level, b), rides = ridesIt(b)
   b = trainWakes(level, b, trains, events)
 
   // ---- R30: once you have the map, or restart at the door, no pack hunts you until you leave the
@@ -374,7 +379,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // lane/pack, 2026-12-19: under the second fight (BreachState.fight) the turned pairs are stepped by pack.ts; otherwise this is stepAnimals.
   const stepped = stepPackAnimals(level, {
     tick: b.tick,
-    player,
+    player: asTheyHaveHim(level, b, player),
     from: before.at,
     shotFrom,
     shotHit,
@@ -389,7 +394,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     walkedCells,
     ...(shotBigOne ? { shotBigOne: true as const } : {}),
     unarmed: !b.armed,
-    doorGrace: doorGrace || waking || inItsPeace(level, b) || byHisOwn(level, b),
+    // R438: held in the front seat of his coaster nobody gets at him, nor finds him there as he sits still in the dark of it.
+    doorGrace: doorGrace || waking || rides || hidesInSeat(b) || inItsPeace(level, b) || byHisOwn(level, b),
     lit,
     // R232: a prowling pair hears what you did this tick.
     ...(b.prowl !== undefined && haveSeenIt(b) ? { wary: true as const } : {}),
@@ -453,6 +459,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = stepYoung(level, b, before.at, events)
   b = stepHomes(level, b, before.at, shotFrom !== null, events)
   events.push(...animals.events)
+  if (rides) b = springsAtHim(level, b, trains, events as BreachEvent[])
   // R372: how many of those that hunt him have fallen to his guns: by that the others know them (animals/learned.ts).
   const fell = b.hands === undefined ? 0 : animals.events.filter((e) => e.kind === 'actorDown' && e.by === 'you' && prowls(b, unstepped.actors[e.actor]?.pack ?? null)).length
   if (fell > 0) b = { ...b, hands: taught(b.hands!, fell, b.tick) }
@@ -480,7 +487,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // R430: and those that look for him through the glass of one that does not go.
   const glass = atTheGlass(level, sill.state, events)
   b = glass.state
-  const hit = resolveHits(followScene(b), level, glass.hits.length > 0 ? glass.hits : driven || sill.hits.length > 0 ? sill.hits : animals.hits)
+  // R438: nor on one who rides his own coaster.
+  const hit = resolveHits(followScene(b), level, glass.hits.length > 0 ? glass.hits : driven || rides || sill.hits.length > 0 ? sill.hits : animals.hits)
   events.push(...hit.events)
   if (playerDied(b, hit.state)) {
     // R97, kept as built by 05 (contain stays): dying on the contain walk is the contain failed, not a
@@ -546,6 +554,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // R377: after the last sensor none of it is here any more.
   b = stepTide(level, b, events)
   if (b.tide === undefined) b = stepBigOne(level, b, events as BreachEvent[])
+  // R438: and whoever lives where the train he rides goes through in glass.
+  if (rides) b = bitesAtTrain(level, b, trains, events)
   // R371: once in an area he comes to by road he knows that its largest hunter is near.
   b = stepFelt(level, b, act.journey, events)
 
@@ -553,7 +563,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const restored = level.relays.filter((r) => b.relaysOn[r.id] && !onBefore[r.id]).map((r) => r.cell)
   b = { ...b, map: stepMap(level, b, input.map === true, restored, bodies, knocksMap(level, warnedNear, hit.events.length > 0)) }
   // lane/way: the map's night's bearings, the map up and down, the points of interest (absent on today's night).
-  b = stepMapNight(level, act.breach, b, clicked, events, input.use && !act.breach.useHeld)
+  b = seenFromHigh(level, stepMapNight(level, act.breach, b, clicked, events, input.use && !act.breach.useHeld), events)
   // home/rooms (R236; 09 rule 8): coming into a room, the night as it is now is where a lost one begins again.
   if (b.rooms !== undefined && events.some((e) => e.kind === 'roomEntered')) {
     const zone = b.rooms.zones.findIndex((z) => z.enteredAt === b.tick)
