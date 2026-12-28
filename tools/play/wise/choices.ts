@@ -29,7 +29,7 @@ function on(run: Run, days: number, escapes = true): { guests: number; hurt: num
   const till = run.tick + days * DAY_TICKS, seen = { guests: 0, hurt: 0, out: 0 }, from = run.past.length
   let quiet = run.lastOver
   while (run.tick < till && run.stage !== 'moved' && !run.cut) {
-    if (run.escape && !runs(run)) { const result = playedBy(run, run.escape, desk); seen.hurt += result.hurt; seen.out++; enter(run, { tick: run.tick, kind: 'result', result }); quiet = run.tick; continue }
+    if (run.escape && !runs(run)) { const result = playedBy(run, run.escape, desk); seen.hurt += result.killed; seen.out++; enter(run, { tick: run.tick, kind: 'result', result }); quiet = run.tick; continue }
     tickRun(run)
     const out = escapes ? dueEscape(run, (run.tick - quiet) / S) : null
     if (out && out.held !== null) { enter(run, { tick: run.tick, kind: 'held', pen: out.held, case: out.case.kind }); quiet = run.tick } else if (out) enter(run, { tick: run.tick, kind: 'out', case: out.case })
