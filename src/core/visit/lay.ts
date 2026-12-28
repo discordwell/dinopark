@@ -39,7 +39,7 @@ const allIn = (level: BreachLevel): Pick<BreachLevel, 'packs' | 'animals'> => ({
 const calmed = (level: BreachLevel): BreachLevel => { const { bigOne: _big, ...rest } = level; return { ...rest, ...allIn(level) } }
 
 /** What the great night has lying on his land, or stood there to go behind, and is not in his park by day: trunks, the keepers' yards' stores, a zone's landmark; and of the day's own pieces a wreck and what was in it. */
-const NOT_HIS: ReadonlySet<LandStand['kind']> = new Set(['log', 'stack', 'skip', 'tank', 'shed', 'crates', 'slab', 'mark', 'place']), WRECKS: ReadonlySet<LandThing['asset']> = new Set(['prop.jeep', 'prop.crate', 'prop.carcass'])
+const NOT_HIS = new Set<LandStand['kind']>(['log', 'stack', 'skip', 'crates', 'slab', 'mark', 'place']), WRECKS: ReadonlySet<LandThing['asset']> = new Set(['prop.jeep', 'prop.crate', 'prop.carcass'])
 /** The land as he keeps it. */
 function tidied(level: BreachLevel): BreachLevel {
   const { land } = level
