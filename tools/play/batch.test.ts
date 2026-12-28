@@ -23,10 +23,10 @@ describe('the batch runner', () => {
   it('stops a night a policy never ends at the minutes given, and gives the same row twice', () => {
     const turner = byLooks('turner', (look) => (look.tick < 30 * 40 ? 'do=turn&deg=30&ms=2000' : 'do=walk&dir=12&ms=3000'))
     const o = { ...OPTIONS, minutes: 2 }
-    const first = playOne(turner, 'thin', 7, o)
+    const first = playOne(turner, 'compact', 7, o)
     expect(first.summary.minutes).toBe(2)
     expect(first.summary.endedBy).toBe('op=end')
-    expect(playOne(turner, 'thin', 7, o)).toEqual(first)
+    expect(playOne(turner, 'compact', 7, o)).toEqual(first)
     expect(batchTable(turner, [first], o)).toContain('none (stopped at 2 min)')
   }, 120_000)
 

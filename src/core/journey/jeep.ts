@@ -49,7 +49,7 @@ const seconds = (b: Pick<BreachState, 'tick'>, since: number): number => ((b.tic
 const smooth = (t: number): number => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k) }
 
 /** A place in a jeep's own frame, metres ahead and to the right of its middle. */
-const inFrame = (n: Pick<JeepNight, 'at' | 'yaw'>, p: Vec2): { readonly ahead: number; readonly right: number } => {
+export const inFrame = (n: Pick<JeepNight, 'at' | 'yaw'>, p: Vec2): { readonly ahead: number; readonly right: number } => {
   const a = ahead(n.yaw), r = right(a), [x, z] = [p.x - n.at.x, p.z - n.at.z]
   return { ahead: x * a.x + z * a.z, right: x * r.x + z * r.z }
 }

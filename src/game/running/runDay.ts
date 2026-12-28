@@ -15,7 +15,7 @@ import type { Gone } from '../../core/keep/keep.ts'
 import { goneLine } from '../../core/view/keptWords.ts'
 import { WHERE_RUN } from '../../core/view/runWords.ts'
 import type { Stage } from '../../gfx/stage.ts'
-import { refusedRun } from '../app/continue.ts'
+import { refusedIsle, refusedRun } from '../app/continue.ts'
 import { SLOTS, openGames, type Game, type GameSave, type Games, type Says } from '../app/gameSave.ts'
 import type { IsleKeeper } from '../areas/isleDay.ts'
 import { KEPT, beginNew, nextAsked } from '../front/next.ts'
@@ -115,10 +115,12 @@ export async function playGame(stage: Stage, start: RunDayStart): Promise<void> 
   }
   if (games && next !== 'begin') {
     for (let last = games.last(); last; last = games.last()) {
-      if (await goesOn(stage, start, games, last, zooIn, next === 'open')) return
+      const went = await goesOn(stage, start, games, last, zooIn, next === 'open')
+      if (went === true) return
       // This build can make nothing of it.
       games.putAside(last.n)
-      await refusedRun()
+      const other = games.last()?.stands.at ?? null
+      await (went === 'before squares' ? refusedIsle(other === 'night' ? 'island' : other) : refusedRun())
     }
     if (games.spoilt) await refusedRun()
   }
@@ -135,7 +137,7 @@ export async function playGame(stage: Stage, start: RunDayStart): Promise<void> 
 }
 
 /** Opens a game where it was left, under the plate with its name. False: this build cannot open it, and nothing of it is on the page. `straight`: he has chosen it already. */
-async function goesOn(stage: Stage, start: RunDayStart, games: Games, last: Game, zooIn: (save: GameSave) => Zoo, straight: boolean): Promise<boolean> {
+async function goesOn(stage: Stage, start: RunDayStart, games: Games, last: Game, zooIn: (save: GameSave) => Zoo, straight: boolean): Promise<boolean | 'before squares'> {
   const { stands } = last, before = (says: Says): Before => ({ where: says.where, guests: says.guests, savedAt: last.savedAt, games: games.all().filter((g) => g).length })
   /** What an update could not leave as it was, said once the game is his again. */
   const said = (gone: readonly Gone[]): void => { const line = goneLine(gone); if (line) start.tell(line) }
@@ -150,9 +152,9 @@ async function goesOn(stage: Stage, start: RunDayStart, games: Games, last: Game
   }
   // Its picture and what was said of it are here before the island is.
   const early = !room && !straight && last.says ? plateFor(games, last, before(last.says)) : null
-  const [{ openIsle, playIsleDay, workAheadLeft }, { SAYS_ISLE, SAYS_NIGHT }] = await Promise.all([import('../areas/isleDay.ts'), import('../areas/areasWords.ts')])
+  const [{ beforeSquares, openIsle, playIsleDay, workAheadLeft },{ SAYS_ISLE, SAYS_NIGHT }] = await Promise.all([import('../areas/isleDay.ts'), import('../areas/areasWords.ts')])
   const left = openIsle(stands.isle)
-  if (!left) { early?.plate.away(); return false }
+  if (!left || beforeSquares(left.run.isle)) { early?.plate.away(); return left ? 'before squares' : false }
   const mine = games.play(last.n), keep = keeperIn(mine), says = stands.at === 'night' ? SAYS_NIGHT(left.run) : SAYS_ISLE(left.run)
   const open = (): void => playIsleDay(stage, { seed: left.run.isle.seed, headless: start.headless, zoo: { cashM: 0, crates: [] }, left, keepsake: mine.keepsake, ...(stands.at === 'night' ? { night: stands.night } : {}), keep })
   if (straight) { open(); said(left.gone) } else {

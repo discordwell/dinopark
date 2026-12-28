@@ -74,7 +74,7 @@ export function* standingInZoo(park: FbPark): Generator<Standing> {
   yield* rides(park)
 }
 export function* standingInArea(area: Area): Generator<Standing> {
-  const site = withEmpty(area.site), all = areaEntities(area), { still } = splitStill(all), day = areaDay(areaSpec(area.id).land)(still, fbExhibits(site), fbMeadow(site), all)
+  const site = withEmpty(area.site), all = areaEntities(area), { still } = splitStill(all), day = areaDay()(still, fbExhibits(site), fbMeadow(site), all)
   yield* entities([...day.park, ...day.flowers, ...day.flags], area.site)
   for (const p of areaPieces(area, true)) {
     const { root, dispose } = areaPiece(p.name, p.variant)

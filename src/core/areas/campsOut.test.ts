@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CampKind } from '../../contract/journey.ts'
 import { CAMPS, CAMP_TURNS } from '../data/camps.ts'
-import { sitsAt } from '../data/landmarks.ts'
 import { startJourney } from '../journey/areas.ts'
 import { campsOf } from '../journey/camps.ts'
 import { wokenAfter } from '../testing/wokenAfter.ts'
@@ -10,7 +9,7 @@ import { CAMP_SAYS, campSays, PICTURE_SAYS, thirdSays } from '../view/campWords.
 import { spoilersIn } from '../view/spoilers.ts'
 import { campsAt, campsNow, campsThis, pictureHangs, withCamps } from './campsOut.ts'
 import { playIsle } from './play.ts'
-import type { Isle } from './state.ts'
+import { waysOn, type Isle } from './state.ts'
 import { landingZoo } from './zoo.ts'
 
 const island = playIsle(5, landingZoo(5), 'sensible', 16, { breeds: 'none' }).isle, night = startJourney(island).areas
@@ -29,7 +28,7 @@ describe('before the night', () => {
   it('is always where the night begun that evening would have it', () => {
     for (const day of DAYS) for (const c of campsThis(on(day))) {
       expect(campsOf(night)).toContainEqual({ kind: c.kind, by: c.by })
-      expect([c.at.x, c.at.z]).toEqual(sitsAt(c.by))
+      expect(c.at).toEqual(waysOn(on(day)).sits(c.by))
     }
   })
   it('has the painter further on from week to week, and never quite done', () => {
@@ -55,9 +54,10 @@ describe('after it', () => {
     const first = (kind: CampKind): number => Array.from({ length: 12 }, (_, i) => i + 1).find((n) => kinds(evening(n)).includes(kind))!
     expect(CAMP_TURNS.map(first)).toEqual(CAMP_TURNS.map((k) => CAMPS.back[k]))
     expect(new Set(CAMP_TURNS.map(first)).size).toBe(4)
-    // Whatever he builds or lets go from then on.
+    // Whatever he builds from then on; and by a zone he has sold there is nobody, for it has no road any more.
     const kept = withCamps(island, island), fewer = { ...kept, areas: kept.areas.slice(0, 2) }
-    expect(campsAt(fewer)).toEqual(campsOf(night))
+    expect(campsAt({ ...kept, areas: [...kept.areas].reverse() })).toEqual(campsOf(night))
+    expect(campsAt(fewer)).toEqual(campsOf(night).filter((c) => c.by === 'town' || fewer.areas.some((a) => a.id === c.by)))
   })
   it('has the picture done on the painter’s third evening, and on his wall from the next day on', () => {
     const all = Array.from({ length: 30 }, (_, i) => evening(i + 1)), out = all.filter((i) => kinds(i).includes('easel')), stage = (i: Isle): number => campsThis(i).find((c) => c.kind === 'easel')!.picture!

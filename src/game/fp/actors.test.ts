@@ -262,6 +262,25 @@ describe('the night animals', () => {
     }
   })
 
+  // 2026-12-27: one shot while it ate, slept or walked its round lay flat in the very next frame, for the screen kept no count of it as standing.
+  it('has one that is shot as it goes about its night fall as any other, to where and as the rules lay it', () => {
+    for (const does of ['walks', 'eats', 'looks', 'comes'] as const) {
+      const actors = createActors(), key = 'actor:5', frame = (now: number, more: Partial<FirstPersonView> = {}) => actors.begin({ ...view([]), prowls: { [key]: does }, ...more }, now)
+      const lives = { ...animal(key, 'animal.velociraptor', 0, 13, Math.PI, 'walk'), lies: Math.PI, clipTime: 0.2 }, dead = { ...animal(key, 'animal.velociraptor', 0.9, 14.5, Math.PI + 1, 'death'), clipTime: 0, tilt: 0.2, roll: -0.1 }
+      frame(0)
+      place(actors, lives)
+      frame(0.1, { struck: [key] })
+      const falling = place(actors, dead)
+      expect(new Box3().setFromObject(falling.root).max.y, does).toBeGreaterThan(1)
+      expect(falling.root.position.z, does).toBeLessThan(13.8)
+      frame(0.1 + HIT_READ.fallSeconds)
+      const { root } = place(actors, dead)
+      expect([root.position.x, root.position.z].map((x) => +x.toFixed(3)), does).toEqual([0.9, 14.5])
+      const front = new Vector3(0, 0, 1).applyQuaternion(root.quaternion)
+      expect(Math.atan2(front.x, front.z), does).toBeCloseTo(1 - Math.PI, 1)
+    }
+  })
+
   // Round thirteen, step 4 (R154: a pack's others hold at the frame's edge while one shows itself): measured on the scripted
   // first-timer's nights over the three parks, a hostile pack hunter stood still in its walk clip in 1 of 5 samples
   // (treading on the spot: the night's walk is drawn on the clock at the pack's full pace), and one at a trot slid.

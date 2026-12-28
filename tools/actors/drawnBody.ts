@@ -2,7 +2,7 @@
 // where each one's skin is in the world. For asking of a drawn animal what the rules say of it (true-shot.ts).
 import * as T from 'three'
 import type { BreachAct, GameEvent } from '../../src/contract/game.ts'
-import type { FirstPersonView } from '../../src/contract/view.ts'
+import type { EntityView, FirstPersonView } from '../../src/contract/view.ts'
 import { breachScenery, breachView } from '../../src/core/view/firstPersonView.ts'
 import { groundOf, surfaceAt } from '../../src/core/land/ground.ts'
 import { createActors } from '../../src/game/fp/actors.ts'
@@ -14,13 +14,15 @@ export type Skin = Float64Array
 
 export interface DrawnNight {
   /** Draws one frame of `act` with `key` its only animal, the screen's clock at `seconds`; frames follow one another as on the screen. Returns its view. */
-  frame(act: BreachAct, key: string, seconds: number, happened?: readonly GameEvent[]): FirstPersonView
+  frame(act: BreachAct, key: string | ((e: EntityView) => boolean), seconds: number, happened?: readonly GameEvent[]): FirstPersonView
   /** R423: where the last frame has the dark places of the rounds that went into it, in the world. */
   marks(): readonly T.Vector3[]
   /** The skin of what the last frame drew, null where it drew nothing of it. */
   skin(): Skin | null
-  /** The same a part at a time, its legs told from the rest. */
-  parts(): readonly { readonly leg: boolean; readonly corners: Skin }[]
+  /** Each of those the last frame drew, by its key: where it stands and its skin. */
+  bodies(): readonly { readonly key: string; readonly root: T.Object3D; readonly parts: readonly { readonly leg: boolean; readonly corners: Skin }[] }[]
+  /** The same a part at a time, its legs told from the rest. `of`: of what hangs on that alone. */
+  parts(of?: T.Object3D): readonly { readonly leg: boolean; readonly corners: Skin }[]
   dispose(): void
 }
 
@@ -34,7 +36,8 @@ export function drawnNight(first: BreachAct): DrawnNight {
   root.traverse((o) => void own.add(o))
   const land = scenery.land === undefined ? undefined : groundOf(scenery.land)
   const actors = createActors(scenery.animals, horror, land === undefined ? undefined : (x, z) => surfaceAt(land, x, z))
-  const layer = createEntityLayer(moving, { look: 'breach', placed: actors.placed })
+  const layer = createEntityLayer(moving, { look: 'breach', placed: (e, instance, ...more) => { stands.set(e.key, instance.root); actors.placed(e, instance, ...more) } })
+  const stands = new Map<string, T.Object3D>()
   let last = NaN
   return {
     marks() {
@@ -68,7 +71,8 @@ export function drawnNight(first: BreachAct): DrawnNight {
       camera.rotation.set(pitch, yaw, 0, 'YXZ')
       camera.updateMatrixWorld(true)
       actors.begin(view, seconds)
-      layer.sync(view.entities.filter((e) => e.key === key), Number.isNaN(last) ? 0 : seconds - last)
+      stands.clear()
+      layer.sync(view.entities.filter((e) => (typeof key === 'string' ? e.key === key : key(e))), Number.isNaN(last) ? 0 : seconds - last)
       last = seconds
       root.updateMatrixWorld(true)
       return view
@@ -83,11 +87,17 @@ export function drawnNight(first: BreachAct): DrawnNight {
       }
       return out.length === 0 ? null : out
     },
-    parts() {
+    // The night's own beasts are hung in a group of their own, each told by whose it is (src/game/horror/index.ts); the rest are where the day has them.
+    bodies() {
+      const loose = new Map<unknown, T.Object3D[]>()
+      root.traverseVisible((o) => { if (o.userData.of !== undefined) loose.set(o.userData.of, [...(loose.get(o.userData.of) ?? []), o]) })
+      return [...stands].map(([key, o]) => ({ key, root: o, parts: (loose.get(o) ?? [o]).filter((q) => q.parent !== null).flatMap((q) => this.parts(q)) })).filter((b) => b.parts.length > 0)
+    },
+    parts(of = root) {
       const out: { leg: boolean; corners: Skin }[] = []
       const p = new T.Vector3()
       const im = new T.Matrix4()
-      root.traverseVisible((o) => {
+      of.traverseVisible((o) => {
         const mesh = o as T.Mesh
         if (!mesh.isMesh || own.has(o)) return
         const { position, skinIndex } = mesh.geometry.attributes
