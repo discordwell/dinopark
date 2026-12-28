@@ -345,4 +345,5 @@ character keeps glancing back over their shoulder. At least one zone hub should 
 - **What stands beside it** goes by the kind of the zone (`HUBS` in `src/core/data/hubs.ts`: eight kinds, three plans each, three things of which one is wrong tonight), so that nine halls of a kind pass before one comes again. The hatchery's
   is the incubator. Drawn in `src/assets/looks/brochure/hubs`.
 - **The light.** The tube's green is the light he has at it, on his sleeve and on the side of the casing; the lamp over it is a third of a hall's. It goes with the wires.
+  His eyes are used to the glass while he works: what he makes out without a lamp is a fifth of what it was, till 1.7 seconds after the wires are out, and is back in 2.6 (`TERMINAL.dark`), so that over his shoulder he looks into the dark.
 - `tools/look/hub-frames.ts` photographs it by his own eyes in any hall, `tools/look/hub-pieces.ts` its pieces in Node.
