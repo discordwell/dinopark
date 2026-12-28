@@ -15,11 +15,10 @@ import { furtherView, type furtherSaid } from '../../core/view/furtherWords.ts'
 import { LAST_DAY_WORDS } from '../../core/view/lastDayView.ts'
 import { PAYS, SEALED, STAMP_UNDER } from '../../core/view/runWords.ts'
 import { askView, offerView } from '../../core/view/runView.ts'
-import { SIGN_ART } from '../bar/look.ts'
-import type { Letter } from '../bar/inbox.ts'
+import { look, type Sign } from '../bar/look.ts'
+import type { Letter, Plain } from '../bar/inbox.ts'
 import { count, dateNow } from '../bar/reads.ts'
 import type { TrayPage } from '../bar/seam.ts'
-import type { Sign } from '../bar/look.ts'
 import { cannot, unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import type { PaletteTab, Shelf } from '../builder/shelves.ts'
@@ -53,16 +52,16 @@ export function zooLetters(run: Run): Letter[] {
 }
 
 /** A stamp, as the letter it is. */
-export function stampLetter(e: Extract<RunEvent, { kind: 'stamp' }>): Letter {
+export function stampLetter(e: Extract<RunEvent, { kind: 'stamp' }>): Plain {
   const party = ROUNDS[e.round]!.partyId
-  return { key: `stamp:${e.round}:${e.stamp}`, from: LETTER[party].from, says: STAMP_UNDER[e.stamp](e.byDay, nearMissNeeds(e.demand), e.paysM), pays: STAMP[e.stamp], picture: seal(party) }
+  return { key: `stamp:${e.round}:${e.stamp}`, from: LETTER[party].from, says: STAMP_UNDER[e.stamp](e.byDay, nearMissNeeds(e.demand), e.paysM), pays: STAMP[e.stamp], mark: party }
 }
 /** What the Ministry has to say, all its cards in their order in one letter; `closing`: what goes along, after the notice. */
-export function newsLetter(cards: readonly { readonly id: string; readonly head: string | null; readonly text: string; readonly beside?: string | null }[], closing: string): Letter {
+export function newsLetter(cards: readonly { readonly id: string; readonly head: string | null; readonly text: string; readonly beside?: string | null }[], closing: string): Plain {
   const told = cards.map((c) => ({ head: c.head, text: c.id === 'clock' ? `${c.text} ${closing}` : [c.text, c.beside].filter(Boolean).join(' ') })), [first] = told
-  return { key: `news:${cards.map((c) => c.id).join()}`, from: LETTER.ministry.from, says: first!.head ?? first!.text, picture: seal('ministry'), whole: told.map((t) => `<p>${t.head ? `<b>${esc(t.head)}</b> ` : ''}${esc(t.text)}</p>`).join('') }
+  return { key: `news:${cards.map((c) => c.id).join()}`, from: LETTER.ministry.from, says: [first!.head, first!.text].filter(Boolean).join(' '), mark: 'ministry', text: told.map((t) => ({ says: t.text, ...(t.head ? { head: t.head } : {}) })) }
 }
-export const beenLetter = (b: ReturnType<typeof furtherSaid>, tick: number): Letter => ({ key: `been:${tick}`, from: b.from, says: b.says, pays: b.pays, picture: seal(b.party) })
+export const beenLetter = (b: ReturnType<typeof furtherSaid>, tick: number): Plain => ({ key: `been:${tick}`, from: b.from, says: b.says, pays: b.pays, mark: b.party })
 
 /** What is under a sign in the zoo. `v`: what the hud was given last. */
 export function zooPages(sign: Sign, park: FbPark, shelves: readonly Shelf[], houses: boolean, v: Pick<HudView, 'evening' | 'lastDay'>): readonly TrayPage[] {
@@ -70,7 +69,7 @@ export function zooPages(sign: Sign, park: FbPark, shelves: readonly Shelf[], ho
   switch (sign) {
     case 'land': {
       const s = saleSign(park)
-      return s ? [{ id: 'land', name: 'Land', tiles: [{ id: 'land', name: 'Land', price: money(s.priceM), icon: SIGN_ART.land, ...(s.priceM > park.cashM ? { no: unpaid(s.priceM) } : s.refused ? { no: cannot(s.refused) } : {}), ...(isMuch(s.priceM, park.cashM) ? { sure: SURE(money(s.priceM)) } : {}) }] }] : []
+      return s ? [{ id: 'land', name: 'Land', tiles: [{ id: 'land', name: 'Land', price: money(s.priceM), icon: look().signs.land, ...(s.priceM > park.cashM ? { no: unpaid(s.priceM) } : s.refused ? { no: cannot(s.refused) } : {}), ...(isMuch(s.priceM, park.cashM) ? { sure: SURE(money(s.priceM)) } : {}) }] }] : []
     }
     case 'animals': return [list('animals', 'Animals')]
     case 'houses': return houses ? [list('animals', 'Houses')] : []
@@ -78,8 +77,8 @@ export function zooPages(sign: Sign, park: FbPark, shelves: readonly Shelf[], ho
     case 'garden': return full('garden') ? [list('garden', 'Garden')] : []
     case 'evenings': {
       const tiles = [
-        ...(v.evening?.can ? [{ id: 'evening', name: EVENING_WORDS.button, price: '', icon: SIGN_ART.evenings }] : []),
-        ...(v.lastDay?.can ? [{ id: 'lastDay', name: LAST_DAY_WORDS.title, price: '', icon: SIGN_ART.evenings }] : []),
+        ...(v.evening?.can ? [{ id: 'evening', name: EVENING_WORDS.button, price: '', icon: look().signs.evenings }] : []),
+        ...(v.lastDay?.can ? [{ id: 'lastDay', name: LAST_DAY_WORDS.title, price: '', icon: look().signs.evenings }] : []),
       ]
       return tiles.length ? [{ id: 'evenings', name: 'Evenings', tiles }] : []
     }

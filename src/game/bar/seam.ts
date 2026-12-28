@@ -1,7 +1,7 @@
 /**
- * The page with one bar at its foot (R442) in place of the strip, the purse, the post, the open list and the one who speaks, while it is tried: `?bar=1` in the address
- * puts it here before the game opens (main.ts), and nothing of it is fetched without. The zoo and the island ask for theirs by their overlay, and hand it the same
- * things as the page of today: HudView each frame, notes, lines.
+ * The page with one bar at its foot (R442) in place of the strip, the purse, the post, the open list and the one who speaks. main.ts puts it here before a game opens; with
+ * `?bar=0` in the address it does not, and the panels of before are there until the last of them has been replaced (FIT 2 of home/bar), and then deleted. The zoo and the
+ * island ask for theirs by their overlay, and hand it the same things as those panels: HudView each frame, notes, lines.
  */
 import type { SoundCue } from '../../contract/view.ts'
 import type { Advisor } from '../builder/advisor.ts'
@@ -50,6 +50,8 @@ export interface BarHandlers {
   books?(): readonly { readonly id: string; readonly name: string; readonly n: number }[]
   book?(id: string): void
   sound(sound: SoundCue['sound'], volume: number): void
+  /** The inbox as it was kept with this game, and where it is kept now; absent on a page that keeps nothing. */
+  readonly inbox?: { readonly kept: string | null; keep(text: string): void }
 }
 /** One line of news. */
 export interface News {
