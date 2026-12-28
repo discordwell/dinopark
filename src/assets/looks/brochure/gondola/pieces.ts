@@ -11,6 +11,8 @@ const steel = '#5f7880', boards = '#df9c56', plank = '#f5c682', pane = '#a9e6e1'
 /** The canopy's twelve corners, and the middle it stands over: the deck's, not the footprint's, whose front is stairs. */
 const EAVE = { x: 18.4, z: 15.6, y: 14.2, over: -3 }
 
+/** Steps of a station's stairs. */
+const STEPS = 14
 /** `clear`: whether something may stand at a place of the deck, from so high to so high: no post and no rail where a cabin comes in or goes out (R405). */
 function station(m: Cut, c: LineInks, clear: (x: number, z: number, low: number, top: number) => boolean = () => true): void {
   const { deckM } = GONDOLA.station
@@ -20,7 +22,8 @@ function station(m: Cut, c: LineInks, clear: (x: number, z: number, low: number,
   m.box(c.towers, 0, deckM - 0.55, -3, 37, 1.1, 31)
   for (let i = 0; i < 10; i++) flat(m, i % 2 ? plank : boards, 0, deckM + 0.02, -16.6 + i * 3, 36, 2.8)
   // Stairs down to the path before it, and rails that stop where the cabins and the stairs are.
-  for (let i = 0; i < 9; i++) m.box(i % 2 ? cream : gold, 0, deckM - (i + 1) * (deckM / 10) - 0.1, 13.4 + i * 1.05, 11, 0.5, 1.2)
+  // Each a step a foot takes (R444): they were nine of two thirds of a metre, which only a giant goes up by.
+  for (let i = 0; i < STEPS; i++) m.box(i % 2 ? cream : gold, 0, deckM - (i + 1) * (deckM / (STEPS + 1)) - 0.25, 12.5 + (i + 0.5) * (10.4 / STEPS), 11, 0.5, 0.86)
   for (const s of [-1, 1]) {
     // Its rail from the deck down, or from under the cabins' floors where they go out over the stairs.
     const from = [12.6, 14, 16, 18].find((z) => clear(s * 5.8, z, deckM - 1, deckM + 2.2) && clear(s * 5.8, z + 1, deckM - 1, deckM + 2.2)) ?? 18, down = (z: number): number => deckM + 1.6 - ((z - 12.6) * deckM) / 10.4

@@ -1,8 +1,12 @@
 // The net over the cliffs (R275): hung from the heads of its masts, sagging between them, its sides let down to the
 // ground, and the shade it lays on what is under it. Its shape is worked out from where the masts stand, by letting a
 // web of small knots settle; it sways in the shader, so a still picture of it costs one call and a moving one no more.
-import { BufferGeometry, Color, DoubleSide, LinearSRGBColorSpace, Float32BufferAttribute, Group, Mesh, ShaderMaterial, ShapeGeometry, Shape } from 'three'
+import { BufferGeometry, Color, DoubleSide, LinearSRGBColorSpace, Float32BufferAttribute, Group, Mesh, ShaderMaterial, ShapeGeometry, Shape, Vector4 } from 'three'
+import { DOOR, sideWalls, type NetDoor } from './doors.ts'
 import type { NetInk } from './seam.ts'
+
+/** The most ways in its shader knows of. */
+const DOORS = 12
 
 export interface Pin { readonly x: number; readonly z: number; readonly y: number }
 
@@ -111,21 +115,21 @@ export function hang(pins: readonly Pin[]): NetShape | null {
 const shown = (ink: string): Color => new Color().setHex(parseInt(ink.slice(1), 16), LinearSRGBColorSpace)
 
 const shader = (ink: NetInk): ShaderMaterial => new ShaderMaterial({
-  uniforms: { time: { value: 0 }, rope: { value: shown(ink.rope) }, edge: { value: shown(ink.edge) }, gap: { value: ink.gap }, strand: { value: ink.strand }, ghost: { value: 0 }, veil: { value: ink.veil }, sides: { value: ink.sides } },
+  uniforms: { time: { value: 0 }, rope: { value: shown(ink.rope) }, edge: { value: shown(ink.edge) }, gap: { value: ink.gap }, strand: { value: ink.strand }, ghost: { value: 0 }, doors: { value: Array.from({ length: DOORS }, () => new Vector4()) }, doorCount: { value: 0 }, veil: { value: ink.veil }, sides: { value: ink.sides } },
   // `kind.x`: 0 the web, 1 a side let down, 2 a rope; `kind.y`: how freely it moves; `at`: where on the web a point lies.
   vertexShader: `
-    attribute vec2 at; attribute vec2 kind; varying vec2 v; varying vec3 eye; varying float k; varying float light; uniform float time;
+    attribute vec2 at; attribute vec2 kind; varying vec2 v; varying vec3 eye, on; varying float k; varying float light; uniform float time;
     void main() {
       vec3 p = position;
       float wave = sin(p.x * .034 + time * .9) * .6 + sin(p.z * .051 - time * 1.27 + 1.7) * .4;
       p.y += kind.y * wave * 1.9;
       if (kind.x == 1.) { p.x += kind.y * sin(time * .8 + at.x * .06) * 1.3; p.z += kind.y * cos(time * .7 + at.x * .05) * 1.3; }
-      v = at; k = kind.x; light = .5 + .5 * wave * step(.01, kind.y);
+      on = position; v = at; k = kind.x; light = .5 + .5 * wave * step(.01, kind.y);
       eye = (modelViewMatrix * vec4(p, 1.)).xyz;
       gl_Position = projectionMatrix * vec4(eye, 1.);
     }`,
   fragmentShader: `
-    varying vec2 v; varying vec3 eye; varying float k; varying float light; uniform vec3 rope, edge; uniform float gap, strand, ghost, veil, sides;
+    varying vec2 v; varying vec3 eye, on; varying float k; varying float light; uniform vec4 doors[${DOORS}]; uniform int doorCount; uniform vec3 rope, edge; uniform float gap, strand, ghost, veil, sides;
     float lines(vec2 q, float width) {
       vec2 w = fwidth(q);
       float px = gap / max(max(w.x, w.y), 1e-4);
@@ -137,6 +141,7 @@ const shader = (ink: NetInk): ShaderMaterial => new ShaderMaterial({
     void main() {
       vec3 c = rope;
       float a;
+      if (k > .5 && k < 1.5 && on.y < ${DOOR.high.toFixed(1)}) for (int i = 0; i < ${DOORS}; i++) { if (i >= doorCount) break; vec2 off = on.xz - doors[i].xy; if (abs(dot(off, doors[i].zw)) < ${DOOR.half.toFixed(1)} && dot(off, off) < 90.) discard; }
       if (k > 1.5) { c = edge; a = 1.; }
       else if (k > .5) a = lines(vec2(v.x + v.y, v.x - v.y) * .7071, strand * .8) * sides;
       else a = lines(v, strand) * veil * (.84 + .32 * light);
@@ -149,10 +154,10 @@ const shader = (ink: NetInk): ShaderMaterial => new ShaderMaterial({
   transparent: true, depthWrite: false, side: DoubleSide,
 })
 
-export interface NetDrawn { readonly root: Group; readonly shape: NetShape; time(seconds: number): void; dispose(): void }
+export interface NetDrawn { readonly root: Group; readonly shape: NetShape; time(seconds: number): void; /** The shade it lays on the ground, for the view from above. */ shades(on: boolean): void; dispose(): void }
 
-/** The net, its ropes, its sides and its shade, in the metres its pins are given in. `ghost`: as it would hang, before the click. */
-export function drawNet(pins: readonly Pin[], ink: NetInk, ghost = false): NetDrawn | null {
+/** The net, its ropes, its sides and its shade, in the metres its pins are given in. `ghost`: as it would hang, before the click; `doors`: where its sides are cut open for a walk (doors.ts). */
+export function drawNet(pins: readonly Pin[], ink: NetInk, ghost = false, doors: readonly NetDoor[] = []): NetDrawn | null {
   const shape = hang(pins)
   if (!shape) return null
   const pos: number[] = [], at: number[] = [], kind: number[] = []
@@ -187,7 +192,13 @@ export function drawNet(pins: readonly Pin[], ink: NetInk, ghost = false): NetDr
   g.setAttribute('kind', new Float32BufferAttribute(kind, 2))
   const material = shader(ink)
   material.uniforms.ghost!.value = ghost ? 1 : 0
+  const cuts = doors.slice(0, DOORS)
+  material.uniforms.doorCount!.value = cuts.length
+  cuts.forEach((d, i) => (material.uniforms.doors!.value as Vector4[])[i]!.set(d.x, d.z, d.along[0], d.along[1]))
   const web = new Mesh(g, material)
+  web.name = 'the net'
+  // Its web hangs over whoever walks there; its sides stop him, but where they are cut open (game/areas/footing.ts).
+  web.userData.stops = ghost ? new Float32Array() : sideWalls(pins, cuts)
   web.frustumCulled = false
   web.renderOrder = 5
   const root = new Group()
@@ -217,6 +228,8 @@ export function drawNet(pins: readonly Pin[], ink: NetInk, ghost = false): NetDr
   return {
     root, shape,
     time(t) { material.uniforms.time!.value = t },
+    // It is a sheet laid over the banks, at a man's chest: from above it is shade, and from under the net it was a pane of glass (2026-12-27).
+    shades(on) { if (shade) shade.visible = on },
     dispose() { root.removeFromParent(); g.dispose(); material.dispose(); shade?.geometry.dispose(); shade?.material.dispose() },
   }
 }

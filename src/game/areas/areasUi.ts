@@ -139,6 +139,8 @@ export interface UiModel {
   readonly rooms: boolean
   /** Something hangs on his wall (R400, R420): the hotel leads there, for whoever has no nurse yet. */
   readonly pictures: boolean
+  /** The sign to walk in the park (R444), and whether he is looking for the place; null: there is none, and not a word of it. */
+  readonly walk: { readonly sign: string; readonly where: string | null } | null
   /** The garden's hand or a ride's holds something. */
   readonly busy: boolean
   /** Pixels from the window's top that the panels at the right end at: the wishes stand under them. */
@@ -199,6 +201,10 @@ const CSS = `
 .ar .home button{display:flex;align-items:center;gap:6px;height:34px}
 .ar .home .ic{width:24px;height:24px}
 .ar .home .dearer{max-width:128px;font-size:12px;line-height:1.2;color:#123849a6;padding-right:4px}
+.ar .home .where{max-width:150px;font:600 14px/1.2 system-ui,sans-serif;padding:0 8px 0 2px}
+/* On the page with a bar (bar/style.ts) this panel is gone but for the sign to walk, till the bar has one of its own. */
+.with-bar .ar .home:has([data-a="walk"]){display:flex!important}
+.with-bar .ar .home>:not([data-a="walk"],.where){display:none}
 .ar .home b{padding:0 8px 0 4px;font:700 17px Georgia,serif;white-space:nowrap}
 .ar .tools{top:62px;left:8px;width:214px;padding:7px;display:flex;flex-direction:column;gap:5px;max-height:calc(100% - 150px);overflow:auto;scrollbar-width:thin}
 /* What is chosen for the piece in hand stays in sight, as in the zoo: what the mason asks lay below the window's foot. */
@@ -613,7 +619,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (m.looking === 'town') return set(home, `<button data-a="whole"><div class="ic">${ISLAND}</div>Island</button><b>${esc(m.isle.townIs?.name ?? SAY_TOWN.none)}</b>`)
     const priceM = m.looking && areaPriceM(m.isle, m.looking)
     if (m.looking && priceM !== null) return set(home, `<button data-a="whole"><div class="ic">${ISLAND}</div>Island</button><b>${esc(areaSpec(m.looking).name)}</b><button class="on" data-a="buy" data-v="${m.looking}" ${priceM > m.isle.cashM ? unpaid(priceM) : ''}>Buy it, $${priceM}M</button>${AREAS.some((o) => o.id !== m.looking && areaPriceM(m.isle, o.id) !== null) ? `<small class="dearer">${esc(SAY.dearer(DEARER.areaM))}</small>` : ''}`)
-    set(home, m.whole ? `<div class="ic" style="padding-left:6px">${ISLAND}</div><b>The island</b>` : `<button data-a="whole"><div class="ic">${ISLAND}</div>Island</button><b>${esc(areaSpec(m.active).name)}</b>`)
+    const walk = m.walk ? `<button data-a="walk" class="${m.walk.where ? 'on' : ''}">${esc(m.walk.sign)}</button>` : ''
+    if (m.walk?.where) return set(home, `${walk}<small class="where">${esc(m.walk.where)}</small>`)
+    set(home, (m.whole ? `<div class="ic" style="padding-left:6px">${ISLAND}</div><b>The island</b>` : `<button data-a="whole"><div class="ic">${ISLAND}</div>Island</button><b>${esc(areaSpec(m.active).name)}</b>`) + walk)
   }
 
   /**

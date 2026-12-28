@@ -2,18 +2,20 @@
  * One small break on the control screen: a case goes in, orders are given at their ticks, a result comes out
  * (docs/design/round-15/small-break.md). The one call for whoever runs the park:
  *
- *   const c = nextCase(park)            which animals get out, and in what weather (cases.ts)
+ *   const c = dueEscape(run)            which animals get out, and in what weather (running/escapes.ts, areas/escapes.ts)
  *   openControl(host, park, c, done)    the player answers it (src/game/control), or
  *   playEscape(park, c, orders)         it is played without a screen, from orders or by a scripted commander
  *   afterEscape(park, result)           the park as it leaves it (result.ts)
  */
+import { MANEATER } from '../data/breaks.ts'
 import { BILL, CLEAR, GUESTS, HUNT, KEEPERS, LASTS, QUIET, RUNNER, TEAM, WILD, ticks } from '../data/control.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
-import { buildingsOf, doorOf, type FbPark } from '../frontback/park.ts'
+import { buildingsOf, doorOf, penById, penEnds, type FbPark } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { SITE_X, SITE_Y, type Ground, along, cellMiddle, far, footing, gateOf, groundOf, inSite, lengthOf, squareAt, wayTo, type Spot } from './ground.ts'
 import { guest, inRing, newGuest, strollPlaces } from './crowd.ts'
 import { changeArms, crew, drugs, send, shoot } from './crew.ts'
+import { sights } from './fault.ts'
 import { gatesOf } from './gates.ts'
 import { moveGate, stepGates } from './gateWork.ts'
 import { mind } from './minds.ts'
@@ -48,7 +50,7 @@ export function startEscape(park: FbPark, c: Case): Escape {
       id, pen: penId, name: pen.name, species: pen.species, wild, out: g.out, gate: g.gate, home: g.middle,
       at: g.out, face: { x: (g.out.x - g.middle.x) / d, y: (g.out.y - g.middle.y) / d }, pace: 0,
       mood: wild.nature === 'grazer' ? 'quiet' : 'wake', until: ticks(HUNT.wakes) + id * 12, thinkAt: id * 2, way: [], wayAt: 0, prey: -1, preyUnit: -1, goal: null, bolt: null, press: 0, spentTo: 0,
-      had: 0, under: 0, idle: 0, darts: 0, rounds: 0, downAt: -1, fate: null, homeFor: null, mark: g.out, marked: false, tookBy: -1, fetchedBy: -1,
+      before: pen.killed ?? { people: 0, breaks: 0 }, sighted: new Map(), had: 0, under: 0, idle: 0, darts: 0, rounds: 0, downAt: -1, fate: null, homeFor: null, mark: g.out, marked: false, tookBy: -1, fetchedBy: -1,
     }
   })
   const from = mean(beasts.map((b) => b.at))
@@ -58,7 +60,7 @@ export function startEscape(park: FbPark, c: Case): Escape {
   const gates = gatesOf(park)
   const e: Escape = {
     park, case: c, ground, closed: ground, rng, tick: 0, beasts, units: unitsFor(park, ground, from, c), guests: [], gates, gatesNow: gates.map(() => ({ shut: false, moves: 0, broken: false })), cleared: [], callsAt: 0,
-    doors, exit, crowd: from, orders: [], killed: 0, menHurt: 0, billM: 0, events: [], clearAt: -1, over: false,
+    doors, exit, crowd: from, orders: [], killed: 0, deaths: [], menHurt: 0, billM: 0, events: [], clearAt: -1, over: false,
   }
   // The people: most at one place on the path a run away from the gate, the rest along the paths about it.
   // Measured from between those that are out; from the gate of one where that is ground nobody can walk from (six out at once, a house in their midst).
@@ -87,6 +89,11 @@ export function startEscape(park: FbPark, c: Case): Escape {
     const g = newGuest(i, at, place)
     g.until = rng.int(ticks(6))
     e.guests.push(g)
+  }
+  // Those who came for a Maneater stand at its rail as it gets out.
+  for (const b of beasts) if (b.before.people > 0) {
+    const rail = cellMiddle(penEnds(penById(park, b.pen)!).front)
+    for (let i = 0; i < MANEATER.rail.stand; i++) e.guests.push({ ...newGuest(e.guests.length, footing(ground, 'foot', inSite({ x: rail.x + (rng.next() - 0.5) * 16, y: rail.y + (rng.next() - 0.5) * 16 })), rail), thrill: true })
   }
   return e
 }
@@ -154,6 +161,7 @@ export function stepEscape(e: Escape): void {
   stepGates(e)
   for (const u of e.units) { if (u.comesAt > 0 && e.tick === u.comesAt) e.events.push({ kind: 'arrive', unit: u.id, at: u.at }); crew(e, u) }
   for (const u of e.units) shoot(e, u)
+  sights(e)
   for (const b of e.beasts) { drugs(e, b); mind(e, b); if (!b.marked && loose(b) && far(b.at, b.out) > far(b.mark, b.out)) b.mark = b.at }
   for (const g of e.guests) guest(e, g)
   full.forEach((was, n) => { const { at } = e.cleared[n]!; if (was && inRing(e, at) === 0) e.events.push({ kind: 'cleared', at }) })
