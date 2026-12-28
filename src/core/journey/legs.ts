@@ -153,7 +153,7 @@ function leftBehind(h: Hit, by: number): Hit {
 /** What he knows and holds of the map's night, on the next leg: no ring of the last one, no gate, no wreck in view. */
 function nightCarried(n: MapNight, fresh: MapNight, by: number, level: BreachLevel): MapNight {
   const { road, way } = level, town = road?.ends.some((e) => e.to === 'town') === true, now = tickOf(0)
-  const { gateFound: _f, gateOpens: _o, gateUnlocked: _u, wreckInViewSince: _w, gateInViewSince: _g, shutRoads: _s, shutSince: _i, lockdown, ...rest } = n
+  const { gateFound: _f, gateOpens: _o, gateUnlocked: _u, wreckInViewSince: _w, gateInViewSince: _g, shutRoads: _s, shutSince: _i, struck: _k, struckSince: _j, lockdown, ...rest } = n
   const kept = moved(rest, ['wrecksFound', 'radioAt', 'readAt', 'lessonAt', 'lessonAgainAt', 'armedAt', 'asksAgainAt'], by)
   return {
     ...kept, bearings: fresh.bearings, newAt: now,

@@ -44,6 +44,8 @@ export const INKED = {
   /** Half the width of his mark at a hatch, and of the one where the way down to a hall is. */
   hatch: 5.4,
   stair: 11,
+  /** Half his cross over a path that is gone. */
+  gone: 8.5,
 } as const
 
 /** A ring's reach where the rules give none, cells. */
@@ -123,6 +125,11 @@ export function cross(ctx: Ctx, x: number, y: number, s: number, seed: number): 
   pen(ctx, [[x - s + by(), y - s * 0.86 + by()], [x - s * 0.2, y - s * 0.06], [x + s + by(), y + s * 0.9 + by()]], 3)
   pen(ctx, [[x + s * 0.94 + by(), y - s + by()], [x + s * 0.1, y + s * 0.02], [x - s * 0.9 + by(), y + s * 0.94 + by()]], 3)
 }
+/** Along a fence that is down: to and fro over it in teeth, no two alike, and a little past its ends. */
+export function jagged(ctx: Ctx, a: Point, b: Point, seed: number, share = 1): void {
+  const next = scatter(seed), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, [ux, uy] = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], n = Math.max(4, Math.round(d / 7))
+  pen(ctx, Array.from({ length: n + 1 }, (_, i): Point => { const o = (i % 2 === 0 ? 1 : -1) * (3.4 + 2.6 * next()), s = -2 + ((d + 4) * i) / n + (next() - 0.5) * 3; return [a[0] + ux * s - uy * o, a[1] + uy * s + ux * o] }), 2.5, share)
+}
 /** R445: over a road that is there no more, to and fro across it and back over that, as one strikes out what is wrong. */
 export function scribble(ctx: Ctx, a: Point, b: Point, wide: number, seed: number): void {
   const next = scatter(seed), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, [ux, uy] = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]
@@ -153,7 +160,7 @@ const drawn = (since: number): number => (since >= INKED.drawSeconds ? 1 : Math.
 
 /** What the marks' picture hangs on: drawn again only when this changes. */
 export function marksKey(night: MapNightView): string {
-  return JSON.stringify([night.rings.map((r) => [r.kind, r.x, r.y, r.crossed, drawn(r.since).toFixed(2)]), night.points, night.sighted])
+  return JSON.stringify([night.rings.map((r) => [r.kind, r.x, r.y, r.crossed, drawn(r.since).toFixed(2)]), night.points, night.sighted, night.struck?.map((s) => [s.a, s.b, drawn(s.since).toFixed(2)])])
 }
 
 /** Every lasting mark, on a white ground the sheet's size; `ctx`'s unit is the sheet's. `keepOff`: where he is, which none of his words lies under. Gives back where he has written. */
@@ -181,6 +188,14 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
     pen(ctx, [[x - s, y - s * 0.86], [x - s * 0.2, y - s * 0.06], [x + s, y + s * 0.9]], 2.6, c * 2)
     if (c > 0.5) pen(ctx, [[x + s * 0.94, y - s], [x + s * 0.1, y + s * 0.02], [x - s * 0.9, y + s * 0.94]], 2.6, c * 2 - 1)
   })
+  // R445: what an animal has done, struck out: a cross on a path, a jagged line along a fence, and through the name of whoever lived behind it.
+  for (const [i, s] of (night.struck ?? []).entries()) {
+    const [a, b] = [at(s.a), at(s.b)], share = drawn(s.since)
+    if (s.what === 'pen') jagged(ctx, a, b, 61 + i, share)
+    else { const [x, y] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; cross(ctx, x, y, INKED.gone, 61 + i); mark(x, y, INKED.gone) }
+    const word = s.name === undefined ? undefined : printed.words.find((w) => w.text.toLowerCase() === s.name!.toLowerCase())?.box
+    if (word !== undefined && share === 1) for (const [k, lean] of [[0.42, 1.6], [0.62, -1.4]] as const) pen(ctx, [[word.x - 3, word.y + word.h * k + lean], [word.x + word.w * 0.5, word.y + word.h * k - lean * 0.4], [word.x + word.w + 3, word.y + word.h * k - lean]], 2.1)
+  }
   // The names he writes beside the marks whose place the park never printed (a keepers' room), each clear of every word and of where he is.
   const size = 16
   const written = rings.filter((r) => r.name !== undefined && !printed.words.some((w) => w.text.toLowerCase() === r.name!.toLowerCase()))
