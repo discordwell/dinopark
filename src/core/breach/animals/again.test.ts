@@ -37,12 +37,12 @@ function landed(i: Isle): BreachAct {
 }
 let isle: Isle, landing: BreachAct
 beforeAll(() => {
-  // Too few for every place on the landing, two of a kind that walk alone, and a raptor that does.
+  // Too few for every place on the landing, two of a kind that walk alone, and a raptor that does. Of the islands 10 to 33 two have it (27 and 31, 2026-12-28), so it is looked for from the first of them on.
   isle = isleWith((i) => {
     if (canWalk(i) < 3) return false
     landing = landed(i)
-    return landing.level.prowl!.open!.length > 3 && twoAlone(landing) !== undefined && alone(landing).some(({ a }) => a.kind === 'velociraptor')
-  }, 14, 10)
+    return (landing.level.prowl!.open?.length ?? 0) > 3 && twoAlone(landing) !== undefined && alone(landing).some(({ a }) => a.kind === 'velociraptor')
+  }, 14, 27)
 }, 300_000)
 /** Those of the free ones that walk with nobody, each with its mind; and two of them of one kind. */
 const alone = (act: BreachAct): readonly { readonly m: PairMind; readonly a: Actor }[] => freeOnes(act).flatMap((m) => { const own = act.breach.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead'); return own.length === 1 ? [{ m, a: own[0]! }] : [] })
