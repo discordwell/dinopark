@@ -60,7 +60,8 @@ let open: ((at: string) => void) | null = null
 /** `at`: the article to open; none, where he left it. `further`: what this game has to add. */
 export async function openHandbook({ at, further }: { readonly at?: ArticleId | undefined; readonly further?: Promise<Part> | null | undefined } = {}): Promise<void> {
   if (open) return at && open(at)
-  const parts: readonly Part[] = [DAY_PART, ...(further ? [await further] : [])], all: readonly Article[] = parts.flatMap((p) => p.articles)
+  // What did not arrive is left out: the rest can be read all the same.
+  const more = further ? await further.catch(() => null) : null, parts: readonly Part[] = [DAY_PART, ...(more ? [more] : [])], all: readonly Article[] = parts.flatMap((p) => p.articles)
   // Pressed twice while that was on its way.
   if (open) return
   const goOn = stop(), layer = Object.assign(document.createElement('div'), { className: 'overlay' }), back = Object.assign(document.createElement('div'), { className: 'hb-back' }), page = Object.assign(document.createElement('section'), { className: 'hb' })
