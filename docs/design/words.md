@@ -13,6 +13,8 @@
 
 The owner's own lines stay as he wrote them, however long; the test knows them by their tables. `node tools/dayWords.ts` counts the words by file, `node tools/dayWords.ts long` lists what is too long. The test has a ceiling for all of them together, a little over what there is. Whoever adds words takes others out; whoever has to lift the ceiling says in the commit what for.
 
+**The handbook** (the owner, 2026-12-28: "have fewer words or put them into, like, a mechanics wiki for those who want to read") is the place for what is true and useful and what nobody needs while he plays: a rate, a distance, what counts for what. It is opened from the menu, and at one article by the "?" at the head of a window (`src/game/bar/ask.ts`). Its text is `src/core/view/handbook.ts`, its words are not counted. Every number in it is put in from its table and never written down: `handbook.test.ts` fails on a digit. What belongs to the night stands in `handbookNight.ts` alone, which the island hands on once the night has been; until then nothing on the page or in its code says that there is more.
+
 The rest of this page is the night's.
 
 Addendum 16 (5), R144 (3). The table is `src/core/data/words.ts`: 29 rows, all the night's. The check is `tools/words.test.ts`. The night is read by its own eye (`tools/nightEye.ts`): the scripted first-timer plays each test park's night to its ending, and the eye reads a frame every half second of night and every tick something happens, then the ending card. The check fails on a row nothing introduces that is not in its known list, on one listed that is mended, and on a word or a picture nobody has judged.

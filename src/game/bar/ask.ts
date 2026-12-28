@@ -15,9 +15,11 @@ export function askIn(head: Element | null, article: ArticleId | null): void {
 }
 
 export const ASK_CSS = `
-.b-ask.b-ask.b-ask{flex:none;order:2;width:30px;height:36px;min-height:0;margin:0;padding:0;display:grid;place-items:center;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;cursor:pointer}
+.b-ask.b-ask.b-ask{flex:none;width:30px;height:36px;min-height:0;margin:0;padding:0;display:grid;place-items:center;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;cursor:pointer}
 .b-ask i{display:grid;place-items:center;box-sizing:border-box;width:19px;height:19px;border:1.5px solid currentColor;border-radius:50%;font:700 13px/1 var(--b-type);font-style:normal}
 .b-ask.b-ask.b-ask:hover{background:var(--b-head-over)}
+/* In a frame of window.ts the grip stands before the keys, by their order. */
+[data-win] :is(.top,.head,.h)>.b-ask{order:2}
 /* Beside a button of a window's, for what that one does. */
 [data-win] .b-with{grid-column:1/-1;display:flex}[data-win] .b-with>button:first-child{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left}
 /* On the edge of a tray, after its pages. */
