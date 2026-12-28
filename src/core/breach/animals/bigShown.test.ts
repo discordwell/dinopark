@@ -35,7 +35,7 @@ function crossesOn(seed: number): BreachAct | undefined {
 test('one who walks from an area\'s gate to its nearest hatch has the tyrannosaurus go by before him, whole, once, well off, and is not hunted', () => {
   // An island whose plain has one of its own by then: which has changes with whatever changes how they grow (tools/areas/seeds.ts plain).
   let act!: BreachAct
-  for (const seed of [31, 21, 4, 9, 2, 12]) { const a = crossesOn(seed); if (a) act = a; if (act?.level.bigOne?.species === 'tyrannosaurus') break }
+  for (const seed of [12, 23, 31, 21, 4, 9, 2]) { const a = crossesOn(seed); if (a) act = a; if (act?.level.bigOne?.species === 'tyrannosaurus') break }
   expect(act.level.bigOne?.species).toBe('tyrannosaurus')
   // Nothing else is about.
   let now: BreachAct = { ...act, breach: { ...act.breach, actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) } }
