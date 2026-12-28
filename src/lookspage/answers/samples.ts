@@ -120,7 +120,7 @@ export async function sampleLetters() {
       ctx.fillText('1,280', x + 70, y + 142)
       if (tall) {
         ctx.font = 'bold 13px Arial, sans-serif'
-        const note = party === 'investors' ? TOWER_WORDS.note('a gallimimus', 'grazer') : 'Count both gates at closing time. Include guests still on the viewing platforms.'
+        const note = party === 'investors' ? TOWER_WORDS.note('grazer') : 'Count both gates at closing time. Include guests still on the viewing platforms.'
         const lines: string[] = []
         let line = ''
         for (const word of note.split(' ')) {

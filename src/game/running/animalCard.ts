@@ -244,7 +244,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     walks = v.walk?.affordable === true
     if (!v.walk) return ''
     const has = look.walk, price = v.walk.priceM
-    const button = `<button class="wide walk${has ? ' on' : ''}" data-action="walk" ${v.walk.affordable ? '' : unpaid(price)}>${esc(PEN_WORDS.walk)} ${has ? '&#10003;' : money(price)}<small>${has ? `${esc(PEN_WORDS.walkBack)} +${money(-price)}` : esc(PEN_WORDS.walkDoes)}</small></button>`
+    const button = `<button class="wide walk${has ? ' on' : ''}" data-action="walk" ${v.walk.affordable ? '' : unpaid(price)}>${esc(PEN_WORDS.walk)} ${has ? '&#10003;' : money(price)}${has ? `<small>${esc(PEN_WORDS.walkBack)} +${money(-price)}</small>` : ''}</button>`
     if (!has) return button
     const tiles = WALK_PIECES.map((p) => { const all = walkSwatches(p, v.species, look), now = all.find((s) => s.n === (has[p] ?? null)) ?? all[0]!; return `<button class="piece${piece === p ? ' on' : ''}" data-action="piece" data-of="${p}"><i style="background:${now.ink}"></i>${esc(PEN_WORDS[p])}</button>` }).join('')
     const open = piece, row = `<div class="row wide look by">${walkSwatches(open, v.species, look).map((s, i) => { const on_ = s.n === (has[open] ?? null); return `<button class="ink${on_ ? ' on' : ''}${i === 0 ? ' pens' : ''}" data-action="byHand" data-n="${s.n ?? ''}" style="background:${s.ink}" title="${esc(i === 0 ? PEN_WORDS.asPen : i === 1 ? PEN_WORDS.asCome : '')}" aria-label="${esc(PEN_WORDS[open])} ${esc(i === 0 ? PEN_WORDS.asPen : i === 1 ? PEN_WORDS.asCome : String(i - 1))}" ${on_ ? 'disabled' : ''}></button>` }).join('')}</div>`
@@ -287,7 +287,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       }
       el.classList.toggle('near', near)
             const stars = v.broken || v.loose ? '' : `<span class="stars" aria-label="${v.stars} stars">${[0, 1, 2].map((i) => (i < v.stars ? '<b>&#9733;</b>' : '&#9733;')).join('')}</span>`
-      set(glass, `<i>${esc(v.does)}</i>${stars}`)
+      set(glass, `${v.does ? `<i>${esc(v.does)}</i>` : ''}${stars}`)
       const held = `<div class="run-held">${picture(v.held.icon)}<span><b>${esc(v.count)}</b> ${esc(v.broken && v.mendsIn !== null ? MENDS_IN(v.mendsIn) : v.held.text)}</span></div>`
       const worn = coatParts(v.coat).body
       const coats = `<div class="run-word">${esc(CARD_WORDS.colour)}</div><div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${worn === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${worn === c ? 'disabled' : ''}></button>`).join('')}${v.painted ? `<button class="coat own" data-action="paint" data-coat="" title="${esc(CARD_WORDS.unpaint)}" aria-label="${esc(CARD_WORDS.unpaint)}">&#8634;</button>` : ''}</div>`
@@ -303,7 +303,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       hadSet ||= v.justSet !== undefined
       if (v.tower.offer) offered.set('tower', v.tower.offer.label)
       if (v.furnish) offered.set('furnish', CARD_WORDS.furnish)
-      const spent = (what: 'mend' | 'tower' | 'furnish'): string => (offered.has(what) ? `<button class="wide" disabled ${what === 'furnish' ? tip(CARD_WORDS.furnished) : ''}>${esc(offered.get(what)!)}${pressed.has(what) ? price('&#10003;') : ''}</button>` : '')
+      const spent = (what: 'mend' | 'tower' | 'furnish'): string => (offered.has(what) ? `<button class="wide" disabled>${esc(offered.get(what)!)}${pressed.has(what) ? price('&#10003;') : ''}</button>` : '')
       // What comes and goes stands last: guests speak and stop speaking, and the buttons must not move for it.
       const does = v.loose ? `<button class="wide" data-action="home" ${tip(CARD_WORDS.homeDoes)}>${esc(CARD_WORDS.home)}</button>` : [
         v.mend ? `<button class="wide wanted" data-action="mend" ${v.mend.affordable ? '' : unpaid(v.mend.priceM)}>${esc(MEND_NOW)}${price(money(v.mend.priceM))}</button>` : spent('mend'),
@@ -315,7 +315,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" ${tip(v.unfenceM ? CARD_WORDS.crateFenced : CARD_WORDS.crateDoes)}>${esc(CARD_WORDS.crate)}${price(money(v.crateM))}</button>`,
         ...(v.justSet ? [`<button data-action="turnSet" ${v.justSet.turns ? '' : cannot(MOST.turn)}>${esc(v.justSet.turn)}</button>`, `<button data-action="takeBack" ${v.justSet.why ? tip(v.justSet.why) : ''}>${esc(v.justSet.back)}</button>`] : [...(hadSet ? ['<span class="gone"></span>', '<span class="gone"></span>'] : []), `<button data-action="move">${esc(BUTTON.moveSure)}${price(money(v.moveM))}</button>`]),
         v.justSet ? '' : `<button data-action="sell" class="${twice.asks('sell') ? 'sure' : ''}" ${v.unfenceM ? tip(CARD_WORDS.withFence) : ''}>${esc(twice.asks('sell') ? BUTTON.sellSure : BUTTON.sell)}${price(`+${money(v.sellM)}`)}</button>`,
-        v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${tip([CARD_WORDS.towerDoes(v.towerBrings), v.towerShares ? CARD_WORDS.towerShares(v.towerShares) : ''].filter(Boolean).join(' '))} ${v.tower.offer.affordable ? '' : unpaid(v.tower.offer.priceM)}>${esc(v.tower.offer.label)}${price(money(v.tower.offer.priceM))}</button>` : spent('tower'),
+        v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${tip(CARD_WORDS.towerDoes(v.towerBrings))} ${v.tower.offer.affordable ? '' : unpaid(v.tower.offer.priceM)}>${esc(v.tower.offer.label)}${price(money(v.tower.offer.priceM))}</button>` : spent('tower'),
         v.hatch ? `<button class="wide" data-action="hatch">${esc(v.hatch)}</button>` : '',
       ].join('')
       // Which of the six looks after it, and what he says of it (R410); his name pressed, the six to choose from.
@@ -323,7 +323,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         : `<div class="run-by">${v.carer.who === null ? `<button class="none" data-action="carers">${esc(CARERS.nobody)}</button>` : `<button data-action="carers">${keeperFace[v.carer.name]!}<span>${esc(CARERS.by)} <b>${esc(v.carer.name)}</b></span></button>`}${v.carer.text ? `<p>“${esc(v.carer.text)}”</p>` : ''}</div>`
       // While its pen is being dressed the card is about nothing else.
       if (opened) set(paper, `<div class="do">${pens}</div>`)
-      else set(paper, `${near ? `<div class="does">${esc(v.does)}</div>` : ''}${v.tag ? `<div class="eater"><b>${esc(v.tag.says)}</b>${esc(v.tag.danger)}</div>` : ''}${near ? stars : ''}${held}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
+      else set(paper, `${near && v.does ? `<div class="does">${esc(v.does)}</div>` : ''}${v.tag ? `<div class="eater"><b>${esc(v.tag.says)}</b>${esc(v.tag.danger)}</div>` : ''}${near ? stars : ''}${held}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${by}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
       // Close to it the animal has the middle of the page: beside that, then.
       place.at(`${v.pen}:${near}`, near ? { left: innerWidth * 0.3, right: innerWidth * 0.7, top: innerHeight * 0.25, bottom: innerHeight * 0.75 } : of, seconds)
       if (!opened || near) brought = false

@@ -46,6 +46,6 @@ describe('what has no ground on our land (R380)', () => {
     const after = { ...park, kind, owner }
     expect(roomLost(park, after, ['triceratops', 'diplodocus'])).toContain('triceratops')
     expect(roomLost(after, after, ['triceratops'])).toEqual([])
-    expect(NO_ROOM_FOR.takes(['triceratops', 'diplodocus'])).toBe('It takes the last room for a triceratops or a diplodocus.')
+    expect(NO_ROOM_FOR.takes(['triceratops', 'diplodocus'])).toBe('Leaves no room for a triceratops or a diplodocus.')
   })
 })

@@ -15,6 +15,7 @@ import { drawsOf } from '../running/sights.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
 import { breachesOf, largePens, sceneCount, scenesOver, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
+import { NO_WHY } from './refusals.ts'
 import { BOWL_MOVE, BUTTON, FIRST_LINE, LETTER, LOST_AT_CUT, LOST_LINE, NEED_LINE, PART_NAME, SHUT_TICKET, SAVE_LAST, TOWER_MOVE, TOWER_SEES, TOWER_TURN, TOWER_SHORT, WEAPONS_TICKET, animalName, nearMissNeeds, ticketOf } from './fbWords.ts'
 import * as exact from '../geom/exactMath.ts'
 
@@ -377,7 +378,6 @@ export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
       // Stranger Y (047): "Save up: run a day" on the round's last day, with nothing left to buy in before its verdict.
       : a.need.kind === 'save' && park.day + 1 >= park.deadline ? SAVE_LAST
       : a.need.kind === 'animal' && !park.pens.length ? FIRST_LINE.animal(a.need.species)
-      : a.need.kind === 'bowl' && !park.buildings.some((b) => b.kind === 'yard') ? FIRST_LINE.yard(nameOf(a.need.pen))
       : NEED_LINE[a.need.kind](a.need, nameOf),
     needPen,
     suggested,
@@ -546,7 +546,7 @@ export function saleSign(park: FbPark): SaleSign | null {
   const offer = plotOnOffer(park)
   if (!offer) return null
   const out = act(park, { type: 'land' })
-  return { x: offer.x, columns: offer.columns, priceM: offer.priceM, refused: out.ok ? null : ticketOf(out.refusal, park) }
+  return { x: offer.x, columns: offer.columns, priceM: offer.priceM, refused: out.ok ? null : ticketOf(out.refusal) || NO_WHY.landYet }
 }
 
 /** The tower row of pen `id`'s card, read from the core's towers and its preview of the upgrade (act 'tower'). */
@@ -569,14 +569,16 @@ export function towerCard(park: FbPark, id: number): TowerCard {
   return { sees: sees ?? (short?.have === SCENE_SPECIES - 1 ? TOWER_SHORT(short.tag) : null), sharedWith, offer }
 }
 
-/** The order a platform's nearest mark is chosen in on a tie: the marks a guest names first. */
-const MARK_ORDER: readonly Tag[] = ['grazer', 'hunter', 'large', 'cretaceous', 'jurassic', 'colossal']
+/**
+ * The themes a viewing tower can have, those a guest names first at the front: the marks that three kinds of animal bear. Two are colossal, so a tower that lacked "one more" of them lacked it for good (2026-12-28).
+ */
+export const THEMES: readonly Tag[] = (['grazer', 'hunter', 'large', 'cretaceous', 'jurassic', 'colossal'] as const).filter((t) => Object.values(FB_SPECIES).filter((s) => s.tags.includes(t)).length >= SCENE_SPECIES)
 
 /** Round twenty: the mark plain platform `pen` sees most kinds of, and how many; null when it already sees three. */
 export function towerShort(park: FbPark, pen: FbPen): { tag: Tag; have: number } | null {
   const front = penEnds(pen).front
   if (front < 0) return null
-  const best = MARK_ORDER.map((tag) => ({ tag, have: sceneCount(park, front, tag) })).reduce((a, b) => (b.have > a.have ? b : a))
+  const best = THEMES.map((tag) => ({ tag, have: sceneCount(park, front, tag) })).reduce((a, b) => (b.have > a.have ? b : a))
   return best.have >= SCENE_SPECIES ? null : best
 }
 
@@ -636,7 +638,7 @@ export function towerSpots(park: FbPark, held: Held, turn: Turn): readonly Tower
     const opened = towersOpened(park, pr)[0]
     const at = opened === undefined ? undefined : penById(pr.after, opened)
     if (!at) continue
-    const tag = MARK_ORDER.find((t) => sceneCount(pr.after, penEnds(at).front, t) >= SCENE_SPECIES)
+    const tag = THEMES.find((t) => sceneCount(pr.after, penEnds(at).front, t) >= SCENE_SPECIES)
     const gain = tag ? towerGain(park, pr, at.id) : 0
     if (tag && gain > 0) found.push({ corner, tag, pen: at.id === (held.kind === 'moving' ? held.id : park.nextId) ? null : at.id, gain })
   }

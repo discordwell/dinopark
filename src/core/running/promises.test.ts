@@ -14,7 +14,7 @@ import { postFault, stationNearest } from '../frontback/lineAct.ts'
 import { lineUpkeepM } from '../frontback/rides.ts'
 import { billRows, handSays, shortOf, threatView } from '../view/runView.ts'
 import { drawsOf } from './sights.ts'
-import { BACK_HOME, LAND_BACK, WITH_THE_POST } from '../view/runWords.ts'
+import { BACK_HOME, WITH_THE_POST } from '../view/runWords.ts'
 import { MONTH_TICKS, isLast } from './clock.ts'
 import { readLine } from '../frontback/line.ts'
 import { billsOf } from './keepers.ts'
@@ -161,15 +161,19 @@ it('gives back what land cost that was bought in the last days before the zoo is
   expect(told).toBeGreaterThanOrEqual(60 - had - 1e-6)
   // The land stays his, and that is what is said: "they sold my yellow strip behind my back" (day-7, D332).
   expect(run.park.bought).toBe(2)
-  expect(`${LAND_BACK(told)} ${WITH_THE_POST.land(told).for}`).not.toMatch(/\bsale\b|sold|through yet/i)
-  expect(LAND_BACK(told)).toContain('and keep it')
+  expect(WITH_THE_POST.land(told).for).not.toMatch(/\bsale\b|sold|through yet/i)
+  expect(WITH_THE_POST.land(told).for).toContain('the land stays yours')
 }, 60_000)
 
-// play-run-2: "That cost $0.1M" after a card that said $150K.
-it('says what an escape cost as the control screen counted it', () => {
+// 2026-12-28: "Moss got away" stood for both. In the zoo it never comes back; on the island it can be found again.
+it('says after an escape who is home, who died, and of one that got away whether it can be found', () => {
   const home = { pen: 1, billM: 0.15, rounds: 'stun', team: 1, killed: 0, kind: 'first', rain: false, seconds: 40, menHurt: 0, animals: [{ pen: 1, name: 'Moss', fate: 'home', hurt: false }] } as const
-  expect(BACK_HOME(home)).toContain('$150K')
-  expect(BACK_HOME({ ...home, billM: 2.9 })).toContain('$2.9M')
+  const gone = { ...home, animals: [{ ...home.animals[0], fate: 'gone' }] } as const
+  expect(BACK_HOME(home)).toBe('Moss is home.')
+  expect(BACK_HOME(gone, [], true)).toBe('Moss escaped for good.')
+  expect(BACK_HOME(gone)).toBe('Moss is missing.')
+  expect(BACK_HOME({ ...home, killed: 1 })).toBe('Moss is home. 1 guest died: fewer guests for months.')
+  expect(BACK_HOME({ ...home, killed: 4, menHurt: 2 })).toBe('Moss is home. 4 guests died: fewer guests for months. 2 guards hurt.')
 })
 
 // zoo-3, step 687: Clover was named, "only wire holds it", and wired; Juniper came. Day-1 and breeds-4 wired the one that was named, and it got out all the same.

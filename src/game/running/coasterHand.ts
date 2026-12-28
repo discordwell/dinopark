@@ -23,7 +23,6 @@ import { COASTER_BRAKE, COASTER_CARD, COASTER_HAND, COASTER_HEIGHT, COASTER_TILE
 import { LINE_TILES } from '../../core/view/lineWords.ts'
 import type { HandRow, LineDoes } from '../../core/view/lineView.ts'
 import { NEW } from '../../core/view/gardenWords.ts'
-import { LINE_CARD } from '../../core/view/lineWords.ts'
 import { namesOf } from '../../core/view/runWords.ts'
 import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
 import { createCoasterScene, withAdd, type DrawnTrack } from '../builder/coasterScene.ts'
@@ -116,8 +115,6 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
   let card: number | 'drawn' | null = null
   let picked: number | null = null
   let bring = false, knows = false, dressing = false
-  /** He asked whether the glass holds. */
-  let asked = false
   let test: Test | null = null
   let aim: CoasterAim | null = null, aimKey = '', aimPark: FbPark | null = null, aimHold: CoasterHold | null = null
   let pulling = false, pulled = 0
@@ -415,7 +412,6 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
           else if (set(c.id, { [data.set!]: data.value }) && data.set === 'tune') host.playTune(data.value as LineTune, middleOf(c), 1)
           break
         case 'blinds': if (set(c.id, { blinds: data.down === '1' })) host.play('ui.click', 0.7); break
-        case 'holds': asked = !asked; break
         case 'camera': { const q = picked === null ? undefined : s.reading.run.pieces[picked]; if (q) { set(c.id, { camera: (s.reading.run.points[q.a]!.s + s.reading.run.points[q.b]!.s) / 2 }); host.play('ui.click') } break }
         case 'draw': if (host.act({ type: 'coaster', do: 'draw', id: c.id })) host.play('ui.card'); break
         case 'back': if (host.act({ type: 'coaster', do: 'back' })) { if (!openOne()) card = null; test = null; picked = null } break
@@ -456,14 +452,14 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     const priceM = whole && !c ? laidPriceM(host.park(), hold, groundOf(host.park(), hold)!, whole) : 0, pens = r.answers.filter((a) => stirs(a) >= 0.3).map((a) => a.name)
     const paper = c && drawingOf(c, 0, 0)
     return {
-      id: c ? c.id : 'drawn', name: c ? c.name : null, riding, ...(c && host.seat?.() ? { seat: SEAT_WORDS.train } : {}), rode: ((n) => (n ? LINE_CARD.rode(n.yesterday, n.today) : ''))(c?.open !== undefined ? host.rode(c.id) : null), here: c?.open !== undefined ? host.here?.(c.id) ?? null : null, coaster: c, reading: r, notes: notesOf(park, r), per: host.per ?? 1, sentence: coasterSentence(park, r), at: riding ? test!.s : null,
-      before: since(card!, r), told: !riding, crowd: crowdOf(r.thrill), build: !c && whole ? { priceM, paid: priceM <= host.cashM() + 1e-9, stuck: stuck(whole)?.says ?? would(whole).no ?? null, does: would(whole), came: ((x) => x && COASTER_CARD.came(x.n, x.glass, x.m))(hold.station ? newIn(hold.station, whole, hold.paper) : null) } : null,
+      id: c ? c.id : 'drawn', name: c ? c.name : null, riding, ...(c && host.seat?.() ? { seat: SEAT_WORDS.train } : {}), here: c?.open !== undefined ? host.here?.(c.id) ?? null : null, coaster: c, reading: r, notes: notesOf(park, r), per: host.per ?? 1, sentence: coasterSentence(park, r), at: riding ? test!.s : null,
+      before: since(card!, r), told: !riding, crowd: crowdOf(r.thrill), build: !c && whole ? { priceM, paid: priceM <= host.cashM() + 1e-9, stuck: stuck(whole)?.says ?? would(whole).no ?? null, does: would(whole), came: ((x) => x && COASTER_CARD.came(x.n, x.m))(hold.station ? newIn(hold.station, whole, hold.paper) : null) } : null,
       backM: c && park.coasterBack?.id === c.id && (c.open === undefined || backUntil > clock) ? park.coasterBack.priceM : null,
       sellM: !c || (c.open === undefined && park.coasterBack?.id === c.id && park.coasterBack.was === null) ? null : coasterSoldM(c),
       trainsMost: trainsMost(run), trainM: COASTER.priceM.train, cashM: host.cashM(), pickedPiece: q ? picked : null,
       piece: c && q ? { m: run.points[q.b]!.h, up: liftsTo(c, picked!, 1), down: liftsTo(c, picked!, -1), rough: r.thrills.some((t) => t.why === 'rough' && t.piece === picked), braked: q.to.brake === true } : null, rough: roughIn(run).filter((x) => !run.pieces[x.piece]!.to.brake).length,
-      glass: c ? glassCard(park, c, r, true, asked) : null, hint: !knows, dressing, heads: park.pens.map((p) => ({ pen: p.id, name: p.name })), stirred: pens.length && c?.open !== undefined ? COASTER_CARD.stirred(namesOf(pens)) : '',
-      drawn: !!paper && !!park.drawings?.some((d) => d.name === c!.name && JSON.stringify(d.track) === JSON.stringify(paper.track)), photo: ((p) => (c && p ? { url: p.url, says: COASTER_CARD.photo(c.name, p.beside) } : null))(c && !q ? photos.get(c.id) : undefined),
+      glass: c ? glassCard(park, c, r, true) : null, hint: !knows, dressing, heads: park.pens.map((p) => ({ pen: p.id, name: p.name })), stirred: pens.length && c?.open !== undefined ? COASTER_CARD.stirred(namesOf(pens)) : '',
+      drawn: !!paper && !!park.drawings?.some((d) => d.name === c!.name && JSON.stringify(d.track) === JSON.stringify(paper.track)), photo: ((p) => (c && p ? { url: p.url, says: p.beside } : null))(c && !q ? photos.get(c.id) : undefined),
     }
   }
 
@@ -622,7 +618,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
           // Pressed, it is answered where the track comes home, yes or no (`hand`).
           `<button data-action="co-glass" class="${hold.glass ? 'on' : ''}">${esc(TUNNEL_HAND.tile)}<small> ${esc(KEY.glass)}</small></button>${hold.glass ? `<div class="fb-line-say">${esc(TUNNEL_HAND.says)}</div>` : ''}` +
           (home ? `<button data-action="co-home">${esc(hold.after.length ? COASTER_TILES.join : COASTER_TILES.home)}</button>` : '') + (hold.of && hold.after.length > 1 ? `<button data-action="co-more">${esc(COASTER_TILES.nextToo)}</button>` : '') +
-          (s && r ? coasterSoFar(r, notesOf(s.on.park, r)) : '') + `<div class="fb-line-say">${esc(COASTER_TILES.keys)} ${esc(COASTER_TILES.back)}</div>`
+          (s && r ? coasterSoFar(r, notesOf(s.on.park, r)) : '') + `<div class="fb-line-say">${esc(COASTER_TILES.back)}</div>`
       } else if (inHand) under = `<div class="fb-line-say">${esc(hold.paper ? COASTER_TILES.turnPaper : COASTER_TILES.turn)}</div>`
       return { tab: 'rides', tiles, ...(under ? { under } : {}) }
     },

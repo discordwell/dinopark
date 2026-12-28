@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { coatInk } from '../../assets/looks/brochure/coats.ts'
 import { GARDEN_SAYS } from '../../core/view/gardenWords.ts'
-import { FETCHED, LEAVE } from '../../core/view/runWords.ts'
+import { LEAVE } from '../../core/view/runWords.ts'
 import { act } from '../../core/frontback/actions.ts'
 import { emptied, emptyOf, type EmptyPen } from '../../core/frontback/left.ts'
 import { newFbPark, type FbPark, type FbPen } from '../../core/frontback/park.ts'
@@ -14,7 +14,7 @@ describe('the place one of his has left', () => {
   const g = emptied(pen, 9, { kind: 'company', nth: 0 })
   it('says whose it is and where that one lives now, draws it as it was, and asks before it is taken up', () => {
     const html = placeHtml(g, false)
-    for (const s of ['Juniper’s place', 'Juniper lives at the small zoo now', coatInk.moss, 'Remove the pen']) expect(html).toContain(s)
+    for (const s of ['Juniper’s pen', 'Juniper lives at the small zoo now', coatInk.moss, 'Remove the pen']) expect(html).toContain(s)
     expect(placeHtml(g, true)).toContain('class="up sure"')
     expect(html).not.toMatch(/undefined|null|NaN/)
   })
@@ -31,15 +31,14 @@ describe('the place one of his has left', () => {
     expect(down.ok && down.park.grounds).toEqual([g])
     expect(act(at(g), { type: 'placeSign', id: g.id, up: false }).ok).toBe(false)
   })
-  it('is told of as the van comes, by name and with where it goes', () => { expect(FETCHED('Juniper', { kind: 'company', nth: 0 })).toMatch(/^Juniper goes to live at the small zoo\./) })
 })
 it('says what comes along and what stays so that both are true', () => {
-  const all = { statues: true, garden: true, early: false, also: false }
+  const all = { statues: true, garden: true, early: false }
   expect(`${LEAVE.nothing} ${LEAVE.rest(all)}`).not.toMatch(/what you made|\btoo\b/i)
-  expect(LEAVE.rest({ ...all, statues: false, garden: false, also: true })).toBe('The houses and the walks stay here too.')
+  expect(LEAVE.rest({ ...all, statues: false, garden: false })).toBe('Buildings and paths stay here.')
   expect(LEAVE.rest({ ...all, garden: false, early: true })).toBe('Your statues come along.')
   // R420: the garden stays no more.
-  expect(LEAVE.rest(all)).toBe('Your statues and your garden come along. The houses and the walks stay here.')
+  expect(LEAVE.rest(all)).toBe('Your statues and garden come along. Buildings and paths stay here.')
   expect(LEAVE.rest({ ...all, statues: false, early: true })).toBe('Your garden comes along.')
 })
 it('says whose statue a walk has already', () => {

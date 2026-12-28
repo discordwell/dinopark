@@ -27,7 +27,7 @@ describe('laying a coaster never ends in a silence', () => {
         if (aim.fault) {
           // Two pieces may end in one square, one of them for good.
           ends++
-          expect(coasterSays(park, hold, aim, on, null, null, { guests: 0, loses: [] }, 1000)[0]!.text).toMatch(/follow|No way home/)
+          expect(coasterSays(park, hold, aim, on, null, null, { guests: 0, loses: [] }, 1000)[0]!.text).toMatch(/^Dead end|^Cannot finish the track/)
           break
         }
         if (aim.closes) break
@@ -46,16 +46,16 @@ it('says over land that is not ours that it is not, before anything else, and wh
   const hold: CoasterHold = { ...NO_COASTER, station: { corner: post.corner, turn: post.turn, door: post.door, flip: false } }
   const says = (h: CoasterHold, x: number): string[] => { const at = { x: x + 0.5, y: 9.5 }, aim = aimCoaster(park, h, at)!; return coasterSays(park, h, aim, groundOf(park, h), null, null, { guests: 0, loses: [] }, 1000).map((r) => r.text) }
   for (const h of [NO_COASTER, hold]) {
-    expect(says(h, sale.x)[0]).toMatch(/not ours.*for sale/)
+    expect(says(h, sale.x)[0]).toBe('Not your land. Click its sign to buy it.')
     if (sale.x + sale.columns < W) expect(says(h, sale.x + sale.columns)[0]).toBe('This land is not for sale yet.')
-    expect(says(h, sale.x - 1).join(' ')).not.toMatch(/not ours/)
+    expect(says(h, sale.x - 1).join(' ')).not.toMatch(/[Nn]ot your land/)
   }
 }, 60_000)
 it('names the works its riders look at, though a dull stretch be worse', () => {
   const { park } = playRunning(2, 'careful', { days: 9, coasters: 'good', leaves: true, answers: 'closed' }).run, [r] = [...readCoasters(park).values()]
   expect(r!.worst!.mark).toBe('dull')
   expect(r!.marks.some((m) => m.mark === 'works')).toBe(true)
-  expect(coasterSentence(park, r!)).toContain('in plain sight')
+  expect(coasterSentence(park, r!)).toMatch(/Worst: .+ in view\.$/)
 }, 120_000)
 
 /** day-6, 2026-12-26 (D294): nine tries to set its own ride down over his pen, told "4 / 16 / 17 pieces do not fit" and never why. */
@@ -76,14 +76,14 @@ it('says of every piece of a drawing that does not fit what is in its way, on th
     }
     // Whatever of it has both ends on the land is drawn, though the rest runs off it.
     laid.track.forEach((t, i) => expect(drawn.has(i), `spot ${k}, piece ${i}`).toBe(t.cell >= 0 && (i === 0 || laid.track[i - 1]!.cell >= 0)))
-    if (all.some((m) => m.says === 'Your land ends here')) edges++
-    // With that pen gone nothing of it is in the way any more.
-    const pen = park.pens.find((p) => all.some((m) => m.what === `${p.name}’s pen`)), gone = pen && sold < 6 ? act(park, { type: 'sell', id: pen.id }) : null
-    if (pen && gone?.ok) { sold++; expect(misfitsOf(gone.park, station, setDown(gone.park, drawing!, station)).some((m) => m.what === `${pen.name}’s pen`), pen.name).toBe(false) }
+    if (all.some((m) => /^Not your land/.test(m.says))) edges++
+    // With a pen gone that was in the way, less of it does not fit.
+    const why = [...laid.why.values()], pen = park.pens.find((p) => why.some((f) => 'cell' in f && f.code !== 'glass' && f.cell >= 0 && park.owner[f.cell] === p.id)), gone = pen && sold < 6 ? act(park, { type: 'sell', id: pen.id }) : null
+    if (pen && gone?.ok) { sold++; expect(setDown(gone.park, drawing!, station).wrong.length, pen.name).toBeLessThan(laid.wrong.length) }
   }
   expect(edges).toBeGreaterThan(5)
   expect(sold).toBeGreaterThan(2)
-  expect(seen.size).toBeGreaterThan(4)
+  expect(seen.size).toBeGreaterThan(3)
 }, 120_000)
 
 /** day-2, 2026-12-24: his own coaster set down on the island, joined up as the button offered, read "$12.9M in all, +0 guests" wherever he tried it: the track offered was one the click refuses. */

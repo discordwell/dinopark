@@ -35,8 +35,8 @@ import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { blockedUnder, nearFit } from '../../core/view/nearFit.ts'
 import { GOLD_EDGE, createEdgeButton, offWindow } from './edgeMark.ts'
 import { boardHangs, buildingEntities, builtEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
-import { armouryOutOfReachM, gateRound, heldPaid, heldPriceM, fitsKept, lostLines, openFirst, ownerMoment, saleSign, towersOpened, towerSpots, shortOfCash, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, HAMMER_SAYS, OPEN_FIRST, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, MEND_BOWL, MEND_PATH, FITS_CASH, FITS_WAY_CASH, FITS_NOWHERE, FITS_TURNED, FIRST_LINE, LACK_FIRST, LAND_ASKS, LAND_FIRST, LAND_YES, LANES_LAID, NO_STATION_SPOT, PART_NAME, LIT_GROUND, SHUT_LINE, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { armouryOutOfReachM, gateRound, heldPaid, fitsKept, lostLines, openFirst, ownerMoment, saleSign, towersOpened, towerSpots, shortOfCash, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
+import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, HAMMER_SAYS, OPEN_FIRST, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, MEND_BOWL, MEND_PATH, FITS_NOWHERE, FITS_TURNED, LACK_FIRST, LAND_FIRST, LAND_YES, LANES_LAID, NO_STATION_SPOT, PART_NAME, LIT_GROUND, SHUT_LINE, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, ICE_AGE, MOVE, SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -54,7 +54,8 @@ import { SURE_MS } from '../running/twice.ts'
 import { looseAt, withLoose } from './loose.ts'
 import { screenKind } from '../../core/frontback/screen.ts'
 import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
-import { OWN_WAY, SALE_TILL } from '../../core/view/runWords.ts'
+import { goodSpot } from '../../core/view/goodSpot.ts'
+import { BEST_PLACE, OWN_WAY, SALE_TILL } from '../../core/view/runWords.ts'
 import { SHELF_CSS, shelfTiles, tabOpen, tabRow, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
 import { createTopDownScene, type CellMark, type PlanFrame } from './topDownScene.ts'
 import type { Walker } from './crowd.ts'
@@ -550,7 +551,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
    * stands at the window's edge, its point towards it (round twenty's seed 7: all three were off screen): a tower's, or the
    * gold square's (zoo-1 looked for ground a keeper reaches in about twenty places).
    */
-  const drawEdge = (spots: readonly { corner: number; colour: string; icon: string }[], side: number): void => {
+  /** What the best place for the animal in hand costs with the way to it. */
+  const bestM = ({ park, held }: FbModel): string | null => { const spot = held?.kind === 'part' && held.part.type === 'pen' ? goodSpot(park, held.part.species) : null; return spot && money(spot.priceM) }
+  const drawEdge = (spots: readonly { corner: number; colour: string; icon: string; says?: string }[], side: number): void => {
     const margin = FB_VIEW.towerEdgePixels
     const middles = spots.map((t) => {
       const c = cellCentre(cellOf(Math.min(W - 1, xOf(t.corner) + (side >> 1)), Math.min(H - 1, yOf(t.corner) + (side >> 1))))
@@ -561,7 +564,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     if (far) edgeAt = squareCells(far.corner, side) ?? []
     // On the window and seen from afar it is a few pixels of gold among as many colours ("looking for the gold square took me 6 tries", day-6): its mark stands over it.
     const near = to ? undefined : byNearness[0], small = near && (side * M) / scene.metresPerPixel() < FB_VIEW.goldSmallPixels
-    towerEdge.show(far ? { at: far.at, colour: far.colour, icon: far.icon } : near && small ? { at: { x: near.at.x, y: near.at.y - FB_VIEW.goldMarkUp }, colour: near.colour, icon: near.icon, over: 'through' } : null, margin, (p) => covered(p.x, p.y, margin / 2))
+    towerEdge.show(far ? { at: far.at, colour: far.colour, icon: far.icon, ...(far.says ? { says: far.says } : {}) } : near && small ? { at: { x: near.at.x, y: near.at.y - FB_VIEW.goldMarkUp }, colour: near.colour, icon: near.icon, over: 'through' } : null, margin, (p) => covered(p.x, p.y, margin / 2))
   }
   const TOWER_EDGE = 'M-4 7V-3L-6 -3L0 -9L6 -3L4 -3V7Z'
   let towerMoveKey = ''
@@ -653,7 +656,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     let placement: Placement
     /** A click that would shut the park: its red ticket at the place the shut is (stranger R, f146). */
     let shut: Placement | null = null
-    if (!pr.ok) placement = { spot, reason: ticketOf(pr.refusal, park, h.held.kind === 'stake') }
+    if (!pr.ok) placement = { spot, reason: ticketOf(pr.refusal) }
     else {
       const after = pr.after
       /** Where a route's price stands: the cell nearest its middle whose ticket does not lie under the guests' (whole-1, whole-4: hidden on one of four turns). */
@@ -788,7 +791,6 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   /** What mends a lack. Where hedges can be had (the running zoo, R299) and one would do, the crossed eye is met with it, not with a pen moved. */
   const lackSays = (park: FbPark, lack: Exclude<Lack, null>, pen: number, name: string): string => {
     const by = lack === 'eye' && runningPart?.shelves?.some((s) => s.tab === 'garden') ? screenKind(park, pen) : null
-    if (lack === 'bowl' && !park.buildings.some((b) => b.kind === 'yard')) return FIRST_LINE.yard(name)
     return by ? HEDGE_FIRST(name, by) : LACK_FIRST[lack](name)
   }
   /** The gate boards the last frame placed, for signs(). */
@@ -961,7 +963,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     saleButton.hidden = !sale || !foot || !top
     if (!sale || !foot || !top) return
     const ticket = clock < sale.until ? sale.ticket : null
-    const label = ticket ?? (sale.asks ? `${LAND_ASKS(sale.sign.columns, money(sale.sign.priceM))} ${landSays(m.park)}`.trim() : money(sale.sign.priceM))
+    const label = ticket ?? (sale.asks ? landSays(m.park) : money(sale.sign.priceM))
     if (saleButton.dataset.label !== label) {
       saleButton.dataset.label = label
       saleButton.innerHTML = `<b${sale.asks && !ticket ? ' class="asks"' : ''}>${esc(label)}${sale.asks && !ticket ? `<i data-yes>${LAND_YES} ${money(sale.sign.priceM)}</i>` : ''}</b>`
@@ -1194,11 +1196,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // Nowhere this way round: said only when no other way round fits either (stranger I, 227, 261, 266: "No room
       // for a tyrannosaurus" stood while a spot fitted, turned).
       const nowhere = m.phase.kind === 'build' && m.held !== null && fitsNow(m).length === 0
-        // Stranger Y (042): a part the cash does not pay for is said as money, not as land; but one that has no ground anywhere is not saved for in vain (D112).
+        // One that has no ground anywhere is not saved for in vain (D112). What it costs and what there is stands on its tile and at the pointer.
         ? (nowhereAt(m) ? NO_ROOM_FOR.says(heldName(m.park, m.held).toLowerCase(), nowhereAt(m)!)
-          : !heldPaid(m.park, m.held) ? FITS_CASH(heldName(m.park, m.held), heldPriceM(m.park, m.held), m.park.cashM)
-          : fitsTurned(m) ? FITS_TURNED(heldName(m.park, m.held))
-          : shortOfCash(m.park, m.held) ? FITS_WAY_CASH(heldName(m.park, m.held), m.park.cashM) : FITS_NOWHERE(heldName(m.park, m.held)))
+          : !heldPaid(m.park, m.held) ? null
+          : fitsTurned(m) ? FITS_TURNED()
+          : shortOfCash(m.park, m.held) ? null : FITS_NOWHERE(heldName(m.park, m.held)))
         // R146 (2): a station in hand that fits, but nowhere it would reach the red path.
         : shut?.section === 's7' && spots.length === 0 && heldId(m.held) === 'building.station' ? NO_STATION_SPOT
         : null
@@ -1314,7 +1316,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // Refused by the ground, the nearest that would take it (view/nearFit.ts): what the hand calls white is pointed at too while it is off the window.
       const blocked = hand && !hand.preview.ok && m.held && m.held.kind !== 'stake' && !['cash', 'off-site', 'parcel-closed'].includes(hand.preview.refusal.code) ? { hand, held: m.held } : null
       const white = blocked ? nearFit(m.park, blocked.held, cellOf(xOf(blocked.hand.corner) + (blocked.hand.side >> 1), yOf(blocked.hand.corner) + (blocked.hand.side >> 1)), ways(m))?.cells ?? [] : []
-      drawEdge(white.length ? [{ corner: white[0]!, colour: '#ffffff', icon: GOLD_EDGE }] : towerAt.length ? towerAt.map((t) => ({ corner: t.corner, colour: TOWER_MARK_COLOUR[t.tag], icon: TOWER_EDGE })) : m.held && f.suggested.length ? [{ corner: Math.min(...f.suggested), colour: '#ffb928', icon: GOLD_EDGE }] : [], white.length || towerAt.length ? towerSide : Math.round(Math.sqrt(f.suggested.length)) || towerSide)
+      drawEdge(white.length ? [{ corner: white[0]!, colour: '#ffffff', icon: GOLD_EDGE }] : towerAt.length ? towerAt.map((t) => ({ corner: t.corner, colour: TOWER_MARK_COLOUR[t.tag], icon: TOWER_EDGE })) : m.held && f.suggested.length ? [{ corner: Math.min(...f.suggested), colour: '#ffb928', icon: GOLD_EDGE, says: BEST_PLACE(bestM(m)) }] : [], white.length || towerAt.length ? towerSide : Math.round(Math.sqrt(f.suggested.length)) || towerSide)
       for (const x of m.running.marks ?? []) marks.push(x as CellMark)
       // Round twenty-three: a move the advisor names for a tower, in pictures: the pen lifted where it stands, its ground
       // where the move puts it, and the platform that becomes the tower with the two it already sees, in the tower's mark.

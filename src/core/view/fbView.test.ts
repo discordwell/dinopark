@@ -1,17 +1,16 @@
 import { playRunning } from '../running/play.ts'
 import { ARMOURY_WHERE, NEED_LINE } from './fbWords.ts'
-import { SHORT_COMES } from './runWords.ts'
 import { describe, expect, it } from 'vitest'
 import { DAY, FB_SPECIES, ICE_AGE, LAND, ROUNDS, SECTIONS, TOWER } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
 import { H, KIND, TURNS, W, maxXOf, newFbPark, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { morningAfter } from '../frontback/morning.ts'
 import { breachesOf, readPark, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
-import { BOWL_MOVE, BUTTON, LETTER, MEND_PATH, SHUT_LINE, TOWER_MOVE, TOWER_TURN, FITS_CASH, SAVE_LAST, REPEAT_KIND } from './fbWords.ts'
+import { BOWL_MOVE, BUTTON, LETTER, MEND_PATH, SHUT_LINE, TOWER_MOVE, TOWER_TURN, SAVE_LAST, REPEAT_KIND } from './fbWords.ts'
 import { advice } from '../frontback/players.ts'
 import { gateSigns, iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, towerGain, gateRound, screenAdvice, viewsSpoiled, heldPaid, heldPriceM, repeatKind, penClickedThrough, shortOfCash, isHisOwn } from './fbView.ts'
+import { FB_IDLE, THEMES, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, towerGain, gateRound, screenAdvice, viewsSpoiled, heldPaid, heldPriceM, repeatKind, penClickedThrough, shortOfCash, isHisOwn } from './fbView.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
@@ -164,7 +163,7 @@ describe('a tool the cash no longer pays for', () => {
     const poor = { ...park, cashM: heldPriceM(park, held) - 0.2 }
     expect(heldPriceM(park, held)).toBeGreaterThan(0)
     expect(heldPaid(poor, held)).toBe(false)
-    expect(FITS_CASH('Keeper yard', heldPriceM(park, held), poor.cashM)).not.toMatch(/room|land/)
+    expect(fitCorners(park, held, 'south').length).toBeGreaterThan(0)
   })
   // Stranger Y: "No room for a keeper yard on our land. Click a pen to move it." while a click on a pen did nothing.
   it('opens the pen a refused click lands on, and builds where the click is not refused', () => {
@@ -198,16 +197,9 @@ describe('the first sentences of a new zoo', () => {
     expect(fbFrame(none, FB_IDLE).line).toMatch(/^Buy a [a-z]+ to bring guests\.$/)
     expect(fbFrame(one, FB_IDLE).line).toMatch(/would bring more guests\.$/)
   })
-  it('say what a first yard is for, and of the next where it goes', () => {
-    const none = parkWhen((p) => advice(p).need.kind === 'bowl' && !p.buildings.some((b) => b.kind === 'yard'))
-    expect(fbFrame(none, FB_IDLE).line).toMatch(/is hungry: build a keeper yard\.$/)
-    const next = parkWhen((p) => advice(p).need.kind === 'bowl' && p.buildings.some((b) => b.kind === 'yard') && advice(p).click?.type !== 'move')
-    expect(fbFrame(next, FB_IDLE).line).toMatch(/beside its lane\.$/)
-  })
-  it('count in tens how many come, so that the line is not another at each guest', () => {
-    expect(new Set([1013, 1014, 1019].map((n) => SHORT_COMES(n, 1040, ''))).size).toBe(1)
-    expect(SHORT_COMES(1039, 1040, '')).toBe('About 1030 a month come of the 1040 they ask.')
-    expect(SHORT_COMES(63, 80, '')).toBe('About 60 a month come of the 80 they ask.')
+  it('say of one that is hungry what to build', () => {
+    const hungry = parkWhen((p) => advice(p).need.kind === 'bowl' && advice(p).click?.type !== 'move')
+    expect(fbFrame(hungry, FB_IDLE).line).toMatch(/is hungry: build a keeper yard nearby\.$/)
   })
 })
 
@@ -224,11 +216,18 @@ describe('money said where it moves', () => {
   })
 })
 
+// 2026-12-28: only two animals are colossal and a viewing tower needs three, so "needs 1 more kind of colossal animal in view" asked for what cannot be had.
+it('names no theme that has not three kinds of animal to it', () => {
+  for (const t of THEMES) expect(Object.values(FB_SPECIES).filter((s) => s.tags.includes(t)).length, t).toBeGreaterThanOrEqual(3)
+  expect(THEMES).not.toContain('colossal')
+  expect(THEMES.length).toBe(5)
+})
+
 describe('the letter that opens the towers', () => {
   it('is the round towers open in, and says what makes one and where it is made', () => {
-    const species = Object.keys(FB_SPECIES).filter((s) => FB_SPECIES[s as keyof typeof FB_SPECIES].round <= TOWER.round), notes = Object.keys(TOWER_MARK_COLOUR).flatMap((t) => [...species.map((s) => TOWER_WORDS.note(`a ${s}`, t as Tag)), TOWER_WORDS.noteUp('Daisybel')])
+    const notes = [...THEMES.map((t) => TOWER_WORDS.note(t)), TOWER_WORDS.noteBare, TOWER_WORDS.noteUp('Daisybel')]
     for (const note of notes) {
-      expect(note).toMatch(/^New: a viewing tower/)
+      expect(note).toMatch(/^New: viewing tower\./)
       // Round twenty-one: art's tall sheet has three lines under its rule; at 156 characters it ran off the sheet's foot.
       expect(note.length, note).toBeLessThanOrEqual(FB_VIEW.tallNoteChars)
     }

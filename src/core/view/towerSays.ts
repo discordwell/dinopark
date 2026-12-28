@@ -10,12 +10,12 @@ import { TURNS, penById, penEnds, sideOf, squareCells, type FbPark, type Turn } 
 import type { Need } from '../frontback/players.ts'
 import { palette } from '../frontback/view.ts'
 import { sceneCount } from '../frontback/rules.ts'
-import { fenceShown, towerAsksOwn, towerGain, towerSpots, towerWay, towersOpened, type HandFrame, type Held } from './fbView.ts'
+import { THEMES, fenceShown, towerAsksOwn, towerGain, towerSpots, towerWay, towersOpened, type HandFrame, type Held } from './fbView.ts'
 import { animalName } from './fbWords.ts'
 import { TOWER_WORDS } from './runWords.ts'
 
 /** The kind a platform sees three of, or null. */
-const madeOf = (park: FbPark, front: number): Tag | null => (['grazer', 'hunter', 'large', 'cretaceous', 'jurassic', 'colossal'] as const).find((t) => sceneCount(park, front, t) >= SCENE_SPECIES) ?? null
+const madeOf = (park: FbPark, front: number): Tag | null => THEMES.find((t) => sceneCount(park, front, t) >= SCENE_SPECIES) ?? null
 
 /** Placed as it is in the hand it lets a tower stand: which platform, and the three it would see. */
 export function towerHere(park: FbPark, hand: HandFrame): string | null {
@@ -38,7 +38,7 @@ export function towerThere(park: FbPark, held: Held, turns: readonly Turn[]): st
 export function towerNext(park: FbPark, pen: number): string | null {
   const at = penById(park, pen), front = at ? penEnds(at).front : -1
   if (!at || at.tower || front < 0 || park.round < TOWER.round) return null
-  const near = (['grazer', 'hunter', 'large', 'cretaceous', 'jurassic', 'colossal'] as const).filter((t) => sceneCount(park, front, t) === SCENE_SPECIES - 1)
+  const near = THEMES.filter((t) => sceneCount(park, front, t) === SCENE_SPECIES - 1)
   if (!near.length) return null
   for (const { part, ready } of [...palette(park)].sort((a, b) => a.priceM - b.priceM)) {
     if (!ready || part.type !== 'pen' || part.fence !== fenceShown(park, part.species) || !near.some((t) => FB_SPECIES[part.species].tags.includes(t))) continue
@@ -54,7 +54,7 @@ export function towerNext(park: FbPark, pen: number): string | null {
 export function towerNote(park: FbPark): string | null {
   const way = towerWay(park)
   if (!way) return towerAsksOwn(park) ? TOWER_WORDS.noteBare : null
-  return way.kind === 'upgrade' ? TOWER_WORDS.noteUp(penById(park, way.pen)!.name) : TOWER_WORDS.note(way.kind === 'pen' ? `a ${animalName(way.part.species).toLowerCase()}` : penById(park, way.id)!.name, way.tag)
+  return way.kind === 'upgrade' ? TOWER_WORDS.noteUp(penById(park, way.pen)!.name) : TOWER_WORDS.note(way.tag)
 }
 
 /** The assistant's need where it is an animal that would make a tower: his line, and the ground it is about. */

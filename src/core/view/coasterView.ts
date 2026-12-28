@@ -18,11 +18,12 @@ import { KIND, buildingById, cellOf, inParcel, isPath, penById, plotOnOffer, xOf
 import { postCells } from '../frontback/lineAct.ts'
 import type { Mark } from '../frontback/rideSight.ts'
 import { drawsOf, gateOf, reachShare, stepsTo } from '../running/sights.ts'
-import { COASTER_BLOCKED, COASTER_BRAKE, COASTER_HAND, COASTER_PIECE, COASTER_REFUSED, COASTER_SAYS, COASTER_STUCK, COASTER_WAY, DOES_SAY, THRILL_SAYS, WILL_NOT, WILL_SAY } from './coasterWords.ts'
+import { COASTER_BRAKE, COASTER_HAND, COASTER_SAYS, THRILL_SAYS, WILL_NOT } from './coasterWords.ts'
 import { glassSays, markSays, sightName, takesRoom, thingAt, type HandRow, type LineDoes } from './lineView.ts'
 import { NO_PURSE, noSays } from './noWords.ts'
-import { coasterUpkeepM } from '../frontback/rides.ts'
-import { LINE_HAND, WORKS_CALLED } from './lineWords.ts'
+import { NO_WHY, after, bare, handNo } from './refusals.ts'
+import { coasterUpkeepM, rideById } from '../frontback/rides.ts'
+import { LINE_HAND, MARK_SAYS, REACTS, WORKS_CALLED } from './lineWords.ts'
 import { LONG_WALK, namesOf } from './runWords.ts'
 import { glassTo, placeBy, placeFault, waysOut } from '../frontback/tunnelWay.ts'
 import { glassIn, glassM, inGlassWay, placeAt, sound, trackTunnels } from '../frontback/tunnel.ts'
@@ -197,23 +198,21 @@ export function litForCoaster(park: FbPark, hold: CoasterHold, at?: { readonly x
   return (live.length ? live : wayBack(hold, on)?.next ?? []).map((n) => n.to.cell)
 }
 
-/** What a piece would strike, or the edge it would cross, as the hand says it. */
-function inTheWay(park: FbPark, hold: CoasterHold, fault: Refusal, own: number): string {
-  if (fault.code === 'off-site' || fault.code === 'parcel-closed' || fault.code === 'post') return COASTER_BLOCKED[fault.code]
-  if (fault.code !== 'low' && fault.code !== 'tall') return COASTER_BLOCKED.other
-  const { cell } = fault, need = needsAt(park, cell, own), k = park.kind[cell]!
-  if (fault.code === 'tall') return COASTER_BLOCKED.tall
-  if (stationCells(hold.station!).includes(cell)) return COASTER_BLOCKED.station
-  if ('m' in need && need.m < fault.needM - 0.01) {
-    const other = (park.coasters ?? []).find((c) => c.id !== own && runFor(c)!.points.some((p) => cellOf(Math.floor(p.x), Math.floor(p.y)) === cell))
-    return other ? COASTER_BLOCKED.track(other.name) : COASTER_BLOCKED.own
+/** Why a piece cannot lie there: the ride it would touch by its name, for a gondola's cabins are in the way of a track as well as another track. */
+function whyNot(park: FbPark, station: CoasterStation, fault: Refusal, own: number): string {
+  if (fault.code === 'glass') return glassSays(park, fault)
+  if (fault.code === 'low') {
+    if (stationCells(station).includes(fault.cell)) return NO_WHY.near('the station')
+    const by = fault.by === undefined ? undefined : rideById(park, fault.by), need = needsAt(park, fault.cell, own)
+    if (by) return NO_WHY.near(by.name)
+    if ('m' in need && need.m < fault.needM - 0.01) return NO_WHY.near('its own track')
   }
-  const pen = penById(park, park.owner[cell]!), house = buildingById(park, park.owner[cell]!)
-  return COASTER_BLOCKED.low(pen ? pen.name : house ? WORKS_CALLED[house.kind] : isPath(k) ? 'the path' : k === KIND.lane ? WORKS_CALLED.lane : 'the rocks')
+  // That it is too low is said by what comes after it, with the key that lifts it.
+  return (fault.code === 'low' ? null : handNo(fault.code)) ?? NO_WHY.taken
 }
 
-/** A stretch of a drawing that does not fit where it is held, all of it for one thing: its pieces, the piece the word goes to, and what is in the way. */
-export interface Misfit { readonly pieces: readonly number[]; readonly at: { readonly x: number; readonly y: number; readonly h: number }; readonly what: string; readonly says: string }
+/** A stretch of a drawing that does not fit where it is held, all of it for one thing: its pieces, the piece the word goes to, and why. */
+export interface Misfit { readonly pieces: readonly number[]; readonly at: { readonly x: number; readonly y: number; readonly h: number }; readonly says: string }
 /** Pieces that do fit between two stretches with the same thing in their way, that are said once all the same. */
 const SAME_WAY = 2
 /** Why a drawing does not fit where it is held, stretch by stretch from the station on (D294: "Planet Coaster's blueprints tell you WHAT collides, this only counts pieces"). */
@@ -228,24 +227,10 @@ function foundMisfits(park: FbPark, station: CoasterStation, laid: SetDown): rea
   const on = stood(park, station)
   if ('code' in on || !laid.wrong.length) return []
   const { out } = endsOfStation(station), points = new Map(stretchesOf({ station, track: laid.track }).flatMap((s) => s.pieces.map((p) => [p.i, s.points[(p.a + p.b) >> 1]!] as const)))
-  const named = (i: number): { readonly what: string; readonly says: string } => {
-    const fault = laid.why.get(i)!
-    if (fault.code === 'glass') return { what: thingAt(on.park, fault.cell) ?? COASTER_WAY.other.what, says: glassSays(on.park, fault).replace(/\.$/, '') }
-    if (fault.code === 'off-site' || fault.code === 'parcel-closed' || fault.code === 'tall' || fault.code === 'post' || fault.code === 'steep') return COASTER_WAY[fault.code]
-    const cell = 'cell' in fault ? fault.cell : -1
-    if (stationCells(station).includes(cell)) return COASTER_WAY.station
-    const need = cell < 0 ? null : needsAt(on.park, cell, on.id)
-    if (fault.code === 'low' && need && 'm' in need && need.m < fault.needM - 0.01) {
-      const other = (on.park.coasters ?? []).find((c) => runFor(c)!.points.some((p) => cellOf(Math.floor(p.x), Math.floor(p.y)) === cell))
-      return other ? COASTER_WAY.thing(other.name) : COASTER_WAY.own
-    }
-    const what = cell < 0 ? null : thingAt(on.park, cell)
-    return what ? COASTER_WAY.thing(what) : COASTER_WAY.other
-  }
-  const groups: { pieces: number[]; what: string; says: string }[] = []
+  const groups: { pieces: number[]; says: string }[] = []
   for (const i of laid.wrong) {
-    const { what, says } = named(i), last = groups.at(-1)
-    if (last?.says === says && i - last.pieces.at(-1)! <= SAME_WAY + 1) last.pieces.push(i); else groups.push({ pieces: [i], what, says })
+    const says = bare(whyNot(on.park, station, laid.why.get(i)!, on.id)), last = groups.at(-1)
+    if (last?.says === says && i - last.pieces.at(-1)! <= SAME_WAY + 1) last.pieces.push(i); else groups.push({ pieces: [i], says })
   }
   return groups.map((g) => {
     // On the middle one of them; of those beyond the edge, where the track leaves the land.
@@ -305,20 +290,20 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
   if (aim.fault) {
     const { code } = aim.fault
     if (aim.fault.code === 'glass') return [row(null, glassSays(on?.park ?? park, aim.fault), true)]
-    const why = on && (aim.dead || aim.stuck !== undefined) ? inTheWay(on.park, hold, aim.fault, on.id) : ''
+    const why = on && (aim.dead || aim.stuck !== undefined) ? after(whyNot(on.park, hold.station!, aim.fault, on.id)) : ''
     if (aim.dead) return [row(null, COASTER_HAND.dead(why), true), row(null, COASTER_HAND.deadBut[aim.dead]), ...through]
     if (aim.stuck !== undefined) return [row(null, COASTER_HAND.stuck(why), true), row(null, COASTER_HAND.wayBack(aim.stuck)), ...through]
     if (!hold.station && code === 'half-track') return [row(null, COASTER_HAND.shutIn, true)]
-    return [row(null, !hold.station && code === 'occupied' ? 'No room for a station here.' : COASTER_REFUSED[code] ?? noSays(on?.park ?? park, null, aim.fault, NO_PURSE), true)]
+    // The one thing that is too low for a station: a gondola's cabins over the way to its door.
+    return [row(null, !hold.station && code === 'low' ? NO_WHY.under('A gondola') : handNo(code, true) ?? noSays(on?.park ?? park, null, aim.fault, NO_PURSE), true)]
   }
   if (!hold.station || !on) {
     const st = aim.station && stood(park, aim.station), wayM = st && !('code' in st) ? st.pathM : 0
     if (hold.paper && aim.station && aim.laid && st && !('code' in st)) {
       const { before, after, wrong } = aim.laid, run = runFor({ station: aim.station, track: before })
       const priceM = run ? coasterPrice(park, aim.station, before, run, null, hold.paper).priceM + st.pathM : 0
-      if (!after.length) return [row(null, COASTER_HAND.fits), does.no ? row(null, does.no, true) : row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, cashM)), ...(does.says ?? [])]
-      const way = [...new Set(misfitsOf(park, aim.station, aim.laid).map((m) => m.what))]
-      return [row(null, COASTER_HAND.misfit(Math.max(1, wrong.length), way), true), row('money', COASTER_HAND.soFar(priceM))]
+      if (!after.length) return [does.no ? row(null, does.no, true) : row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, cashM)), ...(does.says ?? [])]
+      return [row(null, COASTER_HAND.misfit(Math.max(1, wrong.length)), true), row('money', COASTER_HAND.soFar(priceM))]
     }
     // In the zoo people walk there from the gate and home again.
     const from = st && !('code' in st) && st.park.buildings.some((b) => b.kind === 'visitorCenter') ? reachShare(stepsTo(st.park, gateOf(st.park))[aim.station!.door]!) : 1
@@ -328,13 +313,13 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
   if (!run || !end || !now) return out
   const glass = aim.closes ? [] : glassOf(on, hold, aim, run)
   if (glass.length) out.push(...glass)
-  else if (aim.closes) out.push(row(null, `${hold.after.length ? COASTER_HAND.joins : COASTER_HAND.home}${aim.asked || laidPriceM(park, hold, on, wholeOf(halfOf(hold, on), aim.add) ?? aim.add) > cashM + 1e-9 ? '' : ` ${COASTER_HAND.click}`}`))
+  else if (aim.closes) { if (!aim.asked && laidPriceM(park, hold, on, wholeOf(halfOf(hold, on), aim.add) ?? aim.add) <= cashM + 1e-9) out.push(row(null, hold.of ? COASTER_HAND.builds : COASTER_HAND.click)) }
   else out.push(row(null, `${COASTER_HAND.high(Math.round(end.h), kmh(end.v))}${aim.add.length > 1 ? `. ${COASTER_HAND.far(aim.add.length)}` : ''}`))
   if (aim.back) out.push(row(null, COASTER_HAND.instead(aim.back.pieces)))
   // Who answers, the most of it first.
   const was = new Map((before?.answers ?? []).map((a) => [a.pen, a]))
   const news = now.answers.map((a) => ({ a, by: a.worth - (was.get(a.pen)?.worth ?? 0) })).filter((x) => x.by >= 0.05).sort((x, y) => y.by - x.by)
-  for (const { a, by } of news.slice(0, 2)) out.push(row('paw', WILL_SAY[a.does](a.name, by)))
+  for (const { a, by } of news.slice(0, 2)) out.push(row('paw', REACTS(a.name, by)))
   const fresh = news.filter(({ a }) => !was.has(a.pen) && stirs(a) >= 0.3)
   if (fresh.length) out.push(row(null, COASTER_HAND.stirs(namesOf(fresh.slice(0, 2).map(({ a }) => a.name))), true))
   if (!news.length) {
@@ -342,7 +327,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
     if (shy) out.push(row(null, WILL_NOT[shy.why](shy.name), true))
   }
   const rough = now.thrills.find((t) => t.why === 'rough' && (t.piece ?? 0) >= n && (t.piece ?? 0) < n + aim.add.length)
-  if (rough) out.push(hold.brakes ? row(null, COASTER_BRAKE.goes(rough.m ?? 0)) : row(null, COASTER_HAND.rough(rough.worth, rough.m ?? 0), true))
+  if (rough) out.push(hold.brakes ? row(null, COASTER_BRAKE.goes) : row(null, COASTER_HAND.rough(rough.worth, rough.m ?? 0), true))
   const chainM = run.pieces.slice(n, n + aim.add.length).reduce((m, q) => m + (q.chain ? q.long * COASTER.priceM.chain : 0), 0)
   if (chainM > 0.05) out.push(row(null, COASTER_HAND.chain(chainM)))
   const first = run.pieces[n]
@@ -389,7 +374,7 @@ function thrillNote(park: FbPark, r: CoasterReading, t: ThrillAt): RideNote {
   switch (t.why) {
     case 'answer': {
       const a = t.answer!, { name } = a
-      return { ...base, from: a.from, to: a.to, kind: 'answer', says: `${DOES_SAY[a.does](name, a.to - a.from)}: +${a.worth.toFixed(1)}${a.nth > 1 ? ' (the second of a kind counts half)' : ''}`, pops: name, answer: a }
+      return { ...base, from: a.from, to: a.to, kind: 'answer', says: `${MARK_SAYS.sight(name, a.worth)}${a.nth > 1 ? ` (${MARK_SAYS.again})` : ''}`, pops: name, answer: a }
     }
     case 'fall': { const what = over(park, r.run, t.at); return { ...base, kind: 'thrill', says: THRILL_SAYS.fall(t.m ?? 0, t.worth), pops: what ? `${t.m} m drop over ${what}` : `${t.m} m down` } }
     case 'speed': return { ...base, kind: 'thrill', says: THRILL_SAYS.speed(t.m ?? 0, t.worth), pops: `${t.m} km/h` }
@@ -420,25 +405,20 @@ export function quietIn(r: CoasterReading): { readonly from: number; readonly to
 }
 const quietOf = (r: CoasterReading): number => { const q = quietIn(r); return q.to - q.from }
 export const lullOf = (r: CoasterReading): boolean => quietOf(r) >= LONG_QUIET
-/** "Best: Karen racing the train for four squares. Worst: a tight curve after the water, taken too fast." */
+/** "Best: Karen. Worst: a curve taken too fast." */
 export function coasterSentence(park: FbPark, r: CoasterReading): string {
   const { top } = r
   if (!top) return COASTER_SAYS.nothing
   const said = (t: ThrillAt): string => {
-    const a = t.answer
-    if (a) return DOES_SAY[a.does](a.name, a.to - a.from)
+    if (t.answer) return t.answer.name
     return t.why === 'fall' ? COASTER_SAYS.fall(t.m ?? 0, over(park, r.run, t.at)) : t.why === 'speed' ? COASTER_SAYS.speed(t.m ?? 0) : t.why === 'lift' ? COASTER_SAYS.lift : COASTER_SAYS.press
-  }
-  const before = (s: number): string => {
-    const a = r.answers.filter((x) => x.to < s).at(-1), name = a && s - a.to < 9 ? a.name : undefined
-    return name ? COASTER_SAYS.after(name) : ''
   }
   const rough = r.thrills.find((t) => t.why === 'rough')
   const gap = quietOf(r)
-  // The worst of its works, though a dull stretch be worse: the strip has them crossed out, and "Nothing spoils it" stood over that (day-1, step 719).
+  // The worst of its works, though a dull stretch be worse: the strip has them crossed out (day-1, step 719).
   const works = r.marks.flatMap((m) => (m.mark === 'works' ? [m] : [])).sort((x, y) => x.worth - y.worth)[0]
-  const worst = rough ? COASTER_SAYS.rough(before(rough.at)) : gap >= LONG_QUIET ? COASTER_SAYS.long(Math.round(gap)) : works ? COASTER_SAYS.works(WORKS_CALLED[works.what]) : null
-  return `${COASTER_SAYS.best(said(top))} ${worst ? COASTER_SAYS.worst(worst) : COASTER_SAYS.clean}`
+  const worst = rough ? COASTER_SAYS.rough : gap >= LONG_QUIET ? COASTER_SAYS.long(Math.round(gap)) : works ? COASTER_SAYS.works(WORKS_CALLED[works.what]) : null
+  return `${COASTER_SAYS.best(said(top))}${worst ? ` ${COASTER_SAYS.worst(worst)}` : ''}`
 }
 
 /** Where the camera takes its picture when nobody has moved it: at the best of the ride, a little into it. */
@@ -460,12 +440,11 @@ export function lifted(park: FbPark, c: FbCoaster, i: number, by: number): { rea
 }
 export { endsOfStation }
 
-/** Why a whole track that is only drawn cannot be built where it lies, which of its pieces it is and on what square, or null: something may have been laid there since (as `stuckAt` for a cable). */
+/** Why a whole track that is only drawn cannot be built where it lies, and on what square, or null: something may have been laid there since (as `stuckAt` for a cable). */
 export function trackStuck(park: FbPark, station: CoasterStation, track: readonly TrackNode[]): { readonly says: string; readonly cell: number | null } | null {
   const on = stood(park, station), fault = 'code' in on ? on : trackFault(on.park, station, track, on.id).fault
   if (!fault) return null
-  const cell = 'cell' in fault && typeof fault.cell === 'number' && fault.cell >= 0 ? fault.cell : null, run = runFor({ station, track })
-  const piece = cell === null ? undefined : run?.pieces.findIndex((q) => run.points.slice(q.a, q.b + 1).some((p) => cellOf(Math.floor(p.x), Math.floor(p.y)) === cell))
+  const cell = 'cell' in fault && typeof fault.cell === 'number' && fault.cell >= 0 ? fault.cell : null
   const what = cell !== null && fault.code !== 'no-path' && fault.code !== 'glass' ? thingAt(park, cell) : null
-  return { says: `${piece === undefined || piece < 0 ? '' : COASTER_PIECE(piece + 1)}${COASTER_STUCK(what, noSays(park, null, fault, NO_PURSE))}`, cell }
+  return { says: what ? NO_WHY.inTheWay(what) : noSays(park, null, fault, NO_PURSE), cell }
 }

@@ -1,5 +1,6 @@
 /** The words of the player's own scenery (R299 to R301): few and plain; the assistant's, or said of the thing in hand. */
 import { SCENERY_DOES, type SceneryKind } from '../data/scenery.ts'
+import { NO_WHY } from './refusals.ts'
 import { inARow } from './momentWords.ts'
 import type { FbPiece } from '../frontback/park.ts'
 import type { Screen } from '../frontback/screen.ts'
@@ -24,8 +25,8 @@ export const TAKE_UP = 'Remove'
 export const IN_A_PEN = 'For pens'
 /** On the island, where they cost nothing (scenery.ts forLooks) and bring nobody but to a window: before one the animal at its pool is a second thing to look at (reading.ts lookedAt). */
 export const FOR_LOOKS = {
-  over: 'In a pen, and for a window', price: 'Free',
-  window: (at: string, m: string): string => `Out of a window here: ${at}, ${m} a month more`,
+  price: 'Free',
+  window: (at: string, m: string): string => `View from the resort: ${at}, +${m} a month`,
   gold: 'Resort rooms see it on the gold squares.',
 } as const
 export const PIECE_BUTTON = { wheel: 'Wheel', nearer: 'Nearer', turn: 'Turn', away: 'Cancel', move: 'Move', take: (m: string): string => `Sell +${m}`, crate: 'Pack in a crate' } as const
@@ -38,18 +39,15 @@ export const FIELD_HINT = 'Drag to plant more.'
 export const GARDEN_SAYS = {
   /** What came along from the zoo, or is only moved. */
   free: 'Free',
-  /** What the walk had of its own where this is laid; taken up again, it stands there as before. */
-  makesWay: (things: string, many: boolean): string => `The ${things} there ${many ? 'make' : 'makes'} way for it.`,
   hides: (names: string): string => `Hides staff areas from ${names}’s guests.`,
   hidesSome: (names: string): string => `${names}’s guests still see some staff areas.`,
-  /** The gold spots, seen from the piece in hand: what they take, and for whom. */
-  gold: (n: number, names: string): string => `On the gold, ${n} more would hide the works from ${names}’s guests.`,
-  goldOther: (what: string, name: string): string => `Too low for ${name}’s guests: the gold wants ${what}.`,
+  /** The gold spots, seen from the piece in hand: for whom, or what they need. */
+  gold: (names: string): string => `Fill the gold squares to hide staff areas from ${names}’s guests.`,
+  goldOther: (what: string): string => `The gold squares need ${what}.`,
   tooLow: (wall: boolean): string => `Too low: use ${wall ? 'a wall or trees' : 'trees'}.`,
   nothingWould: (name: string): string => `Nothing you have can hide staff areas here: move ${name}.`,
-  seen: (names: string): string => `People see it on the way to ${names}.`,
   /** `of`: whose statue it is that stands there (day-5, D213: "though that statue is another animal's"). */
-  seenAlready: (what: string, of?: string): string => (of ? `This walk has ${what} already, of ${of}.` : `This path already has ${what}.`),
+  seenAlready: (what: string, of?: string): string => (of ? `This path already has ${what} of ${of}.` : `This path already has ${what}.`),
   unseen: 'Too far from a path.',
   /** Why nobody sees a thing worth seeing: too far from any walk, on one that leads to no animal, or behind something (zoo-1: "No walk goes by here", one step from the path, with a wood between). */
   tooFar: 'Too far from a path: 2 squares at most.',
@@ -57,13 +55,13 @@ export const GARDEN_SAYS = {
   behind: { trees: 'Trees hide it from the path.', building: 'A building hides it from the path.', ridge: 'Rocks hide it from the path.', piece: 'A garden piece hides it from the path.' },
   looks: 'Decoration only.',
   /** Beside a lane or a yard the riders look down on: what is only high beside it hides nothing from them. */
-  notFromAbove: (ride: string, roof: boolean): string => `It hides nothing from ${ride}, seen from above${roof ? ': a roof would' : ''}.`,
+  notFromAbove: (ride: string, roof: boolean): string => `${ride}’s riders still see staff areas${roof ? ': use a roof' : ''}.`,
   /** A roof in hand off the squares its riders look down on, which are gold. */
-  roofGold: (ride: string): string => `Over the gold it would hide the works from ${ride}.`,
-  roofMore: (n: number, ride: string): string => `${n === 1 ? 'One more' : `${n} more`} on the gold hides the works from ${ride}.`,
-  beds: (n: number): string => `${count(n, 'bed')} by this walk, and ${SCENERY_DOES.gardenBeds} make a garden.`,
+  roofGold: (ride: string): string => `Fill the gold squares to hide staff areas from ${ride}’s riders.`,
+  roofMore: (n: number, ride: string): string => `${count(n, 'more roof')} on the gold squares to raise ${ride}’s View.`,
+  beds: (n: number): string => `${n} of ${SCENERY_DOES.gardenBeds} flower beds for a garden.`,
   garden: 'A garden: guests rest here.',
-  rests: (names: string): string => `A rest on the way to ${names}.`,
+  rests: (names: string): string => `Guests going to ${names} rest here.`,
   tooSoon: 'Too close to the entrance: nobody rests here.',
   sits: 'Guests already have a seat nearby.',
   passes: (n: number): string => `${n} guests a month pass here.`,
@@ -73,36 +71,27 @@ export const GARDEN_SAYS = {
   // In squares, since one lamp lights one to four of them: "10 more lamps" stood at ten after six (zoo-3).
   lamps: (name: string, lit: number, wants: number): string => `Path to ${name}: ${lit} of ${wants} squares lit. All lit: more guests.`,
   litTwice: 'Already lit.',
-  closeBy: (name: string, does: string): string => `${name} will ${does} here, right at the rail.`,
   /** It stays in his hand: a second by the same rail brings nobody more. */
   hasOne: (name: string): string => `${name} already has one near the guests.`,
-  farOff: (name: string, does: string): string => `${name} will ${does} here, a long way from the rail.`,
-  /** Beside a ride: that its riders see it, that they would with a few beds more, and that people walk about in it when they come off. */
-  ridersSee: (ride: string): string => `The riders of ${ride} see it.`,
-  ridersWould: (ride: string): string => `With four beds together here ${ride}’s riders see a garden.`,
-  afterRide: (ride: string): string => `People walk about here after ${ride}.`,
-  fromRide:(ride: string, what: 'View' | 'Thrill', by: number): string => `From ${ride}: ${what} ${by > 0 ? '+' : '−'}${Math.abs(by).toFixed(1)}`,
+  farOff: 'Too far from the guests: brings nobody.',
+  fromRide:(ride: string, what: 'View' | 'Thrill', by: number): string => `${ride}: ${what} ${by > 0 ? '+' : '−'}${Math.abs(by).toFixed(1)}`,
 } as const
 /** What its animal does at each piece in a pen. */
 export const COMES_TO = { rack: 'eat', pool: 'drink', shade: 'rest', post: 'scratch' } as const
 
-export const PEN_HINT = (does: string): string => `Inside a pen, where the animal will ${does}.`
+export const PEN_HINT = (does: string): string => `Animals ${does} here.`
 
-/** Why a piece cannot stand there. */
-
-export const NOT_HERE: Readonly<Record<'off-site' | 'parcel-closed' | 'ground' | 'occupied' | 'way' | 'lane' | 'walk' | 'works' | 'pen' | 'taken', string>> = {
-  'off-site': 'Not your land.', 'parcel-closed': 'Not your land yet.', ground: 'Not on water or rock.', occupied: 'Something stands here.', way: 'Too close to the path.', lane: 'Too close to the staff path.',
+/** Where a piece of its kind has to stand. */
+export const NOT_HERE: Readonly<Record<'walk' | 'works' | 'pen' | 'taken', string>> = {
   walk: 'Needs a straight path.', works: 'Place it over staff paths or keeper yards.', pen: 'Place it inside a pen.', taken: 'Nothing to remove here.',
 }
-export const NO_CASH = (needM: string, haveM: string): string => `Costs ${needM}, you have ${haveM}.`
+export const NO_CASH = NO_WHY.cash
 
 /** A piece clicked: what became of it this month. */
 export const PIECE_SAYS = {
-  sat: (n: number): string => (n ? `${count(n, 'guest')} sat down here this month.` : 'No guests this month.'),
-  bought: (n: number, m: string): string => (n ? `${count(n, 'guest')} bought something here this month: ${m}.` : 'Nobody has bought anything this month.'),
-  used: (n: number): string => (n ? `${count(n, 'guest')} stopped here this month.` : 'Nobody has stopped here this month.'),
-  looked: (n: number): string => (n ? `${count(n, 'guest')} stopped to look this month.` : 'Nobody has stopped here this month.'),
-  hides: (names: string): string => `It hides the works from the guests at ${names}.`,
+  guests: (n: number): string => (n ? `${count(n, 'guest')} this month.` : 'No guests this month.'),
+  bought: (n: number, m: string): string => (n ? `${count(n, 'guest')} this month: ${m}.` : 'No guests this month.'),
+  hides: GARDEN_SAYS.hides,
   statue: (name: string): string => `${name}, for good.`,
 } as const
 
@@ -116,23 +105,11 @@ export const HEDGE_NEED = (pen: string, by: Screen): string => `Guests at ${pen}
 export const PEN_WORDS = {
   open: 'Pen', fence: 'Fence', ground: 'Ground', plants: 'Plants', sign: 'Sign',
   // R350, 2026-12-24: the walk before it in the same look; its pieces, each of which can be chosen by hand.
-  walk: 'Style the path too', walkDoes: 'Its roof, paving, lamps and stands wear what the pen wears.', walkBack: 'Remove',
+  walk: 'Style the path too', walkBack: 'Remove',
   roof: 'Roof', paving: 'Paving', lamps: 'Lamps', stall: 'Stalls', asPen: 'Pen’s color', asCome: 'Default',
 } as const
 
 
-/** The assistant, once each, on the morning a new kind comes to the garden (R309): what it is, and what it does here. `animal`: the one he has cared for most. */
-export const SHED_SAYS: Readonly<Partial<Record<SceneryKind, (animal: string) => string>>> = {
-  lamp: () => 'New in Garden: lamps.',
-  rack: () => 'New in Garden: feeders.',
-  fountain: () => 'New in Garden: fountains.',
-  stall: () => 'New in Garden: stalls.',
-  wall: () => 'New in Garden: walls, to hide staff areas.',
-  roof: () => 'New in Garden: roofs, to hide staff areas from riders.',
-  statue: (animal) => `New in the Garden: statues, of ${animal} or any other.`,
-  arch: () => 'New in Garden: arches.',
-  topiary: () => 'New in Garden: topiary animals.',
-}
 /** In place of a statue's price on the island, while one that came over with its animal has not been stood up (R329). */
 export const CAME_ALONG = 'Free'
 /** Over the names and at the pointer, once the statue in his hand stands (day-7, D361). */
@@ -142,8 +119,8 @@ export const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slic
 export const CALLED = (p: Pick<FbPiece, 'kind' | 'of' | 'plate' | 'names'>): string => `${p.names ? `the memorial stone for ${inARow(p.names)}` : p.kind === 'statue' && p.of ? `the statue of ${p.of.name}` : `your ${PIECE_NAME[p.kind].toLowerCase()}`}${p.plate ? ` (“${p.plate}”)` : ''}`
 /** What is built over and never lost (day-3, D75): before the click, after it, in the Garden and on the List. `n`: how many. */
 export const CRATED = {
-  will: (names: string, n: number): string => `${capital(names)} ${n > 1 ? 'go into crates, and stand' : 'goes into a crate, and stands'} again for nothing.`,
-  did: (names: string, n: number): string => `${capital(names)} ${n > 1 ? 'are in crates' : 'is in a crate'}, under Garden, for nothing.`,
+  will: (names: string, n: number): string => `${capital(names)} ${n > 1 ? 'go into crates' : 'goes into a crate'}, free to place again.`,
+  did: (names: string, n: number): string => `${capital(names)} ${n > 1 ? 'are in crates' : 'is in a crate'}, under Garden.`,
   tile: 'free',
   asks: 'In crates, free',
   fresh: 'Buy new',
@@ -154,19 +131,16 @@ export const CRATED = {
 export const NEW = 'New'
 
 /** What a guest says of something by the walk. */
-export const PRETTY_SAYS: Readonly<Record<'fountain' | 'arch' | 'topiary' | 'garden', string>> = {
-  fountain: 'Can I jump in the fountain?', arch: 'Take my picture under the arch!', topiary: 'That bush is a dinosaur!', garden: 'So many flowers!',
-}
-export const STATUE_SAYS = (name: string): string => `Look, it’s ${name}!`
+export const PRETTY_SAYS: Readonly<Partial<Record<'fountain' | 'arch' | 'topiary' | 'garden' | 'statue', string>>> = { fountain: 'Can I jump in the fountain?', topiary: 'That bush is a dinosaur!' }
 export const RESTING = 'Ah, a seat!'
 /** R362: his own words on a plate, and how those who sit there or stop there read them out. */
 export const PLATE = {
   ask: 'Write a sign',
   /** Under his words where there are more of them than go on it: they stay in the field, and nothing is cut off them. */
-  over: (n: number): string => `${count(n, 'letter')} too many for the plate.`,
+  over: (n: number): string => `${count(n, 'letter')} too many.`,
   /** On the one the assistant speaks of, until it is clicked. */
   bare: 'Write here',
-  reads: [(t) => `“${t}”`, (t) => `It says “${t}”.`, (t) => `Read this one: “${t}”`] as readonly ((text: string) => string)[],
+  reads: (text: string): string => `“${text}”`,
   /** The assistant, once, in an afternoon in which nobody asks for anything. */
-  offer: (what: string): string => `Click ${what} to put your own words on a plate, for nothing.`,
+  offer: (what: string): string => `Click ${what} to write a sign.`,
 } as const

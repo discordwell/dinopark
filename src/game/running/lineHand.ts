@@ -16,8 +16,7 @@ import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineGain,
 import { act, type Action } from '../../core/frontback/actions.ts'
 import { noSays } from '../../core/view/noWords.ts'
 import { NO_ROOM_FOR, createRoomWatch } from '../../core/view/roomFor.ts'
-import { LINE_CARD, LINE_HAND, LINE_TILES, SWAP, POST_SAYS, THEME_LINE, WORKS_CALLED } from '../../core/view/lineWords.ts'
-import { SCENE_NAME } from '../../core/view/fbWords.ts'
+import { LINE_CARD, LINE_HAND, LINE_TILES, SWAP, POST_SAYS, THEME_LINE, THEME_NAME, WORKS_CALLED } from '../../core/view/lineWords.ts'
 import { createGondolaScene, type DrawnLine } from '../builder/gondolaScene.ts'
 import { esc, money } from '../builder/panels.ts'
 import type { ShelfTile } from '../builder/shelves.ts'
@@ -93,8 +92,6 @@ export function createLineHand(host: OneRideHost): LineHand {
   const changes = (): void => { earlier = [...earlier.slice(-39), draft] }
   const leave = (): void => { inHand = false; if (draft.of || draft.posts.length < 2) earlier = []; const next = leftDrawn(draft, aside); if (next !== draft) { draft = next; aimKey = '' } }
   let inHand = false
-  /** He asked whether the glass holds. */
-  let asked = false
   /** Other cabins, chosen in the list of the open card. */
   let swap: CabinKind | null = null, swapKept: { readonly park: FbPark; readonly line: FbLine; readonly kind: CabinKind; readonly says: string } | null = null
   const swapSays = (park: FbPark, line: FbLine, kind: CabinKind): string => {
@@ -366,7 +363,6 @@ export function createLineHand(host: OneRideHost): LineHand {
         case 'onward': if (line && picked !== null) goOn(line, picked); break
         case 'down': if (line && picked !== null && host.act({ type: 'line', do: 'lay', id: line.id, ring: line.ring, posts: withoutPost(host.park(), line, picked) })) picked = null; break
         case 'blinds': if (setLine({ blinds: data.down === '1' })) host.play('ui.click', 0.7); break
-        case 'holds': asked = !asked; break
       }
     },
   })
@@ -405,14 +401,13 @@ export function createLineHand(host: OneRideHost): LineHand {
     const theme = r.themes[0]
     return {
       id: line ? line.id : 'drawn', name: line ? line.name : null, ...(line && host.seat?.() ? { seat: SEAT_WORDS.cabin } : {}), line, reading: r, per: host.per ?? 1, sentence: rideSentence(park, s, r), made: thrillMade(park, r, line?.cabin), says: r.marks.map((m) => markSays(park, m)), riding: riding !== null, at: riding, told: riding === null && !inHand,
-      before: since(key, r), crowd: crowdOf(r.thrill), rode: ((n) => (n ? LINE_CARD.rode(n.yesterday, n.today) : ''))(line?.open ? host.rode(line.id) : null), here: line?.open ? host.here?.(line.id) ?? null : null,
+      before: since(key, r), crowd: crowdOf(r.thrill), here: line?.open ? host.here?.(line.id) ?? null : null,
       gain: line?.open && !host.does ? lineGain(park, line) : null,
       build: line || !draft.closed ? null : { priceM: drawnPriceM(park, s.posts, s.ring), paid: drawnPriceM(park, s.posts, s.ring) <= host.cashM() + 1e-9, guests: does(park, s.posts, s.ring).guests, cuts: does(park, s.posts, s.ring).cuts ?? null, takes: does(park, s.posts, s.ring).takes ?? null, says: (does(park, s.posts, s.ring).says ?? []).map((q) => q.text), stuck: stuck()?.says ?? does(park, s.posts, s.ring).no ?? null },
       backM: park.lineBack && line && park.lineBack.id === line.id && (!line.open || backUntil > clock) ? park.lineBack.priceM : null,
       sellM: !line || (!line.open && park.lineBack?.id === line.id && park.lineBack.was === null) ? null : soldM(line), cabinsMost: line ? cabinsMost(line, r.long) : 0, cabinM: line && line.cabins >= cabinsFirst(r.long) ? LINE_CABINS.priceM : 0, kinds: kinds(), kindM: (k) => (line?.cabins ?? 0) * LINE_CABINS.kindM[k], swap: line && swap && swap !== line.cabin ? { kind: swap, says: swapSays(park, line, swap) } : null,
-      theme: line?.open && theme ? { tag: theme, label: line.theme ? LINE_CARD.themed(SCENE_NAME[line.theme], themeBrings(park, line, line.theme)) : LINE_CARD.theme(line.named ? null : THEME_LINE[theme], SCENE_NAME[theme], themeBrings(park, line, theme)), on: line.theme !== undefined } : null,
-      cashM: host.cashM(), hint: !knows, onward: line !== null && !line.ring && riding === null && picked !== null && (picked === 0 || picked === line.posts.length - 1), tower: tower ? { n: picked!, high: tower.what === 'mouth' ? null : tower.high, raiseM: LINE.priceM.high - LINE.priceM.low, no: towerNo(park, line!, picked!) } : null, glass: line ? glassCard(park, line, r, false, asked) : null,
-      carries: ((c) => c && LINE_CARD.carries(c.guests, c.pen))(line && host.carried(line.id)),
+      theme: line?.open && theme ? { tag: theme, label: line.theme ? LINE_CARD.themed(THEME_NAME[line.theme], themeBrings(park, line, line.theme)) : LINE_CARD.theme(line.named ? null : THEME_LINE[theme], THEME_NAME[theme], themeBrings(park, line, theme)), on: line.theme !== undefined } : null,
+      cashM: host.cashM(), hint: !knows, onward: line !== null && !line.ring && riding === null && picked !== null && (picked === 0 || picked === line.posts.length - 1), tower: tower ? { n: picked!, high: tower.what === 'mouth' ? null : tower.high, raiseM: LINE.priceM.high - LINE.priceM.low, no: towerNo(park, line!, picked!) } : null, glass: line ? glassCard(park, line, r, false) : null,
     }
   }
   /** Guests a day a theme adds, here. */
@@ -493,7 +488,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       if (draft.closed) tiles.push({ id: 'drawn', name: LINE_TILES.drawn, icon: TILE_ICON, price: LINE_TILES.toBuild(money(costs)), on: card === 'drawn', wanted: costs <= host.cashM() && stuck() === null && !does(park, draft.posts, draft.closed === 'ring').no })
       tiles.push({ id: 'lay', name: draft.posts.length ? LINE_TILES.go : LINE_TILES.start, icon: TILE_ICON, price: draft.posts.length ? LINE_HAND.soFar(costs) : noStation(park) ?? '$8M', on: inHand })
       for (const l of lines()) tiles.push({ id: `line:${l.id}`, name: l.name, icon: iconOf(l), price: l.open ? '' : LINE_CARD.notOpen, on: card === l.id, his: true })
-      const under_ = inHand && draft.posts.length ? `<div class="fb-line-next">${NEXT.map((n) => `<button data-action="next" data-next="${n}" class="${draft.next === n ? 'on' : ''}" title="${esc(POST_SAYS[n])}">${esc(LINE_TILES[n])}<small>${n === 'glass' ? `${KEY.glass}, ${money(TUNNEL.priceM.square)} a square` : money(LINE.priceM[n])}</small></button>`).join('')}</div>${draft.next === 'glass' ? `<div class="fb-line-say">${esc(TUNNEL_HAND.says)}</div>` : ''}${farNow()}<div class="fb-line-say">${esc(LINE_HAND.back)}</div>` : ''
+      const under_ = inHand && draft.posts.length ? `<div class="fb-line-next">${NEXT.map((n) => `<button data-action="next" data-next="${n}" class="${draft.next === n ? 'on' : ''}" ${POST_SAYS[n] ? `title="${esc(POST_SAYS[n])}"` : ''}>${esc(LINE_TILES[n])}<small>${n === 'glass' ? `${KEY.glass}, ${money(TUNNEL.priceM.square)} a square` : money(LINE.priceM[n])}</small></button>`).join('')}</div>${draft.next === 'glass' ? `<div class="fb-line-say">${esc(TUNNEL_HAND.says)}</div>` : ''}${farNow()}<div class="fb-line-say">${esc(LINE_HAND.back)}</div>` : ''
       return { tab: 'rides', tiles, under: under_ }
     },
     shelfDid(action, data) {
@@ -606,7 +601,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       }
       if (drag) {
         const post = drag.posts[drag.at]!, line = drag.line === null ? null : lineById(park, drag.line) ?? null
-        const rows: HandRow[] = [{ icon: 'money', text: line ? `${LINE_HAND.moves(linePrice(park, drag.posts, line.ring, line).priceM)}${drag.posts.length > dragFrom.length + (drag.fresh ? 1 : 0) ? `, ${LINE_HAND.more(drag.posts.length - dragFrom.length - (drag.fresh ? 1 : 0))}` : ''}` : LINE_HAND.soFar(drawnPriceM(park, drag.posts, draft.closed === 'ring', draft.of)), bad: false }]
+        const rows: HandRow[] = [{ icon: 'money', text: line ? LINE_HAND.moves(linePrice(park, drag.posts, line.ring, line).priceM) : LINE_HAND.soFar(drawnPriceM(park, drag.posts, draft.closed === 'ring', draft.of)), bad: false }]
         return { rows, ...spot(post, drag.posts[drag.at - 1] ?? drag.posts[drag.at + 1]) }
       }
       if (!inHand) return null

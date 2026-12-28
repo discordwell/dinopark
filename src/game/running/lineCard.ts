@@ -59,7 +59,6 @@ export interface LineCardView extends RideCardBase {
   readonly hint: boolean
   /** The post last picked is a station the line can be gone on from. */
   readonly onward: boolean
-  readonly carries: string | null
 }
 
 const W = 278, MID = 27
@@ -93,7 +92,7 @@ export function write(v: LineCardView, sure: boolean): string {
   const nums = `<div class="nums">${num(LINE_CARD.view, Math.max(0, Math.min(10, seen)), v.told ? v.before?.view ?? null : null, 1)}${num(LINE_CARD.thrill, r.thrill, v.told ? v.before?.thrill ?? null : null, 1, v.made)}${num(LINE_CARD.riders, r.riders, v.told ? v.before?.riders ?? null : null, 0)}</div>`
   const tower = v.tower?.high === null ? `<div class="do"><button data-action="down" ${v.tower.no.out ? cannot(v.tower.no.out) : ''}>${esc(TUNNEL_CARD.out)}</button></div>` : v.tower ? `<div class="do"><button data-action="height" data-high="0" class="${v.tower.high ? '' : 'on'}" ${v.tower.no.low ? cannot(v.tower.no.low) : ''}>${esc(LINE_CARD.low)}</button><button data-action="height" data-high="1" class="${v.tower.high ? 'on' : ''}" ${v.tower.high ? '' : v.tower.no.high ? cannot(v.tower.no.high) : v.tower.raiseM > v.cashM ? unpaid(v.tower.raiseM) : ''}>${esc(LINE_CARD.high)}${v.tower.high ? '' : ` ${money(v.tower.raiseM)}`}</button><button data-action="down" ${v.tower.no.out ? cannot(v.tower.no.out) : ''}>${esc(LINE_CARD.down)}</button></div>` : ''
   const onward = v.onward ? `<div class="do"><button data-action="onward">${esc(LINE_CARD.onward)}</button></div>` : ''
-  const said = v.told ? `<p class="said">${esc(v.sentence)}</p><div class="dim">${esc(v.crowd)} ${line?.open ? `${v.gain === null ? '' : `${esc(LINE_CARD.would(v.gain))}. `}${esc(LINE_CARD.brings(v.here?.guests ?? Math.round(r.guests / v.per)))}.${v.here?.says ? ` ${esc(v.here.says)}` : ''}${v.rode ? ` ${esc(v.rode)}.` : ''}` : v.build && v.build.guests > 0 ? `${esc(LINE_CARD.would(v.build.guests))}.${v.build.says.map((s) => ` ${esc(s)}`).join('')}` : ''} ${line || v.build ? esc(LINE_HAND.runs(lineUpkeepM(line ? line.cabins : cabinsFirst(r.long)))) + '.' : ''}</div>` : ''
+  const said = v.told ? `<p class="said">${esc(v.sentence)}</p><div class="dim">${esc(v.crowd)} ${line?.open ? `${v.gain === null ? '' : `${esc(LINE_CARD.would(v.gain))}. `}${esc(LINE_CARD.brings(v.here?.guests ?? Math.round(r.guests / v.per)))}.${v.here?.says ? ` ${esc(v.here.says)}` : ''}` : v.build && v.build.guests > 0 ? `${esc(LINE_CARD.would(v.build.guests))}.${v.build.says.map((s) => ` ${esc(s)}`).join('')}` : ''} ${line || v.build ? esc(LINE_HAND.runs(lineUpkeepM(line ? line.cabins : cabinsFirst(r.long)))) + '.' : ''}</div>` : ''
   const does = v.build
     ? `${v.build.stuck ? `<p class="said">${esc(v.build.stuck)}</p>` : `${v.build.takes ? `<p class="said cuts">${esc(v.build.takes)}</p>` : ''}${cutRows(v.build.cuts).map((c) => `<p class="said cuts">${esc(c.text)}</p>`).join('')}`}<div class="do"><button data-action="build" class="open" ${v.build.stuck ? cannot(v.build.stuck) : v.build.paid ? '' : unpaid(v.build.priceM)}>${esc('Build')} ${money(v.build.priceM)}</button></div>`
     : riding ? '' : `<div class="do"><button data-action="ride">${esc(v.before ? LINE_CARD.again : LINE_CARD.ride)}</button>${line && !line.open ? `<button data-action="open" class="open">${esc(LINE_CARD.open)}</button>` : ''}</div>${line?.open ? seatRow(v.seat) : ''}`
@@ -104,8 +103,7 @@ export function write(v: LineCardView, sure: boolean): string {
     settings = `<div class="set">${fareRow(r, v.per)}` +
       setRow(LINE_CARD.cabins, `<button data-action="cabins" data-by="-1" ${line.cabins <= 1 ? cannot(MOST.oneCabin) : ''}>&minus;</button><b>${line.cabins}</b><button data-action="cabins" data-by="1" ${line.cabins >= v.cabinsMost ? cannot(MOST.cabins(v.cabinsMost)) : v.cabinM > v.cashM ? unpaid(v.cabinM) : ''}>+</button><em>${line.cabins < v.cabinsMost && v.cabinM > 0 ? money(v.cabinM) + ' more' : ''}</em>`) + kinds +
       inkRow(LINE_CARD.partCabins, 'cabins', line.ink.cabins) + inkRow(LINE_CARD.partTowers, 'towers', line.ink.towers) + inkRow(LINE_CARD.partLamps, 'lamps', line.ink.lamps) + tuneRow(line.tune) + '</div>' +
-      (v.theme ? `<div class="do"><button data-action="theme" class="${v.theme.on ? 'on' : 'wanted'}">${esc(v.theme.label)}</button></div>` : '') + endRow(v.backM, v.sellM, sure) +
-      `<div class="dim">${line.open ? esc(LINE_CARD.best(Math.max(line.best, r.view))) + '.' : ''} ${v.carries ? esc(v.carries) + '.' : ''}</div>`
+      (v.theme ? `<div class="do"><button data-action="theme" class="${v.theme.on ? 'on' : 'wanted'}">${esc(v.theme.label)}</button></div>` : '') + endRow(v.backM, v.sellM, sure)
   }
   return stripSvg(r, v.says, v.at) + nums + said + does + tower + onward + drag + (v.told ? glassRow(v.glass) : '') + settings
 }

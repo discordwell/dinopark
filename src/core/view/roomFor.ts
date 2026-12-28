@@ -101,14 +101,14 @@ export function createRoomWatch(clock: () => number): RoomWatch {
 const sum = (m: number): string => `$${m.toFixed(1)}M`
 export const NO_ROOM_FOR = {
   /** Before a ride is built, that takes the last of it. */
-  takes: (names: readonly string[]): string => `It takes the last room for ${names.length > 1 ? `${names.slice(0, -1).map((n) => `a ${n}`).join(', ')} or a ${names.at(-1)!}` : `a ${names[0]!}`}.`,
+  takes: (names: readonly string[]): string => `Leaves no room for ${names.length > 1 ? `${names.slice(0, -1).map((n) => `a ${n}`).join(', ')} or a ${names.at(-1)!}` : `a ${names[0]!}`}.`,
   /** On its row, under its name. */
   row: (r: NoRoom): string => (r.how === 'land' ? `No room: more land costs ${sum(r.priceM)}` : r.how === 'move' ? `No room: moving ${r.name} costs ${sum(r.priceM)}` : 'No room'),
   /** Over the list, once, where none of the animals on it fits: what makes room, for which of them, and its price (09:05Z: six rows said it at once). */
   none: (all: readonly { readonly what: string; readonly no: NoRoom }[]): string => {
     const by = all.filter((a): a is { what: string; no: Exclude<NoRoom, { how: null }> } => a.no.how !== null).sort((a, b) => a.no.priceM - b.no.priceM)[0]
-    return `No room for one more animal${by === undefined ? ': something of ours has to go first' : by.no.how === 'land' ? `, but next door for a ${by.what}: ${sum(by.no.priceM)}` : `, unless ${by.no.name} moves, for a ${by.what}: ${sum(by.no.priceM)}`}.`
+    return `No room for more animals${by === undefined ? ': sell something first' : by.no.how === 'land' ? `: the plot next door (${sum(by.no.priceM)}) fits a ${by.what}` : `: moving ${by.no.name} (${sum(by.no.priceM)}) makes room for a ${by.what}`}.`
   },
   /** Pointed at, and with it in hand. */
-  says: (what: string, r: NoRoom): string => `No room for a ${what} on our land. ${r.how === 'land' ? `The land next door has some: ${sum(r.priceM)}, on its sign.` : r.how === 'move' ? `With ${r.name} moved there would be some: ${sum(r.priceM)}, on its card.` : 'Something would have to be sold first.'}`,
+  says: (what: string, r: NoRoom): string => `No room for a ${what}. ${r.how === 'land' ? `Buy the plot next door (${sum(r.priceM)}): click its sign.` : r.how === 'move' ? `Move ${r.name} (${sum(r.priceM)}): click its pen.` : 'Sell something first.'}`,
 } as const

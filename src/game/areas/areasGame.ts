@@ -18,7 +18,6 @@ import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { goneBefore } from '../../core/areas/given.ts'
 import { acrossLane } from '../../core/view/laneWay.ts'
 import { yardReach, yardSays } from '../../core/view/yardReach.ts'
-import { FETCHED } from '../../core/view/runWords.ts'
 import { fetchAt, fetchOf, type Fetch } from '../builder/fetched.ts'
 import type { AnimalPose } from '../builder/roam.ts'
 import type { Walker } from '../builder/crowd.ts'
@@ -63,7 +62,7 @@ import { H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, isPath
 import { momentsOf } from '../../core/frontback/moments.ts'
 import { MONTH_TICKS, isAt, monthNamed, months, ofMonth } from '../../core/running/clock.ts'
 import { gateSays, guestSays, pathSays, thoughtSays, type Says } from '../../core/view/runView.ts'
-import { BACK_HOME, IS_OUT, POINTED, RUN_FIRST, SOLD, TOWER_WORDS } from '../../core/view/runWords.ts'
+import { BACK_HOME, IS_OUT, RUN_FIRST, SOLD, TOWER_WORDS } from '../../core/view/runWords.ts'
 import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
 import { cellOfSpot, middleOf as middleOfPiece, type StatueOf } from '../../core/frontback/pieces.ts'
 import { squareOf } from '../../core/frontback/since.ts'
@@ -82,6 +81,7 @@ import { cratedBy, cutBy, cutRows } from '../../core/view/cutSays.ts'
 import { CRATED } from '../../core/view/gardenWords.ts'
 import { createNo, unpaid } from '../builder/no.ts'
 import { BACK_STUCK, MOST, NOTHING_BACK } from '../../core/view/noWords.ts'
+import { NO_WHY } from '../../core/view/refusals.ts'
 import { GIVES_YOUNG, givesAsks, givesAway, isMuchGiven } from './gives.ts'
 import { handNo, isleNo, islePurse } from './isleNo.ts'
 import { esc, mountOverlay, money, moneyDelta } from '../builder/panels.ts'
@@ -93,7 +93,7 @@ import { asideFrom, intoRoom, underPanel } from '../builder/boxPlace.ts'
 import { roundIt } from '../running/rideHand.ts'
 import { createThreatCard } from '../running/threatCard.ts'
 import { createSoldCard } from '../running/soldCard.ts'
-import { lastSold, soldName } from '../../core/frontback/sold.ts'
+import { lastSold } from '../../core/frontback/sold.ts'
 import { givenComes } from '../../core/view/givenWords.ts'
 import { createDusk, lampsAt, type Light } from '../running/dusk.ts'
 import type { HudHandlers, HudView } from '../running/hud.ts'
@@ -889,7 +889,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const site = areaOf(r.isle, area)?.site, left = site && emptyOf(site, pen)
     if (!site || !left?.empty.to) return
     const p = left.empty.pen, was = area === active ? stoodAt.get(`pen:${pen}:animal`) : undefined, half = (sideOf(p) * M) / 2, f = fetchOf(site, p, was ? { x: was.x, z: was.z, facing: was.facing } : { x: xOf(p.corner) * M + half, z: yOf(p.corner) * M + half, facing: 0 })
-    if (f) { fetches.push({ area, of: f, tick: r.tick, t: 0 }); say(null, FETCHED(p.name, left.empty.to), 9) }
+    if (f) fetches.push({ area, of: f, tick: r.tick, t: 0 })
   }
   /** Where the last sale was. */
   let soldIn: HeartId | null = null
@@ -899,10 +899,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   function unsell(): void {
     const s = soldNow()
     if (!s || !soldIn) return no.say(NOTHING_BACK)
-    const name = soldName(s) || SOLD.house, area = soldIn, m = soldM()
-    if (doAct({ do: 'site', area, action: { type: 'unsell' } }, undefined, (q) => (q.code === 'cash' ? SOLD.cash(name, money(m)) : SOLD.taken(name)))) {
+    const area = soldIn, m = soldM()
+    if (doAct({ do: 'site', area, action: { type: 'unsell' } }, undefined, (q) => (q.code === 'cash' ? NO_WHY.cash(money(m), money(r.isle.cashM)) : SOLD.taken))) {
       sound('ui.place')
-      say(null, SOLD.again(name), 4)
       if (s.pen) find(area, s.pen.id)
     }
   }
@@ -2524,7 +2523,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const board = signUnder(p)
     if (!board) return null
     const { pen } = board, read = readIsle(r.isle).areas.find((a) => a.area.id === active)!.site, tower = board.tower ? read.towers.find((t) => t.pen === pen.id) : undefined
-    if (tower) return tower.shared || tower.tag === null ? POINTED.tower(towerCard(area.site, pen.id).sees ?? '') : TOWER_WORDS.sign(pen.name, tower.tag)
+    if (tower) return tower.shared || tower.tag === null ? towerCard(area.site, pen.id).sees ?? '' : TOWER_WORDS.sign(pen.name, tower.tag)
     if (area.site.broken.includes(pen.id)) return HAMMER_SAYS(pen.name, mendOrder(area.site).find((m) => m.pen === pen.id)?.days ?? null)
     const lack = read.pens.find((q) => q.pen.id === pen.id)?.lack
     return lack ? LACK_FIRST[lack](pen.name) : null
