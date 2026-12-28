@@ -1,10 +1,23 @@
 /** Where things are on the page with the bar, and how large. How they look is look.ts's: every colour, type and edge here is one of its values. */
 
+import type { Rect } from '../builder/boxPlace.ts'
+import { words } from '../front/words.ts'
+
 /** CSS pixels of the bar, of a tray, and of a window at the most. */
 export const BAR_HIGH = 44, TRAY_HIGH = 112
 /** A tray goes along under the pointer's wheel past this width: with its pages on it, it covers 12 of a hundred at 1280 by 800, and no more. */
 const TRAY_WIDE = 1040
-const WINDOW = { wide: 320, high: 420 }
+export const WINDOW = { wide: 320, high: 420 } as const
+/** How high the news is where it lies on the bar. */
+const NEWS_HIGH = 42
+/** What the bar takes at the window's foot, with the news where that lies on it, in pixels of the page. */
+export const footHigh = (): number => (BAR_HIGH + (innerWidth / words() <= NARROW ? NEWS_HIGH : 0)) * words()
+/** How tall a page of the game's may be that stands from the window's top. */
+export const pageHigh = (): number => innerHeight - TOP - footHigh() - 8 * words()
+/** Pixels kept clear at the window's top. */
+export const TOP = 8
+/** The window without the bar, a tray and its pages, in pixels of the page: where he builds. */
+export const roomOver = (): Rect => ({ left: 8, top: TOP, right: innerWidth - 8, bottom: innerHeight - (BAR_HIGH + TRAY_HIGH + 34) * words() })
 /** Under so many pixels of page (the size of the words counted in) the news lies on the bar in place of in it, and then the bar draws closer together. */
 export const NARROW = 1180
 const NARROWER = 1000
@@ -36,6 +49,7 @@ export const BAR_CSS = `
 @keyframes b-says{from{transform:translateY(60%);opacity:0}}
 .b-goal{display:grid;gap:2px}.b-goal b{font-weight:600;line-height:17px}.b-goal small{font-size:var(--b-small);font-weight:500;color:var(--b-bar-dim);margin-left:4px}.b-bar .on small{color:inherit}
 .b-goal .run,.b-win .run{display:block;height:6px;background:var(--b-rule)}.b-goal .run i,.b-win .run i{display:block;height:100%;background:var(--b-goal)}
+.b-bar .b-guests{position:relative}.b-weight{display:block;height:4px;background:var(--b-alarm)}.b-bar .b-weight{position:absolute;left:0;bottom:0}.b-win .run.weight{height:6px}.b-win .run.weight .b-weight{height:100%;background:var(--b-alarm)}
 .b-bar .post{position:relative;padding:0 14px 0 9px}
 .b-bar .post em{position:absolute;left:21px;top:5px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--b-unread);color:var(--b-unread-ink);font:700 12px/17px var(--b-type);text-align:center}
 .b-bar .danger-2{color:var(--b-restless)}.b-bar .danger-3{color:var(--b-alarm);animation:b-beat .8s steps(2,jump-none) infinite}
@@ -61,6 +75,8 @@ export const BAR_CSS = `
 .b-pages button{padding:0 12px;height:26px;background:var(--b-sunk);box-shadow:inset 0 0 0 .5px var(--b-edge);font-weight:600;color:var(--b-dim)}
 .b-pages button.on{background:var(--hue);color:var(--b-on-ink)}
 
+.b .b-more{position:absolute;bottom:${BAR_HIGH}px;left:0;height:${TRAY_HIGH - 4}px;width:30px;display:grid;place-items:center;background:var(--b-tray);color:var(--b-tray-ink);box-shadow:-10px 0 12px -4px var(--b-tray);z-index:3}.b .b-more.back{box-shadow:10px 0 12px -4px var(--b-tray)}.b .b-more.back .ic{scale:-1 1}.b-more .ic{width:18px;height:18px}
+
 /* One window at a time, over the reading it is of. */
 .b-win{position:absolute;width:${WINDOW.wide}px;max-height:min(${WINDOW.high}px,calc(100cqh - ${BAR_HIGH + 20}px));bottom:${BAR_HIGH + 11}px;display:flex;flex-direction:column;background:var(--b-paper);border-radius:var(--b-round);box-shadow:var(--b-shade);z-index:4;animation:b-opens var(--b-comes)}
 .b-win .in{background:var(--b-paper);color:var(--b-ink)}
@@ -78,7 +94,8 @@ export const BAR_CSS = `
 .b-win p{margin:4px 12px}.b-win .rows{padding:4px 12px 0}
 .b-win .acts{display:flex;flex-wrap:wrap;gap:7px;padding:6px 12px}
 .b-act{min-height:32px;padding:4px 12px!important;font-weight:600!important}
-.b-act.on{font-weight:700!important}
+.b-act{background:var(--b-act)!important;color:var(--b-act-ink)!important;box-shadow:var(--b-act-edge)}.b-act:hover{background:var(--b-act-over)!important}
+.b-act.on{font-weight:700!important;background:var(--b-act-on)!important;color:var(--b-act-on-ink)!important;box-shadow:var(--b-act-on-edge)}
 .b-letter{border-top:1px solid var(--b-rule);position:relative}.b-letter:first-child{border-top:0}
 .b-letter>.b-key{display:grid;grid-template-columns:32px 1fr auto;gap:0 10px;width:100%;padding:8px 12px 8px 14px!important;text-align:left}
 .b-letter .pic{width:32px;height:30px;grid-row:1/3}.b-letter .pic svg,.b-letter .pic img{width:100%;height:100%;object-fit:contain}
@@ -101,7 +118,7 @@ export const BAR_CSS = `
 /* The game's own list as a tray, till one is drawn for both halves; and what the bar has taken the place of. */
 .with-bar .fb-pal,.with-bar .ar .tools{top:auto!important;left:0;bottom:${BAR_HIGH}px;width:auto;max-width:min(100%,${TRAY_WIDE}px);height:${TRAY_HIGH}px;max-height:none!important;box-sizing:border-box;padding:0 6px;flex-direction:row;align-items:stretch;gap:0;overflow:auto hidden;scrollbar-width:thin;background:var(--b-tray);color:var(--b-tray-ink);font-family:var(--b-type);border:0;border-top:var(--b-tray-edge) solid var(--hue);border-radius:0;box-shadow:var(--b-shade);z-index:6}
 .with-bar:not([data-tray=list]) .fb-pal,.with-bar:not([data-tray=list]) .ar .tools{display:none!important}
-.with-bar .fb-tabs,.with-bar .ar .tabs,.with-bar .corner,.with-bar .ar .home,.with-bar .ar .wish,.with-bar .ar .say,.with-bar .dp-advisor,.with-bar .run-float,.with-bar .ar .float,.with-bar .wantstrip{display:none!important}
+.with-bar .fb-tabs,.with-bar .ar .tabs,.with-bar .corner,.with-bar .run-float,.with-bar .ar .float,.with-bar .wantstrip{display:none!important}
 .with-bar[data-page=animals] .fb-pal [data-sort=house],.with-bar[data-page=houses] .fb-pal [data-sort=pen]{display:none}
 .with-bar .fb-pal .dp-tiles,.with-bar .fb-pal .dp-tiles.small,.with-bar .ar .tools .gd,.with-bar .ar .tools .rd,.with-bar .ar .tools .crates{display:flex;flex-direction:row;flex-wrap:nowrap;gap:0}
 .with-bar .fb-pal .dp-tile,.with-bar .ar .tools .dp-tile,.with-bar .ar .tools .tile{flex:none;width:auto;min-width:88px;max-width:132px;min-height:0;height:100%;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 5px;text-align:center;font:500 var(--b-size)/1.15 var(--b-type);color:inherit;background:none;border:0;border-radius:0;box-shadow:none;animation:none}
@@ -116,6 +133,16 @@ export const BAR_CSS = `
 .with-bar .fb-pal .dp-tile:has(.no-room),.with-bar .fb-pal .roomless,.with-bar .ar .tools .tile:has(.bad),.with-bar .ar .tools .tile.poor{color:var(--b-faint)}
 .with-bar .fb-pal .dp-tile:has(.no-room) svg,.with-bar .fb-pal .roomless svg,.with-bar .ar .tools .tile:has(.bad) .ic,.with-bar .ar .tools .tile.poor .ic{filter:grayscale(1);opacity:.45}
 .with-bar .ar .tools>.sub{flex:none;writing-mode:vertical-rl;rotate:180deg;margin:0;padding:4px 1px;text-align:center;font:600 12px/1.1 var(--b-type);color:var(--b-dim);border-right:1px solid var(--b-rule)}
+/* A heading within a list stands on its edge, before what it is of. */
+.with-bar .fb-pal .dp-tiles>i,.with-bar .ar .tools .gd>i,.with-bar .ar .tools .rd>i{flex:none;writing-mode:vertical-rl;rotate:180deg;margin:0;padding:4px 1px;text-align:center;font:600 12px/1.1 var(--b-type)!important;color:var(--b-dim);border-right:1px solid var(--b-rule)}
+.with-bar .ar .tools{width:max-content}.with-bar .ar .tools>*{flex:none}
+/* The young, two by two and one by one: a row of the old list is a tile as wide as its words. */
+.with-bar .ar .tools :is(.brood,.lets){flex:none;width:auto;min-height:0;height:100%;padding:4px 10px;background:none;border:0;border-radius:0;box-shadow:none;color:inherit;font:600 var(--b-size)/1.2 var(--b-type)}
+.with-bar .ar .tools .brood{max-width:230px}.with-bar .ar .tools .brood span{white-space:normal}.with-bar .ar .tools .brood small{font-size:13px;font-weight:500}
+.with-bar .ar .tools :is(.brood,.lets):hover{background:var(--b-sunk)}.with-bar .ar .tools .lets{color:var(--b-dim);text-decoration:underline;text-underline-offset:3px}
+.with-bar .ar .tools .couple{gap:0;height:100%;border-right:1px solid var(--b-rule)}.with-bar .ar .tools .brood.gone{border:0;width:0;padding:0}
+.with-bar .ar .tools .brood.todo{box-shadow:inset 0 0 0 2px var(--hue)}.with-bar .ar .tools .grow{border-radius:0;background:var(--b-rule)}.with-bar .ar .tools .grow i{background:var(--b-goal)}
+.with-bar .ar .tools>.dim{align-self:center;max-width:220px;padding:0 10px}
 .with-bar .ar .tools>.sub small,.with-bar .fb-pal .none-fits{display:none}
 .with-bar .ar .just{top:auto!important;bottom:${BAR_HIGH + TRAY_HIGH + 34}px;left:8px}
 .with-bar .ar .acct{bottom:${BAR_HIGH + 8}px}
@@ -126,9 +153,10 @@ export const BAR_CSS = `
 .with-bar .ar .area:not(.at){opacity:0;pointer-events:none}.with-bar .ar .area .ours,.with-bar .ar .area>button,.with-bar .ar .area .about{display:none}
 
 @container page (max-width:${NARROW}px){
-  .b-news{position:absolute;left:0;bottom:${BAR_HIGH}px;max-width:${NEWS_WIDE}px;height:42px;padding:0 12px 0 8px;background:var(--b-bar);color:var(--b-bar-ink);box-shadow:var(--b-shade)}
+  .b-news{position:absolute;left:0;bottom:${BAR_HIGH}px;max-width:${NEWS_WIDE}px;height:${NEWS_HIGH}px;padding:0 12px 0 8px;background:var(--b-bar);color:var(--b-bar-ink);box-shadow:var(--b-shade)}
   .b-news.alarm{background:var(--b-alarm);color:var(--b-alarm-ink)}
   .b-news:empty{display:none}
+  [data-win]{--b-foot:${BAR_HIGH + NEWS_HIGH}px}
   .b-bar .gap{flex:1}
   /* Out of a tray's way, whose reasons stand over its tiles. */
   [data-tray=list] .b-news,[data-tray=own] .b-news{left:auto;right:0;bottom:${BAR_HIGH + TRAY_HIGH}px}

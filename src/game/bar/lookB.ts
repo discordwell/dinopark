@@ -14,11 +14,12 @@ export const LOOK_B: Look = {
   values: {
     bar: 'linear-gradient(#62838a 0 1px,#234e5c 1px,#153c4c 48%,#0d2c3e)', 'bar-ink': '#ffffff', 'bar-dim': '#c0d8db', 'bar-edge': '0 -1px 0 #0b2532,0 -3px 9px #0e273948,inset 0 -2px #071f2e',
     tray: RAIL, 'tray-ink': '#f0f7f4', 'tray-edge': '1px',
-    head: RAIL, 'head-ink': '#ffffff', hold: 'repeating-linear-gradient(0deg,#416673 0 1px,#092736 1px 2px,transparent 2px 4px)',
+    head: RAIL, 'head-ink': '#ffffff', 'head-over': '#346170', hold: 'repeating-linear-gradient(0deg,#416673 0 1px,#092736 1px 2px,transparent 2px 4px)',
     paper: '#f3f6f2', sunk: '#dee7e8', rule: '#c5d1cf', edge: '#092433',
     ink: INK, dim: '#456470', faint: '#a9bcc0',
     on: '#346170', 'on-ink': '#ffffff',
-    up: '#61ead2', down: '#ff9060',
+    up: '#61ead2', down: '#ff9060', good: '#007866', low: '#b5411f',
+    act: METAL, 'act-ink': INK, 'act-edge': RIM, 'act-over': '#fff1bb', 'act-on': LAMP, 'act-on-ink': SEAM, 'act-on-edge': LIT,
     alarm: 'linear-gradient(100deg,#a62231,#741d2b 265px,#4d1d2c)', 'alarm-ink': '#ffffff', beat: '#e32d31', restless: AMBER,
     goal: AMBER, unread: '#ffbf3f', 'unread-ink': SEAM, face: '#ffd374',
     tip: '#082938', 'tip-ink': '#ffffff',
@@ -33,10 +34,10 @@ export const LOOK_B: Look = {
 .b-key:hover{background:#346170}
 .b-key:active{transform:translateY(1px)}
 .b-key.on{background:var(--b-on);color:var(--b-on-ink);box-shadow:inset 0 -3px ${AMBER}}
-.b-bar .b-sign,.b-act,.b-tile{background:${METAL};color:${INK};box-shadow:${RIM}}
+.b-bar .b-sign,.b-tile{background:${METAL};color:${INK};box-shadow:${RIM}}
 .b-bar .b-sign{margin:5px 1.5px;height:34px;width:43px}
-.b-sign:hover,.b-act:hover,.b-tile:hover{background:${METAL};filter:brightness(1.07)}
-.b-bar .b-sign.on,.b-act.on,.b-tile.on{background:${LAMP};box-shadow:${LIT};color:${SEAM}}
+.b-sign:hover,.b-tile:hover{background:${METAL};filter:brightness(1.07)}
+.b-bar .b-sign.on,.b-tile.on{background:${LAMP};box-shadow:${LIT};color:${SEAM}}
 .b-sign.on::before{content:"";position:absolute;left:50%;top:-9px;translate:-50%;border:5px solid transparent;border-bottom:0;border-top:6px solid ${AMBER}}
 .b-news{margin:5px 7px;background:#0a2c3a;box-shadow:inset 0 1px 3px #061b2e91,0 1px #59808a80;border-radius:4px}
 .b-bar .post{margin:5px 2px;height:34px;background:#255163;box-shadow:inset 0 1px #60808b,inset 0 -2px #0b2532}
@@ -74,6 +75,7 @@ export const LOOK_B: Look = {
     letter: one('<g fill="currentColor"><path d="M2 7V6H30V7L16 17ZM1 10 16 21 31 10V26H1Z"/></g>'),
     pause: one('<g fill="currentColor"><path d="M8 6H14V26H8ZM19 6H25V26H19Z"/></g>'),
     speeds: [one('<g fill="currentColor"><path d="M9 5 26 16 9 27Z"/></g>'), one('<g fill="currentColor"><path d="M3 5 16 16 3 27ZM16 5 29 16 16 27Z"/></g>'), one('<g fill="currentColor"><path d="M0 5 10.6 16 0 27ZM10.6 5 21.2 16 10.6 27ZM21.2 5 32 16 21.2 27Z"/></g>')],
+    walk: one('<circle cx="18" cy="5" r="4" fill="#ff9d17" stroke="#103347" stroke-width="1.4"/><path fill="#103347" d="M13.5 10 20 9.4 22.6 15 27 17 25.8 20 20 17.6 19 15.6 17.8 19.8 22 24 23.4 30.6H19.6L18.4 26 14.2 22 12.2 26.2 7.4 30.8 5 28.4 9.4 24.2 12.6 13.6 10.4 15.2 9.2 19.4 6 18.6 7.8 13Z"/>'),
     menu: one('<g fill="currentColor"><path d="M3 5H29V9H3ZM3 14H29V18H3ZM3 23H29V27H3Z"/></g>'),
     shut: one('<g fill="currentColor"><path d="M7 4 16 13 25 4 28 7 19 16 28 25 25 28 16 19 7 28 4 25 13 16 4 7Z"/></g>'),
     // The shield says how it stands by what is on it: a tick, a mark, a mark on red.

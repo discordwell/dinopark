@@ -4,6 +4,7 @@
 import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
+import { SAID, answers, letters, openList } from '../onBar.ts'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
 import { DAY_TICKS, tickAt } from '../../src/core/running/clock.ts'
 import { keepPointerInPage } from '../proof/pagePointer.ts'
@@ -30,7 +31,7 @@ try {
   })
   page.setDefaultTimeout(600_000)
   page.on('pageerror', (e) => { bad++; console.log(`PAGE ERROR ${e.message}`) })
-  await page.goto(`http://127.0.0.1:${port}/?areas=1&headless=1&bar=0&seed=${seed}&days=${days}`)
+  await page.goto(`http://127.0.0.1:${port}/?areas=1&headless=1&seed=${seed}&days=${days}`)
   await page.waitForFunction(() => '__areas' in window)
   // Whoever gets out meanwhile is brought home at once, or the clock would stand.
   const step = (n: number, s = 0.1): Promise<void> => page.evaluate(([k, each]) => { const g = (window as unknown as Page).__areas; for (let i = 0; i < k!; i++) { g.answer(); g.step(each!) } }, [n, s])
@@ -52,36 +53,38 @@ try {
   await set({ cashM: 400, planes: 2 })
   await page.evaluate(() => (window as unknown as Page).__areas.enter('landing'))
   // What the nurse has to say comes first, each half a day after the last (core/areas/pace.ts).
-  if (await wait('.run-offer', 600)) {
-    console.log(`He asks: ${await text('.run-offer')}`)
+  let asks = false
+  for (let i = 0; i < 600 && !(asks = await page.evaluate(() => (window as unknown as Page).__areas.isle().host?.says === 'asks')); i++) await step(5, 0.2)
+  if (asks) {
+    console.log(`He asks: ${(await letters(page, () => step(2))).join(' | ')}`)
     await shot('1-asks')
-    await press('.run-offer [data-do="yes"]')
+    await answers(page, 'host', 'yes', () => step(2))
     await step(10)
-    console.log(`He says: ${await text('.say .t')}`)
+    console.log(`He says: ${await text(SAID)}`)
   }
-  await press('.tabs [data-v="build"]')
+  await openList(page, 'build', () => step(2))
   console.log(`Under Build: ${await text('.beds')}; the tiles: ${await text('.tools .tile > span:first-of-type')}`)
   await shot('2-build')
   // Small planes, and the next morning.
   await set({ cashM: 400, planes: 0 })
   await toHour(7.2, true)
   await step(20)
-  console.log(`Next morning: ${await text('.say .t')}; the bills: ${await text('.isle-foot .bills')}`)
+  console.log(`Next morning: ${await text(SAID)}; the bills: ${await text('.isle-foot .bills')}`)
   await shot('3-bill')
   await toHour(14.1, false)
   await step(30)
-  console.log(`After the bills: ${await text('.say .t')}; the bills: ${await text('.isle-foot .bills')}`)
+  console.log(`After the bills: ${await text(SAID)}; the bills: ${await text('.isle-foot .bills')}`)
   await shot('4-landed')
   // Beds wanting: some of his resorts go.
   await page.evaluate(() => { const g = (window as unknown as Page).__areas; for (let left = 3; left > 0; left--) { const a = g.isle().areas.find((x) => x.resorts.some((q) => !q.given)); if (a) g.act({ do: 'pullDown', area: a.id, resort: a.resorts.find((q) => !q.given)!.id }) } })
   await set({ cashM: 400, planes: 1 })
   await step(20)
-  if (await wait('.beds1', 60)) {
-    // A letter that has come stands over the asks, and pushes them off the window: it is read and put away.
-    for (let i = 0; i < 6 && (await text('.run-post button')); i++) { await press('.run-post button'); await step(8) }
-    console.log(`He offers: ${await text('.beds1')}`)
+  let offers = false
+  for (let i = 0; i < 60 && !offers; i++) { offers = (await letters(page, () => step(2))).some((l) => l.includes('resort')); await step(5, 0.2) }
+  if (offers) {
+    console.log(`He offers: ${(await letters(page, () => step(2))).join(' | ')}`)
     await shot('5-offers')
-    await press('.beds1 .w')
+    await answers(page, 'resort', 'show', () => step(2))
     await step(25)
     console.log(`Gone there: ${await text('.ar .chip, .room')}`)
     await shot('6-there')
@@ -98,7 +101,7 @@ try {
     await shot('8-taken')
   }
   await press('.beds [data-v="no"]')
-  console.log(`Taken back: ${await state()}; ${await text('.say .t')}; the tiles: ${await text('.tools .tile > span:first-of-type')}`)
+  console.log(`Taken back: ${await state()}; ${await text(SAID)}; the tiles: ${await text('.tools .tile > span:first-of-type')}`)
   // The old hotel's card (D352), beside the runway.
   await page.evaluate(() => { const g = (window as unknown as Page).__areas; g.enter('landing') })
   await step(20)
@@ -110,7 +113,7 @@ try {
   await press('.ar .card [data-a="spotters"]')
   console.log(`Let to people who love planes: ${await text('.ar .card')}`)
   // The lands' names over the whole island (D348): over the whole of a name the press is the land's, and with more animals in it the name stands where it stood.
-  await press('.home [data-a="whole"]')
+  await page.keyboard.press('Home')
   await step(30)
   await page.mouse.move(640, 790)
   await step(2)
