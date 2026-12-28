@@ -35,8 +35,8 @@ export const FELT = {
    * worth `sky` seconds more; a line worth `enough` is taken at once.
    */
   shown: {
-    /** Looked for from so many seconds after he has come into the area; what is awake and knows nothing of him keeps so many metres off meanwhile. */
-    first: 20, clearMetres: 20,
+    /** Looked for from so many seconds after he has come into the area, for there he stands in the open and looks; a hunter that is awake and knows nothing of him keeps so many metres off meanwhile. */
+    first: 5, clearMetres: 14,
     /** He has seen it once he has had it before him so many seconds; else it is for another time. */
     seen: 1.5, /** Before him is wider than where it is best shown (`picture`): all of what he sees, radians to either side. */ sees: 0.66, /** Held back, it rests so many seconds. */ rests: 14,
     shut: 25, open: 54, clear: [40, 50], begins: [33, 60], ahead: 24, over: [18, 12, 26, 36], deeper: [0, 8, -8, 16, -16, 24], metres: [24, 66], nearest: 18, picture: 0.56, least: [1.6, 2.8], every: 0.8, sky: 2, enough: 6,

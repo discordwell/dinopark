@@ -17,6 +17,7 @@ import { standGuard } from './animals/prowl.ts'
 import { yawOf } from './animals/prowlRounds.ts'
 import { HAPPENS } from '../data/tunnelHappens.ts'
 import { nothingAfterHim } from './mapNight.ts'
+import { huntsBySight } from './sight.ts'
 import { goesOver } from './tunnelHappens.ts'
 
 const secondsSince = (b: Pick<BreachState, 'tick'>, t: number): number => ((b.tick as number) - t) / TICK_HZ
@@ -75,13 +76,13 @@ export function stepFelt(level: BreachLevel, b: BreachState, journey: Journey | 
 
 /**
  * He is out in the open and has it to himself: nothing after him nor awake by him, no map up, some time after he came up. `shows`: it is to go by before him, which needs less: whatever small thing stirs by him meanwhile (it
- * stood before him for 14 seconds while a frog did), and what is awake and knows nothing of him, but close by.
+ * stood before him for 14 seconds while a frog did), and a hunter that is awake and knows nothing of him, but close by.
  */
 function quietly(b: BreachState, shows = false): boolean {
   const { player } = b
   if (player.underground !== null || player.inside !== null || player.fell !== undefined || !nothingAfterHim(b) || (b.map?.raisedSeconds ?? 0) > 0 || (!shows && b.stirs?.on !== undefined)) return false
   if (b.rooms?.move !== undefined || b.rooms?.peek !== undefined) return false
-  return !b.actors.some((a) => a.mode !== 'dead' && a.pack !== null && a.prowl?.does !== 'sleeps' && distance(a.at, player.at) < (shows ? FELT.shown.clearMetres : FELT.clearMetres))
+  return !b.actors.some((a) => a.mode !== 'dead' && a.pack !== null && a.prowl?.does !== 'sleeps' && (!shows || huntsBySight(a.kind)) && distance(a.at, player.at) < (shows ? FELT.shown.clearMetres : FELT.clearMetres))
 }
 
 /** Seconds since it is felt that way, or null. */
