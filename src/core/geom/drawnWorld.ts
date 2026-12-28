@@ -195,9 +195,11 @@ function deepest(w: DrawnWorld, x: number, z: number, feet: number, rounds: read
     if (d < 1e-6) { push.x = 1; push.z = 0 } else { const f = inside && sign !== 0 ? -1 : 1; push.x = (f * bx) / d; push.z = (f * bz) / d }
   }
 }
-/** Put out of whatever is in him; null where there is no room for him. */
+/** Put out of whatever is in him, and back over the edge of what there is; null where there is no room for him. */
 function clear(w: DrawnWorld, x: number, z: number, feet: number, rounds: readonly Round[]): { x: number; z: number } | null {
+  const r = MAN.radius
   for (let i = 0; i < 10; i++) {
+    x = Math.min(w.x0 + w.cols * NET - r, Math.max(w.x0 + r, x)); z = Math.min(w.z0 + w.rows * NET - r, Math.max(w.z0 + r, z))
     deepest(w, x, z, feet, rounds)
     if (push.by <= SKIN) return { x, z }
     // In the middle of something he is not put out of it at the far side.

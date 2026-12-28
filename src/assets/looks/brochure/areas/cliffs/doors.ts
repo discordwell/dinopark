@@ -43,7 +43,9 @@ export function doorFrames(m: Cut, doors: readonly NetDoor[], post: string, head
     m.box(head, 0, DOOR.high, 0, DOOR.half * 2 + 1, 0.45, 0.6)
   })
 }
-/** The sides as a wall three metres high with those gaps in it, for whoever walks there: nine numbers a triangle. */
+/** How high the sides stand for whoever walks there: over any bank. */
+const WALL = 13
+/** The sides as a wall with those gaps in it, for whoever walks there: nine numbers a triangle. */
 export function sideWalls(pins: readonly Pin[], doors: readonly NetDoor[]): Float32Array {
   const out: number[] = []
   for (const { a, along, long } of feetOf(pins)) {
@@ -51,7 +53,7 @@ export function sideWalls(pins: readonly Pin[], doors: readonly NetDoor[]): Floa
     let from = 0
     for (const g of [...gaps, long + DOOR.half]) {
       const to = Math.min(long, g - DOOR.half)
-      if (to > from) { const p = (s: number, y: number): number[] => [a.x + along[0] * s, y, a.z + along[1] * s]; out.push(...p(from, 0), ...p(to, 0), ...p(to, 3), ...p(from, 0), ...p(to, 3), ...p(from, 3)) }
+      if (to > from) { const p = (s: number, y: number): number[] => [a.x + along[0] * s, y, a.z + along[1] * s]; out.push(...p(from, 0), ...p(to, 0), ...p(to, WALL), ...p(from, 0), ...p(to, WALL), ...p(from, WALL)) }
       from = g + DOOR.half
     }
   }

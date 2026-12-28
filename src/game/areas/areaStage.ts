@@ -15,7 +15,7 @@ import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
-import type { FbPark } from '../../core/frontback/park.ts'
+import { KIND, W, type FbPark } from '../../core/frontback/park.ts'
 import { withEmpty } from '../../core/areas/empty.ts'
 import type { Crate } from '../../core/areas/state.ts'
 import { fbExhibits, fbMeadow, fbPenPlans, occupiedGlow } from '../builder/fbScene.ts'
@@ -30,6 +30,7 @@ import { animalKey, inWalk, withLoose } from '../builder/loose.ts'
 import { roam, type AnimalPose } from '../builder/roam.ts'
 import { clearInside, roundLid } from '../builder/rideRoom.ts'
 import { splitStill } from '../builder/still.ts'
+import { siteRope } from '../builder/siteRope.ts'
 import { LIP, sunkAt, sunkMesh, sunkPens, type SunkPen } from '../builder/sunkPens.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
 import { createEntityLayer } from '../render/entities.ts'
@@ -221,7 +222,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   let walked: Walking | null = null
 
   /** The sunk pens while he is on his feet here (R444), of the ground and the site they were read from; and what stands in one stands so much lower. */
-  interface Drops { readonly of: DayGround; readonly site: FbPark; readonly pens: readonly SunkPen[]; readonly fenced: ReadonlySet<number>; readonly mesh: Mesh }
+  interface Drops { readonly of: DayGround; readonly site: FbPark; readonly pens: readonly SunkPen[]; readonly fenced: ReadonlySet<number>; readonly mesh: Mesh; readonly rope: Mesh }
   let drops: Drops | null = null
   const sinks = (e: EntityView): EntityView => {
     if (!drops?.pens.length || !SINKS.test(e.asset)) return e
@@ -240,14 +241,13 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   }
   const dig = (on: DayGround | null, site: FbPark | null): void => {
     if (drops && drops.of === on && drops.site === site) return
-    drops?.mesh.removeFromParent()
-    drops?.mesh.geometry.dispose()
+    for (const m of drops ? [drops.mesh, drops.rope] : []) { m.removeFromParent(); m.geometry.dispose() }
     drops?.of.life().removeFromParent()
     drops = null
     if (!on || !site) return
     const pens = sunkPens(on.relief, site), deep = new Set(pens.map((p) => p.pen))
-    drops = { of: on, site, pens, fenced: new Set(on.relief.drops.flatMap((d) => (deep.has(d.pen) ? [] : [d.pen]))), mesh: sunkMesh(pens) }
-    root.add(drops.mesh)
+    drops = { of: on, site, pens, fenced: new Set(on.relief.drops.flatMap((d) => (deep.has(d.pen) ? [] : [d.pen]))), mesh: sunkMesh(pens), rope: siteRope(on.up, (x, z) => { const k = site.kind[Math.floor(z / M) * W + Math.floor(x / M)]; return k !== KIND.building && k !== KIND.pen }) }
+    root.add(drops.mesh, drops.rope)
     stillRoot.add(on.life())
   }
   /** The banks, standing while nothing is in the hand. */

@@ -299,6 +299,8 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
         cliffs.gorge(hole)
         const deep = instance(sunk(hole.finish(false) as Mesh, cliffs.opening, CLIFF.gorge.deepM))
         deep.root.position.set(gx, 0, gz)
+        // Whoever walks there stops at its edge, rail or none (footing.ts).
+        deep.root.userData.stops = new Float32Array(cliffs.opening.flatMap(([ax, az], i, all) => { const [bx, bz] = all[(i + 1) % all.length]!, p = (x: number, y: number, z: number): number[] => [gx + x, y, gz + z]; return [...p(ax, 0, az), ...p(bx, 0, bz), ...p(bx, 1, bz), ...p(ax, 0, az), ...p(bx, 1, bz), ...p(ax, 1, az)] }))
         stood = [rocks, masts, rim, deep, ...sky.lookouts.map(lookoutPiece)]
         for (const s of stood) standing.add(s.root)
       }
