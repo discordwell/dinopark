@@ -411,7 +411,7 @@ export const SAY = {
   guards: 'Guards, fences',
   guardsGo: 'Send them home',
   /** Of a price that leaves less than a month takes: `m`, what goes out in it over what comes in. */
-  billsTake: (m: number): string => `The bills take ${money(m)} a month more than comes in, and this leaves less`,
+  billsTake: (m: number): string => `We lose ${money(m)} a month, and this leaves less`,
   leaseIs: (m: number, share: number, over: number, rich: number, more: number): string => `$${m}M, ${Math.round(share * 100)}% of what comes in over $${over}M, and ${Math.round(more * 100)}% over $${rich}M`,
   /** Under the bills, once a month has brought so much that the lease has its share (day-4, D145, D150: $17M gone on an afternoon, "do not know where"); and by the assistant, the first time. */
   leaseNow: 'The lease’s share',

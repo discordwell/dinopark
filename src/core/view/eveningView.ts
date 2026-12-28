@@ -74,7 +74,7 @@ export const EVENING_WORDS = {
 /** The assistant's: that one could be put on; as its month begins; and what it came to. */
 export const EVENING_SAYS = {
   could: (name: string): string => `We could open one night by lamplight, with ${name} on the posters.`,
-  now: (e: Evening): string => `${possessive(e.name)} night is this month: the lamps go on when the light goes.`,
+  now: (e: Evening): string => `${possessive(e.name)} night is this month, once the light goes.`,
   over: (e: Evening): string => `${people(e.guests ?? 0)} came on ${possessive(e.name)} night.`,
 } as const
 /** Of all of them, on the last card. */

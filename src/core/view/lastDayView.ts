@@ -96,7 +96,7 @@ const T = {
   /** The card's title. */
   title: 'One last evening for the town',
   named: (d: LastDay): string => `The town’s last evening is in ${monthOf(d.on)}${d.paidM > 0 ? `, and ${millions(d.paidM)} is paid` : ''}.`,
-  now: (d: LastDay): string => (d.walk.length ? 'The town’s last evening is this month: they go round when the light goes.' : 'The town says goodbye this month.'),
+  now: (d: LastDay): string => (d.walk.length ? 'The town’s last evening is this month, once the light goes.' : 'The town says goodbye this month.'),
   /** On the card. */
   one: 'ONE LAST EVENING',
   month: (month: number): string => monthNamed(month),
