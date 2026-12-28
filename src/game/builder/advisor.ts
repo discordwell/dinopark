@@ -8,8 +8,8 @@ export interface Advisor {
    * click on it calls that, and it carries a cross that says so; with `go`, a click goes to where it is done.
    */
   instruct(line: AdvisorLine & { readonly pic?: string; readonly close?: () => void; readonly go?: (() => void) | null }, act?: () => void): void
-  /** A reaction shown for `seconds`, after `delay` seconds of silence (a beat), with `face`. A later reaction replaces it. */
-  react(text: string, seconds: number, delay?: number, face?: Face): void
+  /** A reaction shown for `seconds`, after `delay` seconds of silence (a beat). A later reaction replaces it. */
+  react(text: string, seconds: number, delay?: number): void
   /** A reaction is up, or its beat before it: the instruction is not seen. */
   reacting(): boolean
   /** Its words, or null. */
