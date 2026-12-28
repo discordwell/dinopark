@@ -5,6 +5,7 @@
 import type { BreachAct } from '../../contract/game.ts'
 import type { EntityView, FirstPersonView, LampView } from '../../contract/view.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import * as exact from '../geom/exactMath.ts'
 import { groundAt } from '../ground/world.ts'
 import { keeperNow } from './calm.ts'
 import { notHere } from './notHere.ts'
@@ -15,9 +16,9 @@ const LAMP = { high: 0.95, ahead: 0.35, side: 0.32, colour: 0xffc46b } as const
 function keeper(act: BreachAct): { readonly entities: readonly EntityView[]; readonly lamps: readonly LampView[] } {
   const seconds = act.breach.tick / TICK_HZ, k = keeperNow(act.level, seconds)
   if (k === null) return { entities: [], lamps: [] }
-  const y = groundAt(act.level, k.at), sin = Math.sin(k.yaw), cos = Math.cos(k.yaw), at = { x: k.at.x - sin * LAMP.ahead + cos * LAMP.side, y: y + LAMP.high, z: k.at.z - cos * LAMP.ahead - sin * LAMP.side }
+  const y = groundAt(act.level, k.at), sin = exact.sin(k.yaw), cos = exact.cos(k.yaw), at = { x: k.at.x - sin * LAMP.ahead + cos * LAMP.side, y: y + LAMP.high, z: k.at.z - cos * LAMP.ahead - sin * LAMP.side }
   return {
-    entities: [{ key: 'visit:keeper', asset: 'person.keeper', at: { x: k.at.x, y, z: k.at.z }, facing: Math.atan2(-sin, -cos), scale: 1, length: null, clip: k.stands ? 'idle' : 'walk', clipTime: k.stands ? seconds : k.walked / 1.3, tint: 'none' }],
+    entities: [{ key: 'visit:keeper', asset: 'person.keeper', at: { x: k.at.x, y, z: k.at.z }, facing: exact.atan2(-sin, -cos), scale: 1, length: null, clip: k.stands ? 'idle' : 'walk', clipTime: k.stands ? seconds : k.walked / 1.3, tint: 'none' }],
     lamps: [{ key: 'visit:lamp', at, colour: LAMP.colour, on: true, lightY: at.y }],
   }
 }

@@ -4,6 +4,7 @@
  */
 import type { BreachAct } from '../../contract/game.ts'
 import type { Stage } from '../../gfx/stage.ts'
+import { cabinNow } from '../../core/breach/cableways.ts'
 import { seatOf } from '../../core/breach/seat.ts'
 import { usableOf } from '../../core/breach/usable.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
@@ -35,8 +36,10 @@ export function sayOf({ level, breach }: BreachAct): string | null {
     case 'rungs': return SEAT_WORDS.rungs
     case 'rope': return SEAT_WORDS.rope
     case 'seat': return seatOf(breach) === null ? SEAT_WORDS.on : SEAT_WORDS.off
-    default: return null
   }
+  // The cabin that has come for him stands with its door open.
+  const { player } = breach, by = player.up === undefined && breach.cables?.some((n, i) => { const c = level.own!.lines![i]!, p = n.phase === 'waits' ? cabinNow(c, n, n.cabin) : null; return p !== null && Math.hypot(p.x - player.at.x, p.z - player.at.z) < 4.5 && Math.abs(p.y - (player.feet ?? 0)) < 1 })
+  return by ? SEAT_WORDS.steps : null
 }
 
 /** `over`: how it ended, told once; whoever is told takes it off the page. */

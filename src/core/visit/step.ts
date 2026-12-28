@@ -3,7 +3,8 @@
  * opened or got to, and nothing comes to an end.
  */
 import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
-import type { Advance, BreachAct } from '../../contract/game.ts'
+import type { Advance, BreachAct, GameEvent } from '../../contract/game.ts'
+import type { StirsState } from '../../contract/stirs.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { PLAYER } from '../data/breach.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -24,8 +25,11 @@ export function visitTick(act: BreachAct, input: FirstPersonInput, tick: (act: B
   if (!out.ok || out.state.act !== 'breach') return out
   const now = out.state, { gateOpens: _o, gateUnlocked: _u, ...mapNight } = now.breach.mapNight ?? {}
   const breach: BreachState = now.breach.mapNight === undefined ? now.breach : { ...now.breach, mapNight: mapNight as NonNullable<typeof now.breach.mapNight> }
-  return { ...out, state: { ...now, breach: calm ? atPeace(b, breach, now) : breach } }
+  return calm ? { ...out, state: { ...now, breach: atPeace(b, breach, now) }, events: out.events.filter(isCalm) } : { ...out, state: { ...now, breach } }
 }
+/** What is heard of itself on a calm night: a call from a pen, a flag's rope, the last of a stall's tune; and no thunder over a coaster's fall. */
+const STIRS: ReadonlySet<string> = new Set(['call', 'flag', 'stall'])
+const isCalm = (e: GameEvent): boolean => (e.kind === 'nightStirs' ? STIRS.has(e.what) : e.kind === 'coaster' ? e.what !== 'sky' : e.kind !== 'wakes')
 function inPen(level: BreachLevel, { x, z }: Vec2): boolean {
   const m = level.cellWorldMetres, cell = (Math.floor(z / m) * SITE.width + Math.floor(x / m)) as SiteCell
   return level.animals.some((a) => a.cells.includes(cell))
@@ -34,5 +38,7 @@ function inPen(level: BreachLevel, { x, z }: Vec2): boolean {
 function atPeace(was: BreachState, now: BreachState, { level }: Pick<BreachAct, 'level'>): BreachState {
   const { hurt: _hurt, ...well } = now, { winded: _winded, lip, brink, ...body } = now.player
   const player = lip === undefined && brink === undefined ? body : inPen(level, body.at) ? body : { ...body, ...(lip === undefined ? {} : { lip }), ...(brink === undefined ? {} : { brink }) }
-  return { ...well, player: { ...player, sprintLeft: PLAYER.sprintSeconds }, actors: calmTick(was.actors, player.at, 1 / TICK_HZ), attention: was.attention, headline: startHeadline(level), prowl: [], hits: [], noises: [] }
+  // Nor do the small ones run by, or a lamp of his gutter.
+  const { on: _on, ...stirs } = now.stirs ?? {}
+  return { ...well, ...(now.stirs === undefined ? {} : { stirs: stirs as StirsState }), player: { ...player, sprintLeft: PLAYER.sprintSeconds }, actors: calmTick(was.actors, player.at, 1 / TICK_HZ), attention: was.attention, headline: startHeadline(level), prowl: [], hits: [], noises: [] }
 }

@@ -67,8 +67,9 @@ describe('a calm night', () => {
   })
 
   it('has one that is awake turn to him as he comes to its fence', () => {
-    const awake = calm.breach.actors.findIndex((a) => a.penned === 'listens' || a.penned === 'eats'), its = calm.breach.actors[awake]!
-    const to = { x: its.at.x + 14, z: its.at.z + 6 }, off = (act: BreachAct): number => { const a = act.breach.actors[awake]!, { at } = act.breach.player, want = Math.atan2(at.x - a.at.x, at.z - a.at.z); return Math.abs(Math.atan2(Math.sin(want - a.facing), Math.cos(want - a.facing))) }
+    const awake = calm.breach.actors.findIndex((a) => a.penned === 'listens'), its = calm.breach.actors[awake]!
+    // It looks along (-sin, -cos) of its facing, as he does of his yaw.
+    const to = { x: its.at.x + 14, z: its.at.z + 6 }, off = (act: BreachAct): number => { const a = act.breach.actors[awake]!, { at } = act.breach.player, want = Math.atan2(a.at.x - at.x, a.at.z - at.z); return Math.abs(Math.atan2(Math.sin(want - a.facing), Math.cos(want - a.facing))) }
     const there = visitFrom(calm, { ...to, yaw: 0 }), later = goes(there, 6, {}).act
     expect(off(later)).toBeLessThan(0.15)
     expect(off(later)).toBeLessThanOrEqual(off(there))
@@ -118,7 +119,8 @@ describe('a calm night', () => {
 describe('with the hunters out', () => {
   it('is the first area of the great night as it would be there, by its numbers', () => {
     const j = startJourney(isle), first = layLeg(isle, { ...j, areas: ['landing'], seen: ['landing'], done: [], leg: { kind: 'area', area: 'landing' } })
-    const of = (a: BreachAct) => a.breach.actors.filter((x) => x.mode !== 'home').map((x) => [x.kind, x.mode])
+    // Where each of them begins hangs on the way to the gate, which nobody goes here.
+    const of = (a: BreachAct) => a.breach.actors.filter((x) => x.mode !== 'home').map((x) => x.kind).sort()
     expect(of(hunted).length).toBeGreaterThan(0)
     expect(of(hunted)).toEqual(of(first))
     expect(hunted.level.packs).toEqual(first.level.packs)

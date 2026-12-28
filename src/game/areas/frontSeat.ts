@@ -11,6 +11,7 @@ import { COMFORT } from '../../core/view/comfort.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
 import { RUN_CLOCK } from '../../core/data/running.ts'
 import type { Listener } from '../sound/engine.ts'
+import { keysAre } from '../front/keys.ts'
 import { settings } from '../front/settings.ts'
 import type { RideHand } from '../running/rideHand.ts'
 import type { IslandView } from './areasScene.ts'
@@ -182,6 +183,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
     if (now.lid && now.sits) sound('hatch.ajar', 0.5)
     now = null
     ears = null
+    keysAre('day')
     letGo()
     at.out()
     show(false)
@@ -319,6 +321,8 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
     now = { at, lid, sits: false, t: 0, from: host.view(), dark: 0, to: 0, then: null, foot, flies: foot && { t: 0, up: null }, rides: null, boards: null, steps: null }
     ;({ yaw, pitch } = at.ahead)
     show(true)
+    // On his feet he has the keys he has at night, as he has made them ("On foot" in the settings).
+    if (foot) keysAre('night')
     host.down()
     sound('ui.click', 0.7)
     hold()
@@ -423,7 +427,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
       end()
     },
     dispose() {
-      if (now) { now.rides?.out(); now.at.out(); now = null; letGo(); show(false) }
+      if (now) { now.rides?.out(); now.at.out(); now = null; keysAre('day'); letGo(); show(false) }
       window.removeEventListener('blur', onBlur)
       document.removeEventListener('mousemove', onMove)
       document.removeEventListener('pointerlockchange', onLock)

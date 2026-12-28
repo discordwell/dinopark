@@ -1,3 +1,5 @@
+import { KEY } from './keyNames.ts'
+
 /** What is said of the front seat (R405): nothing of it is on any page before the morning after the night (core/areas/frontSeat.ts). */
 export const SEAT_WORDS = {
   /** On a coaster's card, and on a gondola's. */
@@ -7,11 +9,11 @@ export const SEAT_WORDS = {
   takes: 'Space takes a picture.',
   up: 'Esc gets you up.',
   /** On his feet (R444): the keys as the night's own sign has them, and how he goes back. The second is the coordinating session's, word for word, 2026-12-27. */
-  walks: 'W A S D walks, Shift runs.',
+  get walks(): string { return `${KEY.ahead} ${KEY.left} ${KEY.back} ${KEY.right} walks, ${KEY.run} runs.` },
   back: 'Esc: back to building.',
   /** By what carries people, and in it, while it stands. */
-  on: 'E gets on.',
-  off: 'E gets off.',
+  get on(): string { return `${KEY.use} gets on.` },
+  get off(): string { return `${KEY.use} gets off.` },
   /** The sign for it, and what is said while he looks for the place. */
   walk: 'Walk',
   where: 'Click where you want to stand.',
@@ -19,11 +21,12 @@ export const SEAT_WORDS = {
   hours: { park: 'In park hours', calm: 'At night', hunted: 'At night, the hunters out' },
   /** One of them had him, and he is back over his plan. */
   caught: 'It caught you. Your park is as you left it.',
-  /** By night: what he does at a gondola's lever and a coaster's, on a tower's ladder, and out of a cabin along its cable. */
-  cable: 'Hold E: the gondola comes.',
-  brake: 'Hold E: the train goes.',
-  rungs: 'E climbs.',
-  rope: 'E climbs along the cable.',
+  /** By night: what he does at a gondola's lever and a coaster's, on a tower's ladder, and out of a cabin along its cable; and by a cabin that waits for him with its door open. */
+  get cable(): string { return `Hold ${KEY.use}: the gondola comes.` },
+  get brake(): string { return `Hold ${KEY.use}: the train goes.` },
+  get rungs(): string { return `${KEY.use} climbs.` },
+  get rope(): string { return `${KEY.use} climbs along the cable.` },
+  steps: 'Walk in, and it goes.',
   /** On a pen's card (R429), and how he goes from there. */
   lid: 'Look out from its hatch',
   shuts: 'Esc shuts the lid.',
