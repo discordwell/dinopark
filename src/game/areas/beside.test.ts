@@ -16,15 +16,16 @@ it('are those in the window but the one he is in, the nearest first, three at th
   expect(over(60, -900, -900)).toEqual([])
 })
 
-it('are drawn by turns, each with all the time that has gone by, and at once as they come into the window', () => {
+it('come to life one a frame, the nearest first, and are drawn by turns then, each with all the time that has gone by since it came', () => {
   const turns = createTurns(), three = ['stables', 'high', 'woods'] as const, had = new Map<string, number>()
   for (let i = 0; i < 40; i++) {
     const now = turns(three, 0.02, 0.05)
-    if (i === 0) expect(now.every((t) => t.at !== null)).toBe(true)
-    else expect(now.filter((t) => t.at !== null).length).toBeLessThan(3)
+    // Three built in one picture were seen as a halt (2026-12-28).
+    if (i < 3) { expect(now.map((t) => t.id)).toEqual(three.slice(0, i + 1)); expect(now.filter((t) => t.at !== null).map((t) => t.id)).toEqual([three[i]]) }
+    expect(now.filter((t) => t.at !== null).length).toBeLessThan(3)
     for (const t of now) had.set(t.id, (had.get(t.id) ?? 0) + (t.at?.life ?? 0))
   }
-  for (const id of three) expect(had.get(id)!, id).toBeGreaterThan(40 * 0.05 - 0.051)
+  for (const [i, id] of three.entries()) expect(had.get(id)!, id).toBeGreaterThan((40 - i) * 0.05 - 0.051)
   // Alone it is drawn every frame; and one that was away comes back with nothing of what it was away for.
   expect(turns(['stables'], 0.02, 0.05)[0]!.at).not.toBeNull()
   expect(turns(['stables', 'safari'], 0.02, 0.05).find((t) => t.id === 'safari')!.at).toEqual({ seconds: 0.02, life: 0.05 })

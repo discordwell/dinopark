@@ -35,15 +35,21 @@ export function zonesBeside(isle: Pick<Isle, 'areas'>, active: HeartId, view: Is
 /** `at`: the seconds since it was drawn last, of the page and of the island's life; null: it stands this frame as it was drawn in the one before. */
 export interface Beside { readonly id: HeartId; readonly about: About | null; readonly also: Also | null; readonly at: { readonly seconds: number; readonly life: number } | null }
 
-/** Whose turn it is: more than one zone beside the one in view are drawn by turns, each every second frame, so that four alive cost little more than two. One that comes into the window is drawn at once. */
+/**
+ * Whose turn it is: more than one zone beside the one in view are drawn by turns, each every second frame, so that four alive cost little more than two. One that comes into the window is drawn at once,
+ * and one a frame: the first time that is a zone built from nothing, and two or three of them in one picture were seen as a halt. The others are the pictures they were till then.
+ */
 export function createTurns(): (ids: readonly HeartId[], seconds: number, life: number) => readonly { readonly id: HeartId; readonly at: Beside['at'] }[] {
   let waits = new Map<HeartId, { readonly seconds: number; readonly life: number }>(), beat = 0
   return (ids, seconds, life) => {
     beat++
-    const next: typeof waits = new Map(), out = ids.map((id, i) => {
-      const was = waits.get(id), at = { seconds: (was?.seconds ?? 0) + seconds, life: (was?.life ?? 0) + life }, due = was === undefined || ids.length < 2 || (beat + i) % 2 === 0
+    const next: typeof waits = new Map(), comes = ids.find((id) => !waits.has(id)), out = ids.flatMap((id, i) => {
+      const was = waits.get(id), at = { seconds: (was?.seconds ?? 0) + seconds, life: (was?.life ?? 0) + life }
+      if (was === undefined && id !== comes) return []
+      // While one is built the others that are due wait a frame more.
+      const due = comes === undefined ? ids.length < 2 || (beat + i) % 2 === 0 : id === comes
       next.set(id, due ? { seconds: 0, life: 0 } : at)
-      return { id, at: due ? at : null }
+      return [{ id, at: due ? at : null }]
     })
     waits = next
     return out

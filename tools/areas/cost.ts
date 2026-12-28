@@ -10,7 +10,9 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { AREAS } from '../../src/core/data/areas.ts'
+import { AREAS, SQUARE_M } from '../../src/core/data/areas.ts'
+import { zonesOn } from '../../src/core/areas/state.ts'
+import { colOf, rowOf } from '../../src/core/data/squares.ts'
 import type { Breeds } from '../../src/core/areas/breeders.ts'
 import { aLine } from './aLine.ts'
 
@@ -62,11 +64,14 @@ try {
     }, line))
   }
   // `PAN=300` in front of it, half the view's height: along his zones from the landing to the last of them and back, ten metres a picture, each picture timed: what it costs that zones come to life as they come into the window.
-  if (process.env.PAN) for (const lap of ['there', 'and back']) {
-    const each = await page.evaluate(({ half, back }) => {
-      const w = window as unknown as Page, g = w.__areas, ids = g.isle().areas.map((a) => a.id), all: { ms: number; in: string }[] = []
-      const middles = ids.map((id) => { g.enter(id); for (let k = 0; k < 14; k++) g.step(0.1); const v = g.view(); return { id, x: v.x, z: v.z } })
-      if (back) middles.reverse()
+  // The first time each zone is built from nothing as it comes, the second they have all been there.
+  if (process.env.PAN) for (const lap of ['there, each zone for the first time', 'and back', 'there again']) {
+    const middles = zonesOn(await page.evaluate(() => (window as unknown as Page).__areas.isle())).map(({ id, squares }) => ({ id, x: (squares.reduce((n, q) => n + colOf(q), 0) / squares.length + 0.5) * SQUARE_M, z: (squares.reduce((n, q) => n + rowOf(q), 0) / squares.length + 0.5) * SQUARE_M }))
+    if (lap === 'and back') middles.reverse()
+    const each = await page.evaluate(({ half, middles }) => {
+      const w = window as unknown as Page, g = w.__areas, all: { ms: number; in: string }[] = []
+      g.enter(middles[0]!.id)
+      for (let k = 0; k < 14; k++) g.step(0.1)
       w.__blind = true
       for (const [i, to] of middles.entries()) {
         const from = middles[i - 1] ?? to, n = Math.max(1, Math.round(Math.hypot(to.x - from.x, to.z - from.z) / 10))
@@ -81,7 +86,7 @@ try {
       }
       w.__blind = false
       return all
-    }, { half: Number(process.env.PAN), back: lap === 'and back' })
+    }, { half: Number(process.env.PAN), middles })
     const slow = [...each].sort((x, y) => y.ms - x.ms), over = (m: number): number => each.filter((x) => x.ms > m).length
     console.log(`\n## a pan ${lap}, half ${process.env.PAN}: ${each.length} pictures, middle ${slow[slow.length >> 1]!.ms.toFixed(1)} ms, one in twenty over ${slow[Math.floor(slow.length / 20)]!.ms.toFixed(1)}, ${over(16.7)} over 16.7, ${over(33)} over 33; the longest ${slow.slice(0, 6).map((x) => `${x.ms.toFixed(0)}${x.in ? ` (${x.in})` : ''}`).join(', ')}`)
   }
