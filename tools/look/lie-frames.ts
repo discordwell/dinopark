@@ -1,6 +1,6 @@
-// Usage: node tools/look/lie-frames.ts OUT [--only=eats,sniffs,fence,cut] [--at=0.1,0.35,0.8] [--size=640x360]
+// Usage: node tools/look/lie-frames.ts OUT [--only=eats,sniffs,sleeps,sleepsby,fence,cut] [--at=0.1,0.35,0.8] [--size=640x360]
 // Hunters where they used to be in things (2026-12-27, tools/play/clips.ts), by his own eyes on the built page: one that eats and one on a scent, whose snouts were in the earth; and one shot down a metre before a fence and at the foot
-// of a cut's wall (animals/lieDown.ts), so many seconds after the shot. OUT/WHAT-SECONDS.jpg. DRIVE_NO_BUILD=1 skips the build.
+// of a cut's wall (animals/lieDown.ts), so many seconds after the shot; and one asleep, before it and from its side (src/game/horror/sleeper.ts). OUT/WHAT-SECONDS.jpg. DRIVE_NO_BUILD=1 skips the build.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Actor } from '../../src/contract/breach.ts'
@@ -20,11 +20,11 @@ const yawTo = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(t
 
 /** Where it stands, where he does, and how it faces. */
 function placed(what: string): { readonly its: Vec2; readonly his: Vec2; readonly facing: number } {
-  if (what === 'eats' || what === 'sniffs') {
+  if (what === 'eats' || what === 'sniffs' || what.startsWith('sleeps')) {
     const { min, max } = level.geometry.bounds
     for (let i = 0; i < 6000; i++) {
       const p = { x: min.x + 20 + ((i * 7) % (max.x - min.x - 40)), z: min.z + 20 + ((i * 3.7) % (max.z - min.z - 40)) }
-      if (clear(p, 5) && [-3, 3].every((x) => [-3, 3].every((z) => Math.abs(groundAt(level, add(p, { x, z })) - groundAt(level, p)) < 0.1))) return { its: p, his: add(p, { x: 0, z: 3.4 }), facing: Math.PI / 2 }
+      if (clear(p, 5) && [-3, 3].every((x) => [-3, 3].every((z) => Math.abs(groundAt(level, add(p, { x, z })) - groundAt(level, p)) < 0.1))) return { its: p, his: add(p, { x: 0, z: what.startsWith('sleeps') ? 3 : 3.4 }), facing: what === 'sleeps' ? 0.5 + Math.PI : Math.PI / 2 }
     }
   }
   const ours = what === 'cut' ? /^edge:/ : /^fence:/
@@ -39,8 +39,8 @@ function placed(what: string): { readonly its: Vec2; readonly his: Vec2; readonl
   throw new Error(`no place for ${what}`)
 }
 function state(what: string): object {
-  const { its, his, facing } = placed(what), tick = b.tick, does = what === 'eats' ? 'eats' : what === 'sniffs' ? 'sniffs' : 'looks'
-  return { ...act, breach: { ...b, doorSince: null, armed: true, rounds: 6, mapNight: { ...b.mapNight!, holstered: undefined }, player: { ...b.player, at: his, feet: groundAt(level, his), underground: null, inside: null, yaw: yawTo(his, its), pitch: -0.2 },
+  const { its, his, facing } = placed(what), tick = b.tick, does = what === 'eats' ? 'eats' : what === 'sniffs' ? 'sniffs' : what.startsWith('sleeps') ? 'sleeps' : 'looks'
+  return { ...act, breach: { ...b, doorSince: null, armed: true, rounds: 6, mapNight: { ...b.mapNight!, holstered: undefined }, player: { ...b.player, at: his, feet: groundAt(level, his), underground: null, inside: null, yaw: yawTo(his, its), pitch: what.startsWith('sleeps') ? -0.42 : -0.2, ...(what.startsWith('sleeps') ? { stance: 'crouch' as const } : {}) },
     actors: b.actors.map((a): Actor => (a.id === raptor.id ? { ...a, at: its, feet: groundAt(level, its), facing, mode: 'prowl', prowl: { does, since: tick } } : { ...a, at: { x: 5, z: 5 }, mode: 'dead' })) } }
 }
 
@@ -53,7 +53,7 @@ await driveBuild(3831, async (page, url) => {
     window.__dino!.act({ hold: { moveX: 0, moveZ: 0, use: false, yawDelta: 0, fire: false, ...(k as object) } } as never)
     for (let t = 0; t < (s as number) - 1e-6; t += 1 / 30) window.__dino!.step(1 / 30)
   }, [keys, seconds] as const)
-  for (const what of flag('only', 'eats,sniffs,fence,cut').split(',')) {
+  for (const what of flag('only', 'eats,sniffs,sleeps,sleepsby,fence,cut').split(',')) {
     writeFileSync(join(root, 'dist', 'look-states', `lie-${what}.json`), JSON.stringify(state(what)))
     await page.goto('about:blank')
     await page.goto(url(`index.html?headless=1&seed=1&state=look-states/lie-${what}.json`))
