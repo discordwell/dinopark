@@ -12,15 +12,15 @@ const HOURS: Breed = { name: 'The Hours', species: 'stegosaurus', shows: [['size
 const bare: Area = { ...landing(pairOn('triceratops', {}, {})), nursery: undefined }
 
 it('paints a breed by its name in its own colours, or its kind’s where it has none of its own', () => {
-  expect(plankOf(BRAMBLING)).toMatchObject({ text: 'The Brambling', ground: '#ffd211', wears: 'stripes' })
+  expect(plankOf(BRAMBLING)).toMatchObject({ text: 'Brambling', ground: '#ffd211', wears: 'stripes' })
   expect(plankOf(HOURS)).toMatchObject({ text: 'The Hours', ground: '#ac44b7', wears: null })
 })
 
 it('stands over the door of the nursery, and each further one below it', () => {
   const area: Area = { ...bare, resorts: [], nursery: { id: 900, corner: cellOf(12, 8), turn: 'south' } }
   expect(boardOf(area, [])).toBeNull()
-  expect(boardOf(area, [BRAMBLING, HOURS])).toMatchObject({ x: 0, up: 0, planks: [{ text: 'The Brambling' }, { text: 'The Hours' }] })
-  expect(areaPieces(area, false, [], boardOf(area, [BRAMBLING])).find((p) => p.name === 'lampHouse')?.variant.board?.planks[0]?.text).toBe('The Brambling')
+  expect(boardOf(area, [BRAMBLING, HOURS])).toMatchObject({ x: 0, up: 0, planks: [{ text: 'Brambling' }, { text: 'The Hours' }] })
+  expect(areaPieces(area, false, [], boardOf(area, [BRAMBLING])).find((p) => p.name === 'lampHouse')?.variant.board?.planks[0]?.text).toBe('Brambling')
   expect(boardOf({ ...area, nursery: undefined }, [BRAMBLING])).toBeNull()
 })
 

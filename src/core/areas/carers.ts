@@ -11,17 +11,6 @@ import type { Isle, Roamer } from './state.ts'
 /** Those of the six who are here to do it, by their places in ROSTER. */
 export const carersHere = (isle: Pick<Isle, 'crew'>): readonly number[] => (isle.crew ? isle.crew.men.map((m) => ROSTER.indexOf(m.name)).filter((i) => i >= 0) : ROSTER.map((_, i) => i))
 
-/** The morning after a night: whoever a lost man had looked after is somebody else's at once, and of the first of those it is told (view/crewWords.ts). */
-export function carersAfterNight(isle: Isle): Isle {
-  const met = carersMet(isle)
-  if (!met.crew) return met
-  const was = isle.areas.flatMap(livingIn), now = met.areas.flatMap(livingIn), { lost } = met.crew
-  const theirs = was.flatMap((p) => { const name = ROSTER[p.carer ?? -1]; return name !== undefined && lost.some((l) => l.name === name) ? [{ animal: p.name, was: name }] : [] })
-  const crew = theirs.length ? { ...met.crew, theirs } : met.crew
-  const i = lost.map((l) => was.findIndex((p) => p.carer !== undefined && ROSTER[p.carer] === l.name)).find((k) => k >= 0 && now[k]!.carer !== undefined)
-  return i === undefined ? { ...met, crew } : { ...met, crew: { ...crew, passed: { animal: now[i]!.name, was: ROSTER[was[i]!.carer!]!, now: ROSTER[now[i]!.carer!]! } } }
-}
-
 /** Every animal in a pen or loose on a range (R425) has somebody who is here. The same island where that is so already. */
 export function carersMet(isle: Isle): Isle {
   const here = carersHere(isle), gone = (x: { readonly carer?: number }): boolean => x.carer !== undefined && !here.includes(x.carer)

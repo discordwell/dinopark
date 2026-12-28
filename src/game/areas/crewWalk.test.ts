@@ -57,7 +57,7 @@ describe('before the door (R412)', () => {
 })
 
 describe('after a hunt (R412)', () => {
-  const hunt: Hunt = { day: 10, back: NOON + 24, hurt: 6, told: [], animals: [{ name: 'Sprout', species: 'velociraptor', fate: 'carried', by: 'keepers' }], trucks: [{ kind: 'team', men: ['Reyes', 'Dana', 'Marsh', 'Abara'], hurt: [], fired: 2, took: [0], brought: [] }] }
+  const hunt: Hunt = { day: 10, back: NOON + 24, hurt: 6, animals: [{ name: 'Sprout', species: 'velociraptor', fate: 'carried', by: 'keepers' }], trucks: [{ kind: 'team', men: ['Reyes', 'Dana', 'Marsh', 'Abara'], hurt: [], fired: 2, took: [0], brought: [] }] }
   const s = stationed('south'), hunted: Isle = { ...s.isle, crew: { ...s.isle.crew!, hunt } }
   it('nobody is there while the truck is out; then they get down at the door, and stand there, all four, until night', () => {
     const c = createCrewWalk(), on = (): boolean => true
@@ -73,22 +73,12 @@ describe('after a hunt (R412)', () => {
     for (let h = 13; h < 21; h++) { c.frame(hunted, 'landing', at_(h), h * 9, on, 0.1); expect(c.where()).toEqual(there) }
     expect(there.map((m) => m.at)).toEqual(['post', 'post', 'post', 'post'])
   })
-  it('each says his part while he is pointed at, and has told it once it has been there to be read; then something else', () => {
-    const told: string[] = [], c = createCrewWalk((man) => told.push(man)), page = (x: number, z: number) => ({ x: x * 10, y: z * 10 })
+  it('it says who he is while he is pointed at, and nothing where nobody is', () => {
+    const c = createCrewWalk(), page = (x: number, z: number) => ({ x: x * 10, y: z * 10 })
     c.frame(hunted, 'landing', hunt.back + 1, 0, () => false, 0.1)
-    const dana = c.where().find((m) => m.name === 'Dana')!, over = { x: dana.x * 10, y: dana.z * 10 }
-    const says = c.under(over, page, hunted, 0.5)!.text
-    expect(says).toBe('Dana: “Two darts, and Sprout lay down. I wish it had been sooner.”')
-    // Gone over in passing he has not been heard.
-    expect(c.under(null, page, hunted, 0.5)).toBeNull()
-    expect(told).toEqual([])
-    for (let i = 0; i < 12; i++) c.under(over, page, hunted, 0.5)
-    expect(told).toEqual(['Dana'])
-    // The island has it now, and the sentence stands for as long as he looks.
-    const after: Isle = { ...hunted, crew: { ...hunted.crew!, hunt: { ...hunt, told: ['Dana'] } } }
-    expect(c.under(over, page, after, 0.5)!.text).toBe(says)
-    c.under(null, page, after, 0.5)
-    expect(c.under(over, page, after, 0.5)!.text).toBe('Dana: “Quiet. I have come to like quiet.”')
+    const dana = c.where().find((m) => m.name === 'Dana')!
+    expect(c.under({ x: dana.x * 10, y: dana.z * 10 }, page, hunted)!.text).toBe('Dana, who came through the night with you')
+    expect(c.under(null, page, hunted)).toBeNull()
   })
 })
 
