@@ -9,6 +9,8 @@ import { createNightVisit, type NightVisit } from './nightVisit.ts'
 /** The night's own page, in a stand-in: what was asked of it, and its ways to end. */
 const night = vi.hoisted(() => ({
   asked: [] as { area: string; kind: string; done: (n: unknown) => void; fail: () => void; dropped: boolean }[],
+  /** How it goes wrong once it is laid: it throws as it begins, or its first picture never comes up. */
+  breaks: null as null | 'begins' | 'settles',
   plays: null as null | { from: unknown; over: (how: string, at: unknown) => void; settles: () => void; gone: boolean },
 }))
 vi.mock('../app/visitPage.ts', () => ({
@@ -18,8 +20,9 @@ vi.mock('../app/visitPage.ts', () => ({
     return { night: new Promise((done, fail) => { mine.done = done; mine.fail = () => fail(new Error('no')) }), drop() { mine.dropped = true } }
   },
   playVisit(_stage: unknown, _night: unknown, from: unknown, _headless: boolean, over: (how: string, at: unknown) => void) {
+    if (night.breaks === 'begins') throw new Error('no')
     let settles = (): void => {}
-    const settled = new Promise<void>((done) => { settles = done }), mine = { from, over, settles: () => settles(), gone: false }
+    const settled = night.breaks === 'settles' ? Promise.reject(new Error('no')) : new Promise<void>((done) => { settles = done }), mine = { from, over, settles: () => settles(), gone: false }
     night.plays = mine
     return { settled, at: () => from, frame() {}, dispose() { mine.gone = true } }
   },
@@ -32,6 +35,7 @@ beforeEach(() => {
   Object.assign(overlay.style, { display: '' })
   night.asked.length = 0
   night.plays = null
+  night.breaks = null
   stands = null; told = []; back = []
   scene = new Scene()
   scene.background = new Color('#20b9cc')
@@ -170,6 +174,19 @@ it('does not try the same again each frame, while he looks on, where the night c
   it_.looks('landing')
   await waits()
   expect(night.asked.map((a) => a.area)).toEqual(['landing', 'hatchery', 'landing'])
+})
+
+// 2026-12-28: laid, and it threw as it began: the page was black for good, and tried again each frame.
+it.each(['begins', 'settles'] as const)('puts him back where he stood, by day, where a night that is laid breaks as it %s', async (breaks) => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  night.breaks = breaks
+  await down('hunted', { x: 40, z: 60, yaw: 0.5 }).catch(() => {})
+  expect(await runs(2)).toBe(false)
+  expect(back).toHaveLength(1)
+  expect([back[0]!.x, back[0]!.z, Math.sin(back[0]!.yaw)]).toEqual([40, 60, expect.closeTo(Math.sin(0.5), 6)])
+  expect(told.filter((t) => t === 'fails')).toHaveLength(1)
+  expect([things.day.visible, things.hidden.visible, it_.dark()]).toEqual([true, false, 0])
+  vi.restoreAllMocks()
 })
 
 it('lets him walk on by day where the night cannot be laid', async () => {

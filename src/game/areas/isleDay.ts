@@ -4,7 +4,7 @@
  * itself (running/runDay.ts), and the test page's `?areas=1` (startAreas.ts).
  */
 import type { BreachAct } from '../../contract/game.ts'
-import { bigDue, chairIn } from '../../core/areas/bigOne.ts'
+import { bigDue, bigPutOff, chairIn } from '../../core/areas/bigOne.ts'
 import { areaNight } from '../../core/areas/night.ts'
 import { enterIsle, type IsleRun } from '../../core/areas/run.ts'
 import { encodeIsle, openIsle, type IsleAsLeft } from '../../core/keep/isleKeep.ts'
@@ -102,10 +102,17 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
     if (!start.headless) void Promise.resolve(stage.renderer.domElement.requestPointerLock()).catch(() => {})
     const { isle } = r
     // The glass of the control screen is black by now.
-    whileItIsLaid(layOnIsle(isle, nightOn(isle)), (night, due) => playTheNight(r, night, !start.headless, due), true, start.headless ? 0 : undefined)
+    whileItIsLaid(layOnIsle(isle, nightOn(isle)), (night, due) => playTheNight(r, night, !start.headless, due), true, start.headless ? 0 : undefined, () => putOff(r))
     game?.dispose()
     game = null
     window.__areas = undefined
+  }
+  /** No night could be laid, or not the next part of it: he is over his island again, on the evening it was cut from. */
+  const putOff = (r: IsleRun): void => {
+    bigPutOff(r)
+    const left: IsleAsLeft = { run: r }
+    keep?.island(textOf(left), SAYS_ISLE(r))
+    play({ zoo: start.zoo, left })
   }
   /** The night cut from the island `r`, new or as it was left, and the morning after it. */
   const playTheNight = (r: IsleRun, night: BreachAct, byClick: boolean, due: Promise<void>): Promise<void> => {
@@ -115,7 +122,7 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
       headless: start.headless,
       byClick,
       due,
-      ...(night.journey === undefined ? {} : { legs: legsOf(r.isle) }),
+      ...(night.journey === undefined ? {} : { legs: legsOf(r.isle, () => setTimeout(() => { app.dispose(); window.__dino = undefined; putOff(r) })) }),
       saving: keep && keptBy((act) => keep.night(isle, encodeNight(act, Date.now()), says), keep.works),
       morning: {
         ended(level, card, journey) {
@@ -141,5 +148,5 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
   if (!left || night === undefined) return play(start)
   // One this build can make nothing of is lost: the evening it was cut from is played again, and cuts to a new one.
   const { isle } = left.run
-  whileItIsLaid(layIsleLeft(night, isle, leftOn(isle, night)), (laid, due) => (laid ? playTheNight(left.run, laid, false, due) : play(start)), true, start.headless ? 0 : undefined)
+  whileItIsLaid(layIsleLeft(night, isle, leftOn(isle, night)), (laid, due) => (laid ? playTheNight(left.run, laid, false, due) : play(start)), true, start.headless ? 0 : undefined, () => play(start))
 }
