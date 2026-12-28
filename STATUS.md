@@ -2,6 +2,8 @@ IDLE: nothing to build
 
 # Status
 
+**From home, 2026-12-28T15:24Z.** Live: candidate 281. **People with something of their own to do** (`home/people`, R443): a painter whose sheet the wind takes, a star-gazer, a boy with a kite, a camper, a bandmaster, a reporter, a gardener, a walker, a postman, an aunt with a girl on the swing: up to three about at once in the zoo and on his land, found by looking. A click: one line of theirs, one button. What he builds for them is a thing of the garden he places himself; they use it from then on and guests stop at it. It pays nothing, and nobody gives thanks. By night it stands where he put it.
+
 **From home, 2026-12-28T14:50Z.** Live: candidate 280. **Zones side by side, all alive** (`home/squares`, R449, third part): who looks over his island from as near as guests are seen on their feet sees up to four zones alive at once, their animals and guests moving, where till now only one was and its neighbours were blurred pictures. Zones that touch are joined by a walk and an arch as he buys the second, free; guests walk over by the arch and come home by it. In a breeding zone too small for a kind its row says "Needs 6 squares to breed".
 
 **From home, 2026-12-28T14:21Z.** Live: candidate 279. **The riders' trail along a keepers' lane** (`home/trail-lane`, live since 272): the night sank the lane and bridged the trail from the lane's one end to its other, 192 m on one island and through both barns; a man was held there and a pair's round barred. Where the two go along each other the lane stays level now, and a footbridge bends with the way it carries.
