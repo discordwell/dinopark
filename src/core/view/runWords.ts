@@ -12,7 +12,7 @@ import type { Brought } from '../areas/hunt.ts'
 import { broughtHome } from './crewWords.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Fate } from '../control/state.ts'
-import type { Restless } from '../running/escapes.ts'
+import type { Restless } from '../running/unrest.ts'
 import type { GaveUp, Offer, Thought } from '../running/state.ts'
 import type { SceneryKind } from '../data/scenery.ts'
 import { SCENE_NAME } from './fbWords.ts'
@@ -32,9 +32,12 @@ export const namesOf = (names: readonly string[]): string =>
   names.length <= 1 ? (names[0] ?? '') : names.length === 2 ? `${names[0]} and ${names[1]}` : `${names[0]}, ${names[1]} and ${names.length - 2} more`
 
 /** The one thing that made today what it is, beside the sign of better or worse. */
-/** What they talk about when fewer come: with how many were hurt, or that it was the big night (far-8, D273: "nobody ever tells me what Sorrel did or who was hurt"). */
-export const TALK_OF = (t: { readonly name: string; readonly hurt?: number; readonly night?: true }): string =>
-  t.night ? `They talk about the night ${t.name} got out` : t.hurt ? `They talk about ${t.name}, who got out: ${t.hurt === 1 ? 'one guest is' : `${t.hurt} guests are`} dead` : WHY_LINE.hurt(t.name)
+/** The owner, 2026-12-27: "it gains a tag 'Maneater / Maneater x <number of people it's killed>' and a very high danger rating". On its card, on its sign and on the control screen. */
+export const MANEATER_TAG = (people: number): string => (people > 1 ? `Maneater x ${people}` : 'Maneater')
+export const MANEATER_DANGER = 'Danger: very high'
+/** What keeps them away, as one thing with a name and a size (weight.ts): who killed how many, and the share that stays at home for it today; or that it was the big night (far-8, D273: "nobody ever tells me what Sorrel did or who was hurt"). */
+export const TALK_OF = (t: { readonly name: string; readonly hurt?: number; readonly night?: true }, away?: number): string =>
+  t.night ? `They talk about the night ${t.name} got out` : t.hurt ? `${t.name} killed ${t.hurt === 1 ? 'one guest' : `${t.hurt} guests`}${away !== undefined && away >= 0.01 ? `: ${Math.round(away * 100)}% stay at home` : ''}` : WHY_LINE.hurt(t.name)
 export const WHY_LINE: Readonly<Record<WhyKind, (pen: string, squares?: number) => string>> = {
   new: (p) => `${p} is new`,
   fed: (p) => `${p} is fed`,
@@ -51,6 +54,8 @@ export const WHY_LINE: Readonly<Record<WhyKind, (pen: string, squares?: number) 
   trains: (p) => `${p} is full: it wants one more train`,
   shut: (p) => `${p}’s pen was shut`,
   hurt: (p) => `They talk about ${p} and the dead`,
+  /** One that walked home behind its keepers, and no dart in it (TOLD.led). */
+  led: (p) => `They tell how ${p} walked home`,
   /** "Bramble is in the papers" told nobody that it is why more come (day-3). */
   calm: (p) => `They read about ${p} in the papers`,
   star: (p) => `They come for ${p}, from the films`,
@@ -110,6 +115,9 @@ export const AT_THE_RAIL: Readonly<Record<'film' | 'class', readonly [(name: str
 /** What a guest thinks. */
 export const GUEST_SAYS = {
   came: (pen: string): string => `We came to see ${pen}.`,
+  /** Who came for a Maneater and nothing else (R451), on the way to it and at its rail. */
+  thrill: (pen: string): string => `Is it true what ${pen} did?`,
+  thrilled: (pen: string): string => `${pen}! Over here!`,
   next: (pen: string): string => `${pen} next!`,
   lovely: (pen: string): string => `Look at ${pen}!`,
   hungry: (pen: string): string => `${pen} is hungry and won’t come out.`,
@@ -238,12 +246,10 @@ export const CARD_WORDS = {
   itself: 'The animal',
   rail: (now: number, looked: string): string => (now > 0 ? `${count(now, 'guest')} at the rail. ${looked}` : looked),
   fence: 'Electric fence',
-  /** Said where it is bought, and true to the throw (core/running/escapes.ts): two strangers paid for it again and again, and saw the very animal get out. */
-  fenceDoes: `${sum(FB_FENCE.electric.dayM)} a day: it stops the first try, then one in two.`,
-  /** Under THREAT's own words, where they say what it does already; where they do not, `fenceDoes` stands by the button that buys it (day-5, 2026-12-26: she read "one try in two" only once it had failed; D198). */
+  /** Said where it is bought, and true to the rule (data/breaks.ts UNREST.height): two strangers paid for it again and again, and saw the very animal get out. */
+  fenceDoes: `${sum(FB_FENCE.electric.dayM)} a day: it holds an animal twice as long as wire.`,
+  /** Under THREAT's own words, where they say what it does already; where they do not, `fenceDoes` stands by the button that buys it (day-5, 2026-12-26; D198). */
   fenceKeeps: `An electric fence costs ${sum(FB_FENCE.electric.dayM)} a day while it stands.`,
-  /** Once it has done so. */
-  fenceHeld: (n: number): string => `${sum(FB_FENCE.electric.dayM)} a day, and it has stopped ${n === 1 ? 'one try' : `${n} tries`} so far.`,
   /** Beside the guests a second tower brings: the pen whose tower it takes from. */
   towerShares: (pen: string): string => `It shares two animals with ${pen}’s tower, which loses a quarter.`,
   towerDoes: (guests: number): string => (guests > 0 ? `${guests} more guests a day, who see them all at once.` : 'No more guests for it.'),
@@ -414,48 +420,53 @@ const both = (names: readonly string[]): string => names.join(' and ')
 export const IS_OUT = (names: readonly string[]): string => `${both(names)} ${names.length > 1 ? 'are' : 'is'} out!`
 /**
  * The advisor as the chair turns back: what became of each animal, who died and what it cost (three strangers looked
- * for a stun's price in the day's sum). `newcomer`: the name of the animal that has a lost one's pen now; null on the island, where it stands empty (R331).
- * `by`: whom the four brought home, by their names (R412, areas/hunt.ts). Facts and counts: no line of it praises him, and none scolds (the coordinating session's, 2026-12-27).
+ * for a stun's price in the day's sum). A lost one's pen stands empty.
+ * `by`: whom the four brought home, by their names (R412, areas/hunt.ts). The owner, 2026-12-27, of one that killed in two separate escapes: "once the incident is resolved your advisor will straight up tell you
+ * 'we had to put <dinosaur name> down'": then that, and nothing beside it. Facts and counts: no line of it praises him, and none scolds (the coordinating session's, 2026-12-27).
  */
-export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | null, by: readonly Brought[] = []): string => {
+export const BACK_HOME = (r: EscapeResult, by: readonly Brought[] = []): string => {
+  const down = r.animals.filter((a) => a.putDown).map((a) => a.name)
+  if (down.length) return PUT_DOWN(both(down))
   const named = new Set(by.flatMap((b) => b.animals))
   const home = r.animals.filter((a) => a.fate !== 'dead' && a.fate !== 'gone' && !named.has(a.name)).map((a) => a.name)
   return [
     ...broughtHome(by),
     ...(home.length ? [`${both(home)} ${home.length > 1 ? 'are' : 'is'} home${r.killed || r.menHurt || by.length ? '.' : ', and nobody was hurt.'}`] : []),
     ...(by.length && !r.killed && !r.menHurt ? ['Nobody was hurt.'] : []),
-    ...r.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => { const now = newcomer(a.pen); return `${a.name} ${a.fate === 'dead' ? 'is dead' : 'got away'}, and ${now === null ? 'its pen stands empty' : `${now} has the pen now`}.` }),
+    ...r.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => `${a.name} ${a.fate === 'dead' ? 'is dead' : 'got away'}, and its pen stands empty.`),
     ...(r.killed ? [`${count(r.killed, 'guest is', 'guests are')} dead.`] : []),
     ...(r.menHurt ? [`${count(r.menHurt, 'of ours was', 'of ours were')} hurt.`] : []),
-    `That cost ${sum(r.billM)}.`,
+    ...(r.billM >= 0.005 ? [`That cost ${sum(r.billM)}.`] : []),
   ].join(' ')
 }
 
+/** In how many months, as THREAT says it. */
+export const whenSays = (months: number): string => (months < 0.75 ? 'any day now' : months < 1.5 ? 'in about a month' : months <= 11.5 ? `in about ${count(Math.round(months), 'month')}` : 'not for a year')
 /**
- * The THREAT needle, said when it is clicked: which animal gets out next as the zoo stands, and what would change that. The
+ * The THREAT needle, said when it is clicked: which animal gets out next as the zoo stands, when, and what would change that. The
  * needle is how near that is (R259, R268: four players could not say what it promised; R283: two more were told one
  * animal and met another).
  */
-export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both' | 'untried', (pens: readonly string[]) => string>> & { readonly fenced: string; readonly there: string } = {
+export const THREAT_SAYS: Readonly<Record<Restless | 'both', (pens: readonly string[], months: number) => string> & Record<'fenced' | 'there' | 'none' | 'calm', string>> = {
   /** The assistant's, aloud: where one is to be had. */
   there: ' Click THREAT to put one up.',
   /** After an animal behind wire: what an electric fence round it would change (zoo-3 wired Clover and met Juniper; zoo-2: "what did the electric fence do for me?"). */
-  fenced: ' An electric fence stops the first try, then one in two.',
-  hungry: (p) => `Next to try the fence: ${both(p)}, hungry without a keepers’ yard near.`,
-  stirred: (p) => `Next to try the fence: ${both(p)}, stirred up by the trains.`,
-  cabins: (p) => `Next to try the fence: ${both(p)}, stirred up by the cabins.`,
-  hunter: (p) => `Next to try the fence: ${both(p)}, ${p.length > 1 ? 'hunters' : 'a hunter'} behind plain wire.`,
-  wire: (p) => `Next to try the fence: ${both(p)}, behind plain wire.`,
-  strong: (p) => `Next to try the electric fence: ${both(p)}; it stops half.`,
-  /** The same while nothing has tried that fence. */
-  untried: (p) => `Next to try the electric fence: ${both(p)}; it stops the first.`,
-  rest: (p) => `Nothing tries the fence for a while; ${both(p)} would be first.`,
+  fenced: ' An electric fence would hold twice as long.',
+  hungry: (p, m) => `${NEXT_OUT(p, m)}, hungry without a keepers’ yard near.`,
+  stirred: (p, m) => `${NEXT_OUT(p, m)}, stirred up by the trains.`,
+  cabins: (p, m) => `${NEXT_OUT(p, m)}, stirred up by the cabins.`,
+  maneater: (p, m) => `${NEXT_OUT(p, m)}, and ${p.length > 1 ? 'they have' : 'it has'} killed before.`,
+  wire: (p, m) => `${NEXT_OUT(p, m)}.`,
+  strong: (p, m) => `${NEXT_OUT(p, m)}, behind an electric fence.`,
   /** Two that go for two reasons. */
-  both: (p) => `Next to try the fence: ${both(p)}.`,
-  none: () => 'Nothing to get out yet.',
+  both: (p, m) => `${NEXT_OUT(p, m)}.`,
+  none: 'Nothing to get out yet.',
+  /** All of them fed and behind fences high enough. */
+  calm: 'None of them wants out.',
 }
-/** Who goes after the one THREAT names, on a day on which its new fence holds it (R387). */
-export const THREAT_THEN = (pens: readonly string[]): string => ` After that it would be ${pens.length > 1 ? `${pens.slice(0, -1).join(', then ')} and then ${pens.at(-1)}` : pens[0]}.`
+/** The owner's own words, 2026-12-27: "we had to put <dinosaur name> down". The adviser's, and he says nothing beside it. */
+const PUT_DOWN = (who: string): string => `We had to put ${who} down.`
+const NEXT_OUT = (p: readonly string[], months: number): string => `Next to get out: ${both(p)}, ${whenSays(months)}`
 /**
  * R387: what a keeper says of two that go for their fence together where nothing is wrong with them, and no more than that (R442). Of one alone: carerWords.ts `wellSays`.
  */
@@ -564,11 +575,6 @@ export const STAMP_UNDER: Readonly<Record<'met' | 'late' | 'bridge' | 'missed', 
   missed: (_day, _needs, paysM) => `They take $${BRIDGE.loanM}M back and pay ${sum(paysM)}.`,
 }
 
-/** A fence that held (R332): said aloud as it does, and by THREAT for the rest of that day. */
-export const FENCE_HELD = (name: string): string => `${name} went for the fence, and it held.`
-export const HELD_AT = (name: string, at: string): string => `${name} went for the fence at ${at}, and it held.`
-export const HELD_TODAY = (name: string, at: string): string => HELD_AT(name, at)
-
 /** On a letter: what its party pays, and when. */
 export const PAYS = (m: number): string => `+${sum(m)} when met`
 
@@ -589,7 +595,8 @@ export const WITH_THE_POST = {
 export const FETCHED = (name: string, to: GoneTo): string => `${name} goes to live ${livesNow(to)}.`
 export const PLACE = {
   of: (name: string): string => `${name}’s place`,
-  says: (name: string, to: GoneTo | null): string => `${name} lives ${to ? livesNow(to) : 'somewhere else'} now.`,
+  /** Without a new home it is one that died, or that got away. */
+  says: (name: string, to: GoneTo | null): string => (to ? `${name} lives ${livesNow(to)} now.` : 'Nobody lives here now.'),
   /** The sign that came down with the van (D341): one press has it up again, and one more down. */
   signUp: 'Hang its sign up again',
   signDown: 'Take its sign down',

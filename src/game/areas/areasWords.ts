@@ -1,5 +1,7 @@
 /** Every word the areas' screen says. No coined word stands without the thing it names; the people who run a heart speak for it. */
 import type { Says } from '../app/gameSave.ts'
+import type { Restless } from '../../core/running/unrest.ts'
+import { whenSays } from '../../core/view/runWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 import type { AreaRefusal } from '../../core/areas/acts.ts'
 import { emptyOf } from '../../core/areas/empty.ts'
@@ -94,19 +96,19 @@ export interface SafetyIs { readonly now: number; readonly then: number; readonl
 /** Under what makes a place safer, before the click: guests like it from 3 to 7 (RATING.comfort). `more`: guests more, or fewer. */
 export const SAFER = (now: number, then: number, more: number): string => `Safety here from ${now} to ${then} of 10: ${more < 0 ? `${-more} fewer would come` : `${more} more would come`}`
 /** THREAT, pointed at and clicked (R332): who, where, and what to do about it. */
-export const THREAT_NEXT = (names: readonly string[], area: string, rest: boolean, cure: Cure, m: number, untried: boolean, wired: readonly string[] = names, safe: SafetyIs | null = null): string => {
-  const strong = untried ? 'Its electric fence stops the first try.' : 'Its electric fence stops one try in two.', at = area.replace(/^The /, 'the ')
-  const lead = rest ? `Nothing tries the fence soon; ${two(names)} would be first, at ${at}.` : `Next to try the fence: ${two(names)}, at ${at}.`, wire = wired.length < names.length ? ` for ${two(wired)}` : ''
-  return `${lead} ${cure === 'feed' ? `${names.length > 1 ? 'They are' : 'It is'} hungry: put a keepers’ yard nearer.` : cure === 'fence' ? `An electric fence${wire} stops the first try, then one in two: ${money(m)}.`
+export const THREAT_NEXT = (names: readonly string[], area: string, months: number, why: Restless | null, cure: Cure, m: number, wired: readonly string[] = names, safe: SafetyIs | null = null): string => {
+  const because = why === 'stirred' ? ', stirred up by the trains' : why === 'cabins' ? ', stirred up by the cabins' : why === 'maneater' ? `, and ${names.length > 1 ? 'they have' : 'it has'} killed before` : ''
+  return `Next to get out: ${two(names)}, at ${area.replace(/^The /, 'the ')}, ${whenSays(months)}${because}. ${cure === 'feed' ? `${names.length > 1 ? 'They are' : 'It is'} hungry: put a keepers’ yard nearer.`
+    : cure === 'fence' ? `An electric fence${wired.length < names.length ? ` for ${two(wired)}` : ''} would hold twice as long: ${money(m)}.`
     : cure === 'thrill' ? `With an electric fence ${safe?.fewer} fewer would come: guests like some danger.`
-    : cure === 'station' ? `${strong} No guard station is near.` : strong}`
+    : cure === 'station' ? 'Its fence is electric, and no guard station is near.' : 'Its fence is electric.'}`
 }
 /** Whoever looks after it, aloud, once, as it begins. */
 export const THREAT_WARNS = (all: readonly string[], cure: Exclude<Cure, 'thrill'>, fenceM: number, wired: readonly string[] = all): string => {
   // Who has a strong fence already is not told off for its wire (day-3, D94).
   const names = cure === 'fence' ? wired : all, many = names.length > 1, who = two(names)
   return cure === 'feed' ? `${who} ${many ? 'are' : 'is'} hungry and at the fence: put a keepers’ yard nearer.`
-    : cure === 'fence' ? `${who} ${many ? 'keep' : 'keeps'} trying the wire: an electric fence costs ${money(fenceM)}.`
+    : cure === 'fence' ? `${who} ${many ? 'keep' : 'keeps'} leaning on the wire: an electric fence costs ${money(fenceM)}.`
       : `${who} ${many ? 'are' : 'is'} at the electric fence${cure === 'station' ? ', and no guard station is near' : ''}.`
 }
 /** Why fewer want to come than this morning, where one thing is most of it (breeds-1: from 255 to 247 in a day, "I never learned why"). */

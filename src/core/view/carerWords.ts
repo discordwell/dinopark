@@ -3,10 +3,7 @@
  * what each is like is seen, where he sits and what lies by him (game/running/sixByDay.ts). By day none of it points to the night. In the order of ROSTER (data/risk.ts).
  */
 import { ROSTER } from '../data/risk.ts'
-import { hourAt } from '../running/clock.ts'
 import type { FbPen } from '../frontback/park.ts'
-import type { Run } from '../running/state.ts'
-import { clockText } from './runWords.ts'
 
 export const CARERS = {
   /** The assistant, that morning, in place of "Nobody wants anything today": a click goes to them. */
@@ -28,14 +25,13 @@ export const CARERS = {
 /** That nothing is wrong with one that goes for its fence (R387): by whoever looks after it. */
 export const wellSays = (who: number | undefined, name: string): string => `${ROSTER[who ?? -1] ?? 'A keeper'}: “${name} is well.”`
 
-/** What has happened to an animal that its keeper can tell, on its card: that it was out, or that its fence held it. Empty where neither was; null while nobody looks after it. */
-export function carerSays(run: Pick<Run, 'park' | 'holds'>, pen: FbPen): { readonly name: string; readonly text: string } | null {
-  const name = ROSTER[pen.carer ?? -1], out = pen.had?.findLast((h) => h.what === 'out'), held = run.holds?.findLast((h) => h.pen === pen.id)
-  if (name === undefined) return null
-  return { name, text: out ? `${pen.name} got out on ${out.when.replace(/^D/, 'd')}.` : held ? `The fence stopped ${pen.name} at ${clockText(hourAt(held.tick))}.` : '' }
+/** What has happened to an animal that its keeper can tell, on its card: that it was out. Empty where it never was; null while nobody looks after it. */
+export function carerSays(pen: Pick<FbPen, 'name' | 'carer' | 'had'>): { readonly name: string; readonly text: string } | null {
+  const name = ROSTER[pen.carer ?? -1], out = pen.had?.findLast((h) => h.what === 'out')
+  return name === undefined ? null : { name, text: out ? `${pen.name} got out on ${out.when.replace(/^D/, 'd')}.` : '' }
 }
 /** The same of one of them who is pressed: `pen`, the animal he stands by, or the first of his. */
-export function keeperSays(run: Pick<Run, 'park' | 'holds'>, pen: FbPen | undefined): { readonly who: string; readonly text: string } | null {
-  const says = pen && carerSays(run, pen)
+export function keeperSays(pen: FbPen | undefined): { readonly who: string; readonly text: string } | null {
+  const says = pen && carerSays(pen)
   return says ? { who: says.name, text: says.text || CARERS.mine(pen.name) } : null
 }

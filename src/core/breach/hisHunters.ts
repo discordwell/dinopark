@@ -27,19 +27,19 @@ import { cellCentreWorld, penId } from '../ids.ts'
 interface Head { readonly is: HunterIs; readonly species: PackSpecies }
 /** Those that can come, handed out one after another. */
 interface Coming {
-  /** The next of them, of any kind or of one; `from`: of that range. Null: there is none left. */
-  next(of?: PackSpecies, from?: number): Head | null
+  /** The next of them, of any kind or of one; `from`: of that range; `nameless`: no one with a name. Null: there is none left. */
+  next(of?: PackSpecies, from?: number, nameless?: boolean): Head | null
   has(of: PackSpecies): boolean
 }
 
 function comingOf(come: HisHunters['come'], area: HeartId | null): Coming {
   const left = come.map((g) => g.map((of) => ({ of, n: of.n })))
-  const able = (g: (typeof left)[number], of?: PackSpecies, from?: number) => g.filter((h) => h.n > 0 && (of === undefined || h.of.species === of) && (from === undefined || (h.of.home === from && h.of.area === area)))
+  const able = (g: (typeof left)[number], of?: PackSpecies, from?: number, nameless = false) => g.filter((h) => h.n > 0 && !(nameless && h.of.name !== undefined) && (of === undefined || h.of.species === of) && (from === undefined || (h.of.home === from && h.of.area === area)))
   return {
-    next(of, from) {
+    next(of, from, nameless) {
       for (const g of left) {
         // Of several ranges the one that has the most left, so that each is met by its numbers.
-        const h = able(g, of, from).reduce<(typeof g)[number] | null>((a, b) => (a === null || b.n > a.n ? b : a), null)
+        const h = able(g, of, from, nameless).reduce<(typeof g)[number] | null>((a, b) => (a === null || b.n > a.n ? b : a), null)
         if (h === null) continue
         h.n--
         const { species, n: _n, ...is } = h.of
@@ -60,26 +60,44 @@ const LEAST = 3
  * night has had.
  */
 function filled(places: readonly Place[], come: Coming, his: HisHunters): readonly RoadPair[] {
-  const again = comingOf([his.back], null), rest = comingOf([his.again?.rest ?? []], null), alone = his.again !== undefined
-  const leads: (Head | null)[] = places.map((p) => p.lead ?? null), led = (): number => leads.filter((l, i) => l !== null && places[i]!.kept !== true).length
-  // Where he has too few for all of them the pens' are the last to have somebody.
-  for (const i of places.map((_, k) => k).sort((a, b) => (alone ? Number(places[a]!.kept === true) - Number(places[b]!.kept === true) : 0) || a - b))
-    leads[i] ??= (places[i]!.range === undefined ? null : come.next(undefined, places[i]!.range)) ?? come.next() ?? again.next() ?? (places[i]!.kept !== true && led() < LEAST ? rest.next() : null)
-  /** What nobody is at yet is laid for the largest of those that are free on this ground, so that each of them has room there. */
-  const most: PackSpecies = !alone ? his.most : leads.some((l, i) => l?.species === 'dilophosaurus' && places[i]!.kept !== true) ? 'dilophosaurus' : 'velociraptor'
+  if (his.again !== undefined) return filledInTwos(places, come, his, his.again)
+  const again = comingOf([his.back], null), leads = places.map((p) => p.lead ?? (p.range === undefined ? null : come.next(undefined, p.range)) ?? come.next() ?? again.next())
   const turn = (i: number): number => (places[i]!.shut ? 2 : leads[i]?.is.name === undefined ? 1 : 0), out: RoadPair[] = []
   for (const i of places.map((_, k) => k).sort((a, b) => turn(a) - turn(b) || a - b)) {
-    const lead = leads[i] ?? null, species = lead?.species ?? most, who: (HunterIs | null)[] = [lead?.is ?? null]
-    if (lead === null && alone) { out[i] = { species, who: [] }; continue }
+    const lead = leads[i] ?? null, species = lead?.species ?? his.most, who: (HunterIs | null)[] = [lead?.is ?? null]
     while (who.length < places[i]!.count) {
       const other = come.next(species)
       // Nobody of its own kind is his any more: one with a name goes alone.
-      if (other === null && (alone || lead?.is.name !== undefined)) break
+      if (other === null && lead?.is.name !== undefined) break
       who.push(other?.is ?? null)
     }
     out[i] = { species, who }
   }
   return out
+}
+
+/**
+ * R431: with nobody made up they still come in twos, as many of them as he has, and the other places are open. (Until 2026-12-28 each place had one of them first, and with thirteen for thirteen places all thirteen went
+ * alone: nobody on such an island had another to lose, or to find.) Whoever has a name and no other of its kind goes alone, as ever. The pens' places are the last to have somebody.
+ */
+function filledInTwos(places: readonly Place[], come: Coming, his: HisHunters, { rest: waits, most: all }: NonNullable<HisHunters['again']>): readonly RoadPair[] {
+  const again = comingOf([his.back], null), rest = comingOf([waits], null), leads: (Head | null)[] = places.map((p) => p.lead ?? null), who: HunterIs[][] = places.map(() => [])
+  const order = places.map((_, k) => k).sort((a, b) => Number(places[a]!.kept === true) - Number(places[b]!.kept === true) || a - b), about = (): number => who.filter((w, i) => w.length > 0 && places[i]!.kept !== true).length
+  /** So many of those that come, and no more: the others are for the areas still to come. */
+  let left = all
+  const some = (next: () => Head | null): Head | null => { const h = left > 0 ? next() : null; if (h !== null) left--; return h }
+  const others = (i: number, nameless: boolean): void => { while (who[i]!.length < places[i]!.count) { const o = some(() => come.next(leads[i]!.species, undefined, nameless)); if (o === null) return; who[i]!.push(o.is) } }
+  // Whoever has a place here already chooses first.
+  for (const i of order) if (leads[i] !== null) { who[i] = [leads[i]!.is]; others(i, true) }
+  for (const i of order) if (leads[i] === null) {
+    leads[i] = some(() => (places[i]!.range === undefined ? null : come.next(undefined, places[i]!.range)) ?? come.next() ?? again.next()) ?? (places[i]!.kept !== true && about() < LEAST ? rest.next() : null)
+    if (leads[i] !== null) { who[i] = [leads[i]!.is]; others(i, true) }
+  }
+  // More of them than places: those with a name go with one another.
+  for (const i of order) if (leads[i] !== null) others(i, false)
+  /** What nobody is at yet is laid for the largest of those that are free on this ground, so that each of them has room there. */
+  const most: PackSpecies = leads.some((l, i) => l?.species === 'dilophosaurus' && places[i]!.kept !== true) ? 'dilophosaurus' : 'velociraptor'
+  return places.map((_, i) => ({ species: leads[i]?.species ?? most, who: who[i]! }))
 }
 
 /** The pairs of a road, the first of them first: those that got away by day (R343) lead one each; `lone`: the first of them is one alone (R418). */

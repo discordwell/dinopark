@@ -1,6 +1,6 @@
 // Prints a park's map (src/game/paper) as the hands would hold it, to look at and to check:
 //
-//   node tools/paper/print.ts [--parks=compact,isle-4-landing,...] [--out=DIR] [--near=X,Y_X,Y] [--isle] [--card] [--check]
+//   node tools/paper/print.ts [--parks=compact,isle-4-landing,...] [--out=DIR] [--near=X,Y_X,Y] [--isle] [--card] [--played] [--check]
 //
 // The parks are parks.ts's names; `his-N` and `kept-...` read the save SAVE names. For each it writes, under DIR (default $OUT or .audit/paper):
 //   <park>-whole.png    the sheet 2048 pixels across
@@ -8,6 +8,7 @@
 //   <park>.json         what was printed where (words, things), how long it took, and the longest the page stood still
 // `--isle`: the island on the back of the sheet as well, from the same save or player (`his-`, `isle-`, `leg-`).
 // `--card`: with the machine's own graphics card, to measure; without it Chromium draws by itself, some ten times as slowly.
+// `--played`: printed in small steps, as while somebody plays (press.ts).
 // `--check`: exits 1 when a word lies over another or off the sheet, or an animal has no name (R240: "Labels never lie over what they name or over each other").
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -41,7 +42,7 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
 page.setDefaultTimeout(900_000)
 page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && !m.text().includes('willReadFrequently') && console.log(`page: ${m.text()}`))
 page.on('pageerror', (e) => console.log(`page error: ${e.message}`))
-await page.goto(`http://127.0.0.1:${address.port}/tools/paper/sheet.html`)
+await page.goto(`http://127.0.0.1:${address.port}/tools/paper/sheet.html${has('played') ? '?played' : ''}`)
 await page.waitForFunction(() => window.__paper !== undefined)
 const save = (name: string, url: string): void => writeFileSync(join(out, name), Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'))
 // --pictures=asset:turn:pitch:scale[:clip[:time[:variant]]],...  the kit's pictures alone, to choose from.

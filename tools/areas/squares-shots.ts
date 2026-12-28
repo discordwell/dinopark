@@ -74,6 +74,26 @@ try {
   if (hour) await page.evaluate((n) => { const g = (window as unknown as { __areas: Hooks }).__areas; for (let i = 0; i < n; i += 10) { g.skip(10); g.answer() } }, Number(hour))
   for (const l of looks) {
     const [what, half] = l.split(':')
+    // `walk3:x,z,yaw`: on his feet in the third zone after the landing at that place of its block, a picture; then straight on for 25 seconds, and another where he has come to.
+    if (what!.startsWith('walk')) {
+      const [x = 200, z = 200, yaw = 0] = (half ?? '').split(',').map(Number)
+      const told = await page.evaluate(({ n, x, z, yaw }) => {
+        const g = (window as unknown as { __areas: Hooks }).__areas, a = g.isle().areas[n]!, r = g.run()
+        r.isle = { ...r.isle, big: { on: r.isle.day, came: r.isle.day } }
+        g.enter(a.id)
+        for (let i = 0; i < 14; i++) g.step(0.2)
+        g.seat.stand(x, z, yaw)
+        // Few and long: each is drawn, a second and more of it where there is no graphics card.
+        for (let i = 0; i < 24; i++) g.step(0.2)
+        return { id: a.id, his: a.site.squares, at: g.seat.where() }
+      }, { n: Number(what!.slice(4)), x, z, yaw })
+      console.log('on his feet', JSON.stringify(told))
+      await shoot(`look-${l.replace(/[^a-z0-9]+/gi, '-')}`)
+      const went = await page.evaluate(() => { const g = (window as unknown as { __areas: Hooks }).__areas; g.seat.press('KeyW', true); for (let i = 0; i < 80; i++) g.step(0.3); g.seat.press('KeyW', false); g.step(0.05); return g.seat.where() })
+      console.log('and comes to', JSON.stringify(went))
+      await shoot(`look-${l.replace(/[^a-z0-9]+/gi, '-')}-on`)
+      continue
+    }
     // `arch2`: the third place where a path of his crosses from one zone into the next, at the hour of --ticks.
     const isle = await page.evaluate(() => (window as unknown as { __areas: Hooks }).__areas.isle()), arches = what!.startsWith('arch') ? crossingsOn(isle) : [], arch = arches[Number(what!.slice(4))] ?? null
     if (what!.startsWith('arch')) console.log(`${arches.length} arches`, JSON.stringify(arch))

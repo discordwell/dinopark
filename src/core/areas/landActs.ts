@@ -128,7 +128,7 @@ export function withoutZone(isle: Isle, id: HeartId): Isle {
   const byRoad = isle.byRoad?.filter((t) => t.by !== id), { byRoad: _b, ...rest } = isle
   return {
     ...rest, areas: isle.areas.filter((a) => a.id !== id), wishes: less(isle.wishes), asks: less(isle.asks), shut: isle.shut.filter((s) => s.area !== id), lastOut: isle.lastOut?.area === id ? null : isle.lastOut,
-    ...(isle.order ? { order: less(isle.order) } : {}), ...(isle.holds ? { holds: isle.holds.filter((h) => h.area !== id) } : {}), ...(byRoad?.length ? { byRoad } : {}),
+    ...(isle.order ? { order: less(isle.order) } : {}), ...(isle.unrest ? { unrest: isle.unrest.filter((u) => u.area !== id) } : {}), ...(byRoad?.length ? { byRoad } : {}),
   }
 }
 

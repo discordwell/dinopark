@@ -14,7 +14,7 @@
 //   games    a second zoo beside the first, one opened, one thrown away, one taken out as a file and put back
 //   versions a game of every version kept in src/core/keep/old, in each of its parts, opened from the browser's own text and played on
 //   seat     the front seat of his own rides (R405): not a word of it on any page of a zoo, or of an island before its night; on the same island after
-//            its night it is on the cards of his rides, is taken by its button, and gives him his view and his clock back; the hatch of a pen likewise (R429)
+//            its night it is on the cards of his rides, is taken by its button, and gives him his view and his clock back; the hatch of a pen likewise (R429), and walking in it on his own feet (R444)
 import { readdirSync, readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import type { Page } from 'playwright'
@@ -49,7 +49,7 @@ import { FRESH_SNEAK, nextSneakStep } from '../src/core/scripted/sneakBot.ts'
 import { NIGHT_PLAYERS } from '../src/core/testing/night.ts'
 import { areaSpec } from '../src/core/data/areas.ts'
 import { CELL_WORLD_METRES } from '../src/core/data/scale.ts'
-import { sideOf, xOf, yOf, type FbPark } from '../src/core/frontback/park.ts'
+import { KIND, sideOf, xOf, yOf, type FbPark } from '../src/core/frontback/park.ts'
 import { SEAT_WORDS } from '../src/core/view/seatWords.ts'
 import type { AreasHooks } from '../src/game/areas/areasGame.ts'
 import type { IslandView } from '../src/game/areas/areasScene.ts'
@@ -87,10 +87,10 @@ const island = (days: number) => playIsle(SEED, landingZoo(SEED), 'sensible', da
 /** Its clock at the first escape after, or at the big one. */
 function until(kind: 'out' | 'big'): IsleRun {
   const isle = island(kind === 'big' ? 16 : 6)
-  const r = startIsle(kind === 'big' ? { ...isle, big: { on: isle.day + 1, came: null }, lastOver: isle.day * DAY_TICKS } : isle)
-  for (let quiet = 240; ; quiet += 1 / 30) {
+  const r = startIsle(kind === 'big' ? { ...isle, outs: 1, big: { on: isle.day + 1, came: null }, lastOver: isle.day * DAY_TICKS } : isle)
+  for (;;) {
     tickIsle(r)
-    const out = kind === 'big' ? (bigNow(r, quiet) ? ({ tick: r.tick, kind: 'big' } as const) : null) : ((c) => (c && c.held === null ? ({ tick: r.tick, kind: 'out', area: c.area, case: c.case } as const) : null))(dueOut(r, quiet))
+    const out = kind === 'big' ? (bigNow(r) ? ({ tick: r.tick, kind: 'big' } as const) : null) : ((due) => due && ({ tick: r.tick, kind: 'out', ...due } as const))(dueOut(r))
     if (!out || !enterIsle(r, out)) continue
     while (kind === 'big' && isleRuns(r)) tickIsle(r)
     return r
@@ -366,7 +366,8 @@ await driveBuild(3000, async (page, url) => {
       const of = (n: Element): string => (n.tagName === 'SCRIPT' || n.tagName === 'STYLE' ? '' : [...n.attributes].filter((a) => /^(title|alt|placeholder|aria-|data-(says|tip|hint))/.test(a.name)).map((a) => a.value).join(' | ') + [...n.childNodes].map((c) => (c instanceof Element ? of(c) : c.nodeType === 3 ? c.textContent : '')).join(' '))
       return of(document.documentElement)
     })
-    const HINTS = /front seat|cabin yourself|down here since|gets you up|takes a picture|from its hatch|shuts the lid|hatch is by/i
+    const HINTS = /front seat|cabin yourself|down here since|gets you up|takes a picture|from its hatch|shuts the lid|hatch is by|back to building|where you want to stand/i
+    const sign = (): Promise<string | null> => page.evaluate(() => document.querySelector<HTMLElement>('[data-a="walk"]')?.innerText ?? null)
     const press = (sel: string): Promise<boolean> => page.evaluate((s) => { const b = document.querySelector<HTMLElement>(s); b?.click(); return b !== null }, sel)
     /** All of it that one can open: the title's settings, the shelves, the card of each ride, the page Escape stops at. */
     const looked = async (on: (s: number) => Promise<void>, rides: readonly string[]): Promise<{ readonly all: string; readonly cards: readonly string[] }> => {
@@ -420,6 +421,10 @@ await driveBuild(3000, async (page, url) => {
     check(before.cards.length > 0 && !HINTS.test(all), `the island before its night has ${before.cards.length} rides and not a word of it in ${all.length} letters`)
     await page.evaluate((id) => (window as Win).__areas!.seat.take(id), Number(rides[0]!.split(':')[1]))
     check(await page.evaluate(() => { const g = (window as Win).__areas!; return !g.seat.on() && g.run().escape === null }), 'and nothing gives it to him')
+    // On his own feet (R444).
+    check((await sign()) === null, 'there is no sign to walk there')
+    await page.evaluate(() => (window as Win).__areas!.seat.stand(200, 200))
+    check(!(await page.evaluate(() => (window as Win).__areas!.seat.on())), 'and nothing sets him on his feet')
     // A pen's card, opened by a click on the pen (R429), and what is written on its ground.
     const pens = at.site.pens.map((p) => ({ id: p.id, x: areaSpec(at.id).x + (xOf(p.corner) + sideOf(p) / 2) * CELL_WORLD_METRES, z: areaSpec(at.id).z + (yOf(p.corner) + sideOf(p) / 2) * CELL_WORLD_METRES }))
     const penCard = async (p: (typeof pens)[number]): Promise<string> => {
@@ -477,6 +482,37 @@ await driveBuild(3000, async (page, url) => {
     for (let i = 0; i < 40 && s.on; i++) s = await seat()
     check(!s.on, 'Escape lets the lid down')
     same(await view(), over, 'where he was')
+
+    // And on his own feet, by the sign, a click on the ground and the keys (R444).
+    await page.keyboard.press('Escape')
+    await isleOn(1)
+    check((await sign()) === SEAT_WORDS.walk, `the page has a sign: ${SEAT_WORDS.walk}`)
+    const spec = areaSpec(at.id), walked = [...at.site.kind].findIndex((k, c) => k === KIND.path && at.site.kind[c + 1] === KIND.path), spot = { x: spec.x + (xOf(walked) + 0.5) * CELL_WORLD_METRES, z: spec.z + (yOf(walked) + 0.5) * CELL_WORLD_METRES }
+    await press('[data-a="walk"]')
+    await isleOn(0.2)
+    check((await words()).includes(SEAT_WORDS.where), `it says: ${SEAT_WORDS.where}`)
+    const on = await page.evaluate(({ x, z }) => { const g = (window as Win).__areas!; g.look({ x: x + 30, z: z - 30, half: 110 }); g.step(0.05); return g.pageOf(x, z) }, spot)
+    await page.mouse.move(on.x, on.y)
+    await page.mouse.click(on.x, on.y)
+    const feet = (): Promise<{ x: number; z: number } | null> => page.evaluate(() => { const g = (window as Win).__areas!; g.step(1 / 30); return g.seat.where() })
+    let where = await feet(), fell = 0
+    for (; !where && fell < 90; fell++) where = await feet()
+    // The page draws pictures of its own between these, so that he is down in fewer of them than the fall is long.
+    const off = where ? Math.hypot(where.x + spec.x - spot.x, where.z + spec.z - spot.z) : Infinity
+    check(off < 12 && fell > 15, `he stands ${off.toFixed(1)} m from where he clicked, after ${fell} pictures of the fall`)
+    check((await words()).includes(SEAT_WORDS.back), `it says: ${SEAT_WORDS.back}`)
+    const from = where!, slow = await pace()
+    check(slow < fast / 8, `the clock goes at ${slow} ticks a second meanwhile`)
+    await page.keyboard.down('KeyW')
+    for (let i = 0; i < 30; i++) where = await feet()
+    await page.keyboard.up('KeyW')
+    check(Math.hypot(where!.x - from.x, where!.z - from.z) > 1, `he has walked ${Math.hypot(where!.x - from.x, where!.z - from.z).toFixed(1)} m in a second`)
+    await page.keyboard.press('Escape')
+    for (let i = 0; i < 60 && s.on; i++) s = await seat()
+    for (let i = 0; i < 60 && (await seat()).on; i++);
+    const up = await view()
+    check(!(await seat()).on && Math.hypot(up.x - where!.x - spec.x, up.z - where!.z - spec.z) < 1, 'Escape takes him up over the place he stood at')
+    check((await pace()) === fast, 'with his clock as he had it')
   }
   console.log('all of it goes on from where it was left')
 })

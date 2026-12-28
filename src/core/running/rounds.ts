@@ -289,7 +289,6 @@ export function actNow(run: Run, action: Action): Outcome {
   // Nobody buys what is not in its pen: sold in the moment before the men went out, there was no pen to get out of, and the page stood still for good (2026-12-23).
   if (run.escape?.case.pens.some((id) => !out.park.pens.some((p) => p.id === id))) return { ok: false, refusal: { code: 'out' } }
   setPark(run, out.park)
-  if (action.type === 'fence' && action.fence !== 'wire') run.fenced = new Map([...(run.fenced ?? []), [action.id, run.tick]])
   goneNow(run, was, action)
   if (was.lines !== out.park.lines || was.coasters !== out.park.coasters) ridesChanged(run, was)
   // One a month goes straight into a crate; one that is given a pen makes way for the next.

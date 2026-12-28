@@ -51,14 +51,17 @@ function caption(ctx: Ctx, isle: IslePaper, a: Area): { readonly set: TypeSet; r
   return { set, box: { x: x - w / 2, y: y + (a.own ? 24 : 0) - h / 2, w, h } }
 }
 
-/** `day`: the picture of the island, as large as the sheet. */
-export const islandSheet = (isle: IslePaper, day: HTMLCanvasElement): SheetDrawing => ({
+const bare: SheetDrawing['bare'] = ({ ctx }) => {
+  ctx.fillStyle = INK.paper
+  ctx.fillRect(0, 0, SIZE.width, SIZE.height)
+}
+export const islandSheet = (isle: IslePaper): SheetDrawing => ({
+  bare,
   shape: ISLE_SHAPE,
   faces: SHEET_FACES,
-  draw({ ctx }) {
-    const words: PrintedWord[] = [], things: PrintedThing[] = []
-    ctx.fillStyle = INK.paper
-    ctx.fillRect(0, 0, SIZE.width, SIZE.height)
+  draw(c, day) {
+    const { ctx } = c, words: PrintedWord[] = [], things: PrintedThing[] = []
+    bare(c)
     ctx.drawImage(day, 0, 0, SIZE.width, SIZE.height)
     for (const a of isle.areas) {
       const { set, box } = caption(ctx, isle, a)

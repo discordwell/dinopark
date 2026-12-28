@@ -20,8 +20,8 @@ import type { GoneTo } from '../frontback/left.ts'
 import type { Copy, Genes, Trait } from '../data/genes.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { Furnished } from '../frontback/packing.ts'
-import type { Attention, Brought, Cast, Drawing, FbPark, FbPen, FbPiece, Had, PenLook, Turn } from '../frontback/park.ts'
-import type { Hold, Offer, Talk } from '../running/state.ts'
+import type { Attention, Brought, Cast, Drawing, FbPark, FbPen, FbPiece, Had, Killed, PenLook, Turn } from '../frontback/park.ts'
+import type { Offer, Talk } from '../running/state.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Crew } from './crew.ts'
 import type { Home } from './homes.ts'
@@ -218,6 +218,8 @@ export interface Crate {
   readonly raised?: true
   /** It knows him since the night (FbPen.knows). */
   readonly knows?: true
+  /** Whom it has killed (FbPen.killed). */
+  readonly killed?: Killed
   /** In the zoo an electric fence stood round it, and stayed there: it is said, and another offered, as it is set down (day-2, 2026-12-25: he thought it had come along). */
   readonly strong?: true
   /** The fence that was paid for round its last pen: it comes along, and stands round the next. */
@@ -391,8 +393,8 @@ export interface Isle {
   /** The kinds of escape met, the zoo's before the island's, and how many were the island's; the last one's pen and the tick it was over. */
   readonly met: readonly CaseKind[]
   readonly outs: number
-  /** Every time an electric fence of the island's held, the oldest first; absent until one has (escapes.ts). */
-  readonly holds?: readonly (Hold & { readonly area: HeartId })[]
+  /** How restless each animal is, where it is at all (running/unrest.ts); absent in a save from before 2026-12-27. */
+  readonly unrest?: readonly { readonly area: HeartId; readonly pen: number; readonly at: number }[]
   readonly lastOut: { readonly area: HeartId; readonly pen: number } | null
   readonly lastOver: number
   /** The big one (R274): the day it is to come on, once it is settled; and the day it came. */
@@ -438,7 +440,6 @@ export type Happened =
   /** Something of what he gave in the zoo's last year has turned up; `name`: what the animal is called by now. */
   | { readonly kind: 'given'; readonly given: Given; readonly name: string }
   /** One went for its electric fence, and it held. */
-  | { readonly kind: 'held'; readonly area: HeartId; readonly pen: number }
   | { readonly kind: 'big' }
   /** One of the men who came home says good morning, whose night was before they were kept (crew.ts crewSince). */
   | { readonly kind: 'greets' }

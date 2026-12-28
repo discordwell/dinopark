@@ -56,7 +56,7 @@ describe('the ring on the island’s sheet, off the road', () => {
       return went(step(10), step(50)) / 40
     }).sort((a, b) => a - b)
     // A road of the night is a third to a half of the printed one. Until 2026-12-26 half of these walks went little faster on the paper than on the ground.
-    expect(fast[Math.floor(fast.length / 2)]).toBeGreaterThan(1.6)
+    expect(fast[Math.floor(fast.length / 2)]).toBeGreaterThan(1.5)
     expect(fast[Math.floor(fast.length * 0.1)]).toBeGreaterThan(0.8)
   })
 

@@ -31,6 +31,7 @@ import type { Walker } from '../builder/crowd.ts'
 import type { PlayNow } from '../builder/playParts.ts'
 import { childrenOf } from '../../core/running/playground.ts'
 import { CHILD, createChildren, createPlayHeard, type Placed, type PlayHeard } from './children.ts'
+import { DAY_PLATFORM } from '../../assets/looks/brochure/index.ts'
 import { KEEPER_SIX } from '../../assets/looks/brochure/assets/person.keeper.ts'
 
 const M = CELL_WORLD_METRES
@@ -43,9 +44,9 @@ const smallOf = (p: Party, n: number): number => Math.min(childrenOf(p.size), n 
 /** How fast a drawn figure closes on its place, a second of play at the first speed: corners are rounded, not turned on a point. */
 const CLOSES = 5
 
-/** Places on a platform's floor, metres from its middle, and the floor's height (art's platform.viewing). */
+/** Places on a platform's floor, metres from its middle, and how high that floor is: until 2026-12-27 they stood a metre and a third too low, under its boards, for by day it is laid larger. */
 const DECK = [-3.6, 3.6, -5.2, 2]
-const DECK_Y = 2.83
+const deckY = (tower: 3 | 5 | null): number => DAY_PLATFORM.y + DAY_PLATFORM.scale * (tower ? DAY_PLATFORM.tower : DAY_PLATFORM.floor)
 /** Metres from the platform's middle toward the pen of each row that stands at its fence, then behind the platform. */
 const ROWS = [9.6, 6.4, -5, -8]
 /** And of each row at a rail with no platform. */
@@ -78,6 +79,8 @@ const CATCH_UP = 3
 
 export interface PartyAt {
   readonly party: Party
+  /** Its first figure's place among the guests drawn. */
+  readonly slot: number
   readonly x: number
   readonly y: number
   readonly z: number
@@ -91,6 +94,10 @@ export interface People {
   frame(run: Run, frac: number, seconds: number, called?: ReadonlySet<number>, clear?: (x: number, z: number, y: number) => boolean, six?: boolean, half?: number): { readonly guests: readonly Walker[]; readonly keepers: readonly GuestView[]; /** What the children of the garden have set going (R439). */ readonly play: PlayNow }
   /** Where each party stands as last drawn, its first figure. */
   at(): readonly PartyAt[]
+  /** He is among them on his feet (R444), and sees where theirs go. */
+  beside(is: boolean): void
+  /** Where the `k`th of the `of` people of a party should be, whether the park has that party or it is one more like it (beside.ts). */
+  aims(run: Run, p: Party, k: number, of: number, frac: number): Placed
   /** What is heard of the children at play as last drawn (children.ts): `seen`: a place is on the page; `wall`: the page's own seconds since the last frame. */
   heard(seen: (x: number, z: number) => boolean, wall: number): readonly PlayHeard[]
 }
@@ -106,6 +113,7 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
   const cheer = new Map<number, number>()
   let places: PartyAt[] = []
   const children = createChildren(), hears = createPlayHeard()
+  let beside = false
   let clock = 0, last: { readonly run: Run; readonly now: number; readonly half: number } | null = null
   /** `dressed`: the copy they were drawn by before, whose clothes they still have on (guestOutfits: every so many are the same). */
   const slot = (dressed?: number): number | null => {
@@ -139,7 +147,8 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       const t = p.of > 0 ? Math.min(1, (p.step + (p.at === p.to ? 0 : frac)) / p.of) : 0
       const dx = Math.sign(b.x - a.x), dz = Math.sign(b.z - a.z)
       // They keep to the right of the way they go, each party on a line of its own, its people one after another.
-      const side = 2 + (p.id % 5) * 1.15 + (k === 1 ? 1.6 : 0)
+      // Beside a man on his feet they keep to the paving, and off the lamps and the flowers along its edge.
+      const side = beside ? 1.1 + (p.id % 5) * 0.75 + (k === 1 ? 0.8 : 0) : 2 + (p.id % 5) * 1.15 + (k === 1 ? 1.6 : 0)
       const back = k * 1.9
       return { x: a.x + (b.x - a.x) * t - dz * side - dx * back, y: 0, z: a.z + (b.z - a.z) * t + dx * side - dz * back, facing: null }
     }
@@ -187,7 +196,7 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       // The first four on the platform itself; the rest at the fence before it, in rows, and last behind it.
       if (p.slot < DECK.length) {
         const across = DECK[p.slot]! + (k - 0.5) * 1.1
-        return { x: front.x + ax * across + to.x * 1.2, y: DECK_Y, z: front.z + az * across + to.z * 1.2, facing }
+        return { x: front.x + ax * across + to.x * 1.2, y: deckY(s?.tower ?? null), z: front.z + az * across + to.z * 1.2, facing }
       }
       const n = p.slot - DECK.length
       const row = Math.floor(n / 7), col = n % 7
@@ -294,12 +303,12 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
           const waving = (p.doing === 'ride' && coasterById(run.park, p.ride!.line) !== undefined) || (p.doing === 'ride' && (p.id + k + Math.floor(run.tick / 40)) % 3 !== 0) || p.doing === 'look' && ((cheer.has(p.pen) && (p.id + k) % 4 !== 3) || ((p.id + k) % 3 === 0 && p.until - run.tick < 30))
           const small = k >= d.figures.length - smallOf(p, d.figures.length)
           people[f.slot] = {
-            x: f.x, y: f.y, z: f.z, facing: f.facing, variant: f.slot, ...(small ? { size: CHILD } : {}),
+            x: f.x, y: f.y, z: f.z, facing: f.facing, variant: f.slot, ...(small ? { size: CHILD } : {}), ...(p.doing === 'ride' || f.on || to.clip === 'sit' ? { sits: true as const } : {}),
             ...((moving && p.doing !== 'ride') || p.doing === 'walk' ? {} : { clip: to.clip ?? (waving ? ('wave' as const) : ('idle' as const)), ...(to.clipTime === undefined ? {} : { clipTime: to.clipTime }), ...(f.on && to.tilt ? { tilt: to.tilt } : {}) }),
           }
         })
         const first = d.figures[0]
-        if (first) places.push({ party: p, x: first.x, y: first.y, z: first.z })
+        if (first) places.push({ party: p, slot: first.slot, x: first.x, y: first.y, z: first.z })
       }
       if (clear) for (let i = 0; i < people.length; i++) { const p = people[i]!; if (p !== HIDDEN && clear(p.x, p.z, p.y ?? 0)) people[i] = HIDDEN }
       for (let i = 0; i < people.length; i++) if (people[i] === HIDDEN) people[i] = { ...HIDDEN, variant: i }
@@ -309,6 +318,8 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       return { guests: people, keepers: [...keepers, ...crew(run)], play }
     },
     at: () => places,
+    beside(is) { beside = is },
+    aims: (run, p, k, of, frac) => aim(run, p, k, frac, of),
     heard: (seen, wall) => (last ? hears(last.run, last.now, clock, last.half, seen, wall) : []),
   }
 }

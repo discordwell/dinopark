@@ -7,7 +7,7 @@ import type { Actor, Grazed, PlayerState } from '../../../contract/breach.ts'
 import type { Tick } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { Does, Prowling } from '../../../contract/prowl.ts'
-import { GRAZE as G, PROWLERS } from '../../data/prowl.ts'
+import { AGAIN, GRAZE as G, PROWLERS } from '../../data/prowl.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { distance, type Spot, type Vec2 } from '../../geom/vec2.ts'
 import { clear, eyeOf } from '../../ground/sight.ts'
@@ -41,11 +41,11 @@ function by(a: Actor, away: Away, way?: readonly Spot[]): Actor {
 }
 
 /** It has a round in `where`, fired from `gun`. `leaves`: it is one of those that hunt him, and is out of that for a while; any other is only hurt. */
-export function graze(level: BreachLevel, a: Actor, where: Grazed['where'], gun: Vec2, tick: Tick, leaves: boolean): Actor {
+export function graze(level: BreachLevel, a: Actor, where: Grazed['where'], gun: Vec2, tick: Tick, leaves: boolean, few = false): Actor {
   const was = a.grazed, pack = was?.away?.pack ?? a.pack
   const hurt: Actor = { ...a, grazed: { where, at: tick, times: (was?.times ?? 0) + 1, drops: was?.drops ?? [], ...(was?.away === undefined ? {} : { away: was.away }) } }
   if (!leaves || pack === null) return hurt
-  const [least, most] = G.back.seconds, back = tickOf((tick as number) + Math.round((least + (most - least) * createRng(level.seed).fork(`grazed:${a.id}:${tick}`).next()) * TICK_HZ))
+  const [least, most] = G.back.seconds, back = tickOf((tick as number) + Math.round((least + (most - least) * createRng(level.seed).fork(`grazed:${a.id}:${tick}`).next()) * (few ? AGAIN.fewUp : 1) * TICK_HZ))
   return by(hurt, { pack, does: 'turns', since: tick, gun, back })
 }
 

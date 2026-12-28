@@ -5,7 +5,8 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { CONTROL_TICKS, GUNS, HUNT, type Wild } from '../data/control.ts'
-import type { FbPark } from '../frontback/park.ts'
+import type { Fault } from '../data/breaks.ts'
+import type { FbPark, Killed } from '../frontback/park.ts'
 import type { Rng } from '../rng.ts'
 import type { Gate } from './gates.ts'
 import { along, clear, far, paceOn, wayTo, type Ground, type Shun, type Spot, type Walker } from './ground.ts'
@@ -80,6 +81,10 @@ export interface Beast {
   press: number
   /** Until when nothing frightens it anew, or it charges nobody again. */
   spentTo: number
+  /** Whom it had killed before this break, and in how many. */
+  readonly before: Killed
+  /** The ticks at which each team, by its number, had it in reach of a live round lately (fault.ts). */
+  readonly sighted: Map<number, number[]>
   /** Guests it has killed, and in this bolt. */
   had: number
   under: number
@@ -137,6 +142,19 @@ export interface Unit {
 }
 
 /** `go`: walking out of a place that is cleared. `clear`: getting away by himself. `safe`: indoors, or out of the park. */
+/** One death, as it is told afterwards (fault.ts). */
+export interface Death {
+  /** The pen of the animal it was. */
+  readonly pen: number
+  readonly fault: Fault
+  /** Hard: the building of the team that had it, how many seconds, and whether it was firing darts. */
+  readonly team?: number
+  readonly seconds?: number
+  readonly darts?: true
+  /** Otherwise: metres to the nearest men of his who could still fire; absent where there were none. */
+  readonly metres?: number
+}
+
 export type GuestMood = 'stroll' | 'go' | 'run' | 'clear' | 'hide' | 'freeze' | 'dead' | 'safe'
 export interface Guest {
   readonly id: number
@@ -149,6 +167,8 @@ export interface Guest {
   screamAt: number
   /** How near what is out was when he last did something about it, metres; Infinity: he has not heard of it. */
   knew: number
+  /** He came for the Maneater and nothing else (R451): he shouts, he stays till it is nearly on him, and is the last to leave. */
+  readonly thrill?: true
 }
 
 /** What happened in a tick, for the picture and the sound; no rule reads it. */
@@ -158,6 +178,8 @@ export type Happening =
   | { readonly kind: 'manHurt'; readonly at: Spot; readonly unit: number }
   | { readonly kind: 'call'; readonly at: Spot; readonly beast: number; readonly why: 'startle' | 'charge' | 'dart' | 'die' }
   | { readonly kind: 'scream'; readonly at: Spot }
+  /** One who came for a Maneater, at the sight of it. */
+  | { readonly kind: 'shout'; readonly at: Spot }
   | { readonly kind: 'asleep'; readonly beast: number }
   | { readonly kind: 'done'; readonly beast: number; readonly fate: Fate; readonly at: Spot }
   | { readonly kind: 'arrive'; readonly unit: number; readonly at: Spot }
@@ -191,6 +213,8 @@ export interface Escape {
   readonly crowd: Spot
   readonly orders: TimedOrder[]
   killed: number
+  /** Each of them, and whose fault it was. */
+  readonly deaths: Death[]
   menHurt: number
   billM: number
   events: Happening[]

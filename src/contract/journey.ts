@@ -40,14 +40,14 @@ export interface HuntersOf extends HunterIs { readonly species: PackSpecies; rea
 /** R427: whom of his a leg can have: the named of this area's own pens; the others, in the order they come (those of one entry by turns, the most first); `back`: the named that have walked tonight and live, once the others are out; and the kind he owns most of, for where he has too few. */
 export interface HisHunters { readonly here: readonly HuntersOf[]; readonly come: readonly (readonly HuntersOf[])[]; readonly back: readonly HuntersOf[]; readonly most: PackSpecies;
   /** R431: with too few of them nobody else comes: the places are left open, and those he has are met again. `rest`: whoever waits in an area still to come, for a leg that would have next to nobody. Absent: a night from before that, with others in their stead. */
-  readonly again?: { readonly rest: readonly HuntersOf[] } }
+  readonly again?: { readonly rest: readonly HuntersOf[]; /** So many of `come` and `back` are on this leg at the most: one is kept back for each area still to come that has none of its own. */ readonly most: number } }
 /** R427: what the night has had of them: those that have walked, by their homes, and the last leg they were on (0 the landing, 1 the road out of it); and how many of them fell. */
 export interface HadHunters { readonly came: readonly (HomeOf & { readonly n: number; readonly leg: number })[]; readonly fell: readonly (HomeOf & { readonly n: number })[]; 
   /** R431: how many without a name each of his ranges had as the night began: a night on which the same ones come again. Absent: one from before that, which keeps the hunters it has. */
   readonly heads?: readonly (HomeOf & { readonly n: number })[]
   /** R431: what each of those with a look of its own that has walked has of the night: where a round of his went into it, how often, and what it knows of him (`PairMind.his`). */
   readonly marks?: readonly HunterMark[] }
-export interface HunterMark extends HomeOf { readonly hurt?: { readonly where: 'tail' | 'left' | 'right'; readonly times: number }; readonly his?: { readonly times: number; readonly hurt?: true; readonly met?: true } }
+export interface HunterMark extends HomeOf { readonly hurt?: { readonly where: 'tail' | 'left' | 'right'; readonly times: number }; readonly his?: { readonly times: number; readonly hurt?: true; readonly met?: true }; readonly had?: number }
 /** R427: a pair out on a road: its kind, and who each of the two is; null: nobody he knows; none at all (R431): nobody is at that place yet. */
 export interface RoadPair { readonly species: PackSpecies; readonly who: readonly (HunterIs | null)[] }
 

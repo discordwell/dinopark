@@ -46,7 +46,7 @@ export const playIsle = (seed: number, zoo: ZooLeft, player: IslePlayer, days: n
 /** The same from an island that stands already, so many days on: a player's own, kept. */
 export function playOn(r: IsleRun, player: IslePlayer, days: number, { desk = null, night = false, breeds = 'none', tells, host = false, onTick }: PlayOptions = {}): IsleGame {
   const acts: PlayedAct[] = [], happened: (Happened & { tick: number })[] = [], rows: DayRow[] = []
-  let quiet = 0, told = r.told, cutAt: number | null = null
+  let told = r.told, cutAt: number | null = null
   let free = r.tick
   const until = r.tick + days * DAY_TICKS
   while (r.tick < until) {
@@ -59,21 +59,18 @@ export function playOn(r: IsleRun, player: IslePlayer, days: number, { desk = nu
       free = r.tick + (act && isChoice(act) ? SECONDS_A_CHOICE : SECONDS_A_CLICK) * RUN_CLOCK.ticksASecond
     }
     tickIsle(r)
-    quiet += 1 / RUN_CLOCK.ticksASecond
     if (desk && !r.escape) {
-      const due = dueOut(r, quiet)
-      if (due && due.held !== null) { enterIsle(r, { tick: r.tick, kind: 'held', area: due.area, pen: due.held, case: due.case.kind }); quiet = 0 } else if (due) enterIsle(r, { tick: r.tick, kind: 'out', area: due.area, case: due.case })
+      const due = dueOut(r)
+      if (due) enterIsle(r, { tick: r.tick, kind: 'out', ...due })
     }
     if (r.escape && !isleRuns(r)) {
       enterIsle(r, { tick: r.tick, kind: 'result', result: resultOf(playEscape(fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, commander(desk ?? 'good'))) })
-      quiet = 0
     }
-    if (night && bigNow(r, quiet)) {
+    if (night && bigNow(r)) {
       cutAt = r.tick
       enterIsle(r, { tick: r.tick, kind: 'big' })
       const pens = areaOf(r.isle, 'landing')!.site.pens.slice(0, 3).map((p) => p.id)
       enterIsle(r, { tick: r.tick, kind: 'morning', report: { ending: 'escape', broken: pens, fallen: [] } })
-      quiet = 0
     }
     for (const h of r.events.slice(Math.max(0, r.events.length - (r.told - told)))) happened.push(h)
     told = r.told
