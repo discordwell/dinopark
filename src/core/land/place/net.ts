@@ -80,3 +80,15 @@ export function resampled(points: readonly Vec2[], every: number): Vec2[] {
   }
   return out
 }
+
+/** A line whose corners are rounded so many metres before and after each: between them it runs where it ran. */
+export function rounded(points: readonly Vec2[], by: number): Vec2[] {
+  return points.flatMap((p, i) => {
+    const a = points[i - 1], b = points[i + 1]
+    if (a === undefined || b === undefined) return [p]
+    const toward = (q: Vec2): Vec2 => { const d = distance(p, q), t = Math.min(by, d / 2) / Math.max(1e-6, d); return { x: p.x + (q.x - p.x) * t, z: p.z + (q.z - p.z) * t } }
+    if (Math.abs((b.x - p.x) * (p.z - a.z) - (b.z - p.z) * (p.x - a.x)) < 1e-6) return [p]
+    const [from, to] = [toward(a), toward(b)], along = (t: number): Vec2 => ({ x: (1 - t) * (1 - t) * from.x + 2 * t * (1 - t) * p.x + t * t * to.x, z: (1 - t) * (1 - t) * from.z + 2 * t * (1 - t) * p.z + t * t * to.z })
+    return [0, 0.25, 0.5, 0.75, 1].map(along)
+  })
+}

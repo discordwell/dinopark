@@ -26,7 +26,7 @@ import type { SiteCell } from '../../contract/ids.ts'
 import { alongWay, groundOf, isThick, outOfBox, sampleAt, sideOf, surfaceAt, type Ground } from './ground.ts'
 import { bridgedOver, dig, outOfCuts, type Cuts } from './place/cuts.ts'
 import { furnish, grown, zoneAt } from './place/dress.ts'
-import { layDoors, layRide, layTracks, layWalks, rolled, streamsOf, type Paths } from './place/paths.ts'
+import { layDoors, layLevelLanes, layRide, layTracks, layWalks, rolled, streamsOf, type Paths } from './place/paths.ts'
 import { Tiles } from './place/route.ts'
 import { SIDES, siteOf, type Site, type SitePen } from './place/site.ts'
 import { LAND_ENDS } from '../data/wild.ts'
@@ -107,7 +107,9 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
     for (const q of cuts.pits) if (q.id.startsWith('court:')) over.over(q.box, LAND.half.walk, (k) => { over.laid[k] = LAND.price.steps })
     const walks = layWalks(site, over, cuts, streams)
     layDoors(site, over, cuts, streams, walks)
-    const ride = layRide(site, cuts, streams)
+    const ride = layRide(site, cuts, streams), flat = layLevelLanes(site, cuts, streams)
+    walks.ways.push(...flat.ways)
+    walks.crossings.push(...flat.crossings)
     for (const w of ride.ways) over.line(w.at, w.half, LAND.price.walk)
     const open = layTracks(site, over, cuts, streams, walks), tracks: Paths = { ways: [...ride.ways, ...open.ways], crossings: [...ride.crossings, ...open.crossings] }
     return { cuts: { ...cuts, shut: [...cuts.shut, ...bridgedOver(cuts, [...walks.crossings, ...tracks.crossings])] }, walks, tracks }

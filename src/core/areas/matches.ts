@@ -30,8 +30,10 @@ export interface Matched {
 
 interface Thing { readonly kind: string; readonly at: Vec2 }
 const centre = (c: number): Vec2 => ({ x: (xOf(c) + 0.5) * M, z: (yOf(c) + 0.5) * M })
-/** Nearer than `same` metres it stands where it stood; farther than `moved` it is another. */
-const NEAR = { same: 1.5, moved: 14 } as const
+/** Nearer than `same` metres it stands where it stood; farther than `moved` it is another. A house the night has only a door of is as near as its own squares. */
+const NEAR = { same: 1.5, moved: 14, house: 18 } as const, HOUSES: ReadonlySet<string> = new Set(['station', 'control', 'shelter'])
+/** So far a way's middle keeps off the middle of its square where it bends or goes round a viewing deck. */
+const BEND = 12.5
 
 /** What the day has standing and laid in an area. */
 export function dayOf(area: Area): Thing[] {
@@ -58,7 +60,7 @@ export function dayOf(area: Area): Thing[] {
 
 /** What stands and lies on the night's ground, by the same names, and what brought it. */
 function nightOf(level: BreachLevel, park: ParkState): (Thing & { readonly from: From })[] {
-  const { land } = level, own = level.own, lies = (kind: 'walk' | 'road' | 'track', at: Vec2, id = ''): boolean => land?.ways.some((w) => w.kind === kind && w.id.startsWith(id) && alongWay(w, at.x, at.z).d < w.half) === true
+  const { land } = level, own = level.own, lies = (kind: 'walk' | 'road' | 'track' | 'drive', at: Vec2, id = ''): boolean => land?.ways.some((w) => w.kind === kind && w.id.startsWith(id) && alongWay(w, at.x, at.z).d < BEND) === true || land?.crossings.some((x) => x.kind === 'deck' && alongWay({ at: [[x.a.x, x.a.z, 0], [x.b.x, x.b.z, 0]] }, at.x, at.z).d < BEND) === true
   const of = (from: From, kind: string, at: Vec2): Thing & { from: From } => ({ from, kind, at }), box = (min: Vec2, max: Vec2): Vec2 => ({ x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 })
   const cells = (cs: readonly number[]): Vec2 => { const all = cs.map(centre); return { x: all.reduce((s, p) => s + p.x, 0) / all.length, z: all.reduce((s, p) => s + p.z, 0) / all.length } }
   const laid = park.laid, houses = laid?.houses ?? []
@@ -77,10 +79,10 @@ function nightOf(level: BreachLevel, park: ParkState): (Thing & { readonly from:
     ...(land?.stands ?? []).flatMap((s) => (s.id.startsWith('grown:') ? [] : s.id.startsWith('tree:day:') ? [of('land', 'tree', s.at)] : s.id.startsWith('bed:') ? [of('his', 'prop.flowerbed', s.at)]
       : s.id.startsWith('escape:') ? [of('escape', s.kind, s.at)] : land!.pits.some((p) => p.pen !== undefined && s.at.x > p.box.min.x && s.at.x < p.box.max.x && s.at.z > p.box.min.z && s.at.z < p.box.max.z) ? [of('land', `in a pen: ${s.kind}`, s.at)] : [of('night', s.kind, s.at)])),
     ...(land?.things ?? []).map((t) => of(t.id.startsWith('escape:') ? 'escape' : 'his', t.asset, t.at)),
-    ...(land?.lamps ?? []).filter((l) => l.own === undefined).map((l) => of('his', 'walk lamp', l.at)),
-    ...(laid?.walk ?? []).filter((c) => lies('walk', centre(c)) || land?.crossings.some((x) => distance(box(x.a, x.b), centre(c)) < 14) === true).map((c) => of('his', 'walk', centre(c))),
-    ...(laid?.lane ?? []).filter((c) => !laid!.walk.includes(c) && lies('road', centre(c))).map((c) => of('his', 'lane', centre(c))),
-    ...(laid?.ride ?? []).filter((at) => lies('track', at, 'ride:') || lies('walk', at)).map((at) => of('his', 'trail', at)),
+    ...(land?.lamps ?? []).filter((l) => l.own === undefined).map((l) => (l.bite === true ? of('night', 'lamp over the bite', l.at) : of('his', 'walk lamp', l.at))),
+    ...(laid?.walk ?? []).filter((c) => lies('walk', centre(c)) || (laid!.lane.includes(c) && lies('road', centre(c)))).map((c) => of('his', 'walk', centre(c))),
+    ...(laid?.lane ?? []).filter((c) => !laid!.walk.includes(c) && (lies('road', centre(c)) || lies('drive', centre(c)))).map((c) => of('his', 'lane', centre(c))),
+    ...(laid?.ride ?? []).filter((at) => lies('track', at, 'ride:')).map((at) => of('his', 'trail', at)),
     ...(park.own?.lines ?? []).filter((l) => l.id >= 0).flatMap((l) => l.posts.map((p) => of('his', 'gondola post', p))),
     ...(own?.coasters === undefined ? [] : (park.coasters ?? []).map((c) => of('his', 'coaster', { x: c.station.x, z: c.station.z }))),
     // What has a wall or a place and is the night's alone.
@@ -106,7 +108,7 @@ export function matchesOf(area: Area, { level, park }: { readonly level: BreachL
     all.splice(near.i, 1)
     return near.d
   }
-  for (const t of dayOf(area)) if (take(t, NEAR.same) === null) waits.push(t); else out.push({ ...t, how: 'same' })
+  for (const t of dayOf(area)) if (take(t, HOUSES.has(t.kind) ? NEAR.house : NEAR.same) === null) waits.push(t); else out.push({ ...t, how: 'same' })
   for (const t of waits) { const by = take(t, NEAR.moved); out.push(by === null ? { ...t, how: 'missing' } : { ...t, how: 'moved', by }) }
   for (const all of left.values()) for (const t of all) out.push({ kind: t.kind, at: t.at, how: 'added', from: t.from })
   return out

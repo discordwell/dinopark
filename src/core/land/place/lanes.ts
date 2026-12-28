@@ -8,9 +8,8 @@ import { LAND } from '../../data/land.ts'
 import { add, distance, scale, type Vec2 } from '../../geom/vec2.ts'
 import { cellAt, cellCentreWorld } from '../../ids.ts'
 import { hash } from '../ground.ts'
-import { Net, resampled } from './net.ts'
+import { Net, resampled, rounded } from './net.ts'
 import type { Site, SitePen } from './site.ts'
-import { smooth } from './route.ts'
 
 /** How a lane comes up to the ground, metres down a metre along; and how far from a gate it is at its pen's floor. */
 const RISE = 0.22, BEFORE_GATE = 1.4
@@ -44,7 +43,7 @@ export function sunkLanes(site: Site, floor: (p: SitePen) => number): LandWay[] 
   const out: LandWay[] = []
   const chains = net.chains((c) => up.has(c) || gates.has(c))
   chains.forEach((chain, i) => {
-    const line = resampled(smooth(chain.map(middle), 0.2, 2), 3), went = [0]
+    const line = resampled(rounded(chain.map(middle), 7), 3), went = [0]
     for (let k = 1; k < line.length; k++) went.push(went[k - 1]! + distance(line[k - 1]!, line[k]!))
     const long = went.at(-1)!, rises = [up.has(chain[0]!), up.has(chain.at(-1)!)] as const
     out.push({ id: `road:${i}`, kind: 'road', half: LAND.lane.half, at: line.map((p, k): LandPoint => [p.x, p.z, -Math.min(cut, rises[0] ? went[k]! * RISE : Infinity, rises[1] ? (long - went[k]!) * RISE : Infinity)]) })
