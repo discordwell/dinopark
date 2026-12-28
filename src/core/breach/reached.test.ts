@@ -79,7 +79,7 @@ describe('R436: he wakes at the last thing he came to', () => {
       return o !== null && openBetween(level, o, at, 1) && level.finds!.every((f) => distance(f.at, o) > REACHED.near.camp + 1)
     })!
     const sees = (tick: number): BreachAct => { const there = goTo(start, from, 1); return step(calm({ ...there, breach: { ...there.breach, tick: (tick - 1) as BreachState['tick'] } })) }
-    const soon = sees(30 * 20), late = sees(30 * (REACHED.wide.after + 15))
+    const soon = sees(30 * 20), late = sees(30 * (REACHED.wide.at(-1)!.after + 15))
     expect(soon.breach.reached?.some((r) => r.what === 'camp') ?? false).toBe(false)
     const it = late.breach.reached?.at(-1)
     if (it?.what === 'camp') expect(distance(it.came, late.breach.player.at)).toBeLessThan(1)

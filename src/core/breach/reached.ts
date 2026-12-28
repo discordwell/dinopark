@@ -76,7 +76,7 @@ function placeHere(level: BreachLevel, b: BreachState): Place | null {
     let best: Place | null = null, least = times
     for (const p of [...placesOf(level), ...jeepsOf(b.jeeps)]) {
       const off = distance(p.at, at) / R.near[p.what]
-      if (off > least || (p.side !== undefined && dot(sub(at, p.at), p.side) < 0) || (p.after === true && b.rooms?.last === undefined)) continue
+      if (off > least || (off > 1 && b.reached?.some((r) => r.id === p.id) === true) || (p.side !== undefined && dot(sub(at, p.at), p.side) < 0) || (p.after === true && b.rooms?.last === undefined)) continue
       // A lamp on the other side of a wall he did not come to. (A hut's door he may stand beside, and a house he may be in.)
       if ((off > 1 || (p.between === true && p.what !== 'house' && p.id !== last)) && !sees(level, at, p)) continue
       best = p
@@ -87,8 +87,10 @@ function placeHere(level: BreachLevel, b: BreachState): Place | null {
   const here = nearest(1)
   // Twice a second is often enough to look about.
   if (here !== null || b.tick % (TICK_HZ / 2) !== 0) return here
-  const since = b.reached?.at(-1)?.snapshot.tick ?? b.rooms?.last?.snapshot.tick ?? b.arrived?.snapshot.tick ?? b.cut?.tick ?? 0
-  return b.tick - since > R.wide.after * TICK_HZ ? nearest(R.wide.times) : null
+  // Counted from his waking too, or what he sees from there would be a second thing at the same place.
+  const since = Math.max(b.reached?.at(-1)?.snapshot.tick ?? b.rooms?.last?.snapshot.tick ?? b.arrived?.snapshot.tick ?? b.cut?.tick ?? 0, b.wokeAt ?? 0)
+  const wide = R.wide.find((w) => b.tick - since > w.after * TICK_HZ)
+  return wide === undefined ? null : nearest(wide.times)
 }
 
 /** Whether a thing is in open sight from there: its near side. */
@@ -111,9 +113,9 @@ export function stepReached(level: BreachLevel, b: BreachState, journey?: Journe
     what, id, at, came, ...nightNow(b), ...(journey === undefined ? {} : { deeds: deedsOf(journey) }),
     ...(b.jeeps === undefined ? {} : { jeeps: b.jeeps }), ...(b.part === undefined ? {} : { part: b.part }), ...(b.aidUsed === undefined ? {} : { aidUsed: b.aidUsed }), ...(fell === undefined ? {} : { fell }),
   }
-  const all = [...was.filter((r) => r.id !== id && distance(r.at, at) >= R.apart), now]
+  const all = [...was.filter((r) => r.id !== id && (distance(r.at, at) >= R.apart || distance(r.came, came) >= R.apart)), now]
   // The oldest goes; but about a square, with every other one near him, it stays, and the next does.
-  if (all.length > R.keeps) all.splice(all.slice(1).some((r) => distance(r.at, at) >= R.least + R.apart) ? 0 : 1, 1)
+  if (all.length > R.keeps) all.splice(all.slice(1).some((r) => distance(r.came, came) >= R.least + R.apart) ? 0 : 1, 1)
   return { ...b, reached: all }
 }
 
@@ -194,7 +196,7 @@ export function atTheLastThing(b: BreachState, level: BreachLevel, base: BreachS
   if (!R.on) return null
   for (let i = things.length - 1; i >= 0; i--) {
     const r = things[i]!
-    if (distance(r.at, fell.at) < R.least || (r.fell !== undefined && distance(r.fell, fell.at) < R.same)) continue
+    if (r.fell !== undefined && distance(r.fell, fell.at) < R.same) continue
     const { up: _up, jeep: _jeep, fell: _fell, lip: _lip, brink: _brink, landed: _landed, shoved: _shoved, stoop: _stoop, stoppedMetres: _stopped, fireHeld: _held, ...body } = r.snapshot.player
     const player: PlayerState = { ...body, ...standsAt(level, r), pitch: 0, stance: 'walk', inside: null, cooldown: 0 }
     if (distance(player.at, fell.at) < R.least) continue

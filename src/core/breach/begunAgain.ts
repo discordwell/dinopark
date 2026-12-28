@@ -46,7 +46,8 @@ export function againFrom(level: BreachLevel, b: BreachState, then: NightThen, p
     actors,
     attention: actors.map(() => IGNORING),
     // On the road to the town the big one is about from the first (R335).
-    headline: level.road !== undefined && b.arrived !== undefined ? b.arrived.snapshot.headline : startHeadline(level),
+    // R435: and she has had her dinner, which is up there in her pen yet.
+    headline: { ...(level.road !== undefined && b.arrived !== undefined ? b.arrived.snapshot.headline : startHeadline(level)), ...(b.headline.fed === true ? { fed: true as const } : {}) },
     phase: 'crossing', holding: null, party: [], trail: [], noises: [],
     ...(b.cables === undefined ? {} : { cables: stoodStill(level, b.cables, b.tick) }),
     ...(b.coasters === undefined ? {} : { coasters: stoodAgain(b.coasters, b.tick) }),
