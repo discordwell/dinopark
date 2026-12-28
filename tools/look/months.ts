@@ -19,7 +19,7 @@ await driveBuild(2400, async (page, url) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   let n = 0
   const shot = async (name: string): Promise<void> => { await page.screenshot({ path: join(out, `${String(++n).padStart(2, '0')}-${name}.jpg`), type: 'jpeg', quality: 82, timeout: 300_000 }); console.log('shot', name) }
-  const press = async (sel: string): Promise<boolean> => { const b = page.locator(sel).first(); if (!(await b.count())) { console.log(`NOTHING TO PRESS: ${sel}`); return false } await b.evaluate((e) => (e as HTMLElement).click()); return true }
+  const press = async (sel: string): Promise<boolean> => { const b = page.locator(`${sel}:visible`).first(); if (!(await b.count())) { console.log(`NOTHING TO PRESS: ${sel}`); return false } await b.evaluate((e) => (e as HTMLElement).click()); return true }
 
   await page.goto(url(`index.html?day=run&headless=1&${zoo}`))
   await page.waitForFunction(() => window.__run !== undefined, undefined, { timeout: 300_000, polling: 200 })
@@ -41,8 +41,9 @@ await driveBuild(2400, async (page, url) => {
     if (await press('[data-action="other"]')) { await step(0.3); await shot('evening-card-other'); await press('[data-action="other"]'); await step(0.3) }
     await press('.run-eve [data-action="night"][data-id="0"]')
     await step(0.2)
-    console.log('hung:', await press('.run-eve .go'))
+    await press('.run-eve .go')
     await step(0.3)
+    console.log('hung:', await page.evaluate(() => JSON.stringify(window.__run!.run().evenings?.at(-1) ?? null)))
     for (const share of [0.6, 0.72, 0.8, 0.92, 0.985]) { await to(0, share); await shot(`evening-${share}`) }
     await to(1, 0.04)
     await shot('month-after')
