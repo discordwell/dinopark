@@ -28,7 +28,7 @@ export function onSquares(seed: number, use: Use, squares: readonly number[], ca
   return { isle: { ...out.isle, areas, cashM }, id: area.id, area }
 }
 /** An island and a block of six squares on it where a zone's house was fitted at the very place the plan of its kind has it (found among islands 1 to 90, 2026-12-28). A breeding zone has none: its houses are laid otherwise on squares. */
-const PLANNED = { stables: [13, [68, 69, 70, 80, 81, 82]], safari: [9, [20, 21, 22, 32, 33, 34]], aviary: [37, [29, 30, 31, 41, 42, 43]] } as const satisfies Partial<Record<Use, readonly [seed: number, squares: readonly number[]]>>
+const PLANNED = { stables: [13, [68, 69, 70, 80, 81, 82]], safari: [9, [20, 21, 22, 32, 33, 34]], aviary: [43, [5, 6, 7, 17, 18, 19]] } as const satisfies Partial<Record<Use, readonly [seed: number, squares: readonly number[]]>>
 /** That one: for a test that names cells round the house. */
 export function asPlanned(use: keyof typeof PLANNED, cashM: number, flat = false): ZoneThere {
   const [seed, squares] = PLANNED[use], there = onSquares(seed, use, squares, cashM, flat), at = (h: HeartSpec): string => h.pieces.map((p) => `${p.what} ${p.x},${p.y}`).join('; ')

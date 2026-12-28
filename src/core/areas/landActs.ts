@@ -13,6 +13,7 @@ import { groundsOf } from '../squares/ground.ts'
 import { housesMore } from '../squares/heart.ts'
 import { besides, blockFor, canAdd, closesRoad, inBlock, joined, lacksFor, mostly, squareOfCell, squaresM, squaresRefused, type SquaresNo } from '../squares/zones.ts'
 import { goodName } from './hatchery.ts'
+import { rocksInReach } from './net.ts'
 import { NOT_HIS, PIECE_ID, lent, newZone, pieceCells } from './site.ts'
 import { zoneOn, zonesOn, type Area, type Isle } from './state.ts'
 
@@ -40,8 +41,25 @@ export interface LandSays {
 }
 /** What the squares he has drawn over are, cost and would do for. */
 export function landSays(isle: Pick<Isle, 'seed' | 'areas'>, squares: readonly number[]): LandSays {
-  const grounds = groundsOf(isle.seed, squares), landM = squaresM(squares, bought(isle))
-  return { no: squares.length === 0 ? null : squaresRefused(squares, owned(isle)), landM, grounds, uses: USES.map((use) => ({ use, priceM: Math.round((landM + USE[use].houseM) * 10) / 10, lacks: lacksFor(use, grounds) })) }
+  const { no, landM, grounds } = landIs(isle, squares)
+  return { no, landM, grounds, uses: USES.map((use) => ({ use, priceM: Math.round((landM + USE[use].houseM) * 10) / 10, lacks: lacksOn(isle, use, squares, grounds, no) })) }
+}
+/** The same but for what they would do for, which takes its time to say. */
+export const landIs = (isle: Pick<Isle, 'seed' | 'areas'>, squares: readonly number[]): Pick<LandSays, 'no' | 'landM' | 'grounds'> => ({ no: squares.length === 0 ? null : squaresRefused(squares, owned(isle)), landM: squaresM(squares, bought(isle)), grounds: groundsOf(isle.seed, squares) })
+/** What squares he can have lack for a use: too few, no rock among them; or none that a mast could be set on once the net hangs where it does best (690). */
+export function lacksOn(isle: Pick<Isle, 'seed' | 'areas'>, use: Use, squares: readonly number[], grounds: readonly SquareLand[], no: SquaresNo | null): ReturnType<typeof lacksFor> {
+  const short = lacksFor(use, grounds)
+  return short !== null || use !== 'aviary' || no !== null || rocky(isle, squares) ? short : { rock: true }
+}
+/** Whether the net on these squares has a rock in reach. The ground is the island's for good, so what was found for the same squares stands. */
+const netted = new Map<string, boolean>()
+function rocky(isle: Pick<Isle, 'seed' | 'areas'>, all: readonly number[]): boolean {
+  const squares = [...all].sort((p, q) => p - q), key = `${isle.seed}:${squares.join()}`, known = netted.get(key)
+  if (known !== undefined) return known
+  const his = owned(isle), block = blockFor(squares, his), area = newZone(isle.seed, zoneId('aviary', 1, block.x, block.y), 0, squares, his), is = area === null || rocksInReach(area).length > 0
+  if (netted.size > 4000) netted.clear()
+  netted.set(key, is)
+  return is
 }
 /** The next number for a zone of a use: one more than the highest there is. */
 export const nextNumber = (isle: Pick<Isle, 'areas'>, use: Use): number => 1 + Math.max(0, ...isle.areas.filter((a) => useOf(zoneOf(a.id).kind) === use).map((a) => zoneOf(a.id).n))

@@ -4,10 +4,11 @@
  * saw it. The same squares on the same ground give the same plan. Pure.
  */
 import type { Terrain } from '../../contract/park.ts'
-import type { HeartPiece, HeartSpec, Kind } from '../data/areas.ts'
+import { NET, type HeartPiece, type HeartSpec, type Kind } from '../data/areas.ts'
 import { HEART_PLANS } from '../data/heartPlans.ts'
 import { BLOCK, SQUARE_CELLS } from '../data/squares.ts'
 import { H, N, TURNS, W, cellOf, endsOf, squareCells, xOf, yOf, type Turn } from '../frontback/park.ts'
+import * as exact from '../geom/exactMath.ts'
 import { squareOfCell } from './zones.ts'
 
 type Cell = readonly [x: number, y: number]
@@ -17,6 +18,8 @@ interface House { readonly x: number; readonly y: number; readonly turn: Turn }
 const BAD: Readonly<Record<Terrain, number>> = { open: 0, forest: 1, water: 6, ridge: 9 }
 /** Cells of walk a halt with somebody else's land, the sea or the lake before it is worth less, and one at the corner of its square. */
 const SHUT_IN = 40, CORNER = 3
+/** So many rocks in the rope's reach a net's place should have, and what each one short of that weighs: more than the worst ground under the whole of it. */
+const ROCKS = 3, NO_ROCK = 1000
 
 export interface Fitted { readonly heart: HeartSpec; readonly terrain: readonly Terrain[] }
 
@@ -40,7 +43,19 @@ export function fitHeart(kind: Kind, squares: readonly number[], terrain: readon
 
   // The block: into a corner of the zone rather than its middle, so that the rest stays in one piece.
   const xs = squares.map((s) => s % BLOCK.w), ys = squares.map((s) => Math.floor(s / BLOCK.w)), west = Math.min(...xs) * SQUARE_CELLS, north = Math.min(...ys) * SQUARE_CELLS
-  const at = plan === undefined ? null : place(plan.w, plan.d, (x, y) => (x - west) * 0.06 + (y - north) * 0.06)
+  const crags = plan?.net == null ? [] : Array.from({ length: N }, (_, c) => c).filter((c) => terrain[c] === 'ridge' && ours(xOf(c), yOf(c)))
+  /** How many rocks beside the block a rope from the net's own would reach, of those next to each other one: the block's ground is cleared, and a cell round it. */
+  const rocksBy = (x: number, y: number): number => {
+    const own = plan!.net!.rocks.map(([a, b]): Cell => [x + a, y + b]), hung: Cell[] = []
+    for (const c of crags) {
+      const [a, b] = [xOf(c), yOf(c)]
+      if ((a >= x - 1 && a <= x + plan!.w && b >= y - 1 && b <= y + plan!.d) || !own.some(([p, q]) => exact.hypot2(p - a, q - b) <= NET.reach) || hung.some(([p, q]) => Math.abs(p - a) <= 1 && Math.abs(q - b) <= 1)) continue
+      hung.push([a, b])
+    }
+    return hung.length
+  }
+  // The net's by its rocks first and the ground second: a player had a mast in his tray and no rock to set it on (690, 2026-12-28).
+  const at = plan === undefined ? null : place(plan.w, plan.d, (x, y) => (x - west) * 0.06 + (y - north) * 0.06 + (plan.net === null ? 0 : NO_ROCK * Math.max(0, ROCKS - rocksBy(x, y))))
   if (plan !== undefined && at === null) return null
   const [bx, by] = at ?? [0, 0], shift = ([x, y]: Cell): Cell => [bx + x, by + y]
   const moved = (p: HeartPiece): HeartPiece => ({ ...p, x: bx + p.x, y: by + p.y })

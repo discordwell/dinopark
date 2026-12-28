@@ -155,20 +155,17 @@ describe('the pteranodons and who sees them', () => {
 const cliffsOn = (seed: number): ZoneThere => withKind({ ...landIsle(seed, { cashM: M, crates: [] }), cashM: M }, 'aviary', 0)
 describe('the cliffs on every seed', () => {
   const seeds = Array.from({ length: 40 }, (_, i) => i + 1)
-  it('nearly all offer rocks to choose between, and most of them water no more than two masts away', () => {
-    // A whole area had eight in reach on every seed, and water. On squares the house is fitted where the ground is best for it, and not by the rocks (squares/heart.ts): the first cliffs of forty islands, 2026-12-28.
-    const none: number[] = [], one: number[] = [], dry: number[] = []
+  // 690 (2026-12-28): the net's house was fitted by its ground alone, and on three of forty islands a player had a mast in his tray and not one rock to set it on.
+  it('offer rocks to choose between, and most of them water no more than two masts away', () => {
+    const dry: number[] = []
     for (const seed of seeds) {
       const { area } = cliffsOn(seed), { masts } = area.sky!, t = area.site.terrain
       const rocks = Array.from({ length: N }, (_, c) => c).filter((c) => takesMast(area, c))
       const near = rocks.filter((c) => ropeTo(masts, c) <= NET.reach)
-      if (near.length === 0) none.push(seed)
-      if (near.length === 1) one.push(seed)
+      expect(near.length, `seed ${seed}`).toBeGreaterThanOrEqual(3)
       const wet = (m: readonly number[]): boolean => coveredBy(m).some((c) => t[c] === 'water')
       if (!near.some((a) => wet([...masts, a]) || rocks.some((b) => ropeTo([...masts, a], b) <= NET.reach && wet([...masts, a, b])))) dry.push(seed)
     }
-    expect(none.length, `no rock in reach on ${none.join(', ')}`).toBeLessThan(seeds.length * 0.1)
-    expect(one.length, `a single one on ${one.join(', ')}`).toBeLessThan(seeds.length * 0.1)
     expect(dry.length, `no water on ${dry.join(', ')}`).toBeLessThan(seeds.length * 0.4)
   }, 60_000)
 
