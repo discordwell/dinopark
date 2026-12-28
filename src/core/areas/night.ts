@@ -21,7 +21,7 @@ import { act } from '../frontback/actions.ts'
 import { growthOf } from '../frontback/growth.ts'
 import { YAW, laidByDay, yardHouse } from '../frontback/meadow.ts'
 import { parkStateOf } from '../frontback/night.ts'
-import { H, KIND, TURNS, W, buildingsOf, cellOf, cheb, doorOf, doorSide, squareCells, xOf, yOf, type FbGround, type FbPark, type FbPen } from '../frontback/park.ts'
+import { isSolid, H, KIND, TURNS, W, buildingsOf, cellOf, cheb, doorOf, doorSide, squareCells, xOf, yOf, type FbGround, type FbPark, type FbPen } from '../frontback/park.ts'
 import { newRisk } from '../park/newPark.ts'
 import { cutAt, type Cut } from '../testing/cut.ts'
 import { breedOf } from './bred.ts'
@@ -113,6 +113,16 @@ export function straysOf(isle: Cuttable, area: Area): ParkStray[] {
   })
 }
 
+/** The squares one walks to from the door of the guests' house, over open ground and his ways and through nothing that stands: a square between the strip and the river had no way to it, and no night could be cut (islands 10 to 17). */
+function walkedTo(site: FbPark): ReadonlySet<number> {
+  const on = (c: number): boolean => !isSolid(site.kind[c]!) && (site.terrain[c] !== 'water' || site.kind[c] !== KIND.free), queue = [doorOf(buildingsOf(site, 'visitorCenter')[0]!)], seen = new Set(queue)
+  for (let i = 0; i < queue.length; i++) {
+    const [x, y] = [xOf(queue[i]!), yOf(queue[i]!)]
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const n = cellOf(x + dx, y + dy); if (n >= 0 && !seen.has(n) && on(n)) { seen.add(n); queue.push(n) } }
+  }
+  return seen
+}
+
 /**
  * The square beside the area's own strip (R280) where the way off by air is, the nearest to the strip's middle with nothing on it; undefined where it has no strip. (Till 2026-12-27 a shelter stood there that
  * he had never built, and stations wherever a walk had none.)
@@ -120,8 +130,8 @@ export function straysOf(isle: Cuttable, area: Area): ParkStray[] {
 function besideStrip(area: Area): SiteCell | undefined {
   const strip = heartOf(area).pieces.find((p) => p.what === 'strip')
   if (strip === undefined) return undefined
-  const { kind, terrain } = area.site, grown = new Set(growthOf(area.site, area.ride ?? []).map((g) => g.cell)), middle = cellOf(strip.x + strip.w, strip.y + Math.floor(strip.d / 2))
-  const beside = Array.from({ length: W * H }, (_, c) => c).filter((c) => kind[c] === KIND.free && terrain[c] === 'open' && !grown.has(c) &&
+  const { kind, terrain } = area.site, reached = walkedTo(area.site), grown = new Set(growthOf(area.site, area.ride ?? []).map((g) => g.cell)), middle = cellOf(strip.x + strip.w, strip.y + Math.floor(strip.d / 2))
+  const beside = Array.from({ length: W * H }, (_, c) => c).filter((c) => kind[c] === KIND.free && terrain[c] === 'open' && !grown.has(c) && reached.has(c) &&
     Math.max(strip.x - xOf(c), xOf(c) - strip.x - strip.w + 1, 0) + Math.max(strip.y - yOf(c), yOf(c) - strip.y - strip.d + 1, 0) === 1)
   return beside.sort((a, b) => cheb(a, middle) - cheb(b, middle) || a - b)[0] as SiteCell | undefined
 }
