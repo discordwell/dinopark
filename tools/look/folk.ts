@@ -95,7 +95,9 @@ await driveBuild(3000, async (page, url) => {
     const run = window.__run?.run()
     return JSON.stringify(run ? { site: run.park, passed: [...run.passed] } : { site: window.__areas!.isle().areas.find((x) => x.id === i)!.site, passed: null }, (_, v) => (ArrayBuffer.isView(v) ? { cells: [...(v as Uint8Array)] } : v))
   }, area), (_, v) => (v?.cells ? Int32Array.from(v.cells) : v)) as { site: FbPark; passed: number[] | null }
-  const home = seenCells(site), far = Array.from({ length: N }, (_, c) => c).filter((c) => isPath(site.kind[c]!) && home[c]! >= 11).sort((a, b) => (passed ? passed[b]! - passed[a]! : 0) || home[a]! - home[b]! || a - b)
+  // On the island: by which stretches they come in a while.
+  const by = passed ?? await page.evaluate(([a, n]) => { const on = Array<number>(n).fill(0); for (let i = 0; i < 50; i++) { window.__areas!.skip(4); for (const q of window.__areas!.parties(a as never)) if (q.doing === 'walk') on[q.at]!++ } return on }, [area, N] as const)
+  const home = seenCells(site), far = Array.from({ length: N }, (_, c) => c).filter((c) => isPath(site.kind[c]!) && home[c]! >= (passed ? 11 : 3)).sort((a, b) => by[b]! - by[a]! || home[a]! - home[b]! || a - b)
   const spots = far.slice(0, 40).flatMap((c) => {
     const all: { spot: number; turn: Turn; d: number }[] = []
     for (let j = -2; j < 6; j++) for (let i = -2; i < 6; i++) {
@@ -116,10 +118,9 @@ await driveBuild(3000, async (page, url) => {
   const q = await onPage(to.x, to.z)
   await page.mouse.move(q.x - 9, q.y - 4); await page.mouse.move(q.x, q.y); await step(0.3)
   await shot('4-in-hand')
-  const cash = (): Promise<number> => page.evaluate((i) => (i ? window.__areas!.isle().cashM : window.__run!.run().park.cashM), isle), had = await cash()
   await click(q.x, q.y)
   const pieces = (): Promise<number[]> => page.evaluate(([i, a, k]) => ((i ? window.__areas!.isle().areas.find((x) => x.id === a)!.site : window.__run!.run().park).decor ?? []).filter((d) => d.kind === k).map((d) => d.id), [isle, area, kind] as const)
-  console.log(`paid $${((had - (await cash())) * 1000).toFixed(0)}K; stand: ${(await pieces()).length}`)
+  console.log(`stand: ${(await pieces()).length}`)
   for (let i = 0; i < 60 && !(await him())?.at; i++) await step(1, 0.1)
   console.log('he is at', (await him())?.at)
   await see(to.x, to.z); await step(1.5); await shot('5-there')
