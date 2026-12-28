@@ -35,6 +35,7 @@ import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
 import type { More } from '../running/advice.ts'
 import { nextNow } from '../running/escapes.ts'
 import { restless } from '../running/unrest.ts'
+import { leftOf } from '../running/weight.ts'
 import { MANEATER_DANGER, MANEATER_TAG } from './controlWords.ts'
 import { UNREST } from '../data/breaks.ts'
 import { nextBill } from '../running/keepers.ts'
@@ -197,6 +198,8 @@ export interface Why {
   readonly pen: number | null
   readonly kind: WhyKind | null
   readonly text: string
+  /** The dead weigh on them: how much of that is left, 0 to 1 (weight.ts), a bar that runs down. The owner, 2026-12-27: "like a hefty moodlet that will tank your guest numbers until it slowly resolves". */
+  readonly left?: number
 }
 
 /** Whether today is better than yesterday by now, and the one thing that did most of it. */
@@ -232,6 +235,8 @@ export function whyToday(run: Run): Why {
   const all = sightsOf(park).reduce((n, s) => n + s.guests, 0)
   // What is said of the last escape, against everything the zoo draws.
   const talk = talkNow(run) - 1
+  // While the dead weigh on them that is what is said, whatever else there is.
+  if (run.talk?.hurt && talk < -0.005) return { ahead, pen: run.talk.pen, kind: 'hurt', text: TALK_OF(run.talk, -talk), left: leftOf(run.talk, run.tick) }
   if (run.talk && Math.abs(talk) > 0.01) put(run.talk.pen, talk < 0 ? 'hurt' : run.talk.led ? 'led' : 'calm', talk * all)
   // The closing year's own reasons, each for the whole zoo.
   const tonight = eveningNow(run)
