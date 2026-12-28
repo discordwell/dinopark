@@ -22,7 +22,7 @@ export const SEAT_WORDS = {
   /** In place of `where`, for a while, when he has clicked a zone that no night can be laid on (areas/night.ts `areaNight`). */
   noNight: 'At night you can go where a pen stands.',
   /** One of them had him, and he is back over his plan. */
-  caught: 'It caught you. Your park is as you left it.',
+  caught: 'It caught you.',
   /** By night: what he does at a gondola's lever and a coaster's, on a tower's ladder, and out of a cabin along its cable; and by a cabin that waits for him with its door open. */
   get cable(): string { return `Hold ${KEY.use}: the gondola comes.` },
   get brake(): string { return `Hold ${KEY.use}: the train goes.` },
