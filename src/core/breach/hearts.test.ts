@@ -90,13 +90,14 @@ describe('a heart by night', () => {
     }
   }, 60_000)
 
-  it('has the first zone: its room under its mast, a stall with a hatch of its own, and a hatch in a pen round it', () => {
+  it('has the first zone: its room under its mast, a stall with a hatch of its own, and a hatch in a pen round it where he has one', () => {
     for (const h of HEARTS) {
       const { level } = night[h]!
       const room = level.rooms![0]!
       expect(inArea(level, room.mast.at), h).toBe(true)
       expect(room.hatches.filter((x) => x.stall !== undefined), h).toHaveLength(1)
-      expect(room.hatches.some((x) => x.stall === undefined), h).toBe(true)
+      // Of his cliffs he may have made a net and no pen: the way down by the house is the only one then.
+      expect(room.hatches.some((x) => x.stall === undefined), h).toBe(level.animals.length > 0)
     }
   })
 

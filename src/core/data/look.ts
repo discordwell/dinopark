@@ -146,8 +146,9 @@ export const FAR_LIGHTS = {
     heliWhite: { red: false, pulse: false, blinkHz: 0.7, bigger: 1, eye: false, sky: true },
     // Brass on the ground (BRASS_WINKS): one pixel as he comes by it, and as near him.
     brass: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: true, sky: false, tint: [1, 0.74, 0.34] },
-    // R444, on a calm night: a window with somebody awake behind it, a lamp of the track he rides (LampView.warm).
-    warm: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: false, sky: false, tint: [0.98, 0.7, 0.36] },
+    // R444, on a calm night: a window with somebody awake behind it, a lamp of the track he rides (LampView.warm). `clear`: the rules have looked and nothing stands before it (core/visit/life.ts), so the picture's
+    // depth is not asked: out there it is not the scene's own (measured 2026-12-28: 44 m for a hotel's wall at 59), and no lit window past some 30 m showed.
+    warm: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: false, sky: false, clear: true, tint: [0.98, 0.7, 0.36] },
   },
   /** A white light's colour. */
   white: [0.94, 1, 0.97],

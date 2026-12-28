@@ -5,6 +5,8 @@
  * and with it a foot in its swing, which is met anywhere in it.
  */
 import { describe, expect, it } from 'vitest'
+import type { Actor } from '../../contract/breach.ts'
+import { SPECIES } from '../../core/data/species.ts'
 import { groundAt } from '../../core/ground/world.ts'
 import { drawnNight } from '../../../tools/actors/drawnBody.ts'
 import { openStage, place, told } from '../../../tools/actors/trueShot.ts'
@@ -46,4 +48,17 @@ it.each([['velociraptor', 'eats'], ['velociraptor', 'sniffs'], ['dilophosaurus',
   if (pose === 'eats' || pose === 'sniffs') expect(snout).toBeLessThan(0.12)
   // The coordinating session, 2026-12-27: "legs folded under it, chin on the ground, tail round itself": it had stood on folded legs, its tail out a metre and more over the ground.
   if (pose === 'sleeps') expect(high).toBeLessThan(kind === 'velociraptor' ? 0.6 : 0.8)
+})
+
+// 2026-12-28: a gallimimus had no pose for it, and slept on its feet: a safari's herd stood about on the night it lies under the moon.
+it.each(Object.keys(SPECIES))('a %s of his that sleeps on a calm night lies down', (kind) => {
+  const { act, at } = stage, b = act.breach, tops = (['listens', 'lies'] as const).map((penned) => {
+    const night = drawnNight(act), g = groundAt(act.level, at), body = { id: 0, kind, at, feet: g, facing: 0, mode: 'home', timer: 0, rounds: -1, pack: null, pen: null, cause: null, penned } as unknown as Actor
+    for (let t = 0; t < 45; t++) night.frame({ ...act, breach: { ...b, phase: 'crossing', opening: null, actors: [body], attention: [], prowl: [], tick: (4000 + t) as typeof b.tick, player: { ...b.player, at: { x: at.x, z: at.z + 9 }, feet: g } } }, 'actor:0', t / 30)
+    const top = night.skin()!.reduce((n, y, i) => (i % 3 === 1 ? Math.max(n, y - g) : n), 0)
+    night.dispose()
+    return top
+  })
+  // The plates of a stegosaurus stand up from it as it lies.
+  expect(tops[1]!).toBeLessThan(tops[0]! * 0.9)
 })
