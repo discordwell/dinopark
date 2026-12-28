@@ -1,4 +1,5 @@
 /** R333: what is lit on a hut is what is inside it, and the dressing in it is taken by hand, once. */
+import { hutFacing, hutStep, turnOfHut } from '../../level/hutTurn.ts'
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
@@ -30,8 +31,8 @@ describe('R333: the huts of the one night', () => {
   it('gives whoever is whole the dressing to take with him, and bitten he winds it on by holding E once it is quiet; let go of, it is undone', () => {
     const begun = fromCheckpoint(oneNight('compact')).act, { level } = begun, b = begun.breach
     const hut = level.stations.find((s) => s.aid === true && s.rounds === 0)!, p = aidPoint(level, hut.cell), c = cellCentreWorld(hut.cell, level.cellWorldMetres)
-    const at = { x: p.x, z: p.z + 0.9 }, box = { x: p.x, y: groundAt(level, c) + p.y, z: p.z }, feet = groundAt(level, at)
-    let act: BreachAct = { ...begun, breach: { ...b, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, feet, inside: hut.cell, yaw: 0, pitch: Math.atan2(box.y - feet - 1.65, 0.9) } } }
+    const turn = turnOfHut(level, hut.cell), out = hutStep(turn, 0, 0.9), at = { x: p.x + out.x, z: p.z + out.z }, box = { x: p.x, y: groundAt(level, c) + p.y, z: p.z }, feet = groundAt(level, at)
+    let act: BreachAct = { ...begun, breach: { ...b, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, feet, inside: hut.cell, yaw: hutFacing(turn), pitch: Math.atan2(box.y - feet - 1.65, 0.9) } } }
     const said: string[] = []
     const step = (input: Partial<FirstPersonInput>, ticks = 1): void => { for (let i = 0; i < ticks; i++) {
       const r = advanceGame(act, { act: 'breach', input: { ...IDLE_INPUT, ...input } })

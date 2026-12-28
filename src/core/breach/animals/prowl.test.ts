@@ -93,6 +93,8 @@ describe('R231: rounds', () => {
     for (let i = 0; i < 260 * TICK_HZ; i++) {
       const was = mindOf(act, round.pack).stands?.place
       act = step(act, CROUCH).act
+      // Nobody is sent to him for staying where he is (R256).
+      act = { ...act, breach: { ...act.breach, quiet: { since: act.breach.tick, sent: 0 } } }
       const m = mindOf(act, round.pack)
       if (m.stands !== undefined && m.stands.place !== was) {
         stood.push(m.stands.place)
