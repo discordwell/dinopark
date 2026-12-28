@@ -56,6 +56,13 @@ A fence runs round each zone by itself. Where his path crosses into the next one
 
 "People doing their own things, and an option for each one to build something for them" (his). Ten, at most three about at once, found by looking: painter and easel, boy and kite, small child and swing, star-gazer and telescope, camper and stove, bandmaster and gramophone, reporter and telephone, gardener and tap, walker and shelter, postman and bicycle rack. A click, one line, one button; it costs little, pays little, and nobody gives thanks. These ten things are what the night has always left standing by its roads. From now on they are there because he built them, where he put them, still going.
 
+By day, as built (R443, home/people, 2026-12-28; the numbers are `src/core/data/folk.ts`'s, to start from):
+
+- Three places for people at once, in the zoo and on all of the island together; one is about for three turns of the calendar, and each of the three changes on another one. The ten come in an order of each park's own. Nothing of who is about is kept: it follows from the park and the turn (`src/core/running/folk.ts`).
+- For whom nothing is built yet stands on the grass by a walk of his, where the view sees him, and does what he is about badly, for want of something: the wind takes the painter's sheet and he goes after it. Building elsewhere does not move him. When an animal is out he runs.
+- A click: he looks up, and beside him stands the one window with a line and a button. The button puts the thing into the garden's hand. From the first one on the kind is in the Garden's tray, on the island too. Who has his thing is at it whenever he is about; a click has him look up, and no window opens.
+- **The nine things are pieces of the garden** (`SCENERY`; the swing was one already): $60K to $600K, turned, moved, coloured, taken up for half as any other. Each is what a bench is to whoever has walked a while: 22 ticks longer in the park, ten squares more on his legs. One party in four that comes past an empty one stops at it for 18 ticks, which pays nothing.
+
 ## The rating
 
 0 to 100: 40 for guests who saw what they came for, 30 for safety that is neither slack nor grim, 30 for variety. Deaths weigh on it as home/contain has them (R450, R451).
