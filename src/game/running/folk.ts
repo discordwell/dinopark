@@ -161,6 +161,12 @@ export function createFolkShow(): FolkShow {
     return { key, asset: old >= 0 ? 'person.camp' : 'person.folk', variant: old >= 0 ? old : FOLK_FIGURES.indexOf(fig as FolkFigure), at: { x: p.x, y: 0.12 + p.y, z: p.z }, facing, clip, clipTime: time, scale: size, length: null, tint: 'none' }
   }
   const sceneOf = (m: Man): Scene => (m.out.piece ? { people: [there(m.who, m.out.piece, m.for)], things: [] } : BEFORE[m.who](m.for, m.out))
+  /** Where he is drawn now, his feet so high. */
+  const hereIs = (m: Man): At & { readonly y: number } => {
+    if (m.way.length) return { x: m.x, z: m.z, y: 0 }
+    const p = sceneOf(m).people[0]!
+    return { ...(m.out.piece ? over(m.out.piece, p) : onGrass(m.out, p)), y: (p.y ?? 0) * large }
+  }
   return {
     frame(g, life, seconds, half, on) {
       size = guestScale(half)
@@ -220,7 +226,7 @@ export function createFolkShow(): FolkShow {
     under(p, page) {
       let best: Folk | null = null, near = PICK
       for (const m of men.values()) {
-        const here = m.way.length ? { x: m.x, z: m.z, y: 0 } : ((q) => ({ ...(m.out.piece ? over(m.out.piece, q) : onGrass(m.out, q)), y: (q.y ?? 0) * large }))(sceneOf(m).people[0]!)
+        const here = hereIs(m)
         const foot = page(here.x, here.z, here.y), head = page(here.x, here.z, here.y + 1.75 * size)
         if (!foot || !head) continue
         const high = Math.hypot(head.x - foot.x, head.y - foot.y), d = Math.hypot(p.x - (foot.x + head.x) / 2, p.y - (foot.y + head.y) / 2)
@@ -229,8 +235,8 @@ export function createFolkShow(): FolkShow {
       return best
     },
     looksUp(who) { looks = { who, for: 0 } },
-    find(who) { const m = men.get(who); return m && !m.leaves ? { out: m.out, x: m.x, z: m.z, tall: 1.75 * size } : null },
+    find(who) { const m = men.get(who); return m && !m.leaves ? { out: m.out, ...hereIs(m), tall: 1.75 * size } : null },
     has: () => new Set([...men.values()].flatMap((m) => (m.out.piece && !m.leaves ? [m.out.piece.id] : []))),
-    where: () => [...men.values()].map((m) => ({ who: m.who, x: m.x, z: m.z, walks: m.way.length > 0, at: m.out.piece && !m.way.length ? m.out.piece.kind : null })),
+    where: () => [...men.values()].map((m) => ({ who: m.who, ...hereIs(m), walks: m.way.length > 0, at: m.out.piece && !m.way.length ? m.out.piece.kind : null })),
   }
 }

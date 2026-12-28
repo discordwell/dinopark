@@ -9,7 +9,8 @@ import { join } from 'node:path'
 import { FOLK_WANTS, type Folk } from '../../src/core/data/folk.ts'
 import { areaSpec, type HeartId } from '../../src/core/data/areas.ts'
 import { SPOT } from '../../src/core/data/scenery.ts'
-import { N, isPath, xOf, yOf, type FbPark } from '../../src/core/frontback/park.ts'
+import { PLAN_LOOK } from '../../src/core/data/planLook.ts'
+import { KIND, N, W, isPath, xOf, yOf, type FbPark } from '../../src/core/frontback/park.ts'
 import { SH, SW, middleOf, refusedAt } from '../../src/core/frontback/pieces.ts'
 import { seenCells } from '../../src/core/frontback/rules.ts'
 import { reaches } from '../../src/core/frontback/scenery.ts'
@@ -25,7 +26,8 @@ const flag = (name: string, or: string): string => args.find((a) => a.startsWith
 const isle = flag('on', 'zoo') === 'isle', who = flag('who', 'gazer') as Folk, kind = FOLK_WANTS[who], half = Number(flag('half', '40')), [w, h] = flag('size', '1280x800').split('x').map(Number) as [number, number]
 mkdirSync(out, { recursive: true })
 // A park, and a morning on which he is about in it.
-const [seed, days] = ((): [number, number] => { for (let d = isle ? 9 : 8; d < 16; d++) for (let s = 3; s < 9; s++) if (folkTurns(s, d).some((f) => f.who === who)) return [s, d]; throw new Error(who) })()
+const [seed, days] = ((): [number, number] => { if (flag('seed', '')) return [Number(flag('seed', '')), Number(flag('days', '9'))]
+  for (let d = isle ? 9 : 8; d < 16; d++) for (let s = 3; s < 9; s++) if (folkTurns(s, d).some((f) => f.who === who)) return [s, d]; throw new Error(who) })()
 
 await driveBuild(3000, async (page, url) => {
   page.setDefaultTimeout(600_000)
@@ -37,7 +39,8 @@ await driveBuild(3000, async (page, url) => {
   const shot = async (what: string): Promise<void> => { await page.screenshot({ path: join(out, `${name}-${what}.jpg`), type: 'jpeg', quality: 84 }); console.log('shot', what) }
   type There = { readonly who: string; readonly x: number; readonly z: number; readonly at: string | null; readonly on: { x: number; y: number } | null }
   const folk = (): Promise<There[]> => page.evaluate((i) => (i ? [...window.__areas!.folk()] : [...window.__run!.folkAt()]), isle)
-  const him = async (): Promise<There | undefined> => (await folk()).find((f) => f.who === who)
+  /** Where he is; whatever is out on the island is brought home first, for they all run from it. */
+  const him = async (): Promise<There | undefined> => { if (isle) await page.evaluate(() => { if ((window.__areas!.run() as { escape?: unknown }).escape) { window.__areas!.answer(); for (let i = 0; i < 200; i++) window.__areas!.step(0.1) } }); return (await folk()).find((f) => f.who === who) }
   const click = async (x: number, y: number): Promise<void> => { await page.mouse.move(x - 6, y - 3); await page.mouse.move(x, y); await step(0.2); await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3) }
   await step(0.8)
   // Into the hours the gate is open.
@@ -50,7 +53,9 @@ await driveBuild(3000, async (page, url) => {
   const o = isle ? areaSpec(area as HeartId) : { x: 0, z: 0 }
   const see = async (x: number, z: number, near = half): Promise<void> => {
     if (isle) await page.evaluate(([a, b, c]) => window.__areas!.look({ x: a!, z: b!, half: c! } as never), [o.x + x, o.z + z, near])
-    else await page.evaluate(([a, b, c]) => { const v = window.__run!.viewNow(); window.__run!.look(0, 0, c!); window.__run!.step(0.01); const m = window.__run!.viewNow(); void v; window.__run!.look(a! - m.x, b! - m.z, c!) }, [x, z, [12, 18, 27, 40, 60, 90, 135, 200, 273].reduce((best, s, i, all) => (Math.abs(s - near) < Math.abs(all[best]! - near) ? i : best), 0)])
+    // The zoo's own hook counts from the middle of its pens.
+    else await page.evaluate(([a, b, c, pen, wide]) => { const { kind } = window.__run!.run().park, cells = [...kind.keys()].filter((q) => kind[q] === pen), mean = (of: (q: number) => number): number => (cells.reduce((s, q) => s + of(q), 0) / Math.max(1, cells.length)) * 24
+      window.__run!.look(a! - mean((q) => q % wide!), b! - mean((q) => Math.floor(q / wide!)), c!) }, [x, z, PLAN_LOOK.zoomSteps.reduce((best, s, i, all) => (Math.abs(s - near) < Math.abs(all[best]! - near) ? i : best), 0), KIND.pen, W])
     await step(1.4)
   }
   const at = (await him())!
