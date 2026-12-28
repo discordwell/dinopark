@@ -7,7 +7,7 @@ const WINDOW = { wide: 320, high: 420 }
 const NARROW = 1180, NARROWER = 1000
 
 export const BAR_CSS = `
-.b{position:absolute;inset:0;pointer-events:none!important;color:var(--b-ink);font:500 var(--b-size)/1.25 var(--b-type);font-variant-numeric:tabular-nums;z-index:7}
+.b{position:absolute;inset:0;pointer-events:none!important;user-select:none;-webkit-user-select:none;color:var(--b-ink);font:500 var(--b-size)/1.25 var(--b-type);font-variant-numeric:tabular-nums;z-index:7}
 .b button{font:inherit;color:inherit;border:0;padding:0;text-align:inherit;cursor:pointer;border-radius:var(--b-round-key)}
 .b svg{display:block;width:100%;height:100%}
 .b [hidden]{display:none!important}

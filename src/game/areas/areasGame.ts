@@ -1528,7 +1528,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (goesAt.who && !was) { speed = 0; named(goesAt.who.pens.map((pen) => ({ area: goesAt.who!.area, pen }))) }
     }
     const { who } = goesAt, middle = who && middleOf(who.area, who.pens[0]!), p = middle && scene.toScreen(middle.x, middle.z, 14)
-    return who && { name: who.pens.map((pen) => nameOf(who.area, pen)).join(' and '), at: p }
+    return who && { names: who.pens.map((pen) => nameOf(who.area, pen)), at: p }
   }
   const breed = createBreedGame(overlay, {
     wall: () => onWall, hangs: (all) => hangs(all), camera: () => camera.open(),

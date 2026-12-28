@@ -35,6 +35,6 @@ describe('what the bar reads', () => {
   it('is red only while somebody goes for its fence', () => {
     expect(readsOf(view()).danger).toBeNull()
     expect([0.1, 0.5, 0.99].map((threat) => readsOf(view({ threat })).danger)).toEqual([1, 2, 2])
-    expect(readsOf(view({ threat: 0.1, alarm: { name: 'Basil', at: null } })).danger).toBe(3)
+    expect(readsOf(view({ threat: 0.1, alarm: { names: ['Basil'], at: null } })).danger).toBe(3)
   })
 })

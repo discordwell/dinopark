@@ -1350,7 +1350,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const pens = goesAt.pens.flatMap((id) => penById(run.park, id) ?? []), first = pens[0]
     if (!first) return null
     const sign = screen.signs().find((s) => s.pen === first.id), middle = sign ? { x: sign.left + sign.width / 2, y: sign.top + sign.height } : screen.pageOf((xOf(first.corner) + sideOf(first) / 2) * M, (yOf(first.corner) + sideOf(first) / 2) * M)
-    return { name: namesOf(pens.map((p) => p.name)), at: middle }
+    return { names: pens.map((p) => p.name), at: middle }
   }
   /** The kind the test page asks for, from this park; the last pen out is let be. */
   const askedFor = (kind: CaseKind): Case | null => (quiet < ASKED_GAP ? null : caseOf(run.park, kind, run.seed * 31 + run.tick, (pen) => (pen === run.lastOut && run.park.pens.length > 1 ? 0.01 : 1)))

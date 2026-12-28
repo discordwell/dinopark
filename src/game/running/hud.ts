@@ -231,7 +231,7 @@ export interface HudView {
   /** For the page with a bar (src/game/bar): what stands in its inbox now, the park's rating of 100, and who goes for its fence just now, with the place over its pen on the page. */
   readonly letters?: readonly Letter[]
   readonly rating?: number | null
-  readonly alarm?: { readonly name: string; readonly at: { readonly x: number; readonly y: number } | null } | null
+  readonly alarm?: { readonly names: readonly string[]; readonly at: { readonly x: number; readonly y: number } | null } | null
 }
 
 export interface HudHandlers {

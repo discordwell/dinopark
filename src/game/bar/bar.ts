@@ -282,12 +282,12 @@ function createPage(overlay: HTMLElement): BarPage {
   }
   const drawAlarm = (v: HudView): void => {
     const a = v.alarm ?? null
-    const says = a ? `${a.name} is at the fence.` : null
+    const who = a?.names.join(' and ') ?? '', says = a ? `${who} ${a.names.length > 1 ? 'are' : 'is'} at the fence.` : null
     if (says && says !== alarmed) play('alarm')
     alarmed = says
     alarm.hidden = !a?.at
     if (!a?.at) return
-    if (alarm.textContent !== a.name) alarm.textContent = a.name
+    if (alarm.textContent !== who) alarm.textContent = who
     alarm.style.left = `${Math.round(a.at.x / words())}px`
     alarm.style.top = `${Math.round(a.at.y / words())}px`
   }
