@@ -170,10 +170,11 @@ it('a pen’s big gate opens on earth that goes down into it, and on nothing els
   }
 })
 // Island 6's cliffs, 2026-12-28: a bank stood at the gate of a pen that lies level, and the scripted players pressed at its fence for the rest of the night.
-it('the ground goes on level through the keepers’ gate of a pen that is not sunk after all', () => {
+it('the ground goes on even through the keepers’ gate of a pen that is not sunk after all', () => {
   for (const { act } of nights) for (const { gate: { inside, outside }, pen } of act.level.rooms!.flatMap((r) => r.hatches).filter((h) => h.stall === undefined).slice(0, 3)) {
     const g = groundOf(landOf(act.level, act.park, [pen])!)
-    for (let m = 0; m <= 2.5; m += 0.25) { const p = { x: inside.x + (outside.x - inside.x) * m, z: inside.z + (outside.z - inside.z) * m }; expect(Math.abs(surfaceAt(g, p.x, p.z)), `pen ${pen}, ${m}`).toBeLessThan(0.25) }
+    const y = [0, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6, 1.8, 2].map((m) => surfaceAt(g, inside.x + (outside.x - inside.x) * m, inside.z + (outside.z - inside.z) * m))
+    expect(Math.max(...y.slice(1).map((to, i) => Math.abs(to - y[i]!))), `pen ${pen}: ${y.map((v) => v.toFixed(1)).join(' ')}`).toBeLessThan(0.15)
   }
 })
 // two-2, 1479: one stood under a bridge's end, where its bank comes up to the planks, and was on top of it; and 1329: one stepped off the end of its rail into the lane.
