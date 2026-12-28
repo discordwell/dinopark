@@ -14,7 +14,7 @@ describe('the place one of his has left', () => {
   const g = emptied(pen, 9, { kind: 'company', nth: 0 })
   it('says whose it is and where that one lives now, draws it as it was, and asks before it is taken up', () => {
     const html = placeHtml(g, false)
-    for (const s of ['Juniper’s place', 'Juniper lives at the small zoo upstate now', coatInk.moss, 'Take the place up']) expect(html).toContain(s)
+    for (const s of ['Juniper’s place', 'Juniper lives at the small zoo now', coatInk.moss, 'Take the place up']) expect(html).toContain(s)
     expect(placeHtml(g, true)).toContain('class="up sure"')
     expect(html).not.toMatch(/undefined|null|NaN/)
   })
@@ -31,7 +31,7 @@ describe('the place one of his has left', () => {
     expect(down.ok && down.park.grounds).toEqual([g])
     expect(act(at(g), { type: 'placeSign', id: g.id, up: false }).ok).toBe(false)
   })
-  it('is told of as the van comes, by name and with where it goes', () => { expect(FETCHED('Juniper', { kind: 'company', nth: 0 })).toMatch(/^Juniper goes to live at the small zoo upstate\./) })
+  it('is told of as the van comes, by name and with where it goes', () => { expect(FETCHED('Juniper', { kind: 'company', nth: 0 })).toMatch(/^Juniper goes to live at the small zoo\./) })
 })
 it('says what comes along and what stays so that both are true', () => {
   const all = { statues: true, garden: true, early: false, also: false }

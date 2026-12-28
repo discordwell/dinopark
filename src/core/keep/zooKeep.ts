@@ -6,6 +6,8 @@ import { penById } from '../frontback/park.ts'
 import { DAY_TICKS } from '../running/clock.ts'
 import { settled } from '../running/rounds.ts'
 import { cashOf, type Run } from '../running/state.ts'
+import { namedFrom } from '../frontback/actions.ts'
+import { ZOO_NAMES_BEFORE } from './oldNames.ts'
 import { RUN_RULES_STAMP, enter, replay, tickRun, type Entry, type RunLog, type RunStart } from '../running/step.ts'
 import { KEPT, backOf, counting, fitted, penM, type Gone } from './keep.ts'
 import { fightShape, runShape } from './runShape.ts'
@@ -79,12 +81,13 @@ const LENT = 1000
  */
 export function openZooLog(log: RunLog, rules: unknown): ZooOpened | null {
   let refused = false
-  const run = replay(log, undefined, (e, at) => {
+  // Every such zoo is from before 2026-12-27, and its animals have the names of then.
+  const run = namedFrom(ZOO_NAMES_BEFORE, () => replay(log, undefined, (e, at) => {
     at.flowM += LENT
     // A look at an animal's card is no loss.
     if (!enter(at, e) && !(e.kind === 'act' && e.action.type === 'look')) refused = true
     at.flowM -= LENT
-  })
+  }))
   run.flowM -= Math.min(0, cashOf(run))
   return refused ? null : { run, fight: log.fight, gone: [], entries: rules === RUN_RULES_STAMP ? log.entries : null }
 }

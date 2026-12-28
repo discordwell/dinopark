@@ -6,10 +6,9 @@
 import { describe, expect, it } from 'vitest'
 import { MONTH_TICKS, UNREST } from '../data/breaks.ts'
 import type { FenceKind } from '../data/frontBack.ts'
-import { ROSTER } from '../data/risk.ts'
 import { penById } from '../frontback/park.ts'
 import { keepZoo, openZoo } from '../keep/zooKeep.ts'
-import { animalView, keeperIn, threatView, wellOf } from '../view/runView.ts'
+import { animalView, keeperIn, threatView } from '../view/runView.ts'
 import { WILD } from '../data/control.ts'
 import { playIsle } from '../areas/play.ts'
 import { nextOn, nextOut } from '../areas/escapes.ts'
@@ -102,19 +101,11 @@ describe('who THREAT names', () => {
     run.unrest = new Map([[threatView(run)!.pen!, 0.9]])
     const t = threatView(run)!, { name } = penById(run.park, t.pen!)!, frame = { signs: [], mends: [], need: { kind: 'open' as const } }
     const card = (): string => animalView(run, t.pen!, null, frame, 0, keeperIn(run, t.pen!))!.notes?.map((n) => n.text).join() ?? ''
-    expect(t.well).toContain(`A keeper: “${name} is well. `)
+    expect(t.well).toBe(`A keeper: “${name} is well.”`)
     expect(card()).toBe(t.well)
     // Once the first has been, and nobody is near the top, he has nothing to say of it.
     Object.assign(run, { met: ['first'], lastOver: -1e6, unrest: new Map() })
     expect(card()).toBe('')
-    // day-7, 2026-12-27 (D304): "the keeper with one sentence for all of them". Of each animal another, and where somebody looks after it, by him, in words nobody else has.
-    const { pens } = run.park, twelve = { ...run.park, pens: Array.from({ length: 12 }, (_, i) => ({ ...pens[0]!, id: 900 + i, name: `N${i}` })) }
-    const words = (park: typeof run.park, id: number, how: 'wants' | 'wanted' = 'wants'): string => wellOf(park, [id], how)!.replace(/^[^“]*“\S+ /, '')
-    expect(new Set(twelve.pens.map((p) => words(twelve, p.id))).size).toBe(12)
-    expect(words(twelve, 900)).toBe('is well. It wants to see the other side.”')
-    const his = { ...twelve, pens: twelve.pens.map((p, i) => ({ ...p, carer: i % 6 })) }
-    for (const how of ['wants', 'wanted'] as const) expect(new Set(his.pens.map((p) => words(his, p.id, how))).size).toBe(12)
-    his.pens.forEach((p) => expect(wellOf(his, [p.id], 'wants')).toMatch(new RegExp(`^${ROSTER[p.carer]}: “${p.name} is well\\. `)))
     // No keeper comes to it: that is why, and the line says so.
     const hungry = zoo(101)
     hungry.park = { ...hungry.park, buildings: hungry.park.buildings.filter((b) => b.kind !== 'yard') }

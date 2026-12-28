@@ -6,6 +6,7 @@
  */
 import type { LandCharacter, LandRun, LandWay } from '../../contract/land.ts'
 import type { RoadSpec } from '../../contract/journey.ts'
+import { AS_PRINTED } from '../data/journey.ts'
 import { LAND } from '../data/land.ts'
 import { LAND_ENDS as E } from '../data/wild.ts'
 import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -15,7 +16,7 @@ import { crosses } from '../paper/onIsle.ts'
 import type { Kept } from './roadLand.ts'
 import { ROAD_GROUND, type Lies } from './roadLies.ts'
 import { metresOf, offLine, pointAlong } from './roadLine.ts'
-import { wayBetween } from './shutGates.ts'
+import { wayBetween } from './isleWays.ts'
 
 export type EndKind = 'crag' | 'wire' | 'deep'
 export interface LandEnds {
@@ -26,7 +27,7 @@ export interface LandEnds {
   readonly lakes: readonly LandWay[]
 }
 
-const { min, max } = ROAD_GROUND, G = E.grid
+const { min, max } = ROAD_GROUND, G = E.grid, B = AS_PRINTED.stubs
 const COLS = Math.round((max.x - min.x) / G) + 1, ROWS = Math.round((max.z - min.z) / G) + 1
 
 /** How far off each arm every corner of a grid over the ground is, `FAR` where farther than anything asks. */
@@ -56,6 +57,8 @@ function field(spec: RoadSpec, lies: Lies, keeps: readonly Kept[]): Float64Array
   // Past the fork each arm by itself, and the trunk: before the fork the arms are one line, as far from any place as each other, and the wall between them stood along both sides of it (2026-12-26).
   const parts = lies.fork === null ? [] : offArms(lies.lines.map((l) => pastFork(l, lies.fork!))), trunk = lies.fork === null ? null : offArms([lies.lines[0]!.slice(0, lies.lines[0]!.length - pastFork(lies.lines[0]!, lies.fork).length + 1)])[0]!
   const shut = lies.lines.flatMap((_, i) => lies.lines.flatMap((_, k) => (k > i && !crosses(ways, i, k) ? [[i, k] as const] : [])))
+  // So much land the road he is on keeps beside one that is shut: as anywhere, but right by its end, where that is nearer.
+  const ends = lies.stubs.map((s) => Math.min(B.leaves, Math.min(...lies.lines.map((l) => offLine(l, add(s.at, scale(s.out, s.far))).d)) - 3))
   for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
     const k = j * COLS + i, p = { x: min.x + i * G, z: min.z + j * G }
     let d = -FAR
@@ -67,6 +70,8 @@ function field(spec: RoadSpec, lies: Lies, keeps: readonly Kept[]): Float64Array
       const [u, v] = [parts[a]![k]!, parts[b]![k]!], near = Math.min(u, v)
       if (near > E.wall.from && near < trunk![k]! * 0.8 && parts.every((o, c) => c === a || c === b || o[k]! > near)) d = Math.min(d, Math.max(Math.abs(u - v) / 2 - E.wall.half, E.wall.from - near))
     }
+    // R437: over a road that is shut it ends where that is, and from there goes back to either side, so that nobody walks round what shuts it; nowhere so near the road he is on, and no farther behind than one sees the road go on (it had no end there, and cut into the land by another arm 118 m away).
+    lies.stubs.forEach((s, n) => { const q = sub(p, s.at), into = q.x * s.out.x + q.z * s.out.z, aside = Math.abs(q.z * s.out.x - q.x * s.out.z); if (into > 6 && aside < 60) d = Math.min(d, Math.max(s.far + Math.max(0, aside - B.across) * B.comesIn - into, into - s.far - B.behind, (aside < B.wire ? ends[n]! : B.leaves) - Math.min(...off.map((o) => o[k]!)))) })
     // Within its ground; and at a gate no farther than the gate, but for the way through it and round its wings.
     d = Math.min(d, p.x - min.x - E.edge, max.x - E.edge - p.x, p.z - min.z - E.edge, max.z - E.edge - p.z)
     for (const e of lies.ends) {
@@ -141,11 +146,14 @@ export function landEnds(spec: RoadSpec, lies: Lies, keeps: readonly Kept[], cha
     const kinds = line.slice(0, n).map((p, i) => kindAt(p, i))
     // No length of one kind is so short that it is only a patch in another's.
     for (let i = 0; i < n;) { let j = i; while (j < n && kinds[j] === kinds[i]) j++; if ((j - i) * E.every_ < E.least && i > 0) kinds.fill(kinds[i - 1]!, i, j); i = j }
+    // R437: but over a road that is shut it is wire, and one sees the road go on behind it.
+    const shut = lies.stubs.map((s) => add(s.at, scale(s.out, s.far))), torn = (a: Vec2, b: Vec2): boolean => shut.some((end) => distance({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, end) < B.torn)
+    line.slice(0, n).forEach((p, i) => { if (shut.some((end) => distance(p, end) < B.wire)) kinds[i] = 'wire' })
     for (let i = 0; i < n;) {
       let j = i
       while (j < n && kinds[j] === kinds[i]) j++
       const kind = kinds[i]!, part = line.slice(i, j + 1), id = `end:${loop}:${i}`
-      if (kind !== 'deep') part.slice(1).forEach((b, k) => runs.push(E.stand(kind, `${id}:${k}`, part[k]!, b, noise(b.x / 7, b.z / 7))))
+      if (kind !== 'deep') part.slice(1).forEach((b, k) => runs.push({ ...E.stand(kind, `${id}:${k}`, part[k]!, b, noise(b.x / 7, b.z / 7)), ...(torn(part[k]!, b) ? { torn: true as const } : {}) }))
       else {
         // Out from the land's end to where the water is deep, and along it there; a spur of rock closes each end of it. 614 (day-6, 12299 to 12308: "a huge flat dark-green wall without any drawing on it in the river, which I
         // walked into"): he wades at the back of the one at its far end, so each has a face to both sides.

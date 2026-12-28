@@ -449,9 +449,8 @@ await driveBuild(3000, async (page, url) => {
     let s = await seat(), waited = 0
     for (; s.on && !s.rides && waited < 6000; waited++) s = await seat()
     check(s.rides, `he sits in it after ${(waited / 20).toFixed(0)} s`)
-    let first = '', least = Infinity
-    for (let i = 0; i < 14; i++) { least = Math.min(least, await pace()); first += await words() }
-    check(first.includes(SEAT_WORDS.since), `it says: ${SEAT_WORDS.since}`)
+    let least = Infinity
+    for (let i = 0; i < 14; i++) least = Math.min(least, await pace())
     check(least < fast / 2, `the clock goes at ${least} ticks a second while he rides, and went at ${fast}`)
     await page.keyboard.press('Escape')
     for (let i = 0; i < 40 && s.on; i++) s = await seat()

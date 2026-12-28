@@ -95,19 +95,19 @@ const T = {
   /** The button under the clock, and the card's title. */
   title: 'One last day for the town',
   /** `found`: the island is named, and whoever has said goodbye stays away. */
-  does: (found: boolean): string => `Everyone comes once more${found ? ', and few after' : ''}. The council counts them.`,
-  named: (d: LastDay): string => `The town’s last day is in month ${d.month + 1}.${d.paidM > 0 ? ` ${millions(d.paidM)} is paid.` : ''}`,
-  today: (d: LastDay): string => (d.walk.length ? 'Today is the town’s last day. They go round at a quarter past six.' : 'Today is the town’s last day.'),
+  does: (found: boolean): string => `Everyone comes once more${found ? ', and few after' : ''}; the council counts them.`,
+  named: (d: LastDay): string => `The town’s last day is in month ${d.month + 1}${d.paidM > 0 ? `, and ${millions(d.paidM)} is paid` : ''}.`,
+  today: (d: LastDay): string => (d.walk.length ? 'The town’s last day: they go round at a quarter past six.' : 'Today is the town’s last day.'),
   /** On the card. */
   one: 'ONE LAST DAY',
   month: (month: number): string => `month ${month}`,
   who: 'Who goes round',
-  how: (past: number): string => `They go round on your paths, past ${past} of your rails. The last one stops, and stays with the town for the evening.`,
+  how: (past: number): string => `They go round on your paths, past ${past} of your rails.`,
   foot: 'On foot',
   float: 'On a float',
   sooner: (name: string): string => `${name} one place sooner`,
   last: 'goes last',
-  nobody: 'Nobody goes round. The town comes to say goodbye, as towns do.',
+  nobody: 'Nobody goes round.',
   sky: 'Rockets over',
   each: (m: string): string => `${m} each`,
   ride: 'The last ride',
@@ -116,9 +116,9 @@ const T = {
   when: 'When',
   in: (ahead: number, month: number): string => (ahead === 0 ? 'Today' : ahead === 1 ? 'Next month' : `Month ${month}`),
   more: (n: number): string => `+${people(n)} guests`,
-  council: 'The council counts that day: how many come at once, and how many came to say goodbye. What is on it brings some more, and so does telling the town early. A little of the money comes back so.',
+  council: 'The council pays by how many come: name the day early.',
   give: (m: string): string => `Give them this day ${m}`,
-  free: 'Say goodbye. Nothing to pay',
+  free: 'Say goodbye, for nothing',
   change: (m: number): string => (m > 0.05 ? `Change it, ${millions(m)} more` : m < -0.05 ? `Change it, ${millions(-m)} back` : 'Change it'),
   isSo: 'It is named so already.',
   off: (m: string): string => `Call it off${m ? `, ${m} back` : ''}`,
@@ -134,20 +134,19 @@ const T = {
   panels: 'Show the panels',
   /** On the page that asks before he leaves. */
   leaves: 'The town’s last day',
-  leavesSo: (d: LastDay): string => `It is in month ${d.month + 1}. If we go now there is none${d.paidM > 0 ? `, and the ${millions(d.paidM)} for it comes back` : ''}.`,
-  leavesToday: (d: LastDay): string => `It is tonight. If we go now nobody goes round, and the ${millions(d.paidM)} for it comes back.`,
+  leavesSo: (d: LastDay): string => `It is in month ${d.month + 1}, not if we go now${d.paidM > 0 ? `: ${millions(d.paidM)} comes back` : ''}.`,
+  leavesToday: (d: LastDay): string => `It is tonight, not if we go now: ${millions(d.paidM)} comes back.`,
 } as const
 export const LAST_DAY_WORDS = T
 
 /** The assistant's: that the town asks for it; on its morning; and what it came to. */
 export const LAST_DAY_SAYS = {
-  asks: 'The town asks for one last day with all of them, before we go. It can be a small one, and it can be one they tell their children about. You say in which month.',
-  today: (d: LastDay): string => (d.walk.length ? `Today is the town’s last day with us. At a quarter past six ${d.walk.length === 1 ? `${d.walk[0]!.name} goes` : 'they go'} round. We take down the platforms by the way for that, so that everybody sees.` : 'Today is the town’s last day with us. Everybody is coming.'),
-  over: (d: LastDay, best: boolean): string => `${people(d.guests ?? 0)} came to say goodbye${d.walk.length ? ` to ${names(d.walk.map((w) => w.name))}` : ''}.${best ? ' We have never had so many.' : ''}`,
+  asks: 'The town asks for one last day with all of them.',
+  over: (d: LastDay): string => `${people(d.guests ?? 0)} came to say goodbye${d.walk.length ? ` to ${names(d.walk.map((w) => w.name))}` : ''}.`,
 } as const
 
 /** On the last card: who went round, and who came. */
 export const lastDayTold = (d: LastDay | undefined): string =>
-  (d && d.guests !== null && d.walk.length ? `The town’s last day, in month ${d.month + 1}: ${people(d.guests)} people. ${d.walk.length > 1 ? `${names(d.walk.slice(0, -1).map((w) => w.name))} went round, and ${d.walk.at(-1)!.name} last.` : `${d.walk[0]!.name} went round.`}` : '')
+  (d && d.guests !== null && d.walk.length ? `${people(d.guests)} people came on the town’s last day, in month ${d.month + 1}.` : '')
 /** Under its photograph. */
-export const lastDayPrint = (d: LastDay, guests: number): string => `Our last day with the town, month ${d.month + 1}. ${people(guests)} people, and ${names(d.walk.map((w) => w.name))}.`
+export const lastDayPrint = (d: LastDay, guests: number): string => `Our last day with the town, month ${d.month + 1}: ${people(guests)} people, and ${names(d.walk.map((w) => w.name))}.`

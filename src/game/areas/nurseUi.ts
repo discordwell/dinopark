@@ -8,7 +8,6 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { COPIES, type Genes } from '../../core/data/genes.ts'
 import type { LooksFor, Reason } from '../../core/areas/looksFor.ts'
 import { isHunter } from '../../core/areas/hatchery.ts'
-import { animalName } from '../../core/view/fbWords.ts'
 import { esc } from '../builder/panels.ts'
 import { COPY_NAME, ORDER_FROM, copySays } from './breedWords.ts'
 
@@ -18,9 +17,9 @@ export interface Couple { readonly who: readonly [number, number]; readonly name
 const list = (w: readonly string[]): string => (w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w.at(-1)}` : w[0] ?? '')
 export const SAY_NURSE = {
   title: 'What are you looking for?',
-  says: 'Tell me once, and I call you for that, and for an egg nobody has seen the like of. The others lie there for whoever wants to look, and then they go to other parks.',
+  says: 'I call you for this, and for what nobody has seen yet.',
   /** She asks for it, once, when he has had a good many clutches. */
-  offer: 'There are eggs on my lamps nearly every day now. Tell me once what you are looking for, and I shall call you for that alone. And two that have laid enough can have a rest.',
+  offer: 'Tell me what you look for, and I call you only then.',
   every: 'Every clutch', only: 'Only what I look for',
   drawn: (name: string): string => `${name}, and any step to it`, letters: 'What somebody has written for',
   coat: 'A colour', size: 'A size', pair: 'All the eggs of a pair',
@@ -33,50 +32,29 @@ export const SAY_NURSE = {
   },
   button: 'What I look for',
   /** What it would mean for the clutches that lie there now. */
-  now: (clutches: number, called: number): string => clutches === 0 ? 'No eggs on the lamps just now.' : `${clutches === 1 ? 'One clutch is' : `${clutches} clutches are`} on the lamps now. ${called === clutches ? (clutches === 1 ? 'I would call you for it.' : 'I would call you for all of them.') : called === 0 ? 'I would not call you.' : `I would call you for ${called === 1 ? 'one' : called}.`}`,
+  now: (clutches: number, called: number): string => clutches === 0 ? 'No eggs on the lamps just now.' : `Of ${clutches === 1 ? 'one clutch' : `${clutches} clutches`} on the lamps I would call you for ${called === 0 ? 'none' : called === 1 ? 'one' : called}.`,
   /** A clutch he is called to, by what is in it. */
   calls: (a: string, b: string, why: Reason, species: SpeciesId, want: string | null): string => {
-    const lead = `${a} and ${b} have laid`
+    const lead = `${a} and ${b} laid`
     switch (why.kind) {
-      case 'drawn': return `${lead}, and one of them is nearer to ${want} than anybody we have.`
-      case 'letter': return `${lead}, and one of them is what ${ORDER_FROM[why.order.id]!.from.replace(/^./, (c) => c.toLowerCase())} wrote for.`
-      case 'coat': return `${lead}, and there is ${COPY_NAME[why.coat]} in one of those shells.`
-      case 'size': return `${lead}, and one of them is ${why.size}. ${why.size === 'big' ? 'It has half the lamp to itself.' : 'I nearly put it in my pocket.'}`
-      case 'pair': return `${lead}. You wanted to see theirs.`
-      case 'new': return `${lead}, and nobody has ever seen one like that: ${copySays(species, why.copy, 2)}. Come and look.`
+      case 'drawn': return `${lead} an egg nearer to ${want} than any.`
+      case 'letter': return `${lead} what ${ORDER_FROM[why.order.id]!.replace(/^./, (c) => c.toLowerCase())} wrote for.`
+      case 'coat': return `${lead} a ${COPY_NAME[why.coat]} one.`
+      case 'size': return `${lead} a ${why.size} one.`
+      case 'pair': return `${a} and ${b} have laid.`
+      case 'new': return `${lead} what nobody has seen yet: ${copySays(species, why.copy, 2)}.`
     }
   },
   /** On a clutch he is not called to: in the list, and under it at the lamp. */
-  quiet: (n: number, when: string): string => `${n} eggs, to look at. They go ${when}`,
-  others: (paid: string): string => `Nothing here that you look for. Keep one all the same, or they go to other parks, ${paid} each.`,
+  quiet: (n: number, when: string): string => `${n} eggs to look at, gone ${when}`,
+  others: (paid: string): string => `Nothing you look for: unless kept, they sell for ${paid} each.`,
   /** Under an egg nobody has seen the like of. */
   unseen: 'Nobody has seen one',
 } as const
 
-/** Where they go that nobody here has a use for, and what is heard from there: for those that eat plants, those that hunt, and eggs (HOMES has how many). Each is read out once in a long while. */
-const PLACES: readonly (readonly [place: string, word: (n: string) => string])[] = [
-  ['a school with a very large garden', (n) => `Twenty-two children have written to us at once. ${n} has eaten the goalposts, and is forgiven.`],
-  ['the gardens of an old spa', (n) => `${n} takes the waters now, twice a day, straight from the fountain. The guests say it does them good to watch.`],
-  ['a farm beside the railway', (n) => `The farmer beside the railway writes that ${n} knows the timetable. It only looks up for the express.`],
-  ['a lighthouse with a meadow', (n) => `A card from the lighthouse: ${n} sleeps with its back against the tower, and the keeper has not been lonely since.`],
-  ['an old opera singer, up in the mountains', (n) => `The singer in the mountains has written. ${n} stands under her window at ten every evening, and leaves when she is flat.`],
-  ['an island with one village on it', (n) => `${n} is the second thing on that little island that people ask the way to. The first is the baker.`],
-]
-const DENS: typeof PLACES = [
-  ['an airfield with far too many rabbits', (n) => `The airfield writes that there are no more rabbits. ${n} has the run of the grass, and the pilots walk very quickly.`],
-  ['a film studio', (n) => `${n} has been in a film. It did nothing it was told, and they say it is the best thing in it.`],
-  ['a castle with a dry moat', (n) => `A card from the castle. Since ${n} lives in the moat they have stopped locking the gate.`],
-]
-const EGGS: readonly ((kind: string) => string)[] = [
-  (k) => `One of the eggs we sent away came out in a town library. It is a ${k}, and they say it has never been so quiet there.`,
-  (k) => `The ${k} from one of our eggs follows the postman about. He has asked for a longer round.`,
-  (k) => `One of our eggs came out at a fire station. The ${k} rides along, and they say the street is always clear.`,
-]
-const home = (species: SpeciesId, to: number): (typeof PLACES)[number] => { const all = isHunter(species) ? DENS : PLACES; return all[to % all.length]! }
-export const SAY_HOMES = {
-  goes: (name: string, species: SpeciesId, to: number): string => `I have found ${name} a home: ${home(species, to)[0]}.`,
-  word: (name: string | null, species: SpeciesId, to: number): string => (name === null ? EGGS[to % EGGS.length]!(animalName(species).toLowerCase()) : home(species, to)[1](name)),
-} as const
+/** Where they go that nobody here has a use for: those that eat plants, and those that hunt (HOMES has how many). */
+const PLACES = ['a school', 'a spa', 'a farm', 'a lighthouse', 'a mountain village', 'an island village'] as const, DENS = ['an airfield', 'a film studio', 'a castle'] as const
+export const HOME_FOUND = (name: string, species: SpeciesId, to: number): string => { const all = isHunter(species) ? DENS : PLACES; return `${name} has a new home at ${all[to % all.length]!}.` }
 
 export const NURSE_CSS = `
 .nursecard{left:50%;bottom:112px;transform:translateX(-50%);width:560px}

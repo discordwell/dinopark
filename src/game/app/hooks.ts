@@ -411,6 +411,8 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     try {
       overlay.replaceChildren()
       const scenery = sceneryOf(game), steps = mounting(host, scenery)
+      // His map is printed beside the page from here on (paper/sheets.ts), with the whole of the card for as long as nobody plays.
+      const printing = import('../paper/sheets.ts').then(({ pressAlone, sheetsOf }) => { pressAlone(true); return Promise.all(sheetsOf(stage.renderer, scenery.paper, scenery.isle).map((s) => s.done)) }).catch(() => null)
       let step = steps.next()
       for (; step.done !== true; step = steps.next()) await frame()
       const screen = typed('firstPerson', step.value), view = viewOf(game, ui, [])
@@ -427,11 +429,10 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
         }
       }
       await stage.readied()
-      // His map is printed in the dark before each leg, or it is printed while he plays, and the page stands still for it by the piece; it is not waited for beyond this.
-      const { paper, isle } = scenery
-      await Promise.race([import('../paper/held.ts').then(({ sheetsOf }) => sheetsOf(stage.renderer, paper, isle)).catch(() => null), new Promise((done) => setTimeout(done, SHEET_WAITS))])
+      await Promise.race([printing, new Promise((done) => setTimeout(done, SHEET_WAITS))])
       await options.behind
       if (stopped) return
+      void import('../paper/sheets.ts').then(({ pressAlone }) => pressAlone(false))
       ready = { key: mountKey(game, ui), ...screen }
     } finally {
       held = false
@@ -578,6 +579,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     keysAre('day')
     touch?.sync(false)
     sound?.dispose()
+    void import('../paper/sheets.ts').then(({ pressGone }) => pressGone())
     session.input.releaseAll()
     if (document.pointerLockElement === canvas) document.exitPointerLock()
   }

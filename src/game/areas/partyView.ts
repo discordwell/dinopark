@@ -16,8 +16,8 @@ import { letterNow, type Isle, type Party, type PartyOutcome } from '../../core/
 import { areaSpec, type HeartId } from '../../core/data/areas.ts'
 import { RUN_CLOCK } from '../../core/data/running.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { W, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../core/frontback/park.ts'
-import { PARTY_COSTS, PARTY_FROM, PARTY_GIVES, PARTY_MISSING, PARTY_NO, PARTY_SAYS, PARTY_SHORT, PARTY_STANDS, PARTY_STATUE, PARTY_THERE, PARTY_YES, PRINT_HANGS, CAME_TO_SEE, FRIENDS_STAND, THE_SHIP, type Counts, type Heads } from '../../core/view/partyWords.ts'
+import { penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../core/frontback/park.ts'
+import { PARTY_COSTS, PARTY_FROM, PARTY_GIVES, PARTY_MISSING, PARTY_NO, PARTY_ASKS, PARTY_SHORT, PARTY_STANDS, PARTY_STATUE, PARTY_YES, PRINT_HANGS, CAME_TO_SEE, FRIENDS_STAND, type Counts, type Heads } from '../../core/view/partyWords.ts'
 import { MASON } from '../../core/view/momentWords.ts'
 import type { CalendarDay, OfferView } from '../../core/view/runView.ts'
 import { esc, moneyDelta } from '../builder/panels.ts'
@@ -41,13 +41,13 @@ export function partyOffer(isle: Isle): OfferView | null {
   const p = isle.party
   if (!p || isDone(p) || p.yes || p.by <= isle.day + 1) return null
   const names = partyNames(isle, p)
-  return { kind: p.kind, species: kindOf(isle, p), from: PARTY_FROM(p), says: PARTY_SAYS(p, names), costs: PARTY_COSTS(p, counts(isle)), yes: PARTY_YES(p), no: PARTY_NO(p) }
+  return { kind: p.kind, species: kindOf(isle, p), from: PARTY_FROM(p), says: PARTY_ASKS(p, names), costs: PARTY_COSTS(p, counts(isle)), yes: PARTY_YES(p), no: PARTY_NO(p) }
 }
 
-/** One who wants to see something: what he says, what it costs, what it pays and by when, once, as it comes; its row stays. */
+/** One who wants to see something: what and by when, what it costs and what it pays, once, as it comes; its row stays. */
 export function partyNote(isle: Isle, p: Party): string {
   const s = kindOf(isle, p), names = partyNames(isle, p)
-  return `<div class="run-card party"><div class="who">${s ? glyph({ tool: 'pen', species: s }) ?? '' : ''}<b>${esc(PARTY_FROM(p))}</b></div><p>${esc(PARTY_SAYS(p, names))}</p><p class="costs">${esc(PARTY_COSTS(p, null))}</p><p class="pays">${esc([PARTY_GIVES(p, names), moneyDelta(p.paysM)].filter(Boolean).join(', and '))} as soon as it is so, till the night of day ${p.by}</p><div class="left"><i></i></div><button>OK</button></div>`
+  return `<div class="run-card party"><div class="who">${s ? glyph({ tool: 'pen', species: s }) ?? '' : ''}<b>${esc(PARTY_FROM(p))}</b></div><p>${esc(PARTY_ASKS(p, names))}</p><p class="costs">${esc(PARTY_COSTS(p, null))}</p><p class="pays">${esc([PARTY_GIVES(p, names), moneyDelta(p.paysM)].filter(Boolean).join(', and '))}</p><div class="left"><i></i></div><button>OK</button></div>`
 }
 
 /** Of the ground seen from above: how much of a metre away from him is left on the page; the picture's width for its height; and the edge left round what it is of. */
@@ -104,27 +104,27 @@ export function partyMark(isle: Isle, day: number): CalendarDay['asked'] {
  */
 const STAND = { from: 12, apart: 3.1, off: 2.3, row: 3, rows: 4, child: 0.76 } as const
 /**
- * The cruise line's eleven have missed the boat, and it is sent back for them (day-7, D399: one of them "still there an hour after the ship"): it is there so many hours after, they are seen to see it, and they have gone with it.
- * `met`: the tick at which his ride was theirs, null where nobody knows any more: then they go at nightfall.
+ * The cruise line's eleven go home with their ship so many hours after (day-7, D399: one of them "still there an hour after the ship"). `met`: the tick at which his ride was theirs, null where nobody
+ * knows any more: then they go at nightfall.
  */
-const SHIP = { back: 3, seen: 0.7, hour: RUN_CLOCK.hourTicks } as const
-export type Ship = 'waits' | 'comes' | 'gone'
-export const shipFor = (met: number | null, tick: number): Ship => { const hours = met === null ? 0 : (tick - met) / SHIP.hour; return hours >= SHIP.back ? 'gone' : hours >= SHIP.back - SHIP.seen ? 'comes' : 'waits' }
+const SHIP_HOURS = 3
+export const shipGone = (met: number | null, tick: number): boolean => met !== null && tick - met >= SHIP_HOURS * RUN_CLOCK.hourTicks
 export const ASHORE = 'great:cruise' satisfies PartyOutcome['said']
-/** Whoever wrote for something he has set for them comes to look at it, that day and the next (R395); those of the ship till it has come back for them. */
-const cameToSee = (isle: Isle, ship: Ship): { readonly who: number; readonly nth: number; readonly came: NonNullable<ReturnType<typeof CAME_TO_SEE>> }[] =>
+/** Whoever wrote for something he has set for them comes to look at it, that day and the next (R395); those of the ship till it has gone. */
+const cameToSee = (isle: Isle, gone: boolean): { readonly who: number; readonly nth: number; readonly heads: Heads }[] =>
   (isle.parties ?? []).slice(-3).flatMap((p: PartyOutcome, i) => {
-    const days = isle.day + 1 - p.day, here = p.said === ASHORE ? days <= 0 && ship !== 'gone' : days <= 1, came = p.how === 'met' && here && p.who.length ? CAME_TO_SEE(p.said) : null
-    return came ? [{ who: p.who[0]!, nth: i, came: p.said === ASHORE && ship === 'comes' ? { ...came, there: [() => THE_SHIP] } : came }] : []
+    const days = isle.day + 1 - p.day, here = p.said === ASHORE ? days <= 0 && !gone : days <= 1, heads = p.how === 'met' && here && p.who.length ? CAME_TO_SEE(p.said) : null
+    return heads ? [{ who: p.who[0]!, nth: i, heads }] : []
   })
-export function atTheRail(isle: Isle, area: HeartId, site: FbPark, time: number, open: boolean, ship: Ship = 'waits'): Walker[] {
+/** `gone`: the cruise line's ship has left. */
+export function atTheRail(isle: Isle, area: HeartId, site: FbPark, time: number, open: boolean, gone = false): Walker[] {
   const p = partyOn(isle), all: Walker[] = p?.kind === 'rail' ? along(isle, area, site, p.who[0]!, PARTY_STANDS(p), p.nth, time) : []
   for (const g of (isle.given ?? []).filter(isFriend)) {
     // The class goes home in the evening; whoever has a rail for the day is there till it is over.
     const heads = open && g.came && g.on === isle.day && g.who !== undefined && !(p?.kind === 'rail' && p.who[0] === g.who) ? FRIENDS_STAND(g) : null
     if (heads) all.push(...along(isle, area, site, g.who!, heads, g.nth + 1, time))
   }
-  if (open) for (const c of cameToSee(isle, ship)) if (!(p?.kind === 'rail' && p.who[0] === c.who)) all.push(...along(isle, area, site, c.who, c.came.heads, c.nth + 3, time))
+  if (open) for (const c of cameToSee(isle, gone)) if (!(p?.kind === 'rail' && p.who[0] === c.who)) all.push(...along(isle, area, site, c.who, c.heads, c.nth + 3, time))
   return all
 }
 function along(isle: Isle, area: HeartId, site: FbPark, who: number, heads: Heads, nth: number, time: number): Walker[] {
@@ -138,14 +138,4 @@ function along(isle: Isle, area: HeartId, site: FbPark, who: number, heads: Head
   for (let row = 0; row < STAND.rows; row++) for (let a = STAND.from + (row % 2) * (STAND.apart / 2); a <= half; a += STAND.apart) spots.push({ along: -a, off: STAND.off + row * STAND.row }, { along: a, off: STAND.off + row * STAND.row })
   return spots.sort((a, b) => Math.abs(a.along) + a.off * 2 - Math.abs(b.along) - b.off * 2).map(({ along: s, off }) => ({ x: x + fz * s + fx * (M / 2 - off), z: z + fx * s + fz * (M / 2 - off) })).filter((s) => standsOpen(site, s.x, s.z)).slice(0, heads.all)
     .map((s, i) => ({ ...s, facing: Math.atan2(fx, fz), variant: (nth * 5 + i) % 12, clip: Math.floor(time / 2 + i * 1.7) % 4 === 0 ? 'wave' as const : 'idle' as const, ...(i < (heads.small ?? 0) ? { size: STAND.child } : {}) }))
-}
-/** What is heard there, one thing after another, and where; of those who have only come to look, while they stand there (`open`). */
-const SPEAKS = 4.2, RESTS = 9
-export function heardThere(isle: Isle, area: HeartId, site: FbPark, time: number, open: boolean, ship: Ship = 'waits'): { readonly text: string; readonly x: number; readonly z: number } | null {
-  const p = partyOn(isle), rail = p?.kind === 'rail' ? { who: p.who[0]!, lines: PARTY_THERE(p) } : null, came = rail || !open ? null : cameToSee(isle, ship).find((c) => standing(isle, c.who)?.area.id === area)
-  const at = rail || came ? standing(isle, (rail ?? came!).who) : null, lines = rail?.lines ?? came?.came.there ?? [], t = time % (SPEAKS + RESTS)
-  const front = at && at.area.id === area ? penEnds(site.pens.find((q) => q.id === at.pen.id) ?? at.pen).front : -1
-  // The ship is there: that is called at once, and not when it is the next one's turn.
-  if (!at || front < 0 || (t > SPEAKS && ship !== 'comes') || !lines.length) return null
-  return { text: lines[Math.floor(time / (SPEAKS + RESTS)) % lines.length]!(at.pen.name), x: ((front % W) + 0.5) * M, z: (yOf(front) + 0.5) * M }
 }

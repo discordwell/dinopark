@@ -27,9 +27,8 @@ describe('who came home', () => {
   })
   it('is said good morning by one of them, by name, with everybody who is there and everybody who is not; and by nobody where none lives', () => {
     const said = goodMorning(withCrew(base, cameHome(FAR8)).crew!, 1)!
-    expect(said).toEqual({ by: 'Dana', text: 'Morning. Dana here, with Reyes, Marsh and Abara. Okafor was in the room with you as it began. Lindqvist went before any of us knew that it had begun.' })
-    expect(goodMorning({ men: [{ name: 'Marsh' }], lost: [{ name: 'Abara', how: 'fell' }] }, 5)!.text).toBe('Morning. Marsh here. There is only me. Abara did not come back.')
-    expect(goodMorning({ men: [{ name: 'Marsh' }, { name: 'Dana' }], lost: [] }, 0)!.text).toBe('Morning. Marsh here, with Dana. That is everybody. We have counted twice.')
+    expect(said).toEqual({ by: 'Dana', text: 'Reyes, Dana, Marsh and Abara came through the night, Okafor and Lindqvist did not.' })
+    expect(goodMorning({ men: [{ name: 'Marsh' }, { name: 'Dana' }], lost: [] }, 0)!.text).toBe('Marsh and Dana came through the night.')
     expect(goodMorning({ men: [], lost: [{ name: 'Abara', how: 'fell' }] }, 0)).toBeNull()
   })
   it('is kept with the island from the morning on', () => {
@@ -81,6 +80,6 @@ describe('where they are', () => {
     const who = (day: number, at: number): number[] => [0, 1, 2, 3].filter((i) => whereIs({ ...stands, day: isle.crew!.day + day }, i, at)!.kind === 'stone')
     expect([1, 2, 3, 4].map((d) => who(d, hour))).toEqual([[1], [2], [3], [0]])
     expect(who(1, tickAt(CREW.visits.from - 1))).toEqual([])
-    expect(crewSays('Dana', 1, 0, [], ['Okafor'], true)).toContain('Okafor')
+    expect(crewSays('Dana', ['Okafor'], true)).toBe('Dana, by the stone for Okafor')
   })
 })

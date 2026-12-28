@@ -9,7 +9,6 @@ import type { Carried, MoveState } from '../frontback/move.ts'
 import { N } from '../frontback/park.ts'
 import type { DayTally, Draw, Evening, Further, GaveUp, Gone, Keeper, LastDay, Offer, Party, PartyRide, PenDay, Run, Sealed, Stage, Talk, Thought, Want } from '../running/state.ts'
 import type { FirstPage, OnPage } from '../running/firstPage.ts'
-import type { Heard } from '../running/keeperTalk.ts'
 import type { Play } from '../running/playground.ts'
 import type { Stroll } from '../running/stroll.ts'
 import { goneTo, parkShape, species } from './parkShape.ts'
@@ -66,7 +65,6 @@ const want: Shape<Want> = either<'kind', Want>('kind', {
 })
 const further = thing<Further>({ round: num, by: num, want, nowM: num, moreM: num, elseM: num, goes: bool, shown: maybe(bool) })
 const page = thing<FirstPage>({ on: num, of: maybe(thing<OnPage>({ pen: num, name: str, species, line: str })), printed: maybe(num), own: flag })
-export const heard = list(thing<Heard>({ who: num, line: str, day: num, pen: maybe(num), on: maybe(str), at: maybe(num) }))
 
 const moveLine = namesOf<MoveLineId>({ goodNews: 1, badNews: 1, clock: 1, noDice: 1, nothingGreat: 1, lease: 1, resorts: 1 })
 const evening = thing<Evening>({ on: num, hung: num, month: num, pen: num, name: str, species, ride: orNull(num), rideName: orNull(str), guests: orNull(num) })
@@ -89,7 +87,7 @@ const walking = {
 export const runShape: Shape<RunKept> = thing<RunKept>({
   ...walking, park: parkShape, stage: namesOf<Stage>({ rounds: 1, closing: 1, moved: 1 }), year: orNull(year),
   met: list(caseKind), lastOut: num, lastOver: num, firstEscapeOn: orNull(num), offer: later(orNull(offer), null), offered: list(offer), waiting: maybe(list(offer)), gone: maybe(list(thing<Gone>({ pen: num, species, name: str, to: goneTo, on: num, told: flag }))),
-  unrest: later(mapOf(num, num), () => new Map()), sales: list(species), fame: mapOf(num, thing<{ readonly share: number; readonly from: number }>({ share: num, from: num })), campers: num, goodbye: orNull(num), letterAt: orNull(num), sealed: orNull(sealed), further: maybe(further), evenings: maybe(list(evening)), lastDay: maybe(lastDay), carers: maybe(thing<NonNullable<Run['carers']>>({ on: num, over: flag })), page: maybe(page), heard: maybe(heard), coaster: maybe(num), openedOn: num, cut: bool,
+  unrest: later(mapOf(num, num), () => new Map()), sales: list(species), fame: mapOf(num, thing<{ readonly share: number; readonly from: number }>({ share: num, from: num })), campers: num, goodbye: orNull(num), letterAt: orNull(num), sealed: orNull(sealed), further: maybe(further), evenings: maybe(list(evening)), lastDay: maybe(lastDay), carers: maybe(thing<NonNullable<Run['carers']>>({ on: num, over: flag })), page: maybe(page), coaster: maybe(num), openedOn: num, cut: bool,
 })
 
 /** One area's guests and keepers on their feet; the rest of its run is the island's to say. */

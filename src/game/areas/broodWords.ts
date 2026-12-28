@@ -47,13 +47,13 @@ export function penLines(before: AreaReading, after: AreaReading, id: number): L
     const mate = whoIs(after, pair.pens[0] === id ? pair.pens[1] : pair.pens[0])
     if (pair.lays) out.push(good(`It sees ${mate}: eggs every ${HATCHERY.seasonDays} days`))
     else if (pair.why === 'hungry') out.push(dim(`It sees ${mate}: they lay once keepers feed them both`))
-    else if (pair.why === 'nests') out.push(bad(`It sees ${mate}. They would wait: ${TAKEN(now)}`))
+    else if (pair.why === 'nests') out.push(bad(`It sees ${mate}, but they would wait: ${TAKEN(now)}`))
     else if (pair.why === 'lamps') out.push(bad(`It sees ${mate}, but no lamp is free`))
     else if (pair.why === 'saved') out.push(dim(SAVED(now.first!)))
     else if (pair.why === 'rests') out.push(dim(`It sees ${mate}, and the two rest`))
     else if (me.hunter === null) out.push(bad(`${mate} is in sight of a hunter, and will not sit`))
   } else if (me.unseen !== null) out.push(bad(`${whoIs(after, me.unseen)} cannot see it from there`))
-  else if (!now.pairs.length) out.push(dim('Alone. Two of a kind that see each other lay eggs'))
+  else if (!now.pairs.length) out.push(dim('Alone: two of a kind that see each other lay eggs'))
   out.push(...others(before, after, id))
   if (me.seesYard && (now.watched === null || !isHunter(species) || now.watched !== id)) out.push(good('It sees the yard, and calls to its young'))
   if (now.watched === id && was.watched === null) out.push(now.young.some((y) => y.hides !== null) ? bad('It looks into the yard: the young hide') : now.young.length ? dim('It looks into the yard') : dim('It looks into the yard: other young would hide'))
@@ -117,7 +117,7 @@ export function parentSays(a: AreaReading, id: number, full: (p: PairReading) =>
 /** `his`: he drew it, or has given it a name: nobody speaks of a buyer for it. */
 export const youngSays = (a: AreaReading, y: YoungReading, his = false): Line =>
   y.hides !== null ? bad(`Hiding in the hut: ${whoIs(a, y.hides)} can see the yard`)
-    : y.grown ? dim(his ? 'Grown. It wants a pen of its own' : 'Grown: people came to see it small. It wants a pen, or a buyer') : good(`Grown ${when((1 - y.age) * HATCHERY.growDays)}`)
+    : y.grown ? dim(his ? 'Grown: it wants a pen of its own' : 'Grown: it wants a pen, or a buyer') : good(`Grown ${when((1 - y.age) * HATCHERY.growDays)}`)
 
 export const YARD_SAYS = (b: BroodReading): string => `${b.young.length} young, ${Math.round(b.wanted)} guests${b.room <= 0 ? ', full' : ''}`
 
@@ -131,13 +131,13 @@ export const SAY_REST = {
 } as const
 
 export const SAY_BROOD = {
-  about: `Two of a kind that see each other lay here, ${NURSERY.nests} pairs at a time. The lamp keeps the eggs warm, and the yard holds ${NURSERY.room} young ones.`,
-  gold: (name: string, b: BroodReading): string => `Gold is the ground ${name} can see. ${nestsFull(b) ? `Stand it there and the two are a pair. They would wait to lay: ${TAKEN(b)}.` : 'Stand it there and the two will lay.'}`,
-  red: (name: string): string => `Red is the ground ${name} can see. My houses, a wood or anything you build throws a shadow in it.`,
-  grown: (name: string): string => `${name} is grown. Stand it in a pen, here or in another area, or let a buyer have it.`,
-  full: 'The yard is full. The next egg waits until somebody leaves.',
+  about: `Pairs that see each other lay here: ${NURSERY.nests} nests, ${NURSERY.room} young.`,
+  gold: (name: string, b: BroodReading): string => `On the gold ground it sees ${name}, ${nestsFull(b) ? `but would wait to lay: ${TAKEN(b)}` : 'and the two will lay'}.`,
+  red: (name: string): string => `Red is the ground ${name} can see: anything you build blocks it.`,
+  grown: (name: string): string => `${name} is grown: it wants a pen, or a buyer.`,
+  full: 'The yard is full: the next egg waits until somebody leaves.',
   /** The first time some of them rest by themselves for it (day-7, D377). `pairs`: the two of each. */
-  resting: (pairs: readonly (readonly [string, string])[]): string => `There is a head in every bowl. I let ${pairs.length === 1 ? pairs[0]!.join(' and ') : 'the parents'} rest until somebody leaves. What is on the lamp stays on the lamp.`,
-  crate: (name: string): string => `${name} is in its crate. Stand it here, or in any other area: it goes by road.`,
+  resting: (pairs: readonly (readonly [string, string])[]): string => `${pairs.length === 1 ? pairs[0]!.join(' and ') : 'The parents'} rest while the yard is full.`,
+  crate: (name: string): string => `${name} is in its crate: stand it in any area.`,
   road: (name: string, to: string): string => `${name} is on the road to ${to}.`,
 } as const

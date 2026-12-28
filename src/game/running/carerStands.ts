@@ -1,6 +1,6 @@
 /**
- * One of the six where his animal is or was (R410): by its gate as it comes home, whoever brought it; and there once more on the day it is his no longer, with a
- * sentence, said once somebody can see him and not before. For the zoo and the island alike. What he says is core/view/carerWords.ts's. No page in it.
+ * One of the six where his animal is or was (R410): by its gate as it comes home, whoever brought it; and there once more on the day it is his no longer. He says nothing.
+ * For the zoo and the island alike. No page in it.
  */
 import { KEEPER_SIX } from '../../assets/looks/brochure/assets/person.keeper.ts'
 import type { EntityView } from '../../contract/view.ts'
@@ -8,8 +8,8 @@ import { ROSTER } from '../../core/data/risk.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { penEnds, sideOf, xOf, yOf, type FbPen } from '../../core/frontback/park.ts'
 
-/** Seconds he stands by one that is home, and that his sentence stands; how large he is drawn, as the keeper who leads one to the van is (builder/fetched.ts). */
-const HOME = 45, SAYS = 8, SIZE = 1.7
+/** Seconds he stands there, once he can be seen; how large he is drawn, as the keeper who leads one to the van is (builder/fetched.ts). */
+const STAYS = 45, SIZE = 1.7
 
 interface Place { readonly x: number; readonly z: number; readonly facing: number }
 interface Stand extends Place {
@@ -18,17 +18,15 @@ interface Stand extends Place {
   readonly on: string
   readonly pen: number
   readonly day: number
-  readonly text: string | null
   left: number
 }
 export interface CarerStands {
-  /** At the back gate of a pen, looking in; or at a `place`. With `text` he stays till it is said, or the day is over. */
-  stand(who: number, pen: FbPen, on: string, day: number, text: string | null, place?: Place): void
+  /** At the back gate of a pen, looking in; or at a `place`. */
+  stand(who: number, pen: FbPen, on: string, day: number, place?: Place): void
   /** That animal is his after all. */
   drop(on: string, pen: number): void
   /** `on`: what is in view; `seen`: whether a place of it is on the page. */
   frame(on: string | null, day: number, seconds: number, seen: (x: number, z: number) => boolean): void
-  says(): { readonly who: string; readonly text: string; readonly at: { readonly x: number; readonly z: number; readonly y: number } } | null
   /** Who stands there in what is in view, by his name: he is nowhere else meanwhile. */
   man(): string | null
   views(half: number, time: number): readonly EntityView[]
@@ -59,20 +57,17 @@ export function byTheCrates(crates: readonly { readonly crate: { readonly carer?
 }
 
 export function createCarerStands(): CarerStands {
-  let all: Stand[] = [], shown: string | null = null, speaks: Stand | null = null
+  let all: Stand[] = [], shown: string | null = null
   return {
-    stand(who, pen, on, day, text, place = gateOfPen(pen)) {
-      all = [...all.filter((s) => s.on !== on || s.pen !== pen.id), { ...place, who, on, pen: pen.id, day, text, left: text === null ? HOME : SAYS }]
+    stand(who, pen, on, day, place = gateOfPen(pen)) {
+      all = [...all.filter((s) => s.on !== on || s.pen !== pen.id), { ...place, who, on, pen: pen.id, day, left: STAYS }]
     },
     drop(on, pen) { all = all.filter((s) => s.on !== on || s.pen !== pen) },
     frame(on, day, seconds, seen) {
       shown = on
       all = all.filter((s) => s.left > 0 && s.day === day)
-      // One at a time.
-      speaks = all.find((s) => s === speaks && s.on === on) ?? all.find((s) => s.text !== null && s.on === on && seen(s.x, s.z)) ?? null
-      for (const s of all) if (s.text === null || s === speaks) s.left -= seconds
+      for (const s of all) if (s.on === on && seen(s.x, s.z)) s.left -= seconds
     },
-    says: () => (speaks?.text ? { who: ROSTER[speaks.who]!, text: `${ROSTER[speaks.who]!}: “${speaks.text}”`, at: { x: speaks.x, z: speaks.z, y: 4.6 } } : null),
     man: () => { const s = all.find((x) => x.on === shown); return s ? ROSTER[s.who]! : null },
     views: (half, time) => all.filter((s) => s.on === shown).map((s) => keeperView(`carer:stands:${s.on}:${s.pen}`, s.who, s, half, time)),
   }

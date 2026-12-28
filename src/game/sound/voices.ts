@@ -18,6 +18,7 @@ import { PLAY_VOICE } from './playVoices.ts'
 import { FIELD_VOICE, STILL_VOICE } from './stillVoices.ts'
 import { TOWN_VOICE } from './townVoices.ts'
 import { HALL_VOICE } from './hallVoices.ts'
+import { SHUTTER_VOICE } from './shutterVoices.ts'
 import { HANDS_VOICE } from './ownHandsVoices.ts'
 import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, PROWL, ROOM_SOUND, SAVE_SOUND, STUN_SOUND, VOICES, KEEPER_SOUND } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
@@ -2030,6 +2031,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   ...FIELD_VOICE,
   ...TOWN_VOICE,
   ...HALL_VOICE,
+  ...SHUTTER_VOICE,
   'ui.click': (s) => click(into(s, DAY_CUES.click.level), null),
   'ui.refuse': (s) => refuse(into(s, DAY_CUES.refuse.level), null),
   'ui.cash': (s) => till(into(s, DAY_CUES.till.level), null),

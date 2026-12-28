@@ -7,8 +7,8 @@ import { areaOf, withArea, type Area, type Isle, type Resort } from './state.ts'
 /** Letters its sign and the printed map hold. */
 export const RESORT_NAME_MAX = 20
 export const RESORT_NAMES: readonly string[] = [
-  'Late Breakfast', 'The Long Chair', 'Blue Shutters', 'Two Pillows', 'Low Tide', 'Palm Court', 'Half Board', 'The Good Towel', 'Sandy Feet', 'Morning Side',
-  'Seven Balconies', 'The Open Window', 'Salt and Linen', 'The Spare Key', 'Sea View, Mostly', 'The Second Pool',
+  'Sea View', 'Palm Court', 'Blue Shutters', 'Beach House', 'Low Tide', 'Hill House', 'The Terrace', 'Harbour House', 'Bay View', 'Garden House',
+  'North Shore', 'The Pines', 'Sunset House', 'South Shore', 'White House', 'Park Lodge',
 ]
 
 /** The next no house here goes by; each island begins at another place of the row. */

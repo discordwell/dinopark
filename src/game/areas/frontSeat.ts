@@ -76,8 +76,8 @@ const NEAR = 24
 /** Seconds the view takes to where he will be. */
 const GOES = 1.1
 const FADE = 0.38
-/** The seconds after which the first words come, how long they stand, and how long he is told how he gets up. */
-const SAYS = { first: 1.6, lasts: 5.2, hint: 5 }
+/** The seconds for which he is told how he gets up. */
+const HINT = 5
 
 const CSS = `
 .overlay.seated>:not(.run-seat){visibility:hidden!important;pointer-events:none!important}
@@ -87,18 +87,16 @@ html.seated.rides canvas{cursor:none}
 .run-seat{position:absolute;inset:0;pointer-events:none;z-index:9;visibility:visible}
 .run-seat .dark,.run-seat .light{position:absolute;inset:0;background:#06141a;opacity:0}
 .run-seat .light{background:#fffdf2}
-.run-seat p{position:absolute;left:50%;bottom:19%;translate:-50% 0;margin:0;max-width:min(680px,80vw);text-align:center;font:italic 600 21px/1.35 Georgia,serif;color:#fffbea;text-shadow:0 1px 2px #0a2027,0 0 12px #0a2027cc;opacity:0;transition:opacity .6s}
-.run-seat p.on{opacity:1}
 .run-seat small{position:absolute;right:18px;bottom:14px;font:600 14px/1.3 system-ui,sans-serif;color:#fffbea;text-shadow:0 1px 2px #0a2027,0 0 8px #0a2027;opacity:0;transition:opacity .6s}
 .run-seat small.on{opacity:.92}
 `
 
 export function createFrontSeat(host: SeatHost): FrontSeat {
   const el = Object.assign(document.createElement('div'), { className: 'run-seat', hidden: true }), style = document.createElement('style')
-  el.innerHTML = '<div class="light"></div><div class="dark"></div><p></p><small></small>'
+  el.innerHTML = '<div class="light"></div><div class="dark"></div><small></small>'
   style.textContent = CSS
   host.overlay.append(style, el)
-  const dark = el.querySelector<HTMLElement>('.dark')!, light = el.querySelector<HTMLElement>('.light')!, words = el.querySelector('p')!, hint = el.querySelector('small')!
+  const dark = el.querySelector<HTMLElement>('.dark')!, light = el.querySelector<HTMLElement>('.light')!, hint = el.querySelector('small')!
 
   interface Now {
     readonly at: Perch
@@ -112,7 +110,6 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
     readonly from: IslandView
     /** How dark it is, and what it goes to; what is done when it is dark. */
     dark: number; to: number; then: (() => void) | null
-    first: boolean
   }
   let now: Now | null = null, yaw = 0, pitch = 0, locked = false
   const lens = new PerspectiveCamera(FOV, 1, 0.2, 9000), turn = new Quaternion(), eye = new Vector3(), way = new Vector3(), bend = new Quaternion(), level = new Vector3(0, 1, 0), across = new Vector3(1, 0, 0)
@@ -139,7 +136,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
     letGo()
     at.out()
     show(false)
-    words.classList.remove('on'); hint.classList.remove('on')
+    hint.classList.remove('on')
     dark.style.opacity = '0'
     host.up(from)
   }
@@ -172,7 +169,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
   }
   const begin = (at: Perch | null, lid: UnderLid | null): void => {
     if (!at) return
-    now = { at, lid, sits: false, t: 0, from: host.view(), dark: 0, to: 0, then: null, first: false }
+    now = { at, lid, sits: false, t: 0, from: host.view(), dark: 0, to: 0, then: null }
     ;({ yaw, pitch } = at.ahead)
     show(true)
     host.down()
@@ -209,7 +206,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
           now.sits = true; now.t = 0
           document.documentElement.classList.add('rides')
           at.sits()
-          now.first = lid === null && host.first()
+          if (lid === null) host.first()
           hint.textContent = [...(host.hangs() ? [SEAT_WORDS.takes] : []), lid ? SEAT_WORDS.shuts : SEAT_WORDS.up].join(' ')
           sound(lid ? 'hatch.ajar' : 'line.open', lid ? 0.8 : 0.5)
         })
@@ -219,10 +216,7 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
       }
       if (is === 'over' && waits) darken(over)
       const sat = now.t
-      hint.classList.toggle('on', sat < SAYS.hint)
-      const speaks = now.first && sat > SAYS.first && sat < SAYS.first + SAYS.lasts
-      if (speaks && !words.classList.contains('on')) { words.textContent = SEAT_WORDS.since; sound('advisor.say', 0.7) }
-      words.classList.toggle('on', speaks)
+      hint.classList.toggle('on', sat < HINT)
       at.hears(sound)
       place(at, seconds)
       return { view: { x: o.x + eye.x, z: o.z + eye.z, half: NEAR }, lens, ears, ...(lid ? { under: lid } : {}) }

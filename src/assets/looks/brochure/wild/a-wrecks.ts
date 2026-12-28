@@ -2,7 +2,7 @@ import { WILD_PLACES } from '../../../../core/data/wild.ts'
 import { arc, type Cut, PI, tile, type V } from '../ink.ts'
 import { black, cap, chalk, gold, held, iron, join, navy, oval, type Rand, red, sides, sky, tar, teal, tin, white } from './a-common.ts'
 
-function axle(m: Cut, x: number) {
+export function axle(m: Cut, x: number) {
   m.surface = held
   m.box(iron, x, 1.145, -.62, .204, 2.299, .208)
   m.box(tar, x, 1.17, -.72, .487, .444, .432)

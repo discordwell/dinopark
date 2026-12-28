@@ -160,7 +160,7 @@ it('gives back what land cost that was bought in the last days before the zoo is
   // The land stays his, and that is what is said: "they sold my yellow strip behind my back" (day-7, D332).
   expect(run.park.bought).toBe(2)
   expect(`${LAND_BACK(told)} ${WITH_THE_POST.land(told).for}`).not.toMatch(/\bsale\b|sold|through yet/i)
-  expect(LAND_BACK(told)).toContain('stays ours')
+  expect(LAND_BACK(told)).toContain('and keep it')
 }, 60_000)
 
 // play-run-2: "That cost $0.1M" after a card that said $150K.

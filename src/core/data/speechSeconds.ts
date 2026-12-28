@@ -49,7 +49,6 @@ export const SPOKEN_SECONDS: Readonly<Record<string, number>> = {
   'shout.3': 0.94,
   'shout.4': 0.74,
   'shout.5': 1.18,
-  'you.moved': 1.12,
   'call.0.1': 1.65,
   'call.0.2': 1.95,
   'call.0.3': 2.46,
