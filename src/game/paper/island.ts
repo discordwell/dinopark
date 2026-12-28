@@ -92,7 +92,7 @@ const SITES: Readonly<Record<string, Site>> = {
     hall: [120, 43],
   },
 }
-const siteOf = (a: Area): Site => SITES[a.id] ?? SITES.high!
+const siteOf = (a: Area): Site => SITES[a.kind] ?? SITES.high!
 const point = (a: Area, [u, v]: Point): Point => {
   const [x, y] = at(a.at)
   return [x + u, y + v]
@@ -115,7 +115,7 @@ function caption(ctx: Ctx, a: Area): { set: TypeSet; box: Box } {
   const type = a.own
     ? { text: a.name, font: TYPE.name, size: 22, halo: INK.cream }
     : { text: a.name, font: TYPE.slant, size: 17, ink: '#314e40', halo: INK.grassLight }
-  const width = a.id === 'safari' ? 138 : 132
+  const width = a.kind === 'safari' ? 138 : 132
   const set = { ...type, size: Math.min(type.size, (type.size * width) / sizeOf(ctx, type).w) }
   const { w, h } = sizeOf(ctx, set)
   return { set, box: { x: mid[0] - w / 2, y: mid[1] - h / 2, w, h } }
@@ -514,10 +514,10 @@ export function guessOnIsle({ sheet, pen }: NonNullable<MapNightView['isle']>): 
   let arms = armsOf.get(pen.lines)
   if (arms === undefined) armsOf.set(pen.lines, (arms = armsOnIsle(pen.lines, pen.fork, pen.to.map((to) => gateToGate(sheet, pen.from, to).map(([x, y]) => ({ x: (x - 68) / K, z: (y - 110) / K }))))))
   const { at: p, scale, off: aside } = placeOnIsle(arms, pen.at), [x, y] = at(p), away = aside * scale * K
-  const r = Math.max(PEN.least, pen.radius * scale * K, away * PEN.away), off = pen.share * r
+  const r = Math.max(PEN.least, pen.radius * scale * K, pen.knows === true ? 0 : away * PEN.away), off = pen.share * r
   return {
     x: x + Math.cos(pen.angle) * off, y: y + Math.sin(pen.angle) * off, r, facing: looksOnIsle(arms, pen.at, forward(pen.yaw)), half: pen.halfAngle,
-    ...(away > PEN.verge ? { says: PEN.says } : {}),
+    ...(away > PEN.verge && pen.knows !== true ? { says: PEN.says } : {}),
   }
 }
 /**

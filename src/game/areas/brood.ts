@@ -16,7 +16,7 @@ import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
 import { nurseryCells } from '../../core/areas/site.ts'
 import { along, drawnScale, lookOf } from '../../core/data/genes.ts'
-import { HEART } from '../../core/data/areas.ts'
+import { heartOf } from '../../core/data/areas.ts'
 import { xOf, yOf } from '../../core/frontback/park.ts'
 import type { AnimalPose } from '../builder/roam.ts'
 import { YAW } from './areaEntities.ts'
@@ -73,7 +73,7 @@ export function callPose(pen: PenPlan, seconds: number, own: AnimalPose, to: { r
 }
 
 const pieceMid = (area: AreaReading, what: string): { x: number; z: number } | null => {
-  const p = HEART[area.area.id].pieces.find((q) => q.what === what)
+  const p = heartOf(area.area).pieces.find((q) => q.what === what)
   return p ? { x: (p.x + p.w / 2) * M, z: (p.y + p.d / 2) * M } : null
 }
 /** The middle of the yard and how large it is of the hatchery's; and of a nursery's lamp room, how it is turned. */

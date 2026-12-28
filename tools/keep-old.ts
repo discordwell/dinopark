@@ -12,6 +12,9 @@ import { cutArea } from '../src/core/areas/night.ts'
 import { playIsle } from '../src/core/areas/play.ts'
 import { actOn, enterIsle, isleRuns, startIsle, tickIsle, type IsleRun } from '../src/core/areas/run.ts'
 import { landingZoo } from '../src/core/areas/zoo.ts'
+import { CELL_WORLD_METRES } from '../src/core/data/scale.ts'
+import { xOf, yOf } from '../src/core/frontback/park.ts'
+import { SH, SW, middleOf, refusedAt } from '../src/core/frontback/pieces.ts'
 import { withOneNight } from '../src/core/breach/oneNight.ts'
 import { encodeIsle } from '../src/core/keep/isleKeep.ts'
 import { encodeNight } from '../src/core/keep/nightKeep.ts'
@@ -40,7 +43,19 @@ const islandOn = (days: number): IsleRun => startIsle(playIsle(SEED, landingZoo(
 const noon = islandOn(12)
 if (!enterIsle(noon, { tick: noon.tick, kind: 'act', act: { do: 'heard', told } })) throw new Error('nobody heard him on the island')
 actOn(noon, { do: 'spotters', area: 'landing', resort: noon.isle.areas[0]!.resorts.find((r) => r.given)!.id, on: true })
-for (let i = 0; i < DAY_TICKS + 500; i++) tickIsle(noon)
+for (let i = 0; i < DAY_TICKS - 150; i++) tickIsle(noon)
+// R439: a swing by the square of walk most people have come over that day, and the next noon a child on it, or waiting for it, as the game is put away.
+{
+  const walked = [...noon.walks].flatMap(([id, { run }]) => [...run.passed].map((n, cell) => ({ id, cell, n }))).sort((a, b) => b.n - a.n)[0]!, { id, site } = noon.isle.areas.find((a) => a.id === walked.id)!
+  const way = { x: (xOf(walked.cell) + 0.5) * CELL_WORLD_METRES, z: (yOf(walked.cell) + 0.5) * CELL_WORLD_METRES }
+  const far = (spot: number): number => { const m = middleOf({ kind: 'swing', spot, turn: 'south' }); return Math.hypot(m.x - way.x, m.z - way.z) }
+  const spots = Array.from({ length: SW * SH }, (_, spot) => spot).filter((spot) => refusedAt(site, { kind: 'swing', spot, turn: 'south' }) === null).sort((a, b) => far(a) - far(b) || a - b)
+  // The scripted player owes the bank at that hour, and a swing is not lent on.
+  noon.isle = { ...noon.isle, cashM: Math.max(5, noon.isle.cashM) }
+  if (!spots.some((spot) => actOn(noon, { do: 'site', area: id, action: { type: 'decor', take: [], put: [{ kind: 'swing', spot, turn: 'south', look: 0, ink: 2 }] } }).ok)) throw new Error('no room for a swing')
+}
+const atPlay = (): boolean => [...noon.walks.values()].some(({ run }) => run.parties.some((p) => p.play))
+for (let i = 0; i < 650 || !atPlay(); i++) { if (i > 950) throw new Error('no child came by the swing'); tickIsle(noon) }
 const loose = islandOn(6)
 for (let quiet = 240; !loose.escape; quiet += 1 / 30) { tickIsle(loose); const c = dueOut(loose, quiet); if (c && c.held === null) enterIsle(loose, { tick: loose.tick, kind: 'out', area: c.area, case: c.case }) }
 const evening = ((r) => startIsle({ ...r.isle, big: { on: r.isle.day + 1, came: null }, lastOver: r.isle.day * DAY_TICKS }))(islandOn(16))
