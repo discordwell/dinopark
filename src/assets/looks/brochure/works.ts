@@ -83,7 +83,8 @@ export function worksRail(m: Cut, width: number) {
   }
 }
 
-export function backGate(m: Cut) {
+/** `low`: without its roof, where a ride of his passes over it. */
+export function backGate(m: Cut, low = false) {
   for (const s of [-1, 1]) {
     m.box(steel, s * 3.58, 3.74, 0, 0.84, 7.48, 1.1)
     m.box(zinc, s * 3.58, 0.78, 0, 0.95, 1.56, 1.28)
@@ -95,6 +96,7 @@ export function backGate(m: Cut) {
     m.at([0, 0, 0], s > 0 ? 0 : PI, () => {
       stripes(m, 0, 6.54, 0.81, 8.3, 1.36, 5)
     })
+  if (low) return
   m.box(steel, 0, 7.9, 0, 8.37, 1.5, 1.6)
   m.box(ink, 0, 8.74, 0, 12.2, 0.37, 5.8)
   m.at([0, 8.94, 0], 0, () => stripes(m, 0, 0, 0, 11.98, 5.54, 4), 1, 0, -PI / 2)

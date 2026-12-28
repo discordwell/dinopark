@@ -20,6 +20,7 @@ import { withEmpty } from '../../core/areas/empty.ts'
 import type { Crate } from '../../core/areas/state.ts'
 import { fbExhibits, fbMeadow, fbPenPlans, occupiedGlow } from '../builder/fbScene.ts'
 import { createCrowd, type Walker } from '../builder/crowd.ts'
+import { clearOfRides } from '../builder/clearOfRides.ts'
 import type { DayGround } from '../builder/dayGround.ts'
 import { createFlutter } from '../builder/flutter.ts'
 import { createGondolaScene, type GondolaScene } from '../builder/gondolaScene.ts'
@@ -346,7 +347,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       stand(level ? null : banked, foot)
       dig(foot ? banks : null, site)
       stock.setHoles(drops?.pens.map((p) => ({ x0: p.x0 + LIP, z0: p.z0 + LIP, x1: p.x1 - LIP, z1: p.z1 - LIP, deep: p.deep })) ?? [])
-      const on = (views: readonly EntityView[]): readonly EntityView[] => (banks ? sunk(banks.on(views, drops?.fenced)) : views)
+      const on = (views: readonly EntityView[]): readonly EntityView[] => (banks ? sunk(clearOfRides(banks.on(views, drops?.fenced), site)) : clearOfRides(views, site))
       const plain = ground(day.park)
       layer.sync(on(walking ? plain.filter((e) => !walking.aside(e)) : plain))
       const rode = fbMeadow(stands).rides ?? null
