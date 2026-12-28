@@ -6,8 +6,8 @@
  */
 import { Group, type Object3D, type Mesh } from 'three'
 import { batchCopies, coatInk, guestOutfits, lookStock, type Coat } from '../../assets/looks/brochure/index.ts'
-import { Cut, instance, paper } from '../../assets/looks/brochure/ink.ts'
-import { CLIFF, cliffs, drawNet, sunk, unsunk, type FlyerClip, type NetDrawn, type Perch, type Pin } from '../../assets/looks/brochure/areas/cliffs/index.ts'
+import { Cut, gold, ink, instance, paper } from '../../assets/looks/brochure/ink.ts'
+import { CLIFF, cliffs, doorFrames, drawNet, netDoors, type NetDoor, sunk, unsunk, type FlyerClip, type NetDrawn, type Perch, type Pin } from '../../assets/looks/brochure/areas/cliffs/index.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
@@ -19,7 +19,7 @@ import type { AreaReading } from '../../core/areas/reading.ts'
 import type { Area, Lookout } from '../../core/areas/state.ts'
 import { IN_THE_NET } from '../../core/frontback/answers.ts'
 import { pointAt } from '../../core/frontback/coaster.ts'
-import { N, cellOf, xOf, yOf } from '../../core/frontback/park.ts'
+import { N, cellOf, isPath, xOf, yOf } from '../../core/frontback/park.ts'
 import { createRng, type Rng } from '../../core/rng.ts'
 import type { TrainNow } from '../running/coasterHand.ts'
 import { YAW, mid } from './areaEntities.ts'
@@ -27,6 +27,13 @@ import { YAW, mid } from './areaEntities.ts'
 const HEAD = CLIFF.cragTopM + CLIFF.mastM
 export const pinOf = (cell: number): Pin => ({ ...mid(cell), y: HEAD })
 const cut = (draw: (m: Cut) => void): AssetInstance => { const m = new Cut(lookStock('builder')); draw(m); return instance(m.finish()) }
+
+/** The walks of a site, each from the middle of a square to the next. */
+const walksOf = ({ kind }: Area['site']): [{ x: number; z: number }, { x: number; z: number }][] => {
+  const out: [{ x: number; z: number }, { x: number; z: number }][] = []
+  for (let c = 0; c < N; c++) if (isPath(kind[c]!)) for (const [dx, dy] of [[1, 0], [0, 1]] as const) { const n = cellOf(xOf(c) + dx, yOf(c) + dy); if (n >= 0 && isPath(kind[n]!)) out.push([mid(c), mid(n)]) }
+  return out
+}
 
 /** A lookout, standing or in the cliffs. */
 export function lookoutPiece(l: Pick<Lookout, 'corner' | 'turn'>): AssetInstance {
@@ -76,7 +83,8 @@ export const chasedBy = (trains: readonly TrainNow[]): Chase => (i) => {
 
 export interface Cliffs {
   /** Lays what stands still again when it has changed; what a still shadow is keyed by. */
-  still(area: Area, into: Group): string
+  /** `foot`: for one who walks there. */
+  still(area: Area, into: Group, foot?: boolean): string
   /** Moves the animals, the net and the people on by `seconds`; true when who is drawn has changed. */
   move(a: AreaReading, seconds: number, grow: number, guestSize: number, chase?: Chase): boolean
   /** What was heard since it was last asked: a cry, a plunge, and where, in the site's metres. */
@@ -95,7 +103,8 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
   const stock = lookStock('builder')
   const standing = new Group()
   let stillKey = '', stood: AssetInstance[] = []
-  let net: { key: string; drawn: NetDrawn | null } | null = null
+  let net: { key: string; drawn: NetDrawn | null } | null = null, frames: AssetInstance | null = null
+  let ways: { readonly site: Area['site']; readonly sky: NonNullable<Area['sky']>; readonly pins: readonly Pin[]; readonly doors: readonly NetDoor[] } | null = null
   const wings = new Group(), people = new Group(), splashes = new Group()
   moving.add(wings, people)
   root.add(splashes)
@@ -273,7 +282,7 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
   }
 
   return {
-    still(area, into) {
+    still(area, into, foot = false) {
       if (standing.parent !== into) into.add(standing)
       const sky = area.sky!, key = `${sky.masts.join()}#${sky.lookouts.map((l) => `${l.id}@${l.corner}${l.turn}`).join()}`
       if (key !== stillKey) {
@@ -290,19 +299,28 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
         cliffs.gorge(hole)
         const deep = instance(sunk(hole.finish(false) as Mesh, cliffs.opening, CLIFF.gorge.deepM))
         deep.root.position.set(gx, 0, gz)
+        // Whoever walks there stops at its edge, rail or none (footing.ts).
+        deep.root.userData.stops = new Float32Array(cliffs.opening.flatMap(([ax, az], i, all) => { const [bx, bz] = all[(i + 1) % all.length]!, p = (x: number, y: number, z: number): number[] => [gx + x, y, gz + z]; return [...p(ax, 0, az), ...p(bx, 0, bz), ...p(bx, 1, bz), ...p(ax, 0, az), ...p(bx, 1, bz), ...p(ax, 1, az)] }))
         stood = [rocks, masts, rim, deep, ...sky.lookouts.map(lookoutPiece)]
         for (const s of stood) standing.add(s.root)
       }
-      const nk = sky.masts.join()
+      // A walk goes in under it by a way cut in its side.
+      if (ways?.site !== area.site || ways.sky !== sky) { const pins = sky.masts.map(pinOf); ways = { site: area.site, sky, pins, doors: netDoors(pins, walksOf(area.site)) } }
+      const { pins, doors } = ways, nk = `${sky.masts.join()}|${doors.map((d) => `${d.x.toFixed(1)},${d.z.toFixed(1)}`).join()}`
       if (net?.key !== nk) {
         net?.drawn?.dispose()
-        net = { key: nk, drawn: drawNet(sky.masts.map(pinOf), cliffs.net) }
+        net = { key: nk, drawn: drawNet(pins, cliffs.net, false, doors) }
         if (net.drawn) root.add(net.drawn.root)
+        frames?.root.removeFromParent()
+        frames?.dispose()
+        frames = doors.length ? cut((m) => doorFrames(m, doors, ink, gold)) : null
+        if (frames) standing.add(frames.root)
         rng = createRng(area.site.mapSeed * 13 + sky.masts.length)
         learn(area)
         for (const b of birds) if (b.mode === 'perch' || b.mode === 'rest') { b.perch = null; b.mode = 'fly'; aim(b) }
       }
-      return key
+      net?.drawn?.shades(!foot)
+      return `${key}#${nk}`
     },
     move(a, seconds, grow, guestSize, chase) {
       const changed = sync(a)
@@ -357,6 +375,7 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
     dispose() {
       for (const s of stood) { s.root.removeFromParent(); s.dispose() }
       net?.drawn?.dispose()
+      frames?.dispose()
       flight?.root.removeFromParent(); flight?.dispose()
       for (const b of birds) b.asset.dispose()
       crowd?.batch.root.removeFromParent(); crowd?.batch.dispose()

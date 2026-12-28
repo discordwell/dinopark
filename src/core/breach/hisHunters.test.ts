@@ -80,7 +80,7 @@ it('meets two ranges by their numbers, and has who got away by day lead on the r
 })
 
 it('makes nobody up where he has too few (R431): those places are open, the pens are the last to have somebody, and an empty one stands shut', () => {
-  const his: HisHunters = { here: [basil], come: [[saf(1)]], back: [named('Fennel', 9, 'dilophosaurus', 'hatchery')], most: 'velociraptor', again: { rest: [named('Nettle', 4, 'velociraptor', 'stables')] } }
+  const his: HisHunters = { here: [basil], come: [[saf(1)]], back: [named('Fennel', 9, 'dilophosaurus', 'hatchery')], most: 'velociraptor', again: { rest: [named('Nettle', 4, 'velociraptor', 'stables')], most: 9 } }
   const hatch = (pack: number) => ({ hold: 'asleep', keeps: { pack }, holder: { pack } })
   const night = whoWalks({ ...level([pack(0, 5), pack(1, 1), pack(2, 9), pack(3, 2), pack(4, 3)]), rooms: [{ hatches: [hatch(0)] }] } as unknown as BreachLevel, his, 'landing')
   // The first is a stall's: with three out and nobody more to come it has none, and Nettle, who waits at the stables, is not called.
@@ -90,7 +90,10 @@ it('makes nobody up where he has too few (R431): those places are open, the pens
   // With next to nobody she is.
   expect(names(whoWalks(level([pack(0, 5), pack(1, 1), pack(2, 9), pack(3, 2)]), { ...his, back: [] }, 'landing'))).toEqual(['veloc 3', 'dilop Basil', 'veloc Nettle', 'dilop '])
   // Where only raptors are about the open places are theirs, through the houses and all.
-  expect(names(whoWalks(level([pack(0, 5), pack(1, 1)], []), { ...his, here: [], back: [], again: { rest: [] } }, 'landing'))).toEqual(['veloc 3', 'veloc '])
+  expect(names(whoWalks(level([pack(0, 5), pack(1, 1)], []), { ...his, here: [], back: [], again: { rest: [], most: 9 } }, 'landing'))).toEqual(['veloc 3', 'veloc '])
+  // Seven of a range for five places are three pairs and one alone, and not five alone; Basil has the first of them.
+  const seven = whoWalks(level([pack(0, 5), pack(1, 9), pack(2, 1), pack(3, 2), pack(4, 3)]), { here: [basil], come: [[saf(4), saf(3, 7, 'dilophosaurus')]], back: [], most: 'velociraptor', again: { rest: [], most: 9 } }, 'landing')
+  expect(names(seven)).toEqual(['veloc 3+3', 'veloc 3+3', 'dilop Basil+7', 'dilop 7+7', 'dilop '])
   // A road's are the same, and none stands for another.
   expect(roadPairs({ ...his, here: [] }, [], 4).map((p) => p.who.map((h) => h!.name ?? h!.home))).toEqual([[3], ['Fennel'], ['Nettle'], []])
 })
@@ -114,7 +117,8 @@ it('is so over a whole night, as it is laid, kept and opened again, and in the m
       if (p.species === 'compy') continue
       expect(p.who?.length, 'each of them is told').toBe(p.count)
       expect(p.who!.every((h) => h !== null), 'and there is nobody he does not know').toBe(true)
-      for (const h of p.who!) if (h !== null) here.set(h.name ?? `${h.area}${h.home}`, (here.get(h.name ?? `${h.area}${h.home}`) ?? 0) + 1)
+      // By where each lives, and not by its name: this island may have had a Basil before.
+      for (const h of p.who!) if (h !== null) here.set(`${h.area}${h.home}`, (here.get(`${h.area}${h.home}`) ?? 0) + 1)
     }
     // Nobody twice at once, and of a range no more than it has.
     for (const [who, n] of here) { expect(n, who).toBeLessThanOrEqual(heads.get(who) ?? 1); met.set(who, (met.get(who) ?? 0) + 1) }

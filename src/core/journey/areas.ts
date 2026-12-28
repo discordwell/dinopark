@@ -110,7 +110,7 @@ export function huntersOnIsle(isle: Pick<Isle, 'areas'>): readonly PackSpecies[]
 /** R427: whom of his hunters the leg `leg` of the journey can have, from what the night had had of them as it was laid; undefined for a night from before that. */
 export function hisOn(isle: Pick<Isle, 'areas' | 'bred' | 'seed'> & Partial<Pick<Isle, 'day'>>, j: Pick<Journey, 'areas' | 'seen' | 'hunters'>, leg: Pick<Leg, 'kind'> & { readonly area?: HeartId; readonly had?: Journey['hunters'] }): HisHunters | undefined {
   const had = leg.kind === 'area' ? leg.had : j.hunters
-  return had === undefined ? undefined : hisHunters(isle, j.areas, had, leg.area ?? null, legNumber({ seen: j.seen, leg: { kind: leg.kind } as Leg }), (a) => dearestPen(isle, a)?.id, onSale({ ...isle, day: isle.day ?? 0 }))
+  return had === undefined ? undefined : hisHunters(isle, j.areas, had, leg.area ?? null, legNumber({ seen: j.seen, leg: { kind: leg.kind } as Leg }), (a) => dearestPen(isle, a)?.id, onSale({ ...isle, day: isle.day ?? 0 }), j.areas.filter((a) => !j.seen.includes(a)))
 }
 
 /** Those that got away by day, each on one of the night's roads, of which there are as many as areas. */

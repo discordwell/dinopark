@@ -84,6 +84,8 @@ export interface Look {
   readonly crowns: readonly { readonly what: Crown; readonly n: 1 | 2; readonly own: boolean }[]
   readonly throat: 0 | 1 | 2
   readonly glow: 0 | 1 | 2
+  /** R451: how many people it has killed; on its sign alone. */
+  readonly killed?: number
 }
 export const lookOf = (species: SpeciesId, g: Genes | undefined): Look => ({
   size: along(g, 'size'), build: along(g, 'build'), voice: along(g, 'voice'), temper: along(g, 'temper'),

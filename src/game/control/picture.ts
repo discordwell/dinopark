@@ -12,6 +12,7 @@ import { armed, loose, onFoot, reachOf, type Beast, type Escape, type Happening,
 import { COMFORT } from '../../core/view/comfort.ts'
 import { onScreen, type Lens } from '../../core/view/controlFrame.ts'
 import { BEAST_IS, GATE_IS } from '../../core/view/controlWords.ts'
+import { MANEATER_TAG } from '../../core/view/runWords.ts'
 import type { Figure, FigureName, Figures } from './figures.ts'
 import { clipSeconds, framesOf } from './figures.ts'
 import { GONE_PATH, LARGER, LOOK, saidIn, type Tint } from './look.ts'
@@ -329,7 +330,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
       // And by each animal: its name, the red one, and beside it when it is stopped, with what is in it and what it takes.
       for (const { beast: b, danger: d, stop, late } of threats) {
         if (b.fate === 'gone' || b.fate === 'home' || b.fate === 'carried') continue
-        const p = onScreen(v, atOf(b)), y = p.y - tallOf(b) * ui, name = b.name.toUpperCase()
+        const p = onScreen(v, atOf(b)), y = p.y - tallOf(b) * ui, ate = b.before.people + b.had, name = `${b.name}${ate ? `, ${MANEATER_TAG(ate)}` : ''}`.toUpperCase()
         if (b.fate === 'dead') { plate(c, name, { x: p.x, y }, ui, LOOK.dim, 0.9); continue }
         if (!loose(b)) { plate(c, name, { x: p.x, y }, ui, LOOK.asleep, 1); const is = b.mood === 'follow' ? BEAST_IS.follow : b.mood === 'asleep' ? BEAST_IS.asleep : b.homeFor ? BEAST_IS[b.homeFor] : ''; if (is) plate(c, is, { x: p.x, y: p.y + 30 * ui }, ui, LOOK.asleep, 0.95); continue }
         const red = d && d.seconds < 60 ? saidIn(d.seconds) : null, big = (late && d!.seconds < 15 ? 50 + 5 * Math.sin(now * 9) * COMFORT.shake : late || (d?.seconds ?? 99) < 15 ? 38 : 26) * ui

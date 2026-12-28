@@ -1344,7 +1344,7 @@ function stepActor(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
   if (a.id === t.input.shotHit && a.rounds > 0 && t.input.shotPart !== undefined) {
     const leaves = a.grazed?.away !== undefined || (a.pack !== null && t.prowl?.byPack.has(a.pack) === true)
     t.events.push({ kind: 'grazed', actor: a.id, at: a.at })
-    const hurt = graze(t.level, a, t.input.shotPart, t.player.at, t.input.tick, leaves)
+    const hurt = graze(t.level, a, t.input.shotPart, t.player.at, t.input.tick, leaves, t.input.same?.few === true)
     return leaves || a.pack === null ? hurt : stepFodder(t, hurt, alerted)
   }
   if (a.id === t.input.shotHit && a.rounds > 0) {

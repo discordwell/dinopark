@@ -21,6 +21,8 @@ export interface Walker extends GuestView {
   readonly hidden?: boolean
   /** Of the size of the others; a child is smaller. */
   readonly size?: number
+  /** Goes with what it sits in or on: a cabin, a swing, a bench. */
+  readonly sits?: true
 }
 
 export interface Crowd {

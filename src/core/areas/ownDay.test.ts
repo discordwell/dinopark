@@ -72,7 +72,7 @@ describe('a day of his own', () => {
     expect(ownDayNow(r.isle)).not.toBeNull()
     expect(actOn(r, { do: 'noOwnDay' }).ok).toBe(false)
     expect(ownDayView(r.isle, r.tick, null)).toBeNull()
-    for (let i = 0; i < 400; i++) { tickIsle(r); expect(dueOut(r, 1e6)).toBeNull() }
+    for (let i = 0; i < 400; i++) { tickIsle(r); expect(dueOut(r)).toBeNull() }
   })
 
   it('brings more who want to come: before it as many as there are rooms for, and on the day all of them', () => {
