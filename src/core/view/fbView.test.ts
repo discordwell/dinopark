@@ -633,7 +633,7 @@ describe('s.11 shut with the weapons out of reach', () => {
       expect(need ?? 0).toBeGreaterThan(shut.cashM)
       const line = SHUT_LINE.s11(null, { short: 3, shelter: true, armouryM: need })
       expect(line).toContain(`$${(need ?? 0).toFixed(1)}M`)
-      expect(line).toContain('which a day earns')
+      expect(line).toContain('which a month earns')
       expect(armouryOutOfReachM({ ...shut, cashM: need ?? 0 })).toBeNull()
       // A shut park's guests still pay: one day earns what the weapons cost.
       expect(reading(shut).guests * DAY.ticketM).toBeGreaterThan((need ?? 0) - shut.cashM)
