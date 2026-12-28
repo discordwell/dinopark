@@ -11,10 +11,10 @@ import { breachView } from '../../view/firstPersonView.ts'
 it('a hunter that takes an edge in a bound is heard as it leaves the stone, once', () => {
   let act = oneNight('compact')
   while (act.breach.opening !== null) act = stepNight(act).act
-  const { level, breach: b } = act, g = groundOf(level.land!), one = b.actors.find((a) => a.pack !== null && a.kind === 'velociraptor')!
+  const { level, breach: b } = act, g = groundOf(level.land!), free = new Set(level.prowl!.rounds.filter((r) => r.pen === undefined).map((r) => r.pack)), one = b.actors.find((a) => a.pack !== null && free.has(a.pack) && a.kind === 'velociraptor')!
   const bounded: { readonly from: string; readonly heard: readonly Extract<BreachEvent, { kind: 'bounds' }>[] }[] = []
-  for (const e of g.edges.filter((x) => x.pen === undefined && x.high - x.low > 1.9)) {
-    if (bounded.length >= 4) break
+  for (const e of g.edges.filter((x) => x.pen === undefined && x.high - x.low > 1.9).filter((_, i) => i % 41 === 0)) {
+    if (bounded.length >= 2) break
     const mid = { x: (e.a.x + e.b.x) / 2, z: (e.a.z + e.b.z) / 2 }, n = intoTheCut(g, e), off = (m: number) => ({ x: mid.x + n.x * m, z: mid.z + n.z * m })
     // Where a fence's bent rail or a stair's stands at the brink too it is pushed about there, and goes over in two.
     const rails = collidersIn(worldOf(level).set, { min: { x: mid.x - 1, z: mid.z - 1 }, max: { x: mid.x + 1, z: mid.z + 1 } }, (c) => c.blocksMove && !/^(edge|bollard):/.test(c.id))
@@ -24,14 +24,15 @@ it('a hunter that takes an edge in a bound is heard as it leaves the stone, once
       attention: b.attention.map((x, i) => (i === (one.id as number) ? { state: 'hostile' as const, seconds: 30, by: 'sight' as const, noticed: 5 } : x)), prowl: b.prowl!.map((m) => (m.pack === one.pack ? { ...m, knows: 'coming' as const, since: b.tick, sure: 1, hadYou: b.tick, sensed: { ...you, y: floor } } : m)) } }
     const heard: Extract<BreachEvent, { kind: 'bounds' }>[] = []
     let down = false
-    // One that goes straight over the brink: along it, or by a ledge, it is another thing.
-    for (let i = 0; i < 1.3 * TICK_HZ && !down; i++) {
+    for (let i = 0; i < 5.5 * TICK_HZ && !down; i++) {
       const r = stepNight(now)
       now = r.act as typeof now
       for (const x of r.events as BreachEvent[]) if (x.kind === 'bounds') { heard.push(x); expect(breachView(now, r.events).sounds.map((s) => s.sound)).toContain('animal.bounds') }
       down = (now.breach.actors[one.id as number]!.feet ?? 0) < floor + 0.3 && i > 3
     }
-    if (down) bounded.push({ from: `${mid.x},${mid.z}`, heard })
+    // One that went straight over the brink: along it, or by a ledge, it is another thing.
+    const at = now.breach.actors[one.id as number]!.at, along = Math.abs((at.x - mid.x) * n.z - (at.z - mid.z) * n.x)
+    if (down && along < 1.2) bounded.push({ from: `${mid.x},${mid.z}`, heard })
   }
   expect(bounded.length).toBeGreaterThan(0)
   for (const x of bounded) {

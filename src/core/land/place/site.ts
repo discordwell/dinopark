@@ -247,7 +247,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
   return {
     m, bounds: { min: { x: 0, z: 0 }, max: { x: SITE.width * m, z: SITE.height * m } }, use, pens, zones, steps, spots, pads, kept, doors: level.houses?.doors ?? [],
     lanes: new Set([...lane].filter((c) => (use[c] === 'lane' || use[c] === 'walk') && (way === undefined || distance(centre(c as SiteCell), way.town.gate.at) > m / 2))), doorsOfLanes: laid?.doors ?? [], burn: new Set<number>(way?.lamps ?? []), wet: overWater(use), leaves: way && lastSteps(way.town.gate),
-    day: laid ?? { walk: use.flatMap((u, c) => (u === 'walk' || u === 'square' ? [c as SiteCell] : [])), lane: [...lane] as SiteCell[], ride: [], growth: growsOn(park, free), lamps: [], beside: [], houses: [] },
+    day: laid ? { ...laid, growth: laid.growth.filter((p) => free(p.cell)) } : { walk: use.flatMap((u, c) => (u === 'walk' || u === 'square' ? [c as SiteCell] : [])), lane: [...lane] as SiteCell[], ride: [], growth: growsOn(park, free), lamps: [], beside: [], houses: [] },
     ridges: use.flatMap((u, c) => ((u === 'open' || u === 'forest') && park.terrain[c] === 'ridge' ? [centre(c as SiteCell)] : [])),
     cables: level.own === undefined ? [] : [...lowRails(level, park), ...(park.own?.lines ?? []).flatMap(({ posts, ring }) => posts.flatMap((p, i) => { const q = posts[i + 1] ?? (ring ? posts[0] : undefined); return q === undefined ? [] : [[p, q] as const] }))],
     benches: park.views.flatMap((v) => {
@@ -256,7 +256,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
       const at = centre(v.cells[0]!), to = middleOf(boundsOf(cellsOfPen(pen).map(cellBox))), off = viewBenchSpot(atan2(to.x - at.x, to.z - at.z))
       return [{ x: at.x + off.x, z: at.z + off.z }]
     }),
-    // None where the night has a hut of its own, on a park made by hand.
+    // None where the night has a hut of its own, on a park made by hand (nor a clump, above).
     trees: laid?.trees.filter((p) => { const u = use[cellAt(Math.floor(p.x / m), Math.floor(p.z / m)) ?? 0]; return u !== 'square' && u !== 'building' }) ?? level.geometry.colliders.flatMap((c) => (c.id.startsWith('trunk:') && c.shape.kind === 'circle' ? [c.shape.center] : [])),
   }
 }
