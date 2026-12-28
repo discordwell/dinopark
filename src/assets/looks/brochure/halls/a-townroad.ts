@@ -451,7 +451,7 @@ export const townroad: Room = {
   lamps(seconds) {
     const t = seconds % 9.7
     const out = (t > 2.72 && t < 2.86) || (t > 2.94 && t < 3.61) || (t > 7.31 && t < 7.47)
-    return shades.map((z, i) => lamp(0, 2.801, z, i % 2 ? 'tube' : 'cold', i === 2 && out ? 0 : 2.12))
+    return shades.map((z, i) => lamp(0, 2.801, z, i % 2 ? 'tube' : 'cold', i === 2 && out ? 0 : z > 6 ? .35 : 2.12))
   },
   local: own => own === 3 ? [lamp(0, 2.149, .616, 'hall', 1.61)] : [],
   work(p) {

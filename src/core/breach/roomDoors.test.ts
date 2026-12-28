@@ -14,7 +14,7 @@ import { oneNight } from '../testing/oneNight.ts'
 import { barredBy, doorsLeft, doorsMoved, type DoorsNow } from './roomDoors.ts'
 import { tunnelLegs, walkBelow } from './roomPlace.ts'
 
-const W = ROOM_ART.door.wheel
+const W = ROOM_ART.door.plate
 const room: RoomLevel = oneNight('compact').level.rooms![0]!
 const onIsland: RoomLevel = { ...room, hall: 'stables' }
 /** Out of a door's mouth into the room, a metre long. */
@@ -35,29 +35,29 @@ const beyond = (h: RoomHatch, w: Below): number => -dot(sub(w.at, h.mouth), outO
 const opened = (h: number, w: Below): readonly boolean[] => w.events.flatMap((e) => (e.kind === 'roomDoor' && e.hatch === h ? [e.opens] : []))
 
 describe('a steel door below ground', () => {
-  it('is turned open by him who walks at it, and he is through in under two seconds, in little over one at a run', () => {
+  it('is pushed open by him who walks at it, and he is through in under two seconds, in little over one at a run', () => {
     for (const [i, h] of room.hatches.entries()) for (const from of [4, -4]) for (const runs of [false, true]) {
       const goes = scale(outOf(h), -Math.sign(from)), past = (w: Below): boolean => (from > 0 ? beyond(h, w) > 1.2 : beyond(h, w) < -0.4)
-      const w = walks(room, by(h, from), goes, 6, { runs, until: past }), free = walks(room, { ...by(h, from), now: { doors: room.hatches.map(() => 1), dogs: room.hatches.map(() => 1) } }, goes, 6, { runs, until: past })
+      const w = walks(room, by(h, from), goes, 6, { runs, until: past }), free = walks(room, { ...by(h, from), now: { doors: room.hatches.map(() => 1), plates: room.hatches.map(() => 1) } }, goes, 6, { runs, until: past })
       expect(past(w), `door ${i} from ${from}`).toBe(true)
       expect(opened(i, w)).toEqual([true])
-      // The wheel first, a tick at a time, and only then the leaf.
+      // The plate first, once, and only then the leaf.
       const kinds = w.events.map((e) => e.kind)
-      expect(kinds.lastIndexOf('doorWheel')).toBeLessThanOrEqual(kinds.indexOf('roomDoor'))
-      expect(kinds.filter((k) => k === 'doorWheel').length).toBeCloseTo((runs ? W.runs : W.seconds) / TICK_SECONDS, -1)
+      expect(kinds.lastIndexOf('doorPlate')).toBeLessThanOrEqual(kinds.indexOf('roomDoor'))
+      expect(kinds.filter((k) => k === 'doorPlate').length).toBe(1)
       expect(w.seconds - free.seconds, `door ${i} from ${from}`).toBeLessThan(runs ? 1.15 : 1.6)
       expect(w.seconds - free.seconds).toBeGreaterThan(0.3)
     }
   })
 
-  // Seen on the page, 2026-12-27: from the tunnel he stood with his face to the leaf and saw the wheel's upper edge and no more.
-  it('holds him an arm\'s length off while its wheel goes round, on either side, and never puts him aside', () => {
+  // Seen on the page, 2026-12-27: from the tunnel he stood with his face to the leaf and saw the upper edge of what he had in his hand and no more.
+  it('holds him an arm\'s length off while its plate fills, on either side, and never puts him aside', () => {
     for (const h of room.hatches) for (const from of [3, -3]) {
       let w = by(h, from)
       const goes = scale(outOf(h), -Math.sign(from)), leaf = (x: Below): number => Math.abs(beyond(h, x) - W.hub[1])
       for (let k = 0; k < 90 && (w.now?.doors?.[room.hatches.indexOf(h)] ?? 0) < W.through; k++) {
         w = walks(room, w, goes, TICK_SECONDS)
-        if ((w.now?.dogs?.[room.hatches.indexOf(h)] ?? 0) > 0.2) expect(leaf(w), `pen ${h.pen} from ${from}`).toBeGreaterThan(W.stands - 0.12)
+        if ((w.now?.plates?.[room.hatches.indexOf(h)] ?? 0) > 0.2) expect(leaf(w), `pen ${h.pen} from ${from}`).toBeGreaterThan(W.stands - 0.12)
       }
       expect(leaf(w)).toBeLessThan(W.reach)
       expect(Math.abs((w.at.x - h.mouth.x) * outOf(h).z - (w.at.z - h.mouth.z) * outOf(h).x)).toBeLessThan(0.05)
@@ -69,18 +69,18 @@ describe('a steel door below ground', () => {
     const stands = walks(room, by(h!, 3), null, 3)
     expect(stands.events).toEqual([])
     const by_ = walks(room, { ...by(h!, 0.6), at: add(add(h!.mouth, scale(out, 0.6)), scale(along, -1)) }, along, 0.7)
-    expect(by_.events.filter((e) => e.kind === 'doorWheel' && e.hatch === 0)).toEqual([])
+    expect(by_.events.filter((e) => e.kind === 'doorPlate' && e.hatch === 0)).toEqual([])
   })
 
   // two-4, 1614: one stood before a door a hand's width open that never opened farther.
-  it('once the wheel goes round it goes on under his hand though he stands, and opens; left half turned it waits for him so', () => {
+  it('once the plate is in it goes on filling under his hand though he stands, and opens; left half full it waits for him so', () => {
     const [h] = room.hatches, goes = scale(outOf(h!), -1), begun = walks(room, by(h!, 0.9), goes, 0.3)
-    expect(begun.now!.dogs![0]).toBeGreaterThan(0)
+    expect(begun.now!.plates![0]).toBeGreaterThan(0)
     expect(begun.now!.doors![0]).toBe(0)
     expect(walks(room, begun, null, 3).now!.doors![0]).toBe(1)
     const gone = walks(room, begun, outOf(h!), 1)
-    expect(gone.now!.dogs![0]).toBeGreaterThan(0.2)
-    expect(gone.now!.dogs![0]).toBeLessThan(1)
+    expect(gone.now!.plates![0]).toBeGreaterThan(0.2)
+    expect(gone.now!.plates![0]).toBeLessThan(1)
     expect(opened(0, gone)).toEqual([])
   })
 
@@ -100,7 +100,7 @@ describe('a steel door below ground', () => {
     expect(beyond(h!, bolted)).toBeLessThan(0)
   })
 
-  // sirens.ts: in the dark, as the siren winds, one stands up with nobody at it; once it is light it is down again.
+  // silences.ts: in the dark, as he pulls, one stands up with nobody at it; once it is light it is down again.
   it('that went up with nobody at it is none he left open: it comes down', () => {
     const [h] = onIsland.hatches, up = walks(onIsland, by(h!, 8), null, 2, { swung: h!.pen })
     expect(up.now!.doors![0]).toBe(1)
@@ -121,9 +121,9 @@ describe('a steel door below ground', () => {
     }
   })
 
-  it('elsewhere it comes down behind him, and has to be turned again', () => {
+  it('elsewhere it comes down behind him, and has to be pushed again', () => {
     const [h] = room.hatches, there = walks(room, by(h!, 3), scale(outOf(h!), -1), 4), off = walks(room, { ...there, at: by(h!, 8).at }, null, 2)
     expect(opened(0, off)).toEqual([true, false])
-    expect(off.now!.dogs![0]).toBe(0)
+    expect(off.now!.plates![0]).toBe(0)
   })
 })

@@ -7,17 +7,17 @@ import type { GameEvent } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ZoneRoom } from '../../contract/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { HIS_CARD as H } from '../data/sirens.ts'
+import { HIS_CARD as H } from '../data/silences.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { clockIn } from './behindHim.ts'
-import { sirenOwnOf } from './hallAt.ts'
+import { hallOwnOf } from './hallAt.ts'
 
 type Place = readonly [along: number, high: number, out: number]
 export interface CardUse { readonly zone: number; readonly at: Vec2; /** Over the hall's floor. */ readonly high: number }
 
 /** A place of the clock's own frame on the hall's floor, +X along the wall, `out` from it. */
 export const byClock = ({ at, front }: { readonly at: Vec2; readonly front: Vec2 }, [along, , out]: Place): Vec2 => ({ x: at.x + front.z * along + front.x * out, z: at.z - front.x * along + front.z * out })
-const clockOf = (level: Pick<BreachLevel, 'rooms'>, zone: number) => { const room = level.rooms?.[zone] as ZoneRoom | undefined; return room === undefined || sirenOwnOf(room) !== 'cards' ? undefined : clockIn(room) }
+const clockOf = (level: Pick<BreachLevel, 'rooms'>, zone: number) => { const room = level.rooms?.[zone] as ZoneRoom | undefined; return room === undefined || hallOwnOf(room) !== 'cards' ? undefined : clockIn(room) }
 
 /** The clock's mouth, where his hand goes; null: there is none in that hall, his card is on its way, or he has punched it out. */
 export function cardUse(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState, 'rooms' | 'tick'>, zone: number): CardUse | null {
