@@ -82,6 +82,8 @@ interface Hunter {
   /** The skull and its jaw, where they are pieces of their own. */
   readonly head: T.Mesh | null
   readonly jaw: T.Mesh | null
+  /** Over its eyes while it sleeps. */
+  readonly lids: T.Mesh | null
 }
 /** A plant-eater of the large kinds, drawn by its own skin. */
 interface Grazer {
@@ -177,14 +179,14 @@ export const makeHorror: MakeHorror = (stage) => {
     const { material, own } = hide(body.build.mark.ink)
     if (kind) wear(own, kind, traits)
     const mesh = skinned(body.geometry, material, BONES)
-    const { head, jaw } = body.build.skull ? jaws(press, false, asset === 'animal.dilophosaurus', traits) : { head: null, jaw: null }
+    const { head, jaw, lids } = body.build.skull ? jaws(press, false, asset === 'animal.dilophosaurus', traits) : { head: null, jaw: null, lids: null }
     if (head) put(head)
     // Whose it is, for whoever asks a drawn beast something (tools/actors/drawnBody.ts).
     for (const o of [mesh, head, jaw]) if (o) o.userData.of = instance.root
     // The day's legs are drawn in pairs, thigh, shin and foot.
     const pairsOf: T.InstancedMesh[] = []
     instance.root.traverse((o) => void ((o as T.InstancedMesh).isInstancedMesh && pairsOf.push(o as T.InstancedMesh)))
-    hunters.set(instance, (d = { asset, body, mesh, bones: mesh.skeleton.bones, own, material, head, jaw, foot: pairsOf[2] }))
+    hunters.set(instance, (d = { asset, body, mesh, bones: mesh.skeleton.bones, own, material, head, jaw, lids, foot: pairsOf[2] }))
     all.push(d)
     return d
   }
@@ -441,6 +443,8 @@ export const makeHorror: MakeHorror = (stage) => {
       d.head.matrix.copy(headAt).multiply(im.makeTranslation(hinge.x + build.skull.at[0], hinge.y + build.skull.at[1], hinge.z + build.skull.at[2])).scale(p.set(...build.skull.scale))
       d.head.matrixWorldNeedsUpdate = true
       d.jaw.rotation.x = 0.004 + h.gape
+      // The first of it to wake.
+      d.lids!.visible = e.clip === 'sleep' && h.asleep > 0.6
     }
     if (lines.has(e.key)) {
       d.head?.updateMatrixWorld(true)
