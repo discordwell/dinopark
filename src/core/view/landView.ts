@@ -318,10 +318,10 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
       const [x, y, z] = ROAD_LAMPS[name], [c, d] = [exact.cos(s.yaw), exact.sin(s.yaw)], at = v3(s.at.x + x * c + z * d, here(s.at) + y, s.at.z - x * d + z * c)
       return [{ key: `lamp:mark:${s.id}`, at, lightY: at.y, colour: 0xffd7a0, on: true, light: { power: 4.5, pool: 'sodium', mark: `by.${name}` } }]
     }),
-    ...land.ways.filter(goesUp).map((w): LampView => {
-      const { post, glass } = upLampOf(w)
-      const y = here(post) + LAND.up.lamp.high
-      return { key: `lamp:${w.id}`, at: v3(glass.x, y, glass.z), lightY: y, colour: 0x9fe8b4, on: true, light: { power: LAND.up.lamp.power, pool: 'exit', mark: 'stairs' } }
+    // 631, 643: and by each way out of a pen the same one.
+    ...[...land.ways.filter(goesUp).map((w) => ({ key: `lamp:${w.id}`, ...upLampOf(w), high: LAND.up.lamp.high })), ...(land.outs ?? []).map((o, i) => ({ key: `lamp:out:${o.pen}:${i}`, post: o.post, glass: o.glass, high: o.high }))].map(({ key, post, glass, high }): LampView => {
+      const y = here(post) + high
+      return { key, at: v3(glass.x, y, glass.z), lightY: y, colour: 0x9fe8b4, on: true, light: { power: LAND.up.lamp.power, pool: 'exit', mark: 'stairs' } }
     }),
   ]
   // One the player set stands as he drew it (game/scene/ownGarden.ts); its light is a lamp's. The one over the opening's bite is that scene's (view/opening.ts).

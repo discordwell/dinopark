@@ -1,6 +1,6 @@
 /**
  * A night lost begun again at a place of it (R236, R436): with him as he was there (`then`: his guns and what was in them, his coat, his men, whole), the crates as they were, whoever had fallen by then
- * fallen, everything alive back at its place with a mind that knows nothing of him, and every all-clear signalled since still signalled. What he has seen and been told stays so. Pure.
+ * fallen, everything alive back at its place with a mind that knows nothing of him, and every sensor whose wires came out since still dumb. What he has seen and been told stays so. Pure.
  */
 import type { Actor, BreachSnapshot, BreachState, NightThen, PlayerState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -63,7 +63,7 @@ export function againFrom(level: BreachLevel, b: BreachState, then: NightThen, p
 
 /** The rooms with nobody in them on a ladder or at a lever: every watch over, and a lever let go of back where it began. */
 function asLeft(level: BreachLevel, b: BreachState, was: NonNullable<BreachState['rooms']>): NonNullable<BreachState['rooms']> {
-  const { move: _m, peek: _p, acts: _a, ride: _r, ...rooms } = was
+  const { move: _m, peek: _p, acts: _a, ride: _r, arm: _w, ...rooms } = was
   const zones = rooms.zones.map((z, i): ZoneNight => ({
     ...z, lever: z.thrownAt === undefined ? 0 : z.lever, stirred: z.stirred.map(() => 0),
     risen: level.rooms![i]!.hatches.map((h, k) => (h.keeps === undefined ? null : h.hold === 'held' || z.thrownAt !== undefined ? (z.risen[k] ?? b.tick) : null)),

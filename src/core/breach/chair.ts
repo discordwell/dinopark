@@ -30,7 +30,7 @@ export const startChair = (c: LiftLine, tick: Tick): CableNight => ({ run: c.lif
 const hallFloor = (level: BreachLevel, room: ZoneRoom): number => -ROOM.floorDepthMetres - depthUnder(level, room)
 /** How far it is let down in all: from under its cable to where its floor hangs a little over the hall's. */
 const dropIn = (level: BreachLevel, c: LiftLine): number => c.lift.shaft.floor - hallFloor(level, level.rooms![0]!) - C.over
-/** Where he sets his feet as he steps off: by the basin, on the siren's side of it, or where there is room. */
+/** Where he sets his feet as he steps off: by the basin, on the terminal's side of it, or where there is room. */
 export function stepsTo(room: ZoneRoom): Vec2 {
   const off = BASIN.half + PLAYER.radius + 0.25
   return [[0, off], [off, 0], [-off, 0], [0, -off]].map(([x, z]) => hallPoint(room, { x: BASIN.x + x!, z: BASIN.z + z! })).find((p) => clearBelow(room, p)) ?? hallPoint(room, { x: 0, z: BASIN.z + off })

@@ -18,7 +18,7 @@ import { alongTunnel, tunnelMetres } from './tunnelHappens.ts'
 const hatch = (pen: number, mouth: Vec2, at: Vec2, bend?: Vec2): ZoneHatch => ({ pen: penId(pen), hold: 'out', at, facing: 0, mouth, ...(bend === undefined ? {} : { bend }), gate: { at, facing: 0, inside: at, outside: at }, fence: 'whole' }) as unknown as ZoneHatch
 /** A hall at the origin, 24 by 20: a tunnel out of its south wall that turns half a metre behind its door, as island 16's does; one that turns after 1.5 m; and a straight one. */
 const NEAR = hatch(1, { x: 4, z: 10 }, { x: -240, z: 10.5 }, { x: 4, z: 10.5 }), LATER = hatch(2, { x: 4, z: -10 }, { x: -240, z: -11.5 }, { x: 4, z: -11.5 }), STRAIGHT = hatch(3, { x: 12, z: 0 }, { x: 200, z: 0 })
-const room = { zone: { min: { x: -400, z: -400 }, max: { x: 400, z: 400 } }, room: { at: { x: 0, z: 0 }, half: { x: 12, z: 10 } }, mast: { at: { x: 0, z: 0 }, cell: 0 }, lever: { at: { x: -10, z: 0 }, facing: Math.PI / 2 }, hatches: [NEAR, LATER, STRAIGHT], hall: 'hatchery', siren: 'nobody' } as unknown as ZoneRoom
+const room = { zone: { min: { x: -400, z: -400 }, max: { x: 400, z: 400 } }, room: { at: { x: 0, z: 0 }, half: { x: 12, z: 10 } }, mast: { at: { x: 0, z: 0 }, cell: 0 }, lever: { at: { x: -10, z: 0 }, facing: Math.PI / 2 }, hatches: [NEAR, LATER, STRAIGHT], hall: 'hatchery', silence: 'nobody' } as unknown as ZoneRoom
 const free = ROOM.tunnelWidthMetres / 2 - PLAYER.radius - 0.02
 
 describe('a tunnel is clear from wall to wall', () => {

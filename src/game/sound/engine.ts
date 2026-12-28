@@ -81,7 +81,7 @@ export function hearCue(cue: SoundCue, listener: Listener | null, given?: Law): 
   // Round four: the big one's call keeps its own law, so its loudness says how far (BIG_CALL); round six: the
   // siren its own, heard across the park from the shelter (VOICES.siren.law).
   // Sound thirteen: a far wound and its pair's flight, theirs (PACK_WOUND). R326: his coaster's train, heard across the park.
-  const law = given ?? (cue.sound === 'big.call' ? BIG_CALL : cue.sound === 'night.siren' || cue.sound === 'clear.siren' || cue.sound === 'clear.steady' ? VOICES.siren.law : cue.sound === 'pack.wound' || cue.sound === 'pack.flee' ? PACK_WOUND.law : FAR_TRAIN.has(cue.sound) ? OWN_SOUND.train.law : cue.line !== undefined && outLoud(cue.line) ? SPEECH_SOUND.thereLaw : cue.sound === 'way.hoist' || cue.sound === 'way.brood' || cue.sound === 'way.bells' ? HALL_SOUND.ways.law : cue.sound === 'lift.wheel' ? OWN_SOUND.lift.law : { nearMetres: PLACE.nearMetres, power: 1 })
+  const law = given ?? (cue.sound === 'big.call' ? BIG_CALL : cue.sound === 'night.siren' ? VOICES.siren.law : cue.sound === 'pack.wound' || cue.sound === 'pack.flee' ? PACK_WOUND.law : FAR_TRAIN.has(cue.sound) ? OWN_SOUND.train.law : cue.line !== undefined && outLoud(cue.line) ? SPEECH_SOUND.thereLaw : cue.sound === 'way.hoist' || cue.sound === 'way.brood' || cue.sound === 'way.bells' ? HALL_SOUND.ways.law : cue.sound === 'lift.wheel' ? OWN_SOUND.lift.law : { nearMetres: PLACE.nearMetres, power: 1 })
   // What is over you has less of a side the more it is over you.
   const off = cue.over === undefined ? metres : Math.hypot(metres, cue.over)
   return {
@@ -795,9 +795,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       const heardAt = now + (cue.after ?? 0)
       if (Math.abs(heardAt - (lastStarted.get(key) ?? -Infinity)) < MIX.repeatSeconds) return null
       // Sound sixteen: the hatch's wheel sends its turn every tick; its ratchet is one pawl each ROOM_SOUND.ratchet.everySeconds.
-      if (cue.sound === 'hatch.ratchet' && Math.abs(heardAt - (lastStarted.get(key) ?? -Infinity)) < ROOM_SOUND.ratchet.everySeconds) return null
-      // home/rooms: the all-clear's siren likewise: a grain of its note each CLEAR_SOUND.siren.everySeconds.
-      if (cue.sound === 'clear.siren' && Math.abs(heardAt - (lastStarted.get(key) ?? -Infinity)) < CLEAR_SOUND.siren.everySeconds) return null
+      if ((cue.sound === 'hatch.ratchet' || cue.sound === 'hatch.handle') && Math.abs(heardAt - (lastStarted.get(key) ?? -Infinity)) < ROOM_SOUND.ratchet.everySeconds) return null
       // Sound thirteen (NIGHT_ORDER): a follower's chuckle that would share the air with a sound holding it is not heard.
       if (cue.sound === 'pack.follow' && follow?.holding(heardAt)) return null
       // Sound nine (stranger R: the chitter "never changed before a catch"): an animal coming in your frame is heard
@@ -891,7 +889,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
         aside.connect(node)
         stepsAside[group] = [...stepsAside[group].slice(-3), aside]
       }
-      const s: Strike = { ...animalStrike({ ctx, out: aside ?? node, t: at, rng }, who, cue.cents ?? who?.cents), ...(count !== undefined ? { count } : {}), ...(cue.beat !== undefined ? { beat: cue.beat } : {}), ...(cue.sound === 'big.call' ? { near: cue.at ? nearOf(heard.metres) : 1 } : {}), ...(cue.sound === 'pack.chitter' ? { near: closenessOf(heard.metres) } : {}), ...(cue.sound === 'hatch.ratchet' || cue.sound === 'clear.siren' ? { near: cue.share ?? 0 } : {}) }
+      const s: Strike = { ...animalStrike({ ctx, out: aside ?? node, t: at, rng }, who, cue.cents ?? who?.cents), ...(count !== undefined ? { count } : {}), ...(cue.beat !== undefined ? { beat: cue.beat } : {}), ...(cue.sound === 'big.call' ? { near: cue.at ? nearOf(heard.metres) : 1 } : {}), ...(cue.sound === 'pack.chitter' ? { near: closenessOf(heard.metres) } : {}), ...(cue.sound === 'hatch.ratchet' || cue.sound === 'hatch.handle' ? { near: cue.share ?? 0 } : {}) }
       const own = cue.at === null && (cue.sound === 'step.walk' || cue.sound === 'step.sprint' || cue.sound === 'step.crouch')
       // Sound thirteen: the night's order (NIGHT_ORDER), one meaning at a time.
       if (scene.kind === 'night') holdFor(cue.sound, at, heard.metres, now)

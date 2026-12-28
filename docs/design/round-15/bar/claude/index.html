@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The margin</title>
+<style>
+@font-face{font-family:Barlow;font-weight:500;src:url(barlow-500.woff2)}
+@font-face{font-family:Barlow;font-weight:600;src:url(barlow-600.woff2)}
+@font-face{font-family:Barlow;font-weight:700;src:url(barlow-700.woff2)}
+:root{
+  --paper:#fdfcf7;--sunk:#efefe7;--rule:#d8d9cf;--ink:#13272f;--dim:#5b6a70;
+  --red:#d92b1c;--rise:#1b8549;
+  --land:#2c8a4b;--animals:#d9482a;--houses:#a9700f;--rides:#1c78bd;--garden:#c4397c;--evenings:#5a4bb3;
+  --s1:#d92b1c;--s2:#f08a1f;--s3:#f6c22b;
+  --bar:44px;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#21b7cd}
+body{font:500 14px/18px Barlow,"Barlow Semi Condensed",sans-serif;color:var(--ink);font-feature-settings:"tnum";-webkit-font-smoothing:antialiased;user-select:none}
+button,input{font:inherit;color:inherit;border:0;background:none;padding:0;text-align:inherit}
+button{cursor:pointer}
+svg{display:block}
+:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
+
+#ground,#ground img{position:absolute;inset:0;width:100%;height:100%}
+#ground img{object-fit:cover}
+#over{position:absolute;inset:0;pointer-events:none}
+#ui{position:absolute;inset:0;pointer-events:none;container-type:inline-size}
+#ui>*{pointer-events:auto}
+
+/* The bar: the white margin of the picture. No frame, no gaps: its corners are the window's corners. */
+.bar{position:absolute;left:0;right:0;bottom:0;height:var(--bar);background:var(--paper);box-shadow:0 -1px 0 rgba(19,39,47,.32);display:flex;align-items:stretch;z-index:5}
+.sign{--k:var(--ink);--c:var(--hue);position:relative;width:48px;display:grid;place-items:center;transition:background .12s}
+.sign svg{width:30px;height:30px;transition:transform .12s cubic-bezier(.3,0,.2,1)}
+.sign:hover{background:color-mix(in srgb,var(--hue) 16%,var(--paper))}
+.sign:hover svg{transform:translateY(-2px)}
+.sign:active svg{transform:translateY(1px) scale(.94);transition-duration:.03s}
+.sign[aria-expanded=true]{--k:#fff;--c:#fff;background:var(--hue)}
+.sign.asks::after{content:"";position:absolute;right:7px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--paper)}
+
+.news{flex:1;min-width:0;display:flex;align-items:center;gap:9px;padding:0 14px 0 18px;overflow:hidden}
+.news button{display:flex;align-items:center;gap:9px;min-width:0;animation:told .32s cubic-bezier(.2,.7,.2,1)}
+.news .face{flex:none;width:36px;height:36px;border-radius:50%;overflow:hidden;background:#f6c22b}
+.news .face svg,.news .face img{width:100%;height:100%;display:block}
+.news p{font-size:14.5px;line-height:17px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-wrap:balance}
+.news .bad p{color:var(--red);font-weight:700;font-size:16px}
+.news button:hover p{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+@keyframes told{from{transform:translateY(100%);opacity:0}}
+
+.read{position:relative;display:flex;align-items:center;gap:6px;padding:0 10px;font-weight:600;font-size:17px;white-space:nowrap;transition:background .12s}
+button.read:hover{background:var(--sunk)}
+.read[aria-expanded=true]{background:var(--ink);color:var(--paper)}
+.read svg{width:20px;height:20px;flex:none}
+.way{width:9px!important;height:8px!important;flex:none}
+.way.up{color:var(--rise)}.way.down{color:var(--red)}
+.read[aria-expanded=true] .way.up{color:#7fdc9f}.read[aria-expanded=true] .way.down{color:#ff9a8c}
+.goalof{display:grid;gap:3px}
+.goalof small{font:500 13px/14px Barlow;color:var(--dim);margin-left:4px}
+.read[aria-expanded=true] small{color:#b9c6c9}
+.three{display:block;height:6px;border-radius:0;background:linear-gradient(var(--s1) 0 2px,var(--s2) 2px 4px,var(--s3) 4px 6px)}
+.goalof .run{position:relative;height:6px;background:var(--rule);overflow:hidden}
+.goalof .run .three{position:absolute;inset:0 auto 0 0}
+.goalof b{font-weight:600;line-height:18px}
+.post{padding:0 9px}
+.post .count{min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font:700 13px/19px Barlow;text-align:center;margin-left:-13px;margin-top:-15px;box-shadow:0 0 0 2px var(--paper)}
+.post[aria-expanded=true] .count{box-shadow:0 0 0 2px var(--ink)}
+.date{font-weight:600;font-size:16px;padding:0 8px 0 12px}
+.clock{display:flex;align-items:stretch}
+.clock button{width:25px;display:grid;place-items:center;color:#bcc2bb;transition:background .12s,color .12s}
+.clock button svg{width:15px;height:15px;transition:transform .1s}
+.clock button:active svg{transform:scale(.8)}
+.clock .pause{width:34px;color:var(--ink)}
+.clock button.on{color:var(--ink)}
+.clock .pause.on{color:var(--paper);background:var(--ink)}
+.clock button:hover{background:var(--sunk)}
+.clock .pause.on:hover{background:#29434e}
+.menu{width:46px;display:grid;place-items:center}
+.menu svg{width:20px;height:20px}
+.menu:hover{background:var(--sunk)}
+.menu[aria-expanded=true]{background:var(--ink);color:var(--paper)}
+.shield .fill{transition:y .3s,height .3s}
+.shield.high{color:var(--red);animation:beat .7s steps(2,jump-none) infinite}
+@keyframes beat{from{background:var(--paper)}to{background:#ffd9d3}}
+
+/* The tray: the margin grows under the sign that was pressed, with its colour along the top. */
+.tray{position:absolute;left:0;bottom:var(--bar);max-width:100%;height:112px;background:var(--paper);border-top:4px solid var(--hue);display:flex;align-items:stretch;padding:0 6px;z-index:4;box-shadow:0 -1px 0 rgba(19,39,47,.2),1px 0 0 rgba(19,39,47,.32);animation:grow .19s cubic-bezier(.2,.85,.25,1)}
+.tray.shuts{animation:grow .12s cubic-bezier(.5,0,.8,.4) reverse forwards}
+@keyframes grow{from{transform:translateY(100%)}}
+.tray .many{display:flex;min-width:0;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth}
+.tray .on{flex:none;width:26px;display:none;place-items:center;border-left:1px solid var(--rule)}
+.tray .on svg{width:12px;height:12px}
+.tray .on:hover{background:var(--sunk)}
+.tray.more .on{display:grid}
+.tile{position:relative;flex:none;width:90px;padding:5px 3px 0;display:flex;flex-direction:column;align-items:center;text-align:center;transition:background .1s}
+.tile .pic{width:58px;height:56px;display:grid;place-items:center;transition:transform .12s cubic-bezier(.3,0,.2,1)}
+.tile .pic img{width:54px;height:54px;object-fit:contain}
+.tile b{font-weight:600;font-size:14px;line-height:17px;white-space:nowrap}
+.tile span{font-size:14px;line-height:17px;color:var(--dim)}
+.tile:hover{background:color-mix(in srgb,var(--hue) 13%,var(--paper))}
+.tile:hover .pic{transform:translateY(-2px) scale(1.05)}
+.tile:active .pic{transform:translateY(1px) scale(.96);transition-duration:.03s}
+.tile.hand{background:var(--hue);color:#fff}.tile.hand span{color:#fff}
+.tile.no .pic{filter:grayscale(1);opacity:.42}
+.tile.no b,.tile.no span{color:#8a9497}
+.tile.no:hover{background:var(--sunk)}.tile.no:hover .pic{transform:none}
+.pairs{display:grid;grid-template-rows:1fr 1fr;grid-auto-flow:column;margin-left:6px;padding-left:6px;box-shadow:inset 1px 0 0 var(--rule)}
+.pairs .tile{width:122px;flex-direction:row;gap:7px;padding:0 6px;text-align:left}
+.pairs .tile .pic{width:34px;height:34px}.pairs .tile .pic img{width:34px;height:34px}
+.pairs .tile span{display:block;white-space:nowrap}
+
+/* A window: a sheet of the same paper. The three stripes are where it is taken hold of. */
+.win{--w:320px;position:absolute;width:var(--w);background:var(--paper);z-index:6;box-shadow:0 0 0 1px rgba(19,39,47,.34),0 5px 0 rgba(12,36,40,.26);animation:laid .17s cubic-bezier(.2,.85,.25,1)}
+@keyframes laid{from{transform:translateY(12px);opacity:0}}
+.win.gone{animation:laid .1s cubic-bezier(.5,0,.8,.4) reverse forwards}
+.win header{display:flex;align-items:center;height:36px;gap:10px;padding-left:12px;cursor:grab}
+.win header:active{cursor:grabbing}
+.win h2,.win h2 input{font-weight:700;font-size:19px;line-height:24px;color:var(--ink)}
+.win h2 input{width:var(--n);cursor:text}
+.win h2 input:hover{box-shadow:0 1.5px 0 var(--dim)}
+.win h2 input:focus{outline:0;box-shadow:0 2px 0 var(--ink)}
+.win .hold{flex:1;height:10px;background:repeating-linear-gradient(var(--hue) 0 2px,transparent 2px 4px)}
+.win.book .hold{background:linear-gradient(var(--s1) 0 2px,transparent 2px 4px,var(--s2) 4px 6px,transparent 6px 8px,var(--s3) 8px)}
+.win .shut{width:36px;height:36px;display:grid;place-items:center}
+.win .shut svg{width:13px;height:13px}
+.win .shut:hover{background:var(--sunk)}.win .shut:active svg{transform:scale(.8)}
+.win .nib{position:absolute;width:18px;height:10px;overflow:hidden}
+.win .nib::before{content:"";position:absolute;left:3px;top:-7px;width:12px;height:12px;background:var(--paper);transform:rotate(45deg);box-shadow:0 0 0 1px rgba(19,39,47,.34)}
+.live{position:relative;height:142px;overflow:hidden;background-size:cover}
+.pages{display:flex;padding:0 12px;gap:18px;height:34px;align-items:stretch;border-bottom:1px solid var(--rule)}
+.pages button{position:relative;font-weight:600;color:var(--dim)}
+.pages button:hover{color:var(--ink)}
+.pages button.on{color:var(--ink)}
+.pages button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--hue)}
+.rows{padding:8px 12px 6px;display:grid;gap:1px}
+.row{display:flex;align-items:center;min-height:25px;gap:8px}
+.row>span:first-child{flex:1;color:var(--dim)}
+.row b{font-weight:600;font-size:15px}
+.row .up{color:var(--rise)}.row .down{color:var(--red)}
+.level{width:74px;height:8px;background:var(--rule);position:relative}
+.level i{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.stars{display:flex;gap:2px;color:#e79a12}.stars svg{width:17px;height:17px}
+.coats{display:flex;gap:4px}
+.coats button{width:24px;height:22px;box-shadow:inset 0 0 0 1px rgba(19,39,47,.35)}
+.coats button:hover{transform:translateY(-1px)}
+.coats button.on{box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px var(--paper)}
+.acts{display:flex;gap:8px;padding:6px 12px 12px}
+.act{flex:1;height:34px;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:600;font-size:15px;background:var(--sunk);box-shadow:inset 0 -2px 0 #cfd1c6;transition:transform .08s}
+.act span{color:var(--dim);font-weight:500}
+.act:hover{background:#e4e5da}
+.act:active{transform:translateY(2px);box-shadow:none}
+.act.main{background:var(--ink);color:var(--paper);box-shadow:inset 0 -2px 0 #000}
+.act.main span{color:#c3cfd1}.act.main:hover{background:#29434e}
+.sum{display:flex;align-items:baseline;justify-content:space-between;padding:10px 12px 0}
+.sum strong{font-weight:700;font-size:30px;line-height:32px;letter-spacing:-.01em}
+.sum span{color:var(--dim)}
+.sum em{font-style:normal;font-weight:600;font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;padding:4px 12px 6px}
+.two h3{display:flex;align-items:center;gap:7px;font-weight:600;font-size:15px;line-height:24px;border-bottom:1px solid var(--rule);margin-bottom:3px}
+.two h3 i{width:10px;height:10px}
+.two h3 b{margin-left:auto;font-weight:700}
+.two p{display:flex;justify-content:space-between;line-height:20px;font-size:14px}
+.two p span{color:var(--dim)}
+.loan{display:flex;align-items:center;gap:6px;border-top:1px solid var(--rule);padding:8px 12px 10px}
+.loan p{flex:1}.loan p span{color:var(--dim)}
+.loan .act{flex:none;width:36px;height:30px;font-size:20px}
+.chart text{font:500 12px Barlow;fill:var(--dim)}
+.chart .now{font-weight:700;fill:var(--ink)}
+.letter{display:grid;grid-template-columns:34px 1fr auto;gap:0 10px;padding:10px 12px 10px 14px;width:100%;position:relative;border-top:1px solid var(--rule)}
+.letter:first-of-type{border-top:0}
+.letter img{width:34px;height:34px}
+.letter h3{font-weight:700;font-size:15px;line-height:18px}
+.letter p{line-height:18px}
+.letter .till{color:var(--dim);white-space:nowrap}
+.letter.new::before{content:"";position:absolute;left:4px;top:23px;width:7px;height:7px;border-radius:50%;background:var(--red)}
+.letter.old h3{font-weight:600}
+.letter.old,.letter.old p{color:var(--dim)}
+.letter .acts{grid-column:2/4;padding:8px 0 2px}
+.letter .act{height:32px}
+.held p{display:flex;align-items:center;gap:8px;line-height:23px}
+.held i{height:8px;background:var(--ink);display:block}
+.held span:first-child{width:128px;color:var(--dim)}
+.list button{display:flex;width:100%;height:36px;align-items:center;padding:0 12px;font-weight:600;font-size:15px}
+.list button:hover{background:var(--sunk)}
+
+/* What the pointer says, in a few words. */
+.tip{position:absolute;z-index:9;background:var(--ink);color:var(--paper);padding:5px 10px 6px;font-weight:600;white-space:nowrap;pointer-events:none!important;animation:tip .09s}
+.tip kbd{font:500 13px Barlow;color:#a9bcc1;margin-left:9px}
+.tip small{display:block;font:500 14px/17px Barlow;color:#c9d5d7}
+@keyframes tip{from{opacity:0}}
+.cursor{position:absolute;z-index:12;width:22px;height:22px;pointer-events:none!important;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+
+/* Over the park: only what needs him. */
+.mark{position:absolute;pointer-events:auto;transform:translate(-50%,-100%);display:grid;justify-items:center}
+.mark b{display:grid;place-items:center;width:40px;height:40px;background:var(--paper);box-shadow:inset 0 0 0 4px var(--s2),0 3px 0 rgba(12,36,40,.35)}
+.mark b svg{width:23px;height:23px}
+.mark::after{content:"";width:4px;height:14px;background:var(--ink)}
+.mark:hover b{background:#fff1d6}
+.alarm{position:absolute;transform-origin:50% 100%;animation:shake .42s linear infinite;pointer-events:auto}
+.alarm .board{position:relative;background-repeat:no-repeat;box-shadow:0 0 0 3px var(--red),0 4px 0 3px rgba(12,36,40,.4)}
+.alarm .board{isolation:isolate}
+.alarm .board i{position:absolute;inset:0;background:inherit;filter:grayscale(1) contrast(1.9) brightness(1.1)}
+.alarm .board::after{content:"";position:absolute;inset:0;background:var(--red);mix-blend-mode:screen}
+@keyframes shake{0%,100%{transform:rotate(-3.5deg) translateX(-2px)}25%{transform:rotate(3deg) translateX(2px)}50%{transform:rotate(-2.5deg) translateX(1px)}75%{transform:rotate(3.5deg) translateX(-1px)}}
+
+/* Narrow, or with large words: the news leaves the bar and lies on it, only while there is some. */
+@container (max-width:1180px){
+  .news{position:absolute;left:0;bottom:var(--bar);flex:none;max-width:460px;background:var(--paper);height:42px;padding:0 14px 0 8px;box-shadow:0 0 0 1px rgba(19,39,47,.3)}
+  /* Over the tray while that is open. */
+  .tray~.bar .news{left:auto;right:0;bottom:calc(var(--bar) + 112px)}
+  .news:empty{display:none}
+  .gap{flex:1}
+}
+@container (max-width:1040px){
+  .sign{width:42px}
+  .read{padding:0 7px}
+  .date .long{display:none}
+}
+@container (max-width:900px){
+  .sign{width:36px}.sign svg{width:24px;height:24px}
+  .read{font-size:16px;gap:4px;padding:0 5px}
+  .goalof small{display:none}
+  .clock button{width:21px}.clock .pause{width:28px}.menu{width:36px}
+}
+.date .short{display:none}
+@container (max-width:1040px){.date .short{display:inline}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;transition-duration:.01s!important}.alarm{animation:none}}
+</style>
+
+<div id="ground"><img alt=""><div id="over"></div></div>
+<div id="ui"></div>
+
+<script>
+const Q = new URLSearchParams(location.search), scene = Q.get('scene') ?? 'rest'
+const words = Number(Q.get('words') ?? 100) / 100
+const $ = (s, of = document) => of.querySelector(s)
+const wide = innerWidth > 1500, size = wide ? 'b' : 's'
+const ui = $('#ui'), over = $('#over')
+ui.style.zoom = words
+
+// ---- The signs: one set, on a grid of 24, solid, in two inks: --c its own colour, --k the ink of the page.
+const svg = (d, box = 24) => `<svg viewBox="0 0 ${box} ${box}" aria-hidden="true">${d}</svg>`
+const C = 'fill="var(--c)"', K = 'fill="var(--k)"', I = 'fill="currentColor"'
+const SIGN = {
+  land: svg(`<path ${K} d="M1.5 14.6 12 20 22.5 14.6V17.2L12 22.6 1.5 17.2Z"/><path ${C} d="M12 8 22.7 13.5 12 19 1.3 13.5Z"/><path stroke="var(--paper)" stroke-width="1.2" fill="none" d="M6.6 10.8 17.4 16.2M17.4 10.8 6.6 16.2"/><path ${K} d="M11.1 1.4H12.9V13.6H11.1Z"/><path ${K} d="M12.9 1.4 20.4 4.3 12.9 7.2Z"/>`),
+  animals: svg(`<path ${C} d="M1 20.6C4.6 20.3 5.3 17.6 6.4 15.4 7.8 12.6 10.6 11.4 13.4 11.7 15.9 11.4 16.3 8.9 16.2 6.6 16.1 4 17.7 2 20.1 2 22 2 23.4 3.1 23.4 4.5 23.4 5.8 22.3 6.3 20.9 6.3 19.9 6.3 19.4 6.9 19.4 8 19.5 11.6 19.2 14.5 17.4 16.3V22H14.6V17.6H10.9V22H8.1V18.3C6.3 20.6 4 21.8 1 21.6Z"/><circle fill="var(--paper)" cx="20.1" cy="4" r=".85"/>`),
+  houses: svg(`<path ${C} d="M.6 10.6 10 2 19.4 10.6 17.7 12.5 10 5.5 2.3 12.5Z"/><path ${K} d="M3.6 12.6 10 6.9 16.4 12.6V18H12.1V13H7.9V18H3.6Z"/><path stroke="var(--c)" stroke-width="3.2" fill="none" d="M10 18V19A2.4 2.4 0 0 0 12.4 21.2H23.4"/>`),
+  rides: svg(`<path stroke="var(--k)" stroke-width="1.7" fill="none" d="M7.4 9V22.6M12.2 14V22.6M20.4 16V22.6"/><path stroke="var(--c)" stroke-width="3" fill="none" d="M.6 21C4 21 3.6 7.6 7.4 7.6 11.8 7.6 11.4 19.4 15.4 19.4 18.2 19.4 18.2 14.4 23.4 14.4"/><g ${K} transform="rotate(66 12.5 7)"><path d="M6.4 2.6H11.4V7.6H6.4ZM12.6 2.6H17.6V7.6H12.6Z"/></g>`),
+  garden: svg(`<path ${K} d="M11.1 11H12.9V22.6H11.1Z"/><path ${K} d="M11.6 21.4C6.6 21.6 3.8 18.8 3.4 14.4 8.4 14.2 11.4 16.6 11.6 21.4ZM12.4 21.4C17.4 21.6 20.2 18.8 20.6 14.4 15.6 14.2 12.6 16.6 12.4 21.4Z"/><g ${C}><circle cx="12" cy="3.7" r="2.9"/><circle cx="15.8" cy="6.4" r="2.9"/><circle cx="14.3" cy="10.8" r="2.9"/><circle cx="9.7" cy="10.8" r="2.9"/><circle cx="8.2" cy="6.4" r="2.9"/></g><circle fill="var(--paper)" cx="12" cy="7.5" r="2.1"/>`),
+  evenings: svg(`<path ${C} d="M13.4 2.4A10.2 10.2 0 1 0 21.9 14.6 8.4 8.4 0 0 1 13.4 2.4Z"/><path ${K} d="M18.3 1.2 19.6 5.1 23.5 6.4 19.6 7.7 18.3 11.6 17 7.7 13.1 6.4 17 5.1Z"/>`),
+  guests: svg(`<g ${I}><circle cx="8.6" cy="6.6" r="3.9"/><path d="M1.4 20.4C1.4 14.6 4.5 12 8.6 12S15.8 14.6 15.8 20.4Z"/><circle cx="17" cy="7.6" r="3.1"/><path d="M17.7 20.4H22.8C22.8 15.4 20.8 12.7 17 12.7 16.3 12.7 15.7 12.8 15.2 13 16.9 14.8 17.7 17.2 17.7 20.4Z"/></g>`),
+  rating: svg(`<g ${I}><path d="M7.4 14.6 4.8 23 8.9 21.4 11.4 24 12 17ZM16.6 14.6 19.2 23 15.1 21.4 12.6 24 12 17Z"/><circle cx="12" cy="8.6" r="8.2"/></g><path fill="var(--hole,var(--paper))" d="M12 3.4 13.6 7 17.5 7.4 14.6 10 15.4 13.8 12 11.8 8.6 13.8 9.4 10 6.5 7.4 10.4 7Z"/>`),
+  post: svg(`<path ${I} d="M1.5 4.5H22.5V19.5H1.5Z"/><path stroke="var(--hole,var(--paper))" stroke-width="2" fill="none" d="M2 5.4 12 13 22 5.4"/>`),
+  pause: svg(`<path ${I} d="M5 3H10V21H5ZM14 3H19V21H14Z"/>`),
+  go: svg(`<path ${I} d="M4 2.5 21.5 12 4 21.5Z"/>`),
+  menu: svg(`<path fill="var(--s1)" d="M2 3.6H22V7.8H2Z"/><path fill="var(--s2)" d="M2 9.9H22V14.1H2Z"/><path fill="var(--s3)" d="M2 16.2H22V20.4H2Z"/>`),
+  shut: svg(`<path stroke="currentColor" stroke-width="3.4" d="M3 3 21 21M21 3 3 21"/>`),
+  star: svg(`<path ${I} d="M12 1.6 15.2 8.4 22.6 9.3 17.1 14.3 18.6 21.7 12 18 5.4 21.7 6.9 14.3 1.4 9.3 8.8 8.4Z"/>`),
+  food: svg(`<path fill="var(--red)" d="M8 2.4C13.5.4 20.6 4 21.4 9.6 22 14 18.6 17 14.4 16.4 10.6 15.9 8.6 17.4 6.6 15.4 4.4 13.2 2.6 4.4 8 2.4Z"/><path fill="var(--ink)" d="M8.3 14.4 10.4 16.5 6.4 20.5C6.7 22 5 23.4 3.7 22.2 3.2 21.7 3 21.4 2.6 21.2 1.3 20.6 1.2 18.8 2.6 18.3 3.2 18.1 3.8 18.2 4.3 18.4Z"/><circle fill="var(--paper)" cx="14.4" cy="8.6" r="2.5"/>`),
+}
+const up = '<svg class="way up" viewBox="0 0 10 8"><path fill="currentColor" d="M5 0 10 8H0Z"/></svg>', down = '<svg class="way down" viewBox="0 0 10 8"><path fill="currentColor" d="M5 8 0 0H10Z"/></svg>'
+const shield = (level) => { const h = [0, 8, 13.5, 24][level]; return `<svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="sh"><path d="M12 1.2 21.4 4.6V11.4C21.4 17.2 17.5 21.2 12 23.2 6.5 21.2 2.6 17.2 2.6 11.4V4.6Z"/></clipPath></defs><g clip-path="url(#sh)"><rect class="fill" x="0" y="${24 - h}" width="24" height="${h}" fill="currentColor"/></g><path fill="none" stroke="currentColor" stroke-width="2.4" d="M12 2.5 20.2 5.5V11.4C20.2 16.5 16.8 20.1 12 21.9 7.2 20.1 3.8 16.5 3.8 11.4V5.5Z"/>${level === 3 ? '<path fill="var(--paper)" d="M10.7 6H13.3V13.4H10.7ZM10.7 15.2H13.3V17.8H10.7Z"/>' : ''}</svg>` }
+
+// ---- What is so in the park (../content.md).
+const isle = ['tray', 'money', 'inbox', 'island'].includes(scene)
+const S = {
+  plate: { rest: 'zoo', tray: 'landing', animal: 'near', money: 'landing', inbox: 'stables', island: 'whole', danger: 'zoo' }[scene],
+  money: isle ? '$44.1M' : '$44.9M', moneyUp: !isle, guests: isle ? 1240 : 1725, goal: isle ? 1500 : 1800, by: isle ? 'August' : 'September',
+  rating: isle ? 68 : 74, level: scene === 'danger' ? 3 : isle ? 2 : 1, date: isle ? ['March', 'Mar', 2] : ['June', 'Jun', 1], letters: isle ? 2 : 1,
+  speed: scene === 'danger' || isle ? 1 : 2, paused: scene === 'money',
+  news: { tray: { face: 1, says: 'A stegosaurus wants more room than the landing has.' }, money: { face: 1, says: 'The first $22M of a month are ours. Of the rest 30% goes to the lease.' }, danger: { sign: 'animals', says: 'Basil is at the fence.' } }[scene] ?? null,
+  tray: null, win: null, hand: null,
+}
+const HUE = { land: 'land', animals: 'animals', houses: 'houses', rides: 'rides', garden: 'garden', evenings: 'evenings' }
+const NAME = { land: 'Land', animals: 'Animals', houses: 'Paths and houses', rides: 'Rides', garden: 'Garden', evenings: 'Evenings' }
+const h = (n) => `../heads/${n}.svg`, i = (n) => `../icons/${n}.svg`
+const TRAY = {
+  land: [['The high land', '$72M', i('field')], ['The town road', '$84M', i('track')], ['The town', '$604M', i('resort'), '$560M short']],
+  animals: [['Gallimimus', '$8M', h('gallimimus')], ['Dilophosaurus', '$17M', h('dilophosaurus')], ['Stegosaurus', '$19M', h('stegosaurus'), 'No room for its pen here'], ['Diplodocus', '$27M', h('diplodocus')], ['Triceratops', '$28M', h('triceratops')], ['Velociraptor', '$29M', h('velociraptor')], ['Tyrannosaurus', '$51M', h('tyrannosaurus'), '$6.9M short']],
+  houses: [['Path', '$20k', i('garden-stone')], ['Keepers’ yard', '$6M', i('yard')], ['Restaurant', '$4M', i('restaurant')], ['Hotel', '$12M', i('resort')], ['Guard post', '$5M', i('armoury')], ['Electric fence', '$1M', i('fence')]],
+  rides: [['Gondola', '$8M', i('station')], ['Coaster', '$40M', i('track')], ['Riding loop', '$22M', i('stable')]],
+  garden: ['trees', 'flowers', 'hedge', 'bench', 'lamp', 'fountain', 'statue', 'arch', 'pool'].map((n, k) => [['Trees', 'Flowers', 'Hedge', 'Bench', 'Lamp', 'Fountain', 'Statue', 'Arch', 'Pool'][k], ['$10k', '$10k', '$10k', '$50k', '$30k', '$400k', '$300k', '$200k', '$600k'][k], i('garden-' + n)]),
+  evenings: [['Night by lamplight', '$6M', i('garden-lamp')], ['Rockets', '$2M', i('garden-fountain')], ['The town’s day', '$12M', i('visitorCenter')]],
+}
+const CRATES = [['Bramble', 'triceratops'], ['Nettle', 'triceratops'], ['Copper', 'triceratops'], ['Hazel', 'velociraptor']]
+
+// ---- Sound: a key, the paper, the chime of the park's own loudspeakers.
+let ctx = null
+const tone = (f, t, len, v, type = 'sine') => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, ctx.currentTime + t); g.gain.linearRampToValueAtTime(v, ctx.currentTime + t + .004); g.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + t + len); o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + len) }
+const paper = (t, len, v, from, to) => { const n = ctx.sampleRate * len, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let k = 0; k < n; k++) d[k] = (Math.random() * 2 - 1) * Math.sin(Math.PI * k / n); const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; f.type = 'bandpass'; f.Q.value = .8; f.frequency.setValueAtTime(from, ctx.currentTime + t); f.frequency.linearRampToValueAtTime(to, ctx.currentTime + t + len); g.gain.value = v; s.connect(f).connect(g).connect(ctx.destination); s.start(ctx.currentTime + t) }
+const sound = (what) => {
+  try { ctx ??= new AudioContext() } catch { return }
+  if (what === 'press') { tone(210, 0, .05, .09, 'triangle'); paper(0, .02, .12, 2600, 1800) }
+  if (what === 'open') { paper(0, .16, .16, 700, 2400); tone(150, .13, .07, .08, 'triangle') }
+  if (what === 'shut') { paper(0, .1, .11, 2200, 700); tone(120, .08, .05, .06, 'triangle') }
+  if (what === 'take') { tone(330, 0, .06, .07, 'triangle'); tone(495, .045, .08, .05, 'triangle') }
+  if (what === 'no') tone(140, 0, .09, .09, 'square')
+  if (what === 'chime') { tone(784, 0, .6, .06); tone(622, .22, .9, .06) }
+}
+
+// ---- The windows.
+const head = (title, hue, own) => `<header><h2>${own ? `<input value="${title}" aria-label="Its name" style="--n:${title.length * 10.4}px">` : title}</h2><div class="hold"></div><button class="shut" data-do="shut" aria-label="Shut">${SIGN.shut}</button></header>`
+const pages = (all, on) => `<div class="pages" role="tablist">${all.map(([id, name]) => `<button role="tab" data-do="win" data-id="${id}" class="${id === on ? 'on' : ''}">${name}</button>`).join('')}</div>`
+const BOOKS = [['money', 'Money'], ['guests', 'Guests'], ['goals', 'Goals']]
+const live = (plate, x, y, w, zoom) => { const W = wide ? 1920 : 1280, H = wide ? 1080 : 800, k = zoom; return `<div class="live" style="background-image:url(../plates/${plate}-${size}.webp);background-size:${W * k}px ${H * k}px;background-position:${w / 2 - x * k}px ${71 - y * k}px"></div>` }
+const MONTHS = 'AMJJASONDJFM'
+const moneyChart = () => {
+  const d = [[18, 12], [21, 13], [24, 19], [22, 15], [27, 16], [31, 28], [30, 17], [36, 19], [41, 22], [39, 33], [46, 20], [51, 21]], Y = (v) => 100 - v * 1.72
+  return `<svg class="chart" viewBox="0 0 336 118" width="336" height="118" role="img" aria-label="Twelve months: in and out">${[20, 40].map((v) => `<path stroke="#d8d9cf" d="M12 ${Y(v) + .5}H298"/><text x="303" y="${Y(v) + 4}">$${v}M</text>`).join('')}<path stroke="#13272f" d="M12 100.5H298"/>${d.map(([a, b], k) => `<rect x="${14 + k * 24}" y="${Y(a)}" width="10" height="${100 - Y(a)}" fill="#1b8549"/><rect x="${25 + k * 24}" y="${Y(b)}" width="7" height="${100 - Y(b)}" fill="#f08a1f"/><text x="${23 + k * 24}" y="114" text-anchor="middle" class="${k === 11 ? 'now' : ''}">${MONTHS[k]}</text>`).join('')}</svg>`
+}
+const guestChart = () => {
+  const d = [310, 350, 420, 460, 540, 610, 640, 780, 860, 980, 1130, 1240], Y = (v) => 100 - v / 17.5, X = (k) => 20 + k * 24
+  return `<svg class="chart" viewBox="0 0 336 118" width="336" height="118" role="img" aria-label="Guests a month, and the goal"><path stroke="#d8d9cf" d="M12 ${Y(500) + .5}H298M12 ${Y(1000) + .5}H298"/><text x="303" y="${Y(500) + 4}">500</text><text x="303" y="${Y(1000) + 4}">1,000</text><g transform="translate(12 ${Y(1500) - 3})"><path stroke="#d92b1c" stroke-width="2" d="M0 1H286"/><path stroke="#f08a1f" stroke-width="2" d="M0 3H286"/><path stroke="#f6c22b" stroke-width="2" d="M0 5H286"/></g><text x="303" y="${Y(1500) + 4}" class="now">1,500</text><path fill="#13272f" fill-opacity=".1" d="M${X(0)} 100${d.map((v, k) => `L${X(k)} ${Y(v)}`).join('')}V100Z"/><path fill="none" stroke="#13272f" stroke-width="2.4" d="M${d.map((v, k) => `${X(k)} ${Y(v)}`).join('L')}"/><circle cx="${X(11)}" cy="${Y(1240)}" r="4" fill="#13272f"/><path stroke="#13272f" d="M12 100.5H298"/>${d.map((v, k) => `<text x="${X(k)}" y="114" text-anchor="middle" class="${k === 11 ? 'now' : ''}">${MONTHS[k]}</text>`).join('')}</svg>`
+}
+const held = (all, most) => all.map(([w, n]) => `<p><span>${w}</span><i style="width:${n / most * 118}px"></i><b>${n}</b></p>`).join('')
+const WIN = {
+  animal: { hue: 'animals', w: 320, body: () => head('Juniper', 0, true) + live('near', wide ? 1022 : 672, wide ? 372 : 276, 320, wide ? .92 : 1.36) + pages([['animal', 'The animal'], ['pen', 'Its pen']], 'animal') + `<div class="rows"><div class="row"><span>Stegosaurus</span><b>Eating</b></div><div class="row"><span>Visitors this month</span><b>612</b>${up}</div><div class="row"><span>The view on it</span><div class="stars">${SIGN.star.repeat(3)}</div></div><div class="row"><span>Hunger</span><b>Fed</b><div class="level"><i style="width:88%"></i></div></div><div class="row"><span>The fence</span><b>Holds</b><div class="level"><i style="width:70%"></i></div></div><div class="row"><span>Coat</span><div class="coats">${['#7c2f9b', '#c8502c', '#3f7d45', '#2f7fa8', '#d9a93a', '#e9e6da'].map((c, k) => `<button style="background:${c}" class="${k ? '' : 'on'}" aria-label="Coat ${k + 1}"></button>`).join('')}</div></div></div><div class="acts"><button class="act">Move <span>$1.0M</span></button><button class="act">Sell <span>+$8.0M</span></button></div>` },
+  pen: { hue: 'animals', w: 320, body: () => head('Juniper', 0, true) + live('near', wide ? 1120 : 740, wide ? 330 : 250, 320, wide ? .5 : .6) + pages([['animal', 'The animal'], ['pen', 'Its pen']], 'pen') + `<div class="rows">${[['Fence', ['#8a5a2b', '#e9e6da', '#39464b', '#d9a93a']], ['Ground', ['#c1622d', '#6fae3c', '#ead6a0', '#e8f0f2', '#7a5bb5']], ['Plants', ['#e08b2c', '#2c8a4b', '#d77fb0']], ['Sign', ['#efe9d2', '#c3b3e6', '#d9482a']]].map(([n, all]) => `<div class="row" style="min-height:31px"><span>${n}</span><div class="coats">${all.map((c, k) => `<button style="background:${c}" class="${k ? '' : 'on'}" aria-label="${n} ${k + 1}"></button>`).join('')}</div></div>`).join('')}</div><div class="acts"><button class="act">Electric fence <span>$1.0M</span></button></div>` },
+  money: { hue: 'ink', w: 336, from: 'money', body: () => head('Money') + pages(BOOKS, 'money') + `<div class="sum"><strong>$44.1M</strong><span>March so far <em class="up" style="color:var(--rise)">+$29.9M</em></span></div>` + moneyChart() + `<div class="two"><div><h3><i style="background:#1b8549"></i>In<b>$51.2M</b></h3>${[['Rooms', 22.4], ['Visits', 17.1], ['Rides', 7.6], ['Animals sold', 4.1]].map(([n, v]) => `<p><span>${n}</span>${v.toFixed(1)}</p>`).join('')}</div><div><h3><i style="background:#f08a1f"></i>Out<b>$21.3M</b></h3>${[['Food and wages', 9.6], ['Lease', 8.8], ['Rides, houses', 2.4], ['Guards, fences', .5]].map(([n, v]) => `<p><span>${n}</span>${v.toFixed(1)}</p>`).join('')}</div></div><div class="loan"><p><b style="font-weight:600">Loan $0M</b> <span>at 3.5% a month</span></p><button class="act" aria-label="Pay back">−</button><button class="act" aria-label="Borrow">+</button></div>` },
+  guests: { hue: 'ink', w: 336, from: 'guests', body: () => head('Guests') + pages(BOOKS, 'guests') + `<div class="sum"><strong>${S.guests.toLocaleString('en')}</strong><span>1,130 in February</span></div>` + guestChart() + `<div class="rows held" style="padding-top:0"><b style="font-weight:600">What keeps them away</b>${held([['No room free', 96], ['Too far to walk', 61], ['Seen it already', 34]], 96)}<b style="font-weight:600;padding-top:4px">What they say</b>${held([['A clear view', 412], ['It was asleep', 118], ['Too few benches', 57]], 412)}</div>` },
+  goals: { hue: 'ink', w: 336, from: 'guests', body: () => head('Goals') + pages(BOOKS, 'goals') + `<div class="rows" style="padding:12px"><b style="font-weight:700;font-size:17px">${S.goal.toLocaleString('en')} guests a month by ${S.by}</b><div class="goalof" style="padding:6px 0"><div class="run" style="height:12px"><i class="three" style="width:${S.guests / S.goal * 100}%;height:12px;background:linear-gradient(var(--s1) 0 4px,var(--s2) 4px 8px,var(--s3) 8px)"></i></div></div><div class="row"><span>The Tourist Board pays</span><b>$18M</b></div></div><div class="rows" style="border-top:1px solid var(--rule)">${[['Four kinds of animal', 'April'], ['1,000 guests a month', 'February'], ['A second hotel', 'January']].map(([a, b]) => `<div class="row"><span style="color:var(--ink)">${a}</span><span>${b}</span></div>`).join('')}</div>` },
+  inbox: { hue: 'ink', w: 336, from: 'post', body: () => head('Inbox') + `<div style="border-top:1px solid var(--rule)"><div class="letter new"><img src="${h('triceratops')}" alt=""><div><h3>A rancher</h3><p>He offers $15M for Bramble.</p></div><span class="till">until August</span><div class="acts"><button class="act">Sell <span>+$15M</span></button><button class="act">Keep</button></div></div><button class="letter new"><img src="${i('seal-tourism')}" alt=""><div><h3>Tourist Board</h3><p>1,500 guests a month by August.</p></div><span class="till">+$18M</span></button><button class="letter old"><img src="${i('track')}" alt=""><div><h3>Safari guide</h3><p>Plant-eaters on the open range, 5 of 24.</p></div><span class="till">+$6M</span></button></div>` },
+  range: { hue: 'land', w: 320, body: () => head('The open range', 0, true) + live('whole', wide ? 400 : 230, wide ? 520 : 372, 320, wide ? 1 : 1.35) + `<div class="rows"><div class="row"><span>Guests this month</span><b>350</b>${up}</div><div class="row"><span>It brings</span><b>+$0.8M</b></div><div class="row"><span>Guards</span><b>5 of 10</b><div class="level"><i style="width:50%"></i></div></div></div><div class="acts"><button class="act main">Go there</button><button class="act">Add land <span>$8M</span></button></div>` },
+  menu: { hue: 'ink', w: 190, from: 'menu', body: () => `<div class="list"><button>Settings</button><button>Sound</button><button>Saved parks</button><button>To the title</button></div>` },
+}
+
+// ---- Drawing.
+const news = () => { const n = S.news; return `<div class="news" aria-live="polite">${n ? `<button data-do="news" class="${n.sign ? 'bad' : ''}">${n.face ? `<span class="face"><img src="${i('adviser-neutral')}" alt="" style="transform:scale(1.25) translateY(2px)"></span>` : `<span style="--c:var(--red);--k:var(--ink);width:24px;flex:none">${SIGN[n.sign]}</span>`}<p>${n.says}</p></button>` : ''}</div>` }
+const bar = () => `<div class="bar" data-panel="bar" role="toolbar" aria-label="The park">
+  ${Object.keys(NAME).map((k, n) => `<button class="sign" style="--hue:var(--${HUE[k]})" data-do="tray" data-id="${k}" data-tip="${NAME[k]}" data-key="${n + 1}" aria-label="${NAME[k]}" aria-expanded="${S.tray === k}">${SIGN[k]}</button>`).join('')}
+  ${news()}<div class="gap"></div>
+  <button class="read post" data-do="win" data-id="inbox" data-at="post" data-tip="Inbox" data-key="I" aria-label="Inbox, ${S.letters} new" aria-expanded="${S.win === 'inbox'}" style="${S.win === 'inbox' ? '--hole:var(--ink)' : ''}">${SIGN.post}${S.letters ? `<span class="count">${S.letters}</span>` : ''}</button>
+  <button class="read" data-do="win" data-id="money" data-at="money" data-tip="Money" data-key="M" aria-expanded="${S.win === 'money'}">${S.money}${S.moneyUp ? up : down}</button>
+  <button class="read" data-do="win" data-id="guests" data-at="guests" data-tip="Goal: ${S.goal.toLocaleString('en')} guests a month by ${S.by}" aria-expanded="${S.win === 'guests' || S.win === 'goals'}">${SIGN.guests}<span class="goalof"><b>${S.guests.toLocaleString('en')}<small>of ${S.goal.toLocaleString('en')}</small></b><span class="run"><i class="three" style="width:${S.guests / S.goal * 100}%"></i></span></span>${up}</button>
+  <button class="read" data-do="win" data-id="guests" data-tip="The park’s rating, of 100" >${SIGN.rating}${S.rating}</button>
+  <button class="read shield ${S.level === 3 ? 'high' : ''}" data-tip="${['', 'All calm', 'Restless: Puddle is hungry', 'Basil is at the fence'][S.level]}" aria-label="Danger">${shield(S.level)}</button>
+  <span class="read date"><span class="long">${S.date[0]}, year ${S.date[2]}</span><span class="short">${S.date[1]}, yr ${S.date[2]}</span></span>
+  <div class="clock" role="group" aria-label="The clock"><button class="pause ${S.paused ? 'on' : ''}" data-do="pause" data-tip="${S.paused ? 'Go on' : 'Pause'}" data-key="Space" aria-label="Pause">${SIGN.pause}</button>${[1, 2, 3].map((n) => `<button class="${!S.paused && S.speed >= n ? 'on' : ''}" data-do="speed" data-id="${n}" data-tip="${['', 'Slow', 'Faster', 'Fastest'][n]}" aria-label="Speed ${n}">${SIGN.go}</button>`).join('')}</div>
+  <button class="menu" data-do="win" data-id="menu" data-at="menu" data-tip="Menu" aria-label="Menu" aria-expanded="${S.win === 'menu'}">${SIGN.menu}</button>
+</div>`
+const tile = ([name, price, pic, no], k) => `<button class="tile ${no ? 'no' : ''} ${S.hand === name ? 'hand' : ''}" data-do="take" data-id="${name}" ${no ? `data-tip="${no}" aria-disabled="true"` : ''}><span class="pic"><img src="${pic}" alt=""></span><b>${name}</b><span>${price}</span></button>`
+const tray = () => (S.tray ? `<div class="tray" data-panel="tray" style="--hue:var(--${HUE[S.tray]})" role="menu" aria-label="${NAME[S.tray]}"><div class="many">${TRAY[S.tray].map(tile).join('')}</div><button class="on" data-do="on" data-tip="More" aria-label="More">${SIGN.go}</button>${S.tray === 'animals' ? `<div class="pairs">${CRATES.map(([n, s]) => `<button class="tile ${S.hand === n ? 'hand' : ''}" data-do="take" data-id="${n}"><span class="pic"><img src="${h(s)}" alt=""></span><div><b>${n}</b><span>from the zoo</span></div></button>`).join('')}</div>` : ''}</div>` : '')
+
+let shown = { tray: null, win: null }, at = 0
+function draw() {
+  const kept = document.activeElement?.dataset?.id
+  if (shown.tray !== S.tray || S.tray) {
+    const was = $('.tray', ui)
+    if (was && !S.tray) { was.classList.add('shuts'); was.addEventListener('animationend', () => was.remove()) } else { was?.remove(); ui.insertAdjacentHTML('beforeend', tray()); const t = $('.tray', ui), m = $('.many', t); if (shown.tray === S.tray) t.style.animation = 'none'; else at = 0; t.classList.toggle('more', TRAY[S.tray].length * 90 > m.clientWidth + 2); m.scrollLeft = at }
+  }
+  ui.querySelector('.bar')?.remove()
+  ui.insertAdjacentHTML('beforeend', bar())
+  if (shown.win !== S.win) {
+    const was = $('.win', ui)
+    if (was) { if (S.win) was.remove(); else { was.classList.add('gone'); was.addEventListener('animationend', () => was.remove()) } }
+    if (S.win) placed()
+  }
+  shown = { tray: S.tray, win: S.win }
+  if (kept) ui.querySelector(`[data-id="${kept}"]`)?.focus({ preventScroll: true })
+}
+const THING = { animal: wide ? [865, 275, 1195, 450] : [567, 215, 813, 330], range: wide ? [180, 406, 600, 630] : [120, 290, 335, 440] }
+THING.pen = THING.animal
+function placed() {
+  const w = WIN[S.win], el = document.createElement('section')
+  el.className = `win${w.hue === 'ink' ? ' book' : ''}`; el.dataset.panel = 'window'; el.setAttribute('role', 'dialog'); el.style.cssText = `--w:${w.w}px;--hue:var(--${w.hue})`
+  el.innerHTML = w.body(); ui.append(el)
+  const W = innerWidth / words, H = innerHeight / words, high = el.offsetHeight, thing = THING[S.win]
+  let x, y
+  if (thing) {
+    const [x0, y0, x1, y1] = thing.map((v) => v / words)
+    x = x1 + 26 + w.w < W - 8 ? x1 + 26 : x0 - 26 - w.w
+    y = Math.max(8, Math.min(H - 44 - 12 - high, (y0 + y1) / 2 - high * .42))
+  } else {
+    const at = ui.querySelector(`[data-at="${w.from}"]`), b = at.getBoundingClientRect(), mid = (b.left + b.width / 2) / words
+    x = Math.min(W - 8 - w.w, Math.max(8, mid - w.w / 2)); y = H - 44 - 11 - high
+    el.insertAdjacentHTML('beforeend', `<div class="nib" style="top:100%;left:${Math.min(w.w - 24, mid - x - 9)}px"></div>`)
+  }
+  el.style.left = `${Math.round(x)}px`; el.style.top = `${Math.round(y)}px`
+  const top = $('header', el)
+  top?.addEventListener('pointerdown', (e) => { if (e.target.closest('button,input')) return; const dx = e.clientX / words - x, dy = e.clientY / words - y; $('.nib', el)?.remove(); const go = (m) => { x = m.clientX / words - dx; y = m.clientY / words - dy; el.style.left = `${x}px`; el.style.top = `${y}px` }; addEventListener('pointermove', go); addEventListener('pointerup', () => removeEventListener('pointermove', go), { once: true }) })
+}
+function tip(on, x, y) {
+  $('.tip', ui)?.remove()
+  // A sign whose tray is open says enough.
+  if (!on || on.getAttribute?.('aria-expanded') === 'true') return
+  const el = document.createElement('div')
+  el.className = 'tip'; el.dataset.panel = 'tip'
+  el.innerHTML = on.html ?? `${on.dataset.tip}${on.dataset.key ? `<kbd>${on.dataset.key}</kbd>` : ''}`
+  ui.append(el)
+  if (x === undefined) { const b = on.getBoundingClientRect(); x = (b.left + b.width / 2) / words - el.offsetWidth / 2; y = b.top / words - el.offsetHeight - 6 }
+  el.style.left = `${Math.max(4, Math.min(innerWidth / words - el.offsetWidth - 4, x))}px`; el.style.top = `${y}px`
+}
+
+// ---- What a press does.
+const does = {
+  tray(id) { S.hand = null; S.tray = S.tray === id ? null : id; sound(S.tray ? 'open' : 'shut') },
+  win(id) { S.win = S.win === id ? null : id; if (id === 'inbox' && S.win) S.letters = 0; sound(S.win ? 'open' : 'shut') },
+  shut() { S.win = null; sound('shut') },
+  on() { const m = $('.tray .many', ui); at = m.scrollLeft + m.clientWidth > m.scrollWidth - 4 ? 0 : at + m.clientWidth - 60; sound('press') },
+  take(id, el) { if (el.classList.contains('no')) return sound('no'); S.hand = S.hand === id ? null : id; sound('take') },
+  pause() { S.paused = !S.paused; sound('press') },
+  speed(id) { S.speed = Number(id); S.paused = false; sound('press') },
+  news() { S.news = null; sound('press') },
+}
+ui.addEventListener('click', (e) => { const el = e.target.closest('[data-do]'); if (!el) return e.target.closest('button') && sound('press'); tip(null); does[el.dataset.do](el.dataset.id, el); draw() })
+ui.addEventListener('pointerover', (e) => tip(e.target.closest('[data-tip]')))
+ui.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) tip(e.target.closest('[data-tip]')) })
+ui.addEventListener('pointerleave', () => tip(null))
+$('#ground').addEventListener('click', (e) => {
+  const x = e.clientX, y = e.clientY, hit = (k) => { const [a, b, c, d] = THING[k]; return x > a && x < c && y > b && y < d }
+  if (S.plate === 'near' && hit('animal')) S.win = 'animal'
+  else if (S.plate === 'whole' && hit('range')) S.win = 'range'
+  else { if (!S.tray && !S.win) return; S.tray = S.win = S.hand = null; sound('shut'); return draw() }
+  sound('open'); draw()
+})
+addEventListener('keydown', (e) => {
+  if (e.target.matches('input')) return e.key === 'Enter' && e.target.blur()
+  const k = Object.keys(NAME)[Number(e.key) - 1]
+  if (k) does.tray(k)
+  else if (e.key === 'Escape') { if (S.hand) S.hand = null; else if (S.win) S.win = null; else if (S.tray) S.tray = null; else return; sound('shut') }
+  else if (e.code === 'Space' && !e.target.closest('button')) does.pause()
+  else if (e.key === 'm') does.win('money')
+  else if (e.key === 'i') does.win('inbox')
+  else if (e.key.startsWith('Arrow') && e.target.closest('.tray')) { const all = [...ui.querySelectorAll('.tray .tile')]; return all[(all.indexOf(e.target) + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length].focus() }
+  else return
+  e.preventDefault(); draw()
+})
+
+// ---- The scene asked for.
+$('#ground img').src = `../plates/${S.plate}-${size}.webp`
+Object.assign(S, { tray: { tray: 'animals' }, animal: { win: 'animal' }, money: { win: 'money' }, inbox: { win: 'inbox' } }[scene] ?? {})
+if (Q.get('win')) S.win = Q.get('win')
+if (Q.get('tray')) S.tray = Q.get('tray')
+const cursor = (x, y) => ui.insertAdjacentHTML('beforeend', `<svg class="cursor" style="left:${x}px;top:${y}px" viewBox="0 0 24 24"><path fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round" d="M3 2V19L7.6 15 10.6 22 13.8 20.6 10.8 13.8H17Z"/></svg>`)
+document.fonts.ready.then(async () => {
+  draw()
+  // The tray is up before the pointer is laid on it.
+  if (scene === 'tray') await new Promise((on) => setTimeout(on, 260))
+  if (scene === 'tray') { const no = ui.querySelector('.tile.no'), b = no.getBoundingClientRect(); no.style.background = 'var(--sunk)'; tip(no); cursor((b.left + 50) / words, (b.top + 46) / words) }
+  if (scene === 'island') {
+    const [x, y] = wide ? [420, 520] : [238, 372]
+    over.innerHTML = `<svg style="position:absolute;inset:0" width="100%" height="100%"><path d="${wide ? 'M350 406 600 540 450 640 180 500Z' : 'M205 292 335 378 252 440 118 352Z'}" fill="#fff" fill-opacity=".16" stroke="#fff" stroke-width="2.5"/></svg><button class="mark" style="left:${wide ? 900 : 590}px;top:${wide ? 330 : 214}px" aria-label="Puddle is hungry"><b>${SIGN.food}</b></button>`
+    tip({ html: 'The open range<small>350 guests, +$0.8M</small>' }, x + 20, y + 18); cursor(x, y)
+  }
+  if (scene === 'danger') {
+    // Its own board, as it stands on the plate, larger, red and shaking.
+    const at = wide ? [704, 683, 94, 40] : [402, 541, 94, 42], k = 1.5
+    over.innerHTML = `<div class="alarm" style="left:${at[0] + at[2] / 2 - at[2] * k / 2}px;top:${at[1] + at[3] - at[3] * k}px"><div class="board" style="width:${at[2] * k}px;height:${at[3] * k}px;background-image:url(../plates/zoo-${size}.webp);background-size:${innerWidth * k}px ${innerHeight * k}px;background-position:${-at[0] * k}px ${-at[1] * k}px"><i></i></div></div>`
+  }
+})
+</script>
+</html>

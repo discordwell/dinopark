@@ -78,7 +78,7 @@ function placeHere(level: BreachLevel, b: BreachState): Place | null {
       const off = distance(p.at, at) / R.near[p.what]
       if (off > least || (off > 1 && b.reached?.some((r) => r.id === p.id) === true) || (p.side !== undefined && dot(sub(at, p.at), p.side) < 0) || (p.after === true && b.rooms?.last === undefined)) continue
       // A lamp on the other side of a wall he did not come to. (A hut's door he may stand beside, and a house he may be in.)
-      if ((off > 1 || (p.between === true && p.what !== 'house' && p.id !== last)) && !sees(level, at, p)) continue
+      if ((off > 1 || (p.between === true && p.what !== 'house' && p.id !== last)) && !sees(level, at, p, off > 1 ? TOPS[p.what] : 1)) continue
       best = p
       least = off
     }
@@ -93,9 +93,11 @@ function placeHere(level: BreachLevel, b: BreachState): Place | null {
   return wide === undefined ? null : nearest(wide.times)
 }
 
-/** Whether a thing is in open sight from there: its near side. */
-const sees = (level: BreachLevel, from: Vec2, { what, at, size = what === 'house' ? 8 : 0 }: Pick<Place, 'what' | 'at' | 'size'>): boolean =>
-  openBetween(level, from, size === 0 ? at : add(at, scale(sub(from, at), Math.min(1, size / Math.max(1e-6, distance(from, at))))), 1)
+/** What stands over a hedge or a bank, and is seen by its top from a way off: metres over the ground. */
+const TOPS: Partial<Record<Reached['what'], number>> = { lamp: 3, mark: 3, house: 3, hut: 2.5, flags: 2.4, gate: 2, sign: 2, stall: 2, bridge: 2 }
+/** Whether a thing is in open sight from there: its near side, `over` the ground. */
+const sees = (level: BreachLevel, from: Vec2, { what, at, size = what === 'house' ? 8 : 0 }: Pick<Place, 'what' | 'at' | 'size'>, over = 1): boolean =>
+  openBetween(level, from, size === 0 ? at : add(at, scale(sub(from, at), Math.min(1, size / Math.max(1e-6, distance(from, at))))), over)
 
 /** On his own feet above ground, in the night's own hands. */
 const onFoot = (b: BreachState): boolean =>

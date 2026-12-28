@@ -31,9 +31,12 @@ export const ROOM = {
   /** A ladder's foot or a tunnel's door, with a pen's name on it, is read from so near. */
   namedMetres: 3,
   mastBodyMetres: 0.6,
-  /** [guess] The hatch, its wheel and the lever are worked from within this many metres (the rack's, PLAYER.useRangeMetres). Undo: any. */
+  /** [guess] The hatch, its handle and the terminal are worked from within this many metres (the rack's, PLAYER.useRangeMetres). Undo: any. */
   reachMetres: PLAYER.useRangeMetres,
-  /** [09] rule 2, 08 section 5.3: "Turning the wheel takes time, about 3 seconds". It keeps its turn when let go. Undo: 0 (a press opens it). */
+  /**
+   * [09] rule 2, 08 section 5.3: "Turning the wheel takes time, about 3 seconds". It keeps its turn when let go. Undo: 0 (a press opens it). Since R447 it is a handle sunk in the lid (ROOM_ART.grip.handle), as long and as loud; `wheel`
+   * here, in the rules' names and in every kept game (`zones[].wheels`) is that handle.
+   */
   /** E let go within so long of going down at a wheel was a press, and they turn it to its end by themselves (far-4, 1012 to 1018 and 744: a gate wanted a press and a hatch wanted E held: "that cost me seconds twice"). */
   // 592 (day-6: a press of 0.4 seconds at the straw chute's rope counted as held and let go of, and nothing came of it): 0.7, it was 0.4.
   tapSeconds: 0.7,
@@ -65,17 +68,16 @@ export const ROOM = {
    * town's gate over it and its words are in one frame of the hands that work it. Undo: none (a place is needed).
    */
   leverOffWallMetres: 3,
-  /** Branch home/room-art: the all-clear's crank is worked from within this many metres of the way from that place to its wheel (it was reachMetres, 3, of the place alone: from the bench beside it, and not from the wheel's own side). Undo: reachMetres. */
-  /** 2026-12-23 (two-1, 1028: ten seconds at it with no hand; two-3, 501): and from farther, for the hands bring you up to it as they do to a wheel, to `machineStandMetres` of the crank. */
-  machineReachMetres: 2.4,
-  machineStandMetres: 0.35,
   /**
-   * [art] The lever's panel (zone.panel, 3 x 4 x 1.84; its stand-in 1.4 deep), against the wall, across and out from it:
-   * nobody walks into it (the step-mode walk, 2026-12-20, frame 271: a hand walked 1.4 m into it and saw only grey).
-   * Branch home/room-art, 2026-12-22: the all-clear in its place, 1.4 to 1.9 deep: its crank's handle stands 1.5 m out, and an
-   * arm's length from it the gate it holds is still whole in the frame. Undo: none while the panel is drawn.
+   * A hall's terminal (data/terminal.ts) answers from within this many metres of the way from that place to its front, and his feet bring him up to it.
+   * 2026-12-23 (two-1, 1028: ten seconds at the machine with no hand; two-3, 501).
    */
-  panel: { acrossMetres: 3, deepMetres: 1.9 },
+  machineReachMetres: 2.4,
+  /**
+   * The floor the terminal and what stands to either side of it take, against the wall, across and out from it (keeper.terminal, keeper.beside): nobody walks into it. R447: 1.05 deep; the
+   * siren's cabinet with its crank took 1.9. Undo: none while they are drawn.
+   */
+  panel: { acrossMetres: 3, deepMetres: 1.05 },
   /**
    * [guess] 09 rule 7's window: from below, a living animal within this many metres of a hatch is at its window (the
    * head, breath on the glass); none, grass and rain. Undo: 0 (the window always shows grass).
@@ -113,14 +115,9 @@ export const HOLDER = {
 export const ROOM_LOOK = {
   /** [art] The keeper's gate's whole span (gate.wicket, 8 m): the drawn fence stops either side of it. */
   wicketSpanMetres: 8,
-  /**
-   * [guess] The lever's E on the panel's face this high above the floor: just over the grip (zone.panel's grip pivot,
-   * Y 1.41; "beside the wheel, gun or grip", the art's), near the eye, so it stays in the frame of a player against the
-   * panel (at 2.4 m it went over the frame's top, the step-mode walk, frame 271). Branch home/room-art: 1.55 to 1.18, on
-   * the crank's rim, under the gate it holds. Undo: any the frame holds.
-   */
-  leverKeyMetres: 1.18,
-  /** [guess] The wheel's E this high above the pen's ground (the hatch's wheel is at 0.8 m). */
+  /** Where his hand goes to a hall's terminal: the edge of its casing, so high over the floor. */
+  leverKeyMetres: 1.2,
+  /** [guess] The handle's E this high above the pen's ground (it lies at 0.8 m). */
   wheelKeyMetres: 1.1,
   /** home/rooms: a hatch, a keeper's gate or a mast is drawn this near you (the night's fog is black by about 30 m); the gate's E this high; a mast's lamp this high (prop.mast). */
   seenMetres: 64,
@@ -199,7 +196,7 @@ export const PEN_WAYS = {
  * feeding animal by `share` (a second, or at once for a gate and a lid) at no distance, falling to nothing at `metres`;
  * left in quiet it settles by `settlesPerSecond`. At `stirsAt` it sighs and shifts, which is the warning; at 1 it is up. One
  * awake on its round comes to look at a gate or a wheel it hears. A wheel turned crouched turns `quietWheel` as fast and
- * carries less. A shot, and the siren, wake every animal of the zone's pens. [mine] all; undo: any.
+ * carries less. A shot, and the horns, wake every animal of the zone's pens. [mine] all; undo: any.
  */
 export const KEEPER_EARS = {
   largeMetres: 18,
@@ -216,35 +213,6 @@ export const KEEPER_EARS = {
   stirsAgainSeconds: 3,
   /** A round into a large animal of a pen stuns it (GUARD_SCENE's stun and rise), and it then keeps to the far corner for this long. */
   stunnedKeepsAwaySeconds: 40,
-} as const
-
-/**
- * R236: the all-clear. A siren wound by hand: E held at the machine turns its crank, its note climbs, and wound for
- * `seconds` it holds the steady note by itself for `holdsSeconds`, which is what an all-clear is; let go before that it runs
- * down `fallsShare` as fast as it climbed. It is heard over the room from `heardFromSeconds` of winding on: every
- * `callSeconds` it calls the nearest pair within `earshotMetres` of the mast to the mast (as a horn calls, RELAY_SEARCH), and
- * the animals of the zone's own pens go to stand over their hatches for `hatchSeconds` after it. `answerSeconds` after the steady
- * note begins the bolt of the town's gate that this room held drops on the machine's own little gate, seen and heard there. [mine] all.
- */
-export const ALL_CLEAR = {
-  seconds: 10,
-  fallsShare: 0.5,
-  heardFromSeconds: 1.5,
-  callSeconds: 3.5,
-  earshotMetres: 96,
-  holdsSeconds: 6,
-  /**
-   * 2026-12-24 (far-3: "they never leave"; it was 22 for all alike, gone before anyone had walked a tunnel to them): each stays its own time after the last of the siren, no two
-   * hatches of a room alike, and goes: one heard overhead is worth a wait, and never a long one.
-   */
-  hatchSeconds: [26, 62],
-  /** 2026-12-23: soon enough that you still stand before the machine whose little gate drops the bolt (it was 3, and from the town). */
-  answerSeconds: 1.5,
-  /** Playtest day-3, 2026-12-26: he wound six of the ten seconds, saw the bolt drawn apart, and walked three quarters of the landing to a gate that stayed shut and said nothing. The bolt strains
-   * by `strains` of its way while he winds and springs apart in `springs` seconds as it holds; who lets go tells himself what it wants, not oftener than `bidEvery` seconds. */
-  strains: 0.08,
-  springs: 0.3,
-  bidEvery: 20,
 } as const
 
 /** R235, 09 rule 7: an animal awake to you, or searching within `searchMetres`, as you go down waits at that hatch, `offMetres` from it, this long. [09] about 3 minutes. */

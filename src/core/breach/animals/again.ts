@@ -38,7 +38,7 @@ export function stepAgain(level: BreachLevel, given: BreachState): BreachState {
   if (given.prowl === undefined || given.phase !== 'crossing' || given.opening !== null) return given
   let b = given
   if (every(b.tick, A.looks, 0)) b = { ...b, prowl: aboutHim(level, b) }
-  // After the last siren none of them stays on this ground (R377).
+  // After the last sensor none of them stays on this ground (R377).
   if (b.tide !== undefined) return b
   if (every(b.tick, A.looks, 7) && b.actors.some((a) => a.gone?.until !== undefined)) b = come(level, b)
   if (level.prowl?.open !== undefined && every(b.tick, A.sets * TICK_HZ, 11)) b = goesOn(level, b)

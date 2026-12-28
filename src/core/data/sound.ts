@@ -1767,8 +1767,6 @@ export const BEHIND = {
  *   and laid down on its stop (the whole of it, as you go through: hatchDown, hatchUp).
  * - `ladder`: a boot on each steel rung and a hand on the rail, `rungs` of them `everySeconds` apart (after `open`).
  * - `hum`: the room's lights and air, held while you are in it (scene `below.inRoom`).
- * - `lever`: the lever thrown home (leverThrown): the spring's creak, its clunk, the contacts' snap; `alarmDies`: the alarm's
- *   hum after it, sagging `sag` in pitch and gone over `seconds`.
  * - `dart`: the dart gun's pop (pneumatic: no low report, as a pistol has) and its slow reload, `reloadSeconds` long.
  * - `stumble`, `slur`: a darted animal (3.1): its feet going from under it and its call slowed and sagging.
  * - `overhead`: from below, an animal walking within `metres` overhead, its feet through the ground (`lowpassHz`), at most one
@@ -1781,12 +1779,13 @@ export const BEHIND = {
 export const ROOM_SOUND = {
   gate: { level: 0.5, squealHz: [1800, 2500], squealSeconds: 0.22, squeal: 0.3, latchAt: 0.24, latchHz: [2600, 1400], latch: 1.6, rattleHz: 3400, rattleSeconds: 0.3, rattle: 0.6, rattleRateHz: 24, postHz: 110, postSeconds: 0.14, post: 0.25 },
   ratchet: { level: 1.4, everySeconds: 0.14, pawlHz: 2300, pawlRise: 0.3, bodyHz: 620, bodySeconds: 0.05, body: 0.7, ringHz: 1900, ringSeconds: 0.08, ring: 0.12, groanFrom: 0.7, groanHz: 85, groanSeconds: 0.16, groan: 0.35 },
+  /** R447: a hatch's handle: out of its bed, then grinding round, a dog out of its seat at each of `dogs` of the way; one grain every `everySeconds`. And a door's push plate: its click, and air into the cylinder. */
+  handle: { level: 1.1, everySeconds: 0.14, groanHz: [92, 138], groanBandHz: 520, groanSeconds: 0.2, groan: 0.9, gritHz: 1500, grit: 0.35, dogs: [0.2, 0.46, 0.72, 0.97], dogHz: 760, dogSeconds: 0.09, dog: 1.6, thudHz: 120, thud: 0.3 },
+  plate: { level: 0.6, clickHz: 1500, click: 1.1, thudHz: 150, thud: 0.6, airHz: [900, 2600], air: 0.5, seconds: 0.5 },
   ajar: { level: 0.55, suckHz: 3000, suckSeconds: 0.16, suck: 0.35, groanHz: 70, groanBandHz: 420, groanSeconds: 0.55, groan: 0.7, stayAt: 0.6, stayHz: 320, staySeconds: 0.2, stay: 0.8 },
   open: { level: 0.6, groanHz: [90, 62], groanBandHz: 380, groanSeconds: 0.95, groan: 0.75, clangAt: 1.0, clangHz: 880, clangSeconds: 0.8, clang: 0.7, thudHz: 170, thudSeconds: 0.18, thud: 0.9 },
   ladder: { level: 1, rungs: 6, everySeconds: 0.42, bootHz: 1100, rungHz: 460, rungSeconds: 0.16, rung: 0.8, handAt: 0.18, handHz: 2200, hand: 0.25 },
   hum: { level: 0.12, hz: 60, harmonics: [1, 2, 3, 5], airHz: 500, air: 0.5, inSeconds: 0.8, outSeconds: 0.5, rowSeconds: 6, heldSeconds: 600 },
-  lever: { level: 0.65, creakHz: 1200, creakSeconds: 0.2, creak: 0.5, clunkHz: 95, clunkToHz: 60, clunkSeconds: 0.22, clunk: 0.5, bodyHz: 420, bodySeconds: 0.16, body: 1.4, snapAt: 0.03, snapHz: 3200, snap: 1 },
-  alarmDies: { level: 0.35, at: 0.15, hz: [120, 180, 240], buzzHz: 2400, buzz: 0.25, seconds: 2.6, sag: 0.7 },
   dart: { level: 0.6, reloadLevel: 0.3, popHz: 1700, popSeconds: 0.03, pop: 1, hissHz: 4200, hissSeconds: 0.28, hiss: 0.3, ringHz: 2600, ringSeconds: 0.06, ring: 0.15, reloadSeconds: 2.6, breechHz: 2000, breech: 0.7, slideSeconds: 0.22, slideHz: 1400, slide: 0.25, seatAt: 0.7, seatSeconds: 0.45, seatHz: 1500, seat: 0.3, shutAt: 1.35, shutHz: 1800, shut: 0.9, chargeAt: 1.7, chargeSeconds: 0.7, chargeHz: 5000, charge: 0.25 },
   /** A darted animal (3.1): its feet going from under it, `feet` apart, the last dragged, and its own call slowed `long` times, sagging `cents`. */
   stumble: { level: 1.4, feet: [0, 0.17, 0.52], dragAt: 0.6, dragSeconds: 0.45, dragHz: 380, drag: 0.5 },
@@ -1808,10 +1807,9 @@ export const KEEPER_SOUND = {
   shut: { level: 0.8, groanHz: [58, 70], groanBandHz: 320, groanSeconds: 0.35, groan: 0.5, clangAt: 0.32, clangHz: 410, clangSeconds: 1.5, clang: 0.9, thudHz: 88, thudSeconds: 0.35, thud: 1, dogsAt: [0.62, 0.74], dogHz: 1250, dog: 0.5 },
   drip: { level: 0.32, hz: [820, 1500], seconds: 0.07, echoes: [[0.16, 0.4], [0.37, 0.18]], everySeconds: 2.3, metres: 7 },
   monitor: { level: 0.16, hz: 940, seconds: 0.1, everySeconds: 1.9, metres: 16 },
-  /** 2026-12-23. `rain`: drops on a hatch's lid, one row of them every `everySeconds`, heard to `metres`: the one hollow thing in a pen. `stones`: grit under a boot at an edge, and a few stones that go over and knock as they land. `bolt`: the all-clear's own (jobDone's ratchet and iron, small and close). */
+  /** 2026-12-23. `rain`: drops on a hatch's lid, one row of them every `everySeconds`, heard to `metres`: the one hollow thing in a pen. `stones`: grit under a boot at an edge, and a few stones that go over and knock as they land. */
   rain: { level: 0.2, everySeconds: 1.3, metres: 11, drops: 6, hz: [1180, 1740, 2650], ringSeconds: 0.16, bodyHz: 210, body: 0.35 },
   stones: { level: 0.34, gritHz: 2600, gritSeconds: 0.09, grit: 0.5, landsAt: [0.34, 0.47, 0.71], landsHz: [1250, 1700, 980], lands: 0.9 },
-  bolt: { level: 0.24 },
   grille: { level: 0.42, clickHz: 2600, click: 0.8, ringHz: [640, 1430], ringSeconds: 0.12, ring: 0.5, knockHz: 120, knock: 0.6, knockSeconds: 0.08 },
 } as const
 
@@ -1824,14 +1822,9 @@ export const HOUSE_SOUND = {
 
 /**
  * home/rooms, 2026-12-22 (R235, R236): what the night of rooms adds to them. [mine] every number.
- * - `siren`: the all-clear's, wound by hand: one grain of its note every `everySeconds` while it turns, `grainSeconds` long and laid
- *   over the next, its pitch climbing from `hz`'s first to its second with the share wound (a steel rotor's two rows of
- *   ports, `ports` apart), its loudness with it. `steady`: signalled, the top note held `holdSeconds` and run down over `fallSeconds`.
  * - `sleep`: a sleeper's breath, in and out in `seconds`, heard to `metres`; `sigh`: it shifts and lets a long breath go.
  */
 export const CLEAR_SOUND = {
-  siren: { level: 0.5, everySeconds: 0.16, grainSeconds: 0.36, hz: [105, 460], ports: 1.2, rough: 0.12, lowpassHz: 1700, from: 0.12 },
-  steady: { level: 0.55, holdSeconds: 6, fallSeconds: 3.5 },
   sleep: { level: 0.5, seconds: 3.4, everySeconds: 3.8, metres: 26, breathHz: [260, 170], breath: 1, throatHz: 62, throat: 0.5 },
   sigh: { level: 0.8, seconds: 1.5, breathHz: [620, 210], breath: 1, throatHz: 84, throat: 0.6, shiftAt: 0.15, shiftHz: 300, shift: 0.6 },
 } as const
