@@ -53,7 +53,11 @@ await driveBuild(2400, async (page, url) => {
   await page.waitForFunction(() => window.__areas !== undefined, undefined, { timeout: 300_000, polling: 200 })
   const his = await page.evaluate(([to, m]) => { const h = window.__areas!, r = h.run(); r.isle = { ...r.isle, cashM: 900, big: { on: r.isle.day, came: r.isle.day } }; h.enter('landing'); h.skip(to! - (r.tick % m!)); h.step(0.4); return { isle: h.isle(), tick: h.run().tick } }, [months(0.2), MONTH_TICKS])
   const lays = ownDayView(his.isle, his.tick, null)
-  if (lays) console.log('an evening called:', lays.refused, await page.evaluate((asked) => window.__areas!.act({ do: 'ownDay', asked }), { ...lays.asked, ahead: 0 }))
+  if (lays) console.log('an evening called:', lays.refused, await page.evaluate((asked) => window.__areas!.act({ do: 'ownDay', asked }), { ...lays.asked, ahead: 2 }))
+  /** On to this tick, whatever got out on the way brought home. */
+  const on = (tick: number): Promise<void> => page.evaluate((t) => { const h = window.__areas!; for (let i = 0; i < 60 && h.run().tick < t; i++) { h.skip(t - h.run().tick); if (h.run().escape) h.answer() } }, tick)
+  const eve = (Math.floor(his.tick / MONTH_TICKS) + 2) * MONTH_TICKS
+  await on(eve + months(0.3))
   await page.evaluate(() => {
     const h = window.__areas!, all = h.seat.guests(), near = (p: { x: number; z: number }): number => all.filter((q) => Math.hypot(p.x - q.x, p.z - q.z) < 12).length
     const at = [...all].sort((a, b) => near(b) - near(a))[0]
@@ -63,7 +67,8 @@ await driveBuild(2400, async (page, url) => {
   console.log('on his feet:', await page.evaluate(() => JSON.stringify([window.__areas!.seat.on(), window.__areas!.seat.where(), window.__areas!.seat.guests().length])))
   await shot('walks-day')
   for (const share of [0.8, 0.9, 0.98]) {
-    await page.evaluate(([to, m]) => { const h = window.__areas!; h.skip(to! - (h.run().tick % m!)); for (let k = 0; k < 20; k++) h.step(0.1) }, [months(share), MONTH_TICKS])
+    await on(eve + months(share))
+    await page.evaluate(() => { for (let k = 0; k < 20; k++) window.__areas!.step(0.1) })
     await shot(`walks-${share}`)
   }
 
