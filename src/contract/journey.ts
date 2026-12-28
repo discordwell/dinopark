@@ -58,7 +58,7 @@ export interface Journey {
   readonly eaten?: SpeciesId
   /** R427: what the night has had of his hunters. Absent: a night from before that; its pairs are of the kinds of each area's own pens. */
   readonly hunters?: HadHunters
-  /** The areas of the night, the landing first: those he lives in, at most JOURNEY.areas of them. */
+  /** The areas of the night, the landing first: every one of his in which animals live (R449); in a night begun before 2026-12-28 four at the most. */
   readonly areas: readonly HeartId[]
   /** R335: the opening's animal, whose own area he left it in: it has the walk to the town. Absent: not known yet, or none is out. */
   readonly big?: BigOut
@@ -300,6 +300,8 @@ export interface RoadSpec {
   readonly strays: readonly ParkStray[]
   /** R381: his areas that are not the night's: where the road goes by one its entrance stands shut (shutGates.ts). Absent: he has none, or a night from before. */
   readonly shut?: readonly ShutArea[]
+  /** R449: areas he has still to see to and that none of its arms goes to: no road off it that lies shut is one of theirs. Absent: there are none. */
+  readonly later?: readonly HeartId[]
   /** R437: a road he was on before 2026-12-27, whose bends were by chance: it goes on as it lay (journey/byChance.ts). Every other turns as the paper has it. */
   readonly byChance?: true
   /** R432: what those left who sat by it in the evening (camps.ts). Absent: a night from before 2026-12-27, whose stills lie wherever its road's number has them. */

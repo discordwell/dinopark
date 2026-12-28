@@ -1,6 +1,6 @@
 /** R449: a zone's id says its kind, its number and its place, so there may be two stables and three zoos, by day and by night. */
 import { describe, expect, it } from 'vitest'
-import type { RoadLevel, RoadSpec } from '../../contract/journey.ts'
+import type { Goal, RoadLevel, RoadSpec } from '../../contract/journey.ts'
 import { distance } from '../geom/vec2.ts'
 import { roadLies } from '../journey/roadLies.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -71,6 +71,26 @@ describe('an island with two stables and three zoos', () => {
     }
     expect(gateName(second!, { [second!]: 'Far barn' })).toBe('Far barn')
   }, 120_000)
+
+  // R449, "if you make it work, your night leads through dozens of hubs": until 2026-12-28 four at the most.
+  it('has a night through every one of them that has animals, by whichever gates he takes, and then the town', () => {
+    const with_ = isle.areas.filter((a) => a.site.pens.length > 0 && a.squares?.length !== 1).map((a) => a.id)
+    expect(with_.length).toBeGreaterThan(5)
+    for (const pick of [0, 1, 2]) {
+      let j = startJourney(isle), roads = 0
+      expect(new Set(j.areas)).toEqual(new Set(with_))
+      for (let at: Goal = j.areas[0]!; at !== 'town'; roads++) {
+        j = legAfter(isle, { ...j, done: [...j.done, at] }, 'road')
+        const { to, later = [] } = j.leg.kind === 'road' ? j.leg.road : { to: [] }, left = j.areas.filter((a) => !j.done.includes(a))
+        expect(to.length, `from ${at}`).toBe(left.length === 0 ? 1 : Math.min(3, left.length))
+        expect(new Set([...to, ...later]), `from ${at}`).toEqual(new Set(left.length === 0 ? ['town'] : left))
+        at = to[pick % to.length]!
+        if (at !== 'town') j = legAfter(isle, j, at)
+      }
+      expect(roads).toBe(with_.length)
+      expect(new Set(j.done)).toEqual(new Set(with_))
+    }
+  })
 
   // Two of six scripted nights stopped at this, 2026-12-27: a resort of one square has no room for the pen that a night is led by, and the road beside it, from which its houses are seen, could not be laid.
   it('has a night past a zone with nobody in it and no room for a pen', () => {

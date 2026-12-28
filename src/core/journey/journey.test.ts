@@ -89,11 +89,10 @@ describe('the night across the island', () => {
     road = nextLeg(isle, goneOut(landing))
   }, 240_000)
 
-  it('begins on the landing and goes through the areas he built in, four at the most, and then the town', () => {
+  it('begins on the landing and goes through the areas he built in, and then the town', () => {
     const j = startJourney(isle)
     expect(j.areas[0]).toBe('landing')
     expect(j.areas.length).toBeGreaterThanOrEqual(2)
-    expect(j.areas.length).toBeLessThanOrEqual(4)
     for (const id of j.areas) expect(isle.areas.find((a) => a.id === id)!.site.pens.length, id).toBeGreaterThan(0)
     expect(goalsOf(j), 'only where a hall has still to sound').toEqual(j.areas)
     expect(goalsOf({ ...j, done: j.areas })).toEqual(['town'])
