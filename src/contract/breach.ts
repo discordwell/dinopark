@@ -1211,7 +1211,7 @@ export interface Learned {
 }
 
 /** R431: what the same ones go by on a night on which they come again: he has his hands full (a wheel, a crank, his gun open, a dressing); his lamp burns; and fewer of them than four are on their feet on this ground. */
-export interface SameOnes { readonly hands: boolean; readonly lamp: boolean; readonly few: boolean }
+export interface SameOnes { readonly hands: boolean; readonly lamp: boolean; readonly few: boolean; /** The pairs of which one is left, and there is another such of its kind for it to go to: it does that first. */ readonly seekers: ReadonlySet<PackId> }
 
 export interface AnimalTickInput {
   readonly tick: Tick

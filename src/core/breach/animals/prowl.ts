@@ -403,7 +403,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   }
 
   // R431: one alone, on a night on which the same ones come again.
-  const lonely_ = input.same !== undefined && AGAIN.rings.on && pair.length === 1 && pen === null && !isLone(level, m.pack) && !asleepIn && !hidden && pair[0]!.mode !== 'leap'
+  const lonely_ = input.same !== undefined && !input.same.seekers.has(m.pack) && AGAIN.rings.on && pair.length === 1 && pen === null && !isLone(level, m.pack) && !asleepIn && !hidden && pair[0]!.mode !== 'leap'
   /** Round behind him from where it is, if it is no farther off than that; null: it cannot. */
   const round_ = (was: PairMind): PairMind | null => (!lonely_ || distance(pair[0]!.at, player.at) > AGAIN.rings.from || distance(pair[0]!.at, player.at) <= AGAIN.rings.upon ? null : goesRound(level, { ...was, sensed: here, hadYou: tick }, endNow(pair[0]!.id), here))
   // One falls to his gun, its own mate or one it hears fall as it comes, looks for him or is called: no more by that way.

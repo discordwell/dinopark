@@ -20,6 +20,7 @@ import { atTheDoor } from '../../testing/cut.ts'
 import { isleWith } from '../../testing/isleWith.ts'
 import { withOneNight } from '../oneNight.ts'
 import { inTheLight } from '../wayLamps.ts'
+import { sameOnes } from './again.ts'
 import { bringsNear, setLooking } from './prowl.ts'
 import { roundOf, yawOf } from './prowlRounds.ts'
 import { whoIs } from './spawn.ts'
@@ -190,6 +191,16 @@ it('has two that are alone find each other, and each is who it was', () => {
   // One of them falls: it is that one that fell, and not the one whose pair it was.
   const goes = both.find((a) => a.own !== undefined)!, had = hadAfter(act.journey!.hunters!, level, { ...act.breach, actors: act.breach.actors.map((a) => (a.id === goes.id ? { ...a, mode: 'dead' as const } : a)) }, 0), h = whoIs(level, goes)!
   expect(had.fell).toEqual([{ area: h.area, home: h.home, n: 1 }])
+}, 300_000)
+
+it('sends whoever has lost its other to one that has lost its own before it goes round him, and only then', () => {
+  const { level, breach: b } = landing, [one, two] = freeOnes(landing).map((m) => b.actors.find((x) => x.pack === m.pack)!), pairs = { ...level, packs: level.packs.map((p) => (p.id === one!.pack || p.id === two!.pack ? { ...p, count: 2 } : p)) }
+  const at = (kind: Actor['kind'], far: number): BreachState => ({ ...b, actors: b.actors.map((a): Actor => (a.id === two!.id ? { ...a, kind, at: { x: one!.at.x + far, z: one!.at.z } } : a)) })
+  expect([...sameOnes(pairs, at(one!.kind, 40)).seekers].sort()).toEqual([one!.pack, two!.pack].sort())
+  // Too far off, of another kind, or alone from the first: there is nobody for it to go to.
+  expect(sameOnes(pairs, at(one!.kind, AGAIN.twos.from + 20)).seekers.size).toBe(0)
+  expect(sameOnes(pairs, at(one!.kind === 'velociraptor' ? 'dilophosaurus' : 'velociraptor', 40)).seekers.size).toBe(0)
+  expect(sameOnes(level, at(one!.kind, 40)).seekers.size).toBe(0)
 }, 300_000)
 
 it('has none run over him in the tunnel that cannot have come there (R384): not one he had by him just now, far off', () => {

@@ -340,12 +340,15 @@ export const AGAIN = {
    */
   rings: { on: true as boolean, metres: [7.5, 10.5], sides: [0.35, 1.05], calls: 2, most: 18, upon: 4.2, patient: { upright: 3, low: 5 }, turns: 50, picture: 55, flits: 8.5, nose: 24, still: 7, loses: 5, sure: 0.4, from: 32, breaks: 5 },
   /** Two of a kind that have lost each its other, he having left both behind, find each other: from no farther than this; within `together` they are two. */
-  twos: { on: true as boolean, from: 230, together: 14 },
+  twos: { on: true as boolean, from: 230, together: 14, /** Out of his sight and hearing for so many seconds it sets off to the other. */ behind: 6 },
   /** With fewer than four of his on their feet on a ground with open places, one that was only hurt is up again after so much of its time. */
   fewUp: 0.5,
   /** And one that falls to his gun there counts for so many: of five, one is a fifth (PROWLERS.learns.after). */
   fewTeach: 4,
-  /** Where he owns too few for a ground one that has bitten him lets him be for so much of its time (YOU_HURT.packLetsBeSeconds): elsewhere the next is on him by then. */
+  /**
+   * Where he owns too few for a ground, and has hurt one of them, one that has bitten him lets him be for so much of its time (YOU_HURT.packLetsBeSeconds): elsewhere the next is on him by then. Whoever has hurt none
+   * has all of it: the same one had him twice on one ground, and that was most of what a hider's night began again for (2026-12-28).
+   */
   letsBe: 0.5,
   /** From the last ground on to this one: a way is so much longer than the straight line, and none comes within so many metres of him. */
   winds: 1.25, comes: 60,

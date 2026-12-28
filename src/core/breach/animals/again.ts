@@ -39,6 +39,7 @@ export function sameOnes(level: BreachLevel, b: BreachState): SameOnes {
   const h = b.hands, hands = h !== undefined && (h.open > 0.2 || h.binding !== undefined || h.arm !== undefined || h.swap !== undefined)
   return {
     hands: hands || (b.useHeld && usableOf(level, b)?.kind === 'wheel'), lamp: lampBurns(b) && b.player.underground === null,
+    seekers: new Set(A.twos.on ? twosOf(widowed(level, b)).flatMap(({ p, q }) => [p.m.pack, q.m.pack]) : []),
     few: level.prowl?.open !== undefined && b.actors.filter((a) => laidWith(a) !== null && a.mode !== 'dead').length < 4,
   }
 }
@@ -103,8 +104,8 @@ function free(level: BreachLevel, b: BreachState, kind: Actor['kind']): readonly
 const offWay = (at: readonly Vec2[], p: Vec2): number => offLine(at, p).d
 
 /** Calm, on its round or on its way back to it, awake, and out of his sight and hearing for a while. */
-const leftBehind = (b: BreachState, m: PairMind, first: Actor): boolean =>
-  (m.knows === 'unaware' || m.knows === 'givingUp') && first.prowl?.does !== 'calls' && (b.tick as number) - ((m.about ?? 0) as number) >= ticks(A.behind) && (first.standoff ?? 0) >= 0 && first.busy === undefined
+const leftBehind = (b: BreachState, m: PairMind, first: Actor, seconds: number = A.behind): boolean =>
+  (m.knows === 'unaware' || m.knows === 'givingUp') && first.prowl?.does !== 'calls' && (b.tick as number) - ((m.about ?? 0) as number) >= ticks(seconds) && (first.standoff ?? 0) >= 0 && first.busy === undefined
 
 /** `m` on its way to `at`, by a way that was found, as fast as it can but for the last of it; `on`: the round it takes up there. Both of a pair take that way. */
 function sentTo(b: BreachState, m: PairMind, way: readonly Spot[], metres: number, at: Spot, on: Pick<PairMind, 'on' | 'along'>): BreachState {
@@ -131,7 +132,7 @@ function seekOn(level: BreachLevel, b: BreachState): BreachState {
   if (m === undefined) return b
   const s = m.seeks!, first = b.actors.find((a) => a.pack === m.pack && a.mode !== 'dead'), of = `${m.pack}:${s.until}`, over = b.tick >= s.until
   const { seeks: _s, ...rest } = m, without = (): BreachState => ({ ...b, prowl: b.prowl!.map((x) => (x.pack === m.pack ? rest : x)) })
-  if (first === undefined || m.visits !== undefined || !leftBehind(b, m, first)) return without()
+  if (first === undefined || m.visits !== undefined || !leftBehind(b, m, first, A.twos.behind)) return without()
   let job = looking.get(level)
   if (job?.of !== of) looking.set(level, (job = { of, on: wayInSteps(level, HUNTER(first.kind, true), s.from, s.to, A.looksFor, (p) => (distance(p, s.him) < A.wide + 3 ? A.dear : 0)) }))
   // Whatever it has by then, it is over in that tick.
@@ -141,16 +142,21 @@ function seekOn(level: BreachLevel, b: BreachState): BreachState {
   return way == null || !way.there || offWay(way.at, b.player.at) < A.wide || distance(first.at, s.from) > 6 ? without() : sentTo(without(), rest, way.at, way.metres, s.to, { on: s.on, along: s.along })
 }
 
+interface Widowed { readonly m: PairMind; readonly one: Actor }
+/** Those that have lost their other, out on this ground; whoever was alone from the first stays so (R427). */
+const widowed = (level: BreachLevel, b: BreachState): readonly Widowed[] => (b.prowl ?? []).flatMap((m) => {
+  const all = b.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead'), one = all[0]
+  return all.length !== 1 || one === undefined || (one.own === undefined && (level.packs.find((p) => p.id === m.pack)?.count ?? 0) < 2) || isLone(level, m.pack) || roundOf(level, m)?.pen !== undefined || b.actors.some((a) => a.grazed?.away?.pack === m.pack) ? [] : [{ m, one }]
+})
+/** Two and two of a kind among them that are near enough to find each other, the nearest first. */
+const twosOf = (of: readonly Widowed[]): readonly { readonly p: Widowed; readonly q: Widowed; readonly d: number }[] =>
+  of.flatMap((p, i) => of.slice(i + 1).flatMap((q) => (p.one.kind !== q.one.kind ? [] : [{ p, q, d: distance(p.one.at, q.one.at) }]))).filter((x) => x.d <= A.twos.from).sort((x, y) => x.d - y.d || (x.p.m.pack as number) - (y.p.m.pack as number))
+
 /** Of two of a kind that have lost each its other the one goes to the other, and goes with it from then on; who each of them is stays as it was (`Actor.own`). */
 function findEachOther(level: BreachLevel, b: BreachState): BreachState {
   if (!A.twos.on) return b
-  const alone = b.prowl!.flatMap((m) => {
-    const all = b.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead'), one = all[0]
-    // Whoever was alone from the first stays so (R427).
-    return all.length !== 1 || one === undefined || (one.own === undefined && (level.packs.find((p) => p.id === m.pack)?.count ?? 0) < 2) || isLone(level, m.pack) || roundOf(level, m)!.pen !== undefined || !leftBehind(b, m, one) || b.actors.some((a) => a.grazed?.away?.pack === m.pack) ? [] : [{ m, one }]
-  })
-  const two = alone.flatMap((p, i) => alone.slice(i + 1).flatMap((q) => (p.one.kind !== q.one.kind ? [] : [{ p, q, d: distance(p.one.at, q.one.at) }]))).sort((x, y) => x.d - y.d || (x.p.m.pack as number) - (y.p.m.pack as number))[0]
-  if (two === undefined || two.d > A.twos.from) return b
+  const two = twosOf(widowed(level, b).filter(({ m, one }) => leftBehind(b, m, one, A.twos.behind)))[0]
+  if (two === undefined) return b
   // Who is on its way already goes on to the other; else the second of them.
   const [goes, stays] = two.p.m.visits !== undefined ? [two.p, two.q] : [two.q, two.p]
   if (two.d <= A.twos.together) {
