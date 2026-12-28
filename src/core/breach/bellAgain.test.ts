@@ -23,7 +23,7 @@ import { usableOf } from './usable.ts'
 let laid: BreachAct
 beforeAll(() => {
   const played = playIsle(8, landingZoo(8), 'sensible', 8, { breeds: 'none' }).isle, area = 'townroad' as const, seen: HeartId[] = ['landing', area]
-  const isle = areaOf(played, area) === undefined ? { ...played, areas: [...played.areas, stocked(8, area)] } : played
+  const isle = areaOf(played, area) === undefined ? { ...played, areas: [...played.areas, stocked(8, area, 4)] } : played
   laid = layLeg(isle, { ...startJourney(isle), areas: seen, seen, done: ['landing'], leg: { kind: 'area', area } })
 }, 400_000)
 
