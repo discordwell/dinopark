@@ -221,6 +221,8 @@ await driveBuild(3000, async (page, url) => {
         }
         const after = await area(id), pen = after.site.pens.at(-1), reaches = pen && after.site.pens.length > a.site.pens.length ? `; a walk to it ${after.site.pathParent[penEnds(pen).front] === -2 ? 'NO' : 'yes'}, a lane ${after.site.laneParent[penEnds(pen).back] === -2 ? 'no' : 'yes'}` : ''
         await tells(what, a, reaches, heard)
+        // The whole zone again: what is drawn over it next would begin outside the window.
+        await look(id, 230)
       }
       await look(id, 230)
       // One off the plane first: some seconds after one of his own has a place others are for sale (R421).
