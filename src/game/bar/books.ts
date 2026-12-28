@@ -53,7 +53,7 @@ export function moneyHtml(cashM: number, all: readonly MoneyMonth[], picked: num
 export function guestsHtml(all: readonly GuestMonth[], picked: number | null, ask: number | null, away: readonly Said[], says: readonly Said[], head: string, rows: string): string {
   const months = all.slice(-BACK), at = monthAt(months, picked), most = Math.max(20, ask ?? 0, ...months.map((m) => m.guests)) * 1.04, runs = at === months.at(-1)
   const told = (name: string, of: readonly Said[]): string => {
-    const top = [...of].filter((s) => s.n > 0).sort((a, b) => b.n - a.n).slice(0, 4)
+    const top = [...of].filter((s) => s.n > 0).sort((a, b) => b.n - a.n).slice(0, 2)
     return top.length ? `<div class="b-told"><h3>${name}</h3>${top.map((s) => `<p><span>${esc(s.what)}</span><b>${count(s.n)}</b></p>`).join('')}</div>` : ''
   }
   return head + (!at ? '' :

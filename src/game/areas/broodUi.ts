@@ -8,6 +8,7 @@ import type { Clutch } from '../../core/areas/state.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { Genes } from '../../core/data/genes.ts'
 import { animalName } from '../../core/view/fbWords.ts'
+import { WISH_SAYS } from './breedWords.ts'
 import { SAY_NURSE } from './nurseUi.ts'
 import { esc, money } from '../builder/panels.ts'
 import type { PairReading } from '../../core/areas/hatchery.ts'
@@ -52,7 +53,7 @@ export const restButton = (r: Resting, cls: 'wide' | 'lets' | ''): string => {
 }
 
 /** `places`: the young by their keys as they lie in the list, null where one has just left. */
-export function youngTab(a: AreaReading, use: YoungUse, places: readonly (number | null)[]): string {
+export function youngTab(a: AreaReading, use: YoungUse, places: readonly (number | null)[], goal = ''): string {
   const b = a.brood!, pens = new Map(a.area.site.pens.map((p) => [p.id, p]))
   const pairs = b.pairs.map((p) => {
     const [x, y] = [pens.get(p.pens[0])!, pens.get(p.pens[1])!], rests = use.rests(a, p), full = rests?.now === 'full', s = pairSays(a, p, full)
@@ -77,7 +78,7 @@ export function youngTab(a: AreaReading, use: YoungUse, places: readonly (number
   const laying = b.pairs.filter((p) => p.lays && use.rests(a, p)?.now !== 'full').length, looks = use.looks()
   // Whom they are to be hidden from, and the click that shows where (breeds-1, breeds-2: rows of hedge and one gap nobody named).
   const seen = b.pairs.some((p) => p.why === 'hunter') || b.young.some((y) => y.hides !== null)
-  return `<div class="sub">Pairs, ${laying} of ${b.holds.nests} laying</div>${[...pairs, ...apart].join('') || '<div class="dim">Two of a kind that see each other lay here.</div>'}${seen ? '<button class="tile" data-a="hide"><span>Hide them: show me where</span></button>' : ''}` +
+  return `${goal && `<div class="sub">${WISH_SAYS.toward}</div>${goal}`}<div class="sub">Pairs, ${laying} of ${b.holds.nests} laying</div>${[...pairs, ...apart].join('') || '<div class="dim">Two of a kind that see each other lay here.</div>'}${seen ? '<button class="tile" data-a="hide"><span>Hide them: show me where</span></button>' : ''}` +
     (eggs.length || looks !== null ? `<div class="sub">On the lamp</div>${eggs.join('')}${anyway.join('')}${looks === null ? '' : `<button class="tile" data-b="nurse"><span>${esc(SAY_NURSE.button)}<small class="dim" style="display:block">${esc(looks)}</small></span></button>`}` : '') +
     `<div class="sub">In the yard, ${b.young.length} of ${b.holds.room}</div>${young.join('') || '<div class="dim">Nobody yet.</div>'}${sell}`
 }

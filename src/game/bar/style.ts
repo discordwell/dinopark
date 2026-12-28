@@ -87,7 +87,7 @@ export const BAR_CSS = `
 
 /* One window at a time, over the reading it is of. */
 .b-win{position:absolute;width:${WINDOW.wide}px;max-height:min(${WINDOW.high}px,calc(100cqh - ${BAR_HIGH + 20}px));bottom:${BAR_HIGH + 11}px;display:flex;flex-direction:column;background:var(--b-paper);border-radius:var(--b-round);box-shadow:var(--b-shade);z-index:4;animation:b-opens var(--b-comes)}
-.b-win .in{background:var(--b-paper);color:var(--b-ink)}
+.b-win .in{color:var(--b-ink)}
 @keyframes b-opens{from{transform:translateY(10px);opacity:0}}
 .b-win header{flex:none;display:flex;align-items:center;gap:10px;height:36px;padding-left:12px;background:var(--b-head);color:var(--b-head-ink);cursor:grab;touch-action:none}.b-win header:active{cursor:grabbing}
 .b-win .hold{flex:1;height:10px;background:var(--b-hold)}
@@ -95,7 +95,8 @@ export const BAR_CSS = `
 .b-win .nib::before{content:"";position:absolute;left:3px;top:-7px;width:12px;height:12px;background:var(--b-paper);transform:rotate(45deg);box-shadow:0 0 0 1px var(--b-edge)}
 .b-win h2{margin:0;font:700 var(--b-title)/1.2 var(--b-type)}
 .b-win header button{width:36px;height:36px;display:grid;place-items:center}.b-win header .ic{width:13px;height:13px}
-.b-win .in{overflow:auto;scrollbar-width:thin;padding:4px 0 8px;border-radius:inherit}
+/* Where there is more than it shows, a shade lies over that end: it lies still, and paper that goes with the words covers it at their own ends. */
+.b-win .in{overflow:auto;scrollbar-width:thin;padding:4px 0 8px;border-radius:inherit;background:linear-gradient(var(--b-paper) 40%,transparent) top/100% 34px no-repeat local,linear-gradient(transparent,var(--b-paper) 60%) bottom/100% 34px no-repeat local,linear-gradient(var(--b-rule),transparent) top/100% 11px no-repeat scroll,linear-gradient(transparent,var(--b-rule)) bottom/100% 11px no-repeat scroll,var(--b-paper)}
 .b-win .figure{padding:6px 12px 2px;font-size:var(--b-figure);font-weight:700;line-height:1.15}
 .b-win .row{display:flex;align-items:center;gap:8px;min-height:25px;padding:0 12px}.b-win .row>span:first-child{flex:1;color:var(--b-dim)}.b-win .row b{font-weight:600}
 .b-win .run{margin:4px 12px 6px;height:9px}

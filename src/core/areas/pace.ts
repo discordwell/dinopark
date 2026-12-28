@@ -17,7 +17,7 @@ import { nextLandM } from './landActs.ts'
 import { areaOf, type Isle } from './state.ts'
 
 /** What can come: in the order they are thought of when several are ready. */
-export type Thing = 'want' | 'looks' | 'host' | 'laboratory' | 'family' | 'nursery' | 'hedge' | 'drawing' | 'gondola' | 'area'
+export type Thing = 'looks' | 'host' | 'laboratory' | 'family' | 'nursery' | 'hedge' | 'drawing' | 'gondola' | 'area'
 /** The last that came, a letter among them; the tick it came at, and whether he has been to look at it. */
 export interface Brought { readonly thing: Thing | 'letter' | 'orders'; readonly at: number; readonly looked: boolean }
 
@@ -49,8 +49,6 @@ export const justHatched = (isle: Isle): string | null => isle.bred.kin.find((k)
 export function thingsReady(isle: Isle, at: HeartId | null): Thing[] {
   const area = at && areaOf(isle, at), site = area ? area.site : null, settled = site !== null && site.pens.length > 2, out: Thing[] = []
   const brood = isle.areas.some((a) => a.brood), nextM = nextLandM(isle), rides = isle.areas.some((a) => a.site.coasters?.length || a.site.chalk)
-  // An egg first, then what comes out of it, then what else could be done with eggs.
-  if (firstHatched(isle) && !isle.bred.want) out.push('want')
   // So many clutches that choosing has become a duty, and she has not asked him yet what he looks for (R393).
   if (isle.bred.looks === undefined && isle.bred.clutches >= PACE.looksClutches) out.push('looks')
   // The beds and the seats have become bookkeeping, and the hotel manager has not asked him yet whether he shall see to them (R422).
