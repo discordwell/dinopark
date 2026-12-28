@@ -80,7 +80,7 @@ describe('an electric fence', () => {
   it('holds who was warned of, and the first out is another behind wire', () => {
     for (let seed = 1; seed <= 5; seed++) {
       const run = before('wire', seed), warned = threatView(run, 1e6)!
-      expect(warned.warns).toContain('Plain wire')
+      expect(warned.warns).toContain('plain wire')
       expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'fence', id: warned.pen!, fence: 'electric' } })).toBe(true)
       const [held, out, ...more] = untilOut(run)
       expect(held).toMatchObject({ held: warned.pen })

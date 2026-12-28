@@ -108,14 +108,14 @@ const speciesName = (s: SpeciesId): string => SPECIES[s].name
  * A hungry pen no keeper yard on our land can reach: the advisor's click is to move the pen, and his line says so
  * (stranger R, Marrow: "Put a keeper yard beside its lane" could not be followed; every yard ghost said +0).
  */
-export const BOWL_MOVE = (name: string): string => `${name} is hungry, and no yard spot reaches it. Click ${name} to move it.`
+export const BOWL_MOVE = (name: string): string => `${name} is hungry, and no yard would reach it: move ${name}.`
 /**
  * Round twenty-three: no new pen opens a themed tower, and moving one of the park's own does (7 parks of 20 at the
  * investors' letter, round twenty-two); the advisor names the pen to move and the scene it completes.
  */
-export const TOWER_MOVE = (name: string, tag: Tag): string => `Move ${name} by the ${SCENE_NAME[tag]}: three of a kind to be seen at once, and a viewing tower can go up there. Click ${name} to move it.`
+export const TOWER_MOVE = (name: string, tag: Tag): string => `Move ${name} by the ${SCENE_NAME[tag]}: three make a viewing tower.`
 /** The same where the move is a turn where it stands: its platform to the side that sees the other two. */
-export const TOWER_TURN = (name: string, tag: Tag): string => `Turn ${name} where it stands: three of a kind to be seen at once by the ${SCENE_NAME[tag]}, and a viewing tower can go up there. Click ${name} to move it.`
+export const TOWER_TURN = (name: string, tag: Tag): string => `Turn ${name} to the ${SCENE_NAME[tag]}: three make a viewing tower.`
 /** Where s.11's armoury is made, said after the section. */
 export const ARMOURY_WHERE = 'Click a station to certify it.'
 
@@ -124,28 +124,28 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
   // s.11's armoury is certified from a station's own card: the line says where (stranger I, 278, 280).
   section: (n) => (n.kind !== 'section' ? '' : n.section === 's11' ? `${SECTIONS.s11.text} ${ARMOURY_WHERE}` : SECTIONS[n.section as SectionId].text),
   // The words lane's item 13: the gold line in the hand, named where the yard is asked for.
-  bowl: (n, name) => (n.kind === 'bowl' ? `${name(n.pen)} is hungry. Put a keeper yard beside its lane: the gold line shows whom it feeds.` : ''),
+  bowl: (n, name) => (n.kind === 'bowl' ? `${name(n.pen)} is hungry: put a keepers’ yard beside its lane.` : ''),
   // Core (round five, the builder's ask (b)): a broken pen with no path to its front; the words are the builder's to change.
-  path: (n, name) => (n.kind === 'path' ? `Guests cannot reach ${name(n.pen)}’s front. Turn or move the pen.` : ''),
+  path: (n, name) => (n.kind === 'path' ? `Guests cannot reach ${name(n.pen)}’s front: turn or move the pen.` : ''),
   // Core (round eight, R136 (2)): a broken pen whose turn comes after the bell; the words are the builder's to change.
   // R136 (2): the advisor names a mend when the bell's day falls short counting only the pens whose turn comes first.
-  mend: (n, name) => (n.kind === 'mend' ? `${name(n.pen)}’s turn to mend comes after the bell. Mend it now on its card.` : ''),
+  mend: (n, name) => (n.kind === 'mend' ? `${name(n.pen)} is mended too late: mend it now on its card.` : ''),
   // Core (13:59Z): where the animal completes a scene, the advisor names the scene.
   animal: (n) => (n.kind !== 'animal' ? '' : n.scene
     // R144: the player never reads "scene"; R148: three of a kind in a platform's view let it be upgraded to a tower.
-    ? `A ${speciesName(n.species).toLowerCase()} by the ${SCENE_NAME[n.scene.tag]} makes three of a kind to be seen at once: a viewing tower can go up there.`
-    : `Guests want more. A ${speciesName(n.species).toLowerCase()} would pull them in.`),
-  'no-room': () => 'No room left here. Move a pen, or wait for more land.',
+    ? `A ${speciesName(n.species).toLowerCase()} by the ${SCENE_NAME[n.scene.tag]} makes three, for a viewing tower.`
+    : `A ${speciesName(n.species).toLowerCase()} would bring more guests.`),
+  'no-room': () => 'No room left here: move a pen, or wait for more land.',
   save: () => 'Save up: run a day and the gate pays.',
-  eye: (n, name) => (n.kind === 'eye' ? `Guests at ${name(n.pen)}’s front see the works, in red. Click the pen to move it.` : ''),
-  open: () => 'That should do. Run the day.',
+  eye: (n, name) => (n.kind === 'eye' ? `Guests at ${name(n.pen)}’s front see the works, in red: move the pen.` : ''),
+  open: () => 'That should do: run the day.',
   // Core (round eleven, R148): the advisor names the land for sale, and where it is bought: its sign (round nineteen).
   // Round twenty-one: said at both of core's moments (no room for the animal it would name; the parcel two thirds full).
-  land: () => 'We need more room. Click the sale sign next door to buy more land.',
+  land: () => 'We need more room: click the sale sign next door.',
   // Core (round eleven, R148): the advisor names a tower, and says where it is made: the platform's card (round nineteen).
   tower: (n, name) => (n.kind !== 'tower' ? '' : n.tier === 3
-    ? `Guests on ${name(n.pen)}’s platform see three ${SCENE_NAME[n.tag]}. Click it to raise a viewing tower there.`
-    : `Guests on ${name(n.pen)}’s tower could see five ${SCENE_NAME[n.tag]}. Click it to upgrade it again.`),
+    ? `${name(n.pen)}’s platform sees three ${SCENE_NAME[n.tag]}: click it for a viewing tower.`
+    : `${name(n.pen)}’s tower could see five ${SCENE_NAME[n.tag]}: click it to upgrade it.`),
 }
 
 /**
@@ -154,10 +154,10 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
  * and never on a sign, and read the crossed eye as "unfed" for a round).
  */
 export const LACK_FIRST: Readonly<Record<Exclude<Lack, null>, (penName: string) => string>> = {
-  path: (name) => `On ${name}’s sign: no path to its front. Turn or move the pen.`,
-  bowl: (name) => `On ${name}’s sign: hungry. Put a keeper yard beside its lane.`,
+  path: (name) => `${name}’s sign says no path reaches its front: turn or move it.`,
+  bowl: (name) => `${name}’s sign says hungry: put a keepers’ yard beside its lane.`,
   // Said where nothing between would hide them. "Keep lanes and yards two cells off its front" stood under lanes others had laid (day-2, 2026-12-24).
-  eye: (name) => `On ${name}’s sign: guests see the works, and nothing would hide them. Turn or move the pen.`,
+  eye: (name) => `${name}’s sign says guests see the works: turn or move it.`,
 }
 
 /** The advisor's word when a standing pen earns a star: what the star is for (stranger G could not tell "Bramble: ★★" was a pen's). */
@@ -181,8 +181,8 @@ export const SHUT_LINE: Readonly<Record<SectionId, (pen: string | null, park: { 
   // Stranger R's seed 1 at the headline, with $3.3M: the line sent him to a button he could not pay. A shut park's
   // guests still pay at the gate, so when the weapons cost more than the cash the line says the way out: a day run.
   s11: (_, p) => (p.armouryM !== null
-    ? `Shut: armoury needs $${p.armouryM.toFixed(1)}M. Run the day to earn it.`
-    : `Shut: armoury ${p.short} weapon${p.short === 1 ? '' : 's'} short. Click a station: Armoury.`),
+    ? `Shut: armoury needs $${p.armouryM.toFixed(1)}M, which a day earns.`
+    : `Shut: armoury ${p.short} weapon${p.short === 1 ? '' : 's'} short, on a station’s card.`),
   s14: (_, p) => (p.shelter ? 'Shut: shelter too near control room.' : 'Shut: no staff shelter.'),
 }
 /**
@@ -209,18 +209,18 @@ export const NO_STATION_SPOT = 'No spot on our land reaches the red path yet.'
  * the first pen's star and what earns the other two (item 5: "not sure what the 1 star means")
  */
 /** Item 14: the first part in hand with a good spot lit: the two tints of the ground (stranger G never learned them). */
-export const LIT_GROUND = 'Lit ground takes it. The gold square is a good spot.'
+export const LIT_GROUND = 'Lit ground takes it, and the gold square is a good spot.'
 /**
  * Round twenty-three (stranger Y): a second animal of a kind drew +30 to +56 guests against the first's +112, and
  * nothing said why. Said once, when an animal the park already has is first in hand. `share`: NOVELTY's.
  */
 export const REPEAT_KIND = (species: string, nth: number, share: number): string =>
-  `A ${nth === 2 ? 'second' : 'third'} ${species} draws ${Math.round(share * 100)}% of the first's guests: people come for new kinds. It has a pen of its own, and in sight of each other they call.`
+  `A ${nth === 2 ? 'second' : 'third'} ${species} draws ${Math.round(share * 100)}% of the first’s guests.`
 
 /** The advisor's line while the held part fits nowhere on our land, and the way out. */
-export const FITS_NOWHERE = (partName: string): string => `No room for a ${partName.toLowerCase()} on our land. Click a pen to move it.`
+export const FITS_NOWHERE = (partName: string): string => `No room for a ${partName.toLowerCase()} on our land: move a pen.`
 /** Round twenty-three, stranger Y (047): 'save' on the round's last day, when no day is left to buy in before the verdict. */
-export const SAVE_LAST = 'Nothing on offer fits the cash before the round ends. Run the day.'
+export const SAVE_LAST = 'Nothing on offer fits the cash: run the day.'
 /** Round twenty-three, stranger Y (044): what an answer to a breakout took from the cash, beside it, for a few seconds. */
 export const SPENT = (m: number): string => `−$${m.toFixed(1)}M`
 /** Round twenty-three, stranger Y (042): the held part is more than the cash, said as money, not as land. */
@@ -241,7 +241,7 @@ export const nearMissNeeds = (demand: number): number => Math.ceil(demand * (1 -
  * 04 8.1: the Ice Age project's sentence when it opens (core: "the words are yours to place"): the
  * advisor's line until the first part is staked. Nothing counts down (04 8: "never N").
  */
-export const ICE_AGE_LETTER = 'The Ice Age. Mammoths land in ten days. Mark out their ground.'
+export const ICE_AGE_LETTER = 'Mammoths land in ten days: mark out their ground.'
 /** The project's tile and a staked part's name. */
 export const ICE_AGE_PART = 'Mammoth ground'
 
@@ -256,16 +256,16 @@ export const MENDS_IN = (days: number): string => `Keepers mend it in ${days} ${
 
 /** The hammer on a pen's board and the number on it, or the crossed boards there, pointed at (day-1 learned what they are after days). `days`: until the keepers mend it; null where the boards hang, since they cannot. */
 export const HAMMER_SAYS = (name: string, days: number | null): string => (days === null
-  ? `The crossed boards: ${name}’s fence is down since it got out, and it stays down until a keeper gets there and guests do.`
-  : `The hammer: ${name}’s fence is down since it got out. ${MENDS_IN(days)} On its card it can be done now.`)
+  ? `${name}’s fence is down until a keeper and guests can get there.`
+  : `${name}’s fence is down: ${MENDS_IN(days).replace(/^K/, 'k')}`)
 
 /** Round twenty-one, stranger U: the advisor's word when a pen is mended now: mended, not "is fed" or "view is clear". */
 export const MENDED_NOW = (name: string, stars: number): string => `${name} is mended ${'★'.repeat(stars)}`
 
 /** The advisor's need for a broken pen no keeper reaches (R128 (3): his first need on the morning after). */
-export const MEND_BOWL = (name: string): string => `${name}’s fence is down and no keeper reaches it. Put a keeper yard beside its lane.`
+export const MEND_BOWL = (name: string): string => `${name}’s fence is down: put a keepers’ yard beside its lane.`
 /** R128 (3), core's 'path' need on a broken pen (round fifteen): no guest reaches its front, so it is not seen and cannot mend. */
-export const MEND_PATH = (name: string): string => `${name}’s fence is down and no guest reaches its front. Turn or move the pen.`
+export const MEND_PATH = (name: string): string => `${name}’s fence is down, and no guest reaches it: move the pen.`
 
 /**
  * R137: one line for each of the lost, where they stood: the night's card says it and the map's sign for
@@ -283,13 +283,13 @@ export const BROKEN_LABEL = 'Broken in the night'
  * R138: the advisor's first line in the open park, while parts are left (round sixteen: after the IPO he
  * began on Copper's hunger, and only the strip spoke of the Ice Age).
  */
-export const OPEN_FIRST = (n: number): string => `The park is yours. Mark out ${n} more ${n === 1 ? 'part' : 'parts'} of the mammoths’ ground and they land.`
+export const OPEN_FIRST = (n: number): string => `Mark out ${n} more ${n === 1 ? 'part' : 'parts'} of the mammoths’ ground, and they land.`
 
 /** R138 (2): the mammoths' name on their sign. */
 export const HERD_NAME = 'Mammoths'
 
 /** R138: the advisor's line when no next part of the Ice Age fits beside the staked ground (core, round eight). */
-export const STAKE_NO_ROOM = 'No room beside the mammoths’ ground. Move what stands next to it.'
+export const STAKE_NO_ROOM = 'No room beside the mammoths’ ground: move what stands next to it.'
 
 /**
  * The advisor's word while the lab's lanes are laid when Series A opens (04 4: "brown lanes are for keepers"), with the
@@ -345,13 +345,13 @@ export const LAND_ASKS = (columns: number, m: string): string => `This strip nex
 /** Which animals would find a place on it, and which not (landSays.ts). */
 export const LAND_TAKES = (fits: readonly string[], not: readonly string[]): string => {
   const or = (of: readonly string[]): string => (of.length > 1 ? `${of.slice(0, -1).map((n) => `a ${n}`).join(', ')} or a ${of.at(-1)!}` : `a ${of[0]!}`)
-  return !fits.length ? 'With ours beside it, it takes no animal yet.' : !not.length ? 'With ours beside it, it takes any animal we have.' : `With ours beside it, it takes ${or(fits)}. Not ${or(not)}.`
+  return !fits.length ? 'With ours beside it, it takes no animal yet.' : !not.length ? 'With ours beside it, it takes any animal we have.' : `With ours beside it, it takes ${or(fits)}, not ${or(not)}.`
 }
 /** Those that would have a place there and nobody to feed them (yardSpot.ts, D314), of so many that have a place; '' for none. */
 export const LAND_HUNGRY = (kinds: readonly string[], of: number): string =>
-  (kinds.length && kinds.length === of ? 'No keeper gets there with their food yet: it wants another keepers’ yard beside it.' : kinds.length ? `Keepers do not get that far with the food for ${kinds.length > 1 ? `${kinds.slice(0, -1).map((n) => `a ${n}`).join(', ')} or a ${kinds.at(-1)!}` : `a ${kinds[0]!}`}: it wants another keepers’ yard beside it.` : '')
+  (kinds.length && kinds.length === of ? 'No keeper gets there yet: it wants a keepers’ yard beside it.' : kinds.length ? `It wants another keepers’ yard beside it, for ${kinds.length > 1 ? `${kinds.slice(0, -1).map((n) => `a ${n}`).join(', ')} or a ${kinds.at(-1)!}` : `a ${kinds[0]!}`}.` : '')
 export const LAND_YES = 'Buy it'
-export const LAND_FIRST = 'The land next door is for sale. Click its sign to buy it.'
+export const LAND_FIRST = 'The land next door is for sale: click its sign.'
 
 /** R148: a list of names as a person says it: "Fig", "Fig and Juno", "Fig, Juno and Otto". */
 const namesSaid = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
@@ -364,7 +364,7 @@ export const TOWER_SEES = (t: { readonly tag: Tag | null; readonly animals: read
 /** A mark as the kinds that have it. */
 export const TOWER_KIND: Readonly<Record<Tag, string>> = { hunter: 'hunter', grazer: 'plant-eater', large: 'large animal', colossal: 'giant', jurassic: 'Jurassic animal', cretaceous: 'Cretaceous animal' }
 /** A plain platform's card where it is one kind short of a tower (R328: not a word of it before). The zoo's says which animal and where instead (view/towerSays.ts). */
-export const TOWER_SHORT = (tag: Tag): string => `From its rail people see two kinds of ${TOWER_KIND[tag]}. With a third in sight a button here raises a viewing tower: more guests for all three.`
+export const TOWER_SHORT = (tag: Tag): string => `A third kind of ${TOWER_KIND[tag]} in sight makes a viewing tower here.`
 
 /** A certified station's word on its card, before the heavy weapons it holds (s.11). */
 export const ARMOURY_WORD = 'armoury'

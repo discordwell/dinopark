@@ -27,5 +27,5 @@ it('says why it is one egg in sixteen: two things, each one egg in four', () => 
   expect(stepSays(alone, 'tyrannosaurus', false)).toContain('one egg in four')
   expect(chanceSays(alone, 'tyrannosaurus', { crown: ['horns', 'horns'] })).toBe('')
   const whole = { ...step, first: null, then: null }
-  expect(chanceSays(whole, 'tyrannosaurus', KEVZILLA.genes)).toBe('Marking one egg in four and horns one egg in four: both in the same egg, one egg in 16.')
+  expect(chanceSays(whole, 'tyrannosaurus', KEVZILLA.genes)).toBe('Both at once: marking one egg in four, horns one egg in four.')
 })
