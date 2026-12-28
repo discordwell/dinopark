@@ -12,7 +12,7 @@ import type { CaseKind } from '../control/state.ts'
 import { KIND, N, TURNS, cellOf, type Turn } from '../frontback/park.ts'
 import { MONTH_TICKS, months, ofMonth } from '../running/clock.ts'
 import { landIsle, tryAct, type AreaAct } from './acts.ts'
-import { bigNow, builtIn, chairIn, ripe, waits } from './bigOne.ts'
+import { bigDue, bigNow, bigSettled, bigSoon, chairIn, huntersOn, lightOn, nearer, ripe } from './bigOne.ts'
 import { emptyOf, emptyPens } from './empty.ts'
 import { dueOut, nextOut, roadTo } from './escapes.ts'
 import { comesHome, fetchM } from './lost.ts'
@@ -135,7 +135,8 @@ describe('what is asked for', () => {
     const met = (): string[] => r.events.flatMap((e) => (e.kind === 'wish' && e.heart === 'stables' ? [e.id] : []))
     expect(met()).toEqual(['loop'])
     expect(wishNow(r.isle, 'stables')).toBeNull()
-    until(r, months(ISLE_MONTH.post) + 1)
+    // With the next plane after a while.
+    until(r, months(ISLE_MONTH.planes.find((at) => at > ISLE_MONTH.post)!))
     expect(wishNow(r.isle, 'stables')?.id).toBe(WISHES.stables[1]!.id)
     expect(met()).toEqual(['loop'])
   })
@@ -355,43 +356,49 @@ describe('a small escape on the island', () => {
 describe('the big one', () => {
   const played = playIsle(2, { cashM: 100, crates: ZOO.crates, met: ['first'] }, 'sensible', 30, { night: true })
 
-  it('never comes before the island is built, its letters answered and something hunts, and its day is known before it comes', () => {
-    let seen = false
-    const r = startIsle(landIsle(2, ZOO))
-    // Nothing of an island that is not ripe settles it, however long.
-    until(r, 6 * MONTH_TICKS)
-    expect(r.isle.big).toBeNull()
-    for (const h of played.happened) if (h.kind === 'big') seen = true
-    if (played.cutAt !== null && played.isle.big!.on < BIG_ONE.late) {
-      expect(seen).toBe(true)
-      expect(played.isle.areas.filter((a) => builtIn(a) >= BIG_ONE.built).length).toBeGreaterThanOrEqual(BIG_ONE.areas)
-      expect(played.isle.letter.open).toBeGreaterThanOrEqual(BIG_ONE.letters)
-      expect(played.isle.big!.came).toBeGreaterThanOrEqual(played.isle.big!.on)
-      const t = ofMonth(played.cutAt)
-      expect(t).toBeGreaterThanOrEqual(months(BIG_ONE.moment[0]))
-      expect(t).toBeLessThanOrEqual(months(BIG_ONE.moment[1]))
-    }
+  it('comes at a moment of a month in the island\'s second year, known a month before, once animals live in four areas and two kinds of them hunt', () => {
+    expect(played.happened.some((h) => h.kind === 'big')).toBe(true)
+    const { big, nears } = played.isle
+    expect(big!.came).toBe(big!.on)
+    expect(big!.on).toBeGreaterThan(BIG_ONE.from + 1)
+    expect(nears).toBeGreaterThanOrEqual(BIG_ONE.count)
+    expect(huntersOn(played.isle).size).toBeGreaterThanOrEqual(BIG_ONE.kinds)
+    const t = ofMonth(played.cutAt!)
+    expect(t).toBeGreaterThanOrEqual(months(BIG_ONE.moment[0]))
+    expect(t).toBeLessThanOrEqual(months(BIG_ONE.moment[1]))
   })
 
-  it('comes in the end to whoever keeps to the landing, once it is built and something hunts there', () => {
-    const r = landed()
-    rich(r)
-    does(r, { do: 'resort', area: 'landing', corner: cellOf(20, 12), turn: 'south' })
-    const small = (day: number): Isle => ({ ...r.isle, day, areas: r.isle.areas.map((a) => ({ ...a, site: { ...a.site, pens: a.site.pens.map((p) => ({ ...p, species: p.species === 'gallimimus' ? 'velociraptor' as const : p.species })) } })) })
-    expect(builtIn(areaOf(r.isle, 'landing')!)).toBeGreaterThanOrEqual(BIG_ONE.built)
-    expect(ripe(small(BIG_ONE.late - 2))).toBe(false)
-    expect(ripe(small(BIG_ONE.late - 1))).toBe(true)
+  /** An island as ripe as it needs to be, as a month begins. */
+  const ready = (): Isle => { const { nears: _, ...isle } = played.isle; return { ...isle, big: null } }
+
+  it('is never counted before the twelfth month, with animals in three areas, or with one kind that hunts', () => {
+    const isle = ready(), at = (day: number, of: Isle = isle): Isle => bigSettled({ ...of, day })
+    expect(ripe(isle)).toBe(true)
+    expect(at(BIG_ONE.from - 2).nears).toBeUndefined()
+    expect(at(BIG_ONE.from - 1).nears).toBeGreaterThan(0)
+    expect(at(30, { ...isle, areas: isle.areas.filter((a) => a.site.pens.length > 0).slice(0, 3) }).nears).toBeUndefined()
+    const one = { ...isle, areas: isle.areas.map((a) => ({ ...a, ranges: a.ranges.map((r) => ({ ...r, pack: null })), site: { ...a.site, pens: a.site.pens.map((p) => ({ ...p, species: 'velociraptor' as const })) } })) }
+    expect(at(30, one).nears).toBeUndefined()
   })
 
-  /** An island as ripe as it needs to be, on a dawn. */
-  const ready = (): Isle => ({ ...played.isle, big: null, letter: { ...played.isle.letter, open: Math.max(BIG_ONE.letters, played.isle.letter.open) } })
+  it('counts to 36, twelve a month for a careless island, six for a usual one and one for one kept very safe, and is set for the month after', () => {
+    const isle = ready(), guarded: Isle = { ...isle, areas: isle.areas.map((a) => ({ ...a, ranges: [], site: { ...a.site, buildings: [...a.site.buildings, ...[900, 901].map((id) => ({ id, kind: 'station' as const, corner: 0, turn: 'south' as const, armoury: false, weapons: 0 }))] } })) }
+    const wild: Isle = { ...isle, areas: isle.areas.map((a) => ({ ...a, site: { ...a.site, buildings: a.site.buildings.filter((b) => b.kind !== 'station' && b.kind !== 'control'), pens: a.site.pens.map((p) => ({ ...p, species: 'velociraptor' as const, fence: 'wire' as const })) } })) }
+    expect([nearer(wild), nearer(guarded)]).toEqual([12, 1])
+    let now: Isle = { ...isle, day: BIG_ONE.from - 1 }, n = 0
+    while (!now.big) { now = bigSettled(now); n++; if (!now.big) now = { ...now, day: now.day + 1 } }
+    expect(n).toBe(Math.ceil(BIG_ONE.count / nearer(isle)))
+    expect(now.big).toEqual({ on: now.day + 2, came: null })
+    expect([bigSoon(now), bigDue(now), bigDue({ ...now, day: now.day + 1 })]).toEqual([true, false, true])
+  })
 
-  it('waits longer the safer the island is', () => {
-    const isle = ready()
-    if (!ripe(isle)) return
-    const guarded: Isle = { ...isle, areas: isle.areas.map((a) => ({ ...a, site: { ...a.site, buildings: [...a.site.buildings, ...[900, 901].map((id) => ({ id, kind: 'station' as const, corner: 0, turn: 'south' as const, armoury: false, weapons: 0 }))] } })) }
-    expect(waits(guarded)).toBeGreaterThanOrEqual(waits(isle))
-    expect(waits(isle)).toBeGreaterThanOrEqual(BIG_ONE.wait)
+  it('that found no calm at its own moment comes at the next there is, and not a month later', () => {
+    const isle = { ...ready(), big: { on: played.isle.day + 1, came: null } }, r = startIsle(isle)
+    while (!bigNow(r, 1000)) tickIsle(r)
+    const at = r.tick
+    for (let i = 0; i < 40; i++) { expect(bigNow(r, 5)).toBe(false); tickIsle(r) }
+    expect(bigNow(r, 1000)).toBe(true)
+    expect(r.tick - at).toBe(40)
   })
 
   it('takes the night\'s dead from the herds of the range they lived on, and none from a pen', () => {
@@ -411,7 +418,7 @@ describe('the big one', () => {
     expect(areaOf(r.isle, 'landing')!.site.pens.length).toBe(pens)
   })
 
-  it('begins as an escape does, over the area the command center is in; the morning after goes on from the next dawn', () => {
+  it('begins as an escape does, over the area the command center is in; the morning after goes on with the next month', () => {
     const isle = { ...ready(), big: { on: played.isle.day + 1, came: null }, areas: played.isle.areas.map((a) => ({ ...a, site: { ...a.site, broken: [] } })) }
     const r = startIsle(isle)
     let came = false
@@ -421,8 +428,12 @@ describe('the big one', () => {
     expect(enterIsle(r, { tick: r.tick, kind: 'big' })).toBe(true)
     expect(chairIn(r.isle)).toBe('landing' satisfies HeartId)
     expect(r.cut).toBe(true)
-    until(r, r.tick + 200)
-    expect(isleRuns(r)).toBe(false)
+    // It comes by daylight, which goes while people run.
+    const light: number[] = [lightOn(r)]
+    while (isleRuns(r)) { tickIsle(r); light.push(lightOn(r)) }
+    expect(light.length / RUN_CLOCK.ticksASecond).toBeLessThan(10)
+    expect(light).toEqual([...light].sort((a, b) => a - b))
+    expect([light[0], light.at(-1)]).toEqual([...BIG_ONE.goes.hours])
     // The siren named one; the first pen of those that broke is another's.
     const named = r.escape!.case.pens[0]!, { pens } = areaOf(r.isle, 'landing')!.site, other = pens.find((p) => p.id !== named)!.id, guests = r.isle.guests
     expect(enterIsle(r, { tick: r.tick, kind: 'morning', report: { ending: 'escape', broken: [other, 99999], fallen: [{ name: 'Hoops', building: -1 }] } })).toBe(true)

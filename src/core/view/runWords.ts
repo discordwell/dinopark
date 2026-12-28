@@ -552,9 +552,9 @@ export const RUN_STRIP = {
 
 /** What a month costs, under the clock (R327; zoo-3: "every morning at 08:00 -$200k, I think it is food. No one said"). */
 export const BILL_NEXT = {
-  is: (keepers: boolean, rides: boolean): string => `${keepers ? `Food, wages${rides ? ', rides' : ''}` : 'Rides'} a month`,
+  is: (keepers: boolean, rides: boolean): string => `${keepers ? `Bills${rides ? ' and rides' : ''}` : 'Rides'} a month`,
   /** Their own row, so that whoever wants money back finds it (R373). */
-  fences: 'Electric fences a month',
+  fences: 'Fences a month',
   fencesWhy: 'An animal’s card takes its electric fence down.',
   m: (m: number): string => `−${sum(m)}`,
   why: 'Keepers’ yards, food, the vet for hungry animals, and rides.',

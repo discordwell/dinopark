@@ -27,7 +27,7 @@ import { SKY_SOUND } from '../../core/data/skySound.ts'
 import { isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 import { RUN_CLOCK } from '../../core/data/running.ts'
 import { areaAct, landIsle, loanMostM, resortPriceM, tryAct, type AreaAct, type AreaRefusal, type Tried } from '../../core/areas/acts.ts'
-import { bigNow } from '../../core/areas/bigOne.ts'
+import { bigNow, lightOn } from '../../core/areas/bigOne.ts'
 import { dueOut, roadTo } from '../../core/areas/escapes.ts'
 import { fieldOf } from '../../core/areas/night.ts'
 import { bestWay, viewsLost, waysAt, type IsleWay } from '../../core/areas/facing.ts'
@@ -46,7 +46,7 @@ import type { IsleAsLeft } from '../../core/keep/isleKeep.ts'
 import { lastMonthM, leaseShareOf } from '../../core/areas/day.ts'
 import { seenSo, standing } from '../../core/areas/parties.ts'
 import { windowOver } from '../../core/areas/windowOver.ts'
-import { isleLight, ownDayNow } from '../../core/areas/ownDay.ts'
+import { ownDayNow } from '../../core/areas/ownDay.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { besideIt, spotsFor, type Spot } from '../../core/areas/partyAsks.ts'
 import { mayBring, thingsReady, type Brought, type Thing } from '../../core/areas/pace.ts'
@@ -2492,7 +2492,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }
     marks.show(whole ? [] : roped?.holding() || drags ? washesOf(roped?.marks() ?? []) : planting?.washes ?? now.washes)
     hatchMarks.show(whole || looking || seat.on() || planting || control ? null : hatchShown(now), (2 * view.half) / Math.max(1, innerHeight), seconds, scene.up)
-    const read = readIsle(asTried(isle)), run = walkOf(r, active), light_ = isleLight(isle, r.tick + owed)
+    const read = readIsle(asTried(isle)), run = walkOf(r, active), light_ = lightOn(r, owed)
     // Everyone in the area in view, as the zoo's own screens have them.
     const lived = run && !looking ? of(lives, active, createLife) : null, folk = run && !looking ? of(people, active, (id) => createPeople((l, cabin, k) => lines.seat(id, l, cabin, k))) : null
     const poses = run && lived ? lived.frame(run, life, lines.has(active) ? lines.now().trains() : [], seconds, lines.has(active) ? lines.now().glass() : [], threatOf(r, quiet)?.soon.flatMap((g) => (g.area === active ? [g.pen] : []))) : new Map()

@@ -697,24 +697,21 @@ export const LOST = {
 } as const
 
 /**
- * The big one (R274, R281). It comes once the island is what it was going to be: so many areas built, so many letters answered,
- * animals that hunt among them. From the dawn that is so it waits `wait` days, and a day more for each `safety` points of the island's middling
- * safety (the old cut's form, 07 rule 17: three parts of the Ice Age and one more for each 2.5 of the median rating).
+ * The big one (R274; docs/design/13-the-park-builder.md, "When it comes"). Not before this month on the island, nor before animals live in so many areas
+ * and so many kinds of them hunt. Then a count nobody hears of runs to `count`, and it comes in the month after.
  */
 export const BIG_ONE = {
+  from: 12,
   areas: 4,
-  /** Things of the player's own (pens, resorts, ranges, a loop) that make an area built. */
-  built: 4,
-  /** Or, since a letter asks what it does of whoever is ahead (R378), so many guests on one day, from so many days on: what the fourth letter had come to. */
-  letters: 4, guests: 165, from: 4,
-  hunters: 2,
-  /** From this day on it is enough that the landing is built and something hunts: whoever keeps a small island has his night too. */
-  late: 28,
-  wait: 3,
-  safety: 2.5,
-  most: 4,
+  kinds: 2,
+  count: 36,
+  /** What each month adds, by the middle one of the areas' ratings: careless below the first of `safe` (hunters behind plain wire), kept very safe from the second on (two stations). */
+  aMonth: { careless: 12, usual: 6, safe: 1 },
+  safe: [4, 8],
   /** The moment of its month it comes at, drawn between these shares of it: nothing announces it. */
   moment: [0.15, 0.9],
+  /** It comes by daylight, which goes in so many ticks: from the last hour that is day to the first that is night. (the owner, 2026-12-27: no night of its own in the builder; 13: "in daylight that goes in seconds") */
+  goes: { ticks: 45, hours: [17, 24] },
 } as const
 
 /** The morning after it: guests who are still there, the letter's days given back, and what people say, for so many days. */

@@ -7,7 +7,7 @@
  * An IsleRun is changed in place, tick by tick, by this file, escapes.ts and bigOne.ts alone. What of it a save keeps is
  * core/keep/isleKeep.ts's.
  */
-import { HATCHERY, ISLE_MONTH, LOAN, PARTY } from '../data/areas.ts'
+import { BIG_ONE, HATCHERY, ISLE_MONTH, LOAN, PARTY } from '../data/areas.ts'
 import { RUN_ESCAPE } from '../data/running.ts'
 import type { Case, CaseKind } from '../control/state.ts'
 import type { EscapeResult } from '../control/result.ts'
@@ -112,7 +112,7 @@ export const hereFor = (isle: Isle, read: IsleReading, a: AreaReading): number =
 export const comingTo = (r: Pick<IsleRun, 'isle' | 'tick'>): number => Math.round(comeOn(r.isle, readIsle(r.isle)) * talkOf(r.isle, r.tick))
 
 /** Whether the clock moves: not while an animal is out, but for the moment people run from it, nor once the big one has come, which begins the same way. */
-export const isleRuns = (r: IsleRun): boolean => (r.escape === null ? !r.cut : r.tick < r.escape.tick + RUN_ESCAPE.beforeTicks)
+export const isleRuns = (r: IsleRun): boolean => (r.escape === null ? !r.cut : r.tick < r.escape.tick + (r.cut ? BIG_ONE.goes.ticks : RUN_ESCAPE.beforeTicks))
 
 export function tickIsle(r: IsleRun): void {
   if (!isleRuns(r)) return

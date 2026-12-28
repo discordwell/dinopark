@@ -389,8 +389,10 @@ export interface Isle {
   readonly holds?: readonly (Hold & { readonly area: HeartId })[]
   readonly lastOut: { readonly area: HeartId; readonly pen: number } | null
   readonly lastOver: number
-  /** The big one (R274): the day it is to come on, once it is settled; and the day it came. */
+  /** The big one (R274): the month it is to come in, from 1, once that is settled; and the one it came in. */
   readonly big: { readonly on: number; readonly came: number | null } | null
+  /** The count that brings it (bigOne.ts bigSettled), which nobody is told of; absent till it has begun. */
+  readonly nears?: number
   /** The day he first sat in a ride of his own, after that night (R405); absent till he has. */
   readonly sat?: number
   /** Whether one of them has told him of that seat, and since when he could have been (seatTold.ts); absent till then. */
