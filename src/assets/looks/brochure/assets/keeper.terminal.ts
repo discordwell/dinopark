@@ -1,15 +1,15 @@
 import { Group } from 'three'
 import { Cut, clamp, define, ease, instance, random, tile, type V } from '../kit.ts'
 import { K, stencil, streak } from '../keeper.ts'
-import { gateHeld, HUB_KINDS, kindName } from '../../../../core/data/hubs.ts'
+import { gateHeld } from '../../../../core/data/hubs.ts'
 import { HALL_WORK } from '../../../../core/data/halls.ts'
 import { TERMINAL as T } from '../../../../core/data/terminal.ts'
 
 // R447. The owner, 2026-12-27: "We don't need a big, obvious crank; it doesn't fit the setting. It should be a button you press and you'll reach behind a terminal and rip out some wiring, disconnecting the sensor."
 //
 // A hall's terminal, its back 0.7 m behind this piece's middle on the wall, whoever works it at +Z. The casing stands a hand's breadth off that wall: what it hangs on goes in behind it, on the side his free hand is (-X).
-// Its green glass says what its sensor watches, and what that does to the town's gate. To its right, on the wall, that gate in small: how many zones still hold it shut, and across its leaves a red slat for each kind of them with how
-// many there are of it. What he does here lets go of one: his own slat springs apart and drops, and where there are more of its kind the next stands behind it. After the last there is none, and the leaves swing in.
+// Its green glass says what its sensor watches, and what that does to the town's gate. To its right, on the wall, that gate in small: how many zones still hold it shut, and across its leaves a red slat for each of them with its
+// name. What he does here lets go of one: his own slat springs apart and drops. After the last there is none, and the leaves swing in.
 //
 // Variant: core/data/hubs.ts gateVariant. `on`: the clock's seconds. `hold`: his seconds at the wires (TERMINAL). `dead`: seconds since they came out.
 const DESK = { x: 0.215, wide: 0.72 } as const
@@ -23,8 +23,7 @@ const GATE = { y: 1.4, tall: 0.98, half: 0.74 } as const
 const HANGS = { at: [1.15, 0.58, -0.385] as V, size: 0.44 } as const
 
 export default define('keeper.terminal', (press, given) => {
-  const { held, own, wet } = gateHeld(given), left = held.reduce((n, k) => n + k, 0), last = left === 1
-  const nameOf = (kind: number): string => (HUB_KINDS[kind] === undefined ? 'Zoo' : kindName(HUB_KINDS[kind]!)).toUpperCase()
+  const { held, own, wet } = gateHeld(given), left = held.length, last = left === 1
   const m = new Cut(press), rand = random(77)
 
   // ---- behind it: the box on the wall it hangs on, and the pipe down to it
@@ -94,26 +93,26 @@ export default define('keeper.terminal', (press, given) => {
   const hung = new Group()
   hung.position.set(...HANGS.at)
   hung.scale.setScalar(HANGS.size)
-  // A slat for each kind that is left, his own the lowest: they fall from the foot up.
-  const kinds = [own, ...held.flatMap((n, k) => (n > 0 && k !== own ? [k] : []))], pitch = Math.min(0.2, (GATE.tall - 0.12) / kinds.length), thick = pitch * 0.86
-  const gate = new Cut(press), level = (row: number): number => GATE.y + 0.1 + pitch * (row + 0.5) + Math.max(0, 0.16 * (3 - kinds.length)) / 2
+  // A slat for each zone that is left, his own the lowest: they fall from the foot up.
+  const zones = [held[own]!, ...held.filter((_, k) => k !== own)], pitch = Math.min(0.2, (GATE.tall - 0.12) / zones.length), thick = pitch * 0.86
+  const gate = new Cut(press), level = (row: number): number => GATE.y + 0.1 + pitch * (row + 0.5) + Math.max(0, 0.16 * (3 - zones.length)) / 2
   townGate(gate)
-  /** The slat of the kind in `row` with `n` on it, or one half of it, whose letters are that half's alone, so that they part with it; `back`: behind the one that falls. */
-  const slat = (b: Cut, row: number, n: number, side: 0 | -1 | 1, back = 0): Cut => {
-    const text = `${nameOf(kinds[row]!)}${n > 1 ? ` ${n}` : ''}`, wide = Math.min(0.125, 1.24 / text.length)
+  /** The slat of the zone in `row` with its name on it, a long one in smaller letters, or one half of it, whose letters are that half's alone, so that they part with it. */
+  const slat = (b: Cut, row: number, side: 0 | -1 | 1): Cut => {
+    const text = zones[row]!.toUpperCase(), wide = Math.min(0.125, 1.24 / text.length), tall = Math.min(thick * 0.7, wide * 1.35)
     b.surface = tile.stop
-    b.box('#ff3a1e', side * 0.33, level(row), -0.115 - back, side === 0 ? 1.32 : 0.66, thick, 0.05)
+    b.box('#ff3a1e', side * 0.33, level(row), -0.115, side === 0 ? 1.32 : 0.66, thick, 0.05)
     b.surface = tile.interlock
     ;[...text].forEach((ch, k) => {
       const x = (k - (text.length - 1) / 2) * wide
-      if (ch !== ' ' && (side === 0 || (x < 0 ? -1 : 1) === side)) stencil(b, ch, x, level(row), -0.084 - back, wide * 0.92, thick * 0.7, thick * 0.16, '#fff1c6')
+      if (ch !== ' ' && (side === 0 || (x < 0 ? -1 : 1) === side)) stencil(b, ch, x, level(row), -0.084, wide * 0.92, tall, tall * 0.23, '#fff1c6')
     })
     b.surface = tile.enamel
     return b
   }
-  kinds.forEach((k, row) => { const n = held[k]! - (row === 0 ? 1 : 0); if (n > 0) slat(gate, row, n, 0, row === 0 ? 0.03 : 0) })
+  for (let row = 1; row < zones.length; row++) slat(gate, row, 0)
   hung.add(gate.finish(false))
-  const halves = [slat(new Cut(press), 0, held[own]!, -1).finish(false), slat(new Cut(press), 0, held[own]!, 1).finish(false)] as const, leaves = [leaf(press, -1), leaf(press, 1)] as const
+  const halves = [slat(new Cut(press), 0, -1).finish(false), slat(new Cut(press), 0, 1).finish(false)] as const, leaves = [leaf(press, -1), leaf(press, 1)] as const
   /** How many are left, over its lintel: before his has fallen, and after. */
   const says = [left, left - 1].map((n) => {
     const c = new Cut(press), text = n === 0 ? 'OPEN' : n === 1 ? '1 ZONE' : `${n} ZONES`
@@ -137,7 +136,7 @@ export default define('keeper.terminal', (press, given) => {
   const torn = stubs.finish(false)
 
   // ---- the picture
-  const rows = [[nameOf(own), 0.128, 0.062], ['ANIMALS LOOSE', 0.012, 0.078], ['GATE SHUT', -0.118, 0.062]] as const
+  const rows = [[held[own]!.toUpperCase(), 0.128, 0.062], ['ANIMALS LOOSE', 0.012, 0.078], ['GATE SHUT', -0.118, 0.062]] as const
   const picture = new Group()
   picture.position.set(G.x, G.y, G.z)
   const lines = rows.map(([text, y, cap], i) => {
