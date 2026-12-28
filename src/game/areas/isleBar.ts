@@ -4,7 +4,7 @@
  */
 import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
 import { buildIcon } from '../../assets/looks/brochure/island/icons.ts'
-import { TOWN, kindOf } from '../../core/data/areas.ts'
+import { OWN_DAY, TOWN, kindOf } from '../../core/data/areas.ts'
 import type { ResortOffer } from '../../core/areas/hostOffer.ts'
 import { nextLandM } from '../../core/areas/landActs.ts'
 import { fetchM } from '../../core/areas/lost.ts'
@@ -60,6 +60,10 @@ export function isleLetters(isle: Isle, offers: readonly (readonly [key: string,
 
 /** Whose tab of the area's list lies under which sign. */
 const UNDER: Readonly<Record<Exclude<Sign, 'land' | 'evenings'>, readonly Tab[]>> = { animals: ['animals', 'range', 'young'], houses: ['build', 'net'], rides: ['rides', 'loop'], garden: ['garden'] }
+/** When a sign with nothing under it here will have something. */
+export function isleWhen(sign: Sign): string | null {
+  return sign === 'land' ? 'you own all of it' : sign === 'evenings' ? `needs ${OWN_DAY.areas} zones` : sign === 'rides' ? 'needs 3 animals in the zone' : sign === 'garden' ? 'needs an animal in the zone' : null
+}
 /** What is under a sign, over the area in view. */
 export function islePages(sign: Sign, isle: Isle, area: AreaReading | undefined, ownDay: { readonly can: boolean; readonly says: string | null } | null): readonly TrayPage[] {
   if (sign === 'evenings') return eveningPage('ownDay', CALL_EVENING, look().signs.evenings, ownDay)

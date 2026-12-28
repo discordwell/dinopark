@@ -105,9 +105,9 @@ import { barPage } from '../bar/bar.ts'
 import { BACK } from '../bar/books.ts'
 import { thoughtsOf } from '../../core/view/booksView.ts'
 import { NEAR_HALF, type BarHandlers } from '../bar/seam.ts'
-import { isleLetters, islePages, lostKey } from './isleBar.ts'
+import { isleLetters, islePages, isleWhen, lostKey } from './isleBar.ts'
 import { nearOnIsle } from '../../core/view/nearIsle.ts'
-import { ratingOf } from '../../core/view/ratingView.ts'
+import { raisesOf, ratingOf } from '../../core/view/ratingView.ts'
 import { createLife } from '../running/life.ts'
 import { KNOCKS } from '../running/atGlass.ts'
 import { besidePanel, createOverheads } from '../running/overheads.ts'
@@ -1503,6 +1503,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let wantsNow: Tab | null = null
   const barDoes: BarHandlers = {
     pages: (sign) => (r.escape || r.cut || control ? [] : islePages(sign, r.isle, readIsle(r.isle).areas.find((a) => a.area.id === active), ownDay.line())),
+    when: (sign) => (r.escape || r.cut || control ? null : isleWhen(sign)),
     at: () => tab,
     wants: () => wantsNow,
     opens(sign, id) {
@@ -2903,7 +2904,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     page.far(view.half > NEAR_HALF)
     page.card(inspect !== null || threatens.isOpen() || breed.isOpen() || ownDay.isOpen() || (lines.has(active) && lines.now().showing()), handFull())
     hud.frame({
-      alarm: goesNow(), passing: passing !== null, letters: isleLetters(isle, [['stone', stoneOffer(isle)], ['asks', partyOffer(isle)], ['host', hostAsk(isle)]], wishes, partyRow(isle), offered ? null : offer, letterOf), rating: ratingOf([...r.walks.values()].map((w) => w.run)),
+      alarm: goesNow(), passing: passing !== null, letters: isleLetters(isle, [['stone', stoneOffer(isle)], ['asks', partyOffer(isle)], ['host', hostAsk(isle)]], wishes, partyRow(isle), offered ? null : offer, letterOf), rating: ratingOf([...r.walks.values()].map((w) => w.run)), raises: raisesOf([...r.walks.values()].map((w) => w.run)), restless: threat?.all.map((g) => penById(areaOf(isle, g.area)!.site, g.pen)?.name ?? '').filter(Boolean) ?? [],
       walk: mayWalk() ? { sign: SEAT_WORDS.walk, where: toWalk ? SEAT_WORDS.where : null, hours: (['park', 'calm', 'hunted'] as const).map((id) => ({ id, name: SEAT_WORDS.hours[id], on: nights.hours() === id })) } : null,
       ask, shut: null, since: isle.since, why: rooms ? whyNow : { ...whyNow, text: '' }, counted: isle.guests,
       cashM: isle.cashM, money: [...isle.nights.slice(1 - BACK).map((n) => ({ n: isle.since + n.day, inM: n.inM, outM: n.outM, by: n.by })), { n: isle.since + isle.day + 1, inM: r.inM, outM: r.outM, by: booksOf(r) }], guests: [...isle.nights.slice(1 - BACK).map((n) => ({ n: isle.since + n.day, guests: n.beds })), { n: isle.since + isle.day + 1, guests: isle.guests }], thoughts: thoughtsOf([...r.walks.values()].map((w) => w.run.today.thoughts)),

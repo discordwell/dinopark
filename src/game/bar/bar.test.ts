@@ -53,3 +53,11 @@ it.each([['A', LOOK_A], ['B', LOOK_B]] as const)('look %s: what colours a drawin
   expect(asked).toContain('ink')
   expect([...new Set(asked)].filter((name) => !/^(#[0-9a-f]{3,8}|rgba?\([^)]*\))$/i.test(of[name] ?? ''))).toEqual([])
 })
+
+// Twice in one day a name of mine was somebody's already: `in`, a window's inside, for the money that comes in, and `b-told`, what guests say in the books, for the owner's lines over the bar. Both tore a window apart.
+it('gives no part of the bar itself a name that stands for something inside a window', async () => {
+  const { readFileSync } = await import('node:fs'), src = readFileSync(new URL('./bar.ts', import.meta.url), 'utf8') , books = readFileSync(new URL('./books.ts', import.meta.url), 'utf8')
+  const parts = [...src.matchAll(/\bel\('([\w -]+)'/g)].flatMap((m) => m[1]!.split(' ')), inside = new Set([...books.matchAll(/class="([\w -]+)/g)].flatMap((m) => m[1]!.split(' ')))
+  expect(parts.length).toBeGreaterThan(8)
+  expect(parts.filter((name) => inside.has(name) && name !== 'b-key')).toEqual([])
+})

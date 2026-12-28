@@ -113,18 +113,18 @@ it('names the animal the THREAT needle means', () => {
   expect(threatNow(run)).toBeGreaterThan(0)
 })
 
-// day-1, 2026-12-23, step 1667: "19 came to look today, 447 yesterday" at 13:05 with 988 guests in: most who come for a far pen reach it in the afternoon.
-it('counts with those who have looked at a pen by one o’clock those who are on their way to it', () => {
-  let seen = 0
+// day-1, 2026-12-23, step 1667: "19 came to look today, 447 yesterday" at 13:05 with 988 guests in. The card has one number, and a whole month's as soon as there is one (the coordinator, 2026-12-28).
+it('counts who looked at a pen in the last month, and in this one only until there is a last', () => {
+  let first = 0, later = 0
   playRunning(2, 'careful', { days: 7, onTick(run) {
-    if (!isAt(run.tick, 0.4) || run.escape || run.stage !== 'rounds' || run.past.length < 4) return
+    if (!isAt(run.tick, 0.4) || run.escape || run.stage !== 'rounds') return
     for (const p of run.park.pens) {
-      const says = penSays(run, p.id)!, coming = run.parties.filter((q) => q.pen === p.id && q.doing !== 'look').reduce((n, q) => n + q.size, 0)
-      expect(says.count).toContain('so far this month')
-      if (coming > 40) { seen++; expect(says.count).toContain(`${coming} on their way`) }
+      const { count } = penSays(run, p.id)!, last = run.past.at(-1)?.pens.get(p.id)?.looked
+      expect(count.match(/\d+/g)).toHaveLength(1)
+      if (last === undefined) { first++; expect(count).toMatch(/so far this month\.$/) } else { later++; expect(count).toBe(`${last} last month.`) }
     }
   } })
-  expect(seen).toBeGreaterThan(0)
+  expect(Math.min(first, later)).toBeGreaterThan(0)
 }, 60_000)
 
 // day-1, step 358: "No room at the rail. They gave up.", and for three days no word of what to do about it.

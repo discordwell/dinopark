@@ -14,7 +14,7 @@ export const guestsAMonth = (n: number): string => `${n < 0 ? '−' : '+'}${Math
 /** $M a ride, as a board prints it: "$6K". */
 export const fareSum = (m: number): string => (m <= 0 ? 'Free' : `$${Math.round(m * 1000)}K`)
 export const of = (name: string): string => (name.endsWith('s') ? `${name}’` : `${name}’s`)
-const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth']
+export const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth']
 export const nth = (n: number): string => NTH[n - 1] ?? `${n}th`
 
 /** The assistant, once, with the second letter's first quiet moment. */
@@ -26,13 +26,14 @@ export const LINE_FOR_FAR = (pen: string): string => `${pen} is a long walk: put
 /** The same, once, with the third letter, where a line is open: its other cabins. */
 export const CHAIRS_COME = 'New on the gondola’s card: open chairs, wilder than cabins.'
 
+/** The two groups under Rides (the coordinator, 2026-12-28: what he had and what he could buy looked the same). */
+export const RIDE_GROUPS = { his: 'Yours', fresh: 'New' } as const
+
 export const LINE_TILES = {
   start: 'Gondola',
-  more: 'One more line',
   go: 'Go on drawing',
   /** A line that is whole and only drawn: the tile opens its card, and there a button builds it, with its price. */
   drawn: 'Your drawing', toBuild: (m: string): string => `${m} to build`,
-  shows: (view: number): string => `View ${view.toFixed(1)}`,
   low: 'Low tower',
   high: 'High tower',
   station: 'Station',
@@ -96,8 +97,6 @@ export const LINE_REFUSED: Readonly<Partial<Record<Refusal['code'], string>>> = 
   glass: 'No glass goes through there.',
 }
 
-/** The same where none of these is the reason. */
-export const CANNOT_STAND = 'It cannot stand like this.'
 
 /** On the card of a ride that is only drawn, when something has come to stand in its way since: it says which post, what is there and what to do. */
 export const LINE_STUCK = {
