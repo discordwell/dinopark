@@ -5,6 +5,7 @@
  */
 import { FACING, PLAY_SHAPE } from '../../assets/looks/brochure/garden/index.ts'
 import { guestScale } from '../../assets/looks/brochure/index.ts'
+import type { FolkPlace } from '../../assets/looks/brochure/folk/seam.ts'
 import type { EntityView, GuestView } from '../../contract/view.ts'
 import type { FbPiece } from '../../core/frontback/park.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
@@ -19,6 +20,8 @@ import { swayKey, type PlayNow, type Sway } from '../builder/playParts.ts'
 /** How large a child is beside the others; and how high whoever is drawn has his hip over his feet, metres at life size (the art's person.guest). */
 export const CHILD = 0.68
 const HIP = 0.7
+/** How high whoever has a place to sit on sits, metres at his own size: as those of the ten do (staff.ts `sit`). */
+const SEAT = 0.5
 /** A swing: seconds to and fro, radians it goes at first and at its highest, and the ticks in which it comes to rest at the end. */
 const SWING = { beat: 2.1,first: 0.14, most: 0.86, rests: 9 } as const
 const SEESAW = { beat: 2.1, begins: 5 } as const
@@ -87,6 +90,8 @@ export interface Children {
   grown(p: Party, k: number): Placed | null
   /** Whoever sits on a bench, so many metres to the side of its middle: his hip on its boards, however large he is drawn. */
   seated(bench: FbPiece, across: number): Placed
+  /** Whoever has a place on something built for one of the ten (folk/seam.ts). */
+  placed(piece: FbPiece, place: FolkPlace): Placed
 }
 
 export function createChildren(): Children {
@@ -108,8 +113,13 @@ export function createChildren(): Children {
     const from = cellCentre(p.at), k = Math.min(1, far * runs)
     return { x: from.x + (to.x - from.x) * k, y: 0, z: from.z + (to.z - from.z) * k, facing: null }
   }
+  const placed = (piece: FbPiece, { x, y, z, facing, clip }: FolkPlace): Placed => {
+    const to = over(piece, x, y, z), sits = clip === 'sit'
+    return { ...to, y: sits ? to.y + (SEAT - HIP) * guestScale(at!.half) : to.y, facing: FACING[piece.turn] + facing, clip: sits ? 'sit' : clip === 'peer' || clip === 'phone' ? 'idle' : clip === 'fly' ? 'wave' : 'idle' }
+  }
   return {
     seated,
+    placed,
     frame(run, now, seconds, half) {
       const sways = new Map<number, Sway>(), byPlace = new Map<string, Sway>(), coats: EntityView[] = [], hung = new Set<number>()
       at = { run, now, seconds, half, sways }

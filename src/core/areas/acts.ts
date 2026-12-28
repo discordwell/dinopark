@@ -236,7 +236,7 @@ export function landIsle(seed: number, zoo: ZooLeft): Isle {
   })
   return asksNow({
     seed, day: 0, cashM: landedM(zoo.cashM, zoo.councilM), loanM: 0, guests: 0, planes: 0, town: false,
-    areas: [landingWith(newArea(seed, 'landing', 0), zoo.kept ?? [])], ...(zoo.garden?.length ? { brought: zoo.garden } : {}),
+    areas: [landingWith(newArea(seed, 'landing', 0), zoo.kept ?? [])], ...(zoo.garden?.length ? { brought: zoo.garden } : {}), ...(zoo.asked?.length ? { asked: zoo.asked } : {}),
     crates, nextCrate: crates.length + 1, ...(zoo.given?.length ? { given: givenHere(zoo.given, crates) } : {}), ...(zoo.gondola ? { gondola: zoo.gondola } : {}), ...(zoo.drawings ? { drawings: zoo.drawings.map((d) => ({ ...d, zoo: true as const })) } : {}), ...((g) => (g.length ? { gone: g } : {}))(goneInZoo(zoo)),
     letter: { open: 0, by: LETTERS[0]!.days, late: false, decided: [] },
     wishes: { landing: 0 }, asks: {}, nights: [], shut: [], talk: null, met: zoo.met ?? [], outs: 0, lastOut: null, lastOver: 0, big: null, bred,

@@ -7,6 +7,7 @@ import {
   ANIMAL_NAMES, ARMOURY, BUILDING_SIDE, type AttentionAct, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, LAND, MOVE, NAME_MAX, TOWER,
   type BuildingKind, type FenceKind,
 } from '../data/frontBack.ts'
+import { isFolkThing } from '../data/folk.ts'
 import { bornCoat, type Genes } from '../data/genes.ts'
 import { ROSTER } from '../data/risk.ts'
 import {
@@ -630,7 +631,7 @@ function rule(park: FbPark, action: Action): Outcome {
       let decor: readonly FbPiece[] = (park.decor ?? []).filter((p) => !action.take.includes(p.id))
       for (const put of action.put) {
         const spec = SCENERY[put.kind]
-        if (put.crate === undefined && !hasCome(park, put.kind)) return refuse({ code: 'not-yet' })
+        if (put.crate === undefined && !hasCome(park, put.kind) && !isFolkThing(put.kind)) return refuse({ code: 'not-yet' })
         const why = refusedAt({ ...park, decor }, put)
         if (why) return refuse(why)
         // One out of its crate stands as it did, for nothing.
@@ -659,6 +660,8 @@ function rule(park: FbPark, action: Action): Outcome {
         if (cast === undefined && from === undefined && !forLooks(park, put.kind)) priceM += spec.priceM
       }
       draft.decor = decor
+      const first = action.put.map((p) => p.kind).filter((k, i, all) => isFolkThing(k) && !park.asked?.includes(k) && all.indexOf(k) === i)
+      if (first.length) draft.asked = [...(park.asked ?? []), ...first]
       if (crated.length || park.crated) draft.crated = crated.length ? crated : undefined
       if (pens !== park.pens) draft.pens = [...pens]
       return finish(draft, priceM, NONE)

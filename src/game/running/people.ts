@@ -17,6 +17,8 @@ import { rideById } from '../../core/frontback/rides.ts'
 import { penById, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { LINE_CABINS } from '../../core/data/gondola.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
+import { isFolkThing } from '../../core/data/folk.ts'
+import { folkHand } from '../../assets/looks/brochure/folk/index.ts'
 import { nextCell } from '../../core/frontback/ways.ts'
 import { eveningNow } from '../../core/running/evening.ts'
 import { sightsIn, stepsTo } from '../../core/running/sights.ts'
@@ -83,7 +85,8 @@ export interface People {
   /** `called`: pens whose animal has just called to its platform: the people there wave back. */
   /** `clear`: metres round the middle of the way of the town's last day on which nobody of them is drawn while the town stands by it (walkShow.ts). */
   /** `six`: the keepers by name are drawn by somebody else (sixByDay.ts). `half`: metres of half the view's height, by which people and what they sit on are drawn larger. */
-  frame(run: Run, frac: number, seconds: number, called?: ReadonlySet<number>, clear?: (x: number, z: number, y: number) => boolean, six?: boolean, half?: number): { readonly guests: readonly Walker[]; readonly keepers: readonly GuestView[]; /** What the children of the garden have set going (R439). */ readonly play: PlayNow }
+  /** `his`: pieces at which one with something of his own to do is just now (folk.ts): the first place there is his. */
+  frame(run: Run, frac: number, seconds: number, called?: ReadonlySet<number>, clear?: (x: number, z: number, y: number) => boolean, six?: boolean, half?: number, his?: ReadonlySet<number>): { readonly guests: readonly Walker[]; readonly keepers: readonly GuestView[]; /** What the children of the garden have set going (R439). */ readonly play: PlayNow }
   /** Where each party stands as last drawn, its first figure. */
   at(): readonly PartyAt[]
   /** He is among them on his feet (R444), and sees where theirs go. */
@@ -94,6 +97,7 @@ export interface People {
   heard(seen: (x: number, z: number) => boolean, wall: number): readonly PlayHeard[]
 }
 
+const NOBODYS: ReadonlySet<number> = new Set()
 const HIDDEN: Walker = { x: -500, z: -500, facing: 0, variant: 0, hidden: true }
 
 /** `seat`: where the `k`th of a gondola's cabin sits (gondolaScene.ts); null while it is not drawn. */
@@ -105,7 +109,7 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
   const cheer = new Map<number, number>()
   let places: PartyAt[] = []
   const children = createChildren(), hears = createPlayHeard()
-  let beside = false
+  let beside = false, theirs = NOBODYS
   let clock = 0, last: { readonly run: Run; readonly now: number; readonly half: number } | null = null
   const slot = (): number | null => {
     if (!free.length) {
@@ -163,6 +167,12 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       }
       if (piece?.kind === 'statue') { const far = 5.4 + (p.id % 3) * 1.5; return { x: c.x + fx * far + fz * across * 1.3, y: 0, z: c.z + fz * far + fx * across * 1.3, facing: Math.atan2(-fx, -fz) } }
       if (piece?.kind === 'bench' && k < 2) return children.seated(piece, across)
+      if (piece && isFolkThing(piece.kind)) {
+        // At what was built for one of the ten: on the places it has, but for his own while he is there; whoever finds none stands before it.
+        const before = run.parties.filter((q) => q.doing === 'rest' && q.seat === piece.id && q.id < p.id).reduce((m, q) => m + Math.min(2, q.size), theirs.has(piece.id) ? 1 : 0)
+        const place = k < 2 ? folkHand.places[piece.kind][before + k] : undefined
+        if (place) return children.placed(piece, place)
+      }
       const out = piece?.kind === 'bench' ? 2 : 3.6 + (p.id % 2) * 1.2
       return { x: c.x + fx * out + fz * across, y: 0, z: c.z + fz * out + fx * across, facing: Math.atan2(fx, fz) }
     }
@@ -224,7 +234,8 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
   })
 
   return {
-    frame(run, frac, seconds, called, clear, six = false, half = PLAN_LOOK.guestLifeSizeBelow) {
+    frame(run, frac, seconds, called, clear, six = false, half = PLAN_LOOK.guestLifeSizeBelow, his = NOBODYS) {
+      theirs = his
       clock += seconds
       last = { run, now: run.tick + frac, half }
       const play = children.frame(run, last.now, clock, half)

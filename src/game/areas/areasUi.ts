@@ -59,6 +59,8 @@ import { headsOf } from './isleView.ts'
 import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab, type YoungUse } from './broodUi.ts'
 import { SAY_BROOD } from './broodWords.ts'
 import { cardFrom, roadCard } from './roadHand.ts'
+import { folkHtml } from '../running/folkCard.ts'
+import type { Folk } from '../../core/data/folk.ts'
 import { PLACE } from '../../core/view/runWords.ts'
 import { emptyCard, spotAt } from './lostUi.ts'
 import { HOST_CSS, hostBill, hostSwitch, roomsHtml } from './hostUi.ts'
@@ -97,7 +99,7 @@ export type Tool =
   /** The cliffs' (R275): a mast for the net, a lookout to watch it from. */
   | { readonly kind: 'mast' }
   | { readonly kind: 'lookout'; readonly moving?: number }
-export type Inspect = { readonly kind: 'pen' | 'range' | 'resort' | 'building' | 'flyer' | 'mast' | 'lookout' | 'young' | 'nursery' | 'empty'; readonly id: number } | { readonly kind: 'loop' } | { readonly kind: 'heart'; readonly key: string } | { readonly kind: 'camp'; readonly key: Goal }
+export type Inspect = { readonly kind: 'pen' | 'range' | 'resort' | 'building' | 'flyer' | 'mast' | 'lookout' | 'young' | 'nursery' | 'empty'; readonly id: number } | { readonly kind: 'loop' } | { readonly kind: 'heart'; readonly key: string } | { readonly kind: 'camp'; readonly key: Goal } | { readonly kind: 'folk'; readonly who: Folk; readonly at: { readonly x: number; readonly z: number; readonly tall: number } }
 
 export interface UiModel {
   readonly isle: Isle
@@ -718,6 +720,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (a && i && !m.whole && !m.looking) {
       const place = (corner: number, w: number, h = w): void => { const cx = corner % 30, cz = Math.floor(corner / 30); at = boxOf([[0, 0], [w, 0], [0, h], [w, h]].map(([i, j]) => m.toScreen(s.x + (cx + i!) * 24, s.z + (cz + j!) * 24))) }
       if (i.kind === 'camp') { const p = cardFrom(m.isle, i.key); at = boxOf([m.toScreen(p.x - 8, p.z), m.toScreen(p.x + 8, p.z)]); html = roadCard(m.isle, i.key, x) }
+      if (i.kind === 'folk') { at = boxOf([m.toScreen(s.x + i.at.x, s.z + i.at.z), m.toScreen(s.x + i.at.x, s.z + i.at.z, i.at.tall)], 8); html = folkHtml(i.who, m.isle.cashM, `data-a="folk" data-key="${i.who}"`, x) }
       if (i.kind === 'young' && a.brood) {
         const n = a.area.nursery, y = a.area.brood!.young.find((q) => q.key === i.id)
         place(n ? n.corner : 7 * 30 + 15, NURSERY.side)

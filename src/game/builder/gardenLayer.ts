@@ -7,6 +7,7 @@ import { Group } from 'three'
 import { shadowPass } from '../../assets/looks/brochure/index.ts'
 import { GARDEN_INSTANCED } from '../../assets/looks/brochure/garden/index.ts'
 import type { EntityView } from '../../contract/view.ts'
+import { FOLK_THINGS } from '../../core/data/folk.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { partsOf, type PlayNow } from './playParts.ts'
@@ -17,7 +18,7 @@ export const isGarden = (e: EntityView): boolean => e.asset.startsWith('garden.'
  * What stands alone in a garden grows as the view goes out, as the animals and the guests beside it do: at life size a
  * statue among them was a speck. What joins its neighbours keeps to its spot. The size is in the key: instances are laid by it.
  */
-const ALONE: ReadonlySet<string> = new Set(['garden.statue', 'garden.stone', 'garden.topiary', 'garden.fountain', 'garden.arch', 'garden.lamp', 'garden.stall', 'garden.bench', 'garden.shade', 'garden.rack', 'garden.post', 'garden.swing', 'garden.seesaw', 'garden.sandpit'])
+const ALONE: ReadonlySet<string> = new Set(['garden.statue', 'garden.stone', 'garden.topiary', 'garden.fountain', 'garden.arch', 'garden.lamp', 'garden.stall', 'garden.bench', 'garden.shade', 'garden.rack', 'garden.post', 'garden.swing', 'garden.seesaw', 'garden.sandpit', ...FOLK_THINGS.map((t) => `garden.${t}`)])
 /** How many times life size that is, for a view `half` metres half-high. */
 export const afar = (half: number): number => Math.min(1.75, Math.max(1, 1 + (half - 60) / 150))
 export function fromAfar(e: EntityView, half: number): EntityView {
@@ -45,12 +46,13 @@ export function createGardenLayer(parent: Group): GardenLayer {
   const layer = createEntityLayer(stillRoot, { shareStill: true, instanced: new Set(GARDEN_INSTANCED), patchMetres: PLAN_LOOK.meadowPatchMetres })
   const sprouts = createEntityLayer(sproutRoot, { shareStill: true, instanced: new Set() })
   const grown = new Map<string, number>()
-  let seen = false, laid = ''
+  let seen = false, laid = '', time = 0
   let pass: ReturnType<typeof shadowPass> | null = null
   const drop = (): void => { pass?.mesh.removeFromParent(); pass?.dispose(); pass = null }
   return {
     draw(pieces, seconds, half, play) {
       const here = new Set<string>(), still: EntityView[] = [], young: EntityView[] = []
+      time += seconds
       for (const p of pieces) {
         const e = fromAfar(p, half)
         // What it is and where: a hedge that joins a new one beside it is the same hedge.
@@ -66,7 +68,7 @@ export function createGardenLayer(parent: Group): GardenLayer {
       seen = true
       layer.sync(still)
       sprouts.sync(young)
-      parts.sync([...[...still, ...young].flatMap((e) => partsOf(e, play?.sways)), ...(play?.coats ?? [])])
+      parts.sync([...[...still, ...young].flatMap((e) => partsOf(e, play?.sways, time)), ...(play?.coats ?? [])])
       const now = still.map((e) => e.key).join('|')
       if (now === laid) return
       laid = now

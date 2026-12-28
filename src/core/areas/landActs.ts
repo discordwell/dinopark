@@ -5,6 +5,7 @@
 import { kindOf, usualName, zoneOf, zoneId, type HeartId } from '../data/areas.ts'
 import { LAND_M, SQUARES, USE, USES, ZONE_NAME, kindFor, squareIs, useOf, type SquareLand, type Use } from '../data/squares.ts'
 import { coastersClear } from '../frontback/coasterAct.ts'
+import { askedOn } from './folk.ts'
 import { KIND, N, xOf, yOf } from '../frontback/park.ts'
 import { linesClear } from '../frontback/lineAct.ts'
 import { laidOn, cellOfSpot } from '../frontback/pieces.ts'
@@ -125,7 +126,7 @@ export function withoutZone(isle: Isle, id: HeartId): Isle {
   const less = <V>(of: Readonly<Partial<Record<HeartId, V>>>): Partial<Record<HeartId, V>> => Object.fromEntries(Object.entries(of).filter(([k]) => k !== id)) as Partial<Record<HeartId, V>>
   const byRoad = isle.byRoad?.filter((t) => t.by !== id), { byRoad: _b, ...rest } = isle
   return {
-    ...rest, areas: isle.areas.filter((a) => a.id !== id), wishes: less(isle.wishes), asks: less(isle.asks), shut: isle.shut.filter((s) => s.area !== id), lastOut: isle.lastOut?.area === id ? null : isle.lastOut,
+    ...rest, ...((k) => (k.length ? { asked: k } : {}))(askedOn(isle)), areas: isle.areas.filter((a) => a.id !== id), wishes: less(isle.wishes), asks: less(isle.asks), shut: isle.shut.filter((s) => s.area !== id), lastOut: isle.lastOut?.area === id ? null : isle.lastOut,
     ...(isle.order ? { order: less(isle.order) } : {}), ...(isle.unrest ? { unrest: isle.unrest.filter((u) => u.area !== id) } : {}), ...(byRoad?.length ? { byRoad } : {}),
   }
 }

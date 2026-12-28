@@ -6,6 +6,7 @@
  * a way: a path or a pen laid over it takes it up and pays for it (`settled`).
  */
 import type { SpeciesId } from '../../contract/park.ts'
+import { isFolkThing } from '../data/folk.ts'
 import type { Genes } from '../data/genes.ts'
 import { GIVEN, SCENERY, SCENERY_SELLS, SHED, SPOT, forLooks, type SceneryKind } from '../data/scenery.ts'
 import { inGlassWay } from './tunnel.ts'
@@ -32,7 +33,8 @@ export type Placed = Pick<FbPiece, 'kind' | 'spot' | 'turn'>
 const lengthwise = (turn: Turn): boolean => turn === 'east' || turn === 'west'
 /** Spots a piece covers from west to east and from north to south, as it is turned. */
 /** Whether a kind is there to be laid (R309): in the zoo some come one a morning; everywhere else all of them are. What a zoo has from its beginning one that was begun before has as well (R439). */
-export const hasCome = (park: Pick<FbPark, 'shed'>, kind: SceneryKind): boolean => !GIVEN.has(kind) && (!park.shed || park.shed.includes(kind) || (SHED.first as readonly SceneryKind[]).includes(kind))
+/** What is built for one with something of his own to do is there once he has built the first (data/folk.ts). */
+export const hasCome = (park: Pick<FbPark, 'shed' | 'asked'>, kind: SceneryKind): boolean => isFolkThing(kind) ? park.asked?.includes(kind) === true : !GIVEN.has(kind) && (!park.shed || park.shed.includes(kind) || (SHED.first as readonly SceneryKind[]).includes(kind))
 
 export const spanOf = (kind: SceneryKind, turn: Turn): readonly [number, number] => {
   const [w, d] = SCENERY[kind].spots

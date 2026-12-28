@@ -108,7 +108,8 @@ export interface GardenHand {
   draws(): boolean
   /** A click in the tab. */
   pressed(action: string, data: DOMStringMap): void
-  hold(kind: Held | null): void
+  /** `once`: it is put down when one of it stands. */
+  hold(kind: Held | null, once?: boolean): void
   /** One out of its crate, into the hand. */
   unbox(id: number): void
   turn(): void
@@ -197,6 +198,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
    * bought another of the same for $1.5M (day-7, D361).
    */
   let stands = false
+  /** It is built for somebody, who wants one of it (13 "People"). */
+  let forOne = false
   /** A press that draws: the spots it has crossed. */
   let line: { i: number; j: number }[] | null = null
   /** What the last click laid. */
@@ -460,7 +463,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     if (sort && !moving) { const now = host.park(); takeSort(now, sortNow(now) ?? sorts(now, held)[0]); if (!sort) held = null; return }
     // One rule for all of them: what is in hand stays there until Escape or another choice. A rack had left it where a lamp stayed, and the clicks after it
     // opened animals' cards and moved the view (day-3, 2026-12-25). Only a piece that stood already, taken up to go elsewhere, is put down there.
-    if (moving) { moving = null; held = null }
+    if (moving || forOne) { moving = null; held = null; forOne = false }
     else stands = p.kind === 'statue'
   }
 
@@ -580,7 +583,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
         host.play('ui.click', 0.6)
       }
     },
-    hold(kind) {
+    hold(kind, once = false) {
+      forOne = once
       gives = kind !== null && kind !== held
       stands = false
       held = kind

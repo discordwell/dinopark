@@ -1,0 +1,236 @@
+/**
+ * The ten with something of their own to do as the plan draws them (13 "People", R443; core/running/folk.ts says who is about and where): each goes through a small scene of his own, over and over, long enough
+ * to watch. Who has nothing yet does it badly, for want of something; at what was built for him he does it well. When that comes to stand, or goes, he walks there before the player's eyes. No mark, no tip, no
+ * line at the foot of the page. For the zoo and an area of the island alike, metres of its ground. No page in it.
+ */
+import { CAMP_DAY } from '../../assets/looks/brochure/assets/camp.day.ts'
+import { LOOSE } from '../../assets/looks/brochure/assets/folk.prop.ts'
+import { CAMPERS, type Camper } from '../../assets/looks/brochure/assets/person.camp.ts'
+import { folkHand } from '../../assets/looks/brochure/folk/index.ts'
+import { FOLK_FIGURES, FOLK_PROPS, type FolkFigure, type FolkProp } from '../../assets/looks/brochure/folk/seam.ts'
+import { FACING } from '../../assets/looks/brochure/garden/index.ts'
+import { guestScale } from '../../assets/looks/brochure/index.ts'
+import type { AssetName, ClipName } from '../../contract/asset-names.ts'
+import type { EntityView } from '../../contract/view.ts'
+import { isFolkThing, type Folk } from '../../core/data/folk.ts'
+import { wayOnFoot } from '../../core/frontback/onFoot.ts'
+import type { FbPark, FbPiece } from '../../core/frontback/park.ts'
+import { middleOf } from '../../core/frontback/pieces.ts'
+import type { FolkOut } from '../../core/running/folk.ts'
+import { afar } from '../builder/gardenLayer.ts'
+
+/** They face whoever looks at them, as what is on the page does. */
+const TO_VIEW = Math.PI / 4
+/** Metres a second he goes on foot, as everybody of the park's does; and running, when an animal is out. */
+const GOES = 13, RUNS = 24
+/** Pixels round him that are him, at the most, and how high he has to be on the page to be pressed at all. */
+const PICK = 26, TALL = 11
+/** Seconds he looks up who is pressed. */
+const LOOKS = 2.6
+
+export interface At { readonly x: number; readonly z: number }
+/** In a scene's own frame, metres of life size: to the right on the page and toward whoever looks, or a thing's own frame; `turn` from the way to the player, or from the thing's front. */
+interface Pose extends At { readonly turn: number; readonly clip: ClipName; readonly y?: number }
+interface Actor extends Pose { readonly fig: Camper | FolkFigure }
+interface Thing extends At { readonly key: string; readonly asset: AssetName; readonly variant: number; readonly y?: number; readonly turn?: number; readonly tilt?: number; readonly clip?: ClipName; readonly large?: number }
+interface Scene { readonly people: readonly Actor[]; readonly things: readonly Thing[] }
+
+const camp = (key: string, variant: number, at: At & Partial<Thing>): Thing => ({ key, asset: 'camp.day', variant, clip: 'on', ...at })
+const prop = (what: FolkProp, at: At & Partial<Thing>): Thing => ({ key: what, asset: 'folk.prop', variant: FOLK_PROPS.indexOf(what), clip: 'on', ...at })
+
+// ---------------------------------------------------------------- what they do, part after part
+
+/** So many seconds of it: in one place, or on the way `to` another. */
+interface Step extends Pose { readonly s: number; readonly to?: At }
+/** What he does `t` seconds after he came, over and over; which part it is, and how far that has got, 0 to 1. */
+function doing(steps: readonly Step[], t: number): { readonly pose: Pose; readonly part: number; readonly far: number } {
+  let left = t % steps.reduce((n, s) => n + s.s, 0)
+  for (const [part, step] of steps.entries()) {
+    if (left < step.s) {
+      const far = left / step.s, { to } = step
+      return { part, far, pose: to ? { x: step.x + (to.x - step.x) * far, z: step.z + (to.z - step.z) * far, turn: Math.atan2(to.x - step.x, to.z - step.z), clip: 'walk' } : step }
+    }
+    left -= step.s
+  }
+  return { part: 0, far: 0, pose: steps[0]! }
+}
+const at = (s: number, clip: ClipName, p: At, turn: number): Step => ({ s, clip, ...p, turn })
+const goes = (s: number, from: At, to: At): Step => ({ s, clip: 'walk', ...from, turn: 0, to })
+
+/** The painter at his easel in the wind: it takes the sheet, he goes after it and pins it up again. */
+const BRUSH = { x: -0.82, z: 0.42 }, BACK = { x: -1.25, z: 1.1 }, FELL = { x: 2.6, z: 1.7 }
+const PAINTS: readonly Step[] = [
+  at(7, 'paint', BRUSH, 1.95), goes(0.7, BRUSH, BACK), at(2.4, 'idle', BACK, 2.3), goes(0.7, BACK, BRUSH), at(4, 'paint', BRUSH, 1.95),
+  at(0.8, 'idle', BRUSH, 1.2), goes(2, BRUSH, FELL), at(1.3, 'interact', FELL, 0.5), goes(2.2, FELL, BRUSH), at(1.5, 'interact', BRUSH, 1.95),
+]
+const GUST = 5
+/** Where the sheet is while it is off the easel; null: it is on it. */
+function sheetAt(part: number, far: number): (At & { readonly y: number; readonly tilt: number; readonly turn: number }) | null {
+  if (part < GUST || part > GUST + 4) return null
+  const fell = { x: FELL.x + 0.35, z: FELL.z + 0.4, y: 0.04, tilt: -Math.PI / 2, turn: 0.4 }
+  const fly = part === GUST ? far * 0.45 : part === GUST + 1 ? 0.45 + far * 0.9 : 1
+  if (fly < 1) return { x: 0.1 + (fell.x - 0.1) * fly, z: 0.06 + (fell.z - 0.06) * fly, y: 1.52 * (1 - fly) + 1.3 * Math.sin(fly * Math.PI), tilt: -Math.PI / 2 * fly + 0.9 * Math.sin(fly * 9), turn: fly * 5 }
+  // Off the ground with his hands, and back in them.
+  if (part === GUST + 2) return far < 0.6 ? fell : { ...fell, y: (far - 0.6) * 2.4, tilt: -0.6 }
+  const { pose } = doing(PAINTS.slice(part, part + 1), far * PAINTS[part]!.s * 0.999)
+  return { x: pose.x + Math.sin(pose.turn) * 0.42, z: pose.z + Math.cos(pose.turn) * 0.42, y: 1.35, tilt: 0.1, turn: pose.turn }
+}
+
+const HERE = { x: 0, z: 0 }, ASIDE = { x: -1.5, z: 0.5 }, RUG = { x: 0.85, z: 0.75 }
+/** She looks for the moon by day: here, from a step aside, and in the book. */
+const GAZES: readonly Step[] = [at(9, 'gaze', HERE, 0.5), goes(1.4, HERE, ASIDE), at(6.5, 'gaze', ASIDE, -0.5), goes(2, ASIDE, RUG), at(2.8, 'interact', RUG, 1.3), goes(0.9, RUG, HERE)]
+
+/** Before anything is built for him. */
+const BEFORE: Readonly<Record<Folk, (t: number, out: FolkOut) => Scene>> = {
+  painter(t, { nth }) {
+    const { pose, part, far } = doing(PAINTS, t), sheet = sheetAt(part, far), stage = Math.min(3, nth)
+    return { people: [{ fig: 'painter', ...pose }], things: sheet ? [{ key: 'easel', asset: 'folk.prop', variant: LOOSE.easel, x: 0.1, z: 0 }, { key: 'sheet', asset: 'folk.prop', variant: LOOSE.sheet + stage, ...sheet }] : [camp('easel', CAMP_DAY.easel + stage, { x: 0.1, z: 0 })] }
+  },
+  gazer: (t) => ({ people: [{ fig: 'gazer', ...doing(GAZES, t).pose }], things: [prop('chart', { x: 1.75, z: 0.55, turn: 0.4 })] }),
+  flyer: () => ({ people: [{ fig: 'child', x: 0, z: 0, turn: 1.1, clip: 'fly' }, { fig: 'coat', x: -1.05, z: -0.2, turn: 0.9, clip: 'hold' }], things: [camp('kite', CAMP_DAY.kite, { x: 0.2, z: 0.1, y: 0.78 })] }),
+  small: () => ({ people: [{ fig: 'minder', x: 0, z: 0, turn: 0.6, clip: 'swings' }, { fig: 'small', x: 0.5, z: 0.7, turn: 0.6 + Math.PI, clip: 'swung' }], things: [] }),
+  camper: () => ({ people: [{ fig: 'him', x: -0.6, z: 0.1, turn: 1.1, clip: 'sit' }], things: [prop('stove', { x: 0.3, z: 0.4 }), camp('stool', CAMP_DAY.stool, { x: -0.6, z: 0.06, turn: 1.1 })] }),
+  bandmaster: () => ({ people: [{ fig: 'bandmaster', x: 0, z: 0, turn: 0.4, clip: 'conduct' }], things: [prop('stand', { x: 0.3, z: 0.85, turn: 0.4 })] }),
+  reporter: () => ({ people: [{ fig: 'reporter', x: 0, z: 0, turn: 0.5, clip: 'write' }], things: [prop('case', { x: 0.8, z: 0.2, turn: 0.3 })] }),
+  gardener: () => ({ people: [{ fig: 'gardener', x: -0.7, z: 0.2, turn: 1.4, clip: 'water' }], things: [prop('patch', { x: 0.5, z: 0.3 })] }),
+  walker: () => ({ people: [{ fig: 'walker', x: 0, z: 0, turn: 0.4, clip: 'sit' }], things: [prop('pack', { x: 0.9, z: 0.1 })] }),
+  postman: () => ({ people: [{ fig: 'postman', x: -0.3, z: -0.1, turn: 0.7, clip: 'steady' }], things: [{ key: 'bicycle', asset: 'prop.still', variant: 0, x: 0.1, z: 0.5, clip: 'dead' }] }),
+}
+
+/** At his thing: from his own place on it (folk/seam.ts `places`), so many metres back from what he works at, and there again. */
+const THERE: Readonly<Partial<Record<Folk, readonly { readonly s: number; readonly clip: ClipName; readonly back?: number; readonly turn?: number }[]>>> = {
+  painter: [{ s: 9, clip: 'paint' }, { s: 4, clip: 'idle', back: 0.9 }, { s: 6, clip: 'paint' }, { s: 2.6, clip: 'idle', back: 0.5 }],
+  gazer: [{ s: 13, clip: 'peer' }, { s: 4.5, clip: 'gaze', back: 0.35 }],
+}
+const FIGURE: Readonly<Record<Folk, Camper | FolkFigure>> = { painter: 'painter', gazer: 'gazer', flyer: 'child', small: 'minder', camper: 'him', bandmaster: 'bandmaster', reporter: 'reporter', gardener: 'gardener', walker: 'walker', postman: 'postman' }
+/** Seconds of a step back or forth. */
+const STEPS = 0.8
+function there(who: Folk, piece: FbPiece, t: number): Actor {
+  const place = isFolkThing(piece.kind) ? folkHand.places[piece.kind][0]! : { x: 0, y: 0, z: 0, facing: 0, clip: 'idle' as const }, parts = THERE[who] ?? [{ s: 10, clip: place.clip }]
+  let left = t % parts.reduce((n, p) => n + p.s, 0), i = 0
+  while (left >= parts[i]!.s) left -= parts[i++]!.s
+  const part = parts[i]!, was = parts[(i + parts.length - 1) % parts.length]!, k = Math.min(1, left / STEPS), back = (was.back ?? 0) + ((part.back ?? 0) - (was.back ?? 0)) * k
+  return { fig: FIGURE[who], x: place.x - Math.sin(place.facing) * back, y: place.y, z: place.z - Math.cos(place.facing) * back, turn: place.facing + (part.turn ?? 0), clip: k < 1 && part.back !== was.back ? 'walk' : part.clip }
+}
+
+// ---------------------------------------------------------------- the people of a frame
+
+/** What there is of a ground in the frame. */
+export interface FolkNow {
+  /** The zoo or an area. */
+  readonly on: string
+  readonly site: FbPark
+  /** Those about on it, and on the island no others. */
+  readonly out: readonly FolkOut[]
+  /** An animal is out: they run, and are gone. */
+  readonly run: boolean
+  /** The gate: where they come from and go to. */
+  readonly gate: At
+}
+interface Man { readonly who: Folk; out: FolkOut; x: number; z: number; way: At[]; to: string; /** Seconds since he came to where he is. */ for: number; facing: number; leaves: boolean }
+
+export interface FolkShow {
+  /** `g`: what is in view, null: none of it; `life`: seconds its day went on, `seconds` of the player's; `on`: whether a place is on the page. */
+  frame(g: FolkNow | null, life: number, seconds: number, half: number, on: (x: number, z: number) => boolean): void
+  views(): readonly EntityView[]
+  /** Who is under a point of the page. */
+  under(p: { readonly x: number; readonly y: number }, page: (x: number, z: number, y: number) => { readonly x: number; readonly y: number } | null): Folk | null
+  /** He is pressed, and looks up. */
+  looksUp(who: Folk): void
+  /** One that is about now, and where he is. */
+  find(who: Folk): { readonly out: FolkOut; readonly x: number; readonly z: number; readonly tall: number } | null
+  /** The pieces somebody of them is at just now: his own place on it is taken. */
+  has(): ReadonlySet<number>
+  /** Where each is, for whoever plays the page by script. */
+  where(): readonly { readonly who: Folk; readonly x: number; readonly z: number; readonly walks: boolean; readonly at: string | null }[]
+}
+
+const goalOf = (o: FolkOut): string => (o.piece ? `piece:${o.piece.id}:${o.piece.spot}:${o.piece.turn}` : `grass:${Math.round(o.at.x)}:${Math.round(o.at.z)}`)
+
+export function createFolkShow(): FolkShow {
+  const men = new Map<Folk, Man>()
+  let ground = '', size = 1, large = 1, clock = 0, looks: { readonly who: Folk; for: number } | null = null
+  /** A place of a piece's own frame on the ground, as large as it is drawn. */
+  const over = (p: FbPiece, a: At): At => { const m = middleOf(p), f = FACING[p.turn], c = Math.cos(f), s = Math.sin(f); return { x: m.x + (a.x * c + a.z * s) * large, z: m.z + (a.z * c - a.x * s) * large } }
+  const c = Math.cos(TO_VIEW), s = Math.sin(TO_VIEW)
+  const onGrass = (o: FolkOut, a: At): At => ({ x: o.at.x + (a.x * c + a.z * s) * size, z: o.at.z + (a.z * c - a.x * s) * size })
+  /** Where he goes to be there: at his place on the thing, or the middle of what he has on the grass. */
+  const goal = (o: FolkOut): At => (o.piece ? over(o.piece, there(o.who, o.piece, 0)) : onGrass(o, HERE))
+  const figure = (key: string, fig: Camper | FolkFigure, p: At & { readonly y: number }, facing: number, clip: ClipName, time: number): EntityView => {
+    const old = CAMPERS.indexOf(fig as Camper)
+    return { key, asset: old >= 0 ? 'person.camp' : 'person.folk', variant: old >= 0 ? old : FOLK_FIGURES.indexOf(fig as FolkFigure), at: { x: p.x, y: 0.12 + p.y, z: p.z }, facing, clip, clipTime: time, scale: size, length: null, tint: 'none' }
+  }
+  const sceneOf = (m: Man): Scene => (m.out.piece ? { people: [there(m.who, m.out.piece, m.for)], things: [] } : BEFORE[m.who](m.for, m.out))
+  return {
+    frame(g, life, seconds, half, on) {
+      size = guestScale(half)
+      large = afar(half)
+      clock += life
+      if (!g) { men.clear(); ground = ''; return }
+      const opens = g.on !== ground
+      if (opens) { men.clear(); ground = g.on }
+      for (const [who, m] of men) if (g.run || !g.out.some((o) => o.who === who)) m.leaves = true; else m.leaves = false
+      if (!g.run) for (const o of g.out) {
+        const m = men.get(o.who), to = goal(o)
+        if (m) { m.out = o; continue }
+        // Before the player's eyes he comes in at the gate; else he is there.
+        const from = opens || !on(to.x, to.z) ? to : g.gate
+        men.set(o.who, { who: o.who, out: o, ...from, way: [], to: from === to ? goalOf(o) : '', for: o.who.length * 3, facing: TO_VIEW, leaves: false })
+      }
+      for (const [who, m] of men) {
+        const to = m.leaves ? g.gate : goal(m.out), key = m.leaves ? 'gate' : goalOf(m.out)
+        if (m.to !== key) { m.to = key; m.way = [...(wayOnFoot(g.site, m, to) ?? [to])].map(({ x, z }) => ({ x, z })) }
+        if (!on(m.x, m.z) && (m.leaves || !on(to.x, to.z))) { Object.assign(m, to); m.way = [] }
+        let left = (m.leaves && g.run ? RUNS : GOES) * life
+        if (!m.way.length) { if (m.leaves) men.delete(who); else m.for += life; continue }
+        m.for = 0
+        while (m.way.length && left > 0) {
+          const next = m.way[0]!, d = Math.hypot(next.x - m.x, next.z - m.z)
+          if (d > 0.05) m.facing = Math.atan2(next.x - m.x, next.z - m.z)
+          if (d <= left) { m.x = next.x; m.z = next.z; m.way.shift(); left -= d } else { m.x += ((next.x - m.x) / d) * left; m.z += ((next.z - m.z) / d) * left; left = 0 }
+        }
+      }
+      if (looks && ((looks.for += seconds) > LOOKS || !men.has(looks.who))) looks = null
+    },
+    views() {
+      const out: EntityView[] = []
+      for (const m of men.values()) {
+        const key = `folk:${m.who}`, { piece } = m.out
+        if (m.way.length) {
+          // Up the steps of what was built for him, over the last metres.
+          const place = piece && !m.leaves ? there(m.who, piece, 0) : null, off = place ? Math.hypot(m.way.at(-1)!.x - m.x, m.way.at(-1)!.z - m.z) : 0
+          const up = place && m.way.length === 1 ? (place.y ?? 0) * large * Math.min(1, Math.max(0, 1 - (off - 1) / 2.5)) : 0
+          out.push(figure(key, FIGURE[m.who], { x: m.x, y: up, z: m.z }, m.facing, m.leaves ? 'run' : 'walk', clock))
+          if (m.who === 'small') out.push(figure(`${key}:small`, 'small', { x: m.x + Math.cos(m.facing) * 0.8 * size, y: 0, z: m.z - Math.sin(m.facing) * 0.8 * size }, m.facing, m.leaves ? 'run' : 'walk', clock * 1.5))
+          continue
+        }
+        const { people, things } = sceneOf(m), up = looks?.who === m.who
+        people.forEach((p, i) => {
+          const spot = piece ? over(piece, p) : onGrass(m.out, p), front = piece ? FACING[piece.turn] : TO_VIEW
+          const turned = up && i === 0 && p.clip !== 'walk'
+          out.push(figure(i ? `${key}:${p.fig}` : key, p.fig, { ...spot, y: (p.y ?? 0) * large }, turned ? TO_VIEW : front + p.turn, turned && p.clip !== 'sit' ? 'idle' : p.clip, clock + i * 1.3))
+        })
+        for (const t of things) {
+          const spot = onGrass(m.out, t)
+          out.push({ key: `${key}:${t.key}`, asset: t.asset, variant: t.variant, at: { x: spot.x, y: 0.12 + (t.y ?? 0) * size, z: spot.z }, facing: TO_VIEW + (t.turn ?? 0), ...(t.tilt === undefined ? {} : { tilt: t.tilt }), clip: t.clip ?? null, clipTime: clock, scale: size * (t.large ?? 1), length: null, tint: 'none' })
+        }
+      }
+      return out
+    },
+    under(p, page) {
+      let best: Folk | null = null, near = PICK
+      for (const m of men.values()) {
+        const here = m.way.length ? { x: m.x, z: m.z, y: 0 } : ((q) => ({ ...(m.out.piece ? over(m.out.piece, q) : onGrass(m.out, q)), y: (q.y ?? 0) * large }))(sceneOf(m).people[0]!)
+        const foot = page(here.x, here.z, here.y), head = page(here.x, here.z, here.y + 1.75 * size)
+        if (!foot || !head) continue
+        const high = Math.hypot(head.x - foot.x, head.y - foot.y), d = Math.hypot(p.x - (foot.x + head.x) / 2, p.y - (foot.y + head.y) / 2)
+        if (high >= TALL && d < Math.min(near, high * (m.way.length ? 1.1 : 0.7))) { near = d; best = m.who }
+      }
+      return best
+    },
+    looksUp(who) { looks = { who, for: 0 } },
+    find(who) { const m = men.get(who); return m && !m.leaves ? { out: m.out, x: m.x, z: m.z, tall: 1.75 * size } : null },
+    has: () => new Set([...men.values()].flatMap((m) => (m.out.piece && !m.leaves ? [m.out.piece.id] : []))),
+    where: () => [...men.values()].map((m) => ({ who: m.who, x: m.x, z: m.z, walks: m.way.length > 0, at: m.out.piece && !m.way.length ? m.out.piece.kind : null })),
+  }
+}
