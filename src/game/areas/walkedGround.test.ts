@@ -65,12 +65,14 @@ it('the rope holds him in on his land, on every side of it', () => {
 })
 
 it('of what the night has on a bank its stones stop him, and he wades through its grass', () => {
-  const { root } = bankLife(relief.on), w = read(root), stone = relief.on.find((s) => s.kind === 'stone')!, tuft = relief.on.find((s) => s.kind === 'tuft' && !relief.on.some((q) => q !== s && Math.hypot(q.x - s.x, q.z - s.z) < 5))!
-  expect(relief.on.filter((s) => s.kind === 'stone').length).toBeGreaterThan(20)
+  const { root } = bankLife(relief.on), w = read(root), stones = relief.on.filter((s) => s.kind === 'stone'), tuft = relief.on.find((s) => s.kind === 'tuft' && !relief.on.some((q) => q !== s && Math.hypot(q.x - s.x, q.z - s.z) < 5))!
+  expect(stones.length).toBeGreaterThan(20)
   for (const s of relief.on) expect(s.y).toBeCloseTo(reliefAt(relief, s.x, s.z))
   // Neither mesh has the bank itself in it: he goes at its height.
-  const at = (s: { x: number; y: number; z: number }): Stand => ({ x: s.x - 3, z: s.z, feet: s.y, falls: 0 }), over = (from: Stand): Stand => { let s = from; for (let i = 0; i < 90; i++) s = { ...goes(w, s, 0.05, 0, 1 / 60), feet: from.feet, falls: 0 }; return s }
-  expect(over(at(stone)).x).toBeLessThan(stone.x)
+  const at = (s: { x: number; y: number; z: number }): Stand => ({ x: s.x - 3, z: s.z, feet: s.y, falls: 0 }), over = (from: Stand, on: (s: Stand) => void = () => {}): Stand => { let s = from; for (let i = 0; i < 90; i++) { s = { ...goes(w, s, 0.05, 0, 1 / 60), feet: from.feet, falls: 0 }; on(s) } return s }
+  // He is held by it or goes round it, and never comes to its middle.
+  const nearest = stones.map((stone) => { let n = Infinity; over(at(stone), (s) => { n = Math.min(n, Math.hypot(s.x - stone.x, s.z - stone.z)) }); return n })
+  expect(Math.min(...nearest)).toBeGreaterThan(0.5)
   expect(over(at(tuft)).x).toBeCloseTo(tuft.x + 1.5, 3)
 })
 
