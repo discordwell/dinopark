@@ -60,10 +60,12 @@ await driveBuild(3831, async (page, url) => {
     await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
     await page.addStyleTag({ content: '.bare-hud{display:none!important}' })
     const shoots = what === 'fence' || what === 'cut'
-    await step({}, shoots ? 0.2 : 0.4)
+    // One asleep is up as soon as it has him: a tick, and the picture.
+    const sleeps = what.startsWith('sleeps')
+    await step({}, shoots ? 0.2 : sleeps ? 0.03 : 0.4)
     if (shoots) await step({ fire: true }, 0.1)
     let t = 0
-    for (const until of shoots ? at : [0.1]) {
+    for (const until of shoots ? at : [sleeps ? 0 : 0.1]) {
       await step({}, until - t)
       t = until
       await page.screenshot({ path: join(out, `${what}-${until}.jpg`), type: 'jpeg', quality: 88, timeout: 300_000 })
