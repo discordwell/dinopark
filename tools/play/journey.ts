@@ -128,7 +128,7 @@ export function playJourney(isle: Isle, seed: number, days: number, policy: stri
     leg.quiet = told || b.actors.some((a) => a.mode !== 'dead' && distance(a.at, b.player.at) < NEAR) || b.player.underground !== null ? 0 : leg.quiet + 1
     leg.longest = Math.max(leg.longest, leg.quiet)
     if (leg.headed < 0 && ticks % 15 === 0 && headedFor(act) !== null) leg.headed = leg.ticks
-    if (leg.ticks % (120 * TICK_HZ) === 0) say(`   ${leg.ticks / TICK_HZ} s at ${b.player.at.x.toFixed(0)},${b.player.at.z.toFixed(0)} ${b.player.underground === null ? '' : 'below'} ${b.phase}`)
+    if (leg.ticks % (120 * TICK_HZ) === 0) say(`   ${leg.ticks / TICK_HZ} s at ${b.player.at.x.toFixed(0)},${b.player.at.z.toFixed(0)} ${b.player.underground === null ? '' : 'below'} ${b.phase}${leg.ticks / TICK_HZ < 600 ? '' : `, bound ${JSON.stringify({ ...mind.sneak.bot, path: undefined, route: undefined }).slice(0, 400)}, since ${mind.sneak.stoodSince}, near: ${b.actors.filter((a) => a.mode !== 'dead' && distance(a.at, b.player.at) < 60).map((a) => `${a.kind} ${a.mode} ${a.prowl?.does ?? ''} at ${a.at.x.toFixed(0)},${a.at.z.toFixed(0)}`).join('; ')}`}`)
     if (!legOver(act)) continue
     done()
     t0 = Date.now()
