@@ -932,6 +932,8 @@ export interface SceneryView {
   readonly paper?: ParkPaper
   /** R342, on the journey: the island, on the back of it; on a road, which has no sheet of its own, the one that comes up. */
   readonly isle?: IslePaper
+  /** R444: a calm night, visited: dry, a moon over all the land, the air blue far off, his banners whole (game/horror/calm.ts). Absent: any other. */
+  readonly calm?: true
   /** The land's signposts with the names of places on their boards, on the one night (src/core/view/signposts.ts); absent: the day's own signs. */
   readonly signposts?: readonly SignpostView[]
   /** The pens' names along their fences, on the one night (src/core/view/penSigns.ts). */

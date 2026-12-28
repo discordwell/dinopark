@@ -11,6 +11,6 @@ export const notHere = (kind: NonNullable<BreachAct['visit']>, key: string): boo
 
 /** The night's scenery without it, and without the lit names of its gates. */
 export const visitScenery = <S extends SceneryView>(kind: NonNullable<BreachAct['visit']>, s: S): S => ({
-  ...s, entities: s.entities.filter((e) => !notHere(kind, e.key)), ...('gateNames' in s ? { gateNames: [] } : {}),
+  ...s, ...(kind === 'calm' ? { calm: true as const, smoke: [] } : {}), entities: s.entities.filter((e) => !notHere(kind, e.key)), ...('gateNames' in s ? { gateNames: [] } : {}),
   ...('signposts' in s ? { signposts: (s as { readonly signposts?: readonly { readonly place?: string }[] }).signposts?.filter((p) => p.place !== 'town' && p.place !== 'airfield') } : {}),
 })

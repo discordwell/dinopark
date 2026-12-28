@@ -5,6 +5,7 @@
  */
 import type { BreachAct } from '../../contract/game.ts'
 import type { Journey, Laying } from '../../contract/journey.ts'
+import type { LandStand, LandThing } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { cutArea, type Cuttable } from '../areas/night.ts'
 import type { HeartId } from '../data/areas.ts'
@@ -37,11 +38,24 @@ function layingFor(isle: Parameters<typeof startJourney>[0], area: HeartId, kind
 const allIn = (level: BreachLevel): Pick<BreachLevel, 'packs' | 'animals'> => ({ packs: [], animals: level.animals.map((a) => { const { night: _night, ...stays } = a; return a.roams || a.away ? a : { ...stays, state: 'held' as const } }) })
 const calmed = (level: BreachLevel): BreachLevel => { const { bigOne: _big, ...rest } = level; return { ...rest, ...allIn(level) } }
 
+/** What the great night has lying on his land, or stood there to go behind, and is not in his park by day: trunks, the keepers' yards' stores, a zone's landmark; and of the day's own pieces a wreck and what was in it. */
+const NOT_HIS: ReadonlySet<LandStand['kind']> = new Set(['log', 'stack', 'skip', 'tank', 'shed', 'crates', 'slab', 'mark', 'place']), WRECKS: ReadonlySet<LandThing['asset']> = new Set(['prop.jeep', 'prop.crate', 'prop.carcass'])
+/** The land as he keeps it. */
+function tidied(level: BreachLevel): BreachLevel {
+  const { land } = level
+  if (land === undefined) return level
+  const lies = new Set([...land.stands.filter((s) => NOT_HIS.has(s.kind)).map((s) => s.id), ...land.things.filter((t) => WRECKS.has(t.asset)).map((t) => t.id)])
+  return {
+    ...level, land: { ...land, stands: land.stands.filter((s) => !lies.has(s.id)), things: land.things.filter((t) => !lies.has(t.id)) },
+    geometry: { ...level.geometry, colliders: level.geometry.colliders.filter((c) => !lies.has(c.id.replace(/^land:/, '').replace(/#\d+$/, ''))) },
+  }
+}
+
 export function layVisit(isle: Parameters<typeof startJourney>[0] & Cuttable, area: HeartId, kind: VisitKind): BreachAct {
   const cut = cutArea(isle, area, kind === 'calm')
   if (cut === null) throw new Error(`there is no ${area} on this island`)
   const { level } = cut.act, act: BreachAct = { ...cut.act, level: { ...(kind === 'calm' ? calmed(level) : level), detail: { injured: [], culled: [], inRoom: null, scattered: [] }, stations: level.stations.map((s) => ({ ...s, waiting: [] })) } }
-  const night = withOneNight(act, { built: cut.park, how: layingFor(isle, area, kind) }), { level: laid, breach } = night
+  const night = withOneNight(act, { built: cut.park, how: layingFor(isle, area, kind) }), { breach } = night, laid = kind === 'calm' ? tidied(night.level) : night.level
   // Those of a range that nobody has named are nobody's in the cut.
   const own = areaOf(isle, area)!, herds = own.ranges.flatMap((r) => {
     const cells = own.site.grounds.find((g) => g.id === r.id)?.cells ?? []

@@ -37,5 +37,5 @@ export function visitView(act: BreachAct, view: FirstPersonView): FirstPersonVie
     ...(calm ? { moon: { open: MOON, at: { x: act.breach.player.at.x, z: act.breach.player.at.z }, yaw: MOON_YAW }, over: Math.max(view.over ?? 0, OVER) } : {}),
   }
 }
-/** How far the cloud is open: at 1 grass was snow (looked at, 2026-12-28); the way the moon stands; and how far one sees by it, as metres he would stand high for that (firstPersonView.ts `over`). */
-const MOON = 0.36, MOON_YAW = 2.4, OVER = 14
+/** How far the cloud is open; the way the moon stands; and how far one sees by it, as from over the mist (firstPersonView.ts `over`): some 120 m, where the air has everything (game/horror/calm.ts). */
+const MOON = 1, MOON_YAW = 2.4, OVER = 3.2

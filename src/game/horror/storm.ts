@@ -11,6 +11,7 @@ import type { FirstPersonView } from '../../contract/view.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
 import { nightDefaults } from '../../assets/looks/brochure/illumination.ts'
 import { BEARINGS, darkGLSL, darkHeadGLSL, glowsAt, laneAt, layOf } from './dark.ts'
+import { CALM, calmGLSL } from './calm.ts'
 import { earth, earthGLSL, type Earth } from './earth.ts'
 import { HATCH_OPEN } from '../../core/data/roomArt.ts'
 
@@ -52,7 +53,10 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
   const span = { value: 1 }
   // At the wheel the player is outdoors, still looking into the tunnel.
   const passage = { value: false }
-  const cloth = bunting(stage.root)
+  /** R444: a calm night, visited (calm.ts). */
+  const calm = stage.scenery.calm === true, quiet = { value: calm ? 1 : 0 }, moonHigh = calm ? CALM.high : MOON.high
+  // Nothing has torn his banners there: they hang as they are printed.
+  const cloth = calm ? null : bunting(stage.root)
   const ground = earth(stage.scenery)
   const landed = stage.scenery.land !== undefined
   const lay = layOf(stage.scenery, ground.heights), glows = { value: new Float32Array(BEARINGS) }, clock = { value: 0 }, lane = { value: new T.Vector2() }
@@ -143,9 +147,16 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       // Everything stands in the same rain, your own hands first; a lit inside is only damp.
       rain: { film: interior ? 0.16 : 0.5, held: interior ? 0.5 : 0.85, fill: interior ? 0.1 : 0.2 },
       eye: carried({ power: interior ? EYE.inside : EYE.power, spread: EYE.spread, by: EYE.by }, flash, lantern.value),
+      ...(calm && !interior ? {
+        fog: { near: CALM.fog.near, far: CALM.fog.far, at: 0.025, sharpness: 2.55, ...airAt(false, 0) },
+        ambient: CALM.ambient, lambert: CALM.sky,
+        wet: { strength: 0.56 * CALM.wet, exponent: 76 }, rain: { film: 0, held: 0, fill: 0.05 },
+        mist: { height: lie + 0.53, sharpness: 1.35, strength: 0, from: 5, by: 16, pool: 0 },
+        eye: carried({ power: EYE.power * CALM.eye, spread: EYE.spread, by: EYE.by }, 0, lantern.value),
+      } : {}),
     }),
     frame({ interior, below, feet: lie, view, seconds }) {
-      cloth.hang()
+      cloth?.hang()
       const { x, z } = stage.camera.position
       // Under a roof of the houses none falls on you, and it is seen to fall past its windows.
       drops.visible = !interior && (view.rain || ground.roofOver(x, z) !== null)
@@ -165,7 +176,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       clock.value = seconds
       glowsAt(glows.value, stage.camera.position, view, stage.scenery)
       moonAt.value.set(view.moon?.at.x ?? 0, view.moon?.at.z ?? 0, view.moon?.open ?? 0)
-      if (view.moon !== undefined) moonTo.value.set(-Math.sin(view.moon.yaw) * MOON.high.along, MOON.high.up, -Math.cos(view.moon.yaw) * MOON.high.along)
+      if (view.moon !== undefined) moonTo.value.set(-Math.sin(view.moon.yaw) * moonHigh.along, moonHigh.up, -Math.cos(view.moon.yaw) * moonHigh.along)
       shelter(roofBy(view.entities, stage.camera.position))
       passage.value = atTheDoor(view)
       indoors.value = interior || passage.value
@@ -201,6 +212,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         lane,
         moonAt,
         moonTo,
+        calm: quiet,
         clock,
         count,
         shadows,
@@ -233,6 +245,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       uniform float clock;
       ${darkHeadGLSL}
       ${darkGLSL}
+      ${calmGLSL}
       vec3 grade(vec3 lit, vec2 uv, vec2 spot, float metres) {
         vec3 ray = basis * vec3(span * spot,-1.);
         float r = length(ray)*metres;
@@ -289,7 +302,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
             float patchTone = texture2D(textureWear,pos.xz/17.).r;
             float tooth = texture2D(textureWear,pos.zx/4.3).r;
             float damp = smoothstep(.58,.94,.83*patchTone+.17*tooth);
-            float wet = open*smoothstep(.54,.12,down)*(1.-smoothstep(10.,21.,r));
+            float wet = open*smoothstep(.54,.12,down)*(1.-smoothstep(10.,21.,r))*(1.-${(1 - CALM.wet).toFixed(2)}*calm);
             // Earth is not a floor: tussock and hollow, blades where you stand over them, and water in the low places.
             vec3 earth = texture2D(soil,pos.xz/9.3).rgb, close = texture2D(soil,mat2(.8,.6,-.6,.8)*pos.xz/4.4).rgb;
             float near = 1.-smoothstep(5.,13.,r);
@@ -297,7 +310,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
             float pool = open*here.b*smoothstep(.985,.998,up.y)*smoothstep(.6,.66,earth.b);
             c *= mix(1.,grown,here.b*(1.-smoothstep(14.,26.,r)));
             // Standing water: the sky dimly in it, broken by the rain that falls on it.
-            float drops = .55+.9*texture2D(soil,pos.xz/1.9+.013*floor(rainClock*9.)).g;
+            float drops = mix(.55+.9*texture2D(soil,pos.xz/1.9+.013*floor(rainClock*9.)).g,1.,calm);
             c = mix(c,vec3(.012,.021,.027)*drops+.3*c,pool*.75);
             damp = open*mix(damp,mix(.12*earth.r,.8*drops,pool),here.b);
             c+=vec3(.043,.074,.091)*(.45*(1.-.55*here.b*(1.-pool))+.77*damp)*wet;
@@ -320,7 +333,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
             }
           }
           float bank = smoothstep(8.,22.,r) * (1.-smoothstep(.02,.31,abs(ray.y)));
-          c += vec3(.018,.026,.038)*bank;
+          c += vec3(.018,.026,.038)*bank*(1.-calm);
           // The wet air in it.
           c += aim*vec3(.026,.025,.021)*smoothstep(1.5,9.,r);
           bool sky = metres>far*.985;
@@ -366,7 +379,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
     },
     dispose() {
       Object.assign(u.dp.value, initialLight)
-      cloth.dispose()
+      cloth?.dispose()
       ground.dispose()
       lay.dispose()
       drops.removeFromParent()
