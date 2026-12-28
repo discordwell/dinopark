@@ -1144,10 +1144,11 @@ function truceMoments(b: BreachState): OpeningMoment[] {
  * R129 (2): the hits of this night. A night lost begins again whole and the hit log runs on for the card, but
  * whoever fell in the night lost is alive again: neither his body nor his scene is this night's (stranger J: two
  * members' bodies from before the restart lay by relay 4, and one who died again stood up on his old body).
+ * R436: who had fallen by the thing he woke at is dead, and lies where he fell: of all his falls the last.
  */
 const tonight = (b: BreachState): readonly Hit[] => {
   const begun = b.lostNights?.at(-1)
-  return begun === undefined ? b.hits : b.hits.filter((h) => h.tick > begun)
+  return begun === undefined ? b.hits : b.hits.filter((h, i) => h.tick > begun || (h.died && h.takenBy !== 'player' && b.dead.includes(h.takenBy) && !b.hits.some((x, k) => k > i && x.died && x.takenBy === h.takenBy)))
 }
 
 const lastHit = (b: BreachState): Hit | null => tonight(b).reduce<Hit | null>((last, h) => (h.tick <= b.tick && (!last || h.tick >= last.tick) ? h : last), null)

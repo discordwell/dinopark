@@ -42,7 +42,7 @@ await driveBuild(3000, async (page, url) => {
     return true
   }
   const shot = async (n: string): Promise<void> => { await page.screenshot({ path: join(out, `${n}.jpg`), type: 'jpeg', quality: 80 }); console.log('shot', n) }
-  const open = async (query: string): Promise<void> => { await page.goto(url(`index.html?${query}&headless=1`)); await page.waitForFunction(() => window.__areas !== undefined, undefined, { timeout: 180_000 }); await step(0.8) }
+  const open = async (query: string): Promise<void> => { await page.goto(url(`index.html?${query}&headless=1&bar=0`)); await page.waitForFunction(() => window.__areas !== undefined, undefined, { timeout: 180_000 }); await step(0.8) }
   const act = (a: AreaAct): Promise<boolean> => page.evaluate((x) => window.__areas!.act(x), a)
   /** Where a place of an area, in its squares, is on the page. */
   const at = (id: HeartId, x: number, y: number): Promise<{ x: number; y: number }> => page.evaluate(([a, b]) => window.__areas!.pageOf(a!, b!), [areaSpec(id).x + x * 24, areaSpec(id).z + y * 24])
@@ -149,7 +149,7 @@ await driveBuild(3000, async (page, url) => {
 
   if (things.includes('thought')) {
     // In the zoo: what a small picture over a head means, said over that head the first time (R380).
-    await page.goto(url('index.html?day=run&played=follower&days=2&seed=5&headless=1')); await page.waitForFunction(() => window.__run !== undefined, undefined, { timeout: 180_000 })
+    await page.goto(url('index.html?day=run&played=follower&days=2&seed=5&headless=1&bar=0')); await page.waitForFunction(() => window.__run !== undefined, undefined, { timeout: 180_000 })
     const said = new Set<string>()
     for (let i = 0; i < 700 && said.size < 6; i++) {
       await page.evaluate(() => { for (let k = 0; k < 5; k++) window.__run!.step(0.1) })

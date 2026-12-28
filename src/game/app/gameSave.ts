@@ -22,8 +22,10 @@ const wallOf = (n: Slot): string => `dinopark.wall.${n}`
 const ownDayOf = (n: Slot): string => `dinopark.ownday.${n}`
 /** The picture the town sends of the zoo he left (R420), from the gate's shutting till the morning it comes; then it hangs on the wall. */
 const leftOf = (n: Slot): string => `dinopark.left.${n}`
+/** The letters of his inbox, and what he has read of it (src/game/bar/inbox.ts says how, and what of it is good). */
+const inboxOf = (n: Slot): string => `dinopark.inbox.${n}`
 /** All that lies beside a game, and goes with it. */
-const BESIDE = [picturesOf, keepsakeOf, ownDayOf, wallOf, leftOf]
+const BESIDE = [picturesOf, keepsakeOf, ownDayOf, wallOf, leftOf, inboxOf]
 /** The game played last. */
 const LAST = 'dinopark.last'
 /** What was found and could not be opened lies here, the last of it, for a version that can. */
@@ -80,6 +82,9 @@ export interface GameSave {
   /** The town's picture while it has not come yet, or null. */
   readonly left: Keepsake | null
   keepsLeft(k: Keepsake | null): void
+  /** His inbox as it was kept last, or null where none was. */
+  readonly inbox: string | null
+  keepsInbox(text: string | null): void
 }
 export interface Games {
   /** In their places; null where there is none. Read afresh at each call. */
@@ -200,6 +205,8 @@ export function openGames(onFail: () => void): Games {
         keepsOwnDay: (k) => { try { if (works && !cleared.has(n)) store?.setItem(ownDayOf(n), JSON.stringify(k)) } catch { /* it lives in this page alone, then */ } },
         get left() { return keepsakeIn(read(leftOf(n))) },
         keepsLeft: (k) => { try { if (k === null) store?.removeItem(leftOf(n)); else if (works && !cleared.has(n)) store?.setItem(leftOf(n), JSON.stringify(k)) } catch { /* it lives in this page alone, then */ } },
+        get inbox() { return read(inboxOf(n)) },
+        keepsInbox: (text) => { try { if (text === null) store?.removeItem(inboxOf(n)); else if (works && !cleared.has(n)) store?.setItem(inboxOf(n), text) } catch { /* it lives in this page alone, then */ } },
         get wall() { return wallIn(read(wallOf(n))) },
         hangs: (hung) => { if (!store || !works || cleared.has(n)) return true; try { if (hung.length) store.setItem(wallOf(n), JSON.stringify(hung)); else store.removeItem(wallOf(n)); return true } catch { return false } },
       }
@@ -208,15 +215,15 @@ export function openGames(onFail: () => void): Games {
     putAside,
     file(n) {
       const text = read(keyOf(n))
-      return text === null ? null : JSON.stringify({ dinopark: 1, game: text, picture: photoOf(read(picturesOf(n))), keepsake: keepsakeIn(read(keepsakeOf(n))), ownDay: keepsakeIn(read(ownDayOf(n))), left: keepsakeIn(read(leftOf(n))), wall: wallIn(read(wallOf(n))) })
+      return text === null ? null : JSON.stringify({ dinopark: 1, game: text, picture: photoOf(read(picturesOf(n))), keepsake: keepsakeIn(read(keepsakeOf(n))), ownDay: keepsakeIn(read(ownDayOf(n))), left: keepsakeIn(read(leftOf(n))), inbox: read(inboxOf(n)), wall: wallIn(read(wallOf(n))) })
     },
     putIn(n, text) {
       try {
-        const file = JSON.parse(text) as { dinopark?: unknown; game?: unknown; picture?: unknown; keepsake?: unknown; ownDay?: unknown; left?: unknown; wall?: unknown }
+        const file = JSON.parse(text) as { dinopark?: unknown; game?: unknown; picture?: unknown; keepsake?: unknown; ownDay?: unknown; left?: unknown; inbox?: unknown; wall?: unknown }
         if (file.dinopark !== 1 || typeof file.game !== 'string' || !decodeGame(file.game).ok) return false
         const picture = (of: unknown): Keepsake | null => keepsakeIn(JSON.stringify(of ?? null)), hung = wallIn(JSON.stringify(file.wall ?? null))
         const beside = [[picturesOf, photoOf(JSON.stringify(file.picture ?? null))], [keepsakeOf, picture(file.keepsake)], [ownDayOf, picture(file.ownDay)], [leftOf, picture(file.left)], [wallOf, hung.length ? hung : null]] as const
-        attempt((s) => { s.setItem(keyOf(n), file.game as string); for (const [of, is] of beside) if (is) s.setItem(of(n), JSON.stringify(is)); else s.removeItem(of(n)) })
+        attempt((s) => { s.setItem(keyOf(n), file.game as string); for (const [of, is] of beside) if (is) s.setItem(of(n), JSON.stringify(is)); else s.removeItem(of(n)); if (typeof file.inbox === 'string') s.setItem(inboxOf(n), file.inbox); else s.removeItem(inboxOf(n)) })
         return works
       } catch {
         return false

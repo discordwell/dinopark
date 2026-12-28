@@ -10,7 +10,7 @@ import type { Rumble } from '../core/breach/animals/alongside.ts'
 import type { HomePlace } from '../core/breach/atHome.ts'
 import type { Aloft, CableEvent, CableNight, CoasterEvent, CoasterNight, GlassBlow, GlassEvent, GlassNight } from './ownPark.ts'
 import type { Motor } from '../core/journey/jeepCalls.ts'
-import type { BottleEvent, BottlesNight, CallNight, HandledFind, YoungNight, FindEvent, HomeNight, InJeep, JeepEvent, JeepNight, JeepWant, PassingNight, DearNight, FieldNight, TideNight, UnaskedEvent, UnaskedNight } from './journey.ts'
+import type { BottleEvent, BottlesNight, CallNight, Deeds, HandledFind, YoungNight, FindEvent, HomeNight, InJeep, JeepEvent, JeepNight, JeepWant, PassingNight, DearNight, FieldNight, TideNight, UnaskedEvent, UnaskedNight } from './journey.ts'
 import type { Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
@@ -635,6 +635,32 @@ export interface OpeningState {
   readonly out?: OutNight
 }
 
+/** The night as it was at a place of it, for one lost later that begins again there: his guns, and what was in them and in his coat, with it. */
+export interface NightThen {
+  readonly snapshot: BreachSnapshot
+  readonly gun: MapNight['gun']
+  readonly holstered?: MapNight['holstered']
+  readonly hands: HandsState
+}
+
+/** R436: a thing above ground that he can name and has come to (src/core/breach/reached.ts), with the night as he left it there. */
+export interface Reached extends NightThen {
+  readonly what: 'hut' | 'camp' | 'jeep' | 'fork' | 'gate' | 'hatch' | 'house' | 'bridge' | 'stall' | 'mark' | 'lamp' | 'sign' | 'flags' | 'table'
+  /** Which: one of its kind on this level. */
+  readonly id: string
+  /** What he sees of it as he wakes: a hut's door, the camp's own thing. */
+  readonly at: Vec2
+  /** Where he was as he came up to it. */
+  readonly came: Spot
+  readonly jeeps?: readonly JeepNight[]
+  readonly part?: JeepWant
+  readonly aidUsed?: readonly SiteCell[]
+  /** What he had done by then in the area, for the morning after. Absent: it is no leg of the journey. */
+  readonly deeds?: Deeds
+  /** Where he fell the last time he had woken here: falls he there again, he wakes one thing further back. Absent: he has not woken here. */
+  readonly fell?: Vec2
+}
+
 export interface BreachState extends BreachSnapshot {
   readonly save: { readonly at: SiteCell | 'door'; readonly snapshot: BreachSnapshot }
   readonly hits: readonly Hit[]
@@ -675,7 +701,9 @@ export interface BreachState extends BreachSnapshot {
    */
   readonly boarding?: Tick
   /** R339: him as he came into this leg of the journey, where a night lost before its hall begins again: his guns and what was in them. Absent: a night of one level, or its first. */
-  readonly arrived?: { readonly snapshot: BreachSnapshot; readonly gun: MapNight['gun']; readonly holstered?: MapNight['holstered']; readonly hands: HandsState }
+  readonly arrived?: NightThen
+  /** R436: the last things with a name he came to on this leg since its gate or its hall, the newest last: a night lost begins again at one of them. Absent: none yet, or a night from before 2026-12-27: at the hall or the gate. */
+  readonly reached?: readonly Reached[]
   /** R340: the road's jeeps as they are now, and what for one of them he carries. Absent: no road, or none. */
   readonly jeeps?: readonly JeepNight[]
   /** When he came to each of `BreachLevel.finds`, null: not yet. Absent: to none. */

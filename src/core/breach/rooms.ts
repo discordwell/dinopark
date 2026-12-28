@@ -5,8 +5,7 @@
  * again. The zones are laid in zones.ts; what the pens' animals do about it is animals/holders.ts; the hall's terminal is terminal.ts.
  */
 import { aloft } from './aloft.ts'
-import { stoodStill } from './cableways.ts'
-import { stoodAgain } from './train.ts'
+import { againFrom } from './begunAgain.ts'
 import type { Actor, ActorAttention, BreachState, FirstPersonInput, PlayerState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { PenId, Tick } from '../../contract/ids.ts'
@@ -25,20 +24,17 @@ import { wrapAngle } from './player.ts'
 import { startRoom } from './room.ts'
 import { doneIn } from './hallAt.ts'
 import { swungIn } from './silences.ts'
-import { letDown } from './cylinder.ts'
-import { knowsStill } from './ownHands.ts'
 import { barredBy, doorsLeft, doorsMoved } from './roomDoors.ts'
 import { clearBelow, type HatchAt, hatchesOf, hatchOfPen, holderOf, inTheRoom, keptPenOf, stoodIn, tunnelWay, zoneBelow } from './roomPlace.ts'
 import { triedAs } from './locked.ts'
 import { usableOf, type Usable, type UsableFrom } from './usable.ts'
 import { IGNORING } from './animals/step.ts'
-import { sprung, standGuard, startMinds } from './animals/prowl.ts'
+import { sprung, standGuard } from './animals/prowl.ts'
 import { PLAYER } from '../data/breach.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { feetOf, fitsAt, groundAt, worldOf } from '../ground/world.ts'
 import { netOf, PERSON, walksStraight } from '../ground/ways.ts'
-import { hurtStill } from './animals/grazed.ts'
-import { indexInPack, spawnActors, startHeadline } from './animals/spawn.ts'
+import { indexInPack } from './animals/spawn.ts'
 
 type Zoned = BreachLevel & { readonly rooms: readonly ZoneRoom[] }
 /** Whether the night has its zones' rooms: the one question every rule asks of it. */
@@ -472,40 +468,6 @@ export function calledUp(level: Zoned, s: BreachState, z: number): BreachState {
 export function atTheRoomAgain(b: BreachState, level: BreachLevel): BreachState | null {
   const last = b.rooms?.last
   if (!roomsOn(level) || last === undefined || b.rooms === undefined) return null
-  const { containFrom: _from, containFailed: _failed, longerWindow: _longer, shotTrail: _trail, horn: _horn, hurt: _hurt, spell: _spell, tide: _tide, racksSeen: _seen, ...rest } = b
-  const was = last.snapshot
-  const places = spawnActors(level)
-  const actors = places.map((a): Actor => {
-    const then = was.actors[a.id]
-    return then === undefined ? a : then.mode === 'dead' ? then : { ...a, ...(then.damaged === true ? { damaged: true as const } : {}), ...hurtStill(then) }
-  })
-  const room = level.rooms[last.zone]!
-  const { move: _m, peek: _p, acts: _a, ride: _r, arm: _w, ...rooms } = b.rooms
-  const zones = rooms.zones.map((z, i): ZoneNight => ({
-    ...z, lever: z.thrownAt === undefined ? 0 : z.lever, stirred: z.stirred.map(() => 0),
-    risen: level.rooms![i]!.hatches.map((h, k) => (h.keeps === undefined ? null : h.hold === 'held' || z.thrownAt !== undefined ? (z.risen[k] ?? b.tick) : null)),
-  }))
-  const night = b.mapNight
-  const { holstered: _h, ...hands } = night ?? { holstered: undefined }
-  return {
-    ...rest, ...was,
-    relaysOn: b.relaysOn,
-    relayProgress: b.relayProgress,
-    racksTaken: was.racksTaken, racksLeft: was.racksLeft,
-    tick: b.tick,
-    player: { ...was.player, at: stoodIn(room, was.player.at, rooms.zones[last.zone]!.bolted), inside: null },
-    ...(level.prowl === undefined ? {} : { prowl: startMinds(level, b.tick, b.prowl)! }),
-    actors,
-    attention: actors.map(() => IGNORING),
-    headline: startHeadline(level),
-    phase: 'crossing', holding: null, party: [], trail: [], noises: [],
-    ...(b.cables === undefined ? {} : { cables: stoodStill(level, b.cables, b.tick) }),
-    ...(b.coasters === undefined ? {} : { coasters: stoodAgain(b.coasters, b.tick) }),
-    map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null },
-    doorSince: null,
-    // R238: the gun lowered, with the rounds it and the coat had; what lay loose and was taken since lies there again.
-    hands: knowsStill(b.hands, letDown(last.hands)),
-    rooms: { ...rooms, zones },
-    ...(night === undefined ? {} : { mapNight: { ...(hands as typeof night), gun: last.gun, ...(last.holstered === undefined ? {} : { holstered: last.holstered }) } }),
-  }
+  const { player } = last.snapshot
+  return againFrom(level, b, last, { ...player, at: stoodIn(level.rooms[last.zone]!, player.at, b.rooms.zones[last.zone]!.bolted), inside: null })
 }

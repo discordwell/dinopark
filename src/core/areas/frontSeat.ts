@@ -7,9 +7,9 @@ import type { IsleRun } from './run.ts'
 
 /**
  * On his feet in the park by day (R444), in times the clock's first speed: `pace`, what the island goes at, so that people walk beside him at 1.5 metres a second; and `rides`, what its
- * trains and cabins go at, which run three times their own speed at the first.
+ * trains go at, which run three times their own speed at the first; `cabins`, what a gondola does: 5 metres a second.
  */
-export const FEET = { pace: 0.08, rides: 1 / 3 } as const
+export const FEET = { pace: 0.08, rides: 1 / 3, cabins: 1 / 8 } as const
 
 /** The night has come to this island and is over: also on one it came to long ago, before there was a seat. */
 export const hasSeat = (r: Pick<IsleRun, 'isle' | 'cut'>): boolean => !r.cut && typeof r.isle.big?.came === 'number' && r.isle.big.came <= r.isle.day
