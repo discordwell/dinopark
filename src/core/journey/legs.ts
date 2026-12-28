@@ -30,6 +30,8 @@ import { kindsTried } from '../breach/locked.ts'
 import { add, forward, scale } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
 import { kindOf, type HeartId } from '../data/areas.ts'
+import { LANDING_DRESS, dressFor, type Dress } from '../data/dresses.ts'
+import { hallOf } from '../data/halls.ts'
 import { lent } from '../areas/site.ts'
 import { postersOf } from '../frontback/line.ts'
 import { WAY_OF } from '../data/waysIn.ts'
@@ -59,11 +61,22 @@ export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly buil
   return cut === null ? null : { act: { ...cut.act, level: { ...riddenOff(awayFrom(cut.act), journey), loved: lovedIn(isle, journey.areas[0]!), kept: keptIn(isle, journey.areas[0]!) }, journey }, built: cut.park }
 }
 
+/** What the keepers' rooms he has been in were dressed as, in the order he came to them (R448): the landing's, a resort's, and the one under every zone after the first of its kind. */
+function dressesTill(isle: Pick<Cuttable, 'areas'>, seen: Journey['seen']): readonly Dress[] {
+  const worn: Dress[] = []
+  seen.forEach((a, i) => {
+    const kind = kindOf(a)
+    if (hallOf(kind) !== undefined && !seen.slice(0, i).some((b) => kindOf(b) === kind)) return
+    worn.push(kind === 'landing' ? LANDING_DRESS : dressFor(isle.areas.find((x) => x.id === a)?.site.pens.map((p) => p.species) ?? [], worn))
+  })
+  return worn
+}
+
 /** How an area is laid on the journey, by how many he saw to before it. */
 export function layingOf(isle: Pick<Cuttable, 'areas' | 'seed' | 'bred' | 'day'>, j: Journey): Laying {
   const nth = j.seen.length - 1, area = j.seen.at(-1)!, hall = kindOf(area), silence = silenceOf(nth, j.areas.length), his = j.leg.kind === 'area' ? hisOn(isle, j, j.leg) : undefined
   const again = j.seen.slice(0, -1).filter((a) => kindOf(a) === hall).length
-  return { halls: 1, area, hall, ...(again === 0 ? {} : { again }), ...(his === undefined ? {} : { his }), finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, area, stageOf(nth, j.areas.length)), ...(silence === undefined ? {} : { silence }), ...(nth === 0 ? { chair: true as const, ...(j.opens === undefined ? {} : { opens: j.opens }) } : {}), ...(WAY_OF[hall] === 'cable' && again === 0 ? { lift: liftLook(isle, area) } : {}) }
+  return { halls: 1, area, hall, ...(again === 0 ? {} : { again }), ...(again === 0 && hallOf(hall) !== undefined ? {} : { wears: dressesTill(isle, j.seen).at(-1)! }), ...(his === undefined ? {} : { his }), finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, area, stageOf(nth, j.areas.length)), ...(silence === undefined ? {} : { silence }), ...(nth === 0 ? { chair: true as const, ...(j.opens === undefined ? {} : { opens: j.opens }) } : {}), ...(WAY_OF[hall] === 'cable' && again === 0 ? { lift: liftLook(isle, area) } : {}) }
 }
 /**
  * R402: what the high land's cable wears: the cabins and inks of the best line he hung, on the high land itself before any other area; and on its cabin's front the head of the animal he chose for that line, which is the first

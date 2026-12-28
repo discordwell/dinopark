@@ -11,6 +11,7 @@ import type { ActorId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { PackSpecies } from './park.ts'
 import type { Joke } from './houses.ts'
 import type { Kind } from '../core/data/areas.ts'
+import type { Dress } from '../core/data/dresses.ts'
 import type { HallWork } from '../core/data/halls.ts'
 import type { LidSight } from '../core/data/lids.ts'
 import type { HallOwn, Silence } from '../core/data/silences.ts'
@@ -84,6 +85,8 @@ export interface RoomLevel {
    * night may lead through twenty zones, and seven or eight minutes of the same thing each time is what nobody wants. Absent: the first, or a night of one park.
    */
   readonly again?: number
+  /** R448, of a keepers' room on the journey: its dress, one that no other he has been in tonight has worn while there is one left (view/roomDress.ts). Absent: by the animals over it alone. */
+  readonly wears?: Dress
   /** R371, on the journey: what it does to him to see to its sensor by its place in his night (src/core/data/silences.ts). Absent: the first, or a night of one park. */
   readonly silence?: Silence
 }

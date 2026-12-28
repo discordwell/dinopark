@@ -16,6 +16,7 @@ import { SPECIES } from '../data/species.ts'
 import { HALL, HALL_AGAIN, LEG_GATE, WORSE } from '../data/journey.ts'
 import { RIDE, type Kind } from '../data/areas.ts'
 import { BASIN, hallOf, type HallPlan } from '../data/halls.ts'
+import type { Dress } from '../data/dresses.ts'
 import { WAY_LAID, WAY_OF, wayBelowOf } from '../data/waysIn.ts'
 import { LIFT } from '../data/chair.ts'
 import type { Silence } from '../data/silences.ts'
@@ -475,6 +476,8 @@ export interface ZonesAsked {
   /** Whose hall it is (R354), and how many of that kind he has been in (ZoneRoom.again). */
   readonly hall?: Kind | undefined
   readonly again?: number | undefined
+  /** What it is dressed as, where that is known (ZoneRoom.wears). */
+  readonly wears?: Dress | undefined
   /** What it does to him (R371). */
   readonly silence?: Silence | undefined
   /** Places along a pen's fence where its keepers' gate is not hung again (opened.ts). */
@@ -486,7 +489,7 @@ export interface ZonesAsked {
  * animals where they spend it, and one job a zone in place of the park's sensors, whose boxes go. Null for a park with
  * no pen, or none whose middle can be walked to: the night then keeps its sensors.
  */
-export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { readonly way: WayLevel }, { halls, late = 0, hall, again, silence, struck }: ZonesAsked = {}): (BreachLevel & { readonly way: WayLevel }) | null {
+export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { readonly way: WayLevel }, { halls, late = 0, hall, again, wears, silence, struck }: ZonesAsked = {}): (BreachLevel & { readonly way: WayLevel }) | null {
   const { park } = act
   const m = given.cellWorldMetres
   if (given.animals.length === 0 && (given.houses?.stalls ?? []).length === 0) return null
@@ -681,7 +684,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     const zone: Bounds = { min: { x: Math.min(...zoneSquares.map((s) => s.min.x)), z: Math.min(...zoneSquares.map((s) => s.min.z)) }, max: { x: Math.max(...zoneSquares.map((s) => s.max.x)), z: Math.max(...zoneSquares.map((s) => s.max.z)) } }
     rooms.push({
       zone, room: { at: mast.at, half }, mast: cable ? mastAside(bare, nav, door, mast) : mast, lever: faces === undefined ? leverOf(mast.at, joined.map((h) => h.mouth)) : { at: add(mast.at, scale(forward(faces), (Math.abs(forward(faces).x) > 0.5 ? half.x : half.z) - ROOM.leverOffWallMetres)), facing: faces },
-      hatches: joined, job: z as RelayId, ...(hall === undefined ? {} : { hall }), ...(again === undefined ? {} : { again }), ...(silence === undefined ? {} : { silence }),
+      hatches: joined, job: z as RelayId, ...(hall === undefined ? {} : { hall }), ...(again === undefined ? {} : { again }), ...(wears === undefined ? {} : { wears }), ...(silence === undefined ? {} : { silence }),
     })
   }
 

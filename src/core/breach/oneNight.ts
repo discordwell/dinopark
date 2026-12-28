@@ -74,7 +74,7 @@ const OPENS = 6
 /** The map's night with its rooms over what he built, his things in `cleared` lying down: what the rest of the night is laid on. */
 const roomsLaid = (act: BreachAct, heart: ReturnType<typeof heartOf>, cleared: ReadonlySet<number>, how?: Laying, struck: Opened['struck'] = NOTHING_OPENED.struck): BreachAct =>
   withWay({ ...act, level: { ...withOwnPieces(act.level, act.park, cleared), heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }, 'map',
-    { rooms: true, struck, ...(how === undefined ? {} : { halls: how.halls, hall: how.hall, again: how.again, late: how.late, silence: how.silence }) })
+    { rooms: true, struck, ...(how === undefined ? {} : { halls: how.halls, hall: how.hall, again: how.again, wears: how.wears, late: how.late, silence: how.silence }) })
 
 /** No house at the airfield where he built none: its square is open ground. */
 const withoutShelter = (level: BreachLevel): BreachLevel => ({

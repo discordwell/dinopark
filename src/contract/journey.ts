@@ -20,6 +20,7 @@ import type { Joke } from './houses.ts'
 import type { FirstTime, MetBelow } from './room.ts'
 import type { LevelAnimal } from './level.ts'
 import type { LiftOf, OwnLine } from './ownPark.ts'
+import type { Dress } from '../core/data/dresses.ts'
 
 /** Where a road goes: an area he has still to see to, or the town, whose gate is the last. */
 export type Goal = HeartId | 'town'
@@ -176,8 +177,9 @@ export interface Laying {
   readonly area?: HeartId
   /** R354: whose hall it has: its kind's own (src/core/data/halls.ts). */
   readonly hall: Kind
-  /** R449: how many of that kind he has come to before tonight (ZoneRoom.again). Absent: it is the first. */
+  /** R449: how many of that kind he has come to before tonight (ZoneRoom.again), and what the room under it is dressed as (ZoneRoom.wears). Absent: it is the first. */
   readonly again?: number
+  readonly wears?: Dress
   /** R371: what it does to him to see to its sensor (src/core/data/silences.ts). Absent: it is the night's first. */
   readonly silence?: Silence
   /** What is set where its ways are emptiest (src/core/journey/finds.ts). Absent: nothing. */
