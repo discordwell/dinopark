@@ -34,7 +34,8 @@ export interface Reach {
   readonly tries?: { readonly grip: number; readonly slip: number; readonly pull: number }
   /** 531, on a wheel: how far from `at`, its hub, the hand has its rim, metres; `done` is then its turns, and the hand goes with it. Absent: a small one's. */
   readonly rim?: number
-  /** With `rim`: the way across that wheel, level and to his right, a unit long, in the frame `at` is in: seen aslant, a hand gone round it as if it faced him was a hand's width off it. Absent: it faces him. */
+  /** With `rim`: the way across that wheel, level and to his right, a unit long, in the frame `at` is in: seen aslant, a hand gone round it as if it faced him was a hand's width off it. Absent: it faces him. On a crank: the line its
+   * handle lies along, which the fist closes round. */
   readonly across?: Vec3
   /** R447, with `across` (there the way along the wall to his right): how far his hand has gone round behind the casing, 0 to 1; and the way to that wall, level, a unit long, in the frame `at` is in. */
   readonly behind?: { readonly in: number; readonly into: Vec3 }
@@ -104,6 +105,8 @@ export interface OwnHands {
   readonly nearly?: true
   /** The walk under the hands: metres walked in all (the gait's phase, a step each 0.8 m) and how. */
   readonly walk: { readonly metres: number; readonly pace: 'still' | 'walk' | 'run' | 'crouch' }
+  /** Metres before his eye to what his gun would be in if he held it out (breach/gunRoom.ts): he draws it in. Absent: there is room. */
+  readonly ahead?: number
   /** How far down you are, 0 on your feet to 1 crouched: the gun is drawn in low and laid over, moving or still, so that one look at it says which. */
   readonly low: number
   /** The night's own seconds, for what never stops: a breath, a tremble. */

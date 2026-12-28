@@ -137,6 +137,21 @@ function orbit(m: Cut, s: number, bull: boolean) {
 }
 
 /** `look`: whose head it is, where it is somebody's of its own: a frilled one's sails and collar grow with what it was bred for, and its hide is marked. */
+/** Its eyes shut: a lid over each, of its hide, with the dark line where they meet. Shown while it sleeps (index.ts). */
+function lids(press: Press): Mesh {
+  const m = new Cut(press)
+  for (const s of [-1, 1]) m.at([s * 0.181, 0.055, 0.158], s * 0.93, () => {
+    m.surface = hide
+    loft(m, [[0.012, 0.002, 0.07, 0.054], [0.036, 0, 0.056, 0.042], [0.052, -0.002, 0.034, 0.026], [0.058, -0.004, 0.01, 0.008]], (_, i) => (i === 3 || i === 4 ? '#3a3a38' : ridge), 8)
+    m.surface = hollow
+    loft(m, [[0.05, -0.016, 0.036, 0.0035], [0.06, -0.012, 0.012, 0.0025]], '#140e0a', 6)
+  })
+  const mesh = m.finish()
+  mesh.name = 'lids'
+  mesh.visible = false
+  return mesh
+}
+
 export function jaws(press: Press, bull = false, frill = false, look?: Traits) {
   const sail = 1 + 0.85 * taller(look, 'crest'), collar = 1 + 0.3 * taller(look, 'frill'), open = taller(look, 'frill')
   const m = new Cut(press),
@@ -336,7 +351,9 @@ export function jaws(press: Press, bull = false, frill = false, look?: Traits) {
     jaw = j.finish()
   if (look?.markings.length) mark(head, look)
   head.add(jaw)
-  return { head, jaw }
+  const shut = lids(press)
+  head.add(shut)
+  return { head, jaw, lids: shut }
 }
 
 /** What it wears lies over its head too, where that is all over it; a mask of one copy is round its eyes. */

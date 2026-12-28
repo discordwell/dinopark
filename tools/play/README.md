@@ -60,7 +60,7 @@ Each of them plays with other numbers for one run by `--set=WEIGHT.hard.months=6
 ## The night
 
 ```sh
-node tools/play/night.ts compact [seed] [port] [--reaction-ms=250] [--out=dir]   # or sprawling, exposed, thin, rich, fenced
+node tools/play/night.ts compact [seed] [port] [--reaction-ms=250] [--out=dir]   # or sprawling, exposed
 ```
 
 It starts at the door, as the test door's `attack=door` does (`--fight=wound` and `--way=map` add its switches).

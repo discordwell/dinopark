@@ -65,9 +65,9 @@ export const LIES: Readonly<Record<SquareLand, { readonly woods: readonly [numbe
 /**
  * What a square costs, $M, by how many squares it lies from the town: "it costs more as the areas become more inhabited" (the owner). `more`: this share more for each square he has bought.
  * An empty one goes back for `back` of what it costs. Until 2026-12-28 3, 5, 9, 16, 30 and 0.02: one who plays sensibly had fourteen zones by day 20, where he had had eight whole areas by
- * day 22 (tools/areas/land-table.ts). With these he has eight by then, and fourteen between day 40 and 50.
+ * day 22 (tools/areas/land-table.ts). `more` is home/months' number: by its calendar he has his eighth about month 20 and his fourteenth about month 44.
  */
-export const LAND_M = { from: [[7, 5], [5, 8], [3, 13], [2, 22], [1, 40]] as readonly (readonly [number, number])[], more: 0.15, back: 0.5 } as const
+export const LAND_M = { from: [[7, 5], [5, 8], [3, 13], [2, 22], [1, 40]] as readonly (readonly [number, number])[], more: 0.1, back: 0.5 } as const
 
 /** What he picks from: what the zone is for. The landing is given, and there is one. */
 export type Use = 'zoo' | 'stables' | 'safari' | 'aviary' | 'hatchery' | 'resort'

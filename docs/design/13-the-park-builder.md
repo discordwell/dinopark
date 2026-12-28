@@ -30,7 +30,7 @@ Zoom stays (his): from the whole island to one bench. Near by one sees people do
 
 - The island is 12 by 8 squares of 240 m (10 by 10 cells); some 69 are for sale, the rest is sea, lake, the town and the landing, which is given. A square shows its ground before he buys it.
 - He drags over squares that touch, sees the price and which kinds they are large enough for, picks a kind, gives a name. Any kind as often as he likes (his). At most six squares inside a block of three by two; three by three later. He can add squares, sell an empty one for half.
-- Price by distance from the town: $5M a square at seven or more, $8M at five, $13M at three, $22M at two, $40M beside it, and 15 % more for each he has bought. The town stays $604M. (Until 2026-12-28: 3, 5, 9, 16, 30 and 2 %; whoever plays sensibly had fourteen zones by day 20. Now eight by day 22, as many as there were areas by then, and fourteen between day 40 and 50.)
+- Price by distance from the town: $5M a square at seven or more, $8M at five, $13M at three, $22M at two, $40M beside it, and 10 % more for each he has bought. The town stays $604M. (Until 2026-12-28: 3, 5, 9, 16, 30 and 2 %; whoever plays sensibly had fourteen zones by day 20. Now his eighth comes about month 20, as his eighth area did, and his fourteenth about month 44; measured by home/months.)
 
 | Kind | Least | House | What goes in | The room below |
 |---|---|---|---|---|
