@@ -269,8 +269,15 @@ await driveBuild(3000, async (page, url) => {
         else {
           await tray('rides'); await press('.ar .tools [data-action="shelf"][data-id="coaster:lay"]'); await step(0.3)
           const { corner, turn } = laid.station
-          for (let k = 0; k < 4 && !(await words('.run-hand')).length; k++) await over(id, corner)
-          await click(id, corner)
+          // As one looks for a place: about there, and turned with R, till the hand no longer says that it does not go.
+          let on = corner
+          const refuses = async (): Promise<boolean> => { const said = await words('.run-hand'); return said === '' || /no room|not ours|no train|does not go|cannot/i.test(said) }
+          look: for (const [dx, dy] of [[0, 0], [1, 1], [1, 0], [0, 1], [2, 1], [-1, 0], [0, -1]] as const) for (let r = 0; r < 4; r++) {
+            on = cellOf(xOf(corner) + dx, yOf(corner) + dy)
+            if (r > 0) { await page.keyboard.press('KeyR'); await step(0.2) } else await over(id, on)
+            if (!(await refuses())) break look
+          }
+          await click(id, on)
           const ahead = { south: [0, 1], north: [0, -1], east: [1, 0], west: [-1, 0] } as const, homes = '.ar [data-action="co-home"]'
           for (let k = 0; k < 14 && !(await page.$(homes)); k++) { const [dx, dy] = ahead[(['south', 'east', 'north', 'west'] as const)[((['south', 'east', 'north', 'west'] as const).indexOf(turn) + (k % 4)) % 4]!], far = 5 + (k >> 2) * 2; await click(id, cellOf(Math.max(1, Math.min(W - 2, xOf(corner) + dx * far)), Math.max(1, Math.min(H - 2, yOf(corner) + dy * far)))) }
           await press(homes); await step(0.6)
