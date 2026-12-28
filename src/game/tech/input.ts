@@ -1,4 +1,5 @@
 import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
+import { runsAtYou } from '../../core/breach/animals/prowl.ts'
 import * as exact from '../../core/geom/exactMath.ts'
 import { pressed } from '../front/keys.ts'
 
@@ -31,16 +32,21 @@ export interface TickInput extends FirstPersonInput {
   readonly staysDown?: true
   /** Down by an injected input (`act({ crouch: true })`), not by a key. Absent: not. */
   readonly crouchInjected?: true
+  /** C went down since the previous tick. Absent: it did not. */
+  readonly crouchPressed?: true
   /** lane/no-screen (R237): one of the other keys a hand tries for use is held or was tapped. Absent: none. */
   readonly useToo?: true
 }
 
+/**
+ * What a press of C does now (`crouchKeyOf`), where it is not down or up by turns. `climbs`: on a ladder or under a lid it is only that key and changes nothing about how you stand after it. `folds`: it puts the map away and
+ * leaves you as you are. `hides`: something runs at you, and it gets you down, or keeps you there; only a second press at once, or a run, stands you up.
+ */
+export type CrouchKey = 'climbs' | 'folds' | 'hides'
+
 export interface Input {
-  /**
-   * This tick's input. Call once per tick: it hands over the look and the presses gathered since the last call.
-   * `climbing`: on a ladder or under a lid (`climbs`), where C is only its key and changes nothing about how you stand after it.
-   */
-  take(climbing?: boolean): TickInput
+  /** This tick's input. Call once per tick: it hands over the look and the presses gathered since the last call. */
+  take(crouch?: CrouchKey): TickInput
   /** Look gathered since the last `take`, so a draw between ticks can turn the view without waiting. */
   pendingLook(): { readonly yaw: number; readonly pitch: number }
   /**
@@ -80,6 +86,8 @@ const SPRINT_KEYS = ['ShiftLeft', 'ShiftRight']
 const CROUCH_KEYS = ['KeyC']
 /** C down for so many ticks is held, not pressed: half a second. */
 const HELD_TICKS = 15
+/** The second press of C that stands you up with something running at you comes within so many ticks: a second and a half. */
+const SURE_TICKS = 45
 const USE_KEYS = ['KeyE']
 // lane/no-screen (R237): in the night with no screen nothing names the key, so the others a hand tries first do it too (breachInput).
 const USE_TOO = ['KeyF', 'Enter', 'Space']
@@ -125,6 +133,8 @@ export function createInput(): Input {
   let crouchPressed = false
   /** Ticks C has been down since a press of it that got you down; null: no such press, or let go of. */
   let crouchFor: number | null = null
+  /** Ticks left in which a second press of C stands you up though something runs at you. */
+  let sureFor = 0
   let runBegun = false
   let swap = false
   let lamp = false
@@ -139,10 +149,14 @@ export function createInput(): Input {
   }
 
   return {
-    take(climbing = false) {
+    take(crouch) {
       if (runBegun) down = false
-      if (crouchPressed && !climbing) crouchFor = (down = !down) ? 0 : null
-      else if (crouchFor !== null) crouchFor++
+      if (sureFor > 0) sureFor--
+      if (crouchPressed && crouch !== 'climbs' && crouch !== 'folds') {
+        const stays = crouch === 'hides' && down && sureFor === 0
+        crouchFor = stays || (down = !down) === false ? null : 0
+        sureFor = stays ? SURE_TICKS : 0
+      } else if (crouchFor !== null) crouchFor++
       let x = held.moveX
       let z = held.moveZ
       for (const code of keys) {
@@ -173,6 +187,7 @@ export function createInput(): Input {
         ...(mapPressed ? { mapPressed: true } : {}),
         ...(held.map ? { mapInjected: true } : {}),
         ...(down ? { staysDown: true } : {}),
+        ...(crouchPressed ? { crouchPressed: true } : {}),
         ...(held.crouch ? { crouchInjected: true } : {}),
       }
       dropPresses()
@@ -262,12 +277,17 @@ function parseAct(raw: unknown): Partial<TickInput> {
 }
 
 /** The contract's part of a tick: what goes to advanceGame. */
-export function firstPersonOf({ interact: _interact, mapPressed: _pressed, mapInjected: _injected, staysDown: _stays, crouchInjected: _low, useToo: _too, ...tick }: TickInput): FirstPersonInput {
+export function firstPersonOf({ interact: _interact, mapPressed: _pressed, mapInjected: _injected, staysDown: _stays, crouchInjected: _low, crouchPressed: _c, useToo: _too, ...tick }: TickInput): FirstPersonInput {
   return tick
 }
 
 /** On a ladder or under a hatch's lid: there C is only its key, held or pressed, and means down again (rooms.ts). */
 export const climbs = (b: Pick<BreachState, 'rooms'>): boolean => b.rooms?.move !== undefined || b.rooms?.peek !== undefined
+
+const mapIsUp = (b: Pick<BreachState, 'map'>): boolean => b.map !== null && b.map.raisedSeconds > 0
+
+/** 637 (playtest far-11, 2026-12-27: "C that stands me up instead of down, twice tonight at the worst moment"): it had not known that it was down, and once it had the map in its hands. */
+export const crouchKeyOf = (b: BreachState): CrouchKey | undefined => (climbs(b) ? 'climbs' : b.prowl === undefined || b.opening !== null ? undefined : runsAtYou(b) ? 'hides' : mapIsUp(b) ? 'folds' : undefined)
 
 /**
  * The tick the breach is given, from the keys and the night as it stands. 08 section 2.2 and R186 (1) (Addendum 31: "M
@@ -286,8 +306,8 @@ export function breachInput(b: BreachState, tick: TickInput): FirstPersonInput {
   if (b.mapNight === undefined) return fp
   const { map: _held, ...rest } = fp
   // R206 (ruling M, 2026-12-21): out of the door the map is down, so the first press raises it.
-  const up = b.map !== null && b.map.raisedSeconds > 0
-  return (tick.mapPressed === true ? !up : up) || tick.mapInjected === true ? { ...rest, map: true } : rest
+  const up = mapIsUp(b), folds = tick.crouchPressed === true && up && b.prowl !== undefined && !climbs(b)
+  return (!folds && (tick.mapPressed === true ? !up : up)) || tick.mapInjected === true ? { ...rest, map: true } : rest
 }
 
 /**

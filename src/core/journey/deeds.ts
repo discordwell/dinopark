@@ -1,7 +1,7 @@
 /** What he did in the areas of a night, as he does it (R399), and what is written of it in the morning (core/areas/deeds.ts): where he went on his feet, whether he fired, whom he faced with a loaded gun, and the lamp he lit in the hatchery's hall. Pure. */
 import type { BreachState } from '../../contract/breach.ts'
 import type { EndingCard, GameEvent } from '../../contract/game.ts'
-import type { Journey, LedInto, LeftArea } from '../../contract/journey.ts'
+import type { Deeds, Journey, LedInto, LeftArea } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { Deed } from '../areas/deeds.ts'
@@ -35,8 +35,12 @@ export function penOf(level: Pick<BreachLevel, 'animals' | 'packs'>, b: Pick<Bre
   if (pack?.who !== undefined && b.actors.some((x) => laidWith(x) === pack.id && x.id < a!.id)) return null
   return a === undefined ? null : ((a.pen ?? (its === null ? null : (pensOfPacks(level).get(its) ?? null))) as number | null)
 }
-/** He fell, and the area begins again at its door: what he had done in it has not happened, and nobody tells of it. */
-export const begunAgain = (j: Journey): Journey => { const { shots: _s, trod: _t, faced: _f, struck: _k, led: _l, train: _o, ...rest } = j; return rest }
+/** What he has done in the area he is in, by now. */
+export const deedsOf = ({ shots, trod, faced, struck, led, train }: Journey): Deeds => ({
+  ...(shots === undefined ? {} : { shots }), ...(trod === undefined ? {} : { trod }), ...(faced === undefined ? {} : { faced }), ...(struck === undefined ? {} : { struck }), ...(led === undefined ? {} : { led }), ...(train === undefined ? {} : { train }),
+})
+/** He fell, and the area begins again at its door, or where he had come by `then` (R436): what he had done in it since has not happened, and nobody tells of it. */
+export const begunAgain = (j: Journey, then: Deeds = {}): Journey => { const { shots: _s, trod: _t, faced: _f, struck: _k, led: _l, train: _o, ...rest } = j; return { ...rest, ...then } }
 
 /** How near one of them is to stand over a hatch, metres. */
 const OVER = 3.5

@@ -6,7 +6,7 @@
  *
  * A field that must be there (none with a `?`) is named below, and `tsc` fails until a new one is: a night from before it has the fresh night's.
  */
-import { IDLE_INPUT, type Actor, type BreachSnapshot, type BreachState, type PlayerState } from '../../contract/breach.ts'
+import { IDLE_INPUT, type Actor, type BreachSnapshot, type BreachState, type PlayerState, type Reached } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { MemberId } from '../../contract/ids.ts'
@@ -21,6 +21,7 @@ import { wayOutWhole } from '../breach/animals/bigOneNight.ts'
 import { hurtStill } from '../breach/animals/grazed.ts'
 import { laidWith } from '../breach/animals/spawn.ts'
 import { insideOf, movePlayer } from '../breach/player.ts'
+import { standYet } from '../breach/reached.ts'
 import { goneAgain } from '../breach/tide.ts'
 import { townGround } from '../breach/townWall.ts'
 import { clearBelow, inTheRoom, stoodIn, zoneBelow } from '../breach/roomPlace.ts'
@@ -145,6 +146,11 @@ function standing(level: BreachLevel, you: PlayerState, start: PlayerState, out:
   const at = { x: near.x, z: near.z }
   return there({ ...rest, underground: null, at, feet: near.y, inside: insideOf(level, at) })
 }
+/** Where he came up to one of the things of `BreachState.reached`, on today's ground. */
+function cameBy(level: BreachLevel, { came, snapshot }: Reached, start: PlayerState): Spot {
+  const { at, feet } = standing(level, { ...snapshot.player, underground: null, at: { x: came.x, z: came.z }, feet: came.y }, start, false)
+  return { x: at.x, z: at.z, y: feet ?? groundAt(level, at) }
+}
 /** Whether you can take some steps from there. */
 const goes = (level: BreachLevel, you: PlayerState): boolean => [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([moveX, moveZ]) => {
   let to = you
@@ -185,6 +191,8 @@ function onOtherGround(was: BreachState, act: BreachAct): BreachState {
     // R340: where he comes in again on this leg, and the road's jeeps where they stand.
     ...(was.arrived ? { arrived: { ...was.arrived, snapshot: snapshot(was.arrived.snapshot) } } : {}),
     ...(fresh.jeeps ? { jeeps: fresh.jeeps } : {}),
+    // R436: and the things he came to that stand there yet.
+    ...(was.reached ? { reached: standYet(level, fresh.jeeps, was.reached).map((r) => ({ ...r, came: cameBy(level, r, fresh.player), snapshot: snapshot(r.snapshot), ...(fresh.jeeps ? { jeeps: fresh.jeeps } : {}) })) } : {}),
     ...(was.cut ? { cut: { ...was.cut, player: standing(level, was.cut.player, fresh.player, out) } } : {}),
     ...(zones ? { rooms: { ...kept, zones, ...(peek === undefined ? {} : { peek }), ...(last && last.zone < zones.length ? { last: { ...last, snapshot: snapshot(last.snapshot) } } : {}) } } : {}),
     ...(fresh.prowl ? { prowl: fresh.prowl.map((m) => ({ ...m, since: was.tick })) } : {}),

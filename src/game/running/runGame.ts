@@ -128,6 +128,7 @@ import { CHAIRS_COME, LINE_COMES, LINE_FOR_FAR } from '../../core/view/lineWords
 import { beenNote, createHud, furtherNote, letterNote, newsNote, partySends, stampNote, type HudHandlers, type HudView } from './hud.ts'
 import { beenLetter, newsLetter, stampLetter, zooLetters, zooPages } from './zooBar.ts'
 import { NEAR_HALF, barOf, type BarHandlers } from '../bar/seam.ts'
+import { count, dateNow } from '../bar/reads.ts'
 import { ratingOf } from '../../core/view/ratingView.ts'
 import { nearInZoo } from '../../core/view/nearView.ts'
 import { FURTHER_WORDS, furtherRow, furtherSaid, furtherStill, furtherView } from '../../core/view/furtherWords.ts'
@@ -156,6 +157,9 @@ export interface RunGameOptions {
   /** The photograph of the town's last day at its best minute (R382): the one there is already, and one as it is taken. */
   readonly keepsake?: Keepsake | null
   readonly onKeepsake?: (kept: Keepsake) => void
+  /** The inbox as it was kept with this zoo, null for one from before it was; and what it is now. */
+  readonly inbox?: string | null
+  readonly onInbox?: ((text: string) => void) | undefined
   /** The cut has come (04 8.3): the night is ahead on this park. */
   readonly onCut?: (run: Run) => void
   /** The player has left the zoo, or the year ran out: the island is next. */
@@ -675,7 +679,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   })
 
   const garden = createGardenHand(overlay, {
-    ground: () => 'zoo',
+    ground: () => 'zoo', pointer: () => pointer,
     moments(id) { const pen = penById(run.park, id); return pen ? [...hadBefore(run, pen), ...momentsOf(run.park, pen, 'zoo', (day) => calledDay(run, day))] : [] },
     park: () => parkNow(), run: () => run, act: doAct, play: (s, v) => sound?.play(s, v), screenOf: (x, z, y) => screen.screenOf(x, z, y), pageOf: (x, z) => screen.pageOf(x, z), far: () => screen.half() > GARDEN_FAR, look: (x, z) => screen.look(x, z), covered: (x, y) => screen.covered(x, y),
     aside(places) { const list = overlay.querySelector('.fb-pal')?.getBoundingClientRect(); if (list) asideAt(places, list) },
@@ -831,6 +835,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const setSpeed = (i: number): void => {
     if (!mayRun()) return
     paused = false
+    passing = null
     speed = i
     hud.hurry()
     sound?.play('ui.click', 0.7)
@@ -838,6 +843,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const pause = (): void => {
     if (paused && !mayRun()) return
     paused = !paused
+    passing = null
     sound?.play('ui.click', 0.7)
   }
   const letterAgain = (): void => {
@@ -1014,6 +1020,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       paper.close()
     },
     sound: (name, volume) => sound?.play(name, volume),
+    inbox: { kept: options.inbox ?? null, keep: (text) => options.onInbox?.(text) },
   }
   const hudDoes: HudHandlers = {
     pause,
@@ -1051,6 +1058,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       else no.say(NO_NOW)
     },
     pass() {
+      if (page && passing) { passing = null; sound?.play('ui.click', 0.7); return }
       if (!mayRun()) return
       // A yes pressed once is not left behind with the month (day-5, D199).
       if (hud.asking()) return no.say(STILL_ASKS)
@@ -1099,6 +1107,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     },
   }
   const hud = page?.hud(hudDoes, barDoes) ?? createHud(overlay, hudDoes)
+  // Kept from before there was an inbox: what the Ministry wrote lies there again, for whoever has not read it, or wants to.
+  if (page && run.stage === 'closing' && (options.inbox ?? null) === null) hud.post({ html: '', seconds: 0, slows: false, letter: newsLetter(ministrysCards(), CLOSING_LINE) })
   const onKey = (e: KeyboardEvent): void => {
     // On the control screen the numbers are its cards' (controlScreen.ts).
     if (e.target instanceof HTMLInputElement || e.repeat || control || run.escape) return
@@ -1106,7 +1116,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (e.code === 'Escape') { pack.close(); evening.close(); lastDay.close(); paper.close() }
     if (e.code === 'Space') { e.preventDefault(); pause() }
     const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code)
-    if (i >= 0) setSpeed(i)
+    // The key of the fastest again, while it runs: as its button on the bar.
+    if (page && i === 2 && ((speed === 2 && !paused) || passing)) hudDoes.pass!()
+    else if (i >= 0) setSpeed(i)
     if (e.code === 'KeyZ' && building()) undo()
   }
   window.addEventListener('keydown', onKey)
@@ -1142,6 +1154,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     saidOnce.add(key)
     voice.say(() => (holds() ? text : null), seconds)
   }
+  /** The notice of the closing year, card by card. */
+  function ministrysCards(): Parameters<typeof newsLetter>[0] { return saidInOrder(['goodNews', 'badNews', 'clock']).flatMap((s) => ('card' in s ? [s.card] : [])) }
   const says = (heard: Parameters<typeof saidInOrder>[0]): void => {
     const cards = page ? saidInOrder(heard).flatMap((s) => ('card' in s ? [s.card] : [])) : []
     // In the inbox it is one letter, all of it in its order; the closing year shows with it, whenever it is read.
@@ -1311,7 +1325,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (goesAt.tick !== run.tick || goesAt.of !== run.park) {
       const was = goesAt.pens
       goesAt = { tick: run.tick, of: run.park, pens: run.escape || options.escape ? [] : nearInZoo(run) }
-      if (goesAt.pens.length && !was.length) speed = 0
+      if (goesAt.pens.length && !was.length) { speed = 0; passing = null }
     }
     const pens = goesAt.pens.flatMap((id) => penById(run.park, id) ?? []), first = pens[0]
     if (!first) return null
@@ -1691,7 +1705,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     page?.far(screen.half() > NEAR_HALF)
     page?.card(inspecting !== null || rides.showing() !== false || threatens.isOpen() || evening.isOpen() || lastDay.isOpen() || !pack.el.hidden)
     hud.frame({
-      ...(page ? { letters: zooLetters(run), rating: ratingOf([run]), alarm: goesNow() } : {}),
+      // Who goes for its fence is asked first: that ends the pass.
+      ...(page ? { alarm: goesNow(), passing: passing !== null, letters: zooLetters(run, lanesPaid?.round === run.park.round ? lanesPaid.text : null), rating: ratingOf([run]) } : {}),
       more: furtherView(run) !== null, comes,
       ask: askView(run), between: betweenAsks(run), shut: shut ? shutLine(park, shut) : null, calendar: comes ? calendarOf(run).map((d) => (d.day === comes.day ? { ...d, asked: { says: comes.title, given: true } } : d)) : calendarOf(run), today: Math.min(1, ofDay(run.tick) / DAY_TICKS), hour: hourAt(run.tick),
       byNow: yesterday ? byNow(yesterday, run.tick) : null, why: whyToday(run), counted: run.stage === 'rounds' ? run.today.counted : run.today.guests,
@@ -1782,9 +1797,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** The rest of a month of the closing year goes by at one click: since which day, and what the purse held. An animal that gets out stops it. */
   let passing: { readonly day: number; readonly guests: () => number; readonly had: number } | null = null
   const passed = (): void => {
-    if (!passing || (run.park.day === passing.day && !run.escape && run.stage === 'closing')) return
+    if (!passing || (run.park.day === passing.day && !run.escape && (page ? run.stage !== 'moved' : run.stage === 'closing'))) return
     const m = cashOf(run) - passing.had
-    if (!run.escape && run.park.day !== passing.day) sums.push({ m: `${m < 0 ? '−' : '+'}$${Math.abs(m).toFixed(1)}M`, for: PASS.brought(passing.guests(), run.move?.month ?? 0) })
+    if (!run.escape && run.park.day !== passing.day) sums.push({ m: `${m < 0 ? '−' : '+'}$${Math.abs(m).toFixed(1)}M`, for: page ? `and ${count(passing.guests())} guests in ${dateNow(run.park.day).long.split(',')[0]}` : PASS.brought(passing.guests(), run.move?.month ?? 0) })
     passing = null
   }
 

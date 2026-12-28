@@ -7,7 +7,7 @@ import { DEEDS } from '../data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { sideOf, xOf, yOf, type FbPiece } from '../frontback/park.ts'
 import { SW, middleOf } from '../frontback/pieces.ts'
-import { begunAgain, doneBy, leftDone, nightDeeds } from '../journey/deeds.ts'
+import { begunAgain, deedsOf, doneBy, leftDone, nightDeeds } from '../journey/deeds.ts'
 import { stoodBefore } from '../journey/stood.ts'
 import { STRIKE_WARNING } from '../data/animals.ts'
 import { LED, whoRemembers } from '../view/deedWords.ts'
@@ -111,6 +111,8 @@ describe('what he does in a night', () => {
     expect(leftDone(tick(j, 41, { shot: true }), null).held).toBeUndefined()
     // He falls, and the area begins again: none of it has happened.
     expect(leftDone(begunAgain(tick(j, 41, { shot: true })), null)).toEqual({})
+    // R436: or it begins again where he had come by then, and only what he did since has not.
+    expect(leftDone(begunAgain(tick(j, 43, { shot: true }), deedsOf(j)), null)).toEqual({ trod: [40, 41], held: [pen.id] })
     expect(leftDone(tick(start, 40, { frames: pen.id, armed: false }), null).held).toBeUndefined()
   })
   it('is the pen he led hunters into, and whether its own slept: never one he came to alone, only went by, or where nobody of his that eats plants lives', () => {
