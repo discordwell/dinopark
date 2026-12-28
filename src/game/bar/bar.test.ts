@@ -18,5 +18,8 @@ describe('a line of news too long for the bar', () => {
     const words = Array.from({ length: 40 }, (_, i) => `word${i}`).join(' '), pages = pagesOf(words)
     expect(pages.every((p) => p.length <= 100)).toBe(true)
     expect(pages.join(' ')).toBe(words)
+    // And leaves no last word to a page of its own.
+    expect(pagesOf('Of the rest 30% goes to the lease, until we own the town.', 52)).toEqual(['Of the rest 30% goes to the lease,', 'until we own the town.'])
+    expect(Math.min(...pagesOf(words.slice(0, 215)).map((p) => p.length))).toBeGreaterThan(50)
   })
 })

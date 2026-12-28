@@ -4,7 +4,10 @@
 export const BAR_HIGH = 44, TRAY_HIGH = 112
 const WINDOW = { wide: 320, high: 420 }
 /** Under so many pixels of page (the size of the words counted in) the news lies on the bar in place of in it, and then the bar draws closer together. */
-const NARROW = 1180, NARROWER = 1000
+export const NARROW = 1180
+const NARROWER = 1000
+/** And how wide it is there at the most. */
+export const NEWS_WIDE = 460
 
 export const BAR_CSS = `
 .b{position:absolute;inset:0;pointer-events:none!important;user-select:none;-webkit-user-select:none;color:var(--b-ink);font:500 var(--b-size)/1.25 var(--b-type);font-variant-numeric:tabular-nums;z-index:7}
@@ -115,7 +118,7 @@ export const BAR_CSS = `
 .with-bar .ar .area:not(.at){opacity:0;pointer-events:none}.with-bar .ar .area .ours,.with-bar .ar .area>button,.with-bar .ar .area .about{display:none}
 
 @container page (max-width:${NARROW}px){
-  .b-news{position:absolute;left:0;bottom:${BAR_HIGH}px;max-width:460px;height:42px;padding:0 12px 0 8px;background:var(--b-paper);box-shadow:var(--b-shade)}
+  .b-news{position:absolute;left:0;bottom:${BAR_HIGH}px;max-width:${NEWS_WIDE}px;height:42px;padding:0 12px 0 8px;background:var(--b-paper);box-shadow:var(--b-shade)}
   .b-news:empty{display:none}
   .b-bar .gap{flex:1}
   /* Out of a tray's way, whose reasons stand over its tiles. */

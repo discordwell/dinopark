@@ -22,7 +22,7 @@ import { createInbox, type Letter, type Lying } from './inbox.ts'
 import { ART, LOOK_CSS, SIGNS, SIGN_ART, SOUNDS, type Sign } from './look.ts'
 import { readsOf, type Reads } from './reads.ts'
 import type { BarHandlers, BarPage, News, TrayPage } from './seam.ts'
-import { BAR_CSS } from './style.ts'
+import { BAR_CSS, NARROW, NEWS_WIDE } from './style.ts'
 
 const SIGN_NAME: Readonly<Record<Sign, string>> = { land: 'Land', animals: 'Animals', houses: 'Paths and houses', rides: 'Rides', garden: 'Garden', evenings: 'Evenings' }
 type Book = 'inbox' | 'money' | 'guests' | 'menu'
@@ -43,7 +43,13 @@ export function pagesOf(says: string, most = 100): readonly string[] {
     const last = out.at(-1)
     if (last !== undefined && last.length + s.trimEnd().length <= most) { out[out.length - 1] = last + s; continue }
     let rest = s
-    while (rest.trimEnd().length > most) { const cut = rest.lastIndexOf(' ', most); if (cut < 1) break; out.push(rest.slice(0, cut)); rest = rest.slice(cut + 1) }
+    // One that is too long in parts of about one length, after a comma where there is one: no last word is left to a page of its own.
+    while (rest.trimEnd().length > most) {
+      const even = Math.ceil(rest.length / Math.ceil(rest.trimEnd().length / most)), comma = rest.lastIndexOf(', ', most - 1) + 1, cut = comma > even * 0.6 ? comma : rest.lastIndexOf(' ', Math.min(most, even + 5))
+      if (cut < 1) break
+      out.push(rest.slice(0, cut))
+      rest = rest.slice(cut + 1)
+    }
     out.push(rest)
   }
   return out.map((p) => p.trim()).filter(Boolean)
@@ -103,8 +109,8 @@ function createPage(overlay: HTMLElement): BarPage {
   const drawNews = (): void => {
     const n = newsNow(), says = alarmed ?? n?.text ?? ''
     news.classList.toggle('alarm', alarmed !== null)
-    // Two rows of it, by the room the bar has here; a letter of this type is some seven pixels wide.
-    const parts = pagesOf(says, Math.max(44, Math.floor((news.clientWidth - 78) / 7.4) * 2 - 4)), who = n?.who && !alarmed && parts.length === 1 && says.length + n.who.length < 60 ? n.who : null
+    // Two rows of it, by the room there is: in the bar what the readings leave, in a narrow page the news lies on the bar and has its own. A letter of this type is some seven pixels wide.
+    const room = overlay.offsetWidth <= NARROW ? NEWS_WIDE : news.clientWidth, parts = pagesOf(says, Math.max(44, Math.floor((room - 78) / 7.4) * 2 - 4)), who = n?.who && !alarmed && parts.length === 1 && says.length + n.who.length < 60 ? n.who : null
     if (paged.of !== says) paged = { of: says, since: time }
     // Once through, a page at a time, and back to its beginning, where it rests; the whole of it is on the pointer.
     let at = 0
