@@ -273,12 +273,18 @@ await driveBuild(3000, async (page, url) => {
       const looksOver = async (what: string, by: number): Promise<void> => {
         const at = (): Promise<{ readonly x: number; readonly z: number; readonly half: number }> => page.evaluate(() => (window as Hooked).__areas!.view()), from = await at(), i = await isle(), mine = cellOf(Math.min(W - 1, xOf(by) + 4), Math.min(H - 1, yOf(by) + 1))
         // What is in the hand says so only where the pointer is over his ground.
-        const holds_ = async (): Promise<string> => { await over(id, mine); return hand() }, was = await holds_()
+        const holds_ = async (when: string): Promise<string> => {
+          await over(id, mine)
+          const said = await hand()
+          if (args.includes('--tell')) { console.log(`        ${when}: the hand says "${said}", on the shelf ${await words('.ar .tools [data-action="shelf"]')}, his tray is of ${await words('.ar .tools .tabs, .ar .head')}`); await shot(`over-${kind}-${what.replace(/\W+/g, '-')}-${when}`) }
+          return said
+        }, was = await holds_('begun')
         const far = (a: Area): number => { const s = areaSpec(a.id), q = a.site.squares ?? [0, 1, 2, 3, 4, 5]; return Math.min(...q.map((k) => Math.hypot(s.x + ((k % 3) + 0.5) * 240 - from.x, s.z + (Math.floor(k / 3) + 0.5) * 240 - from.z))) }
         const next = i.areas.filter((a) => a.id !== id).sort((a, b) => far(a) - far(b))[0]!, s = areaSpec(next.id), q = (next.site.squares ?? [0, 1, 2, 3, 4, 5]).map((k) => ({ x: s.x + ((k % 3) + 0.5) * 240, z: s.z + (Math.floor(k / 3) + 0.5) * 240 })).sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z))[0]!
         await page.evaluate((v) => (window as Hooked).__areas!.look(v as never), { ...from, x: q.x, z: q.z }); await page.keyboard.press('KeyD'); await step(0.4)
+        if (args.includes('--tell')) { console.log(`        there: on the shelf ${await words('.ar .tools [data-action="shelf"]')}`); await shot(`over-${kind}-${what.replace(/\W+/g, '-')}-there`) }
         await page.evaluate((v) => (window as Hooked).__areas!.look(v as never), from); await step(0.4)
-        const still = await holds_()
+        const still = await holds_('back')
         says(was !== '' && still !== '', `${id}: ${what} begun, a look over at ${next.id} and back: ${was === '' ? 'nothing was in his hand before it' : still === '' ? 'out of his hand' : 'in his hand still'}`)
         if (still === '') { await tray('rides'); await press(`.ar .tools [data-action="shelf"][data-id="${what === 'a coaster' ? 'coaster:lay' : 'lay'}"]`); await step(0.4) }
       }
