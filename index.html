@@ -73,9 +73,9 @@
           let nth = waits.length
           // Where nothing can be kept, nobody counts: then once is said and nothing tried, or it would go round for ever.
           try { nth = Number(sessionStorage.getItem(key)) || 0; sessionStorage.setItem(key, String(nth >= waits.length ? 0 : nth + 1)) } catch { nth = waits.length }
-          if (nth >= waits.length) { say('Dinopark could not load. Check the connection and reload the page.'); return }
+          if (nth >= waits.length) { say('Dinopark could not load. Check the connection and refresh the page.'); return }
           say(`The connection dropped. Trying again in ${waits[nth]} seconds.`)
-          setTimeout(() => location.reload(), waits[nth] * 1000)
+          setTimeout(() => location.replace(location.href), waits[nth] * 1000)
         }
         // A script of the page, or one it needs; and a part that the game asks for as it starts (Vite's own word for it).
         addEventListener('error', (e) => { if (e.target && e.target.tagName === 'SCRIPT') again() }, true)

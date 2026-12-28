@@ -33,7 +33,7 @@ import { spareIn } from '../../core/areas/homes.ts'
 import type { Hung } from '../app/gameSave.ts'
 import { WALL_CSS, wallHtml } from './hisWall.ts'
 import { HOME_FOUND, NURSE_CSS, SAY_NURSE, nurseHtml, type Couple } from './nurseUi.ts'
-import { BREED_CSS, bookHtml, bornHtml, clicked, familyHtml, labHtml, lampHtml, matchHtml, nearHtml, ordersHtml, pairsNow, stripHtml, tinned, wantHtml, wishSignHtml, type Tab } from './breedUi.ts'
+import { BREED_CSS, bookHtml, bornHtml, clicked, familyHtml, labHtml, lampHtml, matchHtml, nearHtml, ordersHtml, pairsNow, stripHtml, tinned, wantHtml, wishSignHtml, TAB, type Tab } from './breedUi.ts'
 import type { Portraits } from './portrait.ts'
 
 /** The nurse speaks for every nursery, wherever it stands. */
@@ -117,6 +117,8 @@ export interface BreedGame {
   /** The nurse has asked for a nursery, and none stands: where it is bought is lit. */
   wants(): boolean
   open(page: Page | null): void
+  /** The pages of its book there are now, by name, and how many wait on each. */
+  book(): readonly { readonly id: Tab; readonly name: string; readonly n: number }[]
   /** Whether a page is open; with a clutch, that one's lamp. */
   isOpen(clutch?: number): boolean
   readonly panels: readonly HTMLElement[]
@@ -644,7 +646,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       }
     },
     wants: () => on.heard('nursery') && !isle().areas.some((x) => x.brood),
-    open, isOpen: (clutch) => page !== null && (clutch === undefined || (page.kind === 'lamp' && page.clutch === clutch)),
+    open, book: () => tabs().map(({ tab, n }) => ({ id: tab, name: TAB[tab], n })), isOpen: (clutch) => page !== null && (clutch === undefined || (page.kind === 'lamp' && page.clutch === clutch)),
     panels: [sheet, strip],
     dispose() { overlay.removeEventListener('click', onClick); for (const el of [style, sheet, strip]) el.remove(); on.portraits.dispose() },
   }

@@ -42,6 +42,12 @@ function creak(s: Strike, at: number, [from, to]: readonly [number, number], ban
   o.frequency.linearRampToValueAtTime(to, s.t + at + seconds)
   o.connect(filter(s.ctx, 'bandpass', band, 3)).connect(e).connect(s.out)
 }
+/** Current that jumps: `n` small snaps thrown over `seconds`, thickest at first. */
+function crackles(s: Strike, at: number, seconds: number, n: number, hz: number, level: number): void {
+  for (let i = 0; i < n; i++) { const t = s.rng() * s.rng(); tick(s, at + t * seconds, hz * (0.6 + 0.8 * s.rng()), 2.5, level * (1 - 0.6 * t) * (0.4 + 0.6 * s.rng()), 0.009) }
+}
+/** A way out through a low band. */
+function filterTo(s: Strike, hz: number): BiquadFilterNode { const f = filter(s.ctx, 'lowpass', hz, 0.7); f.connect(s.out); return f }
 /** A foot on the ground over a roof of earth: the thud, and what it shakes down. */
 function step(s: Strike, at: number, hz: number, dust: number, level: number): void {
   ring(s, at, 'sine', hz * 1.5, hz, level, 0.42)
@@ -68,7 +74,7 @@ function called(s: Strike, { hz, rasp, seconds }: { readonly hz: readonly number
 /** As it comes down through the ground. */
 const buried = (s: Strike, hz = 420): Strike => { const f = filter(s.ctx, 'lowpass', hz, 0.7); f.connect(s.out); return { ...s, out: f } }
 
-export type HallCue = Extract<SoundName, `hall.${string}` | `over.${string}` | `way.${string}` | `behind.${string}` | `lid.${string}` | `bottle.${string}` | 'crank.torn' | `felt.${string}` | 'animal.shoulders' | 'far.call'>
+export type HallCue = Extract<SoundName, `hall.${string}` | `over.${string}` | `way.${string}` | `behind.${string}` | `lid.${string}` | `bottle.${string}` | 'crank.torn' | `wire.${string}` | `mast.${string}` | `felt.${string}` | 'animal.shoulders' | 'far.call'>
 
 export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
   // ---- what each hall sounds like by itself
@@ -316,15 +322,6 @@ export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
       o.connect(e).connect(rough)
     }
   },
-  'hall.turns': (given) => {
-    const v = V.small.turns, s = into(given, v.level), low = filter(s.ctx, 'lowpass', v.lowpassHz, 1), [from, top, end] = v.hz
-    low.connect(s.out)
-    const o = note(s, 0, 'sawtooth', from, 0.5, v.seconds, v.seconds * 0.35, v.seconds * 0.45, low)
-    o.frequency.linearRampToValueAtTime(top, s.t + v.seconds * 0.45)
-    o.frequency.linearRampToValueAtTime(end, s.t + v.seconds)
-    tick(s, v.seconds * 0.2, 2300, 5, 0.12, 0.03)
-    tick(s, v.seconds * 0.62, 2300, 5, 0.12, 0.03)
-  },
   'hall.hooks': (given) => {
     const v = V.small.hooks, s = into(given, v.level)
     creak(s, 0, v.creakHz, 760, 0.5, v.seconds)
@@ -450,6 +447,98 @@ export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
     const v = V.ways.straw, s = into(given, v.level)
     air(s, 0, v.seconds, 'bandpass', v.hz, 0.8, 0.5, 0.1, 0.25)
     for (let i = 0; i < v.ticks; i++) tick(s, s.rng() * v.seconds * 0.8, v.hz * (0.7 + 0.8 * s.rng()), 5, 0.35, 0.02)
+  },
+  // ---- R447: the terminal of a hall, and the horns of its sensor over the ground
+  'wire.hum': (given) => {
+    const v = V.wire.hum, s = into(given, v.level)
+    v.hz.forEach((hz, i) => note(s, 0, i === 0 ? 'sawtooth' : 'sine', hz, v.parts[i]! * 0.4, v.seconds, 0.5, 0.5))
+    note(s, 0, 'sine', v.whineHz, v.whine, v.seconds, 0.5, 0.5)
+  },
+  'wire.bell': (given) => {
+    const v = V.wire.bell, s = into(given, v.level), dull = filter(s.ctx, 'lowpass', v.lowpassHz, 0.8), shakes = tremolo(s, v.beatHz, 0.95, v.seconds, 'square')
+    dull.connect(s.out)
+    shakes.connect(dull)
+    v.hz.forEach((hz) => note(s, 0, 'triangle', hz, 0.5, v.seconds, 0.01, 0.12, shakes))
+  },
+  'wire.in': (given) => {
+    const v = V.wire.in, s = into(given, v.level)
+    air(s, 0, v.seconds, 'bandpass', v.clothHz, 0.7, 0.7, 0.12, 0.3)
+    tick(s, v.knockAt, v.knockHz, 2, 0.6, 0.06)
+    ring(s, v.knockAt, 'triangle', v.knockHz * 0.6, v.knockHz * 0.55, 0.3, 0.18)
+  },
+  'wire.feels': (given) => {
+    const v = V.wire.feels, s = into(given, v.level)
+    air(s, 0, v.seconds, 'bandpass', v.clothHz, 0.9, 0.35, 0.1, 0.25)
+    // Nails over a ribbed hose.
+    const from = 0.08 + 0.2 * s.rng()
+    for (let i = 0; i < v.ribs; i++) tick(s, from + i * v.apart * (0.85 + 0.3 * s.rng()), v.ribHz * (0.9 + 0.2 * s.rng()), 6, 0.5, 0.016)
+  },
+  'wire.gives': (given) => {
+    const v = V.wire.gives, s = into(given, v.level), n = Math.max(1, given.count ?? 1)
+    creak(s, 0, v.groanHz, 620, 0.7, v.groanSeconds)
+    for (let i = 0; i < 2 + n; i++) { const at = v.groanSeconds * 0.7 + i * (0.05 + 0.05 * s.rng()); tick(s, at, v.clipHz * (0.8 + 0.5 * s.rng()), 4, 0.9, 0.035); ring(s, at, 'triangle', v.ringHz * (0.9 + 0.2 * s.rng()), v.ringHz * 0.85, 0.2, 0.2) }
+    crackles(s, v.groanSeconds * 0.8, 0.16 + 0.1 * n, 7 * n, v.spitHz, 0.6)
+  },
+  'wire.stings': (given) => {
+    const v = V.wire.stings, s = into(given, v.level)
+    tick(s, 0, 1300, 0.8, 1, 0.03)
+    crackles(s, 0, v.seconds, 34, v.hz, 1)
+    note(s, 0, 'sawtooth', 100, 0.35, 0.22, 0.004, 0.12)
+    ring(s, v.knockAt, 'triangle', v.knockHz, v.knockHz * 0.8, 0.7, 0.16)
+    tick(s, v.knockAt, v.knockHz * 4, 2, 0.6, 0.05)
+  },
+  'wire.spits': (given) => {
+    const v = V.wire.spits, s = into(given, v.level)
+    crackles(s, 0, 0.12 + 0.2 * s.rng(), 9, v.hz, 0.8)
+    air(s, 0, v.seconds, 'highpass', v.wetHz, 0.7, 0.12, 0.1, 0.5)
+    for (let i = 0; i < v.drops; i++) tick(s, 0.2 + s.rng() * (v.seconds - 0.3), v.dropHz * (0.8 + 0.6 * s.rng()), 9, 0.3, 0.03)
+  },
+  'wire.slides': (given) => {
+    const v = V.wire.slides, s = into(given, v.level)
+    air(s, 0, v.seconds, 'bandpass', v.clothHz, 0.8, 0.6, 0.06, 0.25)
+    for (let i = 0; i < v.ribs; i++) tick(s, 0.05 + i * v.apart, v.ribHz * (0.9 + 0.2 * s.rng()), 6, 0.35, 0.016)
+  },
+  // The bundle tears, wire by wire and then all of it; it spits; the tube's note runs up and is gone, and so is the hum.
+  'wire.out': (given) => {
+    const v = V.wire.out, s = into(given, v.level)
+    for (let i = 0; i < v.snaps; i++) { const at = v.tears * (i / v.snaps) ** 0.7; tick(s, at, v.snapHz * (0.7 + 0.8 * s.rng()), 3, 0.9, 0.03) }
+    creak(s, 0, v.groanHz, 760, 0.7, v.tears)
+    crackles(s, v.tears * 0.6, v.spits, 40, v.spitHz, 1)
+    note(s, v.tears, 'sawtooth', 100, 0.3, 0.16, 0.004, 0.1)
+    const tube = note(s, v.tears * 0.8, 'sine', v.tubeHz[0], 0.22, v.folds, 0.02, v.folds * 0.5)
+    tube.frequency.exponentialRampToValueAtTime(v.tubeHz[1], s.t + v.tears * 0.8 + v.folds)
+    const dies = note(s, 0, 'sawtooth', v.humHz, 0.3, v.tears + v.dies, 0.01, v.dies, filterTo(s, 420))
+    dies.frequency.setValueAtTime(v.humHz, s.t + v.tears)
+    dies.frequency.exponentialRampToValueAtTime(v.humHz * 0.4, s.t + v.tears + v.dies)
+  },
+  'wire.slat': (given) => {
+    const v = V.wire.slat, s = into(given, v.level)
+    creak(s, 0, v.springHz, 900, 0.5, 0.14)
+    for (const at of v.at) { tick(s, at, v.clackHz * (0.9 + 0.2 * s.rng()), 3, 0.9, 0.03); ring(s, at, 'triangle', v.ringHz, v.ringHz * 0.96, 0.35, 0.25) }
+  },
+  'wire.relay': (given) => {
+    const v = V.wire.relay, s = into(given, v.level)
+    tick(s, 0, v.clickHz, 4, 0.8, 0.02)
+    ring(s, 0.03, 'sine', v.thudHz * 1.5, v.thudHz, 1, 0.24)
+    v.echoes.forEach((at, i) => ring(s, at, 'triangle', v.bodyHz, v.bodyHz * 0.9, 0.35 / (i + 1), 0.3))
+  },
+  // Over the ground, and through it: a drone nobody hears any more, a bark as the wires give, and the end of it.
+  'mast.drone': (given) => {
+    const v = V.mast.drone, s = into(given, v.level), low = filterTo(s, v.lowpassHz), beats = tremolo(s, v.beatHz, 0.35, v.seconds)
+    beats.connect(low)
+    v.hz.forEach((hz, i) => note(s, 0, 'sawtooth', hz, 0.5 / (i + 1), v.seconds, 0.9, 0.9, beats))
+  },
+  'mast.barks': (given) => {
+    const v = V.mast.barks, s = into(given, v.level), horn = filterTo(s, v.lowpassHz)
+    v.at.forEach(([at, seconds], k) => v.hz.forEach((hz, i) => {
+      const o = note(s, at, 'sawtooth', hz * (k === 0 ? 1 : 0.94), 0.5 / (i + 1), seconds, 0.012, seconds * 0.4, horn)
+      o.frequency.exponentialRampToValueAtTime(hz * 0.82, s.t + at + seconds)
+    }))
+    tick(s, 0, 1100, 1, 0.5, 0.05)
+  },
+  'mast.dies': (given) => {
+    const v = V.mast.dies, s = into(given, v.level), horn = filterTo(s, v.lowpassHz)
+    v.hz.forEach((hz, i) => { const o = note(s, 0, 'sawtooth', hz, 0.5 / (i + 1), v.seconds, 0.02, v.seconds * 0.75, horn); o.frequency.exponentialRampToValueAtTime(hz * v.sinks, s.t + v.seconds) })
   },
   // ---- in a tunnel
   'way.paces': (given) => { const v = V.way.paces; step(buried(into(given, v.level)), 0, v.hz, v.dustHz, 1) },

@@ -41,6 +41,7 @@ import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/
 import type { SiteCell } from '../../contract/ids.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
+import { barOf } from '../bar/seam.ts'
 import { wheelThrough } from './wheelThrough.ts'
 import { cannot, unpaid } from './no.ts'
 import { NO_ROOM_FOR, createRoomWatch, type NoRoom } from '../../core/view/roomFor.ts'
@@ -390,7 +391,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   onLand.append(towerMoveArrow)
   let towerEdgeKey = ''
   const scene = createTopDownScene(host, { width: W, height: H, cellWorldMetres: M }, (cell) => on.pick(cell), { draws: () => on.draws?.() ?? false, onDraw: (_, done) => on.drawn?.(done) })
-  const advisor = createAdvisor(overlay)
+  const page = barOf(overlay), advisor = page?.advisor() ?? createAdvisor(overlay)
   let askedAt: NonNullable<RunningPart['asked']> | null = null
 
   const pal = createPanel(overlay, 'fb-pal', (action, data) => {
@@ -740,7 +741,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const animals = f.palette.filter((t) => t.part.type === 'pen'), without = animals.flatMap((t) => { const no = noRoom.get(t.id); return no ? [{ what: t.name.toLowerCase(), no }] : [] }), none = animals.length > 1 && without.length === animals.length
     const filled = (t: PaletteTile): string => (t.affordable ? '' : ` style="--has:${Math.floor((Math.max(0, m.running.cashM) / t.priceM) * 50) * 2}%"`)
     const tiles = f.palette.map((t) =>
-      `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}${filled(t) ? ' saving' : ''}${none && t.part.type === 'pen' ? ' roomless' : ''}"${filled(t)} data-action="hold" data-id="${t.id}" title="${esc(((no) => (no ? NO_ROOM_FOR.says(t.name.toLowerCase(), no) : t.part.type === 'pen' ? tileTitle(t.part.species) : t.name))(noRoom.get(t.id)))}">` +
+      `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}${filled(t) ? ' saving' : ''}${none && t.part.type === 'pen' ? ' roomless' : ''}"${filled(t)} data-action="hold" data-id="${t.id}" data-sort="${t.part.type === 'pen' ? 'pen' : 'house'}" title="${esc(((no) => (no ? NO_ROOM_FOR.says(t.name.toLowerCase(), no) : t.part.type === 'pen' ? tileTitle(t.part.species) : t.name))(noRoom.get(t.id)))}">` +
       `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub">${t.fullM === null ? `<span class="pr">${money(t.priceM)}</span>` : `<span class="pr half"><s>${money(t.fullM)}</s><span>${money(t.priceM)}</span><span>${esc(SALE_TILL)}</span></span>`}</span>${((no) => (no && !(none && t.part.type === 'pen') ? `<i class="no-room${no.how ? '' : ' none'}">${esc(NO_ROOM_FOR.row(no))}</i>` : ''))(noRoom.get(t.id))}</span></button>`).join('')
     // The hand's turn, as a picture: the pen from above, its pale front where the deck and the gate sign go.
     const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(`${BUTTON.turn} (${KEY.turn})`)}"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>${esc(KEY.turn)}</kbd></button>` : ''
@@ -1268,7 +1269,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         advisor.react(LIT_GROUND, FB_VIEW.reactSeconds)
       }
       const repeat = heldNow !== null && heldNow !== lastHeld ? repeatKind(m.park, m.held) : null
-      if (repeat && !firstSaid.has('repeat')) {
+      // On the page with a bar the hand's own words say it at the pointer, and nothing is said twice (R442).
+      if (repeat && !page && !firstSaid.has('repeat')) {
         firstSaid.add('repeat')
         advisor.react(REPEAT_KIND(animalName(repeat.species), repeat.nth, repeat.share), FB_VIEW.reactSeconds)
       }

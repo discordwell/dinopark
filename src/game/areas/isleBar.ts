@@ -1,0 +1,73 @@
+/**
+ * The island's side of the page with a bar (src/game/bar/seam.ts): what stands in the inbox, read from the island each frame, and what lies under each of the six signs.
+ * It decides nothing: an answer is what the card of today does, a letter that leads somewhere goes where its row at the window's side goes.
+ */
+import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
+import { buildIcon } from '../../assets/looks/brochure/island/icons.ts'
+import { AREAS, TOWN, kindOf, type HeartId } from '../../core/data/areas.ts'
+import type { ResortOffer } from '../../core/areas/hostOffer.ts'
+import { fetchM } from '../../core/areas/lost.ts'
+import type { AreaReading } from '../../core/areas/reading.ts'
+import { areaPriceM, letterNow, type Isle } from '../../core/areas/state.ts'
+import { monthNamed } from '../../core/running/clock.ts'
+import { CALL_EVENING } from '../../core/view/eveningView.ts'
+import type { OfferView } from '../../core/view/runView.ts'
+import { PAYS } from '../../core/view/runWords.ts'
+import type { Letter } from '../bar/inbox.ts'
+import { SIGN_ART, type Sign } from '../bar/look.ts'
+import { count } from '../bar/reads.ts'
+import type { TrayPage } from '../bar/seam.ts'
+import { unpaid } from '../builder/no.ts'
+import { esc, money } from '../builder/panels.ts'
+import { sealOf } from '../running/hud.ts'
+import { SURE } from '../running/twice.ts'
+import { GUESTS_AT_ONCE, HEAD, LETTER_FROM, SHELF_NAME, WISH_SHORT_NOW, askerOf } from './areasWords.ts'
+import { HERO, tabsOf, type Ask, type Tab } from './areasUi.ts'
+import { SAY_HOST } from './hostUi.ts'
+import { senderOf } from './isleView.ts'
+import { LOST_SAYS } from './lostUi.ts'
+import type { PartyRow } from './partyView.ts'
+
+/** Those who wait for a yes or a no, each under a key of its own (`offers`), and what the people who run a place would like. */
+export function isleLetters(isle: Isle, offers: readonly (readonly [key: string, view: OfferView | null])[], wishes: readonly Ask[], party: PartyRow | null, resort: ResortOffer | null): Letter[] {
+  const out: Letter[] = [], ask = letterNow(isle)
+  if (ask) out.push({ key: `ask:${ask.id}`, from: LETTER_FROM[ask.id], says: `${count(ask.ask)} ${GUESTS_AT_ONCE} by ${monthNamed(isle.since + isle.letter.by)}.`, picture: senderOf(ask.id).mark, whole: `<p>${esc(senderOf(ask.id).says)}</p>`, pays: PAYS(ask.paysM) })
+  for (const [key, v] of offers) {
+    if (!v) continue
+    out.push({
+      key, from: v.from ?? '', says: v.says, picture: v.species ? animalHead(v.species) : sealOf('council'), ...(v.costs ? { whole: `<p>${esc(v.costs)}</p>` } : {}),
+      answers: [...(v.yes === null ? [] : [{ what: 'yes', says: v.yes, ...(v.sure ? { sure: v.sure } : {}) }]), ...(v.later ? [{ what: 'later', says: v.later }] : []), { what: 'no', says: v.no }],
+    })
+  }
+  if (party) out.push({ key: 'party', from: party.from, says: party.text, pays: `+${money(party.paysM)}`, ...(party.species ? { picture: animalHead(party.species) } : {}), ...(party.missing || party.gives ? { whole: `<p>${esc([party.gives, party.missing].filter(Boolean).join(' '))}</p>` } : {}), goes: true })
+  if (resort) out.push({ key: `resort:${resort.area}`, from: HEAD.landing, says: `${SAY_HOST.wanting(resort.beds)}. ${SAY_HOST.one(resort.area, resort.planes)}: ${money(resort.priceM)}.`, picture: buildIcon('resort'), answers: [{ what: 'show', says: 'Go there' }, { what: 'leave', says: SAY_HOST.leave }] })
+  for (const l of isle.lost ?? []) {
+    const m = fetchM(l.animal.species)
+    out.push({
+      key: `lost:${l.key}`, from: l.animal.name, says: LOST_SAYS.row(l.seen?.at ?? null, l.sent !== null), picture: animalHead(l.animal.species, l.animal.coat ?? null, l.animal.genes),
+      ...(l.seen && l.sent === null ? { whole: `<p>${esc(LOST_SAYS.risk(l))}</p>`, answers: [{ what: 'fetch', says: LOST_SAYS.fetch(l.animal.name, m), ...(isle.cashM < m ? { no: unpaid(m) } : {}) }, { what: 'map', says: 'On the map' }] } : {}),
+    })
+  }
+  for (const w of wishes) out.push({ key: `wish:${w.heart}:${w.id}`, from: askerOf(w.heart, w.id), says: `${WISH_SHORT_NOW(w.id, w.at)}${w.need === null ? '' : `: ${Math.floor(w.have ?? 0)} of ${w.need}`}`, pays: `+$${w.paysM}M`, picture: HERO[kindOf(w.heart)], goes: true })
+  return out
+}
+
+/** Whose tab of the area's list lies under which sign. */
+const UNDER: Readonly<Record<Exclude<Sign, 'land' | 'evenings'>, readonly Tab[]>> = { animals: ['animals', 'range', 'young'], houses: ['build', 'net'], rides: ['rides', 'loop'], garden: ['garden'] }
+/** What is under a sign, over the area in view; `looking`: the land for sale the view is down in. */
+export function islePages(sign: Sign, isle: Isle, area: AreaReading | undefined, looking: string | null, ownDay: { readonly can: boolean } | null): readonly TrayPage[] {
+  if (sign === 'evenings') return ownDay?.can ? [{ id: 'evenings', name: 'Evenings', tiles: [{ id: 'ownDay', name: CALL_EVENING, price: '', icon: SIGN_ART.evenings }] }] : []
+  if (sign === 'land') {
+    const tiles = [
+      ...AREAS.flatMap((a) => {
+        const priceM = areaPriceM(isle, a.id)
+        // The first press goes there; there it is bought, and the money is asked for once.
+        return priceM === null ? [] : [{ id: a.id, name: a.name, price: money(priceM), icon: HERO[kindOf(a.id as HeartId)], ...(priceM > isle.cashM ? { no: unpaid(priceM) } : {}), ...(looking === a.id ? { sure: SURE(money(priceM)) } : {}) }]
+      }),
+      ...(isle.town ? [] : [{ id: 'town', name: 'The town', price: money(TOWN.priceM), icon: SIGN_ART.land, sure: SURE(money(TOWN.priceM)), ...(TOWN.priceM > isle.cashM ? { no: unpaid(TOWN.priceM) } : {}) }]),
+    ]
+    return tiles.length ? [{ id: 'land', name: 'Land', tiles }] : []
+  }
+  const has = area ? tabsOf(isle, area) : []
+  return UNDER[sign].filter((t) => has.includes(t)).map((t) => ({ id: t, name: SHELF_NAME[t] }))
+}

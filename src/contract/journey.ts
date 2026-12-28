@@ -10,7 +10,7 @@ import type { Vec2 } from '../core/geom/vec2.ts'
 import type { Genes } from '../core/data/genes.ts'
 import type { HeartId, Kind } from '../core/data/areas.ts'
 import type { LidSight } from '../core/data/lids.ts'
-import type { SirenPlace } from '../core/data/sirens.ts'
+import type { Silence } from '../core/data/silences.ts'
 import type { PassingKind } from '../core/data/passing.ts'
 import type { PackSpecies, ParkStray, SpeciesId } from './park.ts'
 import type { LandCharacter, LandWay } from './land.ts'
@@ -65,7 +65,7 @@ export interface Journey {
   readonly names?: ZoneNames
   /** Those he has come to, in his own order; the last is the one he is in, or came from. */
   readonly seen: readonly HeartId[]
-  /** Those whose hall has given the all-clear. */
+  /** Those whose sensor he has torn out. */
   readonly done: readonly HeartId[]
   readonly leg: Leg
   /** The night's clock as this leg began, ticks: the leg's own tick goes on from it. */
@@ -162,8 +162,8 @@ export interface Laying {
   readonly area?: HeartId
   /** R354: whose hall it has: its kind's own (src/core/data/halls.ts). */
   readonly hall: Kind
-  /** R371: what its siren does to him (src/core/data/sirens.ts). Absent: it is the night's first. */
-  readonly siren?: SirenPlace
+  /** R371: what it does to him to see to its sensor (src/core/data/silences.ts). Absent: it is the night's first. */
+  readonly silence?: Silence
   /** What is set where its ways are emptiest (src/core/journey/finds.ts). Absent: nothing. */
   readonly finds?: readonly FindKind[]
   /** R377: the small things of its emptiest places (src/core/journey/passing.ts). Absent: none. */
@@ -223,7 +223,7 @@ export type BigOut = Pick<LevelAnimal, 'species' | 'coat' | 'genes'> & { /** R43
 export type PrintOf = 'raptor' | 'crested' | 'heavy' | 'king' | 'many'
 
 /**
- * R377: once the night's last siren stands, all that hunts goes one way, to the town, and leaves this on the ways of the last area (where nothing of it is seen before that) and on the road to
+ * R377: once the last of the night's sensors is out, all that hunts goes one way, to the town, and leaves this on the ways of the last area (where nothing of it is seen before that) and on the road to
  * the town (`BreachLevel.tide`; laid by src/core/journey/tide.ts, stepped by src/core/breach/tide.ts).
  */
 export interface TideLevel {
@@ -241,7 +241,7 @@ export interface TideLevel {
   readonly stands?: { readonly at: Vec2; readonly goes: readonly Vec2[] }
 }
 
-/** R377: the same as it goes (`BreachState.tide`): there from the last siren's note on. */
+/** R377: the same as it goes (`BreachState.tide`): there from the moment the last sensor is out. */
 export interface TideNight {
   /** Those that have gone: on no ground of his any more. */
   readonly out: readonly ActorId[]
