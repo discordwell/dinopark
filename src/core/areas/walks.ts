@@ -89,9 +89,9 @@ export const outBy = (h: number): number => Math.min(1, Math.max(0, (h - ISLE_DA
 
 /**
  * The morning's guests set out, a party at a time: of the `here` who sleep on the island for this area, the share the hour
- * gives. Each pays its room as it leaves the door it slept behind.
+ * gives. Each pays its room as it leaves the door it slept behind. `over`: whoever walks over from the zone beside this one sets out there (crossOver.ts), and this one has no more to do with it.
  */
-export function setOut(run: Run, here: number, roomM: number): void {
+export function setOut(run: Run, here: number, roomM: number, over?: (p: { readonly size: number; readonly came: number; readonly front: number; readonly wants: number; readonly legs: number }, roll: number) => boolean): void {
   const h = hour(run.tick)
   if (h < ISLE_DAY.outFrom || h > ISLE_DAY.last || !run.offers?.sights.length) return
   const due = here * outBy(h) - run.today.guests
@@ -109,7 +109,9 @@ export function setOut(run: Run, here: number, roomM: number): void {
   let left = rng.next() * sights.reduce((n, s) => n + now(s), 0)
   const came = sights.find((s) => (left -= now(s)) < 0) ?? sights.at(-1)!
   const [least, most] = RUN_GUESTS.legs
-  const p = enters(run, { id: run.nextParty++, size, home: run.offers.homes[came.front]!, came: came.pen, wants: ISLE_DAY.wants[rng.int(ISLE_DAY.wants.length)]!, legs: least + rng.int(most - least + 1) })
+  const wants = ISLE_DAY.wants[rng.int(ISLE_DAY.wants.length)]!, legs = least + rng.int(most - least + 1), id = run.nextParty++
+  if (over?.({ size, came: came.pen, front: came.front, wants, legs }, rng.next())) return
+  const p = enters(run, { id, size, home: run.offers.homes[came.front]!, came: came.pen, wants, legs })
   p.spentM += size * roomM
   pay(run, size * roomM, p.home)
 }

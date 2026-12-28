@@ -1,0 +1,45 @@
+/**
+ * The zones that live beside the one in view (R449, docs/design/13 "From zone to zone"): while the view is near enough for people to be seen on their feet, those of his in the window are drawn
+ * whole and alive, up to four with the one he is in, and only the rest are the pictures they were (areasScene.ts). Which they are, and who is about in each: its own animals and its own guests, as
+ * the zone in view has them (areasGame.ts). A zone is at most three squares by two, so four of them fill a window at any height from which a guest is a guest.
+ */
+import { walkOf, type IsleRun } from '../../core/areas/run.ts'
+import { zonesOn, type Isle } from '../../core/areas/state.ts'
+import { SQUARE_M, type HeartId } from '../../core/data/areas.ts'
+import { colOf, rowOf } from '../../core/data/squares.ts'
+import type { createPeople } from '../running/people.ts'
+import type { createLife } from '../running/life.ts'
+import type { About } from './areaStage.ts'
+import type { IslandView } from './areasScene.ts'
+
+/** So many beside the one in view, from no higher than this: half the view's height in metres, from where the crowd is drawn (areaStage.ts). */
+export const BESIDE = { most: 3, half: 330 } as const
+
+/** His zones in the window but the one in view, the nearest to its middle first. */
+export function zonesBeside(isle: Pick<Isle, 'areas'>, active: HeartId, view: IslandView, aspect: number): readonly HeartId[] {
+  if (view.half > BESIDE.half) return []
+  /** A square seen from the iso camera: half its width on the page is its half diagonal, half its height the half of that. */
+  const wide = view.half * aspect + SQUARE_M * Math.SQRT1_2, high = view.half + (SQUARE_M * Math.SQRT1_2) / 2
+  return zonesOn(isle).flatMap(({ id, squares }) => {
+    if (id === active) return []
+    let near = Infinity
+    for (const q of squares) {
+      const dx = (colOf(q) + 0.5) * SQUARE_M - view.x, dz = (rowOf(q) + 0.5) * SQUARE_M - view.z, x = Math.abs(dx - dz) * Math.SQRT1_2, y = (Math.abs(dx + dz) * Math.SQRT1_2) / 2
+      if (x < wide && y < high) near = Math.min(near, Math.hypot(x, y))
+    }
+    return near < Infinity ? [{ id, near }] : []
+  }).sort((a, b) => a.near - b.near).slice(0, BESIDE.most).map((z) => z.id)
+}
+
+export interface Beside { readonly id: HeartId; readonly about: About | null }
+
+/** Who is about in the zones beside, each with its own day; `life` and `folk` are the page's own, so that a zone gone into goes on as it was seen. */
+export function aboutBeside(r: IsleRun, id: HeartId, at: { readonly life: number; readonly seconds: number; readonly owed: number; readonly half: number }, lives: ReturnType<typeof createLife>, folk: ReturnType<typeof createPeople>): Beside {
+  const run = walkOf(r, id)
+  if (!run) return { id, about: null }
+  const out = r.escape?.area === id ? r.escape.case.pens : [], poses = lives.frame(run, at.life, [], at.seconds, [], [])
+  const seen = folk.frame(run, at.owed, at.life, new Set(lives.called().map((c) => c.pen)), undefined, !r.isle.crew, at.half)
+  // What is heard of them is heard in the zone he is in.
+  lives.sparks(); lives.knocks(); lives.cries()
+  return { id, about: { ...seen, poses, out } }
+}

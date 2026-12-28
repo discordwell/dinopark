@@ -161,6 +161,8 @@ import { ARRIVAL, inTheWay, onlyThey, tellsMoney, tellsRooms } from './arrival.t
 import { createSeek } from './placeSeek.ts'
 import { isDone, type Sets } from '../../core/areas/setBy.ts'
 import { createLastSet } from './lastSet.ts'
+import { boundFor } from '../../core/areas/crossOver.ts'
+import { aboutBeside, zonesBeside } from './beside.ts'
 import { SEEN_BEFORE } from '../../core/data/squares.ts'
 import { shownTwice } from '../../core/areas/variety.ts'
 import { LAND } from './landWords.ts'
@@ -2362,8 +2364,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const run = walkOf(r, active)
     if (!asked || !run || view.half > WHOLE_FROM) return null
     if (asked.kind === 'guest') {
-      const { id } = asked, p = people.get(active)?.at().find((x) => x.party.id === id)
-      return p ? { says: guestSays(run, p.party), at: { x: p.x, z: p.z, y: 5 } } : null
+      const { id } = asked, p = people.get(active)?.at().find((x) => x.party.id === id), on = p && boundFor(r.walks, p.party)
+      return p ? { says: on ? { icon: 'walk', text: LAND.onTo(inWords(areaName(r.isle, on))) } : guestSays(run, p.party), at: { x: p.x, z: p.z, y: 5 } } : null
     }
     if (asked.kind === 'gate') {
       const b = buildingsOf(run.park, 'visitorCenter')[0]!
@@ -2571,8 +2573,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const about = theirs.length ? [...theirs, ...seen.guests] : seen.guests
     if (land.on() && (control || r.escape || seat.on())) land.shut()
     land.frame(isle, scene.origin())
+    // The zones beside this one live as well (beside.ts).
+    const alive = looking || control || sits ? [] : zonesBeside(isle, active, view, aspect()).map((id) => aboutBeside(r, id, { life, seconds, owed: paused ? 0 : Math.min(1, owed), half: view.half }, of(lives, id, createLife), of(people, id, (h) => createPeople((l, cabin, k) => lines.seat(h, l, cabin, k)))))
     scene.frame({
-      seconds, life, areas: read.areas, active: lookingAt() ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, level: tool !== null, plane: flight(), tail: tailOf(isle), fell: isle.fell, lies: litterNow(isle, hourAt(r.tick)), camps: [...camps.views(), ...(isle.byRoad ?? []).filter((t) => !forThem?.ghost.some((g) => g.tint === 'highlight' && g.key === `byroad:${t.by}:${t.kind}:highlight`)).map((t) => roadThingView(waysOn(isle), t)), ...(forThem?.ghost ?? [])], town: isle.town ? isle.townIs ?? AS_IT_WAS : null, hour: hourAt(r.tick), open, crates: isle.crates,
+      beside: alive, seconds, life, areas: read.areas, active: lookingAt() ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, level: tool !== null, plane: flight(), tail: tailOf(isle), fell: isle.fell, lies: litterNow(isle, hourAt(r.tick)), camps: [...camps.views(), ...(isle.byRoad ?? []).filter((t) => !forThem?.ghost.some((g) => g.tint === 'highlight' && g.key === `byroad:${t.by}:${t.kind}:highlight`)).map((t) => roadThingView(waysOn(isle), t)), ...(forThem?.ghost ?? [])], town: isle.town ? isle.townIs ?? AS_IT_WAS : null, hour: hourAt(r.tick), open, crates: isle.crates,
       also: going, lens: sits ? sits.lens ?? 'soon' : null, dark: sits ? lampsAt(hourAt(r.tick + owed)) : 0, lamps: sits ? lights() : [],
       // After the night each of them has his post by day (crewWalk.ts): on the lanes goes nobody in particular then, or one man would be in two places.
       about: run && !looking ? { ...seen, keepers: isle.crew ? seen.keepers.map((k) => ({ ...k, variant: 0 })) : seen.keepers, guests: !sits?.lens ? about : under ? atLid.people(about) : answers.people(about, sits.lens.position), under: under?.at, poses, trains: lines.has(active) ? lines.now().trains() : [], out: r.escape?.area === active ? r.escape.case.pens : [], more: [...leaving.flatMap((f) => f.views), ...keeperStands.views(view.half, clock), ...six.views(view.half, clock), ...(isle.crew ? [] : byTheCrates(crateStands(areaOf(isle, active)!, isle.crates), new Set(six.where().map((m) => ROSTER.indexOf(m.who))), view.half, clock)), ...wasThere.views(view.half, clock), ...crewWalk.views(view.half, clock)], walking } : null,
