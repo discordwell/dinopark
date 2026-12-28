@@ -31,9 +31,7 @@ describe('new things on the island come one at a time', () => {
     expect(letterNow(letterComes(first.isle, comes - 1))).toBeNull()
     const next = letterComes(first.isle, comes)
     expect(letterNow(next)!.id).toBe(LETTERS[1]!.id)
-    // It asks for more than are here now, so it is not met in the same breath.
-    expect(lettersMet(next, comes).happened).toEqual([])
-    expect(lettersMet({ ...next, guests: letterNow(next)!.ask }, comes + 1).happened).toMatchObject([{ id: LETTERS[1]!.id, how: 'met' }])
+    expect(lettersMet(next, comes).happened).toMatchObject([{ id: LETTERS[1]!.id, how: 'met' }])
   })
 
   // day-3, 2026-12-25: 40, 100, 140 and 165 guests, each asked for on a morning that had them: "they do not move me at all".

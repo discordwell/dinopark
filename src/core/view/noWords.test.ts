@@ -32,8 +32,8 @@ describe('a refusal says why (R380)', () => {
     expect(why(park, { type: 'line', do: 'lay', id: line.id, ring: false, posts: withoutPost(park, line, 1) })).toMatch(/^Without it the cable is too long: one reaches 8 squares\.$/)
   })
 
-  it('says how much is missing and how fast it comes, and nothing of a day before one is over', () => {
-    expect(shortOf(6, PURSE)).toBe('$1.8M short. A day brings about $2.5M.')
+  it('says how much is missing and how fast it comes, and nothing of a month before one is over', () => {
+    expect(shortOf(6, PURSE)).toBe('$1.8M short. A month brings about $2.5M.')
     expect(shortOf(6, { ...PURSE, monthM: null })).toBe('$1.8M short.')
     expect(shortOf(4.24, { ...PURSE, monthM: -1 })).toBe('$40K short. A month costs more than it brings now.')
   })

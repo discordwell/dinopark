@@ -19,7 +19,7 @@ describe('the statue of a moment (R349)', () => {
     const park = zoo(), pen = park.pens.find((p) => p.had?.some((h) => h.what === 'out'))!
     expect(pen).toBeDefined()
     const out = pen.had!.find((h) => h.what === 'out')!
-    expect(out.when).toMatch(/^(Day|Month) \d+$/)
+    expect(out.when).toMatch(/^[A-Z][a-z]+, year \d+$/)
     const spot = near(park, out.at!), put: Put = { kind: 'statue', spot, turn: 'south', look: 1, ink: 0, of: pen.id, moment: { had: out, on: 'zoo' } }
     const set = act(park, { type: 'decor', put: [put], take: [] })
     if (!set.ok) throw new Error(set.refusal.code)

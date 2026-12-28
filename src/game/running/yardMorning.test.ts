@@ -46,7 +46,7 @@ describe('the six at their yard', () => {
     const at = yard.says(run)!
     expect([at.who, at.text]).toEqual(['Marsh', `Marsh: “${CARERS.done}”`])
     expect(Math.hypot(at.at.x - (xOf(far.corner) + sideOf(far) / 2) * M, at.at.z - (yOf(far.corner) + sideOf(far) / 2) * M)).toBeLessThan(M)
-    const steps = Array.from({ length: 60 }, () => { const a = yard.where(2)!; yard.frame(run, 0.5, 0.5, 40, seen); const b = yard.where(2)!; return Math.hypot(a.x - b.x, a.z - b.z) })
+    const steps = Array.from({ length: 100 }, () => { const a = yard.where(2)!; yard.frame(run, 0.5, 0.5, 40, seen); const b = yard.where(2)!; return Math.hypot(a.x - b.x, a.z - b.z) })
     expect(Math.max(...steps)).toBeLessThan(8)
     const back = penEnds(run.park.pens.at(-1)!).back, she = yard.where(2)!
     expect(Math.hypot(she.x - (xOf(back) + 0.5) * M, she.z - (yOf(back) + 0.5) * M)).toBeLessThan(1)

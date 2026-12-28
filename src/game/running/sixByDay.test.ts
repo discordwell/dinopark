@@ -11,8 +11,8 @@ import { PARTS, bucketOn, createSixByDay, lanesOf, ownPen, pairOn, sceneOf, visi
 
 /** The share of its month that is gone. */
 const partOf = (tick: number): number => ofMonth(tick) / MONTH_TICKS
-/** While two sit on the bench; between the bench and the bucket, each by his own animal; while the two carry the bucket; while the small one is there. */
-const BENCH = (PARTS.bench[0] + PARTS.bench[1]) / 2, OWN = PARTS.bench[0] - 0.01, BUCKET = PARTS.bucket[0] + 0.05, VISIT = PARTS.visit[0] + 0.1
+/** While two sit on the bench; before any of that, each by his own animal; while the two carry the bucket; while the small one is there. */
+const BENCH = (PARTS.bench[0] + PARTS.bench[1]) / 2, OWN = PARTS.visit[0] / 2, BUCKET = PARTS.bucket[0] + 0.05, VISIT = PARTS.visit[0] + 0.1
 const { run } = playRunning(2, 'optimiser', { pace: HURRIED, days: 9 })
 const groundOf = (r: Run, more: Partial<Ground> = {}): Ground => ({ on: 'zoo', site: r.park, seed: r.seed, day: r.park.day, part: partOf(r.tick), lanes: lanesOf(r, 0), usual: true, out: new Set(), visit: false, away: null, ...more })
 const bare = groundOf(run, { lanes: [] }), [OKAFOR, DANA, ABARA, LINDQVIST] = [0, 2, 4, 5] as const
