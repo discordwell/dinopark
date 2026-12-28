@@ -353,7 +353,7 @@ await driveBuild(3000, async (page, url) => {
         await drop()
         const { a, cells } = await now(), bare = cells.filter((c) => a.site.kind[c] === KIND.free && a.site.terrain[c] === 'open' && !a.ride?.includes(c)).slice(0, 3)
         await tray('garden')
-        if (!(await press(`.ar .tools [data-action="shelf"][data-id="${piece}"]`))) { says(false, `${id}: ${what}: no such tile in the tray`); continue }
+        if (!(await press(`.ar .tools [data-action="shelf"][data-id="${piece}"]`))) { await shot(`fails-${kind}-${piece}`); says(false, `${id}: ${what}: no such tile in the tray, where there is ${(await words('.ar .tools')).slice(0, 160) || 'nothing'}`); continue }
         await step(0.3)
         for (const c of bare) { await click(id, c); if (holds(await area(id)).garden! > holds(a).garden!) break }
         await tells(what, a, '', await hand())
@@ -526,6 +526,8 @@ await driveBuild(3000, async (page, url) => {
       // ---------------------------------------------------------------- the garden: every piece of its shelf set down, moved, and taken up again
       await drop(); await tray('garden')
       const shelf = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .tools [data-action="shelf"]')].map((b) => b.dataset.id ?? ''))
+      // Without a piece in it nothing below would be asked, and the run would end as if all were well.
+      if (!shelf.some((k) => k in SCENERY)) { await shot(`fails-${kind}-garden`); says(false, `${id}: the garden's tray has no piece in it; there is ${(await words('.ar .tools')).slice(0, 160) || 'nothing'}`) }
       const on = async (s: Placed): Promise<{ x: number; y: number }> => { const m = middleOf(s); return page.evaluate(([x, z]) => (window as Hooked).__areas!.pageOf(x!, z!), [areaSpec(id).x + m.x, areaSpec(id).z + m.z]) }
       const clicks = async (s: Placed): Promise<void> => { await pan(cellOf(sxOf(s.spot) >> 2, syOf(s.spot) >> 2)); const p = await on(s); await page.mouse.move(p.x - 6, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.3); await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3) }
       // Shared out over the kinds of zone, two or three to each: all of it in one (--garden) takes half an hour more.
