@@ -5,6 +5,7 @@
  * a layer of its own. Kept while the island's screen is open, hidden when another area is in view.
  */
 import { Group, type Mesh, type Object3D } from 'three'
+import { isQuiet, type Hangs } from '../bar/boards.ts'
 import { batchWays, commandGlow, guestOutfits, guestScale, lookStock, penDisplay, setCoat, shadowPass, spaceSigns } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
 import { bridlePath } from '../../assets/looks/brochure/areas/land.ts'
@@ -95,7 +96,7 @@ export interface AreaStage {
   /** The ground it would be drawn on now, for whoever keeps a picture of it. */
   ground(a: AreaReading): DayGround | null
   /** Draws the area as `a` reads, `seconds` on, for a view `half` metres half-high over a window `high` pixels high. */
-  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { readonly full: boolean; readonly skip: number; readonly held: Held | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** The gondolas of the area in view, as its hand has laid them (areaLine.ts); left out, those that stand are drawn with no cabin on them. */ readonly also?: Also | null; /** By day: the jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number; /** Something is in the hand: the ground is shown level, as it is built on. */ readonly level?: boolean; /** The middle of his view, in the site's metres. */ readonly looks?: { readonly x: number; readonly z: number } }): void
+  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { /** Boards that are not drawn now (bar/boards.ts). */ readonly quiet?: readonly Hangs[]; readonly full: boolean; readonly skip: number; readonly held: Held | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** The gondolas of the area in view, as its hand has laid them (areaLine.ts); left out, those that stand are drawn with no cabin on them. */ readonly also?: Also | null; /** By day: the jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number; /** Something is in the hand: the ground is shown level, as it is built on. */ readonly level?: boolean; /** The middle of his view, in the site's metres. */ readonly looks?: { readonly x: number; readonly z: number } }): void
   /** Binds the ground's colours: before any draw of this area (the stock is shared). */
   bind(): void
   /** Metres the ground is drawn over the lawn at a place of the site now; nothing while something is in the hand, when it is drawn level. */
@@ -280,7 +281,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     root,
     ground: groundOf,
     bind() { if (field) stock.setGround(field) },
-    draw(a, seconds, half, high, { full, skip, held, occupied, crates, about, also = null, open = true, level = false, wall = Infinity, looks }) {
+    draw(a, seconds, half, high, { full, skip, held, occupied, crates, about, also = null, open = true, level = false, wall = Infinity, looks, quiet = [] }) {
       time += seconds
       const { site, ride } = a.area, stands = withEmpty(site)
       const fences = site.grounds
@@ -390,6 +391,9 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
         pass.moving = swap(pass.moving, movingRoot)
       } else pass.moving?.update()
       seated = [...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name))
+      const hides = seated.filter((o) => o.name === 'prop.sign.gate' && isQuiet(quiet, o.position))
+      for (const o of seated) o.visible = !hides.includes(o)
+      seated = seated.filter((o) => o.visible)
       spaceSigns(seated as Object3D[], half, high)
       const seat = occupied && heartOf({ id: heart }).control ? occupiedGlow(site) : null
       glow.visible = seat !== null

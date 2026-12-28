@@ -33,7 +33,7 @@ import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { blockedUnder, nearFit } from '../../core/view/nearFit.ts'
 import { GOLD_EDGE, createEdgeButton, offWindow } from './edgeMark.ts'
-import { buildingEntities, builtEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
+import { boardHangs, buildingEntities, builtEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
 import { armouryOutOfReachM, gateRound, heldPaid, heldPriceM, fitsKept, lostLines, openFirst, ownerMoment, saleSign, towersOpened, towerSpots, shortOfCash, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
 import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, HAMMER_SAYS, OPEN_FIRST, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, MEND_BOWL, MEND_PATH, FITS_CASH, FITS_WAY_CASH, FITS_NOWHERE, FITS_TURNED, LACK_FIRST, LAND_ASKS, LAND_FIRST, LAND_YES, LANES_LAID, NO_STATION_SPOT, PART_NAME, LIT_GROUND, SHUT_LINE, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, ICE_AGE, MOVE, SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
@@ -42,6 +42,8 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS } from './advisor.ts'
 import { barPage } from '../bar/bar.ts'
+import { quietPens, type Hangs } from '../bar/boards.ts'
+import { TOP } from '../bar/style.ts'
 import { wheelThrough } from './wheelThrough.ts'
 import { cannot, unpaid } from './no.ts'
 import { NO_ROOM_FOR, createRoomWatch, type NoRoom } from '../../core/view/roomFor.ts'
@@ -502,7 +504,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let running: readonly HTMLElement[] = []
   let runningPart: RunningPart | null = null
   /** Pixels a card keeps clear at the window's top: the zoo's ask and calendar. */
-  const topRoom = (): number => Math.max(70, ...running.slice(0, 1).map((el) => el.getBoundingClientRect().bottom + 6))
+  const topRoom = (): number => TOP
   let handShown: { key: string; root: Object3D; dispose(): void } | null = null
   /** The words lane's lines said once each at their moment: the first red line, the first lit ground, the land for sale, a second of a kind. */
   const firstSaid = new Set<'red' | 'lit' | 'land' | 'repeat'>()
@@ -1375,7 +1377,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       if (shelterRing) for (const c of stationRings(m.park, 'control')) marks.push({ cell: c as never, colour: '#ed4034', opacity: 0.45 })
       const sold = soldBoard ? salePieces(soldBoard.x, 0, soldBoard.columns, H, 'bought') : []
       const drawn = sold.length ? [...base, ...sold] : base
-      drawNames(m, drawn)
+      const at = scene.hover(), over = at === null ? undefined : m.park.pens.find((p) => squareCells(p.corner, sideOf(p))?.includes(at)), named = names.find((n) => !n.hidden && n.matches(':hover'))?.dataset.pen
+      const quiet = m.phase.kind === 'build' ? new Map(quietPens(m.park, scene.half(), [over?.id, named === undefined ? null : Number(named), m.inspecting]).map((p) => [p.id, boardHangs(p)])) : new Map<number, Hangs>()
+      drawNames(m, quiet.size ? drawn.filter((e) => e.asset !== 'prop.sign.gate' || !quiet.has(Number(e.key.split(':')[1]))) : drawn)
       lastBoards = drawn.filter((e) => e.asset === 'prop.sign.gate' || e.asset === 'platform.tower')
       drawLost(m)
       drawSale(m)
@@ -1389,7 +1393,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         opening: fbOpening(m.park),
         // art/morning2: the opening frames the park in the room beside the palette.
         roomTop: topRoom(),
-        paletteRight: pal.el.hidden ? 0 : Math.max(0, pal.el.getBoundingClientRect().right - overlay.getBoundingClientRect().left),
+        quiet: [...quiet.values()],
         meadow: fbMeadow(m.park),
         dressed: true,
         pointing: hand === null && m.phase.kind === 'build' && m.held !== null,

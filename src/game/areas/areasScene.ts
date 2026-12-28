@@ -5,6 +5,7 @@
  * again when it changes; the island's shore, woods, roads and town are one mesh drawn once.
  */
 import { alongRoads } from '../../core/paper/isle.ts'
+import type { Hangs } from '../bar/boards.ts'
 import { boardsOnPage, type DrawnBoard } from '../builder/boards.ts'
 import {
   Color, DoubleSide, Group, HemisphereLight, LinearFilter, Mesh, OrthographicCamera as OrthoLens, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderTarget,
@@ -96,6 +97,8 @@ export interface AreasScene {
     readonly lens?: PerspectiveCamera | 'soon' | null
     /** How dark it is for him there, 0 to 1, and what gives light on the ground, from the corner of the area in view. */
     readonly dark?: number
+    /** Boards of the area in view that are not drawn now (bar/boards.ts), in its own metres. */
+    readonly quiet?: readonly Hangs[]
     readonly lamps?: readonly Light_[]
   }): void
   /** After a frame: draws a pen's animal of the area in view once more, close, into a box of the page; or a point of its air, a gondola's cabin. */
@@ -384,7 +387,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, tail, fell, lies, camps = [], town, hour, open, life, crates, about, also, level, lens = null, dark = 0, lamps = [] }) {
+    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, tail, fell, lies, camps = [], town, hour, open, life, crates, about, also, level, lens = null, dark = 0, lamps = [], quiet = [] }) {
       const seated = lens === 'soon' ? null : lens
       clock += seconds
       paintTail(tail ?? null)
@@ -422,7 +425,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       fly(flight)
       drive(areas, open)
       haul(life)
-      st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z } })
+      st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z }, quiet })
       place()
       if (seated) stage.useCamera(seated)
       stage.render()
