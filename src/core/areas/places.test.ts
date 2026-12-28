@@ -35,7 +35,7 @@ describe('what is in hand', () => {
 
 /** day-6 (D350): a raptor in the hand refused at twenty places with four words each, "On the keepers' lane", a quarter of an hour. */
 it('refused where he wants it, it has the nearest place to there at which it would be fed, and none nearer would do', () => {
-  const { isle } = playIsle(4, landingZoo(4), 'sensible', 12, { breeds: 'goal' }), rich = { ...isle, cashM: 1e6 }
+  const { isle } = playIsle(3, landingZoo(3), 'sensible', 12, { breeds: 'goal' }), rich = { ...isle, cashM: 1e6 }
   let found = 0
   for (const { id, site } of isle.areas) for (const species of ['velociraptor', 'triceratops'] as const) {
     // In the middle of a lane.
