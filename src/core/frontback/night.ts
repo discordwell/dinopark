@@ -48,8 +48,6 @@ import * as exact from '../geom/exactMath.ts'
 
 const TIER: Readonly<Record<FenceKind, FenceTier>> = { wire: 1, electric: 2, moat: 3 }
 
-const HUT_TURNS = { south: 0, east: 1, north: 2, west: 3 } as const
-
 const cell = (c: number): SiteCell => c as SiteCell
 
 const neighbours4 = (c: number): number[] => {
@@ -204,8 +202,6 @@ export function parkStateOf(built: FbPark): ParkState {
     otherCenters: controls.slice(1).map(doorSide),
     strongpoint,
     stations: buildingsOf(park, 'station').map(doorSide),
-    // Each with its door where it has it by day.
-    hutTurns: Object.fromEntries(buildingsOf(park, 'station').map((b) => [doorSide(b) as number, HUT_TURNS[b.turn]])),
     pens,
     views,
     walk,
