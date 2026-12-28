@@ -20,7 +20,7 @@ import { letDown } from '../breach/cylinder.ts'
 import { snapshotOf } from '../acts/breach.ts'
 import { LEG_GATE } from '../data/journey.ts'
 import { MAP_LIE } from '../data/mapNight.ts'
-import { sirenOf } from '../data/sirens.ts'
+import { silenceOf } from '../data/silences.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { metOnRoad } from '../breach/dear.ts'
 import { rodeMet } from '../breach/field.ts'
@@ -59,8 +59,8 @@ export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly buil
 
 /** How an area is laid on the journey, by how many he saw to before it. */
 export function layingOf(isle: Pick<Cuttable, 'areas' | 'seed' | 'bred' | 'day'>, j: Journey): Laying {
-  const nth = j.seen.length - 1, area = j.seen.at(-1)!, hall = kindOf(area), siren = sirenOf(nth, j.areas.length), his = j.leg.kind === 'area' ? hisOn(isle, j, j.leg) : undefined
-  return { halls: 1, area, hall, ...(his === undefined ? {} : { his }), finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, area, nth), ...(siren === undefined ? {} : { siren }), ...(nth === 0 ? { chair: true as const } : {}), ...(WAY_OF[hall] === 'cable' ? { lift: liftLook(isle, area) } : {}) }
+  const nth = j.seen.length - 1, area = j.seen.at(-1)!, hall = kindOf(area), silence = silenceOf(nth, j.areas.length), his = j.leg.kind === 'area' ? hisOn(isle, j, j.leg) : undefined
+  return { halls: 1, area, hall, ...(his === undefined ? {} : { his }), finds: findsOf(isle, j), passing: passingOf(isle, j), late: gone(isle, area, nth), ...(silence === undefined ? {} : { silence }), ...(nth === 0 ? { chair: true as const, ...(j.opens === undefined ? {} : { opens: j.opens }) } : {}), ...(WAY_OF[hall] === 'cable' ? { lift: liftLook(isle, area) } : {}) }
 }
 /**
  * R402: what the high land's cable wears: the cabins and inks of the best line he hung, on the high land itself before any other area; and on its cabin's front the head of the animal he chose for that line, which is the first
@@ -76,7 +76,7 @@ function liftLook(isle: Pick<Cuttable, 'areas' | 'bred'>, at: HeartId): LiftLook
 
 /** The journey with what the night knows of the opening's animal, which has the last road (R335), as soon as the leg it is on has one. */
 function remembering(act: BreachAct): Journey {
-  const { level } = act, met = metOnRoad(level, act.breach), before = act.journey!, was: Journey = met.length === 0 ? before : { ...before, met: [...new Set([...(before.met ?? []), ...met])] }
+  const { level } = act, met = metOnRoad(level, act.breach), { out } = level.opening, before: Journey = out === undefined ? act.journey! : { ...act.journey!, eaten: out.eater.species }, was: Journey =met.length === 0 ? before : { ...before, met: [...new Set([...(before.met ?? []), ...met])] }
   // R418: the car of this road is one of the night's once its motor has run, and one has died under his hand.
   const { jeeps } = act.breach, drove = jeeps?.some((n) => n.road !== undefined) === true ? 1 : 0, died = jeeps?.some((n) => n.dead === undefined ? n.flat !== undefined || n.has === true : n.has === true) === true
   const had: Journey = drove === 0 && !died ? was : { ...was, cars: { drove: (was.cars?.drove ?? 0) + drove, ...(died || was.cars?.died === true ? { died: true as const } : {}) } }
@@ -153,7 +153,7 @@ function leftBehind(h: Hit, by: number): Hit {
 /** What he knows and holds of the map's night, on the next leg: no ring of the last one, no gate, no wreck in view. */
 function nightCarried(n: MapNight, fresh: MapNight, by: number, level: BreachLevel): MapNight {
   const { road, way } = level, town = road?.ends.some((e) => e.to === 'town') === true, now = tickOf(0)
-  const { gateFound: _f, gateOpens: _o, gateUnlocked: _u, wreckInViewSince: _w, gateInViewSince: _g, lockdown, ...rest } = n
+  const { gateFound: _f, gateOpens: _o, gateUnlocked: _u, wreckInViewSince: _w, gateInViewSince: _g, shutRoads: _s, shutSince: _i, lockdown, ...rest } = n
   const kept = moved(rest, ['wrecksFound', 'radioAt', 'readAt', 'lessonAt', 'lessonAgainAt', 'armedAt', 'asksAgainAt'], by)
   return {
     ...kept, bearings: fresh.bearings, newAt: now,

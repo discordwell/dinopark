@@ -1,6 +1,6 @@
 /**
  * Unit `scripted`, home/rooms, 2026-12-22 (docs/design/round-11/rooms.md): how a scripted player does a zone of the night of rooms: which
- * pen it goes in by, when, its hands at the gate, the wheel and the all-clear, and which hatch it comes out of. The walk to a
+ * pen it goes in by, when, its hands at the gate, the wheel and the terminal, and which hatch it comes out of. The walk to a
  * zone, the fights and the racks are the breach bot's own (breachBot.ts), which asks this first. It reads the whole state, as every scripted
  * player does: it is for how long a zone takes, what it costs and whether each way in works, not for what a person would see.
  */
@@ -16,7 +16,7 @@ import { cellOfWorld } from '../ids.ts'
 import { liftStep } from './liftBot.ts'
 import { hallWorkAt, hallWorkOf, workPlace } from '../breach/hallAt.ts'
 import { bodyOf } from '../breach/player.ts'
-import { crankAt, gateAt, hatchAt, hatchOfPen, isUp, ladderAt, machineAt, keptPenOf, nearestOnSegment, onRound, penGround, tunnelLegs, within } from '../breach/roomPlace.ts'
+import { casingAt, gateAt, hatchAt, hatchOfPen, isUp, ladderAt, terminalAt, keptPenOf, nearestOnSegment, onRound, penGround, tunnelLegs, within } from '../breach/roomPlace.ts'
 import { waitsAt } from '../breach/rooms.ts'
 import { roundLater } from '../breach/animals/prowl.ts'
 import { costTo, onward } from './feet.ts'
@@ -137,13 +137,13 @@ function exit(level: BreachLevel, b: BreachState, zone: number, mind: RoomsMind)
   return of.reduce((a, c) => (c.cost < a.cost ? c : a)).i
 }
 
-/** The next point below ground on the way from `at` to `goal`: a hatch's ladder, or the room's siren (null). */
+/** The next point below ground on the way from `at` to `goal`: a hatch's ladder, or the room's terminal (null). */
 const belowTo = (level: BreachLevel, zone: number, at: Vec2, goal: number | null): Vec2 => {
   const room = level.rooms![zone]!
   return onwardBelow(room, at, goal === null ? room.lever.at : room.hatches[goal]!.at)
 }
 
-/** The thing of this hall that has to be done before its siren can be wound (R354: the damper in the high land's), where he works it; null: nothing. */
+/** The thing of this hall that has to be done before his hand can go behind its terminal (R354: the damper in the high land's), where he works it; null: nothing. */
 function firstBelow(level: BreachLevel, b: BreachState, zone: number): FirstPersonInput | null {
   const work = hallWorkOf(level, zone)
   if (work?.what !== 'damper' || b.rooms!.zones[zone]!.own?.done !== undefined) return null
@@ -186,7 +186,9 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
       if (rooms.peek !== undefined) return { mind, input: { ...IDLE_INPUT, crouch: true } }
       const first = firstBelow(level, b, zone)
       if (first !== null) return { mind, input: first }
-      if (machineAt(level, b) !== null) return { mind, input: { ...IDLE_INPUT, use: true, yawDelta: turn(b.player.yaw, yawTo(b.player.at, crankAt(level.rooms![zone]!))) } }
+      // One press, and it goes on by itself.
+      if (rooms.arm !== undefined) return { mind, input: IDLE_INPUT }
+      if (terminalAt(level, b) !== null) return { mind, input: { ...IDLE_INPUT, use: !b.useHeld, yawDelta: turn(b.player.yaw, yawTo(b.player.at, casingAt(level.rooms![zone]!))) } }
       return { mind, input: toward(b, belowTo(level, zone, b.player.at, null)) }
     }
     if (mind.leaving !== true || mind.zone !== zone) { const { looks: _l, ...rest } = mind; mind = { ...rest, zone, hatch: exit(level, b, zone, mind), leaving: true } }

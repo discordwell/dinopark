@@ -6,7 +6,7 @@
  */
 export const CHEST = {
   on: true as boolean,
-  /** Along its wall and into the room, metres; it is laid after everything else that stands in a hall, near its siren's lever. */
+  /** Along its wall and into the room, metres; it is laid after everything else that stands in a hall, near its terminal. */
   wide: 1.7, deep: 0.55,
   /** How close it may stand to another piece and to a corner, and by how much it may come into the ground kept free at a mouth (FURNITURE.clear): the small hall under the high land has no other gap. */
   clear: { between: 0.06, corner: 0.1, mouth: 0.45 },

@@ -3,7 +3,7 @@ import { K, stencil } from '../keeper.ts'
 import calf from './animal.triceratops.ts'
 import hunter from './animal.velociraptor.ts'
 import type { Light } from '../press.ts'
-import { STIRS, stirsAt } from '../../../../core/data/sirens.ts'
+import { STIRS, stirsAt } from '../../../../core/data/silences.ts'
 import { UNASKED } from '../../../../core/data/unasked.ts'
 
 // The treatment bay behind its glass, eight metres along the room's wall and five deep: the one white place down here. Origin on
@@ -281,7 +281,7 @@ export default define('keeper.bay', (press, variant) => {
       const breath = Math.sin(((clip === 'hold' ? 0 : t) / 2.5) * 2 * PI)
       if (clip === 'idle') return hangs(breath, 0)
       if (clip === 'stir') {
-        // 548: the siren stands: its head comes up and round to the glass, an eye opens, and it sinks back.
+        // 548: the hall's terminal is dumb: its head comes up and round to the glass, an eye opens, and it sinks back.
         const { up, eye } = stirsAt(t)
         hangs(Math.sin(1.6 * PI * t) * up + breath * (1 - up), 0, up, t)
         return opens(eye)
@@ -325,7 +325,7 @@ export default define('keeper.bay', (press, variant) => {
   return asleep(root, () => {})
 }, (_clip, _t, variant) => LIGHTS[variant >= 1 && variant <= 4 ? variant : 0]!)
 
-/** Its breath, two and a half seconds in and out; `up`: how far it is out of its sleep while the siren stands. */
+/** Its breath, two and a half seconds in and out; `up`: how far it is out of its sleep once the terminal is dumb. */
 function asleep(root: ReturnType<Cut['finish']>, pose: (breath: number, up: number) => void) {
   const bay = instance(root, { idle: 2.5, stir: STIRS.over }, (clip, t) => { const up = clip === 'stir' ? stirsAt(t).up : 0; pose(Math.sin((t / (up > 0.5 ? 1.25 : 2.5)) * 2 * PI), up) })
   bay.setPose('idle', 0)

@@ -2,7 +2,7 @@
  * Unit `breach-animals`. How the big one goes on the one night (R335): by the net every body of that night walks (ground/ways.ts), as wide as it is, over
  * bridges and between houses, up no edge and down none. Until 2026-12-23 it went by the flat night's grid, on which a sunk pen and a district of
  * houses are solid: sent to where you were, it had no way and trod on the spot (two-1, 1610 to 1618: "the steps kept exactly the same loudness"), and
- * after the last siren on compact it could not come at all.
+ * after the last sensor on compact it could not come at all.
  */
 import type { HeadlineState } from '../../../contract/breach.ts'
 import type { BreachLevel } from '../../../contract/level.ts'

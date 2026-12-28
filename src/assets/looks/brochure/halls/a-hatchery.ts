@@ -220,7 +220,7 @@ function piece(m: Cut, own: number, gone = 0) {
 
 export const hatchery: Room = {
   wall, shell, piece,
-  lamps: () => [lamp(0, 3.4, 8.8, 'hall'), ...TUBS.zs.flatMap(z => TUBS.xs.filter(x => x !== dark.x || z !== dark.z).map(x => lamp(x, 1.96, z, 'brood', 2)))],
+  lamps: () => [lamp(0, 3.4, 8.8, 'hall', .25), ...TUBS.zs.flatMap(z => TUBS.xs.filter(x => x !== dark.x || z !== dark.z).map(x => lamp(x, 1.96, z, 'brood', 2)))],
   local: own => own === 3 ? [] : [lamp(0, 2.08, .65, 'ember', 1.5)],
   work(p) {
     const root = control('hatchery')

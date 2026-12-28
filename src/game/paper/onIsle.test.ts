@@ -19,7 +19,7 @@ describe('the pencilled ring on the island’s sheet', () => {
   it.each([1, 7, 13, 24])('holds the place he stands on, however lost he is and on whichever arm the pen has him (island %i)', (seed) => {
     const lies = roadLies({ seed: seed * 16 + 2, from: 'stables', to: ['high', 'hatchery'] } as unknown as RoadSpec)
     const drawn = (at: Vec2, share: number, angle: number, radius: number) =>
-      guessOnIsle({ sheet, done: [], came: ['landing', 'stables'], on: true, pen: { from: 'stables', to: ['high', 'hatchery'], lines: lies.lines, fork: lies.fork, at, radius, share, angle, yaw: 0, halfAngle: firstBearings(seed).fanDegrees } })!
+      guessOnIsle({ sheet, done: [], came: ['landing', 'stables'], on: true, pen: { from: 'stables', to: ['high', 'hatchery'], lines: lies.lines, fork: lies.fork, prints: lies.prints!, at, radius, share, angle, yaw: 0, halfAngle: firstBearings(seed).fanDegrees } })!
     const place = (at: Vec2): Vec2 => metres(drawn(at, 0, 0, 0))
     // Where the arms part is where the printed ones do, and each comes in at its own gate.
     const printed = (['high', 'hatchery'] as const).map((to) => gateToGate(sheet, 'stables', to))
@@ -38,7 +38,7 @@ describe('the pencilled ring on the island’s sheet', () => {
 /** R386 (playtest far-7, 2414 to 2504): "the ring sits still at the hatchery gate while I walk 100 m and more, and its arrow points another way each time ... So the paper LIES when I am lost, and I had trusted it". */
 describe('the ring on the island’s sheet, off the road', () => {
   const roads = [1, 2, 3, 4, 5, 6].flatMap((seed) => [{ seed, from: 'stables', to: ['high', 'hatchery'] }, { seed, from: 'landing', to: ['hatchery', 'stables', 'high'] }, { seed, from: 'high', to: ['stables'] }]).map((spec) => ({ ...spec, lies: roadLies({ ...spec, seed: spec.seed * 16 + 2 } as unknown as RoadSpec) }))
-  const show = ({ from, to, lies }: (typeof roads)[number], at: Vec2, yaw = 0) => guessOnIsle({ sheet, done: [], came: [from], on: true, pen: { from, to, lines: lies.lines, fork: lies.fork, at, radius: 0, share: 0, angle: 0, yaw, halfAngle: 0.3 } })!
+  const show = ({ from, to, lies }: (typeof roads)[number], at: Vec2, yaw = 0) => guessOnIsle({ sheet, done: [], came: [from], on: true, pen: { from, to, lines: lies.lines, fork: lies.fork, prints: lies.prints!, at, radius: 0, share: 0, angle: 0, yaw, halfAngle: 0.3 } })!
   /** Walks of forty metres that set out from every road straight off it, to either hand, as far as the ground goes, and not over to an arm the print runs together with it, where the land is shut (landEnds.ts). */
   const walks = roads.flatMap((road) => road.lies.lines.flatMap((line, arm) => Array.from({ length: 12 }, (_, i) => pointAlong(line, 30 + ((metresOf(line) - 60) * i) / 11)).flatMap(({ at, along }) => [1, -1].map((hand) => {
     const u = { x: -along.z * hand, z: along.x * hand }, step = (m: number): Vec2 => ({ x: at.x + u.x * m, z: at.z + u.z * m })

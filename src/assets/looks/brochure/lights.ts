@@ -45,11 +45,18 @@ export function worldLights(root: Object3D, lights: readonly Light[] = root.user
 export type Pool = 'sodium' | 'hall' | 'tunnel' | 'torch' | 'flare' | 'arc' | 'runway' | 'vault' | 'street' | 'ember' | 'exit' | 'cold'
   // R354, the areas' own halls: a brooding lamp low over a tub, the night sky down a shaft, a bare tube on white tile, a lamp on a swivel, its light far and narrow.
   | 'brood' | 'sky' | 'tube' | 'beam'
+  // R447: a terminal's green tube, near; and what spits blue where its wires give.
+  | 'glass' | 'spit'
 
 // [reach in metres, peak, quadratic spread, air radius in metres].
 // Express the falloff in squared metres so the covered fragments only need
 // one reciprocal square root for incidence. The cut-off has zero slope.
-export function poolShape([, y,, power, mark, pool]: Light): [number, number, number, number] {
+// A named pool is as wide and as bright as its name says whatever its lamp's power; under a power of one it is that much weaker (2026-12-27: a lamp over a terminal at a third of itself, a tube that loses its picture, and lamps whose current goes).
+export function poolShape(light: Light): [number, number, number, number] {
+  const [reach, peak, spread, air] = shapeOf(light), p = Math.abs(light[3])
+  return [reach, light[5] !== undefined && p < 1 ? peak * p : peak, spread, air]
+}
+function shapeOf([, y,, power, mark, pool]: Light): [number, number, number, number] {
   const p = Math.abs(power)
   if (!p) return [1, 0, 0, 1]
   if (pool === 'runway') return [5.4, .98, .086, 1.15]
@@ -63,6 +70,8 @@ export function poolShape([, y,, power, mark, pool]: Light): [number, number, nu
   if (pool === 'ember') return [5, .8, .1, .8]
   if (pool === 'brood') return [5.4, 1.75, .085, .7]
   if (pool === 'sky') return [9, 1.5, .034, 1.5]
+  if (pool === 'glass') return [4.2, 1.05, .16, .55]
+  if (pool === 'spit') return [7.5, 2, .06, .5]
   if (pool === 'tube') return [10, 1.6, .03, .7]
   if (pool === 'beam') return [15, 2.1, .012, .9]
   if (pool === 'street') return [11.5, 1.9, .016, 1.9]

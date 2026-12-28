@@ -15,6 +15,11 @@ describe('between two ticks', () => {
     expect(handsBetween(was, now, 0.5)).toMatchObject({ raised: expect.closeTo(0.3), open: expect.closeTo(0.5) })
     expect(handsBetween(was, now, 1)).toBe(now)
   })
+  it('the wires in his fist go up and fall between them too, and begin at their beginning', () => {
+    const at = { x: 0, y: 1, z: 0 }, torn = (seconds: number): Pick<OwnHandsView, 'torn'> => ({ torn: { seconds, at } })
+    expect(handsBetween({ ...REST, ...torn(1) }, next(torn(1.2)), 0.5).torn).toEqual({ seconds: expect.closeTo(1.1), at })
+    expect(handsBetween(REST, next(torn(0)), 0.5).torn).toEqual({ seconds: 0, at })
+  })
   it('the cylinder goes on the way it is turned as a chamber comes round, and not back through it', () => {
     const was = { ...REST, turn: 0.8, turned: 4 }
     expect(handsBetween(was, next({ turn: 0, turned: 5 }), 0.5).turn).toBeCloseTo(-0.1)

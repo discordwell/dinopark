@@ -12,6 +12,7 @@ import * as exact from '../geom/exactMath.ts'
 import { createRng } from '../rng.ts'
 import type { Lies } from './roadLies.ts'
 import { metresOf, offLine, pointAlong, yawAlong } from './roadLine.ts'
+import { offStubs } from './roadStubs.ts'
 
 export interface JeepsLaid {
   readonly jeeps: readonly RoadJeep[]
@@ -43,7 +44,7 @@ export function layJeeps(spec: RoadSpec, lies: Lies, huts: readonly Vec2[]): Jee
   const line = lies.lines[0]!
   if (rng.next() < J.runs[late]!) {
     let along = between(J.along)
-    while (!dry(pointAlong(line, along).at)) along += 4
+    while (!dry(pointAlong(line, along).at) || offStubs(lies.stubs, pointAlong(line, along).at) < 11) along += 4
     const q = pointAlong(line, along), at = add(q.at, scale(right(q.along), ROAD_LIES.half - 0.4)), yaw = yawAlong(q.along) - 0.12
     // R418: it is the second he drives tonight that dies under his hand, once, on whichever road that is.
     const could = spec.cars === undefined ? (J.wants[late]! as readonly JeepWant[]) : spec.cars.drove === 1 && spec.cars.died !== true ? (['battery'] as const) : [], what = could.length === 0 ? undefined : could[rng.int(could.length)]
@@ -68,7 +69,7 @@ export function layJeeps(spec: RoadSpec, lies: Lies, huts: readonly Vec2[]): Jee
     const through = free.next() < J.through && spec.to[arm] !== 'town' && !feeds
     let along = metresOf(l) * between(J.block)
     if (feeds) along = metresOf(l) - CARS.feeds.ends
-    while (!dry(pointAlong(l, along).at) || huts.some((h) => distance(h, pointAlong(l, along).at) < 26)) along -= 5
+    while (!dry(pointAlong(l, along).at) || huts.some((h) => distance(h, pointAlong(l, along).at) < 26) || (!feeds && offStubs(lies.stubs, pointAlong(l, along).at) < 16)) along -= 5
     const across_ = rng.next() < 0.5 ? 'mast' as const : 'wreck' as const, what = feeds ? 'feeds' as const : through ? 'gate' as const : across_, lean = (rng.next() - 0.5) * 0.5
     if (through) along = metresOf(l) - J.gate
     const q = pointAlong(l, along), across = right(q.along)
@@ -100,7 +101,7 @@ export function layJeeps(spec: RoadSpec, lies: Lies, huts: readonly Vec2[]): Jee
     for (let tries = 0; tries < 24; tries++) {
       const s = trunk !== null && tries < 16 ? trunk * (0.42 + 0.44 * rng.next()) : total * (0.24 + 0.5 * rng.next()), q = pointAlong(l, s), hand = rng.next() < 0.5 ? 1 : -1
       const at = add(q.at, scale(right(q.along), (ROAD_LIES.half + 0.4 + 2.4 * rng.next()) * hand))
-      if (!dry(at) || kept.some((x) => distance(x.at, at) < x.radius + 14) || huts.some((h) => distance(h, at) < 14) || (lies.fork !== null && distance(lies.fork, at) < 16)) continue
+      if (!dry(at) || offStubs(lies.stubs, at) < 8 || kept.some((x) => distance(x.at, at) < x.radius + 14) || huts.some((h) => distance(h, at) < 14) || (lies.fork !== null && distance(lies.fork, at) < 16)) continue
       wreck(`jeep:${k}`, at, yawAlong(q.along) + (rng.next() - 0.5) * 2.4)
       // The first of them always has its keeper by it, on the road's side, where a person who walks the road comes by him.
       const by = add(at, scale(right(q.along), -2.5 * hand)), turned = rng.next() * 2 * Math.PI, has = rng.next()

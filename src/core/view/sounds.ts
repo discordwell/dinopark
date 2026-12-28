@@ -6,7 +6,7 @@ import { TOWN_END } from '../data/townEnd.ts'
 import type { WayIn } from '../data/waysIn.ts'
 import { ROUND_SOUND } from '../data/roundSound.ts'
 import { HALL_SOUND } from '../data/hallSound.ts'
-import { BEHIND, HIS_CARD } from '../data/sirens.ts'
+import { BEHIND, HIS_CARD } from '../data/silences.ts'
 import { PROWL_VOICES } from '../data/prowl.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { ShutKind } from '../../contract/ownHands.ts'
@@ -19,7 +19,8 @@ import { hypot } from '../geom/exactMath.ts'
 import { right } from '../geom/vec2.ts'
 import { BUMP, HURT, PACK_HEARD, PACK_RISE, SAVE_SOUND, TOWN_GATE_SOUND, VOICES, WINDUP } from '../data/sound.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
-import { ALL_CLEAR, FIRST_DOWN, ROOM, ROOM_MOVES } from '../data/room.ts'
+import { FIRST_DOWN, ROOM, ROOM_MOVES } from '../data/room.ts'
+import { TERMINAL } from '../data/terminal.ts'
 import { cableCues } from './cableView.ts'
 import { jeepCues } from './jeepView.ts'
 import { paneCues } from './glassNightView.ts'
@@ -72,8 +73,8 @@ export interface BreachHearing {
   readonly rounds?: number
   /** Sound sixteen: where the big one stands (BreachState.headline), so a round in it is heard from it, not from where the round ended. */
   readonly headlineAt?: Vec2
-  /** Branch home/room-art: the all-clear of the room you are under, whose rotor you hear in the room and not from its mast over your head. */
-  readonly machine?: Vec2
+  /** Branch home/room-art: you are under the ground, and what walks over it is heard through the earth. */
+  readonly below?: true
   /** 2026-12-23: the foot of a drop you walk within a step of (src/core/land/ground.ts brinkBy): stones your boots loosen go over it. */
   readonly brink?: Spot
 }
@@ -223,13 +224,15 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('player.hurt'), cue('step.bump.wall')]
     case 'doorBites':
       return [cue('player.hurt'), cue('animal.call', ground(event.at), HURT.callVolume)]
-    // R334: in the voices the night's hunters have, a room's width off.
-    case 'domeHunter':
-      return [cue(prowlSound(event), ground(event.at), PROWL_VOICES.volume[event.what])]
     case 'raptorDrop':
       return [cue('pack.chitter', ground(event.at))]
     case 'doorSlam':
       return [...(event.alone === true ? [] : [cue('animal.charge', ground(event.at))]), cue('door.open', ground(event.at), 0.6)]
+    // R446: heard on the scene's own clock, as it is drawn (outThereView.ts); and his own death, as anywhere in the night.
+    case 'eaten':
+      return []
+    case 'openingTakes':
+      return dying(SPECIES[event.by].asset, event.taken.teeth)
     case 'chomp':
       // Heard when the drawn jaws close, which the view stages after the rules' bite (opening.ts momentsOf, 'bite').
       return []
@@ -246,7 +249,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // the rules sound one a pack, JOB.callGapSeconds apart, so the blasts heard are the packs coming. Each is heard
     // after the lever's clunk home (VOICES.jobHorn.afterSeconds); a horn that calls nothing is jobPulled's.
     case 'noise':
-      return event.noise.kind === 'relay' && event.noise.siren !== true ? [{ ...cue('job.horn', ground(event.noise.at)), count: 1, after: VOICES.jobHorn.afterSeconds }] : []
+      return event.noise.kind === 'relay' && event.noise.horns !== true ? [{ ...cue('job.horn', ground(event.noise.at)), count: 1, after: VOICES.jobHorn.afterSeconds }] : []
     // R77, R123: the member who steps in front of you is heard where they step: his boots skidding in and his shout (round four).
     case 'steppedIn':
       return [cue('member.step', ground(event.at))]
@@ -281,7 +284,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // heard at all; its cough sat 1.3 dB over the night's bed through a laptop (tools/sound/relay.ts), and silence after
     // the clunk says the same: nothing is coming.
     case 'jobPulled':
-      // home/rooms: a zone's all-clear is its siren, and its gate's answer (`allClear`).
+      // home/rooms: a zone's sensor is heard at its terminal (`sensorOut`).
       return event.zone !== undefined ? [] : [{ ...cue('job.done', where(event.at)), count: event.done }]
     // 05 rule 11 (round six): the last socket sounds the siren from the shelter: go home.
     case 'lastSocket':
@@ -360,7 +363,6 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // His own words, or his man's, are all of it (view/speech.ts).
     case 'manHeard':
     case 'ofTheirs':
-    case 'clearLetGo':
     // R389: heard from what goes on of it (view/unaskedView.ts).
     case 'unasked':
     case 'fed':
@@ -384,7 +386,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       // R402: no ratchet and no steel where an area's own way goes down: a rope and boards, straw, a bolt in its rust; now and then as it gives.
       const own = hearing?.ownWayAt?.(event.at) ?? null
       if (own !== null) return Math.floor(event.share * 5) !== Math.floor((event.share - 0.012) * 5) ? [cue(own === 'nest' ? 'way.straw' : own === 'feed' ? 'train.creaks' : 'hall.give', ground(event.at), own === 'feed' ? 0.7 : 1)] : []
-      return [{ ...cue('hatch.ratchet', ground(event.at)), share: event.share }]
+      return [{ ...cue('hatch.handle', ground(event.at)), share: event.share }]
     }
     case 'hatchAjar': {
       const own = hearing?.ownWayAt?.(event.at) ?? null
@@ -412,14 +414,24 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       if (own !== null) return [cue(own === 'nets' ? 'gate.clack' : own === 'nest' ? 'way.straw' : 'hall.wing', ground(event.at), 0.8)]
       return [cue(event.opens ? 'bulkhead.open' : 'bulkhead.shut', ground(event.at))]
     }
-    // 545: its wheel under his hand, as a hatch's.
-    case 'doorWheel':
-      return [{ ...cue('hatch.ratchet', ground(event.at), 0.9), share: event.share }]
-    // The all-clear (R236): the crank under your hands, and the siren over the room it winds, from the mast. Signalled, the
-    // steady note holds, and the town's gate over the crank drops the bolt it held (2026-12-23: it was heard from the gate itself, far off through the
-    // earth, and a fresh player crossed the hall to see what had opened).
-    case 'leverHold':
-      return [{ ...cue('hatch.ratchet'), share: event.share }]
+    case 'doorPlate':
+      return [cue('door.plate', ground(event.at))]
+    // R447: his hand behind a hall's terminal; at each pull the horns over his head, through the ground.
+    case 'wires': {
+      const at = ground(event.at)
+      switch (event.what) {
+        case 'in': return [cue('wire.in', at)]
+        case 'feels': return [cue('wire.feels', at)]
+        case 'gives': return [{ ...cue('wire.gives', at), count: event.n! }, { ...cue('mast.barks', ground(event.mast)), over: ROOM.floorDepthMetres, after: 0.3 }]
+        case 'stings': return [cue('wire.stings', at)]
+        case 'letsGo': return [cue('wire.slides', at)]
+      }
+    }
+    // They are out: a relay falls in the wall, and this place's slat on the little gate beside the glass (2026-12-23: heard there, where he stands, and not from the town's gate far off).
+    case 'sensorOut': {
+      const at = ground(event.at)
+      return [cue('wire.out', at), { ...cue('mast.dies', ground(event.mast)), over: ROOM.floorDepthMetres, after: 0.2 }, { ...cue('wire.relay', at), after: TERMINAL.relay }, { ...cue('wire.slat', at), count: event.done, after: TERMINAL.slat }]
+    }
     // R354: the thing of an area's own hall under his hand (heard as it gives), and done.
     case 'hallHold':
       return event.share < 0.08 ? [cue('hall.give', ground(event.at))] : []
@@ -453,17 +465,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
         case 'mother': case 'comes': case 'head': return []
       }
     }
-    case 'crankTorn':
-      return [cue('crank.torn')]
-    case 'leverThrown':
-      return [cue('lever.clunk')]
-    case 'clearSiren':
-    case 'clearFalls':
-      return [{ ...cue('clear.siren', ground(hearing?.machine ?? event.at)), share: event.share }]
-    // R371: behind him, from the door he came by, a moment after the siren holds.
     case 'lampsSink':
       return [cue('hall.dims', ground(event.at))]
-    // R418: the thing a hall has of its own while he winds: beside him, and behind him.
+    // R418: the thing a hall has of its own while he is at the wires: beside him, and behind him.
     case 'behind': {
       const at = ground(event.at), goes = event.step === 'goes', first = event.step === 1
       switch (event.what) {
@@ -476,10 +480,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
         case 'lamps': return []
       }
     }
+    // R371: behind him, from the door he came by, a moment after the wires are out.
     case 'doorBolts':
       return [{ ...cue('hall.bolts', ground(event.at)), after: HALL_SOUND.work.bolts.after }]
-    case 'allClear':
-      return [cue('clear.steady', ground(hearing?.machine ?? event.at)), { ...cue('clear.bolt', ground(hearing?.machine ?? event.at)), count: event.done, after: ALL_CLEAR.answerSeconds }]
     // A sleeper shifts and sighs, the warning before it wakes; up, it calls once. One waiting at the hatch you lift is heard at it.
     case 'stirs':
       return [cue('animal.sigh', ground(event.at))]
@@ -543,7 +546,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'headlineCall':
     // Edited by the gameplay lane, 2026-12-19 (05 step 7, told sound in asks/sound.md): the rules now say the big
     // one's call as `bigOneCalls`, the event sound asked for at 20:00Z; `headlineCall` is no longer sent.
-    // Heard over half a park: it is the night's own weather (R219), and after the last siren what the way out is (R335).
+    // Heard over half a park: it is the night's own weather (R219), and after the last sensor what the way out is (R335).
     case 'bigOneCalls':
       return [cue('big.call', ground(event.from), 2.4)]
     // Edited by the gameplay lane, 2026-12-19 (round twenty-one, the quiet wait; asked of sound in asks/sound.md): the big
@@ -612,8 +615,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // R232: a prowling pair, each thing it does in its own voice, where the one that does it stands.
     case 'prowl':
       // Two of the four players of 2026-12-23 heard one sniff "behind near" in a room with nobody in it: it stood in the pen over them.
-      if (event.nose === true && hearing?.machine === undefined) return [cue(PROWL_SOUNDS.sniff, ground(event.at), PROWL_VOICES.volume.sniff), { ...cue(PROWL_SOUNDS.huh, ground(event.at), PROWL_VOICES.volume.huh), after: 0.7 }]
-      return hearing?.machine === undefined ? [cue(prowlSound(event), ground(event.at), PROWL_VOICES.volume[event.what])]
+      if (event.nose === true && hearing?.below === undefined) return [cue(PROWL_SOUNDS.sniff, ground(event.at), PROWL_VOICES.volume.sniff), { ...cue(PROWL_SOUNDS.huh, ground(event.at), PROWL_VOICES.volume.huh), after: 0.7 }]
+      return hearing?.below === undefined ? [cue(prowlSound(event), ground(event.at), PROWL_VOICES.volume[event.what])]
         : [{ ...cue(prowlSound(event), ground(event.at), PROWL_VOICES.volume[event.what] * PROWL_VOICES.throughEarth), over: ROOM.floorDepthMetres }]
     case 'footstep':
       return [
@@ -649,8 +652,6 @@ export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing |
     // Sound seven: a man's scene hears its animal where it struck from (its hit's `at`), not where the two go down.
     if (e.kind === 'guardSaves') {
       const hit = events.find((h): h is Extract<GameEvent, { kind: 'hit' }> => h.kind === 'hit' && h.hit.takenBy === e.member)
-      // R334: the opening's is no actor and no hit of the night's: it struck where the event says.
-      if (e.by === 'opening') return saveCues(e, e.striker?.at ?? e.at, undefined, 'animal.velociraptor', e.at)
       const lies = e.by === 'headline' ? null : (hearing?.actorAt(e.by) ?? null)
       return saveCues(e, hit?.at ?? e.at, hit?.you, hearing?.assetOf?.(e.by), lies ?? hit?.at ?? e.at)
     }
@@ -670,10 +671,10 @@ export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing |
 }
 
 /** R385: his own death: the blow and his fall, who stands over him, and the bite it goes black on (TAKEN_HEARD); with nobody to show, the bite at once, as it was. */
-function dying(asset: string | undefined): SoundCue[] {
+function dying(asset: string | undefined, teeth?: true): SoundCue[] {
   if (!TAKEN.on || asset === undefined) return [cue('player.die')]
   const by = Object.values(SPECIES).find((s) => s.asset === asset)?.id ?? Object.entries(PACKS).find(([, p]) => p.asset === asset)?.[0]
-  const over = TAKEN_HEARD.over[wayOf(asset)].map((o): SoundCue => ({ ...cue(o.sound, null, o.volume), after: o.at, upon: true, ...(by === undefined ? {} : { by: by as NonNullable<SoundCue['by']> }) }))
+  const over = TAKEN_HEARD.over[wayOf(asset)].filter((o) => teeth !== true || o.at < TAKEN.teeth.from).map((o): SoundCue => ({ ...cue(o.sound, null, o.volume), after: o.at, upon: true, ...(by === undefined ? {} : { by: by as NonNullable<SoundCue['by']> }) }))
   return [cue('player.thrown'), ...over, { ...cue('player.die'), after: WAKE.holdSeconds - TAKEN_HEARD.biteAfter }]
 }
 

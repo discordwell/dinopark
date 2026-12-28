@@ -158,7 +158,7 @@ it('gives back what land cost that was bought in the last days before the zoo is
   // The land stays his, and that is what is said: "they sold my yellow strip behind my back" (day-7, D332).
   expect(run.park.bought).toBe(2)
   expect(`${LAND_BACK(told)} ${WITH_THE_POST.land(told).for}`).not.toMatch(/\bsale\b|sold|through yet/i)
-  expect(LAND_BACK(told)).toContain('stays ours')
+  expect(LAND_BACK(told)).toContain('and keep it')
 }, 60_000)
 
 // play-run-2: "That cost $0.1M" after a card that said $150K.
@@ -173,12 +173,12 @@ it('promises of the fence it speaks of what that fence then does: the one named 
   let told = 0
   for (const seed of [1, 2, 3, 4, 5, 6]) for (const days of [4, 6]) {
     const { run } = playRunning(seed, 'follower', { days }), t = threatView(run, RUN_ESCAPE.restSeconds)
-    if (!t?.says.includes('An electric one stops the first try') || t.pen === null) continue
+    if (!t?.says.includes('An electric fence stops the first try') || t.pen === null) continue
     run.park = { ...run.park, cashM: 50 }
     run.flowM = 0
     expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'fence', id: t.pen, fence: 'electric' } })).toBe(true)
     expect(threatView(run, RUN_ESCAPE.restSeconds)!.pen).toBe(t.pen)
-    expect(threatView(run, RUN_ESCAPE.restSeconds)!.says).toContain('the first try it stops')
+    expect(threatView(run, RUN_ESCAPE.restSeconds)!.says).toContain('it stops the first')
     const stopping = (tried: boolean): number => Array.from({ length: 400 }, (_, i) => heldBy(run.park, [t.pen!], () => tried, throwsOf(seed, i))).filter((x) => x === t.pen).length, stopped = stopping(true)
     expect(stopping(false)).toBe(400)
     expect(stopped / 400).toBeGreaterThan(0.42)

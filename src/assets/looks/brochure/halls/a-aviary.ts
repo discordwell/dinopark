@@ -218,7 +218,7 @@ const oak = '#976c45'
 export const aviary: Room = {
   shell, wall, piece,
   lamps: () => [lamp(-1.6, 3.27, -9.4, 'hall', 1.8), lamp(2, 3.27, -5.3, 'sky'), lamp(-1.7, 3.27, -1.4, 'hall', 2),
-    lamp(0, 3.27, 6.15, 'sky'), lamp(0, 2.54, 10.1, 'ember', 1.75), lamp(5.14, 2.3, 11.12, 'sky', 1.4)],
+    lamp(0, 3.27, 6.15, 'sky', .6), lamp(0, 2.54, 10.1, 'ember', .35), lamp(5.14, 2.3, 11.12, 'sky', .6)],
   local: own => own === 0 ? [lamp(0, 1.92, .84, 'ember')] : [],
   work(p) {
     const root = control('aviary')

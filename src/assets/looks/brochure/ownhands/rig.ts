@@ -21,6 +21,8 @@ import { cutLamp, LAMP_HELD } from './lamp.ts'
 export interface OwnHandsRig {
   readonly root: Object3D
   readonly muzzle: Object3D
+  /** The free hand and its sleeve, with what it has torn out: whoever draws them may let the world hide them (R447). */
+  readonly free: readonly Mesh[]
   /** His left hand, and the round between its fingers in the hand's own frame (null: none is): for whoever measures. */
   readonly leftHand: { readonly hand: HandMesh; readonly round: () => Matrix4 | null }
   /** The six as the star has them now, in the order of `OwnHands.chambers`, the root's own space: where fired cases fall from. */
@@ -209,6 +211,26 @@ function smoke(press: Press) {
 /** Where each of up to six rounds lies in the palm, in the hand's own frame: two rows across the fingers' roots. */
 const PALMED = [[0.0215, 0.079], [0.0045, 0.083], [-0.0125, 0.079], [0.0215, 0.041], [0.0045, 0.043], [-0.0125, 0.04]] as const
 
+/** R447: a fistful of wires, lying across the palm and out of it on both sides, their ends bright where they tore. */
+function handful(press: Press): Mesh {
+  const m = new Cut(press), rand = random(19), inks = ['#c33b2c', '#d9b13a', '#3f7fa8', '#d8d2bb', '#4f8a4e', '#20272b', '#c33b2c', '#8a8f86']
+  for (let i = 0; i < 15; i++) {
+    const s = i % 2 ? 1 : -1, y = 0.058 + 0.026 * (rand() - 0.5), z = 0.03 + 0.024 * (rand() - 0.5), long = 0.07 + 0.11 * rand(), ink = inks[i % inks.length]!
+    const a: V = [-0.03 * s, y, z], b: V = [s * (0.05 + 0.4 * long), y + 0.05 * (rand() - 0.4), z + 0.05 * (rand() - 0.5)], c: V = [s * (0.05 + long), b[1] + 0.09 * (rand() - 0.65), b[2] + 0.09 * (rand() - 0.3)]
+    m.beam(ink, a, b, 0.0062)
+    m.beam(ink, b, c, 0.0058)
+    m.surface = tile.interlock
+    m.beam('#f0a060', c, [c[0] + s * 0.013, c[1] - 0.006 + 0.012 * rand(), c[2] + 0.004], 0.0034)
+    m.surface = tile.enamel
+  }
+  const mesh = m.finish(false)
+  mesh.name = 'torn wires'
+  mesh.frustumCulled = mesh.visible = false
+  return mesh
+}
+/** When they have been looked at, when his fingers open, and when the hand has gone back down, seconds since they came out. */
+const TORN = { up: 0.34, lets: 1.55, gone: 2.5, falls: 4.4 } as const
+
 export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
   const root = new Group()
   root.name = 'own hands'
@@ -255,6 +277,8 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
   const carton = createPieces(press, 1, cutCarton)
   const cake = createPieces(press, 1, cutTreat)
   root.add(palmed.mesh, inFingers.mesh, fired.mesh, carton.mesh, cake.mesh)
+  const wires = handful(press)
+  root.add(wires)
   const lamps = [false, true].map((burns) => {
     const m = new Cut(press)
     cutLamp(m, burns)
@@ -288,11 +312,11 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
     mesh.quaternion.copy(w.turn)
   }
   /** A sleeve from its wrist toward the elbow, out of the frame below on its side. */
-  const dress = (mesh: Object3D, w: Wrist, side: 1 | -1, bent = 0, out = 0): void => {
+  const dress = (mesh: Object3D, w: Wrist, side: 1 | -1, bent = 0, out = 0, from: Vector3 | null = null): void => {
     const back = v(0, -1, 0).applyQuaternion(w.turn)
     // Gone out to something (`out`), the arm comes up from lower and farther to its side, so that it leaves the frame by its foot soon and does not lie
     // across the picture like a pipe (two-3, 1028, 1144, 1380).
-    const shoulder = v(side * (0.3 + 0.12 * out), -0.5 - 0.42 * out, 0.12 - 0.12 * out).sub(w.at)
+    const shoulder = (from ?? v(side * (0.3 + 0.12 * out), -0.5 - 0.42 * out, 0.12 - 0.12 * out)).clone().sub(w.at)
     const metres = shoulder.length()
     const elbow = shoulder.normalize()
     // Mostly on in the line of the hand, for a wrist only bends so far (`bent`: as far as it goes). Reached out past a bent arm's length
@@ -315,6 +339,7 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
   return {
     root,
     muzzle,
+    free: [left.mesh, cuffs[1], wires],
     starred,
     leftHand: { hand: left, round: () => (inFingers.mesh.visible ? took_.fingers : null) },
     pose(h, seconds = 0) {
@@ -478,6 +503,12 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
       if (winds !== null) {
         want = winds.roll
         near = 0.03
+      } else if (h.torn !== undefined && h.torn.seconds < TORN.gone) {
+        // R447: jerked out from behind the terminal with all of it in his fist, held before his eyes, and let fall.
+        const t = h.torn.seconds, k = between(t, 0, TORN.up), show = tornShown(s), away = between(t, TORN.lets + 0.1, TORN.gone), from = v(h.torn.at.x, h.torn.at.y, h.torn.at.z)
+        const at = from.lerp(show.at, k).add(v(0, 0.05 * Math.sin(PI * k), 0.03 * Math.sin(PI * k)))
+        want = { at: at.lerp(DOWN.at, away), turn: show.turn.clone().slerp(DOWN.turn, away), pose: blend(HAND.fist, HAND.open, between(t, TORN.lets - 0.06, TORN.lets + 0.12)) }
+        near = 0.02
       } else if (h.bottle !== undefined) {
         // R433: carried upright before him on the left; held out, from under it, its teat where the mouth is.
         const swing = v(lag.x * 0.5, breath * 1.2 - 0.03 * low, 0), k = smooth(h.bottle.held?.share ?? 0), taken = between(h.bottle.took, 0, 0.45)
@@ -549,6 +580,8 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
         want = held(inGun(v(-0.03, -0.028, -0.17)), gunWay(v(0.38, 0.2, -1)), gunWay(v(0.35, 1, 0)), HAND.cradle)
         near = 0.02
       }
+      // R447: behind a terminal it stays where it is, however fast he turns his head.
+      if (h.torn === undefined && h.reach?.grip === 'behind' && h.reach.done !== null && h.reach.share > 0.98) near = 0
       const to = want ?? DOWN
       const from: Wrist = leftWas ?? to
       const f = seconds <= 0 || near === 0 ? 1 : Math.min(1 - Math.exp(-seconds / near), (FREE_HAND * seconds) / Math.max(1e-6, from.at.distanceTo(to.at)))
@@ -560,7 +593,8 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
       if (seen) {
         left.write(now.pose)
         place(left.mesh, now)
-        dress(cuffs[1], now, -1, 0, h.reach === null ? 0 : clamp(h.reach.share))
+        // R447: in behind a terminal it goes from his shoulder, near his eye, straight on past the lamp of whatever stands there.
+        dress(cuffs[1], now, -1, 0, h.reach === null ? 0 : clamp(h.reach.share), h.reach?.grip === 'behind' && h.reach.done !== null ? v(-0.3, -0.46, 0.06) : null)
       }
 
       // ---- the lamp under his fist, hanging as it is heavy, whichever way the hand is turned
@@ -602,6 +636,13 @@ export function createHands(press: Press, loads: Grip = GRIP): OwnHandsRig {
 
       // ---- the small things: in the palm, between the fingers, falling
       const hand = new Matrix4().compose(now.at, now.turn, v(1, 1, 1))
+      const drops = h.torn === undefined ? 0 : Math.max(0, h.torn.seconds - TORN.lets)
+      wires.visible = h.torn !== undefined && winds === null && drops < 0.6
+      if (wires.visible) {
+        const holds = drops > 0 ? tornShown(s) : now
+        wires.position.copy(holds.at).add(v(-0.05 * drops, -TORN.falls * drops * drops, 0))
+        wires.quaternion.copy(holds.turn).multiply(turnOf(1.7 * drops, 0, 2.3 * drops))
+      }
       if (rolled && seen) {
         wrap.roll.visible = true
         hand.clone().multiply(new Matrix4().compose(v(0, 0.062, 0.045), new Quaternion().setFromEuler(new Euler(0, 0.15, 0.2)), v(1.5, 1.35, 1.35))).decompose(wrap.roll.position, wrap.roll.quaternion, wrap.roll.scale)
@@ -680,11 +721,14 @@ function onHisArm(r: Reach, right: Wrist | null, s: number): Wrist {
 const SEEN_DOWN = 0.38
 /** The same for the hand he leans on: its back is seen, and his weight on it. */
 const LEAN_DOWN = 0.4
+/** R447: his fist with the wires in it before his eyes. */
+const tornShown = (s: number): Wrist => held(v(-0.12 + 0.002 * Math.sin(s * 31), -0.165 + 0.002 * Math.sin(s * 37), -0.4), v(0.42, 0.62, -0.62), v(0.2, -0.62, -0.72), HAND.fist)
 /** The free hand gone out to a thing it can use (OwnHands.reach): open and a little unsure while it waits; closed on it and straining while it works it. */
 function reaching(r: Reach, s: number, hurt: boolean): Wrist {
   const at = v(r.at.x, r.at.y, r.at.z)
-  // Behind the eye or under the feet it is reached for only so far down.
-  if (at.z > -0.18) at.z = -0.18
+  // Behind the eye or under the feet it is reached for only so far down. (R447: but an arm that is in behind something stays there, whichever way he looks.)
+  const stays = r.behind !== undefined && r.done !== null
+  if (at.z > -0.18 && !stays) at.z = -0.18
   // 592: tapped at and not held, it has hold of it as when it works it, and slides off.
   const working = r.done !== null || (r.tries !== undefined && r.grip !== 'wheel')
   const shake = (hurt ? 1.6 : 1) * (r.tries !== undefined ? 0.002 + 0.0062 * r.strain : working ? 0.0016 + 0.0052 * r.strain : 0.0011)
@@ -738,6 +782,22 @@ function reaching(r: Reach, s: number, hurt: boolean): Wrist {
       wrist = at.clone().add(v(-0.03, working ? 0.02 : 0.05, working ? 0.075 : 0.13))
       pose = working ? HAND.fist : HAND.open
       break
+    case 'push':
+      // R447: the flat of it on the plate, the fingers up, his arm behind it.
+      along = v(dir.x * 0.25 + 0.16, 1, -0.22)
+      palm = v(0.02, 0.18, -1)
+      wrist = at.clone().add(v(-0.015, -0.1, working ? 0.03 : 0.12))
+      pose = HAND.open
+      break
+    case 'behind': {
+      // R447: in along the casing's side, and round behind it, the fingers after whatever is there.
+      const B = r.behind ?? { in: 0, into: { x: 0, y: 0, z: -1 } }, into = v(B.into.x, B.into.y, B.into.z), across = v(r.across?.x ?? 1, r.across?.y ?? 0, r.across?.z ?? 0)
+      along = into.clone().multiplyScalar(1 - 0.8 * B.in).add(across.clone().multiplyScalar(0.18 + 0.85 * B.in)).add(v(0, working ? 0.05 : 0.2, 0))
+      palm = across.clone().multiplyScalar(0.95 - 0.7 * B.in).add(into.clone().multiplyScalar(-0.85 * B.in)).add(v(0, -0.25, 0))
+      wrist = at.clone()
+      pose = working ? blend(HAND.open, HAND.fist, clamp((r.strain - 0.15) / 0.5)) : HAND.open
+      break
+    }
     case 'press':
       along = dir.clone().add(v(0.2, 0.42, 0))
       palm = v(0.35, -0.8, -0.35)
@@ -757,12 +817,12 @@ function reaching(r: Reach, s: number, hurt: boolean): Wrist {
   }
   const reach = wrist.length()
   const most = working ? ARM + 0.16 : ARM + 0.16 * (r.tries?.grip ?? 0)
-  if (reach > most) wrist.multiplyScalar(most / reach)
+  if (reach > most && !stays) wrist.multiplyScalar(most / reach)
   // R369: the hand gone out is how he knows that E does something (far-5, 769 and 788), so it is seen to be out: to what lies at his feet it points down from the
   // frame's lower edge, and is not itself below it.
   if (!working && r.grip !== 'lean' && wrist.y < SEEN_DOWN * wrist.z) { wrist.z = Math.min(wrist.z, -0.42); wrist.y = SEEN_DOWN * wrist.z }
   // Too near the eye it would fill the picture: a hand is never held against the face.
-  if (far < 0.35) wrist.z = Math.min(wrist.z, -0.24)
+  if (far < 0.35 && !stays) wrist.z = Math.min(wrist.z, -0.24)
   wrist.add(tremble)
   const out = held(wrist, along, palm, pose)
   const k = clamp(r.share)

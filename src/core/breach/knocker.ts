@@ -27,7 +27,7 @@ import { alongTunnel, thingsIn } from './tunnelHappens.ts'
 type Below = Pick<BreachState, 'player' | 'rooms' | 'tick' | 'pipe'>
 export interface PipePlace { readonly at: Vec2; readonly front: Vec2 }
 
-/** The pipe of an area's hall, once in it: on a bare stretch of its wall that he can stand before, clear of its doors, its siren and what else is his to do there. `late`: how many areas he has behind him. */
+/** The pipe of an area's hall, once in it: on a bare stretch of its wall that he can stand before, clear of its doors, its terminal and what else is his to do there. `late`: how many areas he has behind him. */
 export function withHallPipe(level: BreachLevel, late: number): BreachLevel {
   if (late < 1 || level.road !== undefined) return level
   const zone = (level.rooms ?? []).findIndex((r) => r.hall !== undefined)
@@ -55,8 +55,8 @@ function onItsWall(room: ZoneRoom, other: Vec2 | null): PipePlace | null {
       if (drawn.some((d) => distance(hallPoint(room, d), p) < d.r)) continue
       const before = (out: number, by = 0): Vec2 => add(add(p, scale(o, -out)), scale(along, by))
       if (![before(0.5), before(0.5, 0.45), before(0.5, -0.45), before(1), before(1.5)].every((q) => clearBelow(room, q))) continue
-      if (room.hatches.some((h) => distance(h.mouth, p) < H.door) || distance(room.lever.at, p) < H.siren || (other !== null && distance(other, p) < H.other)) continue
-      // Not far from the siren, which he comes for, and in sight from the doors.
+      if (room.hatches.some((h) => distance(h.mouth, p) < H.door) || distance(room.lever.at, p) < H.terminal || (other !== null && distance(other, p) < H.other)) continue
+      // Not far from the terminal, which he comes for, and in sight from the doors.
       const place = { at: p, front: scale(o, -1) }, off = Math.abs(distance(room.lever.at, p) - H.best) - H.sight * doorsThatSee(room, place)
       if (best === null || off < best.off - 1e-6) best = { ...place, off }
     }

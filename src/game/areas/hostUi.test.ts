@@ -45,7 +45,7 @@ describe('the old hotel beside the runway', () => {
   })
 })
 
-it('a deep voice near a house is named, with the rooms it empties, how far off it is and how far would do; and so far off it is heard by nobody', () => {
+it('a deep voice near a house is named, with the rooms it empties and how far would do; and so far off it is heard by nobody', () => {
   const said = new Set<boolean>()
   for (let x = 7; x < 16; x++) for (const turn of TURNS) {
     const act: AreaAct = { do: 'uncrate', area: 'landing', crate: 1, corner: cellOf(x, 5), turn }
@@ -56,10 +56,10 @@ it('a deep voice near a house is named, with the rooms it empties, how far off i
     expect(r.bellowsOff).toBe(off)
     expect(r.emptied.voice).toBe(6)
     expect(r.rooms + r.emptied.noise + r.emptied.voice).toBe(r.beds)
-    expect(card(isle)).toContain(SAY_ROOMS.voice('Rook', 6, off))
+    expect(card(isle)).toContain(SAY_ROOMS.voice('Rook', 6))
     // Two causes in one house, and the greater of them is the one named over the strip.
-    expect(HELD_BY({ ...readIsle(isle), heldBy: 'beds' })).toContain('the planes are too loud for the hotel at the landing')
-    expect(HELD_BY({ ...readIsle(letTo(isle, true)), heldBy: 'beds' })).toContain('Rook is too loud for the hotel at the landing')
+    expect(HELD_BY({ ...readIsle(isle), heldBy: 'beds' })).toContain('planes too loud for the hotel at the landing')
+    expect(HELD_BY({ ...readIsle(letTo(isle, true)), heldBy: 'beds' })).toContain('Rook too loud for the hotel at the landing')
   }
   expect([...said].sort()).toEqual([false, true])
 })

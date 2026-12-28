@@ -58,7 +58,7 @@ const bodyOf = ([a, b]: readonly [Vec2, Vec2], i: number): Collider => ({ id: `w
 /** The walls at a road's gates. */
 export const roadWalls = (ends: readonly RoadEnd[], ground: Bounds): Collider[] => ends.flatMap((e) => wallAcross(e, ground, e.to === 'town' ? Infinity : ROAD_WINGS)).map(bodyOf)
 
-/** `last`: it is the area whose siren is the night's last. */
+/** `last`: it is the area whose sensor is the night's last. */
 export function townWall(level: BreachLevel, park: ParkState, last = false): Collider[] {
   const { way, cellWorldMetres: m } = level
   if (way === undefined || park.visitorCenter === null) return []

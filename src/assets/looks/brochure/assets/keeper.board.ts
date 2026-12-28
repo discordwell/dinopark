@@ -1,7 +1,7 @@
 import { Cut, define, instance, tile } from '../kit.ts'
 import { K, plateOf, stencil } from '../keeper.ts'
 
-// The board of the zone's pens beside the all-clear. Variant 0 the board itself: an iron frame, a painted ring main and the
+// The board of the zone's pens beside the terminal. Variant 0 the board itself: an iron frame, a painted ring main and the
 // drops its tags hang on. Variant 1000 + a tunnel bay's variant is one pen's tag: its animal, room for its name and its fence's
 // word: IN, pale (`dead`), or OUT, red (`on`), while its animals are out. It was a lamp, red or white,
 // and never understood (playtest far-4: "lamps on the animal board: never clear").

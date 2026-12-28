@@ -1,0 +1,394 @@
+/**
+ * The page with one bar at its foot (R442; docs/design/13-the-park-builder.md): six signs to build with, one line of news, the inbox, and what the park has and is;
+ * a tray over the sign that was pressed; one window at a time over the reading it is of. Nothing opens by itself. It takes the hud's place (running/hud.ts) and the
+ * assistant's (builder/advisor.ts) for the zoo and the island alike, and is given the same as they are. Where things are is style.ts's, how they look look.ts's.
+ */
+import { advisor as faces } from '../../assets/looks/brochure/ui/advisor.ts'
+import type { AdvisorLine } from '../../contract/view.ts'
+import { FB_VIEW } from '../../core/data/fbLook.ts'
+import { LETTER, THREAT_NAME } from '../../core/view/fbWords.ts'
+import { BILL_NEXT, CLOCK_WORDS, PACK_WORDS, RUN_STRIP, TODAY_MONEY } from '../../core/view/runWords.ts'
+import type { Advisor } from '../builder/advisor.ts'
+import { unpaid } from '../builder/no.ts'
+import { esc, money } from '../builder/panels.ts'
+import { isPressed } from '../builder/press.ts'
+import { KEPT } from '../front/next.ts'
+import { change, settings } from '../front/settings.ts'
+import { words } from '../front/words.ts'
+import { MOVE_WORDS } from '../move/moveWords.ts'
+import type { Hud, HudHandlers, HudView } from '../running/hud.ts'
+import { SURE, createTwice } from '../running/twice.ts'
+import { createInbox, type Letter, type Lying } from './inbox.ts'
+import { ART, LOOK_CSS, SIGNS, SIGN_ART, SOUNDS, type Sign } from './look.ts'
+import { readsOf, type Reads } from './reads.ts'
+import type { BarHandlers, BarPage, News, TrayPage } from './seam.ts'
+import { BAR_CSS, NARROW, NEWS_WIDE } from './style.ts'
+
+const SIGN_NAME: Readonly<Record<Sign, string>> = { land: 'Land', animals: 'Animals', houses: 'Paths and houses', rides: 'Rides', garden: 'Garden', evenings: 'Evenings' }
+type Book = 'inbox' | 'money' | 'guests' | 'menu'
+const BOOK_NAME: Readonly<Record<Book, string>> = { inbox: 'Inbox', money: 'Money', guests: 'Guests', menu: 'Menu' }
+/** The one letter whose answers are the hud's own (HudHandlers). */
+const CLOSING = 'closing'
+/** Seconds a line of news stands at the least. */
+const STANDS = 8
+
+const el = (cls: string, tag = 'div'): HTMLElement => Object.assign(document.createElement(tag), { className: cls })
+const ic = (art: string): string => `<span class="ic">${art}</span>`
+const way = (w: Reads['moneyWay']): string => (w ? `<span class="way ${w}">${ART[w]}</span>` : '')
+
+/** A line cut into pages of so many letters at the most: between its sentences, or between its words where one is longer. */
+export function pagesOf(says: string, most = 100): readonly string[] {
+  const out: string[] = []
+  for (const s of says.match(/[^.!?]+[.!?]+[’”"]*\s*|[^.!?]+$/g) ?? [says]) {
+    const last = out.at(-1)
+    if (last !== undefined && last.length + s.trimEnd().length <= most) { out[out.length - 1] = last + s; continue }
+    let rest = s
+    // One that is too long in parts of about one length, after a comma where there is one: no last word is left to a page of its own.
+    while (rest.trimEnd().length > most) {
+      const even = Math.ceil(rest.length / Math.ceil(rest.trimEnd().length / most)), comma = rest.lastIndexOf(', ', most - 1) + 1, cut = comma > even * 0.6 ? comma : rest.lastIndexOf(' ', Math.min(most, even + 5))
+      if (cut < 1) break
+      out.push(rest.slice(0, cut))
+      rest = rest.slice(cut + 1)
+    }
+    out.push(rest)
+  }
+  return out.map((p) => p.trim()).filter(Boolean)
+}
+const readFor = (text: string): number => Math.max(3.5, text.length / FB_VIEW.readCharsPerSecond)
+
+function createPage(overlay: HTMLElement): BarPage {
+  const { body } = document
+  body.classList.add('with-bar')
+  const style = document.createElement('style')
+  style.textContent = LOOK_CSS + BAR_CSS
+  const root = el('b'), bar = el('b-bar'), tray = el('b-tray'), pages = el('b-pages'), win = el('b-win'), tip = el('b-tip'), alarm = el('b-alarm')
+  for (const e of [tray, pages, win, tip, alarm]) e.hidden = true
+  bar.setAttribute('role', 'toolbar')
+  win.setAttribute('role', 'dialog')
+  root.append(alarm, tray, pages, bar, win, tip)
+  // First of all that is on the page: the Tab key comes to the bar before the boards over the ground.
+  overlay.prepend(style, root)
+
+  const key = (cls: string, what: string, name: string): HTMLButtonElement => { const b = el(`b-key ${cls}`, 'button') as HTMLButtonElement; b.type = 'button'; b.dataset.b = what; b.setAttribute('aria-label', name); b.dataset.tip = name; bar.append(b); return b }
+  const signs = new Map(SIGNS.map((s) => { const b = key('b-sign', `sign:${s}`, SIGN_NAME[s]); b.dataset.sign = s; b.innerHTML = `<i>${SIGN_ART[s]}</i>`; return [s, b] }))
+  const news = el('b-news')
+  news.setAttribute('role', 'status')
+  bar.append(news, el('gap'))
+  const post = key('post', 'book:inbox', BOOK_NAME.inbox), purse = key('b-purse', 'book:money', BOOK_NAME.money), guests = key('b-guests', 'book:guests', BOOK_NAME.guests), rating = key('b-rating', 'book:guests', 'Rating, of 100'), shield = key('b-shield', 'do:threat', THREAT_NAME)
+  const date = el('b-date')
+  bar.append(date)
+  const clock = [CLOCK_WORDS.pause, ...CLOCK_WORDS.speeds].map((name, i) => { const b = key('b-time', `clock:${i}`, name); b.innerHTML = ic(i ? ART.go : ART.pause); return b })
+  const menu = key('menu', 'book:menu', BOOK_NAME.menu)
+  menu.innerHTML = ic(ART.menu)
+
+  const written = new WeakMap<HTMLElement, string>()
+  const set = (e: HTMLElement, html: string): boolean => {
+    if (written.get(e) === html || isPressed(e)) return false
+    written.set(e, html)
+    e.innerHTML = html
+    return true
+  }
+  /** Keeps what has the keyboard where it is, when what it stands in is written anew. */
+  const rewrite = (e: HTMLElement, html: string): void => {
+    const on = document.activeElement instanceof HTMLElement && e.contains(document.activeElement) ? document.activeElement.dataset.b : undefined, from = e.querySelector('.in')?.scrollTop ?? 0
+    if (!set(e, html)) return
+    const into = e.querySelector('.in')
+    if (into) into.scrollTop = from
+    if (on) e.querySelector<HTMLElement>(`[data-b="${CSS.escape(on)}"]`)?.focus({ preventScroll: true })
+  }
+
+  // ---------------------------------------------------------------- news
+
+  let time = 0
+  /** Of the island's voice, of what the assistant answers, of the one thing to do next: the first there is. */
+  let voice: News | null = null, answer: { readonly text: string; readonly from: number; readonly till: number } | null = null, next: { readonly news: News; readonly since: number } | null = null
+  let learns = true, alarmed: string | null = null
+  const newsNow = (): News | null => (voice ?? (answer && time >= answer.from && time < answer.till ? { text: answer.text, face: faces.neutral } : null) ?? (next && next.news.text !== '' && (learns || time < next.since + Math.max(STANDS, next.news.text.length / FB_VIEW.readCharsPerSecond)) ? next.news : null))
+  /** The line that is up, and since when: a long one is read a page at a time. */
+  let paged = { of: '', since: 0 }
+  const drawNews = (): void => {
+    const n = newsNow(), says = alarmed ?? n?.text ?? ''
+    news.classList.toggle('alarm', alarmed !== null)
+    // Two rows of it, by the room there is: in the bar what the readings leave, in a narrow page the news lies on the bar and has its own. A letter of this type is some seven pixels wide.
+    const room = overlay.offsetWidth <= NARROW ? NEWS_WIDE : news.clientWidth, parts = pagesOf(says, Math.max(44, Math.floor((room - 78) / 7.4) * 2 - 4)), who = n?.who && !alarmed && parts.length === 1 && says.length + n.who.length < 60 ? n.who : null
+    if (paged.of !== says) paged = { of: says, since: time }
+    // Once through, a page at a time, and back to its beginning, where it rests; the whole of it is on the pointer.
+    let at = 0
+    for (let t = time - paged.since; at < parts.length && t > readFor(parts[at]!); at++) t -= readFor(parts[at]!)
+    const shown = parts[at] ?? (parts.length > 1 ? `${parts[0]!} …` : says)
+    news.dataset.tip = parts.length > 1 || (n?.who && !who) ? `${n?.who ? `${n.who}: ` : ''}${says}` : ''
+    set(news, says === '' ? '' : `<button data-b="news" class="${alarmed || n?.go ? 'goes' : ''}">${alarmed || !n?.face ? '' : `<span class="face">${n.face}</span>`}<p>${who ? `<b>${esc(who)}:</b> ` : ''}${esc(shown)}</p></button>`)
+  }
+
+  // ---------------------------------------------------------------- the tray and the window
+
+  let on: HudHandlers | null = null, host: BarHandlers | null = null, view: HudView | null = null
+  let sign: Sign | null = null, page = '', book: Book | null = null, waits = false
+  const box = createInbox(), twice = createTwice()
+  const play = (what: keyof typeof SOUNDS): void => host?.sound(SOUNDS[what].sound, SOUNDS[what].volume)
+  const openSign = (s: Sign | null, at?: string): void => {
+    if (s === null) { if (sign) host?.shuts?.(); sign = null; return }
+    const all = host?.pages(s) ?? []
+    if (!all.length) return
+    sign = s
+    page = all.find((p) => p.id === at)?.id ?? all[0]!.id
+    host?.opens(s, page)
+  }
+  const openBook = (b: Book | null): void => {
+    if (book === 'inbox' && b !== 'inbox') box.looks(false)
+    if (b) host?.clears()
+    book = b
+    twice.letGo()
+    if (b === 'inbox') box.looks(true)
+  }
+  const listOf = (p: TrayPage): string | null => (p.tiles ? null : p.list ?? p.id)
+
+  const drawTray = (): void => {
+    const under = new Map(SIGNS.map((s) => [s, host?.pages(s) ?? []] as const)), open = sign && under.get(sign)!.find((p) => p.id === page)
+    if (sign && !open) openSign(null)
+    // The game's own list turns by itself where an ask was clicked: the sign goes with it.
+    else if (open && !open.tiles && listOf(open) !== host!.at()) for (const [s, of] of under) { const to = of.find((p) => listOf(p) === host!.at()); if (to) { sign = s; page = to.id; break } }
+    const all = sign ? under.get(sign)! : [], now = all.find((p) => p.id === page), wants = host?.wants?.() ?? null
+    for (const [s, b] of signs) {
+      b.classList.toggle('on', s === sign)
+      b.classList.toggle('asks', s !== sign && wants !== null && under.get(s)!.some((p) => p.id === wants))
+      b.setAttribute('aria-expanded', String(s === sign))
+      b.setAttribute('aria-disabled', String(!under.get(s)!.length))
+    }
+    const kind = !now ? '' : now.tiles ? 'own' : 'list'
+    if ((body.dataset.tray ?? '') !== kind) { if (kind) body.dataset.tray = kind; else delete body.dataset.tray }
+    if (body.dataset.sign !== (sign ?? '')) body.dataset.sign = sign ?? ''
+    if (body.dataset.page !== page) body.dataset.page = page
+    pages.hidden = all.length < 2
+    if (all.length > 1) set(pages, all.map((p) => `<button data-b="page:${p.id}" class="${p.id === page ? 'on' : ''}">${esc(p.name)}</button>`).join(''))
+    tray.hidden = !now?.tiles
+    if (sign) { tray.dataset.sign = sign; pages.dataset.sign = sign }
+    if (now?.tiles) rewrite(tray, now.tiles.map((t) => `<button class="b-key b-tile${twice.asks(`tile:${t.id}`) ? ' on' : ''}" data-b="tile:${esc(t.id)}" ${t.no ? `${t.no} aria-disabled="true"` : ''}><i>${t.icon}</i><b>${esc(t.name)}</b><span>${esc(twice.asks(`tile:${t.id}`) && t.sure ? t.sure : t.price)}</span></button>`).join(''))
+  }
+
+  const letterHtml = (l: Lying): string =>
+    `<div class="b-letter${l.fresh ? ' new' : ' old'}${l.open ? ' open' : ''}"><button class="b-key" data-b="letter:${esc(l.key)}" aria-expanded="${l.open}"><span class="pic">${l.picture ?? ART.letter}</span>${l.from ? `<h3>${esc(l.from)}</h3>` : ''}<span class="says${l.from ? '' : ' bare'}">${esc(l.says)}</span>${l.pays ? `<span class="pays">${esc(l.pays)}</span>` : ''}</button>` +
+    `${l.open && l.whole ? `<div class="whole">${l.whole}</div>` : ''}${l.open && l.answers?.length ? `<div class="acts">${l.answers.map((a) => { const id = `answer:${a.what}:${l.key}`; return `<button class="b-act b-key${twice.asks(id) ? ' on' : ''}" data-b="${esc(id)}" ${a.sure ? 'data-sure="1"' : ''} ${a.no ?? ''}>${esc(twice.asks(id) && a.sure ? a.sure : a.says)}</button>` }).join('')}</div>` : ''}</div>`
+  const row = (what: string, much: string, cls = ''): string => `<div class="row"><span>${esc(what)}</span><b class="${cls}">${much}</b></div>`
+  const act = (what: string, says: string, more = ''): string => `<button class="b-act b-key" data-b="do:${what}" ${more}>${esc(says)}</button>`
+  /** The guests of each month (hud.ts calendar), with what is asked for as a line. */
+  const months = (v: HudView): string => {
+    const all = v.calendar.filter((d) => d.guests !== null).slice(-12), most = Math.max(20, v.ask?.ask ?? 0, ...all.map((d) => d.guests!)), high = (n: number): number => (n / most) * 66, step = 288 / Math.max(6, all.length)
+    return `<svg class="b-months" viewBox="0 0 288 72" preserveAspectRatio="none" role="img" aria-label="Guests, month by month">${all.map((d, i) => `<rect class="${i === all.length - 1 ? 'now' : ''}" x="${(i * step + 2).toFixed(1)}" width="${(step - 5).toFixed(1)}" y="${(70 - high(d.guests!)).toFixed(1)}" height="${Math.max(1, high(d.guests!)).toFixed(1)}"/>`).join('')}${v.ask ? `<path d="M0 ${(70 - high(v.ask.ask)).toFixed(1)}H288"/>` : ''}</svg>`
+  }
+  const bookHtml = (b: Book, v: HudView, r: Reads): string => {
+    switch (b) {
+      case 'inbox': return `${box.list().map(letterHtml).join('') || '<p>No letters.</p>'}${host?.books?.().length ? `<div class="acts">${host.books().map((k) => `<button class="b-act b-key" data-b="page-of:${k.id}">${esc(k.name)}${k.n ? ` ${k.n}` : ''}</button>`).join('')}</div>` : ''}`
+      case 'money': return `<div class="figure${r.low ? ' low' : ''}">${money(v.cashM)}</div><p>${esc(TODAY_MONEY(v.inM, v.outM))}</p>${(v.bills ?? []).map((x) => row(x.what, esc(BILL_NEXT.m(x.m)), x.m > v.cashM ? 'low' : '')).join('')}${v.foot ? `<div class="rows">${v.foot}</div>` : ''}`
+      case 'guests': return `<div class="figure">${r.guests}${r.goal ? ` <small>of ${r.goal.of} by ${r.goal.by}</small>` : ''}</div>${r.goal ? `<span class="run"><i style="width:${(r.goal.share * 100).toFixed(1)}%"></i></span>` : ''}${months(v)}` +
+        `${v.why.text ? `<div class="acts">${act('why', v.why.text)}</div>` : ''}${r.rating === null ? '' : row('Rating, of 100', String(r.rating))}${v.comes ? row(v.comes.what, esc(v.comes.has)) : ''}${v.shut ? `<p class="low">${esc(v.shut)}</p>` : ''}`
+      case 'menu': return `<div class="b-list"><button class="b-key" data-b="set:settings">Settings</button><button class="b-key" data-b="set:sound">Sound<span>${settings().muted ? 'off' : 'on'}</span></button><button class="b-key" data-b="set:ears">Heard through<span>${settings().ears}</span></button></div>`
+    }
+  }
+  const drawBook = (): void => {
+    win.hidden = book === null || view === null || waits
+    if (!book || !view) return
+    rewrite(win, `<header><h2>${esc(BOOK_NAME[book])}</h2><button class="b-key" data-b="book:" aria-label="Shut">${ic(ART.shut)}</button></header><div class="in">${bookHtml(book, view, readsOf(view))}</div>`)
+    const from = { inbox: post, money: purse, guests, menu }[book].getBoundingClientRect(), k = words(), mid = (from.left + from.width / 2) / k
+    const left = `${Math.round(Math.max(8, Math.min(innerWidth / k - win.offsetWidth - 8, mid - win.offsetWidth / 2)))}px`
+    if (win.style.left !== left) win.style.left = left
+  }
+
+  // ---------------------------------------------------------------- what a press does
+
+  const press = (what: string, b: HTMLElement): void => {
+    const cut = what.indexOf(':'), kind = cut < 0 ? what : what.slice(0, cut), of = cut < 0 ? '' : what.slice(cut + 1)
+    if (!host || !on || !view) return
+    if (b.getAttribute('aria-disabled') === 'true') return kind === 'sign' ? play('refuses') : undefined
+    switch (kind) {
+      case 'sign': { const s = of as Sign, shut = sign === s; openSign(shut ? null : s); openBook(null); play(shut ? 'shuts' : 'opens'); break }
+      case 'page': openSign(sign, of); play('press'); break
+      case 'tile': {
+        const t = host.pages(sign!).find((p) => p.id === page)?.tiles?.find((x) => x.id === of)
+        if (t && twice.pressed(what, t.sure !== undefined)) host.tile(sign!, page, of)
+        break
+      }
+      case 'book': { const next = of === '' || of === book ? null : (of as Book); openBook(next); play(next ? 'opens' : 'shuts'); break }
+      case 'letter': { const l = box.list().find((x) => x.key === of); box.press(of); play('press'); if (l?.goes && !l.open) { host.leads(of); openBook(null) } break }
+      case 'answer': {
+        const at = of.indexOf(':'), says = of.slice(0, at), letter = of.slice(at + 1)
+        if (!twice.pressed(what, b.dataset.sure !== undefined)) break
+        if (letter !== CLOSING) host.answers(letter, says)
+        else { openBook(null); says === 'lobby' ? on.lobby() : says === 'move' ? on.move() : on.letter() }
+        break
+      }
+      case 'page-of': openBook(null); host.book?.(of); break
+      case 'clock': of === '0' ? on.pause() : on.speed(Number(of) - 1); break
+      case 'news': if (alarmed) { openBook(null); on.threat() } else newsNow()?.go?.(); break
+      // The window first: what this opens is a card of the game's, and one would shut the other.
+      case 'do': openBook(null); if (of === 'threat') on.threat(); else if (view.why.pen !== null) on.why(view.why.pen); break
+      case 'set': if (of === 'settings') KEPT.settings?.(); else if (of === 'sound') change({ muted: !settings().muted }); else change({ ears: settings().ears === 'headphones' ? 'speakers' : 'headphones' }); break
+    }
+  }
+  root.addEventListener('click', (e) => {
+    const t = e.target instanceof Element ? e.target : null, b = t?.closest<HTMLElement>('[data-b]')
+    if (b) return press(b.dataset.b!, b)
+    // A row of the game's own within a window, by its own word (hud.ts HudView.foot).
+    const other = t?.closest<HTMLElement>('.b-win [data-do]')
+    if (other) on?.other?.(other.dataset.do!)
+  })
+  // What a sign or a reading is called stands over it while it is pointed at, or has the keyboard.
+  const tips = (e: Event): void => {
+    const t = e.target instanceof Element ? e.target : null, b = t?.closest<HTMLElement>('[data-tip]:not([data-tip=""])') ?? t?.closest<HTMLElement>('.fb-pal .dp-tile,.ar .tools .tile') ?? null
+    // On a tile of the game's own list: why it cannot be had, or what there is to say of it.
+    const says = b?.dataset.tip ?? [...(b?.querySelectorAll('.no-room,.bad,small') ?? [])].map((x) => x.textContent?.trim() ?? '').find(Boolean) ?? ''
+    tip.hidden = !b || says === '' || b.classList.contains('on') || (e.type === 'focusin' && !b.matches(':focus-visible'))
+    if (tip.hidden || !b) return
+    tip.textContent = says
+    const at = b.getBoundingClientRect(), k = words()
+    tip.style.left = `${Math.max(4, Math.min(innerWidth / k - tip.offsetWidth - 4, (at.left + at.width / 2) / k - tip.offsetWidth / 2))}px`
+    tip.style.top = `${at.top / k - tip.offsetHeight - 5}px`
+  }
+  for (const kind of ['pointerover', 'pointerdown', 'focusin'] as const) overlay.addEventListener(kind, tips)
+  // A wheel turned over a tray moves it along; over the bar and its windows it is not the view's.
+  const alongList = (e: WheelEvent): void => {
+    const list = e.target instanceof Element ? e.target.closest<HTMLElement>('.b-tray,.fb-pal,.ar .tools') : null
+    if (list && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { list.scrollLeft += e.deltaY; e.preventDefault() }
+    if (list || (e.target instanceof Element && root.contains(e.target))) e.stopPropagation()
+  }
+  overlay.addEventListener('wheel', alongList, { passive: false, capture: true })
+  // Escape shuts what is open, the window before the tray; what is in the hand and the game's own cards go first, by their own keys. Heard before those, or one press would do both.
+  const onKey = (e: KeyboardEvent): void => {
+    if (e.code !== 'Escape' || e.repeat || e.target instanceof HTMLInputElement || !host || host.busy()) return
+    if (book) openBook(null)
+    else if (sign) openSign(null)
+    else return
+    play('shuts')
+  }
+  window.addEventListener('keydown', onKey, { capture: true })
+  // And a press on the ground with nothing in the hand; one that has dragged the view is none.
+  let down: { readonly x: number; readonly y: number } | null = null
+  const onDown = (e: PointerEvent): void => { down = e.target instanceof HTMLCanvasElement && e.button === 0 && !host?.busy() ? { x: e.clientX, y: e.clientY } : null }
+  const onUp = (e: PointerEvent): void => {
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return
+    down = null
+    if (book || sign) { openBook(null); openSign(null) }
+  }
+  window.addEventListener('pointerdown', onDown, { capture: true })
+  window.addEventListener('pointerup', onUp, { capture: true })
+
+  // ---------------------------------------------------------------- each frame
+
+  const drawBar = (r: Reads, v: HudView): void => {
+    const unread = box.unread()
+    set(post, `${ic(ART.letter)}${unread ? `<em>${unread}</em>` : ''}`)
+    set(purse, `<span class="${r.low ? 'low' : ''}">${r.money}</span>${way(r.moneyWay)}`)
+    set(guests, `${ic(ART.guests)}<span class="b-goal"><b>${r.guests}${r.goal ? `<small>of ${r.goal.of}</small>` : ''}</b>${r.goal ? `<span class="run"><i style="width:${Math.round(r.goal.share * 100)}%"></i></span>` : ''}</span>${way(r.guestsWay)}`)
+    guests.dataset.tip = r.goal ? `${r.goal.of} guests by ${r.goal.by}` : BOOK_NAME.guests
+    // What is not there yet keeps its place: the keys beside it stay where they are.
+    rating.classList.toggle('none', r.rating === null)
+    if (r.rating !== null) set(rating, `${ic(ART.rating)}${r.rating}`)
+    shield.classList.toggle('none', r.danger === null)
+    if (r.danger !== null) { set(shield, ic(ART.shield[r.danger - 1]!)); shield.classList.toggle('danger-2', r.danger === 2); shield.classList.toggle('danger-3', r.danger === 3) }
+    set(date, `<span class="long">${r.date.long}</span><span class="short">${r.date.short}</span>`)
+    clock.forEach((b, i) => { const is = v.speed === i - 1; b.classList.toggle('on', is); b.setAttribute('aria-pressed', String(is)) })
+    for (const [b, of] of [[post, 'inbox'], [purse, 'money'], [guests, 'guests'], [menu, 'menu']] as const) { b.classList.toggle('on', book === of); b.setAttribute('aria-expanded', String(book === of)) }
+  }
+  const drawAlarm = (v: HudView): void => {
+    const a = v.alarm ?? null
+    const who = a?.names.join(' and ') ?? '', says = a ? `${who} ${a.names.length > 1 ? 'are' : 'is'} at the fence.` : null
+    if (says && says !== alarmed) play('alarm')
+    alarmed = says
+    alarm.hidden = !a?.at
+    if (!a?.at) return
+    if (alarm.textContent !== who) alarm.textContent = who
+    alarm.style.left = `${Math.round(a.at.x / words())}px`
+    alarm.style.top = `${Math.round(a.at.y / words())}px`
+  }
+  /** Where the page of today has its strip and its purse, for what is placed by them: the window's own top and right. */
+  const top = el('b-top'), right = el('b-right')
+  top.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0'
+  right.style.cssText = 'position:absolute;right:0;top:0;width:0;height:0'
+  overlay.append(top, right)
+
+  const hud: Hud = {
+    panels: [top, root.querySelector<HTMLElement>('.b-bar')!, tray, win],
+    right: [right],
+    frame(v, seconds) {
+      time += seconds
+      view = v
+      box.stands([...closingLetter(v), ...(v.letters ?? [])], v.day)
+      if (box.came() > 0) play('letter')
+      drawAlarm(v)
+      drawBar(readsOf(v), v)
+      drawNews()
+      drawTray()
+      drawBook()
+    },
+    post(note) {
+      // What stands in the inbox by itself is not told a second time.
+      if (note.letter) box.post({ ...note.letter, ...(note.shown ? { opened: note.shown } : {}) })
+      else note.shown?.()
+    },
+    slows: () => false,
+    hurry() {},
+    asking: () => false,
+    offers: () => false,
+    empty: () => true,
+    waits(yes) { waits = yes },
+    folds() {},
+    clears() {},
+    putAway() { openBook(null) },
+    dispose() {
+      window.removeEventListener('keydown', onKey, { capture: true })
+      window.removeEventListener('pointerdown', onDown, { capture: true })
+      window.removeEventListener('pointerup', onUp, { capture: true })
+      overlay.removeEventListener('wheel', alongList, { capture: true })
+      for (const e of [style, root, top, right]) e.remove()
+      body.classList.remove('with-bar')
+      for (const k of ['tray', 'sign', 'page', 'far']) delete body.dataset[k]
+      for (const kind of ['pointerover', 'pointerdown', 'focusin'] as const) overlay.removeEventListener(kind, tips)
+      made.delete(overlay)
+    },
+  }
+  /** The Ministry's letter stands for as long as the closing year does, with what can be done about it. */
+  const closingLetter = (v: HudView): Letter[] => {
+    const c = v.closing
+    if (!c) return []
+    return [{
+      key: CLOSING, from: LETTER.ministry.from, says: RUN_STRIP.closing(c.packing.animals.length), pays: `${c.monthsLeft} months left`,
+      answers: [
+        { what: 'list', says: PACK_WORDS.open },
+        ...(c.lobby ? [{ what: 'lobby', says: `${MOVE_WORDS.lobby} ${money(c.lobby.priceM)}`, sure: SURE(money(c.lobby.priceM)), ...(c.lobby.affordable ? {} : { no: unpaid(c.lobby.priceM) }) }] : []),
+        ...(c.canMove ? [{ what: 'move', says: c.early ? MOVE_WORDS.leave : MOVE_WORDS.move }] : []),
+      ],
+    }]
+  }
+
+  const news_: Advisor = {
+    instruct(line: AdvisorLine & { readonly go?: (() => void) | null; readonly close?: () => void }, act_) {
+      const go = act_ ?? line.close ?? line.go ?? undefined, was = next?.news.text === line.text
+      next = { news: { text: line.text, face: faces.neutral, ...(go ? { go } : {}) }, since: was ? next!.since : time }
+    },
+    react(text, seconds, delay = 0) { answer = text === '' ? null : { text, from: time + delay, till: time + delay + seconds } },
+    reacting: () => answer !== null && time < answer.till,
+    reaction: () => (answer !== null && time < answer.till ? answer.text : null),
+    hush() { answer = null },
+    through() {},
+    frame() {},
+    dispose() {},
+  }
+  return {
+    hud(handlers, bar_) { on = handlers; host = bar_; return hud },
+    advisor: () => news_,
+    says(n) { voice = n },
+    learns(yes) { learns = yes },
+    far(yes) { if (yes !== body.hasAttribute('data-far')) body.toggleAttribute('data-far', yes) },
+    card(open) { if (open && book) openBook(null) },
+  }
+}
+
+const made = new Map<HTMLElement, BarPage>()
+/** The one page of an overlay: whoever asks for a part of it gets the same. */
+export function barPage(overlay: HTMLElement): BarPage {
+  const was = made.get(overlay)
+  if (was) return was
+  const page = createPage(overlay)
+  made.set(overlay, page)
+  return page
+}

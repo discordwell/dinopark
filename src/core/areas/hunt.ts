@@ -1,11 +1,11 @@
 /**
  * The four after a hunt (R412). far-8 set the station on Sprout, six people were hurt, the second dart hit; and it went to the station "to thank them: nobody on the grass ... Not a line
  * about the hunt from any of them". So what the escape's result says of whoever was sent (control/result.ts `went`) is put to the names of those who work there: who had the wheel, who
- * the darts, whom it cost something. Each of the men tells his part of it once that day (view/crewWords.ts huntSays). Functions of the island and the result alone.
+ * the darts, whom it cost something. The report names who brought which animal home (view/crewWords.ts broughtHome). Functions of the island and the result alone.
  */
 import type { EscapeResult, Went } from '../control/result.ts'
 import { CREW, areaSpec, type HeartId } from '../data/areas.ts'
-import { huntToday, menAt, type Hunt, type Truck } from './crew.ts'
+import { menAt, type Hunt, type Truck } from './crew.ts'
 import { areaOf, waysOn, type Isle } from './state.ts'
 
 /** The names of those of the four who are sent when a team or a cart goes from a building of an area; over the road they are those of the nearest area that has men (escapes.ts roadTo). */
@@ -35,14 +35,8 @@ export function huntOf(isle: Isle, area: HeartId, r: EscapeResult, tick: number)
   })
   return {
     day: isle.day, back: tick + (trucks.length ? (went.some((w) => w.road) ? CREW.hunt.road : CREW.hunt.near) : 0), trucks,
-    animals: animals.map((a) => ({ name: a.name, species: site.pens.find((p) => p.id === a.pen)!.species, fate: a.fate, by: went.find((w) => w.brought.includes(a.pen))?.kind ?? null })), hurt: r.killed + r.menHurt, told: [],
+    animals: animals.map((a) => ({ name: a.name, species: site.pens.find((p) => p.id === a.pen)!.species, fate: a.fate, by: went.find((w) => w.brought.includes(a.pen))?.kind ?? null })), hurt: r.killed + r.menHurt,
   }
-}
-
-/** He has told it, and does not tell it again. Null: there was nothing to tell, or he has. */
-export function toldHunt(isle: Isle, name: string): Isle | null {
-  const hunt = huntToday(isle), { crew } = isle
-  return hunt && !hunt.told.includes(name) && crew?.men.some((m) => m.name === name) ? { ...isle, crew: { ...crew, hunt: { ...hunt, told: [...hunt.told, name] } } } : null
 }
 
 /** Some of the four, and the animals that are home by their hands: `brought` whole, or put to sleep where others, `then`, fetched them. */

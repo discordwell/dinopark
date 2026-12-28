@@ -17,7 +17,7 @@ export type Chamber = 'live' | 'spent' | 'empty'
 
 /** What the free hand does at the thing it goes out to: closes on a bar and pulls it down, turns a wheel, goes round with a knob or a crank's handle (`at` is where that is now), picks up, presses. */
 /** `arm`: on his own other forearm, wherever `at` is. */
-export type Grip = 'arm' | 'lever' | 'wheel' | 'crank' | 'take' | 'press' | /** R389: his open palm held out, a treat on it. */ 'offer' | /** 555: laid on the edge of what holds him, his weight on it: E does nothing there. */ 'lean'
+export type Grip = 'arm' | 'lever' | 'wheel' | 'crank' | 'take' | 'press' | /** R389: his open palm held out, a treat on it. */ 'offer' | /** 555: laid on the edge of what holds him, his weight on it: E does nothing there. */ 'lean' | /** R447: flat on a push plate, and in with it. */ 'push' | /** R447: round the edge of a terminal's casing and in behind it, where nobody sees it: `at` is his wrist, and `behind` and `across` say how it lies. */ 'behind'
 
 /** The free (left) hand gone out toward a thing it can use. */
 export interface Reach {
@@ -36,6 +36,8 @@ export interface Reach {
   readonly rim?: number
   /** With `rim`: the way across that wheel, level and to his right, a unit long, in the frame `at` is in: seen aslant, a hand gone round it as if it faced him was a hand's width off it. Absent: it faces him. */
   readonly across?: Vec3
+  /** R447, with `across` (there the way along the wall to his right): how far his hand has gone round behind the casing, 0 to 1; and the way to that wall, level, a unit long, in the frame `at` is in. */
+  readonly behind?: { readonly in: number; readonly into: Vec3 }
 }
 
 export interface OwnHands {
@@ -88,6 +90,8 @@ export interface OwnHands {
    * and how far out it is, 0 as he carries it to 1. Absent: he has none.
    */
   readonly bottle?: { readonly parts: number; readonly took: number; readonly held?: { readonly at: Vec3; readonly way: Vec3; readonly share: number } }
+  /** R447: a fistful of wires, torn out behind a terminal so many seconds ago, there (eye space): before his eyes, and let fall. Absent: none. */
+  readonly torn?: { readonly seconds: number; readonly at: Vec3 }
   /** R381: the hand lamp at the strap of his coat: whether it burns, and seconds since its key was pressed (his left hand is at it for a moment); `asks`: its key is still to be told. Absent: he has none. */
   readonly lamp?: { readonly on: boolean; readonly seconds: number; readonly asks: boolean }
   /** R404: the key that winds the dressing in his coat round his arm is told him now, for the first time he is hurt with one and quiet enough to use it. Absent: not. */

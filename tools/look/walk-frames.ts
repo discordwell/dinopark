@@ -2,6 +2,7 @@
 // What one sees who walks at something (555, 551): he stands at the first place, in the frame of the area's first house of that PLAN (`world`: in the world's own metres), looks toward the second and walks at it;
 // a picture at each of the SECONDS (0: before he sets out). KEYS: `crouch`, `sprint`, `left`, `right`, `stand` (he does not walk), `map` (he holds the map up; `face`: at his face, over where he is), `down20` (his look so many degrees down), joined by +. Every hunter is dead.
 // AREA `road-landing`: the road that goes on from the landing. PLAN `gate0`: the places are metres aside of the area's great gate and in from it (less than nothing: outside); `gate1` on a road: that of its first arm, gate0 the one he comes out of.
+// PLAN `torn0`, `whole0`: the same by the way out of the area's first pen that lies broken, or stands whole (in from it: into the pen).
 // ISLES: a folder islands are kept in, as tools/play/lowThings.ts has them. A sheet of them all: OUT/sheet-N.jpg by whoever has a tool for it.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -19,7 +20,8 @@ import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { floorAt, groundAt, worldOf } from '../../src/core/ground/world.ts'
 import { tickOf } from '../../src/core/ids.ts'
 import type { Journey } from '../../src/contract/journey.ts'
-import { add, forward, right, scale } from '../../src/core/geom/vec2.ts'
+import type { BreachLevel } from '../../src/contract/level.ts'
+import { add, forward, right, scale, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
 import { layLeg, legAfter } from '../../src/core/journey/legs.ts'
 import { placed } from '../../src/level/built.ts'
@@ -36,6 +38,16 @@ function isleOf(seed: number): Isle {
   return isle
 }
 
+/** The way out of the Nth pen that lies broken, up its first slope, or of the Nth that stands whole, by its keepers' gate: its middle, and the way in from there. */
+function wayOut(level: BreachLevel, torn: boolean, nth: number): { readonly at: Vec2; readonly yaw: number } {
+  const land = level.land!, hatches = level.rooms!.flatMap((r) => r.hatches).filter((h) => h.stall === undefined), pits = land.pits.filter((p) => p.pen !== undefined && p.y < 0 && land.outs?.some((o) => o.pen === p.pen) === true && (hatches.find((h) => h.pen === p.pen)?.fence !== 'whole') === torn)
+  const pit = pits[nth]
+  if (pit === undefined) throw new Error(`only ${pits.length} such pens there`)
+  const r = land.ramps.find((q) => q.pit === pit.id), g = hatches.find((h) => h.pen === pit.pen)?.gate
+  const [at, to] = torn ? [{ x: r!.head[0], z: r!.head[1] }, { x: r!.foot[0], z: r!.foot[1] }] : [g!.at, g!.inside]
+  return { at, yaw: Math.atan2(-(to.x - at.x), -(to.z - at.z)) }
+}
+
 interface Walk { readonly face: readonly [number, number] | null; readonly act: BreachAct; readonly hold: Partial<FirstPersonInput>; readonly seconds: readonly number[] }
 function walkOf(spec: string): Walk {
   const [seed, named, plan, from, to, when, keys = ''] = spec.split('/') as [string, string, string, string, string, string, string?], road = named.startsWith('road-'), area = named.replace('road-', '')
@@ -44,7 +56,7 @@ function walkOf(spec: string): Walk {
   const j = there ? own : { ...own, areas: [own.areas[0]!, area as HeartId] }, k = j.areas.indexOf(area as never)
   const on: Journey = { ...j, seen: j.areas.slice(0, k + 1), done: j.areas.slice(0, k), leg: { kind: 'area', area: j.areas[k]! } }
   const act = layLeg(isle, road ? legAfter(isle, { ...on, done: j.areas.slice(0, k + 1) }, 'road') : on), { level, breach: b } = act
-  const gate = /^gate\d$/.test(plan) ? (level.road?.ends[Number(plan.slice(4))] ?? level.way!.town.gate) : null
+  const gate = /^gate\d$/.test(plan) ? (level.road?.ends[Number(plan.slice(4))] ?? level.way!.town.gate) : /^(torn|whole)\d$/.test(plan) ? wayOut(level, plan.startsWith('torn'), Number(plan.slice(-1))) : null
   const house = plan === 'world' || gate !== null ? null : level.houses?.houses.find((h) => h.plan === plan)
   if (house === undefined) throw new Error(`${spec}: no ${plan} there, but ${level.houses?.houses.map((h) => h.plan).join(', ')}`)
   const at = (p: string): { x: number; z: number } => { const [x, z] = p.split(',').map(Number) as [number, number]; return gate !== null ? add(gate.at, add(scale(right(gate.yaw), x), scale(forward(gate.yaw), z))) : house === null ? { x, z } : placed(house, { x, z }) }

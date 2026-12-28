@@ -49,7 +49,7 @@ export function mastInHand(isle: Isle, area: Area, hover: number | null, washes:
   const all = Array.from({ length: N }, (_, c) => c).filter((c) => takesMast(area, c)), near = all.filter((c) => ropeTo(sky.masts, c) <= NET.reach), can = takesNow(isle, area, near)
   const marks: Wash[] = [...washes, { cells: now, colour: '#1fb6e0', opacity: 0.2, size: 1 }, { cells: near.filter((c) => can.has(c)), colour: '#ffd23f', opacity: 0.85 }, { cells: near.filter((c) => !can.has(c)), colour: '#ed4034', opacity: 0.4 }, { cells: all.filter((c) => !near.includes(c)), colour: '#fff7c9', opacity: 0.35 }]
   const at = hover === null ? null : rockUnder(area, hover, all)
-  if (at === null) return { washes: marks, lines: hover === null ? [] : [can.size ? 'Masts stand on rock' : bad(near.length ? 'No rock in reach takes one as things stand. Point at one and it says why.' : 'No rock left in reach')] }
+  if (at === null) return { washes: marks, lines: hover === null ? [] : [can.size ? 'Masts stand on rock' : bad(near.length ? 'No rock in reach takes one: point at one to see why.' : 'No rock left in reach')] }
   const act: AreaAct = { do: 'mast', area: area.id, cell: at }
   const asked = tryAct(isle, act), short = !asked.ok && asked.refusal.code === 'cash', t = short ? tryAct({ ...isle, cashM: LENT_M }, act) : asked
   if (!t.ok) return { act, tried: t, washes: [...marks, { cells: [at], colour: '#ed4034', opacity: 0.7, size: 1 }], lines: [bad(handNo(isle, act, t.refusal))], bad: true }

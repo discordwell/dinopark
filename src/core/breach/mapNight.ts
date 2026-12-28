@@ -26,6 +26,7 @@ import { blockerKindOf, buildingDoor, gateInside, levelColliders } from '../../l
 import { stairFootOf } from './lead.ts'
 import { doorRelaysOf, rackPoint, socketsDone, socketsOf } from './power.ts'
 import { openBetween } from '../ground/sight.ts'
+import { strikesOut } from '../journey/struckOut.ts'
 import { moveCircle } from '../geom/move.ts'
 import { costFrom, fieldTo } from './way.ts'
 import { openingPoint } from './opening.ts'
@@ -33,7 +34,7 @@ import { penCentre, spawnActors, startHeadline } from './animals/spawn.ts'
 import { IGNORING } from './animals/step.ts'
 import { groundWaysOut, mendApproaches } from './wayApproach.ts'
 import type { Kind } from '../data/areas.ts'
-import type { SirenPlace } from '../data/sirens.ts'
+import type { Silence } from '../data/silences.ts'
 import { layZones } from './zones.ts'
 import { railsNear } from './coasters.ts'
 import { startRooms } from './rooms.ts'
@@ -184,7 +185,7 @@ export function startMapNight(tick: Tick, seed: number): MapNight {
  * level's things. The plain address never calls it. Called on a night at its cut or at the door (the opening not yet
  * over); `way` absent leaves the act as it is.
  */
-export function withWay(given: BreachAct, way: Way | undefined, more: { readonly rooms?: boolean; /** One keepers' hall for the whole of it (R339). */ readonly halls?: 1; /** Whose hall that is (R354). */ readonly hall?: Kind; /** How late he comes to it (R341). */ readonly late?: number; /** What its siren does to him (R371). */ readonly siren?: SirenPlace | undefined } = {}): BreachAct {
+export function withWay(given: BreachAct, way: Way | undefined, more: { readonly rooms?: boolean; /** One keepers' hall for the whole of it (R339). */ readonly halls?: 1; /** Whose hall that is (R354). */ readonly hall?: Kind; /** How late he comes to it (R341). */ readonly late?: number; /** What its silence does to him (R371). */ readonly silence?: Silence | undefined } = {}): BreachAct {
   if (way === undefined) return given
   const act = withBigOne(given)
   // 08 section 3.3: the night starts with the pistol's rounds (level.start, read where the door's load is: startSneak, doorSnapshot).
@@ -196,7 +197,7 @@ export function withWay(given: BreachAct, way: Way | undefined, more: { readonly
   // R214: and no viewing platform in the town gate's way (gateWay.ts).
   const cleared = clearTheGatesWay({ ...act.level, way: things, geometry, start: { ...act.level.start, rounds: PISTOL.rounds } })
   // home/rooms (R234): every zone's keeper room in place of the sensors (zones.ts); nothing of a sensor is laid below then.
-  const zoned = more.rooms === true ? layZones(act, cleared, more.halls, more.late, more.hall, more.siren) : null
+  const zoned = more.rooms === true ? layZones(act, cleared, more.halls, more.late, more.hall, more.silence) : null
   const laid = zoned ?? cleared
   // Round three, step 3: the sensors the gate waits for, MAP_LIE.jobsRung of the jobs (`jobsRung`).
   const approached = mendApproaches(zoned ?? { ...laid, doorRelays: jobsRung(laid) })
@@ -627,7 +628,7 @@ export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachS
   const drawn = drawnBearings(bearings, b.player.at, b.player.yaw)
   const circle = up ? { at: drawn.centre, radiusMetres: drawn.radiusMetres } : null
   const lie = next.armedAt === undefined ? next : stepLie(level, way, b, next, pressedUse, events)
-  return { ...b, mapNight: lie, map: { ...b.map, circle } }
+  return { ...b, mapNight: strikesOut(level, b, lie, events), map: { ...b.map, circle } }
 }
 
 // ---------------------------------------------------------------- the lie (08 section 4, R175 (3), R178)

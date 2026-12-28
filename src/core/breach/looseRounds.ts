@@ -1,7 +1,7 @@
 /**
  * lane/no-screen, 2026-12-22 (R238): the revolver's rounds lying in the night (LOOSE): by the guard post on the first walk,
  * by the jobs the gate waits for, by a wreck, by the town's gate and in the rooms of an area's heart; each on open ground beside the thing, where you come to it, and in
- * nobody's way; by a siren in its room, and in a house on its floor (`liesAt`). Laid once, from the level alone (`withNoScreen`), the same on every machine.
+ * nobody's way; by a terminal in its room, and in a house on its floor (`liesAt`). Laid once, from the level alone (`withNoScreen`), the same on every machine.
  */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -52,7 +52,7 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
   // far-5 learned at 810 s that the hand is the sign of use: "it was never told"). Where nothing can lie there, on the first walk, a little to the side of the way he faces.
   const back = way.checkpoint.back
   if (back !== null) lay(LOOSE.firstWalk, [[1.5, -0.3], [1.5, 0.3], [1.9, -0.5], [1.9, 0.5], [4.2, -0.75], [4.2, 0.75], [3.2, -0.7], [5.5, -0.7], [2.4, 0]].map(([ahead, side]) => ({ at: add(back.at, add(scale(forward(back.yaw), ahead!), scale(right(back.yaw), side!))), from: back.at })))
-  // By each job the gate waits for, before its box and to one side, seen from its lever; a siren's in the room it stands in (till 2026-12-24 over it, in a pen's pit).
+  // By each job the gate waits for, before its box and to one side, seen from its lever; a terminal's in the room it stands in (till 2026-12-24 over it, in a pen's pit).
   doorRelaysOf(level).forEach((id, i) => {
     const r = level.relays.find((x) => x.id === id)!
     // A box's front is local +Z: the yaw that looks out of it.

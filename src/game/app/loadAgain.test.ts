@@ -10,7 +10,7 @@ function load(kept: Map<string, string>, o: { canvas?: boolean; keeps?: boolean 
   const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { if (o.keeps === false) throw new Error('no storage'); kept.set(k, v) }, removeItem: (k: string) => { kept.delete(k) } }
   new Function('document', 'sessionStorage', 'addEventListener', 'setTimeout', 'location', code)(
     { documentElement: { dataset: data }, getElementById: () => null, createElement: () => line, body: { append: () => {} }, querySelector: () => (o.canvas === false ? null : {}) }, store,
-    (what: string, f: (e: unknown) => void) => heard.set(what, f), (f: () => void, ms: number) => { waits.push(ms / 1000); f() }, { reload: () => { loads++ } })
+    (what: string, f: (e: unknown) => void) => heard.set(what, f), (f: () => void, ms: number) => { waits.push(ms / 1000); f() }, { href: 'the page', replace: (to: string) => { if (to === 'the page') loads++ } })
   return { line, waits, loads: () => loads, happens: (what: string, e: unknown = {}) => heard.get(what)!(e) }
 }
 const lost = { target: { tagName: 'SCRIPT' } }
@@ -22,7 +22,7 @@ it('asks for the page again when one of its files has not come, longer each time
   const last = load(kept)
   last.happens('error', lost)
   expect(last.loads()).toBe(0)
-  expect(last.line).toEqual({ id: 'status', textContent: 'Dinopark could not load. Check the connection and reload the page.' })
+  expect(last.line).toEqual({ id: 'status', textContent: 'Dinopark could not load. Check the connection and refresh the page.' })
 })
 
 it('never takes the page away from somebody who has begun, nor for an error that is no missing file, and does not go round where nothing can be counted', () => {

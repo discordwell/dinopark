@@ -34,7 +34,7 @@ export function createOpeningHud(root: HTMLElement): OpeningHud {
       root.classList.toggle('raised', o?.mapRaised === true)
       door.hidden = o?.doorShut == null
       if (o?.doorShut != null) fill.style.width = `${Math.round(o.doorShut * 100)}%`
-      caught.hidden = !o || o.caught <= 0
+      caught.hidden = !o || o.caught <= 0 || o.unsaid === true
       if (o && o.caught > 0) caught.style.opacity = (0.75 * o.caught).toFixed(2)
       // R119: the tunnel's catch says where you start again, through its red and only then.
       wake.hidden = caught.hidden

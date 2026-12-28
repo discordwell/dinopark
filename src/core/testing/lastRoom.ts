@@ -1,7 +1,7 @@
-/** The one night as it stands before its last all-clear (R335), for the test door (`attack=last`), tests and tools: every other zone signalled, and he in the last zone's room at its machine. */
+/** The one night as it stands before its last sensor is seen to (R335), for the test door (`attack=last`), tests and tools: the wires of every other zone out, and he in the last zone's room before its terminal. */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
-import { ALL_CLEAR } from '../data/room.ts'
+import { TERMINAL } from '../data/terminal.ts'
 import { distance } from '../geom/vec2.ts'
 import { stepNight } from './oneNight.ts'
 
@@ -22,7 +22,7 @@ export function atTheLastRoom(given: BreachAct, zone?: number): BreachAct {
   const breach: BreachState = {
     ...b, opening: null, phase: 'crossing', doorSince: null,
     relaysOn: b.relaysOn.map((on, id) => on || jobs.has(id as never)),
-    rooms: { ...b.rooms, zones: b.rooms.zones.map((x, z) => ({ ...x, enteredAt: b.tick, ...(z === last ? {} : { lever: ALL_CLEAR.seconds, thrownAt: b.tick }) })) },
+    rooms: { ...b.rooms, zones: b.rooms.zones.map((x, z) => ({ ...x, enteredAt: b.tick, ...(z === last ? {} : { lever: TERMINAL.seconds, thrownAt: b.tick }) })) },
     mapNight: { ...b.mapNight, lockdown: { at: 'town', tick: b.tick } },
     player: { ...b.player, at: room.lever.at, yaw: room.lever.facing, pitch: 0, underground: room.hatches[0]!.pen, inside: null },
   }

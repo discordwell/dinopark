@@ -22,13 +22,13 @@ export const KNOCKER = { behind: 14, off: 1.36, high: 1.18, /** 502 (playtest fa
   lamp: 7.3, after: 8.2, answers: 2.3, says: 4.4, late: 6.5,
   /**
    * In the hall of a later area: so many seconds after he has come into it, all three from the one pipe, and his hand goes to it from the first of them on (`heard`), for as long as he is there; off the wall, and how far from a tunnel's door,
-   * the siren and what else he can do there; the best distance from the siren, and how many metres of that it is worth that one more of the doors he may come in by has it in sight (646: the lantern on it is what one sees from where one first
+   * the siren and what else he can do there; the best distance from the terminal, and how many metres of that it is worth that one more of the doors he may come in by has it in sight (646: the lantern on it is what one sees from where one first
    * hears them).
    */
   hall: {
-    after: 7, heard: 1.3, off: 0.27, door: 1.9, siren: 2.6, other: 2.6, best: 6, sight: 4,
+    after: 7, heard: 1.3, off: 0.27, door: 1.9, terminal: 2.6, other: 2.6, best: 6, sight: 4,
     /** So far to either side of what stands or hangs on the wall (roomFurniture.ts); and what is only drawn on it, in the hall's own frame, and how far from its middle (looked at on the page). */
-    clear: 0.5, drawn: { high: [{ x: 4.12, z: 8.5, r: 2.1 }], /** Its barred windows, one to either side of the siren (data/halls.ts `NETS.bars`). */ aviary: [{ x: 4.8, z: 12, r: 3.1 }, { x: -4.8, z: 12, r: 3.1 }] },
+    clear: 0.5, drawn: { high: [{ x: 4.12, z: 8.5, r: 2.1 }], /** Its barred windows, one to either side of the terminal (data/halls.ts `NETS.bars`). */ aviary: [{ x: 4.8, z: 12, r: 3.1 }, { x: -4.8, z: 12, r: 3.1 }] },
   },
 } as const
 
@@ -55,7 +55,7 @@ export const UNASKED = {
    */
   sling: { hand: { x: -3.02, out: 0.36, high: 1.2 }, wakes: 1.4, walks: 3.2, there: 6.6, lies: 46, lain: 49 },
   /**
-   * `hollow`, the old woods: what taps in the great tree of their hall is a chick, behind the board somebody nailed over a hollow of the trunk on the side away from the siren. The board comes off; it looks out, comes
+   * `hollow`, the old woods: what taps in the great tree of their hall is a chick, behind the board somebody nailed over a hollow of the trunk on the side away from the terminal. The board comes off; it looks out, comes
    * down and goes with him, a step or two behind, through the hall and the tunnel to the ladder, and stands there and looks up as he climbs.
    */
   hollow: { at: { x: 0.35, z: -3.42 }, hand: { high: 1.05, out: 0.2 }, foot: 0.7, looks: 0.9, down: 2.8, goes: 4.2 },

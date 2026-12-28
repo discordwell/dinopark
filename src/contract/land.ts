@@ -102,7 +102,9 @@ export interface LandStand {
  * R386: what lies out in the open land beside a road of the night, each to be told from every other in the dark (src/core/data/wild.ts has their bodies, src/assets/looks/brochure/wild draws them): the
  * laughing head off a roof, what an animal came in, a lorry on its side, a skeleton, a tent, the rings of a drain, a mast come down, a hollow stump, a house in ruins, a launch far from any water.
  */
-export type WildPlace = 'head' | 'crate' | 'truck' | 'bones' | 'camp' | 'rings' | 'mast' | 'hollow' | 'house' | 'boat'
+export type WildPlace = 'head' | 'crate' | 'truck' | 'bones' | 'camp' | 'rings' | 'mast' | 'hollow' | 'house' | 'boat' | AcrossRoad
+/** R437, R445: those that lie across a road of the paper's which nobody goes tonight, and nowhere else: a shuttle on its side with claws gone through its roof, the reserve's wire torn out and dragged over it. */
+export type AcrossRoad = 'bus' | 'tangle'
 
 /** `long`, `block`, `round`: something people of that area had out there, as long and low as a log, as a stack of slabs, as a boulder; `wild`: what grows or lies there by itself; `mark`: its one tall thing; `lamp`: what hangs on a lamp's post. */
 export interface RoadsideLook { readonly of: Exclude<Kind, 'resort'>; readonly piece: 'long' | 'block' | 'round' | 'wild' | 'mark' | 'lamp' }
@@ -123,6 +125,8 @@ export interface LandRun {
   /** Half its depth, and how high it stands over the ground at its foot, metres. */
   readonly half: number
   readonly top: number
+  /** R437, a `wire`: something went through it here, and what is left of it lies there as a thing of its own (the `tangle` across a road that is shut). */
+  readonly torn?: true
   /** 614: rock one comes to from either side; else it has a face to the land and a back that is only an outline against the sky. */
   readonly both?: true
 }
@@ -230,6 +234,8 @@ export interface LandLevel {
    * guests' alone, which have the wall and no fence by day too.
    */
   readonly haha: readonly { readonly pen: PenId; readonly sides: readonly LandSide[]; readonly looks: readonly LandSide[] }[]
+  /** 631, 643: the green lamp by each way out of a pen (src/core/land/outs.ts), the one that burns at the stairs out of a lane: its post, and its glass on an arm over the way, so high over the post's foot. */
+  readonly outs?: readonly { readonly pen: PenId; readonly post: Vec2; readonly glass: Vec2; readonly high: number }[]
 }
 
 export type LandSide = 'north' | 'south' | 'west' | 'east'

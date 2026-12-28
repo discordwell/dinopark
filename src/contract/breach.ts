@@ -14,6 +14,7 @@ import type { BottleEvent, BottlesNight, CallNight, HandledFind, YoungNight, Fin
 import type { Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
+import type { OpeningDeath, OutNight, ShutterNight } from './openingNight.ts'
 import type { PackSpecies, SpeciesId } from './park.ts'
 import type { ClipName } from './asset-names.ts'
 import type { GateLeave, Gun, MapNight, Way, WayEvent } from './way.ts'
@@ -187,7 +188,7 @@ export interface Actor {
   /** How often a pen's great animal has put him aside since he came in to it (LETS_BE): from the second on it lets him be. Absent: never. */
   readonly shoves?: number
   /**
-   * home/rooms (R235; 09 rule 7): it saw you go down, or the siren called it to the hatch it lives beside: it waits here, at that hatch
+   * home/rooms (R235; 09 rule 7): it saw you go down, or the horns over the hall called it to the hatch it lives beside: it waits here, at that hatch
    * (`zone`, `hatch`), until it senses you again or `until`. Absent: it waits nowhere.
    */
   readonly watches?: { readonly zone: number; readonly hatch: number; readonly at: Vec2; readonly until: Tick; /** R354: not at the hatch: it was called off it, and eats where `at` is. */ readonly eats?: true }
@@ -412,7 +413,7 @@ export interface BigHunt {
   readonly retry?: Tick
   /** Charging: the tick it runs from; until then it stands where it saw you, turned to you, and roars. */
   readonly rears?: Tick
-  /** R335: after the last siren, the tick you came up from below. Absent: not yet. */
+  /** R335: after the last sensor, the tick you came up from below. Absent: not yet. */
   readonly up?: Tick
   /** R371: in an area he comes to by road it crosses his way once, to be seen (breach/felt.ts); gone once it sets out over it. */
   readonly shows?: true
@@ -459,8 +460,8 @@ export interface Noise {
   readonly kind: NoiseKind
   readonly at: Vec2
   readonly cells: number
-  /** home/rooms (R236): a call of a zone's all-clear, whose siren is heard by itself: no job's horn sounds for it. */
-  readonly siren?: true
+  /** home/rooms (R236): a bark of the horns over a zone's hall, heard by itself: no job's horn sounds for it. */
+  readonly horns?: true
 }
 
 /** What a save stores; a reload restores it whole (r83, r86). */
@@ -616,33 +617,18 @@ export interface OpeningState {
   readonly keyAt?: number
   /** Round twenty-one (OPENING.lookHoldSeconds): when you first turned the view after the grab this try, seconds since the cut. */
   readonly lookedAt?: number
-  /** R334, the one night: what the raptor in the dome knows of you (src/core/breach/openingHunter.ts). Absent: not in yet, dead, or another night's. */
-  readonly hunter?: OpeningHunter
-  /** R334: the raptor a guard's shot killed as it had you, where it lies; and when (`sinceCut`). From then on `raptor` is its mate, once that has come in. */
-  readonly fallen?: { readonly raptor: SceneAnimal; readonly at: number; readonly member: MemberId; /** In the doorway, the leaf flung back. */ readonly door?: true }
-  /** R334: its blow has you on your back, thrown from one place to another, since `at` (`sinceCut`); the shot comes as you land. */
+  /** R334: its blow has you on your back, thrown from one place to another, since `at` (`sinceCut`). */
   readonly thrown?: { readonly from: Vec2; readonly to: Vec2; readonly at: number }
-  /** He has pushed the door himself (OPENING_HUNT.door): his own arm does it for him no more. */
+  /** He has pushed the door himself (OPENING_DOOR): his own arm does it for him no more. */
   readonly pushed?: true
   /** 461: he has clicked at the open door, and it goes to as if he held E, once. Absent: he has not, or the leaf was flung back since. */
   readonly tapped?: true
   /** When its jaws closed on his arm in the gap of the door he pushed too late, `sinceCut`. */
   readonly bitten?: number
-}
-
-/** R334: one hunter in one room, as the night's hunters are (PROWLERS): it sees what moves and passes by what is still. Seconds are `sinceCut`. */
-export interface OpeningHunter {
-  readonly does: 'sniffs' | 'listens' | 'walks' | 'looks' | 'comes'
-  /** When it began to. */
-  readonly since: number
-  /** How sure it is of you, 0 to 1: at OPENING_HUNT.sure.notices it lifts its head to you, at 1 it comes. */
-  readonly sure: number
-  /** Which place of its round (OPENING_HUNT.round) it stands at or walks to. */
-  readonly place: number
-  /** The seconds you have been still since it lifted its head. */
-  readonly still: number
-  /** Where it saw you move. */
-  readonly saw?: Vec2
+  /** R446, the one night since 2026-12-27: the shutters, the two who run, and what comes through (src/core/breach/shutters.ts); `claw`, `taken` and `pair` are then null. */
+  readonly shutters?: ShutterNight
+  /** And outside, once the door is shut: the man under the lamp (src/core/breach/outThere.ts). */
+  readonly out?: OutNight
 }
 
 export interface BreachState extends BreachSnapshot {
@@ -805,7 +791,7 @@ export interface BreachState extends BreachSnapshot {
   readonly quiet?: { readonly since: Tick; readonly sent: number; readonly toward?: Vec2; /** R256: the place you have been about, and since when (PROWLERS.linger). */ readonly about?: { readonly at: Vec2; readonly since: Tick }; /** Where you were a few seconds ago, for which way you are walking (PROWLERS.visits). */ readonly walked?: { readonly at: Vec2; readonly since: Tick }; /** How many pairs in a row had no way to come. */ readonly missed?: number }
   /** 2026-12-23: what stirs in the night where nothing hunts near you, and its clock (src/core/breach/stirs.ts). Absent: any night but the one. */
   readonly stirs?: StirsState
-  /** R377: after the night's last siren, who has gone to the town, and the one that looks after them (breach/tide.ts). Absent: before it, and wherever it is not the last. */
+  /** R377: after the last of the night's sensors, who has gone to the town, and the one that looks after them (breach/tide.ts). Absent: before it, and wherever it is not the last. */
   readonly tide?: TideNight
   /** R381: on a road that goes by an area of his that is shut tonight, the animal behind each such gate (breach/dear.ts). Absent: none has minded him yet. */
   readonly dears?: readonly DearNight[]
@@ -1004,13 +990,15 @@ export type BreachEvent =
   | { readonly kind: 'deskAsks'; readonly member: MemberId; readonly asks: MemberId; readonly at: Vec2 }
   /** R334: its blow, that throws you on your back. */
   | { readonly kind: 'domeBlow'; readonly at: Vec2 }
-  /** Its jaws have his arm in the gap of the bunker's door (OPENING_HUNT.door): he is hurt. */
+  /** Its jaws have his arm in the gap of the bunker's door (OPENING_DOOR): he is hurt. */
   | { readonly kind: 'doorBites'; readonly at: Vec2 }
-  /** R334: the raptor in the dome, each thing it does in the voice the night's hunters do it in (ProwlEvent.what). */
-  | { readonly kind: 'domeHunter'; readonly at: Vec2; readonly what: ProwlEvent['what'] }
   /** `alone`: with nothing at it yet, what follows is still running down the tunnel; its blow on the leaf is heard as it comes (view/opening.ts). */
   | { readonly kind: 'doorSlam'; readonly at: Vec2; readonly alone?: true }
   | { readonly kind: 'chomp'; readonly at: Vec2 }
+  /** R446: the man outside is taken, by his lamp; null: he is none of the detail. */
+  | { readonly kind: 'eaten'; readonly member: MemberId | null; readonly at: Vec2 }
+  /** R446: it has the player, in the room, in the tunnel or outside; the scene begins again. */
+  | { readonly kind: 'openingTakes'; readonly at: Vec2; readonly by: SpeciesId; readonly taken: OpeningDeath }
   /** R54, R59, R61, R62: an actor's attention changed this tick (a pack's animals one event each), and why. */
   | { readonly kind: 'attention'; readonly actor: ActorId; readonly at: Vec2; readonly state: AttentionState; readonly by: ActorAttention['by'] }
   /** R54: a loud act this tick, where it was and how far it carries. */
@@ -1043,7 +1031,7 @@ export type BreachEvent =
    * completes. `at` its lever; `packs` the red lamps it showed, the packs its horn now calls one at a time (0:
    * the horn calls nothing, the first job's always); `done` the sockets filled now, `needed` K.
    */
-  | { readonly kind: 'jobPulled'; readonly job: RelayId; readonly at: Vec2; readonly packs: number; readonly done: number; readonly needed: number; /** home/rooms: the job is a zone's all-clear (LevelRelay.zone): its siren is its own event. */ readonly zone?: number }
+  | { readonly kind: 'jobPulled'; readonly job: RelayId; readonly at: Vec2; readonly packs: number; readonly done: number; readonly needed: number; /** home/rooms: the job is a zone's sensor (LevelRelay.zone): it has events of its own. */ readonly zone?: number }
   /** 05 rule 11 (asked by sound): the last socket is filled and the shelter's door opens; `at` the shelter. Sent with `doorOpen`. */
   | { readonly kind: 'lastSocket'; readonly at: Vec2 }
   | { readonly kind: 'doorOpen' }
@@ -1129,8 +1117,7 @@ export type BreachEvent =
       readonly member: MemberId
       /** R372: he took this bite for you, and the wound you had is still to be seen to. */
       readonly hurtStill?: true
-      /** 'opening': the raptor in the command center (R334), which is no actor of the night's. */
-      readonly by: ActorId | 'headline' | 'opening'
+      readonly by: ActorId | 'headline'
       readonly at: Vec2
       readonly from: 'left' | 'right' | 'behind'
       readonly shotFrom: Vec2
@@ -1315,7 +1302,7 @@ export interface AnimalTickInput {
    * nothing growls or bites. Absent: false.
    */
   readonly helpless?: boolean
-  /** The one night: your hands are on a hatch's wheel or the crank, and one bite now would not be the end of you (PROWLERS.hunt.busy). */
+  /** The one night: your hands are on a hatch's wheel, and one bite now would not be the end of you (PROWLERS.hunt.busy). */
   readonly busy?: true
 }
 

@@ -26,23 +26,23 @@ export const MOVE_NOTE = {
 
 export const MOVE_WORDS = {
   // R259 (play-run-2, play-run-3: "no hint of the odds", "felt like being tricked"): the odds are said before the money goes.
-  lobbyDoes: 'They fight the closure for you. A long shot, and the money is gone either way.',
+  lobbyDoes: 'They fight the closure, a long shot, and keep the money.',
   goOn: 'Go on',
   lobby: 'Lobbyists',
   move: 'Move to the island',
   /** The same before the island is named (R329); what it does stands under it. */
   leave: 'Shut the gate and pack',
-  leaveDoes: (cashM: number, councilM: number, startM: number): string => `Nobody has found us a place yet. We wait for one with everything in crates, and earn nothing till then. Only the houses and the walks stay behind. Your $${cashM.toFixed(1)}M, and $${councilM.toFixed(1)}M from whoever takes us in: $${startM.toFixed(1)}M to start with.`,
+  leaveDoes: (startM: number): string => `We wait for a place, earn nothing, and start with $${startM.toFixed(1)}M.`,
   /** Before the assistant's news, for one who did not stay for it. */
-  waited: (months: number): string => `The gate is shut and everything is in crates. ${months === 1 ? 'A month' : `${['Two', 'Three', 'Four', 'Five', 'Six'][months - 2] ?? months} months`} later:`,
+  waited: (months: number): string => `${months === 1 ? 'A month' : `${['Two', 'Three', 'Four', 'Five', 'Six'][months - 2] ?? months} months`} in crates later:`,
   // Round twenty-three (stranger Z): what the click does to the money stands under the button, before it.
   moveDoes: (cashM: number, councilM: number, startM: number): string => `Your $${cashM.toFixed(1)}M, and $${councilM.toFixed(1)}M from the island council: $${startM.toFixed(1)}M to start with.`,
   /** After it, what the money is for over there: he had 47M in the closing year, and "money is no longer a limit" (day-6, D278). */
   nextPieceM: 30, // the island's cheapest piece with a heart; its own prices are not in what the plain address loads (plainAddress.test.ts), and said.test.ts holds the two together
-  next: (m: number): string => `One piece of the island is ours as we land. The next costs $${m}M.`,
+  next: (m: number): string => `One piece of the island is ours; the next costs $${m}M.`,
   endForced: 'The clock ran out, and the park moved.',
   /** The last card, under a photograph of it: how long, who came, and who goes with him. */
-  endDays: (open: number, guests: number, best: number): string => `${open} days. ${guests.toLocaleString('en-US')} people came, ${best.toLocaleString('en-US')} of them on the best one.`,
+  endDays: (open: number, guests: number, best: number): string => `${guests.toLocaleString('en-US')} people came in ${open} days, ${best.toLocaleString('en-US')} on the best one.`,
   endGo: (animals: number): string => (animals === 1 ? 'And one animal goes with us:' : `And ${animals} animals go with us:`),
   /** What was made for them, and the rides (R329): read from the packing list, as the crates are. */
   endThings: (looks: number, statues: number, garden: boolean, gondola: string | null, drawings: readonly string[], shipped: readonly string[] = []): string => {

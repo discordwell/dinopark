@@ -16,7 +16,7 @@ import { cos, sin } from '../geom/exactMath.ts'
 import { createColliderSet, type ColliderSet } from '../geom/colliders.ts'
 import { gapTo, shapeBounds, signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
 import { onTheTownsRoad } from '../breach/gateWay.ts'
-import { biteGround } from '../breach/biteStage.ts'
+import { openingGround } from '../breach/outPlace.ts'
 import { townGround } from '../breach/townWall.ts'
 import { standBodies, thingPieces } from './bodies.ts'
 import { standLies } from './rests.ts'
@@ -31,10 +31,9 @@ import { layDoors, layTracks, layWalks, rolled, streamsOf, type Paths } from './
 import { Tiles } from './place/route.ts'
 import { decksOf, SIDES, siteOf, type Site, type SitePen } from './place/site.ts'
 import { LAND_ENDS } from '../data/wild.ts'
+import { outsOf } from './outs.ts'
 import { waysAcross } from './place/across.ts'
-
-/** What of the flat night never stands on the land: the river is waded, and what grew or stood along the walk is laid again. */
-const GONE = /^(water|trunk|body):/
+import { GONE_ON_LAND } from './gone.ts'
 
 /** The site with these pens level with the ground round them. */
 function standingLevel(site: Site, pens: readonly SitePen['id'][]): Site {
@@ -52,7 +51,7 @@ function unbrokenOf(level: BreachLevel, park: ParkState): Unbroken {
   const had = unbroken.get(level)
   if (had !== undefined && had.park === park) return had
   const site = siteOf(level, park)
-  const stays = level.geometry.colliders.filter((c) => c.blocksMove && !GONE.test(c.id))
+  const stays = level.geometry.colliders.filter((c) => c.blocksMove && !GONE_ON_LAND.test(c.id))
   // The benches the night draws beside its decks have their bodies only once all of it is laid (heights.ts): a kiosk stood round one, sunshades over others, and one in the mouth of a drain.
   const benches = site.benches.map((at, i): Collider => ({ id: `bench:${i}`, shape: { kind: 'circle', center: at, radius: BENCH }, blocksMove: true, blocksSight: false }))
   const solids = createColliderSet([...stays.filter((c) => !c.id.startsWith('site:')), ...benches])
@@ -184,7 +183,7 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
   const dry = tiles.copy()
   for (const b of [...decksOf(stays), ...site.benches.map((p) => ({ min: { x: p.x - BENCH, z: p.z - BENCH }, max: { x: p.x + BENCH, z: p.z + BENCH } })), ...townGround(level)]) dry.solid(b, (q) => outOfBox(b, 0, q.x, q.z))
   // Nor does one run under the opening's bite (446: on island 1 the two fought over a ditch two metres deep, standing on the air).
-  for (const s of biteGround(level)) dry.solid({ min: s.at, max: s.at }, (p) => distance(p, s.at) - s.radius)
+  for (const s of openingGround(level)) dry.solid({ min: s.at, max: s.at }, (p) => distance(p, s.at) - s.radius)
   const drains = drainsOf(site, dry, cuts, [...walks.ways, ...tracks.ways], streams, [...walks.crossings, ...tracks.crossings])
   const dug: Cuts = { ...cuts, pits: [...cuts.pits, ...drains.pits], level: [...cuts.level, ...drains.level] }
   const crossings = [...walks.crossings, ...tracks.crossings, ...drains.pipes]
@@ -225,7 +224,8 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
   const stood: LandLevel = { ...flat, stands: [...flat.stands, ...planted.stands.filter(off)] }
   const ways = zones.map((_, i) => waysAcross(site, level, stood, dug, drains, solids, i))
   planted.cover(ways.flat().map((w) => w.at))
-  return { ...stood, stands: [...bare.stands, ...planted.stands.filter(off)], zones: zones.map((z, i) => ({ ...z, ways: ways[i]! })) }
+  const stands = [...bare.stands, ...planted.stands.filter(off)]
+  return { ...stood, stands, zones: zones.map((z, i) => ({ ...z, ways: ways[i]! })), outs: outsOf(site.pens, bare.ramps, stands) }
 }
 
 /**
@@ -309,7 +309,7 @@ function chuteIn(land: LandLevel, c: Collider): { readonly run: LandRun; readonl
 
 /** Whether something of the flat night still stands on the land: not the river, nor what the land lays again, nor a fence on a side guests look in from. */
 export function flatKept(_level: BreachLevel, land: LandLevel, c: Collider): boolean {
-  if (GONE.test(c.id)) return false
+  if (GONE_ON_LAND.test(c.id)) return false
   const [kind, pen] = c.id.split(':')
   const b = shapeBounds(c.shape)
   const middle = { x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 }

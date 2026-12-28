@@ -1,7 +1,7 @@
 import { Cut, PI, arc, clamp, define, ink, instance, paper, sides, tile, type V } from '../kit.ts'
 import { downGlass, porthole, hatchSight } from '../porthole.ts'
 import { ROOM_LOOK } from '../../../../core/data/room.ts'
-import { ROOM_ART } from '../../../../core/data/roomArt.ts'
+import { handleAt, ROOM_ART } from '../../../../core/data/roomArt.ts'
 
 /**
  * 2026-12-23: a hatch is found from every side of its pen. Three players of four walked round one, or into it, in the dark: its glow
@@ -57,9 +57,10 @@ function byItsLamp(m: Cut) {
 }
 
 // The raised back of the manhole gives the porthole a solid angle even
-// at fence height. Pivot on the high tangent. The wheel rides the leaf.
+// at fence height. Pivot on the high tangent. The handle rides the leaf.
 /** Seen from its pen with the shaft itself under it (keeper.shaft): no picture of a lit well. */
 const OPEN = 5
+const HANDLE = ROOM_ART.grip.handle, HUB = HANDLE.hub
 export default define(
   'zone.hatch',
   (press, variant) => {
@@ -165,9 +166,9 @@ export default define(
     else {
       lid.disc('#547876', 0, 0.011, 0.6, 0.345, 0.345, 16)
       // A small warm inspection pane sits low in the pale pressure ring. It
-      // gives the outside eye a destination before the wheel resolves close.
+      // gives the outside eye a destination before the handle resolves close.
       lid.surface = tile.interlock
-      lid.disc('#ffe4a2', 0, 0.14, 1.08, 0.18, 0.18, 12)
+      lid.disc('#ffe4a2', 0, 0.143, 1.0, 0.12, 0.12, 10)
       lid.surface = tile.armour
     }
     lid.surface = tile.armour
@@ -198,40 +199,25 @@ export default define(
       const [x, z] = arc(i, 8)
       lid.disc(iron, x * 0.386, -0.046, 0.6 + z * 0.386, 0.019, 0.019, 5)
     }
-    lid.post(pitch, 0, 0.145, 1.38, 0.19, 0.09, 0.17, 10)
-    lid.post(lip, 0, 0.204, 1.38, 0.1, 0.15, 0.076)
+    // R447 (the owner, 2026-12-27, of a crank: "it doesn't fit the setting"): a dish let into the lid, a ring round it, and in it a handle that lies flat till it is wanted. Two marks on the ring: where it lies shut, and where it is open.
+    lid.lathe((_, j) => [iron, lip, iron, pitch][j]!, [[0.094, 0.3, 0.3, 0, HUB[2]], [0.158, 0.285, 0.285, 0, HUB[2]], [0.158, 0.25, 0.25, 0, HUB[2]], [0.098, 0.235, 0.235, 0, HUB[2]], [0.097, 0, 0, 0, HUB[2]]], 16, false)
+    for (const [x, z, col] of [[-0.27, 0, ink], [0, 0.27, '#ffca51']] as const) lid.at([x, 0.1595, HUB[2] + z], 0, () => lid.panel(col, 0, 0, 0, 0.05, 0.05), 1, 0, -PI / 2)
     const hinge = lid.finish(false)
     hinge.position.set(0, 0.8 + s, -c)
     root.add(hinge)
-    const wheel = new Cut(press)
-    wheel.surface = tile.armour
-    wheel.lathe(
-      (_, i) => [iron, '#c18224', '#ffca51', '#814916', iron][i]!,
-      [
-        [-0.037, 0.31, 0.31],
-        [-0.033, 0.39, 0.39],
-        [0.018, 0.4, 0.4],
-        [0.052, 0.363, 0.363],
-        [0.024, 0.31, 0.31],
-        [-0.037, 0.31, 0.31],
-      ],
-      16,
-      false,
-    )
-    // Four long faces to a spoke: its ends stand in the hub and in the rim.
-    const spoke = [[-0.033, 0.026], [0.033, 0.026], [0.033, -0.026], [-0.033, -0.026]] as const
-    for (let i = 0; i < 5; i++)
-      wheel.at([0, 0, 0], (i * 2 * PI) / 5, () => spoke.forEach(([x, y], k) => { const [u, v] = spoke[(k + 1) % 4]!; wheel.quad('#efae31', [x, y, 0.35], [u, v, 0.35], [u, v, 0.03], [x, y, 0.03]) }))
-    wheel.post(iron, 0, 0.01, 0, 0.11, 0.09, 0.09, 8)
-    wheel.post(lip, 0, 0.069, 0, 0.055, 0.036, 0.055, 6)
-    // The knob's stem, from the rim up into the knob: no ends either.
-    wheel.lathe(ink, [[0, 0.048, 0.048, 0, 0.354], [0.147, 0.048, 0.048, 0, 0.354]], 8, false)
-    wheel.post(paper, 0, 0.155, 0.354, 0.057, 0.057)
-    const handle = wheel.finish(false)
-    handle.position.set(0, 0.28, 1.38)
+    // The handle: a yellow bar in a dark grip at either end, on a stem that stays down in the dish.
+    const bar = new Cut(press)
+    bar.surface = tile.armour
+    bar.box('#ffca51', 0, 0, 0, 0.34, 0.045, 0.062)
+    for (const x of sides) bar.box(ink, x * 0.175, 0, 0, 0.09, 0.055, 0.074)
+    bar.box('#c18224', 0, 0.026, 0, 0.12, 0.012, 0.074)
+    bar.post(lip, 0, -HANDLE.lifts / 2 - 0.02, 0, 0.032, HANDLE.lifts, 0.032, 8)
+    const handle = bar.finish(false)
     hinge.add(handle)
     const a = instance(root, { turn: 1, open: ROOM_ART.lid.over }, (clip, t) => {
-      handle.rotation.y = -PI * 1.5 * (clip === 'open' ? 1 : clamp(t))
+      const { up, round } = handleAt(clip === 'open' ? 1 : clamp(t))
+      handle.position.set(0, HUB[1] + HANDLE.lifts * up, HUB[2])
+      handle.rotation.y = 2 * PI * HANDLE.turns * round
       hinge.rotation.x = slope - (clip === 'open' ? 1.91 * Math.min(ROOM_ART.lid.over, Math.max(0, t)) : 0)
     })
     a.setPose('turn', 0)

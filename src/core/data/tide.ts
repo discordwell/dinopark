@@ -1,6 +1,6 @@
 /**
- * R377, 2026-12-26 (playtest far-6: after the last siren "more than three minutes, tunnel and park, with no animal at all, when it should have been the height of the night"): nobody comes to the wheel
- * (SIREN.nobody), for all that hunts has gone one way, to the town: a tide going out. From the lid to the area's gate, and on the road to the town, he hears them far off, one answering another, each time
+ * R377, 2026-12-26 (playtest far-6: after the last sensor "more than three minutes, tunnel and park, with no animal at all, when it should have been the height of the night"): nobody comes to the wheel
+ * (SILENCE.nobody), for all that hunts has gone one way, to the town: a tide going out. From the lid to the area's gate, and on the road to the town, he hears them far off, one answering another, each time
  * farther on, and walks over their prints; before the gate one of them stands and looks after the others. Metres and seconds; every number a [guess].
  */
 import type { PrintOf } from '../../contract/journey.ts'
@@ -35,6 +35,6 @@ export const TIDE = {
   one: { stands: { aside: [8, 10, 12, 14], before: [7, 9.5, 12, 14.5, 17, 20] }, sees: 36, waits: 44, calls: 1.9, goes: 4.6, beyond: 46, gate: 2.6, breath: 14, breathEvery: 4.6 },
   /** What they left lying on the road to the town: what a pair was eating, at so much of the way to where they leave the road; and farther on the park's own toy, that one of them had carried so far. So far beside his line, on so much open ground; the kill has a body. */
   left: { kill: { at: [0.3, 0.36, 0.24, 0.42], room: 1.2, radius: 0.85, high: 0.7, /** Clear of the jeep, whichever side of the road it keeps to. */ aside: [4.5, -4.5, 5.1, -5.1] }, toy: { at: [0.64, 0.7, 0.58, 0.76], room: 0.7, aside: [1.7, -1.7, 2.3, -2.3, 1.1, -1.1] } },
-  /** What stands in the pens stands at the end of them that is farthest from the lid, till so long after the siren. */
+  /** What stands in the pens stands at the end of them that is farthest from the lid, till so long after the sensor is out. */
   pens: 900,
 } as const

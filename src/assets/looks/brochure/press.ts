@@ -966,6 +966,8 @@ function printShop(night: boolean) {
       else if (pool === 'ember') colour.set(1, .5, .2, glow)
       else if (pool === 'brood') colour.set(1, .58, .24, glow)
       else if (pool === 'sky') colour.set(.5, .72, 1, glow)
+      else if (pool === 'glass') colour.set(.42, 1, .58, glow)
+      else if (pool === 'spit') colour.set(.52, .8, 1, glow)
       else if (pool === 'tube') colour.set(.86, .98, 1, glow)
       else if (pool === 'beam') colour.set(1, .95, .8, glow)
       else if (pool === 'hall') colour.set(1, .84, .55, glow)

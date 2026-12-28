@@ -23,6 +23,7 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, LampView } from '../../contract/view.ts'
 import { CLOSED_CENTER, DRESSING, HAND_LAMP, HELD_LIGHT, MUZZLE_FLASH, NIGHT_PRINT, PISTOL_HELD, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
 import { ROOM_ART } from '../../core/data/roomArt.ts'
+import { TERMINAL } from '../../core/data/terminal.ts'
 import { LAND_LOOK } from '../../core/data/land.ts'
 import { rainfall } from '../../gfx/lighting.ts'
 import type { BriefLight } from './brief.ts'
@@ -59,6 +60,8 @@ export interface NightFrame {
   readonly behindDoor?: Bounds
   /** R371: what of their current the lamps down there have left (RoomView.current). */
   readonly current?: number
+  /** R447: how far his eyes are used to a terminal's glass (RoomView.dazed). */
+  readonly dazed?: number
   /** The eye is under a house's roof (FirstPersonView.roofed). */
   readonly roofed?: boolean
   /** Look round eighteen: the muzzle's flash this frame, 0 to 1 (brief.ts createMuzzleFlash, MUZZLE_FLASH). */
@@ -193,7 +196,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         node.material = Array.isArray(node.material) ? node.material.map((m) => patch(m, asset)) : patch(node.material, asset)
       })
     },
-    frame(lamps, brief, eye, time, moving = [], { interior = false, below = false, inRoom = false, behindDoor, current = 1, roofed = false, flash = 0, feet, look, ground = () => 0 } = {}) {
+    frame(lamps, brief, eye, time, moving = [], { interior = false, below = false, inRoom = false, behindDoor, current = 1, dazed = 0, roofed = false, flash = 0, feet, look, ground = () => 0 } = {}) {
       // Coming in from the rain the eye takes half a second to lose the light of the sky.
       const goes = roofed ? UNDER_ROOF.share : 0
       under = { at: time, share: under === null ? goes : under.share + (goes - under.share) * Math.min(1, Math.max(0, time - under.at) / UNDER_ROOF.seconds) }
@@ -217,7 +220,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
       if (current < 1) for (const [i, l] of lights.entries()) lights[i] = [l[0], l[1], l[2], l[3] * current, l[4], l[5], l[6]] as Light
       // Nearest the eye first, so the held pieces' few (HELD_LIGHT) are the nearest; the world sums them all in any order.
       lights.sort((a, b) => (a[0] - eye.x) ** 2 + (a[1] - eye.y) ** 2 + (a[2] - eye.z) ** 2 - ((b[0] - eye.x) ** 2 + (b[1] - eye.y) ** 2 + (b[2] - eye.z) ** 2))
-      const base = { ...P.lighting, ...(feet === undefined ? {} : landLight(feet)), ...(below ? underLight(flash, current) : openAir(interior ? 0 : flash)), interior, roofed: under.share, current }
+      const base = { ...P.lighting, ...(feet === undefined ? {} : landLight(feet)), ...(below ? underLight(flash, current, dazed) : openAir(interior ? 0 : flash)), interior, roofed: under.share, current }
       shop.setLights({ ...(look ? look.light(base, look.at) : base), lamps: look ? look.lamps(lights, look.at) : lights, time, viewport: [viewport.x, viewport.y] })
     },
     dispose() {
@@ -247,10 +250,10 @@ function openAir(k: number) {
   return { ambient: N.ambient, lambert: N.lambert, mist: { strength: N.mist.strength }, dyed: N.dyed, eye, fog: { ...fog, bank: N.fog.bank } }
 }
 /** The light under the ground (ROOM_ART.light): the lamps' own, no bank of fog and no mist, a weaker light at the eye. */
-function underLight(flash: number, current: number) {
+function underLight(flash: number, current: number, dazed: number) {
   const { eye, fog } = flashLight(flash)
-  const L = ROOM_ART.light, left = L.dark + (1 - L.dark) * current
-  return { ambient: L.ambient * left, lambert: L.lambert * left, mist: { strength: 0 }, dyed: L.dyed, eye: { ...eye, power: Math.max(L.eye, eye.power - nightDefaults.eye.power + L.eye) * left }, fog: { ...fog, bank: L.bank } }
+  const L = ROOM_ART.light, left = L.dark + (1 - L.dark) * current, D = TERMINAL.dark, sees = 1 - (1 - D.eyes) * dazed, air = left * (1 - (1 - D.air) * dazed)
+  return { ambient: L.ambient * air, lambert: L.lambert * air, mist: { strength: 0 }, dyed: L.dyed, eye: { ...eye, power: Math.max(L.eye, eye.power - nightDefaults.eye.power + L.eye) * left * sees }, fog: { ...fog, bank: L.bank } }
 }
 
 /** The banners' torches not in their dip this moment: each dips for a moment every few seconds, out of step with the next. */
@@ -294,8 +297,8 @@ export function createMovingLights(which: (asset: string) => boolean = (a) => MO
   return (entities) =>
     entities.flatMap((e) => {
       if (!which(e.asset)) return []
-      // A moving tail, and (R102) the hand-lamp walking behind an unpowered station's shutters.
-      const timed = e.asset === 'vehicle.helicopter' || (e.asset === 'station.security' && e.clip === 'unpowered')
+      // A moving tail, (R102) the hand-lamp walking behind an unpowered station's shutters, and (R447) a tube that loses its picture and the spark behind it.
+      const timed = e.asset === 'vehicle.helicopter' || e.asset === 'keeper.terminal' || e.asset === 'keeper.beside' || (e.asset === 'station.security' && e.clip === 'unpowered')
       const state = [e.asset, e.clip, e.variant, e.at.x, e.at.y, e.at.z, e.facing, e.scale, e.length, timed ? e.clipTime : 0, e.tilt, e.roll].join('|')
       const cached = memo.get(e.key)
       if (cached?.state === state) return cached.points
@@ -317,7 +320,7 @@ export function handLamps(entities: readonly EntityView[]): HandLamp[] {
 }
 
 // R214: and the town's gate, whose lamps light its way once it stands open.
-const MOVING_LIGHTS = new Set(['building.strongpoint', 'building.bunker', 'vehicle.helicopter', 'relay.box', 'station.ammo', 'station.security', 'gate.containment', 'keeper.clear',
+const MOVING_LIGHTS = new Set(['opening.shutters', 'building.strongpoint', 'building.bunker', 'vehicle.helicopter', 'relay.box', 'station.ammo', 'station.security', 'gate.containment', 'keeper.terminal', 'keeper.beside',
   // The keepers' lamps, drawn with the zone you are under (home/rooms).
   'keeper.lamp', 'keeper.along', 'keeper.shaft', 'keeper.door', 'keeper.hall', 'keeper.bay', 'keeper.rack', 'keeper.bench',
   'keeper.own.hall', 'keeper.own.piece', 'keeper.own.thing', 'keeper.behind', 'keeper.happens', 'keeper.rails', 'keeper.handcar', 'keeper.dinner', 'keeper.chest',

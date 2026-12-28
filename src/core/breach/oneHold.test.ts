@@ -41,13 +41,13 @@ function before(act: BreachAct, thing: Vec2, front: number, calm = true): Breach
   return { ...act, breach: { ...b, opening: null, armed: true, phase: 'crossing', tick: Math.max(b.tick, 5000) as Tick, actors: calm ? b.actors.map((a) => ({ ...a, mode: 'dead' as const })) : b.actors, player: { ...b.player, at, yaw: Math.atan2(-(thing.x - at.x), -(thing.z - at.z)), pitch: 0, inside: null, underground: act.level.rooms![zone]!.hatches[0]!.pen } } }
 }
 const atTheWork = (act: BreachAct, calm = true): BreachAct => { const zone = act.level.rooms!.length - 1, room = act.level.rooms![zone]!, { at, facing } = workPlace(room, hallWorkOf(act.level, zone)!); return before(act, at, facing, calm) }
-const atTheCrank = (act: BreachAct): BreachAct => { const { lever } = act.level.rooms!.at(-1)!, on = before(act, lever.at, 0); return { ...on, breach: { ...on.breach, player: { ...on.breach.player, at: lever.at, yaw: lever.facing } } } }
+const atTheTerminal = (act: BreachAct): BreachAct => { const { lever } = act.level.rooms!.at(-1)!, on = before(act, lever.at, 0); return { ...on, breach: { ...on.breach, player: { ...on.breach.player, at: lever.at, yaw: lever.facing } } } }
 const lever = (act: BreachAct): number => act.breach.rooms!.zones.at(-1)!.lever
 
 // Playtest day-6, 2026-12-27 (592): four short presses at the straw chute, seven seconds: "short presses do nothing and nobody says so".
 describe('592: a tap at what is worked by holding E', () => {
-  it.each(['the siren', 'the work of a hall'])('has his hand close on it and slide off, heard once, and out to it again: %s', (what) => {
-    let act = what === 'the siren' ? atTheCrank(laid.get('woods')!) : atTheWork(laid.get('stables')!), slipped = 0
+  it('has his hand close on it and slide off, heard once, and out to it again', () => {
+    let act = atTheWork(laid.get('stables')!), slipped = 0
     const reach = () => breachView(act, []).hands!.reach!
     for (let i = 0; i < 6; i++) act = step(act, { use: true }).act
     let most = 0
@@ -70,27 +70,27 @@ describe('592: a tap at what is worked by holding E', () => {
 })
 
 describe('457: a hand that has finished one thing', () => {
-  it.each(['woods', 'stables'] as const)('does not begin the siren by the same press: %s', (area) => {
+  it.each(['woods', 'stables'] as const)('does not go in behind the terminal by the same press: %s', (area) => {
     let act = atTheWork(laid.get(area)!), done = 0
     expect(usableOf(act.level, act.breach)?.kind).toBe('own')
     for (let i = 0; i < 4 * TICK_HZ; i++) { const s = step(act, { use: true }); act = s.act; done += s.events.filter((e) => e.kind === 'hallDone').length }
     expect(done).toBe(1)
-    // Turned round to the crank with E down yet.
-    act = atTheCrank(act)
-    expect(usableOf(act.level, act.breach)?.kind).toBe('crank')
+    // Turned round to the terminal with E down yet.
+    act = atTheTerminal(act)
+    expect(usableOf(act.level, act.breach)?.kind).toBe('terminal')
     for (let i = 0; i < 2 * TICK_HZ; i++) act = step(act, { use: true }).act
     expect(lever(act)).toBe(0)
     // His hand is out to it, open, and waits.
-    expect(breachView(act, []).hands!.reach).toMatchObject({ grip: 'crank', done: null })
+    expect(breachView(act, []).hands!.reach).toMatchObject({ grip: 'behind', done: null })
     act = step(act, {}).act
-    for (let i = 0; i < TICK_HZ; i++) act = step(act, { use: true }).act
+    for (let i = 0; i < 3.5 * TICK_HZ; i++) act = step(act, { use: true }).act
     expect(lever(act)).toBeGreaterThan(0.5)
   })
   it('while E pressed on the way to a thing takes hold of it as it comes to hand, and is not let go of by a glance aside', () => {
-    const at = atTheCrank(laid.get('woods')!), away: BreachAct = { ...at, breach: { ...at.breach, player: { ...at.breach.player, yaw: at.breach.player.yaw + Math.PI } } }
+    const at = atTheTerminal(laid.get('woods')!), away: BreachAct = { ...at, breach: { ...at.breach, player: { ...at.breach.player, yaw: at.breach.player.yaw + Math.PI } } }
     let act = step(away, { use: true }).act
     act = { ...act, breach: { ...act.breach, player: { ...act.breach.player, yaw: at.breach.player.yaw } } }
-    for (let i = 0; i < TICK_HZ; i++) act = step(act, { use: true, yawDelta: i > 10 && i < 20 ? 0.12 : 0 }).act
+    for (let i = 0; i < 3.5 * TICK_HZ; i++) act = step(act, { use: true, yawDelta: i > 10 && i < 20 ? 0.12 : 0 }).act
     expect(lever(act)).toBeGreaterThan(0.5)
   })
 })

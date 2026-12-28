@@ -38,10 +38,15 @@ async function fixture(name: string, seed: ReturnType<typeof seedOf>): Promise<G
   throw new Error(`no fixture named ${name}; try breach or ending`)
 }
 
+/** A park's cells are arrays of small numbers, which JSON writes as objects; the night's paper photographs the park he built and wants them as they were (2026-12-28). */
+const CELLS: Readonly<Record<string, { from(cells: number[]): Uint8Array | Int16Array }>> = { kind: Uint8Array, owner: Int16Array, pathParent: Int16Array, laneParent: Int16Array }
+const asWritten = (key: string, value: unknown): unknown =>
+  Object.hasOwn(CELLS, key) && typeof value === 'object' && value !== null && !Array.isArray(value) && '0' in value ? CELLS[key]!.from(Object.values(value) as number[]) : value
+
 async function saved(file: string): Promise<GameState> {
   const response = await fetch(new URL(file, location.href))
   if (!response.ok) throw new Error(`cannot load the state ${file}: ${response.status}`)
-  return (await response.json()) as GameState
+  return JSON.parse(await response.text(), asWritten) as GameState
 }
 
 export async function openDevState(stage: Stage, params: URLSearchParams, headless: boolean): Promise<void> {

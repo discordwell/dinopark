@@ -1,5 +1,5 @@
 /**
- * R371, 144: as a siren holds, the door he came by is bolted for the night, and he leaves by another. Done wrong it is a dead end: from every hall, by every door, whatever its area's place in his
+ * R371, 144: as the wires come out, the door he came by is bolted for the night, and he leaves by another. Done wrong it is a dead end: from every hall, by every door, whatever its area's place in his
  * night, he still gets out and on. (Asked of 24 islands, 528 halls and 2304 doors as it was built; here of two.)
  */
 import { describe, expect, it } from 'vitest'
@@ -19,7 +19,7 @@ import { tunnelLegs, walkBelow } from './roomPlace.ts'
 
 const OTHERS: readonly HeartId[] = ['stables', 'hatchery', 'safari', 'aviary', 'high']
 
-describe('the door he came by, once its siren holds', () => {
+describe('the door he came by, once its sensor is out', () => {
   it.each([[8, 'landing', 0], [8, 'safari', 1], [8, 'stables', 2], [8, 'high', 3], [10, 'hatchery', 3], [10, 'stables', 1]] as const)('is no dead end: island %i, %s, his area %i', (seed, area, nth) => {
     const played = playIsle(seed, landingZoo(seed), 'sensible', 22, { breeds: 'none' }).isle
     const isle = areaOf(played, area) === undefined ? { ...played, areas: [...played.areas, newArea(seed, area, 0)] } : played

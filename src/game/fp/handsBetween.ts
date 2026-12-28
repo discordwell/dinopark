@@ -24,6 +24,8 @@ export function handsBetween(was: OwnHandsView, now: OwnHandsView, k: number): O
     loading: now.loading === null || was.loading?.of !== now.loading.of ? now.loading : { of: now.loading.of, share: on(was.loading.share, now.loading.share, k) },
     magazine: now.magazine === null || was.magazine === null ? now.magazine : { ...now.magazine, out: to(was.magazine.out, now.magazine.out, k) },
     took: now.took === null || was.took === null ? now.took : { ...now.took, seconds: on(was.took.seconds, now.took.seconds, k) }, binding: now.binding === null || was.binding === null ? now.binding : on(was.binding, now.binding, k),
+    // R447: the wires in his fist, up before his eyes and falling.
+    ...(now.torn === undefined || was.torn === undefined ? {} : { torn: { ...now.torn, seconds: on(was.torn.seconds, now.torn.seconds, k) } }),
     walk: { ...now.walk, metres: to(was.walk.metres, now.walk.metres, k) }, low: to(was.low, now.low, k), seconds: to(was.seconds, now.seconds, k),
   }
 }

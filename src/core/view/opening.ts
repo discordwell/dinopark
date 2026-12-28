@@ -13,12 +13,14 @@ import type { BreachState, OpeningState, SceneAnimal } from '../../contract/brea
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { CameraView, EntityView, FirstPersonView, HudView, Keycap, LampView, OpeningMoment, OpeningView, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
-import type { GuardScene } from '../../contract/view.ts'
-import { guardSceneSeconds, guardShots } from '../guardScene.ts'
 import { GRAB_AT, mapReadyAt, openingPoint, raptorAt, pairAt, planPoint, runsFor, type PlanPoint } from '../breach/opening.ts'
 import { SET } from './openingSet.ts'
-import { LONG } from '../data/animals.ts'
-import { CHOMP, DOGS, DOOR_TRIES, OPENING, OPENING_HUNT, OPENING_PLAN } from '../data/opening.ts'
+import { noseOf } from '../data/animals.ts'
+import { domeLampBurns, gapLamps, roomEntities, shutterMoments, shuttersShake, sitsLower } from './shuttersView.ts'
+import { outAir, outEntities, outLamps, outLeft, outMoments } from './outThereView.ts'
+import { WAKE } from '../data/breach.ts'
+import { SHUTTERS, TEARS } from '../data/openingNight.ts'
+import { CHOMP, DOGS, DOOR_TRIES, OPENING, OPENING_DOOR, OPENING_PLAN } from '../data/opening.ts'
 import { PROWL_LOOK, PROWL_VOICES } from '../data/prowl.ts'
 import { TIDE } from '../data/tide.ts'
 import { biteStage } from '../breach/biteStage.ts'
@@ -26,8 +28,7 @@ import { groundAt } from '../ground/world.ts'
 import type { PrintOf } from '../../contract/journey.ts'
 import { lampBurns } from './landView.ts'
 import { printEntity } from './tideView.ts'
-import { cutsOf } from './cuts.ts'
-import { BITE_STAGE, CHECKPOINT_EYE, CLAW_WAIT, DOOR_WHEEL, FALLEN, HANDS, KEYCAP_AT, MAP_FACE, TELL } from '../data/look.ts'
+import { BITE_STAGE, CHECKPOINT_EYE, CLAW_WAIT, DOOR_WHEEL, HANDS, KEYCAP_AT, MAP_FACE, TELL } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -216,9 +217,6 @@ function stagedPair(level: BreachLevel, o: OpeningState): { large: SceneAnimal; 
   return { large: { ...pair.large, at: mark }, small: { ...drawnSmall, at: mark }, bite: { large: level.opening.pair.large, mark: on(mark, groundAt(level, mark)), facing, seconds } }
 }
 
-/** The living raptor's entity: his killer's mate (OpeningState.fallen) is another. */
-export const raptorKey = (o: Pick<OpeningState, 'fallen'>): string => (o.fallen === undefined ? 'opening:raptor' : 'opening:mate')
-
 /** The one walk lamp that lights the bite (breach/biteStage.ts), its arm over the mark. */
 function bitePost(level: BreachLevel, burns = true): EntityView {
   const { post } = biteStage(level)
@@ -270,19 +268,12 @@ export interface DoorTry { readonly grip: number; readonly slip: number; readonl
 export function doorTry(o: OpeningState): DoorTry | null {
   const T = DOOR_TRIES
   if (T.every <= 0 || o.beat !== 'door' || o.doorShut > 0 || o.bitten !== undefined || o.doorAt === undefined) return null
-  const { fallen } = o, frees = fallen === undefined ? o.doorAt : Math.max(o.doorAt, fallen.at + T.afterHim)
-  if (fallen !== undefined && o.sinceCut < frees) {
-    // He has the doorway before him: the leaf would shut on the man. His hand is fast on the wheel, and jumps at each shot.
-    const scene: GuardScene = { kind: 'pack', clip: fallen.raptor.clip as Extract<GuardScene, { kind: 'pack' }>['clip'], mirror: false, fits: true, hunter: 'animal.velociraptor' }, began = fallen.at - guardSceneSeconds(scene)
-    const jumps = guardShots(scene).reduce((most, s) => { const t = o.sinceCut - began - s; return t < 0 ? most : Math.max(most, 1 - t / T.flinch) }, 0)
-    return { grip: 1 - 0.7 * jumps, slip: 0.6 * jumps, strain: 0.55 + jumps, leaf: 0, nth: -1, from: began }
-  }
-  const nth = Math.floor((o.sinceCut - frees) / T.every), from = frees + nth * T.every, t = o.sinceCut - from
+  const nth = Math.floor((o.sinceCut - o.doorAt) / T.every), from = o.doorAt + nth * T.every, t = o.sinceCut - from
   const holds = smooth01(t / T.grips) * (1 - smooth01((t - T.heaves) / (T.slips - T.heaves))), pulls = smooth01((t - T.grips) / (T.heaves - T.grips))
   const back = smooth01((t - T.heaves) / 0.3), slip = smooth01((t - T.heaves) / (T.slips - T.heaves)) * (1 - smooth01((t - T.slips) / (T.again - T.slips)))
   return { grip: holds, slip, strain: 0.35 + holds * pulls, leaf: T.leaf * pulls * (1 - back), nth, from }
 }
-/** Whether the key that shuts it is named to him now: his hand has tried it by itself for a moment, and nobody stands in the doorway for him. */
+/** Whether the key that shuts it is named to him now: his hand has tried it by itself for a moment. */
 const asksForTheDoor = (o: OpeningState): boolean => { const t = doorTry(o); return t !== null && (t.nth > 0 || (t.nth === 0 && o.sinceCut - t.from >= DOOR_TRIES.tells)) }
 /** How far shut the leaf is drawn: as far as the rules have it, or as far as his own hand has it for the moment. */
 const leafOf = (o: OpeningState): number => (o.doorShut > 0 ? o.doorShut : (doorTry(o)?.leaf ?? 0))
@@ -329,17 +320,21 @@ function sceneAnimal(key: string, a: SceneAnimal, y = 0, clip: ClipName = a.clip
 /** The set's moving parts, the people and animals of the scene, and the map lying at the door. */
 /** Where it is drawn as he swings the door to on it: the leaf has its nose back on its own side (far-4, 2026-12-24, 66 to 71: "a raptor's head stands through the closed door": "cheap"). */
 function behindLeaf(level: BreachLevel, r: SceneAnimal, doorShut: number): SceneAnimal {
-  const across = Math.min(1, Math.max(0, (doorShut - 0.2) / 0.3)), p = planPoint(level, r.at), least = across * (LONG.velociraptor.nose + 0.15)
+  const across = Math.min(1, Math.max(0, (doorShut - 0.2) / 0.3)), p = planPoint(level, r.at), least = across * (noseOf(r.kind) + 0.15)
   return p.v >= least ? r : { ...r, at: openingPoint(level, { u: p.u, v: least }) }
 }
 
-function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean): EntityView[] {
-  const facing = setFacing(level)
+function sceneEntities(level: BreachLevel, b: BreachState, held: boolean): EntityView[] {
+  const facing = setFacing(level), o = b.opening
   const out: EntityView[] = []
   const torn = o === null || o.sinceCut >= OPENING.clawSeconds
   // Once the opening is over nobody goes back in: from outside the dome is the command center's own breach form, torn.
   const dome = at(level, { u: 0, v: SET.domeCentre })
-  out.push(o === null ? entity('opening:dome', 'building.bunker', dome, { facing, clip: 'breached' }) : entity('opening:dome', 'opening.dome', dome, { facing, clip: torn ? 'breached' : 'idle' }))
+  // R446: the room with its shutters, till the door is shut on it.
+  const night = o?.shutters !== undefined, indoors = o !== null && o.beat !== 'outside' && o.beat !== 'map'
+  if (night && indoors) out.push(...roomEntities(level, b, o, facing))
+  else if (night) out.push(entity('opening:dome', 'opening.dome', dome, { facing, clip: 'idle', variant: 1 }))
+  else out.push(o === null ? entity('opening:dome', 'building.bunker', dome, { facing, clip: 'breached' }) : entity('opening:dome', 'opening.dome', dome, { facing, clip: torn ? 'breached' : 'idle' }))
   // The door: open until use is held at it, swung shut by how far, then shaking for a while as the raptor hits it.
   const slam = o?.raptor?.clip === 'attack' && o.doorShut >= 1 ? o.raptor.clipSeconds : 0, leaf = o === null ? 1 : leafOf(o)
   out.push(entity('opening:door', 'opening.door', at(level, { u: 0, v: 0 }), { facing, clip: leaf > 0 ? 'closed' : 'open', clipTime: o === null ? DOOR_AT_REST : leaf >= 1 ? 1 + slam : leaf }))
@@ -367,37 +362,35 @@ function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean
   if (r && o.beat === 'outside') {
     // It throws itself at the leaf, and stands back from it with its head up at the glass.
     const hits = r.clip === 'attack' && r.clipSeconds < CLAW_WAIT.feintSeconds, back = smooth01((r.clipSeconds - CLAW_WAIT.feintSeconds) / 0.4)
-    if (r.clip !== 'attack') out.push(sceneAnimal(raptorKey(o), r))
-    else out.push({ ...sceneAnimal(raptorKey(o), { ...r, at: openingPoint(level, { u: 0, v: LONG.velociraptor.nose + 0.15 + (hits ? 0 : 0.5 * back) }), facing: level.opening.outward }, 0, hits ? 'feint' : 'warn'), clipTime: hits ? r.clipSeconds : (r.clipSeconds - CLAW_WAIT.feintSeconds) % CLAW_WAIT.warnSeconds })
+    if (r.clip !== 'attack') out.push(sceneAnimal('opening:raptor', r))
+    else out.push({ ...sceneAnimal('opening:raptor', { ...r, at: openingPoint(level, { u: 0, v: noseOf(r.kind) + 0.15 + (hits ? 0 : 0.5 * back) }), facing: level.opening.outward }, 0, hits ? 'feint' : 'warn'), clipTime: hits ? r.clipSeconds : (r.clipSeconds - CLAW_WAIT.feintSeconds) % CLAW_WAIT.warnSeconds })
   }
   if (r && o.doorShut < 1) {
-    const dropping = r.clipSeconds < SET.dropSeconds && planPoint(level, r.at).v > SET.domeCentre && (o.hunter === undefined || (o.hunter.place < 0 && o.hunter.does === 'sniffs'))
+    const dropping = !night && r.clipSeconds < SET.dropSeconds && planPoint(level, r.at).v > SET.domeCentre
     const y = dropping ? SET.tearHeight * (1 - r.clipSeconds / SET.dropSeconds) : 0
-    const key = raptorKey(o)
-    // R334: its head comes up once as it listens, and stays (PROWL_LOOK).
-    const held = r.clip === 'listen' ? { ...r, clipSeconds: Math.min(PROWL_LOOK.listensToSeconds, r.clipSeconds) } : r
+    const key = 'opening:raptor'
     // Its jaws at him in the gap: the snap of a feint, again and again, and not the leap's own low beginning.
     if (o.bitten !== undefined) out.push({ ...sceneAnimal(key, r, y, 'feint'), clipTime: r.clipSeconds % CLAW_WAIT.feintSeconds })
-    else out.push(dropping ? sceneAnimal(key, r, y, 'leap') : r.clip === 'idle' ? { ...waiting(r), key } : sceneAnimal(key, held, y, held.clip))
+    else out.push(dropping ? sceneAnimal(key, r, y, 'leap') : r.clip === 'idle' ? waiting(r) : sceneAnimal(key, r, y))
   }
-  // R334: the one a guard's shot brought down with him, his scene's until both lie.
-  if (o.fallen !== undefined) out.push({ ...sceneAnimal('opening:raptor', o.fallen.raptor), ...(o.sinceCut < o.fallen.at ? {} : { clip: 'death' as const, clipTime: 2 + o.sinceCut - o.fallen.at }) })
   const pair = stagedPair(level, o)
   if (pair) {
     // The rules' facing goes: the kit turns both across your view about the mark.
     out.push(sceneAnimal('opening:large', { ...pair.large, facing: 0 }), sceneAnimal('opening:small', { ...pair.small, facing: 0 }))
     out.push(bitePost(level))
   }
+  if (night) out.push(...outEntities(level, b, o))
   // lane/way (R175 (1)): under the map's night no map lies at your feet; it hangs at the checkpoint (FirstPersonView.way).
   if (!held && level.way === undefined) out.push(entity('opening:map', 'opening.map', at(level, OPENING_PLAN.map), { facing: facing + 0.4 }))
   return out
 }
 
 /** `behind`: you are out and on your way, and the tunnel's lights are out: a lit passage behind a shut door asked to be gone back into (playtest one-4, 071). */
-function sceneLamps(level: BreachLevel, behind: boolean): LampView[] {
-  const lamp = (key: string, p: Vec2): LampView => ({ key: `lamp:opening:${key}`, at: on(p), colour: 0xffffff, on: true })
+function sceneLamps(level: BreachLevel, o: OpeningState | null): LampView[] {
+  const behind = o === null, lamp = (key: string, p: Vec2, on_ = true): LampView => ({ key: `lamp:opening:${key}`, at: on(p), colour: 0xffffff, on: on_ })
   const out = [
-    ...SET.domeLamps.map((p, i) => lamp(`dome:${i}`, openingPoint(level, p))),
+    ...SET.domeLamps.map((p, i) => lamp(`dome:${i}`, openingPoint(level, p), o === null || domeLampBurns(o, i))),
+    ...(o?.shutters === undefined ? [] : o.beat === 'outside' || o.beat === 'map' ? outLamps(level, o) : gapLamps(level, o)),
     ...(behind && level.way !== undefined ? [] : SET.tunnelLamps).map((p, i) => lamp(`tunnel:${i}`, openingPoint(level, p))),
     lamp('door', openingPoint(level, SET.doorLamp)),
   ]
@@ -407,8 +400,9 @@ function sceneLamps(level: BreachLevel, behind: boolean): LampView[] {
 /** How hard the camera shakes now, 0 to about 1. */
 function shakeOf(o: OpeningState): number {
   const pulse = (s: { at: number; strength: number; seconds: number }, t: number): number => (t >= s.at && t < s.at + s.seconds ? s.strength * exact.square(1 - (t - s.at) / s.seconds) : 0)
-  if (o.beat === 'outside') return pulse(SHAKES.slam, o.beatSeconds)
-  if (o.beat === 'map') return 0
+  if (o.beat === 'outside' && o.out === undefined) return pulse(SHAKES.slam, o.beatSeconds)
+  if (o.beat === 'outside' || o.beat === 'map') return 0
+  if (o.shutters !== undefined && o.thrown === undefined) return shuttersShake(o)
   if (o.thrown !== undefined && o.sinceCut < o.thrown.at + 1) return pulse({ at: o.thrown.at, strength: 1.4, seconds: 1 }, o.sinceCut)
   const restart = o.deaths > 0 ? pulse({ at: GRAB_AT, strength: 1, seconds: SET.caughtSeconds }, o.sinceCut) : 0
   return Math.max(restart, pulse(SHAKES.thump, o.sinceCut), pulse(SHAKES.tear, o.sinceCut), pulse(SHAKES.grab, o.sinceCut))
@@ -427,19 +421,20 @@ function momentsOf(level: BreachLevel, o: OpeningState): OpeningMoment[] {
   }
   // The tear, the grab, the raptor's drop and the door's slam are heard from the rules' events
   // (clawTear, grab, raptorDrop, doorSlam in src/core/view/sounds.ts); the bite is heard here, when the drawn jaws close.
-  push('thump', SHAKES.thump.at, [cue('animal.charge', hole, 0.8)])
-  // R334: its feet as it goes round the room, and as it runs at you; it chitters when it comes and not before.
-  if (o.raptor !== null && o.doorShut < 1 && (o.hunter !== undefined || o.fallen !== undefined) && (o.raptor.clip === 'walk' || o.raptor.clip === 'run')) {
-    const every = o.raptor.clip === 'run' ? PROWL_LOOK.stepMetres.runs / OPENING.raptorSpeed : PROWL_LOOK.stepMetres.walks / OPENING_HUNT.pace
-    push(`dome-step${Math.floor(o.sinceCut / every)}`, Math.floor(o.sinceCut / every) * every, [cue('animal.step', on(o.raptor.at), PROWL_VOICES.volume.step[o.raptor.clip === 'run' ? 'runs' : 'goes'])])
+  const night = o.shutters !== undefined
+  if (night) out.push(...(o.beat === 'outside' || o.beat === 'map' ? outMoments(level, o) : shutterMoments(level, o)))
+  else push('thump', SHAKES.thump.at, [cue('animal.charge', hole, 0.8)])
+  // Its feet, as it runs at him.
+  if (o.raptor !== null && o.doorShut < 1 && night && o.raptor.clip === 'run') {
+    const every = PROWL_LOOK.stepMetres.runs / OPENING.raptorSpeed
+    push(`dome-step${Math.floor(o.sinceCut / every)}`, Math.floor(o.sinceCut / every) * every, [cue('animal.step', on(o.raptor.at), PROWL_VOICES.volume.step.runs)])
   }
-  // At the door (OPENING_HUNT.door): the growl every bite comes after, rising over the seconds it leaves him, from where it stands or as it runs the last of the tunnel.
-  if (o.raptor !== null && o.beat === 'door' && o.doorShut < 1 && o.bitten === undefined && (o.hunter?.does === 'comes' || o.fallen !== undefined)) {
-    const least = o.doorAt! + OPENING_HUNT.door.leastSeconds, lead = Math.max(least - o.sinceCut, runsFor(level, o.raptor))
-    const then = o.fallen !== undefined && o.sinceCut - o.fallen.at > OPENING_HUNT.mateSeconds + 1 ? 'mate' : 'first'
-    if (lead > 0.3 && lead <= OPENING_HUNT.door.leastSeconds) out.push({ key: `door-growl:${then}`, cue: { ...cue('animal.growl', on(o.raptor.at, 1)), lead } })
+  // At the door (OPENING_DOOR): the growl every bite comes after, rising over the seconds it leaves him, from where it stands or as it runs the last of the tunnel.
+  if (o.raptor !== null && o.beat === 'door' && o.doorShut < 1 && o.bitten === undefined && night) {
+    const least = o.doorAt! + OPENING_DOOR.leastSeconds, lead = Math.max(least - o.sinceCut, runsFor(level, o.raptor))
+    if (lead > 0.3 && lead <= OPENING_DOOR.leastSeconds) out.push({ key: `door-growl:${o.deaths}`, cue: { ...cue('animal.growl', on(o.raptor.at, 1)), lead } })
   }
-  if (o.raptor && o.doorShut < 1 && (o.hunter === undefined || o.hunter.does === 'comes')) {
+  if (!night && o.raptor && o.doorShut < 1) {
     // Each chitter's moment on the cut's clock; `push` keeps the one just heard.
     for (let k = 0, then = raptorAt(o.deaths); then <= o.sinceCut; k++) {
       then += SET.chitterGaps[k % SET.chitterGaps.length]!
@@ -518,11 +513,14 @@ export function openingFrame(act: BreachAct, base: FirstPersonView): FirstPerson
   const o = b.opening
   const raisedFor = mapRaisedFor(b)
   // The set stands through the whole breach: from outside it is the command center.
-  const set = sceneEntities(level, o, o === null)
-  const world = base.entities.filter((e) => (e.key !== 'headline' || o === null) && !hiddenBySet(level, e))
+  const set = sceneEntities(level, b, o === null)
+  // R446: while it plays, the one that eats the man is there and not at its own place as well.
+  const eats = o === null ? undefined : level.opening.out?.eater.pen, away = new Set(eats === undefined ? [] : b.actors.filter((a) => a.pen === eats).map((a) => `actor:${a.id}`))
+  const world = base.entities.filter((e) => (e.key !== 'headline' || o === null) && !away.has(e.key) && !hiddenBySet(level, e))
   const parkLamps = base.lamps.filter((l) => !hiddenBySet(level, entity(l.key, 'prop.lamp', on(l.at))))
-  const lamps = [...sceneLamps(level, o === null), ...parkLamps]
-  if (o === null) set.push(...biteLeft(level, b))
+  const lamps = [...sceneLamps(level, o), ...parkLamps]
+  if (o === null && level.opening.out !== undefined) { const left = outLeft(level, b); set.push(...left.entities); lamps.push(...left.lamps) }
+  else if (o === null) set.push(...biteLeft(level, b))
   if (o === null && raisedFor === null) return { ...base, entities: [...world, ...set], lamps }
 
   const shake = o ? shakeOf(o) * COMFORT.shake : 0
@@ -533,18 +531,20 @@ export function openingFrame(act: BreachAct, base: FirstPersonView): FirstPerson
     ...base.camera,
     yaw: eye.yaw + shake * SHAKE.yaw * jitter(2.3, 0),
     pitch: base.camera.pitch + shake * SHAKE.pitch * jitter(1.7, 1),
-    at: { ...eye.at, y: eye.at.y + shake * SHAKE.lift * jitter(2.9, 2) },
+    at: { ...eye.at, y: eye.at.y + shake * SHAKE.lift * jitter(2.9, 2) - (o === null ? 0 : sitsLower(o)) },
   }
-  const caught = o && o.deaths > 0 ? clamp01(1 - (o.sinceCut - GRAB_AT) / SET.caughtSeconds) : 0
+  // R446: the clock of the scene that begins again stands below nothing by as much as his death takes to be seen.
+  const dark = WAKE.holdSeconds + WAKE.darkSeconds, since = o === null ? Infinity : o.shutters === undefined ? (o.deaths > 0 ? o.sinceCut - GRAB_AT : Infinity) : o.out !== undefined ? (o.out.deaths > 0 ? o.out.seconds + dark : Infinity) : o.deaths > 0 ? o.sinceCut - TEARS.blows[0] + dark : Infinity
+  const caught = clamp01(1 - since / SET.caughtSeconds), air = o === null ? 0 : outAir(o)
   const pair = o ? stagedPair(level, o) : null
   const opening: OpeningView = {
     beat: o?.beat ?? 'inHand',
     doorShut: o?.beat === 'door' && o.doorShut > 0 ? o.doorShut : null,
     caught,
+    ...(o !== null && (o.shutters !== undefined || o.out !== undefined) ? { unsaid: true as const } : {}),
     mapRaised: raisedFor !== null,
     moments: o ? momentsOf(level, o) : [],
     ...(pair ? { bite: pair.bite } : {}),
-    ...(o?.hunter === undefined && o?.fallen === undefined ? {} : { perched: o.hunter !== undefined && o.hunter.place < 0 }),
     ...(o !== null && asksForTheDoor(o) ? { asks: true as const } : {}),
   }
   const entities = [...heldParts(world, o, raisedFor, level.way !== undefined), ...set]
@@ -554,7 +554,7 @@ export function openingFrame(act: BreachAct, base: FirstPersonView): FirstPerson
   const { jobLights, litAhead, mends, ...rest } = base
   const outdoors = o === null || o.beat === 'outside' || o.beat === 'map'
   const lights = outdoors ? { ...(jobLights ? { jobLights } : {}), ...(litAhead ? { litAhead } : {}), ...(mends ? { mends } : {}) } : {}
-  return { ...rest, ...lights, camera, entities, lamps, rain, hud: raisedFor !== null ? base.hud : quietHud(base.hud), opening, ...(o?.thrown === undefined || o.sinceCut >= o.thrown.at + SET.thrownSeconds ? {} : { hurt: { seconds: o.sinceCut - o.thrown.at } }), ...(o?.hunter === undefined ? {} : { prowls: { ...base.prowls, 'opening:raptor': o.hunter.does } }) }
+  return { ...rest, ...lights, ...(air > 0 ? { over: Math.max(base.over ?? 0, air) } : {}), camera, entities, lamps, rain, hud: raisedFor !== null ? base.hud : quietHud(base.hud), opening, ...(o?.thrown === undefined || o.sinceCut >= o.thrown.at + SET.thrownSeconds ? {} : { hurt: { seconds: o.sinceCut - o.thrown.at } }) }
 }
 
 // ---------------------------------------------------------------- the one instruction
@@ -566,6 +566,9 @@ const WORDS: Readonly<Record<Controls, Readonly<Record<'run' | 'door', string>>>
   keys: { run: 'hold Shift and W to run', door: 'Hold E to shut the door.' },
   touch: { run: 'push the stick under your left thumb all the way to run', door: 'Hold Use to shut the door.' },
 }
+
+/** Something is after him and he may not know how to run. R446: the two have run before his eyes and he stands there yet. */
+const mustRun = (o: OpeningState): boolean => o.raptor !== null || (o.shutters === undefined ? o.deaths > 0 && o.sinceCut >= GRAB_AT : o.beat === 'dome' && o.shutters.ran !== undefined && o.sinceCut >= o.shutters.ran.at + SHUTTERS.tellsAfter)
 
 /** Where the tunnel's mouth is from where you look, in words. */
 function tunnelFrom(level: BreachLevel, b: BreachState): string {
@@ -591,8 +594,7 @@ export function openingKeycaps(act: BreachAct): Keycap[] {
   switch (o.beat) {
     case 'dome':
     case 'tunnel': {
-      const chased = o.raptor !== null || (o.deaths > 0 && o.sinceCut >= GRAB_AT)
-      if (!chased || b.player.stance === 'sprint') return []
+      if (!mustRun(o) || b.player.stance === 'sprint') return []
       return [{ keys: ['Shift', 'W'], at: at(level, { u: 0, v: OPENING_PLAN.tunnel.lengthMetres }, KEYCAP_AT.tunnel), hold: true }]
     }
     case 'door':
@@ -632,8 +634,7 @@ export function openingLine(act: BreachAct, controls: Controls): string {
   switch (o.beat) {
     case 'dome':
     case 'tunnel': {
-      const chased = o.raptor !== null || (o.deaths > 0 && o.sinceCut >= GRAB_AT)
-      if (!chased || b.player.stance === 'sprint') return ''
+      if (!mustRun(o) || b.player.stance === 'sprint') return ''
       const run = `${words.run[0]!.toUpperCase()}${words.run.slice(1)}`
       return o.beat === 'dome' ? `${tunnelFrom(level, b)}: ${words.run}.` : `${run}.`
     }

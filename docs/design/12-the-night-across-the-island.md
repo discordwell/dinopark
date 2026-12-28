@@ -19,8 +19,8 @@ then, each with animals he bred and pens he painted, and sees none of the other 
 
 ## 2. The journey (R339)
 
-He begins on the landing, where he sits. The helicopters are wrecks. The town's gate is held shut until **every area he lives in**
-has given the all-clear; the board by the gate and the paper map say which.
+He begins on the landing, where he sits. The helicopters are wrecks. The town's gate is held shut as long as the sensor of **any area he lives in** says that animals are loose; he tears its wires out
+in that area's keepers' hall (R447, section 11). The board by the gate, the little gate by each terminal and the paper map say which are left.
 
 - **One keepers' hall in each area**, in its middle, with tunnels to all its pens, as his words have it, in place of three rooms
   in one. Any pen gets him in; he leaves by another.
@@ -110,14 +110,15 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   or by itself after six seconds (`LEG_GATE.stays`; 386: far-8 stood ten before a shut gate and thought he had come out on the wrong side), though not while his hands are at work, and after eight at the most while he has the visitor center before his eyes, which stands past every area's gate (`LEG_GATE.looks`; 507). The town's gate shuts in the same way, and what comes after it is below.
   Every such gate stands in a wall (`src/core/breach/townWall.ts`): an area's runs on from the gate's line where there is room and back round the visitor center to the site's edge, a road's into the reserve's wire on both sides; the only way past it is
   through it, for him and for what hunts him (2026-12-27; till then all but the town's stood free, and far-11, who mends lifts, walked round one: "That shook me more than any raptor"). `tools/play/gates.ts` asks it of every gate, the keepers' and the pens' too.
+  By every way out of a pen burns the green lamp of the stairs (`src/core/land/outs.ts`; 631, 643): inside the keepers' gate of one that stands whole, over the slopes of one that lies broken, and never by a big gate that is shut.
 - **An area** has one hall with tunnels to its eight nearest pens. Come to by road it has no chair of his and no airfield. How far it has gone
   (0 to 3) is its place in his order, a step sooner where it was rated unsafe by day and a step later where it was very safe (`areas.ts` `gone`).
   No more than 7 or 8 pairs of hunters walk free there. Of the huts nearest his ways from the gate to the hatches at least three hold 3 to 5 rounds.
   Where an area has a keepers' yard by day it has one by night: the laboratory and its eggs are the landing's.
-- **Each area's hall is its own** (R354; `src/core/data/halls.ts`), chosen by the area alone, laid with it, its siren on the one wall without a door. The hatchery's is a dark room with a
+- **Each area's hall is its own** (R354; `src/core/data/halls.ts`), chosen by the area alone, laid with it, its terminal on the one wall without a door. The hatchery's is a dark room with a
   quilted tent of lamps over tubs of eggs: one lamp is out, its shell broken from inside, and something cries by it; pull the cord and it goes in to the warmth, and what walks overhead for it is
   quiet. The stables' is a long feed hall with a saddle for each riding animal and one tree bare; its lever runs the feed, and what stands over the hatches goes to eat. The high land's is cut in the
-  rock under a shaft of rain, and the wind is in its siren, which turns by itself, heard all down the tunnels, and will not be wound until the damper is shut; afterwards something leans over the
+  rock under a shaft of rain, which blows in and runs down behind its terminal: that spits, heard all down the tunnels, and bites whoever puts his hand there until the damper is shut; afterwards something leans over the
   grate. The range's is a larder with a hoist, and what goes up keeps its hunters busy. The cliffs' is a net loft with bars on the gorge, a lamp on a swivel, and what hangs there. The old woods' is
   dug round the trunk of their oldest tree, with a stove whose smoke goes up by every hatch and sends off what stands there; the town road's is where those who worked here changed and waited, and its shift bell calls the
   hunters to the ground over it (R370). Only the damper has to be found.
@@ -155,7 +156,8 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
 - **One of his men is near in each area and by the town, and none on the roads between** (R372; `manNear`). Till then all five went with him everywhere: whatever he did badly he could do eleven times, and in
   141 scripted nights nobody had to begin again. A man who takes a bite for him leaves him as hurt as he was.
 - **Rounds on the roads** are half of what they were (R372): two in a hut, one by a keeper, one by the gate.
-- **A road** is 400 to 650 m, its arms set out the way the island's own do, with a signpost where they part. Something to hide by is never more
+- **A road** is 450 to 700 m and turns as the printed map has it (R437; `src/core/journey/asPrinted.ts`): to the same hands, in the same order, by some fifty to eighty degrees where that has a right angle. From its junctions
+  leave at the most two roads that an animal has shut (`roadStubs.ts`), each with its board; as he sees what lies there he strikes the road out on the island's sheet (R445, `struckOut.ts`). Where its arms part stands a signpost. Something to hide by is never more
   than 24 m off. What got away by day is on it. On its horizon stands the smoke over what is bad.
 - **The open land beside a road** (R386; `src/core/journey/landEnds.ts`, `wildPlaces.ts`, every number in `src/core/data/wild.ts`) ends 40 to 70 m off it, by whose country it is at rock, at wire or at water that is over his head three
   steps out; between two arms that the printed map runs together as one road (`crosses` in `src/core/paper/onIsle.ts`) by a wall of rock. In it lie five made places a road, none of them again on the next (a laughing head off a roof, a transport crate torn
@@ -244,7 +246,7 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
 - **Past the town's gate** the ground goes on for 130 m, down into a hollow, and the town is there (R355): `src/core/data/townEnd.ts` has every place and every second of it, `src/core/journey/townEnd.ts` lays it on the road's own
   land, `src/core/breach/townRoad.ts` says what comes when, `src/core/view/townView.ts` and `src/game/scene/town.ts` show it. It waits for him: the first window is lit when the dark is over and he looks that way. `tools/look/town-frames.ts` photographs any
   moment of it, with all of his men, one dead or none, and writes states to be played from.
-- **His ring on the island's sheet** (R386; `src/core/paper/onIsle.ts`): the whole of a road's ground is laid on the sheet by one map that takes every arm to its printed way, so the ring goes off a road as fast as along it.
+- **His ring on the island's sheet** (R386; `src/core/paper/onIsle.ts`): every few metres of a road hold a piece of the sheet as it lies there, and where he stands is where those pieces say, the nearest the loudest; so the ring turns the print's corners as he turns his (R437: each arm's metres go with the print's corner by corner, `RoadLevel.prints`), and goes off a road about as fast as along it.
 - **By the pen of an animal he is fond of** (R389; `src/core/journey/loved.ts` says which, `src/core/breach/atHome.ts` what it does, `src/core/data/atHome.ts` has every number; `tools/play/homes.ts` stands him by each): he stands there quietly for
   some five seconds and hears it, two more and it comes. `whereIs` is the one place that says where an animal of his is tonight: at home, brought in to a stall, out at the head of a pack, out as the area's large one, out by itself, away since the day, or dead.
 - **The feeding deck by every pen** (R389; `src/core/breach/decks.ts`) is climbed, by him and by what hunts him. Every deck has its planks and its stair as floors (`BreachLevel.decks`). `tools/play/dead.ts` asks every drawn thing with a handle, a lid or a stair
@@ -271,14 +273,14 @@ Not built: the mount; a halt in place of the visitor centre by a later area's ga
 
 What a player has a second and a third time in one night, and what is another each time. `tools/play/thirds.ts` plays a night by the rules and says what of it was there twice.
 
-**The sirens** (`src/core/data/sirens.ts`, `src/core/breach/behindHim.ts`, `src/core/view/behindView.ts`). By its hall while he winds; by its place in the night (R371) once the note holds: the second as any, the third answered through the ground,
-the last by nobody. His hands stay on the crank wherever he looks.
+**The halls** (`src/core/data/silences.ts`, `src/core/breach/behindHim.ts`, `src/core/view/behindView.ts`). By its hall while his arm is behind the terminal (section 11); by its place in the night (R371) once the wires are out and it is still: the
+second as any, the third answered through the ground, the last by nobody. His arm stays where it is wherever he looks.
 
-| Hall | While he winds | If he looks round |
+| Hall | While he is at the wires | When he looks round |
 |---|---|---|
 | Landing | feet gather overhead | |
-| Stables | something steps on the great scale in the dark end: the hand of its small face beside the siren climbs, tooth by tooth | the great hand stands high, and sinks; nobody is there; one step off the steel, once. A man on the plate moves it a little, so whoever trod on it before knows what it is |
-| Hatchery | the mother over the roof; her young one warm, or a siren nothing gathers over: the eggs take the note for her and tap in their shells | they rock in the straw, and are still; one peeps |
+| Stables | something steps on the great scale in the dark end: the hand of its small face beside the terminal climbs, tooth by tooth | the great hand stands high, and sinks; nobody is there; one step off the steel, once. A man on the plate moves it a little, so whoever trod on it before knows what it is |
+| Hatchery | the mother over the roof; her young one warm, or where nothing gathers: from the first pull on the eggs tap in their shells, and all of them at once in the stillness after the last | they rock in the straw, and go on; then all are still, and one peeps |
 | Cliffs | the lamps sink, and a door goes up by itself behind him | |
 | High land | what leans over the shaft takes the light, and the rain that falls into the basin | the basin dark, a drop, a breath; it goes, and light and rain come back |
 | Range | something walks between the rows: the hooks chink, nearer | the bundles swing out from the way between them |
@@ -292,13 +294,13 @@ plain sight, that is it. Where nothing does, one of these, each once in a night,
 |---|---|
 | lightning over the fence it went through, thunder, and then its call, from where it is by now | a pen whose own has broken out |
 | steam from the straw it lay in, under its lamp; it stops | a whole pen whose animal is away |
-| lightning over the keepers' gate, drawn open, and nobody | any pen, once the night's last siren has sounded |
+| lightning over the keepers' gate, drawn open, and nobody | any pen, once the last of the night's sensors is out |
 | a large one goes by against the sky with its young one behind it, and stops till that is by it | over the rim |
 | a man's lamp, far off, goes along, stops, turns this way, and goes out | over the rim |
 | a ball rolls out of the dark up to the lid and touches it. Nobody comes, and whose it is is not said; it lies there from then on | level ground |
 | a small one, heard for two seconds before it is seen: it stops, comes on, puts its nose in, sneezes, and is gone | nearly anywhere |
 
-After the night's last siren none of those that live.
+After the last of the night's sensors none of those that live.
 
 **The cars** (`src/core/journey/carScenes.ts`, `CARS` in `src/core/data/journey.ts`; `tools/look/car-frames.ts`). By how many he has driven tonight, on whichever road:
 
@@ -313,7 +315,7 @@ As the motor of any but the first catches, what hunts by that road goes off it, 
 
 **One alone** (`src/core/breach/animals/lonely.ts`): the first he comes by on one of the night's roads. It calls the other with the two short calls, once in the night, waits, and goes on; it is as any other only to who walks into it or fires.
 
-**Who sleeps in the first hall** (548, `STIRS` in `src/core/data/sirens.ts`): the young one in the slings stirs while the siren stands. Its monitor quickens and is heard behind him, its head comes up and round to the glass, an eye opens, and it sinks back. No harm in it.
+**Who sleeps in the first hall** (548, `STIRS` in `src/core/data/silences.ts`): the young one in the slings stirs once the terminal is dumb. Its monitor quickens and is heard behind him, its head comes up and round to the glass, an eye opens, and it sinks back. No harm in it.
 
 ## 11. In a car that does not go (R430, 2026-12-27)
 
@@ -333,3 +335,23 @@ One whose battery is flat, or that has stopped for good at what lies across its 
 - **It hides him once** from each pair: one that has looked in and gone comes to it again only when it is after him, and does not look for long then. Its glass gone, or the car torn open, it hides nobody.
 - **Its starter.** The turn that kills the battery, and the key held on after that, are heard 45 m. And a calm pair no farther off than 120 m comes to look at the car, there after about fifteen seconds, while he sits in it or stands beside it.
   Where nobody lives so near there is no scene.
+
+## 12. The terminal (R447, R448, 2026-12-27)
+
+The owner: "We don't need a big, obvious crank; it doesn't fit the setting. It should be a button you press and you'll reach behind a terminal and rip out some wiring, disconnecting the sensor. I like the scene with the eggs where the
+character keeps glancing back over their shoulder. At least one zone hub should have there be an incubator right next to the terminal."
+
+- **What he does** (`src/core/breach/terminal.ts`, numbers in `src/core/data/terminal.ts`). One press of E. His feet are led to where one stands to it, his arm goes in behind the casing, his gun hangs low. The bundle gives at 4.3 and 6.9 seconds and is out at
+  9.4. In between his head goes round over his shoulder by itself, twice; a mouse that moves has it for itself. E again, a step back or aside, or the map, and he lets go, and it slides back. Out: a fistful of wires, blue sparks, the picture folds in
+  on itself, a relay falls in the wall, and his eyes go to the little gate, where a slat falls.
+- **What hears it.** Nothing at the press. The sensor's horns on the mast over the hall have droned over the pens all night; at each pull they bark, and the pairs that walk near come to the mast; from the first on what lives in the pens stands over
+  their hatches. Then they are still.
+- **The little gate** (`gateVariant` in `src/core/data/hubs.ts`) says how many zones still hold the town's, and has a slat for each kind of them with its number: it holds for twenty zones, several of a kind (R449).
+- **What stands beside it** goes by the kind of the zone (`HUBS` in `src/core/data/hubs.ts`: eight kinds, three plans each, three things of which one is wrong tonight), so that nine halls of a kind pass before one comes again. The hatchery's
+  is the incubator. Drawn in `src/assets/looks/brochure/hubs`.
+- **The light.** The tube's green is the light he has at it, on his sleeve and on the side of the casing; the lamp over it is a third of a hall's. It goes with the wires.
+  His eyes are used to the glass while he works: what he makes out without a lamp is a fifth of what it was, till 1.7 seconds after the wires are out, and is back in 2.6 (`TERMINAL.dark`), so that over his shoulder he looks into the dark.
+- **No hand wheel either.** The steel doors between a hall and its tunnels have a push plate, lit, on either side (`ROOM_ART.door.plate`): he walks at it, his hand has it in, it fills with light in a second, in half of one at a run, and the leaf goes up. Red: its bolts
+  are home. A pen's hatch has a yellow handle sunk in its lid (`ROOM_ART.grip.handle`): up out of its dish, and a quarter round. Both take as long as their wheels did, and what hears them is the same. What is still turned: the crank of the cabin that hangs over the
+  wood, a gramophone's, the landing's sling, and the staff door of the opening.
+- `tools/look/hub-frames.ts` photographs it by his own eyes in any hall, `tools/look/hub-pieces.ts` its pieces in Node.

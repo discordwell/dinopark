@@ -57,13 +57,13 @@ export function createHeldOut(): (bottle: OwnHandsView['bottle'], seconds: numbe
  * How far the eye goes down with your weight on a lever's bar (all the way home), and to pick something off the ground, metres; and `arm`: you lean
  * in to a bar farther off than this, for the hand goes out to it from a step back and an arm is no longer than it is. [guess]
  */
-const LEAN = { lever: 0.46, arm: 0.95, ground: 0.34, groundSeconds: 0.28, ease: 0.1, /** R433: he bends down to one he holds a bottle to (BOTTLES.bends), slowly. */ bendsEase: 0.35 } as const
+const LEAN = { lever: 0.46, arm: 0.95, ground: 0.34, groundSeconds: 0.28, ease: 0.1, /** R433: he bends down to one he holds a bottle to (BOTTLES.bends), slowly. */ bendsEase: 0.35, /** R447: with his arm in behind a terminal, so far toward its wall, and down. */ behind: 0.24, stoops: 0.09, behindEase: 0.24 } as const
 
 /** Where your body puts your eye this frame, off where you stand (metres, the world's axes): on to the bar you are leaning on, down to what you pick up, and back in a moment. */
 export function createLean(): (hands: OwnHandsView | null, eye: { readonly x: number; readonly y: number; readonly z: number }, seconds: number) => T.Vector3 | null {
   const off = new T.Vector3()
   const to = new T.Vector3()
-  let bent = 0
+  let bent = 0, leans: number = LEAN.ease
   return (hands, eye, seconds) => {
     const r = hands?.reach ?? null, teat = hands?.bottle?.held?.at
     to.set(0, 0, 0)
@@ -77,8 +77,12 @@ export function createLean(): (hands: OwnHandsView | null, eye: { readonly x: nu
       const far = Math.hypot(x, z)
       const on = Math.max(0, far - LEAN.arm) / Math.max(far, 1e-6)
       to.set(x * on, -0.05 - LEAN.lever * r.done, z * on)
+      leans = LEAN.ease
+    } else if (r?.behind !== undefined && r.done !== null) {
+      to.set(r.behind.into.x * LEAN.behind, -LEAN.stoops, r.behind.into.z * LEAN.behind).multiplyScalar(r.behind.in)
+      leans = LEAN.behindEase
     } else if (hands?.took != null && hands.took.own !== true && hands.took.seconds < LEAN.groundSeconds) to.y = -LEAN.ground
-    off.lerp(to, 1 - Math.exp(-seconds / (bent > 0 ? LEAN.bendsEase : LEAN.ease)))
+    off.lerp(to, 1 - Math.exp(-seconds / (bent > 0 ? LEAN.bendsEase : leans)))
     return off.lengthSq() < 1e-6 ? null : off
   }
 }
@@ -103,6 +107,8 @@ export function createOwnHandsLayer(eye: T.Object3D, prepare: (root: T.Object3D)
   prepare(rig.root)
   rig.root.visible = false
   eye.add(rig.root)
+  // R447: his arm behind a terminal is hidden by it: it is drawn at the depth it stands at, and not over the world as his hands else are.
+  const arm = rig.free.map((mesh) => ({ mesh, over: mesh.material, there: mesh.userData.unheld as T.Material }))
   const cases = createFallenCases(lookStock('breach'))
   lay(cases.mesh)
   const reach = createReach(), holds = createHeldOut(), frames = createHandsBetween()
@@ -126,9 +132,11 @@ export function createOwnHandsLayer(eye: T.Object3D, prepare: (root: T.Object3D)
       shot = hands.shot
       const out = reach(hands.reach, seconds), { bottle: carried, ...rest } = hands, teat = holds(carried, seconds)
       camera.updateMatrixWorld()
+      const hid = (out?.to.grip === 'behind' && out.to.done !== null) || (hands.torn !== undefined && hands.torn.seconds < 0.16)
+      for (const { mesh, over, there } of arm) mesh.material = hid && there !== undefined ? there : over
       const at = out === null ? null : p.set(out.to.at.x, out.to.at.y, out.to.at.z).applyMatrix4(camera.matrixWorldInverse)
       const bottle = carried === undefined ? {} : { bottle: { parts: carried.parts, took: carried.took, ...(teat === null ? {} : { held: { at: seen(teat.at, camera), way: along(teat.way, camera), share: teat.share } }) } }
-      rig.pose({ ...rest, ...bottle, drawn: drawn * drawn * (3 - 2 * drawn), reach: out === null || at === null ? null : { ...out.to, at: { x: at.x, y: at.y, z: at.z }, ...(out.to.across === undefined ? {} : { across: along(out.to.across, camera) }), share: out.share }, ...(hands.wheel === undefined ? {} : { wheel: { ...hands.wheel, left: seen(hands.wheel.left, camera), right: seen(hands.wheel.right, camera) } }) }, seconds)
+      rig.pose({ ...rest, ...bottle, drawn: drawn * drawn * (3 - 2 * drawn), reach: out === null || at === null ? null : { ...out.to, at: { x: at.x, y: at.y, z: at.z }, ...(out.to.across === undefined ? {} : { across: along(out.to.across, camera) }), ...(out.to.behind === undefined ? {} : { behind: { ...out.to.behind, into: along(out.to.behind.into, camera) } }), share: out.share }, ...(hands.torn === undefined ? {} : { torn: { ...hands.torn, at: seen(hands.torn.at, camera) } }), ...(hands.wheel === undefined ? {} : { wheel: { ...hands.wheel, left: seen(hands.wheel.left, camera), right: seen(hands.wheel.right, camera) } }) }, seconds)
       rig.root.updateWorldMatrix(true, false)
       cases.frame(hands.cases ?? [], (k) => new T.Matrix4().multiplyMatrices(rig.root.matrixWorld, rig.starred[k]!), seconds)
     },

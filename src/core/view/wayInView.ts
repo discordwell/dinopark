@@ -138,7 +138,7 @@ function alongOf(h: RoomHatch, p: Vec2): number {
   return best.metres
 }
 
-/** What of it is heard now, each sound once (OpeningMoment): in it, its own air and who is there; and above ground its sound from the house, as far as the gate, till its siren holds. */
+/** What of it is heard now, each sound once (OpeningMoment): in it, its own air and who is there; and above ground its sound from the house, as far as the gate, till its sensor is out. */
 export function wayMoments(level: BreachLevel, b: BreachState, seconds: number, below: boolean): OpeningMoment[] {
   const out: OpeningMoment[] = [], own = wayMouth(level)
   if (own === null || b.rooms === undefined) return out
@@ -199,7 +199,7 @@ export function hoistLamp(level: BreachLevel): LampView[] {
   const [c, s] = [exact.cos(h.facing), exact.sin(h.facing)]
   return [{ key: 'way:hoist:lamp', at: v3(h.at.x + x * c + z * s, 0, h.at.z - x * s + z * c), lightY: h.at.y + y, colour: 0xffffff, on: true, light: { power, pool: 'hall' } }]
 }
-/** It as it is this tick; once the siren of the hall under it holds, it has come to rest where it was. */
+/** It as it is this tick; once the sensor of the hall under it is out, it has come to rest where it was. */
 export function hoistNow(level: BreachLevel, b: Pick<BreachState, 'rooms' | 'tick'>, near: (p: Vec2) => boolean): EntityView[] {
   const h = hoistAt(level)
   if (h === null || b.rooms === undefined || !near(h.at)) return []

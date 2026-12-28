@@ -1,0 +1,135 @@
+/** Where things are on the page with the bar, and how large. How they look is look.ts's: every colour, type and edge here is one of its values. */
+
+/** CSS pixels of the bar, of a tray, and of a window at the most. */
+export const BAR_HIGH = 44, TRAY_HIGH = 112
+const WINDOW = { wide: 320, high: 420 }
+/** Under so many pixels of page (the size of the words counted in) the news lies on the bar in place of in it, and then the bar draws closer together. */
+export const NARROW = 1180
+const NARROWER = 1000
+/** And how wide it is there at the most. */
+export const NEWS_WIDE = 460
+
+export const BAR_CSS = `
+.b{position:absolute;inset:0;pointer-events:none!important;user-select:none;-webkit-user-select:none;color:var(--b-ink);font:500 var(--b-size)/1.25 var(--b-type);font-variant-numeric:tabular-nums;z-index:7}
+.b button{font:inherit;color:inherit;border:0;padding:0;text-align:inherit;cursor:pointer;border-radius:var(--b-round-key)}
+.b svg{display:block;width:100%;height:100%}
+.b [hidden]{display:none!important}
+.b>*{pointer-events:auto}
+.b :focus-visible{outline:2px solid var(--b-ink);outline-offset:-3px}
+.b-bar{position:absolute;left:0;right:0;bottom:0;height:${BAR_HIGH}px;display:flex;align-items:stretch;background:var(--b-paper);box-shadow:0 -1px 0 var(--b-edge);border-radius:var(--b-round);z-index:3}
+.b-bar>.b-key{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font-size:var(--b-large);font-weight:600;white-space:nowrap}
+.b-bar .b-sign{position:relative;width:46px;padding:0}
+.b-sign i{width:30px;height:30px;display:block}
+.b-sign.asks::after{content:"";position:absolute;right:4px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--b-unread);box-shadow:0 0 0 2px var(--b-paper)}
+.b-sign[aria-disabled=true]{cursor:default}.b-sign[aria-disabled=true] i{filter:grayscale(1);opacity:.35}
+.b-bar .ic{width:20px;height:20px;flex:none}
+.b-bar .way{width:9px;height:9px;flex:none}.b .way.up{color:var(--b-up)}.b .way.down{color:var(--b-down)}.b .on .way{color:inherit}
+.b .low{color:var(--b-down)}
+.b-news{flex:1;min-width:0;display:flex;align-items:center;padding:0 12px 0 16px;overflow:hidden}
+.b-news button{display:flex;align-items:center;gap:9px;min-width:0;max-width:100%;cursor:default;animation:b-says var(--b-comes)}
+.b-news button.goes{cursor:pointer}.b-news button.goes:hover p{text-decoration:underline;text-underline-offset:3px}
+.b-news .face{flex:none;width:34px;height:34px;border-radius:50%;overflow:hidden;background:var(--b-sunk)}
+.b-news p{margin:0;line-height:17px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.b-news.alarm{background:var(--b-alarm);color:var(--b-alarm-ink)}.b-news.alarm p{font-weight:700;font-size:var(--b-large)}
+@keyframes b-says{from{transform:translateY(60%);opacity:0}}
+.b-goal{display:grid;gap:2px}.b-goal b{font-weight:600;line-height:17px}.b-goal small{font-size:var(--b-small);font-weight:500;color:var(--b-dim);margin-left:4px}.b-bar .on small{color:inherit}
+.b-goal .run,.b-win .run{display:block;height:5px;background:var(--b-rule)}.b-goal .run i,.b-win .run i{display:block;height:100%;background:var(--b-goal)}
+.b-bar .post{position:relative;padding:0 14px 0 9px}
+.b-bar .post em{position:absolute;left:21px;top:5px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--b-unread);color:var(--b-alarm-ink);font:700 12px/17px var(--b-type);text-align:center}
+.b-bar .danger-2{color:var(--b-restless)}.b-bar .danger-3{color:var(--b-alarm);animation:b-beat .8s steps(2,jump-none) infinite}
+@keyframes b-beat{to{background:var(--b-sunk)}}
+.b-date{display:flex;align-items:center;padding:0 9px;font-weight:600;font-size:var(--b-large);white-space:nowrap}.b-date .short{display:none}
+.b-bar .b-time{width:28px;padding:0}.b-bar .b-time .ic{width:15px;height:15px}
+.b-bar .menu{width:44px;padding:0}
+
+/* Each reading has room for its longest, so that no key moves from under the pointer as a number grows. */
+.b-bar .b-purse{width:100px}.b-bar .b-guests{width:148px}.b-bar .b-rating{width:64px}.b-bar .b-shield{width:36px}.b-bar .b-date{width:158px;box-sizing:border-box;justify-content:center}.b-bar .post{width:52px}
+.b-bar .none{visibility:hidden}
+
+/* The tray: over the bar at the left, from the sign that was pressed. Its pages, where it has more than one, stand on its edge. */
+.b-tray{position:absolute;left:0;bottom:${BAR_HIGH}px;height:${TRAY_HIGH}px;max-width:100%;box-sizing:border-box;display:flex;background:var(--b-paper);border-top:3px solid var(--hue);box-shadow:var(--b-shade);z-index:2;animation:b-rise var(--b-comes);overflow:auto hidden;scrollbar-width:thin}
+@keyframes b-rise{from{transform:translateY(100%)}}
+.b .b-tile{flex:none;width:94px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;border-radius:var(--b-round-tile)!important}
+.b-tile i{width:52px;height:50px;display:block}
+.b-tile b{font-weight:600;line-height:16px;max-width:90px}.b-tile span{color:var(--b-dim)}.b-tile.on span{color:inherit}
+.b-tile[aria-disabled=true]{cursor:default;color:var(--b-dim)}.b-tile[aria-disabled=true] i{filter:grayscale(1);opacity:.4}
+.b-pages{position:absolute;left:0;bottom:${BAR_HIGH + TRAY_HIGH}px;display:flex;z-index:2}
+.b-pages button{padding:0 12px;height:26px;background:var(--b-sunk);box-shadow:inset 0 0 0 .5px var(--b-edge);font-weight:600;color:var(--b-dim)}
+.b-pages button.on{background:var(--hue);color:var(--b-on-ink)}
+
+/* One window at a time, over the reading it is of. */
+.b-win{position:absolute;width:${WINDOW.wide}px;max-height:min(${WINDOW.high}px,calc(100cqh - ${BAR_HIGH + 20}px));bottom:${BAR_HIGH + 8}px;display:flex;flex-direction:column;background:var(--b-paper);border-radius:var(--b-round);box-shadow:var(--b-shade);z-index:4;animation:b-opens var(--b-comes)}
+@keyframes b-opens{from{transform:translateY(10px);opacity:0}}
+.b-win header{flex:none;display:flex;align-items:center;height:36px;padding-left:12px;border-bottom:1px solid var(--b-rule)}
+.b-win h2{flex:1;margin:0;font:700 var(--b-title)/1.2 var(--b-type)}
+.b-win header button{width:36px;height:36px;display:grid;place-items:center}.b-win header .ic{width:13px;height:13px}
+.b-win .in{overflow:auto;scrollbar-width:thin;padding:4px 0 8px}
+.b-win .figure{padding:6px 12px 2px;font-size:var(--b-figure);font-weight:700;line-height:1.15}
+.b-win .row{display:flex;align-items:center;gap:8px;min-height:25px;padding:0 12px}.b-win .row>span:first-child{flex:1;color:var(--b-dim)}.b-win .row b{font-weight:600}
+.b-win .run{margin:4px 12px 6px;height:9px}
+.b-win p{margin:4px 12px}.b-win .rows{padding:4px 12px 0}
+.b-win .acts{display:flex;flex-wrap:wrap;gap:7px;padding:6px 12px}
+.b-act{min-height:32px;padding:4px 12px!important;font-weight:600!important}
+.b-act.on{font-weight:700!important}
+.b-letter{border-top:1px solid var(--b-rule);position:relative}.b-letter:first-child{border-top:0}
+.b-letter>.b-key{display:grid;grid-template-columns:32px 1fr auto;gap:0 10px;width:100%;padding:8px 12px 8px 14px!important;text-align:left}
+.b-letter .pic{width:32px;height:30px;grid-row:1/3}.b-letter .pic svg,.b-letter .pic img{width:100%;height:100%;object-fit:contain}
+.b-letter h3{margin:0;font:700 var(--b-size)/17px var(--b-type)}.b-letter.old h3{font-weight:500;color:var(--b-dim)}
+.b-letter .pays{grid-row:1;grid-column:3;color:var(--b-dim);white-space:nowrap}
+.b-letter .says{grid-column:2/4;line-height:17px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.b-letter.open .says{display:block}
+.b-letter .bare{grid-row:1/3;grid-column:2;align-self:center}
+.b-letter.new::before{content:"";position:absolute;left:4px;top:14px;width:7px;height:7px;border-radius:50%;background:var(--b-unread)}
+.b-letter .whole{padding:0 12px 4px 56px}.b-letter .whole img{max-width:100%;display:block}
+.b-letter .acts{padding-left:56px}
+.b-months{display:block;width:calc(100% - 24px)!important;height:72px!important;margin:4px 12px}
+.b-months rect{fill:var(--b-goal)}.b-months .now{fill:var(--b-ink)}.b-months path{stroke:var(--b-dim);stroke-dasharray:4 3}
+.b-list button{display:flex;align-items:center;gap:10px;width:100%;height:34px;padding:0 12px;font-weight:600}.b-list span{margin-left:auto;color:var(--b-dim);font-weight:500}
+
+.b-tip{position:absolute;max-width:300px;padding:4px 9px 5px;background:var(--b-ink);color:var(--b-paper);border-radius:var(--b-round-key);font-weight:600;pointer-events:none!important;z-index:9}
+/* The one that goes for its fence: its own sign over its pen, red and shaking. The only thing that comes over the park by itself. */
+.b-alarm{position:absolute;translate:-50% -100%;z-index:1;pointer-events:none!important;padding:5px 12px;background:var(--b-alarm);color:var(--b-alarm-ink);font:800 19px/1.2 var(--b-type);text-transform:uppercase;border:2.5px solid var(--b-alarm-ink);animation:b-shake .42s linear infinite}
+@keyframes b-shake{0%,100%{transform:rotate(-3deg) translateX(-2px)}50%{transform:rotate(3deg) translateX(2px)}}
+
+/* The game's own list as a tray, till one is drawn for both halves; and what the bar has taken the place of. */
+.with-bar .fb-pal,.with-bar .ar .tools{top:auto!important;left:0;bottom:${BAR_HIGH}px;width:auto;max-width:100%;height:${TRAY_HIGH}px;max-height:none!important;box-sizing:border-box;padding:0 6px;flex-direction:row;align-items:stretch;gap:0;overflow:auto hidden;scrollbar-width:thin;background:var(--b-paper);color:var(--b-ink);border:0;border-top:3px solid var(--hue);border-radius:0;box-shadow:var(--b-shade);z-index:6}
+.with-bar:not([data-tray=list]) .fb-pal,.with-bar:not([data-tray=list]) .ar .tools{display:none!important}
+.with-bar .fb-tabs,.with-bar .ar .tabs,.with-bar .corner,.with-bar .ar .home,.with-bar .ar .wish,.with-bar .ar .say,.with-bar .dp-advisor,.with-bar .run-float,.with-bar .ar .float,.with-bar .wantstrip{display:none!important}
+.with-bar[data-page=animals] .fb-pal [data-sort=house],.with-bar[data-page=houses] .fb-pal [data-sort=pen]{display:none}
+.with-bar .fb-pal .dp-tiles,.with-bar .fb-pal .dp-tiles.small,.with-bar .ar .tools .gd,.with-bar .ar .tools .rd,.with-bar .ar .tools .crates{display:flex;flex-direction:row;flex-wrap:nowrap;gap:0}
+.with-bar .fb-pal .dp-tile,.with-bar .ar .tools .dp-tile,.with-bar .ar .tools .tile{flex:none;width:auto;min-width:88px;max-width:132px;min-height:0;height:100%;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 5px;text-align:center;font:500 var(--b-size)/1.15 var(--b-type);color:inherit;background:none;border:0;border-radius:0;box-shadow:none;animation:none}
+.with-bar .fb-pal .dp-tile:hover,.with-bar .ar .tools .dp-tile:hover,.with-bar .ar .tools .tile:hover{background:var(--b-sunk)}
+.with-bar .fb-pal .dp-tile.on,.with-bar .ar .tools .dp-tile.on,.with-bar .ar .tools .tile.on{background:var(--hue);color:var(--b-on-ink)}
+.with-bar .fb-pal .dp-tile.wanted,.with-bar .ar .tools .wanted{box-shadow:inset 0 0 0 2px var(--hue)}
+.with-bar .fb-pal .dp-tile .nm,.with-bar .ar .tools .tile span{flex:none;display:block;font-size:13px}.with-bar .fb-pal .dp-tile .sub{display:block}
+.with-bar .fb-pal .dp-tile .pr,.with-bar .ar .tools .pr{color:var(--b-dim);font-size:13px;font-weight:500}.with-bar .fb-pal .dp-tile.on .pr,.with-bar .ar .tools .on .pr{color:inherit}
+.with-bar .fb-pal .dp-tile .ic,.with-bar .fb-pal .dp-tile svg,.with-bar .ar .tools .dp-tile svg,.with-bar .ar .tools .tile .ic{width:46px;height:42px;flex:none}
+.with-bar .fb-pal .turn,.with-bar .fb-pal .under,.with-bar .ar .tools .foot,.with-bar .ar .tools .beneath,.with-bar .ar .tools .crated{position:static;flex:none;margin:0;max-width:270px;height:100%;box-sizing:border-box;overflow:auto;background:none;border:0;border-left:1px solid var(--b-rule);border-radius:0;justify-content:center}
+.with-bar .fb-pal .no-room,.with-bar .ar .tools .tile small,.with-bar .ar .tools .tile br{display:none!important}
+.with-bar .fb-pal .dp-tile:has(.no-room),.with-bar .fb-pal .roomless,.with-bar .ar .tools .tile:has(.bad),.with-bar .ar .tools .tile.poor{color:var(--b-faint)}
+.with-bar .fb-pal .dp-tile:has(.no-room) svg,.with-bar .fb-pal .roomless svg,.with-bar .ar .tools .tile:has(.bad) .ic,.with-bar .ar .tools .tile.poor .ic{filter:grayscale(1);opacity:.45}
+.with-bar .ar .tools>.sub{flex:none;writing-mode:vertical-rl;rotate:180deg;margin:0;padding:4px 1px;text-align:center;font:600 12px/1.1 var(--b-type);color:var(--b-dim);border-right:1px solid var(--b-rule)}
+.with-bar .ar .tools>.sub small,.with-bar .fb-pal .none-fits{display:none}
+.with-bar .ar .just{top:auto!important;bottom:${BAR_HIGH + TRAY_HIGH + 34}px;left:8px}
+.with-bar .ar .acct{bottom:${BAR_HIGH + 8}px}
+.with-bar .run-threatens{top:auto!important;right:8px!important;bottom:${BAR_HIGH + 8}px}
+/* Near and far. */
+.with-bar[data-far] .run-said,.with-bar[data-far] .run-thought,.with-bar[data-far] .line-board,.with-bar[data-far] .ar .chip:not(.lost):not(.eggs):not(.here):not(.warn){display:none!important}
+/* From over the whole island a name is on the pointer, and only what needs him wears a mark. */
+.with-bar .ar .area:not(.at){opacity:0;pointer-events:none}.with-bar .ar .area .ours,.with-bar .ar .area>button,.with-bar .ar .area .about{display:none}
+
+@container page (max-width:${NARROW}px){
+  .b-news{position:absolute;left:0;bottom:${BAR_HIGH}px;max-width:${NEWS_WIDE}px;height:42px;padding:0 12px 0 8px;background:var(--b-paper);box-shadow:var(--b-shade)}
+  .b-news:empty{display:none}
+  .b-bar .gap{flex:1}
+  /* Out of a tray's way, whose reasons stand over its tiles. */
+  [data-tray=list] .b-news,[data-tray=own] .b-news{left:auto;right:0;bottom:${BAR_HIGH + TRAY_HIGH}px}
+}
+@container page (max-width:${NARROWER}px){
+  .b-bar .b-sign{width:36px}.b-sign i{width:25px;height:25px}
+  .b-bar>.b-key{padding:0 6px;gap:4px}.b-goal small{display:none}
+  .b-bar .b-purse{width:82px}.b-bar .b-guests{width:92px}.b-bar .b-rating{width:56px}.b-bar .b-shield{width:32px}.b-bar .b-date{width:82px}.b-bar .post{width:44px}
+  .b-date{padding:0 5px}.b-date .short{display:inline}.b-date .long{display:none}
+  .b-bar .b-time{width:23px}.b-bar .menu{width:36px}
+}
+@media (prefers-reduced-motion:reduce){.b *{animation-duration:.01s!important}.b-alarm{animation:none!important}}
+`

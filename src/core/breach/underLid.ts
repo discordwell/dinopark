@@ -94,8 +94,8 @@ export function stepUnderLid(level: BreachLevel, b: BreachState): BreachState {
   const set = (now?: LidNow): BreachState => ({ ...b, rooms: { ...b.rooms!, lids: { ...lids, had: now === undefined ? had : [...had, now.what], peek: peek.since, ...(now === undefined ? {} : { now }), ...(now?.what === 'ball' ? { ball: now } : {}) } } })
   // What lives there is what he sees, and nothing is put beside it.
   if (aliveInSight(level, b, peek)) return set()
-  // Of those that are left the ones few places have room for before the two that come up to him nearly anywhere (tools/play/underLids.ts); and once the night's last siren stands (R371) nothing that lives.
-  const nobody = level.rooms![peek.zone]!.siren === 'nobody' && b.rooms!.zones[peek.zone]!.thrownAt !== undefined
+  // Of those that are left the ones few places have room for before the two that come up to him nearly anywhere (tools/play/underLids.ts); and once the last of the night's sensors is out (R371) nothing that lives.
+  const nobody = level.rooms![peek.zone]!.silence === 'nobody' && b.rooms!.zones[peek.zone]!.thrownAt !== undefined
   const rng = createRng(level.seed).fork(`lid:${peek.hatch}`), near = rng.next() < 0.5, hand = rng.next() < 0.5 ? 1 as const : -1 as const
   const order: readonly LidSight[] = ['crest', 'lamp', near ? 'nose' : 'ball', near ? 'ball' : 'nose']
   // The pen's own first: why nobody is in it.

@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { AGAIN, GREAT, SMALL, type AgainKey, type GreatKey } from '../data/areas.ts'
 import { SCENERY } from '../data/scenery.ts'
-import { DUSK_THANKS, PARTY_GIVES, givesOf } from '../view/partyWords.ts'
+import { DUSK_FILM, PARTY_GIVES, givesOf } from '../view/partyWords.ts'
 import { partyNoon } from './partyAsks.ts'
 import { playIsle } from './play.ts'
 import type { Isle, Party, Said } from './state.ts'
@@ -60,6 +60,6 @@ describe('and what is seen', () => {
     expect(givesOf(letter({ kind: 'quiet' }))).toBeNull()
   })
   it('the film is of the one they asked about', () => {
-    expect(DUSK_THANKS([{ kind: 'sets', day: 9, how: 'met', who: [7], said: 'great:television' }], 9, () => 'WREN')[0]).toMatchObject({ who: 7 })
+    expect(DUSK_FILM([{ kind: 'sets', day: 9, how: 'met', who: [7], said: 'great:television' }], 9, () => 'WREN')[0]).toMatchObject({ who: 7 })
   })
 })

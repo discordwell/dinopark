@@ -16,18 +16,18 @@ import { HEAD, WINDOWS } from './areasWords.ts'
 const there = (area: Pick<Area, 'id' | 'name'>): string => (area.id === 'safari' ? 'on the open range' : `at ${inWords(nameOf(area))}`)
 const seatsNow = (planes: number): number => (planes ? PLANES.bigger[planes - 1]!.seats : PLANES.seats)
 export const SAY_HOST = {
-  asks: 'By now you could count beds and seats in your sleep. Shall I do it instead? I order larger planes when we need them, and their bill lies there in the morning, before it is paid. Where a resort stands is still for you to say.',
-  back: 'You can change your mind at any time, under Build.',
-  yes: 'Please do', no: 'No, I like counting', later: 'Ask me later',
-  told: { yes: 'Very good. Count sheep. If you miss it, it is under Build.', no: 'As you wish. I shall not ask again. It is under Build, if you ever tire of it.' },
+  asks: 'Shall I count beds and seats, and order larger planes when needed?',
+  back: 'You can change it at any time, under Build.',
+  yes: 'Please do', no: 'No, thank you', later: 'Ask me later',
+  told: 'The switch for it is under Build.',
   /** The switch in the Build list. */
   title: 'Beds and seats', me: 'I count them', him: 'The hotel manager',
-  stands: (wanted: number, rooms: number, seats: number): string => `${wanted} want to come. ${rooms} rooms, ${seats} seats.`,
+  stands: (wanted: number, rooms: number, seats: number): string => `${wanted} want to come, for ${rooms} rooms and ${seats} seats.`,
   /** Among the bills, from the dawn on until it is paid; and said that morning. */
   bill: `Planes at ${HOST.hour}:00`,
-  ordered: (seats: number, m: number): string => `I have ordered larger planes, with ${seats} seats. ${money(m)}, at ${HOST.hour}:00. The bill lies with the others.`,
-  landed: (seats: number): string => `The larger planes are here: ${seats} seats, and already a quarrel over the windows.`,
-  notNow: 'I have sent the larger planes home again. The money was needed elsewhere.',
+  ordered: (seats: number, m: number): string => `I have ordered planes with ${seats} seats: ${money(m)}, at ${HOST.hour}:00.`,
+  landed: (seats: number): string => `The larger planes are here, with ${seats} seats.`,
+  notNow: 'I sent the larger planes back: the money was needed elsewhere.',
   /** His row while beds are wanting. */
   wanting: (n: number): string => `${n} more would come if they had a bed`,
   one: (area: Pick<Area, 'id' | 'name'>, planes: boolean): string => `One more resort ${there(area)}${planes ? ', and larger planes' : ''}`,
@@ -78,11 +78,11 @@ export function seatsToo(isle: Isle, t: Extract<Tried, { ok: true }>): string | 
  * with the deep voice, by its name and how far off it is. Beside the runway the rooms can be let to people who love planes, at half the price: what that comes to stands on the button.
  */
 export const SAY_ROOMS = {
-  strip: (given: boolean, n: number): string => (given ? `The planes keep ${n} rooms empty, and nothing helps against that: it stands beside the runway.` : `The planes keep ${n} rooms empty. Moved out of their noise, off the red ground, it fills.`),
-  guns: (n: number): string => `The guns keep ${n} rooms empty. Moved out of their noise, off the red ground, it fills.`,
-  voice: (name: string, n: number, off: number): string => `${name}’s deep voice empties ${n} ${n === 1 ? 'room' : 'rooms'}, from ${off === 0 ? 'right beside it' : off === 1 ? 'one square off' : `${off} squares off`}. With ${OUT_OF_HEARING} squares between them nobody would hear it.`,
+  strip: (given: boolean, n: number): string => (given ? `The planes keep ${n} rooms empty, and nothing helps against that.` : `The planes keep ${n} rooms empty: it fills off the red ground.`),
+  guns: (n: number): string => `The guns keep ${n} rooms empty: it fills off the red ground.`,
+  voice: (name: string, n: number): string => `${name}’s deep voice empties ${n} ${n === 1 ? 'room' : 'rooms'}: ${OUT_OF_HEARING} squares off nobody hears it.`,
   goTo: (name: string): string => `Go to ${name}`,
-  spotters: 'Let to people who love planes, at half the price. At breakfast they write down every plane that lands.',
+  spotters: 'Let at half the price, to people who love planes.',
   let: 'Let it to people who love planes', back: 'Let it as before',
   /** Under the button: what it would do. */
   would: (rooms: number, m: number): string => `${rooms > 0 ? `Half the price, and ${rooms} more rooms let` : `The full price, and ${-rooms} rooms empty again`}: ${moneyDelta(m)} a day`,
@@ -104,7 +104,7 @@ export function roomsHtml(isle: Isle, a: AreaReading, r: ResortReading): string 
     const w = worthOf(isle, a.area.id, r)
     if (w) out.push(`<div class="r"><button data-a="spotters" data-id="${r.resort.id}" data-v="${r.spotters ? '' : '1'}">${esc(r.spotters ? SAY_ROOMS.back : SAY_ROOMS.let)}<small class="dim n" style="display:block;font-weight:600">${esc(SAY_ROOMS.would(w.rooms, w.m))}</small></button></div>`)
   }
-  if (name && r.emptied.voice > 0) out.push(`<div class="bad">${esc(SAY_ROOMS.voice(name, r.emptied.voice, r.bellowsOff))}</div><div class="r"><button data-a="find" data-area="${a.area.id}" data-id="${r.bellows}">${esc(SAY_ROOMS.goTo(name))}</button></div>`)
+  if (name && r.emptied.voice > 0) out.push(`<div class="bad">${esc(SAY_ROOMS.voice(name, r.emptied.voice))}</div><div class="r"><button data-a="find" data-area="${a.area.id}" data-id="${r.bellows}">${esc(SAY_ROOMS.goTo(name))}</button></div>`)
   return out.join('')
 }
 

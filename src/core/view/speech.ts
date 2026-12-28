@@ -7,8 +7,8 @@
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { SoundCue } from '../../contract/view.ts'
 import { LOOK_IN, REVOLVER, TAKING_UP } from '../data/ownHands.ts'
-import { ALL_CLEAR } from '../data/room.ts'
 import { SPEECH, secondsOf } from '../data/speech.ts'
+import { TERMINAL } from '../data/terminal.ts'
 import { nameAfter } from '../breach/townRoad.ts'
 import { groundAt } from '../ground/world.ts'
 
@@ -69,8 +69,9 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
         if ((act.journey?.done.length ?? 0) > 0) break
         out.push(...(act.journey === undefined ? [say(e.at === 'town' ? 'you.locked' : 'you.lockdown', SPEECH.heldAfter)] : findsOut(HELD_BY[e.at === 'town' ? 'gate' : 'radio'])))
         break
-      case 'clearLetGo':
-        out.push(say('you.room', SPEECH.letGoAfter))
+      case 'wires':
+        if (e.bids === true) out.push(say('you.room', SPEECH.letGoAfter))
+        if (e.what === 'stings') out.push(say('you.wet', SPEECH.bitAfter))
         break
       case 'gateStill':
         // 475: the whole of it is said once a night. At the landing's own gate, who was told at the airfield says what he has his hand on; in the areas after it he knows, and its chain rattles and that is all.
@@ -86,7 +87,7 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
         // R339: on the journey it is the areas that are counted, and the last of them is the last.
         const j = act.journey, [done, needed] = j === undefined ? [e.done, e.needed] : [j.done.length + 1, j.areas.length]
         const line = j !== undefined && done === 1 && needed > 1 ? 'you.road' : done >= needed ? 'you.last' : (['you.one', 'you.two', 'you.three', 'you.four'] as const)[done - 1]
-        if (line !== undefined) out.push(say(line, has('allClear') ? ALL_CLEAR.answerSeconds + SPEECH.boltAfter : SPEECH.jobAfter))
+        if (line !== undefined) out.push(say(line, has('sensorOut') ? TERMINAL.slat + SPEECH.boltAfter : SPEECH.jobAfter))
         break
       }
       case 'firstTime':
@@ -121,9 +122,7 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
         if (from) out.push(say(`shout.${e.member}`, (shot?.after ?? 0) + SPEECH.shoutAfter, from.at))
         const lost = down + SPEECH.lostAfter
         out.push(say(`lost.${e.member}`, lost))
-        // R334: in the control room nobody has answered yet; what you say is what it cost him.
-        if (e.by === 'opening') out.push(say('you.moved', lost + secondsOf(`lost.${e.member}`) + SPEECH.movedAfter))
-        else each('still', lost + secondsOf(`lost.${e.member}`) + SPEECH.stillAfter)
+        each('still', lost + secondsOf(`lost.${e.member}`) + SPEECH.stillAfter)
         break
       }
     }

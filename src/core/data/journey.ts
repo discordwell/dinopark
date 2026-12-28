@@ -33,11 +33,6 @@ export function gateName(to: Goal | 'road', names?: ZoneNames): string {
   return names?.[to] ?? (at === null ? GATE_NAMES[kind] : n === 1 ? GATE_NTH[kind] : `${GATE_NTH[kind]} ${n}`)
 }
 
-/** How a bolt of the siren's machine is told its area (keeper.clear's variant): two digits each, its kind from 1 and eight more for every one of its kind before it. */
-export const BOLT = {
-  of: (id: HeartId): number => { const { kind, n, at } = zoneOf(id); return 1 + KINDS.indexOf(kind) + (at === null ? 0 : KINDS.length * (n - 1)) },
-  name: (bolt: number): string => (bolt < 1 ? '' : bolt <= KINDS.length ? gateName(KINDS[bolt - 1]!) : gateName(zoneId(KINDS[(bolt - 1) % KINDS.length]!, Math.floor((bolt - 1) / KINDS.length) + 1, 0, 0))),
-} as const
 
 /** A gate between a leg and the next (the area's gate on its road, and the road's own ends). */
 export const LEG_GATE = {
@@ -116,6 +111,66 @@ export const FINDS = {
 /** R377: a dead path lamp no farther than `near` from a kiosk that stands dark burns, `most` an area, where it ends at least `least` metres of his ways from which no light is seen (looked at `every` so many, a lamp seen to `seen`). */
 export const PATH_LAMPS = { near: 30, most: 3, least: 16, every: 4, seen: 90, hutFront: 4 } as const
 
+/** R437: how a road is laid from the printed ways (journey/asPrinted.ts). Angles in degrees, lengths in metres of the ground but where the paper's are meant. */
+export const AS_PRINTED = {
+  /** Turns of the paper's no farther apart than `oneCorner` of its metres are one corner, but for two that are each as sharp as `square`; together less than `least` they are none. */
+  oneCorner: 130, square: 60, least: 45,
+  /** So near a gate is the way from it up to the road (squares/ways.ts), which is no corner unless the ways part there. */
+  mouth: 12,
+  /** R449: between many zones a way turns eight times and more, and the ground has no room for that. It has the turns next to its fork then, or to the gate he comes out of: so many of the paper's to a part of it, the first of these there is room for. */
+  corners: [3, 2, 1],
+  /** How sharply the ground can turn where the paper has a right angle. */
+  turns: [48, 56, 66, 80], turnsBest: 64,
+  /**
+   * The shortest its straight parts are: out of the gate, between two corners, into a gate; how far from square an arm comes in, and how far where that bends it back from its last corner; how long it is at the least and at the most; how far apart two arms go off; and how what is left
+   * of its length is shared out among its parts: by the paper's lengths to this power, or most of it to one. A road that cannot be laid so is laid by the next.
+   */
+  rooms: [
+    { first: 52, least: 50, last: 50, askew: 32, undoes: 10, long: 470, most: 660, fork: 48, offs: [-36, -28, -24, -14, 0, 14, 24, 28, 36], shares: [0, 0.5, 1] },
+    { first: 48, least: 42, last: 46, askew: 42, undoes: 14, long: 470, most: 690, fork: 44, offs: [-48, -36, -24, -12, 0, 12, 24, 36, 48], shares: [0, 0.5, 1, 'last', 'first'] },
+    { first: 44, least: 36, last: 40, askew: 60, undoes: 20, long: 470, most: 740, fork: 40, offs: [-64, -50, -36, -24, -12, 0, 12, 24, 36, 50, 64], shares: [0, 0.5, 1, 'last', 'first'] },
+    { first: 40, least: 32, last: 38, askew: 60, undoes: 60, long: 456, most: 760, fork: 42, offs: [-64, -50, -36, -24, -12, 0, 12, 24, 36, 50, 64], shares: [0, 0.5, 1, 'last', 'first'] },
+  ],
+  /** Where most of it goes to one, each of the others has so much of that. */
+  little: 0.12,
+  /** One that costs less than this is good, and none dearer is looked for (asPrinted.ts adds up what is amiss with each: its length, its bends, how near it comes to itself). */
+  good: 14,
+  /** One that costs more than this has arms that run into one another, and is laid with fewer corners if that is cheaper. */
+  poor: 40,
+  /** A part of it is no longer than so many times the paper's, or than this: every so many metres more tell against it. */
+  slow: { times: 1.2, least: 74, metres: 30 },
+  /** How long it is from gate to gate. */
+  long: { want: 550 },
+  /** How long it is before the arms part, by how long the paper's is: nothing of it, and 800 metres of it and more. */
+  trunk: [120, 145, 170, 195, 220], trunkOf: [120, 215],
+  /** An arm goes off by so much of the paper's angle, give or take one of a room's `offs`, and where the paper turns off by no less than `least`; the road bends there over so many metres to either side. */
+  fork: { eases: 0.62, least: 24, bend: 22 },
+  /** Its gate stands on an edge at one of these shares of half the edge, no nearer a corner of the ground than that; its own corners lie so far inside the gates' line. */
+  offsets: [-0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9], offCorner: 44, inside: 26,
+  /** Two parts of it keep so far apart, two gates so far; looked at every so many metres. */
+  apart: 92, gates: 130, spots: 20,
+  /** Of the ways an arm can be laid from one fork as it sets out one way, so many are tried with the others'. */
+  keeps: 4,
+  /** By the seed: one small bend for every so many metres of a straight part, and how far off it. */
+  bends: { every: 62, off: [3.5, 8] },
+  /** The way in from a gate is straight for so far. */
+  square_: 16,
+  /**
+   * The river: moved so many steps of so many metres to be so far off a corner; to each hand it leans by one of these (metres along the road for one across it); it keeps so far off a road beside it, and off a gate.
+   */
+  river: { tries: 8, step: 5, offCorner: 26, leans: [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8], clear: 58, gates: 60 },
+  /**
+   * The roads that leave it and are shut (roadStubs.ts): so many at the most; how far off its middle the land ends across one, the first that fits; the way the road goes is looked at so far before and
+   * behind. What it is clear of, from so far out to so far past its end: the ground's edge, every road, the river, the gates, another; and how far from a gate, along the road, and from the fork it leaves.
+   * `across`: half as wide as the land's end lies square over it, and from there to either side goes back so much a metre, and leaves the road he is on so much land, and is none any more so far behind; at its end the land ends by wire so far
+   * to either side, and that is `torn` so far; the ground kept along it; how far before its end that lies in its knot, and before it what else does; so far the road goes on behind; its lamp; and the prints of what did it, one every so many metres.
+   */
+  stubs: { most: 2, far: [30, 33, 36], looks: 16, clear: { from: 12, past: 8, edge: 12, slants: 0.78, road: 27, wall: 14, river: 14, gates: 42, each: 60, start: 34, fork: 50 }, across: 9, comesIn: 0.7, leaves: 28, behind: 34, wire: 15, torn: 3.3, kept: 5, tangle: 0.7, before: { mast: 6.2, truck: 5.6, bus: 5.4 }, goesOn: 14, lamp: 10, prints: { from: 6, every: 4.6, aside: 0.9 } },
+} as const
+
+/** R445: he strikes a road out on the island's sheet that he has seen to be shut: no farther from what lies there, so near the middle of his look (radians), for so long together; seen a little before it and so high over the ground. */
+export const STRUCK_OUT = { metres: 26, look: 0.8, seconds: 0.7, before: 9, over: 1.1 } as const
+
 /** A road between two areas: how it lies. */
 export const ROAD_LIES = {
   /** The ground it is laid on, in site cells: across and down, inside the site's 30 by 20. */
@@ -126,6 +181,8 @@ export const ROAD_LIES = {
   beyond: { metres: 24, noFence: 16, trees: { every: 3.4, out: [4.6, 12] } },
   /** Two arms' ends are no nearer each other than this, round the middle (radians). */
   apart: 0.95,
+  /** And no arm goes farther round than this from straight on: beyond it lies the gate he comes out of. */
+  widest: 1.9,
   /** Its fork lies this far along the way from the gate he comes out of to the middle of the ground. */
   forkShare: 0.72,
   /** How far its bends go off the straight line, and one for every so many metres. */
@@ -135,7 +192,7 @@ export const ROAD_LIES = {
   /** The tall things a place on it is known by: one for so many metres, the first so far out, none so near its end; how far off its middle one stands, and the ground it takes. */
   marks: { every: 95, from: 78, beforeEnd: 46, off: 8.4, radius: 3.6, makes: ['garden', 'wood', 'quarry', 'works', 'water', 'heaps'] },
   /** Its signposts: how far off its middle, how clear of every arm, how far before the fork; on an arm so far past the fork and before the hut it belongs to, which lies no farther from the road than that. */
-  posts: { off: 5.3, clear: 4.9, beforeFork: 7, pastFork: 26, beforeHut: 34, hutWithin: 26, /** And one so far past what stops a jeep. */ pastBlock: 4 },
+  posts: { off: 5.3, clear: 4.9, beforeFork: 7, pastFork: 26, beforeHut: 34, hutWithin: 26, /** And one so far past what stops a jeep. */ pastBlock: 4, /** R437: and one so far before a road that is shut. */ beforeStub: [5, 7, 9, 11] },
   /**
    * R386: the arms' names in lit letters where they part (roadTurns.ts): one of the dots a letter is made of, metres; how high their foot stands; so far past the fork, the nearest that fits; read from so far before
    * it. The night's picture is 180 rows high, so a dot of .17 is a row of it at 31 m; no smaller to the eye than from there, up to so many times (skyNames.ts).

@@ -61,7 +61,7 @@ export interface OwnLine {
   readonly lift?: LiftOf
 }
 
-/** R402 (src/core/breach/liftLine.ts): the post he gets in at, the post the long span with the dip begins at, the middle of the hall's shaft and the way the hall's siren looks, and the animal whose head its cabin wears. */
+/** R402 (src/core/breach/liftLine.ts): the post he gets in at, the post the long span with the dip begins at, the middle of the hall's shaft and the way the hall's terminal looks, and the animal whose head its cabin wears. */
 export interface LiftOf {
   readonly from: number
   readonly dips: number

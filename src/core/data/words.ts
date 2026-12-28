@@ -327,7 +327,7 @@ export const PICTURES_JUDGED: readonly string[] = `
   asset:fence.broken asset:fence.heavy asset:fence.light asset:fence.wire asset:gate.pen
   asset:fp.hands asset:fp.map asset:fp.rifle asset:fx.blood asset:fx.muzzle asset:fx.spark asset:fx.tracer
   asset:ground.forest asset:ground.moat asset:ground.park asset:ground.path asset:ground.pen asset:ground.water
-  asset:opening.claw asset:opening.door asset:opening.map asset:opening.tunnel
+  asset:opening.claw asset:opening.door asset:opening.map asset:opening.tunnel asset:opening.wheel
   asset:person.detail asset:person.keeper
   asset:plant.areca asset:plant.heliconia asset:plant.rosette asset:plant.sea-almond
   asset:platform.deck asset:prop.bench asset:prop.crate asset:prop.debris asset:prop.lamp asset:prop.spoor

@@ -8,7 +8,7 @@ import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { SPOT } from '../data/scenery.ts'
 import { penEnds, xOf, yOf } from '../frontback/park.ts'
 import { spotAt } from '../frontback/pieces.ts'
-import { CAME_TO_SEE, DUSK_THANKS, PARTY_COSTS, PARTY_ENDS, PARTY_FROM, PARTY_SAYS, PARTY_SHORT, PARTY_STATUE, PARTY_THANKS, TILL_DUSK } from '../view/partyWords.ts'
+import { CAME_TO_SEE, DUSK_FILM, PARTY_ASKS, PARTY_COSTS, PARTY_ENDS, PARTY_FROM, PARTY_SHORT, PARTY_STATUE } from '../view/partyWords.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { areaAct, landIsle } from './acts.ts'
 import { letterDawn, lettersMet } from './day.ts'
@@ -102,7 +102,7 @@ describe('what is asked for instead', () => {
       isle = { ...rest, parties: [...(isle.parties ?? []), { kind: p.kind, day: day + 1, how: 'met', who: p.who, ...(p.friend ? { friend: p.friend } : {}), ...(said ? { said } : {}) }] }
     }
     // No letter comes twice, and none that counts guests.
-    const texts = wrote.map((p) => PARTY_SAYS({ ...p, by: 0 }, ['A', 'B']))
+    const texts = wrote.map((p) => `${PARTY_FROM(p)}: ${PARTY_ASKS({ ...p, by: 0 }, ['A', 'B'])}`)
     expect(new Set(texts).size).toBe(texts.length)
     expect(texts.length).toBeGreaterThan(15)
     const sets = wrote.filter((p) => p.kind === 'sets'), names = (p: Party): string[] => p.who.map((w) => standing(isle, w)!.pen.name)
@@ -116,29 +116,27 @@ describe('what is asked for instead', () => {
       expect(PARTY_FROM(p)).toBe(PARTY_FROM(first))
       if (first.who.length) expect(p.who[0]).toBe(first.who[0])
     }
-    for (const p of sets) for (const text of [PARTY_SAYS(p, names(p)), PARTY_SHORT(p, names(p), p.on)]) expect(text, p.said).toContain(names(p)[0]!)
+    for (const p of sets) for (const text of [PARTY_ASKS(p, names(p)), PARTY_SHORT(p, names(p), p.on)]) expect(text, p.said).toContain(names(p)[0]!)
   }, 240_000)
 
-  it('has a letter, a cost, a row and thanks for each, short enough to be read', () => {
+  it('has an ask and a cost for each, in a sentence', () => {
     const isle = isle5(), says = (s: Said, sets: Party['sets']): void => {
-      const p = { ...party(isle, s, sets, 1), ride: 'STEP ASIDE' }, texts = [PARTY_SAYS(p, ['LAMPY']), PARTY_COSTS(p, null), PARTY_SHORT(p, ['LAMPY'], 9), PARTY_THANKS(p, ['LAMPY'])]
-      for (const t of texts) { expect(t.length, `${s}: ${t}`).toBeGreaterThan(10); expect(t.length, `${s}: ${t}`).toBeLessThan(215); expect(t).not.toMatch(/undefined|  |guests at once/) }
+      const p = { ...party(isle, s, sets, 1), ride: 'STEP ASIDE' }, texts = [PARTY_ASKS(p, ['LAMPY']), PARTY_COSTS(p, null), PARTY_SHORT(p, ['LAMPY'], 9)]
+      for (const t of texts) { expect(t.length, `${s}: ${t}`).toBeGreaterThan(10); expect(t.length, `${s}: ${t}`).toBeLessThan(80); expect(t).not.toMatch(/undefined|  |guests at once/) }
       expect(texts[0]).toContain('LAMPY')
     }
     for (const k of Object.keys(AGAIN) as AgainKey[]) says(`again:${k}`, { ...AGAIN[k], at: 'pen' })
     for (const k of Object.keys(GREAT) as GreatKey[]) says(`great:${k}`, GREAT[k])
-    expect(CAME_TO_SEE('again:rail:1')!.heads).toEqual({ all: 41, small: 40 })
+    expect(CAME_TO_SEE('again:rail:1')).toEqual({ all: 41, small: 40 })
     expect(CAME_TO_SEE('rail:1')).toBeNull()
   })
 
-  // day-3b, 2026-12-27 (D328): "Nine million people watched Wren go to sleep", at a quarter past three with the clock standing still.
-  it('is thanked at nightfall for what is only seen then, once, and for nothing of another day', () => {
+  // day-3b, 2026-12-27 (D328): what is only seen at dusk was spoken of at a quarter past three, with the clock standing still.
+  it('shows at nightfall what is only seen then, and nothing of another day', () => {
     const on = (day: number, said: Said, how: 'met' | 'missed' = 'met') => ({ kind: 'sets' as const, day, how, who: [7], said })
-    expect(TILL_DUSK('great:television')).toMatch(/dusk/)
-    expect(TILL_DUSK('great:airline')).toBeNull()
-    expect(DUSK_THANKS([on(8, 'great:television'), on(9, 'great:airline')], 9, () => 'WREN')).toEqual([])
-    expect(DUSK_THANKS([on(9, 'great:television', 'missed')], 9, () => 'WREN')).toEqual([])
-    expect(DUSK_THANKS([on(9, 'great:airline'), on(9, 'great:television')], 9, () => 'WREN')).toEqual([{ from: 'The television people', who: 7, text: 'Nine million people watched WREN go to sleep. Nobody changed the channel.' }])
+    expect(DUSK_FILM([on(8, 'great:television'), on(9, 'great:airline')], 9, () => 'WREN')).toEqual([])
+    expect(DUSK_FILM([on(9, 'great:television', 'missed')], 9, () => 'WREN')).toEqual([])
+    expect(DUSK_FILM([on(9, 'great:airline'), on(9, 'great:television')], 9, () => 'WREN')).toEqual([{ who: 7, text: 'WREN is on television now: click to watch.' }])
   })
 })
 
@@ -191,7 +189,7 @@ it('a statue at the corner of the garden of the one counts for the other, and wh
       expect(short).toMatchObject({ of: b.who, by: a.who, most: 3 })
       const text = PARTY_STATUE(short!, (who) => (who === a.who ? 'BRAMBLE' : 'HAZEL'))
       expect(text).toBe(`HAZEL’s statue is ${Math.max(Math.abs(dx), Math.abs(dy))} squares from BRAMBLE’s rail: 3 at most`)
-      expect(PARTY_ENDS.missed('A photographer', text)).toBe(`A photographer waited till tonight, and has gone home without it. ${text}.`)
+      expect(PARTY_ENDS.missed('A photographer', text)).toBe(`A photographer went home without it: ${text}.`)
     }
   }
   expect(does).toBeGreaterThan(2)

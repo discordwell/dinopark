@@ -154,6 +154,7 @@ export function createLand(land: Ground['land'], wells: SceneryView['wells'] = [
     const [dx, dz] = [r.foot[0] - r.head[0], r.foot[1] - r.head[1]]
     m.at([r.head[0], r.head[2], r.head[1]], Math.atan2(dx, dz), () => rubble(m, r.half, Math.hypot(dx, dz), r.head[2] - r.foot[2], Math.round(r.head[0])))
   })
+  for (const o of land.outs ?? []) put(o.post.x, o.post.z, (m) => upLamp(m, g, o, Math.atan2(o.glass.x - o.post.x, o.glass.z - o.post.z)))
   for (const w of land.ways) {
     // Water and steps by the length, so a river's patches are drawn as they come into view.
     if (w.kind === 'stream') for (let k = 0; k + 1 < w.at.length; k++) put(w.at[k]![0], w.at[k]![1], (m) => water(m, w, k))
@@ -645,7 +646,7 @@ function run(m: Cut, g: Ground, w: LandRun): void {
   }
   // R386: where a road's land ends. Rock and wire stand with their faces to the land, which lies on the right of the line they run along (their +Z, as they are turned; half a turn more, and one stood before the rock's
   // blank back, 2026-12-26); the water is drawn as water.
-  if (w.kind === 'deep') return
+  if (w.kind === 'deep' || w.torn === true) return
   if (w.kind === 'crag' || w.kind === 'wire') {
     const from = m.vertexCount, n = Math.abs(seed * 7 + Math.round(z * 3)) % 997
     m.at([x, surfaceAt(g, x, z), z], yaw, () => {
@@ -933,14 +934,18 @@ function railed(m: Cut, g: Ground, w: LandWay): void {
     for (const t of [0, long * 0.5]) m.beam(INK.rail, on(t, inner, floor(t)), on(t, inner, floor(t) + high), 0.07)
     m.beam(INK.rail, on(0, inner, floor(0) + high), on(long, inner, head[2] + high), 0.065)
   }
-  const { post, glass } = upLampOf(w)
+  upLamp(m, g, { ...upLampOf(w), high: LAND.up.lamp.high }, Math.atan2(ux, uz))
+}
+
+/** The green lamp of a way up out of a cut, or out of a pen (core/land/outs.ts): its post, and its glass on an arm over the way, turned so. */
+function upLamp(m: Cut, g: Ground, { post, glass, high: top }: ReturnType<typeof upLampOf> & { readonly high: number }, yaw: number): void {
+  m.surface = tile.enamel
   const y = surfaceAt(g, post.x, post.z)
-  const top = LAND.up.lamp.high
   const arm: V = [post.x, y + top + 0.2, post.z]
   m.beam(INK.tarred, [post.x, y - 0.1, post.z], arm, 0.09)
   m.beam(INK.tarred, arm, [glass.x, y + top + 0.2, glass.z], 0.07)
   m.beam(INK.tarred, [post.x, y + top - 0.35, post.z], [(post.x + glass.x) / 2, y + top + 0.2, (post.z + glass.z) / 2], 0.05)
-  m.at([glass.x, y, glass.z], Math.atan2(ux, uz), () => {
+  m.at([glass.x, y, glass.z], yaw, () => {
     m.box(INK.tarred, 0, top + 0.17, 0, 0.42, 0.05, 0.26)
     m.surface = tile.interlock
     m.box('#c9ffd8', 0, top + 0.03, 0, 0.34, 0.2, 0.15)

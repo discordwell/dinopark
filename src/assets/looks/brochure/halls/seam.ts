@@ -2,7 +2,7 @@
  * R354: what the art of an area's own keepers' hall is made of. The rules know the plan alone
  * (src/core/data/halls.ts HALLS): where the solids stand, how wide the pieces are, where the thing done by hand is. The art stays inside those and draws the rest.
  *
- * A hall's frame: origin on its floor's middle, +Z to the wall its siren stands against, +X to the LEFT of whoever faces the siren. The siren (keeper.clear, 3.3 wide, 4.4 high, its back on
+ * A hall's frame: origin on its floor's middle, +Z to the wall its terminal stands against, +X to the LEFT of whoever faces the terminal. The terminal (keeper.terminal, with keeper.beside to its left: 3.3 wide, 4.4 high, its back on
  * the wall) is drawn elsewhere, at X 0. Its walls stand five metres high, in bays drawn by `wall`; tunnels' doors (keeper.door, 3.24 wide, a lit board over each up to 4.5) come in at any place
  * of the other three walls, so nothing of `shell` stands within three metres of those but what HALLS' `solids` say.
  */
@@ -21,7 +21,7 @@ export interface Moving {
 
 export interface HallHand {
   /**
-   * The floor (Y 0), the ceiling and everything fixed in it: what stands on the solids, what hangs, what is built on the siren's own wall beside it (that wall has no door: X from 2.0 to the
+   * The floor (Y 0), the ceiling and everything fixed in it: what stands on the solids, what hangs, what is built on the terminal's own wall beside it (that wall has no door: X from 2.0 to the
    * corner on either side, 0.3 m deep at the most where no solid is). One mesh. At most 9000 triangles.
    */
   shell(m: Cut, hall: Drawn): void

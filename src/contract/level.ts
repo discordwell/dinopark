@@ -15,6 +15,7 @@ import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
 import type { MemberId, PackId, PenId, RelayId, RiskActIndex, SiteCell, ViewId } from './ids.ts'
 import type { HutTurn, PackSpecies, SpeciesId } from './park.ts'
 import type { WayLevel } from './way.ts'
+import type { OpeningOut } from './openingNight.ts'
 import type { ZoneRoom } from './room.ts'
 import type { ProwlLevel } from './prowl.ts'
 import type { LandLevel } from './land.ts'
@@ -137,7 +138,7 @@ export interface LevelRelay {
    */
   readonly kind: 'lead' | 'exhibit' | 'moment'
   /**
-   * home/rooms (R234): this job is the all-clear of the zone of this place in `BreachLevel.rooms`, worked by hand in its
+   * home/rooms (R234): this job is the sensor of the zone of this place in `BreachLevel.rooms`, worked by hand in its
    * keeper room (src/core/breach/rooms.ts). Nothing of it stands above the ground: `box` is the foot of the room's mast.
    * Absent: a box with a lever, as ever.
    */
@@ -327,6 +328,8 @@ export interface BreachLevel {
     readonly pairCell: SiteCell
     /** R41 beat 5: the large animal (the park's tyrannosaurus if it has one, else the headline's species) and the small one (a gallimimus: a compy was a speck at any distance the fog allows). */
     readonly pair: { readonly large: SpeciesId; readonly small: SpeciesId | PackSpecies }
+    /** R446, the one night: where the man is eaten before the door, and by whom; the one at the shutters is `pair.large`. */
+    readonly out?: OpeningOut
   }
   /** home/paper-map, 2026-12-22 (src/contract/paper.ts): the printed map in the hands, laid by `withPaper` only (`&night=one`). Absent: today's map. No rule reads it. */
   readonly paper?: ParkPaper
@@ -362,7 +365,7 @@ export interface BreachLevel {
   readonly finds?: readonly Find[]
   /** R377 (src/core/journey/passing.ts): the small things of its emptiest places. Absent: none. */
   readonly passing?: PassingLevel
-  /** R377 (src/core/journey/tide.ts): what those that went to the town after the last siren leave behind. Absent: neither the night's last area nor the road to the town. */
+  /** R377 (src/core/journey/tide.ts): what those that went to the town after the last sensor leave behind. Absent: neither the night's last area nor the road to the town. */
   readonly tide?: TideLevel
   /** 354: the keepers' stiles over its pens' fences (breach/stiles.ts), whose steps are among `decks`. Absent: none. */
   readonly stiles?: readonly Stile[]

@@ -1,5 +1,5 @@
 import { HALL_WORK, TRUNK } from '../../../../core/data/halls.ts'
-import { LANTERN } from '../../../../core/data/sirens.ts'
+import { LANTERN } from '../../../../core/data/silences.ts'
 import { Cut, PI, arc, loft, random, type V } from '../ink.ts'
 import { K, pipe } from '../keeper.ts'
 import { clamp, control, flat, grip, lamp, lit, part, sides, type Room } from './a-common.ts'
@@ -110,7 +110,7 @@ function tree(m: Cut) {
     })
   }
   lantern(m)
-  // And one to the siren's side, that swings when the tree is leaned on (R418): keeper.behind, at data/sirens.ts LANTERN.
+  // And one to the terminal's side, that swings when the tree is leaned on (R418): keeper.behind, at data/silences.ts LANTERN.
   m.at([0, 0, 0], LANTERN.turn, () => bracket(m))
   // Roots pulled down with the roof timbers, forking back into the clay.
   for (let i = 0; i < 8; i++) m.at([0, 0, 0], i * PI / 4 + rand() * .24, () => {

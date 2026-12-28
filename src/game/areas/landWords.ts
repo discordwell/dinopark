@@ -22,7 +22,7 @@ export const USE_SAYS: Readonly<Record<Use, string>> = {
   zoo: 'Pens to walk past.', stables: 'Guests ride a loop.', safari: 'Open range, by jeep.', aviary: 'A net over the rocks.', hatchery: 'Nests and young.', resort: 'Beds.',
 }
 export const LAND = {
-  title: 'Land', drag: 'Drag over squares.', name: 'Name', buy: 'Buy', more: 'Add land', less: 'Sell land', shut: 'Close',
+  title: 'Land', squaresTile: 'Squares', from: (m: string): string => `from ${m}`, drag: 'Drag over squares.', name: 'Name', buy: 'Buy', more: 'Add land', less: 'Sell land', shut: 'Close',
   needs: (use: Use): string => (USE[use].rock ? `${USE[use].least} squares, one of rock` : `${USE[use].least} squares`),
   squares: (n: number): string => (n === 1 ? '1 square' : `${n} squares`),
   back: (m: string): string => `Sell for ${m}`,

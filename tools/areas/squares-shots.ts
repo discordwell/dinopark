@@ -34,7 +34,8 @@ try {
   await step(12)
   for (const [n, buy] of buys.entries()) {
     const [use, list, name] = buy.split(':'), squares = list!.split(';').map((s) => s.split(',').map(Number) as [number, number])
-    await page.click('[data-a="land"]')
+    // By the button at the top left, or, on the page with one bar (`bar=1`), by its sign and what lies under it.
+    if (await page.$('[data-b="sign:land"]')) { if (!(await page.isVisible('[data-b="tile:squares"]'))) { await page.click('[data-b="sign:land"]'); await step(10) } await page.click('[data-b="tile:squares"]') } else await page.click('[data-a="land"]')
     await step(12)
     if (use === 'grow') {
       // `grow:x,y;x,y;...`: the first square is the zone's own and is pressed, the rest are drawn over and bought for it, or sold where they are its own.

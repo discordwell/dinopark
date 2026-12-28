@@ -1,6 +1,6 @@
 /**
  * 2026-12-24, played by hand: he came down a ladder in the stables, walked out of the little room at its foot and was in another pen's tunnel, dug straight across it. An area's own hall has no
- * door in the wall its siren stands against, so the other three carry them all; laid nearest first, facing whichever way made them shortest, they ran through each other in nine halls of fifty-four.
+ * door in the wall its terminal stands against, so the other three carry them all; laid nearest first, facing whichever way made them shortest, they ran through each other in nine halls of fifty-four.
  */
 import { expect, it } from 'vitest'
 import { HALLS } from '../data/halls.ts'

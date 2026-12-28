@@ -120,7 +120,7 @@ export const PROWLERS = {
      */
     /**
      * 2026-12-24 (new-1 had two behind him at a hatch's wheel for 4.5 s, far-1 one for 5: "I felt it had been told to wait"; far-2, bitten there and turning on: "best moment
-     * of the whole night so far"): at one whose hands are on a wheel or the crank its bark is so short, and its growl behind him counts as one he sees.
+     * of the whole night so far"): at one whose hands are on a wheel its bark is so short, and its growl behind him counts as one he sees.
      * Not where that bite would be his death: then it warns him as ever.
      */
     busy: { barkSeconds: 0.7 },

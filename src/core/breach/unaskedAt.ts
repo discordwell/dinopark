@@ -70,7 +70,7 @@ export function unaskedIn(level: BreachLevel): Unasked | undefined {
     }
     if (room.hall === 'townroad' || room.hall === 'safari' || room.hall === 'high') {
       const what = room.hall === 'townroad' ? 'coat' : room.hall === 'safari' ? 'sack' : 'grate', T = U[what], at = what === 'grate' ? BASIN : U[what].at
-      // The bench's front looks across the way through; the bundle's to the rail; the chain comes down on the side away from the siren.
+      // The bench's front looks across the way through; the bundle's to the rail; the chain comes down on the side away from the terminal.
       const facing = hallFacing(room) + (what === 'coat' ? Math.PI / 2 : what === 'sack' ? -Math.PI / 2 : Math.PI)
       return { what, zone, at: add(hallPoint(room, at), scale(ahead(facing), T.hand.out)), high: T.hand.high, facing }
     }

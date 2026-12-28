@@ -43,7 +43,8 @@ function speaks(events: readonly GameEvent[]): number {
   let s = 0
   for (const e of events) switch (e.kind) {
     case 'lockdown': case 'gateStill': case 'rollCall': case 'radio': s = Math.max(s, T.over.long); break
-    case 'firstTime': case 'jobPulled': case 'wrecksFound': case 'manHeard': case 'guardSaves': case 'deskAsks': case 'clearLetGo': case 'townName': case 'townOwes': case 'dryFire': case 'hurt': s = Math.max(s, T.over.short); break
+    case 'wires': if (e.bids === true || e.what === 'stings') s = Math.max(s, T.over.short); break
+    case 'firstTime': case 'jobPulled': case 'wrecksFound': case 'manHeard': case 'guardSaves': case 'deskAsks': case 'townName': case 'townOwes': case 'dryFire': case 'hurt': s = Math.max(s, T.over.short); break
   }
   return s
 }

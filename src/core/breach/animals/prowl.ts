@@ -1162,7 +1162,7 @@ function homeOn(level: BreachLevel, a: Actor, mind: PairMind, round: ProwlRound,
 /** One that lies as near its place at a hatch as it gets lies there, metres: in a stall it set out anew each tick and trod on the spot. */
 const GUARDS_NEAR = 6
 
-/** 09 rule 7: at the hatch it saw you go down, or that the siren over its pen brought it to: it goes there and lies with its eyes on it. */
+/** 09 rule 7: at the hatch it saw you go down, or that the horns over its pen brought it to: it goes there and lies with its eyes on it. */
 function guardOn(level: BreachLevel, a: Actor, mind: PairMind, i: number, tick: Tick): Actor {
   const g = mind.guards!
   // R377: it goes after the others (breach/tide.ts has its steps).

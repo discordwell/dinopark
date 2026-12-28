@@ -299,7 +299,7 @@ export const TOWN_GATE = {
   open: { leavesShown: false as boolean, lamp: 5.6, off: 1.6, power: 10, endSignal: 3.7 as number },
   /**
    * R335 (the coordinating session's, 2026-12-23), the one night. Three of four players stood in the open gate and did not know it: "I never saw the gate open for me". So the last
-   * all-clear draws its bolts, and it opens when you come within `metres` of it in the open, before your eyes and loud enough for whatever hunts you, the town's lamps coming on down the road
+   * sensor lets go of it, and it opens when you come within `metres` of it in the open, before your eyes and loud enough for whatever hunts you, the town's lamps coming on down the road
    * beyond; and you are out where you walk over its line (`line` metres before it, where the shut leaves' body holds a foot), not somewhere before it. Undo: `on` false.
    */
   comes: { on: true as boolean, metres: 44, /** Hidden by something, not before he is this near. */ at: 18, /** He is out a step or two of his own past its line: "he went out by accident" (playtest far-3). */ past: 1.6, /** Its steel plates in the road, and the lintel over them, so far before and behind the line: there his boots ring and no rain falls on him. */ under: 1, /** One who has come round by the outside of the wall is out as he stands before it. */ beyond: 4 },
@@ -604,13 +604,12 @@ export const LOCKDOWN = {
   // DRAFT, not the owner's words: the coordinating session's of 2026-12-20 (ruling D). Replace with his when he gives them.
   draftLine: 'The road to town. Locked down: the town insisted on it. The sensors hold it shut, one in each zone. I can reach those.',
   /**
-   * home/rooms, 2026-12-22 (R236): on the one night what holds the gate is each zone's all-clear, so the draft names that and the
-   * way to it. DRAFT likewise, the builder's; the owner's words behind it: "to open the town gate you need to manually make
-   * all them signal all-clear" and "you pretty much have to go through a pen".
+   * home/rooms, 2026-12-22 (R236), and R447 of 2026-12-27: on the one night what holds the gate is each zone's sensor, whose wires are in the keepers' room under its pens, so the draft names that and the
+   * way to it. DRAFT likewise, the builder's; the owner's words behind it: "reach behind a terminal and rip out some wiring, disconnecting the sensor" and "you pretty much have to go through a pen".
    */
-  draftRooms: "The town gate, then. It stays locked until every keepers' room sounds the all-clear. And the rooms are under the pens. I have to go in through a pen.",
+  draftRooms: "The town gate, then. It stays shut as long as the sensors say something is loose. They are in the keepers' rooms, under the pens. I have to go in through a pen.",
   /** The same, found out at the town's own gate. */
-  draftRoomsAtTheGate: "Locked. It stays locked until every keepers' room sounds the all-clear. And the rooms are under the pens. I have to go in through a pen.",
+  draftRoomsAtTheGate: "Locked. It stays shut as long as the sensors say something is loose. They are in the keepers' rooms, under the pens. I have to go in through a pen.",
   /** [guess] The line stands this long from the lockdown's moment (22 words). Undo: MAP_LIE.lockdownSeconds. */
   lineSeconds: 8,
 } as const

@@ -99,7 +99,7 @@ function suppliedLine(supplied: readonly Supplied[]): string | null {
   if (supplied.length === 0) return null
   // What, never where: a proof player read the places as a cheat sheet (proofj, finding 25).
   const parts = supplied.map((s) => SUPPLIED_NAMES[s.what])
-  return `Test door: the park lacked what the night needs, so it added ${parts.join(', ')}.`
+  return `Test door: the park lacked something, so it added ${parts.join(', ')}.`
 }
 
 /** A key that does its thing once. */

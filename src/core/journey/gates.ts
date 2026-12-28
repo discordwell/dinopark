@@ -1,5 +1,5 @@
 /**
- * The gates between the legs of the journey (R339): an area's own, which its hall's all-clear opens, and those at a road's far ends, which
+ * The gates between the legs of the journey (R339): an area's own, which opens as its hall's sensor is torn out, and those at a road's far ends, which
  * stand open. He walks through by himself, the leaves come together behind him, and nothing on this side of them can reach him any more:
  * what is after him runs to them. He stands there some seconds as he likes, and as long as his hands are at work; as he goes on along the road it grows dark, and the next leg begins once
  * it is laid (legs.ts).
@@ -36,6 +36,7 @@ import { begunAgain, dinedIn, fedIn, leftDone, litFor, penOf } from './deeds.ts'
 import { NONE_YET, hadAfter, legNumber } from './hunters.ts'
 import { cameBy, rodeMet } from '../breach/field.ts'
 import { leavesLying } from './leavesLying.ts'
+import { struckOut } from './struckOut.ts'
 import { roadLies } from './roadLies.ts'
 import { wayBetween } from './place.ts'
 
@@ -117,10 +118,10 @@ function didHere(act: BreachAct, b: BreachState, to: Goal | 'road'): Journey['di
 }
 
 /** Who fell on a road, at its place on the island's own map: as the paper has it (paper/onIsle.ts), which is where the day's road runs. */
-export function fellOn({ park, breach }: Pick<BreachAct, 'park' | 'breach'>, spec: RoadSpec, before: Journey['fell'] = []): Pick<Journey, 'fell'> {
+export function fellOn({ park, breach, level }: Pick<BreachAct, 'park' | 'breach'> & Partial<Pick<BreachAct, 'level'>>, spec: RoadSpec, before: Journey['fell'] = []): Pick<Journey, 'fell'> {
   const men = breach.hits.filter((h) => h.died && h.takenBy !== 'player' && h.tick >= 0 && h.fell)
   if (!men.length) return before.length ? { fell: before } : {}
-  const lies = roadLies(spec), arms = armsOnIsle(lies.lines, lies.fork, spec.to.map((to) => wayBetween(spec, to)))
+  const lies = level?.road ?? roadLies(spec), arms = armsOnIsle(lies.lines, lies.fork, spec.to.map((to) => wayBetween(spec, to)), lies.prints)
   return { fell: [...before, ...men.map((h) => ({ name: park.detail.find((m) => m.id === h.takenBy)?.name ?? '', at: placeOnIsle(arms, h.fell!.at).at }))] }
 }
 
@@ -133,7 +134,7 @@ export function through(act: BreachAct, b: BreachState, to: Goal | 'road', event
   const did = didHere(act, b, to), field = [...(j.field ?? []), ...cameBy(act.level, b)]
   const journey: Journey = {
     ...j, ...had, ...(did === undefined ? {} : { did }), ...(field.length === 0 ? {} : { field }), through: { to, at: b.tick, ...(by === undefined ? {} : { after: by }), ...(inward ? { goes: b.tick, inward } : {}) },
-    ...(leg.kind === 'area' ? { done: [...j.done, leg.area], past: [...j.past, leftAs({ ...act, breach: b }, leg.area)] } : fellOn({ ...act, breach: b }, leg.road, j.fell)),
+    ...(leg.kind === 'area' ? { done: [...j.done, leg.area], past: [...j.past, leftAs({ ...act, breach: b }, leg.area)] } : { ...fellOn({ ...act, breach: b }, leg.road, j.fell), ...((shutRoads) => (shutRoads.length === 0 ? {} : { shutRoads }))(struckOut(j, act.level, b.mapNight)) }),
   }
   const lies = leavesLying({ ...act, breach: b }), kept: Journey = lies.length ? { ...journey, litter: [...(j.litter ?? []), ...lies] } : journey
   return { ...act, journey: kept, breach: { ...b, holding: null, noises: [], map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null } } }

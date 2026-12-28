@@ -38,7 +38,7 @@ describe.each(ROADS.map((s) => [`${s.seed}: ${s.from} to ${s.to.join(', ')}`, s]
   }, 60_000)
 
   it('has its made places where he can come up to them, and into those that stand open', () => {
-    const made = land.stands.filter((s) => s.kind === 'place')
+    const made = land.stands.filter((s) => s.kind === 'place' && !s.id.startsWith('stub:'))
     expect(made.length).toBeGreaterThanOrEqual(3)
     expect(new Set(made.map((s) => s.place)).size).toBe(made.length)
     for (const s of made) {
@@ -48,12 +48,12 @@ describe.each(ROADS.map((s) => [`${s.seed}: ${s.from} to ${s.to.join(', ')}`, s]
     }
   })
 
-  it('closes in on the road nowhere but at its gates and between two arms: beside the trunk it is as wide as anywhere', () => {
+  it('closes in on the road nowhere but at its gates, across a road that is shut and between two arms: beside the trunk it is as wide as anywhere', () => {
     const s = road.fork === null ? 0 : offLine(road.lines[0]!, road.fork).along
     for (const r of land.runs) {
       const mid = { x: (r.a.x + r.b.x) / 2, z: (r.a.z + r.b.z) / 2 }, near = road.lines.map((l) => offLine(l, mid)).sort((a, b) => a.d - b.d)
       // Between two arms the wall stands as near as they lie to one another.
-      if (road.ends.some((e) => distance(e.at, mid) < 75) || (near.length > 1 && near[0]!.along > s && near.filter((o) => o.d < 60).length > 1)) continue
+      if (road.ends.some((e) => distance(e.at, mid) < 75) || (road.stubs ?? []).some((t) => distance({ x: t.at.x + t.out.x * t.far, z: t.at.z + t.out.z * t.far }, mid) < 34) || (near.length > 1 && near[0]!.along > s && near.filter((o) => o.d < 60).length > 1)) continue
       expect(near[0]!.d, `${r.kind} ${r.id} at ${mid.x.toFixed(0)}, ${mid.z.toFixed(0)}: metres off the road`).toBeGreaterThan(27)
     }
   })

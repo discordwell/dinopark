@@ -60,9 +60,9 @@ describe('under a lid with nothing alive about', () => {
     expect(on.journey!.lids).toEqual(had)
   }, 240_000)
 
-  it('where the pen\'s own has broken out lightning stands over it, once in a night, and it calls from where it is; after the last siren it stands over the gate', () => {
+  it('where the pen\'s own has broken out lightning stands over it, once in a night, and it calls from where it is; after the last sensor it stands over the gate', () => {
     const room = landing.level.rooms![0]!, h = room.hatches[0]!, gate = Math.atan2(-(h.gate.at.x - h.at.x), -(h.gate.at.z - h.at.z))
-    const lay = (siren: 'nobody' | undefined): BreachAct => ({ ...landing, level: { ...landing.level, rooms: [{ ...room, ...(siren === undefined ? {} : { siren }), hatches: room.hatches.map((x, i) => (i === 0 ? { ...x, fence: 'broken' as const } : x)) }] } })
+    const lay = (silence: 'nobody' | undefined): BreachAct => ({ ...landing, level: { ...landing.level, rooms: [{ ...room, ...(silence === undefined ? {} : { silence }), hatches: room.hatches.map((x, i) => (i === 0 ? { ...x, fence: 'broken' as const } : x)) }] } })
     const looks = (act: BreachAct): { readonly had: readonly LidSight[]; readonly sky: number; readonly heard: ReadonlyMap<string, { readonly x: number; readonly z: number }> } => {
       const heard = new Map<string, { x: number; z: number }>()
       let sky = 0
@@ -95,8 +95,8 @@ describe('under a lid with nothing alive about', () => {
     expect([...stood]).toEqual(expect.arrayContaining(['nose', 'ball', 'warm']))
   }, 240_000)
 
-  it('after the last siren nothing in it lives', () => {
-    const room = landing.level.rooms![0]!, last: BreachAct = { ...landing, level: { ...landing.level, rooms: [{ ...room, siren: 'nobody' }] } }
+  it('after the last sensor nothing in it lives', () => {
+    const room = landing.level.rooms![0]!, last: BreachAct = { ...landing, level: { ...landing.level, rooms: [{ ...room, silence: 'nobody' }] } }
     for (const hatch of room.hatches.keys()) for (const yaw of [0, 1.6, 3.2, 4.8]) {
       const at = under(last, hatch, yaw), act = waits({ ...at, breach: { ...at.breach, rooms: { ...at.breach.rooms!, zones: at.breach.rooms!.zones.map((z) => ({ ...z, thrownAt: 4000 as Tick })) } } }, 6)
       for (const what of act.breach.rooms!.lids!.had) expect(LIDS.lives).not.toContain(what)

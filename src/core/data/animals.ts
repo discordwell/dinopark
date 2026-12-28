@@ -245,7 +245,7 @@ export const BIG_ONE_NIGHT = {
    * As control comes back it is walking off from its bite: this many metres from the door, on the opening's line or the
    * nearest to it that is open that far (`turnsDegrees` off it), its back to you; it minds you only within `sightMetres`.
    */
-  leaves: { metres: 32, turnsDegrees: [0, 20, -20, 40, -40, 60, -60, 80, -80], sightMetres: 6, /** Where the post's yard is walled (an area's heart), it is this far off at most, beyond the wall. */ beyondMetres: 90 },
+  leaves: { metres: 32, turnsDegrees: [0, 20, -20, 40, -40, 60, -60, 80, -80], sightMetres: 6, /** Where the post's yard is walled (an area's heart), it is this far off at most, beyond the wall. */ beyondMetres: 90, /** R446: how far in from the tunnel's door it is, behind the house, where another of his ate the man before it. */ behindMetres: 66 },
   /**
    * About: it keeps this far from you, past the far shapes' reach (FAR_SHAPES.toMetres, 110), until a sensor is done, then
    * nearer; when you come within `tooNear` or leave it `behind` more than that, it walks to another place that far off, by
@@ -270,7 +270,7 @@ export const BIG_ONE_NIGHT = {
    * can be at before you, it comes to where you were from where it is, at `pace.cuts` while that is over `farMetres` off.
    */
   /**
-   * R335 (the coordinating session's, 2026-12-23), on the one night in place of `hunts`: the last walk is its. As the last siren sounds it calls, and goes to stand
+   * R335 (the coordinating session's, 2026-12-23), on the one night in place of `hunts`: the last walk is its. As the last sensor goes dumb it calls, and goes to stand
    * `ahead` metres down your way out from where you will come up, never within `gateMetres` of the gate; it calls again as you come up, and comes down that way to meet
    * you, slowly, standing to listen `listenSeconds` every `legMetres`; to `shortMetres` short of where it heard you or, having heard nothing, of where you are; looks round; goes back to stand ahead
    * of you again; and so on until you are out, it has been driven off, or it has had its bite. It hears a step at `walkMetres`, a run at `runMetres`, a shot or a lid at `shotMetres`. One who lies still beside

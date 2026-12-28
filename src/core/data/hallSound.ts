@@ -4,8 +4,8 @@
  *
  * - `beds`: what a hall sounds like by itself, a grain of `seconds` begun again every `every`, so that each runs into the next: lamps and a relay; grain that trickles in a pipe; the wind
  *   playing on three pipes; a compressor under tile; the sea through bars. `hum`: its share of the hum every keepers' room has.
- * - `work`: the thing done by hand: the cord and its lamp, the feed coming down, the louvres falling shut, the rail running, the lamp turned; `torn`: the crank out of his hand.
- * - `small`: an egg tapped from inside, the young one, the siren turned by the wind, a chain, a wing.
+ * - `work`: the thing done by hand: the cord and its lamp, the feed coming down, the louvres falling shut, the rail running, the lamp turned; `torn`: a crank out of his hand.
+ * - `small`: an egg tapped from inside, the young one, a chain, a wing.
  * - `over`: what gathers over each, through the earth.
  * - `way`: a step that keeps pace overhead, small feet in the duct, knocks on a pipe, steam, a loudspeaker, a barrow's wheel, a telephone.
  */
@@ -24,7 +24,7 @@ export const HALL_SOUND = {
     damper: { level: 0.72, groanHz: [62, 88], groanSeconds: 0.7, slamsAt: [0.62, 0.74, 0.83, 0.98], slamHz: 128, ringHz: 760, ring: 0.5 },
     hoist: { level: 0.8, everySeconds: 0.13, linkHz: 1650, rollHz: 82, roll: 0.55, squealsAt: [1.2, 4.1, 7.3], squealHz: [1250, 1490], squeal: 0.18, seconds: 9 },
     beam: { level: 1.3, squealHz: [980, 1320], squealSeconds: 0.5, squeal: 0.3, strikeAt: 0.55, buzzHz: 100, buzz: 0.4, seconds: 1.9 },
-    /** R371: two bolts going home in the door he came by, `after` the siren holds; the lamps' current going, and coming back a relay at a time (data/sirens.ts `back`). */
+    /** R371: two bolts going home in the door he came by, `after` the wires are out; the lamps' current going, and coming back a relay at a time (data/silences.ts `back`). */
     bolts: { level: 1.7, after: 3.2, at: [0.1, 0.62], slideHz: 1250, slamHz: 74, ringHz: 410, ring: 0.5 },
     dims: { level: 0.8, hz: [100, 38], parts: [1, 0.55, 0.3], ticks: 7, seconds: 4.4 },
     lit: { level: 0.95, at: [0, 0.55, 0.95, 1.3], hz: 100, hum: 0.32, clunkHz: 210, seconds: 2.4 },
@@ -35,9 +35,31 @@ export const HALL_SOUND = {
   small: {
     tap: { level: 1.4, hz: 2700, at: [0, 0.16, 0.24, 0.62], seconds: 0.03 },
     peep: { level: 0.62, hz: [1650, 2450, 1500], at: [0, 0.34, 0.6], seconds: 0.2, rasp: 0.25 },
-    turns: { level: 0.7, hz: [66, 128, 70], lowpassHz: 540, seconds: 2.8 },
     hooks: { level: 0.95, linkHz: 1900, links: 5, creakHz: [240, 190], seconds: 0.9 },
     wing: { level: 0.9, hz: 760, rate: 13, seconds: 0.6 },
+  },
+  /**
+   * R447: the terminal of a hall. `hum`: what it sounds like as long as it has its wires, a grain begun again every `every`; `bell`: the one on its head, under tape; his sleeve and his hand behind it (`in`, `feels`, `slides`); the
+   * bundle as it `gives` (louder at each), the wet that `stings` him and `spits` by itself; `out`: it tears, spits, and tube and hum are gone; and the `relay` that falls in the wall after it. `mast`: its horns over the ground.
+   */
+  wire: {
+    hum: { level: 0.28, hz: [50, 100, 200], parts: [0.6, 1, 0.3], whineHz: 3900, whine: 0.018, seconds: 2.8, every: 2.2, metres: 13 },
+    bell: { level: 0.3, hz: [1180, 1490], beatHz: 19, lowpassHz: 900, seconds: 0.7, every: 7.3 },
+    in: { level: 0.38, clothHz: 1500, knockAt: 0.34, knockHz: 430, seconds: 0.8 },
+    feels: { level: 0.6, clothHz: 1700, ribHz: 2500, ribs: 6, apart: 0.052, seconds: 0.6 },
+    gives: { level: 1.5, groanHz: [118, 176], groanSeconds: 0.34, clipHz: 1900, ringHz: 1250, spitHz: 4200 },
+    stings: { level: 1.15, hz: 3900, seconds: 0.34, knockAt: 0.13, knockHz: 210 },
+    spits: { level: 0.75, hz: 4300, wetHz: 2300, drops: 5, dropHz: 1500, seconds: 1.4 },
+    slides: { level: 0.6, clothHz: 1500, ribHz: 2300, ribs: 9, apart: 0.035, seconds: 0.55 },
+    out: { level: 0.95, snaps: 13, tears: 0.42, snapHz: 2100, groanHz: [150, 260], spits: 0.42, spitHz: 3800, tubeHz: [5200, 11800], folds: 0.34, humHz: 100, dies: 0.5 },
+    /** The slat with this place's name: it springs apart, and its halves drop in the little gate's case. */
+    slat: { level: 1.1, springHz: [210, 340], at: [0.13, 0.36, 0.43], clackHz: 1500, ringHz: 640 },
+    relay: { level: 0.8, clickHz: 2300, thudHz: 88, bodyHz: 310, echoes: [0.02, 0.17, 0.39] },
+  },
+  mast: {
+    drone: { level: 0.3, hz: [87, 130.5], beatHz: 1.3, lowpassHz: 420, seconds: 5, every: 3.9, metres: 42 },
+    barks: { level: 1.1, hz: [174, 262, 349], lowpassHz: 1500, at: [[0, 0.32], [0.41, 0.2]] as readonly (readonly [number, number])[] },
+    dies: { level: 0.9, hz: [87, 130.5], sinks: 0.42, lowpassHz: 520, seconds: 2.4 },
   },
   /**
    * R433: a feeding bottle, heavy glass with milk in it: `taken`, off an iron shelf and against its neighbours; `down`, on stone; `sucks`, so many pulls at the teat, each a wet click and what goes down after it, and the air
@@ -75,7 +97,7 @@ export const HALL_SOUND = {
     wings: { level: 1, beatsAt: [0, 0.32, 0.6], hz: 170, landAt: 0.92, scrapeHz: 900, scrape: 0.35, seconds: 1.8 },
   },
   /**
-   * R371: the siren answered, by a voice for each of `voices` ([hertz as it begins, at its height, as it falls away], a rasp's hertz, seconds), as much of it as comes through the earth
+   * R371: the horns still, and answered, by a voice for each of `voices` ([hertz as it begins, at its height, as it falls away], a rasp's hertz, seconds), as much of it as comes through the earth
    * (`lowpassHz`); and `roof`, the last: a foot over him, the call, the breath after it.
    */
   answers: {
@@ -83,7 +105,7 @@ export const HALL_SOUND = {
     voices: [{ hz: [96, 138, 70], rasp: 17, seconds: 2.5 }, { hz: [210, 262, 168], rasp: 0, seconds: 1.9 }, { hz: [320, 430, 190], rasp: 31, seconds: 1.1 }, { hz: [124, 171, 88], rasp: 23, seconds: 2.1 }],
     roof: { level: 2.6, stepHz: 40, callAt: 0.7, hz: [62, 96, 44], rasp: 14, seconds: 2.7, lowpassHz: 1300, rattleHz: 1900, breathAt: 3.9, breathHz: 460, breath: 0.8 },
   },
-  /** R418: what a hall has of its own while he winds. The scale: a tooth of its small face; its plate giving, low, and what lies loose under it; and the foot that leaves it, the plate springing up. */
+  /** R418: what a hall has of its own while he is at the wires. The scale: a tooth of its small face; its plate giving, low, and what lies loose under it; and the foot that leaves it, the plate springing up. */
   behind: {
     tooth: { level: 2.1, hz: 2450, bodyHz: 690, seconds: 0.03 },
     bears: { level: 1.6, hz: [88, 61], bandHz: 420, seconds: 1.9, groans: 0.8, thudHz: 46, rattles: 6, rattleHz: 1500 },

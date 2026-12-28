@@ -1,18 +1,18 @@
 /**
- * R418: what a hall has of its own while he winds its siren (data/sirens.ts OWN_OF, BEHIND): how much of it is there, by how far the siren is wound; and that it goes once he has had it before his eyes, or
- * once the note holds. Nobody is ever there, and nothing of it does anything to him.
+ * R418: what a hall has of its own while he is at the wires behind its terminal (data/silences.ts OWN_OF, BEHIND): how much of it is there, by how far those have come; and that it goes once he has had it before his
+ * eyes, or once they are out. Nobody is ever there, and nothing of it does anything to him.
  */
 import type { BreachState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ZoneNight, ZoneRoom } from '../../contract/room.ts'
 import { BASIN, LARDER, TRUNK, TUBS } from '../data/halls.ts'
-import { ALL_CLEAR } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { BEHIND, BEHIND_SEEN, CARDS, SCALE, type Behind, type SirenOwn } from '../data/sirens.ts'
+import { BEHIND, BEHIND_SEEN, CARDS, SCALE, type Behind, type HallOwn } from '../data/silences.ts'
+import { TERMINAL } from '../data/terminal.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { Vec2 } from '../geom/vec2.ts'
-import { sirenOwnOf } from './hallAt.ts'
+import { hallOwnOf } from './hallAt.ts'
 import { furnitureOf } from './roomFurniture.ts'
 import { hallPoint, hatchOfPen, inHallFrame, inTheRoom } from './roomPlace.ts'
 import { offLook } from './usable.ts'
@@ -20,22 +20,22 @@ import { offLook } from './usable.ts'
 type Wound = Pick<ZoneNight, 'lever' | 'behind' | 'own' | 'thrownAt'>
 
 /**
- * What comes behind him in this hall, now; undefined: the landing's has nothing, and the lamps (sirens.ts) go by a rule of their own. The eggs answer where their mother is not heard over the roof: her young one
- * lies warm, or what lives there does not gather over this siren (hallView.ts).
+ * What comes behind him in this hall, now; undefined: the landing's has nothing, and the lamps (silences.ts) go by a rule of their own. The eggs answer where their mother is not heard over the roof: her young one
+ * lies warm, or what lives there does not gather over this hall (hallView.ts).
  */
-export function comesBehind(room: Pick<ZoneRoom, 'hall' | 'siren'>, n: Pick<ZoneNight, 'own'>): Exclude<SirenOwn, 'lamps'> | undefined {
-  const own = sirenOwnOf(room)
-  return own === 'lamps' || (own === 'eggs' && n.own?.done === undefined && room.siren === undefined) ? undefined : own
+export function comesBehind(room: Pick<ZoneRoom, 'hall' | 'silence'>, n: Pick<ZoneNight, 'own'>): Exclude<HallOwn, 'lamps'> | undefined {
+  const own = hallOwnOf(room)
+  return own === 'lamps' || (own === 'eggs' && n.own?.done === undefined && room.silence === undefined) ? undefined : own
 }
 
 const smooth = (t: number): number => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k) }
 const secondsSince = (at: number, tick: number): number => (tick - at) / TICK_HZ
 
 /** How much of it there is now, 0 to 1. */
-export function behindShare(room: Pick<ZoneRoom, 'hall' | 'siren'>, n: Wound, tick: number): number {
+export function behindShare(room: Pick<ZoneRoom, 'hall' | 'silence'>, n: Wound, tick: number): number {
   const own = comesBehind(room, n)
   if (own === undefined || own === 'cards') return 0
-  const by: Behind = BEHIND[own], [from, to] = by.rises, t = (n.lever / ALL_CLEAR.seconds - from) / (to - from)
+  const by: Behind = BEHIND[own], [from, to] = by.rises, t = (n.lever / TERMINAL.seconds - from) / (to - from)
   // Who walks between the rows walks at one pace, and what he has touched swings on where it is (hookSwings).
   if (own === 'hooks') return n.behind?.share ?? Math.max(0, Math.min(1, t))
   return n.behind === undefined ? smooth(t) : n.behind.share * (1 - smooth((secondsSince(n.behind.at, tick) - by.holds) / by.goes))
@@ -44,10 +44,10 @@ export function behindShare(room: Pick<ZoneRoom, 'hall' | 'siren'>, n: Wound, ti
 /** The larder's rows in the order he comes by them who walks between: one on each hand by turns, from the far end. */
 export const hookPair = (step: number): { readonly z: number; readonly first: -1 | 1 } => ({ z: LARDER.zs[step - 1]!, first: step % 2 === 0 ? 1 : -1 })
 /** How far over a bundle at `z` swings now, radians, away from the way between the rows: touched as he came by, and swinging out since. */
-export function hookSwings(room: Pick<ZoneRoom, 'hall' | 'siren'>, n: Wound, tick: number, z: number): number {
+export function hookSwings(room: Pick<ZoneRoom, 'hall' | 'silence'>, n: Wound, tick: number, z: number): number {
   const H = BEHIND.hooks, step = LARDER.zs.indexOf(z as (typeof LARDER.zs)[number]) + 1, came = behindShare(room, n, tick) - step / H.steps
   if (step < 1 || step > H.steps || came < 0) return 0
-  const since = came * (H.rises[1] - H.rises[0]) * ALL_CLEAR.seconds + (n.behind === undefined ? 0 : secondsSince(n.behind.at, tick))
+  const since = came * (H.rises[1] - H.rises[0]) * TERMINAL.seconds + (n.behind === undefined ? 0 : secondsSince(n.behind.at, tick))
   return H.swings * exact.sin(2 * Math.PI * H.hertz * since) * exact.square(Math.max(0, 1 - since / H.stills))
 }
 
@@ -60,7 +60,7 @@ export const cardsStruck = (n: Pick<ZoneNight, 'behind'>): number => Math.round(
 export const WARM: readonly (Vec2 & { readonly i: number })[] = TUBS.zs.flatMap((z, k) => TUBS.xs.map((x, j) => ({ x, z, i: k * TUBS.xs.length + j }))).filter((t) => t.x !== TUBS.dark.x || t.z !== TUBS.dark.z)
 
 /** Where in the hall it is heard at `step`, and where it is looked for (`step` undefined), in the world; undefined: it is not there. */
-function placeOf(room: ZoneRoom, own: Exclude<SirenOwn, 'lamps'>, step?: number): Vec2 | undefined {
+function placeOf(room: ZoneRoom, own: Exclude<HallOwn, 'lamps'>, step?: number): Vec2 | undefined {
   switch (own) {
     case 'scale': return hallPoint(room, { x: 0, z: SCALE.face.z })
     case 'eggs': return hallPoint(room, step === undefined ? { x: 0, z: (TUBS.zs[0] + TUBS.zs[1]) / 2 } : WARM[(step * 3) % WARM.length]!)
@@ -71,7 +71,7 @@ function placeOf(room: ZoneRoom, own: Exclude<SirenOwn, 'lamps'>, step?: number)
   }
 }
 
-/** One tick of it, after the siren was wound or fell (rooms.ts windAllClear). `was`: the night a tick before. */
+/** One tick of it, after the wires came or slid back (terminal.ts stepTerminal). `was`: the night a tick before. */
 export function stepBehind(level: BreachLevel, was: BreachState, b: BreachState, events: GameEvent[]): BreachState {
   const zone = hatchOfPen(level, b.player.underground)?.zone
   if (zone === undefined || b.rooms === undefined) return b
@@ -83,14 +83,15 @@ export function stepBehind(level: BreachLevel, was: BreachState, b: BreachState,
   const set = (share: number): BreachState => ({ ...b, rooms: { ...b.rooms!, zones: b.rooms!.zones.map((z, i) => (i === zone ? { ...z, behind: { at: b.tick, share } } : z)) } })
   if (own === 'cards') {
     const struck = cardsStruck(n), of = b.withYou.length
-    if (looks || struck >= of || (n.thrownAt === undefined && n.lever < CARDS.from * ALL_CLEAR.seconds) || (n.behind !== undefined && secondsSince(n.behind.at, b.tick) < CARDS.every)) return b
+    if (looks || struck >= of || (n.thrownAt === undefined && n.lever < CARDS.from * TERMINAL.seconds) || (n.behind !== undefined && secondsSince(n.behind.at, b.tick) < CARDS.every)) return b
     events.push({ kind: 'behind', what: own, step: struck + 1, of, at: middle, by: middle })
     return set((struck + 1) / CARDS.of)
   }
   if (n.behind !== undefined) return b
   const { steps } = BEHIND[own] as Behind, share = behindShare(room, n, b.tick), step = Math.floor(share * steps + 1e-9)
   if (step > Math.floor(behindShare(room, before, was.tick) * steps + 1e-9)) events.push({ kind: 'behind', what: own, step, of: steps, at: placeOf(room, own, step)!, by: beside })
-  if (!(looks && share >= BEHIND_SEEN.least) && (n.thrownAt === undefined || secondsSince(n.thrownAt, b.tick) < BEHIND_SEEN.after)) return b
+  const { bears, after = BEHIND_SEEN.after } = BEHIND[own] as Behind
+  if (!(looks && bears !== true && share >= BEHIND_SEEN.least) && (n.thrownAt === undefined || secondsSince(n.thrownAt, b.tick) < after)) return b
   if (share > 0) events.push({ kind: 'behind', what: own, step: 'goes', of: steps, at: middle, by: beside })
   return set(share)
 }

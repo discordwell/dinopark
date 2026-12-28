@@ -10,7 +10,7 @@
  */
 import type { BreachAct, GameEvent } from '../../src/contract/game.ts'
 import type { LidSight } from '../../src/core/data/lids.ts'
-import { sirenOwnOf } from '../../src/core/breach/hallAt.ts'
+import { hallOwnOf } from '../../src/core/breach/hallAt.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { distance, forward } from '../../src/core/geom/vec2.ts'
 import { carOf, hasWiper } from '../../src/core/journey/carScenes.ts'
@@ -48,7 +48,7 @@ function watch(act: BreachAct, events: readonly GameEvent[]): void {
   }
   for (const e of events) {
     if (e.kind === 'behind') { const s = sirens.get(leg) ?? { area: leg, own: e.what, came: 0, went: false }; sirens.set(leg, e.step === 'goes' ? { ...s, went: true } : { ...s, came: s.came + 1 }) }
-    if (e.kind === 'allClear' && !sirens.has(leg)) sirens.set(leg, { area: leg, own: sirenOwnOf(level.rooms![e.zone]!) ?? 'simple', came: 0, went: false })
+    if (e.kind === 'sensorOut' && !sirens.has(leg)) sirens.set(leg, { area: leg, own: hallOwnOf(level.rooms![e.zone]!) ?? 'simple', came: 0, went: false })
     if (e.kind === 'prowl' && e.what === 'calls' && isLone(level, e.pack)) { const m = b.prowl?.find((x) => x.pack === e.pack); calls.push([leg, Math.round((b.tick as number) / TICK_HZ), Math.round(distance(e.at, b.player.at)), m?.knows ?? '-', m?.lone?.at ?? null]) }
     if (e.kind === 'jeep') {
       const c = cars.get(leg) ?? { leg, number: carOf(level.road!), coughs: 0, died: false, had: [] }

@@ -60,7 +60,8 @@ export function areasOfTheNight(isle: Isle): readonly HeartId[] {
   const first = chairIn(isle)
   // A hall has two ways in at the least: a heart has a stall with a hatch of its own.
   const ways = (a: Area): number => a.site.pens.length + (heartOf(a).pieces.length > 0 ? 1 : 0)
-  const rest = isle.areas.filter((a) => a.id !== first && ways(a) >= 2)
+  // And a night wants ground to go round somebody on: a resort on one square has none.
+  const rest = isle.areas.filter((a) => a.id !== first && ways(a) >= 2 && a.squares?.length !== 1)
     .map((a) => ({ id: a.id, dear: caredFor(isle, a) }))
     .sort((a, b) => b.dear - a.dear || areaOrder(a.id) - areaOrder(b.id))
   return [first, ...rest.slice(0, JOURNEY.areas - 1).map((a) => a.id)]
@@ -75,7 +76,7 @@ function namesOf(isle: Pick<Isle, 'areas'>): Pick<Journey, 'names'> {
 /** The journey as the night begins: in the first of its areas, nothing done. */
 export function startJourney(isle: Isle): Journey {
   const areas = areasOfTheNight(isle), on = Math.round(isle.guests), had = HIS_HUNTERS.on ? asItBegins(isle) : undefined, rode = FIELD.on ? takenBy(isle) : undefined
-  return { ...(rode === undefined ? {} : { rode }), ...(on > 0 ? { guests: { on, out: on - Math.round(on * MORNING.guests) } } : {}), ...(had === undefined ? {} : { hunters: had }), areas, owns: isle.areas.map((a) => a.id), ...namesOf(isle), zones: zonesOn(isle), seen: [areas[0]!], done: [], leg: { kind: 'area', area: areas[0]!, ...(had === undefined ? {} : { had }) }, before: 0 as Tick, past: [] }
+  return { opens: 'shutters', ...(rode === undefined ? {} : { rode }), ...(on > 0 ? { guests: { on, out: on - Math.round(on * MORNING.guests) } } : {}), ...(had === undefined ? {} : { hunters: had }), areas, owns: isle.areas.map((a) => a.id), ...namesOf(isle), zones: zonesOn(isle), seen: [areas[0]!], done: [], leg: { kind: 'area', area: areas[0]!, ...(had === undefined ? {} : { had }) }, before: 0 as Tick, past: [] }
 }
 
 /** Where he can still go from an area: those whose halls have not sounded; with none left, the town. */
@@ -84,7 +85,7 @@ export function goalsOf(j: Journey): readonly Goal[] {
   return left.length === 0 ? ['town'] : left
 }
 
-/** Whether every area's hall has given the all-clear: the town's gate stands open. */
+/** Whether every area's sensor is torn out: the town's gate stands open. */
 export const allDone = (j: Journey): boolean => j.areas.every((a) => j.done.includes(a))
 
 /** How far the night has gone by the time he comes into the next area: 0 on the landing, then one more for each (R341). */

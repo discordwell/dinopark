@@ -224,7 +224,7 @@ function piece(m: Cut, own: number) {
 
 export const stables: Room = {
   shell, wall, piece,
-  lamps: () => [...lights.map(([x, z]) => lamp(x, 2.87, z, 'hall', 2.8)), lamp(4.4, 2.9, 12.2, 'brood')],
+  lamps: () => [...lights.map(([x, z]) => lamp(x, 2.87, z, 'hall', z > 9 ? .3 : 2.8)), lamp(4.4, 2.9, 12.2, 'brood', .4)],
   local: own => own === 0 ? [lamp(0, 2.4, .84, 'ember')] : [],
   work(p) {
     const root = control('stables')

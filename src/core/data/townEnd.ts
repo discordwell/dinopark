@@ -1,6 +1,6 @@
 /**
  * What lies past the town's gate on the night across the island (ruling R355): the way down out of it, the first of the town's street, its
- * first lamp and who stands by it. A playtester (far-4) had been promised a town with lit windows by the board of the last siren, ran out
+ * first lamp and who stands by it. A playtester (far-4) had been promised a town with lit windows by the board of the last hall, ran out
  * through the gate and got ten seconds of dark road and a card: "I never saw a house, a light or a person."
  *
  * Places are in the gate's own frame as he goes out: `s` metres past its line, `side` metres to his right (negative: his left). Every
@@ -82,7 +82,7 @@ export const TOWN_END = {
   looks: { within: 0.95, orPast: 40 },
   /** The air opens over the hollow, from so long after the first window to so long after it, to so much (FirstPersonView.over). */
   opens: { from: 0.3, to: 7.5, over: 1.55 },
-  /** Which windows are lit, seconds after the first: house, window. Somebody opens the shutters, one house after another, now that the sirens have given the all-clear. */
+  /** Which windows are lit, seconds after the first: house, window. Somebody opens the shutters, one house after another, now that the sensors are still. */
   windows: [[4, 1, 0], [2, 1, 1.9], [1, 1, 4.4], [6, 0, 5.3], [3, 1, 6.9], [0, 1, 7.6], [5, 2, 8.8], [7, 0, 9.4], [1, 0, 12.4]] as readonly (readonly [house: number, window: number, at: number])[],
   shutter: { seconds: 0.45, /** How loud each is made: the first is eighty metres off. */ volume: [2.4, 1.5, 1.1, 1, 0.8] },
   /** And the first lamp, which goes out again for these moments before it holds. */

@@ -10,10 +10,10 @@ import { add, distance, lerp, scale, type Vec2 } from '../geom/vec2.ts'
 import { blockOf, gapOf, holders, siteAt, wholeZone, type ZoneOn } from './zones.ts'
 
 const CELL_M = SQUARE_M / SQUARE_CELLS
-/** How far a road's middle keeps off a fence, metres. */
-const OFF = 18
+/** How far a road's middle keeps off a fence, metres; and how far a zone's own few steps of road go from there up toward its gate. Without them two ways from a zone parted at the gate itself, and a road of the night could not turn as the map has it (journey/asPrinted.ts). */
+const OFF = 18, UP = 8
 /** What a stretch of a road costs besides its metres: through where two zones touch, which it does only where there is no other way; along the sea. */
-const COST = { hidden: 3000, sea: 40, open: 8 } as const
+const COST = { hidden: 3000, sea: 40, open: 8, /** A turn: of two ways about as long the one with fewer, for a road of the night takes no more than a few (journey/asPrinted.ts), and nobody lays one in steps. */ turn: 120 } as const
 /** The road's last stretch leads straight up to the town's gate, from the west. */
 const TO_TOWN = { from: { i: 9, j: 4 }, at: { i: 10, j: 4 } } as const
 
@@ -68,16 +68,20 @@ function laid(zones: readonly ZoneOn[]): IsleWays {
     return only ? { x: p.x + (nw && sw ? OFF : -OFF), z: p.z + (nw && ne ? OFF : -OFF) } : { x: p.x + x, z: p.z + z }
   })
   // The lines of the grid that can bear a road, and what each costs.
-  interface Side { readonly to: number; readonly m: number; readonly hidden: boolean }
+  interface Side { readonly to: number; readonly m: number; readonly hidden: boolean; readonly runs: Runs }
+  /** Along the island, across it, or the few steps up to a gate, where one turns in any case. */
+  type Runs = 'east' | 'south' | 'up'
   const sides = new Map<number, Side[]>(), keyOf = (a: number, b: number): string => `${Math.min(a, b)}:${Math.max(a, b)}`, hides = new Set<string>()
-  const link = (a: number, b: number, m: number, hidden: boolean): void => { for (const [p, q] of [[a, b], [b, a]] as const) sides.set(p, [...(sides.get(p) ?? []), { to: q, m, hidden }]) }
-  const halts = new Map<string, { readonly n: number; readonly t: number }[]>(), out = new Map<Goal, Vec2>(), nodeOf = new Map<Goal, number>(), places = [...at]
+  const link = (a: number, b: number, m: number, hidden: boolean, runs: Runs): void => { for (const [p, q] of [[a, b], [b, a]] as const) sides.set(p, [...(sides.get(p) ?? []), { to: q, m, hidden, runs }]) }
+  const halts = new Map<string, { readonly n: number; readonly t: number }[]>(), out = new Map<Goal, Vec2>(), nodeOf = new Map<Goal, number>(), onRoad = new Map<Goal, Vec2>(), places = [...at]
   for (const z of zones) {
-    const h = haltLine(z), n = places.length
-    places.push(lerp(at[h.a]!, at[h.b]!, Math.max(0.04, Math.min(0.96, h.t))))
+    // Where its own steps of road leave the line, and their end, the halt.
+    const h = haltLine(z), n = places.length, foot = lerp(at[h.a]!, at[h.b]!, Math.max(0.04, Math.min(0.96, h.t)))
+    places.push(foot, add(foot, scale(h.out, -UP)))
     halts.set(keyOf(h.a, h.b), [...(halts.get(keyOf(h.a, h.b)) ?? []), { n, t: h.a < h.b ? h.t : 1 - h.t }])
     out.set(z.id, h.out)
-    nodeOf.set(z.id, n)
+    onRoad.set(z.id, foot)
+    nodeOf.set(z.id, n + 1)
   }
   const side = (a: number, b: number, one: readonly [number, number], two: readonly [number, number]): void => {
     const [p, q] = [free(...one), free(...two)], mine = own(...one) !== undefined || own(...two) !== undefined, here = halts.get(keyOf(a, b)) ?? []
@@ -86,11 +90,15 @@ function laid(zones: readonly ZoneOn[]): IsleWays {
     if (hidden && !mine) return
     if (hidden && own(...one) !== undefined && own(...one) === own(...two) && here.length === 0) return
     if (hidden) hides.add(keyOf(a, b))
+    for (const { n } of here) {
+      if (hidden) hides.add(keyOf(n, n + 1))
+      link(n, n + 1, UP, hidden, 'up')
+    }
     const sea = [one, two].some(([x, y]) => squareIs(squareAt(x, y)) === 'sea'), stops = [a, ...[...here].sort((h, k) => h.t - k.t).map((h) => h.n), b]
     for (let i = 1; i < stops.length; i++) {
       const m = distance(places[stops[i - 1]!]!, places[stops[i]!]!)
       if (hidden) hides.add(keyOf(stops[i - 1]!, stops[i]!))
-      link(stops[i - 1]!, stops[i]!, m * (1 + (sea ? COST.sea : p && q ? COST.open : 0) / SQUARE_M) + (hidden ? COST.hidden * (m / SQUARE_M) : 0), hidden)
+      link(stops[i - 1]!, stops[i]!, m * (1 + (sea ? COST.sea : p && q ? COST.open : 0) / SQUARE_M) + (hidden ? COST.hidden * (m / SQUARE_M) : 0), hidden, b === a + 1 ? 'east' : 'south')
     }
   }
   for (let j = 0; j <= GRID.h; j++) for (let i = 0; i < GRID.w; i++) side(node(i, j), node(i + 1, j), [i, j - 1], [i, j])
@@ -99,20 +107,21 @@ function laid(zones: readonly ZoneOn[]): IsleWays {
   const town = places.length, [near, gate] = [node(TO_TOWN.from.i, TO_TOWN.from.j), node(TO_TOWN.at.i, TO_TOWN.at.j)]
   places.push({ x: TOWN.x - 160, z: TOWN.z })
   nodeOf.set('town', town)
-  sides.set(near, [...(sides.get(near) ?? []), { to: town, m: 2 * SQUARE_M, hidden: false }])
-  sides.set(town, [{ to: near, m: 2 * SQUARE_M, hidden: false }])
+  sides.set(near, [...(sides.get(near) ?? []), { to: town, m: 2 * SQUARE_M, hidden: false, runs: 'east' }])
+  sides.set(town, [{ to: near, m: 2 * SQUARE_M, hidden: false, runs: 'east' }])
 
   // The shortest way from the first zone, the landing, to everywhere.
-  const root = zones[0] === undefined ? near : nodeOf.get(zones[0].id)!, cost = new Map([[root, 0]]), back = new Map<number, number>(), open = new Set([root]), done = new Set<number>()
+  const root = zones[0] === undefined ? near : nodeOf.get(zones[0].id)!, cost = new Map([[root, 0]]), back = new Map<number, number>(), came = new Map<number, Runs>(), open = new Set([root]), done = new Set<number>()
   while (open.size > 0) {
     let n = -1
     for (const o of open) if (n < 0 || cost.get(o)! < cost.get(n)!) n = o
     open.delete(n)
     done.add(n)
     for (const s of sides.get(n) ?? []) {
-      const c = cost.get(n)! + s.m
+      const before = came.get(n) ?? 'up', c = cost.get(n)! + s.m + (before !== 'up' && s.runs !== 'up' && before !== s.runs ? COST.turn : 0)
       if (done.has(s.to) || c >= (cost.get(s.to) ?? Infinity) - 1e-9) continue
       cost.set(s.to, c)
+      came.set(s.to, s.runs)
       back.set(s.to, n)
       open.add(s.to)
     }
@@ -120,8 +129,8 @@ function laid(zones: readonly ZoneOn[]): IsleWays {
   /** From somewhere up to the landing. */
   const up = (n: number): number[] => { const way = [n]; for (let b = back.get(n); b !== undefined; b = back.get(b)) way.push(b); return way }
   /** From the corner before the town, off a fence there as it may be, to the middle of its gate, and in. */
-  const straight: Vec2 = { x: TOWN.x - 218, z: TOWN.z }
-  const pointsOf = (way: readonly number[]): Vec2[] => way.flatMap((n, i) => (n === town && i === 0 && way[1] === near ? [places[town]!, straight, at[gate]!] : i > 0 && way[i - 1] === near && n === town ? [at[gate]!, straight, places[town]!] : [places[n]!]))
+  const straight: Vec2 = { x: TOWN.x - 218, z: TOWN.z }, turns: Vec2 = { x: straight.x - 90, z: at[gate]!.z }
+  const pointsOf = (way: readonly number[]): Vec2[] => way.flatMap((n, i) => (n === town && i === 0 && way[1] === near ? [places[town]!, straight, turns] : i > 0 && way[i - 1] === near && n === town ? [turns, straight, places[town]!] : [places[n]!]))
   const roads: Road[] = [], had = new Set<number>([root])
   for (const goal of [...nodeOf.keys()]) {
     const way = up(nodeOf.get(goal)!), end = way.findIndex((n) => had.has(n))
@@ -144,7 +153,7 @@ function laid(zones: readonly ZoneOn[]): IsleWays {
   const before = (g: Goal, metres: number, aside: number): Vec2 => {
     // Beside its arch and not beyond it, where the gate stands.
     if (g === 'town') return add(beforeTown, { x: 2, z: metres + 6 })
-    const z = zones.find((q) => q.id === g)!, h = haltOf(g), o = out.get(g)!, p = add(h, scale(o, 40)), q = { x: Math.floor(p.x / SQUARE_M), y: Math.floor(p.z / SQUARE_M) }
+    const z = zones.find((q) => q.id === g)!, h = onRoad.get(g)!, o = out.get(g)!, p = add(h, scale(o, 40)), q = { x: Math.floor(p.x / SQUARE_M), y: Math.floor(p.z / SQUARE_M) }
     // Along the road toward the middle of its square, so that no road that crosses there runs over it.
     const along = (v: number): number => (((v % SQUARE_M) + SQUARE_M) % SQUARE_M < SQUARE_M / 2 ? aside : -aside)
     if (free(q.x, q.y)) return add(h, o.x === 0 ? { x: along(h.x), z: o.z * metres } : { x: o.x * metres, z: along(h.z) })

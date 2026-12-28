@@ -36,7 +36,7 @@ export type ClipName =
   | 'idle' | 'walk' | 'run' | 'attack' | 'roar' | 'death' | 'stunned' | 'eat' | 'seize' | 'warn' | 'charge' | 'leap'
   | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'sit' | 'tackle' | 'wait' | 'wave' | 'panic' | 'flutter' | 'flee'
   | 'open' | 'closed' | 'dead' | 'on' | 'hold' | 'stir' | 'breached' | 'takeoff' | 'burn' | 'wreck'
-  | 'turn' | 'bent' | 'board'
+  | 'turn' | 'bent' | 'board' | 'torn' | 'drops'
   | 'dance' | 'paint' | 'fly'
 
 export interface AssetSpec {
@@ -90,6 +90,8 @@ export const ASSETS = [
   { name: 'person.guest', size: [0.68, 1.7, 0.4], pivot: 'base', clips: [...PERSON_CLIPS, 'wave', 'panic', 'flee', 'sit', 'hold'], what: 'A guest on the walk in the builder and the console, panicking in an incident; seated (`sit`), or seated with both hands up on two ropes (`hold`, its legs drawn in at its start and stretched at its end).' },
   { name: 'person.keeper', size: [0.61, 1.75, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'interact', 'sit', 'hold'], what: 'A keeper at the lab and the pens in the builder; bodies at feeding sites in the breach. From 2 on by day the six by name, on a stool with `sit`, a hand held out low with `hold`; 8 a small girl in a hood.' },
   { name: 'keeper.day', size: [1.7, 0.9, 0.55], pivot: 'base', clips: [], what: "What stands about the six keepers by day (R417): 0 a stool, 1 an upturned feed box, 2 a feed bucket, 3 a bench; from 10 what lies in the night's cupboards (keeper.chest), with those it belongs to." },
+  { name: 'person.desk', size: [0.62, 1.78, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'interact', 'sit', 'hold'], what: 'R446: the two at the screens of the command center as the night begins: 0 a man in his shirt sleeves, 1 a woman with a mug.' },
+  { name: 'person.coat', size: [0.62, 1.8, 0.45], drawn: [0.66, 1.86, 0.56], pivot: 'base', clips: [...PERSON_CLIPS, 'interact', 'sit', 'hold', 'wave'], what: 'R446: the man outside as the night begins, in the park\'s rain coat, its hood up: 0 a guard, 1 a last visitor.' },
   { name: 'person.camp', size: [0.68, 1.85, 0.5], drawn: [0.68, 1.85, 0.6], pivot: 'base', clips: [...PERSON_CLIPS, 'dance', 'paint', 'fly', 'interact', 'sit', 'hold'], what: 'R432: the people who are out by the island’s roads of an evening, by day alone, in the order of CAMPERS (looks/brochure/assets/person.camp.ts): two at a kettle, two who dance, a painter, a child with a kite, whoever holds its coat.' },
   { name: 'camp.day', size: [1.7, 1.9, 1], drawn: [6, 11, 1.2], pivot: 'base', clips: ['on'], what: 'R432: what stands about them that the night has not: 0 a folding stool, 1 a third mug, 2 the kite on its line from a hand, 3 the gramophone with another record, from 10 the easel, its picture so many evenings on.' },
   { name: 'camp.roof', size: [4.9, 3.1, 3.4], pivot: 'base', clips: [], what: 'R432: the garden’s roof as it stands over those who sit by a road of the island, by day and by night: small, planted, on four posts.' },
@@ -188,6 +190,9 @@ export const ASSETS = [
   { name: 'opening.tunnel', size: [7.2, 3.6, 24], pivot: 'base', clips: [], what: 'The 24 m tunnel, 2.4 m wide inside, at the back of the dome that you entered by, origin at the middle of its floor; outside, an earth berm with the doorway at its end.' },
   { name: 'opening.door', size: [3.2, 3.2, 0.6], pivot: 'base', clips: ['open', 'closed'], what: "The heavy door at the tunnel's end in its frame: standing open, then swung shut (closed at time 0 to 1 is how far), shaking as the raptor hits it." },
   { name: 'opening.wheel', size: [0.76, 0.76, 0.26], pivot: 'centre', clips: [], what: "The wheel on the outer face of that door, which turns under his hand: its hub at the origin, its face to +Z." },
+  { name: 'opening.shutters', size: [6, 4.4, 3], pivot: 'base', clips: ['torn'], what: "R446: the blast shutters over the great window in the frame it has them in, in the dome's own frame (origin at the middle of its floor), so many seconds into being torn (src/core/data/openingNight.ts TEARS). What tears them: 0 talons, 1 horns, 2 a tail's spikes, 3 weight alone." },
+  { name: 'opening.eye', size: [0.44, 0.4, 0.2], pivot: 'centre', clips: ['open'], what: 'The eye at the gap in the shutters, its front +Z, laid over the head it is of: how far its lids are apart (0 to 1), and past that how narrow its slit is (to 2). 1: the slit lies, as in one that eats plants.' },
+  { name: 'opening.mug', size: [0.4, 0.1, 0.4], drawn: [0.4, 1.04, 0.4], pivot: 'base', clips: ['drops'], what: 'The mug one of the two lets fall: red with a white band; the seconds since it left the hand, a metre over the floor.' },
   { name: 'opening.claw', size: [1.8, 2.4, 6], pivot: 'base', clips: ['attack'], what: "The claw that tears through the dome and takes a member: the talons' grip at the origin, the arm behind along -Z; attack at time 0 to 1 opens the talons, closes them at half, holds." },
   { name: 'opening.map', size: [0.42, 0.06, 0.3], pivot: 'base', clips: [], what: 'The folded park map for the opening set. Omit on automatic issue at the door (R151).' },
 
@@ -204,7 +209,7 @@ export const ASSETS = [
   { name: 'building.visitor-center', size: [36, 12, 30], pivot: 'base', clips: [], what: 'The visitor center: start and end of the guest walk, where the level spine begins.' },
 
   // Zone control. Keep the feed gate and the old tunnel cage separate.
-  { name: 'zone.hatch', size: [4, 3.6, 3.6], pivot: 'base', clips: ['turn', 'open'], what: 'Sloping wheel hatch. Outside 0, ladder side 1 clear, 2 raptor, 3 dilo, 4 apex, 5 outside with its well open.' },
+  { name: 'zone.hatch', size: [4, 3.6, 3.6], pivot: 'base', clips: ['turn', 'open'], what: 'Sloping hatch, a handle sunk in its lid (R447): turn 0 to 1 it comes up and goes a quarter round. Outside 0, ladder side 1 clear, 2 raptor, 3 dilo, 4 apex, 5 outside with its well open.' },
   { name: 'gate.wicket', size: [8, 3.5, 6], pivot: 'span', clips: ['closed', 'open', 'bent'], what: 'Pedestrian pen span, either latch, positive Z outside. Pen portrait 200–206.' },
   { name: 'zone.floor', size: [24, 5, 20], pivot: 'base', clips: [], what: 'Concrete crossing and its lid with nine fluorescent fittings.' },
   { name: 'zone.wall', size: [4, 5, .4], pivot: 'span', clips: [], what: 'Four metres of tiled skirting and concrete facing the crossing.' },
@@ -219,7 +224,7 @@ export const ASSETS = [
   { name: 'keeper.lamp', size: [1.2, 0.5, 0.6], pivot: 'base', clips: [], what: 'Caged lamp hung from a tunnel ceiling, origin at its foot, light under it. 0 amber, 1 a cold tube, 2 dead and hanging by one end.' },
   { name: 'keeper.shaft', size: [4, 6.4, 5.2], pivot: 'base', clips: [], what: 'The foot of a hatch: the blind end of a tunnel, the ladder and the round well up to the pen.' },
   { name: 'keeper.corner', size: [3.2, 3, 3.2], pivot: 'base', clips: [], what: 'Where a keeper tunnel turns a right angle: come into along +X, left toward +Z (kind 0) or -Z (1); variant as the tunnel bay.' },
-  { name: 'keeper.door', size: [3.24, 5, 1], pivot: 'base', clips: ['open', 'turn'], what: 'The pressure door between a keeper tunnel and its room, +Z to the room, the pen it leads to on a board over it; turn 0 to 1 its wheel under a hand, open 0 shut to 1 up in its wall.' },
+  { name: 'keeper.door', size: [3.24, 5, 1], pivot: 'base', clips: ['open', 'hold'], what: 'The pressure door between a keeper tunnel and its room, +Z to the room, the pen it leads to on a board over it; hold 0 to 1 its push plate in under a hand and filling with light, open 0 shut to 1 up in its wall.' },
   { name: 'keeper.hall', size: [24, 5, 20], pivot: 'base', clips: [], what: "The keeper room's floor and ceiling: wet concrete, a worn painted way, drains, beams, a duct and six shaded lamps." },
   // R354: an area's own hall on the journey, by its place in HALL_IDS (src/core/data/halls.ts; src/assets/looks/brochure/halls).
   // R354: what happens in a tunnel, laid over a plain bay of it, local +X toward the pen (src/core/view/belowView.ts).
@@ -228,7 +233,7 @@ export const ASSETS = [
   { name: 'keeper.handcar', size: [2.5, 1.3, 1], pivot: 'base', clips: ['on', 'hold'], what: "The keepers' trolley, going toward local +X: on the metres it has rolled, hold its bar going over from the other end, 0 to 1. Lantern low 0, out 1, bright 2." },
   { name: 'keeper.dinner', size: [3.2, 3, 1.4], pivot: 'base', clips: ['hold'], what: "R435, the dinner of the large hunter that is out, going toward local +X, its wall at +Z: 0 its trolley with all of it on, 1 half, 2 the bones (the clip the metres it has rolled); 3 the frame of its lift, the hatch over that open by the clip, 4 the lift's platform, 5 its lever, down by the clip; 6 the trap in the pen, open by the clip." },
   { name: 'keeper.chest', size: [1.8, 2, 1], pivot: 'base', clips: ['open'], what: "The cupboard in a keepers' hall that opens to his hand, back on the wall, front +Z: 0 the cupboard, 1 its tall door, 2 and 3 its drawers (open, 0 to 1), from 10 what somebody left in it." },
-  { name: 'keeper.own.hall', size: [34, 8, 34], pivot: 'base', clips: ['idle', 'on'], what: "An area's own keepers' hall: floor, ceiling, what stands free in it and its lamps, +Z to its siren. `on`: something stands over its shaft, 0 to 1." },
+  { name: 'keeper.own.hall', size: [34, 8, 34], pivot: 'base', clips: ['idle', 'on'], what: "An area's own keepers' hall: floor, ceiling, what stands free in it and its lamps, +Z to its terminal. `on`: something stands over its shaft, 0 to 1." },
   { name: 'keeper.way.bay', size: [4, 6, 4.4], pivot: 'base', clips: ['idle', 'on'], what: "R402: an area's own way down to its keepers' hall, ten variants a way (feed, nest, nets): 0 to 3 four metres of it, local +X outward, 4 and 5 where it turns (toward +Z, -Z), 6 its outer end, front +Z to the passage, 7 what is seen past the net. `on` lightning over it, 0 to 1." },
   { name: 'keeper.way.mouth', size: [4, 3.5, 3], pivot: 'base', clips: ['turn', 'open'], what: "Where that way goes down, in a hatch's place, front +Z, ten variants a way, its board's picture lit on four sides over it: turn how far it is worked loose, open how far it stands open." },
   { name: 'keeper.way.door', size: [3.24, 4.5, 1], pivot: 'base', clips: ['open'], what: "The hall's end of that way, front +Z into the hall: what hangs in it, 0 shut to 1 pushed aside." },
@@ -239,9 +244,9 @@ export const ASSETS = [
   { name: 'keeper.own.piece', size: [3.4, 3.2, 1.7], pivot: 'base', clips: [], what: "What stands along that hall's walls, back on the wall, front +Z: 10 x the hall and its own number; on the hatchery's shelves (0) a hundred times the bottles he has taken, a bit for each." },
   { name: 'keeper.bottle', size: [0.12, 0.3, 0.12], pivot: 'base', clips: [], what: 'A feeding bottle of the hatchery, standing where he put it down: 0 empty to 6 full.' },
   { name: 'keeper.own.thing', size: [34, 8, 34], pivot: 'base', clips: ['hold', 'on'], what: 'The one thing in it that is done by hand and what that sets going, in the hall\'s frame: hold 0 to 1, on the seconds since.' },
-  { name: 'keeper.behind', size: [0.4, 1.7, 0.4], pivot: 'span', clips: [], what: "R418: what moves of the thing each hall has of its own while its siren is wound, by its own pivot, front +Z: 0 the hand of the stables' scale, a metre's face." },
+  { name: 'keeper.behind', size: [0.4, 1.7, 0.4], pivot: 'span', clips: [], what: "R418: what moves of the thing each hall has of its own while he is at the wires, by its own pivot, front +Z: 0 the hand of the stables' scale, a metre's face." },
   { name: 'keeper.wall', size: [4, 5, 0.4], pivot: 'span', clips: [], what: 'Four metres of the keeper room wall, front +Z into the room: a painted dado, a rail, conduit, an old tide line.' },
-  { name: 'keeper.bay', size: [8.2, 5, 5.4], drawn: [8.2, 5, 5.62], pivot: 'base', clips: ['idle', 'hold', 'on', 'stir'], what: "The treatment bay behind its glass, origin on the glass line, the room at +Z: a young triceratops asleep in a sling. `stir` (548): seconds since the hall's siren holds." },
+  { name: 'keeper.bay', size: [8.2, 5, 5.4], drawn: [8.2, 5, 5.62], pivot: 'base', clips: ['idle', 'hold', 'on', 'stir'], what: "The treatment bay behind its glass, origin on the glass line, the room at +Z: a young triceratops asleep in a sling. `stir` (548): seconds since the hall's terminal went dumb." },
   { name: 'keeper.rack', size: [3.6, 3.1, 0.85], pivot: 'base', clips: [], what: "The dart store: four air guns, darts in their blocks, vials; 0 behind a shut mesh, 1 open." },
   { name: 'keeper.board', size: [3.5, 4, 0.35], pivot: 'base', clips: ['on', 'dead'], what: "The board of the zone's pens. 0 the board; 1000 + a tunnel variant one pen's tag, its lamp red (on) or pale (dead)." },
   { name: 'keeper.bench', size: [3.1, 2.6, 1.5], pivot: 'base', clips: [], what: "The keepers' workbench: kettle, mugs, lamp, wireless, a chair with a jacket over it." },
@@ -249,7 +254,8 @@ export const ASSETS = [
   { name: 'keeper.stores', size: [2.4, 2.1, 1.1], pivot: 'base', clips: [], what: "Crates of darts, one broken open, gas bottles on a chain." },
   { name: 'keeper.trolley', size: [2.1, 2.2, 1.2], pivot: 'base', clips: [], what: "The keepers' feed barrow with a cut bale, a bucket and a fork." },
   { name: 'keeper.bed', size: [4.8, 2.8, 4.3], pivot: 'base', clips: [], what: "A pen animal's bed (home/rooms): trodden straw in a timber kerb under a heat lamp on an arm, its post on the far side (-Z)." },
-  { name: 'keeper.clear', size: [3.3, 4.4, 1.84], pivot: 'base', clips: ['on', 'hold', 'dead'], what: "The all-clear: a machine worked by hand that shows the town's gate it holds. on at rest, hold 0 to 1 being worked, dead signalled. Variant rooms + 10 x this one + 100 x a bit for each signalled." },
+  { name: 'keeper.terminal', size: [2, 4.5, 1.1], pivot: 'base', clips: ['on', 'hold', 'dead'], what: "R447: the terminal of a hall's sensor, a hand's breadth off its wall, and to its right the town's gate in small. on: the clock; hold: his seconds at the wires behind it; dead: since they came out. Variant rooms + 10 x this one + 100 x a bit for each seen to, and past the hundred thousands the slats' areas." },
+  { name: 'keeper.beside', size: [2.2, 4.3, 1.1], pivot: 'base', clips: ['idle'], what: "R448: what stands beside it by the kind of its zone (core/data/hubs.ts): 100 x the kind, 10 x its plan, what is wrong with it tonight." },
   { name: 'prop.mast', size: [4, 28, 4], pivot: 'base', clips: [], what: 'Steady white lamp above stations and zone control. Survey variants 81 and 82.' },
   { name: 'fp.dart', size: [.23, .32, .82], pivot: 'eye', clips: ['idle', 'raise', 'fire', 'empty'], what: 'Single dart air gun carried with hands variant 8.' },
 

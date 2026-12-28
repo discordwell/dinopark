@@ -13,23 +13,23 @@ function missedIs({ missed: m, best }: Pick<Council, 'missed' | 'best'>): string
   switch (m?.what) {
     case 'works': return `From ${of(m.name)} rail you see our lanes and yards.`
     case 'bare': return `There is nothing to stop for on the way to ${m.name}.`
-    case 'few': return `On the way to ${m.name} there is ${PIECE_IS[m.piece]}, and little else to stop for.`
+    case 'few': return `On the way to ${m.name} there is only ${PIECE_IS[m.piece]}.`
     case 'plain': return `${of(m.name)} pen looks like any other.`
     case 'ride': return 'There is nothing here to ride.'
-    case 'full': return `How it looks, they could not ask for more. Our best day brought ${guests(best)} guests: only a fuller one would be worth more.`
-    case undefined: return 'There is nothing I would change.'
+    case 'full': return `Only a day with more than ${guests(best)} guests would be worth more.`
+    case undefined: return ''
   }
 }
 const sum = (c: Council): string => `$${c.m.toFixed(1)}M`
 
 export const COUNCIL_SAYS = {
   /** The assistant, the first time anybody speaks of the money: after his "I'm looking into other options", months ahead of the move. */
-  first: 'Whoever takes us in will come and see this place first. What they pay goes by our best day, by who comes to say goodbye, and by how it all looks.',
+  first: 'Whoever takes us in pays by our best day and our looks.',
   /** Every forenoon after that, while there is no island. */
-  today: (c: Council, bare = false): string => `If they came to see us today, they would pay ${sum(c)}.${bare ? '' : ` ${missedIs(c)}`}`,
+  today: (c: Council, bare = false): string => `Today they would pay us ${sum(c)}. ${bare ? '' : missedIs(c)}`.trim(),
   /** The council's people have been, the morning the island is named; and every forenoon after it. */
-  been: (c: Council): string => `The council’s people came to see us.${c.liked ? ` They liked ${likedIs(c.liked)} best.` : ''} ${missedIs(c)}`,
-  still: (c: Council, bare = false): string => `The council pays ${sum(c)} as we stand, and looks once more the day we go.${bare ? '' : ` ${missedIs(c)}`}`,
+  been: (c: Council): string => `${c.liked ? `The council’s people liked ${likedIs(c.liked)} best.` : 'The council’s people came to see us.'} ${missedIs(c)}`.trim(),
+  still: (c: Council, bare = false): string => `The council pays ${sum(c)} for the zoo as it stands. ${bare ? '' : missedIs(c)}`.trim(),
   /** On the last card, beside the sum: whose it is and what for. */
   paidFor: (c: Council): string => {
     // Most often the fullest day is the one on which the town came to say goodbye.
@@ -38,9 +38,6 @@ export const COUNCIL_SAYS = {
     return `from the island council, for ${all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0]}`
   },
 } as const
-/** The advisor while the Ministry's letter lies there, not opened: something to want for the day it has. */
-export const LETTER_WAITS = (best: number): string => `The letter can wait a day. Our best day brought ${guests(best)} guests. What would beat that?`
-
 /** The hour from which the assistant's own line of the closing year is the packing's again. */
 const PACKS_FROM = tickAt(13)
 /** What the assistant says in the closing year while nothing presses: in the forenoon what the zoo would bring and what is missing, then what can still be made for the crossing. */

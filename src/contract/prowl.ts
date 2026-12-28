@@ -71,7 +71,7 @@ export interface ProwlLevel {
  *   then farther out.
  * - 'coming': it is sure of you, and hunts you as the night's hunters always have (step.ts: the growl before the bite).
  * - 'givingUp': a long call, and it walks back to its round.
- * - 'guarding': it saw you go down a hatch, or the siren over its pen woke it: it lies at that hatch a while (09 rule 7).
+ * - 'guarding': it saw you go down a hatch, or the horns over its pen woke it: it lies at that hatch a while (09 rule 7).
  * - 'following': it goes by the hum of a cabin of his gondola, along the ground under it (R294, animals/follows.ts).
  * - 'shy': one fell to his gun, and it saw or heard it: it keeps out of that gun's sight, goes round, and comes with its mate from
  *   another side, or lies and waits for him to leave (animals/gunshy.ts).

@@ -55,7 +55,7 @@ export function stepDinner(level: BreachLevel, given: BreachState, input: FirstP
     const was = d.pull ?? 0, now = works === 'lever' && input.use ? was + DT : Math.max(0, was - 2 * DT), { pull: _p, ...rest } = d
     if (now >= D.lift.pull) { d = { ...rest, sent: b.tick }; say('up', liftAt(h).at) } else if (now !== was) d = now > 0 ? { ...rest, pull: now } : rest
     if (d !== b.rooms!.dinner) b = put(b, d)
-    // She is at that and at nothing else: what stands over the high land's shaft while he winds its siren (behindHim.ts) does not come now.
+    // She is at that and at nothing else: what stands over the high land's shaft while he is at its wires (behindHim.ts) does not come now.
     const z = level.rooms!.indexOf(its.room), zone = b.rooms!.zones[z]!
     if (d.sent !== undefined && zone.behind === undefined && comesBehind(its.room, zone) === 'shaft') b = { ...b, rooms: { ...b.rooms!, zones: b.rooms!.zones.map((x, i) => (i === z ? { ...x, behind: { at: b.tick, share: 0 } } : x)) } }
   }
