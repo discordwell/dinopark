@@ -119,7 +119,9 @@ function laid(zones: readonly ZoneOn[]): IsleWays {
   }
   /** From somewhere up to the landing. */
   const up = (n: number): number[] => { const way = [n]; for (let b = back.get(n); b !== undefined; b = back.get(b)) way.push(b); return way }
-  const pointsOf = (way: readonly number[]): Vec2[] => way.flatMap((n, i) => (n === town && i === 0 && way[1] === near ? [places[town]!, at[gate]!] : i > 0 && way[i - 1] === near && n === town ? [at[gate]!, places[town]!] : [places[n]!]))
+  /** From the corner before the town, off a fence there as it may be, to the middle of its gate, and in. */
+  const straight: Vec2 = { x: TOWN.x - 204, z: TOWN.z }
+  const pointsOf = (way: readonly number[]): Vec2[] => way.flatMap((n, i) => (n === town && i === 0 && way[1] === near ? [places[town]!, straight, at[gate]!] : i > 0 && way[i - 1] === near && n === town ? [at[gate]!, straight, places[town]!] : [places[n]!]))
   const roads: Road[] = [], had = new Set<number>([root])
   for (const goal of [...nodeOf.keys()]) {
     const way = up(nodeOf.get(goal)!), end = way.findIndex((n) => had.has(n))
@@ -136,7 +138,7 @@ function laid(zones: readonly ZoneOn[]): IsleWays {
     roads.push({ line: pointsOf(run), hidden: isHidden(mine.length - 1) })
   }
   /** Over the road's last stretch, on the town's own ground, which begins 240 m west of its middle: what lies before that may be his. */
-  const beforeTown = ((x: number): Vec2 => { const a = at[gate]!, b = places[town]!; return { x, z: a.z + (b.z - a.z) * Math.max(0, Math.min(1, (x - a.x) / (b.x - a.x))) } })(TOWN.x - 226)
+  const beforeTown = ((x: number): Vec2 => { const a = at[gate]!, b = straight; return { x, z: a.z + (b.z - a.z) * Math.max(0, Math.min(1, (x - a.x) / (b.x - a.x))) } })(TOWN.x - 226)
   const haltOf = (g: Goal): Vec2 => { const n = nodeOf.get(g); if (n === undefined) throw new Error(`no road to ${g}`); return places[n]! }
   /** On free ground before the halt: straight out from its road; for one shut in by others, before the nearest of its sides that is not. */
   const before = (g: Goal, metres: number, aside: number): Vec2 => {
