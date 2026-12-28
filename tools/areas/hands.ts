@@ -404,9 +404,10 @@ await driveBuild(3000, async (page, url) => {
         const { i, a } = await now(), cells = find(a)
         if (!cells) return console.log(`      ${id}: ${what}: none stands here`)
         if (!(await chosen(cells, sel))) { await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`); return says(false, `${id}: ${what}: no card with that button; the page shows ${(await words(CARD)).slice(0, 160)}`) }
-        let label = ''
-        for (let k = 0; k < 2 && find(await area(id)) !== undefined; k++) label = (await button(sel)) ?? label
-        const back = (await money()) - i.cashM, told = /([+−-]?)\s*\$([\d.]+)(M|K)/i.exec(label), sum = told ? Number(told[2]) * (told[3] === 'K' ? 0.001 : 1) * (told[1] === '+' || told[1] === '' ? 1 : -1) : null
+        // Pressed again where something came between the question and its answer (a wish paid out in the woods), and the purse counted from the last press.
+        let label = '', had = i.cashM
+        for (let k = 0; k < 4 && find(await area(id)) !== undefined; k++) { had = await money(); label = (await button(sel)) ?? label }
+        const back = (await money()) - had, told = /([+−-]?)\s*\$([\d.]+)(M|K)/i.exec(label), sum = told ? Number(told[2]) * (told[3] === 'K' ? 0.001 : 1) * (told[1] === '+' || told[1] === '' ? 1 : -1) : null
         const gone = find(await area(id)) === undefined, right = sum === null || Math.abs(Math.abs(back) - Math.abs(sum)) < 0.11
         if (!gone || !right) await shot(`fails-${kind}-${what.replace(/\W+/g, '-')}`)
         says(gone && right, `${id}: ${what} ("${label}"), ${gone ? 'gone' : 'it stands still'}, $${back.toFixed(2)}M came back${right ? '' : ', which is not what the button said'}${gone ? '' : `; the page says: ${await words('.b-news p')}`}`)

@@ -28,8 +28,8 @@ import type { Journey } from '../../src/contract/journey.ts'
 import type { ZoneRoom } from '../../src/contract/room.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import type { IslePlayer } from '../../src/core/areas/players.ts'
-import { firstOf, type Isle } from '../../src/core/areas/state.ts'
-import { zoneNamed } from '../../src/core/testing/isleWith.ts'
+import type { Isle } from '../../src/core/areas/state.ts'
+import { withKind } from '../../src/core/testing/isleWith.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { nightLost } from '../../src/core/breach/hits.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
@@ -47,7 +47,7 @@ import { onwardTo } from '../../src/core/ground/ways.ts'
 import { feetOf, groundAt, inTheWay, isEdge, spotOf, worldOf } from '../../src/core/ground/world.ts'
 import { roomsStep } from '../../src/core/scripted/roomsBot.ts'
 import { netOf, nodeNear } from '../../src/core/ground/ways.ts'
-import { goalsOf } from '../../src/core/journey/areas.ts'
+import { goalsOf, nightGoesTo } from '../../src/core/journey/areas.ts'
 import { cutJourney, layingOf, layLeg, onToLeg, stepInto } from '../../src/core/journey/legs.ts'
 import { pointAlong } from '../../src/core/journey/roadLine.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
@@ -245,13 +245,13 @@ function* legsOf(isle: Isle, seed: number): Generator<readonly [string, BreachAc
   }
 }
 
-/** Each area that is not in that night, come to by road as its second; one he has not opened as it stands when it opens. */
+/** Each area of his a night can go to that is not in that night, come to by road as its second; and one bought of each kind he has none of there, with two pens on it. */
 function* restOf(given: Isle): Generator<readonly [string, BreachAct]> {
   const first = cutJourney(given)?.act
   if (first === undefined) return
-  const start = onToLeg(given, first, 0), { areas } = start.journey!
-  for (const name of [...given.areas.map((a) => a.id).filter((id) => !areas.includes(id)), ...KINDS.filter((k) => firstOf(given, k) === undefined)]) {
-    const { isle, id: area } = zoneNamed(given, name)
+  const start = onToLeg(given, first, 0), { areas } = start.journey!, goes = given.areas.filter(nightGoesTo)
+  const rest = [...goes.filter((a) => !areas.includes(a.id)).map((a) => ({ isle: given, id: a.id })), ...KINDS.filter((k) => k !== 'landing' && !goes.some((a) => kindOf(a.id) === k)).map((k) => withKind(given, k, 2))]
+  for (const { isle, id: area } of rest) {
     const j: Journey = { ...start.journey!, areas: [areas[0]!, area, ...areas.slice(1, 3)], seen: [areas[0]!, area], done: [areas[0]!], leg: { kind: 'area', area } }
     yield [`${area}, not in that night`, stepInto({ ...start, journey: { ...j, seen: [areas[0]!] } }, layLeg(isle, j))]
   }

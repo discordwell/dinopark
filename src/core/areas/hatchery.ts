@@ -81,7 +81,7 @@ export const STEP = 1 / HATCHERY.steps
 export type Housing = Readonly<Record<'nests' | 'lamps' | 'room', number>>
 export const isGreat = (area: Hearted): boolean => heartOf(area).pieces.some((p) => p.what === 'nursery')
 /** Of a hatchery's nests one to each two squares of its zone. */
-const housing = (area: Pick<Area, 'id' | 'site' | 'heart' | 'squares'>): Housing => (!isGreat(area) ? NURSERY : area.squares === undefined ? HATCHERY : { nests: Math.min(HATCHERY.nests, Math.floor(area.squares.length / 2)), lamps: HATCHERY.lamps, room: HATCHERY.room })
+const housing = (area: Pick<Area, 'id' | 'site' | 'heart' | 'squares'>): Housing => (!isGreat(area) ? NURSERY : { nests: Math.min(HATCHERY.nests, Math.floor(area.squares!.length / 2)), lamps: HATCHERY.lamps, room: HATCHERY.room })
 
 /**
  * How many squares a kind wants of a zone before it lays there, where it is more than there are; null where there is room ("minimum space requirements ... like dinosaur breeding if you

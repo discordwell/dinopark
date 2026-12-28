@@ -19,7 +19,7 @@ import { isleSheetOf } from '../paper/isle.ts'
 import { MANY_ISLES, manyBought, manyIds, manyOfAKind } from '../testing/manyOfAKind.ts'
 import { areaAct, landIsle, tryAct } from './acts.ts'
 import { crossingsOn } from './crossings.ts'
-import { newArea } from './site.ts'
+import { theLanding } from './site.ts'
 import { cutArea } from './night.ts'
 import { namesOver } from '../view/roadView.ts'
 import { startIsle } from './run.ts'
@@ -50,7 +50,7 @@ describe('an island with two stables and three zoos', () => {
       const now = openIsle(encodeIsle({ run: startIsle(was) }, 0))!.run.isle
       for (const a of was.areas) { const b = areaOf(now, a.id)!; expect([...b.site.kind], a.id).toEqual([...a.site.kind]); expect([...b.site.pathParent], a.id).toEqual([...a.site.pathParent]) }
     }
-    const was = MANY_ISLES.find((i) => joins(i).length > 0)!, { site } = areaOf(was, 'landing')!, own = newArea(was.seed, 'landing', 0).site.pathParent
+    const was = MANY_ISLES.find((i) => joins(i).length > 0)!, { site } = areaOf(was, 'landing')!, own = theLanding(was.seed).site.pathParent
     // As another version had it: one of its house's walks is not there.
     const c = own.indexOf(-1), older: Isle = { ...was, areas: was.areas.map((a) => (a.id === 'landing' ? { ...a, site: { ...site, kind: site.kind.map((k, i) => (i === c ? KIND.free : k)), pathParent: site.pathParent.map((p, i) => (i === c ? -2 : p)) } } : a)) }
     const back = openIsle(encodeIsle({ run: startIsle(older) }, 0))!.run.isle

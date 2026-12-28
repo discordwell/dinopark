@@ -42,24 +42,17 @@ export const LATE_NAMES: readonly string[] = [
 /** The edition of the rules in src/core/areas: one more whenever a rule's code changes what a save plays. */
 export const AREAS_EDITION = 12
 
-/** The hearts that are built; the other areas are on paper (areas.md) and wild on the island. */
-/** Kinds sold bare, once every heart is the player's (R282): ground, a halt on the road and a keepers' yard, and nothing else. Each is a zoo, by the land it lies on. */
-export type WildId = 'high' | 'woods' | 'townroad'
-export const WILDS: readonly WildId[] = ['high', 'woods', 'townroad']
-/** What a zone is (R449, "Kind apart from place"): the house that comes with it, what is done there, its hall at night. Every table that asks what an area is asks for this. */
-export type Kind = 'landing' | 'stables' | 'safari' | 'aviary' | 'hatchery' | WildId | 'resort'
+/** What a zone is (R449, "Kind apart from place"): the house that comes with it, what is done there, its hall at night. Every table that asks what an area is asks for this. The high land, the woods and the town road are each a zoo, by the land it lies on: ground, a halt on the road and a keepers' yard. */
+export type Kind = 'landing' | 'stables' | 'safari' | 'aviary' | 'hatchery' | 'high' | 'woods' | 'townroad' | 'resort'
+/** The kinds with a house of their own. */
 export const HEARTS: readonly Kind[] = ['landing', 'stables', 'safari', 'aviary', 'hatchery']
-export const KINDS: readonly Kind[] = [...HEARTS, ...WILDS, 'resort']
-/** The kinds that are ids as well, whole blocks at their kind's own place: none in the game (tsconfig.game.json). Tests and tools not yet moved to squares add theirs in core/testing/wholeAreas.ts. */
-export interface WholeAreas {}
+export const KINDS: readonly Kind[] = [...HEARTS, 'high', 'woods', 'townroad', 'resort']
 /**
  * A zone that can be the player's: its kind, its number among those of its kind, and its place, the square of the island its ground begins at (`SQUARE_M`): `stables2@4,3`; or the landing,
  * which is given. A kind alone is no zone: `kindOf(id) === 'stables'` and `firstOf(isle, 'stables')` ask for one. (Ids that were kinds found nothing on an island of squares and said nothing
  * of it: from 2026-12-27 to 28 no riding loop could be laid by hand.)
  */
-export type HeartId = 'landing' | `${Kind}${number}@${number},${number}` | keyof WholeAreas
-/** Every kind of AREAS that can be bought or is had from the first: the hearts, then the bare ones. */
-export const OURS: readonly Kind[] = [...HEARTS, ...WILDS]
+export type HeartId = 'landing' | `${Kind}${number}@${number},${number}`
 export type AreaId = HeartId
 /** Who says a line on the page: whoever runs that zone, or, where one speaks for every zone of a kind (the nurse), that kind. */
 export type Speaker = HeartId | Kind
@@ -68,7 +61,7 @@ export const SQUARE_M = 240
 
 interface ZoneIs { readonly kind: Kind; readonly n: number; readonly at: { readonly x: number; readonly y: number } | null }
 const zones = new Map<string, ZoneIs>()
-/** What an id says. The kind alone is the first of its kind, at the plan's place. */
+/** What an id says; `at` is null for the landing, and for a kind alone, which is asked only what kind it is. */
 export function zoneOf(id: HeartId | Kind): ZoneIs {
   let z = zones.get(id)
   if (z === undefined) {
@@ -80,8 +73,8 @@ export function zoneOf(id: HeartId | Kind): ZoneIs {
 }
 export const kindOf = (id: HeartId | Kind): Kind => zoneOf(id).kind
 export const zoneId = (kind: Kind, n: number, x: number, y: number): HeartId => `${kind}${n}@${x},${y}`
-/** Whether a word names a zone: a kind, or a kind with its number and its place. */
-export const isZone = (id: string): id is HeartId => (KINDS as readonly string[]).includes(zoneOf(id as HeartId).kind)
+/** Whether a word names a zone: the landing, or a kind with its number and its place. */
+export const isZone = (id: string): id is HeartId => { const { kind, at } = zoneOf(id as HeartId); return at === null ? id === 'landing' : (KINDS as readonly string[]).includes(kind) }
 
 export interface AreaSpec {
   readonly id: AreaId
@@ -90,47 +83,30 @@ export interface AreaSpec {
   /** The north-west corner of its site on the island, metres. A site is 720 by 480. */
   readonly x: number
   readonly z: number
-  /** What a whole block of its kind costs, $M, where a test or a first scripted player buys one by its kind alone; what he pays is squares.ts LAND_M and USE. Null: not for sale. */
-  readonly priceM: number | null
   /** The land's look and what an open cell of it feeds (RANGE.feeds), where the area does not say (state.ts landOf). */
   readonly land: 'shore' | 'meadow' | 'plain' | 'cliff' | 'high' | 'forest'
 }
 
-/**
- * Where a zone lies that is named by its kind alone, on the squares of the grid (squares.ts OUTLINE): the landing on the west shore, the town past the east one ("you basically start 3/4 of
- * the way across the island from the one town", the owner).
- */
-export const AREAS: readonly (Omit<AreaSpec, 'id'> & { readonly id: Kind })[] = [
-  { id: 'aviary', name: 'The cliffs', x: 2 * SQUARE_M, z: 0, priceM: 36, land: 'cliff' },
-  { id: 'high', name: 'The high land', x: 5 * SQUARE_M, z: 0, priceM: 2, land: 'high' },
-  { id: 'woods', name: 'The old woods', x: 8 * SQUARE_M, z: 0, priceM: 6, land: 'forest' },
-  { id: 'landing', name: 'The landing', x: 0, z: 3 * SQUARE_M, priceM: 0, land: 'shore' },
-  { id: 'stables', name: 'The stables', x: 3 * SQUARE_M, z: 2 * SQUARE_M, priceM: 30, land: 'meadow' },
-  { id: 'hatchery', name: 'The hatchery', x: 6 * SQUARE_M, z: 2 * SQUARE_M, priceM: 38, land: 'meadow' },
-  { id: 'safari', name: 'The open range', x: 0, z: 5 * SQUARE_M, priceM: 44, land: 'plain' },
-  { id: 'townroad', name: 'The town road', x: 8 * SQUARE_M, z: 5 * SQUARE_M, priceM: 14, land: 'shore' },
-  { id: 'resort', name: 'The resort', x: 3 * SQUARE_M, z: 5 * SQUARE_M, priceM: null, land: 'shore' },
-]
+/** The landing, on the west shore of the grid (squares.ts OUTLINE), and the town past the east one ("you basically start 3/4 of the way across the island from the one town", the owner). */
+const LANDING: AreaSpec = { id: 'landing', name: 'The landing', x: 0, z: 3 * SQUARE_M, land: 'shore' }
+const LANDS: Readonly<Record<Kind, AreaSpec['land']>> = { landing: LANDING.land, stables: 'meadow', safari: 'plain', aviary: 'cliff', hatchery: 'meadow', high: 'high', woods: 'forest', townroad: 'shore', resort: 'shore' }
 /** What a zone is called that he gave no name: its kind, and from the second on its number. */
 const NTH: Readonly<Record<Kind, string>> = { landing: 'Landing', stables: 'Stables', safari: 'Safari', aviary: 'Cliffs', hatchery: 'Breeding', high: 'Zoo', woods: 'Zoo', townroad: 'Zoo', resort: 'Resort' }
 export const usualName = (kind: Kind, n: number): string => (n === 1 ? NTH[kind] : `${NTH[kind]} ${n}`)
 const placed = new Map<HeartId, AreaSpec>()
-/** An area's row: that of AREAS, or for a zone with a place of its own its kind's, moved there. */
+/** What an area's id says of it: its name where he gave it none, its place, its kind's land. */
 export function areaSpec(id: AreaId): AreaSpec {
+  if (id === 'landing') return LANDING
   let own = placed.get(id)
   if (own === undefined) {
-    const { kind, n, at } = zoneOf(id), of = AREAS.find((a) => a.id === kind)!
-    placed.set(id, (own = at === null ? { ...of, id } : { ...of, id, name: usualName(kind, n), x: at.x * SQUARE_M, z: at.y * SQUARE_M }))
+    const { kind, n, at } = zoneOf(id)
+    if (at === null) throw new Error(`${id} is a kind and no zone`)
+    placed.set(id, (own = { id, name: usualName(kind, n), x: at.x * SQUARE_M, z: at.y * SQUARE_M, land: LANDS[kind] }))
   }
   return own
 }
-/** Where an area stands among others in a list: those of AREAS in its order, then the rest by kind and number. */
-export const areaOrder = (id: AreaId): number => {
-  const i = AREAS.findIndex((a) => a.id === id)
-  if (i >= 0) return i
-  const { kind, n } = zoneOf(id)
-  return AREAS.length + n * KINDS.length + KINDS.indexOf(kind)
-}
+/** Where an area stands among others in a list: the landing, then the rest by number and kind. */
+export const areaOrder = (id: AreaId): number => { const { kind, n } = zoneOf(id); return id === 'landing' ? 0 : n * KINDS.length + KINDS.indexOf(kind) }
 /** The town, past the park's gate: where its middle stands, metres. */
 /** "it costs more as the areas become more inhabited and becomes prohibitively expensive if you want to buy out the town's grid itself though there's a cheevo for that" (the owner). [07: $604M] */
 export const TOWN = { x: 11 * SQUARE_M, z: 4 * SQUARE_M, priceM: 604 } as const
@@ -181,7 +157,8 @@ export interface HeartSpec {
   readonly net?: { readonly rocks: readonly (readonly [number, number])[]; readonly masts: readonly (readonly [number, number])[]; readonly flyers: number }
 }
 
-export const HEART: Readonly<Record<Kind, HeartSpec>> = {
+/** The landing's, which is given and lies where it lies. That of a zone he buys is fitted onto its squares from its plan (heartPlans.ts) and kept with it (Area.heart). */
+export const HEART: { readonly landing: HeartSpec } = {
   /** The airstrip on the shore, the hotel beside it, the command center with its tunnel and guard post. */
   landing: {
     halt: { x: 4, y: 0, turn: 'south' },
@@ -197,104 +174,12 @@ export const HEART: Readonly<Record<Kind, HeartSpec>> = {
     jeepGate: null,
     pens: [],
   },
-  /** Barns round a yard, a treat store, and two gates the riders leave and come home by. */
-  stables: {
-    halt: { x: 0, y: 7, turn: 'east' },
-    keepers: { x: 13, y: 0, turn: 'south' },
-    control: null,
-    pieces: [
-      { key: 'barnA', what: 'barn', x: 4, y: 4, w: 3, d: 2, turn: 'south', walls: 'rooms', storeys: 1, highM: 24, inside: 'stalls either side of an aisle, a hay loft over it' },
-      { key: 'barnB', what: 'barn', x: 7, y: 4, w: 3, d: 2, turn: 'south', walls: 'rooms', storeys: 1, highM: 24, inside: 'stalls, the saddles, a ladder to the loft' },
-      { key: 'yard', what: 'rideYard', x: 4, y: 6, w: 6, d: 3, turn: 'south', walls: 'rail', storeys: 0, highM: 2, inside: 'a rail all round, a water trough, mounting steps' },
-      { key: 'treats', what: 'treats', x: 10, y: 6, w: 2, d: 2, turn: 'south', walls: 'rooms', storeys: 1, highM: 14, inside: 'the treats a tamed animal follows' },
-    ],
-    paths: [[[2, 8], [3, 8], [3, 7], [3, 6], [3, 5], [3, 4], [3, 3], [4, 3], [5, 3], [6, 3], [7, 3], [8, 3], [9, 3], [10, 3], [11, 3]]],
-    lanes: [],
-    ride: { out: [5, 9], in: [8, 9] },
-    jeepGate: null,
-    pens: [{ species: 'gallimimus', x: 13, y: 6, turn: 'east' }],
-  },
-  /** The lodge, the jeep yard, the gun room, and a gate onto open range. */
-  safari: {
-    halt: { x: 6, y: 0, turn: 'south' },
-    keepers: { x: 17, y: 0, turn: 'south' },
-    control: null,
-    pieces: [
-      { key: 'lodge', what: 'lodge', x: 3, y: 4, w: 3, d: 3, turn: 'east', walls: 'rooms', storeys: 2, highM: 30, inside: 'a hall with a fire, heads on the wall, a gallery, a deck on the roof' },
-      { key: 'jeeps', what: 'jeepYard', x: 9, y: 3, w: 4, d: 3, turn: 'south', walls: 'rail', storeys: 0, highM: 2, inside: 'jeeps, a pump, a pit' },
-      { key: 'guns', what: 'gunRoom', x: 13, y: 4, w: 2, d: 2, turn: 'west', walls: 'rooms', storeys: 1, highM: 14, inside: 'racks behind a grille, a counter' },
-    ],
-    paths: [[[7, 2], [7, 3], [7, 4], [7, 5], [6, 5]], [[7, 2], [8, 2], [9, 2], [10, 2], [11, 2], [12, 2], [13, 2], [14, 2], [15, 2], [16, 2]]],
-    lanes: [],
-    ride: null,
-    jeepGate: [[10, 6], [11, 6]],
-    pens: [],
-  },
-  /** The gorge with its ledges and its hatch, four rocks at its corners with a mast on each, and the net between them (R275). */
-  aviary: {
-    halt: { x: 14, y: 18, turn: 'north' },
-    keepers: { x: 12, y: 0, turn: 'south' },
-    control: null,
-    pieces: [
-      { key: 'gorge', what: 'gorge', x: 9, y: 5, w: 8, d: 3, turn: 'south', walls: 'solid', storeys: 3, highM: -27, inside: "ledges with nests, the keepers' ramp down the north wall, a round steel hatch at its foot" },
-    ],
-    paths: [[[15, 17], [15, 16], [15, 15], [15, 14], [15, 13]]],
-    lanes: [[[13, 2], [13, 3], [13, 4]]],
-    ride: null,
-    jeepGate: null,
-    pens: [],
-    net: { rocks: [[8, 4], [17, 4], [8, 8], [17, 8]], masts: [[8, 4], [17, 4], [8, 8], [17, 8]], flyers: 2 },
-  },
-  /**
-   * The nursery yard in the middle with the guests' walk round its rail, and three long houses that run out from it as
-   * the arms of a wheel: each is a wall no animal sees through (sight.ts), so the ground between them lies in rooms.
-   */
-  hatchery: {
-    halt: { x: 0, y: 9, turn: 'east' },
-    keepers: { x: 23, y: 7, turn: 'east' },
-    control: null,
-    pieces: [
-      { key: 'nestsA', what: 'nestHouse', x: 12, y: 1, w: 2, d: 6, turn: 'east', walls: 'rooms', storeys: 1, highM: 22, inside: 'five nests as wide as a room down a boarded aisle, a lamp on an arm over each, doors on one side, the roof open along its length' },
-      { key: 'nestsB', what: 'nestHouse', x: 18, y: 9, w: 6, d: 2, turn: 'south', walls: 'rooms', storeys: 1, highM: 22, inside: 'five nests as wide as a room down a boarded aisle, a lamp on an arm over each, doors on one side, the roof open along its length' },
-      { key: 'nestsC', what: 'nestHouse', x: 15, y: 13, w: 2, d: 6, turn: 'east', walls: 'rooms', storeys: 1, highM: 22, inside: 'five nests as wide as a room down a boarded aisle, a lamp on an arm over each, doors on one side, the roof open along its length' },
-      { key: 'incubator', what: 'incubator', x: 14, y: 4, w: 3, d: 3, turn: 'south', walls: 'rooms', storeys: 1, highM: 24, inside: 'six tables of eggs under lamps, glass from the knee up, a wall of drawers, a sink, one pair of doors' },
-      { key: 'nursery', what: 'nursery', x: 12, y: 8, w: 5, d: 4, turn: 'south', walls: 'rail', storeys: 0, highM: 3, inside: 'a low rail, a pond a hand deep, a sleeping hut one crawls into, a ball higher than a man, two logs, a row of bowls' },
-      { key: 'silo', what: 'silo', x: 13, y: 13, w: 2, d: 2, turn: 'west', walls: 'solid', storeys: 3, highM: 46, inside: 'feed to the roof, a ladder up the outside, a chute at the foot, the head of a chick on top' },
-    ],
-    paths: [[[2, 10], [3, 10], [4, 10], [5, 10], [6, 10], [7, 10], [8, 10], [9, 10], [10, 10], [11, 10], [11, 9], [11, 8], [11, 7], [12, 7], [13, 7], [14, 7], [15, 7], [16, 7], [17, 7], [17, 8], [17, 9], [17, 10], [17, 11], [17, 12], [16, 12], [15, 12], [14, 12], [13, 12], [12, 12], [11, 12], [11, 11]]],
-    lanes: [],
-    ride: null,
-    jeepGate: null,
-    pens: [{ species: 'stegosaurus', x: 18, y: 2, turn: 'north' }],
-  },
-  // Bare ground: the road's end, and the first yard of the keepers. What stands there besides is the player's.
-  high: { halt: { x: 14, y: 18, turn: 'north' }, keepers: { x: 19, y: 18, turn: 'north' }, control: null, pieces: [], paths: [], lanes: [], ride: null, jeepGate: null, pens: [] },
-  woods: { halt: { x: 14, y: 18, turn: 'north' }, keepers: { x: 9, y: 18, turn: 'north' }, control: null, pieces: [], paths: [], lanes: [], ride: null, jeepGate: null, pens: [] },
-  townroad: { halt: { x: 14, y: 0, turn: 'south' }, keepers: { x: 19, y: 0, turn: 'south' }, control: null, pieces: [], paths: [], lanes: [], ride: null, jeepGate: null, pens: [] },
-  resort: {
-    halt: { x: 4, y: 0, turn: 'south' }, keepers: { x: 17, y: 0, turn: 'south' }, control: null, paths: [[[5, 2], [6, 2], [7, 2], [7, 3], [7, 4]]], lanes: [], ride: null, jeepGate: null, pens: [],
-    pieces: [{ key: 'hotel', what: 'hotel', x: 4, y: 3, w: 3, d: 3, turn: 'east', walls: 'rooms', storeys: 3, highM: 36, inside: 'a lobby, a kitchen, corridors of rooms, shutters' }],
-  },
 }
 
 /** An area by what stands in it: the area itself and never its id alone, for that knows only the plan of its kind and not where his house was fitted (`site` is asked for nothing else). */
-export interface Hearted { readonly id: HeartId; readonly site: object; /** As it was fitted onto his squares (squares/heart.ts); absent: its kind's own, on a whole block. */ readonly heart?: HeartSpec }
-/** The heart an area has: its kind's. */
-export const heartOf = (a: Hearted): HeartSpec => a.heart ?? HEART[kindOf(a.id)]
-
-/** What each area's land is made of, drawn by the seed round the heart (land.ts). */
-export const LAND: Readonly<Record<Kind, { readonly crags?: readonly [number, number]; readonly stream: boolean; readonly pools: readonly [number, number]; readonly woods: readonly [number, number]; readonly ridges: readonly [number, number] }>> = {
-  landing: { stream: false, pools: [2, 3], woods: [3, 4], ridges: [1, 2] },
-  stables: { stream: true, pools: [0, 1], woods: [3, 5], ridges: [0, 1] },
-  safari: { stream: false, pools: [2, 3], woods: [2, 3], ridges: [2, 3] },
-  // `crags`: rocks that stand alone or in twos and threes, a mast's reach apart, for the net (R275).
-  aviary: { crags: [13, 16], stream: false, pools: [3, 4], woods: [2, 3], ridges: [0, 0] },
-  hatchery: { stream: false, pools: [1, 2], woods: [4, 6], ridges: [1, 2] },
-  high: { crags: [7, 10], stream: false, pools: [1, 2], woods: [1, 2], ridges: [3, 5] },
-  woods: { stream: true, pools: [1, 2], woods: [8, 11], ridges: [0, 1] },
-  townroad: { stream: false, pools: [2, 3], woods: [2, 4], ridges: [0, 1] },
-  resort: { stream: false, pools: [2, 3], woods: [2, 4], ridges: [0, 0] },
-}
+export interface Hearted { readonly id: HeartId; readonly site: object; /** As it was fitted onto his squares (squares/heart.ts); absent: the landing's. */ readonly heart?: HeartSpec }
+/** The heart an area has. */
+export const heartOf = (a: Hearted): HeartSpec => a.heart ?? HEART.landing
 
 /** Sound that carries: beds and pens near it are worth less (R252). Cells, on the larger axis. */
 export const LOUD = {
@@ -342,11 +227,8 @@ export const RIDES_GIVE = { knownBy: 0.05, knownMost: 0.5 } as const
  * An animal costs more for each of its kind on the island already, this share of its price each, and a resort `resortM`
  * more for each one built: "dinosaur eggs are expensive and you're not the only dinosaur park around!" (the owner). It
  * keeps the island's animals many kinds, and its money worth something late. [07: ISLAND_EGGS, by the head]
- *
- * And an area costs `areaM` more for each bought before it (R281), as the owner said of the ground toward the
- * town: "it costs more as the areas become more inhabited". So which comes next is a player's taste (R276), and when it comes is spread over the hour.
  */
-export const DEARER = { animal: 0.35, resortM: 3, areaM: 14 } as const
+export const DEARER = { animal: 0.35, resortM: 3 } as const
 
 /** Open range: ground the player fences and stocks (R253). */
 export const RANGE = {

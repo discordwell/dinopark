@@ -4,8 +4,7 @@
  */
 import type { IslePaper } from '../../contract/paper.ts'
 import type { MapNightView, PenOnRoad } from '../../contract/way.ts'
-import { HEART, SQUARE_M, kindOf, type HeartId } from '../../core/data/areas.ts'
-import { CELL_WORLD_METRES as CELL } from '../../core/data/scale.ts'
+import { SQUARE_M } from '../../core/data/areas.ts'
 import { forward, type Vec2 } from '../../core/geom/vec2.ts'
 import { alongRoads } from '../../core/paper/isle.ts'
 import { armsOnIsle, looksOnIsle, placeOnIsle } from '../../core/paper/onIsle.ts'
@@ -38,7 +37,7 @@ const middle = (a: Area, size: Vec2): Point => {
 }
 const hallAt = (isle: IslePaper, a: Area): Point => { const [x, y] = middle(a, isle.size); return [x, y - 16] }
 /** Where the road comes into it: the halt he built by. */
-const gateOf = (a: Area): Vec2 => { if (a.on !== undefined) return a.on.halt; const { halt } = HEART[kindOf(a.id as HeartId)]; return { x: a.at.x + (halt.x + 1) * CELL, z: a.at.z + (halt.y + 1) * CELL } }
+const gateOf = (a: Area): Vec2 => a.on!.halt
 // The last few metres of the east road finish at the gate, short of town.
 function townGate(isle: IslePaper): Vec2 {
   let east: Vec2 | undefined

@@ -3,7 +3,7 @@
  * cell by cell, before anybody buys any of it. A zone's site is cut out of this, so what he saw is what he gets, and two zones that touch have one ground. Pure.
  */
 import type { Terrain } from '../../contract/park.ts'
-import { areaLand } from '../areas/land.ts'
+import { landingLand } from '../areas/land.ts'
 import { BLOCK, DRAWN, GRID, LIES, SQUARES, SQUARE_CELLS as S, colOf, rowOf, squareAt, squareIs, type SquareLand } from '../data/squares.ts'
 import * as exact from '../geom/exactMath.ts'
 import { createRng, type Rng } from '../rng.ts'
@@ -80,7 +80,7 @@ function draw(seed: number): IsleGround {
   const rising = root.fork('stream:north')
   stream(rising, colOf(north) * S + 5, S + rising.int(S), high * S + 2)
   // The landing's own ground, which its strip, its hotel and its command centre are laid on.
-  const home = blockOf('landing'), its = areaLand(seed, 'landing')
+  const home = blockOf('landing'), its = landingLand(seed)
   its.forEach((t, i) => { const w = BLOCK.w * S; cells[cell(home.x * S + (i % w), home.y * S + Math.floor(i / w))] = t })
   const rocks: (readonly [number, number])[] = []
   for (const q of SQUARES) {

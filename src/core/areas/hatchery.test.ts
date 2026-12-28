@@ -4,7 +4,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { HATCHERY, WISHES } from '../data/areas.ts'
 import { coatOf, coatParts, repainted } from '../data/coatMix.ts'
 import { bornCoat, givesOf, type Genes } from '../data/genes.ts'
-import { N, TURNS, cellOf, cheb, sideOf, squareCells, type Turn } from '../frontback/park.ts'
+import { N, TURNS, cellOf, cheb, sideOf, squareCells } from '../frontback/park.ts'
 import { spotAt } from '../frontback/pieces.ts'
 import { areaAct, landIsle, tryAct, type AreaAct } from './acts.ts'
 import { broods } from './broods.ts'
@@ -30,7 +30,6 @@ function done(isle: Isle, act: AreaAct): Isle {
   if (!out.ok) throw new Error(`${act.do} refused: ${JSON.stringify(out.refusal)}`)
   return { ...out.isle, cashM: 900 }
 }
-const pen = (isle: Isle, species: SpeciesId, x: number, y: number, turn: Turn): Isle => done(isle, { do: 'site', area: NESTS, action: { type: 'pen', species, corner: cellOf(x, y), turn, fence: 'wire' } })
 /** The first place, from the north-west, where a thing can stand and `want` holds of the island after it; null for none. */
 function find(isle: Isle, what: SpeciesId | 'yard' | 'station', want: (isle: Isle) => boolean): Isle | null {
   for (let corner = 0; corner < N; corner++) for (const turn of TURNS) {

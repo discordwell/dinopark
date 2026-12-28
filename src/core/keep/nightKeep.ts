@@ -65,7 +65,7 @@ const ACTOR: Always<Actor> = { id: 1, kind: 1, at: 1, facing: 1, mode: 1, timer:
 const HANDS: Always<HandsState> = { chambers: 1, turned: 1, loose: 1, raised: 1, steady: 1, hammer: 1, stir: 1, kick: 1, open: 1, looked: 1, taken: 1 }
 const ROOMS: Always<RoomsNight> = { zones: 1 }
 const ZONE: Always<ZoneNight> = { stirred: 1, risen: 1, wheels: 1, hatches: 1, lever: 1, gates: 1 }
-const JOURNEY: Always<Journey> = { areas: 1, owns: 1, seen: 1, done: 1, leg: 1, before: 1, past: 1 }
+const JOURNEY: Always<Journey> = { areas: 1, owns: 1, zones: 1, seen: 1, done: 1, leg: 1, before: 1, past: 1 }
 const WAY: Always<MapNight> = { bearings: 1, gun: 1, rings: 1, newAt: 1, upSeconds: 1 }
 /** The names of all of it, for old.ts. */
 export const NIGHT_IS = JSON.stringify([NIGHT, YOU, ACTOR, HANDS, ROOMS, ZONE, WAY])
