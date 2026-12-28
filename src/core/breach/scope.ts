@@ -9,6 +9,7 @@ import { SCOPE as S } from '../data/scope.ts'
 import { distance } from '../geom/vec2.ts'
 import { clear } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
+import { inReach } from './ownFolk.ts'
 
 type Before = Pick<BreachState, 'player' | 'scope'>
 
@@ -19,10 +20,10 @@ export const atScope = (b: Pick<BreachState, 'scope'>): boolean => b.scope?.sinc
 export function scopeAt(level: BreachLevel, b: Before): { readonly find: number; readonly at: Vec3 } | null {
   const { player: p } = b
   if (atScope(b) || p.underground !== null || p.jeep !== undefined || p.up !== undefined) return null
-  const find = (level.finds ?? []).findIndex((f) => f.kind === 'telescope' && distance(f.at, p.at) <= S.reach)
+  const find = (level.finds ?? []).findIndex((f) => f.kind === 'telescope' && inReach(level, f, p, S.reach))
   if (find < 0) return null
-  const { at } = level.finds![find]!
-  return { find, at: { x: at.x, y: groundAt(level, at) + S.high, z: at.z } }
+  const { at, on } = level.finds![find]!
+  return { find, at: { x: at.x, y: groundAt(level, at) + (on?.up ?? 0) + S.high, z: at.z } }
 }
 
 const HUNTS: ReadonlySet<Actor['kind']> = new Set<Actor['kind']>(['velociraptor', 'dilophosaurus', 'tyrannosaurus'])

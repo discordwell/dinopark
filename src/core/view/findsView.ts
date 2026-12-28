@@ -5,6 +5,9 @@ import type { AssetName } from '../../contract/asset-names.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, LampView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
+import { onPiece } from '../breach/ownFolk.ts'
+import { isFolkThing } from '../data/folk.ts'
+import { FOLK_LIGHTS } from '../data/ownFolk.ts'
 import { AT_LIGHTS, BY_HAND, FINDS } from '../data/journey.ts'
 import { sinceDone } from '../journey/byHand.ts'
 import { LAND } from '../data/land.ts'
@@ -74,6 +77,8 @@ export function findEntities(level: BreachLevel, b: BreachState): EntityView[] {
     const met = endsBy(b, i, f), lit = burns(f.kind, met, b.tick) > 0, seconds = b.tick / TICK_HZ
     const put = (what: string, asset: EntityView['asset'], place: readonly [number, number], turn = 0, more: Parameters<typeof entity>[3] = {}, high = 0): EntityView => { const p = from(f.at, f.facing, place), e = entity(`find:${i}:${what}`, asset, v3(p.x, 0, p.z), { facing: f.facing + turn, ...more }), on = (x: number, z: number): number => groundAt(level, { x, z }); return STANDS.has(what) ? rested(on, e) : { ...e, at: { ...e.at, y: on(p.x, p.z) + high } } }
     const P = FIND_PLACES
+    // On his own thing it is drawn with that (scene/ownGarden.ts).
+    if (f.on) return []
     if (isStill(f.kind)) {
       const done = met !== null && met >= over(f.kind)
       return [leftLamp(i, level, f), entity(`find:${i}:still`, 'prop.still', v3(f.at.x, groundAt(level, f.at), f.at.z), { facing: f.facing, variant: 2 * STILL_KINDS.indexOf(f.kind) + (done ? 1 : 0), clip: done ? 'dead' : 'on', clipTime: done ? met - over(f.kind) : seconds })]
@@ -96,8 +101,19 @@ export function findEntities(level: BreachLevel, b: BreachState): EntityView[] {
   })
 }
 
+/** Of the pieces he built for those with something of their own to do, by their ids, those at which it still goes on: the record turns, the water runs (breach/ownFolk.ts). */
+export const goesOn = (level: BreachLevel, b: BreachState): readonly number[] => (level.finds ?? []).flatMap((f, i) => { if (!f.on) return []; const met = endsBy(b, i, f); return met !== null && met >= over(f.kind) ? [] : [f.on.piece] })
+/** What burns on of them all night: the lantern in his shelters, and the fire where a kettle was put over it that evening. */
+export const builtLamps = (level: BreachLevel): LampView[] => (level.own?.pieces ?? []).flatMap((p): LampView[] => {
+  const l = p.broken !== true && isFolkThing(p.kind) ? FOLK_LIGHTS[p.kind] : undefined
+  if (l === undefined || (p.kind === 'fireplace' && !level.finds?.some((f) => f.on?.piece === p.id))) return []
+  const at = onPiece(p, l.at)
+  return [{ key: `lamp:own:${p.id}`, at: v3(at.x, p.y, at.z), lightY: p.y + l.up, colour: l.colour, on: true, light: { power: l.power, pool: 'hall' } }]
+})
+
 export function findLamps(level: BreachLevel, b: BreachState): LampView[] {
   return (level.finds ?? []).flatMap((f, i): LampView[] => {
+    if (f.on) return []
     const k = burns(f.kind, endsBy(b, i, f), b.tick), on = k > 0
     const lamp = (key: string, place: readonly [number, number], high: number, power: number, pool?: 'hall' | 'flare', far = false): LampView => { const p = from(f.at, f.facing, place), y = groundAt(level, p); return { key: `lamp:find:${i}:${key}`, at: v3(p.x, y, p.z), lightY: y + high, colour: 0xffe2b0, on, light: { power, ...(pool === undefined ? {} : { pool }) }, ...(far ? { far: true as const } : {}) } }
     // Its glass, and what it throws along the ground.
@@ -116,7 +132,7 @@ export function findLamps(level: BreachLevel, b: BreachState): LampView[] {
 export function findMoments(level: BreachLevel, b: BreachState, seconds: number): OpeningMoment[] {
   if (level.finds === undefined || b.player.underground !== null) return []
   return level.finds.flatMap((f, i): OpeningMoment[] => {
-    const d = distance(f.at, b.player.at), met = endsBy(b, i, f), at: Vec3 = v3(f.at.x, groundAt(level, f.at) + 0.6, f.at.z)
+    const d = distance(f.at, b.player.at), met = endsBy(b, i, f), at: Vec3 = v3(f.at.x, groundAt(level, f.at) + (f.on?.up ?? 0) + 0.6, f.at.z)
     const beat = (every: number, sound: SoundCue['sound'], volume: number): OpeningMoment[] => { const k = Math.floor(seconds / every); return seconds - k * every < Math.min(WARNING.momentWindow, every) ? [{ key: `find:${i}:${k}`, cue: { sound, at, volume } }] : [] }
     const once = (when: number, sound: SoundCue['sound'], volume: number): OpeningMoment[] => (met !== null && met >= when && met < when + WARNING.momentWindow ? [{ key: `find:${i}:end`, cue: { sound, at, volume } }] : [])
     if (isStill(f.kind)) {

@@ -423,7 +423,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
       const his = (e: EntityView): EntityView => (view.hands !== undefined && e.asset === 'fp.pistol' ? { ...e, asset: 'fp.revolver' } : e.asset === 'coaster.head' ? headOn(e) : e)
       for (const e of horror?.entities?.(entities) ?? entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(his(e))
       inWorld.push(...shelf.map(his))
-      if (breach && view.room?.below !== true) inWorld.push(...ownParts(scenery.own, scenery.corners, camera.position, time))
+      if (breach && view.room?.below !== true) inWorld.push(...ownParts(scenery.own, scenery.corners, camera.position, time, view.goes))
       eyeGroup.visible = !unheld && scope === null
       actors.begin(view, time)
       // A member dead for you lies as the prone cut, with his mark and his rifle once he is down (actors.ts).

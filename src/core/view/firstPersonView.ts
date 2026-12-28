@@ -124,7 +124,7 @@ import { inArea } from '../../level/built.ts'
 import { shyPace } from '../breach/animals/gunshy.ts'
 import { atItsPlace } from '../breach/animals/atTheWire.ts'
 import { paceOf, roundOf } from '../breach/animals/prowlRounds.ts'
-import { findEntities, findLamps, findMoments, hisByRoad, hisLampsByRoad } from './findsView.ts'
+import { builtLamps, findEntities, findLamps, findMoments, goesOn, hisByRoad, hisLampsByRoad } from './findsView.ts'
 import { lidAir, lidEntities, lidLamps, lidMoments, lidSky } from './lidView.ts'
 
 /** Presentation numbers: how things look, never what the rules decide. */
@@ -2372,6 +2372,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // And what he can do here for an animal, unasked.
   if (level.unasked !== undefined && (level.unasked.zone !== undefined) === belowRoom(level, b)) entities.push(...unaskedEntities(level, b))
   if (b.player.underground !== null) entities.push(...pipeEntities(level, b))
+  if (level.own !== undefined && b.player.underground === null) lamps.push(...builtLamps(level))
   if (level.finds !== undefined && b.player.underground === null) {
     entities.push(...findEntities(level, b))
     lamps.push(...findLamps(level, b))
@@ -2452,6 +2453,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // Look round twenty-nine: the pistol's hands hurt are their own variant on from the pistol's (art/checkpoint: 4, hurt 6).
     entities: hurt.hurt ? entities.map((e) => (e.key === 'held:hands' || e.key === 'held:rifle' ? { ...e, variant: (e.variant === PISTOL_HELD.hands ? PISTOL_HELD.hands : 0) + HURT_HELD.variant } : e)) : entities,
     lamps: b.coasters === undefined && b.cables === undefined ? lamps : lampsFromHigh(level, b, lamps),
+    ...((goes) => (goes.length ? { goes } : {}))(goesOn(level, b)),
     lighting: 'breachNight',
     rain: !belowRoom(level, b) && !roofed && underGate(level, b) === null,
     ...(!belowRoom(level, b) && (roofed || underGate(level, b) !== null) ? { roofed: true as const } : {}),
