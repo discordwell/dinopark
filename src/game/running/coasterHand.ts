@@ -31,6 +31,7 @@ import type { ShelfTile } from '../builder/shelves.ts'
 import { coasterSoFar, createCoasterCard, type CoasterCardView } from './coasterCard.ts'
 import { CROSSED, EYE, PAW } from './rideCard.ts'
 import type { OneRideHand, OneRideHost } from './rideHand.ts'
+import { redOf } from './goldEdge.ts'
 import { lessOne, soundAfter, together } from '../../core/frontback/tunnel.ts'
 import { TUNNEL_HAND } from '../../core/view/tunnelWords.ts'
 import { glassCard } from '../../core/view/tunnelView.ts'
@@ -739,9 +740,10 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     marks() {
       if (!inHand) return []
       // Once its station stands the scene marks where a piece can end, over walks and water too.
-      if (hold.station) return []
+      const red = redOf(host.park(), aim?.fault ?? null)
+      if (hold.station) return red
       const lit = litForCoaster(host.park(), hold)
-      return lit.map((cell) => ({ cell, colour: '#fff8e0', opacity: lit.length < 60 ? 0.6 : 0.3 }))
+      return [...lit.map((cell) => ({ cell, colour: '#fff8e0', opacity: lit.length < 60 ? 0.6 : 0.3 })), ...red]
     },
     frame(tick, seconds, half, mpp) {
       clock += seconds

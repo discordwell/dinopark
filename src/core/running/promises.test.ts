@@ -21,6 +21,7 @@ import { billsOf } from './keepers.ts'
 import { createRng } from '../rng.ts'
 import { LINE_BUILDER } from './lineBuilders.ts'
 import { nextNow } from './escapes.ts'
+import { struck } from '../view/nearFit.ts'
 import { stirsOf } from './unrest.ts'
 import { HURRIED, PERSON, playRunning } from './play.ts'
 import { askOf, setPark, settled } from './rounds.ts'
@@ -182,7 +183,7 @@ it('promises of the fence it speaks of what that fence then does: the one named 
   for (const seed of [1, 2, 3, 4, 5, 6]) for (const days of [8, 12]) {
     const { run } = playRunning(seed, 'follower', { days }), t = threatView(run)
     // Of one that goes alone.
-    if (!t?.says.includes('An electric fence would hold twice as long') || t.pens.length !== 1 || !run.met.length) continue
+    if (!t?.says.includes('An electric fence holds twice as long') || t.pens.length !== 1 || !run.met.length) continue
     const height = (): number => stirsOf(run.park).find((s) => s.pen === t.pen)!.top, was = height()
     run.park = { ...run.park, cashM: 50 }
     run.flowM = 0
@@ -246,7 +247,9 @@ it('says what is in the way of a station wherever it refuses one, and has the ne
       if (!aim?.fault) continue
       refused++
       const [row] = lineSays(park, none, aim, null, null, { guests: 0, loses: [] }, 60)
-      expect(row!.text).not.toMatch(/^No room|^Something/)
+      expect(row!.text).not.toMatch(/^No room/)
+      // What it is has no name here: it is red on the ground (2026-12-28).
+      if (row!.text.startsWith('Something')) expect(struck(park, aim.fault).length).toBeGreaterThan(0)
       expect(row!.text).toMatch(/gold squares/)
       const near = stationNearest(park, at)!
       expect(postFault(park, near.post)).toBeNull()

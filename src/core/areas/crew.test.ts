@@ -48,7 +48,7 @@ describe('the animals, after it', () => {
     morningAfterBig(r, { ending: 'escape', broken: [a, b], fallen: [], seen: [b, c], held: [b], struck: [a] })
     const of = (id: number) => r.isle.areas[0]!.site.pens.find((p) => p.id === id)!.thatNight, day = base.day + 1
     expect([of(a), of(b), of(c), of(d)]).toEqual([{ day, out: true, struck: true }, { day, out: true, met: true, held: true }, { day, met: true }, undefined])
-    expect(TALK_OF(r.isle.talk!)).toMatch(/^They talk about the night .+ got out$/)
+    expect(TALK_OF(r.isle.talk!)).toMatch(/^Guests fear .+ since that night$/)
     expect(TALK_OF({ name: 'Sorrel', hurt: 4 })).toBe('Sorrel killed 4 guests')
   })
 })

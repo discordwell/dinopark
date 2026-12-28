@@ -14,7 +14,7 @@ it('names each thing that adds to a line’s Thrill with what it adds, and they 
     const { run } = playRunning(seed, 'optimiser', { lines: 'good' })
     for (const line of run.park.lines ?? []) {
       const r = readLine(run.park, line), says = thrillMade(run.park, r, line.cabin)
-      expect([...says.matchAll(/(?:of |\+)(\d+\.\d)(?:, (\d+) times)?/g)].reduce((n, m) => n + Number(m[1]) * Number(m[2] ?? 1), 0)).toBeCloseTo(r.thrill, 1)
+      expect([...says.matchAll(/(?:Base Thrill |\+)(\d+\.\d)(?:, (\d+) times)?/g)].reduce((n, m) => n + Number(m[1]) * Number(m[2] ?? 1), 0)).toBeCloseTo(r.thrill, 1)
       expect(says).not.toMatch(/undefined|NaN/)
       read++
     }

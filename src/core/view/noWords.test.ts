@@ -28,14 +28,14 @@ describe('a refusal says why (R380)', () => {
   it('names the house a tower must stay high for, and says it of the tower taken out too', () => {
     const yard = done(flat(), { type: 'building', kind: 'yard', corner: cellOf(11, 8), turn: 'south' })
     const park = done(yard, { type: 'line', do: 'lay', id: null, ring: false, posts: [station(3, 8), mast(9, 8, true), mast(14, 8, true), station(19, 8)] }), line = park.lines![0]!
-    expect(why(park, towerTurned(line, 1, false))).toBe('The cabins would hit the keeper yard: it has to stay high.')
-    expect(why(park, { type: 'line', do: 'lay', id: line.id, ring: false, posts: withoutPost(park, line, 1) })).toMatch(/^Without it the cable is too long: one reaches 8 squares\.$/)
+    expect(why(park, towerTurned(line, 1, false))).toBe('Cabins would hit the keeper yard: keep this pylon high.')
+    expect(why(park, { type: 'line', do: 'lay', id: line.id, ring: false, posts: withoutPost(park, line, 1) })).toMatch(/^Cable too long without this pylon: 8 squares at most\.$/)
   })
 
   it('says how much is missing and how fast it comes, and nothing of a month before one is over', () => {
-    expect(shortOf(6, PURSE)).toBe('$1.8M short. A month brings about $2.5M.')
+    expect(shortOf(6, PURSE)).toBe('$1.8M short. You earn $2.5M a month.')
     expect(shortOf(6, { ...PURSE, monthM: null })).toBe('$1.8M short.')
-    expect(shortOf(4.24, { ...PURSE, monthM: -1 })).toBe('$40K short. A month costs more than it brings now.')
+    expect(shortOf(4.24, { ...PURSE, monthM: -1 })).toBe('$40K short. You lose money each month.')
   })
 
   it('has no grey button left that keeps its reason to itself', () => {

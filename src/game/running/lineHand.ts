@@ -22,7 +22,7 @@ import { esc, money } from '../builder/panels.ts'
 import type { ShelfTile } from '../builder/shelves.ts'
 import type { OneRideHand, OneRideHost } from './rideHand.ts'
 import { createRideMarks, type RideBoard, type RideMark } from './rideMarks.ts'
-import { createGoldEdge } from './goldEdge.ts'
+import { createGoldEdge, redOf } from './goldEdge.ts'
 import { TUNNEL } from '../../core/data/tunnel.ts'
 import { inGlass } from '../../core/frontback/tunnel.ts'
 import { glassCard } from '../../core/view/tunnelView.ts'
@@ -625,7 +625,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       const lit = hold.next === 'glass' ? (at() ? litForGlass(host.park(), hold, at()!) : []) : litFor(host.park(), hold)
       // A few squares left in a full park are lit brighter: they are what is looked for.
       const gold = goldNow(aim), on = new Set(gold ? postCells(gold) : [])
-      return lit.map((cell) => (on.has(cell) ? { cell, colour: '#ffb928', opacity: 0.9, through: true as const } : { cell, colour: '#fff8e0', opacity: lit.length < 60 ? 0.6 : 0.3 }))
+      return [...lit.map((cell) => (on.has(cell) ? { cell, colour: '#ffb928', opacity: 0.9, through: true as const } : { cell, colour: '#fff8e0', opacity: lit.length < 60 ? 0.6 : 0.3 })), ...redOf(host.park(), aim?.fault ?? null)]
     },
     frame(tick, seconds, half, mpp) {
       clock += seconds
