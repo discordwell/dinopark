@@ -59,7 +59,7 @@ export function setsOver(walks: Walks, to: HeartId, ways: readonly Way[], p: { r
   const party = entersUncounted(there, { id: there.nextParty++, size: p.size, home: way.out, came: -1, wants: 0, legs: 2 * way.steps + p.legs })
   party.at = party.to = way.door
   run.today.guests += p.size
-  pay(there, spentM, way.door)
+  pay(there, spentM, way.door, 'rooms')
   under.set(walks, [...(under.get(walks) ?? []), { to, way, came: p.came, wants: p.wants, legs: p.legs, spentM, there: false, party }])
   return true
 }

@@ -3,8 +3,8 @@ import type { HudView } from '../running/hud.ts'
 import { dateNow, moneyShort, readsOf } from './reads.ts'
 
 const view = (over: Partial<HudView> = {}): HudView => ({
-  ask: null, shut: null, calendar: [], since: 0, why: { ahead: null, pen: null, kind: null, text: '' }, counted: 0, cashM: 0, inM: 0, outM: 0, threat: null,
-  day: 1, speed: 0, closing: null, came: null, letters: [], rating: null, passing: false, alarm: null, ...over,
+  ask: null, shut: null, since: 0, why: { ahead: null, pen: null, kind: null, text: '' }, counted: 0, cashM: 0, inM: 0, outM: 0, threat: null,
+  day: 1, speed: 0, closing: null, came: null, letters: [], money: [], guests: [], thoughts: { away: [], says: [] }, rating: null, passing: false, alarm: null, ...over,
 })
 
 describe('what the bar reads', () => {
