@@ -60,7 +60,7 @@ export function endingCard(act: BreachAct): EndingCard {
     return { member: member.id, name: member.name, fate }
   })
   // R14: every Cause names a builder choice, so a hit has a cause unless one is missing.
-  const caused = breach.hits.filter((h) => h.cause !== null).length
+  const caused = breach.hits.filter((h) => h.cause !== null).length, outside = level.opening.out?.eater.species ?? act.journey?.eaten
   return {
     ending,
     valuationM: park.ipo.valuationM,
@@ -73,6 +73,7 @@ export function endingCard(act: BreachAct): EndingCard {
     breachSeconds: ((act.journey?.before ?? 0) + breach.tick) * TICK_SECONDS,
     causedShare: breach.hits.length === 0 ? 1 : caused / breach.hits.length,
     killed: killedByHome(act),
+    ...(outside === undefined ? {} : { outside }),
     ...(level.way !== undefined && ending === 'escape' ? { out: 'town' as const } : {}),
     ...(level.road?.town !== undefined && ending === 'escape' ? { there: [...breach.withYou].sort((a, b) => a - b) } : {}),
     ...(act.journey?.guests === undefined || ending !== 'escape' ? {} : { guests: act.journey.guests }),

@@ -23,7 +23,7 @@ export const GAMES_WORDS = {
   empty: 'Nothing here yet',
   begin: 'Begin a new zoo',
   put: 'Put in a file',
-  full: 'All three places are taken. Throw one away to begin a new zoo, or save it as a file first.',
+  full: 'All three places are taken: throw one away, or save it first.',
   notOne: 'That file holds no Dinopark game.',
-  putIn: 'It is here. Open it when you like.',
+  putIn: 'It is here now.',
 } as const

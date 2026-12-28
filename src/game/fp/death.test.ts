@@ -133,6 +133,22 @@ describe('R80: you see what kills you', () => {
     expect(frame.line).toBe(WAKE_LINES.caught)
   })
 
+  // R446: at the shutters he is thrown as in any other death, and it begins again with no word on it.
+  it('one who is killed at the shutters is thrown as anywhere else, and nothing is written over what follows', () => {
+    const opening = (caught: number) => ({ beat: 'dome', doorShut: null, caught, unsaid: true, mapRaised: false, moments: [] }) as const
+    const stands = { ...view(0, [entity('opening:breaker', 'animal.apex', 0, 3, 'attack')]), opening: opening(0) }
+    const taken: NonNullable<FirstPersonView['taken']> = { by: 'opening:breaker', way: 'great', head: { x: 0, y: 0, z: 1.2 }, toFeet: 0, stands: 0 }
+    const beat = createDeathBeat()
+    beat.frame(stands, 1 / 30)
+    beat.frame({ ...view(0, []), opening: opening(1), taken }, 1 / 30)
+    const after = { ...view(0, []), opening: opening(0.5) }
+    let frame = beat.frame(after, 1 / 30), low = Infinity, lines = 0
+    for (let t = 0; t < 6; t += 1 / 30) { frame = beat.frame(after, 1 / 30); if (frame.beat) low = Math.min(low, frame.view.camera.at.y); if (frame.line !== null) lines++ }
+    expect(low).toBeLessThan(stands.camera.at.y - 0.8)
+    expect(frame.beat).toBe(false)
+    expect(lines).toBe(0)
+  })
+
   // R143 (2026-12-19): the waking used to look at the door or station you woke at, then turn to your aim (WAKE_TURN), and a
   // night begun again held on the bunker door swinging shut; the view is yours from the restart's first frame.
   it('the waking gives the view back as the rules have it, at once, a night begun again too', () => {

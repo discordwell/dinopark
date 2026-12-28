@@ -36,6 +36,8 @@ const BEATS: readonly OpeningBeat[] = ['dome', 'tunnel', 'door', 'outside', 'map
 /** Whether the opening has taken him by now; with the opening over (`null`: the map is taken), every one. */
 export function cutYet(opening: OpeningState | null, cut: Cut): boolean {
   if (opening === null) return true
+  // R446: on the one night he is the man under the lamp outside, and the rest did not answer by then either.
+  if (opening.shutters !== undefined) return opening.out !== undefined && opening.out.seconds >= opening.out.has
   // A death in the opening restarts it at the grab (R51): the claw's man stays taken.
   if (cut.beat === 'grab') return opening.sinceCut >= GRAB_AT
   const at = BEATS.indexOf(opening.beat)

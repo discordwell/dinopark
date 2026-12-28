@@ -5,7 +5,7 @@
  */
 import type { RoadSpec, ShutGate, TownEnd } from '../../contract/journey.ts'
 import type { LandCharacter, LandCrossing, LandLamp, LandLevel, LandPoint, LandStand, LandStop, LandWay } from '../../contract/land.ts'
-import { ROAD_LIES } from '../data/journey.ts'
+import { AS_PRINTED, ROAD_LIES } from '../data/journey.ts'
 import { SHUT_GATE } from '../data/dear.ts'
 import { LAND, LAND_CHARACTERS } from '../data/land.ts'
 import { areaSpec, type HeartId } from '../data/areas.ts'
@@ -80,6 +80,8 @@ export function roadLand(spec: RoadSpec, lies: Lies, kept: readonly Kept[], ends
   ].map((s): LandWay => ({ id: s.id, kind: 'drive', half: L.half, at: s.at.map((p) => point(p)) }))
   // R381: the way in to an entrance that is shut tonight, and on behind its leaves.
   shut.forEach((g, i) => { const out = forward(g.yaw), long = g.off - 1 + 8, n = Math.ceil(long / 4); roads.push({ id: `road:shut:${i}`, kind: 'drive', half: SHUT_GATE.drive, at: Array.from({ length: n + 1 }, (_, k) => point(add(g.at, scale(out, g.off - 1 - (long * k) / n)))) }) })
+  // R437: the roads that leave it and are shut tonight, and on behind that.
+  lies.stubs.forEach((s, i) => { const long = s.far + AS_PRINTED.stubs.goesOn - 1, n = Math.ceil(long / 4); roads.push({ id: `road:stub:${i}`, kind: 'drive', half: L.half * 0.9, at: Array.from({ length: n + 1 }, (_, k) => point(add(s.at, scale(s.out, 1 + (long * k) / n)))) }) })
   const river: LandWay = { id: 'stream:0', kind: 'stream', half: L.river.half, at: lies.river.map((p) => point(p, LAND.streamBed)) }
   const bank = L.river.half - LAND.streamBed / LAND.streamSlope
   const crossings: LandCrossing[] = lies.bridges.map((b, i) => ({ id: `road:bridge:${i}`, kind: 'deck', a: add(b.at, scale(b.along, -bank - 0.8)), b: add(b.at, scale(b.along, bank + 0.8)), half: 2.4, upper: 0, lower: LAND.streamBed }))

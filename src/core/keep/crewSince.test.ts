@@ -12,7 +12,7 @@ import { tickIsle, type IsleRun } from '../areas/run.ts'
 import type { Happened, Isle } from '../areas/state.ts'
 import type { NightReport } from '../frontback/morning.ts'
 import { DAY_TICKS } from '../running/clock.ts'
-import { lateMorning } from '../view/crewWords.ts'
+import { goodMorning } from '../view/crewWords.ts'
 import { encodeIsle, openIsle } from './isleKeep.ts'
 import type { OldGame, Saved } from './old.ts'
 
@@ -38,7 +38,7 @@ describe('an island that was woken to before they were kept', () => {
     expect(crew!.men.every((m) => m.post !== undefined)).toBe(true)
     const { isle } = openIsle(woken(FAR8, 500))!.run
     expect(isle.areas.flatMap((a) => a.site.buildings.flatMap((b) => menAt(isle, a.id, b.id)))).toHaveLength(4)
-    expect(lateMorning(crew!, 1)!.text).toBe('Morning. Dana here, with Reyes, Marsh and Abara. We ought to have come by sooner. Okafor and Lindqvist did not come back.')
+    expect(goodMorning(crew!, 1)!.text).toBe('Reyes, Dana, Marsh and Abara came through the night, Okafor and Lindqvist did not.')
   })
   it('is said good morning with the next dawn, before anything else of that day, and never again', () => {
     const { run } = openIsle(woken(FAR8, 500))!, told = dawns(run, 3), at = told.findIndex((h) => h.kind === 'greets')
@@ -61,7 +61,7 @@ describe('an island that was woken to before they were kept', () => {
     expect(openIsle(encodeIsle({ run: { ...run, isle: stone } }, 0))!.run.isle.crew!.men.map((m) => m.name)).toEqual(['Dana', 'Marsh', 'Abara', 'Lindqvist'])
     const none = openIsle(woken(['Okafor', 'Reyes', 'Dana', 'Marsh', 'Abara', 'Lindqvist'].map((name) => ({ name, building: -1 })), 500))!
     expect(none.run.isle.crew).toMatchObject({ men: [] })
-    expect(lateMorning(none.run.isle.crew!, 0)).toBeNull()
+    expect(goodMorning(none.run.isle.crew!, 0)).toBeNull()
     expect(dawns(none.run, 1).some((h) => h.kind === 'greets')).toBe(false)
   })
   it('is left alone before its night, and while that is ahead', () => {

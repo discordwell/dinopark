@@ -18,13 +18,13 @@ const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 
 export const nth = (n: number): string => NTH[n - 1] ?? `${n}th`
 
 /** The assistant, once, with the second letter's first quiet moment. */
-export const LINE_COMES = 'If you have a minute: we could hang a gondola over all this. I put it under Rides.'
+export const LINE_COMES = 'New under Rides: a gondola, for people who would not walk.'
 
 /** The same where a pen stands further than people's legs last: the line answers what turned them back. */
-export const LINE_FOR_FAR = (pen: string): string => `${pen} is a long walk, and some turn back. A gondola would carry them there: its station fits on the gold ground. It is under Rides.`
+export const LINE_FOR_FAR = (pen: string): string => `${pen} is a long walk: put a gondola on the gold ground.`
 
 /** The same, once, with the third letter, where a line is open: its other cabins. */
-export const CHAIRS_COME = 'The investors sent open chairs for the gondola. Wilder than cabins. They are on its card.'
+export const CHAIRS_COME = 'New on the gondola’s card: open chairs, wilder than cabins.'
 
 export const LINE_TILES = {
   start: 'Gondola',
@@ -48,7 +48,7 @@ export const LINE_HAND = {
   ring: 'Back where it began: a ring.',
   soFar: (m: number): string => `${sum(m)} so far`,
   inAll: (m: number, guests: number): string => `${sum(m)} in all, ${guestsADay(guests)}`,
-  short: (m: number, have: number): string => `${sum(m)} in all. We have ${sum(have)}: it stays drawn till then.`,
+  short: (m: number, have: number): string => `${sum(m)} in all, and we have ${sum(have)}: it stays drawn.`,
   /** By the day, before it is paid for (co-new-2: the bills went from $200K to $920K and nothing had said so). */
   runs: (m: number): string => `${sum(m)} a day to run`,
   path: (m: number): string => `${sum(m)} of it is a path to its stairs`,
@@ -58,12 +58,12 @@ export const LINE_HAND = {
   takes: (station: boolean): string => `Pull it, and the ${station ? 'station' : 'tower'} goes along.`,
   takesCable: (m: number): string => `Pull the cable here for one more tower: ${sum(m)}.`,
   /** Where a tower is in hand over a path: what would stand there is a station, and it has no room (zoo-3: "No room for a station here", placing a tower). */
-  onPath: 'No tower stands on a path, and a last station has no room here. The lit squares take a tower.',
+  onPath: 'No room for a tower or station: the lit squares take one.',
   /** Over a path, before the first press and before the second (day-7, D372: "a press near a path ends the line as a station"). */
-  beside: 'A tower beside the path. Press here twice for the last station.',
+  beside: 'A tower beside the path: press twice for the last station.',
   /** Where none stands as he points: the nearest that would, shown there; or that none would. */
   gold: 'The gold tower is the nearest that would do.',
-  nowhere: 'Nothing in reach takes a tower now. Right click takes the last one back.',
+  nowhere: 'Nothing in reach takes a tower: right-click takes one back.',
   /** Why no station stands here, and where the nearest does (R330; co-new-2 was refused eight times without a reason). */
   noStation: (why: string, gold: boolean): string => `${why} ${gold ? 'The gold squares are the nearest that take one.' : 'No ground of ours takes one now.'}`,
   inTheWay: (what: string): string => `${what.charAt(0).toUpperCase()}${what.slice(1)} is in the way: a station takes ${LINE.side} by ${LINE.side} squares.`,
@@ -88,11 +88,11 @@ export const LINE_REFUSED: Readonly<Partial<Record<Refusal['code'], string>>> = 
   'door-blocked': 'No room before its stairs.',
   'no-path': 'No way for a path to its stairs.',
   span: TOO_FAR(false),
-  house: 'Too low to pass over that roof. A high tower would clear it.',
-  tall: 'No cable goes over that. Go round it.',
-  'half-line': `A ride goes from one station to another, ${LINE.least} squares off at the least.`,
+  house: 'Too low to pass that roof: a high tower would clear it.',
+  tall: 'No cable goes over that: go round it.',
+  'half-line': `Its two stations stand apart, ${LINE.least} squares off at the least.`,
   low: 'Too low over what stands there.',
-  turn: 'No cabin turns as sharply as that. Another tower on the way round would do.',
+  turn: 'No cabin turns that sharply: put another tower on the way round.',
   glass: 'No glass goes through there.',
 }
 
@@ -102,7 +102,7 @@ export const CANNOT_STAND = 'It cannot stand like this.'
 /** On the card of a ride that is only drawn, when something has come to stand in its way since: it says which post, what is there and what to do. */
 export const LINE_STUCK = {
   first: 'Its first station', station: 'Its station', tower: (n: number): string => `Tower ${n}`,
-  says: (who: string, what: string | null, why: string): string => (what ? `${who} is in the way of ${what} now. Drag it aside.` : `${who}: ${why.charAt(0).toLowerCase()}${why.slice(1)}`),
+  says: (who: string, what: string | null, why: string): string => (what ? `${who} is in the way of ${what} now: drag it aside.` : `${who}: ${why.charAt(0).toLowerCase()}${why.slice(1)}`),
 } as const
 
 export const SIGHT_CALLED: Readonly<Record<Exclude<SightKind, 'animal' | 'statue'>, string>> = { herd: 'the mammoths', pack: 'the pack', hunt: 'the chase', flock: 'the pteranodons', young: 'the young ones', riders: 'the riders', water: 'water', woods: 'treetops', rocks: 'rocks', fountain: 'the fountain', arch: 'the arch', topiary: 'the topiary', garden: 'the garden' }
@@ -140,8 +140,8 @@ const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 /** A mark of the strip, pointed at. */
 export const MARK_SAYS = {
   /** The line itself, pointed at beside its marks and bars: of a gondola, and of a coaster. */
-  line: 'The ride from end to end. Grey: nothing new to see. Red: our works.',
-  track: 'The ride from end to end: how high it is, and by its colour how fast. Orange under it: an animal goes along.',
+  line: 'The ride from end to end: grey nothing new, red our works.',
+  track: 'The ride’s height, its speed by colour, and orange for an animal.',
   sight: (name: string, worth: number): string => `${capital(name)}: +${worth.toFixed(1)}`,
   /** Of a herd whose ground the ride only goes past, or cuts the corner of. */
   past: 'right over their ground you would see more of them', glimpse: 'longer over their ground you would see more of them',
@@ -159,7 +159,7 @@ export const LINE_THRILL = {
   fall: (w: number): string => `From a high tower to a low one: Thrill +${w.toFixed(1)}`,
   cabin: { closed: '', chair: 'Open chairs', glass: 'Glass floors' } satisfies Readonly<Record<CabinKind, string>>,
   times: (text: string, n: number): string => (n > 1 ? `${text}, ${n} times` : text),
-  made: (parts: readonly string[]): string => `Every ride has a Thrill of ${RIDE_THRILL.base.toFixed(1)}. ${parts.length ? `${parts.join('. ')}.` : 'Low over an animal it has more, most over a hunter; so it has on long ways between high towers, and in open chairs.'}`,
+  made: (parts: readonly string[]): string => `Every ride has a Thrill of ${RIDE_THRILL.base.toFixed(1)}. ${parts.length ? `${parts.join('. ')}.` : 'Going low over animals, long spans and open chairs add to it.'}`,
 } as const
 export const LINE_CARD = {
   view: 'View', thrill: 'Thrill', riders: 'Riders an hour',
@@ -175,9 +175,9 @@ export const LINE_CARD = {
   rode: (yesterday: number | null, today: number): string => (yesterday === null ? `Today ${today} have so far` : `Yesterday ${yesterday} did, today ${today} so far`),
   would: (n: number): string => guestsADay(n),
   carries: (n: number, whom: string): string => (whom ? `It took ${n} on their way to ${whom} yesterday` : `It took ${n} home yesterday`),
-  families: 'Families love it. Too tame for the bold.', bold: 'The bold love it. Too much for families.',
+  families: 'Families ride it, and it is too tame for the bold.', bold: 'The bold ride it, and it is too much for families.',
   /** Between the two few get on, and it says on which side more would (day-1 flew one there: "learned there is a dead middle"). */
-  between: `Too much for families, too tame for the bold: few get on. Families like it under ${RIDE_CROWDS.families}, the bold over ${RIDE_CROWDS.bold}.`,
+  between: `Few get on: families like it under ${RIDE_CROWDS.families}, the bold over ${RIDE_CROWDS.bold}.`,
   /** What the theme does, before it is pressed and after: "Name it for the large ones" had been pressed by three players, and none saw a change; "Theme it: the Cretaceous ones" said nothing to a fourth. */
   theme: (name: string | null, tag: string, more: number): string => `${name === null ? `Hang up their pictures: three ${tag} in one ride` : `Call it ${name}, and hang up their pictures`}${more > 0 ? `, +${more} guests a day` : ''}`,
   themed: (tag: string, more: number): string => `Their pictures are up: three ${tag} in one ride ✓${more > 0 ? ` +${more} guests a day` : ''}`,
@@ -203,13 +203,13 @@ export const SWAP = {
 /** What guests say of it: waiting, up there, and once they are down. */
 export const RIDER_SAYS = {
   waits: (line: string): string => `Next one is ours! ${line}.`,
-  waitsTo: (pen: string): string => (pen ? `This one goes to ${pen}.` : 'My feet hurt. We ride back.'),
-  over: [(p) => `${p}! Straight down!`, (p) => `Look, look, it’s ${p}!`, (p) => `${p} looks so small from here.`, (p) => `Don’t drop your hat on ${p}.`] as readonly ((pen: string) => string)[],
+  waitsTo: (pen: string): string => (pen ? `This one goes to ${pen}.` : 'My feet hurt, so we ride back.'),
+  over: [(p) => `Look, it’s ${p}!`, (p) => `${p} looks so small from here.`] as readonly ((pen: string) => string)[],
   up: ['You can see everything.', 'It swings!', 'Hold on to your hat.'],
-  rode: [(p) => `We flew over ${p}!`, (p) => `Again! ${p} was right there.`, (p) => `The best bit was ${p}.`] as readonly ((pen: string) => string)[],
+  rode: [(p) => `We flew over ${p}!`, (p) => `The best bit was ${p}.`] as readonly ((pen: string) => string)[],
   nothing: 'It was a nice sit down.',
   /** On the island, of one that came over from the zoo (R358). */
-  known: (ride: string): string => `We rode ${ride} at the old zoo. We came for it.`,
+  known: (ride: string): string => `We rode ${ride} at the old zoo.`,
   works: 'From up there it’s all lanes and yards.',
   tame: 'Too tame for me.',
   wild: 'Too wild for the little one.',

@@ -21,7 +21,8 @@ import { oneNight } from '../testing/oneNight.ts'
 import { breachScenery, breachView } from '../view/firstPersonView.ts'
 import { roadFrom, startJourney } from './areas.ts'
 import { roadNight } from './road.ts'
-import { behindGate, byGate, wayBetween } from './shutGates.ts'
+import { behindGate, byGate } from './shutGates.ts'
+import { wayBetween } from './isleWays.ts'
 
 const from = oneNight('compact')
 const BRAMBLE = { species: 'triceratops', name: 'Bramble', coat: 'plum', genes: { size: ['big', 'big'], marking: ['stripes', 'stripes'] } } as const
@@ -98,15 +99,17 @@ describe('the one of his behind it', () => {
     expect(quiet.breach.dears![0]!.does).toBe('stands')
     expect(run(run(quiet, 0.1, { fire: true }), 0.6).breach.dears![0]!.does).toBe('runs')
     const { act } = before(3, true), calm: BreachAct = { ...act, breach: { ...act.breach, dears: quiet.breach.dears! } }
-    // A raptor eight metres from him along the front of the gate, looking his way, with it at the fence and without.
-    const pack = calm.breach.prowl![0]!.pack, by = byGate(act.level.road!.shut![0]!, 9, 2.6), sure = (from_: BreachAct): number => {
+    // A raptor some eight metres from him along the front of the gate, where nothing stands between them, looking his way, with it at the fence and without.
+    const pack = calm.breach.prowl![0]!.pack, sureFrom = (by: Vec2, from_: BreachAct): number => {
       const with_: BreachAct = { ...from_, breach: { ...from_.breach, actors: from_.breach.actors.map((a) => (a.pack === pack ? { ...a, mode: 'prowl' as const, at: by, facing: Math.atan2(from_.breach.player.at.x - by.x, from_.breach.player.at.z - by.z) } : a)) } }
       let most = 0
       run(with_, 1, {}, (a) => { const m = a.breach.prowl!.find((x) => x.pack === pack)!; most = Math.max(most, m.sure) })
       return most
     }
-    expect(sure({ ...calm, breach: { ...calm.breach, dears: calm.breach.dears!.map((d) => ({ ...d, does: 'gone' as const })) } })).toBeGreaterThan(0.05)
-    expect(sure(calm)).toBe(0)
+    const alone: BreachAct = { ...calm, breach: { ...calm.breach, dears: calm.breach.dears!.map((d) => ({ ...d, does: 'gone' as const })) } }
+    const by = [[9, 2.6], [10, 4], [12, 6], [17, 11], [22, 8], [24, 4]].map(([x, z]) => byGate(act.level.road!.shut![0]!, x!, z!)).find((p) => sureFrom(p, alone) > 0.05)
+    expect(by, 'a place from which it sees him, with nobody at the fence').toBeDefined()
+    expect(sureFrom(by!, calm)).toBe(0)
   }, 120_000)
 })
 

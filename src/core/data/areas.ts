@@ -21,22 +21,22 @@ export { CLUTCH, TRAIT_DOES } from './genes.ts'
 
 /** Names for the island's animals once the zoo's thirty are worn (frontBack.ts ANIMAL_NAMES): five areas and a hatchery want more of them than a zoo does. */
 export const MORE_NAMES: readonly string[] = [
-  'Acorn', 'Barley', 'Birch', 'Bracken', 'Brindle', 'Bumble', 'Burdock', 'Catkin', 'Chestnut', 'Cinder',
-  'Cobble', 'Comfrey', 'Conker', 'Cricket', 'Dapple', 'Dewdrop', 'Dimple', 'Dusty', 'Elder', 'Fern',
-  'Flint', 'Ginger', 'Heather', 'Hickory', 'Hopper', 'Jasper', 'Kestrel', 'Lentil', 'Linnet', 'Lupin',
-  'Maple', 'Mustard', 'Nutmeg', 'Parsley', 'Pepper', 'Pickle', 'Poppy', 'Radish', 'Reed', 'Rowan',
-  'Rumble', 'Russet', 'Sedge', 'Skipper', 'Smudge', 'Sparrow', 'Speckle', 'Squash', 'Teasel', 'Treacle',
-  'Truffle', 'Turnip', 'Twig', 'Walnut', 'Willow', 'Yarrow', 'Bilberry', 'Pumpkin', 'Peanut', 'Domino',
-  'Pudding', 'Noodle',
+  'Alfie', 'Betty', 'Buster', 'Cleo', 'Dexter', 'Elsie', 'Ernie', 'Flora', 'George', 'Gracie',
+  'Harvey', 'Hattie', 'Henry', 'Iris', 'Jasper', 'Josie', 'Kiki', 'Lenny', 'Lottie', 'Louie',
+  'Mabel', 'Maggie', 'Milo', 'Minnie', 'Monty', 'Nora', 'Ollie', 'Olga', 'Percy', 'Pearl',
+  'Quincy', 'Queenie', 'Ralph', 'Roxy', 'Rufus', 'Sadie', 'Samson', 'Sally', 'Stanley', 'Sophie',
+  'Teddy', 'Tess', 'Theo', 'Trudy', 'Victor', 'Vera', 'Wally', 'Wanda', 'Wilbur', 'Winnie',
+  'Ziggy', 'Zelda', 'Arthur', 'Agnes', 'Boris', 'Bonnie', 'Clyde', 'Clara', 'Dudley', 'Dolly',
+  'Eddie', 'Ella',
 ]
 /** And once those are worn too, or were: a name that was once his is not drawn again (D389). */
 export const LATE_NAMES: readonly string[] = [
-  'Alder', 'Aster', 'Bluebell', 'Bonnet', 'Borage', 'Briar', 'Bryony', 'Buckle', 'Button', 'Candle',
-  'Caraway', 'Carrot', 'Cedar', 'Celery', 'Cherry', 'Comet', 'Cotton', 'Crumble', 'Currant', 'Daisy',
-  'Damson', 'Dumpling', 'Fiddle', 'Finch', 'Foxglove', 'Gherkin', 'Harebell', 'Lavender', 'Magpie', 'Mallow',
-  'Marigold', 'Medlar', 'Mitten', 'Muffin', 'Myrtle', 'Otter', 'Paprika', 'Patch', 'Plover', 'Primrose',
-  'Quince', 'Ribbon', 'Rosehip', 'Shallot', 'Swallow', 'Thimble', 'Toffee', 'Tulip', 'Verbena', 'Violet',
-  'Waffle', 'Wicket', 'Woolly', 'Zinnia', 'Bobbin', 'Clove', 'Custard', 'Dormouse', 'Gorse', 'Sesame',
+  'Albert', 'Amy', 'Angus', 'Annie', 'Basil', 'Bertie', 'Billy', 'Bob', 'Brenda', 'Carl',
+  'Cecil', 'Cora', 'Daphne', 'Denis', 'Doris', 'Dot', 'Edgar', 'Edna', 'Elmer', 'Emma',
+  'Enid', 'Ethel', 'Fergus', 'Fred', 'Gertie', 'Gloria', 'Gordon', 'Hank', 'Harold', 'Hilda',
+  'Horace', 'Irma', 'Ivan', 'Ivy', 'Jerry', 'Joan', 'Karl', 'Kitty', 'Lewis', 'Linda',
+  'Lucy', 'Luther', 'Mavis', 'Mildred', 'Morris', 'Myra', 'Ned', 'Norman', 'Olive', 'Oswald',
+  'Patsy', 'Peggy', 'Pete', 'Polly', 'Reggie', 'Rita', 'Ronnie', 'Rupert', 'Sidney', 'Sybil',
 ]
 
 /** The edition of the rules in src/core/areas: one more whenever a rule's code changes what a save plays. */
@@ -596,7 +596,7 @@ export const DEEDS = {
   waits: 2, keeps: 20, lamps: 3, bornWithin: 3, way: { squares: 14, share: 0.5, step: 3, goes: 0.7 }, fellM: 14, spotM: 32,
 } as const
 /** R393: how many homes there are for those nobody has a use for (their words: game/areas/nurseUi.ts), by sort, and for an egg; how long after it is grown one goes; how long it has been there before word comes, and the days between two words; so many are remembered. */
-export const HOMES = { hunters: 3, others: 6, eggs: 3, afterDays: 1, restDays: 3, wordDays: 4, kept: 6 } as const
+export const HOMES = { hunters: 3, others: 6, afterDays: 1, kept: 6 } as const
 /**
  * R422: once he has built so many resorts and bought larger planes so often, the hotel manager asks whether he shall see to the seats and the beds; told "later", again after `laterDays`.
  * He orders larger planes once so many have a bed and no seat (`seats`): when they had to bring their price back within twelve days first, everybody who played by rule ended a tenth
