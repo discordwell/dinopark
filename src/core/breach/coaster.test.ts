@@ -252,6 +252,7 @@ test.each([[10, 'optimiser', 14], [8, 'follower', 16]] as const)('zoo %i: he goe
   // Whichever way he looks, his back to them first: they stood ten metres below him for good, for on a stair there is no way round into his view (home/months, 2026-12-28; on 6 of 90 places of 18 zoos).
   for (const turned of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
     const p = goes({ act: { ...laid, breach: { ...breach, phase: 'crossing', opening: null, doorSince: null, actors, prowl, player: { ...breach.player, at: { x: to.x, z: to.z }, feet: to.y, yaw: Math.atan2(-(to.x - from.x), -(to.z - from.z)) + turned, pitch: 0, inside: null } } }, events: [], ended: null }, 14 * TICK_HZ)
-    expect(p.events.filter((e) => e.kind === 'tell' || e.kind === 'hurt').map((e) => e.kind).slice(0, 2)).toEqual(['tell', 'hurt'])
+    // Once or twice: seen from the side they may growl again before they come (zoo 10 in months; the coordinator, 2026-12-28).
+    expect(p.events.filter((e) => e.kind === 'tell' || e.kind === 'hurt').map((e) => e.kind).join(' ')).toMatch(/^tell (tell )?hurt/)
   }
 }, 240_000)

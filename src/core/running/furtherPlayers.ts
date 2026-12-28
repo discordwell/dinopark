@@ -44,7 +44,7 @@ function lineOf(park: FbPark, rng: Rng, kinds: number): Action | null {
 /** What brings it nearer now; null where it is there, or nothing he can pay does. */
 export function towards(run: Pick<Run, 'park' | 'today'>, further: Further, rng: Rng): Action | null {
   const { park } = run, { want } = further, { has, of } = shows(run, want)
-  if (has >= of && want.kind !== 'dusk') return null
+  if (has >= of) return null
   const pens = (kinds: ReturnType<typeof unlockedSpecies>): readonly Action[] => penOptions(park, kinds, () => 'wire', 60, false, false)
   switch (want.kind) {
     case 'kinds': return cheapest(park, pens(unlockedSpecies(park).filter((s) => park.pens.every((p) => p.species !== s) && fitsAnywhere(park, s, false))), (after) => shows(run, want, after).has > has)
@@ -52,6 +52,6 @@ export function towards(run: Pick<Run, 'park' | 'today'>, further: Further, rng:
     case 'each': return cheapest(park, park.pens.flatMap((p) => { const a = atItsRail(park, p.id); return a ? [{ ...a, put: a.put.filter((x) => x.kind !== 'rack') }] : [] }), (after) => shows(run, want, after).has > has)
     case 'kin': { const p = penById(park, want.pen); return p ? cheapest(park, pens([p.species]), (after) => kinOf(after).has(want.pen)) : null }
     case 'ride': return lineOf(park, rng, of)
-    case 'dusk': return moreDraw(park)?.action ?? null
+    case 'inside': return moreDraw(park)?.action ?? null
   }
 }

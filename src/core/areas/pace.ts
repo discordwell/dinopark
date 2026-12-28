@@ -1,12 +1,12 @@
 /**
  * What the island brings a player by itself, one thing at a time. A rich zoo landed with ten crates and $127M, and in its first two
  * days rides, a nursery, the laboratory, a drawing table and the next area were all spoken of within minutes: "new things came so fast
- * that I hardly watched my animals" (day-1, 2026-12-23). So the next one waits until the last has been looked at and has had some hours
- * of the island's, or has stood a good while. The hours are the island's clock's: nothing new comes while he builds with it paused. What
+ * that I hardly watched my animals" (day-1, 2026-12-23). So the next one waits until the last has been looked at and has had some
+ * time, or has stood a good while. The time is the island's clock's: nothing new comes while he builds with it paused. What
  * is wrong (no beds, nobody fed) is no new thing and waits for nothing, and what he asks for by a click comes at once.
  */
 import { HATCHERY, NURSERY, PACE, type HeartId } from '../data/areas.ts'
-import { RUN_CLOCK } from '../data/running.ts'
+import { months } from '../running/clock.ts'
 import { screenWanted } from '../frontback/screen.ts'
 import type { FbPark } from '../frontback/park.ts'
 import { breedToName } from './bred.ts'
@@ -22,7 +22,7 @@ export type Thing = 'want' | 'looks' | 'host' | 'laboratory' | 'family' | 'nurse
 export interface Brought { readonly thing: Thing | 'letter' | 'orders'; readonly at: number; readonly looked: boolean }
 
 /** The last has had its time. */
-export const mayBring = (last: Brought | null, tick: number): boolean => last === null || tick - last.at >= (last.looked ? PACE.lookedHours : PACE.stoodHours) * RUN_CLOCK.hourTicks
+export const mayBring = (last: Brought | null, tick: number): boolean => last === null || tick - last.at >= months(last.looked ? PACE.looked : PACE.stood)
 
 const HIDES: readonly string[] = ['hedge', 'wall', 'trees']
 const screens = new WeakMap<FbPark, ReturnType<typeof screenWanted>>()

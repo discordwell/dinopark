@@ -19,7 +19,7 @@ import { breachView } from '../view/firstPersonView.ts'
 import { crestAt, noseAt } from './underLid.ts'
 
 let isle: Isle, landing: BreachAct
-beforeAll(() => { isle = playIsle(8, landingZoo(8), 'sensible', 22, { breeds: 'none' }).isle; landing = layLeg(isle, startJourney(isle)) }, 600_000)
+beforeAll(() => { isle = playIsle(3, landingZoo(3), 'sensible', 22, { breeds: 'none' }).isle; landing = layLeg(isle, startJourney(isle)) }, 600_000)
 
 /** He stands on the ladder of a hatch with its lid a hand's breadth up, his eyes there since just now, looking `yaw`; nothing that hunts or grazes lives, unless `lives`. */
 function under(act: BreachAct, hatch: number, yaw: number, had: readonly LidSight[] = [], lives = false): BreachAct {

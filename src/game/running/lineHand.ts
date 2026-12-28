@@ -11,7 +11,6 @@ import { cabinsFirst, cabinsMost, divesOf, postersOf, headM, lineById, postAt, r
 import type { Mark } from '../../core/frontback/rideSight.ts'
 import { lineCells, linePrice, postCells, soldM, stationNearest, type LineSet } from '../../core/frontback/lineAct.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
-import { lineClock } from '../../core/running/clock.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
 import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineGain, lineSays, litFor, litForGlass, markSays, pulledTo, readDrawn, rideSentence, settingsFor, sightName, stuckAt, swapDoes, thrillMade, towerTurned, withAim, withoutPost, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
@@ -391,7 +390,7 @@ export function createLineHand(host: OneRideHost): LineHand {
   const towerNo = (park: FbPark, line: FbLine, i: number): NonNullable<LineCardView['tower']>['no'] => {
     if (towerKept?.park === park && towerKept.line === line && towerKept.i === i) return towerKept.no
     // For want of money the button says so by its price.
-    const rich = { ...park, cashM: 1e6 }, why = (a: Action): string | null => { const out = act(rich, a); return out.ok || out.refusal.code === 'same' ? null : noSays(park, a, out.refusal, { cashM: host.cashM(), dayM: null, per: 'day' }) }
+    const rich = { ...park, cashM: 1e6 }, why = (a: Action): string | null => { const out = act(rich, a); return out.ok || out.refusal.code === 'same' ? null : noSays(park, a, out.refusal, { cashM: host.cashM(), monthM: null }) }
     towerKept = { park, line, i, no: { low: why(towerTurned(line, i, false)), high: why(towerTurned(line, i, true)), out: why({ type: 'line', do: 'lay', id: line.id, ring: line.ring, posts: withoutPost(park, line, i) }) } }
     return towerKept.no
   }
@@ -433,8 +432,6 @@ export function createLineHand(host: OneRideHost): LineHand {
   let ridden = 0, diveAt = -9
   /** The cabin he sits in himself (R405), and which is at an end of its line next, asked anew each tick. */
   let mine: { readonly ride: number; readonly k: number } | null = null
-  /** From when he waits for a cabin till he is up again its cable runs on, whatever the hour: since which tick, and what the rides' clock was then. */
-  let runsFor: { readonly ride: number; readonly tick: number; readonly ridden: number } | null = null
   let nextOf: { readonly round: Round; readonly cabins: number; readonly now: number; readonly is: { readonly k: number; readonly at: number; readonly post: number } | null } | null = null
   const ends = (l: FbLine, c: CabinAt): boolean => (l.ring ? c.stand === 0 : c.turns)
   const cabinWas = new Map<string, { readonly s: number; readonly way: 1 | -1 }>()
@@ -479,7 +476,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       const round = roundFor(park, l), now = Math.floor(ridden)
       if (nextOf?.round !== round || nextOf.cabins !== l.cabins || nextOf.now !== now) {
         let is: { k: number; at: number; post: number } | null = null
-        // From either end of it, whichever has one first. (After nightfall the cable is started once more for him.)
+        // From either end of it, whichever has one first.
         for (let dt = 0; is === null && dt < round.ticks / l.cabins + 40; dt++) for (let k = 0; k < l.cabins && is === null; k++) { const c = cabinAt(round, l, k, now + dt); if (c.stand !== null && ends(l, c) && c.into < LINE_CABINS.standTicks - 6) is = { k, at: now + dt, post: c.stand } }
         nextOf = { round, cabins: l.cabins, now, is }
       }
@@ -487,8 +484,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       const p = postAt(l.posts[nextOf.is.post]!)
       return { k: nextOf.is.k, ticks: nextOf.is.at - now, at: { x: p.x * M, z: p.y * M } }
     },
-    mine(at) { mine = at; if (!at) runsFor = null },
-    waits(at) { runsFor = at === null ? null : { ride: at, tick: tickWas, ridden } },
+    mine(at) { mine = at },
     holding: () => inHand,
     showing: () => card !== null,
     shelf() {
@@ -638,7 +634,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     },
     frame(tick, seconds, half, mpp) {
       clock += seconds
-      ridden = runsFor ? runsFor.ridden + Math.max(0, tick - runsFor.tick) : lineClock(tick)
+      ridden = tick
       halfNow = half
       const park = host.park()
       if (park.lineBack !== backOf) { backOf = park.lineBack; backUntil = clock + BACK_SECONDS }

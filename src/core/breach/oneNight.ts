@@ -56,6 +56,7 @@ import type { OwnPost } from '../../contract/ownPark.ts'
 import { withFreeSeats } from './seatWay.ts'
 import { WAY_OF } from '../data/waysIn.ts'
 import { clearOfTrains, clearWalks, railTops, withCoasters, withoutRocks } from './coasters.ts'
+import { withBuilt } from './ownFolk.ts'
 import { ownAbout, ownLamps, ownOpened, ownStands, topsOf, withOwnPieces } from './ownScenery.ts'
 import { withDecks } from './decks.ts'
 import { withStiles } from './stiles.ts'
@@ -175,7 +176,7 @@ export function hatchesUnder(cut: BreachAct, how: Laying, stalled = true): reado
 export function withOneNight(cut: BreachAct, { built, heart: given, how }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf>; readonly how?: Laying | undefined } = {}): BreachAct {
   const act = withoutRocks(cut), heart = given === undefined ? heartOf(act.level, act.park) : given
   // 354: only an area's gate on the journey has its lit name.
-  const { roomed, tall: laid } = laidOut(act, heart, how), over = how?.his === undefined ? laid : whoWalks(laid, how.his, how.area ?? how.hall), bare = how === undefined ? over : withStiles(over), tall = withTide(withFinds(bare, how?.finds ?? []))
+  const { roomed, tall: laid } = laidOut(act, heart, how), over = how?.his === undefined ? laid : whoWalks(laid, how.his, how.area ?? how.hall), bare = how === undefined ? over : withStiles(over), tall = withTide(withBuilt(withFinds(bare, how?.finds ?? [])))
   // Those that got away by day are out in it too (R331), once the ground and the rounds of the rest are laid; on the journey they are on its roads (R343).
   const walked: BreachLevel = withHerds(withRoamers({ ...tall, ...prowlLevelOf(tall, act.park) }, act.park), act.park)
   const level: BreachLevel = how === undefined ? withAid(withStrays(walked, act.park)) : { ...withAid(how.chair === true ? walked : stocked(walked, how.late)), onward: true, lie: deadOf(walked, how.late), way: { ...walked.way!, signs: (walked.way!.signs ?? []).map((s) => (s.place === 'town' ? { ...s, name: gateName('road') } : s)) } }

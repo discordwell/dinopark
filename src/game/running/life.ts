@@ -15,7 +15,7 @@ import { kinOf } from '../../core/frontback/looksOver.ts'
 import { penById, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../core/frontback/park.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
 import { furnitureOf, railOf } from '../../core/frontback/scenery.ts'
-import { hourAt } from '../../core/running/clock.ts'
+import { lightNow } from '../../core/running/light.ts'
 import { sightsIn } from '../../core/running/sights.ts'
 import type { Run } from '../../core/running/state.ts'
 import { createRng, type Rng } from '../../core/rng.ts'
@@ -65,7 +65,7 @@ const KNOWS = 0.45, STAYS = 24
 const HAILS = 0.16, LEAVES: readonly Doing[] = ['grazes', 'prowls', 'drinks', 'rests', 'scratches', 'shows', 'gazes', 'knows', 'tramps'], CALLS = { first: 11, answer: 6 }
 /** A keeper's round is a fresh meal for this long, in seconds. */
 const MEAL = 14
-/** The hours it is up. */
+/** The light it is up in: always, but late on an evening of his. */
 const UP = 6.5, DOWN = 20.6
 
 interface Animal {
@@ -229,7 +229,7 @@ export function createLife(): Life {
 
   /** What it turns to next, by the hour, its keepers and who is looking. */
   const next = (run: Run, a: Animal, p: FbPen, looking: number, hungry: boolean): Doing => {
-    const hour = hourAt(run.tick)
+    const hour = lightNow(run)
     if (hour < UP || hour > DOWN) return 'sleeps'
     if (time < a.fedTo) return 'eats'
     // Shut because somebody has its rail to himself, it is up and about for him; for any other reason it lies low.
@@ -308,7 +308,7 @@ export function createLife(): Life {
         a.over = over.includes(p.id)
         const stands = him && atFence(p, him), meets = stands !== null && !a.him && time >= a.fedTo && a.doing !== 'hides'
         a.him = stands
-        const hour = hourAt(run.tick), night = hour < UP || hour > DOWN
+        const hour = lightNow(run), night = hour < UP || hour > DOWN
         const fenced = a.doing === 'tries' || a.doing === 'stung', window = through.get(p.id)
         // A ride through its very home calls it to the glass (R351); between two of them it lives on its own side of that.
         if (window) {

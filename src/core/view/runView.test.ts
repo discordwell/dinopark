@@ -8,7 +8,7 @@ import { preview, reading } from '../frontback/hand.ts'
 import { TURNS, penEnds, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { parkAtRound } from '../frontback/play.ts'
 import { penOptions } from '../frontback/players.ts'
-import { DAY_TICKS, ofDay, tickAt } from '../running/clock.ts'
+import { isAt, months } from '../running/clock.ts'
 import { threatNow } from '../running/escapes.ts'
 import { playRunning } from '../running/play.ts'
 import { drawsOf } from '../running/sights.ts'
@@ -87,7 +87,7 @@ it('offers a tower for the cash the clock has earned, not the cash of the last c
 it('says of a second tower whose tower it takes from, and what it brings with that taken off', () => {
   const frame = { signs: [], mends: [], need: { kind: 'open' } } as const
   let shared = 0
-  for (const seed of [3, 5, 7, 9, 11, 13]) {
+  for (const seed of [15, 17, 19, 3, 5, 7]) {
     if (shared) break
     const { run } = playRunning(seed, 'optimiser', { leaves: true })
     const built = { ...run.park, cashM: 1000 }
@@ -117,10 +117,10 @@ it('names the animal the THREAT needle means', () => {
 it('counts with those who have looked at a pen by one o’clock those who are on their way to it', () => {
   let seen = 0
   playRunning(2, 'careful', { days: 7, onTick(run) {
-    if (ofDay(run.tick) !== tickAt(13) || run.escape || run.stage !== 'rounds' || run.past.length < 4) return
+    if (!isAt(run.tick, 0.4) || run.escape || run.stage !== 'rounds' || run.past.length < 4) return
     for (const p of run.park.pens) {
       const says = penSays(run, p.id)!, coming = run.parties.filter((q) => q.pen === p.id && q.doing !== 'look').reduce((n, q) => n + q.size, 0)
-      expect(says.count).toContain('so far today')
+      expect(says.count).toContain('so far this month')
       if (coming > 40) { seen++; expect(says.count).toContain(`${coming} on their way`) }
     }
   } })
@@ -141,14 +141,14 @@ it('says with a thought of no room what would hold more, where that can be had',
 
 // day-6, 2026-12-26 (D267): "Do NOT let a cheap offer pass unread: offers time out while the game runs."
 it('knows an offer that is going home unread, late in its month and not before', () => {
-  const offer = { kind: 'film', month: 2, until: 0, pen: 1, species: 'stegosaurus', m: 12, nth: 0 } as const, at = (hour: number) => 20 * DAY_TICKS + tickAt(hour)
-  expect(offerUnread({ offer, tick: at(12) }, 0)).toBe(false)
-  expect(offerUnread({ offer, tick: at(18) }, 0)).toBe(true)
-  expect(offerUnread({ offer, tick: at(18) }, 9)).toBe(false)
-  expect(offerUnread({ offer: { ...offer, taken: 'Bramble' }, tick: at(18) }, 0)).toBe(false)
-  expect(offerUnread({ offer: null, tick: at(18) }, 0)).toBe(false)
+  const offer = { kind: 'film', month: 2, until: months(20), pen: 1, species: 'stegosaurus', m: 12, nth: 0 } as const, EARLY = months(19.5), LATE = months(19.8)
+  expect(offerUnread({ offer, tick: EARLY }, 0)).toBe(false)
+  expect(offerUnread({ offer, tick: LATE }, 0)).toBe(true)
+  expect(offerUnread({ offer, tick: LATE }, 9)).toBe(false)
+  expect(offerUnread({ offer: { ...offer, taken: 'Bramble' }, tick: LATE }, 0)).toBe(false)
+  expect(offerUnread({ offer: null, tick: LATE }, 0)).toBe(false)
   // Whoever asks for the animal, its sign or its statue does not go home: he waits (D339).
-  for (const kind of ['buyer', 'company', 'sign', 'museum'] as const) expect(offerUnread({ offer: { ...offer, kind }, tick: at(18) }, 0)).toBe(false)
+  for (const kind of ['buyer', 'company', 'sign', 'museum'] as const) expect(offerUnread({ offer: { ...offer, kind }, tick: LATE }, 0)).toBe(false)
 })
 
 // day-6, 2026-12-26, s1698 (D252): "All they saw was lanes and yards." "Never found who said it or about what."

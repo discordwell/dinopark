@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { SAID, answers, letters, openList } from '../onBar.ts'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
-import { DAY_TICKS, tickAt } from '../../src/core/running/clock.ts'
+import { MONTH_TICKS, months } from '../../src/core/running/clock.ts'
 import { keepPointerInPage } from '../proof/pagePointer.ts'
 
 const [out = 'shots', seed = '3', days = '12'] = process.argv.slice(2)
@@ -48,7 +48,8 @@ try {
   /** Steps on till this stands on the page, at most so many seconds of play. */
   const wait = async (sel: string, seconds: number): Promise<boolean> => { for (let i = 0; i < seconds; i++) { if (await text(sel)) return true; await step(5, 0.2) } bad++; console.log(`NEVER CAME: ${sel}`); return false }
   const set = (what: { readonly cashM?: number; readonly planes?: number }): Promise<void> => page.evaluate((w) => { const r = (window as unknown as Page).__areas.run(); const { party: _p, stone: _s, ...isle } = r.isle; r.isle = { ...isle, big: { on: 999, came: null }, ...w } }, what)
-  const toHour = (hour: number, dawn: boolean): Promise<void> => page.evaluate(([to, day, next]) => { const g = (window as unknown as Page).__areas, t = g.run().tick, at = Math.floor(t / day!) * day! + to! + (next ? day! : 0); for (let i = 0; i < 40 && g.run().tick < at; i++) { g.answer(); g.skip(at - g.run().tick) } }, [tickAt(hour), DAY_TICKS, dawn ? 1 : 0])
+  /** To this share of the month, or of the next one. */
+  const toShare = (share: number, next_: boolean): Promise<void> => page.evaluate(([to, day, next]) => { const g = (window as unknown as Page).__areas, t = g.run().tick, at = Math.floor(t / day!) * day! + to! + (next ? day! : 0); for (let i = 0; i < 40 && g.run().tick < at; i++) { g.answer(); g.skip(at - g.run().tick) } }, [months(share), MONTH_TICKS, next_ ? 1 : 0])
 
   await set({ cashM: 400, planes: 2 })
   await page.evaluate(() => (window as unknown as Page).__areas.enter('landing'))
@@ -67,11 +68,11 @@ try {
   await shot('2-build')
   // Small planes, and the next morning.
   await set({ cashM: 400, planes: 0 })
-  await toHour(7.2, true)
+  await toShare(0.12, true)
   await step(20)
   console.log(`Next morning: ${await text(SAID)}; the bills: ${await text('.isle-foot .bills')}`)
   await shot('3-bill')
-  await toHour(14.1, false)
+  await toShare(0.26, false)
   await step(30)
   console.log(`After the bills: ${await text(SAID)}; the bills: ${await text('.isle-foot .bills')}`)
   await shot('4-landed')

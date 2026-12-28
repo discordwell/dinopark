@@ -10,12 +10,12 @@ import { noSays, type Purse } from '../../core/view/noWords.ts'
 import { NOT_HERE_YET, REFUSED } from './areasWords.ts'
 import { LAND_NO } from './landWords.ts'
 
-export const islePurse = (isle: Isle): Purse => { const n = isle.nights.at(-1); return { cashM: isle.cashM, dayM: n ? n.inM - n.outM : null, per: 'day' } }
+export const islePurse = (isle: Isle): Purse => { const n = isle.nights.at(-1); return { cashM: isle.cashM, monthM: n ? n.inM - n.outM : null } }
 
 type Own = Exclude<AreaRefusal['code'], Refusal['code']>
 type By<C extends Own> = (r: Extract<AreaRefusal, { readonly code: C }>, at: { readonly isle: Isle; readonly a: AreaAct; readonly area: Area | undefined }) => string
-const days = (n: number): string => (n === 1 ? 'One day' : `${n} days`)
-export const TOO_SMALL = (lived: number): string => `It is still too small: ${days(Math.max(1, HATCHERY.growDays - lived)).toLowerCase()} more.`
+const months = (n: number): string => (n === 1 ? 'one month' : `${n} months`)
+export const TOO_SMALL = (lived: number): string => `It is still too small: ${months(Math.max(1, HATCHERY.growDays - lived))} more.`
 
 const OWN: { readonly [C in Own]: By<C> } = {
   ride: () => 'The riding loop goes through here.',

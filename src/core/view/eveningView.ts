@@ -6,6 +6,7 @@ import { RUN_EVENING } from '../data/running.ts'
 import { attentionOrder } from '../frontback/attention.ts'
 import { penById } from '../frontback/park.ts'
 import { eveningAhead, eveningBrings, eveningRefused, eveningsPast, ridesOpen, type EveningAsked, type EveningRefused } from '../running/evening.ts'
+import { dateOf, monthNamed, monthOf } from '../running/clock.ts'
 import { pull } from '../running/guests.ts'
 import { cashOf, type Evening, type Run } from '../running/state.ts'
 
@@ -35,25 +36,26 @@ export function eveningView(run: Run, picked: Partial<EveningAsked>): EveningVie
   const ahead = can.includes(picked.ahead ?? -1) ? picked.ahead! : can.includes(1) ? 1 : can[0] ?? 0, asked = { pen, ride, ahead }
   return {
     who, rides, asked, priceM: RUN_EVENING.priceM, haveM: cashOf(run), refused: eveningRefused(run, asked),
-    nights: can.map((n) => ({ ahead: n, month: run.move!.month + n + 1, more: eveningBrings(run, { pen, ride, ahead: n }, pull(run)) })),
+    nights: can.map((n) => ({ ahead: n, month: run.park.day + n + 1, more: eveningBrings(run, { pen, ride, ahead: n }, pull(run)) })),
   }
 }
 
-/** The planned one or today's, for the line under its button. */
-export const eveningPlanned = (run: Run): { readonly evening: Evening; readonly tonight: boolean } | null => { const e = eveningAhead(run); return e && { evening: e, tonight: e.on === run.park.day } }
+/** The planned one or this month's, for the line under its button. */
+export const eveningPlanned = (run: Run): { readonly evening: Evening; readonly now: boolean } | null => { const e = eveningAhead(run); return e && { evening: e, now: e.on === run.park.day } }
 /** The card can be opened: he has not planned one, and there is money for it. */
 export const eveningCan = (run: Run): boolean => eveningView(run, {}) !== null && cashOf(run) >= RUN_EVENING.priceM
 
 const people = (n: number): string => n.toLocaleString('en-US')
 const possessive = (name: string): string => (name.endsWith('s') ? `${name}’` : `${name}’s`)
+/** The one way to have it dark (the owner, 2026-12-27: no night of its own; design/13-the-park-builder.md): the button under the clock, in the zoo and on the island, whichever of the three evenings it is for. */
+export const CALL_EVENING = 'Call an evening'
 export const EVENING_WORDS = {
-  button: 'A night by lamplight',
   title: 'A night by lamplight',
   who: 'On the posters',
   ride: 'Runs late',
   noRide: 'No ride',
   when: 'When',
-  month: (ahead: number, month: number): string => (ahead === 0 ? 'Tonight' : ahead === 1 ? 'Next month' : `Month ${month}`),
+  month: (ahead: number, month: number): string => (ahead === 0 ? 'This month' : monthNamed(month)),
   more: (n: number): string => `+${people(n)} guests`,
   longer: 'The longer the posters hang, the more come.',
   hang: (m: string): string => `Hang the posters ${m}`,
@@ -62,22 +64,22 @@ export const EVENING_WORDS = {
   short: (m: string, have: string): string => `Posters, lamps and a band are ${m}, and we have ${have}.`,
   /** On the poster itself. */
   one: 'ONE NIGHT ONLY',
-  by: (month: number): string => `by lamplight, month ${month}`,
+  by: (month: number): string => `by lamplight, ${monthNamed(month)}`,
   and: (ride: string): string => `and ${ride}`,
-  /** Under the button, while one is planned, and on the day. */
-  planned: (e: Evening): string => `${possessive(e.name)} night is in month ${e.month + 1}.`,
-  tonight: (e: Evening): string => `Tonight is ${possessive(e.name)} night.`,
+  /** Under the button, while one is planned, and in its month. */
+  planned: (e: Evening): string => `${possessive(e.name)} night is in ${monthOf(e.on)}.`,
+  now: (e: Evening): string => `${possessive(e.name)} night is this month.`,
 } as const
 
-/** The assistant's: that one could be put on; on the morning of it; at dusk; and what it came to. */
+/** The assistant's: that one could be put on; as its month begins; and what it came to. */
 export const EVENING_SAYS = {
   could: (name: string): string => `We could open one night by lamplight, with ${name} on the posters.`,
-  today: (e: Evening): string => `Tonight is ${possessive(e.name)} night: the lamps go on at half past six.`,
+  now: (e: Evening): string => `${possessive(e.name)} night is this month, once the light goes.`,
   over: (e: Evening): string => `${people(e.guests ?? 0)} came on ${possessive(e.name)} night.`,
 } as const
 /** Of all of them, on the last card. */
 export function eveningsTold(past: readonly Evening[]): string {
   if (!past.length) return ''
-  const one = (e: Evening): string => `${possessive(e.name)}${e.rideName ? `, with ${e.rideName}` : ''}, in month ${e.month + 1}: ${people(e.guests ?? 0)} people`
+  const one = (e: Evening): string => `${possessive(e.name)}${e.rideName ? `, with ${e.rideName}` : ''}, in ${dateOf(e.on)}: ${people(e.guests ?? 0)} people`
   return past.length === 1 ? `One night by lamplight: ${one(past[0]!)}.` : `${['Two', 'Three', 'Four', 'Five', 'Six'][past.length - 2] ?? past.length} nights by lamplight. ${past.map(one).join('. ')}.`
 }

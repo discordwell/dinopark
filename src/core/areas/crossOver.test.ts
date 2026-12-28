@@ -4,7 +4,7 @@ import { areaSpec, type HeartId } from '../data/areas.ts'
 import { SQUARE_CELLS, squareAt } from '../data/squares.ts'
 import { KIND, TURNS, W, isPath, xOf, yOf } from '../frontback/park.ts'
 import { cameOver } from '../running/cameOver.ts'
-import { DAY_TICKS } from '../running/clock.ts'
+import { MONTH_TICKS } from '../running/clock.ts'
 import type { Party } from '../running/state.ts'
 import { blockOf } from '../squares/zones.ts'
 import { areaAct, landIsle, tryAct, type AreaAct } from './acts.ts'
@@ -62,7 +62,7 @@ describe('zones that touch', () => {
   })
 })
 
-describe('three days of two zoos side by side', () => {
+describe('three months of two zoos side by side', () => {
   let isle = does(does(bare, { do: 'zone', use: 'zoo', squares: [squareAt(3, 2), squareAt(4, 2)] }), { do: 'zone', use: 'zoo', squares: [squareAt(5, 2), squareAt(6, 2)] })
   const [first, second] = [isle.areas[1]!.id, isle.areas[2]!.id]
   isle = pens(pens(isle, first, 2), second, 3)
@@ -71,7 +71,7 @@ describe('three days of two zoos side by side', () => {
   it('has some go over by the arch, in one piece, and come home by it; each is counted once', () => {
     const arch = crossingsOn(isle).find((c) => c.a.id === first && c.b.id === second)!, went = new Set<Party>(), came = new Map<Party, Party>(), home = new Set<Party>()
     let most = 0
-    for (let i = 0; i < 3 * DAY_TICKS - 40; i++) {
+    for (let i = 0; i < 3 * MONTH_TICKS - 40; i++) {
       tickIsle(r)
       const [a, b] = [walkOf(r, first)!, walkOf(r, second)!]
       for (const p of a.parties) { if (boundFor(r.walks, p) === second) went.add(p); const was = cameOver(p); if (was && came.has(was.as)) home.add(p) }

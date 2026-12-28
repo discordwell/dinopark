@@ -8,6 +8,7 @@ import { N, TURNS, cellOf, cheb, squareCells, type Turn } from '../frontback/par
 import { spotAt } from '../frontback/pieces.ts'
 import { areaAct, landIsle, tryAct, type AreaAct } from './acts.ts'
 import { broods } from './broods.ts'
+import { months } from '../running/clock.ts'
 import { wishesMet } from './day.ts'
 import { coupleOf } from './looksFor.ts'
 import { readIsle } from './reading.ts'
@@ -48,7 +49,7 @@ function pairOf(isle: Isle, species: SpeciesId): Isle {
 }
 const area = (isle: Isle) => areaOf(isle, 'hatchery')!
 const read = (isle: Isle) => readIsle(isle).areas.find((a) => a.area.id === 'hatchery')!
-const days = (isle: Isle, n: number, seen: string[] = []): Isle => { for (let i = 0; i < n * HATCHERY.hours.length; i++) { const p = broods(isle); isle = { ...wishesMet(p.isle).isle, cashM: 900 }; if (i % HATCHERY.hours.length === HATCHERY.hours.length - 1) isle = { ...isle, day: isle.day + 1 }; seen.push(...p.happened.map((h) => h.kind)) } return isle }
+const days = (isle: Isle, n: number, seen: string[] = []): Isle => { for (let i = 0; i < n * HATCHERY.steps; i++) { const p = broods(isle); isle = { ...wishesMet(p.isle, months(i / HATCHERY.steps)).isle, cashM: 900 }; if (i % HATCHERY.steps === HATCHERY.steps - 1) isle = { ...isle, day: isle.day + 1 }; seen.push(...p.happened.map((h) => h.kind)) } return isle }
 /** The heart's own stegosaurus stands north-east of the yard; its mate beside it, in sight and fed. */
 const paired = (): Isle => pen(hatchery(), 'stegosaurus', 24, 2, 'north')
 /** The hatchery's pens as animals born with these, in the order they stand. */

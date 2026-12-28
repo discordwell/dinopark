@@ -5,8 +5,6 @@
  * game is put away, goes home from where he stands.
  */
 import { areaSpec, type HeartId } from '../data/areas.ts'
-import { RUN_CLOCK } from '../data/running.ts'
-import { CLOSES, OPEN_TICKS, ofDay } from '../running/clock.ts'
 import { goesOver } from '../running/cameOver.ts'
 import { enters } from '../running/guests.ts'
 import { stepsTo } from '../running/sights.ts'
@@ -46,9 +44,8 @@ const under = new WeakMap<Walks, Trip[]>()
 
 /** One counted already where it goes, or going home: the zone it walks through does not count it a second time. */
 function entersUncounted(run: Run, p: Parameters<typeof enters>[1]): Party {
-  const party = enters(run, p), half = Math.floor((ofDay(run.tick) * 2) / RUN_CLOCK.hourTicks)
+  const party = enters(run, p)
   run.today.guests -= p.size
-  run.today.byHalf[half] = run.today.byHalf[half]! - p.size
   return party
 }
 
@@ -75,9 +72,8 @@ export function crossOver(walks: Walks): void {
     const [here, beyond] = t.there ? [t.to, t.way.from] : [t.way.from, t.to], run = walks.get(here)?.run, next = walks.get(beyond)?.run
     if (!run || !next) return false
     if (run.parties.includes(t.party)) return true
-    const hour = ofDay(run.tick)
-    // Whom the night or an alarm has sent home on the way is not on the other side of the arch.
-    if (hour >= OPEN_TICKS || (!t.there && (hour >= CLOSES || t.party.thought === 'scared')) || t.party.at !== t.party.home) return false
+    // Whom an alarm has sent home on the way is not on the other side of the arch.
+    if ((!t.there && t.party.thought === 'scared') || t.party.at !== t.party.home) return false
     const was = t.party, a = areaSpec(here), b = areaSpec(beyond), sight = t.there ? null : next.offers?.sights.find((s) => s.pen === t.came)
     if (!t.there && !sight) return false
     t.party = entersUncounted(next, t.there ? { id: next.nextParty++, size: was.size, home: t.way.door, came: -1, wants: 0, legs: 2 * t.way.steps } : { id: next.nextParty++, size: was.size, home: t.way.into, came: t.came, wants: t.wants, legs: t.legs })

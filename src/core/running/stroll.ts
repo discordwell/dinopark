@@ -61,18 +61,17 @@ function wayOf(park: FbPark, door: number, pieces: readonly number[]): readonly 
 }
 const lengths = (way: readonly Spot[]): readonly number[] => way.slice(1).map((b, i) => hypot2(b.x - way[i]!.x, b.z - way[i]!.z))
 
-/** What party `id` does by the stairs at `door`, with so many ticks to spare; null: it goes straight on. `ticks`: how long it stays. */
-export function strollFor(park: FbPark, door: number, id: number, spare: number): { readonly pieces: readonly number[]; readonly ticks: number } | null {
+/** What party `id` does by the stairs at `door`; null: it goes straight on. `ticks`: how long it stays. */
+export function strollFor(park: FbPark, door: number, id: number): { readonly pieces: readonly number[]; readonly ticks: number } | null {
   const all = gardenBy(park, door)
-  if (!all.length) return id % STROLL.watchers === 0 && spare >= STROLL.watches ? { pieces: [], ticks: STROLL.watches } : null
+  if (!all.length) return id % STROLL.watchers === 0 ? { pieces: [], ticks: STROLL.watches } : null
   // Each party its own, spread over what there is; what stands by itself is gone to by more of them than one bed of many.
   const single = all.filter((p) => { const k = park.decor!.find((q) => q.id === p)!.kind; return k !== 'flowers' && k !== 'trees' })
   const many = Array.from({ length: 1 + (id % STROLL.most) }, (_, i) => (i === 0 && single.length && id % 2 ? single[id % single.length]! : all[(id * 7 + i * 13) % all.length]!))
   for (let n = many.length; n > 0; n--) {
     const pieces = [...new Set(many.slice(0, n))], way = wayOf(park, door, pieces)
     if (!way.every((b, i) => i === 0 || openTo(park, way[i - 1]!, b))) continue
-    const ticks = Math.ceil(lengths(way).reduce((a, b) => a + b, 0) / PACE) + STROLL.stands * pieces.length
-    if (ticks <= spare) return { pieces, ticks }
+    return { pieces, ticks: Math.ceil(lengths(way).reduce((a, b) => a + b, 0) / PACE) + STROLL.stands * pieces.length }
   }
   return null
 }

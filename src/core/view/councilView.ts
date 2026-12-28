@@ -1,6 +1,6 @@
 /** What the island council's money goes by (R373, running/council.ts), as the assistant says it through the closing year and the last card sums it up. */
 import type { Worth } from '../data/scenery.ts'
-import { ofDay, tickAt } from '../running/clock.ts'
+import { months, ofMonth } from '../running/clock.ts'
 import { councilOf, type Council, type Liked } from '../running/council.ts'
 import type { Run } from '../running/state.ts'
 import { SIGHT_CALLED, of } from './lineWords.ts'
@@ -16,7 +16,7 @@ function missedIs({ missed: m, best }: Pick<Council, 'missed' | 'best'>): string
     case 'few': return `On the way to ${m.name} there is only ${PIECE_IS[m.piece]}.`
     case 'plain': return `${of(m.name)} pen looks like any other.`
     case 'ride': return 'There is nothing here to ride.'
-    case 'full': return `Only a day with more than ${guests(best)} guests would be worth more.`
+    case 'full': return `Only a month with more than ${guests(best)} guests would be worth more.`
     case undefined: return ''
   }
 }
@@ -24,23 +24,23 @@ const sum = (c: Council): string => `$${c.m.toFixed(1)}M`
 
 export const COUNCIL_SAYS = {
   /** The assistant, the first time anybody speaks of the money: after his "I'm looking into other options", months ahead of the move. */
-  first: 'Whoever takes us in pays by our best day and our looks.',
-  /** Every forenoon after that, while there is no island. */
-  today: (c: Council, bare = false): string => `Today they would pay us ${sum(c)}. ${bare ? '' : missedIs(c)}`.trim(),
-  /** The council's people have been, the morning the island is named; and every forenoon after it. */
+  first: 'Whoever takes us in pays by our best month and our looks.',
+  /** In the first part of every month after that, while there is no island. */
+  now: (c: Council, bare = false): string => `They would pay us ${sum(c)} now. ${bare ? '' : missedIs(c)}`.trim(),
+  /** The council's people have been, as the island is named; and in the first part of every month after it. */
   been: (c: Council): string => `${c.liked ? `The council’s people liked ${likedIs(c.liked)} best.` : 'The council’s people came to see us.'} ${missedIs(c)}`.trim(),
   still: (c: Council, bare = false): string => `The council pays ${sum(c)} for the zoo as it stands. ${bare ? '' : missedIs(c)}`.trim(),
   /** On the last card, beside the sum: whose it is and what for. */
   paidFor: (c: Council): string => {
-    // Most often the fullest day is the one on which the town came to say goodbye.
-    const days = c.goodbye === c.best ? [`${guests(c.best)} guests in one day, to say goodbye`] : [`${guests(c.best)} guests on our best day`, ...(c.goodbye ? [`${guests(c.goodbye)} who came to say goodbye`] : [])]
+    // Most often the fullest month is the one in which the town came to say goodbye.
+    const days = c.goodbye === c.best ? [`${guests(c.best)} guests in one month, to say goodbye`] : [`${guests(c.best)} guests in our best month`, ...(c.goodbye ? [`${guests(c.goodbye)} who came to say goodbye`] : [])]
     const all = [...days, ...(c.liked ? [likedIs(c.liked)] : [])]
     return `from the island council, for ${all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0]}`
   },
 } as const
-/** The hour from which the assistant's own line of the closing year is the packing's again. */
-const PACKS_FROM = tickAt(13)
-/** What the assistant says in the closing year while nothing presses: in the forenoon what the zoo would bring and what is missing, then what can still be made for the crossing. */
+/** The tick of a month from which the assistant's own line of the closing year is the packing's again. */
+const PACKS_FROM = months(0.4)
+/** What the assistant says in the closing year while nothing presses: first in the month what the zoo would bring and what is missing, then what can still be made for the crossing. */
 /** What has been said to be missing, and in which month first: once, and again only where something has changed (day-4, D130: four times of Rook's pen, "a nag"). */
 export type Told = Map<string, number>
 /** Whether what is missing was said in another month already. */
@@ -52,8 +52,8 @@ function said({ missed }: Pick<Council, 'missed'>, day: number, told: Told): boo
 }
 export function closingSays(run: Run, told: Told = new Map()): string {
   if ((run.move?.month ?? 0) === 0) return packSays(run)
-  const packs = ofDay(run.tick) >= PACKS_FROM ? packSays(run) : ''
+  const packs = ofMonth(run.tick) >= PACKS_FROM ? packSays(run) : ''
   if (packs) return packs
   const c = councilOf(run)
-  return COUNCIL_SAYS[run.move!.said.includes('lease') ? 'still' : 'today'](c, said(c, run.park.day, told))
+  return COUNCIL_SAYS[run.move!.said.includes('lease') ? 'still' : 'now'](c, said(c, run.park.day, told))
 }

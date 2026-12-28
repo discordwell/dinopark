@@ -43,20 +43,21 @@ describe('what stands in the zoo’s inbox', () => {
 
 describe('what lies under a sign in the zoo', () => {
   it('is the zoo’s own list for the animals, and nothing for what is not there yet', () => {
-    const { park } = zoo(1), under = (sign: (typeof SIGNS)[number]) => zooPages(sign, park, [], false, { evening: null, lastDay: null })
+    const { park } = zoo(1), under = (sign: (typeof SIGNS)[number]) => zooPages(sign, park, [], false, null)
     expect(under('animals')).toEqual([{ id: 'animals', name: 'Animals', list: 'animals' }])
     for (const sign of ['houses', 'rides', 'garden', 'evenings'] as const) expect(under(sign)).toEqual([])
   })
 
   it('has an evening once one can be put on', () => {
-    const { park } = zoo(1), tiles = zooPages('evenings', park, [], false, { evening: { can: true, says: null }, lastDay: { can: false, says: null } })[0]!.tiles!
+    const { park } = zoo(1), tiles = zooPages('evenings', park, [], false, { can: true, says: null })[0]!.tiles!
     expect(tiles.map((t) => t.id)).toEqual(['evening'])
   })
 
-  // On the bar's page its sign was only grey for as long as an evening was to come, and nobody said that one was (found 2026-12-28).
-  it('keeps the tile of an evening that is planned, grey, and says when it is', () => {
-    const { park } = zoo(1), says = 'Nettle’s night is in month 4.', [tile] = zooPages('evenings', park, [], false, { evening: { can: false, says }, lastDay: null })[0]!.tiles!
-    expect(tile!.no).toContain(says)
-    expect(zooPages('evenings', park, [], false, { evening: { can: true, says }, lastDay: null })[0]!.tiles![0]).toMatchObject({ says })
+  // It is all he is told between hanging the posters and the light going, and on the bar's page it was nowhere (found 2026-12-28, and by the months' lane beside).
+  it('says beside the tile which evening is called and when, whether or not another can be called now', () => {
+    const { park } = zoo(1), says = 'Nettle’s night is in June.', page = (can: boolean) => zooPages('evenings', park, [], false, { can, says })[0]!
+    expect([page(true).says, page(false).says]).toEqual([says, says])
+    expect(page(true).tiles![0]!.no).toBeUndefined()
+    expect(page(false).tiles![0]!.no).toContain(says)
   })
 })

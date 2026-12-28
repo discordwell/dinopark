@@ -6,6 +6,7 @@ import { lastDayOf, type Missing } from '../areas/parties.ts'
 import type { Sets } from '../areas/setBy.ts'
 import type { Friend, Party, PartyOutcome, Said } from '../areas/state.ts'
 import type { AgainKey, GreatKey, HeartId, SeenHow } from '../data/areas.ts'
+import { monthNamed } from '../running/clock.ts'
 
 /** How many of them stand at the rail or before what was set for them (day-4, D143). `small`: of those, the children. */
 export interface Heads { readonly all: number; readonly small?: number }
@@ -62,8 +63,8 @@ function writerOf(p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend' | 'said'>): W
   return all[p.nth % all.length]!
 }
 export const PARTY_FROM = (p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend' | 'said'>): string => writerOf(p).from
-/** What he wants, as he asks for it: the same words his row has till it is done. */
-export const PARTY_ASKS = (p: Party, names: readonly string[]): string => (p.kind === 'rail' ? `${names[0]}’s rail to themselves on day ${p.by}.` : `${PARTY_SHORT(p, names, 0)}.`)
+/** What he wants, as he asks for it: the same words his row has till it is done. `since`: the months of the calendar before the island's first (Isle.since). */
+export const PARTY_ASKS = (p: Party, names: readonly string[], since: number): string => (p.kind === 'rail' ? `${names[0]}’s rail to themselves in ${monthNamed(since + p.by)}.` : `${PARTY_SHORT(p, names, 0, since)}.`)
 /**
  * What of it is no money and can be seen (R419), said before the money: the plane's tail, a film of it at dusk, those who come and stand there, or a picture that he keeps. Null where a day of
  * his is paid for: he had that himself.
@@ -80,7 +81,7 @@ export function PARTY_GIVES(p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend' | '
   const a = names[0] ?? '', { from, stand } = writerOf(p)
   switch (givesOf(p)) {
     case 'tail': return `The tail of their plane in ${a}’s colours`
-    case 'film': return `A film of ${a}, that night`
+    case 'film': return `A film of ${a}`
     case 'come': return stand!.all === 1 ? `${THE(from)} comes to look` : `${NUMBER[stand!.all] ?? `All ${stand!.all}`} of them come to look`
     case 'print': return `A picture of ${names[1] ? `${a} and ${names[1]}` : a}, to keep`
     default: return null
@@ -88,11 +89,11 @@ export function PARTY_GIVES(p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend' | '
 }
 export const PRINT_HANGS = 'It hangs on your wall.'
 /** Under the picture he is given, and on his wall. */
-export const PRINT_SAYS = (from: string, names: readonly string[], day: number): string => `${names.filter(Boolean).join(' and ')}, day ${day}. From ${low(from).replace(/^an? /, 'the ')}`
-/** At the nightfall of a day: whom the television people, served on it, film just now; a click on that shows it. `day`: as the island counts them, from one. `who`: the animal, by its number among the kin. */
+export const PRINT_SAYS = (from: string, names: readonly string[], date: string): string => `${names.filter(Boolean).join(' and ')}, ${date}. From ${low(from).replace(/^an? /, 'the ')}`
+/** At the end of a month: whom the television people, served in it, film just now; a click on that shows it. `day`: which month, as the island counts them, from one. `who`: the animal, by its number among the kin. */
 export const DUSK_FILM = (parties: readonly PartyOutcome[], day: number, name: (who: number) => string): readonly { readonly text: string; readonly who: number }[] =>
   parties.filter((p) => p.how === 'met' && p.day === day && p.said === 'great:television' && p.who.length > 0).map((p) => ({ who: p.who[0]!, text: `${name(p.who[0]!)} is on television now: click to watch.` }))
-/** Of those who have a rail for a day, how many stand at it. */
+/** Of those who have a rail for a month, how many stand at it. */
 export const PARTY_STANDS = (p: Party): Heads => writerOf(p).stand ?? { all: 6 }
 /** And of those who have turned up for an animal he gave them once, on the day their letter says that they are here. */
 export const FRIENDS_STAND = (g: Friend): Heads | null => { const met = FRIENDS[g.kind], one = met?.[Math.min(g.nth, met.length - 1)]; return g.kind === 'sign' || g.kind === 'class' || g.kind === 'camp' ? one?.stand ?? null : null }
@@ -103,6 +104,7 @@ export const CAME_TO_SEE = (said: PartyOutcome['said']): Heads | null => (said &
 const THINGS: Readonly<Record<Sets['piece'], readonly [string, string]>> = {
   flowers: ['bed of flowers', 'beds of flowers'], hedge: ['hedge', 'hedges'], trees: ['tree', 'trees'], bench: ['bench', 'benches'], lamp: ['lamp', 'lamps'], swing: ['swing', 'swings'], seesaw: ['see-saw', 'see-saws'], sandpit: ['sandpit', 'sandpits'], wall: ['piece of wall', 'pieces of wall'], stall: ['stall', 'stalls'], fountain: ['fountain', 'fountains'],
   arch: ['arch over a walk', 'arches over a walk'], topiary: ['bush of the topiary', 'bushes of the topiary'], statue: ['statue', 'statues'], roof: ['roof', 'roofs'], rack: ['rack', 'racks'], pool: ['pool', 'pools'], shade: ['shade tree', 'shade trees'], post: ['post to scratch on', 'posts to scratch on'], stone: ['stone', 'stones'], ride: ['ride', 'rides'],
+  easel: ['painter’s deck', 'painters’ decks'], telescope: ['telescope', 'telescopes'], bandstand: ['bandstand', 'bandstands'], kites: ['kite meadow', 'kite meadows'], phone: ['phone box', 'phone boxes'], tap: ['tap', 'taps'], shelter: ['shelter', 'shelters'], cycles: ['bicycle rack', 'bicycle racks'], fireplace: ['fireplace', 'fireplaces'],
 }
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 const thingsOf = (s: Sets): string => (s.n === 1 ? `${/^[aeiou]/.test(THINGS[s.piece][0]) ? 'an' : 'a'} ${THINGS[s.piece][0]}` : `${COUNT[s.n] ?? s.n} ${THINGS[s.piece][1]}`)
@@ -117,7 +119,7 @@ const low = (from: string): string => `${from.charAt(0).toLowerCase()}${from.sli
 /** The letter that counts guests, where a day asked for falls on its own: whose it is, how many, by which night. */
 export interface Counts { readonly from: string; readonly ask: number; readonly by: number }
 /** What it costs him, in plain figures. */
-export function PARTY_COSTS(p: Party, letter: Counts | null): string {
+export function PARTY_COSTS(p: Party, letter: Counts | null, since: number): string {
   // Where two are to be seen together, a statue of the one will stand in for it (parties.ts statueFor).
   const statue = p.who.length > 1 ? ', and a statue instead pays half' : ''
   switch (p.kind) {
@@ -126,22 +128,22 @@ export function PARTY_COSTS(p: Party, letter: Counts | null): string {
     case 'sees': return p.how === 'rail' ? `One moved beside the other is about ${sum(p.costM)}${statue}.`
       : p.how === 'loop' ? `The pen moved beside the loop is about ${sum(p.costM)}.`
       : `${p.way === 'animal' ? 'An animal moved' : p.way === 'resort' ? 'A resort moved' : 'A resort built'} for it is about ${sum(p.costM)}${statue}.`
-    // A second sentence only where the day falls on the last one of somebody else's letter: it is the one or the other.
-    case 'rail': return `${p.fewer} fewer ${p.fewer === 1 ? 'guest' : 'guests'} that day, about ${sum(p.costM)} less.${letter?.by === p.by ? ` ${letter.from}: ${letter.ask} guests till that night.` : ''}`
-    case 'quiet': return `${p.fewer} ${p.fewer === 1 ? 'guest goes' : 'guests go'} home, about ${sum(p.costM)} less in two days.${letter && letter.by <= lastDayOf(p) ? ` ${letter.from}: ${letter.ask} guests by day ${letter.by}.` : ''}`
+    // A second sentence only where the month is the last one of somebody else's letter: it is the one or the other.
+    case 'rail': return `${p.fewer} fewer ${p.fewer === 1 ? 'guest' : 'guests'} that month, about ${sum(p.costM)} less.${letter?.by === p.by ? ` ${letter.from}: ${letter.ask} guests by the end of it.` : ''}`
+    case 'quiet': return `${p.fewer} ${p.fewer === 1 ? 'guest goes' : 'guests go'} home, about ${sum(p.costM)} less in two months.${letter && letter.by <= lastDayOf(p) ? ` ${letter.from}: ${letter.ask} guests by ${monthNamed(since + letter.by)}.` : ''}`
   }
 }
-/** Yes and no to one who asks for a day. */
-export const PARTY_YES = (p: Party): string => `${p.kind === 'quiet' ? 'Keep it quiet' : `Day ${p.by} is theirs`} +${sum(p.paysM)}`
-export const PARTY_NO = (p: Party): string => (p.kind === 'quiet' ? 'We stay open' : 'Not on that day')
+/** Yes and no to one who asks for a month. */
+export const PARTY_YES = (p: Party, since: number): string => `${p.kind === 'quiet' ? 'Keep it quiet' : `${monthNamed(since + p.by)} is theirs`} +${sum(p.paysM)}`
+export const PARTY_NO = (p: Party): string => (p.kind === 'quiet' ? 'We stay open' : 'Not that month')
 /** Its row among what is asked for. */
-export function PARTY_SHORT(p: Party, names: readonly string[], today: number): string {
-  const [a, b] = names
+export function PARTY_SHORT(p: Party, names: readonly string[], now: number, since: number): string {
+  const [a, b] = names, by = monthNamed(since + p.by), last = monthNamed(since + lastDayOf(p))
   switch (p.kind) {
-    case 'sets': return p.sets!.piece === 'ride' ? `A ride that goes past ${a}, by day ${p.by}` : `${thingsOf(p.sets!).replace(/^./, (c) => c.toUpperCase())} ${whereOf(p.sets!, a!)}, by day ${p.by}`
-    case 'sees': return `${p.how === 'water' ? `${a} and water, out of one window` : p.how === 'window' ? `${a} and ${b}, out of one window` : p.how === 'loop' ? `The riding loop past ${a}` : `${a} and ${b}, seen from one rail`}, by day ${p.by}`
-    case 'rail': return today === p.by ? `${a}’s rail is theirs today` : `${a}’s rail is theirs on day ${p.by}`
-    case 'quiet': return today < p.by ? `No more than ${p.most} guests on days ${p.by} and ${lastDayOf(p)}` : `No more than ${p.most} guests till ${today === lastDayOf(p) ? 'tonight' : 'tomorrow night'}`
+    case 'sets': return p.sets!.piece === 'ride' ? `A ride that goes past ${a}, by ${by}` : `${thingsOf(p.sets!).replace(/^./, (c) => c.toUpperCase())} ${whereOf(p.sets!, a!)}, by ${by}`
+    case 'sees': return `${p.how === 'water' ? `${a} and water, out of one window` : p.how === 'window' ? `${a} and ${b}, out of one window` : p.how === 'loop' ? `The riding loop past ${a}` : `${a} and ${b}, seen from one rail`}, by ${by}`
+    case 'rail': return now === p.by ? `${a}’s rail is theirs this month` : `${a}’s rail is theirs in ${by}`
+    case 'quiet': return now < p.by ? `No more than ${p.most} guests in ${by} and ${last}` : `No more than ${p.most} guests to the end of ${last}`
   }
 }
 /** Where it did not come to be. */
@@ -182,6 +184,6 @@ export function PARTY_MISSING(m: Missing, name: (who: number) => string, area: (
 export const PARTY_STATUE = (s: { readonly of: number; readonly by: number; readonly squares: number | null; readonly most: number }, name: (who: number) => string): string =>
   (s.squares === null ? `No window has ${name(s.by)} and ${name(s.of)}’s statue in it` : `${name(s.of)}’s statue is ${s.squares} squares from ${name(s.by)}’s rail: ${s.most} at most`)
 /** On its card while its rail is somebody's. */
-export const PARTY_HAS = (from: string): string => `${from} has the rail today, and nobody else.`
+export const PARTY_HAS = (from: string): string => `${from} has the rail this month, and nobody else.`
 /** On the strip while the island is quiet. */
 export const PARTY_QUIET = (wants: number): string => `${wants} want to come`

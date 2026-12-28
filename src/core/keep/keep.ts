@@ -33,8 +33,8 @@ import { readingOf } from '../frontback/rides.ts'
 import { pieceM } from './parkShape.ts'
 import { worthOf, type Reading } from './shape.ts'
 
-/** The version of what is written: one more only where a shape's second word needs to know (see above). */
-export const KEPT = 1
+/** The version of what is written: one more only where a shape's second word needs to know (see above). 2: a month in place of a day (R441, dated.ts). */
+export const KEPT = 2
 
 /** What could not stay as it was, and what came back for it, $M; `crated`: an animal, unhurt, that is in a crate by the road. */
 export interface Gone {

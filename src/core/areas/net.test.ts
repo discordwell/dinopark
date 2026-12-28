@@ -7,8 +7,8 @@ import { createRng } from '../rng.ts'
 import { areaAct, flyerPriceM, landIsle, tryAct, type AreaAct } from './acts.ts'
 import { namesWorn } from './names.ts'
 import { skyClick } from './cliffPlayers.ts'
-import { DAY_TICKS } from '../running/clock.ts'
-import { wishesMet } from './day.ts'
+import { MONTH_TICKS } from '../running/clock.ts'
+import { askable, wishesMet } from './day.ts'
 import { nextOn } from './escapes.ts'
 import { coveredBy, fanOf, flightOf, ropeTo, takesMast } from './net.ts'
 import { radioWhy, wayLevelOf } from '../breach/mapNight.ts'
@@ -179,10 +179,10 @@ describe('the cliffs on every seed', () => {
           }
         }
         if (!act) break
-        const after = wishesMet(done(isle, act))
+        const after = wishesMet(done(isle, act), isle.day * MONTH_TICKS)
         asked.push(...after.happened.flatMap((h) => (h.kind === 'wish' && h.heart === 'aviary' ? [h.id] : [])))
-        // The next is asked for in the morning.
-        isle = { ...after.isle, cashM: M, day: after.isle.day + 1 }
+        // The next is asked for a while after.
+        isle = askable({ ...after.isle, cashM: M, day: after.isle.day + 1 }, (after.isle.day + 1) * MONTH_TICKS)
       }
       expect(asked, `seed ${seed}`).toEqual(WISHES.aviary.map((w) => w.id))
     }

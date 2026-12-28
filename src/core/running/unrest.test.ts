@@ -66,7 +66,7 @@ describe('unrest', () => {
 })
 
 describe('who THREAT names', () => {
-  it('is whoever goes, and it had said "any day now" of it for a good while', () => {
+  it('is whoever goes, and it had said "any time now" of it for a good while', () => {
     let out = 0
     for (const seed of [101, 102, 103, 104]) {
       let since = 0, soon: string | null = null

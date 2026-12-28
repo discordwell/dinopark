@@ -13,7 +13,7 @@ import { isDone } from '../../core/areas/setBy.ts'
 import { isFriend } from '../../core/areas/given.ts'
 import { areaName, inWords, letterNow, type Isle, type Party, type PartyOutcome } from '../../core/areas/state.ts'
 import { areaSpec, type HeartId } from '../../core/data/areas.ts'
-import { RUN_CLOCK } from '../../core/data/running.ts'
+import { months } from '../../core/running/clock.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../core/frontback/park.ts'
 import { PARTY_COSTS, PARTY_FROM, PARTY_GIVES, PARTY_MISSING, PARTY_NO, PARTY_ASKS, PARTY_SHORT, PARTY_STANDS, PARTY_STATUE, PARTY_YES, CAME_TO_SEE, FRIENDS_STAND, type Counts, type Heads } from '../../core/view/partyWords.ts'
@@ -31,16 +31,16 @@ export const partyNames = (isle: Isle, p: Pick<Party, 'who'>): string[] => p.who
 const counts = (isle: Isle): Counts | null => { const l = letterNow(isle); return l && { from: LETTER_FROM[l.id], ask: l.ask, by: isle.letter.by } }
 const kindOf = (isle: Isle, p: Party): SpeciesId | null => (p.who.length ? standing(isle, p.who[0]!)?.pen.species ?? null : null)
 
-/** The mason, on the day after a night that cost somebody (R390). */
+/** The mason, after a night that cost somebody (R390). */
 export const stoneOffer = ({ stone }: Pick<Isle, 'stone'>): OfferView | null =>
   (stone && !stone.yes ? { kind: 'stone', species: null, from: MASON.from, says: MASON.stone(stone.names), yes: MASON.yes, no: MASON.no } : null)
 
-/** One who asks for a day, till he is told yes or no. */
+/** One who asks for a month, till he is told yes or no. */
 export function partyOffer(isle: Isle): OfferView | null {
   const p = isle.party
   if (!p || isDone(p) || p.yes || p.by <= isle.day + 1) return null
   const names = partyNames(isle, p)
-  return { kind: p.kind, species: kindOf(isle, p), from: PARTY_FROM(p), says: PARTY_ASKS(p, names), costs: PARTY_COSTS(p, counts(isle)), yes: PARTY_YES(p), no: PARTY_NO(p) }
+  return { kind: p.kind, species: kindOf(isle, p), from: PARTY_FROM(p), says: PARTY_ASKS(p, names, isle.since), costs: PARTY_COSTS(p, counts(isle), isle.since), yes: PARTY_YES(p, isle.since), no: PARTY_NO(p) }
 }
 
 
@@ -61,7 +61,7 @@ export function partyRow(isle: Isle): PartyRow | null {
   if (!p || (!isDone(p) && !p.yes)) return null
   const at = p.who.length ? standing(isle, p.who[0]!) : null, missing = isDone(p) ? partyLacks(isle, p) : ''
   const gives = PARTY_GIVES(p, partyNames(isle, p))
-  return { from: PARTY_FROM(p), ...(gives ? { gives } : {}), text: PARTY_SHORT(p, partyNames(isle, p), isle.day + 1), paysM: p.paysM, species: kindOf(isle, p), at: at && { area: at.area.id, pen: at.pen.id }, ...(missing ? { missing } : {}), ...(isDone(p) ? { costs: PARTY_COSTS(p, null) } : {}) }
+  return { from: PARTY_FROM(p), ...(gives ? { gives } : {}), text: PARTY_SHORT(p, partyNames(isle, p), isle.day + 1, isle.since), paysM: p.paysM, species: kindOf(isle, p), at: at && { area: at.area.id, pen: at.pen.id }, ...(missing ? { missing } : {}), ...(isDone(p) ? { costs: PARTY_COSTS(p, null, isle.since) } : {}) }
 }
 /** A statue so many times further off than it may be stands there for something else: of it nothing is said. */
 const MEANT = 2
@@ -80,42 +80,41 @@ export function tailOf(isle: Isle): readonly [string, string] | null {
   return [ink(body), body === back ? '#fff5d5' : ink(back)]
 }
 
-/** What a day of the strip has of it: the days asked for, or the last one to do it by. */
+/** What a month of the strip has of it: those asked for, or the last one to do it by. */
 export function partyMark(isle: Isle, day: number): CalendarDay['asked'] {
   const p = isle.party, own = isle.ownDays?.find((d) => d.on + 1 === day)
-  // A day of his own (R388) has its pennant too, by its name.
+  // An evening of his own (R388) has its pennant too, by its name.
   if (own && (!p?.yes || day < p.by || day > lastDayOf(p))) return { says: own.name, given: true }
   if (!p || day < p.by || day > lastDayOf(p)) return undefined
-  return { says: `${PARTY_FROM(p)}: ${PARTY_SHORT(p, partyNames(isle, p), isle.day + 1)}`, given: p.yes === true }
+  return { says: `${PARTY_FROM(p)}: ${PARTY_SHORT(p, partyNames(isle, p), isle.day + 1, isle.since)}`, given: p.yes === true }
 }
 
 /**
- * People who stand at a rail that is theirs today, and those who have come for an animal he gave them once, on the day they are here (day-4, D143). As many as their
+ * People who stand at a rail that is theirs this month, and those who have come for an animal he gave them once, in the month they are here (day-4, D143). As many as their
  * letter says, to either side of the platform, whose roof would hide them, along the whole fence: `from` metres from its middle, so far apart, in rows so deep.
  */
 const STAND = { from: 12, apart: 3.1, off: 2.3, row: 3, rows: 4, child: 0.76 } as const
 /**
- * The cruise line's eleven go home with their ship so many hours after (day-7, D399: one of them "still there an hour after the ship"). `met`: the tick at which his ride was theirs, null where nobody
- * knows any more: then they go at nightfall.
+ * The cruise line's eleven go home with their ship so much of a month after (day-7, D399: one of them "still there an hour after the ship"). `met`: the tick at which his ride was theirs, null where nobody
+ * knows any more: then they go as the month ends.
  */
-const SHIP_HOURS = 3
-export const shipGone = (met: number | null, tick: number): boolean => met !== null && tick - met >= SHIP_HOURS * RUN_CLOCK.hourTicks
+const SHIP_STAYS = 0.13
+export const shipGone = (met: number | null, tick: number): boolean => met !== null && tick - met >= months(SHIP_STAYS)
 export const ASHORE = 'great:cruise' satisfies PartyOutcome['said']
-/** Whoever wrote for something he has set for them comes to look at it, that day and the next (R395); those of the ship till it has gone. */
+/** Whoever wrote for something he has set for them comes to look at it, that month and the next (R395); those of the ship till it has gone. */
 const cameToSee = (isle: Isle, gone: boolean): { readonly who: number; readonly nth: number; readonly heads: Heads }[] =>
   (isle.parties ?? []).slice(-3).flatMap((p: PartyOutcome, i) => {
-    const days = isle.day + 1 - p.day, here = p.said === ASHORE ? days <= 0 && !gone : days <= 1, heads = p.how === 'met' && here && p.who.length ? CAME_TO_SEE(p.said) : null
+    const since = isle.day + 1 - p.day, here = p.said === ASHORE ? since <= 0 && !gone : since <= 1, heads = p.how === 'met' && here && p.who.length ? CAME_TO_SEE(p.said) : null
     return heads ? [{ who: p.who[0]!, nth: i, heads }] : []
   })
 /** `gone`: the cruise line's ship has left. */
-export function atTheRail(isle: Isle, area: HeartId, site: FbPark, time: number, open: boolean, gone = false): Walker[] {
+export function atTheRail(isle: Isle, area: HeartId, site: FbPark, time: number, gone = false): Walker[] {
   const p = partyOn(isle), all: Walker[] = p?.kind === 'rail' ? along(isle, area, site, p.who[0]!, PARTY_STANDS(p), p.nth, time) : []
   for (const g of (isle.given ?? []).filter(isFriend)) {
-    // The class goes home in the evening; whoever has a rail for the day is there till it is over.
-    const heads = open && g.came && g.on === isle.day && g.who !== undefined && !(p?.kind === 'rail' && p.who[0] === g.who) ? FRIENDS_STAND(g) : null
+    const heads = g.came && g.on === isle.day && g.who !== undefined && !(p?.kind === 'rail' && p.who[0] === g.who) ? FRIENDS_STAND(g) : null
     if (heads) all.push(...along(isle, area, site, g.who!, heads, g.nth + 1, time))
   }
-  if (open) for (const c of cameToSee(isle, gone)) if (!(p?.kind === 'rail' && p.who[0] === c.who)) all.push(...along(isle, area, site, c.who, c.heads, c.nth + 3, time))
+  for (const c of cameToSee(isle, gone)) if (!(p?.kind === 'rail' && p.who[0] === c.who)) all.push(...along(isle, area, site, c.who, c.heads, c.nth + 3, time))
   return all
 }
 function along(isle: Isle, area: HeartId, site: FbPark, who: number, heads: Heads, nth: number, time: number): Walker[] {

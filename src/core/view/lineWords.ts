@@ -10,7 +10,7 @@ import type { SceneryKind } from '../data/scenery.ts'
 
 const sum = (m: number): string => `$${m.toFixed(1)}M`
 /** With its own sign either way: it said "+-21 guests a day" of a ride that loses some (day-4, 2026-12-26). */
-export const guestsADay = (n: number): string => `${n < 0 ? '−' : '+'}${Math.abs(n)} guests a day`
+export const guestsAMonth = (n: number): string => `${n < 0 ? '−' : '+'}${Math.abs(n)} guests a month`
 /** $M a ride, as a board prints it: "$6K". */
 export const fareSum = (m: number): string => (m <= 0 ? 'Free' : `$${Math.round(m * 1000)}K`)
 export const of = (name: string): string => (name.endsWith('s') ? `${name}’` : `${name}’s`)
@@ -47,10 +47,10 @@ export const LINE_HAND = {
   far: (n: number): string => `${n} more ${n === 1 ? 'tower' : 'towers'} on the way: too far for one cable.`,
   ring: 'Back where it began: a ring.',
   soFar: (m: number): string => `${sum(m)} so far`,
-  inAll: (m: number, guests: number): string => `${sum(m)} in all, ${guestsADay(guests)}`,
+  inAll: (m: number, guests: number): string => `${sum(m)} in all, ${guestsAMonth(guests)}`,
   short: (m: number, have: number): string => `${sum(m)} in all, and we have ${sum(have)}: it stays drawn.`,
   /** By the day, before it is paid for (co-new-2: the bills went from $200K to $920K and nothing had said so). */
-  runs: (m: number): string => `${sum(m)} a day to run`,
+  runs: (m: number): string => `${sum(m)} a month to run`,
   path: (m: number): string => `${sum(m)} of it is a path to its stairs`,
   loses: (names: string): string => `It takes what hides the works from ${names}`,
   back: 'Right click takes the last one back.',
@@ -162,7 +162,7 @@ export const LINE_THRILL = {
   made: (parts: readonly string[]): string => `Every ride has a Thrill of ${RIDE_THRILL.base.toFixed(1)}. ${parts.length ? `${parts.join('. ')}.` : 'Going low over animals, long spans and open chairs add to it.'}`,
 } as const
 export const LINE_CARD = {
-  view: 'View', thrill: 'Thrill', riders: 'Riders an hour',
+  view: 'View', thrill: 'Thrill', riders: 'Riders a month',
   ride: 'Ride it', again: 'Ride it again', skip: 'Skip', open: 'Open it', notOpen: 'Not open yet',
   drag: 'Drag a tower to move it, or the cable to add one.', extend: 'Click its last station to go on from there.', drawn: 'Only drawn yet',
   fare: 'Fare', cabins: 'Cabins', tune: 'Tune',
@@ -170,17 +170,17 @@ export const LINE_CARD = {
   best: (v: number): string => `Best View it ever had: ${v.toFixed(1)}`,
   sell: 'Sell', sure: 'Sure? Sell', back: 'Take it back',
   partCabins: 'Cabins', partTowers: 'Towers', partLamps: 'Lamps',
-  brings: (n: number): string => `${n} guests a day want to ride it`,
-  /** And how many did: yesterday, if it ran the whole of it, and today up to now. */
-  rode: (yesterday: number | null, today: number): string => (yesterday === null ? `Today ${today} have so far` : `Yesterday ${yesterday} did, today ${today} so far`),
-  would: (n: number): string => guestsADay(n),
-  carries: (n: number, whom: string): string => (whom ? `It took ${n} on their way to ${whom} yesterday` : `It took ${n} home yesterday`),
+  brings: (n: number): string => `${n} guests a month want to ride it`,
+  /** And how many did: last month, if it ran the whole of it, and this one up to now. */
+  rode: (before: number | null, now: number): string => (before === null ? `${now} have this month so far` : `${before} did last month, ${now} so far this month`),
+  would: (n: number): string => guestsAMonth(n),
+  carries: (n: number, whom: string): string => (whom ? `It took ${n} on their way to ${whom} last month` : `It took ${n} home last month`),
   families: 'Families ride it, and it is too tame for the bold.', bold: 'The bold ride it, and it is too much for families.',
   /** Between the two few get on, and it says on which side more would (day-1 flew one there: "learned there is a dead middle"). */
   between: `Few get on: families like it under ${RIDE_CROWDS.families}, the bold over ${RIDE_CROWDS.bold}.`,
   /** What the theme does, before it is pressed and after: "Name it for the large ones" had been pressed by three players, and none saw a change; "Theme it: the Cretaceous ones" said nothing to a fourth. */
-  theme: (name: string | null, tag: string, more: number): string => `${name === null ? `Hang up their pictures: three ${tag} in one ride` : `Call it ${name}, and hang up their pictures`}${more > 0 ? `, +${more} guests a day` : ''}`,
-  themed: (tag: string, more: number): string => `Their pictures are up: three ${tag} in one ride ✓${more > 0 ? ` +${more} guests a day` : ''}`,
+  theme: (name: string | null, tag: string, more: number): string => `${name === null ? `Hang up their pictures: three ${tag} in one ride` : `Call it ${name}, and hang up their pictures`}${more > 0 ? `, +${more} guests a month` : ''}`,
+  themed: (tag: string, more: number): string => `Their pictures are up: three ${tag} in one ride ✓${more > 0 ? ` +${more} guests a month` : ''}`,
   /** Under a name that takes no more letters. */
   full: 'That is all the board has room for.',
   down: 'Take it down', low: 'Low', high: 'High', onward: 'Go on from here',
@@ -194,7 +194,7 @@ export const THEME_LINE: Readonly<Record<Tag, string>> = { hunter: 'The Hunters�
 export const SWAP = {
   says: (s: { readonly families: number; readonly bold: number; readonly all: number; readonly riders: readonly [number, number] }): string => {
     const part = (n: number, who: string): string[] => (Math.abs(n) < 1 ? [] : [`${Math.abs(n)} ${n < 0 ? 'fewer' : 'more'} ${who}`]), who = [...part(s.families, 'from families'), ...part(s.bold, 'of the bold')]
-    return `${who.length ? `${who.join(', ')}: ` : ''}${s.all === 0 ? 'as many guests as now' : `${Math.abs(s.all)} ${s.all < 0 ? 'fewer' : 'more'} guests a day in all`}.${s.riders[0] === s.riders[1] ? '' : ` It carries ${s.riders[1]} an hour, now ${s.riders[0]}.`}`.replace(/^./, (c) => c.toUpperCase())
+    return `${who.length ? `${who.join(', ')}: ` : ''}${s.all === 0 ? 'as many guests as now' : `${Math.abs(s.all)} ${s.all < 0 ? 'fewer' : 'more'} guests a month in all`}.${s.riders[0] === s.riders[1] ? '' : ` It carries ${s.riders[1]} a month, now ${s.riders[0]}.`}`.replace(/^./, (c) => c.toUpperCase())
   },
   yes: (m: string): string => `Hang them, ${m}`,
   no: 'Leave it as it is',

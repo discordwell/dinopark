@@ -14,6 +14,7 @@ import { namelessIn } from '../areas/roamers.ts'
 import { REVOLVER } from '../data/ownHands.ts'
 import { IGNORING } from '../breach/animals/step.ts'
 import { withOneNight } from '../breach/oneNight.ts'
+import { atRest } from '../breach/ownFolk.ts'
 import { PLAYER } from '../data/breach.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -55,7 +56,7 @@ export function layVisit(isle: Parameters<typeof startJourney>[0] & Cuttable, ar
   const cut = cutArea(isle, area, kind === 'calm')
   if (cut === null) throw new Error(`there is no ${area} on this island`)
   const { level } = cut.act, act: BreachAct = { ...cut.act, level: { ...(kind === 'calm' ? calmed(level) : level), detail: { injured: [], culled: [], inRoom: null, scattered: [] }, stations: level.stations.map((s) => ({ ...s, waiting: [] })) } }
-  const night = withOneNight(act, { built: cut.park, how: layingFor(isle, area, kind) }), { breach } = night, laid = kind === 'calm' ? tidied(night.level) : night.level
+  const night = withOneNight(act, { built: cut.park, how: layingFor(isle, area, kind) }), { breach } = night, laid = kind === 'calm' ? atRest(tidied(night.level)) : night.level
   // Those of a range that nobody has named are nobody's in the cut.
   const own = areaOf(isle, area)!, herds = own.ranges.flatMap((r) => {
     const cells = own.site.grounds.find((g) => g.id === r.id)?.cells ?? []

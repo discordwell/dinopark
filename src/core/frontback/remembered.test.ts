@@ -15,7 +15,7 @@ import { fieldOf, layRoute, routeTo, wayTo, type Way } from './ways.ts'
 
 let zoos: readonly FbPark[]
 beforeAll(() => {
-  const crowded = playRunning(59, 'follower', { days: 15 }).run.park, rides = playRunning(12, 'optimiser', { days: 9, lines: 'good', coasters: 'good' }).run.park
+  const crowded = playRunning(59, 'follower', { days: 15, answers: 'closed' }).run.park, rides = playRunning(12, 'optimiser', { days: 9, lines: 'good', coasters: 'good' }).run.park
   zoos = [crowded, furnished(crowded), furnished(rides)]
 }, 120_000)
 

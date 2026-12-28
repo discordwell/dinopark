@@ -58,11 +58,17 @@ export function freeFrom(run: Pick<Run, 'parties' | 'tick'>, piece: Pick<PlayPie
   for (const q of run.parties) if (q.play && q.seat === piece.id) for (const k of q.play.places) free[k] = Math.max(free[k]!, q.play.to)
   return free
 }
+/** Which of a piece's places the children of families have at a tick. */
+export function placesTaken(run: Pick<Run, 'parties'>, id: number, now: number): readonly boolean[] {
+  const out: boolean[] = []
+  for (const q of run.parties) if (q.doing === 'rest' && q.play && q.seat === id && now >= q.play.from && now < q.play.to) for (const k of q.play.places) out[k] = true
+  return out
+}
 /** Somebody sits alone on this see-saw, or will. */
 const alone = (run: Pick<Run, 'parties'>, id: number): boolean => run.parties.reduce((n, q) => n + (q.play && q.seat === id ? q.play.places.length : 0), 0) === 1
 
-/** The turn of a party that comes by, with so many ticks to spare; null: there is no child with it, nothing to play on, no time, or too many wait. */
-export function playFor(run: Pick<Run, 'park' | 'parties' | 'tick'>, p: Pick<Party, 'id' | 'size' | 'at'>, spare: number): { readonly piece: number; readonly play: Play; readonly until: number } | null {
+/** The turn of a party that comes by; null: there is no child with it, nothing to play on, or too many wait. */
+export function playFor(run: Pick<Run, 'park' | 'parties' | 'tick'>, p: Pick<Party, 'id' | 'size' | 'at'>): { readonly piece: number; readonly play: Play; readonly until: number } | null {
   const n = childrenOf(p.size), near = n > 0 ? playsBy(run.park).get(p.at) : undefined
   if (!near) return null
   let best: { readonly piece: number; readonly play: Play; readonly until: number; readonly cost: number } | null = null
@@ -71,7 +77,7 @@ export function playFor(run: Pick<Run, 'park' | 'parties' | 'tick'>, p: Pick<Par
     const { piece, metres } = near[(i + p.id) % near.length]!, walks = Math.ceil(metres / PACE), there = run.tick + walks
     const free = freeFrom(run, piece), places = free.map((_, k) => k).sort((a, b) => free[a]! - free[b]! || a - b).slice(0, n)
     const from = Math.max(there, ...places.map((k) => free[k]!)), to = from + PLAY.ticks, until = to + walks
-    if (from - there > PLAY.waits || until - run.tick > spare) continue
+    if (from - there > PLAY.waits) continue
     // One child by itself goes to a see-saw where another sits alone before anything else, and to an empty one last.
     const cost = from - there + (piece.kind === 'seesaw' && n === 1 ? (alone(run, piece.id) ? -1 : PLAY.waits) : piece.kind === 'swing' ? 0 : PLAY.swingFirst)
     if (!best || cost < best.cost) best = { piece: piece.id, play: { out: run.tick, from, to, places }, until, cost }

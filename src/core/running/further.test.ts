@@ -3,29 +3,31 @@
  * own day has a second half (R406): the money now, or more of it if by that day there is what its party would like to see.
  */
 import { describe, expect, it } from 'vitest'
-import { FURTHER, RUN_ROUNDS } from '../data/running.ts'
+import { FURTHER, RUN_LETTERS, RUN_ROUNDS, RUN_WHEN } from '../data/running.ts'
 import { keepZoo, openZoo } from '../keep/zooKeep.ts'
 import { furtherRow, furtherSaid, furtherView } from '../view/furtherWords.ts'
-import { DAY_TICKS, OPEN_TICKS, ofDay } from './clock.ts'
+import { MONTH_TICKS, monthNamed, months, ofMonth } from './clock.ts'
 import { isThere, shows } from './further.ts'
 import { HURRIED, playRunning } from './play.ts'
 import { cashOf, type Run } from './state.ts'
 import { enter, replay, runs, tickRun, type RunLog } from './step.ts'
 
-/** A zoo in the hour its first ask was met, a day and more before its date. */
+/** What is paid with the post is paid by then, and what a party that came round owes. */
+const POST = months(Math.max(RUN_LETTERS.post, RUN_WHEN.party)) + 1, END = MONTH_TICKS - 1
+/** A zoo as its first ask was met, a month and more before its date. */
 function met(seed = 2): { run: Run; log: RunLog } {
   let at = -1
   const { entries } = playRunning(seed, 'optimiser', { days: 3, pace: HURRIED, onTick(run) { if (at < 0 && run.further) at = run.tick } })
   const log: RunLog = { seed, endsAt: 3, entries: entries.filter((e) => e.tick < at), tick: at }
   return { run: replay(log), log }
 }
-const till = (run: Run, day: number, t: number): void => { while (runs(run) && (run.park.day + 1 < day || ofDay(run.tick) < t)) tickRun(run) }
+const till = (run: Run, day: number, t: number): void => { while (runs(run) && (run.park.day + 1 < day || ofMonth(run.tick) < t)) tickRun(run) }
 const paid = (run: Run): number[] => run.events.flatMap((e) => (e.kind === 'party' ? [e.m] : []))
 
-describe('an ask met before its own day', () => {
-  it('is asked once more by its party, with the day, the three sums and a wish he has not met', () => {
+describe('an ask met before its own month', () => {
+  it('is asked once more by its party, with the month, the three sums and a wish he has not met', () => {
     const { run } = met(), f = run.further!
-    expect(f).toMatchObject({ round: 0, by: RUN_ROUNDS[0]!.days, nowM: RUN_ROUNDS[0]!.grantM, goes: false })
+    expect(f).toMatchObject({ round: 0, by: RUN_ROUNDS[0]!.months, nowM: RUN_ROUNDS[0]!.grantM, goes: false })
     expect(f.moreM).toBeGreaterThan(f.nowM)
     expect(f.elseM).toBeLessThan(f.nowM)
     expect(f.elseM).toBeGreaterThan(f.nowM / 2)
@@ -33,50 +35,51 @@ describe('an ask met before its own day', () => {
     const v = furtherView(run)!
     for (const m of [f.moreM, f.elseM]) expect(v.terms).toContain(`$${m}M`)
     expect(v.now).toContain(`$${f.nowM}M`)
-    expect(v.says).toContain(`day ${f.by}`)
+    expect(v.says).toContain(monthNamed(f.by))
   })
 
   it('pays with the next post as ever where he says nothing, and nothing is left of the question', () => {
     const { run } = met(), day = run.park.day + 1
     expect(furtherRow(run)).toBeNull()
-    till(run, day + 1, 20)
+    while (run.letterAt !== null) tickRun(run)
+    expect(run.park.day + 1).toBeLessThanOrEqual(day + 1)
     expect(paid(run)).toEqual([RUN_ROUNDS[0]!.grantM])
     expect(run.further).toBeUndefined()
     expect(run.sealed).not.toBeNull()
-    till(run, RUN_ROUNDS[0]!.days + 2, 20)
+    till(run, RUN_ROUNDS[0]!.months + 2, POST)
     expect(paid(run)).toHaveLength(1)
   })
 
-  it('waits for the letter\'s own day where he asks them to come; the next letter comes all the same', () => {
+  it('waits for the letter\'s own month where he asks them to come; the next letter comes all the same', () => {
     for (const shown of [false, true]) {
-      const { run } = met(), day = run.park.day + 1, { by, moreM, elseM } = run.further!
+      const { run } = met(), { by, moreM, elseM } = run.further!
       expect(enter(run, { tick: run.tick, kind: 'further', go: true })).toBe(true)
       expect(furtherRow(run)).toMatchObject({ day: by, there: false })
       const had = cashOf(run)
-      till(run, day + 1, 20)
+      while (run.letterAt !== null) tickRun(run)
       expect(paid(run)).toEqual([])
       expect(run.sealed).not.toBeNull()
       // Too late to think better of it: the post has gone by.
       expect(enter(run, { tick: run.tick, kind: 'further', go: false })).toBe(false)
       expect(had).toBeGreaterThan(0)
-      // What they would like, there or not, as they come round on that evening.
+      // What they would like, there or not, as they come round at the end of it.
       if (shown) run.further = { ...run.further!, want: { kind: 'kinds', n: 1 } }
-      till(run, by, OPEN_TICKS)
+      till(run, by, END)
       expect(run.events.findLast((e) => e.kind === 'further')).toMatchObject({ further: { shown } })
       expect(furtherSaid(run.further!).pays).toContain(String(shown ? moreM : elseM))
-      till(run, by + 1, 20)
+      till(run, by + 1, POST)
       expect(paid(run)).toEqual([shown ? moreM : elseM])
       expect(run.further).toBeUndefined()
     }
   }, 60_000)
 
   it('can be thought better of until the next post', () => {
-    const { run } = met(), day = run.park.day + 1
+    const { run } = met()
     expect(enter(run, { tick: run.tick, kind: 'further', go: false })).toBe(false)
     expect(enter(run, { tick: run.tick, kind: 'further', go: true })).toBe(true)
     expect(furtherView(run)!.come).toBeNull()
     expect(enter(run, { tick: run.tick, kind: 'further', go: false })).toBe(true)
-    till(run, day + 1, 20)
+    while (run.letterAt !== null) tickRun(run)
     expect(paid(run)).toEqual([RUN_ROUNDS[0]!.grantM])
   })
 
@@ -115,6 +118,6 @@ it('what each would like is read off his own zoo', () => {
   expect(shows(run, { kind: 'kinds', n: 9 }).has).toBe(new Set(park.pens.map((p) => p.species)).size)
   expect(shows(run, { kind: 'each' })).toEqual({ has: 0, of: pens })
   expect(shows(run, { kind: 'ride', n: 2 }).has).toBeGreaterThan(0)
-  expect(run.past.at(-1)!.dusk).toBeGreaterThan(0)
-  expect(FURTHER.dusk.at * 70).toBeLessThan(DAY_TICKS + 7 * 70)
+  expect(run.past.at(-1)!.most).toBeGreaterThan(0)
+  expect(FURTHER.inside.times).toBeGreaterThan(1)
 }, 60_000)

@@ -35,7 +35,7 @@ export interface LookValues {
   /** Danger: the shield, the news, the board over the pen; the shield as it beats, and while they are only restless. */
   readonly alarm: string; readonly 'alarm-ink': string; readonly beat: string; readonly restless: string
   /** How much of the goal is there; the letters not read; the ground behind a face. */
-  readonly goal: string; readonly unread: string; readonly 'unread-ink': string; readonly face: string
+  readonly goal: string; /** The months gone by, as bars: a plain colour, for it fills a drawing. */ readonly bars: string; readonly unread: string; readonly 'unread-ink': string; readonly face: string
   /** What the pointer says. */
   readonly tip: string; readonly 'tip-ink': string
   readonly type: string; readonly size: string; readonly large: string; readonly small: string; readonly title: string; readonly figure: string

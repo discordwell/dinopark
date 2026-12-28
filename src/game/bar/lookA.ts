@@ -25,7 +25,7 @@ export const LOOK_A: Look = {
     up: '#1b8549', down: RED, good: '#1b7a44', low: RED,
     act: '#efefe7', 'act-ink': INK, 'act-edge': 'inset 0 -2px 0 #cfd1c6', 'act-over': '#e4e5da', 'act-on': RED, 'act-on-ink': '#ffffff', 'act-on-edge': 'inset 0 -2px 0 #8e1a10',
     alarm: RED, 'alarm-ink': '#ffffff', beat: '#ffd9d3', restless: '#a9700f',
-    goal: `linear-gradient(${RED} 0 2px,${ORANGE} 2px 4px,${GOLD} 4px)`, unread: RED, 'unread-ink': '#ffffff', face: GOLD,
+    goal: `linear-gradient(${RED} 0 2px,${ORANGE} 2px 4px,${GOLD} 4px)`, bars: GOLD, unread: RED, 'unread-ink': '#ffffff', face: GOLD,
     tip: INK, 'tip-ink': PAPER,
     type: 'Barlow,system-ui,sans-serif', size: '14.5px', large: '17px', small: '13px', title: '19px', figure: '30px',
     round: '0px', 'round-key': '0px', 'round-tile': '0px', shade: '0 0 0 1px #13272f57,0 5px 0 #0c242842',

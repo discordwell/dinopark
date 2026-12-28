@@ -39,7 +39,7 @@ export type Deed = { readonly area: HeartId; readonly day: number } & (
   /** R438: he rode one of his own coasters round in the dark; `by`: a man who was in that night with him and lives, and has one sentence for it in the morning. */
   | { readonly what: 'train'; readonly coaster: number; readonly by: string }
   /** One came out of its shell; `hour`: of that day. */
-  | { readonly what: 'hatched'; readonly who: number; readonly hour: number }
+  | { readonly what: 'hatched'; readonly who: number }
 )
 export type DeedKind = Deed['what']
 

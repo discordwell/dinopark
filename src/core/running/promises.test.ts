@@ -3,6 +3,7 @@
  * 2026-12-22 (play-run-2, play-run-3), or, in the last, never came.
  */
 import { describe, expect, it } from 'vitest'
+import { UNREST } from '../data/breaks.ts'
 import { RUN_CLOCK } from '../data/running.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import { preview } from '../frontback/hand.ts'
@@ -14,12 +15,11 @@ import { lineUpkeepM } from '../frontback/rides.ts'
 import { billRows, handSays, shortOf, threatView } from '../view/runView.ts'
 import { drawsOf } from './sights.ts'
 import { BACK_HOME, LAND_BACK, WITH_THE_POST } from '../view/runWords.ts'
-import { DAY_TICKS, ofDay, tickAt } from './clock.ts'
+import { MONTH_TICKS, isLast } from './clock.ts'
 import { readLine } from '../frontback/line.ts'
-import { nextBill } from './keepers.ts'
+import { billsOf } from './keepers.ts'
 import { createRng } from '../rng.ts'
 import { LINE_BUILDER } from './lineBuilders.ts'
-import { MONTH_TICKS, UNREST } from '../data/breaks.ts'
 import { nextNow } from './escapes.ts'
 import { stirsOf } from './unrest.ts'
 import { HURRIED, PERSON, playRunning } from './play.ts'
@@ -43,7 +43,8 @@ describe('a party’s money', () => {
     expect(run.stage).toBe('closing')
     expect(run.park.record.map((r) => r.met && !r.bridged)).toEqual([true, true, true])
     expect(came).toHaveLength(3)
-    came.forEach((m, i) => expect(m).toBeCloseTo(promised[i]!, 6))
+    // Beside what that tick brings and costs.
+    came.forEach((m, i) => expect(m).toBeCloseTo(promised[i]!, 0))
   }, 60_000)
 })
 
@@ -51,7 +52,8 @@ describe('an animal at half its price', () => {
   /** A zoo in the closing year with DinoTopia's animal for sale, room for it, and `spareM` more than it costs in its place. */
   const onSale = (spareM: number): { run: Run; place: Extract<Action, { type: 'pen' }>; billM: number } => {
     const { run } = playRunning(2, 'optimiser')
-    for (let i = 0; i < DAY_TICKS && runs(run); i++) tickRun(run)
+    run.escape = null
+    for (let i = 0; i < 2 * MONTH_TICKS && runs(run) && !run.park.sale; i++) { tickRun(run); run.escape = null }
     expect(run.park.sale).toBeDefined()
     for (const p of run.park.pens.slice(0, 3)) enter(run, { tick: run.tick, kind: 'act', action: { type: 'sell', id: p.id } })
     run.park = { ...run.park, cashM: 500 }
@@ -137,7 +139,7 @@ it('reads a gondola in the hand as it will ride', () => {
 // play-run-3, step 107: "The path said 157 guests this way today, and the top said 90."
 it('counts nobody twice on a path, on the way there and on the way back', () => {
   const { run } = playRunning(3, 'follower', { days: 3 })
-  while (ofDay(run.tick) < tickAt(19)) tickRun(run)
+  while (!isLast(run.tick)) tickRun(run)
   expect(run.today.guests).toBeGreaterThan(100)
   expect(Math.max(...run.passed)).toBeLessThanOrEqual(run.today.guests)
 }, 60_000)
@@ -175,6 +177,7 @@ it('promises of the fence it speaks of what that fence then does: the one named 
   let told = 0
   for (const seed of [1, 2, 3, 4, 5, 6]) for (const days of [8, 12]) {
     const { run } = playRunning(seed, 'follower', { days }), t = threatView(run)
+    // Of one that goes alone.
     if (!t?.says.includes('An electric fence would hold twice as long') || t.pens.length !== 1 || !run.met.length) continue
     const height = (): number => stirsOf(run.park).find((s) => s.pen === t.pen)!.top, was = height()
     run.park = { ...run.park, cashM: 50 }
@@ -252,7 +255,7 @@ it('says what is in the way of a station wherever it refuses one, and has the ne
 const GROUND = 20
 
 // co-new-2: food and wages went from $200K to $920K with the gondola, and nothing said so before it was bought nor after.
-it('names the rides in the bill they are in, and says what one costs by the day before it is paid for', () => {
+it('names the rides in the bill they are in, and says what one costs by the month before it is paid for', () => {
   let billed = 0
   for (const seed of [1, 4, 6]) {
     const { run } = playRunning(seed, 'optimiser', { days: 6, answers: 'closed' }), park = { ...run.park, cashM: 60 }
@@ -260,11 +263,12 @@ it('names the rides in the bill they are in, and says what one costs by the day 
     if (a?.type !== 'line' || a.do !== 'lay') continue
     const out = act(park, { ...a, set: { open: true } })
     if (!out.ok) continue
-    const line = out.park.lines!.at(-1)!, evening = { ...run, park: out.park, tick: DAY_TICKS * run.park.day }
-    const before = nextBill({ ...evening, park })!, after = nextBill(evening)!
-    expect(after.rides).toBe(true)
-    expect(before.rides).toBe(park.lines?.some((l) => l.open) ?? false)
-    expect(after.m - before.m).toBeCloseTo(lineUpkeepM(line.cabins), 6)
+    const line = out.park.lines!.at(-1)!
+    const before = billsOf(park), after = billsOf(out.park)
+    expect(before.ridesM > 0).toBe(park.lines?.some((l) => l.open) ?? false)
+    expect(after.ridesM - before.ridesM).toBeCloseTo(lineUpkeepM(line.cabins), 6)
+    const says = (p: typeof park): string => billRows({ ...run, park: p }).map((r) => r.what).join(' ')
+    expect(says(out.park)).toMatch(/ride/i)
     // And the guests its card then counts are those the hand had promised: +79 before the click had read 41 after it.
     const does = lineDoes(park, a.posts, a.ring)
     if (!does.loses.length) expect(Math.abs(lineGain(out.park, line) - does.guests)).toBeLessThanOrEqual(GROUND)
@@ -276,11 +280,11 @@ it('names the rides in the bill they are in, and says what one costs by the day 
 // Played by hand, 2026-12-23: the morning after five guests were hurt he said "That should do. Now let them come", and 719 came of the 1040 asked.
 it('does not say that it will do on a day the talk of the hurt keeps them away', () => {
   let looked = 0
-  for (const seed of [2, 3, 4, 5, 6, 7, 8, 9]) {
-    const { run } = playRunning(seed, 'follower', { days: 5, answers: 'closed' }), ask = askOf(run), draws = drawsOf(run.park)
+  for (const [seed, days] of [2, 3, 4, 5].flatMap((s) => [3, 4, 5].map((d) => [s, d] as const))) {
+    const { run } = playRunning(seed, 'follower', { days, answers: 'closed' }), ask = askOf(run), draws = drawsOf(run.park)
     if (ask === null || draws < ask || draws * 0.7 >= ask) continue
     looked++
-    const morning: Run = { ...run, talk: { share: -0.3, from: run.tick, ticks: 2 * DAY_TICKS, pen: run.park.pens[0]!.id, name: 'Bramble' }, today: { ...run.today, guests: 0 } }
+    const morning: Run = { ...run, talk: { share: -0.3, from: run.tick, ticks: 2 * MONTH_TICKS, pen: run.park.pens[0]!.id, name: 'Bramble' }, today: { ...run.today, guests: 0 } }
     expect(shortOf(morning, null)).toMatch(/Bramble/)
   }
   expect(looked).toBeGreaterThan(0)

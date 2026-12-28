@@ -2,14 +2,14 @@
 import { describe, expect, it } from 'vitest'
 import { ROUNDS } from '../data/frontBack.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
-import { RUN_CLOCK, RUN_ESCAPE, RUN_ROUNDS, RUN_START_M } from '../data/running.ts'
+import { RUN_CLOCK, RUN_ESCAPE, RUN_LETTERS, RUN_ROUNDS, RUN_START_M, RUN_WHEN } from '../data/running.ts'
+import { UNREST, WEIGHT } from '../data/breaks.ts'
 import { reading } from '../frontback/hand.ts'
 import type { Action } from '../frontback/actions.ts'
 import { newFbPark, penEnds } from '../frontback/park.ts'
 import { startEscape } from '../control/escape.ts'
 import { best, penSpots } from '../testing/runningSpots.ts'
-import { DAY_TICKS, OPEN_TICKS, tickAt } from './clock.ts'
-import { MONTH_TICKS, UNREST, WEIGHT } from '../data/breaks.ts'
+import { DAYLIGHT, MONTH_TICKS, dateOf, isAt, lightAt, monthNamed, months } from './clock.ts'
 import { breakOut, caseNow } from './escapes.ts'
 import { pull } from './guests.ts'
 import { playRunning } from './play.ts'
@@ -23,7 +23,8 @@ const zoo = (seed = 7): Run => startRun({ seed, endsAt: 3 })
 function go(run: Run, ticks: number): void {
   for (let i = 0; i < ticks && runs(run); i++) tickRun(run)
 }
-const toDay = (run: Run, day: number, tick = 0): void => go(run, (day - 1) * DAY_TICKS + tick - run.tick)
+/** On to a month, the first is 1, and so far into it. */
+const to = (run: Run, month: number, tick = 0): void => go(run, (month - 1) * MONTH_TICKS + tick - run.tick)
 const put = (run: Run, species: 'triceratops' | 'stegosaurus' | 'gallimimus'): boolean => {
   const action = best(run.park, species)
   return action !== null && enter(run, { tick: run.tick, kind: 'act', action })
@@ -40,26 +41,60 @@ describe('the clock', () => {
     expect(again.past.some((d) => d.guests > 0)).toBe(true)
   })
 
-  it('counts in a whole day as many guests as the stars promise', () => {
+  // The owner, 2026-12-27: "measured in months", as in RollerCoaster Tycoon.
+  it('has months and years for a date, from March, year 1 on', () => {
+    expect([0, 3, 9, 10, 15].map(dateOf)).toEqual(['March, year 1', 'June, year 1', 'December, year 1', 'January, year 2', 'June, year 2'])
+    expect(monthNamed(1)).toBe('March')
+    for (let t = 0; t < 3 * MONTH_TICKS; t += 7) expect(lightAt(t, false)).toBe(DAYLIGHT)
+  })
+
+  it('lets guests come at one rate and go when they have had enough, and brings nothing on the first of a month', () => {
+    const { run, entries } = playRunning(5, 'follower', { days: 8 }), again = startRun({ seed: 5, endsAt: 3 }), tenths = Array.from({ length: 10 }, () => 0), first: string[] = []
+    for (const e of [...entries, null]) {
+      while (again.tick < (e?.tick ?? run.tick) && runs(again)) {
+        const had = again.today.guests, told = again.told
+        tickRun(again)
+        if (again.park.day >= 4 && again.today.guests > had) tenths[Math.floor(((again.tick % MONTH_TICKS) / MONTH_TICKS) * 10)]! += again.today.guests - had
+        if (again.tick % MONTH_TICKS < 5) first.push(...again.events.slice(again.events.length - (again.told - told)).map((x) => x.kind))
+      }
+      if (e) enter(again, e)
+    }
+    const mean = tenths.reduce((n, x) => n + x, 0) / 10
+    for (const n of tenths) expect(n / mean).toBeGreaterThan(0.6)
+    for (const n of tenths) expect(n / mean).toBeLessThan(1.5)
+    expect(first.filter((k) => !['month', 'pay', 'held', 'fetched', 'out'].includes(k))).toEqual([])
+    expect(run.parties.length).toBeGreaterThan(0)
+  }, 60_000)
+
+  it('counts the guests of the last 1,080 ticks, whatever the date', () => {
+    const run = zoo()
+    put(run, 'triceratops')
+    to(run, 3, 400)
+    const came = run.came
+    // Those of the first part of this month and of the rest of the last one.
+    expect(came).toBeGreaterThan(run.today.guests)
+    expect(came).toBeLessThanOrEqual(run.past.at(-1)!.guests + run.today.guests)
+    expect(run.cameAt.reduce((n, x) => n + x, 0)).toBe(came)
+  })
+
+  it('counts in a whole month as many guests as the stars promise', () => {
     const run = zoo()
     put(run, 'triceratops')
     put(run, 'stegosaurus')
-    toDay(run, 3)
+    to(run, 3)
     expect(run.past[1]!.guests).toBeGreaterThanOrEqual(Math.floor(reading(run.park).guests * 0.98))
     expect(run.past[1]!.guests).toBeLessThanOrEqual(reading(run.park).guests + 5)
   })
 
-  it('fills a new pen over the next hours, and sends everyone home by the next morning', () => {
+  it('fills a new pen over a while, and has people in the zoo at every time of the month', () => {
     const run = zoo()
     put(run, 'triceratops')
-    toDay(run, 1, tickAt(17.5))
-    const { byHalf } = run.today
-    const of = (from: number): number => [0, 1, 2, 3].reduce((n, i) => n + (byHalf[from + i] ?? 0), 0)
-    const early = of(0), late = of(8)
+    const tenth = (): number => { const had = run.today.guests; go(run, 108); return run.today.guests - had }
+    const early = tenth()
+    to(run, 1, 750)
+    const late = tenth()
     expect(late).toBeGreaterThan(early * 2)
-    expect(run.parties.length).toBeGreaterThan(0)
-    toDay(run, 2, 1)
-    expect(run.parties).toEqual([])
+    for (let i = 0; i < 12; i++) { go(run, 108); expect(run.parties.length).toBeGreaterThan(0) }
   })
 
   it('keeps one account: what came in, less what was spent, is what is there', () => {
@@ -88,38 +123,47 @@ describe('the clock', () => {
 })
 
 describe('the asks', () => {
-  it('stamps an ask met as its last guest comes in, and the next letter lies there at dawn', () => {
+  it('stamps an ask met as its last guest comes in, and the next letter lies there a while after', () => {
     const run = zoo()
     put(run, 'triceratops')
     put(run, 'stegosaurus')
-    while (!run.events.some((e) => e.kind === 'stamp') && run.tick < 3 * DAY_TICKS) go(run, 1)
-    expect(run.today.counted).toBeGreaterThanOrEqual(ROUNDS[0]!.guests)
-    expect(run.today.counted).toBeLessThan(ROUNDS[0]!.guests + 6)
+    while (!run.events.some((e) => e.kind === 'stamp') && run.tick < 3 * MONTH_TICKS) go(run, 1)
+    expect(run.came).toBeGreaterThanOrEqual(ROUNDS[0]!.guests)
+    expect(run.came).toBeLessThan(ROUNDS[0]!.guests + 6)
     expect(run.park.record.at(-1)).toMatchObject({ round: 0, met: true, firstDeadline: true })
-    const day = run.park.day
-    toDay(run, day + 2, 15)
+    go(run, months(RUN_LETTERS.post) - 1)
+    expect(run.sealed).toBeNull()
+    go(run, 1)
     expect(run.sealed?.round).toBe(1)
+    // Opened in the first half of a month that one is counted, later it is not.
+    while (!isAt(run.tick, 0.1)) go(run, 1)
+    const { sealed, park } = run
     enter(run, { tick: run.tick, kind: 'open' })
     expect(run.park.round).toBe(1)
-    expect(run.park.deadline).toBe(run.park.day + RUN_ROUNDS[1]!.days)
+    expect(run.park.deadline).toBe(run.park.day + RUN_ROUNDS[1]!.months)
+    run.park = park
+    run.sealed = sealed
+    while (!isAt(run.tick, 0.7)) go(run, 1)
+    enter(run, { tick: run.tick, kind: 'open' })
+    expect(run.park.deadline).toBe(run.park.day + RUN_ROUNDS[1]!.months + 1)
   })
 
-  it('gives a near miss one day more, a far one the bridge once, and then stamps it missed, with the clock running on', () => {
+  it('gives a near miss one month more, a far one the bridge once, and then stamps it missed, with the clock running on', () => {
     const near = zoo()
     // Just short: the ask as it would be with a tenth less.
     put(near, 'triceratops')
-    toDay(near, 3, OPEN_TICKS - 1)
-    near.today.counted = Math.ceil(ROUNDS[0]!.guests * 0.93)
-    go(near, 2)
+    to(near, 3, MONTH_TICKS - 2)
+    near.came = Math.ceil(ROUNDS[0]!.guests * 0.93)
+    go(near, 1)
     expect(near.park.late).toBe(true)
     expect(near.park.deadline).toBe(4)
     const far = zoo()
-    toDay(far, 3, OPEN_TICKS + 1)
+    to(far, 3, MONTH_TICKS - 1)
     expect(far.park.bridged).toBe(true)
-    toDay(far, far.park.deadline, OPEN_TICKS + 1)
+    to(far, far.park.deadline, MONTH_TICKS - 1)
     expect(far.park.record.at(-1)).toMatchObject({ round: 0, met: false, bridged: true })
     expect(runs(far)).toBe(true)
-    toDay(far, far.park.day + 2, 15)
+    go(far, months(RUN_LETTERS.post))
     expect(far.sealed?.round).toBe(1)
   })
 })
@@ -138,7 +182,7 @@ describe('the guests', () => {
     }
     expect(most).toBeGreaterThan(24)
     enter(run, { tick: 0, kind: 'act', action: far! })
-    toDay(run, 2, OPEN_TICKS)
+    to(run, 2, months(0.7))
     const pen = run.park.pens[0]!.id
     expect(run.today.pens.get(pen)!.gaveUp.far).toBeGreaterThan(0)
     expect(run.draw.get(pen)!.word).toBeLessThan(1)
@@ -148,7 +192,7 @@ describe('the guests', () => {
   it('find their way home when the pen they walk to is sold and its path taken up under them', () => {
     const run = zoo()
     put(run, 'triceratops')
-    toDay(run, 1, tickAt(12))
+    to(run, 1, months(0.7))
     expect(run.parties.length).toBeGreaterThan(1)
     enter(run, { tick: run.tick, kind: 'act', action: { type: 'sell', id: run.park.pens[0]!.id } })
     go(run, 400)
@@ -163,7 +207,7 @@ describe('an escape', () => {
   const outAtNoon = (): Run => {
     const run = zoo()
     put(run, 'triceratops')
-    toDay(run, 1, tickAt(13))
+    to(run, 1, months(0.4))
     run.park = { ...run.park, round: 1 }
     expect(breakOut(run, caseNow(run)!)).toBe(true)
     return run
@@ -191,11 +235,11 @@ describe('an escape', () => {
     expect(run.tick).toBe(at + RUN_ESCAPE.beforeTicks + 1)
     expect(run.shut.has(pen.id)).toBe(true)
     expect(run.park.broken).toEqual([])
-    go(run, RUN_ESCAPE.shutTicks + 1)
+    go(run, months(RUN_ESCAPE.shut) + 1)
     expect(run.shut.has(pen.id)).toBe(false)
   })
 
-  it('that killed people breaks the pen, and keeps some away for days', () => {
+  it('that killed people breaks the pen, and keeps some away for months', () => {
     const run = outAtNoon()
     const pen = run.park.pens[0]!
     go(run, 500)
@@ -218,7 +262,7 @@ describe('an escape', () => {
     expect(again.met).toEqual(run.met)
   })
 
-  it('comes first a day after the keepers do, a quiet one and alone, and then never within a month of the last', () => {
+  it('comes first a while after the keepers do, a quiet one and alone, and then never within a month of the last', () => {
     for (const seed of [1, 2, 3, 4]) {
       const { escapes } = playRunning(seed, 'careful', { days: 14 })
       expect(escapes.length).toBeGreaterThanOrEqual(1)
@@ -235,16 +279,22 @@ describe('the year the zoo has to close', () => {
     expect(run.stage).toBe('closing')
     return run
   }
-  it('turns a month each dawn with the zoo still earning and still built in, names the island, and lets the player go', () => {
+  it('goes on month by month with the zoo still earning and still built in, names the island, and lets the player go', () => {
     const run = closing()
     const cash = cashOf(run)
     expect(enter(run, { tick: run.tick, kind: 'move' })).toBe(false)
-    go(run, DAY_TICKS)
+    go(run, MONTH_TICKS)
     expect(run.move!.month).toBe(1)
     expect(cashOf(run)).toBeGreaterThan(cash)
     expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'rename', id: run.park.pens[0]!.id, name: 'Fern' } })).toBe(true)
-    for (let m = 1; m < MOVE_CLOCK.nothingGreatMonth + MOVE_CLOCK.leaseAfter; m++) go(run, DAY_TICKS)
-    expect(run.events.some((e) => e.kind === 'news' && e.news === 'lease')).toBe(true)
+    // It is said a while into the month.
+    const heard = new Set<string>()
+    for (let i = 0; i < (MOVE_CLOCK.nothingGreatMonth + MOVE_CLOCK.leaseAfter - 1) * MONTH_TICKS + months(RUN_WHEN.news); i++) {
+      const { told } = run
+      go(run, 1)
+      for (const e of run.events.slice(run.events.length - (run.told - told))) if (e.kind === 'news') heard.add(e.news)
+    }
+    expect([...heard]).toContain('lease')
     const left = cashOf(run)
     expect(enter(run, { tick: run.tick, kind: 'move' })).toBe(true)
     expect(run.stage).toBe('moved')
@@ -252,7 +302,7 @@ describe('the year the zoo has to close', () => {
   })
   it('moves the player at the year’s end', () => {
     const run = closing()
-    go(run, DAY_TICKS * (MOVE_CLOCK.months + 1))
+    go(run, MONTH_TICKS * (MOVE_CLOCK.months + 1))
     expect(run.stage).toBe('moved')
     expect(run.move!.moved!.forced).toBe(true)
     // Staying on is worth less each month once the island is named: the last month draws well under the best.
@@ -261,7 +311,7 @@ describe('the year the zoo has to close', () => {
   })
 })
 
-it('has three speeds, the first a day of under two minutes', () => {
+it('has three speeds, the first a month of under two minutes', () => {
   expect(RUN_CLOCK.speeds).toHaveLength(3)
-  expect(DAY_TICKS / RUN_CLOCK.ticksASecond).toBeLessThan(120)
+  expect(MONTH_TICKS / RUN_CLOCK.ticksASecond).toBeLessThan(120)
 })

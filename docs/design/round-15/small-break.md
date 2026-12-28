@@ -117,15 +117,15 @@ near its top goes with it. Nothing else is thrown, but whether it rains (one in 
 | triceratops, hungry | 3.3 | 6.7 |
 | triceratops, fed | never | never |
 
-THREAT is how near the next one is to its top. It names the very one that will go, says when ("any day now", "in about 3 months"), why, and what would settle it. One
-that can go any day looks over its fence, and leans on it if it is electric.
+THREAT is how near the next one is to its top. It names the very one that will go, says when ("any time now", "in about 3 months"), why, and what would settle it. One
+that can go any time looks over its fence, and leans on it if it is electric.
 
 After a break nobody goes for a month, and the others are three tenths quieter. The first is owed to everybody, in the zoo, and is a quiet animal, alone. On the island
 whoever has met none by the third month meets one, a quiet animal or a runner if he has one, and the great one waits for it.
 
 *Measured* (`node tools/play/unrest.ts`; 24 zoos of 15 to 17 months, 8 islands of 30). The zoo's first comes in month 3.5 to 4.9. Then, for one who buys no
-fence, a break every 6 months in the zoo and every 2.2 on the island; for one who puts an electric fence round whoever THREAT says goes any day now, every
-10 to 14, and 3.5. THREAT had named the one that went for 1.5 months in the middle, and said "any day now" of it for 0.7 to 0.9 of one; never for less than a tenth.
+fence, a break every 6 months in the zoo and every 2.2 on the island; for one who puts an electric fence round whoever THREAT says goes any time now, every
+10 to 14, and 3.5. THREAT had named the one that went for 1.5 months in the middle, and said "any time now" of it for 0.7 to 0.9 of one; never for less than a tenth.
 
 **Whose fault a death was** (`src/core/control/fault.ts`), for each one, from the rules:
 - **Hard.** In the last fifteen seconds one of his teams had the animal in reach of a live round for long enough to drop it, and did not: darts, no order, or

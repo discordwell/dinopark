@@ -3,21 +3,21 @@
  * which of his areas, who goes round and on what, past which of his things, what goes up into the sky or out on the water, and which ride runs last. Its evening is
  * the zoo's last one (running/lastDay.ts), on his island. It is asked for by nobody, stands on no list, and each costs more than the last.
  *
- * Until noon of the day it can be changed or called off, and all of it is his again; so is what was paid for whoever is gone by its morning. No
- * animal tries its fence on that day, and what ends the island's days does not begin on it.
+ * Until its month is half over it can be changed or called off, and all of it is his again; so is what was paid for whoever is gone as that begins. No
+ * animal tries its fence in that month, and what ends the island's days does not begin in it.
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { OWN_DAY, type HeartId } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
-import { happenedTo, isleDay } from '../frontback/moments.ts'
+import { happenedTo } from '../frontback/moments.ts'
 import { penById } from '../frontback/park.ts'
 import { rideById } from '../frontback/rides.ts'
-import { ofDay, tickAt } from '../running/clock.ts'
-import { ridesOpen } from '../running/evening.ts'
+import { lightAt } from '../running/clock.ts'
+import { ridesOpen, stillTime } from '../running/evening.ts'
 import { walkWay } from '../running/walkWay.ts'
 import { readIsle } from './reading.ts'
 import { changed, livingBy, type Living } from './roamers.ts'
-import { areaOf, type Isle } from './state.ts'
+import { areaOf, isleDate, type Isle } from './state.ts'
 
 /** One of his animals, by the area and the pen it lives in; one loose on a range by its number there (R425). */
 export interface Lives { readonly area: HeartId; readonly pen: number }
@@ -72,7 +72,9 @@ export const ownDayM = (isle: Isle, d: Pick<OwnDayAsked, 'walk' | 'sky' | 'water
 /** There may be such days: he owns so many areas. Before that nothing says so. */
 export const mayHaveDays = (isle: Pick<Isle, 'areas' | 'ownDays'>): boolean => isle.areas.length >= OWN_DAY.areas || (isle.ownDays?.length ?? 0) > 0
 /** It can still be changed: it is not here yet, or it is not noon. */
-export const ownDayOpen = (isle: Pick<Isle, 'ownDays' | 'day'>, tick: number): boolean => { const d = ownDayAhead(isle); return d !== null && (d.on > isle.day || ofDay(tick) < tickAt(OWN_DAY.till)) }
+export const ownDayOpen = (isle: Pick<Isle, 'ownDays' | 'day'>, tick: number): boolean => { const d = ownDayAhead(isle); return d !== null && (d.on > isle.day || stillTime(tick)) }
+/** The hour whose light lies on the island at a tick (fractions allowed): day all year, but in the last third of a month with a day of his own. */
+export const isleLight = (isle: Pick<Isle, 'ownDays' | 'day'>, tick: number): number => lightAt(tick, ownDayNow(isle) !== null)
 
 export type OwnDayRefused = 'few' | 'held' | 'when' | 'name' | 'nobody' | 'way' | 'who' | 'ride' | 'many' | 'cash'
 /** Why it cannot be so; null where it can. What an earlier plan had cost is his again first. */
@@ -80,7 +82,7 @@ export function ownDayRefused(isle: Isle, tick: number, a: OwnDayAsked): OwnDayR
   if (!mayHaveDays(isle)) return 'few'
   const ahead = ownDayAhead(isle)
   if (ahead && !ownDayOpen(isle, tick)) return 'held'
-  if (!Number.isInteger(a.ahead) || a.ahead < (ahead ? Math.min(OWN_DAY.ahead[0], Math.max(0, ahead.on - isle.day)) : OWN_DAY.ahead[0]) || a.ahead > OWN_DAY.ahead[1] || (a.ahead === 0 && ofDay(tick) >= tickAt(OWN_DAY.till))) return 'when'
+  if (!Number.isInteger(a.ahead) || a.ahead < (ahead ? Math.min(OWN_DAY.ahead[0], Math.max(0, ahead.on - isle.day)) : OWN_DAY.ahead[0]) || a.ahead > OWN_DAY.ahead[1] || (a.ahead === 0 && !stillTime(tick))) return 'when'
   if (!a.name.trim()) return 'name'
   if (!a.walk.length) return 'nobody'
   const area = areaOf(isle, a.area)
@@ -119,7 +121,7 @@ export function ownDayPull(isle: Pick<Isle, 'ownDays' | 'day'>): number {
 }
 /** Those of the guests here now who sleep on the island: whoever has come by boat for his day goes home at night, and no letter counts them (it had paid for itself by the letters it met; tools/play/ownDays.ts). */
 export const staying = (isle: Isle): number => (ownDayNow(isle) ? Math.min(isle.guests, Math.round(readIsle(isle).guests)) : isle.guests)
-/** Nightfall: how many are here for it. */
+/** The end of its month: how many are here for it. */
 export function ownDayDusk(isle: Isle): Isle { const d = ownDayNow(isle); return d ? withDay(isle, { ...d, came: isle.guests }) : isle }
 /** On the day: what is on it, by how much there is and not by what it cost him this time. */
 export function drawsOn(d: Pick<OwnDay, 'walk' | 'sky' | 'water' | 'ride'>): number {
@@ -128,14 +130,14 @@ export function drawsOn(d: Pick<OwnDay, 'walk' | 'sky' | 'water' | 'ride'>): num
 }
 
 /**
- * Dawn. Yesterday's is over: who was there is counted, and it has happened to all who went round. Today's is held with whoever is here, and what was paid for
- * the others comes back; with nobody left to go round, or no way to go, there is none, and all of it does. `told`: what is said of it this morning.
+ * A month begins. The last one's is over: who was there is counted, and it has happened to all who went round. This one's is held with whoever is here, and what was paid for
+ * the others comes back; with nobody left to go round, or no way to go, there is none, and all of it does. `told`: what is said of it now.
  */
 export function ownDayDawn(isle: Isle): { readonly isle: Isle; readonly told: OwnDay | null; readonly backM: number } {
   const d = ownDayAhead(isle)
   if (!d || d.on > isle.day) return { isle, told: null, backM: 0 }
   if (d.on < isle.day) {
-    const over = { ...d, guests: d.came ?? isle.guests }, when = isleDay(d.on + 1)
+    const over = { ...d, guests: d.came ?? isle.guests }, when = isleDate(isle, d.on)
     const areas = isle.areas.map((a) => {
       const mine = d.walk.filter((w) => w.area === a.id && livingBy(a, w.pen)?.species === w.species), had = { what: 'day', when, ride: d.name, on: a.id } as const
       if (!mine.length) return a

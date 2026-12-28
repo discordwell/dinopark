@@ -161,11 +161,11 @@ await driveBuild(3000, async (page, url) => {
     const first = zoo.entries.find((e) => e.kind === 'act')!
     check(await page.evaluate((e) => (window as Win).__run!.enter(e), first) || true, 'something is built')
     await lay(stands(zooAt(12)))
-    await goOn(/The zoo, day \d+, with \d+ animal/)
+    await goOn(/The zoo, \w+, year \d+, with \d+ animal/)
     await page.waitForFunction(() => (window as Win).__run !== undefined)
     await zooOn(4)
     const before = await page.evaluate(() => { const r = (window as Win).__run!.run(); return { tick: r.tick, pens: r.park.pens.length, cash: r.park.cashM + r.flowM } })
-    await goOn(/The zoo, day/)
+    await goOn(/The zoo, \w+, year/)
     await page.waitForFunction(() => (window as Win).__run !== undefined)
     const after = await page.evaluate(() => { const r = (window as Win).__run!.run(); return { tick: r.tick, pens: r.park.pens.length } })
     check(after.tick >= before.tick && after.tick < before.tick + 300 && after.pens === before.pens, `the zoo at tick ${after.tick} with ${after.pens} pens, left at ${before.tick}`)
@@ -176,8 +176,8 @@ await driveBuild(3000, async (page, url) => {
     const at = zoo.entries.findIndex((e) => e.kind === 'out')
     const out = zoo.entries[at] as Extract<(typeof zoo.entries)[number], { kind: 'out' }>
     await lay(stands(zooAt(at + 1)))
-    await goOn(/The zoo, day/)
-    await throughAnEscape(zooOn, /The zoo, day/, () => page.evaluate(() => { const { park } = (window as Win).__control!.escape(); return { ...park, kind: Array.from(park.kind), owner: Array.from(park.owner), pathParent: Array.from(park.pathParent), laneParent: Array.from(park.laneParent) } }) as never, out.case)
+    await goOn(/The zoo, \w+, year/)
+    await throughAnEscape(zooOn, /The zoo, \w+, year/, () => page.evaluate(() => { const { park } = (window as Win).__control!.escape(); return { ...park, kind: Array.from(park.kind), owner: Array.from(park.owner), pathParent: Array.from(park.pathParent), laneParent: Array.from(park.laneParent) } }) as never, out.case)
     await zooOn(150)
     check(await page.evaluate(() => { const r = (window as Win).__run!; return r.run().escape === null && r.control() === null }), 'and the chair turns back to the zoo')
   }
@@ -186,7 +186,7 @@ await driveBuild(3000, async (page, url) => {
     console.log('move')
     await lay(stands(zooAt(zoo.entries.length)))
     for (const time of ['first', 'after a reload']) {
-      await goOn(/The zoo, (day|month)/)
+      await goOn(/The zoo(, | in its last year, )\w+, year/)
       await page.locator('.mv .card').waitFor()
       check(await page.locator('.mv .card .sum').isVisible(), `the last card and its sum, ${time}`)
     }
@@ -194,7 +194,7 @@ await driveBuild(3000, async (page, url) => {
     await page.locator('.mv .back').click()
     await page.waitForFunction(() => (window as Win).__run?.run().stage === 'closing')
     check(!(await page.locator('.mv').count()), 'back from the last card, the zoo goes on')
-    await goOn(/The zoo, month/)
+    await goOn(/The zoo in its last year, \w+, year/)
     await page.waitForFunction(() => (window as Win).__run !== undefined)
     await page.waitForTimeout(2000)
     check((await stage()) === 'closing' && !(await page.locator('.mv').count()), 'and is the zoo still after a reload')
@@ -204,7 +204,7 @@ await driveBuild(3000, async (page, url) => {
     await page.waitForFunction(() => (window as Win).__areas !== undefined)
     const crates = await page.evaluate(() => (window as Win).__areas!.isle().crates.map((c) => c.name))
     same([...crates].sort(), zoo.run.park.pens.map((p) => p.name).sort(), 'the island, with every animal in its crate')
-    await goOn(/The island, day 1, one zone/)
+    await goOn(/The island, \w+, year \d+, one zone/)
     await page.waitForFunction(() => (window as Win).__areas !== undefined)
     same(await page.evaluate(() => (window as Win).__areas!.isle().crates.map((c) => c.name)), crates, 'and again after a reload')
   }
@@ -213,19 +213,19 @@ await driveBuild(3000, async (page, url) => {
     console.log('island')
     const run = until('out')
     await lay(stands({ at: 'island', isle: encodeIsle({ run }, Date.now()) }))
-    await goOn(/The island, day/)
-    await throughAnEscape(isleOn, /The island, day/, () => page.evaluate(() => { const { park } = (window as Win).__control!.escape(); return { ...park, kind: Array.from(park.kind), owner: Array.from(park.owner), pathParent: Array.from(park.pathParent), laneParent: Array.from(park.laneParent) } }) as never, run.escape!.case)
+    await goOn(/The island, \w+, year/)
+    await throughAnEscape(isleOn, /The island, \w+, year/, () => page.evaluate(() => { const { park } = (window as Win).__control!.escape(); return { ...park, kind: Array.from(park.kind), owner: Array.from(park.owner), pathParent: Array.from(park.pathParent), laneParent: Array.from(park.laneParent) } }) as never, run.escape!.case)
   }
 
   const evening = wanted('night') || wanted('morning') || wanted('journey') ? until('big') : null
   if (wanted('night')) {
     console.log('night')
     await lay(stands({ at: 'island', isle: encodeIsle({ run: evening! }, Date.now()) }))
-    await goOn(/The island, day/)
+    await goOn(/The island, \w+, year/)
     while (!(await page.evaluate(() => (window as Win).__dino?.ready === true))) { await isleOn(0.5); await page.waitForTimeout(200) }
     check((await kept())?.at === 'island' || (await kept())?.at === 'night', 'the island gives way to the night')
     await page.evaluate(() => { const d = (window as Win).__dino!; for (let i = 0; i < 24 * 30; i++) { d.act({ hold: { moveZ: i > 500 ? 1 : 0 } } as never); d.step(1 / 30) } })
-    await goOn(/The island, the night of day/)
+    await goOn(/The island at night, \w+, year/)
     await page.waitForFunction(() => (window as Win).__dino?.ready === true)
     const left = (await kept()) as Extract<Stands, { at: 'night' }>
     check(left.at === 'night', 'it was kept as a night')
@@ -253,7 +253,7 @@ await driveBuild(3000, async (page, url) => {
     check(act.breach.leaving !== undefined, `a scripted player is at the town's gate at ${(act.breach.tick / 1800).toFixed(1)} minutes`)
     const isle = encodeIsle({ run: evening! }, Date.now())
     await lay(stands({ at: 'night', isle, night: encodeNight({ ...act, seed: act.seed as Seed }, Date.now()) }))
-    await goOn(/the night of day/)
+    await goOn(/The island at night, \w+, year/)
     await page.waitForFunction(() => (window as Win).__dino?.ready === true)
     await page.mouse.click(480, 200)
     for (let i = 0; i < 40 && (await page.evaluate(() => (window as Win).__dino!.state().game.act)) === 'breach'; i++) await page.evaluate(() => { const d = (window as Win).__dino!; d.act({ hold: { moveZ: 1 } } as never); for (let k = 0; k < 30; k++) d.step(1 / 30) })
@@ -261,7 +261,7 @@ await driveBuild(3000, async (page, url) => {
     await page.evaluate(() => (window as Win).__dino!.step(1))
     const after = (await kept()) as Extract<Stands, { at: 'island' }>
     check(after.at === 'island' && after.isle.includes('"night":{"ending"'), 'the morning is kept as the card comes up')
-    await goOn(/The island, day/)
+    await goOn(/The island, \w+, year/)
     await page.waitForFunction(() => (window as Win).__areas !== undefined)
     await isleOn(1)
     const day = await page.evaluate(() => (window as Win).__areas!.isle().day)
@@ -279,7 +279,7 @@ await driveBuild(3000, async (page, url) => {
     }
     const opened = async (act: BreachAct): Promise<void> => {
       await lay(stands({ at: 'night', isle, night: encodeNight(act, Date.now()) }))
-      await goOn(/the night of day/)
+      await goOn(/The island at night, \w+, year/)
       await page.waitForFunction(() => (window as Win).__dino?.ready === true)
     }
     for (const legs of [1, 2]) {
@@ -299,7 +299,7 @@ await driveBuild(3000, async (page, url) => {
     for (let i = 0; i < 40 && (await page.evaluate(() => (window as Win).__dino!.state().game.act)) === 'breach'; i++) await page.evaluate(() => { const d = (window as Win).__dino!; d.act({ hold: { moveZ: 1 } } as never); for (let k = 0; k < 30; k++) d.step(1 / 30) })
     await page.evaluate(() => (window as Win).__dino!.step(1))
     check(((await kept()) as Stands).at === 'island', 'the morning is kept as the card comes up')
-    await goOn(/The island, day/)
+    await goOn(/The island, \w+, year/)
     await page.waitForFunction(() => (window as Win).__areas !== undefined)
     await isleOn(1)
     check(await page.evaluate(() => (window as Win).__areas!.isle().day) === there.day + 1, 'and is the next one')
@@ -318,7 +318,7 @@ await driveBuild(3000, async (page, url) => {
     check(built, 'something is built in it')
     const there = (): Promise<(string | null)[]> => page.evaluate(() => ['dinopark.game', 'dinopark.game.2', 'dinopark.game.3'].map((k) => (JSON.parse(localStorage.getItem(k) ?? 'null') as { says?: { where: string } } | null)?.says?.where ?? (localStorage.getItem(k) ? 'a game' : null)))
     const two = await there()
-    check(two[0] !== null && /day 1, with 1 animal/.test(two[1] ?? '') && two[2] === null, `two games: ${two.join(' | ')}`)
+    check(two[0] !== null && /, year 1, with 1 animal/.test(two[1] ?? '') && two[2] === null, `two games: ${two.join(' | ')}`)
     await page.goto(url('index.html'))
     await page.locator('.plate [data-c=games]').click()
     await page.locator('.gm li').first().waitFor()
@@ -376,7 +376,7 @@ await driveBuild(3000, async (page, url) => {
         await lay({ [KEY]: save })
         if (isTooOld(save)) { check(/too old/.test(await told('versions')), 'is a log that today\'s rules refuse, and he is told'); continue }
         if (isBefore(save)) { check(/before the squares/.test(await told('versions')), 'is from before the squares, and he is told'); continue }
-        await goOn(part === 'night' ? /the night of day/ : part.startsWith('island') ? /The island, day/ : /The zoo, (day|month)/)
+        await goOn(part === 'night' ? /The island at night, \w+, year/ : part.startsWith('island') ? /The island, \w+, year/ : /The zoo(, | in its last year, )\w+, year/)
         if (part === 'night') {
           await page.waitForFunction(() => (window as Win).__dino?.ready === true)
           const now = await page.evaluate(() => { const g = (window as Win).__dino!.state().game; return g.act === 'breach' ? { tick: g.breach.tick, rounds: g.breach.rounds } : null })
@@ -445,7 +445,7 @@ await driveBuild(3000, async (page, url) => {
       const run = startIsle({ ...isle, big, outs: Math.max(1, isle.outs), lastOver: isle.day * DAY_TICKS })
       await lay(stands({ at: 'island', isle: encodeIsle({ run }, Date.now()) }))
       all = await settingsToo()
-      await goOn(/The island, day/)
+      await goOn(/The island, \w+, year/)
       await page.waitForFunction(() => (window as Win).__areas !== undefined)
       await isleOn(1)
       await page.evaluate((id) => (window as Win).__areas!.enter(id), at.id)

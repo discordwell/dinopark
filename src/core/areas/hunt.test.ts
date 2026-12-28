@@ -5,11 +5,10 @@ import { playEscape, type Commander } from '../control/escape.ts'
 import { resultOf, type EscapeResult, type Went } from '../control/result.ts'
 import type { Case } from '../control/state.ts'
 import { CREW } from '../data/areas.ts'
-import { ROSTER } from '../data/risk.ts'
 import { TURNS, W } from '../frontback/park.ts'
 import { TODAY } from '../keep/shape.ts'
 import { isleShape } from '../keep/isleShape.ts'
-import { DAY_TICKS, tickAt } from '../running/clock.ts'
+import { MONTH_TICKS, months } from '../running/clock.ts'
 import { worksHere } from '../view/crewWords.ts'
 import { BACK_HOME } from '../view/runWords.ts'
 import { areaAct } from './acts.ts'
@@ -31,10 +30,10 @@ const stationed = ((): Isle => {
   throw new Error('no ground for a station')
 })()
 const STATION = areaOf(stationed, 'landing')!.site.buildings.find((b) => b.kind === 'station')!.id
-/** The next escape of it, played by somebody at the desk; the clock stands at `hour`. */
-function hunted(desk: Commander, isle: Isle = stationed, hour = 13, seed = SEED): { readonly r: IsleRun; readonly result: EscapeResult } {
+/** The next escape of it, played by somebody at the desk; four tenths of the month are gone. */
+function hunted(desk: Commander, isle: Isle = stationed, seed = SEED): { readonly r: IsleRun; readonly result: EscapeResult } {
   const r = startIsle(isle)
-  for (let i = 0; i < tickAt(hour); i++) tickIsle(r)
+  for (let i = 0; i < months(0.4); i++) tickIsle(r)
   const { site } = areaOf(r.isle, 'landing')!, out: Case = { kind: 'hunter', pens: [site.pens.find((p) => p.species === 'dilophosaurus' || p.species === 'velociraptor')!.id], rain: false, seed, road: 0 }
   enterIsle(r, { tick: r.tick, kind: 'out', area: 'landing', case: out })
   while (isleRuns(r)) tickIsle(r)
@@ -42,10 +41,8 @@ function hunted(desk: Commander, isle: Isle = stationed, hour = 13, seed = SEED)
   expect(enterIsle(r, { tick: r.tick, kind: 'result', result })).toBe(true)
   return { r, result }
 }
-/** Whoever is nearest goes straight at it, the station among them, with darts to the end; the keepers fetch what sleeps by themselves. */
-const stationOnly: Commander = (e) => commander('first-timer', { arms: 'stun' })(e)
 /** A break in which the station's darts take it: in some it goes home by itself, everybody indoors. */
-const SEED = Array.from({ length: 30 }, (_, i) => i + 1).find((seed) => { const { result } = hunted(commander('first-timer', { arms: 'stun' }), stationed, 13, seed); return result.animals[0]!.fate === 'carried' })!
+const SEED = Array.from({ length: 30 }, (_, i) => i + 1).find((seed) => { const { result } = hunted(commander('first-timer', { arms: 'stun' }), stationed, seed); return result.animals[0]!.fate === 'carried' })!
 
 describe('who brought it home', () => {
   it('is said by name where the four work at the station that went, and nobody else is named', () => {
@@ -72,21 +69,22 @@ describe('who brought it home', () => {
 })
 
 describe('where they are after it', () => {
-  it('is out with the truck, then before their door till the next dawn, all of them, whatever the hour', () => {
+  it('is out with the truck, then before their door for the rest of the month, all of them', () => {
     const { r } = hunted(commander('first-timer', { arms: 'stun' })), at = (tick: number) => FOUR.map((_, i) => whereIs(r.isle, i, tick)?.kind ?? 'out'), hunt = huntToday(r.isle)!
     expect(at(r.tick)).toEqual(['out', 'out', 'out', 'out'])
     expect(worksHere(FOUR, menOut(r.isle, r.tick))).toBe('Out with the truck.')
     expect(hunt.back - r.tick).toBe(CREW.hunt.near)
-    for (let tick = hunt.back; tick < (r.isle.day + 1) * DAY_TICKS; tick += 10) expect(at(tick)).toEqual(['post', 'post', 'post', 'post'])
+    for (let tick = hunt.back; tick < (r.isle.day + 1) * MONTH_TICKS; tick += 10) expect(at(tick)).toEqual(['post', 'post', 'post', 'post'])
     expect(worksHere(FOUR, menOut(r.isle, hunt.back))).toBe('Reyes, Dana, Marsh and Abara work here.')
   }, 60_000)
-  it('is never away from a door by day where one of them works alone, and he goes to the wreath as the lamps are lit', () => {
+  it('is hardly ever away from a door where one of them works alone, and he goes to the wreath late in the month', () => {
     const landing = areaOf(stationed, 'landing')!, fallen = { ...stationed, areas: stationed.areas.map((a) => (a === landing ? { ...a, site: { ...a.site, fallen: [{ name: 'Okafor', building: STATION }] } } : a)) }
-    const alone = withCrew(fallen, { men: ['Dana'], lost: [{ name: 'Okafor', how: 'fell' }] }), kinds = (isle: Isle, from: number, to: number): string[] => { const out: string[] = []; for (let h = from; h < to; h += 0.25) out.push(...isle.crew!.men.map((_, i) => whereIs({ ...isle, day: isle.crew!.day + 1 }, i, tickAt(h))!.kind)); return out }
-    expect(new Set(kinds(alone, 7, CREW.alone.from))).toEqual(new Set(['post']))
-    expect(new Set(kinds(alone, CREW.alone.from, 21))).toEqual(new Set(['wreath']))
-    // Of several one goes in the afternoon, and the others are there.
-    for (let h = 7; h < 21; h += 0.25) expect(kinds(fallen, h, h + 0.25).filter((k) => k === 'post').length).toBeGreaterThanOrEqual(3)
+    const alone = withCrew(fallen, { men: ['Dana'], lost: [{ name: 'Okafor', how: 'fell' }] }), kinds = (isle: Isle, from: number, to: number): string[] => { const out: string[] = []; for (let s = from; s < to; s += 0.02) out.push(...isle.crew!.men.map((_, i) => whereIs({ ...isle, day: isle.crew!.day + 1 }, i, Math.ceil(s * MONTH_TICKS))!.kind)); return out }
+    expect(new Set(kinds(alone, 0, CREW.alone.from - 0.001))).toEqual(new Set(['post']))
+    expect(new Set(kinds(alone, CREW.alone.from, CREW.alone.to - 0.001))).toEqual(new Set(['wreath']))
+    expect(new Set(kinds(alone, CREW.alone.to, 1))).toEqual(new Set(['post']))
+    // Of several one goes, and the others are there.
+    for (let s = 0; s < 1; s += 0.02) expect(kinds(fallen, s, s + 0.01).filter((k) => k === 'post').length).toBeGreaterThanOrEqual(3)
   })
 })
 
@@ -104,7 +102,7 @@ describe('what they tell of it', () => {
     return { r, hunt, name: it.name, result }
   }
   const cart = (pen: number[]): Went => ({ kind: 'keepers', building: -5, men: 2, down: 0, fired: 0, took: [], brought: pen })
-  const pen = nextOut(stationed, stationed.day * DAY_TICKS)!.case.pens[0]!
+  const pen = nextOut(stationed, stationed.day * MONTH_TICKS)!.case.pens[0]!
 
   it('has their names in the report', () => {
     const { hunt, name, result } = told({}, {}, 'carried', [cart([pen])]), { men } = hunt.trucks[0]!

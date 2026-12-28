@@ -17,7 +17,7 @@ import { LAST_DAY } from '../../core/data/running.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { TURNS, penById, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../core/frontback/park.ts'
 import { rideById } from '../../core/frontback/rides.ts'
-import { DAY_TICKS, ofDay } from '../../core/running/clock.ts'
+import { MONTH_TICKS, ofMonth } from '../../core/running/clock.ts'
 import { lastDayNow } from '../../core/running/lastDay.ts'
 import type { Run } from '../../core/running/state.ts'
 import { cellCentre } from '../builder/fbScene.ts'
@@ -201,9 +201,9 @@ export function createWalkShow(scene: Scene): WalkShow {
       if (!day || !lay) { strike(); from.clear(); calls.clear(); steps.clear(); pools.visible = false; rockets = 0; town.frame(null, seconds); return null }
       time += seconds
       if (stood?.of !== lay) raise(lay)
-      const t = ofDay(run.tick) + frac, { line, stand } = lay, of = lineUp(run.park, day), moved = new Map<string, Partial<EntityView> | null>(), more: EntityView[] = [], walkers: WalkerAt[] = [], passing: Passing[] = []
+      const t = ofMonth(run.tick) + frac, { line, stand } = lay, of = lineUp(run.park, day), moved = new Map<string, Partial<EntityView> | null>(), more: EntityView[] = [], walkers: WalkerAt[] = [], passing: Passing[] = []
       build(run.park, of)
-      const k = Math.min(1.22, Math.max(1, half / 46)), out = t >= EVENING.away && t < DAY_TICKS, { nose } = noseAt(lay, of, t)
+      const k = Math.min(1.22, Math.max(1, half / 46)), out = t >= EVENING.away && t < MONTH_TICKS, { nose } = noseAt(lay, of, t)
       const goesIn = Math.max(0, (t - EVENING.goes[0]) / (EVENING.goes[1] - EVENING.goes[0])) * (line.long - stand + 40)
       // Those before the last go on into the tent while it stands.
       const on = Math.max(0, (t - EVENING.stands) / (EVENING.over - EVENING.stands)) * 130

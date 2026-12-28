@@ -27,7 +27,8 @@ import { SH, SW, castIs, cellOfSpot, cornerSpot, hasCome, isDear, kindOn, laidOn
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
 
 import type { Run } from '../../core/running/state.ts'
-import { besideTheWay, middleOfSpot, towardWalk } from '../../core/view/gardenRow.ts'
+import { besideTheWay, freeFront, middleOfSpot, towardWalk } from '../../core/view/gardenRow.ts'
+import { isFolkThing } from '../../core/data/folk.ts'
 import { darkWalk, gardenList, goldRow, pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
 import { cratedNames } from '../../core/view/cutSays.ts'
 import { CAME_ALONG, COMES_TO, CRATED, DRAW_HINT, PEN_HINT, FIELD_HINT, FOR_LOOKS, GARDEN_SAYS, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PLATE, PIECE_NAME, STATUE_STANDS, TAKE_UP } from '../../core/view/gardenWords.ts'
@@ -108,7 +109,10 @@ export interface GardenHand {
   draws(): boolean
   /** A click in the tab. */
   pressed(action: string, data: DOMStringMap): void
-  hold(kind: Held | null): void
+  /** `once`: it is built for somebody, and is put down when one of it stands. */
+  hold(kind: Held | null, once?: boolean): void
+  /** Such a thing is in hand. */
+  forOne(): boolean
   /** One out of its crate, into the hand. */
   unbox(id: number): void
   turn(): void
@@ -197,6 +201,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
    * bought another of the same for $1.5M (day-7, D361).
    */
   let stands = false
+  /** It is built for somebody, who wants one of it (13 "People"). */
+  let forOne = false
   /** A press that draws: the spots it has crossed. */
   let line: { i: number; j: number }[] | null = null
   /** What the last click laid. */
@@ -262,7 +268,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       }
       return best ?? { spot: cornerSpot(cell) + 1 + SW, turn: 'south' }
     }
-    const facing = turned || SCENERY[kind].run ? turn : (place === 'pen' ? penAround(park, spotUnder(at.x, at.z))?.turn : towardWalk(park, at)) ?? turn
+    const facing = turned || SCENERY[kind].run ? turn : (isFolkThing(kind) || kind === 'swing' ? freeFront(park, kind, at) : place === 'pen' ? penAround(park, spotUnder(at.x, at.z))?.turn : towardWalk(park, at)) ?? turn
     const [w, d] = spanOf(kind, facing)
     const sx = Math.min(SW - w, Math.max(0, Math.round(at.x / SPOT.metres - w / 2))), sy = Math.min(SH - d, Math.max(0, Math.round(at.z / SPOT.metres - d / 2)))
     const but = new Set(moving ? [moving.id] : [])
@@ -460,7 +466,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     if (sort && !moving) { const now = host.park(); takeSort(now, sortNow(now) ?? sorts(now, held)[0]); if (!sort) held = null; return }
     // One rule for all of them: what is in hand stays there until Escape or another choice. A rack had left it where a lamp stayed, and the clicks after it
     // opened animals' cards and moved the view (day-3, 2026-12-25). Only a piece that stood already, taken up to go elsewhere, is put down there.
-    if (moving) { moving = null; held = null }
+    if (moving || forOne) { moving = null; held = null; forOne = false }
     else stands = p.kind === 'statue'
   }
 
@@ -559,6 +565,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       return { tab: 'garden', small: true, tiles, ...(under ? { under } : {}) }
     },
     holding: () => held,
+    forOne: () => forOne && held !== null,
     ink: () => (held && held !== 'take' ? inkOf(held) : 0),
     draws: () => held === 'take' || (held !== null && moving === null && boxed(host.park()) === undefined && EVERY[held] !== undefined),
     pressed(action, data) {
@@ -580,7 +587,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
         host.play('ui.click', 0.6)
       }
     },
-    hold(kind) {
+    hold(kind, once = false) {
+      forOne = once
       gives = kind !== null && kind !== held
       stands = false
       held = kind

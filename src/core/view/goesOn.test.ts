@@ -10,7 +10,7 @@ import { playRunning } from '../running/play.ts'
 import { aimAt, litFor, withAim, type Hold } from './lineView.ts'
 
 let parks: readonly FbPark[] = []
-beforeAll(() => { parks = [5, 7, 101].map((seed) => ({ ...playRunning(seed, 'follower', { days: 6, gardens: 'none' }).run.park, cashM: 400 })) }, 120_000)
+beforeAll(() => { parks = [5, 7, 101].map((seed) => ({ ...playRunning(seed, 'follower', { days: 6, gardens: 'none', answers: 'closed' }).run.park, cashM: 400 })) }, 120_000)
 
 const middle = (cell: number): { readonly x: number; readonly y: number } => ({ x: xOf(cell) + 0.5, y: yOf(cell) + 0.5 })
 /** A press there with that in the hand: what it holds after it, as the hand keeps it. */

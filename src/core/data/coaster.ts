@@ -64,8 +64,8 @@ export const COASTER_RUN = {
   standTicks: 30,
   /** Ticks between two trains, at least, over the stand. */
   apart: 24,
-  /** How full a day's trains are at best, one with another: people come when they like, and some trains leave with seats free. [measured] */
-  full: 0.8,
+  /** How full a month's trains are at best, one with another: people come when they like, and some trains leave with seats free. [measured; 0.8 while the trains stood at night, for as many people] */
+  full: 0.69,
   /** Squares from one train to the next where they stand one behind the other. */
   queue: 1.75,
   /** A train's cars, the seats in each that are drawn, and the people a train takes. */

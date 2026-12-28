@@ -23,19 +23,19 @@ export const SAY_HOST = {
   /** The switch in the Build list. */
   title: 'Beds and seats', me: 'I count them', him: 'The hotel manager',
   stands: (wanted: number, rooms: number, seats: number): string => `${wanted} want to come, for ${rooms} rooms and ${seats} seats.`,
-  /** Among the bills, from the dawn on until it is paid; and said that morning. */
-  bill: `Planes at ${HOST.hour}:00`,
-  ordered: (seats: number, m: number): string => `I have ordered planes with ${seats} seats: ${money(m)}, at ${HOST.hour}:00.`,
+  /** Among the bills until it is paid; and said as he orders them. */
+  bill: 'Larger planes, ordered',
+  ordered: (seats: number, m: number): string => `I have ordered planes with ${seats} seats, for ${money(m)}.`,
   landed: (seats: number): string => `The larger planes are here, with ${seats} seats.`,
   notNow: 'I sent the larger planes back: the money was needed elsewhere.',
   /** His row while beds are wanting. */
   wanting: (n: number): string => `${n} more would come if they had a bed`,
   one: (area: Pick<Area, 'id' | 'name'>, planes: boolean): string => `One more resort ${there(area)}${planes ? ', and larger planes' : ''}`,
-  brings: (m: number): string => `${moneyDelta(m)} a day`,
+  brings: (m: number): string => `${moneyDelta(m)} a month`,
   leave: 'Not now',
   sign: 'Best windows',
   /** Under a resort in the hand that the seats would hold back (D354). */
-  withPlanes: (m: number, bringsM: number): string => `With larger planes, ${money(m)} more: brings ${money(bringsM)} a day`,
+  withPlanes: (m: number, bringsM: number): string => `With larger planes, ${money(m)} more: brings ${money(bringsM)} a month`,
   /** And where they come with it. */
   comeWith: (m: number): string => `${money(m)} of it for larger planes`,
 } as const
@@ -85,7 +85,7 @@ export const SAY_ROOMS = {
   spotters: 'Let at half the price, to people who love planes.',
   let: 'Let it to people who love planes', back: 'Let it as before',
   /** Under the button: what it would do. */
-  would: (rooms: number, m: number): string => `${rooms > 0 ? `Half the price, and ${rooms} more rooms let` : `The full price, and ${-rooms} rooms empty again`}: ${moneyDelta(m)} a day`,
+  would: (rooms: number, m: number): string => `${rooms > 0 ? `Half the price, and ${rooms} more rooms let` : `The full price, and ${-rooms} rooms empty again`}: ${moneyDelta(m)} a month`,
 } as const
 const worths = new WeakMap<Isle['areas'], Map<string, { readonly rooms: number; readonly m: number } | null>>()
 /** What letting a house the other way would do, worked out once for an island as it stands. */

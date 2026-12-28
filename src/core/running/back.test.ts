@@ -24,11 +24,14 @@ const ground = (): unknown => [run.park.decor ?? [], run.park.pens, [...run.park
 beforeAll(() => {
   run = playRunning(5, 'careful', { days: 6 }).run
   run.park = { ...run.park, cashM: run.park.cashM + 300 }
+  run.escape = null
+  // No post brings money in the meantime.
+  run.letterAt = null
   while (run.tick % DAY_TICKS !== 40) tickRun(run)
 }, 120_000)
 
 describe('Z in the zoo', () => {
-  it('goes back over everything he laid, moved, took up and set down that day, with hours between, and all its money', () => {
+  it('goes back over everything he laid, moved, took up and set down that month, with time between, and all its money', () => {
     const before = ground(), old = run.park.decor![0]!, flows = (): number => run.today.takenM - run.today.keptM - run.today.escapesM, start = cashOf(run) - flows()
     const steps: (() => void)[] = [
       ...Array.from({ length: 5 }, () => () => does(lays('fountain'))),

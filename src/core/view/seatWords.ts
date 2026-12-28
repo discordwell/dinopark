@@ -20,7 +20,7 @@ export const SEAT_WORDS = {
   /** When he goes, chosen while he looks for the place: the owner, 2026-12-27, "you can choose whether to visit during park hours or night hours"; and by night with his hunters in their pens or out of them. */
   hours: { park: 'In park hours', calm: 'At night', hunted: 'At night, the hunters out' },
   /** One of them had him, and he is back over his plan. */
-  caught: 'It caught you. Your park is as you left it.',
+  caught: 'It caught you.',
   /** By night: what he does at a gondola's lever and a coaster's, on a tower's ladder, and out of a cabin along its cable; and by a cabin that waits for him with its door open. */
   get cable(): string { return `Hold ${KEY.use}: the gondola comes.` },
   get brake(): string { return `Hold ${KEY.use}: the train goes.` },

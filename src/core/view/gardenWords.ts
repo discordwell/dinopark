@@ -9,6 +9,7 @@ const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n ==
 export const PIECE_NAME: Readonly<Record<SceneryKind, string>> = {
   flowers: 'Flowers', hedge: 'Hedge', trees: 'Trees', bench: 'Bench', lamp: 'Lamp', swing: 'Swing', seesaw: 'See-saw', sandpit: 'Sandpit', wall: 'Wall', stall: 'Stall', fountain: 'Fountain', arch: 'Arch',
   topiary: 'Topiary', statue: 'Statue', roof: 'Roof', rack: 'Rack', pool: 'Pool', shade: 'Shade', post: 'Post', stone: 'The stone',
+  easel: 'Painter’s deck', telescope: 'Telescope', bandstand: 'Bandstand', kites: 'Kite meadow', phone: 'Phone box', tap: 'Tap and beds', shelter: 'Shelter', cycles: 'Bicycle rack', fireplace: 'Fireplace',
 }
 /** Its styles, in the order they are drawn. */
 export const LOOK_NAME: Readonly<Partial<Record<SceneryKind, readonly string[]>>> = {
@@ -24,7 +25,7 @@ export const IN_A_PEN = 'In a pen'
 /** On the island, where they cost nothing (scenery.ts forLooks) and bring nobody but to a window: before one the animal at its pool is a second thing to look at (reading.ts lookedAt). */
 export const FOR_LOOKS = {
   over: 'In a pen, and for a window', price: 'Free',
-  window: (at: string, m: string): string => `Out of a window here: ${at}, ${m} a night more`,
+  window: (at: string, m: string): string => `Out of a window here: ${at}, ${m} a month more`,
   gold: 'On the gold a window has it in sight.',
 } as const
 export const PIECE_BUTTON = { wheel: 'Wheel', nearer: 'Nearer', turn: 'Turn', away: 'Put away', move: 'Move', take: (m: string): string => `Take up +${m}`, crate: 'Into a crate' } as const
@@ -65,7 +66,7 @@ export const GARDEN_SAYS = {
   rests: (names: string): string => `A rest on the way to ${names}.`,
   tooSoon: 'Too near the gate: nobody is tired yet.',
   sits: 'People who have walked a while sit down here.',
-  passes: (n: number): string => `About ${n} a day come past.`,
+  passes: (n: number): string => `About ${n} a month come past.`,
   /** Everybody buys at one stall a visit. */
   soldTo: 'They have all been to a stall by then.',
   lit: (names: string): string => `The walk to ${names} is lit: people stay later.`,
@@ -95,11 +96,12 @@ export const NOT_HERE: Readonly<Record<'off-site' | 'parcel-closed' | 'ground' |
 }
 export const NO_CASH = (needM: string, haveM: string): string => `${needM}, and we have ${haveM}.`
 
-/** A piece clicked: what became of it today. */
+/** A piece clicked: what became of it this month. */
 export const PIECE_SAYS = {
-  sat: (n: number): string => (n ? `${count(n, 'guest')} sat down here today.` : 'Nobody has sat here today.'),
-  bought: (n: number, m: string): string => (n ? `${count(n, 'guest')} bought something here today: ${m}.` : 'Nobody has bought anything today.'),
-  looked: (n: number): string => (n ? `${count(n, 'guest')} stopped to look today.` : 'Nobody has stopped here today.'),
+  sat: (n: number): string => (n ? `${count(n, 'guest')} sat down here this month.` : 'Nobody has sat here this month.'),
+  bought: (n: number, m: string): string => (n ? `${count(n, 'guest')} bought something here this month: ${m}.` : 'Nobody has bought anything this month.'),
+  used: (n: number): string => (n ? `${count(n, 'guest')} stopped here this month.` : 'Nobody has stopped here this month.'),
+  looked: (n: number): string => (n ? `${count(n, 'guest')} stopped to look this month.` : 'Nobody has stopped here this month.'),
   hides: (names: string): string => `It hides the works from the guests at ${names}.`,
   statue: (name: string): string => `${name}, for good.`,
 } as const

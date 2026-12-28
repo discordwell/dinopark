@@ -13,6 +13,7 @@ import { likenessOf, setNow, standing, standsInOn, statueFor } from '../../core/
 import { countsOn, isDone, isStatueOf } from '../../core/areas/setBy.ts'
 import { broughtLeft, withBrought } from '../../core/areas/brought.ts'
 import { withStone } from '../../core/areas/stone.ts'
+import { withAsked } from '../../core/areas/folk.ts'
 import { areaOf, inWords, nameOf, withArea, type Area, type Isle, type Party } from '../../core/areas/state.ts'
 import { PARTY_COUNTS, PARTY_ELSEWHERE, PARTY_FROM, PARTY_HAND, PARTY_OF_OTHER, PARTY_VIOLET } from '../../core/view/partyWords.ts'
 import { SCENERY, SPOT, forLooks, type SceneryKind } from '../../core/data/scenery.ts'
@@ -92,7 +93,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     const area = areaOf(isle, at)!
     const brought = isle.brought ? broughtLeft(isle) : undefined
     const same = kept?.isle.stone === isle.stone && kept?.site === area.site && kept.ride === area.ride && kept.park.cashM === isle.cashM && kept.park.day === isle.day && kept.park.brought === brought
-    kept = { isle, at, site: area.site, ride: area.ride, park: same ? kept!.park : withStone(isle, withBrought(isle, lent(area, isle.day, isle.cashM))) }
+    kept = { isle, at, site: area.site, ride: area.ride, park: same ? kept!.park : withAsked(isle, withStone(isle, withBrought(isle, lent(area, isle.day, isle.cashM)))) }
     return kept.park
   }
   const hand = createGardenHand(overlay, { park, run: () => host.run()!, act: host.act, play: host.play, screenOf: host.screenOf, others: host.others, moments: host.moments, ground: host.active, pointer: host.pointer, pageOf: host.pageOf, look: host.look, aside: host.aside, covered: host.covered })

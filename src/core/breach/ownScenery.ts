@@ -29,6 +29,7 @@ import { openingPoint } from './opening.ts'
 import { DROPS, onGround, sentTo, walksOf } from './wayThrough.ts'
 import { flatPosts, lineSpots } from './cableways.ts'
 import { coasterSpots, flatCoasters, underRails } from './coasters.ts'
+import { folkFloors } from './ownFolk.ts'
 import { flatTunnels, tunnelSpots } from './tunnels.ts'
 
 // ---------------------------------------------------------------- what of a piece is solid
@@ -195,7 +196,7 @@ function clearPlaces(level: BreachLevel): { readonly at: Vec2; readonly metres: 
 }
 
 /** How high what stands of his comes, over its box: what a cabin has to clear (cableways.ts). As the art draws them. */
-const TOPS: Readonly<Partial<Record<OwnPiece['kind'], number>>> = { trees: 9, wall: 4.7, stall: 5, fountain: 6, arch: 9, topiary: 6.2, statue: 11.8, roof: 7, shade: 11.5, post: 4.5, lamp: 7, swing: 4.1, sandpit: 2.9 }
+const TOPS: Readonly<Partial<Record<OwnPiece['kind'], number>>> = { trees: 9, wall: 4.7, stall: 5, fountain: 6, arch: 9, topiary: 6.2, statue: 11.8, roof: 7, shade: 11.5, post: 4.5, lamp: 7, swing: 4.1, sandpit: 2.9, easel: 3.8, telescope: 4.9, bandstand: 7.4, kites: 5.6, phone: 3.9, shelter: 3.6, fireplace: 2.5 }
 /** Half as wide as it is drawn, at its widest. */
 const widthOf = (p: OwnPiece): number => (p.kind === 'shade' ? 4.5 : p.kind === 'statue' ? 5 : Math.max(...SCENERY[p.kind].spots) * 3 - 0.5)
 export const topsOf = (level: BreachLevel): { readonly box: { readonly min: Vec2; readonly max: Vec2 }; readonly top: number }[] => (level.own?.pieces ?? []).flatMap((p) => {
@@ -222,9 +223,11 @@ export function ownStands(level: BreachLevel, park: ParkState, down: ReadonlySet
 }
 
 function standing(bare: BreachLevel, pieces: readonly NightPiece[]): BreachLevel {
+  // The decks of what is his garden's; the stations' stay.
+  const { floors: had, ...own } = bare.own ?? {}, floors = [...(had ?? []).filter((f) => f.piece === undefined), ...folkFloors(pieces)]
   return {
     ...withColliders(bare, [...bare.geometry.colliders, ...pieces.flatMap((p) => bodiesOf(p, p.y, p.broken === true))]),
-    own: { ...bare.own, pieces, water: pieces.flatMap((p) => (p.runs === true && p.broken !== true ? [{ x: p.x, z: p.z, y: p.y }] : [])) },
+    own: { ...own, ...(had || floors.length ? { floors } : {}), pieces, water: pieces.flatMap((p) => (p.runs === true && p.broken !== true ? [{ x: p.x, z: p.z, y: p.y }] : [])) },
   }
 }
 

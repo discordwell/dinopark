@@ -10,6 +10,7 @@ import type { Vec2 } from '../geom/vec2.ts'
 import { metresOf, offLine, pointAlong } from '../journey/roadLine.ts'
 import { alongRoads } from '../paper/isle.ts'
 import { hypot2, atan2 } from '../geom/exactMath.ts'
+import { MONTH_TICKS, ofMonth } from '../running/clock.ts'
 import { areaUnder, waysOn, type Area, type Isle } from './state.ts'
 
 /** `day`: isle.day of the morning after. */
@@ -58,21 +59,22 @@ export const roadsShut = (all: readonly LitterNow[], isle: Pick<Isle, 'areas'>):
   onRoad.set(key, known)
   return known
 })
-/** Where each of them is at an hour of the day. The lorries come one after another, so that one man can see them all. */
-export function litterNow(isle: Isle, hour: number): readonly LitterNow[] {
+/** Where each of them is at a tick. The lorries come one after another, so that one man can see them all. */
+export function litterNow(isle: Isle, tick: number): readonly LitterNow[] {
+  const now = ofMonth(tick) / MONTH_TICKS
   const goes = new Map<number, number>()
   return (isle.litter ?? []).flatMap((l, i): LitterNow[] => {
     const last = l.day + LITTER.lies[l.what], nth = goes.get(last) ?? 0, key = `${l.what}:${i}`, lies: LitterNow = { key, what: l.what, at: { x: l.x, z: l.z }, turn: l.turn }
     goes.set(last, nth + 1)
     if (isle.day < last) return [lies]
     if (isle.day > last) return []
-    const comes = LITTER.from + (nth % LITTER.aDay) * LITTER.apart, off = comes + LITTER.loads
-    if (hour < comes) return [lies]
+    const comes = LITTER.from + (nth % LITTER.aMonth) * LITTER.apart, off = comes + LITTER.loads
+    if (now < comes) return [lies]
     const way = wayOff(isle, l)
     if (!way) return [lies]
     const beside = Math.min(LITTER.stands, metresOf(way))
-    if (hour < off) return [{ ...lies, lorry: { at: pointAlong(way, beside).at, turn: turnAt(way, beside), drives: false } }]
-    const s = (hour - off) * LITTER.anHour
+    if (now < off) return [{ ...lies, lorry: { at: pointAlong(way, beside).at, turn: turnAt(way, beside), drives: false } }]
+    const s = (now - off) * LITTER.metres
     if (s + beside >= metresOf(way)) return []
     return [{ key, what: l.what, at: pointAlong(way, s).at, turn: turnAt(way, s + 0.1), lorry: { at: pointAlong(way, s + beside).at, turn: turnAt(way, s + beside), drives: true } }]
   })

@@ -7,8 +7,8 @@ import type { SpeciesId } from '../../contract/park.ts'
 import type { FenceKind } from './frontBack.ts'
 import { RUN_CLOCK } from './running.ts'
 
-/** A month is as long on the clock as a day was: 108 seconds at the first speed (R441; the coordinating session, 2026-12-27). */
-export const MONTH_TICKS = (RUN_CLOCK.night - RUN_CLOCK.dawn) * RUN_CLOCK.hourTicks + RUN_CLOCK.nightTicks
+/** A month on the clock: 108 seconds at the first speed (R441). */
+export const MONTH_TICKS = RUN_CLOCK.monthTicks
 
 /**
  * An animal's unrest climbs each month by its temper, and faster by what it lacks. Its fence says how high it can climb: at the top it

@@ -17,7 +17,6 @@ import type { Action } from '../../core/frontback/actions.ts'
 import { rideById, ridesOf } from '../../core/frontback/rides.ts'
 import { penById, type FbPark } from '../../core/frontback/park.ts'
 import { cutBy } from '../../core/view/cutSays.ts'
-import { lineClock } from '../../core/running/clock.ts'
 import { rodeIn } from '../../core/running/ride.ts'
 import type { Run } from '../../core/running/state.ts'
 import type { HandRow } from '../../core/view/lineView.ts'
@@ -116,10 +115,10 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
       h.card(false, 0)
     },
     has,
-    frame: (seconds, half, mpp, runs, tick, cabins) => (areaOf(host.isle(), host.active()) && has(host.active()) ? of(host.active()).frame(tick, seconds, half, mpp, runs && lineClock(tick) > lineClock(tick - 1), cabins) : null),
+    frame: (seconds, half, mpp, runs, tick, cabins) => (areaOf(host.isle(), host.active()) && has(host.active()) ? of(host.active()).frame(tick, seconds, half, mpp, runs, cabins) : null),
     beside(id, seconds, half, mpp, runs, tick) {
       if (ridesOf(areaOf(host.isle(), id)?.site ?? {}).length === 0) return null
-      const h = of(id), also = h.frame(tick, seconds, half, mpp, runs && lineClock(tick) > lineClock(tick - 1))
+      const h = of(id), also = h.frame(tick, seconds, half, mpp, runs)
       return { also, trains: h.trains(), glass: h.glass() }
     },
     seat: (id, line, cabin, k) => hands.get(id)?.seat(line, cabin, k) ?? null,

@@ -28,7 +28,7 @@ export interface SeatHost {
   readonly canvas: HTMLCanvasElement
   readonly headless: boolean
   /** The rides of the area in view. */
-  rides(): Pick<RideHand, 'car' | 'next' | 'mine' | 'waits'>
+  rides(): Pick<RideHand, 'car' | 'next' | 'mine'>
   /** The hatch of a pen of the area in view; null where it has none. */
   lid?(pen: number): UnderLid | null
   /** The ground he walks on in the area in view, in its metres; absent: he cannot. */

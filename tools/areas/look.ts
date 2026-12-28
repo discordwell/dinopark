@@ -20,7 +20,6 @@ import { pointAt, trainAt } from '../../src/core/frontback/coaster.ts'
 import { readCoasters } from '../../src/core/frontback/coasterRead.ts'
 import { cellOf, penEnds } from '../../src/core/frontback/park.ts'
 import { createRng } from '../../src/core/rng.ts'
-import { lineClock } from '../../src/core/running/clock.ts'
 import { goodCoaster } from '../../src/core/running/coasterBuilders.ts'
 import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
 import type { RunHooks } from '../../src/game/running/runGame.ts'
@@ -268,7 +267,7 @@ await driveBuild(3000, async (page, url) => {
     console.log(`Thrill ${r.thrill}, ${r.answers.map((x) => `${x.name} ${x.does} ${x.from.toFixed(1)} to ${x.to.toFixed(1)} +${x.worth}`).join('; ')}`)
     const tick = await page.evaluate(() => window.__areas!.run().tick)
     let k = 0
-    while (k < 5000) { const t = trainAt(r.run, c.trains, 0, lineClock(tick + k)); if (!t.stands && t.s > a.from - 3.2 && t.s < a.from - 2.4) break; k++ }
+    while (k < 5000) { const t = trainAt(r.run, c.trains, 0, tick + k); if (!t.stands && t.s > a.from - 3.2 && t.s < a.from - 2.4) break; k++ }
     await page.evaluate((n) => { window.__areas!.skip(n); window.__areas!.answer() }, k)
     await look('safari', m.x, m.y, 80)
     for (let i = 0; i < 3; i++) { await step(0.7); await shot(`range-train${i}`) }

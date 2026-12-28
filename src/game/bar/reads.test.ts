@@ -3,7 +3,7 @@ import type { HudView } from '../running/hud.ts'
 import { dateNow, moneyShort, readsOf } from './reads.ts'
 
 const view = (over: Partial<HudView> = {}): HudView => ({
-  ask: null, shut: null, calendar: [], why: { ahead: null, pen: null, kind: null, text: '' }, counted: 0, cashM: 0, inM: 0, outM: 0, threat: null,
+  ask: null, shut: null, calendar: [], since: 0, why: { ahead: null, pen: null, kind: null, text: '' }, counted: 0, cashM: 0, inM: 0, outM: 0, threat: null,
   day: 1, speed: 0, closing: null, came: null, letters: [], rating: null, passing: false, alarm: null, ...over,
 })
 
@@ -13,6 +13,11 @@ describe('what the bar reads', () => {
     expect(dateNow(10).long).toBe('December, year 1')
     expect(dateNow(11).long).toBe('January, year 2')
     expect(dateNow(23)).toEqual({ long: 'January, year 3', short: 'Jan, yr 3' })
+  })
+
+  it('goes on on the island where the zoo left off, the goal as well', () => {
+    const { date, goal } = readsOf(view({ since: 14, day: 2, ask: { ask: 100, byDay: 4 } }))
+    expect([date.long, goal!.by]).toEqual(['June, year 2', 'August'])
   })
 
   it('says money in three figures', () => {
@@ -30,6 +35,13 @@ describe('what the bar reads', () => {
     expect(readsOf(view()).goal).toBeNull()
     expect(readsOf(view({ counted: 450, ask: { ask: 1800, byDay: 7 } })).goal).toEqual({ of: '1,800', by: 'September', share: 0.25 })
     expect(readsOf(view({ counted: 4000, ask: { ask: 1800, byDay: 7 } })).goal!.share).toBe(1)
+  })
+
+  it('says how many on last month, and in which month somebody he asked to come is there', () => {
+    const why = { ahead: 26, pen: null, kind: null, text: '' }, comes = { day: 4, what: 'five animals', has: '3', there: false, title: '' }
+    expect([readsOf(view({ why })).onLast, readsOf(view({ why: { ...why, ahead: 0 } })).onLast, readsOf(view()).onLast]).toEqual([26, null, null])
+    expect(readsOf(view({ since: 14, comes })).comes).toEqual({ what: 'August: five animals', has: '3' })
+    expect(readsOf(view({ comes: { ...comes, has: '5', there: true } })).comes!.has).toBe('5 ✓')
   })
 
   it('has the weight of the dead at the guests, with its words, for as long as it is there', () => {

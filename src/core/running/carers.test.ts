@@ -6,52 +6,55 @@ import { SPOILERS } from '../view/spoilers.ts'
 import { CARERS, carerSays, keeperSays, wellSays } from '../view/carerWords.ts'
 import { betweenAsks } from '../view/runView.ts'
 import { carersAsk, sharedOut } from './carers.ts'
-import { OPEN_TICKS, ofDay } from './clock.ts'
+import { RUN_KEEPERS, RUN_WHEN } from '../data/running.ts'
+import { months, ofMonth } from './clock.ts'
 import { HURRIED, playRunning } from './play.ts'
 import { cashOf, type Run } from './state.ts'
 import { drawsOf } from './sights.ts'
 import { enter, replay, runs, tickRun } from './step.ts'
 
-/** A zoo on the morning they ask. */
+/** They have settled the rest among themselves. */
+const SETTLED = months(RUN_WHEN.carers) + 1
+/** A zoo as they ask. */
 function morning(seed = 2): Run {
   let at = -1
   const { entries } = playRunning(seed, 'optimiser', { pace: HURRIED, days: 8, onTick(run) { if (at < 0 && run.carers) at = run.tick } })
   return replay({ seed, endsAt: 3, entries: entries.filter((e) => e.tick < at), tick: at })
 }
-const till = (run: Run, day: number, t: number): void => { while (runs(run) && (run.park.day + 1 < day || ofDay(run.tick) < t)) tickRun(run) }
+const till = (run: Run, day: number, t: number): void => { while (runs(run) && (run.park.day + 1 < day || ofMonth(run.tick) < t)) tickRun(run) }
 
 describe('the morning at the yard', () => {
-  it('is the first on which nobody asks for anything, once', () => {
+  it('is the first time nobody asks for anything, once', () => {
     const run = morning(), day = run.park.day + 1
     expect(betweenAsks(run)?.kind).toBe('none')
     expect(carersAsk(run)).toBe(true)
     expect(run.park.pens.length).toBeGreaterThanOrEqual(3)
     expect(run.park.pens.every((p) => p.carer === undefined)).toBe(true)
-    till(run, day + 1, 300)
+    till(run, day + 1, SETTLED)
     expect(carersAsk(run)).toBe(false)
-    // Settled that evening, and never asked again.
+    // Settled, and never asked again.
     expect(run.carers).toEqual({ on: day, over: true })
   }, 60_000)
 
-  it('costs nothing and brings nothing, and what he chose stays when they settle the rest by the evening', () => {
+  it('costs nothing and brings nothing, and what he chose stays when they settle the rest', () => {
     const run = morning(), left = morning(), day = run.park.day + 1, [first, second] = run.park.pens
     const had = cashOf(run), draws = drawsOf(run.park)
     for (const [pen, who] of [[first!, 2], [second!, 2]] as const) expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'carer', id: pen.id, who } })).toBe(true)
     expect(cashOf(run)).toBeCloseTo(had, 9)
     expect(drawsOf(run.park)).toBe(draws)
-    for (const r of [run, left]) till(r, day, OPEN_TICKS + 1)
+    for (const r of [run, left]) till(r, day + 1, SETTLED)
     expect(run.park.pens.slice(0, 2).map((p) => p.carer)).toEqual([2, 2])
     for (const r of [run, left]) expect(r.park.pens.every((p) => ROSTER[p.carer ?? -1] !== undefined)).toBe(true)
     // Left alone they do no better and no worse, to the last guest and the last dollar.
-    for (const r of [run, left]) till(r, day + 1, OPEN_TICKS + 1)
+    for (const r of [run, left]) till(r, day + 2, SETTLED)
     expect(cashOf(run)).toBeCloseTo(cashOf(left), 6)
     expect(run.past.map((d) => d.guests)).toEqual(left.past.map((d) => d.guests))
   }, 60_000)
 
   it('sends each along the lane to his own and to nobody else\'s, and a save keeps whose they are', () => {
     const run = morning(), day = run.park.day + 1
-    till(run, day + 1, 75)
-    // One of the afternoon before, who went to all of them, may still be on his way home.
+    till(run, day + 2, months(RUN_KEEPERS.rounds[0]!) + 40)
+    // One of the round before, who went to all of them, may still be on his way home.
     const own = run.keepers.filter((k) => k.who !== undefined)
     expect(own.length).toBeGreaterThan(1)
     for (const k of own) for (const r of k.route) if (r.feeds >= 0) expect(run.park.pens.find((p) => p.id === r.feeds)!.carer).toBe(k.who)
@@ -65,7 +68,7 @@ describe('the morning at the yard', () => {
     expect(run.stage).toBe('closing')
     run.carers = undefined
     run.park = { ...run.park, pens: run.park.pens.map(({ carer: _, ...p }) => p) }
-    till(run, run.park.day + 1, OPEN_TICKS + 1)
+    till(run, run.park.day + 1, SETTLED)
     expect(run.park.pens.every((p) => p.carer !== undefined)).toBe(true)
     expect(carersAsk(run)).toBe(false)
   }, 60_000)
@@ -82,10 +85,10 @@ it('shares out as evenly as it goes, and leaves alone who has somebody', () => {
 
 // By day they are keepers, and that is all they are; whoever does not know the rest must notice nothing at all.
 it('what a keeper tells of his animal has happened to it, and points to nothing', () => {
-  const { run } = playRunning(2, 'optimiser', { days: 5 }), pen = { ...run.park.pens[0]!, carer: 2 }, out = [{ what: 'out' as const, on: 'zoo', when: 'Day 5' }]
+  const { run } = playRunning(2, 'optimiser', { days: 5 }), pen = { ...run.park.pens[0]!, carer: 2 }, out = [{ what: 'out' as const, on: 'zoo', when: 'June, year 1' }]
   const says = (had?: typeof out): string => carerSays({ ...pen, ...(had ? { had } : {}) })!.text
   expect(carerSays(pen)).toEqual({ name: 'Dana', text: '' })
-  expect(says(out)).toBe(`${pen.name} got out on day 5.`)
+  expect(says(out)).toBe(`${pen.name} got out in June, year 1.`)
   // Pressed with nothing to tell he says whose keeper he is; and nobody speaks of an animal that has none.
   expect(keeperSays(pen)).toEqual({ who: 'Dana', text: `I look after ${pen.name}.` })
   expect(keeperSays({ ...pen, carer: undefined } as never)).toBeNull()

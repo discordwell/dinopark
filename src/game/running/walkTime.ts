@@ -1,31 +1,33 @@
 /**
- * The evening of the town's last day in time (R382): his animals go once round, the last of them stops and turns to the town, rockets go up over what
- * he pointed at, one ride goes a last time, and at the end all the rockets go up at once over the last of them. All of it hangs on the clock's tick,
- * so that a game opened again in the middle goes on there; the clock goes slower for it (`eveningPace`), one minute to two and a half of
- * looking in all at the first speed.
+ * The town's last evening in time (R382): his animals go once round, the last of them stops and turns to the town, rockets go up over what
+ * he pointed at, one ride goes a last time, and at the end all the rockets go up at once over the last of them. It has the last third of its month
+ * (R441). All of it hangs on the clock's tick, so that a game opened again in the middle goes on there; the calendar all but stands for it
+ * (`eveningPace`), one minute to two and a half of looking in all at the first speed.
  */
 import { animalRoom, planScale } from '../../assets/looks/brochure/day-pen.ts'
 import { FLOAT, TENT } from '../../assets/looks/brochure/lastday/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { drawnScale } from '../../core/data/genes.ts'
-import { LAST_DAY, RUN_CLOCK } from '../../core/data/running.ts'
+import { EVENING_TIMES, RUN_CLOCK } from '../../core/data/running.ts'
 import { SPECIES } from '../../core/data/species.ts'
-import { lastOut, runFor, type TrackRun } from '../../core/frontback/coaster.ts'
+import { COASTER_RUN } from '../../core/data/coaster.ts'
+import { roundOf, runFor, type TrackRun } from '../../core/frontback/coaster.ts'
 import { coasterById } from '../../core/frontback/coasterRead.ts'
 import { penById, type FbPark } from '../../core/frontback/park.ts'
-import { DAY_TICKS, OPEN_TICKS, RIDES_TILL, daysAt, hourAt, ofDay, rideTickOf, tickAt } from '../../core/running/clock.ts'
+import { MONTH_TICKS, lightAt, months, monthsAt, ofMonth } from '../../core/running/clock.ts'
 import { lastDayNow } from '../../core/running/lastDay.ts'
+import { lightNow } from '../../core/running/light.ts'
 import type { LastDay, Run, Walks } from '../../core/running/state.ts'
 import { hiddenAt, walkWay } from '../../core/running/walkWay.ts'
 import { standsOpen } from './eveningCrowd.ts'
 import type { Where } from './eveningMusic.ts'
 import { lampsAlong, townAlong, walkLine, type Stood, type WalkLine } from './walkLine.ts'
 
-const nightTick = (hour: number): number => OPEN_TICKS + ((hour - RUN_CLOCK.night) / (24 - RUN_CLOCK.night + RUN_CLOCK.dawn)) * RUN_CLOCK.nightTicks
-/** Ticks of its day: the first is fetched from its pen, all are gone from theirs, they set out, the last of them stands, the clock goes on as ever; and between which the town comes, and goes home. */
+const at = (part: 'comes' | 'goes'): readonly [number, number] => [months(EVENING_TIMES[part][0]), months(EVENING_TIMES[part][1])]
+/** Ticks of its month (EVENING_TIMES): the first is fetched from its pen, all are gone from theirs, they set out, the last of them stands, the clock goes on as ever; and between which the town comes, and goes home. */
 export const EVENING = {
-  fetched: tickAt(LAST_DAY.fetched[0]), away: tickAt(LAST_DAY.fetched[1]), sets: tickAt(LAST_DAY.setsOut), stands: tickAt(LAST_DAY.stands), over: Math.round(nightTick(24)),
-  comes: [tickAt(16.6), tickAt(18.1)], goes: [nightTick(25.6), nightTick(28.6)],
+  fetched: months(EVENING_TIMES.fetched), away: months(EVENING_TIMES.away), sets: months(EVENING_TIMES.sets), stands: months(EVENING_TIMES.stands), over: months(EVENING_TIMES.over),
+  comes: at('comes'), goes: at('goes'),
 } as const
 
 /** Metres a second they go at the first speed; and the walk is no shorter or longer than so many seconds, whatever the way. */
@@ -188,9 +190,9 @@ export function finaleAt(park: FbPark, day: LastDay, t: number): { readonly at: 
 
 /** There is anybody to go round: he may have sold them all since the morning. */
 export const somebodyGoes = (park: FbPark, day: Pick<LastDay, 'walk'>): boolean => day.walk.some((w) => penById(park, w.pen))
-/** Today's walk, when it has its hour: from when they set out until the clock goes on as ever; null at any other time. */
+/** This month's walk, when its time has come: from when they set out until the clock goes on as ever; null at any other time. */
 export function eveningOf(run: Pick<Run, 'lastDay' | 'park' | 'tick' | 'stage'>): { readonly day: LastDay; readonly lay: Laid } | null {
-  const day = run.stage === 'closing' ? lastDayNow(run) : null, t = ofDay(run.tick)
+  const day = run.stage === 'closing' ? lastDayNow(run) : null, t = ofMonth(run.tick)
   const lay = day && t >= EVENING.sets && t < EVENING.over && somebodyGoes(run.park, day) ? layOf(run.park, day) : null
   return day && lay ? { day, lay } : null
 }
@@ -198,7 +200,7 @@ export function eveningOf(run: Pick<Run, 'lastDay' | 'park' | 'tick' | 'stage'>)
 export function whereNow(run: Run, frac: number): Where | null {
   const now = eveningOf(run)
   if (!now) return null
-  const t = ofDay(run.tick) + frac, f = finaleAt(run.park, now.day, t)
+  const t = ofMonth(run.tick) + frac, f = finaleAt(run.park, now.day, t)
   if (!f) { const to = walkSeconds(now.lay, lineUp(run.park, now.day)); return { part: 'walk', at: ((t - EVENING.sets) / (EVENING.stands - EVENING.sets)) * to, from: 0, to } }
   const { of: { sky, ride, all }, at, part } = f, [from, to] = (part === 'sky' ? sky : part === 'ride' ? ride : part === 'all' ? all : null) ?? [0, (sky ?? ride ?? all)[0]]
   return { part, at, from, to }
@@ -207,7 +209,7 @@ export function whereNow(run: Run, frac: number): Where | null {
 export function eveningPace(run: Run): number | null {
   const now = eveningOf(run)
   if (!now) return null
-  return ofDay(run.tick) < EVENING.stands ? (EVENING.stands - EVENING.sets) / walkSeconds(now.lay, lineUp(run.park, now.day)) : (EVENING.over - EVENING.stands) / finaleOf(run.park, now.day).seconds
+  return ofMonth(run.tick) < EVENING.stands ? (EVENING.stands - EVENING.sets) / walkSeconds(now.lay, lineUp(run.park, now.day)) : (EVENING.over - EVENING.stands) / finaleOf(run.park, now.day).seconds
 }
 
 /**
@@ -216,24 +218,28 @@ export function eveningPace(run: Run): number | null {
  * the first half of the walk was as bright as noon, and the rockets opened over ground nearly as bright as they were.)
  */
 export function lightHour(run: Run, frac: number): number {
-  const t = ofDay(run.tick) + frac, hour = hourAt(run.tick + frac), day = run.stage === 'closing' ? lastDayNow(run) : null
+  const t = ofMonth(run.tick) + frac, hour = lightNow(run, frac), day = run.stage === 'closing' ? lastDayNow(run) : null
   if (!day || t < EVENING.fetched || !somebodyGoes(run.park, day)) return hour
-  const [from] = LAST_DAY.fetched, gold = 19.1, late = 20.3, last = 21.15
+  const from = lightAt(EVENING.fetched, true), gold = 19.1, late = 20.3, last = 21.15
   if (t < EVENING.sets) return from + ((t - EVENING.fetched) / (EVENING.sets - EVENING.fetched)) * (gold - from)
   if (t < EVENING.stands) return gold + ((t - EVENING.sets) / (EVENING.stands - EVENING.sets)) * (late - gold)
   if (t < EVENING.over) { const f = finaleAt(run.park, day, t)!; return late + eased((f.at - 1) / (ALONE + 2)) * (last - late) }
-  const down = (t - EVENING.over) / 30, now = hour < 12 ? hour + 24 : hour
+  const down = (t - EVENING.over) / 30, now = hour < 14 ? hour + 24 : hour
   return (last + (now - last) * Math.min(1, down)) % 24
 }
 
-/** Ticks a second the trains run meanwhile: a little slower than by day, so that a day of theirs is enough for the whole evening. */
-const TRAINS = 6.5, FROM = 60
-/** The tick the rides are to be drawn at while the clock goes slow, `frac` of one past the run's: by day's own timetable, and for the last ride its very last train, from its stand to its stand. */
+/** Ticks a second the trains run meanwhile: a little slower than by day. */
+const TRAINS = 6.5
+/** The train of a coaster that goes last: the one the view goes along with. */
+export const LAST_TRAIN = 0
+/** The tick the rides are to be drawn at while the calendar all but stands, `frac` of one past the run's: on from where they were, and for the last ride its last train, once from its stand to its stand. */
 export function ridesTick(run: Run, frac: number): number {
-  const now = eveningOf(run), t = ofDay(run.tick) + frac
+  const now = eveningOf(run), t = ofMonth(run.tick) + frac
   if (!now) return run.tick + frac
-  const { day, lay } = now, dawn = daysAt(run.tick) * DAY_TICKS - rideTickOf(0), long = walkSeconds(lay, lineUp(run.park, day)), f = finaleAt(run.park, day, t)
+  const { day, lay } = now, began = monthsAt(run.tick) * MONTH_TICKS + EVENING.sets, long = walkSeconds(lay, lineUp(run.park, day)), f = finaleAt(run.park, day, t)
   const since = f ? long + f.at : ((t - EVENING.sets) / (EVENING.stands - EVENING.sets)) * long, c = day.ride === null ? undefined : coasterById(run.park, day.ride), track = c ? runFor(c) : null
-  if (f?.of.ride && c && track && f.at >= f.of.ride[0]) return dawn + Math.min(RIDES_TILL + 12, lastOut(track, c.trains) - 8 + ((f.at - f.of.ride[0]) * (track.ticks + 12)) / (f.of.ride[1] - f.of.ride[0]))
-  return dawn + Math.min(RIDES_TILL - 40, FROM + since * TRAINS)
+  if (!f?.of.ride || !track || f.at < f.of.ride[0]) return began + since * TRAINS
+  // The next time that train stands in the station, a moment before it sets out.
+  const round = roundOf(track), stands = Math.ceil((began + (long + f.of.ride[0]) * TRAINS) / round) * round
+  return stands + COASTER_RUN.standTicks - 8 + Math.min(1, (f.at - f.of.ride[0]) / (f.of.ride[1] - f.of.ride[0])) * (track.ticks + 12)
 }
