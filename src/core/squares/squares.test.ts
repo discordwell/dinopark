@@ -83,6 +83,14 @@ describe('a zone', () => {
     expect(why(isle, { do: 'zone', use: 'zoo', squares: [squareAt(0, 3), squareAt(0, 2)] })).toBe('taken')
     expect(why(isle, { do: 'zone', use: 'zoo', squares: [squareAt(3, 2), squareAt(5, 2)] })).toBe('apart')
     expect(why(isle, { do: 'zone', use: 'zoo', squares: [3, 4, 5, 6].map((x) => squareAt(x, 2)) })).toBe('wide')
+    // Looked at on the page, 2026-12-27: with the land on both sides of it his the road to the town ended at his fence.
+    const [north, south] = [squareAt(9, 3), squareAt(9, 4)]
+    expect(why(isle, { do: 'zone', use: 'zoo', squares: [north, south] })).toBe('road')
+    const one = does(isle, { do: 'zone', use: 'zoo', squares: [squareAt(8, 3), north] }), id = one.areas.at(-1)!.id
+    expect(moreFor(one, one.areas.at(-1)!)).not.toContain(south)
+    expect(why(one, { do: 'moreLand', area: id, squares: [south] })).not.toBe('done')
+    expect(why(one, { do: 'zone', use: 'zoo', squares: [squareAt(8, 4), south] })).toBe('road')
+    expect(waysOn(one).roads.filter((r) => !r.hidden).some((r) => r.line.at(-1)!.x > 2400 || r.line[0]!.x > 2400), 'the road comes to the town').toBe(true)
     expect(why(isle, { do: 'zone', use: 'safari', squares: [squareAt(3, 2), squareAt(4, 2)] })).toBe('few')
     expect(why({ ...isle, cashM: 1 }, { do: 'zone', use: 'zoo', squares: [squareAt(3, 2), squareAt(4, 2)] })).toBe('cash')
     expect(landSays(isle, [squareAt(3, 2)]).uses.filter((u) => u.lacks === null).map((u) => u.use)).toEqual(['resort'])

@@ -6,6 +6,7 @@ export const LAND_NO = (why: LandNo, least = 0): string => ({
   taken: 'Not all of it is for sale.',
   apart: 'The squares have to touch.',
   wide: 'A zone is three squares wide and two deep at most.',
+  road: 'The road to the town runs between those.',
   few: `It needs ${least} squares.`,
   rock: 'One square has to be rock.',
   house: 'Its house finds no place here.',

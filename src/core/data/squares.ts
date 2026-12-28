@@ -25,6 +25,8 @@ export const OUTLINE = [
   '.oooooooooo.',
   '..oooooo....',
 ] as const
+/** The road to the town's gate runs between these two, by column and row: one of them stays nobody's, or it ended at his fence (looked at, 2026-12-27). */
+export const TOWN_ROAD = [[9, 3], [9, 4]] as const
 export type SquareIs = 'sea' | 'lake' | 'town' | 'landing' | 'land'
 const IS = { '.': 'sea', K: 'lake', T: 'town', L: 'landing', o: 'land' } as const satisfies Readonly<Record<string, SquareIs>>
 

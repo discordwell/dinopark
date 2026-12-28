@@ -55,7 +55,9 @@ export function nextLand(isle: Isle, player: LandPlayer): { readonly act: LandAc
     for (const set of sets(isle, least)) {
       const grounds = groundsOf(isle.seed, set)
       if (lacksFor(use, grounds) !== null) continue
-      const { landM } = landSays(isle, set), gap = Math.min(...zonesOn(isle).map((z) => gapOf(z.squares, set)))
+      const { landM, no } = landSays(isle, set)
+      if (no !== null) continue
+      const gap = Math.min(...zonesOn(isle).map((z) => gapOf(z.squares, set)))
       // Open land for pens and ranges, rock for the net.
       const poor = use === 'aviary' ? -2 * grounds.filter((g) => g === 'high').length : grounds.filter((g) => g === 'high' || g === 'forest').length
       const worth = landM + NEAR_M * gap + poor * 2
