@@ -498,7 +498,9 @@ await driveBuild(3000, async (page, url) => {
     const feet = (): Promise<{ x: number; z: number } | null> => page.evaluate(() => { const g = (window as Win).__areas!; g.step(1 / 30); return g.seat.where() })
     let where = await feet(), fell = 0
     for (; !where && fell < 90; fell++) where = await feet()
-    check(where !== null && fell > 40 && Math.hypot(where.x + spec.x - spot.x, where.z + spec.z - spot.z) < 12, `he stands where he clicked, ${(fell / 30).toFixed(1)} s after`)
+    // The page draws pictures of its own between these, so that he is down in fewer of them than the fall is long.
+    const off = where ? Math.hypot(where.x + spec.x - spot.x, where.z + spec.z - spot.z) : Infinity
+    check(off < 12 && fell > 15, `he stands ${off.toFixed(1)} m from where he clicked, after ${fell} pictures of the fall`)
     check((await words()).includes(SEAT_WORDS.back), `it says: ${SEAT_WORDS.back}`)
     const from = where!, slow = await pace()
     check(slow < fast / 8, `the clock goes at ${slow} ticks a second meanwhile`)
