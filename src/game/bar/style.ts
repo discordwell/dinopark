@@ -69,6 +69,8 @@ export const BAR_CSS = `
 .b-pages button{padding:0 12px;height:26px;background:var(--b-sunk);box-shadow:inset 0 0 0 .5px var(--b-edge);font-weight:600;color:var(--b-dim)}
 .b-pages button.on{background:var(--hue);color:var(--b-on-ink)}
 
+.b .b-more{position:absolute;bottom:${BAR_HIGH}px;left:0;height:${TRAY_HIGH - 4}px;width:30px;display:grid;place-items:center;background:var(--b-tray);color:var(--b-tray-ink);box-shadow:-10px 0 12px -4px var(--b-tray);z-index:3}.b .b-more.back{box-shadow:10px 0 12px -4px var(--b-tray)}.b .b-more.back .ic{scale:-1 1}.b-more .ic{width:18px;height:18px}
+
 /* One window at a time, over the reading it is of. */
 .b-win{position:absolute;width:${WINDOW.wide}px;max-height:min(${WINDOW.high}px,calc(100cqh - ${BAR_HIGH + 20}px));bottom:${BAR_HIGH + 11}px;display:flex;flex-direction:column;background:var(--b-paper);border-radius:var(--b-round);box-shadow:var(--b-shade);z-index:4;animation:b-opens var(--b-comes)}
 .b-win .in{background:var(--b-paper);color:var(--b-ink)}
@@ -125,6 +127,16 @@ export const BAR_CSS = `
 .with-bar .fb-pal .dp-tile:has(.no-room),.with-bar .fb-pal .roomless,.with-bar .ar .tools .tile:has(.bad),.with-bar .ar .tools .tile.poor{color:var(--b-faint)}
 .with-bar .fb-pal .dp-tile:has(.no-room) svg,.with-bar .fb-pal .roomless svg,.with-bar .ar .tools .tile:has(.bad) .ic,.with-bar .ar .tools .tile.poor .ic{filter:grayscale(1);opacity:.45}
 .with-bar .ar .tools>.sub{flex:none;writing-mode:vertical-rl;rotate:180deg;margin:0;padding:4px 1px;text-align:center;font:600 12px/1.1 var(--b-type);color:var(--b-dim);border-right:1px solid var(--b-rule)}
+/* A heading within a list stands on its edge, before what it is of. */
+.with-bar .fb-pal .dp-tiles>i,.with-bar .ar .tools .gd>i,.with-bar .ar .tools .rd>i{flex:none;writing-mode:vertical-rl;rotate:180deg;margin:0;padding:4px 1px;text-align:center;font:600 12px/1.1 var(--b-type)!important;color:var(--b-dim);border-right:1px solid var(--b-rule)}
+.with-bar .ar .tools{width:max-content}.with-bar .ar .tools>*{flex:none}
+/* The young, two by two and one by one: a row of the old list is a tile as wide as its words. */
+.with-bar .ar .tools :is(.brood,.lets){flex:none;width:auto;min-height:0;height:100%;padding:4px 10px;background:none;border:0;border-radius:0;box-shadow:none;color:inherit;font:600 var(--b-size)/1.2 var(--b-type)}
+.with-bar .ar .tools .brood{max-width:230px}.with-bar .ar .tools .brood span{white-space:normal}.with-bar .ar .tools .brood small{font-size:13px;font-weight:500}
+.with-bar .ar .tools :is(.brood,.lets):hover{background:var(--b-sunk)}.with-bar .ar .tools .lets{color:var(--b-dim);text-decoration:underline;text-underline-offset:3px}
+.with-bar .ar .tools .couple{gap:0;height:100%;border-right:1px solid var(--b-rule)}.with-bar .ar .tools .brood.gone{border:0;width:0;padding:0}
+.with-bar .ar .tools .brood.todo{box-shadow:inset 0 0 0 2px var(--hue)}.with-bar .ar .tools .grow{border-radius:0;background:var(--b-rule)}.with-bar .ar .tools .grow i{background:var(--b-goal)}
+.with-bar .ar .tools>.dim{align-self:center;max-width:220px;padding:0 10px}
 .with-bar .ar .tools>.sub small,.with-bar .fb-pal .none-fits{display:none}
 .with-bar .ar .just{top:auto!important;bottom:${BAR_HIGH + TRAY_HIGH + 34}px;left:8px}
 .with-bar .ar .acct{bottom:${BAR_HIGH + 8}px}

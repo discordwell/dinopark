@@ -68,6 +68,9 @@ function createPage(overlay: HTMLElement): BarPage {
   bar.setAttribute('role', 'toolbar')
   win.setAttribute('role', 'dialog')
   root.append(alarm, tray, pages, bar, win, tip)
+  /** Where a tray has more than it shows, a key at that end: it goes on by what one sees of it. */
+  const more = ([-1, 1] as const).map((way_) => { const b = el(`b-more b-key${way_ < 0 ? ' back' : ''}`, 'button') as HTMLButtonElement; b.type = 'button'; b.dataset.b = `more:${way_}`; b.setAttribute('aria-label', way_ < 0 ? 'Back' : 'More'); b.innerHTML = ic(art.speeds[0]); b.hidden = true; root.append(b); return b })
+  const listNow = (): HTMLElement | null => (tray.hidden ? [...overlay.querySelectorAll<HTMLElement>('.fb-pal,.ar .tools')].find((l) => l.offsetWidth > 0) ?? null : tray)
   // First of all that is on the page: the Tab key comes to the bar before the boards over the ground.
   overlay.prepend(style, root)
 
@@ -175,6 +178,13 @@ function createPage(overlay: HTMLElement): BarPage {
     if (now?.tiles) rewrite(tray, now.tiles.map((t) => `<button class="b-key b-tile${twice.asks(`tile:${t.id}`) ? ' on' : ''}" data-b="tile:${esc(t.id)}" ${t.no ? `${t.no} aria-disabled="true"` : ''}><i>${t.icon}</i><b>${esc(t.name)}</b><span>${esc(twice.asks(`tile:${t.id}`) && t.sure ? t.sure : t.price)}</span></button>`).join(''))
   }
 
+  const drawMore = (): void => {
+    const list = sign ? listNow() : null, past = list ? list.scrollLeft : 0, ahead = list ? list.scrollWidth - list.clientWidth - past : 0
+    more[0]!.hidden = past < 4
+    more[1]!.hidden = ahead < 4
+    if (list && !more[1]!.hidden) { const at = `${list.offsetLeft + list.offsetWidth - more[1]!.offsetWidth}px`; if (more[1]!.style.left !== at) more[1]!.style.left = at }
+  }
+
   const letterHtml = (l: Lying): string =>
     `<div class="b-letter${l.fresh ? ' new' : ' old'}${l.open ? ' open' : ''}"><button class="b-key" data-b="letter:${esc(l.key)}" aria-expanded="${l.open}"><span class="pic">${l.picture ?? (l.mark !== undefined && SEALS.has(l.mark) ? sealOf(l.mark) : art.letter)}</span>${l.from ? `<h3>${esc(l.from)}</h3>` : ''}${l.open && l.text?.length ? '' : `<span class="says${l.from ? '' : ' bare'}">${esc(l.says)}</span>`}${l.pays ? `<span class="pays">${esc(l.pays)}</span>` : ''}</button>` +
     `${l.open && (l.whole || l.text?.length || l.image) ? `<div class="whole">${l.whole ?? ''}${l.image ? `<img src="${esc(l.image)}" alt="">` : ''}${(l.text ?? []).map((t) => `<p>${t.head ? `<b>${esc(t.head)}</b> ` : ''}${esc(t.says)}</p>`).join('')}</div>` : ''}${l.open && l.answers?.length ? `<div class="acts">${l.answers.map((a) => { const id = `answer:${a.what}:${l.key}`; return `<button class="b-act b-key${twice.asks(id) ? ' on' : ''}" data-b="${esc(id)}" ${a.sure ? 'data-sure="1"' : ''} ${a.no ?? ''}>${esc(twice.asks(id) && a.sure ? a.sure : a.says)}</button>` }).join('')}</div>` : ''}</div>`
@@ -235,6 +245,7 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'sign': { const s = of as Sign, shut = sign === s; openBook(null); if (!shut) host.clears(); openSign(shut ? null : s); play(shut ? 'shuts' : 'opens'); break }
       case 'walk': openBook(null); openSign(null); on.walk?.(); break
       case 'page': openSign(sign, of); play('press'); break
+      case 'more': { const list = listNow(); list?.scrollBy({ left: Number(of) * Math.max(120, list.clientWidth - 140), behavior: 'smooth' }); play('press'); break }
       case 'tile': {
         const t = host.pages(sign!).find((p) => p.id === page)?.tiles?.find((x) => x.id === of)
         if (t && twice.pressed(what, t.sure !== undefined)) host.tile(sign!, page, of)
@@ -360,6 +371,7 @@ function createPage(overlay: HTMLElement): BarPage {
       drawBar(readsOf(v), v)
       drawNews()
       drawTray()
+      drawMore()
       drawBook()
       if (tipOf && (opened(tipOf) || !tipOf.isConnected)) tip.hidden = true
     },
