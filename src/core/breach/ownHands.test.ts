@@ -2,6 +2,7 @@
  * lane/no-screen, 2026-12-22 (R237, R238): the night with no screen as a player meets it: six and no more, a click on a fired chamber,
  * loading one at a time that can be stopped, the sights as the sight, the hand that never lies, and every other night left as it was.
  */
+import { hutFacing, hutStep, turnOfHut } from '../../level/hutTurn.ts'
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput, type Hit } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
@@ -391,7 +392,7 @@ describe('the hand never lies: it goes to what use does, and use does nothing el
     const { level } = act
     const cell = level.stations.find((s) => s.rounds > 0)!.cell
     const p = rackPoint(level, cell)
-    const from = (dz: number) => usableOf(level, { ...act.breach, player: { ...act.breach.player, at: { x: p.x, z: p.z + dz }, feet: groundAt(level, p), yaw: dz < 0 ? Math.PI : 0 } })
+    const turn = turnOfHut(level, cell), from = (out: number) => { const by = hutStep(turn, 0, out); return usableOf(level, { ...act.breach, player: { ...act.breach.player, at: { x: p.x + by.x, z: p.z + by.z }, feet: groundAt(level, p), yaw: hutFacing(turn) + (out < 0 ? Math.PI : 0) } }) }
     expect(from(-1.75)).toBeNull()
     expect(from(1)?.kind).toBe('rack')
   }, 120_000)

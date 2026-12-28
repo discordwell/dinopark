@@ -8,16 +8,16 @@
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
-import type { Seed } from '../../contract/ids.ts'
+import type { Seed, SiteCell } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { NIGHT_BODIES } from '../data/level.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
-import type { Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { referencePark, REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
 import { hutFootprints, levelNav } from '../../level/geometry.ts'
+import { hutFacing, hutStep, inHut, turnOfHut } from '../../level/hutTurn.ts'
 import { cutOff, regionAt } from './bodies.ts'
 import { withWay } from './mapNight.ts'
 import { insideOf } from './player.ts'
@@ -32,15 +32,16 @@ function night(name: (typeof REFERENCE_PARK_NAMES)[number], way: boolean): Breac
   return { ...act, breach: { ...act.breach, opening: null, actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) } }
 }
 
-/** Stand at `from` facing -Z (a station's front faces +Z) and walk on for `seconds`: where you end. */
-function walkIn(act: BreachAct, from: Vec2, seconds: number): Vec2 {
-  let s: BreachAct = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: from, yaw: 0, pitch: 0, inside: null, underground: null } } }
+/** Stand at a place of a station's own frame, its front +Z, facing -Z there, and walk on for `seconds`: how far before its middle you end. */
+function walkIn(act: BreachAct, cell: SiteCell, x: number, z: number, seconds: number): number {
+  const turn = turnOfHut(act.level, cell), out = hutStep(turn, 0, 1), c = cellCentreWorld(cell, act.level.cellWorldMetres)
+  let s: BreachAct = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: inHut(act.level, cell, x, z), yaw: hutFacing(turn), pitch: 0, inside: null, underground: null } } }
   for (let i = 0; i < seconds * TICK_HZ; i++) {
     const next = advanceBreach(s, { ...IDLE_INPUT, moveZ: 1 })
     if (!next.ok || next.state.act !== 'breach') break
     s = next.state
   }
-  return s.breach.player.at
+  return (s.breach.player.at.x - c.x) * out.x + (s.breach.player.at.z - c.z) * out.z
 }
 
 const [, , , ledge] = NIGHT_BODIES.counter ?? [0, 0, 0, 0]
@@ -51,10 +52,9 @@ describe.each(REFERENCE_PARK_NAMES.flatMap((name) => [[name, false], [name, true
 
   it('stops a walk square at it, along its whole length', () => {
     const through = stations.flatMap((s) => {
-      const c = cellCentreWorld(s.cell, act.level.cellWorldMetres)
       return [0, 0.85, 2.3].flatMap((x) => {
-        const end = walkIn(act, { x: c.x + x, z: c.z + 6 }, 4)
-        return end.z - c.z < ledge ? [`station ${s.cell} at ${x}: ${(end.z - c.z).toFixed(2)} m from its middle`] : []
+        const end = walkIn(act, s.cell, x, 6, 4)
+        return end < ledge ? [`station ${s.cell} at ${x}: ${end.toFixed(2)} m from its middle`] : []
       })
     })
     expect(through).toEqual([])
@@ -62,9 +62,8 @@ describe.each(REFERENCE_PARK_NAMES.flatMap((name) => [[name, false], [name, true
 
   it('leaves its door open: walking in at the door reaches the hut', () => {
     const shut = stations.flatMap((s) => {
-      const c = cellCentreWorld(s.cell, act.level.cellWorldMetres)
-      const end = walkIn(act, { x: c.x - 1.92, z: c.z + 6 }, 5)
-      return end.z - c.z > 0.5 ? [`station ${s.cell}: stopped ${(end.z - c.z).toFixed(2)} m from its middle`] : []
+      const end = walkIn(act, s.cell, -1.92, 6, 5)
+      return end > 0.5 ? [`station ${s.cell}: stopped ${end.toFixed(2)} m from its middle`] : []
     })
     expect(shut).toEqual([])
   })
@@ -76,8 +75,7 @@ describe.each(REFERENCE_PARK_NAMES.flatMap((name) => [[name, false], [name, true
     const goal = cellCentreWorld(act.level.door, act.level.cellWorldMetres)
     const field = fieldTo(act.level, goal, 1)
     const kept = stations.flatMap((s) => {
-      const c = cellCentreWorld(s.cell, act.level.cellWorldMetres)
-      let b: BreachAct = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: { x: c.x - 2.3, z: c.z - 1.4 }, yaw: 0, pitch: 0, inside: null, underground: null } } }
+      let b: BreachAct = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: inHut(act.level, s.cell, -2.3, -1.4), yaw: 0, pitch: 0, inside: null, underground: null } } }
       for (let i = 0; i < 12 * TICK_HZ; i++) {
         const p = b.breach.player.at
         const aim = nextPoint(b.level, field, p, goal)
@@ -102,7 +100,7 @@ describe.each(REFERENCE_PARK_NAMES.flatMap((name) => [[name, false], [name, true
     const nav = levelNav(act.level)
     const front = stations.flatMap((s) => {
       const c = cellCentreWorld(s.cell, act.level.cellWorldMetres)
-      const at = { x: c.x + 0.85, z: c.z + ledge + 0.5 }
+      const at = inHut(act.level, s.cell, 0.85, ledge + 0.5)
       const player = { ...act.breach.player, at, inside: insideOf(act.level, at), underground: null }
       const here = insideOf(act.level, at) === s.cell && (refugeDark(act.level, act.breach.relaysOn, s.cell) || rackInReach(act.level, { ...act.breach, player }) === s.cell)
       return here && regionAt(nav, c) >= 0 ? [] : [`station ${s.cell}`]
