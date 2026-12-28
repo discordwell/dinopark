@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Actor } from '../../src/contract/breach.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
-import { add, distance, scale, type Vec2 } from '../../src/core/geom/vec2.ts'
+import { add, distance, forward, scale, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { signedDistance } from '../../src/core/geom/shapes.ts'
 import { groundAt, worldOf } from '../../src/core/ground/world.ts'
 import { oneNight, stepNight } from '../../src/core/testing/oneNight.ts'
@@ -15,16 +15,22 @@ const flag = (name: string, or: string): string => process.argv.find((a) => a.st
 const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root, '.audit', 'lie-frames'), at = flag('at', '0.1,0.35,0.8').split(',').map(Number), [width, height] = flag('size', '640x360').split('x').map(Number) as [number, number]
 let act = oneNight('compact')
 while (act.breach.opening !== null) act = stepNight(act).act
-const { level, breach: b } = act, solids = worldOf(level).set.colliders.filter((c) => c.blocksMove), raptor = b.actors.find((a) => a.kind === 'velociraptor' && a.pack !== null)!
+// Asleep is only one whose night it is to sleep, at its own place: any other gets up in the first tick.
+while (!act.breach.actors.some((a) => a.kind === 'velociraptor' && a.prowl?.does === 'sleeps')) act = stepNight(act).act
+const { level, breach: b } = act, solids = worldOf(level).set.colliders.filter((c) => c.blocksMove), raptor = b.actors.find((a) => a.kind === 'velociraptor' && a.pack !== null)!, sleeper = b.actors.find((a) => a.kind === 'velociraptor' && a.prowl?.does === 'sleeps')!
 const yawTo = (from: Vec2, to: Vec2): number => Math.atan2(-(to.x - from.x), -(to.z - from.z)), clear = (p: Vec2, by: number, but?: string): boolean => solids.every((c) => c.id === but || signedDistance(c.shape, p).distance > by)
 
 /** Where it stands, where he does, and how it faces. */
 function placed(what: string): { readonly its: Vec2; readonly his: Vec2; readonly facing: number } {
-  if (what === 'eats' || what === 'sniffs' || what.startsWith('sleeps')) {
+  if (what.startsWith('sleeps')) {
+    const his = [0.5, -0.5, 1.6, -1.6, 2.6, -2.6].map((off) => add(sleeper.at, scale(forward(sleeper.facing + off + (what === 'sleeps' ? 0 : 1)), 3))).find((p) => clear(p, 0.5) && Math.abs(groundAt(level, p) - groundAt(level, sleeper.at)) < 0.2)
+    if (his !== undefined) return { its: sleeper.at, his, facing: sleeper.facing }
+  }
+  if (what === 'eats' || what === 'sniffs') {
     const { min, max } = level.geometry.bounds
     for (let i = 0; i < 6000; i++) {
       const p = { x: min.x + 20 + ((i * 7) % (max.x - min.x - 40)), z: min.z + 20 + ((i * 3.7) % (max.z - min.z - 40)) }
-      if (clear(p, 5) && [-3, 3].every((x) => [-3, 3].every((z) => Math.abs(groundAt(level, add(p, { x, z })) - groundAt(level, p)) < 0.1))) return { its: p, his: add(p, { x: 0, z: what.startsWith('sleeps') ? 3 : 3.4 }), facing: what === 'sleeps' ? 0.5 + Math.PI : Math.PI / 2 }
+      if (clear(p, 5) && [-3, 3].every((x) => [-3, 3].every((z) => Math.abs(groundAt(level, add(p, { x, z })) - groundAt(level, p)) < 0.1))) return { its: p, his: add(p, { x: 0, z: 3.4 }), facing: Math.PI / 2 }
     }
   }
   const ours = what === 'cut' ? /^edge:/ : /^fence:/
@@ -39,9 +45,9 @@ function placed(what: string): { readonly its: Vec2; readonly his: Vec2; readonl
   throw new Error(`no place for ${what}`)
 }
 function state(what: string): object {
-  const { its, his, facing } = placed(what), tick = b.tick, does = what === 'eats' ? 'eats' : what === 'sniffs' ? 'sniffs' : what.startsWith('sleeps') ? 'sleeps' : 'looks'
+  const { its, his, facing } = placed(what), tick = b.tick, does = what === 'eats' ? 'eats' : what === 'sniffs' ? 'sniffs' : 'looks'
   return { ...act, breach: { ...b, doorSince: null, armed: true, rounds: 6, mapNight: { ...b.mapNight!, holstered: undefined }, player: { ...b.player, at: his, feet: groundAt(level, his), underground: null, inside: null, yaw: yawTo(his, its), pitch: what.startsWith('sleeps') ? -0.42 : -0.2, ...(what.startsWith('sleeps') ? { stance: 'crouch' as const } : {}) },
-    actors: b.actors.map((a): Actor => (a.id === raptor.id ? { ...a, at: its, feet: groundAt(level, its), facing, mode: 'prowl', prowl: { does, since: tick } } : { ...a, at: { x: 5, z: 5 }, mode: 'dead' })) } }
+    actors: b.actors.map((a): Actor => (what.startsWith('sleeps') && a.id === sleeper.id ? a : !what.startsWith('sleeps') && a.id === raptor.id ? { ...a, at: its, feet: groundAt(level, its), facing, mode: 'prowl', prowl: { does, since: tick } } : { ...a, at: { x: 5, z: 5 }, mode: 'dead' })) } }
 }
 
 mkdirSync(out, { recursive: true })
@@ -60,9 +66,8 @@ await driveBuild(3831, async (page, url) => {
     await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
     await page.addStyleTag({ content: '.bare-hud{display:none!important}' })
     const shoots = what === 'fence' || what === 'cut'
-    // One asleep is up as soon as it has him: a tick, and the picture.
     const sleeps = what.startsWith('sleeps')
-    await step({}, shoots ? 0.2 : sleeps ? 0.03 : 0.4)
+    await step({}, shoots ? 0.2 : 0.4)
     if (shoots) await step({ fire: true }, 0.1)
     let t = 0
     for (const until of shoots ? at : [sleeps ? 0 : 0.1]) {
