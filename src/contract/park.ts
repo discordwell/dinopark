@@ -258,6 +258,8 @@ export interface ParkState {
    * night, where the fence decides.
    */
   readonly penNights?: readonly { readonly pen: PenId; readonly state: 'held' | 'den' | 'out' }[]
+  /** What of his park the conversion could not say (core/convert), and why: the night is laid without it, and the page writes it in its log. Absent: nothing. */
+  readonly unsaid?: readonly string[]
   /** R444: a calm night, visited: nobody has got out, and every fence stands. Never kept: a visit is in no save. */
   readonly shut?: true
   /**
