@@ -16,6 +16,7 @@ import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
 import { islandBase, shoreOf } from '../../assets/looks/brochure/areas/isle.ts'
 import type { Line } from '../../assets/looks/brochure/areas/land.ts'
 import { HEARTS, areaSpec, type AreaId, type HeartId } from '../../core/data/areas.ts'
+import { walksBeyond } from '../../core/areas/crossings.ts'
 import { groundOf } from '../../core/squares/ground.ts'
 import { createIsleGround } from './isleGround.ts'
 import { drawnRoad, fencesKey, fencesOn, wildKey, wildOn } from './isleLand.ts'
@@ -230,7 +231,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   /** An area's stage. Only the one in view hangs in the scene: one merely unseen has every object of it placed again each frame, 3 ms of 17 with eight areas. */
   const stageFor = (id: HeartId): AreaStage => {
     let s = stages.get(id)
-    if (!s) { s = createAreaStage(id, (a) => grounds.of(id, groundShape(a.area), () => ({ seed, area: a.area }))); stages.set(id, s) }
+    if (!s) { s = createAreaStage(id, (a) => grounds.of(id, groundShape(a.area), () => ({ seed, area: a.area })), () => walksBeyond(his, id)); stages.set(id, s) }
     return s
   }
   /** The area as it stands, by the camera's own angle, on a clear ground. */

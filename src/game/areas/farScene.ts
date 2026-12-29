@@ -3,7 +3,7 @@
  * line between two zones, and over the land between, without a break; from far off, where the other zones are pictures laid flat, it lies over those; and he who rides in a cabin from one zone into the
  * next has nothing made anew on the way.
  */
-import { Group } from 'three'
+import { Group, Object3D } from 'three'
 import { guestOutfits, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { GONDOLA } from '../../assets/looks/brochure/gondola/index.ts'
 import { ISLAND, lineBy } from '../../core/areas/farGround.ts'
@@ -61,9 +61,9 @@ export interface FarScene {
 const NOWHERE: Pick<FbPark, 'terrain'> = { terrain: Array<FbPark['terrain'][number]>(N).fill('open') }
 
 export function createFarScene(): FarScene {
-  const root = new Group(), stands = new Group(), moves = new Group(), riders = createCrowd(moves, 'person.guest', guestOutfits, WITH_HIM)
+  const root = new Group(), stands = new Group(), moves = new Group(), hangs = new Object3D(), riders = createCrowd(moves, 'person.guest', guestOutfits, WITH_HIM)
   root.name = 'the long lines'
-  root.add(stands, moves)
+  root.add(stands, moves, hangs)
   let scene: ReturnType<typeof createGondolaScene> | null = null, ordered = '', his: { readonly line: number; readonly cabin: number } | null = null, clock = 0
   /** What the last frame's stands and moves change with; and how often those who ride with him have been others. */
   let keys: { readonly still: string; readonly moving: string } = { still: '', moving: '' }, seated = 0
@@ -119,7 +119,9 @@ export function createFarScene(): FarScene {
     car(zone, id, k) {
       const l = lineOf(id), car = l && scene?.cabin(id, k), o = from(zone)
       if (!l || !car || k >= l.cabins) return null
-      const c = cabinNow(NOWHERE, l, k, clock, car, 0)
+      // The cabin itself hangs in nothing, for it is drawn with all the others at once: whoever sits in it asks one that hangs where the lines do.
+      hangs.position.copy(car.position); hangs.quaternion.copy(car.quaternion); hangs.scale.copy(car.scale)
+      const c = cabinNow(NOWHERE, l, k, clock, hangs, 0)
       return c.stop ? { ...c, stop: { ...c.stop, x: c.stop.x - o.x, z: c.stop.z - o.z } } : c
     },
     cabins: (id) => lineOf(id)?.cabins ?? 0,

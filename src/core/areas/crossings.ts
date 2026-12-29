@@ -4,7 +4,7 @@
  */
 import { SQUARE_M, type HeartId } from '../data/areas.ts'
 import { GRID, SQUARE_CELLS, squareAt } from '../data/squares.ts'
-import { W, isPath } from '../frontback/park.ts'
+import { H, W, isPath } from '../frontback/park.ts'
 import { blockOf } from '../squares/zones.ts'
 import { zonesOn, type Area, type Isle } from './state.ts'
 
@@ -18,6 +18,31 @@ export interface Crossing {
 }
 
 const CELL_M = SQUARE_M / SQUARE_CELLS
+interface Spot { readonly x: number; readonly z: number }
+/** A step of paving, from the middle of one square to the middle of the next. */
+export type Pace = readonly [Spot, Spot]
+const beyond = new WeakMap<readonly Area[], Map<HeartId, readonly Pace[]>>()
+/** The walks over a zone's block and just round it that are not all its own: those of his zones beside it, and the steps over the line; by that zone's metres. What it hangs over them has to let them in. */
+export function walksBeyond(isle: Pick<Isle, 'areas'>, id: HeartId): readonly Pace[] {
+  const of = beyond.get(isle.areas) ?? new Map<HeartId, readonly Pace[]>(), had = of.get(id)
+  if (had) return had
+  beyond.set(isle.areas, of)
+  const zones = zonesOn(isle), whose = new Map(zones.flatMap((z, i) => z.squares.map((q) => [q, i] as const))), { x: bx, y: by } = blockOf(id), out: Pace[] = []
+  /** Whose walk runs over a cell counted from the block's corner. */
+  const walk = (x: number, y: number): HeartId | null => {
+    const ix = bx * SQUARE_CELLS + x, iy = by * SQUARE_CELLS + y, i = whose.get(squareAt(Math.floor(ix / SQUARE_CELLS), Math.floor(iy / SQUARE_CELLS)))
+    if (i === undefined) return null
+    const area = isle.areas[i]!, b = blockOf(area.id)
+    return isPath(area.site.kind[(iy - b.y * SQUARE_CELLS) * W + (ix - b.x * SQUARE_CELLS)]!) ? area.id : null
+  }
+  const mid = (x: number, y: number): Spot => ({ x: (x + 0.5) * CELL_M, z: (y + 0.5) * CELL_M })
+  for (let y = -1; y <= H; y++) for (let x = -1; x <= W; x++) {
+    const a = walk(x, y)
+    if (a) for (const [dx, dy] of [[1, 0], [0, 1]] as const) { const b = walk(x + dx, y + dy); if (b && (a !== id || b !== id)) out.push([mid(x, y), mid(x + dx, y + dy)]) }
+  }
+  of.set(id, out)
+  return out
+}
 const known = new WeakMap<readonly Area[], readonly Crossing[]>()
 export function crossingsOn(isle: Pick<Isle, 'areas'>): readonly Crossing[] {
   let out = known.get(isle.areas)

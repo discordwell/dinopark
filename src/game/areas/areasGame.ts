@@ -162,7 +162,7 @@ import { COMES_IN, createBoards, seesBy, seesGround, stationBy } from './boards.
 import { createFellows } from './fellows.ts'
 import { saddleAt } from './saddle.ts'
 import { createGrounds } from './underfoot.ts'
-import { ROUND, createMakes, createNearby, zonesRound, type Living, type Passed } from './nearby.ts'
+import { ROUND, createMakes, createNearby, zoneNow, zonesRound, type Living, type Passed } from './nearby.ts'
 import { crossingsOn } from '../../core/areas/crossings.ts'
 import { isFar } from '../../core/areas/farGround.ts'
 import { createSeatAnswers } from './seatAnswers.ts'
@@ -1079,8 +1079,6 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const seen = r.isle.wishes[id] ?? 0
     if (wishNow(r.isle, id) && wishSaid.get(id) !== seen) { wishSaid.set(id, seen); sayWish(id) }
   }
-  /** Metres past the line at which he is in the next zone: he may stand on the line and turn round, and nothing goes to and fro. */
-  const PAST = 1.5
   /**
    * He goes over the line into the next zone of his, on his feet or in a cabin of a gondola that goes there: that is the one he is in from now on. Whatever is near him lives on by its own metres
    * (nearby.ts); only the corner from which everything is told is another, and it is so before anything of this frame asks where it is.
@@ -1089,11 +1087,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!seat.on() || !byDay()) return
     const at = seat.where(), carried = boards.his()
     if (!at || (seat.carried() && !(carried && isFar(carried.ride)))) return
-    const o = areaSpec(active), x = o.x + at.x, z = o.z + at.z, to = areaUnder(r.isle, { x, z })
-    if (!to || to.id === active || [[PAST, 0], [-PAST, 0], [0, PAST], [0, -PAST]].some(([dx, dz]) => areaUnder(r.isle, { x: x + dx!, z: z + dz! })?.id === active)) return
-    const s = areaSpec(to.id)
-    setActive(to.id)
-    scene.from(to.id)
+    const o = areaSpec(active), to = zoneNow(r.isle, active, { x: o.x + at.x, z: o.z + at.z }), s = areaSpec(to)
+    if (to === active) return
+    setActive(to)
+    scene.from(to)
     seat.moved(o.x - s.x, o.z - s.z)
   }
   /** The view goes to an animal of the player's, and its card opens. */

@@ -3,7 +3,7 @@
  * the still ones of around.ts. One comes to stand there far off, or while he looks another way, and only once what he would see of it is made; so nothing springs up before him. Near him each is drawn
  * in every picture, farther off they take turns. Which zone he is in makes no difference to any of them: at the line nothing begins and nothing ends.
  */
-import { zonesOn, type Isle } from '../../core/areas/state.ts'
+import { areaUnder, zonesOn, type Isle } from '../../core/areas/state.ts'
 import { SQUARE_M, type HeartId } from '../../core/data/areas.ts'
 import { colOf, rowOf } from '../../core/data/squares.ts'
 
@@ -22,6 +22,14 @@ interface At { readonly x: number; readonly z: number }
 export function zonesRound(isle: Pick<Isle, 'areas'>, at: At): readonly Round[] {
   const off = (v: number, from: number): number => Math.max(0, from - v, v - from - SQUARE_M)
   return zonesOn(isle).map(({ id, squares }) => ({ id, metres: Math.min(...squares.map((q) => Math.hypot(off(at.x, colOf(q) * SQUARE_M), off(at.z, rowOf(q) * SQUARE_M)))) })).sort((a, b) => a.metres - b.metres)
+}
+
+/** Metres past the line at which he is in the next zone: he may stand on the line and turn round, and nothing goes to and fro. */
+const PAST = 1.5
+/** The zone he is in at a place of the island, who was in that one: the next as soon as he is well past the line, and the same over land that is nobody's. */
+export function zoneNow(isle: Pick<Isle, 'areas'>, was: HeartId, at: At): HeartId {
+  const to = areaUnder(isle, at)?.id
+  return to === undefined || to === was || [[PAST, 0], [-PAST, 0], [0, PAST], [0, -PAST]].some(([dx, dz]) => areaUnder(isle, { x: at.x + dx!, z: at.z + dz! })?.id === was) ? was : to
 }
 
 /** Seconds since a zone was drawn last: of the page, of what lives, and of the island's clock. */

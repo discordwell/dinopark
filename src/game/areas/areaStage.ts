@@ -15,6 +15,7 @@ import { kindOf } from '../../core/data/areas.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { ROSTER } from '../../core/data/risk.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
+import type { Pace } from '../../core/areas/crossings.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
 import { KIND, W, type FbPark } from '../../core/frontback/park.ts'
 import { withEmpty } from '../../core/areas/empty.ts'
@@ -150,8 +151,8 @@ export interface AreaStage {
   dispose(): void
 }
 
-/** `groundOf`: the ground with height the area's night would have, as last laid (builder/dayGround.ts). */
-export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: AreaReading) => DayGround | null): AreaStage {
+/** `groundOf`: the ground with height the area's night would have, as last laid (builder/dayGround.ts); `beyond`: the walks round it that are not its own (core/areas/crossings.ts `walksBeyond`). */
+export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: AreaReading) => DayGround | null, beyond?: () => readonly Pace[]): AreaStage {
   const root = new Group()
   const stillRoot = new Group(), flowerRoot = new Group(), movingRoot = new Group(), heldRoot = new Group(), pieceRoot = new Group()
   // Named for the account of a frame (areasScene.ts parts).
@@ -355,7 +356,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const foot = Boolean(about?.afoot)
       const pieceSet = areaPieces(a.area, full, crates, boardOf(a.area, a.breeds)).map((p) => (foot && p.name === 'jeepYard' ? { ...p, variant: { ...p.variant, empty: true } } : p))
       const waysKey = far ? day.key : ''
-      const cliffKey = cliffs?.still(a.area, stillRoot, foot) ?? ''
+      const cliffKey = cliffs?.still(a.area, stillRoot, foot, beyond?.()) ?? ''
       const standing = `${foot ? 'afoot' : ''}${about?.under ? `${about.under.x},${about.under.z}` : ''}${cliffKey}${day.key}#${walking?.keys.still ?? ''}#${linesKey(also, site)}#${pieceSet.map((p) => `${p.key}${p.x},${p.z},${p.turn}${p.variant.full}${p.variant.board ? JSON.stringify(p.variant.board) : ''}`).join()}`
       if (ways && (ways.key !== waysKey || standing !== pass.stillKey)) { ways.batch.dispose(); ways = null }
       const banked = groundOf(a)
