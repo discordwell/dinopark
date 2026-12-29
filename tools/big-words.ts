@@ -84,6 +84,8 @@ await driveBuild(3400, async (page, url) => {
       await page.goto(url('index.html'))
       await page.waitForFunction(() => '__run' in window || '__areas' in window || '__dino' in window)
       await page.waitForTimeout(part === 'move' ? 9000 : 2500)
+      // A tile that the list has not come to yet is transparent and takes no press: here each is scrolled to and pressed in one go.
+      await page.addStyleTag({ content: '.half{opacity:1!important;pointer-events:auto!important}' })
       if (part === 'first') { await page.mouse.click(width / 2, height * 0.7); await page.waitForTimeout(1500) }
       if (part === 'settings') { await page.locator('.b-bar [data-b="book:menu"]').click(); await page.locator('.b-win [data-b="set:settings"]').click(); await page.locator('.set').waitFor() }
       let shots = 0

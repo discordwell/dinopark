@@ -110,7 +110,8 @@ export const BAR_CSS = `
 .b-win .run{margin:4px 12px 6px;height:9px}
 /* What is to be pressed at a window's foot stays in sight, however long the page above it is. */
 .b-win .foot{position:sticky;bottom:0;margin-bottom:-8px;padding-bottom:9px;background:var(--b-paper);border-top:1px solid var(--b-rule);z-index:1}
-.half{visibility:hidden}
+/* Not hidden: the Tab key comes to it still, and the list goes along till it is whole. */
+.half{opacity:0;pointer-events:none}
 .b-win p{margin:4px 12px}.b-win .rows{padding:4px 12px 0}
 .b-win .acts{display:flex;flex-wrap:wrap;gap:7px;padding:6px 12px}
 .b-act{min-height:32px;padding:4px 12px!important;font-weight:600!important}
