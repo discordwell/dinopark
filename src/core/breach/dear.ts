@@ -13,7 +13,7 @@ import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
-import { byGate, inGateFrame } from '../journey/shutGates.ts'
+import { byGate, inGateFrame, nearEnd, sidesOf } from '../journey/shutGates.ts'
 import { heartUp } from './aid.ts'
 import { bigOneNear } from './animals/bigOneNight.ts'
 import { nothingAfterHim } from './mapNight.ts'
@@ -21,7 +21,7 @@ import { nothingAfterHim } from './mapNight.ts'
 const S = SHUT_GATE
 /** Where it stands in the dark till he comes: some way behind the fence, not behind the gate's leaves, on the side he comes by from where he set out (played by hand: from the other end of its ground it took fifteen seconds, and he had gone). */
 const waitsAt = (g: ShutGate): { readonly at: Vec2; readonly facing: number } => {
-  const at = byGate(g, g.from * (S.wing + 3), -DEAR.waits)
+  const at = byGate(g, g.near === true ? nearEnd(g) - g.from * DEAR.by.waits : g.from * (S.wing + 3), -DEAR.waits)
   return { at, facing: toward(at, byGate(g, -g.from * S.half, -S.deep)) }
 }
 /** An entity's facing that looks from one place to another. */
@@ -33,15 +33,15 @@ export const dearsOf = (level: Pick<BreachLevel, 'road'>, b: Pick<BreachState, '
 
 /** The place of the fence, inside it, that is nearest to him: where its head is over it; never behind the leaves of the gate, which hide it. */
 export function placeBy(g: ShutGate, you: Vec2): Vec2 {
-  const half = Math.min(S.deep / 2 - 1, assetSpec(SPECIES[g.dear!.species].asset).size[2] / 2 + DEAR.inside), p = inGateFrame(g, you), wide = S.half - half, [front, back] = [S.front - half, -S.deep + half]
+  const half = Math.min(S.deep / 2 - 1, assetSpec(SPECIES[g.dear!.species].asset).size[2] / 2 + DEAR.inside), p = inGateFrame(g, you), [left, right] = sidesOf(g), [front, back] = [S.front - half, -S.deep + half]
   const clamp = (v: number, a: number, b: number): number => Math.max(Math.min(a, b), Math.min(Math.max(a, b), v))
-  const x = clamp(p.x, -wide, wide), z = clamp(p.z, back, front)
+  const x = clamp(p.x, left + half, right - half), z = clamp(p.z, back, front)
   if (p.z <= S.front || Math.abs(x) >= S.wing + 1.5) return byGate(g, x, z)
   // Who goes by has it past the gate as he is: it sets out for the far end behind the leaves as he comes before them.
   return byGate(g, (g.near === true ? -g.from : p.x < 0 ? -1 : 1) * clamp(S.wing + 2, 0, S.half - 1), z)
 }
 /** How far he is from its fence, outside it. */
-export const offFence = (g: ShutGate, you: Vec2): number => { const p = inGateFrame(g, you); return exact.hypot2(Math.max(0, Math.abs(p.x) - S.half), Math.max(0, p.z - S.front, -S.deep - p.z)) }
+export const offFence = (g: ShutGate, you: Vec2): number => { const p = inGateFrame(g, you), [left, right] = sidesOf(g); return exact.hypot2(Math.max(0, left - p.x, p.x - right), Math.max(0, p.z - S.front, -S.deep - p.z)) }
 
 /** Whether it stands at its fence and he by it: no hunter sees him then. */
 export const inItsPeace = (level: BreachLevel, b: BreachState): boolean => b.dears?.some((d) => { const g = level.road?.shut?.[d.gate]; return g !== undefined && (d.does === 'stands' || (d.does === 'comes' && d.came !== undefined)) && offFence(g, b.player.at) <= DEAR.peace }) === true

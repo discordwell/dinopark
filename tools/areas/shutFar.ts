@@ -42,7 +42,7 @@ for (const order of arg('order', 'first,near,any').split(',')) for (const seed o
       which.set(n, (which.get(n) ?? 0) + 1)
       j = { ...j, met: [...(j.met ?? []), g.area] }
     }
-    if (every) console.log(`${name}, road ${n} of ${j.areas.length} from ${spec.from} to ${spec.to.join(', ')} (he takes ${k}): by ${by.join(', ') || 'none'}; ${gates.map((g) => `${g.area}${g.dear === undefined ? '' : ` with ${g.dear.name}, ${g.dear.species}`}, arm ${g.arm}${g.along < fork ? ' before the fork' : ''}, ${far(g).toFixed(0)} m off, ${g.off} from the road`).join('; ') || 'no gate'}`)
+    if (every) console.log(`${name}, road ${n} of ${j.areas.length} from ${spec.from} to ${spec.to.join(', ')} (he takes ${k}): by ${by.join(', ') || 'none'}; ${gates.map((g) => `${g.area}${g.dear === undefined ? '' : ` with ${g.dear.name}, ${g.dear.species}`}, arm ${g.arm}${g.along < fork ? ' before the fork' : ''}, ${far(g).toFixed(0)} m off, ${g.off} from the road, ${g.side ?? '-'} long`).join('; ') || 'no gate'}`)
     if (to === 'town') break
     j = { ...j, seen: [...j.seen, to] }
   }

@@ -139,7 +139,7 @@ describe('the entrance of a zone he has seen to', () => {
     for (const [of, to, areas] of ROADS) {
       const { spec, lines, fork, prints, shut = [] } = roadNight(specOf(seed, of, to, [...areas, ...areas].map((area) => ({ area, near: true as const }))), from).level.road!, arms = armsOnIsle(lines, fork, to.map((t) => wayBetween(spec, t)), prints)
       expect(shut, `${of} to ${to.join()}`).toHaveLength(of === AT.hatchery ? 0 : 1)
-      for (const g of shut) expect(offItsPlace(arms, goesBy(spec, g.area).find((o) => o.arm === g.arm)!, g)).toBeLessThanOrEqual(SHUT_GATE.near)
+      for (const g of shut) expect(offItsPlace(arms, goesBy(spec, g.area).find((o) => o.arm === g.arm)!, g)).toBeLessThanOrEqual(SHUT_GATE.near.at(-1)![1])
     }
   }, 240_000)
 

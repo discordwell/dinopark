@@ -8,8 +8,15 @@
 export const SHUT_GATE = {
   /** A road goes by an area whose halt lies no farther from it on the map than this, and not so near either end of it, metres of the island. */
   passes: 130, clearIsle: 40,
-  /** Since 2026-12-28 it stands no farther than this from its place on his map, metres of the island, or nowhere (689: one of five stood 413 m off, three having to share a road). Half a square of the map. */
-  near: 120,
+  /**
+   * One that is `near` (contract/journey.ts ShutArea): how far its fence runs from the gate's middle on the side he comes from, and how far from its place on his map it may stand for that, metres of the island; the first of these there is
+   * room for, or it stands nowhere (689: one of five stood 413 m off, three having to share a road). As long as on the other side, 23, the animal had eleven metres of open fence, and he saw the gate's wall (2026-12-28, on the page).
+   */
+  near: [[38, 60], [31, 90], [23, 120]],
+  /** And nowhere on that side is the road farther from its fence than this. */
+  beside: 19,
+  /** Its own lamp stands so far out from the gate's line, less than nothing: behind the fence. */
+  lamp: -2.6,
   /** How far off the road's middle the gate stands, tried in this order; how far along from its place on the map it may be moved, a step at a time. */
   off: [18, 20, 23, 26, 30], step: 8, slides: 10,
   /** The same for one that is `near`: closer by, for who goes by does not go up to it. */
@@ -30,10 +37,10 @@ export const DEAR = {
   from: 2, twice: 10,
   /**
    * There he goes by on the road and seldom stops, three metres a second. With the numbers below it set out as he was abreast of it, thirty metres off, and stood behind him while he went on. So it sets out from farther, is at the near end of
-   * its fence before him, and goes the length of it beside him, behind the gate too: the faster the farther it is behind him, between these two paces. It looks after him till he is as far as `leaves`. `shuns`: with
-   * nothing that hunts nearer than this to him or to it, whether that has seen him or not.
+   * its fence before him, and goes the length of it beside him, behind the gate too: the faster the farther it is behind him, between these two paces, its feet so much quicker than at a walk (`steps`). It looks after him till he is
+   * as far as `leaves`. `shuns`: with nothing that hunts nearer than this to him or to it, whether that has seen him or not.
    */
-  by: { comes: 46, leaves: 48, along: 1.2, pace: [0.8, 3.4], shuns: 26 },
+  by: { /** From the near end of its ground, in the dark. */ waits: 9, comes: 40, leaves: 48, along: 1.2, pace: [0.8, 3.4], steps: 1.4, shuns: 26 },
   /** He on foot no farther than this from its fence, with nothing after him that he could know of: it calls, once, from where it stands in the dark. */
   calls: 38,
   /** So far behind the fence it waits. */

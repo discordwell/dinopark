@@ -55,7 +55,7 @@ import { layPosts } from './roadPosts.ts'
 import { feetOf, keptByTurns, layTurns } from './roadTurns.ts'
 import { startJeeps } from './jeep.ts'
 import { keptByStubs, offStubs, stubLamps, stubStands } from './roadStubs.ts'
-import { behindGate, gateBodies, gatePosts, keptByGates, shutGates } from './shutGates.ts'
+import { behindGate, gateBodies, gateLamps, gatePosts, keptByGates, shutGates } from './shutGates.ts'
 import { hutTurnTo, onHut } from '../../level/hutTurn.ts'
 import { townColliders, townEnd } from './townEnd.ts'
 
@@ -190,7 +190,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   const ends = endsOf(spec, lies, [...kept, ...jeeps.kept])
   const toTown = lies.ends.find((e) => e.to === 'town'), past = toTown === undefined || !TOWN_END.on ? undefined : townEnd(toTown)
   const bareLand = roadLand(spec, lies, [...kept, ...jeeps.kept, ...marks.map((k) => ({ at: k.at, radius: k.radius + 1.5 }))], ends, past, shut)
-  const sided = roadside(spec, lies, { ...bareLand, stands: [...bareLand.stands, ...jeeps.stands, ...marks, ...stubStands(lies.stubs)], lamps: [...bareLand.lamps, ...stubLamps(lies.stubs)], things: [...bareLand.things, ...jeeps.things, ...posts.map((p, i) => ({ id: `sign:road:${i}`, asset: 'prop.sign.pip' as const, at: p.at, facing: 0 }))] }, middles)
+  const sided = roadside(spec, lies, { ...bareLand, stands: [...bareLand.stands, ...jeeps.stands, ...marks, ...stubStands(lies.stubs)], lamps: [...bareLand.lamps, ...stubLamps(lies.stubs), ...gateLamps(shut)], things: [...bareLand.things, ...jeeps.things, ...posts.map((p, i) => ({ id: `sign:road:${i}`, asset: 'prop.sign.pip' as const, at: p.at, facing: 0 }))] }, middles)
   // R386: a light one walks to has something at it, or it is dead.
   const lights = atLights(spec, lies, ends, sided, [...kept, ...jeeps.kept])
   const inside = (c: SiteCell): boolean => cellX(c) >= ROAD_LIES.cells.from && cellX(c) < ROAD_LIES.cells.to && cellY(c) >= ROAD_LIES.cells.top && cellY(c) < ROAD_LIES.cells.bottom
