@@ -25,9 +25,9 @@ const [width, height] = flag('size', '1512x860').split('x').map(Number) as [numb
 interface Drawn { readonly calls: number; readonly triangles: number }
 /** What the page is given before its own scripts: the renderer and its scenes by three's own word to its tools, and the card's clock. */
 type Watched = Hooked & {
-  __three: { times: number; renderer: Renderer | null; scenes: Thing[]; card: number[]; own: number; drawn: Drawn; leave: ((o: Thing) => boolean) | null }
+  __three: { /** How many times the dots the page asks for are drawn, and what it asked for last. */ dots: number; ratio: number; again(): void; times: number; renderer: Renderer | null; scenes: Thing[]; card: number[]; own: number; drawn: Drawn; leave: ((o: Thing) => boolean) | null }
   __timed: { begin(): void; end(): void; all(): Promise<number[]> }
-  __evenly?: { told(): unknown; hold(steps: { readonly page: number; readonly card: number } | null): void }
+  __evenly?: { told(): unknown; again(): void; hold(steps: { readonly page: number; readonly card: number } | null): void }
   __loop: { from: number; to: number; at: number }
 }
 interface Thing { readonly name: string; readonly type: string; visible: boolean; readonly parent: Thing | null; readonly children: readonly Thing[]; readonly isMesh?: boolean; readonly count?: number; readonly layers: { mask: number }; readonly geometry?: { index: { count: number } | null; attributes: Record<string, { count: number }>; drawRange: { count: number } } }
@@ -38,14 +38,15 @@ function watches({ dots, smooth, blind }: { dots: number; smooth: boolean; blind
   const w = window as unknown as Watched, tools = new EventTarget(), context = HTMLCanvasElement.prototype.getContext
   if (!smooth) HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, how?: object) { return context.call(this, kind as 'webgl2', kind === 'webgl2' ? { ...how, antialias: false } : how) } as typeof context
   ;(window as unknown as { __THREE_DEVTOOLS__: EventTarget }).__THREE_DEVTOOLS__ = tools
-  const it: Watched['__three'] = (w.__three = { times: 0, renderer: null, scenes: [], card: [], own: 0, drawn: { calls: 0, triangles: 0 }, leave: null })
+  const it: Watched['__three'] = (w.__three = { dots, ratio: 1, again() {}, times: 0, renderer: null, scenes: [], card: [], own: 0, drawn: { calls: 0, triangles: 0 }, leave: null })
   tools.addEventListener('observe', (e) => {
     const { detail } = e as CustomEvent<Renderer & Thing>
     if (!detail.isWebGLRenderer) { it.scenes.push(detail); return }
     if (it.renderer) return
     it.renderer = detail
     const render = detail.render.bind(detail), ratio = detail.setPixelRatio.bind(detail)
-    detail.setPixelRatio = (r) => ratio(r * Math.sqrt(dots))
+    detail.setPixelRatio = (r) => { it.ratio = r; ratio(r * Math.sqrt(it.dots)) }
+    it.again = () => ratio(it.ratio * Math.sqrt(it.dots))
     detail.render = (scene, camera) => {
       const from = performance.now(), hidden: Thing[] = []
       if (it.leave) { const look = (o: Thing): void => { if (o.visible && it.leave!(o)) { o.visible = false; hidden.push(o) } else for (const c of o.children) look(c) }; look(scene) }
@@ -99,7 +100,7 @@ async function open(place: EvenPlace): Promise<{ page: Page; cdp: CDPSession; sa
   await page.addInitScript(keepPointerInPage)
   await page.addInitScript(watches, { dots, smooth: flag('edges', '1') === '1', blind: flag('blind', '0') === '1' })
   // A minute is played by the page's own loop.
-  await page.goto(`${base}?${does === 'minute' ? `${place.query.replace('&headless=1', '').replace('headless=1&', '')}${flag('even', '1') === '1' ? '&even=1' : ''}` : place.query}${ask ? `&${ask}` : ''}`)
+  await page.goto(`${base}?${does.startsWith('minute') ? `${place.query.replace('&headless=1', '').replace('headless=1&', '')}${flag('even', '1') === '1' ? '&even=1' : ''}` : place.query}${ask ? `&${ask}` : ''}`)
   const says = await place.stand(page)
   return { page, cdp: await page.context().newCDPSession(page), says }
 }
@@ -377,6 +378,19 @@ try {
       await page.evaluate(() => (window as unknown as Watched).__evenly!.hold(null))
       for (const [i, s] of steps.entries()) { const r = rows[i]!; say(`  page ${s.page} card ${s.card}: the thread ${f(mid(r.cpu), 2)} (${f(mid(r.cpu) / mid(rows[0]!.cpu), 2)}), by the clock ${f(mid(r.own))}, the card ${f(mid(r.card), 2)} (${f(mid(r.card) / mid(rows[0]!.card), 2)}), ${r.calls} calls, ${(r.triangles / 1000).toFixed(0)}k`) }
       Object.assign(kept, { steps: steps.map((s, i) => ({ ...s, ...rows[i] })) })
+    }
+    // The same on several computers one after the other, in one page: --computers=PAGE.CARD,... , how many times slower each. Each begins when the machine is quiet (--quiet=12), or after ten minutes all the same.
+    if (does === 'minutes') for (const c of flag('computers', '1.1,4.1,6.1,1.4,1.9,4.4').split(',')) {
+      const [p, k] = c.split('.').map(Number) as [number, number]
+      for (let i = 0; i < 60 && loadavg()[0]! > Number(flag('quiet', '12')); i++) await page.waitForTimeout(10_000)
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: p })
+      await page.evaluate((k) => { const w = window as unknown as Watched; w.__three.dots = k; w.__three.again(); w.__evenly?.again() }, k)
+      const from = load(), r = await minute(page), gaps = r.gaps.slice(2), last = r.levels.at(-1), slowly = (last?.is as { slow?: boolean } | undefined)?.slow === true, due = slowly ? 33.4 : 16.7, late = gaps.filter((g) => g > due * 1.4).length, first = r.levels.slice(1), rests = last?.at ?? 0
+      // Pictures of the last twenty seconds, when it has come to rest: how many came when they were due.
+      let t = 0
+      const end = gaps.filter((g) => { t += g; return t > (seconds - 20) * 1000 }), even = end.filter((g) => g <= due * 1.4).length / Math.max(1, end.length)
+      say(`${place.name}, page ${p}x card ${k}x: ${f((1000 * gaps.length) / gaps.reduce((n, g) => n + g, 0))} a second, late ${late} of ${gaps.length}, 99th ${f(mid(gaps, 0.99))}; the last 20 s ${f(even * 100, 0)} % in time; the page ${f(mid(r.busy))}${last ? `; at rest after ${f(rests)} s, ${first.length} changes, ${first.filter((l) => l.at > 30).length} of them after 30 s: ${JSON.stringify(last.is)}` : ''}; load ${from} to ${load()}`)
+      if (out) appendFileSync(out, `${JSON.stringify({ place: place.name, page: p, card: k, dist, load: from, gaps: gaps.length, late, even, levels: r.levels })}\n`)
     }
     if (does === 'minute') {
       const r = await minute(page), gaps = r.gaps.slice(2), last = r.levels.at(-1), due = (last?.is as { slow?: boolean } | undefined)?.slow ? 33.4 : 16.7, late = gaps.filter((g) => g > due * 1.4).length

@@ -112,6 +112,8 @@ export const evenly = {
   onDots(fn: () => void): void { hears.add(fn) },
   /** Tools only: stands at these steps from now on, for a picture of them. */
   hold(steps: { readonly page: number; readonly card: number } | null): void { held = steps; redot() },
+  /** Tools only: begins anew, as on a computer that has never had the game. */
+  again(): void { all.clear(); rest = {}; last = soon = -1; changed = 0; saved = ''; redotted = true },
   /** Tools only: how it stands. */
   told: (): { readonly where: Where; readonly page: number; readonly card: number; readonly every: number; readonly slow: boolean } => { const { page, card: c, every, slow } = now(); return { where, page, card: c, every, slow } },
 }
