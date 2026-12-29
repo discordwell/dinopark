@@ -295,7 +295,6 @@ const CSS = `
 .ar .card .men{display:flex;align-items:center;gap:5px;margin:5px 0}.ar .card .men .face{width:34px;height:34px;flex:none;border-radius:50%;overflow:hidden;border:2px solid var(--ink);background:#d6edb0}.ar .card .men .face svg{width:100%;height:100%;display:block}
 .ar .acct tr.sum td{border-top:1.5px solid var(--ink);font-weight:800}
 /* In a small window, or with large words: what stands at the left keeps clear of the strip of days, and the signs over the island of each other. */
-@container page (max-width:1180px){.ar .card{--b-foot:86px}}
 @container page (max-width:1100px){
   .ar .tools{top:120px;max-height:calc(100% - 212px)}
   .ar .area{scale:.82;transform-origin:50% 100%}.ar .area.mine{transform-origin:50% 0}

@@ -7,7 +7,7 @@ import type { Rect } from '../builder/boxPlace.ts'
 import { words } from '../front/words.ts'
 import type { ArticleId } from '../../core/view/handbookIds.ts'
 import { askIn } from './ask.ts'
-import { BAR_HIGH, TOP, WINDOW, footHigh } from './style.ts'
+import { BAR_HIGH, NARROW, NEWS_HIGH, TOP, WINDOW, footHigh } from './style.ts'
 
 /** Pixels between a window and its thing, and round the page. */
 const GAP = 14, EDGE = 8
@@ -83,7 +83,7 @@ export function windowPlace(el: HTMLElement, head: string, whole = false, articl
       const b = el.getBoundingClientRect(), under = pointer.x >= b.left && pointer.x <= b.right && pointer.y >= b.top && pointer.y <= b.bottom
       if (!taken && over && of) {
         x = Math.max(EDGE, Math.min(innerWidth - EDGE - b.width, (of.left + of.right - b.width) / 2))
-        y = innerHeight - (BAR_HIGH + 11) * words() - b.height
+        y = innerHeight - footHigh() - 11 * words() - b.height
       } else if (!taken && (age === 0 || (age < SETTLES && !under))) {
         const k = words(), page = { left: EDGE, top: TOP, right: innerWidth - EDGE, bottom: innerHeight - footHigh() - EDGE * k }, thing = of ?? from ?? { left: page.right, right: page.right, top: page.top, bottom: page.top }
         // With room for all of its height, however much it says now: it grows downward and never has to move.
@@ -110,6 +110,8 @@ const HEAD = ':is(.top,.head,.h)'
 export const WINDOW_CSS = `
 .with-bar .dp-panel,.with-bar .ar,.with-bar .breed{--stock:var(--b-paper);--ink:var(--b-ink);--sea:var(--b-dim);--gold:var(--b-act-on);--alert:var(--b-down);--bad:var(--b-low);--good:var(--b-good);--leaf:var(--b-good);--paving:var(--b-sunk);--rule:var(--b-rule);--dim:var(--b-dim)}
 [data-win]{--b-foot:${BAR_HIGH}px}
+/* With the news on the bar its foot is higher by that. It stood in style.ts, which this comes after: so it never held, and the alarm lay over Move and Sell (2026-12-29). */
+@container page (max-width:${NARROW}px){[data-win]{--b-foot:${BAR_HIGH + NEWS_HIGH}px}}
 [data-win]:not([data-win=page]){width:${WINDOW.wide}px!important;max-height:min(${WINDOW.high}px,calc(100cqh - var(--b-foot) - 16px))!important;padding:0!important;gap:0!important;display:flex;flex-direction:column;overflow:hidden!important}
 [data-win]{position:absolute;box-sizing:border-box;border:0!important;border-radius:var(--b-round)!important;box-shadow:var(--b-shade)!important;background:var(--b-paper);color:var(--b-ink);font:500 var(--b-size)/1.3 var(--b-type)!important;z-index:4;animation:b-opens var(--b-comes)}
 [data-win][hidden]{display:none!important}

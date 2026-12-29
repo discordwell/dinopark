@@ -9,7 +9,7 @@ export const BAR_HIGH = 44, TRAY_HIGH = 112
 const TRAY_WIDE = 1040
 export const WINDOW = { wide: 320, high: 420 } as const
 /** How high the news is where it lies on the bar. */
-const NEWS_HIGH = 42
+export const NEWS_HIGH = 42
 /** What the bar takes at the window's foot, with the news where that lies on it, in pixels of the page. */
 export const footHigh = (): number => (BAR_HIGH + (innerWidth / words() <= NARROW ? NEWS_HIGH : 0)) * words()
 /** How tall a page of the game's may be that stands from the window's top. */
@@ -168,7 +168,7 @@ export const BAR_CSS = `
 .with-bar .ar .tools>.sub small,.with-bar .fb-pal .none-fits{display:none}
 .with-bar .ar .just{top:auto!important;bottom:${BAR_HIGH + TRAY_HIGH + 34}px;left:8px}
 .with-bar .ar .acct{bottom:${BAR_HIGH + 8}px}
-.with-bar .run-threatens{top:auto!important;right:8px!important;bottom:${BAR_HIGH + 8}px}
+.with-bar .run-threatens{top:auto!important;right:8px!important;bottom:calc(var(--b-foot) + 8px)}
 /* Near and far. */
 .with-bar[data-far] .run-said,.with-bar[data-far] .run-thought,.with-bar[data-far] .line-board,.with-bar[data-far] .gd-plates div:not(.bare):not(.at),.with-bar[data-far] .ar .chip:not(.lost):not(.eggs):not(.here):not(.warn){display:none!important}
 /* From over the whole island a name is on the pointer, and only what needs him wears a mark. */
@@ -178,7 +178,6 @@ export const BAR_CSS = `
   .b-news{position:absolute;left:0;bottom:${BAR_HIGH}px;max-width:${NEWS_WIDE}px;height:${NEWS_HIGH}px;padding:0 12px 0 8px;background:var(--b-bar);color:var(--b-bar-ink);box-shadow:var(--b-shade)}
   .b-news.alarm{background:var(--b-alarm);color:var(--b-alarm-ink)}
   .b-news:empty{display:none}
-  [data-win]{--b-foot:${BAR_HIGH + NEWS_HIGH}px}
   .b-bar .gap{flex:1}
   /* Out of a tray's way, whose reasons stand over its tiles. */
   [data-tray=list] .b-news,[data-tray=own] .b-news{left:auto;right:0;bottom:${BAR_HIGH + TRAY_HIGH}px}
