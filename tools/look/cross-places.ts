@@ -12,7 +12,7 @@ import { archWays, pavedWay } from '../../src/core/testing/archWays.ts'
 
 const [from_, to_] = (process.argv[2] ?? '1-10').split('-').map(Number) as [number, number], days = Number(process.argv[3] ?? 22), CELL = 24
 /** Metres of the line over nobody's land at the least, and of the whole at the most; and the kinds of zone the first two are of, where guests are. */
-const OFF = 48, LONG = 330, LIVELY = /^(landing|safari|aviary|hatchery|stables)/
+const OFF = 48, LONG = Number(process.env.LONG ?? 330), LIVELY = /^(landing|safari|aviary|hatchery|stables)/
 const rows: { readonly metres: number; readonly text: string }[] = []
 for (let seed = from_; seed <= to_; seed++) {
   const { isle } = playIsle(seed, landingZoo(seed), 'squares', days), rich = { ...isle, cashM: 1e5 }, ids = isle.areas.map((a) => a.id), ways = archWays(isle, 2)
@@ -32,7 +32,7 @@ for (let seed = from_; seed <= to_; seed++) {
       const way = q.id === from && p.id !== to && LIVELY.test(p.id) ? pavedWay(out.isle, p, { id: from, cell: first.post.door }) : null
       if (!way) continue
       const foot = way.slice(1).reduce((n, r, i) => n + Math.hypot(r.x - way[i]!.x, r.z - way[i]!.z), 0)
-      rows.push({ metres: foot + long, text: `${foot.toFixed(0)} m on foot from ${p.id} by ${arch.at.x},${arch.at.z}, ${long.toFixed(0)} m by gondola, ${off.toFixed(0)} of them over nobody's land, to ${to}: ${seed}/${days}/${p.id},${p.cell}/${JSON.stringify(posts)}` })
+      rows.push({ metres: foot + long, text: `${ids.length} zones, ${isle.guests.toFixed(0)} guests; ${foot.toFixed(0)} m on foot from ${p.id} by ${arch.at.x},${arch.at.z}, ${long.toFixed(0)} m by gondola, ${off.toFixed(0)} of them over nobody's land, to ${to}: ${seed}/${days}/${p.id},${p.cell}/${JSON.stringify(posts)}` })
     }
   }
 }
