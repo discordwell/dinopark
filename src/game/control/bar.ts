@@ -204,6 +204,8 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
       if (bill.style.display !== 'none') return
       bill.style.display = ''
       sum.style.visibility = 'hidden'
+      // Nothing is loose any more: what it all brings can be read, and the bill waits meanwhile.
+      bill.insertAdjacentHTML('beforeend', askMark('after-an-escape'))
       const animals = make('')
       r.animals.forEach((a, i) => {
         const b = e.beasts[i]!, box = make('a', '', 'span'), lost = a.fate === 'dead' || a.fate === 'gone'
@@ -219,8 +221,6 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
       const lines = make('ctl-deaths')
       for (const text of says) { const p = document.createElement('p'); p.textContent = text; lines.append(p) }
       bill.append(animals, people, ...(says.length ? [lines] : []), make('', money(r.billM), 'strong'))
-      // Nothing is loose any more: what it all brings can be read, and the bill waits meanwhile.
-      bill.insertAdjacentHTML('beforeend', askMark('after-an-escape'))
     },
   }
 }
