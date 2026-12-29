@@ -1747,7 +1747,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   /** Beside a ride in his hand. Of ground outside its frame the ride knows only that it is none of its own: where that is the next zone's, it is his. */
   const ropeSays = (h: ReturnType<RideHand['hand']>): ReturnType<RideHand['hand']> =>
-    h && handOut ? { rows: [{ icon: null, text: handOut, bad: true }], at: h.at, left: h.left } : h && rideOut ? { ...h, rows: h.rows.map((x) => (x.bad && x.text === NO_WHY.land ? { ...x, text: rideOut! } : x)) } : h
+    handOut && lining() ? { rows: [{ icon: null, text: handOut, bad: true }], at: pointer && { x: pointer.x + 14, y: pointer.y }, left: false } : h && rideOut ? { ...h, rows: h.rows.map((x) => (x.bad && x.text === NO_WHY.land ? { ...x, text: rideOut! } : x)) } : h
   /** The cell of an area under the pointer, or null. */
   const cellAt = (p: { x: number; y: number } | null, on: HeartId = active): number | null => {
     const g = p && scene.groundAt(p.x, p.y)
