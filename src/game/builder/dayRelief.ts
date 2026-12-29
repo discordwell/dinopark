@@ -23,8 +23,11 @@ const STONE = { face: '#9c8f7a', foot: '#6f6552', coping: '#e6dabf' } as const
 /** Over all that lies on a pen's floor. */
 const OVER = 1.1
 
-/** `painted`: with the pens' drops, as they are seen from above; else the banks alone, for one on his feet, who has the drops themselves (sunkPens.ts). */
-export function reliefMesh(r: Relief, painted = true): Mesh {
+/** Rows of the ground cut in one piece. */
+const ROWS = 12
+export function reliefMesh(r: Relief, painted = true): Mesh { const cut = reliefCut(r, painted); let next = cut.next(); while (!next.done) next = cut.next(); return next.value }
+/** `painted`: with the pens' drops, as they are seen from above; else the banks alone, for one on his feet, who has the drops themselves (sunkPens.ts). A piece at each asking, and the mesh at the end. */
+export function* reliefCut(r: Relief, painted = true): Generator<undefined, Mesh> {
   const m = new Cut(lookStock('builder'))
   const at = (i: number, j: number): V => [i * r.step, r.height[j * r.cols + i]!, j * r.step]
   const tri = (a: V, b: V, c: V): void => {
@@ -48,12 +51,16 @@ export function reliefMesh(r: Relief, painted = true): Mesh {
       m.quad(ink, [x0, y + 0.08, z0], [x1, y + 0.08, z1], [x1 + ox, low + 0.08, z1 + oz], [x0 + ox, low + 0.08, z0 + oz])
     }
   }
-  for (let j = 0; j + 1 < r.rows; j++) for (let i = 0; i + 1 < r.cols; i++) {
-    const q = squareOf(r, i, j)
-    if (!q) continue
-    const [a, b, c, d] = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)]
-    if (q.folds === 'ac') { tri(a, b, c); tri(a, c, d) } else { tri(a, b, d); tri(b, c, d) }
+  for (let j = 0; j + 1 < r.rows; j++) {
+    if (j % ROWS === ROWS - 1) yield
+    for (let i = 0; i + 1 < r.cols; i++) {
+      const q = squareOf(r, i, j)
+      if (!q) continue
+      const [a, b, c, d] = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)]
+      if (q.folds === 'ac') { tri(a, b, c); tri(a, c, d) } else { tri(a, b, d); tri(b, c, d) }
+    }
   }
+  yield
   for (const w of painted ? r.drops : []) {
     const [dx, dz] = [TO_EYE.x * COVERS * w.deep, TO_EYE.z * COVERS * w.deep]
     m.surface = tile.outcrop

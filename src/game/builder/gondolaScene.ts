@@ -42,6 +42,8 @@ export interface GondolaModel {
   readonly drawn: DrawnLine | null
   /** The line that wears one kind's picture on this day, whoever is on its own posters (rideHand.ts). */
   readonly face?: { readonly ride: number; readonly species: SpeciesId } | null
+  /** Where rides go, for a station's posts to keep clear of: the park's own where it does not say. */
+  readonly room?: Pick<RideRoom, 'strikes'>
   /** Lines not open yet: their cable is empty. */
   readonly resting?: ReadonlySet<number>
   /** Of lines from zone to zone only the posts that stand on this ground, and no cable: a printed map has a sign for that (paper/cablewaySign.ts). */
@@ -134,7 +136,7 @@ export function createGondolaScene(): GondolaScene {
   const cabinAfar = (ink: LineInks): AssetInstance => cut((m) => { const r = AFAR.cabinM / 2; m.lathe((_, row) => (row < 2 ? ink.cabins : '#fff8e8'), [[-r * 2.1, r * 0.6, r * 0.6], [-r * 1.8, r, r], [-r * 0.95, r, r], [-r * 0.9, r * 1.08, r * 1.08], [-r * 0.2, r * 0.55, r * 0.55], [0, 0.05, 0.05]], 10) })
 
   /** `gauge`: how far from its middle its cables go past it: a tower's arms reach out as far. */
-  const post = (m: Cut, p: LinePost, h: HungAt, way: number, ink: LineInks, last: boolean, room: RideRoom | null = null, gauge: number = GONDOLA.gaugeM): void => {
+  const post = (m: Cut, p: LinePost, h: HungAt, way: number, ink: LineInks, last: boolean, room: Pick<RideRoom, 'strikes'> | null = null, gauge: number = GONDOLA.gaugeM): void => {
     if (p.what === 'mouth') return mouthPost(m, h, way, ink)
     if (p.what === 'mast') return m.at([h.x, h.y - GONDOLA.headM[p.high ? 'high' : 'low'], h.z], way, () => gondola.tower(m, p.high, ink, gauge))
     const c = Math.cos(YAW[p.turn]), s = Math.sin(YAW[p.turn])
@@ -170,7 +172,7 @@ export function createGondolaScene(): GondolaScene {
         stood.forEach(drop)
         stood = m.lines.map((l) => {
           const hung = hungOf(park, l), ways = waysOf(hung, l.ring), gauges = gaugesOf(l, hung), ink = inksOf(l.ink), glass = l.glass ? mouthWays(park, l) : []
-          const asset = cut((c) => { l.posts.forEach((p, i) => m.postsOnly && elsewhere(p) ? undefined : post(c, p, ...(p.what === 'mouth' ? mouthAt(park, l, hung, i) : [hung[i]!, ways[i]!] as const), ink, !l.ring && i === l.posts.length - 1, rideRoomOf(park), gauges[i])); hoard(c, l, hung, ink, posters.get(l.id)!); layFrames(c, park, glass, framesOf(ink), blindsDown(park, l)) }), panes = panesOf(park, glass)
+          const asset = cut((c) => { l.posts.forEach((p, i) => m.postsOnly && elsewhere(p) ? undefined : post(c, p, ...(p.what === 'mouth' ? mouthAt(park, l, hung, i) : [hung[i]!, ways[i]!] as const), ink, !l.ring && i === l.posts.length - 1, m.room ?? rideRoomOf(park), gauges[i])); hoard(c, l, hung, ink, posters.get(l.id)!); layFrames(c, park, glass, framesOf(ink), blindsDown(park, l)) }), panes = panesOf(park, glass)
           if (panes) asset.root.add(panes)
           return asset
         })

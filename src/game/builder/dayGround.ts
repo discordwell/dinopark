@@ -7,7 +7,7 @@ import type { Object3D } from 'three'
 import type { EntityView } from '../../contract/view.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import { onRelief, reliefAt, type Relief } from '../../core/view/dayRelief.ts'
-import { reliefMesh } from './dayRelief.ts'
+import { reliefCut, reliefMesh } from './dayRelief.ts'
 import { oldCable } from './oldCable.ts'
 import type { GroundOf } from '../../core/areas/relief.ts'
 import type { GroundAnswer, GroundAsk } from './dayGround.worker.ts'
@@ -20,6 +20,10 @@ export interface DayGround {
   readonly relief: Relief
   /** The banks alone, for one on his feet (R444). Made when it is first asked for. */
   banks(): Object3D
+  /** Makes them ahead of that, a piece at each asking. */
+  cut(): Generator<undefined, void>
+  /** He is up again: they are let go. */
+  uncut(): void
   /** What the land itself has standing there, for him: the high land's old cable. */
   readonly old: Object3D | undefined
   /** The day's scenery on it, with a fence on every side of the pens of `fenced`. The same views and the same set give the same answer. */
@@ -35,6 +39,8 @@ export function made(relief: Relief): DayGround & { dispose(): void } {
   return {
     group, relief, old,
     banks: () => (alone ??= reliefMesh(relief, false)),
+    *cut() { if (alone) return; const cut = yield* reliefCut(relief, false); if (alone) cut.geometry.dispose(); else alone = cut },
+    uncut() { alone?.removeFromParent(); alone?.geometry.dispose(); alone = null },
     on(views, fenced) {
       const was = laid.get(views)
       if (was && was.fenced === fenced) return was.out
@@ -48,8 +54,11 @@ export function made(relief: Relief): DayGround & { dispose(): void } {
 }
 
 export interface DayGrounds {
-  /** The ground of the place `id` to draw now: the last one laid, null for level. `shape` says what stands there, for as long as that is so; called each frame. */
-  of(id: string, shape: string, asked: () => GroundOf): DayGround | null
+  /**
+   * The ground of the place `id` to draw now: the last one laid, null for level. `shape` says what stands there, for as long as that is so; called each frame. `holds`: he stands there and looks at it, and
+   * a hill that has been worked out meanwhile does not spring up before him: it waits till he does not.
+   */
+  of(id: string, shape: string, asked: () => GroundOf, holds?: boolean): DayGround | null
   dispose(): void
 }
 
@@ -71,15 +80,14 @@ export const groundOnce = (of: GroundOf): Promise<Made | null> => new Promise((d
 
 export function createDayGrounds(): DayGrounds {
   const worker = newWorker()
-  const places = new Map<string, { shape: string; since: number; asked: string; turn: number; ground: Made | null }>()
+  /** `comes`: what has been worked out and is not drawn yet. */
+  const places = new Map<string, { shape: string; since: number; asked: string; turn: number; ground: Made | null; comes?: GroundAnswer['relief'] }>()
   worker.onmessage = ({ data }: MessageEvent<GroundAnswer>) => {
     const at = places.get(data.id)
-    if (!at || at.turn !== data.turn) return
-    at.ground?.dispose()
-    at.ground = data.relief && made(data.relief)
+    if (at?.turn === data.turn) at.comes = data.relief
   }
   return {
-    of(id, shape, asked) {
+    of(id, shape, asked, holds = false) {
       const now = performance.now() / 1000
       let at = places.get(id)
       if (!at) places.set(id, (at = { shape, since: -Infinity, asked: '', turn: 0, ground: null }))
@@ -87,6 +95,12 @@ export function createDayGrounds(): DayGrounds {
       if (at.asked !== shape && now - at.since >= SETTLED) {
         at.asked = shape
         worker.postMessage({ id, turn: ++at.turn, of: asked() } satisfies GroundAsk)
+      }
+      if (at.comes !== undefined && !holds) {
+        const { comes } = at
+        delete at.comes
+        at.ground?.dispose()
+        at.ground = comes && made(comes)
       }
       return at.ground
     },

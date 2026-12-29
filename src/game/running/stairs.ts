@@ -23,19 +23,22 @@ const PLATFORM = { side: 7.04, foot: -2.75, top: 1.4, on: 5.1, high: 2.83 } as c
 const TRAIN = { foot: 24.4, top: 11.5, on: 9.5 } as const, CABIN = { foot: 23.6, top: 12, on: 9.5 } as const
 const YAW = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 } as const
 
+const at = (x: number, z: number, yaw: number, by: number) => (u: number, v: number): Spot => ({ x: x + (Math.cos(yaw) * u + Math.sin(yaw) * v) * by, z: z + (Math.cos(yaw) * v - Math.sin(yaw) * u) * by })
+/** The one flight of a station whose middle stands there, and which way it is turned. */
+export function stationStairs(s: Spot & { readonly turn: keyof typeof YAW }, kind: 'train' | 'cabin', high: number, ride: number): Stairs {
+  const p = at(s.x, s.z, YAW[s.turn], 1), by = kind === 'train' ? TRAIN : CABIN
+  return { foot: p(0, by.foot), top: p(0, by.top), on: p(0, by.on), high, of: { ride, x: s.x, z: s.z } }
+}
+
 /** `entities`: the area's, as they are drawn. */
 export function stairsIn(entities: readonly EntityView[], site: Pick<FbPark, 'coasters' | 'lines'>): readonly Stairs[] {
   const out: Stairs[] = []
-  const at = (x: number, z: number, yaw: number, by: number) => (u: number, v: number): Spot => ({ x: x + (Math.cos(yaw) * u + Math.sin(yaw) * v) * by, z: z + (Math.cos(yaw) * v - Math.sin(yaw) * u) * by })
   for (const e of entities) if (e.asset === 'platform.viewing') {
     const p = at(e.at.x, e.at.z, e.facing, e.scale)
     for (const s of [-1, 1]) out.push({ foot: p(s * PLATFORM.side, PLATFORM.foot), top: p(s * PLATFORM.side, PLATFORM.top), on: p(s * PLATFORM.on, PLATFORM.top), high: PLATFORM.high * e.scale })
   }
-  const station = (post: { readonly corner: number; readonly turn: keyof typeof YAW }, of: { readonly foot: number; readonly top: number; readonly on: number }, high: number, ride: number): void => {
-    const x = (xOf(post.corner) + 1) * M, z = (yOf(post.corner) + 1) * M, p = at(x, z, YAW[post.turn], 1)
-    out.push({ foot: p(0, of.foot), top: p(0, of.top), on: p(0, of.on), high, of: { ride, x, z } })
-  }
-  for (const c of site.coasters ?? []) station(stationPost(c.station), TRAIN, COASTER_ART.station.deckM, c.id)
-  for (const l of site.lines ?? []) for (const p of l.posts) if (p.what === 'station') station(p, CABIN, GONDOLA.station.deckM, l.id)
+  const mid = (corner: number): Spot => ({ x: (xOf(corner) + 1) * M, z: (yOf(corner) + 1) * M })
+  for (const c of site.coasters ?? []) { const p = stationPost(c.station); out.push(stationStairs({ ...mid(p.corner), turn: p.turn }, 'train', COASTER_ART.station.deckM, c.id)) }
+  for (const l of site.lines ?? []) for (const p of l.posts) if (p.what === 'station') out.push(stationStairs({ ...mid(p.corner), turn: p.turn }, 'cabin', GONDOLA.station.deckM, l.id))
   return out
 }

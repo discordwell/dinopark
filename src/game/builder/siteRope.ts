@@ -23,11 +23,25 @@ export function ropeRuns(squares: readonly number[]): readonly (readonly [ax: nu
   })
 }
 
-/** `up`: metres the ground is raised at a place; `free`: nothing stands there already that would hold him; `squares`: those of the site that are his (FbPark.squares), all of them where it does not say. */
-export function siteRope(up: (x: number, z: number) => number, free: (x: number, z: number) => boolean, squares: readonly number[] = ALL): Mesh {
+/** Metres from the middle of an arch to its posts (looks/brochure/areas/isle.ts `zoneArches`), where the rope ends. */
+const POSTS = 11
+type Run = ReturnType<typeof ropeRuns>[number]
+/** What is left of a rope with the arches of its own line cut out of it. */
+export const openAt = (run: Run, arches: readonly { readonly x: number; readonly z: number }[]): readonly Run[] => arches.reduce<readonly Run[]>((all, g) => all.flatMap((r) => {
+  const [ax, az, bx, bz] = r, long = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / long, uz = (bz - az) / long, s = (g.x - ax) * ux + (g.z - az) * uz, off = Math.abs((g.x - ax) * uz - (g.z - az) * ux)
+  if (off > IN + 0.5 || s < -POSTS || s > long + POSTS) return [r]
+  const from = s - POSTS, to = s + POSTS
+  return [...(from > 0 ? [[ax, az, ax + ux * from, az + uz * from] as const] : []), ...(to < long ? [[ax + ux * to, az + uz * to, bx, bz] as const] : [])]
+}), [run])
+
+/**
+ * `up`: metres the ground is raised at a place; `free`: nothing stands there already that would hold him; `squares`: those of the site that are his (FbPark.squares), all of them where it does not say;
+ * `arches`: the middles of those he can go through into the next zone, in the site's metres.
+ */
+export function siteRope(up: (x: number, z: number) => number, free: (x: number, z: number) => boolean, squares: readonly number[] = ALL, arches: readonly { readonly x: number; readonly z: number }[] = []): Mesh {
   const m = new Cut(lookStock('builder'))
   const side = (ax: number, az: number, bx: number, bz: number): void => {
-    const n = Math.round(Math.hypot(bx - ax, bz - az) / EVERY), at = (k: number): readonly [number, number, number] => { const x = ax + ((bx - ax) * k) / n, z = az + ((bz - az) * k) / n; return [x, up(x, z), z] }
+    const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / EVERY)), at = (k: number): readonly [number, number, number] => { const x = ax + ((bx - ax) * k) / n, z = az + ((bz - az) * k) / n; return [x, up(x, z), z] }
     for (let k = 0; k <= n; k++) {
       const [x, y, z] = at(k)
       if (!free(x, z)) continue
@@ -38,7 +52,7 @@ export function siteRope(up: (x: number, z: number) => number, free: (x: number,
       if (free(p, r)) for (const h of [0.55, 0.98]) { const mx = (x + p) / 2, mz = (z + r) / 2, my = Math.max((y + q) / 2, up(mx, mz)) + h - 0.09; m.beam(ROPE, [x, y + h, z], [mx, my, mz], 0.06); m.beam(ROPE, [mx, my, mz], [p, q + h, r], 0.06) }
     }
   }
-  for (const r of ropeRuns(squares)) side(...r)
+  for (const run of ropeRuns(squares)) for (const r of openAt(run, arches)) side(...r)
   const mesh = m.finish(false)
   mesh.name = 'the rope'
   return mesh

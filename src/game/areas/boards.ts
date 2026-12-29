@@ -2,7 +2,7 @@
  * What he can get on from where he stands (R444), and where he gets off it: a train or a cabin of his that stands at a station while he is on its deck. He goes in it for as long as he
  * likes, and gets off at whichever of its stations it stands. What it is to sit in it is the front seat's (rideSeat.ts); the step there and back is frontSeat.ts's.
  */
-import { Frustum, Matrix4, Sphere, type PerspectiveCamera } from 'three'
+import { Box3, Frustum, Matrix4, Sphere, type PerspectiveCamera } from 'three'
 import type { Stand } from '../../core/geom/drawnWorld.ts'
 import type { RideHand } from '../running/rideHand.ts'
 import type { Stairs } from '../running/stairs.ts'
@@ -43,12 +43,18 @@ function besideIt(host: BoardsHost, car: { readonly x: number; readonly z: numbe
 
 /** Metres under a station's deck from which he is on his way up to it, and the seconds in which a train is in then. */
 export const COMES_IN = { stairs: 4, seconds: 9 } as const
-/** Metres round a car, and how far off nobody makes it out. */
-const CAR = 9, FAR = 700
+/** Metres round a car, and how far off nobody makes it out; and how high the highest things of a zone stand. */
+const CAR = 9, FAR = 700, TALL = 40
 /** Whether a car at a place is in this lens. */
 export function seesBy(lens: PerspectiveCamera): (x: number, y: number, z: number) => boolean {
   const all = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse)), at = new Sphere(undefined, CAR)
   return (x, y, z) => { at.center.set(x, y, z); return at.center.distanceTo(lens.position) < FAR && all.intersectsSphere(at) }
+}
+
+/** Whether some of a square of ground so long, from its north-west corner on, with what stands on it, is in this lens. */
+export function seesGround(lens: PerspectiveCamera): (x: number, z: number, side: number) => boolean {
+  const all = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse)), box = new Box3()
+  return (x, z, side) => { box.min.set(x, 0, z); box.max.set(x + side, TALL, z + side); return all.intersectsBox(box) }
 }
 
 export interface Boards {

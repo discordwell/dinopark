@@ -4,9 +4,14 @@
  */
 import { islandGrowth, islandRoads, zoneArches, zoneFence } from '../../assets/looks/brochure/areas/isle.ts'
 import { rounded, type Line } from '../../assets/looks/brochure/areas/land.ts'
+import { GONDOLA } from '../../assets/looks/brochure/gondola/index.ts'
 import { crossingsOn } from '../../core/areas/crossings.ts'
+import { linesOnIsland } from '../../core/areas/farGround.ts'
 import { areaName, waysOn, zonesOn, type Isle } from '../../core/areas/state.ts'
 import { TOWN } from '../../core/data/areas.ts'
+import { LINE } from '../../core/data/gondola.ts'
+import { CELL_WORLD_METRES as CELL } from '../../core/data/scale.ts'
+import { postAt, ropeAt, ropeOf } from '../../core/frontback/line.ts'
 import type { IsleGround } from '../../core/squares/ground.ts'
 
 type Areas = Pick<Isle, 'areas'>
@@ -25,9 +30,34 @@ export function fencesOn(isle: Areas): readonly Laid[] {
   ]
 }
 
+/** Metres under a cabin's floor that nothing reaches, and how far to each side of its cable it takes up room; and squares from one place looked at along a line to the next. */
+const CABIN = { under: 0.8, side: 2.6 } as const, ALONG = 0.15
+/** Where the cabins of his gondolas from zone to zone go: the lowest within so many metres of a place of the island, over the ground. */
+export function cabinsOverWild(isle: Areas): ((x: number, z: number, within: number) => number) | undefined {
+  const lines = linesOnIsland(isle)
+  if (!lines.length) return undefined
+  const by = new Map<number, { readonly x: number; readonly z: number; readonly y: number }[]>(), key = (x: number, z: number): number => Math.floor(z / CELL) * 512 + Math.floor(x / CELL)
+  for (const l of lines) {
+    const rope = ropeOf({ terrain: [] }, l)
+    for (let s = 0; s <= rope.long; s += ALONG) {
+      const p = ropeAt(rope, s), q = ropeAt(rope, Math.min(rope.long, s + 0.05)), r = ropeAt(rope, Math.max(0, s - 0.05)), long = Math.hypot(q.x - r.x, q.y - r.y) || 1, [ax, az] = [-(q.y - r.y) / long, (q.x - r.x) / long]
+      // One cable goes out and the other comes home.
+      for (const side of [-GONDOLA.gaugeM, GONDOLA.gaugeM]) { const at = { x: p.x * CELL + ax * side, z: p.y * CELL + az * side, y: p.h - LINE.hangM - CABIN.under }, k = key(at.x, at.z), all = by.get(k); if (all) all.push(at); else by.set(k, [at]) }
+    }
+  }
+  return (x, z, within) => {
+    const r = within + CABIN.side
+    let low = Infinity
+    for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (const p of by.get(j * 512 + i) ?? []) if (p.y < low && Math.hypot(p.x - x, p.z - z) < r) low = p.y
+    return low
+  }
+}
+
+const wildKeys = new WeakMap<Isle['areas'], string>()
 /** What the roads and the wild land change with, besides the roads. */
-export const wildKey = (isle: Areas): string => zonesOn(isle).flatMap((z) => z.squares).sort((a, b) => a - b).join()
+export const wildKey = (isle: Areas): string => { let k = wildKeys.get(isle.areas); if (k === undefined) wildKeys.set(isle.areas, (k = keyOf(isle))); return k }
+const keyOf = (isle: Areas): string => `${zonesOn(isle).flatMap((z) => z.squares).sort((a, b) => a - b).join()}#${linesOnIsland(isle).map((l) => `${l.ring}${l.posts.map((p) => { const at = postAt(p); return `${p.what === 'mast' && p.high},${at.x},${at.y}` }).join()}`).join('|')}`
 export function wildOn(isle: Areas, ground: IsleGround): { readonly roads: Laid; readonly growth: Laid } {
   const ways = waysOn(isle), zones = zonesOn(isle), roads = ways.roads.filter((r) => !r.hidden).map((r) => drawnRoad(r.line))
-  return { roads: islandRoads(roads), growth: islandGrowth({ ground, his: new Set(zones.flatMap((z) => z.squares)), town: TOWN, roads, sits: [...zones.map((z) => ways.sits(z.id)), ways.sits('town')] }) }
+  return { roads: islandRoads(roads), growth: islandGrowth({ ground, his: new Set(zones.flatMap((z) => z.squares)), town: TOWN, roads, sits: [...zones.map((z) => ways.sits(z.id)), ways.sits('town')], ...((room) => (room ? { room } : {}))(cabinsOverWild(isle)) }) }
 }

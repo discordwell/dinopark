@@ -71,6 +71,8 @@ export interface FrontSeat {
   where(): Stand | null
   /** Something carries him. */
   carried(): boolean
+  /** He is in the next zone of his: its corner lies so far from that of the last, and all his places are told from it. He goes on as he went. */
+  moved(x: number, z: number): void
   /** A key came up. */
   released(e: KeyboardEvent): void
   /** What somebody beside him says, over that one's head, in the metres of the area in view; null: nobody. */
@@ -334,6 +336,11 @@ export function createFrontSeat(host: SeatHost): FrontSeat {
     stand(x, z, yaw = PLAN_AHEAD) { if (!now && host.underfoot) { const foot = onFoot({ x, z }, yaw, host.underfoot); begin(foot, null, foot) } },
     where: () => (!now?.foot || now.flies ? null : now.rides ? { x: eye.x, z: eye.z, feet: eye.y - PLAYER.eyeHeight, falls: 0 } : now.foot.where()),
     carried: () => Boolean(now?.rides),
+    moved(x, z) {
+      if (!now?.foot) return
+      now.foot.moved(x, z)
+      for (const v of [eye, lens.position, ...(now.steps ? [now.steps.eye] : [])]) { v.x += x; v.z += z }
+    },
     released: (e) => void now?.foot?.hold(e.code, false),
     yaw: () => yaw,
     hears(said) {
