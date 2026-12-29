@@ -31,7 +31,8 @@ it('taken up again a drawing is all there, a right click takes one piece, and pu
 }, 60_000)
 
 it('says which tower of a drawn line is in the way, and of what, when a lane has come under it since (day-2, 2026-12-24)', () => {
-  const { run } = playRunning(2, 'optimiser', { lines: 'good' }), { park } = run, line = park.lines![0]!
+  // The first zoo of these whose line has a tower.
+  const park = [2, 3, 4, 5, 6, 7].reduce<FbPark | null>((found, seed) => { if (found) return found; const { park: its } = playRunning(seed, 'optimiser', { lines: 'good' }).run; return its.lines?.[0]?.posts.some((p) => p.what === 'mast') ? its : null }, null)!, line = park.lines![0]!
   // The same line, only drawn: nothing of it stands.
   const bare = (kind: Uint8Array, owner: FbPark['owner']): FbPark => ({ ...park, lines: park.lines!.slice(1), kind, owner })
   const kind = park.kind.slice() as Uint8Array, owner = park.owner.slice()

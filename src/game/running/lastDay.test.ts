@@ -24,7 +24,7 @@ import { EVENING, LAST_TRAIN, LOOKS_TO, MOUTH, eveningPace, finaleAt, isSeen, la
 
 let run: Run
 beforeAll(() => {
-  run = playRunning(5, 'careful', { days: 12, leaves: true, coasters: 'good', lines: 'good', answers: 'closed' }).run
+  run = playRunning(5, 'careful', { days: 12, leaves: true, coasters: 'good', lines: 'good', answers: 'closed', keepers: 'back' }).run
   while (run.move!.month < LAST_DAY.from) tickRun(run)
   run.park = { ...run.park, cashM: 200 }
   const { pens } = run.park
@@ -49,7 +49,7 @@ describe('its way', () => {
   // Seen on the page, 2026-12-26: a zoo's best minute was behind the roof of a gondola's station.
   it('has the last of them stop where nothing high stands before it', () => {
     for (const seed of [11, 7]) {
-      const { park } = playRunning(seed, 'optimiser', { days: 11, coasters: 'good', lines: 'good' }).run, lay = layOf(park, { on: 1000 + seed })!
+      const { park } = playRunning(seed, 'optimiser', { days: 11, coasters: 'good', lines: 'good', keepers: 'back' }).run, lay = layOf(park, { on: 1000 + seed })!
       const could = lay.line.dots.some((d, i) => i * 1.5 > lay.line.long * 0.35 && i * 1.5 < lay.line.long - 40 && isSeen(park, lay.line, d))
       expect([seed, isSeen(park, lay.line, lay.line.at(lay.stand))]).toEqual([seed, could])
     }

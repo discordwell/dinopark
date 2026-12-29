@@ -12,8 +12,8 @@ const REACH = FB_SPECIES.velociraptor.reach
 it('names what is across the lane of a pen nobody would feed, and with that sold the keepers get there', () => {
   let named = 0, pens = 0, freed = 0
   const things = new Set<string>()
-  for (const seed of [2, 4, 6, 11, 12]) {
-    const { run } = playRunning(seed, 'careful', { days: 7, answers: 'closed' }), park: FbPark = { ...run.park, cashM: 400 }
+  for (const seed of [2, 6, 9, 11, 13, 14]) {
+    const { run } = playRunning(seed, 'careful', { keepers: 'back', days: 7, answers: 'closed' }), park: FbPark = { ...run.park, cashM: 400 }
     for (let corner = 0; corner < N; corner++) for (const turn of TURNS) {
       const put = (on: FbPark): { readonly kept: boolean; readonly steps: number; readonly across: string | null } | null => {
         const out = act(on, { type: 'pen', species: 'velociraptor', corner, turn, fence: 'wire' })

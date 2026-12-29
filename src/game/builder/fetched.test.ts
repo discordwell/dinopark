@@ -11,7 +11,7 @@ import { cellCentre } from './fbScene.ts'
 import { fetchAt, fetchOf } from './fetched.ts'
 
 let park: FbPark
-beforeAll(() => { park = playRunning(5, 'careful', { days: 6 }).run.park }, 120_000)
+beforeAll(() => { park = playRunning(5, 'careful', { days: 6, keepers: 'back' }).run.park }, 120_000)
 const middle = (p: FbPen): { x: number; z: number; facing: number } => { const c = cellCentre(p.corner), half = (sideOf(p) * 24) / 2 - 12; return { x: c.x + half, z: c.z + half, facing: 0 } }
 
 describe('one that is fetched', () => {

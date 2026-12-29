@@ -67,7 +67,7 @@ describe('the gold spots', () => {
   it('hide the works from the guests they name, all of them planted', () => {
     let rows = 0
     for (const seed of [2, 3, 5]) {
-      const park: FbPark = { ...settled(playRunning(seed, 'follower', { days: 7, gardens: 'none', answers: 'closed' }).run), cashM: 50 }, row = goldRow(park, { x: 0, z: 0 })
+      const park: FbPark = { ...settled(playRunning(seed, 'follower', { keepers: 'back', days: 7, gardens: 'none', answers: 'closed' }).run), cashM: 50 }, row = goldRow(park, { x: 0, z: 0 })
       if (!row) continue
       rows++
       const after = done(park, { type: 'decor', put: row.put, take: [] })
@@ -86,8 +86,8 @@ describe('the gold spots', () => {
   // Seen on the page (zoo 3, day 6): he asked for a hedge and ringed it, and with one in hand it was "Too low. The gold wants trees."
   it('are of what the assistant asked for', () => {
     let asked = 0, other = 0
-    for (const seed of [2, 3, 5, 6]) {
-      const park: FbPark = { ...settled(playRunning(seed, 'careful', { days: 5, gardens: 'none', answers: 'closed', leaves: true, lines: 'good' }).run), cashM: 50 }, want = screenWanted(park)
+    for (const seed of [2, 3, 5, 6, 7]) {
+      const park: FbPark = { ...settled(playRunning(seed, 'careful', { keepers: 'back', days: 5, gardens: 'none', answers: 'closed', leaves: true, lines: 'good' }).run), cashM: 50 }, want = screenWanted(park)
       if (!want) continue
       asked++
       if (want.kind !== 'hedge') other++

@@ -7,7 +7,7 @@ import {
   ACT, ALL_ROUND, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, MAMMOTHS, MEND, NOVELTY, SCENE_SPECIES, SECTIONS, STAR_SHARE, TAGS, TOWER,
   type SectionId, type Tag,
 } from '../data/frontBack.ts'
-import { H, KIND, TURNS, W, buildingsOf, cheb, doorOf, doorSquare, isLane, isPath, penEnds, sideSquares, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from './park.ts'
+import { H, KIND, TURNS, W, buildingsOf, cheb, doorOf, doorSquare, isLane, isPath, maxXOf, penEnds, sideSquares, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from './park.ts'
 import { hasMouth, mouthsOf, roundWay, stepsBelow, stepsFrom } from './ways.ts'
 import { across } from './pieces.ts'
 import { readCoasters } from './coasterRead.ts'
@@ -297,8 +297,23 @@ function walkedOver({ kind, round, buildings, below }: FbPark): Pick<PensRead, '
 export const stepsSeen = (park: FbPark): Int16Array | undefined => walkedOver(park)?.seenSet
 /** Steps from the yards once keepers come, or null: as the pens were read by, where they were. */
 export const stepsFed = (park: FbPark): Fed | null => (park.round < STAR_ROUND.kept ? null : walkedOver(park)?.steps ?? fedFrom(park))
+interface Rounds { readonly round: number; readonly allRound: boolean }
+const rounds = new WeakMap<Uint8Array, Map<string, Rounds>>(), NO_ROUND: Rounds = { round: 0, allRound: false }
+/** What guests see of a pen from its other sides, kept with the ground: the same for whatever lives in it, however often its park is read. The zoo by the button has its guests at the fronts alone, as it always did. */
+function roundsOf(park: FbPark, pen: FbPen, walked: Int16Array, kept: boolean): Rounds {
+  if (!park.sightlines) return NO_ROUND
+  const now = (): Rounds => ({ round: roundOf(pen, walked), allRound: isAllRound(park, pen, walked) })
+  if (!kept) return now()
+  let of = rounds.get(park.kind)
+  if (!of) rounds.set(park.kind, (of = new Map()))
+  // An area's ground is lent with its gates as rock (areas/site.ts).
+  const key = `${pen.id}:${pen.corner}:${pen.turn}:${pen.tunnel === true}:${maxXOf(park)}:${park.about !== undefined}`
+  let out = of.get(key)
+  if (!out) of.set(key, (out = now()))
+  return out
+}
 function readPens(park: FbPark, kept = false): PensRead {
-  const { steps, seenSet } = waysOver(park, kept), minds = park.round >= STAR_ROUND.unspoilt
+  const keep = kept, { steps, seenSet } = waysOver(park, kept), minds = park.round >= STAR_ROUND.unspoilt
   const from = kept ? lookoutFor(park) : lookoutOf(park), walkTo = walksOver(park, seenSet), base = park.pens.map((pen) => {
     const { front } = penEnds(pen)
     const seen = front >= 0 && seenSet[front]! >= 0
@@ -308,7 +323,7 @@ function readPens(park: FbPark, kept = false): PensRead {
     const unspoilt = kept && minds && spoiledBy.length === 0
     const broken = park.broken.includes(pen.id)
     const stars = (broken || !seen ? 0 : !kept ? 1 : !unspoilt ? 2 : 3) as 0 | 1 | 2 | 3
-    return { pen, round: seen ? roundOf(pen, seenSet) : 0, allRound: seen && isAllRound(park, pen, seenSet), seen, kept, keeperSteps: ks, spoiledBy, unspoilt, stars, broken, walk: walkTo(front), close: closeKinds(park, pen) }
+    return { pen, ...(seen ? roundsOf(park, pen, seenSet, keep) : NO_ROUND), seen, kept, keeperSteps: ks, spoiledBy, unspoilt, stars, broken, walk: walkTo(front), close: closeKinds(park, pen) }
   })
   const count = new Map<SpeciesId, number>()
   const plain = base.map((b) => {

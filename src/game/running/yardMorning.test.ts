@@ -13,7 +13,7 @@ import { createYardMorning, rowOf } from './yardMorning.ts'
 
 function morning(seed: number): Run {
   let at = -1
-  const { entries } = playRunning(seed, 'optimiser', { pace: HURRIED, days: 8, answers: 'closed', onTick(run) { if (at < 0 && run.carers) at = run.tick } })
+  const { entries } = playRunning(seed, 'optimiser', { pace: HURRIED, days: 8, answers: 'closed', keepers: 'back', onTick(run) { if (at < 0 && run.carers) at = run.tick } })
   return replay({ seed, endsAt: 3, entries: entries.filter((e) => e.tick < at), tick: at })
 }
 const seen = (): boolean => true, page = (x: number, z: number): { x: number; y: number } => ({ x: x * 10, y: z * 10 })
