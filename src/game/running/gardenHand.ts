@@ -149,6 +149,8 @@ const GOLD_CLEAR = 60
 const PLATE_PX = 1.5
 /** Pixels round a plate that are pointing at it. */
 const POINTED = 70
+/** What a piece brings back is a sum from here on, $M: "+$0K" told nobody anything (2026-12-29). */
+const LEAST_M = 0.0005
 /** Spots round the pointer whose ground is shown free. */
 const NEAR = 4
 
@@ -450,7 +452,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     const marks = pieces.flatMap((p) => (spotsOf(p) ?? []).map((s): CellMark => ({ cell: cellOfSpot(s) as never, spot: s, colour: '#ed4034', opacity: 0.55 })))
     const dear = pieces.filter(isDear), waits = pieces.some((p) => !isDear(p) && p.from !== undefined), sold = pieces.filter((p) => !isDear(p) && p.from === undefined), back = sold.reduce((n, p) => n + worthM(park, p), 0)
     const m = middleOf(pieces[0] ?? { kind: 'flowers', spot: Math.max(0, spotUnder(point.x, point.z)), turn: 'south' })
-    return { ghost: [], marks, after: park, crossed: [], lines: pieces.length ? [...(sold.length ? [{ icon: 'money' as const, text: `+${small(back)}`, bad: false }] : []), ...(waits ? [{ icon: null, text: BROUGHT.back, bad: false }] : []), ...(dear.length ? [{ icon: null, text: CRATED.will(cratedNames(park, dear), dear.length), bad: false }] : [])] : [{ icon: null, text: NOT_HERE.taken, bad: false }], foot: { x0: m.x - 3, x1: m.x + 3, z0: m.z - 3, z1: m.z + 3 }, works: marks.map((k) => middleOfSpot(k.spot!)) }
+    return { ghost: [], marks, after: park, crossed: [], lines: pieces.length ? [...(sold.length ? [back >= LEAST_M ? { icon: 'money' as const, text: `+${small(back)}`, bad: false } : { icon: null, text: TAKE_UP, bad: false }] : []), ...(waits ? [{ icon: null, text: BROUGHT.back, bad: false }] : []), ...(dear.length ? [{ icon: null, text: CRATED.will(cratedNames(park, dear), dear.length), bad: false }] : [])] : [{ icon: null, text: NOT_HERE.taken, bad: false }], foot: { x0: m.x - 3, x1: m.x + 3, z0: m.z - 3, z1: m.z + 3 }, works: marks.map((k) => middleOfSpot(k.spot!)) }
   }
   const takeUp = (ids: readonly number[]): void => {
     if (!ids.length) return
@@ -718,7 +720,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       const v = pieceSays(host.run(), park, p, worthM(park, p)), m = middleOf(p)
       const fixed = SCENERY[p.kind].run || p.kind === 'flowers' || p.kind === 'fountain', written = draft?.id === p.id ? draft.text : null
       panel.set(`<div class="row">${GARDEN_ICON[p.kind]}<b>${esc(v.name)}</b><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>${v.says ? `<div class="says">${esc(v.says)}</div>` : ''}${picks(p.kind, p.look, p.ink)}${PLATES.has(p.kind) ? `<input class="gd-plate" ${roomFor(PLATE_MAX)} value="${esc(written ?? p.plate ?? '')}" placeholder="${esc(PLATE.ask)}" aria-label="${esc(PLATE.ask)}">${written === null ? '' : `<div class="says">${esc(PLATE.over(lettersOf(written) - PLATE_MAX))}</div>`}` : ''}` +
-        `<div class="row do">${fixed ? '' : `<button data-action="turn">${esc(PIECE_BUTTON.turn)}</button>`}<button data-action="move">${esc(PIECE_BUTTON.move)}</button><button data-action="take">${esc(isDear(p) ? PIECE_BUTTON.crate : p.from === undefined ? PIECE_BUTTON.take(v.backM) : TAKE_UP)}</button></div>`)
+        `<div class="row do">${fixed ? '' : `<button data-action="turn">${esc(PIECE_BUTTON.turn)}</button>`}<button data-action="move">${esc(PIECE_BUTTON.move)}</button><button data-action="take">${esc(isDear(p) ? PIECE_BUTTON.crate : p.from === undefined && worthM(park, p) >= LEAST_M ? PIECE_BUTTON.take(v.backM) : TAKE_UP)}</button></div>`)
       const at = host.screenOf(m.x + 4, m.z - 4, 3)
       const w = wide(panel.el), h = tall(panel.el)
       // At its right, or at its left where the panels at the window's right end begin.

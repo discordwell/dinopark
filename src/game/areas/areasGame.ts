@@ -221,7 +221,7 @@ import { RED, nestWashes } from './broodHand.ts'
 import { EGG, tipHtml } from './broodUi.ts'
 import { lookoutPiece } from './cliffs.ts'
 import { facesNet, lookoutLines, mastInHand } from './cliffHand.ts'
-import { towerInHand } from './towerInHand.ts'
+import { bestTower, towerInHand, towerRoom } from './towerInHand.ts'
 import { startRing } from './trailStart.ts'
 import { houseOn, standsUnder, type Drawn, type Pointed } from './underPointer.ts'
 import { createGroundMarks, type Wash } from './groundMarks.ts'
@@ -362,8 +362,8 @@ const TALL = 12, heldM = (p: Part): number => ('resort' in p ? 38 : 'building' i
 /** Seconds of rain after an escape in it is over. */
 const SHOWER = 14
 
-/** Metres south and east of the arch a trail begins at that its hint stands: below it on the page. */
-const START_M = 28
+/** Metres north and west of the arch a trail begins at that its hint stands: over it on the page, and not before the blue one. */
+const START_M = 30
 
 /** What the hand says fits beside the pointer: of more lines than this the grey ones go first, then the last. */
 const HAND_LINES = 7
@@ -1256,7 +1256,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         case 'photo': if (!photoDown()) carryPhoto(); break
         case 'wall': inspect = null; breed.open({ kind: 'book', tab: 'wall' }); sound('ui.card'); break
         case 'layRow': if (garden.row()?.lay()) { sound('ui.place'); garden.hand.putDown(); tab = 'young' } break
-        case 'showRoom': { const b = tool && goldOf(tool); if (b) glideTo({ ...localOf(handOn, b.corner), half: Math.min(view.half, 260) }, 0.9); break }
+        case 'showRoom': { const up = tool?.kind === 'tower' ? bestTower(r.isle, handOn) : null, b = tool && goldOf(tool); if (up) glideTo({ ...localOf(up.area, up.at.cell), half: Math.min(view.half, 170) }, 0.9); if (b) glideTo({ ...localOf(handOn, b.corner), half: Math.min(view.half, 260) }, 0.9); break }
         case 'makeRoom': {
           const f = place
           if (f?.makes) { const { act, id: of, to } = f.makes; if (doAct(act, to?.corner)) { sound(of < 0 ? 'build.yard' : 'ui.place'); hand = null } } else if (f?.elsewhere) enter(f.elsewhere.area)
@@ -1878,8 +1878,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   /** Signs over the ground for it: the best place, or what goes where first and where it stands then. */
   const signsNow = (): UiModel['signs'] => {
-    // How a trail runs stands below the arch it begins at, till it has begun.
-    if (tool?.kind === 'loop' && line.length <= 1) { const s = areaSpec(handOn), g = mid(rideGates(areaOf(r.isle, handOn)!)!.out); return [{ key: 'start', gold: true, text: SAY.loopFrom, x: s.x + g.x + START_M, z: s.z + g.z + START_M }] }
+    // How a trail runs stands by the arch it begins at, till it has begun.
+    if (tool?.kind === 'loop' && line.length <= 1) { const s = areaSpec(handOn), g = mid(rideGates(areaOf(r.isle, handOn)!)!.out); return [{ key: 'start', gold: true, text: SAY.loopFrom, x: s.x + g.x - START_M, z: s.z + g.z - START_M }] }
     const p = tool && place && partOf(tool)
     if (!tool || !place || !p) return []
     const s = areaSpec(handOn), over = (corner: number, side: number) => ({ x: s.x + (xOf(corner) + side / 2) * M, z: s.z + (yOf(corner) + side / 2) * M }), side = partSide(p.part), gold = goldOf(tool), { makes } = place
@@ -1901,6 +1901,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return takes.at
   }
   const roomNow = (): UiModel['room'] => {
+    if (tool?.kind === 'tower') return towerRoom(r.isle, handOn)
     const area = areaOf(r.isle, handOn), p = tool && place && partOf(tool)
     const at = handOn === active && forTower && ringNow()
     if (area && at && at.on === 'tower') return { text: FOR_TOWER(at, area), button: null, good: true }
