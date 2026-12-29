@@ -1306,11 +1306,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         case 'pullDown': if (doAct({ do: 'pullDown', area, resort: id })) { inspect = null; sound('ui.place') } break
         case 'moveIn': if (doAct({ do: 'swap', area, pen: id, from: JSON.parse(d.at!) as Extract<AreaAct, { do: 'swap' }>['from'] })) { sound('island.crate'); find(area, id) } break
         case 'refill': if (doAct({ do: 'refill', area, pen: id, species: d.kind as SpeciesId })) { sound('island.crate'); find(area, id) } break
-        case 'hide': { putDown(); inspect = asked = null; tab = 'garden'; const row = garden.hide(), s = areaSpec(area); if (row) glideTo({ x: s.x + row.x, z: s.z + row.z, half: Math.min(view.half, 190) }, 0.9); break }
+        case 'hide': { putDown(); inspect = asked = null; tab = 'garden'; const row = garden.hide(); if (row) leadsTo(area, [row], 190); break }
         case 'photo': if (!photoDown()) carryPhoto(); break
         case 'wall': inspect = null; breed.open({ kind: 'book', tab: 'wall' }); sound('ui.card'); break
         case 'layRow': if (garden.row()?.lay()) { sound('ui.place'); garden.hand.putDown(); tab = 'young' } break
-        case 'showRoom': { const up = tool?.kind === 'tower' ? bestTower(r.isle, active) : null, b = tool && goldOf(tool); if (up) glideTo({ ...localOf(up.area, up.at.cell), half: Math.min(view.half, 170) }, 0.9); if (b) { onPlace = { at: b, met: false }; glideTo({ ...localOf(handOn, b.corner), half: Math.min(view.half, 260) }, 0.9) } break }
+        case 'showRoom': { const up = tool?.kind === 'tower' ? bestTower(r.isle, active) : null, b = tool && goldOf(tool); if (up) leadsTo(up.area, roundIt(up.at.cell).map(mid), 170); if (b) { onPlace = { at: b, met: false }; leadsTo(handOn, (squareCells(b.corner, partSide(partOf(tool!)!.part)) ?? []).map(mid), 260) } break }
         case 'buildHere': if (onPlace) click(true); break
         case 'makeRoom': {
           const f = place
@@ -1517,6 +1517,13 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   function slide({ dx, dy }: { readonly dx: number; readonly dy: number }): void {
     const from = scene.groundAt(innerWidth / 2, innerHeight / 2), to = scene.groundAt(innerWidth / 2 - dx, innerHeight / 2 - dy)
     if (from && to && (Math.abs(dx) >= 1 || Math.abs(dy) >= 1)) { movedFor = slid; glideTo(clampView({ x: view.x + to.x - from.x, z: view.z + to.z - from.z, half: view.half }), 0.7) }
+  }
+  /** The map to places he is asked to see, in a zone's metres: where the view is near enough (`most`: half the metres it is high) by no more than brings them into sight, and not at all where they are; else down to them. */
+  function leadsTo(id: HeartId, places: readonly { readonly x: number; readonly z: number }[], most: number): void {
+    if (!places.length) return
+    if (view.half <= most) return slide(intoRoom(places.map((p) => onIsle(id, p.x, p.z)), roomNow_()))
+    const s = areaSpec(id), n = places.length
+    glideTo({ x: s.x + places.reduce((t, p) => t + p.x, 0) / n, z: s.z + places.reduce((t, p) => t + p.z, 0) / n, half: most })
   }
   /** The garden's tab; with a hedge in hand that would shut a hunter out, the whole row of it for one click. */
   const gardenShelf = (): Shelf => {
@@ -1766,7 +1773,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     unfence: (id) => { if (site$({ type: 'fence', id, fence: 'wire' })) sound('island.coin') },
     furnish(id) { const all = atItsRail(areaOf(r.isle, active)!.site, id); if (all && site$(all)) sound('ui.place') },
     dress: (id, look) => { if (site$({ type: 'dress', id, look })) sound('ui.click') },
-    hides(id, kind) { putDown(); inspect = asked = staying = null; tab = 'garden'; const at = garden.hand.hides(kind, id), s = areaSpec(active); if (at) glideTo({ x: s.x + at.x, z: s.z + at.z, half: Math.min(view.half, HEDGE_VIEW) }) },
+    hides(id, kind) { putDown(); inspect = asked = staying = null; tab = 'garden'; leadsTo(active, garden.hand.hides(kind, id), HEDGE_VIEW) },
     // The one it has already is no refusal.
     carer: (id, who) => { if (livingBy(areaOf(r.isle, active)!, id)?.carer !== who && site$({ type: 'carer', id, who })) sound('ui.click') },
     dressing(id, card) {
@@ -1991,7 +1998,6 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   const roomNow = (): UiModel['room'] => {
     if (tool?.kind === 'tower') return towerRoom(r.isle, active)
-    if (onPlace) return null
     const area = areaOf(r.isle, handOn), p = tool && place && partOf(tool)
     const at = handOn === active && forTower && ringNow()
     if (area && at && at.on === 'tower') return { text: FOR_TOWER(at, area), button: null, good: true }

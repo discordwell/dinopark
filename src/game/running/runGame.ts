@@ -772,7 +772,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     carer: (pen, who) => { if (penById(run.park, pen)?.carer !== who) doAct({ type: 'carer', id: pen, who }) },
     furnish(pen) { const all = atItsRail(run.park, pen); if (all && doAct(all)) sound?.play('ui.place') },
     dress: (pen, look) => void doAct({ type: 'dress', id: pen, look }),
-    hides(pen, kind) { inspecting = null; tab = 'garden'; const at = garden.hides(kind, pen); if (at) screen.look(at.x, at.z, stepFor(HEDGE_VIEW)) },
+    hides(pen, kind) { inspecting = null; tab = 'garden'; leadsTo(garden.hides(kind, pen)) },
     dressing(id, card) { const pen = penById(run.park, id); if (pen) aside([...squareCells(pen.corner, sideOf(pen)) ?? [], penEnds(pen).front].filter((c) => c >= 0), card) },
     closer: () => screen.stayWith(inspecting),
     close() {
@@ -815,6 +815,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   function clears(end: number): void {
     const { dx, dy } = intoRoom(roundIt(end).map(cellCentre).map((p) => screen.pageOf(p.x, p.z)), roomNow())
     screen.shift(dx, dy)
+  }
+  /** The map to the gold squares he is asked to fill: by no more than brings them into sight where it is near enough, and not at all where they are; else down to them. */
+  function leadsTo(places: readonly { readonly x: number; readonly z: number }[]): void {
+    if (!places.length) return
+    if (screen.half() <= HEDGE_VIEW) { const { dx, dy } = intoRoom(places.map((p) => screen.pageOf(p.x, p.z)), roomNow()); return screen.shift(dx, dy) }
+    screen.look(places.reduce((n, p) => n + p.x, 0) / places.length, places.reduce((n, p) => n + p.z, 0) / places.length, stepFor(HEDGE_VIEW))
   }
   /** On the town's last day the ride that goes last has one of his on its front all day. */
   const faceNow = (): { readonly ride: number; readonly species: SpeciesId } | null => { const d = lastDayNow(run), p = d?.face == null ? undefined : penById(run.park, d.face); return d && d.ride !== null && p ? { ride: d.ride, species: p.species } : null }

@@ -105,8 +105,8 @@ export interface GardenHand {
   pressed(action: string, data: DOMStringMap): void
   /** `once`: it is built for somebody, and is put down when one of it stands. */
   hold(kind: Held | null, once?: boolean): void
-  /** What hides the works from this pen's guests, into the hand, its squares in gold till they are filled; the middle of them, or null where nothing would. */
-  hides(kind: SceneryKind, pen: number): Point | null
+  /** What hides the works from this pen's guests, into the hand, its squares in gold till they are filled; where they are, none where nothing would. */
+  hides(kind: SceneryKind, pen: number): readonly Point[]
   /** Such a thing is in hand. */
   forOne(): boolean
   /** What is in hand belongs to this ground and does not go over into the next zone: out of a crate of its own (but for `free`, the box that is the whole island's), or come with its animal. */
@@ -661,8 +661,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     hides(kind, pen) {
       this.hold(kind)
       askedFor = { on: host.ground(), pen }
-      const at = goldNow(host.park(), pointed)?.put.map((p) => middleOfSpot(p.spot)) ?? []
-      return at.length ? { x: at.reduce((n, p) => n + p.x, 0) / at.length, z: at.reduce((n, p) => n + p.z, 0) / at.length } : null
+      return goldNow(host.park(), pointed)?.put.map((p) => middleOfSpot(p.spot)) ?? []
     },
     unbox(id) { const p = host.park().crated?.find((q) => q.id === id); if (p) { this.hold(p.kind); box = id; sort = null } },
     left() { for (const k of ready(host.park())) known?.add(k) },
