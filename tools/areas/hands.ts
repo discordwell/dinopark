@@ -310,7 +310,10 @@ await driveBuild(6000, async (page, url) => {
           }
           const heard = await hand()
           await press('.ar .tools [data-action="shelf"][data-id="drawn"]'); await step(0.4)
-          await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button')].find((b) => (b.textContent ?? '').startsWith('Build'))?.click()); await step(0.5)
+          const could = await page.evaluate(() => [...document.querySelectorAll<HTMLButtonElement>('button')].filter((b) => (b.textContent ?? '').startsWith('Build') || b.dataset.action === 'build').map((b) => `${b.textContent?.trim()} [${b.dataset.action ?? b.dataset.b ?? b.className}${b.disabled ? ', disabled' : ''}${b.getBoundingClientRect().width > 0 ? '' : ', unseen'}] in ${b.parentElement?.className}`))
+          console.log(`      ${id}: to press: ${could.join(' | ') || 'nothing'}`); await shot(`gondola-${kind}-before`)
+          await page.evaluate(() => (document.querySelector<HTMLElement>('.run-ride [data-action="build"]') ?? [...document.querySelectorAll<HTMLElement>('button')].find((b) => (b.textContent ?? '').startsWith('Build')))?.click()); await step(0.5)
+          await shot(`gondola-${kind}-after`)
           await tells(`a gondola of ${line.posts.length} posts`, a, '', heard)
         }
       }
