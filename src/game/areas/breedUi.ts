@@ -211,13 +211,16 @@ export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinne
     return `<div class="row"><b>${t === 'crown' ? cap(COPY_NAME[OWN_CROWN[species]]) : TRAIT_NAME[t]}</b><div class="opts"><button class="${genes[t] ? '' : 'on'}" data-b="any" data-t="${t}">any</button>${all.map((c) => { const s = shown(genes, t).find((x) => x.copy === c); return button(t, c, s?.n ?? 0) }).join('')}</div>${TRAIT_FOR[t] ? `<small>${TRAIT_FOR[t]}</small>` : ''}</div>`
   }
   const rows = TRAITS.filter((t) => met.includes(t) || DRAWN.includes(t)).map(row).join('')
-  const said = Object.keys(genes).length ? lookSays(species, genes, TRAITS) : '', plan = step && stepSays(step, species, hall), later = [...(plan?.then ?? []), ...(days ? [days] : [])]
+  const said = Object.keys(genes).length > 0, plan = step && stepSays(step, species, hall), later = [...(plan?.then ?? []), ...(days ? [days] : [])]
   return `<div class="in"><div><div class="pic">${img(picture(species, genes))}<button class="idea" data-b="idea">Random</button></div>` +
     `<div style="display:flex;gap:8px;align-items:center;margin:8px 0 6px"><input data-b="wantName" maxlength="8" value="${esc(d.name)}" aria-label="Its name" spellcheck="false"><span class="dim" style="font-weight:600;flex:1">${esc(cap(animalName(species)))}</span></div>` +
     `<div class="kinds">${kinds.map((s) => `<button data-b="kind" data-v="${s}" class="${s === species ? 'on' : ''}" title="${esc(cap(animalName(s)))}">${animalHead(s)}</button>`).join('')}</div><div style="margin-top:8px">${figuresHtml(figuresOf(species, genes, isHunter(species)), open)}</div></div>` +
-    `<div>${rows}</div><div class="next"><span>${said ? `<div class="dim" style="font-size:13px">${esc(said)}.</div>` : ''}${step ? `${nest ? `<b>${esc(nest)}</b> ` : ''}${esc(plan!.now)}${later.length ? ` <button data-b="why" data-v="later" aria-expanded="${open === 'later'}">${WISH_SAYS.later} ${open === 'later' ? '&#9652;' : '&#9662;'}</button>${open === 'later' ? `<div class="dim">${later.map(esc).join(' ')}</div>` : ''}` : ''}` : said ? '' : 'Click a trait, and again for less.'}</span>${askButton(species, step, hand)}${said ? `<button class="on" data-b="pin">${pinned ? 'Pinned' : 'Pin'}</button>` : ''}${pinned ? '<button data-b="unpin">Unpin</button>' : ''}</div></div>`
+    `<div>${rows}</div><div class="next"><span>${step ? `${nest ? `<b>${esc(nest)}</b> ` : ''}${oneLine(plan!.now)}${later.length ? ` <button data-b="why" data-v="later" aria-expanded="${open === 'later'}">${WISH_SAYS.later} ${open === 'later' ? '&#9652;' : '&#9662;'}</button>${open === 'later' ? `<div class="dim">${later.map(oneLine).join(' ')}</div>` : ''}` : ''}` : said ? '' : 'Click a trait, and again for less.'}</span>${askButton(species, step, hand)}${said ? `<button class="on" data-b="pin">${pinned ? 'Pinned' : 'Pin'}</button>` : ''}${pinned ? '<button data-b="unpin">Unpin</button>' : ''}</div></div>`
 }
 
+
+/** Its odds are not broken over two lines: "1 egg in" stood at the end of one, and "8." on the next. */
+const oneLine = (text: string): string => esc(text).replace(/1 egg in (?=\d)/g, '1&nbsp;egg&nbsp;in&nbsp;')
 
 /** On his breeding zone's sign: the animal he breeds toward, once there is one. */
 export const wishSignHtml = (w: Want | null, picture: Picture): string => (w ? `<button class="wish has" data-b="want" title="${esc(w.name)}">${img(picture(w.species, w.genes))}<span>${esc(w.name)}</span></button>` : '')
@@ -231,7 +234,7 @@ export const stripHtml = (w: Want | null, step: Step | null, picture: Picture, t
   // The strip hangs from the window's foot, and its doors are the last of it: they stand still under the sentence, which is long one day and short the next, and whatever comes into the purse
   // over it. A row more in the day's bills had put the animal under the hand that went for "Orders" (day-6, D321).
   return `<div data-b="want" style="cursor:pointer">${w && step ? `<div class="pic">${img(picture(w.species, w.genes))}</div>` : ''}<div class="tx"><b>${w && step ? esc(w.name) : TAB.want}</b>${near ? `<span class="nigh">${esc(near.name)} ${nearHtml(near.t)}</span>` : ''}</div></div>` +
-    `<div data-b="want" class="tx say">${w && step ? `${nest ? `<b class="nest">${esc(nest)}</b> ` : ''}${esc(stepSays(step, w.species, hall).now)}${way}${ask ? `<div style="margin-top:5px">${ask}</div>` : ''}` : ''}</div>${more}`
+    `<div data-b="want" class="tx say">${w && step ? `${nest ? `<b class="nest">${esc(nest)}</b> ` : ''}${oneLine(stepSays(step, w.species, hall).now)}${way}${ask ? `<div style="margin-top:5px">${ask}</div>` : ''}` : ''}</div>${more}`
 }
 
 /** One click on a copy: all of it, then a little, then none. */

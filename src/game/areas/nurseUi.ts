@@ -51,7 +51,7 @@ export const SAY_NURSE = {
 } as const
 
 /** Two heads of one animal, one small and one big; and an order's envelope: what stands for a word on her card. */
-const SIZE_PX = { small: 20, big: 38 } as const
+const SIZE_PX = { small: 18, big: 42 } as const
 const ORDER_ICON = '<svg viewBox="0 0 32 24"><path d="M2 2h28v20H2z" fill="#fff5d5" stroke="#123849" stroke-width="2.4"/><path d="M2 3l14 11L30 3" fill="none" stroke="#123849" stroke-width="2.4"/></svg>'
 
 export const NURSE_CSS = `
@@ -64,7 +64,7 @@ export const NURSE_CSS = `
 /* What an egg may have, each as its picture, with a tick on those he looks for. */
 .nursecard .picks{display:flex;gap:9px;flex-wrap:wrap;align-items:center;padding:7px 0 10px;border-top:1.5px solid #1238491c}
 .nursecard .picks button{position:relative;display:flex;align-items:center;justify-content:center;min-width:48px;height:48px;padding:2px 5px;box-sizing:border-box}
-.nursecard .picks svg{width:36px;height:36px}.nursecard .picks img{height:42px}.nursecard .picks .tin{min-width:0;width:34px;height:34px;padding:0!important;border-radius:50%!important;border:2px solid #123849!important}
+.nursecard .picks svg{width:36px;height:36px}.nursecard .picks .sz svg{width:100%;height:auto;display:block}.nursecard .picks img{height:42px}.nursecard .picks .tin{min-width:0;width:34px;height:34px;padding:0!important;border-radius:50%!important;border:2px solid #123849!important}
 .nursecard .picks button.on::after{content:'\\2713';position:absolute;right:-6px;bottom:-6px;width:19px;height:19px;border-radius:50%;background:#1fae5d;color:#fff;font:900 13px/19px system-ui;text-align:center;border:1.5px solid #fff5d5}
 .nursecard .in:last-child{padding-bottom:12px}
 .lampcard .ft{display:flex;gap:12px;align-items:center}.lampcard .ft span{flex:1}.lampcard .ft button{flex:none;font-size:13px}
@@ -78,10 +78,10 @@ export function nurseHtml(looks: LooksFor | null, drawn: string | null, letters:
   return `<div class="hd"><h3>${esc(SAY_NURSE.title)}</h3><button class="x" data-b="shut" aria-label="Close">&#10005;</button></div><div class="q">&ldquo;${esc(SAY_NURSE.says)}&rdquo;</div>` +
     `<div class="how"><button data-b="looks" data-of="every"${on(!looks)}>${esc(SAY_NURSE.every)}</button><button data-b="looks" data-of="only"${on(!!looks)}>${esc(SAY_NURSE.only)}</button></div><div class="in${looks ? '' : ' off'}"><div class="picks">` +
     (drawn ? pick('drawn', '', looks?.drawn === true, SAY_NURSE.drawn, `<img src="${drawn}" alt="">`) : '') +
-    COPIES.size.map((s) => pick('size', s, looks?.sizes.includes(s) === true, cap(COPY_NAME[s]), `<span style="display:block;width:${SIZE_PX[s as 'small' | 'big']}px">${animalHead(one)}</span>`)).join('') +
+    COPIES.size.map((s) => pick('size', s, looks?.sizes.includes(s) === true, cap(COPY_NAME[s]), `<span class="sz" style="width:${SIZE_PX[s as 'small' | 'big']}px">${animalHead(one)}</span>`)).join('') +
     (letters ? pick('letters', '', looks?.letters === true, SAY_NURSE.letters, ORDER_ICON) : '') +
-    couples.map((c) => pick('pair', c.who.join(), looks?.pairs.some((p) => p[0] === c.who[0] && p[1] === c.who[1]) === true, SAY_NURSE.pair(...c.names), c.looks.map(([coat, genes]) => animalHead(c.species, coat ?? null, genes)).join(''))).join('') +
-    COPIES.coat.map((c) => pick('coat', c, looks?.coats.includes(c) === true, cap(COPY_NAME[c]), '', ` style="background:${coatInk[c as Coat]}"`)).join('') + '</div>' +
+    COPIES.coat.map((c) => pick('coat', c, looks?.coats.includes(c) === true, cap(COPY_NAME[c]), '', ` style="background:${coatInk[c as Coat]}"`)).join('') +
+    couples.map((c) => pick('pair', c.who.join(), looks?.pairs.some((p) => p[0] === c.who[0] && p[1] === c.who[1]) === true, SAY_NURSE.pair(...c.names), c.looks.map(([coat, genes]) => animalHead(c.species, coat ?? null, genes)).join(''))).join('') + '</div>' +
     line(SAY_NURSE.grown, `<button data-b="looks" data-of="homes" data-v="stay"${on(!looks?.homes)}>${esc(SAY_NURSE.stay)}</button><button data-b="looks" data-of="homes" data-v="go"${on(looks?.homes === true)}>${esc(SAY_NURSE.homes)}</button>`) + '</div>' +
     // Whether she calls him or not: two that lay may be let rest.
     (couples.length ? `<div class="in">${line(SAY_NURSE.rest, couples.map((c) => `<button data-b="rest" data-v="${c.who.join()}" data-on="${c.rests}"${on(c.rests)}>${esc(c.names[0])} and ${esc(c.names[1])}</button>`).join(''))}</div>` : '')

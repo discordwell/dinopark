@@ -1853,7 +1853,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** Under a trail as it is drawn: the riders its window and its sign would tell of; good only where it is more than now. */
   const ridersSay = (ride: RideReading): string[] => {
     const a = readIsle(r.isle).areas.find((q) => q.area.id === active)!, n = ridersOf(a, ride), few = ride.saddles < ride.wanted - 1
-    return ride.wanted > 0 ? [`<span class="n${n > (a.ride ? ridersOf(a, a.ride) : 0) ? ' good' : ''}">${n} ${n === 1 ? 'rider' : 'riders'} a month</span>${few ? '<span class="bad">: not enough riding animals</span>' : ''}`] : []
+    return ride.wanted > 0 ? [`<span class="n${n > (a.ride ? ridersOf(a, a.ride) : 0) ? ' good' : ''}">${SAY.riders(n)} a month</span>${few ? '<span class="bad">: not enough riding animals</span>' : ''}`] : []
   }
   const NONE: HandNow = { key: '', act: null, tried: null, held: null, lines: [], bad: false, washes: [], three: null, stretch: null, ground: null }
 
@@ -1953,7 +1953,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       washes.push({ cells: ride.sights.map((s) => s.cell), colour: '#ffb928', opacity: 0.6 })
       const lines = hover !== null && !stretch ? [`<span class="bad">${SAY.noWay}</span>`] : [
         ...(line.length <= 1 ? [`<span class="n">${SAY.loopFrom}</span>`] : []),
-        `<span class="n">${ride.cells} ${ride.cells === 1 ? 'square' : 'squares'}${ride.crossings ? `, <span class="bad">${ride.crossings} path ${ride.crossings === 1 ? 'crossing' : 'crossings'}</span>` : ''}</span>`,
+        `<span class="n">${ride.cells} ${ride.cells === 1 ? 'square' : 'squares'}${ride.crossings ? `, <span class="bad">${SAY.crossings(ride.crossings)}</span>` : ''}</span>`,
         `Sights: ${ride.sights.length ? ride.sights.map((s) => SIGHT_NAME[s.sight]).join(', ') : 'none yet'}`,
         ...loopFor(whole),
         ...ridersSay(ride),

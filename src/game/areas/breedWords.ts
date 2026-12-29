@@ -257,8 +257,9 @@ export const ORDER_FROM: Readonly<Record<string, string>> = {
 }
 /** What an order asks for, as a person says it: 'small and gentle', 'striped all over'. */
 export function askedSays(species: SpeciesId, wants: readonly Asked[]): string {
-  const w = wants.map(([t, c]) => (t === 'coat' ? COPY_NAME[c] : t === 'crown' ? `${MANY.has(c as Crown) ? '' : 'a '}large ${CROWN[c as Crown]}` : copySays(species, c, 2)))
-  return w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w.at(-1)}` : w[0]!
+  const is = wants.filter(([t, c]) => t === 'coat' || saidWithIs(c, 2)), says = (all: readonly Asked[]): string => list(all.map(([t, c]) => (t === 'coat' ? COPY_NAME[c] : t === 'crown' ? `${MANY.has(c as Crown) ? '' : 'a '}large ${CROWN[c as Crown]}` : copySays(species, c, 2))))
+  const has = wants.filter((w) => !is.includes(w))
+  return is.length && has.length ? `${says(is)}, with ${says(has)}` : says(wants)
 }
 export const WHOM_SAYS = (w: Whom): string => (w === 'any' ? 'Any kind' : w === 'hunter' ? 'A predator' : w === 'grazer' ? 'A plant-eater' : cap(`a ${animalName(w).toLowerCase()}`))
 export const SAY_ORDER = {

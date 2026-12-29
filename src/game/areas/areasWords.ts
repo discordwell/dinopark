@@ -81,13 +81,12 @@ const two = (names: readonly string[]): string => names.join(' and ')
 export interface SafetyIs { readonly now: number; readonly then: number; readonly fewer: number }
 /** Under what makes a place safer, before the click: guests like it from 3 to 7 (RATING.comfort). `more`: guests more or fewer for the safety alone; a station costs guests for its place as well, and says the rating and no more. */
 export const SAFER = (now: number, then: number, more = 0): string => `Safety ${now} → ${then}/10${more ? `: ${Math.abs(more)} ${more < 0 ? 'fewer' : 'more'} ${Math.abs(more) === 1 ? 'guest' : 'guests'}` : ''}`
-/** THREAT, pointed at and clicked (R332): who, where, and what to do about it. */
-export const THREAT_NEXT = (names: readonly string[], area: string, months: number, why: Restless | null, cure: Cure, m: number, wired: readonly string[] = names, safe: SafetyIs | null = null): string => {
-  const because = why === 'stirred' ? ' Too close to a coaster.' : why === 'cabins' ? ' Too close to a gondola.' : why === 'maneater' ? ' Maneaters escape sooner.' : ''
-  return `May escape next: ${two(names)}, at ${area.replace(/^The /, 'the ')}, ${whenSays(months)}.${because} ${cure === 'feed' ? 'Hungry: build a keeper yard nearer.'
-    : cure === 'fence' ? `Electric fence${wired.length < names.length ? ` for ${two(wired)}` : ''}: holds twice as long, ${money(m)}.`
-    : cure === 'thrill' ? `Electric fence: ${safe?.fewer} fewer ${safe?.fewer === 1 ? 'guest' : 'guests'}, the zone gets too safe.`
-    : cure === 'station' ? 'Build a security station there.' : 'Electric fence already.'}`
+/** THREAT, pointed at and clicked (R332): who, where, and what to do about it; where that is an electric fence, its button stands under this line with what it does and costs. */
+export const THREAT_NEXT = (names: readonly string[], area: string, months: number, why: Restless | null, cure: Cure, safe: SafetyIs | null = null): string => {
+  const because = why === 'stirred' ? 'Too close to a coaster.' : why === 'cabins' ? 'Too close to a gondola.' : why === 'maneater' ? 'Maneaters escape sooner.' : ''
+  const does = cure === 'feed' ? 'Hungry: build a keeper yard nearer.' : cure === 'thrill' ? `Electric fence: ${safe?.fewer} fewer ${safe?.fewer === 1 ? 'guest' : 'guests'}, the zone gets too safe.`
+    : cure === 'station' ? 'Build a security station there.' : cure === 'none' ? 'Electric fence already.' : ''
+  return [`May escape next: ${two(names)}, at ${area.replace(/^The /, 'the ')}, ${whenSays(months)}.`, because, does].filter(Boolean).join(' ')
 }
 /** Whoever looks after it, aloud, once, as it begins. */
 export const THREAT_WARNS = (all: readonly string[], cure: Exclude<Cure, 'thrill'>, fenceM: number, wired: readonly string[] = all): string => {
@@ -262,7 +261,7 @@ export const VIEW_SAYS = (area: Area, r: Pick<ResortReading, 'views' | 'sees' | 
 /** With a resort in the hand, where a square beside this one gives its windows more (core/areas/windowOver.ts). `names`: as WINDOWS has them, HTML already. */
 export const WINDOW_OVER = (has: number, names: string): string => (has ? `One square over: view of ${names} too` : `One square over: view of ${names}`)
 /** Under a resort in the hand and on its card, while there is room for one more. */
-export const WINDOW_WANTS = (m: number): string => `Each kind of animal, ride or water in front: +${money(m)} a month`
+export const WINDOW_WANTS = (m: number): string => `New animals, rides or water in front: +${money(m)} a month each`
 /** Why the rooms in the hand would bring nobody: as many as want to come have a bed, or the planes are full (day-3, D92: "-0.5M a day"). */
 export const ROOMS_EMPTY = (held: IsleReading['heldBy'], wanted: number, rooms: number): string => (held === 'seats' ? 'Would stay empty: not enough plane seats' : `Would stay empty: only ${wanted} guests for ${rooms} rooms`)
 
@@ -332,7 +331,7 @@ export const SAY = {
   onlyJeeps: 'Only in a safari field',
   /** In the hand while a second range is fenced, before it is paid for (day-4, D156: $5.4M for a tyrannosaurus, and then "Only where the jeeps go"). */
   offJeeps: 'No jeeps here: no tyrannosaurs, no hunting',
-  eatsLarge: 'Not enough triceratops to eat',
+  eatsLarge: 'Needs triceratops',
   /** R425: true of it, and all of it. The line before this one was read as a kindness, and cost somebody five animals (day-7, 2026-12-27). */
   founds: (name: string): string => `Release ${name} into this field`,
   /** Under it: nothing is done that cannot be undone. */
@@ -353,6 +352,9 @@ export const SAY = {
   get blindResort() { return `No view: turn it (${KEY.turn}) or move it` },
   /** Of one whose electric fence stayed behind (Crate.strong), at the zoo or round the pen another took over from it here: as it is set down. */
   wantsFence: (name: string, m: number): string => `${name} has only a wire fence: an electric one costs ${money(m)}.`,
+  /** Of a trail, on its sign, in its window and as it is drawn. */
+  riders: (n: number): string => `${n} ${n === 1 ? 'rider' : 'riders'}`,
+  crossings: (n: number): string => `${n} path ${n === 1 ? 'crossing' : 'crossings'}`,
   /** On the card of one of his that is out on the riding loop, in place of what it does in its pen. */
   onLoop: 'Out on the riding trail',
   /** Over what was just set down, while the clock stands (R359). */

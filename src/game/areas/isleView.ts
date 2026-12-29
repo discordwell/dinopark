@@ -154,7 +154,7 @@ function dialOf(r: IsleRun): IsleThreat | null {
   const cure = next.why === 'hungry' ? 'feed' : safe ? 'thrill' : wired.length ? 'fence' : roadTo(isle, next.area) > 0 ? 'station' : 'none'
   return {
     needle, at: { area: next.area, pen: (wired[0] ?? pens[0]!).id }, why: `${next.area}:${next.pens.join()}:${cure}`,
-    says: THREAT_NEXT(names, areaName(isle, next.area), next.months, next.why, cure, fenceM('electric') * wired.length, wires, safe),
+    says: THREAT_NEXT(names, areaName(isle, next.area), next.months, next.why, cure, safe),
     all, soon: soon ? all : [], warns: soon && cure !== 'thrill' ? THREAT_WARNS(names, cure, fenceM('electric'), wires) : null,
   }
 }
