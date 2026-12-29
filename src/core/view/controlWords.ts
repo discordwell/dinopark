@@ -18,9 +18,9 @@ export const STILL_IN = (guests: number): string => (guests === 1 ? '1 guest' : 
 export const ARMS_WORD = { stun: BUTTON.stun, lethal: BUTTON.lethal } as const
 /** Under each of the two: what becomes of the animal. */
 export const ARMS_SMALL = { stun: 'it sleeps', lethal: 'it dies' } as const
-/** The key that changes from the one to the other: the owner's, 2026-12-27, of darts and live rounds ("you'd better switch to lethal fast"). */
-export const ARMS_KEY = 'Space'
-export const CLEAR = { says: 'Clear', key: 'C', small: 'send guests away', which: 'click the guests' } as const
+/** The key of each, over its own button (the owner's, 2026-12-27, of darts and live rounds: "you'd better switch to lethal fast"). One key stood over both and changed between them: pressed to confirm Stun, it sent the guards to kill (2026-12-29). */
+export const ARMS_KEY = { stun: 'S', lethal: 'L' } as const
+export const CLEAR = { says: 'Clear', key: 'C', small: 'send guests away' } as const
 /** `it`: what is out. */
 export const CALLS = {
   /** The first time anybody sits here, over a team's card until one has been sent. */
@@ -30,8 +30,8 @@ export const CALLS = {
 } as const
 /** On a team's card, before the seconds till it has whom it was sent to; without a name it was sent to a place. "There in 34 s" stood beside two other countdowns (26 of the strangers' pictures, 2026-12-29). */
 export const REACH_IN = (name?: string): string => (name ? `reach ${name} in` : 'arrive in')
-/** On a team's card while it is on the road, or at it. */
-export const TEAM_IS = { nobody: 'all hurt', noWay: 'no route' } as const
+/** On a team's card while it is on the road, or at it. Whoever is hurt is there again at the next alarm (core/control/escape.ts); `gone`: in the great one, where they fall one after another. */
+export const TEAM_IS = { nobody: 'all hurt', till: 'back next alarm', gone: 'no answer', noWay: 'no route' } as const
 /** Under an animal, by what it is about: behind the keepers, asleep, or walking home by itself. */
 export const BEAST_IS = { follow: 'Following the keepers', asleep: 'Asleep', in: 'Returning to its pen' } as const
 /** By a gate the pointer is on. */

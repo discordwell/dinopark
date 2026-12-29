@@ -311,7 +311,10 @@ function lastSteps({ at, yaw }: { readonly at: Vec2; readonly yaw: number }): Bo
 function entrance(park: ParkState, corner: SiteCell, m: number): Bounds {
   const [x, z] = [cellX(corner), cellY(corner)], from = (c: number): number => Math.floor(c / SQUARE_CELLS) * SQUARE_CELLS, to = (c: number): number => from(c + 1) + SQUARE_CELLS
   const door = buildingDoor(park, 'visitorCenter', corner)
-  const [dx, dz] = [cellX(door.inside) - cellX(door.outside), cellY(door.inside) - cellY(door.outside)]
+  let [dx, dz] = [cellX(door.inside) - cellX(door.outside), cellY(door.inside) - cellY(door.outside)]
+  // Its door at its side, as the landing's where the path comes to it from there: the outside is the edge it stands at, and what lies opposite the door is his own ground (level for 96 m over half the landing, 2026-12-29).
+  const [west, east, north, south] = [x - from(x), to(x) - x - 2, z - from(z), to(z) - z - 2], opposite = dx < 0 ? west : dx > 0 ? east : dz < 0 ? north : south
+  if (opposite > 2 && (dx === 0 ? [west, east] : [north, south]).includes(0)) [dx, dz] = [0, 0]
   return {
     min: { x: (dx < 0 ? from(x) : x) * m, z: (dz < 0 ? from(z) : z) * m },
     max: { x: (dx > 0 ? to(x) : x + 2) * m, z: (dz > 0 ? to(z) : z + 2) * m },

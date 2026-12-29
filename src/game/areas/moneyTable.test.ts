@@ -1,12 +1,12 @@
 /** The rows of the money's table answered no click (e10 of the fifteen jobs, 2026-12-29). Every zone's row opens, and every thing's row in it leads there. */
 import { expect, it } from 'vitest'
 import type { Holding } from '../../core/areas/eachBrings.ts'
-import { playIsle } from '../../core/areas/play.ts'
 import { readIsle } from '../../core/areas/reading.ts'
-import { landingZoo } from '../../core/areas/zoo.ts'
+import { isleWith } from '../../core/testing/isleWith.ts'
 import { createMoneyTable } from './moneyTable.ts'
 
-const isle = playIsle(1, landingZoo(1), 'squares', 8).isle
+/** One on which something loses money. */
+const isle = isleWith((i) => / loses? money/.test(createMoneyTable(() => {}).draw(i, readIsle(i))), 8, 1)
 /** What the page makes of the keys in it, in their order. */
 const keys = (html: string): DOMStringMap[] => [...html.matchAll(/<button ([^>]*data-money="[^>]*)>/g)].map((b) => Object.fromEntries([...b[1]!.matchAll(/data-(\w+)="([^"]*)"/g)].map((d) => [d[1]!, d[2]!])))
 

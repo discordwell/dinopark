@@ -17,7 +17,7 @@ import { NOWHERE } from '../../journey/byRoad.ts'
 import { hadAfter } from '../../journey/hunters.ts'
 import { cutJourney, layLeg, layingOf, legAfter, onToLeg, stepInto } from '../../journey/legs.ts'
 import { atTheDoor } from '../../testing/cut.ts'
-import { isleWith } from '../../testing/isleWith.ts'
+import { withAnimals } from '../../testing/zonesThere.ts'
 import { withOneNight } from '../oneNight.ts'
 import { nightLost } from '../hits.ts'
 import { inTheLight } from '../wayLamps.ts'
@@ -26,23 +26,25 @@ import { bringsNear, setLooking } from './prowl.ts'
 import { roundOf, yawOf } from './prowlRounds.ts'
 import { whoIs } from './spawn.ts'
 
-const hunts = (s: string | undefined): boolean => s === 'velociraptor' || s === 'dilophosaurus'
-/** How many of an island's hunters can walk by night. */
-const canWalk = (i: Isle): number => i.areas.reduce((n, a) => n + a.site.pens.filter((p) => hunts(p.species) && p.fence !== 'moat').length + a.ranges.reduce((m, r) => m + (hunts(r.pack?.kind) ? r.pack!.n : 0), 0), 0)
-
 /** The landing of an island's night, he armed and out in the crossing, as from the guard post; nobody large about him. */
 function landed(i: Isle): BreachAct {
   const cut = cutJourney(i)!, laid = { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(i, cut.act.journey!) }), journey: cut.act.journey! }
   return onToLeg(i, laid, 0)
 }
-let isle: Isle, landing: BreachAct
+/**
+ * Laid by hand and not looked for among a scripted player's: those had it on one or two of twenty-four, on others each time the players changed, and none in the end (2026-12-29). Six hunters, none of the landing's own: of
+ * those that come over to it two crested ones walk alone and so does a raptor, most of its places stay open, and all three walk the road after it as well.
+ */
+const isle: Isle = withAnimals({
+  landing: ['gallimimus', 'gallimimus', 'triceratops', 'gallimimus', 'gallimimus'], stables: ['velociraptor', 'dilophosaurus', 'gallimimus'],
+  safari: ['dilophosaurus', 'velociraptor', 'dilophosaurus'], aviary: ['velociraptor', 'gallimimus'],
+})
+let landing: BreachAct
 beforeAll(() => {
-  // Too few for every place on the landing, two of a kind that walk alone, and a raptor that does. Of the islands 10 to 33 two have it (27 and 31, 2026-12-28), so it is looked for from the first of them on.
-  isle = isleWith((i) => {
-    if (canWalk(i) < 3) return false
-    landing = landed(i)
-    return (landing.level.prowl!.open?.length ?? 0) > 3 && twoAlone(landing) !== undefined && alone(landing).some(({ a }) => a.kind === 'velociraptor')
-  }, 14, 27)
+  landing = landed(isle)
+  expect(landing.level.prowl!.open!.length, 'places that stay open').toBeGreaterThan(3)
+  expect(twoAlone(landing), 'two of a kind that walk alone').toBeDefined()
+  expect(alone(landing).map(({ a }) => a.kind), 'and a raptor that does').toContain('velociraptor')
 }, 300_000)
 /** Those of the free ones that walk with nobody, each with its mind; and two of them of one kind. */
 const alone = (act: BreachAct): readonly { readonly m: PairMind; readonly a: Actor }[] => freeOnes(act).flatMap((m) => { const own = act.breach.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead'); return own.length === 1 ? [{ m, a: own[0]! }] : [] })
@@ -235,19 +237,14 @@ it('has none run over him in the tunnel that cannot have come there (R384): not 
 }, 300_000)
 
 describe('from one leg to the next', () => {
-  // Where he has many hunters none of the landing's walks the road after it as well (20 of 24 islands, 2026-12-28); this is one where he has few.
-  let isle: Isle, landing: BreachAct, laid: BreachAct, both: readonly Actor[]
+  let laid: BreachAct, both: readonly Actor[]
   beforeAll(() => {
-    isle = isleWith((i) => {
-      if (canWalk(i) >= 12) return false
-      landing = landed(i)
-      const { level, breach: b } = landing
-      // As the road was laid each of his was alive and well.
-      laid = layLeg(i, legAfter(i, { ...landing.journey!, done: ['landing'], hunters: hadAfter(landing.journey!.hunters!, level, b, 0) }, 'road'))
-      // One of each pair that walks on the landing, has a name and is on that road too.
-      both = freeOnes(landing).flatMap((m) => b.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead' && whoIs(level, a)?.name !== undefined && one(laid, nameOf(landing, a)!) !== undefined).slice(0, 1))
-      return both.length > 1
-    }, 14, 9)
+    const { level, breach: b } = landing
+    // As the road was laid each of his was alive and well.
+    laid = layLeg(isle, legAfter(isle, { ...landing.journey!, done: ['landing'], hunters: hadAfter(landing.journey!.hunters!, level, b, 0) }, 'road'))
+    // One of each pair that walks on the landing, has a name and is on that road too.
+    both = freeOnes(landing).flatMap((m) => b.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead' && whoIs(level, a)?.name !== undefined && one(laid, nameOf(landing, a)!) !== undefined).slice(0, 1))
+    expect(both.length, 'two of his that walk both').toBeGreaterThan(1)
   }, 300_000)
   /** The landing as he goes through its gate, `with` something done to it since the road was laid, and the road as he steps on to it. */
   function on(with_: (b: BreachState) => Partial<BreachState>): { readonly road: BreachAct; readonly left: BreachAct } {

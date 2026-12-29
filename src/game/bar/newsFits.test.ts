@@ -20,9 +20,10 @@ import { givenComes } from '../../core/view/givenWords.ts'
 import { LAST_DAY_SAYS, LAST_DAY_WORDS } from '../../core/view/lastDayView.ts'
 import { CHAIRS_COME, LINE_COMES, LINE_FOR_FAR } from '../../core/view/lineWords.ts'
 import { PAGE } from '../../core/view/pageWords.ts'
-import { BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, GIFT_SAYS, IS_OUT, LAB_CLICKED, LANES_COME, LOBBY_SAYS, NO_ROOM, OWN_WAY, PACK_READY, PASS, RUN_FIRST, RUN_NEED, SALE_SAYS, SHORT_DRAW, THREAT_ALOUD, THREAT_IS, TOWER_WORDS, WHY_LINE, WITH_THE_POST, WOULD_BRING } from '../../core/view/runWords.ts'
+import { BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, GIFT_SAYS, IS_OUT, LAB_CLICKED, LANES_COME, LOBBY_SAYS, NO_ROOM, OWN_WAY, PACK_READY, PASS, RUN_FIRST, RUN_NEED, SALE_SAYS, SHORT_DRAW, STORM_ALOUD, THREAT_ALOUD, THREAT_IS, TOWER_WORDS, WHY_LINE, WITH_THE_POST, WOULD_BRING } from '../../core/view/runWords.ts'
 import { SEAT_WORDS } from '../../core/view/seatWords.ts'
-import { SAY, THREAT_WARNS } from '../areas/areasWords.ts'
+import { SAY, STORM_WARNS, THREAT_WARNS } from '../areas/areasWords.ts'
+import { ZONE_NAME } from '../../core/data/squares.ts'
 import { SAY_BREED, SAY_OWN } from '../areas/breedWords.ts'
 import { EGGS_WAIT, SAY_BROOD } from '../areas/broodWords.ts'
 import { SAY_HOST } from '../areas/hostUi.ts'
@@ -64,7 +65,7 @@ const NEEDS = {
 const LINES: Readonly<Record<string, readonly (string | null | undefined)[]>> = {
   ...NEEDS,
   first: [FIRST_LINE.animal(SPECIES), FIRST_LINE.open, FIRST_STAR_IS(NAME), RUN_FIRST.debt, RUN_FIRST.slide, THREAT_IS, OWN_WAY.says, LAB_CLICKED, LIT_GROUND, LAND_FIRST, CLOSING_LINE, PACK_READY],
-  threat: Object.values(THREAT_ALOUD).flatMap((says) => [says([NAME]), says([NAME, SECOND])]),
+  threat: [...Object.values(THREAT_ALOUD).flatMap((says) => [says([NAME]), says([NAME, SECOND])]), STORM_ALOUD],
   stars: [STAR_EARNED[1](NAME), STAR_EARNED[2](NAME), STAR_EARNED[3](NAME)],
   lacks: [LACK_FIRST.path(NAME), LACK_FIRST.bowl(NAME), LACK_FIRST.eye(NAME), ...(['hedge', 'wall', 'trees'] as const).map((by) => HEDGE_FIRST(NAME, by)), MEND_PATH(NAME), MEND_BOWL(NAME), ...[null, 0.2, 1, 2.4].flatMap((months) => [HAMMER_SAYS(NAME, months, true), HAMMER_SAYS(NAME, months, false)])],
   towers: TAGS.filter((t) => t !== 'colossal').flatMap((tag) => [TOWER_MOVE(NAME, tag), TOWER_TURN(NAME, tag), TOWER_WORDS.next(KIND, tag)]),
@@ -80,7 +81,7 @@ const LINES: Readonly<Record<string, readonly (string | null | undefined)[]>> = 
   paper: [PAGE.asks, PAGE.goes(NAME), PAGE.out(NAME)],
   comes: (['sign', 'film', 'museum', 'class', 'camp'] as const).flatMap((kind) => [0, 1].map((nth) => givenComes(any({ kind, nth }), NAME))),
   isle: [SAY.landed, SAY.crates, SAY.firstBeds, SAY.itsStatue(NAME), SAY.cabins('The Long Way Round'), SAY.drawing('The Long Way Round'), SAY.shipped('The Long Way Round'), SAY.gondola, SAY.buy, SAY.farOff, SAY.mended(NAME), SAY.mending, SAY.starved(12, 'dilophosaurs'), SAY.tooMany('dilophosaurs', 3), SAY.leaseFirst(40, 0.3), SAY.calf([NAME, SECOND]), SAY.wrongMeat, SAY.wantsFence(NAME, 1), SAY.loop, SAY.give, SAY.town, SAY.debt, SAY.debtFull, SAY.bank, LAND.variety],
-  warns: (['feed', 'fence', 'station'] as const).flatMap((cure) => [THREAT_WARNS([NAME], cure), THREAT_WARNS([NAME, SECOND], cure)]),
+  warns: (['feed', 'fence', 'station'] as const).flatMap((cure) => [THREAT_WARNS([NAME], cure), THREAT_WARNS([NAME, SECOND], cure)]).concat(STORM_WARNS('The landing'), STORM_WARNS('The Long Meadow'.slice(0, ZONE_NAME))),
   lost: [LOST_SAYS.out(NAME), LOST_SAYS.home(NAME, true), LOST_SAYS.home(NAME, false), LOST_SAYS.ran(NAME)],
   planes: [SAY_HOST.landed(1240), SAY_HOST.notNow],
   parades: [OWN_DAY_SAYS.now(any({ name: NAME, walk: [{ name: NAME }] })), OWN_DAY_SAYS.off, OWN_DAY_SAYS.over(any({ guests: crowd })), OWN_DAY_SAYS.over(any({ guests: crowd }), false)],

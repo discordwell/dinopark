@@ -2,13 +2,14 @@
  * An island of squares with a zone of every kind, bought as a scripted player buys them and with nothing on it: for a test that lays a road between two of his zones, or needs one's id, and no pens in it.
  * Until 2026-12-28 the tests of the night's roads named the areas of before 270 (`from: 'stables'`), and played roads between places no island has.
  */
+import type { SpeciesId } from '../../contract/park.ts'
 import { areaAct, landIsle } from '../areas/acts.ts'
 import { nextLand } from '../areas/landPlayers.ts'
 import { zonesOn, type Isle } from '../areas/state.ts'
 import { KINDS, heartOf, kindOf, type HeartId, type Kind } from '../data/areas.ts'
 import type { Use } from '../data/squares.ts'
 import type { ZoneOn } from '../squares/zones.ts'
-import { withKind, type ZoneThere } from './isleWith.ts'
+import { withKind, withPen, type ZoneThere } from './isleWith.ts'
 
 function bought(): Isle {
   let isle: Isle = { ...landIsle(2, { cashM: 1e5, crates: [] }) }
@@ -42,3 +43,6 @@ export const LAND: Isle = bought()
 export const ZONES: readonly ZoneOn[] = zonesOn(LAND)
 /** The first zone of each kind on it. */
 export const AT = Object.fromEntries(KINDS.map((k) => [k, LAND.areas.find((a) => kindOf(a.id) === k)!.id])) as Readonly<Record<Kind, HeartId>>
+/** That island with these animals in the first zone of a kind, each in a wire pen of its own: for a test that needs a certain few of them, whatever a scripted player buys. */
+export const withAnimals = (own: Readonly<Partial<Record<Kind, readonly SpeciesId[]>>>): Isle =>
+  KINDS.reduce((isle, kind) => (own[kind] ?? []).reduce((i, species) => withPen(i, AT[kind], species), isle), LAND)

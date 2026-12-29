@@ -8,7 +8,7 @@ import { LAST_DAY_NO } from '../view/noWords.ts'
 import { lastDayLine, lastDayView } from '../view/lastDayView.ts'
 import { DAY_TICKS, months, ofDay } from './clock.ts'
 import { councilOf } from './council.ts'
-import { dueEscape, threatNow } from './escapes.ts'
+import { dueEscape, nextNow } from './escapes.ts'
 import { ridesOpen } from './evening.ts'
 import { pull, staysOn } from './guests.ts'
 import { lastDayAhead, lastDayBackM, lastDayM, lastDayNow, lastDayRefused, type LastDayAsked } from './lastDay.ts'
@@ -118,13 +118,13 @@ describe('the town\'s last day', () => {
     const run = zoo()
     name(run, asked(run))
     until(run, run.park.day + 1)
-    expect(threatNow(run)).toBe(0)
+    expect(nextNow(run)).toBeNull()
     let tries = 0
     run.unrest = new Map(run.park.pens.map((p) => [p.id, 5]))
     while (lastDayNow(run)) { if (dueEscape(run)) tries++; tickRun(run) }
     expect(tries).toBe(0)
     // The day after they can again.
-    expect(threatNow(run)).toBeGreaterThan(0)
+    expect(nextNow(run)).not.toBeNull()
   }, 60_000)
 
   it('is paid back where he leaves before they have set out, and not after', () => {

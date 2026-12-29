@@ -399,6 +399,14 @@ describe('the big one', () => {
     expect([bigSoon(now), bigDue(now), bigDue({ ...now, day: now.day + 1 })]).toEqual([true, false, true])
   })
 
+  it('is put off by a month while he is owed a small one, and does not come in the moment in which that is over', () => {
+    const isle: Isle = { ...ready(), outs: 0, first: undefined, big: { on: played.isle.day + 1, came: null } }
+    expect(bigSettled(isle).big).toEqual({ on: isle.day + 2, came: null })
+    // With a strong fence round everybody nobody is owed.
+    const fenced: Isle = { ...isle, areas: isle.areas.map((a) => ({ ...a, site: { ...a.site, pens: a.site.pens.map((p) => ({ ...p, fence: 'electric' as const })) } })) }
+    expect(bigSettled(fenced).big).toEqual(isle.big)
+  })
+
   it('that found no calm at its own moment comes at the next there is, and not a month later', () => {
     const isle = { ...ready(), outs: 1, big: { on: played.isle.day + 1, came: null } }, r = startIsle(isle)
     while (!bigNow(r)) tickIsle(r)

@@ -245,7 +245,7 @@ const CSS = `
 .ar .room button,.ar .room button:hover:not(:disabled){display:block;background:var(--gold);border-color:var(--ink)}.ar .room span+button{margin-top:4px}
 .ar .tile .pr{flex:none;font-weight:600;color:#123849a6;font-size:13px}
 .ar .tile.on .pr{color:var(--ink)}
-.ar .tile.poor{opacity:.62}.ar .tile.poor .pr{color:var(--bad)}
+.ar .tile.poor:not(.on){opacity:.62}.ar .tile.poor .pr{color:var(--bad)}
 .ar .tabs button.wanted,.ar .tile.wanted{box-shadow:inset 0 0 0 3px var(--gold)}
 .ar .rd{display:flex;flex-direction:column;gap:5px}.ar .rd .dp-tile{display:flex;align-items:center;gap:8px;text-align:left;padding:3px 7px 3px 4px;min-height:40px}.ar .rd .dp-tile.on{background:var(--gold);border-color:var(--ink)}.ar .rd .dp-tile svg{width:32px;height:32px;flex:none}.ar .rd .nm{flex:1}.ar .rd .nm b{display:block}.ar .rd .pr{font-size:12.5px;font-weight:600;color:#123849a6}
 .ar .gd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
