@@ -12,6 +12,8 @@ export const SHUT_GATE = {
   near: 120,
   /** How far off the road's middle the gate stands, tried in this order; how far along from its place on the map it may be moved, a step at a time. */
   off: [18, 20, 23, 26, 30], step: 8, slides: 10,
+  /** The same for one that is `near`: closer by, for who goes by does not go up to it. */
+  offNear: [12, 14, 16, 18, 20, 23],
   /** Half as wide as its ground is, how deep that is, and where its fence runs, a little behind the gate's front as the gate's own wings do. */
   half: 23, deep: 19, front: -1.18, wing: 12,
   /** Its fence keeps so far off every road, the river, the ends of the road and its fork. */
@@ -26,8 +28,12 @@ export const SHUT_GATE = {
 export const DEAR = {
   /** Since 2026-12-28 it comes once in a night, on the first of its roads from this one on where he passes one of his; in a night of so many zones and more a second time, another one, not before half of it. */
   from: 2, twice: 10,
-  /** And then with nothing that hunts nearer than this to him or to it, whether that has seen him or not. */
-  shuns: 26,
+  /**
+   * There he goes by on the road and seldom stops, three metres a second. With the numbers below it set out as he was abreast of it, thirty metres off, and stood behind him while he went on. So it sets out from farther, is at the near end of
+   * its fence before him, and goes the length of it beside him, behind the gate too: the faster the farther it is behind him, between these two paces. It looks after him till he is as far as `leaves`. `shuns`: with
+   * nothing that hunts nearer than this to him or to it, whether that has seen him or not.
+   */
+  by: { comes: 46, leaves: 48, along: 1.2, pace: [0.8, 3.4], shuns: 26 },
   /** He on foot no farther than this from its fence, with nothing after him that he could know of: it calls, once, from where it stands in the dark. */
   calls: 38,
   /** So far behind the fence it waits. */

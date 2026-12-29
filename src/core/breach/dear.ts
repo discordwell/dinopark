@@ -37,7 +37,8 @@ export function placeBy(g: ShutGate, you: Vec2): Vec2 {
   const clamp = (v: number, a: number, b: number): number => Math.max(Math.min(a, b), Math.min(Math.max(a, b), v))
   const x = clamp(p.x, -wide, wide), z = clamp(p.z, back, front)
   if (p.z <= S.front || Math.abs(x) >= S.wing + 1.5) return byGate(g, x, z)
-  return byGate(g, (p.x < 0 ? -1 : 1) * clamp(S.wing + 2, 0, S.half - 1), z)
+  // Who goes by has it past the gate as he is: it sets out for the far end behind the leaves as he comes before them.
+  return byGate(g, (g.near === true ? -g.from : p.x < 0 ? -1 : 1) * clamp(S.wing + 2, 0, S.half - 1), z)
 }
 /** How far he is from its fence, outside it. */
 export const offFence = (g: ShutGate, you: Vec2): number => { const p = inGateFrame(g, you); return exact.hypot2(Math.max(0, Math.abs(p.x) - S.half), Math.max(0, p.z - S.front, -S.deep - p.z)) }
@@ -59,31 +60,49 @@ export function stepDears(level: BreachLevel, b: BreachState, shot: boolean): Br
 }
 
 /** Whether anything that hunts is near him or near it, on his heels or not: so nothing comes up to him unseen while he stands in its peace. */
-const hunterBy = (b: BreachState, it: Vec2): boolean => bigOneNear(b) || b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && a.gone === undefined && Math.min(distance(a.at, b.player.at), distance(a.at, it)) < DEAR.shuns)
+const hunterBy = (b: BreachState, it: Vec2): boolean => bigOneNear(b) || b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && a.gone === undefined && Math.min(distance(a.at, b.player.at), distance(a.at, it)) < DEAR.by.shuns)
+
+/**
+ * Behind an entrance of a zone he has seen to: without a call, he sees it or he does not. It is at the near end of its fence before him, goes the length of it beside him, and looks after him. It has come once it has been beside him; one that
+ * something drove off before that comes on a later road.
+ */
+function goesAlong(g: ShutGate, d: DearNight, b: BreachState, shot: boolean): DearNight {
+  const you = b.player.at, away = offFence(g, you), onFoot = b.player.jeep === undefined && b.leaving === undefined, flees = shot || !nothingAfterHim(b) || hunterBy(b, d.at), by = DEAR.by
+  if (d.does === 'waits') return away > by.comes || !onFoot || flees || heartUp(b) ? d : { ...d, does: 'comes', since: b.tick }
+  if (d.does === 'goes' || d.does === 'runs') return away_(g, d, b, shot)
+  if (flees) return { ...d, does: 'runs', since: b.tick }
+  if (away > by.leaves || !onFoot || (d.came !== undefined && b.tick - d.came > DEAR.stays * TICK_HZ)) return { ...d, does: 'goes', since: b.tick }
+  const to = placeBy(g, you), left = distance(d.at, to)
+  if (d.does === 'stands') return left > by.along ? { ...d, does: 'comes', since: b.tick } : { ...d, facing: turnedTo(d.facing, toward(d.at, you)) }
+  const at = left < DEAR.along && d.came === undefined ? { ...d, came: b.tick } : d
+  return left < 0.35 ? { ...at, does: 'stands', since: b.tick } : walked(at, to, 'comes', b, Math.max(by.pace[0], Math.min(by.pace[1], left)))
+}
+/** Back to where it stood in the dark. */
+function away_(g: ShutGate, d: DearNight, b: BreachState, shot: boolean): DearNight {
+  const to = waitsAt(g).at
+  return distance(d.at, to) < 0.6 ? { ...d, does: 'gone', since: b.tick } : walked(d, to, shot ? 'runs' : d.does, b)
+}
 
 function stepped(g: ShutGate, d: DearNight, b: BreachState, shot: boolean): DearNight {
-  const you = b.player.at, away = offFence(g, you), onFoot = b.player.jeep === undefined && b.leaving === undefined, flees = shot || !nothingAfterHim(b) || (g.near === true && hunterBy(b, d.at))
+  if (g.near === true) return goesAlong(g, d, b, shot)
+  const you = b.player.at, away = offFence(g, you), onFoot = b.player.jeep === undefined && b.leaving === undefined
   if (d.does === 'waits') {
-    if (away > DEAR.calls || !onFoot || flees || heartUp(b)) return d
-    // Since 2026-12-28 without a call: he sees it or he does not.
-    if (g.near !== true && d.called === undefined) return { ...d, called: b.tick }
-    return away <= DEAR.comes && (d.called === undefined || b.tick - d.called > 1.5 * TICK_HZ) ? { ...d, does: 'comes', since: b.tick } : d
+    if (away > DEAR.calls || !onFoot || shot || !nothingAfterHim(b) || heartUp(b)) return d
+    if (d.called === undefined) return { ...d, called: b.tick }
+    return away <= DEAR.comes && b.tick - d.called > 1.5 * TICK_HZ ? { ...d, does: 'comes', since: b.tick } : d
   }
-  const home = waitsAt(g), to = d.does === 'goes' || d.does === 'runs' ? home.at : placeBy(g, you), left = distance(d.at, to)
-  if (d.does === 'goes' || d.does === 'runs') {
-    if (left < 0.6) return { ...d, does: 'gone', since: b.tick }
-    return walked(d, to, shot ? 'runs' : d.does, b)
-  }
-  if (flees) return { ...d, does: 'runs', since: b.tick, came: d.came ?? b.tick }
+  if (d.does === 'goes' || d.does === 'runs') return away_(g, d, b, shot)
+  const to = placeBy(g, you), left = distance(d.at, to)
+  if (shot || !nothingAfterHim(b)) return { ...d, does: 'runs', since: b.tick, came: d.came ?? b.tick }
   if (away > DEAR.leaves || !onFoot || (d.came !== undefined && b.tick - d.came > DEAR.stays * TICK_HZ)) return { ...d, does: 'goes', since: b.tick, came: d.came ?? b.tick }
   if (d.does === 'stands') return left > DEAR.along ? { ...d, does: 'comes', since: b.tick } : { ...d, facing: turnedTo(d.facing, toward(d.at, you)) }
   return left < 0.35 ? { ...d, does: 'stands', since: b.tick, came: d.came ?? b.tick } : walked(d, to, 'comes', b)
 }
 
 /** A step of its way: it turns to it first, and goes once it looks that way. */
-function walked(d: DearNight, to: Vec2, does: DearNight['does'], b: BreachState): DearNight {
+function walked(d: DearNight, to: Vec2, does: DearNight['does'], b: BreachState, pace: number = does === 'runs' ? DEAR.pace.runs : DEAR.pace.walks): DearNight {
   const way = toward(d.at, to), facing = turnedTo(d.facing, way), off = Math.abs(exact.atan2(exact.sin(way - facing), exact.cos(way - facing)))
-  const left = distance(d.at, to), go = off > 0.9 ? 0 : Math.min(left, (does === 'runs' ? DEAR.pace.runs : DEAR.pace.walks) * TICK_SECONDS)
+  const left = distance(d.at, to), go = off > 0.9 ? 0 : Math.min(left, pace * TICK_SECONDS)
   const at = left < 1e-6 ? to : { x: d.at.x + ((to.x - d.at.x) * go) / left, z: d.at.z + ((to.z - d.at.z) * go) / left }
   return { ...d, at, facing, ...(does === d.does ? {} : { does, since: b.tick }) }
 }

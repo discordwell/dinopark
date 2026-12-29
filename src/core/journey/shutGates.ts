@@ -41,7 +41,7 @@ export function shutGates(spec: RoadSpec, lies: Lies, kept: readonly Kept[]): re
     // Before the fork the arms are one.
     if (m < parts && arm > 0) return undefined
     const arms = near === true ? armsOnIsle(lies.lines, lies.fork, ways, lies.prints) : undefined
-    for (let k = 0; k <= 2 * S.slides; k++) for (const hand of [o.hand, -o.hand] as const) for (const off of S.off) {
+    for (let k = 0; k <= 2 * S.slides; k++) for (const hand of [o.hand, -o.hand] as const) for (const off of near === true ? S.offNear : S.off) {
       const s = m + (k % 2 === 1 ? 1 : -1) * Math.ceil(k / 2) * S.step
       if (s < 30 || s > long - 30) continue
       const q = pointAlong(line, s), out_ = scale(across(q.along), hand), g = { at: add(q.at, scale(out_, off)), yaw: yawAlong(scale(out_, -1)) }
