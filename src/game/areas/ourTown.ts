@@ -80,7 +80,7 @@ export function createTown(parent: Group): TownScene {
 }
 
 const CSS = `
-.town-card{position:absolute;left:8px;top:62px;z-index:7;pointer-events:auto;width:258px;max-height:calc(100% - 150px);overflow:hidden auto;scrollbar-width:thin;box-sizing:border-box;padding:10px 12px 12px;background:#fff5d5;border:2px solid #123849;border-radius:12px;box-shadow:3px 5px 0 #0326334d;color:#123849;font:14px/1.35 system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+.town-card{--foot:44px;--top:clamp(8px,calc(100cqh - 640px),62px);position:absolute;left:8px;top:var(--top);z-index:8;pointer-events:auto;width:258px;max-height:calc(100cqh - var(--top) - var(--foot) - 8px);overflow:hidden auto;scrollbar-width:thin;box-sizing:border-box;padding:10px 12px 12px;background:#fff5d5;border:2px solid #123849;border-radius:12px;box-shadow:3px 5px 0 #0326334d;color:#123849;font:14px/1.35 system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 .town-card[hidden]{display:none}
 .town-card .top{display:flex;align-items:center;gap:8px}.town-card .top input{flex:1;min-width:0;font:700 20px Georgia,serif;color:#123849;background:#fffaea;border:1.5px solid #12384955;border-radius:8px;padding:4px 8px}.town-card .top .x{flex:none;font-size:16px;padding:5px 9px}
 
@@ -88,7 +88,7 @@ const CSS = `
 .town-card button{font:700 14px system-ui;color:#123849;background:#fffaea;border:1.5px solid #12384955;border-radius:8px;padding:5px 11px;cursor:pointer}.town-card button:hover{border-color:#ffb928;background:#fff}.town-card button.on{background:#ffe7a8;border-color:#123849}
 .town-card .tin{width:32px;height:32px;padding:0;border:2px solid #123849;border-radius:50%}.town-card .tin.on{outline:3px solid #ffb928;outline-offset:1px}
 .town-card .who{display:flex;flex-direction:column;align-items:center;box-sizing:border-box;width:73px;padding:2px 2px 3px;font-size:12px}.town-card .who svg{width:36px;height:36px}
-@container page (max-width:1100px){.town-card{top:120px;max-height:calc(100% - 212px)}}
+@container page (max-width:1180px){.town-card{--foot:86px}}
 `
 export interface TownCard { /** Null: it is shut. `who`: those that could stand on the square. */ frame(is: TownIs | null, who: () => readonly Owned[]): void; dispose(): void }
 /** Its card. What is clicked comes back as an act; a name with Enter, or as he leaves the box. */

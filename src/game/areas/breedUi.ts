@@ -30,6 +30,8 @@ export const BREED_CSS = `
 .breed[hidden]{display:none}
 /* Every page of it stands between the window's top and the bar with its news (window.ts --b-foot), however large the words are: with them at 150 % in a small window the plan at the book's foot and its last buttons lay under the bar, and its sides out of the window (2026-12-29). What is longer than that scrolls. */
 .breed:not(.wantstrip){top:8px;bottom:calc(var(--b-foot,44px) + 8px);height:fit-content;max-width:calc(100cqw - 16px);max-height:calc(100cqh - var(--b-foot,44px) - 16px);margin-block:auto;box-sizing:border-box;overflow:hidden auto;scrollbar-width:thin}
+/* Where the news stands on the bar (style.ts NARROW). Its own rule for that has the weight of window.ts's, which comes after it. */
+@container page (max-width:1180px){.breed:not(.wantstrip){--b-foot:86px}}
 .breed:is(.lampcard,.nursecard){margin-block:auto clamp(0px,calc(100cqh - 560px),60px)}
 .breed:is(.lampcard,.nursecard,.match)>.hd{position:sticky;top:0;z-index:2;background:var(--stock)}
 .ar .area .wish{background:var(--stock);color:#123849;font:700 13px/1.2 var(--b-type);padding:2px 10px 2px 3px;display:flex;flex-flow:row nowrap;align-items:center;gap:7px;white-space:nowrap;width:max-content}.ar .area .wish:hover{background:#ffe7a8}.ar .area .wish img{width:58px;height:42px;object-fit:cover;border-radius:5px;flex:none}
@@ -82,7 +84,7 @@ export const BREED_CSS = `
 .book .opts{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .book .opts button{padding:2px 8px;font-size:13px;display:inline-flex;align-items:center;gap:5px}
 .book .tin{width:24px;height:24px;padding:0!important;border-radius:50%!important;border:2px solid #123849!important}.book .tin.on{outline:3px solid #ffb928;outline-offset:1px}.book .tin.no{background:repeating-linear-gradient(45deg,var(--b-paper) 0 4px,#d9cfae 4px 6px)}
-.book .next{position:sticky;bottom:-14px;margin-bottom:-14px;padding-bottom:14px;background:var(--stock);grid-column:1/3;min-height:62px;box-sizing:border-box;border-top:2px solid #123849;padding-top:9px;display:flex;gap:12px;align-items:center;font-weight:600;font-size:15px}
+.book .next{position:sticky;bottom:-18px;margin-bottom:-14px;padding-bottom:18px;background:var(--stock);grid-column:1/3;min-height:62px;box-sizing:border-box;border-top:2px solid #123849;padding-top:9px;display:flex;gap:12px;align-items:center;font-weight:600;font-size:15px}
 .book .next span{flex:1}.book .next button{flex:none;white-space:nowrap}.book .idea{position:absolute;right:8px;bottom:8px}
 /* the book: its four pages under one row of tabs */
 .breed .tabs{display:flex;gap:5px;padding:10px 14px 2px;align-items:center}.breed .tabs button{padding:5px 12px;font-size:14px}.breed .tabs em{font-style:normal;background:#1fae5d;color:#fff;border-radius:9px;padding:0 6px;font-size:12px;margin-left:4px}
