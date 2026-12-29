@@ -94,53 +94,53 @@ const millions = (m: number): string => `$${m.toFixed(1)}M`
 
 const T = {
   /** The card's title. */
-  title: 'One last evening for the town',
+  title: 'Farewell parade',
   named: (d: LastDay): string => `The town’s last evening is in ${monthOf(d.on)}${d.paidM > 0 ? `, and ${millions(d.paidM)} is paid` : ''}.`,
-  now: (d: LastDay): string => (d.walk.length ? 'The town’s last evening is this month, once the light goes.' : 'The town says goodbye this month.'),
+  now: (d: LastDay): string => (d.walk.length ? 'Farewell parade this month, at dusk.' : 'Farewell this month: more guests come.'),
   /** On the card. */
-  one: 'ONE LAST EVENING',
+  one: 'FAREWELL PARADE',
   month: (month: number): string => monthNamed(month),
-  who: 'Who goes round',
+  who: 'In the parade',
   how: (past: number): string => `They go round on your paths, past ${past} of your rails.`,
   foot: 'On foot',
   float: 'On a float',
-  sooner: (name: string): string => `${name} one place sooner`,
+  sooner: (name: string): string => `Move ${name} up`,
   last: 'goes last',
-  nobody: 'Nobody goes round.',
-  sky: 'Rockets over',
+  nobody: 'No parade.',
+  sky: 'Fireworks',
   each: (m: string): string => `${m} each`,
-  ride: 'The last ride',
+  ride: 'Ride at the end',
   noRide: 'None',
-  face: 'On its front',
+  face: 'Animal on the front',
   when: 'When',
   in: (ahead: number, month: number): string => (ahead === 0 ? 'This month' : monthNamed(month)),
   more: (n: number): string => `+${people(n)} guests`,
   council: 'The council pays by how many come: tell the town early.',
-  give: (m: string): string => `Give them this evening ${m}`,
-  free: 'Say goodbye, for nothing',
-  change: (m: number): string => (m > 0.05 ? `Change it, ${millions(m)} more` : m < -0.05 ? `Change it, ${millions(-m)} back` : 'Change it'),
-  isSo: 'It is named so already.',
-  off: (m: string): string => `Call it off${m ? `, ${m} back` : ''}`,
+  give: (m: string): string => `Plan the parade ${m}`,
+  free: 'Farewell without a parade: free',
+  change: (m: number): string => (m > 0.05 ? `Change for ${millions(m)} more` : m < -0.05 ? `Change, ${millions(-m)} back` : 'Change'),
+  isSo: 'Nothing changed yet.',
+  off: (m: string): string => `Cancel${m ? `, ${m} back` : ''}`,
   /** Until when it can still be changed. */
   till: 'Until half of that month is over you can change it.',
   /** The page while they go round. */
-  walks: 'The town’s last evening',
-  along: 'Go along',
+  walks: 'Farewell parade',
+  along: 'Follow the parade',
   /** In place of it while the last ride runs. */
   goes: (ride: string): string => `The last ride: ${ride}`,
   pause: 'Pause',
-  goOn: 'Go on',
-  panels: 'Show the panels',
+  goOn: 'Resume',
+  panels: 'Show menus',
   /** On the page that asks before he leaves. */
-  leaves: 'The town’s last evening',
-  leavesSo: (d: LastDay): string => `It is in ${monthOf(d.on)}, not if we go now${d.paidM > 0 ? `: ${millions(d.paidM)} comes back` : ''}.`,
+  leaves: 'Farewell',
+  leavesSo: (d: LastDay): string => `Planned for ${monthOf(d.on)}: moving now cancels it${d.paidM > 0 ? `, ${millions(d.paidM)} back` : ''}.`,
   leavesNow: (d: LastDay): string => `It is this month, not if we go now: ${millions(d.paidM)} comes back.`,
 } as const
 export const LAST_DAY_WORDS = T
 
 /** The assistant's: that the town asks for it; and what it came to. */
 export const LAST_DAY_SAYS = {
-  asks: 'The town asks for one last evening with all of them.',
+  asks: 'Plan a farewell parade: it brings more guests.',
   over: (d: LastDay): string => `${people(d.guests ?? 0)} came to say goodbye${d.walk.length ? ` to ${names(d.walk.map((w) => w.name))}` : ''}.`,
 } as const
 

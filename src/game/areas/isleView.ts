@@ -29,10 +29,10 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
 import { furnished } from '../../core/frontback/furnish.ts'
 import { penById, penEnds, xOf, yOf } from '../../core/frontback/park.ts'
-import { animalView, keeperOn, wellOf, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
+import { FINE, animalView, keeperOn, wellOf, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
 /** For so many months an animal's card tells of the big night. */
 const NIGHT_NOTE = 8
-import { PEN_SAYS, TALK_OF, THREAT_SAYS, WHY_LINE } from '../../core/view/runWords.ts'
+import { TALK_OF, THREAT_SAYS, WHY_LINE } from '../../core/view/runWords.ts'
 import { BREED_QUOTE } from './breedWords.ts'
 import { parentSays } from './broodWords.ts'
 import { ANIMAL_NOTE, HELD_BY, KEPT_AWAY, KIND_SEEN, LOOSE_SAYS, SAFER, STRIP, THREAT_NEXT, THREAT_WARNS, WANT_LESS, type SafetyIs } from './areasWords.ts'
@@ -217,7 +217,7 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
     ...v, fence: v.fence && { ...v.fence, safety: safety && safety.more !== 0 ? { good: safety.more > 0, text: SAFER(safety.now, safety.then, safety.more) } : null }, quote: v.quote && breed ? BREED_QUOTE(breed.name) : v.quote,
     held: theirs?.kind === 'rail' && theirs.who[0] === own.who ? { icon: 'shut', text: PARTY_HAS(PARTY_FROM(theirs)) } : row?.loud && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.loud(row.loud) } : row && row.walk < 0.9 && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.walk(1 - row.walk) }
       // What makes it draw as a first is said below; that another of its kind takes from it is not so then (day-5, D256: both stood on one card).
-      : v.held.icon === 'same' && (row?.own === 'coat' || row?.own === 'look' || row?.breed) ? { icon: 'heart', text: PEN_SAYS.nothing } : v.held,
+      : v.held.icon === 'same' && (row?.own === 'coat' || row?.own === 'look' || row?.breed) ? FINE : v.held,
     tower: v.tower.offer && !tower ? { sees: near.length ? ANIMAL_NOTE.near(near) : null, sharedWith: null, offer: null } : v.tower,
     towerBrings: tower?.guests ?? 0, furnish: v.furnish && { ...v.furnish, guests: 0, priceM: 0, affordable: true },
     notes: [

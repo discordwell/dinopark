@@ -186,7 +186,7 @@ function placeholder(host: ScreenHost, game: () => GameState, screen: ScreenView
  */
 export function signSays(away: boolean, looked: boolean, touch: boolean): string {
   const press = touch ? 'Touch' : 'Click'
-  return away && looked ? `Paused. ${press} the view to go on.` : `${press} the view to look around.`
+  return away && looked ? `Paused. ${press} to continue.` : `${press} to look around.`
 }
 
 /** The player the first-person camera follows: only the breach has one (R31). */

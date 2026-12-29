@@ -19,7 +19,7 @@ describe('what has no ground on our land (R380)', () => {
     expect(roomFor(open, { pen: 'diplodocus' })).toBeNull()
     const park = full(1), no = roomFor(park, { pen: 'diplodocus' })
     expect(no).toEqual({ how: 'land', priceM: plotOnOffer(park)!.priceM })
-    expect(NO_ROOM_FOR.row(no!)).toBe('No room, but land for $6.0M')
+    expect(NO_ROOM_FOR.row(no!)).toBe('No room: more land costs $6.0M')
     // What is said would make room does.
     const bought = act({ ...park, cashM: 1e6 }, { type: 'land' })
     expect(bought.ok && roomFor(bought.park, { pen: 'diplodocus' })).toBeNull()
@@ -46,6 +46,6 @@ describe('what has no ground on our land (R380)', () => {
     const after = { ...park, kind, owner }
     expect(roomLost(park, after, ['triceratops', 'diplodocus'])).toContain('triceratops')
     expect(roomLost(after, after, ['triceratops'])).toEqual([])
-    expect(NO_ROOM_FOR.takes(['triceratops', 'diplodocus'])).toBe('It takes the last room for a triceratops or a diplodocus.')
+    expect(NO_ROOM_FOR.takes(['triceratops', 'diplodocus'])).toBe('Leaves no room for a triceratops or a diplodocus.')
   })
 })

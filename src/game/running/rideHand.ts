@@ -45,10 +45,6 @@ export interface RideHost {
   covered(x: number, y: number): boolean
   /** Where ground lies on the page, off the window too. */
   pageOf(x: number, z: number): { x: number; y: number }
-  /** The most a line carried to one place yesterday: guests, and the pen's name (none: home); null when it carried nobody. */
-  carried(line: number): { readonly guests: number; readonly pen: string } | null
-  /** How many have ridden it today, and yesterday; null where nobody could have. */
-  rode(ride: number): { readonly today: number; readonly yesterday: number | null } | null
   /** The coaster has come (11 section 2b): its tile stands under the gondola's. */
   coasters(): boolean
   /** People in a cabin or a train now; and a camera's flash at a place, metres. */

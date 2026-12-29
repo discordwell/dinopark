@@ -5,7 +5,8 @@ import { emptied } from '../frontback/left.ts'
 import { TURNS, cheb, penEnds, squareCells } from '../frontback/park.ts'
 import { playRunning } from '../running/play.ts'
 import { heldAction, heldCorner, sideOfHeld, type Held } from './fbView.ts'
-import { blockedBy, blockedUnder, nearFit } from './nearFit.ts'
+import { blockedUnder, nearFit } from './nearFit.ts'
+import { NO_PURSE, noSays } from './noWords.ts'
 
 const { run } = playRunning(2, 'careful', { days: 5, answers: 'closed' })
 const park = { ...run.park, cashM: 400 }, held: Held = { kind: 'part', part: { type: 'pen', species: 'diplodocus', fence: 'wire' } }, side = sideOfHeld(park, held)
@@ -20,7 +21,6 @@ it('names what is in the way, reddens all of it, and marks ground that takes it,
     refused++
     const { code } = out.refusal
     if (code === 'occupied' || code === 'ground') {
-      expect(blockedBy(park, out.refusal)).toMatch(/^[A-Z].* is in the way\.$/)
       expect(blockedUnder(park, held, corners[0]!).length).toBeGreaterThan(0)
     }
     expect(TURNS.some((t) => act(park, heldAction(held, near.cells[0]!, t)).ok)).toBe(true)
@@ -31,11 +31,10 @@ it('names what is in the way, reddens all of it, and marks ground that takes it,
 
 it('names the pen of one that is gone as well, which stands empty', () => {
   const [pen] = park.pens, bare = { ...park, pens: park.pens.slice(1), grounds: [...park.grounds, emptied(pen!, park.day)] }
-  expect(blockedBy(bare, { code: 'occupied', cell: pen!.corner })).toBe(`${pen!.name}’s pen is in the way.`)
+  expect(noSays(bare, null, { code: 'occupied', cell: pen!.corner }, NO_PURSE)).toBe(`${pen!.name}’s pen is in the way.`)
 })
 
-it('says no word of a thing where a row of ground is all that is wanted', () => {
-  const pen = park.pens[0]!, out = blockedBy(park, { code: 'touches-pen', cell: pen.corner })
-  expect(out).toBe(`Leave a row of ground between it and ${pen.name}’s pen.`)
-  expect(cheb(penEnds(pen).front, pen.corner)).toBeGreaterThan(0)
+it('asks for a free square where a row of ground is all that is wanted', () => {
+  const pen = park.pens[0]!
+  expect(noSays(park, null, { code: 'touches-pen', cell: pen.corner }, NO_PURSE)).toBe('Leave 1 free square between pens.')
 })

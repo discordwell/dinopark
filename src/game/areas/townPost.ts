@@ -8,4 +8,4 @@ export const TOWN_POST = { from: 3, by: 12 } as const
 /** Whether it comes now, with nobody speaking: `said`: something came or was said this month. */
 export const postComes = (now: { readonly month: number; readonly said: boolean }): boolean => now.month >= TOWN_POST.from && (!now.said || now.month >= TOWN_POST.by)
 
-export const TOWN_WORDS = { from: 'With the post, from home', hang: 'Hang it up', wall: 'Your pictures' } as const
+export const TOWN_WORDS = { from: 'The town', hang: 'Hang it up', wall: 'Pictures' } as const

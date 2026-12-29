@@ -78,13 +78,13 @@ describe('the hotel manager', () => {
   })
   it('has his bill among the others from when he orders', () => {
     expect(hostBill({ ...BUSY, host: { says: 'yes', on: 3 } })).toBeNull()
-    expect(hostBill({ ...BUSY, planes: 0, host: { says: 'yes', on: 3, planes: true } })).toEqual({ what: 'Larger planes, ordered', m: PLANES.bigger[0]!.priceM })
+    expect(hostBill({ ...BUSY, planes: 0, host: { says: 'yes', on: 3, planes: true } })).toEqual({ what: 'Larger planes', m: PLANES.bigger[0]!.priceM })
   })
   it('offers one more with the beds wanting, the place, what it looks out on, what it brings and what it costs', () => {
     // Without the resorts he had built.
     const isle: Isle = { ...BUSY, host: { says: 'yes', on: 0 }, areas: BUSY.areas.map((a) => ({ ...a, resorts: a.resorts.filter((r) => r.given) })) }, offer = offerNow(isle)!
     const row = plain(offerRow(offer)), out = areaAct(isle, newResort().act(offer.area, offer.place.corner, offer.place.turn))
-    expect(row).toContain(`${offer.beds} more would come if they had a bed`)
+    expect(row).toContain(`${offer.beds} more guests would come: too few rooms`)
     expect(row).toMatch(/One more resort (at|on) the/)
     expect(row).toMatch(/\+\$\d+\.\dM a month/)
     expect(out.ok && row).toContain(`$${(out.ok ? out.priceM : NaN).toFixed(1)}M`)
@@ -119,7 +119,7 @@ describe('the hotel manager', () => {
     expect(t.out.after.heldBy).toBe('seats')
     expect(both.ok && seatsToo(t.isle, t.out)).toBe(`With larger planes, $16.0M more: brings $${(both.ok ? net(both.isle) - net(t.isle) : NaN).toFixed(1)}M a month`)
     // Where he sees to them they come with it.
-    expect(seatsToo(seen.isle, seen.out)).toBe('$16.0M of it for larger planes')
+    expect(seatsToo(seen.isle, seen.out)).toBe('Includes $16.0M for larger planes')
     expect(seen.out.priceM - t.out.priceM).toBeCloseTo(16, 6)
     // And with seats for everybody nothing is said of them.
     expect(seatsToo(none.isle, none.out)).toBeNull()

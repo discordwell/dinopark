@@ -104,7 +104,7 @@ export function guessOnIsle({ sheet, pen }: NonNullable<MapNightView['isle']>): 
  * The ring is never drawn smaller than `least`, sheet units; off the road it is at least so great a share as wide as it lies off it. R386: farther off it than the `verge` the print has beside its
  * roads, where it has no word for the land he is on, his pen says so.
  */
-const PEN = { least: 12, away: 0.4, verge: 24, says: 'somewhere here' } as const
+const PEN = { least: 12, away: 0.4, verge: 24, says: 'I\'m somewhere here' } as const
 
 /** Places along a way, one every so many of the sheet's units, clear of its ends. */
 function strokesOn(way: readonly Point[]): Point[] {

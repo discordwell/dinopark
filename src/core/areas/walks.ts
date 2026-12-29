@@ -65,12 +65,12 @@ export function offersOf(a: AreaReading): Offers {
   })
   for (const r of a.ranges) {
     if (r.wanted <= 0 || r.front < 0) continue
-    sights.push({ pen: r.range.id, front: r.front, stars: 3, lack: null, guests: r.wanted, nth: 1, tower: null, room: r.jeeps ? ISLE_MONTH.aboard : RUN_GUESTS.room.plain, ...BARE, feeM: r.feeM, name: r.jeeps ? 'the jeeps' : 'the open range', ...(r.jeeps ? { aboard: true as const } : {}) })
+    sights.push({ pen: r.range.id, front: r.front, stars: 3, lack: null, guests: r.wanted, nth: 1, tower: null, room: r.jeeps ? ISLE_MONTH.aboard : RUN_GUESTS.room.plain, ...BARE, feeM: r.feeM, name: r.jeeps ? 'the jeeps' : 'the field', ...(r.jeeps ? { aboard: true as const } : {}) })
   }
   // Up the stairs of a lookout and out of sight on to its deck; those at the rail are drawn with it (game/areas/cliffs.ts).
   for (const d of a.decks) sights.push({ pen: d.id, front: d.front, stars: 3, lack: null, guests: d.guests, nth: 1, tower: null, room: ISLE_MONTH.aboard, ...BARE, feeM: a.sky!.feeM, name: 'the pteranodons', aboard: true })
-  for (const s of a.rail) sights.push({ pen: s.id, front: s.front, stars: 3, lack: null, guests: s.guests, nth: 1, tower: null, room: ISLE_MONTH.atRail, ...BARE, feeM: HATCHERY.feeM, name: 'the young ones', look: s.look })
-  if (a.ride && a.riders > 0 && a.rideFront >= 0) sights.push({ pen: LOOP_ID, front: a.rideFront, stars: 3, lack: null, guests: a.riders, nth: 1, tower: null, room: ISLE_MONTH.aboard, ...BARE, feeM: a.ride.feeM, name: 'the ride', aboard: true })
+  for (const s of a.rail) sights.push({ pen: s.id, front: s.front, stars: 3, lack: null, guests: s.guests, nth: 1, tower: null, room: ISLE_MONTH.atRail, ...BARE, feeM: HATCHERY.feeM, name: 'the babies', look: s.look })
+  if (a.ride && a.riders > 0 && a.rideFront >= 0) sights.push({ pen: LOOP_ID, front: a.rideFront, stars: 3, lack: null, guests: a.riders, nth: 1, tower: null, room: ISLE_MONTH.aboard, ...BARE, feeM: a.ride.feeM, name: 'the riding trail', aboard: true })
   for (const l of a.lines) if (l.guests > 0 && l.front >= 0) sights.push({ pen: l.id, front: l.front, stars: 3, lack: null, guests: l.guests, nth: 1, tower: null, room: 0, ...BARE, line: true, ...(coasterById(site, l.id) ? { loud: true as const } : {}) })
   return { sights: sights.filter((s) => isPath(site.kind[s.front]!)), homes: a.homes, fares: PEN.per }
 }

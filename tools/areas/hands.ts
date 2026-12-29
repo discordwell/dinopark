@@ -124,7 +124,7 @@ await driveBuild(3000, async (page, url) => {
     if (best === null) { console.log(`      ${id}: the rules know no range over the gate here`); continue }
     await look(id, 220)
     console.log(`      in the tray: ${await tray('range')}`)
-    await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .tools .tile')].find((b) => (b.textContent ?? '').includes('Fence new range'))?.click())
+    await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .tools .tile')].find((b) => (b.textContent ?? '').includes('New field'))?.click())
     await step(0.3)
     const [p, q] = [await spot(id, best.from), await spot(id, best.to)]
     await page.mouse.move(p.x - 5, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.2); await page.mouse.down(); await step(0.1)
@@ -310,7 +310,7 @@ await driveBuild(3000, async (page, url) => {
           }
           const heard = await hand()
           await press('.ar .tools [data-action="shelf"][data-id="drawn"]'); await step(0.4)
-          await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button')].find((b) => (b.textContent ?? '').startsWith('Build it'))?.click()); await step(0.5)
+          await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button')].find((b) => (b.textContent ?? '').startsWith('Build'))?.click()); await step(0.5)
           await tells(`a gondola of ${line.posts.length} posts`, a, '', heard)
         }
       }

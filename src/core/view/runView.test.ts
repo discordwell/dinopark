@@ -39,7 +39,7 @@ describe('what is in hand', () => {
       const priceM = out.ok ? out.priceM : NaN
       looked++
       expect(MOVE.priceM + hand.preview.laid.pathM + hand.preview.laid.laneM).toBeCloseTo(priceM, 6)
-      expect(handSays(run, run.park, hand)[0]!.text).toContain('$' + priceM.toFixed(1) + 'M in all')
+      expect(handSays(run, run.park, hand)[0]!.text).toContain('Costs $' + priceM.toFixed(1) + 'M')
     }
     expect(looked).toBeGreaterThan(20)
   })
@@ -121,7 +121,7 @@ it('counts who looked at a pen in the last month, and in this one only until the
     for (const p of run.park.pens) {
       const { count } = penSays(run, p.id)!, last = run.past.at(-1)?.pens.get(p.id)?.looked
       expect(count.match(/\d+/g)).toHaveLength(1)
-      if (last === undefined) { first++; expect(count).toMatch(/so far this month\.$/) } else { later++; expect(count).toBe(`${last} last month.`) }
+      if (last === undefined) { first++; expect(count).toMatch(/^\d+ guests? so far this month\.$/) } else { later++; expect(count).toBe(`${last} ${last === 1 ? 'guest' : 'guests'} last month.`) }
     }
   } })
   expect(Math.min(first, later)).toBeGreaterThan(0)
@@ -136,7 +136,7 @@ it('says with a thought of no room what would hold more, where that can be had',
   const door = line.posts.flatMap((p) => (p.what === 'station' && !run.park.pens.some((q) => penEnds(q).front === p.door) ? [p.door] : []))[0]!
   expect(thoughtSays(few, 'full', at(door))).toBe(`${POINTED.thoughts.fullRide} ${ROOM_HELPS.cabins}`)
   const says = thoughtSays(run, 'full', at(penEnds(pen).front)), can = act({ ...run.park, cashM: 1e6 }, { type: 'tower', id: pen.id }).ok
-  expect(says).toBe(`${POINTED.thoughts.full} ${can ? ROOM_HELPS.tower : ROOM_HELPS.towerLater}`)
+  expect(says).toBe([POINTED.thoughts.full, can ? ROOM_HELPS.tower : ''].filter(Boolean).join(' '))
 }, 60_000)
 
 // day-6, 2026-12-26 (D267): "Do NOT let a cheap offer pass unread: offers time out while the game runs."
@@ -155,12 +155,12 @@ it('knows an offer that is going home unread, late in its month and not before',
 it('says with a crossed eye whose guests they are', () => {
   const { run } = playRunning(4, 'optimiser', { days: 5 }), pen = run.park.pens.at(-1)!, door = penEnds(pen).front
   const says = thoughtSays(run, 'works', { x: (xOf(door) + 0.5) * CELL_WORLD_METRES, z: (yOf(door) + 0.5) * CELL_WORLD_METRES })
-  expect(says).toContain(`At ${pen.name}’s rail they saw our lanes and yards`)
+  expect(says).toContain(`Guests at ${pen.name}’s pen saw staff areas`)
 }, 60_000)
 
 // day-5, 2026-12-26 (039, 098, 243): the first sentence under a new animal's name was cut at top and bottom on its card. Its row holds three lines of some thirty letters (.run-held, animalCard.ts).
 it('what a card says of a pen fits the row it stands in', () => {
-  const said = Object.entries(PEN_SAYS).filter(([key]) => key !== 'looked').map(([key, say]) => [key, typeof say === 'string' ? say : key === 'same' ? (say as typeof PEN_SAYS.same)('dilophosaurus', 0.5) : (say as typeof PEN_SAYS.rising)(1280, 2960)] as const)
+  const said = Object.entries(PEN_SAYS).filter(([key]) => key !== 'looked').map(([key, say]) => [key, typeof say === 'string' ? say : (say as typeof PEN_SAYS.same)('dilophosaurus', 0.5)] as const)
   expect(said.length).toBeGreaterThan(10)
   expect(said.filter(([, text]) => text.length > 88).map(([key, text]) => `${key}: ${text.length}`)).toEqual([])
 })

@@ -177,7 +177,7 @@ export function starvesIn(range: Pick<Range, 'prey' | 'pack' | 'keep' | 'named'>
 
 export const rangeName = (area: Area, range: Pick<Range, 'id' | 'hunted'>): string => {
   const g = groundOf(area, range.id)
-  return g && atJeepGate(area, g) ? 'Jeep range' : 'Range'
+  return g && atJeepGate(area, g) ? 'Jeep range' : 'Field'
 }
 /** The fence every range stands behind, as the night reads it. */
 export const RANGE_FENCE = OPEN_GROUND.fence

@@ -9,16 +9,14 @@ import type { Action, Refusal } from '../frontback/actions.ts'
 import { coasterById } from '../frontback/coasterRead.ts'
 import { runFor, trainsMost } from '../frontback/coaster.ts'
 import { cabinsMost, lineById, ropeOf } from '../frontback/line.ts'
-import { isLane, type FbPark } from '../frontback/park.ts'
+import { cheb, isLane, penById, penEnds, type FbPark } from '../frontback/park.ts'
 import type { EveningRefused } from '../running/evening.ts'
 import type { LastDayRefused } from '../running/lastDay.ts'
 import { cashOf, type Run } from '../running/state.ts'
-import { COASTER_REFUSED } from './coasterWords.ts'
 import { NOT_HERE } from './gardenWords.ts'
-import { LINE_REFUSED, TOO_FAR } from './lineWords.ts'
+import { TOO_FAR } from './lineWords.ts'
 import { glassSays, thingAt } from './lineView.ts'
-import { IN_THE_WAY, REFUSED_WHY } from './runWords.ts'
-import { capital } from './tunnelWords.ts'
+import { NO_WHY } from './refusals.ts'
 
 /** What there is to spend, and what the last whole month brought, its costs taken off; null while none is over. */
 export interface Purse { readonly cashM: number; readonly monthM: number | null }
@@ -30,39 +28,39 @@ export const NO_PURSE: Purse = { cashM: 0, monthM: null }
 /** A sum as the garden's prices have it: "$1.8M", "$40K". */
 const sum = (m: number): string => (m < 0.0995 ? `$${Math.max(1, Math.ceil(m * 1000 - 1e-6))}K` : `$${(Math.ceil(m * 10 - 1e-6) / 10).toFixed(1)}M`)
 /** While an animal is out the zoo's letters and sums wait. */
-export const NO_NOW = 'It has to wait until everybody is home.'
-export const NOTHING_BACK = 'There is nothing to take back.'
+export const NO_NOW = 'Catch the escaped animal first.'
+export const NOTHING_BACK = 'Nothing to undo.'
 /** The last thing he did today stands under something that came after it. */
-export const BACK_STUCK = 'That cannot be taken back: something built after it needs it.'
+export const BACK_STUCK = 'Too late to undo this.'
 /** Beside a box for a name that has all the letters it may have, as one more is typed (day-4, D242). */
-export const NAME_FULL = (most: number): string => `The sign has room for ${most} letters.`
+export const NAME_FULL = (most: number): string => `${most} letters at most.`
 /** What is missing for a price, by itself: beside the price on a button that cannot be paid yet. */
 export const SHORT = (priceM: number, cashM: number): string => `${sum(priceM - cashM)} short`
 /** And how fast it comes. */
 export const shortOf = (priceM: number, { cashM, monthM }: Purse): string =>
-  `${SHORT(priceM, cashM)}.${monthM === null ? '' : monthM >= 0.05 ? ` A month brings about ${sum(monthM)}.` : ' A month costs more than it brings now.'}`
+  `${SHORT(priceM, cashM)}.${monthM === null ? '' : monthM >= 0.05 ? ` You earn ${sum(monthM)} a month.` : ' You lose money each month.'}`
 
 /** On the small buttons of a card that are at their end: the same whether they are pointed at, pressed, or refused by the rules. */
 export const MOST = {
-  oneCabin: 'One cabin has to stay.',
-  cabins: (n: number): string => `It is long enough for ${n} ${n === 1 ? 'cabin' : 'cabins'}: a longer line takes more.`,
-  oneTrain: 'One train has to stay.',
-  trains: (n: number): string => `It has room for ${n} ${n === 1 ? 'train' : 'trains'}: a longer track takes more.`,
-  free: 'It is free already.',
-  turn: 'It fits here only this way round.',
-  end: 'It comes home there, to the height of its station.',
+  oneCabin: 'At least one cabin.',
+  cabins: (n: number): string => `Too short for more than ${n} ${n === 1 ? 'cabin' : 'cabins'}.`,
+  oneTrain: 'At least one train.',
+  trains: (n: number): string => `Too short for more than ${n} ${n === 1 ? 'train' : 'trains'}.`,
+  free: 'Already free.',
+  turn: 'No room to turn it.',
+  end: 'This end must meet the station.',
 } as const
 
 /** Why the posters for a night by lamplight are not hung so; for want of money the button itself says it. */
 export const EVENING_NO: Readonly<Record<Exclude<EveningRefused, 'cash'>, string>> = {
-  closed: 'It is for the zoo’s last year.', planned: 'One is planned already.', late: 'It is too late for this month: the next would do.', months: 'The zoo is closed by then.', lastDay: 'That month has the town’s last evening: another would do.', pen: 'It is not here any more.', ride: 'That ride is not open.',
+  closed: 'It is for the zoo’s last year.', planned: 'One is planned already.', late: NO_WHY.late, months: NO_WHY.closed, lastDay: 'Farewell parade that month. Choose another.', pen: NO_WHY.gone, ride: NO_WHY.rideClosed,
 }
 
 /** Why the town's last day is not to be so; for want of money the button itself says it. */
 export const LAST_DAY_NO: Readonly<Record<Exclude<LastDayRefused, 'cash'>, string>> = {
-  closed: 'It is for the zoo’s last year.', early: 'The town asks for it from the fourth month on.', held: 'The town has said goodbye already.', late: 'It is too late for this month: the next would do.', months: 'The zoo is closed by then.',
-  evening: 'That month has a night by lamplight: another would do.', nobody: 'Somebody has to go round first.', way: 'No path here is long enough to go round on.', who: 'One of them is not here any more.', ride: 'That ride is not open.',
-  many: 'One evening has no room for more: take another off first.',
+  closed: 'It is for the zoo’s last year.', early: 'The town asks for it from the fourth month on.', held: 'The town has said goodbye already.', late: NO_WHY.late, months: NO_WHY.closed,
+  evening: 'A late opening is planned that month. Choose another.', nobody: NO_WHY.nobody, way: NO_WHY.parade, who: 'One of them is not here any more.', ride: NO_WHY.rideClosed,
+  many: NO_WHY.full,
 }
 
 type Lay = Extract<Action, { readonly type: 'line'; readonly do: 'lay' }>
@@ -75,26 +73,33 @@ const changes = (park: FbPark, a: Action | null): 'low' | 'out' | null => {
 }
 
 type By<C extends Refusal['code']> = (r: Extract<Refusal, { readonly code: C }>, at: { readonly park: FbPark; readonly action: Action | null; readonly purse: Purse }) => string
-const named = (park: FbPark, cell: number): string => capital(thingAt(park, cell) ?? 'something')
+/** What stands there, by its name: the button that was pressed may be far from it. */
+const taken = (park: FbPark, cell: number): string => { const thing = thingAt(park, cell); return thing ? NO_WHY.inTheWay(thing) : NO_WHY.taken }
+/** Where nothing may be planted for those who pass: in a pen that is before a gate, or where a ride's glass runs. */
+export const nearWay = (park: FbPark, cell: number): string => {
+  const pen = penById(park, park.owner[cell]!), ends = pen && penEnds(pen)
+  return NO_WHY.near(isLane(park.kind[cell]!) ? 'the staff path' : !ends ? 'the path' : [ends.front, ends.back].some((e) => e >= 0 && cheb(e, cell) <= 1) ? 'the gate' : 'the glass tunnel')
+}
 
 const NO: { readonly [C in Refusal['code']]: By<C> } = {
   cash: (r, { purse }) => shortOf(r.priceM, { ...purse, cashM: r.cashM }),
-  'not-yet': () => 'It has not come yet.',
-  'off-site': () => REFUSED_WHY['off-site'],
-  'parcel-closed': () => REFUSED_WHY['parcel-closed'],
-  ground: (r, { park }) => (thingAt(park, r.cell) ? IN_THE_WAY.stands(named(park, r.cell)) : REFUSED_WHY.ground),
-  occupied: (r, { park }) => IN_THE_WAY.stands(named(park, r.cell)),
-  'touches-pen': (r, { park }) => IN_THE_WAY.touches(thingAt(park, r.cell) ?? 'the next pen'),
-  'front-blocked': () => REFUSED_WHY['front-blocked'],
-  'back-blocked': () => REFUSED_WHY['back-blocked'],
-  'door-blocked': (_, { action }) => (action?.type === 'line' || action?.type === 'coaster' ? LINE_REFUSED['door-blocked']! : REFUSED_WHY['door-blocked']),
-  'no-path': (_, { action }) => (action?.type === 'line' || action?.type === 'coaster' ? LINE_REFUSED['no-path']! : REFUSED_WHY['no-path']),
-  'no-lane': () => REFUSED_WHY['no-lane'],
-  fixed: () => 'It came with the land, and stays.',
-  unknown: () => 'It is not there any more.',
-  'not-a-station': () => 'Only a guard station takes it.',
+  'not-yet': () => 'Not available yet.',
+  'off-site': () => NO_WHY.land,
+  'parcel-closed': () => NO_WHY.landYet,
+  ground: () => NO_WHY.ground,
+  occupied: (r, { park }) => taken(park, r.cell),
+  'touches-pen': () => NO_WHY.pens,
+  'front-blocked': () => NO_WHY.front,
+  'back-blocked': () => NO_WHY.back,
+  // A station has no way round of its own: it is set where its door is free.
+  'door-blocked': (_, { action }) => (action?.type === 'line' || action?.type === 'coaster' ? NO_WHY.doorway : NO_WHY.door),
+  'no-path': () => NO_WHY.path,
+  'no-lane': () => NO_WHY.staffPath,
+  fixed: () => 'This cannot be moved or sold.',
+  unknown: () => NO_WHY.gone,
+  'not-a-station': () => 'Needs a security station.',
   same: (_, { park, action }) => {
-    if (action?.type === 'land') return 'All the land there is is ours.'
+    if (action?.type === 'land') return 'You own every plot.'
     if (action?.type === 'line' && action.do === 'set' && action.set.cabins !== undefined) {
       const l = lineById(park, action.id), most = l ? cabinsMost(l, ropeOf(park, l).long) : 1
       return action.set.cabins < 1 ? MOST.oneCabin : MOST.cabins(most)
@@ -104,28 +109,28 @@ const NO: { readonly [C in Refusal['code']]: By<C> } = {
       return action.set.trains < 1 ? MOST.oneTrain : MOST.trains(most)
     }
     if ((action?.type === 'line' || action?.type === 'coaster') && action.do === 'back') return NOTHING_BACK
-    return 'It is so already.'
+    return NO_WHY.done
   },
-  name: () => 'It wants a name: one letter at the least.',
+  name: () => NO_WHY.name,
   over: () => 'Nothing more is built here.',
-  out: () => 'It is out, and has to come home first.',
-  'not-broken': () => 'Nothing of it is broken.',
-  lacks: (r) => (r.lack === 'path' ? 'Guests cannot get to it: it wants a way to its front.' : 'It is hungry: first it wants a keepers’ yard near by.'),
+  out: () => 'It escaped: catch it first.',
+  'not-broken': () => 'Nothing is broken.',
+  lacks: (r) => (r.lack === 'path' ? 'Needs a path to its front.' : 'Needs a keeper yard nearby.'),
   'walls-in': () => 'It would leave no room for the next one.',
-  'no-view': (r) => (r.want === 3 ? 'It would see no three that go together.' : 'It would see no five that go together.'),
-  span: (_, { park, action }) => (changes(park, action) === 'out' ? `Without it the cable is too long: one reaches ${LINE.reach} squares.` : `${TOO_FAR((park.about?.herds.length ?? 0) > 0)} A tower between would do.`),
-  house: (r, { park, action }) => { const how = changes(park, action), it = thingAt(park, r.cell) ?? 'that roof'; return how === 'low' ? `The cabins would hit ${it}: it has to stay high.` : how === 'out' ? `Without it the cabins would hit ${it}.` : `The cabins would hit ${it}: a high tower would clear it.` },
-  tall: () => LINE_REFUSED.tall!,
-  'half-line': () => LINE_REFUSED['half-line']!,
-  'under-line': (r, { park }) => `${ride(park, 'lines')} goes over here, too low for that${r.cell >= 0 ? '' : ' to stand'}.`,
-  low: (r, { park, action }) => { const own = action?.type === 'coaster' && 'id' in action && park.owner[r.cell] === action.id; return `Too low over ${own ? 'its own track' : (r.by === undefined ? null : rideById(park, r.by)?.name) ?? thingAt(park, r.cell) ?? (action?.type === 'line' ? 'the path to its stairs' : 'its own track')}: it wants ${Math.ceil(r.needM)} m there.` },
-  post: () => COASTER_REFUSED.post!,
-  steep: () => 'Too steep for a train: change the piece beside it as well.',
-  'half-track': () => COASTER_REFUSED['half-track']!,
-  'under-track': (_, { park }) => `${ride(park, 'coasters')} goes through here: a train would hit that.`,
-  turn: () => LINE_REFUSED.turn!,
+  'no-view': (r) => (r.want === 3 ? 'Needs 3 animals of one theme in view.' : 'Needs 5 animals of one theme in view.'),
+  span: (_, { park, action }) => (changes(park, action) === 'out' ? `Cable too long without this pylon: ${LINE.reach} squares at most.` : `${TOO_FAR((park.about?.herds.length ?? 0) > 0)} Add a pylon between.`),
+  house: (r, { park, action }) => { const how = changes(park, action), it = thingAt(park, r.cell) ?? 'a building'; return how === 'low' ? `Cabins would hit ${it}: keep this pylon high.` : how === 'out' ? `Cabins would hit ${it} without this pylon.` : `Cabins would hit ${it}. Use a high pylon.` },
+  tall: () => NO_WHY.over,
+  'half-line': () => NO_WHY.apart,
+  'under-line': (_, { park }) => NO_WHY.under(ride(park, 'lines')),
+  low: (r, { park, action }) => { const own = action?.type === 'coaster' && 'id' in action && park.owner[r.cell] === action.id; return `Too low over ${own ? 'its own track' : (r.by === undefined ? null : rideById(park, r.by)?.name) ?? thingAt(park, r.cell) ?? (action?.type === 'line' ? 'the station path' : 'its own track')}: needs ${Math.ceil(r.needM)} m.` },
+  post: () => NO_WHY.support,
+  steep: () => 'Too steep. Change the piece beside it too.',
+  'half-track': () => NO_WHY.finish,
+  'under-track': (_, { park }) => NO_WHY.under(ride(park, 'coasters')),
+  turn: () => NO_WHY.turn,
   glass: (r, { park }) => glassSays(park, r),
-  way: (r, { park }) => (isLane(park.kind[r.cell]!) ? NOT_HERE.lane : NOT_HERE.way),
+  way: (r, { park }) => nearWay(park, r.cell),
   wants: (r) => NOT_HERE[r.what],
 }
 /** The one ride there is of a sort, by its name. */

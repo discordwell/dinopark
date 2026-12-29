@@ -18,7 +18,7 @@ export const MOVE_HEAD: Readonly<Partial<Record<MoveLineId, string>>> = {
  * looking for options". The calendar on screen is the timer.
  */
 export const MOVE_NOTE = {
-  notice: 'The park must shut down within a year.',
+  notice: 'Your zoo must shut down within a year.',
   options: "I'm looking for options.",
   /** Beside his word about resorts, which "puts me off a little: I don't want a resort, I want my eight" (day-7, 2026-12-27; R421): what stays. */
   yours: 'They are still your animals, and it is your ground.',
@@ -27,27 +27,27 @@ export const MOVE_NOTE = {
 export const MOVE_WORDS = {
   // R259 (play-run-2, play-run-3: "no hint of the odds", "felt like being tricked"): the odds are said before the money goes.
   lobbyDoes: 'They fight the closure, a long shot, and keep the money.',
-  goOn: 'Go on',
+  goOn: 'Next',
   lobby: 'Lobbyists',
   move: 'Move to the island',
   /** The same before the island is named (R329); what it does stands under it. */
-  leave: 'Shut the gate and pack',
-  leaveDoes: (startM: number): string => `We wait for a place, earn nothing, and start with $${startM.toFixed(1)}M.`,
+  leave: 'Close the zoo now',
+  leaveDoes: (startM: number): string => `No income until you move. You start with $${startM.toFixed(1)}M.`,
   /** Before the assistant's news, for one who did not stay for it. */
-  waited: (months: number): string => `${months === 1 ? 'A month' : `${['Two', 'Three', 'Four', 'Five', 'Six'][months - 2] ?? months} months`} in crates later:`,
+  waited: (months: number): string => `${months === 1 ? 'A month' : `${['Two', 'Three', 'Four', 'Five', 'Six'][months - 2] ?? months} months`} later:`,
   // Round twenty-three (stranger Z): what the click does to the money stands under the button, before it.
-  moveDoes: (cashM: number, councilM: number, startM: number): string => `Your $${cashM.toFixed(1)}M, and $${councilM.toFixed(1)}M from the island council: $${startM.toFixed(1)}M to start with.`,
+  moveDoes: (cashM: number, councilM: number, startM: number): string => `Your $${cashM.toFixed(1)}M + $${councilM.toFixed(1)}M from the island council = $${startM.toFixed(1)}M.`,
   /** After it, what the money is for over there: he had 47M in the closing year, and "money is no longer a limit" (day-6, D278). */
   nextPieceM: 16.5, // the cheapest zone as he lands, two squares and a keepers' house; the island's own prices are not in what the plain address loads (plainAddress.test.ts), and said.test.ts holds the two together
   next: (m: number): string => `One piece of the island is ours; another costs $${m}M or more.`,
-  endForced: 'The clock ran out, and the park moved.',
+  endForced: 'The year is over. You had to move.',
   /** The last card, under a photograph of it: how long, who came, and who goes with him. */
-  endDays: (open: number, guests: number, best: number): string => `${guests.toLocaleString('en-US')} people came in ${open} months, ${best.toLocaleString('en-US')} in the best one.`,
+  endDays: (open: number, guests: number, best: number): string => `${guests.toLocaleString('en-US')} guests in ${open} months. Best month: ${best.toLocaleString('en-US')}.`,
   endGo: (animals: number): string => (animals === 1 ? 'And one animal goes with us:' : `And ${animals} animals go with us:`),
   /** What was made for them, and the rides (R329): read from the packing list, as the crates are. */
   endThings: (looks: number, statues: number, garden: boolean, gondola: string | null, drawings: readonly string[], shipped: readonly string[] = []): string => {
-    const all = [...(looks ? [looks === 1 ? 'the look of one pen' : `the looks of ${looks} pens`] : []), ...(statues ? [statues === 1 ? 'a statue' : `${statues} statues`] : []), ...(garden ? ['the garden'] : []), ...(gondola ? [`the cabins of ${gondola}`] : []), ...shipped.map((d) => `all of ${d}`), ...drawings.map((d) => `the drawing of ${d}`)]
-    return all.length ? `With them: ${all.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : ''
+    const all = [...(looks ? [looks === 1 ? 'a pen design' : `${looks} pen designs`] : []), ...(statues ? [statues === 1 ? 'a statue' : `${statues} statues`] : []), ...(garden ? ['the garden'] : []), ...(gondola ? [`the gondola cabins of ${gondola}`] : []), ...shipped.map((d) => `the coaster ${d}`), ...drawings.map((d) => `the blueprint of ${d}`)]
+    return all.length ? `Also: ${all.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : ''
   },
   /**
    * The last card's sum, done as a sum is (round twenty-three; round twenty-two's two sentences read as a block at
@@ -55,10 +55,10 @@ export const MOVE_WORDS = {
    */
   sum: {
     carried: (cashM: number): string => `$${cashM.toFixed(1)}M`,
-    carriedIs: 'carried from the zoo',
+    carriedIs: 'from the zoo',
     landing: (councilM: number): string => `+ $${councilM.toFixed(1)}M`,
     left: (startM: number): string => `= $${startM.toFixed(1)}M`,
-    leftIs: 'to start the island with',
+    leftIs: 'to start with',
   },
   toIsland: 'To the island',
   /** From any of these pages, till the island has begun (day-3, D80). */

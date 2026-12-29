@@ -10,19 +10,18 @@ import { hypot2 } from '../geom/exactMath.ts'
 import type { Action, Outcome } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
-import { isLane, penById, penEnds, xOf, yOf, type FbPark, type FbPiece } from '../frontback/park.ts'
+import { penById, penEnds, xOf, yOf, type FbPark, type FbPiece } from '../frontback/park.ts'
 import { cellOfSpot, cornerSpot, hasCome, laidOn, middleOf, penAround, statueOf } from '../frontback/pieces.ts'
 import { act } from '../frontback/actions.ts'
 import { readingOf, ridesOf } from '../frontback/rides.ts'
-import type { RideReading } from '../frontback/rideSight.ts'
-import { gardenBy } from '../running/stroll.ts'
 import { alongOf, cellsTo, closeKinds, hiddenBy, nearRail, railOf, reaches, seenFrom } from '../frontback/scenery.ts'
 import { screenFor } from '../frontback/screen.ts'
 import { STAR_ROUND, seenCells } from '../frontback/rules.ts'
 import { drawsOf } from '../running/sights.ts'
 import type { Run } from '../running/state.ts'
-import { COMES_TO, GARDEN_SAYS, NOT_HERE, NO_CASH, PIECE_NAME, PIECE_SAYS } from './gardenWords.ts'
+import { COMES_TO, GARDEN_SAYS, NO_CASH, PIECE_NAME, PIECE_SAYS } from './gardenWords.ts'
 import { noSays } from './noWords.ts'
+import { handNo } from './refusals.ts'
 import type { HandLine } from './runView.ts'
 import { HAND_SAYS, namesOf } from './runWords.ts'
 
@@ -130,8 +129,7 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
   if (!out.ok) {
     const r = out.refusal
     if (r.code === 'cash') return [line('money', NO_CASH(small(r.priceM), small(r.cashM)), true)]
-    const why = r.code === 'wants' ? NOT_HERE[r.what] : r.code === 'way' && isLane(park.kind[r.cell]!) ? NOT_HERE.lane : (NOT_HERE as Partial<Record<string, string>>)[r.code]
-    return [line(null, why ?? noSays(park, action, r, { cashM: park.cashM, monthM: null }), true)]
+    return [line(null, handNo(r.code) ?? noSays(park, action, r, { cashM: park.cashM, monthM: null }), true)]
   }
   const { park: after } = out
   const gain = Math.round(drawsOf(after) - drawsOf(park))
@@ -140,6 +138,8 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
   const said: HandLine[] = [line('money', gain || sells ? `${price}, ${HAND_SAYS.brings(gain * A_GUEST_M + sells)}` : price, gain < 0)]
   const was = new Map(reading(park).pens.map((p) => [p.pen.id, p])), now = reading(after).pens
   const names = (ids: readonly number[]): string => namesOf(ids.map((id) => penById(after, id)?.name ?? ''))
+  // It does something here, though no line says so: the price has what it brings.
+  let serves = false
   if (hiding(kind) && park.round >= STAR_ROUND.unspoilt) {
     const saw = now.filter((p) => was.get(p.pen.id)!.spoiledBy.length > 0)
     const freed = saw.filter((p) => !p.spoiledBy.length), less = saw.filter((p) => p.spoiledBy.length && p.spoiledBy.length < was.get(p.pen.id)!.spoiledBy.length && screenFor(after, p.pen.id))
@@ -158,7 +158,7 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
       }
       // Off the gold: what the gold is for (zoo-2 found it by zooming far in, after 25 tries).
       const gold = goldRow(park, at), wants = gold?.put[0]?.kind
-      if (gold && wants && said.length === 1) said.push(wants === kind ? line('eye', GARDEN_SAYS.gold(gold.put.length, namesOf(clears(park, gold.put, gold.name)))) : line('eye', GARDEN_SAYS.goldOther(wants === 'trees' ? 'trees' : `a ${wants}`, gold.name), true))
+      if (gold && wants && said.length === 1) said.push(wants === kind ? line('eye', GARDEN_SAYS.gold(namesOf(clears(park, gold.put, gold.name)))) : line('eye', GARDEN_SAYS.goldOther(wants === 'trees' ? 'trees' : `a ${wants}`), true))
     }
   }
   // What a rail sees from the side a cabin sees from above.
@@ -169,7 +169,7 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
   if (carved?.of?.moment?.at !== undefined) said.push(onTheSpot(carved) ? line('flower', MASON.here) : line('walk', MASON.lit))
   else if (worth && put.length) {
     const on = now.filter((p) => p.walk.worth.includes(worth) && !was.get(p.pen.id)!.walk.worth.includes(worth))
-    if (on.length) said.push(line('flower', GARDEN_SAYS.seen(names(on.map((p) => p.pen.id)))))
+    if (on.length) serves = true
     else {
       const from = put.flatMap((p) => seenFrom(after, p)), home = seenCells(after), by = hiddenBy(after, put[0]!)
       const leads = now.some((p) => p.seen && cellsTo(home, penEnds(p.pen).front).some((c) => from.includes(c)))
@@ -192,7 +192,7 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
     else {
       if (kind === 'stall') said.push(line('walk', GARDEN_SAYS.passes(past)), ...(past && !sells ? [line(null, GARDEN_SAYS.soldTo, true)] : []))
       if (rested.length) said.push(line('heart', GARDEN_SAYS.rests(names(rested.map((p) => p.pen.id)))))
-      else if (kind === 'bench') said.push(line('walk', by.every((c) => home[c]! >= 0 && home[c]! < SCENERY_DOES.restEvery) ? GARDEN_SAYS.tooSoon : GARDEN_SAYS.sits))
+      else if (kind === 'bench') said.push(line('walk', by.every((c) => home[c]! >= 0 && home[c]! < SCENERY_DOES.restEvery) ? GARDEN_SAYS.tooSoon : past ? GARDEN_SAYS.sits : GARDEN_SAYS.leadsNowhere))
     }
   }
   if (kind === 'lamp' && put.length) {
@@ -206,7 +206,7 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
   if (SCENERY[kind].place === 'pen' && put[0]) {
     const pen = penAround(after, put[0].spot), does = COMES_TO[kind as keyof typeof COMES_TO]
     if (pen && does && closeKinds(park, pen).includes(kind)) said.push(line(null, GARDEN_SAYS.hasOne(pen.name)))
-    else if (pen && does) said.push(nearRail(pen, middleOf(put[0])) ? line('heart', GARDEN_SAYS.closeBy(pen.name, does)) : line(null, GARDEN_SAYS.farOff(pen.name, does)))
+    else if (pen && does) { serves = true; if (!park.about && !nearRail(pen, middleOf(put[0]))) said.push(line(null, GARDEN_SAYS.farOff)) }
   }
   said.push(...fromTheRides(park, after))
   // Off the squares its riders see from above, a roof does nothing: said, and where it would.
@@ -216,7 +216,7 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
     said.push(more ? line('eye', GARDEN_SAYS.roofMore(more.n, more.ride)) : line('eye', GARDEN_SAYS.roofGold(below.name)))
   }
   // Something or nothing (zoo-1, zoo-2: "+$0.0M a day" on rocks and trees). What children play on says nothing of itself: who looks sees them on it (R439, R443).
-  if (said.length === 1 && gain === 0 && put.length && !GIVEN.has(kind) && !isPlay(kind) && !isFolkThing(kind)) said.push(line(null, GARDEN_SAYS.looks))
+  if (!serves && said.length === 1 && gain === 0 && put.length && !GIVEN.has(kind) && !isPlay(kind) && !isFolkThing(kind)) said.push(line(null, GARDEN_SAYS.looks))
   return said
 }
 
@@ -225,21 +225,11 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
  * down on, trees that hide an animal; and to a coaster's Thrill, by what brings an animal to the fence it goes by.
  */
 function fromTheRides(park: FbPark, after: FbPark): HandLine[] {
-  const known = new Set((park.decor ?? []).map((p) => p.id)), bed = (after.decor ?? []).find((p) => p.kind === 'flowers' && !known.has(p.id))
   return ridesOf(after).flatMap((l) => {
     const was = readingOf(park, l.id), now = readingOf(after, l.id)
     if (!l.open || !was || !now) return []
     const by = (a: number, b: number): number => Math.round((a - b) * 10) / 10, view = by(now.view, was.view), thrill = l.kind === 'coaster' ? by(now.thrill, was.thrill) : 0
-    const out: HandLine[] = [...(view ? [line('ride', GARDEN_SAYS.fromRide(l.name, 'View', view), view < 0)] : []), ...(thrill ? [line('ride', GARDEN_SAYS.fromRide(l.name, 'Thrill', thrill), thrill < 0)] : [])]
-    // Seen, and a View of nothing still nothing for all the rest it passes; or beds too few yet to be seen as a garden.
-    const laid = new Set((after.decor ?? []).filter((p) => !known.has(p.id)).map((p) => p.id)), sees = (r: RideReading): number => r.marks.filter((m) => m.mark === 'sight' && (m.thing.key === 'garden' || (m.thing.piece !== undefined && laid.has(m.thing.piece)))).length
-    if (!view && laid.size && sees(now) > sees(was)) out.push(line('ride', GARDEN_SAYS.ridersSee(l.name)))
-    else if (!view && bed && !was.marks.some((m) => m.mark === 'sight' && m.thing.key === 'garden')) {
-      const more = readingOf({ ...after, decor: [...after.decor!, ...[1, 2, 3].map((n): FbPiece => ({ ...bed, id: -n, spot: bed.spot + n }))] }, l.id)
-      if (more && sees(more) > sees(now)) out.push(line('ride', GARDEN_SAYS.ridersWould(l.name)))
-    }
-    if (l.stops.some((s) => gardenBy(after, s.door).some((id) => laid.has(id)))) out.push(line('heart', GARDEN_SAYS.afterRide(l.name)))
-    return out
+    return [...(view ? [line('ride', GARDEN_SAYS.fromRide(l.name, 'View', view), view < 0)] : []), ...(thrill ? [line('ride', GARDEN_SAYS.fromRide(l.name, 'Thrill', thrill), thrill < 0)] : [])]
   })
 }
 
@@ -278,9 +268,9 @@ export function pieceSays(run: Run, park: FbPark, p: FbPiece, backM: number): Pi
   const n = run.used.get(p.id) ?? 0
   const of = statueOf(park, p)
   let says: string | null = null
-  if (p.kind === 'bench' || isFolkThing(p.kind)) says = p.kind === 'bench' ? PIECE_SAYS.sat(n) : PIECE_SAYS.used(n)
+  if (p.kind === 'bench' || isFolkThing(p.kind)) says = PIECE_SAYS.guests(n)
   else if (p.kind === 'stall') says = PIECE_SAYS.bought(n, small(n * SCENERY_DOES.stallM))
-  else if ((SCENERY_DOES.worth as readonly string[]).includes(p.kind)) says = PIECE_SAYS.looked(n)
+  else if ((SCENERY_DOES.worth as readonly string[]).includes(p.kind)) says = PIECE_SAYS.guests(n)
   else if (hiding(p.kind) && park.round >= STAR_ROUND.unspoilt) {
     const out = act(park, { type: 'decor', put: [], take: [p.id] })
     const was = new Map(reading(park).pens.map((r) => [r.pen.id, r.spoiledBy.length]))

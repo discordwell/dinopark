@@ -7,7 +7,7 @@ import { type Area, type Isle, type Resort } from './state.ts'
 /** Letters its sign and the printed map hold. */
 export const RESORT_NAME_MAX = 20
 export const RESORT_NAMES: readonly string[] = [
-  'Sea View', 'Palm Court', 'Blue Shutters', 'Beach House', 'Low Tide', 'Hill House', 'The Terrace', 'Harbour House', 'Bay View', 'Garden House',
+  'Sea View', 'Palm Court', 'Blue Shutters', 'Beach House', 'Low Tide', 'Hill House', 'The Terrace', 'Harbor House', 'Bay View', 'Garden House',
   'North Shore', 'The Pines', 'Sunset House', 'South Shore', 'White House', 'Park Lodge',
 ]
 

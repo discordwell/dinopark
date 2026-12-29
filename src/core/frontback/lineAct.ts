@@ -264,7 +264,7 @@ const extraCabinsM = (cabins: number, long: number): number => Math.max(0, cabin
 // ------------------------------------------------------------------ the act
 
 const NAMES = ['The High Line', 'The Long Way Round', 'The Treetop', 'The Blue Line', 'The Old Line', 'The Sunday Line']
-const freeName = (park: FbPark): string => { const worn = new Set((park.lines ?? []).map((l) => l.name)); return NAMES.find((n) => !worn.has(n)) ?? `Line ${(park.lines?.length ?? 0) + 1}` }
+const freeName = (park: FbPark): string => { const worn = new Set((park.lines ?? []).map((l) => l.name)); return NAMES.find((n) => !worn.has(n)) ?? `Gondola ${(park.lines?.length ?? 0) + 1}` }
 
 /** Takes a line's ground, its posts' doors and the path only they kept off the draft. */
 function lift(draft: Draft, id: number): void {

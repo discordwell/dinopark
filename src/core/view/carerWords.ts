@@ -7,28 +7,28 @@ import type { FbPen } from '../frontback/park.ts'
 
 export const CARERS = {
   /** The assistant, that morning, in place of "Nobody wants anything today": a click goes to them. */
-  there: (yard: boolean): string => `The keepers at ${yard ? 'the yard' : 'the lab'} want an animal each to look after.`,
+  there: (yard: boolean): string => `Keepers wait at ${yard ? 'the keeper yard' : 'the lab'}: choose one for each animal.`,
   /** One of them, over their heads. */
-  asks: 'Who looks after which animal?',
+  asks: 'Click me, then an animal.',
   /** Whoever of them is pressed. */
   asked: 'Which animal is mine?',
   /** As the last one has somebody. */
   done: 'Every animal has a keeper now.',
   /** On an animal's card. */
-  by: 'Looked after by',
+  by: 'Keeper',
   /** The same for one that has nobody yet. */
-  nobody: 'Who looks after it?',
+  nobody: 'Choose a keeper',
   /** One who is pressed, and has nothing to tell of his animal. */
   mine: (animal: string): string => `I look after ${animal}.`,
 } as const
 
 /** That nothing is wrong with one that goes for its fence (R387): by whoever looks after it. */
-export const wellSays = (who: number | undefined, name: string): string => `${ROSTER[who ?? -1] ?? 'A keeper'}: “${name} is well.”`
+export const wellSays = (who: number | undefined, name: string): string => `${ROSTER[who ?? -1] ?? 'A keeper'}: “${name} is not hungry. Only a strong fence helps.”`
 
 /** What has happened to an animal that its keeper can tell, on its card: that it was out. Empty where it never was; null while nobody looks after it. */
 export function carerSays(pen: Pick<FbPen, 'name' | 'carer' | 'had'>): { readonly name: string; readonly text: string } | null {
   const name = ROSTER[pen.carer ?? -1], out = pen.had?.findLast((h) => h.what === 'out')
-  return name === undefined ? null : { name, text: out ? `${pen.name} got out in ${out.when}.` : '' }
+  return name === undefined ? null : { name, text: out ? `${pen.name} escaped in ${out.when}.` : '' }
 }
 /** The same of one of them who is pressed: `pen`, the animal he stands by, or the first of his. */
 export function keeperSays(pen: FbPen | undefined): { readonly who: string; readonly text: string } | null {

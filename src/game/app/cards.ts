@@ -48,7 +48,7 @@ const CARD_CSS = `
 const holdMouse = (canvas: HTMLCanvasElement): void => void Promise.resolve(canvas.requestPointerLock()).catch(() => {})
 
 /** The ending card's button when the night hands the park back (round fourteen): the morning after, in the same park. */
-export const TO_THE_MORNING = 'To the morning'
+export const TO_THE_MORNING = 'Next morning'
 /**
  * A card with one button: continue on demo day and the IPO; at the ending, the morning after (`morning`,
  * when the night came from the player's park), or else play again. The ending takes no input.

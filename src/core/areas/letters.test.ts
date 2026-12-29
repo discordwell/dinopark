@@ -137,7 +137,7 @@ describe('what is asked for instead', () => {
     const on = (day: number, said: Said, how: 'met' | 'missed' = 'met') => ({ kind: 'sets' as const, day, how, who: [7], said })
     expect(DUSK_FILM([on(8, 'great:television'), on(9, 'great:airline')], 9, () => 'WREN')).toEqual([])
     expect(DUSK_FILM([on(9, 'great:television', 'missed')], 9, () => 'WREN')).toEqual([])
-    expect(DUSK_FILM([on(9, 'great:airline'), on(9, 'great:television')], 9, () => 'WREN')).toEqual([{ who: 7, text: 'WREN is on television now: click to watch.' }])
+    expect(DUSK_FILM([on(9, 'great:airline'), on(9, 'great:television')], 9, () => 'WREN')).toEqual([{ who: 7, text: 'WREN is on TV: click to watch.' }])
   })
 })
 

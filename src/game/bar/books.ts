@@ -20,8 +20,8 @@ export type BookPage = (typeof PAGES)[number][0]
 export const BACK = 12
 
 const LINE_NAME: Readonly<Record<BookLine, string>> = {
-  rooms: 'Rooms', gate: 'Gate', visits: 'Visits', rides: 'Rides', stalls: 'Stalls', sold: 'Animals sold',
-  wages: 'Food and wages', lease: 'Lease', bank: 'The bank', upkeep: 'Rides, houses', guards: 'Guards, fences', escapes: 'Escapes',
+  rooms: 'Rooms', gate: 'Tickets', visits: 'Animal visits', rides: 'Rides', stalls: 'Stalls', sold: 'Animals sold',
+  wages: 'Food, wages', lease: 'Lease', bank: 'Loan interest', upkeep: 'Upkeep', guards: 'Guards, fences', escapes: 'Escapes',
 }
 /** What is a tenth of a million or more, the largest first. */
 const linesOf = (by: Books | undefined, all: readonly BookLine[]): readonly { readonly name: string; readonly m: number }[] =>
@@ -58,7 +58,7 @@ export function guestsHtml(all: readonly GuestMonth[], picked: number | null, as
   }
   return head + (!at ? '' :
     `<div class="b-chart">${months.map((m) => `<button class="b-key${m === at ? ' on' : ''}" data-b="month:${m.n}" aria-label="${esc(`${monthNamed(m.n)}: ${count(m.guests)} guests`)}"><i class="of" style="height:${share(m.guests, most)}"></i><span>${letterOf(m.n)}</span></button>`).join('')}${ask === null ? '' : `<em style="bottom:calc(18px + (100% - 18px) * ${(ask / most).toFixed(4)})"><span>${count(ask)}</span></em>`}</div>` +
-    (runs ? '' : `<p class="b-month">${esc(monthNamed(at.n))} <b>${count(at.guests)}</b></p>`)) + rows + told('What they say', says)
+    (runs ? '' : `<p class="b-month">${esc(monthNamed(at.n))} <b>${count(at.guests)}</b></p>`)) + rows + told('Guests say', says)
 }
 
 /** Whose letters say what somebody would have him do. */
@@ -68,5 +68,5 @@ export const goalsOf = (letters: readonly Letter[]): readonly Letter[] => letter
 export function goalsHtml(letters: readonly Letter[], share_: number | null, left: number | null): string {
   const goals = goalsOf(letters)
   return `${left === null ? '' : `<p><b>${left} months left</b></p>`}${goals.map((l) =>
-    `<button class="b-goalrow b-key" data-b="goal:${esc(l.key)}"><span class="pic">${l.picture ?? ''}</span><span class="who">${esc(l.from)}</span>${l.pays ? `<span class="pays">${esc(l.pays)}</span>` : ''}<span class="says">${esc(l.says)}</span>${l.key.startsWith('ask') && share_ !== null ? `<span class="run"><i style="width:${share(share_, 1)}"></i></span>` : ''}</button>`).join('')}${goals.length || left !== null ? '' : '<p>No goals.</p>'}`
+    `<button class="b-goalrow b-key" data-b="goal:${esc(l.key)}"><span class="pic">${l.picture ?? ''}</span><span class="who">${esc(l.from)}</span>${l.pays ? `<span class="pays">${esc(l.pays)}</span>` : ''}<span class="says">${esc(l.says)}</span>${l.key.startsWith('ask') && share_ !== null ? `<span class="run"><i style="width:${share(share_, 1)}"></i></span>` : ''}</button>`).join('')}${goals.length || left !== null ? '' : '<p>No goals</p>'}`
 }

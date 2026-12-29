@@ -19,7 +19,7 @@ describe('a line that names a key', () => {
   it('says the key as it is when it is said', () => {
     const was = KEY.turn
     KEY.turn = 'T'
-    expect(FITS_TURNED('Stall')).toContain('press T.')
+    expect(FITS_TURNED()).toContain('turn it (T).')
     KEY.turn = was
   })
 })

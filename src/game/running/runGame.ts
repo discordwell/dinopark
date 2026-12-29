@@ -6,14 +6,14 @@
 import { FB_VIEW, TOWER_MARK_COLOUR } from '../../core/data/fbLook.ts'
 import { BUILDING_SIDE, ICE_AGE, LAND, ROUNDS, TOWER } from '../../core/data/frontBack.ts'
 import { MOVE_LINES } from '../../core/data/theMove.ts'
-import { RUN_CLOCK, RUN_EVENING, RUN_ROUNDS } from '../../core/data/running.ts'
+import { RUN_CLOCK, RUN_EVENING } from '../../core/data/running.ts'
 import { act, withLanesToCome, type Action, type Refusal } from '../../core/frontback/actions.ts'
 import { caseOf } from '../../core/control/cases.ts'
 import type { EscapeResult } from '../../core/control/result.ts'
 import type { Case, CaseKind } from '../../core/control/state.ts'
 import { cellOf, KIND, TURNS, buildingsOf, isLane, isPath, occupiedRoom, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
 import type { Need } from '../../core/frontback/players.ts'
-import { viewsLost, worksBy } from '../../core/frontback/laneOff.ts'
+import { viewsLost } from '../../core/frontback/laneOff.ts'
 import { STAR_ROUND, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import { palette } from '../../core/frontback/view.ts'
 import { MONTH_TICKS, dateOf, ofMonth } from '../../core/running/clock.ts'
@@ -24,11 +24,10 @@ import { askOf } from '../../core/running/rounds.ts'
 import { enter, runs, startRun, tickRun, type Entry, type RunLog, type RunStart } from '../../core/running/step.ts'
 import type { ZooAsLeft } from '../../core/keep/zooKeep.ts'
 import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
-import { rodeIn } from '../../core/running/ride.ts'
 import { stationBy } from '../../core/frontback/lineAct.ts'
 import { drawsOf, gateOf, walkTo, wayTo } from '../../core/running/sights.ts'
 import { animalView, askView, betweenAsks, billRows, closingView, crossedOut, gateSays, guestSays, handSays, keeperIn, pathSays, shortOf, thoughtSays, threatView, threatensView, wellOf, whyToday, type Says } from '../../core/view/runView.ts'
-import { FETCHED, NO_ROOM, BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, GIFT_SAYS, IS_OUT, LAB_CLICKED, LAND_BACK, LANES_COME, LANES_PAID, LOBBY_SAYS, OWN_WAY, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SALE_SAYS, TOWER_WORDS, SOLD, THREAT_IS, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
+import { NO_ROOM, BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, GIFT_SAYS, IS_OUT, LAB_CLICKED, LANES_COME, LOBBY_SAYS, OWN_WAY, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SALE_SAYS, TOWER_WORDS, SOLD, THREAT_IS, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { COUNCIL_SAYS, closingSays, type Told } from '../../core/view/councilView.ts'
 import { councilOf } from '../../core/running/council.ts'
@@ -62,7 +61,7 @@ import { yardForHand, type YardSpot } from '../../core/view/yardSpot.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { cratedBy, cutBy } from '../../core/view/cutSays.ts'
 import { CRATED } from '../../core/view/gardenWords.ts'
-import { FIRST_LINE, LETTER, MENDED_NOW, STAR_EARNED, animalName } from '../../core/view/fbWords.ts'
+import { FIRST_LINE, LETTER, STAR_EARNED, animalName } from '../../core/view/fbWords.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import type { SpeciesId } from '../../contract/park.ts'
@@ -102,7 +101,7 @@ import type { AnimalPose } from '../builder/roam.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { emptyOf } from '../../core/frontback/left.ts'
 import { goneBefore } from '../../core/running/gone.ts'
-import { lastSold, soldName } from '../../core/frontback/sold.ts'
+import { lastSold } from '../../core/frontback/sold.ts'
 import { EVENING_SEEN, eveningAhead, eveningNow, eveningShines } from '../../core/running/evening.ts'
 import { EVENING_SAYS, EVENING_WORDS, eveningPlanned, eveningView } from '../../core/view/eveningView.ts'
 import { createWalkShow, type WalkerAt } from './walkShow.ts'
@@ -116,7 +115,8 @@ import { LAST_DAY_SAYS, LAST_DAY_WORDS, lastDayLine, lastDayPrint, lastDayView }
 import { createLastDayCard } from './lastDayCard.ts'
 import { lastDayAhead, lastDayBackM, lastDayNow } from '../../core/running/lastDay.ts'
 import { createPackCard } from './packCard.ts'
-import { createCrewSays } from './crewSays.ts'
+import { createFilmFlash } from './crewSays.ts'
+import { NO_WHY } from '../../core/view/refusals.ts'
 import { createLeaveCard } from './leaveCard.ts'
 import { leftStanding, lookedAt } from '../../core/frontback/brought.ts'
 import { LEFT_HOUR, LEFT_PRINT, leftSays, strollers } from './leftPicture.ts'
@@ -141,8 +141,7 @@ import { nearInZoo } from '../../core/view/nearView.ts'
 import { furtherRow, furtherSaid, furtherStill } from '../../core/view/furtherWords.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
 import { screenKind, screenWanted, type Screen } from '../../core/frontback/screen.ts'
-import { attentionOrder } from '../../core/frontback/attention.ts'
-import { HEDGE_NEED, PLATE, SHED_SAYS } from '../../core/view/gardenWords.ts'
+import { HEDGE_NEED, PLATE } from '../../core/view/gardenWords.ts'
 import { bareOfPlate } from '../../core/frontback/scenery.ts'
 import { createGardenHand } from './gardenHand.ts'
 import { besidePanel, createOverheads } from './overheads.ts'
@@ -329,7 +328,6 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** Money that came with the post and is still to be said, the first of it up until `sumTo`. */
   const sums: { readonly m: string; readonly for: string }[] = []
   /** What a letter's own money has laid already, said on it each time it is read. */
-  let lanesPaid: { readonly round: number; readonly text: string } | null = null
   let sumTo = 0
 
   /** Until when the line he said last stands: two that came together were one, the first unread. */
@@ -366,8 +364,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const now = reading(run.park).pens
     const earned = now.find((r) => was.has(r.pen.id) && r.stars > was.get(r.pen.id)!)
     const first = before.pens.length === 0 ? now.find((r) => r.stars > 0) : undefined
-    const said = earned && earned.stars > 0
-      ? action.type === 'mend' && action.id === earned.pen.id ? MENDED_NOW(earned.pen.name, earned.stars) : STAR_EARNED[earned.stars as 1 | 2 | 3](earned.pen.name)
+    // A fence that is repaired is seen to stand again, and its button is ticked.
+    const said = earned && earned.stars > 0 && action.type !== 'mend'
+      ? STAR_EARNED[earned.stars as 1 | 2 | 3](earned.pen.name)
       : first ? FIRST_STAR_IS(first.pen.name) : null
     if (said) voice.say(said, FB_VIEW.reactSeconds)
     const boxed = cratedBy(before, run.park)
@@ -396,10 +395,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const unsell = (): void => {
     const s = lastSold(run.park)
     if (!s) return no.say(NOTHING_BACK)
-    const name = soldName(s) || SOLD.house
-    if (doAct({ type: 'unsell' }, (r) => (r.code === 'cash' ? SOLD.cash(name, `$${s.priceM.toFixed(1)}M`) : SOLD.taken(name)))) {
+    if (doAct({ type: 'unsell' }, (r) => (r.code === 'cash' ? NO_WHY.cash(`$${r.priceM.toFixed(1)}M`, `$${r.cashM.toFixed(1)}M`) : SOLD.taken))) {
       sound?.play('ui.place')
-      voice.say(SOLD.again(name), FB_VIEW.reactSeconds)
       if (s.pen) { rides.close(); inspecting = s.pen.id } else if (s.line || s.coaster) { tab = 'rides'; rides.open((s.line ?? s.coaster)!.id) }
     }
   }
@@ -709,7 +706,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** What would hide the works is ringed while guests see them and he has laid no hedge yet, nor a wall. Trees say nothing: a row of blossom by the gate kept it from being named (played by hand, 2026-12-23). */
   const hedgeWanted = (park: FbPark): Screen | null => (park.decor?.some((p) => p.kind === 'hedge' || p.kind === 'wall') ? null : screenWanted(park)?.kind ?? null)
 
-  const crewSays = createCrewSays((x, z) => screen.screenOf(x, z) !== null, (x, z) => over_.flash(x, z))
+  const filmFlash = createFilmFlash((x, z) => screen.screenOf(x, z) !== null, (x, z) => over_.flash(x, z))
   const firsts = createFirstThoughts((x, z) => screen.screenOf(x, z) !== null)
   const people = createPeople((ride, car, k) => rides.seat(ride, car, k))
   const voice = createVoice(screen)
@@ -836,15 +833,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       tab = 'rides'
     },
     covered: (x, y) => screen.covered(x, y),
-    rode: (ride) => rodeIn(run, ride),
     coasters: () => run.coaster !== undefined,
     riders: (ride, car) => run.parties.reduce((n, p) => n + (p.doing === 'ride' && p.ride?.line === ride && p.ride.cabin === car ? p.size : 0), 0),
     flash: (x, z) => flashes.push({ x, z, in: 0 }),
     no: (why) => no.say(why),
-    carried(line) {
-      const to = [...(run.past.at(-1)?.carried?.get(line) ?? [])].sort((a, b) => b[1] - a[1])[0]
-      return to ? { guests: to[1], pen: penById(run.park, to[0])?.name ?? rideById(run.park, to[0])?.name ?? '' } : null
-    },
   })
   /** While the posters for a night by lamplight are being made the clock stands, and goes on as it was when they are hung or put away. */
   let composing: { readonly paused: boolean } | null = null
@@ -937,7 +929,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       const left = emptyOf(run.park, g.pen), was = stoodAt.get(`pen:${g.pen}:animal`)
       if (!left) continue
       const { pen } = left.empty, half = (sideOf(pen) * M) / 2, of = fetchOf(run.park, pen, was ? { x: was.x, z: was.z, facing: was.facing } : { x: xOf(pen.corner) * M + half, z: yOf(pen.corner) * M + half, facing: 0 })
-      if (of) { fetches.push({ of, tick: run.tick, t: 0, said: false }); voice.say(FETCHED(g.name, g.to), FB_VIEW.reactSeconds * 2) }
+      if (of) fetches.push({ of, tick: run.tick, t: 0, said: false })
     }
     goneSeen = all.length
     // Taken back, it is in its pen and no van comes.
@@ -1152,7 +1144,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (run.sealed?.round !== STAR_ROUND.kept || run.stage !== 'rounds') return null
     if (laneKept?.of !== run.park) {
       const { park } = run, laid = withLanesToCome(park), cells = [...laid.kind.keys()].filter((c) => isLane(laid.kind[c]!) && !isLane(park.kind[c]!))
-      laneKept = { of: park, out: cells.length ? { cells, says: LANES_COME(1e6 - laid.cashM, namesOf(viewsLost(park, laid).map((id) => penById(park, id)?.name ?? '')), cutBy(park, laid, { path: [], lane: cells })?.what ?? null) } : null }
+      laneKept = { of: park, out: cells.length ? { cells, says: LANES_COME(namesOf(viewsLost(park, laid).map((id) => penById(park, id)?.name ?? '')), cutBy(park, laid, { path: [], lane: cells })?.what ?? null) } : null }
     }
     return laneKept.out
   }
@@ -1177,25 +1169,17 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         sound?.play('ui.letter')
         if (lanesAhead()) chat.unshift({ text: lanesAhead()!.says, holds: () => lanesAhead() !== null })
         break
-      case 'shed': {
-          // The closing year's own line speaks of the statue (packSays).
-        const { piece } = e, star = penById(run.park, attentionOrder(run.park)[0]?.pen ?? -1)
-        const text = piece === 'statue' && run.stage === 'closing' ? null : SHED_SAYS[piece]?.(star?.name ?? '')
-        const { day } = run.park
-        if (text) chat.push({ text, holds: () => run.park.day === day && !run.park.decor?.some((p) => p.kind === piece) })
+      // The tile says that it is new.
+      case 'shed':
         break
-      }
       case 'party':
         sums.push(WITH_THE_POST.party(LETTER[ROUNDS[e.round]!.partyId].from, e.m))
         sound?.play('ui.cash')
         break
       case 'lanes':
-        // The letter says it (postLetter).
-        lanesPaid = { round: run.park.round, text: LANES_PAID(e.m, RUN_ROUNDS[run.park.round]!.grantM, namesOf(run.park.pens.filter((p) => worksBy(run.park).get(p.id)!.some((c) => isLane(run.park.kind[c]!))).map((p) => p.name))) }
         break
       case 'landBack':
         sums.push(WITH_THE_POST.land(e.m))
-        chat.push({ text: LAND_BACK(e.m) })
         break
       case 'sale':
         // That there is no room is said once, and again only after something was for sale. The first is told, and the one that comes as another is bought; what a month's turn brings stands in the list (R328).
@@ -1214,7 +1198,6 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       case 'month':
         keep()
         pictured = true
-        if (e.day === 2) once('click', RUN_FIRST.click, FB_VIEW.reactSeconds * 2)
         { const his = eveningNow(run); if (his) chat.push({ text: EVENING_SAYS.now(his), holds: () => eveningAhead(run)?.on === run.park.day }) }
         if (lastDayNow(run)) chat.push({ text: lastDayLine(run).says ?? '', holds: () => lastDayNow(run) !== null })
         break
@@ -1225,7 +1208,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       }
       case 'back': {
         const r = e.result, p = penById(run.park, r.pen)
-        voice.say(BACK_HOME(r), FB_VIEW.reactSeconds * 1.6)
+        voice.say(BACK_HOME(r, [], true), FB_VIEW.reactSeconds * 1.6)
         if (p) over_.money(`bill:${e.tick}`, (xOf(p.corner) + sideOf(p) / 2) * M, (yOf(p.corner) + sideOf(p) / 2) * M, -r.billM)
         break
       }
@@ -1433,7 +1416,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (thought) return thoughtSays(run, thought.thought, thought)
 
     const { towers } = reading(run.park), badge = towers.length ? signUnder('platform.tower') : null, tower = badge === null ? undefined : towers.find((t) => t.pen === badge)
-    if (tower) return tower.shared || tower.tag === null ? POINTED.tower(towerCard(run.park, tower.pen).sees ?? '') : TOWER_WORDS.sign(penById(run.park, tower.pen)?.name ?? '', tower.tag)
+    if (tower) return tower.shared || tower.tag === null ? towerCard(run.park, tower.pen).sees ?? '' : TOWER_WORDS.sign(penById(run.park, tower.pen)?.name ?? '', tower.tag)
     const cell = screen.hover(), lab = occupiedRoom(run.park)
     const sees = cell === null ? undefined : reading(run.park).pens.find((p) => crossing.includes(p.pen.id) && p.spoiledBy.includes(cell))
     if (sees) return POINTED.crossed(sees.pen.name, screenKind(run.park, sees.pen.id))
@@ -1666,7 +1649,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     page.card(inspecting !== null || rides.showing() !== false || threatens.isOpen() || evening.isOpen() || lastDay.isOpen() || !pack.el.hidden, handFull())
     hud.frame({
       // Who goes for its fence is asked first: that ends the pass.
-      alarm: goesNow(), passing: passing !== null, letters: zooLetters(run, lanesPaid?.round === run.park.round ? lanesPaid.text : null), rating: ratingOf([run]), raises: raisesOf([run]), restless: (dial?.pens ?? []).map((id) => penById(run.park, id)?.name ?? '').filter(Boolean),
+      alarm: goesNow(), passing: passing !== null, letters: zooLetters(run), rating: ratingOf([run]), raises: raisesOf([run]), restless: (dial?.pens ?? []).map((id) => penById(run.park, id)?.name ?? '').filter(Boolean),
       comes, ask: askView(run), shut: shut ? shutLine(park, shut) : null, since: 0, why: whyToday(run), counted: run.came,
       cashM: cashOf(run), money: [...run.past.slice(1 - BACK), run.today].map((m) => ({ n: m.day, inM: m.takenM, outM: m.keptM + m.escapesM, by: m.by })), guests: [...run.past.slice(1 - BACK).map((m) => ({ n: m.day, guests: m.guests })), { n: run.today.day, guests: run.came }], thoughts: thoughtsOf([run.today.thoughts]), bills: billRows(run).filter((b) => b.why === null), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: run.park.pens.length ? threatNow(run) : null, day: run.park.day + 1, speed: paused ? -1 : speed,
       closing, came: sums[0] ?? null,
@@ -1686,8 +1669,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const builds = held !== null || rides.holding() || garden.holding() !== null
     if (builds) asked = null
     const oneOf = builds || run.escape ? null : yard.says(run) ?? six.says()
-    const answer = saidNow(), other = answer ?? (oneOf && { says: { icon: null, text: oneOf.text, who: oneOf.who }, at: oneOf.at }) ?? (builds ? null : crewSays(run, life)), first = firsts.says(run, people.at(), life, other === null && free && !held && !rides.holding() && garden.holding() === null), said = other ?? first
+    const answer = saidNow(), other = answer ?? (oneOf && { says: { icon: null, text: oneOf.text, who: oneOf.who }, at: oneOf.at }), first = firsts.says(run, people.at(), life, other === null && free && !held && !rides.holding() && garden.holding() === null), said = other ?? first
     if (!answer) asked = null
+    if (!builds) filmFlash(run, life)
     over_.say(said?.says ?? null)
     no.frame(seconds)
     const strip = pointer.on?.closest('.strip'), tipAt = strip && !no.pointed() ? besidePanel(strip) : pointer
@@ -1748,7 +1732,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const passed = (): void => {
     if (!passing || (run.park.day === passing.day && !run.escape && run.stage !== 'moved')) return
     const m = cashOf(run) - passing.had
-    if (!run.escape && run.park.day !== passing.day) sums.push({ m: `${m < 0 ? '−' : '+'}$${Math.abs(m).toFixed(1)}M`, for: PASS.brought(passing.guests(), passing.day + 1) })
+    if (!run.escape && run.park.day !== passing.day) sums.push({ m: `${m < 0 ? '−' : '+'}$${Math.abs(m).toFixed(1)}M`, for: PASS.brought(passing.day + 1) })
     passing = null
   }
 
@@ -1842,7 +1826,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // And once more, a month on, to somebody with the money for one lying about.
     if (saidOnce.has('coaster') && !saidOnce.has('coaster again') && coasterSaid !== null && run.park.day > coasterSaid && cashOf(run) >= COASTER.againM && chat.length === 0 && !laid() && past(0.25)) {
       saidOnce.add('coaster again')
-      chat.push({ text: COASTER_AGAIN(cashOf(run), run.stage === 'closing'), holds: () => !laid() })
+      chat.push({ text: COASTER_AGAIN(run.stage === 'closing'), holds: () => !laid() })
     }
     // In the closing year, with money for it and nothing else being said: that they could put on a night for the guests; and as its lamps are lit.
     if (closingShown && run.stage === 'closing' && (run.move?.month ?? 0) > 0 && !run.evenings && cashOf(run) >= RUN_EVENING.priceM * 3 && past(0.4) && silent()) {
@@ -1860,8 +1844,6 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       if (far) farPen = far[0]
       if (far) once('far', LINE_FOR_FAR(penById(run.park, far[0])!.name), FB_VIEW.reactSeconds * 2, () => penById(run.park, far[0]) !== undefined && walkTo(run.park, far[0]) < 0.9)
     }
-    // What the pictures over their heads are, once, as the first of them has liked what it saw (day-3: "the hearts above guests", never clear by day 5).
-    if (!saidOnce.has('heart') && run.parties.some((p) => p.thought === 'lovely') && silent()) once('heart', RUN_FIRST.heart, FB_VIEW.reactSeconds)
     // Who is about to try its fence is said aloud, once for each, with what would hold it, when nothing else is being said (R332).
     if (!run.escape && silent()) {
       const t = threatView(run)

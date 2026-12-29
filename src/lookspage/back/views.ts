@@ -12,7 +12,7 @@ export const views = {
   front: 'Viewing platform',
   back: 'Feed gate',
   lanes: 'Junctions and crossings',
-  error: 'A lane in plain sight',
+  error: 'A lane in view',
   yard: 'Loading dock',
   turn: 'The other gate',
   'night-lane': 'On the lane',

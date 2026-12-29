@@ -238,7 +238,7 @@ describe('the night across the island', () => {
     expect([mid.breach.hurt === undefined, mid.journey!.through?.goes], 'it waits for his hands').toEqual([false, undefined])
     expect(bound.journey!.through?.goes, 'and goes on once the arm is bound').toBeDefined()
     expect(held(from, { open: true }, 1).breach.hands!.open, 'the cylinder swings out').toBeGreaterThan(0)
-    expect(held(step(from, { ...IDLE_INPUT, swap: true }), {}, 3).breach.mapNight!.gun, 'the other gun').toBe('rifle')
+    expect(held(step(from, { ...IDLE_INPUT, swap: true }), {}, 3).breach.mapNight!.gun, 'Switch gun').toBe('rifle')
     expect(held(from, { fire: true }, 2).breach.rounds, 'nothing is fired there').toBe(2)
   })
 

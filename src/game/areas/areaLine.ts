@@ -15,9 +15,8 @@ import { areaName, areaOf, type Area, type Isle } from '../../core/areas/state.t
 import { PEN, areaSpec, type HeartId } from '../../core/data/areas.ts'
 import type { Action } from '../../core/frontback/actions.ts'
 import { rideById, ridesOf } from '../../core/frontback/rides.ts'
-import { penById, type FbPark } from '../../core/frontback/park.ts'
+import { type FbPark } from '../../core/frontback/park.ts'
 import { cutBy } from '../../core/view/cutSays.ts'
-import { rodeIn } from '../../core/running/ride.ts'
 import type { Run } from '../../core/running/state.ts'
 import type { HandRow } from '../../core/view/lineView.ts'
 import { createRideHand, type AllRides } from '../running/rideHand.ts'
@@ -76,7 +75,6 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
     return createRideHand({
       overlay, park, cashM: () => host.isle().cashM, act: (a) => host.act(id, a), no: (why) => host.no(why), play: (s, v, more) => host.play(id, s, v, more), per: PEN.per,
       screenOf: (x, z, y) => (here() ? host.screenOf(x, z, y) : null), pageOf: host.pageOf, point: () => (here() ? host.point() : null), pointer: () => (here() ? host.pointer() : { x: 0, y: 0, plan: false }),
-      rode: (ride) => { const run = host.run(id); return run ? rodeIn(run, ride) : null },
       coasters: () => true, look: host.look, seat: host.seat, sits: host.sits,
       riders: (ride, car) => (host.run(id)?.parties ?? []).reduce((n, p) => n + (p.doing === 'ride' && p.ride?.line === ride && p.ride.cabin === car ? p.size : 0), 0), aside: host.aside, clears: host.clears, opened: host.opened, covered: host.covered,
       // The island's own account of the click: its beds, its roads and what people say count here.
@@ -95,10 +93,6 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
       here(ride) {
         const r = rideById(areaOf(host.isle(), id)!.site, ride), h = r && rideStands(readIsle(host.isle()), id, ride, r.name)
         return h ? { guests: h.guests, says: [...(h.rooms ? [SAY.ride.looks(h.rooms)] : []), ...(h.known ? [SAY.ride.known(h.known, areaName(host.isle(), id))] : [])].join(' ') } : null
-      },
-      carried(line) {
-        const run = host.run(id), to = run && [...(run.past.at(-1)?.carried?.get(line) ?? [])].sort((a, b) => b[1] - a[1])[0]
-        return run && to ? { guests: to[1], pen: penById(run.park, to[0])?.name ?? rideById(run.park, to[0])?.name ?? '' } : null
       },
     })
   }

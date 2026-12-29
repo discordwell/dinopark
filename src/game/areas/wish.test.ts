@@ -41,7 +41,7 @@ it('says why it is one egg in sixteen: two things, each one egg in four', () => 
   if (step.kind !== 'pair') throw new Error(step.kind)
   const alone = nextStep(isle, { ...KEVZILLA, genes: { crown: ['horns', 'horns'] } })
   // One thing alone wants no more words than its number.
-  expect(stepSays(alone, 'tyrannosaurus', false)).toContain('one egg in four')
+  expect(stepSays(alone, 'tyrannosaurus', false)).toContain('1 egg in four')
   expect(chanceSays(alone, 'tyrannosaurus', { crown: ['horns', 'horns'] })).toBe('')
   const whole = { ...step, first: null, then: null }
   expect(chanceSays(whole, 'tyrannosaurus', KEVZILLA.genes)).toBe('Both at once: marking one egg in four, horns one egg in four.')

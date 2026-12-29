@@ -4,32 +4,32 @@ import { USE, type SquareLand, type Use } from '../../core/data/squares.ts'
 
 export const LAND_NO = (why: LandNo, least = 0): string => ({
   taken: 'Not all of it is for sale.',
-  apart: 'The squares have to touch.',
+  apart: 'All plots of a zone must touch.',
   wide: 'A zone is three squares wide and two deep at most.',
-  road: 'The road to the town runs between those.',
+  road: 'This would block the road to town.',
   few: `It needs ${least} squares.`,
   rock: 'One square has to be rock.',
-  house: 'Its house finds no place here.',
-  built: 'Something stands there.',
-  left: `It needs ${least} squares.`,
+  house: 'No main building fits: try other plots.',
+  built: 'Not empty: select the whole zone to sell it.',
+  left: `Keep at least ${least} plots.`,
   far: 'That is too far from this zone.',
 })[why]
 
 /** A square's ground, on the pointer. */
-export const GROUND: Readonly<Record<SquareLand, string>> = { shore: 'Shore', meadow: 'Meadow', plain: 'Plain', high: 'Rock', forest: 'Wood' }
+export const GROUND: Readonly<Record<SquareLand, string>> = { shore: 'Shore', meadow: 'Meadow', plain: 'Plain', high: 'Rock', forest: 'Forest' }
 /** What each kind is for. */
 export const USE_SAYS: Readonly<Record<Use, string>> = {
-  zoo: 'Pens to walk past.', stables: 'Guests ride a loop.', safari: 'Open range, by jeep.', aviary: 'A net over the rocks.', hatchery: 'Nests and young.', resort: 'Beds.',
+  zoo: 'Animals in pens.', stables: 'Guests ride dinosaurs.', safari: 'Herds, seen from jeeps.', aviary: 'Pteranodons under a net.', hatchery: 'Breed animals.', resort: 'Hotels.',
 }
 export const LAND = {
-  title: 'Land', squaresTile: 'Squares', from: (m: string): string => `from ${m}`, drag: 'Drag over squares.', name: 'Name', buy: 'Buy', more: 'Add land', less: 'Sell land', shut: 'Close',
-  needs: (use: Use): string => (USE[use].rock ? `${USE[use].least} squares, one of rock` : `${USE[use].least} squares`),
+  title: 'Land', squaresTile: 'Plots', from: (m: string): string => `from ${m}`, drag: 'Drag over plots.', name: 'Name', buy: 'Buy', more: 'Add land', less: 'Sell land', shut: 'Close',
+  needs: (use: Use): string => (USE[use].rock ? `${USE[use].least} plots, one with rock` : `${USE[use].least} squares`),
   squares: (n: number): string => (n === 1 ? '1 square' : `${n} squares`),
-  back: (m: string): string => `Sell for ${m}`,
+  back: (m: string): string => `Sell +${m}`,
   /** On a zone he has pressed: the squares it can take are lit. */
-  grows: 'Drag over the light squares to add them.',
+  grows: 'Drag over marked plots to add them.',
   /** In a breeding zone, on the row of a kind that lays only in a larger one. */
-  breeds: (n: number): string => `Needs ${n} squares to breed`,
+  breeds: (n: number): string => `Breeds in zones of ${n}+ plots`,
   /** Once, as a kind of animal is shown in a second zone: the owner's thought (2026-12-27: "the game will tell you that visitors want variety"), the design's words. */
   variety: 'Visitors want variety.',
   /** A guest on the way through an arch. */

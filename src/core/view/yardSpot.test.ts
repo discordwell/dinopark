@@ -49,7 +49,7 @@ describe('an animal held where nobody feeds it', () => {
       const yard = act(pen.park, { type: 'building', kind: 'yard', corner: spot.corner, turn: spot.turn })
       expect(yard.ok && yard.priceM).toBeCloseTo(spot.priceM, 6)
       expect(yard.ok && reading(yard.park).pens.find((p) => p.pen.id === rich.nextId)?.kept).toBe(true)
-      expect(handSays(run, rich, handAt(rich, at), true, false, spot).map((l) => l.text).join(' ')).toMatch(/keepers’ yard on the blue ground would feed it here: \$\d/)
+      expect(handSays(run, rich, handAt(rich, at), true, false, spot).map((l) => l.text).join(' ')).toMatch(/A keeper yard on the blue squares feeds it here: \$\d/)
     }
     expect(found).toBeGreaterThan(0)
   })
@@ -62,8 +62,8 @@ describe('an animal held where nobody feeds it', () => {
     const one = hands.map(({ hand }) => ({ hand, spot: yardForHand(run.park, hand) })).find((x) => x.spot)
     expect(one).toBeDefined()
     const says = handSays(run, run.park, one!.hand, true, false, one!.spot).map((l) => l.text)
-    expect(says[0]).toBe('This land is not ours yet.')
-    expect(says[1]).toMatch(/^It needs a keepers’ yard on the blue ground: \$[\d.]+M\.$/)
+    expect(says[0]).toBe('Not your land yet.')
+    expect(says[1]).toMatch(/^Needs a keeper yard on the blue squares: \$[\d.]+M\.$/)
     // The sign that sells it names those nobody could feed anywhere on it, and no others.
     const his: FbPark = { ...bought.park, cashM: 1e6 }, walk = stepsWithFood(his)
     for (const species of ['velociraptor', 'gallimimus', 'triceratops'] as const) {
@@ -73,7 +73,7 @@ describe('an animal held where nobody feeds it', () => {
       if (eats) expect(hungryThere(run.park, [species])).toEqual([])
     }
     expect(LAND_HUNGRY([], 2)).toBe('')
-    expect(LAND_HUNGRY(['velociraptor', 'gallimimus'], 2)).toBe('No keeper gets there yet: it wants a keepers’ yard beside it.')
-    expect(LAND_HUNGRY(['velociraptor'], 2)).toBe('It wants another keepers’ yard beside it, for a velociraptor.')
+    expect(LAND_HUNGRY(['velociraptor', 'gallimimus'], 2)).toBe('Needs a keeper yard nearby.')
+    expect(LAND_HUNGRY(['velociraptor'], 2)).toBe('Needs another keeper yard for a velociraptor.')
   })
 })

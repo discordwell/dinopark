@@ -210,7 +210,7 @@ await driveBuild(3000, async (page, url) => {
     await act({ do: 'zone', use: 'safari', squares: [20, 21, 22, 32, 33, 34] })
     await act({ do: 'range', area: SAFARI, range: null, from: cellOf(4, 6), to: cellOf(14, 12) })
     await look(SAFARI, 16, 11, 190); await step(0.5)
-    await openList(page, 'range', () => step(0.2)); await press('.ar .tools .tile', 'Fence new range')
+    await openList(page, 'range', () => step(0.2)); await press('.ar .tools .tile', 'New field')
     const from = await at(SAFARI, 17.5, 9.5), to = await at(SAFARI, 24.5, 15.5)
     await page.mouse.move(from.x, from.y); await step(0.2); await page.mouse.down(); await step(0.1); await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2); await step(0.2); await page.mouse.move(to.x, to.y); await step(0.4)
     console.log('second range', await words('.ar .tip')); await shot('fence'); await page.mouse.up(); await step(0.3)
@@ -252,7 +252,7 @@ await driveBuild(3000, async (page, url) => {
     // Built, and the chase from above.
     const posts = (await areaNow(SAFARI)).site.lines?.at(-1)
     console.log('stands', JSON.stringify(posts?.posts))
-    await press('button', 'Build it')
+    await press('button', 'Build')
     await step(2)
     await page.keyboard.press('Escape')
     await page.keyboard.press('Space')
