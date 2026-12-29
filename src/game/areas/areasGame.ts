@@ -74,7 +74,7 @@ import { mendOrder } from '../../core/frontback/view.ts'
 import { towerCard } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { builtEntities, penEntities, wornBy } from '../builder/fbScene.ts'
-import { litWays, staffwayLook } from '../builder/staffway.ts'
+import { litWays, staffwayLook, waysLit } from '../builder/staffway.ts'
 import { LETTER_CSS } from '../builder/letterCss.ts'
 import { looseAt } from '../builder/loose.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
@@ -1814,6 +1814,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       for (const p of a.site.pens) { const f = mid(Math.max(0, penEnds(p).front)); put(f.x, f.z, 20, worn(penEnds(p).front)) }
       // The player's own lamps, twice each, as in the zoo.
       for (const l of a.site.decor ?? []) if (l.kind === 'lamp') { const m = middleOfPiece(l), w = wornBy(l, corners); for (const r of [19, 8]) out.push({ x: m.x + dx, z: m.z + dz, r, ...(w ? wornLight(w) : lampInk(l)) }) }
+      for (const l of waysLit(a.site)) put(l.x, l.z, l.r)
       for (const s2 of a.resorts) put((xOf(s2.corner) + s2.side / 2) * M, (yOf(s2.corner) + s2.side / 2) * M, 62)
     }
     lit = { areas, from: active, lights: out }

@@ -10,7 +10,7 @@ import type { Door, Lit, Mouth, Run, Staffway } from './seam.ts'
 const STONE = { face: '#efe2c4', shade: '#d9c8a2', joint: '#c9b68e', dark: '#17323b', deep: '#0d2029' } as const
 const GLASS = '#a9efe4'
 /** Half the width of the back at its foot, of its stone lip, and of its grass; how high the lip is, and the grass. */
-const BACK = { foot: 3.6, lip: 2.95, top: 2.5, stone: 0.24, grass: 0.38 } as const
+const BACK = { foot: 3.7, lip: 2.85, top: 2.5, stone: 0.24, grass: 0.38 } as const
 /** Metres from one grating to the next, the same across every edge; half of one, across the way and along it. */
 const GRATE = { every: 8, across: 1.95, along: 1.4 } as const
 
@@ -27,7 +27,7 @@ function back(m: Cut, on: On, pieces = 1): void {
     strip('#ffffff', tile.summit, -BACK.top, BACK.grass, BACK.top, BACK.grass)
     for (const s of [-1, 1]) {
       strip('#ffffff', tile.slope, s * BACK.top, BACK.grass, s * BACK.lip, BACK.stone)
-      strip(STONE.face, tile.enamel, s * BACK.lip, BACK.stone, s * BACK.foot, BACK.stone)
+      strip(paper, tile.enamel, s * BACK.lip, BACK.stone, s * BACK.foot, BACK.stone)
       strip(STONE.joint, tile.enamel, s * BACK.foot, BACK.stone, s * BACK.foot, 0)
     }
   }
@@ -47,7 +47,7 @@ function hub(m: Cut, joins: number): void {
 function grate(m: Cut, at: V, yaw: number): void {
   const { across: w, along: d } = GRATE, y = BACK.grass
   m.at(at, yaw, () => {
-    m.box(STONE.face, 0, y + 0.04, 0, 2 * w + 0.5, 0.16, 2 * d + 0.5, false)
+    m.box(paper, 0, y + 0.04, 0, 2 * w + 0.7, 0.16, 2 * d + 0.7, false)
     flat(m, STONE.dark, 0, y + 0.14, 0, 2 * w, 2 * d)
     m.surface = tile.evening
     for (const i of [-1, 0, 1]) for (const j of [-1, 1]) flat(m, GLASS, i * w * 0.66, y + 0.17, j * d * 0.49, w * 0.54, d * 0.8)

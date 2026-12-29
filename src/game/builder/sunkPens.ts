@@ -10,6 +10,7 @@ import { TURNS, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.
 import { tunnelsOf } from '../../core/frontback/tunnel.ts'
 import type { Relief } from '../../core/view/dayRelief.ts'
 import { fbPenEnds } from './fbScene.ts'
+import { fromBelow } from './staffway.ts'
 
 export interface SunkPen {
   readonly pen: number
@@ -65,6 +66,8 @@ export function sunkMesh(pens: readonly SunkPen[]): Mesh {
         m.box(STONE.coping, px, LOW.high - 0.05, pz, w + 0.14, 0.1, d + 0.14)
       }
     }
+    // From below its keepers come out on its own floor.
+    if (fromBelow(p.pen)) continue
     // Down to it from the keepers' gate.
     const { x, z, in: [ix, iz] } = p.back, h = RAMP.wide / 2, bx = x + ix * LIP, bz = z + iz * LIP, ex = bx + ix * RAMP.long, ez = bz + iz * RAMP.long, sx = -iz * h, sz = ix * h
     m.quad(STONE.earth, [bx + sx, 0, bz + sz], [bx - sx, 0, bz - sz], [ex - sx, y, ez - sz], [ex + sx, y, ez + sz])

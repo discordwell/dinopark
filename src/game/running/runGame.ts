@@ -101,6 +101,7 @@ import { createThreatCard } from './threatCard.ts'
 import { createSoldCard } from './soldCard.ts'
 import { createPlaceCard } from './placeCard.ts'
 import { fetchAt, fetchOf, type Fetch } from '../builder/fetched.ts'
+import { waysLit } from '../builder/staffway.ts'
 import type { AnimalPose } from '../builder/roam.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { emptyOf } from '../../core/frontback/left.ts'
@@ -1433,6 +1434,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       for (const p of park.pens) lights.push({ ...cellCentre(Math.max(0, penEnds(p).front)), r: 20, ...worn(penEnds(p).front) })
       // The player's own lamps, twice each: they are the brightest thing on the walk.
       for (const p of park.decor ?? []) if (p.kind === 'lamp') { const w = wornBy(p, corners), ink = w ? wornLight(w) : lampInk(p); lights.push({ ...middleOf(p), r: 19, ...ink }, { ...middleOf(p), r: 8, ...ink }) }
+      lights.push(...waysLit(park))
       lightsKept.set(park, (out = lights))
     }
     return out

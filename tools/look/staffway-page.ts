@@ -88,7 +88,13 @@ for (const look of looks.split(',')) {
     let middle = { x: 0, z: 0 }
     const measured = (p: FbPark): void => { const pens = [...p.kind.keys()].filter((c) => p.kind[c] === KIND.pen); middle = { x: (pens.reduce((s, c) => s + xOf(c), 0) / Math.max(1, pens.length)) * M, z: (pens.reduce((s, c) => s + yOf(c), 0) / Math.max(1, pens.length)) * M } }
     /** The view on a place of the site, `near` a step of the wheel. */
-    const view = async (at: { x: number; z: number }, near: number): Promise<void> => { await page.evaluate(([e, s, n]) => (window as Win).__run!.look(e!, s!, n!), [at.x - middle.x, at.z - middle.z, near]); await step(14) }
+    const view = async (at: { x: number; z: number }, near: number): Promise<void> => {
+      // The hook goes nearer and never back: out to the whole first, by the wheel.
+      await page.mouse.move(640, 300)
+      for (let i = 0; i < 9; i++) { await page.mouse.wheel(0, 240); await step(1) }
+      await page.evaluate(([e, s, n]) => (window as Win).__run!.look(e!, s!, n!), [at.x - middle.x, at.z - middle.z, near])
+      await step(14)
+    }
     const bare = await page.addStyleTag({ content: '.overlay { visibility: hidden !important }' })
     let park = await parkNow()
     measured(park)
@@ -118,7 +124,7 @@ for (const look of looks.split(',')) {
         await view(mid(centre), 5)
         await page.locator('[data-b="sign:animals"]').first().evaluate((b) => (b as HTMLElement).click())
         await step(3)
-        await page.locator(`[data-b="tile:${species}"], [data-b*="${species}"]`).first().evaluate((b) => (b as HTMLElement).click()).catch(() => console.log('no tile for it'))
+        await page.locator(`[data-action="hold"][data-id*="${species}"]`).first().evaluate((b) => (b as HTMLElement).click(), undefined, { timeout: 20_000 }).catch(() => console.log('no tile for it'))
         await step(3)
         const at = await page.evaluate((c) => (window as Win).__run!.screenAt(c), centre)
         if (at) { await page.mouse.move(at.x - 30, at.y); await page.mouse.move(at.x, at.y); await step(6) }
