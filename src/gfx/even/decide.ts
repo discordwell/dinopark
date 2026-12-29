@@ -29,9 +29,10 @@ export interface Even {
   readonly slow: boolean
   /** Ms from one picture of the screen to the next, as it is known by now. */
   readonly screen: number
-  /** Seconds told of in all, and how many of the next pictures count for nothing. */
+  /** Seconds told of in all; how many of the next pictures count for nothing, and until when none does. */
   readonly clock: number
   readonly skip: number
+  readonly deaf: number
   readonly seen: readonly Told[]
   /** Seconds in a row with room; and how many each side has to have before it is tried again. */
   readonly ease: number
@@ -58,7 +59,9 @@ export const EVEN = {
   full: 0.75, goal: 0.82, room: 0.7, early: 0.45,
   /** Seconds of ease before a step up, and the longest that grows to. */
   ease: 8, longest: 512,
-  /** In its first seconds it goes as far down at once as it reckons it has to. */
+  /** Seconds that count for nothing as the game opens, and as he comes to be somewhere else in it: things are made then that are made once. */
+  opens: 2.5, comes: 1.5,
+  /** In its first seconds after that it goes as far down at once as it reckons it has to. */
   first: 6,
   /** Trouble within so many seconds of a step up is that step's. */
   blame: 4,
@@ -71,12 +74,12 @@ export const EVEN = {
 /** As it begins: at what this browser came to rest at last time, or with everything. */
 export const begins = (levers: Levers, rest: Rest | null = null): Even => {
   const step = (side: Side): number => Math.max(0, Math.min(levers[side].length - 1, Math.round(rest?.[side] ?? 0) || 0)), slow = rest?.slow === true
-  return { page: step('page'), card: step('card'), every: slow ? 2 : 1, slow, screen: EVEN.aim, clock: 0, skip: EVEN.settle, seen: [], ease: 0, wait: { page: EVEN.ease, card: EVEN.ease, sixty: EVEN.ease }, look: null, up: null, idle: { page: 0, card: 0 }, rest: EVEN.idle, levers }
+  return { page: step('page'), card: step('card'), every: slow ? 2 : 1, slow, screen: EVEN.aim, clock: 0, skip: EVEN.settle, deaf: EVEN.opens, seen: [], ease: 0, wait: { page: EVEN.ease, card: EVEN.ease, sixty: EVEN.ease }, look: null, up: null, idle: { page: 0, card: 0 }, rest: EVEN.idle, levers }
 }
 export const restOf = ({ page, card, slow }: Even): Rest => ({ page, card, slow })
 
-/** Something happened that says nothing of this computer: a tab he left, a cut, a part being fetched. */
-export const interrupted = (e: Even): Even => ({ ...e, seen: [], skip: Math.max(e.skip, EVEN.settle) })
+/** Something happened that says nothing of this computer: a tab he left, a cut, a part being fetched; and for so many seconds nothing does. */
+export const interrupted = (e: Even, seconds = 0): Even => ({ ...e, seen: [], skip: Math.max(e.skip, EVEN.settle), deaf: Math.max(e.deaf, e.clock + seconds) })
 
 const upTo = (all: readonly number[], share: number): number => { const s = [...all].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * share))]! }
 const mean = (all: readonly number[]): number => all.reduce((n, v) => n + v, 0) / all.length
@@ -110,7 +113,7 @@ function sideOf(w: Window): Side {
 const costOf = (w: Window, s: Side): number => (s === 'page' ? w.page : w.card ?? w.gap)
 /** The step at which it would take as long as it should: the next one, or in its first seconds, or where far too much is to be done, all of them at once. */
 function goesTo(e: Even, s: Side, cost: number, due: number): number {
-  const all = e.levers[s], now = e[s], last = all.length - 1, far = cost > due * 1.6 || e.clock < EVEN.first
+  const all = e.levers[s], now = e[s], last = all.length - 1, far = cost > due * 1.6 || e.clock < EVEN.opens + EVEN.first
   if (!far) return Math.min(last, now + 1)
   for (let k = now + 1; k < last; k++) if ((cost * all[k]!) / all[now]! <= due * EVEN.goal) return k
   return last
@@ -136,7 +139,7 @@ function screenOf(was: number, ticks: readonly number[]): number {
 /** One more picture. */
 export function next(was: Even, told: Told): Even {
   const clock = was.clock + told.gap / 1000
-  if (was.skip > 0) return { ...was, clock, skip: was.skip - 1 }
+  if (was.skip > 0 || clock < was.deaf) return { ...was, clock, skip: Math.max(0, was.skip - 1) }
   const seen = [...was.seen, told], e: Even = { ...was, clock, seen }, long = seen.reduce((n, t) => n + t.gap, 0) / 1000
   if (long < EVEN.window || seen.length < EVEN.least) return e
   const screen = screenOf(e.screen, seen.map((t) => t.tick)), w = judged({ ...e, screen }, seen)
@@ -152,8 +155,8 @@ function decided(e: Even, w: Window, long: number): Even {
     return side === 'sixty' ? settled(e, { page, card, slow: true, every: everyOf(e.screen, true), wait, up: null }) : settled(e, { page, card, wait, up: null })
   }
   if (e.look) {
-    const { side, before, gap, from, misses } = e.look, helped = costOf(w, side) < before * (1 - EVEN.helps) || w.gap < gap * (1 - EVEN.helps)
-    // It helped, and not enough: on with whichever is late now.
+    const { side, before, gap, from, misses } = e.look, helped = w.gap < gap * (1 - EVEN.helps) || (before > w.due * EVEN.early && costOf(w, side) < before * (1 - EVEN.helps))
+    // It helped, and not enough: on with whichever is late now. Time won by a side that was done early is no help.
     if (helped) {
       const taught = learnt(e, w), now = sideOf(w), then = [now, other(now)].find((s) => may(e, w, s))
       return then ? gives(taught, w, then) : atRest(taught, w, { page: e.page, card: e.card })

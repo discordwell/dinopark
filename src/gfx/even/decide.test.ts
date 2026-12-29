@@ -57,10 +57,10 @@ const rests = (r: ReturnType<typeof played>): void => {
 describe('thirteen computers, five minutes each in one place', () => {
   it.each<readonly [string, Computer, { readonly page: readonly [number, number]; readonly card: readonly [number, number]; readonly every?: number; readonly by?: number }]>([
     ['a fast one gives up nothing', { page: always(6), card: always(3) }, { page: [0, 0], card: [0, 0], every: 1 }],
-    ['a slow page, the card told of: the page alone', { page: always(21), card: always(4), tells: true }, { page: [1, 4], card: [0, 0], every: 1, by: 6 }],
-    ['a slow page, the card not told of: the page alone', { page: always(21), card: always(4) }, { page: [1, 4], card: [0, 0], every: 1, by: 6 }],
-    ['a slow card, told of: the card alone', { page: always(4), card: always(26), tells: true }, { page: [0, 0], card: [2, 4], every: 1, by: 6 }],
-    ['a slow card, not told of: the card alone', { page: always(4), card: always(26) }, { page: [0, 0], card: [2, 4], every: 1, by: 6 }],
+    ['a slow page, the card told of: the page alone', { page: always(21), card: always(4), tells: true }, { page: [1, 4], card: [0, 0], every: 1, by: 7 }],
+    ['a slow page, the card not told of: the page alone', { page: always(21), card: always(4) }, { page: [1, 4], card: [0, 0], every: 1, by: 7 }],
+    ['a slow card, told of: the card alone', { page: always(4), card: always(26), tells: true }, { page: [0, 0], card: [2, 4], every: 1, by: 7 }],
+    ['a slow card, not told of: the card alone', { page: always(4), card: always(26) }, { page: [0, 0], card: [2, 4], every: 1, by: 7 }],
     ['a page too slow for its steps, and a card that is early: the card is let be', { page: always(60), card: always(4), tells: true }, { page: [0, 4], card: [0, 0], every: 2 }],
     ['both slow', { page: always(20), card: always(24), tells: true }, { page: [1, 4], card: [1, 4], every: 1, by: 12 }],
     ['both slow, the card not told of', { page: always(20), card: always(24) }, { page: [1, 4], card: [1, 4], every: 1, by: 12 }],
@@ -105,6 +105,16 @@ describe('as he plays', () => {
     expect(r.changes.some((c) => c.card > 0), 'it tried the card').toBe(true)
     expect(r.changes.some((c) => c.page > 0 && c.card === 0), 'and then the page').toBe(true)
     expect(r.even.card).toBe(0)
+  })
+  it('hears nothing of what is made once as the game opens, or as he comes down into his park', () => {
+    // Two seconds of pictures three times too long, as each zone is built; then all is well.
+    const opens = played({ page: (s) => (s < 2 ? 45 : 6), card: always(3) }, 60)
+    expect(opens.changes).toEqual([])
+    let e = opens.even
+    e = interrupted(e, EVEN.comes)
+    for (let i = 0; i < 25; i++) e = next(e, { gap: 50, tick: 50, page: 45, card: null })
+    for (let i = 0; i < 600; i++) e = next(e, { gap: 1000 / 60, tick: 1000 / 60, page: 6, card: null })
+    expect([e.page, e.card, e.slow]).toEqual([0, 0, false])
   })
   it('begins where it came to rest last time, and stays there', () => {
     const slow: Computer = { page: always(4), card: always(26), tells: true }, first = played(slow, 60), again = played(slow, 60, restOf(first.even))
