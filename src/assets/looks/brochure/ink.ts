@@ -83,6 +83,7 @@ export const tile = {
   scotchlite: 54,
   talon: 55,
   spoor: 56,
+  evening: 57, // by day its own ink, whichever way it faces; as the evening comes it is lit from behind, warm (day only)
   runwaySign: 58,
   garden: 59,
   lens: 60, // backlit glass, with its own dark mask

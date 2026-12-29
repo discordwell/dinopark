@@ -17,6 +17,7 @@ import { mindKeys } from './front/keys.ts'
 import { onSettings, readSettings } from './front/settings.ts'
 import { isTheGames } from './app/pageError.ts'
 import { chooseLook } from './bar/look.ts'
+import { chooseStaffway } from './builder/staffway.ts'
 
 const params = new URLSearchParams(location.search)
 const headless = params.get('headless') === '1'
@@ -87,6 +88,8 @@ say(null)
 try {
   // Which of the two looks the page's bar has (src/game/bar): the one the address asks for, before anything of it is drawn.
   chooseLook(params.get('look'))
+  // And which look the keepers' tunnels have, on trial (builder/staffway.ts).
+  chooseStaffway(params.get('tunnel'))
   if (params.has('areas')) {
     const { startAreas } = await import('./areas/startAreas.ts')
     await startAreas(stage, params, { headless, save: !headless, tellNoSave })

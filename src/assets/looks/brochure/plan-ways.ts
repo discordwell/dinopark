@@ -5,7 +5,7 @@ import { lookStock } from './press.ts'
 // Each strip has its own turns and painted crossings. Only these rigid
 // day cuts use world space throughout, with no local draw hooks.
 const ways = new Set([
-  'ground.path', 'ground.service-road', 'ground.water', 'ground.ridge',
+  'ground.path', 'ground.service-road', 'staff.tunnel', 'ground.water', 'ground.ridge',
   'ground.forest', 'fence.service', 'prop.repair', 'prop.trample',
 ])
 

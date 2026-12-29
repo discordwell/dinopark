@@ -42,6 +42,7 @@ import { builtCells, forSale, joinMask, laidGround, meadowIn, pathMasks, straigh
 import { treesStanding } from '../../core/frontback/hides.ts'
 import { cellOfSpot, kindOn, statueOf } from '../../core/frontback/pieces.ts'
 import { rideRoomOf } from './rideRoom.ts'
+import { bareOver, doorEntity, fromBelow, staffwayOf } from './staffway.ts'
 import { clearOf } from './walkLife.ts'
 
 export { forSale, pathMasks, pathRuns } from '../../core/frontback/meadow.ts'
@@ -192,11 +193,20 @@ export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' 
       if (broken && name === ((front === 'north' || front === 'south') ? 'east' : 'south')) out.push(...brokenRun(out.pop()!, mending))
       continue
     }
+    // Served from below, its back is a fence as its other sides are.
+    if (name === back && fromBelow(p.id)) {
+      run('', 0, span)
+      continue
+    }
     const gateBay = along * baysPerCell + Math.floor(baysPerCell / 2)
     run(':a', 0, gateBay * bay)
     run(':b', (gateBay + 1) * bay, span)
   }
   for (const piece of ends.pieces) {
+    if (piece.asset === 'gate.keeper' && fromBelow(p.id)) {
+      out.push(doorEntity(piece.key, back, ends.back.gate, tint))
+      continue
+    }
     // art/zoo: an upgraded platform is replaced by the tower, keeping its key, place, scale and yaw; its clip makes it
     // a live instance, so spaceSigns can turn its roof badge to the camera.
     if (piece.asset === 'platform.viewing' && tower) {
@@ -497,7 +507,9 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
     if (isLane(park.kind[c]!) && laneShown(c)) lane.push(centre(c))
     if (isPath(park.kind[c]!)) walks.push(centre(c))
   }
-  out.push(...lanePieces(lane, lanePorts(park), walks, 'builder'))
+  const below = staffwayOf(park, laneShown)
+  if (below) out.push(...below.pieces)
+  out.push(...lanePieces(below ? lane.filter((p) => below.road.has(Math.floor(p.z / M) * W + Math.floor(p.x / M))) : lane, lanePorts(park), walks, 'builder'))
 
   for (const b of park.buildings) {
     if (b.id === skip) continue
@@ -570,7 +582,10 @@ const meadows = new WeakMap<FbPark, MeadowView>()
 export function fbMeadow(park: FbPark): MeadowView {
   const known = meadows.get(park)
   if (known) return known
-  const rides = rideRoomOf(park), out: MeadowView = { ...meadowIn(park), ...wearsOnWalks(park), ...(rides ? { rides } : {}) }
+  const rides = rideRoomOf(park), own = meadowIn(park), over = bareOver(park)
+  // Over a tunnel the meadow goes on.
+  const grown = over.grown.length ? { clear: [...own.clear, ...over.grown.map((c) => c as SiteCell)], over: [...(own.over ?? []), ...over.bare] } : {}
+  const out: MeadowView = { ...own, ...grown, ...wearsOnWalks(park), ...(rides ? { rides } : {}) }
   meadows.set(park, out)
   return out
 }
