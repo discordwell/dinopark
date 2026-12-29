@@ -114,7 +114,9 @@ try {
   if (!way) throw new Error(`no arch of ${from.id} whose paving he can walk along`)
   const measured = async (name: string, over: readonly Spot[] | null, s = seconds): Promise<void> => {
     const load = loadavg()[0]!, r = await page.evaluate(({ over, s }) => new Promise<{ gaps: number[]; own: number[]; over: number; gone: number; zones: string }>((done) => {
-      const he = (window as unknown as Hooked).__pace!(over, false), gaps: number[] = [], own: number[] = []
+      const he = (window as unknown as Hooked).__pace!(over, false), gaps: number[] = [], own: number[] = [], gl = document.querySelector('canvas')!.getContext('webgl2')!
+      // What was drawn in one go to bring him here is done by the card before the clock begins.
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
       let last = performance.now()
       const began = last
       const tick = (now: number): void => {
