@@ -5,7 +5,7 @@ import { act } from '../frontback/actions.ts'
 import { playRunning } from '../running/play.ts'
 import { penEnds, squareCells, sideOf, type FbPark } from '../frontback/park.ts'
 import { TOWER_KIND } from './fbWords.ts'
-import { TOWER_HAND, towerAt, towerMarks, towerPlaces, towerRows, towerSays } from './towerHand.ts'
+import { TOWER_HAND, towerAt, towerPlaces, towerRows, towerSays } from './towerHand.ts'
 
 /** Three zoos at the end of their last goal, their towers taken down: in the third two or three can stand. */
 const parks: readonly FbPark[] = [1, 2, 3].map((seed) => playRunning(seed, 'careful').run.park).map((park) => ({ ...park, cashM: 100, pens: park.pens.map(({ tower: _, ...p }) => p) }))
@@ -36,11 +36,4 @@ describe('the viewing tower in the hand', () => {
     const far = park.kind.findIndex((_, c) => towerAt(park, c) === null)
     expect(far).toBeGreaterThanOrEqual(0)
     expect(towerSays(park, towerAt(park, far)).text).toBe(TOWER_HAND.where)
-  })
-  it('marks every platform, those where one can stand the strongest', () => {
-    for (const park of parks) {
-      const marks = towerMarks(park, null), of = new Map(marks.map((m) => [m.cell, m.opacity]))
-      for (const a of towerPlaces(park)) for (const b of towerPlaces(park)) if (a.priceM !== null && b.priceM === null) expect(of.get(a.cell)).toBeGreaterThan(of.get(b.cell)!)
-    }
-  })
-})
+  })})

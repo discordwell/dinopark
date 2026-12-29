@@ -55,10 +55,6 @@ export function towerAt(park: FbPark, cell: number | null): TowerAt | null {
   return towerPlaces(park).find((t) => t.pen === own) ?? (near && cheb(near.cell, cell) <= 1 ? near : null)
 }
 
-/** The platforms: gold where one can stand, paler the more is missing, and white under the pointer. */
-export const towerMarks = (park: FbPark, at: TowerAt | null): readonly { readonly cell: number; readonly colour: string; readonly opacity: number }[] =>
-  towerPlaces(park).map((t) => ({ cell: t.cell, colour: t.pen === at?.pen && t.priceM === null ? '#ed4034' : '#ffb928', opacity: t.pen === at?.pen || t.priceM !== null ? 1 : t.have === SCENE_SPECIES - 1 ? 0.75 : 0.4 }))
-
 /** All of it in the zoo: the price first, red where he has not so much, the guests it would bring, and what is in view or missing. */
 export function towerRows(park: FbPark, at: TowerAt | null): readonly HandLine[] {
   const says = towerSays(park, at)

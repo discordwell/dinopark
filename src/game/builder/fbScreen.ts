@@ -103,6 +103,8 @@ export interface RunningPart {
   readonly ask?: string | null
   /** The viewing tower has a tile among the buildings: in his hand or not. */
   readonly tower?: { readonly on: boolean; readonly priceM: number } | null
+  /** And in his hand the platforms it could stand on (towerRings.ts). */
+  readonly rings?: Object3D | null
   /** The piece of the garden he points at with nothing in hand, and whose sign hangs before it (bar/boards.ts). */
   readonly piece?: { readonly id: number; readonly sign: number | null } | null
   /** The keepers on their rounds. */
@@ -1412,7 +1414,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         keepers: m.running.keepers, life: m.running.life, poses: m.running.poses, also: m.running.also, play: m.running.play,
         commandCenters: [{ x: room.x, z: room.z, span: room.span, corner: room.corner as never, occupied: true, watchMetres: 0 }],
         coverage,
-        extra: m.phase.kind === 'build' ? handObject(m.park, hand, scene.metresPerPixel()) ?? crosses(m.running.garden?.after ?? m.park, hand ? [] : m.running.garden?.crossed ?? m.running.crossed ?? [], scene.metresPerPixel()) : handObject(m.park, null, 0),
+        extra: m.running.rings ? m.running.rings : m.phase.kind === 'build' ? handObject(m.park, hand, scene.metresPerPixel()) ?? crosses(m.running.garden?.after ?? m.park, hand ? [] : m.running.garden?.crossed ?? m.running.crossed ?? [], scene.metresPerPixel()) : handObject(m.park, null, 0),
       })
     },
     hover: () => scene.hover() as number | null,
