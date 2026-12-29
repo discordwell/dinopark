@@ -8,10 +8,9 @@ import type { Isle } from '../../core/areas/state.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
-import { SAY_BROOD } from './broodWords.ts'
 
 export const PAIR_SAYS = {
-  free: 'New pair', mate: 'Find a mate',
+  free: 'New pair', mate: 'Find a mate', none: 'No room for another pair.',
   nursery: 'Build a nursery', both: 'Move both', move: (name: string): string => `Move ${name}`, room: (name: string): string => `Make room, move ${name}`, buy: (kind: string): string => `Buy a ${kind}`,
 } as const
 
@@ -40,7 +39,7 @@ export const keyOf = (p: NewPair): string => p.two.map((o) => o.who).join()
 /** `rows`: null while they are looked for. `only`: of one animal, and no list of all. */
 export function pairsHtml(rows: readonly NewPair[] | null, only: boolean, cashM: number): string {
   return `<div class="hd"><h3>${only ? PAIR_SAYS.mate : PAIR_SAYS.free}</h3><button class="x" data-b="shut" aria-label="Close">&#10005;</button></div><div class="two">${rows === null ? '<div class="dim">…</div>' : rows.map((p) =>
-    `<button data-b="pairGo" data-v="${keyOf(p)}" ${p.priceM > cashM ? unpaid(p.priceM) : ''}><i>${p.two.map((o) => animalHead(o.species, o.coat ?? null, o.genes)).join('')}</i><span>${p.two.map((o) => esc(o.name)).join(', ')}<small>${esc(what(p))}</small></span><span class="pr">${money(p.priceM)}</span></button>`).join('') || `<div class="dim">${esc(SAY_BROOD.about)}</div>`}</div>`
+    `<button data-b="pairGo" data-v="${keyOf(p)}" ${p.priceM > cashM ? unpaid(p.priceM) : ''}><i>${p.two.map((o) => animalHead(o.species, o.coat ?? null, o.genes)).join('')}</i><span>${p.two.map((o) => esc(o.name)).join(', ')}<small>${esc(what(p))}</small></span><span class="pr">${money(p.priceM)}</span></button>`).join('') || `<div class="dim">${PAIR_SAYS.none}</div>`}</div>`
 }
 
 /** Milliseconds of a frame it may take: some hundred in all, while he waits for the list and nothing on the page moves. */
