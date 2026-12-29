@@ -9,7 +9,7 @@ import { viewsLost, worksBy } from '../frontback/laneOff.ts'
 import { chalkGround } from '../frontback/coasterWay.ts'
 import { sideOf, squareCells, type FbPark, type Turn } from '../frontback/park.ts'
 import { penOptions } from '../frontback/players.ts'
-import { STAR_ROUND } from '../frontback/rules.ts'
+import { hasKeepers } from '../frontback/rules.ts'
 import { drawsOf } from '../running/sights.ts'
 import { richOf } from './bestTurn.ts'
 
@@ -36,7 +36,7 @@ function comesTo(rich: FbPark, a: SetDown): (GoodSpot & { readonly lost: number;
   if (!out.ok) return null
   const mine = reading(out.park).pens.find((p) => p.pen.id === rich.nextId)!, soon = withLanesToCome(out.park)
   return {
-    corner: a.corner, turn: a.turn, priceM: out.priceM, fed: rich.round < STAR_ROUND.kept || mine.kept, clear: !worksBy(soon).get(rich.nextId)!.length, whole: soon.decor === rich.decor,
+    corner: a.corner, turn: a.turn, priceM: out.priceM, fed: !hasKeepers(rich) || mine.kept, clear: !worksBy(soon).get(rich.nextId)!.length, whole: soon.decor === rich.decor,
     lost: viewsLost(withLanesToCome(rich), soon).length, rate: (drawsOf(out.park) - drawsOf(rich)) / Math.max(out.priceM, 1),
   }
 }

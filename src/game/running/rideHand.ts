@@ -12,6 +12,7 @@ import { cellOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { rideById } from '../../core/frontback/rides.ts'
 import type { CoasterHold } from '../../core/view/coasterView.ts'
 import type { HandRow, Hold, LineDoes } from '../../core/view/lineView.ts'
+import type { LinePost } from '../../core/frontback/park.ts'
 import { RIDE_GROUPS } from '../../core/view/lineWords.ts'
 import type { SoundName } from '../../contract/view.ts'
 import type { Placed } from '../builder/gondolaScene.ts'
@@ -56,6 +57,8 @@ export interface RideHost {
   /** On the island: how many of the zoo's guests one of its own stands for, in number and in what he pays; and its own account of what an act would do. */
   readonly per?: number
   does?(action: Action): LineDoes
+  /** What a post he is about to set would spoil of what is not a ride of the zoo's own. */
+  spoils?(post: LinePost): readonly HandRow[]
   /** On the island: how many come to ride one that stands, and what else it is to the place, in words for its card. */
   here?(ride: number): { readonly guests: number; readonly says: string } | null
   /** He may sit in a ride of his himself (R405). Absent, or false: there is no such thing, and nothing says a word of it. */

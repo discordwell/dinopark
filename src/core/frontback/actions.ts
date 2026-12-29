@@ -22,7 +22,7 @@ import { glassLeft, tunnelsOf } from './tunnel.ts'
 import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, waitOf } from './iceAge.ts'
 import { keepLookout, lookoutOf } from './inView.ts'
 import { laneOff, type Before, type Standing } from './laneOff.ts'
-import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark, towersWith } from './rules.ts'
+import { brokenThing, hasKeepers, mendPriceM, mendTurns, readPark, towersWith } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, wayTo, type Field, type Mode } from './ways.ts'
 import { GIVEN, PLATES, PLATE_MAX, SCENERY, SCENERY_SELLS, forLooks, type SceneryKind } from '../data/scenery.ts'
 import { WALK, WALK_PIECES } from '../data/corners.ts'
@@ -240,7 +240,7 @@ export function beyondPurse(park: FbPark, action: Action): boolean {
   // With what is moved taken up.
   const from = action.type === 'move' ? lifted(park, action.id) : park, leastM = (mode: Mode, cell: number): number => (cell < 0 ? 0 : leastField(from, mode).dist[cell]!)
   const { front, back } = endsOf(action.corner, pen ? sideOf(pen) : BUILDING_SIDE, action.turn)
-  return ownM + (pen ? leastM('path', front) + (park.round >= STAR_ROUND.kept ? leastM('lane', back) : 0) : leastM('lane', front)) > hasM
+  return ownM + (pen ? leastM('path', front) + (hasKeepers(park) ? leastM('lane', back) : 0) : leastM('lane', front)) > hasM
 }
 
 /** The cells a footprint covers, or the first reason it cannot stand there. */
@@ -323,7 +323,7 @@ function houseCells(base: FbPark, b: Pick<FbBuilding, 'corner' | 'turn'>): numbe
 /** Puts a pen down with its ends laid (04 3.2): the path to its front, the lane to its back once lanes exist. `steps`: filled with how far from food the lanes it chose between would have it (Tried). */
 function standPen(draft: Draft, base: FbPark | null, pen: FbPen, cells: readonly number[], steps: number[] = []): { priceM: number; laid: Laid } | Refusal {
   const { front, back } = penEnds(pen)
-  const lanes = draft.round >= STAR_ROUND.kept
+  const lanes = hasKeepers(draft)
   occupy(draft, cells, KIND.pen, pen.id)
   const path = lay(draft, base, 'path', front, cells)
   if (!path) return { code: 'no-path', cell: front }
@@ -449,7 +449,7 @@ function rule(park: FbPark, action: Action): Outcome {
     }
     case 'building': {
       const spec = FB_BUILDING[action.kind]
-      if (spec.round > park.round) return refuse({ code: 'not-yet', round: spec.round })
+      if (spec.round > park.round && !(action.kind === 'yard' && hasKeepers(park))) return refuse({ code: 'not-yet', round: spec.round })
       const cells = houseCells(park, action)
       if (!Array.isArray(cells)) return refuse(cells)
       const draft = draftOf(park)
@@ -726,9 +726,9 @@ function rule(park: FbPark, action: Action): Outcome {
 }
 
 const toCome = new WeakMap<FbPark, FbPark>()
-/** The park as it stands once its keepers' lanes are laid: before there are any, what the letter that brings them will do. */
+/** The park as it stands once its keepers' lanes are laid: before there are any, what will be laid as they come. */
 export function withLanesToCome(park: FbPark): FbPark {
-  if (park.round >= STAR_ROUND.kept || !park.sightlines || !park.pens.length) return park
+  if (hasKeepers(park) || !park.sightlines || !park.pens.length) return park
   let out = toCome.get(park)
   if (!out) toCome.set(park, (out = layLanesForStandingPens({ ...park, cashM: 1e6 })))
   return out

@@ -20,7 +20,7 @@ import { eveningOn } from './light.ts'
 import { setPark, settled } from './rounds.ts'
 import { tell, type Run } from './state.ts'
 import { talkAfter } from './weight.ts'
-import { STEP_TICKS, breakOf, comingOf, isOwed, moment, namedOn, nextOf, owedOf, quieted, steppedOn, type Goes, type Herd, type Next } from './unrest.ts'
+import { STEP_TICKS, breakOf, comingOf, foretold, holdsOf, isOwed, moment, namedOn, nextOf, owedOf, quieted, reckoned, steppedOn, stirsOf, weaker, type Goes, type Herd, type Next } from './unrest.ts'
 import { STORM } from '../data/storm.ts'
 import { canGo, hasCurrent, isClosed, outOfMonth, soonerOf, stirsMost, stormShut, stormsOn, withStorm } from './storm.ts'
 import { eveningAhead } from './evening.ts'
@@ -40,8 +40,12 @@ function herdOf(run: Run): Herd | null {
 const restLeft = (run: Pick<Run, 'met' | 'tick' | 'lastOver'>): number => (run.met.length ? Math.max(0, UNREST.rests - (run.tick - run.lastOver) / MONTH_TICKS) : 0)
 /** Who goes next, by itself or in a storm, and in how many ticks, as the zoo stands. */
 function nextIn(run: Run): { readonly next: Next | null; readonly ticks: number } {
-  const h = herdOf(run)
-  return h ? soonerOf(nextOf(h), run.storms?.now, run.tick, moment(run.seed, run.met.length), run.met.length ? run.tick - run.lastOver : null, (_, next) => next) : { next: null, ticks: Infinity }
+  const h = herdOf(run), first = h && nextOf(h)
+  if (!h) return { next: null, ticks: Infinity }
+  const late = moment(run.seed, run.met.length), since = run.met.length ? run.tick - run.lastOver : null
+  // Who it is then, and who goes with it (unrest.ts foretold); when it can be, as it stands.
+  const next = first && { ...(nextOf(foretold(h, reckoned(first, late, since, run.tick))) ?? first), months: first.months, near: first.near }
+  return soonerOf(next, run.storms?.now, run.tick, late, since, (_, of) => of)
 }
 /** Who is next as the zoo stands, and in how many months; null where nobody can go. */
 export function nextNow(run: Run): Next | null {
@@ -57,6 +61,10 @@ export function comingNow(run: Run): readonly Goes[] {
   comes.set(run, { park, tick, unrest, storms, all })
   return all
 }
+/** Its pens by their fences, the weakest first. */
+export const pensByFence = (run: Run): readonly number[] => [...holdsOf(run)].sort(weaker).map((h) => h.pen)
+/** Whether a wire fence holds this one for good, so that a strong one would be money for nothing. Before it is settled who is owed the first escape it can be said of nobody. */
+export const wireEnough = (run: Run, pen: number): boolean => (run.met.length > 0 || (run.first !== undefined && run.first !== pen)) && stirsOf(run.park).find((s) => s.pen === pen)?.wireDoes === true
 /** Each step of the clock: the zoo's animals grow more restless, or less. While people camp by a fence it goes twice as fast. */
 export function unrestTick(run: Run): void {
   if (run.tick % STEP_TICKS !== 0) return

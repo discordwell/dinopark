@@ -141,7 +141,7 @@ export const BAR_CSS = `
 .b .b-chart .b-key{position:relative;flex:1 1 0;max-width:40px;display:flex;align-items:flex-end;justify-content:center;gap:1px;padding:0 1px 18px;background:none;box-shadow:inset 0 -18px 0 -17px var(--b-ink);border-radius:0}.b .b-chart .b-key:hover{background:var(--b-sunk)}.b .b-chart .b-key.on{background:var(--b-sunk);color:inherit}
 .b-chart i{display:block;width:9px;min-height:1px;background:var(--b-in)}.b-chart i.gone{width:6px;background:var(--b-out)}.b-chart i.of{width:16px;background:var(--b-ink)}
 .b-chart .b-key>span{position:absolute;left:0;right:0;bottom:1px;text-align:center;font-size:var(--b-small);color:var(--b-dim)}.b-chart .b-key.on>span{color:var(--b-ink);font-weight:700}
-.b-chart em{position:absolute;left:0;right:0;height:0;border-top:2px dashed var(--b-act-on);pointer-events:none}.b-chart em span{position:absolute;right:0;bottom:2px;font:600 var(--b-small)/1 var(--b-type)}
+.b-chart em{position:absolute;left:0;right:0;height:0;border-top:2px dashed var(--b-act-on);pointer-events:none}
 .b-sides{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;padding:2px 12px 8px}.b-sides h3{display:flex;margin:4px 0 2px;font:700 var(--b-size)/1.3 var(--b-type)}.b-sides h3 b{margin-left:auto}
 .b-sides h3::before{content:"";align-self:center;width:9px;height:9px;margin-right:6px;background:var(--b-in)}.b-sides h3.gone::before{background:var(--b-out)}
 .b-sides p{display:flex;gap:8px;margin:0;line-height:20px}.b-sides p span{flex:1;color:var(--b-dim)}

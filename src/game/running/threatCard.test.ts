@@ -35,12 +35,12 @@ afterEach(() => { vi.unstubAllGlobals(); made = []; over = false; page.clear() }
 
 const row = (key: string, more: Partial<ThreatRow> = {}): ThreatRow => ({ key, name: key, species: 'velociraptor', where: 'Zoo', when: 'any time now', soon: true, lacks: null, why: null, fence: { priceM: 1, affordable: true }, fenced: false, ...more })
 /** The window over a ground whose animals can be fenced, and what there is to press on it. */
-function opened(names: string[], cashM = 60) {
+function opened(names: string[], cashM = 60, quiet: readonly string[] = [], next: readonly string[] = []) {
   const wired = new Set<string>(), helped: string[] = [], overlay = fakePage()
   let storm: StormRow | null = null
   const card = createThreatCard(overlay, { fence: (keys) => { for (const k of keys) { wired.add(k); cashM -= 1 } }, open() {}, helps: (key, how) => void helped.push(`${key}:${how}`), closes(shut) { storm = storm && { ...storm, shut } }, station: () => void helped.push('station') })
-  const of = (key: string): ThreatRow => (wired.has(key) ? row(key, { fence: null, fenced: true, when: null, soon: false }) : row(key, { fence: { priceM: 1, affordable: cashM >= 1 } }))
-  const draw = (): void => { const view: ThreatCardView = { rows: names.filter((n) => !wired.has(n)).map(of), of, cashM, storm }; card.frame(view, 0.1) }
+  const of = (key: string): ThreatRow => (wired.has(key) ? row(key, { fence: null, fenced: true, when: null, soon: false }) : row(key, { fence: { priceM: 1, affordable: cashM >= 1 }, next: next.includes(key) }))
+  const draw = (): void => { const view: ThreatCardView = { rows: names.filter((n) => !wired.has(n)).map(of), pens: () => quiet.map(of), of, cashM, storm }; card.frame(view, 0.1) }
   const el = card.el as unknown as Fake
   card.toggle()
   draw()
@@ -107,6 +107,35 @@ it('has the storm over all of them, with the zone to close, and to open again, a
   w.press(of('station')!)
   expect(w.helped).toEqual(['station'])
   expect(w.card.isOpen()).toBe(false)
+})
+
+it('lists the pens while nobody is named, and the one he fences keeps its row', () => {
+  const w = opened([], 60, ['Frank', 'Otto'])
+  expect(w.rows()).toEqual(['Frank', 'Otto'])
+  expect(w.el.innerHTML).toContain('All fences hold.')
+  expect(w.buttons().some((b) => b.text.startsWith('Fence all'))).toBe(false)
+  w.press(w.buttons().find((b) => b.data.action === 'fence' && b.data.key === 'Frank')!)
+  expect([...w.wired]).toEqual(['Frank'])
+  expect(w.rows()).toEqual(['Frank', 'Otto'])
+  expect(w.el.innerHTML).toContain('Electric fence')
+})
+
+// Out came two, and the mark had stood by one of them (704, home/answers, 2026-12-29).
+it('has two that go together in one row, by both names, and fences both with one key', () => {
+  const w = opened(['Archie', 'Penny', 'Otto'], 60, [], ['Archie', 'Penny'])
+  expect(w.rows()).toEqual(['Archie', 'Penny', 'Otto'])
+  expect(w.el.innerHTML.match(/class="who[ "]/g)).toHaveLength(2)
+  expect(w.el.innerHTML.match(/>Next</g)).toHaveLength(1)
+  const key = w.buttons().find((b) => b.data.action === 'both')!
+  expect(key).toMatchObject({ live: true, text: 'Fence both $2.0M' })
+  w.press(key)
+  expect([...w.wired]).toEqual(['Archie', 'Penny'])
+  // They keep their row under the pointer, with a tick; and one alone is what the window is for.
+  expect(w.el.innerHTML.match(/class="who[ "]/g)).toHaveLength(2)
+  expect(w.buttons().some((b) => b.data.action === 'both')).toBe(false)
+  const poor = opened(['Archie', 'Penny'], 1, [], ['Archie', 'Penny'])
+  expect(poor.buttons().find((b) => b.data.action === 'both')).toMatchObject({ live: false })
+  expect(poor.buttons().some((b) => b.text.startsWith('Fence all'))).toBe(false)
 })
 
 it('fences all of them with one button, whose price is theirs together, and says what is missing where it cannot be paid', () => {

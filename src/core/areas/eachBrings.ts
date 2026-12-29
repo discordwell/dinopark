@@ -51,20 +51,29 @@ export function cellsOf(a: Area, kind: HoldingKind, id: number): readonly number
   return Array.from({ length: site.owner.length }, (_, c) => c).filter((c) => site.owner[c] === own)
 }
 
+const alone = new WeakMap<Isle['areas'], Map<string, Brings | undefined>>()
+/** One of them alone, for its own card: remembered as long as nothing is changed, for a card is drawn anew each frame. */
+export function bringsOf(isle: Isle, { area, kind, id }: Holding): Brings | undefined {
+  const of = alone.get(isle.areas) ?? new Map<string, Brings | undefined>(), key = `${area}|${kind}|${id}|${isle.planes}|${isle.town}`
+  alone.set(isle.areas, of)
+  if (!of.has(key)) { const a = isle.areas.find((x) => x.id === area), t = a && thingsIn(a).find((x) => x.kind === kind && x.id === id); of.set(key, a && t && worthOf(isle, readIsle(isle), a, t)) }
+  return of.get(key)
+}
 const upkeep = (r: IsleReading): number => r.areas.reduce((n, a) => n + a.costsM, 0), net = (r: IsleReading): number => r.takesM - r.costsM
 const kept = new WeakMap<Isle['areas'], { readonly planes: number; readonly town: boolean; readonly all: readonly Brings[] }>()
+/** What a month has less of without it; none where it cannot be taken away. */
+function worthOf(isle: Isle, now: IsleReading, a: Area, { by, ...thing }: Gone): Brings | undefined {
+  let then: IsleReading
+  // What taking it away costs or brings back is none of a month's.
+  if ('do' in by) { const out = tryAct({ ...isle, cashM: 1e6 }, by); if (!out.ok) return undefined; then = out.after } else then = readIsle({ ...isle, areas: isle.areas.map((x) => (x === a ? by : x)) })
+  const costsM = upkeep(now) - upkeep(then), leavesM = net(now) - net(then)
+  return { ...thing, bringsM: leavesM + costsM, costsM, leavesM }
+}
 /** Every thing that can be sold or brings something, zone by zone, those that leave least first: about a thousandth of a second each, and remembered as long as nothing is changed. */
 export function eachBrings(isle: Isle): readonly Brings[] {
   const known = kept.get(isle.areas)
   if (known && known.planes === isle.planes && known.town === isle.town) return known.all
-  // What taking it away costs or brings back is none of a month's.
-  const rich: Isle = { ...isle, cashM: 1e6 }, now = readIsle(isle)
-  const all = isle.areas.flatMap((a) => thingsIn(a).flatMap(({ by, ...thing }): Brings[] => {
-    let then: IsleReading
-    if ('do' in by) { const out = tryAct(rich, by); if (!out.ok) return []; then = out.after } else then = readIsle({ ...isle, areas: isle.areas.map((x) => (x === a ? by : x)) })
-    const costsM = upkeep(now) - upkeep(then), leavesM = net(now) - net(then)
-    return [{ ...thing, bringsM: leavesM + costsM, costsM, leavesM }]
-  }).sort((p, q) => p.leavesM - q.leavesM))
+  const now = readIsle(isle), all = isle.areas.flatMap((a) => thingsIn(a).flatMap((t) => worthOf(isle, now, a, t) ?? []).sort((p, q) => p.leavesM - q.leavesM))
   kept.set(isle.areas, { planes: isle.planes, town: isle.town, all })
   return all
 }

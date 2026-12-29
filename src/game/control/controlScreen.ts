@@ -11,7 +11,7 @@ import { isStopped } from '../front/stopped.ts'
 import { CONTROL_TICKS } from '../../core/data/control.ts'
 import { arrives } from '../../core/control/forecast.ts'
 import { CALLS } from '../../core/view/controlWords.ts'
-import { clearsFirst } from '../../core/control/clearing.ts'
+import { clearsFirst, type Clears } from '../../core/control/clearing.ts'
 import { giveOrder, resumeEscape, startEscape, stepEscape, takes, type Fight } from '../../core/control/escape.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { SITE_X, SITE_Y, type Spot } from '../../core/control/ground.ts'
@@ -135,6 +135,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   /** Seconds into the beat, seconds since it opened, seconds since the last tick of the rules. */
   let t = 0, clock = 0, acc = 0
   let result: EscapeResult | null = null
+  /** He has clicked the result away. */
+  let read = false
   /** Seconds with nothing loose. */
   let calm = 0
   let closed = false
@@ -292,10 +294,16 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   const armsNow = (): Arms => { const id = held ?? chosen(); return id !== null ? e.units[id]!.arms : mine.filter((x) => armed(x) && x.arms === 'lethal').length * 2 > mine.filter(armed).length ? 'lethal' : 'stun' }
   /** The chosen team takes these, or all of them do; whoever has them already is confirmed in it. */
   const loads = (arms: Arms): void => { const id = held ?? choice.now(), order: Order = { kind: 'arms', arms, ...(id === null ? {} : { unit: id }) }; if (takes(e, order)) give(order); else sound.play('ui.click', 0.5) }
-  /** One press sends away those the nearest danger is about to reach (core/control/clearing.ts); others he clicks on. */
-  let next: { readonly tick: number; readonly at: Spot | null } | null = null
-  const clearsNext = (): Spot | null => (next?.tick === e.tick ? next : (next = { tick: e.tick, at: clearsFirst(e) })).at
-  const clears = (): void => { const at = clearsFirst(e); if (at) give({ kind: 'clear', at }); else sound.play('ui.refuse', 0.6) }
+  /** One press sends away those by the animal he has just clicked, or by the one that attacks first (core/control/clearing.ts); others he clicks on. The ring on the map, the button's words and what is called over it all ask here. */
+  let next: { readonly key: string; readonly to: Clears | null } | null = null, meant: number | null = null
+  const clearsNext = (): Clears | null => { const key = `${e.tick}|${meant}|${e.cleared.length}`; return (next?.key === key ? next : (next = { key, to: clearsFirst(e, meant) })).to }
+  /** Those he has sent the guests away from. */
+  const cleared = new Set<number>()
+  const clears = (): void => {
+    const to = clearsNext()
+    if (!to) return sound.play('ui.refuse', 0.6)
+    if (give({ kind: 'clear', at: to.at })) { if (to.beast !== null) cleared.add(to.beast); meant = null }
+  }
   /** A click on guests, with no team chosen, clears the place about them. */
   const guestsAt = (p: { x: number; y: number }): Spot | null => {
     const at = onGround(lens, p)
@@ -320,6 +328,9 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   const clicked = (el: HTMLElement): void => { if (answered !== el) presses(el); answered = null }
   const onDown = (ev: PointerEvent): void => {
     if (!holder.contains(ev.target as Node)) return
+    // A click on the result has read it, and one more is back at the desk at once; not one that was meant for the map as the result came.
+    if (beat === 'bill' && t >= REACTS && !(ev.target instanceof Element && ev.target.closest('.b-ask'))) { read = true; return }
+    if (beat === 'back' && !waiting && read) { t = TURN_SECONDS; return }
     // While the chair turns there is nothing under the hand: heard, and no more.
     if (!inside()) { if (beat === 'there' || beat === 'back') sound.play('ui.refuse', 0.35); return }
     ev.preventDefault()
@@ -347,6 +358,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     if (ev.button === 2) { if (id !== null) { sendTo(id, p); choice.sent() } return }
     if (beast !== null) {
       const who = id ?? soonest(e.beasts[beast]!)
+      meant = beast
       if (who === null) return sound.play('ui.refuse', 0.5)
       give({ kind: 'send', unit: who, aim: { beast } })
       if (id !== null) choice.sent()
@@ -378,6 +390,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     sendTo(id, may.find((q) => beastNear(q) !== null) ?? may[0]!)
   }
   const onKey = (ev: KeyboardEvent): void => {
+    if (beat === 'bill' && t >= REACTS && !ev.repeat && (ev.key === 'Escape' || ev.key === 'Enter')) read = true
     if (beat !== 'fight' || ev.repeat || ev.metaKey || ev.ctrlKey) return
     // The teams' own keys, from the left.
     const id = Number(bar.root.querySelectorAll<HTMLElement>('.ctl-card')[Number(ev.key) - 1]?.dataset.unit ?? NaN)
@@ -418,7 +431,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const p = point && !overBar && moved && beat === 'fight' && again ? point : null
     const beast = p ? beastNear(p) : null, gate = p && held === null && beast === null ? gateNear(p) : null, id = held ?? choice.now()
     // The ring that a press on the button would clear, or a click on those under the pointer.
-    const ring = beat !== 'fight' ? null : overClear ? clearsNext() : p && id === null && beast === null && gate === null && over === null ? guestsAt(p) : null
+    const ring = beat !== 'fight' ? null : overClear ? clearsNext()?.at ?? null : p && id === null && beast === null && gate === null && over === null ? guestsAt(p) : null
     if (ring) return { unit: null, at: ring, beast: null, gate: null, clears: true, over }
     return {
       unit: id ?? (beast !== null ? soonest(e.beasts[beast]!) : null), at: p && gate === null && (id !== null || beast !== null) ? onGround(lens, p) : null, beast, gate, clears: false, over,
@@ -435,11 +448,11 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const b = bar.clear.getBoundingClientRect()
     return { from: { x: b.left - 180 * u, y: b.top - 120 * u }, to: { x: b.left + b.width / 2, y: b.top + b.height / 2 }, t: at }
   }
-  /** What is called: the first time, until it is done; and of a quiet one always, till its people are sent away from it. */
+  /** What is called: the first time, until it is done; and of a quiet one whenever the button would send away its people, and till it has. */
   const calls = (): { readonly over: number | 'clear'; readonly text: string } | null => {
     if (beat !== 'fight' || big) return null
     const calm = quietOne()
-    if (calm && !e.orders.some((o) => o.order.kind === 'clear')) return { over: 'clear', text: CALLS.quiet(calm.name) }
+    if (calm && !cleared.has(calm.id) && e.tick >= e.callsAt && clearsNext()?.beast === calm.id) return { over: 'clear', text: CALLS.quiet(calm.name) }
     const it = e.beasts.find((b) => loose(b) && b !== calm), sent = e.orders.some((o) => o.order.kind === 'send')
     if (!first || sent || !it) return null
     const able = mine.filter((x) => usable(x.id) && (first === true || park.buildings.find((b) => b.id === x.building)?.kind === 'control'))[0]
@@ -451,8 +464,9 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const k = mapEl.getContext('2d')!
     const ratio = mapEl.width / width
     k.setTransform(ratio, 0, 0, ratio, 0, 0)
-    picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), threats, shown())
-    bar.sync(e, held ?? chosen(), armsNow())
+    const to = beat === 'fight' && !big ? clearsNext() : null
+    picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), threats, shown(), to?.at ?? null)
+    bar.sync(e, held ?? chosen(), armsNow(), to && to.beast !== null ? e.beasts[to.beast]!.name : null)
     bar.calls(calls())
   }
   paint()
@@ -549,7 +563,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
         acc = 1
         paint()
         bar.bill(result!)
-        if (t >= Math.min(BILL.most, BILL.stands + BILL.aDeath * (result!.deaths?.length ?? 0))) {
+        if (read) bar.billRead()
+        if (read || t >= Math.min(BILL.most, BILL.stands + BILL.aDeath * (result!.deaths?.length ?? 0))) {
           beat = 'back'
           t = 0
           waiting = true

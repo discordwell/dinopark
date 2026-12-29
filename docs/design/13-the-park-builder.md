@@ -24,6 +24,17 @@ After five people who had never seen it (2026-12-29):
 - **The viewing tower is a building** with a tile: in the hand it rings every platform he has and says how many of three kinds are seen there.
 - **A piece of the garden** is taken up by a click, also in a pen, and pulled along while the Garden's tray is open. All of them stay in the hand until Escape.
 
+After five more (2026-12-29):
+
+- **The map stays where he has it.** The whole island stands beside the place of the land's card from the first, so that turning to the land moves nothing. The zoo's view follows his land and not what he builds. At the window's edge it moves (in the zoo alone) once the pointer has rested there for a third of a second, on the map and not on a bar, a tray or a window. What leads to a place (`leadsTo`) moves the map only where that is not in sight.
+- **"Best place"** sets what is in his hand down on that place to be looked at: "Build here" on the sign, or a click on it, pays. A click elsewhere takes it up again and costs nothing (`onPlace`).
+- **Gold squares** are all that are wanted, counted, and the same ones till they are filled (`goldRows.ts`).
+- **What he would lose is said before he pays**: a station whose path runs over the riding trail says so, and a place without that is taken first.
+- **No hint lies over a window**, and red is for a no only.
+- **A new pair is a button.** A free place for one is "New pair", an animal without a mate has "Find a mate": both open the list of who would breed, those that take the least doing first, then the more valuable kind, and a click takes the one that moves into the hand, with the place by its mate marked (`newPairs.ts`, `pairsUi.ts`).
+- **"Move to another zone" takes the animal into the hand at once**, near by or over the whole island, where the zones that take it are lit and named (`carry.ts`, `takers.ts`). Only Escape or the right button puts it into a crate.
+- **A sale is one question.** The second click counts however soon it comes, for one animal; a herd, a hotel and a ride want half a second (`twice.ts`).
+
 Zoom stays (his): from the whole island to one bench. Near by one sees people do things and hears them talk; from far the names are on the pointer.
 
 ## Time

@@ -20,12 +20,27 @@ export function rideGates(area: Hearted): RideGates | null {
 /** Cells a loop may not enter: a ridge, a pen, a range, a building. It crosses paths, lanes and shallow water. */
 const shut = (area: Area, c: number): boolean => area.site.terrain[c] === 'ridge' || isSolid(area.site.kind[c]!)
 
-/** The square a pointer means while a loop is drawn: near the arch home, the arch, so that a loop is closed by going up to it. */
+/**
+ * The square a pointer means while a loop is drawn. On an arch or the yard behind it, that arch: the one it begins at while nothing is drawn ("No way through" was said on the ring round it,
+ * 2026-12-29), else the arch home. On open ground by the arch home the arch too, once that closes a loop that is long enough; before that it is a stretch like any other.
+ */
 export function rideAim(area: Area, line: readonly number[], at: number): number {
   const g = rideGates(area)
-  if (!g || line.length < 8) return at
-  return Math.max(Math.abs(xOf(at) - xOf(g.home)), Math.abs(yOf(at) - yOf(g.home))) <= 2 ? g.home : at
+  if (!g || at < 0) return at
+  const by = (gate: number): boolean => cheb(at, gate) <= 2, stands = shut(area, at)
+  if (line.length <= 1 && stands && by(g.out) && cheb(at, g.out) <= cheb(at, g.home)) return g.out
+  if (!by(g.home) || at === g.home) return at
+  return stands || line.length + (rideOn(area, line, g.home)?.length ?? -N) >= RIDE.least ? g.home : at
 }
+
+/** Whether with this line drawn no way is left to the arch home. Of one that is not begun, or has come home, never. */
+export function shutsHome(area: Area, line: readonly number[]): boolean {
+  const g = rideGates(area)
+  return g !== null && line.length > 1 && line.at(-1) !== g.home && rideOn(area, line, g.home) === null
+}
+
+/** Where the line finds no way to `to`: whether it is the line itself that is in the way. */
+export const inOwnWay = (area: Area, line: readonly number[], to: number): boolean => line.length > 1 && rideOn(area, line.slice(-1), to) !== null
 
 /**
  * The way from the line's end to `to`: the shortest that goes round what stands and round the line itself, turning

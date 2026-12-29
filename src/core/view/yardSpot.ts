@@ -7,7 +7,7 @@ import { FB_BUILDING, FB_SPECIES } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
 import { stepsWithFood } from '../frontback/facing.ts'
 import { H, TURNS, W, cellOf, cheb, endsOf, penById, penEnds, plotOnOffer, sideOf, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
-import { STAR_ROUND, keeperSteps } from '../frontback/rules.ts'
+import { hasKeepers, keeperSteps } from '../frontback/rules.ts'
 import { richOf } from './bestTurn.ts'
 import { heldAction, type HandFrame, type Held } from './fbView.ts'
 
@@ -18,7 +18,7 @@ const NEAR = 8, TRIED = 16
 const kept = new WeakMap<FbPark['kind'], Map<string, YardSpot | null>>()
 /** The nearest place that would do it; null where it is fed already, cannot stand there, or no yard near it would feed it. The purse is not asked. */
 export function yardFor(park: FbPark, held: Held, corner: number, turn: Turn): YardSpot | null {
-  if (held.kind === 'stake' || (held.kind === 'part' && held.part.type !== 'pen') || park.round < Math.max(STAR_ROUND.kept, FB_BUILDING.yard.round)) return null
+  if (held.kind === 'stake' || (held.kind === 'part' && held.part.type !== 'pen') || !hasKeepers(park)) return null
   let all = kept.get(park.kind)
   if (!all) kept.set(park.kind, (all = new Map()))
   const key = `${JSON.stringify(held)}:${corner}:${turn}:${park.pens.length}:${park.round}`
@@ -61,7 +61,7 @@ export function yardForHand(park: FbPark, hand: Pick<HandFrame, 'held' | 'corner
  */
 export function hungryThere(park: FbPark, kinds: readonly SpeciesId[]): readonly SpeciesId[] {
   const plot = plotOnOffer(park), bought = withLand(park)
-  if (!plot || !bought || park.round < Math.max(STAR_ROUND.kept, FB_BUILDING.yard.round)) return []
+  if (!plot || !bought || !hasKeepers(park)) return []
   const walk = stepsWithFood(bought)
   return kinds.filter((species) => {
     const side = sideOf(species)
