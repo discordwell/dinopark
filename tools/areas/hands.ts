@@ -434,8 +434,10 @@ await driveBuild(6000, async (page, url) => {
             if (!from && k === 0 && p.what === 'station') await looksOver('a gondola', p.corner)
           }
           const heard = await hand()
-          await press('.ar .tools [data-action="shelf"][data-id="drawn"]'); await step(0.4)
-          await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button')].find((b) => (b.textContent ?? '').startsWith('Build'))?.click()); await step(0.5)
+          // Its card opens by itself with the last station; the tile in the tray, pressed then, shuts it.
+          const builds = (): Promise<boolean> => page.evaluate(() => { const b = [...document.querySelectorAll<HTMLElement>('button')].find((x) => x.getBoundingClientRect().width > 0 && (x.textContent ?? '').startsWith('Build')); b?.click(); return b !== undefined })
+          if (!(await builds())) { await press('.ar .tools [data-action="shelf"][data-id="drawn"]'); await step(0.4); await builds() }
+          await step(0.5)
           await tells(`a gondola of ${line.posts.length} posts`, a, '', heard)
         }
       }
