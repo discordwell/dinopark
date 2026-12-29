@@ -10,6 +10,8 @@
  * - cable: a high land with its kind's whole hall and no cable to it, though his paper marks one.
  * - shut: the entrance of a zone by a road, which he has not been to and the night still goes to.
  * `--prints`: each leg's ground as its print, to count between two commits how many are another. `--before`: each leg as one begun before 2026-12-29 is laid (Leg.laidBy): its prints are those of version 303. `--legs=1`: the first so many zones of a night alone.
+ * `--things`: in place of all that, of each zone every kind of thing the day draws and how the night has it (src/core/convert), his staff paths as tunnels, and the day's ground against the night's (thingsRun.ts): a line of JSON a
+ * zone, which thingsTable.ts adds up. `--furnished`: every second island is one whose player builds everything there is (src/core/testing/furnishedIsle.ts).
  */
 import { spawn } from 'node:child_process'
 import type { BreachAct } from '../../src/contract/game.ts'
@@ -109,6 +111,12 @@ function* legsOf(isle: Isle): Generator<readonly [string, () => Found[], () => s
 const arg = (name: string, or: string): string => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? or
 const prints = process.argv.includes('--prints'), list = arg('list', '').split(',').filter(Boolean)
 
+const things = process.argv.includes('--things')
+if (things && process.argv.includes('--one')) {
+  const { islandOf } = await import('./thingsRun.ts')
+  islandOf(arg('what', ''))
+  process.exit(0)
+}
 if (process.argv.includes('--one')) {
   const [seed, days, player, purse] = arg('what', '').split(':') as [string, string, IslePlayer, string]
   try {
@@ -128,17 +136,18 @@ if (process.argv.includes('--one')) {
 const days = arg('days', '18,20,22,24').split(','), players = arg('players', 'squares').split(','), purses = arg('purses', '1').split(',')
 // Every island by one player and one purse, turn about, so that the same islands always ask the same.
 const [P, U] = [players.length, purses.length]
-const todo = seedsOf(arg('islands', '1-50')).map(Number).map((s) => `${s}:${days[Math.floor(s / (P * U)) % days.length]}:${players[s % P]}:${purses[Math.floor(s / P) % U]}`)
+const todo = seedsOf(arg('islands', '1-50')).map(Number).map((s) => `${s}:${days[Math.floor(s / (P * U)) % days.length]}:${players[s % P]}:${purses[Math.floor(s / P) % U]}${process.argv.includes('--furnished') && Math.floor(s / (P * U)) % 2 === 1 ? ':all' : ''}`)
 const legs = { zones: 0, roads: 0, broke: 0 }, on = new Map<string, Set<string>>()
 await Promise.all(Array.from({ length: Number(arg('jobs', '3')) }, async () => {
   for (let next = todo.shift(); next !== undefined; next = todo.shift()) {
-    const child = spawn(process.execPath, [import.meta.filename, '--one', `--what=${next}`, ...process.argv.filter((a) => a === '--prints' || a === '--before' || a.startsWith('--legs='))], { stdio: ['ignore', 'pipe', 'inherit'] })
+    const child = spawn(process.execPath, [import.meta.filename, '--one', `--what=${next}`, ...process.argv.filter((a) => a === '--prints' || a === '--before' || a === '--things' || a.startsWith('--legs='))], { stdio: ['ignore', 'pipe', 'inherit'] })
     let out = ''
     child.stdout.on('data', (d) => { out += d })
     await new Promise((done) => child.on('close', done))
     let leg = ''
     for (const line of out.split('\n')) {
       if (/^(ok |NOT)/.test(line)) { leg = line; if (line.includes(' road from ')) legs.roads++; else legs.zones++; if (prints || list.length === 0) console.log(line) }
+      else if (line.startsWith('INV ')) { legs.zones++; console.log(line) }
       else if (line.startsWith('ERR')) { legs.broke++; console.log(line) }
       else if (line.startsWith('      ')) { const what = line.trim().split(' ')[0]!; on.set(what, (on.get(what) ?? new Set()).add(leg)); if (list.length === 0 || list.includes(what)) console.log(list.length === 0 ? line : `${leg.slice(4)}${line.slice(5)}`) }
     }

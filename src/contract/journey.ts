@@ -318,8 +318,8 @@ export interface RoadSpec {
   readonly later?: readonly HeartId[]
   /** R437: a road he was on before 2026-12-27, whose bends were by chance: it goes on as it lay (journey/byChance.ts). Every other turns as the paper has it. */
   readonly byChance?: true
-  /** A road he was on before 2026-12-29: two of its gates may stand nearer than AS_PRINTED.gatesLeast. */
-  readonly laidBy?: LaidBy
+  /** A road he was on before the version changed: in one of 3 and before (305) a hut may stand where its land ends (road.ts `hutsOf`), and in one of 2 two of its gates nearer than AS_PRINTED.gatesLeast. */
+  readonly laidBy?: LaidBy | 3
   /** R432: what those left who sat by it in the evening (camps.ts). Absent: a night from before 2026-12-27, whose stills lie wherever its road's number has them. */
   readonly camps?: readonly CampOnRoad[]
   /** Those of the ten that stand on his land because he built them, and by none of its roads (breach/ownFolk.ts). Absent: he built none. */

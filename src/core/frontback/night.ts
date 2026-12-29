@@ -160,8 +160,14 @@ export const gatesByDay = (park: FbPark, pens: readonly PenState[]): PenState[] 
   return { ...p, ...(front >= 0 ? { front: cell(front) } : {}), ...(back >= 0 && isLane(park.kind[back]!) ? { lane: cell(back) } : {}) }
 })
 
-/** The FbPark as the old core's ParkState, before the cut supplies anything. */
-export function parkStateOf(built: FbPark): ParkState {
+/** What he built for pleasure on a park that is no zone of the island: the zoo and the saved parks. A zone's comes out of the one conversion (convert/handOver.ts). */
+const hisOf = (built: FbPark): Pick<ParkState, 'own' | 'coasters' | 'corners'> => {
+  const own = ownParkOf(built), coasters = ownCoastersOf(built), corners = ownCornersOf(built)
+  return { ...(own === undefined ? {} : { own }), ...(coasters === undefined ? {} : { coasters }), ...(corners === undefined ? {} : { corners }) }
+}
+
+/** The FbPark as the old core's ParkState, before the cut supplies anything. `his`: of the ground as he left it, for a ride's stations go below, and its squares are his by night too. */
+export function parkStateOf(built: FbPark, his: ReturnType<typeof hisOf> = hisOf(built)): ParkState {
   const park = withoutRides(built)
   const leader = leaderOf(park)
   const vc = buildingsOf(park, 'visitorCenter')[0]!
@@ -198,8 +204,6 @@ export function parkStateOf(built: FbPark): ParkState {
   const bunker = controls[0] ? doorSide(controls[0]) : (near((c, onto) => offTheGate(c, onto) && !inAHouse(c, onto)) ?? near(offTheGate) ?? near() ?? farEnd)
   for (const on of [taken, supplied]) on.add(bunker)
   const strongpoint = shelter ? doorSide(shelter) : (near() ?? bunker)
-  // Of the ground as he left it: a ride's stations go below, and its squares are his by night too.
-  const own = ownParkOf(built), coasters = ownCoastersOf(built), corners = ownCornersOf(built)
   return {
     version: 1,
     rulesVersion: RULES_VERSION,
@@ -226,9 +230,9 @@ export function parkStateOf(built: FbPark): ParkState {
     nextId,
     leader: leader === null ? null : penId(leader),
     laid, ...(shelter ? {} : { noShelter: true as const }),
-    ...(own === undefined ? {} : { own }),
-    ...(coasters === undefined ? {} : { coasters }),
-    ...(corners === undefined ? {} : { corners }),
+    ...(his.own === undefined ? {} : { own: his.own }),
+    ...(his.coasters === undefined ? {} : { coasters: his.coasters }),
+    ...(his.corners === undefined ? {} : { corners: his.corners }),
     // 06 rule 2: the park's open grounds as the cut gives them, for the night to walk and the band to read (gameplay's ask, 04:40Z).
     grounds: groundsAtCut(park).map((g) => ({ id: g.id, name: g.name, cells: g.cells.map(cell), front: cell(g.front), back: g.back >= 0 ? cell(g.back) : null, head: g.head, hunter: g.hunter, ...(g.hunter && isPackSpecies(g.species) ? { species: g.species } : {}), out: g.out === 'out' })),
   }

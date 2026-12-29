@@ -94,6 +94,21 @@ function field(spec: RoadSpec, lies: Lies, keeps: readonly Kept[]): Float64Array
   return out
 }
 
+/** A field at any place, between the corners of the grid. */
+function over(f: Float64Array, p: Vec2): number {
+  const u = Math.max(0, Math.min(COLS - 1.001, (p.x - min.x) / G)), v = Math.max(0, Math.min(ROWS - 1.001, (p.z - min.z) / G)), i = Math.floor(u), j = Math.floor(v), [s, t] = [u - i, v - j], k = j * COLS + i
+  return (f[k]! * (1 - s) + f[k + 1]! * s) * (1 - t) + (f[k + COLS]! * (1 - s) + f[k + COLS + 1]! * s) * t
+}
+
+/**
+ * How far inside the land's end a place lies while nothing has been set on the land: for whoever sets something there that he is to come to. What is set there widens the land round it, but not over the wall between two arms nor past a road
+ * that is shut: a hut twenty metres off both arms stood in the middle of that wall, and nobody came to its door (island 861, 2026-12-29).
+ */
+export function landBefore(spec: RoadSpec, lies: Lies): LandEnds['inside'] {
+  const f = field(spec, lies, [])
+  return (p) => over(f, p)
+}
+
 /** The lines on which a field is nothing, each closed or from one edge of the grid to another, the land on the right of whoever goes along it. */
 function outlines(f: Float64Array): Vec2[][] {
   const at = (i: number, j: number): number => f[j * COLS + i]!, next = new Map<string, string>(), place = new Map<string, Vec2>()
@@ -125,10 +140,6 @@ function eased(line: readonly Vec2[], every: number): Vec2[] {
 
 export function landEnds(spec: RoadSpec, lies: Lies, keeps: readonly Kept[], characterAt: (p: Vec2) => LandCharacter): LandEnds {
   const f = field(spec, lies, keeps), stands = new Float64Array(COLS * ROWS).fill(FAR)
-  const over = (f: Float64Array, p: Vec2): number => {
-    const u = Math.max(0, Math.min(COLS - 1.001, (p.x - min.x) / G)), v = Math.max(0, Math.min(ROWS - 1.001, (p.z - min.z) / G)), i = Math.floor(u), j = Math.floor(v), [s, t] = [u - i, v - j], k = j * COLS + i
-    return (f[k]! * (1 - s) + f[k + 1]! * s) * (1 - t) + (f[k + COLS]! * (1 - s) + f[k + COLS + 1]! * s) * t
-  }
   // As the grid reckons it, and no farther than what stands there truly is: round the tip of a wall the grid is out by ten metres.
   const inside = (p: Vec2): number => { const d = over(f, p); return d <= 0 ? d : Math.min(d, over(stands, p)) }
   const runs: LandRun[] = [], lakes: LandWay[] = []
