@@ -8,6 +8,8 @@ import { BUTTON } from './fbWords.ts'
 
 /** On every team's card, whichever house it answers from; two of them are told apart by a numeral. */
 export const TEAM_WORD = 'Guards'
+/** Under the cart of those who fetch an animal once it is quiet or asleep, and are sent by nobody; in capitals, as the names on the map are. */
+export const KEEPERS = 'KEEPERS'
 /** Over a number of seconds, with a clock beside it: what happens when they are over. The first four by what an animal is about to do (core/control/forecast.ts), then how it is stopped, and when those he would send could fire. */
 export const WILL = { has: 'Attacks in', bolts: 'Charges in', men: 'Attacks guards in', out: 'Gone in', stun: 'Asleep in', lethal: 'Dead in', guards: 'Guards in' } as const
 /** Under a ring he clears: who is still in it. */

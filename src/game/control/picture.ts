@@ -11,7 +11,7 @@ import { far, footing, lengthOf, wayTo, type Spot } from '../../core/control/gro
 import { armed, loose, onFoot, reachOf, type Beast, type Escape, type Happening, type Unit } from '../../core/control/state.ts'
 import { COMFORT } from '../../core/view/comfort.ts'
 import { onScreen, type Lens } from '../../core/view/controlFrame.ts'
-import { BEAST_IS, GATE_IS, STILL_IN, WILL } from '../../core/view/controlWords.ts'
+import { BEAST_IS, GATE_IS, KEEPERS, STILL_IN, WILL } from '../../core/view/controlWords.ts'
 import { MANEATER_TAG } from '../../core/view/runWords.ts'
 import type { Figure, FigureName, Figures } from './figures.ts'
 import { clipSeconds, framesOf } from './figures.ts'
@@ -46,10 +46,10 @@ export interface Hand {
 interface Flash { readonly born: number; readonly h: Happening }
 
 /** What an animal is about to do, and when those who are after it have stopped it: worked out once a tick for the picture, the sound and the bar. */
-export interface Threat { readonly beast: Beast; readonly danger: Danger | null; readonly stop: ReturnType<typeof stopOf>; /** It has him before it is stopped. */ readonly late: boolean }
+export interface Threat { readonly beast: Beast; readonly danger: Danger | null; readonly stop: ReturnType<typeof stopOf>; /** It has somebody before it is stopped, or nobody is after it at all: as it stands he dies. */ readonly late: boolean }
 export const threatsOf = (e: Escape): readonly Threat[] => e.beasts.map((beast) => {
   const danger = dangerOf(e, beast), stop = stopOf(e, beast)
-  return { beast, danger, stop, late: danger !== null && danger.kind !== 'out' && danger.guests.length > 0 && danger.seconds < (stop?.seconds ?? 8) }
+  return { beast, danger, stop, late: danger !== null && danger.kind !== 'out' && danger.guests.length > 0 && danger.seconds < (stop?.seconds ?? Infinity) }
 })
 
 /** How far over its feet an animal's body goes, in pixels at 720 high: its name stands there, and a click anywhere on it is a click on it. */
@@ -265,6 +265,8 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         if (numeral_) last.push(() => tag(c, numeral_, { x: p.x + 24 * ui, y: p.y - 20 * ui }, ui))
         if (u.kind === 'keepers') {
           put(at, 'keepers', foot && u.moved > 0.4 ? 'walk' : 'stand', `u${u.id}`, u.face, 'crew', { ghost: true })
+          // They cannot be sent: named as the animals in their pens are, or they are taken for the guards.
+          last.push(() => { c.font = `700 ${10.5 * ui}px ${LOOK.font}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = LOOK.crew; c.fillText(KEEPERS, p.x, p.y + 20 * ui) })
           if (u.mode === 'lead' && u.beast >= 0) { line(c, v, [at, atOf(e.beasts[u.beast]!)]); c.strokeStyle = rgba(LOOK.crew, 0.7); c.lineWidth = 1.4 * ui; c.stroke() }
           continue
         }

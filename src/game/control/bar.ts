@@ -210,8 +210,8 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
         animals.append(box)
       })
       const people = make('', `<span style="color:${r.killed ? LOOK.people : LOOK.dim}">${ICON.dead}${r.killed} ${COUNT_WORD.dead}</span>${r.menHurt ? `<span style="color:${LOOK.crew}">${ICON.man}${r.menHurt} ${COUNT_WORD.men(r.menHurt)}</span>` : ''}`)
-      // Whose fault each was, a line for each.
-      const says = (r.deaths ?? []).map((d) => DEATH_SAYS(d, r.animals.find((a) => a.pen === d.pen)?.name ?? '', ((u) => (u ? `${TEAM_WORD}${numbers.has(u.id) ? ` ${numbers.get(u.id)}` : ''}` : ''))(teams.find((u) => u.building === d.team))))
+      // Whose fault each was, a line for each; two that were alike in one, for how many died stands over it.
+      const says = [...new Set((r.deaths ?? []).map((d) => DEATH_SAYS(d, r.animals.find((a) => a.pen === d.pen)?.name ?? '', ((u) => (u ? `${TEAM_WORD}${numbers.has(u.id) ? ` ${numbers.get(u.id)}` : ''}` : ''))(teams.find((u) => u.building === d.team)))))]
       const lines = make('ctl-deaths')
       for (const text of says) { const p = document.createElement('p'); p.textContent = text; lines.append(p) }
       bill.append(animals, people, ...(says.length ? [lines] : []), make('', money(r.billM), 'strong'))
