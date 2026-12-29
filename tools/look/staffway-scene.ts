@@ -61,7 +61,7 @@ export function photograph(dir: string, look: string, names: readonly string[], 
     const people = atRails(t.park).map((g, i): EntityView => ({ key: `at:${i}`, asset: 'person.guest', at: { x: g.x, y: 0.05, z: g.z }, facing: g.facing, clip: 'idle', clipTime: i, scale: 1.6, length: null, tint: 'none', variant: g.variant }))
     // One pen, and so one keeper on his way below, where a look lets one see him.
     const his = { x: 11.35 * M, z: at.z }, seen = belowAt(t.park, his.x, his.z), to = Math.PI / 2
-    if (seen) people.push({ key: 'below', asset: 'person.keeper', at: { x: seen.x, y: 0.42, z: seen.z }, facing: to, clip: 'walk', clipTime: 0.3, scale: 1.6, length: null, tint: 'none', variant: 1 }, cartBelow('below:cart', seen, to))
+    if (seen) people.push({ key: 'below', asset: 'person.keeper', at: { x: seen.x, y: 0.42, z: seen.z }, facing: to, clip: 'walk', clipTime: 0.3, scale: 1.6, length: null, tint: 'none', variant: 1 }, cartBelow('below:cart', seen, to, 1.6))
     const hotel = areaPiece('resort', { full: true }).root
     hotel.position.set((xOf(t.hotel.corner) + 1.5) * M, 0.03, (yOf(t.hotel.corner) + 1.5) * M)
     hotel.scale.setScalar(0.97)

@@ -182,6 +182,8 @@ export function seenThere(park: FbPark, x: number, z: number): boolean {
   ]))
   return at.some((d) => (d.x - x) ** 2 + (d.z - z) ** 2 < d.r * d.r)
 }
+/** How high over the grass they are set who are seen below it: over all that is pressed there (staffway/under.ts). */
+export const BELOW_Y = 0.42
 /** Where whoever goes by the staff paths is seen below, set on the lawn where the eye finds him through the opening; null: there is ground over him, or the look shows nothing of its inside. */
 export function belowAt(park: FbPark, x: number, z: number): { readonly x: number; readonly z: number } | null {
   const within = asked ? insideOf(asked.look) : null
@@ -203,8 +205,8 @@ function runs(park: FbPark): ReadonlyMap<number, Run['sky']> {
   return out
 }
 /** A keeper's cart below, before him. */
-export function cartBelow(key: string, at: { readonly x: number; readonly z: number }, facing: number): EntityView {
-  return entity(key, 'staff.cart', at.x + Math.sin(facing) * 2.4, at.z + Math.cos(facing) * 2.4, facing, cartVariant(asked!.look), 'none', 0.42)
+export function cartBelow(key: string, at: { readonly x: number; readonly z: number }, facing: number, size = 1): EntityView {
+  return { ...entity(key, 'staff.cart', at.x + Math.sin(facing) * 2.4 * size, at.z + Math.cos(facing) * 2.4 * size, facing, cartVariant(asked!.look), 'none', BELOW_Y), scale: size }
 }
 /** Where a keeper stands who has come up at a pen's door: before it, a step aside. */
 export function doorstep(p: FbPen): { readonly x: number; readonly z: number } {
