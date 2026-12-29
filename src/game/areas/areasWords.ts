@@ -407,6 +407,7 @@ export const SAY = {
   trailCount: (n: number): string => (n < RIDE.least ? `${n} of ${RIDE.least} squares` : `${n} squares`),
   noWay: 'No way through',
   ownWay: 'Your trail is in the way.',
+  undoWay: 'Right click to undo',
 
   give: 'Drag over the squares to remove.',
   town: 'You own the town: no more lease.',

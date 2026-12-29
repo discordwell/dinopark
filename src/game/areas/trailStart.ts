@@ -4,7 +4,8 @@ import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { ringsOn } from '../builder/rings.ts'
 import { mid } from './areaEntities.ts'
 
-export const gateRings = (at: readonly { readonly x: number; readonly z: number }[]): ReturnType<typeof ringsOn> => ringsOn(at.map(({ x, z }) => ({ x, z, colour: '#ffb928', opacity: 0.95, out: 17, broad: 4 })))
+/** `shut`: with the stretch in his hand no way would be left to it. */
+export const gateRings = (at: readonly { readonly x: number; readonly z: number; readonly shut?: boolean }[]): ReturnType<typeof ringsOn> => ringsOn(at.map(({ x, z, shut }) => ({ x, z, colour: shut ? '#ed4034' : '#ffb928', opacity: 0.95, out: 17, broad: 4 })))
 
 /** Whether this place, in the zone's metres, is on the trail as it is drawn: it swings wide of its squares, and a click on its edge was a click on nothing, twice (2026-12-29). */
 export function byTrail(line: readonly number[] | null | undefined, at: { readonly x: number; readonly z: number } | null): boolean {
