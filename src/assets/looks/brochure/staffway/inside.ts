@@ -167,6 +167,7 @@ function portal(m: Cut) {
 function entrance(m: Cut, d: Mouth) {
   const side = d.yard === 'front' ? 0 : d.yard === 'left' ? -1 : 1
   const gate = site(m, d.turn, side * 1.62, side ? 5.13 : -0.34, side ? 0.068 : 0.16)
+  if (d.lit !== 'still') return gate.above((cut) => ring(cut, d.lit, 9.32, 4.4, 0.08))
   gate.above(portal)
   const lip = side ? 5.83 : 7.41, w = 6.7
   const at = (x: number, z: number): V => {
@@ -220,22 +221,32 @@ function entrance(m: Cut, d: Mouth) {
   })
 }
 
-function wheel(m: Cut) {
-  m.at([0, 4.02, 1.08], 0, () => {
-    m.lathe((_, i) => [ochre, lemon, gold, ochre][i]!, [
-      [-0.29, 2.41, 2.41], [0.08, 2.41, 2.41], [0.24, 2.26, 2.26],
-      [0.24, 1.93, 1.93], [-0.29, 1.93, 1.93],
-    ], 22, false)
-    for (let i = 0; i < 6; i++) m.at([0, 0, 0], i * PI / 3, () => m.box(gold, 0, 0, 1.21, 0.32, 0.32, 1.65))
-    m.post(ochre, 0, -0.27, 0, 0.74, 1.15, 0.65, 10)
-    m.disc(lemon, 0, 0.33, 0, 0.66, 0.66, 10)
-    m.disc(ink, 0, 0.36, 0, 0.35, 0.35, 6)
-  }, 1, 0, PI / 2)
+// A paw in cream enamel and a plain brass pull.
+function paw(m: Cut) {
+  m.at([-0.32, 4.45, 0.19], 0, () => {
+    const print = (x: number, y: number, w: number, h: number, tilt: number) =>
+      m.at([x, y, 0], 0, () => m.at([0, 0, 0], 0, () => m.disc(paper, 0, 0, 0, w, h, 12), 1, 0, PI / 2), 1, tilt)
+    print(0, -0.57, 1.13, 0.73, 0)
+    print(0, -0.24, 0.78, 0.81, 0)
+    for (const s of [-1, 1]) {
+      print(s * 1.29, 0.5, 0.39, 0.56, s * 0.5)
+      print(s * 0.47, 1.22, 0.41, 0.58, s * 0.18)
+    }
+  })
+  for (const y of [3.14, 4.87]) m.box(ochre, 2.28, y, 0.4, 0.45, 0.42, 0.66)
+  m.box(gold, 2.28, 4, 0.79, 0.36, 2.1, 0.38)
 }
 
 function hatch(m: Cut, d: Door) {
   const side = d.from === 'left' ? -1 : d.from === 'right' ? 1 : 0
   const gate = site(m, d.turn, -side * 2.12, side ? 0.12 : 1.89, side ? 0.26 : 0.37)
+  if (d.lit !== 'still') {
+    lineIn(m, d.from, d.lit)
+    const first = m.vertexCount
+    gate.above((cut) => ring(cut, d.lit, 5.8, 4.26, 0.08))
+    m.reshape(([x, y, z]) => [x, y, z - 0.23 * y], first)
+    return
+  }
   gate.above((cut) => {
     const first = cut.vertexCount
     const back = arch(5.8, 4.26, -1.26), heel = arch(5.44, 0.6, -4.12)
@@ -250,13 +261,12 @@ function hatch(m: Cut, d: Door) {
         [-0.57, 4.01, 4.01], [0.09, 4.01, 4.01], [0.26, 3.78, 3.78],
         [0.26, 3.35, 3.35], [0.12, 3.17, 3.17],
       ], 24)
-      for (let i = 0; i < 12; i++) cut.at([0, 0, 0], (i + 0.5) * PI / 6, () => cut.disc(paper, 0, 0.29, 3.56, 0.13, 0.13, 6))
     }, 1, 0, PI / 2)
-    for (const s of [-1, 1]) for (const y of [2.42, 5.62]) {
-      cut.box(steel, s * 3.98, y, 0.39, 1.62, 0.68, 0.79)
-      cut.post(zinc, s * 4.24, y, 0.72, 0.33, 1.19, 0.33, 8)
+    for (const y of [2.42, 5.62]) {
+      cut.box(steel, -3.98, y, 0.39, 1.62, 0.68, 0.79)
+      cut.post(zinc, -4.24, y, 0.72, 0.33, 1.19, 0.33, 8)
     }
-    wheel(cut)
+    paw(cut)
     cut.reshape(([x, y, z]) => [x, y, z - 0.23 * y], first)
     for (const s of [-1, 1]) {
       leaves(cut, s * 5.44, 0, -1.65, 1.32)
@@ -284,8 +294,8 @@ function hatch(m: Cut, d: Door) {
 // the near lip in plan. Allow another metre for the cart's wheels.
 const deep = 4, half = 6
 
-// Work across and along the hole, both coordinates increasing towards
-// the eye. At a branch we can look down either barrel by swapping them.
+// Work across and along each bore, both coordinates increasing towards
+// the eye. The cross-bore at a fork simply interchanges the two.
 interface Bay {
   across: boolean
   a: number
@@ -294,161 +304,104 @@ interface Bay {
   near: boolean
 }
 
-function passage(m: Cut, r: Run) {
+type Layer = 'room' | 'glass' | 'distant'
+
+function passage(m: Cut, r: Run, layer: Layer) {
   const [ex, ez] = toEye(r.turn)
   const x = Math.sign(ex), z = Math.sign(ez)
   const point = (u: number, v: number, across: boolean): Point => across ? [x * v, z * u] : [x * u, z * v]
   const set = (cut: Cut, across: boolean, draw: () => void) =>
     cut.at([0, 0, 0], across ? PI / 2 : 0, draw, across ? [-z, 1, x] : [x, 1, z])
   const middle = r.sky.some(Boolean) && r.sky.every((o, i) => !(r.joins & (1 << i)) || o?.[0] === 0)
-  const bays: Bay[] = []
   const arm = (i: number) => r.joins & (1 << i) ? r.sky[i] : null
-  // Leave an unbroken piece of ground for the foot of a pen fence.
   const end = (i: number) => Math.min(arm(i)?.[1] ?? half, r.fence & (1 << i) ? 10.6 : 12)
+  const closed = (i: number) => end(i) < 12 || !!(r.ends & (1 << i))
   const north = z > 0 ? 0 : 2, west = x > 0 ? 3 : 1
-  if (middle) {
-    const a = -end(north), b = end(2 - north)
-    bays.push({ across: false, a, b, far: a > -12, near: b < 12 })
-  }
+  const branch = middle && !!(arm(1) || arm(3))
+  const bend = branch && r.joins === 3 && end(0) > half && end(1) > half
+  const bays: Bay[] = []
+  if (middle) bays.push({ across: false, a: -end(north), b: end(2 - north), far: closed(north), near: closed(2 - north) })
   for (let i = 0; i < 4; i++) {
     const o = arm(i), across = i % 2 === 1
     if (!o || (middle && !across)) continue
     const sign = [-z, x, z, -x][i]!
-    // Keep the full clear strip alongside a crossing walk. At a
-    // covered fork, stop before the square shared with the other arms.
+    // At a covered fork stop before the square shared with other arms.
     const fork = arm((i + 1) % 4) || arm((i + 3) % 4)
     const from = middle || fork || !o[0] ? half : o[0], to = end(i)
     if (from >= to) continue
-    const far = sign < 0 ? to < 12 : !middle, near = sign < 0 ? !middle : to < 12
-    bays.push({ across, a: sign < 0 ? -to : from, b: sign < 0 ? -from : to, far, near })
+    bays.push(sign < 0 ? { across, a: -to, b: -from, far: closed(i), near: !middle }
+      : { across, a: from, b: to, far: !middle, near: closed(i) })
   }
-  const branch = middle && bays.length > 1
-  const left = end(west) > half, right = end(4 - west) > half
-  const roof = [null, 2.6, null, -1.2][r.pick]
-  // The corners of the cut change handedness at the inside of a bend.
-  const corners = (cut: Cut, above: boolean) => {
-    for (const u of [-1, 1]) for (const v of [-1, 1]) {
-      const side = end(u < 0 ? west : 4 - west) > half, along = end(v < 0 ? north : 2 - north) > half
-      if (side !== along) continue
-      const sx = x * u, sz = z * v
-      cut.at([sx * half, 0, sz * half], 0, () => corner(cut, side, above), [sx, 1, sz])
-    }
-  }
-  // At a junction, look into the same room through each rectangular
-  // part of the opening. The far wall of one arm continues into the next.
-  for (const opening of bays) {
-    // The pressed ground rises 40 cm towards the eye. Keep its
-    // last half metre inside the turf that closes the near end.
+
+  // Look into the same room through the non-overlapping rectangles of
+  // the opening. Only the back and left walls can be seen through it.
+  if (layer === 'room') for (const opening of bays) {
     const p = (u: number, v: number) => point(u, v, opening.across)
-    const start = opening.a, stop = opening.b - (opening.near || opening.b === 12 ? 0.5 : 0)
-    const hole = [p(-half, start), p(half, start), p(half, stop), p(-half, stop)]
+    const a = opening.a, b = opening.b - (opening.near && !(bend && opening.b === half) ? 0.5 : 0)
+    const hole = [p(-half, a), p(half, a), p(half, b), p(-half, b)]
+    // Cut away the outside corner along the same curve as the glazing.
+    if (bend && !opening.across) {
+      const corner = z < 0 ? (x > 0 ? 0 : 1) : (x > 0 ? 3 : 2)
+      const arc = turns.slice(0, -1).map(([c, s]) => p(x * (half - 12 * c), -z * (half - 12 * s)))
+      hole.splice(corner, 1, ...(x === -z ? arc : arc.reverse()))
+    }
     under(m, r.turn, hole, (cut) => {
       flat(cut, '#dea467', 0, -deep, 0, 40, 40)
-      set(cut, opening.across, () => paving(cut, opening.a, opening.b, branch))
-      if (branch) {
-        corners(cut, false)
-        set(cut, false, () => reflection(cut, -0.33 - r.pick * 0.63, true))
-      }
-      for (const bay of middle ? bays : [opening]) set(cut, bay.across, () => {
-        const { a, b, across, far, near } = bay, start = a === -12 ? -18 : a
-        if (branch && !across && left) {
+      if (middle || bays.length < 3) set(cut, opening.across, () => paving(cut, opening.a, opening.b, branch))
+      if (branch && !opening.across && end(west) === half && arm(west)) set(cut, true, () => subway(cut, -half))
+      // At this angle an opening sees its own bay and up to 4.9 m
+      // into the one behind it. Skip the others: under clips the
+      // room, but would repeat the stone above ground in full.
+      const visible = (bay: Bay) => bay === opening || (middle && (opening.across ? opening.a >= half && !bay.across : bay.b <= -half))
+      for (const bay of bays) if (visible(bay)) set(cut, bay.across, () => {
+        const { a, b, across, far, near } = bay, start = a === -12 && !far ? -18 : a
+        if (branch && !across && arm(west)) {
           if (start < -half) lining(cut, start, -half)
           if (b > half) lining(cut, half, b)
         } else lining(cut, start, b, !branch && b - a > 10)
         if (far) {
-          if (middle && !across && !arm(north)) cut.at([0, 0, 0], PI / 2, () => lining(cut, -half, half), [-1, 1, 1])
-          else subway(cut, a)
-          if (b - a > 6 && (!branch || a < -half)) shade(cut, a - 3.28, 1)
+          if (branch && !across && !arm(north)) cut.at([0, 0, 0], PI / 2, () => lining(cut, -half, half), [-1, 1, 1])
+          else subway(cut, a, !middle && bays.length > 2)
+          if (b - a > 6 && !branch) shade(cut, a - 3.28, 1)
         }
-        if (a === -12) lintel(cut, a)
-        if (near && (!far || b - a > 6) && (!branch || b > half)) shade(cut, b - 4.6, -1)
+        if (near && b - a > 6 && !branch) shade(cut, b - 4.6, -1)
         if (branch) {
-          if (!across && bays.length === 2 && a === -12 && r.pick % 2 === 0) sconce(cut, -10.25)
-        } else if (b - a > 18) {
-          if (roof != null) bridge(cut, roof)
-          reflection(cut, [-9.78, 8.63, -6.12, 8.96][r.pick]!)
-          if (r.pick === 0) reflection(cut, 9.6)
-          sconce(cut, [-10.18, -9.3, -4.5, 2.38][r.pick]!)
-          if (r.pick === 0) sconce(cut, 2.45)
+          if (!opening.across && !across && a === -12 && !far && r.pick % 2 === 0) sconce(cut, -10.25)
+        } else if (b - a >= 16) {
+          sconce(cut, Math.max(a + 2.45, [-10.18, -8.2, -4.5, 2.38][r.pick]!))
+          if (r.pick === 0 && b > 9) sconce(cut, 2.45)
         }
       })
     })
   }
-  if (branch) corners(m, true)
-  for (const { across, a, b, far, near } of bays) set(m, across, () => {
-    const long = !branch && b - a > 18
-    if (long && roof != null) crown(m, roof)
-    const stop = near ? b - 1.25 : b
-    for (const side of [-1, 1]) {
-      if (branch && !across && (side < 0 ? left : right)) {
-        if (a < -half) frame(m, side, a, -half)
-        if (b > half) frame(m, side, half, stop)
-      } else frame(m, side, a, stop)
-    }
-    if (far) sill(m, a)
-    if (near) turfCap(m, b)
-    else if (b === 12) lip(m, b, branch)
-    if (branch) {
-      if (!across) {
-        // Turn a single joint across the wide pane at a fork.
-        const diagonal = (d: number, h: number): V[] =>
-          glassEdge(0, h).map(([u, y]) => [u, y, -u + d])
-        join(m, seal, diagonal(0, -0.18), diagonal(0, 0.07))
-        join(m, '#d8fff5', diagonal(0, 0.07), diagonal(0.34, 0.07))
-        gleam(m, 3.72 - r.pick * 0.63, -1, 1.24)
-      }
-    } else if (long) {
-      if (r.pick === 0) {
-        gleam(m, -6.15, -1, 0.94)
-        gleam(m, Math.min(8.04, stop - 3.88), 1, 1.08)
-      } else if (r.pick === 1) {
-        gleam(m, -10.45, 1, 0.77)
-        gleam(m, Math.min(7.68, stop - 3.7), 1, 1)
-      } else if (r.pick === 2) {
-        gleam(m, -7.46, 1, 1.35)
-        gleam(m, 9.11, -1, 0.64)
-      } else {
-        gleam(m, Math.min(7.95, stop - 3.85), 1, 1.06)
-      }
-    } else if (b - a > 8) {
-      gleam(m, near ? b - 2.4 : a + 4.31, -1, 0.69)
-    } else if (near && b - a === 6) {
-      gleam(m, a + 0.23, 1, 0.55)
-    }
-    if (!branch && (middle || bays.length < 3)) banks(m, a, b, r.pick)
-  })
-}
 
-// Carry the turf round the exposed corners of the room. On the inside
-// of a turn there is a rounded pier, on the outside a broad chamfer.
-function corner(m: Cut, pier: boolean, above: boolean) {
-  const edge: Point[] = pier
-    ? [[-0.04, 3.8], [-0.58, 0.19], [0.19, -0.58], [3.8, -0.04]]
-    : [[-4.6, 0], [-2.36, -0.62], [-0.62, -2.36], [0, -4.6]]
-  // Taper the ends of the pier as it descends. Even at floor level
-  // the last metre before the join belongs to the straight lining.
-  const row = (y: number, shift: number): V[] => {
-    const reach = 5 + y * SLANT
-    return edge.map(([x, z]) => [Math.min(reach, x + shift), y, Math.min(reach, z + shift)])
-  }
-  const top = row(0, 0)
-  if (!above) {
-    const earth = row(-1.16, 0), wall = row(-3.01, 0)
-    join(m, '#ad6439', top, earth)
-    join(m, stone, earth, wall)
-    join(m, '#875043', wall, row(-deep, -0.66))
+  const sunny = (across: boolean) => (r.turn % 2 === 1) !== across
+  if (!branch) {
+    for (const bay of bays) set(m, bay.across, () => barrel(m, layer, bay, sunny(bay.across), r.pick))
     return
   }
-  const grass = row(0.85, 0.05), off = pier ? 1.32 : 0.18
-  m.surface = tile.dimmed
-  join(m, turf, top, grass)
-  m.surface = tile.mound
-  for (let i = 1; i < grass.length; i++) m.tri(turf, grass[i - 1]!, grass[i]!, [off, 1.37, off])
-  const a = grass[0]!, b = grass.at(-1)!, foot: V = [3.8, 0, 3.8]
-  m.quad(turf, a, [off, 1.37, off], foot, [a[0], 0, a[2] + 1.95])
-  m.quad(turf, b, [off, 1.37, off], foot, [b[0] + 1.95, 0, b[2]])
-  m.surface = tile.enamel
-  leaves(m, off, 1.2, off, 1.32)
+
+  // A quarter turn takes the central square. At a fork divide that
+  // square on its diagonals: the barrels share one groined vault.
+  if (bend) set(m, false, () => elbow(m, layer, x, -z, sunny(false)))
+  else if (layer === 'room') {
+    // A single cap where the ridge bars meet at the crown of the vault.
+    m.disc(edge, 0, 1.78, 0, 0.92, 0.92, 8)
+    m.disc(white, 0, 1.79, 0, 0.72, 0.72, 8)
+  }
+  for (let i = 0; i < 4; i++) {
+    const sign = [-z, x, z, -x][i]!, across = i % 2 === 1
+    set(m, across, () => {
+      if (!arm(i)) {
+        if (!bend) hip(m, layer, sign)
+        return
+      }
+      const extent = end(i)
+      const bay = { across, a: sign < 0 ? -extent : half, b: sign < 0 ? -half : extent,
+        far: sign < 0 && closed(i), near: sign > 0 && closed(i) }
+      barrel(m, layer, bay, sunny(across), r.pick, bend ? 0 : sign)
+    })
+  }
 }
 
 // Broad flags. Keep the wear in the paving well inside the cart's run,
@@ -499,20 +452,6 @@ function shade(m: Cut, t: number, sign: number) {
   band('#c88b56', 2.8, 4.3)
 }
 
-// Where the ground closes over it, look into the next length of
-// barrel through an arch sunk completely below the lawn.
-function subway(m: Cut, t: number) {
-  const row = (x: number, h: number, z: number) => arch(x, -3.13, t + z, -deep, 7)
-    .map(([u, y, v]): V => [u, y > -3.13 ? -3.13 + (y + 3.13) * h / x : y, v])
-  m.panel('#b36938', 0, -0.55, t, 12, 1.1)
-  m.panel('#408339', 0, -0.16, t + 0.06, 12, 0.33)
-  m.panel('#654438', 0, -2.55, t, 12, 2.9)
-  const a = row(5.44, 2.43, 0.13), b = row(4.57, 1.93, 0.14)
-  fill(m, night, b)
-  join(m, stone, a, b)
-  join(m, ink, row(4.48, 1.91, 0.21), row(3.71, 1.49, 0.22))
-}
-
 function sconce(m: Cut, t: number) {
   // Each pool begins on the curved wall. The last of the reflected
   // light spreads further along the passage than across it.
@@ -522,8 +461,7 @@ function sconce(m: Cut, t: number) {
   const spill = (x: number, y: number, w: number): V[] => [[x, y, t - w], [x, y, t + w]]
   const rows = [spill(-6.04, -1.77, 1.28), spill(-6.08, -2.44, 1.8), spill(-5.69, -3.2, 2.39), spill(-4.91, -3.8, 2.77)]
   for (let i = 1; i < rows.length; i++) join(m, ['#ffb543', '#ffdb69', '#ffee8b'][i - 1]!, rows[i - 1]!, rows[i]!)
-  // Only the lantern and its reflected light just below the shade
-  // shine. Together these make one small patch for the evening.
+  // The lantern and its patch of reflected light make one source.
   m.at([-5.69, -2.08, t], PI / 2, () => {
     m.panel(ink, 0, 0, 0.34, 2.15, 1.56)
     m.box(sea, 0, 0.77, 0.34, 2.48, 0.31, 1.16, false)
@@ -532,154 +470,231 @@ function sconce(m: Cut, t: number) {
       m.quad(lemon, [-0.89, -0.61, 0.54], [0.89, -0.61, 0.54], [1.31, -1.42, 0.54], [-1.31, -1.42, 0.54])
     })
   })
-}
-
-// A short piece of the roof left whole. Build the two jambs down to
-// the paving and spring the arch above them from the pressed ground.
-function bridge(m: Cut, t: number) {
-  m.panel(night, 0, -2, t - 2.18, 9.4, 4)
-  for (const s of [-1, 1]) {
-    const post = (x: number, d: number): V[] => [[s * x, 0, t - d], [s * x, -deep, t - d]]
-    join(m, stone, post(5.85, 0), post(4.76, 0))
-    join(m, ink, post(4.76, 0), post(4.43, 1.75))
-    join(m, '#3a6167', post(4.43, 1.75), post(4.07, 1.78))
-    join(m, dark, post(4.07, 1.78), post(4, 2.18))
-  }
-  shade(m, t, 1)
-}
-
-function crown(m: Cut, t: number) {
-  // The below-ground facets end 40 cm up, along the line to the eye.
-  // Continue from there, so the earth behind can't cut through the jambs.
-  m.at([0.4 * SLANT, 0.4, t + 0.4 * SLANT], 0, () => {
-    const hoop = (r: number, z: number) => arch(r, 0, z, 0, 12)
-      .slice(1, -1).map(([x, y, d]): V => [x, y * 0.79, d])
-    const lip = hoop(4.76, 0), rim = hoop(5.85, 0)
-    join(m, stone, rim, lip)
-    join(m, ink, lip, hoop(4.43, -1.75))
-    join(m, '#3a6167', hoop(4.43, -1.75), hoop(4.07, -1.78))
-    join(m, dark, hoop(4.07, -1.78), hoop(4, -2.18))
-    fill(m, night, hoop(4, -2.18))
-    join(m, sandstone, rim, hoop(5.85, -0.74))
-    const bank = hoop(6.54, -0.96)
-    join(m, '#a96032', hoop(5.85, -0.74), bank)
-    const sod = hoop(6.93, -1.13)
-    const toe = sod.map(([x, y]): V => [x * 1.12, -0.39, -4.84 - y * 0.41])
-    m.surface = tile.dimmed
-    join(m, turf, bank, sod)
-    m.surface = tile.mound
-    join(m, turf, sod, toe)
-    m.surface = tile.enamel
-    leaves(m, -4.23, 3.55, -1.64, 1.24)
-    leaves(m, 6.28, 0.5, -2.4, 1.64)
+  shine(m, () => {
+    join(m, '#ffdc61', spill(-5.09, -3.01, 1.27), spill(-4.65, -3.76, 1.84))
+    m.disc('#ffdf64', -4.16, -3.75, t - 0.43, 1.92, 1.75, 10)
   })
 }
 
-// The stock is opaque. The clear parts of the glass are left
-// uninked, with the sky caught in the turned edges and on the crown.
-const shineWhite = '#efffff', sky = '#b9efed', seal = '#238883'
-function frame(m: Cut, s: number, a: number, b: number) {
-  const row = (t: number): V[] => [
-    [s * 6.25, 0.03, t], [s * 6.25, 0.89, t], [s * 5.89, 0.89, t],
-    [s * 5.66, 1.02, t], [s * 5.45, 1.05, t],
+// One section from the springing on the lawn to the top of the glass.
+// The caps, ribs, end arches and the ribs in the groins use this curve.
+const spring = 0.42, crest = 1.67
+const height = (u: number) => spring + (crest - spring) * Math.sqrt(Math.max(0, 1 - (u / half) ** 2))
+const white = '#f1fff8', edge = '#155c70', jade = '#37bebd'
+const bow = [-6, -5.45, -3.85, 0, 3.85, 5.45, 6]
+const profile = [-6, -5.82, -5.28, -4.38, -3.82, -2.82, -1.32, -0.28, 0, 0.28, 1.32, 2.82, 3.82, 4.38, 5.28, 5.82, 6]
+const distant = [-6, -5.2, -3.5, -0.38, 0, 0.38, 3.5, 5.2, 6]
+
+type Section = (u: number, h: number) => V
+const straight = (t: number): Section => (u, h) => [u, h, t]
+
+// The jambs project a little beyond the keystone. Where a bed or
+// fence reaches the central vault, the arch tapers to its corners.
+function stopAt(t: number, sign: number, d: number, u: number) {
+  const reach = d + (sign > 0 ? 0.92 * (crest - height(u)) : 0)
+  return t + sign * reach * (t * sign === -half ? 1 - (u / half) ** 4 : 1)
+}
+
+// The head of the opening descends from the last rib of the roof.
+// The second, recessed arch is in the shade of the first.
+function subway(m: Cut, t: number, small = false) {
+  const curve = small ? [-6, -4.36, 0, 4.36, 6] : bow
+  const arch = (w: number, y: number, z: number): V[] => [
+    [-w, -deep, stopAt(t, 1, z, w)],
+    ...curve.map((u): V => [u * w / half, y - 2.64 + 2.64 * Math.sqrt(1 - (u / half) ** 2), stopAt(t, 1, z, u * w / half)]),
+    [w, -deep, stopAt(t, 1, z, w)],
   ]
-  const p = row(a), q = row(b)
-  for (const [i, col] of [seal, paper, '#63c8c4', sky].entries())
-    m.quad(col, p[i]!, q[i]!, q[i + 1]!, p[i + 1]!)
-  m.quad(sea, p[2]!, q[2]!, [s * 5.89, 0.32, b], [s * 5.89, 0.32, a])
+  const rim: V[] = [[-6, -deep, stopAt(t, 1, 1.24, half)],
+    ...curve.map((u): V => [u, height(u) + 0.1, stopAt(t, 1, 1.24, u)]), [6, -deep, stopAt(t, 1, 1.24, half)]]
+  const lip = arch(4.86, 0.58, 1.24), back = arch(4.18, 0.29, 0.27)
+  join(m, paper, rim, lip)
+  if (small) return fill(m, night, lip)
+  join(m, '#376375', lip, back)
+  fill(m, night, back)
 }
 
-function glassEdge(t: number, rise: number): V[] {
-  return [[-5.85, 0.96 + rise, t], [-3.7, 1.46 + rise, t], [3.7, 1.46 + rise, t], [5.85, 0.96 + rise, t]]
-}
-
-function sill(m: Cut, t: number) {
-  const edge = glassEdge(t, 0)
-  join(m, '#467e58', edge, edge.map(([x, , z]) => [x, 0.19, z]))
-  join(m, paper, edge, glassEdge(t + 0.43, 0))
-}
-
-// Over the last metre the glazing disappears under a grassed arch.
-// This is the back of the sunken arch seen on the far side of a walk.
-function turfCap(m: Cut, t: number) {
-  const band = (d: number, h: number): V[] =>
-    [[-6.2, 0.41, t - d], [-4.29, h * 0.83, t - d], [0, h, t - d], [4.29, h * 0.83, t - d], [6.2, 0.41, t - d]]
-  const edge = band(1.26, 1.63), rim = band(1.84, 1.66)
-  join(m, paper, edge, rim)
-  join(m, sandstone, rim, band(1.84, 1.4))
-  m.surface = tile.mound
-  join(m, turf, edge, band(0, 0.4))
-  join(m, turf, band(0, 0.4), band(0, 0.4).map(([x, , z]) => [x, 0, z]))
-  m.surface = tile.enamel
-}
-
-// The next square may be solid. Return the turf as a low arch at
-// both edges of the glass, keeping the view down the tunnel open.
-function lintel(m: Cut, t: number) {
-  const edge = (h: number): V[] => [-6, -4, 0, 4, 6].map((x) => [x, h - 0.77 * (x / 6) ** 2, t])
-  join(m, '#966035', edge(0).map(([x]) => [x, 0, t]), edge(-0.16))
-  join(m, stone, edge(-0.16), edge(-0.57))
-}
-
-function lip(m: Cut, t: number, branch: boolean) {
-  const edge = glassEdge(t - 0.28, branch ? -0.49 : -0.78)
-  m.surface = tile.mound
-  const ends: V[] = edge.map(([x]) => [x, 0.4, t])
-  join(m, turf, edge, ends)
-  join(m, turf, ends, edge.map(([x]) => [x, 0, t]))
-  m.surface = tile.enamel
-  if (branch) join(m, '#a2ddcd', edge, glassEdge(t - 0.62, -0.48))
-}
-
-// The stock has no alpha. Paint a single slant of reflected sky
-// across the stone and flags underneath the bright edge of a pane.
-// Its line on the lawn is z = t + 0.34 x, at every depth.
-function reflection(m: Cut, t: number, junction = false) {
-  const stripe = (x: number, y: number): V[] => {
-    const z = t + 0.34 * x + 0.66 * y * SLANT
-    return [[x, y, z - 1.58], [x, y, z + 1.58]]
-  }
-  if (junction) {
-    join(m, '#f2dca8', stripe(-10.82, -3.98), stripe(1.1, -3.98))
+// Where solid turf comes right over the barrel. At the near end we
+// see the grass and the rim, at the far end we see into the opening.
+function abutment(m: Cut, t: number, sign: number, far: boolean) {
+  const at = (d: number, rise: number): V[] => bow.map((u) =>
+    [u, height(u) + rise, stopAt(t, sign, d, u)])
+  const back = at(0.38, 0.09), front = at(1.24, 0.1)
+  if (far) {
+    const curve = (d: number, h: number): V[] => [-6, -4.23, 0, 4.23, 6].map((u) =>
+      [u, height(u) + h, stopAt(t, sign, d, u)])
+    join(m, '#e5f7df', curve(1.26, 0.12), curve(0.28, 0.1))
+    join(m, edge, curve(1.26, 0.11), curve(2.64, 0.1))
     return
   }
-  const rows = [stripe(-5.93, -0.35), stripe(-5.95, -1.29), stripe(-6.04, -2.49), stripe(-5.68, -3.31),
-    stripe(-5.11, -3.78), stripe(-4.42, -3.98), stripe(1.34, -3.98)]
-  for (const [i, col] of ['#92a099', '#e2ffff', '#deefdd', '#ccc3a8', '#968e82', '#f2dca8'].entries())
-    join(m, col, rows[i]!, rows[i + 1]!)
+  join(m, paper, front, back)
+  const key = (u: number, d: number): V => [u, 1.79, stopAt(t, sign, d, u)]
+  m.quad(gold, key(-0.76, 0.26), key(0.76, 0.26), key(0.57, 1.41), key(-0.57, 1.41))
+  if (sign < 0) join(m, stone, front, at(1.24, -0.24))
+  m.surface = tile.mound
+  // Return over the pressed edge of the opening, then down to the lawn.
+  join(m, turf, back, back.map(([x]) => [x, 0.41, t]))
+  m.quad(turf, [-half, 0.41, t], [half, 0.41, t], [half, 0, t], [-half, 0, t])
+  m.surface = tile.enamel
 }
 
-function gleam(m: Cut, t: number, direction: number, length: number) {
-  const p = (u: number, v: number): V => {
-    const x = -5.48 + u * length
-    return [x * direction, Math.min(1.5, 1.5 + (x + 3.7) * 0.21), t + direction * (v + u * length * 0.34)]
+// The sky is brightest on the sunward shoulder. Leave the part over
+// the cart clear enough to see the colour of what he is carrying.
+function skin(m: Cut, a: Section, b: Section, sunny: boolean, layer: Layer) {
+  const far = layer === 'distant'
+  const stations = far ? distant : profile
+  for (let i = 1; i < stations.length; i++) {
+    const u = stations[i - 1]!, v = stations[i]!, x = (u + v) / 2, sun = x * (sunny ? 1 : -1)
+    let col: string
+    if (far) {
+      col = Math.abs(x) < 0.4 ? '#c7efdf' : sun > 3.5 && sun < 5.2 ? '#b2f0e8'
+        : Math.abs(x) > 5.2 ? '#34848a' : x < 0 ? '#61b3b2' : '#83cac1'
+    } else {
+      m.surface = tile.glint
+      if (sun > 4.38 && sun < 5.28) col = white
+      else if (Math.abs(x) > 5.82) col = '#00546f'
+      else if (Math.abs(x) > 5.28) col = '#009fc3'
+      else if (x < -3.82) col = '#009fc8'
+      else if (x < -2.82) col = '#36cfe6'
+      else if (x < -1.32) col = '#7ae3ee'
+      else if (x > 4.38) col = '#36c2d3'
+      else {
+        m.surface = tile.pane
+        col = x < -0.28 ? '#5cb6bd' : x < 0 ? '#96f6f6' : x < 2.82 ? '#92b1aa' : '#37abc8'
+      }
+    }
+    m.quad(col, a(u, height(u)), b(u, height(u)), b(v, height(v)), a(v, height(v)))
   }
-  m.quad(shineWhite, p(0, 0), p(0, 1.17), p(6.21, 1.07), p(4.31, 0.16))
-  m.tri('#d3f3ee', p(6.21, 1.07), p(4.31, 0.16), p(8.15, 0.81))
-  m.quad(sky, p(0, 1.61), p(0, 2.09), p(4.44, 2.1), p(3.12, 1.64))
+  m.surface = tile.enamel
 }
 
-function banks(m: Cut, a: number, b: number, pick: Quarter) {
-  for (const s of [-1, 1]) {
-    const pos = (s < 0 ? 0.51 : 0.36) + (pick - 1) * 0.07
-    const row = (u: number, h: number): V[] => {
-      const z = a + u * (b - a)
-      return [[s * 6.14, 0.02, z], [s * 6.14, h * 0.8, z], [s * (6.6 + h * 0.36), h, z], [s * (7 + h * 2.45), 0, z]]
-    }
-    const rows = [row(0, 0), row(0.16, 0.46), row(pos, s < 0 ? 0.95 : 0.66), row(pos + 0.18, 0.31), row(1, 0)]
-    for (let i = 1; i < rows.length; i++) {
-      const p = rows[i - 1]!, q = rows[i]!
-      m.surface = tile.dimmed
-      m.quad(turf, p[0]!, p[1]!, q[1]!, q[0]!)
-      m.surface = tile.mound
-      join(m, turf, p.slice(1), q.slice(1))
-    }
+// A flash across the long reflection at the outside of a pane.
+function flash(m: Cut, t: number, s: number) {
+  const corner = (u: number, d: number): V => [s * u, height(u) + 0.025, t + s * (d - u * 0.43)]
+  m.surface = tile.glint
+  for (const [d, w, start] of [[0, 1.07, 0.43], [1.59, 0.38, 2.66]] as const) {
+    const section = (u: number): V[] => [corner(u, d), corner(u, d + w * (u - start) / 5)]
+    join(m, white, section(start), section(3.82))
+    join(m, white, section(3.82), section(5.28))
+    join(m, '#cffbff', section(5.28), section(5.82))
+  }
+  m.surface = tile.enamel
+}
+
+function ridge(m: Cut, a: Section, b: Section) {
+  const band = (col: string, u: number, h: number, v: number, k: number) =>
+    m.quad(col, a(u, h), b(u, h), b(v, k), a(v, k))
+  band(white, -0.22, 1.77, 0.22, 1.77)
+  band(edge, 0.22, 1.77, 0.34, 1.65)
+}
+
+function rib(m: Cut, t: number) {
+  const row = (d: number, y: number): V[] => profile.map((u) => [u, height(u) + y, t + d - 1.04 * (height(u) - spring)])
+  join(m, white, row(-0.36, 0.1), row(0.36, 0.1))
+  join(m, edge, row(0.36, 0.1), row(0.36, -0.29))
+}
+
+function gutter(m: Cut, s: number, a: number, b: number, shade: boolean) {
+  if (b <= a) return
+  const strip = (col: string, u: number, h: number, v: number, k: number) =>
+    m.quad(col, [s * u, h, a], [s * u, h, b], [s * v, k, b], [s * v, k, a])
+  if (shade) {
+    m.surface = tile.dimmed
+    strip(turf, 6.15, 0.045, 7.12, 0.045)
+    m.surface = tile.mound
+    strip(turf, 7.12, 0.24, 8.37, 0.01)
     m.surface = tile.enamel
-    if (b - a > 10) {
-      const z = a + pos * (b - a)
-      leaves(m, 6.89 * s, s < 0 ? 0.86 : 0.55, z, 1.62)
-      if (s < 0 || pick === 2) leaves(m, 7.34 * s, 0.32, z + 1.37, 1.14)
+  }
+  strip(edge, 6.28, 0.03, 6.28, spring + 0.06)
+  strip(white, 6.28, spring + 0.06, 5.87, spring + 0.06)
+}
+
+function barrel(m: Cut, layer: Layer, bay: Bay, sunny: boolean, pick: Quarter, wedge = 0) {
+  const { a, b, far, near } = bay
+  const start = a + (far ? 1.18 : 0), stop = b - (near ? 1.18 : 0)
+  const diagonal: Section = (u, h) => [u, h, wedge * Math.abs(u)]
+  const into = (t: number, sign: number): Section => (u, h) => [u, h, stopAt(t, sign, 1.18, u)]
+  const first = wedge > 0 ? diagonal : far ? into(a, 1) : straight(a)
+  const last = wedge < 0 ? diagonal : near ? into(b, -1) : straight(b)
+  if (layer !== 'glass') {
+    if (far) abutment(m, a, 1, layer === 'distant')
+    if (near) abutment(m, b, -1, layer === 'distant')
+  }
+  if (layer !== 'room') {
+    skin(m, first, last, sunny, layer)
+    if (layer === 'glass' && !wedge && b - a > 12) {
+      flash(m, start + 1.36, -1)
+      if (pick !== 2) flash(m, stop - (pick === 0 ? 0.87 : 1.67), 1)
     }
+    return
+  }
+  for (const s of [-1, 1]) gutter(m, s, far ? a + 0.18 : a, near ? b - 0.18 : b, sunny !== (s > 0))
+  ridge(m, first, last)
+  if (wedge) {
+    const row = (d: number): V[] => bow.map((u) => [u, height(u) + 0.07, wedge * Math.min(Math.max(-a, b), Math.abs(u) + d)])
+    join(m, '#d0f5e9', row(0), row(0.34))
+  } else if (b - a >= 12) {
+    const ribs = [[-6.77, 11.27], [-1.52], [-7.72, 5.5], [2.59]][pick]!
+    for (const t of ribs) if (t > start + 1.75 && t < stop - 0.6) rib(m, t)
+    const bank = a + (b - a) * (0.32 + pick * 0.12)
+    leaves(m, -6.9, 0.1, bank, 1.14)
+    leaves(m, 6.98, 0.08, bank + 2.27, 0.94)
+  }
+}
+
+// Where a fourth arm is absent, the fourth triangle of the groin
+// slopes down to a straight sill.
+function hip(m: Cut, layer: Layer, sign: number) {
+  if (layer === 'room') {
+    m.at([0, 0, 0], -PI / 2, () => gutter(m, sign, -half, half, true))
+    return
+  }
+  const side = (s: number): Section => (u, h) => [s * Math.abs(u), h, sign * Math.abs(u)]
+  const left = side(-1), right = side(1)
+  const stations = layer === 'distant' ? [0, 3.5, 5.2, 6] : profile.slice(8)
+  for (let i = 1; i < stations.length; i++) {
+    const u = stations[i - 1]!, v = stations[i]!
+    m.surface = layer === 'distant' ? tile.enamel : u > 4 ? tile.glint : tile.pane
+    m.quad(u > 5 ? jade : '#87dfdd', left(u, height(u)), right(u, height(u)), right(v, height(v)), left(v, height(v)))
+  }
+  m.surface = tile.enamel
+}
+
+// Sweep the entire profile round the inside corner. The outside of
+// the turn curves back into a triangle of lawn.
+const turns: Point[] = [[1, 0], [0.97, 0.46], [0.79, 0.79], [0.46, 0.97], [0, 1]]
+function elbow(m: Cut, layer: Layer, sx: number, sz: number, sunny: boolean) {
+  const at = (i: number, sign: number): Section => {
+    const [c, s] = turns[i]!
+    return (u, h) => [sx * (half - (half - sign * u) * c), h, sz * (half - (half - sign * u) * s)]
+  }
+  for (let i = 1; i < turns.length; i++) {
+    const sign = i <= 2 ? sx : sz, a = at(i - 1, sign), b = at(i, sign)
+    if (layer !== 'room') skin(m, a, b, i <= 2 ? sunny : !sunny, layer)
+    else {
+      ridge(m, a, b)
+      const s = -sign * half
+      m.surface = tile.mound
+      const outside: V = [-sx * 6.86, 0.19, -sz * 6.86]
+      m.tri(turf, outside, a(s, spring), b(s, spring))
+      if (i === 1) m.tri(turf, outside, a(s, spring), [-sx * 7.31, 0.02, sz * half])
+      if (i === 4) m.tri(turf, outside, b(s, spring), [sx * half, 0.02, -sz * 7.31])
+      m.surface = tile.enamel
+      m.quad(edge, a(s, spring + 0.13), b(s, spring + 0.13), b(s, 0.03), a(s, 0.03))
+      m.quad('#c1f8ea', a(s, spring + 0.13), b(s, spring + 0.13), b(s + sign * 0.37, spring + 0.49), a(s + sign * 0.37, spring + 0.49))
+    }
+  }
+  if (layer === 'room') {
+    // One hoop on the turn, fanning out towards the outside rail.
+    const before = at(1, sx), after = at(2, sx)
+    const hoop = (t: number, rise: number): V[] => profile.map((u) => {
+      const h = height(u) + rise, a = before(u, h), b = after(u, h)
+      return [a[0] + (b[0] - a[0]) * t, h, a[2] + (b[2] - a[2]) * t]
+    })
+    join(m, white, hoop(0.18, 0.1), hoop(0.43, 0.1))
+    const face = sz > 0 ? 0.18 : 0.43
+    join(m, edge, hoop(face, 0.1), hoop(face, -0.23))
+    leaves(m, -sx * 5.25, 0.18, -sz * 5.25, 1.16)
+    leaves(m, sx * 6.62, 0.04, sz * 6.62, 1.23)
   }
 }
 
@@ -688,29 +703,12 @@ export const inside: Staffway = {
   floor: { deep, aside: 2.4 },
   cart,
   glass(m, r) {
-    if (r.lit !== 'still' || r.over !== 'grass') return
-    for (let i = 0; i < 4; i++) {
-      const o = r.sky[i]
-      if (!(r.joins & (1 << i)) || !o) continue
-      m.at([0, 0, 0], (-i * PI) / 2, () => {
-        for (let k = 0; k < 8; k++) {
-          const at = (n: number, d: number): V => [-half * Math.cos((n * PI) / 8), 0.1 + 1.7 * Math.sin((n * PI) / 8), -d]
-          m.surface = k === 2 ? tile.glint : tile.pane
-          m.quad(k < 4 ? '#eafcff' : '#6fc3cf', at(k, o[0]), at(k + 1, o[0]), at(k + 1, o[1]), at(k, o[1]))
-        }
-      })
-    }
+    if (r.lit === 'still' && r.over === 'grass' && !r.far) passage(m, r, 'glass')
   },
   run(m, r) {
     if (r.lit !== 'still') return line(m, r.joins, r.lit)
-    if (r.over === 'grass') passage(m, r)
+    if (r.over === 'grass') passage(m, r, r.far ? 'distant' : 'room')
   },
-  door(m, d) {
-    if (d.lit !== 'still') { lineIn(m, d.from, d.lit); return ring(m, d.lit, 5.2, 4.3, 1.4) }
-    hatch(m, d)
-  },
-  mouth(m, d) {
-    if (d.lit !== 'still') return ring(m, d.lit, 7, 4.4, 1)
-    entrance(m, d)
-  },
+  door: hatch,
+  mouth: entrance,
 }
