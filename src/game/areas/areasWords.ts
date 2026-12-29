@@ -177,7 +177,7 @@ export const WHY_FEWER: Readonly<Record<IsleWhy, (who: readonly string[]) => str
   loud: (who) => `Too noisy: ${who.length === 1 ? who[0]! : `${who.length} pens`}`,
   beds: () => 'Too few hotel rooms', empty: () => 'Empty rooms in noisy hotels', seats: () => 'Too few plane seats',
   road: (who) => areIn(who, 'far from hotels'), danger: (who) => areIn(who, 'too dangerous'), dull: (who) => areIn(who, 'too safe to thrill'),
-  crossed: () => 'Paths cross the riding trail',
+  crossed: () => 'Paths cross the trail',
 }
 
 /** Why a zone's safety keeps guests away, behind a colon: they like it from 3 to 7 of 10 (RATING.comfort, the owner's band). */
