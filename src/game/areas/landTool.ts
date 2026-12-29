@@ -9,13 +9,12 @@ import { isBare, landSays, moreFor, nameFor, ownedBy, withLess, withMore } from 
 import { areaName, areaOf, type Isle } from '../../core/areas/state.ts'
 import { SQUARE_M, type HeartId } from '../../core/data/areas.ts'
 import { BLOCK, SQUARES, USE, ZONE_NAME, colOf, rowOf, squareAt, squareIs, type Use } from '../../core/data/squares.ts'
-import { groundOf } from '../../core/squares/ground.ts'
-import { besides, joined, spread, squareM } from '../../core/squares/zones.ts'
+import { besides, joined, spread } from '../../core/squares/zones.ts'
 import { buildIcon } from '../../assets/looks/brochure/island/icons.ts'
 import { NET_ICON } from '../../assets/looks/brochure/areas/cliffs/icons.ts'
 import { esc } from '../builder/panels.ts'
 import { EGG } from './broodUi.ts'
-import { GROUND, LAND, LAND_NO, USE_SAYS } from './landWords.ts'
+import { COMES_WITH, GROUND, LAND, LAND_NO, USE_SAYS, landM as money } from './landWords.ts'
 
 /** What he has drawn over after one more square: it joins what is there where it touches it and all fits in a block; pressed anew (`fresh`) where it does not, it is the first of another. */
 export function drawnOver(had: readonly number[], q: number, can: (q: number) => boolean, fresh: boolean): readonly number[] {
@@ -26,10 +25,18 @@ export function drawnOver(had: readonly number[], q: number, can: (q: number) =>
   return fresh ? [q] : had
 }
 
+/**
+ * Of the plot he points at with nothing drawn: its ground, and what he would pay for what he can have on it alone. Its land by itself stood there, "Forest, $13M", under a button that said "from $25.0M" and before
+ * a window that said "Resort $25M": three prices for one thing (2026-12-29). With a kind picked that wants more plots than one there is no price to say yet.
+ */
+export function plotSays(isle: Isle, q: number, use: Use | null): { readonly says: string; readonly bad: boolean } {
+  const { uses, no, grounds } = landSays(isle, [q]), hotel = uses.find((u) => u.use === 'resort')!, ground = GROUND[grounds[0]!]
+  return no !== null ? { says: LAND_NO(no), bad: true } : { says: use !== null && use !== 'resort' ? ground : LAND.alone(ground, money(hotel.priceM)), bad: false }
+}
+
 /** The four sides of a square as strips `w` wide within it: its north, its west, its south and its east. */
 const sides = (w: number): readonly (readonly [number, number, number, number])[] => [[0, 0, SQUARE_M, w], [0, 0, w, SQUARE_M], [0, SQUARE_M - w, SQUARE_M, SQUARE_M], [SQUARE_M - w, 0, SQUARE_M, SQUARE_M]]
 
-const money = (m: number): string => `$${Number(m.toFixed(1))}M`
 const ICON: Readonly<Record<Use, string>> = { zoo: buildIcon('pen'), stables: buildIcon('stable'), safari: buildIcon('track'), aviary: NET_ICON, hatchery: EGG, resort: buildIcon('resort') }
 /** In linear light, as vertex colours are: `edge` is #123849 and `drawn` #ffb928, the page's own two. */
 const INK = {
@@ -159,7 +166,7 @@ export function createLandTool(overlay: HTMLElement, on: { act(a: AreaAct): Area
    * `never` stand there (the coordinator, 2026-12-29: gray for all three told nothing at a glance).
    */
   const kindRow = (u: Use, priceM: number | null, never = false): string => {
-    const dear = priceM !== null && priceM > isle!.cashM, has = LAND.has(money(isle!.cashM)), small = priceM === null ? `Needs ${LAND.needs(u)}` : dear ? `${has.charAt(0).toUpperCase()}${has.slice(1)}` : USE_SAYS[u]
+    const dear = priceM !== null && priceM > isle!.cashM, has = LAND.has(money(isle!.cashM)), small = priceM === null ? `Needs ${LAND.needs(u)}` : dear ? `${has.charAt(0).toUpperCase()}${has.slice(1)}` : u === 'resort' || u === use ? COMES_WITH(u) : USE_SAYS[u]
     return `<button class="use${u === use ? ' on' : ''}" data-l="use" data-v="${u}"${never ? ' disabled' : ''}>${ICON[u]}<b>${esc(USE[u].name)}</b><span class="n${dear ? ' bad' : ''}">${priceM === null ? '' : money(priceM)}</span><small class="${dear ? 'bad' : ''}">${esc(small)}</small></button>`
   }
   const write = (): void => {
@@ -177,8 +184,8 @@ export function createLandTool(overlay: HTMLElement, on: { act(a: AreaAct): Area
       return
     }
     if (drawn.length === 0) {
-      const ground = hover < 0 || !can(hover) ? null : groundOf(isle.seed).squares[hover] ?? null
-      card.innerHTML = `${top(LAND.title)}<div class="what">${ground === null ? LAND.drag : `${GROUND[ground]}, ${money(squareM(hover, mine().size - 6))}`}</div>${bad}${use === null ? '' : kindRow(use, null)}`
+      const at = hover < 0 || !can(hover) ? { says: LAND.drag, bad: false } : plotSays(isle, hover, use)
+      card.innerHTML = `${top(LAND.title)}<div class="what${at.bad ? ' bad' : ''}">${esc(at.says)}</div>${bad}${use === null ? '' : kindRow(use, null)}`
       return
     }
     // No kind can ever stand on ground that is refused, nor one that lacks something once a zone has all the plots it can have.

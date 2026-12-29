@@ -14,7 +14,9 @@ import { HATCHERY, SQUARE_M, type HeartId } from '../../core/data/areas.ts'
 import { bornCoat } from '../../core/data/genes.ts'
 import { colOf, rowOf, squareAt } from '../../core/data/squares.ts'
 import { forSale } from '../../core/areas/bred.ts'
+import type { InHand } from '../../core/areas/places.ts'
 import { animalName } from '../../core/view/fbWords.ts'
+import { NO_WHY } from '../../core/view/refusals.ts'
 import { esc, money } from '../builder/panels.ts'
 import type { Tool, UiModel } from './areasUi.ts'
 import { SAY, type RoomSays } from './areasWords.ts'
@@ -48,17 +50,17 @@ export const intoEmpty = (t: Tool, area: HeartId, pen: number): AreaAct | null =
 
 /** Milliseconds of a frame it may take. */
 const MS = 7
-export interface TakerSeek { /** The zones that take what is in the hand, and the best place; null while they are looked for, or with no animal there. */ look(isle: Isle, t: Tool | null): Takers | null }
+export interface TakerSeek { /** The zones that take what is in the hand, and the best place; null while they are looked for, or with nothing there that stands on ground of its own. `house`: one that is new, over a zone. */ look(isle: Isle, t: Tool | null, house?: ((area: HeartId) => InHand) | null): Takers | null }
 export function createTakerSeek(now: () => number = () => performance.now()): TakerSeek {
   let of: { readonly areas: Isle['areas']; readonly key: string } | null = null, steps: ReturnType<typeof takersOf> | null = null, found: Takers | null = null
   return {
-    look(isle, t) {
+    look(isle, t, house = null) {
       const goes = goesOf(isle, t), key = JSON.stringify(t)
-      if (!t || !goes) { of = steps = found = null; return null }
+      if (!t || (!goes && !house)) { of = steps = found = null; return null }
       if (of?.areas !== isle.areas || of.key !== key) {
         of = { areas: isle.areas, key }
         found = null
-        steps = takersOf(isle, t.kind === 'move' && t.away ? t.from : null, { over: (area) => takenUp(isle, goes, area)!.hand, field: (area, range) => intoField(t, area, range), empty: (area, pen) => intoEmpty(t, area, pen) })
+        steps = !goes ? takersOf(isle, null, { over: house!, field: () => null, empty: () => null }) : takersOf(isle, t.kind === 'move' && t.away ? t.from : null, { over: (area) => takenUp(isle, goes, area)!.hand, field: (area, range) => intoField(t, area, range), empty: (area, pen) => intoEmpty(t, area, pen) })
       }
       for (const end = now() + MS; steps; ) {
         const s = steps.next()
@@ -82,12 +84,16 @@ export const farSigns = (isle: Isle, takers: Takers | null): UiModel['signs'] =>
   const ways = waysOn(isle)
   return (takers?.zones ?? []).map((id) => ({ key: `to:${id}`, gold: true, text: areaName(isle, id), ...ways.halt(id) }))
 }
-/** Beside the pointer from over the whole island: who is in the hand; and of a zone he points at that has no room for it, that. */
-export function farLines(isle: Isle, t: Tool, takers: Takers | null, over: HeartId | null): string[] {
-  const g = goesOf(isle, t)
-  if (!g) return []
-  const his = 'buys' in g ? { species: g.buys, coat: bornCoat(forSale(isle, g.buys)), genes: forSale(isle, g.buys), name: animalName(g.buys) } : g
-  return [`<span class="held">${animalHead(his.species, his.coat ?? null, his.genes)}${esc(his.name)}</span>`, ...(takers && over && !takers.zones.includes(over) ? [`<span class="bad">${esc(CARRY_SAYS.none(zoneIn(isle, over)))}</span>`] : [])]
+/**
+ * Beside the pointer from over the whole island: what is in the hand, by its head or, of anything else, by its picture and its name on its shelf (`face`); and why it does not go where he points (`over`): a zone
+ * that has no room for it, or land that is not his. A hotel was gone from the page at the second turn of the wheel, and over the woods beside his zones nothing said that they were not his (2026-12-29).
+ */
+export function farLines(isle: Isle, t: Tool | null, takers: Takers | null, over: HeartId | 'nobody' | null, face: readonly [icon: string, name: string] | null): string[] {
+  const g = goesOf(isle, t), his = g && ('buys' in g ? { species: g.buys, coat: bornCoat(forSale(isle, g.buys)), genes: forSale(isle, g.buys), name: animalName(g.buys) } : g)
+  const [icon, name] = his ? [animalHead(his.species, his.coat ?? null, his.genes), his.name] : face ?? []
+  if (!icon || !name) return []
+  const no = over === 'nobody' ? NO_WHY.land : takers && over && !takers.zones.includes(over) ? CARRY_SAYS.none(zoneIn(isle, over)) : null
+  return [`<span class="held">${icon}${esc(name)}</span>`, ...(no ? [`<span class="bad">${esc(no)}</span>`] : [])]
 }
 
 /** In linear light, as vertex colors are: the page's gold, and a dark edge round each zone. */

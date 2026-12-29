@@ -116,7 +116,7 @@ const OF: Readonly<Record<Figure['key'], string>> = { guests: 'Guests it brings'
 export const FIGURE_IS = ({ key, why }: Figure): string => (OF[key] ? `${OF[key]}: ${why === NORMAL ? 'normal' : why}` : why)
 /** What the arrows of the five figures do not tell of a trait, under its name on the page of the animal he wants. */
 export const TRAIT_FOR: Readonly<Partial<Record<Trait, string>>> = {
-  coat: 'A unique color mix counts as a new kind: more guests.', voice: 'Near resorts: high is good, deep is bad.', temper: 'Fierce animals cannot be ridden.',
+  coat: 'A unique color mix counts as a new kind: more guests.', voice: 'Near hotels: high is good, deep is bad.', temper: 'Fierce animals cannot be ridden.',
 }
 
 /** One of so many. */
@@ -221,7 +221,7 @@ export const SAY_BREED = {
   /** The rule, once, when the first marking shows (11 section 4). */
   rule: 'Breed two with a weak pattern to get a full one.',
   /** The one trait that can cost him guests, as it shows in a shell for the first time; the eggs' own words tell of the others. */
-  deep: 'One egg has a deep voice: keep it away from resorts.',
+  deep: 'One egg has a deep voice: keep it away from hotels.',
   lamp: { title: (a: string, b: string): string => `${a} and ${b}’s eggs`, keep: 'Keep', others: (paid: string, n: number): string => (n === 1 ? `The other is sold for ${paid}.` : `The others are sold for ${paid} each.`), twice: 'Keep 2.', /** While he has not chosen: when she does it for him. */ waits: (month: string): string => `The nurse chooses in ${month}.`, /** Once he has chosen. */ chosen: (a: string, b: string, n: number, month: string): string => `${a} and ${b}’s ${n === 1 ? 'egg hatches' : 'eggs hatch'} in ${month}.` },
   swap: (name: string): string => `${name} moves into a crate.`,
   nurse: (n: number, paid: string): string => `I chose for you and sold ${n === 1 ? 'the other' : 'the others'} for ${paid}.`,
@@ -270,14 +270,18 @@ export function askedSays(species: SpeciesId, wants: readonly Asked[]): string {
 /** On the row of one that has what is asked for, and not all of it as fully: as much of that as it shows. Whoever has none of it is not on the list. "Partial match" told nobody which part (2026-12-29). */
 export const ONLY_SO = (species: SpeciesId, weak: readonly Asked[]): string => `only ${list(weak.map(([t, c]) => (t === 'coat' ? `some ${COPY_NAME[c]}` : copySays(species, c, 1))))}`
 export const WHOM_SAYS = (w: Whom): string => (w === 'any' ? 'Any kind' : w === 'hunter' ? 'A predator' : w === 'grazer' ? 'A plant-eater' : cap(`a ${animalName(w).toLowerCase()}`))
+/** Within a sentence: "a hat shop". */
+const lowFrom = (from: string): string => `${from.charAt(0).toLowerCase()}${from.slice(1)}`
 export const SAY_ORDER = {
+  /** On the animal's own card, over "Sell". */
+  sellTo: (from: string): string => `Sell to ${lowFrom(from)}`,
   first: (from: string): string => `${from} wants to buy an animal: see your inbox.`,
   /** One that the animal he has drawn would do for (R373): as it comes, and on the board. */
   like: (from: string): string => `${from} wants an animal like your design: see your inbox.`,
   drawn: (name: string): string => `Your design “${name}” fits: breed it.`,
   /** One that would do and is left out (core/areas/dear.ts): it had been missing there without a word. */
   kept: (name: string): string => `${name} fits, but you named, painted or designed it.`,
-  fits: (name: string, from: string): string => `${name} is grown up: sell it to ${from.charAt(0).toLowerCase()}${from.slice(1)}.`,
+  fits: (name: string, from: string): string => `${name} is grown up: sell it to ${lowFrom(from)}.`,
 
   over: (m: string): string => `Pays ${m} extra`,
   /** Under every order (day-5, D233: "The card does not say how to say no"). */

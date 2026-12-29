@@ -60,7 +60,7 @@ export interface OwnDayView {
 /** A house before the way, by its name within a sentence. */
 function houseOf(a: Area, id: number): string {
   const ride = rideById(a.site, id), kind = a.site.buildings.find((b) => b.id === id)?.kind, hotel = a.resorts.find((r) => r.id === id)
-  return hotel ? hotel.name ?? 'the resort' : ride ? `the station of ${ride.name}` : a.nursery?.id === id ? 'the nursery' : kind === 'station' ? 'the security station' : kind === 'yard' || kind === 'lab' ? 'the keeper yard' : 'a building'
+  return hotel ? hotel.name ?? 'the hotel' : ride ? `the station of ${ride.name}` : a.nursery?.id === id ? 'the nursery' : kind === 'station' ? 'the security station' : kind === 'yard' || kind === 'lab' ? 'the keeper yard' : 'a building'
 }
 /** The square in the middle of all that is this one's. */
 function middleOfHouse(site: Area['site'], id: number): number {

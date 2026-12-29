@@ -118,6 +118,8 @@ export interface GardenHand {
   turn(): void
   /** Lets go of what is in hand and of the piece looked at; false when there was neither. */
   putDown(): boolean
+  /** From where no piece can be set down: what is in hand stays there, and its mark at the window's edge goes. */
+  rests(): void
   frame(point: Point | null): GardenNow | null
   /** The plan clicked where the pointer stands. True: the click was the garden's. */
   click(point: Point | null): boolean
@@ -671,8 +673,9 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       turned = true
       host.play('ui.turn')
     },
+    rests() { edge.show(null, EDGE, () => false) },
     putDown() {
-      edge.show(null, EDGE, () => false)
+      this.rests()
       const had = held !== null || looked !== null
       pulled = null
       stands = false

@@ -122,12 +122,12 @@ export const KIND_SEEN: Readonly<Record<Tag, string>> = {
 }
 /** A wish in the few words of its card, for one who has never heard of it: it stands alone among the goals, so nothing in it points at what is not said there. `here` becomes the zone's name (WISH_SHORT_NOW). */
 export const WISH_SHORT: Readonly<Record<WishId, string>> = {
-  quietBeds: 'A resort away from the airstrip', roomView: 'Different views from one resort', threeStars: 'Animals here with 3 stars',
-  tower: 'A viewing tower', threeViews: 'Different views from one resort', sixStars: 'Animals here with 3 stars', manySaddles: 'Riders your animals can carry', grandLoop: 'Sights along the riding trail', station: 'Safety here, with predators in a field', greatRange: 'Squares in one safari field',
+  quietBeds: 'A hotel away from the airstrip', roomView: 'Different views from one hotel', threeStars: 'Animals here with 3 stars',
+  tower: 'A viewing tower', threeViews: 'Different views from one hotel', sixStars: 'Animals here with 3 stars', manySaddles: 'Riders your animals can carry', grandLoop: 'Sights along the riding trail', station: 'Safety here, with predators in a field', greatRange: 'Squares in one safari field',
   loop: 'Squares of riding trail', saddles: 'Animals that can be ridden', loopWater: 'A riding trail past water', loopClear: `A trail with ${WISH.loopSights} sights and no path crossings`, loopHunter: 'A riding trail past a predator',
-  range: 'Squares in one safari field', prey: 'Plant-eaters in one safari field', hunters: 'A safari field with predators, hunting on', breeding: 'Predators and plant-eaters in one field, no jeeps', lodgeBeds: 'A resort here, away from hunting',
+  range: 'Squares in one safari field', prey: 'Plant-eaters in one safari field', hunters: 'A safari field with predators, hunting on', breeding: 'Predators and plant-eaters in one field, no jeeps', lodgeBeds: 'A hotel here, away from hunting',
   raptorHeads: 'Raptors shot by hunters', rexHead: 'A tyrannosaur shot by hunters',
-  lookout: 'A lookout with a view of the pteranodons', dive: 'Water under the pteranodons’ net', flock: 'Pteranodons under the net', cliffBeds: 'A resort with a view of the pteranodons', greatNet: 'Squares under the pteranodons’ net', allShows: 'Things guests see pteranodons do',
+  lookout: 'A lookout with a view of the pteranodons', dive: 'Water under the pteranodons’ net', flock: 'Pteranodons under the net', cliffBeds: 'A hotel with a view of the pteranodons', greatNet: 'Squares under the pteranodons’ net', allShows: 'Things guests see pteranodons do',
   pair: 'A pair that lays eggs', calls: 'Parents in view of their babies', teeth: 'Get eggs from a predator and a plant-eater', away: 'Animals raised here, living in other zones', fullYard: 'Babies in the nursery at once', rexEgg: 'A tyrannosaur’s egg',
 }
 
@@ -272,7 +272,7 @@ export const SAY = {
   /** The money's panel in the first month, till what a month costs has stood in his way (R421): a press shows all of it. */
   monthCosts: 'Monthly costs',
   crates: 'Guests come to the front, keepers to the back.',
-  firstBeds: 'Not enough rooms: build a resort.',
+  firstBeds: 'Not enough rooms: build a hotel.',
   /** As the first crate with a statue in it is opened (R329). */
   itsStatue: (name: string): string => `${name}’s statue is under Garden, free to place.`,
   /** The crate from the zoo, under the rides' tile until its cabins hang (R288). */
@@ -312,8 +312,6 @@ export const SAY = {
   planesBring: (seats: number, more: number, rooms: boolean): string => `${seats} seats: ${more >= 1 ? `+${more} guests${rooms ? ', then all rooms are full' : ''}` : rooms ? 'no use yet, all rooms are full' : 'no use yet, planes are not full'}`,
   fieldFeeds: (squares: number, feeds: number): string => `${squares} ${squares === 1 ? 'square' : 'squares'}, food for ${feeds} small ${feeds === 1 ? 'plant-eater' : 'plant-eaters'}`,
   rangeCosts: (sideM: number): string => `$${sideM.toFixed(2)}M per square of fence`,
-  /** At the edge of an area, and from too high. */
-  offGround: (area: string): string => `Outside ${area.replace(/^The /, 'the ')}`,
   /** Safety, where a predator in the hand takes from it. */
   lessSafe: (to: number): string => `Safety drops to ${to}/10: build a security station`,
   toLight: 'Place it on the light squares.',
@@ -401,8 +399,8 @@ export const SAY = {
   loopFrom: 'From the red arch to the blue',
   /** On the sign over what stands on the place marked for it: a click sets it down there. */
   buildHere: (m: string): string => `Build here ${m}`,
-  /** The squares of a trail so far, for as long as they are too few; the least was told only at its end, after three routes laid for one (2026-12-29). */
-  trailCount: (n: number): string => `${n < RIDE.least ? `${n} of ${RIDE.least}` : n} squares`,
+  /** The squares of a trail so far, and, for as long as they are too few, how many it takes; that was told only at its end, after three routes laid for one, and "8 of 14" said not whether 14 was the least or the most (2026-12-29). */
+  trailCount: (n: number): string => `${n < RIDE.least ? `${n} of at least ${RIDE.least}` : n} squares`,
   noWay: 'No way through',
   ownWay: 'Your trail is in the way.',
 
@@ -410,7 +408,7 @@ export const SAY = {
   town: 'You own the town: no more lease.',
   debtFull: 'In debt: sell something or wait for income.',
   debt: 'In debt: take a loan under Money.',
-  bank: 'Take a loan under Money to build a resort.',
+  bank: 'Take a loan under Money to build a hotel.',
 } as const
 
 /** The town he owns (R398): its card, and what is said once of each thing he does there. */

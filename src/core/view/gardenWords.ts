@@ -28,8 +28,8 @@ export const IN_A_PEN = 'For pens'
 /** On the island, where they cost nothing (scenery.ts forLooks) and bring nobody but to a window: before one the animal at its pool is a second thing to look at (reading.ts lookedAt). */
 export const FOR_LOOKS = {
   price: 'Free',
-  window: (at: string, m: string): string => `View from the resort: ${at}, +${m} a month`,
-  gold: 'Resort rooms see it on the gold squares.',
+  window: (at: string, m: string): string => `View from the hotel: ${at}, +${m} a month`,
+  gold: 'Hotel rooms see it on the gold squares.',
 } as const
 export const PIECE_BUTTON = { wheel: 'Wheel', nearer: 'Nearer', turn: 'Turn', away: 'Cancel', move: 'Move', take: (m: string): string => `Sell +${m}`, crate: 'Pack in a crate' } as const
 

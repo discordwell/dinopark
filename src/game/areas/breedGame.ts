@@ -11,6 +11,7 @@ import { COPIES, DRAWN, TRAITS, copiesOf, givesOf, lacksOf, ofItsKind, shown, wi
 import type { Asked } from '../../core/data/breeding.ts'
 import { sendsM, sentM, type AreaAct } from '../../core/areas/acts.ts'
 import { breedOf, breedToName, forSale, generationOf, kinOf, ownedOf, staysFor, type Owned } from '../../core/areas/bred.ts'
+import { bestBuyer, type Buyer } from '../../core/areas/buyers.ts'
 import { daysLeft, hadBy, hopeOf, mayChoose, nextStep, towards, type Planned, type Step } from '../../core/areas/goal.ts'
 import { isHis } from '../../core/areas/dear.ts'
 import { mayPair, restsNow, watcherOf, yardFull, type PairReading } from '../../core/areas/hatchery.ts'
@@ -33,7 +34,7 @@ import { spareIn } from '../../core/areas/homes.ts'
 import type { Hung } from '../app/gameSave.ts'
 import { WALL_CSS, wallHtml } from './hisWall.ts'
 import { NURSE_CSS, SAY_NURSE, nurseHtml, type Couple } from './nurseUi.ts'
-import { BREED_CSS, TAB, bookHtml, bornHtml, clicked, familyHtml, labHtml, lampHtml, matchHtml, nearHtml, ordersHtml, pairsNow, stripHtml, goalHtml, tinned, wantHtml, wishSignHtml, tabCounts, tabSays, type Tab } from './breedUi.ts'
+import { BREED_CSS, TAB, bookHtml, bornHtml, buyerHtml, clicked, familyHtml, labHtml, lampHtml, matchHtml, nearHtml, ordersHtml, pairsNow, stripHtml, goalHtml, tinned, wantHtml, wishSignHtml, tabCounts, tabSays, type Tab } from './breedUi.ts'
 import { hasNest, newPairsOf, type NewPair } from '../../core/areas/newPairs.ts'
 import { PAIRS_CSS, PAIR_SAYS, createPairSeek, keyOf, pairsHtml } from './pairsUi.ts'
 import type { Portraits } from './portrait.ts'
@@ -101,6 +102,8 @@ export interface BreedGame {
   mates(area: HeartId, pen: number): string
   /** Its mate by name, a button that leads to it; nothing for one that has none. */
   mate(area: HeartId, pen: number): string
+  /** The button that sells it to whoever pays most for it, where that is more than its own sale brings (`thanM`); nothing where nobody does. */
+  buyer(area: HeartId, pen: number, thanM: number): string
   /** A young one's picture, as it stands in the yard. */
   young(species: SpeciesId, genes: Genes, coat: string | undefined): string | null
   /** The same of a grown one, in the coat it wears. */
@@ -412,6 +415,13 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   }
   const board = () => bred().orders.map((o) => ({ o, kept: keptBack(isle(), o)?.name ?? null, drawn: forHis(isle(), o) ? bred().want!.name : null, picture: ((a) => picture(a.species, a.genes))(askedFor(o)), who: mayGo(isle(), o).map((w) => ({ who: w.who, share: w.share, paysM: sendsM(isle(), o, w.who, w.share) })).sort((x, y) => y.share - x.share || y.paysM - x.paysM) }))
   const ordersPage = (): string => ordersHtml(board(), sends.waits())
+  /** Who pays most for one of his: asked anew only for another animal or another island. */
+  let bids: { readonly areas: Isle['areas']; readonly orders: readonly Order[]; readonly key: string; readonly best: Buyer | null } | null = null
+  const buyerOf = (area: HeartId, pen: number): Buyer | null => {
+    const i = isle(), key = `${area}:${pen}`
+    if (bids?.areas !== i.areas || bids.orders !== i.bred.orders || bids.key !== key) bids = { areas: i.areas, orders: i.bred.orders, key, best: bestBuyer(i, area, pen) }
+    return bids.best
+  }
   const eggsNow = () => isle().areas.flatMap((a) => (a.brood?.clutches ?? []).flatMap((clutch) => clutch.eggs.map((_, i) => ({ area: a.id, clutch, egg: i }))))
   const labPage = (names: readonly Trait[]): string => {
     const eggs = eggsNow(), at = egg && eggs.find((e) => e.area === egg!.area && e.clutch.key === egg!.clutch && e.egg === egg!.egg && !e.clutch.eggs[e.egg]!.wrote), g = at?.clutch.eggs[at.egg]?.genes
@@ -604,6 +614,10 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     young: (species, genes, coat) => on.portraits.young(species, genes, coat ?? null),
     grown: (species, genes, coat) => on.portraits.of(species, genes, coat ?? null),
     mate: mateOf,
+    buyer(area, pen, thanM) {
+      const b = buyerOf(area, pen)
+      return b && b.paysM >= thanM + 0.05 ? buyerHtml(b, sends.waits()) : ''
+    },
     mates: (area, pen) => (bred().clutches > 0 && inSight(area, pen).length ? `<button class="wide" data-b="match" data-id="${pen}">Mates and egg chances</button>` : '') + restOf(area, pen, 'wide') +
       (hasLab(isle()) && areaOf(isle(), area)?.brood ? twinButton(area, pen) : ''),
     places(who) {

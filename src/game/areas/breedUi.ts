@@ -11,6 +11,7 @@ import type { Owned } from '../../core/areas/bred.ts'
 import { towards, type HadBy, type Step } from '../../core/areas/goal.ts'
 import { eggPriceM, isHunter, type BroodReading } from '../../core/areas/hatchery.ts'
 import { orderPaysM, showsOf } from '../../core/areas/orders.ts'
+import type { Buyer } from '../../core/areas/buyers.ts'
 import type { Breed, Clutch, Jar, Kin, Order, Want } from '../../core/areas/state.ts'
 import { BREED, type Asked } from '../../core/data/breeding.ts'
 import { animalName } from '../../core/view/fbWords.ts'
@@ -283,7 +284,13 @@ export function ordersHtml(rows: readonly { readonly o: Order; readonly picture:
   }).join('')}</div>`
 }
 
-const JAR_INK: Readonly<Partial<Record<Copy, string>>> = { ...coatInk, stripes: '#ff8c0b', spots: '#ac44b7', back: '#2b3f55', mask: '#40347f', crest: '#ed4034', horns: '#c98a4f', frill: '#15d4b0', plates: '#ff383e', ruff: '#ffd211', high: '#9fe7ff', deep: '#0875ed', gentle: '#b6de60', fierce: '#ed4034', small: '#ffd9ec', big: '#258cf6', lean: '#ffe09a', stout: '#a4552d', red: '#ff5a5f', pale: '#e8ffb0' }
+/** On the card of one of his: whoever pays most for it, where that is more than its own sale brings. `sure`: the button that waits for its second press, by the board's key. */
+export function buyerHtml({ order, who, paysM }: Buyer, sure: string | null): string {
+  const at = JSON.stringify(who.at), asks = sure === `${order.key}:${at}`, says = SAY_ORDER.sellTo(ORDER_FROM[order.id]!)
+  return `<button class="wide${asks ? ' sure' : ''}" data-b="send" data-order="${order.key}" data-at='${at}'>${esc(asks ? `${says}?` : says)}<span class="pr">+${money(paysM)}</span></button>`
+}
+
+const JAR_INK:Readonly<Partial<Record<Copy, string>>> = { ...coatInk, stripes: '#ff8c0b', spots: '#ac44b7', back: '#2b3f55', mask: '#40347f', crest: '#ed4034', horns: '#c98a4f', frill: '#15d4b0', plates: '#ff383e', ruff: '#ffd211', high: '#9fe7ff', deep: '#0875ed', gentle: '#b6de60', fierce: '#ed4034', small: '#ffd9ec', big: '#258cf6', lean: '#ffe09a', stout: '#a4552d', red: '#ff5a5f', pale: '#e8ffb0' }
 export interface LabNow {
   readonly has: boolean
   readonly jars: readonly Jar[]
