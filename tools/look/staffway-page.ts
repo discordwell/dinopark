@@ -181,7 +181,7 @@ for (const look of looks.split(',')) {
     const lay = (): Promise<void> => page.evaluate(({ id, its: as, text, f, hotel: h }) => {
       const revive = new Function(`return ${f}`)() as (k: string, v: never) => unknown, r = (window as Win).__areas!.run() as unknown as { isle: { areas: { id: string; site: object; heart?: object }[] } }
       const site = JSON.parse(text, revive as never) as object
-      r.isle = { ...r.isle, areas: r.isle.areas.filter((a) => a.id === id || a.id === 'landing').map((a) => (a.id !== id ? a : { ...a, id: as, site: { ...a.site, ...site }, resorts: [h], ranges: [], ride: null, ...(a.heart ? { heart: { ...a.heart, pieces: [] } } : {}) })) }
+      r.isle = { ...r.isle, areas: r.isle.areas.filter((a) => a.id === id || a.id === 'landing').map((a) => (a.id !== id ? a : { ...a, id: as, site: { ...a.site, ...site }, resorts: [h], ranges: [], ride: null, ...(a.heart ? { heart: { ...a.heart, pieces: [], ride: undefined } } : {}) })) }
     }, { id: fits.id, its, text: JSON.stringify(laid, plain), f: revived.toString(), hotel })
     await lay()
     const on = (x: number): { x: number; z: number } => ({ x: s.x + (fits.left + x + 0.5) * M, z: s.z + (fits.top + t.at.y + 0.5) * M })
