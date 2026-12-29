@@ -68,7 +68,7 @@ export function photograph(dir: string, look: string, names: readonly string[], 
     const way = new Set(wayOf(p, far)), over = pieces.filter((e) => e.asset === 'staff.tunnel' && way.has(Math.floor(e.at.z / M) * W + Math.floor(e.at.x / M))), as = (lit: 'serves' | 'tooFar', n: number): EntityView => { const e = over[n]!, [, cell, mask, ground] = e.key.split(':'); return runEntity(Number(cell), Number(mask), ground as 'grass', lit) }
     snap('serves', back, 90, over.map((_, n) => as('serves', n)))
     snap('serves-near', back, 40, over.map((_, n) => as('serves', n)))
-    snap('too-far', back, 90, over.map((_, n) => as(n < over.length / 2 ? 'serves' : 'tooFar', n)))
+    snap('too-far', back, 90, over.map((_, n) => as(n < over.length / 2 ? 'tooFar' : 'serves', n)))
     const mouth = pieces.find((e) => e.asset === 'staff.mouth')
     if (mouth) { const f = new Vector3(Math.sin(mouth.facing), 0, Math.cos(mouth.facing)); stand('foot-mouth', mouth.at, { x: mouth.at.x + f.x * 14 + f.z * 5, z: mouth.at.z + f.z * 14 - f.x * 5 }) }
     if (own) { const f = new Vector3(Math.sin(own.facing), 0, Math.cos(own.facing)); stand('foot-door', own.at, { x: own.at.x + f.x * 9 + f.z * 4, z: own.at.z + f.z * 9 - f.x * 4 }); const side = sideOf(far) * M; void side }

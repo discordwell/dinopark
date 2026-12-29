@@ -90,7 +90,7 @@ export function staffwayOf(park: FbPark, shown: (cell: number) => boolean = () =
 }
 
 /** What grows over a tunnel by itself keeps off the middle of it, where its gratings are, and off a mouth. */
-const BARE = { every: 4, r: 3.4, mouth: 13 } as const
+const BARE = { every: 4, r: 2.7, mouth: 12 } as const
 export function bareOver(park: FbPark): { readonly grown: readonly number[]; readonly bare: readonly Disc[] } {
   const laid = staffwayOf(park)
   if (!laid) return { grown: [], bare: [] }
