@@ -59,7 +59,7 @@ describe('what is not said of a night', () => {
     expect(kinds({ own: { ...own, lines: [] } })).toEqual(['line missing'])
     expect(kinds({ animals: level.animals.slice(1) })).toEqual(['pen missing'])
     // A tree may give way to a stair, and a whole wood may not.
-    expect(kinds({ land: { ...land, stands: land.stands.filter((s) => !s.id.startsWith('grown:') && !s.id.startsWith('tree:day:')) } }).sort()).toEqual(['clump missing', 'tree missing'].filter((k) => [...zone.things.values()].filter((t) => t.kind === k.split(' ')[0] && !('built' in t.is)).length > 5))
+    expect(kinds({ land: { ...land, stands: land.stands.filter((s) => !s.id.startsWith('grown:') && !s.id.startsWith('tree:day:')) } }).sort()).toEqual(['clump missing', 'tree missing'].filter((k) => [...zone.things.values()].filter((t) => t.kind === k.split(' ')[0] && !('built' in t.is)).length > 8))
     expect(kinds({ land: { ...land, lamps: [] } })).toEqual(['lamp missing'])
   })
 })

@@ -112,7 +112,7 @@ export type Step = 'the walk' | 'the staff ways' | 'the pens' | 'the houses' | '
 /** How a thing by night differs from the day: something else stands there, it stands elsewhere, nothing does. (What an entry of the list has broken or taken is `changed`.) */
 export type Differs = 'anew' | 'moved' | 'missing' | 'changed'
 /**
- * A way in which a kind still comes into the night otherwise than by this table: what of it (absent: the thing itself), how, and the step that ends it. `most`: no larger share of a zone's things of that kind, and five whatever
+ * A way in which a kind still comes into the night otherwise than by this table: what of it (absent: the thing itself), how, and the step that ends it. `most`: no larger share of a zone's things of that kind, and eight whatever
  * share that is (absent: it may be all of them). More than that is a fault nobody has written down: a whole wood gone is no tree that gave way to a stair.
  */
 export interface Owes { readonly part?: string; readonly how: Exclude<Differs, 'changed'>; readonly step: Step; readonly why: string; readonly most?: number }

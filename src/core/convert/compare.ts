@@ -145,4 +145,4 @@ export function unnamed(zone: ConvertedPark, act: BreachAct): readonly Differenc
   return left.filter((d) => { const o = owedFor(zone, d); return o === undefined || (o.most !== undefined && like.get(key(d))! > Math.max(LITTLE, o.most * all.get(kindOf(d.of))!)) })
 }
 /** So many of a kind a zone may lack whatever share of them that is. */
-const LITTLE = 5
+const LITTLE = 8
