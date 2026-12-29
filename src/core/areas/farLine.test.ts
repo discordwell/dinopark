@@ -131,6 +131,15 @@ describe('kept, undone and sold', () => {
     expect(encodeIsle({ run: again }, 0)).toBe(text)
   })
 
+  // Its squares had been taken for the landing's own house, which was then laid anew at each opening and took the line down (found 2026-12-29 before it went out).
+  it('is opened again to the bit with a tower of it on the landing', () => {
+    const from = hung.areas.map((a) => a.id).filter((id) => id !== 'landing').find((id) => farBetween(hung, 'landing', id))!
+    const over = does(hung, { do: 'far', what: 'lay', id: null, posts: farBetween(hung, 'landing', from)!, ring: false, set: { open: true } }), text = encodeIsle({ run: startIsle(over) }, 0), { run, gone } = openIsle(text)!
+    expect(gone).toEqual([])
+    expect(run.isle.far).toEqual(over.far)
+    expect(encodeIsle({ run }, 0)).toBe(text)
+  })
+
   it('is taken back whole, what was done to it one by one, and what it was before', () => {
     const [last] = line.posts.slice(-1), wider = does(hung, { do: 'far', what: 'set', id: line.id, set: { cabins: line.cabins + 1 } })
     expect(last!.zone).toBe(east)

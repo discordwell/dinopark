@@ -1467,7 +1467,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const ridesShelf = (): Shelf => {
     const own = lines.now().shelf(), { gondola } = r.isle, over = lining() && handOn !== active ? lines.hand().shelf() : null
     // A new ride he holds over the zone next door is out of this tray: its tile is the one pressed, and what is said under it is said here.
-    const s = over ? { ...own, tiles: own.tiles.map((t) => ({ ...t, on: over.tiles.some((o) => o.id === t.id && o.on) })), ...(over.under === undefined ? {} : { under: over.under }) } : own
+    // One that is begun is the drawing over there, by its own words and what it costs so far.
+    const s = over ? { ...own, tiles: own.tiles.map((t) => { const o = over.tiles.find((x) => x.id === t.id); return o?.on && !lines.hand().fresh() ? { ...t, name: o.name, price: o.price, on: true } : { ...t, on: o?.on === true } }), ...(over.under === undefined ? {} : { under: over.under }) } : own
     return gondola && !lining() ? { ...s, under: `<div class="fb-line-say">${esc(SAY.cabins(gondola.name))}</div>${s.under ?? ''}` } : s
   }
   /** Squares lit for a post, one wash for each strength. */

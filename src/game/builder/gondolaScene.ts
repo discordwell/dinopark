@@ -59,6 +59,8 @@ export type { Placed } from './rideWays.ts'
 const YAW: Readonly<Record<Turn, number>> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }
 /** Metres a cable is thick as it is: from above it is drawn as thick as one sees. */
 const THIN = 0.09
+/** The least a cabin is across on the screen, however far off it is seen from, in CSS pixels; and what one is in metres. */
+const CABIN_PX = 4.5, CABIN_M = 2.4
 /** Seconds a post takes to rise out of the ground once clicked, and how far past its height it springs. */
 const RISES = 0.42
 /** Chalk: how far a drawn line's inks are from their own. */
@@ -120,7 +122,9 @@ export function createGondolaScene(): GondolaScene {
   let time = 0, model: GondolaModel | null = null, tested: Placed | null = null
   let places = new Map<number, { at: Placed[]; look: FbLine['cabin'] }>()
   const drop = (a: AssetInstance): void => { a.root.removeFromParent(); a.dispose() }
-  const scaleOf = (half: number): number => Math.min(2.2, Math.max(1, half / 46))
+  /** Once two cables run together to the eye a line is drawn as one, thin, and its cabins stay as large as one sees: so from far off they are what goes over the island. */
+  const oneCable = (mpp: number): boolean => 1.5 * mpp > GONDOLA.gaugeM * 0.6
+  const scaleOf = (half: number, mpp = 0): number => Math.max(Math.min(2.2, Math.max(1, half / 46)), (CABIN_PX * mpp) / CABIN_M)
 
   /** `gauge`: how far from its middle its cables go past it: a tower's arms reach out as far. */
   const post = (m: Cut, p: LinePost, h: HungAt, way: number, ink: LineInks, last: boolean, room: RideRoom | null = null, gauge: number = GONDOLA.gaugeM): void => {
@@ -134,13 +138,13 @@ export function createGondolaScene(): GondolaScene {
   const hoard = (m: Cut, line: Shape, hung: readonly HungAt[], ink: LineInks, who: readonly SpeciesId[]): void => {
     if (who.length) line.posts.forEach((p, i) => { if (p.what === 'station') m.at([hung[i]!.x, 0, hung[i]!.z], Math.PI / 4, () => themeBoard(m, who, ink)) })
   }
-  const cable = (m: Cut, land: Pick<FbPark, 'terrain'>, line: Shape, hung: readonly HungAt[], wide: number, inkOf: (from: number, to: number) => string = () => gondola.cable.ink): void => {
+  const cable = (m: Cut, land: Pick<FbPark, 'terrain'>, line: Shape, hung: readonly HungAt[], wide: number, inkOf: (from: number, to: number) => string = () => gondola.cable.ink, one = false): void => {
     const n = hung.length, ring = line.ring && n > 2
     let s = 0
     for (let i = 0; i < (ring ? n : n - 1); i++) {
       const j = (i + 1) % n, long = Math.hypot(hung[i]!.x - hung[j]!.x, hung[i]!.z - hung[j]!.z) / M, bits = Math.max(6, Math.ceil(long * 5))
       // Where its cabins hang from it, all along.
-      for (const way of ring ? [1] as const : [1, -1] as const) run(m, inkOf(i, j), wide, Array.from({ length: bits + 1 }, (_, k) => { const p = cabinPlace(land, line, { s: s + (long * k) / bits, way, stand: null, turns: false, t: 0 }); return [p.x, p.y, p.z] }))
+      for (const way of ring || one ? [1] as const : [1, -1] as const) run(m, inkOf(i, j), wide, Array.from({ length: bits + 1 }, (_, k) => { const p = cabinPlace(land, line, { s: s + (long * k) / bits, way, stand: null, turns: false, t: 0 }); return [p.x, p.y, p.z] }))
       s += long
     }
   }
@@ -165,12 +169,12 @@ export function createGondolaScene(): GondolaScene {
         })
         for (const a of stood) still.add(a.root)
       }
-      const wide = m.mine ? THIN : Math.max(gondola.cable.wide, 1.5 * m.mpp), band = Math.round(Math.log2(wide) * 4)
-      const rk = `${key}#${band}`
+      const one = !m.mine && oneCable(m.mpp), wide = m.mine ? THIN : Math.max(gondola.cable.wide, 1.5 * m.mpp), band = Math.round(Math.log2(wide) * 4)
+      const rk = `${key}#${band}${one}`
       if (rk !== ropeKey) {
         ropeKey = rk
         ropes.forEach(drop)
-        ropes = m.lines.map((l) => { const hung = hungOf(park, l); return cut((c) => cable(c, park, l, hung, wide)) })
+        ropes = m.lines.map((l) => { const hung = hungOf(park, l); return cut((c) => cable(c, park, l, hung, one ? wide * 0.8 : wide, undefined, one)) })
         for (const a of ropes) { a.root.name = 'cable'; still.add(a.root) }
       }
 
@@ -224,7 +228,7 @@ export function createGondolaScene(): GondolaScene {
         cars = copies.length ? { key: ck, copies: copies.map((c) => c.asset), batch: batchCopies(copies) } : null
         if (cars) moving.add(cars.batch.root)
       }
-      const size = scaleOf(m.half)
+      const size = scaleOf(m.half, m.mpp)
       places = new Map()
       let k = 0
       for (const l of m.lines) {
@@ -258,7 +262,7 @@ export function createGondolaScene(): GondolaScene {
         const across = (k % 2 ? 1 : -1) * (0.55 + 0.35 * ((k >> 1) % 2)), back = -0.95 - 0.55 * (k >> 1), c = Math.cos(at.facing), s = Math.sin(at.facing), y = l.look === 'chair' ? -60 : 0.1 - GONDOLA.hangM
         return { x: at.x + across * c + back * s, y: at.y + y, z: at.z - across * s + back * c, facing: at.facing }
       }
-      const p = gondola.seat(l.look, k, at.facing, scaleOf(model.half))
+      const p = gondola.seat(l.look, k, at.facing, scaleOf(model.half, model.mpp))
       return { x: at.x + p.x, y: at.y + p.y, z: at.z + p.z, facing: p.facing }
     },
     cabin(line, k) {

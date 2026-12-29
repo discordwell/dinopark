@@ -7,6 +7,7 @@
 // where, and why; at the end how many. `--states`: each finding as a night one can open on the page (`?state=`). The legs are those of one night: from each fork he goes on by one arm or the other.
 // `--rest`: in place of that night's legs, the areas that are not in it (the scripted players seldom open some of them).
 // `--drove=2`: he has driven so many cars on every road behind him: with two, each road ends its car at the large one that feeds across it (R418).
+// `--far=2`: with so many gondolas from zone to zone laid over it first (tools/areas/farOn.ts).
 // ISLES: a folder of islands ways.ts has kept, asked in place of today's (an island is another one as soon as its days go otherwise).
 //
 // - reach: a hatch, keepers' gate, hut, road's end or jeep that is not come to from where he enters; ground he gets on to and not off, by the net and by his own body. A gate that is not come to whose hatch is: a `note`.
@@ -26,6 +27,7 @@ import type { BreachAct } from '../../src/contract/game.ts'
 import type { PenId } from '../../src/contract/ids.ts'
 import type { Journey } from '../../src/contract/journey.ts'
 import type { ZoneRoom } from '../../src/contract/room.ts'
+import { withFar } from '../areas/farOn.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import type { IslePlayer } from '../../src/core/areas/players.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
@@ -260,11 +262,12 @@ function* restOf(given: Isle): Generator<readonly [string, BreachAct]> {
 }
 
 const arg = (name: string, or: string): string => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? or
-const only = arg('only', Object.keys(CHECKS).join(',')).split(',') as Check[], states = arg('states', ''), DROVE = arg('drove', '')
+const only = arg('only', Object.keys(CHECKS).join(',')).split(',') as Check[], states = arg('states', ''), DROVE = arg('drove', ''), FAR = Number(arg('far', '0'))
 
 if (process.argv.includes('--one')) {
   const [seed, days, player] = arg('what', '').split(':') as [string, string, IslePlayer]
-  const kept = `${process.env.ISLES}/${seed}-${days}.v8`, isle = process.env.ISLES && existsSync(kept) ? deserialize(readFileSync(kept)) as Isle : playIsle(Number(seed), landingZoo(Number(seed)), player, Number(days), { desk: 'good' }).isle
+  const kept = `${process.env.ISLES}/${seed}-${days}.v8`, played = process.env.ISLES && existsSync(kept) ? deserialize(readFileSync(kept)) as Isle : playIsle(Number(seed), landingZoo(Number(seed)), player, Number(days), { desk: 'good' }).isle, isle = FAR ? withFar(played, FAR).isle : played
+  if (FAR) console.log(`${seed} on ${days}: ${isle.far?.length ?? 0} gondolas from zone to zone, ${(isle.far ?? []).map((l) => l.posts.length).join(' and ')} posts`)
   let last = performance.now()
   try {
     for (const [name, act] of process.argv.includes('--rest') ? restOf(isle) : legsOf(isle, Number(seed))) {
@@ -284,7 +287,7 @@ const days = arg('days', '18,20,22,24').split(','), players = arg('players', 'se
 const todo = seedsOf(arg('islands', '1001-1030')).map((s) => `${s}:${days[s! % days.length]}:${players[s! % players.length]}`), asked = { legs: 0, bad: 0 }
 await Promise.all(Array.from({ length: Number(arg('jobs', '3')) }, async () => {
   for (let next = todo.shift(); next !== undefined; next = todo.shift()) {
-    const child = spawn(process.execPath, [import.meta.filename, '--one', `--what=${next}`, `--only=${only.join(',')}`, ...(process.argv.includes('--rest') ? ['--rest'] : []), ...(DROVE === '' ? [] : [`--drove=${DROVE}`]), ...(states === '' ? [] : [`--states=${states}`])], { stdio: ['ignore', 'pipe', 'inherit'] })
+    const child = spawn(process.execPath, [import.meta.filename, '--one', `--what=${next}`, `--only=${only.join(',')}`, ...(process.argv.includes('--rest') ? ['--rest'] : []), ...(DROVE === '' ? [] : [`--drove=${DROVE}`]), ...(FAR ? [`--far=${FAR}`] : []), ...(states === '' ? [] : [`--states=${states}`])], { stdio: ['ignore', 'pipe', 'inherit'] })
     let out = ''
     child.stdout.on('data', (d) => { out += d })
     await new Promise((done) => child.on('close', done))

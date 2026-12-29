@@ -222,13 +222,16 @@ await driveBuild(6000, async (page, url) => {
       if (line) {
         says(Math.abs(paid - Number(button)) < 0.06, `paid what the button said, ${paid.toFixed(2)} and ${button}`)
         await step(1)
-        const name = (): Promise<string> => page.evaluate(() => [...document.querySelectorAll<HTMLInputElement>('.run-ride input')].map((e) => e.value).join('|') || document.querySelector<HTMLElement>('.run-ride')?.innerText.slice(0, 60) || '')
+        // Of a window that is open: one put away keeps its words.
+        const name = (): Promise<string> => page.evaluate(() => { const card = [...document.querySelectorAll<HTMLElement>('.run-ride')].find((e) => e.checkVisibility({ visibilityProperty: true })); return !card ? 'no window' :[...card.querySelectorAll('input')].map((e) => e.value).join('|') || card.innerText.slice(0, 60) })
         says(/ to /.test(await name()), `its window says where it goes: ${await name()}`)
         for (let i = 0; i < 30 && (await words('.run-ride [data-action="skip"]')) !== ''; i++) await step(1)
         await shot('far-window')
         // A tower in the zone in view taken a square aside with the mouse, and that taken back by the card's own button.
         const stood = JSON.stringify(line.posts), own = line.posts.filter((p) => p.zone === b && p.post.what === 'mast')[0]
-        await see({ ...place(own ?? line.posts.at(-1)!), half: 120 })
+        // Beside the window, which lies over the middle.
+        const beside = (p: FarPost, half: number): typeof mid => ({ x: place(p).x + half * 0.9, z: place(p).z, half })
+        await see(beside(own ?? line.posts.at(-1)!, 120))
         if (own) {
           const site = (await area(b)).site, c = cellIn(own), to = [c + 1, c - 1, c + W, c - W, c + 2, c - 2].find((n) => site.kind[n] === KIND.free && site.terrain[n] === 'open')
           if (to !== undefined) {
@@ -237,10 +240,9 @@ await driveBuild(6000, async (page, url) => {
             await shot('far-moved'); await page.mouse.up(); await step(0.4)
             const moved = JSON.stringify((await lines())[0]?.posts)
             says(moved !== stood, `a tower of it moved with the mouse${moved === stood ? `: ${await hand()} ${await words('.b-news p')}` : ''}`)
-            await press('.run-ride [data-action="back"]'); await step(0.4)
-            says(JSON.stringify((await lines())[0]?.posts) === stood, 'and that undone')
-          }
-        }
+            if (moved !== stood) { await press('.run-ride [data-action="back"]'); await step(0.4); says(JSON.stringify((await lines())[0]?.posts) === stood, 'and that undone') }
+          } else says(false, 'no free square beside its tower')
+        } else says(false, 'no tower of it in the zone in view')
         // From its other end: a click on its station there opens the same window.
         await page.keyboard.press('Escape'); await step(0.3)
         await look(a, 160)
@@ -251,9 +253,12 @@ await driveBuild(6000, async (page, url) => {
         says(/ to /.test(await name()), `opened from its other station: ${await name()}`)
         await shot('far-other-end')
         const had = await cash(), sells = await words('.run-ride [data-action="sell"]')
+        const stood_ = (await lines()).length
         await press('.run-ride [data-action="sell"]'); await step(0.3)
-        if ((await lines()).length) { await press('.run-ride [data-action="sell"]'); await step(0.4) }
-        says((await lines()).length === 0, `taken down for $${((await cash()) - had).toFixed(2)}M; the button said: ${sells}`)
+        // It asks once, and takes no answer for half a second (running/twice.ts).
+        if ((await lines()).length) { await page.waitForTimeout(700); await press('.run-ride [data-action="sell"]'); await step(0.4) }
+        const got = (await cash()) - had
+        says(stood_ === 1 && (await lines()).length === 0 && Math.abs(got - paid / 2) < 0.06, `taken down for $${got.toFixed(2)}M, half of what it cost; the button said: ${sells}`)
         await shot('far-gone')
       }
     }
