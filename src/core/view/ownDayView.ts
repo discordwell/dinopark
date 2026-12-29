@@ -165,7 +165,7 @@ const T = {
   name: 'Name',
   words: 'Your words (optional)',
   who: 'In the parade',
-  where: 'Zone',
+  where: 'Where',
   hint: { who: 'Click animals, here or on the island.', past: 'Click pens, rides or statues to walk past.', sky: 'Click pens or rides for fireworks.', water: 'Click water for floating lanterns.' },
   tools: { who: 'Animals', past: 'Route', sky: 'Fireworks', water: 'Lanterns' },
   /** What a thing he has pointed at does to the way, beside its name and over it on the island. */

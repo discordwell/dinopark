@@ -104,7 +104,7 @@ const T = {
   sooner: (name: string): string => `Move ${name} up`,
   nobody: 'No parade.',
   /** Over a row of names: whose pen, or which ride. */
-  sky: 'Fireworks over',
+  sky: 'Fireworks above:',
   each: (m: string): string => `${m} each`,
   ride: 'Ride at the end',
   noRide: 'None',
@@ -113,7 +113,8 @@ const T = {
   in: (ahead: number, month: number): string => (ahead === 0 ? 'This month' : monthNamed(month)),
   more: (n: number): string => `+${people(n)} guests`,
   give: (m: string): string => `Plan the parade ${m}`,
-  free: 'Farewell without a parade: free',
+  /** It names the month as the other button does, with nothing on it: "Farewell without a parade" was read as the end of the zoo there and then (2026-12-29). */
+  free: 'Plan a farewell, no parade: free',
   change: (m: number): string => (m > 0.05 ? `Change for ${millions(m)} more` : m < -0.05 ? `Change, ${millions(-m)} back` : 'Change'),
   isSo: 'Nothing changed yet.',
   off: (m: string): string => `Cancel${m ? `, ${m} back` : ''}`,

@@ -39,6 +39,7 @@ export const LOOK_B: Look = {
 .b-sign:hover,.b-tile:hover{background:${METAL};filter:brightness(1.07)}
 .b-bar .b-sign.on,.b-tile.on{background:${LAMP};box-shadow:${LIT};color:${SEAM}}
 .b-sign.on::before{content:"";position:absolute;left:50%;top:-9px;translate:-50%;border:5px solid transparent;border-bottom:0;border-top:6px solid ${AMBER}}
+@container page (max-width:1360px){.b-bar .b-sign{width:40px}}
 .b-news{margin:5px 7px;background:#0a2c3a;box-shadow:inset 0 1px 3px #061b2e91,0 1px #59808a80;border-radius:4px}
 .b-bar .post{margin:5px 2px;height:34px;background:#255163;box-shadow:inset 0 1px #60808b,inset 0 -2px #0b2532}
 .b-bar .b-rating .ic{color:#ffbd32}.b-bar .danger-1{color:#4fd9c0}

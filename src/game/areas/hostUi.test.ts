@@ -30,7 +30,10 @@ describe('the old hotel beside the runway', () => {
     const now = hotelOf(LAND), is = letTo(LAND, true), then = hotelOf(is), t = tryAct(LAND, { do: 'spotters', area: 'landing', resort: now.resort.id, on: true })
     expect(then).toMatchObject({ rooms: RESORT.beds, spotters: true, loud: null, emptied: { noise: 0, voice: 0 } })
     expect(then.roomM).toBeCloseTo(now.roomM * LOUD.spottersPay, 9)
-    expect(t.ok && card(LAND)).toContain(SAY_ROOMS.would(20, t.ok ? t.netM : NaN))
+    // Offered only where it brings more than it costs: it stood there at a loss of $1.9M a month (the strangers, 2026-12-29).
+    if (!t.ok) throw new Error(t.refusal.code)
+    if (t.netM >= 0.05) expect(card(LAND)).toContain(SAY_ROOMS.would(20, t.netM))
+    else expect(card(LAND)).not.toContain(SAY_ROOMS.let)
     expect(card(is)).toContain(SAY_ROOMS.back)
     expect(hotelOf(letTo(is, false))).toEqual(now)
   })

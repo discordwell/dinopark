@@ -10,6 +10,7 @@ import { ridePast } from '../../core/areas/setBy.ts'
 import { PARTY_FROM, PARTY_HAND, PARTY_PAST } from '../../core/view/partyWords.ts'
 import { readIsle } from '../../core/areas/reading.ts'
 import { rideGives, rideStands } from '../../core/areas/rideHere.ts'
+import { amongOthers } from '../../core/areas/others.ts'
 import { lent } from '../../core/areas/site.ts'
 import { areaOf, type Area, type Isle } from '../../core/areas/state.ts'
 import { PEN, areaSpec, type HeartId } from '../../core/data/areas.ts'
@@ -68,7 +69,7 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
     let kept: { readonly area: Area; readonly day: number; readonly drawings: Isle['drawings']; readonly park: FbPark } | null = null
     const park = (): FbPark => {
       const { day } = host.isle(), area = areaOf(host.isle(), id)!
-      if (kept?.area !== area || kept.day !== day || kept.drawings !== host.isle().drawings) kept = { area, day, park: { ...lent(area, day), ...(host.isle().drawings ? { drawings: host.isle().drawings! } : {}) }, drawings: host.isle().drawings }
+      if (kept?.area !== area || kept.day !== day || kept.drawings !== host.isle().drawings) kept = { area, day, park: { ...amongOthers(host.isle(), area.id, lent(area, day), (zone) => SAY.partOf(zone)), ...(host.isle().drawings ? { drawings: host.isle().drawings! } : {}) }, drawings: host.isle().drawings }
       return kept.park
     }
     const here = (): boolean => host.active() === id

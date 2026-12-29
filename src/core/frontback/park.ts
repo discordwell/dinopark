@@ -153,6 +153,8 @@ export interface RangeLife {
 /** Whoever looks at a range thinks of its hunters as a pack, but for one alone. */
 export const herdName = (life: Pick<RangeLife, 'herd' | 'pack'>, of: 'herd' | 'pack'): string => (of === 'herd' ? 'the herd' : life.pack!.n === 1 ? `the ${life.pack!.species}` : 'the pack')
 export interface About {
+  /** By plot of its frame: what is said of one that is his and not of this ground (areas/others.ts); null where there is nothing to say. */
+  readonly others?: readonly (string | null)[]
   /** Cells no post of a gondola may stand on: the riding loop and the gates. */
   readonly kept: ReadonlySet<number>
   /** Cells no cable passes over: under the cliffs' net, the airstrip, and houses taller than a tower. */
@@ -657,7 +659,8 @@ export function plotOnOffer(park: Pick<FbPark, 'round' | 'bought'>): { readonly 
   return { plot: park.bought, priceM: plot.priceM, x, columns: Math.min(plot.columns, W - x) }
 }
 /** On the squares of the island he bought for it (R449); the zoo's and the landing's sites are all his. */
-export const onSquares = (park: Pick<FbPark, 'squares'>, c: number): boolean => park.squares === undefined || park.squares.includes(Math.floor(yOf(c) / 10) * 3 + Math.floor(xOf(c) / 10))
+export const plotOf = (c: number): number => Math.floor(yOf(c) / 10) * 3 + Math.floor(xOf(c) / 10)
+export const onSquares = (park: Pick<FbPark, 'squares'>, c: number): boolean => park.squares === undefined || park.squares.includes(plotOf(c))
 export const inParcel = (park: ParcelOf, c: number): boolean => c >= 0 && xOf(c) <= maxXOf(park) && onSquares(park, c)
 
 /**

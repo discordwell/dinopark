@@ -12,7 +12,7 @@ describe('what the bar reads', () => {
     expect(dateNow(1).long).toBe('March, year 1')
     expect(dateNow(10).long).toBe('December, year 1')
     expect(dateNow(11).long).toBe('January, year 2')
-    expect(dateNow(23)).toEqual({ long: 'January, year 3', short: 'Jan, yr 3' })
+    expect(dateNow(23)).toEqual({ long: 'January, year 3', short: 'Jan, year 3', least: 'Jan, yr 3' })
   })
 
   it('goes on on the island where the zoo left off, the goal as well', () => {

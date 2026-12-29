@@ -54,13 +54,13 @@ export function printOf(pens: readonly FbPen[]): InAir {
 }
 
 /** What the inbox has of it: while it is to be done, or is promised, or is on. `at`: what a click on it leads to, the first of those it is about. */
-export interface PartyRow { readonly from: string; readonly text: string; readonly paysM: number; readonly species: SpeciesId | null; readonly at: { readonly area: HeartId; readonly pen: number } | null; /** What of it is not so yet. */ readonly missing?: string; /** What of it is no money (R419). */ readonly gives?: string; /** What it costs him, while it is to be done. */ readonly costs?: string }
+export interface PartyRow { readonly from: string; /** He has said yes, and nothing is left for him to do. */ readonly agreed?: true; readonly text: string; readonly paysM: number; readonly species: SpeciesId | null; readonly at: { readonly area: HeartId; readonly pen: number } | null; /** What of it is not so yet. */ readonly missing?: string; /** What of it is no money (R419). */ readonly gives?: string; /** What it costs him, while it is to be done. */ readonly costs?: string }
 export function partyRow(isle: Isle): PartyRow | null {
   const p = isle.party
   if (!p || (!isDone(p) && !p.yes)) return null
   const at = p.who.length ? standing(isle, p.who[0]!) : null, missing = isDone(p) ? partyLacks(isle, p) : ''
   const gives = PARTY_GIVES(p, partyNames(isle, p))
-  return { from: PARTY_FROM(p), ...(gives ? { gives } : {}), text: PARTY_SHORT(p, partyNames(isle, p), isle.day + 1, isle.since), paysM: p.paysM, species: kindOf(isle, p), at: at && { area: at.area.id, pen: at.pen.id }, ...(missing ? { missing } : {}), ...(isDone(p) ? { costs: PARTY_COSTS(p, null, isle.since) } : {}) }
+  return { from: PARTY_FROM(p), ...(isDone(p) ? {} : { agreed: true as const }), ...(gives ? { gives } : {}), text: PARTY_SHORT(p, partyNames(isle, p), isle.day + 1, isle.since), paysM: p.paysM, species: kindOf(isle, p), at: at && { area: at.area.id, pen: at.pen.id }, ...(missing ? { missing } : {}), ...(isDone(p) ? { costs: PARTY_COSTS(p, null, isle.since) } : {}) }
 }
 /** A statue so many times further off than it may be stands there for something else: of it nothing is said. */
 const MEANT = 2

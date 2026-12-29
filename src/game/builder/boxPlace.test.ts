@@ -31,6 +31,12 @@ describe("the hand's box", () => {
     expect(besideHand(200, 100, held, PANELS, page, 1).side).toBe(1)
     expect(besideHand(200, 100, held, PANELS, page, 0).side).toBe(0)
   })
+  // 1100 by 700 with the largest words, an animal breaking out, the hand in the corner beside the tray: "Part of Cliffs. Move the" lay under the tray, and "map there to" was to be read (2026-12-29).
+  it('goes over the panels where they stand on every side of the hand', () => {
+    const small = { w: 1100, h: 700 }, bar = { left: 0, top: 631, right: 1100, bottom: 700 }, tray = { left: 0, top: 487, right: 860, bottom: 631 }, news = { left: 410, top: 424, right: 1100, bottom: 487 }
+    const held = { left: 890, top: 520, right: 1010, bottom: 610 }, at = besideHand(430, 80, held, [bar, tray, news], small), box = { left: at.x, top: at.y, right: at.x + 430, bottom: at.y + 80 }
+    for (const p of [held, bar, tray, news]) expect(meet(box, p)).toBe(false)
+  })
 })
 
 // day-7, 2026-12-27 (D333): the end of its coaster lay under the money.

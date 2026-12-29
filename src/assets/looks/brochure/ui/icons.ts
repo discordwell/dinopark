@@ -11,6 +11,9 @@ const posts = cut(cream, 'M3 7H7V26H3ZM25 7H29V26H25Z')
 const caps = cut(red, 'M2 5H8V10H2ZM24 5H30V10H24Z')
 
 // One bay per tier, one defining roof per building. Retain the unprinted spaces between pylons.
+/** The food bowl: what a keeper yard is for, and the mark of an animal that is hungry (overheads.ts). */
+export const BOWL = '<rect width="30" height="30" rx="6" fill="#2aa5b5"/><path d="M5 13h20q-1 10-10 10T5 13z" fill="#123849"/><ellipse cx="15" cy="13" rx="10" ry="3.5" fill="#fff5d5" stroke="#123849" stroke-width="2"/>'
+
 export const icons = {
   inspect: icon(
     cut(cream, 'M5 2 28 16 18 18 23 27 17 30 12 20 5 27Z'),
@@ -47,19 +50,7 @@ export const icons = {
     path(red, 'M12 15H20L22 20H10Z'),
     dot(red, 16, 12, 1.3),
   ),
-  yard: icon(
-    cut(gold, 'M17 8 24 3 30 8V22L24 27 17 22Z'),
-    cut(cream, 'M16 9 24 2 31 9Z'),
-    path(cream, 'M18 14H29V17H18Z'),
-    cut(teal, 'M3 13H20V27H3Z'),
-    cut(cream, 'M1 14 11 6 22 14Z'),
-    path(navy, 'M6 20H17V27H6Z'),
-    cut(orange, 'M11 19H23L27 23V28H11Z'),
-    path(cream, 'M19 20H22L25 23H19Z'),
-    line(cream, 1.4, 'M13 22H17'),
-    dot(navy, 15, 28, 2.7), dot(navy, 24, 28, 2.7),
-    dot(cream, 15, 28, 1), dot(cream, 24, 28, 1),
-  ),
+  yard: `<svg viewBox="0 0 30 30" aria-hidden="true">${BOWL}</svg>`,
   plot: icon(
     // A lime layout on fresh dirt. One striped stake right in front,
     // two short yellow pegs across the back and a little red tape.

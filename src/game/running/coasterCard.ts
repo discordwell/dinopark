@@ -92,12 +92,12 @@ export function profileSvg(r: CoasterReading, notes: readonly RideNote[], at: nu
 
 /** The track so far and its numbers, small: under the tiles while it is laid. */
 export const coasterSoFar = (r: CoasterReading, notes: readonly RideNote[]): string =>
-  `<div class="run-ride-far">${profileSvg(r, notes, null).replace(`height:${H}px`, 'height:50px')}<div><span>${esc(LINE_CARD.thrill)}<b>${r.thrill.toFixed(1)}</b></span><span>${esc(LINE_CARD.view)}<b>${r.view.toFixed(1)}</b></span></div></div>`
+  `<div class="run-ride-far">${profileSvg(r, notes, null).replace(`height:${H}px`, 'height:50px')}<div><span>${esc(LINE_CARD.thrill)}<b>${r.thrill.toFixed(1)}/10</b></span><span>${esc(LINE_CARD.view)}<b>${r.view.toFixed(1)}/10</b></span></div></div>`
 
 function write(v: CoasterCardView, sure: boolean): string {
   const { coaster: c, reading: r, riding } = v, was = v.told ? v.before : null
   const sum = (thrill: boolean): number => v.notes.reduce((n, m) => n + (m.thrill === thrill && m.at <= v.at! ? m.worth : 0), 0), show = (n: number): number => Math.max(0, Math.min(10, n))
-  const nums = `<div class="nums">${num(LINE_CARD.thrill, riding ? show(sum(true)) : r.thrill, was?.thrill ?? null, 1)}${num(LINE_CARD.view, riding ? show(sum(false)) : r.view, was?.view ?? null, 1)}${num(LINE_CARD.riders, r.riders, was?.riders ?? null, 0)}</div>`
+  const nums = `<div class="nums">${num(LINE_CARD.thrill, riding ? show(sum(true)) : r.thrill, was?.thrill ?? null, 1, '', 10)}${num(LINE_CARD.view, riding ? show(sum(false)) : r.view, was?.view ?? null, 1, '', 10)}${num(LINE_CARD.riders, r.riders, was?.riders ?? null, 0)}</div>`
   const p = v.piece, step = (by: number, m: number | string, name: string): string => `<button data-action="lift" data-by="${by}" ${typeof m === 'string' ? cannot(m) : m > v.cashM ? unpaid(m) : ''}>${esc(name)}${typeof m === 'string' || m <= 0.005 ? '' : ` ${money(m)}`}</button>`
   const piece = p ? `<div class="do">${step(-1, p.down, COASTER_CARD.lower)}<b style="align-self:center">${Math.round(p.m)} m</b>${step(1, p.up, COASTER_CARD.higher)}</div><div class="do"><button data-action="out">${esc(COASTER_CARD.take)}</button><button data-action="camera">${esc(COASTER_CARD.camera)}</button></div>${p.braked || p.rough ? `<div class="do"><button data-action="brake" data-on="${p.braked ? 0 : 1}" class="${p.braked ? 'on' : ''}">${esc(p.braked ? COASTER_BRAKE.off : COASTER_BRAKE.here)}</button></div>` : ''}` : ''
   // Every curve it takes too fast held with one press (D380); one alone that is picked has its own.
@@ -113,7 +113,7 @@ function write(v: CoasterCardView, sure: boolean): string {
     const looks = `<div class="inks">${COASTER_LOOKS.map((k) => `<button class="${c.look === k ? 'on' : ''}" data-action="set" data-set="look" data-value="${k}">${esc(COASTER_CARD[k])}</button>`).join('')}</div>`
     const heads = `<select data-set="head"><option value="-1" ${c.head ? '' : 'selected'}>${esc(COASTER_CARD.nobody)}</option>${v.heads.map((h) => `<option value="${h.pen}" ${c.head?.pen === h.pen ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}</select>`
     settings = `<div class="set">${fareRow(r, v.per)}` +
-      setRow(COASTER_CARD.trains, `<button data-action="trains" data-by="-1" ${c.trains <= 1 ? cannot(MOST.oneTrain) : ''}>&minus;</button><b>${c.trains}</b><button data-action="trains" data-by="1" ${c.trains >= v.trainsMost ? cannot(MOST.trains(v.trainsMost)) : v.trainM > v.cashM ? unpaid(v.trainM) : ''}>+</button><em>${c.trains < v.trainsMost ? `${money(v.trainM)}, ${COASTER_RUN.people} seats` : ''}</em>`) +
+      setRow(COASTER_CARD.trains, `<button data-action="trains" data-by="-1" ${c.trains <= 1 ? cannot(MOST.oneTrain) : ''}>&minus;</button><b>${c.trains}</b><button data-action="trains" data-by="1" ${c.trains >= v.trainsMost ? cannot(MOST.trains(v.trainsMost)) : v.trainM > v.cashM ? unpaid(v.trainM) : ''}>+</button><em>${c.trains < v.trainsMost ? `${money(v.trainM)} each, ${COASTER_RUN.people} seats` : ''}</em>`) +
       `<span>${esc(COASTER_CARD.head)}</span>${heads}</div>` +
       (v.dressing ? `<div class="set"><span>${esc(COASTER_CARD.look)}</span>${looks}` + inkRow(COASTER_CARD.partTrain, 'train', c.ink.train) + inkRow(COASTER_CARD.partRails, 'rails', c.ink.rails) + inkRow(COASTER_CARD.partPosts, 'posts', c.ink.posts) + tuneRow(c.tune) + '</div>' : '') + glassRow(v.glass) +
       `<div class="do"><button data-action="dressing" class="${v.dressing ? 'on' : ''}">${esc(COASTER_CARD.dressing)}</button><button data-action="draw" ${v.drawn ? 'disabled' : ''}>${esc(v.drawn ? COASTER_CARD.drawn : COASTER_CARD.draw)}</button></div>` + endRow(v.backM, v.sellM, sure)

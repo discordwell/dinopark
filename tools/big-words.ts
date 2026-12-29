@@ -1,21 +1,17 @@
-// Is every word still whole when the player makes the words larger (R338)? Opens each part of the game from a kept old save, once with the words as the
+// Is every word still whole when the player makes the words larger (R338)? Opens each part of the game from the kept save of today's shapes, once with the words as the
 // game comes and once at the largest, presses whatever can be pressed, and measures the words themselves after each press: one that runs out of the window with no way to scroll
 // to it, one cut off by its box or by "…", one that lies under another panel. What is so at the ordinary size too is told apart: that is the card's own affair.
 // Usage: node tools/big-words.ts OUT_DIR [WIDTHxHEIGHT] [part ...]     parts: first zoo closing escape move island islandEscape night settings
 //   OUT_DIR gets a picture of each state in which something was found at the largest size, and of each part as it opens.
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import type { Page } from 'playwright'
-import type { OldGame } from '../src/core/keep/old.ts'
+import { shapesNow, type OldGame } from '../src/core/keep/old.ts'
 import { keepZoo, zooOf } from '../src/core/keep/zooKeep.ts'
 import { playRunning } from '../src/core/running/play.ts'
 import { encodeGame } from '../src/game/app/gameSave.ts'
 import { WORD_SIZES } from '../src/game/front/settings.ts'
-import { playIsle } from '../src/core/areas/play.ts'
-import { startIsle } from '../src/core/areas/run.ts'
-import { landingZoo } from '../src/core/areas/zoo.ts'
-import { encodeIsle } from '../src/core/keep/isleKeep.ts'
 import { driveBuild } from './drive.ts'
 
 const [out = '.', size = '1280x800', ...only] = process.argv.slice(2)
@@ -23,13 +19,10 @@ const [width, height] = size.split('x').map(Number) as [number, number]
 const LARGEST = WORD_SIZES.at(-1)!
 /** The most things pressed in one part. */
 const PRESSES = 45
-const dir = new URL('../src/core/keep/old/', import.meta.url)
-const old = JSON.parse(gunzipSync(readFileSync(new URL(readdirSync(dir).filter((f) => !f.startsWith('cand')).at(-1)!, dir))).toString()) as OldGame
+const old = JSON.parse(gunzipSync(readFileSync(new URL(`../src/core/keep/old/${shapesNow}.json.gz`, import.meta.url))).toString()) as OldGame
 const saves: Record<string, string | null> = { first: null, settings: null }
 for (const [part, { save }] of Object.entries(old.parts)) saves[part] = save
 const zoo = playRunning(5, 'careful', { leaves: true })
-// An island kept before it was laid out in squares does not go on (home/squares): one of today, played by rule.
-saves.island = encodeGame({ at: 'island', isle: encodeIsle({ run: startIsle(playIsle(3, landingZoo(3), 'squares', 12, { breeds: 'goal', host: true }).isle) }, Date.now()) }, Date.now())
 saves.move = encodeGame({ at: 'zoo', zoo: keepZoo(zooOf({ seed: 5, endsAt: 3, entries: zoo.entries, tick: zoo.run.tick })) }, Date.now())
 
 interface Fault { readonly what: 'out of the window' | 'cut' | 'under'; readonly text: string; readonly at: string }
@@ -72,7 +65,7 @@ const faultsOn = (page: Page): Promise<Fault[]> => page.evaluate(() => {
   return faults
 })
 
-const SKIPS = /close|done|×|full screen|mute|sound o|headphone|speaker|new zoo|throw|take .*file|your games|other games/i
+const SKIPS = /close|done|×|full screen|mute|sound o|headphone|speaker|new zoo|delete|(load|save).*file|saved games/i
 let bad = 0
 mkdirSync(out, { recursive: true })
 await driveBuild(3400, async (page, url) => {
@@ -91,6 +84,8 @@ await driveBuild(3400, async (page, url) => {
       await page.goto(url('index.html'))
       await page.waitForFunction(() => '__run' in window || '__areas' in window || '__dino' in window)
       await page.waitForTimeout(part === 'move' ? 9000 : 2500)
+      // A tile that the list has not come to yet is transparent and takes no press: here each is scrolled to and pressed in one go.
+      await page.addStyleTag({ content: '.half{opacity:1!important;pointer-events:auto!important}' })
       if (part === 'first') { await page.mouse.click(width / 2, height * 0.7); await page.waitForTimeout(1500) }
       if (part === 'settings') { await page.locator('.b-bar [data-b="book:menu"]').click(); await page.locator('.b-win [data-b="set:settings"]').click(); await page.locator('.set').waitFor() }
       let shots = 0

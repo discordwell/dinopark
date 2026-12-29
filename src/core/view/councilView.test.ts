@@ -13,12 +13,12 @@ it('says what is missing in one month, and in another only where something else 
   const { day } = run.park, told: Told = new Map()
   /** Early in a month, so many on. */
   const at = (n: number, park = run.park): Run => ({ ...run, tick: (day + n) * MONTH_TICKS + months(0.2), move: { ...run.move!, month: 2 + n }, park: { ...park, day: day + n } })
-  const first = closingSays(at(0), told), gone = first.slice(first.lastIndexOf('. ') + 2)
+  const first = closingSays(at(0), told)
   expect(councilOf(at(0)).missed).not.toBeNull()
+  expect(first).toMatch(/^For more money when you move: .+\.$/)
   expect(closingSays(at(0), told)).toBe(first)
-  expect(closingSays(at(1), told)).not.toContain(gone)
-  expect(closingSays(at(2), told)).not.toContain(gone)
+  for (const n of [1, 2]) expect(closingSays(at(n), told)).toMatch(/^Moving now pays \$[\d.]+M\.$/)
   // Something else is missing: said again.
   const m = councilOf(at(0)).missed!, sold = 'name' in m ? act({ ...run.park, cashM: 1e6 }, { type: 'sell', id: run.park.pens.find((p) => p.name === m.name)!.id }) : null
-  if (sold?.ok && JSON.stringify(councilOf(at(3, sold.park)).missed) !== JSON.stringify(m)) expect(closingSays(at(3, sold.park), told).split('. ').length).toBeGreaterThan(closingSays(at(2), told).split('. ').length)
+  if (sold?.ok && JSON.stringify(councilOf(at(3, sold.park)).missed) !== JSON.stringify(m)) expect(closingSays(at(3, sold.park), told)).toMatch(/^For more money/)
 }, 60_000)

@@ -30,6 +30,8 @@ export interface Plain {
 }
 /** One that stands may be drawn by who gives it, and may be answered. */
 export interface Letter extends Plain {
+  /** It is agreed and asks for nothing more: it has a tick, so that it is not taken for something to be done (80, 81, 84 of the strangers' pictures, 2026-12-29). */
+  readonly agreed?: true
   /** Its picture, and more to read, as html. */
   readonly picture?: string
   readonly whole?: string

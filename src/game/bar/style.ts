@@ -21,6 +21,15 @@ export const roomOver = (): Rect => ({ left: 8, top: TOP, right: innerWidth - 8,
 /** Under so many pixels of page (the size of the words counted in) the news lies on the bar in place of in it, and then the bar draws closer together. */
 export const NARROW = 1180
 const NARROWER = 1000
+/** Up to so many the month is in its short form, "Nov, year 1", and the signs stand closer: at 1280 the news had two rows of 27 letters, and a third of the lines were cut (the coordinator, 2026-12-29). */
+const SHORT_DATE = 1360
+/** How wide each part of the bar is, in pixels: each reading has room for its longest, so that no key moves from under the pointer as a number grows. The news has the rest. */
+const PART = { sign: 46, closeSign: 43, post: 52, goals: 40, purse: 100, guests: 148, rating: 64, shield: 36, date: 158, shortDate: 100, time: 28, menu: 44 } as const
+/** What the news has of a page wider than NARROW. */
+export const newsField = (page: number): number =>
+  page - 6 * (page <= SHORT_DATE ? PART.closeSign : PART.sign) - PART.post - PART.goals - PART.purse - PART.guests - PART.rating - PART.shield - (page <= SHORT_DATE ? PART.shortDate : PART.date) - 4 * PART.time - PART.menu
+/** And what of its field its text has: less the field's own edges, and a face with the gap after it. */
+export const newsText = (field: number, face: boolean): number => field - 30 - (face ? 43 : 0)
 /** And how wide it is there at the most. */
 export const NEWS_WIDE = 460
 
@@ -33,7 +42,7 @@ export const BAR_CSS = `
 .b :focus-visible{outline:2px solid var(--b-ink);outline-offset:-3px}
 .b-bar{position:absolute;left:0;right:0;bottom:0;height:${BAR_HIGH}px;display:flex;align-items:stretch;background:var(--b-bar);color:var(--b-bar-ink);box-shadow:var(--b-bar-edge);z-index:3}
 .b-bar>.b-key{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font-size:var(--b-large);font-weight:600;white-space:nowrap}
-.b-bar .b-sign{position:relative;width:46px;padding:0}
+.b-bar .b-sign{position:relative;width:${PART.sign}px;padding:0}
 .b-sign i{width:30px;height:30px;display:block}
 .b-sign.asks::after{content:"";position:absolute;right:4px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--b-unread);box-shadow:0 0 0 2px var(--b-bar)}
 .b-sign[aria-disabled=true]{cursor:default}.b-sign[aria-disabled=true] i{filter:grayscale(1);opacity:.35}
@@ -58,14 +67,13 @@ export const BAR_CSS = `
 .b-bar .post em{position:absolute;left:21px;top:5px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--b-unread);color:var(--b-unread-ink);font:700 12px/17px var(--b-type);text-align:center}
 .b-bar .danger-2{color:var(--b-restless)}.b-bar .danger-3{color:var(--b-low);animation:b-beat .8s steps(2,jump-none) infinite}
 @keyframes b-beat{to{background:var(--b-beat)}}
-.b-date{display:flex;align-items:center;padding:0 9px;font-weight:600;font-size:var(--b-large);white-space:nowrap}.b-date .short{display:none}
-.b-bar .b-time{width:28px;padding:0}.b-bar .b-time .ic{width:18px;height:18px}
+.b-date{display:flex;align-items:center;padding:0 9px;font-weight:600;font-size:var(--b-large);white-space:nowrap}.b-date :is(.short,.least){display:none}
+.b-bar .b-time{width:${PART.time}px;padding:0}.b-bar .b-time .ic{width:18px;height:18px}
 /* The month runs to its end at once: the key of it beats till it is there. */
 .b-bar .b-time.runs{animation:b-runs .5s steps(2,jump-none) infinite}@keyframes b-runs{to{opacity:.55}}
-.b-bar .menu{width:44px;padding:0}
-
-/* Each reading has room for its longest, so that no key moves from under the pointer as a number grows. */
-.b-bar .b-purse{width:100px}.b-bar .b-guests{width:148px}.b-bar .b-rating{width:64px}.b-bar .b-shield{width:36px}.b-bar .b-date{width:158px;box-sizing:border-box;justify-content:center}.b-bar .post{width:52px}
+.b-bar .menu{width:${PART.menu}px;padding:0}
+.b-bar .b-goals{width:${PART.goals}px}
+.b-bar .b-purse{width:${PART.purse}px}.b-bar .b-guests{width:${PART.guests}px}.b-bar .b-rating{width:${PART.rating}px}.b-bar .b-shield{width:${PART.shield}px}.b-bar .b-date{width:${PART.date}px;box-sizing:border-box;justify-content:center}.b-bar .post{width:${PART.post}px}
 .b-bar .none{visibility:hidden}
 
 /* The tray: over the bar at the left, from the sign that was pressed. Its pages, where it has more than one, stand on its edge. */
@@ -86,7 +94,7 @@ export const BAR_CSS = `
 .b .b-more{position:absolute;bottom:${BAR_HIGH}px;left:0;height:${TRAY_HIGH - 4}px;width:30px;display:grid;place-items:center;background:var(--b-tray);color:var(--b-tray-ink);box-shadow:-10px 0 12px -4px var(--b-tray);z-index:3}.b .b-more.back{box-shadow:10px 0 12px -4px var(--b-tray)}.b .b-more.back .ic{scale:-1 1}.b-more .ic{width:18px;height:18px}
 
 /* One window at a time, over the reading it is of. */
-.b-win{position:absolute;width:${WINDOW.wide}px;max-height:min(${WINDOW.high}px,calc(100cqh - ${BAR_HIGH + 20}px));bottom:${BAR_HIGH + 11}px;display:flex;flex-direction:column;background:var(--b-paper);border-radius:var(--b-round);box-shadow:var(--b-shade);z-index:4;animation:b-opens var(--b-comes)}
+.b-win{position:absolute;width:${WINDOW.wide}px;max-height:min(${WINDOW.high + 50}px,calc(100cqh - ${BAR_HIGH + 20}px));bottom:${BAR_HIGH + 11}px;display:flex;flex-direction:column;background:var(--b-paper);border-radius:var(--b-round);box-shadow:var(--b-shade);z-index:4;animation:b-opens var(--b-comes)}
 .b-win .in{color:var(--b-ink)}
 @keyframes b-opens{from{transform:translateY(10px);opacity:0}}
 .b-win header{flex:none;display:flex;align-items:center;gap:10px;height:36px;padding-left:12px;background:var(--b-head);color:var(--b-head-ink);cursor:grab;touch-action:none}.b-win header:active{cursor:grabbing}
@@ -100,6 +108,10 @@ export const BAR_CSS = `
 .b-win .figure{padding:6px 12px 2px;font-size:var(--b-figure);font-weight:700;line-height:1.15}
 .b-win .row{display:flex;align-items:center;gap:8px;min-height:25px;padding:0 12px}.b-win .row>span:first-child{flex:1;color:var(--b-dim)}.b-win .row b{font-weight:600}
 .b-win .run{margin:4px 12px 6px;height:9px}
+/* What is to be pressed at a window's foot stays in sight, however long the page above it is. */
+.b-win .foot{position:sticky;bottom:0;margin-bottom:-8px;padding-bottom:9px;background:var(--b-paper);border-top:1px solid var(--b-rule);z-index:1}
+/* Not hidden: the Tab key comes to it still, and the list goes along till it is whole. */
+.half{opacity:0;pointer-events:none}
 .b-win p{margin:4px 12px}.b-win .rows{padding:4px 12px 0}
 .b-win .acts{display:flex;flex-wrap:wrap;gap:7px;padding:6px 12px}
 .b-act{min-height:32px;padding:4px 12px!important;font-weight:600!important}
@@ -110,7 +122,7 @@ export const BAR_CSS = `
 .b-letter .pic{width:32px;height:30px;grid-row:1/3}.b-letter .pic svg,.b-letter .pic img{width:100%;height:100%;object-fit:contain}
 .b-letter h3{margin:0;font:700 var(--b-size)/17px var(--b-type)}.b-letter.old h3{font-weight:500;color:var(--b-dim)}
 .b-letter .pays{grid-row:1;grid-column:3;color:var(--b-dim);white-space:nowrap}
-.b-letter .says{grid-column:2/4;line-height:17px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.b-letter.open .says{display:block}
+.b-letter .says{grid-column:2/4;line-height:17px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.b-letter.open .says{display:block}.b .tick{font-style:normal;font-weight:700;color:var(--b-up)}
 .b-letter .bare{grid-row:1/3;grid-column:2;align-self:center}
 .b-letter.new::before{content:"";position:absolute;left:4px;top:14px;width:7px;height:7px;border-radius:50%;background:var(--b-unread)}
 .b-letter .whole{padding:0 12px 4px 56px}.b-letter .whole img{max-width:100%;display:block}
@@ -149,7 +161,10 @@ export const BAR_CSS = `
 .with-bar .fb-pal .dp-tile .pr,.with-bar .ar .tools .pr{color:var(--b-dim);font-size:13px;font-weight:500}.with-bar .fb-pal .dp-tile.on .pr,.with-bar .ar .tools .on .pr{color:inherit}
 .with-bar .fb-pal .dp-tile .ic,.with-bar .fb-pal .dp-tile svg,.with-bar .ar .tools .dp-tile svg,.with-bar .ar .tools .tile .ic{width:46px;height:42px;flex:none}
 .with-bar .fb-pal .turn,.with-bar .fb-pal .under,.with-bar .ar .tools .foot,.with-bar .ar .tools .beneath,.with-bar .ar .tools .crated{position:static;flex:none;margin:0;max-width:270px;height:100%;box-sizing:border-box;overflow:auto;background:none;border:0;border-left:1px solid var(--b-rule);border-radius:0;justify-content:center}
-.with-bar .fb-pal .no-room,.with-bar .ar .tools .tile small,.with-bar .ar .tools .tile br{display:none!important}
+.with-bar .ar .tools .tile small:not(.bad),.with-bar .ar .tools .tile br{display:none!important}
+/* Why a gray one cannot be had stands on it, in the place of its price (56 of the strangers' pictures, 2026-12-29: "gray, and it does not say why"). */
+.with-bar .fb-pal .dp-tile:has(.no-room) .sub,.with-bar .ar .tools .tile:has(small.bad) .pr{display:none!important}
+.with-bar .fb-pal .dp-tile .no-room,.with-bar .ar .tools .tile small.bad{display:block!important;font:500 11.5px/12px var(--b-type)!important;color:inherit;opacity:1}
 .with-bar .fb-pal .dp-tile:has(.no-room),.with-bar .fb-pal .roomless,.with-bar .ar .tools .tile:has(.bad),.with-bar .ar .tools .tile.poor{color:var(--b-faint)}
 .with-bar .fb-pal .dp-tile:has(.no-room) svg,.with-bar .fb-pal .roomless svg,.with-bar .ar .tools .tile:has(.bad) .ic,.with-bar .ar .tools .tile.poor .ic{filter:grayscale(1);opacity:.45}
 /* The word of a group stands over it, at its beginning: it takes no room of its own, and the tiles leave a line free for it. */
@@ -174,6 +189,7 @@ export const BAR_CSS = `
 /* From over the whole island a name is on the pointer, and only what needs him wears a mark. */
 .with-bar .ar .area:not(.at){opacity:0;pointer-events:none}.with-bar .ar .area .ours,.with-bar .ar .area>button,.with-bar .ar .area .about{display:none}
 
+@container page (max-width:${SHORT_DATE}px){.b-bar .b-sign{width:${PART.closeSign}px}.b-bar .b-date{width:${PART.shortDate}px;padding:0 4px;font-size:var(--b-size)}.b-date .short{display:inline}.b-date .long{display:none}}
 @container page (max-width:${NARROW}px){
   .b-news{position:absolute;left:0;bottom:${BAR_HIGH}px;max-width:${NEWS_WIDE}px;height:${NEWS_HIGH}px;padding:0 12px 0 8px;background:var(--b-bar);color:var(--b-bar-ink);box-shadow:var(--b-shade)}
   .b-news.alarm{background:var(--b-alarm);color:var(--b-alarm-ink)}
@@ -185,8 +201,8 @@ export const BAR_CSS = `
 @container page (max-width:${NARROWER}px){
   .b-bar .b-sign{width:36px}.b-sign i{width:25px;height:25px}
   .b-bar>.b-key{padding:0 6px;gap:4px}.b-goal small{display:none}
-  .b-bar .b-purse{width:82px}.b-bar .b-guests{width:92px}.b-bar .b-rating{width:56px}.b-bar .b-shield{width:32px}.b-bar .b-date{width:82px}.b-bar .post{width:44px}
-  .b-date{padding:0 5px}.b-date .short{display:inline}.b-date .long{display:none}
+  .b-bar .b-goals{width:32px}.b-bar .b-purse{width:82px}.b-bar .b-guests{width:92px}.b-bar .b-rating{width:56px}.b-bar .b-shield{width:32px}.b-bar .post{width:44px}
+  .b-bar .b-date{width:82px;padding:0 5px;font-size:var(--b-large)}.b-date .short{display:none}.b-date .least{display:inline}
   .b-bar .b-time{width:23px}.b-bar .menu{width:36px}
 }
 @media (prefers-reduced-motion:reduce){.b *{animation-duration:.01s!important}.b-alarm{animation:none!important}}

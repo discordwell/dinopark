@@ -23,7 +23,7 @@ import type { Shelf, Where } from '../../core/areas/where.ts'
 import type { FbPen } from '../../core/frontback/park.ts'
 import { monthNamed } from '../../core/running/clock.ts'
 import { isleDate } from '../../core/areas/state.ts'
-import { animalName } from '../../core/view/fbWords.ts'
+import { YARD_DOES, animalName } from '../../core/view/fbWords.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
 
 export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', paper: 'The Sunday paper', investors: 'The investors', airline: 'The airline', television: 'The TV station', cruise: 'The cruise line', record: 'The Book of Records' }
@@ -92,8 +92,8 @@ export const THREAT_NEXT = (names: readonly string[], area: string, months: numb
 export const THREAT_WARNS = (all: readonly string[], cure: Exclude<Cure, 'thrill'>, fenceM: number, wired: readonly string[] = all): string => {
   // Who has a strong fence already is not told off for its wire (day-3, D94).
   const names = cure === 'fence' ? wired : all, who = two(names)
-  return cure === 'feed' ? `${who} ${names.length > 1 ? 'are' : 'is'} hungry and may escape: build a keeper yard nearer.`
-    : `${who} may escape soon${cure === 'fence' ? `. An electric fence costs ${money(fenceM)}` : cure === 'station' ? ', and its zone has no security station' : ''}.`
+  return cure === 'feed' ? `${who} ${names.length > 1 ? 'are' : 'is'} hungry and may escape: build a keeper yard${names.length > 1 ? '' : ' nearer'}.`
+    : `${who} may escape soon${cure === 'fence' ? `. Electric fence${names.length > 1 ? `: ${money(fenceM)}` : `, ${money(fenceM)}: holds twice as long`}` : cure === 'station' ? ': no security station in the zone' : ''}.`
 }
 /** Why fewer want to come than as the month began, where one thing is most of it (breeds-1: from 255 to 247 in a day, "I never learned why"). */
 export const WANT_LESS: Readonly<Record<'young' | 'hungry' | 'gone' | 'rating' | 'worse', (n: number, name: string, /** The zone's safety now. */ rating: number) => string>> = {
@@ -107,9 +107,9 @@ export const HUNT_SPARES = 'Named animals and plant-eaters are never shot.'
 /** Under the two buttons of a jeep range: what hunting is (breeds-4 left the button alone for seventeen days). `pack`: the hunters on it, by name, and how many he keeps; `headM`: what a guest pays for one. */
 export const HUNT_SAYS = (on: boolean, pack: { readonly name: string; readonly keep: number } | null, headM: number): string =>
   !pack ? 'Hunting needs predators here.'
-    : `${on ? 'Hunters' : 'Hunters would'} shoot ${pack.name} down to ${pack.keep} and pay ${money(headM)} each. ${HUNT_NOISE}`
+    : `${on ? 'Hunters' : 'Hunters would'} pay ${money(headM)} for each ${pack.name} above ${pack.keep}. ${HUNT_NOISE}`
 /** What it costs besides. */
-const HUNT_NOISE = 'Fewer other guests, also at hotels and pens within 5 squares.'
+const HUNT_NOISE = 'The shots keep other guests away, up to 5 squares from the field.'
 
 /** Who speaks for a heart, and what each asks for. */
 export const HEAD: Readonly<Record<Kind, string>> = { landing: 'Hotel manager', stables: 'Stable manager', safari: 'Safari guide', aviary: 'Pteranodon keeper', hatchery: 'Head nurse', high: 'Head keeper', woods: 'Head keeper', townroad: 'Head keeper', resort: 'Hotel manager' }
@@ -131,11 +131,11 @@ export const KIND_SEEN: Readonly<Record<Tag, string>> = {
 export const WISH_SHORT: Readonly<Record<WishId, string>> = {
   quietBeds: 'A resort away from the airstrip', roomView: 'Different views from one resort', threeStars: 'Animals here with 3 stars',
   tower: 'A viewing tower', threeViews: 'Different views from one resort', sixStars: 'Animals here with 3 stars', manySaddles: 'Riders your animals can carry', grandLoop: 'Sights along the riding trail', station: 'Safety here, with predators in a field', greatRange: 'Squares in one safari field',
-  loop: 'Squares of riding trail', saddles: 'Animals that can be ridden', loopWater: 'A riding trail past water', loopClear: 'Sights along a riding trail without path crossings', loopHunter: 'A riding trail past a predator',
-  range: 'Squares in one safari field', prey: 'Plant-eaters in one safari field', hunters: 'A safari field with predators, hunting on', breeding: 'Predators and plant-eaters together in a second field, without jeeps', lodgeBeds: 'A resort here, away from hunting',
+  loop: 'Squares of riding trail', saddles: 'Animals that can be ridden', loopWater: 'A riding trail past water', loopClear: 'Sights on a trail that no path crosses', loopHunter: 'A riding trail past a predator',
+  range: 'Squares in one safari field', prey: 'Plant-eaters in one safari field', hunters: 'A safari field with predators, hunting on', breeding: 'A field without jeeps, with predators and plant-eaters', lodgeBeds: 'A resort here, away from hunting',
   raptorHeads: 'Raptors shot by hunters', rexHead: 'A tyrannosaur shot by hunters',
   lookout: 'A lookout with a view of the pteranodons', dive: 'Water under the pteranodons’ net', flock: 'Pteranodons under the net', cliffBeds: 'A resort with a view of the pteranodons', greatNet: 'Squares under the pteranodons’ net', allShows: 'Things guests see pteranodons do',
-  pair: 'A pair that lays eggs', calls: 'Kinds with a grown-up in view of their babies', teeth: 'Predators and plant-eaters that both lay eggs', away: 'Animals raised here, living in other zones', fullYard: 'Babies in the nursery at once', rexEgg: 'A tyrannosaur’s egg',
+  pair: 'A pair that lays eggs', calls: 'Kinds whose grown animals can see their babies', teeth: 'Eggs from predators and from plant-eaters', away: 'Animals raised here, living in other zones', fullYard: 'Babies in the nursery at once', rexEgg: 'A tyrannosaur’s egg',
 }
 
 /** The rule a wish hangs on, for whoever clicks its row; null where its row says all of it. The tower's is by what stands there, so that nobody hunts for one that cannot be (isle-4b: ten clicks, and none to be found). */
@@ -146,7 +146,7 @@ export const WISH_RULE = (wish: WishId, at: Where | null, area: Area | undefined
   return pen ? `${pen.name}’s pen can have a viewing tower.` : null
 }
 /** `zone`: what the zone is called, for a page that does not stand in it. */
-export const WISH_SHORT_NOW = (wish: WishId, at: Where, zone: string): string => (at.on === 'tower' ? `Viewing tower at a pen with ${KIND_SEEN[at.tower.tag]} in view` : WISH_SHORT[wish].replace(/\bhere\b/, `at ${inWords(zone)}`))
+export const WISH_SHORT_NOW = (wish: WishId, at: Where, zone: string): string => (at.on === 'tower' ? `Viewing tower with ${KIND_SEEN[at.tower.tag].replace('3 different', '3 pens of different')} in view` : WISH_SHORT[wish].replace(/\bhere\b/, `at ${inWords(zone)}`))
 /** The tools' shelves, as their tabs say. */
 export const SHELF_NAME: Readonly<Record<Shelf | 'garden' | 'rides', string>> = { animals: 'Animals', build: 'Buildings', range: 'Fields', loop: 'Trail', net: 'Net', young: 'Babies', garden: 'Garden', rides: 'Rides' }
 /** What is in hand is the one that makes the tower asked for: whose ground the gold is. */
@@ -265,7 +265,7 @@ export const WINDOW_OVER = (has: number, names: string): string => (has ? `One s
 /** Under a resort in the hand and on its card, while there is room for one more. */
 export const WINDOW_WANTS = (m: number): string => `New animals, rides or water in front: +${money(m)} a month each`
 /** Why the rooms in the hand would bring nobody: as many as want to come have a bed, or the planes are full (day-3, D92: "-0.5M a day"). */
-export const ROOMS_EMPTY = (held: IsleReading['heldBy'], wanted: number, rooms: number): string => (held === 'seats' ? 'Would stay empty: not enough plane seats' : `Would stay empty: only ${wanted} guests for ${rooms} rooms`)
+export const ROOMS_EMPTY = (held: IsleReading['heldBy'], wanted: number, rooms: number): string => (held === 'seats' ? 'Would stay empty: not enough plane seats' : `You already have ${rooms} rooms for ${wanted} guests`)
 
 export const SAY = {
   /** On a tile that buys at one click, once it was clicked. */
@@ -310,19 +310,21 @@ export const SAY = {
   leaseFirst: (over: number, share: number): string => `The lease now takes ${Math.round(share * 100)}% of income over $${over}M a month.`,
   givenStands: 'Cannot be moved or sold.',
   crosses: (riders: number): string => `Crosses the riding trail: ${riders} fewer ${riders === 1 ? 'rider' : 'riders'}`,
-  inView: (names: readonly string[]): string => `Spoils the view of ${names.length > 2 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(' and ')}`,
+  inView: (names: readonly string[]): string => `${names.length > 2 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more: their` : `${names.join(' and ')}’s`} guests would see staff areas`,
   /** On the tiles of the build tab, before anything teaches it the hard way. */
   stationDoes: (road = 0): string => `Guards catch escaped animals for ${money(HOLD.station)} a month.${road > 0 ? ` Nearest guards: ${road} seconds away.` : ''}`,
   planesBring: (seats: number, more: number, rooms: boolean): string => `${seats} seats: ${more >= 1 ? `+${more} guests${rooms ? ', then all rooms are full' : ''}` : rooms ? 'no use yet, all rooms are full' : 'no use yet, planes are not full'}`,
-  fieldFeeds: (squares: number, feeds: number): string => `${squares} ${squares === 1 ? 'square' : 'squares'}, food for ${feeds} small plant-eaters`,
+  fieldFeeds: (squares: number, feeds: number): string => `${squares} ${squares === 1 ? 'square' : 'squares'}, food for ${feeds} small ${feeds === 1 ? 'plant-eater' : 'plant-eaters'}`,
   rangeCosts: (sideM: number): string => `$${sideM.toFixed(2)}M per square of fence`,
   /** At the edge of an area, and from too high. */
   offGround: (area: string): string => `Outside ${area.replace(/^The /, 'the ')}`,
   /** Safety, where a predator in the hand takes from it. */
   lessSafe: (to: number): string => `Safety drops to ${to}/10: build a security station`,
   toLight: 'Place it on the light squares.',
+  /** Over a plot of another zone of his. `there`: every zone's tray has what is in his hand, so that there it can be built. */
+  partOf: (zone: string, there = false): string => `Part of ${inWords(zone)}${there ? '. Move the map there to build.' : ', another zone of yours.'}`,
   /** The thing in hand stands beside the pointer, on the nearest ground that takes it (D294). */
-  aside: 'Moved to the nearest free place.',
+  aside: 'Shown at the nearest free place.',
   /** With a hedge, a wall or trees in hand, for every violet spot at once. */
   layRow: 'Fill all marked squares',
 
@@ -330,7 +332,7 @@ export const SAY = {
 
   farGrooms: (steps: number, reach: number): string => `Cannot be ridden: keeper yard ${steps} squares away, limit ${reach}`,
   missesGate: 'Jeeps cannot get in: include the marked gate',
-  onlyJeeps: 'Only in a safari field',
+  onlyJeeps: 'Only where jeeps drive',
   /** In the hand while a second range is fenced, before it is paid for (day-4, D156: $5.4M for a tyrannosaurus, and then "Only where the jeeps go"). */
   offJeeps: 'No jeeps here: no tyrannosaurs, no hunting',
   eatsLarge: 'Needs triceratops',
@@ -356,6 +358,8 @@ export const SAY = {
   wantsFence: (name: string, m: number): string => `${name} has only a wire fence: an electric one costs ${money(m)}.`,
   /** Of a trail, on its sign, in its window and as it is drawn. */
   riders: (n: number): string => `${n} ${n === 1 ? 'rider' : 'riders'}`,
+  yardDoes: YARD_DOES,
+  controlDoes: 'From here you send guards to escaped animals.',
   crossings: (n: number): string => `${n} path ${n === 1 ? 'crossing' : 'crossings'}`,
   /** On the card of one of his that is out on the riding loop, in place of what it does in its pen. */
   onLoop: 'Out on the riding trail',

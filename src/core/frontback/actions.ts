@@ -115,6 +115,8 @@ export type Refusal =
   | { readonly code: 'off-site' }
   | { readonly code: 'parcel-closed'; readonly cell: number }
   | { readonly code: 'ground'; readonly cell: number }
+  /** A wood, where only a pen can stand: it is neither steep nor wet, and was refused as both. */
+  | { readonly code: 'wood'; readonly cell: number }
   | { readonly code: 'occupied'; readonly cell: number }
   | { readonly code: 'touches-pen'; readonly cell: number }
   | { readonly code: 'front-blocked'; readonly cell: number }
@@ -161,7 +163,7 @@ export type Refusal =
 
 /** Every refusal code, for the screen's test that its table has an entry for each (R118 (1)). */
 const REFUSAL_CODE_SET: Readonly<Record<Refusal['code'], true>> = {
-  'not-yet': true, 'off-site': true, 'parcel-closed': true, ground: true, occupied: true, 'touches-pen': true,
+  'not-yet': true, 'off-site': true, 'parcel-closed': true, ground: true, wood: true, occupied: true, 'touches-pen': true,
   'front-blocked': true, 'back-blocked': true, 'door-blocked': true, 'no-path': true, 'no-lane': true, cash: true,
   fixed: true, unknown: true, 'not-a-station': true, same: true, name: true, over: true, out: true, 'not-broken': true, lacks: true, 'walls-in': true, 'no-view': true, way: true, wants: true,
   span: true, house: true, tall: true, 'half-line': true, 'under-line': true,
@@ -248,7 +250,7 @@ function footprint(park: FbPark, corner: number, side: number, isPen: boolean): 
   if (!cells) return { code: 'off-site' }
   for (const c of cells) {
     if (!inParcel(park, c)) return { code: 'parcel-closed', cell: c }
-    if (!groundTakes(terrain[c]!, isPen)) return { code: 'ground', cell: c }
+    if (!groundTakes(terrain[c]!, isPen)) return { code: terrain[c] === 'forest' ? 'wood' : 'ground', cell: c }
     if (kind[c] !== KIND.free) return { code: 'occupied', cell: c }
   }
   if (isPen) {

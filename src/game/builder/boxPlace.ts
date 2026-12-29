@@ -30,13 +30,17 @@ export function besideHand(w: number, h: number, held: Rect, panels: readonly Re
     slides(midX, w, held.left, held.right).map((x) => [x, held.top - GAP - h] as const),
   ]
   let best = { x: 0, y: 0, side: 0 }, least = Infinity
-  for (const side of [was, ...[0, 1, 2, 3].filter((s) => s !== was)]) for (const [x0, y0] of sides[side]!) {
+  /** Whether it covers nothing there. */
+  const free = (x0: number, y0: number, side: number): boolean => {
     const x = clamp(x0, EDGE, page.w - w - EDGE), y = clamp(y0, EDGE, page.h - h - EDGE), box = { left: x, top: y, right: x + w, bottom: y + h }
     // A panel hides the words, so it counts for more than the ground they are about.
     const covers = over(box, held) + 4 * panels.reduce((n, p) => n + over(box, p), 0)
     if (covers < least) { least = covers; best = { x, y, side } }
-    if (covers === 0) return best
+    return covers === 0
   }
+  for (const side of [was, ...[0, 1, 2, 3].filter((s) => s !== was)]) for (const [x, y] of sides[side]!) if (free(x, y, side)) return best
+  // With a panel on every side it goes over the lowest of them that leaves it room: on a small page it lay under the tray, for over the ground the news stood (2026-12-29).
+  for (const p of [...panels].filter((q) => q.right > q.left && q.bottom > q.top).sort((a, b) => b.top - a.top)) for (const x of slides(midX, w, held.left, held.right)) if (free(x, p.top - GAP - h, 3)) return best
   return best
 }
 

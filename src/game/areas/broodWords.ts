@@ -59,7 +59,7 @@ export function penLines(before: AreaReading, after: AreaReading, id: number): L
   } else if (me.unseen !== null) out.push(bad(`${whoIs(after, me.unseen)} cannot see it here: no eggs`))
   else if (!now.pairs.length) out.push(dim('Needs a mate in view to breed'))
   out.push(...others(before, after, id))
-  if (me.seesYard && (now.watched === null || !isHunter(species) || now.watched !== id)) out.push(good('Sees the nursery: +50% guests for its babies'))
+  if (me.seesYard && (now.watched === null || !isHunter(species) || now.watched !== id)) out.push(good('Sees the nursery: its babies bring 50% more guests'))
   if (now.watched === id && was.watched === null) out.push(now.young.some((y) => y.hides !== null) ? bad('Sees the nursery: the babies hide') : dim('Sees the nursery: babies will hide'))
   return out
 }
@@ -114,7 +114,7 @@ export function parentSays(a: AreaReading, id: number, full: (p: PairReading) =>
   else if (me.unseen !== null) out.push(bad(`Cannot see ${whoIs(a, me.unseen)}: no eggs.`))
   // Those it could pair with have mates: two stood two pens off a newcomer whose card said there were none (isle-3).
   else out.push(dim(b.parents.some((p) => p.pen !== id && kindOf(a, p.pen) === kindOf(a, id)) ? 'No free mate here.' : 'No mate here.'))
-  if (b.young.some((y) => y.calls === id)) out.push(good('Sees its babies: +50% guests'))
+  if (b.young.some((y) => y.calls === id)) out.push(good('Sees its babies: they bring 50% more guests'))
   return out
 }
 
@@ -134,7 +134,7 @@ export const SAY_REST = {
 } as const
 
 export const SAY_BROOD = {
-  about: 'Eggs need 2 of a kind in view of each other.',
+  about: 'Eggs need 2 pens of one kind in view of each other.',
   gold: (name: string, b: BroodReading): string => `On the gold squares it breeds with ${name}${nestsFull(b) ? `, but ${TAKEN(b)}` : ''}.`,
   red: (name: string): string => `No eggs on the red squares: ${name} can see them.`,
   grown: (name: string): string => `${name} is grown up: sell it or move it to a pen.`,
