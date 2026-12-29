@@ -113,7 +113,8 @@ export const nightCabin: LitDef = define('line.cabin', (press, variant) => {
 const at2 = (p: { readonly x: number; readonly z: number }, o: { readonly x: number; readonly z: number }, y: number): V => [p.x - o.x, y, p.z - o.z]
 
 /** A station about its middle, on the ground at y 0: what `s` says stands where. */
-export function nightStation(m: Cut, s: CableStation, c: LineInks, name: string): void {
+/** `runs` false: one that nobody sets going at night; it has no ladder and no lamp over a lever. */
+export function nightStation(m: Cut, s: CableStation, c: LineInks, name: string, runs = true): void {
   const D = s.deck - s.y, { half, thick, rail } = CABLE.deck
   // Legs, braced, a deck of boards on beams one sees from under.
   for (const p of s.legs) {
@@ -146,7 +147,7 @@ export function nightStation(m: Cut, s: CableStation, c: LineInks, name: string)
     for (let i = 0; i <= 5; i++) { const t = i / 5, x = head[0] + (foot[0] - head[0]) * t + o[0], z = head[2] + (foot[2] - head[2]) * t + o[2]; m.box(STEEL, x, D * (1 - t) + 0.5, z, 0.07, 1.05, 0.07) }
   }
   // The keepers' ladder, hooped at its head.
-  rungs(m, at2(s.ladder.foot, s.at, 0), [(s.ladder.foot.x + s.ladder.top.x) / 2 - s.at.x, D + 1.05, (s.ladder.foot.z + s.ladder.top.z) / 2 - s.at.z])
+  if (runs) rungs(m, at2(s.ladder.foot, s.at, 0), [(s.ladder.foot.x + s.ladder.top.x) / 2 - s.at.x, D + 1.05, (s.ladder.foot.z + s.ladder.top.z) / 2 - s.at.z])
   // Under it: the motor's house with its louvres, the shaft up from it, what the keepers left.
   m.box(sea, 0, 1.15, 0, 3, 2.3, 2.4)
   m.box(coal, 0, 2.36, 0, 3.2, 0.14, 2.6)
@@ -163,7 +164,7 @@ export function nightStation(m: Cut, s: CableStation, c: LineInks, name: string)
   m.lathe((_, row) => [c.towers, c.cabins, paper, c.cabins][row] ?? c.cabins, [[eave, E, E], [eave + 0.22, E, E], [eave + 0.6, E * 0.86, E * 0.86], [eave + 1.5, E * 0.5, E * 0.5], [eave + 2, 0.1, 0.1]], 12)
   m.post(c.lamps, 0, eave + 2.3, 0, 0.2, 0.5, 0.05)
   // The one lamp that burns, hung over the lever.
-  m.at(at2(s.lamp, s.at, s.lamp.y - s.y), 0, () => {
+  if (runs) m.at(at2(s.lamp, s.at, s.lamp.y - s.y), 0, () => {
     m.beam(coal, [0, 0.12, 0], [0, eave - (s.lamp.y - s.y) + 0.3, 0], 0.04)
     m.lathe(coal, [[0.02, 0.34, 0.34], [0.06, 0.34, 0.34], [0.2, 0.08, 0.08]], 8)
     m.surface = tile.lit

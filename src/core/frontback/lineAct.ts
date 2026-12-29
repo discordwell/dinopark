@@ -7,7 +7,7 @@ import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, LINE_INKS, LINE
 import type { Tag } from '../data/frontBack.ts'
 import { cachedField, lay, type Laid, type Outcome, type Refusal } from './actions.ts'
 import { cabinsFirst, cabinsMost, elsewhere, headM, lineById, onRidge, passesOf, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
-import { H, KIND, TURNS, W, buildingById, cellOf, cheb, draftOf, endsOf, inParcel, isLane, isPath, isSolid, linesHere, penEnds, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type LineBack, type LinePost, type Turn } from './park.ts'
+import { H, KIND, TURNS, W, buildingById, cellOf, cheb, draftOf, endsOf, inParcel, isLane, isPath, isSolid, linesHere, penEnds, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type GoneOn, type LineBack, type LinePost, type Turn } from './park.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import { CABIN_CLEAR, besideCorner, crossedBy } from './coasterAct.ts'
 import { OVER_GLASS, cabinsAt, floorsOf, glassUp, passedOf, trackOver, wayDownOver } from './overhead.ts'
@@ -32,7 +32,7 @@ export interface LineSet {
 }
 export type LineAction =
   /** Built (`id` null) or changed: the whole line as it is to stand. */
-  | { readonly type: 'line'; readonly do: 'lay'; readonly id: number | null; readonly posts: readonly LinePost[]; readonly ring: boolean; readonly set?: LineSet }
+  | { readonly type: 'line'; readonly do: 'lay'; readonly id: number | null; readonly posts: readonly LinePost[]; readonly ring: boolean; readonly set?: LineSet; /** It was a line of another zone's (GoneOn): for the island, which lays those that go from zone to zone. */ readonly home?: GoneOn['home'] }
   | { readonly type: 'line'; readonly do: 'set'; readonly id: number; readonly set: LineSet }
   /** The last thing done to a line, undone whole: the money, the posts, all of it. */
   | { readonly type: 'line'; readonly do: 'back' }

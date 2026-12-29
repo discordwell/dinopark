@@ -26,9 +26,11 @@ export type FarAct = { readonly do: 'far' } & (
   /** The last thing done to one, undone whole. */
   | { readonly what: 'back' }
 )
-export type FarDone = { readonly ok: true; readonly id: number; readonly isle: Isle; readonly priceM: number; readonly laid: Laid } | { readonly ok: false; readonly refusal: Refusal }
+/** Why it cannot be, and by whose squares its cell is one. */
+export type FarRefusal = Refusal & { readonly zone?: HeartId }
+export type FarDone = { readonly ok: true; readonly id: number; readonly isle: Isle; readonly priceM: number; readonly laid: Laid } | { readonly ok: false; readonly refusal: FarRefusal }
 
-const no = (refusal: Refusal): FarDone => ({ ok: false, refusal })
+const no = (refusal: FarRefusal): FarDone => ({ ok: false, refusal })
 const cents = (m: number): number => Math.round(m * 100) / 100
 /** So many steps back are kept, as of a line of one zone's (lineAct.ts). */
 const BACKS = 12
@@ -39,23 +41,23 @@ const samePost = (p: FarPost, q: FarPost): boolean => p.zone === q.zone && same(
 const spansOf = ({ posts, ring }: Pick<FarLine, 'posts' | 'ring'>): (readonly [FarPost, FarPost])[] => posts.flatMap((p, i) => { const q = posts[i + 1] ?? (ring ? posts[0] : undefined); return q ? [[p, q] as const] : [] })
 
 /** The first thing wrong with a whole line, or null. What of it stands already and stays as it is, is not asked about again. `isle`: without the line it was, where that was one zone's own. */
-function lineFault(isle: Isle, line: Pick<FarLine, 'posts' | 'ring'>, was: Pick<FarLine, 'posts' | 'ring'> | null, own: number): Refusal | null {
+function lineFault(isle: Isle, line: Pick<FarLine, 'posts' | 'ring'>, was: Pick<FarLine, 'posts' | 'ring'> | null, own: number): FarRefusal | null {
   const { posts, ring } = line
   if (posts[0]?.post.what !== 'station' || (!ring && posts.at(-1)?.post.what !== 'station') || posts.length < (ring ? 3 : 2)) return { code: 'half-line' }
   for (const [i, { zone, post }] of posts.entries()) {
     const area = areaOf(isle, zone)
     if (!area) return { code: 'off-site' }
     const before = postsBy(isle, posts.slice(0, i), frameOf(zone)), fault = postFault(parkOf(area), post, own, before) ?? turnFault(parkOf(area), before, post, own)
-    if (fault) return fault
+    if (fault) return { ...fault, zone }
   }
-  if (ring) { const { zone, post } = posts[0]!, fault = turnFault(parkOf(areaOf(isle, zone)!), postsBy(isle, posts.slice(-2), frameOf(zone)), post, own); if (fault) return fault }
+  if (ring) { const { zone, post } = posts[0]!, fault = turnFault(parkOf(areaOf(isle, zone)!), postsBy(isle, posts.slice(-2), frameOf(zone)), post, own); if (fault) return { ...fault, zone } }
   const stood = was ? spansOf(was) : []
   for (const [a, b] of spansOf(line)) {
     if (stood.some(([p, q]) => (samePost(p, a) && samePost(q, b)) || (samePost(p, b) && samePost(q, a)))) continue
     const park = outward(isle, a.zone), to = postBy(isle, b.post, b.zone, frameOf(a.zone))
-    if (!reaches(a.post, to, park)) return { code: 'span', cell: postCells(to)[0] ?? -1 }
+    if (!reaches(a.post, to, park)) return { code: 'span', cell: postCells(to)[0] ?? -1, zone: a.zone }
     const fault = cableFault(park, a.post, to, own)
-    if (fault) return fault
+    if (fault) return { ...fault, zone: a.zone }
   }
   return ropeOf(isle.areas[0]!.site, { posts: postsBy(isle, posts, frameOf(posts[0]!.zone)), ring }).long < LINE.least ? { code: 'half-line' } : null
 }

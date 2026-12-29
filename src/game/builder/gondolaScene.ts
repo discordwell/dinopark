@@ -49,7 +49,7 @@ export interface GondolaModel {
   /** The cabin he sits in himself (R405): his guests stand behind him, and the cables are as thick as they are. */
   readonly mine?: { readonly line: number; readonly cabin: number } | null
   /** A cabin going round by itself, on a standing line or the drawn one: squares along the cable, and which way. */
-  readonly test: { readonly line: number | null; readonly s: number; readonly way: 1 | -1 } | null
+  readonly test: { readonly line: number | null; readonly s: number; readonly way: 1 | -1; /** The line it is on, where another scene has that. */ readonly on?: FbLine } | null
   /** Half the view's height in metres, and how many metres a CSS pixel spans. */
   readonly half: number
   readonly mpp: number
@@ -243,7 +243,7 @@ export function createGondolaScene(): GondolaScene {
       cars?.batch.update()
 
       // The one that goes round alone.
-      const of = m.test ? (m.test.line === null ? d : m.lines.find((l) => l.id === m.test!.line)) ?? null : null
+      const of = m.test ? m.test.on ?? (m.test.line === null ? d : m.lines.find((l) => l.id === m.test!.line)) ?? null : null
       const tk = of ? `${of.cabin}:${Object.values(of.ink).join()}` : ''
       if (rider?.key !== tk) { if (rider) drop(rider.asset); rider = of ? { key: tk, asset: gondola.cabin(stock, of.cabin, inksOf(of.ink)) } : null; if (rider) moving.add(rider.asset.root) }
       tested = of && m.test ? cabinPlace(park, of, { s: m.test.s, way: m.test.way, stand: null, turns: false, t: 0 }) : null

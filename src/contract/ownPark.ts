@@ -45,6 +45,8 @@ export interface OwnPost {
   readonly x: number
   readonly z: number
   readonly turn?: OwnTurn
+  /** Of a line from zone to zone: it stands in another zone, and here only the cable that comes from it. */
+  readonly away?: true
 }
 
 /** One of his gondolas (src/core/frontback/park.ts FbLine), as it stands when the night comes. */
@@ -59,6 +61,8 @@ export interface OwnLine {
   readonly ink: { readonly cabins: LineInk; readonly towers: LineInk; readonly lamps: LineInk }
   /** R402: tonight it is the high land's way to its hall. Absent: a gondola as every other. */
   readonly lift?: LiftOf
+  /** It goes from zone to zone (core/areas/farLine.ts): the ground of this one, over which its cable hangs. It stands as it stood by day, still: no cabins, no lever, no ladder. */
+  readonly within?: readonly Bounds[]
 }
 
 /** R402 (src/core/breach/liftLine.ts): the post he gets in at, the post the long span with the dip begins at, the middle of the hall's shaft and the way the hall's terminal looks, and the animal whose head its cabin wears. */
@@ -129,6 +133,8 @@ export interface OwnCorners {
 export interface OwnPark {
   readonly pieces: readonly OwnPiece[]
   readonly lines?: readonly OwnLine[]
+  /** His gondolas from zone to zone that stand here or pass over (`OwnLine.within`). Absent: none. */
+  readonly passing?: readonly OwnLine[]
   /** R351: where his rides go through a pen in glass. Absent: nowhere. */
   readonly tunnels?: readonly OwnTunnel[]
   /** The cells they stand on: what the night has to add to a park goes elsewhere. */
@@ -154,6 +160,8 @@ export interface OwnLevel {
   readonly water: readonly Spot[]
   /** His gondolas, and what of them is stood on over the ground (level at `y0`, or rising along `axis` to `y1`). Absent: he built none. */
   readonly lines?: readonly Cableway[]
+  /** Those from zone to zone, with what of them stands here. */
+  readonly passing?: readonly Cableway[]
   readonly floors?: readonly OwnFloor[]
   /** His coasters (R326). Absent: he built none. */
   readonly coasters?: readonly CoasterWay[]

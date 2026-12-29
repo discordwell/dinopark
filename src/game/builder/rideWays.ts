@@ -12,7 +12,7 @@ import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { cabinAt, roundFor, type CabinAt } from '../../core/frontback/cabins.ts'
 import { runFor, type TrackPoint } from '../../core/frontback/coaster.ts'
 import { cableM, headM, postAt, sagOf as hangs } from '../../core/frontback/line.ts'
-import type { FbLine, FbPark } from '../../core/frontback/park.ts'
+import { H, W, linesHere, type FbLine, type FbPark } from '../../core/frontback/park.ts'
 
 export interface Placed { readonly x: number; readonly y: number; readonly z: number; readonly facing: number }
 
@@ -175,6 +175,8 @@ function cableSlots(park: FbPark, l: FbLine): Slot[] {
     const c = cabinAt(round, l, 0, t), p = cabinPlace(park, l, c), at = new Vector3(p.x, p.y, p.z)
     if (last && last.distanceTo(at) < 1.6) continue
     last = at
+    // Of a line from zone to zone only what is over this ground, or just beside it.
+    if (at.x < -M || at.z < -M || at.x > (W + 1) * M || at.z > (H + 1) * M) continue
     const z = new Vector3(Math.sin(p.facing), 0, Math.cos(p.facing))
     out.push(slot(l.id, c.s, at, new Vector3().crossVectors(up, z), up, z, ROOM.cabin, mouths && p.y < 7.5))
   }
@@ -186,6 +188,6 @@ const trackKept = new WeakMap<object, readonly Slot[]>(), cableKept = new WeakMa
 export function slotsOf(park: FbPark): readonly Slot[] {
   return [
     ...(park.coasters ?? []).flatMap((c) => { let s = trackKept.get(c.track); if (!s) trackKept.set(c.track, (s = trackSlots(c.id, c))); return s }),
-    ...(park.lines ?? []).flatMap((l) => { let s = cableKept.get(l.posts); if (s?.terrain !== park.terrain) cableKept.set(l.posts, (s = { terrain: park.terrain, slots: cableSlots(park, l) })); return s!.slots }),
+    ...linesHere(park).flatMap((l) => { let s = cableKept.get(l.posts); if (s?.terrain !== park.terrain) cableKept.set(l.posts, (s = { terrain: park.terrain, slots: cableSlots(park, l) })); return s!.slots }),
   ]
 }

@@ -21,7 +21,7 @@ import { BREED, type Asked } from '../data/breeding.ts'
 import { NO_BRED, enrolled, forSale, ownedOf, renamed, type Owned } from './bred.ts'
 import { emptyOf, fenceM, fitsIn, housed, movedIn, theirs, type Mover } from './empty.ts'
 import { derived, tellsAnew } from './farGround.ts'
-import { farDone, farOff, type FarAct } from './farLine.ts'
+import { farDone, farOff, type FarAct, type FarRefusal } from './farLine.ts'
 import { hasJar, hasLab, mayNudge, twinM, writeEgg, writeM, written } from './laboratory.ts'
 import { saidWhy, type DeedKind } from './deeds.ts'
 import { hostTold, withPlanes, withSeats } from './host.ts'
@@ -163,7 +163,7 @@ export type AreaAct =
   | { readonly do: 'toldHatch' }
 
 export type AreaRefusal =
-  | Refusal
+  | FarRefusal
   | { readonly code: 'ride' | 'gate'; readonly cell: number }
   /** Why there is no such day (ownDay.ts). */
   | { readonly code: 'day'; readonly why: OwnDayRefused }

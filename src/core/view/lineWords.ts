@@ -76,8 +76,8 @@ export const LINE_HAND = {
   dull: 'Nothing new',
 } as const
 
-/** Why one cable cannot go so far; `herd`: there is one here, over which it goes further. */
-export const TOO_FAR = (herd: boolean): string => `Too far: a cable reaches ${LINE.reach} squares${herd ? `, or ${LINE.overHerd} between high pylons over a herd` : ''}.`
+/** Why one cable cannot go so far; `over`: what there is here that it goes further over, a herd, or land between two zones. */
+export const TOO_FAR = (over: 'herd' | 'land' | null): string => `Too far: a cable reaches ${LINE.reach} squares${over === 'herd' ? `, or ${LINE.overHerd} between high pylons over a herd` : over === 'land' ? `, or ${LINE.beyond} between high pylons over land that is not yours` : ''}.`
 
 /** On the card of a ride that is only drawn, when something has come to stand in its way since: it says which post, what is there and what to do. */
 export const LINE_STUCK = {

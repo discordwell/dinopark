@@ -30,7 +30,9 @@ export function drawCableways(own: OwnLevel | undefined): CablewaysDrawn {
   }
   const line = (c: Cableway): void => {
     const inks = { cabins: lineInk[c.line.ink.cabins], towers: lineInk[c.line.ink.towers], lamps: lineInk[c.line.ink.lamps] }
-    for (const s of c.stations) put('line.station', s.at.x, s.y, s.at.z, 0, (m) => nightStation(m, s, inks, c.line.name.toUpperCase().replace(/[^A-Z0-9 ]/g, '')))
+    // Of one from zone to zone the cable ends where the zone does.
+    const { within } = c.line, here = (p: { readonly x: number; readonly z: number }): boolean => within === undefined || within.some((b) => p.x >= b.min.x && p.x <= b.max.x && p.z >= b.min.z && p.z <= b.max.z)
+    for (const s of c.stations) put('line.station', s.at.x, s.y, s.at.z, 0, (m) => nightStation(m, s, inks, c.line.name.toUpperCase().replace(/[^A-Z0-9 ]/g, ''), within === undefined))
     // R402: the house over the shaft of the high land's hall, as that lies.
     if (c.lift !== undefined) {
       const { shaft: s } = c.lift, [sin, cos] = [Math.sin(s.facing), Math.cos(s.facing)], x = s.wheel.x - s.at.x, z = s.wheel.z - s.at.z
@@ -41,6 +43,7 @@ export function drawCableways(own: OwnLevel | undefined): CablewaysDrawn {
       const a = c.path[from]!
       let to = from + 1
       while (to < c.path.length && c.path[to]!.m - a.m < LENGTH) to++
+      if (within !== undefined && !c.path.slice(from, to + 1).some(here)) { from = to; continue }
       put('line.rope', a.x, a.y, a.z, 0, (m) => {
         // Every few metres is enough where it hangs; round a wheel every point.
         let was = from
@@ -48,13 +51,13 @@ export function drawCableways(own: OwnLevel | undefined): CablewaysDrawn {
           const p = c.path[was]!, q = c.path[i % c.path.length]!, r = c.path[(i + 1) % c.path.length]!
           const bends = Math.abs((q.x - p.x) * (r.z - q.z) - (q.z - p.z) * (r.x - q.x)) > 0.02
           if (i !== to && !bends && q.m - p.m < 3) continue
-          m.beam(NIGHT_ROPE.ink, [p.x - a.x, p.y - a.y, p.z - a.z], [q.x - a.x, q.y - a.y, q.z - a.z], NIGHT_ROPE.wide)
+          if (here(p) && here(q)) m.beam(NIGHT_ROPE.ink, [p.x - a.x, p.y - a.y, p.z - a.z], [q.x - a.x, q.y - a.y, q.z - a.z], NIGHT_ROPE.wide)
           was = i % c.path.length
         }
       })
       from = to
     }
   }
-  for (const c of own?.lines ?? []) line(c)
+  for (const c of [...(own?.lines ?? []), ...(own?.passing ?? [])]) line(c)
   return { pieces, dispose: () => { for (const g of pieces) { g.removeFromParent(); for (const o of g.children) (o as unknown as { geometry: { dispose(): void } }).geometry.dispose() } } }
 }

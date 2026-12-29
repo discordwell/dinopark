@@ -7,14 +7,14 @@ import { cutBy, cutRows, cutUnder, type Cut } from './cutSays.ts'
 import { LINE, RIDE_CROWDS, RIDE_SEES, type CabinKind } from '../data/gondola.ts'
 import { act, type Refusal } from '../frontback/actions.ts'
 import { drawsOf } from '../running/sights.ts'
-import { asDrawn, cabinsFirst, lineById, postAt, readLine, ropeAt, ropeOf, tastesOf, type LineReading, type ThrillMark } from '../frontback/line.ts'
+import { asDrawn, cabinsFirst, elsewhere, lineById, postAt, readLine, ropeAt, ropeOf, tastesOf, type LineReading, type ThrillMark } from '../frontback/line.ts'
 import { lifeOf, thingsOf, type Mark, type SightMark, type WorksMark } from '../frontback/rideSight.ts'
 import { cableFault, cableSquares, doorPathM, lineFault, linePrice, postCells, postFault, reaches, squaresInReach, stationNear, stationSpots, turnFault, type LineAction } from '../frontback/lineAct.ts'
 import { reading } from '../frontback/hand.ts'
 import { lineUpkeepM, ridesOf } from '../frontback/rides.ts'
 import { towersToward } from '../frontback/lineWay.ts'
 import { emptyOf } from '../frontback/left.ts'
-import { H, W, buildingById, cellOf, herdName, isLane, isPath, penById, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../frontback/park.ts'
+import { H, W, buildingById, cellOf, herdName, isLane, isPath, penById, xOf, yOf, type FbLine, type FbPark, type GoneOn, type LinePost } from '../frontback/park.ts'
 import { middleOf, plantedOn, statueOf } from '../frontback/pieces.ts'
 import { COASTER_HAND, WILL_NOT } from './coasterWords.ts'
 import { BROUGHT_TO, HUNT_SAYS, LINE_CARD, LINE_HAND, LINE_STUCK, LINE_THRILL, MARK_SAYS, REACTS, RIDE_SAYS, SIGHT_CALLED, STATUE_CALLED, TOO_FAR, WORKS_CALLED } from './lineWords.ts'
@@ -37,7 +37,7 @@ export interface Hold {
   readonly posts: readonly LinePost[]
   readonly next: 'low' | 'high' | 'station' | 'glass'
   /** The standing line that is gone on with from one of its ends: `posts` are its own, then the new ones. */
-  readonly of?: FbLine
+  readonly of?: GoneOn
   /** Where he pressed for the tower that stands last, in squares: a second press there, on a path, makes a station of it (D372). */
   readonly pressed?: { readonly x: number; readonly y: number; readonly post: LinePost }
 }
@@ -102,7 +102,8 @@ export const litForGlass = (park: FbPark, hold: Hold, at: { readonly x: number; 
 /** What a click at `at` (squares on the plan) would do; and whether the cable could go right through whoever lives there. */
 export function aimAt(park: FbPark, hold: Hold, at: { readonly x: number; readonly y: number }): Aim | null {
   const last = hold.posts.at(-1), own = ownOf(hold)
-  if (hold.next === 'glass' && last) {
+  // A line from zone to zone goes through no glass.
+  if (hold.next === 'glass' && last && !hold.posts.some((p) => elsewhere(p))) {
     const way = mouthsTo(park, last, at, false, own, hold.posts)
     if ('code' in way) return { add: [], closes: null, fault: way, station: false }
     const bad = ownTwice(park, [...hold.posts, ...way.add], own)
@@ -129,8 +130,9 @@ function ownTwice(park: FbPark, posts: readonly LinePost[], own: number): Refusa
 }
 function aimOver(park: FbPark, hold: Hold, at: { readonly x: number; readonly y: number }): Aim | null {
   const under = cellOf(Math.floor(at.x), Math.floor(at.y))
-  if (under < 0) return null
   const { posts, next } = hold, last = posts.at(-1), first = posts[0], own = ownOf(hold)
+  // Off this ground altogether, on the way to another zone: the tower goes along with the pointer, and stands nowhere there.
+  if (under < 0) return !last || !park.about?.beyond ? null : { add: [{ what: 'mast', cell: -1, high: next === 'high', at: { zone: '', cell: -1, door: -1, x: Math.floor(at.x) + 0.5, y: Math.floor(at.y) + 0.5, ridge: false } }], closes: null, fault: { code: 'parcel-closed', cell: -1 }, station: false }
   if (last && first?.what === 'station' && posts.length >= 3 && (postCells(first).includes(under) || under === first.door)) {
     const way = towersToward(park, last, first, next === 'high', own, posts)
     return { add: way ?? [], closes: 'ring', fault: way ? null : { code: 'span', cell: under }, station: true }
@@ -254,7 +256,8 @@ export function stuckAt(park: FbPark, { posts, ring }: Pick<FbLine, 'posts' | 'r
     const j = (i + 1) % posts.length, fault = cableFault(park, posts[i]!, posts[j]!)
     if (fault) return at(j, fault)
   }
-  const fault = lineFault(park, posts, ring)
+  // Of one from zone to zone the island says the rest as it is built.
+  const fault = posts.some((p) => elsewhere(p)) ? null : lineFault(park, posts, ring)
   return fault && at(posts.length - 1, fault)
 }
 
@@ -294,7 +297,7 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   if (aim.fault) {
     const { code } = aim.fault
     if (aim.fault.code === 'glass') return [row(null, glassSays(park, aim.fault), true)]
-    if (aim.onPath || !aim.station || code === 'span') return [row(null, aim.onPath ? LINE_HAND.onPath : code === 'span' ? TOO_FAR(park.about?.herds.length !== undefined && park.about.herds.length > 0) : partNo(park, aim.fault) ?? handNo(code, true) ?? noSays(park, null, aim.fault, NO_PURSE), true), ...(aim.would === undefined ? [] : [row(null, aim.would ? LINE_HAND.gold : LINE_HAND.nowhere)]), ...through]
+    if (aim.onPath || !aim.station || code === 'span') return [row(null, aim.onPath ? LINE_HAND.onPath : code === 'span' ? TOO_FAR(hold.posts.length && elsewhere(hold.posts.at(-1)!) ? 'land' : park.about?.herds.length ? 'herd' : null) : partNo(park, aim.fault) ?? handNo(code, true) ?? noSays(park, null, aim.fault, NO_PURSE), true), ...(aim.would === undefined ? [] : [row(null, aim.would ? LINE_HAND.gold : LINE_HAND.nowhere)]), ...through]
     return [row(null, LINE_HAND.noStation(partNo(park, aim.fault) ?? handNo(code, true) ?? noSays(park, null, aim.fault, NO_PURSE), stationSpots(park, ownOf(hold), hold.posts).length > 0), true)]
   }
   const posts = withAim(hold.posts, aim), priceM = drawnPriceM(park, posts, aim.closes === 'ring', hold.of)
@@ -334,12 +337,15 @@ const drawnKept = new WeakMap<FbPark, Map<string, LineReading>>()
  * two posts. A whole one is read in the park as the click would leave it, its stations' trees felled and its paths laid: read
  * over the ground as it still was, a drawing promised View 4.3 and rode at 3.6 (zoo-1, step 274).
  */
-export function readDrawn(park: FbPark, posts: readonly LinePost[], ring: boolean, of?: FbLine): LineReading | null {
+export function readDrawn(park: FbPark, posts: readonly LinePost[], ring: boolean, of?: GoneOn): LineReading | null {
   if (posts.length < 2) return null
+  // One that stands in another zone as well is read by the island.
+  const beyond = posts.some((p) => elsewhere(p)) || park.farLines?.some((l) => l.id === of?.id) ? park.about?.beyond : undefined
   let known = drawnKept.get(park)
   if (!known) drawnKept.set(park, (known = new Map()))
   const key = `${of?.id}:${of?.cabin}:${of?.cabins}:${of?.fareM}:${of?.theme}:${ring}:${JSON.stringify(posts)}`
   let out = known.get(key)
+  if (!out && beyond) known.set(key, (out = beyond.reads(posts, ring, of)))
   if (!out) {
     const laid = act({ ...park, cashM: 1e6 }, { type: 'line', do: 'lay', id: of?.id ?? null, posts, ring }), line = laid.ok ? (of ? lineById(laid.park, of.id) : laid.park.lines!.at(-1)) : undefined
     known.set(key, (out = laid.ok && line ? { ...readLine(laid.park, line), ...(of ? {} : { id: -1 }) } : readLine(park, of ? { ...of, posts, ring } : asDrawn(park, posts, ring))))

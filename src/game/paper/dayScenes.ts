@@ -12,7 +12,8 @@ import type { EntityView } from '../../contract/view.ts'
 import { readAlone } from '../../core/areas/reading.ts'
 import { waysOn } from '../../core/areas/state.ts'
 import { CELL_WORLD_METRES as M, SITE } from '../../core/data/scale.ts'
-import type { FbPark } from '../../core/frontback/park.ts'
+import { linesOnIsland } from '../../core/areas/farGround.ts'
+import { linesHere, type FbPark } from '../../core/frontback/park.ts'
 import type { Bounds, Vec2 } from '../../core/geom/vec2.ts'
 import { createAreaStage } from '../areas/areaStage.ts'
 import { groundOf } from '../../core/squares/ground.ts'
@@ -48,17 +49,17 @@ export const SITE_BOUNDS: Bounds = { min: { x: 0, z: 0 }, max: { x: SITE.width *
 /** Half the view's height, metres, that a place is drawn for: its animals are as large as they are from there. */
 const HALF = 210
 
-/** His rides, standing. */
-function ridesOf(site: FbPark): { readonly still: Group; readonly moving: Group; dispose(): void } {
-  const still = new Group(), moving = new Group(), drops: (() => void)[] = [], common = { park: site, drawn: null, clock: 0, test: null, half: HALF, mpp: 0.3 }
-  if (site.lines?.length) { const s = createGondolaScene(); s.frame({ ...common, lines: site.lines, resting: new Set(site.lines.map((l) => l.id)) }, 0); still.add(s.still); moving.add(s.moving); drops.push(() => s.dispose()) }
+/** His rides, standing; `far`: those from zone to zone with them, as far as they come by here. */
+function ridesOf(site: FbPark, far = false): { readonly still: Group; readonly moving: Group; dispose(): void } {
+  const still = new Group(), moving = new Group(), drops: (() => void)[] = [], common = { park: site, drawn: null, clock: 0, test: null, half: HALF, mpp: 0.3 }, lines = far ? linesHere(site) : site.lines ?? []
+  if (lines.length) { const s = createGondolaScene(); s.frame({ ...common, lines, resting: new Set(lines.map((l) => l.id)) }, 0); still.add(s.still); moving.add(s.moving); drops.push(() => s.dispose()) }
   if (site.coasters?.length) { const s = createCoasterScene(); s.frame({ ...common, coasters: site.coasters, resting: new Set(site.coasters.map((c) => c.id)) }, 0); still.add(s.still); moving.add(s.moving); drops.push(() => s.dispose()) }
   return { still, moving, dispose: () => { for (const drop of drops) drop() } }
 }
 
-/** An area as he left it. `high`: pixels of the whole picture's height. */
-export async function areaScene({ area, seed, breeds }: AreaDay, high: number, groundOf: Press['ground']): Promise<DayScene> {
-  const ground = await groundOf({ seed, area }), stage = createAreaStage(area.id, () => ground), rides = ridesOf(area.site)
+/** An area as he left it. `high`: pixels of the whole picture's height; `alone`: on a sheet of its own, with what passes over it from zone to zone. */
+export async function areaScene({ area, seed, breeds }: AreaDay, high: number, groundOf: Press['ground'], alone = true): Promise<DayScene> {
+  const ground = await groundOf({ seed, area }), stage = createAreaStage(area.id, () => ground), rides = ridesOf(area.site, alone)
   stage.draw(readAlone(area, breeds), 0, HALF, high, { full: true, skip: -1, held: null, occupied: false, crates: [], also: { ...rides, keys: { still: 'printed', moving: 'printed' } } })
   // The boards over the pens: their names are printed.
   for (const b of stage.boards()) if (b.name === 'prop.sign.gate') b.visible = false
@@ -101,6 +102,16 @@ export function isleScene(isle: IslePaper): DayScene {
   shade.mesh.name = 'shadows'
   root.add(shade.mesh)
   return { root, bounds: { min: { x: -4000, z: -4000 }, max: { x: 8000, z: 8000 } }, bind() { one.bind(areas); one.on(null) }, dispose() { for (const o of [shade, sea, wild.roads, wild.growth, ...fences, roadside, town]) o.dispose() } }
+}
+
+/** His gondolas from zone to zone over the whole island, and nothing else, for over the zones and the land between; null with none. `mpp`: metres to a pixel of the sheet. */
+export function farLinesScene(isle: IslePaper, mpp: number): DayScene | null {
+  const areas = (isle.asLeft ?? []).map((a) => a.area), lines = linesOnIsland({ areas })
+  if (!lines.length) return null
+  const root = new Group(), scene = createGondolaScene(), one = createIsleGround(isle.asLeft![0]!.seed)
+  scene.frame({ park: areas[0]!.site, lines, drawn: null, resting: new Set(lines.map((l) => l.id)), clock: 0, test: null, half: HALF, mpp }, 0)
+  root.add(scene.still)
+  return { root, bounds: { min: { x: -4000, z: -4000 }, max: { x: 8000, z: 8000 } }, bind() { one.bind(areas); one.on(null) }, dispose() { scene.dispose() } }
 }
 
 /** One thing of every way a scene has of drawing: by itself, one of many alike, and their shadow. */

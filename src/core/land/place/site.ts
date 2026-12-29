@@ -256,7 +256,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     // Nor does a kiosk of the day's walk stand in the middle of the way in from the gate to the road, which by day is an arch and no gate (672: island 47, 2026-12-28, one eight metres before it: he went by it at its side).
     day: laid ? { ...laid, growth: laid.growth.filter((p) => free(p.cell)), beside: laid.beside.filter(({ at }) => way === undefined || !beforeGate(way, at)) } : { walk: use.flatMap((u, c) => (u === 'walk' || u === 'square' ? [c as SiteCell] : [])), lane: [...lane] as SiteCell[], ride: [], growth: growsOn(park, free), lamps: [], beside: [], houses: [] },
     ridges: use.flatMap((u, c) => ((u === 'open' || u === 'forest') && park.terrain[c] === 'ridge' ? [centre(c as SiteCell)] : [])),
-    cables: level.own === undefined ? [] : [...lowRails(level, park), ...(park.own?.lines ?? []).flatMap(({ posts, ring }) => posts.flatMap((p, i) => { const q = posts[i + 1] ?? (ring ? posts[0] : undefined); return q === undefined ? [] : [[p, q] as const] }))],
+    cables: level.own === undefined ? [] : [...lowRails(level, park), ...[...(park.own?.lines ?? []), ...(park.own?.passing ?? [])].flatMap(({ posts, ring }) => posts.flatMap((p, i) => { const q = posts[i + 1] ?? (ring ? posts[0] : undefined); return q === undefined ? [] : [[p, q] as const] }))],
     benches: park.views.flatMap((v) => {
       const pen = park.pens.find((p) => p.id === v.pen)
       if (v.kind === 'glass' || pen === undefined) return []

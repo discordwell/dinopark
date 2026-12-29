@@ -29,6 +29,7 @@ import { RUN_CLOCK } from '../../core/data/running.ts'
 import { areaAct, landIsle, loanMostM, resortPriceM, tryAct, type AreaAct, type AreaRefusal, type Tried } from '../../core/areas/acts.ts'
 import { bigNow, lightOn } from '../../core/areas/bigOne.ts'
 import { dueOut, roadTo } from '../../core/areas/escapes.ts'
+import { rideAct } from '../../core/areas/farWay.ts'
 import { fieldOf } from '../../core/areas/night.ts'
 import { bestWay, viewsLost, waysAt, type IsleWay } from '../../core/areas/facing.ts'
 import { emptyOf, emptyPens, fenceM, fitsIn } from '../../core/areas/empty.ts'
@@ -1365,7 +1366,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const slides = createSlides({ known: knowsToSlide, learnt: nowKnowsToSlide })
   /** The zoo's own gondola over the areas (areaLine.ts): it too holds what it holds apart from `tool`. */
   const lines: AreaLines = createAreaLines(overlay, {
-    isle: () => r.isle, active: () => active, on: () => rideZone(), run: (id) => walkOf(r, id), act: (area, action) => asked_(() => doAct({ do: 'site', area, action })), no: (why) => no.say(why),
+    isle: () => r.isle, active: () => active, on: () => rideZone(), run: (id) => walkOf(r, id), act: (area, action) => asked_(() => doAct(rideAct(r.isle, area, action))), no: (why) => no.say(why),
     play(id, name, volume = 1, more) { const s = areaSpec(id); cues.push({ sound: name, at: more?.at ? { x: s.x + more.at.x, y: 4, z: s.z + more.at.z } : null, volume, ...(more?.count === undefined ? {} : { count: more.count }) }) },
     screenOf: (id, x, z, y) => toPage(x, z, y, id), point: (id) => pointOf(pointer, id), pointer: () => ({ x: pointer?.x ?? 0, y: pointer?.y ?? 0, plan: pointer !== null && !looking && view.half <= WHOLE_FROM }),
     look(id, x, z) { const s = areaSpec(id); glideTo({ x: s.x + x, z: s.z + z, half: view.half }, 0.7) },
@@ -1748,14 +1749,15 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const ride = lining(), piece = garden.hand.holding()
     handOut = rideOut = null
     if (looking || (!tool && !ride && !piece)) { handOn = active; return }
-    const begun = tool ? from !== null || (tool.kind === 'loop' && line.length > 1) : ride ? !lines.hand().fresh() : press?.button === 0 && garden.hand.draws()
+    const begun = tool ? from !== null || (tool.kind === 'loop' && line.length > 1) : ride ? !lines.hand().goes() : press?.button === 0 && garden.hand.draws()
     const stays = tool ? keptIn(r.isle, tool, active, handOn, begun) : begun ? handOn : piece && garden.bound() ? active : null
     const { on, out } = handZone(r.isle, pointer && view.half <= WHOLE_FROM ? scene.groundAt(pointer.x, pointer.y) : null, handOn, stays)
     // Of a row of hedges and of a field that is drawn what lies over the line is left out (range.ts `reshaped`), as long as the pointer is in the frame; and a ride he has begun says it itself.
     if (out && (tool ? from === null || cellAt(pointer, on) === null : !begun)) handOut = SAY.inside(areaName(r.isle, on))
     else if (out && ride) rideOut = SAY.inside(areaName(r.isle, on))
     if (on === handOn) return
-    const kind = tool ?? (ride ? 'ride' : piece === 'take' || garden.hand.forOne() ? null : piece)
+    // A gondola that is begun goes on into any zone of his, whatever that one's tray has.
+    const kind = tool ?? (ride ? (lines.hand().fresh() ? 'ride' : null) : piece === 'take' || garden.hand.forOne() ? null : piece)
     handOut = kind && noneThere(r.isle, readIsle(r.isle).areas.find((a) => a.area.id === on)!, kind)
     if (!handOut && ride && !lines.over(handOn, on)) handOut = SAY.rideBegun(areaName(r.isle, on))
     if (handOut) return
@@ -2341,8 +2343,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }
     if (lining() && handOut && view.half <= WHOLE_FROM) return sound('ui.refuse')
     if (!tool && view.half <= WHOLE_FROM && !looking && lines.has(rideZone()) && lines.hand().pick()) {
-      // Its first station stands next door: from now on it is that zone's (`followView`), and its tray is the one he goes on with.
-      if (handOn !== active && lining() && !lines.hand().fresh()) { const to = handOn; handOn = active; setActive(to); tab = 'rides' }
+      // A post of it stands next door: from now on that zone's tray is the one he goes on with (`followView`), and there its card opens as it is whole.
+      if (handOn !== active && ((lining() && !lines.hand().fresh()) || lines.hand().showing())) { const to = handOn; handOn = active; setActive(to); tab = 'rides' }
       return
     }
     if (!tool || view.half > WHOLE_FROM) {

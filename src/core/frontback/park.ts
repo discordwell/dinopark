@@ -186,8 +186,10 @@ export interface Beyond {
   /** $M of path to the door of a station there. */
   wayM(p: LinePost): number
   /** What a line that is drawn so shows and brings; `of`: the standing one it was. */
-  reads(posts: readonly LinePost[], ring: boolean, of?: FbLine): LineReading
+  reads(posts: readonly LinePost[], ring: boolean, of?: GoneOn): LineReading
 }
+/** A standing line that is gone on with; `home`: it is one zone's own, and he has gone out of that with it: whose, and its number there (its own is -1 meanwhile, for here that may be another thing's). */
+export interface GoneOn extends FbLine { readonly home?: { readonly zone: string; readonly line: number } }
 const none: readonly FbLine[] = [], together = new WeakMap<readonly FbLine[], { readonly own: readonly FbLine[]; readonly all: readonly FbLine[] }>()
 /** Every line whose posts or cables are on this ground or over it: its own, and those from zone to zone. For what stands and hangs there; whose a line is, and what it brings, is asked of `lines`. */
 export function linesHere({ lines: own = none, farLines: far }: Pick<FbPark, 'lines' | 'farLines'>): readonly FbLine[] {

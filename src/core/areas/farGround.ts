@@ -82,6 +82,9 @@ function farLinesOn(areas: readonly Area[]): readonly { readonly home: HeartId; 
   return [...out.values()]
 }
 
+/** All of them by the island's own squares, each as it stands. */
+export const linesOnIsland = (isle: Zones): readonly FbLine[] => farLinesOn(isle.areas).map(({ home, line }) => ({ ...line, posts: line.posts.map((p) => postBy(isle, p, home, ISLAND)) }))
+
 /** Whose the island is at one of its squares; null: nobody's. */
 const zoneAt = (his: ReadonlyMap<number, HeartId>, x: number, y: number): HeartId | null => his.get(squareAt(Math.floor(x / SQUARE_CELLS), Math.floor(y / SQUARE_CELLS))) ?? null
 /** How far to each side of a cable its cabins reach over the next ground, squares; and how often one looks. */

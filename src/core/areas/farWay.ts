@@ -5,28 +5,33 @@
 import type { HeartId } from '../data/areas.ts'
 import { LINE } from '../data/gondola.ts'
 import { asDrawn, elsewhere, postAt } from '../frontback/line.ts'
-import { cableFault, doorPathM, postFault, reaches } from '../frontback/lineAct.ts'
+import type { Action } from '../frontback/actions.ts'
+import { cableFault, doorPathM, postFault, reaches, type LineAction } from '../frontback/lineAct.ts'
 import { towersToward } from '../frontback/lineWay.ts'
 import { H, KIND, W, type Beyond, type FbPark, type LinePost } from '../frontback/park.ts'
 import { apart, type At } from '../frontback/rideSight.ts'
-import { ISLAND, farPost, frameOf, isFar, parkOf, postBy, spansOut, strikes } from './farGround.ts'
-import { layFar } from './farLine.ts'
+import type { Hold } from '../view/lineView.ts'
+import type { AreaAct } from './acts.ts'
+import { ISLAND, farPost, frameOf, isFar, lineBy, parkOf, postBy, spansOut, strikes } from './farGround.ts'
+import { farById, layFar, type FarAct } from './farLine.ts'
 import { readFar, readingBy } from './farRead.ts'
 import { areaOf, type FarPost, type Isle } from './state.ts'
 
 /** A zone's ground with the island beyond it: what a line that goes out of it is judged by. */
-export const outward = (isle: Isle, home: HeartId, park: FbPark = parkOf(areaOf(isle, home)!)): FbPark => (park.about ? { ...park, about: { ...park.about, beyond: beyondOf(isle, home) } } : park)
+export const outward = (isle: Isle, home: HeartId, park: FbPark = parkOf(areaOf(isle, home)!), now: () => Isle = () => isle): FbPark => (park.about ? { ...park, about: { ...park.about, beyond: beyondOf(now, home) } } : park)
 
-export function beyondOf(isle: Isle, home: HeartId): Beyond {
+/** `now`: the island as it is when it is asked. */
+function beyondOf(now: () => Isle, home: HeartId): Beyond {
   return {
-    spans: (a, b) => spansOut(isle, a, b, home),
-    strikes: (a, b, own) => strikes(isle, a, b, home, own),
-    towers: (from, to, high, own, already) => towersOut(isle, home, from, to, high, own, already),
-    wayM: (p) => { const at = farPost(p, home), area = at && areaOf(isle, at.zone); return at && area ? doorPathM(parkOf(area), at.post) : 0 },
+    spans: (a, b) => spansOut(now(), a, b, home),
+    strikes: (a, b, own) => strikes(now(), a, b, home, own),
+    towers: (from, to, high, own, already) => towersOut(now(), home, from, to, high, own, already),
+    wayM: (p) => { const at = farPost(p, home), area = at && areaOf(now(), at.zone); return at && area ? doorPathM(parkOf(area), at.post) : 0 },
     reads(posts, ring, of) {
-      const there = posts.flatMap((p) => farPost(p, home) ?? []), out = layFar({ ...isle, cashM: 1e6 }, { do: 'far', what: 'lay', id: of && isFar(of.id) ? of.id : null, ...(of && !isFar(of.id) ? { from: { area: home, line: of.id } } : {}), posts: there, ring })
-      const { cabin, cabins } = of ?? asDrawn(isle.areas[0]!.site, posts, ring), line = out.ok ? out.isle.far!.find((l) => l.id === out.id)! : { posts: there, ring, cabin, cabins }
-      const r = readFar(out.ok ? out.isle : isle, line)
+      const isle = now(), act = farLay(home, { type: 'line', do: 'lay', id: of?.id ?? null, posts, ring, ...(of?.home ? { home: of.home } : {}) }), out = layFar({ ...isle, cashM: 1e6 }, act)
+      // As it would stand; as it stands, where nothing is changed; and before it is whole, as far as it goes.
+      const stands = !out.ok && out.refusal.code === 'same' ? farById(isle, act.id!) : undefined, { cabin, cabins } = of ?? asDrawn(isle.areas[0]!.site, posts, ring)
+      const r = readFar(out.ok ? out.isle : isle, out.ok ? farById(out.isle, out.id)! : stands ?? { posts: act.posts, ring, cabin, cabins, ...(of?.fareM === undefined ? {} : { fareM: of.fareM }) })
       return readingBy(of ? r : { ...r, id: -1 }, frameOf(home))
     },
   }
@@ -74,5 +79,42 @@ function towersOut(isle: Isle, home: HeartId, from: LinePost, to: LinePost, high
   }
   return null
 }
-/** Whether a post in the hand stands on other ground than the hand is over. */
-export const isOut = (p: LinePost): boolean => elsewhere(p) !== undefined
+
+// ------------------------------------------------------------------ what a hand over one zone does, as the island has it
+
+type Lay = Extract<LineAction, { do: 'lay' }>
+/** A line laid from the ground of one zone, by the zones its posts stand in. */
+export const farLay = (home: HeartId, a: Lay): Extract<FarAct, { what: 'lay' }> => ({
+  do: 'far', what: 'lay', id: a.id !== null && isFar(a.id) ? a.id : null, posts: a.posts.flatMap((p) => farPost(p, home) ?? []), ring: a.ring, ...(a.set ? { set: a.set } : {}),
+  ...(a.home ? { from: { area: a.home.zone as HeartId, line: a.home.line } } : a.id !== null && a.id >= 0 && !isFar(a.id) ? { from: { area: home, line: a.id } } : {}),
+})
+/** Whether what was last done to a line from zone to zone is what the hand of this zone would take back. */
+export const backHere = (isle: Isle, zone: HeartId): boolean => isle.farBack !== undefined && (isle.farBack.grounds.some((g) => g.zone === zone) || areaOf(isle, zone)?.site.farLines?.some((l) => l.id === isle.farBack!.id) === true)
+/** An act on a ride by the hand of one zone: on that zone's site, or, of a line from zone to zone, the island's. */
+export function rideAct(isle: Isle, area: HeartId, action: Action): AreaAct {
+  const site: AreaAct = { do: 'site', area, action }
+  if (action.type === 'sell') return isFar(action.id) ? { do: 'far', what: 'sell', id: action.id } : site
+  if (action.type !== 'line') return site
+  switch (action.do) {
+    case 'lay': return (action.id !== null && isFar(action.id)) || action.posts.some((p) => elsewhere(p)) ? farLay(area, action) : site
+    case 'set': return isFar(action.id) ? { do: 'far', what: 'set', id: action.id, set: action.set } : site
+    case 'back': return backHere(isle, area) ? { do: 'far', what: 'back' } : site
+  }
+}
+/** The ground a hand that lays rides over a zone reads: with the island beyond it, and the last thing done to a line from zone to zone as the last thing done to one here. */
+export function rideGround(now: () => Isle, zone: HeartId, park: FbPark): FbPark {
+  const isle = now(), out = outward(isle, zone, park, now), back = isle.farBack
+  if (!back || !backHere(isle, zone)) return out
+  const was = back.far.find((l) => l.id === back.id)
+  return { ...out, lineBack: { id: back.id, was: was ? lineBy(isle, was, frameOf(zone)) : null, priceM: back.priceM } }
+}
+/** What is drawn over one zone, by the ground of the next: null for one with glass in it, which stays where it is. */
+export function holdOver<H extends Hold>(isle: Isle, hold: H, from: HeartId, to: HeartId): H | null {
+  if (hold.posts.some((p) => p.what === 'mouth') || hold.of?.posts.some((p) => p.what === 'mouth')) return null
+  const over = (p: LinePost): LinePost => postBy(isle, p, from, frameOf(to)), { pressed, of, ...rest } = hold as Hold, at = frameOf(from), there = frameOf(to)
+  const own = of?.home?.zone === to ? areaOf(isle, to)!.site.lines?.find((l) => l.id === of.home!.line) : undefined
+  const goneOn = !of ? undefined : own ?? { ...of, posts: of.posts.map(over), ...(isFar(of.id) || of.home ? {} : { id: -1, home: { zone: from, line: of.id } }) }
+  const posts = hold.posts.map(over), last = pressed && hold.posts.indexOf(pressed.post)
+  const out: Hold = { ...rest, next: rest.next === 'glass' ? 'low' : rest.next, posts, ...(goneOn ? { of: goneOn } : {}), ...(pressed ? { pressed: { x: pressed.x + at.x - there.x, y: pressed.y + at.y - there.y, post: posts[last ?? -1] ?? over(pressed.post) } } : {}) }
+  return out as H
+}
