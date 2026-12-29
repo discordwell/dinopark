@@ -16,7 +16,7 @@ const [a, b] = (args[0] ?? '1-20').split('-').map(Number) as [number, number?], 
 const WAYS = [['landing+lines', 'landing', true], ['landing', 'landing', false], ['beside', 'beside', false], ['beside+lines', 'beside', true]] as const satisfies readonly (readonly [string, Hotels, boolean])[]
 const only = flags.find((f) => f.startsWith('--only='))?.slice(7).split(',') ?? WAYS.map(([w]) => w)
 
-interface At { readonly month: number; readonly guests: number; readonly netM: number; readonly handM: number; readonly inM: number; readonly zones: number; readonly hotels: number; /** Of his zones with something to see, how many have a hotel in them. */ readonly near: number; /** Of those who would come, how many the way from their beds leaves. */ readonly kept: number; readonly lines: number; readonly heldBy: string }
+interface At { readonly month: number; readonly guests: number; readonly netM: number; readonly handM: number; readonly inM: number; readonly zones: number; readonly hotels: number; /** Of his zones with something to see, how many have a hotel in them. */ readonly near: number; readonly lines: number; readonly heldBy: string }
 interface Row { readonly seed: number; readonly way: string; readonly at: readonly At[] }
 
 function rowOf(seed: number, way: string): Row {
@@ -24,7 +24,7 @@ function rowOf(seed: number, way: string): Row {
   let inM = 0, day = 0
   const look = (isle: Isle): void => {
     const read = readIsle(isle), shows = isle.areas.filter((z) => z.site.pens.length >= 3 || z.ranges.length)
-    at.push({ month: isle.day, guests: isle.guests, netM: read.takesM - read.costsM, handM: isle.cashM - isle.loanM, inM, zones: isle.areas.length, hotels: isle.areas.reduce((n, z) => n + z.resorts.length, 0), near: shows.filter((z) => z.resorts.length).length / Math.max(1, shows.length), kept: read.wanted / read.areas.reduce((n, q) => n + q.wanted, 0), lines: isle.far?.length ?? 0, heldBy: read.heldBy ?? '' })
+    at.push({ month: isle.day, guests: isle.guests, netM: read.takesM - read.costsM, handM: isle.cashM - isle.loanM, inM, zones: isle.areas.length, hotels: isle.areas.reduce((n, z) => n + z.resorts.length, 0), near: shows.filter((z) => z.resorts.length).length / Math.max(1, shows.length), lines: isle.far?.length ?? 0, heldBy: read.heldBy ?? '' })
   }
   const { isle } = playIsle(seed, landingZoo(seed), player, months, { hotels, far, onTick({ isle }) { if (isle.day === day) return; day = isle.day; const r = readIsle(isle); inM += r.takesM - r.costsM; if (looks.includes(day) && day < months) look(isle) } })
   look(isle)
@@ -43,11 +43,14 @@ await Promise.all(Array.from({ length: Math.min(todo.length, Math.max(1, availab
 
 const f = (n: number, d = 0): string => n.toFixed(d), mean = (of: readonly number[]): number => of.reduce((p, q) => p + q, 0) / Math.max(1, of.length)
 console.log(`${new Set(rows.map((r) => r.seed)).size} islands, ${months} months, ${player}${flags.filter((x) => x.startsWith('--set')).join(' ')}; means`)
-console.log('hotels         month  guests  $M a month  $M in hand, less loan  $M earned in all  zones  hotels  sights with one in them  guests the way leaves  lines   held by rooms')
+console.log('hotels         month  guests  $M a month  $M in hand, less loan  $M earned in all  zones  hotels  sights with one in them  lines   held by rooms')
 for (const way of only) for (const [i, look] of (rows.find((r) => r.way === way)?.at ?? []).entries()) {
   const of = rows.filter((r) => r.way === way).map((r) => r.at[i]!)
-  console.log(`${way.padEnd(14)} ${String(look.month).padStart(4)}   ${f(mean(of.map((x) => x.guests))).padStart(4)}     ${f(mean(of.map((x) => x.netM)), 1).padStart(5)}          ${f(mean(of.map((x) => x.handM))).padStart(5)}               ${f(mean(of.map((x) => x.inM))).padStart(5)}        ${f(mean(of.map((x) => x.zones)), 1).padStart(4)}   ${f(mean(of.map((x) => x.hotels)), 1).padStart(4)}          ${f(100 * mean(of.map((x) => x.near)))}%              ${f(100 * mean(of.map((x) => x.kept)))}%             ${f(mean(of.map((x) => x.lines)), 1)}      ${of.filter((x) => x.heldBy === 'beds').length}`)
+  console.log(`${way.padEnd(14)} ${String(look.month).padStart(4)}   ${f(mean(of.map((x) => x.guests))).padStart(4)}     ${f(mean(of.map((x) => x.netM)), 1).padStart(5)}          ${f(mean(of.map((x) => x.handM))).padStart(5)}               ${f(mean(of.map((x) => x.inM))).padStart(5)}        ${f(mean(of.map((x) => x.zones)), 1).padStart(4)}   ${f(mean(of.map((x) => x.hotels)), 1).padStart(4)}          ${f(100 * mean(of.map((x) => x.near)))}%              ${f(mean(of.map((x) => x.lines)), 1)}      ${of.filter((x) => x.heldBy === 'beds').length}`)
 }
 const [first, second] = [only[0]!, only.find((w) => w === 'beside') ?? only.at(-1)!], pairs = rows.filter((r) => r.way === first).flatMap((r) => { const q = rows.find((x) => x.seed === r.seed && x.way === second); return q ? [{ seed: r.seed, p: r.at.at(-1)!, q: q.at.at(-1)! }] : [] })
-console.log(`\nisland by island at month ${months}, ${first} / ${second}: guests, $M a month, $M earned`)
+/** The mean of what the one has more on the same island, and how far off that mean may be by the luck of these islands. */
+const more = (of: readonly number[], d = 0): string => { const m = mean(of); return `${m >= 0 ? '+' : ''}${f(m, d)} (give or take ${f(Math.sqrt(of.reduce((n, x) => n + (x - m) ** 2, 0) / Math.max(1, of.length - 1) / of.length), d)})` }
+console.log(`\n${first} against ${second} at month ${months}, the same islands: guests ${more(pairs.map(({ p, q }) => p.guests - q.guests))}, $M a month ${more(pairs.map(({ p, q }) => p.netM - q.netM), 1)}, $M earned ${more(pairs.map(({ p, q }) => p.inM - q.inM))}`)
+console.log(`island by island, ${first} / ${second}: guests, $M a month, $M earned`)
 for (const { seed, p, q } of pairs.sort((x, y) => x.seed - y.seed)) console.log(`${String(seed).padStart(4)}   ${f(p.guests)} / ${f(q.guests)}   ${f(p.netM, 1)} / ${f(q.netM, 1)}   ${f(p.inM)} / ${f(q.inM)}`)
