@@ -7,7 +7,7 @@
 //           `hut:N:FAR` a hut from FAR metres off along the road or the walk; `mark:N:FAR` a tall mark the same
 //           `stub:N:FAR` a road that is shut (R437), from FAR metres before it leaves, or, less than nothing, so far up it; any of them with `+map` after it: the paper held up before him there
 //   --purse=0.8  he began with so many times the money; --zone=ID  in place of a leg, one of his zones as the night comes to it; --before  a zone or road laid as one begun before 2026-12-29 is (Leg.laidBy)
-//   --road=hatchery>stables,high   (or ids: hatchery1@2,2>safari1@0,5;stables1@1,1) in place of a leg of that island's own night: its road from the one area to the others; --chance: as it was laid before R437
+//   --road=hatchery>stables,high   (or ids: hatchery1@2,2>safari1@0,5,stables1@1,1) in place of a leg of that island's own night: its road from the one area to the others; --chance: as it was laid before R437
 //   --far=2  with so many gondolas from zone to zone (tools/areas/farOn.ts); `post:N:FAR` one of their stations and towers here from FAR metres off, along the walk; `post:N:FAR,on` back along the cable from there, to where it leaves the zone
 //   --lit   in a light that is not the night's, to see what stands there
 //   --map   with the paper held up before him: on a road the island's sheet; `--map=15,10` at his face, over that cell of 30 by 20
@@ -40,7 +40,7 @@ const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).ma
 const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root, '.audit', 'leg-frames')
 const seed = Number(flags.get('seed') ?? 7), days = Number(flags.get('days') ?? 22), leg = Number(flags.get('leg') ?? 1), eyes = (flags.get('eyes') ?? '0/40').split(';')
 const zoo = landingZoo(seed), played = playIsle(seed, { ...zoo, cashM: zoo.cashM * Number(flags.get('purse') ?? 1) }, (flags.get('player') ?? 'sensible') as IslePlayer, days, { desk: 'good' }).isle, isle = flags.has('far') ? withFar(played, Number(flags.get('far') || 1)).isle : played
-const asked = flags.get('road')?.split('>'), named = (word: string): HeartId => isle.areas.find((a) => a.id === word)?.id ?? hisZone(isle, kindOf(word as HeartId)).id, from = asked && named(asked[0]!), to = (asked?.[1]?.split(',') ?? []).map((w): Goal => (w === 'town' ? w : named(w)))
+const asked = flags.get('road')?.split('>'), named = (word: string): HeartId => isle.areas.find((a) => a.id === word)?.id ?? hisZone(isle, kindOf(word as HeartId)).id, from = asked && named(asked[0]!), to = (asked?.[1]?.split(/,(?=[a-z])/) ?? []).map((w): Goal => (w === 'town' ? w : named(w)))
 /** The night as he comes out on the road from the one area to the others. */
 const onRoad = (): Journey => { const j: Journey = { ...startJourney(isle), areas: [from!, ...to.filter((g): g is HeartId => g !== 'town')], seen: [from!], done: [from!] }; return { ...j, leg: { kind: 'road', road: { ...roadFrom(isle, j), ...(flags.has('chance') ? { byChance: true as const } : {}), ...BEFORE } } } }
 const BEFORE: { readonly laidBy?: 2 } = flags.has('before') ? { laidBy: 2 } : {}
