@@ -7,47 +7,23 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { IDLE_INPUT } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
-import type { Tick } from '../../src/contract/ids.ts'
-import type { ShutGate } from '../../src/contract/journey.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
-import type { IslePlayer } from '../../src/core/areas/players.ts'
 import { offFence } from '../../src/core/breach/dear.ts'
 import { SHUT_GATE } from '../../src/core/data/dear.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
-import { startJourney } from '../../src/core/journey/areas.ts'
-import { layLeg, legAfter } from '../../src/core/journey/legs.ts'
 import { metresOf, pointAlong, yawAlong } from '../../src/core/journey/roadLine.ts'
 import { byGate, inGateFrame } from '../../src/core/journey/shutGates.ts'
 import { driveBuild, root } from '../drive.ts'
-import { isleOf } from '../play/journey.ts'
+import { roadOf, type ComesRoad } from './comesRoad.ts'
 
 const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const k = a.indexOf('='); return [a.slice(2, k < 0 ? undefined : k), k < 0 ? '' : a.slice(k + 1)] }))
 const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root, '.audit', 'comes-frames'), served = join(root, 'dist', 'look-states'), [width, height] = (flags.get('size') ?? '800x450').split('x').map(Number) as [number, number]
 
-/** The first road with one behind an entrance, on the arms he takes; nobody hunts on it, and he stands some way before it. */
-function roadOf(night: string): { readonly act: BreachAct; readonly bare: () => BreachAct; readonly gate: ShutGate; readonly at: number; readonly name: string } {
-  const [seed, month, arms] = night.split('/') as [string, string, string], isle = isleOf(Number(seed), Number(month), flags.get('keep'), (flags.get('player') ?? 'squares') as IslePlayer)
-  let j = startJourney(isle)
-  for (const k of arms.split('.').map(Number)) {
-    j = { ...j, done: j.seen }
-    const next = legAfter(isle, j, 'road'), act = layLeg(isle, next), road = act.level.road!, gate = road.shut?.find((g) => g.dear !== undefined), to = road.spec.to[k]
-    if (gate !== undefined) {
-      const at = Math.max(8, gate.along - 75), b = act.breach, from = pointAlong(road.lines[gate.arm]!, at)
-      const player = { ...b.player, at: from.at, yaw: yawAlong(from.along), pitch: 0, inside: null, underground: null, feet: groundAt(act.level, from.at) }
-      const bare = (): BreachAct => { const { shut: _, ...spec } = road.spec; return layLeg(isle, { ...next, leg: { kind: 'road', road: spec } }) }
-      return { gate, at, bare, name: `${seed}-${month}`, act: { ...act, breach: { ...b, tick: (200 * TICK_HZ) as Tick, opening: null, armed: true, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), headline: { ...b.headline, phase: 'away' }, player } } }
-    }
-    if (to === undefined || to === 'town') break
-    j = { ...j, seen: [...j.seen, to] }
-  }
-  throw new Error(`${night}: nobody is behind an entrance on those roads`)
-}
-
 interface Shot { readonly act: BreachAct; readonly to: Vec2; readonly high: number; readonly what: string }
 /** He goes along the road's middle past the entrance. */
-function walked({ act, gate, at, name }: ReturnType<typeof roadOf>): readonly Shot[] {
+function walked({ act, gate, at, name }: ComesRoad): readonly Shot[] {
   const line = act.level.road!.lines[gate.arm]!, seen: { act: BreachAct; far: number; does: string; since: number }[] = []
   let now = act, s = at, stops = 0
   console.log(`${name}: road from ${act.level.road!.spec.from}, ${gate.area}, ${gate.dear!.name}, ${gate.dear!.species}, ${gate.off} m from the road's middle`)
@@ -78,7 +54,7 @@ function looks({ act, to, high }: Shot): BreachAct {
 }
 const plain = (_: string, v: unknown): unknown => (ArrayBuffer.isView(v) ? Array.from(v as unknown as ArrayLike<number>) : v)
 
-const roads = flags.get('nights')!.split(';').map(roadOf), shots = roads.flatMap((r) => walked(r).map((s) => ({ ...s, r })))
+const roads = flags.get('nights')!.split(';').map((n) => roadOf(n, { player: flags.get('player'), keep: flags.get('keep'), hunters: 'dead' })), shots = roads.flatMap((r) => walked(r).map((s) => ({ ...s, r })))
 if (flags.has('fps')) {
   await mkdir(served, { recursive: true })
   const names: string[] = []

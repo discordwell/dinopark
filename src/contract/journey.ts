@@ -398,6 +398,9 @@ export interface DearNight {
   readonly facing: number
   readonly called?: Tick
   readonly came?: Tick
+  /** Of one behind an entrance that is `near`: how fast it goes, metres a second (absent: it has not stirred); and that it turns on the spot, after him. */
+  readonly pace?: number
+  readonly turns?: true
 }
 
 /** R389: an animal he has done something for by day, by its pen on this ground (core/journey/loved.ts). */

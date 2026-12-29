@@ -22,7 +22,7 @@ export const SHUT_GATE = {
    * than `road`, the fence no higher than the rail of the walks (view/dearView.ts), and two lamps on the road's side of that, by which it stops, `by` before each as he comes, and it sets out for the next while he has `lead` metres to go: so
    * the side of it that he sees is lit where it is beside him. They do not reach the middle of the road (LAND.lamp).
    */
-  small: { off: [8, 9, 10.5, 12, 14, 16, 18, 20], road: 6.8, lamps: [{ in: 5, out: -0.6 }, { in: 15.5, out: -0.6 }], by: 2.2, lead: 5 },
+  small: { off: [8, 9, 10.5, 12, 14, 16, 18, 20], road: 6.8, lamps: [{ in: 5, out: -0.6 }, { in: 15.5, out: -0.6 }], by: 2.2, lead: 6.5, /** And from the last it goes on with him once he is so far past it. */ past: 1 },
   /** How far off the road's middle the gate stands, tried in this order; how far along from its place on the map it may be moved, a step at a time. */
   off: [18, 20, 23, 26, 30], step: 8, slides: 10,
   /** The same for one that is `near`: closer by, for who goes by does not go up to it. */
@@ -43,10 +43,24 @@ export const DEAR = {
   from: 2, twice: 10,
   /**
    * There he goes by on the road and seldom stops, three metres a second. With the numbers below it set out as he was abreast of it, thirty metres off, and stood behind him while he went on. So it sets out from farther, is at the near end of
-   * its fence before him, and goes the length of it beside him, behind the gate too: the faster the farther it is behind him, between these two paces, its feet so much quicker than at a walk (`steps`). It looks after him till he is
-   * as far as `leaves`. `shuns`: with nothing that hunts nearer than this to him or to it, whether that has seen him or not.
+   * its fence before him, and goes the length of it beside him, behind the gate too, no faster than `pace` and `lead` metres before where he is, so that it is level with him. It looks after him till he is as far as `leaves`. `shuns`:
+   * with nothing that hunts nearer than this to him or to it, whether that has seen him or not.
    */
-  by: { /** From the near end of its ground, in the dark. */ waits: 9, /** A small one goes so far inside the fence, from the middle of its body, and stands turned so far from him, radians, its side to him: from the front it is a post among the fence's. */ small: { inside: 1.4, turned: 1.2 }, comes: 40, leaves: 48, along: 1.2, pace: [0.8, 3.4], steps: 1.4, shuns: 26 },
+  by: {
+    /** From the near end of its ground, in the dark, or half its length. */
+    waits: 3, comes: 40, leaves: 48, along: 1.2, pace: 3.4, lead: 2.3, /** Its pace where it is farther before him than that. */ waitsFor: 2.2, shuns: 26,
+    /** It stands straight to him while he comes, and is turned from him the way it will go, up to so many radians, over the last metres till he is abreast of it. */
+    turned: 0.9, turnsBy: [9, 1],
+    /** A small one goes so far inside the fence, from the middle of its body, and stands with its side to him: from the front it is a post among the fence's. */
+    small: { inside: 1.4, turned: 1.2, pace: 4.2 },
+    /**
+     * How it moves (2026-12-29, filmed: twenty-four metres of animal came about in half a second and were at once at their full pace). It turns `length` over its own length, radians a second, between these two, and slower as it comes round
+     * (`eases`); standing, only once he is so far round (`from`), and then until it is there (`till`).
+     */
+    turn: { most: 2.2, least: 0.45, length: 10, eases: 2.2, from: 0.6, till: 0.08 },
+    /** And it gathers and loses so much pace a second, and goes straight to the place from so near. */
+    gathers: { gains: 1.8, loses: 2.6, least: 0.5, near: 1.2 },
+  },
   /** He on foot no farther than this from its fence, with nothing after him that he could know of: it calls, once, from where it stands in the dark. */
   calls: 38,
   /** So far behind the fence it waits. */

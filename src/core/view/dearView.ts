@@ -34,10 +34,11 @@ const clipOf = (does: ReturnType<typeof dearsOf>[number]['does']) => (does === '
 
 export function dearEntities(level: BreachLevel, b: BreachState): EntityView[] {
   return dearsOf(level, b).flatMap((d): EntityView[] => {
-    const g = level.road!.shut![d.gate], own = g?.dear
+    const own = level.road!.shut![d.gate]?.dear
     if (own === undefined || d.does === 'gone' || distance(d.at, b.player.at) > SEEN) return []
     const traits = own.genes === undefined ? undefined : lookOf(own.species, own.genes)
-    return [entity(key(d.gate), SPECIES[own.species].asset, v3(d.at.x, groundAt(level, d.at), d.at.z), { facing: d.facing, clip: clipOf(d.does), clipTime: ((b.tick - d.since) / TICK_HZ) * (g?.near === true && d.does === 'comes' ? DEAR.by.steps : 1), ...(traits === undefined ? {} : { traits, scale: bornScale(traits) }) })]
+    // Its feet stand where they fall, whatever its clip (game/horror/pose.ts, beast.ts).
+    return [entity(key(d.gate), SPECIES[own.species].asset, v3(d.at.x, groundAt(level, d.at), d.at.z), { facing: d.facing, clip: clipOf(d.does), clipTime: (b.tick - d.since) / TICK_HZ, ...(traits === undefined ? {} : { traits, scale: bornScale(traits) }) })]
   })
 }
 /** What each wears, by its key. */
