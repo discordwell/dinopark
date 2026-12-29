@@ -108,7 +108,8 @@ for (const look of looks.split(',')) {
     if (wants('zoo')) { await view({ x: middle.x, z: middle.z }, 7); await shot(page, 'zoo') }
     if (wants('zone')) { await view(mid(doorOf(yard)), 5); await shot(page, 'zone') }
     if (wants('back')) { await view(back, 2); await shot(page, 'back') }
-    if (wants('door')) { await view(back, 0); await shot(page, 'door') }
+    // On the door itself, a little way into the pen, and up to its top.
+    if (wants('door')) { const [dx, dz] = ({ north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] } as const)[pen.turn]; await view({ x: back.x + dx * 14 - 3, z: back.z + dz * 14 - 3 }, 1); await shot(page, 'door') }
     if (wants('mouth')) { await view(mid(doorOf(yard)), 1); await shot(page, 'mouth') }
     if (wants('window')) {
       await view(back, 4)
