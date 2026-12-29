@@ -5,13 +5,14 @@ import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
-import type { Goal, Journey, RoadSpec } from '../../contract/journey.ts'
+import type { Goal, Journey, RoadSpec, ShutArea } from '../../contract/journey.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { inItsPeace, metOnRoad, offFence } from '../breach/dear.ts'
 import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { areaOf } from '../areas/state.ts'
 import { DEAR, SHUT_GATE } from '../data/dear.ts'
+import { LAND } from '../data/land.ts'
 import { goesBy, wayBetween, waysFor } from './place.ts'
 import { offLine, pointAlong, yawAlong } from './roadLine.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -116,8 +117,8 @@ describe('the one of his behind it', () => {
 })
 
 /** A road that goes past a zone he has seen to, and he on it, so far before the gate along the road; `hunter`: one stands there, in the gate's frame, that knows nothing of him. */
-function goesPast(before_: number, hunter?: readonly [x: number, z: number]): BreachAct {
-  const act = roadNight(specOf(1, AT.townroad, ['landing'], [{ area: AT.aviary, dear: BRAMBLE, near: true }]), from), g = act.level.road!.shut![0]!, b = act.breach, p = pointAlong(act.level.road!.lines[g.arm]!, g.along - before_), one = b.actors.find((a) => a.pack !== null)!
+function goesPast(before_: number, hunter?: readonly [x: number, z: number], who: Pick<ShutArea, 'dear' | 'small'> = { dear: BRAMBLE }): BreachAct {
+  const act = roadNight(specOf(1, AT.townroad, ['landing'], [{ area: AT.aviary, near: true, ...who }]), from), g = act.level.road!.shut![0]!, b = act.breach, p = pointAlong(act.level.road!.lines[g.arm]!, g.along - before_), one = b.actors.find((a) => a.pack !== null)!
   const player = { ...stood(b.player, act, p.at, 0), yaw: yawAlong(p.along) }
   return { ...act, breach: { ...b, tick: 4000 as Tick, opening: null, armed: true, prowl: undefined as never, actors: b.actors.map((a) => (hunter !== undefined && a.id === one.id ? { ...a, at: byGate(g, ...hunter) } : { ...a, mode: 'dead' as const })), headline: { ...b.headline, phase: 'away' }, player } }
 }
@@ -159,6 +160,21 @@ describe('the entrance of a zone he has seen to', () => {
     expect([d.does, d.called, x(d.at) > 12]).toEqual(['stands', undefined, true])
     expect(metOnRoad(by.level, by.breach)).toEqual([AT.aviary])
     expect([...heard].filter((k) => k !== 'breath')).toEqual([])
+  }, 120_000)
+
+  // The coordinator, 2026-12-28, of a gallimimus sixteen metres off in the dark: "I cannot find [it] in either picture without knowing where it is".
+  it('a small one is by a lamp of its entrance as he comes abreast of that, the lamp between them and not on the road; and they stand there when nobody comes too', () => {
+    const wren = { species: 'gallimimus', name: 'Wren' } as const, start = goesPast(60, undefined, { dear: wren, small: true }), { level } = start, g = level.road!.shut![0]!, line = level.road!.lines[g.arm]!
+    const lamps = level.land!.lamps.filter((l) => l.wide === true), x = (p: Vec2): number => inGateFrame(g, p).x * -g.from, off: number[] = [], passed = new Set<number>()
+    expect(lamps.length).toBeGreaterThan(0)
+    for (const l of lamps) expect(offLine(line, l.at).d).toBeGreaterThan(LAND.lamp.metres - 0.5)
+    along(start, 40, (a) => {
+      const d = a.breach.dears?.[0], you = a.breach.player.at
+      lamps.forEach((l, i) => { if (d !== undefined && !passed.has(i) && x(you) >= x(l.at) - 1) { passed.add(i); off.push(distance(d.at, l.at)); expect(inGateFrame(g, l.at).z).toBeGreaterThan(inGateFrame(g, d.at).z) } })
+    })
+    expect(off).toHaveLength(lamps.length)
+    expect(Math.max(...off), 'metres from the lamp').toBeLessThan(4.5)
+    expect(goesPast(60, undefined, { small: true }).level.land!.lamps.filter((l) => l.wide === true)).toEqual(lamps)
   }, 120_000)
 
   it('stays away from a hunter that has not seen him, and leaves him as one comes near: nothing walks up to him unseen in its peace', () => {
