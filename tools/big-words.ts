@@ -1,12 +1,13 @@
 // Is every word still whole when the player makes the words larger (R338)? Opens each part of the game from the kept save of today's shapes, once with the words as the
 // game comes and once at the largest, presses whatever can be pressed, and measures the words themselves after each press: one that runs out of the window with no way to scroll
 // to it, one cut off by its box or by "…", one that lies under another panel. What is so at the ordinary size too is told apart: that is the card's own affair.
-// Usage: node tools/big-words.ts OUT_DIR [WIDTHxHEIGHT] [part ...]     parts: first zoo closing escape move island islandEscape night settings
+// Usage: node tools/big-words.ts OUT_DIR [WIDTHxHEIGHT] [part ...]     parts: first zoo closing escape move island far islandEscape night settings
 //   OUT_DIR gets a picture of each state in which something was found at the largest size, and of each part as it opens.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import type { Page } from 'playwright'
+import { areaSpec } from '../src/core/data/areas.ts'
 import { shapesNow, type OldGame } from '../src/core/keep/old.ts'
 import { keepZoo, zooOf } from '../src/core/keep/zooKeep.ts'
 import { playRunning } from '../src/core/running/play.ts'
@@ -22,6 +23,7 @@ const PRESSES = 45
 const old = JSON.parse(gunzipSync(readFileSync(new URL(`../src/core/keep/old/${shapesNow}.json.gz`, import.meta.url))).toString()) as OldGame
 const saves: Record<string, string | null> = { first: null, settings: null }
 for (const [part, { save }] of Object.entries(old.parts)) saves[part] = save
+saves.far = saves.island!
 const zoo = playRunning(5, 'careful', { leaves: true })
 saves.move = encodeGame({ at: 'zoo', zoo: keepZoo(zooOf({ seed: 5, endsAt: 3, entries: zoo.entries, tick: zoo.run.tick })) }, Date.now())
 
@@ -88,6 +90,20 @@ await driveBuild(3400, async (page, url) => {
       await page.addStyleTag({ content: '.half{opacity:1!important;pointer-events:auto!important}' })
       if (part === 'first') { await page.mouse.click(width / 2, height * 0.7); await page.waitForTimeout(1500) }
       if (part === 'settings') { await page.locator('.b-bar [data-b="book:menu"]').click(); await page.locator('.b-win [data-b="set:settings"]').click(); await page.locator('.set').waitFor() }
+      if (part === 'far') {
+        // The window of the island's gondola from zone to zone, opened at its first station.
+        const at = await page.evaluate(() => {
+          const g = (window as unknown as { __areas: import('../src/game/areas/areasGame.ts').AreasHooks }).__areas, { zone, post } = g.isle().far![0]!.posts[0]!, corner = post.what === 'station' ? post.corner : 0
+          return { zone, x: ((corner % 30) + 1) * 24, z: (Math.floor(corner / 30) + 1) * 24 }
+        })
+        const s = areaSpec(at.zone), there = { x: s.x + at.x, z: s.z + at.z }
+        await page.evaluate(({ zone, there }) => { const g = (window as unknown as { __areas: import('../src/game/areas/areasGame.ts').AreasHooks }).__areas; g.answer(); g.enter(zone); g.look({ ...there, half: 120 }) }, { zone: at.zone, there })
+        await page.waitForTimeout(1500)
+        const p = await page.evaluate(({ x, z }) => (window as unknown as { __areas: import('../src/game/areas/areasGame.ts').AreasHooks }).__areas.pageOf(x, z), there)
+        await page.mouse.click(p.x, p.y)
+        await page.waitForTimeout(700)
+        console.log(`far at ${words}: ${(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.run-ride')].find((e) => e.checkVisibility())?.innerText ?? 'no window')).replace(/\s+/g, ' ').slice(0, 120)}`)
+      }
       let shots = 0
       const pictured = async (name: string): Promise<void> => { writeFileSync(join(out, `${part}-${words}-${String(shots++).padStart(2, '0')}-${name.replace(/[^a-z0-9]+/gi, '-').slice(0, 30)}.jpg`), await page.screenshot({ type: 'jpeg', quality: 70 })) }
       const look = async (after: string): Promise<void> => {

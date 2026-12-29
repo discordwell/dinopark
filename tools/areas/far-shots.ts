@@ -48,9 +48,14 @@ try {
       return each.sort((a, b) => a - b)[75]!
     }, v)
     const rows = views.slice(0, 3).map(([name, v]) => ({ name, v, without: [] as number[], with: [] as number[] }))
-    for (let lap = 0; lap < 3; lap++) for (const r of rows) r.without.push(await time(r.v))
-    await lay()
-    for (let lap = 0; lap < 3; lap++) for (const r of rows) r.with.push(await time(r.v))
+    const sell = (): Promise<void> => page.evaluate(() => { const g = (window as unknown as Hooked).__areas; for (const l of g.isle().far ?? []) g.act({ do: 'far', what: 'sell', id: l.id }) })
+    // The first lap warms the page and is not counted.
+    for (let lap = 0; lap < 4; lap++) {
+      for (const r of rows) { const ms = await time(r.v); if (lap) r.without.push(ms) }
+      await lay()
+      for (const r of rows) { const ms = await time(r.v); if (lap) r.with.push(ms) }
+      if (lap < 3) { await sell(); laid.length = 0 }
+    }
     const mid3 = (of: readonly number[]): string => [...of].sort((a, b) => a - b)[1]!.toFixed(2)
     for (const r of rows) console.log(`${r.name}: ${mid3(r.without)} ms a frame without, ${mid3(r.with)} with ${laid.filter(Boolean).length} lines (${r.without.map((x) => x.toFixed(2)).join(' ')} / ${r.with.map((x) => x.toFixed(2)).join(' ')})`)
   } else {
@@ -60,10 +65,11 @@ try {
     // On his feet before the first station, by day: it stands there, and nothing asks him to get on (it has no seat of his yet).
     // He walks there once the big animal has come (core/areas/frontSeat.ts hasSeat).
     await page.evaluate(() => { const r = (window as unknown as Hooked).__areas.run() as unknown as { isle: Isle }; r.isle = { ...r.isle, big: { on: r.isle.day, came: r.isle.day } } })
-    for (const [to, back, turn] of [['foot', 17, 0], ['foot-by', 5, 0]] as const) {
-      await page.evaluate(({ zone, x, z, back, turn }) => { const g = (window as unknown as Hooked).__areas; g.seat.press('Escape', true); g.seat.press('Escape', false); g.enter(zone); for (let i = 0; i < 10; i++) g.step(0.1); g.seat.stand(x, z + back, turn); for (let i = 0; i < 25; i++) g.step(0.1) }, { zone: first[0]!.zone, x: postAt(first[0]!.post).x * 24, z: postAt(first[0]!.post).y * 24, back, turn })
+    for (const [to, east, south] of [['foot', 46, 34], ['foot-by', 27, 4]] as const) {
+      await page.evaluate(({ zone, x, z, east, south }) => { const g = (window as unknown as Hooked).__areas; g.enter(zone); for (let i = 0; i < 10; i++) g.step(0.1); g.seat.stand(x + east, z + south, Math.atan2(-east, -south)); for (let i = 0; i < 25; i++) g.step(0.1) }, { zone: first[0]!.zone, x: postAt(first[0]!.post).x * 24, z: postAt(first[0]!.post).y * 24, east, south })
       await page.screenshot({ path: `${out}/far-${to}.jpg`, type: 'jpeg', quality: 88 })
       console.log(to, await page.evaluate(() => JSON.stringify([(window as unknown as Hooked).__areas.seat.on(), (window as unknown as Hooked).__areas.seat.where()])))
+      await page.evaluate(() => { const g = (window as unknown as Hooked).__areas; g.seat.press('Escape', true); g.seat.press('Escape', false); for (let i = 0; i < 20; i++) g.step(0.1) })
     }
     const name = await page.evaluate(() => (window as unknown as Hooked).__areas.isle().far?.map((l) => `${l.name}: ${l.cabins} cabins`).join('; '))
     console.log(name)

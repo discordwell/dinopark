@@ -112,8 +112,7 @@ export const nightCabin: LitDef = define('line.cabin', (press, variant) => {
 
 const at2 = (p: { readonly x: number; readonly z: number }, o: { readonly x: number; readonly z: number }, y: number): V => [p.x - o.x, y, p.z - o.z]
 
-/** A station about its middle, on the ground at y 0: what `s` says stands where. */
-/** `runs` false: one that nobody sets going at night; it has no ladder and no lamp over a lever. */
+/** A station about its middle, on the ground at y 0: what `s` says stands where. `runs` false: one that nobody sets going at night; it has no ladder and no lamp over a lever. */
 export function nightStation(m: Cut, s: CableStation, c: LineInks, name: string, runs = true): void {
   const D = s.deck - s.y, { half, thick, rail } = CABLE.deck
   // Legs, braced, a deck of boards on beams one sees from under.

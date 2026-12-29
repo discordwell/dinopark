@@ -8,6 +8,7 @@
 //           `stub:N:FAR` a road that is shut (R437), from FAR metres before it leaves, or, less than nothing, so far up it; any of them with `+map` after it: the paper held up before him there
 //   --road=hatchery>stables,high   in place of a leg of that island's own night: its road from the one area to the others; --chance: as it was laid before R437
 //   --far=2  with so many gondolas from zone to zone (tools/areas/farOn.ts); `post:N:FAR` one of their stations and towers here from FAR metres off, along the walk; `post:N:FAR,on` back along the cable from there, to where it leaves the zone
+//   --lit   in a light that is not the night's, to see what stands there
 //   --map   with the paper held up before him: on a road the island's sheet; `--map=15,10` at his face, over that cell of 30 by 20
 //   --struck  the roads that are shut are struck out on the paper (R445)
 //   --one=KIND[ --off=9] one hunter of that kind so far before him and nobody else
@@ -44,6 +45,8 @@ const onRoad = (): Journey => { const j: Journey = { ...startJourney(isle), area
 const first = asked === undefined ? layLeg(isle, startJourney(isle)) : layLeg(isle, onRoad()), act = leg === 0 || asked !== undefined ? first : onToLeg(isle, first, leg)
 const { level } = act, land = level.land!, g = groundOf(land), road = level.road
 console.log(`seed ${seed}, leg ${leg}: ${road === undefined ? act.journey?.seen.at(-1) : `road from ${road.spec.from} to ${road.spec.to.join(', ')}; country ${road.country.join(', ')}; arms ${road.lines.map((l) => Math.round(l.length * 4)).join(', ')} m`}`)
+
+if (flags.has('far')) console.log(`here of gondolas from zone to zone: ${(level.own?.passing ?? []).flatMap((c) => [...c.stations.map((s) => ['station', s] as const), ...c.masts.map((s) => ['tower', s] as const)].map(([what, s]) => `${c.line.name} ${what} ${s.at.x.toFixed(0)},${s.at.z.toFixed(0)}`)).map((s, i) => `${i} ${s}`).join('; ') || 'nothing'}`)
 
 interface P { readonly x: number; readonly z: number }
 interface Eye extends P { readonly y: number; readonly yaw: number; readonly pitch: number }
@@ -134,6 +137,7 @@ else {
   await driveBuild(3600, async (page, url) => {
     await page.setViewportSize({ width, height })
     page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.message}`))
+    if (flags.has('lit')) await page.addInitScript(() => { Object.assign(window, { __fpLit: true }) })
     if (!flags.has('map')) await page.addInitScript(() => { Object.assign(window, { __fpNoHeld: true }) })
     for (const [i, spec] of eyes.entries()) {
       let eye: Eye
