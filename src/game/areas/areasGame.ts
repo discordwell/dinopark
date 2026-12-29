@@ -1751,8 +1751,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const begun = tool ? from !== null || (tool.kind === 'loop' && line.length > 1) : ride ? !lines.hand().fresh() : press?.button === 0 && garden.hand.draws()
     const stays = tool ? keptIn(r.isle, tool, active, handOn, begun) : begun ? handOn : piece && garden.bound() ? active : null
     const { on, out } = handZone(r.isle, pointer && view.half <= WHOLE_FROM ? scene.groundAt(pointer.x, pointer.y) : null, handOn, stays)
-    // Of a row of hedges what lies over the line is left out, and a ride he has begun says it itself.
-    if (out && (tool || !begun)) handOut = SAY.inside(areaName(r.isle, on))
+    // Of a row of hedges and of a field that is drawn what lies over the line is left out (range.ts `reshaped`), as long as the pointer is in the frame; and a ride he has begun says it itself.
+    if (out && (tool ? from === null || cellAt(pointer, on) === null : !begun)) handOut = SAY.inside(areaName(r.isle, on))
     else if (out && ride) rideOut = SAY.inside(areaName(r.isle, on))
     if (on === handOn) return
     const kind = tool ?? (ride ? 'ride' : piece === 'take' || garden.hand.forOne() ? null : piece)

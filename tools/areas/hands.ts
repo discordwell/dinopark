@@ -22,7 +22,7 @@ import type { SpeciesId } from '../../src/contract/park.ts'
 import { rideGates, rideOn } from '../../src/core/areas/ride.ts'
 import { groundOf, lent } from '../../src/core/areas/site.ts'
 import { parted } from '../../src/core/areas/names.ts'
-import { zonesOn, type Area, type Isle } from '../../src/core/areas/state.ts'
+import { areaUnder, zonesOn, type Area, type Isle } from '../../src/core/areas/state.ts'
 import { KINDS, NET, NURSERY, RESORT, areaSpec, heartOf, kindOf, type HeartId, type Kind } from '../../src/core/data/areas.ts'
 import { SCENERY, type SceneryKind } from '../../src/core/data/scenery.ts'
 import { USE, colOf, kindFor, rowOf, useOf } from '../../src/core/data/squares.ts'
@@ -429,7 +429,7 @@ await driveBuild(6000, async (page, url) => {
         }
       }
       // A range drawn with the button down, one more piece to it, and a herd on it.
-      const drags = async (what: string, t: Tool, make: (from: number, to: number) => AreaAct, more: (a: Area) => boolean): Promise<void> => {
+      const drags = async (what: string, t: Tool, make: (from: number, to: number) => AreaAct, more: (a: Area) => boolean, ends: (to: number) => boolean = () => true): Promise<void> => {
         if (!only(what)) return
         await drop()
         const { i, a, cells } = await now()
@@ -437,7 +437,7 @@ await driveBuild(6000, async (page, url) => {
         for (const [w, d] of [[7, 6], [5, 5], [4, 4], [3, 3]] as const) for (const c of cells) {
           if (at !== null || xOf(c) + w >= W || yOf(c) + d >= H) continue
           const to = cellOf(xOf(c) + w, yOf(c) + d), out_ = tryAct(i, make(c, to))
-          if (out_.ok && more(out_.isle.areas.find((x) => x.id === id)!)) at = [c, to]
+          if (out_.ok && ends(to) && more(out_.isle.areas.find((x) => x.id === id)!)) at = [c, to]
         }
         if (at === null) return console.log(`      ${id}: ${what}: the rules know no place for it here`)
         await tray('range')
@@ -450,6 +450,8 @@ await driveBuild(6000, async (page, url) => {
         if ((await tells(what, a, '', heard)) && from) await wasOver(what)
       }
       await drags('a range', { kind: 'range', id: null, give: false }, (from, to) => ({ do: 'range', area: id, range: null, from, to }), () => true)
+      // Its far corner over the land of the zone beside it: what is not this one's is gone round (2026-12-29: it was refused whole).
+      if (from) await drags('a range drawn out over the line', { kind: 'range', id: null, give: false }, (a, to) => ({ do: 'range', area: id, range: null, from: a, to }), () => true, (to) => { const its = areaUnder(first, { x: areaSpec(id).x + (xOf(to) + 0.5) * M, z: areaSpec(id).z + (yOf(to) + 0.5) * M })?.id; return its !== undefined && its !== id })
       const own = from ? undefined : (await area(id)).ranges.at(-1)
       if (own && only('a herd on it')) {
         const had = groundOf(await area(id), own.id)!.cells.length
