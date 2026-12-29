@@ -1,5 +1,5 @@
 /**
- * Unit `park-screens`. The isometric view's pointer (R38): drag the ground to pan, pan at the
+ * Unit `park-screens`. The isometric view's pointer (R38): drag the ground to pan, pan by resting at the
  * window's edges and with the arrows or WASD, the wheel and a pinch zoom in steps toward the pointer,
  * and a highlight on the cell under the pointer. The angle never changes.
  */
@@ -16,7 +16,7 @@ export interface Hover {
 }
 
 export interface IsoPointer {
-  /** Pans for held keys and, unless `atEdges` is false, the window's edges over `seconds`, then places the camera and the highlight. */
+  /** Pans for held keys and, unless `atEdges` is false, for a mouse that rests at the window's edges over `seconds`, then places the camera and the highlight. */
   frame(seconds: number, atEdges?: boolean): void
   view(): IsoView
   /** The step he can zoom in to, till told otherwise: on an animal's evening by lamplight three presses of the wheel had left him one leg of it (day-6, D297). */
@@ -103,6 +103,8 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
   let pointer: { x: number; y: number } | null = null
   /** The mouse anywhere in the window, for panning at its edges. */
   let mouse: { x: number; y: number } | null = null
+  /** Seconds it has rested at an edge, on the map: on its way to a sign in a corner of the bar it moved the map from under his next click (2026-12-29). */
+  let rested = 0
   /** `on`: what lay under the pointer as it went down. */
   let press: { id: number; x: number; y: number; grab: Vec2 | null; dragging: boolean; line: Cell[] | null; readonly on: Hover | null } | null = null
   const fingers = new Map<number, { x: number; y: number }>()
@@ -294,13 +296,9 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
       const tap = [...tapped].some((c) => !held.has(c))
       tapped.clear()
       // At the window's edges, as the city builders pan; a line being drawn goes on with the view.
-      if (mouse && atEdges && (!press || press.line)) {
-        const edge = PLAN_LOOK.edgePanPixels
-        if (mouse.x <= edge) across -= 1
-        if (mouse.x >= window.innerWidth - 1 - edge) across += 1
-        if (mouse.y <= edge) up += 1
-        if (mouse.y >= window.innerHeight - 1 - edge) up -= 1
-      }
+      const edge = PLAN_LOOK.edgePanPixels, side = mouse && atEdges && (!press || press.line) ? { x: Number(mouse.x >= window.innerWidth - 1 - edge) - Number(mouse.x <= edge), y: Number(mouse.y <= edge) - Number(mouse.y >= window.innerHeight - 1 - edge) } : { x: 0, y: 0 }
+      rested = (side.x || side.y) && document.elementFromPoint(mouse!.x, mouse!.y) === canvas ? rested + seconds : 0
+      if (rested >= PLAN_LOOK.edgePanAfter) { across += side.x; up += side.y }
       if (across || up) slid++
       if (across || up) show({ ...view, target: add(view.target, panBy(across, up, tap ? PLAN_LOOK.panStepSeconds : seconds, view.step)) })
       place()

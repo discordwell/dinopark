@@ -18,6 +18,11 @@ import { closeKinds, drawShare, walksOver, type Walk } from './scenery.ts'
 
 /** The round each star and the towers (R148; `scenes` in the code) come into force (04 5). */
 export const STAR_ROUND = { kept: 1, unspoilt: 2, scenes: TOWER.round } as const
+/**
+ * Whether keepers feed the animals, their yard is for sale and a pen can have its second star: from the hundredth guest of the first goal on, or with the letter after it, whichever is first.
+ * They had come with the letter alone, for as long as it lay there unopened: "keepers come after 100 guests" stood on the card of somebody who had 119 (2026-12-29).
+ */
+export const hasKeepers = (park: Pick<FbPark, 'round' | 'keepersM'>): boolean => park.round >= STAR_ROUND.kept || park.keepersM !== undefined
 
 /** What a pen lacks next, the one icon on its gate sign (04 3, first paragraph). */
 export type Lack = 'path' | 'bowl' | 'eye' | null
@@ -246,23 +251,23 @@ interface PensRead {
   readonly base: readonly (Pick<PenReading, 'pen' | 'seen' | 'kept' | 'keeperSteps' | 'spoiledBy' | 'unspoilt' | 'stars'> & { readonly broken: boolean; readonly walk: Walk; readonly close: readonly SceneryKind[] })[]
   readonly plain: readonly { readonly nth: number; readonly g: number }[]
 }
-const walked = new WeakMap<Uint8Array, Pick<PensRead, 'steps' | 'seenSet'> & { readonly round: number; readonly buildings: readonly FbBuilding[] }>()
+const walked = new WeakMap<Uint8Array, Pick<PensRead, 'steps' | 'seenSet'> & { readonly fed: boolean; readonly buildings: readonly FbBuilding[] }>()
 /** Where the keepers and the guests come to: the same for whatever lives in a pen of one size in one place. `kept`: for a ground that nothing is laid on any more. */
 function waysOver(park: FbPark, kept: boolean): Pick<PensRead, 'steps' | 'seenSet'> {
-  const { round, buildings } = park, had = kept ? walkedOver(park) : undefined
+  const { buildings } = park, fed = hasKeepers(park), had = kept ? walkedOver(park) : undefined
   if (had) return had
-  const now = { round, buildings, steps: round >= STAR_ROUND.kept ? keeperSteps(park) : null, seenSet: seenCells(park) }
+  const now = { fed, buildings, steps: fed ? keeperSteps(park) : null, seenSet: seenCells(park) }
   if (kept) walked.set(park.kind, now)
   return now
 }
-function walkedOver({ kind, round, buildings }: FbPark): Pick<PensRead, 'steps' | 'seenSet'> | undefined {
-  const had = walked.get(kind)
-  return had && had.round === round && had.buildings.length === buildings.length && had.buildings.every((b, i) => b === buildings[i]) ? had : undefined
+function walkedOver(park: FbPark): Pick<PensRead, 'steps' | 'seenSet'> | undefined {
+  const { kind, buildings } = park, had = walked.get(kind)
+  return had && had.fed === hasKeepers(park) && had.buildings.length === buildings.length && had.buildings.every((b, i) => b === buildings[i]) ? had : undefined
 }
 /** Path steps from the visitor center's door, likewise. */
 export const stepsSeen = (park: FbPark): Int16Array | undefined => walkedOver(park)?.seenSet
 /** Lane steps from the yards once lanes exist, or null: as the pens were read by, where they were. */
-export const stepsFed = (park: FbPark): Int16Array | null => (park.round < STAR_ROUND.kept ? null : walkedOver(park)?.steps ?? keeperSteps(park))
+export const stepsFed = (park: FbPark): Int16Array | null => (!hasKeepers(park) ? null : walkedOver(park)?.steps ?? keeperSteps(park))
 function readPens(park: FbPark, kept = false): PensRead {
   const { steps, seenSet } = waysOver(park, kept), minds = park.round >= STAR_ROUND.unspoilt
   const from = kept ? lookoutFor(park) : lookoutOf(park), walkTo = walksOver(park, seenSet), base = park.pens.map((pen) => {
@@ -315,7 +320,7 @@ export function readPark(park: FbPark, read: PensRead = readPens(park)): ParkRea
   const pens = base.map((b, i): PenReading => {
     const g = plain[i]!.g + extra[i]!
     guests += g
-    const lack: Lack = !b.seen ? 'path' : park.round >= STAR_ROUND.kept && !b.kept ? 'bowl' : park.round >= STAR_ROUND.unspoilt && !b.unspoilt ? 'eye' : null
+    const lack: Lack = !b.seen ? 'path' : hasKeepers(park) && !b.kept ? 'bowl' : park.round >= STAR_ROUND.unspoilt && !b.unspoilt ? 'eye' : null
     return { ...b, scenes: scenes[i]!, nth: plain[i]!.nth, guests: Math.round(g), lack }
   })
   const herd = park.herd ? readHerd(park, steps, seenSet) : null

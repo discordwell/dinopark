@@ -133,6 +133,8 @@ export const AS_PRINTED = {
     { first: 44, least: 36, last: 40, askew: 60, undoes: 20, long: 470, most: 740, fork: 40, offs: [-64, -50, -36, -24, -12, 0, 12, 24, 36, 50, 64], shares: [0, 0.5, 1, 'last', 'first'] },
     { first: 40, least: 32, last: 38, askew: 60, undoes: 60, long: 456, most: 760, fork: 42, offs: [-64, -50, -36, -24, -12, 0, 12, 24, 36, 50, 64], shares: [0, 0.5, 1, 'last', 'first'] },
   ],
+  /** For a road that none of those lays without one gate in another (`gatesLeast`; 1 of 1893 on eight islands, 2026-12-29): its straights are shorter. */
+  lastRoom: { first: 34, least: 26, last: 34, askew: 60, undoes: 60, long: 420, most: 800, fork: 42, offs: [-64, -50, -36, -24, -12, 0, 12, 24, 36, 50, 64], shares: [0, 0.5, 1, 'last', 'first'] },
   /** Where most of it goes to one, each of the others has so much of that. */
   little: 0.12,
   /** One that costs less than this is good, and none dearer is looked for (asPrinted.ts adds up what is amiss with each: its length, its bends, how near it comes to itself). */
@@ -151,6 +153,8 @@ export const AS_PRINTED = {
   offsets: [-0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9], offCorner: 44, inside: 26,
   /** Two parts of it keep so far apart, two gates so far; looked at every so many metres. */
   apart: 92, gates: 130, spots: 20,
+  /** Two gates on one side of the ground never stand nearer than this: the wall beside the one ends 24 m from its middle (breach/townWall.ts ROAD_WINGS), and the other begins 12 m from its own. */
+  gatesLeast: 40,
   /** Of the ways an arm can be laid from one fork as it sets out one way, so many are tried with the others'. */
   keeps: 4,
   /** By the seed: one small bend for every so many metres of a straight part, and how far off it. */
@@ -285,7 +289,8 @@ export const ROAD_LIFE = {
   /** R335: on the road to the town the opening's animal stands at this share of it as he comes out of the last gate. Turned, or having bitten, it is back after so long while the gate is still so far off. */
   big: { at: 0.5, /** 45 until 2026-12-25, when a wound came to last (R372): whoever hid from it was found again before he could see to that. */ backSeconds: 100, whileMetres: 150, /** It stands and waits until he is so near, then comes to meet him; having found nobody, it stands next so far short of the gate. */ comesFrom: 75, gateMetres: 45 },
   /** Its huts: one an arm at about this share of its length, and the rounds in each, by how late it is. */
-  hut: { at: [0.46, 0.62], /** R372: half as many as till 2026-12-25 (4, 4, 3, 3): more than half of all he found in a night lay on its roads, and whoever shot at everything never ran dry. */ rounds: [2, 2, 2, 1] },
+  hut: { at: [0.46, 0.62], /** R372: half as many as till 2026-12-25 (4, 4, 3, 3): more than half of all he found in a night lay on its roads, and whoever shot at everything never ran dry. */ rounds: [2, 2, 2, 1],
+    /** So far round its middle nothing else is laid, and the land goes on. */ round: 8 },
 } as const
 
 /**

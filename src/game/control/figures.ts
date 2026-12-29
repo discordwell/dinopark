@@ -265,7 +265,7 @@ export function createFigures(renderer: WebGLRenderer, pens: readonly Pick<FbPen
   const all: Many[] = [
     ...pens.map((p): Many => [p.species, 'stand', 'home', body.get(p.id)!, [SIDEWAYS]]),
     ...Array.from({ length: guests }, (_, v): Many => ['guest', 'stand', 'people', v, EVEN]),
-    ['team', 'stand', 'crew', 0, EVEN], ['keepers', 'stand', 'crew', 0, EVEN], ['truck', 'park', 'crew', 0, EVEN],
+    ['team', 'stand', 'crew', 0, EVEN], ['keepers', 'stand', 'home', 0, EVEN], ['truck', 'park', 'crew', 0, EVEN],
     ...loose.map((p): Many => [p.species, 'stand', 'out', body.get(p.id)!, EVERY]),
     ...Array.from({ length: guests }, (_, v): Many => ['guest', 'walk', 'people', v, EVEN]), ...Array.from({ length: guests }, (_, v): Many => ['guest', 'run', 'people', v, EVEN]), ['team', 'walk', 'crew', 0, EVEN], ['truck', 'ride', 'crew', 0, EVERY],
     ...loose.map((p): Many => [p.species, 'run', 'out', body.get(p.id)!, EVERY]),

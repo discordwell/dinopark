@@ -10,7 +10,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import { isLift } from '../breach/chair.ts'
 import { fromGateFrame } from '../breach/gateLeave.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import { alongWay, groundOf, surfaceAt } from './ground.ts'
+import { alongWay, groundOf, liesBy, surfaceAt } from './ground.ts'
 import { landOf } from './lay.ts'
 import { bends } from './place/paths.ts'
 import { fromSegment } from './place/route.ts'
@@ -86,6 +86,54 @@ it('are level where a guests’ deck stands on one, and sunk on either side of i
   const height = (views: typeof park.views): number => surfaceAt(groundOf(landOf({ ...level, grid }, { ...park, views, laid }, [], true)!), ((under % SITE.width) + 0.5) * M, (Math.floor(under / SITE.width) + 0.5) * M)
   expect(height([])).toBeLessThan(-1.5)
   expect(height([deck])).toBeGreaterThan(-0.3)
+}, 60_000)
+
+/** A bare stables of his on the calm night, and the middles of open ground there with nothing for two squares about them, no two of them within five squares. */
+function bareGround(): { readonly level: BreachAct['level']; readonly park: BreachAct['park']; readonly open: readonly number[] } {
+  const { isle, id } = withKind({ ...landIsle(3, { cashM: 900, crates: [] }), cashM: 900 }, 'stables', 0), { level, park } = layVisit(isle, id, 'calm'), taken = new Set<number>([...park.laid!.walk, ...park.laid!.lane, ...park.laid!.growth.map((g) => g.cell)])
+  const free = (x: number, y: number): boolean => { const c = y * SITE.width + x; return x > 0 && y > 0 && x < SITE.width - 1 && y < SITE.height - 1 && level.grid[c] === 'open' && !taken.has(c) && level.houses?.area.some((b) => (x + 1) * M > b.min.x && x * M < b.max.x && (y + 1) * M > b.min.z && y * M < b.max.z) !== true }
+  const open: number[] = []
+  for (let y = 2; y < SITE.height - 2; y++) for (let x = 2; x < SITE.width - 2; x++) if ([-2, -1, 0, 1, 2].every((i) => [-2, -1, 0, 1, 2].every((k) => free(x + i, y + k))) && open.every((c) => Math.max(Math.abs((c % SITE.width) - x), Math.abs(Math.floor(c / SITE.width) - y)) >= 5)) open.push(y * SITE.width + x)
+  return { level, park, open }
+}
+const middleOf = (c: number): { readonly x: number; readonly z: number } => ({ x: ((c % SITE.width) + 0.5) * M, z: (Math.floor(c / SITE.width) + 0.5) * M })
+
+// 2026-12-29: of 1332 zones 72 lacked a square of his lanes by night and 28 squares of his guests' walk. "Your players are correct; the map *must* match the park" (the owner, 2026-12-27).
+it('and his walks lie on every square he laid: a yard’s doorstep by itself, one the night’s own walk does not come to, a ring of walk; on the level, and no more of the land is another for it', () => {
+  const { level, park, open } = bareGround(), [step, apart, middle] = open as [number, number, number]
+  expect(open.length).toBeGreaterThan(2)
+  const ring = [-SITE.width - 1, -SITE.width, -SITE.width + 1, 1, SITE.width + 1, SITE.width, SITE.width - 1, -1].map((d) => middle + d), grid = level.grid.map((k, c) => (c === step || ring.includes(c) ? ('path' as const) : k))
+  const laid = { ...park.laid!, lane: [...park.laid!.lane, step, apart] as SiteCell[], doors: [step, apart] as SiteCell[], walk: [...park.laid!.walk, ...ring] as SiteCell[] }
+  const land = (laidBy?: 2) => landOf({ ...level, grid }, { ...park, laid }, [], true, new Set(), laidBy)!, now = land(), was = land(2)
+  for (const c of [step, apart]) { expect(liesBy(now, 'drive', middleOf(c)), `lane ${c}`).toBe(true); expect(surfaceAt(groundOf(now), middleOf(c).x, middleOf(c).z), 'not sunk').toBeGreaterThan(-0.3) }
+  for (const c of ring) expect(liesBy(now, 'walk', middleOf(c)), `walk ${c}`).toBe(true)
+  // A leg begun before is laid as it was, and all the rest has its place as there.
+  expect([step, apart].some((c) => liesBy(was, 'drive', middleOf(c)) || liesBy(was, 'road', middleOf(c)))).toBe(false)
+  const { ways, crossings, ...rest } = now, { ways: before, crossings: bridges, ...others } = was
+  expect(rest).toEqual(others)
+  expect([ways.slice(0, before.length), crossings.slice(0, bridges.length)]).toEqual([before, bridges])
+  expect(ways.slice(before.length).every((w) => w.rest === true)).toBe(true)
+}, 60_000)
+
+// 687 again: three of 1332 zones had a deck on a square of walk over the river, its foot on the bed.
+it('and the river passes under a guests’ deck in a pipe: the deck stands level', () => {
+  const { level, park, open } = bareGround(), across = open[0]!, water = [-2, -1, 1, 2].map((d) => across + d), walk = [across - SITE.width, across, across + SITE.width]
+  const terrain = park.terrain.map((t, c) => (water.includes(c) ? ('water' as const) : t)), grid = level.grid.map((k, c) => (walk.includes(c) ? ('path' as const) : k)), laid = { ...park.laid!, walk: [...park.laid!.walk, ...walk] as SiteCell[] }
+  const deck = { id: 1 as never, pen: 1 as never, kind: 'deck' as const, cells: [across as SiteCell], dve: 0 }
+  const height = (views: typeof park.views): number => surfaceAt(groundOf(landOf({ ...level, grid }, { ...park, terrain, views, laid }, [], true)!), middleOf(across).x, middleOf(across).z)
+  expect(height([])).toBeLessThan(-1.5)
+  expect(height([deck])).toBeGreaterThan(-0.3)
+}, 60_000)
+
+// 693, 698 (2026-12-29): a pen's keepers' gate opened toward the zone's gate, and its court lay two metres deep six metres before that: whoever went straight at the gate stood in it.
+it('and no court is dug in the way in from the zone’s gate: the pen whose keepers’ gate opens there stands level', () => {
+  const { isle, id } = withKind({ ...landIsle(3, { cashM: 900, crates: [] }), cashM: 900 }, 'stables', 1), { level, park } = layVisit(isle, id, 'calm'), bare = { ...park, laid: { ...park.laid!, lane: [], doors: [] } }
+  const h = level.rooms!.flatMap((r) => r.hatches).find((x) => x.stall === undefined)!, out = { x: Math.sign(Math.round(h.gate.outside.x - h.gate.inside.x)), z: Math.sign(Math.round(h.gate.outside.z - h.gate.inside.z)) }
+  const court = (of: typeof level, laidBy?: 2) => landOf(of, bare, [], true, new Set(), laidBy)!.pits.find((p) => p.id === `court:${h.pen}`)
+  expect(court(level), 'it has one where nothing is before it').toBeDefined()
+  const at = { x: h.gate.at.x + out.x * 12, z: h.gate.at.z + out.z * 12 }, facing = { ...level, way: { ...level.way!, town: { ...level.way!.town, gate: { at, yaw: Math.atan2(out.x, out.z) } } } }
+  expect(court(facing)).toBeUndefined()
+  expect(court(facing, 2), 'a leg begun before is laid as it was').toBeDefined()
 }, 60_000)
 
 // 672 (2026-12-28, island 47 of the search): a kiosk of the day's walk stood eight metres before the gate to the road, in the middle, and he went out by its side.

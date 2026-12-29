@@ -72,6 +72,8 @@ export interface AreaPlanting {
   readonly lines: readonly string[]
   readonly bad: boolean
   readonly three: Object3D | null
+  /** The gold spots, in the area's metres: its lines keep off them. */
+  readonly gold?: readonly { readonly x: number; readonly z: number }[]
 }
 
 export interface AreaGarden {
@@ -242,6 +244,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
         held: { entities: now.ghost, pieces: [] }, bad: now.lines.some((l) => l.bad),
         washes: [...(post?.washes ?? []), ...windows.washes, ...kin.washes, ...(shut?.rows.some((r) => r.length) ? [{ cells: [...new Set(shut.rows.flat())], colour: '#8f63d9', opacity: 0.95, metres: SPOT.metres }] : []), ...washesOf(now.marks)],
         lines: [...(post?.lines ?? []), ...now.lines.map((l) => (l.bad ? `<span class="bad">${esc(l.text)}</span>` : esc(l.text))), ...windows.lines, ...kin.lines, ...(open?.lines ?? [])], three: open?.root ?? works,
+        gold: now.marks.flatMap((m) => (m.through && m.spot !== undefined ? [{ x: (sxOf(m.spot) + 0.5) * SPOT.metres, z: (syOf(m.spot) + 0.5) * SPOT.metres }] : [])),
       }
     }),
     hide() {

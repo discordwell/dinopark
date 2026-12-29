@@ -8,6 +8,7 @@ import { preview, reading } from '../frontback/hand.ts'
 import { TURNS, penEnds, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { parkAtRound } from '../frontback/play.ts'
 import { penOptions } from '../frontback/players.ts'
+import { hasKeepers } from '../frontback/rules.ts'
 import { isAt, months } from '../running/clock.ts'
 import { isAbout, threatRows } from './threatRows.ts'
 import { playRunning } from '../running/play.ts'
@@ -130,7 +131,7 @@ it('says first of every animal whether it is fed, and of one that is not what wo
     for (const p of reading(run.park).pens) {
       const { fed } = penSays(run, p.pen.id)!
       expect(fed.is, p.pen.name).toBe(p.kept)
-      expect(fed.text).toMatch(p.kept ? /^Fed$/ : run.park.round === 0 ? /^Not fed: keepers come after 100 guests\.$/ : /^Not fed: /)
+      expect(fed.text).toMatch(p.kept ? /^Fed$/ : hasKeepers(run.park) ? /^Not fed: / : /^Not fed: keepers come after 100 guests \(\d+ now\)\.$/)
       said.add(fed.text)
     }
   } })

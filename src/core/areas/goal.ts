@@ -106,7 +106,8 @@ const EGGS_A_DAY = CLUTCH.eggs / HATCHERY.seasonDays
 const GENERATION = (HATCHERY.hatchDays + HATCHERY.growDays + HATCHERY.soonDays) * EGGS_A_DAY
 function planned(isle: Isle, species: SpeciesId): Planned[] {
   const { growDays } = HATCHERY
-  const lie = isle.areas.flatMap((a) => (a.brood?.clutches ?? []).filter((c) => c.species === species).flatMap((c) => (c.settled ? c.eggs : c.kept.map((i) => c.eggs[i]!)).map((e): Planned => (
+  // One that was written in is never sent away (hatchery.ts nurseKeeps), whether he has said yet which he keeps or not: he had paid $2M for a yellow back, and the page of his design wanted yellow still (2026-12-29).
+  const lie = isle.areas.flatMap((a) => (a.brood?.clutches ?? []).filter((c) => c.species === species).flatMap((c) => c.eggs.filter((e, i) => c.settled || e.wrote || c.kept.includes(i)).map((e): Planned => (
     { species, name: `${c.parents[0]} and ${c.parents[1]}\u2019s egg`, who: undefined, genes: e.genes, gives: e.genes, coat: undefined, at: { kind: 'egg', area: a.id, key: c.key }, wait: Math.max(0, c.needs - c.days) + growDays }))))
   const grown = (o: Owned): number => (o.at.kind !== 'young' || o.at.grown ? 0 : growDays - (isle.areas.flatMap((a) => a.brood?.young ?? []).find((y) => y.who === o.who)?.days ?? growDays))
   return [...ownedOf(isle, growDays).filter((o) => o.species === species).map((o): Planned => ({ ...o, gives: givesOf(o), wait: grown(o) })), ...lie]

@@ -7,7 +7,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { FB_BUILDING, FB_FENCE } from '../data/frontBack.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
 import { buildingsOf, penById, type FbPen } from '../frontback/park.ts'
-import { comingNow } from '../running/escapes.ts'
+import { comingNow, nextNow, pensByFence, wireEnough } from '../running/escapes.ts'
 import { cashOf, type Run } from '../running/state.ts'
 import { monthOf } from '../running/clock.ts'
 import { MONTH_TICKS } from '../data/breaks.ts'
@@ -31,8 +31,12 @@ export interface ThreatRow {
   /** That in a word or two, and of a Maneater that it is one. */
   readonly why: string | null
   /** An electric fence for it; `costs`: the guests who would stay away because the zone gets too safe, and that for the pointer. Null where it has one, or where there is none to be had yet. */
-  readonly fence: { readonly priceM: number; readonly affordable: boolean; readonly costs?: { readonly guests: number; readonly why: string } | null } | null
+  readonly fence: { readonly priceM: number; readonly affordable: boolean; readonly costs?: { readonly guests: number; readonly why: string } | null; /** The same for this one and the one that goes with it. */ readonly bothCost?: { readonly guests: number; readonly why: string } | null } | null
   readonly fenced: boolean
+  /** It is the one that goes next, or goes with that one: "any time now" beside eight names told nobody who was first (2026-12-29). */
+  readonly next?: boolean
+  /** Wire holds it for good. */
+  readonly enough?: boolean
 }
 
 /** Over the rows, while a storm is told: where the fences lose their power, and what helps, for no fence does. */
@@ -59,8 +63,15 @@ export const THREAT_WORDS = {
   closeDoes: 'No guests, no takings during the storm',
   fence: 'Fence',
   all: 'Fence all',
+  /** Of two that go together, whose row is one (the coordinating session, 2026-12-29). */
+  both: 'Fence both',
+  and: 'and',
   /** Nobody may go within two months. */
   calm: 'All fences hold.',
+  /** Under that, of each pen: its fence. `enough`: a strong one would do no more. */
+  stands: ({ fenced, enough }: Pick<ThreatRow, 'fenced' | 'enough'>): string => (fenced ? 'Electric fence' : enough ? 'Wire holds it' : 'Wire fence'),
+  /** Beside the one that goes next. */
+  next: 'Next',
   fewer: (n: number): string => `−${n} ${n === 1 ? 'guest' : 'guests'}`,
   /** Under the pointer on what drives it. */
   feed: 'Build a keeper yard nearby',
@@ -72,7 +83,7 @@ export const THREAT_WORDS = {
 const WHY: Readonly<Partial<Record<Restless, string>>> = { hungry: 'Hungry', stirred: 'Near a coaster', cabins: 'Near a gondola', maneater: 'Maneater' }
 
 /** What the window says of an animal, and what can be done: `goes` is null for one that stays. */
-export const threatRow = (p: FbPen, goes: Goes | null, own: Pick<ThreatRow, 'key' | 'where' | 'fence'>): ThreatRow => ({
+export const threatRow = (p: FbPen, goes: Goes | null, own: Pick<ThreatRow, 'key' | 'where' | 'fence' | 'next' | 'enough'>): ThreatRow => ({
   ...own, name: p.name, species: p.species, fenced: p.fence !== 'wire',
   when: goes && (goes.storm ? THREAT_WORDS.inIt : whenSays(goes.months)), soon: goes !== null && (goes.storm === true || whenSays(goes.months) === whenSays(0)),
   lacks: goes?.why === 'hungry' ? 'feed' : goes?.why === 'stirred' || goes?.why === 'cabins' ? 'move' : null, why: (goes && WHY[goes.why]) ?? null,
@@ -93,8 +104,10 @@ export function stormIn(run: Run): StormRow | null {
 }
 /** The zoo's: everybody the window names, and one of them by its pen, named or not. */
 export const threatRows = (run: Run): readonly ThreatRow[] => comingNow(run).flatMap((g) => rowOf(run, g.pen) ?? [])
+/** All of them, the weakest fence first: while nobody is named. */
+export const fenceRows = (run: Run): readonly ThreatRow[] => pensByFence(run).flatMap((pen) => rowOf(run, pen) ?? [])
 export function rowOf(run: Run, pen: number): ThreatRow | null {
   const p = penById(run.park, pen), priceM = FB_FENCE.electric.priceM - FB_FENCE[p?.fence ?? 'wire'].priceM
   const fence = p?.fence === 'wire' && run.park.round >= STAR_ROUND.kept ? { priceM, affordable: priceM <= cashOf(run) + 1e-9 } : null
-  return p ? threatRow(p, comingNow(run).find((g) => g.pen === pen) ?? null, { key: String(pen), where: null, fence }) : null
+  return p ? threatRow(p, comingNow(run).find((g) => g.pen === pen) ?? null, { key: String(pen), where: null, fence, next: nextNow(run)?.pens.includes(pen) === true, enough: wireEnough(run, pen) }) : null
 }

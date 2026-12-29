@@ -28,3 +28,14 @@ it('is not answered by a click that was already on its way (day-3: three quick c
   now += SURE_MS
   expect(t.pressed('sell', true)).toBe(true)
 })
+
+it('of one animal is answered by the second click however soon it comes, unless the row has moved under it (2026-12-29: four clicks for one sale)', () => {
+  let now = 0
+  const t = createTwice(() => now), row = { left: 40, top: 200 }
+  expect(t.pressed('3:Archie', true, row)).toBe(false)
+  now += 60
+  expect(t.pressed('3:Archie', true, { ...row })).toBe(true)
+  expect(t.pressed('3:Archie', true, row)).toBe(false)
+  now += 60
+  expect(t.pressed('3:Archie', true, { ...row, top: 236 })).toBe(false)
+})

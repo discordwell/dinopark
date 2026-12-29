@@ -41,7 +41,7 @@ import { drawWindow, type InAir } from '../builder/lived.ts'
 import { createAround } from './around.ts'
 import type { Beside } from './beside.ts'
 import type { Light as Light_ } from '../running/dusk.ts'
-import { cratesAt } from './areaEntities.ts'
+import { cratesAt } from '../../core/areas/night.ts'
 import { createAreaStage, type About, type Also, type AreaStage, type Held, type Place } from './areaStage.ts'
 import type { FarScene } from './farScene.ts'
 
@@ -124,8 +124,8 @@ export interface AreasScene {
   /** The fences round his areas and the arches between them, and what they change with. */
   walls(): { readonly key: string; readonly roots: readonly Object3D[] }
   /** The view that shows the whole island in a window `aspect` wide for its height, and the one that shows an area. */
-  /** The whole island, in what the panels down the window's right side leave of it: `wide` is their share of its width; `near` that of a card at its left. */
-  whole(aspect: number, wide?: number, near?: number): IslandView
+  /** The whole island beside a card at the window's left that takes `near` of its width. */
+  whole(aspect: number, near: number): IslandView
   /** The point itself, or the nearest toward the island's middle that is land: the view is never dragged out to sea. */
   ashore(x: number, z: number): { readonly x: number; readonly z: number }
   over(id: AreaId, aspect: number, left?: number): IslandView
@@ -505,7 +505,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       for (const o of away) o.visible = true
       last = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }
     },
-    whole(aspect, wide = 0, near = 0) {
+    whole(aspect, near) {
       const r = shore.reach, n = r.length
       let right = 0, up = 0, left = 0, down = 0
       for (let i = 0; i < n; i++) {
@@ -513,8 +513,8 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
         const sx = (x - z) * Math.SQRT1_2, sy = -(x + z) * Math.SQRT1_2 * 0.5
         right = Math.max(right, sx); left = Math.min(left, sx); up = Math.max(up, sy); down = Math.min(down, sy)
       }
-      const half = Math.max(((right - left) / 2 / (aspect * (1 - wide - near))) * 1.03, ((up - down) / 2) * 1.22)
-      const mx = (right + left) / 2 + (wide - near) * half * aspect, my = (up + down) / 2 + half * 0.05
+      const half = Math.max(((right - left) / 2 / (aspect * (1 - near))) * 1.03, ((up - down) / 2) * 1.22)
+      const mx = (right + left) / 2 - near * half * aspect, my = (up + down) / 2 + half * 0.05
       // Back from the screen's middle to the ground: right is (1, -1), up is (-1, -1), foreshortened by half.
       return { x: shore.x + mx * Math.SQRT1_2 - my * 2 * Math.SQRT1_2, z: shore.z - mx * Math.SQRT1_2 - my * 2 * Math.SQRT1_2, half }
     },

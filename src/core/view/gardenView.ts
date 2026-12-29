@@ -18,6 +18,7 @@ import { alongOf, cellsTo, closeKinds, hiddenBy, nearRail, railOf, reaches, seen
 import { screenFor } from '../frontback/screen.ts'
 import { STAR_ROUND, seenCells } from '../frontback/rules.ts'
 import { drawsOf } from '../running/sights.ts'
+import { createGoldRows, fillsGold, type GoldRow } from './goldRows.ts'
 import type { Run } from '../running/state.ts'
 import { COMES_TO, GARDEN_SAYS, NO_CASH, PIECE_NAME, PIECE_SAYS } from './gardenWords.ts'
 import { noSays } from './noWords.ts'
@@ -59,15 +60,7 @@ export function darkWalk(park: FbPark, at: { readonly x: number; readonly z: num
   return best && { name: best.name, dark: best.way.filter((c) => !lamp[c]), lit: best.way.filter((c) => lamp[c]).length, wants: Math.ceil(best.way.length * SCENERY_DOES.litShare) }
 }
 /** The row that would hide the works from the guests nearest a point, of those something still would help. */
-export function goldRow(park: FbPark, at: { readonly x: number; readonly z: number }): { readonly name: string; readonly put: Decor['put'] } | null {
-  if (park.round < STAR_ROUND.unspoilt) return null
-  let best: { d: number; name: string; put: Decor['put'] } | null = null
-  for (const p of reading(park).pens) {
-    const row = p.kept && p.spoiledBy.length ? screenFor(park, p.pen.id) : null, r = railOf(p.pen), d = hypot2(r.x - at.x, r.z - at.z)
-    if (row && (!best || d < best.d)) best = { d, name: p.pen.name, put: row.put }
-  }
-  return best
-}
+export const goldRow = (park: FbPark, at: { readonly x: number; readonly z: number }): GoldRow | null => createGoldRows().at(park, at)
 const cleared = new WeakMap<Decor['put'], readonly string[]>()
 /** Everybody whose guests a gold row would hide the works from, whom it is for first: one errand that does two is said to (day-4, D159: "five minutes of errands in a row"). */
 function clears(park: FbPark, put: Decor['put'], name: string): readonly string[] {
@@ -124,8 +117,8 @@ function roofsMore(park: FbPark, after: FbPark, put: Decor['put']): { readonly n
   return null
 }
 
-/** The lines beside scenery in hand: `kind` is what is in hand, `out` what the click would do. */
-export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: Outcome): HandLine[] {
+/** The lines beside scenery in hand: `kind` is what is in hand, `out` what the click would do, `shown` the row that is in gold meanwhile. */
+export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: Outcome, shown?: GoldRow | null): HandLine[] {
   if (!out.ok) {
     const r = out.refusal
     if (r.code === 'cash') return [line('money', NO_CASH(small(r.priceM), small(r.cashM)), true)]
@@ -143,7 +136,10 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
   if (hiding(kind) && park.round >= STAR_ROUND.unspoilt) {
     const saw = now.filter((p) => was.get(p.pen.id)!.spoiledBy.length > 0)
     const freed = saw.filter((p) => !p.spoiledBy.length), less = saw.filter((p) => p.spoiledBy.length && p.spoiledBy.length < was.get(p.pen.id)!.spoiledBy.length && screenFor(after, p.pen.id))
+    const gold = kind === 'roof' || !put.length ? null : shown === undefined ? goldRow(park, middleOf(put[0]!)) : shown, wants = gold?.put[0]?.kind
+    const more = gold && fillsGold(kind) && wants === kind ? line('eye', GARDEN_SAYS.gold(gold.put.length, kind, namesOf(clears(park, gold.put, gold.name)))) : null
     if (freed.length) said.push(line('view', GARDEN_SAYS.hides(names(freed.map((p) => p.pen.id)))))
+    else if (more && put.some((p) => gold!.put.some((g) => g.spot === p.spot))) said.push(more)
     else if (less.length) said.push(line('eye', GARDEN_SAYS.hidesSome(names(less.map((p) => p.pen.id)))))
     else if (kind !== 'roof' && saw.length && put.length) {
       // By a platform with the works at its own foot nothing would: he is not left trying piece after piece.
@@ -157,8 +153,7 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
         if (high.ok && reading(high.park).pens.some((p) => p.spoiledBy.length < was.get(p.pen.id)!.spoiledBy.length)) said.push(line('eye', GARDEN_SAYS.tooLow(wall), true))
       }
       // Off the gold: what the gold is for (zoo-2 found it by zooming far in, after 25 tries).
-      const gold = goldRow(park, at), wants = gold?.put[0]?.kind
-      if (gold && wants && said.length === 1) said.push(wants === kind ? line('eye', GARDEN_SAYS.gold(namesOf(clears(park, gold.put, gold.name)))) : line('eye', GARDEN_SAYS.goldOther(wants === 'trees' ? 'trees' : `a ${wants}`), true))
+      if (wants && said.length === 1) said.push(more ?? line('eye', GARDEN_SAYS.goldOther(wants === 'trees' ? 'trees' : `a ${wants}`), true))
     }
   }
   // What a rail sees from the side a cabin sees from above.
