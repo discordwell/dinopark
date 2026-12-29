@@ -53,7 +53,7 @@ export interface IsleRun {
   /** Ticks since the landing. */
   tick: number
   /** Each area's guests and keepers, on their feet. */
-  readonly walks: Map<HeartId, { readonly run: Run; of: Area }>
+  readonly walks: Map<HeartId, { readonly run: Run; of: Area; /** What its rides were read as: of a line from zone to zone that turns on the other zone too. */ rows?: AreaReading['lines'] }>
   /** $M come in and gone out this month, what was bought aside. */
   inM: number
   outM: number
@@ -104,13 +104,12 @@ export const booksOf = (r: Pick<IsleRun, 'by' | 'walks'>): Books | undefined => 
 function walked(r: IsleRun): void {
   for (const a of readIsle(r.isle).areas) {
     const w = r.walks.get(a.area.id)
-    if (w?.of === a.area) continue
+    if (w?.of === a.area && (a.farReads === undefined || w.rows === a.lines)) continue
     const run = w?.run ?? areaRun(r.isle, a.area, r.tick), was = run.park
     run.park = a.area.site
-    if (was.lines !== run.park.lines || was.coasters !== run.park.coasters) ridesChanged(run, was)
+    if (was.lines !== run.park.lines || was.farLines !== run.park.farLines || was.coasters !== run.park.coasters) ridesChanged(run, was)
     run.offers = offersOf(a)
-    if (w) w.of = a.area
-    else r.walks.set(a.area.id, { run, of: a.area })
+    if (w) { w.of = a.area; w.rows = a.lines } else r.walks.set(a.area.id, { run, of: a.area, rows: a.lines })
   }
 }
 export const walkOf = (r: IsleRun, area: HeartId): Run | undefined => r.walks.get(area)?.run

@@ -210,6 +210,7 @@ export function lineGain(park: FbPark, line: FbLine): number {
 }
 
 export function sightName(park: FbPark, { thing }: Pick<SightMark, 'thing'>): string {
+  if (thing.name !== undefined) return thing.name
   if (thing.kind === 'animal') return penById(park, thing.pen!)?.name ?? ''
   // On the island a herd is one of the ranges'; in the zoo it is the mammoths.
   const life = thing.kind === 'herd' || thing.kind === 'pack' ? lifeOf(park, thing) : undefined

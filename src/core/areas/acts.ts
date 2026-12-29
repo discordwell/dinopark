@@ -20,6 +20,8 @@ import { fromCrate, linesClear, type LineAction } from '../frontback/lineAct.ts'
 import { BREED, type Asked } from '../data/breeding.ts'
 import { NO_BRED, enrolled, forSale, ownedOf, renamed, type Owned } from './bred.ts'
 import { emptyOf, fenceM, fitsIn, housed, movedIn, theirs, type Mover } from './empty.ts'
+import { derived, tellsAnew } from './farGround.ts'
+import { farDone, farOff, type FarAct } from './farLine.ts'
 import { hasJar, hasLab, mayNudge, twinM, writeEgg, writeM, written } from './laboratory.ts'
 import { saidWhy, type DeedKind } from './deeds.ts'
 import { hostTold, withPlanes, withSeats } from './host.ts'
@@ -55,6 +57,8 @@ import { NO_BROOD, areaOf, mostEver, withArea, type Area, type Courting, type Cr
 export type AreaAct =
   /** Land by the square: a zone, more of one, less of one, its name (landActs.ts). */
   | LandAct
+  /** A gondola from zone to zone: laid or changed, dressed, sold, the last of it taken back (farLine.ts). */
+  | FarAct
   /** One of the zoo's own acts on an area's site: a pen, a building, a move, a sale, a fence, a name, a coat, a tower. */
   | { readonly do: 'site'; readonly area: HeartId; readonly action: Action }
   /** An animal of the zoo's out of its crate and into a pen. */
@@ -285,6 +289,13 @@ function withNew(isle: Isle, got: Area): Isle {
 
 /** `tick`: the island's clock, for what can be done until an hour of the day; without it, the day's dawn. */
 export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): AreaOutcome {
+  const out = acted(isle, a, tick)
+  if (!out.ok || a.do === 'far' || (isle.far === undefined && out.isle.far === undefined)) return out
+  // Every zone knows of the lines from zone to zone as they are now; and what was last done to one can be taken back until anything else is done.
+  const next = tellsAnew(isle, out.isle) ? derived(out.isle) : out.isle, { farBack, ...rest } = next
+  return next === out.isle && (farBack === undefined || next.areas === isle.areas) ? out : { ...out, isle: next.areas === isle.areas ? next : rest }
+}
+function acted(isle: Isle, a: AreaAct, tick: number): AreaOutcome {
   const pay = (next: Isle, priceM: number, laid: Laid = noneLaid): AreaOutcome =>
     priceM > isle.cashM + 1e-9 && priceM > 0 ? no(NO_CASH(priceM, isle.cashM)) : { ok: true, isle: { ...next, cashM: isle.cashM - priceM }, priceM, laid }
   if (a.do === 'loan') {
@@ -371,6 +382,7 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
   if (a.do === 'toldSeat') { const said = seatSaid(isle); return said ? pay(said, 0) : no({ code: 'same' }) }
   if (a.do === 'byRoad') { const set = roadAfter(isle, a); return set ? pay(set.isle, set.priceM) : no({ code: 'same' }) }
   if (a.do === 'ourTown') { const townIs = townAfter(isle, a); return townIs ? pay({ ...isle, townIs }, 0) : no({ code: 'same' }) }
+  if (a.do === 'far') { const out = farDone(isle, a); return out.ok ? pay(out.isle, out.priceM, out.laid) : no(out.refusal) }
   if (a.do === 'zone') { const out = zoneFrom(isle, a); return 'why' in out ? no({ code: 'land', ...out }) : pay(joined(withNew(isle, out.area), out.area.id), out.priceM) }
   if (a.do === 'moreLand' || a.do === 'lessLand' || a.do === 'nameZone') {
     const was = areaOf(isle, a.area)
@@ -378,13 +390,13 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
     if (a.do === 'nameZone') { const name = goodName(a.name, ZONE_NAME); return name === null ? no({ code: 'name' }) : name === was.name ? no({ code: 'same' }) : pay(withArea(isle, { ...was, name }), 0) }
     if (a.do === 'moreLand') { const out = withMore(isle, was, a.squares); return 'why' in out ? no({ code: 'land', ...out }) : pay(joined(withArea(isle, out.area), a.area), out.priceM) }
     const out = withLess(isle, was, a.squares)
-    return 'why' in out ? no({ code: 'land', ...out }) : pay(out.area === null ? withoutZone(isle, a.area) : withArea(isle, out.area), -out.backM)
+    return 'why' in out ? no({ code: 'land', ...out }) : pay(out.area === null ? withoutZone(farOff(isle, a.area).isle, a.area) : withArea(isle, out.area), -out.backM)
   }
   const area = areaOf(isle, a.area)
   if (!area) return no({ code: 'not-ours' })
   const done = (next: Area, priceM: number, laid?: Laid): AreaOutcome => {
     // A house of the area's own under a standing gondola or a coaster, as one of the zoo's (lineAct.ts linesClear).
-    const struck = (next.site.lines?.length ? linesClear(lent(next), lent(area)) : null) ?? (next.site.coasters?.length ? coastersClear(lent(next), lent(area)) : null)
+    const struck = (next.site.lines?.length || next.site.farLines?.length ? linesClear(lent(next), lent(area)) : null) ?? (next.site.coasters?.length ? coastersClear(lent(next), lent(area)) : null)
     if (struck) return no(struck)
     // What stood where it is laid gives way, as under one of the zoo's (pieces.ts settled).
     const { site } = next, left = settled({ ...site, day: isle.day })
@@ -412,7 +424,7 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
         return pay(withArea(set.isle, { ...out.area, site: set.site }), out.priceM, out.laid)
       }
       // The first gondola on the island hangs the cabins that came over from the zoo, in their colours, by their name (R288).
-      const crate = isle.gondola, first = crate && a.action.type === 'line' && a.action.do === 'lay' && a.action.id === null && !isle.areas.some((q) => q.site.lines?.length)
+      const crate = isle.gondola, first = crate && a.action.type === 'line' && a.action.do === 'lay' && a.action.id === null && !isle.far?.length && !isle.areas.some((q) => q.site.lines?.length)
       const action = first ? { ...a.action, set: { ...fromCrate(crate), ...(a.action as Extract<LineAction, { do: 'lay' }>).set } } as LineAction : a.action
       // The next of its kind for sale is somebody already (bred.ts): it brings what it was born with, and its pen is as large as it needs.
       const genes = action.type === 'pen' ? forSale(isle, action.species) : undefined

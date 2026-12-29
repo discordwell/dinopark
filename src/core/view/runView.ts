@@ -19,7 +19,7 @@ import { LINE as GONDOLA } from '../data/gondola.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
 import { RUN_CLOCK, RUN_LETTERS, RUN_OFFERS } from '../data/running.ts'
 import { act } from '../frontback/actions.ts'
-import { TURNS, cellOf, isPath, penById, penEnds, xOf, yOf, type FbPark, type FbPen, type PenLook, type Turn } from '../frontback/park.ts'
+import { TURNS, cellOf, isPath, linesHere, penById, penEnds, xOf, yOf, type FbPark, type FbPen, type PenLook, type Turn } from '../frontback/park.ts'
 import { bestWay } from '../frontback/facing.ts'
 import { preview, reading, type Preview } from '../frontback/hand.ts'
 import { mayLeave, monthsLeft, stageOf } from '../frontback/move.ts'
@@ -37,7 +37,8 @@ import { UNREST } from '../data/breaks.ts'
 import { billsOf } from '../running/keepers.ts'
 import { askOf } from '../running/rounds.ts'
 import { drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
-import { cabinsMost, lineById, readLines, ropeOf } from '../frontback/line.ts'
+import { cabinsMost, elsewhere, lineById, readLines, ropeOf } from '../frontback/line.ts'
+import { rideRead } from '../running/ride.ts'
 import { hypot2 } from '../geom/exactMath.ts'
 import { runFor, trainAt, trainsMost } from '../frontback/coaster.ts'
 import { coasterById, readCoasters } from '../frontback/coasterRead.ts'
@@ -290,15 +291,15 @@ export function guestSays(run: Run, p: Party): Says {
     const best = [...r.answers].sort((a, b) => b.worth - a.worth)[p.id % 3 === 2 ? 1 : 0] ?? r.answers[0]
     return { icon: 'ride', text: best && p.id % 3 ? RIDER_SAYS.rode(best.name) : W.rode }
   }
-  const ride = p.ride ? lineById(park, p.ride.line) : undefined
+  const ride = p.ride ? linesHere(park).find((l) => l.id === p.ride!.line) : undefined
   if (ride && (p.doing === 'wait' || p.doing === 'ride')) {
-    if (p.doing === 'wait') return { icon: 'ride', text: p.ride!.tour ? RIDER_SAYS.waits(ride.name) : p.pen < 0 ? RIDER_SAYS.tired : GUEST_SAYS.next(name(p.pen)) }
+    if (p.doing === 'wait') return { icon: 'ride', text: p.ride!.tour || ride.posts.some((q) => elsewhere(q)) ? RIDER_SAYS.waits(ride.name) : p.pen < 0 ? RIDER_SAYS.tired : GUEST_SAYS.next(name(p.pen)) }
     // What the cabin hangs over just now, by the animals' own names.
     const over = overNow(run, ride, p)
     return { icon: 'ride', text: over ? GUEST_SAYS.lovely(over) : RIDER_SAYS.up }
   }
   if (p.about !== undefined && (p.thought === 'rode' || p.thought === 'tame' || p.thought === 'wild' || p.thought === 'dear' || (p.thought === 'works' && rideById(park, p.about)))) {
-    const r = readingOf(park, p.about), best = r?.best ? sightName(park, r.best) : ''
+    const r = rideRead(run, p.about), best = r?.best ? sightName(park, r.best) : ''
     switch (p.thought) {
       case 'rode': return { icon: 'ride', text: best ? RIDER_SAYS.rode(best) : RIDER_SAYS.nothing }
       case 'works': return { icon: 'eye', text: RIDER_SAYS.works }
@@ -339,7 +340,7 @@ export function guestSays(run: Run, p: Party): Says {
 
 /** The animal a rider's cabin is over or beside at this tick, by name; '' between them. */
 function overNow(run: Run, line: FbLine, p: Party): string {
-  const at = cabinAt(roundFor(run.park, line), line, p.ride!.cabin, run.tick), r = readLines(run.park).get(line.id)
+  const at = cabinAt(roundFor(run.park, line), line, p.ride!.cabin, run.tick), r = rideRead(run, line.id)
   const near = r?.marks.filter((m): m is SightMark => m.mark === 'sight' && (m.thing.pen !== null || m.thing.heads !== undefined) && Math.abs(m.at - at.s) < 2.4).sort((a, b) => Math.abs(a.at - at.s) - Math.abs(b.at - at.s))[0]
   return near ? sightName(run.park, near) : ''
 }

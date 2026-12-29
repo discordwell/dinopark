@@ -14,6 +14,8 @@ import { animalIn } from '../areas/lost.ts'
 import { readIsle } from '../areas/reading.ts'
 import { isleAt, tickIsle, type IsleRun } from '../areas/run.ts'
 import { crossingsOn } from '../areas/crossings.ts'
+import { derived, farName } from '../areas/farGround.ts'
+import { farFitted } from '../areas/farLine.ts'
 import { joined } from '../areas/joins.ts'
 import { lent } from '../areas/site.ts'
 import type { Area, Crate, Isle } from '../areas/state.ts'
@@ -47,8 +49,9 @@ export const encodeIsle = ({ run, fight, night }: IsleAsLeft, savedAt: number): 
 const crated = (p: FbPen, area: Area, key: number): Crate => ({ key, ...animalIn(area, p), ...(area.id === 'landing' ? {} : { at: area.id }) })
 
 /** An island read, made to fit today's rules; `stirred`: the areas something moved in. */
-function fits(read: Isle): { readonly isle: Isle; readonly gone: readonly Gone[]; readonly stirred: ReadonlySet<string> } {
-  const gone: Gone[] = [], stirred = new Set<string>()
+function fits(kept: Isle): { readonly isle: Isle; readonly gone: readonly Gone[]; readonly stirred: ReadonlySet<string> } {
+  // Every zone knows of the lines from zone to zone before anything of it is laid again: they stand on it.
+  const read = derived(kept), gone: Gone[] = [], stirred = new Set<string>()
   let isle = read
   for (const was of read.areas) {
     const heart = onItsHeart(read.seed, was, crossingsOn(read).flatMap(({ a, b }) => (a.id === was.id ? [a.cell] : b.id === was.id ? [b.cell] : []))), { area } = heart, fit = fitted(area.site, (site) => lent({ ...area, site }))
@@ -67,7 +70,9 @@ function fits(read: Isle): { readonly isle: Isle; readonly gone: readonly Gone[]
   }
   // Whoever had a name on a range whose ground is another's now is in its crate (R425).
   for (const was of read.areas) for (const r of was.ranges) if (r.named?.length && !isle.areas.find((a) => a.id === was.id)!.ranges.some((x) => x.id === r.id)) isle = allHome(isle, was, r)
-  return { isle: { ...isle, cashM: isle.cashM + backOf(gone) }, gone, stirred }
+  const far = farFitted(derived(isle))
+  gone.push(...far.gone.map((l): Gone => ({ what: 'gondola', name: farName(isle, l), backM: l.costM })))
+  return { isle: { ...far.isle, cashM: isle.cashM + backOf(gone) }, gone, stirred }
 }
 
 interface File { readonly areas: number; readonly kept?: number; readonly stamp: string; readonly savedAt: number; readonly run?: unknown; readonly fight?: unknown; readonly night?: NightReport }

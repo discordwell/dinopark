@@ -10,7 +10,7 @@ import * as exact from '../geom/exactMath.ts'
 import { besideCorner, cornerAt, crossedBy } from './coasterAct.ts'
 import { cableM, ropeAt, ropeOf } from './line.ts'
 import { postCells } from './lineAct.ts'
-import { cellOf, type FbLine, type FbPark, type LinePost } from './park.ts'
+import { cellOf, linesHere, type FbLine, type FbPark, type LinePost } from './park.ts'
 import { homeOf, lineWays, placeAt } from './tunnel.ts'
 
 /**
@@ -101,12 +101,13 @@ const byCell = new WeakMap<readonly FbLine[], { readonly terrain: FbPark['terrai
 const NONE: readonly (Passed & { readonly by: number })[] = []
 /** The cabins of every standing line that pass over a square, but for those of the line `own`. */
 export function cabinsAt(park: FbPark, cell: number, own: number): readonly (Passed & { readonly by: number })[] {
-  if (!park.lines?.length) return NONE
-  let of = byCell.get(park.lines)
+  const lines = linesHere(park)
+  if (!lines.length) return NONE
+  let of = byCell.get(lines)
   if (of?.terrain !== park.terrain) {
     const all = new Map<number, (Passed & { readonly by: number })[]>()
-    for (const l of park.lines) for (const o of cabinsOver(park, l)) all.set(o.cell, [...(all.get(o.cell) ?? []), { ...o, by: l.id }])
-    byCell.set(park.lines, (of = { terrain: park.terrain, all }))
+    for (const l of lines) for (const o of cabinsOver(park, l)) all.set(o.cell, [...(all.get(o.cell) ?? []), { ...o, by: l.id }])
+    byCell.set(lines, (of = { terrain: park.terrain, all }))
   }
   const at = of.all.get(cell)
   return !at ? NONE : own < 0 ? at : at.filter((o) => o.by !== own)
@@ -127,9 +128,10 @@ export function lowOver(park: Pick<FbPark, 'terrain'>, lines: readonly (Pick<FbL
 const kept = new WeakMap<readonly FbLine[], Hanging>()
 const EMPTY: Hanging = new Map()
 const standing = (park: FbPark): Hanging => {
-  if (!park.lines?.length) return EMPTY
-  let out = kept.get(park.lines)
-  if (!out) kept.set(park.lines, (out = lowOver(park, park.lines)))
+  const lines = linesHere(park)
+  if (!lines.length) return EMPTY
+  let out = kept.get(lines)
+  if (!out) kept.set(lines, (out = lowOver(park, lines)))
   return out
 }
 /** The first square of a stretch of glass that a cable hangs too low over, or null. `over`: the cables asked about, those that stand unless told; `but`: a line that is being changed. */
@@ -139,7 +141,7 @@ export function cableOver(park: FbPark, glass: readonly number[], over: Hanging 
   return hit === undefined ? null : { code: 'glass', why: 'cable', cell: hit }
 }
 /** Whether people who are to walk on these squares would have the cabins of one of these lines in their hats, where it comes down to its glass. */
-export function wayDownOver(park: FbPark, way: readonly number[], lines: readonly Pick<FbLine, 'posts' | 'ring'>[] = park.lines ?? []): Refusal | null {
+export function wayDownOver(park: FbPark, way: readonly number[], lines: readonly Pick<FbLine, 'posts' | 'ring'>[] = linesHere(park)): Refusal | null {
   if (!way.length) return null
   for (const l of lines) for (let i = 0; i < (l.ring ? l.posts.length : l.posts.length - 1); i++) {
     const a = l.posts[i]!, b = l.posts[(i + 1) % l.posts.length]!
@@ -150,7 +152,7 @@ export function wayDownOver(park: FbPark, way: readonly number[], lines: readonl
   return null
 }
 /** Whose cable that is. */
-export const cableBy = (park: FbPark, cell: number): string => { const id = standing(park).get(cell)?.[0]?.line; return park.lines?.find((l) => l.id === id)?.name ?? '' }
+export const cableBy = (park: FbPark, cell: number): string => { const id = standing(park).get(cell)?.[0]?.line; return linesHere(park).find((l) => l.id === id)?.name ?? '' }
 
 /** Metres a standing track may be short by, over what is laid under it. */
 export const TRACK_SLACK = 1.2

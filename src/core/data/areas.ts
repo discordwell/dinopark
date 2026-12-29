@@ -326,6 +326,8 @@ export const NET = {
 /** The road from the beds to an area: the share of guests who go, by roads between (0: they sleep there). */
 export const ROAD = {
   share: [1, 0.85, 0.65, 0.5, 0.4] as const,
+  /** By a gondola from one zone to the other, however far that is: one step for each line on the way. [docs/design/13, "From zone to zone"] */
+  line: 0.95,
   /** Roads between, for those the rooms nearest by cannot hold. */
   unhoused: 2,
 } as const

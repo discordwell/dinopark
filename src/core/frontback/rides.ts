@@ -8,8 +8,8 @@ import { cabinAt, roundFor } from './cabins.ts'
 import { roundOf, runFor, trainAt } from './coaster.ts'
 import { coasterById, readCoasters } from './coasterRead.ts'
 import { stationPost } from './coasterAct.ts'
-import { lineById, readLines } from './line.ts'
-import { KIND, type FbCoaster, type FbLine, type FbPark, type LinePost } from './park.ts'
+import { readLines } from './line.ts'
+import { KIND, linesHere, type FbCoaster, type FbLine, type FbPark, type LinePost } from './park.ts'
 import type { RideReading } from './rideSight.ts'
 
 export interface Stop { readonly post: number; readonly door: number }
@@ -62,20 +62,23 @@ function ofCoaster(c: FbCoaster): Ride {
 const NONE: readonly Ride[] = []
 /** Every ride of a park: its lines, then its coasters, each in the order they were built. */
 export const ridesOf = (park: Pick<FbPark, 'lines' | 'coasters'>): readonly Ride[] => (park.lines?.length || park.coasters?.length ? [...(park.lines ?? []).map(ofLine), ...(park.coasters ?? []).map(ofCoaster)] : NONE)
-export function rideById(park: Pick<FbPark, 'lines' | 'coasters'>, id: number): Ride | undefined {
-  const l = lineById(park, id)
+/** A ride by its number, a line from zone to zone that comes by here among them: a stop of that on other ground has the door -1. */
+export function rideById(park: Pick<FbPark, 'lines' | 'farLines' | 'coasters'>, id: number): Ride | undefined {
+  const l = linesHere(park).find((x) => x.id === id)
   if (l) return ofLine(l)
   const c = coasterById(park, id)
   return c && ofCoaster(c)
 }
+/** Everything people get on here: its own rides, and the lines from zone to zone that have a station here. */
+export const boardedHere = (park: Pick<FbPark, 'lines' | 'farLines' | 'coasters'>): readonly Ride[] => { const far = (park.farLines ?? []).map(ofLine).filter((r) => r.stops.some((s) => s.door >= 0)); return far.length ? [...ridesOf(park), ...far] : ridesOf(park) }
 export const readingOf = (park: FbPark, id: number): RideReading | undefined => readLines(park).get(id) ?? readCoasters(park).get(id)
 
 /** The stations of every ride, for whoever asks only for the ground: two squares by two with a door on a path. */
-export const stationsIn = (park: Pick<FbPark, 'lines' | 'coasters'>): readonly Extract<LinePost, { what: 'station' }>[] => [
-  ...(park.lines ?? []).flatMap((l) => l.posts.flatMap((p) => (p.what === 'station' ? [p] : []))), ...(park.coasters ?? []).map((c) => stationPost(c.station)),
+export const stationsIn = (park: Pick<FbPark, 'lines' | 'farLines' | 'coasters'>): readonly Extract<LinePost, { what: 'station' }>[] => [
+  ...linesHere(park).flatMap((l) => l.posts.flatMap((p) => (p.what === 'station' && !p.at ? [p] : []))), ...(park.coasters ?? []).map((c) => stationPost(c.station)),
 ]
 /** A cell's owner is a ride. */
-export const isRide = (park: Pick<FbPark, 'lines' | 'coasters'>, id: number): boolean => lineById(park, id) !== undefined || coasterById(park, id) !== undefined
+export const isRide = (park: Pick<FbPark, 'lines' | 'farLines' | 'coasters'>, id: number): boolean => rideById(park, id) !== undefined
 
 /** The park as if no ride stood in it, its paths as they are: what the night is cut from until it has a use for one (11 sections 2b and 6). */
 export function withoutRides(park: FbPark): FbPark {

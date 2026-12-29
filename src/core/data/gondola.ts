@@ -29,6 +29,11 @@ export const LINE = {
    * hangs low in the middle, so that the cabins come down to the herd and up again.
    */
   overHerd: 12,
+  /**
+   * And from one high tower to another over land that is not his, on a line from one zone to another (docs/design/13, "From zone to zone"): two squares of the island and a little. Over
+   * his own land such a span is no longer than `reach` in all. Its middle hangs no lower than that of one over a herd.
+   */
+  beyond: 22,
   /** A station's side. [11] */
   side: 2,
   /** $M: a station, a tower low and high, a square of cable. [11] */

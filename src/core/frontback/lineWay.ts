@@ -4,7 +4,7 @@
  * way of what is worth seeing where that costs little; it is a fair line, not the best there is.
  */
 import { LINE } from '../data/gondola.ts'
-import { cableFault, postFault, reaches } from './lineAct.ts'
+import { cableFault, leaves, postFault, reaches } from './lineAct.ts'
 import { postAt } from './line.ts'
 import { plantedOn } from './pieces.ts'
 import { thingsOf } from './rideSight.ts'
@@ -60,7 +60,7 @@ export function towersBetween(park: FbPark, from: LinePost, to: LinePost, high: 
   for (let i = prev[last]!; i > 0; i = prev[i]!) out.push(spots[i]!.post)
   return out.reverse()
 }
-/** The same, low if it can and high where a house stands in the way, or the other way about. */
+/** The same, low if it can and high where a house stands in the way, or the other way about; to a post on other ground as the island finds it (areas/farWay.ts). */
 export const towersToward = (park: FbPark, from: LinePost, to: LinePost, high: boolean, own = -1, already: readonly LinePost[] = []): LinePost[] | null =>
-  reaches(from, to, park) && !cableFault(park, from, to, own) ? [] : towersBetween(park, from, to, high, own, already) ?? towersBetween(park, from, to, !high, own, already)
+  reaches(from, to, park) && !cableFault(park, from, to, own) ? [] : leaves(from, to) ? park.about?.beyond?.towers(from, to, high, own, already) ?? null : towersBetween(park, from, to, high, own, already) ?? towersBetween(park, from, to, !high, own, already)
 export const SPAN = LINE.reach

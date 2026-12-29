@@ -14,7 +14,9 @@ import type { SceneryKind } from '../data/scenery.ts'
 import type { WalkPiece } from '../data/corners.ts'
 import type { AnswerKind, CoasterLook } from '../data/coaster.ts'
 import { generateTerrain } from '../park/site.ts'
+import type { Refusal } from './actions.ts'
 import type { GoneTo } from './left.ts'
+import type { LineReading } from './line.ts'
 
 export const W = FB_SITE.width
 export const H = FB_SITE.height
@@ -170,6 +172,29 @@ export interface About {
   readonly net?: { readonly cells: readonly number[]; readonly flyers: readonly string[] }
   /** How many of the zoo's guests one here stands for: a ride's seats take so many times as many of them (R358). */
   readonly per: number
+  /** What the island answers of a cable that leaves this ground, for the hand that draws it (areas/farLine.ts); absent where nobody may leave it. */
+  readonly beyond?: Beyond
+}
+/** Asked of a span with an end on other ground than this. Cells in an answer are this ground's, -1 for one off it. */
+export interface Beyond {
+  /** Whether it may span more than `LINE.reach`: from high to high, no more than that of it over his land. */
+  spans(a: LinePost, b: LinePost): boolean
+  /** The first thing its cabins would strike off this ground, or null. */
+  strikes(a: LinePost, b: LinePost, own: number): Refusal | null
+  /** The towers it wants on its way; null where none lead there. */
+  towers(from: LinePost, to: LinePost, high: boolean, own: number, already: readonly LinePost[]): LinePost[] | null
+  /** $M of path to the door of a station there. */
+  wayM(p: LinePost): number
+  /** What a line that is drawn so shows and brings; `of`: the standing one it was. */
+  reads(posts: readonly LinePost[], ring: boolean, of?: FbLine): LineReading
+}
+const none: readonly FbLine[] = [], together = new WeakMap<readonly FbLine[], { readonly own: readonly FbLine[]; readonly all: readonly FbLine[] }>()
+/** Every line whose posts or cables are on this ground or over it: its own, and those from zone to zone. For what stands and hangs there; whose a line is, and what it brings, is asked of `lines`. */
+export function linesHere({ lines: own = none, farLines: far }: Pick<FbPark, 'lines' | 'farLines'>): readonly FbLine[] {
+  if (!far?.length) return own
+  let out = together.get(far)
+  if (out?.own !== own) together.set(far, (out = { own, all: [...own, ...far] }))
+  return out.all
 }
 
 /** R150: how many times the player did each thing with one exhibit animal (attention.ts reads it; no rule does). */
@@ -298,13 +323,18 @@ export interface PastBreakout {
 }
 
 /**
+ * Where a post of a line between zones stands that is on other ground than this one (areas/farLine.ts): there its own cell is -1, as every cell off a ground is. Whose ground it is on, its
+ * corner or its cell there and its door; and its middle by this ground's squares, on a ridge or not. Never kept: it is worked out for whoever asks.
+ */
+export interface Elsewhere { readonly zone: string; readonly cell: number; readonly door: number; readonly x: number; readonly y: number; readonly ridge: boolean }
+/**
  * What holds a gondola's cable up (11 section 2, R288): a station, two squares by two, its door a path cell beside the
  * side it faces; or a tower on one square, low or high. The cable and its cabins stand on nothing: they are worked out
  * from these (line.ts).
  */
 export type LinePost =
-  | { readonly what: 'station'; readonly corner: number; readonly turn: Turn; readonly door: number }
-  | { readonly what: 'mast'; readonly cell: number; readonly high: boolean }
+  | { readonly what: 'station'; readonly corner: number; readonly turn: Turn; readonly door: number; readonly at?: Elsewhere }
+  | { readonly what: 'mast'; readonly cell: number; readonly high: boolean; readonly at?: Elsewhere }
   /** R351: a mouth of a glass tunnel, on a free square outside the fence. They come two after each other, and the cable between the two runs in glass (tunnel.ts). */
   | { readonly what: 'mouth'; readonly cell: number }
 
@@ -534,6 +564,8 @@ export interface FbPark {
   readonly gone?: readonly string[]
   /** The gondolas, in the order they were built; absent in a park that never had one. */
   readonly lines?: readonly FbLine[]
+  /** On the island, the lines from zone to zone that pass over this ground or stand on it, each whole and by this ground's squares (areas/farLine.ts `derived`): the island's, and no part of a save here. */
+  readonly farLines?: readonly FbLine[]
   readonly lineBack?: LineBack | undefined
   /** R324: the coasters, in the order they were built; absent in a park that never had one. */
   readonly coasters?: readonly FbCoaster[]

@@ -68,16 +68,18 @@ const fallen = thing<Fallen>({ name: str, building: num, cut: flag })
 const breakout = thing<PastBreakout>({ day: num, round: num, pen: num, team: num, rounds: oneOf('stun', 'lethal'), steps: num, billM: num })
 const sale = thing<Sale>({ species, priceM: num })
 
-const linePost: Shape<LinePost> = either<'what', LinePost>('what', {
-  station: thing<Extract<LinePost, { what: 'station' }>>({ what: oneOf('station'), corner: num, turn, door: num }),
-  mast: thing<Extract<LinePost, { what: 'mast' }>>({ what: oneOf('mast'), cell: num, high: bool }),
-  mouth: thing<Extract<LinePost, { what: 'mouth' }>>({ what: oneOf('mouth'), cell: num }),
-})
+const standsOn = {
+  station: thing<Extract<LinePost, { what: 'station' }>>({ what: oneOf('station'), corner: num, turn, door: num, at: notKept }),
+  mast: thing<Extract<LinePost, { what: 'mast' }>>({ what: oneOf('mast'), cell: num, high: bool, at: notKept }),
+}
+/** A post of a line from zone to zone, which goes through no glass. */
+export const farPost: Shape<Exclude<LinePost, { what: 'mouth' }>> = either<'what', Exclude<LinePost, { what: 'mouth' }>>('what', standsOn)
+const linePost: Shape<LinePost> = either<'what', LinePost>('what', { ...standsOn, mouth: thing<Extract<LinePost, { what: 'mouth' }>>({ what: oneOf('mouth'), cell: num }) })
 const glassDays = maybe(thing<GlassDays>({ day: num, worn: list(thing<GlassDays['worn'][number]>({ at: str, by: num })), blinds: maybe(num) }))
 const lineInks = thing<FbLine['ink']>({ cabins: ink, towers: ink, lamps: ink })
-const line = thing<FbLine>({
-  id: num, posts: whole(linePost), ring: bool, name: str, named: flag, cabin: oneOf(...CABIN_KINDS), cabins: num, ink: lineInks, tune, fareM: maybe(num), theme: maybe(oneOf<Tag>(...TAGS)), costM: num, open: flag, best: num, news: num, glass: glassDays, zoo: flag,
-})
+/** What a line has that goes through one zone, or from one to another. */
+export const anyLine = { id: num, ring: bool, name: str, named: flag, cabin: oneOf(...CABIN_KINDS), cabins: num, ink: lineInks, tune, fareM: maybe(num), costM: num, open: flag, best: num, news: num, zoo: flag }
+const line = thing<FbLine>({ ...anyLine, posts: whole(linePost), theme: maybe(oneOf<Tag>(...TAGS)), glass: glassDays })
 const lineWas = { id: num, was: orNull(line), priceM: num, decor: maybe(list(piece)) }
 const lineBack = thing<LineBack>({ ...lineWas, before: maybe(whole(thing<Omit<LineBack, 'before'>>(lineWas))) })
 export const lineCrate = { name: str, named: flag, ink: lineInks, tune, cabin: oneOf(...CABIN_KINDS), cabins: num, best: num }
@@ -103,7 +105,7 @@ const sold = thing<Sold>({
 })
 
 export const parkShape: Shape<FbPark> = thing<FbPark>({
-  stands: notKept, about: notKept, brought: notKept,
+  stands: notKept, about: notKept, brought: notKept, farLines: notKept,
   mapSeed: num, terrain: namedCells(namesOf<Terrain>({ open: 1, forest: 1, ridge: 1, water: 1 }), N), pens: list(priced(pen, (p) => FB_SPECIES[p.species].priceM + FB_FENCE[p.fence].priceM), 'animal'), buildings: list(priced(building, (b) => FB_BUILDING[b.kind].priceM), 'building'),
   kind: cellsOf(Uint8Array, N), owner: cellsOf(Int16Array, N), pathParent: cellsOf(Int16Array, N), laneParent: cellsOf(Int16Array, N),
   cashM: num, day: num, round: num, deadline: num, bridged: bool, late: bool, grantShare: num, nextId: num, record: list(roundRecord), breakouts: list(breakout), over: bool, project: bool, letter: orNull(num), herd: orNull(herd),

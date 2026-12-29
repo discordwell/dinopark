@@ -13,6 +13,7 @@ import type { FirstPage } from './firstPage.ts'
 import type { MoveState } from '../frontback/move.ts'
 import type { GoneTo } from '../frontback/left.ts'
 import type { FbPark } from '../frontback/park.ts'
+import type { RideReading } from '../frontback/rideSight.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Case, CaseKind } from '../control/state.ts'
 import type { Lack } from '../frontback/rules.ts'
@@ -196,6 +197,8 @@ export interface Offers {
   readonly homes: Int16Array
   /** What a gondola's fare is times here: one guest of the island's is many of the zoo's (data/areas.ts PEN.per). */
   readonly fares?: number
+  /** What the gondolas from zone to zone show that have a station here, by their numbers (areas/farRead.ts). */
+  readonly far?: ReadonlyMap<number, RideReading>
 }
 
 /** What people say of the last escape: its share of the draw as it was over, and the ticks it takes to be forgotten. */

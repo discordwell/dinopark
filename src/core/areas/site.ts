@@ -36,11 +36,11 @@ export const LENT_M = 1e6
 export const NOT_HIS = 9900
 /** The landing as it is given: a whole block, with a land and a house of its own. */
 export const theLanding = (seed: number): Area => areaWith(seed, 'landing', 0, landingLand(seed), HEART.landing)
-/** A zone on the squares he bought: the island's own ground, and the house that comes with it fitted there; null where it finds no place. `owned`: every square that is somebody's by now. */
-export function newZone(seed: number, id: HeartId, since: number, squares: readonly number[], owned: ReadonlySet<number>): Area | null {
+/** A zone on the squares he bought: the island's own ground, and the house that comes with it fitted there; null where it finds no place. `owned`: every square that is somebody's by now; `hung`: cells under the cabins of a line that goes by there. */
+export function newZone(seed: number, id: HeartId, since: number, squares: readonly number[], owned: ReadonlySet<number>, hung: ReadonlySet<number> = new Set()): Area | null {
   const block = blockOf(id), kind = kindOf(id)
   const free = (x: number, y: number): boolean => { const q = squareAt(block.x + x, block.y + y); return squareIs(q) === 'land' && !owned.has(q) && !squares.includes(q) }
-  const fit = fitHeart(kind, inBlock(id, squares), siteGround(seed, block), free)
+  const fit = fitHeart(kind, inBlock(id, squares), siteGround(seed, block), free, hung)
   if (fit === null) return null
   const land = mostly(groundsOf(seed, squares))
   return { ...areaWith(seed, id, since, [...fit.terrain], fit.heart, squares), heart: fit.heart, squares, land: kind === 'aviary' ? 'cliff' : land }
