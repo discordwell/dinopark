@@ -155,7 +155,7 @@ rail.forEach((r, i) => console.log(`  x${i + 1}: ${r.guests} guests, $${r.takenM
 console.log('a pack of three in view of a platform, looking from 1 to 4 sides of every pen:')
 towers.forEach((t, i) => console.log(`  ${i + 1}: ${t.can} of ${penCount} pens (${pc(t.can, penCount)}), ${Math.round(t.guests / Math.max(1, t.can))} guests a month a tower there`))
 
-const TRY = [0.1, 0.2, 0.3, 0.5, 0.8, 1.2]
+const TRY = [0.1, 0.3, 0.5, 0.8, 1.2, 2]
 const row = (cells: readonly string[]): string => cells.map((c, i) => (i ? c.padStart(9) : c.padEnd(15))).join('')
 console.log('\nzoo, a pen of a kind, medians a month ($M): what it earns with one side; with two, three, four; months until ring and tunnel have paid at a square of so much')
 console.log(row(['', 'pens', 'animal', 'one', 'two', 'three', 'four', 'ring', 'squares', ...TRY.map((t) => `at ${t}`), '12 mo', '24 mo']))
@@ -183,12 +183,14 @@ for (const s of KINDS) {
   const m = (g: (p: (typeof of)[number]) => number): number => median(of.map(g)), own = m((p) => p.wholeM), more = own * ratio, ring = m((p) => p.ringM), sq = m((p) => p.steps)
   console.log(row([s, `${of.length}`, f1(m((p) => p.priceM)), f2(own), f2(m((p) => p.upkeepM)), f2(own + more), f1(ring), f1(sq), f1(median(of.map((p) => p.priceM / Math.max(1e-6, p.wholeM - p.upkeepM)))), ...TRY.map((t) => f1(median(of.map((p) => (p.ringM + p.steps * t) / (p.wholeM * ratio))))), f2((more * 12 - ring) / sq), f2((more * 24 - ring) / sq)]))
 }
-// How many pens it pays for, and by when.
-console.log('\nshare of pens for which ring and tunnel have paid within 12, 24, 36 months at a square of so much (zoo | island); the last: never within 60')
-for (const t of TRY) {
-  const paid = (months: number, all: readonly number[]): string => pc(all.filter((x) => x <= months).length, all.length)
-  const z = seen.filter((p) => p.stars > 0 && Number.isFinite(p.steps)).map((p) => (p.ringM + p.steps * t) / Math.max(1e-9, p.moreM[2]!)), i = isleSeen.filter((p) => Number.isFinite(p.steps)).map((p) => (p.ringM + p.steps * t) / Math.max(1e-9, p.ownM * ratio))
-  console.log(`  $${t}M: ${[12, 24, 36].map((n) => paid(n, z)).join(' ')} (${pc(z.filter((x) => x > 60).length, z.length)}) | ${[12, 24, 36].map((n) => paid(n, i)).join(' ')} (${pc(i.filter((x) => x > 60).length, i.length)})`)
+// The same for less a side: what the four together bring as a tower of three does (TOWER.bonus), in place of a look bought at each. The island with all that a guest leaves there.
+for (const [says, more] of [[`as many looks more as pass by (${pc(ratio, 1)})`, null], [`as much as a tower of three (${pc(TOWER.bonus[0], 1)})`, TOWER.bonus[0]]] as const) {
+  const zoo = seen.filter((p) => p.stars > 0 && Number.isFinite(p.steps)).map((p) => ({ ...p, gainM: more === null ? p.moreM[2]! : p.ownM * more })), there = isleSeen.filter((p) => Number.isFinite(p.steps)).map((p) => ({ ...p, gainM: p.wholeM * (more ?? ratio) }))
+  console.log(`\nfour sides bring ${says}; months until ring and tunnel have paid, medians, zoo | island`)
+  console.log(row(['', ...TRY.map((t) => `at ${t}`), '|', ...TRY.map((t) => `at ${t}`)]))
+  const months = (all: readonly { readonly ringM: number; readonly steps: number; readonly gainM: number }[], t: number): number[] => all.map((p) => (p.ringM + p.steps * t) / Math.max(1e-9, p.gainM))
+  for (const k of KINDS) console.log(row([k, ...TRY.map((t) => f1(median(months(zoo.filter((p) => p.species === k), t)))), '|', ...TRY.map((t) => f1(median(months(there.filter((p) => p.species === k), t))))]))
+  for (const [name, is] of [['by 12 months', (m: number) => m <= 12], ['by 24', (m: number) => m <= 24], ['by 36', (m: number) => m <= 36], ['not by 60', (m: number) => m > 60]] as const) console.log(row([name, ...TRY.map((t) => pc(months(zoo, t).filter(is).length, zoo.length)), '|', ...TRY.map((t) => pc(months(there, t).filter(is).length, there.length))]))
 }
 console.log(`\nsides that can be walked along: zoo ${[1, 2, 3, 4].map((n) => `${n}: ${pc(seen.filter((p) => p.open === n).length, seen.length)}`).join(', ')}; island ${[0, 1, 2, 3, 4].map((n) => `${n}: ${pc(isleSeen.filter((p) => p.open === n).length, isleSeen.length)}`).join(', ')}`)
 console.log(`a pen's way to its yard, squares: ${[4, 7, 10, 14].map((n) => `up to ${n}: ${pc([...seen, ...isleSeen].filter((p) => p.steps <= n).length, seen.length + isleSeen.length)}`).join(', ')}; mean ${f1(mean([...seen, ...isleSeen].filter((p) => Number.isFinite(p.steps)).map((p) => p.steps)))}`)
