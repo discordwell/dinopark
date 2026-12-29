@@ -78,7 +78,7 @@ export const keptByGates = (gates: readonly ShutGate[]): Kept[] => gates.flatMap
 /** The lamp of its own that burns still behind the fence of one that is `near`, by the end he comes to first: whoever is behind it stands in its light as he comes up the road. It does not reach the road. */
 export const gateLamps = (gates: readonly ShutGate[]): LandLamp[] => gates.flatMap((g) => (g.near !== true ? [] : g.small === true ? S.small.lamps : [S.lamp])
   // None before the gate's own wall, where the fence is a short one.
-  .filter((l) => Math.abs(nearEnd(g)) - l.in > S.wing + 1).map((l) => ({ at: byGate(g, nearEnd(g) - g.from * l.in, l.out), on: true })))
+  .filter((l) => Math.abs(nearEnd(g)) - l.in > S.wing + 1).map((l) => ({ at: byGate(g, nearEnd(g) - g.from * l.in, l.out), on: true, ...(g.small === true ? { wide: true as const } : {}) })))
 
 /** The post at the road's edge by each, its name on a board that points to it. */
 export const gatePosts = (gates: readonly ShutGate[], lies: Lies): RoadPost[] => gates.map((g, shut) => ({ at: beside(lies, lies.lines[g.arm]!, S.post.map((m) => g.along - m), offLine(lies.lines[g.arm]!, g.at).hand === 1 ? [1, -1] : [-1, 1]), fork: false, arms: [], shut }))
