@@ -47,7 +47,7 @@ function ringOf(park: FbPark, pen: FbPen): { readonly priceM: number; readonly o
 /** Why a pen has not its third star. */
 type Why = 'path' | 'house' | 'both'
 interface Look { readonly species: SpeciesId; readonly stars: number; readonly priceM: number; /** Guests a month who come for it, and guests who look at it. */ readonly draws: number; readonly looks: number; readonly ownM: number; readonly moreM: readonly number[]; readonly starM: number; readonly ringM: number; readonly open: number; readonly steps: number; readonly why: Why | null }
-const seen: Look[] = [], isleSeen: { readonly species: SpeciesId; readonly priceM: number; readonly ownM: number; readonly upkeepM: number; readonly ringM: number; readonly steps: number; readonly open: number; readonly stars: number }[] = []
+const seen: Look[] = [], isleSeen: { readonly species: SpeciesId; readonly priceM: number; readonly ownM: number; /** With what its guests pay besides: the night, and whatever else they came by. */ readonly wholeM: number; readonly upkeepM: number; readonly ringM: number; readonly steps: number; readonly open: number; readonly stars: number }[] = []
 const why = { zoo: { pens: 0, three: 0, path: 0, house: 0, both: 0, bowl: 0 }, isle: { pens: 0, three: 0, path: 0, house: 0, both: 0, bowl: 0 } }, houses = new Map<BuildingKind, number>()
 const hides = { parks: 0, with: 0, pieces: 0, hedges: 0 }, lanes = { squares: 0, pens: 0, under: 0 }, starGains = { guests: 0, all: 0 }
 
@@ -125,10 +125,13 @@ for (let seed = 1; seed <= zoos!; seed++) for (const builder of ['follower', 'op
 }
 
 let isles = 0
+const held = new Map<string, number>(), perGuests: number[] = []
 for (let seed = 1; seed <= islands!; seed++) for (const player of LAND_PLAYERS.slice(0, 2)) {
   const { isle } = playIsle(seed, landingZoo(seed), player, isleMonths!)
   isles++
-  const r = readIsle(isle)
+  const r = readIsle(isle), perGuest = r.guests > 0 ? r.takesM / r.guests : 0
+  held.set(r.heldBy, (held.get(r.heldBy) ?? 0) + 1)
+  perGuests.push(perGuest)
   for (const a of r.areas) {
     const { site } = a.area
     if (!site.pens.length) continue
@@ -136,7 +139,7 @@ for (let seed = 1; seed <= islands!; seed++) for (const player of LAND_PLAYERS.s
     const steps = keeperSteps(site), share = a.wanted > 0 ? (a.guests / a.wanted) * a.comfort : 0
     for (const row of a.pens) {
       const p = site.pens.find((q) => q.id === row.pen)!, { back } = penEnds(p), ring = ringOf(site, p), stars = a.site.pens.find((q) => q.pen.id === row.pen)!.stars
-      isleSeen.push({ species: p.species, priceM: FB_SPECIES[p.species].priceM + FB_FENCE[p.fence].priceM, ownM: row.guests * share * row.feeM * row.walk, upkeepM: FB_SPECIES[p.species].large ? PEN.upkeepM.rex : FB_SPECIES[p.species].side >= 4 ? PEN.upkeepM.large : PEN.upkeepM.small, ringM: ring.priceM, steps: back >= 0 && steps[back]! >= 0 ? steps[back]! + 1 : NaN, open: ring.open, stars })
+      isleSeen.push({ species: p.species, priceM: FB_SPECIES[p.species].priceM + FB_FENCE[p.fence].priceM, ownM: row.guests * share * row.feeM * row.walk, wholeM: row.guests * share * perGuest, upkeepM: FB_SPECIES[p.species].large ? PEN.upkeepM.rex : FB_SPECIES[p.species].side >= 4 ? PEN.upkeepM.large : PEN.upkeepM.small, ringM: ring.priceM, steps: back >= 0 && steps[back]! >= 0 ? steps[back]! + 1 : NaN, open: ring.open, stars })
     }
   }
 }
@@ -171,6 +174,14 @@ for (const s of KINDS) {
   if (!of.length) continue
   const m = (g: (p: (typeof of)[number]) => number): number => median(of.map(g)), own = m((p) => p.ownM), more = own * ratio, ring = m((p) => p.ringM), sq = m((p) => p.steps)
   console.log(row([s, `${of.length}`, f1(m((p) => p.priceM)), f2(own), f2(m((p) => p.upkeepM)), f2(own + more), f1(ring), f1(sq), f1(median(of.map((p) => p.priceM / Math.max(1e-6, p.ownM - p.upkeepM)))), ...TRY.map((t) => f1(median(of.map((p) => (p.ringM + p.steps * t) / (p.ownM * ratio))))), f2((more * 12 - ring) / sq), f2((more * 24 - ring) / sq)]))
+}
+console.log(`\nthe same on the island with all that a guest leaves there, $${f2(median(perGuests))}M (the median), where it is animals the island wants and not beds or planes (now held by: ${[...held].map(([k, n]) => `${k} ${n}`).join(', ')}):`)
+console.log(row(['', 'pens', 'animal', 'one', 'food', 'four', 'ring', 'squares', 'pen pays', ...TRY.map((t) => `at ${t}`), '12 mo', '24 mo']))
+for (const s of KINDS) {
+  const of = isleSeen.filter((p) => p.species === s && Number.isFinite(p.steps) && p.wholeM > 0)
+  if (!of.length) continue
+  const m = (g: (p: (typeof of)[number]) => number): number => median(of.map(g)), own = m((p) => p.wholeM), more = own * ratio, ring = m((p) => p.ringM), sq = m((p) => p.steps)
+  console.log(row([s, `${of.length}`, f1(m((p) => p.priceM)), f2(own), f2(m((p) => p.upkeepM)), f2(own + more), f1(ring), f1(sq), f1(median(of.map((p) => p.priceM / Math.max(1e-6, p.wholeM - p.upkeepM)))), ...TRY.map((t) => f1(median(of.map((p) => (p.ringM + p.steps * t) / (p.wholeM * ratio))))), f2((more * 12 - ring) / sq), f2((more * 24 - ring) / sq)]))
 }
 // How many pens it pays for, and by when.
 console.log('\nshare of pens for which ring and tunnel have paid within 12, 24, 36 months at a square of so much (zoo | island); the last: never within 60')

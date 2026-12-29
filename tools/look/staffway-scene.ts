@@ -10,7 +10,7 @@ import { fbEntities, fbExhibits, fbMeadow } from '../../src/game/builder/fbScene
 import { splitStill } from '../../src/game/builder/still.ts'
 import { createEntityLayer } from '../../src/game/render/entities.ts'
 import { shoot } from './cut-view.ts'
-import { twoPens } from './staffway-park.ts'
+import { rowOfPens } from './staffway-park.ts'
 
 type At = { readonly x: number; readonly z: number }
 const mid = (c: number): At => ({ x: (xOf(c) + 0.5) * M, z: (yOf(c) + 0.5) * M })
@@ -54,12 +54,12 @@ export function photograph(dir: string, look: string, names: readonly string[], 
     shoot(`${dir}/${name}.png`, [laid(all, at, 90)], { eye: [from.x, 1.7, from.z], at: [at.x, high, at.z], width: 960, height: 600, light: 'day', fov: 58, plan: undefined })
     console.log(name)
   }
-  // Two pens side by side: a walk all the way round the one, the ordinary back area behind the other.
+  // Three pens in a row: a walk all the way round two, the ordinary back area behind the third.
   if (!names.length || names.some((n) => n.startsWith('two'))) {
-    const two = twoPens()
+    const two = rowOfPens()
     chooseStaffway(look === 'road' ? null : `${look}.${two.plain}`)
     const both = park(two.park), people = atRails(two.park).map((g, i): EntityView => ({ key: `at:${i}`, asset: 'person.guest', at: { x: g.x, y: 0.05, z: g.z }, facing: g.facing, clip: 'idle', clipTime: i, scale: 1.6, length: null, tint: 'none', variant: g.variant }))
-    const at = { x: (two.at.x + 0.5) * M, z: (two.at.y + 0.5) * M }, back = mid(penEnds(two.park.pens.find((q) => q.id === two.round)!).back)
+    const at = { x: (two.at.x + 0.5) * M, z: (two.at.y + 0.5) * M }, back = mid(penEnds(two.park.pens.find((q) => q.id === two.round[0])!).back)
     snap('two', at, 88, people, 0, both)
     snap('two-round', back, 40, people, 0, both)
     snap('two-back', mid(penEnds(two.park.pens.find((q) => q.id === two.plain)!).back), 40, people, 0, both)
