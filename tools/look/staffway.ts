@@ -2,6 +2,7 @@
 //   node tools/look/staffway.ts OUT LOOK [names, by commas] [seed=3] [careful|optimiser]
 // LOOK: a, b, or road (as the staff paths are without the tunnels). From high up, as the day looks:
 //   zoo 190 m to half the picture's height; zone 90, about a yard; yard 40; mouth-front, -left, -right 22 (with -evening): by where the yard's gate is from it; back 40, behind the pen farthest from its yard; door 10, and door-north, -east, -south, -west 18: a pen that faces that way; walk 27: where the guests' walk goes over one;
+//   two 88, two-round, two-back 40: two pens side by side, a guests' walk all the way round the one that is served from below, the ordinary back area on the ground behind the other
 //   evening, door-evening; serves, serves-near, too-far: what is laid over it while a pen or a yard is in the hand
 // From a person's own height: foot-mouth, foot-door, foot-way. And the triangles of each piece.
 // Prints and lettering are left out, and the lawn is of one colour: the page has them.

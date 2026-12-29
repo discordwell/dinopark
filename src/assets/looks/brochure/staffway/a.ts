@@ -67,9 +67,9 @@ function band(m: Cut, on: On, long: number, lit: Lit, pieces = 1): void {
     for (let i = 0; i < pieces; i++) { lay(ink, BAND.wide / 2 + 0.3, BAND.y, i / pieces, (i + 1) / pieces); lay(paper, BAND.wide / 2, BAND.y + 0.04, i / pieces, (i + 1) / pieces); lay(lemon, BAND.in / 2, BAND.y + 0.08, i / pieces, (i + 1) / pieces) }
     return
   }
-  // Four metres of way: a bar, and as much again of nothing.
-  const n = Math.max(1, Math.round(long / 4))
-  for (let i = 0; i < n; i++) { const [a, b] = [(i + 0.22) / n, (i + 0.78) / n]; lay(ink, BAND.wide / 2 + 0.3, BAND.y, a - 0.09 / n, b + 0.09 / n); lay(orange, BAND.wide / 2, BAND.y + 0.04, a, b) }
+  // A round spot every six metres, and nothing between.
+  const n = Math.max(1, Math.round(long / 6))
+  for (let i = 0; i < n; i++) { const [x, , z] = on(0, (i + 0.5) / n, 0); m.disc(ink, x, BAND.y, z, 2, 2, 12); m.disc(orange, x, BAND.y + 0.04, z, 1.6, 1.6, 12) }
 }
 /** The same round a door or before a mouth. */
 function halo(m: Cut, r: number, lit: Lit): void {

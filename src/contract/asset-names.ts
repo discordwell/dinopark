@@ -123,6 +123,7 @@ export const ASSETS = [
   { name: 'staff.tunnel', size: [CELL, 0.5, CELL], pivot: 'tile', clips: [], what: 'A square of the keepers’ tunnel, just under the grass, by the sides it goes on to.' },
   { name: 'staff.door', size: [8, 6, 8], pivot: 'base', clips: [], what: 'The keepers’ door inside a pen, that the tunnel comes up at.' },
   { name: 'staff.mouth', size: [CELL, 8, CELL], pivot: 'base', clips: [], what: 'Where keepers and their cart go down before a yard.' },
+  { name: 'walk.lookout', size: [CELL, 2.5, CELL], pivot: 'tile', clips: [], what: 'Paving and a rail between a walk and the side of a pen it runs along, a flower bed at either end.' },
   { name: 'ground.moat', size: [8, 2.5, 3], pivot: 'span', clips: [], what: 'The moat ditch inside a tier-3 wall bay.' },
   { name: 'plant.sea-almond', size: [8.5, 7.5, 8.5], pivot: 'base', clips: [], what: 'Sea almond tree in forest cells and habitat pens.' },
   { name: 'plant.areca', size: [7.2, 8.5, 7.2], pivot: 'base', clips: [], what: 'Areca palm in forest cells and along the walk.' },

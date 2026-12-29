@@ -1,0 +1,169 @@
+// The keepers' tunnels on the built page (src/game/builder/staffway.ts), the same views in each look: node tools/look/staffway-page.ts OUT LOOKS [names, by commas] [--zoo='seed=3&played=careful&days=14'] [--isle='seed=1&days=16'] [--cost] [--card]
+//   LOOKS, by commas: road (as the page is without the word), a, b. DIST=folder: a built page; without it dist/.
+//   zoo, zone, back (behind the pen farthest from its yard), door, mouth, hand (a pen in the hand), window (a pen's window open), evening, two (two pens, a walk round the one: staffway-park.ts), isle (a zone of the island)
+//   --cost   what a frame of each view costs: calls, triangles, and milliseconds until the graphics card has done with it, the least and the median of 60. --card: on this machine's own card, else in software
+import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { extname, join, resolve } from 'node:path'
+import { chromium, type Page } from 'playwright'
+import type { AreasHooks } from '../../src/game/areas/areasGame.ts'
+import type { RunHooks } from '../../src/game/running/runGame.ts'
+import { areaSpec } from '../../src/core/data/areas.ts'
+import { FB_SPECIES } from '../../src/core/data/frontBack.ts'
+import { act, type Action } from '../../src/core/frontback/actions.ts'
+import { KIND, TURNS, W, doorOf, isLane, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../src/core/frontback/park.ts'
+import { keeperSteps } from '../../src/core/frontback/rules.ts'
+import { MONTH_TICKS, months } from '../../src/core/running/clock.ts'
+import { keepPointerInPage } from '../proof/pagePointer.ts'
+import { twoPens } from './staffway-park.ts'
+
+type Win = Window & { __run?: RunHooks; __areas?: AreasHooks; __drawn?: { calls: number; tris: number; gl: WebGL2RenderingContext | null } }
+const args = process.argv.slice(2), [out = 'shots/staffway-page', looks = 'road,a,b', only = ''] = args.filter((a) => !a.startsWith('--'))
+const flag = (name: string, usual: string): string => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? usual
+const zoo = flag('zoo', 'seed=3&played=careful&days=14'), isle = flag('isle', 'seed=1&days=16'), cost = args.includes('--cost'), card = args.includes('--card')
+const names = only.split(',').filter(Boolean), wants = (n: string): boolean => names.length === 0 || names.includes(n)
+mkdirSync(out, { recursive: true })
+
+const dist = resolve(process.env.DIST ?? 'dist'), types: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' }
+const server = createServer((req, res) => {
+  const file = join(dist, decodeURIComponent((req.url ?? '/').split('?')[0]!))
+  if (!existsSync(file) || statSync(file).isDirectory()) return void res.writeHead(404).end()
+  res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' })
+  createReadStream(file).pipe(res)
+})
+await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+const { port } = server.address() as { port: number }
+const browser = await chromium.launch(card ? { channel: 'chromium', args: ['--use-angle=metal', '--ignore-gpu-blocklist'] } : { channel: process.env.HAND_CHANNEL || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+
+const plain = (_: string, v: unknown): unknown => (ArrayBuffer.isView(v) ? { cells: [...(v as Uint8Array)] } : v)
+const revived = (k: string, v: { cells?: number[] } | null): unknown => (v?.cells && ['kind', 'owner', 'pathParent', 'laneParent'].includes(k) ? (k === 'kind' ? Uint8Array.from(v.cells) : Int16Array.from(v.cells)) : v)
+const M = 24, mid = (c: number): { x: number; z: number } => ({ x: (xOf(c) + 0.5) * M, z: (yOf(c) + 0.5) * M })
+
+async function opened(query: string): Promise<Page> {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+  page.setDefaultTimeout(600_000)
+  await page.addInitScript(keepPointerInPage)
+  await page.addInitScript(() => {
+    const n = ((window as Win).__drawn = { calls: 0, tris: 0, gl: null as WebGL2RenderingContext | null })
+    for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'] as const) {
+      const was = WebGL2RenderingContext.prototype[name] as (...a: number[]) => void
+      ;(WebGL2RenderingContext.prototype as unknown as Record<string, unknown>)[name] = function (this: WebGL2RenderingContext, ...a: number[]) {
+        n.gl = this
+        n.calls++
+        n.tris += ((name.startsWith('drawE') ? a[1]! : a[2]!) * (name.endsWith('Instanced') ? a.at(-1)! : 1)) / 3
+        was.apply(this, a)
+      }
+    }
+  })
+  page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.message}`))
+  await page.goto(`http://127.0.0.1:${port}/index.html?${query}`)
+  return page
+}
+/** What a frame costs that is drawn again and again, `step` its hook. */
+const costOf = (page: Page, isleToo: boolean): Promise<string> => page.evaluate((onIsle) => {
+  const w = window as Win, n = w.__drawn!, step = (s: number): void => (onIsle ? w.__areas!.step(s) : w.__run!.step(s)), pixel = new Uint8Array(4)
+  for (let i = 0; i < 20; i++) step(1 / 60)
+  n.calls = n.tris = 0
+  step(1 / 60)
+  const said = `${n.calls} calls, ${Math.round(n.tris)} triangles`, ms: number[] = []
+  // The card has done with a picture when a point of it can be read.
+  const until = (): void => n.gl!.readPixels(0, 0, 1, 1, n.gl!.RGBA, n.gl!.UNSIGNED_BYTE, pixel)
+  until()
+  for (let i = 0; i < 60; i++) { const from = performance.now(); step(1 / 60); until(); ms.push(performance.now() - from) }
+  ms.sort((a, b) => a - b)
+  return `${said}, ${ms[0]!.toFixed(1)} ms at the least, ${ms[30]!.toFixed(1)} the median`
+}, isleToo)
+
+for (const look of looks.split(',')) {
+  const word = look === 'road' ? '' : `&tunnel=${look}`
+  const shot = async (page: Page, name: string, onIsle = false): Promise<void> => {
+    await page.screenshot({ path: join(out, `${name}-${look}.png`), timeout: 600_000 })
+    console.log(`${name} ${look}${cost ? `: ${await costOf(page, onIsle)}` : ''}`)
+  }
+  if (['zoo', 'zone', 'back', 'door', 'mouth', 'hand', 'window', 'evening', 'two'].some(wants)) {
+    const page = await opened(`day=run&headless=1&escape=none&${zoo}${word}`)
+    await page.waitForFunction(() => (window as Win).__run !== undefined)
+    const parkNow = async (): Promise<FbPark> => JSON.parse(await page.evaluate((f) => { const p = new Function(`return ${f}`)() as (k: string, v: unknown) => unknown; return JSON.stringify((window as Win).__run!.run().park, p) }, plain.toString()), revived) as FbPark
+    const step = (n = 8): Promise<void> => page.evaluate((k) => { for (let i = 0; i < k; i++) (window as Win).__run!.step(0.1) }, n)
+    let middle = { x: 0, z: 0 }
+    const measured = (p: FbPark): void => { const pens = [...p.kind.keys()].filter((c) => p.kind[c] === KIND.pen); middle = { x: (pens.reduce((s, c) => s + xOf(c), 0) / Math.max(1, pens.length)) * M, z: (pens.reduce((s, c) => s + yOf(c), 0) / Math.max(1, pens.length)) * M } }
+    /** The view on a place of the site, `near` a step of the wheel. */
+    const view = async (at: { x: number; z: number }, near: number): Promise<void> => { await page.evaluate(([e, s, n]) => (window as Win).__run!.look(e!, s!, n!), [at.x - middle.x, at.z - middle.z, near]); await step(14) }
+    const bare = await page.addStyleTag({ content: '.overlay { visibility: hidden !important }' })
+    let park = await parkNow()
+    measured(park)
+    const steps = keeperSteps(park), fed = park.pens.filter((p) => penEnds(p).back >= 0 && isLane(park.kind[penEnds(p).back]!) && steps[penEnds(p).back]! >= 0), far = (of: readonly FbPen[]): FbPen => of.reduce((a, b) => (steps[penEnds(b).back]! > steps[penEnds(a).back]! ? b : a))
+    // One whose back the day sees best, if there is one: to the south or the east.
+    const seen = fed.filter((p) => p.turn === 'north' || p.turn === 'west'), pen = far(seen.length ? seen : fed), back = mid(penEnds(pen).back), yard = park.buildings.find((b) => b.kind === 'yard') ?? park.buildings.find((b) => b.kind === 'lab')!
+    if (wants('zoo')) { await view({ x: middle.x, z: middle.z }, 7); await shot(page, 'zoo') }
+    if (wants('zone')) { await view(mid(doorOf(yard)), 5); await shot(page, 'zone') }
+    if (wants('back')) { await view(back, 2); await shot(page, 'back') }
+    if (wants('door')) { await view(back, 0); await shot(page, 'door') }
+    if (wants('mouth')) { await view(mid(doorOf(yard)), 1); await shot(page, 'mouth') }
+    if (wants('window')) {
+      await view(back, 4)
+      const at = await page.evaluate((c) => (window as Win).__run!.screenAt(c), pen.corner + (sideOf(pen) >> 1) * (W + 1))
+      if (at) { await bare.evaluate((e) => ((e as unknown as HTMLStyleElement).disabled = true)); await page.mouse.click(at.x, at.y); await step(4); await shot(page, 'window'); await page.keyboard.press('Escape'); await bare.evaluate((e) => ((e as unknown as HTMLStyleElement).disabled = false)) }
+    }
+    if (wants('hand')) {
+      // Rich, and a pen in the hand where it can stand and its keepers go some way for it.
+      await page.evaluate(() => { const r = (window as Win).__run!.run() as { park: FbPark }; r.park = { ...r.park, cashM: 500 } })
+      park = { ...park, cashM: 500 }
+      const species = 'gallimimus' as const, side = FB_SPECIES[species].side
+      const can = [...park.kind.keys()].flatMap((corner) => TURNS.flatMap((turn) => { const a: Action = { type: 'pen', species, corner, turn, fence: 'wire' }, got = act(park, a); if (!got.ok) return []; const p = got.park.pens.at(-1)!, n = keeperSteps(got.park)[penEnds(p).back]!; return n > 3 && n < 13 ? [{ corner, turn, n }] : [] })).sort((a, b) => b.n - a.n)
+      const best = can.find((c) => c.turn === 'north') ?? can[0]
+      if (!best) console.log('no room for a pen in the hand')
+      else {
+        const centre = best.corner + (side >> 1) * (W + 1)
+        await view(mid(centre), 5)
+        await page.locator('[data-b="sign:animals"]').first().evaluate((b) => (b as HTMLElement).click())
+        await step(3)
+        await page.locator(`[data-b="tile:${species}"], [data-b*="${species}"]`).first().evaluate((b) => (b as HTMLElement).click()).catch(() => console.log('no tile for it'))
+        await step(3)
+        const at = await page.evaluate((c) => (window as Win).__run!.screenAt(c), centre)
+        if (at) { await page.mouse.move(at.x - 30, at.y); await page.mouse.move(at.x, at.y); await step(6) }
+        await shot(page, 'hand')
+        await page.keyboard.press('Escape')
+        await step(3)
+      }
+    }
+    if (wants('evening')) {
+      await page.evaluate((id) => { const h = (window as Win).__run!; h.enter({ kind: 'evening', pen: id, ride: null, ahead: 1 } as never) }, pen.id)
+      const to = await page.evaluate(([m, s]) => { const h = (window as Win).__run!; return (Math.floor(h.run().tick / m!) + 1) * m! + s! }, [MONTH_TICKS, months(0.93)])
+      for (let i = 0; i < 40; i++) if (await page.evaluate(async (t) => { const h = (window as Win).__run!; h.skip(t - h.run().tick); if (h.run().escape) await h.answer(); return t - h.run().tick }, to) <= 0) break
+      await view(mid(doorOf(yard)), 4)
+      await shot(page, 'evening')
+    }
+    if (wants('two')) {
+      const two = twoPens(), its = await opened(`day=run&headless=1&escape=none&seed=7&played=careful&days=4${look === 'road' ? '' : `${word}.${two.plain}`}`)
+      await its.waitForFunction(() => (window as Win).__run !== undefined)
+      await its.addStyleTag({ content: '.overlay { visibility: hidden !important }' })
+      await its.evaluate(({ text, f }) => {
+        const revive = new Function(`return ${f}`)() as (k: string, v: never) => unknown, r = (window as Win).__run!.run() as { park: FbPark; parties: unknown[]; keepers: unknown[] }
+        const p = JSON.parse(text, revive as never) as FbPark
+        r.parties = []; r.keepers = []
+        r.park = { ...r.park, ...p, day: r.park.day }
+      }, { text: JSON.stringify(two.park, plain), f: revived.toString() })
+      measured(two.park)
+      await its.evaluate(([e, s]) => { const h = (window as Win).__run!; h.look(e!, s!, 5); for (let i = 0; i < 6; i++) h.step(0.1); h.skip(420); for (let i = 0; i < 20; i++) h.step(0.1); h.look(e!, s!, 5); for (let i = 0; i < 14; i++) h.step(0.1) }, [(two.at.x + 0.5) * M - middle.x, (two.at.y + 0.5) * M - middle.z])
+      await shot(its, 'two')
+      await its.close()
+    }
+    await page.close()
+  }
+  if (names.includes('isle')) {
+    const page = await opened(`areas=1&headless=1&${isle}${word}`)
+    await page.waitForFunction(() => (window as Win).__areas !== undefined)
+    await page.addStyleTag({ content: '.overlay { visibility: hidden !important }' })
+    const at = await page.evaluate(() => { const g = (window as Win).__areas!, a = [...g.isle().areas].sort((p, q) => q.site.pens.length - p.site.pens.length)[0]!, y = a.site.buildings.find((b) => b.kind === 'yard' || b.kind === 'lab')!; return { id: a.id, corner: y.corner } })
+    const s = areaSpec(at.id), c = mid(at.corner)
+    for (const [name, half] of [['isle', 150], ['isle-near', 60]] as const) {
+      await page.evaluate(({ id, v }) => { const g = (window as Win).__areas!; g.enter(id as never); g.look(v); for (let i = 0; i < 12; i++) g.step(0.05) }, { id: at.id, v: { x: s.x + c.x, z: s.z + c.z, half } })
+      await shot(page, name, true)
+    }
+    await page.close()
+  }
+}
+await browser.close()
+server.close()
+process.exit(0)

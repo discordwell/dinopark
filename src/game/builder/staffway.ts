@@ -5,11 +5,12 @@
  */
 import { STAFFWAY_LOOKS, doorVariant, mouthVariant, runVariant, type Door, type Lit, type Mouth, type Run, type StaffwayLook } from '../../assets/looks/brochure/staffway/index.ts'
 import type { AssetName } from '../../contract/asset-names.ts'
-import type { Disc, EntityView } from '../../contract/view.ts'
+import type { Disc, EntityView, GuestView } from '../../contract/view.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { KIND, TURNS, doorOf, isLane, penEnds, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
+import { KIND, TURNS, cellOf, doorOf, isLane, isPath, penEnds, sideOf, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
 import { joinMask } from '../../core/frontback/meadow.ts'
+import { createRng } from '../../core/rng.ts'
 import { keeperSteps } from '../../core/frontback/rules.ts'
 import { nextCell } from '../../core/frontback/ways.ts'
 
@@ -141,6 +142,31 @@ export function seenThere(park: FbPark, x: number, z: number): boolean {
 export function doorstep(p: FbPen): { readonly x: number; readonly z: number } {
   const d = doorAt(TURNS[(TURNS.indexOf(p.turn) + 2) % 4]!, gateOf(p)), [s, c] = [Math.sin(d.facing), Math.cos(d.facing)]
   return { x: d.x + s * 4.6 + c * 3.4, z: d.z + c * 4.6 - s * 3.4 }
+}
+
+/** The squares of the guests' walk that run along a side of a pen other than its front, where nothing of the works is above the ground: each with the side the pen lies to. */
+function roundPens(park: FbPark): { readonly pen: FbPen; readonly cell: number; readonly to: Turn }[] {
+  return !asked ? [] : park.pens.filter((p) => fromBelow(p.id)).flatMap((p) => {
+    const x0 = xOf(p.corner), y0 = yOf(p.corner), side = sideOf(p), { front } = penEnds(p)
+    return TURNS.flatMap((t) => (t === p.turn ? [] : Array.from({ length: side }, (_, i) => t === 'north' ? cellOf(x0 + i, y0 - 1) : t === 'south' ? cellOf(x0 + i, y0 + side) : t === 'west' ? cellOf(x0 - 1, y0 + i) : cellOf(x0 + side, y0 + i))
+      .flatMap((cell) => (cell >= 0 && cell !== front && isPath(park.kind[cell]!) ? [{ pen: p, cell, to: TURNS[(TURNS.indexOf(t) + 2) % 4]! }] : []))))
+  })
+}
+/** The rails people look in at all the way round a pen. On trial with the tunnels: no rule counts who stands there yet. */
+export const lookouts = (park: FbPark): EntityView[] => roundPens(park).map(({ pen, cell, to }) => {
+  const { x, z } = middle(cell)
+  return entity(`lookout:${cell}:${to}`, 'walk.lookout', x, z, { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[to], cell === penEnds(pen).back && isLane(park.kind[cell]!) ? 1 : 0, 'none', 0)
+})
+/** Metres to either side of a square's middle at which people stand at such a rail, and how far from the walk's middle. */
+const STAND = { along: [-7.6, -5.4, 5.2, 7.4, -1.2, 1.4], out: 8.6 } as const
+/** And those who stand there, by the square alone. */
+export function atRails(park: FbPark): GuestView[] {
+  return roundPens(park).flatMap(({ pen, cell, to }, k) => {
+    const rng = createRng(park.mapSeed).fork(`rail:${cell}:${to}`), { x, z } = middle(cell), [dx, dz] = TO[to], gap = cell === penEnds(pen).back
+    return STAND.along.slice(0, gap ? 4 : 6).flatMap((along, i): GuestView[] => (rng.next() < 0.3 ? [] : [{
+      x: x + dx * STAND.out + dz * (along + rng.next()), z: z + dz * STAND.out + dx * (along + rng.next()), facing: Math.atan2(dx, dz) + (rng.next() - 0.5) * 0.7, variant: (k * 5 + i * 7) % 12, clip: rng.next() < 0.25 ? 'wave' : 'idle',
+    }]))
+  })
 }
 
 /** What grows over a tunnel by itself keeps off the middle of it, where its gratings are, and off a mouth. */

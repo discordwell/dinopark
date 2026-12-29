@@ -28,7 +28,7 @@ import type { Party, Run } from '../../core/running/state.ts'
 import { strollAt } from '../../core/running/stroll.ts'
 import type { GuestView } from '../../contract/view.ts'
 import { cellCentre } from '../builder/fbScene.ts'
-import { doorstep, fromBelow, seenThere } from '../builder/staffway.ts'
+import { atRails, doorstep, fromBelow, seenThere } from '../builder/staffway.ts'
 import type { Walker } from '../builder/crowd.ts'
 import type { PlayNow } from '../builder/playParts.ts'
 import { childrenOf } from '../../core/running/playground.ts'
@@ -326,6 +326,7 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       people.push(...evening.frame(run, seconds, people.length, cheer.has(eveningNow(run)?.pen ?? -1)))
       // The six by name are one figure each, on the lane and off it (sixByDay.ts).
       const keepers = run.keepers.filter((k) => !six || k.who === undefined).map((k): GuestView => ({ ...laneKeeper(run, k, frac), variant: k.who === undefined ? k.id % 2 : KEEPER_SIX + k.who, ...(run.tick < k.feedUntil ? { clip: 'idle' as const } : {}) })).filter((k) => seenThere(run.park, k.x, k.z))
+      people.push(...atRails(run.park).map((g) => ({ ...g, y: 0 })))
       return { guests: people, keepers: [...keepers, ...crew(run)], play }
     },
     at: () => places,
