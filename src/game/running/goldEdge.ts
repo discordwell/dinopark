@@ -9,8 +9,8 @@ import type { RideHost } from './rideHand.ts'
 /** Pixels in from the window's edge it stands. */
 const IN = 40
 
-/** What is in the way of a ride in hand, red on the plan as it is under a pen. */
-export const redOf = (park: FbPark, fault: Refusal | null): { readonly cell: number; readonly colour: string; readonly opacity: number }[] => (fault ? struck(park, fault) : []).map((cell) => ({ cell, colour: '#b3261e', opacity: 0.7 }))
+/** What is in the way of a ride in hand, red on the plan as it is under a pen, and seen through the station that is held over it. */
+export const redOf = (park: FbPark, fault: Refusal | null): { readonly cell: number; readonly colour: string; readonly opacity: number; readonly through: true }[] => (fault ? struck(park, fault) : []).map((cell) => ({ cell, colour: '#b3261e', opacity: 0.7, through: true }))
 
 /** An eye, for what wants to be seen and does not take the view there by itself (runGame.ts, D263). */
 export const SEEN_EDGE = 'M-8 0Q0 -7.5 8 0Q0 7.5 -8 0ZM0 -3.2A3.2 3.2 0 1 0 0.01 -3.2Z'

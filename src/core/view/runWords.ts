@@ -136,7 +136,7 @@ export const HELD_BY: Readonly<Record<GaveUp, (n: number) => string>> = {
 /** What a pen's card says of its month. */
 export const PEN_SAYS = {
   /** One number, a whole month's as soon as there is one: three of them side by side judged nothing (the coordinator, 2026-12-28). */
-  looked: (now: number, before: number | null): string => (before === null ? `${now} so far this month.` : `${before} last month.`),
+  looked: (now: number, before: number | null): string => (before === null ? `${count(now, 'guest')} so far this month.` : `${count(before, 'guest')} last month.`),
   shut: 'Closed briefly after the escape.',
   filmed: 'Closed to guests this month.',
   path: 'No path to its front.',
@@ -383,7 +383,7 @@ const signed = (m: number): string => `${m < 0 ? '−' : '+'}$${Math.abs(m).toFi
  * buttons. `who`: its name; `animal`: its kind; `nth`: how many of this kind asked before, so that it is somebody else the
  * second time; `sure`: what the first button asks before it does what cannot be undone.
  */
-export const OFFER_SAYS: Readonly<Record<Offer['kind'], (o: { readonly who: string; readonly animal: string; readonly m: number; readonly nth: number }) => { readonly says: string; readonly yes: string; readonly sure?: string; readonly no: string }>> = {
+export const OFFER_SAYS: Readonly<Record<Offer['kind'], (o: { readonly who: string; readonly m: number; readonly nth: number }) => { readonly says: string; readonly yes: string; readonly sure?: string; readonly no: string }>> = {
   buyer: ({ who, m, nth }) => ({
     says: nth ? `A shipping man wants to buy ${who}.` : `A rancher wants to buy ${who}.`,
     yes: `Sell ${who} ${signed(m)}`, sure: `Sell ${who}?`, no: `Keep ${who}`,
