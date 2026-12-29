@@ -137,7 +137,7 @@ export function PARTY_SHORT(p: Party, names: readonly string[], now: number, sin
   const [a, b] = names, by = monthNamed(since + p.by), last = monthNamed(since + lastDayOf(p))
   switch (p.kind) {
     case 'sets': return p.sets!.piece === 'ride' ? `A ride past ${a}, by ${by}` : `${thingsOf(p.sets!).replace(/^./, (c) => c.toUpperCase())} ${whereOf(p.sets!, a!)}, by ${by}`
-    case 'sees': return `${p.how === 'water' ? `A resort with a view of ${a} and water` : p.how === 'window' ? `A resort with a view of ${a} and ${b}` : p.how === 'loop' ? `A riding trail past ${a}` : `Pen fronts of ${a} and ${b} next to each other`}, by ${by}`
+    case 'sees': return `${p.how === 'water' ? `A resort with a view of ${a} and water` : p.how === 'window' ? `A resort with a view of ${a} and ${b}` : p.how === 'loop' ? `A riding trail past ${a}` : `${a}’s and ${b}’s pen fronts side by side`}, by ${by}`
     case 'rail': return now === p.by ? `Private visit to ${a} this month` : `Private visit to ${a} in ${by}`
     case 'quiet': return now < p.by ? `Quiet island in ${by} and ${last}: only ${p.most} guests let in` : `${PARTY_QUIET(last)}: only ${p.most} guests let in`
   }
