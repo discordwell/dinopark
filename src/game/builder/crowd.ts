@@ -30,6 +30,8 @@ export interface Crowd {
   draw(people: readonly Walker[], seconds: number, size: number): boolean
   /** Makes `by` more copies ahead of a crowd of so many, of which the first is dressed as 0 is, the next as 1; false once there are enough. */
   warm(people: number, by: number): boolean
+  /** Lets go of the copies nobody has been drawn by since: a crowd that was larger does not come again. */
+  trim(): void
   dispose(): void
 }
 
@@ -95,6 +97,7 @@ export function createCrowd(parent: Object3D, asset: AssetName, outfits: number,
       }
       return false
     },
+    trim() { for (const list of spare) for (const copy of list.splice(0)) copy.dispose() },
     dispose() {
       release()
       for (const { copy } of copies) copy.dispose()

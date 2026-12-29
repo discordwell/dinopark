@@ -41,7 +41,7 @@ try {
   page.on('pageerror', (e) => says(`PAGE ERROR ${e.message}`))
   await page.goto(`${base}?areas=1&headless=1&seed=${seed}&days=${days}&morning=nobody`)
   await page.waitForFunction(() => '__areas' in window)
-  says(await page.evaluate(({ posts, ticks }) => {
+  says(await page.evaluate(({ posts, ticks, landing }) => {
     const g = (window as unknown as Hooked).__areas, r = g.run() as unknown as { isle: Isle }
     // Till guests are about again: the page opens on a morning with none.
     for (let left = ticks; left > 0; left -= 100) { g.skip(100); while (g.run().escape) { g.answer(); for (let i = 0; i < 60; i++) g.step(1 / 30) } }
@@ -53,7 +53,7 @@ try {
     for (let i = 0; i < 30 * 16; i++) { g.step(1 / 30); while (g.run().escape) g.answer() }
     // He, driven: along places of the island by W, his head turned as a hand turns it, no faster than an easy look and never at once.
     let yaw = 0, pitch = 0, vy = 0, vp = 0, was: { x: number; z: number } | null = null, w = false
-    const corner = (id: string): { x: number; z: number } => { const m = /@(-?\d+),(-?\d+)$/.exec(id); return m ? { x: Number(m[1]) * 240, z: Number(m[2]) * 240 } : { x: 240, z: 720 } }, wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
+    const corner = (id: string): { x: number; z: number } => { const m = /@(-?\d+),(-?\d+)$/.exec(id); return m ? { x: Number(m[1]) * 240, z: Number(m[2]) * 240 } : landing }, wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
     const he: Drive = {
       walk: [], look: null, most: 0,
       set(y) { yaw = y; pitch = 0; vy = vp = 0; was = null },
@@ -75,7 +75,7 @@ try {
     }
     ;(window as unknown as Hooked).__he = he
     return `the line laid: ${ok}; ${g.isle().areas.map((a) => `${a.id} ${g.parties(a.id).reduce((n, p) => n + p.size, 0)}`).join(', ')} guests about`
-  }, { posts, ticks }))
+  }, { posts, ticks, landing: { x: areaSpec('landing').x, z: areaSpec('landing').z } }))
   const isle = JSON.parse(await page.evaluate(() => JSON.stringify((window as unknown as Hooked).__areas.isle(), (_, v) => (ArrayBuffer.isView(v) ? { $: v.constructor.name, cells: [...(v as Uint8Array)] } : v))), (_, v) => (v?.cells && v.$ ? (v.$ === 'Uint8Array' ? Uint8Array : Int16Array).from(v.cells as number[]) : v)) as Isle
   const film = dry ? null : spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-crf', '20', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(out, 'cross.mp4')], { stdio: ['pipe', 'inherit', 'inherit'] })
   let pictures = 0, living = ''

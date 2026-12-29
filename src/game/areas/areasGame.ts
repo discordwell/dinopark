@@ -1476,6 +1476,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const nearby = createNearby(), makes = createMakes()
   /** Those of the last picture, for whoever plays the page by script. */
   let livingNow: readonly Living[] = []
+  /** Zones whose stage still has what he alone saw there, who is up again. */
+  let letsGo: HeartId[] = []
   const nearTalk = createNearTalk()
   let inHisWay: readonly Round[] = [], toWalk = false
   /** By day the arches between his zones are open to him, and the gondolas that go from one to another take him along; the night is one zone. */
@@ -1530,8 +1532,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       lines.far.fellows(active, [], clock)
       nearby.over()
       inHisWay = []
-      // What somebody in the zone he has come up from would like is said now, and not while he walked into it.
-      tellsOf(active)
+      // What only he saw who was down there is let go, a zone in a picture.
+      letsGo = r.isle.areas.map((a) => a.id)
+      // Out of a cabin over land that is nobody's he looks at the nearest that is his. What somebody there would like is said now, and not while he walked into it.
+      const over = hoverArea(from) ?? zonesRound(r.isle, from)[0]!.id
+      if (over !== active) setActive(over); else tellsOf(active)
       // The last picture he took from there is held up, for the empty frame (R400).
       if (shot !== null) { const url = shot; shot = null; fromSeat = true; camera.holds(url) }
     },
@@ -3102,8 +3107,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     })
     // What only he sees who walks there is made while he looks for the place, and after that for the zones he comes near: a little in each picture, after the ground he may come to walk on.
     const looksAt = spot ?? (toWalk ? (pointer && scene.groundAt(pointer.x, pointer.y)) ?? view : null)
-    if (!looksAt) makes.over()
-    else {
+    if (!looksAt) {
+      makes.over()
+      const id = letsGo.pop()
+      if (id) scene.stageOf(id)?.leaves()
+    } else {
+      letsGo = []
       const from = performance.now(), round = byDay() ? zonesRound(isle, looksAt) : [{ id: active, metres: 0 }], more = scene.walls()
       if (sits?.afoot) walkedOn.frame([...round.filter((z) => z.id === active), ...round.filter((z) => z.id !== active && z.metres < ROUND.near && alive.some((a) => a.id === z.id))].flatMap(({ id }) => { const s = scene.stageOf(id); return s ? [{ id, root: s.root, more: [...more.roots, lines.far.stands], laid: `${s.laid()}#${more.key}#${lines.far.laid()}` }] : [] }), READS_MS)
       makes.frame(round.filter((z) => z.metres < ROUND.comes).map((z) => z.id), (id) => scene.stageOf(id)?.readies(archesOf(id)) ?? NOTHING_MADE(), READS_MS - (performance.now() - from))

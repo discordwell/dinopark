@@ -33,7 +33,7 @@ const middle = (xs: readonly number[], k = 0.5): number => { const s = [...xs].s
 try {
   const page = await browser.newPage({ viewport: { width: 1512, height: 860 }, deviceScaleFactor: 2 })
   await page.addInitScript(keepPointerInPage)
-  await page.addInitScript(() => {
+  await page.addInitScript((landing) => {
     // What the graphics card is lent and has not been given back.
     const w = window as unknown as Hooked, gl = WebGL2RenderingContext.prototype as unknown as Record<string, (...a: unknown[]) => unknown>
     w.__lent = { buffers: 0, textures: 0 }
@@ -43,7 +43,7 @@ try {
       gl[drop] = function (this: unknown, ...x) { if (x[0]) w.__lent![k]--; return b.apply(this, x) }
     }
     w.__pace = (way, runs) => {
-      const g = w.__areas, corner = (id: string): { x: number; z: number } => { const m = /@(-?\d+),(-?\d+)$/.exec(id); return m ? { x: Number(m[1]) * 240, z: Number(m[2]) * 240 } : { x: 240, z: 720 } }
+      const g = w.__areas, corner = (id: string): { x: number; z: number } => { const m = /@(-?\d+),(-?\d+)$/.exec(id); return m ? { x: Number(m[1]) * 240, z: Number(m[2]) * 240 } : landing }
       let yaw = NaN, i = 1, on = 1, zone = g.zones().tray as string, was: { x: number; z: number } | null = null, clock = 0
       if (way) { if (runs) g.seat.press('ShiftLeft', true); g.seat.press('KeyW', true) }
       const it: Pacer = {
@@ -66,7 +66,7 @@ try {
       }
       return it
     }
-  })
+  }, { x: areaSpec('landing').x, z: areaSpec('landing').z })
   page.setDefaultTimeout(900_000)
   page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.message}`))
   await page.goto(`${base}?areas=1&headless=1&seed=${seed}&days=${days}`)
@@ -107,7 +107,8 @@ try {
   for (const p of paved) {
     await down(p.way[0]!, from.id, heads(p.way[0]!, p.way[1]!))
     const near = p.way.slice(0, p.way.indexOf(p.at)), long = near.slice(1).reduce((n, q, i) => n + Math.hypot(q.x - near[i]!.x, q.z - near[i]!.z), 0)
-    const [gone, over] = await page.evaluate((w) => { const he = (window as unknown as Hooked).__pace!(w, false); for (let i = 0; i < 60 * 60; i++) he.frame(1 / 60); (window as unknown as Hooked).__areas.seat.press('KeyW', false); return [he.gone, he.over] }, dir === resolve('.') ? p.way : near)
+    const [gone, over, at] = await page.evaluate((w) => { const he = (window as unknown as Hooked).__pace!(w, false), g = (window as unknown as Hooked).__areas; for (let i = 0; i < 60 * 60; i++) he.frame(1 / 60); g.seat.press('KeyW', false); const s = g.seat.where()!; return [he.gone, he.over, `${g.zones().tray} ${s.x.toFixed(1)},${s.z.toFixed(1)}`] as const }, dir === resolve('.') ? p.way : near)
+    if (args.includes('--tell')) console.log(`   ${p.at.x},${p.at.z}: ${gone.toFixed(0)} m in a minute, ${over} times over, at last in ${at}; the way ${p.way.map((q) => `${q.x},${q.z}`).join(' ')}`)
     if (gone! > 60 * 3 * 0.85 && (over! > 0 || dir !== resolve('.')) && long > 20) { way = p.way; line = p.way.indexOf(p.at); console.log(`the arch at ${p.at.x},${p.at.z}, ${long.toFixed(0)} m of paving before it`); break }
   }
   if (!way) throw new Error(`no arch of ${from.id} whose paving he can walk along`)
@@ -153,7 +154,7 @@ try {
     }, t + Math.PI)
     if (got) await measured('riding over', null, seconds * 1.5); else console.log('riding over: nothing takes him')
   }
-  if (laps > 0) {
+  if (laps > 0 && dir === resolve('.')) {
     const held = (): Promise<string> => page.evaluate(async () => { const w = window as unknown as Hooked & { gc?: () => void }; for (let i = 0; i < 4; i++) { w.gc?.(); await new Promise((r) => setTimeout(r, 300)) } const m = (performance as unknown as { memory: { usedJSHeapSize: number } }).memory; return `${(m.usedJSHeapSize / 1048576).toFixed(1)} MB held, ${w.__lent!.buffers} buffers and ${w.__lent!.textures} textures lent` })
     const goes = (n: number): Promise<number> => page.evaluate(({ over, n }) => { const he = (window as unknown as Hooked).__pace!(over, true); for (let i = 0; i < 60 * 900 && he.over < n; i++) he.frame(1 / 60); const g = (window as unknown as Hooked).__areas; g.seat.press('KeyW', false); g.seat.press('ShiftLeft', false); return he.over }, { over: way, n })
     const walk = async (): Promise<void> => { await down(way[0]!, from.id, heads(way[0]!, way[1]!)); await goes(2) }

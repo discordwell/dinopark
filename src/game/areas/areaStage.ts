@@ -145,6 +145,8 @@ export interface AreaStage {
   heard(): readonly { readonly sound: 'sky.cry' | 'sky.plunge'; readonly x: number; readonly z: number }[]
   /** Makes what only he sees who walks there, before he does: a thing at each asking. Together they are a tenth of a second in the picture in which he goes down. Nothing is made while the zone has not been drawn yet. */
   readies(arches: readonly Place[]): Generator<undefined, void>
+  /** He is up again: all of that is let go, and with it whoever was to be seen besides from beside. */
+  leaves(): void
   /** The sunk pens as he sees them now who is on his feet, in the site's metres: the lawn is open over them (looks/brochure/press.ts `setHoles`). */
   holes(): readonly { readonly x0: number; readonly z0: number; readonly x1: number; readonly z1: number; readonly deep: number }[]
   /** What stands there as it was last drawn, in one word: another word, and something else stands there. */
@@ -452,6 +454,16 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       if (banks) dugFor(banks, entityFor.site as FbPark, arches)
       yield
       while (guests.warm(BESIDE.most, WARMS)) yield
+    },
+    leaves() {
+      // One that has been drawn from above since has its hills and its fences as they are seen from there. One that hangs nowhere has not, and is laid anew when it is drawn next.
+      if (drops) { for (const m of [drops.mesh, drops.rope, drops.of.old]) m?.removeFromParent(); drops = null }
+      if (dug) for (const m of [dug.mesh, dug.rope]) { m.removeFromParent(); m.geometry.dispose() }
+      dug = null
+      if (banks && shown && shown !== banks.group) { shown.removeFromParent(); shown = null }
+      banks?.uncut()
+      if (!root.parent && guests.draw([], time, 1)) pass.movingKey = ''
+      guests.trim()
     },
     holes: () => drops?.pens.map((p) => ({ x0: p.x0 + LIP, z0: p.z0 + LIP, x1: p.x1 - LIP, z1: p.z1 - LIP, deep: p.deep })) ?? [],
     boards: () => seated,

@@ -22,6 +22,8 @@ export interface DayGround {
   banks(): Object3D
   /** Makes them ahead of that, a piece at each asking. */
   cut(): Generator<undefined, void>
+  /** He is up again: they are let go. */
+  uncut(): void
   /** What the land itself has standing there, for him: the high land's old cable. */
   readonly old: Object3D | undefined
   /** The day's scenery on it, with a fence on every side of the pens of `fenced`. The same views and the same set give the same answer. */
@@ -38,6 +40,7 @@ export function made(relief: Relief): DayGround & { dispose(): void } {
     group, relief, old,
     banks: () => (alone ??= reliefMesh(relief, false)),
     *cut() { if (alone) return; const cut = yield* reliefCut(relief, false); if (alone) cut.geometry.dispose(); else alone = cut },
+    uncut() { alone?.removeFromParent(); alone?.geometry.dispose(); alone = null },
     on(views, fenced) {
       const was = laid.get(views)
       if (was && was.fenced === fenced) return was.out

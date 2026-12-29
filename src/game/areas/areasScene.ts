@@ -503,7 +503,11 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     },
     toScreen: (x, z, y = 0) => isoScreenAt(camera, innerWidth, innerHeight, x - base.x, z - base.z, y),
     groundAt(px, py) { const g = isoGroundAt(camera, innerWidth, innerHeight, px, py); return g && { x: g.x + base.x, z: g.z + base.z } },
-    struck(id, px, py) { ray.setFromCamera(new Vector2((2 * px) / innerWidth - 1, 1 - (2 * py) / innerHeight), camera); return stages.get(id)?.struck(ray) ?? [] },
+    struck(id, px, py) { ray.setFromCamera(new Vector2((2 * px) / innerWidth - 1, 1 - (2 * py) / innerHeight), camera)
+      // And the gondolas that hang in no area's stage: whichever of the two is nearer to him.
+      const s = areaSpec(id), dx = s.x - base.x, dz = s.z - base.z, from = ray.ray.origin, off = (p: { readonly x: number; readonly y: number; readonly z: number }): number => Math.hypot(p.x + dx - from.x, p.y - from.y, p.z + dz - from.z)
+      return [...(stages.get(id)?.struck(ray) ?? []), ...(far ? ray.intersectObject(far.stands, true) : []).map((h) => ({ x: h.point.x - dx, y: h.point.y, z: h.point.z - dz }))].sort((a, b) => off(a) - off(b))
+    },
     up: (x, z) => (shownNow ? stages.get(shownNow)?.up(x, z) ?? 0 : 0),
     stageOf: (id) => stages.get(id),
     boards: (id) => boardsOnPage(stages.get(id)?.boards() ?? [], stage, camera).map((b) => ({ ...b, x: b.x + base.x, z: b.z + base.z })),
