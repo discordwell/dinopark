@@ -2,7 +2,7 @@
  * What the HAND on the page does, with the mouse and the keys, on an island of squares as a player has it. The scripted players lay by the rules alone and never through the page's hand: from 2026-12-27 to 28
  * no riding loop could be laid by hand, and no test and no table said so.
  * Before a version that touches the trays, the cards or the hand:
- *   OUT=shots node tools/areas/hands.ts tools stands --fresh --days=0 --seed=2      builds the page first; with DRIVE_NO_BUILD=1 it takes the dist/ that is there. On a rented machine, 4 GB; about 35 minutes for each kind of zone, so give each kind a run of its own (--kinds=landing, then stables, safari, aviary, hatchery, high, townroad, woods), four or more at once. It ends with 1 if anything FAILS: every such line is a red, to be looked at with its picture (OUT/fails-...jpg) before it is believed, for the tool has been wrong about as often as the game
+ *   OUT=shots node tools/areas/hands.ts tools stands --fresh --days=0 --seed=2      builds the page first; with DRIVE_NO_BUILD=1 it takes the dist/ that is there. On a rented machine, 4 GB; 40 to 60 minutes for each kind of zone, so give each kind a run of its own (--kinds=landing, then stables, safari, aviary, hatchery, high, townroad, woods), four or more at once. It ends with 1 if anything FAILS, if it breaks off or runs out of time (what it had not reached is then not asked, and no green). Every FAILS is to be looked at with its picture (OUT/fails-...jpg) before it is believed: the tool has been wrong more often than the game
  *   and the same with --kinds=high,townroad for the two zoos an island seldom has; `loop jeep` with --days=14 for the rides that need one that is played
  *   tools  every tool of every tray in one zone of each kind he has (--kinds=safari,aviary: of those alone, bought if he has none; --only=gondola,coaster: those tools), money in hand: pointed at where the rules would have it, clicked, and looked for in the zone
  *   stands what stands there: moved, taken back, sold or taken down by its card's own buttons, and whether what comes back is what the button said; every piece of the garden's shelf set down, moved and taken up
@@ -44,7 +44,7 @@ mkdirSync(out, { recursive: true })
 let failed = 0
 const says = (ok: boolean, what: string): void => { if (!ok) failed++; console.log(`${ok ? 'ok   ' : 'FAILS'} ${what}`) }
 
-await driveBuild(3000, async (page, url) => {
+await driveBuild(6000, async (page, url) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   page.on('pageerror', (e) => says(false, `the page threw: ${e.message}`))
   const step = (s: number): Promise<void> => page.evaluate((n) => { const g = (window as Hooked).__areas!; for (let left = n; left > 0.001;) { const d = Math.min(left, left > 1 ? 0.1 : 0.05); g.step(d); left -= d } }, s)
@@ -124,7 +124,7 @@ await driveBuild(3000, async (page, url) => {
     if (best === null) { console.log(`      ${id}: the rules know no range over the gate here`); continue }
     await look(id, 220)
     console.log(`      in the tray: ${await tray('range')}`)
-    await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .tools .tile')].find((b) => (b.textContent ?? '').includes('Fence new range'))?.click())
+    await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .tools .tile')].find((b) => (b.textContent ?? '').includes('New field'))?.click())
     await step(0.3)
     const [p, q] = [await spot(id, best.from), await spot(id, best.to)]
     await page.mouse.move(p.x - 5, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.2); await page.mouse.down(); await step(0.1)
@@ -195,7 +195,7 @@ await driveBuild(3000, async (page, url) => {
         return { i, a, cells: his.map((_, k) => his[(k * 151 + 47) % his.length]!) }
       }
       /** A cell brought into the middle of the window, whatever is in the hand: at the window's foot it may lie under an open tray, and the click takes another tile. */
-      const pan = async (c: number): Promise<void> => { await page.evaluate((v) => (window as Hooked).__areas!.look(v as never), { x: areaSpec(id).x + (xOf(c) + 0.5) * M, z: areaSpec(id).z + (yOf(c) + 0.5) * M, half: 200 }); await step(0.3) }
+      const pan = async (c: number, half = 200): Promise<void> => { await page.evaluate((v) => (window as Hooked).__areas!.look(v as never), { x: areaSpec(id).x + (xOf(c) + 0.5) * M, z: areaSpec(id).z + (yOf(c) + 0.5) * M, half }); await step(0.3) }
       const tells = async (what: string, was: Area, done: string, heard: string): Promise<boolean> => {
         const a = holds(await area(id)), b = holds(was), more = Object.keys(a).filter((k) => a[k]! > b[k]!)
         says(more.length > 0, `${id}: ${what}${more.length > 0 ? `, ${more.map((k) => `${k} ${b[k]} -> ${a[k]}`).join(', ')}${done}` : `; the hand said: ${heard || 'nothing'}`}`)
@@ -310,7 +310,10 @@ await driveBuild(3000, async (page, url) => {
           }
           const heard = await hand()
           await press('.ar .tools [data-action="shelf"][data-id="drawn"]'); await step(0.4)
-          await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button')].find((b) => (b.textContent ?? '').startsWith('Build it'))?.click()); await step(0.5)
+          const could = await page.evaluate(() => [...document.querySelectorAll<HTMLButtonElement>('button')].filter((b) => (b.textContent ?? '').startsWith('Build') || b.dataset.action === 'build').map((b) => `${b.textContent?.trim()} [${b.dataset.action ?? b.dataset.b ?? b.className}${b.disabled ? ', disabled' : ''}${b.getBoundingClientRect().width > 0 ? '' : ', unseen'}] in ${b.parentElement?.className}`))
+          console.log(`      ${id}: to press: ${could.join(' | ') || 'nothing'}`); await shot(`gondola-${kind}-before`)
+          await page.evaluate(() => (document.querySelector<HTMLElement>('.run-ride [data-action="build"]') ?? [...document.querySelectorAll<HTMLElement>('button')].find((b) => (b.textContent ?? '').startsWith('Build')))?.click()); await step(0.5)
+          await shot(`gondola-${kind}-after`)
           await tells(`a gondola of ${line.posts.length} posts`, a, '', heard)
         }
       }
@@ -353,7 +356,7 @@ await driveBuild(3000, async (page, url) => {
         await drop()
         const { a, cells } = await now(), bare = cells.filter((c) => a.site.kind[c] === KIND.free && a.site.terrain[c] === 'open' && !a.ride?.includes(c)).slice(0, 3)
         await tray('garden')
-        if (!(await press(`.ar .tools [data-action="shelf"][data-id="${piece}"]`))) { says(false, `${id}: ${what}: no such tile in the tray`); continue }
+        if (!(await press(`.ar .tools [data-action="shelf"][data-id="${piece}"]`))) { await shot(`fails-${kind}-${piece}`); says(false, `${id}: ${what}: no such tile in the tray, where there is ${(await words('.ar .tools')).slice(0, 160) || 'nothing'}`); continue }
         await step(0.3)
         for (const c of bare) { await click(id, c); if (holds(await area(id)).garden! > holds(a).garden!) break }
         await tells(what, a, '', await hand())
@@ -526,8 +529,11 @@ await driveBuild(3000, async (page, url) => {
       // ---------------------------------------------------------------- the garden: every piece of its shelf set down, moved, and taken up again
       await drop(); await tray('garden')
       const shelf = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ar .tools [data-action="shelf"]')].map((b) => b.dataset.id ?? ''))
+      // Without a piece in it nothing below would be asked, and the run would end as if all were well. (Where no animal lives yet the garden is not on offer.)
+      if ((await area(id)).site.pens.length === 0) console.log(`      ${id}: the garden: no animal lives here yet`)
+      else if (!shelf.some((k) => k in SCENERY)) { await shot(`fails-${kind}-garden`); says(false, `${id}: the garden's tray has no piece in it; there is ${(await words('.ar .tools')).slice(0, 160) || 'nothing'}`) }
       const on = async (s: Placed): Promise<{ x: number; y: number }> => { const m = middleOf(s); return page.evaluate(([x, z]) => (window as Hooked).__areas!.pageOf(x!, z!), [areaSpec(id).x + m.x, areaSpec(id).z + m.z]) }
-      const clicks = async (s: Placed): Promise<void> => { await pan(cellOf(sxOf(s.spot) >> 2, syOf(s.spot) >> 2)); const p = await on(s); await page.mouse.move(p.x - 6, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.3); await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3) }
+      const clicks = async (s: Placed, half = 200): Promise<void> => { await pan(cellOf(sxOf(s.spot) >> 2, syOf(s.spot) >> 2), half); const p = await on(s); await page.mouse.move(p.x - 6, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.3); await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3) }
       // Shared out over the kinds of zone, two or three to each: all of it in one (--garden) takes half an hour more.
       for (const [q, piece] of shelf.filter((k): k is SceneryKind => k in SCENERY).entries()) {
         if (some === '' && !args.includes('--garden') && q % 8 !== KINDS.indexOf(kind) % 8) continue
@@ -547,13 +553,15 @@ await driveBuild(3000, async (page, url) => {
         for (; k < at.length && !laid; k++) { await clicks(at[k]!); laid = await fresh() }
         if (!laid) { const heard = await hand(); await shot(`fails-${kind}-${piece}`); says(false, `${id}: ${what}; the hand said: ${heard || 'nothing'}`); continue }
         const paid = i.cashM - (await money())
-        await drop(); await clicks(laid)
+        // From high up the plate of an animal may lie over it and take the click: he goes nearer.
+        const opens = async (s: Placed): Promise<void> => { for (const half of [200, 90, 45]) { await drop(); await clicks(s, half); if ((await words('.run-piece [data-action="take"]')) !== '') return } }
+        await opens(laid)
         const label = await button('.run-piece [data-action="move"]')
         // Set down again it is a piece with a new number.
         const elsewhere = async () => (await area(id)).site.decor?.find((x) => x.kind === piece && !had.has(x.id) && x.spot !== laid!.spot)
         for (const to of at.filter((p) => p.spot !== laid!.spot)) { if (label === null || (await elsewhere())) break; await clicks(to) }
         const moved = await elsewhere(), before = await money()
-        await drop(); await clicks(moved ?? laid)
+        await opens(moved ?? laid)
         const take = await button('.run-piece [data-action="take"]'), left = (await area(id)).site.decor?.some((x) => x.id === (moved ?? laid!).id) === true, back = (await money()) - before
         const ok = moved !== undefined && moved.spot !== laid.spot && !left
         if (!ok) await shot(`fails-${kind}-${piece}`)
@@ -564,5 +572,7 @@ await driveBuild(3000, async (page, url) => {
     }
   }
 })
-console.log(failed === 0 ? 'all of it can be done by hand' : `${failed} FAIL`)
-process.exitCode = failed === 0 ? 0 : 1
+// An error of the page or of this tool ends the task early, and driveBuild has said so with a 1: until 2026-12-28 it was written over here, and a run that broke off read as if all were well.
+const broke = process.exitCode === 1
+console.log(`${broke ? 'BROKE OFF: what comes after the last line was not asked' : failed === 0 ? 'all of it can be done by hand' : `${failed} FAIL`}; ${Math.round(performance.now() / 60_000)} minutes`)
+process.exitCode = broke || failed > 0 ? 1 : 0
