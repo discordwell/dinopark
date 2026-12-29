@@ -5,6 +5,7 @@
  * of the rule reads nothing else of the park.
  */
 import type { PenId, SiteCell } from '../../../contract/ids.ts'
+import type { LaidBy } from '../../../contract/journey.ts'
 import type { LandSide } from '../../../contract/land.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { FenceTier, LaidByDay, ParkState } from '../../../contract/park.ts'
@@ -136,7 +137,8 @@ export function outOf(box: Bounds, p: Vec2): Vec2 {
   return SIDES.reduce((a, b) => (gap(b.out) < gap(a.out) ? b : a)).out
 }
 
-export function siteOf(level: BreachLevel, park: ParkState): Site {
+/** `laidBy`: a leg begun under older rules, laid by those. */
+export function siteOf(level: BreachLevel, park: ParkState, laidBy?: LaidBy): Site {
   const m = level.cellWorldMetres
   const kept = level.houses?.area ?? []
   const centre = (c: SiteCell): Vec2 => cellCentreWorld(c, m)
@@ -250,9 +252,12 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     if (next !== undefined && next !== c) steps.add(pairKey(c, next))
   })
   const free = (c: number): boolean => use[c] === 'open'
+  // Under a guests' deck that stands on a walk over the river that runs in a pipe, and the ground is level: the deck's foot was on its bed, and from its planks nobody saw over the fence (3 of 1332 zones, 2026-12-29).
+  const wet = overWater(use)
+  if (laidBy === undefined) for (const c of deckedOver(park, wet)) wet.delete(c)
   return {
     m, bounds: { min: { x: 0, z: 0 }, max: { x: SITE.width * m, z: SITE.height * m } }, use, pens, zones, steps, spots, pads, kept, doors: level.houses?.doors ?? [],
-    lanes: new Set([...lane].filter((c) => !oneWay.has(c) &&(use[c] === 'lane' || use[c] === 'walk') && (way === undefined || distance(centre(c as SiteCell), way.town.gate.at) > m / 2) && !underStairs.some(({ box: b }) => { const q = cellBox(c as SiteCell); return b.min.x < q.max.x && b.max.x > q.min.x && b.min.z < q.max.z && b.max.z > q.min.z }))), doorsOfLanes: laid?.doors ?? [], burn: new Set<number>(way?.lamps ?? []), wet: overWater(use), leaves: way && lastSteps(way.town.gate),
+    lanes: new Set([...lane].filter((c) => !oneWay.has(c) &&(use[c] === 'lane' || use[c] === 'walk') && (way === undefined || distance(centre(c as SiteCell), way.town.gate.at) > m / 2) && !underStairs.some(({ box: b }) => { const q = cellBox(c as SiteCell); return b.min.x < q.max.x && b.max.x > q.min.x && b.min.z < q.max.z && b.max.z > q.min.z }))), doorsOfLanes: laid?.doors ?? [], burn: new Set<number>(way?.lamps ?? []), wet, leaves: way && lastSteps(way.town.gate),
     // Nor does a kiosk of the day's walk stand in the middle of the way in from the gate to the road, which by day is an arch and no gate (672: island 47, 2026-12-28, one eight metres before it: he went by it at its side).
     day: laid ? { ...laid, growth: laid.growth.filter((p) => free(p.cell)), beside: laid.beside.filter(({ at }) => way === undefined || !beforeGate(way, at)) } : { walk: use.flatMap((u, c) => (u === 'walk' || u === 'square' ? [c as SiteCell] : [])), lane: [...lane] as SiteCell[], ride: [], growth: growsOn(park, free), lamps: [], beside: [], houses: [] },
     ridges: use.flatMap((u, c) => ((u === 'open' || u === 'forest') && park.terrain[c] === 'ridge' ? [centre(c as SiteCell)] : [])),
@@ -289,8 +294,8 @@ const walkedAlong = (walk: ReadonlySet<number>, lane: ReadonlySet<number>): numb
 /** Whether a place is in the middle of the way in from the gate to the road, as wide as the walk there. */
 const beforeGate = (way: NonNullable<BreachLevel['way']>, p: Vec2): boolean => { const f = gateFrame(way, p); return f.out > -1 && f.out < TOWN_GATE.way.out && Math.abs(f.across) < TOWN_GATE.gap.half }
 
-/** And those a guests' deck before a pen stands on: by day it stands on the level, and with the lane sunk under it its foot was on that floor, two metres and more down (687, 2026-12-28: 12 of 373 zones with lanes). */
-const deckedOver = (park: Pick<ParkState, 'views'>, lane: ReadonlySet<number>): number[] => park.views.flatMap((v) => (v.kind === 'glass' ? [] : v.cells.filter((c) => lane.has(c))))
+/** Those of some squares a guests' deck before a pen stands on. Of his lanes: by day it stands on the level, and with the lane sunk under it its foot was on that floor, two metres and more down (687, 2026-12-28: 12 of 373 zones with lanes). */
+const deckedOver = (park: Pick<ParkState, 'views'>, of: ReadonlySet<number>): number[] => park.views.flatMap((v) => (v.kind === 'glass' ? [] : v.cells.filter((c) => of.has(c))))
 
 /** The squares a walk, a lane or a strip of ground lies on over the river, which runs on under it. */
 function overWater(use: readonly Use[]): Set<number> {

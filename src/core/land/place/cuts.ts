@@ -36,7 +36,8 @@ export function outOfCuts(c: Pick<Cuts, 'pits' | 'ways'>, p: Vec2): number {
   return outOfWays(c.ways, p.x, p.z, d)
 }
 
-export function dig(site: Site, tiles: Tiles): Cuts {
+/** `gateWay`: the way in from the zone's gate, in which no court is dug (gateWay.ts `gatesWay`). */
+export function dig(site: Site, tiles: Tiles, gateWay?: Bounds): Cuts {
   const cuts: Cuts = { pits: [], ways: [], ramps: [], level: [], haha: [], heads: [], shut: [] }
   for (const p of site.pens) {
     cuts.pits.push({ id: `pen:${p.id}`, box: p.box, y: p.sunk ? penY(p) : 0, round: 0, pen: p.id })
@@ -47,7 +48,7 @@ export function dig(site: Site, tiles: Tiles): Cuts {
   for (const w of roads) tiles.line(w.at, w.half + 1.2, LAND.price.road)
   for (const p of site.pens) if (p.sunk && p.hatch !== null) {
     cuts.level.push({ ...p.hatch.gate.inside, y: penY(p) })
-    if (!own.has(p)) court(site, tiles, cuts, p)
+    if (!own.has(p)) court(site, tiles, cuts, p, gateWay)
   }
   for (const w of roads) stepsAlong(site, tiles, cuts, w)
   for (const p of site.pens) if (p.sunk) waysOutOf(site, tiles, cuts, p)
@@ -81,12 +82,14 @@ const outOfCutsBut = (c: Cuts, pen: SitePen, p: Vec2): number => outOfCuts({ pit
 // ---------------------------------------------------------------- a gate with no lane
 
 /** A small court before a keepers' gate, with steps up. */
-function court(site: Site, tiles: Tiles, cuts: Cuts, p: SitePen): void {
+function court(site: Site, tiles: Tiles, cuts: Cuts, p: SitePen, gateWay: Bounds | undefined): void {
   const { gate, out } = p.hatch!
   const y = penY(p)
   const side = { x: -out.z, z: out.x }
   const corners = [add(gate.at, scale(side, -COURT.wide)), add(add(gate.at, scale(side, COURT.wide)), scale(out, COURT.deep))]
   const box = { min: { x: Math.min(corners[0]!.x, corners[1]!.x), z: Math.min(corners[0]!.z, corners[1]!.z) }, max: { x: Math.max(corners[0]!.x, corners[1]!.x), z: Math.max(corners[0]!.z, corners[1]!.z) } }
+  // Nor is one dug in the way in from the zone's gate, which is level from the gate on: that pen stands level too. Whoever went straight at the gate stood two metres down before it (693: 381, 1017; 2026-12-29).
+  if (gateWay !== undefined && box.min.x < gateWay.max.x && box.max.x > gateWay.min.x && box.min.z < gateWay.max.z && box.max.z > gateWay.min.z) { cuts.shut.push(p.id); return }
   cuts.pits.push({ id: `court:${p.id}`, box, y, round: 0 })
   // It is left by steps, however tight. Where none go the pen is not sunk at all (lay.ts): whoever came out by its gate stood in a pit whose only
   // way on was back through the pen, and two scripted players spent forty minutes in one.

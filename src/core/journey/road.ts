@@ -220,8 +220,8 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   const packs = pairsOf(spec, lies, huts, jeeps.blocks.map((b) => b.at), shut, (p) => ends.inside(p) > 6 && (open?.field.his ?? []).every((h) => distance(h.at, p) > FIELD.his.shuns))
   const lead: SpeciesId = 'velociraptor'
   const big = town === undefined || spec.big === undefined ? null : bigOn(spec.big, lies)
-  // One begun before R437 is the ground it was to the last bit (nightKeep.ts goes on on it then), so its mark is no part of it.
-  const { byChance: _, ...own } = spec
+  // One begun before R437 is the ground it was to the last bit (nightKeep.ts goes on on it then), so its mark is no part of it; nor is that of one laid by the rules of an older version.
+  const { byChance: _, laidBy: _by, ...own } = spec
   const road: RoadLevel = { spec: own, ends: lies.ends, fork: lies.fork, lines: lies.lines, ...(lies.prints === undefined ? {} : { prints: lies.prints }), ...(lies.stubs.length === 0 ? {} : { stubs: lies.stubs.map(({ arm: _a, along: _l, ...s }) => s) }), country: countryOf(spec), jeeps: jeeps.jeeps, blocks: jeeps.blocks, posts, ...(turns.length === 0 ? {} : { turns }), labels, ...(shut.length === 0 ? {} : { shut }), ...(past === undefined ? {} : { town: past }), ...(open === null ? {} : { field: open.field }) }
   const rounds = ROAD_LIFE.hut.rounds[Math.min(3, spec.late)]!
   const bare: BreachLevel = {

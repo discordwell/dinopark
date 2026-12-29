@@ -74,6 +74,10 @@ export function alongWay(way: Pick<LandWay, 'at'>, x: number, z: number): { d: n
   return { d: sqrt(best), y }
 }
 
+/** Whether a way of that kind, or a bridge, goes by the middle of a square: what is his by day lies there by night. `id`: only one whose name begins so. */
+export const liesBy = ({ ways, crossings }: Pick<LandLevel, 'ways' | 'crossings'>, kind: LandWay['kind'], at: Vec2, id = ''): boolean =>
+  ways.some((w) => w.kind === kind && w.id.startsWith(id) && alongWay(w, at.x, at.z).d < LAND.bends) || crossings.some(({ a, b }) => alongWay({ at: [[a.x, a.z, 0], [b.x, b.z, 0]] }, at.x, at.z).d < LAND.bends)
+
 /** The boxes round some lines, four numbers each, for who asks which of them come near a place: most are out of the question by their box. Kept by the list, which does not change. */
 const boxed = new WeakMap<readonly unknown[], Float64Array>()
 export function boxesOf(lines: readonly Pick<LandWay, 'at'>[]): Float64Array {
