@@ -134,11 +134,12 @@ function along(act: BreachAct, seconds: number, each: (a: BreachAct) => void = (
 }
 
 describe('the entrance of a zone he has seen to', () => {
-  // 689: with several to one road one stood 431 m of the map off; and by the road from the hatchery the cliffs' has no place nearer than 206.
+  // 689: with several to one road one stood 431 m of the map off; and by the road from the hatchery the cliffs' stood 206 off, for on most of these grounds it has no place nearer.
   it.each([1, 2, 3, 4])('%i: one on a road at the most, close by where his map has it, or none', (seed) => {
     for (const [of, to, areas] of ROADS) {
       const { spec, lines, fork, prints, shut = [] } = roadNight(specOf(seed, of, to, [...areas, ...areas].map((area) => ({ area, near: true as const }))), from).level.road!, arms = armsOnIsle(lines, fork, to.map((t) => wayBetween(spec, t)), prints)
-      expect(shut, `${of} to ${to.join()}`).toHaveLength(of === AT.hatchery ? 0 : 1)
+      if (of === AT.hatchery) expect(shut.length).toBeLessThanOrEqual(1)
+      else expect(shut, `${of} to ${to.join()}`).toHaveLength(1)
       for (const g of shut) expect(offItsPlace(arms, goesBy(spec, g.area).find((o) => o.arm === g.arm)!, g)).toBeLessThanOrEqual(SHUT_GATE.near.at(-1)![1])
     }
   }, 240_000)

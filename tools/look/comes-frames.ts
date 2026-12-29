@@ -1,6 +1,6 @@
 // Usage: node tools/look/comes-frames.ts OUT --nights=1/20/2.0.0;3/42/1.0 [--player=squares] [--keep=DIR] [--size=800x450] [--at=54,34,25,-17] [--stance=walk|crouch] [--stops] [--dry]
 // The animal that comes along its fence as he goes by the shut entrance of a zone of his (R381; core/breach/dear.ts), from the road, by the light the night has. Each night: ISLAND/MONTH/ARMS, the arm he takes on each road till one
-// has it behind an entrance. He walks that road (`--stops`: and stands still where he has it beside him), every hunter dead; a picture as he is so many metres (`--at`) before the gate's middle, along it: of its fence the first, and
+// has it behind an entrance. He walks that road (`--stops`: and stands still where he has it beside him), every hunter dead; a picture as he is so many metres (`--at`) before the gate's middle, along it: of the entrance the first, and
 // of the animal the others, less than nothing being past the gate; each with its draw calls and triangles. `--dry`: no pictures, a line a second of where both are.
 // `--fps`: no pictures; the same places as states for tools/look/see-fps.ts, each with the entrance and on the same road without it, and their names.
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -19,7 +19,7 @@ import { groundAt } from '../../src/core/ground/world.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
 import { layLeg, legAfter } from '../../src/core/journey/legs.ts'
 import { metresOf, pointAlong, yawAlong } from '../../src/core/journey/roadLine.ts'
-import { byGate, inGateFrame, nearEnd } from '../../src/core/journey/shutGates.ts'
+import { byGate, inGateFrame } from '../../src/core/journey/shutGates.ts'
 import { driveBuild, root } from '../drive.ts'
 import { isleOf } from '../play/journey.ts'
 
@@ -68,7 +68,7 @@ function walked({ act, gate, at, name }: ReturnType<typeof roadOf>): readonly Sh
   console.log(`  nearest ${Math.min(...out_.map((x) => x.far)).toFixed(1)} m; ${(['comes', 'stands'] as const).map((w) => `${w} ${(seen.filter((x) => x.does === w).length / TICK_HZ).toFixed(0)} s`).join(', ')}`)
   return (flags.get('at') ?? '54,34,25,-17').split(',').map(Number).flatMap((metres, i): Shot[] => {
     const x = seen.find((q) => inGateFrame(gate, q.act.breach.player.at).x * gate.from <= metres)
-    return x === undefined ? [] : [{ act: x.act, to: i === 0 ? byGate(gate, (nearEnd(gate) + gate.from * SHUT_GATE.wing) / 2, 0) : x.act.breach.dears![0]!.at, high: 2, what: `${name}-${i}` }]
+    return x === undefined ? [] : [{ act: x.act, to: i === 0 ? byGate(gate, gate.from * SHUT_GATE.wing, 0) : x.act.breach.dears![0]!.at, high: i === 0 ? 3 : 2, what: `${name}-${i}` }]
   })
 }
 /** His eyes on it. */
