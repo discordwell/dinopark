@@ -27,7 +27,7 @@ import { jeepGateCells, rangeNight, starvesIn } from '../../core/areas/range.ts'
 import { guestsIn, livingIn, looseBy, looseIn, namelessIn, type Living } from '../../core/areas/roamers.ts'
 import { readIsle, type AreaReading, type IsleReading, type RangeReading } from '../../core/areas/reading.ts'
 import { billsM, leaseShareOf } from '../../core/areas/day.ts'
-import { areaName, areaOf, inWords, nameOf, waysOn, type Area, type Isle, type Range } from '../../core/areas/state.ts'
+import { areaName, areaOf, inWords, waysOn, type Area, type Isle, type Range } from '../../core/areas/state.ts'
 import { placeOnIsle } from '../../core/journey/place.ts'
 import { USE, type Use } from '../../core/data/squares.ts'
 import { TOWER_ICON } from '../builder/towerIcon.ts'
@@ -38,6 +38,7 @@ import type { Genes } from '../../core/data/genes.ts'
 import { penById, sideOf, type FbPen } from '../../core/frontback/park.ts'
 import { emptyOf, emptyPens } from '../../core/areas/empty.ts'
 import type { Shelf as OwnShelf, Tile, Where } from '../../core/areas/where.ts'
+import type { Holding } from '../../core/areas/eachBrings.ts'
 import type { Wish } from '../../core/areas/wishes.ts'
 import { BUTTON, PART_NAME, animalName } from '../../core/view/fbWords.ts'
 import { cannot, unpaid } from '../builder/no.ts'
@@ -54,6 +55,7 @@ import type { PartyRow } from './partyView.ts'
 import { shelfTiles, type Shelf } from '../builder/shelves.ts'
 import { barPage } from '../bar/bar.ts'
 import { boxOf, windowPlace } from '../bar/window.ts'
+import { ASIDE } from '../bar/style.ts'
 import { clearOf } from './clearOf.ts'
 import { cardArticle } from './cardArticle.ts'
 import { houseBy, houseHtml } from './houseCard.ts'
@@ -68,6 +70,7 @@ import type { Folk } from '../../core/data/folk.ts'
 import { PLACE } from '../../core/view/runWords.ts'
 import { emptyCard, spotAt } from './lostUi.ts'
 import { HOST_CSS, hostBill, hostSwitch, roomsHtml } from './hostUi.ts'
+import { MONEY_CSS, createMoneyTable } from './moneyTable.ts'
 import { hostSees } from '../../core/areas/host.ts'
 import type { ResortOffer } from '../../core/areas/hostOffer.ts'
 import { TOWN_WORDS } from './townPost.ts'
@@ -197,6 +200,8 @@ export interface UiHandlers {
   land(use?: Use): void
   /** An animal of the player's looked for: the view goes to it. */
   find(area: HeartId, pen: number): void
+  /** To a thing of a zone, whatever it is, with its window open. */
+  goes(to: Holding): void
   close(): void
   act(name: string, data: DOMStringMap): void
   /** A click in the garden's tab. */
@@ -305,11 +310,7 @@ const CSS = `
 .ar .area button{background:var(--gold);border:2px solid var(--ink);box-shadow:1px 2px 0 #0326334d;font-size:15px}
 .ar .float{position:absolute;transform:translate(-50%,-50%);font:900 18px system-ui;color:#fff;background:var(--bad);border-radius:7px;padding:1px 9px;white-space:nowrap}
 .ar .float.good{background:var(--good)}
-.ar .acct{right:8px;bottom:56px;width:300px;padding:8px 10px}
-.ar .acct table{border-collapse:collapse;width:100%}.ar .acct td{padding:1px 2px}.ar .acct td.n{text-align:right}
-.ar .acct small{display:block;font-size:11.5px;line-height:1.25}
 .ar .card .men{display:flex;align-items:center;gap:5px;margin:5px 0}.ar .card .men .face{width:34px;height:34px;flex:none;border-radius:50%;overflow:hidden;border:2px solid var(--ink);background:#d6edb0}.ar .card .men .face svg{width:100%;height:100%;display:block}
-.ar .acct tr.sum td{border-top:1.5px solid var(--ink);font-weight:800}
 /* In a small window, or with large words: what stands at the left keeps clear of the strip of days, and the signs over the island of each other. */
 @container page (max-width:1100px){
   .ar .tools{top:120px;max-height:calc(100% - 212px)}
@@ -346,7 +347,7 @@ const TURNED: ReadonlySet<Tool['kind']> = new Set(['crate', 'pen', 'building', '
 export interface AreasUi {
   draw(m: UiModel): void
   /** What each area brings and costs, shown or put away. */
-  account(): void
+  account(show?: boolean): void
   readonly el: HTMLElement
   /** What stands over the ground on the left and by a clicked thing: nothing said over a head is drawn across it. */
   readonly panels: readonly HTMLElement[]
@@ -370,14 +371,12 @@ export function placesKept(was: readonly (number | null)[], keys: readonly numbe
 export const ridersOf = (a: Pick<AreaReading, 'comfort' | 'road'>, r: Pick<RideReading, 'wanted' | 'saddles'>): number => Math.round(Math.min(r.wanted, r.saddles) * a.comfort * a.road)
 /** What keeps guests from seeing the pteranodons; null while they do. */
 const netLacks = (s: SkyReading, flyers: number): string | null => (s.wanted > 0 ? null : !flyers ? 'No pteranodons' : !s.lookouts.length ? 'Needs a lookout' : s.lookouts.some((l) => l.joined) ? 'No lookout sees the net' : 'No path to the lookout')
-/** What a month costs for guards and strong fences over the whole island, $M: a row of its own wherever the bills stand (R373). */
-const guardsOf = (r: IsleReading): number => r.areas.reduce((n, a) => n + a.guardsM, 0)
 /** The island's rows under the zoo's clock: what a month costs and brings, which opens the account, and the bank. `inM`: what has come in over the last month. */
 export const footOf = (isle: Isle, r: IsleReading): string => {
   // What went out by its lines stands over it (bar/books.ts); here what is still to come, and the bank.
   const net = r.takesM - r.costsM, larger = hostBill(isle)
   return `<div class="isle-foot">${larger ? `<div class="bills"><span>${larger.what}</span><b class="n">${moneyDelta(-larger.m)}</b></div>` : ''}<button class="net ${net < 0 ? 'bad' : 'good'}" data-do="acct" title="What each zone brings and costs">If nothing changes: ${moneyDelta(net)} a month &#9656;</button>` +
-    `<div class="loan"><span title="${`Interest: ${moneyDelta(-LOAN.stepM * LOAN.dayShare)} a month per $${LOAN.stepM}M`}">Loan <b>$${isle.loanM}M</b></span><button data-do="repay" ${isle.loanM < LOAN.stepM ? cannot(isleNo(isle, { do: 'loan', take: false }, { code: 'bank' })) : isle.cashM < LOAN.stepM ? unpaid(LOAN.stepM) : ''} title="Pay back $${LOAN.stepM}M" aria-label="Pay back">−</button><button data-do="borrow" ${isle.loanM >= loanMostM(isle) ? cannot(isleNo(isle, { do: 'loan', take: true }, { code: 'bank' })) : ''} title="Borrow $${LOAN.stepM}M" aria-label="Borrow">+</button></div></div>`
+    `<div class="loan"><span title="${`Interest: ${moneyDelta(-LOAN.stepM * LOAN.dayShare)} a month per $${LOAN.stepM}M`}">Loan <b>$${isle.loanM}M</b>${isle.loanM >= loanMostM(isle) ? ' (limit)' : ''}</span><button data-do="repay" ${isle.loanM < LOAN.stepM ? cannot(isleNo(isle, { do: 'loan', take: false }, { code: 'bank' })) : isle.cashM < LOAN.stepM ? unpaid(LOAN.stepM) : ''} title="Pay back $${LOAN.stepM}M" aria-label="Pay back">−</button><button data-do="borrow" ${isle.loanM >= loanMostM(isle) ? cannot(isleNo(isle, { do: 'loan', take: true }, { code: 'bank' })) : ''} title="Borrow $${LOAN.stepM}M" aria-label="Borrow">+</button></div></div>`
 }
 
 /** The same in the first month, for whoever looks for it. */
@@ -387,7 +386,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const el = document.createElement('div')
   el.className = 'ar'
   const style = document.createElement('style')
-  style.textContent = CSS + BROOD_CSS + HOST_CSS
+  style.textContent = CSS + BROOD_CSS + HOST_CSS + MONEY_CSS
   el.append(style)
   host.append(el)
   const panel = (cls: string): HTMLDivElement => { const p = document.createElement('div'); p.className = cls; el.append(p); return p }
@@ -403,6 +402,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const stands = windowPlace(card, '.h', true, () => asked)
   acct.hidden = true
   let acctOpen = false
+  const table = createMoneyTable((t) => on.goes(t))
   // It lay over the letters and stayed there (day-4, D154): it goes with the next press on anything else.
   window.addEventListener('pointerdown', onElsewhere, { capture: true })
   function onElsewhere(e: PointerEvent): void { if (acctOpen && !(e.target instanceof Element && (acct.contains(e.target) || e.target.closest('[data-do="acct"]')))) acctOpen = false }
@@ -439,6 +439,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     // The garden's tiles are the zoo's own, and name their clicks as its palette does.
     const g = e.target instanceof Element ? e.target.closest<HTMLElement>('.tools [data-action]') : null
     if (g) return on.garden(g.dataset.action!, g.dataset)
+    const inTable = e.target instanceof Element ? e.target.closest<HTMLElement>('.acct [data-money]') : null
+    if (inTable) return table.press(inTable.dataset)
     // Between two tiles of the list lies a strip of four pixels: a click on it is the nearer tile's (day-2, 2026-12-24: "a click on an animal in the list does nothing and says nothing", twice at one place).
     const under = (dx: number, dy: number): HTMLElement | null => document.elementFromPoint(e.clientX + dx, e.clientY + dy)?.closest<HTMLElement>('.tools .tile[data-a]') ?? null
     const t = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-a]') ?? (e.target.closest('.tools') && e.isTrusted ? under(0, -4) ?? under(0, 4) ?? under(-4, 0) ?? under(4, 0) : null) : null
@@ -625,10 +627,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
 
   const drawAcct = (m: UiModel): void => {
     hidden(acct, !acctOpen)
+    ASIDE.wide = acctOpen ? acct.offsetWidth + 8 : 0
     if (!acctOpen) return
-    const r = m.reading
-    const row = (name: string, inM: number, outM: number, extra = ''): string => `<tr class="${extra}"><td>${name}</td><td class="n good">${inM ? `+${inM.toFixed(1)}` : ''}</td><td class="n bad">${outM ? `-${outM.toFixed(1)}` : ''}</td><td class="n"><b>${moneyDelta(inM - outM).replace('$', '').replace('M', '')}</b></td></tr>`
-    set(acct, `<b>$M a month</b><table><tr class="dim"><td></td><td class="n">brings</td><td class="n">costs</td><td></td></tr>${r.areas.map((a) => row(`${nameOf(a.area)}, ${Math.round(a.guests)} guests`, a.takesM, a.costsM - a.guardsM)).join('')}${guardsOf(r) > 0 ? row(SAY.guards, 0, guardsOf(r)) : ''}${row('The lease', 0, r.leaseM)}${m.isle.loanM ? row('Loan interest', 0, m.isle.loanM * LOAN.dayShare) : ''}${row('Total', r.takesM, r.costsM, 'sum')}</table>`)
+    set(acct, table.draw(m.isle, m.reading))
   }
 
   /**
@@ -803,7 +804,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         const r = a.resorts.find((q) => q.resort.id === i.id)
         if (r) {
           place(r.resort.corner, r.resort.side)
-          html = `<div class="h"><div class="ic">${buildIcon('resort')}</div><input data-house="${i.id}" maxlength="${RESORT_NAME_MAX}" value="${esc(r.resort.name ?? '')}" placeholder="${r.resort.given ? 'Hotel' : 'Resort'}" aria-label="Name" spellcheck="false">${x}</div><div class="n">${r.beds} rooms, $${r.roomM.toFixed(2)}M a month each</div>` +
+          html = `<div class="h"><div class="ic">${buildIcon('resort')}</div><input data-house="${i.id}" maxlength="${RESORT_NAME_MAX}" value="${esc(r.resort.name ?? '')}" placeholder="${r.resort.given ? 'Hotel' : 'Resort'}" aria-label="Name" spellcheck="false">${x}</div><div class="n">${Math.round((r.rooms * m.reading.guests) / Math.max(1, m.reading.rooms))} of ${r.beds} rooms taken, $${r.roomM.toFixed(2)}M each</div>` +
             roomsHtml(m.isle, a, r) +
             `<div class="${r.views.length ? 'good' : 'dim'}">${r.views.length ? VIEW_SAYS(a.area, r) : 'No view'}</div>${r.views.length < RESORT.viewsMost ? `<div class="dim">${WINDOW_WANTS(r.rooms * RESORT.viewM)}</div>` : ''}` +
             (r.resort.given ? `<div class="dim">${SAY.givenStands}</div>${m.pictures ? `<div class="r"><button data-a="wall">${esc(TOWN_WORDS.wall)}</button></div>` : ''}` : `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="moveResort" data-id="${i.id}">Move $1M</button><button data-a="pullDown" data-id="${i.id}">Sell +$${RESORT.priceM / 2}M</button>`}</div>`)
@@ -892,8 +893,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         tip.style.top = px(Math.round(to.y))
       } else tipSide = 0
     },
-    account() { acctOpen = !acctOpen },
-    dispose() { window.removeEventListener('pointerdown', turnsAway, { capture: true }); window.removeEventListener('pointerdown', onElsewhere, { capture: true }); stands.dispose(); el.remove() },
+    account(show = !acctOpen) { acctOpen = show },
+    dispose() { ASIDE.wide = 0; window.removeEventListener('pointerdown', turnsAway, { capture: true }); window.removeEventListener('pointerdown', onElsewhere, { capture: true }); stands.dispose(); el.remove() },
   }
 }
 export { HEARTS, HUNTER, PREY, readIsle }

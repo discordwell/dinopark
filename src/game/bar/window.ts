@@ -7,7 +7,7 @@ import type { Rect } from '../builder/boxPlace.ts'
 import { words } from '../front/words.ts'
 import type { ArticleId } from '../../core/view/handbookIds.ts'
 import { askIn } from './ask.ts'
-import { BAR_HIGH, NARROW, NEWS_HIGH, TOP, WINDOW, footHigh } from './style.ts'
+import { ASIDE, BAR_HIGH, NARROW, NEWS_HIGH, TOP, WINDOW, footHigh } from './style.ts'
 
 /** Pixels between a window and its thing, and round the page. */
 const GAP = 14, EDGE = 8
@@ -49,7 +49,7 @@ export interface WindowPlace {
  */
 export function windowPlace(el: HTMLElement, head: string, whole = false, article: ArticleId | (() => ArticleId | null) | null = null): WindowPlace {
   el.dataset.win = whole ? 'whole' : ''
-  let key: string | null = null, age = 0, taken = false, x = 0, y = 0, from: Rect | null = null
+  let key: string | null = null, age = 0, taken = false, x = 0, y = 0, from: Rect | null = null, rested = { x: -1, y: -1 }
   const pointer = { x: -1, y: -1 }
   const onPointer = (e: PointerEvent): void => { pointer.x = e.clientX; pointer.y = e.clientY }
   for (const kind of ['pointermove', 'pointerdown'] as const) window.addEventListener(kind, onPointer, { capture: true })
@@ -78,14 +78,16 @@ export function windowPlace(el: HTMLElement, head: string, whole = false, articl
         key = now
         age = 0
         taken = false
+        rested = { ...pointer }
         from = pointer.x < 0 ? null : { left: pointer.x - ABOUT, right: pointer.x + ABOUT, top: pointer.y - ABOUT, bottom: pointer.y + ABOUT }
       } else age += seconds
-      const b = el.getBoundingClientRect(), under = pointer.x >= b.left && pointer.x <= b.right && pointer.y >= b.top && pointer.y <= b.bottom
+      // Under his pointer it stands still, once he has moved that: opened from a list it came up where the list had been, and stayed there over its own thing (2026-12-29).
+      const b = el.getBoundingClientRect(), under = Math.hypot(pointer.x - rested.x, pointer.y - rested.y) > 3 && pointer.x >= b.left && pointer.x <= b.right && pointer.y >= b.top && pointer.y <= b.bottom
       if (!taken && over && of) {
         x = Math.max(EDGE, Math.min(innerWidth - EDGE - b.width, (of.left + of.right - b.width) / 2))
         y = innerHeight - footHigh() - 11 * words() - b.height
       } else if (!taken && (age === 0 || (age < SETTLES && !under))) {
-        const k = words(), page = { left: EDGE, top: TOP, right: innerWidth - EDGE, bottom: innerHeight - footHigh() - EDGE * k }, thing = of ?? from ?? { left: page.right, right: page.right, top: page.top, bottom: page.top }
+        const k = words(), page = { left: EDGE + ASIDE.wide * k, top: TOP, right: innerWidth - EDGE, bottom: innerHeight - footHigh() - EDGE * k }, thing = of ?? from ?? { left: page.right, right: page.right, top: page.top, bottom: page.top }
         // With room for all of its height, however much it says now: it grows downward and never has to move.
         const to = besideIt(b.width, Math.min(Math.max(b.height, WINDOW.high * k), page.bottom - page.top), thing, page)
         x = to.x

@@ -39,7 +39,7 @@ export const TOWER_TURN = (name: string, tag: Tag): string => `Viewing tower: tu
 export const ARMOURY_WHERE = 'Click a station to certify it.'
 
 const HUNGRY = (name: string): string => `${name} is hungry: build a keeper yard nearby.`
-const SEES_STAFF = (name: string): string => `${name}’s guests see staff areas: turn or move the pen.`
+const SEES_STAFF = (name: string): string => `${name}’s guests see staff areas: move the pen.`
 /** The advisor's one line for the one need (04 10). `{name}` is a pen's animal's name. */
 export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen: number) => string) => string>> = {
   // s.11's armoury is certified from a station's own card: the line says where (stranger I, 278, 280).
@@ -218,9 +218,10 @@ export const STAKE_NO_ROOM = 'No room beside the mammoths’ ground: move what s
 
 /**
  * The advisor's word while the lab's lanes are laid when Series A opens (04 4: "brown lanes are for keepers"), with the
- * animals they reach: it said "your pens’" while two of three went hungry (hand play, 2026-12-22).
+ * animals they reach: it said "your pens’" while two of three went hungry (hand play, 2026-12-22). And whom they do not: "Keepers now feed Daisy" was said to one who had waited a month
+ * for them to feed Bruno (a36 of the fifteen jobs, 2026-12-29).
  */
-export const LANES_LAID = (names: readonly string[]): string => `Keepers now feed ${namesSaid(names)}.`
+export const LANES_LAID = (names: readonly string[], hungry: readonly string[] = []): string => (!hungry.length ? `Keepers now feed ${namesSaid(names)}.` : names.length ? `Keepers feed ${namesSaid(names)}, not ${namesSaid(hungry)}.` : `Too far for keepers: ${namesSaid(hungry)}.`)
 
 
 /** The party's one sentence in its letter when a round opens; the number and the day are the letter's own marks. */

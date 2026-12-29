@@ -111,6 +111,9 @@ export function figuresOf(species: SpeciesId, g: Genes, hunts: boolean): Figure[
   ]
 }
 const NORMAL = 'Normal.'
+const OF: Readonly<Record<Figure['key'], string>> = { guests: 'Guests it brings', food: 'Food it eats', temper: 'How often it escapes', pen: 'Size of its pen', eggs: '' }
+/** A box of the five, pointed at: what it is of, and what moves it. */
+export const FIGURE_IS = ({ key, why }: Figure): string => (OF[key] ? `${OF[key]}: ${why === NORMAL ? 'normal' : why}` : why)
 /** What the arrows of the five figures do not tell of a trait, under its name on the page of the animal he wants. */
 export const TRAIT_FOR: Readonly<Partial<Record<Trait, string>>> = {
   coat: 'A unique color mix counts as a new kind: more guests.', voice: 'Near resorts: high is good, deep is bad.', temper: 'Fierce animals cannot be ridden.',

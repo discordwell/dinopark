@@ -4,7 +4,6 @@
  */
 import { KEY } from './keyNames.ts'
 import { BRIDGE, FB_FENCE, NEAR_MISS, type Tag } from '../data/frontBack.ts'
-import { RUN_KEEPERS } from '../data/running.ts'
 import type { GoneTo } from '../frontback/left.ts'
 import type { Need } from '../frontback/players.ts'
 import { livesNow } from './givenWords.ts'
@@ -20,7 +19,7 @@ import { SCENE_NAME } from './fbWords.ts'
 import { PIECE_NAME, SCREENS } from './gardenWords.ts'
 import { NO_WHY } from './refusals.ts'
 import type { Screen } from '../frontback/screen.ts'
-import type { Doing, WhyKind } from './runView.ts'
+import type { Doing, HoldsBack } from './runView.ts'
 
 const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
 /** $M in the words of the advisor and the letters: "$26M", "$7.8M", and under one "$150K", as the control screen counts it. */
@@ -40,15 +39,11 @@ export const MANEATER_DANGER = 'Danger: very high'
 /** What keeps them away, as one thing with a name and a size (weight.ts): who killed how many, and the share that stays at home for it today; or that it was the big night (far-8, D273: "nobody ever tells me what Sorrel did or who was hurt"). */
 export const TALK_OF = (t: { readonly name: string; readonly hurt?: number; readonly night?: true }, away?: number): string =>
   t.night ? `Guests fear ${t.name} since that night` : t.hurt ? `${t.name} killed ${t.hurt === 1 ? '1 guest' : `${t.hurt} guests`}${away !== undefined && away >= 0.01 ? `: ${Math.round(away * 100)}% stay at home` : ''}` : WHY_LINE.hurt(t.name)
-export const WHY_LINE: Readonly<Record<WhyKind, (pen: string) => string>> = {
-  new: (p) => `${p} is new`,
-  fed: (p) => `${p} is fed`,
-  clear: (p) => `${p}: no staff areas in view`,
-  tower: (p) => `${p}’s new viewing tower`,
+/** Only what keeps people away: what brings more of them stands nowhere as a reason ("Daisy is new" was read as why not more come, a54 of the fifteen jobs, 2026-12-29). */
+export const WHY_LINE: Readonly<Record<HoldsBack, (pen: string) => string>> = {
   hungry: (p) => `${p} is hungry`,
   works: (p) => `${p}: staff areas in view`,
   gone: (p) => `${p} is gone`,
-  again: (p) => `${p} can be seen again`,
   /** The way, not the pen: she may stand beside the gate with the walk going round (co-new-2). */
   far: (p) => `The path to ${p} is too long`,
   full: (p) => `${p} has too many guests`,
@@ -56,13 +51,6 @@ export const WHY_LINE: Readonly<Record<WhyKind, (pen: string) => string>> = {
   trains: (p) => `${p} is full`,
   shut: (p) => `${p} could not be visited`,
   hurt: (p) => `They talk about ${p} and the dead`,
-  /** One that walked home behind its keepers, and no dart in it (TOLD.led). */
-  led: (p) => `${p}’s peaceful return made the news`,
-  /** "Bramble is in the papers" told nobody that it is why more come (day-3). */
-  calm: (p) => `${p} made the news`,
-  star: (p) => `${p} is famous now`,
-  goodbye: () => 'Guests come to say goodbye',
-  lamps: (p) => `Late opening with ${p}`,
 }
 
 /** Why fewer come each month, once the island is named and the zoo stays on. */
@@ -131,26 +119,26 @@ export const HELD_BY: Readonly<Record<GaveUp, (n: number) => string>> = {
 
 /** What a pen's card says of its month. */
 export const PEN_SAYS = {
-  /** One number, a whole month's as soon as there is one: three of them side by side judged nothing (the coordinator, 2026-12-28). */
-  looked: (now: number, before: number | null): string => (before !== null ? `${count(before, 'guest')} last month.` : now ? `${count(now, 'guest')} so far this month.` : ''),
+  /** First on the card of every animal, always. */
+  fed: 'Fed',
+  notYet: (guests: number): string => `Not fed: keepers come after ${guests} guests.`,
+  tooFar: (yards: boolean): string => (yards ? 'Not fed: too far from the keeper yard. Build another.' : 'Not fed: too far from the lab. Build a keeper yard.'),
+  noLane: 'Not fed: no staff path reaches it.',
+  noPath: 'Not fed: no path to its front.',
   shut: 'Closed briefly after the escape.',
   filmed: 'Closed to guests this month.',
   path: 'No path to its front.',
-  bowl: `Hungry: keepers cannot reach it. Vet: $${RUN_KEEPERS.vetM.toFixed(1)}M a month.`,
   down: 'Keepers will repair its fence.',
   downHungry: 'Fence not repaired: keepers cannot reach it.',
   downUnseen: 'Fence not repaired: no path to its front.',
   /** `by`: what would hide them there, or null where nothing would. */
-  eye: (by: string | null): string => (by ? `Guests see staff areas: put ${by} between.` : 'Guests see staff areas: move the pen.'),
-  rising: 'Guest numbers are still growing.',
-  same: (kind: string, share: number): string => `Not your first ${kind}: brings only ${Math.round(share * 100)}% as many guests.`,
-  /** With keepers, and no letter yet that asks for clear views: he can see to it before (day-3: "a lid I could do nothing about"). */
-  worksYet: 'The third star needs a view without staff areas.',
+  eye: (by: string | null): string => (by ? `Staff areas in view: put ${by} between.` : 'Staff areas in view: move the pen.'),
+  same: (kind: string, share: number): string => `Another ${kind}: ${Math.round(share * 100)}% as many guests.`,
+  starLater: '★★★ after the second goal',
 } as const
 
 /** What an animal is about, on its card (R270): what one sees it do is not said, only what may cost him something. */
 export const DOING_SAYS: Readonly<Partial<Record<Doing, string>>> = {
-  paces: 'Hungry',
   gazes: 'Restless',
   tries: 'Attacking the fence!',
 }
@@ -460,7 +448,8 @@ export const LANES_COME = (seen: string, cuts: string | null): string =>
 
 /** A stamp's few words under it, on the note that comes with it. */
 export const STAMP_UNDER: Readonly<Record<'met' | 'late' | 'bridge' | 'missed', (month: number, needs: number, paysM: number) => string>> = {
-  met: (_month, _needs, paysM) => (paysM > 0 ? `${sum(paysM)} arrives in half a month.` : ''),
+  // True whenever it is read: it lies there for months after the money came (a32, a36 of the fifteen jobs, 2026-12-29).
+  met: (_month, _needs, paysM) => (paysM > 0 ? `${sum(paysM)}, paid half a month later.` : ''),
   late: (month, needs) => `Reach ${needs} guests by the end of ${monthNamed(month)}. Late fee: $${NEAR_MISS.feeM}M.`,
   // By when, and for how much, stands in the goal's own letter.
   bridge: () => `Goal missed: $${BRIDGE.loanM}M and ${BRIDGE.days} more months. Miss it again and you repay the $${BRIDGE.loanM}M.`,
@@ -504,7 +493,7 @@ export const SOLD = {
 export const POINTED = {
   lab: 'Lab: animals hatch here.',
   /** A square crossed out in red ("never understood": day-2, by the lab). */
-  crossed: (pen: string, by: Screen | null): string => `Guests at ${pen}’s pen see this: ${by ? `${SCREENS[by]} hides it` : 'turn or move the pen'}.`,
+  crossed: (pen: string, by: Screen | null): string => `Guests at ${pen}’s pen see this: ${by ? `${SCREENS[by]} hides it` : 'move the pen'}.`,
   /** The crossed eye over a guest who has been at a rail. */
   works: (pen: string, by: Screen | null): string => `Guests at ${pen}’s pen saw staff areas${by ? `: ${SCREENS[by]} hides them` : ''}.`,
   thoughts: {
