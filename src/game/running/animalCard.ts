@@ -189,7 +189,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   let shares = false
   const panel = createPanel(overlay, 'run-animal', (action, data) => {
     if (pen === null || !isArmed(action, from, pointer)) return
-    if (!twice.pressed(action, action === 'sell' || action === 'unfence')) return
+    if (!twice.pressed(action, action === 'sell' || action === 'unfence', action === 'sell' ? paper.querySelector('[data-action="sell"]')?.getBoundingClientRect() : undefined)) return
     pressed.add(action)
     if (action === 'x') on.close()
     else if (action === 'closer') on.closer()
@@ -312,16 +312,18 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       if (v.furnish) offered.set('furnish', CARD_WORDS.furnish)
       const spent = (what: 'mend' | 'tower' | 'furnish'): string => (offered.has(what) ? `<button class="wide" disabled>${esc(offered.get(what)!)}${pressed.has(what) ? price('&#10003;') : ''}</button>` : '')
       // What comes and goes stands last: guests speak and stop speaking, and the buttons must not move for it.
-      const does = v.loose ? `<button class="wide" data-action="home" ${tip(CARD_WORDS.homeDoes)}>${esc(CARD_WORDS.home)}</button>` : [
+      const sells = (about = ''): string => `<button data-action="sell" class="${twice.asks('sell') ? 'sure' : ''}" ${about}>${esc(twice.asks('sell') ? BUTTON.sellSure : BUTTON.sell)}${price(`+${money(v.sellM)}`)}</button>`
+      // One that runs in a field is sold from there as from a pen (2026-12-29: its card had "Move" alone, and no word why).
+      const does = v.loose ? `<button data-action="home" ${tip(CARD_WORDS.homeDoes)}>${esc(CARD_WORDS.home)}</button>${sells()}` : [
         v.mend ? `<button class="wide wanted" data-action="mend" ${v.mend.affordable ? '' : unpaid(v.mend.priceM)}>${esc(MEND_NOW)}${price(money(v.mend.priceM))}</button>` : spent('mend'),
         v.fence ? `<button class="${wide}" data-action="fence" ${tip(CARD_WORDS.fenceDoes)} ${v.fence.affordable ? '' : unpaid(v.fence.priceM)}><span>${esc(CARD_WORDS.fence)}${v.fence.safety ? `<small class="${v.fence.safety.good ? 'good' : 'warn'}">${esc(v.fence.safety.text)}</small>` : ''}</span>${price(money(v.fence.priceM))}</button>`
           // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).
           : v.fenced && v.unfenceM !== undefined ? `<button class="${wide}${twice.asks('unfence') ? ' sure' : ''}" data-action="unfence" ${tip(CARD_WORDS.fenceDoes)}>${twice.asks('unfence') ? `${esc(CARD_WORDS.unfence)}${v.unfenceM > 0 ? price(`+${money(v.unfenceM)}`) : ''}` : `${esc(CARD_WORDS.fence)}${price('&#10003;')}`}</button>`
             : v.fenced ? `<button class="${wide}" disabled ${tip(CARD_WORDS.fenceDoes)}>${esc(CARD_WORDS.fence)}${price('&#10003;')}</button>` : '',
         v.furnish ? `<button class="${wide}" data-action="furnish" ${tip(CARD_WORDS.furnishDoes(v.furnish.what))} ${v.furnish.affordable ? '' : unpaid(v.furnish.priceM)}><span>${esc(CARD_WORDS.furnish)}${v.furnish.guests > 0 ? bringsHtml(v.furnish.guests) : ''}</span>${v.furnish.priceM > 0 ? price(money(v.furnish.priceM)) : ''}</button>` : spent('furnish'),
-        v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" ${tip(v.unfenceM ? CARD_WORDS.crateFenced : CARD_WORDS.crateDoes)}>${esc(CARD_WORDS.crate)}${price(money(v.crateM))}</button>`,
+        v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" ${tip(`${v.unfenceM ? `${CARD_WORDS.withFence}. ` : ''}${CARD_WORDS.crateDoes}`)}>${esc(CARD_WORDS.crate)}${price(money(v.crateM))}</button>`,
         ...(v.justSet ? [`<button data-action="turnSet" ${v.justSet.turns ? '' : cannot(MOST.turn)}>${esc(v.justSet.turn)}</button>`, `<button data-action="takeBack" ${v.justSet.why ? tip(v.justSet.why) : ''}>${esc(v.justSet.back)}</button>`] : [...(hadSet ? ['<span class="gone"></span>', '<span class="gone"></span>'] : []), `<button data-action="move">${esc(v.crateM === undefined ? BUTTON.moveSure : CARD_WORDS.here)}${price(money(v.moveM))}</button>`]),
-        v.justSet ? '' : `<button data-action="sell" class="${twice.asks('sell') ? 'sure' : ''}" ${v.unfenceM ? tip(CARD_WORDS.withFence) : ''}>${esc(twice.asks('sell') ? BUTTON.sellSure : BUTTON.sell)}${price(`+${money(v.sellM)}`)}</button>`,
+        v.justSet ? '' : sells(v.unfenceM ? tip(CARD_WORDS.withFence) : ''),
         !offered.has('tower') ? '' : `<div class="b-with">${v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : unpaid(v.tower.offer.priceM)}><span>${esc(v.tower.offer.label)}${bringsHtml(v.towerBrings)}</span>${price(money(v.tower.offer.priceM))}</button>` : spent('tower')}${askMark('viewing-towers')}</div>`,
         v.hatch ? `<button class="wide" data-action="hatch">${esc(v.hatch)}</button>` : '',
       ].join('')

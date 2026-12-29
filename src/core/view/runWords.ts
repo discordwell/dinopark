@@ -169,14 +169,12 @@ export const CARD_WORDS = {
   /** R425: one that runs on a range, off it and into the hand. */
   home: 'Move',
   homeDoes: 'To a pen or another field.',
-  /** With an electric fence round it (breeds-2: $3M gone without a word). */
-  crateFenced: 'Fence included. Put away, it waits in a crate.',
   /** R376: shade, post, rack and pool set at once, once he has furnished two rails by hand. */
   furnish: 'Furnish the pen',
   /** Under the pointer; how many come for it stands on the button. */
   furnishDoes: (what: string): string => `${what.charAt(0).toUpperCase()}${what.slice(1)}.`,
   unfence: 'Remove it?',
-  /** Under the price of an animal whose fence was paid for. */
+  /** Under the price of an animal whose fence was paid for, and before what is said of its move (breeds-2: $3M gone without a word). */
   withFence: 'Fence included',
 } as const
 

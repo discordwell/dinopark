@@ -9,7 +9,7 @@ import { px, tall, wide } from '../front/words.ts'
 import { NAME_FULL, shortOf, type Purse } from '../../core/view/noWords.ts'
 import { isOver } from './fullName.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
-import { SURE_MS } from '../running/twice.ts'
+import { SURE_MS, sameStand } from '../running/twice.ts'
 import { esc } from './panels.ts'
 
 /** On a button that can do nothing now: why. */
@@ -31,8 +31,8 @@ const CSS = `
 export interface No {
   /** Said beside what was pressed last, with the sound of a no. */
   say(why: string): void
-  /** Asks beside what was pressed, once: true at the second press of the same thing, with nothing else pressed between. */
-  ask(key: string, text: string): boolean
+  /** Asks beside what was pressed, once: true at the second press of the same thing, with nothing else pressed between; `soon`: however soon that comes, if the button has not moved (twice.ts). */
+  ask(key: string, text: string, soon?: boolean): boolean
   /** The reason of the grey button that is pointed at, or null. */
   pointed(): string | null
   /** The pointer on the page. */
@@ -102,9 +102,9 @@ export function createNo(host: { readonly overlay: HTMLElement; readonly purse: 
     el.style.transform = `translate(${px(x)}, ${px(y)})`
   }
   const no: No = {
-    ask(key, text) {
+    ask(key, text, soon = false) {
       const now = performance.now(), { on } = at ?? { on: { left: 0, top: 0, right: innerWidth, bottom: innerHeight } }
-      if (asked?.key === key && now - asked.since >= SURE_MS) { asked = null; el.hidden = true; return true }
+      if (asked?.key === key && (now - asked.since >= SURE_MS || (soon && sameStand(asked.on, on)))) { asked = null; el.hidden = true; return true }
       asked = { key, since: now, on }
       show(text)
       return false

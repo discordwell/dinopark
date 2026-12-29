@@ -60,7 +60,7 @@ it('says nothing false of an animal whose kind is paired already, and of a zone 
   // One without a mate has a button that finds one, and no sentence (2026-12-29: "No mate here." at the foot of the card, and nothing to press); but where no pair more could lay it is told so.
   const third = more(two!, paired)!, full = { ...brood(third), brood: { ...brood(third).brood!, holds: { ...brood(third).brood!.holds, nests: 1 } } }
   expect([said(one), said(third)]).toEqual(['', ''])
-  expect(parentSays(full, full.area.site.pens.at(-1)!.id).map((l) => l.text)).toEqual(['The nursery only takes 1 pair.'])
+  expect(parentSays(full, full.brood.parents.find((p) => p.mate === null)!.pen).map((l) => l.text)).toEqual(['The nursery only takes 1 pair.'])
 })
 
 // isle-3, 827.jpg: one head over the stables' four animals, none over the cliffs' ten.

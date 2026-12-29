@@ -365,7 +365,7 @@ const YOUNG_CENTS = 900
 /** Pixels round a guest's feet inside which a click is on them. */
 const GUEST_PICK = 13
 /** Half the view's height an animal looked for is shown at, and the one that is out. */
-const FOUND = 62, OUT_VIEW = 150
+const FOUND = 62, OUT_VIEW = 150, BY_MATE = 210
 /** And the one he drew himself, in its yard: near enough to see its face (R392). */
 const HIS_OWN = 30
 /** Seconds the sides that a goal is about stay marked: time enough to pick one of the pens up. */
@@ -917,8 +917,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const out = tryAct(r.isle, a)
     if (!out.ok) { no.say(why(out.refusal)); return false }
     // Nothing much is given away at one press: what has not asked by its own button is asked about beside it (gives.ts).
-    const gives = asksItself ? null : givesAway(r.isle, a)
-    if (isMuchGiven(gives, r.isle.cashM) && !no.ask(JSON.stringify(a), givesAsks(r.isle, a, gives))) { sound('ui.click', 0.6); return false }
+    const goes = givesAway(r.isle, a), gives = asksItself ? null : goes
+    if (isMuchGiven(gives, r.isle.cashM) && !no.ask(JSON.stringify(a), givesAsks(r.isle, a, gives), gives.animals === 1)) { sound('ui.click', 0.6); return false }
     const stood = 'area' in a ? areaOf(r.isle, a.area as HeartId)?.site : undefined
     const same = shownTwice(r.isle)
     if (!enterNow({ tick: r.tick, kind: 'act', act: a })) return false
@@ -930,6 +930,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const went = a.do === 'site' && a.action.type === 'sell' ? { area: a.area, pen: a.action.id } : a.do === 'send' && a.from.kind === 'pen' ? { area: a.from.area, pen: a.from.pen } : null
     if (went) isFetched(went.area as HeartId, went.pen)
     if (a.do === 'site' && a.action.type === 'sell') { soldIn = a.area; const s = soldNow(); if (s) sold.show(s) }
+    // Of one that has no such card the news says who went and for how much: a player looked at his money to see whether he had sold it (2026-12-29). Of several at one press nothing is said one by one.
+    else if (goes?.animals === 1 && a.do !== 'clear' && a.do !== 'openUp' && !(a.do === 'young' && asksItself)) { const text = CARRY_SAYS.sold(goes.what, money(-out.priceM)); say(null, text, 7); ahead(text) }
     if (out.priceM !== 0 && at !== undefined && 'area' in a) float(localOf(a.area as HeartId, at), moneyDelta(-out.priceM), out.priceM < 0)
     news()
     // Who has left the yard already is not to be found a place in a line that waited its turn.
@@ -1288,8 +1290,6 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
           if (!doAct({ do: 'young', area, key: id, to: 'crate' })) break
           hold({ kind: 'crate', key })
           tab = 'animals'
-          // Said while it is in its crate, and no longer (breeds-2: she spoke of Hazel's crate when Hazel stood in her pen).
-          once('crateYoung', 'hatchery', while_(SAY_BROOD.crate(r.isle.crates.at(-1)!.name), () => r.isle.crates.some((c) => c.key === key)), 9)
           sound('island.crate')
           break
         }
@@ -1397,22 +1397,24 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const beginsPair = ({ area, goes, two }: NewPair): void => {
     enter(area)
     const [first, then] = goes
-    if (first) toHand(first, then && !('buys' in then) ? { then: then.who! } : { by: two[0]!.who! })
-    else { tab = 'build'; hold({ kind: 'nursery' }) }
+    if (!first) { tab = 'build'; hold({ kind: 'nursery' }); return }
+    toHand(first, then && !('buys' in then) ? { then: then.who! } : { by: two[0]!.who! })
+    // Over the one that stays, from near enough to see the ground lit beside it.
+    const { at } = two[0]!, by = !then && at.kind === 'pen' ? middleOf(area, at.pen) : null
+    if (by) glideTo({ ...by, half: BY_MATE }, 1.1)
   }
   /** What is in the hand put away by himself: one that was to go to another zone waits in a crate, and that is said; anything else is where it was. */
   const putAway = (): void => {
-    const t = tool
+    const t = tool, key = t?.kind === 'crate' ? t.key : r.isle.nextCrate
     putDown()
-    if (t?.kind !== 'move' || !t.away) return
-    const key = r.isle.nextCrate, name = livingBy(areaOf(r.isle, t.from)!, t.id)!.name, text = CARRY_SAYS.waits(name)
-    if (!doAct({ do: 'crate', area: t.from, pen: t.id })) return
-    boxed = tab === 'build'
-    if (!boxed) tab = 'animals'
-    sound('island.crate')
-    say(null, while_(text, () => r.isle.crates.some((c) => c.key === key)), 8)
-    ahead(text)
-    leads = { text, go: () => hold({ kind: 'crate', key }) }
+    if (t?.kind === 'move' && t.away) {
+      if (!doAct({ do: 'crate', area: t.from, pen: t.id })) return
+      boxed = tab === 'build'
+      if (!boxed) tab = 'animals'
+      sound('island.crate')
+    } else if (t?.kind !== 'crate' || r.isle.day === 0) return
+    const c = r.isle.crates.find((x) => x.key === key), text = c && CARRY_SAYS.waits(c.name)
+    if (text && once(`waits:${key}`, null, while_(text, () => r.isle.crates.some((x) => x.key === key)), 8)) { ahead(text); leads = { text, go: () => hold({ kind: 'crate', key }) } }
   }
   const warnRange = (id: number): void => {
     const g = readIsle(r.isle).areas.find((a) => a.area.id === active)?.ranges.find((q) => q.range.id === id)
@@ -1723,7 +1725,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         sound('ui.card', 0.7)
       }
     },
-    pair: (p) => beginsPair(p),
+    pair: (p) => beginsPair(p), sell: (a) => asked_(() => doAct(a)),
     buys(species) {
       if (view.half > WHOLE_FROM) enter(active)
       tab = 'animals'
@@ -1787,7 +1789,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     move: lift,
     turnSet: (id) => void setAgain('turn', id),
     takeBack: (id) => void setAgain('back', id),
-    sell(id) { if (asked_(() => site$({ type: 'sell', id, back: true, to: { kind: 'park', nth: goneBefore(r.isle, 'park') } }))) { inspect = null; staying = null; sound('island.coin') } },
+    sell(id) { if (asked_(() => (looseBy(areaOf(r.isle, active)!, id) ? doAct({ do: 'sellLoose', area: active, id }) : site$({ type: 'sell', id, back: true, to: { kind: 'park', nth: goneBefore(r.isle, 'park') } })))) { inspect = null; staying = null; sound('island.coin') } },
     mend: (id) => { if (site$({ type: 'mend', id })) sound('ui.place') },
     tower: (id) => { if (site$({ type: 'tower', id })) sound('build.tower') },
     fence: (id) => { if (site$({ type: 'fence', id, fence: 'electric' })) sound('ui.place') },
@@ -1990,6 +1992,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** Signs over the ground for it: the best place, or what goes where first and where it stands then. */
   const signsNow = (): UiModel['signs'] => {
     if (view.half > WHOLE_FROM) return farSigns(r.isle, takers)
+    // While he holds it over its own zone yet, its best place is marked where that is.
+    if (tool && leaves(tool)) { const to = takers?.best, g = goesOf(r.isle, tool); return to && g && !('buys' in g) ? [{ key: 'best', gold: true, text: 'Best place', ...((k) => localOf(to.area, to.place.corner + k * (W + 1)))((sideOf(g) - 1) >> 1) }] : [] }
     if (tool?.kind === 'tower') return towerSigns(r.isle)
     // How a trail runs stands by the arch it begins at, till it has begun.
     if (tool?.kind === 'loop' && line.length <= 1) { const s = areaSpec(handOn), g = mid(rideGates(areaOf(r.isle, handOn)!)!.out); return [{ key: 'start', gold: true, text: SAY.loopFrom, x: s.x + g.x - START_M, z: s.z + g.z - START_M }] }
@@ -2016,7 +2020,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** It is to go to another zone, and he holds it over its own yet, or over the whole island. */
   const leaves = (t: Tool | null): boolean => t?.kind === 'move' && t.away === true && (handOn === t.from || view.half > WHOLE_FROM)
   const roomNow = (): UiModel['room'] => {
-    if (tool && leaves(tool)) return awayRoom(r.isle, tool, takers)
+    if (leaves(tool)) return awayRoom(r.isle, takers)
     if (view.half > WHOLE_FROM) return null
     if (tool?.kind === 'tower') return towerRoom(r.isle, active)
     const area = areaOf(r.isle, handOn), p = tool && place && partOf(tool)
@@ -2031,6 +2035,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (mate && placeAsked && !placeAsked.best && !placeAsked.makes) return { text: CARRY_SAYS.alone(mate), button: null, good: false }
     // What would make room for its pen is no second answer beside a field or an empty pen that takes it as it is (2026-12-29).
     if (hand?.takes && !(place?.best && goldOf(tool!))) return null
+    // Beside its mate it is to breed: neither that it could live in a field nor the guests it brings is asked there.
+    if (mate && tool && place?.makes && area) return ROOM_SAYS(callIt(tool), area, (id) => areaName(r.isle, id), place, null)
     return tool && place && p && area ? ROOM_SAYS(callIt(tool), area, (id) => areaName(r.isle, id), place, 'pen' in p.part ? partSide(p.part) : null, 'pen' in p.part && (tool.kind !== 'pen' || r.isle.bred.want?.species === p.part.pen), ((to) => to && SAY.runsOn(to.area === handOn ? null : inWords(areaName(r.isle, to.area))))(rangeFor(tool)), askedRoom(tool)) : null
   }
   /** Whoever has written about what is in hand, for what the panel says of its place. */

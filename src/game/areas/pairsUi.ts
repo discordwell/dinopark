@@ -20,7 +20,7 @@ export const PAIRS_CSS = `
 .pairs .two{display:flex;flex-direction:column;gap:5px;padding:4px 12px 2px}
 .breed.pairs .two button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:4px 10px 4px 6px}
 .pairs .two i{display:flex;flex:none}.pairs .two i svg{display:block;width:34px;height:34px}.pairs .two i svg+svg{margin-left:-9px}
-.pairs .two span{flex:1;line-height:1.2}.pairs .two small{display:block;font-size:12.5px;font-weight:500}
+.pairs .two span:not(.pr){flex:1;line-height:1.2}.pairs .two small{display:block;font-size:12.5px;font-weight:500}
 .ar .brood.free{border-style:dashed}.ar .brood.free .ic{opacity:.45;filter:grayscale(1)}
 `
 

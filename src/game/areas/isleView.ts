@@ -183,7 +183,7 @@ export function looseOf(r: IsleRun, area: HeartId, id: number): AnimalView | nul
   return {
     pen: id, name: who.name, species: who.species, coat: who.coat ?? null, painted: who.coat !== bornCoat(who.genes), look: null, walk: null, loose: true,
     does: '', stars: 0, guests: null, fed: null, where: LOOSE_SAYS.where(read.jeeps), held: { icon: null, text: LOOSE_SAYS.seen(Math.round(read.wanted), read.front >= 0) }, quote: null,
-    broken: false, mendsIn: null, mend: null, fence: null, fenced: false, tower: { sees: null, sharedWith: null, offer: null }, towerWanted: false, towerBrings: 0, towerShares: null, moveM: 0, sellM: 0, furnish: null,
+    broken: false, mendsIn: null, mend: null, fence: null, fenced: false, tower: { sees: null, sharedWith: null, offer: null }, towerWanted: false, towerBrings: 0, towerShares: null, moveM: 0, sellM: crateSellsM(who), furnish: null,
     notes: parents.length ? [{ good: null, text: LOOSE_SAYS.of(parents) }] : [],
     ...(here.length ? { carer: { who: who.carer ?? null, name: ROSTER[who.carer ?? -1] ?? '', text: '', of: here } } : {}),
   }

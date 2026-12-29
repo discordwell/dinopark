@@ -156,6 +156,5 @@ export const SAY_BROOD = {
   grown: (name: string): string => `${name} is grown up: sell it or move it to a pen.`,
   full: 'Nursery full: eggs wait until you sell or move a baby.',
 
-  crate: (name: string): string => `${name} is in a crate: place it in any zone.`,
   road: (name: string, to: string): string => `${name} is on the road to ${to}.`,
 } as const

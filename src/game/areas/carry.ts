@@ -17,11 +17,11 @@ import { forSale } from '../../core/areas/bred.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { esc, money } from '../builder/panels.ts'
 import type { Tool, UiModel } from './areasUi.ts'
-import type { RoomSays } from './areasWords.ts'
+import { SAY, type RoomSays } from './areasWords.ts'
 
 export const CARRY_SAYS = {
-  best: (zone: string, m: string): string => `Best place in ${zone} ${m}`, goTo: (zone: string): string => `Go to ${zone}`,
-  none: (zone: string): string => `No room in ${zone}`, nowhere: (name: string): string => `No other zone has room for ${name}.`, alone: (mate: string): string => `No room beside ${mate}.`,
+  best: (zone: string, m: string): string => `Best place in ${zone} ${m}`,
+  none: (zone: string): string => `No room in ${zone}`, another: 'another zone', alone: (mate: string): string => `No room beside ${mate}.`,
   waits: (name: string): string => `${name} waits in a crate.`, sold: (name: string, m: string): string => `${name} sold: +${m}.`,
   fence: (m: string): string => `+${m} for its fence`,
 } as const
@@ -71,11 +71,11 @@ export function createTakerSeek(now: () => number = () => performance.now()): Ta
 
 const zoneIn = (isle: Isle, id: HeartId): string => inWords(areaName(isle, id))
 /** Under what is in the hand while the place for it is in another zone than the one it is over: a press goes there with it. */
-export function awayRoom(isle: Isle, t: Tool, takers: Takers | null): RoomSays | null {
+export function awayRoom(isle: Isle, takers: Takers | null): RoomSays | null {
   if (!takers) return null
-  const { best, zones } = takers, name = ((g) => (g && !('buys' in g) ? g.name : ''))(goesOf(isle, t))
+  const { best, zones } = takers
   return best ? { text: '', button: CARRY_SAYS.best(zoneIn(isle, best.area), money(best.place.way.priceM)), good: true }
-    : zones[0] ? { text: '', button: CARRY_SAYS.goTo(zoneIn(isle, zones[0])), good: true } : { text: CARRY_SAYS.nowhere(name), button: null, good: false }
+    : zones[0] ? { text: '', button: SAY.goTo(areaName(isle, zones[0])), good: true } : { text: `${CARRY_SAYS.none(CARRY_SAYS.another)}.`, button: null, good: false }
 }
 /** Each zone that takes it by its name, at its arch, in the island's metres. */
 export const farSigns = (isle: Isle, takers: Takers | null): UiModel['signs'] => {
