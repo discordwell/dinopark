@@ -7,10 +7,10 @@ import type { FbPark } from '../frontback/park.ts'
 import { blockOf, blockSquares, holders } from '../squares/zones.ts'
 import { areaName, zoneOn, type Isle } from './state.ts'
 
-/** By plot of the frame of `id`: the name of the other zone of his that has it, or null. */
-export function othersOf(isle: Pick<Isle, 'areas'>, id: HeartId): readonly (string | null)[] {
+/** By plot of the frame of `id`: what is said (`says`) of the other zone of his that has it, or null. */
+export function othersOf(isle: Pick<Isle, 'areas'>, id: HeartId, says: (zone: string) => string): readonly (string | null)[] {
   const has = holders(isle.areas.map(zoneOn))
-  return blockSquares(blockOf(id)).map((q) => { const whose = has.get(q); return whose === undefined || whose === id ? null : areaName(isle, whose) })
+  return blockSquares(blockOf(id)).map((q) => { const whose = has.get(q); return whose === undefined || whose === id ? null : says(areaName(isle, whose)) })
 }
 /** The ground a zone lends its rides and its garden (site.ts `lent`), which then can name them. */
-export const amongOthers = (isle: Pick<Isle, 'areas'>, id: HeartId, park: FbPark): FbPark => (park.about ? { ...park, about: { ...park.about, others: othersOf(isle, id) } } : park)
+export const amongOthers = (isle: Pick<Isle, 'areas'>, id: HeartId, park: FbPark, says: (zone: string) => string): FbPark => (park.about ? { ...park, about: { ...park.about, others: othersOf(isle, id, says) } } : park)

@@ -14,7 +14,7 @@ import { animalName } from '../../core/view/fbWords.ts'
 import { noSays, type Purse } from '../../core/view/noWords.ts'
 import { NO_WHY, handNo as zooNo, partNo } from '../../core/view/refusals.ts'
 import { money } from '../builder/panels.ts'
-import { THING } from './areasWords.ts'
+import { SAY, THING } from './areasWords.ts'
 import { LAND_NO } from './landWords.ts'
 
 export const islePurse = (isle: Isle): Purse => { const n = isle.nights.at(-1); return { cashM: isle.cashM, monthM: n ? n.inM - n.outM : null } }
@@ -62,7 +62,7 @@ const OWN: { readonly [C in Own]: By<C> } = {
 const inEveryTray = (a: AreaAct): boolean => a.do === 'uncrate' || (a.do === 'resort' && a.moving === undefined) || (a.do === 'site' && (a.action.type === 'pen' || a.action.type === 'building'))
 /** Of a plot in this zone's frame that another zone of his has: its name. */
 const elsewhere = (isle: Isle, a: AreaAct, r: AreaRefusal): string | null =>
-  r.code === 'parcel-closed' && 'area' in a ? partNo({ about: { others: othersOf(isle, a.area as HeartId) } }, r, inEveryTray(a)) : null
+  r.code === 'parcel-closed' && 'area' in a ? partNo({ about: { others: othersOf(isle, a.area as HeartId, (zone) => SAY.partOf(zone, inEveryTray(a))) } }, r) : null
 
 /** Beside what is in hand; `turnsItself`: every way round was tried there. */
 export const handNo = (isle: Isle, a: AreaAct, r: AreaRefusal, turnsItself = false): string =>

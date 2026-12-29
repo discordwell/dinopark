@@ -321,6 +321,8 @@ export const SAY = {
   /** Safety, where a predator in the hand takes from it. */
   lessSafe: (to: number): string => `Safety drops to ${to}/10: build a security station`,
   toLight: 'Place it on the light squares.',
+  /** Over a plot of another zone of his. `there`: every zone's tray has what is in his hand, so that there it can be built. */
+  partOf: (zone: string, there = false): string => `Part of ${inWords(zone)}${there ? '. Move the map there to build.' : ', another zone of yours.'}`,
   /** The thing in hand stands beside the pointer, on the nearest ground that takes it (D294). */
   aside: 'Shown at the nearest free place.',
   /** With a hedge, a wall or trees in hand, for every violet spot at once. */

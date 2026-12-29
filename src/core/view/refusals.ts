@@ -4,8 +4,7 @@
  */
 import { LINE } from '../data/gondola.ts'
 import type { Refusal } from '../frontback/actions.ts'
-import { xOf, yOf } from '../frontback/park.ts'
-import { squareOfCell } from '../squares/zones.ts'
+import { plotOf } from '../frontback/park.ts'
 import { KEY } from './keyNames.ts'
 
 const capital = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
@@ -15,8 +14,6 @@ export const NO_WHY = {
   // The ground.
   land: 'Not your land.',
   landYet: 'Not your land yet.',
-  /** Of another zone of his, by its name. `there`: every zone's tray has what is in his hand, so that there it can be built. */
-  part: (zone: string, there: boolean): string => `Part of ${zone.replace(/^The /, 'the ')}${there ? '. Move the map there to build.' : ', another zone of yours.'}`,
   ground: 'Needs flat, dry ground.',
   wood: 'Trees are in the way.',
   taken: 'Something is in the way.',
@@ -58,11 +55,9 @@ export const NO_WHY = {
 export const bare = (no: string): string => no.replace(/\.$/, '')
 export const after = (no: string): string => { const t = bare(no); return t.charAt(0).toLowerCase() + t.slice(1) }
 
-/** Where the ground is not this zone's: whose it is, if it is his; null for any other refusal, and where nobody has it. */
-export function partNo(park: { readonly about?: { readonly others?: readonly (string | null)[] } | undefined }, r: Pick<Refusal, 'code'> & { readonly cell?: number }, there = false): string | null {
-  const zone = r.code === 'parcel-closed' && r.cell !== undefined && r.cell >= 0 ? park.about?.others?.[squareOfCell(xOf(r.cell), yOf(r.cell))] : null
-  return zone ? NO_WHY.part(zone, there) : null
-}
+/** Where the ground has something of its own to say of that (park.ts About `others`); null for any other refusal, and where it has not. This file is the zoo's as well, and knows nothing of what may say so. */
+export const partNo = (park: { readonly about?: { readonly others?: readonly (string | null)[] } | undefined }, r: Pick<Refusal, 'code'> & { readonly cell?: number }): string | null =>
+  (r.code === 'parcel-closed' && r.cell !== undefined && r.cell >= 0 ? park.about?.others?.[plotOf(r.cell)] ?? null : null)
 
 /** Beside what is in hand, for a refusal that needs nothing but its code; `turned`: every way round was tried. Null where noWords.ts has more to say. */
 export function handNo(code: Refusal['code'], turned = false): string | null {
