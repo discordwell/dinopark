@@ -41,7 +41,8 @@ const plain = (_: string, v: unknown): unknown => (ArrayBuffer.isView(v) ? { cel
 const revived = (k: string, v: { cells?: number[] } | null): unknown => (v?.cells && ['kind', 'owner', 'pathParent', 'laneParent', 'below'].includes(k) ? (k === 'kind' ? Uint8Array.from(v.cells) : Int16Array.from(v.cells)) : v)
 const M = 24, mid = (c: number): { x: number; z: number } => ({ x: (xOf(c) + 0.5) * M, z: (yOf(c) + 0.5) * M })
 
-async function opened(query: string): Promise<Page> {
+/** `level`: without the banks of the land, which are worked out beside the page and know nothing of a zone laid by hand. */
+async function opened(query: string, level = false): Promise<Page> {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
   page.setDefaultTimeout(600_000)
   await page.addInitScript(keepPointerInPage)
@@ -57,6 +58,7 @@ async function opened(query: string): Promise<Page> {
       }
     }
   })
+  if (level) await page.route(/\/w-[^/]*\.js/, (r) => r.abort())
   page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.message}`))
   await page.goto(`http://127.0.0.1:${port}/index.html?${query}`)
   return page
@@ -161,7 +163,7 @@ for (const look of looks.split(',')) {
   }
   if (['test', 'test-near', 'test-line', 'test-evening', 'test-door'].some((n) => names.includes(n)) && look !== 'road') {
     // The test place, laid over a zone of the island that has two squares side by side.
-    const page = await opened(`areas=1&headless=1&${isle}${word}`)
+    const page = await opened(`areas=1&headless=1&${isle}${word}`, true)
     await page.waitForFunction(() => (window as Win).__areas !== undefined)
     const shut = await page.addStyleTag({ content: '.overlay { visibility: hidden !important }' })
     const zones = JSON.parse(await page.evaluate((f) => { const p = new Function(`return ${f}`)() as (k: string, v: unknown) => unknown; return JSON.stringify((window as Win).__areas!.isle().areas.map((a) => ({ id: a.id, squares: a.squares, site: a.site })), p) }, plain.toString()), revived) as { id: Parameters<typeof areaSpec>[0]; squares?: number[]; site: FbPark }[]
