@@ -114,14 +114,16 @@ function trace(m: Cut, joins: Run['joins'], lit: Lit) {
   } else m.disc(paper, 0, 0.76, 0, 2.23, 2.23, 12)
 }
 
-function run(m: Cut, { joins, over, lit }: Run) {
+function run(m: Cut, { joins, over, sky, lit }: Run) {
   if (lit !== 'still') return trace(m, joins, lit)
   const vent = () => over === 'water' ? ripples(m) : grate(m, joins !== 15 && joins !== 7)
-  if (over === 'grass' || over === 'water') vent()
-  arms(m, joins, () => {
+  const open = sky.filter((_, i) => joins & (1 << i))
+  if (over === 'water' || (over === 'grass' && open.every((o) => o?.[0] === 0))) vent()
+  for (let i = 0; i < 4; i++) if (joins & (1 << i)) m.at([0, 0, 0], -i * PI / 2, () => {
     if (over === 'mouth') m.at([0, 0, -10.85], 0, () => flush(m), [1, 1, 0.42])
-    else if (over === 'walk') m.at([0, 0, -8], 0, () => flush(m))
-    else m.at([0, 0, over === 'water' ? -6.26 : -8], 0, vent)
+    else if (over === 'water') m.at([0, 0, -6.26], 0, vent)
+    else if (sky[i]?.[0] === 4) m.at([0, 0, -8], 0, () => flush(m))
+    else if (sky[i]?.[1] === 12) m.at([0, 0, -8], 0, vent)
   })
 }
 
@@ -409,3 +411,6 @@ export const b: Staffway = {
   },
   mouth,
 }
+
+/** The three ways of making it one body, side by side; `b` is the one that was drawn out. */
+export const ways = { ribs: b, cut: b, seam: b } as const satisfies Record<string, Staffway>

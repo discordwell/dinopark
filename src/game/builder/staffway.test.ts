@@ -1,10 +1,11 @@
 /** The keepers' tunnels as the day lays them, in each look there is; and that without the word in the address nothing of the day is another. */
 import { afterEach, describe, expect, it } from 'vitest'
-import { STAFFWAY_LOOKS } from '../../assets/looks/brochure/staffway/index.ts'
+import { STAFFWAY_LOOKS, runOf } from '../../assets/looks/brochure/staffway/index.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
 import { isLane, penEnds, type FbPark } from '../../core/frontback/park.ts'
 import { parkAtRound } from '../../core/frontback/play.ts'
 import { keeperSteps } from '../../core/frontback/rules.ts'
+import { testPlace } from '../../../tools/look/staffway-park.ts'
 import { playRunning } from '../../core/running/play.ts'
 import { tickRun } from '../../core/running/step.ts'
 import { laneKeeper } from '../running/people.ts'
@@ -51,7 +52,7 @@ describe('the keepers’ tunnels', () => {
   })
 
   it('show the way that serves a pen, and break it where its keepers do not go', () => {
-    chooseStaffway('a')
+    chooseStaffway('b')
     const steps = keeperSteps(park)
     for (const p of park.pens) {
       const { back } = penEnds(p), lit = litWays(park, p.id), n = steps[back]!, reach = FB_SPECIES[p.species].reach, runs = lit.filter((e) => e.asset === 'staff.tunnel')
@@ -61,9 +62,24 @@ describe('the keepers’ tunnels', () => {
     }
   })
 
+  it('go on under whatever stands on them, and show nothing of themselves there', () => {
+    chooseStaffway('b')
+    const t = testPlace(), runs = staffwayOf(t.park)!.pieces.filter((e) => e.asset === 'staff.tunnel'), at = (x: number) => runs.find((e) => Math.floor(e.at.x / 24) === x && Math.floor(e.at.z / 24) === t.at.y)!
+    const open = (x: number) => runOf(at(x).variant!).run.sky.map((o) => o?.join('-') ?? 'no').sort().join(' ')
+    // From the mouth to the pen without a square left out, the hotel's three among them.
+    expect(runs.map((e) => Math.floor(e.at.x / 24)).sort((a, b) => a - b)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+    expect([4, 6, 11].map(open)).toEqual(Array(3).fill('0-12 0-12 0-12 0-12'))
+    // To the paving on either side of a walk; nothing under the hotel; from the bed's edges on; and to the walk round the pen, whose rail runs on over it.
+    expect(open(5)).toBe('0-12 0-12 4-12 4-12')
+    expect([7, 8, 9].map(open)).toEqual(Array(3).fill('0-12 0-12 no no'))
+    expect(open(10)).toBe('0-12 0-12 6-12 6-12')
+    expect(open(12)).toBe('0-12 0-12 4-12 no')
+    expect(litWays(t.park, t.pen).filter((e) => e.asset === 'staff.tunnel' && e.key.endsWith(':serves'))).toHaveLength(10)
+  })
+
   it('have their keepers above the ground at a mouth and at a door alone', () => {
     const { run } = playRunning(3, 'careful', { days: 8 })
-    chooseStaffway('a')
+    chooseStaffway('b')
     let above = 0, below = 0
     const at = new Set<number>()
     for (let i = 0; i < 1080 && !run.escape; i++) {

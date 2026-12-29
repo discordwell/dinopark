@@ -4,13 +4,14 @@ import type { EntityView } from '../../src/contract/view.ts'
 import { CELL_WORLD_METRES as M } from '../../src/core/data/scale.ts'
 import { H, KIND, W, doorOf, isLane, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../src/core/frontback/park.ts'
 import { parkAtRound } from '../../src/core/frontback/play.ts'
-import { atRails, chooseStaffway, runEntity, staffwayLook, staffwayOf } from '../../src/game/builder/staffway.ts'
+import { atRails, chooseStaffway, litWays, runEntity, staffwayLook, staffwayOf } from '../../src/game/builder/staffway.ts'
 import { dayPlanner } from '../../src/game/builder/dayPlan.ts'
 import { fbEntities, fbExhibits, fbMeadow } from '../../src/game/builder/fbScene.ts'
 import { splitStill } from '../../src/game/builder/still.ts'
 import { createEntityLayer } from '../../src/game/render/entities.ts'
 import { shoot } from './cut-view.ts'
-import { rowOfPens } from './staffway-park.ts'
+import { rowOfPens, testPlace } from './staffway-park.ts'
+import { areaPiece } from '../../src/assets/looks/brochure/areas/hearts.ts'
 
 type At = { readonly x: number; readonly z: number }
 const mid = (c: number): At => ({ x: (xOf(c) + 0.5) * M, z: (yOf(c) + 0.5) * M })
@@ -42,10 +43,10 @@ export function photograph(dir: string, look: string, names: readonly string[], 
   const fed = p.pens.filter((x) => penEnds(x).back >= 0 && isLane(p.kind[penEnds(x).back]!)), far = fed.reduce((a, b) => (wayOf(p, b).length > wayOf(p, a).length ? b : a))
   const backs = new Map((['north', 'east', 'south', 'west'] as const).map((t) => [t, fed.find((x) => x.turn === t)]))
   const under = [...p.kind.keys()].filter((c) => p.kind[c] === KIND.under)
-  const snap = (name: string, at: At, half: number, extra: readonly EntityView[] = [], evening = 0, of = all): void => {
+  const snap = (name: string, at: At, half: number, extra: readonly EntityView[] = [], evening = 0, of = all, stands: readonly Object3D[] = []): void => {
     if (names.length && !names.includes(name)) return
     const D = 1600, dir45 = Math.SQRT1_2 * Math.cos(Math.PI / 6), eye = [at.x + D * dir45, D / 2, at.z + D * dir45] as const
-    shoot(`${dir}/${name}.png`, [laid([...of, ...extra], at, half * 3.2)], { eye, at: [at.x, 0, at.z], width: 960, height: 600, light: 'day', plan: { half, ground: GROUND, evening } })
+    shoot(`${dir}/${name}.png`, [laid([...of, ...extra], at, half * 3.2), ...stands], { eye, at: [at.x, 0, at.z], width: 960, height: 600, light: 'day', plan: { half, ground: GROUND, evening } })
     console.log(`${name}: ${Math.round(at.x)}, ${Math.round(at.z)}, half the picture's height ${half} m`)
   }
   /** From a person's own height, looking at a place from so many metres off. */
@@ -53,6 +54,21 @@ export function photograph(dir: string, look: string, names: readonly string[], 
     if (names.length && !names.includes(name)) return
     shoot(`${dir}/${name}.png`, [laid(all, at, 90)], { eye: [from.x, 1.7, from.z], at: [at.x, high, at.z], width: 960, height: 600, light: 'day', fov: 58, plan: undefined })
     console.log(name)
+  }
+  // A yard, a walk, a hotel, a bed of flowers and a pen seen from four sides, on one tunnel.
+  if (!names.length || names.some((n) => n.startsWith('test'))) {
+    const t = testPlace(), its = park(t.park), at = { x: (t.at.x + 0.5) * M, z: (t.at.y + 0.5) * M }, spot = (x: number): At => ({ x: (x + 0.5) * M, z: at.z })
+    const people = atRails(t.park).map((g, i): EntityView => ({ key: `at:${i}`, asset: 'person.guest', at: { x: g.x, y: 0.05, z: g.z }, facing: g.facing, clip: 'idle', clipTime: i, scale: 1.6, length: null, tint: 'none', variant: g.variant }))
+    const hotel = areaPiece('resort', { full: true }).root
+    hotel.position.set((xOf(t.hotel.corner) + 1.5) * M, 0.03, (yOf(t.hotel.corner) + 1.5) * M)
+    hotel.scale.setScalar(0.97)
+    const line = litWays(t.park, t.pen)
+    snap('test', at, 90, people, 0, its, [hotel])
+    snap('test-near', spot(9.2), 48, people, 0, its, [hotel])
+    snap('test-walk', spot(5), 24, people, 0, its, [hotel])
+    snap('test-bed', spot(10.6), 24, people, 0, its, [hotel])
+    snap('test-line', at, 90, [...people, ...line], 0, its, [hotel])
+    snap('test-evening', spot(9.2), 60, people, 1, its, [hotel])
   }
   // Three pens in a row: a walk all the way round two, the ordinary back area behind the third.
   if (!names.length || names.some((n) => n.startsWith('two'))) {
@@ -75,6 +91,8 @@ export function photograph(dir: string, look: string, names: readonly string[], 
   const own = all.find((e) => e.key === `pen:${far.id}:back`)
   if (own) { snap('door', own.at, 10); snap('door-evening', own.at, 18, [], 1) }
   if (under[0] !== undefined) snap('walk', mid(under[0]), 27)
+  const river = [...p.kind.keys()].find((c) => isLane(p.kind[c]!) && p.terrain[c] === 'water')
+  if (river !== undefined) snap('river', mid(river), 27)
   snap('evening', door, 60, [], 1)
   if (staffwayLook()) {
     const way = new Set(wayOf(p, far)), over = pieces.filter((e) => e.asset === 'staff.tunnel' && way.has(Math.floor(e.at.z / M) * W + Math.floor(e.at.x / M))), as = (lit: 'serves' | 'tooFar', n: number): EntityView => { const e = over[n]!, [, cell, mask, ground] = e.key.split(':'); return runEntity(Number(cell), Number(mask), ground as 'grass', lit) }
