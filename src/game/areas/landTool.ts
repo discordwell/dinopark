@@ -48,7 +48,7 @@ const CSS = `
 .land-card[hidden]{display:none}
 .land-card .top{display:flex;align-items:center;justify-content:space-between;font:700 19px Georgia,serif}.land-card .top button{border:0;background:none;padding:2px 6px}
 .land-card .what{margin:6px 0 8px;min-height:19px}.land-card .bad{color:#b3261e}
-.land-card .use{display:grid;grid-template-columns:30px 1fr auto;gap:1px 8px;align-items:center;width:100%;text-align:left;margin:0 0 5px;padding:5px 8px}.land-card .use svg{width:28px;height:28px;grid-row:1/3}.land-card .use b{font:700 14.5px Georgia,serif}.land-card .use small{grid-column:2/4;font-weight:500;color:#45616a}.land-card .use small.bad{color:#b3261e}
+.land-card .use{display:grid;grid-template-columns:30px 1fr auto;gap:1px 8px;align-items:center;width:100%;text-align:left;margin:0 0 5px;padding:5px 8px}.land-card .use svg{width:28px;height:28px;grid-row:1/3}.land-card .use b{font:700 14.5px Georgia,serif}.land-card .use small{grid-column:2/4;font-weight:500;color:#45616a}.land-card .use small.bad{color:#b3261e}.land-card .use.dear:disabled{opacity:.85}
 .land-card button{font:700 14px system-ui;color:#123849;background:#fffaea;border:1.5px solid #12384955;border-radius:8px;padding:6px 11px;cursor:pointer}.land-card button:hover:not(:disabled){border-color:#ffb928;background:#fff}.land-card button.on{background:#ffe7a8;border-color:#123849}.land-card button:disabled{opacity:.55;cursor:default}
 .land-card input{width:100%;box-sizing:border-box;margin:4px 0 8px;font:700 16px Georgia,serif;color:#123849;background:#fffaea;border:1.5px solid #12384955;border-radius:8px;padding:5px 8px}
 .land-card .buy{width:100%;background:#ffb928;border-color:#123849}
@@ -156,7 +156,7 @@ export function createLandTool(overlay: HTMLElement, on: { act(a: AreaAct): Area
   /** A kind with the price of all he has drawn over for it; null: that does not do for it yet. What he cannot pay is red, with what he has. */
   const kindRow = (u: Use, priceM: number | null): string => {
     const dear = priceM !== null && priceM > isle!.cashM, has = LAND.has(money(isle!.cashM)), small = priceM === null ? `Needs ${LAND.needs(u)}` : dear ? `${has.charAt(0).toUpperCase()}${has.slice(1)}` : USE_SAYS[u]
-    return `<button class="use${u === use ? ' on' : ''}" data-l="use" data-v="${u}"${priceM === null || dear ? ' disabled' : ''}>${ICON[u]}<b>${esc(USE[u].name)}</b><span class="n${dear ? ' bad' : ''}">${priceM === null ? '' : money(priceM)}</span><small class="${dear ? 'bad' : ''}">${esc(small)}</small></button>`
+    return `<button class="use${u === use ? ' on' : ''}${dear ? ' dear' : ''}" data-l="use" data-v="${u}"${priceM === null || dear ? ' disabled' : ''}>${ICON[u]}<b>${esc(USE[u].name)}</b><span class="n${dear ? ' bad' : ''}">${priceM === null ? '' : money(priceM)}</span><small class="${dear ? 'bad' : ''}">${esc(small)}</small></button>`
   }
   const write = (): void => {
     if (isle === null) return
