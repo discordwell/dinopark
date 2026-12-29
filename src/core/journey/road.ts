@@ -81,7 +81,7 @@ const HUT_ROUND: readonly Vec2[] = [{ x: 0, z: 0 }, ...Array.from({ length: 8 },
  * with its door shut in (island 861, 2026-12-29).
  */
 export function hutsOf(spec: RoadSpec, lies: Lies): SiteCell[] {
-  const out: SiteCell[] = [], land = spec.laidBy === undefined ? landBefore(spec, lies) : undefined
+  const out: SiteCell[] = [], land = spec.laidBy === undefined && spec.byChance !== true ? landBefore(spec, lies) : undefined
   const open = (at: Vec2): boolean => land === undefined || HUT_ROUND.every((o) => land(add(at, o)) > 0)
   lies.lines.forEach((line, arm) => {
     const share = ROAD_LIFE.hut.at[arm % ROAD_LIFE.hut.at.length]!
