@@ -75,7 +75,7 @@ describe('the gold spots', () => {
       // The hand names everybody it would do it for (day-4, D159).
       const { kind } = row.put[0]!, told = [...park.kind.keys()].flatMap((c) => {
         const lay: Decor = { type: 'decor', put: [{ ...row.put[0]!, spot: cornerSpot(c) }], take: [] }, out = act(park, lay)
-        return out.ok ? plantSays(park, kind, lay, out).flatMap((l) => (l.text.startsWith('On the gold') ? [l.text] : [])) : []
+        return out.ok ? plantSays(park, kind, lay, out).flatMap((l) => (l.text.startsWith('Fill the gold squares') ? [l.text] : [])) : []
       })[0]
       expect(told).toContain(row.name)
       for (const p of reading(park).pens) if (p.spoiledBy.length && !reading(after).pens.find((q) => q.pen.id === p.pen.id)!.spoiledBy.length) expect(told).toContain(p.pen.name)
@@ -96,7 +96,7 @@ describe('the gold spots', () => {
       const word = { hedge: 'hedge', wall: 'wall', trees: 'trees' }[want.kind]
       expect(HEDGE_FIRST(want.pen, want.kind)).toContain(word)
       expect(HEDGE_NEED(want.pen, want.kind)).toContain(word)
-      expect(said(park, want.kind, { type: 'decor', put: row.put, take: [] }).join(' ')).toContain(`Hides the works from the guests at ${want.pen}`)
+      expect(said(park, want.kind, { type: 'decor', put: row.put, take: [] }).join(' ')).toContain(`Hides staff areas from ${want.pen}`)
     }
     expect(asked).toBeGreaterThan(1)
     expect(other).toBeGreaterThan(0)
@@ -115,9 +115,9 @@ describe('a roof in hand', () => {
     const park: FbPark = { ...settled(playRunning(3, 'careful', { days: 5, gardens: 'none', answers: 'closed', leaves: true, lines: 'good' }).run), cashM: 50 }
     const ride = park.lines!.find((l) => l.open)!, seen = new Set(readingOf(park, ride.id)!.marks.flatMap((m) => (m.mark === 'works' ? m.cells : [])))
     const over = (cell: number): string => said(park, 'roof', { type: 'decor', put: [{ kind: 'roof', spot: cornerSpot(cell), turn: 'south', look: 0, ink: 0 }], take: [] }).join(' ')
-    const lanes = [...park.kind.keys()].filter((c) => isLane(park.kind[c]!)), off = lanes.filter((c) => !seen.has(c)).map(over).filter((t) => !t.includes('View +') && !t.includes('It goes over'))
-    expect([...seen].some((c) => over(c).includes(`From ${ride.name}: View +`))).toBe(true)
+    const lanes = [...park.kind.keys()].filter((c) => isLane(park.kind[c]!)), off = lanes.filter((c) => !seen.has(c)).map(over).filter((t) => !t.includes('View +') && !t.includes('Place it over'))
+    expect([...seen].some((c) => over(c).includes(`${ride.name}: View +`))).toBe(true)
     expect(off.length).toBeGreaterThan(0)
-    for (const t of off) expect(t).toContain(`Over the gold it would hide the works from ${ride.name}`)
+    for (const t of off) expect(t).toContain(`Fill the gold squares to hide staff areas from ${ride.name}`)
   }, 60_000)
 })

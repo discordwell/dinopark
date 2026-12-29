@@ -4,7 +4,10 @@
 
 "There's still too much slop text" (the owner, 2026-12-27). On the 17th he had said "There's way too much text", when the zoo had some 2,500 words; ten days later the zoo and the island had 32,000. This is a rule now, and `tools/dayWords.test.ts` holds each line of the zoo and the island to it:
 
-- A line is **one sentence of twelve words at the most: who, what, and how much**. A name or a number in it counts as one word. There is no second sentence that comments on the first. Two facts that need each other may stand side by side, each a line by itself.
+- A line says **what is so, in as few words as a game does: who, what, and how much**; fifteen at the most, a name or a number counted as one. A second short sentence says what to do about it, or the other half of a choice, and never comments on the first.
+- **One word for one thing**, everywhere: staff area, staff path, path, viewing tower, pylon, front, field, riding trail, incubator, predator, hunter, plant-eater, needs, plot, square, zone, goal, order, escaped, missing, restless, guards, repair, closed, crate, blueprint, feeder. A new thing gets the name other games give it.
+- **A cause is said as something wrong**, never as a bare noun behind a colon: "20 of 40 rooms: the planes" had a reader buy larger planes; "20 of 40 rooms empty: too close to the airstrip" says it (2026-12-28).
+- **A refusal comes from one table**, `src/core/view/refusals.ts`. What is in the way is red on the ground and has no name in the line; a button pressed far from it names it.
 - **Once, in one place.** What the strip, a number, a tile or a colour on the ground shows is not said as well.
 - **Nobody in the game says** that something is lovely, that the player did well, what he himself feels, or why he wants what he wants.
 - **No riddle where a fact belongs, and no joke as the answer to a click.** Humour is the owner's own lines and what one sees people do.

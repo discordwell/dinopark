@@ -9,6 +9,7 @@ import { advanceBreach } from '../acts/breach.ts'
 import { playIsle } from '../areas/play.ts'
 import { areaOf, type Isle } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
+import { kindOf } from '../data/areas.ts'
 import { UNDER } from '../data/chair.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { LEG_GATE } from '../data/journey.ts'
@@ -181,6 +182,18 @@ describe("the high land's cable (R402)", () => {
     expect(went.events.some((e) => e.kind === 'hurt' || e.kind === 'fell')).toBe(false)
     expect(went.did.map((d) => d.what)).toEqual(expect.arrayContaining(['lets', 'sky', 'hangs', 'tooth', 'lowers', 'lands']))
   }, 60_000)
+
+  // 691 (2026-12-28): three high lands of 24 bought on squares hung none, though his map marks it: their pens lie all the way from the gate to the hall, and there was no ground for two towers in a line.
+  it('hangs by one tower where there is ground for no more, and takes him down all the same', () => {
+    const isle = playIsle(6, landingZoo(6), 'squares', 20, { desk: 'good' }).isle, there = withKind({ ...isle, areas: isle.areas.filter((a) => kindOf(a.id) !== 'high') }, 'high', 2, [3])
+    const act = legTo(there.isle, there.id), n = act.level.own!.lines!.findIndex(isLift), l = act.level.own!.lines![n] as LiftLine, his = (a: BreachAct): ChairNight => a.breach.cables![n]!.chair!
+    expect(l.line.posts.map((p) => p.what)).toEqual(['station', 'high', 'shaft'])
+    const p = cabinNow(l, act.breach.cables![n]!, 0), up = { on: 'cabin' as const, line: n, cabin: 0, at: { x: p.x, z: p.z, y: p.y }, facing: p.facing }
+    const begins: BreachAct = noHunters({ ...act, breach: { ...act.breach, tick: (120 * TICK_HZ) as Tick, armed: true, opening: null, phase: 'crossing', headline: { ...act.breach.headline, phase: 'away' }, player: { ...act.breach.player, at: { x: p.x, z: p.z }, yaw: p.facing + Math.PI, pitch: 0, feet: p.y, inside: null, underground: null, up } } })
+    const went = goes(begins, 220, (a) => (a.breach.rooms!.lift === true ? null : his(a).does === 'stands' ? at(a, 'brake') : his(a).does === 'hangs' ? at(a, 'crank') : {}))
+    expect(went.did.map((d) => d.what)).toEqual(expect.arrayContaining(['lets', 'hangs', 'lowers', 'lands']))
+    expect(inTheRoom(act.level.rooms![0]!, went.act.breach.player.at)).toBe(true)
+  }, 120_000)
 
   // On this island the pen by the dip has a stegosaurus (2026-12-28): the ride by E alone with everything alive as it is laid.
   it('takes him there with everything alive too: nothing strikes at him that has not growled three seconds before, and he is hurt once at the most', () => {

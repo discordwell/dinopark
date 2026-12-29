@@ -84,6 +84,18 @@ describe('a steel door below ground', () => {
     expect(opened(0, gone)).toEqual([])
   })
 
+  // 2026-12-28, a scripted night of sixteen zones (island 6, month 75): the tunnel turned two metres behind its door. At the corner, aslant to the leaf, the plate had begun to give, held him an arm's length off, and gave no more; he
+  // pushed on there for six hours.
+  it('lets him through where its tunnel turns two metres behind it, however he comes round that corner', () => {
+    const { at: c, half } = room.room, mouth = { x: c.x + half.x, z: c.z }, bend = add(mouth, { x: 2, z: 0 }), ladder = add(bend, { x: 0, z: 9 }), h: RoomHatch = { ...room.hatches[0]!, mouth, bend, at: ladder }, of: RoomLevel = { ...room, hatches: [h] }
+    for (const aside of [-1, -0.5, 0, 0.5, 1]) for (const before of [0.2, 0.7, 1.2]) for (const slow of [0.3, 1]) {
+      const to = add(mouth, { x: before, z: 0 })
+      let w: Below = { at: add(bend, { x: aside, z: 4 }), events: [], seconds: 0 }
+      for (let k = 0; k < 120 && beyond(h, w) > -0.4; k++) { const goal = distance(w.at, to) < 0.3 || beyond(h, w) < before ? add(mouth, { x: -2, z: 0 }) : to, d = distance(goal, w.at); w = walks(of, w, scale(sub(goal, w.at), slow / d), 0.1) }
+      expect(beyond(h, w), `from ${aside} aside, to ${before} before it, at ${slow} of his pace`).toBeLessThanOrEqual(-0.4)
+    }
+  })
+
   // far-7, 2026-12-26: "startled me each time, then became noise; it robbed the place of some fear".
   it('of a hall on the island is opened once in a night and stays as he left it; the one whose bolt went home is down, and holds him', () => {
     const [h] = onIsland.hatches, goes = scale(outOf(h!), -1)

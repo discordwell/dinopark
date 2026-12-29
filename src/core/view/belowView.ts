@@ -4,7 +4,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomHatch, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, OpeningMoment, SoundCue } from '../../contract/view.ts'
 import { alongTunnel, cartAt, goesOver, inTunnel, thingsIn } from '../breach/tunnelHappens.ts'
-import { planOf } from '../breach/roomPlace.ts'
+import { overOf } from '../breach/hallAt.ts'
 import type { HallOver } from '../data/halls.ts'
 import { ROOM } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -71,7 +71,7 @@ export function tunnelMoments(level: BreachLevel, b: BreachState, room: ZoneRoom
     }
     switch (t.what) {
       case 'over': {
-        const over = planOf(room)?.over
+        const over = overOf(level, room)
         if (over !== undefined) [16, 3, -12].forEach((ahead, k) => once(k * 2.3, OVER[over], t.metres + sign * ahead, 1, 0, ROOM.floorDepthMetres))
         return
       }

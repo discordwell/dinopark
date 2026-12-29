@@ -8,6 +8,7 @@ import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import { isLift } from '../breach/chair.ts'
+import { fromGateFrame } from '../breach/gateLeave.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import { alongWay, groundOf, surfaceAt } from './ground.ts'
 import { landOf } from './lay.ts'
@@ -74,6 +75,26 @@ it('are level where his guests’ walk goes along one, and sunk with a bridge ov
   for (const c of along) expect(high(c), `${c % SITE.width},${Math.floor(c / SITE.width)}`).toBeGreaterThan(-0.3)
   expect(high(square(x0, cross))).toBeLessThan(-1.5)
   expect(land.crossings.some((c) => c.id.startsWith('walk:') && fromSegment([c.a.x, c.a.z], [c.b.x, c.b.z], { x: (x0 + 0.5) * M, z: (cross + 0.5) * M }) < 2)).toBe(true)
+}, 60_000)
+
+// 687 (2026-12-28): of 373 zones with lanes twelve had a guests' deck with its foot on the floor of a sunk one, two metres and more under where it stands by day.
+it('are level where a guests’ deck stands on one, and sunk on either side of it', () => {
+  const { isle, id } = withKind({ ...landIsle(3, { cashM: 900, crates: [] }), cashM: 900 }, 'stables', 0), { level, park } = layVisit(isle, id, 'calm')
+  const barns = park.stands!.filter((s) => s.what === 'barn'), x = Math.min(...barns.map((b) => b.x)) - 1, y = Math.min(...barns.map((b) => b.y)) - 1, low = Math.max(...park.stands!.map((s) => s.y + s.d)) + 4
+  const lane = Array.from({ length: low - y }, (_, i) => ((low - i) * SITE.width + x) as SiteCell), under = lane[Math.floor(lane.length / 2)]!, grid = level.grid.map((k, c) => (lane.includes(c as SiteCell) ? ('path' as const) : k))
+  const laid = { ...park.laid!, lane, doors: [], ride: [], walk: park.laid!.walk.filter((c) => !lane.includes(c)) }, deck = { id: 1 as never, pen: 1 as never, kind: 'deck' as const, cells: [under], dve: 0 }
+  const height = (views: typeof park.views): number => surfaceAt(groundOf(landOf({ ...level, grid }, { ...park, views, laid }, [], true)!), ((under % SITE.width) + 0.5) * M, (Math.floor(under / SITE.width) + 0.5) * M)
+  expect(height([])).toBeLessThan(-1.5)
+  expect(height([deck])).toBeGreaterThan(-0.3)
+}, 60_000)
+
+// 672 (2026-12-28, island 47 of the search): a kiosk of the day's walk stood eight metres before the gate to the road, in the middle, and he went out by its side.
+it('leaves nothing of the day’s walk in the middle of the way in from the gate to the road', () => {
+  const { isle, id } = withKind({ ...landIsle(3, { cashM: 900, crates: [] }), cashM: 900 }, 'stables', 0), { level, park } = layVisit(isle, id, 'calm')
+  const kiosk = (key: string, across: number, out: number) => ({ key, asset: 'prop.ices' as const, at: fromGateFrame(level.way!, across, out), facing: 0, variant: 0 })
+  const land = landOf({ ...level, stations: [] }, { ...park, laid: { ...park.laid!, beside: [kiosk('in the way', 0, 8), kiosk('farther in', 0, 24), kiosk('at its side', 9, 8)] } }, [], true)!
+  expect(land.things.some((t) => t.id === 'in the way')).toBe(false)
+  expect(land.things.some((t) => t.id === 'farther in' || t.id === 'at its side'), 'the others where there is room for them').toBe(true)
 }, 60_000)
 
 it('has footbridges that go on another way where the way they carry does, and straight ones left whole', () => {

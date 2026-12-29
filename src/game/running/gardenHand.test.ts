@@ -6,15 +6,53 @@ import { playRunning } from '../../core/running/play.ts'
 import { STATUE_STANDS } from '../../core/view/gardenWords.ts'
 import { createGardenHand } from './gardenHand.ts'
 
+/** What hears a click, with the panel it was given to. */
+const hears: { readonly on: Record<string, unknown>; readonly click: (e: unknown) => void }[] = []
+/** A button of a card pressed. */
+function presses(card: string, action: string): void {
+  const button = { dataset: { action }, closest: () => button }
+  for (const h of hears) if (String(h.on.className).split(' ').includes(card)) { h.on.contains = () => true; h.click({ target: button }) }
+}
+
 /** As much of a page as the hand needs. */
 function fakePage(): HTMLElement {
-  const el = (): Record<string, unknown> => ({ style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, append() {}, prepend() {}, remove() {}, addEventListener() {}, removeEventListener() {}, querySelectorAll: () => [], querySelector: () => null, matches: () => false, contains: () => false })
+  hears.length = 0
+  const el = (): Record<string, unknown> => {
+    const on: Record<string, unknown> = { style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, append() {}, prepend() {}, remove() {}, addEventListener(what: string, click: (e: unknown) => void) { if (what === 'click') hears.push({ on, click }) }, removeEventListener() {}, querySelectorAll: () => [], querySelector: () => null, matches: () => false, contains: () => false }
+    return on
+  }
+  vi.stubGlobal('HTMLSelectElement', class {})
   vi.stubGlobal('document', { createElement: el, activeElement: null })
   vi.stubGlobal('innerWidth', 1280)
   vi.stubGlobal('innerHeight', 800)
   return el() as unknown as HTMLElement
 }
 afterEach(() => vi.unstubAllGlobals())
+
+/** 2026-12-28, found by hand (tools/areas/hands.ts): the hand still waited to hear whose the next statue is, so whatever he then took up by its card to move could be set down nowhere. */
+it('a statue set down, and Escape: it is moved by its card, and so is a lamp', () => {
+  const { run } = playRunning(5, 'careful', { days: 8, gardens: 'none' })
+  let park: FbPark = { ...run.park, cashM: 90 }
+  const hand = createGardenHand(fakePage(), {
+    park: () => park, run: () => run, act(a) { const out = act(park, a); if (out.ok) park = out.park; return out.ok }, play() {}, screenOf: (x, z) => ({ x, y: z }), pageOf: (x, z) => ({ x, y: z }),
+    moments: () => [], ground: () => 'zoo', look() {}, aside() {}, covered: () => false,
+  })
+  let from = 0
+  const free = (): { x: number; z: number } => { for (; from < 4000; from += 7) { const at = { x: (from % 110) * 6 + 30, z: Math.floor(from / 110) * 12 + 60 }, now = hand.frame(at); if (now && now.ghost.length && !now.lines.some((l) => l.bad)) { from += 7; return at } } throw new Error('no free place') }
+  for (const kind of ['lamp', 'statue'] as const) { hand.hold(kind); hand.click(free()) }
+  for (const escape of [true, false]) for (const kind of ['lamp', 'statue'] as const) {
+    if (escape) hand.putDown()
+    else { hand.hold('statue'); hand.click(free()) }
+    const was = park.decor!.find((d) => d.kind === kind)!, many = park.decor!.length
+    hand.open(was.id)
+    presses('run-piece', 'move')
+    expect(hand.holding()).toBe(kind)
+    hand.click(free())
+    expect(park.decor!.some((d) => d.id === was.id)).toBe(false)
+    expect(park.decor!).toHaveLength(many)
+    expect(hand.holding()).toBe(null)
+  }
+}, 60_000)
 
 it('one press sets one statue: the hand waits to hear whose the next is, and holds other things as it did', () => {
   const { run } = playRunning(5, 'careful', { days: 8, gardens: 'none' })
@@ -23,7 +61,7 @@ it('one press sets one statue: the hand waits to hear whose the next is, and hol
     park: () => park, run: () => run, act(a) { const out = act(park, a); if (out.ok) park = out.park; return out.ok }, play: (s) => void heard.push(s), screenOf: (x, z) => ({ x, y: z }), pageOf: (x, z) => ({ x, y: z }),
     moments: () => [], ground: () => 'zoo', look() {}, aside() {}, covered: () => false,
   })
-  const of = (kind: string): number => (park.decor ?? []).filter((d) => d.kind === kind).length, words = (): string => hand.shelf(null).under ?? ''
+  const of =(kind: string): number => (park.decor ?? []).filter((d) => d.kind === kind).length, words = (): string => hand.shelf(null).under ?? ''
   /** The next free place from here on: where the hand says that a press sets it. */
   let from = 0
   const free = (): { x: number; z: number } => { for (; from < 4000; from += 7) { const at = { x: (from % 110) * 6 + 30, z: Math.floor(from / 110) * 12 + 60 }, now = hand.frame(at); if (now && now.ghost.length && !now.lines.some((l) => l.bad)) { from += 40; return at } } throw new Error('no free place') }

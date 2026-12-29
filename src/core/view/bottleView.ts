@@ -24,12 +24,12 @@ const smooth = (t: number): number => { const k = clamp(t); return k * k * (3 - 
 export const BOTTLE_PARTS = 6
 const parts = (milk: number): number => Math.ceil(milk * BOTTLE_PARTS - 1e-6)
 
-/** The piece of the hall with the shelves (keeper.own.piece), with a gap where he has taken one: its variant, and a hundred times the places that are empty, a bit for each. */
+/** The piece of the hall with the shelves (keeper.own.piece), with a gap where he has taken one: its variant, and a thousand times the places that are empty, a bit for each. */
 const WALL = 10 * HALL_IDS.indexOf('hatchery') + SHELF.own
 export function withGaps(b: Pick<BreachState, 'bottles'>, still: readonly EntityView[]): readonly EntityView[] {
   if (b.bottles === undefined || b.bottles.gone.length === 0) return still
   const gone = b.bottles.gone.reduce((n, slot) => n + exact.powInt(2, slot), 0)
-  return still.map((e) => (e.asset === 'keeper.own.piece' && e.variant === WALL ? { ...e, variant: WALL + 100 * gone } : e))
+  return still.map((e) => (e.asset === 'keeper.own.piece' && e.variant === WALL ? { ...e, variant: WALL + 1000 * gone } : e))
 }
 
 /** How far its head is into a push against his hand, 0 to 1, so many seconds after it began to drink. */

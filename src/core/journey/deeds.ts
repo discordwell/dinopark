@@ -12,6 +12,7 @@ import { pensOfPacks } from '../breach/animals/alongside.ts'
 import { laidWith } from '../breach/animals/spawn.ts'
 import { youngBy } from '../breach/hallAt.ts'
 import { nothingAfterHim } from '../breach/mapNight.ts'
+import { hallKind } from '../breach/roomPlace.ts'
 import { distance } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
 
@@ -65,12 +66,12 @@ function ledInto(was: LedInto | undefined, level: Pick<BreachLevel, 'animals' | 
 
 /** What lay by the cold nest of the hatchery's hall: the kind there is most of over it, as the hall is drawn (view/hallView.ts); null where his hand lit no lamp there. */
 export function litFor(level: BreachLevel, b: Pick<BreachState, 'rooms'>): SpeciesId | null {
-  const z = (level.rooms ?? []).findIndex((r) => r.hall === 'hatchery')
+  const z = (level.rooms ?? []).findIndex((r) => hallKind(r) === 'hatchery')
   return z < 0 || b.rooms?.zones[z]?.own?.done === undefined ? null : youngBy(level, level.rooms![z]!)
 }
 /** R433: whom he gave a bottle there, and which of the player's own it was. */
 export function fedIn(level: BreachLevel, b: Pick<BreachState, 'young'>): Pick<LeftArea, 'fed'> {
-  const room = b.young?.fed === undefined ? undefined : level.rooms?.find((r) => r.hall === 'hatchery')
+  const room = b.young?.fed === undefined ? undefined : level.rooms?.find((r) => hallKind(r) === 'hatchery')
   return room === undefined ? {} : { fed: { young: youngBy(level, room), ...(level.yard === undefined ? {} : { who: level.yard.who }) } }
 }
 

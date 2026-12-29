@@ -132,7 +132,7 @@ export function nightPark(area: Area, empty: readonly FbPen[] = []): FbPark {
   const grounds: FbGround[] = area.site.grounds.flatMap((g) => {
     const r = ranges.get(g.id)
     const lives = r?.pack ?? r?.prey
-    return lives ? [{ ...g, use: r!.hunted ? 'hunt' as const : 'safari' as const, species: lives.kind, head: lives.n, name: 'the open range' }] : []
+    return lives ? [{ ...g, use: r!.hunted ? 'hunt' as const : 'safari' as const, species: lives.kind, head: lives.n, name: 'the field' }] : []
   })
   return { ...area.site, cashM: 0, round: ROUNDS.length - 1, grounds, pens: [...area.site.pens, ...empty].sort((p, q) => p.id - q.id) }
 }

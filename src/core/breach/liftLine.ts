@@ -109,8 +109,8 @@ function along(g: Ground, a: Vec2, shaft: Vec2): { readonly m: number; readonly 
 const tower = (at: Vec2): OwnPost => ({ what: 'high', x: at.x, z: at.z })
 const lineOf = (look: Pick<OwnLine, 'name' | 'cabin' | 'cabins' | 'ink'>, id: number, posts: readonly OwnPost[], lift: LiftOf): OwnLine => ({ id, name: look.name, posts, ring: false, cabin: look.cabin, cabins: look.cabins, ink: look.ink, lift })
 
-/** The old lift: a station near the gate, two towers with the dip between them, the shaft. `by`: how far off the gate it may stand, how short the ride and the long span may be. */
-function oldLift(level: Zoned, g: Ground, shaft: Vec2, lift: Pick<LiftOf, 'shaft' | 'facing' | 'head'>, look: LiftLook | undefined, by: { readonly to: number; readonly least: number; readonly dips: readonly [number, number] }): Tried {
+/** The old lift: a station near the gate, two towers with the dip between them, the shaft. `by`: how far off the gate it may stand, how short the ride and the long span may be; and whether it does with one tower, the dip between that and the station. */
+function oldLift(level: Zoned, g: Ground, shaft: Vec2, lift: Pick<LiftOf, 'shaft' | 'facing' | 'head'>, look: LiftLook | undefined, by: { readonly to: number; readonly least: number; readonly dips: readonly [number, number]; readonly one?: true }): Tried {
   const gate = level.way.town.gate.at, S = { ...L.station, to: by.to }, [least, most] = by.dips
   let best: Tried = null
   for (let x = Math.ceil((gate.x - S.to) / S.step) * S.step; x <= gate.x + S.to; x += S.step) for (let z = Math.ceil((gate.z - S.to) / S.step) * S.step; z <= gate.z + S.to; z += S.step) {
@@ -121,7 +121,7 @@ function oldLift(level: Zoned, g: Ground, shaft: Vec2, lift: Pick<LiftOf, 'shaft
     if (best !== null && walks + ridden(all) + L.worth.over + g.pens.length * L.worth.pen <= best.worth) continue
     const places = along(g, at, shaft)
     let two: { readonly a: Vec2; readonly b: Vec2; readonly worth: number } | null = null
-    for (const p of places) if (p.m <= L.spans.most) for (const q of places) {
+    for (const p of by.one === true ? [{ m: 0, at, walk: false }] : places) if (p.m <= L.spans.most) for (const q of places) {
       if (q.m - p.m < least || q.m - p.m > most || all - q.m > L.spans.most) continue
       const worth = dipWorth(g, p.at, q.at) - (p.walk ? L.worth.onWalk : 0) - (q.walk ? L.worth.onWalk : 0) - Math.abs((p.m + q.m) / 2 - all / 2) * 0.1
       if (two === null || worth > two.worth) two = { a: p.at, b: q.at, worth }
@@ -131,8 +131,8 @@ function oldLift(level: Zoned, g: Ground, shaft: Vec2, lift: Pick<LiftOf, 'shaft
     if (best !== null && worth <= best.worth) continue
     const turn = (Object.keys(OUT) as OwnTurn[]).filter((t) => stands(g, at, t)).sort((a, b) => distance(add(at, scale(OUT[a], 14)), gate) - distance(add(at, scale(OUT[b], 14)), gate))[0]
     if (turn === undefined) continue
-    const posts: OwnPost[] = [{ what: 'station', x, z, turn }, tower(two.a), tower(two.b), { what: 'shaft', x: end.x, z: end.z }]
-    best = { worth, line: lineOf({ name: '', cabin: look?.cabin ?? L.old.cabin, cabins: L.old.cabins, ink: look?.ink ?? L.old.ink }, L.id, posts, { ...lift, from: 0, dips: 1 }) }
+    const posts: OwnPost[] = [{ what: 'station', x, z, turn }, ...(by.one === true ? [] : [tower(two.a)]), tower(two.b), { what: 'shaft', x: end.x, z: end.z }]
+    best = { worth, line: lineOf({ name: '', cabin: look?.cabin ?? L.old.cabin, cabins: L.old.cabins, ink: look?.ink ?? L.old.ink }, L.id, posts, { ...lift, from: 0, dips: posts.length - 3 }) }
   }
   return best
 }
@@ -179,9 +179,9 @@ export function withLift<P extends ParkState>(level: BreachLevel, park: P, look?
   const zoned = level as Zoned, room = zoned.rooms[0]!, g = groundOf(zoned, park), shaft = hallPoint(room, BASIN), facing = hallFacing(room), lift = { shaft, facing, ...(look?.head === undefined ? {} : { head: look.head }) }
   const own: OwnPark = park.own ?? { pieces: [], cells: [] }, lines = own.lines ?? []
   const his = lines.map((l) => hisLine(zoned, g, shaft, lift, l)).reduce<Tried>((a, b) => (b !== null && (a === null || b.worth > a.worth) ? b : a), null)
-  // A gate with no room by it for a station has it farther off, and then a shorter ride: there is always one (island 1015 had none, 2026-12-27).
-  const near = { to: L.station.to, least: L.rides.least, dips: L.spans.dips }, far = { ...near, to: L.station.farthest }
-  const hung = his ?? oldLift(zoned, g, shaft, lift, look, near) ?? oldLift(zoned, g, shaft, lift, look, far) ?? oldLift(zoned, g, shaft, lift, look, { ...far, least: L.rides.shortest, dips: L.spans.shortDips })
+  // A gate with no room by it for a station has it farther off, then a shorter ride, and then one tower (island 1015 had no line, 2026-12-27; and three of 24 bought on squares, 2026-12-28, whose pens lie all the way to the hall).
+  const near = { to: L.station.to, least: L.rides.least, dips: L.spans.dips }, far = { ...near, to: L.station.farthest }, short = { ...far, least: L.rides.shortest, dips: L.spans.shortDips }
+  const hung = his ?? oldLift(zoned, g, shaft, lift, look, near) ?? oldLift(zoned, g, shaft, lift, look, far) ?? oldLift(zoned, g, shaft, lift, look, short) ?? oldLift(zoned, g, shaft, lift, look, { ...L.lone, one: true })
   if (hung === null) return park
   return { ...park, own: { ...own, lines: his === null ? [...lines, hung.line] : lines.map((l) => (l.id === hung.line.id ? hung.line : l)) } }
 }

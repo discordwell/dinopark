@@ -4,7 +4,8 @@
  * diplodocus by the river). The best ground there is stays gold (goodSpot.ts); this is the ground nearest to where he points.
  */
 import { hypot2 } from '../geom/exactMath.ts'
-import { KIND, TURNS, cheb, groundTakes, penById, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
+import type { Refusal } from '../frontback/actions.ts'
+import { KIND, TURNS, cheb, groundTakes, isSolid, penById, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { litFor, richOf } from './bestTurn.ts'
 import { cornerAt, fitCorners, sideOfHeld, type Held } from './fbView.ts'
 import { goodSpot } from './goodSpot.ts'
@@ -33,6 +34,13 @@ export function blockedUnder(park: FbPark, held: Held, corner: number): number[]
   return (squareCells(corner, sideOfHeld(park, held)) ?? []).filter((c) => !groundTakes(park.terrain[c]!, isPen(park, held)) || (park.kind[c] !== KIND.free && park.owner[c] !== own))
 }
 
+const STANDS: ReadonlySet<Refusal['code']> = new Set(['occupied', 'ground', 'house', 'low', 'tall', 'glass'])
+/** What a ride in hand would stand on or strike, all the squares it has: they are reddened, for the line beside the hand says only that something is in the way. */
+export function struck(park: FbPark, fault: Refusal): number[] {
+  if (!STANDS.has(fault.code) || !('cell' in fault) || fault.cell < 0) return []
+  const { cell } = fault, owner = park.owner[cell]!
+  return isSolid(park.kind[cell]!) && owner >= 0 ? [...park.owner.keys()].filter((c) => park.owner[c] === owner && park.kind[c] === park.kind[cell]) : [cell]
+}
 /** Whether the nearest is the best there is as well, which is gold already. */
 export function isGold(park: FbPark, held: Held, near: NearFit): boolean {
   const species = held.kind === 'part' && held.part.type === 'pen' ? held.part.species : null, gold = species ? goodSpot(park, species) : null

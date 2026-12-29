@@ -11,11 +11,9 @@ import { WISH_SAYS } from '../src/game/areas/areasWords.ts'
 import { MOST, dayLines, linesOf, sentencesOf, tooLong } from './dayWords.ts'
 
 /** Words a person can read by day, all of them together. Whoever adds some takes others out; whoever has to lift this says in the commit what for. */
-const CEILING = 17_900
+const CEILING = 13_700
 /** The owner's own lines, which stay as he wrote them, however long; and the one sentence of a ruling that was asked for word for word (R438). */
 const HIS = new Set<string>([...Object.values(OWNER_LINES), ...Object.values(MOVE_LINES).map((l) => l.text), ...Object.values(WISH_SAYS), HEARD_IT_GO])
-/** Files another lane was writing as this rule came (2026-12-27), and how many lines of each may still be too long. Each number only goes down; at nought its row goes. */
-const STILL: Readonly<Record<string, number>> = { 'src/core/view/coasterWords.ts': 25, 'src/core/view/controlWords.ts': 4 }
 
 const lines = dayLines(join(import.meta.dirname, '..'))
 
@@ -27,10 +25,9 @@ describe('the words by day', () => {
     expect(all).toBeGreaterThan(CEILING * 0.6)
   })
 
-  it(`are in lines of one sentence and ${MOST} words at the most`, () => {
-    const long = lines.filter((l) => tooLong(l) && !HIS.has(l.text)), of = (file: string): number => long.filter((l) => l.file === file).length
-    expect(long.filter((l) => !(l.file in STILL)).map((l) => `${l.file}:${l.line} (${l.words}) ${l.text}`)).toEqual([])
-    for (const [file, n] of Object.entries(STILL)) expect(of(file), `${file}: more long lines than it had`).toBeLessThanOrEqual(n)
+  it(`are in lines of two short sentences and ${MOST} words at the most`, () => {
+    const long = lines.filter((l) => tooLong(l) && !HIS.has(l.text))
+    expect(long.map((l) => `${l.file}:${l.line} (${l.words}) ${l.text}`)).toEqual([])
   })
 
   it('are counted as a person reads them', () => {
