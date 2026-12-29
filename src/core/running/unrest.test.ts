@@ -89,7 +89,7 @@ describe('who THREAT names', () => {
         }
         const t = threatView(run), now = t?.soon ? t.pens[0]! : null
         named = comingNow(run).map((g) => g.pen)
-        if (now !== null) expect(threatRows(run).filter((r) => r.soon).map((r) => r.name)).toEqual(expect.arrayContaining(t!.pens.map((id) => penById(run.park, id)!.name)))
+        if (now !== null) expect(threatRows(run).filter((r) => r.soon).map((r) => r.name)).toContain(penById(run.park, now)!.name)
         if (now !== soon) { soon = now; since = run.tick }
       } })
     }

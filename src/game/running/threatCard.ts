@@ -94,13 +94,13 @@ export function createThreatCard(overlay: HTMLElement, on: ThreatCardDoes): Thre
   /** `only`: there is no button for all of them, and this one is what the window is for. */
   const row = (r: ThreatRow, only: boolean): string => {
     const key = `data-key="${esc(r.key)}"`, lacks = r.lacks && r.why ? `<button class="lacks" data-action="helps" data-how="${r.lacks}" ${key} data-tip="${esc(SAYS[r.lacks])}">${esc(r.why)}</button>` : r.why ? `<span class="eater">${esc(r.why)}</span>` : ''
-    const guests = r.fence?.guests ? `<small>${esc(SAYS.guests(r.fence.guests))}</small>` : ''
-    const pay = r.fence ? `<button class="pay${only ? ' buy' : ''}" data-action="fence" ${key} data-tip="${esc(CARD_WORDS.fence)}" ${r.fence.affordable ? '' : unpaid(r.fence.priceM)}>${esc(SAYS.fence)} ${money(r.fence.priceM)}${guests}</button>` : r.fenced ? `<button class="pay" disabled>${esc(SAYS.fence)} &#10003;</button>` : ''
+    const costs = r.fence?.costs, guests = costs ? `<small>${esc(SAYS.fewer(costs.guests))}</small>` : ''
+    const pay = r.fence ? `<button class="pay${only ? ' buy' : ''}" data-action="fence" ${key} data-tip="${esc(costs ? `${CARD_WORDS.fence}. ${costs.why}` : CARD_WORDS.fence)}" ${r.fence.affordable ? '' : unpaid(r.fence.priceM)}>${esc(SAYS.fence)} ${money(r.fence.priceM)}${guests}</button>` : r.fenced ? `<button class="pay" disabled>${esc(SAYS.fence)} &#10003;</button>` : ''
     return `<div class="who">${glyph({ tool: 'pen', species: r.species }) ?? ''}<button class="name" data-action="open" ${key}>${esc(r.name)}</button><div class="is">${r.where ? `<span class="zone">${esc(r.where)}</span>` : ''}${r.when ? `<span class="when${r.soon ? ' soon' : ''}">${esc(r.when)}</span>` : ''}${lacks}</div>${pay}</div>`
   }
-  const storm = (s: StormRow): string => `<div class="who storm">${CLOUD}<b class="name">${esc(s.where)}</b><div class="is"><span class="soon">${esc(SAYS.storm(s.month))}</span></div><div class="two">` +
+  const storm = (s: StormRow): string => `<div class="who storm">${CLOUD}<b>${esc(s.where)}</b><div class="is"><span class="soon">${esc(SAYS.storm(s.month))}</span></div><div class="two">` +
     (s.station === null ? '' : s.station ? `<button disabled>${esc(SAYS.station)} &#10003;</button>` : `<button data-action="station" data-tip="${esc(SAYS.stationDoes)}">${esc(SAYS.station)}</button>`) +
-    `<button class="${s.shut ? 'on' : ''}" data-action="closes" data-shut="${s.shut ? 'yes' : 'no'}" data-tip="${esc(SAYS.closeDoes)}">${s.shut ? `${esc(SAYS.closed)} &#10003;` : esc(SAYS.close)}</button></div></div>`
+    `<button aria-pressed="${s.shut}" data-action="closes" data-shut="${s.shut ? 'yes' : 'no'}" data-tip="${esc(SAYS.closeDoes)}">${s.shut ? `${esc(SAYS.closed)} &#10003;` : esc(SAYS.close)}</button></div></div>`
   return {
     el: panel.el,
     toggle() { if (open) shut(); else { shut(); open = true } },

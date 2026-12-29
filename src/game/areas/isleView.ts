@@ -163,6 +163,7 @@ function dialOf(r: IsleRun): IsleThreat | null {
   }
 }
 
+const costsOf = (f: ReturnType<typeof fencing>): { readonly guests: number; readonly why: string } | null => (f && f.more < 0 ? { guests: -f.more, why: SAFER(f.now, f.then, f.more) } : null)
 /** The storm that is told: its row in the Threat window, and what is said of it aloud once. */
 export function stormTold(r: IsleRun): { readonly row: StormRow; readonly on: number; readonly area: HeartId; readonly warns: string } | null {
   const s = stormOn(r.isle), site = s && !s.went && areaOf(r.isle, s.area)?.site, where = s ? areaName(r.isle, s.area) : ''
@@ -173,7 +174,7 @@ export function threatRowOf(r: IsleRun, area: HeartId, pen: number, open = true)
   const { isle } = r, site = areaOf(isle, area)?.site, p = site && penById(site, pen), priceM = fenceM('electric')
   if (!p) return null
   return threatRow(p, comingOn(isle, r.tick).find((g) => g.area === area && g.pen === pen) ?? null, {
-    key: `${area}:${pen}`, where: areaName(isle, area), fence: p.fence === 'wire' ? { priceM, affordable: priceM <= isle.cashM, ...(open ? { guests: fencedAll(isle, area, [pen])?.more ?? 0 } : {}) } : null,
+    key: `${area}:${pen}`, where: areaName(isle, area), fence: p.fence === 'wire' ? { priceM, affordable: priceM <= isle.cashM, costs: open ? costsOf(fencedAll(isle, area, [pen])) : null } : null,
   })
 }
 

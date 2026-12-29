@@ -30,8 +30,8 @@ export interface ThreatRow {
   readonly lacks: 'feed' | 'move' | null
   /** That in a word or two, and of a Maneater that it is one. */
   readonly why: string | null
-  /** An electric fence for it, with the guests more or fewer it brings; null where it has one, or where there is none to be had yet. */
-  readonly fence: { readonly priceM: number; readonly affordable: boolean; readonly guests?: number } | null
+  /** An electric fence for it; `costs`: the guests who would stay away because the zone gets too safe, and that for the pointer. Null where it has one, or where there is none to be had yet. */
+  readonly fence: { readonly priceM: number; readonly affordable: boolean; readonly costs?: { readonly guests: number; readonly why: string } | null } | null
   readonly fenced: boolean
 }
 
@@ -61,7 +61,7 @@ export const THREAT_WORDS = {
   all: 'Fence all',
   /** Nobody may go within two months. */
   calm: 'All fences hold.',
-  guests: (n: number): string => `${n < 0 ? '−' : '+'}${Math.abs(n)} ${Math.abs(n) === 1 ? 'guest' : 'guests'}`,
+  fewer: (n: number): string => `−${n} ${n === 1 ? 'guest' : 'guests'}`,
   /** Under the pointer on what drives it. */
   feed: 'Build a keeper yard nearby',
   move: 'Move the pen or the ride',
