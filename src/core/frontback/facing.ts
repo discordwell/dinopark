@@ -12,6 +12,9 @@ export interface Way {
   readonly turn: Turn
   /** The pens the click leaves fed: its own, or those a yard feeds; for a resort what it looks out on. */
   readonly fed: number
+  /** On the island: an animal that is not fed there, or a yard that feeds nobody; and how much the hint would say in red of it that other ground might spare him (areas/faults.ts). */
+  readonly idle?: boolean
+  readonly faults?: number
   /** On the island: pairs that lay more, or fewer, for it. */
   readonly nests?: number
   /** On the island, where there are nests: 2, it has its mate; 1, there is room for one in its sight; 0, there is none (R364). */
@@ -28,8 +31,10 @@ export interface Way {
 /** Guests fewer than this, and $M less than this, are no reason to turn. */
 const ALIKE = { guests: 0.5, priceM: 0.05 } as const
 
-/** Whether `a` works better than `b`: less than nothing, more than nothing, or alike. */
+/** Whether `a` works better than `b`: less than nothing, more than nothing, or alike. First that it does what it is for, then that there is nothing to complain of, and only then how much it does. */
 export function better(a: Way, b: Way): number {
+  if (a.idle !== b.idle) return a.idle ? -1 : 1
+  if ((a.faults ?? 0) !== (b.faults ?? 0)) return (b.faults ?? 0) - (a.faults ?? 0)
   if (a.fed !== b.fed) return a.fed - b.fed
   if ((a.nests ?? 0) !== (b.nests ?? 0)) return (a.nests ?? 0) - (b.nests ?? 0)
   if ((a.mate ?? 0) !== (b.mate ?? 0)) return (a.mate ?? 0) - (b.mate ?? 0)

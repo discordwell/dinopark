@@ -6,13 +6,13 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { FB_BUILDING, FB_FENCE } from '../data/frontBack.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
-import { buildingsOf, penById, type FbPen } from '../frontback/park.ts'
+import { buildingsOf, penById, type FbPark, type FbPen } from '../frontback/park.ts'
 import { comingNow, nextNow, pensByFence, wireEnough } from '../running/escapes.ts'
 import { cashOf, type Run } from '../running/state.ts'
 import { monthOf } from '../running/clock.ts'
 import { MONTH_TICKS } from '../data/breaks.ts'
 import type { Storm } from '../running/storm.ts'
-import type { Goes, Restless } from '../running/unrest.ts'
+import { stirsOf, type Goes, type Restless } from '../running/unrest.ts'
 import type { Doing } from './runView.ts'
 import { DOING_SAYS, whenSays } from './runWords.ts'
 
@@ -82,12 +82,18 @@ export const THREAT_WORDS = {
 } as const
 const WHY: Readonly<Partial<Record<Restless, string>>> = { hungry: 'Hungry', stirred: 'Near a coaster', cabins: 'Near a gondola', maneater: 'Maneater' }
 
-/** What the window says of an animal, and what can be done: `goes` is null for one that stays. */
-export const threatRow = (p: FbPen, goes: Goes | null, own: Pick<ThreatRow, 'key' | 'where' | 'fence' | 'next' | 'enough'>): ThreatRow => ({
-  ...own, name: p.name, species: p.species, fenced: p.fence !== 'wire',
-  when: goes && (goes.storm ? THREAT_WORDS.inIt : whenSays(goes.months)), soon: goes !== null && (goes.storm === true || whenSays(goes.months) === whenSays(0)),
-  lacks: goes?.why === 'hungry' ? 'feed' : goes?.why === 'stirred' || goes?.why === 'cabins' ? 'move' : null, why: (goes && WHY[goes.why]) ?? null,
-})
+/**
+ * What the window says of an animal, and what can be done: `goes` is null for one that stays. That it is hungry stands there for as long as it is so, whatever its fence (2026-12-29: after "Fence all" the word
+ * was gone, and nobody heard any more that she was not fed).
+ */
+export const threatRow = (site: FbPark, p: FbPen, goes: Goes | null, own: Pick<ThreatRow, 'key' | 'where' | 'fence' | 'next' | 'enough'>): ThreatRow => {
+  const why = goes?.why === 'hungry' || stirsOf(site).some((s) => s.pen === p.id && s.why === 'hungry') ? 'hungry' : goes?.why
+  return {
+    ...own, name: p.name, species: p.species, fenced: p.fence !== 'wire',
+    when: goes && (goes.storm ? THREAT_WORDS.inIt : whenSays(goes.months)), soon: goes !== null && (goes.storm === true || whenSays(goes.months) === whenSays(0)),
+    lacks: why === 'hungry' ? 'feed' : why === 'stirred' || why === 'cabins' ? 'move' : null, why: (why && WHY[why]) ?? null,
+  }
+}
 
 /** What an animal is about, on its card. That it is restless stands there only while there is something he can do about it, which is for the pointer. */
 export function isAbout(what: Doing | undefined, goes: ThreatRow | null): { readonly does: string; readonly doesWhy?: string } {
@@ -109,5 +115,5 @@ export const fenceRows = (run: Run): readonly ThreatRow[] => pensByFence(run).fl
 export function rowOf(run: Run, pen: number): ThreatRow | null {
   const p = penById(run.park, pen), priceM = FB_FENCE.electric.priceM - FB_FENCE[p?.fence ?? 'wire'].priceM
   const fence = p?.fence === 'wire' && run.park.round >= STAR_ROUND.kept ? { priceM, affordable: priceM <= cashOf(run) + 1e-9 } : null
-  return p ? threatRow(p, comingNow(run).find((g) => g.pen === pen) ?? null, { key: String(pen), where: null, fence, next: nextNow(run)?.pens.includes(pen) === true, enough: wireEnough(run, pen) }) : null
+  return p ? threatRow(run.park, p, comingNow(run).find((g) => g.pen === pen) ?? null, { key: String(pen), where: null, fence, next: nextNow(run)?.pens.includes(pen) === true, enough: wireEnough(run, pen) }) : null
 }

@@ -773,6 +773,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     furnish(pen) { const all = atItsRail(run.park, pen); if (all && doAct(all)) sound?.play('ui.place') },
     dress: (pen, look) => void doAct({ type: 'dress', id: pen, look }),
     hides(pen, kind) { inspecting = null; tab = 'garden'; leadsTo(garden.hides(kind, pen)) },
+    feeds: () => takesYard(),
     dressing(id, card) { const pen = penById(run.park, id); if (pen) aside([...squareCells(pen.corner, sideOf(pen)) ?? [], penEnds(pen).front].filter((c) => c >= 0), card) },
     closer: () => screen.stayWith(inspecting),
     close() {
@@ -964,8 +965,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     helps(key, how) {
       rides.close()
       look(Number(key))
-      if (how === 'move') { inspecting = Number(key); return }
-      takes({ type: 'building', kind: 'yard' })
+      if (how === 'move') inspecting = Number(key)
+      else takesYard()
     },
     closes(shut) { if (take({ tick: run.tick, kind: 'storm', shut })) sound?.play('ui.click') },
     station() { rides.close(); takes({ type: 'building', kind: 'station' }) },
@@ -980,6 +981,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (part.type === 'pen') turn = goodSpot(run.park, part.species)?.turn ?? turn
     sound?.play('ui.pick', 0.7)
   }
+  /** A keeper yard for a hungry one: from the Threat list, and from its card. */
+  const takesYard = (): void => takes({ type: 'building', kind: 'yard' })
   /** What wants to be seen and has not taken the view with it: whoever is out, or is named by THREAT while its card is open. An eye at the window's edge points there, and a click on it goes there. */
   const seenEdge = createGoldEdge({ overlay, pageOf: (x, z) => screen.pageOf(x, z), look: (x, z) => screen.look(x, z), covered: (x, y) => screen.covered(x, y) }, { colour: '#ed4034', icon: SEEN_EDGE })
   let leansAt = 0

@@ -58,7 +58,7 @@ export const CARD_CSS = `
 .run-animal .eater b{font-weight:700;font-size:var(--b-large)}
 /* The buttons under it stand still while its lines change, and where they stood on the last animal's card: room for two lines, whether it is fed and who comes, and what holds it back. */
 .run-animal .run-word{color:var(--b-dim);margin-bottom:-3px}.run-animal .run-fed{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:2px 7px;min-height:42px;align-content:start}.run-animal .run-fed svg{display:block;width:20px;height:20px}
-.run-animal .run-fed b{font-weight:700}.run-animal .run-fed em{font:inherit;font-weight:600;color:var(--b-low);margin-left:6px;white-space:nowrap;text-decoration:underline dotted;text-underline-offset:3px}.run-animal .run-fed .no{font-weight:600;color:var(--b-low)}.run-animal .run-fed>i:first-child{align-self:start}.run-animal .run-fed .no+.brings,.run-animal .run-fed b+.brings{align-self:start;font-weight:600}.run-animal .run-fed .brings svg{width:100%;height:100%}.run-animal .run-fed p,.run-animal .run-fed .run-hides{grid-column:2/4;margin:0}.run-animal .run-fed .run-hides{text-align:left}.run-animal .run-fed i.off{filter:grayscale(1);opacity:.55}
+.run-animal .run-fed b{font-weight:700}.run-animal .run-fed em{font:inherit;font-weight:600;color:var(--b-low);margin-left:6px;white-space:nowrap;text-decoration:underline dotted;text-underline-offset:3px}.run-animal .run-fed .no{font-weight:600;color:var(--b-low)}.run-animal .run-fed>i:first-child{align-self:start}.run-animal .run-fed .no+.brings,.run-animal .run-fed b+.brings{align-self:start;font-weight:600}.run-animal .run-fed .brings svg{width:100%;height:100%}.run-animal .run-fed p,.run-animal .run-fed .run-hides{grid-column:2/4;margin:0}.run-animal .run-fed .run-hides,.run-animal .run-fed button.no{text-align:left}.run-animal .run-fed i.off{filter:grayscale(1);opacity:.55}
 .run-animal .run-by{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.run-animal .run-by i{font-style:normal;color:var(--b-dim);flex:1 1 100%}
 .run-animal .run-by button{display:flex;align-items:center;gap:7px}
 .run-animal .run-by svg{display:block;width:26px;height:26px;flex:none}
@@ -106,6 +106,8 @@ export interface AnimalCardHandlers {
   hatch?(pen: number): void
   /** What would hide the works from its guests, into the hand, over the place where it does. */
   hides(pen: number, kind: Screen): void
+  /** It is too far from the keepers: another yard for it into the hand, as from the Threat list (three of five pressed the sentence that told them to build one, 2026-12-29). */
+  feeds(pen: number): void
   /** Another of the six looks after it from now on (R410), by his place in ROSTER. */
   carer?(pen: number, who: number): void
   /** R301: the pen's own look: one of its four choices changed. */
@@ -209,6 +211,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     else if (action === 'home') on.home?.(pen)
     else if (action === 'hatch') on.hatch?.(pen)
     else if (action === 'hides') on.hides(pen, data.kind as Screen)
+    else if (action === 'feeds') on.feeds(pen)
     else if (action === 'carers') shares = true
     else if (action === 'carer') { shares = false; on.carer?.(pen, Number(data.who)) }
     else if (action === 'leaf') opened = data.of === 'pen'
@@ -299,7 +302,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       set(glass, `${about ? `<i>${esc(about)}</i>` : ''}${stars}`)
       // Whether it is fed stands first on every card, always; who comes for it beside that; and under it the one thing that keeps more away, with its sign.
       const holds = v.broken && v.mendsIn !== null ? MENDS_IN(v.mendsIn) : v.held.text
-      const held = `<div class="run-fed">${v.fed ? `<i class="${v.fed.is ? '' : 'off'}">${picture('bowl')}</i>${v.fed.is ? `<b>${esc(v.fed.text)}${restless}</b>` : `<span class="no">${esc(v.fed.text)}${restless}</span>`}` : `<i></i><span>${esc(v.where ?? '')}</span>`}${v.guests === null ? '' : comesHtml(v.guests)}${holds ? `<i>${picture(v.held.icon)}</i>${v.held.hides && !v.broken ? `<button class="run-hides" data-action="hides" data-kind="${v.held.hides}">${esc(holds)}</button>` : `<p>${esc(holds)}</p>`}` : ''}</div>`
+      const held = `<div class="run-fed">${v.fed ? `<i class="${v.fed.is ? '' : 'off'}">${picture('bowl')}</i>${v.fed.is ? `<b>${esc(v.fed.text)}${restless}</b>` : v.fed.yard ? `<button class="no" data-action="feeds">${esc(v.fed.text)}${restless}</button>` : `<span class="no">${esc(v.fed.text)}${restless}</span>`}` : `<i></i><span>${esc(v.where ?? '')}</span>`}${v.guests === null ? '' : comesHtml(v.guests)}${holds ? `<i>${picture(v.held.icon)}</i>${v.held.hides && !v.broken ? `<button class="run-hides" data-action="hides" data-kind="${v.held.hides}">${esc(holds)}</button>` : `<p>${esc(holds)}</p>`}` : ''}</div>`
       const worn = coatParts(v.coat).body
       const coats = `<div class="run-word">${esc(CARD_WORDS.colour)}</div><div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${worn === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${worn === c ? 'disabled' : ''}></button>`).join('')}${v.painted ? `<button class="coat own" data-action="paint" data-coat="" title="${esc(CARD_WORDS.unpaint)}" aria-label="${esc(CARD_WORDS.unpaint)}">&#8634;</button>` : ''}</div>`
       look = v.look ?? PLAIN

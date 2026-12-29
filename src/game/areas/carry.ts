@@ -15,7 +15,8 @@ import { bornCoat } from '../../core/data/genes.ts'
 import { colOf, rowOf, squareAt } from '../../core/data/squares.ts'
 import { forSale } from '../../core/areas/bred.ts'
 import { animalName } from '../../core/view/fbWords.ts'
-import { esc, money } from '../builder/panels.ts'
+import { COSTS_M } from '../../core/areas/faults.ts'
+import { esc, money, moneyDelta } from '../builder/panels.ts'
 import type { Tool, UiModel } from './areasUi.ts'
 import { SAY, type RoomSays } from './areasWords.ts'
 
@@ -73,8 +74,8 @@ const zoneIn = (isle: Isle, id: HeartId): string => inWords(areaName(isle, id))
 /** Under what is in the hand while the place for it is in another zone than the one it is over: a press goes there with it. */
 export function awayRoom(isle: Isle, takers: Takers | null): RoomSays | null {
   if (!takers) return null
-  const { best, zones } = takers
-  return best ? { text: '', button: CARRY_SAYS.best(zoneIn(isle, best.area), money(best.place.way.priceM)), good: true }
+  const { best, zones } = takers, netM = best?.place.way.tried.netM ?? 0, poor = netM <= -COSTS_M
+  return best ? { text: '', button: `${CARRY_SAYS.best(zoneIn(isle, best.area), money(best.place.way.priceM))}${poor ? `: ${moneyDelta(netM)} a month` : ''}`, good: true, ...(poor ? { poor } : {}) }
     : zones[0] ? { text: '', button: SAY.goTo(areaName(isle, zones[0])), good: true } : { text: `${CARRY_SAYS.none(CARRY_SAYS.another)}.`, button: null, good: false }
 }
 /** Each zone that takes it by its name, at its arch, in the island's metres. */

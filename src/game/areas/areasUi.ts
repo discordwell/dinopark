@@ -110,7 +110,8 @@ export type Tool =
   /** `by`: to be set down beside this one of his, by its number among the kin, where the two breed; `then`: and after it this one comes into the hand, to go beside it. */
   | { readonly kind: 'crate'; readonly key: number; readonly by?: number; readonly then?: number }
   | { readonly kind: 'pen'; readonly species: SpeciesId; readonly by?: number }
-  | { readonly kind: 'building'; readonly what: 'yard' | 'station' }
+  /** `whom`: the hungry animal he took a keeper yard for: it is built in its zone, and its best place is one that feeds this one. */
+  | { readonly kind: 'building'; readonly what: 'yard' | 'station'; readonly whom?: { readonly area: HeartId; readonly pen: number } }
   /** On a pen's platform (towerInHand.ts). */
   | { readonly kind: 'tower' }
   | { readonly kind: 'resort'; readonly moving?: number }
@@ -231,7 +232,7 @@ const CSS = `
 /* What is chosen is seen to be with the pointer still on it, too. */
 .ar button.on,.ar button.on:hover:not(:disabled){background:var(--gold);border-color:var(--ink)}
 /* On the main colour the words have its own ink: in look A they stood dark on red. */
-.ar button.on,.ar .room button,.ar .room button:hover:not(:disabled),.ar .chips .chip.here.gold{color:var(--b-act-on-ink,var(--ink))}
+.ar button.on,.ar .room:not(.poor) button,.ar .room:not(.poor) button:hover:not(:disabled),.ar .chips .chip.here.gold{color:var(--b-act-on-ink,var(--ink))}
 .ar svg{display:block;width:100%;height:100%}
 .ar .n{font-variant-numeric:tabular-nums}
 .ar .bad{color:var(--bad)}.ar .warn{color:#9a5b00}.ar .good{color:var(--good)}.ar .dim{color:#123849a6}
@@ -250,7 +251,7 @@ const CSS = `
 .ar .crated{display:flex;flex-wrap:wrap;gap:4px}.ar .crated small{width:100%}.ar .crated button{font-size:12.5px;padding:3px 7px}
 .ar .foot{position:sticky;bottom:-7px;z-index:1;margin:0 -7px -7px;padding:5px 7px 7px;background:var(--stock);border-top:1.5px solid #12384929;display:flex;flex-direction:column;gap:5px}
 .ar .room{font-weight:600;font-size:13px;line-height:1.25;border-left:5px solid #ed4034;padding-left:7px}.ar .room.good{color:var(--ink);border-left-color:var(--gold)}.ar .room:not(:has(span)){border-left:0;padding-left:0}
-.ar .room button,.ar .room button:hover:not(:disabled){display:block;background:var(--gold);border-color:var(--ink)}.ar .room span+button{margin-top:4px}
+.ar .room button{display:block}.ar .room:not(.poor) button,.ar .room:not(.poor) button:hover:not(:disabled){background:var(--gold);border-color:var(--ink)}.ar .room span+button{margin-top:4px}
 .ar .tile .pr{flex:none;font-weight:600;color:#123849a6;font-size:13px}
 .ar .tile.on .pr{color:var(--ink)}
 .ar .tile.poor:not(.on){opacity:.62}.ar .tile.poor .pr{color:var(--bad)}
@@ -340,7 +341,8 @@ export const HERO: Readonly<Record<Kind, string>> = { landing: buildIcon('resort
 
 const names = (species: SpeciesId): string => animalName(species)
 const head = (species: SpeciesId, coat?: string, genes?: Genes): string => animalHead(species, coat ?? null, genes)
-const sameTool = (a: Tool | null, b: Tool): boolean => JSON.stringify(a) === JSON.stringify(b)
+/** Whether two are of one tile: for whom a yard is meant makes no other house of it. */
+export const sameTool = (a: Tool | null, b: Tool | null): boolean => (a?.kind === 'building' && b?.kind === 'building' ? a.what === b.what : JSON.stringify(a) === JSON.stringify(b))
 
 /** The row under a herd that sells some of it: how many (`wants`, or what is over his "keep at most", or one), stepped or all of them, and on the button how many go and for what. '' where nobody without a name is in it. */
 export function herdSaleHtml(range: Range, what: 'prey' | 'pack', wants: number | undefined, sure: boolean): string {
@@ -654,7 +656,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       hidden(just, false)
       just.classList.add('held')
       const r = m.room
-      set(just, `${r ? `<div class="room${r.good ? ' good' : ''}">${r.text ? `<span>${esc(r.text)}</span>` : ''}${r.good || r.button ? `<button data-a="${r.good ? 'showRoom' : 'makeRoom'}">${esc(r.button ?? 'Show me')}</button>` : ''}</div>` : ''}${m.tool.kind === 'tower' || m.whole ? '' : `<button data-a="turn">${SAY.justSet.turn} <kbd>${esc(KEY.turn)}</kbd></button>`}`)
+      set(just, `${r ? `<div class="room${r.good ? ' good' : ''}${r.poor ? ' poor' : ''}">${r.text ? `<span>${esc(r.text)}</span>` : ''}${r.good || r.button ? `<button data-a="${r.good ? 'showRoom' : 'makeRoom'}">${esc(r.button ?? 'Show me')}</button>` : ''}</div>` : ''}${m.tool.kind === 'tower' || m.whole ? '' : `<button data-a="turn">${SAY.justSet.turn} <kbd>${esc(KEY.turn)}</kbd></button>`}`)
       just.style.top = px(tools.getBoundingClientRect().bottom + 8)
       return
     }

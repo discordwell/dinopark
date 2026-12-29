@@ -28,6 +28,8 @@ export interface InHand {
   readonly part: Part
   readonly ignore: number
   readonly kind?: 'yard' | 'station'
+  /** The pen in the zone it is over that a yard is for: he came from that animal, which is hungry, and no place does that does not feed it (H 1, 2026-12-29: "Too far from Felix" at the "Best place"). */
+  readonly whom?: number | undefined
   /** Which animal it is, by its number among the kin: neither of its parents is asked to make way for it (R397). */
   readonly who?: number | undefined
   readonly act: (area: HeartId, corner: number, turn: Turn) => AreaAct
@@ -113,9 +115,10 @@ function spread(all: readonly Spot[], n: number): Spot[] {
 /** What a place comes to for what is in hand: a station's by how far its men are from those who call them. */
 function wayAt(isle: Isle, id: HeartId, hand: InHand, s: Pick<Spot, 'corner' | 'turn'>): Place | null {
   const area = areaOf(isle, id)!, own = hand.ignore >= 0 ? hand.ignore : area.site.nextId
-  const [way] = waysAt(isle, id, own, (turn) => hand.act(id, s.corner, turn), [s.turn])
+  const [way] = waysAt(isle, id, own, (turn) => hand.act(id, s.corner, turn), [s.turn], hand.whom)
   if (!way) return null
-  if (hand.kind !== 'station') return { corner: s.corner, turn: s.turn, way: 'pen' in hand.part && area.brood ? { ...way, mate: roomForTwo(way, id, own, hand) } : way }
+  // Set down to breed, it is no use where it does not.
+  if (hand.kind !== 'station') return { corner: s.corner, turn: s.turn, way: 'pen' in hand.part && area.brood ? { ...way, mate: roomForTwo(way, id, own, hand), faults: (way.faults ?? 0) + Number(hand.lays === true && (way.nests ?? 0) <= 0) } : way }
   const calls = [doorOf(area.site.buildings[0]!), ...area.site.pens.filter((p) => WILD[p.species].nature !== 'grazer').map((p) => penEnds(p).front)].filter((c) => c >= 0)
   return { corner: s.corner, turn: s.turn, way: { ...way, fed: -Math.round(callsOf(calls, s.corner) / 2) } }
 }
@@ -130,22 +133,29 @@ function roomForTwo(way: IsleWay, id: HeartId, own: number, hand: InHand): numbe
     return n >= 0 && n <= reach && sees(shut, cells, squareCells(corner, side)!)
   })))
 }
-/** Whether a place will do: for an animal, that it is fed there. */
-const does = (hand: InHand, p: Place | null): p is Place => p !== null && (!('pen' in hand.part) || p.way.fed > 0)
+/** Whether a place will do: for an animal, that it is fed there; for a yard he builds for somebody, that this one is. */
+export const does = (hand: Pick<InHand, 'part' | 'whom'>, p: Place | null): p is Place => p !== null && ((!('pen' in hand.part) && hand.whom === undefined) || p.way.fed > 0)
 /** Pairs that lay in an area. */
 export const laying = (read: IsleReading, id: HeartId): number => read.areas.find((a) => a.area.id === id)?.brood?.pairs.filter((q) => q.lays).length ?? 0
 /** Whether two breed in an area with a nursery set down there. */
 const breeds = (p: Place, id: HeartId): boolean => laying(p.way.tried.after, id) > 0
 
-/** The best of the `n` likeliest places in an area for what is in hand. */
-export function* bestOf(isle: Isle, id: HeartId, hand: InHand, n: number, not: number | null = null): Generator<void, Place | null> {
+/**
+ * The best of the `n` likeliest places in an area for what is in hand. `sure`: and where that one does not do, or has something to complain of (faults.ts), of all there are, so that none is called the
+ * best while another has nothing.
+ */
+export function* bestOf(isle: Isle, id: HeartId, hand: InHand, n: number, not: number | null = null, sure = false): Generator<void, Place | null> {
   let top: Place | null = null
-  const all = spots(isle, areaOf(isle, id)!, hand)
+  const all = spots(isle, areaOf(isle, id)!, hand).filter((x) => x.corner !== not), first = new Set(spread(all, n))
   yield
-  for (const s of spread(all.filter((x) => x.corner !== not), n)) {
-    const p = wayAt(isle, id, hand, s)
-    if (p && (!top || better(p.way, top.way) > 0)) top = p
-    yield
+  for (const some of [first, new Set(sure ? all : [])]) {
+    if (some !== first && does(hand, top) && top.way.faults === 0) break
+    for (const s of some) {
+      if (some !== first && first.has(s)) continue
+      const p = wayAt(isle, id, hand, s)
+      if (p && (!top || better(p.way, top.way) > 0)) top = p
+      yield
+    }
   }
   return top
 }
@@ -232,7 +242,7 @@ export function* findPlace(poor: Isle, id: HeartId, hand: InHand): Generator<voi
   const isle: Isle = { ...poor, cashM: LENT_M }, area = areaOf(isle, id)
   if (!area) return { best: null, makes: null, elsewhere: null }
   const own = hand.ignore < 0 ? null : area.site.pens.find((p) => p.id === hand.ignore)?.corner ?? area.site.buildings.find((b) => b.id === hand.ignore)?.corner ?? area.resorts.find((r) => r.id === hand.ignore)?.corner ?? null
-  const best = yield* bestOf(isle, id, hand, LOOKS.best, own)
+  const best = yield* bestOf(isle, id, hand, LOOKS.best, own, true)
   if (best && 'nursery' in hand.part && !breeds(best, id)) return { best: null, idle: true, makes: null, elsewhere: null }
   if (does(hand, best)) return { best, makes: null, elsewhere: null }
   let makes = yield* makesRoom(isle, id, hand)
