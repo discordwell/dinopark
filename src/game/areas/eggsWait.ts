@@ -25,7 +25,7 @@ export const eggLetters = (isle: Isle): Letter[] =>
 /** The line for those he has not had before him yet; `opens` holds them to the lamp. */
 export function eggNews(isle: Isle, seen: (area: HeartId, clutch: number) => boolean, opens: (area: HeartId, clutch: number) => void): News | null {
   const next = eggsWaiting(isle).find(({ area, clutch }) => !seen(area, clutch.key))
-  return next ? { text: EGGS_WAIT(next.clutch), face: EGG, go: () => opens(next.area, next.clutch.key) } : null
+  return next ? { text: `${EGGS_WAIT(next.clutch)} ▸`, face: EGG, go: () => opens(next.area, next.clutch.key) } : null
 }
 
 /** A sign over the ground (areasUi.ts pin): its place in the world, metres, and what a press on it does. */
