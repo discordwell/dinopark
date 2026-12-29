@@ -4,7 +4,7 @@
 //   parts   unhurried: so many pictures one after another. The page's milliseconds whole and by function (what is called from each counted in it), the card's by its own clock (EXT_disjoint_timer_query_webgl2),
 //           calls and triangles; then the same picture standing still with one part of the scene left out, turn about with the whole: what each part takes of the card and of the page's drawing.
 //   tree    what hangs in the scene, by name, with calls and triangles.
-//   minute  on the clock, as one plays: pictures a second, how many are late, the 99th of a hundred, and where the governor stands (its own account, `__even`), second by second.
+//   minute  on the clock, as one plays, with the governor (--even=0: without): pictures a second, how many are late, the 99th of a hundred, and where the governor stands (its own account, `__even`), second by second.
 //   shots   a picture of each place, or `--many` of them `--apart` seconds, into `--to`.
 //   rules  that the park is the same whatever is drawn: the place played for --seconds with everything at sixty pictures a second, and with everything given up at thirty, and the rules' own state compared at every tick.
 //   sheet, film  its steps to look at.  steps  what each saves.
@@ -99,7 +99,7 @@ async function open(place: EvenPlace): Promise<{ page: Page; cdp: CDPSession; sa
   await page.addInitScript(keepPointerInPage)
   await page.addInitScript(watches, { dots, smooth: flag('edges', '1') === '1', blind: flag('blind', '0') === '1' })
   // A minute is played by the page's own loop.
-  await page.goto(`${base}?${does === 'minute' ? place.query.replace('&headless=1', '').replace('headless=1&', '') : place.query}${ask ? `&${ask}` : ''}`)
+  await page.goto(`${base}?${does === 'minute' ? `${place.query.replace('&headless=1', '').replace('headless=1&', '')}${flag('even', '1') === '1' ? '&even=1' : ''}` : place.query}${ask ? `&${ask}` : ''}`)
   const says = await place.stand(page)
   return { page, cdp: await page.context().newCDPSession(page), says }
 }
