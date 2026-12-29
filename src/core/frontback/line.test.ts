@@ -36,7 +36,7 @@ it('other cabins say how many the ride carries as its card counts them, on the i
   expect(then).toBeLessThan(was)
   for (const s of [swapDoes(built, line, 'chair', 1), swapDoes(built, line, 'chair', 20, null)]) {
     expect(s.riders).toEqual([was, then])
-    expect(SWAP.says(s)).toContain(`It carries ${then} a month, now ${was}.`)
+    expect(SWAP.says(s)).toContain(`Max riders ${then} instead of ${was}.`)
   }
 })
 

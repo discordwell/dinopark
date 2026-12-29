@@ -101,7 +101,7 @@ describe('who THREAT names', () => {
     run.unrest = new Map([[threatView(run)!.pen!, 0.9]])
     const t = threatView(run)!, { name } = penById(run.park, t.pen!)!, frame = { signs: [], mends: [], need: { kind: 'open' as const } }
     const card = (): string => animalView(run, t.pen!, null, frame, 0, keeperIn(run, t.pen!))!.notes?.map((n) => n.text).join() ?? ''
-    expect(t.well).toBe(`A keeper: “${name} is well.”`)
+    expect(t.well).toBe(`A keeper: “${name} is not hungry. Only a strong fence helps.”`)
     expect(card()).toBe(t.well)
     // Once the first has been, and nobody is near the top, he has nothing to say of it.
     Object.assign(run, { met: ['first'], lastOver: -1e6, unrest: new Map() })
@@ -109,7 +109,7 @@ describe('who THREAT names', () => {
     // No keeper comes to it: that is why, and the line says so.
     const hungry = zoo(101)
     hungry.park = { ...hungry.park, buildings: hungry.park.buildings.filter((b) => b.kind !== 'yard') }
-    expect(threatView(hungry)).toMatchObject({ says: expect.stringContaining('hungry'), well: null })
+    expect(threatView(hungry)).toMatchObject({ says: expect.stringContaining('Hungry: build a keeper yard'), well: null })
   }, 60_000)
 
   it('is kept in a save', () => {

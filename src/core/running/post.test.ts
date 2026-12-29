@@ -120,5 +120,5 @@ it('brings the roof as the first cabin looks down on a lane, and says of a hedge
   const lane = readLines(run.park).get(line.id)!.marks.flatMap((m) => (m.mark === 'works' ? m.cells : []))
   const rich = { ...run.park, cashM: 50 }, hedge = lane.flatMap((c) => [c - 1, c + 1, c - 30, c + 30]).flatMap((c) => [0, 1, 2, 3].map((k): Extract<Action, { type: 'decor' }> => ({ type: 'decor', take: [], put: [{ kind: 'hedge', spot: spotAt((c % 30) * 4 + k, Math.floor(c / 30) * 4 + k), turn: 'south', look: 0, ink: 0 }] }))).find((a) => act(rich, a).ok)
   expect(hedge).toBeDefined()
-  expect(plantSays(rich, 'hedge', hedge!, act(rich, hedge!)).map((l) => l.text).join(' ')).toContain('seen from above: a roof would.')
+  expect(plantSays(rich, 'hedge', hedge!, act(rich, hedge!)).map((l) => l.text).join(' ')).toContain('still see staff areas: use a roof.')
 }, 60_000)
