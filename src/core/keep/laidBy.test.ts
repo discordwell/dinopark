@@ -39,4 +39,7 @@ it('one of this version is of this version’s ground; and a road he was on is m
   const back = layLeg(isle, j)
   expect(back.level.road!.spec).toEqual(road)
   expect(back.ground).toBe(leg.ground)
+  // One that 305 left him on is marked as its own; one that 305 had from the version before keeps the mark of that; and one of this version has none.
+  const marked = (act: BreachAct, writing: number): RoadSpec['laidBy'] => { const file = JSON.parse(encodeNight(act, 0)) as object; return (journeyIn(JSON.stringify({ ...file, night: writing }), isle)!.leg as { road: RoadSpec }).road.laidBy }
+  expect([marked(leg, 3), marked({ ...leg, journey: j }, 3), marked(leg, 4)]).toEqual([3, 2, undefined])
 }, 240_000)
