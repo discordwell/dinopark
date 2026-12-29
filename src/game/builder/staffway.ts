@@ -208,6 +208,9 @@ function runs(park: FbPark): ReadonlyMap<number, Run['sky']> {
 export function cartBelow(key: string, at: { readonly x: number; readonly z: number }, facing: number, size = 1): EntityView {
   return { ...entity(key, 'staff.cart', at.x + Math.sin(facing) * 2.4 * size, at.z + Math.cos(facing) * 2.4 * size, facing, cartVariant(asked!.look), 'none', BELOW_Y), scale: size }
 }
+/** The carts of those of them who are seen below, as large as people are drawn. */
+export const cartsFor = (keepers: readonly (GuestView & { readonly y?: number })[], size: number): readonly EntityView[] =>
+  keepers.flatMap((k, i) => (k.y === BELOW_Y ? [cartBelow(`below:${i}`, k, k.facing, size)] : []))
 /** Where a keeper stands who has come up at a pen's door: before it, a step aside. */
 export function doorstep(p: FbPen): { readonly x: number; readonly z: number } {
   const d = doorAt(across(p.turn), gateOf(p)), [s, c] = [Math.sin(d.facing), Math.cos(d.facing)]

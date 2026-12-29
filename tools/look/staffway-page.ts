@@ -161,7 +161,7 @@ for (const look of looks.split(',')) {
     }
     await page.close()
   }
-  if (['test', 'test-near', 'test-line', 'test-evening', 'test-door'].some((n) => names.includes(n)) && look !== 'road') {
+  if (['test', 'test-near', 'test-mouth', 'test-line', 'test-evening', 'test-door'].some((n) => names.includes(n)) && look !== 'road') {
     // The test place, laid over a zone of the island that has two squares side by side.
     const page = await opened(`areas=1&headless=1&${isle}${word}`, true)
     await page.waitForFunction(() => (window as Win).__areas !== undefined)
@@ -188,9 +188,15 @@ for (const look of looks.split(',')) {
     await lay()
     const on = (x: number): { x: number; z: number } => ({ x: s.x + (fits.left + x + 0.5) * M, z: s.z + (fits.top + t.at.y + 0.5) * M })
     const from = async (at: { x: number; z: number }, half: number, seconds = 2, enters = true): Promise<void> => page.evaluate(({ id, v, n, enters: goes }) => { const g = (window as Win).__areas!; if (goes) g.enter(id as never); g.look(v); for (let i = 0; i < n; i++) g.step(0.1); g.look(v); g.step(0.05) }, { id: its, v: { ...at, half }, n: seconds * 10, enters })
-    if (names.includes('test')) { await from(on(t.at.x), 90, 12); await shot(page, 'test', true) }
-    if (names.includes('test-near')) { await from(on(9.2), 52, 8); await shot(page, 'test-near', true) }
-    if (names.includes('test-door')) { await from(on(12.6), 14, 4); await shot(page, 'test-door', true) }
+    // The one keeper a zoo of one pen has, sent on his round by hand: the rules of this branch know no way under a house. `at`: how many squares from the yard's door.
+    const sends = (at: number): Promise<void> => page.evaluate(({ id, row, from: door, to, pen, i }) => {
+      const run = (window as Win).__areas!.run() as unknown as { walks: Map<string, { keepers: object[] }> }, there = Array.from({ length: to - door + 1 }, (_, k) => ({ cell: row + door + k, feeds: -1 }))
+      run.walks.get(id)!.keepers = [{ id: 1, yard: 0, route: [...there, { cell: row + to, feeds: pen }, ...[...there].reverse()], i, step: 6, feedUntil: 0 }]
+    }, { id: its, row: (fits.top + t.at.y) * W + fits.left, from: 3, to: 12, pen: t.pen, i: at })
+    if (names.includes('test')) { await from(on(t.at.x), 90, 12); await sends(8); await from(on(t.at.x), 90, 0.1); await shot(page, 'test', true) }
+    if (names.includes('test-near')) { await from(on(9.2), 52, 8); await sends(8); await from(on(9.2), 52, 0.1); await shot(page, 'test-near', true) }
+    if (names.includes('test-mouth')) { await from(on(4.4), 34, 4); await sends(1); await from(on(4.4), 34, 0.1); await shot(page, 'test-mouth', true) }
+    if (names.includes('test-door')) { await from(on(12.6), 27, 4); await shot(page, 'test-door', true) }
     if (names.includes('test-line')) {
       await from(on(t.at.x), 90, 1)
       // The yard's window: a pen's has its animal in it, drawn on the same canvas.
