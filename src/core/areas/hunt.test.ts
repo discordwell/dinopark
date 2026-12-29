@@ -9,6 +9,7 @@ import { TURNS, W } from '../frontback/park.ts'
 import { TODAY } from '../keep/shape.ts'
 import { isleShape } from '../keep/isleShape.ts'
 import { MONTH_TICKS, months } from '../running/clock.ts'
+import { isleWith } from '../testing/isleWith.ts'
 import { worksHere } from '../view/crewWords.ts'
 import { BACK_HOME } from '../view/runWords.ts'
 import { areaAct } from './acts.ts'
@@ -16,16 +17,15 @@ import { huntToday, menAt, menOut, whereIs, withCrew } from './crew.ts'
 import { broughtBy } from './hunt.ts'
 import { fieldOf } from './night.ts'
 import { nextOut } from './escapes.ts'
-import { playIsle } from './play.ts'
 import { enterIsle, isleRuns, startIsle, tickIsle, type IsleRun } from './run.ts'
 import { LENT_M } from './site.ts'
 import { areaOf, type Isle } from './state.ts'
-import { landingZoo } from './zoo.ts'
 
 const FOUR = ['Reyes', 'Dana', 'Marsh', 'Abara']
 /** An island some days after its night, with a station by the landing's hall. */
 const stationed = ((): Isle => {
-  const isle = { ...playIsle(3, landingZoo(3), 'sensible', 8).isle, cashM: LENT_M }
+  // One whose next to get out lives on the landing, by the station, where one that hunts lives too.
+  const isle = { ...isleWith((i) => nextOut(i, i.day * MONTH_TICKS)?.area === 'landing' && areaOf(i, 'landing')!.site.pens.some((p) => p.species === 'dilophosaurus' || p.species === 'velociraptor'), 8, 3), cashM: LENT_M }
   for (let corner = 0; corner < 20 * W; corner++) for (const turn of TURNS) { const out = areaAct(isle, { do: 'site', area: 'landing', action: { type: 'building', kind: 'station', corner, turn } }); if (out.ok) return withCrew(out.isle, { men: FOUR, lost: [{ name: 'Okafor', how: 'fell' }] }) }
   throw new Error('no ground for a station')
 })()

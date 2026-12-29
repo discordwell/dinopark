@@ -15,8 +15,9 @@ import { nearInZoo } from '../view/nearView.ts'
 import { WILD } from '../data/control.ts'
 import { playIsle } from '../areas/play.ts'
 import { comingOn, nextOn, nextOut } from '../areas/escapes.ts'
-import { actOn } from '../areas/run.ts'
+import { actOn, startIsle } from '../areas/run.ts'
 import { landingZoo } from '../areas/zoo.ts'
+import { isleWith } from '../testing/isleWith.ts'
 import { DAY_TICKS } from './clock.ts'
 import { comingNow, dueEscape, goesIn, nextNow } from './escapes.ts'
 import { playRunning } from './play.ts'
@@ -172,7 +173,8 @@ describe('a fence he has paid for', () => {
 describe('on the island', () => {
   // The two of 2026-12-29 had such an island, on which nobody had been let out for twenty months: five fences for those it named one after another, Daisy "any time now. Electric fence already.", and then Louie.
   it('names everybody at once, the one that is owed among them, and with a fence round each nobody is left to get out', () => {
-    const { run: r } = playIsle(7, landingZoo(7), 'squares', 20, { breeds: 'none' })
+    // Five and more that may go any day, and each of them fed: a fence does not hold whoever is hungry.
+    const r = startIsle(isleWith((i) => { const all = comingOn(i, i.day * MONTH_TICKS); return all.filter((g) => g.months <= 0).length > 4 && all.every((g) => g.why !== 'hungry') }, 20, 7))
     r.isle = { ...r.isle, cashM: 60 }
     const all = comingOn(r.isle, r.tick)
     expect(all.filter((g) => g.months <= 0).length).toBeGreaterThan(4)

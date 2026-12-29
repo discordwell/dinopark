@@ -77,7 +77,8 @@ await driveBuild(6000, async (page, url) => {
   /** The riding trail lies with the other rides, and is taken into the hand by its tile. */
   const takesTrail = async (): Promise<string> => { const all = await tray('rides'); await page.evaluate(() => document.querySelector<HTMLElement>(`.ar .tools [data-v='{"kind":"loop"}']`)?.click()); await step(0.3); return all }
   const open = async (more = ''): Promise<Isle> => {
-    await page.goto(url(`index.html?areas=1&headless=1&seed=${flag('seed', '1')}&days=${flag('days', '14')}${more}`))
+    // `more` first: of a word that is there twice the page takes the first.
+    await page.goto(url(`index.html?areas=1&headless=1${more}&seed=${flag('seed', '1')}&days=${flag('days', '14')}`))
     await page.waitForFunction(() => (window as Hooked).__areas !== undefined, undefined, { timeout: 300_000 })
     await step(0.8)
     await page.keyboard.press('Space')
