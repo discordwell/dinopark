@@ -66,8 +66,8 @@ export interface Staffway {
   mouth(m: Cut, d: Mouth): void
   /** Metres to either side of its middle line where the meadow grows nothing of its own; 2.7 if it says nothing. */
   readonly bare?: number
-  /** Where one sees down into it: how deep its floor lies, and the cart a keeper goes with there, its foot at the origin and its front to +z. The keepers are the park's own. */
-  readonly inside?: { readonly deep: number; cart(m: Cut): void }
+  /** Where one sees down into it: how deep its floor lies, how far to the side away from the eye they walk on it (the near edge hides the rest), and the cart a keeper goes with there, its foot at the origin and its front to +z. The keepers are the park's own. */
+  readonly inside?: { readonly deep: number; readonly aside: number; cart(m: Cut): void }
 }
 
 export const LIT: readonly Lit[] = ['still', 'serves', 'tooFar']

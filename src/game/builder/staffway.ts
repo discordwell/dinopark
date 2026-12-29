@@ -191,7 +191,8 @@ export function belowAt(park: FbPark, x: number, z: number): { readonly x: numbe
   const c = Math.floor(z / M) * W + Math.floor(x / M), run = runs(park).get(c)
   if (!run) return null
   const at = middle(c), [dx, dz] = [x - at.x, z - at.z], arm = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : dz > 0 ? 2 : 0, open = run[arm], far = Math.max(Math.abs(dx), Math.abs(dz))
-  return open && far >= open[0] && far <= open[1] ? lifted(x, z, within.deep) : null
+  if (!open || far < open[0] || far > open[1]) return null
+  return lifted(x - (arm % 2 ? 0 : within.aside), z - (arm % 2 ? within.aside : 0), within.deep)
 }
 const opens = new WeakMap<FbPark, ReadonlyMap<number, Run['sky']>>()
 function runs(park: FbPark): ReadonlyMap<number, Run['sky']> {

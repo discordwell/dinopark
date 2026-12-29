@@ -513,7 +513,7 @@ function banks(m: Cut, a: number, b: number, pick: Quarter) {
 
 export const inside: Staffway = {
   bare: half,
-  inside: { deep, cart },
+  inside: { deep, aside: 2.4, cart },
   run(m, r) {
     // The line in the hand is the one he chose.
     if (r.lit !== 'still') return b.run(m, r)
