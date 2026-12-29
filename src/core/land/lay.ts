@@ -27,7 +27,7 @@ import { bridgedOver, dig, outOfCuts, type Cuts } from './place/cuts.ts'
 import { furnish, grown, zoneAt } from './place/dress.ts'
 import { escaped } from './place/escape.ts'
 import { bridgeDown, bridgeHarm, marksOf, overWalks, penHarm, walksBroken } from './place/harm.ts'
-import { layDoors, layLevelLanes, layRide, layTracks, layWalks, rolled, streamsOf, type Paths } from './place/paths.ts'
+import { layDoors, layLevelLanes, layRest, layRide, layTracks, layWalks, rolled, streamsOf, type Paths } from './place/paths.ts'
 import { Tiles } from './place/route.ts'
 import { SIDES, siteOf, type Site, type SitePen } from './place/site.ts'
 import { LAND_ENDS } from '../data/wild.ts'
@@ -80,6 +80,9 @@ export const openUnder = (land: LandLevel): LandLevel => {
   const mounds = land.mounds.filter((m) => decks.every((c) => gapTo({ kind: 'wall', a: c.a, b: c.b, thickness: 2 * c.half }, m.at.x, m.at.z) > m.radius * 0.8))
   return mounds.length === land.mounds.length ? land : { ...land, mounds }
 }
+
+/** A land without the paving laid last (LandWay.rest); undefined where it has none. */
+export const withoutRest = (land: LandLevel): LandLevel | undefined => (land.ways.every((w) => w.rest !== true) ? undefined : { ...land, ways: land.ways.filter((w) => w.rest !== true), crossings: land.crossings.filter((c) => !c.id.includes(':rest:')) })
 
 /** `raised`: pens that are not sunk after all. `mended`: no bridge is down, for with one down something was shut off. `levelled`: squares of his lanes that are not sunk either. `laidBy`: a leg begun under older rules, laid by those. */
 export function landOf(level: BreachLevel, park: ParkState, raised: readonly SitePen['id'][] = [], mended = false, levelled: ReadonlySet<number> = new Set(), laidBy?: LaidBy): LandLevel {
@@ -144,7 +147,14 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
   const stands = [...stood.filter((s) => !lies.some((l) => l.felled === s.id)), ...lies.map((l) => l.stand)]
   const grownLand: LandLevel = { ...flat, stands, outs: outsOf(site.pens, flat.ramps, stands), ...(harmed ? { harm: [...(down === undefined ? [] : [bridgeHarm(down)]), ...lies.map((l) => l.harm), ...penHarm(site)] } : {}) }
   // A park made by hand has no escape to have left anything.
-  return park.laid === undefined ? grownLand : { ...grownLand, things: [...escaped(site, grownLand, cuts, solids, gate, seed), ...marksOf(site, grownLand.harm ?? [])] }
+  if (park.laid === undefined) return grownLand
+  const land: LandLevel = { ...grownLand, things: [...escaped(site, grownLand, cuts, solids, gate, seed), ...marksOf(site, grownLand.harm ?? [])] }
+  if (laidBy !== undefined) return land
+  // Last of all, so that nothing else has another place for it.
+  const rest = layRest(site, cuts, streams, { ways: [...walks.ways, ...tracks.ways, ...cuts.ways], crossings: [...walks.crossings, ...tracks.crossings] })
+  if (rest.ways.length === 0) return land
+  const over = [...crossings, ...rest.crossings]
+  return { ...land, ways: [...land.ways, ...rolled(site, cuts, streams, over, rest.ways, tiles)], crossings: over }
 }
 
 /**

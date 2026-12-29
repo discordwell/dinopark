@@ -38,6 +38,8 @@ export const LAND = {
   half: { walk: 4, drive: 2.3, track: 1.3, gap: 1.1 },
   /** His walk's paving is eight metres broad by day, and the ground as level for three beside it (view/dayRelief.ts); the riders' trail, from the day's drawing of it (looks/brochure/areas/land.ts bridlePath), its pale posts `off` its middle. */
   verge: { walk: 3, ride: 6.6 },
+  /** So far a way's middle keeps off the middle of its square where it bends or goes round a viewing deck. A square of his that every way of its kind keeps farther from has none (land/ground.ts `liesBy`). */
+  bends: 12.5,
   /** A footbridge goes straight, no farther than this off the way it carries: half as far as from the middle of a square to its side, and so none leaves the squares of its way. */
   bridgeStrays: 6,
   ride: { half: 5.4, post: 6.1, every: 7.5 },

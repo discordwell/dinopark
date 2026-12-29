@@ -3,12 +3,15 @@
  * 43 guards' huts he had never built, while his riders' trail, his yards and his gardens' trees were not there.
  */
 import { describe, expect, it } from 'vitest'
+import type { BreachAct } from '../../contract/game.ts'
 import { startJourney } from '../journey/areas.ts'
 import { layLeg } from '../journey/legs.ts'
 import { isleWith } from '../testing/isleWith.ts'
 import { dayHouses } from './night.ts'
 import { matchesOf, type Matched } from './matches.ts'
+import { playIsle } from './play.ts'
 import type { Isle } from './state.ts'
+import { landingZoo } from './zoo.ts'
 
 const laidOn = (isle: Isle, n: number): { readonly id: string; readonly all: readonly Matched[] } => {
   const j = startJourney(isle), id = j.areas[n]!, { level, park } = layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area: id } })
@@ -32,4 +35,25 @@ describe('an area by night is the area he built', () => {
     // And he has no way, hut, yard or hedge there that he never made.
     expect(all.filter((m) => m.how === 'added' && ((m.from === 'his' && m.kind !== 'walk lamp') || ['walk he never laid', 'pit', 'hedge', 'slip', 'chute', 'rail', 'crates', 'stack', 'skip', 'shed', 'tank', 'mark', 'slab', 'seat'].includes(m.kind))).map((m) => m.kind), id).toEqual([])
   })
+})
+
+/**
+ * 2026-12-29: by one player with one purse every way of his lay there; of 1332 zones of four players with 0.8, 1 and 1.3 times the money 72 lacked a square of his lanes and 28 squares of his walks (tools/areas/nightGround.ts counts them).
+ * On each of these islands one zone had such squares: a yard's doorstep, a ring of walk round the nursery, a walk that stopped short of the gate that stands on it.
+ */
+describe('every square of his ways lies there by night, whoever built it and with however much money', () => {
+  it.each([[7, 'sensible', 0.8, 14, 'stables1@0,1'], [31, 'hasty', 0.8, 22, 'hatchery1@1,6'], [28, 'squares', 0.8, 22, 'aviary1@2,6'], [58, 'breeder', 1.3, 18, 'townroad1@1,5']] as const)('island %i, %s with %f times the money', (seed, player, purse, days, lacked) => {
+    const zoo = landingZoo(seed), isle = playIsle(seed, { ...zoo, cashM: zoo.cashM * purse }, player, days, { desk: 'good' }).isle, j = startJourney(isle), paved: string[] = []
+    for (const [n, area] of j.areas.entries()) {
+      const leg = (laidBy?: 2): BreachAct => layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area, ...(laidBy === undefined ? {} : { laidBy }) } }), act = leg()
+      const ways = matchesOf(isle.areas.find((a) => a.id === area)!, act).filter((m) => ['walk', 'lane', 'trail'].includes(m.kind))
+      expect(ways.filter((m) => m.how !== 'same').map((m) => `${m.how} ${m.kind} ${m.at.x},${m.at.z}`), area).toEqual([])
+      if (act.level.land!.ways.every((w) => w.rest !== true)) continue
+      paved.push(area)
+      // What was chosen for the night without them has its place with them: where one hides, what lies about, who is there and where the hunters stop on their rounds.
+      const was = leg(2), chosen = ({ level, breach }: BreachAct): object => ({ stands: level.land!.stands, things: level.land!.things, loose: level.loose, who: breach.actors.map((a) => [a.kind, a.at]), rounds: level.prowl!.rounds.map((r) => [r.pack, r.habit, r.metres, [r.home, ...r.ring, ...r.places.map((p) => p.at)].map((p) => [p.x, p.z])]) })
+      expect(chosen(act), area).toEqual(chosen(was))
+    }
+    expect(paved).toContain(lacked)
+  }, 240_000)
 })
