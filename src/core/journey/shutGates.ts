@@ -1,16 +1,16 @@
 /**
- * R381: where on a road the entrance of an area stands that is his and not one of the night's: where the printed map has it, as near as the ground lets it (data/dear.ts). A road out here is a fifth of the
+ * R381: where on a road the entrance of an area stands that is his and not one of the night's, or that he has seen to: where the printed map has it, as near as the ground lets it (data/dear.ts). A road out here is a fifth of the
  * printed one and its arms part once, so the place is found the way his pen's is (paper/onIsle.ts), the other way round. From the road's spec and how it lies alone. Pure.
  */
-import type { RoadPost, RoadSpec, ShutGate } from '../../contract/journey.ts'
+import type { RoadPost, RoadSpec, ShutArea, ShutGate } from '../../contract/journey.ts'
 import { SHUT_GATE as S } from '../data/dear.ts'
 import { WAY_BODIES } from '../data/mapNight.ts'
 import { onThing } from '../breach/wayBodies.ts'
 import type { Collider } from '../geom/shapes.ts'
 import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
-import { together } from '../paper/onIsle.ts'
+import { armsOnIsle, placeOnIsle, together } from '../paper/onIsle.ts'
 import { onTheGround } from '../paper/print.ts'
-import { wayBetween, waysFor } from './place.ts'
+import { goesBy, wayBetween, type GoesBy } from './place.ts'
 import type { Kept } from './roadLand.ts'
 import { ROAD_GROUND, type Lies } from './roadLies.ts'
 import { metresOf, offLine, pointAlong, yawAlong } from './roadLine.ts'
@@ -35,26 +35,30 @@ export function shutGates(spec: RoadSpec, lies: Lies, kept: readonly Kept[]): re
     return ground.every((p) => p.x > min.x + 4 && p.x < max.x - 4 && p.z > min.z + 4 && p.z < max.z - 4 && lies.lines.every((l) => offLine(l, p).d > S.clear.road) && offLine(lies.river, p).d > S.clear.river)
       && [...ground, ...way].every((p) => kept.every((k) => distance(k.at, p) > k.radius + 0.6)) && way.every((p) => offLine(lies.river, p).d > S.clear.river)
   }
-  for (const { area, dear } of spec.shut) {
-    const halt = waysFor(spec).halt(area)
-    lies.lines.forEach((line, arm) => {
-      const o = offLine(ways[arm]!, halt), far = metresOf(ways[arm]!), long = metresOf(line), parts = lies.fork === null ? 0 : offLine(line, lies.fork).along
-      if (o.d > S.passes || o.along < S.clearIsle || far - o.along < S.clearIsle) return
-      const m = lies.prints !== undefined ? onTheGround(lies.prints[arm]!, o.along) : o.along < shared ? (o.along / shared) * parts : parts + ((o.along - shared) / Math.max(1, far - shared)) * (long - parts)
-      // Before the fork the arms are one.
-      if (m < parts && arm > 0) return
-      for (let k = 0; k <= 2 * S.slides; k++) for (const hand of [o.hand, -o.hand] as const) for (const off of S.off) {
-        const s = m + (k % 2 === 1 ? 1 : -1) * Math.ceil(k / 2) * S.step
-        if (s < 30 || s > long - 30) continue
-        const q = pointAlong(line, s), out_ = scale(across(q.along), hand), g = { at: add(q.at, scale(out_, off)), yaw: yawAlong(scale(out_, -1)) }
-        if (!fits(g, off)) continue
-        out.push({ area, ...g, arm, along: s, off, from: inGateFrame(g, pointAlong(line, s - 20).at).x > 0 ? 1 : -1, ...(dear === undefined ? {} : { dear }) })
-        return
-      }
-    })
+  const placed = ({ area, dear, near }: ShutArea, o: GoesBy): ShutGate | undefined => {
+    const { arm } = o, line = lies.lines[arm]!, far = metresOf(ways[arm]!), long = metresOf(line), parts = lies.fork === null ? 0 : offLine(line, lies.fork).along
+    const m = lies.prints !== undefined ? onTheGround(lies.prints[arm]!, o.along) : o.along < shared ? (o.along / shared) * parts : parts + ((o.along - shared) / Math.max(1, far - shared)) * (long - parts)
+    // Before the fork the arms are one.
+    if (m < parts && arm > 0) return undefined
+    const arms = near === true ? armsOnIsle(lies.lines, lies.fork, ways, lies.prints) : undefined
+    for (let k = 0; k <= 2 * S.slides; k++) for (const hand of [o.hand, -o.hand] as const) for (const off of S.off) {
+      const s = m + (k % 2 === 1 ? 1 : -1) * Math.ceil(k / 2) * S.step
+      if (s < 30 || s > long - 30) continue
+      const q = pointAlong(line, s), out_ = scale(across(q.along), hand), g = { at: add(q.at, scale(out_, off)), yaw: yawAlong(scale(out_, -1)) }
+      if (!fits(g, off) || (arms !== undefined && offItsPlace(arms, o, { ...g, off }) > S.near)) continue
+      return { area, ...g, arm, along: s, off, from: inGateFrame(g, pointAlong(line, s - 20).at).x > 0 ? 1 : -1, ...(dear === undefined ? {} : { dear }), ...(near === true ? { near } : {}) }
+    }
+    return undefined
+  }
+  for (const a of spec.shut) for (const by of goesBy(spec, a.area)) {
+    const g = a.near === true && out.length > 0 ? undefined : placed(a, by)
+    if (g !== undefined) out.push(g)
   }
   return out
 }
+
+/** How far he is, who stands on the road before a gate, from the place where that road goes by the entrance on his map, metres of the map. */
+export const offItsPlace = (arms: ReturnType<typeof armsOnIsle>, by: GoesBy, g: Pick<ShutGate, 'at' | 'yaw' | 'off'>): number => distance(placeOnIsle(arms, byGate(g, 0, g.off)).at, by.at)
 
 /** The ground they take, that nothing else is laid on: behind each, and the way in to it. */
 export const keptByGates = (gates: readonly ShutGate[]): Kept[] => gates.flatMap((g) => [

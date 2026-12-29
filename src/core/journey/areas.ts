@@ -7,6 +7,7 @@ import type { Dear, FieldSpec, Goal, HisHunters, HisOut, HuntersOf, Journey, Leg
 import type { Tick } from '../../contract/ids.ts'
 import type { PackSpecies, ParkStray, SpeciesId } from '../../contract/park.ts'
 import { areaOrder, MORNING, heartOf, kindOf, type AreaSpec, type HeartId } from '../data/areas.ts'
+import { DEAR } from '../data/dear.ts'
 import { HIS_HUNTERS, JOURNEY, ROAD_LIFE, WORSE } from '../data/journey.ts'
 import { FIELD } from '../data/field.ts'
 import { SPECIES } from '../data/species.ts'
@@ -21,7 +22,7 @@ import { saddlesOf } from '../areas/ride.ts'
 import { builtKinds } from '../breach/ownFolk.ts'
 import { campsOn } from './camps.ts'
 import { thingsFor } from './roadThings.ts'
-import { placeOnIsle, waysFor } from './place.ts'
+import { goesBy, placeOnIsle, waysFor } from './place.ts'
 import { metresOf } from './roadLine.ts'
 import { roadPairs } from '../breach/hisHunters.ts'
 import { asItBegins, hisHunters, legNumber, onSale } from './hunters.ts'
@@ -48,13 +49,32 @@ function doneFor(isle: Pick<Isle, 'bred'>, a: Area): (p: Area['site']['pens'][nu
   const C = JOURNEY.cares, heads = new Set((a.site.coasters ?? []).flatMap((c) => (c.head === undefined ? [] : [c.head.pen])))
   return (p) => (p.named ? C.named : 0) + (p.coat || p.look ? C.painted : 0) + (kinOf(isle.bred, p.who)?.of ? C.bred : 0) + (p.zoo ? C.zoo : 0) + (p.tower ? C.tower : 0) + (heads.has(p.id) ? C.painted : 0) + C.attention * attentionOf(a.site.attention[p.id])
 }
-function dearestPen(isle: Pick<Isle, 'bred'>, a: Area): Area['site']['pens'][number] | undefined {
+function dearestPen(isle: Pick<Isle, 'bred'>, a: Area, of: readonly Area['site']['pens'][number][] = a.site.pens): Area['site']['pens'][number] | undefined {
   const much = doneFor(isle, a)
-  return a.site.pens.reduce<{ readonly p: Area['site']['pens'][number]; readonly much: number } | null>((m, p) => (m === null || much(p) > m.much + 1e-9 ? { p, much: much(p) } : m), null)?.p
+  return of.reduce<{ readonly p: Area['site']['pens'][number]; readonly much: number } | null>((m, p) => (m === null || much(p) > m.much + 1e-9 ? { p, much: much(p) } : m), null)?.p
 }
-/** His areas that are not the night's, each with the animal that will come to its fence, unless it has tonight. */
-function shutOn(isle: Pick<Isle, 'areas' | 'bred'>, j: Journey): readonly ShutArea[] {
-  return j.owns.filter((id) => !j.areas.includes(id)).flatMap((area) => { const a = areaOf(isle, area), dear = a === undefined || j.met?.includes(area) === true ? undefined : dearestIn(isle, a); return [{ area, ...(dear === undefined ? {} : { dear }) }] })
+/** Whether one of his can come to a fence on the road he is going out on: once in a night, and in a long one with another once half of it is behind him; not on his first. */
+function comesOn(j: Journey): boolean {
+  const nth = j.seen.length, had = j.met?.length ?? 0
+  return nth >= DEAR.from && (had === 0 || (had === 1 && j.areas.length >= DEAR.twice && 2 * nth >= j.areas.length))
+}
+/** Whoever of a zone he has seen to can come to its fence: none that hunts, for it has been after him; nor one that is dead, that he has shot at or that somebody rode away on (R434); nor, of the area his chair is in, one of the opening's kind, which has the last road. */
+const canCome = (j: Journey, a: Area): Area['site']['pens'] => {
+  const left = j.past.find((p) => p.area === a.id), not = new Set([...(left?.dead ?? []).map((d) => d.home), ...(left?.struck ?? []), ...(j.rode?.area === a.id ? [j.rode.pen] : [])])
+  return a.site.pens.filter((p) => { const { role } = SPECIES[p.species].breach; return !not.has(p.id) && role.kind !== 'fodder' && !(role.kind === 'large' && role.attack === 'hunt') && !(a.id === j.areas[0] && p.species === j.big?.species) })
+}
+/**
+ * The entrances that stand shut by the road from the area he is in to `to`. Since every zone with an animal in it is the night's: the one, of those the road goes by on his map, that he has seen to or that the night does not go through,
+ * behind which whoever he has done most for can come to him; else the one he goes by on every arm. In a night from before that: each area that is not the night's, with the animal that will come to its fence, unless it has tonight.
+ */
+function shutOn(isle: Pick<Isle, 'areas' | 'bred'>, j: Journey, to: readonly Goal[]): readonly ShutArea[] {
+  if (j.seenTo !== true) return j.owns.filter((id) => !j.areas.includes(id)).flatMap((area) => { const a = areaOf(isle, area), dear = a === undefined || j.met?.includes(area) === true ? undefined : dearestIn(isle, a); return [{ area, ...(dear === undefined ? {} : { dear }) }] })
+  const from = j.seen.at(-1)!, road = { from, to, zones: j.zones }, comes = comesOn(j)
+  return j.owns.filter((id) => id !== from && (j.done.includes(id) || !j.areas.includes(id))).flatMap((area) => {
+    const arms = goesBy(road, area).length, a = areaOf(isle, area), its = comes && a !== undefined && j.done.includes(area) && j.met?.includes(area) !== true ? dearestPen(isle, a, canCome(j, a)) : undefined
+    // He takes one arm, nobody knows which: one behind an entrance on every arm counts for as much more as he is likelier to come by it.
+    return arms === 0 ? [] : [{ arms, worth: its === undefined ? 0 : arms * (1 + doneFor(isle, a!)(its)), one: { area, near: true as const, ...(its === undefined ? {} : { dear: asDear(its) }) } }]
+  }).sort((p, q) => q.worth - p.worth || q.arms - p.arms).slice(0, 1).map(({ one }) => one)
 }
 
 /**
@@ -80,7 +100,7 @@ function namesOf(isle: Pick<Isle, 'areas'>): Pick<Journey, 'names'> {
 /** The journey as the night begins: in the first of its areas, nothing done. */
 export function startJourney(isle: Isle): Journey {
   const areas = areasOfTheNight(isle), on = Math.round(isle.guests), had = HIS_HUNTERS.on ? asItBegins(isle) : undefined, rode = FIELD.on ? takenBy(isle, areas) : undefined
-  return { opens: 'shutters', small: true, ...(rode === undefined ? {} : { rode }), ...(on > 0 ? { guests: { on, out: on - Math.round(on * MORNING.guests) } } : {}), ...(had === undefined ? {} : { hunters: had }), areas, owns: isle.areas.map((a) => a.id), ...namesOf(isle), zones: zonesOn(isle), seen: [areas[0]!], done: [], leg: { kind: 'area', area: areas[0]!, ...(had === undefined ? {} : { had }) }, before: 0 as Tick, past: [] }
+  return { seenTo: true, opens: 'shutters', small: true, ...(rode === undefined ? {} : { rode }), ...(on > 0 ? { guests: { on, out: on - Math.round(on * MORNING.guests) } } : {}), ...(had === undefined ? {} : { hunters: had }), areas, owns: isle.areas.map((a) => a.id), ...namesOf(isle), zones: zonesOn(isle), seen: [areas[0]!], done: [], leg: { kind: 'area', area: areas[0]!, ...(had === undefined ? {} : { had }) }, before: 0 as Tick, past: [] }
 }
 
 /** Where he can still go from an area: those whose halls have not sounded; with none left, the town. */
@@ -171,7 +191,7 @@ export function roadFrom(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day' | 'b
   // What he has built of them stands on his land and by no road (13 "People"); but where he had set a bench for those who sat there, they sat there.
   const to = armsFrom(j, j.seen.at(-1)!), later = goalsOf(j).filter((g): g is HeartId => g !== 'town' && !to.includes(g))
   const built = builtKinds(isle.areas), camps = campsOn(j.areas, j.seen.at(-1)!, to).filter((c) => !built.includes(c.kind) || isle.byRoad?.some((t) => t.by === c.by)), things = thingsFor(isle.byRoad, camps)
-  const from = j.seen.at(-1)!, shut = shutOn(isle, j), his = hisOn(isle, j, { kind: 'road' })
+  const from = j.seen.at(-1)!, shut = shutOn(isle, j, to), his = hisOn(isle, j, { kind: 'road' })
   const away = lostOn(isle, j).flatMap(({ from: at, animal: { species, name, coat, genes } }): HuntersOf[] => hunterOf(species).map((s) => ({ area: at.area, home: at.pen, species: s, n: 1, name, ...(coat ? { coat } : {}), ...(genes ? { genes } : {}) })))
   // R418: one of the night's roads has one alone on it, the first he comes by.
   const lone = j.seen.length === 1 + isle.seed % Math.max(1, j.areas.length - 1) && !allDone(j)

@@ -1,7 +1,8 @@
 /**
- * R381: the animal he has done most for in an area of his that the night does not go through, behind the area's shut gate by the road (journey/shutGates.ts; data/dear.ts). As he comes near, with nothing
- * after him, it calls to him once out of the dark; it comes to the inner side of the fence nearest to him and stands there, goes along with him if he goes along it, and breathes at him. It wants nothing and
- * does nothing. It goes as he goes, and at once from a shot or when something hunts him. Once a night for each such area. While it stands there and he by the fence, no hunter sees him.
+ * R381: the animal he has done most for in an area of his that he has seen to, behind the area's shut gate by the road (journey/shutGates.ts; data/dear.ts). As he comes near, with nothing after him and nothing
+ * that hunts about, it comes to the inner side of the fence nearest to him and stands there, goes along with him if he goes along it, and breathes at him. It wants nothing and does nothing. It goes as he goes,
+ * and at once from a shot or when something hunts him. Once a night (journey/areas.ts comesOn). While it stands there and he by the fence, no hunter sees him. In a night from before 2026-12-28 it is of an area
+ * the night does not go through, once for each, and it calls to him first, out of the dark.
  */
 import type { BreachState } from '../../contract/breach.ts'
 import type { DearNight, ShutGate } from '../../contract/journey.ts'
@@ -14,6 +15,7 @@ import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { byGate, inGateFrame } from '../journey/shutGates.ts'
 import { heartUp } from './aid.ts'
+import { bigOneNear } from './animals/bigOneNight.ts'
 import { nothingAfterHim } from './mapNight.ts'
 
 const S = SHUT_GATE
@@ -56,19 +58,23 @@ export function stepDears(level: BreachLevel, b: BreachState, shot: boolean): Br
   return b.dears !== undefined && now.every((d, i) => d === was[i]) ? b : { ...b, dears: now }
 }
 
+/** Whether anything that hunts is near him or near it, on his heels or not: so nothing comes up to him unseen while he stands in its peace. */
+const hunterBy = (b: BreachState, it: Vec2): boolean => bigOneNear(b) || b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && a.gone === undefined && Math.min(distance(a.at, b.player.at), distance(a.at, it)) < DEAR.shuns)
+
 function stepped(g: ShutGate, d: DearNight, b: BreachState, shot: boolean): DearNight {
-  const you = b.player.at, away = offFence(g, you), onFoot = b.player.jeep === undefined && b.leaving === undefined
+  const you = b.player.at, away = offFence(g, you), onFoot = b.player.jeep === undefined && b.leaving === undefined, flees = shot || !nothingAfterHim(b) || (g.near === true && hunterBy(b, d.at))
   if (d.does === 'waits') {
-    if (away > DEAR.calls || !onFoot || shot || !nothingAfterHim(b) || heartUp(b)) return d
-    if (d.called === undefined) return { ...d, called: b.tick }
-    return away <= DEAR.comes && b.tick - d.called > 1.5 * TICK_HZ ? { ...d, does: 'comes', since: b.tick } : d
+    if (away > DEAR.calls || !onFoot || flees || heartUp(b)) return d
+    // Since 2026-12-28 without a call: he sees it or he does not.
+    if (g.near !== true && d.called === undefined) return { ...d, called: b.tick }
+    return away <= DEAR.comes && (d.called === undefined || b.tick - d.called > 1.5 * TICK_HZ) ? { ...d, does: 'comes', since: b.tick } : d
   }
   const home = waitsAt(g), to = d.does === 'goes' || d.does === 'runs' ? home.at : placeBy(g, you), left = distance(d.at, to)
   if (d.does === 'goes' || d.does === 'runs') {
     if (left < 0.6) return { ...d, does: 'gone', since: b.tick }
     return walked(d, to, shot ? 'runs' : d.does, b)
   }
-  if (shot || !nothingAfterHim(b)) return { ...d, does: 'runs', since: b.tick, came: d.came ?? b.tick }
+  if (flees) return { ...d, does: 'runs', since: b.tick, came: d.came ?? b.tick }
   if (away > DEAR.leaves || !onFoot || (d.came !== undefined && b.tick - d.came > DEAR.stays * TICK_HZ)) return { ...d, does: 'goes', since: b.tick, came: d.came ?? b.tick }
   if (d.does === 'stands') return left > DEAR.along ? { ...d, does: 'comes', since: b.tick } : { ...d, facing: turnedTo(d.facing, toward(d.at, you)) }
   return left < 0.35 ? { ...d, does: 'stands', since: b.tick, came: d.came ?? b.tick } : walked(d, to, 'comes', b)

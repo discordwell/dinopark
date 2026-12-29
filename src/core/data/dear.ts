@@ -8,6 +8,8 @@
 export const SHUT_GATE = {
   /** A road goes by an area whose halt lies no farther from it on the map than this, and not so near either end of it, metres of the island. */
   passes: 130, clearIsle: 40,
+  /** Since 2026-12-28 it stands no farther than this from its place on his map, metres of the island, or nowhere (689: one of five stood 413 m off, three having to share a road). Half a square of the map. */
+  near: 120,
   /** How far off the road's middle the gate stands, tried in this order; how far along from its place on the map it may be moved, a step at a time. */
   off: [18, 20, 23, 26, 30], step: 8, slides: 10,
   /** Half as wide as its ground is, how deep that is, and where its fence runs, a little behind the gate's front as the gate's own wings do. */
@@ -22,6 +24,10 @@ export const SHUT_GATE = {
 
 /** The animal behind it. */
 export const DEAR = {
+  /** Since 2026-12-28 it comes once in a night, on the first of its roads from this one on where he passes one of his; in a night of so many zones and more a second time, another one, not before half of it. */
+  from: 2, twice: 10,
+  /** And then with nothing that hunts nearer than this to him or to it, whether that has seen him or not. */
+  shuns: 26,
   /** He on foot no farther than this from its fence, with nothing after him that he could know of: it calls, once, from where it stands in the dark. */
   calls: 38,
   /** So far behind the fence it waits. */

@@ -3,7 +3,7 @@ import type { BreachState } from '../../contract/breach.ts'
 import type { RoadLevel } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, OpeningMoment, SceneryView, SoundCue } from '../../contract/view.ts'
-import { dearsOf } from '../breach/dear.ts'
+import { dearsOf, offFence } from '../breach/dear.ts'
 import { DEAR } from '../data/dear.ts'
 import { bornScale, centsOf, lookOf } from '../data/genes.ts'
 import { gateName } from '../data/journey.ts'
@@ -48,15 +48,16 @@ export const dearCoats = (level: BreachLevel, b: BreachState): Readonly<Record<s
 export function dearMoments(level: BreachLevel, b: BreachState): OpeningMoment[] {
   if (level.road?.shut === undefined || b.dears === undefined) return []
   return b.dears.flatMap((d): OpeningMoment[] => {
-    const own = level.road!.shut![d.gate]?.dear
-    if (own === undefined || d.does === 'gone') return []
+    const g = level.road!.shut![d.gate], own = g?.dear
+    if (g === undefined || own === undefined || d.does === 'gone') return []
     const cents = own.genes === undefined ? 0 : centsOf(lookOf(own.species, own.genes)), at = v3(d.at.x, groundAt(level, d.at) + 1.4, d.at.z), out: OpeningMoment[] = []
     const say = (name: string, sound: SoundCue['sound'], volume: number): void => void out.push({ key: `${key(d.gate)}:${name}`, cue: { sound, at, volume, by: own.species, ...(cents === 0 ? {} : { cents }) } })
     if (d.called !== undefined && b.tick - d.called < 0.5 * TICK_HZ) say('calls', 'animal.call', 1)
     if (d.does === 'stands') {
       const t = (b.tick - d.since) / TICK_HZ, k = Math.floor(t / DEAR.breathes)
       if (t - k * DEAR.breathes < 0.5) say(`breath:${d.since}:${k}`, k % 2 === 0 ? 'animal.snort' : 'animal.breath', 0.7)
-      if (d.came !== undefined && b.tick - d.came >= DEAR.says * TICK_HZ && b.tick - d.came < (DEAR.says + 0.5) * TICK_HZ) say('says', 'animal.call', 0.5)
+      // Since 2026-12-28 to him alone who stands before it, and to nobody who goes by.
+      if (d.came !== undefined && (g.near !== true || offFence(g, b.player.at) <= DEAR.peace) && b.tick - d.came >= DEAR.says * TICK_HZ && b.tick - d.came < (DEAR.says + 0.5) * TICK_HZ) say('says', 'animal.call', 0.5)
     }
     return out
   })
