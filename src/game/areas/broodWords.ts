@@ -134,6 +134,8 @@ export const youngSays = (a: AreaReading, y: YoungReading, his = false): Line =>
 
 /** Eggs that wait for him, by the house they lie in, in his letters, in the bar and in the list alike. */
 export const EGGS_WAIT = (c: Pick<Clutch, 'eggs' | 'keep'>): string => `${c.eggs.length} eggs: choose ${c.keep > 1 ? 'two' : 'one'}`
+/** More clutches than two, told as one. */
+export const EGGS_MANY = (clutches: number): string => `${clutches} clutches: choose eggs`
 /** `month`: by its name. */
 export const HATCHES = (month: string): string => `Hatches in ${month}`
 

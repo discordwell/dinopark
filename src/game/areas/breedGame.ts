@@ -126,6 +126,8 @@ export interface BreedGame {
   book(): readonly { readonly id: Tab; readonly name: string; readonly n: number }[]
   /** He has had these eggs before him, so that nobody need tell him of them again. */
   seen(area: HeartId, clutch: number): boolean
+  /** The window of the house they lie in is open: he has seen all that wait there. */
+  saw(area: HeartId): void
   /** Whether a page is open; with a clutch, that one's lamp. */
   isOpen(clutch?: number): boolean
   readonly panels: readonly HTMLElement[]
@@ -210,7 +212,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     const a = readingOf(area), p = a?.brood?.pairs.find((q) => q.pens.includes(pen))
     if (!a || !p) return ''
     const id = p.pens[0] === pen ? p.pens[1] : p.pens[0], name = penById(a.area.site, id)!.name, s = pairSays(a, p, restsOf(a, p)?.now === 'full')
-    return `<button class="wide" data-b="fly" data-at='${JSON.stringify({ kind: 'pen', area, pen: id })}' data-tip="${esc(`Its mate: go to ${name}`)}"><span>&#9829; ${esc(name)}<small class="${s.good === null ? '' : s.good ? 'good' : 'warn'}">${esc(s.text)}</small></span></button>`
+    return `<button class="wide" data-b="fly" data-at='${JSON.stringify({ kind: 'pen', area, pen: id })}' data-tip="${esc(`Its mate, ${name}`)}"><span>&#9829; ${esc(name)}<small class="${s.good === null ? '' : s.good ? 'good' : 'warn'}">${esc(s.text)}</small></span></button>`
   }
   /** The button for it on the card of either of them, and on their page. */
   const restOf = (area: HeartId, pen: number, cls: 'wide' | ''): string => { const a = readingOf(area), p = a?.brood?.pairs.find((q) => q.pens.includes(pen)), r = a && p && restsOf(a, p); return r ? restButton(r, cls) : '' }
@@ -572,7 +574,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       const { want } = bred()
       strip.hidden = quiet || want === null || page !== null
       if (strip.hidden || !want) return
-      const step = nextStep(isle(), want), nest = nestSaid(step), says = stepSays(step, want.species, hasLab(isle())).now
+      const step = nextStep(isle(), want), nest = nestSaid(step), { wants, now: next } = stepSays(step, want.species, hasLab(isle())), says = wants + next
       // What is to be done next is shown for a while when it is another word than before.
       if (says !== stripSays.text) stripSays = { text: says, till: performance.now() + STRIP_NEW }
       set(strip, `breed wantstrip${performance.now() < stripSays.till ? ' new' : ''}`, stripHtml(want, step, picture, hasLab(isle()), isle().cashM, nest ? '' : wayHtml(step), nearest(), nest))
@@ -642,6 +644,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       }
     },
     seen: (area, clutch) => lamps.has(`${area}:${clutch}`),
+    saw(area) { for (const c of areaOf(isle(), area)?.brood?.clutches ?? []) lamps.add(`${area}:${c.key}`) },
     wants: () => on.heard('nursery') && !isle().areas.some((x) => x.brood),
     open, book: () => tabs().map(({ tab, n }) => ({ id: tab, name: tabSays(tab, n), n: tabCounts(tab, n) })), isOpen: (clutch) => page !== null && (clutch === undefined || (page.kind === 'lamp' && page.clutch === clutch)),
     panels: [sheet, strip],

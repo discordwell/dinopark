@@ -1,6 +1,7 @@
 /**
  * Eggs that wait for him to choose (core/areas/looksFor.ts eggsWaiting), told wherever he is: a letter for each clutch, a line in the bar while nobody speaks, and a sign over the house they
- * lie in, in every zone in view and from over the whole island. A press on any of the three holds them to the lamp. On 2026-12-29 one who looked for them found them after twenty-five clicks,
+ * lie in, in every zone in view and from over the whole island. A press on any of the three holds them to the lamp; more than two clutches are one letter and one line, which open the window
+ * of their house. On 2026-12-29 one who looked for them found them after twenty-five clicks,
  * by the sign in the one zone that has it, and for another the nurse had chosen before he knew of any.
  */
 import { eggsWaiting } from '../../core/areas/looksFor.ts'
@@ -12,20 +13,27 @@ import { nurseHouse } from './breedBoard.ts'
 import type { Letter } from '../bar/inbox.ts'
 import type { News } from '../bar/seam.ts'
 import { EGG, lampChip, yardChip, type YoungUse } from './broodUi.ts'
-import { EGGS_WAIT } from './broodWords.ts'
+import { EGGS_MANY, EGGS_WAIT } from './broodWords.ts'
 
+/** So many clutches have a letter each; with ten pairs there would be ten on top of all others. */
+const EACH = 2
+/** What a press leads to: a clutch before the lamp, or with null the window of the house in that zone. */
+export interface EggsAt { readonly area: HeartId; readonly clutch: number | null }
+/** The letter of them all has one key, so that it is not new again with each clutch that is laid. */
+const ALL = 'eggs:all'
 const keyOf = (area: HeartId, c: Clutch): string => `eggs:${area}:${c.key}`
-/** Whose eggs a letter is about; null for any other letter. */
-export function eggsOf(letter: string): { readonly area: HeartId; readonly clutch: number } | null {
+/** Where a letter about eggs leads now; null for any other letter, or with nothing left to choose. */
+export function eggsOf(isle: Isle, letter: string): EggsAt | null {
+  if (letter === ALL) { const first = eggsWaiting(isle)[0]; return first ? { area: first.area, clutch: null } : null }
   const [kind, area, clutch] = letter.split(':')
   return kind === 'eggs' && area !== undefined ? { area: area as HeartId, clutch: Number(clutch) } : null
 }
-export const eggLetters = (isle: Isle): Letter[] =>
-  eggsWaiting(isle).map(({ area, clutch: c }) => ({ key: keyOf(area, c), from: `${c.parents[0]} and ${c.parents[1]}`, says: EGGS_WAIT(c), picture: EGG, goes: true }))
-/** The line for those he has not had before him yet; `opens` holds them to the lamp. */
-export function eggNews(isle: Isle, seen: (area: HeartId, clutch: number) => boolean, opens: (area: HeartId, clutch: number) => void): News | null {
-  const next = eggsWaiting(isle).find(({ area, clutch }) => !seen(area, clutch.key))
-  return next ? { text: `${EGGS_WAIT(next.clutch)} ▸`, face: EGG, go: () => opens(next.area, next.clutch.key) } : null
+export const eggLetters = (isle: Isle, all = eggsWaiting(isle)): Letter[] => all.length > EACH ? [{ key: ALL, from: '', says: EGGS_MANY(all.length), picture: EGG, goes: true }]
+  : all.map(({ area, clutch: c }) => ({ key: keyOf(area, c), from: `${c.parents[0]} and ${c.parents[1]}`, says: EGGS_WAIT(c), picture: EGG, goes: true }))
+/** The line for those he has not had before him yet. It is the last of all that is said in the bar (bar.ts newsNow). */
+export function eggNews(isle: Isle, seen: (area: HeartId, clutch: number) => boolean, opens: (at: EggsAt) => void): News | null {
+  const all = eggsWaiting(isle), next = all.find(({ area, clutch }) => !seen(area, clutch.key)), many = all.length > EACH
+  return next ? { text: `${many ? EGGS_MANY(all.length) : EGGS_WAIT(next.clutch)} ▸`, face: EGG, go: () => opens({ area: next.area, clutch: many ? null : next.clutch.key }) } : null
 }
 
 /** A sign over the ground (areasUi.ts pin): its place in the world, metres, and what a press on it does. */

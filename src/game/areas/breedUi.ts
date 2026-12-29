@@ -206,7 +206,7 @@ const askButton = (species: SpeciesId, s: Step | null, cashM: number): string =>
 }
 /** The page of the animal he wants: click its traits and it is drawn as it would be. `lab`: it may have what only the laboratory gives; `hall`: that is ours. */
 export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinned: boolean, step: Step | null, kinds: readonly SpeciesId[], open: string | null, lab: boolean, now: HowNow, had: readonly HadBy[], days = '', nest = '', way = ''): string {
-  const { species, genes } = d, lead = leading(), { hall, cashM: hand } = now
+  const { species, genes } = d, lead = leading()
   /** What it is for, or once he has chosen it how it is had. */
   const under = (t: Trait): string => howHtml(species, t, had, now) || (TRAIT_FOR[t] ? `<small>${TRAIT_FOR[t]}</small>` : '')
   const button = (t: Trait, copy: Copy, n: 0 | 1 | 2): string => {
@@ -224,11 +224,11 @@ export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinne
     return `<div class="row"><b>${t === 'crown' ? cap(COPY_NAME[OWN_CROWN[species]]) : TRAIT_NAME[t]}</b><div class="opts"><button class="${genes[t] ? '' : 'on'}" data-b="any" data-t="${t}">any</button>${all.map((c) => { const s = shown(genes, t).find((x) => x.copy === c); return button(t, c, s?.n ?? 0) }).join('')}</div>${under(t)}</div>`
   }
   const rows = TRAITS.filter((t) => met.includes(t) || DRAWN.includes(t)).map(row).join('')
-  const said = Object.keys(genes).length > 0, plan = step && stepSays(step, species, hall, lead.named), later = [...(plan?.then ?? []), ...(days ? [days] : [])]
+  const said = Object.keys(genes).length > 0, plan = step && stepSays(step, species, now.hall, lead.named), later = [...(plan?.then ?? []), ...(days ? [days] : [])]
   return `<div class="in"><div><div class="pic">${img(picture(species, genes))}<button class="idea" data-b="idea">Random</button></div>` +
     `<div style="display:flex;gap:8px;align-items:center;margin:8px 0 6px"><input data-b="wantName" maxlength="8" value="${esc(d.name)}" aria-label="Its name" spellcheck="false"><span class="dim" style="font-weight:600;flex:1">${esc(cap(animalName(species)))}</span></div>` +
     `<div class="kinds">${kinds.map((s) => `<button data-b="kind" data-v="${s}" class="${s === species ? 'on' : ''}" title="${esc(cap(animalName(s)))}">${animalHead(s)}</button>`).join('')}</div><div style="margin-top:8px">${figuresHtml(figuresOf(species, genes, isHunter(species)), open)}</div></div>` +
-    `<div>${rows}</div><div class="next"><span>${step ? `${nest ? `<b>${esc(nest)}</b> ` : ''}${lead.html(plan!.now)}${later.length ? ` <button data-b="why" data-v="later" aria-expanded="${open === 'later'}">${WISH_SAYS.later} ${open === 'later' ? '&#9652;' : '&#9662;'}</button>${open === 'later' ? `<div class="dim">${later.map(lead.html).join(' ')}</div>` : ''}` : ''}${way}` : said ? '' : 'Click a trait, and again for less.'}</span>${askButton(species, step, hand)}${said ? pinned ? '<button data-b="unpin">Hide design from main screen</button>' : '<button class="on" data-b="pin">Show design on main screen</button>' : ''}</div></div>`
+    `<div>${rows}</div><div class="next"><span>${step ? `${nest ? `<b>${esc(nest)}</b> ` : ''}${lead.html(plan!.now)}${later.length ? ` <button data-b="why" data-v="later" aria-expanded="${open === 'later'}">${WISH_SAYS.later} ${open === 'later' ? '&#9652;' : '&#9662;'}</button>${open === 'later' ? `<div class="dim">${later.map(lead.html).join(' ')}</div>` : ''}` : ''}${way}` : said ? '' : 'Click a trait, and again for less.'}</span>${said ? pinned ? '<button data-b="unpin">Hide design from main screen</button>' : '<button class="on" data-b="pin">Show design on main screen</button>' : ''}</div></div>`
 }
 
 /** On his breeding zone's sign: the animal he breeds toward, once there is one. */
@@ -241,8 +241,8 @@ export const goalHtml = (w: Want | null, picture: Picture): string => `${w ? `<d
  * foot of the page, and over them the next step to it, while that is new or the pointer is there. A press opens its page.
  */
 export function stripHtml(w: Want, step: Step, picture: Picture, hall: boolean, hand: number, way = '', near: { readonly name: string; readonly t: NonNullable<ReturnType<typeof towards>> } | null = null, nest = ''): string {
-  const ask = askButton(w.species, step, hand), lead = leading()
-  return `<div class="say" data-b="want">${nest ? `<b>${esc(nest)}</b> ` : ''}${lead.html(stepSays(step, w.species, hall, lead.named).now)}${way}${ask ? `<div>${ask}</div>` : ''}</div>` +
+  const ask = askButton(w.species, step, hand), lead = leading(), { wants, now } = stepSays(step, w.species, hall, lead.named)
+  return `<div class="say" data-b="want">${nest ? `<b>${esc(nest)}</b> ` : ''}${lead.html([wants, now].filter(Boolean).join(' '))}${way}${ask ? `<div>${ask}</div>` : ''}</div>` +
     `<div class="it" data-b="want"><div class="pic">${img(picture(w.species, w.genes))}</div><div><b>${esc(w.name)}</b>${near ? `<span class="nigh">${esc(near.name)} ${nearHtml(near.t)}</span>` : ''}</div></div>`
 }
 

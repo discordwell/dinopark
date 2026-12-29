@@ -217,7 +217,7 @@ import { forTheSquare, townAfter, type TownIs } from '../../core/areas/ourTown.t
 import { createOwnCard, createOwnMoment, hisOwnIn, stillThere, type HisOwn, ownBy, ownKey } from './hisOwn.ts'
 import { huntersOf } from '../../core/areas/hatchery.ts'
 import { SAY_BROOD, nestsSay, others, penLines, whoIs } from './broodWords.ts'
-import { eggNews, eggsOf } from './eggsWait.ts'
+import { eggNews, eggsOf, type EggsAt } from './eggsWait.ts'
 import { hatchesIn } from '../../core/areas/hatchery.ts'
 import { RED, nestWashes } from './broodHand.ts'
 import { EGG, tipHtml } from './broodUi.ts'
@@ -1548,7 +1548,18 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   /** The tab of the area's list on which lies what was just spoken of (UiModel.wanted). */
   let wantsNow: Tab | null = null
-  const toEggs = (letter: string): void => { const at = eggsOf(letter); if (at) breed.open({ kind: 'lamp', ...at }) }
+  /** To eggs that wait: before the lamp, or to the window of their house (eggsWait.ts). */
+  const toEggs = ({ area, clutch }: EggsAt): void => {
+    if (clutch !== null) return breed.open({ kind: 'lamp', area, clutch })
+    const there = areaOf(r.isle, area)
+    breed.open(null)
+    setActive(area)
+    putDown()
+    asked = staying = null
+    glideTo({ ...localOf(area, yardOf(there)), half: FOUND * 1.9 }, 1.1)
+    inspect = { kind: 'nursery', id: there?.nursery?.id ?? 0 }
+    sound('ui.card', 0.7)
+  }
   const barDoes: BarHandlers = {
     articles: { money: 'money-on-the-island', guests: 'guests-on-the-island', goals: 'goals' },
     further: () => Promise.all([handbookSoFar({ closes: true, found: true, there: true }), hasSeat(r) ? import('../../core/view/handbookNight.ts').then((m) => [m.NIGHT_STAGE]) : []]).then((of) => of.flat()),
@@ -1577,7 +1588,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     leads(letter) {
       const [kind, of] = letter.split(':') as [string, string | undefined], his = kind === 'own' ? ownBy(letter, r.isle) : null
       if (his) { own.comes(his, clock); ownGoes() }
-      else if (kind === 'eggs') toEggs(letter)
+      else if (kind === 'eggs') { const at = eggsOf(r.isle, letter); if (at) toEggs(at) }
       else if (kind === 'wish') uiDoes.act('wish', { v: of } as DOMStringMap)
       else if (kind === 'party') uiDoes.act('party', {} as DOMStringMap)
     },
@@ -3018,10 +3029,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     page.learns(alone)
     page.far(view.half > NEAR_HALF)
     page.card(inspect !== null || threatens.isOpen() || breed.isOpen() || ownDay.isOpen() || (lines.has(active) && lines.now().showing()), handFull())
+    if (!whole && inspect?.kind === 'nursery') breed.saw(active)
     hud.frame({
       alarm: goesNow(), passing: passing !== null, letters: isleLetters(isle, [['stone', stoneOffer(isle)], ['asks', partyOffer(isle)], ['host', hostAsk(isle)]], wishes, partyRow(isle), offered ? null : offer, letterOf), rating: ratingOf([...r.walks.values()].map((w) => w.run)), raises: raisesOf([...r.walks.values()].map((w) => w.run)), restless: threat?.all.map((g) => penById(areaOf(isle, g.area)!.site, g.pen)?.name ?? '').filter(Boolean) ?? [],
       walk: mayWalk() ? { sign: SEAT_WORDS.walk, where: toWalk ? SEAT_WORDS.where : null, hours: (['park', 'calm', 'hunted'] as const).map((id) => ({ id, name: SEAT_WORDS.hours[id], on: nights.hours() === id })) } : null,
-      waits: alone ? null : eggNews(isle, breed.seen, (area, clutch) => breed.open({ kind: 'lamp', area, clutch })),
+      waits: alone ? null : eggNews(isle, breed.seen, toEggs),
       ask, shut: null, since: isle.since, why: rooms ? whyNow : { ...whyNow, text: '' }, counted: isle.guests,
       cashM: isle.cashM, money: [...isle.nights.slice(1 - BACK).map((n) => ({ n: isle.since + n.day, inM: n.inM, outM: n.outM, by: n.by })), { n: isle.since + isle.day + 1, inM: r.inM, outM: r.outM, by: booksOf(r) }], guests: [...isle.nights.slice(1 - BACK).map((n) => ({ n: isle.since + n.day, guests: n.beds })), { n: isle.since + isle.day + 1, guests: isle.guests }], thoughts: thoughtsOf([...r.walks.values()].map((w) => w.run.today.thoughts)),
       inM: r.inM, outM: r.outM, threat: threat?.needle ?? null, day: isle.day + 1, speed: paused ? -1 : speed, closing: null, came: paid[0] ?? null,

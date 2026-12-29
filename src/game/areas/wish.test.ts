@@ -38,7 +38,7 @@ it('says what to do now with one number, and the steps after it only for whoever
   const both: Genes = { crown: ['horns', null], marking: ['stripes', null] }
   const isle = landIsle(1, { cashM: 100, crates: [{ species: 'tyrannosaurus', name: 'Sprout', genes: both }, { species: 'tyrannosaurus', name: 'Moss', genes: both }] })
   const alone = stepSays(nextStep(isle, { ...KEVZILLA, genes: { crown: ['horns', 'horns'] } }), 'tyrannosaurus', false), whole = stepSays(nextStep(isle, KEVZILLA), 'tyrannosaurus', false)
-  expect(alone).toEqual({ now: 'Breed Sprout with Moss: 1 egg in 4.', then: [] })
+  expect(alone).toEqual({ wants: '', now: 'Breed Sprout with Moss: 1 egg in 4.', then: [] })
   expect(whole.now).toMatch(/^Breed Sprout with Moss/)
   expect(whole.now.match(/\d+ egg in \d+/g)).toHaveLength(1)
   expect(whole.then.length).toBeGreaterThan(0)
