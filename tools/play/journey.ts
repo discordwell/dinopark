@@ -42,6 +42,8 @@ export interface LegRow {
   readonly ahead: number
   /** On a road: whether a jeep was driven, and how far. */
   readonly drove?: number
+  /** On a road by which one of his is behind a shut entrance (R381): who, and what it did: `came`, beside him; `fled`, before that; `waits`, he never came by. */
+  readonly dear?: string
   /** In an area: whether its hall is a small room of a later zone (R449), and the minutes he was under the ground, in the hall itself and in the tunnels and shafts. */
   readonly later?: true
   readonly inHall?: number
@@ -66,6 +68,13 @@ export interface JourneyRow {
 
 /** What the process holds: after a collection, where node was asked for one (--expose-gc). */
 const held = (): number => { (globalThis as { gc?: () => void }).gc?.(); return Math.round(process.memoryUsage().rss / 1e6) }
+
+function comesOnRoad({ level, breach }: BreachAct): Pick<LegRow, 'dear'> {
+  const k = level.road?.shut?.findIndex((g) => g.dear !== undefined) ?? -1
+  if (k < 0) return {}
+  const d = breach.dears?.find((x) => x.gate === k)
+  return { dear: `${level.road!.shut![k]!.dear!.species} ${d?.came !== undefined ? 'came' : d === undefined || d.does === 'waits' ? 'waits' : 'fled'}` }
+}
 
 /** Something is near within this many metres; a thing by the way is come to within so many. */
 const NEAR = 45, COMES_BY = 24
@@ -99,7 +108,7 @@ export function playJourney(isle: Isle, seed: number, days: number, policy: stri
   const nameOf = (a: BreachAct): string => { const l = a.journey!.leg; return l.kind === 'area' ? l.area : `road to ${l.road.to.join('/')}` }
   const done = (): void => {
     const minutes = (t: number): number => Math.round((t / TICK_HZ / 60) * 10) / 10
-    legs.push({ leg: nameOf(act), minutes: minutes(leg.ticks), ...(act.level.rooms?.[0]?.plan === undefined ? {} : { later: true as const }), ...(act.level.rooms === undefined ? {} : { inHall: minutes(leg.hall), inTunnels: minutes(leg.tunnels) }), hurts: leg.hurts, again: leg.again, laid, ahead: leg.headed < 0 ? 0 : Math.round((leg.ticks - leg.headed) / TICK_HZ), ...(act.level.road === undefined ? {} : { drove: Math.round(leg.drove) }), quiet: Math.round(leg.longest / TICK_HZ), holds: held() })
+    legs.push({ leg: nameOf(act), minutes: minutes(leg.ticks), ...(act.level.rooms?.[0]?.plan === undefined ? {} : { later: true as const }), ...(act.level.rooms === undefined ? {} : { inHall: minutes(leg.hall), inTunnels: minutes(leg.tunnels) }), hurts: leg.hurts, again: leg.again, laid, ahead: leg.headed < 0 ? 0 : Math.round((leg.ticks - leg.headed) / TICK_HZ), ...(act.level.road === undefined ? {} : { drove: Math.round(leg.drove) }), ...comesOnRoad(act), quiet: Math.round(leg.longest / TICK_HZ), holds: held() })
     say(`${nameOf(act)}: ${JSON.stringify(legs.at(-1))} heap ${Math.round(process.memoryUsage().heapUsed / 1e6)} buffers ${Math.round(process.memoryUsage().arrayBuffers / 1e6)}`)
   }
   const row = (ended: string | null): JourneyRow => ({ seed, days, policy, areas: order, legs, minutes: Math.round(ticks / TICK_HZ / 6) / 10, hurts: legs.reduce((n, l) => n + l.hurts, 0), again: legs.reduce((n, l) => n + l.again, 0), slowest: Math.round(slowest), ended })
