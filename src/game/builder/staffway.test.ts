@@ -109,11 +109,11 @@ describe('the keepers’ tunnels', () => {
     // He goes on without a jump, round a bend too: in a quarter of a metre's way hardly farther than that.
     const at_ = (c: number) => ({ x: (xOf(c) + 0.5) * 24, z: (yOf(c) + 0.5) * 24 }), lane = (c: number) => isLane(park.kind[c]!)
     let bends = 0
-    for (const [c] of [...park.kind].entries()) for (const [a, b] of [[c - 1, c + W], [c - 1, c + 1]] as const) {
+    for (const [c] of [...park.kind].entries()) for (const [a, b] of [[c - 1, c + W], [c - 1, c - W], [c + 1, c + W], [c + 1, c - W], [c - 1, c + 1], [c - W, c + W]] as const) {
       if (![a, b, c].every(lane)) continue
       const way = [a, c, b].map(at_), steps = [0, 1].flatMap((leg) => Array.from({ length: 48 }, (_, i) => { const [f, t] = [way[leg]!, way[leg + 1]!]; return belowAt(park, f.x + ((t.x - f.x) * (i + 48 * (1 - leg))) / 96, f.z + ((t.z - f.z) * (i + 48 * (1 - leg))) / 96) }))
       steps.forEach((s, i) => { const n = steps[i + 1]; if (s && n) expect(Math.hypot(s.x - n.x, s.z - n.z), `${a} ${c} ${b} at ${i}`).toBeLessThan(0.6) })
-      if (b === c + W && steps.every(Boolean)) bends++
+      if (Math.abs(a - b) !== 2 && Math.abs(a - b) !== 2 * W && steps.every(Boolean)) bends++
     }
     expect(bends).toBeGreaterThan(0)
     // His cart moves: among what stands still it had the whole park laid anew in every frame (2026-12-29: 37 ms in place of 17).
