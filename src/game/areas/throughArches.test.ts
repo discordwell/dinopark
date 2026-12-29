@@ -4,12 +4,12 @@
  */
 import { describe, expect, it } from 'vitest'
 import { playIsle } from '../../core/areas/play.ts'
-import { areaUnder } from '../../core/areas/state.ts'
+import { areaUnder, type Isle } from '../../core/areas/state.ts'
 import { landingZoo } from '../../core/areas/zoo.ts'
 import { areaSpec, type HeartId } from '../../core/data/areas.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 import { floorAt, goes, roomAt, standNear, type Stand } from '../../core/geom/drawnWorld.ts'
-import type { ArchWay } from '../../core/testing/archWays.ts'
+import { archWays, type ArchWay } from '../../core/testing/archWays.ts'
 import { islandAfoot, type IslandAfoot } from '../../testing/islandAfoot.ts'
 import { zoneNow } from './nearby.ts'
 
@@ -103,10 +103,15 @@ function beside(on: IslandAfoot, { arch }: ArchWay): string | null {
   return null
 }
 
+/** The island as it stands in month ten; one on which no two zones lie side by side by then says nothing, and is played on till two do. */
+function grown(seed: number): Isle {
+  for (let days = DAYS; days <= 34; days += 6) { const { isle } = playIsle(seed, landingZoo(seed), 'squares', days); if (archWays(isle).length > 0) return isle }
+  throw new Error(`island ${seed} has no two zones side by side in month 34`)
+}
+
 describe('every arch between two of his zones lets him through, there and back, and nowhere beside it', () => {
   it.each(ISLANDS)('on island %i', (seed) => {
-    const on = islandAfoot(playIsle(seed, landingZoo(seed), 'squares', DAYS).isle, INSIDE)
-    expect(on.ways.length, 'an island with no two zones side by side says nothing').toBeGreaterThan(0)
+    const on = islandAfoot(grown(seed), INSIDE)
     const faults = on.ways.flatMap((w) => [through(on, w, false), through(on, w, true), beside(on, w)]).filter((f) => f !== null)
     on.dispose()
     expect(faults).toEqual([])
@@ -114,7 +119,8 @@ describe('every arch between two of his zones lets him through, there and back, 
 })
 
 it('where he goes down by night none does', () => {
-  const on = islandAfoot(playIsle(5, landingZoo(5), 'squares', DAYS).isle, INSIDE, true)
+  const on = islandAfoot(grown(5), INSIDE, true)
+  expect(on.ways.length).toBeGreaterThan(0)
   for (const w of on.ways) for (const back of [false, true]) expect(through(on, w, back), `${w.arch.a.id} and ${w.arch.b.id}`).toMatch(/held at/)
   on.dispose()
 }, 240_000)
