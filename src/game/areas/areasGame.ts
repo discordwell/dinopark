@@ -93,7 +93,7 @@ import type { Rect } from '../builder/boxPlace.ts'
 import { dullClicks } from '../running/dullClicks.ts'
 import { openControl, readyControl, type ControlView } from '../control/controlScreen.ts'
 import { createAnimalCard } from '../running/animalCard.ts'
-import { asideFrom, intoRoom, underPanel } from '../builder/boxPlace.ts'
+import { asideFrom, inSight, intoRoom, underPanel } from '../builder/boxPlace.ts'
 import { roundIt, type RideHand } from '../running/rideHand.ts'
 import { createThreatCard } from '../running/threatCard.ts'
 import { createSoldCard } from '../running/soldCard.ts'
@@ -455,7 +455,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
    * What is in his hand stands on the place marked for it, since he asked for that place: till he sets it down there, has come to it with the pointer and gone on (`met`), or clicks elsewhere.
    * "Best place $2.0M" went there and left him to find out that he was to click the ground (2026-12-29).
    */
-  let onPlace: { readonly at: Place; met: boolean } | null = null
+  let onPlace: { readonly of: Tool; readonly at: Place; met: boolean } | null = null
   /** One more resort, as the hotel manager offers it (R422); and the one he has gone to look at, with the resort in his hand. */
   let offer: ResortOffer | null = null, offered: ResortOffer | null = null
   let turn: Turn = 'south'
@@ -1310,7 +1310,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         case 'photo': if (!photoDown()) carryPhoto(); break
         case 'wall': inspect = null; breed.open({ kind: 'book', tab: 'wall' }); sound('ui.card'); break
         case 'layRow': if (garden.row()?.lay()) { sound('ui.place'); garden.hand.putDown(); tab = 'young' } break
-        case 'showRoom': { const up = tool?.kind === 'tower' ? bestTower(r.isle, active) : null, b = tool && goldOf(tool); if (up) leadsTo(up.area, roundIt(up.at.cell).map(mid), 170); if (b) { onPlace = { at: b, met: false }; leadsTo(handOn, (squareCells(b.corner, partSide(partOf(tool!)!.part)) ?? []).map(mid), 260) } break }
+        case 'showRoom': { const up = tool?.kind === 'tower' ? bestTower(r.isle, active) : null, b = tool && goldOf(tool); if (up) leadsTo(up.area, roundIt(up.at.cell).map(mid), 170); if (b) { onPlace = { of: tool!, at: b, met: false }; leadsTo(handOn, (squareCells(b.corner, partSide(partOf(tool!)!.part)) ?? []).map(mid), 260) } break }
         case 'buildHere': if (onPlace) click(true); break
         case 'makeRoom': {
           const f = place
@@ -1518,12 +1518,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const from = scene.groundAt(innerWidth / 2, innerHeight / 2), to = scene.groundAt(innerWidth / 2 - dx, innerHeight / 2 - dy)
     if (from && to && (Math.abs(dx) >= 1 || Math.abs(dy) >= 1)) { movedFor = slid; glideTo(clampView({ x: view.x + to.x - from.x, z: view.z + to.z - from.z, half: view.half }), 0.7) }
   }
-  /** The map to places he is asked to see, in a zone's metres: where the view is near enough (`most`: half the metres it is high) by no more than brings them into sight, and not at all where they are; else down to them. */
+  /** The map to places he is asked to see, in a zone's metres, them in its middle; it stays where it is as long as it is near enough (`most`: half the metres it is high) and all of them are in sight, clear of every panel. */
   function leadsTo(id: HeartId, places: readonly { readonly x: number; readonly z: number }[], most: number): void {
-    if (!places.length) return
-    if (view.half <= most) return slide(intoRoom(places.map((p) => onIsle(id, p.x, p.z)), roomNow_()))
-    const s = areaSpec(id), n = places.length
-    glideTo({ x: s.x + places.reduce((t, p) => t + p.x, 0) / n, z: s.z + places.reduce((t, p) => t + p.z, 0) / n, half: most })
+    const s = areaSpec(id), n = places.length, panels = panelsNow()
+    if (!n || (view.half <= most && places.every((p) => { const at = onIsle(id, p.x, p.z); return inSight(at, roomNow_()) && !underPanel(panels, at.x, at.y) }))) return
+    glideTo({ x: s.x + places.reduce((t, p) => t + p.x, 0) / n, z: s.z + places.reduce((t, p) => t + p.z, 0) / n, half: Math.min(view.half, most) })
   }
   /** The garden's tab; with a hedge in hand that would shut a hunter out, the whole row of it for one click. */
   const gardenShelf = (): Shelf => {
@@ -1947,6 +1946,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** Squares from the pointer to where it stands: 0 on it. */
   const offIt = (c: number, { corner }: Place): number => { const side = partSide(partOf(tool!)!.part); return Math.max(xOf(corner) - xOf(c), xOf(c) - xOf(corner) - side + 1, yOf(corner) - yOf(c), yOf(c) - yOf(corner) - side + 1, 0) }
   const leftIt = (): boolean => {
+    if (onPlace?.of !== tool) onPlace = null
     const c = cellAt(pointer, handOn), off = c === null || !onPlace ? null : offIt(c, onPlace.at)
     if (onPlace && off === 0) onPlace.met = true
     if (onPlace?.met && off !== null && off > 2) onPlace = null

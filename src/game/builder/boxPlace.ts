@@ -46,6 +46,8 @@ export function besideHand(w: number, h: number, held: Rect, panels: readonly Re
 
 type At = { readonly x: number; readonly y: number }
 const inside = (p: At, r: Rect, by = 0): boolean => p.x > r.left - by && p.x < r.right + by && p.y > r.top - by && p.y < r.bottom + by
+/** Whether a point of the page is well inside the room between the panels, and not on its rim. */
+export const inSight = (p: At, room: Rect): boolean => inside(p, room, -40)
 /**
  * How many pixels the map goes for a card that opens, right and down: none where nothing of what the card is about (`of`, points of the page) lies under
  * it; else the shortest way that brings all of it out, rather not off the window or under the panels round `room`. What is nowhere on the page is brought

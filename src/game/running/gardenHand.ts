@@ -155,8 +155,8 @@ const PLATE_PX = 1.5
 const POINTED = 70
 /** What a piece brings back is a sum from here on, $M: "+$0K" told nobody anything (2026-12-29). */
 const LEAST_M = 0.0005
-/** Half the metres the view is high, at the most, where he is led to the gold: a spot is some 24 pixels then. */
-export const HEDGE_VIEW = 100
+/** Half the metres the view is high, at the most, where he is led to the gold: a spot is some 34 pixels then. */
+export const HEDGE_VIEW = 70
 /** Spots round the pointer whose ground is shown free. */
 const NEAR = 4
 

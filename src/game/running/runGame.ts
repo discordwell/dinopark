@@ -86,7 +86,7 @@ import type { ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
 import { createAnimalCard } from './animalCard.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
-import { asideFrom, intoRoom, underPanel, type Rect } from '../builder/boxPlace.ts'
+import { asideFrom, inSight, intoRoom, underPanel, type Rect } from '../builder/boxPlace.ts'
 import { pointsOff } from '../builder/edgeMark.ts'
 import { createSlides } from '../builder/slides.ts'
 import { keepOwnWay, knowsToSlide, nowKnowsToSlide, ownWayKept } from '../front/settings.ts'
@@ -816,10 +816,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const { dx, dy } = intoRoom(roundIt(end).map(cellCentre).map((p) => screen.pageOf(p.x, p.z)), roomNow())
     screen.shift(dx, dy)
   }
-  /** The map to the gold squares he is asked to fill: by no more than brings them into sight where it is near enough, and not at all where they are; else down to them. */
+  /** The map to the gold squares he is asked to fill, them in its middle; it stays where it is as long as it is near enough and all of them are in sight. */
   function leadsTo(places: readonly { readonly x: number; readonly z: number }[]): void {
-    if (!places.length) return
-    if (screen.half() <= HEDGE_VIEW) { const { dx, dy } = intoRoom(places.map((p) => screen.pageOf(p.x, p.z)), roomNow()); return screen.shift(dx, dy) }
+    if (!places.length || (screen.half() <= HEDGE_VIEW && places.every((p) => { const at = screen.pageOf(p.x, p.z); return inSight(at, roomNow()) && !screen.covered(at.x, at.y) }))) return
     screen.look(places.reduce((n, p) => n + p.x, 0) / places.length, places.reduce((n, p) => n + p.z, 0) / places.length, stepFor(HEDGE_VIEW))
   }
   /** On the town's last day the ride that goes last has one of his on its front all day. */
