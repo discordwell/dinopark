@@ -144,7 +144,8 @@ describe('a pair and its eggs', () => {
     const stopped = find(paired(), 'velociraptor', (i) => !lays(i, 'stegosaurus') && (walled = find(i, 'station', (j) => lays(j, 'stegosaurus'))) !== null)
     expect(stopped).not.toBeNull()
     expect(lays(walled!, 'stegosaurus')).toBe(true)
-  })
+    // 14 seconds by itself; beside others on a busy machine it ran out of the usual 30 twice (2026-12-29).
+  }, 120_000)
 
   it('has a nest while one of the three houses is free', () => {
     let isle = paired()
