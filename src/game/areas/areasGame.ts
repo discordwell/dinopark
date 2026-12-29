@@ -231,7 +231,7 @@ import { lookoutPiece } from './cliffs.ts'
 import { facesNet, lookoutLines, mastInHand } from './cliffHand.ts'
 import { bestTower, towerInHand, towerRoom, towerSigns } from './towerInHand.ts'
 import { startRing } from './trailStart.ts'
-import { houseOn, standsUnder, type Drawn, type Pointed } from './underPointer.ts'
+import { houseOn, standsUnder, type Drawing, type Drawn, type Pointed } from './underPointer.ts'
 import { OF_THE_HALL } from './houseCard.ts'
 import { createGroundMarks, type Wash } from './groundMarks.ts'
 import { amongWashes } from './heldLook.ts'
@@ -2493,12 +2493,19 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // A net is let out mast by mast.
     if (t.kind === 'mast') { tool = t; handOn = there }
   }
+  let struck_: { readonly key: string; readonly areas: Isle['areas']; readonly at: ReturnType<Drawing> } | null = null
+  /** What is drawn there; asked again once the pointer, the view or the island is another. */
+  const drawnThere: Drawing = (id) => {
+    const key = [id, pointer!.x, pointer!.y, view.x, view.z, view.half].join()
+    if (struck_?.key !== key || struck_.areas !== r.isle.areas) struck_ = { key, areas: r.isle.areas, at: scene.struck(id, pointer!.x, pointer!.y) }
+    return struck_.at
+  }
   /** What stands under the pointer in the picture, in the zone in view or beside it (underPointer.ts); null with something in his hand. With the garden's tray open its pieces come before what stands before them. */
   const pointsAt = (): Pointed | null => {
     const g = pointer && !tool && !carried && view.half <= WHOLE_FROM && !looking && garden.hand.holding() === null && !lining() ? scene.groundAt(pointer.x, pointer.y) : null
     if (!g) return null
     const { areas, crates } = r.isle, drawn = (id: HeartId): Drawn[] => { const at = scene.stageOf(id); return at ? areaOf(r.isle, id)!.site.pens.flatMap((p) => { const b = at.animalAt(p.id); return b ? [{ pen: p.id, x: b.x, z: b.z, long: b.long, tall: b.tall }] : [] }) : [] }
-    return (furnishes() ? standsUnder(areas, g, drawn, crates, true) : null) ?? standsUnder(areas, g, drawn, crates)
+    return (furnishes() ? standsUnder(areas, g, drawn, crates, true) : null) ?? standsUnder(areas, g, drawn, crates, false, drawnThere)
   }
   /** This pen's sign hangs there only for as long as he points at the pen (bar/boards.ts). */
   const signGives = (pen: number | undefined): boolean => pen === undefined || quietPens(areaOf(r.isle, active)!.site, view.half, [inspect?.kind === 'pen' ? inspect.id : null]).some((p) => p.id === pen)

@@ -54,6 +54,21 @@ describe('what he points at', () => {
     const front = penEnds(pen).front
     expect(standsUnder(all, behind(area.id, (xOf(front) + 0.5) * M, (yOf(front) + 0.5) * M, 4))).toEqual({ on: area.id, is: { kind: 'pen', id: pen.id } })
   })
+  // The mouse test of 301 (2026-12-29): a lamp behind the breeding hall and a topiary beside the silo, both in plain sight, were the hall's and the silo's, whose boxes are larger than what is drawn of them.
+  it('is the small thing in plain sight behind a large one, and the large one where that is what is drawn', () => {
+    const area = areaOf(LAND, AT.hatchery)!, hall = standsOf(area).filter((p) => p.highM > 8).sort((a, b) => b.w * b.d - a.w * a.d)[0]!
+    // Three metres behind its north wall, on the line of sight that goes into the hall's box.
+    const x = (hall.x + hall.w / 2) * M, z = hall.y * M - 3, id = 900
+    const lamp: Area = { ...area, site: { ...area.site, decor: [{ kind: 'lamp', id, spot: Math.floor(x / 6) + Math.floor(z / 6) * SW, turn: 'south', look: 0, ink: 0, day: 1 }] } }, at = behind(area.id, Math.floor(x / 6) * 6 + 3, Math.floor(z / 6) * 6 + 3, 0)
+    const seen = (...points: readonly (readonly [number, number, number])[]) => standsUnder([lamp], at, () => [], [], false, () => points.map(([px, y, pz]) => ({ x: px, y, z: pz })))?.is
+    expect(standsUnder([lamp], at)?.is.kind, 'by the boxes alone it is the hall').not.toBe('piece')
+    expect(seen(), 'nothing drawn there but the ground').toEqual({ kind: 'piece', id })
+    expect(seen([x, 0.1, z + 2]), 'nor paving').toEqual({ kind: 'piece', id })
+    expect(seen([Math.floor(x / 6) * 6 + 3, 2, Math.floor(z / 6) * 6 + 3], [x, 5, hall.y * M + 4]), 'the lamp, and a wall behind it').toEqual({ kind: 'piece', id })
+    expect(seen([x, 5, hall.y * M + 4]), 'the wall').not.toEqual({ kind: 'piece', id })
+    // Nothing small there: the picture is not asked, and a click between two parts of a house is the house's.
+    expect(standsUnder([area], at, () => [], [], false, () => { throw new Error('asked') })?.is.kind).toBe(standsUnder([area], at)?.is.kind)
+  })
   it('is the piece of the garden and not the pen it stands in', () => {
     const isle = withPen(rich, AT.landing), area = areaOf(isle, AT.landing)!, pen = area.site.pens.at(-1)!
     let laid: Area | null = null, spot = 0
