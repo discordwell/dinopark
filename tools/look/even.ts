@@ -308,6 +308,24 @@ try {
       mkdirSync(flag('to', '.audit/stills'), { recursive: true })
       writeFileSync(`${flag('to', '.audit/stills')}/${place.name}-${k}.png`, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'))
     }
+    // What writing into the card's memory costs beyond the page: pictures waited for, turn about, as they are, with no corner written, and with no picture written.
+    if (does === 'writes') {
+      const r = await page.evaluate(() => {
+        const w = window as unknown as Watched, gl = w.__three.renderer!.getContext(), px = new Uint8Array(4), own = [[], [], []] as number[][], whole = [[], [], []] as number[][], sub = gl.bufferSubData.bind(gl), tex = gl.texSubImage2D.bind(gl) as (...a: unknown[]) => void
+        for (let i = 0; i < 100; i++) for (const k of [0, 1, 2]) {
+          Object.assign(gl, { bufferSubData: k === 1 ? () => {} : sub, texSubImage2D: k === 2 ? () => {} : tex })
+          w.__hand(1 / 60)
+          const t = performance.now()
+          w.__step(1 / 60)
+          own[k]!.push(performance.now() - t)
+          gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
+          whole[k]!.push(performance.now() - t)
+        }
+        Object.assign(gl, { bufferSubData: sub, texSubImage2D: tex })
+        return { own, whole }
+      })
+      ;['as it is', 'no corners written', 'no pictures written'].forEach((what, k) => say(`  ${what.padEnd(20)} the page ${f(mid(r.own[k]!))}, waited for ${f(mid(r.whole[k]!))}, so beyond the page ${f(mid(r.whole[k]!.map((v, i) => v - r.own[k]![i]!)))}`))
+    }
     // What is asked of the card in one picture, by the name of what it is for.
     if (does === 'calls') {
       const rows = await page.evaluate(() => {
