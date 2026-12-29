@@ -18,7 +18,7 @@ import { cannot, unpaid } from '../builder/no.ts'
 import { MOST } from '../../core/view/noWords.ts'
 import { esc, money } from '../builder/panels.ts'
 import { TOP_M, speedInk } from '../builder/coasterScene.ts'
-import { CROSSED, EYE, PAW, createRideCard, endRow, fareRow, glassRow, inkRow, num, seatRow, setRow, tuneRow, type RideCard, type RideCardBase, type RideCardHandlers } from './rideCard.ts'
+import { CROSSED, EYE, PAW, createRideCard, endRow, facts, fareRow, glassRow, inkRow, num, seatRow, setRow, tuneRow, type RideCard, type RideCardBase, type RideCardHandlers } from './rideCard.ts'
 
 export interface CoasterCardView extends RideCardBase {
   /** The standing one, or null for one that is only drawn. */
@@ -102,7 +102,7 @@ function write(v: CoasterCardView, sure: boolean): string {
   const piece = p ? `<div class="do">${step(-1, p.down, COASTER_CARD.lower)}<b style="align-self:center">${Math.round(p.m)} m</b>${step(1, p.up, COASTER_CARD.higher)}</div><div class="do"><button data-action="out">${esc(COASTER_CARD.take)}</button><button data-action="camera">${esc(COASTER_CARD.camera)}</button></div>${p.braked || p.rough ? `<div class="do"><button data-action="brake" data-on="${p.braked ? 0 : 1}" class="${p.braked ? 'on' : ''}">${esc(p.braked ? COASTER_BRAKE.off : COASTER_BRAKE.here)}</button></div>` : ''}` : ''
   // Every curve it takes too fast held with one press (D380); one alone that is picked has its own.
   const brakes = v.rough && !riding && !(p?.rough && v.rough === 1) ? `<div class="do"><button data-action="brakes" title="${esc(COASTER_BRAKE.does)}">${esc(COASTER_BRAKE.all(v.rough))}</button></div>` : ''
-  const said = v.told ? `<p class="said">${esc(v.sentence)}</p><div class="dim">${esc(v.crowd)} ${v.build && !v.build.stuck ? `${esc(LINE_CARD.would(v.build.does.guests))}. ${(v.build.does.says ?? []).map((s) => `${esc(s.text)} `).join('')}` : ''}${c?.open !== undefined ? esc(LINE_CARD.brings(v.here?.guests ?? Math.round(r.guests / v.per))) + '.' : ''}${v.here?.says ? ` ${esc(v.here.says)}` : ''}${v.stirred ? ` ${esc(v.stirred)}.` : ''}${c || v.build ? ` ${esc(LINE_HAND.runs(coasterUpkeepM(c?.trains ?? 1)))}.` : ''}</div>` : ''
+  const said = v.told ? `<p class="said">${esc(v.sentence)}</p>${facts([v.crowd, ...(v.build && !v.build.stuck ? [LINE_CARD.would(v.build.does.guests), ...(v.build.does.says ?? []).map((s) => s.text)] : []), c?.open !== undefined && `${LINE_CARD.brings(v.here?.guests ?? Math.round(r.guests / v.per))}.`, v.here?.says, v.stirred, (c !== null || v.build !== null) && LINE_HAND.runs(coasterUpkeepM(c?.trains ?? 1))])}` : ''
   const photo = v.told && v.photo ? `<figure class="run-photo"><img src="${v.photo.url}" alt="">${v.photo.says ? `<figcaption>${esc(v.photo.says)}</figcaption>` : ''}</figure>` : ''
   const does = v.build
     ? `${v.build.stuck ? `<p class="said">${esc(v.build.stuck)}</p>` : `${v.build.does.takes ? `<p class="said cuts">${esc(v.build.does.takes)}</p>` : ''}${cutRows(v.build.does.cuts).map((c) => `<p class="said cuts">${esc(c.text)}</p>`).join('')}${v.build.came ? `<p class="said cuts">${esc(v.build.came)}</p>` : ''}`}<div class="do"><button data-action="build" class="open" ${v.build.stuck ? cannot(v.build.stuck) : v.build.paid ? '' : unpaid(v.build.priceM)}>${esc(COASTER_TILES.build)} ${money(v.build.priceM)}</button></div>`

@@ -114,6 +114,8 @@ export function fareRow(r: RideReading, per: number): string {
   const [tells, bad] = r.fareM <= 0 ? ['', false] : f <= 0.55 ? [LINE_CARD.good, false] : f <= 1.1 ? [LINE_CARD.fair, false] : f < 1.95 ? [LINE_CARD.dear, true] : [LINE_CARD.refused, true]
   return setRow(LINE_CARD.fare, `<button data-action="fare" data-by="-1" ${r.fareM <= 0 ? cannot(MOST.free) : ''}>&minus;</button><b>${fareSum(r.fareM * per)}</b><button data-action="fare" data-by="1">+</button><em class="${bad ? 'bad' : ''}">${esc(tells)}</em>`)
 }
+/** What there is to say of a ride, each a line of its own: four of them in one paragraph were read by nobody (the coordinator, 2026-12-29). */
+export const facts = (of: readonly (string | false | undefined)[]): string => of.map((t) => (t ? `<div class="dim">${esc(t)}</div>` : '')).join('')
 /** The front seat, once he has one. */
 export const seatRow = (seat: RideCardBase['seat']): string => (seat ? `<div class="do"><button data-action="seat">${esc(seat)}</button></div>` : '')
 /** Of a ride with glass (R351): how those behind it bear it, and its blinds. */

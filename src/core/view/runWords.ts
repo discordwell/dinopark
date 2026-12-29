@@ -390,7 +390,7 @@ export const OFFER_SAYS: Readonly<Record<Offer['kind'], (o: { readonly who: stri
   sign: ({ who, m }) => ({ says: `Two fans want to buy the sign on ${who}’s pen.`, yes: `Sell ${signed(m)}`, no: 'Keep it' }),
   museum: ({ who, m }) => ({ says: `The town museum wants to buy ${who}’s statue.`, yes: `Sell ${signed(m)}`, no: 'Keep it' }),
   film: ({ who, m, nth }) => ({ says: `${nth ? 'A band' : 'A film crew'} wants ${who}’s pen for a month: closed to guests, more come after.`, yes: `Yes ${signed(m)}`, no: 'No' }),
-  class: ({ who, nth }) => ({ says: `${nth ? 'An old couple' : 'Class 3b'} wants ${who}’s pen for a month, for free: closed to guests, more come after.`, yes: 'Yes', no: 'No' }),
+  class: ({ who, nth }) => ({ says: `${nth ? 'An old couple' : 'Class 3b'} wants ${who}’s pen for a month: closed to guests, more come after.`, yes: 'Yes, for free', no: 'No' }),
   camp: ({ who, m, nth }) => ({ says: `${nth ? 'A choir' : 'A youth camp'} wants to sing at ${who}’s pen this month: all animals may escape sooner.`, yes: `Yes ${signed(m)}`, no: 'No' }),
 }
 /** A gift that was promised, on the same card till the month is out, with the one button that takes it back; and the assistant as it has been fetched (D199). */
