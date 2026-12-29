@@ -170,7 +170,7 @@ export const DIG = { squareM: 0.3, backGives: 0.5 } as const
  * all the way round, which the keepers' tunnel makes possible: it is the closed walk that is worth the money, for a fifth of the other sides is walked past anyway [measured: tools/play/allRound.ts].
  * A side seen whole has room at its rail for as many parties as a plain platform.
  */
-export const ALL_ROUND = { side: 0.03, whole: 0.4 } as const
+export const ALL_ROUND = { side: 0.03, whole: 0.3 } as const
 
 export type BuildingKind = 'visitorCenter' | 'lab' | 'yard' | 'station' | 'control' | 'shelter'
 export const FB_BUILDING: Readonly<Record<BuildingKind, { priceM: number; upkeepM: number; works: boolean; round: number }>> = {
