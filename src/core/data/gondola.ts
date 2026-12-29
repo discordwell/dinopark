@@ -37,7 +37,7 @@ export const LINE = {
   /** A station's side. [11] */
   side: 2,
   /** $M: a station, a tower low and high, a square of cable [11]; and a square of one that goes from one zone to another [tools/areas/far-table.ts, 2026-12-29]. */
-  priceM: { station: 3, low: 0.5, high: 1, cable: 0.1, farCable: 0.05 },
+  priceM: { station: 3, low: 0.5, high: 1, cable: 0.1, farCable: 0.02 },
   /** $M to set a standing tower somewhere else, and a station. */
   moveM: { mast: 0.2, station: 1 },
   /** A line sold, and a piece of one taken down, gives this share of what it cost. [11] */
@@ -146,8 +146,11 @@ export const LINE_DRAW = {
   /** $M a month it costs to run: a line, and each cabin. */
   upkeepM: 0.45,
   cabinUpkeepM: 0.03,
-  /** A cabin of a line from one zone to another: it has three times as many as others, for its length, and is ridden by no more. [tools/areas/far-table.ts, 2026-12-29] */
-  farCabinUpkeepM: 0.01,
+  /**
+   * A cabin of a line from one zone to another: nothing. It has three times as many as others, for its length, and is ridden by no more people; with the common upkeep hardly one between
+   * zones three steps apart ever paid. [tools/areas/far-table.ts, 2026-12-29]
+   */
+  farCabinUpkeepM: 0,
   /** Three animals of one sort under one line, and a name for it: guests more. */
   theme: 0.1,
   /** On the island, one that came over from the zoo: those who rode it there come for it (R358). [tools/areas/rides.ts] */

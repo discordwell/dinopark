@@ -5,7 +5,7 @@ import { COASTER_ANSWERS } from '../data/coaster.ts'
 import { TEAM } from '../data/control.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { CLUTCH, TRAIT_DOES, statsOf } from '../data/genes.ts'
-import { LINE_DRAW, RIDE_SEES, RIDE_THRILL } from '../data/gondola.ts'
+import { RIDE_SEES, RIDE_THRILL } from '../data/gondola.ts'
 import { HATCHERY } from '../data/hatchery.ts'
 import { HUNTER, PREY } from '../data/island.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
@@ -126,7 +126,7 @@ export const ISLAND_STAGE: Stage = {
     gondolas: lines(
       table(['*View* on the island', 'From a low cable', 'From a high one'], ['Herd in a [field](#fields)', roams.herd.close, roams.herd.far], ['Predators in a field', roams.pack.close, roams.pack.far], ['Pteranodons', roams.flock.close, roams.flock.far]),
       `Glass floors: Thrill ${signed(RIDE_THRILL.cabin.glass)}.`,
-      `Between zones a gondola brings ${percent(ROAD.line)} of guests, however far; each cabin costs ${millions(LINE_DRAW.farCabinUpkeepM)} a month.`),
+      `Between zones a gondola brings ${percent(ROAD.line)} of guests, however far, and its cabins cost nothing to run.`),
     coasters: lines(table(['On the island', 'Thrill up to', 'In a tunnel', 'Trains a month it bears'], ['Pteranodon', r1(flies.worth + flies.aSquare * flies.squares), GLASS_ANSWERS.pteranodon.worth, Math.round(GLASS_ANSWERS.pteranodon.bears)]), 'Pteranodons give more the longer they fly along.'),
     goals: lines(`On the island a goal counts the guests there now. Short by less than ${percent(LATE.near)}, you have ${months(LATE.days)} more, and it pays ${percent(LATE.share)}.`),
     'keepers-and-hunger': lines(`On the island food comes from keeper yards only, and the vet costs ${millions(HOLD.vetM)}. Security stations and the command center are staff areas too.`),
