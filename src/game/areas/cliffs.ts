@@ -88,7 +88,7 @@ export const chasedBy = (trains: readonly TrainNow[]): Chase => (i) => {
 export interface Cliffs {
   /** Lays what stands still again when it has changed; what a still shadow is keyed by. */
   /** `foot`: for one who walks there. */
-  /** `beyond`: walks round the area that are not its own (core/areas/crossings.ts `walksBeyond`), the same list for as long as they are. */
+  /** `beyond`: walks round the area that are not its own (core/areas/crossings.ts `beyondOf`), the same list for as long as they are. */
   still(area: Area, into: Group, foot?: boolean, beyond?: readonly Pace[]): string
   /** Moves the animals, the net and the people on by `seconds`; true when who is drawn has changed. */
   move(a: AreaReading, seconds: number, grow: number, guestSize: number, chase?: Chase): boolean

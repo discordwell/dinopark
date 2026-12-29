@@ -2985,7 +2985,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // Round him who walks among them there are more, and each goes on his own feet (R444): whoever comes along behind a party goes where that has been, so their ways are kept wherever he may come to.
     if (hasSeat(r) && !home && !looking) for (const [id, w] of r.walks) of(besides, id, () => createBeside(peopleOf(id))).notes(w.run)
     // Whoever sits with him: in a cabin of a gondola from zone to zone they hang with it, in whichever zone he is.
-    const rides = boards.his(), out_ = rides !== null && isFar(rides.ride), mates = run && afoot ? fellows.frame(out_ ? { park: run.park, parties: [...r.walks.values()].flatMap((w) => w.run.parties) } : run, rides, seconds, (ride, k, i) => lines.seat(active, ride, k, i), ((rides && (out_ ? lines.far.car(active, rides.ride, rides.k) : lines.now().car(rides.ride, rides.k))?.slope) ?? 0) < -0.25) : []
+    const rides = boards.his(), goesOut_ = rides !== null && isFar(rides.ride), mates = run && afoot ? fellows.frame(goesOut_ ? { park: run.park, parties: [...r.walks.values()].flatMap((w) => w.run.parties) } : run, rides, seconds, (ride, k, i) => lines.seat(active, ride, k, i), ((rides && (goesOut_ ? lines.far.car(active, rides.ride, rides.k) : lines.now().car(rides.ride, rides.k))?.slope) ?? 0) < -0.25) : []
+    // They stay in it a while after he has got off.
+    const out_ = isFar(fellows.ride() ?? 0)
     lines.far.fellows(active, out_ ? mates : [], clock)
     /**
      * Everybody in an area, so long after they were seen last: in the one he has in view, and while he is on his feet in every one that lives round him, all by the same rules and each by its own metres. So
@@ -3299,7 +3301,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // The town's as well (D288): from the hour its first window lights, else its gate's lamp alone.
     const o = areaSpec(active), inTown = townLights(light.hour, r.isle.big?.came != null).map((l) => ({ ...l, x: l.x - o.x, z: l.z - o.z }))
     const byRoads = roadThingLights(waysOn(r.isle), r.isle.byRoad ?? []).map((l) => ({ ...l, x: l.x - o.x, z: l.z - o.z }))
-    dusk.frame(light.hour, [...light.lights, ...inTown, ...byRoads], rain, seconds, scene.stageOf(active)?.shining(), sits?.lens != null)
+    dusk.frame(light.hour, [...light.lights, ...inTown, ...byRoads], rain, seconds, [...(scene.stageOf(active)?.shining() ?? []), ...living.flatMap(({ id }) => { const s = areaSpec(id); return (scene.stageOf(id)?.shining() ?? []).map((l) => ({ ...l, x: l.x + s.x - at_.x, z: l.z + s.z - at_.z })) })], sits?.lens != null)
     // The pteranodons are heard where they are, and only from near enough to see them do it.
     const near = Math.max(0, 1 - view.half / SKY_SOUND.fromHalfM), here = areaSpec(active)
     for (const h of scene.stageOf(active)?.heard() ?? []) if (near > 0) cues.push({ sound: h.sound, at: { x: here.x + h.x, y: 0, z: here.z + h.z }, volume: 0.35 + 0.65 * near })

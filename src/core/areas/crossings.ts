@@ -21,10 +21,12 @@ const CELL_M = SQUARE_M / SQUARE_CELLS
 interface Spot { readonly x: number; readonly z: number }
 /** A step of paving, from the middle of one square to the middle of the next. */
 export type Pace = readonly [Spot, Spot]
-const beyond = new WeakMap<readonly Area[], Map<HeartId, readonly Pace[]>>()
-/** The walks over a zone's block and just round it that are not all its own: those of his zones beside it, and the steps over the line; by that zone's metres. What it hangs over them has to let them in. */
-export function walksBeyond(isle: Pick<Isle, 'areas'>, id: HeartId): readonly Pace[] {
-  const of = beyond.get(isle.areas) ?? new Map<HeartId, readonly Pace[]>(), had = of.get(id)
+/** What a zone has to know of those beside it to be drawn: the walks over its block and just round it that are not all its own, by its own metres, for what it hangs over them has to let them in; and the squares of its paving that go on through an arch, each with the side it does, 1 north, 2 east, 4 south, 8 west. */
+export interface Beyond { readonly walks: readonly Pace[]; readonly joins: ReadonlyMap<number, number> }
+const beyond = new WeakMap<readonly Area[], Map<HeartId, Beyond>>()
+/** The same value for as long as his zones are. */
+export function beyondOf(isle: Pick<Isle, 'areas'>, id: HeartId): Beyond {
+  const of = beyond.get(isle.areas) ?? new Map<HeartId, Beyond>(), had = of.get(id)
   if (had) return had
   beyond.set(isle.areas, of)
   const zones = zonesOn(isle), whose = new Map(zones.flatMap((z, i) => z.squares.map((q) => [q, i] as const))), { x: bx, y: by } = blockOf(id), out: Pace[] = []
@@ -40,8 +42,11 @@ export function walksBeyond(isle: Pick<Isle, 'areas'>, id: HeartId): readonly Pa
     const a = walk(x, y)
     if (a) for (const [dx, dy] of [[1, 0], [0, 1]] as const) { const b = walk(x + dx, y + dy); if (b && (a !== id || b !== id)) out.push([mid(x, y), mid(x + dx, y + dy)]) }
   }
-  of.set(id, out)
-  return out
+  const joins = new Map<number, number>()
+  for (const { a, b, down } of crossingsOn(isle)) for (const [end, side] of [[a, down ? 4 : 2], [b, down ? 1 : 8]] as const) if (end.id === id) joins.set(end.cell, (joins.get(end.cell) ?? 0) | side)
+  const is: Beyond = { walks: out, joins }
+  of.set(id, is)
+  return is
 }
 const known = new WeakMap<readonly Area[], readonly Crossing[]>()
 export function crossingsOn(isle: Pick<Isle, 'areas'>): readonly Crossing[] {

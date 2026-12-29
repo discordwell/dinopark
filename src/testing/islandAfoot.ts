@@ -1,6 +1,6 @@
 /** An island as he has it under his feet by day, without a page: each zone's stage as it is drawn for him, the arches, the fences and the gondolas from zone to zone, and the grounds read off them. */
 import { Group } from 'three'
-import { walksBeyond } from '../core/areas/crossings.ts'
+import { beyondOf } from '../core/areas/crossings.ts'
 import { readIsle } from '../core/areas/reading.ts'
 import { reliefUnder } from '../core/areas/relief.ts'
 import { areaOf, type Isle } from '../core/areas/state.ts'
@@ -34,7 +34,7 @@ export function islandAfoot(isle: Isle, inside: number, shut = false): IslandAfo
     if (s) return s
     // Ground no night can be cut from is level (builder/dayGround.worker.ts).
     const relief = (() => { try { return reliefUnder({ seed: isle.seed, area: areaOf(isle, id)! }) } catch { return null } })(), ground = relief && made(relief), at = areaSpec(id)
-    s = createAreaStage(id, () => ground, () => walksBeyond(isle, id))
+    s = createAreaStage(id, () => ground, () => beyondOf(isle, id))
     s.draw(reading.areas.find((a) => a.area.id === id)!, 0, 24, 800, {
       full: false, skip: -1, held: null, occupied: false, about: { guests: [], keepers: [], poses: new Map(), out: [], lifeSize: 1, afoot: { x: 0, z: 0 } },
       arches: shut ? [] : ways.filter((w) => w.arch.a.id === id || w.arch.b.id === id).map((w) => ({ x: w.arch.at.x - at.x, z: w.arch.at.z - at.z })),

@@ -30,6 +30,8 @@ export interface Fellows {
   frame(run: Pick<Run, 'park' | 'parties'>, his: HisCar | null, seconds: number, seat: (ride: number, k: number, i: number) => Placed | null, falls: boolean): readonly Walker[]
   /** Whether this one is theirs: nobody else is drawn in it. */
   has(ride: number, k: number): boolean
+  /** The ride they sit in; null with nobody. */
+  ride(): number | null
   over(): void
 }
 export function createFellows(): Fellows {
@@ -51,6 +53,7 @@ export function createFellows(): Fellows {
       }).filter((w) => w !== null)
     },
     has: (ride, k) => on?.ride === ride && on.k === k,
+    ride: () => on?.ride ?? null,
     over() { on = null; left = 0 },
   }
 }
