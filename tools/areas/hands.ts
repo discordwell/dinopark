@@ -265,8 +265,61 @@ await driveBuild(6000, async (page, url) => {
         if (some === '' && (await has('net'))) { await home(); await tray('net'); await hold({ kind: 'mast' }); await step(0.3); await refuses('a mast', /^No net in .*\.$/, c) }
         if (some === '' && (await has('loop'))) { await home(); await tray('loop'); await step(0.3); await refuses('a trail', /^No riding trail in .*\.$/, c) }
         await pensOn(id, (k) => -off(k))
+        if (only('at the line')) await atLine()
         if (some === '') await finger()
       }
+      /**
+       * The pointer led over the line a metre at a time, with a pen of three squares by three and a yard of two by two in the hand, each of the four ways round: the zone changes with the pointer's own square, and what is drawn, what
+       * is said, its price and the click are all of that one zone, wherever the thing itself reaches.
+       */
+      const atLine = async (): Promise<void> => {
+        // New animals are for sale from when one of his own has a place, and some seconds after.
+        const crate = (await isle()).crates[0]
+        if (crate) { await lays(from!, (corner, turn) => ({ do: 'uncrate', area: from!, crate: crate.key, corner, turn }), (c) => off(c)); await step(20) }
+        const zones = zonesOn(await isle()), mine = zones.find((z) => z.id === id)!.squares, his = zones.find((z) => z.id === from)!.squares, i = (await now()).i
+        const cellIn = (z: HeartId, x: number, y: number): number => cellOf(Math.floor((x - areaSpec(z).x) / M), Math.floor((y - areaSpec(z).z) / M))
+        for (const [what, t, side, list] of [['a pen of three by three', { kind: 'pen', species: 'gallimimus' }, sideOf({ species: 'gallimimus' }), 'animals'], ['a yard', { kind: 'building', what: 'yard' }, 2, 'build']] as const) {
+          const make = (z: HeartId, corner: number, turn: Turn): AreaAct => (t.kind === 'pen' ? { do: 'site', area: z, action: { type: 'pen', species: t.species, corner, turn, fence: 'wire' } } : { do: 'site', area: z, action: { type: 'building', kind: t.what, corner, turn } })
+          /** Where along the line it would stand on both sides of it, by most of the ways round. */
+          const places = his.flatMap((p) => mine.filter((q) => Math.abs(colOf(p) - colOf(q)) + Math.abs(rowOf(p) - rowOf(q)) === 1).flatMap((q) => Array.from({ length: 10 }, (_, k) => {
+            const ux = colOf(q) - colOf(p), uz = rowOf(q) - rowOf(p), x = ((colOf(p) + colOf(q)) / 2 + 0.5) * 240 + uz * (k * M - 108), z = ((rowOf(p) + rowOf(q)) / 2 + 0.5) * 240 + ux * (k * M - 108)
+            const fits = ([[id, 1], [from!, -1]] as const).map(([zone, s]) => { const d = s * (side / 2) * M, c = cellIn(zone, x + ux * d - ((side - 1) / 2) * M, z + uz * d - ((side - 1) / 2) * M); return c < 0 ? 0 : TURNS.filter((turn) => tryAct(i, make(zone, c, turn)).ok).length })
+            return { x, z, ux, uz, n: Math.min(fits[0]!, 1) * 100 + Math.min(fits[1]!, 1) * 10 + fits[0]! + fits[1]! }
+          }))).sort((a, b) => b.n - a.n), at = places[0]
+          if (!at) continue
+          await home(); await page.evaluate((v) => (window as Hooked).__areas!.look(v as never), { x: at.x - at.ux * 14, z: at.z - at.uz * 14, half: 150 }); await step(0.3)
+          await tray(list)
+          if (!(await hold(t))) { says(false, `${id}: ${what} at the line: no such tile in the tray of ${from}`); continue }
+          await step(0.3)
+          let wrong = 0, seen = 0, clicked = 0, last = ''
+          for (let r = 0; r < 4; r++) {
+            for (const m of [-60, -24, -7, -1, 1, 7, 24, 60]) {
+              const p = await page.evaluate(([x, z]) => (window as Hooked).__areas!.pageOf(x!, z!), [at.x + at.ux * m, at.z + at.uz * m])
+              await page.mouse.move(p.x, p.y); await step(0.4)
+              const { tray: open_, hand: on, does, priceM, drawn } = await page.evaluate(() => (window as Hooked).__areas!.zones()), said = await hand(), want = m < 0 ? from! : id, corner = does?.do === 'site' && 'corner' in does.action ? does.action.corner : null
+              // What it says costs is what the click takes: the first of its lines is the price.
+              const says_ = /^\$([\d.]+)M/.exec(said), right = on === want && open_ === from && (does === null || ('area' in does && does.area === want)) && (corner === null || drawn?.[0] === corner) && (priceM === null ? says_ === null : says_ !== null && Math.abs(Number(says_[1]) - priceM) < 0.051)
+              seen++
+              if (!right) { wrong++; last = `${m} m: the hand is for ${on}, the click for ${does && 'area' in does ? does.area : 'nothing'}, drawn on ${drawn}, corner ${corner}, $${priceM}M, it says "${said}"` }
+              if (Math.abs(m) !== 1 || priceM === null) continue
+              const was = await isle(), many = (z: HeartId, of: Isle): number => { const a = of.areas.find((x) => x.id === z)!; return a.site.pens.length + a.site.buildings.length }
+              await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3)
+              const is = await isle(), other = want === id ? from! : id
+              clicked++
+              if (many(want, is) !== many(want, was) + 1 || many(other, is) !== many(other, was) || is.cashM > was.cashM - priceM + 0.01 + (wishes(is) > wishes(was) ? 1e3 : 0) || (wishes(is) === wishes(was) && Math.abs(was.cashM - is.cashM - priceM) > 0.01)) { wrong++; last = `${m} m: clicked, ${want} has ${many(want, was)} -> ${many(want, is)}, ${other} ${many(other, was)} -> ${many(other, is)}, $${(was.cashM - is.cashM).toFixed(2)}M paid of $${priceM.toFixed(2)}M` }
+              await page.keyboard.press('KeyZ'); await step(0.3)
+              await hold(t); await step(0.2)
+              for (let k = 0; k < r; k++) { await page.keyboard.press('KeyR'); await step(0.1) }
+            }
+            await page.keyboard.press('KeyR'); await step(0.2)
+          }
+          if (wrong) await shot(`fails-line-${kind}-${t.kind}`)
+          says(wrong === 0, `${id}: ${what} led over the line from ${from}, each way round: at ${seen} places the zone under the pointer has the drawing, the words and the price, and at ${clicked} clicks a metre before and a metre behind it the thing${wrong ? `; ${wrong} WRONG, the last at ${last}` : ''}`)
+          await drop()
+        }
+        await home()
+      }
+      const wishes = (i: Isle): number => Object.values(i.wishes).reduce<number>((n, w) => n + (w ?? 0), 0)
       /** With a finger there is no pointer before the touch, and none after it. */
       const finger = async (): Promise<void> => {
         const { i, a, cells } = await now(), c = cells.find((k) => tryAct(i, { do: 'site', area: id, action: { type: 'building', kind: 'yard', corner: k, turn: 'south' } }).ok)
