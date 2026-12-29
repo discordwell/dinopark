@@ -11,6 +11,7 @@ import { LAST_DAY_WORDS as T, lastDayPicks, type LastDayView } from '../../core/
 import { LAST_DAY_NO } from '../../core/view/noWords.ts'
 import { cannot, unpaid } from '../builder/no.ts'
 import { createPanel, esc, money } from '../builder/panels.ts'
+import { monthOf } from '../../core/running/clock.ts'
 import { DAY_CARD_CSS, dayCard, offButton } from './dayFoot.ts'
 import { LAMPS, asItIs, eveningHead } from './eveningCard.ts'
 import { createTwice } from './twice.ts'
@@ -55,13 +56,13 @@ const CSS = `
 export function lastDayHtml(v: LastDayView, sure = false, both = false): string {
   const chip = (act: string, id: string, on: boolean, text: string, small = ''): string => `<button data-action="${act}" data-id="${id}" class="${on ? 'on' : ''}">${esc(text)}${small ? `<small>${esc(small)}</small>` : ''}</button>`
   const inLine = v.asked.walk.map((w) => v.who.find((x) => x.pen === w.pen)!), last = inLine.at(-1), month = v.months.find((m) => m.ahead === v.asked.ahead)?.month ?? 0, ride = v.rides.find((r) => r.id === v.asked.ride), face = v.who.find((w) => w.pen === v.asked.face)
-  const rows = inLine.map((w, i) => `<div class="row ${w === last ? 'last' : ''}"><span>${i + 1}</span><b>${esc(w.name)}${w === last ? `<i>${esc(T.last)}</i>` : ''}</b><button data-action="how" data-id="${w.pen}">${esc(w.float ? T.float : T.foot)} ${esc(money(w.float ? w.floatM : w.footM))}</button>${i ? `<button class="up" data-action="up" data-id="${w.pen}" aria-label="${esc(T.sooner(w.name))}">&#9650;</button>` : '<span></span>'}</div>`).join('')
+  const rows = inLine.map((w, i) => `<div class="row ${w === last ? 'last' : ''}"><span>${i + 1}</span><b>${esc(w.name)}<i>${esc(money(w.float ? w.floatM : w.footM))}</i></b><button data-action="how" data-id="${w.pen}">${esc(w.float ? T.float : T.foot)} ${w.float ? '−' : '+'}${esc(money(w.floatM - w.footM))}</button>${i ? `<button class="up" data-action="up" data-id="${w.pen}" aria-label="${esc(T.sooner(w.name))}">&#9650;</button>` : '<span></span>'}</div>`).join('')
   const poster = `<div class="poster">${LAMPS}<small>${esc(T.one)}</small>${last ? `<span class="beast">${asItIs(last)}</span><div class="line" data-scrolls="line">${rows}</div>` : `<div class="none">${esc(T.nobody)}</div>`}<em>${ride ? `${esc(T.ride)}: ${esc(ride.name)}${face ? ` &middot; ${esc(face.name)}` : ''}<br>` : ''}${esc(T.month(month))}</em></div>`
   const full = v.asked.walk.length >= LAST_DAY.walkers, sky = v.asked.sky.length >= LAST_DAY.skies
-  const picks = `<h4>${esc(T.who)}</h4><div class="pick" data-scrolls="who">${v.who.map((w) => (w.at === null && full ? `<button ${cannot(LAST_DAY_NO.many)}>${esc(w.name)}</button>` : chip('who', String(w.pen), w.at !== null, w.name))).join('')}</div>${inLine.length ? `<div class="say">${esc(T.how(v.past))}</div>` : ''}`
+  const picks = `<h4>${esc(T.who)}</h4><div class="pick" data-scrolls="who">${v.who.map((w) => (w.at === null && full ? `<button ${cannot(LAST_DAY_NO.many)}>${esc(w.name)}</button>` : chip('who', String(w.pen), w.at !== null, w.name))).join('')}</div>`
     + (inLine.length ? `<h4>${esc(T.sky)}<small>${esc(T.each(money(LAST_DAY.skyM)))}</small></h4><div class="pick" data-scrolls="sky">${v.sky.map((s) => (!s.on && sky ? `<button ${cannot(LAST_DAY_NO.many)}>${esc(s.name)}</button>` : chip('sky', String(s.id), s.on, s.name))).join('')}</div>` : '')
     + (inLine.length && v.rides.length ? `<h4>${esc(T.ride)}<small>${esc(money(LAST_DAY.rideM))}</small></h4><div class="pick">${chip('ride', '', v.asked.ride === null, T.noRide)}${v.rides.map((r) => chip('ride', String(r.id), r.id === v.asked.ride, r.name)).join('')}${ride ? `<label>${esc(T.face)} <select data-action="face">${v.who.map((w) => `<option value="${w.pen}"${w.pen === v.asked.face ? ' selected' : ''}>${esc(w.name)}</option>`).join('')}</select></label>` : ''}</div>` : '')
-  const when = `<h4>${esc(T.when)}</h4><div class="pick">${v.months.map((m) => chip('month', String(m.ahead), m.ahead === v.asked.ahead, T.in(m.ahead, m.month), T.more(m.more))).join('')}</div><div class="say">${esc(T.council)}${v.named ? ` ${esc(T.till)}` : ''}</div>`
+  const when = `<h4>${esc(T.when)}</h4><div class="pick">${v.months.map((m) => chip('month', String(m.ahead), m.ahead === v.asked.ahead, T.in(m.ahead, m.month), T.more(m.more))).join('')}</div>${v.named ? `<div class="say">${esc(T.till(monthOf(v.named.on)))}</div>` : ''}`
   const why = v.refused === 'cash' ? unpaid(v.moreM) : v.refused ? cannot(LAST_DAY_NO[v.refused]) : v.same ? cannot(T.isSo) : ''
   const go = `<button class="go" data-action="go" ${why}>${esc(v.named ? T.change(v.moreM) : v.costM > 0 ? T.give(money(v.costM)) : T.free)}</button>`
   const off = v.named ? offButton(T.off(v.named.paidM > 0 ? money(v.named.paidM) : ''), sure) : v.asked.walk.length ? `<button class="ghost off" data-action="none">${esc(T.free)}</button>` : ''

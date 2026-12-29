@@ -48,7 +48,7 @@ describe('the animals, after it', () => {
     morningAfterBig(r, { ending: 'escape', broken: [a, b], fallen: [], seen: [b, c], held: [b], struck: [a] })
     const of = (id: number) => r.isle.areas[0]!.site.pens.find((p) => p.id === id)!.thatNight, day = base.day + 1
     expect([of(a), of(b), of(c), of(d)]).toEqual([{ day, out: true, struck: true }, { day, out: true, met: true, held: true }, { day, met: true }, undefined])
-    expect(TALK_OF(r.isle.talk!)).toMatch(/^They talk about the night .+ got out$/)
+    expect(TALK_OF(r.isle.talk!)).toMatch(/^Guests fear .+ since that night$/)
     expect(TALK_OF({ name: 'Sorrel', hurt: 4 })).toBe('Sorrel killed 4 guests')
   })
 })
@@ -59,7 +59,7 @@ describe('where they are', () => {
   it('is at the guard stations, as many at each; without one at a keepers\' yard, and else at the command center', () => {
     const two = withCrew(houses(['station', 'yard', 'station']), came)
     expect([700, 701, 702].map((b) => menAt(two, 'landing', b))).toEqual([['Reyes', 'Marsh'], [], ['Dana', 'Abara']])
-    expect(worksHere(menAt(two, 'landing', 700))).toBe('Reyes and Marsh work here.')
+    expect(worksHere(menAt(two, 'landing', 700))).toBe('Reyes and Marsh')
     expect(menAt(withCrew(houses(['yard']), came), 'landing', 700)).toHaveLength(4)
     const control = landing.site.buildings.find((b) => b.kind === 'control')!.id
     expect(menAt(withCrew(houses([]), came), 'landing', control)).toHaveLength(4)
@@ -80,6 +80,6 @@ describe('where they are', () => {
     const who = (day: number, at: number): number[] => [0, 1, 2, 3].filter((i) => whereIs({ ...stands, day: isle.crew!.day + day }, i, at)!.kind === 'stone')
     expect([1, 2, 3, 4].map((d) => who(d, then))).toEqual([[1], [2], [3], [0]])
     expect(who(1, months(CREW.visits.from - 0.05))).toEqual([])
-    expect(crewSays('Dana', ['Okafor'], true)).toBe('Dana, by the stone for Okafor')
+    expect(crewSays('Dana', ['Okafor'])).toBe('Dana, at the memorial for Okafor')
   })
 })

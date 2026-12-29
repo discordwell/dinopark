@@ -50,7 +50,6 @@ const CSS = `
 .own-day .say{font-size:12.5px;line-height:1.35;color:var(--b-dim);margin:8px 0}
 .own-day .go{width:100%;min-height:36px;font-size:14.5px;background:var(--gold);border-color:var(--ink)}
 .own-day .pick button.lost{border:1.5px dashed #c0341f;color:#8d1f10}
-.own-day .hides{margin:7px 0 0;padding:5px 8px;border-left:5px solid #c0341f;font:600 12.5px/1.3 var(--b-type)}
 .overlay.lays .ar .chips .chip.here{visibility:visible}
 `
 
@@ -66,18 +65,17 @@ export function ownDayHtml(v: OwnDayView, points: Points, sure = false): string 
     + `<select data-action="whom" aria-label="${esc(T.for)}">${everybody.map((b) => `<option value="${keyOf(b)}" ${keyOf(b) === keyOf(v.who) ? 'selected' : ''}>${esc(`${T.for} ${b.name}`)}</option>`).join('')}</select></div>`
   const tools = `<div class="tools">${(['who', 'past', 'sky', 'water'] as const).map((p) => `<button data-action="points" data-id="${p}" class="${p === points ? 'on' : ''}">${esc(T.tools[p])}${p === 'sky' ? `<br><small>${esc(money(v.prices.sky))}</small>` : p === 'water' ? `<br><small>${esc(money(v.prices.water))}</small>` : ''}</button>`).join('')}</div><div class="hint">${esc(T.hint[points])}</div>`
   const called = (id: string): string => v.areas.find((x) => x.id === id)?.name ?? ''
-  const rows = v.walk.map((w, i) => `<div class="row"><span class="beast">${asItIs(w)}</span><b>${esc(w.name)}${i === v.walk.length - 1 ? `<i>${esc(T.last)}</i>` : w.area !== a.area ? `<i>${esc(called(w.area))}</i>` : ''}</b><button data-action="how" data-id="${keyOf(w)}">${esc(w.float ? T.float : T.foot)} ${esc(money(w.m))}</button>${i ? `<button data-action="up" data-id="${keyOf(w)}" title="${esc(T.sooner(w.name))}" aria-label="${esc(T.sooner(w.name))}">&#9650;</button>` : '<span></span>'}<button class="ghost" data-action="who" data-id="${keyOf(w)}" aria-label="${esc(w.name)}">&#10005;</button></div>`).join('')
+  const rows = v.walk.map((w, i) => `<div class="row"><span class="beast">${asItIs(w)}</span><b>${esc(w.name)}<i>${esc(money(w.m))}${w.area !== a.area ? `, ${esc(called(w.area))}` : ''}</i></b><button data-action="how" data-id="${keyOf(w)}">${esc(w.float ? T.float : T.foot)} ${w.float ? '−' : '+'}${esc(money(w.floatM))}</button>${i ? `<button data-action="up" data-id="${keyOf(w)}" title="${esc(T.sooner(w.name))}" aria-label="${esc(T.sooner(w.name))}">&#9650;</button>` : '<span></span>'}<button class="ghost" data-action="who" data-id="${keyOf(w)}" aria-label="${esc(w.name)}">&#10005;</button></div>`).join('')
   const from = points === 'who' ? `<div class="pick" data-scrolls="who">${v.rest.map((b) => (full ? `<button ${cannot(OWN_DAY_NO.many)}>${esc(b.name)}</button>` : chip('who', keyOf(b), false, other.has(b.area) && b.area !== a.area ? `${b.name}, ${called(b.area)}` : b.name))).join('')}</div>`
     : points === 'sky' ? `<div class="pick" data-scrolls="sky">${v.places.map((p) => chip('sky', String(p.id), true, p.name)).join('')}${v.rides.filter((r) => !a.sky.includes(r.id)).map((r) => chip('sky', String(r.id), false, r.name)).join('')}</div>`
       : points === 'past' ? `<div class="pick" data-scrolls="past">${v.stops.map((s) => `<button data-action="past" data-id="${s.id}" class="${s.is === 'past' ? 'on' : 'lost'}">${esc(T.stop[s.is](s.name))}</button>`).join('')}${v.rides.filter((r) => !a.past.includes(r.id)).map((r) => chip('past', String(r.id), false, r.name)).join('')}</div>` : ''
-  const hides = v.hides.map((h) => `<div class="hides">${esc(T.hides(h.what, h.squares))}</div>`).join('')
   const ride = v.rides.length ? `<h4>${esc(T.ride)}<small>${esc(money(v.prices.ride))}</small></h4><div class="pick">${chip('ride', '', a.ride === null, T.noRide)}${v.rides.map((r) => chip('ride', String(r.id), r.id === a.ride, r.name)).join('')}</div>` : ''
   const where = v.areas.length > 1 ? `<h4>${esc(T.where)}</h4><div class="pick">${v.areas.map((x) => (x.way ? chip('area', x.id, x.id === a.area, x.name) : `<button ${cannot(OWN_DAY_NO.way)}>${esc(x.name)}</button>`)).join('')}</div>` : ''
   const when = `<h4>${esc(T.when)}</h4><div class="pick">${v.days.map((d) => chip('when', String(d.ahead), d.ahead === a.ahead, T.in(d.ahead, d.day))).join('')}</div>`
   const why = v.refused === 'cash' ? unpaid(v.moreM) : v.refused ? cannot(OWN_DAY_NO[v.refused]) : v.same ? cannot(T.isSo) : ''
   const go = `<button class="go" data-action="go" ${why}>${esc(v.named ? T.change(v.moreM, money(Math.abs(v.moreM))) : T.go(money(v.costM)))}</button>`
   return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>`
-    + dayCard(`${bill}${tools}${from}${hides}<h4>${esc(T.who)}</h4>${rows}${where}${ride}${when}<div class="say">${esc(T.brings(v.more))}${v.named ? ` ${esc(T.till)}` : ''}</div>`, go, v.named ? offButton(T.off(money(v.named.paidM)), sure) : '')
+    + dayCard(`${bill}${tools}${from}<h4>${esc(T.who)}</h4>${rows}${where}${ride}${when}<div class="say">${esc(T.brings(v.more))}${v.till ? ` ${esc(v.till)}` : ''}</div>`, go, v.named ? offButton(T.off(money(v.named.paidM)), sure) : '')
 }
 
 export interface OwnDayCard {

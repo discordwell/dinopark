@@ -58,12 +58,12 @@ export function endZoo(game: RunGame): void {
 
 /** The zoo left behind: the move's last card, with what it carried and what the landing costs, then the island on the same clock. `zoo`: the page it is still on, left as the card stands over a picture of it. */
 export async function toIsland(stage: Stage, run: Run, headless: boolean, keep: IsleKeeper | undefined, zoo: RunGame, back: ((left: ZooAsLeft) => void) | null = null): Promise<void> {
-  const [{ openMove }, { playIsleDay }, { leftOf }, { eveningsTold }, { COUNCIL_SAYS }, { councilOf }, { lastDayTold }] = await Promise.all([import('../move/moveScreen.ts'), import('../areas/isleDay.ts'), import('../../core/areas/zoo.ts'), import('../../core/view/eveningView.ts'), import('../../core/view/councilView.ts'), import('../../core/running/council.ts'), import('../../core/view/lastDayView.ts')])
+  const [{ openMove }, { playIsleDay }, { leftOf }, { COUNCIL_SAYS }, { councilOf }] = await Promise.all([import('../move/moveScreen.ts'), import('../areas/isleDay.ts'), import('../../core/areas/zoo.ts'), import('../../core/view/councilView.ts'), import('../../core/running/council.ts')])
   const photo = zoo.hooks.photo(), keepsake = zoo.hooks.keepsake(), fromTown = zoo.hooks.leftBehind(), { entries } = zoo.hooks.log(), stay = { tick: run.tick, kind: 'stay' } as const
   endZoo(zoo)
   openMove(document.body, {
     // The photograph he is given as he leaves is that of the town's last day, where there was one (R382).
-    at: run.move!, headless, photo: photo && keepsake ? { seen: photo.seen, whole: keepsake.url } : photo, evenings: [lastDayTold(run.lastDay), eveningsTold((run.evenings ?? []).filter((e) => e.guests !== null))].filter(Boolean).join(' '), council: COUNCIL_SAYS.paidFor(councilOf(run)),
+    at: run.move!, headless, photo: photo && keepsake ? { seen: photo.seen, whole: keepsake.url } : photo, council: COUNCIL_SAYS.paidFor(councilOf(run)),
     days: { open: run.past.length, guests: run.past.reduce((n, d) => n + d.guests, run.today.guests), best: Math.max(run.park.best?.guests ?? 0, run.today.guests) },
     onBack: back && stayed(run.move!) ? () => { if (enter(run, stay)) back({ run, entries: [...entries, stay] }) } : null,
     onIsland() {

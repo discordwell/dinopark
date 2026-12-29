@@ -189,12 +189,12 @@ describe("down from the town's gate (R355)", () => {
   }, 120_000)
 
   // far-8, 2026-12-27: "Nobody told me what became of the 26 guests."
-  it('says on the card how many guests were on the island, how many had got out, and how many nobody has found: those the morning still has', () => {
+  it('says on the card how many guests are safe, and how many are missing: those the morning still has', () => {
     const card = cardView(walked(atTheGate([])).ended), on = Math.round(isle.guests)
     if (card.card !== 'ending') throw new Error(card.card)
     expect(on).toBeGreaterThan(20)
-    const said = card.lines.join(' ').match(/(\d+) guests were on the island\. (\d+) got out by the town road.*the other (\d+)\./)!.slice(1).map(Number)
-    expect(said).toEqual([on, on - Math.round(on * MORNING.guests), Math.round(on * MORNING.guests)])
+    const missing = Math.round(on * MORNING.guests)
+    expect(card.lines).toEqual([`Guests: ${on - missing} safe, ${missing} missing`])
   }, 120_000)
 
   it('shows nothing of the town before the dark is over, and nothing but his own steps is heard in it', () => {

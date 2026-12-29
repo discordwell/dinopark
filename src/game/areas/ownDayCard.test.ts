@@ -40,8 +40,8 @@ describe('its two buttons', () => {
   })
   it('call it off only after they have asked', () => {
     const v = view(named())
-    expect(footOf(ownDayHtml(v, 'who', false))).toMatch(/<span>Call it off, \$[\d.]+M back<\/span>/)
-    expect(footOf(ownDayHtml(v, 'who', true))).toMatch(/<span>Sure\? Call it off, \$[\d.]+M back<\/span>/)
+    expect(footOf(ownDayHtml(v, 'who', false))).toMatch(/<span>Cancel, \$[\d.]+M back<\/span>/)
+    expect(footOf(ownDayHtml(v, 'who', true))).toMatch(/<span>Sure\? Cancel, \$[\d.]+M back<\/span>/)
   })
 })
 
@@ -55,11 +55,10 @@ describe('the day and what is said of it', () => {
     expect(says(sleep + 10)).not.toContain('who stays')
     expect(says(sleep + 90, { ...today, day: isle.day })).not.toContain('who stays')
   })
-  it('names the hotel and his wall only where a picture hangs there', () => {
+  it('names the hotel only where a picture hangs there', () => {
     const d = { ...named().ownDays!.at(-1)!, guests: 405 }
-    expect(OWN_DAY_SAYS.over(d, true, true)).toMatch(/^405 people were here for .+; the picture hangs in the hotel and on your wall\.$/)
-    expect(OWN_DAY_SAYS.over(d, true, false)).toMatch(/the picture hangs in the hotel\.$/)
-    expect(OWN_DAY_SAYS.over(d, false, false)).not.toContain('picture')
+    expect(OWN_DAY_SAYS.over(d, true)).toBe('405 guests came to the parade; the photo hangs in the hotel.')
+    expect(OWN_DAY_SAYS.over(d, false)).toBe('405 guests came to the parade.')
     const since = { since: 16 }
     expect(ownDayPrint(since, d, 405).startsWith(ownDayIs(since, d))).toBe(true)
     expect(ownDayIs(since, { ...d, on: 0 })).toMatch(/, July, year 2\.$/)
@@ -72,12 +71,12 @@ describe('the way', () => {
     const said = view(PLAYED, ownDayPicks(v, 'past', String(own)))
     expect(said.stops).toHaveLength(1)
     expect(said.stops[0]).toMatchObject({ id: own, name: `${v.who.name}’s pen`, is: 'past' })
-    expect(ownDayHtml(said, 'past')).toContain(`Past ${v.who.name}’s rail`)
+    expect(ownDayHtml(said, 'past')).toContain(`Passes ${v.who.name}’s pen`)
     // A pen whose rail no walk reaches.
     const lost = { ...PLAYED, areas: PLAYED.areas.map((a) => (a.id === v.asked.area ? { ...a, site: { ...a.site, kind: a.site.kind.map((k, c) => (c === penEnds(site.pens.find((p) => p.id === own)!).front ? KIND.free : k)) } } : a)) }
     expect(view(lost, { ...v.asked, past: [own] }).stops[0]?.is).toBe('cut')
   })
-  it('says which house stands before it, and for how many squares', () => {
+  it('finds the house that stands before it, and the squares behind it', () => {
     const kind = new Uint8Array(N) as unknown as Parameters<typeof hidesWay>[0]['kind'], owner = new Int16Array(N).fill(-1) as unknown as Parameters<typeof hidesWay>[0]['owner'], ground = { kind, owner }
     // A row of squares, and a house of three by three to the south and east of its middle, which is before it as the plan is looked at.
     const way = Array.from({ length: 12 }, (_, i) => cellOf(4 + i, 5))
@@ -86,7 +85,5 @@ describe('the way', () => {
     expect(hides).toEqual([{ id: 77, cells: gone }])
     expect(gone.length).toBeGreaterThan(1)
     expect(hidesWay(ground, way.map((c) => c + 10 * 30))).toEqual([])
-    const v = view(PLAYED)
-    expect(ownDayHtml({ ...v, hides: [{ what: 'The resort', at: 0, squares: 6 }] }, 'who')).toContain('The resort stands before 6 squares of the way: nobody sees them there.')
   })
 })

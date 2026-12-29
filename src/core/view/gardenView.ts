@@ -277,7 +277,7 @@ export function pieceSays(run: Run, park: FbPark, p: FbPiece, backM: number): Pi
     const shown = out.ok ? reading(out.park).pens.filter((r) => was.get(r.pen.id) === 0 && r.spoiledBy.length).map((r) => r.pen.name) : []
     if (shown.length) says = PIECE_SAYS.hides(namesOf(shown))
   }
-  if (of?.moment) says = `${momentSays(of.moment, of.name)}, ${of.moment.when.toLowerCase()}. ${says ?? ''}`
+  if (of?.moment) says = `${momentSays(of.moment)}, ${of.moment.when.toLowerCase()}. ${says ?? ''}`
   // Every one of them: elsewhere a long row of names is cut short.
   if (p.names) says = `${inARow(p.names)}.`
   return { id: p.id, name: of ? of.name : PIECE_NAME[p.kind], says, backM: small(backM) }

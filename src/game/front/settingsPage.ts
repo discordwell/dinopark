@@ -7,6 +7,7 @@ import { esc } from '../builder/panels.ts'
 import { WORD_SIZES, STANDARD, change, hasBeen, hasLamp, settings, type Heard, type Settings } from './settings.ts'
 import { KEY_IDS, bound, keyName, keyOf, keySpec, keysPlain, type KeyId } from './keys.ts'
 import { SETTINGS_WORDS as W } from './settingsWords.ts'
+import { frontLayer } from './layer.ts'
 import { KEPT } from './next.ts'
 import { stop } from './stopped.ts'
 
@@ -24,13 +25,11 @@ const CSS = `
 .set header button,.set button.go{background:var(--gold);border-color:var(--ink)}
 .set :is(button,input):focus-visible{outline:3px solid #0a7b8c;outline-offset:2px}
 .set .row{display:grid;grid-template-columns:minmax(120px,190px) 1fr 52px;align-items:center;gap:4px 14px;min-height:34px}
-.set .row small{grid-column:2/4;color:var(--dim);font-size:13px;margin-top:-4px}
 .set .row output{text-align:right;font-variant-numeric:tabular-nums;color:var(--dim)}
 .set .row .pick{grid-column:2/4;display:flex;flex-wrap:wrap;gap:6px}
 .set input[type=range]{width:100%;margin:0;accent-color:#e08a00;height:24px}
 .set label.tick{display:flex;align-items:center;gap:10px;min-height:32px;cursor:pointer}
 .set label.tick input{width:18px;height:18px;margin:0;accent-color:#e08a00;flex:none}
-.set label.tick small{color:var(--dim);font-size:13px}
 .set .aa{font-family:Georgia,serif;line-height:1;min-width:52px;min-height:40px}
 .set .keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:2px 22px}
 .set .key{display:flex;align-items:center;gap:10px;min-height:34px}
@@ -43,7 +42,7 @@ const CSS = `
 .set.dark{background:#1b2627;color:#e9e2cb;--dim:#a9b3ab;--sea:#22383b;border-color:#05090a}
 .set.dark h3{color:#9fc4bf}.set.dark h2{border-color:rgb(233 226 203 / .2)}
 .set.dark .said{color:#ffb07a}
-@container page (max-width:560px){.set .row{grid-template-columns:1fr 46px}.set .row>span:first-child{grid-column:1/3}.set .row .pick,.set .row small{grid-column:1/3}}
+@container page (max-width:560px){.set .row{grid-template-columns:1fr 46px}.set .row>span:first-child{grid-column:1/3}.set .row .pick{grid-column:1/3}}
 `
 
 /** What a page is opened over, so that it hears what is loud: a sound of that sort. */
@@ -60,8 +59,7 @@ let open: (() => void) | null = null
 export function openSettings(host: SettingsHost = {}): void {
   if (open) return
   const goOn = stop()
-  const layer = Object.assign(document.createElement('div'), { className: 'overlay' })
-  layer.style.zIndex = '60'
+  const layer = frontLayer(60)
   const style = Object.assign(document.createElement('style'), { textContent: CSS }), back = Object.assign(document.createElement('div'), { className: 'set-back' })
   const page = Object.assign(document.createElement('section'), { className: host.dark ? 'set dark' : 'set' })
   page.setAttribute('role', 'dialog')
@@ -77,9 +75,9 @@ export function openSettings(host: SettingsHost = {}): void {
 
   const slider = (name: string, value: number, says: string, label: string, min = 0, max = 1, step = 0.05): string =>
     `<div class="row"><span id="set-${name}">${esc(label)}</span><input type="range" data-s="${name}" min="${min}" max="${max}" step="${step}" value="${value}" aria-labelledby="set-${name}"><output>${says}</output></div>`
-  const tick = (name: string, on: boolean, label: string, under = ''): string => `<label class="tick"><input type="checkbox" data-t="${name}"${on ? ' checked' : ''}><span>${esc(label)}${under ? ` <small>${esc(under)}</small>` : ''}</span></label>`
-  const picks = (name: string, label: string, of: readonly (readonly [value: string, says: string, on: boolean, style?: string])[], under = ''): string =>
-    `<div class="row"><span>${esc(label)}</span><div class="pick" role="group" aria-label="${esc(label)}">${of.map(([v, says, on, css]) => `<button data-p="${name}" data-v="${v}" class="${on ? 'on' : ''}${css ? ' aa' : ''}" aria-pressed="${on}"${css ? ` style="${css}"` : ''}>${esc(says)}</button>`).join('')}</div>${under ? `<small>${esc(under)}</small>` : ''}</div>`
+  const tick = (name: string, on: boolean, label: string): string => `<label class="tick"><input type="checkbox" data-t="${name}"${on ? ' checked' : ''}><span>${esc(label)}</span></label>`
+  const picks = (name: string, label: string, of: readonly (readonly [value: string, says: string, on: boolean, style?: string])[]): string =>
+    `<div class="row"><span>${esc(label)}</span><div class="pick" role="group" aria-label="${esc(label)}">${of.map(([v, says, on, css]) => `<button data-p="${name}" data-v="${v}" class="${on ? 'on' : ''}${css ? ' aa' : ''}" aria-pressed="${on}"${css ? ` style="${css}"` : ''}>${esc(says)}</button>`).join('')}</div></div>`
   const cent = (v: number): string => `${Math.round(v * 100)}%`
 
   const draw = (): void => {
@@ -91,14 +89,14 @@ export function openSettings(host: SettingsHost = {}): void {
       ${slider('all', s.all, cent(s.all), W.loud.all)}
       ${(['voices', 'animals', 'music', 'rest'] as const).map((k) => slider(`loud.${k}`, s.loud[k], cent(s.loud[k]), W.loud[k])).join('')}
       ${tick('muted', s.muted, W.muted)}
-      ${tick('ears', s.ears === 'headphones', W.ears, W.earsDo)}
-      ${night ? tick('soundMarks', s.soundMarks, W.soundMarks, W.soundMarksDo) + tick('written', s.written, W.written, W.writtenDo) : ''}
+      ${tick('ears', s.ears === 'headphones', W.ears)}
+      ${night ? tick('soundMarks', s.soundMarks, W.soundMarks) + tick('written', s.written, W.written) : ''}
       <h2>${W.reading}</h2>
       ${picks('words', W.words, WORD_SIZES.map((w) => [String(w), 'Aa', s.words === w, `font-size:${Math.round(16 * w)}px`] as const))}
       <h2>${W.picture}</h2>
       ${picks('shake', W.shake, W.shakes.map(([v, says]) => [String(v), says, s.shake === v] as const))}
       ${picks('flash', W.flash, W.flashes.map(([v, says]) => [String(v), says, s.flash === v] as const))}
-      ${tick('lean', s.lean, W.lean, W.leanDoes)}
+      ${tick('lean', s.lean, W.lean)}
       ${document.fullscreenEnabled ? tick('full', document.fullscreenElement !== null, W.full) : ''}
       ${night ? `<h2>${W.look}</h2>${slider('look', s.look, `${s.look.toFixed(2)}×`, W.lookSpeed, 0.25, 3, 0.05)}${tick('upTurned', s.upTurned, W.upTurned)}${tick('sideTurned', s.sideTurned, W.sideTurned)}` : ''}
       <h2>${W.keysAre}</h2>
@@ -141,7 +139,7 @@ export function openSettings(host: SettingsHost = {}): void {
     if (!b) return
     if (b.dataset.a === 'close') return close()
     if (b.dataset.a === 'games') return void import('./gamesPage.ts').then(({ openGamesPage }) => { openGamesPage(KEPT.games!, KEPT.games!.lastPlace); close() })
-    if (b.dataset.a === 'reset') { asks = null; said = W.wasReset; change({ ...STANDARD, muted: settings().muted }) }
+    if (b.dataset.a === 'reset') { asks = null; said = ''; change({ ...STANDARD, muted: settings().muted }) }
     if (b.dataset.p) change({ [b.dataset.p]: Number(b.dataset.v) } as Partial<Settings>)
     if (b.dataset.k) { asks = asks === b.dataset.k ? null : (b.dataset.k as KeyId); said = '' }
     draw()
@@ -152,7 +150,7 @@ export function openSettings(host: SettingsHost = {}): void {
     const id = asks!, { keys, other, spare } = bound(id, code, settings().keys)
     asks = null
     change({ keys })
-    said = other === null ? '' : spare ? W.tookSpare(keyName(code), W.keys[other], keyName(keyOf(other))) : W.changedPlaces(keyName(code), W.keys[other], keyName(keyOf(other)))
+    said = other === null ? '' : spare ? W.tookSpare(W.keys[other], keyName(keyOf(other))) : W.changedPlaces(W.keys[other], keyName(keyOf(other)))
     draw()
   }
   const onKey = (e: KeyboardEvent): void => {

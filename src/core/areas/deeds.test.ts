@@ -140,7 +140,7 @@ describe('what he does in a night', () => {
     // A night from before it was kept says nothing.
     expect(nightDeeds(base, { ...start, past: past({ led: undefined }) }, none, NIGHT)).toEqual([])
     const isle = withDeeds({ ...base, deeds: [], seenWhy: [] }, deeds), told = ledLastNight(isle)!
-    expect(LED(told.name, told.deed.slept, told.deed.hatch)).toBe(`${pen.name} slept through it; there are claw marks on its hatch.`)
+    expect(LED(told.name)).toBe(`${pen.name} is unhurt.`)
     expect(ledLastNight({ ...isle, day: base.day + 1 })).toBeNull()
     expect(ledLastNight(saidWhy(isle, 'led')!)).toBeNull()
     expect(whoWasThere(isle, areaOf(isle, area.id)!)).toBeNull()

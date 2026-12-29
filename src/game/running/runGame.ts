@@ -119,7 +119,8 @@ import { createFilmFlash } from './crewSays.ts'
 import { NO_WHY } from '../../core/view/refusals.ts'
 import { createLeaveCard } from './leaveCard.ts'
 import { leftStanding, lookedAt } from '../../core/frontback/brought.ts'
-import { LEFT_HOUR, LEFT_PRINT, leftSays, strollers } from './leftPicture.ts'
+import { LEFT_HOUR, LEFT_PRINT, strollers } from './leftPicture.ts'
+import { TOWN_KEEPS } from '../../core/view/broughtWords.ts'
 import { reachOfHeld } from '../../core/view/yardReach.ts'
 import { photograph, pictureIn } from './picture.ts'
 import { createRideHand, roundIt } from './rideHand.ts'
@@ -1198,7 +1199,6 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       case 'month':
         keep()
         pictured = true
-        { const his = eveningNow(run); if (his) chat.push({ text: EVENING_SAYS.now(his), holds: () => eveningAhead(run)?.on === run.park.day }) }
         if (lastDayNow(run)) chat.push({ text: lastDayLine(run).says ?? '', holds: () => lastDayNow(run) !== null })
         break
       case 'pay': {
@@ -1229,8 +1229,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         } else {
           // It is a letter, and is read when he has time for it: as a word in passing it had come to nobody in six months (day-5, D202).
           if (e.news === 'noDice') hud.post({ key: `lobby:${e.tick}`, from: LOBBY_SAYS.from, says: LOBBY_SAYS.answer(MOVE_LINES.noDice.text) }, () => sound?.play('ui.letter'))
-          else chat.push({ text: MOVE_LINES[e.news].text })
-          if (e.news === 'nothingGreat') chat.push({ text: COUNCIL_SAYS.first })
+          // His "nothing great" stands under the notice since the year began (move/said.ts).
+          else chat.push({ text: COUNCIL_SAYS.first })
         }
         break
       case 'offer':
@@ -1330,7 +1330,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       lights(0)
       stage.render()
     })
-    return { url, says: leftSays(at) }
+    return { url, says: TOWN_KEEPS }
   }
 
   // ---------------------------------------------------------------- a frame
@@ -1368,7 +1368,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** What comes of the town's last day if he leaves before it, for the page that asks him. */
   const unheld = (): string | null => {
     const d = lastDayAhead(run)
-    return !d ? null : d.on > run.park.day ? LAST_DAY_WORDS.leavesSo(d) : d.walk.length && ofMonth(run.tick) < EVENING.sets ? LAST_DAY_WORDS.leavesNow(d) : null
+    return !d ? null : d.on > run.park.day ? LAST_DAY_WORDS.leavesSo(d) : d.walk.length && ofMonth(run.tick) < EVENING.sets ? LAST_DAY_WORDS.leavesSo(d, true) : null
   }
   /** The zoo's lights and the night's, one list while neither changes. */
   const litWith = (more: readonly Light[]): readonly Light[] => {

@@ -122,7 +122,9 @@ describe('what is asked for instead', () => {
 
   it('has an ask and a cost for each, in a sentence', () => {
     const isle = isle5(), says = (s: Said, sets: Party['sets']): void => {
-      const p = { ...party(isle, s, sets, 1), ride: 'STEP ASIDE' }, texts = [PARTY_ASKS(p, ['LAMPY'], 16), PARTY_COSTS(p, null, 16), PARTY_SHORT(p, ['LAMPY'], 9, 16)]
+      const p = { ...party(isle, s, sets, 1), ride: 'STEP ASIDE' }, costs = PARTY_COSTS(p, null, 16), texts = [PARTY_ASKS(p, ['LAMPY'], 16), PARTY_SHORT(p, ['LAMPY'], 9, 16), ...(costs ? [costs] : [])]
+      // What stands on a tile with its price is not priced again.
+      expect(costs === '', s).toBe(sets!.piece !== 'ride')
       for (const t of texts) { expect(t.length, `${s}: ${t}`).toBeGreaterThan(10); expect(t.length, `${s}: ${t}`).toBeLessThan(80); expect(t).not.toMatch(/undefined|  |guests at once/) }
       expect(texts[0]).toContain('LAMPY')
     }
@@ -189,8 +191,8 @@ it('a statue at the corner of the garden of the one counts for the other, and wh
       not++
       expect(short).toMatchObject({ of: b.who, by: a.who, most: 3 })
       const text = PARTY_STATUE(short!, (who) => (who === a.who ? 'BRAMBLE' : 'HAZEL'))
-      expect(text).toBe(`HAZEL’s statue is ${Math.max(Math.abs(dx), Math.abs(dy))} squares from BRAMBLE’s rail: 3 at most`)
-      expect(PARTY_ENDS.missed('A photographer', text)).toBe(`A photographer went home without it: ${text}.`)
+      expect(text).toBe(`HAZEL’s statue is ${Math.max(Math.abs(dx), Math.abs(dy))} squares from BRAMBLE’s pen front: 3 at most`)
+      expect(PARTY_ENDS.missed('A photographer', text)).toBe(`A photographer: goal missed. ${text}.`)
     }
   }
   expect(does).toBeGreaterThan(2)

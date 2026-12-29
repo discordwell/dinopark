@@ -98,7 +98,7 @@ export function createCrewWalk(): CrewWalk {
       if (pointer && isle.crew) for (const w of men.values()) if (w.area === shown) { const p = page(w.x, w.z, 2), d = p ? Math.hypot(p.x - pointer.x, p.y - pointer.y) : Infinity; if (d < near) { near = d; best = w } }
       if (!best) return null
       const { name, at, way, x, z } = best
-      return { text: crewSays(name, at.kind === 'post' || way.length > 0 ? null : at.names, at.kind === 'stone'), at: { x, z } }
+      return { text: crewSays(name, at.kind === 'post' || way.length > 0 ? null : at.names), at: { x, z } }
     },
   }
 }

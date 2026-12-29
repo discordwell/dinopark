@@ -9,7 +9,7 @@ export interface MoveCard {
   readonly head: string | null
   readonly text: string
   readonly print: MovePrint
-  /** One sentence of ours under his. */
+  /** Under the notice, what the advisor says to it. */
   readonly beside?: string
 }
 
@@ -34,16 +34,16 @@ export type Said = { readonly card: MoveCard } | { readonly chat: MoveChat }
 
 /**
  * The lines heard, in the order core heard them, which is his script's: each as a card or a chat line, as core's
- * MOVE_LINES says it shows. His note about the clock is not shown (R156): in its place the notice's card and then
- * the assistant's line (MOVE_NOTE).
+ * MOVE_LINES says it shows. His note about the clock is not shown (R156): in its place the notice's card, and under it
+ * the assistant's line about other options. A month later and alone, as it was said, nobody knew options for what (2026-12-28).
  */
 export function saidInOrder(heard: readonly MoveLineId[]): Said[] {
   const out: Said[] = []
   for (const id of heard) {
     const line = MOVE_LINES[id]
-    if (line.show === 'card') out.push({ card: { id, head: MOVE_HEAD[id] ?? null, text: line.text, print: CARD_PRINT[id] ?? 'notice', ...(id === 'resorts' ? { beside: MOVE_NOTE.yours } : {}) } })
-    else if (line.show === 'chat') out.push({ chat: { id, text: line.text, print: CHAT_PRINT[id] ?? null } })
-    else if (id === 'clock') out.push({ card: { id, head: null, text: MOVE_NOTE.notice, print: 'notice' } }, { chat: { id, text: MOVE_NOTE.options, print: null } })
+    if (line.show === 'card') out.push({ card: { id, head: MOVE_HEAD[id] ?? null, text: line.text, print: CARD_PRINT[id] ?? 'notice' } })
+    else if (line.show === 'chat' && id !== 'nothingGreat') out.push({ chat: { id, text: line.text, print: CHAT_PRINT[id] ?? null } })
+    else if (id === 'clock') out.push({ card: { id, head: null, text: MOVE_NOTE.notice, print: 'notice', beside: MOVE_LINES.nothingGreat.text } })
   }
   return out
 }

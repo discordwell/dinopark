@@ -12,8 +12,6 @@ export const CARERS = {
   asks: 'Click me, then an animal.',
   /** Whoever of them is pressed. */
   asked: 'Which animal is mine?',
-  /** As the last one has somebody. */
-  done: 'Every animal has a keeper now.',
   /** On an animal's card. */
   by: 'Keeper',
   /** The same for one that has nobody yet. */

@@ -75,14 +75,12 @@ export function givesOf(p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend' | 'said
   if (p.said === 'great:television') return 'film'
   return p.kind === 'sees' ? 'print' : p.kind === 'sets' ? (writerOf(p).stand ? 'come' : 'print') : null
 }
-const THE = (from: string): string => from.replace(/^An? /, 'The ')
-const NUMBER = ['', '', 'Both', 'All three', 'All four', 'All five', 'All six', 'All seven', 'All eight', 'All nine']
+/** Those who come and look are seen as they do, and it is nothing one could wish for: no word of it. */
 export function PARTY_GIVES(p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend' | 'said'>, names: readonly string[]): string | null {
-  const a = names[0] ?? '', { from, stand } = writerOf(p)
+  const a = names[0] ?? ''
   switch (givesOf(p)) {
     case 'tail': return `Their plane’s tail in ${a}’s colors`
     case 'film': return `${a} on TV`
-    case 'come': return stand!.all === 1 ? `${THE(from)} comes to look` : `${NUMBER[stand!.all] ?? `All ${stand!.all}`} of them come to look`
     case 'print': return `A photo of ${names[1] ? `${a} and ${names[1]}` : a}`
     default: return null
   }
@@ -101,12 +99,11 @@ export const CAME_TO_SEE = (said: PartyOutcome['said']): Heads | null => (said &
 
 /** So many of a thing, as a sentence has them, in the words of the garden's list. */
 const THINGS: Readonly<Record<Sets['piece'], readonly [string, string]>> = {
-  flowers: ['bed of flowers', 'flower beds'], hedge: ['hedge', 'hedges'], trees: ['tree', 'trees'], bench: ['bench', 'benches'], lamp: ['lamp', 'lamps'], swing: ['swing', 'swings'], seesaw: ['see-saw', 'see-saws'], sandpit: ['sandpit', 'sandpits'], wall: ['piece of wall', 'walls'], stall: ['stall', 'stalls'], fountain: ['fountain', 'fountains'],
-  arch: ['arch', 'arches over a walk'], topiary: ['bush of the topiary', 'topiary animals'], statue: ['statue', 'statues'], roof: ['roof', 'roofs'], rack: ['rack', 'racks'], pool: ['pool', 'pools'], shade: ['shade tree', 'shade trees'], post: ['scratching post', 'posts to scratch on'], stone: ['stone', 'stones'], ride: ['ride', 'rides'],
-  easel: ['painter’s deck', 'painters’ decks'], telescope: ['telescope', 'telescopes'], bandstand: ['bandstand', 'bandstands'], kites: ['kite meadow', 'kite meadows'], phone: ['phone box', 'phone boxes'], tap: ['tap', 'taps'], shelter: ['shelter', 'shelters'], cycles: ['bicycle rack', 'bicycle racks'], fireplace: ['fireplace', 'fireplaces'],
+  flowers: ['flower bed', 'flower beds'], hedge: ['hedge', 'hedges'], trees: ['tree', 'trees'], bench: ['bench', 'benches'], lamp: ['lamp', 'lamps'], swing: ['swing', 'swings'], seesaw: ['see-saw', 'see-saws'], sandpit: ['sandpit', 'sandpits'], wall: ['wall', 'walls'], stall: ['stall', 'stalls'], fountain: ['fountain', 'fountains'],
+  arch: ['arch', 'arches'], topiary: ['topiary animal', 'topiary animals'], statue: ['statue', 'statues'], roof: ['roof', 'roofs'], rack: ['feeder', 'feeders'], pool: ['pool', 'pools'], shade: ['shade tree', 'shade trees'], post: ['scratching post', 'scratching posts'], stone: ['memorial stone', 'memorial stones'], ride: ['ride', 'rides'],
+  easel: ['easel', 'easels'], telescope: ['telescope', 'telescopes'], bandstand: ['bandstand', 'bandstands'], kites: ['kite meadow', 'kite meadows'], phone: ['phone booth', 'phone booths'], tap: ['garden tap', 'garden taps'], shelter: ['shelter', 'shelters'], cycles: ['bike rack', 'bike racks'], fireplace: ['fireplace', 'fireplaces'],
 }
-const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
-const thingsOf = (s: Sets): string => (s.n === 1 ? `${/^[aeiou]/.test(THINGS[s.piece][0]) ? 'an' : 'a'} ${THINGS[s.piece][0]}` : `${COUNT[s.n] ?? s.n} ${THINGS[s.piece][1]}`)
+const thingsOf = (s: Sets): string => (s.n === 1 ? `${/^[aeiou]/.test(THINGS[s.piece][0]) ? 'an' : 'a'} ${THINGS[s.piece][0]}` : `${s.n} ${THINGS[s.piece][1]}`)
 /** Where it has to stand to count. */
 const whereOf = (s: Sets, a: string): string => { const of = s.piece === 'statue' ? `of ${a} ` : ''; return s.at === 'landing' ? `${of}near the arrivals hall` : inPen(s) ? `for ${a}` : of ? `${of}at its pen` : `at ${a}’s pen` }
 const inPen = (s: Sets): boolean => s.piece === 'shade' || s.piece === 'post'
@@ -116,25 +113,25 @@ const sum = (m: number): string => `$${m < 10 ? m.toFixed(1) : Math.round(m)}M`
 const low = (from: string): string => `${from.charAt(0).toLowerCase()}${from.slice(1)}`
 
 /** The letter that counts guests, where a day asked for falls on its own: whose it is, how many, by which night. */
-export interface Counts { readonly from: string; readonly ask: number; readonly by: number }
-/** What it costs him, in plain figures. */
+export interface Counts { readonly ask: number; readonly by: number }
+/** What it costs him, in plain figures; empty where the price of the thing stands on its tile. */
 export function PARTY_COSTS(p: Party, letter: Counts | null, since: number): string {
   // Where two are to be seen together, a statue of the one will stand in for it (parties.ts statueFor).
   const statue = p.who.length > 1 ? '. A statue instead of one animal pays half' : ''
   switch (p.kind) {
-    case 'sets': return p.sets!.piece === 'ride' ? `Moving the pen to a ride costs about ${sum(p.costM)}.`
-      : `${inPen(p.sets!) ? 'Inside its fence' : p.sets!.at === 'landing' ? 'Anywhere near the arrivals hall' : 'Within a square and a half of its fence'}, ${p.costM < 0.05 ? 'for nothing' : `about ${sum(p.costM)}`}.`
-    case 'sees': return p.how === 'rail' ? `One moved beside the other is about ${sum(p.costM)}${statue}.`
+    case 'sets': return p.sets!.piece === 'ride' ? `Moving the pen to a ride costs about ${sum(p.costM)}.` : ''
+    case 'sees': return p.how === 'rail' ? `Moving the pens together costs about ${sum(p.costM)}${statue}.`
       : p.how === 'loop' ? `Moving the pen to the riding trail costs about ${sum(p.costM)}.`
-      : `${p.way === 'animal' ? 'An animal moved' : p.way === 'resort' ? 'A resort moved' : 'A resort built'} for it is about ${sum(p.costM)}${statue}.`
-    // A second sentence only where the month is the last one of somebody else's letter: it is the one or the other.
-    case 'rail': return `${p.fewer} fewer ${p.fewer === 1 ? 'guest' : 'guests'} that month, about ${sum(p.costM)} less.${letter?.by === p.by ? ` ${letter.from}: ${letter.ask} guests by the end of it.` : ''}`
-    case 'quiet': return `${p.fewer} ${p.fewer === 1 ? 'guest goes' : 'guests go'} home, about ${sum(p.costM)} less in two months.${letter && letter.by <= lastDayOf(p) ? ` ${letter.from}: ${letter.ask} guests by ${monthNamed(since + letter.by)}.` : ''}`
+      : `${p.way === 'animal' ? 'Moving a pen' : p.way === 'resort' ? 'Moving a resort' : 'Building a resort'} costs about ${sum(p.costM)}${statue}.`
+    // A second sentence only where the month is the last one of a goal: it is the one or the other.
+    case 'rail': return `${p.fewer} fewer guests and about ${sum(p.costM)} less that month.${letter?.by === p.by ? BUT(letter, since) : ''}`
+    case 'quiet': return `${p.fewer} fewer guests and about ${sum(p.costM)} less in two months.${letter && letter.by <= lastDayOf(p) ? BUT(letter, since) : ''}`
   }
 }
+const BUT = (goal: Counts, since: number): string => ` But your goal needs ${goal.ask} guests by ${monthNamed(since + goal.by)}.`
 /** Yes and no to one who asks for a month. */
-export const PARTY_YES = (p: Party, since: number): string => `${p.kind === 'quiet' ? 'Yes' : `${monthNamed(since + p.by)} is theirs`} +${sum(p.paysM)}`
-export const PARTY_NO = (p: Party): string => (p.kind === 'quiet' ? 'No' : 'No')
+export const PARTY_YES = (p: Party): string => `Yes +${sum(p.paysM)}`
+export const PARTY_NO = 'No'
 /** Its row among what is asked for. */
 export function PARTY_SHORT(p: Party, names: readonly string[], now: number, since: number): string {
   const [a, b] = names, by = monthNamed(since + p.by), last = monthNamed(since + lastDayOf(p))
@@ -142,13 +139,13 @@ export function PARTY_SHORT(p: Party, names: readonly string[], now: number, sin
     case 'sets': return p.sets!.piece === 'ride' ? `A ride past ${a}, by ${by}` : `${thingsOf(p.sets!).replace(/^./, (c) => c.toUpperCase())} ${whereOf(p.sets!, a!)}, by ${by}`
     case 'sees': return `${p.how === 'water' ? `A resort with a view of ${a} and water` : p.how === 'window' ? `A resort with a view of ${a} and ${b}` : p.how === 'loop' ? `A riding trail past ${a}` : `Pen fronts of ${a} and ${b} next to each other`}, by ${by}`
     case 'rail': return now === p.by ? `Private visit to ${a} this month` : `Private visit to ${a} in ${by}`
-    case 'quiet': return now < p.by ? `No more than ${p.most} guests in ${by} and ${last}` : `No more than ${p.most} guests to the end of ${last}`
+    case 'quiet': return now < p.by ? `Quiet island in ${by} and ${last}: only ${p.most} guests let in` : `${PARTY_QUIET(last)}: only ${p.most} guests let in`
   }
 }
 /** Where it did not come to be. */
 export const PARTY_ENDS = {
   /** `why`: what was still missing, in the words its row had (day-7, D370: "Never told why not"). */
-  missed: (from: string, why: string): string => `${from} went home without it${why && `: ${why}`}.`,
+  missed: (from: string, why: string): string => `${from}: goal missed.${why && ` ${why}.`}`,
   gone: (from: string, a: string): string => `${from} did not pay: ${a} is not in a pen.`,
 } as const
 /** The assistant, once for each who writes, as one of the things it is about comes to hand where it would do. */
@@ -183,6 +180,6 @@ export function PARTY_MISSING(m: Missing, name: (who: number) => string, area: (
 export const PARTY_STATUE = (s: { readonly of: number; readonly by: number; readonly squares: number | null; readonly most: number }, name: (who: number) => string): string =>
   (s.squares === null ? `No resort sees both ${name(s.by)} and ${name(s.of)}’s statue` : `${name(s.of)}’s statue is ${s.squares} squares from ${name(s.by)}’s pen front: ${s.most} at most`)
 /** On its card while its rail is somebody's. */
-export const PARTY_HAS = (from: string): string => `${from} has the rail this month, and nobody else.`
-/** On the strip while the island is quiet. */
-export const PARTY_QUIET = (wants: number): string => `${wants} want to come`
+export const PARTY_HAS = 'Closed this month: private visit'
+/** While the island is quiet; `last`: the last month of it. */
+export const PARTY_QUIET = (last: string): string => `Quiet island until ${last} ends`

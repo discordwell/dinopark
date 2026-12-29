@@ -28,7 +28,7 @@ import type { HeartId } from '../../core/data/areas.ts'
 import { isKind } from '../../core/squares/zones.ts'
 import type { Breeds } from '../../core/areas/breeders.ts'
 import type { IslePlayer } from '../../core/areas/players.ts'
-import { townKeeps } from '../../core/view/broughtWords.ts'
+import { TOWN_KEEPS } from '../../core/view/broughtWords.ts'
 import { WHERE_ISLE } from './areasWords.ts'
 import { playIsleDay, type IsleKeeper } from './isleDay.ts'
 
@@ -99,7 +99,7 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
   // `&morning=Reyes,Dana`: the morning after its big night, with these come home (`&morning=nobody`).
   const men = params.get('morning')
   // `&photo=1`: with a photograph of the zoo's last evening, a drawn one, to look at where it hangs (D295). `&town=1`: the same comes with the post, as the town's picture of the zoo he left (R420).
-  const fromTown = params.get('town') === '1' ? { fromTown: { ...drawnPhoto(), says: townKeeps({ kind: 'trees', look: 2 }) } } : {}
+  const fromTown = params.get('town') === '1' ? { fromTown: { ...drawnPhoto(), says: TOWN_KEEPS } } : {}
   if (built && men !== null) return playIsleDay(stage, { seed, headless: page.headless, zoo, ...fromTown, ...(params.get('photo') === '1' ? { keepsake: drawnPhoto() } : {}), left: wokenAfter(built, men.split(',').filter((n) => ROSTER.includes(n))) })
   const own = page.save && !built
   const found = own && params.get('seed') === null ? isleKept() : null

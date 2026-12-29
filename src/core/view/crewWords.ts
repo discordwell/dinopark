@@ -15,13 +15,13 @@ export function goodMorning({ men, lost }: { readonly men: Crew['men']; readonly
 }
 
 /** Who he is, where one is pointed at. `of`: whose stone or wreath he stands at. */
-export const crewSays = (name: string, of: readonly string[] | null, stone: boolean): string => (of ? `${name}, by the ${stone ? 'stone' : 'wreath'} for ${row(of)}` : `${name} survived the night with you`)
+export const crewSays = (name: string, of: readonly string[] | null): string => (of ? `${name}, at the memorial for ${row(of)}` : `${name} survived the night with you`)
 
 /** On the card of the house they work in; `out`: those who are out with the truck. */
-export const worksHere = (names: readonly string[], out: readonly string[] = []): string => (out.length === names.length ? 'Out with the truck.' : out.length ? `${row(out)} ${out.length > 1 ? 'are' : 'is'} out with the truck.` : names.length > 1 ? `${row(names)} work here.` : `${names[0]!} works here.`)
+export const worksHere = (names: readonly string[], out: readonly string[] = []): string => (out.length === names.length ? 'Out with the truck.' : out.length ? `${row(out)} ${out.length > 1 ? 'are' : 'is'} out with the truck.` : row(names))
 
 /** Who brought them home, for the report of an escape: a sentence for each lot of them by the same hands, the names of the animals in it. */
-export const broughtHome = (by: readonly Brought[]): string[] => by.map(({ men, animals, how, then }, i) => {
-  const they = i > 0 && by[i - 1]!.men.join() === men.join() ? 'They' : row(men), it = animals.length > 1 ? 'them' : 'it', others = then === 'team' ? 'the other truck' : 'the keepers'
-  return how === 'brought' ? `${they} brought ${row(animals)} home.` : `${they} put ${row(animals)} to sleep, and ${others} brought ${it} home.`
+export const broughtHome = (by: readonly Brought[]): string[] => by.map(({ men, animals, how }, i) => {
+  const they = i > 0 && by[i - 1]!.men.join() === men.join() ? 'They' : row(men)
+  return how === 'brought' ? `${they} brought ${row(animals)} home.` : `${they} stunned ${row(animals)}, now back home.`
 })

@@ -306,13 +306,13 @@ export function guestSays(run: Run, p: Party): Says {
     }
   }
   const before = p.doing === 'rest' ? park.decor?.find((d) => d.id === p.seat) : undefined, cut = before && statueOf(park, before)
-  if (cut?.moment) return { icon: 'flower', text: momentTold(cut.moment, cut.name, true) }
+  if (cut?.moment) return { icon: 'flower', text: momentTold(cut.moment, cut.name, true) ?? GUEST_SAYS.lovely(cut.name) }
   if (before?.plate) return { icon: 'flower', text: PLATE.reads(before.plate) }
   if (p.doing === 'rest') return { icon: 'heart', text: RESTING }
   if (p.thought === 'pretty' && run.tick - p.thoughtAt < 60) {
     const piece = park.decor?.find((d) => d.id === p.piece), of = piece ? statueOf(park, piece) : null, what = p.pretty.at(-1)
     if (piece?.plate) return { icon: 'flower', text: PLATE.reads(piece.plate) }
-    if (of) return { icon: 'flower', text: of.moment ? momentTold(of.moment, of.name, onTheSpot(piece!)) : GUEST_SAYS.lovely(of.name) }
+    if (of) return { icon: 'flower', text: (of.moment && momentTold(of.moment, of.name, onTheSpot(piece!))) ?? GUEST_SAYS.lovely(of.name) }
     const says = what && PRETTY_SAYS[what]
     if (says) return { icon: 'flower', text: says }
   }

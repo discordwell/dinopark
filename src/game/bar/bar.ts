@@ -19,7 +19,7 @@ import { MOVE_WORDS } from '../move/moveWords.ts'
 import { isStopped } from '../front/stopped.ts'
 import { SEALS, sealOf, type Hud, type HudHandlers, type HudView } from '../running/hud.ts'
 import { SURE, createTwice } from '../running/twice.ts'
-import { PAGES, goalsHtml, guestsHtml, moneyHtml, pagesHtml, type BookPage } from './books.ts'
+import { CLOSES_IN, PAGES, goalsHtml, guestsHtml, moneyHtml, pagesHtml, type BookPage } from './books.ts'
 import { createInbox, type Letter, type Lying } from './inbox.ts'
 import { SIGNS, look, lookCss, type Heard, type Sign } from './look.ts'
 import { count, readsOf, type Reads } from './reads.ts'
@@ -247,13 +247,13 @@ function createPage(overlay: HTMLElement): BarPage {
         `<div class="figure">${r.guests}${r.goal ? ` <small>goal ${r.goal.of} by ${r.goal.by}</small>` : ''}</div>${r.onLast === null ? '' : `<p class="${r.onLast > 0 ? 'up' : 'low'}">${way(r.guestsWay)} ${count(Math.abs(r.onLast))} vs last month</p>`}${v.ask?.says ? `<p>${esc(v.ask.says)}</p>` : ''}`,
         `${r.weight ? `<p class="low">${esc(r.weight.says)}</p><span class="run weight">${weightHtml(r)}</span>` : v.why.text ? `<div class="acts">${act('why', v.why.text)}</div>` : ''}${r.rating === null ? '' : `${row('Park rating', String(r.rating))}${v.raises ? `<p class="why">${esc(v.raises)}</p>` : ''}`}${r.comes ? row(r.comes.what, esc(r.comes.has)) : ''}${v.shut ? `<p class="low">${esc(v.shut)}</p>` : ''}`)
       case 'goals': return goalsHtml(v.letters, r.goal?.share ?? null, v.closing?.monthsLeft ?? null)
-      case 'menu': return `<div class="b-list"><button class="b-key" data-b="set:settings">Settings</button><button class="b-key" data-b="set:sound">Sound<span>${settings().muted ? 'off' : 'on'}</span></button><button class="b-key" data-b="set:ears">Heard through<span>${settings().ears}</span></button></div>`
+      case 'menu': return `<div class="b-list"><button class="b-key" data-b="set:settings">Settings</button><button class="b-key" data-b="set:sound">Sound<span>${settings().muted ? 'off' : 'on'}</span></button><button class="b-key" data-b="set:ears">Listening on<span>${settings().ears}</span></button></div>`
     }
   }
   const drawBook = (): void => {
     win.hidden = book === null || view === null || waits
     if (!book || !view) return
-    rewrite(win, `<header><h2>${esc(BOOK_NAME[book])}</h2><div class="hold"></div><button class="b-key" data-b="book:" aria-label="Shut">${ic(art.shut)}</button></header>${LEAVES.has(book) ? pagesHtml(book as BookPage) : ''}<div class="in">${bookHtml(book, view, readsOf(view))}</div><div class="nib"></div>`)
+    rewrite(win, `<header><h2>${esc(BOOK_NAME[book])}</h2><div class="hold"></div><button class="b-key" data-b="book:" aria-label="Close">${ic(art.shut)}</button></header>${LEAVES.has(book) ? pagesHtml(book as BookPage) : ''}<div class="in">${bookHtml(book, view, readsOf(view))}</div><div class="nib"></div>`)
     if (taken) return
     const from = { inbox: post, money: purse, guests, goals, menu }[over].getBoundingClientRect(), k = words(), mid = (from.left + from.width / 2) / k
     const left = `${Math.round(Math.max(8, Math.min(innerWidth / k - win.offsetWidth - 8, mid - win.offsetWidth / 2)))}px`
@@ -340,6 +340,9 @@ function createPage(overlay: HTMLElement): BarPage {
     tip.style.top = `${at.top / k - tip.offsetHeight - 5}px`
   }
   for (const kind of ['pointerover', 'pointerdown', 'focusin'] as const) overlay.addEventListener(kind, tips)
+  // From the bar straight on to the ground, which is no part of the page's: the last tip stood there still.
+  const leaves = (e: PointerEvent): void => { if (!(e.relatedTarget instanceof Node && overlay.contains(e.relatedTarget))) { tipOf = null; tip.hidden = true } }
+  overlay.addEventListener('pointerout', leaves)
   // A wheel turned over a tray moves it along; over the bar and its windows it is not the view's.
   const alongList = (e: WheelEvent): void => {
     const list = e.target instanceof Element ? e.target.closest<HTMLElement>('.b-tray,.fb-pal,.ar .tools') : null
@@ -401,10 +404,11 @@ function createPage(overlay: HTMLElement): BarPage {
   }
   const drawAlarm = (v: HudView): void => {
     const a = v.alarm
-    const who = a?.names.join(' and ') ?? '', says = a ? `${who} ${a.names.length > 1 ? 'are' : 'is'} at the fence.` : null
+    const who = a?.names.join(' and ') ?? '', says = a ? `${who} ${a.names.length > 1 ? 'are' : 'is'} breaking out! Click here.` : null
     if (says && says !== alarmed) play('alarm')
     alarmed = says
-    alarm.hidden = !a?.at
+    // Over the ground alone: on the pages of the breeding book it lay over the words (2026-12-28).
+    alarm.hidden = !a?.at || !(document.elementFromPoint(a.at.x, a.at.y - 12) instanceof HTMLCanvasElement)
     if (!a?.at) return
     if (alarm.textContent !== who) alarm.textContent = who
     alarm.style.left = `${Math.round(a.at.x / words())}px`
@@ -447,6 +451,7 @@ function createPage(overlay: HTMLElement): BarPage {
       body.classList.remove('with-bar')
       for (const k of ['tray', 'sign', 'page', 'far']) delete body.dataset[k]
       for (const kind of ['pointerover', 'pointerdown', 'focusin'] as const) overlay.removeEventListener(kind, tips)
+      overlay.removeEventListener('pointerout', leaves)
       made.delete(overlay)
     },
   }
@@ -455,7 +460,7 @@ function createPage(overlay: HTMLElement): BarPage {
     const c = v.closing
     if (!c) return []
     return [{
-      key: CLOSING, from: LETTER.ministry.from, says: RUN_STRIP.closing(c.packing.animals.length), pays: `${c.monthsLeft} months left`,
+      key: CLOSING, from: LETTER.ministry.from, says: RUN_STRIP.closing(c.packing.animals.length), pays: CLOSES_IN(c.monthsLeft), ...(c.lobby ? { whole: `<p>${esc(MOVE_WORDS.lobbyDoes)}</p>` } : {}),
       answers: [
         { what: 'list', says: PACK_WORDS.open },
         ...(c.lobby ? [{ what: 'lobby', says: `${MOVE_WORDS.lobby} ${money(c.lobby.priceM)}`, sure: SURE(money(c.lobby.priceM)), ...(c.lobby.affordable ? {} : { no: unpaid(c.lobby.priceM) }) }] : []),

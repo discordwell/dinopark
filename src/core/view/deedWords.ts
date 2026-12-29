@@ -5,9 +5,8 @@ import type { SeenWhy } from '../areas/deeds.ts'
 export const whoRemembers = (s: SeenWhy): { readonly as: 'nurse' | 'keeper' | 'man'; readonly name: string } =>
   s.deed.what === 'lamp' || s.deed.what === 'hatched' ? { as: 'nurse', name: 'The head nurse' } : s.deed.what === 'home' ? { as: 'keeper', name: 'A keeper' } : { as: 'man', name: s.deed.by }
 
-/** The head keeper, the morning after he led hunters into a pen: how the one who lives there is, and what they left. */
-export const LED = (name: string, slept: boolean, hatch: boolean): string =>
-  `${name} ${slept ? 'slept through it' : 'is well'}; there are ${hatch ? 'claw marks on its hatch' : 'strange tracks in its pen'}.`
+/** The head keeper, the morning after he led hunters into a pen: how the one who lives there is. */
+export const LED = (name: string): string => `${name} is unhurt.`
 
 /** R438, one of the four, the morning after he rode his own coaster in the dark: this sentence and no more, as it was asked for (2026-12-27). He has not understood who sat in it, or does not say so. */
 export const HEARD_IT_GO = 'I heard the coaster go, and there was nobody left to ride it.'

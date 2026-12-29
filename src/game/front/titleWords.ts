@@ -1,7 +1,6 @@
 /** The words of the title and of the list of games. */
 export const TITLE_WORDS = {
   on: 'Continue',
-  others: 'Other games',
   games: 'Saved games',
   fresh: 'New zoo',
   settings: 'Settings',
@@ -25,5 +24,4 @@ export const GAMES_WORDS = {
   put: 'Load from file',
   full: '3 saved games at most. Delete one first.',
   notOne: 'Not a Dinopark save.',
-  putIn: 'It is here now.',
 } as const

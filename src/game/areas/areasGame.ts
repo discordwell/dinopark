@@ -715,7 +715,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       }
       case 'ownDay': {
         const { day: d } = h, picture = ownPhoto?.says.startsWith(ownDayIs(r.isle, d)) === true
-        say(null, d.guests !== null ? OWN_DAY_SAYS.over(d, picture, picture && ownPhoto?.walled) : OWN_DAY_SAYS[d.walk.length ? 'now' : 'off'](d), 10)
+        say(null, d.guests !== null ? OWN_DAY_SAYS.over(d, picture) : d.walk.length ? OWN_DAY_SAYS.now(d) : OWN_DAY_SAYS.off, 10)
         break
       }
       case 'party': {
@@ -2826,7 +2826,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // He brought hunters into the pen of one of his, and does not know what became of it (far-9): the head keeper has been there first thing.
     const led = !line$ && !hushed && !r.escape && !control && !paused ? ledLastNight(isle) : null
     if (led) {
-      const { deed: d, name } = led, text = LED(name, d.slept, d.hatch)
+      const { deed: d, name } = led, text = LED(name)
       say(d.area, text, 10, undefined, undefined, 'Head keeper')
       leads = { text, go: () => find(d.area, d.pen) }
       enterNow({ tick: r.tick, kind: 'act', act: { do: 'seenWhy', what: 'led' } })

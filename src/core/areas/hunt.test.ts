@@ -75,7 +75,7 @@ describe('where they are after it', () => {
     expect(worksHere(FOUR, menOut(r.isle, r.tick))).toBe('Out with the truck.')
     expect(hunt.back - r.tick).toBe(CREW.hunt.near)
     for (let tick = hunt.back; tick < (r.isle.day + 1) * MONTH_TICKS; tick += 10) expect(at(tick)).toEqual(['post', 'post', 'post', 'post'])
-    expect(worksHere(FOUR, menOut(r.isle, hunt.back))).toBe('Reyes, Dana, Marsh and Abara work here.')
+    expect(worksHere(FOUR, menOut(r.isle, hunt.back))).toBe('Reyes, Dana, Marsh and Abara')
   }, 60_000)
   it('is hardly ever away from a door where one of them works alone, and he goes to the wreath late in the month', () => {
     const landing = areaOf(stationed, 'landing')!, fallen = { ...stationed, areas: stationed.areas.map((a) => (a === landing ? { ...a, site: { ...a.site, fallen: [{ name: 'Okafor', building: STATION }] } } : a)) }

@@ -88,10 +88,10 @@ it('what a keeper tells of his animal has happened to it, and points to nothing'
   const { run } = playRunning(2, 'optimiser', { days: 5 }), pen = { ...run.park.pens[0]!, carer: 2 }, out = [{ what: 'out' as const, on: 'zoo', when: 'June, year 1' }]
   const says = (had?: typeof out): string => carerSays({ ...pen, ...(had ? { had } : {}) })!.text
   expect(carerSays(pen)).toEqual({ name: 'Dana', text: '' })
-  expect(says(out)).toBe(`${pen.name} got out in June, year 1.`)
+  expect(says(out)).toBe(`${pen.name} escaped in June, year 1.`)
   // Pressed with nothing to tell he says whose keeper he is; and nobody speaks of an animal that has none.
   expect(keeperSays(pen)).toEqual({ who: 'Dana', text: `I look after ${pen.name}.` })
   expect(keeperSays({ ...pen, carer: undefined } as never)).toBeNull()
-  for (const text of [CARERS.there(true), CARERS.there(false), CARERS.asks, CARERS.asked, CARERS.done, CARERS.mine('Moss'), wellSays(2, 'Moss'), says(out)])
+  for (const text of [CARERS.there(true), CARERS.there(false), CARERS.asks, CARERS.asked, CARERS.mine('Moss'), wellSays(2, 'Moss'), says(out)])
     for (const word of [...SPOILERS, 'gun', 'radio', 'danger', 'dark', 'dead']) expect(text.toLowerCase(), text).not.toMatch(new RegExp(`\\b${word}\\b`))
 }, 60_000)

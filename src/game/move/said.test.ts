@@ -14,20 +14,16 @@ describe('what is said of the move (R148 step 4, R150)', () => {
     expect(MOVE_LINES.resorts.text.startsWith('See... now that you have')).toBe(true)
   })
 
-  it('never shows his note about the regulatory clock: the notice on its card and the assistant looking for options (R156)', () => {
+  // 2026-12-28: a month after the notice, and alone, nobody knew what "other options" there were for what.
+  it('never shows his note about the regulatory clock: the notice on its card, and under it the assistant looking into other options, once (R156)', () => {
     const said = saidInOrder(['clock'])
     expect(JSON.stringify(said)).not.toMatch(/regulatory clock|the game/)
-    expect(said).toEqual([{ card: { id: 'clock', head: null, text: MOVE_NOTE.notice, print: 'notice' } }, { chat: { id: 'clock', text: MOVE_NOTE.options, print: null } }])
+    expect(said).toEqual([{ card: { id: 'clock', head: null, text: MOVE_NOTE.notice, print: 'notice', beside: MOVE_LINES.nothingGreat.text } }])
+    expect(saidInOrder(['nothingGreat'])).toEqual([])
   })
 
   it('answers "no dice; they\'re confirmed" with the notice confirmed in its picture, not in words', () => {
     expect(saidInOrder(['noDice'])).toEqual([{ chat: { id: 'noDice', text: MOVE_LINES.noDice.text, print: 'confirmed' } }])
-  })
-
-  // R421 (day-7, 2026-12-27): "I don't want a resort, I want my eight."
-  it('says beside the resorts, and nowhere else, what stays his, and leaves the words themselves alone', () => {
-    const cards = saidInOrder(['goodNews', 'badNews', 'clock', 'resorts']).flatMap((s) => ('card' in s ? [s.card] : []))
-    expect(cards.filter((c) => c.beside).map((c) => [c.id, c.text, c.beside])).toEqual([['resorts', MOVE_LINES.resorts.text, MOVE_NOTE.yours]])
   })
 
   it('names the price of the next piece of the island as it is there', () => {
@@ -38,7 +34,7 @@ describe('what is said of the move (R148 step 4, R150)', () => {
   // Round twenty-two: the resorts card opened first and the lease waited in the chat until it was put away.
   it('keeps his order, the lease before the main mechanic', () => {
     const script = Object.keys(MOVE_LINES) as MoveLineId[]
-    expect(saidInOrder(script).map((s) => ('card' in s ? s.card : s.chat).id)).toEqual(script.flatMap((id) => (id === 'clock' ? [id, id] : [id])))
+    expect(saidInOrder(script).map((s) => ('card' in s ? s.card : s.chat).id)).toEqual(script.filter((id) => id !== 'nothingGreat'))
     expect(script.indexOf('lease')).toBeLessThan(script.indexOf('resorts'))
   })
 

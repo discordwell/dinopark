@@ -126,7 +126,7 @@ export function createOwnDayPage(scene: Scene, overlay: HTMLElement, host: OwnDa
       return piece ? pieceMiddle(piece) : pen ? cell(front >= 0 ? front : pen.corner) : door !== undefined && door >= 0 ? cell(door) : null
     }
     const sign = (key: string, text: string, gold: boolean, at: { x: number; z: number } | null) => (at ? [{ key, text, gold, x: s.x + at.x, z: s.z + at.z }] : [])
-    return [...v.stops.flatMap((t) => sign(`stop:${t.id}`, OWN_DAY_WORDS.stop[t.is](t.name), t.is === 'past', over(t.id))), ...v.hides.flatMap((h, i) => sign(`hides:${i}`, OWN_DAY_WORDS.behind, false, cell(h.at)))]
+    return [...v.stops.flatMap((t) => sign(`stop:${t.id}`, OWN_DAY_WORDS.stop[t.is](t.name), t.is === 'past', over(t.id))), ...v.hides.flatMap((h, i) => sign(`hides:${i}`, OWN_DAY_WORDS.behind, false, cell(h)))]
   }
   /** What he has pointed at goes into the day, or comes out of it; false where it is nothing of what the card asks for. */
   const pointed = (v: OwnDayView, at: { readonly x: number; readonly z: number } | null, cell: number | null): boolean => {
