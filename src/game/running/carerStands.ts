@@ -29,7 +29,8 @@ export interface CarerStands {
   frame(on: string | null, day: number, seconds: number, seen: (x: number, z: number) => boolean): void
   /** Who stands there in what is in view, by his name: he is nowhere else meanwhile. */
   man(): string | null
-  views(half: number, time: number): readonly EntityView[]
+  /** Of what is in view, or of an area that lives beside it. */
+  views(half: number, time: number, on?: string): readonly EntityView[]
 }
 
 /** By its back gate, to one side of it, with his face to the pen. */
@@ -69,6 +70,6 @@ export function createCarerStands(): CarerStands {
       for (const s of all) if (s.on === on && seen(s.x, s.z)) s.left -= seconds
     },
     man: () => { const s = all.find((x) => x.on === shown); return s ? ROSTER[s.who]! : null },
-    views: (half, time) => all.filter((s) => s.on === shown).map((s) => keeperView(`carer:stands:${s.on}:${s.pen}`, s.who, s, half, time)),
+    views: (half, time, on) => all.filter((s) => s.on === (on ?? shown)).map((s) => keeperView(`carer:stands:${s.on}:${s.pen}`, s.who, s, half, time)),
   }
 }

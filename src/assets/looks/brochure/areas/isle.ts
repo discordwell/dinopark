@@ -21,6 +21,18 @@ export interface IslandPlan {
   readonly roads: readonly Line[]
   /** Places by the roads that stay clear of trees. */
   readonly sits: readonly P[]
+  /** The lowest that anything of his passes over a place, within so many metres of it: the cabins of his gondolas over nobody's land. Infinity where nothing does. */
+  readonly room?: (x: number, z: number, within: number) => number
+}
+/** Metres a patch of growth is high and wide at its own size, at the most (measured, 2026-12-29): the rocks of the high land are three times as high as a cable's rules take a ridge for. */
+const TALL: Readonly<Record<Terrain | 'palm', readonly [high: number, wide: number]>> = { high: [28, 20], forest: [30, 17], scrub: [11, 17], grass: [21, 20], beach: [29, 18], palm: [29, 18] }
+/** The least of its size at which something still grows under a cabin. */
+const LEAST = 0.16
+/** How large it can be there without a cabin going through it; null where nothing has room. */
+export function growsTo(room: IslandPlan['room'], what: keyof typeof TALL, x: number, z: number, size: number): number | null {
+  const [high, wide] = TALL[what]
+  for (let s = size; s >= LEAST; s *= 0.86) if (!room || high * s <= room(x, z, wide * s)) return s
+  return null
 }
 
 const CELL = 24, SQ = CELL * SQUARE_CELLS, WIDE = GRID.w * SQUARE_CELLS, DEEP = GRID.h * SQUARE_CELLS
@@ -136,14 +148,21 @@ export function islandGrowth(plan: IslandPlan): AssetInstance {
     const g = squares[q] ?? 'meadow', px = u + dx * 12, pz = v + dz * 12
     if (is === 'town' || !clear(px, pz, lies === 'open' ? 6 : 0)) continue
     if (lies === 'ridge') {
-      m.at([u, 0, v], turn, () => patch(m, 'high', Math.floor(kind * 40), true), 0.8 + kind * 0.3)
-      casts.push([u, v, 13])
+      const own = 0.8 + kind * 0.3, s = growsTo(plan.room, 'high', u, v, own)
+      if (s === null) continue
+      m.at([u, 0, v], turn, () => patch(m, 'high', Math.floor(kind * 40), true), s)
+      casts.push([u, v, (13 * s) / own])
       continue
     }
     const wood = lies === 'forest', { terrain, often } = GROWS[g]
     if (!wood && luck > often) continue
-    if (!wood && g === 'shore') { if (luck < 0.03) { m.at([px, 0, pz], turn, () => palm(m, true), 0.7 + kind * 0.6); casts.push([px, pz, 10]) } continue }
-    const s = wood ? 0.66 + kind * 0.36 : 0.4 + kind * 0.34
+    if (!wood && g === 'shore') {
+      const s = luck < 0.03 ? growsTo(plan.room, 'palm', px, pz, 0.7 + kind * 0.6) : null
+      if (s !== null) { m.at([px, 0, pz], turn, () => palm(m, true), s); casts.push([px, pz, (10 * s) / (0.7 + kind * 0.6)]) }
+      continue
+    }
+    const s = growsTo(plan.room, wood ? 'forest' : terrain, px, pz, wood ? 0.66 + kind * 0.36 : 0.4 + kind * 0.34)
+    if (s === null) continue
     m.at([px, 0, pz], turn, () => patch(m, wood ? 'forest' : terrain, Math.floor(kind * 40), true), s)
     casts.push([px, pz, (terrain === 'scrub' && !wood ? 7 : 15) * s])
   }

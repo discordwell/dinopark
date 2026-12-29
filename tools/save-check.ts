@@ -427,7 +427,7 @@ await driveBuild(3000, async (page, url) => {
     const ridden = playRunning(SEED, 'careful', { days: 10, lines: 'good', coasters: 'good' }), inZoo = ridden.run.park
     await lay(stands({ at: 'zoo', zoo: keepZoo(zooOf({ seed: SEED, endsAt: 3, entries: ridden.entries, tick: ridden.run.tick - 40 })) }))
     let all = await settingsToo()
-    await goOn(/The zoo/)
+    await goOn(/^zoo/i)
     await page.waitForFunction(() => (window as Win).__run !== undefined)
     await zooOn(1)
     const z = await looked(zooOn, ridesOf(inZoo))
@@ -565,9 +565,11 @@ await driveBuild(3000, async (page, url) => {
       return { night: g.seat.night(), tick: g.run().tick, cash: g.isle().cashM, tickets: [...document.querySelectorAll<HTMLElement>('.lock')].some((e) => !e.hidden), said: [...document.querySelectorAll('.seat-says .on')].map((e) => e.textContent).join(' ') }
     })
     await page.waitForFunction(() => (window as Win).__areas!.seat.night() !== null, undefined, { timeout: 300_000, polling: 200 })
+    // Its words come with its first picture, which is a while where no graphics card is.
+    await page.waitForFunction(() => document.querySelector('.seat-says .on')?.textContent, undefined, { timeout: 60_000, polling: 50 }).catch(() => {})
     const first = await has()
     check(Math.hypot(first.night!.x + spec.x - spot.x, first.night!.z + spec.z - spot.z) < 14, 'the night takes over where he came down')
-    check(first.said.includes(SEAT_WORDS.back) && !first.tickets, `it says: ${SEAT_WORDS.back}, and nothing is in its way`)
+    check(first.said.includes(SEAT_WORDS.back) && !first.tickets, `it says: ${SEAT_WORDS.back}, and nothing is in its way (there stands "${first.said}"${first.tickets ? ', and a ticket over it' : ''})`)
     await page.keyboard.down('KeyW')
     await page.waitForFunction((at) => { const n = (window as Win).__areas!.seat.night(); return n !== null && Math.hypot(n.x - at.x, n.z - at.z) > 1 }, first.night!, { timeout: 60_000, polling: 200 }).catch(() => {})
     await page.keyboard.up('KeyW')
