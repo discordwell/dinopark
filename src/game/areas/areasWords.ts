@@ -398,16 +398,15 @@ export const SAY = {
 
   },
   feeds: (names: readonly string[]): string => `Feeds ${names.join(', ')}`,
-  loop: 'Click to lay the trail, right click to undo.',
+  loop: 'Right click to undo.',
   /** In the hand before the first click: he had laid it from the wrong side (day-4, D134). */
   loopFrom: 'From the red arch to the blue',
   /** On the sign over what stands on the place marked for it: a click sets it down there. */
   buildHere: (m: string): string => `Build here ${m}`,
   /** The squares of a trail so far, for as long as they are too few; the least was told only at its end, after three routes laid for one (2026-12-29). */
-  trailCount: (n: number): string => (n < RIDE.least ? `${n} of ${RIDE.least} squares` : `${n} squares`),
+  trailCount: (n: number): string => `${n < RIDE.least ? `${n} of ${RIDE.least}` : n} squares`,
   noWay: 'No way through',
   ownWay: 'Your trail is in the way.',
-  undoWay: 'Right click to undo',
 
   give: 'Drag over the squares to remove.',
   town: 'You own the town: no more lease.',

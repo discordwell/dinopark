@@ -2145,7 +2145,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       const act: AreaAct | null = home ? { do: 'ride', area: handOn, line: whole } : null
       const t = act && tryAct(r.isle, act)
       washes.push({ cells: ride.sights.map((s) => s.cell), colour: '#ffb928', opacity: 0.6 })
-      const lines = aim !== null && !stretch ? (inOwnWay(area, line, aim) ? [`<span class="bad">${SAY.ownWay}</span>`, `<span class="dim">${SAY.undoWay}</span>`] : [`<span class="bad">${SAY.noWay}</span>`]) : [
+      const lines = aim !== null && !stretch ? (inOwnWay(area, line, aim) ? [`<span class="bad">${SAY.ownWay}</span>`, `<span class="dim">${SAY.loop}</span>`] : [`<span class="bad">${SAY.noWay}</span>`]) : [
         `<span class="n${home && ride.cells < RIDE.least ? ' bad' : ''}">${SAY.trailCount(whole.length > 1 ? ride.cells : 0)}${ride.crossings ? `, <span class="bad">${SAY.crossings(ride.crossings)}</span>` : ''}</span>`,
         `Sights: ${ride.sights.length ? ride.sights.map((s) => SIGHT_NAME[s.sight]).join(', ') : 'none yet'}`,
         ...loopFor(whole),

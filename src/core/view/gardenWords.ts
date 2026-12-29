@@ -37,7 +37,6 @@ export const PIECE_BUTTON = { wheel: 'Wheel', nearer: 'Nearer', turn: 'Turn', aw
 export const DRAW_HINT = 'Drag for a row.'
 export const FIELD_HINT = 'Drag to plant more.'
 
-const MORE: Readonly<Record<'hedge' | 'wall' | 'trees', readonly [string, string]>> = { hedge: ['more hedge', 'more hedges'], wall: ['more wall', 'more walls'], trees: ['more group of trees', 'more groups of trees'] }
 /** What the thing in hand would do here. */
 export const GARDEN_SAYS = {
   /** What came along from the zoo, or is only moved. */
@@ -45,7 +44,7 @@ export const GARDEN_SAYS = {
   hides: (names: string): string => `Hides staff areas from ${names}’s guests.`,
   hidesSome: (names: string): string => `${names}’s guests still see some staff areas.`,
   /** The gold spots, seen from the piece in hand: how many are left and for whom, or what they need. */
-  gold: (n: number, kind: 'hedge' | 'wall' | 'trees', names: string): string => `${count(n, ...MORE[kind])} ${n === 1 ? 'hides' : 'hide'} staff areas from ${names}’s guests.`,
+  gold: (n: number, kind: 'hedge' | 'wall' | 'trees', names: string): string => `${count(n, `more ${kind === 'trees' ? 'tree' : kind}`)} to hide staff areas from ${names}’s guests.`,
   goldOther: (what: string): string => `The gold squares need ${what}.`,
   tooLow: (wall: boolean): string => `Too low: use ${wall ? 'a wall or trees' : 'trees'}.`,
   nothingWould: (name: string): string => `Nothing you have can hide staff areas here: move ${name}.`,
