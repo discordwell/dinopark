@@ -2,13 +2,13 @@
  * An island of squares with a zone of every kind, bought as a scripted player buys them and with nothing on it: for a test that lays a road between two of his zones, or needs one's id, and no pens in it.
  * Until 2026-12-28 the tests of the night's roads named the areas of before 270 (`from: 'stables'`), and played roads between places no island has.
  */
+import type { SpeciesId } from '../../contract/park.ts'
 import { areaAct, landIsle } from '../areas/acts.ts'
 import { nextLand } from '../areas/landPlayers.ts'
 import { zonesOn, type Isle } from '../areas/state.ts'
 import { KINDS, heartOf, kindOf, type HeartId, type Kind } from '../data/areas.ts'
 import type { Use } from '../data/squares.ts'
 import type { ZoneOn } from '../squares/zones.ts'
-import type { SpeciesId } from '../../contract/park.ts'
 import { withKind, withPen, type ZoneThere } from './isleWith.ts'
 
 function bought(): Isle {
