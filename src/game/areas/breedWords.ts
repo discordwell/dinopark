@@ -83,11 +83,11 @@ function isAndHas(species: SpeciesId, g: Genes, met: readonly Trait[]): readonly
 const list = (w: readonly string[]): string => (w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w.at(-1)}` : w[0] ?? '')
 /** The same as one line: 'Small, with a striped tail tip'; 'Like any other' where it shows nothing. */
 export const lookSays = (species: SpeciesId, g: Genes, met: readonly Trait[]): string => { const [is, has] = isAndHas(species, g, met); return is.length || has.length ? cap(is.length && has.length ? `${list(is)}, with ${list(has)}` : list(is.length ? is : has)) : 'Nothing special' }
-/** And after 'one that': 'is small, with a striped tail tip', 'has a striped tail tip'. */
-const thatSays = (species: SpeciesId, g: Genes): string => {
+/** And after 'an egg': 'with a striped tail tip'; 'whose baby is small, with a striped tail tip', for it is not the egg that is. */
+const eggWith = (species: SpeciesId, g: Genes): string => {
   // One to breed from may carry its colour at either end.
   const colours = [...new Set((g.coat ?? []).flatMap((c) => (c ? [COPY_NAME[c]] : [])))], [is, looks] = isAndHas(species, g, TRAITS.filter((t) => t !== 'coat')), has = [...(colours.length ? [`some ${colours.join(' and ')}`] : []), ...looks]
-  return is.length ? `is ${list(is)}${has.length ? `, with ${list(has)}` : ''}` : `has ${list(has)}`
+  return is.length ? `whose baby is ${list(is)}${has.length ? `, with ${list(has)}` : ''}` : `with ${list(has)}`
 }
 
 /** The five figures against the usual animal of its kind: which way each points, whether that is good, and why. */
@@ -132,8 +132,8 @@ function lends({ copy, donor }: Missing, species: SpeciesId): string {
  * The way to the animal he wants. `now`: the next step and one number, which is all that stands there; `then`: what else there is to know of it, for whoever presses for it (four strangers had the
  * whole of it in one sentence: one understood half, three gave up). `lab`: the breeding zone is his, and the lab in it.
  */
-/** On the lab's button, before its price: what it does to the next eggs of this pair. A trait is a word for the animal ("slightly smaller than usual") or a thing it has ("a dark back"). */
-export const nextEggs = (trait: string): string => (/^(a|an|some|the) |\b(horns|plates|rings)$/.test(trait) ? `Give the next eggs ${trait}` : `Make the next eggs ${trait.replace(/ than usual$/, '')}`)
+/** On the lab's button, before its price: what it does to the next clutch of this pair. A trait is a word for the animal ("slightly smaller than usual") or a thing it has ("a dark back"). "Make the next eggs smaller" was read of the eggs (61 of the strangers' pictures, 2026-12-29). */
+export const nextEggs = (trait: string): string => `Next babies, all ${/^(a|an|some|the) |\b(horns|plates|rings)$/.test(trait) ? 'with ' : ''}${trait.replace(/ than usual$/, '')}`
 
 export function stepSays(s: Step, species: SpeciesId, lab: boolean): { readonly now: string; readonly then: readonly string[] } {
   const kind = animalName(species).toLowerCase()
@@ -149,15 +149,16 @@ export function stepSays(s: Step, species: SpeciesId, lab: boolean): { readonly 
     case 'two': return only(`Needs a pair: buy a ${kind}.`)
     case 'missing': return only(lacks(s.what))
     case 'pair': {
-      const waits = [s.a, s.b].filter((o) => o.wait > 0).map((o) => o.name)
-      const pair = `${s.first ? 'First breed' : 'Breed'} ${s.a.name} with ${s.b.name}${waits.length ? `, once ${waits.join(' and ')} ${waits.length > 1 ? 'are' : 'is'} grown up` : ''}`
+      // What has to be so first is said first (55 of the strangers' pictures, 2026-12-29).
+      const [one, two] = s.b.wait > 0 && s.a.wait <= 0 ? [s.b.name, s.a.name] : [s.a.name, s.b.name], waits = [s.a, s.b].filter((o) => o.wait > 0).length
+      const pair = waits > 1 ? `When ${one} and ${two} are grown up, breed them` : waits ? `When ${one} is grown up, breed ${one} with ${two}` : `${s.first ? 'First breed' : 'Breed'} ${one} with ${two}`
       // What nobody here has is said first where it is for sale now, for one click brings it; the pair is what goes on meanwhile.
       const sale = s.besides?.from === 'sale' ? `${lacks(s.besides)} ` : '', then = [...(s.besides && !sale ? [lacks(s.besides)] : []), ...(s.help ? [`With the lab: ${oneIn(s.help.oneIn)}.`] : [])]
       // The chance of all of it at once gets smaller the more is asked for: what stands there is the egg that comes nearer (breeds-1, breeds-3: "one in 16", then "one in 60", after things had got better).
       if (!s.first && s.nearer) return { now: `${sale}${pair}: ${oneIn(s.nearer.oneIn)} comes closer.`, then: [`${cap(oneIn(s.oneIn))} has it all.`, ...then] }
       if (!s.first) return { now: `${sale}${pair}: ${oneIn(s.oneIn)}.`, then }
       const to = s.then?.with
-      return { now: `${sale}${pair}. Keep one that ${thatSays(species, s.first)}: ${oneIn(s.oneIn)}.`, then: [...then, ...(s.then ? [`${to ? `Then breed it with ${to.name}` : 'Then breed two of those'}: ${oneIn(s.then.oneIn)}.`] : [])] }
+      return { now: `${sale}${pair}. ${s.oneIn === 1 ? 'Keep any egg' : `Keep an egg ${eggWith(species, s.first)}: ${oneIn(s.oneIn).replace(' egg', '')}`}.`, then: [...then, ...(s.then ? [`${to ? `Then breed it with ${to.name}` : 'Then breed two of those'}: ${oneIn(s.then.oneIn)}.`] : [])] }
     }
   }
 }
@@ -267,9 +268,9 @@ export function askedSays(species: SpeciesId, wants: readonly Asked[]): string {
 }
 export const WHOM_SAYS = (w: Whom): string => (w === 'any' ? 'Any kind' : w === 'hunter' ? 'A predator' : w === 'grazer' ? 'A plant-eater' : cap(`a ${animalName(w).toLowerCase()}`))
 export const SAY_ORDER = {
-  first: (from: string): string => `${from} wants to buy an animal: see Orders.`,
+  first: (from: string): string => `${from} wants to buy an animal: see your inbox.`,
   /** One that the animal he has drawn would do for (R373): as it comes, and on the board. */
-  like: (from: string): string => `${from} wants an animal like your design: see Orders.`,
+  like: (from: string): string => `${from} wants an animal like your design: see your inbox.`,
   drawn: (name: string): string => `Your design “${name}” fits: breed it.`,
   /** One that would do and is left out (core/areas/dear.ts): it had been missing there without a word. */
   kept: (name: string): string => `${name} fits, but you named, painted or designed it.`,
@@ -278,7 +279,7 @@ export const SAY_ORDER = {
   over: (m: string): string => `Pays ${m} extra`,
   /** Under every order (day-5, D233: "The card does not say how to say no"). */
   no: 'Decline',
-  empty: 'No orders',
+  empty: 'No buyers',
 } as const
 export const SAY_LAB = {
   /** The first sample, before and after the breeding zone is his. */

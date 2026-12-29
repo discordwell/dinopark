@@ -55,12 +55,12 @@ const BREEDING = [
       `A baby takes the color of its body from one parent, that of its back from the other, painted colors too. 1 egg in ${Math.round(1 / EGGS.luck)} has a trait neither parent has.`,
       `An animal brings as many guests as the first of its kind if no other in the zone has its two colors, or its full size, pattern, crest or belly. So do up to ${BREED.most} animals of a breed you named (${inWords(BREED.animals)} that share ${BREED.traits} traits).`)),
 
-  article('lab-dealer-and-orders', 'Lab, dealer and orders',
+  article('lab-dealer-and-buyers', 'Lab, dealer and buyers',
     points(
       `The lab adds a trait to an egg, which then takes a month longer. A trait its kind never has costs ${millions(LAB.borrowM)} instead of ${millions(LAB.writeM)}. All but colors need a DNA sample, left by a baby that grows up with the full trait.`,
       `The dealer's animals change every ${MARKET.days} months, with random traits. For a fee he finds one with a trait its kind can have; it stays until you buy it.`,
-      '*Orders* pay for the traits on top of the price of the animal. Weak traits pay half. Animals you named, painted, designed or have a statue of are never offered.'),
-    table(['Traits in the order', 'Pays up to', 'For a predator'], ...BOARD.paysM.map((m, i) => [i + 1, millions(m), millions(r1(m * BOARD.hunter))]))),
+      '*Buyers* pay for the traits on top of the price of the animal. Weak traits pay half. Animals you named, painted, designed or have a statue of are never offered.'),
+    table(['Traits the buyer wants','Pays up to', 'For a predator'], ...BOARD.paysM.map((m, i) => [i + 1, millions(m), millions(r1(m * BOARD.hunter))]))),
 ] as const
 
 const ISLAND = [
@@ -69,7 +69,7 @@ const ISLAND = [
     table(['*Variety*: zones that show a kind', 'It brings'], ['First', percent(SEEN_BEFORE[0])], ['Second', percent(SEEN_BEFORE[1])], ['Third', percent(SEEN_BEFORE[2])], ['Later ones', percent(SEEN_BEFORE[3])]),
     table(['*Distance*: their hotel is', 'Guests who come'], ['In the same zone', percent(ROAD.share[0])], ['Up to 1 plot away', percent(ROAD.share[1])], ['2 or 3 plots away', percent(ROAD.share[2])], ['4 or 5 plots away', percent(ROAD.share[3])], ['Farther', percent(ROAD.share[4])]),
     points(
-      `A popular ride wins back up to ${share(RIDES_GIVE.knownMost)} of the guests lost to distance.`,
+      `A popular ride there wins back up to ${share(RIDES_GIVE.knownMost)} of the guests lost to distance.`,
       'A hotel manager who looks after rooms and planes buys larger planes with your money. You can change this under Buildings.')),
 
   article('safety-of-a-zone', 'Safety of a zone',
@@ -107,7 +107,7 @@ const ISLAND = [
     table(['Animal', 'Riders a month'], ...ANIMALS.flatMap((s) => (RIDE.saddles[s] ? [[kinds(s), RIDE.saddles[s]]] : [])))),
 
   article('pteranodons', 'Pteranodons',
-    `Each needs ${NET.room} squares of net; ${NET.flyersMost} is the most there can be. Each brings ${NET.draw} guests, and ${NET.showDraw} more for each thing seen from a lookout: circling, hanging from rocks, diving into water, gliding under a net ${NET.glide} squares long, flying as a flock of ${NET.flock}.`,
+    `Each needs ${NET.room} squares of net; ${NET.flyersMost} is the most per zone. Each brings ${NET.draw} guests, and ${NET.showDraw} more for each thing seen from a lookout: circling, hanging from rocks, diving into water, gliding under a net ${NET.glide} squares long, flying as a flock of ${NET.flock}.`,
     `Animals in pens under the net cannot escape, but bring ${share(NET.dark)} the guests.`),
 
   article('money-on-the-island', 'Money on the island',

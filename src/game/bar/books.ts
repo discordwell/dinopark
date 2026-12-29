@@ -66,11 +66,15 @@ const WANTS = /^(ask|further|wish|party)\b/
 export const goalsOf = (letters: readonly Letter[]): readonly Letter[] => letters.filter((l) => WANTS.test(l.key)).sort((a, b) => Number(b.key.startsWith('ask')) - Number(a.key.startsWith('ask')))
 /** Of the closing year: how long yet. */
 export const CLOSES_IN = (months: number): string => `Zoo closes in ${months === 1 ? '1 month' : `${months} months`}`
-/** Before what is agreed. */
-export const TICK = '<i class="tick">&#10003;</i> '
+const whatOf = (l: Letter): string => `<span class="pic">${l.picture ?? ''}</span><span class="who">${esc(l.from)}</span>${l.pays ? `<span class="pays">${esc(l.pays)}</span>` : ''}<span class="says">${esc(l.says)}</span>`
+/** What is agreed, the last of the goals and of the inbox alike, under its heading and with nothing to press; empty where nothing is. */
+export function agreedHtml(letters: readonly Letter[]): string {
+  const all = letters.filter((l) => l.agreed)
+  return all.length ? `<h3 class="b-agreed">Agreed</h3>${all.map((l) => `<div class="b-goalrow">${whatOf(l)}</div>`).join('')}` : ''
+}
 /** `left`: months of the closing year yet, or null. */
 export function goalsHtml(letters: readonly Letter[], share_: number | null, left: number | null): string {
-  const goals = goalsOf(letters)
+  const goals = goalsOf(letters).filter((l) => !l.agreed)
   return `${left === null ? '' : `<p><b>${CLOSES_IN(left)}</b></p>`}${goals.map((l) =>
-    `<button class="b-goalrow b-key" data-b="goal:${esc(l.key)}"><span class="pic">${l.picture ?? ''}</span><span class="who">${esc(l.from)}</span>${l.pays ? `<span class="pays">${esc(l.pays)}</span>` : ''}<span class="says">${l.agreed ? TICK : ''}${esc(l.says)}</span>${l.key.startsWith('ask') && share_ !== null ? `<span class="run"><i style="width:${share(share_, 1)}"></i></span>` : ''}</button>`).join('')}${goals.length || left !== null ? '' : '<p>No goals</p>'}`
+    `<button class="b-goalrow b-key" data-b="goal:${esc(l.key)}">${whatOf(l)}${l.key.startsWith('ask') && share_ !== null ? `<span class="run"><i style="width:${share(share_, 1)}"></i></span>` : ''}</button>`).join('')}${goals.length || left !== null ? '' : '<p>No goals</p>'}${agreedHtml(letters)}`
 }

@@ -13,6 +13,17 @@ describe('the inbox', () => {
     expect(keys(box)).toEqual(['goal'])
   })
 
+  it('has what is agreed below all the others, never new, and says nothing as it comes', () => {
+    const box = createInbox(), agreed: Letter = { ...letter('party'), agreed: true }
+    box.stands([letter('goal')], 1)
+    box.looks(true)
+    box.stands([agreed, letter('goal')], 1)
+    expect([box.unread(), box.came()]).toEqual([1, 0])
+    box.stands([agreed, letter('goal'), letter('wish')], 1)
+    expect(keys(box)).toEqual(['wish', 'goal', 'party'])
+    expect(box.list().at(-1)!.fresh).toBe(false)
+  })
+
   it('keeps a posted letter until it is read, however many months that takes', () => {
     const box = createInbox()
     box.stands([], 1)

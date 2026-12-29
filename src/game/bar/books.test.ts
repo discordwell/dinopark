@@ -54,10 +54,12 @@ describe('the goals', () => {
     expect(goalsOf(letters).map((l) => l.key)).toEqual(['ask:2', 'wish:safari:pack', 'party'])
     expect(goalsHtml(letters, 0.25, null)).toContain('width:25.0%')
     expect(words(goalsHtml([], null, null))).toBe('No goals')
-    // What is agreed has a tick, and what is still to be done has none.
-    const row = (agreed?: true): string => goalsHtml([{ key: 'party', from: 'The film crew', says: 'On now: private visit to Greta', ...(agreed ? { agreed } : {}) }], null, null)
-    expect(row(true)).toContain('&#10003;')
-    expect(row()).not.toContain('&#10003;')
+    // What is agreed stands below what is open, under its heading, and nothing in it can be pressed.
+    const agreed: Letter = { key: 'party', from: 'The film crew', says: 'Private visit to Greta in May', agreed: true }, both = goalsHtml([agreed, letter('wish:safari:pack', 'b')], null, null)
+    expect(words(both)).toBe('Somebody b Agreed The film crew Private visit to Greta in May')
+    expect(both.slice(both.indexOf('Agreed'))).not.toMatch(/<button|data-b/)
+    expect(words(goalsHtml([agreed], null, null))).toMatch(/^No goals Agreed/)
+    expect(goalsHtml([letter('party', 'e')], null, null)).not.toContain('Agreed')
     expect([9, 1].map((n) => words(goalsHtml([], null, n)))).toEqual(['Zoo closes in 9 months', 'Zoo closes in 1 month'])
   })
 })

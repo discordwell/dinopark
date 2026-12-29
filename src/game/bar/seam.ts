@@ -76,6 +76,8 @@ export interface News {
   readonly who?: string
   /** A press leads there. */
   readonly go?: () => void
+  /** What can be done about it at once, as a button beside it; `no`: why it cannot be pressed now, as attributes (builder/no.ts). */
+  readonly act?: { readonly says: string; readonly no?: string; readonly does: () => void }
 }
 export interface BarPage {
   hud(on: HudHandlers, bar: BarHandlers): Hud

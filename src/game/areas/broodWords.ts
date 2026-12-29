@@ -39,6 +39,8 @@ const TAKEN = (b: BroodReading): string => `the nursery only takes ${b.holds.nes
 const SMALL = (a: AreaReading, species: SpeciesId): string => `they need a zone of ${roomLacks(a.area, species) ?? USE.hatchery.least} plots`
 export const nestsFull =(b: BroodReading): boolean => b.pairs.filter((p) => p.lays).length >= b.holds.nests
 
+/** In the hand and on its card. It is the babies who bring more, and not the animal that sees them (hatchery.ts HATCHERY.calls). */
+const SEES_BABIES = 'Can see its babies: they bring 50% more guests'
 /** What a pen in the hand means to the nests: its mate, who would see it, whom it would stop, and the yard. `id` is the pen's own. */
 export function penLines(before: AreaReading, after: AreaReading, id: number): Line[] {
   const now = after.brood!, was = before.brood!, me = now.parents.find((p) => p.pen === id)!, species = kindOf(after, id)!
@@ -59,8 +61,8 @@ export function penLines(before: AreaReading, after: AreaReading, id: number): L
   } else if (me.unseen !== null) out.push(bad(`${whoIs(after, me.unseen)} cannot see it here: no eggs`))
   else if (!now.pairs.length) out.push(dim('Needs a mate in view to breed'))
   out.push(...others(before, after, id))
-  if (me.seesYard && (now.watched === null || !isHunter(species) || now.watched !== id)) out.push(good('Sees the nursery: its babies bring 50% more guests'))
-  if (now.watched === id && was.watched === null) out.push(now.young.some((y) => y.hides !== null) ? bad('Sees the nursery: the babies hide') : dim('Sees the nursery: babies will hide'))
+  if (me.seesYard && (now.watched === null || !isHunter(species) || now.watched !== id)) out.push(good(SEES_BABIES))
+  if (now.watched === id && was.watched === null) out.push(now.young.some((y) => y.hides !== null) ? bad('Can see the nursery: the babies hide') : dim('Can see the nursery: babies will hide'))
   return out
 }
 
@@ -114,7 +116,7 @@ export function parentSays(a: AreaReading, id: number, full: (p: PairReading) =>
   else if (me.unseen !== null) out.push(bad(`Cannot see ${whoIs(a, me.unseen)}: no eggs.`))
   // Those it could pair with have mates: two stood two pens off a newcomer whose card said there were none (isle-3).
   else out.push(dim(b.parents.some((p) => p.pen !== id && kindOf(a, p.pen) === kindOf(a, id)) ? 'No free mate here.' : 'No mate here.'))
-  if (b.young.some((y) => y.calls === id)) out.push(good('Sees its babies: they bring 50% more guests'))
+  if (b.young.some((y) => y.calls === id)) out.push(good(SEES_BABIES))
   return out
 }
 
@@ -134,7 +136,9 @@ export const SAY_REST = {
 } as const
 
 export const SAY_BROOD = {
-  about: 'Eggs need 2 pens of one kind in view of each other.',
+  about: 'For eggs: 2 animals of one kind, pens in view of each other.',
+  /** The button that takes a hedge into the hand; without a name it is the predators of a field that look in. */
+  block: (name?: string): string => `Block ${name === undefined ? 'the field’s' : `${name}’s`} view with a hedge`,
   gold: (name: string, b: BroodReading): string => `On the gold squares it breeds with ${name}${nestsFull(b) ? `, but ${TAKEN(b)}` : ''}.`,
   red: (name: string): string => `No eggs on the red squares: ${name} can see them.`,
   grown: (name: string): string => `${name} is grown up: sell it or move it to a pen.`,

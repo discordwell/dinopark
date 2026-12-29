@@ -36,7 +36,7 @@ export const SETTINGS_WORDS = {
   keys: {
     'day.up': 'View up', 'day.down': 'View down', 'day.left': 'View left', 'day.right': 'View right', 'day.nearer': 'Nearer', 'day.farther': 'Farther', 'day.whole': 'Whole island',
     'day.pause': 'Pause', 'day.speed1': 'Slow', 'day.speed2': 'Fast', 'day.speed3': 'Fastest', 'day.turn': 'Turn', 'day.putDown': 'Cancel', 'day.undo': 'Undo',
-    'day.trackUp': 'Coaster: higher', 'day.trackDown': 'Coaster: lower', 'day.glass': 'Rides: glass tunnel', 'day.brake': 'Coaster: brakes', 'day.ask': 'Show best spot',
+    'day.trackUp': 'Coaster: higher', 'day.trackDown': 'Coaster: lower', 'day.glass': 'Rides: glass tunnel', 'day.brake': 'Coaster: brakes', 'day.ask': 'Building: best spot',
     'night.forward': 'Forward', 'night.back': 'Back', 'night.left': 'Left', 'night.right': 'Right', 'night.run': 'Run', 'night.low': 'Crouch', 'night.use': 'Use', 'night.map': 'Map',
     'night.fire': 'Fire', 'night.aim': 'Aim', 'night.open': 'Reload', 'night.other': 'Switch gun', 'night.lamp': 'Flashlight',
   } satisfies Record<KeyId, string>,

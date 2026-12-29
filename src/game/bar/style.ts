@@ -30,6 +30,8 @@ export const newsField = (page: number): number =>
   page - 6 * (page <= SHORT_DATE ? PART.closeSign : PART.sign) - PART.post - PART.goals - PART.purse - PART.guests - PART.rating - PART.shield - (page <= SHORT_DATE ? PART.shortDate : PART.date) - 4 * PART.time - PART.menu
 /** And what of its field its text has: less the field's own edges, and a face with the gap after it. */
 export const newsText = (field: number, face: boolean): number => field - 30 - (face ? 43 : 0)
+/** What a button beside the news takes from it, with the gap before it. */
+export const NEWS_ACT = 104
 /** And how wide it is there at the most. */
 export const NEWS_WIDE = 460
 
@@ -109,10 +111,11 @@ export const BAR_CSS = `
 .b-win .row{display:flex;align-items:center;gap:8px;min-height:25px;padding:0 12px}.b-win .row>span:first-child{flex:1;color:var(--b-dim)}.b-win .row b{font-weight:600}
 .b-win .run{margin:4px 12px 6px;height:9px}
 /* What is to be pressed at a window's foot stays in sight, however long the page above it is. */
-.b-win .foot{position:sticky;bottom:0;margin-bottom:-8px;padding-bottom:9px;background:var(--b-paper);border-top:1px solid var(--b-rule);z-index:1}
+.b-win .foot{position:sticky;bottom:0;margin-bottom:-8px;background:var(--b-paper);border-top:1px solid var(--b-rule);z-index:1}.b-win .in>.foot{padding-bottom:10px}
 /* Not hidden: the Tab key comes to it still, and the list goes along till it is whole. */
 .half{opacity:0;pointer-events:none}
 .b-win p{margin:4px 12px}.b-win .rows{padding:4px 12px 0}
+.b .b-news .b-act{flex:none;display:block;width:${NEWS_ACT - 8}px;margin-left:8px;min-height:36px;padding:2px 6px!important;line-height:16px;text-align:center;white-space:normal;cursor:pointer}
 .b-win .acts{display:flex;flex-wrap:wrap;gap:7px;padding:6px 12px}
 .b-act{min-height:32px;padding:4px 12px!important;font-weight:600!important}
 .b-act{background:var(--b-act)!important;color:var(--b-act-ink)!important;box-shadow:var(--b-act-edge)}.b-act:hover{background:var(--b-act-over)!important}
@@ -122,7 +125,7 @@ export const BAR_CSS = `
 .b-letter .pic{width:32px;height:30px;grid-row:1/3}.b-letter .pic svg,.b-letter .pic img{width:100%;height:100%;object-fit:contain}
 .b-letter h3{margin:0;font:700 var(--b-size)/17px var(--b-type)}.b-letter.old h3{font-weight:500;color:var(--b-dim)}
 .b-letter .pays{grid-row:1;grid-column:3;color:var(--b-dim);white-space:nowrap}
-.b-letter .says{grid-column:2/4;line-height:17px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.b-letter.open .says{display:block}.b .tick{font-style:normal;font-weight:700;color:var(--b-up)}
+.b-letter .says{grid-column:2/4;line-height:17px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.b-letter.open .says{display:block}
 .b-letter .bare{grid-row:1/3;grid-column:2;align-self:center}
 .b-letter.new::before{content:"";position:absolute;left:4px;top:14px;width:7px;height:7px;border-radius:50%;background:var(--b-unread)}
 .b-letter .whole{padding:0 12px 4px 56px}.b-letter .whole img{max-width:100%;display:block}
@@ -140,6 +143,9 @@ export const BAR_CSS = `
 .b-sides p,.b-told p{display:flex;gap:8px;margin:0;line-height:20px}.b-sides p span,.b-told p span{flex:1;color:var(--b-dim)}.b-told{padding:4px 12px}.b-told p{line-height:1.25;padding:2px 0}.b-told p b{font-weight:600}
 .b .b-goalrow{display:grid;grid-template-columns:32px 1fr auto;gap:0 10px;width:100%;padding:8px 12px!important;text-align:left;border-top:1px solid var(--b-rule)!important;border-radius:0!important}.b-goalrow .pic{grid-row:1/3;width:32px;height:30px}.b-goalrow .pic :is(svg,img){width:100%;height:100%;object-fit:contain}
 .b .b-goalrow.b-key:hover{background:var(--b-sunk);color:inherit}.b-goalrow .who{font-weight:700}.b-goalrow .pays{color:var(--b-dim)}.b-goalrow .says{grid-column:2/4}.b-goalrow .run{grid-column:2/4;margin:4px 0 0}
+/* What is agreed: below what is open, and nothing in it is a key. */
+.b .b-agreed{margin:0;padding:12px 12px 2px;border-top:1px solid var(--b-rule);font:700 var(--b-small)/1.3 var(--b-type);color:var(--b-dim)}.b div.b-goalrow{box-sizing:border-box}.b .b-agreed+.b-goalrow{border-top:0!important}.b div.b-goalrow .who{font-weight:500;color:var(--b-dim)}
+.b .b-letter~.b-goalrow{padding-left:14px!important}.b-win :is(.b-letter,.b-goalrow)+.foot{margin-top:8px}
 .b-list button{display:flex;align-items:center;gap:10px;width:100%;height:34px;padding:0 12px;font-weight:600}.b-list span{margin-left:auto;color:var(--b-dim);font-weight:500}
 
 .b-tip{position:absolute;max-width:300px;padding:4px 9px 5px;background:var(--b-tip);color:var(--b-tip-ink);border-radius:var(--b-round-key);font-weight:600;pointer-events:none!important;z-index:9}
@@ -161,9 +167,12 @@ export const BAR_CSS = `
 .with-bar .fb-pal .dp-tile .pr,.with-bar .ar .tools .pr{color:var(--b-dim);font-size:13px;font-weight:500}.with-bar .fb-pal .dp-tile.on .pr,.with-bar .ar .tools .on .pr{color:inherit}
 .with-bar .fb-pal .dp-tile .ic,.with-bar .fb-pal .dp-tile svg,.with-bar .ar .tools .dp-tile svg,.with-bar .ar .tools .tile .ic{width:46px;height:42px;flex:none}
 .with-bar .fb-pal .turn,.with-bar .fb-pal .under,.with-bar .ar .tools .foot,.with-bar .ar .tools .beneath,.with-bar .ar .tools .crated{position:static;flex:none;margin:0;max-width:270px;height:100%;box-sizing:border-box;overflow:auto;background:none;border:0;border-left:1px solid var(--b-rule);border-radius:0;justify-content:center}
-.with-bar .ar .tools .tile small:not(.bad),.with-bar .ar .tools .tile br{display:none!important}
+.with-bar .ar .tools .tile small:not(.bad,.says),.with-bar .ar .tools .tile br{display:none!important}
+/* What one should know of a thing that can be had all the same. It stands on one line over the price: on two it pushed the picture out at the top. */
+.with-bar .ar .tools .tile:has(small.says),.with-bar .ar .tools .tile[data-a=flyer]{max-width:210px}
+.with-bar .ar .tools .tile small.says{display:block;white-space:pre-line;font:500 11.5px/12px var(--b-type)}
 /* Why a gray one cannot be had stands on it, in the place of its price (56 of the strangers' pictures, 2026-12-29: "gray, and it does not say why"). */
-.with-bar .fb-pal .dp-tile:has(.no-room) .sub,.with-bar .ar .tools .tile:has(small.bad) .pr{display:none!important}
+.with-bar .fb-pal .dp-tile:has(.no-room) .sub,.with-bar .ar .tools .tile:has(small.bad) .pr,.with-bar .ar .tools .tile[data-in] .pr{display:none!important}
 .with-bar .fb-pal .dp-tile .no-room,.with-bar .ar .tools .tile small.bad{display:block!important;font:500 11.5px/12px var(--b-type)!important;color:inherit;opacity:1}
 .with-bar .fb-pal .dp-tile:has(.no-room),.with-bar .fb-pal .roomless,.with-bar .ar .tools .tile:has(.bad),.with-bar .ar .tools .tile.poor{color:var(--b-faint)}
 .with-bar .fb-pal .dp-tile:has(.no-room) svg,.with-bar .fb-pal .roomless svg,.with-bar .ar .tools .tile:has(.bad) .ic,.with-bar .ar .tools .tile.poor .ic{filter:grayscale(1);opacity:.45}
@@ -173,6 +182,8 @@ export const BAR_CSS = `
 .with-bar .fb-pal .dp-tiles>i,.with-bar .ar .tools .gd>i,.with-bar .ar .tools .rd>i{flex:none;align-self:flex-start;position:relative;z-index:1;width:0;height:0;margin:0;padding:0;border:0;overflow:visible;white-space:nowrap;text-indent:8px;font:600 12px/18px var(--b-type)!important;color:var(--b-dim)}
 .with-bar :is(.dp-tiles,.gd,.rd):has(>i)>:is(.dp-tile,.tile),.with-bar .ar .tools:has(>.sub) .tile{padding-top:17px!important}.with-bar :is(.dp-tiles,.gd,.rd)>i:not(:first-child)+*,.with-bar .ar .tools>.sub:not(:first-child)+*{border-left:1px solid var(--b-rule)!important}
 .with-bar .ar .tools{width:max-content}.with-bar .ar .tools>*{flex:none}
+/* A row that does something and has no picture is a button: as bare words in their cell two of them were read and never pressed (60, 63 of the strangers' pictures, 2026-12-29). */
+.with-bar .ar .tools .tile.do{align-self:center;height:auto;max-width:150px;margin:0 10px;padding:7px 12px!important;border:0!important;border-radius:var(--b-round-key);background:var(--b-act);color:var(--b-act-ink);box-shadow:var(--b-act-edge);font-weight:600}.with-bar .ar .tools .tile.do:hover{background:var(--b-act-over)}
 /* The young, two by two and one by one: a row of the old list is a tile as wide as its words. */
 .with-bar .ar .tools :is(.brood,.lets){flex:none;width:auto;min-height:0;height:100%;padding:4px 10px;background:none;border:0;border-radius:0;box-shadow:none;color:inherit;font:600 var(--b-size)/1.2 var(--b-type)}
 .with-bar .ar .tools .brood{max-width:230px}.with-bar .ar .tools .brood span{white-space:normal}.with-bar .ar .tools .brood small{font-size:13px;font-weight:500}

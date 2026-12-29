@@ -17,7 +17,10 @@ import { walkWay } from '../running/walkWay.ts'
 
 export interface LastDayView {
   /** All he has, the one he cares for most first; where in the line it goes, from 1, or null where it stays in its pen; and what it costs on foot and on a float. */
-  readonly who: readonly { readonly pen: number; readonly name: string; readonly species: SpeciesId; readonly coat?: string; readonly genes?: Genes; readonly at: number | null; readonly float: boolean; readonly footM: number; readonly floatM: number }[]
+  readonly who: readonly { readonly pen: number; readonly name: string; readonly species: SpeciesId; readonly coat?: string; readonly genes?: Genes; readonly at: number | null; readonly float: boolean; readonly footM: number; readonly floatM: number; /** How many more guests come for the float. */ readonly floatMore: number }[]
+  /** And how many more for one place in the sky, and for the ride. */
+  readonly skyMore: number
+  readonly rideMore: number
   /** What rockets could go up over. */
   readonly sky: readonly { readonly id: number; readonly name: string; readonly on: boolean }[]
   readonly rides: readonly { readonly id: number; readonly name: string }[]
@@ -58,9 +61,12 @@ export function lastDayView(run: Run, picked: Partial<LastDayAsked>): LastDayVie
   const can = LAST_DAY.told.map((_, ahead) => ahead).filter((ahead) => !['late', 'months'].includes(lastDayRefused(run, { walk: [], sky: [], ride: null, face: null, ahead }) ?? ''))
   const wish = picked.ahead ?? (named ? named.on - park.day : 1), ahead = can.includes(wish) ? wish : can[0] ?? 0, asked = { ...free, ahead }
   const costM = lastDayM(park, asked), moreM = costM - (named?.paidM ?? 0), way = walkWay(park), draws = sightsOf(park).reduce((n, s) => n + s.guests, 0)
+  /** For so many $M more on it (running/lastDay.ts drawsMore). */
+  const brings = (m: number): number => Math.round(draws * LAST_DAY.perM * m)
   const order = attentionOrder(park).map((a) => a.pen), pens = [...park.pens].sort((a, b) => (order.indexOf(a.id) + 1 || 99) - (order.indexOf(b.id) + 1 || 99))
   return {
-    who: pens.map((p) => { const i = asked.walk.findIndex((w) => w.pen === p.id); const coat = p.coat ?? bornCoat(p.genes); return { pen: p.id, name: p.name, species: p.species, ...(coat ? { coat } : {}), ...(p.genes ? { genes: p.genes } : {}), at: i < 0 ? null : i + 1, float: asked.walk[i]?.float ?? false, footM: walkM(p.species, false), floatM: walkM(p.species, true) } }),
+    who: pens.map((p) => { const i = asked.walk.findIndex((w) => w.pen === p.id); const coat = p.coat ?? bornCoat(p.genes); return { pen: p.id, name: p.name, species: p.species, ...(coat ? { coat } : {}), ...(p.genes ? { genes: p.genes } : {}), at: i < 0 ? null : i + 1, float: asked.walk[i]?.float ?? false, footM: walkM(p.species, false), floatM: walkM(p.species, true), floatMore: brings(walkM(p.species, true) - walkM(p.species, false)) } }),
+    skyMore: brings(LAST_DAY.skyM), rideMore: brings(LAST_DAY.rideM),
     sky: [...pens.map((p) => ({ id: p.id, name: p.name })), ...rides].map((x) => ({ ...x, on: asked.sky.includes(x.id) })),
     rides, asked, costM, moreM, haveM: cashOf(run), refused: lastDayRefused(run, asked), named, same: named !== null && alike(asked, named, park.day), way: way?.cells ?? [],
     months: can.map((n) => ({ ahead: n, month: park.day + n + 1, more: Math.round(draws * (RUN_CLOSING.goodbye + drawsMore(costM, named && n + park.day > named.hung ? n + park.day - named.hung : n))) })),
@@ -99,12 +105,12 @@ const T = {
   month: (month: number): string => monthNamed(month),
   who: 'In the parade',
   /** On the button of one that goes on foot, before what a float costs more; and of one that has a float, before what comes back. */
-  foot: 'Add a float',
-  float: 'Remove float',
+  foot: 'Decorated wagon',
+  float: 'Remove wagon',
   sooner: (name: string): string => `Move ${name} up`,
   nobody: 'No parade.',
   /** Over a row of names: whose pen, or which ride. */
-  sky: 'Fireworks above:',
+  sky: 'Fireworks over:',
   each: (m: string): string => `${m} each`,
   ride: 'Ride at the end',
   noRide: 'None',

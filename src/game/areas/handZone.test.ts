@@ -1,0 +1,120 @@
+/** Which of his zones the pointer means for what is in his hand (far-faults 696: he was sent to move the map to land that lay before his eyes). */
+import { describe, expect, it } from 'vitest'
+import { areaAct, tryAct, type AreaAct } from '../../core/areas/acts.ts'
+import { readIsle } from '../../core/areas/reading.ts'
+import { areaName, areaOf, withArea, type Isle } from '../../core/areas/state.ts'
+import { lastStep, takenBack } from '../../core/areas/undo.ts'
+import { areaSpec, SQUARE_M, type HeartId } from '../../core/data/areas.ts'
+import { SCENERY } from '../../core/data/scenery.ts'
+import { colOf, rowOf } from '../../core/data/squares.ts'
+import { TURNS, cellOf } from '../../core/frontback/park.ts'
+import { SH, SW } from '../../core/frontback/pieces.ts'
+import { AT, LAND, ZONES } from '../../core/testing/zonesThere.ts'
+import type { Tool } from './areasUi.ts'
+import { handZone, keptIn, noneThere } from './handZone.ts'
+
+const middle = (q: number): { readonly x: number; readonly z: number } => ({ x: (colOf(q) + 0.5) * SQUARE_M, z: (rowOf(q) + 0.5) * SQUARE_M })
+const rich: Isle = { ...LAND, cashM: 900 }
+
+describe('the zone he points at', () => {
+  it('is the one whose square it is, for every square he has and whichever zone he comes from', () => {
+    for (const { id, squares } of ZONES) for (const q of squares) for (const was of ZONES) expect(handZone(LAND, middle(q), was.id, null)).toEqual({ on: id, out: false })
+  })
+  it('changes at the line itself, and nowhere before it', () => {
+    let lines = 0
+    for (const { id, squares } of ZONES) for (const q of squares) {
+      const next = ZONES.find((z) => z.id !== id && z.squares.some((o) => rowOf(o) === rowOf(q) && colOf(o) === colOf(q) + 1))
+      if (!next) continue
+      lines++
+      const x = (colOf(q) + 1) * SQUARE_M, { z } = middle(q)
+      expect([handZone(LAND, { x: x - 0.1, z }, next.id, null).on, handZone(LAND, { x, z }, id, null).on]).toEqual([id, next.id])
+    }
+    expect(lines).toBeGreaterThan(0)
+  })
+  it('is the last one over ground that is nobody’s, and with no pointer: a finger that is lifted', () => {
+    const his = new Set(ZONES.flatMap((z) => z.squares)), wild = Array.from({ length: 96 }, (_, q) => q).find((q) => !his.has(q))!
+    for (const at of [middle(wild), { x: -50, z: 40 }, null]) expect(handZone(LAND, at, AT.safari, null)).toEqual({ on: AT.safari, out: false })
+  })
+  it('is its own for what stays, which is out over any other of his and over no wild land', () => {
+    const [a, b] = ZONES, his = new Set(ZONES.flatMap((z) => z.squares)), wild = Array.from({ length: 96 }, (_, q) => q).find((q) => !his.has(q))!
+    expect(handZone(LAND, middle(b!.squares[0]!), a!.id, a!.id)).toEqual({ on: a!.id, out: true })
+    expect(handZone(LAND, middle(a!.squares[0]!), a!.id, a!.id)).toEqual({ on: a!.id, out: false })
+    expect(handZone(LAND, middle(wild), a!.id, a!.id)).toEqual({ on: a!.id, out: false })
+  })
+})
+
+const NEW: readonly Tool[] = [{ kind: 'crate', key: 1 }, { kind: 'pen', species: 'gallimimus' }, { kind: 'building', what: 'yard' }, { kind: 'building', what: 'station' }, { kind: 'resort' }, { kind: 'nursery' }, { kind: 'range', id: null, give: false }, { kind: 'loop' }, { kind: 'mast' }, { kind: 'lookout' }]
+/** The first place in a zone that takes it. */
+function first(isle: Isle, area: HeartId, make: (corner: number, turn: (typeof TURNS)[number]) => AreaAct): AreaAct {
+  for (let y = 0; y < 18; y++) for (let x = 0; x < 28; x++) for (const turn of TURNS) if (areaAct(isle, make(cellOf(x, y), turn)).ok) return make(cellOf(x, y), turn)
+  throw new Error(`no place in ${area}`)
+}
+const did = (isle: Isle, act: AreaAct): Isle => { const out = areaAct(isle, act); if (!out.ok) throw new Error(JSON.stringify(out.refusal)); return out.isle }
+
+describe('what stays in its zone', () => {
+  it('nothing that is new, till it is begun', () => {
+    for (const t of NEW) { expect(keptIn(rich, t, AT.stables, AT.safari, false)).toBeNull(); expect(keptIn(rich, t, AT.stables, AT.safari, true)).toBe(AT.safari) }
+  })
+  it('a house that is moved, a field that is enlarged; and not an animal, which goes by road', () => {
+    const pens = did(rich, first(rich, AT.stables, (corner, turn) => ({ do: 'site', area: AT.stables, action: { type: 'pen', species: 'gallimimus', corner, turn, fence: 'wire' } })))
+    const both = did(pens, first(pens, AT.stables, (corner, turn) => ({ do: 'site', area: AT.stables, action: { type: 'building', kind: 'yard', corner, turn } }))), { site } = areaOf(both, AT.stables)!
+    expect(keptIn(both, { kind: 'move', id: site.pens.at(-1)!.id, from: AT.stables }, AT.stables, AT.stables, false)).toBeNull()
+    expect(keptIn(both, { kind: 'move', id: site.buildings.at(-1)!.id, from: AT.stables }, AT.stables, AT.stables, false)).toBe(AT.stables)
+    for (const t of [{ kind: 'range', id: 4, give: false }, { kind: 'resort', moving: 3 }, { kind: 'nursery', moving: 3 }, { kind: 'lookout', moving: 3 }] as const) expect(keptIn(both, t, AT.aviary, AT.aviary, false)).toBe(AT.aviary)
+  })
+})
+
+describe('a zone whose tray has none of the kind', () => {
+  const read = readIsle(rich), there = (id: HeartId) => read.areas.find((a) => a.area.id === id)!
+  it('says so in one sentence, and of what every tray has says nothing', () => {
+    for (const { id } of ZONES) for (const t of NEW.filter((x) => !['loop', 'mast', 'lookout'].includes(x.kind))) expect(noneThere(rich, there(id), t)).toBeNull()
+    for (const t of [{ kind: 'mast' }, { kind: 'lookout' }] as const) { expect(noneThere(rich, there(AT.aviary), t)).toBeNull(); expect(noneThere(rich, there(AT.stables), t)).toBe(`No net in ${areaName(rich, AT.stables).replace(/^The /, 'the ')}.`) }
+    expect(noneThere(rich, there(AT.stables), { kind: 'loop' })).toBeNull()
+    expect(noneThere(rich, there(AT.safari), { kind: 'loop' })).toMatch(/^No trail in .*\.$/)
+  })
+  it('says how many animals a garden and rides want there, and with so many they are there', () => {
+    for (const [zone, wants] of [[AT.safari, { hedge: 1, ride: 3 }], [AT.aviary, { hedge: 1, ride: 1 }]] as const) for (const t of ['hedge', 'ride'] as const) {
+      let isle = rich
+      for (let n = 0; n < wants[t]; n++) {
+        expect(noneThere(isle, readIsle(isle).areas.find((a) => a.area.id === zone)!, t)).toBe(`${areaName(isle, zone)} needs ${wants[t] === 1 ? 'an animal' : `${wants[t]} animals`} first.`)
+        isle = { ...did(isle, first(isle, zone, (corner, turn) => ({ do: 'site', area: zone, action: { type: 'pen', species: 'gallimimus', corner, turn, fence: 'wire' } }))), cashM: 900 }
+      }
+      expect(noneThere(isle, readIsle(isle).areas.find((a) => a.area.id === zone)!, t)).toBeNull()
+    }
+  })
+})
+
+describe('a piece of the garden taken over the line', () => {
+  /** The first spot of a zone that takes such a piece. */
+  const spot = (isle: Isle, area: HeartId): number => {
+    for (let s = 0; s < SW * SH; s++) if (areaAct(isle, { do: 'site', area, action: { type: 'decor', take: [], put: [{ kind: 'bench', spot: s, turn: 'south', look: 0, ink: 0 }] } }).ok) return s
+    throw new Error('no spot')
+  }
+  const pen = (isle: Isle, area: HeartId): Isle => did(isle, first(isle, area, (corner, turn) => ({ do: 'site', area, action: { type: 'pen', species: 'gallimimus', corner, turn, fence: 'wire' } })))
+  const lived = pen(pen(rich, AT.stables), AT.safari), put = { kind: 'bench', spot: spot(lived, AT.stables), turn: 'south', look: 0, ink: 0 } as const
+  const set = did(lived, { do: 'site', area: AT.stables, action: { type: 'decor', take: [], put: [put] } }), piece = areaOf(set, AT.stables)!.site.decor!.at(-1)!
+  const over: AreaAct = { do: 'replant', area: AT.safari, from: AT.stables, piece: piece.id, put: { ...put, spot: spot(set, AT.safari) } }
+
+  it('stands there and no longer here, for what it costs to move it where it stood', () => {
+    const now = did(set, over)
+    expect(areaOf(now, AT.stables)!.site.decor ?? []).toHaveLength(0)
+    expect(areaOf(now, AT.safari)!.site.decor!.at(-1)).toMatchObject({ kind: 'bench', spot: over.do === 'replant' ? over.put.spot : -1 })
+    expect(set.cashM - now.cashM).toBeCloseTo(0, 6)
+    // Another month it brings back less than a new one costs, there as here.
+    const later = { ...set, day: set.day + 1 }, near = spot(later, AT.stables), here = tryAct(later, { do: 'site', area: AT.stables, action: { type: 'decor', take: [piece.id], put: [{ ...put, spot: near }] } }), there = tryAct(later, over)
+    expect(here.ok && there.ok && there.priceM).toBeCloseTo(here.ok ? here.priceM : NaN, 6)
+    expect(here.ok && here.priceM).toBeGreaterThan(0)
+    expect(here.ok && here.priceM).toBeLessThan(SCENERY.bench.priceM)
+  })
+  it('is had back whole with one press', () => {
+    const done = [{ act: over, before: set }], i = lastStep(done)
+    expect(i).toBe(0)
+    const back = takenBack(done, i, set.day)!.isle
+    expect(areaOf(back, AT.stables)!.site.decor!.map((p) => p.id)).toEqual([piece.id])
+    expect(areaOf(back, AT.safari)!.site.decor ?? []).toHaveLength(0)
+  })
+  it('one that came with its animal stays by it', () => {
+    const area = areaOf(set, AT.stables)!, came = withArea(set, { ...area, site: { ...area.site, decor: [{ ...piece, kind: 'statue', came: true }] } })
+    expect(areaAct(came, over).ok).toBe(false)
+  })
+})

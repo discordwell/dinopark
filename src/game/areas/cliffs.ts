@@ -25,7 +25,8 @@ import type { TrainNow } from '../running/coasterHand.ts'
 import { mid } from './areaEntities.ts'
 import { YAW } from '../../core/frontback/meadow.ts'
 
-const HEAD = CLIFF.cragTopM + CLIFF.mastM
+/** A mast's head over the ground, metres. */
+export const HEAD = CLIFF.cragTopM + CLIFF.mastM
 export const pinOf = (cell: number): Pin => ({ ...mid(cell), y: HEAD })
 const cut = (draw: (m: Cut) => void): AssetInstance => { const m = new Cut(lookStock('builder')); draw(m); return instance(m.finish()) }
 

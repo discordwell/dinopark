@@ -8,12 +8,12 @@ import { DEARER, HATCHERY, LAB, LETTERS, LOAN, LOTS, MARKET, MOVE_IN, NET, NURSE
 import { FB_SPECIES, MOVE, NAME_MAX, type FenceKind } from '../data/frontBack.ts'
 import { bornCoat, genesOf, givesOf, ofItsKind, statsOf, type Genes } from '../data/genes.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../data/island.ts'
-import { act, type Action, type Laid, type Refusal } from '../frontback/actions.ts'
+import { act, type Action, type Laid, type Put, type Refusal } from '../frontback/actions.ts'
 import { lastSold } from '../frontback/sold.ts'
 import type { Furnished } from '../frontback/packing.ts'
 import { DAY_TICKS } from '../running/clock.ts'
 import { KIND, inParcel, isSolid, squareCells, type FbGround, type FbPiece, type Turn } from '../frontback/park.ts'
-import { cornerSpot, settled, spotAt, sxOf, syOf } from '../frontback/pieces.ts'
+import { cornerSpot, isBound, settled, spotAt, sxOf, syOf } from '../frontback/pieces.ts'
 import { layGates } from '../frontback/grounds.ts'
 import { coastersClear } from '../frontback/coasterAct.ts'
 import { fromCrate, linesClear, type LineAction } from '../frontback/lineAct.ts'
@@ -102,6 +102,8 @@ export type AreaAct =
   | { readonly do: 'refill'; readonly area: HeartId; readonly pen: number; readonly species: SpeciesId }
   /** A pen's animal by road from one area to a new pen in another, in one click: crated up there and let out here. */
   | { readonly do: 'rehouse'; readonly area: HeartId; readonly from: HeartId; readonly pen: number; readonly corner: number; readonly turn: Turn }
+  /** A piece of the garden taken up in one area and set down in another, in one click: what the two cost one after the other. */
+  | { readonly do: 'replant'; readonly area: HeartId; readonly from: HeartId; readonly piece: number; readonly put: Put }
   /** Men sent for one that got away and has been seen (R331): they are back the morning after, with it or without. */
   | { readonly do: 'fetch'; readonly lost: number }
   /** One in its crate sold, for what a pen's animal sells for. */
@@ -328,6 +330,15 @@ export function areaAct(isle: Isle, a: AreaAct, tick = isle.day * DAY_TICKS): Ar
     const out = areaAct({ ...crated.isle, cashM: LENT_M }, { do: 'uncrate', area: a.area, crate: key, corner: a.corner, turn: a.turn })
     // One opening of one crate: it is packed and unpacked in the same hour.
     return out.ok ? pay({ ...out.isle, cashM: isle.cashM }, crated.priceM + out.priceM - MOVE_IN.crateM, out.laid) : out
+  }
+  if (a.do === 'replant') {
+    const piece = areaOf(isle, a.from)?.site.decor?.find((p) => p.id === a.piece)
+    if (a.from === a.area) return no({ code: 'same' })
+    if (!piece || isBound(piece)) return no({ code: 'unknown', id: a.piece })
+    const up = areaAct({ ...isle, cashM: LENT_M }, { do: 'site', area: a.from, action: { type: 'decor', put: [], take: [a.piece] } })
+    if (!up.ok) return up
+    const out = areaAct({ ...up.isle, cashM: LENT_M }, { do: 'site', area: a.area, action: { type: 'decor', put: [a.put], take: [] } })
+    return out.ok ? pay({ ...out.isle, cashM: isle.cashM }, up.priceM + out.priceM, out.laid) : out
   }
   if (a.do === 'breed') {
     const name = goodName(a.name, BREED.nameMax)

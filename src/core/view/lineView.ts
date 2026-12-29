@@ -20,7 +20,7 @@ import { COASTER_HAND, WILL_NOT } from './coasterWords.ts'
 import { BROUGHT_TO, HUNT_SAYS, LINE_CARD, LINE_HAND, LINE_STUCK, LINE_THRILL, MARK_SAYS, REACTS, RIDE_SAYS, SIGHT_CALLED, STATUE_CALLED, TOO_FAR, WORKS_CALLED } from './lineWords.ts'
 import { namesOf } from './runWords.ts'
 import { mouthsTo, placeBy, placeFault, waysAcross } from '../frontback/tunnelWay.ts'
-import { glassBy, inGlassWay, lineTunnels, mouthsIn, placeAt } from '../frontback/tunnel.ts'
+import { glassBy, inGlassWay, lineTunnels, mouthsIn, placeAt, type Place } from '../frontback/tunnel.ts'
 import { furnitureOf } from '../frontback/scenery.ts'
 import { stirs } from '../frontback/coasterRead.ts'
 import { cableBy } from '../frontback/overhead.ts'
@@ -60,8 +60,8 @@ export interface Aim {
   readonly instead?: true
   /** With a fault: the tower nearest the pointer that would do, for the hand to show in gold; null where none in reach does. */
   readonly would?: LinePost | null
-  /** The pointer is over a home the cable could go right through instead (R351). */
-  readonly offers?: true
+  /** With a fault: the pointer is over something the cable could go right through instead (R351), and what that is. */
+  readonly offers?: Place['kind']
 }
 
 /** The line as this click leaves it. */
@@ -111,7 +111,7 @@ export function aimAt(park: FbPark, hold: Hold, at: { readonly x: number; readon
   const over = aimOver(park, hold.next === 'glass' ? { ...hold, next: 'low' } : hold, at), place = over && last ? placeAt(park, cellOf(Math.floor(at.x), Math.floor(at.y))) : undefined
   // Where no tower does, the nearest that would (day-7, D372: "no tower may stand in the meadow", "No cabin turns as sharply as that", fifteen tries).
   const aim = over?.fault && last && hold.next !== 'station' && over.fault.code !== 'half-line' ? { ...over, would: nearestTower(park, hold, at) } : over
-  return aim && place?.lives && !aim.closes && !placeFault(park, place, 0, own) && !mouthsIn(hold.posts).some((i) => lineTunnelAt(park, hold.posts, i, own) === place.key) ? { ...aim, offers: true } : aim
+  return aim?.fault && aim.fault.code !== 'span' && place && (place.lives || place.kind === 'water') && !aim.closes && !placeFault(park, place, 0, own) && !mouthsIn(hold.posts).some((i) => lineTunnelAt(park, hold.posts, i, own) === place.key) ? { ...aim, offers: place.kind } : aim
 }
 /** The tower nearest a place that the line can go on to with one cable; null where nothing in reach takes one. */
 function nearestTower(park: FbPark, hold: Hold, at: { readonly x: number; readonly y: number }): LinePost | null {
@@ -289,7 +289,7 @@ export interface HandRow { readonly icon: 'view' | 'eye' | 'paw' | 'money' | 'fl
 /** The lines under the hand: the price, what this click would show, what it would spoil; or why it cannot be. `cashM` is what he has: an area's own purse holds nothing. */
 export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReading | null, before: LineReading | null, does: LineDoes, cashM: number): HandRow[] {
   const row = (icon: HandRow['icon'], text: string, bad = false): HandRow => ({ icon, text, bad })
-  const through = aim.offers ? [row(null, TUNNEL_HAND.offer)] : []
+  const through = aim.offers ? [row(null, TUNNEL_HAND.offer(aim.offers))] : []
   if (aim.fault) {
     const { code } = aim.fault
     if (aim.fault.code === 'glass') return [row(null, glassSays(park, aim.fault), true)]
@@ -324,7 +324,6 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
     if (hold.next === 'glass' && stirred.length) out.push(row(null, COASTER_HAND.stirs(namesOf(stirred.map((a) => a.name))), true))
     else if (hold.next === 'glass' && !comes.length && shy) out.push(row(null, WILL_NOT[shy.why](shy.name), true))
   }
-  out.push(...through)
   return out
 }
 

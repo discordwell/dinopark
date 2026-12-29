@@ -16,6 +16,7 @@ import { playRunning } from './play.ts'
 import { offerView, packSays, waitsView } from '../view/runView.ts'
 import { CLOSING_LINE, PACK_READY } from '../view/runWords.ts'
 import { settled } from './rounds.ts'
+import { sightsOf } from './sights.ts'
 import { enter, replay, runs, tickRun, type Entry } from './step.ts'
 import { cashOf, type Offer, type Run } from './state.ts'
 
@@ -172,6 +173,19 @@ describe('the closing year', () => {
     while (run.tick < o.until + 1 && runs(run)) tickRun(run)
     expect(run.shut.has(o.pen)).toBe(false)
     expect(fameOf(run, o.pen)).toBeCloseTo(1 + RUN_OFFERS.fame[kind], 9)
+    // Whoever has the same pen after them adds to it: a class after the film crew had made it fewer.
+    run.offer = { ...o, kind: kind === 'film' ? 'class' : 'film', until: run.tick + 1 }
+    expect(yes(run)).toBe(true)
+    run.tick += 1
+    expect(fameOf(run, o.pen)).toBeCloseTo(1 + RUN_OFFERS.fame.film + RUN_OFFERS.fame.class, 9)
+  })
+  // 17, 18 of the strangers' pictures, 2026-12-29: "a school class wants the pen without paying", and no number for the guests it is paid in.
+  it('says on the yes how many more guests a month the visit brings', () => {
+    const run = closing(1), more = (kind: 'film' | 'class'): number => { const o = standing(run, kind), s = sightsOf(run.park).find((x) => x.pen === o.pen)!; expect(offerView(run)!.guests! / (s.guests * RUN_OFFERS.fame[kind])).toBeCloseTo(pull(run), 0); return offerView(run)!.guests! }
+    expect(more('film')).toBeGreaterThan(0)
+    expect(more('class')).toBeGreaterThan(0)
+    standing(run, 'buyer')
+    expect(offerView(run)!.guests).toBeUndefined()
   })
 
   it('leaves behind the sign or the statue that was given away, for the sum named and no more', () => {

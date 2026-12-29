@@ -10,7 +10,8 @@ import type { Action } from '../../core/frontback/actions.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { cellOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { rideById } from '../../core/frontback/rides.ts'
-import type { HandRow, LineDoes } from '../../core/view/lineView.ts'
+import type { CoasterHold } from '../../core/view/coasterView.ts'
+import type { HandRow, Hold, LineDoes } from '../../core/view/lineView.ts'
 import { RIDE_GROUPS } from '../../core/view/lineWords.ts'
 import type { SoundName } from '../../contract/view.ts'
 import type { Placed } from '../builder/gondolaScene.ts'
@@ -89,7 +90,16 @@ export interface OneRideHost extends RideHost {
 /** A station that plays its tune to whoever is near. */
 export interface Tuned { readonly tune: LineTune; readonly at: { readonly x: number; readonly z: number } }
 
+/** A new ride in the hand, before its first station stands: as he has turned it, and the drawing it is after. */
+export type FreshRide = { readonly kind: 'line'; readonly hold: Hold } | { readonly kind: 'coaster'; readonly hold: CoasterHold }
+
 export interface RideHand {
+  /** On the island: the new ride in this hand, for the same hand over the ground beside this one; null with none, and with one that is begun. */
+  fresh(): FreshRide | null
+  /** It has gone over there, without a word. */
+  gives(): void
+  /** It has come over here; false where one of its kind lies half laid on this ground, for there is one at a time. */
+  takes(ride: FreshRide): boolean
   shelf(): Shelf
   shelfDid(action: string, data: DOMStringMap): void
   /** A ride is in hand: clicks are its own. */
@@ -185,6 +195,9 @@ export function createRideHand(host: RideHost): AllRides {
 
   return {
     drawnOn: () => new Set([...line.drawnOn(), ...coaster.drawnOn()]),
+    fresh: () => line.fresh() ?? coaster.fresh(),
+    gives() { for (const h of both) h.gives() },
+    takes: (ride) => (ride.kind === 'line' ? line : coaster).takes(ride),
     shelf() {
       const a = line.shelf(), b = host.coasters() || host.park().coasters?.length ? coaster.shelf() : null
       if (!b) return { ...a, tiles: grouped(a.tiles, RIDE_GROUPS) }

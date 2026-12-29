@@ -243,6 +243,9 @@ export const isKept = (p: Pick<FbPiece, 'kind' | 'plate'>): boolean => p.kind ==
 /** What there is only one of: his own words are on it, a moment is cut in it, or it was given to him. Taken up, it waits in a crate, where any other is sold (day-3, D75: "He only wanted a ride"). */
 export const isDear = (p: Pick<FbPiece, 'kind' | 'plate' | 'of'>): boolean => GIVEN.has(p.kind) || p.plate !== undefined || p.of?.moment !== undefined
 
+/** Taken up, it waits in a crate on its own ground or by its animal there, and is stood up out of that for nothing: it is moved on that ground, and not into another zone of the island. */
+export const isBound = (p: Pick<FbPiece, 'kind' | 'plate' | 'came' | 'from'>): boolean => GIVEN.has(p.kind) || (isKept(p) && costNothing(p))
+
 /** The scenery that still has its ground, and what the pieces something was built over bring back; a kept one goes into a crate and brings back nothing. */
 export const settled = (park: Settling): Settled => settledBy(park, (p) => unfit(park, p) === null)
 export interface Settled { readonly decor: readonly FbPiece[] | undefined; readonly crated: readonly FbPiece[] | undefined; readonly backM: number }

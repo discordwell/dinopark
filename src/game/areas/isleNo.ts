@@ -6,7 +6,7 @@ import type { AreaAct, AreaRefusal } from '../../core/areas/acts.ts'
 import { OWN_DAY_NO } from '../../core/view/ownDayView.ts'
 import { lent } from '../../core/areas/site.ts'
 import { othersOf } from '../../core/areas/others.ts'
-import { areaOf, type Area, type Isle } from '../../core/areas/state.ts'
+import { areaName, areaOf, type Area, type Isle } from '../../core/areas/state.ts'
 import { HATCHERY, NET, RANGE, type HeartId } from '../../core/data/areas.ts'
 import type { Refusal } from '../../core/frontback/actions.ts'
 import { KIND, isPath } from '../../core/frontback/park.ts'
@@ -58,15 +58,13 @@ const OWN: { readonly [C in Own]: By<C> } = {
   room: (r, { a }) => (a.do === 'mast' ? `The net would hold only ${r.room} of ${r.have} pteranodons.` : r.room >= NET.flyersMost ? `Only ${NET.flyersMost} pteranodons per zone.` : 'The net is full: add a mast.'),
 }
 
-/** What any zone's tray has: an animal, a building, a resort, one out of its crate. What moves stays in its zone, and a garden, a ride, a net or a nursery is not to be had in each of them. */
-const inEveryTray = (a: AreaAct): boolean => a.do === 'uncrate' || (a.do === 'resort' && a.moving === undefined) || (a.do === 'site' && (a.action.type === 'pen' || a.action.type === 'building'))
-/** Of a plot in this zone's frame that another zone of his has: its name. */
-const elsewhere = (isle: Isle, a: AreaAct, r: AreaRefusal): string | null =>
-  r.code === 'parcel-closed' && 'area' in a ? partNo({ about: { others: othersOf(isle, a.area as HeartId, (zone) => SAY.partOf(zone, inEveryTray(a))) } }, r) : null
+/** It reaches over the line, onto a plot in this zone's frame that another zone of his has. */
+const overLine = (isle: Isle, a: AreaAct, r: AreaRefusal): string | null =>
+  r.code === 'parcel-closed' && 'area' in a ? partNo({ about: { others: othersOf(isle, a.area as HeartId, SAY.inside(areaName(isle, a.area as HeartId))) } }, r) : null
 
 /** Beside what is in hand; `turnsItself`: every way round was tried there. */
 export const handNo = (isle: Isle, a: AreaAct, r: AreaRefusal, turnsItself = false): string =>
-  r.code === 'cash' ? NO_WHY.cash(money(r.priceM), money(isle.cashM)) : r.code in OWN ? isleNo(isle, a, r) : elsewhere(isle, a, r) ?? zooNo(r.code as Refusal['code'], turnsItself) ?? isleNo(isle, a, r)
+  r.code === 'cash' ? NO_WHY.cash(money(r.priceM), money(isle.cashM)) : r.code in OWN ? isleNo(isle, a, r) : overLine(isle, a, r) ?? zooNo(r.code as Refusal['code'], turnsItself) ?? isleNo(isle, a, r)
 
 /** At the thing pressed: a sentence for every refusal there is. */
 export function isleNo(isle: Isle, a: AreaAct, r: AreaRefusal, purse: Purse = islePurse(isle)): string {
@@ -79,5 +77,5 @@ export function isleNo(isle: Isle, a: AreaAct, r: AreaRefusal, purse: Purse = is
   }
   // What is in the way is called by the island's own names for it.
   if (area && r.code === 'occupied') { const k = area.site.kind[r.cell]!; return NO_WHY.inTheWay(isPath(k) ? 'a path' : k === KIND.lane ? 'a staff path' : THING(area, area.site.owner[r.cell]!)) }
-  return elsewhere(isle, a, r) ?? noSays(area ? lent(area, isle.day) : lent(isle.areas[0]!, isle.day), a.do === 'site' ? a.action : null, r as Refusal, purse)
+  return overLine(isle, a, r) ?? noSays(area ? lent(area, isle.day) : lent(isle.areas[0]!, isle.day), a.do === 'site' ? a.action : null, r as Refusal, purse)
 }

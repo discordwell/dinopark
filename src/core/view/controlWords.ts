@@ -28,8 +28,8 @@ export const CALLS = {
   /** One that only eats leaves: over the button that clears. */
   quiet: (it: string): string => `Clear the guests around ${it}. Keepers then bring it back.`,
 } as const
-/** On a team's card, before the seconds till it is where it was sent. */
-export const THERE_IN = 'there in'
+/** On a team's card, before the seconds till it has whom it was sent to; without a name it was sent to a place. "There in 34 s" stood beside two other countdowns (26 of the strangers' pictures, 2026-12-29). */
+export const REACH_IN = (name?: string): string => (name ? `reach ${name} in` : 'arrive in')
 /** On a team's card while it is on the road, or at it. */
 export const TEAM_IS = { nobody: 'all hurt', noWay: 'no route' } as const
 /** Under an animal, by what it is about: behind the keepers, asleep, or walking home by itself. */

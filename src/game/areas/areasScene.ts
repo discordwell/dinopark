@@ -64,7 +64,9 @@ export interface AreasScene {
     readonly full: boolean
     readonly skip: number
     readonly held: Held | null
-    /** Something is in the hand. */
+    /** It is held over the zone next door (handZone.ts): where the corner of that one lies from that of the one in view, metres. */
+    readonly heldOff?: { readonly x: number; readonly z: number } | null
+    /** Something is in the hand: the land lies flat, and that of the zones beside it, for there it goes down as well. */
     readonly level: boolean
     /** Seconds of the first speed since the nearest landing, or before it (below nothing); null: no plane about. */
     readonly plane: number | null
@@ -378,7 +380,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, active, full, skip, held, plane: flight, tail, fell, lies, camps = [], town, hour, life, crates, about, beside = [], also, level, lens = null, dark = 0, lamps = [], quiet = [] }) {
+    frame({ seconds, areas, active, full, skip, held, heldOff = null, plane: flight, tail, fell, lies, camps = [], town, hour, life, crates, about, beside = [], also, level, lens = null, dark = 0, lamps = [], quiet = [] }) {
       const seated = lens === 'soon' ? null : lens, alive = new Map(seated ? [] : beside.map((b) => [b.id, b]))
       clock += seconds
       paintTail(tail ?? null)
@@ -419,7 +421,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       fly(flight)
       drive(areas)
       haul(life)
-      st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open: true, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z }, quiet })
+      st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, heldOff, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open: true, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z }, quiet })
       // Those beside it, each at its own corner: the ground under all of them is the island's one.
       for (const a of shown) {
         const its = alive.get(a.area.id)
@@ -427,7 +429,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
         const s = stageFor(a.area.id), at = areaSpec(a.area.id)
         // One whose turn it is not stands as it was drawn last (createTurns); one not here yet is drawn whatever its turn.
         const by = its.at ?? (s.root.parent === root ? null : { life, seconds })
-        if (by) s.draw(a, by.life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip: -1, held: null, occupied: false, crates, about: its.about, also: its.also, open: true, wall: by.seconds, looks: { x: view.x - at.x, z: view.z - at.z }, quiet: quietPens(a.area.site, view.half, []).map(boardHangs) })
+        if (by) s.draw(a, by.life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip: -1, held: null, occupied: false, crates, about: its.about, also: its.also, open: true, level, wall: by.seconds, looks: { x: view.x - at.x, z: view.z - at.z }, quiet: quietPens(a.area.site, view.half, []).map(boardHangs) })
         if (s.root.parent !== root) root.add(s.root)
         s.root.position.set(at.x - base.x, 0, at.z - base.z)
       }
