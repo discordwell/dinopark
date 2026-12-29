@@ -1,10 +1,12 @@
-/** One island for `nightGround.ts --things`, loaded by it as Vite loads it: a line a zone, `INV` and JSON: its kinds by how each came into the night (things.ts), its staff paths (below.ts), and its ground by day against its ground by night. */
+/** One island for `nightGround.ts --things`: a line a zone, `INV` and JSON: its kinds by how each comes into the night (src/core/convert/compare.ts), what of that nobody has named, its staff paths (below.ts), and its ground by day against its ground by night. */
 import { playIsle } from '../../src/core/areas/play.ts'
 import type { IslePlayer } from '../../src/core/areas/players.ts'
 import { roundTheDome } from '../../src/core/areas/relief.ts'
-import { standsOf } from '../../src/core/areas/night.ts'
+import { areaNight, standsOf } from '../../src/core/areas/night.ts'
 import type { Area, Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
+import { changesOf } from '../../src/core/convert/changes.ts'
+import { differencesOf, owedFor, unnamed } from '../../src/core/convert/compare.ts'
 import { CELL_WORLD_METRES as M } from '../../src/core/data/scale.ts'
 import { KIND, W, cellOf, isLane } from '../../src/core/frontback/park.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
@@ -12,14 +14,14 @@ import { layLeg } from '../../src/core/journey/legs.ts'
 import { groundOf, surfaceAt } from '../../src/core/land/ground.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { createRng } from '../../src/core/rng.ts'
+import { furnish } from '../../src/core/testing/furnishedIsle.ts'
 import { reliefAt, reliefOf } from '../../src/core/view/dayRelief.ts'
 import { belowOf, type Below } from './below.ts'
-import { furnish } from './furnished.ts'
-import { thingsOf, type How } from './things.ts'
 
-/** Of a kind: how many are each way, how far those are that moved (or how high or low), and the reasons given. */
+export type How = 'same' | 'anew' | 'block' | 'moved' | 'changed' | 'missing' | 'added'
+/** Of a kind, or a part of it: how many are each way, how far those are that moved (or how high or low), and the reasons given. */
 export interface Tally { n: Partial<Record<How, number>>; by: number[]; why: Record<string, number> }
-export interface ZoneRow { readonly name: string; readonly zone: string; readonly furnished: boolean; readonly things: Record<string, Tally>; readonly below: Below; readonly ground: Record<string, readonly [level: number, near: number, off: number]>; readonly sight: { readonly lines: number; readonly night: number; readonly day: number } }
+export interface ZoneRow { readonly name: string; readonly zone: string; readonly furnished: boolean; readonly things: Record<string, Tally>; /** Differences in no list. */ readonly unnamed: readonly string[]; readonly below: Below; readonly ground: Record<string, readonly [level: number, near: number, off: number]>; readonly sight: { readonly lines: number; readonly night: number; readonly day: number } }
 
 /** By day's own heights (view/dayRelief.ts) and the night's, at every fourth metre of what is his: within 0.3 m of each other, within 1 m, farther. */
 function groundsOf(area: Area, { level }: BreachAct): ZoneRow['ground'] {
@@ -54,20 +56,30 @@ function sightsOf(area: Area, { level }: BreachAct): ZoneRow['sight'] {
   return out
 }
 
+/** Every thing of the zone by its kind, and by itself each part of a kind that is another. */
+function thingsOf(isle: Isle, id: Area['id'], act: BreachAct): Pick<ZoneRow, 'things' | 'unnamed'> {
+  const { zone } = areaNight(isle, id)!, things: Record<string, Tally> = {}, all = differencesOf(zone, act), changes = changesOf(zone, act), whole = new Map(all.flatMap((d) => (d.part === undefined ? [[d.of, d] as const] : [])))
+  const add = (kind: string, how: How, by?: number, why?: string): void => {
+    const t = (things[kind] ??= { n: {}, by: [], why: {} })
+    t.n[how] = (t.n[how] ?? 0) + 1
+    if (by !== undefined) t.by.push(Math.round(by * 10) / 10)
+    if (why !== undefined) t.why[`${how}: ${why}`] = (t.why[`${how}: ${why}`] ?? 0) + 1
+  }
+  const whyOf = (d: (typeof all)[number]): string | undefined => { const o = owedFor(zone, d); return o ? `${o.why} [${o.step}]` : changes.find((c) => c.does !== 'adds' && c.of === d.of && (c.part === undefined || c.part === d.part))?.why }
+  for (const t of zone.things.values()) { const d = whole.get(t.id); if (d) add(t.kind, d.how, d.by, whyOf(d)); else add(t.kind, t.form?.stands === 'as a block' ? 'block' : 'same') }
+  for (const d of all) if (d.part !== undefined) add(`${zone.things.get(d.of)!.kind}, its ${d.part.replace(/ (north|east|south|west)$/, '')}`, d.how, d.by, whyOf(d))
+  for (const c of changes) if (c.does === 'adds') add(c.what, 'added', undefined, c.why)
+  return { things, unnamed: unnamed(zone, act).map((d) => `${d.of} ${d.part ?? ''} ${d.how} ${d.by?.toFixed(1) ?? ''}`) }
+}
+
 export function islandOf(what: string): void {
   const [seed, days, player, purse, all] = what.split(':') as [string, string, IslePlayer, string, string | undefined], zoo = landingZoo(Number(seed))
   const played = playIsle(Number(seed), { ...zoo, cashM: zoo.cashM * Number(purse) }, player, Number(days), { desk: 'good' }).isle, isle: Isle = all === undefined ? played : furnish(played), j = startJourney(isle)
   for (const [n, id] of j.areas.entries()) {
     const area = isle.areas.find((a) => a.id === id)!
     try {
-      const act = layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area: id } }), things: Record<string, Tally> = {}
-      for (const { kind, how, by, why } of thingsOf(isle, area, act)) {
-        const t = (things[kind] ??= { n: {}, by: [], why: {} })
-        t.n[how] = (t.n[how] ?? 0) + 1
-        if (by !== undefined) t.by.push(Math.round(by * 10) / 10)
-        if (why !== undefined) t.why[`${how}: ${why}`] = (t.why[`${how}: ${why}`] ?? 0) + 1
-      }
-      const row: ZoneRow = { name: `${what} ${id}`, zone: id, furnished: all !== undefined, things, below: belowOf(area, act), ground: groundsOf(area, act), sight: sightsOf(area, act) }
+      const act = layLeg(isle, { ...j, seen: j.areas.slice(0, n + 1), done: j.areas.slice(0, n), leg: { kind: 'area', area: id } })
+      const row: ZoneRow = { name: `${what} ${id}`, zone: id, furnished: all !== undefined, ...thingsOf(isle, id, act), below: belowOf(area, act), ground: groundsOf(area, act), sight: sightsOf(area, act) }
       console.log(`INV ${JSON.stringify(row)}`)
     } catch (e) { console.log(`ERR ${what} ${id} ${String((e as Error).stack).split('\n').slice(0, 4).join(' | ')}`) }
   }

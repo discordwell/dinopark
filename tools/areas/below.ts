@@ -4,7 +4,9 @@
  */
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { Area } from '../../src/core/areas/state.ts'
+import { zoneDay } from '../../src/core/areas/night.ts'
 import { NOT_HIS } from '../../src/core/areas/site.ts'
+import { converted } from '../../src/core/convert/table.ts'
 import { CELL_WORLD_METRES as M } from '../../src/core/data/scale.ts'
 import { KIND, W, cellOf, doorOf, isLane, isPath, penEnds, sideOf, squareCells, xOf, yOf } from '../../src/core/frontback/park.ts'
 import { LEG_GATE } from '../../src/core/data/journey.ts'
@@ -13,7 +15,6 @@ import { ROOM } from '../../src/core/data/room.ts'
 import { PERSON, wayBetween } from '../../src/core/ground/ways.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
 import { alongWay, groundOf, surfaceAt } from '../../src/core/land/ground.ts'
-import { fbPenEnds } from '../../src/game/builder/fbScene.ts'
 
 export type Above = 'plain ground' | 'the staff path itself' | 'his walk' | 'a pen' | 'a house' | 'the river' | 'the riders\' trail' | 'land that is not his'
 export interface Below {
@@ -81,8 +82,11 @@ export interface Below {
 const centre = (c: number): Vec2 => ({ x: (xOf(c) + 0.5) * M, z: (yOf(c) + 0.5) * M })
 const beside = (c: number): number[] => ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).map(([dx, dy]) => cellOf(xOf(c) + dx, yOf(c) + dy)).filter((n) => n >= 0)
 
+/** Where a pen's keepers' gate hangs by day: the middle of its back, on the fence's line (core/convert/day.ts). */
+const gateOf = (area: Area): ReadonlyMap<number, Vec2> => new Map([...converted(zoneDay(area)).things.values()].flatMap((t) => (t.kind === 'keepersDoor' ? [[t.is.pen as number, t.at] as const] : [])))
+
 export function belowOf(area: Area, { level }: BreachAct): Below {
-  const { site } = area, land = level.land!, g = groundOf(land), ride = new Set(area.ride ?? [])
+  const { site } = area, land = level.land!, g = groundOf(land), ride = new Set(area.ride ?? []), hung = gateOf(area)
   const lane = new Set<number>()
   site.kind.forEach((k, c) => { if (isLane(k)) lane.add(c) })
   const joins = (c: number): number[] => beside(c).filter((n) => lane.has(n))
@@ -182,7 +186,7 @@ export function belowOf(area: Area, { level }: BreachAct): Below {
   return {
     pens: site.pens.length, reached: backs.filter((c) => lane.has(c)).length, joined: ways.length, ways: ways.map(Math.round), wayWet: wayOf.filter(({ way }) => way.some(wet)).length, wayRock: wayOf.filter(({ way }) => way.some(rock)).length, wayShared: wayOf.filter(({ c, way }) => way.some((q) => q !== c && backs.includes(q))).length,
     dug: dry.flatMap((d) => (d === undefined ? [] : [Math.round(d * M + M / 2 + ROOM.hatchInsetMetres)])), cannot, hatches: inPens.length, tunnels: tunnels.map(Math.round),
-    gatesAtLane: site.pens.filter((p) => { const h = inPens.find((x) => (x.pen as number) === p.id); return h !== undefined && lane.has(penEnds(p).back) && distance(h.gate.at, fbPenEnds(p).back.gate) < 1.5 }).length,
+    gatesAtLane: site.pens.filter((p) => { const h = inPens.find((x) => (x.pen as number) === p.id); return h !== undefined && lane.has(penEnds(p).back) && distance(h.gate.at, hung.get(p.id)!) < 1.5 }).length,
     openSides: sides((k, c) => (k === KIND.free && site.terrain[c] !== 'water') || isPath(k)), walkSides: sides((k) => isPath(k)),
     yards: yards.length, parts, partsWithoutYard: [...withPen].filter((k) => !withYard.has(k)).length, squares: lane.size, blocks, rings: edges - lane.size + parts - blocks,
     deadEnds: [...lane].filter((c) => joins(c).length <= 1 && !doors.includes(c) && !others.includes(c) && !backs.includes(c)).length, otherDoors: others.length,

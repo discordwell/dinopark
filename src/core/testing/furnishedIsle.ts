@@ -1,18 +1,18 @@
 /**
  * An island whose player builds everything there is to build. The scripted players (areas/players.ts) lay pens, resorts, ranges and a trail, and no garden, ride, tower, nursery or second yard, so a count over
- * them alone says nothing of those. This one lays in every zone of the night, by the rules and wherever it first goes, one of each: tools/areas/nightGround.ts `--furnished`.
+ * them alone says nothing of those. This one lays in every zone of the night, by the rules and wherever it first goes, one of each: the test of the conversion (convert/convert.test.ts) and tools/areas/nightGround.ts `--furnished`.
  */
-import { areaAct, type AreaAct } from '../../src/core/areas/acts.ts'
-import { lent } from '../../src/core/areas/site.ts'
-import { areaOf, type Isle } from '../../src/core/areas/state.ts'
-import { kindOf, type HeartId } from '../../src/core/data/areas.ts'
-import { SCENERY, SCENERY_KINDS } from '../../src/core/data/scenery.ts'
-import { N, TURNS } from '../../src/core/frontback/park.ts'
-import { SH, SW, refusedAt } from '../../src/core/frontback/pieces.ts'
-import { startJourney } from '../../src/core/journey/areas.ts'
-import { createRng } from '../../src/core/rng.ts'
-import { goodCoaster } from '../../src/core/running/coasterBuilders.ts'
-import { goodLine } from '../../src/core/running/lineBuilders.ts'
+import { areaAct, type AreaAct } from '../areas/acts.ts'
+import { lent } from '../areas/site.ts'
+import { areaOf, type Isle } from '../areas/state.ts'
+import { kindOf, type HeartId } from '../data/areas.ts'
+import { SCENERY, SCENERY_KINDS } from '../data/scenery.ts'
+import { N, TURNS } from '../frontback/park.ts'
+import { SH, SW, refusedAt } from '../frontback/pieces.ts'
+import { startJourney } from '../journey/areas.ts'
+import { createRng } from '../rng.ts'
+import { goodCoaster } from '../running/coasterBuilders.ts'
+import { goodLine } from '../running/lineBuilders.ts'
 
 const PURSE = 2000
 

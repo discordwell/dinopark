@@ -1,7 +1,6 @@
 /** Adds up what `nightGround.ts --things` wrote, as tables in Markdown: node tools/areas/thingsTable.ts FILE ... */
 import { readFileSync } from 'node:fs'
-import type { How } from './things.ts'
-import type { ZoneRow } from './thingsRun.ts'
+import type { How, ZoneRow } from './thingsRun.ts'
 
 const lines = process.argv.slice(2).flatMap((f) => readFileSync(f, 'utf8').split('\n')), rows = lines.filter((l) => l.startsWith('INV ')).map((l) => JSON.parse(l.slice(4)) as ZoneRow)
 const HOWS: readonly How[] = ['same', 'anew', 'block', 'moved', 'changed', 'missing']
@@ -13,6 +12,9 @@ const head = (...cells: string[]): void => { say(...cells); say(...cells.map(() 
 const seeds = new Set(rows.map((r) => r.name.split(':')[0])), broke = lines.filter((l) => l.startsWith('ERR'))
 console.log(`${rows.length} zones of ${seeds.size} islands, ${rows.filter((r) => r.furnished).length} of them of a player who builds everything; ${broke.length} could not be laid\n`)
 for (const b of broke.slice(0, 5)) console.log(`    ${b.slice(0, 300)}`)
+const faults = rows.flatMap((r) => r.unnamed.map((u) => `${r.name}: ${u}`))
+console.log(`**Differences that stand in no list: ${faults.length}**, in ${rows.filter((r) => r.unnamed.length > 0).length} zones`)
+for (const f of faults.slice(0, 40)) console.log(`    ${f}`)
 
 const kinds = [...new Set(rows.flatMap((r) => Object.keys(r.things)))].sort()
 console.log('\n## What the day has\n')
@@ -23,18 +25,18 @@ for (const kind of kinds) {
   if (has.length === 0) continue
   const n = (h: How): number => sum(has.map((r) => r.things[kind]!.n[h] ?? 0)), all = sum(HOWS.map(n)), by = has.flatMap((r) => r.things[kind]!.by), why = new Map<string, number>()
   for (const r of has) for (const [w, k] of Object.entries(r.things[kind]!.why)) { const plain = w.replace(/\d+(\.\d+)?/g, '#'); why.set(plain, (why.get(plain) ?? 0) + k) }
-  if (!kind.includes('its ') && !kind.includes('height')) for (const h of HOWS) total[h] = (total[h] ?? 0) + n(h)
+  if (!kind.includes(', its ')) for (const h of HOWS) total[h] = (total[h] ?? 0) + n(h)
   say(kind, has.length, all, ...HOWS.map((h) => (n(h) === 0 ? '' : `${n(h)} (${pct(n(h), all)})`)), by.length === 0 ? '' : `${at(by, 0.5)}, ${Math.max(...by)}`, [...why].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([w, k]) => `${w} (${k})`).join('; '))
 }
 const all = sum(HOWS.map((h) => total[h] ?? 0))
 say('**together**', rows.length, all, ...HOWS.map((h) => `${total[h] ?? 0} (${pct(total[h] ?? 0, all)})`), '', '')
 
 console.log('\n## The same by what it is, its size and height left out\n')
-const GROUPS: readonly (readonly [string, RegExp])[] = [['flowers at the paving\'s edge', /^flowers/], ['his ways, by the square', /, a square$/], ['what the land has', /^land: (?!.*, a square)/], ['lamps, benches, stands by the walk', /^(by the walk|lamp by)/], ['pens, their fences, gates and decks', /^(pen|viewing)/], ['ranges', /^range/], ['rides', /^(coaster|gondola)/], ['garden', /^garden/], ['houses', /./]]
+const GROUPS: readonly (readonly [string, RegExp])[] = [['his ways, by the square', /^(walk|staff|trail)$/], ['what the land has', /^(clump|tree|river|ridge|crag)$/], ['lamps, benches, stands by the walk', /^(lamp|beside)$/], ['pens and their keepers\' doors', /^(pen|emptyPen|keepersDoor)$/], ['ranges', /^range$/], ['rides', /^(coaster|line|passing|glass)$/], ['garden', /^garden/], ['houses', /./]]
 head('what', 'by day', ...HOWS)
-const groupOf = (kind: string): string => (kind.startsWith('land:') ? 'what the land has' : GROUPS.find(([, re]) => re.test(kind))![0]), counted = kinds.filter((k) => !/its |height/.test(k))
-for (const [plain, of] of [['all zones', rows], ['zones of the scripted players alone', rows.filter((r) => !r.furnished)]] as const) for (const [name] of [...GROUPS, ['**all but the flowers**', /./] as const]) {
-  const mine = counted.filter((k) => (name.startsWith('**') ? groupOf(k) !== GROUPS[0]![0] : groupOf(k) === name)), n = (h: How): number => sum(of.flatMap((r) => mine.map((k) => r.things[k]?.n[h] ?? 0))), whole = sum(HOWS.map(n))
+const groupOf = (kind: string): string => GROUPS.find(([, re]) => re.test(kind))![0], counted = kinds.filter((k) => !k.includes(', its ') && rows.some((r) => HOWS.some((h) => (r.things[k]?.n[h] ?? 0) > 0)))
+for (const [plain, of] of [['all zones', rows], ['zones of the scripted players alone', rows.filter((r) => !r.furnished)]] as const) for (const [name] of [...GROUPS, ['**all**', /./] as const]) {
+  const mine = counted.filter((k) => (name.startsWith('**') || groupOf(k) === name)), n = (h: How): number => sum(of.flatMap((r) => mine.map((k) => r.things[k]?.n[h] ?? 0))), whole = sum(HOWS.map(n))
   if (whole > 0) say(`${name}, ${plain}`, whole, ...HOWS.map((h) => (n(h) === 0 ? '' : `${n(h)} (${pct(n(h), whole)})`)))
 }
 

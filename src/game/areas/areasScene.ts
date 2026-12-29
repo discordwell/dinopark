@@ -37,7 +37,7 @@ import { drawWindow, type InAir } from '../builder/lived.ts'
 import { createAround } from './around.ts'
 import type { Beside } from './beside.ts'
 import type { Light as Light_ } from '../running/dusk.ts'
-import { cratesAt } from './areaEntities.ts'
+import { cratesAt } from '../../core/areas/night.ts'
 import { createAreaStage, type About, type Also, type AreaStage, type Held } from './areaStage.ts'
 
 export const SITE_M = { w: W * M, d: H * M }

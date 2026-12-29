@@ -11,7 +11,7 @@
  * - shut: the entrance of a zone by a road, which he has not been to and the night still goes to.
  * `--prints`: each leg's ground as its print, to count between two commits how many are another.
  * `--things`: in place of all that, of each zone every kind of thing the day draws and how the night has it, his staff paths as tunnels, and the day's ground against the night's (thingsRun.ts): a line of JSON a zone,
- * which thingsTable.ts adds up. `--furnished`: every second island is one whose player builds everything there is (furnished.ts).
+ * which thingsTable.ts adds up. `--furnished`: every second island is one whose player builds everything there is (src/core/testing/furnishedIsle.ts).
  */
 import { spawn } from 'node:child_process'
 import type { BreachAct } from '../../src/contract/game.ts'
@@ -111,12 +111,8 @@ const prints = process.argv.includes('--prints'), list = arg('list', '').split('
 
 const things = process.argv.includes('--things')
 if (things && process.argv.includes('--one')) {
-  const { createServer } = await import('vite')
-  // The art gathers its assets with `import.meta.glob`, so it is loaded as Vite loads it.
-  const server = await createServer({ configFile: false, root: process.cwd(), logLevel: 'error', server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true } })
-  const { islandOf } = (await server.ssrLoadModule('/tools/areas/thingsRun.ts')) as typeof import('./thingsRun.ts')
+  const { islandOf } = await import('./thingsRun.ts')
   islandOf(arg('what', ''))
-  await server.close()
   process.exit(0)
 }
 if (process.argv.includes('--one')) {
