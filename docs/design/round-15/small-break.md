@@ -106,14 +106,14 @@ hand), `picture`, `bar`, `map`, `hear`, `look`, `turn`.
 All numbers: `src/core/data/breaks.ts`, in months; one line there says how long a month is. Nothing here asks what day or hour it is.
 
 **Unrest** (`src/core/running/unrest.ts`). Each animal's climbs each month by its temper (its kind, its breeding, whether it has killed), three times as
-fast if it is hungry, twice as fast if a ride runs past it, half as fast beside the command center. Fed, it sinks by a tenth a month. The fence says how high it can
+fast if it is hungry, twice as fast if a ride runs past it, half as fast beside the command center. Fed, a plant-eater's sinks by a tenth a month; what hunts is not calmed by food. The fence says how high it can
 climb: wire 1, electric 2, moat 3. At the top the animal goes, at a moment of its own within the next 0.6 of a month, once there are people about. Another that is as
-near its top goes with it. Nothing else is thrown, but whether it rains (one in four).
+near its top goes with it. Nothing else is thrown. By day it rains in a storm and at no other time.
 
 | months until it goes | wire | electric |
 |---|---|---|
 | velociraptor, hungry | 1.2 | 2.4 |
-| velociraptor, fed | 5.6 | never |
+| velociraptor, fed | 3.6 | never |
 | triceratops, hungry | 3.3 | 6.7 |
 | triceratops, fed | never | never |
 
@@ -121,8 +121,13 @@ near its top goes with it. Nothing else is thrown, but whether it rains (one in 
 ride, it holds twice as long. The Threat window names everybody that may go within two months, the soonest first, with when, what drives it, and a fence; and nobody goes whom it has not named for half a month. One
 that can go any time looks over its fence, and leans on it if it is electric.
 
-After a break nobody goes for a month, and the others are three tenths quieter. The first is owed to everybody, in the zoo, and is a quiet animal, alone. On the island
-whoever has met none by the third month meets one, a quiet animal or a runner if he has one, and the great one waits for it, a month at a time. That one is chosen once: with a strong fence round it nobody is owed any more.
+**Storms** (`src/core/running/storm.ts`, numbers in `src/core/data/storm.ts`; the coordinating session, 2026-12-29). A strong fence keeps its word, and so whoever bought them all would have sat at the control screen once a year, or never. In a
+storm the current fails in one zone that has a strong fence, and whoever is most restless there gets out, in the rain. It is told half a month ahead, with the animal's name, and there are two things to do about it, neither of which keeps the
+animal in: a security station in that zone, or closing it: whoever is there goes home, nobody comes, nothing is taken, and the control screen has no guests on it. The first escape in the zoo is a storm for whoever has a strong fence round the one
+that was to go, between months 3 and 6. One comes every 9 months in the middle (`STORM.every`), never two within four, none in the month before the great night: that one waits a month for it. Where no fence is strong none comes.
+
+After a break nobody goes for two months, and the others are three tenths quieter. The first is owed to everybody, in the zoo, and is a quiet animal, alone. On the island
+whoever has met none by the third month meets one, a quiet animal or a runner if he has one, and the great one waits for it, a month at a time. That one is chosen once: with a strong fence round it nobody is owed on the island any more.
 
 *Measured on 2026-12-29* (20 zoos, 20 islands of 30 months): with no fence a break every 6 months in the zoo and every 2.5 on the island; with a strong fence round whoever goes next, one zoo of 20 had any at all, and on the island
 one every 13 months, none on 7 islands of 20; round everybody the window names, one every 11.5. The window had named each of them for 2 months in the middle, and for half a month at the least.
