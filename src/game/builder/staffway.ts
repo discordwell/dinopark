@@ -6,9 +6,12 @@
 import { STAFFWAY_LOOKS, doorVariant, mouthVariant, runVariant, type Door, type Lit, type Mouth, type Run, type StaffwayLook } from '../../assets/looks/brochure/staffway/index.ts'
 import type { AssetName } from '../../contract/asset-names.ts'
 import type { Disc, EntityView } from '../../contract/view.ts'
+import { FB_SPECIES } from '../../core/data/frontBack.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { KIND, TURNS, doorOf, isLane, penEnds, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
 import { joinMask } from '../../core/frontback/meadow.ts'
+import { keeperSteps } from '../../core/frontback/rules.ts'
+import { nextCell } from '../../core/frontback/ways.ts'
 
 interface Asked { readonly look: StaffwayLook; /** The pens that keep their back area on the ground. */ readonly road: ReadonlySet<number> }
 let asked: Asked | null = null
@@ -51,12 +54,12 @@ export function runEntity(cell: number, mask: number, over: Run['over'], lit: Li
 
 /** Whoever goes down here: a yard's and the laboratory's keepers with their cart. The other houses of the works have a door of their own. */
 const CARTS = (b: Pick<FbBuilding, 'kind'>): boolean => b.kind === 'yard' || b.kind === 'lab'
-function mouthEntity(b: FbBuilding, cell: number): EntityView {
+function mouthEntity(b: FbBuilding, cell: number, lit: Lit = 'still'): EntityView {
   const { x, z } = middle(cell), look = asked!.look
-  if (!CARTS(b)) return entity(`mouth:${b.id}`, 'staff.door', x, z, b.turn === 'west' || b.turn === 'south' ? EAST : SOUTH, doorVariant(look, { from: 'behind', lit: 'still' }), 'none')
+  if (!CARTS(b)) return entity(`mouth:${b.id}`, 'staff.door', x, z, b.turn === 'west' || b.turn === 'south' ? EAST : SOUTH, doorVariant(look, { from: 'behind', lit }), 'none')
   // The house lies behind its door's square: to the south of one that opens north, and so on round.
   const at = ({ north: [SOUTH, 'front'], west: [EAST, 'front'], south: [EAST, 'right'], east: [SOUTH, 'left'] } as const satisfies Record<Turn, readonly [number, Mouth['yard']]>)[b.turn]
-  return entity(`mouth:${b.id}`, 'staff.mouth', x, z, at[0], mouthVariant(look, { yard: at[1], lit: 'still' }), 'none')
+  return entity(`mouth:${b.id}`, 'staff.mouth', x, z, at[0], mouthVariant(look, { yard: at[1], lit }), 'none')
 }
 
 /** The lane squares from a pen's back to the house that feeds it, its own first. */
@@ -87,6 +90,57 @@ export function staffwayOf(park: FbPark, shown: (cell: number) => boolean = () =
     if (house) pieces.push(mouthEntity(house, c))
   }
   return { pieces, road }
+}
+
+/** The middle of the bay in a pen's fence that its back is at. */
+function gateOf(p: FbPen): { x: number; z: number } {
+  const { x, z } = middle(penEnds(p).back), [dx, dz] = TO[p.turn]
+  return { x: x + (dx * M) / 2, z: z + (dz * M) / 2 }
+}
+/**
+ * Which tunnel serves which pen, laid over them while a pen or a yard is in the hand or its window is open: of one pen its way to the nearest yard, of a
+ * yard the ways of all it is nearest to. Beyond the squares its keepers walk for that animal the way is broken, and so is what stands at its door.
+ */
+export function litWays(park: FbPark, of: number): EntityView[] {
+  if (!asked || (!park.pens.some((p) => p.id === of) && !park.buildings.some((b) => b.id === of && CARTS(b)))) return []
+  const steps = keeperSteps(park), house = park.buildings.find((b) => b.id === of), out: EntityView[] = [], joins = new Map<number, number>(), near = new Set<number>()
+  const link = (a: number, b: number): void => TURNS.forEach((t, i) => { if (xOf(a) + TO[t][0] === xOf(b) && yOf(a) + TO[t][1] === yOf(b)) joins.set(a, (joins.get(a) ?? 0) | (1 << i)) })
+  for (const p of park.pens) {
+    const { back } = penEnds(p)
+    if ((house ? false : p.id !== of) || !fromBelow(p.id) || back < 0) continue
+    const way = [back]
+    for (let c = nextCell(steps, back, 0); c >= 0; c = nextCell(steps, c, 0)) way.push(c)
+    const reaches = steps[way.at(-1)!] === 0
+    if (house && way.at(-1) !== doorOf(house)) continue
+    const reach = FB_SPECIES[p.species].reach, lit: Lit = reaches && steps[back]! <= reach ? 'serves' : 'tooFar'
+    const side = TURNS[(TURNS.indexOf(p.turn) + 2) % 4]!
+    out.push(doorEntity(`lit:${p.id}:${lit}`, side, gateOf(p), 'none', lit))
+    if (!reaches) continue
+    joins.set(back, (joins.get(back) ?? 0) | (1 << TURNS.indexOf(p.turn)))
+    way.forEach((c, i) => { if (steps[c]! <= reach) near.add(c); const next = way[i + 1]; if (next !== undefined) { link(c, next); link(next, c) } })
+  }
+  for (const [c, mask] of joins) { const e = runEntity(c, mask, 'grass', near.has(c) ? 'serves' : 'tooFar'); out.push({ ...e, key: `lit:${e.key}` }) }
+  for (const b of park.buildings) if (CARTS(b) && joins.has(doorOf(b))) { const e = mouthEntity(b, doorOf(b), 'serves'); out.push({ ...e, key: `lit:${e.key}` }) }
+  return out
+}
+
+/** Metres from a door and from a mouth within which keepers are seen; between them they are below. */
+const SEEN = { door: 9, mouth: 13 } as const
+const above = new WeakMap<FbPark, readonly (Disc & { readonly pen?: number })[]>()
+/** Whether whoever goes by the staff paths is above the ground at a place. */
+export function seenThere(park: FbPark, x: number, z: number): boolean {
+  if (!asked) return true
+  let at = above.get(park)
+  if (!at) above.set(park, (at = [
+    ...park.pens.flatMap((p) => { if (penEnds(p).back < 0) return []; if (!fromBelow(p.id)) return wayOf(park, p).map((c) => ({ ...middle(c), r: M })); const { x, z } = doorstep(p); return [{ x, z, r: SEEN.door }] }),
+    ...park.buildings.filter((b) => b.kind !== 'visitorCenter' && doorOf(b) >= 0).map((b) => ({ ...middle(doorOf(b)), r: SEEN.mouth })),
+  ]))
+  return at.some((d) => (d.x - x) ** 2 + (d.z - z) ** 2 < d.r * d.r)
+}
+/** Where a keeper stands who has come up at a pen's door: before it, a step aside. */
+export function doorstep(p: FbPen): { readonly x: number; readonly z: number } {
+  const d = doorAt(TURNS[(TURNS.indexOf(p.turn) + 2) % 4]!, gateOf(p)), [s, c] = [Math.sin(d.facing), Math.cos(d.facing)]
+  return { x: d.x + s * 4.6 + c * 3.4, z: d.z + c * 4.6 - s * 3.4 }
 }
 
 /** What grows over a tunnel by itself keeps off the middle of it, where its gratings are, and off a mouth. */

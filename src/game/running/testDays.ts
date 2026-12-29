@@ -28,7 +28,8 @@ export function openTestDay(stage: Stage, params: URLSearchParams, seed: number,
 
   const asked = (left: ZooAsLeft): ZooAsLeft => {
     const { run } = left, tunnel = params.get('tunnel'), cash = params.get('cash')
-    if (tunnel !== null) {
+    // The other word it can be is a look of the keepers' tunnels (builder/staffway.ts).
+    if (tunnel !== null && /^(line)?\d+$/.test(tunnel)) {
       const cable = tunnel.startsWith('line'), pen = run.park.pens[Number(cable ? tunnel.slice(4) : tunnel)]?.id, rich = settled(run, { cashM: 1000 }), action = (cable ? tunnelLine : tunnelCoaster)(rich, createRng(seed).fork('tunnel'), 90, pen), had = settled(run).cashM
       if (action) { setPark(run, rich); actNow(run, action); setPark(run, { ...run.park, cashM: had }) }
     }

@@ -58,6 +58,7 @@ import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
 import { goodSpot } from '../../core/view/goodSpot.ts'
 import { BEST_PLACE, OWN_WAY, SALE_TILL } from '../../core/view/runWords.ts'
 import { SHELF_CSS, shelfTiles, tabOpen, tabRow, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
+import { litWays, staffwayLook } from './staffway.ts'
 import { createTopDownScene, type CellMark, type PlanFrame } from './topDownScene.ts'
 import type { Walker } from './crowd.ts'
 import type { AnimalPose } from './roam.ts'
@@ -704,7 +705,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         seen: fed,
         spoils,
         ...(path ? { path: { cells: path, price: money(pr.laid.pathM), ticket: priced(path) } } : {}),
-        ...(lane ? { lane: { cells: lane, price: money(pr.laid.laneM), ticket: priced(lane) } } : {}),
+        ...(lane ? { lane: { cells: lane, price: money(pr.laid.laneM), ticket: priced(lane), below: staffwayLook() !== null } } : {}),
       }
     }
     const made = handPreview(placement, mpp)
@@ -1299,7 +1300,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const skip = hand?.held.kind === 'moving' ? hand.held.id : -1
       const own = outPens.reduce((all, pen) => withLoose(all, m.park, pen), entitiesOf(m.park, skip, lanes)), goes = m.running.walking
       const base = goes ? [...own.flatMap((e) => { const as = goes.moved.get(e.key); return as === undefined ? (goes.aside(e) ? [] : [e]) : as === null ? [] : [{ ...e, ...as }] }), ...goes.more] : own
-      const ghost = hand ? ghostOf(m.park, hand) : []
+      const inHand = hand ? hand.held.kind === 'moving' ? hand.held.id : m.park.nextId : -1
+      const ghost = [...(hand ? ghostOf(m.park, hand) : []), ...(hand?.preview.ok ? litWays(hand.preview.after, inHand) : !hand && m.inspecting !== null ? litWays(m.park, m.inspecting) : [])]
       const marks: CellMark[] = []
       // The ground beyond the round's parcel is shaded: it opens in a later round (04 5).
       const onSale = saleSign(m.park)

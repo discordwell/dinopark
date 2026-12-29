@@ -28,6 +28,7 @@ import type { Party, Run } from '../../core/running/state.ts'
 import { strollAt } from '../../core/running/stroll.ts'
 import type { GuestView } from '../../contract/view.ts'
 import { cellCentre } from '../builder/fbScene.ts'
+import { doorstep, fromBelow, seenThere } from '../builder/staffway.ts'
 import type { Walker } from '../builder/crowd.ts'
 import type { PlayNow } from '../builder/playParts.ts'
 import { childrenOf } from '../../core/running/playground.ts'
@@ -324,7 +325,7 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       for (let i = 0; i < people.length; i++) if (people[i] === HIDDEN) people[i] = { ...HIDDEN, variant: i }
       people.push(...evening.frame(run, seconds, people.length, cheer.has(eveningNow(run)?.pen ?? -1)))
       // The six by name are one figure each, on the lane and off it (sixByDay.ts).
-      const keepers = run.keepers.filter((k) => !six || k.who === undefined).map((k): GuestView => ({ ...laneKeeper(run, k, frac), variant: k.who === undefined ? k.id % 2 : KEEPER_SIX + k.who, ...(run.tick < k.feedUntil ? { clip: 'idle' as const } : {}) }))
+      const keepers = run.keepers.filter((k) => !six || k.who === undefined).map((k): GuestView => ({ ...laneKeeper(run, k, frac), variant: k.who === undefined ? k.id % 2 : KEEPER_SIX + k.who, ...(run.tick < k.feedUntil ? { clip: 'idle' as const } : {}) })).filter((k) => seenThere(run.park, k.x, k.z))
       return { guests: people, keepers: [...keepers, ...crew(run)], play }
     },
     at: () => places,
@@ -341,6 +342,8 @@ export function laneKeeper(run: Run, k: Run['keepers'][number], frac: number): {
   const feeding = run.tick < k.feedUntil
   const pen = feeding ? penById(run.park, k.route[k.i]!.feeds) : undefined
   const to = pen ? towards(run.park, pen.id, a) : null
+  // Served from below he has come up at its door, inside its fence.
+  if (pen && fromBelow(pen.id)) return { ...doorstep(pen), facing: to ? Math.atan2(to.x, to.z) : 0 }
   return { x: feeding ? a.x : a.x + (b.x - a.x) * t, z: feeding ? a.z : a.z + (b.z - a.z) * t, facing: to ? Math.atan2(to.x, to.z) : Math.atan2(b.x - a.x, b.z - a.z) }
 }
 
