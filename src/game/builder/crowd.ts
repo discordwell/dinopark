@@ -28,6 +28,8 @@ export interface Walker extends GuestView {
 export interface Crowd {
   /** Shows `people` (at most `most` of them), walking, drawn `size` times life size. True when the batch was rebuilt. */
   draw(people: readonly Walker[], seconds: number, size: number): boolean
+  /** Makes `by` more copies ahead of a crowd of so many, of which the first is dressed as 0 is, the next as 1; false once there are enough. */
+  warm(people: number, by: number): boolean
   dispose(): void
 }
 
@@ -81,6 +83,17 @@ export function createCrowd(parent: Object3D, asset: AssetName, outfits: number,
       })
       batch?.update()
       return rebuilt
+    },
+    warm(people, by) {
+      const has = spare.map((s) => s.length)
+      for (const { copy } of copies) has[Number(copy.root.userData.outfit)]!++
+      for (let i = 0; i < Math.min(people, most); i++) {
+        const v = i % outfits
+        if (has[v]! > 0) { has[v]!--; continue }
+        if (by-- <= 0) return true
+        spare[v]!.push(getAsset(asset, spec.size, v))
+      }
+      return false
     },
     dispose() {
       release()

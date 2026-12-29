@@ -7,7 +7,7 @@ import type { Object3D } from 'three'
 import type { EntityView } from '../../contract/view.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import { onRelief, reliefAt, type Relief } from '../../core/view/dayRelief.ts'
-import { reliefMesh } from './dayRelief.ts'
+import { reliefCut, reliefMesh } from './dayRelief.ts'
 import { oldCable } from './oldCable.ts'
 import type { GroundOf } from '../../core/areas/relief.ts'
 import type { GroundAnswer, GroundAsk } from './dayGround.worker.ts'
@@ -20,6 +20,8 @@ export interface DayGround {
   readonly relief: Relief
   /** The banks alone, for one on his feet (R444). Made when it is first asked for. */
   banks(): Object3D
+  /** Makes them ahead of that, a piece at each asking. */
+  cut(): Generator<undefined, void>
   /** What the land itself has standing there, for him: the high land's old cable. */
   readonly old: Object3D | undefined
   /** The day's scenery on it, with a fence on every side of the pens of `fenced`. The same views and the same set give the same answer. */
@@ -35,6 +37,7 @@ export function made(relief: Relief): DayGround & { dispose(): void } {
   return {
     group, relief, old,
     banks: () => (alone ??= reliefMesh(relief, false)),
+    *cut() { if (alone) return; const cut = yield* reliefCut(relief, false); if (alone) cut.geometry.dispose(); else alone = cut },
     on(views, fenced) {
       const was = laid.get(views)
       if (was && was.fenced === fenced) return was.out

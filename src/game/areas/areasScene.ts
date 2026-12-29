@@ -38,7 +38,8 @@ import { createAround } from './around.ts'
 import type { Beside } from './beside.ts'
 import type { Light as Light_ } from '../running/dusk.ts'
 import { cratesAt } from './areaEntities.ts'
-import { createAreaStage, type About, type Also, type AreaStage, type Held } from './areaStage.ts'
+import { createAreaStage, type About, type Also, type AreaStage, type Held, type Place } from './areaStage.ts'
+import type { FarScene } from './farScene.ts'
 
 export const SITE_M = { w: W * M, d: H * M }
 /** Metres of picture kept round a site for what stands up off its far edge. */
@@ -90,6 +91,10 @@ export interface AreasScene {
     readonly beside?: readonly Beside[]
     /** The gondolas over the area in view (areaLine.ts). */
     readonly also: Also | null
+    /** Those from zone to zone, which hang in none of them (farScene.ts). */
+    readonly far?: FarScene
+    /** The arches of an area he can go through on his feet, in its own metres; none where it does not say. */
+    readonly arches?: (id: HeartId) => readonly Place[]
     /** Seen from a ride of his, through this lens in the metres of the area in view (R405); 'soon': he waits for it; null: from above. */
     readonly lens?: PerspectiveCamera | 'soon' | null
     /** How dark it is for him there, 0 to 1, and what gives light on the ground, from the corner of the area in view. */
@@ -102,6 +107,10 @@ export interface AreasScene {
   closeUp(of: number | InAir, box: DOMRect): void
   /** Where the world's origin is on the island now: the area in view's corner. What is laid in the scene is laid from it. */
   origin(): { readonly x: number; readonly z: number }
+  /** He has gone into this area on his feet, or in a cabin: the origin is on its corner from now on, before anything of the next frame asks where it is. */
+  from(id: HeartId): void
+  /** The fences round his areas and the arches between them, and what they change with. */
+  walls(): { readonly key: string; readonly roots: readonly Object3D[] }
   /** The view that shows the whole island in a window `aspect` wide for its height, and the one that shows an area. */
   /** The whole island, in what the panels down the window's right side leave of it: `wide` is their share of its width; `near` that of a card at its left. */
   whole(aspect: number, wide?: number, near?: number): IslandView
@@ -181,7 +190,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   const camping = createEntityLayer(island, { instanced: new Set() })
   /** His areas as they were in the last frame: the same list for as long as each is the same, for all that is kept by it. */
   let his: Pick<Isle, 'areas'> = { areas: [] }
-  let walls: { key: string; dispose(): void } | null = null
+  let walls: { key: string; roots: readonly Object3D[]; dispose(): void } | null = null
   const trips = new Map<HeartId, { readonly line: Line; readonly length: number } | null>()
   const layIsland = (areas: readonly Area[]): void => {
     if (his.areas.length !== areas.length || areas.some((a, i) => a !== his.areas[i])) his = { areas }
@@ -190,16 +199,19 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       walls?.dispose()
       const up = fencesOn(his)
       for (const o of up) island.add(o.root)
-      walls = { key: fenced, dispose() { for (const o of up) { o.root.removeFromParent(); o.dispose() } } }
+      walls = { key: fenced, roots: up.map((o) => o.root), dispose() { for (const o of up) { o.root.removeFromParent(); o.dispose() } } }
     }
     const key = wildKey(his)
     if (made?.key === key && !again) return
     made?.dispose()
     const { roads: laid, growth } = wildOn(his, wild)
     island.add(laid.root, growth.root)
-    // The look's shadow is laid in the world's metres, not its parent's: it is laid again when the island moves under the area in view.
+    // The look's shadow is cut in the scene's metres: here the island's own, and it goes with the island from then on.
+    const at = island.position.clone()
+    island.position.set(0, 0, 0)
     const shade = shadowPass([growth.root, roadside.root])
-    root.add(shade.mesh)
+    island.position.copy(at)
+    island.add(shade.mesh)
     made = { key, shade, dispose() { for (const o of [laid, growth]) { o.root.removeFromParent(); o.dispose() } shade.mesh.removeFromParent(); shade.dispose() } }
     trips.clear()
   }
@@ -365,12 +377,31 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
 
   const around = createAround(root)
   let last = { calls: 0, triangles: 0 }
-  let shownNow: HeartId | null = null
+  let shownNow: HeartId | null = null, far: FarScene | null = null
+  /** The scene's own corner lies on this area's from now on: whatever hangs in it is moved by as much, and nothing is made anew. */
+  const from = (id: HeartId): void => {
+    const spec = areaSpec(id)
+    base = { x: spec.x, z: spec.z }
+    shownNow = id
+    oneGround.on(id)
+    for (const o of [island, ...(far ? [far.root] : [])]) o.position.set(-base.x, 0, -base.z)
+    for (const [k, s] of stages) if (s.root.parent === root) { const at = areaSpec(k); s.root.position.set(at.x - base.x, 0, at.z - base.z) }
+  }
+  /** The lawn is open over the sunk pens of every area that stands there, the nearest to him first where they are too many. */
+  const openLawn = (him: { readonly x: number; readonly z: number }): void => {
+    const all = [...stages].flatMap(([id, s]) => {
+      const at = areaSpec(id), dx = at.x - base.x, dz = at.z - base.z
+      return s.root.parent === root ? s.holes().map((h) => ({ x0: h.x0 + dx, z0: h.z0 + dz, x1: h.x1 + dx, z1: h.z1 + dz, deep: h.deep })) : []
+    }), off = (h: (typeof all)[number]): number => Math.hypot((h.x0 + h.x1) / 2 - him.x, (h.z0 + h.z1) / 2 - him.z)
+    stock.setHoles(all.sort((a, b) => off(a) - off(b)))
+  }
   return {
     look(v) { view = v; place() },
     send,
     over3d,
     origin: () => base,
+    from,
+    walls: () => ({ key: walls?.key ?? '', roots: walls?.roots ?? [] }),
     closeUp(of, box) {
       const st = stages.get(shownNow ?? 'landing'), a = typeof of === 'number' ? st?.animalAt(of) : of
       if (!st || !a || box.width < 8 || box.height < 8) return
@@ -380,8 +411,8 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, active, full, skip, held, heldOff = null, plane: flight, tail, fell, lies, camps = [], town, hour, life, crates, about, beside = [], also, level, lens = null, dark = 0, lamps = [], quiet = [] }) {
-      const seated = lens === 'soon' ? null : lens, alive = new Map(seated ? [] : beside.map((b) => [b.id, b]))
+    frame({ seconds, areas, active, full, skip, held, heldOff = null, plane: flight, tail, fell, lies, camps = [], town, hour, life, crates, about, beside = [], also, far: lines, arches, level, lens = null, dark = 0, lamps = [], quiet = [] }) {
+      const seated = lens === 'soon' ? null : lens, alive = new Map(beside.map((b) => [b.id, b]))
       clock += seconds
       paintTail(tail ?? null)
       const shown = areas
@@ -393,35 +424,30 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       theTown.set(town ?? null)
       theTown.live(hour, view.half, lived)
       lived += life
-      shownNow = active
+      if (lines && far !== lines) { far = lines; root.add(far.root) }
       oneGround.bind(his.areas)
       stock.setLights({ time: clock })
-      const spec = areaSpec(active)
-      base = { x: spec.x, z: spec.z }
-      // One picture a frame at most: a new one is taken when an area has changed since the last, and the area now in view was left behind.
-      for (const a of shown) {
+      // One picture a frame at most: a new one is taken when an area has changed since the last, and the area now in view was left behind. None while he is down there and sees none of them.
+      for (const a of seated ? [] : shown) {
         if (a.area.id === active || alive.has(a.area.id)) continue
         const p = pictures.get(a.area.id)
         if (p && p.of === a.area && p.breeds === a.breeds && p.ground === stageFor(a.area.id).ground(a) && (p.full === full || !a.area.resorts.length) && p.crates === cratesAt(a.area.id, crates).map((c) => c.key).join()) continue
         oneGround.on(a.area.id)
+        stock.setHoles([])
         photograph(a, full, crates)
         break
       }
-      oneGround.on(active)
+      from(active)
       for (const [id, p] of pictures) p.mesh.visible = !seated && id !== active && !alive.has(id) && shown.some((a) => a.area.id === id)
-      around.show(lens, shown.filter((a) => a.area.id !== active), base, { dark, lamps, gently: Boolean(about?.afoot), here: shown.find((a) => a.area.id === active)!.area })
+      around.show(lens, shown.filter((a) => a.area.id !== active), base, { dark, lamps, gently: Boolean(about?.afoot), here: shown.find((a) => a.area.id === active)!.area, alive: new Set(alive.keys()) })
       for (const [id, s] of stages) if (id !== active && !alive.has(id)) s.root.removeFromParent()
-      if (island.position.x !== -base.x || island.position.z !== -base.z) {
-        island.position.set(-base.x, 0, -base.z)
-        made!.shade.update()
-      }
       const now = shown.find((a) => a.area.id === active)!
       const st = stageFor(active)
       if (!st.root.parent) root.add(st.root)
       fly(flight)
       drive(areas)
       haul(life)
-      st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, heldOff, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open: true, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z }, quiet })
+      st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, heldOff, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open: true, level, wall: seconds, looks: { x: view.x - base.x, z: view.z - base.z }, quiet, arches: arches?.(active) ?? [] })
       // Those beside it, each at its own corner: the ground under all of them is the island's one.
       for (const a of shown) {
         const its = alive.get(a.area.id)
@@ -429,10 +455,12 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
         const s = stageFor(a.area.id), at = areaSpec(a.area.id)
         // One whose turn it is not stands as it was drawn last (createTurns); one not here yet is drawn whatever its turn.
         const by = its.at ?? (s.root.parent === root ? null : { life, seconds })
-        if (by) s.draw(a, by.life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip: -1, held: null, occupied: false, crates, about: its.about, also: its.also, open: true, level, wall: by.seconds, looks: { x: view.x - at.x, z: view.z - at.z }, quiet: quietPens(a.area.site, view.half, []).map(boardHangs) })
+        if (by) s.draw(a, by.life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip: -1, held: null, occupied: seated !== null, crates, about: its.about, also: its.also, open: true, level, wall: by.seconds, looks: { x: view.x - at.x, z: view.z - at.z }, quiet: seated ? [] : quietPens(a.area.site, view.half, []).map(boardHangs), arches: arches?.(a.area.id) ?? [] })
         if (s.root.parent !== root) root.add(s.root)
         s.root.position.set(at.x - base.x, 0, at.z - base.z)
       }
+      far?.shades()
+      openLawn({ x: view.x - base.x, z: view.z - base.z })
       place()
       if (seated) stage.useCamera(seated)
       stage.render()
@@ -475,7 +503,6 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       const take = (name: string, o: Object3D): void => void of.set(name, [...(of.get(name) ?? []), o])
       for (const o of st.root.children) take(o.name || 'the rest of the area', o)
       for (const o of island.children) take(o.name || (o === plane.root || jeeps.some((j) => j.root === o) || vans.some((v) => v.asset === o) ? 'plane, jeeps, crates' : [...pictures.values()].some((p) => p.mesh === o) ? 'the other areas, as pictures' : 'the island: its ground, woods and shore'), o)
-      take('the island: its ground, woods and shore', made!.shade.mesh)
       const all = drawn()
       const rows = [...of].map(([part, objects]) => {
         const seen = objects.filter((o) => o.visible)

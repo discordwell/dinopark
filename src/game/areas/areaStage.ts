@@ -6,7 +6,7 @@
  */
 import { Group, type Mesh, type Object3D } from 'three'
 import { isQuiet, type Hangs } from '../bar/boards.ts'
-import { batchWays, commandGlow, guestOutfits, guestScale, lookStock, penDisplay, setCoat, shadowPass, spaceSigns } from '../../assets/looks/brochure/index.ts'
+import { batchWays, commandGlow, guestOutfits, guestScale, penDisplay, setCoat, shadowPass, spaceSigns } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
 import { bridlePath } from '../../assets/looks/brochure/areas/land.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
@@ -22,6 +22,7 @@ import type { Crate } from '../../core/areas/state.ts'
 import { fbExhibits, fbMeadow, fbPenPlans, occupiedGlow } from '../builder/fbScene.ts'
 import { createCrowd, type Walker } from '../builder/crowd.ts'
 import { clearOfRides } from '../builder/clearOfRides.ts'
+import { BESIDE } from '../../core/running/besideHim.ts'
 import type { DayGround } from '../builder/dayGround.ts'
 import { createFlutter } from '../builder/flutter.ts'
 import { createGondolaScene, type GondolaScene } from '../builder/gondolaScene.ts'
@@ -96,6 +97,10 @@ export interface About {
   readonly under?: { readonly x: number; readonly z: number } | undefined
 }
 
+export interface Place { readonly x: number; readonly z: number }
+const NO_ARCHES: readonly Place[] = []
+/** People made ahead at a time: a millisecond and a half of them. */
+const WARMS = 20
 const NO_COATS: ReadonlyMap<string, string> = new Map()
 /** What another hand has laid over the area: things that stand, things that move, and what each changes with. */
 export interface Also { readonly still: Object3D; readonly moving: Object3D; readonly keys: { readonly still: string; readonly moving: string } }
@@ -105,7 +110,7 @@ export interface AreaStage {
   /** The ground it would be drawn on now, for whoever keeps a picture of it. */
   ground(a: AreaReading): DayGround | null
   /** Draws the area as `a` reads, `seconds` on, for a view `half` metres half-high over a window `high` pixels high. */
-  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { /** Boards that are not drawn now (bar/boards.ts). */ readonly quiet?: readonly Hangs[]; readonly full: boolean; readonly skip: number; readonly held: Held | null; /** Held over the zone next door: where the corner of that one lies from this one's, metres. */ readonly heldOff?: { readonly x: number; readonly z: number } | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** The gondolas of the area in view, as its hand has laid them (areaLine.ts); left out, those that stand are drawn with no cabin on them. */ readonly also?: Also | null; /** The jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number; /** Something is in the hand: the ground is shown level, as it is built on. */ readonly level?: boolean; /** The middle of his view, in the site's metres. */ readonly looks?: { readonly x: number; readonly z: number } }): void
+  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { /** Boards that are not drawn now (bar/boards.ts). */ readonly quiet?: readonly Hangs[]; readonly full: boolean; readonly skip: number; readonly held: Held | null; /** Held over the zone next door: where the corner of that one lies from this one's, metres. */ readonly heldOff?: { readonly x: number; readonly z: number } | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** The gondolas of the area in view, as its hand has laid them (areaLine.ts); left out, those that stand are drawn with no cabin on them. */ readonly also?: Also | null; /** The jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number; /** Something is in the hand: the ground is shown level, as it is built on. */ readonly level?: boolean; /** The middle of his view, in the site's metres. */ readonly looks?: { readonly x: number; readonly z: number }; /** The arches he can go through on his feet, in the site's metres: the rope at its edge is open there. */ readonly arches?: readonly Place[] }): void
   /** Metres the ground is drawn over the lawn at a place of the site now; nothing while something is in the hand, when it is drawn level. */
   up(x: number, z: number): number
   /** Where a pen's animal stands now, and how large it is drawn. */
@@ -134,8 +139,10 @@ export interface AreaStage {
   flyers(): readonly { readonly id: number; readonly x: number; readonly y: number; readonly z: number }[]
   /** What the pteranodons were heard doing since it was last asked. */
   heard(): readonly { readonly sound: 'sky.cry' | 'sky.plunge'; readonly x: number; readonly z: number }[]
-  /** Makes the `n`th thing, from 0, of what only he sees who walks there, before he does. */
-  ready(n: number): void
+  /** Makes what only he sees who walks there, before he does: a thing at each asking. Together they are a tenth of a second in the picture in which he goes down. Nothing is made while the zone has not been drawn yet. */
+  readies(arches: readonly Place[]): Generator<undefined, void>
+  /** The sunk pens as he sees them now who is on his feet, in the site's metres: the lawn is open over them (looks/brochure/press.ts `setHoles`). */
+  holes(): readonly { readonly x0: number; readonly z0: number; readonly x1: number; readonly z1: number; readonly deep: number }[]
   /** What stands there as it was last drawn, in one word: another word, and something else stands there. */
   laid(): string
   /** The gate boards as the last frame seated them. */
@@ -239,7 +246,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   let walked: Walking | null = null
 
   /** The sunk pens while he is on his feet here (R444), of the ground and the site they were read from; and what stands in one stands so much lower. */
-  interface Drops { readonly of: DayGround; readonly site: FbPark; readonly pens: readonly SunkPen[]; readonly fenced: ReadonlySet<number>; readonly mesh: Mesh; readonly rope: Mesh }
+  interface Drops { readonly of: DayGround; readonly site: FbPark; readonly open: string; readonly pens: readonly SunkPen[]; readonly fenced: ReadonlySet<number>; readonly mesh: Mesh; readonly rope: Mesh }
   let drops: Drops | null = null
   const sinks = (e: EntityView): EntityView => {
     if (!drops?.pens.length || !SINKS.test(e.asset)) return e
@@ -258,14 +265,15 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   }
   /** The last that were made, whether they hang there now or not: he goes down and up again, and nothing else has been built. */
   let dug: Drops | null = null
-  const dugFor = (on: DayGround, site: FbPark): Drops => {
-    if (dug?.of === on && dug.site === site) return dug
+  const dugFor = (on: DayGround, site: FbPark, arches: readonly Place[]): Drops => {
+    const open = arches.map((a) => `${a.x},${a.z}`).join()
+    if (dug?.of === on && dug.site === site && dug.open === open) return dug
     for (const m of dug ? [dug.mesh, dug.rope] : []) { m.removeFromParent(); m.geometry.dispose() }
     const pens = sunkPens(on.relief, site), deep = new Set(pens.map((p) => p.pen))
-    return (dug = { of: on, site, pens, fenced: new Set(on.relief.drops.flatMap((d) => (deep.has(d.pen) ? [] : [d.pen]))), mesh: sunkMesh(pens), rope: siteRope(on.up, (x, z) => { const k = site.kind[Math.floor(z / M) * W + Math.floor(x / M)]; return k !== KIND.building && k !== KIND.pen }, site.squares) })
+    return (dug = { of: on, site, open, pens, fenced: new Set(on.relief.drops.flatMap((d) => (deep.has(d.pen) ? [] : [d.pen]))), mesh: sunkMesh(pens), rope: siteRope(on.up, (x, z) => { const k = site.kind[Math.floor(z / M) * W + Math.floor(x / M)]; return k !== KIND.building && k !== KIND.pen }, site.squares, arches) })
   }
-  const dig = (on: DayGround | null, site: FbPark): void => {
-    const next = on && dugFor(on, site)
+  const dig = (on: DayGround | null, site: FbPark, arches: readonly Place[]): void => {
+    const next = on && dugFor(on, site, arches)
     if (next === drops) return
     for (const m of drops ? [drops.mesh, drops.rope, drops.of.old] : []) m?.removeFromParent()
     drops = next
@@ -292,7 +300,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   return {
     root,
     ground: groundOf,
-    draw(a, seconds, half, high, { full, skip, held, heldOff = null, occupied, crates, about, also = null, open = true, level = false, wall = Infinity, looks, quiet = [] }) {
+    draw(a, seconds, half, high, { full, skip, held, heldOff = null, occupied, crates, about, also = null, open = true, level = false, wall = Infinity, looks, quiet = [], arches = NO_ARCHES }) {
       time += seconds
       // Shadows and joined paths are cut in the world's metres: drawn at its own corner, and stood beside the zone in view after it (areasScene.ts).
       root.position.set(0, 0, 0)
@@ -352,8 +360,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       if (ways && (ways.key !== waysKey || standing !== pass.stillKey)) { ways.batch.dispose(); ways = null }
       const banked = groundOf(a)
       stand(level ? null : banked, foot)
-      dig(foot ? banks : null, site)
-      lookStock('builder').setHoles(drops?.pens.map((p) => ({ x0: p.x0 + LIP, z0: p.z0 + LIP, x1: p.x1 - LIP, z1: p.z1 - LIP, deep: p.deep })) ?? [])
+      dig(foot ? banks : null, site, arches)
       const on = (views: readonly EntityView[]): readonly EntityView[] => (banks ? sunk(clearOfRides(banks.on(views, drops?.fenced), site)) : clearOfRides(views, site))
       const plain = ground(day.park)
       layer.sync(on(walking ? plain.filter((e) => !walking.aside(e)) : plain))
@@ -364,7 +371,8 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const planted = all.filter(isGarden)
       garden.draw(on(fbMeadow(stands).rides?.clears(planted) ?? planted), wall, half, about?.play && { ...about.play, coats: on(about.play.coats) })
       // Those that break out together are made one after another: all in the frame of the alarm, they held it up.
-      movers.sync(banks ? moving.map((e) => sinks(onGround(e))) : moving, 0, about?.out.length ? 2 : Infinity)
+      // And those of a zone that comes to live round him, or that he comes down to: they are cut finer for him than for one above.
+      const wait = movers.sync(banks ? moving.map((e) => sinks(onGround(e))) : moving, 0, about?.out.length || foot ? 2 : Infinity)
       heldCoat = held?.coat ?? null
       if (looked.of !== held) looked.back?.()
       heldLayer.sync((held?.entities ?? []).flatMap((e) => heldFromAfar(e, half)))
@@ -402,7 +410,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
         pass.still = swap(pass.still, stillRoot)
       }
       if (far && !ways) ways = { key: waysKey, batch: batchWays(stillRoot) }
-      const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}${cutKey(e.traits)}`).join('|') + (also?.keys.moving ?? '') + (walking?.keys.moving ?? '')
+      const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}${cutKey(e.traits)}`).join('|') + `#${wait}` + (also?.keys.moving ?? '') + (walking?.keys.moving ?? '')
       if (movingKey !== pass.movingKey || crowdChanged || keepersChanged || flagsChanged || herdsChanged || yardChanged || flockChanged) {
         pass.movingKey = movingKey
         pass.moving = swap(pass.moving, movingRoot)
@@ -430,8 +438,15 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     flyers: () => cliffs?.all() ?? [],
     heard: () => cliffs?.heard() ?? [],
     laid: () => pass.stillKey,
-    // One thing a call: together they were a tenth of a second in the picture in which he goes down.
-    ready(n) { if (!banks || !entityFor) return; if (n === 0) banks.banks(); else if (n === 1) dugFor(banks, entityFor.site as FbPark) },
+    *readies(arches) {
+      if (!entityFor) return
+      if (banks) yield* banks.cut()
+      yield
+      if (banks) dugFor(banks, entityFor.site as FbPark, arches)
+      yield
+      while (guests.warm(BESIDE.most, WARMS)) yield
+    },
+    holes: () => drops?.pens.map((p) => ({ x0: p.x0 + LIP, z0: p.z0 + LIP, x1: p.x1 - LIP, z1: p.z1 - LIP, deep: p.deep })) ?? [],
     boards: () => seated,
     dispose() {
       looked.back?.()
