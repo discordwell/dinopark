@@ -2,6 +2,7 @@
 // The animal that comes along its fence as he goes by the shut entrance of a zone of his (R381; core/breach/dear.ts), from the road, by the light the night has. Each night: ISLAND/MONTH/ARMS, the arm he takes on each road till one
 // has it behind an entrance. He walks that road (`--stops`: and stands still where he has it beside him), every hunter dead; a picture as he is so many metres (`--at`) before the gate's middle, along it: of its fence the first, and
 // of the animal the others, less than nothing being past the gate; each with its draw calls and triangles. `--dry`: no pictures, a line a second of where both are.
+// `--fps`: no pictures; the same places as states for tools/look/see-fps.ts, each with the entrance and on the same road without it, and their names.
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { IDLE_INPUT } from '../../src/contract/breach.ts'
@@ -26,16 +27,17 @@ const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).ma
 const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root, '.audit', 'comes-frames'), served = join(root, 'dist', 'look-states'), [width, height] = (flags.get('size') ?? '800x450').split('x').map(Number) as [number, number]
 
 /** The first road with one behind an entrance, on the arms he takes; nobody hunts on it, and he stands some way before it. */
-function roadOf(night: string): { readonly act: BreachAct; readonly gate: ShutGate; readonly at: number; readonly name: string } {
+function roadOf(night: string): { readonly act: BreachAct; readonly bare: () => BreachAct; readonly gate: ShutGate; readonly at: number; readonly name: string } {
   const [seed, month, arms] = night.split('/') as [string, string, string], isle = isleOf(Number(seed), Number(month), flags.get('keep'), (flags.get('player') ?? 'squares') as IslePlayer)
   let j = startJourney(isle)
   for (const k of arms.split('.').map(Number)) {
     j = { ...j, done: j.seen }
-    const act = layLeg(isle, legAfter(isle, j, 'road')), road = act.level.road!, gate = road.shut?.find((g) => g.dear !== undefined), to = road.spec.to[k]
+    const next = legAfter(isle, j, 'road'), act = layLeg(isle, next), road = act.level.road!, gate = road.shut?.find((g) => g.dear !== undefined), to = road.spec.to[k]
     if (gate !== undefined) {
       const at = Math.max(8, gate.along - 75), b = act.breach, from = pointAlong(road.lines[gate.arm]!, at)
       const player = { ...b.player, at: from.at, yaw: yawAlong(from.along), pitch: 0, inside: null, underground: null, feet: groundAt(act.level, from.at) }
-      return { gate, at, name: `${seed}-${month}`, act: { ...act, breach: { ...b, tick: (200 * TICK_HZ) as Tick, opening: null, armed: true, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), headline: { ...b.headline, phase: 'away' }, player } } }
+      const bare = (): BreachAct => { const { shut: _, ...spec } = road.spec; return layLeg(isle, { ...next, leg: { kind: 'road', road: spec } }) }
+      return { gate, at, bare, name: `${seed}-${month}`, act: { ...act, breach: { ...b, tick: (200 * TICK_HZ) as Tick, opening: null, armed: true, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), headline: { ...b.headline, phase: 'away' }, player } } }
     }
     if (to === undefined || to === 'town') break
     j = { ...j, seen: [...j.seen, to] }
@@ -76,8 +78,18 @@ function looks({ act, to, high }: Shot): BreachAct {
 }
 const plain = (_: string, v: unknown): unknown => (ArrayBuffer.isView(v) ? Array.from(v as unknown as ArrayLike<number>) : v)
 
-const shots = flags.get('nights')!.split(';').flatMap((n) => walked(roadOf(n)))
-if (!flags.has('dry')) await driveBuild(3600, async (page, url) => {
+const roads = flags.get('nights')!.split(';').map(roadOf), shots = roads.flatMap((r) => walked(r).map((s) => ({ ...s, r })))
+if (flags.has('fps')) {
+  await mkdir(served, { recursive: true })
+  const names: string[] = []
+  for (const s of shots) {
+    const there = looks(s), { level, breach } = s.r.bare(), { player } = there.breach, name = `comes-${s.what}`
+    await writeFile(join(served, `see-${name}-with.json`), JSON.stringify(there, plain))
+    await writeFile(join(served, `see-${name}-bare.json`), JSON.stringify({ ...there, level, breach: { ...breach, tick: there.breach.tick, opening: null, armed: true, actors: breach.actors.map((a) => ({ ...a, mode: 'dead' })), headline: { ...breach.headline, phase: 'away' }, player: { ...player, feet: groundAt(level, player.at) } } }, plain))
+    names.push(`${name}-with`, `${name}-bare`)
+  }
+  console.log(names.join(','))
+} else if (!flags.has('dry')) await driveBuild(3600, async (page, url) => {
   await page.setViewportSize({ width, height })
   page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.message}`))
   await mkdir(served, { recursive: true })
