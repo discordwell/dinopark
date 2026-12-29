@@ -40,7 +40,7 @@ import { LENT_M, groundOf, lent } from '../../core/areas/site.ts'
 import { loudCells, lookedAt, readIsle, viewCells, type AreaReading } from '../../core/areas/reading.ts'
 import { coveredBy, fanOf, shadeOf } from '../../core/areas/net.ts'
 import { atJeepGate, jeepGateCells, rangeLand, rangeNight, rectCells, reshaped } from '../../core/areas/range.ts'
-import { inOwnWay, readRide, rideAim, rideGates, rideOn, type RideReading } from '../../core/areas/ride.ts'
+import { inOwnWay, readRide, rideAim, rideGates, rideOn, shutsHome, type RideReading } from '../../core/areas/ride.ts'
 import { clickOf, goneOn, lastStep, numberOf, numbered, paidWith, setBy, takenBack, turnedRound, type Done, type Stood, type Undone } from '../../core/areas/undo.ts'
 import { booksOf, enterIsle, isleRuns, restood, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from '../../core/areas/run.ts'
 import type { IsleAsLeft } from '../../core/keep/isleKeep.ts'
@@ -2147,7 +2147,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       const aim = hover === null ? null : rideAim(area, line, hover), stretch = aim === null ? null : aim === line.at(-1) ? [] : rideOn(area, line, aim)
       const whole = [...line, ...(stretch ?? [])], g = rideGates(area)!
       const ride = readRide(area, whole)
-      const home = whole[whole.length - 1] === g.home, shut = !home && whole.length > 1 && rideOn(area, whole, g.home) === null
+      const home = whole[whole.length - 1] === g.home
       const act: AreaAct | null = home ? { do: 'ride', area: handOn, line: whole } : null
       const t = act && tryAct(r.isle, act)
       washes.push({ cells: ride.sights.map((s) => s.cell), colour: '#ffb928', opacity: 0.6 })
@@ -2159,7 +2159,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         // That it is too short the count says, in red.
         ...(t && (t.ok || t.refusal.code !== 'small') ? [t.ok ? money2(t) : `<span class="bad">${handNo(r.isle, act!, t.refusal)}</span>`] : []),
       ]
-      return done({ act, tried: t, stretch, lines, bad: hover !== null && !stretch, three: gateRings([...(line.length <= 1 ? [mid(g.out)] : []), { ...mid(g.home), shut }]), held: { entities: [], pieces: [], trail: { line: whole, home } } })
+      return done({ act, tried: t, stretch, lines, bad: hover !== null && !stretch, three: gateRings([...(line.length <= 1 ? [mid(g.out)] : []), { ...mid(g.home), shut: shutsHome(area, whole) }]), held: { entities: [], pieces: [], trail: { line: whole, home } } })
     }
     if (tool.kind === 'mast') return done(mastInHand(r.isle, area, hover, washes))
     if (tool.kind === 'tower') return done(towerInHand(r.isle, area, hover, worth))

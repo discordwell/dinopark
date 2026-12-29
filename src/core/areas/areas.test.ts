@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { HEARTS, LOUD, RANGE, RESORT, RIDE, heartOf } from '../data/areas.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { USE, USES, type Use } from '../data/squares.ts'
-import { N, TURNS, W, cellOf, cheb, doorOf, isPath, isSolid } from '../frontback/park.ts'
+import { N, TURNS, W, cellOf, cheb, doorOf, isPath, isSolid, xOf, yOf } from '../frontback/park.ts'
 import { areasOfTheNight } from '../journey/areas.ts'
 import { isleWith, withKind, withPen } from '../testing/isleWith.ts'
 import { SCENERY, SCENERY_SELLS } from '../data/scenery.ts'
@@ -16,7 +16,7 @@ import { cutArea, standsOf } from './night.ts'
 import { playIsle } from './play.ts'
 import { fenceSides, herdNight, rangeLand } from './range.ts'
 import { readIsle } from './reading.ts'
-import { inOwnWay, isLoop, readRide, rideAim, rideGates, rideOn } from './ride.ts'
+import { inOwnWay, isLoop, readRide, rideAim, rideGates, rideOn, shutsHome } from './ride.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { squareSets } from './landPlayers.ts'
 import { groundOf } from './site.ts'
@@ -120,6 +120,13 @@ describe('the riding loop', () => {
     expect(short.length).toBeLessThan(RIDE.least)
     for (const c of beside) { expect(rideAim(area, short, c)).toBe(c); expect(rideAim(area, line.slice(0, -1), c)).toBe(g.home) }
     for (const c of round(g.home).filter(stands)) expect(rideAim(area, short, c)).toBe(g.home)
+  })
+
+  it('has the arch home shut only by a line that leaves no way to it, and never before it is begun or once it is home', () => {
+    for (let n = 1; n <= line.length; n++) expect(shutsHome(area, line.slice(0, n)), `${n} squares`).toBe(false)
+    const ways = Array.from({ length: N }, (_, c) => c).filter((c) => cheb(c, g.home) === 1 && !isSolid(area.site.kind[c]!) && area.site.terrain[c] !== 'ridge' && (xOf(c) === xOf(g.home) || yOf(c) === yOf(g.home)))
+    // Every square by which one comes to it taken by the line itself.
+    expect(shutsHome(area, [g.out, ...ways, line[line.length >> 1]!])).toBe(true)
   })
 
   it('knows its own line from what else is in the way', () => {

@@ -33,6 +33,12 @@ export function rideAim(area: Area, line: readonly number[], at: number): number
   return stands || line.length + (rideOn(area, line, g.home)?.length ?? -N) >= RIDE.least ? g.home : at
 }
 
+/** Whether with this line drawn no way is left to the arch home. Of one that is not begun, or has come home, never. */
+export function shutsHome(area: Area, line: readonly number[]): boolean {
+  const g = rideGates(area)
+  return g !== null && line.length > 1 && line.at(-1) !== g.home && rideOn(area, line, g.home) === null
+}
+
 /** Where the line finds no way to `to`: whether it is the line itself that is in the way. */
 export const inOwnWay = (area: Area, line: readonly number[], to: number): boolean => line.length > 1 && rideOn(area, line.slice(-1), to) !== null
 

@@ -4,6 +4,7 @@ import { SCENE_SPECIES } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
 import { playRunning } from '../running/play.ts'
 import { penEnds, squareCells, sideOf, type FbPark } from '../frontback/park.ts'
+import { unlockedSpecies } from '../frontback/players.ts'
 import { sceneCount } from '../frontback/rules.ts'
 import { TOWER_KIND, animalName } from './fbWords.ts'
 import { TOWER_HAND, towerAt, towerKinds, towerPlaces, towerRows, towerSays } from './towerHand.ts'
@@ -40,7 +41,8 @@ describe('the viewing tower in the hand', () => {
       if (!would.length) continue
       said++
       for (const s of [...have, ...would]) expect(text).toContain(animalName(s).toLowerCase())
-      for (const s of would) expect(sceneCount(park, at.cell, at.tag, s)).toBe(SCENE_SPECIES)
+      // All that would do, and no other: whoever read of one would have bought that one (the coordinator, 2026-12-29).
+      for (const s of unlockedSpecies(park)) expect(would.includes(s), s).toBe(!have.includes(s) && sceneCount(park, at.cell, at.tag, s) === SCENE_SPECIES)
     }
     expect(said).toBeGreaterThan(0)
   })
