@@ -68,15 +68,15 @@ function mouthEntity(b: FbBuilding, cell: number, lit: Lit = 'still'): EntityVie
 }
 
 /**
- * The staff paths below the site, square by square as `kind` has them. Until the rules have a layer of its own for them (home/all-round) a tunnel that something stands on is
- * named by its squares in `below`, which the picture tools set.
+ * The staff paths below the site, square by square as `kind` has them: those of `kind`, and those of the layer of their own that the rules are to have (home/all-round), as
+ * `laneParent` is: -2 where there is none. Until it is there the picture tools set it, for the squares something stands on.
  */
-type WithBelow = FbPark & { readonly below?: readonly number[] }
-const grounds = new WeakMap<Uint8Array, Uint8Array>()
+type WithBelow = FbPark & { readonly below?: Int16Array }
+const grounds = new WeakMap<Int16Array, Uint8Array>()
 function groundBelow(park: WithBelow): Uint8Array {
-  if (!park.below?.length) return park.kind
-  let out = grounds.get(park.kind)
-  if (!out) { grounds.set(park.kind, (out = park.kind.slice())); for (const c of park.below) out[c] = isPath(park.kind[c]!) ? KIND.under : KIND.lane }
+  if (!park.below) return park.kind
+  let out = grounds.get(park.below)
+  if (!out) grounds.set(park.below, (out = park.kind.map((k, c) => (park.below![c] === -2 ? k : isPath(k) ? KIND.under : KIND.lane))))
   return out
 }
 
@@ -237,7 +237,7 @@ export function bareOver(park: FbPark): { readonly grown: readonly number[]; rea
   const laid = staffwayOf(park)
   if (!laid) return { grown: [], bare: [] }
   const grown: number[] = [], bare: Disc[] = []
-  const below = (c: number): boolean => isLane(park.kind[c]!) && !laid.road.has(c)
+  const ground = groundBelow(park), below = (c: number): boolean => isLane(ground[c]!) && !laid.road.has(c)
   for (let c = 0; c < park.kind.length; c++) {
     if (park.kind[c] !== KIND.lane || laid.road.has(c)) continue
     if (park.terrain[c] === 'open') grown.push(c)
