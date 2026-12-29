@@ -94,7 +94,7 @@ export const BAR_CSS = `
 .b .b-more{position:absolute;bottom:${BAR_HIGH}px;left:0;height:${TRAY_HIGH - 4}px;width:30px;display:grid;place-items:center;background:var(--b-tray);color:var(--b-tray-ink);box-shadow:-10px 0 12px -4px var(--b-tray);z-index:3}.b .b-more.back{box-shadow:10px 0 12px -4px var(--b-tray)}.b .b-more.back .ic{scale:-1 1}.b-more .ic{width:18px;height:18px}
 
 /* One window at a time, over the reading it is of. */
-.b-win{position:absolute;width:${WINDOW.wide}px;max-height:min(${WINDOW.high}px,calc(100cqh - ${BAR_HIGH + 20}px));bottom:${BAR_HIGH + 11}px;display:flex;flex-direction:column;background:var(--b-paper);border-radius:var(--b-round);box-shadow:var(--b-shade);z-index:4;animation:b-opens var(--b-comes)}
+.b-win{position:absolute;width:${WINDOW.wide}px;max-height:min(${WINDOW.high + 50}px,calc(100cqh - ${BAR_HIGH + 20}px));bottom:${BAR_HIGH + 11}px;display:flex;flex-direction:column;background:var(--b-paper);border-radius:var(--b-round);box-shadow:var(--b-shade);z-index:4;animation:b-opens var(--b-comes)}
 .b-win .in{color:var(--b-ink)}
 @keyframes b-opens{from{transform:translateY(10px);opacity:0}}
 .b-win header{flex:none;display:flex;align-items:center;gap:10px;height:36px;padding-left:12px;background:var(--b-head);color:var(--b-head-ink);cursor:grab;touch-action:none}.b-win header:active{cursor:grabbing}
