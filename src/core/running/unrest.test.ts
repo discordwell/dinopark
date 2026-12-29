@@ -1,7 +1,8 @@
 /**
  * What sets off a small break. Two strangers of 2026-12-23 paid $3M for an electric fence again and again, and the very animal got out; day-5
  * (2026-12-26) had Juniper named by THREAT, bought her fence, and two hours later Bramble was out: "I had NO warning". Now nothing is thrown:
- * whoever is named goes, when it was said it would, and a fence is worth what is said of it.
+ * whoever is named goes, when it was said it would, and a fence is worth what is said of it. Two more of 2026-12-29 fenced each one the window named, five of them,
+ * and then Louie got out; and Daisy, fenced as well, stood there "any time now. Electric fence already.": the window names everybody, and a fence ends it.
  */
 import { describe, expect, it } from 'vitest'
 import { MONTH_TICKS, UNREST } from '../data/breaks.ts'
@@ -9,15 +10,19 @@ import type { FenceKind } from '../data/frontBack.ts'
 import { penById } from '../frontback/park.ts'
 import { keepZoo, openZoo } from '../keep/zooKeep.ts'
 import { animalView, keeperIn, threatView } from '../view/runView.ts'
+import { threatRows } from '../view/threatRows.ts'
+import { nearInZoo } from '../view/nearView.ts'
 import { WILD } from '../data/control.ts'
 import { playIsle } from '../areas/play.ts'
-import { nextOn, nextOut } from '../areas/escapes.ts'
+import { comingOn, nextOn, nextOut } from '../areas/escapes.ts'
+import { actOn } from '../areas/run.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { DAY_TICKS } from './clock.ts'
-import { dueEscape, nextNow } from './escapes.ts'
+import { comingNow, dueEscape, goesIn, nextNow } from './escapes.ts'
 import { playRunning } from './play.ts'
 import type { Run } from './state.ts'
-import { nextOf, steppedOn, stirsOf, type Herd } from './unrest.ts'
+import { enter, tickRun } from './step.ts'
+import { STEP_TICKS, nextOf, steppedOn, stirsOf, type Herd } from './unrest.ts'
 
 /** A zoo on its fourth morning, before anybody was out. */
 const zoo = (seed: number): Run => {
@@ -37,6 +42,8 @@ describe('unrest', () => {
     expect(hungry.size).toBeGreaterThan(1)
     for (const [species, months] of hungry) if (WILD[species as keyof typeof WILD].nature === 'hunter') expect(months).toBeLessThan(2.5)
     for (const [species, months] of fed) if (WILD[species as keyof typeof WILD].nature === 'grazer') expect(months).toBe(Infinity)
+    // Behind a strong fence whoever is fed stays.
+    for (const months of until(run, 'electric', true).values()) expect(months).toBe(Infinity)
     for (const [species, months] of hungry) {
       expect(fed.get(species) ?? Infinity).toBeGreaterThan(3 * months)
       expect(until(run, 'electric', false).get(species)).toBeCloseTo(2 * months, 9)
@@ -45,7 +52,7 @@ describe('unrest', () => {
   }, 60_000)
 
   it('climbs while an animal lacks something, and sinks to nothing once it does not', () => {
-    const { park } = playRunning(4, 'careful', { days: 9, leaves: true }).run, herd = (p: typeof park, unrest: Herd['unrest']): Herd => ({ park: p, unrest, owed: null, only: false, shut: () => false })
+    const { park } = playRunning(4, 'careful', { days: 9, leaves: true }).run, herd = (p: typeof park, unrest: Herd['unrest']): Herd => ({ park: p, unrest, named: new Map(), owed: null, only: false, shut: () => false })
     const bare = { ...park, buildings: park.buildings.filter((b) => b.kind !== 'yard') }
     let unrest: Herd['unrest'] = new Map()
     for (let i = 0; i < 15; i++) unrest = steppedOn(herd(bare, unrest))
@@ -58,10 +65,13 @@ describe('unrest', () => {
   }, 60_000)
 
   it('takes another along that is as near to its top', () => {
-    const { park } = playRunning(4, 'careful', { days: 9, leaves: true }).run, [a, b] = [...stirsOf(park)].sort((p, q) => q.rise - p.rise)
-    const next = (at: number) => nextOf({ park, unrest: new Map([[a!.pen, a!.top], [b!.pen, b!.top * at]]), owed: null, only: false, shut: () => false })!
+    const { park: fed } = playRunning(4, 'careful', { days: 9, leaves: true }).run, park = { ...fed, buildings: fed.buildings.filter((q) => q.kind !== 'yard') }, [a, b] = [...stirsOf(park)].sort((p, q) => q.rise - p.rise)
+    const next = (at: number) => nextOf({ park, unrest: new Map([[a!.pen, a!.top], [b!.pen, b!.top * at]]), named: new Map([[a!.pen, 1], [b!.pen, 1]]), owed: null, only: false, shut: () => false })!
     expect(next(0.97).pens).toEqual([a!.pen, b!.pen])
     expect(next(0.2).pens).toEqual([a!.pen])
+    // Not if the window has only just come to name it.
+    const h = { park, unrest: new Map([[a!.pen, a!.top], [b!.pen, b!.top]]), owed: null, only: false, shut: () => false }
+    expect(nextOf({ ...h, named: new Map([[a!.pen, 1]]) })!.pens).toEqual([a!.pen])
   }, 60_000)
 })
 
@@ -77,12 +87,23 @@ describe('who THREAT names', () => {
           return
         }
         const t = threatView(run), now = t?.soon ? t.pens.join() : null
-        if (now !== null) for (const id of t!.pens) expect(t!.says).toContain(penById(run.park, id)!.name)
+        if (now !== null) expect(threatRows(run).filter((r) => r.soon).map((r) => r.name)).toEqual(expect.arrayContaining(t!.pens.map((id) => penById(run.park, id)!.name)))
         if (now !== soon) { soon = now; since = run.tick }
       } })
     }
     expect(out).toBeGreaterThan(5)
   }, 240_000)
+
+  it('is nobody the window has not named for half a month, however suddenly they are all at their fences', () => {
+    const run = Object.assign(zoo(102), { met: ['first'], lastOver: -1e6 })
+    // Nobody feeds them any more, and they have been restless for long.
+    run.park = { ...run.park, buildings: run.park.buildings.filter((b) => b.kind !== 'yard') }
+    run.unrest = new Map(run.park.pens.map((p) => [p.id, 5]))
+    const from = run.tick
+    while (goesIn(run) > 0 && run.tick < from + 3 * MONTH_TICKS) tickRun(run)
+    expect(goesIn(run)).toBe(0)
+    expect(run.tick - from).toBeGreaterThanOrEqual(UNREST.named * MONTH_TICKS)
+  }, 60_000)
 
   it('is the quiet one first, alone, whoever else is in the zoo', () => {
     const run = zoo(101), t = threatView(run)!
@@ -99,33 +120,73 @@ describe('who THREAT names', () => {
   it('is well, says a keeper on THREAT and on its card, before and for a day after; not of one that is hungry', () => {
     const run = zoo(101)
     run.unrest = new Map([[threatView(run)!.pen!, 0.9]])
-    const t = threatView(run)!, { name } = penById(run.park, t.pen!)!, frame = { signs: [], mends: [], need: { kind: 'open' as const } }
+    const t = threatView(run)!, { name } = penById(run.park, t.pen!)!, says = `A keeper: “${name} is not hungry. Only a strong fence helps.”`, frame = { signs: [], mends: [], need: { kind: 'open' as const } }
     const card = (): string => animalView(run, t.pen!, null, frame, 0, keeperIn(run, t.pen!))!.notes?.map((n) => n.text).join() ?? ''
-    expect(t.well).toBe(`A keeper: “${name} is not hungry. Only a strong fence helps.”`)
-    expect(card()).toBe(t.well)
+    expect(card()).toBe(says)
+    // Nor of one that has that fence.
+    const { park } = run
+    run.park = { ...park, pens: park.pens.map((p) => ({ ...p, fence: 'electric' as const })) }
+    expect(card()).toBe('')
+    run.park = park
     // Once the first has been, and nobody is near the top, he has nothing to say of it.
     Object.assign(run, { met: ['first'], lastOver: -1e6, unrest: new Map() })
     expect(card()).toBe('')
     // No keeper comes to it: that is why, and the line says so.
     const hungry = zoo(101)
     hungry.park = { ...hungry.park, buildings: hungry.park.buildings.filter((b) => b.kind !== 'yard') }
-    expect(threatView(hungry)).toMatchObject({ says: expect.stringContaining('Hungry: build a keeper yard'), well: null })
+    expect(threatRows(hungry).find((r) => r.key === String(threatView(hungry)!.pen))).toMatchObject({ why: 'Hungry', lacks: 'feed' })
   }, 60_000)
 
   it('is kept in a save', () => {
     const run = zoo(101)
     run.unrest = new Map([[run.park.pens[0]!.id, 0.7]])
-    expect(nextNow(openZoo(keepZoo({ run, fight: undefined, entries: null }))!.run)).toEqual(nextNow(run))
+    for (let i = 0; i < 2 * STEP_TICKS; i++) tickRun(run)
+    const again = openZoo(keepZoo({ run, fight: undefined, entries: null }))!.run
+    expect(run.first).toBe(nextNow(run)!.pens[0])
+    expect([nextNow(again), comingNow(again), again.first]).toEqual([nextNow(run), comingNow(run), run.first])
+  }, 60_000)
+})
+
+describe('a fence he has paid for', () => {
+  it('takes whoever it is round off the window and off the bar at once, and for good while it is fed; the first of all as well, and nobody is owed in its place', () => {
+    for (const seed of [101, 102, 103]) {
+      const run = zoo(seed)
+      while (!nearInZoo(run).length) tickRun(run)
+      const [first] = nearInZoo(run), before = threatRows(run).map((r) => r.key)
+      expect(before).toContain(String(first))
+      run.flowM = 20
+      expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'fence', id: first!, fence: 'electric' } })).toBe(true)
+      expect(nearInZoo(run)).not.toContain(first)
+      // Nobody comes to the window for it who had not been there.
+      expect(threatRows(run).map((r) => r.key)).toEqual(before.filter((k) => k !== String(first)))
+      for (let i = 0; i < 2 * DAY_TICKS; i++) {
+        tickRun(run)
+        expect(comingNow(run).filter((g) => g.pen === first && g.why !== 'hungry')).toEqual([])
+      }
+    }
   }, 60_000)
 })
 
 describe('on the island', () => {
+  // The two of 2026-12-29 had such an island, on which nobody had been let out for twenty months: five fences for those it named one after another, Daisy "any time now. Electric fence already.", and then Louie.
+  it('names everybody at once, the one that is owed among them, and with a fence round each nobody is left to get out', () => {
+    const { run: r } = playIsle(7, landingZoo(7), 'squares', 20, { breeds: 'none' })
+    r.isle = { ...r.isle, cashM: 60 }
+    const all = comingOn(r.isle, r.tick)
+    expect(all.filter((g) => g.months <= 0).length).toBeGreaterThan(4)
+    expect(all.some((g) => g.area === r.isle.first!.area && g.pen === r.isle.first!.pen)).toBe(true)
+    for (const g of all) expect(actOn(r, { do: 'site', area: g.area, action: { type: 'fence', id: g.pen, fence: 'electric' } }).ok).toBe(true)
+    expect(comingOn(r.isle, r.tick)).toEqual([])
+    expect(nextOn(r.isle, r.tick)?.months ?? Infinity).toBeGreaterThan(UNREST.tells)
+  }, 60_000)
+
   it('whoever has met none by the third month meets one, a quiet animal or a runner where there is one', () => {
     for (const seed of [1, 2, 3]) {
       const met: { kind: string; natures: string[]; month: number; owed: boolean }[] = []
-      let named = ''
+      let named = '', since = new Map<string, number>()
       playIsle(seed, landingZoo(seed), 'sensible', 6, { desk: 'good', onTick(r) {
-        if (r.escape) { if (met.length < r.isle.outs) { const { area, case: c } = r.escape, site = r.isle.areas.find((a) => a.id === area)!.site; met.push({ kind: c.kind, natures: site.pens.map((p) => WILD[p.species].nature), month: r.tick / MONTH_TICKS, owed: met.length === 0 }); expect(`${area}:${c.pens.join()}`).toBe(named) } return }
+        if (r.escape) { if (met.length < r.isle.outs) { const { area, case: c } = r.escape, site = r.isle.areas.find((a) => a.id === area)!.site; met.push({ kind: c.kind, natures: site.pens.map((p) => WILD[p.species].nature), month: r.tick / MONTH_TICKS, owed: met.length === 0 }); expect(`${area}:${c.pens.join()}`).toBe(named); for (const p of c.pens) expect(r.tick - (since.get(`${area}:${p}`) ?? r.tick)).toBeGreaterThanOrEqual(UNREST.named * MONTH_TICKS - STEP_TICKS) } return }
+        since = new Map(comingOn(r.isle, r.tick).map((g) => [`${g.area}:${g.pen}`, since.get(`${g.area}:${g.pen}`) ?? r.tick]))
         const n = nextOn(r.isle, r.tick)
         named = n ? `${n.area}:${n.pens.join()}` : ''
         if (n) expect(nextOut(r.isle, r.tick)!.case.pens).toEqual(n.pens)

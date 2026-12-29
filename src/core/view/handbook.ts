@@ -132,12 +132,13 @@ const BEASTS = [
       'It does not matter which keeper looks after an animal.')),
 
   article('when-animals-escape', 'When animals escape',
-    `*Threat* shows how near the next escape is. A wire fence holds an animal for so many months, an electric fence ${times(UNREST.height.electric / UNREST.height.wire)} as long:`,
+    `*Threat* names each animal that may escape within ${inWords(UNREST.tells)} months. A wire fence holds an animal for so many months:`,
     table(['Animal', 'Fed', 'Hungry', 'Disturbed by a ride'], heldRow('gallimimus', 'triceratops'), heldRow('stegosaurus'), heldRow('diplodocus'), heldRow('dilophosaurus'), heldRow('velociraptor'), heldRow('tyrannosaurus')),
     points(
+      `An electric fence holds a fed animal for good, and any other ${times(UNREST.height.electric / UNREST.height.wire)} as long.`,
       '[Coasters](#coasters) disturb most animals that react to them, glass tunnels those inside. A tunnel is as strong as the fence.',
-      // A quiet one, and it is owed to everybody (running/escapes.ts `owed`): "for good" is true of every one after it.
-      'The first escape comes in any case.',
+      // A quiet one, and it is owed to everybody (running/unrest.ts `owedOf`): "for good" is true of every one after it.
+      'The first to escape can be a fed animal behind wire.',
       'Nothing escapes in the month after an escape.')),
 
   article('when-an-animal-is-loose', 'When an animal is loose',

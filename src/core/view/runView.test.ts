@@ -9,7 +9,7 @@ import { TURNS, penEnds, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { parkAtRound } from '../frontback/play.ts'
 import { penOptions } from '../frontback/players.ts'
 import { isAt, months } from '../running/clock.ts'
-import { threatNow } from '../running/escapes.ts'
+import { threatRows } from './threatRows.ts'
 import { playRunning } from '../running/play.ts'
 import { drawsOf } from '../running/sights.ts'
 import { startRun, tickRun } from '../running/step.ts'
@@ -106,11 +106,10 @@ it('says of a second tower whose tower it takes from, and what it brings with th
   expect(shared).toBeGreaterThan(0)
 }, 180_000)
 
-it('names the animal the THREAT needle means', () => {
-  const run = open(3, 3)
-  const t = threatView(run)!
-  expect(t.says).toContain(run.park.pens.find((p) => p.id === t.pen)!.name)
-  expect(threatNow(run)).toBeGreaterThan(0)
+it('has the animal that goes next in the Threat window, with its fence or what else would help', () => {
+  const run = open(3, 3), t = threatView(run)!, row = threatRows(run).find((r) => r.key === String(t.pen))!
+  expect(row.name).toBe(run.park.pens.find((p) => p.id === t.pen)!.name)
+  expect(row.fence !== null || row.lacks !== null).toBe(true)
 })
 
 // day-1, 2026-12-23, step 1667: "19 came to look today, 447 yesterday" at 13:05 with 988 guests in. The card has one number, and a whole month's as soon as there is one (the coordinator, 2026-12-28).
