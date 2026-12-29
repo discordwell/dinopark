@@ -72,7 +72,7 @@ const faultsOn = (page: Page): Promise<Fault[]> => page.evaluate(() => {
   return faults
 })
 
-const SKIPS = /close|done|×|full screen|mute|sound o|headphone|speaker|new zoo|throw|take .*file|your games|other games/i
+const SKIPS = /close|done|×|full screen|mute|sound o|headphone|speaker|new zoo|delete|(load|save).*file|saved games/i
 let bad = 0
 mkdirSync(out, { recursive: true })
 await driveBuild(3400, async (page, url) => {
