@@ -56,7 +56,7 @@ import { shelfTiles, type Shelf } from '../builder/shelves.ts'
 import { barPage } from '../bar/bar.ts'
 import { boxOf, windowPlace } from '../bar/window.ts'
 import { ASIDE } from '../bar/style.ts'
-import { clearOf } from './clearOf.ts'
+import { clearOf, setApart } from './clearOf.ts'
 import { cardArticle } from './cardArticle.ts'
 import { houseBy, houseHtml } from './houseCard.ts'
 import { createStillLists } from './stillList.ts'
@@ -693,7 +693,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     cardAt = host.querySelector('.run-animal:not([hidden]):not(.near)')?.getBoundingClientRect() ?? null
     seen = new Set()
     chips.classList.toggle('busy', m.tool !== null || m.busy)
-    for (const s of m.signs) pin(`sign:${s.key}`, `chip here${s.gold ? ' gold' : ''}`, esc(s.text), m.toScreen(s.x, s.z, 2))
+    for (const s of m.signs) pin(`sign:${s.key}`, `chip here${s.gold ? ' gold' : ''}${m.whole ? ' far' : ''}`, esc(s.text), m.toScreen(s.x, s.z, 2))
     // The eggs that wait for him, over their house in every zone; not while he draws land.
     if (!m.opens && !m.looking && !m.land) for (const s of broodSigns(m.reading.areas, m.active, m.whole, m.young.calls)) { const at = m.toScreen(s.at.x, s.at.z, s.at.y); pin(s.key, s.cls, s.html, { x: at.x, y: at.y - s.up }, s.does) }
     // As the page opens he sees his island, and not what the rest of it costs.
@@ -701,8 +701,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       // Those who got away, where somebody has seen them (R331).
       for (const l of m.isle.lost ?? []) if (l.seen) { const at = spotAt(l.seen.at); pin(`lost:${l.key}`, 'chip lost', `<div class="ic">${head(l.animal.species, l.animal.coat, l.animal.genes)}</div><span>${esc(l.animal.name)}</span>`, m.toScreen(at.x, at.z), { lost: 'letter', id: String(l.key) }) }
       // A few zones have their names on them; of many, only the one under the pointer (docs/design/13, "The page"). None while he draws land.
+      // Nor while the zones that take the animal in his hand have theirs at their arches (carry.ts).
       const few = m.reading.areas.length <= NAMED_FROM_FAR
-      for (const ours of m.land ? [] : m.reading.areas) {
+      for (const ours of m.land || m.signs.length ? [] : m.reading.areas) {
         const { id } = ours.area, over = m.hoverArea === id || (live.get(`area:${id}`)?.matches(':hover') ?? false)
         if (!few && !over) continue
         // Below the middle of its ground: the words cover no house of it.
@@ -717,6 +718,13 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       for (const e of signs) if (e.style.marginTop) e.style.marginTop = ''
       const over = signs.filter((e) => !bare.includes(e)).flatMap((e) => [...e.children].map((c) => c.getBoundingClientRect()))
       for (const e of bare) { const by = clearOf(e.getBoundingClientRect(), over); if (by) e.style.marginTop = px(by) }
+      // Those at the arches of zones side by side lie on each other with large words in a small window: each goes clear of the ones before it, of what waits for him, and of the panel at the left.
+      const arches = m.signs.flatMap((s) => { const e = live.get(`sign:${s.key}`); return e ? [e] : [] })
+      for (const e of arches) if (e.style.marginTop) e.style.marginTop = ''
+      if (arches.length) {
+        const inWay = [...[...live].flatMap(([key, e]) => (seen.has(key) && /^(lamp|lost):/.test(key) ? [e] : [])), ...(just.hidden ? [] : [just])]
+        for (const [i, by] of setApart(arches.map((e) => e.getBoundingClientRect()), inWay.map((e) => e.getBoundingClientRect())).entries()) if (by) arches[i]!.style.marginTop = px(by)
+      }
     } else if (!m.looking) {
       const a = m.reading.areas.find((x) => x.area.id === m.active), s = areaSpec(m.active)
       const on3 = (x: number, z: number, y = 0): { x: number; y: number } => m.toScreen(s.x + x, s.z + z, y)

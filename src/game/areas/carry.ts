@@ -25,7 +25,7 @@ export const CARRY_SAYS = {
   waits: (name: string): string => `${name} waits in a crate.`, sold: (name: string, m: string): string => `${name} sold: +${m}.`,
   fence: (m: string): string => `+${m} for its fence`,
 } as const
-export const CARRY_CSS = '.ar .tip .held{display:flex;align-items:center;gap:6px}.ar .tip .held svg{width:34px;height:34px;flex:none}'
+export const CARRY_CSS = '.ar .tip .held{display:flex;align-items:center;gap:7px;font-size:17px}.ar .tip .held svg{width:42px;height:42px;flex:none}.ar .chips .chip.here.far{font-size:16px;padding:2px 9px}'
 
 /** Who is in the hand; null for a house, or for nothing. */
 export function goesOf(isle: Isle, t: Tool | null): Goes | null {
