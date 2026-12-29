@@ -15,6 +15,7 @@ import { builderDay, type SceneLighting } from '../../gfx/lighting.ts'
 import { compyPack } from '../../assets/looks/brochure/pack-stock.ts'
 import { flinchHeld } from '../../assets/looks/brochure/index.ts'
 import { createEntityLayer } from '../render/entities.ts'
+import { evenly } from '../../gfx/even/evenly.ts'
 import type { MountFirstPerson, Screen as Mounted, ScreenHost } from '../screens.ts'
 import { createBriefLights, createMuzzleFlash } from '../scene/brief.ts'
 import { createMovingLights, createNightAir, createNightLight, entityLights, handLamps, type NightAir } from '../scene/night.ts'
@@ -447,6 +448,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
         land.group.visible = !buried
       }
       if (town !== null && view.town !== undefined) town.frame(view.town, camera.position, far, view.over ?? 0, time)
+      evenly.at('night')
       if (night) hideFarMoving(movingGroup, camera.position)
       for (const object of overhead) object.visible = true
       overhead.clear()

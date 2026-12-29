@@ -1,0 +1,110 @@
+/**
+ * The game finds by itself how much it can draw (R464). Here the browser is asked: every loop of the game asks `due` whether it draws now and says when it is done, and what decide.ts makes of that stands
+ * in `detail()` and `dots()` for whoever draws. No word of it is on the page and no rule of the game hears of it. Off until it is started, and then everything is drawn: so with the tools, which start it only
+ * when they are asked to (`&even=1`).
+ */
+import { begins, interrupted, next, restOf, type Even, type Rest } from './decide.ts'
+import { DETAIL, DOTS, LEVERS, type Detail, type Where } from './levers.ts'
+
+const KEY = 'dinopark.even'
+/** Seconds without a change after which where it stands is kept for the next time. */
+const RESTS = 5
+/** A picture in so many is timed on the card; and one longer than this, ms, is a halt and no picture. */
+const TIMED = 3, HALT = 1000
+
+interface Card { begins(): void; ends(): void; /** Ms the last that is known took. */ last(): number | null }
+/** The card's own clock, where the browser has one (EXT_disjoint_timer_query_webgl2: Chrome; not Firefox, and hardly Safari). */
+function cardClock(gl: WebGL2RenderingContext): Card {
+  const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2') as { readonly TIME_ELAPSED_EXT: number; readonly GPU_DISJOINT_EXT: number } | null
+  let now: WebGLQuery | null = null, asked: WebGLQuery[] = [], last: number | null = null, n = 0
+  return {
+    begins() { if (!ext || n++ % TIMED || asked.length > 6) return; now = gl.createQuery(); if (now) gl.beginQuery(ext.TIME_ELAPSED_EXT, now) },
+    ends() {
+      if (!ext) return
+      if (now) { gl.endQuery(ext.TIME_ELAPSED_EXT); asked.push(now); now = null }
+      const told = asked.filter((q) => gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE) === true)
+      if (!told.length) return
+      if (gl.getParameter(ext.GPU_DISJOINT_EXT) !== true) last = (gl.getQueryParameter(told.at(-1)!, gl.QUERY_RESULT) as number) / 1e6
+      for (const q of told) gl.deleteQuery(q)
+      asked = asked.filter((q) => !told.includes(q))
+    },
+    last: () => last,
+  }
+}
+
+type Kept = { readonly of: string; readonly rest: Partial<Record<Where, Rest>> }
+/** Which screen that was: on another one it begins anew. */
+const screenNow = (): string => `${screen.width}x${screen.height}@${devicePixelRatio}`
+function kept(): Kept['rest'] {
+  try { const k = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Kept | null; return k?.of === screenNow() && typeof k.rest === 'object' && k.rest ? k.rest : {} } catch { return {} }
+}
+
+let on = false, where: Where = 'above', held: { readonly page: number; readonly card: number } | null = null
+const all = new Map<Where, Even>(), hears = new Set<() => void>()
+let last = -1, soon = -1, began = -1, gap = 0, changed = 0, saved = '', card: Card | null = null, tasks: MessageChannel | null = null, rest: Kept['rest'] = {}, frame = 0
+
+const now = (): Even => { let e = all.get(where); if (!e) all.set(where, (e = begins(LEVERS[where], rest[where] ?? null))); return e }
+function told(e: Even): void {
+  const was = now()
+  all.set(where, e)
+  if (was.page !== e.page || was.card !== e.card || was.slow !== e.slow) { changed = e.clock; if (was.card !== e.card) for (const fn of hears) fn() }
+  if (e.clock - changed < RESTS) return
+  const text = JSON.stringify({ of: screenNow(), rest: { ...rest, [where]: restOf(e) } } satisfies Kept)
+  if (text === saved) return
+  saved = text
+  rest = { ...rest, [where]: restOf(e) }
+  try { localStorage.setItem(KEY, text) } catch { /* It begins with everything next time. */ }
+}
+
+export const evenly = {
+  start(gl: WebGL2RenderingContext): void {
+    if (on) return
+    on = true
+    rest = kept()
+    card = cardClock(gl)
+    tasks = new MessageChannel()
+    // A task of its own comes when the browser is done with the picture as well: the page's boxes laid out, and all of it handed on.
+    tasks.port1.onmessage = ({ data }: MessageEvent<number>) => { if (data === frame && gap > 0 && !document.hidden) told(next(now(), { gap, page: performance.now() - began, card: card!.last() })) }
+    document.addEventListener('visibilitychange', evenly.interrupt)
+    window.addEventListener('resize', evenly.interrupt)
+  },
+  /** Asked first in each of the browser's pictures: whether one of ours is drawn. */
+  due(at: number): boolean {
+    if (!on) return true
+    const e = now()
+    // By the clock and not by the count: a browser that gives us thirty a second has left the others out already. One that came late does not put off those after it.
+    const every = e.every * e.screen
+    if (last >= 0 && e.every > 1 && at < soon - e.screen * 0.4) return false
+    soon = at - soon > every ? at + every : soon + every
+    gap = last < 0 || at - last > HALT ? 0 : at - last
+    if (gap === 0) evenly.interrupt()
+    last = at
+    began = performance.now()
+    frame++
+    card!.begins()
+    return true
+  },
+  /** That one is drawn. */
+  done(): void {
+    if (!on) return
+    card!.ends()
+    tasks!.port2.postMessage(frame)
+  },
+  /** Something that says nothing of this computer: a tab he left, a window drawn larger, another screen of the game. */
+  interrupt(): void { if (on) all.set(where, interrupted(now())) },
+  /** Where he is now: each has its own steps, and is left as it was found. */
+  at(is: Where): void {
+    if (where === is) return
+    where = is
+    evenly.interrupt()
+    for (const fn of hears) fn()
+  },
+  detail: (): Detail => (held ? DETAIL[where][Math.min(held.page, DETAIL[where].length - 1)]! : on ? DETAIL[where][now().page] ?? DETAIL[where][0]! : DETAIL.above[0]!),
+  /** The share of the screen's own dots that is drawn, and whoever has to know when it is another. */
+  dots: (): number => (held ? DOTS[where][Math.min(held.card, DOTS[where].length - 1)]! : on ? DOTS[where][now().card] ?? 1 : 1),
+  onDots(fn: () => void): void { hears.add(fn) },
+  /** Tools only: stands at these steps from now on, for a picture of them. */
+  hold(steps: { readonly page: number; readonly card: number } | null): void { held = steps; for (const fn of hears) fn() },
+  /** Tools only: how it stands. */
+  told: (): { readonly where: Where; readonly page: number; readonly card: number; readonly every: number; readonly slow: boolean } => { const { page, card: c, every, slow } = now(); return { where, page, card: c, every, slow } },
+}

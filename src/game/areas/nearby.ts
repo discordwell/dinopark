@@ -40,7 +40,8 @@ export interface Passed { readonly seconds: number; readonly life: number; reado
 export interface Living extends Round { readonly at: Passed | null }
 export interface Nearby {
   /** Those that live round him in this picture, but for the one he is in. `ready`: what he would see of it is made; `sees`: some of it is in his sight. */
-  frame(s: { readonly isle: Pick<Isle, 'areas'>; readonly at: At; readonly active: HeartId; readonly passed: Passed; ready(id: HeartId): boolean; sees(id: HeartId): boolean }): readonly Living[]
+  /** `detail`: what this computer can have of it (gfx/even/levers.ts): the metres within which each he sees is drawn in every picture, and the share of the way out to which they live. */
+  frame(s: { readonly isle: Pick<Isle, 'areas'>; readonly at: At; readonly active: HeartId; readonly passed: Passed; ready(id: HeartId): boolean; sees(id: HeartId): boolean; readonly detail?: { readonly near: number; readonly lives: number } }): readonly Living[]
   /** He is up again. */
   over(): void
 }
@@ -51,17 +52,18 @@ export function createNearby(): Nearby {
   /** Those that stand there, and how long each has waited for its turn. */
   let up = new Map<HeartId, Passed>(), first = true
   return {
-    frame({ isle, at, active, passed, ready, sees }) {
+    frame({ isle, at, active, passed, ready, sees, detail: { near, lives } = { near: ROUND.near, lives: 1 } }) {
       const all = zonesRound(isle, at), next: typeof up = new Map()
       for (const { id, metres } of all) {
         // The one he was in till now has been drawn in every picture, as he goes back into it too.
         if (id === active) { next.set(id, NONE); continue }
         const was = up.get(id)
-        if (was ? metres < ROUND.goes || (metres < ROUND.gone && sees(id)) : ready(id) && (first ? metres < ROUND.comes : metres < ROUND.surely || (metres < ROUND.comes && !sees(id)))) next.set(id, more(was ?? NONE, passed))
+        // One he sees stays for as long as it ever would: what a slow computer gives up goes while he looks away.
+        if (was ? metres < ROUND.goes * lives || (metres < ROUND.gone && sees(id)) : ready(id) && (first ? metres < ROUND.comes * lives : metres < ROUND.surely * lives || (metres < ROUND.comes * lives && !sees(id)))) next.set(id, more(was ?? NONE, passed))
       }
       const others = all.filter((z) => z.id !== active && next.has(z.id))
       // One that has just come is drawn at once, and one a picture; of the rest far off the one that has waited longest.
-      const each = (z: Round): boolean => z.metres < ROUND.touch || (z.metres < ROUND.near && sees(z.id))
+      const each = (z: Round): boolean => z.metres < ROUND.touch || (z.metres < near && sees(z.id))
       const comes = others.find((z) => !up.has(z.id)), far = others.filter((z) => !each(z)), waits = comes ?? far.reduce<Round | undefined>((a, z) => (a && next.get(a.id)!.seconds >= next.get(z.id)!.seconds ? a : z), undefined)
       const out = others.flatMap((z): Living[] => {
         if (!up.has(z.id) && z !== comes && !first) { next.delete(z.id); return [] }

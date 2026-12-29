@@ -290,6 +290,19 @@ try {
       say(`in a picture: ${Object.entries(g).map(([k, n]) => `${n} ${k}`).join(', ')}`)
       Object.assign(kept, { dotted: d, switches: g, cpu, own: mid(a.own), own99: mid(a.own, 0.99), draw: mid(a.draw), card: mid(a.card), card99: mid(a.card, 0.99), whole: mid(b.whole), whole99: mid(b.whole, 0.99), calls: a.calls, triangles: a.triangles, by: p, without: w })
     }
+    // What each step of the governor leaves of the work, turn about: the page's thread at work, the card, calls and triangles.
+    if (does === 'steps') {
+      const steps = [...Array.from({ length: Number(flag('page-steps', '5')) }, (_, k) => ({ page: k, card: 0 })), ...Array.from({ length: Number(flag('card-steps', '4')) }, (_, k) => ({ page: 0, card: k + 1 }))], rows = steps.map(() => ({ cpu: [] as number[], own: [] as number[], card: [] as number[], calls: 0, triangles: 0 }))
+      for (let round = 0; round < Number(flag('rounds', '3')); round++) for (const [i, s] of steps.entries()) {
+        await page.evaluate((s) => (window as unknown as Watched).__evenly!.hold(s), s)
+        await unhurried(page, 40, false)
+        const from = await worked(cdp), n = Math.round(frames / 3), a = await unhurried(page, n, false)
+        rows[i]!.cpu.push((await worked(cdp) - from) / n); rows[i]!.own.push(mid(a.own)); rows[i]!.card.push(mid(a.card)); rows[i]!.calls = a.calls; rows[i]!.triangles = a.triangles
+      }
+      await page.evaluate(() => (window as unknown as Watched).__evenly!.hold(null))
+      for (const [i, s] of steps.entries()) { const r = rows[i]!; say(`  page ${s.page} card ${s.card}: the thread ${f(mid(r.cpu), 2)} (${f(mid(r.cpu) / mid(rows[0]!.cpu), 2)}), by the clock ${f(mid(r.own))}, the card ${f(mid(r.card), 2)} (${f(mid(r.card) / mid(rows[0]!.card), 2)}), ${r.calls} calls, ${(r.triangles / 1000).toFixed(0)}k`) }
+      Object.assign(kept, { steps: steps.map((s, i) => ({ ...s, ...rows[i] })) })
+    }
     if (does === 'minute') {
       const r = await minute(page), gaps = r.gaps.slice(2), last = r.levels.at(-1), due = (last?.is as { slow?: boolean } | undefined)?.slow ? 33.4 : 16.7, late = gaps.filter((g) => g > due * 1.4).length
       say(`${f((1000 * gaps.length) / gaps.reduce((n, g) => n + g, 0))} a second; late ${late} of ${gaps.length}; the middle ${f(mid(gaps))}, 99th ${f(mid(gaps, 0.99))}, longest ${f(Math.max(...gaps))}; the page ${f(mid(r.busy))}, 99th ${f(mid(r.busy, 0.99))}${last ? `; at rest since ${f(last.at)} s, ${r.levels.length - 1} changes: ${JSON.stringify(last.is)}` : ''}; load ${load()}`)

@@ -1,6 +1,8 @@
 import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type Camera } from 'three'
 import { compiled } from './compiled.ts'
 import { byProgram } from './order.ts'
+import { evenly } from './even/evenly.ts'
+import { ratioOf } from './even/levers.ts'
 
 export const SKY = 0xa9c8e8
 const SUN_DIRECTION = new Vector3(-0.45, 0.8, 0.4).normalize()
@@ -26,8 +28,6 @@ export interface Stage {
   useCamera(view: Camera | null): void
   /** Hands the drawing of every frame to `print` until it is given back with null. */
   setPrint(print: Print | null): void
-  /** Less to draw, for a slow machine: no more pixels than the page has, or fewer, and shadows of a quarter the grain. */
-  setLean(lean: boolean): void
   render(): void
   /** What `render` would draw now is made ready on the card without the page waiting for it. */
   readied(): Promise<unknown>
@@ -52,18 +52,18 @@ export function createStage(): Stage {
 
   const camera = new PerspectiveCamera(35, 1, 0.05, 2000)
   let print: Print | null = null
-  let lean = false
   const fit = () => {
     camera.aspect = window.innerWidth / window.innerHeight
     camera.updateProjectionMatrix()
     if (print) return print.fit(window.innerWidth, window.innerHeight)
-    // Read again on every resize, which browser zoom also fires. Capped at 2, so a retina screen
-    // does not draw four times the pixels.
-    renderer.setPixelRatio(lean ? Math.min(window.devicePixelRatio, 1) * 0.75 : Math.min(window.devicePixelRatio, 2))
+    // Read again on every resize, which browser zoom also fires; and when this computer turns out to have more or less to draw with.
+    renderer.setPixelRatio(ratioOf(window.devicePixelRatio, evenly.dots()))
     renderer.setSize(window.innerWidth, window.innerHeight)
   }
   fit()
   window.addEventListener('resize', fit)
+  // Only the dots of a picture that has any to give up: the night's is of one height, and the browser would clear it for nothing. The new picture is drawn in the same task, so nothing is seen of the old one's going.
+  evenly.onDots(() => { if (!print) fit() })
 
   const lightArea = (radius: number) => {
     sun.position.copy(SUN_DIRECTION).multiplyScalar(radius * 3)
@@ -87,15 +87,6 @@ export function createStage(): Stage {
     },
     setPrint(next) {
       print = next
-      fit()
-    },
-    setLean(next) {
-      if (lean === next) return
-      lean = next
-      const side = lean ? 1024 : 2048
-      sun.shadow.mapSize.set(side, side)
-      sun.shadow.map?.dispose()
-      sun.shadow.map = null
       fit()
     },
     // The breach's print draws through the walking camera; the builder's lens draws plainly.

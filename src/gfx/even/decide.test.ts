@@ -1,0 +1,127 @@
+/**
+ * Made-up computers (R464), and what is given up on each: it comes to rest, on the side that is slow, within its time, and never goes to and fro.
+ * Each has a screen, a page that takes so many milliseconds a picture and a card that takes so many, with everything drawn. The page begins a picture as the screen shows one, the card works beside it and is
+ * at most one picture behind: so the slower of the two says how often there is a new one, and the page's own time and the browser's say only the page's.
+ */
+import { describe, expect, it } from 'vitest'
+import { EVEN, begins, interrupted, next, restOf, type Even, type Levers, type Rest, type Side, type Told } from './decide.ts'
+
+const LEVERS: Levers = { page: [1, 0.86, 0.74, 0.64, 0.55], card: [1, 0.8, 0.64, 0.5, 0.4] }
+interface Computer {
+  /** Pictures a second of its screen. */
+  readonly hertz?: number
+  /** Milliseconds a picture with everything drawn, at a second of the play. */
+  readonly page: (s: number) => number
+  readonly card: (s: number) => number
+  /** What its steps really leave, where that is not what is guessed. */
+  readonly leaves?: Partial<Record<Side, readonly number[]>>
+  /** The browser tells the card's time. */
+  readonly tells?: boolean
+  /** Whatever is done, no picture sooner than this, ms. */
+  readonly capped?: number
+}
+interface Second { readonly at: number; readonly even: Even; readonly shown: number; readonly late: number }
+
+/** So many seconds played on it: every change of what is given up, and each second's pictures and how many were late. */
+function played(c: Computer, seconds: number, rest: Rest | null = null): { readonly even: Even; readonly changes: readonly { readonly at: number; readonly page: number; readonly card: number; readonly every: number }[]; readonly each: readonly Second[] } {
+  const tick = 1000 / (c.hertz ?? 60), left = { page: c.leaves?.page ?? LEVERS.page, card: c.leaves?.card ?? LEVERS.card }, changes: { at: number; page: number; card: number; every: number }[] = [], each: Second[] = []
+  let even = begins(LEVERS, rest), at = 0, cardFree = 0, last = 0, second: { shown: number; late: number } = { shown: 0, late: 0 }, s = 0
+  while (at < seconds * 1000) {
+    const page = c.page(at / 1000) * left.page[even.page]!, card = c.card(at / 1000) * left.card[even.card]!, done = at + page
+    cardFree = Math.max(cardFree, done) + card
+    // The next: when the page is free, the card no more than a picture behind, and ours is due.
+    const free = Math.max(done, cardFree - tick, at + (c.capped ?? 0) - 1, at + (even.every - 0.5) * tick)
+    at = Math.ceil(free / tick - 1e-6) * tick
+    const gap = at - last, told: Told = { gap, page, card: c.tells ? card : null }, was = even
+    last = at
+    even = next(even, told)
+    if (was.page !== even.page || was.card !== even.card || was.every !== even.every) changes.push({ at: at / 1000, page: even.page, card: even.card, every: even.every })
+    second.shown++
+    if (gap > Math.max(even.every * tick, 1000 / 60) * EVEN.late) second.late++
+    if (at / 1000 >= s + 1) { each.push({ at: s++, even, ...second }); second = { shown: 0, late: 0 } }
+  }
+  return { even, changes, each }
+}
+const always = (ms: number) => (): number => ms
+/** Some noise, the same every time. */
+const noisy = (ms: number, by: number) => (s: number): number => { const r = Math.sin(s * 12.9898) * 43758.5453; return ms + by * (r - Math.floor(r)) }
+/** It is even in nearly every one of the seconds from here on. */
+const evenFrom = (r: ReturnType<typeof played>, from: number): number => { const all = r.each.filter((e) => e.at >= from); return all.filter((e) => e.late <= Math.ceil(e.shown * 0.1)).length / all.length }
+
+const rests = (r: ReturnType<typeof played>): void => {
+  // Five minutes: in the last of them at most one step is tried, and taken back.
+  expect(r.changes.filter((c) => c.at > 240).length, JSON.stringify(r.changes)).toBeLessThanOrEqual(2)
+  expect(evenFrom(r, 12), JSON.stringify(r.changes)).toBeGreaterThan(0.93)
+}
+
+describe('thirteen computers, five minutes each in one place', () => {
+  it.each<readonly [string, Computer, { readonly page: readonly [number, number]; readonly card: readonly [number, number]; readonly every?: number; readonly by?: number }]>([
+    ['a fast one gives up nothing', { page: always(6), card: always(3) }, { page: [0, 0], card: [0, 0], every: 1 }],
+    ['a slow page, the card told of: the page alone', { page: always(21), card: always(4), tells: true }, { page: [1, 4], card: [0, 0], every: 1, by: 6 }],
+    ['a slow page, the card not told of: the page alone', { page: always(21), card: always(4) }, { page: [1, 4], card: [0, 0], every: 1, by: 6 }],
+    ['a slow card, told of: the card alone', { page: always(4), card: always(26), tells: true }, { page: [0, 0], card: [2, 4], every: 1, by: 6 }],
+    ['a slow card, not told of: the card alone', { page: always(4), card: always(26) }, { page: [0, 0], card: [2, 4], every: 1, by: 6 }],
+    ['a page too slow for its steps, and a card that is early: the card is let be', { page: always(60), card: always(4), tells: true }, { page: [0, 4], card: [0, 0], every: 2 }],
+    ['both slow', { page: always(20), card: always(24), tells: true }, { page: [1, 4], card: [1, 4], every: 1, by: 12 }],
+    ['both slow, the card not told of', { page: always(20), card: always(24) }, { page: [1, 4], card: [1, 4], every: 1, by: 12 }],
+    ['one that jitters, now and then a long one', { page: (s) => (Math.floor(s * 60) % 97 === 0 ? 60 : noisy(7, 4)(s)), card: always(5) }, { page: [0, 0], card: [0, 0], every: 1 }],
+    ['one held at thirty whatever is done: everything, at an even thirty', { page: always(5), card: always(4), capped: 33.3 }, { page: [0, 0], card: [0, 0], every: 2 }],
+    ['one far too slow for sixty: an even thirty, with what thirty can have', { page: always(45), card: always(30), tells: true }, { page: [1, 4], card: [0, 3], every: 2 }],
+    ['a screen of 120 it can follow: all of it', { hertz: 120, page: always(5), card: always(4) }, { page: [0, 0], card: [0, 0], every: 1 }],
+    ['a screen of 120 it cannot: every second picture of it, and nothing given up', { hertz: 120, page: always(6), card: always(10.5) }, { page: [0, 0], card: [0, 0], every: 2 }],
+  ])('%s', (_, computer, { page, card, every, by }) => {
+    const r = played(computer, 300)
+    rests(r)
+    const says = JSON.stringify({ changes: r.changes, levers: r.even.levers })
+    expect(r.even.page, says).toBeGreaterThanOrEqual(page[0]); expect(r.even.page, says).toBeLessThanOrEqual(page[1])
+    expect(r.even.card, says).toBeGreaterThanOrEqual(card[0]); expect(r.even.card, says).toBeLessThanOrEqual(card[1])
+    if (every !== undefined) expect(r.even.every, says).toBe(every)
+    if (by !== undefined) expect(evenFrom(r, by), says).toBeGreaterThan(0.93)
+  })
+})
+
+describe('as he plays', () => {
+  it('goes down within some two seconds of trouble, and has given everything back a while after it is over', () => {
+    const r = played({ page: (s) => (s >= 40 && s < 80 ? 21 : 8), card: always(4), tells: true }, 200)
+    expect(r.changes.filter((c) => c.at < 40)).toEqual([])
+    expect(r.changes[0]!.at).toBeLessThan(42)
+    expect(r.each.filter((e) => e.at >= 46 && e.at < 80).every((e) => e.late <= 6), JSON.stringify(r.changes)).toBe(true)
+    // Slowly: no step sooner than eight seconds after the one before.
+    const back = r.changes.filter((c) => c.at > 80)
+    expect(back[0]!.at).toBeGreaterThan(80 + EVEN.ease - 1.5)
+    back.slice(1).forEach((c, i) => expect(c.at - back[i]!.at).toBeGreaterThan(EVEN.ease))
+    expect([r.even.page, r.even.card]).toEqual([0, 0])
+  })
+  it('tries a step up that proved too much again only after twice as long, and then twice that', () => {
+    const r = played({ page: always(4), card: always(20), leaves: { card: [1, 0.8, 0.4, 0.3, 0.2] } }, 300), ups = r.changes.filter((c, i) => i > 0 && c.card < r.changes[i - 1]!.card).map((c) => c.at)
+    // The first of them all hold; from the first that does not on they are ever farther apart.
+    const apart = ups.slice(1).map((v, i) => v - ups[i]!)
+    apart.slice(1).forEach((v, i) => expect(v, JSON.stringify(ups)).toBeGreaterThan(apart[i]! * 1.5))
+    expect(apart.length).toBeGreaterThan(1)
+  })
+  it('takes a step that did not help back, and tries the other side', () => {
+    // It looks like the card, for the page is done early; but what holds the picture up is what the page asks for, and the page's steps are what helps.
+    const r = played({ page: always(6), card: (s) => (s < 0 ? 0 : 22), leaves: { card: [1, 1, 1, 1, 1] } }, 60)
+    expect(r.changes.some((c) => c.card > 0), 'it tried the card').toBe(true)
+    expect(r.changes.some((c) => c.page > 0 && c.card === 0), 'and then the page').toBe(true)
+    expect(r.even.card).toBe(0)
+  })
+  it('begins where it came to rest last time, and stays there', () => {
+    const slow: Computer = { page: always(4), card: always(26), tells: true }, first = played(slow, 60), again = played(slow, 60, restOf(first.even))
+    expect(first.changes.length).toBeGreaterThan(0)
+    expect(again.changes, JSON.stringify(again.changes)).toEqual([])
+  })
+  it('takes for nothing what says nothing: one long picture, a tab he left, what was kept by nobody it knows', () => {
+    let e = begins(LEVERS)
+    for (let i = 0; i < 600; i++) { if (i % 150 === 149) e = interrupted(e); e = next(e, { gap: i % 45 === 20 ? 400 : 1000 / 60, page: 5, card: null }) }
+    expect([e.page, e.card, e.every]).toEqual([0, 0, 1])
+    expect(begins(LEVERS, { page: 99, card: Number.NaN, slow: false })).toMatchObject({ page: 4, card: 0, every: 1 })
+  })
+  it('leaves a side with nothing to give up alone: the night has no steps for the card', () => {
+    const night: Levers = { page: LEVERS.page, card: [1] }
+    let e = begins(night)
+    for (let i = 0; i < 1200; i++) e = next(e, { gap: i % 2 ? 1000 / 60 : 2000 / 60, page: 6, card: 24 })
+    expect(e.card).toBe(0)
+    expect(e.slow).toBe(true)
+  })
+})
