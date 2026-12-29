@@ -111,7 +111,7 @@ export const BAR_CSS = `
 .b-win .row{display:flex;align-items:center;gap:8px;min-height:25px;padding:0 12px}.b-win .row>span:first-child{flex:1;color:var(--b-dim)}.b-win .row b{font-weight:600}
 .b-win .run{margin:4px 12px 6px;height:9px}
 /* What is to be pressed at a window's foot stays in sight, however long the page above it is. */
-.b-win .foot{position:sticky;bottom:0;margin-bottom:-8px;padding-bottom:9px;background:var(--b-paper);border-top:1px solid var(--b-rule);z-index:1}
+.b-win .foot{position:sticky;bottom:0;margin-bottom:-8px;background:var(--b-paper);border-top:1px solid var(--b-rule);z-index:1}.b-win .in>.foot{padding-bottom:10px}
 /* Not hidden: the Tab key comes to it still, and the list goes along till it is whole. */
 .half{opacity:0;pointer-events:none}
 .b-win p{margin:4px 12px}.b-win .rows{padding:4px 12px 0}

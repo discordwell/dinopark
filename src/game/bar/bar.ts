@@ -200,7 +200,7 @@ function createPage(overlay: HTMLElement): BarPage {
     twice.letGo()
     if (b === 'inbox') box.looks(true)
   }
-  const opensLetter = (key: string): void => { openBook('inbox'); if (box.list().some((l) => l.key === key && !l.open)) box.press(key) }
+  const opensLetter = (key: string): void => { openBook('inbox'); bringsUp = time + 0.4; if (box.list().some((l) => l.key === key && !l.open)) box.press(key) }
   const listOf = (p: TrayPage): string | null => (p.tiles ? null : p.list ?? p.id)
 
   const drawTray = (): void => {
@@ -264,10 +264,21 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'menu': return `<div class="b-list"><button class="b-key" data-b="set:settings">Settings</button><button class="b-key" data-b="handbook">${HANDBOOK_WORDS.title}</button><button class="b-key" data-b="set:sound">Sound<span>${settings().muted ? 'off' : 'on'}</span></button><button class="b-key" data-b="set:ears">Headphones<span>${settings().ears === 'headphones' ? 'on' : 'off'}</span></button></div>`
     }
   }
+  /** Until when a letter just opened is brought up from behind the window's foot, its picture come or not: its buttons lay there (48 of the strangers' pictures, 2026-12-29). */
+  let bringsUp = 0
+  const bringUp = (): void => {
+    const page = win.querySelector<HTMLElement>('.in'), l = page?.querySelector<HTMLElement>('.b-letter.open')
+    if (!page || !l) return
+    const at = l.getBoundingClientRect(), all = page.getBoundingClientRect(), foot = page.querySelector<HTMLElement>(':scope>.foot')?.getBoundingClientRect().height ?? 0
+    // No further than its head: a long one is read from its beginning.
+    const by = Math.min(at.bottom - (all.bottom - foot), at.top - all.top)
+    if (by > 1) page.scrollTop += by / words()
+  }
   const drawBook = (): void => {
     win.hidden = book === null || view === null || waits
     if (!book || !view) return
     rewrite(win, `<header><h2>${esc(BOOK_NAME[book])}</h2><div class="hold"></div>${host && LEAVES.has(book) ? askMark(host.articles[book as BookPage]) : ''}<button class="b-key" data-b="book:" aria-label="Close">${ic(art.shut)}</button></header>${LEAVES.has(book) ? pagesHtml(book as BookPage) : ''}<div class="in">${bookHtml(book, view, readsOf(view))}</div><div class="nib"></div>`)
+    if (time < bringsUp) bringUp()
     if (taken) return
     const from = { inbox: post, money: purse, guests, goals, menu }[over].getBoundingClientRect(), k = words(), mid = (from.left + from.width / 2) / k
     const left = `${Math.round(Math.max(8, Math.min(innerWidth / k - win.offsetWidth - 8, mid - win.offsetWidth / 2)))}px`
@@ -319,7 +330,7 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'leaf': book = of as Book; month = null; play('press'); break
       case 'month': month = month === Number(of) ? null : Number(of); play('press'); break
       case 'goal': { const l = view.letters.find((x) => x.key === of); if (l?.goes) { host.leads(of); openBook(null) } else opensLetter(of); play('press'); break }
-      case 'letter': { const l = box.list().find((x) => x.key === of); box.press(of); play('press'); if (l?.goes && !l.open) { host.leads(of); openBook(null) } break }
+      case 'letter': { const l = box.list().find((x) => x.key === of); box.press(of); bringsUp = time + 0.4; play('press'); if (l?.goes && !l.open) { host.leads(of); openBook(null) } break }
       case 'answer': {
         const at = of.indexOf(':'), says = of.slice(0, at), letter = of.slice(at + 1)
         if (!twice.pressed(what, b.dataset.sure !== undefined)) break
