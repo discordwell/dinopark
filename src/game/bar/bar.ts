@@ -141,7 +141,8 @@ function createPage(overlay: HTMLElement): BarPage {
   let time = 0
   /** Of the island's voice, of what the assistant answers, of the one thing to do next: the first there is. */
   let voice: News | null = null, answer: { readonly text: string; readonly from: number; readonly till: number } | null = null, next: { readonly news: News; readonly since: number } | null = null
-  let learns = true, alarmed: string | null = null
+  /** The alarm as the news says it, and for whom it was sounded. */
+  let learns = true, alarmed: string | null = null, alarmedFor = ''
   const own = createOwnLine(), ownSeen = (): boolean => alarmed === null && !isStopped()
   const newsNow = (): News | null => ((view?.walk?.where ? { text: view.walk.where } : null) ?? voice ?? (answer && time >= answer.from && time < answer.till ? { text: answer.text, face: faces.neutral } : null) ?? (view?.came ? { text: `${view.came.m} ${view.came.for}` } : null) ?? (next && next.news.text !== '' && (learns || time < next.since + Math.max(STANDS, next.news.text.length / FB_VIEW.readCharsPerSecond)) ? next.news : null))
   /** The line that is up, and since when: a long one is read a page at a time. */
@@ -169,7 +170,7 @@ function createPage(overlay: HTMLElement): BarPage {
     for (let t = time - paged.since; at < parts.length && t > readFor(parts[at]!); at++) t -= readFor(parts[at]!)
     const shown = parts[at] ?? (parts.length > 1 ? `${parts[0]!.replace(/ …$/, '')} …` : says)
     news.dataset.tip = parts.length > 1 || (n?.who && !who) ? `${n?.who ? `${n.who}: ` : ''}${says}` : ''
-    set(news, says === '' ? '' : `<button data-b="news" class="${alarmed || n?.go ? 'goes' : ''}">${face === undefined ? '' : `<span class="face">${face}</span>`}<p>${who ? `<b>${esc(who)}:</b> ` : ''}${esc(shown)}</p></button>${act ? `<button class="b-act b-key" data-b="news-act" ${act.no ?? ''}>${esc(act.says)}</button>` : ''}`)
+    set(news, says === '' ? '' : `<button data-b="news" class="${alarmed ? (view?.threatOpen ? '' : 'goes') : n?.go ? 'goes' : ''}">${face === undefined ? '' : `<span class="face">${face}</span>`}<p>${who ? `<b>${esc(who)}:</b> ` : ''}${esc(shown)}</p></button>${act ? `<button class="b-act b-key" data-b="news-act" ${act.no ?? ''}>${esc(act.says)}</button>` : ''}`)
   }
 
   // ---------------------------------------------------------------- the tray and the window
@@ -200,6 +201,8 @@ function createPage(overlay: HTMLElement): BarPage {
     twice.letGo()
     if (b === 'inbox') box.looks(true)
   }
+  /** The window that stood open as somebody else took the page. */
+  let away: Book | null = null
   const opensLetter = (key: string): void => { openBook('inbox'); bringsUp = time + 0.4; if (box.list().some((l) => l.key === key && !l.open)) box.press(key) }
   const listOf = (p: TrayPage): string | null => (p.tiles ? null : p.list ?? p.id)
 
@@ -342,7 +345,7 @@ function createPage(overlay: HTMLElement): BarPage {
       // The fastest again, while it runs: the month to its end at once, and once more stops it.
       case 'handbook': openBook(null); reads(); break
       case 'clock': if (of === '0') on.pause(); else if (view.passing || (of === '3' && view.speed === 2)) on.pass(); else on.speed(Number(of) - 1); break
-      case 'news': if (alarmed) { openBook(null); on.threat() } else newsNow()?.go?.(); break
+      case 'news': if (alarmed) { openBook(null); if (!view.threatOpen) on.threat() } else newsNow()?.go?.(); break
       case 'news-act': newsNow()?.act?.does(); break
       // The window first: what this opens is a card of the game's, and one would shut the other.
       case 'do': openBook(null); if (of === 'threat') on.threat(); else if (view.why.pen !== null) on.why(view.why.pen); break
@@ -438,6 +441,9 @@ function createPage(overlay: HTMLElement): BarPage {
     shield.classList.toggle('none', r.danger === null)
     shield.dataset.tip = alarmed ?? r.dangerIs ?? THREAT_NAME
     if (r.danger !== null) { set(shield, ic(art.shield[r.danger - 1]!)); shield.classList.toggle('danger-1', r.danger === 1); shield.classList.toggle('danger-2', r.danger === 2); shield.classList.toggle('danger-3', r.danger === 3) }
+    // With its window open it says nothing more: "Frank is breaking out! Click here." lay over that window's own words (2026-12-29).
+    shield.classList.toggle('on', v.threatOpen)
+    shield.setAttribute('aria-expanded', String(v.threatOpen))
     set(date, `<span class="long">${r.date.long}</span><span class="short">${r.date.short}</span><span class="least">${r.date.least}</span>`)
     clock.forEach((b, i) => { const is = v.speed === i - 1; b.classList.toggle('on', is); b.setAttribute('aria-pressed', String(is)) })
     fastest.classList.toggle('runs', v.passing === true)
@@ -446,8 +452,9 @@ function createPage(overlay: HTMLElement): BarPage {
   }
   const drawAlarm = (v: HudView): void => {
     const a = v.alarm
-    const who = a?.names.join(' and ') ?? '', says = a ? `${who} ${a.names.length > 1 ? 'are' : 'is'} breaking out! Click here.` : null
-    if (says && says !== alarmed) play('alarm')
+    const who = a?.names.join(' and ') ?? '', says = a ? `${who} ${a.names.length > 1 ? 'are' : 'is'} breaking out!${v.threatOpen ? '' : ' Click here.'}` : null
+    if (who && who !== alarmedFor) play('alarm')
+    alarmedFor = who
     alarmed = says
     // Over the ground alone: on the pages of the breeding book it lay over the words (2026-12-28).
     alarm.hidden = !a?.at || !(document.elementFromPoint(a.at.x, a.at.y - 12) instanceof HTMLCanvasElement)
@@ -481,7 +488,8 @@ function createPage(overlay: HTMLElement): BarPage {
     },
     post: (letter, shown) => box.post(letter, shown),
     waits(yes) { waits = yes },
-    putAway() { openBook(null) },
+    putAway() { away = book; openBook(null) },
+    putBack() { if (away) openBook(away); away = null },
     dispose() {
       window.removeEventListener('keydown', onKey, { capture: true })
       document.removeEventListener('click', onAsk, { capture: true })

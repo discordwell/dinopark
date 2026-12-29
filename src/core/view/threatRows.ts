@@ -1,0 +1,71 @@
+/**
+ * The Threat window: a row for everybody that may escape within two months (running/unrest.ts `comingOf`), the soonest first. It had named one at a time, and
+ * whoever that one hid came as a surprise (the coordinating session, 2026-12-29: $5.0M where the window had said $1.0M, and then one got out that it had never named).
+ * The words of the window, and the zoo's rows; the island's are game/areas/isleView.ts's.
+ */
+import type { SpeciesId } from '../../contract/park.ts'
+import { FB_FENCE } from '../data/frontBack.ts'
+import { STAR_ROUND } from '../frontback/rules.ts'
+import { penById, type FbPen } from '../frontback/park.ts'
+import { comingNow } from '../running/escapes.ts'
+import { cashOf, type Run } from '../running/state.ts'
+import type { Goes, Restless } from '../running/unrest.ts'
+import type { Doing } from './runView.ts'
+import { DOING_SAYS, whenSays } from './runWords.ts'
+
+export interface ThreatRow {
+  /** Its own on this ground, and on the island its zone's with it. */
+  readonly key: string
+  readonly name: string
+  readonly species: SpeciesId
+  /** Its zone; null in the zoo. */
+  readonly where: string | null
+  /** When it may go, and whether that is any time; null for one that the window named when it was opened and that stays now. */
+  readonly when: string | null
+  readonly soon: boolean
+  /** What drives it that no fence ends: a click on it leads to the remedy. */
+  readonly lacks: 'feed' | 'move' | null
+  /** That in a word or two, and of a Maneater that it is one. */
+  readonly why: string | null
+  /** An electric fence for it, with the guests more or fewer it brings; null where it has one, or where there is none to be had yet. */
+  readonly fence: { readonly priceM: number; readonly affordable: boolean; readonly guests?: number } | null
+  readonly fenced: boolean
+}
+
+export const THREAT_WORDS = {
+  fence: 'Fence',
+  all: 'Fence all',
+  /** Nobody may go within two months. */
+  calm: 'All fences hold.',
+  guests: (n: number): string => `${n < 0 ? '−' : '+'}${Math.abs(n)} ${Math.abs(n) === 1 ? 'guest' : 'guests'}`,
+  /** Under the pointer on what drives it. */
+  feed: 'Build a keeper yard nearby',
+  move: 'Move the pen or the ride',
+  /** Under the pointer on "Restless", on its card: why, and what helps. */
+  restless: (when: string, why: string | null, helps: string): string => `May escape ${when}. ${why ? `${why}: ${helps.charAt(0).toLowerCase()}${helps.slice(1)}` : helps}.`,
+  holds: 'An electric fence holds it',
+} as const
+const WHY: Readonly<Partial<Record<Restless, string>>> = { hungry: 'Hungry', stirred: 'Near a coaster', cabins: 'Near a gondola', maneater: 'Maneater' }
+
+/** What the window says of an animal, and what can be done: `goes` is null for one that stays. */
+export const threatRow = (p: FbPen, goes: Goes | null, own: Pick<ThreatRow, 'key' | 'where' | 'fence'>): ThreatRow => ({
+  ...own, name: p.name, species: p.species, fenced: p.fence !== 'wire',
+  when: goes && whenSays(goes.months), soon: goes !== null && whenSays(goes.months) === whenSays(0),
+  lacks: goes?.why === 'hungry' ? 'feed' : goes?.why === 'stirred' || goes?.why === 'cabins' ? 'move' : null, why: (goes && WHY[goes.why]) ?? null,
+})
+
+/** What an animal is about, on its card. That it is restless stands there only while there is something he can do about it, which is for the pointer. */
+export function isAbout(what: Doing | undefined, goes: ThreatRow | null): { readonly does: string; readonly doesWhy?: string } {
+  const does = (what && DOING_SAYS[what]) ?? ''
+  if (what !== 'gazes') return { does }
+  const helps = goes?.lacks ? THREAT_WORDS[goes.lacks] : goes?.fence ? THREAT_WORDS.holds : null
+  return goes?.when && helps ? { does, doesWhy: THREAT_WORDS.restless(goes.when, goes.lacks && goes.why, helps) } : { does: '' }
+}
+
+/** The zoo's: everybody the window names, and one of them by its pen, named or not. */
+export const threatRows = (run: Run): readonly ThreatRow[] => comingNow(run).flatMap((g) => rowOf(run, g.pen) ?? [])
+export function rowOf(run: Run, pen: number): ThreatRow | null {
+  const p = penById(run.park, pen), priceM = FB_FENCE.electric.priceM - FB_FENCE[p?.fence ?? 'wire'].priceM
+  const fence = p?.fence === 'wire' && run.park.round >= STAR_ROUND.kept ? { priceM, affordable: priceM <= cashOf(run) + 1e-9 } : null
+  return p ? threatRow(p, comingNow(run).find((g) => g.pen === pen) ?? null, { key: String(pen), where: null, fence }) : null
+}

@@ -26,9 +26,10 @@ export interface HudView {
   readonly cashM: number
   readonly inM: number
   readonly outM: number
-  readonly threat: number | null
-  /** Who may go for a fence next, by name (core/view/threatWords). */
-  readonly restless?: readonly string[]
+  /** Whom the Threat window names (core/view/threatRows.ts), the soonest first; null: there is no shield yet. */
+  readonly coming: readonly string[] | null
+  /** That window is open. */
+  readonly threatOpen: boolean
   /** The sign to walk in his park (R444), and what is said while he looks for the place; null: there is none, and not a word of it. */
   readonly walk?: { readonly sign: string; readonly where: string | null; /** When he goes, to choose from while he looks. */ readonly hours?: readonly { readonly id: string; readonly name: string; readonly on: boolean }[] } | null
   /** Which month it is, from 1. */
@@ -85,6 +86,8 @@ export interface Hud {
   post(letter: Plain, shown?: () => void): void
   /** Its windows are out of sight: somebody else has the page for a moment (R392). */
   waits(on: boolean): void
+  /** An alarm: its open window goes, and is there again after it. */
   putAway(): void
+  putBack(): void
   dispose(): void
 }

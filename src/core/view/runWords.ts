@@ -173,10 +173,8 @@ export const CARD_WORDS = {
   itself: 'Animal',
   colour: 'Color',
   fence: 'Electric fence',
-  /** Said where it is bought, and true to the rule (data/breaks.ts UNREST.height): two strangers paid for it again and again, and saw the very animal get out. */
-  fenceDoes: `${sum(FB_FENCE.electric.dayM)} a month. Holds twice as long as a wire fence.`,
-  /** Under THREAT's own words, where they say what it does already; where they do not, `fenceDoes` stands by the button that buys it (day-5, 2026-12-26; D198). */
-  fenceKeeps: `Electric fence: ${sum(FB_FENCE.electric.dayM)} a month.`,
+  /** Said where it is bought, and true to the rule (running/unrest.ts stirsAt): two strangers paid for it again and again, and saw the very animal get out. */
+  fenceDoes: `${sum(FB_FENCE.electric.dayM)} a month. Holds fed animals for good.`,
   crate: 'Move to another zone', here: 'Move within this zone',
   crateDoes: 'Waits in a crate until you place it in the other zone.',
   /** R425: one that runs on a range, off it and into the hand. */
@@ -341,26 +339,6 @@ export const BACK_HOME = (r: EscapeResult, by: readonly Brought[] = [], zoo = fa
 
 /** In how many months, as THREAT says it. */
 export const whenSays = (months: number): string => (months < 0.75 ? 'any time now' : months < 1.5 ? 'in about a month' : months <= 11.5 ? `in about ${count(Math.round(months), 'month')}` : 'in over a year')
-/**
- * The THREAT needle, said when it is clicked: which animal gets out next as the zoo stands, when, and what would change that. The
- * needle is how near that is (R259, R268: four players could not say what it promised; R283: two more were told one
- * animal and met another).
- */
-export const THREAT_SAYS: Readonly<Record<Restless | 'both', (pens: readonly string[], months: number) => string> & Record<'fenced' | 'calm', string>> = {
-  /** The assistant's, aloud: where one is to be had. */
-  /** After an animal behind wire: what an electric fence round it would change (zoo-3 wired Clover and met Juniper; zoo-2: "what did the electric fence do for me?"). */
-  fenced: ' An electric fence holds twice as long.',
-  hungry: (p, m) => `${NEXT_OUT(p, m)}. Hungry: build a keeper yard nearby.`,
-  stirred: (p, m) => `${NEXT_OUT(p, m)}. Too close to a coaster.`,
-  cabins: (p, m) => `${NEXT_OUT(p, m)}. Too close to a gondola.`,
-  maneater: (p, m) => `${NEXT_OUT(p, m)}. Maneaters escape sooner.`,
-  wire: (p, m) => `${NEXT_OUT(p, m)}.`,
-  strong: (p, m) => `${NEXT_OUT(p, m)}.`,
-  /** Two that go for two reasons. */
-  both: (p, m) => `${NEXT_OUT(p, m)}.`,
-  /** None there, or all of them fed and behind fences high enough. */
-  calm: 'No animal is restless.',
-}
 /** The owner's own words, 2026-12-27: "we had to put <dinosaur name> down". The adviser's, and he says nothing beside it. */
 const PUT_DOWN = (who: string): string => `We had to put ${who} down.`
 /** The same to be said aloud once, in the two rows of the bar: who, why where it is hunger, and what holds it. */
@@ -369,13 +347,12 @@ export const THREAT_ALOUD = {
   /** Of two, whose names leave no room for the fence. */
   fence: (p: readonly string[]): string => `${both(p)} may escape soon. Click the shield ${p.length > 1 ? 'to stop them' : 'for a stronger fence'}.`,
 } as const
-const NEXT_OUT = (p: readonly string[], months: number): string => `May escape next: ${both(p)}, ${whenSays(months)}`
 /**
  * R387: what a keeper says of two that go for their fence together where nothing is wrong with them, and no more than that (R442). Of one alone: carerWords.ts `wellSays`.
  */
 export const WELL_BOTH = (p: readonly string[], by = 'A keeper'): string => `${by}: “${both(p)} are not hungry. Only a strong fence helps.”`
-/** The needle in its own few words: the advisor's once, on the first day it stands there. Pointed at (R332) it says who is next. */
-export const THREAT_IS = 'Click the shield to see which animal may escape next.'
+/** The shield in its own few words: the advisor's once, on the first day it stands there. */
+export const THREAT_IS = 'Click the shield to see which animals may escape.'
 
 /** $M as a button says it, with its sign. */
 const signed = (m: number): string => `${m < 0 ? '−' : '+'}$${Math.abs(m).toFixed(1)}M`

@@ -404,8 +404,10 @@ export interface Isle {
   /** The kinds of escape met, the zoo's before the island's, and how many were the island's; the last one's pen and the tick it was over. */
   readonly met: readonly CaseKind[]
   readonly outs: number
-  /** How restless each animal is, where it is at all (running/unrest.ts); absent in a save from before 2026-12-27. */
-  readonly unrest?: readonly { readonly area: HeartId; readonly pen: number; readonly at: number }[]
+  /** How restless each animal is, where it is at all (running/unrest.ts), and since which tick the Threat window has named it; absent in a save from before 2026-12-27. */
+  readonly unrest?: readonly { readonly area: HeartId; readonly pen: number; readonly at: number; readonly since?: number | undefined }[]
+  /** The one that was owed him as the first of the island, once it has been chosen (areas/escapes.ts). */
+  readonly first?: { readonly area: HeartId; readonly pen: number } | undefined
   readonly lastOut: { readonly area: HeartId; readonly pen: number } | null
   readonly lastOver: number
   /** The big one (R274): the month it is to come in, from 1, once that is settled; and the one it came in. */

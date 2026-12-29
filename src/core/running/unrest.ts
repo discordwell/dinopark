@@ -1,7 +1,8 @@
 /**
  * What sets off a small break (R450; docs/design/round-15/small-break.md): each animal's unrest. It climbs by its temper and by what it lacks,
- * and sinks where it lacks nothing; its fence says how high it can climb, and at the top it goes. No throw decides whether one gets out, only
- * the moment within the last half month. The zoo keeps its animals' in `Run.unrest`, the island its areas' in `Isle.unrest`; both step by the
+ * and sinks where it lacks nothing; its fence says how high it can climb, and at the top it goes. A strong fence holds whoever lacks nothing.
+ * No throw decides whether one gets out, only the moment within the last half month; and nobody goes who has not stood in the Threat window
+ * for half a month (`comingOf`). The zoo keeps its animals' in `Run.unrest`, the island its areas' in `Isle.unrest`; both step by the
  * rules here. All numbers are data/breaks.ts's, in months.
  */
 import { MONTH_TICKS, UNREST } from '../data/breaks.ts'
@@ -35,12 +36,16 @@ export function stirsOf(park: FbPark): readonly Stirs[] {
   if (!out) kept.set(park, (out = reading(park).pens.filter((p) => !p.broken && penEnds(p.pen).back >= 0).map((p) => stirsAt(park, p.pen, p.lack === 'bowl'))))
   return out
 }
+/**
+ * What he pays for ends the danger (the coordinating session, 2026-12-29: a stranger's stegosaurus stood "any time now. Electric fence already." with nothing left to do about it):
+ * behind more than wire only one that is hungry or has a ride about it climbs, and against both of these he can do something.
+ */
 function stirsAt(park: FbPark, pen: FbPen, hungry: boolean): Stirs {
   const watched = buildingsOf(park, 'control').some((b) => squareGap(b.corner, BUILDING_SIDE, pen.corner, sideOf(pen)) <= DAY.controlWatchCells)
-  const stirred = stirredBy(park, pen.id) >= STIRRED, ate = isManeater(pen)
+  const stirred = stirredBy(park, pen.id) >= STIRRED, ate = isManeater(pen), lacks = hungry || stirred
   const temper = UNREST.temper[pen.species] * (pen.genes ? statsOf(pen.species, pen.genes, true).out : 1) * (ate ? UNREST.maneater : 1) * (watched ? UNREST.watched : 1)
   return {
-    pen: pen.id, top: UNREST.height[pen.fence], rise: temper * (hungry ? UNREST.hungry : 1) * (stirred ? UNREST.stirred : 1) - (hungry || stirred ? 0 : UNREST.calms),
+    pen: pen.id, top: UNREST.height[pen.fence], rise: lacks ? temper * (hungry ? UNREST.hungry : 1) * (stirred ? UNREST.stirred : 1) : pen.fence === 'wire' ? temper - UNREST.calms : -UNREST.calms,
     why: hungry ? 'hungry' : stirred ? (trainStirs(park, pen.id) ? 'stirred' : 'cabins') : ate ? 'maneater' : pen.fence === 'wire' ? 'wire' : 'strong',
   }
 }
@@ -54,6 +59,8 @@ export const STEP_TICKS = Math.round(MONTH_TICKS / UNREST.steps)
 export interface Herd {
   readonly park: FbPark
   readonly unrest: Unrest
+  /** For how many months each has stood in the Threat window; one that is not here comes into it now. */
+  readonly named: ReadonlyMap<number, number>
   /** The one that goes since a first break is owed; and whether nobody but that one can. */
   readonly owed: number | null
   readonly only: boolean
@@ -61,36 +68,57 @@ export interface Herd {
   shut(pen: number): boolean
 }
 /** Those that can go, as they are kept: the one that is owed climbs from nothing to its top in half a month. */
-const climbs = (h: Herd): readonly Stirs[] => stirsOf(h.park).filter((s) => !h.shut(s.pen)).map((s) => (s.pen === h.owed ? { ...s, rise: Math.max(s.rise, s.top / UNREST.owed) } : s))
+const climbs = (h: Pick<Herd, 'park' | 'owed' | 'shut'>): readonly Stirs[] => stirsOf(h.park).filter((s) => !h.shut(s.pen)).map((s) => (s.pen === h.owed ? { ...s, rise: Math.max(s.rise, s.top / UNREST.owed) } : s))
 
-/** The unrest of a ground's animals a step on, or `months`. Of one whose pen stands open it is as it was. */
-export function steppedOn(h: Herd, months = 1 / UNREST.steps): Map<number, number> {
+/**
+ * The unrest of a ground's animals a step on, or `months`. Of one whose pen stands open it is as it was. One that has nothing to climb for any more is
+ * no higher than a wire fence, however far it had got: the one that was owed stood past the top of the electric fence as well.
+ */
+export function steppedOn(h: Pick<Herd, 'park' | 'unrest' | 'owed' | 'shut'>, months = 1 / UNREST.steps): Map<number, number> {
   const now = new Map(climbs(h).map((s) => [s.pen, s]))
-  return new Map(h.park.pens.map((p) => { const was = h.unrest.get(p.id) ?? 0, s = now.get(p.id); return [p.id, s ? Math.max(0, Math.min(s.top + Math.max(0, s.rise) * UNREST.within, was + s.rise * months)) : was] }))
+  return new Map(h.park.pens.map((p) => { const was = h.unrest.get(p.id) ?? 0, s = now.get(p.id); return [p.id, s ? Math.max(0, Math.min(s.rise > 0 ? s.top + s.rise * UNREST.within : UNREST.height.wire, was + s.rise * months)) : was] }))
 }
+
+/** One that will go, as it is kept now. */
+export interface Goes {
+  readonly pen: number
+  /** Months until it can: until it is at its top, less than nothing once it is past it, and never before it has been named for long enough. */
+  readonly months: number
+  /** How near it is, 0 to 1. */
+  readonly near: number
+  readonly why: Restless
+}
+type Goer = Goes & Stirs & { /** Months until it has been named for long enough. */ readonly waits: number }
+/** Everybody whose unrest climbs, the soonest first. */
+function goers(h: Herd): readonly Goer[] {
+  return climbs(h).filter((s) => s.rise > 0).map((s): Goer => {
+    const at = h.unrest.get(s.pen) ?? 0, waits = UNREST.named - (h.named.get(s.pen) ?? 0)
+    return { ...s, months: Math.max((s.top - at) / s.rise, waits), near: at / s.top, waits }
+  }).sort((a, b) => a.months - b.months || b.near - a.near || b.rise - a.rise || a.pen - b.pen)
+}
+/** Whom the Threat window names: everybody that may go within `UNREST.tells` months, as they are kept now, the soonest first. Each as if it were alone; after a break the others wait. */
+export const comingOf = (h: Herd): readonly Goes[] => goers(h).filter((g) => g.months <= UNREST.tells).map(({ pen, months, near, why }) => ({ pen, months, near: Math.min(1, near), why }))
+/** Since when each of them has been named, a step on. */
+export const namedOn = (h: Herd, since: ReadonlyMap<number, number>, tick: number): Map<number, number> => new Map(comingOf(h).map(({ pen }) => [pen, since.get(pen) ?? tick]))
 
 /** Who is next, as they are kept now. */
 export interface Next {
   /** Its pen, and that of another that goes with it. */
   readonly pens: readonly number[]
-  /** Months until it is at its top, less than nothing once it is past it; Infinity where nobody's unrest climbs. */
+  /** `Goes.months` of the first of them. */
   readonly months: number
-  /** How near it is, 0 to 1. */
   readonly near: number
   /** Why, as far as it is so of every one of them. */
   readonly why: Restless | null
 }
-/** Who is next: the very one that will go (R283), as long as they are kept as they are. Null where nobody can. */
+/** Who is next: the very one that will go (R283), as long as they are kept as they are. Null where nobody's unrest climbs. */
 export function nextOf(h: Herd): Next | null {
-  const at = (s: Stirs): number => h.unrest.get(s.pen) ?? 0
-  const months = (s: Stirs): number => (at(s) >= s.top ? -(at(s) - s.top) / Math.max(0.05, s.rise) : s.rise <= 0 ? Infinity : (s.top - at(s)) / s.rise)
-  const all = [...climbs(h)].sort((a, b) => { const p = months(a), q = months(b); return (p === q ? at(b) / b.top - at(a) / a.top || b.rise - a.rise : p - q) || a.pen - b.pen })
-  const first = h.only ? all.find((s) => s.pen === h.owed) : all[0]
+  const all = goers(h), first = h.only ? all.find((s) => s.pen === h.owed) : all[0]
   if (!first) return null
-  const till = months(first), then = Math.max(0, till)
-  // Another that is at its top as the first goes is out with it; the first of all comes alone.
-  const other = first.pen === h.owed || till === Infinity ? undefined : all.find((s) => s !== first && (at(s) + Math.max(0, s.rise) * then) / s.top >= UNREST.with)
-  return { pens: other ? [first.pen, other.pen] : [first.pen], months: till, near: Math.min(1, at(first) / first.top), why: !other || other.why === first.why ? first.why : null }
+  const then = Math.max(0, first.months)
+  // Another that is at its top as the first goes is out with it, if the window has named it as long; the first of all comes alone.
+  const other = first.pen === h.owed ? undefined : all.find((s) => s !== first && s.months <= UNREST.tells && s.waits <= then && s.near + (s.rise * then) / s.top >= UNREST.with)
+  return { pens: other ? [first.pen, other.pen] : [first.pen], months: first.months, near: Math.min(1, first.near), why: !other || other.why === first.why ? first.why : null }
 }
 /** The moment of the `nth` break: so many months after its animal was at the top, and after the rest was over, 0 to `UNREST.within`. */
 export const moment = (seed: number, nth: number): number => createRng(seed).fork(`goes:${nth}`).next() * UNREST.within
@@ -105,14 +133,19 @@ export function breakOf(park: FbPark, pens: readonly number[], seed: number): Ca
   const kind: CaseKind = natures.includes('tyrant') ? 'large' : pens.length > 1 ? (hunters > 1 ? 'pair' : 'two') : hunters ? (rain ? 'rain' : 'hunter') : natures[0] === 'runner' ? 'runner' : 'first'
   return { kind, pens, rain, seed }
 }
-/** The one that goes where a first is owed, and how well it does for one: a quiet animal, else a runner, else whoever there is; none behind a strong fence while there is another; of those the most restless. */
+/**
+ * The one that goes where a first is owed, and how well it does for one: a quiet animal, else a runner, else whoever there is; of those the most restless. Nobody behind a strong fence.
+ * It is chosen once and kept (`Run.first`, `Isle.first`): with a strong fence round it nobody is owed any more, or each fence he bought would send the next one to its own.
+ */
 export function owedOf(h: Pick<Herd, 'park' | 'unrest' | 'shut'>): { readonly pen: number; readonly rank: number } | null {
-  const of = stirsOf(h.park).filter((s) => !h.shut(s.pen)).map((s) => {
+  const of = stirsOf(h.park).filter((s) => !h.shut(s.pen) && penById(h.park, s.pen)!.fence === 'wire').map((s) => {
     const { species } = penById(h.park, s.pen)!
-    return { pen: s.pen, rank: { grazer: species === 'diplodocus' ? 1 : 0, runner: 2, hunter: 4, tyrant: 6 }[WILD[species].nature] + (s.top > 1 ? 1.5 : 0), at: h.unrest.get(s.pen) ?? 0, rise: s.rise }
+    return { pen: s.pen, rank: { grazer: species === 'diplodocus' ? 1 : 0, runner: 2, hunter: 4, tyrant: 6 }[WILD[species].nature], at: h.unrest.get(s.pen) ?? 0, rise: s.rise }
   })
   return of.sort((a, b) => a.rank - b.rank || b.at - a.at || b.rise - a.rise || a.pen - b.pen)[0] ?? null
 }
+/** Whether the one that was chosen is still owed. */
+export const isOwed = (h: Pick<Herd, 'park' | 'shut'>, pen: number): boolean => penById(h.park, pen)?.fence === 'wire' && !h.shut(pen)
 
 /** After a break: whoever was out begins anew, and the others have been frightened quiet. */
 export const quieted = (unrest: Unrest, out: readonly number[]): Map<number, number> => new Map([...unrest].map(([pen, u]) => [pen, out.includes(pen) ? 0 : u * UNREST.quieter]))

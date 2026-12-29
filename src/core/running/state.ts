@@ -410,8 +410,10 @@ export interface Run {
   /** The day the first can come; null before the first round with keepers. */
   firstEscapeOn: number | null
   talk: Talk | null
-  /** How restless each animal is, by its pen (unrest.ts). */
+  /** How restless each animal is, by its pen (unrest.ts); since which tick the Threat window has named it; and the pen of the one that was owed him as the first. */
   unrest: ReadonlyMap<number, number>
+  named?: ReadonlyMap<number, number> | undefined
+  first?: number | undefined
   /** The closing year's month: its offer while it stands, and every one there has been, DinoTopia's sales among them. */
   offer: Offer | null
   readonly offered: Offer[]

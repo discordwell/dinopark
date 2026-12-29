@@ -54,10 +54,14 @@ const CSS = `
 .land-card .buy{width:100%;background:#ffb928;border-color:#123849}
 `
 
+/** What he has drawn or pressed, and the kind he has picked for it. */
+export interface LandDrawn { readonly squares: readonly number[]; readonly zone: HeartId | null; readonly use: Use | null }
+
 export interface LandTool {
   readonly root: Group
   on(): boolean
-  open(): void
+  /** With what was drawn when something else took the page, it is there again. */
+  open(had?: LandDrawn): void
   shut(): void
   /** The pointer on a place of the island, metres: pressed, moved with the button down, let go, or only over it. */
   press(p: { readonly x: number; readonly z: number } | null): void
@@ -66,8 +70,7 @@ export interface LandTool {
   /** One step back: what he has drawn, the zone he has pressed, the grid. */
   back(): void
   frame(isle: Isle, origin: { readonly x: number; readonly z: number }): void
-  /** For whoever plays the page by script. */
-  state(): { readonly squares: readonly number[]; readonly zone: HeartId | null; readonly use: Use | null }
+  state(): LandDrawn
   dispose(): void
 }
 
@@ -186,7 +189,7 @@ export function createLandTool(overlay: HTMLElement, on: { act(a: AreaAct): Area
   const tool: LandTool = {
     root,
     on: () => open,
-    open() { if (open) return; open = true; clear(); card.hidden = false; root.visible = true; on.opened(true) },
+    open(had) { if (open) return; open = true; clear(); if (had) { drawn = had.squares; ({ zone, use } = had) } card.hidden = false; root.visible = true; on.opened(true) },
     shut() { if (!open) return; open = false; clear(); card.hidden = true; root.visible = false; on.opened(false) },
     press(p) {
       const q = squareOf(p), whose = mine().get(q)

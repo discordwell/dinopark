@@ -67,9 +67,10 @@ import { nearFit, nearSays } from './nearFit.ts'
 import { handNo } from './refusals.ts'
 import { emptyOf } from '../frontback/left.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
+import { isAbout, type ThreatRow } from './threatRows.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { FITS_TURNED, animalName } from './fbWords.ts'
-import { MANEATER_DANGER, MANEATER_TAG, WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, YARD_FIRST, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, THREAT_SAYS, WELL_BOTH, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { MANEATER_DANGER, MANEATER_TAG, WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, YARD_FIRST, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, WELL_BOTH, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -506,13 +507,10 @@ export function closingView(run: Run): ClosingView | null {
 // ---------------------------------------------------------------- the THREAT needle
 
 export interface ThreatView {
-  /** The pen the next animal gets out of, all of them where two go together, and the line that names them. */
+  /** The pen the next animal gets out of, and all of them where two go together. */
   readonly pen: number | null
   readonly pens: readonly number[]
-  readonly says: string
-  /** What the keeper says of it where nothing is wrong with it (R387), or null: it is hungry, or a ride has stirred it up, and the line says so. */
-  readonly well: string | null
-  /** It can go at any hour now: those who look over their fence (src/game/running/life.ts). */
+  /** It can go at any hour now. */
   readonly soon: boolean
   /** It can come at any hour now, and something would still hold it: that, to be said aloud once (R332). */
   readonly warns: string | null
@@ -521,17 +519,17 @@ export interface ThreatView {
 export function threatView(run: Run): ThreatView | null {
   if (!run.park.pens.length) return null
   const next = nextNow(run)
-  if (!next || next.months === Infinity) return { pen: null, pens: [], says: THREAT_SAYS.calm, well: null, soon: false, warns: null }
+  if (!next) return { pen: null, pens: [], soon: false, warns: null }
   const names = next.pens.map((id) => nameOf(run.park, id)), soon = next.months <= UNREST.within, stars = run.park.round >= STAR_ROUND.kept
   const fence = stars && next.why !== 'hungry' && next.pens.some((id) => penById(run.park, id)?.fence === 'wire')
-  const says = THREAT_SAYS[next.why ?? 'both'](names, next.months) + (fence ? THREAT_SAYS.fenced : '')
-  return { pen: next.pens[0]!, pens: next.pens, says, well: wellOf(run.park, next.pens), soon, warns: soon && stars && (fence || next.why === 'hungry') ? THREAT_ALOUD[fence ? 'fence' : 'hungry'](names) : null }
+  return { pen: next.pens[0]!, pens: next.pens, soon, warns: soon && stars && (fence || next.why === 'hungry') ? THREAT_ALOUD[fence ? 'fence' : 'hungry'](names) : null }
 }
 /**
- * The keeper's word for these, where neither hunger nor a ride is why they go (R387): that they are well, by whoever looks after the first.
+ * The keeper's word for these, where neither hunger nor a ride is why they go (R387): that they are well, by whoever looks after the first. Not of one that has the
+ * strong fence he speaks of already.
  */
 export function wellOf(park: FbPark, pens: readonly number[]): string | null {
-  if (pens.some((id) => ['hungry', 'stirred', 'cabins', 'maneater'].includes(restless(park, id)))) return null
+  if (pens.some((id) => restless(park, id) !== 'wire')) return null
   const p = penById(park, pens[0]!)
   if (pens.length !== 1 || !p) return WELL_BOTH(pens.map((id) => nameOf(park, id)), carerOf(park, pens[0]!) ?? undefined)
   return wellSays(p.carer, p.name)
@@ -568,6 +566,8 @@ export interface AnimalView {
   /** R350: what it costs to have the walk to it wear the same, or what taking that back brings; null where no walk comes to it. */
   readonly walk: { readonly priceM: number; readonly affordable: boolean } | null
   readonly does: string
+  /** Why, and what helps, for the pointer on it. */
+  readonly doesWhy?: string
   readonly stars: 0 | 1 | 2 | 3
   readonly count: string
   readonly held: Says
@@ -651,11 +651,6 @@ function fenceOffer(run: Run, p: FbPen): AnimalView['fence'] {
   const priceM = FB_FENCE.electric.priceM - FB_FENCE[p.fence].priceM
   return p.fence === 'wire' && run.park.round >= STAR_ROUND.kept ? { priceM, affordable: priceM <= cashOf(run) + 1e-9 } : null
 }
-/** One the THREAT dial has named, on its card: who it is, and the fence that is to be had for it or that it has. */
-export function threatensView(run: Run, pen: number): (Pick<AnimalView, 'name' | 'species' | 'fence' | 'fenced'>) | null {
-  const p = penById(run.park, pen)
-  return p ? { name: p.name, species: p.species, fence: fenceOffer(run, p), fenced: p.fence !== 'wire' } : null
-}
 
 /** The walk to a pen in the pen's own look: its price, or less than nothing for one that has it. */
 function walkOffer(park: FbPark, p: FbPen, cashM: number): AnimalView['walk'] {
@@ -665,8 +660,8 @@ function walkOffer(park: FbPark, p: FbPen, cashM: number): AnimalView['walk'] {
   return { priceM, affordable: priceM <= cashM }
 }
 
-/** `frame`: the screen's own reading of the park (its signs, mends and the advisor's need); `elsewhere`: rails furnished on ground that is not this park; `well`: what its keeper has to say of it (keeperIn). */
-export function animalView(run: Run, pen: number, doing: { readonly what: Doing; readonly there: boolean; /** Whom it calls to. */ readonly to?: number } | null, frame: Pick<FbFrame, 'signs' | 'mends' | 'need'>, elsewhere = 0, well: string | null = null, here: readonly number[] = SIX): AnimalView | null {
+/** `frame`: the screen's own reading of the park (its signs, mends and the advisor's need); `elsewhere`: rails furnished on ground that is not this park; `well`: what its keeper has to say of it (keeperIn); `goes`: its row in the Threat window. */
+export function animalView(run: Run, pen: number, doing: { readonly what: Doing; readonly there: boolean; /** Whom it calls to. */ readonly to?: number } | null, frame: Pick<FbFrame, 'signs' | 'mends' | 'need'>, elsewhere = 0, well: string | null = null, here: readonly number[] = SIX, goes: ThreatRow | null = null): AnimalView | null {
   const p = penById(run.park, pen), says = penSays(run, pen)
   if (!p || !says) return null
   const cash = cashOf(run) + 1e-9
@@ -678,7 +673,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
   const quote = first ? (doing?.there && says.held.icon !== 'eye' ? RAIL_SAYS[doing.what] : undefined) ?? guestSays(run, first).text : null
   const { tower, brings, shares } = towerOf(run.park, pen, run.offers === null)
   return {
-    pen, name: p.name, species: p.species, coat: p.coat ?? null, painted: p.coat !== bornCoat(p.genes), look: p.look ?? null, walk: walkOffer(run.park, p, cash), does: (doing && DOING_SAYS[doing.what]) ?? '', stars: sign?.stars ?? 0,
+    pen, name: p.name, species: p.species, coat: p.coat ?? null, painted: p.coat !== bornCoat(p.genes), look: p.look ?? null, walk: walkOffer(run.park, p, cash), ...isAbout(doing?.what, goes), stars: sign?.stars ?? 0,
     count: says.count, held: says.held, quote,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
     fence: fenceOffer(run, p),

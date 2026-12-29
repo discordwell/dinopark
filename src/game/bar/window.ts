@@ -106,6 +106,8 @@ export function windowPlace(el: HTMLElement, head: string, whole = false, articl
 export const pageFrame = (el: HTMLElement): void => { el.dataset.win = 'page' }
 
 const HEAD = ':is(.top,.head,.h)'
+/** The buttons of a window that stand out: what he is asked to press, or has chosen. */
+export const STANDS_OUT = '.on,.sure,.yes,.buy,.go,.open'
 /** The head's key that shuts is its last; the grip stands before it. */
 export const WINDOW_CSS = `
 .with-bar .dp-panel,.with-bar .ar,.with-bar .breed{--stock:var(--b-paper);--ink:var(--b-ink);--sea:var(--b-dim);--gold:var(--b-act-on);--alert:var(--b-down);--bad:var(--b-low);--good:var(--b-good);--leaf:var(--b-good);--paving:var(--b-sunk);--rule:var(--b-rule);--dim:var(--b-dim)}
@@ -125,8 +127,9 @@ export const WINDOW_CSS = `
 [data-win] ${HEAD}>button:last-child{order:2;flex:none;width:36px;height:36px;padding:0;border:0;background:none;box-shadow:none;color:inherit;font-size:16px}
 [data-win] ${HEAD}>button:last-child:hover{background:var(--b-head-over)}
 [data-win] button:not(${HEAD} button,.ink,.coat,.glass,.leaves button){min-height:30px;padding:4px 10px;border:0;border-radius:var(--b-round-key);background:var(--b-act);color:var(--b-act-ink);box-shadow:var(--b-act-edge);font:600 var(--b-size)/1.2 var(--b-type);cursor:pointer}
-[data-win] button:not(${HEAD} button,.ink,.coat,.glass,.leaves button):hover:not(:disabled){background:var(--b-act-over)}
-[data-win] button:is(.on,.sure,.yes,.buy,.go,.open):not(${HEAD} button,.ink,.coat,.glass,.leaves button){background:var(--b-act-on);color:var(--b-act-on-ink);box-shadow:var(--b-act-on-edge);animation:none}
+[data-win] button:not(${HEAD} button,.ink,.coat,.glass,.leaves button,${STANDS_OUT}):hover:not(:disabled){background:var(--b-act-over)}
+[data-win] button:is(${STANDS_OUT}):not(${HEAD} button,.ink,.coat,.glass,.leaves button){background:var(--b-act-on);color:var(--b-act-on-ink);box-shadow:var(--b-act-on-edge);animation:none}
+[data-win] button:is(${STANDS_OUT}):not(:disabled,[aria-disabled=true]):hover{filter:brightness(1.12)}
 [data-win] button:is(:disabled,[aria-disabled=true]){opacity:.5;cursor:default}
 [data-win=whole]:not([data-win=page]){overflow:hidden auto!important;scrollbar-width:thin;padding:0 10px 10px!important;gap:7px!important}
 [data-win=whole]>*{flex-shrink:0}[data-win=whole]>p{margin:0}

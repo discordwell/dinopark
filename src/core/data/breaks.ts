@@ -12,7 +12,8 @@ export const MONTH_TICKS = RUN_CLOCK.monthTicks
 
 /**
  * An animal's unrest climbs each month by its temper, and faster by what it lacks. Its fence says how high it can climb: at the top it
- * goes. So whoever feeds them, gives them room and a fence that is high enough has few of these, and sees each one coming on THREAT.
+ * goes. Behind a strong fence it climbs only while it is hungry or a ride is about it. So whoever feeds them, gives them room and a fence
+ * that is high enough has few of these, and sees each one coming in the Threat window.
  */
 export const UNREST = {
   temper: { gallimimus: 0.1, stegosaurus: 0.08, triceratops: 0.1, diplodocus: 0.05, dilophosaurus: 0.22, velociraptor: 0.28, tyrannosaurus: 0.25 } satisfies Readonly<Record<SpeciesId, number>>,
@@ -28,6 +29,9 @@ export const UNREST = {
   height: { wire: 1, electric: 2, moat: 3 } satisfies Readonly<Record<FenceKind, number>>,
   /** At the top it goes at some moment within so many months, its own each time. */
   within: 0.6,
+  /** The Threat window names everybody who may go within so many months; and nobody goes whom it has not named for so many (the coordinating session, 2026-12-29: Louie got out, and it had named five others). */
+  tells: 2,
+  named: 0.5,
   /** The one that is owed him, the first of all, is at its top after so many months; and whoever was out in the great night begins so high after it. */
   owed: 0.5,
   night: 0.5,

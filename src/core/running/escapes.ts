@@ -6,13 +6,13 @@
 import { book } from './books.ts'
 import { DAY } from '../data/frontBack.ts'
 import { MONTH_TICKS, UNREST } from '../data/breaks.ts'
-import { RUN_ESCAPE, RUN_OFFERS } from '../data/running.ts'
+import { RUN_ESCAPE } from '../data/running.ts'
 import { createRng } from '../rng.ts'
 import { afterEscape, cleanEnd, type EscapeResult } from '../control/result.ts'
 import { happenedTo } from '../frontback/moments.ts'
 import { leadsOut } from '../control/cases.ts'
 import type { Case } from '../control/state.ts'
-import { draftOf, penById, penEnds } from '../frontback/park.ts'
+import { draftOf, penById, penEnds, type FbPark } from '../frontback/park.ts'
 import { dateOf, months } from './clock.ts'
 import { scatter } from './guests.ts'
 import { lastDayNow } from './lastDay.ts'
@@ -20,16 +20,18 @@ import { eveningOn } from './light.ts'
 import { setPark, settled } from './rounds.ts'
 import { tell, type Run } from './state.ts'
 import { talkAfter } from './weight.ts'
-import { STEP_TICKS, breakOf, moment, nextOf, owedOf, quieted, steppedOn, ticksTo, type Herd, type Next } from './unrest.ts'
+import { STEP_TICKS, breakOf, comingOf, isOwed, moment, namedOn, nextOf, owedOf, quieted, steppedOn, ticksTo, type Goes, type Herd, type Next } from './unrest.ts'
 
 /**
  * The zoo's animals; null while none of them goes: before the first round with keepers, and on the day he has given the town, when all the
- * keepers are about (R382). The first of all is owed to everybody, and it is a quiet one: he learns the screen by it.
+ * keepers are about (R382). The first of all is owed to everybody, and it is a quiet one: he learns the screen by it. With a strong fence round that
+ * one the debt is off (unrest.ts `owedOf`), and whoever is restless by himself goes.
  */
 function herdOf(run: Run): Herd | null {
   if ((lastDayNow(run)?.paidM ?? 0) > 0 || run.park.round < DAY.firstSirenRound || (run.firstEscapeOn !== null && run.park.day + 1 < run.firstEscapeOn)) return null
-  const h = { park: run.park, unrest: run.unrest, shut: (pen: number): boolean => run.shut.has(pen) || !leadsOut(run.park, pen) }, only = run.met.length === 0
-  return { ...h, only, owed: only ? owedOf(h)?.pen ?? null : null }
+  const h = { park: run.park, unrest: run.unrest, shut: (pen: number): boolean => run.shut.has(pen) || !leadsOut(run.park, pen) }
+  const owed = run.met.length ? null : run.first === undefined ? owedOf(h)?.pen ?? null : isOwed(h, run.first) ? run.first : null
+  return { ...h, named: new Map([...(run.named ?? [])].map(([pen, since]) => [pen, (run.tick - since) / MONTH_TICKS])), only: owed !== null, owed }
 }
 /** Months until another can go: none does so soon after the last. */
 const restLeft = (run: Pick<Run, 'met' | 'tick' | 'lastOver'>): number => (run.met.length ? Math.max(0, UNREST.rests - (run.tick - run.lastOver) / MONTH_TICKS) : 0)
@@ -38,14 +40,24 @@ export function nextNow(run: Run): Next | null {
   const h = herdOf(run), next = h && nextOf(h)
   return next && { ...next, months: Math.max(next.months, restLeft(run)) }
 }
+const comes = new WeakMap<Run, { readonly park: FbPark; readonly tick: number; readonly unrest: Run['unrest']; readonly all: readonly Goes[] }>()
+/** Whom the Threat window names (unrest.ts `comingOf`); asked for several times a frame. */
+export function comingNow(run: Run): readonly Goes[] {
+  const { park, tick, unrest } = run, was = comes.get(run)
+  if (was && was.park === park && was.tick === tick && was.unrest === unrest) return was.all
+  const h = herdOf(run), rest = restLeft(run), all = h ? comingOf(h).map((g) => (g.months < rest ? { ...g, months: rest } : g)) : []
+  comes.set(run, { park, tick, unrest, all })
+  return all
+}
 /** Each step of the clock: the zoo's animals grow more restless, or less. While people camp by a fence it goes twice as fast. */
 export function unrestTick(run: Run): void {
   if (run.tick % STEP_TICKS !== 0) return
   const h = herdOf(run)
-  if (h) run.unrest = steppedOn(h, (run.tick < run.campers ? 2 : 1) / UNREST.steps)
+  if (!h) return
+  run.unrest = steppedOn(h, (run.tick < run.campers ? 2 : 1) / UNREST.steps)
+  run.named = namedOn({ ...h, unrest: run.unrest }, run.named ?? new Map(), run.tick)
+  if (run.first === undefined && h.owed !== null) run.first = h.owed
 }
-/** What the THREAT needle says, 0 to 1: how near the next one is, and people who camp by a fence on top of it. */
-export const threatNow = (run: Run): number => { const next = nextNow(run); return next ? Math.min(1, next.near + (run.tick < run.campers ? RUN_OFFERS.campThreat : 0)) : 0 }
 
 /** The break this zoo would have now, by its pens, its fences and how they are fed alone. */
 export function caseNow(run: Run): Case | null {

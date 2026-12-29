@@ -289,7 +289,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       }
       el.classList.toggle('near', near)
             const stars = v.broken || v.loose ? '' : `<span class="stars" aria-label="${v.stars} stars">${[0, 1, 2].map((i) => (i < v.stars ? '<b>&#9733;</b>' : '&#9733;')).join('')}</span>`
-      set(glass, `${v.does ? `<i>${esc(v.does)}</i>` : ''}${stars}`)
+      set(glass, `${v.does ? `<i${v.doesWhy ? ` data-tip="${esc(v.doesWhy)}"` : ''}>${esc(v.does)}</i>` : ''}${stars}`)
       const held = `<div class="run-held">${picture(v.held.icon)}<span>${v.count ? `<b>${esc(v.count)}</b> ` : ''}${esc(v.broken && v.mendsIn !== null ? MENDS_IN(v.mendsIn) : v.held.text)}</span></div>`
       const worn = coatParts(v.coat).body
       const coats = `<div class="run-word">${esc(CARD_WORDS.colour)}</div><div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${worn === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${worn === c ? 'disabled' : ''}></button>`).join('')}${v.painted ? `<button class="coat own" data-action="paint" data-coat="" title="${esc(CARD_WORDS.unpaint)}" aria-label="${esc(CARD_WORDS.unpaint)}">&#8634;</button>` : ''}</div>`
