@@ -849,7 +849,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         const cls = `tip${m.tip.bad ? ' no' : ''}`
         if (tip.className !== cls) tip.className = cls
         set(tip, m.tip.lines.map((l) => `<div>${l}</div>`).join(''))
-        const to = besideHand(wide(tip), tall(tip), m.tip.held, m.tip.clear, { w: innerWidth, h: innerHeight }, tipSide)
+        // Off the signs of where it would go as well: "Best place" stood half under the box.
+        const signs = m.signs.flatMap((s) => { const e = live.get(`sign:${s.key}`); return e && !e.hidden ? [e.getBoundingClientRect()] : [] })
+        const to = besideHand(wide(tip), tall(tip), m.tip.held, [...m.tip.clear, ...signs], { w: innerWidth, h: innerHeight }, tipSide)
         tipSide = to.side
         tip.style.left = px(Math.round(to.x))
         tip.style.top = px(Math.round(to.y))

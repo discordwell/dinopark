@@ -5,14 +5,14 @@
 import type { AreaAct, AreaRefusal } from '../../core/areas/acts.ts'
 import { OWN_DAY_NO } from '../../core/view/ownDayView.ts'
 import { lent } from '../../core/areas/site.ts'
-import { areaName, areaOf, zoneOn, type Area, type Isle } from '../../core/areas/state.ts'
+import { othersOf } from '../../core/areas/others.ts'
+import { areaOf, type Area, type Isle } from '../../core/areas/state.ts'
 import { HATCHERY, NET, RANGE, type HeartId } from '../../core/data/areas.ts'
 import type { Refusal } from '../../core/frontback/actions.ts'
-import { KIND, isPath, xOf, yOf } from '../../core/frontback/park.ts'
-import { blockOf, blockSquares, holders, squareOfCell } from '../../core/squares/zones.ts'
+import { KIND, isPath } from '../../core/frontback/park.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { noSays, type Purse } from '../../core/view/noWords.ts'
-import { NO_WHY, handNo as zooNo } from '../../core/view/refusals.ts'
+import { NO_WHY, handNo as zooNo, partNo } from '../../core/view/refusals.ts'
 import { money } from '../builder/panels.ts'
 import { THING } from './areasWords.ts'
 import { LAND_NO } from './landWords.ts'
@@ -58,12 +58,11 @@ const OWN: { readonly [C in Own]: By<C> } = {
   room: (r, { a }) => (a.do === 'mast' ? `The net would hold only ${r.room} of ${r.have} pteranodons.` : r.room >= NET.flyersMost ? `Only ${NET.flyersMost} pteranodons per zone.` : 'The net is full: add a mast.'),
 }
 
-/** A plot in this zone's frame that is another zone's of his: "Not your land yet." was said of it, under his own net (the strangers' pictures 62 and 66, 2026-12-29). Null of any other ground. */
-function elsewhere(isle: Isle, a: AreaAct, r: AreaRefusal): string | null {
-  if (r.code !== 'parcel-closed' || !('area' in a)) return null
-  const plot = blockSquares(blockOf(a.area as HeartId))[squareOfCell(xOf(r.cell), yOf(r.cell))], whose = plot === undefined ? undefined : holders(isle.areas.map(zoneOn)).get(plot)
-  return whose === undefined || whose === a.area ? null : `Part of ${areaName(isle, whose).replace(/^The /, 'the ')}. Move the map there to build.`
-}
+/** What any zone's tray has: an animal, a building, a resort, one out of its crate. What moves stays in its zone, and a garden, a ride, a net or a nursery is not to be had in each of them. */
+const inEveryTray = (a: AreaAct): boolean => a.do === 'uncrate' || (a.do === 'resort' && a.moving === undefined) || (a.do === 'site' && (a.action.type === 'pen' || a.action.type === 'building'))
+/** Of a plot in this zone's frame that another zone of his has: its name. */
+const elsewhere = (isle: Isle, a: AreaAct, r: AreaRefusal): string | null =>
+  r.code === 'parcel-closed' && 'area' in a ? partNo({ about: { others: othersOf(isle, a.area as HeartId) } }, r, inEveryTray(a)) : null
 
 /** Beside what is in hand; `turnsItself`: every way round was tried there. */
 export const handNo = (isle: Isle, a: AreaAct, r: AreaRefusal, turnsItself = false): string =>

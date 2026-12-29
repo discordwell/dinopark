@@ -23,7 +23,7 @@ import type { Shelf, Where } from '../../core/areas/where.ts'
 import type { FbPen } from '../../core/frontback/park.ts'
 import { monthNamed } from '../../core/running/clock.ts'
 import { isleDate } from '../../core/areas/state.ts'
-import { animalName } from '../../core/view/fbWords.ts'
+import { YARD_DOES, animalName } from '../../core/view/fbWords.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
 
 export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', paper: 'The Sunday paper', investors: 'The investors', airline: 'The airline', television: 'The TV station', cruise: 'The cruise line', record: 'The Book of Records' }
@@ -356,7 +356,7 @@ export const SAY = {
   wantsFence: (name: string, m: number): string => `${name} has only a wire fence: an electric one costs ${money(m)}.`,
   /** Of a trail, on its sign, in its window and as it is drawn. */
   riders: (n: number): string => `${n} ${n === 1 ? 'rider' : 'riders'}`,
-  yardDoes: 'Feeds animals along its staff paths.',
+  yardDoes: YARD_DOES,
   controlDoes: 'From here you send guards to escaped animals.',
   crossings: (n: number): string => `${n} path ${n === 1 ? 'crossing' : 'crossings'}`,
   /** On the card of one of his that is out on the riding loop, in place of what it does in its pen. */

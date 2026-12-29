@@ -747,6 +747,8 @@ function standHouse(area: Area, name: string, side: number, a: { readonly corner
   const ridden = new Set(area.ride ?? []), gates = new Set(gateCells(area))
   if (!cells) return { code: 'off-site' }
   for (const c of cells) {
+    // First of all whose it is: of ground that is not this zone's it was said that something stands there.
+    if (!inParcel(draft, c)) return { code: 'parcel-closed', cell: c }
     if (ridden.has(c)) return { code: 'ride', cell: c }
     if (gates.has(c)) return { code: 'gate', cell: c }
     if (area.sky && shadeOf(area)[c]) return { code: 'net', cell: c }
@@ -788,6 +790,7 @@ function mast(area: Area, a: Extract<AreaAct, { do: 'mast' }>, done: (next: Area
   const { sky, site } = area
   if (!sky) return no({ code: 'unknown', id: -1 })
   if (a.cell < 0) return no({ code: 'off-site' })
+  if (!a.down && !inParcel(site, a.cell)) return no({ code: 'parcel-closed', cell: a.cell })
   const before = coveredBy(sky.masts)
   if (a.down) {
     if (!sky.masts.includes(a.cell)) return no({ code: 'unknown', id: a.cell })
@@ -823,6 +826,7 @@ function lookout(area: Area, a: Extract<AreaAct, { do: 'lookout' }>, done: (next
   const ridden = new Set(area.ride ?? []), gates = new Set(gateCells(area)), shade = shadeOf(area)
   if (!cells) return no({ code: 'off-site' })
   for (const c of cells) {
+    if (!inParcel(draft, c)) return no({ code: 'parcel-closed', cell: c })
     if (ridden.has(c)) return no({ code: 'ride', cell: c })
     if (gates.has(c)) return no({ code: 'gate', cell: c })
     if (shade[c]) return no({ code: 'net', cell: c })

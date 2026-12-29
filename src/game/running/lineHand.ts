@@ -16,6 +16,7 @@ import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineGain,
 import { act, type Action } from '../../core/frontback/actions.ts'
 import { noSays } from '../../core/view/noWords.ts'
 import { NO_ROOM_FOR, createRoomWatch } from '../../core/view/roomFor.ts'
+import { bare } from '../../core/view/refusals.ts'
 import { LINE_CARD, LINE_HAND, LINE_TILES, SWAP, POST_SAYS, THEME_LINE, THEME_NAME, WORKS_CALLED } from '../../core/view/lineWords.ts'
 import { createGondolaScene, type DrawnLine } from '../builder/gondolaScene.ts'
 import { esc, money } from '../builder/panels.ts'
@@ -488,7 +489,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       if (draft.closed) tiles.push({ id: 'drawn', name: LINE_TILES.drawn, icon: TILE_ICON, price: LINE_TILES.toBuild(money(costs)), on: card === 'drawn', wanted: costs <= host.cashM() && stuck() === null && !does(park, draft.posts, draft.closed === 'ring').no })
       tiles.push({ id: 'lay', name: draft.posts.length ? LINE_TILES.go : LINE_TILES.start, icon: TILE_ICON, price: draft.posts.length ? LINE_HAND.begun(costs) : noStation(park) ?? '$8M', on: inHand })
       for (const l of lines()) tiles.push({ id: `line:${l.id}`, name: l.name, icon: iconOf(l), price: l.open ? '' : LINE_CARD.notOpen, on: card === l.id, his: true })
-      const under_ = inHand && draft.posts.length ? `<div class="fb-line-next">${NEXT.map((n) => `<button data-action="next" data-next="${n}" class="${draft.next === n ? 'on' : ''}" ${POST_SAYS[n] ? `title="${esc(POST_SAYS[n])}"` : ''}>${esc(LINE_TILES[n])}<small>${n === 'glass' ? `${KEY.glass}, ${money(TUNNEL.priceM.square)} a square` : money(LINE.priceM[n])}</small></button>`).join('')}</div>${draft.next === 'glass' ? `<div class="fb-line-say">${esc(TUNNEL_HAND.says)}</div>` : ''}${farNow()}<div class="fb-line-say">${esc(LINE_HAND.back)}</div>` : ''
+      const under_ = inHand && draft.posts.length ? `<div class="fb-line-next">${NEXT.map((n) => `<button data-action="next" data-next="${n}" class="${draft.next === n ? 'on' : ''}" ${POST_SAYS[n] ? `title="${esc(POST_SAYS[n])}"` : ''}>${esc(LINE_TILES[n])}<small>${n === 'glass' ? `${esc(bare(POST_SAYS.glass))}<br>${KEY.glass}, ${money(TUNNEL.priceM.square)} a square` : money(LINE.priceM[n])}</small></button>`).join('')}</div>${draft.next === 'glass' ? `<div class="fb-line-say">${esc(TUNNEL_HAND.says)}</div>` : ''}${farNow()}<div class="fb-line-say">${esc(LINE_HAND.back)}</div>` : ''
       return { tab: 'rides', tiles, under: under_ }
     },
     shelfDid(action, data) {
@@ -593,6 +594,8 @@ export function createLineHand(host: OneRideHost): LineHand {
         const q = postAt(p), y = headM(park, p), next = of[i + 1], n = next && postAt(next), up = next ? headM(park, next) : 0
         return [host.screenOf(q.x * M, q.y * M, 0), ...Array.from({ length: n ? 9 : 1 }, (_, k) => { const f = k / 8; return host.screenOf((q.x + (n ? (n.x - q.x) * f : 0)) * M, (q.y + (n ? (n.y - q.y) * f : 0)) * M, y + (up - y) * (n ? f : 0)) })].filter((at) => at !== null)
       })
+      // Over the gold pylon he is sent to nothing is written either: "Click the gold pylon instead", and none was to be seen (2026-12-29).
+      const goldAt = (aim_: Aim): { x: number; y: number }[] => { const gold = goldNow(aim_), q = gold && postAt(gold); return q ? [0, headM(park, gold!) / 2, headM(park, gold!)].flatMap((y) => host.screenOf(q.x * M, q.y * M, y) ?? []) : [] }
       // Beside the post, on the side its cable does not come from: the line already drawn is never written over.
       const spot = (post: LinePost, from: LinePost | undefined): { at: { x: number; y: number } | null; left: boolean } => {
         const q = postAt(post), r = post.what === 'station' ? 1 : 0.5, y = headM(park, post) / 2, f = from && postAt(from)
@@ -612,7 +615,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       if (!draft.posts.length && !a.fault) rows.unshift({ icon: null, text: LINE_HAND.first, bad: false })
       // Under the glass, never over it.
       const low = post?.what === 'mouth' ? a.add.slice(-2).map((p) => { const q = postAt(p); return host.screenOf((q.x + 1) * M, (q.y + 1) * M, 0) }).filter((p) => p !== null).sort((p, q) => q.y - p.y)[0] : undefined
-      return { rows, ...(post ? spot(post, posts.at(ring ? -1 : -2)) : { at: { x: host.pointer().x + 14, y: host.pointer().y }, left: false }), works: cableAt(posts), ...(low ? { foot: { x: low.x, y: low.y + 18 } } : {}) }
+      return { rows, ...(post ? spot(post, posts.at(ring ? -1 : -2)) : { at: { x: host.pointer().x + 14, y: host.pointer().y }, left: false }), works: [...cableAt(posts), ...goldAt(a)], ...(low ? { foot: { x: low.x, y: low.y + 18 } } : {}) }
     },
     marks() {
       if (drag) return [...new Set(drag.settings.flatMap((x) => x.cells))].map((cell) => ({ cell, colour: '#fff8e0', opacity: 0.34 }))

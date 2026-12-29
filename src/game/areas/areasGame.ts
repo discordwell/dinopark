@@ -58,7 +58,7 @@ import { playEscape } from '../../core/control/escape.ts'
 import { resultOf, type EscapeResult } from '../../core/control/result.ts'
 import { atItsRail } from '../../core/frontback/furnish.ts'
 import { isRide } from '../../core/frontback/rides.ts'
-import { H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPen, type Had, type Sold, type Turn } from '../../core/frontback/park.ts'
+import { H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, isSolid, type FbPen, type Had, type Sold, type Turn } from '../../core/frontback/park.ts'
 import { momentsOf } from '../../core/frontback/moments.ts'
 import { MONTH_TICKS, monthNamed, months, ofMonth } from '../../core/running/clock.ts'
 import { gateSays, guestSays, pathSays, thoughtSays, type Says } from '../../core/view/runView.ts'
@@ -2033,7 +2033,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // The square that is in the way.
     if (!t.ok && 'cell' in t.refusal) washes.push({ cells: [t.refusal.cell], colour: '#b3261e', opacity: 0.85, size: 1 })
     // The square its guests look from and the one its food comes by, where the player has turned it himself or it cannot stand (breeds-3: "which side is the front?").
-    if ('pen' in p.part && (turned || !t.ok)) { const e = endsOf(corner, side, turn); washes.push({ cells: [e.front].filter((c) => c >= 0), colour: '#fffbe6', opacity: 0.95 }, { cells: [e.back].filter((c) => c >= 0), colour: '#7a4a21', opacity: 0.8 }) }
+    if ('pen' in p.part && (turned || !t.ok)) { const e = endsOf(corner, side, turn); washes.push({ cells: [e.front].filter((c) => c >= 0), colour: '#fffbe6', opacity: 0.95 }, { cells: [e.back].filter((c) => c >= 0), colour: '#7a4a21', opacity: 0.8 })
+      // Of the two the one that has no room is red, and not only the whole pen (63 of the strangers' pictures, 2026-12-29).
+      if (!t.ok && (t.refusal.code === 'front-blocked' || t.refusal.code === 'back-blocked')) { const { cell } = t.refusal; washes.push({ cells: [e.front, e.back].filter((c) => c >= 0 && (c === cell || isSolid(area.site.kind[c]!) || area.site.terrain[c] === 'ridge' || area.site.terrain[c] === 'water')), colour: '#b3261e', opacity: 0.95, size: 1 }) } }
     // What its rooms would look over.
     if ('resort' in p.part) {
       const looks = lookedAt(after ?? area), over = viewCells({ corner, side, turn }), all = Array.from({ length: N }, (_, c) => c).filter((c) => looks(c).length > 0)

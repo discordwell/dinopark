@@ -21,7 +21,7 @@ import { drawsOf, gateOf, reachShare, stepsTo } from '../running/sights.ts'
 import { COASTER_BRAKE, COASTER_HAND, COASTER_SAYS, THRILL_SAYS, WILL_NOT } from './coasterWords.ts'
 import { glassSays, markSays, sightName, takesRoom, thingAt, type HandRow, type LineDoes } from './lineView.ts'
 import { NO_PURSE, noSays } from './noWords.ts'
-import { NO_WHY, after, bare, handNo } from './refusals.ts'
+import { NO_WHY, after, bare, handNo, partNo } from './refusals.ts'
 import { coasterUpkeepM, rideById } from '../frontback/rides.ts'
 import { LINE_HAND, MARK_SAYS, REACTS, WORKS_CALLED } from './lineWords.ts'
 import { LONG_WALK, namesOf } from './runWords.ts'
@@ -295,7 +295,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
     if (aim.stuck !== undefined) return [row(null, COASTER_HAND.stuck(why), true), row(null, COASTER_HAND.wayBack(aim.stuck)), ...through]
     if (!hold.station && code === 'half-track') return [row(null, COASTER_HAND.shutIn, true)]
     // The one thing that is too low for a station: a gondola's cabins over the way to its door.
-    return [row(null, !hold.station && code === 'low' ? NO_WHY.under('A gondola') : handNo(code, true) ?? noSays(on?.park ?? park, null, aim.fault, NO_PURSE), true)]
+    return [row(null, !hold.station && code === 'low' ? NO_WHY.under('A gondola') : partNo(on?.park ?? park, aim.fault) ?? handNo(code, true) ?? noSays(on?.park ?? park, null, aim.fault, NO_PURSE), true)]
   }
   if (!hold.station || !on) {
     const st = aim.station && stood(park, aim.station), wayM = st && !('code' in st) ? st.pathM : 0

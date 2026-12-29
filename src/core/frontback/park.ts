@@ -153,6 +153,8 @@ export interface RangeLife {
 /** Whoever looks at a range thinks of its hunters as a pack, but for one alone. */
 export const herdName = (life: Pick<RangeLife, 'herd' | 'pack'>, of: 'herd' | 'pack'): string => (of === 'herd' ? 'the herd' : life.pack!.n === 1 ? `the ${life.pack!.species}` : 'the pack')
 export interface About {
+  /** By plot of the zone's frame: the name of the other zone of his that has it (areas/others.ts). */
+  readonly others?: readonly (string | null)[]
   /** Cells no post of a gondola may stand on: the riding loop and the gates. */
   readonly kept: ReadonlySet<number>
   /** Cells no cable passes over: under the cliffs' net, the airstrip, and houses taller than a tower. */

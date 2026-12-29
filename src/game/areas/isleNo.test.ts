@@ -6,7 +6,8 @@ import { playIsle } from '../../core/areas/play.ts'
 import { areaName, zoneOn, type Isle } from '../../core/areas/state.ts'
 import { landingZoo } from '../../core/areas/zoo.ts'
 import { BLOCK } from '../../core/data/squares.ts'
-import { TURNS, cellOf } from '../../core/frontback/park.ts'
+import type { HeartId } from '../../core/data/areas.ts'
+import { TURNS, cellOf, type Turn } from '../../core/frontback/park.ts'
 import { blockOf, blockSquares, holders } from '../../core/squares/zones.ts'
 import { handNo } from './isleNo.ts'
 
@@ -31,6 +32,24 @@ describe('a station in the hand', () => {
       said.add(whose === undefined ? 'nobody' : 'his')
     })
     expect(said).toEqual(new Set(['nobody', 'his']))
+  })
+
+  it('and it is true: with the map over there it goes down on that very square, or something of that square itself is in the way', () => {
+    const has = holders(ISLE.areas.map(zoneOn))
+    let down = 0
+    for (const area of ISLE.areas) blockSquares(blockOf(area.id)).forEach((plot, i) => {
+      const whose = has.get(plot)
+      if (plot < 0 || whose === undefined || whose === area.id) return
+      const j = blockSquares(blockOf(whose)).indexOf(plot), at = (n: number): number => cellOf((n % BLOCK.w) * 10 + 5, Math.floor(n / BLOCK.w) * 10 + 5)
+      for (const make of [(id: HeartId, corner: number, turn: Turn): AreaAct => ({ do: 'site', area: id, action: { type: 'pen', species: 'gallimimus', corner, turn, fence: 'wire' } }), (id: HeartId, corner: number, turn: Turn): AreaAct => ({ do: 'resort', area: id, corner, turn })]) {
+        const act = make(area.id, at(i), 'south'), here = tryAct(ISLE, act)
+        expect(here.ok ? 'built' : handNo(ISLE, act, here.refusal)).toBe(`Part of ${areaName(ISLE, whose).replace(/^The /, 'the ')}. Move the map there to build.`)
+        const there = TURNS.map((turn) => tryAct(ISLE, make(whose, at(j), turn)))
+        if (there.some((t) => t.ok)) down++
+        else for (const t of there) if (!t.ok) expect(['parcel-closed', 'off-site', 'unknown', 'not-yet']).not.toContain(t.refusal.code)
+      }
+    })
+    expect(down).toBeGreaterThan(3)
   })
 })
 

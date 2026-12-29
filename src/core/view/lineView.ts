@@ -25,7 +25,7 @@ import { furnitureOf } from '../frontback/scenery.ts'
 import { stirs } from '../frontback/coasterRead.ts'
 import { cableBy } from '../frontback/overhead.ts'
 import { NO_PURSE, noSays } from './noWords.ts'
-import { after, handNo } from './refusals.ts'
+import { after, handNo, partNo } from './refusals.ts'
 import { NO_ROOM_FOR, roomLost } from './roomFor.ts'
 import { unlockedSpecies } from '../frontback/players.ts'
 import { animalName } from './fbWords.ts'
@@ -293,8 +293,8 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   if (aim.fault) {
     const { code } = aim.fault
     if (aim.fault.code === 'glass') return [row(null, glassSays(park, aim.fault), true)]
-    if (aim.onPath || !aim.station || code === 'span') return [row(null, aim.onPath ? LINE_HAND.onPath : code === 'span' ? TOO_FAR(park.about?.herds.length !== undefined && park.about.herds.length > 0) : handNo(code, true) ?? noSays(park, null, aim.fault, NO_PURSE), true), ...(aim.would === undefined ? [] : [row(null, aim.would ? LINE_HAND.gold : LINE_HAND.nowhere)]), ...through]
-    return [row(null, LINE_HAND.noStation(handNo(code, true) ?? noSays(park, null, aim.fault, NO_PURSE), stationSpots(park, ownOf(hold), hold.posts).length > 0), true)]
+    if (aim.onPath || !aim.station || code === 'span') return [row(null, aim.onPath ? LINE_HAND.onPath : code === 'span' ? TOO_FAR(park.about?.herds.length !== undefined && park.about.herds.length > 0) : partNo(park, aim.fault) ?? handNo(code, true) ?? noSays(park, null, aim.fault, NO_PURSE), true), ...(aim.would === undefined ? [] : [row(null, aim.would ? LINE_HAND.gold : LINE_HAND.nowhere)]), ...through]
+    return [row(null, LINE_HAND.noStation(partNo(park, aim.fault) ?? handNo(code, true) ?? noSays(park, null, aim.fault, NO_PURSE), stationSpots(park, ownOf(hold), hold.posts).length > 0), true)]
   }
   const posts = withAim(hold.posts, aim), priceM = drawnPriceM(park, posts, aim.closes === 'ring', hold.of)
   const out: HandRow[] = [...glassRows(park, hold, aim)]

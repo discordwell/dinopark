@@ -20,7 +20,8 @@ import { MOST, noSays } from '../../core/view/noWords.ts'
 import { glassSays } from '../../core/view/lineView.ts'
 import { NO_ROOM_FOR, createRoomWatch } from '../../core/view/roomFor.ts'
 import { COASTER_BRAKE, COASTER_CARD, COASTER_HAND, COASTER_HEIGHT, COASTER_TILES } from '../../core/view/coasterWords.ts'
-import { LINE_TILES } from '../../core/view/lineWords.ts'
+import { bare } from '../../core/view/refusals.ts'
+import { LINE_TILES, POST_SAYS } from '../../core/view/lineWords.ts'
 import type { HandRow, LineDoes } from '../../core/view/lineView.ts'
 import { NEW } from '../../core/view/gardenWords.ts'
 import { namesOf } from '../../core/view/runWords.ts'
@@ -617,7 +618,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
         const s = shape(), r = s?.reading, home = !homing && (hold.before.length > 1 || hold.after.length > 0)
         under = `<div class="fb-line-next"><button data-action="co-down">&minus; ${esc(COASTER_CARD.lower)}<small>Q</small></button><button disabled style="opacity:1"><b>${hold.wish * COASTER.stepM} m</b><small>high</small></button><button data-action="co-up">+ ${esc(COASTER_CARD.higher)}<small>E</small></button></div>` +
           // Pressed, it is answered where the track comes home, yes or no (`hand`).
-          `<button data-action="co-glass" class="${hold.glass ? 'on' : ''}">${esc(TUNNEL_HAND.tile)}<small> ${esc(KEY.glass)}</small></button>${hold.glass ? `<div class="fb-line-say">${esc(TUNNEL_HAND.says)}</div>` : ''}` +
+          `<button data-action="co-glass" class="${hold.glass ? 'on' : ''}">${esc(TUNNEL_HAND.tile)}<small>${esc(bare(POST_SAYS.glass))}, ${esc(KEY.glass)}</small></button>${hold.glass ? `<div class="fb-line-say">${esc(TUNNEL_HAND.says)}</div>` : ''}` +
           (home ? `<button data-action="co-home">${esc(hold.after.length ? COASTER_TILES.join : COASTER_TILES.home)}</button>` : '') + (hold.of && hold.after.length > 1 ? `<button data-action="co-more">${esc(COASTER_TILES.nextToo)}</button>` : '') +
           (s && r ? coasterSoFar(r, notesOf(s.on.park, r)) : '') + `<div class="fb-line-say">${esc(COASTER_TILES.back)}</div>`
       } else if (inHand) under = `<div class="fb-line-say">${esc(hold.paper ? COASTER_TILES.turnPaper : COASTER_TILES.turn)}</div>`

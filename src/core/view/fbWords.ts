@@ -73,6 +73,8 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
  * The same to one who has none of it yet: what a first one is for. The coordinating session, 2026-12-28, of the live page as a new visitor meets it: "A triceratops would
  * bring more guests" was the first thing said, over an empty meadow. From the second on NEED_LINE says it.
  */
+/** What a keeper yard is for: on its tile, and in its window, where nothing said it and a flask stood for it: "build one if escaped animals need fetching" (2026-12-29). */
+export const YARD_DOES = 'Feeds animals along its staff paths.'
 export const FIRST_LINE = {
   animal: (species: SpeciesId): string => `Buy a ${speciesName(species).toLowerCase()} to bring guests.`,
   /** Before any letter has been met: he has not read one, and knows nobody who asks. */
