@@ -53,9 +53,11 @@ describe('the weight of the dead on the visitors', () => {
   it('has a name, a size, and a line for each death that says what was, and praises nobody', () => {
     expect(TALK_OF({ name: 'Hazel', hurt: 2 }, 0.235)).toBe('Hazel killed 2 guests: 24% stay at home')
     const d = (more: Partial<Death>): Death => ({ pen: 1, fault: 'moderate', ...more })
-    expect(DEATH_SAYS(d({ fault: 'hard', seconds: 9, darts: true }), 'Hazel', 'Station 2')).toBe('Station 2 had Hazel in reach for 9 seconds, with darts.')
-    expect(DEATH_SAYS(d({ metres: 90 }), 'Hazel', '')).toBe('Hazel killed one. Our men were 90 metres away.')
-    expect(DEATH_SAYS(d({ fault: 'little', metres: 90 }), 'Hazel', '')).toBe('Hazel killed one before anybody could have been there.')
+    expect(DEATH_SAYS(d({ fault: 'hard', seconds: 9, darts: true }), 'Hazel', 'Guards 2')).toBe('Guards 2 had 9 seconds to kill Hazel, but were set to Stun.')
+    expect(DEATH_SAYS(d({ metres: 90 }), 'Hazel', '')).toBe('Hazel killed a guest. Nearest guards: 4 squares away.')
+    expect(DEATH_SAYS(d({ metres: 10 }), 'Hazel', '')).toBe('Hazel killed a guest. Nearest guards: 1 square away.')
+    expect(DEATH_SAYS(d({}), 'Hazel', '')).toBe('Hazel killed a guest. No guards were ready.')
+    expect(DEATH_SAYS(d({ fault: 'little', metres: 90 }), 'Hazel', '')).toBe('Hazel killed a guest before guards could arrive.')
   })
 })
 
