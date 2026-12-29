@@ -28,11 +28,19 @@ export function isleWith(has: (isle: Isle) => boolean, days = 14, from = 5, opti
 export interface ZoneThere { readonly isle: Isle; readonly id: HeartId; readonly area: Area }
 /** The island with a zone of a kind that has so many pens at the least: the first of his own of that kind, or one bought for it as he buys one, on four squares or as few as it takes (or on the first of `sizes` there is ground for); what pens it is short of are of gallimimus. His purse stays as it was. */
 export function withKind(isle: Isle, kind: Kind, pens = 1, sizes?: readonly number[]): ZoneThere {
-  const rich: Isle = { ...isle, cashM: 1e5 }, own = inOrder(isle).filter((a) => kindOf(a.id) === kind).sort((a, b) => Math.min(pens, b.site.pens.length) - Math.min(pens, a.site.pens.length))[0]
-  let now = own === undefined ? bought(rich, kind, sizes) : rich
-  const id = own?.id ?? now.areas.at(-1)!.id
-  while (areaOf(now, id)!.site.pens.length < pens) now = withPen(now, id, 'gallimimus')
+  const rich: Isle = { ...isle, cashM: 1e5 }, own = inOrder(isle).filter((a) => kindOf(a.id) === kind).sort((a, b) => Math.min(pens, b.site.pens.length) - Math.min(pens, a.site.pens.length))
+  // His own may be built so full that no pen more stands in it (an aviary with four coasters, 2026-12-29): then the next that has room, and a new one after them.
+  const his = own.flatMap(({ id }): readonly ZoneThere[] => { const full = filled(rich, id, pens); return full === null ? [] : [{ isle: full, id, area: areaOf(full, id)! }] })[0]
+  if (his !== undefined) return { ...his, isle: { ...his.isle, cashM: isle.cashM } }
+  const more = bought(rich, kind, sizes), id = more.areas.at(-1)!.id, now = filled(more, id, pens)
+  if (now === null) throw new Error(`no ${pens} pens stand in a new ${id} of island ${isle.seed}`)
   return { isle: { ...now, cashM: isle.cashM }, id, area: areaOf(now, id)! }
+}
+/** With gallimimus put in till the zone has so many pens; null where no more stand in it. */
+function filled(isle: Isle, id: HeartId, pens: number): Isle | null {
+  let now: Isle | null = isle
+  while (now !== null && areaOf(now, id)!.site.pens.length < pens) now = penMore(now, id, 'gallimimus')
+  return now
 }
 /** His own first zone of a kind, as he has it. It throws where he has none: a test that goes on without one asks nothing, and is green. */
 export function hisZone(isle: Isle, kind: Kind): Area {
@@ -53,11 +61,16 @@ export function zoneNamed(isle: Isle, name: string, pens = 0): ZoneThere {
 }
 /** The island with a pen more in a zone, at the first place that takes it; its animal has the highest id there. His purse stays as it was. */
 export function withPen(isle: Isle, id: HeartId, species: SpeciesId): Isle {
+  const out = penMore(isle, id, species)
+  if (out === null) throw new Error(`no pen for a ${species} stands in ${id} of island ${isle.seed}`)
+  return out
+}
+function penMore(isle: Isle, id: HeartId, species: SpeciesId): Isle | null {
   for (let corner = 0; corner < N; corner++) for (const turn of TURNS) {
     const out = areaAct({ ...isle, cashM: 1e5 }, { do: 'site', area: id, action: { type: 'pen', species, corner, turn, fence: 'wire' } })
     if (out.ok) return { ...out.isle, cashM: isle.cashM }
   }
-  throw new Error(`no pen for a ${species} stands in ${id} of island ${isle.seed}`)
+  return null
 }
 /** The night as he comes into that zone out of the landing, two more ahead of him; of the landing itself, as it begins. */
 export function legTo(isle: Isle, id: HeartId): BreachAct {

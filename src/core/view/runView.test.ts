@@ -112,7 +112,8 @@ it('calls an animal restless only while there is something he can do about it, a
   expect(isAbout('gazes', row)).toEqual({ does: 'Restless', doesWhy: 'May escape any time now. An electric fence holds it.' })
   expect(isAbout('gazes', { ...row, fence: null, fenced: true, lacks: 'feed', why: 'Hungry' }).doesWhy).toBe('May escape any time now. Hungry: build a keeper yard nearby.')
   for (const none of [null, { ...row, when: null }, { ...row, fence: null, fenced: true }]) expect(isAbout('gazes', none)).toEqual({ does: '' })
-  expect(isAbout('paces', null)).toEqual({ does: 'Hungry' })
+  // One that is not fed: the card's first words say so and why, and it is not said twice.
+  expect(isAbout('paces', null)).toEqual({ does: '' })
 })
 
 it('has the animal that goes next in the Threat window, with its fence or what else would help', () => {
