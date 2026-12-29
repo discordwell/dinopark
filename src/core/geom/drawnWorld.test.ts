@@ -110,6 +110,43 @@ describe('water', () => {
   })
 })
 
+describe('two grounds side by side, each read in its own metres', () => {
+  // 42 metres are whole squares of the net: the second begins where the first ends.
+  const box42 = { x0: 0, z0: 0, x1: 42, z1: 42 }, own = (lay: (m: WorldMaker) => void): DrawnWorld => { const m = worldMaker(box42); lay(m); return m.done() }
+  const next = own((m) => { box(m, 10, 0, 0, 10.4, 3, 20); quad(m, [5, 0, 25], [15, 2, 25], [15, 2, 35], [5, 0, 35]); quad(m, [5, 0.01, 36], [30, 0.01, 36], [30, 0.01, 42], [5, 0.01, 42], SORT.water, [1, 1, 1, 1]) })
+  const here = own((m) => box(m, 30, 0, 30, 30.4, 3, 42)), both: DrawnWorld = { ...here, beside: [{ w: next, x: 42, z: 0 }] }
+  it('are one to him: he goes over the line at his pace, there and back, and no picture holds him or moves him more than his step', () => {
+    let was = 38, least = 1, most = 0
+    const over = walks(both, at(38, 22), 1, 0, 3, (s) => { least = Math.min(least, s.x - was); most = Math.max(most, s.x - was); was = s.x })
+    expect(over).toMatchObject({ z: 22, feet: 0 })
+    expect(over.x).toBeCloseTo(47, 2)
+    expect(least).toBeGreaterThan(0.0499)
+    expect(most).toBeLessThan(0.0501)
+    expect(walks(both, over, -1, 0, 3).x).toBeCloseTo(38, 2)
+  })
+  it('stop him, carry him and wet him by what lies on either', () => {
+    expect(walks(both, at(38, 10), 1, 0, 8).x).toBeCloseTo(52 - MAN.radius, 1)
+    expect(walks(both, at(38, 30), 1, 0, 5.5).feet).toBeGreaterThan(1)
+    expect(walks(both, at(44, 39), 1, 0, 5).x).toBeLessThan(47.1)
+    expect(walks(both, at(44, 35.5), -1, 0, 8).x).toBeCloseTo(30.4 + MAN.radius, 1)
+  })
+  it('end where neither goes on', () => {
+    expect(walks(both, at(38, 1), 0, -1, 2).z).toBeCloseTo(MAN.radius, 5)
+    expect(walks(both, at(80, 22), 1, 0, 4).x).toBeCloseTo(84 - MAN.radius, 5)
+    expect(walks(here, at(38, 22), 1, 0, 4).x).toBeCloseTo(42 - MAN.radius, 5)
+    // The second lies a little further south than the first: at its corner there is no ground to the north of it.
+    const off: DrawnWorld = { ...here, beside: [{ w: own(() => {}), x: 42, z: 12 }] }, s = walks(off, at(46, 15), 0, -1, 3)
+    expect(s.z).toBeCloseTo(12 + MAN.radius, 5)
+  })
+  it('are the same ground from the other one\'s metres', () => {
+    const back: DrawnWorld = { ...next, beside: [{ w: here, x: -42, z: 0 }] }
+    for (let k = 0; k < 24; k++) {
+      const a = (k * Math.PI) / 12, p = walks(both, at(41.8, 27), Math.cos(a), Math.sin(a), 5), q = walks(back, at(-0.2, 27), Math.cos(a), Math.sin(a), 5)
+      expect([p.x - 42, p.z, p.feet].map((v) => Math.round(v * 1e3) + 0)).toEqual([q.x, q.z, q.feet].map((v) => Math.round(v * 1e3) + 0))
+    }
+  })
+})
+
 it('sets him down where he has room: beside a house he clicked on, on the shore of a lake, and not where he may not be', () => {
   const w = made((m) => { box(m, 10, 0, 10, 20, 6, 20); quad(m, [25, 0.01, 0], [40, 0.01, 0], [40, 0.01, 40], [25, 0.01, 40], SORT.water, [1, 1, 1, 1]) }), flat = (): number => 0
   const by = standNear(w, 15, 11, flat)!
