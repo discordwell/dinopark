@@ -177,6 +177,23 @@ describe('the entrance of a zone he has seen to', () => {
     expect(goesPast(60, undefined, { small: true }).level.land!.lamps.filter((l) => l.wide === true)).toEqual(lamps)
   }, 120_000)
 
+  // Filmed on 2026-12-29: twenty-four metres of diplodocus came about in half a second, and were at their full pace from one picture to the next.
+  it.each([['diplodocus', 30], ['triceratops', 80], ['gallimimus', 130]] as const)('a %s neither leaps nor spins: it gathers pace, and turns no faster than %i degrees a second', (species, most) => {
+    let was: { at: Vec2; facing: number; pace: number } | undefined
+    const jerks: number[] = [], turns: number[] = [], start = goesPast(60, undefined, { dear: { species, name: 'Bramble' }, ...(species === 'gallimimus' ? { small: true as const } : {}) })
+    along(start, 45, (a) => {
+      const d = a.breach.dears?.[0]
+      if (d === undefined) return
+      const pace = was === undefined ? 0 : distance(d.at, was.at) * TICK_HZ
+      if (was !== undefined) { jerks.push(Math.abs(pace - was.pace)); turns.push((Math.abs(Math.atan2(Math.sin(d.facing - was.facing), Math.cos(d.facing - was.facing))) * TICK_HZ * 180) / Math.PI) }
+      was = { at: d.at, facing: d.facing, pace }
+    })
+    expect(Math.max(...turns)).toBeGreaterThan(5)
+    expect(Math.max(...turns)).toBeLessThan(most)
+    // It stands still from no more than a slow step.
+    expect(Math.max(...jerks), 'metres a second from one tick to the next').toBeLessThan(0.9)
+  }, 120_000)
+
   // R213: by night the low rail that stands whole is the site's edge, and nobody gets over that; the one he walks through lies torn between its posts.
   it('its low rail stands whole and stops him as the same rail does at the edge of the site, wherever he walks at it and at a run', () => {
     const act = goesPast(30, undefined, { small: true }), g = act.level.road!.shut![0]!, rails = breachScenery(act.level, act.park).entities.filter((e) => e.key.startsWith('road:shut:0:fence:'))

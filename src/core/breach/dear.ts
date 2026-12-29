@@ -89,7 +89,8 @@ function goesAlong(g: ShutGate, d: DearNight, b: BreachState, shot: boolean): De
   const at = left < DEAR.along && d.came === undefined ? { ...d, came: b.tick } : d
   // Behind the gate, where it is on its way to the far end, it does not leave him behind.
   const before = (inGateFrame(g, you).x - inGateFrame(g, d.at).x) * g.from > by.lead + 0.7
-  return left < 0.35 ? { ...at, does: 'stands', since: b.tick, pace: 0, turns: true } : goesOn(g, at, to, before ? by.waitsFor : g.small === true ? by.small.pace : by.pace)
+  // It stands once it is there and slow; or it has gone a step too far, or the place has moved, and it is all but standing.
+  return (left < 0.12 && (d.pace ?? 0) < 0.8) || (left < by.along && (d.pace ?? 0) < 0.3) ? { ...at, does: 'stands', since: b.tick, pace: 0, turns: true } : goesOn(g, at, to, before ? by.waitsFor : g.small === true ? by.small.pace : by.pace)
 }
 /** How it stands that looks at him: straight to him while he comes and once he has gone, and turned the way it goes while he is abreast; a small one with its side to him. Its head is on him all the while (game/horror/beast.ts, index.ts). */
 function looksFrom(g: ShutGate, at: Vec2, you: Vec2): number {
@@ -111,9 +112,9 @@ function turnsRound(g: ShutGate, d: DearNight, to: number): DearNight {
 /** A tick of its way, no faster than `most`: it goes where it looks, comes round to its way as it goes, gathers pace, and loses it again so that it stands as it comes there. */
 function goesOn(g: ShutGate, d: DearNight, to: Vec2, most: number): DearNight {
   const P = DEAR.by.gathers, { turns: _, ...on } = d, way = toward(d.at, to), left = distance(d.at, to), facing = turning(g, d, way), off = Math.abs(wrapped(way - facing))
-  const wants = off > 1.2 ? 0 : Math.min(most, Math.max(P.least, Math.sqrt(1.6 * P.loses * left))) * exact.cos(off), had = d.pace ?? 0, pace = had + Math.max(-P.loses * TICK_SECONDS, Math.min(P.gains * TICK_SECONDS, wants - had)), go = Math.min(left, pace * TICK_SECONDS)
+  const wants = off > 1.2 ? 0 : Math.min(most, Math.max(P.least, Math.sqrt(1.6 * P.loses * left))) * exact.cos(off), had = d.pace ?? 0, pace = had + Math.max(-P.loses * TICK_SECONDS, Math.min(P.gains * TICK_SECONDS, wants - had)), go = pace * TICK_SECONDS
   // Close by it goes to the place itself, or it would go round it; and nowhere through the fence.
-  const as = left < P.near ? way : facing, p = inGateFrame(g, { x: d.at.x + exact.sin(as) * go, z: d.at.z + exact.cos(as) * go })
+  const as = left < P.near && off < 1.2 ? way : facing, p = inGateFrame(g, { x: d.at.x + exact.sin(as) * go, z: d.at.z + exact.cos(as) * go })
   return { ...on, facing, at: byGate(g, p.x, Math.min(S.front - 1.2, Math.max(-S.deep + 1, p.z))), pace }
 }
 
