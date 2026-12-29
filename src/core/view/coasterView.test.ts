@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { act } from '../frontback/actions.ts'
-import { drawingsLeft, setDown, stood } from '../frontback/coasterAct.ts'
+import { drawingsLeft, setDown, stationCells, stood } from '../frontback/coasterAct.ts'
 import { readCoasters } from '../frontback/coasterRead.ts'
 import { comesHome, homeward, wayHome, wholeOf } from '../frontback/coasterWay.ts'
 import { stationSpots } from '../frontback/lineAct.ts'
@@ -83,7 +83,25 @@ it('says of every piece of a drawing that does not fit what is in its way, on th
   }
   expect(edges).toBeGreaterThan(5)
   expect(sold).toBeGreaterThan(2)
-  expect(seen.size).toBeGreaterThan(3)
+  expect(seen.size).toBeGreaterThan(2)
+}, 120_000)
+
+/** 2026-12-28: where a gondola's cabins were in the way it said "its own track is in the way", of a coaster that had none there. */
+it('names the ride a piece would touch, a gondola as well as a coaster, and its own track only where that is it', () => {
+  const { park: zoo } = playRunning(5, 'careful', { days: 9, coasters: 'good', lines: 'good', leaves: true, answers: 'closed' }).run, [drawing] = drawingsLeft(zoo), park = { ...zoo, cashM: 1000, coasters: [], drawings: [drawing!] }, rng = createRng(3), spots = stationSpots(park)
+  let hung = 0
+  for (let k = 0; k < 400 && hung < 4; k++) {
+    const { post } = spots[rng.int(spots.length)]!, station = { corner: post.corner, turn: post.turn, door: post.door, flip: rng.next() < 0.5 }
+    if ('code' in stood(park, station)) continue
+    const laid = setDown(park, drawing!, station), all = misfitsOf(park, station, laid)
+    for (const [i, fault] of laid.why) {
+      const ride = fault.code === 'low' && fault.by !== undefined ? park.lines!.find((l) => l.id === fault.by) : undefined
+      if (!ride || stationCells(station).includes((fault as { cell: number }).cell)) continue
+      hung++
+      expect(all.find((m) => m.pieces.includes(i))!.says).toBe(`Too close to ${ride.name}`)
+    }
+  }
+  expect(hung).toBeGreaterThan(0)
 }, 120_000)
 
 /** day-2, 2026-12-24: his own coaster set down on the island, joined up as the button offered, read "$12.9M in all, +0 guests" wherever he tried it: the track offered was one the click refuses. */

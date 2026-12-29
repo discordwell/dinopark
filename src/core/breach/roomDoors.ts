@@ -62,6 +62,12 @@ export const atPlate = (h: RoomHatch, p: Vec2): boolean => fromDoor(h, p, ROOM_A
  * Whether one who would go `goes` from `at` goes for the way through a door, from whichever side: straight on he comes between its frames. 583 (2026-12-27, far-11: "pen doors swing open by themselves as I creep past, three
  * times, groaning, with a sleeper in the room"): he who goes by it does not.
  */
+/** Whether he goes away from a door, back the way he has come to it. */
+function goesFrom(h: RoomHatch, at: Vec2, goes: Vec2 | undefined): boolean {
+  if (goes === undefined || length(goes) < 1e-9) return false
+  const [mouth, on] = tunnelLegs(h)[0]!, way = sub(on, mouth), out = dot(sub(at, mouth), way) / Math.max(1e-6, length(way)) - ROOM_ART.door.plate.hub[1]
+  return dot(goes, way) * out > 0
+}
 function goesFor(h: RoomHatch, at: Vec2, goes: Vec2 | undefined): boolean {
   if (goes === undefined || length(goes) < 1e-9) return false
   const [mouth, on] = tunnelLegs(h)[0]!, way = scale(sub(on, mouth), 1 / Math.max(1e-6, distance(mouth, on))), aside = { x: way.z, z: -way.x }, step = scale(goes, 1 / length(goes)), from = sub(at, mouth)
@@ -75,7 +81,8 @@ function goesFor(h: RoomHatch, at: Vec2, goes: Vec2 | undefined): boolean {
 /**
  * The doors of the zone you are under a tick later, with you at `at` below: how far up each is, 0 shut to 1; and each that set off, or came home, told. The one that is `bolted` stays down; one is
  * `swung` up with nobody at it (silences.ts); those `left` up stay so, and are so as you come down again. 545: every one that has a plate is pushed open first, by him who goes for it; once he has it in
- * it goes on filling while he stands by it, and left half full it stays so.
+ * it goes on filling while he is by it and does not go from it, and left half full it stays so. (Until 2026-12-28 only while he stood still or went straight for it: where a tunnel turns two metres behind its door he was held off the leaf at
+ * the corner, aslant to it, and it filled no more: a scripted player pushed there for six hours.)
  */
 export function doorsMoved(room: RoomLevel, was: DoorsNow | undefined, at: Vec2, dt: number, events: GameEvent[], { goes, runs, bolted, swung, left }: DoorsAsked = {}): Required<DoorsNow> {
   const D = ROOM_ART.door, P = D.plate, plates: number[] = []
@@ -86,7 +93,7 @@ export function doorsMoved(room: RoomLevel, was: DoorsNow | undefined, at: Vec2,
     let turned = 1
     if (h.own === undefined && !stays && up === 0) {
       turned = had
-      if (h.pen !== bolted && atPlate(h, at) && had < 1 && (goesFor(h, at, goes) || (had > 0 && (goes === undefined || length(goes) < 1e-9)))) {
+      if (h.pen !== bolted && atPlate(h, at) && had < 1 && (goesFor(h, at, goes) || (had > 0 && !goesFrom(h, at, goes)))) {
         turned = Math.min(1, had + dt / (runs === true ? P.runs : P.seconds))
         // Heard as it goes in, and once.
         if (had === 0) events.push({ kind: 'doorPlate', hatch, at: h.mouth })

@@ -35,7 +35,7 @@ const frame = { signs: [], mends: [], need: { kind: 'open' as const } }
 describe('two of a kind, a pen each', () => {
   it('call to one another over the rail where they see each other: one calls, the other comes and answers', () => {
     const { run, a, b } = zoo(true), life = createLife()
-    let calls = 0, answers = 0, says = ''
+    let calls = 0, answers = 0
     for (let t = 0; t < 400; t += 0.1) {
       const poses = life.frame(run, 0.1)
       for (const c of life.called()) {
@@ -46,13 +46,13 @@ describe('two of a kind, a pen each', () => {
         expect((pose.x - middle(from).x) * Math.sin(toward) + (pose.z - middle(from).z) * Math.cos(toward)).toBeGreaterThan(sideOf(from) * 24 * 0.25)
         expect(Math.cos(pose.facing! - toward)).toBeGreaterThan(0.9)
         if (life.doing(to.id)?.to === from.id && life.doing(to.id)!.there) answers++
-        else { calls++; says = animalView(run, from.id, life.doing(from.id), frame)!.does }
-        expect(says).toMatch(new RegExp(`Calling to (${a.name}|${b.name})`))
+        else calls++
+        // It is seen, and not said.
+        expect(animalView(run, from.id, life.doing(from.id), frame)!.does).toBe('')
       }
     }
     expect(calls).toBeGreaterThan(3)
     expect(answers).toBeGreaterThan(calls / 2)
-    expect(animalView(run, a.id, null, frame)!.notes?.map((n) => n.text).join()).toContain(`It sees ${b.name} from here`)
   }, 60_000)
 
   it('do not where a house, a wood or the distance is between them', () => {

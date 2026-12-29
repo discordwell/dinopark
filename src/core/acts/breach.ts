@@ -18,7 +18,7 @@ import { begunAgain, doneBy } from '../journey/deeds.ts'
 import { sameOnes, stepAgain } from '../breach/animals/again.ts'
 import { stepQuiet } from '../breach/animals/quiet.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
-import { droppedMetres, prowls, soundsOf } from '../breach/animals/prowl.ts'
+import { droppedMetres, hushed, prowls, soundsOf } from '../breach/animals/prowl.ts'
 import { haveSeenIt, learnedOf, taught } from '../breach/animals/learned.ts'
 import { trailOf } from '../breach/animals/ends.ts'
 import { stooped } from '../breach/stoop.ts'
@@ -65,7 +65,7 @@ import { barredUnder, roomsHold, roomsInput, stepRooms, stepsUp, turnsOn } from 
 import { atTheWires, stepTerminal } from '../breach/terminal.ts'
 import { atLeaf, hatchesOf } from '../breach/roomPlace.ts'
 import { takeBottle, withBottle } from '../breach/bottles.ts'
-import { roundYoung } from '../breach/hallAt.ts'
+import { roundYoung, underDin } from '../breach/hallAt.ts'
 import { stepBehind } from '../breach/behindHim.ts'
 import { stepHallWork } from '../breach/hallWork.ts'
 import { roundCart, stepTunnels } from '../breach/tunnelHappens.ts'
@@ -405,7 +405,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...((learned) => (learned === undefined ? {} : { learned }))(level.prowl === undefined ? undefined : learnedOf(level, b, (at) => inTheLight(level, act.park, b, { ...at, y: at.y + 1 }, b.tick))),
     ...(act.journey === undefined ? {} : { area: act.journey.seen.length }),
     ...(b.hands !== undefined && b.hands.hurtOne !== true && b.armed ? { quiet: true as const } : {}), ...(bangsNow(b.hands, b.tick) > 0 ? { bangs: bangsNow(b.hands, b.tick) } : {}),
-    ...(b.prowl === undefined ? {} : { prowl: b.prowl, trail: b.trail, sounds: [...drowned(soundsOf(level, before, player, b.rooms?.acts ?? [], events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }), trains, player.at), ...hornHeard(events), ...jeepHeard(events, level.road, b.jeeps), ...doorHeard(events)] }),
+    ...(b.prowl === undefined ? {} : { prowl: b.prowl, trail: b.trail, sounds: [...drowned(hushed(soundsOf(level, before, player, b.rooms?.acts ?? [], events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }), underDin(level, b, player.at)), trains, player.at), ...hornHeard(events), ...jeepHeard(events, level.road, b.jeeps), ...doorHeard(events)] }),
     ...(b.cables === undefined ? {} : { hums: humsOf(level, b)! }),
     ...(trains === undefined ? {} : { trains }),
     ...((homes) => (homes === undefined ? {} : { homes }))(homePlaces(level, b)),

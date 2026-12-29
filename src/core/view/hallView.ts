@@ -7,7 +7,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { ZoneNight, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
-import { youngBy, youngOnItsWay } from '../breach/hallAt.ts'
+import { overOf, youngBy, youngOnItsWay } from '../breach/hallAt.ts'
 import { depthUnder, hallFacing, hallPoint, inHallFrame, inTheRoom, planOf } from '../breach/roomPlace.ts'
 import { criesNow } from '../breach/youngOne.ts'
 import { lookOf } from '../data/genes.ts'
@@ -17,6 +17,7 @@ import { WARNING } from '../data/look.ts'
 import { SILENCE } from '../data/silences.ts'
 import { TERMINAL } from '../data/terminal.ts'
 import { HALL_IDS, HALL_WORK, TUBS, YOUNG_ONE, type Grown, type HallId } from '../data/halls.ts'
+import { LATER_IDS } from '../data/laterHalls.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
@@ -27,14 +28,16 @@ import { behindEntities, behindMoments } from './behindView.ts'
 import { bottleMoments, bottleThings, headAtHim } from './bottleView.ts'
 import { overSound } from './belowView.ts'
 
-/** The hall's number in the art; null: it is the room every park has. */
-export const hallIndex = (room: Pick<ZoneRoom, 'hall'>): number | null => (planOf(room) === undefined ? null : HALL_IDS.indexOf(room.hall as HallId))
+/** The hall's number in the art: its kind's, and after those a later zone's room's (halls/index.ts `drawn`); null: it is the room every park has. */
+export const hallIndex = (room: Pick<ZoneRoom, 'hall' | 'plan'>): number | null => (planOf(room) === undefined ? null : room.plan === undefined ? HALL_IDS.indexOf(room.hall as HallId) : HALL_IDS.length + LATER_IDS.indexOf(room.plan))
+/** Whose walls it has, by the same numbers: always its own kind's, whichever room lies under it; null: the keepers' (a resort has none of its own). */
+export const wallIndex = (room: Pick<ZoneRoom, 'hall' | 'plan'>): number | null => { const i = HALL_IDS.indexOf(room.hall as HallId); return i < 0 ? null : i }
 
 const at3 = (p: Vec2, y: number): Vec3 => v3(p.x, y, p.z)
 const clamp = (t: number): number => Math.max(0, Math.min(1, t))
 
 /** How far something stands over the shaft of the high land's hall, 0 to 1: it comes while he is at the wires (R418), and goes once he has seen it, or by itself. */
-export const shadeOver = (room: Pick<ZoneRoom, 'hall' | 'silence'>, night: ZoneNight, tick: number): number => (planOf(room)?.over === 'looks' ? behindShare(room, night, tick) : 0)
+export const shadeOver = (room: Pick<ZoneRoom, 'hall' | 'plan' | 'silence'>, night: ZoneNight, tick: number): number => (planOf(room)?.over === 'looks' ? behindShare(room, night, tick) : 0)
 
 /** Where the young one is, and how it lies: by the cold tub till its lamp burns, then in its straw; and after a bottle where it goes (R433). */
 function youngOne(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms' | 'tick' | 'young' | 'bottles'>, room: ZoneRoom, night: ZoneNight, key: string, floor: number): EntityView[] {
@@ -65,7 +68,7 @@ export function hallLife(level: BreachLevel, b: Pick<BreachState, 'player' | 'ro
   return [
     // R402: with the cable's shaft going on up from it, the sky is at the top of that.
     entity(`${key}:floor`, 'keeper.own.hall', at, { facing, variant: which + (level.own?.lines?.some((c) => c.lift !== undefined) === true ? 100 : 0), ...(shade > 0 ? { clip: 'on' as const, clipTime: shade } : { clip: 'idle' as const, clipTime: seconds }) }),
-    entity(`${key}:thing`, 'keeper.own.thing', at, { facing, variant: which, ...thing }),
+    ...(planOf(room)?.work === undefined ? [] : [entity(`${key}:thing`, 'keeper.own.thing', at, { facing, variant: which, ...thing })]),
     ...(planOf(room)?.work?.what === 'lamp' ? [...youngOne(level, b, room, night, key, floor), ...bottleThings(b, key, floor)] : []),
     ...behindEntities(level, b, room, z, key, floor),
   ]
@@ -75,7 +78,7 @@ export function hallLife(level: BreachLevel, b: Pick<BreachState, 'player' | 'ro
 export function hallMoments(level: BreachLevel, b: BreachState, room: ZoneRoom, seconds: number, floor: number): OpeningMoment[] {
   const plan = planOf(room), z = level.rooms!.indexOf(room), night = b.rooms!.zones[z]!, out: OpeningMoment[] = []
   if (plan === undefined) return []
-  const within = inTheRoom(room, b.player.at), H = HALL_HEARS[room.hall as HallId]
+  const within = inTheRoom(room, b.player.at), H = HALL_HEARS[wallIndex(room) === null ? 'townroad' : (room.hall as HallId)], over = overOf(level, room)
   const every = (key: string, period: number, cue: () => SoundCue, when = true): void => { const n = Math.floor(seconds / period); if (when && seconds - n * period < WARNING.momentWindow) out.push({ key: `hall:${key}:${n}`, cue: cue() }) }
   const at = (x: number, z_: number, high: number): Vec3 => at3(hallPoint(room, { x, z: z_ }), floor + high), done = night.own?.done, metres = distance(b.player.at, room.room.at)
   if (within) every('bed', H.every, () => ({ sound: H.bed, at: at(0, 0, 3), volume: 1 }), !(plan.work?.what === 'damper' && done !== undefined))
@@ -97,10 +100,13 @@ export function hallMoments(level: BreachLevel, b: BreachState, room: ZoneRoom, 
   if (isWet(level, b, z) && metres < HALL_WORK.wet.metres) every('wet', HALL_WORK.wet.every, () => ({ sound: 'wire.spits', at: at(0, plan.half.long - 1, 1.2), volume: 1 }))
   // What gathers, once its horns bark over the ground: at the first of them, and on for a while after they are still.
   // R371: over the last nobody does; over the one that is answered, only once it has been. R418: over the high land's shaft it is one, that comes once (behindHim.ts).
-  const held = night.thrownAt === undefined ? (sounded(night) ? 0 : null) : (b.tick - night.thrownAt) / TICK_HZ, since = plan.over === 'looks' || room.silence === 'nobody' || (room.silence === 'answered' && (held ?? 0) < SILENCE.answered.last + 2) ? null : held
+  const held = night.thrownAt === undefined ? (sounded(night) ? 0 : null) : (b.tick - night.thrownAt) / TICK_HZ, since = over === undefined || over === 'looks' || room.silence === 'nobody' || (room.silence === 'answered' && (held ?? 0) < SILENCE.answered.last + 2) ? null : held
   // Warm, the young one's mother is not heard; the herd goes to its feed, and is heard no more over him; what the hoist sent up keeps the pack there, louder for it.
-  const quiet = done !== undefined && (plan.over === 'mother' || (plan.over === 'herd' && (b.tick - done) / TICK_HZ > 3) || (plan.over === 'wings' && night.thrownAt === undefined))
-  if (since !== null && since < OVER_STAYS && !quiet && metres < 60) every('over', night.thrownAt === undefined ? 3.4 : 5.2, () => { const p = hallPoint(room, { x: some(b.tick + 3) * plan.half.wide, z: some(b.tick + 11) * plan.half.long * 0.7 }); return { sound: overSound(plan.over), at: v3(p.x, 0, p.z), volume: 1, over: ROOM.floorDepthMetres } })
+  const what = plan.work?.what, quiet = done !== undefined && (what === 'lamp' || ((what === 'feed' || what === 'smoke') && (b.tick - done) / TICK_HZ > 3) || (what === 'beam' && night.thrownAt === undefined))
+  // A later zone's machine, while it runs, down the tunnels as well.
+  const goes = plan.work?.sounds?.goes
+  if (goes !== undefined && done !== undefined && (b.tick - done) / TICK_HZ < HALL_WORK.runs[what!] && metres < HALL_WORK.wet.metres) every('goes', goes[1], () => ({ sound: goes[0], at: at(plan.work!.at.x, plan.work!.at.z, 1), volume: 1 }))
+  if (since !== null && since < OVER_STAYS && !quiet && metres < 60) every('over', night.thrownAt === undefined ? 3.4 : 5.2, () => { const p = hallPoint(room, { x: some(b.tick + 3) * plan.half.wide, z: some(b.tick + 11) * plan.half.long * 0.7 }); return { sound: overSound(over!), at: v3(p.x, 0, p.z), volume: 1, over: ROOM.floorDepthMetres } })
   return out
 }
 /** Each hall's own bed and how often its grain begins again, and what small thing is heard in it now and then. */

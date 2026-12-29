@@ -1,13 +1,16 @@
 /** R449: a zone's id says its kind, its number and its place, so there may be two stables and three zoos, by day and by night. */
 import { describe, expect, it } from 'vitest'
-import type { RoadLevel, RoadSpec } from '../../contract/journey.ts'
+import type { Goal, RoadLevel, RoadSpec } from '../../contract/journey.ts'
 import { distance } from '../geom/vec2.ts'
 import { roadLies } from '../journey/roadLies.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import { KIND, TURNS, cellOf, isLane, penEnds } from '../frontback/park.ts'
 import { cellCentreWorld } from '../ids.ts'
+import { SQUARE_M, heartOf, kindOf, type HeartId } from '../data/areas.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { ZoneRoom } from '../../contract/room.ts'
+import { planOf } from '../breach/roomPlace.ts'
 import { goesUp } from '../land/ground.ts'
-import { SQUARE_M, heartOf, kindOf } from '../data/areas.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { townGround, townSide } from '../breach/townWall.ts'
 import { atTheDoor } from '../testing/cut.ts'
@@ -17,7 +20,7 @@ import { colOf, rowOf, squareAt } from '../data/squares.ts'
 import { skylineOf } from '../journey/skyline.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { areasOfTheNight, startJourney } from '../journey/areas.ts'
-import { layLeg, legAfter } from '../journey/legs.ts'
+import { layLeg, layingOf, legAfter } from '../journey/legs.ts'
 import { isleSheetOf } from '../paper/isle.ts'
 import { MANY_ISLES, manyBought, manyIds, manyOfAKind } from '../testing/manyOfAKind.ts'
 import { areaAct, landIsle, tryAct } from './acts.ts'
@@ -72,6 +75,44 @@ describe('an island with two stables and three zoos', () => {
     }
     expect(gateName(second!, { [second!]: 'Far barn' })).toBe('Far barn')
   }, 120_000)
+
+  // R449, "if you make it work, your night leads through dozens of hubs": until 2026-12-28 four at the most.
+  it('has a night through every one of them that has animals, by whichever gates he takes, and then the town', () => {
+    const with_ = isle.areas.filter((a) => a.site.pens.length > 0 || a.ranges.some((r) => r.prey || r.pack)).map((a) => a.id)
+    expect(with_.length).toBeGreaterThan(5)
+    for (const pick of [0, 1, 2]) {
+      let j = startJourney(isle), roads = 0
+      expect(new Set(j.areas)).toEqual(new Set(with_))
+      for (let at: Goal = j.areas[0]!; at !== 'town'; roads++) {
+        j = legAfter(isle, { ...j, done: [...j.done, at] }, 'road')
+        const { to, later = [] } = j.leg.kind === 'road' ? j.leg.road : { to: [] }, left = j.areas.filter((a) => !j.done.includes(a))
+        expect(to.length, `from ${at}`).toBe(left.length === 0 ? 1 : Math.min(3, left.length))
+        expect(new Set([...to, ...later]), `from ${at}`).toEqual(new Set(left.length === 0 ? ['town'] : left))
+        at = to[pick % to.length]!
+        if (at !== 'town') j = legAfter(isle, j, at)
+      }
+      expect(roads).toBe(with_.length)
+      expect(new Set(j.done)).toEqual(new Set(with_))
+    }
+  })
+
+  // R448, R449: nobody wants the same seven minutes at every one of twenty.
+  it('has a hall of a kind under the first he comes to alone, and under the next a small room by its gate, dressed as none he has been in', () => {
+    const begun = startJourney(isle), at = (id: HeartId, before: readonly HeartId[]) => layLeg(isle, legAfter(isle, { ...begun, seen: ['landing', ...before], done: ['landing', ...before] }, id)).level
+    const [first, after] = [at(second!, []), at(second!, [stables!])].map((l) => ({ l, room: l.rooms![0]! })) as [{ l: BreachLevel; room: ZoneRoom }, { l: BreachLevel; room: ZoneRoom }]
+    expect(first.room.plan).toBeUndefined()
+    expect(planOf(after.room)!.half.long * planOf(after.room)!.half.wide).toBeLessThan(planOf(first.room)!.half.long * planOf(first.room)!.half.wide)
+    expect(after.room.hatches.length).toBeLessThanOrEqual(3)
+    expect(unreached(after.l, reachOf(after.l))).toEqual([])
+    const far = (r: ZoneRoom, l: BreachLevel): number => distance(r.room.at, l.way!.town.gate.at)
+    expect(far(after.room, after.l)).toBeLessThanOrEqual(far(first.room, first.l) + 1)
+    // Every room of a whole night, in the order the night has them in: each another, or the whole hall of a kind he has not been in.
+    const rooms = begun.areas.map((id, i) => layingOf(isle, { ...begun, seen: begun.areas.slice(0, i + 1), leg: { kind: 'area', area: id } })), names = rooms.map((r) => r.plan ?? r.hall)
+    expect(rooms.filter((r) => r.plan !== undefined).length).toBeGreaterThan(3)
+    expect(new Set(names).size, names.join()).toBe(names.length)
+    const worn = rooms.flatMap((r) => (r.wears === undefined ? [] : [r.wears]))
+    for (let i = 0; i < worn.length; i++) expect(new Set(worn.slice(i, i + 5)).size, worn.join()).toBe(Math.min(5, worn.length - i))
+  }, 60_000)
 
   // Two of six scripted nights stopped at this, 2026-12-27: a resort of one square had no room for the pen that a night was led by then, and the road beside it, from which its houses are seen, could not be laid.
   it('has a night past a zone with nobody in it and no free square, and one on it', () => {

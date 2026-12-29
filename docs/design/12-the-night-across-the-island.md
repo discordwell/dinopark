@@ -24,8 +24,9 @@ in that area's keepers' hall (R447, section 11). The board by the gate, the litt
 
 - **One keepers' hall in each area**, in its middle, with tunnels to all its pens, as his words have it, in place of three rooms
   in one. Any pen gets him in; he leaves by another.
-- **Up to four areas:** the landing and the three he cared for most (what he built, painted, named and bred there, not what it
-  earned). Of any others the lamps are green already: their keepers saw to it before they ran.
+- **Every area with animals** (since 2026-12-28, R449; until then the landing and the three he cared for most). By scripted nights: five zones an hour, seven an
+  hour and twenty minutes, eleven two hours, fourteen to seventeen two and a half. A road has three gates at the most (`JOURNEY.arms`), to the nearest that are left; the others he comes to from there. The four stages of
+  how far an area has gone (R341) are stretched over the whole of the night. A resort with nobody in it is ground he may cross.
 - **His order.** From the landing the roads go where they go by day. He sees the whole island on the second sheet of the paper map
   and picks.
 - **About ten minutes an area, two or three a road**: forty to sixty in all, with the night kept at every hall and every road's end.
@@ -122,6 +123,11 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   grate. The range's is a larder with a hoist, and what goes up keeps its hunters busy. The cliffs' is a net loft with bars on the gorge, a lamp on a swivel, and what hangs there. The old woods' is
   dug round the trunk of their oldest tree, with a stove whose smoke goes up by every hatch and sends off what stands there; the town road's is where those who worked here changed and waited, and its shift bell calls the
   hunters to the ground over it (R370). Only the damper has to be found.
+- **Under every later zone of a kind lies a small room of the same works** (R448, R449; `src/core/data/laterHalls.ts` has every plan, `halls/later` draws them; 2026-12-28), nearer the gate, with three tunnels at the most: he is through zone and
+  room in some four minutes. Three to a kind, a resort's always; a night with more of one kind goes on with the others' rooms (`laterFor`), so that none comes twice in a night of 32 zones. The walls are his own zone's, what is heard overhead
+  is by its pens (`overOf`), and what lies in the bay too. Each is dark but for one thing, hides its terminal from most doors, and has one thing that is found and not told. In fifteen that is done by hand: something slams, rings or
+  sounds and the hunters overhead come to it; steam or smoke goes up by the hatches; feed goes up; or a machine runs for ninety seconds, and its din covers his steps and his hands within 24 m of a hatch (`underDin`). In the others something
+  stirs by itself, seldom. `tools/look/later-pieces.ts` photographs them in Node, `tools/look/hall-frames.ts --plans` on the page.
 - **An area's own way down** (R402; `src/core/data/waysIn.ts` has every number, `src/core/breach/wayPlaces.ts` where its pieces lie, `src/core/breach/wayIn.ts` who lives in it, `src/core/view/wayInView.ts` shows it, `src/core/journey/waySigns.ts`
   lays its boards; art `src/assets/looks/brochure/ways`): the hatch of the area's house is none (`RoomHatch.own`), and the hall is laid 66 to 82 m from it (44 to 50 at the hatchery). *Stables*, `feed`: the trap in the manger, and under the barn's
   boards; a hunter walks on them over him, hears a walk and not a creep, runs to the next hole on his way, has its head in at it and growls; still, it goes; under it, it has his arm. The hoist that is heard as far as the gate hangs over it under the ridge, seen from the aisle, goes by itself, and rests once the siren holds (`HOIST`, `assets/barn.hoist.ts`). *Hatchery*, `nest`: under the quilt in the mother's straw, on his

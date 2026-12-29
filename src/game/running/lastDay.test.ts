@@ -194,7 +194,7 @@ describe('its card', () => {
     expect(lastDayPicks(v, 'how', String(a!.pen)).walk[0]!.float).toBe(!a!.float)
     const dearer = lastDayView(run, lastDayPicks(v, 'how', String(b!.pen)))!
     expect(dearer.moreM).toBeGreaterThan(0)
-    expect(lastDayHtml(dearer)).toContain('Change it, $')
+    expect(lastDayHtml(dearer)).toMatch(/data-action="go"[^>]*>[^<]*\$\d/)
     expect(html).not.toMatch(/undefined|NaN/)
   })
   // day-5, 2026-12-26: "The poster draws Moth violet and red though I made him white."

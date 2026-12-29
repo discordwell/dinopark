@@ -454,7 +454,7 @@ export function offerView(run: Pick<Run, 'park' | 'offer'>, o: Offer | null = ru
   const pen = penById(run.park, o.pen)
   if (!pen) return null
   if (o.taken !== undefined && (o.kind === 'sign' || o.kind === 'museum')) return { kind: o.kind, species: pen.species, says: GIFT_SAYS[o.kind].promised(pen.name), yes: null, no: GIFT_BACK }
-  return { kind: o.kind, species: pen.species, ...(isPatient(o.kind) ? { patient: true as const } : {}), ...OFFER_SAYS[o.kind]({ who: pen.name, animal: animalName(pen.species).toLowerCase(), m: o.m, nth: o.nth }) }
+  return { kind: o.kind, species: pen.species, ...(isPatient(o.kind) ? { patient: true as const } : {}), ...OFFER_SAYS[o.kind]({ who: pen.name, m: o.m, nth: o.nth }) }
 }
 
 /** Seconds a month's offer has to have been before him to be read. */

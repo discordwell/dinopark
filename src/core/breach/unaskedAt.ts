@@ -20,7 +20,7 @@ import { metresOf, offLine, pointAlong } from '../journey/roadLine.ts'
 import { onRectangle } from '../land/bodies.ts'
 import { placed } from '../../level/built.ts'
 import { furnitureOf } from './roomFurniture.ts'
-import { hallFacing, hallPoint, hatchOfPen, inTheRoom } from './roomPlace.ts'
+import { hallFacing, hallKind, hallPoint, hatchOfPen, inTheRoom } from './roomPlace.ts'
 
 /** A step the way an entity's facing looks. */
 export const ahead = (facing: number): Vec2 => ({ x: exact.sin(facing), z: exact.cos(facing) })
@@ -61,20 +61,21 @@ export function unaskedIn(level: BreachLevel): Unasked | undefined {
     return { what: 'net', at: add(placed(gorge, at), scale(ahead(facing), hand.out)), high: hand.high, facing }
   }
   for (const [zone, room] of (level.rooms ?? []).entries()) {
-    if (room.hall === 'landing') {
+    const kind = hallKind(room)
+    if (kind === 'landing') {
       const bay = furnitureOf(room).find((f) => f.kind === 'bay')
       if (bay === undefined) continue
       // The bay's own +X as its front looks into the room.
       const { x, out, high } = U.sling.hand, facing = exact.atan2(bay.front.x, bay.front.z), aside = { x: exact.cos(facing), z: -exact.sin(facing) }
       return { what: 'sling', zone, at: add(bay.at, add(scale(aside, x), scale(bay.front, out))), high, facing }
     }
-    if (room.hall === 'townroad' || room.hall === 'safari' || room.hall === 'high') {
-      const what = room.hall === 'townroad' ? 'coat' : room.hall === 'safari' ? 'sack' : 'grate', T = U[what], at = what === 'grate' ? BASIN : U[what].at
+    if (kind === 'townroad' || kind === 'safari' || kind === 'high') {
+      const what = kind === 'townroad' ? 'coat' : kind === 'safari' ? 'sack' : 'grate', T = U[what], at = what === 'grate' ? BASIN : U[what].at
       // The bench's front looks across the way through; the bundle's to the rail; the chain comes down on the side away from the terminal.
       const facing = hallFacing(room) + (what === 'coat' ? Math.PI / 2 : what === 'sack' ? -Math.PI / 2 : Math.PI)
       return { what, zone, at: add(hallPoint(room, at), scale(ahead(facing), T.hand.out)), high: T.hand.high, facing }
     }
-    if (room.hall === 'woods') {
+    if (kind === 'woods') {
       const { at, hand } = U.hollow, facing = hallFacing(room) + Math.PI
       return { what: 'hollow', zone, at: add(hallPoint(room, at), scale(ahead(facing), hand.out)), high: hand.high, facing }
     }

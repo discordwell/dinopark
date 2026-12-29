@@ -17,6 +17,8 @@ import { ownInPen, ownSpots } from '../../breach/ownScenery.ts'
 import { linePads } from '../../breach/cableways.ts'
 import { coasterPads, lowRails } from '../../breach/coasters.ts'
 import { tunnelPads } from '../../breach/tunnels.ts'
+import { gateFrame } from '../../breach/gateWay.ts'
+import { TOWN_GATE } from '../../data/mapNight.ts'
 import { SITE } from '../../data/scale.ts'
 import { SQUARE_CELLS } from '../../data/squares.ts'
 import { atan2 } from '../../geom/exactMath.ts'
@@ -242,7 +244,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
   const underStairs = linePads(level, park)
   pads.push(...underStairs, ...coasterPads(level, park), ...tunnelPads(level, park))
 
-  const steps = new Set<number>(), oneWay = new Set([...alongside(laid?.ride ?? [], lane, m), ...walkedAlong(walk, lane)])
+  const steps = new Set<number>(), oneWay = new Set([...alongside(laid?.ride ?? [], lane, m), ...walkedAlong(walk, lane), ...deckedOver(park, lane)])
   park.walk.forEach((c, i) => {
     const next = park.walk[i + 1]
     if (next !== undefined && next !== c) steps.add(pairKey(c, next))
@@ -251,7 +253,8 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
   return {
     m, bounds: { min: { x: 0, z: 0 }, max: { x: SITE.width * m, z: SITE.height * m } }, use, pens, zones, steps, spots, pads, kept, doors: level.houses?.doors ?? [],
     lanes: new Set([...lane].filter((c) => !oneWay.has(c) &&(use[c] === 'lane' || use[c] === 'walk') && (way === undefined || distance(centre(c as SiteCell), way.town.gate.at) > m / 2) && !underStairs.some(({ box: b }) => { const q = cellBox(c as SiteCell); return b.min.x < q.max.x && b.max.x > q.min.x && b.min.z < q.max.z && b.max.z > q.min.z }))), doorsOfLanes: laid?.doors ?? [], burn: new Set<number>(way?.lamps ?? []), wet: overWater(use), leaves: way && lastSteps(way.town.gate),
-    day: laid ? { ...laid, growth: laid.growth.filter((p) => free(p.cell)) } : { walk: use.flatMap((u, c) => (u === 'walk' || u === 'square' ? [c as SiteCell] : [])), lane: [...lane] as SiteCell[], ride: [], growth: growsOn(park, free), lamps: [], beside: [], houses: [] },
+    // Nor does a kiosk of the day's walk stand in the middle of the way in from the gate to the road, which by day is an arch and no gate (672: island 47, 2026-12-28, one eight metres before it: he went by it at its side).
+    day: laid ? { ...laid, growth: laid.growth.filter((p) => free(p.cell)), beside: laid.beside.filter(({ at }) => way === undefined || !beforeGate(way, at)) } : { walk: use.flatMap((u, c) => (u === 'walk' || u === 'square' ? [c as SiteCell] : [])), lane: [...lane] as SiteCell[], ride: [], growth: growsOn(park, free), lamps: [], beside: [], houses: [] },
     ridges: use.flatMap((u, c) => ((u === 'open' || u === 'forest') && park.terrain[c] === 'ridge' ? [centre(c as SiteCell)] : [])),
     cables: level.own === undefined ? [] : [...lowRails(level, park), ...(park.own?.lines ?? []).flatMap(({ posts, ring }) => posts.flatMap((p, i) => { const q = posts[i + 1] ?? (ring ? posts[0] : undefined); return q === undefined ? [] : [[p, q] as const] }))],
     benches: park.views.flatMap((v) => {
@@ -282,6 +285,12 @@ const walkedAlong = (walk: ReadonlySet<number>, lane: ReadonlySet<number>): numb
   const both = (c: number | null): boolean => c !== null && walk.has(c) && lane.has(c)
   return [...lane].filter((c) => both(c) && SIDES.some(({ out: o }) => both(cellAt(cellX(c as SiteCell) + o.x, cellY(c as SiteCell) + o.z))))
 }
+
+/** Whether a place is in the middle of the way in from the gate to the road, as wide as the walk there. */
+const beforeGate = (way: NonNullable<BreachLevel['way']>, p: Vec2): boolean => { const f = gateFrame(way, p); return f.out > -1 && f.out < TOWN_GATE.way.out && Math.abs(f.across) < TOWN_GATE.gap.half }
+
+/** And those a guests' deck before a pen stands on: by day it stands on the level, and with the lane sunk under it its foot was on that floor, two metres and more down (687, 2026-12-28: 12 of 373 zones with lanes). */
+const deckedOver = (park: Pick<ParkState, 'views'>, lane: ReadonlySet<number>): number[] => park.views.flatMap((v) => (v.kind === 'glass' ? [] : v.cells.filter((c) => lane.has(c))))
 
 /** The squares a walk, a lane or a strip of ground lies on over the river, which runs on under it. */
 function overWater(use: readonly Use[]): Set<number> {

@@ -136,7 +136,7 @@ export const COASTER_CARD = {
   bold: 'Too wild for families.',
   between: `Families like Thrill under ${COASTER_CROWDS.families}, thrill-seekers over ${COASTER_CROWDS.bold}.`,
   few: 'Too wild for most guests.',
-  stirred: (names: string): string => `${names} may escape sooner: too close to this ride.`,
+  stirred: (names: string): string => `${names} may escape sooner: too close to this ride`,
   camera: 'Photo here',
   here: 'Take it here',
   only: 'Not built yet',

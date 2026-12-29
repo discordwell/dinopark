@@ -10,7 +10,7 @@ import { fromCheckpoint, tick, walkTo, type Played } from '../scripted/roomBot.t
 import { oneNight } from '../testing/oneNight.ts'
 import { breachView } from './firstPersonView.ts'
 import { dressOf, roomLife } from './roomPieces.ts'
-import { DRESSES } from './roomDress.ts'
+import { DRESSES } from '../data/dresses.ts'
 import { leafGives, roomMoments } from './roomView.ts'
 
 const act = oneNight('compact')

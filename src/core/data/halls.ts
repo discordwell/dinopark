@@ -7,7 +7,9 @@
  * whoever faces the terminal (an entity's local frame turned to face it). Metres and seconds. Every number a [guess] that may be turned.
  */
 import type { SpeciesId } from '../../contract/park.ts'
+import type { SoundName } from '../../contract/view.ts'
 import type { Kind } from './areas.ts'
+import type { FurnitureKind } from './roomArt.ts'
 import { SCALE } from './silences.ts'
 
 /** The areas whose hall is a room of its own: all but the landing, which has the keepers' room as it is drawn. The old woods and the town road have theirs since R370. */
@@ -46,8 +48,10 @@ export type HallWork =
   | 'beam'
   /** The flue of the smoke stove, opened: it goes up by every hatch, and what stands over them goes from it, up the wind to where it feeds. */
   | 'smoke'
-  /** The rope of the shift's bell: it rings up over the hall, as at every shift's end, and those that hunt overhead come to see who does. */
+  /** The rope of the shift's bell: it rings up over the hall, as at every shift's end, and those that hunt overhead come to see who does. In a later zone's room whatever rings, sounds or slams (`sounds`). */
   | 'bell'
+  /** A later zone's room: the switch of a machine. While it runs, its din comes up by the hatches and covers what he does by them (breach/hallAt.ts `underDin`). */
+  | 'drum'
 
 export interface HallPlan {
   /** Half its length, toward the terminal, and half its width. */
@@ -68,13 +72,19 @@ export interface HallPlan {
     readonly hand: { readonly high: number; readonly out: number }
     /** Held so long it is done; let go sooner it falls back. */
     readonly seconds: number
+    /** What it sounds like as it is done, and what of it goes on, again every so many seconds, while it runs. Absent: as such a thing does in the first hall of its kind. */
+    readonly sounds?: { readonly done: SoundName; readonly goes?: readonly [sound: SoundName, every: number] }
   }
-  /** The kind that is heard over it once the wires begin to give (HALL_OVER). */
-  readonly over: HallOver
+  /** What of the keepers' furniture stands in it besides its board (a later zone's room, laterHalls.ts), each near what it stands near in every keepers' room. Absent: none. */
+  readonly keeps?: readonly FurnitureKind[]
+  /** The kind that is heard over it once the wires begin to give (HALL_OVER). Absent: whoever lives there (`OVER_OF`). */
+  readonly over?: HallOver
 }
 
 /** What gathers over a hall: big ones on their feet, one mother that walks to and fro, one that comes and stands and looks down, a pack, wings. */
 export type HallOver = 'herd' | 'mother' | 'looks' | 'pack' | 'wings'
+/** What each kind of animal sounds like from under it: a pack, a herd, or one large one alone. */
+export const OVER_OF: Readonly<Record<SpeciesId, HallOver>> = { velociraptor: 'pack', dilophosaurus: 'pack', tyrannosaurus: 'mother', triceratops: 'herd', stegosaurus: 'herd', diplodocus: 'herd', gallimimus: 'herd' }
 
 /** Boxes at each of `xs` by each of `zs`. */
 const rows = (xs: readonly number[], zs: readonly number[], w: number, d: number): HallBox[] => zs.flatMap((z) => xs.map((x) => ({ x, z, w, d })))
@@ -173,7 +183,9 @@ export const HALL_WORK = {
   /** How long what kept a hatch of the hall's pens is at its feed, or stays away. */
   keepsAway: 75,
   /** The feed runs so long; the hoist; the shaft's louvres fall shut; the lamp comes up; the wings are gone. */
-  runs: { feed: 7, hoist: 9, damper: 1.2, lamp: 1.6, beam: 4, smoke: 8, bell: 6 },
+  runs: { feed: 7, hoist: 9, damper: 1.2, lamp: 1.6, beam: 4, smoke: 8, bell: 6, drum: 90 },
+  /** So near a hatch a machine that runs below covers what he does, but for such a share of how far it would be heard. */
+  din: { metres: 24, leaves: 0.3 },
   /**
    * 598 (playtest far-11, 3111 to 3119: "wanted to ring the BELL a second time to call the heavy feet away from my door: it hangs there with rope and toggle, but gives nothing any more. A bell rings as often as you pull"):
    * the rope hangs still again after so many seconds, and one pulls anew. Of the pairs overhead that would come the first time so great a share comes each time after it, for they have learnt that there is nothing there.

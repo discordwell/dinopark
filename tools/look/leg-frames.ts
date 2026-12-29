@@ -1,4 +1,4 @@
-// Usage: node tools/look/leg-frames.ts OUT [--seed=7] [--days=22] [--leg=1] [--eyes=0/40;0/120,3;312,204>320,210,1;rock:2;log:1;hut:0] [--size=800x500] [--no-actors] [--states=NAME] [--meshes] [--ask=U,V]
+// Usage: node tools/look/leg-frames.ts OUT [--seed=7] [--days=22] [--player=sensible|squares|zoos] [--leg=1] [--eyes=0/40;0/120,3;312,204>320,210,1;rock:2;log:1;hut:0] [--size=800x500] [--no-actors] [--states=NAME] [--meshes] [--ask=U,V]
 // Any place of any leg of the night across the island on the built page, he standing there; each picture with its draw calls and triangles.
 //   --leg   legs begun: 0 the landing, 1 the road out of it, 2 the next area, and so on
 //   --eyes  `ARM/S[,SIDE][,TURN]` on a road, S metres along an arm, SIDE to the right of its middle, turned TURN degrees to the right of the way it goes;
@@ -16,6 +16,7 @@ import { join } from 'node:path'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { Tick } from '../../src/contract/ids.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
+import type { IslePlayer } from '../../src/core/areas/players.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { cellCentreWorld } from '../../src/core/ids.ts'
@@ -34,7 +35,7 @@ import { driveBuild, root } from '../drive.ts'
 const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const k = a.indexOf('='); return [a.slice(2, k < 0 ? undefined : k), k < 0 ? '' : a.slice(k + 1)] }))
 const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root, '.audit', 'leg-frames')
 const seed = Number(flags.get('seed') ?? 7), days = Number(flags.get('days') ?? 22), leg = Number(flags.get('leg') ?? 1), eyes = (flags.get('eyes') ?? '0/40').split(';')
-const isle = playIsle(seed, landingZoo(seed), 'sensible', days, { desk: 'good' }).isle
+const isle = playIsle(seed, landingZoo(seed), (flags.get('player') ?? 'sensible') as IslePlayer, days, { desk: 'good' }).isle
 const asked = flags.get('road')?.split('>'), named = (word: string): HeartId => hisZone(isle, kindOf(word as HeartId)).id, from = asked && named(asked[0]!), to = (asked?.[1]?.split(',') ?? []).map((w): Goal => (w === 'town' ? w : named(w)))
 /** The night as he comes out on the road from the one area to the others. */
 const onRoad = (): Journey => { const j: Journey = { ...startJourney(isle), areas: [from!, ...to.filter((g): g is HeartId => g !== 'town')], seen: [from!], done: [from!] }; return { ...j, leg: { kind: 'road', road: { ...roadFrom(isle, j), ...(flags.has('chance') ? { byChance: true as const } : {}) } } } }
@@ -141,7 +142,7 @@ else {
       if (paper) {
         await page.evaluate(() => { Object.assign(window, { __fpNoHeld: false }) })
         // The sheet is printed between frames; until it is, he holds an unprinted one.
-        for (let k = 0; k < 600 && !(await page.evaluate(() => '__paperLook' in window)); k++) { await page.evaluate(() => window.__dino!.step(0)); await page.waitForTimeout(500) }
+        for (let k = 0; k < 900 && !(await page.evaluate((n) => '__paperLook' in window && ((window as unknown as { __paperDone?: number[] }).__paperDone ?? []).length >= n, road === undefined ? 2 : 1)); k++) { await page.evaluate(() => window.__dino!.step(0)); await page.waitForTimeout(500) }
         const near = (flags.get('map') ?? '').split(',').map(Number)
         await page.evaluate(() => { window.__dino!.act({ hold: { map: true } }); for (let k = 0; k < 30; k++) window.__dino!.step(1 / 30) })
         if (near.length === 2) await page.evaluate(([x, y]) => { (window as unknown as { __paperLook(c: unknown): void }).__paperLook({ x, y, lean: 1 }); for (let k = 0; k < 5; k++) window.__dino!.step(1 / 30) }, near)
