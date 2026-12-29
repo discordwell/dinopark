@@ -567,7 +567,7 @@ await driveBuild(3000, async (page, url) => {
     await page.waitForFunction(() => (window as Win).__areas!.seat.night() !== null, undefined, { timeout: 300_000, polling: 200 })
     const first = await has()
     check(Math.hypot(first.night!.x + spec.x - spot.x, first.night!.z + spec.z - spot.z) < 14, 'the night takes over where he came down')
-    check(first.said.includes(SEAT_WORDS.back) && !first.tickets, `it says: ${SEAT_WORDS.back}, and nothing is in its way`)
+    check(first.said.includes(SEAT_WORDS.back) && !first.tickets, `it says: ${SEAT_WORDS.back}, and nothing is in its way (there stands "${first.said}"${first.tickets ? ', and a ticket over it' : ''})`)
     await page.keyboard.down('KeyW')
     await page.waitForFunction((at) => { const n = (window as Win).__areas!.seat.night(); return n !== null && Math.hypot(n.x - at.x, n.z - at.z) > 1 }, first.night!, { timeout: 60_000, polling: 200 }).catch(() => {})
     await page.keyboard.up('KeyW')
