@@ -2,7 +2,7 @@
 import { px } from '../front/words.ts'
 
 const CSS = '.gd-set{position:absolute;left:0;top:0;box-sizing:border-box;border:4px solid #ffb928;border-radius:50%;outline:2px solid #123849;pointer-events:none}'
-/** Milliseconds it stands, the pixels across it has at the least, and the metres it goes round. */
+/** Under every sign and hint: it lay over the count of what is left. Milliseconds it stands, the pixels across it has at the least, and the metres it goes round. */
 const STANDS = 1000, LEAST = 44, METRES = 11
 /** A longer row than this is seen without. */
 const MOST = 6
@@ -21,7 +21,7 @@ export function createSetRing(overlay: HTMLElement, screenOf: (x: number, z: num
   return {
     show(at) {
       clear()
-      if (at.length <= MOST) up = at.map((p) => { const el = Object.assign(document.createElement('div'), { className: 'gd-set', hidden: true }); overlay.append(el); return { at: p, el, till: performance.now() + STANDS } })
+      if (at.length <= MOST) up = at.map((p) => { const el = Object.assign(document.createElement('div'), { className: 'gd-set', hidden: true }); overlay.prepend(el); return { at: p, el, till: performance.now() + STANDS } })
     },
     frame() {
       const now = performance.now()

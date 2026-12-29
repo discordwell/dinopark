@@ -375,6 +375,12 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     edge.show(to && { at: to, colour: '#ffb928', icon: GOLD_EDGE, over: off === null, ...(off === null ? {} : { says: BEST_PLACE() }) }, EDGE, covered)
   }
 
+  const goldMarks = (left: readonly Put[]): CellMark[] => [
+    ...left.map((s): CellMark => ({ cell: cellOfSpot(s.spot) as never, spot: s.spot, colour: '#ffb928', opacity: 0.9, through: true })),
+    // And the squares they lie in, faintly, to be found from high up.
+    ...[...new Set(left.map((s) => cellOfSpot(s.spot)))].map((cell): CellMark => ({ cell: cell as never, colour: '#ffb928', opacity: 0.3 })),
+  ]
+
   let plan: { key: string; of: FbPark; kind: SceneryKind; action: Decor; out: Outcome; now: GardenNow } | null = null
   /** What a click here would do, worked out again only when the ground, the hand or the pointer's spot changes. */
   const planned = (point: Point): NonNullable<typeof plan> | null => {
@@ -445,9 +451,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     const minds = mindedIn(after, kind)
     // Where a hedge would do it, in gold: for the platform nearest the pointer that one would help.
     const left = rowed ? [] : (gold?.put ?? []).filter((s) => !at.has(s.spot))
-    for (const s of left) marks.push({ cell: cellOfSpot(s.spot) as never, spot: s.spot, colour: '#ffb928', opacity: 0.9, through: true })
-    // And the squares they lie in, faintly, to be found from high up.
-    for (const cell of new Set(left.map((s) => cellOfSpot(s.spot)))) marks.push({ cell: cell as never, colour: '#ffb928', opacity: 0.3 })
+    marks.push(...goldMarks(left))
     // With a lamp in hand, what is still dark of the walk it would light.
     if (kind === 'lamp') for (const cell of darkWalk(after, point)?.dark ?? []) marks.push({ cell: cell as never, colour: '#ffb928', opacity: 0.45 })
     // With a roof in hand, the works people look down on from a gondola: where one would help is seen before it is laid.
@@ -689,9 +693,9 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       if (stands) return point ? { ghost: [], marks: [], after: host.park(), crossed: [], lines: [{ icon: null, text: STATUE_STANDS, bad: false }], foot: null, works: [] } : null
       const now = point ? planned(point)?.now : undefined
       if (now) return now
-      // Nowhere to lay it just here: the lines still to be cut stand all the same.
+      // Nowhere to lay it just here, or the pointer on the list: the lines still to be cut stand all the same, and the gold.
       const park = host.park()
-      return { ghost: [], marks: [], after: park, crossed: mindedIn(park, held), lines: [], foot: null, works: [] }
+      return { ghost: [], marks: goldMarks(!moving && fillsGold(held) ? goldNow(park, pointed)?.put ?? [] : []), after: park, crossed: mindedIn(park, held), lines: [], foot: null, works: [] }
     },
     click(point) {
       if (!point) return held !== null
