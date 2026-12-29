@@ -59,4 +59,4 @@ export const months = (n: number): string => `${n} ${n === 1 ? 'month' : 'months
 /** From the quietest to the largest predator, as its tables have them. */
 export const ANIMALS = ['gallimimus', 'stegosaurus', 'triceratops', 'diplodocus', 'dilophosaurus', 'velociraptor', 'tyrannosaurus'] as const satisfies readonly SpeciesId[]
 /** Kinds of animals as the head of a row has them. */
-export const kinds = (...of: readonly (SpeciesId | 'pteranodon')[]): string => { const all = of.map((s) => (s === 'pteranodon' ? s : animalName(s).toLowerCase())).join(', '); return all.replace(/^./, (c) => c.toUpperCase()) }
+export const kinds = (...of: readonly SpeciesId[]): string => of.map((s) => animalName(s).toLowerCase()).join(', ').replace(/^./, (c) => c.toUpperCase())

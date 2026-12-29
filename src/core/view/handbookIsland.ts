@@ -126,7 +126,7 @@ export const ISLAND_STAGE: Stage = {
     gondolas: lines(
       table(['*View* on the island', 'From a low cable', 'From a high one'], ['Herd in a [field](#fields)', roams.herd.close, roams.herd.far], ['Predators in a field', roams.pack.close, roams.pack.far], ['Pteranodons', roams.flock.close, roams.flock.far]),
       `Glass floors: Thrill ${signed(RIDE_THRILL.cabin.glass)}.`),
-    coasters: lines(table(['On the island', 'Thrill up to', 'In a tunnel', 'Trains a month it bears'], [kinds('pteranodon'), r1(flies.worth + flies.aSquare * flies.squares), GLASS_ANSWERS.pteranodon.worth, Math.round(GLASS_ANSWERS.pteranodon.bears)]), 'Pteranodons give more the longer they fly along.'),
+    coasters: lines(table(['On the island', 'Thrill up to', 'In a tunnel', 'Trains a month it bears'], ['Pteranodon', r1(flies.worth + flies.aSquare * flies.squares), GLASS_ANSWERS.pteranodon.worth, Math.round(GLASS_ANSWERS.pteranodon.bears)]), 'Pteranodons give more the longer they fly along.'),
     goals: lines(`On the island a goal counts the guests there now. Short by less than ${percent(LATE.near)}, you have ${months(LATE.days)} more, and it pays ${percent(LATE.share)}.`),
     'keepers-and-hunger': lines(`On the island food comes from keeper yards only, and the vet costs ${millions(HOLD.vetM)}. Security stations and the command center are staff areas too.`),
     'when-animals-escape': lines('On the island too the first escape comes in any case, and nothing escapes in the month of a parade.'),

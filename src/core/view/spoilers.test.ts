@@ -165,7 +165,7 @@ describe('R31, R32: nothing before the breach gives the second half away', () =>
     it('what stands in the code of the page and of its first part is not of a later one either: it can be found there', () => {
       const code = (f: string): string => readFileSync(new URL(f, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$|^import .*$/gm, '')
       // A hunter there is a predator, by the name the rules have for it (data/frontBack.ts TAGS).
-      for (const f of ['./handbook.ts', '../../game/front/handbookPage.ts', '../../game/front/handbookHtml.ts', '../../game/front/handbookWords.ts', '../../game/bar/ask.ts']) expect([CLOSES, ISLAND, /night/i].flatMap((of) => code(f).replace(/money-in-the-zoo|Money in the zoo|\bhunter\b/g, '').match(of)?.[0] ?? []), f).toEqual([])
+      for (const f of ['./handbook.ts', './handbookSays.ts', '../../game/front/handbookPage.ts', '../../game/front/handbookHtml.ts', '../../game/front/handbookWords.ts', '../../game/bar/ask.ts']) expect([CLOSES, ISLAND, /night/i].flatMap((of) => code(f).replace(/money-in-the-zoo|Money in the zoo|\bhunter\b/g, '').match(of)?.[0] ?? []), f).toEqual([])
       expect(code('./handbookClosing.ts')).not.toMatch(ISLAND)
       for (const f of ['./handbookClosing.ts', './handbookFound.ts', './handbookIsland.ts', '../../game/front/handbookSoFar.ts']) expect(code(f), f).not.toMatch(/\bnight/i)
     })
