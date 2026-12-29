@@ -856,8 +856,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         const p = houseBy(a.area, i.key)
         if (p) { place(p.y * 30 + p.x, p.w, p.d); html = houseHtml(a.area, i.key, x) }
       } else if (i.kind === 'loop' && a.ride) {
-        const g = a.area.ride![0]!
-        place(g, 4)
+        // Beside all of the trail: it lay over half of it.
+        const xs = a.area.ride!.map((c) => c % 30), ys = a.area.ride!.map((c) => Math.floor(c / 30)), x0 = Math.min(...xs), y0 = Math.min(...ys)
+        place(y0 * 30 + x0, Math.max(...xs) - x0 + 1, Math.max(...ys) - y0 + 1)
         html = `<div class="h"><div class="ic">${LOOP}</div><b>${SAY.trail}</b>${x}</div>${rideRows(a)}<div class="n">$${a.ride.feeM.toFixed(2)}M a rider, ${a.ride.cells} squares.</div><div class="r"><button data-a="hold" data-v='{"kind":"loop"}'>Redraw</button><button data-a="noTrail">Remove</button></div>`
       } else if (i.kind === 'building') {
         const b = a.area.site.buildings.find((q) => q.id === i.id)
