@@ -271,10 +271,17 @@ await driveBuild(6000, async (page, url) => {
         const there = from!, takes = async (x: number, z: number, sel: string): Promise<boolean> => {
           await drop(); await home()
           await page.evaluate((v) => (window as Hooked).__areas!.look(v as never), { x: areaSpec(there).x + x, z: areaSpec(there).z + z, half: 90 }); await step(0.4)
-          const p = await page.evaluate(([a, b]) => (window as Hooked).__areas!.pageOf(a!, b!), [areaSpec(there).x + x, areaSpec(there).z + z])
-          await page.mouse.move(p.x - 6, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.3); await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.5)
-          const has = await press(sel); await step(0.3)
-          return has
+          const shown = (): Promise<{ readonly x: number; readonly y: number } | null> => page.evaluate((q) => { const b = [...document.querySelectorAll<HTMLElement>(q)].find((e) => e.getBoundingClientRect().width > 0); b?.scrollIntoView({ block: 'nearest' }); const r = b?.getBoundingClientRect(); return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null }, sel)
+          // The middle of it, or beside that: a sign or a guest may stand before it.
+          for (const [dx, dz] of [[0, 0], [16, 16], [-16, 16], [16, -16], [-16, -16]] as const) {
+            const p = await page.evaluate(([a, b]) => (window as Hooked).__areas!.pageOf(a!, b!), [areaSpec(there).x + x + dx, areaSpec(there).z + z + dz])
+            await page.mouse.move(p.x - 6, p.y - 3); await page.mouse.move(p.x, p.y); await step(0.3); await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.5)
+            if (await shown()) break
+          }
+          const b = await shown()
+          if (!b) return false
+          await page.mouse.move(b.x - 9, b.y - 9); await page.mouse.move(b.x, b.y); await step(0.2); await page.mouse.down(); await step(0.05); await page.mouse.up(); await step(0.3)
+          return true
         }
         const mid = (corner: number, side: number): readonly [number, number] => [(xOf(corner) + side / 2) * M, (yOf(corner) + side / 2) * M]
         const goes_ = async (what: string, up: () => Promise<boolean>, make: (corner: number, turn: Turn) => AreaAct, side: number): Promise<void> => {
@@ -420,7 +427,10 @@ await driveBuild(6000, async (page, url) => {
           for (const [k, p] of line.posts.entries()) {
             if (k > 0) { await press(`.ar [data-action="next"][data-next="${p.what === 'station' ? 'station' : p.what === 'mast' && p.high ? 'high' : 'low'}"]`); await step(0.2) }
             await click(id, p.what === 'station' ? p.corner : p.cell)
-            if (from && k === 0) { await isNext('a gondola'); await look(id, 230) }
+            if (args.includes('--tell')) { console.log(`        post ${k + 1}, a ${p.what} on ${p.what === 'station' ? p.corner : p.cell}: ${await hand()}; ${JSON.stringify(await page.evaluate(() => (window as Hooked).__areas!.zones()))} ${JSON.stringify(await spot(id, p.what === 'station' ? p.corner : p.cell))}`); await shot(`post-${kind}-${k + 1}`) }
+            if (from && k === 0) await isNext('a gondola')
+            const then = line.posts[k + 1]
+            if (from && then) await see(then.what === 'station' ? then.corner : then.cell)
             if (!from && k === 0 && p.what === 'station') await looksOver('a gondola', p.corner)
           }
           const heard = await hand()
@@ -480,6 +490,8 @@ await driveBuild(6000, async (page, url) => {
           if (holds(await area(id)).garden! > holds(a).garden!) break
         }
         if (from) await shot(`over-${kind}-${piece}`)
+        // One that came with its animal is stood up beside it, for nothing, and nowhere else.
+        if (from && piece === 'statue' && /^Must be inside /.test(await hand())) { console.log(`      ${from}: ${what}: it came with its animal, and stays: "${await hand()}"`); continue }
         if ((await tells(what, a, '', await hand())) && from) await wasOver(what)
       }
       await drop()

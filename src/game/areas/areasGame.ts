@@ -2556,7 +2556,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // himself had the trays of the zone next door (2026-12-28).
     if (movedFor === slid) return
     // Nor with anything in his hand, wherever he looks meanwhile: it is out of this zone's tray and goes down on any land of his (`points`), and a ride he has begun went back to its shelf as he moved the map toward the fence.
-    if (!looking && (tool || garden.hand.holding() || lining())) return
+    // Its last station set, its card opens over whatever the middle lies on, and is not shut before he can pay: that he moved the map with the ride in his hand counts for nothing either.
+    if (!looking && (tool || garden.hand.holding() || lining())) { if (lining() && !lines.hand().fresh()) movedFor = slid; return }
     const h = hoverArea({ x: view.x, z: view.z })
     if (h && (h !== active || looking)) setActive(h)
     else if (looking === 'town' && Math.hypot(view.x - TOWN.x, view.z - TOWN.z) > 420) looking = null
