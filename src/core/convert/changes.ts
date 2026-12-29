@@ -25,7 +25,7 @@ export function changesOf({ things }: ConvertedPark, { level, park }: Pick<Breac
   const trees = land?.harm?.some((h) => h.what === 'tree') === true ? siteOf(level, park).trees : []
   for (const h of land?.harm ?? []) {
     if (h.what === 'tree') { const stood = trees[Number(h.id.slice('tree:tree:day:'.length))], t = stood && nearest('tree', stood, 0.5); if (t) out.push({ does: 'takes away', of: t.id, why: 'the escape did it', seen: h.seen }) }
-    if (h.what === 'bridge') { const t = nearest('walk', scale(add(h.a, h.b), 0.5), 24); if (t) breaks(t.id, 'the escape did it', 'footbridge', h.seen) }
+    if (h.what === 'bridge') { const t = nearest('walk', scale(add(h.a, h.b), 0.5), 24); if (t) breaks(t.id, 'the escape did it', undefined, h.seen) }
   }
   for (const t of all) if (t.kind === 'pen') {
     const down = level.geometry.colliders.every((c) => !c.id.startsWith(`fence:${t.is.pen.id}:`)) || (level.rooms ?? []).some((r) => r.hatches.some((h) => (h.pen as number) === t.is.pen.id && h.fence === 'broken'))

@@ -48,7 +48,7 @@ const OF_SITE: Sources<FbPark> = {
   kind: ({ laid, corners }) => {
     const wears = new Map(corners?.walk.map(({ cell, ...of }) => [cell as number, of])), doors = new Set<number>(laid.doors)
     return [
-      ...laid.walk.map((c) => thing('walk', c, centre(c), wearsOf(wears.get(c)), { covers: CELL })),
+      ...laid.walk.map((c, i) => thing('walk', c, centre(c), { joins: laid.joins[i]!, ...wearsOf(wears.get(c)) }, { covers: CELL })),
       // Today's builder knows a back area alone; what it is by night is the staff ways' step.
       ...laid.lane.map((c) => thing('staff', c, centre(c), { way: 'back', ...(doors.has(c) ? { door: true as const } : {}) }, { covers: CELL })),
       ...laid.lamps.map((l) => thing('lamp', l.cell, l.at, {}, { facing: l.facing })),

@@ -142,14 +142,14 @@ export const yardHouse = (b: Pick<FbBuilding, 'id' | 'corner' | 'turn'>): DayHou
 
 export function laidByDay(park: FbPark, ride: readonly number[] = [], houses: readonly DayHouse[] = park.buildings.filter((b) => b.kind === 'yard').map(yardHouse)): LaidByDay {
   const cells = (of: (k: number) => boolean): SiteCell[] => Array.from(park.kind, (k, c) => (of(k) ? c : -1)).filter((c) => c >= 0) as SiteCell[]
-  const meadow = meadowIn(park, ride), own = meadow.over ?? []
+  const meadow = meadowIn(park, ride), own = meadow.over ?? [], masks = pathMasks(park), walk = cells(isPath)
   /** By the same reach the day has them step aside by (game/builder/walkLife.ts clearOf). */
   const offHis = (at: Vec2, asset: AssetName): boolean => own.every((d) => hypot2(d.x - at.x, d.z - at.z) >= d.r + walkRadius(asset))
   return {
-    walk: cells(isPath), lane: cells(isLane), doors: Array.from(park.laneParent, (p, c) => (p === -1 ? c : -1)).filter((c) => c >= 0) as SiteCell[],
+    walk, joins: walk.map((c) => masks.get(c)!), lane: cells(isLane), doors: Array.from(park.laneParent, (p, c) => (p === -1 ? c : -1)).filter((c) => c >= 0) as SiteCell[],
     ride: ride.length > 1 ? rideLine(ride, true).map(([x, z]) => ({ x, z })) : [], growth: growthOf(park, ride), houses,
     trees: park.terrain.flatMap((t, c) => (t === 'forest' && park.kind[c] === KIND.free ? treesStanding(park, c).map(({ x, z }) => ({ x, z })) : [])),
-    lamps: walkLampsOf(pathMasks(park), park).filter((l) => offHis(l.at, 'prop.lamp')),
+    lamps: walkLampsOf(masks, park).filter((l) => offHis(l.at, 'prop.lamp')),
     beside: walkLife({ width: W, height: H, cellWorldMetres: M }, meadow).night.map(({ key, asset, at, facing, variant }) => ({ key, asset, at: { x: at.x, z: at.z }, facing, variant: variant ?? 0 })).filter((e) => offHis(e.at, e.asset)),
   }
 }

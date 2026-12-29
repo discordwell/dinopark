@@ -17,6 +17,8 @@ export interface Difference { readonly of: DayId; readonly part?: string; readon
 /** Nearer than this it stands where it stood, metres; and one square, over which a way may bend. */
 const SAME = 1.5, SQUARE = 12.5
 const SIDES = ['north', 'east', 'south', 'west'] as const
+/** The bits of `LaidByDay.joins`, and the way each goes. */
+const ARMS = [[1, 0, -1], [2, 1, 0], [4, 0, 1], [8, -1, 0]] as const
 
 export function differencesOf({ things }: ConvertedPark, act: BreachAct): Difference[] {
   const { level, park } = act, land = level.land!, g = groundOf(land), out: Difference[] = []
@@ -81,8 +83,9 @@ export function differencesOf({ things }: ConvertedPark, act: BreachAct): Differ
       case 'tree': at(t, nearest(trees, t.at, 3)?.at); break
       case 'walk': {
         const d = off(t.at, (w) => w.kind === 'walk'), over = planks(t.at, /^walk/)
-        // In place where its paving still lies over the middle of the square: a bend is rounded.
-        if (Math.min(d, over) > SQUARE) say(t, 'missing'); else if (over <= LAND.half.walk) say(t, 'anew'); else if (d > LAND.half.walk) say(t, 'moved', undefined, d)
+        if (Math.min(d, over) > SQUARE) say(t, 'missing'); else if (over <= LAND.half.walk) say(t, 'anew'); else if (d > SAME) say(t, 'moved', undefined, d)
+        // And on every side it goes on by day, to a hand's breadth of a pen's fence.
+        else ARMS.forEach(([bit, x, z]) => { const p = { x: t.at.x + x * (M / 2 - 2), z: t.at.z + z * (M / 2 - 2) }; if ((t.is.joins & bit) !== 0 && Math.min(off(p, (w) => w.kind === 'walk'), planks(p, /^walk/)) > SAME) say(t, 'missing', 'arm') })
         if (over > LAND.half.walk && Math.abs(surfaceAt(g, t.at.x, t.at.z)) > 0.15) say(t, 'anew', 'height', Math.abs(surfaceAt(g, t.at.x, t.at.z)))
         if (nearest(flowers, t.at, M / 2) === undefined) say(t, 'missing', 'flowers')
         break

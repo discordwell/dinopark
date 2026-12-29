@@ -38,9 +38,10 @@ import { KEPT } from './keep.ts'
 
 /**
  * Which writing of a night this is. 2, 2026-12-27: a road in it turns as the paper has it (R437), but one marked `byChance`; in 1 none did. 3, 2026-12-29: a zone's ground is his park at its gate
- * and at his decks and ways too, and no gate of a road stands in another; the leg that one of 2 was left on is marked (`Leg.laidBy`, `RoadSpec.laidBy`) and laid as it was.
+ * and at his decks and ways too, and no gate of a road stands in another; the leg that one of 2 was left on is marked (`Leg.laidBy`, `RoadSpec.laidBy`) and laid as it was. 4: the guests' walk lies square by square as by day
+ * (land/place/paths.ts `layWalks`); an area one of 3 was left in is marked too.
  */
-const WRITTEN = 3
+const WRITTEN = 4
 export const encodeNight = (act: BreachAct, savedAt: number): string => JSON.stringify({ night: WRITTEN, kept: KEPT, ground: act.ground, savedAt, ...(act.journey === undefined ? {} : { journey: act.journey }), breach: act.breach }, keepNegativeZero)
 
 /** The journey a night was left on (R339), with what one of an older version had not from one begun today on the same island; null: it was on the landing alone. */
@@ -52,7 +53,9 @@ export function journeyIn(text: string, isle: Isle): Journey | null {
     // R446: one left in the first scene as it was before the shutters begins again (`onOtherGround`), and so with them.
     const was: Journey = breach?.phase === 'bunker' && kept.opens === undefined ? { ...kept, opens: 'shutters' } : kept
     if ((night ?? 1) >= WRITTEN) return was
-    return { ...was, leg: was.leg.kind === 'area' ? { ...was.leg, laidBy: 2 } : { ...was.leg, road: { ...was.leg.road, laidBy: 2, ...((night ?? 1) < 2 ? { byChance: true as const } : {}) } } }
+    const older = (night ?? 1) < 3
+    if (was.leg.kind === 'road' && !older) return was
+    return { ...was, leg: was.leg.kind === 'area' ? { ...was.leg, laidBy: was.leg.laidBy ?? (older ? 2 : 3) } : { ...was.leg, road: { ...was.leg.road, laidBy: 2, ...((night ?? 1) < 2 ? { byChance: true as const } : {}) } } }
   } catch { return null }
 }
 

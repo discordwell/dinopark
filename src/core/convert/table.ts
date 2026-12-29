@@ -29,8 +29,7 @@ export const CONVERSION: Conversion = {
   trail: byDay(), lamp: byDay(givesWay), beside: byDay(givesWay),
   clump: byDay(givesWay),
   tree: ({ built }) => (built === true ? theOldWay(owes('what is left out', 'missing', 'a way or a range of his lies on its square, and the handover has none there')) : byDay(givesWay, some(0.1, 'the one ground', 'moved', 'it steps aside for a bank')))(),
-  walk: theOldWay(
-    some(0.35, 'the walk', 'moved', 'a line is searched over its squares and rounded'), some(0.1, 'the walk', 'missing', 'the line ends short of it, or turns back'),
+  walk: byDay(
     owes('the staff ways', 'anew', 'a footbridge over a trench or the river'), onTheGround, owes('the flowers', 'missing', 'nobody hands them over', 'flowers')),
   staff: theOldWay(owes('the staff ways', 'anew', 'an open trench'), some(0.1, 'the staff ways', 'missing', 'a square alone makes no line, and a net that touches no walk of his is taken for open ground')),
   keepersDoor: theOldWay(owes('the staff ways', 'missing', 'the night gives this pen no way below'), owes('the staff ways', 'moved', 'something bars it there, and it is hung elsewhere along the fence')),

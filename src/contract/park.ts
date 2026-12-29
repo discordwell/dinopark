@@ -298,6 +298,8 @@ export interface DayHouse {
 /** The ways he laid, square by square, and what stands beside them and on the ground left over by day. */
 export interface LaidByDay {
   readonly walk: readonly SiteCell[]
+  /** Which way the paving of each of `walk` goes on, in their order, as bits (north 1, east 2, south 4, west 8): to the squares beside it, a house's door, a pen's front, the foot of a ride's stairs. */
+  readonly joins: readonly number[]
   /** His keepers' lanes, and the squares before the doors they begin at. */
   readonly lane: readonly SiteCell[]
   readonly doors: readonly SiteCell[]

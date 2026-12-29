@@ -40,8 +40,8 @@ export interface Day {
 export interface StaffSquare { readonly way: 'tunnel' | 'back'; /** A yard's door opens on it. */ readonly door?: true; /** It lets light, sound and a claw through. */ readonly grate?: true }
 /** A pen's keepers' door: a place of its own, in the pen or in the ground beside it. */
 export interface KeepersDoor { readonly pen: PenId; readonly lies: 'in the pen' | 'beside it'; /** The staff way it opens on. */ readonly on: DayId<'staff'> | null }
-/** Of a square of his walk what it wears of the pen beside it (R350). */
-export type WalkSquare = { readonly wears?: Omit<OwnCorners['walk'][number], 'cell'> }
+/** Of a square of his walk which way its paving goes on (contract/park.ts `LaidByDay.joins`), and what it wears of the pen beside it (R350). */
+export type WalkSquare = { readonly joins: number; readonly wears?: Omit<OwnCorners['walk'][number], 'cell'> }
 
 type Unplaced<T, K extends PropertyKey> = Omit<T, K>
 type House = Unplaced<ParkStand, 'cells' | 'x' | 'y' | 'w' | 'd' | 'turn'>
