@@ -916,10 +916,9 @@ function printShop(night: boolean) {
     fades.defaultAttributeValues = stock.defaultAttributeValues
     fades.transparent = true
   }
-  // A single impression per pixel, even under overlapping canopies.
-  const shadow = night
-    ? undefined
-    : new T.ShaderMaterial({
+  // A single impression per pixel, even under overlapping canopies. With `places`, a picture of where each thing is, a corner is told by its thing's own metres (moving-shadows.ts).
+  const cast = (places?: T.Texture) => new T.ShaderMaterial({
+        ...(places ? { defines: { MOVES: 1 } } : {}),
         transparent: true,
         side: T.DoubleSide,
         forceSinglePass: true,
@@ -928,15 +927,24 @@ function printShop(night: boolean) {
         stencilFunc: T.EqualStencilFunc,
         stencilRef: 0,
         stencilZPass: T.IncrementStencilOp,
-        uniforms: { sun: { value: sun }, ...holes },
+        uniforms: { sun: { value: sun }, ...holes, ...(places ? { places: { value: places } } : {}) },
         // What stands in a sunk pen throws its shadow on that pen's ground, and so does what stands by it and whose shadow falls in. By the corners alone: a fragment that
         // may be thrown away is worked out before the stencil can turn it down, and under a tree a picture took a second (2026-12-27).
         vertexShader: `
           uniform vec3 sun;
           ${holesGLSL}
+          #ifdef MOVES
+          attribute float of;
+          uniform highp sampler2D places;
+          #endif
           void main(){
             vec2 fall=sun.xz*.49/max(.26,sun.y);
             vec3 p=position;
+            #ifdef MOVES
+              int which=int(of+.5);
+              ivec2 its=ivec2((which%64)*4,which/64);
+              p=(mat4(texelFetch(places,its,0),texelFetch(places,its+ivec2(1,0),0),texelFetch(places,its+ivec2(2,0),0),texelFetch(places,its+ivec2(3,0),0))*vec4(p,1.)).xyz;
+            #endif
             float deep=0.;
             if(holeCount>0){
               // The pens' places are the scene's metres; a caster's, those of whatever it was set up in: a zone beside the one in view stands at a corner of its own (till 2026-12-29 its shadows lay in the other).
@@ -951,6 +959,7 @@ function printShop(night: boolean) {
         fragmentShader: `
           void main(){ gl_FragColor=vec4(.025,.235,.265,.34); }`,
       })
+  const shadow = night ? undefined : cast(), shadowAt = night ? undefined : (places: T.Texture) => cast(places)
   let sources: readonly Light[] = []
   function setLights(state: Lighting) {
     if (state.sun) sun.set(...state.sun).normalize()
@@ -1032,5 +1041,5 @@ function printShop(night: boolean) {
     const n = (holes.holeCount.value = Math.min(HOLES, of.length))
     for (let i = 0; i < n; i++) { const h = of[i]!; holes.holes.value[i]!.set(h.x0, h.z0, h.x1, h.z1); holes.holeDeep.value[i] = h.deep }
   }
-  return { night, stock, fades, shadow, maps, lightUniforms, setLights, setGround, setOrigin, setHoles, atmosphere, bytes }
+  return { night, stock, fades, shadow, shadowAt, maps, lightUniforms, setLights, setGround, setOrigin, setHoles, atmosphere, bytes }
 }

@@ -6,7 +6,7 @@
  */
 import { Group, type Mesh, type Object3D, type Raycaster } from 'three'
 import { isQuiet, type Hangs } from '../bar/boards.ts'
-import { batchWays, commandGlow, guestOutfits, guestScale, penDisplay, setCoat, shadowPass, spaceSigns, type Sees } from '../../assets/looks/brochure/index.ts'
+import { batchWays, commandGlow, guestOutfits, guestScale, movingShadows, penDisplay, setCoat, shadowPass, spaceSigns, type Sees } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
 import { bridlePath } from '../../assets/looks/brochure/areas/land.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
@@ -231,12 +231,11 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   }
   const laidTrail = trail(root), heldTrail = trail(heldRoot)
 
-  type Pass = ReturnType<typeof shadowPass>
-  const pass: { still: Pass | null; stillKey: string; moving: Pass | null; movingKey: string } = { still: null, stillKey: '', moving: null, movingKey: '' }
-  const swap = (old: Pass | null, of: Group): Pass => {
+  const pass: { still: ReturnType<typeof shadowPass> | null; stillKey: string; moving: ReturnType<typeof movingShadows> | null; movingKey: string } = { still: null, stillKey: '', moving: null, movingKey: '' }
+  const swap = <P extends { readonly mesh: Mesh; dispose(): void }>(old: P | null, cut: (roots: readonly Object3D[]) => P, of: Group): P => {
     old?.mesh.removeFromParent()
     old?.dispose()
-    const p = shadowPass([of])
+    const p = cut([of])
     p.mesh.name = 'shadows'
     root.add(p.mesh)
     return p
@@ -431,14 +430,15 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       everybody = sees ? () => { guests.draw(people, clock, size); keepers.draw(crew, clock, size); pass.moving?.update() } : null
       if (standing !== pass.stillKey) {
         pass.stillKey = standing
-        pass.still = swap(pass.still, stillRoot)
+        pass.still = swap(pass.still, shadowPass, stillRoot)
       }
       if (waysKey && !ways) ways = { key: waysKey, on: ground_, batch: batchWays(stillRoot) }
       const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}${cutKey(e.traits)}`).join('|') + `#${wait}` + (also?.keys.moving ?? '') + (walking?.keys.moving ?? '')
       if (movingKey !== pass.movingKey || crowdChanged || keepersChanged || flagsChanged || herdsChanged || yardChanged || flockChanged) {
         pass.movingKey = movingKey
-        pass.moving = swap(pass.moving, movingRoot)
-      } else pass.moving?.update(sees)
+        pass.moving = swap(pass.moving, movingShadows, movingRoot)
+      }
+      pass.moving?.update(sees)
       const boards = laidRoot.children.filter((o) => SEATED.has(o.name))
       laidRoot.loose(boards)
       seated = [...boards, ...movingRoot.children.filter((o) => SEATED.has(o.name))]

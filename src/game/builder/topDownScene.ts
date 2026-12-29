@@ -10,7 +10,7 @@ import { labelsShown } from './groundLabels.ts'
 import { Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light, type Object3D } from 'three'
 import { boardsOnPage, type DrawnBoard } from './boards.ts'
 import { isQuiet, type Hangs } from '../bar/boards.ts'
-import { type Sees, arrivals, batchWays, commandGlow, commandReach, guestOutfits, guestScale, lookStock, penDisplay, setCoat, shadowPass, spaceSigns, stationReach, type Coat } from '../../assets/looks/brochure/index.ts'
+import { type Sees, arrivals, batchWays, commandGlow, commandReach, guestOutfits, guestScale, lookStock, movingShadows, penDisplay, setCoat, shadowPass, spaceSigns, stationReach, type Coat } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView, MeadowView, PenPlan, SeatReach } from '../../contract/view.ts'
@@ -469,14 +469,13 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
 
   // Projected shadows (brochure.md): one pass for still scenery, rebuilt when it changes, and one for
   // animals and guests, rebuilt when who is there changes and moved every frame.
-  type Pass = ReturnType<typeof shadowPass>
-  const passes: { still: Pass | null; stillKey: string; moving: Pass | null; movingKey: string } = { still: null, stillKey: '', moving: null, movingKey: '' }
-  const swap = (old: Pass | null, roots: Group[]): Pass => {
+  const passes: { still: ReturnType<typeof shadowPass> | null; stillKey: string; moving: ReturnType<typeof movingShadows> | null; movingKey: string } = { still: null, stillKey: '', moving: null, movingKey: '' }
+  const swap = <P extends { readonly mesh: Mesh; dispose(): void }>(old: P | null, cut: (roots: readonly Object3D[]) => P, roots: Group[]): P => {
     if (old) {
       old.mesh.removeFromParent()
       old.dispose()
     }
-    const pass = shadowPass(roots)
+    const pass = cut(roots)
     stage.scene.add(pass.mesh)
     return pass
   }
@@ -631,15 +630,16 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       const allStill = also ? `${stillKey}#${also.keys.still}` : stillKey
       if (allStill !== passes.stillKey) {
         passes.stillKey = allStill
-        passes.still = swap(passes.still, [stillRoot])
+        passes.still = swap(passes.still, shadowPass, [stillRoot])
       }
       if (far && !ways) ways = { key: waysKey, batch: batchWays(stillRoot) }
       // An animal's far variant and a gate's plaque are new instances of the same key: the pass follows them.
       const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}`).join('|') + (also?.keys.moving ?? '')
       if (movingKey !== passes.movingKey || crowdChanged) {
         passes.movingKey = movingKey
-        passes.moving = swap(passes.moving, [movingRoot])
-      } else passes.moving?.update(sight.sees)
+        passes.moving = swap(passes.moving, movingShadows, [movingRoot])
+      }
+      passes.moving?.update(sight.sees)
       // art/morning2: the gate boards, scene banners, towers' roof badges and sale boards (art/zoo) seated clear of one another at this zoom.
       const boards = laidRoot.children.filter((o) => SEATED.has(o.name)), signs = [...boards, ...movingRoot.children.filter((o) => SEATED.has(o.name))]
       laidRoot.loose(boards)

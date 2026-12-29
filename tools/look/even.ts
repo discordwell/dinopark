@@ -113,6 +113,9 @@ async function unhurried(page: Page, n: number, waits: boolean): Promise<{ own: 
   }, { n, waits })
 }
 
+/** What the page's thread itself has worked, ms, whatever else the machine had to do meanwhile. */
+const worked = async (cdp: CDPSession): Promise<number> => { await cdp.send('Performance.enable'); const { metrics } = await cdp.send('Performance.getMetrics'); return 1000 * (metrics.find((m) => m.name === 'ThreadTime')?.value ?? NaN) }
+
 interface Node { readonly id: number; readonly callFrame: { readonly functionName: string; readonly url: string; readonly lineNumber: number }; readonly children?: readonly number[] }
 /** Where the page's milliseconds go: each function with all that is called from it, a picture; and by itself. */
 async function profiled(page: Page, cdp: CDPSession, n: number): Promise<{ whole: [string, number][]; self: [string, number][] }> {
@@ -181,10 +184,11 @@ const switches = (page: Page): Promise<Record<string, number>> => page.evaluate(
   const w = window as unknown as Watched, gl = w.__three.renderer!.getContext() as unknown as Record<string, (...a: unknown[]) => unknown>, n: Record<string, number> = {}, back: (() => void)[] = []
   const count = (as: string, names: readonly string[], much: (a: unknown[]) => number = () => 1): void => { n[as] = 0; for (const k of names) { const was = gl[k]!; gl[k] = function (...a: unknown[]) { n[as]! += much(a); return was.apply(gl, a) }; back.push(() => { delete gl[k] }) } }
   count('programs', ['useProgram']); count('single values', ['uniform1f', 'uniform1i', 'uniform2f', 'uniform3f', 'uniform4f', 'uniform2fv', 'uniform3fv', 'uniform1fv']); count('lists of values', ['uniform4fv']); count('matrices', ['uniformMatrix4fv', 'uniformMatrix3fv'])
-  count('kB written', ['bufferSubData', 'bufferData'], (a) => ((a[2] ?? a[1]) as { byteLength?: number }).byteLength ?? 0)
+  count('kB written', ['bufferSubData', 'bufferData'], (a) => (typeof a[4] === 'number' ? a[4] * 4 : ((a[2] ?? a[1]) as { byteLength?: number }).byteLength ?? 0))
+  count('kB of pictures written', ['texSubImage2D'], (a) => (a.at(-1) as { byteLength?: number } | null)?.byteLength ?? 0)
   w.__hand(1 / 60); w.__step(1 / 60)
   for (const b of back) b()
-  n['kB written'] = Math.round(n['kB written']! / 1024)
+  for (const k of ['kB written', 'kB of pictures written']) n[k] = Math.round(n[k]! / 1024)
   return n
 })
 
@@ -244,8 +248,9 @@ try {
     }
     if (does === 'tree') for (const r of (await tree(page)).slice(0, top)) say(`  ${String(r.calls).padStart(5)} calls ${(r.triangles / 1000).toFixed(1).padStart(7)}k  ${r.path}`)
     if (does === 'parts') {
-      const a = await unhurried(page, frames, false), b = await unhurried(page, Math.min(frames, 180), true)
-      say(`the page ${f(mid(a.own))} ms (99th ${f(mid(a.own, 0.99))}), of it drawing ${f(mid(a.draw))}; the card ${f(mid(a.card), 2)} (99th ${f(mid(a.card, 0.99), 2)}); both, waited for ${f(mid(b.whole))} (99th ${f(mid(b.whole, 0.99))}); ${a.calls} calls, ${(a.triangles / 1000).toFixed(0)}k triangles; load ${load()}`)
+      await unhurried(page, 60, false)
+      const from = await worked(cdp), a = await unhurried(page, frames, false), cpu = (await worked(cdp) - from) / frames, b = await unhurried(page, Math.min(frames, 180), true)
+      say(`the page's thread at work ${f(cpu, 2)} ms a picture; by the clock ${f(mid(a.own))} ms (99th ${f(mid(a.own, 0.99))}), of it drawing ${f(mid(a.draw))}; the card ${f(mid(a.card), 2)} (99th ${f(mid(a.card, 0.99), 2)}); both, waited for ${f(mid(b.whole))} (99th ${f(mid(b.whole, 0.99))}); ${a.calls} calls, ${(a.triangles / 1000).toFixed(0)}k triangles; load ${load()}`)
       const p = await profiled(page, cdp, frames)
       say('the page by function, with what it calls:')
       for (const [k, v] of p.whole) say(`  ${v.toFixed(2).padStart(6)}  ${k}`)
@@ -258,7 +263,7 @@ try {
       if (d.length) say(`the card by dots: ${DOTS.map((r, i) => `${r}: ${f(d[i]!, 2)}`).join(', ')}`)
       const g = await switches(page)
       say(`in a picture: ${Object.entries(g).map(([k, n]) => `${n} ${k}`).join(', ')}`)
-      Object.assign(kept, { dotted: d, switches: g, own: mid(a.own), own99: mid(a.own, 0.99), draw: mid(a.draw), card: mid(a.card), card99: mid(a.card, 0.99), whole: mid(b.whole), whole99: mid(b.whole, 0.99), calls: a.calls, triangles: a.triangles, by: p, without: w })
+      Object.assign(kept, { dotted: d, switches: g, cpu, own: mid(a.own), own99: mid(a.own, 0.99), draw: mid(a.draw), card: mid(a.card), card99: mid(a.card, 0.99), whole: mid(b.whole), whole99: mid(b.whole, 0.99), calls: a.calls, triangles: a.triangles, by: p, without: w })
     }
     if (does === 'minute') {
       const r = await minute(page), gaps = r.gaps.slice(2), late = gaps.filter((g) => g > 17.5).length, last = r.levels.at(-1)
