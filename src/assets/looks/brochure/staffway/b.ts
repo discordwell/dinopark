@@ -595,10 +595,10 @@ function skylight(m: Cut, at: Course, a: number, b: number, kind: 'plain' | 'ben
   lamp(m, () => ribbon(glimmer, -lampX, 0.03, lampX, 0.03, glow))
   for (const s of [-1, 1]) {
     const h = flush ? 0.03 : 0.055, z = s * halfLength
-    m.quad(dim, pane(-w, 0.03, s * glow), pane(w, 0.03, s * glow), pane(w, 0.03, z), pane(-w, 0.03, z))
-    if (!flush) ribbon(dim, s * lampX, 0.03, s * w, 0.03, glow)
+    m.quad(floor, pane(-w, 0.03, s * glow), pane(w, 0.03, s * glow), pane(w, 0.03, z), pane(-w, 0.03, z))
+    if (!flush) ribbon(floor, s * lampX, 0.03, s * w, 0.03, glow)
     ribbon(mark, s * 0.38, h, s * 0.6, h, halfLength)
-    if (flush) ribbon(dim, s * 0.6, 0.03, s * 1.02, 0.03, halfLength)
+    if (flush) ribbon(floor, s * 0.6, 0.03, s * 1.02, 0.03, halfLength)
     else {
       const glint = z * 0.69
       m.tri(paper, pane(-1.01, 0.37, glint - 0.38), pane(-1.01, 0.37, glint), pane(-0.19, 0.37, glint + 0.74))
