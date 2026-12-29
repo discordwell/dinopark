@@ -546,3 +546,11 @@ After he was told that by night 34 of 673 zones lack a piece of his staff paths 
 And, to make sure he was understood:
 
 > night park being the FPS horror level, day park being the park builder
+
+Some minutes later, to the plan of two steps (convert, then a list of changes), to one ground for day and night if it can be had, and to the question that the staff paths are sunk by night and level by day:
+
+> Yes, agreed on all of these!
+>
+> Building interiors don't exist so we can create them, if desired and make them *whatever we want*
+>
+> The staff paths are presumably tunnels and should be drawn in the day park as such!
