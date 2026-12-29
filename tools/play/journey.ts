@@ -24,6 +24,7 @@ import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { legOver } from '../../src/core/journey/clock.ts'
 import { cutJourney, headedFor, layingOf, nextLeg } from '../../src/core/journey/legs.ts'
+import { inTheRoom } from '../../src/core/breach/roomPlace.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { cellCentreWorld } from '../../src/core/ids.ts'
 import type { BreachLevel } from '../../src/contract/level.ts'
@@ -41,6 +42,10 @@ export interface LegRow {
   readonly ahead: number
   /** On a road: whether a jeep was driven, and how far. */
   readonly drove?: number
+  /** In an area: whether its hall is a small room of a later zone (R449), and the minutes he was under the ground, in the hall itself and in the tunnels and shafts. */
+  readonly later?: true
+  readonly inHall?: number
+  readonly inTunnels?: number
   /** Megabytes the process holds as it ends. */
   readonly holds: number
   /** The longest he went with nothing near, nothing heard and nothing new to see (a wreck, a hut, a crossing, the fork, one who lies there), seconds. */
@@ -87,12 +92,14 @@ export function playJourney(isle: Isle, seed: number, days: number, policy: stri
   let t0 = Date.now()
   let act: BreachAct = { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
   let laid = Date.now() - t0, mind: DriverMind = FRESH_DRIVER, ticks = 0, slowest = 0
-  let leg = { ticks: 0, hurts: 0, again: 0, quiet: 0, longest: 0, headed: -1, drove: 0 }
+  const fresh = { ticks: 0, hurts: 0, again: 0, quiet: 0, longest: 0, headed: -1, drove: 0, hall: 0, tunnels: 0 }
+  let leg = { ...fresh }
   let by = new Set(things(act.level))
   const legs: LegRow[] = [], order: string[] = ['landing']
   const nameOf = (a: BreachAct): string => { const l = a.journey!.leg; return l.kind === 'area' ? l.area : `road to ${l.road.to.join('/')}` }
   const done = (): void => {
-    legs.push({ leg: nameOf(act), minutes: Math.round((leg.ticks / TICK_HZ / 60) * 10) / 10, hurts: leg.hurts, again: leg.again, laid, ahead: leg.headed < 0 ? 0 : Math.round((leg.ticks - leg.headed) / TICK_HZ), ...(act.level.road === undefined ? {} : { drove: Math.round(leg.drove) }), quiet: Math.round(leg.longest / TICK_HZ), holds: held() })
+    const minutes = (t: number): number => Math.round((t / TICK_HZ / 60) * 10) / 10
+    legs.push({ leg: nameOf(act), minutes: minutes(leg.ticks), ...(act.level.rooms?.[0]?.plan === undefined ? {} : { later: true as const }), ...(act.level.rooms === undefined ? {} : { inHall: minutes(leg.hall), inTunnels: minutes(leg.tunnels) }), hurts: leg.hurts, again: leg.again, laid, ahead: leg.headed < 0 ? 0 : Math.round((leg.ticks - leg.headed) / TICK_HZ), ...(act.level.road === undefined ? {} : { drove: Math.round(leg.drove) }), quiet: Math.round(leg.longest / TICK_HZ), holds: held() })
     say(`${nameOf(act)}: ${JSON.stringify(legs.at(-1))} heap ${Math.round(process.memoryUsage().heapUsed / 1e6)} buffers ${Math.round(process.memoryUsage().arrayBuffers / 1e6)}`)
   }
   const row = (ended: string | null): JourneyRow => ({ seed, days, policy, areas: order, legs, minutes: Math.round(ticks / TICK_HZ / 6) / 10, hurts: legs.reduce((n, l) => n + l.hurts, 0), again: legs.reduce((n, l) => n + l.again, 0), slowest: Math.round(slowest), ended })
@@ -106,6 +113,7 @@ export function playJourney(isle: Isle, seed: number, days: number, policy: stri
     if (!next.ok) throw new Error('the rules refused a step')
     hear?.(act, next.events)
     leg.ticks++
+    if (act.breach.player.underground !== null) leg[act.level.rooms?.some((r) => inTheRoom(r, act.breach.player.at)) === true ? 'hall' : 'tunnels']++
     let told = false
     for (const e of next.events) {
       if (e.kind === 'hurt') {
@@ -137,7 +145,7 @@ export function playJourney(isle: Isle, seed: number, days: number, policy: stri
     laid = Date.now() - t0
     if (act.journey!.leg.kind === 'area') order.push(act.journey!.leg.area)
     by = new Set(things(act.level))
-    ;[mind, leg] = [FRESH_DRIVER, { ticks: 0, hurts: 0, again: 0, quiet: 0, longest: 0, headed: -1, drove: 0 }]
+    ;[mind, leg] = [FRESH_DRIVER, { ...fresh }]
   }
   const { at } = act.breach.player
   stuck?.(act)

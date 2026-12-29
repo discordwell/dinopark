@@ -3,5 +3,5 @@ import { HALL_IDS } from '../../../../core/data/halls.ts'
 import type { Drawn } from './seam.ts'
 
 export { handA as hall } from './a.ts'
-/** The hall of a variant (its place in HALL_IDS). */
+/** The hall of a variant (its place in HALL_IDS; from there on it is a later zone's room, ./later). */
 export const drawn = (variant: number): Drawn => HALL_IDS[variant] ?? 'hatchery'

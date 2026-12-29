@@ -104,9 +104,10 @@ export function soundsOf(level: BreachLevel, before: PlayerState, player: Player
   if (horn !== null) out.push({ kind: 'horn', ...horn })
   for (const e of events) if (e.kind === 'wakes' && e.kicks === true) out.push({ kind: 'kick', at: e.at, metres: E.kick })
   // Beside his fountain, still running, the water covers it.
-  const left = level.own === undefined || out.length === 0 ? 1 : coveredByWater(level, player.at)
-  return left === 1 ? out : out.map((s) => (s.kind === 'shot' || s.kind === 'horn' ? s : { ...s, metres: s.metres * left }))
+  return hushed(out, level.own === undefined || out.length === 0 ? 1 : coveredByWater(level, player.at))
 }
+/** The same with something louder beside him: each reaches but a share as far. A shot is a shot. */
+export const hushed = (sounds: readonly MadeSound[], left: number): readonly MadeSound[] => (left === 1 ? sounds : sounds.map((s) => (s.kind === 'shot' || s.kind === 'horn' ? s : { ...s, metres: s.metres * left })))
 
 /** The metres of a drop you landed from this tick; 0 for none. */
 export const droppedMetres = (before: Pick<PlayerState, 'fell'>, now: Pick<PlayerState, 'fell'>): number => (now.fell === undefined ? (before.fell ?? 0) : 0)

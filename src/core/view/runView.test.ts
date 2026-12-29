@@ -121,7 +121,7 @@ it('counts who looked at a pen in the last month, and in this one only until the
     for (const p of run.park.pens) {
       const { count } = penSays(run, p.id)!, last = run.past.at(-1)?.pens.get(p.id)?.looked
       expect(count.match(/\d+/g)).toHaveLength(1)
-      if (last === undefined) { first++; expect(count).toMatch(/so far this month\.$/) } else { later++; expect(count).toBe(`${last} last month.`) }
+      if (last === undefined) { first++; expect(count).toMatch(/^\d+ guests? so far this month\.$/) } else { later++; expect(count).toBe(`${last} ${last === 1 ? 'guest' : 'guests'} last month.`) }
     }
   } })
   expect(Math.min(first, later)).toBeGreaterThan(0)

@@ -32,9 +32,9 @@ const CODE = /[{][^}]*[:;]|\bpx\b|\d+px|rgba?\(|translate|^\.|^#[\w-]+$|="|=\\"|
 export const wordsOf = (text: string): number => (text.replaceAll('{}', 'x').match(/[A-Za-z0-9…’'$%]+/g) ?? []).filter((w) => /[A-Za-z0-9]/.test(w)).length
 /** Its sentences; a call of one or two words is none ("It’s out! Run!"). */
 export const sentencesOf = (text: string): number => text.split(/(?<=[.!?…”])\s+(?=[A-Z“‘{])/).filter((s) => wordsOf(s) > 2).length
-/** What a line may be: one sentence, who, what and how much. */
-export const MOST = 12
-export const tooLong = ({ words, text }: Pick<DayLine, 'words' | 'text'>): boolean => words > MOST || sentencesOf(text) > 1
+/** What a line may be: what is so, and where that helps what to do about it, in two short sentences at the most. */
+export const MOST = 15
+export const tooLong = ({ words, text }: Pick<DayLine, 'words' | 'text'>): boolean => words > MOST || sentencesOf(text) > 2
 
 /** What of a piece of mark-up stands in one place: each block of it by itself, without its tags. */
 const plain = (s: string): string[] => s.split(/<\/?(?:div|p|h\d|small|button|br|td|tr|li|summary)\b[^>]*>/).map((t) => t.replace(/<[^>]*>/g, ' ').replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ').trim())

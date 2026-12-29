@@ -13,8 +13,8 @@ export type Silence =
   /** Nobody comes. No feet, no breath, no call; when the wires are out, nothing at all, below ground and above it. */
   | 'nobody'
 
-/** The sensor of the `nth` area he comes to (from 0) of `of`; undefined: what lives there gathers over it. */
-export const silenceOf = (nth: number, of: number): Silence | undefined => (nth <= 0 ? undefined : nth >= of - 1 ? 'nobody' : nth === 1 ? undefined : 'answered')
+/** The sensor of the `nth` area he comes to (from 0) of `of`; undefined: what lives there gathers over it. In a night of more than four these two take turns until the last. */
+export const silenceOf = (nth: number, of: number): Silence | undefined => (nth <= 0 ? undefined : nth >= of - 1 ? 'nobody' : nth % 2 === 1 ? undefined : 'answered')
 
 /** What happens in a hall while he is at the wires, and in no other. */
 export type HallOwn =

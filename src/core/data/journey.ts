@@ -7,8 +7,11 @@ import type { FindKind, Goal, StillKind, ZoneNames } from '../../contract/journe
 import { areaSpec } from './areas.ts'
 
 export const JOURNEY = {
-  /** How many areas the night goes through at most, the landing among them ("up to four areas"). */
-  areas: 4,
+  /**
+   * On a road he chooses between so many gates at the most: those nearest to him by the island's roads; to the others he comes from there. R449: his night leads through every zone that has animals, however many they are.
+   * (Until 2026-12-28 it had four areas in all, so three was the most a road had.)
+   */
+  arms: 3,
   /** What makes an area one he cared for: what he built, painted, named and bred there, and not what it earned. */
   cares: { pen: 2, named: 3, painted: 4, bred: 4, zoo: 3, tower: 2, resort: 1.5, range: 3, ride: 3, line: 4, coaster: 6, decor: 0.25, decorMost: 10, attention: 0.2 },
 } as const
@@ -18,6 +21,9 @@ export const HALL = {
   pens: 8,
   reachMetres: 330,
 } as const
+
+/** R449: the hall of a zone when he has been in one of its kind tonight: a tunnel to so many of its pens at the most, those nearest to the gate he comes in by, and the hall among them. [guess] */
+export const HALL_AGAIN = { pens: 3 } as const
 
 /** What stands on a gate that leads to no zone of his: the town's, and `road` on a zone's own from inside. */
 const GATE_NAMES = { road: 'The road', town: 'Town gate' } as const

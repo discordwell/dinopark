@@ -10,7 +10,10 @@ import type { NightThen } from './breach.ts'
 import type { ActorId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { PackSpecies } from './park.ts'
 import type { Joke } from './houses.ts'
+import type { SoundName } from './view.ts'
 import type { Kind } from '../core/data/areas.ts'
+import type { Dress } from '../core/data/dresses.ts'
+import type { LaterId } from '../core/data/laterHalls.ts'
 import type { HallWork } from '../core/data/halls.ts'
 import type { LidSight } from '../core/data/lids.ts'
 import type { HallOwn, Silence } from '../core/data/silences.ts'
@@ -79,6 +82,13 @@ export interface RoomLevel {
    * Absent: a night of one park, whose rooms are as they were.
    */
   readonly hall?: Kind
+  /**
+   * R448, R449: he has been in a hall of that kind tonight, or the kind has none: this is a small room (src/core/data/laterHalls.ts), nearer the gate and with fewer pens, and none he has been in while there is one left: his
+   * night may lead through twenty zones, and seven or eight minutes of the same thing each time is what nobody wants. Absent: the kind's whole hall, or a night of one park.
+   */
+  readonly plan?: LaterId
+  /** R448, of the keepers' own things on the journey: their dress, one that no other room he has been in tonight has worn while there is one left (view/roomDress.ts). Absent: by the animals over it alone. */
+  readonly wears?: Dress
   /** R371, on the journey: what it does to him to see to its sensor by its place in his night (src/core/data/silences.ts). Absent: the first, or a night of one park. */
   readonly silence?: Silence
 }
@@ -403,7 +413,7 @@ export type RoomsEvent =
   | { readonly kind: 'wires'; readonly what: 'in' | 'feels' | 'gives' | 'stings' | 'letsGo'; readonly zone: number; readonly n?: number; readonly at: Vec2; readonly mast: Vec2; readonly bids?: true }
   /** R354: the thing of a hall under his hand this tick, how far; and done. */
   | { readonly kind: 'hallHold'; readonly what: HallWork; readonly share: number; readonly at: Vec2 }
-  | { readonly kind: 'hallDone'; readonly what: HallWork; readonly zone: number; readonly at: Vec2 }
+  | { readonly kind: 'hallDone'; readonly what: HallWork; readonly zone: number; readonly at: Vec2; /** What this one sounds like (HallPlan.work `sounds`). Absent: as such a thing does. */ readonly sound?: SoundName }
   /** R354: he has come to something that happens in a tunnel, there. */
   | { readonly kind: 'tunnel'; readonly what: Happens; readonly at: Vec2 }
   /** R384: the trolley: he takes its bar, or swings it over to him; steps off, or jumps; it is braked, bites in the corner, runs against its stop or what lies on the rails, or pushes that aside; and what happens on a ride begins. `hard`: 0 to 1. */

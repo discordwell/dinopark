@@ -35,7 +35,8 @@ import { beatsOf, STIRS } from '../data/silences.ts'
 import { TERMINAL } from '../data/terminal.ts'
 import { add, distance, forward, length, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
-import { breathes, DRESSES } from './roomDress.ts'
+import { DRESSES } from '../data/dresses.ts'
+import { breathes } from './roomDress.ts'
 import { withGaps } from './bottleView.ts'
 import { hallLife, hallMoments } from './hallView.ts'
 import { dazedBy, terminalEntities, terminalMoments, terminalReach } from './hubView.ts'
@@ -212,7 +213,7 @@ function lidOver(b: BreachState, move: RoomMove): number {
 /** How far a room's bay lies behind its wall, metres. */
 const BAY = FURNITURE.kinds.bay.behind
 /** An area's own hall has none; with that margin the lamps of the last five metres of every tunnel to it were out as well (seen on the page, 2026-12-27). */
-const backOf = (room: Pick<ZoneRoom, 'hall'>): number => (planOf(room) === undefined ? BAY : 0.4)
+const backOf = (room: ZoneRoom): number => (furnitureOf(room).some((f) => f.kind === 'bay') ? BAY : 0.4)
 
 /** How far the hand at a lid's edge has it up over its hand's width, a share of the lid's way: tried, let down, and tried again, till E takes it up. */
 function triesLid(level: BreachLevel, b: BreachState, x: { readonly zone: number; readonly hatch: number }): number {
@@ -441,7 +442,7 @@ export function cardHand(level: BreachLevel, b: BreachState): WorldReach | null 
 }
 
 /** How far down the hand has each hall's thing when it is done, metres. */
-const HALL_PULL = { lamp: 0.22, feed: 0.62, damper: 0.62, hoist: 0.55, beam: 0, smoke: 0.5, bell: 0.34 } as const
+const HALL_PULL = { lamp: 0.22, feed: 0.62, damper: 0.62, hoist: 0.55, beam: 0, smoke: 0.5, bell: 0.34, drum: 0.2 } as const
 
 /** A point of a frame at `o` turned by `facing` (local +Z the front). */
 const turned = (o: Vec2, facing: number, x: number, z: number): Vec2 => ({ x: o.x + x * exact.cos(facing) + z * exact.sin(facing), z: o.z - x * exact.sin(facing) + z * exact.cos(facing) })
