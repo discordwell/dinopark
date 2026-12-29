@@ -19,7 +19,7 @@ import { LINE as GONDOLA } from '../data/gondola.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
 import { RUN_CLOCK, RUN_LETTERS, RUN_OFFERS } from '../data/running.ts'
 import { act } from '../frontback/actions.ts'
-import { TURNS, cellOf, isPath, linesHere, penById, penEnds, xOf, yOf, type FbPark, type FbPen, type PenLook, type Turn } from '../frontback/park.ts'
+import { TURNS, cellOf, isPath, linesHere, openTo, penById, penEnds, xOf, yOf, type FbPark, type FbPen, type PenLook, type Turn } from '../frontback/park.ts'
 import { bestWay } from '../frontback/facing.ts'
 import { preview, reading, type Preview } from '../frontback/hand.ts'
 import { mayLeave, monthsLeft, stageOf } from '../frontback/move.ts'
@@ -69,7 +69,7 @@ import { nearFit, nearSays } from './nearFit.ts'
 import { handNo } from './refusals.ts'
 import { emptyOf } from '../frontback/left.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
-import { isAbout, type ThreatRow } from './threatRows.ts'
+import { fenceLater, isAbout, type ThreatRow } from './threatRows.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { FITS_TURNED, animalName } from './fbWords.ts'
 import { MANEATER_DANGER, MANEATER_TAG, WAITS_YET, BILL_NEXT, TALK_OF, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, YARD_FIRST, OFFER_SAYS, PACK_READY, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, SHORT_DRAW, SHORT_COMES, THREAT_ALOUD, WELL_BOTH, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
@@ -354,7 +354,7 @@ function roomHelps(park: FbPark, id: number): string {
   const line = lineById(park, id), coaster = coasterById(park, id), pen = penById(park, id)
   if (line) return line.cabins < cabinsMost(line, ropeOf(park, line).long) ? ROOM_HELPS.cabins : ''
   if (coaster) return coaster.trains < trainsMost(runFor(coaster)!) ? ROOM_HELPS.trains : ''
-  if (!pen || pen.tower || park.round < TOWER.round) return ''
+  if (!pen || pen.tower || openTo(park) < TOWER.round) return ''
   return towerCard({ ...park, cashM: 1e6 }, id).offer ? ROOM_HELPS.tower : ''
 }
 /** What a thought over a head means, and where it was had: `at`, in the park's metres. */
@@ -593,6 +593,8 @@ export interface AnimalView {
   readonly broken: boolean
   readonly mendsIn: number | null
   readonly mend: { readonly priceM: number; readonly affordable: boolean } | null
+  /** When there will be one, while there is none to be had. */
+  readonly fenceLater?: string | undefined
   readonly fence: { readonly priceM: number; readonly affordable: boolean; /** On the island: what it does to how safe the place is, and to who comes (day-3, D93). */ readonly safety?: { readonly good: boolean; readonly text: string } | null; /** Wire holds it for good: nobody is to pay for nothing (a60 of the fifteen jobs, 2026-12-29). */ readonly enough: boolean } | null
   /** It has the electric fence already. */
   readonly fenced: boolean
@@ -666,7 +668,7 @@ const listOf = (all: readonly string[]): string => (all.length < 2 ? all.join(''
 /** An electric fence for a pen behind wire, once there are any. */
 function fenceOffer(run: Run, p: FbPen): AnimalView['fence'] {
   const priceM = FB_FENCE.electric.priceM - FB_FENCE[p.fence].priceM
-  return p.fence === 'wire' && run.park.round >= STAR_ROUND.kept ? { priceM, affordable: priceM <= cashOf(run) + 1e-9, enough: wireEnough(run, p.id) } : null
+  return p.fence === 'wire' && !fenceLater(run.park, p) ? { priceM, affordable: priceM <= cashOf(run) + 1e-9, enough: wireEnough(run, p.id) } : null
 }
 
 /** The walk to a pen in the pen's own look: its price, or less than nothing for one that has it. */
@@ -693,7 +695,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     pen, name: p.name, species: p.species, coat: p.coat ?? null, painted: p.coat !== bornCoat(p.genes), look: p.look ?? null, walk: walkOffer(run.park, p, cash), ...isAbout(doing?.what, goes), stars: sign?.stars ?? 0,
     guests: says.guests, fed: says.fed, held: says.held, quote,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
-    fence: fenceOffer(run, p),
+    fence: fenceOffer(run, p), fenceLater: fenceLater(run.park, p),
     fenced: p.fence === 'electric', ...(p.fence === 'electric' ? { unfenceM: 0 } : {}),
     // The money is the clock's, which has run on since the park was last built in.
     tower: tower.offer ? { ...tower, offer: { ...tower.offer, affordable: tower.offer.priceM <= cash } } : tower, towerBrings: brings, towerShares: shares, towerWanted: frame.need.kind === 'tower' && frame.need.pen === pen,

@@ -11,7 +11,7 @@ import { isFolkThing } from '../data/folk.ts'
 import { bornCoat, type Genes } from '../data/genes.ts'
 import { ROSTER } from '../data/risk.ts'
 import {
-  KIND, TURNS, animalPriceM, cheb, doorOf, draftOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, maxXOf, penEnds, ringOf, sideOf, squareCells, xOf,
+  KIND, TURNS, animalPriceM, cheb, doorOf, draftOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, maxXOf, openTo, penEnds, ringOf, sideOf, squareCells, xOf,
   type Draft, type FbBuilding, type Ground, type FbPark, type FbPen, type FbPiece, type FbPlot, type Had, type PenLook, type Turn,
 } from './park.ts'
 import { lineById } from './line.ts'
@@ -432,13 +432,13 @@ function rule(park: FbPark, action: Action): Outcome {
   switch (action.type) {
     case 'pen': {
       const sp = FB_SPECIES[action.species]
-      if (sp.round > park.round) return refuse({ code: 'not-yet', round: sp.round })
+      if (sp.round > openTo(park)) return refuse({ code: 'not-yet', round: sp.round })
       const bare: FbPen = { id: park.nextId, species: action.species, corner: action.corner, turn: action.turn, fence: action.fence, name: '', stands: park.day, ...(action.genes ? { genes: action.genes } : {}) }
       const stood = penStood(park, bare)
       if ('code' in stood) return refuse(stood)
       const draft = draftOf(park, stood), pen: FbPen = { ...bare, name: defaultName(park) }
       // R148: the first pen placed, where towers are in force, whose platform shares sights with another's.
-      if (park.nearSpot === null && park.round >= TOWER.round) {
+      if (park.nearSpot === null && openTo(park) >= TOWER.round) {
         const front = penEnds(pen).front
         if (front >= 0 && park.pens.some((p) => { const f = penEnds(p).front; return f >= 0 && cheb(f, front) <= TOWER.view[0] })) draft.nearSpot = park.day + 1
       }
@@ -449,7 +449,7 @@ function rule(park: FbPark, action: Action): Outcome {
     }
     case 'building': {
       const spec = FB_BUILDING[action.kind]
-      if (spec.round > park.round && !(action.kind === 'yard' && hasKeepers(park))) return refuse({ code: 'not-yet', round: spec.round })
+      if (spec.round > openTo(park) && !(action.kind === 'yard' && hasKeepers(park))) return refuse({ code: 'not-yet', round: spec.round })
       const cells = houseCells(park, action)
       if (!Array.isArray(cells)) return refuse(cells)
       const draft = draftOf(park)
@@ -576,7 +576,7 @@ function rule(park: FbPark, action: Action): Outcome {
       return finish(draft, mendPriceM(pen), NONE)
     }
     case 'tower': {
-      if (park.round < TOWER.round) return refuse({ code: 'not-yet', round: TOWER.round })
+      if (openTo(park) < TOWER.round) return refuse({ code: 'not-yet', round: TOWER.round })
       const pen = park.pens.find((p) => p.id === action.id)
       if (!pen) return refuse({ code: 'unknown', id: action.id })
       if (pen.tower === 5) return refuse({ code: 'same' })
@@ -709,7 +709,7 @@ function rule(park: FbPark, action: Action): Outcome {
     case 'land': {
       const plot = LAND.plots[park.bought]
       if (!plot || park.round >= LAND.offeredUntil) return refuse({ code: 'same' })
-      if (park.round < plot.round) return refuse({ code: 'not-yet', round: plot.round })
+      if (openTo(park) < plot.round) return refuse({ code: 'not-yet', round: plot.round })
       const draft = draftOf(park)
       draft.bought = park.bought + 1
       draft.landOn = [...(park.landOn ?? []), park.day]

@@ -264,6 +264,8 @@ export function* findPlace(poor: Isle, id: HeartId, hand: InHand): Generator<voi
     }
     return { best, makes, elsewhere: null }
   }
+  // Nobody is packed away for the food of another: that one can move itself.
+  if (hand.whom !== undefined) return { best, makes, elsewhere: null }
   // A yard, a station or a thing that is only moved is of this area; an animal or a resort may stand in another.
   if (makes || hand.kind || hand.ignore >= 0) return { best, makes: makes ?? (yield* makesRoom(isle, id, hand, true)), elsewhere: null }
   // A place of its own somewhere else comes before anybody's here (R397: "whose place?").

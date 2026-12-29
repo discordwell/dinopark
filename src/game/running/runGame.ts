@@ -11,7 +11,7 @@ import { act, withLanesToCome, type Action, type Refusal } from '../../core/fron
 import { caseOf } from '../../core/control/cases.ts'
 import type { EscapeResult } from '../../core/control/result.ts'
 import type { Case, CaseKind } from '../../core/control/state.ts'
-import { cellOf, KIND, TURNS, buildingsOf, isLane, isPath, occupiedRoom, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
+import { cellOf, KIND, TURNS, buildingsOf, isLane, isPath, occupiedRoom, openTo, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
 import type { Need } from '../../core/frontback/players.ts'
 import { viewsLost } from '../../core/frontback/laneOff.ts'
 import { STAR_ROUND, hasKeepers, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
@@ -1520,7 +1520,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
 
   /** What stands on the palette's own tabs now: each tab's owner adds his shelf here and answers its clicks in the screen's `shelf`. */
   const shelvesNow = (park: FbPark): readonly Shelf[] => [
-    ...(run.park.round >= LINE.round ? [rides.shelf()] : []),
+    ...(openTo(run.park) >= LINE.round ? [rides.shelf()] : []),
     garden.shelf(hedgeWanted(park) ?? (run.stage === 'closing' && (run.move?.month ?? 0) > 0 && !hasStatue() ? 'statue' : null)),
   ]
 

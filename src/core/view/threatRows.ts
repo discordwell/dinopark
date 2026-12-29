@@ -6,7 +6,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { FB_BUILDING, FB_FENCE } from '../data/frontBack.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
-import { buildingsOf, penById, type FbPark, type FbPen } from '../frontback/park.ts'
+import { buildingsOf, openTo, penById, type FbPark, type FbPen } from '../frontback/park.ts'
 import { comingNow, nextNow, pensByFence, wireEnough } from '../running/escapes.ts'
 import { cashOf, type Run } from '../running/state.ts'
 import { monthOf } from '../running/clock.ts'
@@ -14,6 +14,7 @@ import { MONTH_TICKS } from '../data/breaks.ts'
 import type { Storm } from '../running/storm.ts'
 import { stirsOf, type Goes, type Restless } from '../running/unrest.ts'
 import type { Doing } from './runView.ts'
+import { AFTER_GOAL } from './lineWords.ts'
 import { DOING_SAYS, whenSays } from './runWords.ts'
 
 export interface ThreatRow {
@@ -33,6 +34,8 @@ export interface ThreatRow {
   /** An electric fence for it; `costs`: the guests who would stay away because the zone gets too safe, and that for the pointer. Null where it has one, or where there is none to be had yet. */
   readonly fence: { readonly priceM: number; readonly affordable: boolean; readonly costs?: { readonly guests: number; readonly why: string } | null; /** The same for this one and the one that goes with it. */ readonly bothCost?: { readonly guests: number; readonly why: string } | null } | null
   readonly fenced: boolean
+  /** Behind wire while there is no electric fence to be had yet: when there will be (jobs-3, the one job of fifteen not done: the handbook spoke of one, and no window had it). */
+  readonly later?: string | undefined
   /** It is the one that goes next, or goes with that one: "any time now" beside eight names told nobody who was first (2026-12-29). */
   readonly next?: boolean
   /** Wire holds it for good. */
@@ -86,7 +89,7 @@ const WHY: Readonly<Partial<Record<Restless, string>>> = { hungry: 'Hungry', sti
  * What the window says of an animal, and what can be done: `goes` is null for one that stays. That it is hungry stands there for as long as it is so, whatever its fence (2026-12-29: after "Fence all" the word
  * was gone, and nobody heard any more that she was not fed).
  */
-export const threatRow = (site: FbPark, p: FbPen, goes: Goes | null, own: Pick<ThreatRow, 'key' | 'where' | 'fence' | 'next' | 'enough'>): ThreatRow => {
+export const threatRow = (site: FbPark, p: FbPen, goes: Goes | null, own: Pick<ThreatRow, 'key' | 'where' | 'fence' | 'later' | 'next' | 'enough'>): ThreatRow => {
   const why = goes?.why === 'hungry' || stirsOf(site).some((s) => s.pen === p.id && s.why === 'hungry') ? 'hungry' : goes?.why
   return {
     ...own, name: p.name, species: p.species, fenced: p.fence !== 'wire',
@@ -103,10 +106,13 @@ export function isAbout(what: Doing | undefined, goes: ThreatRow | null): { read
   return goes?.when && helps ? { does, doesWhy: THREAT_WORDS.restless(goes.when, goes.lacks && goes.why, helps) } : { does: '' }
 }
 
+/** When an electric fence for a pen behind wire can be had, while it cannot yet. */
+export const fenceLater = (park: FbPark, p: Pick<FbPen, 'fence'>): string | undefined => (p.fence === 'wire' && openTo(park) < STAR_ROUND.kept ? AFTER_GOAL(STAR_ROUND.kept) : undefined)
+
 /** The zoo's storm. */
 export function stormIn(run: Run): StormRow | null {
   const s = run.storms?.now
-  return s && !s.went ? stormRow(s, run.tick, 0, { where: THREAT_WORDS.zoo, station: run.park.round >= FB_BUILDING.station.round ? buildingsOf(run.park, 'station').length > 0 : null }) : null
+  return s && !s.went ? stormRow(s, run.tick, 0, { where: THREAT_WORDS.zoo, station: openTo(run.park) >= FB_BUILDING.station.round ? buildingsOf(run.park, 'station').length > 0 : null }) : null
 }
 /** The zoo's: everybody the window names, and one of them by its pen, named or not. */
 export const threatRows = (run: Run): readonly ThreatRow[] => comingNow(run).flatMap((g) => rowOf(run, g.pen) ?? [])
@@ -114,6 +120,6 @@ export const threatRows = (run: Run): readonly ThreatRow[] => comingNow(run).fla
 export const fenceRows = (run: Run): readonly ThreatRow[] => pensByFence(run).flatMap((pen) => rowOf(run, pen) ?? [])
 export function rowOf(run: Run, pen: number): ThreatRow | null {
   const p = penById(run.park, pen), priceM = FB_FENCE.electric.priceM - FB_FENCE[p?.fence ?? 'wire'].priceM
-  const fence = p?.fence === 'wire' && run.park.round >= STAR_ROUND.kept ? { priceM, affordable: priceM <= cashOf(run) + 1e-9 } : null
-  return p ? threatRow(run.park, p, comingNow(run).find((g) => g.pen === pen) ?? null, { key: String(pen), where: null, fence, next: nextNow(run)?.pens.includes(pen) === true, enough: wireEnough(run, pen) }) : null
+  const later = p ? fenceLater(run.park, p) : undefined, fence = p?.fence === 'wire' && !later ? { priceM, affordable: priceM <= cashOf(run) + 1e-9 } : null
+  return p ? threatRow(run.park, p, comingNow(run).find((g) => g.pen === pen) ?? null, { key: String(pen), where: null, fence, later, next: nextNow(run)?.pens.includes(pen) === true, enough: wireEnough(run, pen) }) : null
 }
