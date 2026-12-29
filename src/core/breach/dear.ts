@@ -12,8 +12,8 @@ import { DEAR, SHUT_GATE } from '../data/dear.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
 import * as exact from '../geom/exactMath.ts'
-import { distance, type Vec2 } from '../geom/vec2.ts'
-import { byGate, inGateFrame, nearEnd, sidesOf } from '../journey/shutGates.ts'
+import { add, distance, right, scale, type Vec2 } from '../geom/vec2.ts'
+import { byGate, inGateFrame, lampsOf, nearEnd, sidesOf } from '../journey/shutGates.ts'
 import { heartUp } from './aid.ts'
 import { bigOneNear } from './animals/bigOneNight.ts'
 import { nothingAfterHim } from './mapNight.ts'
@@ -33,9 +33,12 @@ export const dearsOf = (level: Pick<BreachLevel, 'road'>, b: Pick<BreachState, '
 
 /** The place of the fence, inside it, that is nearest to him: where its head is over it; never behind the leaves of the gate, which hide it. */
 export function placeBy(g: ShutGate, you: Vec2): Vec2 {
-  const half = g.small === true ? DEAR.by.small : Math.min(S.deep / 2 - 1, assetSpec(SPECIES[g.dear!.species].asset).size[2] / 2 + DEAR.inside), p = inGateFrame(g, you), [left, right] = sidesOf(g), [front, back] = [S.front - half, -S.deep + half]
+  const half = g.small === true ? DEAR.by.small.inside : Math.min(S.deep / 2 - 1, assetSpec(SPECIES[g.dear!.species].asset).size[2] / 2 + DEAR.inside), p = inGateFrame(g, you), [left, right] = sidesOf(g), [front, back] = [S.front - half, -S.deep + half]
   const clamp = (v: number, a: number, b: number): number => Math.max(Math.min(a, b), Math.min(Math.max(a, b), v))
   const x = clamp(p.x, left + half, right - half), z = clamp(p.z, back, front)
+  // A small one goes with him from lamp to lamp: between them nobody sees it.
+  const by = g.small === true && x * g.from >= S.wing + 1.5 ? lampsOf(g).map((l) => l.x + g.from * S.small.by).sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0] : undefined
+  if (by !== undefined) return byGate(g, by, z)
   if (p.z <= S.front || Math.abs(x) >= S.wing + 1.5) return byGate(g, x, z)
   // Who goes by has it past the gate as he is: it sets out for the far end behind the leaves as he comes before them.
   return byGate(g, (g.near === true ? -g.from : p.x < 0 ? -1 : 1) * clamp(S.wing + 2, 0, S.half - 1), z)
@@ -73,9 +76,14 @@ function goesAlong(g: ShutGate, d: DearNight, b: BreachState, shot: boolean): De
   if (flees) return { ...d, does: 'runs', since: b.tick }
   if (away > by.leaves || !onFoot || (d.came !== undefined && b.tick - d.came > DEAR.stays * TICK_HZ)) return { ...d, does: 'goes', since: b.tick }
   const to = placeBy(g, you), left = distance(d.at, to)
-  if (d.does === 'stands') return left > by.along ? { ...d, does: 'comes', since: b.tick } : { ...d, facing: turnedTo(d.facing, toward(d.at, you)) }
+  if (d.does === 'stands') return left > by.along ? { ...d, does: 'comes', since: b.tick } : { ...d, facing: turnedTo(d.facing, looksFrom(g, d.at, you)) }
   const at = left < DEAR.along && d.came === undefined ? { ...d, came: b.tick } : d
   return left < 0.35 ? { ...at, does: 'stands', since: b.tick } : walked(at, to, 'comes', b, Math.max(by.pace[0], Math.min(by.pace[1], left)))
+}
+/** How it stands that looks at him: straight to him, or, a small one, with its side to him, on the way it goes. */
+function looksFrom(g: ShutGate, at: Vec2, you: Vec2): number {
+  const to = toward(at, you), on = toward(at, add(at, scale(right(g.yaw), -g.from)))
+  return g.small === true ? to + (exact.sin(on - to) >= 0 ? 1 : -1) * DEAR.by.small.turned : to
 }
 /** Back to where it stood in the dark. */
 function away_(g: ShutGate, d: DearNight, b: BreachState, shot: boolean): DearNight {

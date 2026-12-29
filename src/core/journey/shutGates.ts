@@ -34,10 +34,10 @@ const steps = (from: number, to: number, every: number): number[] => { const n =
 export function shutGates(spec: RoadSpec, lies: Lies, kept: readonly Kept[]): readonly ShutGate[] {
   if (spec.shut === undefined || spec.shut.length === 0) return []
   const ways = spec.to.map((to) => wayBetween(spec, to)), shared = lies.fork === null ? 0 : together(ways), out: ShutGate[] = [], { min, max } = ROAD_GROUND
-  const fits = (g: Pick<ShutGate, 'at' | 'yaw' | 'from' | 'side'>, off: number): boolean => {
+  const fits = (g: Pick<ShutGate, 'at' | 'yaw' | 'from' | 'side'>, off: number, road: number): boolean => {
     if (lies.ends.some((e) => distance(e.at, g.at) < S.clear.ends) || (lies.fork !== null && distance(lies.fork, g.at) < S.clear.fork) || out.some((o) => distance(o.at, g.at) < S.clear.each)) return false
     const ground = steps(...sidesOf(g), 6).flatMap((x) => steps(-S.deep, 1, 6).map((z) => byGate(g, x, z))), way = [-3, 0, 3].flatMap((x) => steps(2, off - 5, 4).map((z) => byGate(g, x, z)))
-    return ground.every((p) => p.x > min.x + 4 && p.x < max.x - 4 && p.z > min.z + 4 && p.z < max.z - 4 && lies.lines.every((l) => offLine(l, p).d > S.clear.road) && offLine(lies.river, p).d > S.clear.river)
+    return ground.every((p) => p.x > min.x + 4 && p.x < max.x - 4 && p.z > min.z + 4 && p.z < max.z - 4 && lies.lines.every((l) => offLine(l, p).d > road) && offLine(lies.river, p).d > S.clear.river)
       && [...ground, ...way].every((p) => kept.every((k) => distance(k.at, p) > k.radius + 0.6)) && way.every((p) => offLine(lies.river, p).d > S.clear.river)
   }
   const placed = ({ area, dear, near, small }: ShutArea, o: GoesBy): ShutGate | undefined => {
@@ -53,7 +53,7 @@ export function shutGates(spec: RoadSpec, lies: Lies, kept: readonly Kept[]): re
       // One with a long fence stands as the road goes along the whole of that, and not as it goes right before the gate.
       const q = pointAlong(line, s), goes = side === undefined ? q.along : unit(sub(pointAlong(line, s + S.wing).at, pointAlong(line, Math.max(0, s - side)).at)), out_ = scale(across(goes), hand), stands = { at: add(q.at, scale(out_, off)), yaw: yawAlong(scale(out_, -1)) }
       const g = { ...stands, from: inGateFrame(stands, pointAlong(line, s - 20).at).x > 0 ? 1 as const : -1 as const, ...(side === undefined ? {} : { side }) }
-      if ((arms !== undefined && offItsPlace(arms, o, { ...g, off }) > most) || !fits(g, off) || (side !== undefined && steps(S.wing, side, 6).some((x) => offLine(line, byGate(g, g.from * x, 0)).d > S.beside))) continue
+      if ((arms !== undefined && offItsPlace(arms, o, { ...g, off }) > most) || !fits(g, off, small === true ? S.small.road : S.clear.road) || (side !== undefined && steps(S.wing, side, 6).some((x) => offLine(line, byGate(g, g.from * x, 0)).d > S.beside))) continue
       return { area, ...g, arm, along: s, off, ...(dear === undefined ? {} : { dear }), ...(near === true ? { near } : {}), ...(small === true ? { small } : {}) }
     }
     return undefined
@@ -76,9 +76,10 @@ export const keptByGates = (gates: readonly ShutGate[]): Kept[] => gates.flatMap
   ...(g.near === true ? [...steps(...sidesOf(g), 6), ...steps(6, S.sees, 6).map((m) => nearEnd(g) + g.from * m)].map((x) => ({ at: byGate(g, x, (g.off - 3) / 2), radius: Math.max(2.6, (g.off - 3) / 2) })) : []),
 ])
 /** The lamp of its own that burns still behind the fence of one that is `near`, by the end he comes to first: whoever is behind it stands in its light as he comes up the road. It does not reach the road. */
-export const gateLamps = (gates: readonly ShutGate[]): LandLamp[] => gates.flatMap((g) => (g.near !== true ? [] : g.small === true ? S.small.lamps : [S.lamp])
-  // None before the gate's own wall, where the fence is a short one.
-  .filter((l) => Math.abs(nearEnd(g)) - l.in > S.wing + 1).map((l) => ({ at: byGate(g, nearEnd(g) - g.from * l.in, l.out), on: true, ...(g.small === true ? { wide: true as const } : {}) })))
+export const gateLamps = (gates: readonly ShutGate[]): LandLamp[] => gates.flatMap((g) => lampsOf(g).map(({ x, z }) => ({ at: byGate(g, x, z), on: true, ...(g.small === true ? { wide: true as const } : {}) })))
+/** The same in the gate's own frame; none before its wall, where the fence is a short one. */
+export const lampsOf = (g: Pick<ShutGate, 'near' | 'small' | 'from' | 'side'>): readonly { readonly x: number; readonly z: number }[] =>
+  (g.near !== true ? [] : g.small === true ? S.small.lamps : [S.lamp]).filter((l) => Math.abs(nearEnd(g)) - l.in > S.wing + 1).map((l) => ({ x: nearEnd(g) - g.from * l.in, z: l.out }))
 
 /** The post at the road's edge by each, its name on a board that points to it. */
 export const gatePosts = (gates: readonly ShutGate[], lies: Lies): RoadPost[] => gates.map((g, shut) => ({ at: beside(lies, lies.lines[g.arm]!, S.post.map((m) => g.along - m), offLine(lies.lines[g.arm]!, g.at).hand === 1 ? [1, -1] : [-1, 1]), fork: false, arms: [], shut }))
