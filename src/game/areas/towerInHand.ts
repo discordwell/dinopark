@@ -14,6 +14,8 @@ import { handNo } from './isleNo.ts'
 import { ringsOn, type Ring } from './rings.ts'
 
 export interface TowerHand { readonly act: AreaAct | null; readonly tried: Tried | null; readonly lines: readonly string[]; readonly bad: boolean; readonly three: { readonly root: Object3D; dispose(): void }; readonly ground: readonly [number, number, number] | null }
+/** Metres north and west of a platform that its sign stands: over it on the page. */
+const SIGN_M = 16
 /** A zone's site as the zoo's rules read it, one value while the island is the same: its towers are worked out once. */
 const parks = new WeakMap<Isle, Map<Area, FbPark>>()
 const parkOf = (isle: Isle, area: Area): FbPark => {
@@ -23,14 +25,21 @@ const parkOf = (isle: Isle, area: Area): FbPark => {
   if (!park) of.set(area, (park = lent(area, isle.day, isle.cashM)))
   return park
 }
-const GOLD = '#ffb928', RED = '#ed4034'
-/** Broad and gold where one can stand, thin where one kind is missing, a dot of a ring where two are; the one he points at stands out. */
-const ringOf = (t: TowerAt, here: boolean): Pick<Ring, 'colour' | 'opacity' | 'out' | 'broad'> =>
-  t.priceM !== null ? { colour: GOLD, opacity: 1, out: here ? 20 : 17, broad: here ? 7 : 5 } : { colour: here ? RED : GOLD, opacity: here ? 1 : t.have === SCENE_SPECIES - 1 ? 0.8 : 0.5, out: t.have === SCENE_SPECIES - 1 ? 14 : 7, broad: t.have === SCENE_SPECIES - 1 ? 2.5 : 2 }
-function platforms(isle: Isle, on: HeartId, at: TowerAt | null): readonly Ring[] {
+const GOLD = '#ffb928', RED = '#ed4034', EDGE = '#123849', EDGE_M = 1.6
+/** Each platform's place on the island, metres. */
+const placed = (isle: Isle): readonly { readonly area: HeartId; readonly at: TowerAt; readonly x: number; readonly z: number }[] =>
+  isle.areas.flatMap((a) => { const s = areaSpec(a.id); return towerPlaces(parkOf(isle, a)).map((at) => { const p = mid(at.cell); return { area: a.id, at, x: s.x + p.x, z: s.z + p.z } }) })
+/** Broad where one can stand, smaller the more is missing, each with a dark edge, for the walks are as pale as gold; the one he points at is red where none can. */
+function platforms(isle: Isle, on: HeartId, here: TowerAt | null): readonly Ring[] {
   const o = areaSpec(on)
-  return isle.areas.flatMap((a) => { const s = areaSpec(a.id); return towerPlaces(parkOf(isle, a)).map((t): Ring => { const p = mid(t.cell); return { x: p.x + s.x - o.x, z: p.z + s.z - o.z, ...ringOf(t, a.id === on && t.pen === at?.pen) } }) })
+  return placed(isle).flatMap(({ area, at, x, z }): Ring[] => {
+    const mine = area === on && at.pen === here?.pen, out = at.priceM !== null ? 18 : at.have === SCENE_SPECIES - 1 ? 15 : 9, spot = { x: x - o.x, z: z - o.z }
+    return [{ ...spot, colour: EDGE, opacity: 0.9, out: out + EDGE_M, broad: EDGE_M }, { ...spot, colour: mine && at.priceM === null ? RED : GOLD, opacity: 1, out, broad: at.priceM !== null ? 6 : at.have === SCENE_SPECIES - 1 ? 4 : 2.5 }]
+  })
 }
+/** Over the platforms from which the most is seen: how many of the three kinds. */
+export const towerSigns = (isle: Isle): readonly { readonly key: string; readonly text: string; readonly gold: boolean; readonly x: number; readonly z: number }[] =>
+  placed(isle).filter(({ at }) => at.priceM !== null || at.have === SCENE_SPECIES - 1).map(({ area, at, x, z }) => ({ key: `tower:${area}:${at.pen}`, text: `${at.have}/${SCENE_SPECIES}`, gold: at.priceM !== null, x: x - SIGN_M, z: z - SIGN_M }))
 /** The best place on all of his land: where one can stand, else where the least is missing; of two alike the one in the zone he looks at. */
 export function bestTower(isle: Isle, on: HeartId): { readonly area: HeartId; readonly at: TowerAt } | null {
   const worth = (x: { readonly area: HeartId; readonly at: TowerAt }): number => (x.at.priceM !== null ? 10 : x.at.have) + (x.area === on ? 0.5 : 0)

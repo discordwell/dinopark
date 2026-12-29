@@ -221,7 +221,7 @@ import { RED, nestWashes } from './broodHand.ts'
 import { EGG, tipHtml } from './broodUi.ts'
 import { lookoutPiece } from './cliffs.ts'
 import { facesNet, lookoutLines, mastInHand } from './cliffHand.ts'
-import { bestTower, towerInHand, towerRoom } from './towerInHand.ts'
+import { bestTower, towerInHand, towerRoom, towerSigns } from './towerInHand.ts'
 import { startRing } from './trailStart.ts'
 import { houseOn, standsUnder, type Drawn, type Pointed } from './underPointer.ts'
 import { createGroundMarks, type Wash } from './groundMarks.ts'
@@ -1878,6 +1878,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   /** Signs over the ground for it: the best place, or what goes where first and where it stands then. */
   const signsNow = (): UiModel['signs'] => {
+    if (tool?.kind === 'tower') return towerSigns(r.isle)
     // How a trail runs stands by the arch it begins at, till it has begun.
     if (tool?.kind === 'loop' && line.length <= 1) { const s = areaSpec(handOn), g = mid(rideGates(areaOf(r.isle, handOn)!)!.out); return [{ key: 'start', gold: true, text: SAY.loopFrom, x: s.x + g.x - START_M, z: s.z + g.z - START_M }] }
     const p = tool && place && partOf(tool)
@@ -2916,7 +2917,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (lining() && handOn !== active && !handOut && !alive.some((z) => z.id === handOn)) { const f = lines.hand().frame(r.tick, seconds, view.half, (2 * view.half) / Math.max(1, innerHeight), false); farRide.add(f.still, f.moving) }
     // A name that would come only because he points into its pen stays away while he points at a piece of the garden there; and with the garden's tray open one that hangs before the piece goes.
     const thing = press || sits ? null : pointsAt(), siteNow = areaOf(isle, active)?.site, over = siteNow && cellAt(pointer), sign_ = (): number | null | undefined => pointer && signUnder(pointer)?.pen.id
-    const pens = !siteNow || sits ? [] : quiet(siteNow, view.half, { piece: thing?.is.kind === 'piece' ? thing.is.id : null, over: [over === null || over === undefined ? null : siteNow.pens.find((p) => squareCells(p.corner, sideOf(p))?.includes(over))?.id, sign_()], open: inspect?.kind === 'pen' ? inspect.id : null, before: sign_ })
+    // With a tower in the hand the names give way to what is seen from each platform: they hang right over them.
+    const pens = !siteNow || sits ? [] : tool?.kind === 'tower' ? siteNow.pens : quiet(siteNow, view.half, { piece: thing?.is.kind === 'piece' ? thing.is.id : null, over: [over === null || over === undefined ? null : siteNow.pens.find((p) => squareCells(p.corner, sideOf(p))?.includes(over))?.id, sign_()], open: inspect?.kind === 'pen' ? inspect.id : null, before: sign_ })
     // What answers a click is seen to.
     const cursor = toWalk ? 'crosshair' : thing || (over !== null && over !== undefined && !press && !tool && !planting && !lining() && !whole && !looking && (siteNow!.owner[over] ?? -1) >= 0) ? 'pointer' : ''
     if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor
