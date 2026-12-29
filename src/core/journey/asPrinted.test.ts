@@ -184,12 +184,19 @@ it('a road between any of an island’s zones is laid as the paper has it, howev
 }, 120_000)
 
 // 703 (2026-12-29, island 701): two arms of the road out of the breeding zone ended 8 m from each other, each gate in the other's wall, and one went through beside the middle of both.
+// Its zones as they lay: the scripted builder of that number builds another island with every rule of the day that changes.
+const OF_701: readonly ZoneOn[] = [
+  { id: 'landing', squares: [36, 37, 38, 48, 49, 50], halt: { x: 4, y: 0, turn: 'south' } }, { id: 'stables1@1,1', squares: [13, 14, 25], halt: { x: 0, y: 12, turn: 'east' }, land: 'shore' },
+  { id: 'safari1@0,5', squares: [60, 61, 73, 74], halt: { x: 18, y: 5, turn: 'west' }, land: 'shore' }, { id: 'hatchery1@2,2', squares: [26, 27, 28, 39], halt: { x: 15, y: 0, turn: 'south' }, land: 'plain' },
+  { id: 'resort1@3,0', squares: [15], halt: { x: 3, y: 10, turn: 'south' }, land: 'plain' }, { id: 'aviary1@2,4', squares: [51, 62, 63, 64], halt: { x: 12, y: 18, turn: 'north' }, land: 'cliff' },
+  { id: 'townroad1@2,6', squares: [75, 86, 87], halt: { x: 18, y: 4, turn: 'west' }, land: 'plain' },
+]
 it('no two gates of a road on one side of its ground stand nearer than forty metres, on the islands of three players and wherever else a road can lead; and a road he was on before lies as it lay', () => {
-  const his = ([[701, 'squares', 1, 20], [32, 'squares', 1.3, 22], [29, 'zoos', 0.8, 22]] as const).flatMap(([seed, player, purse, days]) => {
+  // Of 701 every road out of that zone, to those a night went to; of the others some of each.
+  const his = [...roadsOn(OF_701).filter(({ from, to }) => from === 'hatchery1@2,2' && to.length > 1 && !to.includes('town') && !to.includes('aviary1@2,4')), ...([[32, 'squares', 1.3, 22], [29, 'zoos', 0.8, 22]] as const).flatMap(([seed, player, purse, days]) => {
     const zoo = landingZoo(seed), { areas, zones } = startJourney(playIsle(seed, { ...zoo, cashM: zoo.cashM * purse }, player, days, { desk: 'good' }).isle), all = roadsOn(zones).filter(({ from, to }) => to.length > 1 && [from, ...to].every((a) => areas.includes(a as HeartId)))
-    // Of 701 every road out of that zone; of the others some of each.
-    return all.filter(({ from }, i) => (seed === 701 ? from === 'hatchery1@2,2' : i % Math.ceil(all.length / 40) === 0))
-  })
+    return all.filter((_, i) => i % Math.ceil(all.length / 40) === 0)
+  })]
   const least = ({ ends }: Lies): number => Math.min(...ends.flatMap((a, i) => ends.slice(i + 1).filter((b) => Math.cos(a.yaw - b.yaw) > 0.7).map((b) => distance(a.at, b.at)))), near: string[] = []
   for (const { from, to, zones } of [...his, ...ROADS.filter(({ to }, i) => to.length > 1 && i % 12 === 0)]) {
     const road = spec(3, from, to, zones), lies = roadLies(road), was = roadLies({ ...road, laidBy: 2 }), name = `${from} to ${to.join()}`
