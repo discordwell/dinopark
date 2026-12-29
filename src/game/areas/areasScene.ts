@@ -64,7 +64,7 @@ export interface AreasScene {
     readonly full: boolean
     readonly skip: number
     readonly held: Held | null
-    /** Something is in the hand. */
+    /** Something is in the hand: the land lies flat, and that of the zones beside it, for there it goes down as well. */
     readonly level: boolean
     /** Seconds of the first speed since the nearest landing, or before it (below nothing); null: no plane about. */
     readonly plane: number | null
@@ -427,7 +427,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
         const s = stageFor(a.area.id), at = areaSpec(a.area.id)
         // One whose turn it is not stands as it was drawn last (createTurns); one not here yet is drawn whatever its turn.
         const by = its.at ?? (s.root.parent === root ? null : { life, seconds })
-        if (by) s.draw(a, by.life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip: -1, held: null, occupied: false, crates, about: its.about, also: its.also, open: true, wall: by.seconds, looks: { x: view.x - at.x, z: view.z - at.z }, quiet: quietPens(a.area.site, view.half, []).map(boardHangs) })
+        if (by) s.draw(a, by.life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip: -1, held: null, occupied: false, crates, about: its.about, also: its.also, open: true, level, wall: by.seconds, looks: { x: view.x - at.x, z: view.z - at.z }, quiet: quietPens(a.area.site, view.half, []).map(boardHangs) })
         if (s.root.parent !== root) root.add(s.root)
         s.root.position.set(at.x - base.x, 0, at.z - base.z)
       }

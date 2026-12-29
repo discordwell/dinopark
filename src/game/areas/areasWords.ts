@@ -321,8 +321,17 @@ export const SAY = {
   /** Safety, where a predator in the hand takes from it. */
   lessSafe: (to: number): string => `Safety drops to ${to}/10: build a security station`,
   toLight: 'Place it on the light squares.',
-  /** Over a plot of another zone of his. `there`: every zone's tray has what is in his hand, so that there it can be built. */
-  partOf: (zone: string, there = false): string => `Part of ${inWords(zone)}${there ? '. Move the map there to build.' : ', another zone of yours.'}`,
+  /** What is in his hand is for this zone, and he holds it over the line into another of his: a ride or a field he has begun there, a house that is moved, a pen that sticks out. */
+  inside: (zone: string): string => `Must be inside ${inWords(zone)}.`,
+  /** Over a zone of his whose tray has none of the kind (handZone.ts). A garden and rides come with its first animals. */
+  noneIn: {
+    garden: (zone: string): string => `No garden in ${inWords(zone)} yet.`,
+    rides: (zone: string): string => `No rides in ${inWords(zone)} yet.`,
+    loop: (zone: string): string => `No riding trail in ${inWords(zone)}.`,
+    net: (zone: string): string => `No net in ${inWords(zone)}.`,
+  },
+  /** With a new one in the hand, over a zone where another lies half laid: a zone has one at a time. */
+  rideBegun: (zone: string): string => `Finish the ride in ${inWords(zone)} first.`,
   /** The thing in hand stands beside the pointer, on the nearest ground that takes it (D294). */
   aside: 'Shown at the nearest free place.',
   /** With a hedge, a wall or trees in hand, for every violet spot at once. */

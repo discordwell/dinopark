@@ -481,6 +481,15 @@ export function createLineHand(host: OneRideHost): LineHand {
       return { k: nextOf.is.k, ticks: nextOf.is.at - now, at: { x: p.x * M, z: p.y * M } }
     },
     mine(at) { mine = at },
+    fresh: () => (inHand && !draft.of && draft.posts.length === 0 ? { kind: 'line', hold: draft } : null),
+    gives() { if (tool.fresh()) { inHand = false; aimKey = '' } },
+    takes(ride) {
+      if (ride.kind !== 'line' || draft.posts.length > 0) return false
+      draft = { ...ride.hold, closed: null }
+      inHand = true
+      aimKey = ''
+      return true
+    },
     holding: () => inHand,
     showing: () => card !== null,
     shelf() {

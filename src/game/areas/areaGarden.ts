@@ -14,15 +14,15 @@ import { SAY } from './areasWords.ts'
 import { likenessOf, setNow, standing, standsInOn, statueFor } from '../../core/areas/parties.ts'
 import { countsOn, isDone, isStatueOf } from '../../core/areas/setBy.ts'
 import { broughtLeft, withBrought } from '../../core/areas/brought.ts'
-import { withStone } from '../../core/areas/stone.ts'
+import { STONE_BOX, withStone } from '../../core/areas/stone.ts'
 import { withAsked } from '../../core/areas/folk.ts'
-import { areaOf, inWords, nameOf, withArea, type Area, type Isle, type Party } from '../../core/areas/state.ts'
+import { areaName, areaOf, inWords, nameOf, withArea, type Area, type Isle, type Party } from '../../core/areas/state.ts'
 import { PARTY_COUNTS, PARTY_ELSEWHERE, PARTY_FROM, PARTY_HAND, PARTY_OF_OTHER, PARTY_VIOLET } from '../../core/view/partyWords.ts'
 import { SCENERY, SPOT, forLooks, type SceneryKind } from '../../core/data/scenery.ts'
 import { PARTY, RESORT, areaSpec, type HeartId } from '../../core/data/areas.ts'
 import { FOR_LOOKS } from '../../core/view/gardenWords.ts'
 import { BROUGHT_TO } from '../../core/view/lineWords.ts'
-import type { Action } from '../../core/frontback/actions.ts'
+import type { Action, Put } from '../../core/frontback/actions.ts'
 import { likeIt } from '../../core/frontback/brought.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { penById, penEnds, type FbPark, type Had } from '../../core/frontback/park.ts'
@@ -37,7 +37,7 @@ import { createGardenHand, type GardenHand } from '../running/gardenHand.ts'
 import { mid } from './areaEntities.ts'
 import { nestWashes } from './broodHand.ts'
 import { tipHtml } from './broodUi.ts'
-import { sxOf, syOf } from '../../core/frontback/pieces.ts'
+import { sxOf, syOf, worthM } from '../../core/frontback/pieces.ts'
 import { ON_THE_VIOLET, gapSays, screenedSays } from './broodWords.ts'
 import type { Held } from './areaStage.ts'
 import type { Wash } from './groundMarks.ts'
@@ -47,15 +47,21 @@ export interface AreaGardenHost {
   pointer(): { readonly x: number; readonly y: number } | null
   isle(): Isle
   active(): HeartId
+  /** The area what is in his hand is for (handZone.ts): the one in view, or the one next door that he points at. */
+  on(): HeartId
   run(): Run | undefined
-  act(action: Action): boolean
+  /** An act on an area's site; and one of its pieces set down in another (acts.ts `replant`). */
+  act(area: HeartId, action: Action): boolean
+  replant(area: HeartId, from: HeartId, piece: number, put: Put): boolean
   play(sound: SoundName, volume?: number): void
-  screenOf(x: number, z: number, y?: number): { x: number; y: number } | null
-  others(): readonly StatueOf[]
-  moments(id: number): readonly Had[]
-  pageOf(x: number, z: number): { x: number; y: number }
-  look(x: number, z: number): void
-  aside(places: readonly { readonly x: number; readonly z: number }[]): void
+  /** Of an area, from its own metres; its animals' statues, by the numbers they go by there. */
+  screenOf(area: HeartId, x: number, z: number, y?: number): { x: number; y: number } | null
+  others(area: HeartId): readonly StatueOf[]
+  moments(area: HeartId, id: number): readonly Had[]
+  asHere(area: HeartId, on: HeartId, pen: number): number
+  pageOf(area: HeartId, x: number, z: number): { x: number; y: number }
+  look(area: HeartId, x: number, z: number): void
+  aside(area: HeartId, places: readonly { readonly x: number; readonly z: number }[]): void
   covered(x: number, y: number): boolean
 }
 
@@ -70,6 +76,8 @@ export interface AreaPlanting {
 
 export interface AreaGarden {
   readonly hand: GardenHand
+  /** What is in hand is for the area in view alone, whatever he points at (gardenHand.ts `bound`). */
+  bound(): boolean
   shelf(): Shelf
   /** The pen a hedge would help, while nothing of the player's hides anything in this area. */
   wanted(): ReturnType<typeof hidesWanted>
@@ -87,18 +95,36 @@ const HIDES: readonly SceneryKind[] = ['hedge', 'wall', 'trees']
 const isHides = (k: SceneryKind): k is HidesKind => HIDES.includes(k)
 
 export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): AreaGarden {
-  /** The area's site with the island's money and day: one value while nothing changes, since readings are kept by it. */
-  let kept: { readonly isle: Isle; readonly at: HeartId; readonly site: FbPark; readonly ride: unknown; readonly park: FbPark } | null = null
+  /** The ground the hand works on in this call: the tray and the card are of the area in view, what is in the hand of the one it is for. */
+  let onto: HeartId | null = null
+  const here = (): HeartId => onto ?? host.active()
+  const there = <T>(does: () => T): T => {
+    const on = host.on(), was = onto
+    if (on !== host.active()) hand.keeps()
+    onto = on
+    try { return does() } finally { onto = was }
+  }
+  /** An area's site with the island's money and day: one value while nothing changes, since readings are kept by it. */
+  const parks = new Map<HeartId, { readonly isle: Isle; readonly site: FbPark; readonly ride: unknown; readonly park: FbPark }>()
   const park = (): FbPark => {
-    const isle = host.isle(), at = host.active()
-    if (kept?.isle === isle && kept.at === at) return kept.park
+    const isle = host.isle(), at = here(), kept = parks.get(at)
+    if (kept?.isle === isle) return kept.park
     const area = areaOf(isle, at)!
     const brought = isle.brought ? broughtLeft(isle) : undefined
     const same = kept?.isle.stone === isle.stone && kept?.site === area.site && kept.ride === area.ride && kept.park.cashM === isle.cashM && kept.park.day === isle.day && kept.park.brought === brought
-    kept = { isle, at, site: area.site, ride: area.ride, park: same ? kept!.park : withAsked(isle, withStone(isle, withBrought(isle, amongOthers(isle, area.id, lent(area, isle.day, isle.cashM), (zone) => SAY.partOf(zone))))) }
-    return kept.park
+    const now = same ? kept!.park : withAsked(isle, withStone(isle, withBrought(isle, amongOthers(isle, area.id, lent(area, isle.day, isle.cashM), SAY.inside(areaName(isle, area.id))))))
+    parks.set(at, { isle, site: area.site, ride: area.ride, park: now })
+    return now
   }
-  const hand = createGardenHand(overlay, { park, run: () => host.run()!, act: host.act, play: host.play, screenOf: host.screenOf, others: host.others, moments: host.moments, ground: host.active, pointer: host.pointer, pageOf: host.pageOf, look: host.look, aside: host.aside, covered: host.covered })
+  const hand: GardenHand = createGardenHand(overlay, {
+    park, run: () => host.run()!, act: (action) => host.act(here(), action), play: host.play, screenOf: (x, z, y) => host.screenOf(here(), x, z, y), others: () => host.others(here()), moments: (id) => host.moments(here(), id), ground: here,
+    asHere: (on, pen) => host.asHere(here(), on as HeartId, pen),
+    over: {
+      worthM(on, id) { const isle = host.isle(), area = areaOf(isle, on as HeartId), p = area?.site.decor?.find((x) => x.id === id); return area && p ? worthM(lent(area, isle.day), p) : 0 },
+      act: (on, id, put) => host.replant(here(), on as HeartId, id, put),
+    },
+    pointer: host.pointer, pageOf: (x, z) => host.pageOf(here(), x, z), look: (x, z, on) => host.look(on as HeartId, x, z), aside: (places) => host.aside(here(), places), covered: host.covered,
+  })
 
   const wanted = (): ReturnType<typeof hidesWanted> => hidesWanted(areaOf(host.isle(), host.active())!.site)
 
@@ -126,7 +152,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
   /** What the piece in hand is to those who would lay (R310): who would be out of a hunter's sight, or of each other's; and the ground the hunters see, in red, with its shadow in it. */
   let nests: { readonly area: Area; readonly decor: FbPark['decor']; readonly lines: readonly string[]; readonly washes: readonly Wash[] } | null = null
   const nestsBy = (after: FbPark): NonNullable<typeof nests> => {
-    const isle = host.isle(), area = areaOf(isle, host.active())!
+    const isle = host.isle(), area = areaOf(isle, here())!
     if (nests?.area === area && nests.decor === after.decor) return nests
     const kind = hand.holding(), { pens } = area.site
     if (!kind || kind === 'take' || SCENERY[kind].body?.from !== 0 || !pens.some((p, i) => pens.slice(i + 1).some((q) => q.species === p.species && mayPair(area, p, q)))) return (nests = { area, decor: after.decor, lines: [], washes: [] })
@@ -138,7 +164,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
    */
   let rooms: { readonly area: Area; readonly decor: FbPark['decor']; readonly lines: readonly string[]; readonly washes: readonly Wash[] } | null = null
   const roomsBy = (after: FbPark): NonNullable<typeof rooms> => {
-    const isle = host.isle(), area = areaOf(isle, host.active())!, kind = hand.holding()
+    const isle = host.isle(), area = areaOf(isle, here())!, kind = hand.holding()
     if (rooms?.area === area && rooms.decor === after.decor) return rooms
     if (!kind || kind === 'take' || !forLooks(after, kind) || !area.resorts.length) return (rooms = { area, decor: after.decor, lines: [], washes: [] })
     const next: Area = { ...area, site: { ...area.site, ...(after.decor ? { decor: after.decor } : {}) } }, was = readIsle(isle).areas.find((a) => a.area.id === area.id)!, is = readIsle(withArea(isle, next)).areas.find((a) => a.area.id === area.id)!
@@ -150,7 +176,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
   /** What the piece in hand is to whoever has written (R395): how many of those he asks for would stand there with it, and the ground on which it counts, in violet; or a statue that stands in for one of two. */
   let letter: { readonly kind: SceneryKind; readonly area: Area; readonly decor: FbPark['decor']; readonly party: Party; readonly lines: readonly string[]; readonly washes: readonly Wash[] } | null = null
   const letterBy = (after: FbPark): NonNullable<typeof letter> | null => {
-    const isle = host.isle(), area = areaOf(isle, host.active())!, kind = hand.holding(), p = isle.party
+    const isle = host.isle(), area = areaOf(isle, here())!, kind = hand.holding(), p = isle.party
     if (!p || !kind || kind === 'take' || !isDone(p)) return null
     // By what is in the hand too: over ground that takes none of them the last thing's words, or its silence, had stayed.
     if (letter?.kind === kind && letter.area === area && letter.decor === after.decor && letter.party === p) return letter
@@ -201,13 +227,15 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
   }
 
   return {
-    hand,
+    // A click and a pull are for the ground he points at; the tray, the card and the plates are of the one in view.
+    hand: { ...hand, click: (point) => there(() => hand.click(point)), drawn: (point, done) => there(() => hand.drawn(point, done)) },
+    bound: () => hand.bound(STONE_BOX),
     shelf: () => hand.shelf(wanted()?.kind ?? null),
     wanted,
-    frame(point, mpp) {
+    frame: (point, mpp) => there(() => {
       const now = hand.frame(point)
       if (!now) { crosses(park(), [], mpp); return null }
-      const kin = nestsBy(now.after), windows = roomsBy(now.after), post = now.ghost.length ? letterBy(now.after) : null, kind = hand.holding(), area = areaOf(host.isle(), host.active())!
+      const kin = nestsBy(now.after), windows = roomsBy(now.after), post = now.ghost.length ? letterBy(now.after) : null, kind = hand.holding(), area = areaOf(host.isle(), here())!
       const shut = kind && kind !== 'take' && isHides(kind) ? rowNow(area, kind) : null, open = shut?.who.length ? gapsBy(area, shut.who, now.after, mpp) : null
       const works = crosses(now.after, now.crossed, mpp)
       return {
@@ -215,7 +243,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
         washes: [...(post?.washes ?? []), ...windows.washes, ...kin.washes, ...(shut?.rows.some((r) => r.length) ? [{ cells: [...new Set(shut.rows.flat())], colour: '#8f63d9', opacity: 0.95, metres: SPOT.metres }] : []), ...washesOf(now.marks)],
         lines: [...(post?.lines ?? []), ...now.lines.map((l) => (l.bad ? `<span class="bad">${esc(l.text)}</span>` : esc(l.text))), ...windows.lines, ...kin.lines, ...(open?.lines ?? [])], three: open?.root ?? works,
       }
-    },
+    }),
     hide() {
       const area = areaOf(host.isle(), host.active())!, kinds: readonly HidesKind[] = ['hedge', 'wall', 'trees']
       const kind = kinds.find((k) => rowNow(area, k).rows.length) ?? 'hedge', first = rowNow(area, kind).rows.find((r) => r.length)
@@ -224,12 +252,12 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
       const at = first.map((s) => ({ x: (sxOf(s) + 0.5) * SPOT.metres, z: (syOf(s) + 0.5) * SPOT.metres }))
       return { x: at.reduce((n, p) => n + p.x, 0) / at.length, z: at.reduce((n, p) => n + p.z, 0) / at.length }
     },
-    row() {
-      const kind = hand.holding(), area = areaOf(host.isle(), host.active())
+    row: () => there(() => {
+      const kind = hand.holding(), on = here(), area = areaOf(host.isle(), on)
       if (!area || !kind || kind === 'take' || !isHides(kind)) return null
       const spots = [...new Set(rowNow(area, kind).rows.flat())], plain = rowLaid(spots, kind).put[0], ours = plain ? likeIt(park().brought, plain)?.n ?? 0 : 0
-      return spots.length ? { priceM: Math.max(0, spots.length - ours) * SCENERY[kind].priceM, lay: () => host.act(rowLaid(spots, kind)) } : null
-    },
+      return spots.length ? { priceM: Math.max(0, spots.length - ours) * SCENERY[kind].priceM, lay: () => host.act(on, rowLaid(spots, kind)) } : null
+    }),
     dispose() { crossed.dispose(); gaps?.dispose(); hand.dispose() },
   }
 }

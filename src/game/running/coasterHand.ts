@@ -602,6 +602,16 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     snap: () => snapped,
     took(id, url) { if (snapped?.id === id) photos.set(id, { url, of: snapped.of, day: host.park().day, riders: snapped.riders, beside: snapped.beside }) },
 
+    fresh: () => (inHand && !hold.station && !hold.of ? { kind: 'coaster', hold } : null),
+    // Not by `leave`: what lies half laid here in chalk would be wiped as he goes by with a drawing.
+    gives() { if (tool.fresh()) { inHand = false; hold = NO_COASTER; aimKey = '' } },
+    takes(ride) {
+      if (ride.kind !== 'coaster' || hold.station || whole || host.park().chalk) return false
+      hold = ride.hold
+      inHand = tried = true
+      aimKey = ''
+      return true
+    },
     holding: () => inHand,
     showing: () => card !== null,
     shelf() {

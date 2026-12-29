@@ -68,6 +68,8 @@ export interface Held {
   readonly pieces: readonly PlacedPiece[]
   /** The riders' line being drawn, in place of the one laid. */
   readonly trail?: { readonly line: readonly number[]; readonly home: boolean }
+  /** Held over the zone next door (handZone.ts): where the corner of that one lies from this one's, metres. */
+  readonly off?: { readonly x: number; readonly z: number }
 }
 
 /** Who is about in the area in view: its guests and keepers on their feet, its animals' own day, and those that are out. */
@@ -361,7 +363,8 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       heldCoat = held?.coat ?? null
       heldLayer.sync((held?.entities ?? []).flatMap((e) => heldFromAfar(e, half)))
       heldPieces(held?.pieces ?? [])
-      laidTrail(held?.trail ? null : a.area.ride, true)
+      heldRoot.position.set(held?.off?.x ?? 0, 0, held?.off?.z ?? 0)
+      laidTrail(held?.trail && !held.off ? null : a.area.ride, true)
       heldTrail(held?.trail?.line ?? null, held?.trail?.home ?? false)
       const grow = Math.min(PLAN_LOOK.guestScale, Math.max(1, half / PLAN_LOOK.guestLifeSizeBelow))
       herds.makeWay(foot ? jeeps.goes() : null)
