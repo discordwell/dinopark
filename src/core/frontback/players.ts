@@ -16,7 +16,7 @@ import {
   H, KIND, N, TURNS, W, animalPriceM, buildingsOf, cellOf, cheb, doorOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, maxXOf, penEnds, plotOnOffer, ringOf, sideOf, squareCells, xOf, yOf,
   type FbPark, type FbPen, type Turn,
 } from './park.ts'
-import { STAR_ROUND, breachesOf, keeperSteps, mendPriceM, mendTurns, pensOf, readPark, scenesOver, largePens, uncoveredPath, weaponsHeld, weaponsNeeded, worksMask } from './rules.ts'
+import { STAR_ROUND, breachesOf, hasKeepers, keeperSteps, mendPriceM, mendTurns, pensOf, readPark, scenesOver, largePens, uncoveredPath, weaponsHeld, weaponsNeeded, worksMask } from './rules.ts'
 import { stepsFrom } from './ways.ts'
 import { ICE_AGE_FROM, nextPart, onProjectGround, standFault } from './iceAge.ts'
 import type { SectionId, Tag } from '../data/frontBack.ts'
@@ -475,7 +475,7 @@ function spotsFor(base: FbPark, side: number, isPen: boolean, ignore = -1, keep 
   const park = ignore >= 0 ? lifted(base, ignore) : base
   const maxX = maxXOf(park)
   const pathF = cachedField(park, 'path')
-  const lanes = isPen && park.round >= STAR_ROUND.kept
+  const lanes = isPen && hasKeepers(park)
   const laneF = lanes ? cachedField(park, 'lane') : null
   const keeper = lanes ? keeperSteps(park) : null
   const works = isPen && park.round >= STAR_ROUND.unspoilt ? worksMask(park) : null
@@ -527,7 +527,7 @@ export function fitsAnywhere(park: FbPark, species: SpeciesId, keep = true): boo
 
 /** The stars a spot would give this species, by the estimate. */
 function starsFor(park: FbPark, s: SpeciesId, spot: Spot): 1 | 2 | 3 {
-  if (park.round < STAR_ROUND.kept || spot.steps < 0 || spot.steps > FB_SPECIES[s].reach) return 1
+  if (!hasKeepers(park) || spot.steps < 0 || spot.steps > FB_SPECIES[s].reach) return 1
   return park.round >= STAR_ROUND.unspoilt && spot.clear ? 3 : 2
 }
 

@@ -121,7 +121,8 @@ export const HELD_BY: Readonly<Record<GaveUp, (n: number) => string>> = {
 export const PEN_SAYS = {
   /** First on the card of every animal, always. */
   fed: 'Fed',
-  notYet: (guests: number): string => `Not fed: keepers come after ${guests} guests.`,
+  /** `now`: guests in the last month. */
+  notYet: (guests: number, now: number): string => `Not fed: keepers come after ${guests} guests (${now} now).`,
   tooFar: (yards: boolean): string => (yards ? 'Not fed: too far from the keeper yard. Build another.' : 'Not fed: too far from the lab. Build a keeper yard.'),
   noLane: 'Not fed: no staff path reaches it.',
   noPath: 'Not fed: no path to its front.',
@@ -163,6 +164,8 @@ export const CARD_WORDS = {
   fence: 'Electric fence',
   /** Said where it is bought, and true to the rule (running/unrest.ts stirsAt): two strangers paid for it again and again, and saw the very animal get out. */
   fenceDoes: `${sum(FB_FENCE.electric.dayM)} a month. Holds fed animals, but not in a storm.`,
+  /** Beside its price where it would do no more than the wire does. */
+  wireDoes: (kind: string): string => `Wire holds a fed ${kind}`,
   crate: 'Move to another zone', here: 'Move within this zone',
   crateDoes: 'Waits in a crate until you place it in the other zone.',
   /** R425: one that runs on a range, off it and into the hand. */

@@ -12,7 +12,7 @@ import type { Case, Fate } from '../control/state.ts'
 import { buildingsOf, penById, type FbPen } from '../frontback/park.ts'
 import { breakOut, endEscape } from '../running/escapes.ts'
 import { talkShare } from '../running/weight.ts'
-import { STEP_TICKS, breakOf, comingOf, isOwed, moment, namedOn, nextOf, owedOf, quieted, steppedOn, type Goes, type Herd, type Next, type Unrest } from '../running/unrest.ts'
+import { STEP_TICKS, breakOf, comingOf, foretold, holdsOf, isOwed, moment, namedOn, nextOf, owedOf, quieted, reckoned, steppedOn, stirsOf, weaker, type Goes, type Herd, type Next, type Unrest } from '../running/unrest.ts'
 import { canGo, hasCurrent, isClosed, outOfMonth, soonerOf, stirsMost, stormsOn, withStorm, type Storm, type Storms } from '../running/storm.ts'
 import { withDeeds } from './deeds.ts'
 import { leftEmpty } from './empty.ts'
@@ -54,6 +54,14 @@ function herdsOf(isle: Isle, tick: number): readonly { readonly area: HeartId; r
   return all.map((x) => (x.area === owed?.area ? { ...x, herd: { ...x.herd, owed: owed.pen } } : x))
 }
 
+/** Every pen of the island by its fence, the weakest first. */
+export const pensByFence = (isle: Isle): readonly { readonly area: HeartId; readonly pen: number }[] => isle.areas.flatMap((a) => holdsOf({ park: a.site, unrest: unrestIn(isle, a.id) }).map((h) => ({ ...h, area: a.id }))).sort(weaker)
+/** Whether a wire fence holds this one for good (running/escapes.ts); under the net nothing gets out at all. */
+export function wireEnough(isle: Isle, area: HeartId, pen: number): boolean {
+  const site = areaOf(isle, area)?.site
+  return site !== undefined && (isle.outs > 0 || (isle.first !== undefined && !(isle.first.area === area && isle.first.pen === pen))) && stirsOf(site).find((s) => s.pen === pen)?.wireDoes === true
+}
+
 /** The storm that is told, over its zone. */
 export type StormOn = Storm & { readonly area: HeartId }
 export const stormOn = (isle: Pick<Isle, 'storms'>): StormOn | undefined => { const s = isle.storms?.now; return s?.area === undefined ? undefined : { ...s, area: s.area } }
@@ -89,9 +97,12 @@ function comesOn(isle: Isle, tick: number): Comes {
   const rest = isle.outs > 0 ? Math.max(0, UNREST.rests - (tick - isle.lastOver) / MONTH_TICKS) : 0
   const herds = herdsOf(isle, tick), soonest = (p: { readonly months: number; readonly near: number }, q: { readonly months: number; readonly near: number }): number => p.months - q.months || q.near - p.near
   const rested = <T extends { readonly months: number }>(g: T): T => (rest > 0 && g.months < rest ? { ...g, months: rest } : g)
-  const first = herds.flatMap(({ area, herd }): NextOut[] => { const n = nextOf(herd); return n ? [{ ...n, area }] : [] }).sort(soonest)[0]
+  const firstOf = (all: typeof herds): NextOut | undefined => all.flatMap(({ area, herd }): NextOut[] => { const n = nextOf(herd); return n ? [{ ...n, area }] : [] }).sort(soonest)[0]
+  const late = moment(isle.seed, isle.outs), since = isle.outs > 0 ? tick - isle.lastOver : null, now_ = firstOf(herds), then = now_ && reckoned(now_, late, since, tick)
+  // Who it is then, and who goes with it (unrest.ts foretold); when it can be, as it stands.
+  const first = now_ && { ...(firstOf(herds.map((x) => ({ ...x, herd: foretold(x.herd, then!) }))) ?? now_), months: now_.months, near: now_.near }
   const storm = stormOn(isle), all = herds.flatMap(({ area, herd }) => comingOf(herd).map((g): GoesOut => ({ ...g, area }))).sort(soonest).map(rested)
-  const { next, ticks } = soonerOf(first ? rested(first) : null, storm, tick, moment(isle.seed, isle.outs), isle.outs > 0 ? tick - isle.lastOver : null, (_, n): NextOut => ({ ...n, area: storm!.area }))
+  const { next, ticks } = soonerOf(first ? rested(first) : null, storm, tick, late, since, (_, n): NextOut => ({ ...n, area: storm!.area }))
   const now: Comes = { tick, next, ticks, all: withStorm(all, storm, tick, (g) => g.area === storm!.area && g.pen === storm!.pen, (_, g): GoesOut => ({ ...g, area: storm!.area })), owed: herds.some(({ herd }) => herd.owed !== null) }
   comes.set(isle, now)
   return now

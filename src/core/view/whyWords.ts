@@ -10,8 +10,9 @@ export const areThey = (who: readonly string[], many: string): string => (who.le
 const at = (who: readonly string[]): string => (who.length === 1 ? who[0]! : `${who.length} pens`)
 
 export const WHY_FEW = {
-  kinds: () => 'Too few kinds of animal',
-  animals: () => 'Too few animals',
+  /** The one animal that would bring the number beside it: "Too few kinds of animal +196" stood there, and the one he bought brought 105 (a41 of the fifteen jobs, 2026-12-29). */
+  kinds: (who: readonly string[]) => `No ${who[0]} yet`,
+  animals: (who: readonly string[]) => `One more ${who[0]}`,
   room: () => 'Too little land',
   hungry: (who: readonly string[]) => `${areThey(who, 'animals')} hungry`,
   works: (who: readonly string[]) => `Staff areas in view: ${at(who)}`,

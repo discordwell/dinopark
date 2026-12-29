@@ -14,7 +14,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { coatParts } from '../../core/data/coatMix.ts'
 import { FB_PLAYERS } from '../../core/data/frontBack.ts'
-import { BUTTON, MENDS_IN, MEND_NOW } from '../../core/view/fbWords.ts'
+import { BUTTON, MENDS_IN, MEND_NOW, animalName } from '../../core/view/fbWords.ts'
 import type { AnimalView } from '../../core/view/runView.ts'
 import type { PenLook, WalkLook } from '../../core/frontback/park.ts'
 import { PEN_WORDS } from '../../core/view/gardenWords.ts'
@@ -314,7 +314,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       // What comes and goes stands last: guests speak and stop speaking, and the buttons must not move for it.
       const does = v.loose ? `<button class="wide" data-action="home" ${tip(CARD_WORDS.homeDoes)}>${esc(CARD_WORDS.home)}</button>` : [
         v.mend ? `<button class="wide wanted" data-action="mend" ${v.mend.affordable ? '' : unpaid(v.mend.priceM)}>${esc(MEND_NOW)}${price(money(v.mend.priceM))}</button>` : spent('mend'),
-        v.fence ? `<button class="${wide}" data-action="fence" ${tip(CARD_WORDS.fenceDoes)} ${v.fence.affordable ? '' : unpaid(v.fence.priceM)}><span>${esc(CARD_WORDS.fence)}${v.fence.safety ? `<small class="${v.fence.safety.good ? 'good' : 'warn'}">${esc(v.fence.safety.text)}</small>` : ''}</span>${price(money(v.fence.priceM))}</button>`
+        v.fence ? `<button class="${wide}" data-action="fence" ${v.fence.enough ? '' : tip(CARD_WORDS.fenceDoes)} ${v.fence.affordable ? '' : unpaid(v.fence.priceM)}><span>${esc(CARD_WORDS.fence)}${v.fence.enough ? `<small>${esc(CARD_WORDS.wireDoes(animalName(v.species).toLowerCase()))}</small>` : v.fence.safety ? `<small class="${v.fence.safety.good ? 'good' : 'warn'}">${esc(v.fence.safety.text)}</small>` : ''}</span>${price(money(v.fence.priceM))}</button>`
           // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).
           : v.fenced && v.unfenceM !== undefined ? `<button class="${wide}${twice.asks('unfence') ? ' sure' : ''}" data-action="unfence" ${tip(CARD_WORDS.fenceDoes)}>${twice.asks('unfence') ? `${esc(CARD_WORDS.unfence)}${v.unfenceM > 0 ? price(`+${money(v.unfenceM)}`) : ''}` : `${esc(CARD_WORDS.fence)}${price('&#10003;')}`}</button>`
             : v.fenced ? `<button class="${wide}" disabled ${tip(CARD_WORDS.fenceDoes)}>${esc(CARD_WORDS.fence)}${price('&#10003;')}</button>` : '',

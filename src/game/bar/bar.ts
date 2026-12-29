@@ -359,7 +359,7 @@ function createPage(overlay: HTMLElement): BarPage {
       case 'do': openBook(null); on.threat(); break
       // What a reason or a pen of the guests' window leads to; the tray after it, for going to a zone shuts one.
       case 'to': openBook(null); on.why(of); play('press'); break
-      case 'short': { const s = view.short().find((x) => x.key === of); openBook(null); if (s?.to) on.why(nextOf(s.key, s.to)); if (s?.tray) openSign(s.tray); play('opens'); break }
+      case 'short': { const s = view.short().find((x) => x.key === of); openBook(null); if (s?.to) on.why(nextOf(s.key, s.to)); if (s?.tray) openSign(s.tray); if (s?.species) on.takes(s.species); play('opens'); break }
       case 'set': if (of === 'settings') KEPT.settings?.(); else if (of === 'sound') change({ muted: !settings().muted }); else change({ ears: settings().ears === 'headphones' ? 'speakers' : 'headphones' }); break
     }
   }

@@ -39,6 +39,9 @@ import { penById, sideOf, type FbPen } from '../../core/frontback/park.ts'
 import { emptyOf, emptyPens } from '../../core/areas/empty.ts'
 import type { Shelf as OwnShelf, Tile, Where } from '../../core/areas/where.ts'
 import type { Holding } from '../../core/areas/eachBrings.ts'
+import type { ViewHelp } from '../../core/areas/viewHelps.ts'
+import { stationSays } from './stationSays.ts'
+import { viewHelpsHtml } from './viewUi.ts'
 import type { Wish } from '../../core/areas/wishes.ts'
 import { BUTTON, PART_NAME, animalName } from '../../core/view/fbWords.ts'
 import { cannot, unpaid } from '../builder/no.ts'
@@ -74,7 +77,7 @@ import { MONEY_CSS, createMoneyTable } from './moneyTable.ts'
 import { hostSees } from '../../core/areas/host.ts'
 import type { ResortOffer } from '../../core/areas/hostOffer.ts'
 import { TOWN_WORDS } from './townPost.ts'
-import { ANIMAL_NOTE, ANIMAL_PLURAL, FLYERS_LIMIT, FLYERS_SAY, HUNT_REST, HUNT_SAYS, HUNT_SPARES, MAST_BRINGS, NO_ROOM_HERE, ROOMS_EMPTY_OF, SAY, SAY_TOWN, SHELF_NAME, SHOWS_IN_VIEW, SIGHT_NAME, VIEW_SAYS, WINDOW_WANTS, askerOf, inARow, type RoomSays } from './areasWords.ts'
+import { ANIMAL_NOTE, ANIMAL_PLURAL, FLYERS_LIMIT, FLYERS_SAY, HUNT_REST, HUNT_SAYS, HUNT_SPARES, MAST_BRINGS, NO_ROOM_HERE, ROOMS_EMPTY_OF, SAY, SAY_TOWN, SHELF_NAME, SHOWS_IN_VIEW, SIGHT_NAME, VIEW_SAYS, askerOf, inARow, type RoomSays } from './areasWords.ts'
 import type { RideReading } from '../../core/areas/ride.ts'
 import type { SkyReading } from '../../core/areas/net.ts'
 import { KEY } from '../../core/view/keyNames.ts'
@@ -178,6 +181,8 @@ export interface UiModel {
   readonly saleFoot: (species: SpeciesId) => string
   readonly born: (species: SpeciesId, genes: Genes) => string
   readonly young: YoungUse
+  /** What would give the hotel whose card is open more to look out on. */
+  readonly views: readonly ViewHelp[]
   /** Who else has written, while it is to be done, is promised or is on (partyView.ts). */
   readonly party: PartyRow | null
   /** One more resort, as the hotel manager offers it (hostUi.ts). */
@@ -806,8 +811,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           place(r.resort.corner, r.resort.side)
           html = `<div class="h"><div class="ic">${buildIcon('resort')}</div><input data-house="${i.id}" maxlength="${RESORT_NAME_MAX}" value="${esc(r.resort.name ?? '')}" placeholder="${r.resort.given ? 'Hotel' : 'Resort'}" aria-label="Name" spellcheck="false">${x}</div><div class="n">${Math.round((r.rooms * m.reading.guests) / Math.max(1, m.reading.rooms))} of ${r.beds} rooms taken, $${r.roomM.toFixed(2)}M each</div>` +
             roomsHtml(m.isle, a, r) +
-            `<div class="${r.views.length ? 'good' : 'dim'}">${r.views.length ? VIEW_SAYS(a.area, r) : 'No view'}</div>${r.views.length < RESORT.viewsMost ? `<div class="dim">${WINDOW_WANTS(r.rooms * RESORT.viewM)}</div>` : ''}` +
-            (r.resort.given ? `<div class="dim">${SAY.givenStands}</div>${m.pictures ? `<div class="r"><button data-a="wall">${esc(TOWN_WORDS.wall)}</button></div>` : ''}` : `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="moveResort" data-id="${i.id}">Move $1M</button><button data-a="pullDown" data-id="${i.id}">Sell +$${RESORT.priceM / 2}M</button>`}</div>`)
+            `<div class="${r.views.length ? 'good' : 'dim'}">${r.views.length ? VIEW_SAYS(a.area, r) : 'No view'}</div>` +
+            (r.resort.given ? `<div class="dim">${SAY.givenStands}</div>${m.pictures ? `<div class="r"><button data-a="wall">${esc(TOWN_WORDS.wall)}</button></div>` : ''}` : `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="moveResort" data-id="${i.id}">Move $1M</button><button data-a="pullDown" data-id="${i.id}">Sell +$${RESORT.priceM / 2}M</button>`}</div>`) + viewHelpsHtml(m.views)
         }
       } else if (i.kind === 'range') {
         const r = a.ranges.find((q) => q.range.id === i.id)
@@ -862,7 +867,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         if (b) {
           place(b.corner, 2)
           const name = b.kind === 'control' ? 'Command center' : b.kind === 'lab' ? 'Keeper yard' : b.kind === 'visitorCenter' ? 'Arrivals hall' : PART_NAME[b.kind as keyof typeof PART_NAME] ?? b.kind
-          html = `<div class="h"><b>${esc(name)}</b>${x}</div>` + (b.kind === 'station' ? `<div>${SAY.stationDoes()}</div><div class="n">Safety ${a.rating}/10; guests like 3 to 7.</div>` : b.kind === 'lab' || b.kind === 'yard' ? `<div>${SAY.yardDoes}</div>` : b.kind === 'control' ? `<div>${SAY.controlDoes}</div>` : '') + ((names) => (names.length ? `<div class="men">${names.map((n) => `<span class="face">${detail[n]?.day ?? ''}</span>`).join('')}<b>${esc(worksHere(names, names.filter((n) => m.outMen.includes(n))))}</b></div>` : ''))(menAt(m.isle, a.area.id, b.id)) + (b.kind === 'yard' || b.kind === 'station' ? `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="move" data-id="${i.id}">Move $1M</button>${b.kind === 'station' ? `<button data-a="guardsGo" data-id="${i.id}">${esc(SAY.guardsGo)} +${money(FB_BUILDING.station.priceM * MOVE.sellShare)}</button>` : ''}`}</div>` : '')
+          html = `<div class="h"><b>${esc(name)}</b>${x}</div>` + (b.kind === 'station' ? `<div>${SAY.stationDoes()}</div>${stationSays(m.isle, a, b.id)}` : b.kind === 'lab' || b.kind === 'yard' ? `<div>${SAY.yardDoes}</div>` : b.kind === 'control' ? `<div>${SAY.controlDoes}</div>` : '') + ((names) => (names.length ? `<div class="men">${names.map((n) => `<span class="face">${detail[n]?.day ?? ''}</span>`).join('')}<b>${esc(worksHere(names, names.filter((n) => m.outMen.includes(n))))}</b></div>` : ''))(menAt(m.isle, a.area.id, b.id)) + (b.kind === 'yard' || b.kind === 'station' ? `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="move" data-id="${i.id}">Move $1M</button>${b.kind === 'station' ? `<button data-a="guardsGo" data-id="${i.id}">${esc(SAY.guardsGo)} +${money(FB_BUILDING.station.priceM * MOVE.sellShare)}</button>` : ''}`}</div>` : '')
         }
       }
     }
@@ -893,7 +898,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         tip.style.top = px(Math.round(to.y))
       } else tipSide = 0
     },
-    account(show = !acctOpen) { acctOpen = show },
+    account(show = !acctOpen) { if (show && !acctOpen) table.opens(); acctOpen = show },
     dispose() { ASIDE.wide = 0; window.removeEventListener('pointerdown', turnsAway, { capture: true }); window.removeEventListener('pointerdown', onElsewhere, { capture: true }); stands.dispose(); el.remove() },
   }
 }

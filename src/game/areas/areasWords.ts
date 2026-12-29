@@ -261,8 +261,6 @@ export const VOICE_SAYS = (area: Area, r: Pick<ResortReading, 'views' | 'sings'>
 export const VIEW_SAYS = (area: Area, r: Pick<ResortReading, 'views' | 'sees' | 'sings'>): string => { const sees = WINDOWS(area, r), voice = VOICE_SAYS(area, r); return `${sees.length ? `View: ${sees.join(', ')}${voice ? '. ' : ''}` : ''}${voice}` }
 /** With a resort in the hand, where a square beside this one gives its windows more (core/areas/windowOver.ts). `names`: as WINDOWS has them, HTML already. */
 export const WINDOW_OVER = (has: number, names: string): string => (has ? `One square over: view of ${names} too` : `One square over: view of ${names}`)
-/** Under a resort in the hand and on its card, while there is room for one more. */
-export const WINDOW_WANTS = (m: number): string => `New animals, rides or water in front: +${money(m)} a month each`
 /** Why the rooms in the hand would bring nobody: as many as want to come have a bed, or the planes are full (day-3, D92: "-0.5M a day"). */
 export const ROOMS_EMPTY = (held: IsleReading['heldBy'], wanted: number, rooms: number): string => (held === 'seats' ? 'Would stay empty: not enough plane seats' : `You already have ${rooms} rooms for ${wanted} guests`)
 

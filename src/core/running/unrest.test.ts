@@ -184,20 +184,28 @@ describe('on the island', () => {
     expect(nextOn(r.isle, r.tick)?.months ?? Infinity).toBeGreaterThan(UNREST.tells)
   }, 60_000)
 
-  it('whoever has met none by the third month meets one, a quiet animal or a runner where there is one', () => {
-    for (const seed of [1, 2, 3]) {
+  // With 0.65 times the money two went where "next" had been one of them till that very moment (704, home/answers, 2026-12-29): so with several purses.
+  it('whoever has met none by the third month meets one, a quiet animal or a runner where there is one, and who is next, and with whom, had been said a good while', () => {
+    let two = 0
+    for (const seed of [1, 2, 3]) for (const purse of [0.65, 1, 1.3]) {
+      const zoo = landingZoo(seed)
+      let told = 0, built: unknown = null
       const met: { kind: string; natures: string[]; month: number; owed: boolean }[] = []
       let named = '', since = new Map<string, number>()
-      playIsle(seed, landingZoo(seed), 'sensible', 6, { desk: 'good', onTick(r) {
-        if (r.escape) { if (met.length < r.isle.outs) { const { area, case: c } = r.escape, site = r.isle.areas.find((a) => a.id === area)!.site; met.push({ kind: c.kind, natures: site.pens.map((p) => WILD[p.species].nature), month: r.tick / MONTH_TICKS, owed: met.length === 0 }); expect(`${area}:${c.pens.join()}`).toBe(named); for (const p of c.pens) expect(r.tick - (since.get(`${area}:${p}`) ?? r.tick)).toBeGreaterThanOrEqual(UNREST.named * MONTH_TICKS - STEP_TICKS) } return }
+      playIsle(seed, { ...zoo, cashM: zoo.cashM * purse }, 'sensible', 6, { desk: 'good', onTick(r) {
+        if (r.escape) { if (met.length < r.isle.outs) { const { area, case: c } = r.escape, site = r.isle.areas.find((a) => a.id === area)!.site; met.push({ kind: c.kind, natures: site.pens.map((p) => WILD[p.species].nature), month: r.tick / MONTH_TICKS, owed: met.length === 0 }); expect(`${area}:${c.pens.join()}`).toBe(named); if (c.pens.length > 1) two++; expect(r.tick - told, named).toBeGreaterThanOrEqual(STEP_TICKS * 2); for (const p of c.pens) expect(r.tick - (since.get(`${area}:${p}`) ?? r.tick)).toBeGreaterThanOrEqual(UNREST.named * MONTH_TICKS - STEP_TICKS) } return }
         since = new Map(comingOn(r.isle, r.tick).map((g) => [`${g.area}:${g.pen}`, since.get(`${g.area}:${g.pen}`) ?? r.tick]))
         const n = nextOn(r.isle, r.tick)
-        named = n ? `${n.area}:${n.pens.join()}` : ''
+        const is = n ? `${n.area}:${n.pens.join()}` : ''
+        // It may be another once he has built, and else only as one is over.
+        if (is !== named || built === null) { if (r.isle.areas === built || built === null) told = r.tick; named = is }
+        built = r.isle.areas
         if (n) expect(nextOut(r.isle, r.tick)!.case.pens).toEqual(n.pens)
       } })
       expect(met.length).toBeGreaterThan(0)
       expect(met[0]!.month).toBeLessThan(UNREST.islandFirst + UNREST.owed + UNREST.within + 0.6)
       for (let i = 1; i < met.length; i++) expect(met[i]!.month - met[i - 1]!.month).toBeGreaterThanOrEqual(UNREST.rests)
     }
+    expect(two).toBeGreaterThan(2)
   }, 240_000)
 })

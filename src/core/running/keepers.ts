@@ -9,7 +9,7 @@ import { ARMOURY, FB_BUILDING, FB_FENCE, FB_SPECIES } from '../data/frontBack.ts
 import { RUN_KEEPERS } from '../data/running.ts'
 import { reading } from '../frontback/hand.ts'
 import { doorOf, isLane, penById, penEnds, type FbBuilding, type FbPark } from '../frontback/park.ts'
-import { STAR_ROUND } from '../frontback/rules.ts'
+import { hasKeepers } from '../frontback/rules.ts'
 import { nextCell, stepsFrom } from '../frontback/ways.ts'
 import { MONTH_TICKS, isAt } from './clock.ts'
 import { spend, type Keeper, type Run } from './state.ts'
@@ -71,7 +71,7 @@ export function billsOf(park: FbPark): Bills {
   let out = bills.get(park)
   if (!out) {
     let keepersM = 0
-    if (park.round >= STAR_ROUND.kept) {
+    if (hasKeepers(park)) {
       for (const b of park.buildings) keepersM += FB_BUILDING[b.kind].upkeepM + (b.armoury ? ARMOURY.upkeepM : 0)
       for (const p of reading(park).pens) if (p.lack === 'bowl') keepersM += RUN_KEEPERS.vetM
     }
@@ -87,7 +87,7 @@ export const billsM = (park: FbPark): number => { const b = billsOf(park); retur
 export function keepersTick(run: Run): void {
   const { park } = run
   if (!run.offers) { const { keepersM, fencesM, ridesM } = billsOf(park); spend(run, billsM(park) / MONTH_TICKS, { wages: keepersM / MONTH_TICKS, guards: fencesM / MONTH_TICKS, upkeep: ridesM / MONTH_TICKS }) }
-  if (park.round >= STAR_ROUND.kept && RUN_KEEPERS.rounds.some((share) => isAt(run.tick, share))) {
+  if (hasKeepers(park) && RUN_KEEPERS.rounds.some((share) => isAt(run.tick, share))) {
     const fed = feeds(park)
     for (const y of yardsOf(park)) {
       const door = doorOf(y), pens = fed.get(y.id) ?? [], whose = (id: number): number | undefined => penById(park, id)?.carer
