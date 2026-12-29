@@ -46,9 +46,9 @@ const VOICE: Readonly<Record<Want['kind'], Voice>> = {
 export const FURTHER_WORDS = {
   /** On the strip, until the post comes. */
   open: 'Extra goal',
-  now: (m: number): string => `Take ${sum(m)} now`,
+  now: (m: number): string => `Take ${sum(m)}`,
   come: 'Invite them',
-  back: (m: number): string => `Take ${sum(m)} now`,
+  back: (m: number): string => `Take ${sum(m)}`,
   coming: (month: number, wants: string): string => `They come at the end of ${monthNamed(month)} ${wants}.`,
   pays: (moreM: number, elseM: number): string => `They pay ${sum(moreM)} if they see it, else ${sum(elseM)}.`,
   /** What they would come for. */

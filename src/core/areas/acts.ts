@@ -750,7 +750,7 @@ function standHouse(area: Area, name: string, side: number, a: { readonly corner
     if (ridden.has(c)) return { code: 'ride', cell: c }
     if (gates.has(c)) return { code: 'gate', cell: c }
     if (area.sky && shadeOf(area)[c]) return { code: 'net', cell: c }
-    if (draft.terrain[c] !== 'open') return { code: 'ground', cell: c }
+    if (draft.terrain[c] !== 'open') return { code: draft.terrain[c] === 'forest' ? 'wood' : 'ground', cell: c }
     if (draft.kind[c] !== KIND.free) return { code: 'occupied', cell: c }
   }
   const id = was ?? draft.nextId++, door = resortDoor({ corner: a.corner, side, turn: a.turn })
@@ -826,7 +826,7 @@ function lookout(area: Area, a: Extract<AreaAct, { do: 'lookout' }>, done: (next
     if (ridden.has(c)) return no({ code: 'ride', cell: c })
     if (gates.has(c)) return no({ code: 'gate', cell: c })
     if (shade[c]) return no({ code: 'net', cell: c })
-    if (draft.terrain[c] !== 'open') return no({ code: 'ground', cell: c })
+    if (draft.terrain[c] !== 'open') return no({ code: draft.terrain[c] === 'forest' ? 'wood' : 'ground', cell: c })
     if (draft.kind[c] !== KIND.free) return no({ code: 'occupied', cell: c })
   }
   const id = was?.id ?? draft.nextId++, l = { id, corner: a.corner, turn: a.turn }, stair = stairOf(l)

@@ -38,7 +38,7 @@ export function zooLetters(run: Run): Letter[] {
   const out: Letter[] = [], ask = askView(run), round = run.park.round, further = furtherView(run)
   if (ask) {
     const { from, says } = LETTER[ask.party], grantM = RUN_ROUNDS[round]!.grantM * run.park.grantShare
-    out.push({ key: `ask:${round}`, from, says: `${count(ask.ask)} guests a month by ${monthNamed(ask.byDay)}.`, picture: seal(ask.party), whole: restOf(run, says), ...(grantM > 0 ? { pays: PAYS(grantM) } : {}) })
+    out.push({ key: `ask:${round}`, from, says: `${count(ask.ask)} guests a month by the end of ${monthNamed(ask.byDay)}.`, picture: seal(ask.party), whole: restOf(run, says), ...(grantM > 0 ? { pays: PAYS(grantM) } : {}) })
   }
   if (run.stage === 'rounds' && run.sealed) {
     const party = ROUNDS[run.sealed.round]!.partyId

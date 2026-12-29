@@ -87,6 +87,7 @@ const NO: { readonly [C in Refusal['code']]: By<C> } = {
   'off-site': () => NO_WHY.land,
   'parcel-closed': () => NO_WHY.landYet,
   ground: () => NO_WHY.ground,
+  wood: () => NO_WHY.wood,
   occupied: (r, { park }) => taken(park, r.cell),
   'touches-pen': () => NO_WHY.pens,
   'front-blocked': () => NO_WHY.front,

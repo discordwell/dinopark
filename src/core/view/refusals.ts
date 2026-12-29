@@ -14,6 +14,7 @@ export const NO_WHY = {
   land: 'Not your land.',
   landYet: 'Not your land yet.',
   ground: 'Needs flat, dry ground.',
+  wood: 'Trees are in the way.',
   taken: 'Something is in the way.',
   inTheWay: (thing: string): string => `${capital(thing)} is in the way.`,
   pens: 'Leave 1 free square between pens.',
@@ -59,6 +60,7 @@ export function handNo(code: Refusal['code'], turned = false): string | null {
     case 'off-site': return NO_WHY.land
     case 'parcel-closed': return NO_WHY.landYet
     case 'ground': return NO_WHY.ground
+    case 'wood': return NO_WHY.wood
     case 'occupied': return NO_WHY.taken
     case 'touches-pen': return NO_WHY.pens
     case 'front-blocked': return turned ? NO_WHY.sides : NO_WHY.front

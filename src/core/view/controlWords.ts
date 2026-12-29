@@ -28,15 +28,23 @@ export const CALLS = {
   /** One that only eats leaves: over the button that clears. */
   quiet: (it: string): string => `Clear the guests around ${it}. Keepers then bring it back.`,
 } as const
+/** On a team's card, before the seconds till it is where it was sent. */
+export const THERE_IN = 'there in'
 /** On a team's card while it is on the road, or at it. */
 export const TEAM_IS = { nobody: 'all hurt', noWay: 'no route' } as const
 /** Under an animal, by what it is about: behind the keepers, asleep, or walking home by itself. */
 export const BEAST_IS = { follow: 'Following the keepers', asleep: 'Asleep', in: 'Returning to its pen' } as const
 /** By a gate the pointer is on. */
 export const GATE_IS = { open: 'Shut it', shut: 'Open it', broken: 'Broken' } as const
-/** One line for each death, afterwards, on the bill (R450): what could have been done, as a fact. No line praises him where nobody died. `team`: as its card has it. */
-export const DEATH_SAYS = (d: Death, name: string, team: string): string => (d.fault === 'hard' ? `${team} had ${d.seconds === 1 ? '1 second' : `${d.seconds} seconds`} to kill ${name}${d.darts ? ', but were set to Stun' : ''}.`
-  : d.fault === 'little' ? `${name} killed a guest before guards could arrive.` : `${name} killed a guest. ${d.metres === undefined ? 'No guards were ready.' : `Nearest guards: ${squares(d.metres)} away.`}`)
+/** What the bill says of the deaths (R450): who, how many, and what could have been done, as a fact. No line praises him where nobody died. `team`: as its card has it. */
+export const DEATH_SAYS = (d: Death, name: string, team: string, n = 1): string => ((who) => (d.fault === 'hard' ? `${who}. ${team} had ${d.seconds === 1 ? '1 second' : `${d.seconds} seconds`} to kill it${d.darts ? ', but were set to Stun' : ''}.`
+  : d.fault === 'little' ? `${who} before guards could arrive.` : `${who}. ${d.metres === undefined ? 'No guards were ready.' : `Nearest guards: ${squares(d.metres)} away.`}`))(`${name} killed ${n === 1 ? 'a guest' : `${n} guests`}`)
+/** Those that were alike in one line, with how many they were: "4 dead" stood over three lines of one each (2026-12-29). Together they are all who died. */
+export function deathLines(deaths: readonly Death[], name: (pen: number) => string, team: (building: number | undefined) => string): readonly { readonly n: number; readonly text: string }[] {
+  const alike = new Map<string, Death[]>()
+  for (const d of deaths) { const as = DEATH_SAYS(d, name(d.pen), team(d.team)); alike.set(as, [...(alike.get(as) ?? []), d]) }
+  return [...alike.values()].map((all) => ({ n: all.length, text: DEATH_SAYS(all[0]!, name(all[0]!.pen), team(all[0]!.team), all.length) }))
+}
 /** A distance as he builds in it. */
 const squares = (metres: number): string => { const n = Math.max(1, Math.round(metres / CELL_WORLD_METRES)); return n === 1 ? '1 square' : `${n} squares` }
 /** Beside the counts, at the top and on the bill. */

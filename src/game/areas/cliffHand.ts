@@ -91,6 +91,6 @@ export function lookoutLines(a: AreaReading, id: number): string[] {
   return [
     `<span class="n">Sees ${l.sees.length} of ${s.cells.length} squares of net</span>`,
     ...(twice > 0 ? [`<span class="dim">${twice === l.sees.length ? 'All' : twice} seen from another lookout already</span>`] : []),
-    ...(s.shows.length && l.fresh ? [`Pteranodons ${s.shows.map((x) => SHOW_SAYS[x]).join(', ')}`] : []),
+    ...(s.shows.length && l.fresh ? [`Guests see pteranodons ${s.shows.map((x) => SHOW_SAYS[x]).join(', ')}`] : []),
   ]
 }

@@ -37,7 +37,7 @@ const pictured = (url: string | null): string => (url ? `<img src="${esc(url)}" 
 /** Those who wait for a yes or a no, each under a key of its own (`offers`), and what the people who run a place would like. */
 export function isleLetters(isle: Isle, offers: readonly (readonly [key: string, view: OfferView | null])[], wishes: readonly Ask[], party: PartyRow | null, resort: ResortOffer | null, portrait: (l: Lost) => string | null): Letter[] {
   const out: Letter[] = [], ask = letterNow(isle)
-  if (ask) out.push({ key: `ask:${ask.id}`, from: LETTER_FROM[ask.id], says: `${count(ask.ask)} ${GUESTS_AT_ONCE} by ${monthNamed(isle.since + isle.letter.by)}.`, mark: ask.id, pays: PAYS(ask.paysM) })
+  if (ask) out.push({ key: `ask:${ask.id}`, from: LETTER_FROM[ask.id], says: `${count(ask.ask)} ${GUESTS_AT_ONCE} by the end of ${monthNamed(isle.since + isle.letter.by)}.`, mark: ask.id, pays: PAYS(ask.paysM) })
   for (const [key, v] of offers) {
     if (!v) continue
     out.push({
@@ -45,7 +45,7 @@ export function isleLetters(isle: Isle, offers: readonly (readonly [key: string,
       answers: [...(v.yes === null ? [] : [{ what: 'yes', says: v.yes, ...(v.sure ? { sure: v.sure } : {}) }]), ...(v.later ? [{ what: 'later', says: v.later }] : []), { what: 'no', says: v.no }],
     })
   }
-  if (party) out.push({ key: 'party', from: party.from, says: party.text, pays: `+${money(party.paysM)}`, ...((face) => (face ? { picture: face } : {}))(party.species ? animalHead(party.species) : partyPicture(party.from)), ...(party.costs || party.missing || party.gives ? { whole: `<p>${esc([party.costs, party.gives && `${party.gives}.`, party.missing && `${party.missing}.`].filter(Boolean).join(' '))}</p>` } : {}), goes: true })
+  if (party) out.push({ key: 'party', from: party.from, says: party.text, ...(party.agreed ? { agreed: true as const } : {}), pays: `+${money(party.paysM)}`, ...((face) => (face ? { picture: face } : {}))(party.species ? animalHead(party.species) : partyPicture(party.from)), ...(party.costs || party.missing || party.gives ? { whole: `<p>${esc([party.costs, party.gives && `${party.gives}.`, party.missing && `${party.missing}.`].filter(Boolean).join(' '))}</p>` } : {}), goes: true })
   if (resort) out.push({ key: `resort:${resort.area}`, from: HEAD.landing, says: `${SAY_HOST.wanting(resort.beds)}. ${SAY_HOST.one(areaOf(isle, resort.area)!, resort.planes)}: ${money(resort.priceM)}.`, picture: buildIcon('resort'), answers: [{ what: 'show', says: 'Show me' }, { what: 'leave', says: SAY_HOST.leave }] })
   for (const l of isle.lost ?? []) {
     const m = fetchM(l.animal.species)

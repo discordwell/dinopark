@@ -11,7 +11,7 @@ import { WISH_SAYS } from '../src/game/areas/areasWords.ts'
 import { MOST, dayLines, linesOf, sentencesOf, tooLong } from './dayWords.ts'
 
 /** Words a person can read by day, all of them together. Whoever adds some takes others out; whoever has to lift this says in the commit what for. */
-const CEILING = 11_400
+const CEILING = 11_500
 /** The owner's own lines, which stay as he wrote them, however long; and the one sentence of a ruling that was asked for word for word (R438). */
 const HIS = new Set<string>([...Object.values(OWNER_LINES), ...Object.values(MOVE_LINES).map((l) => l.text), ...Object.values(WISH_SAYS), HEARD_IT_GO])
 

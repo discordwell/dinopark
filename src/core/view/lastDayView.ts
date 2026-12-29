@@ -104,7 +104,7 @@ const T = {
   sooner: (name: string): string => `Move ${name} up`,
   nobody: 'No parade.',
   /** Over a row of names: whose pen, or which ride. */
-  sky: 'Fireworks over',
+  sky: 'Fireworks above:',
   each: (m: string): string => `${m} each`,
   ride: 'Ride at the end',
   noRide: 'None',

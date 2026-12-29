@@ -34,7 +34,7 @@ export function blockedUnder(park: FbPark, held: Held, corner: number): number[]
   return (squareCells(corner, sideOfHeld(park, held)) ?? []).filter((c) => !groundTakes(park.terrain[c]!, isPen(park, held)) || (park.kind[c] !== KIND.free && park.owner[c] !== own))
 }
 
-const STANDS: ReadonlySet<Refusal['code']> = new Set(['occupied', 'ground', 'house', 'low', 'tall', 'glass'])
+const STANDS: ReadonlySet<Refusal['code']> = new Set(['occupied', 'ground', 'wood', 'house', 'low', 'tall', 'glass'])
 /** What a ride in hand would stand on or strike, all the squares it has: they are reddened, for the line beside the hand says only that something is in the way. */
 export function struck(park: FbPark, fault: Refusal): number[] {
   if (!STANDS.has(fault.code) || !('cell' in fault) || fault.cell < 0) return []

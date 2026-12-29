@@ -69,7 +69,7 @@ const ISLAND = [
     table(['*Variety*: zones that show a kind', 'It brings'], ['First', percent(SEEN_BEFORE[0])], ['Second', percent(SEEN_BEFORE[1])], ['Third', percent(SEEN_BEFORE[2])], ['Later ones', percent(SEEN_BEFORE[3])]),
     table(['*Distance*: their hotel is', 'Guests who come'], ['In the same zone', percent(ROAD.share[0])], ['Up to 1 plot away', percent(ROAD.share[1])], ['2 or 3 plots away', percent(ROAD.share[2])], ['4 or 5 plots away', percent(ROAD.share[3])], ['Farther', percent(ROAD.share[4])]),
     points(
-      `A popular ride brings back up to ${share(RIDES_GIVE.knownMost)} of those the distance keeps away.`,
+      `A popular ride wins back up to ${share(RIDES_GIVE.knownMost)} of the guests lost to distance.`,
       'A hotel manager who looks after rooms and planes buys larger planes with your money. You can change this under Buildings.')),
 
   article('safety-of-a-zone', 'Safety of a zone',

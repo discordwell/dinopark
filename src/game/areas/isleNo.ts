@@ -5,10 +5,11 @@
 import type { AreaAct, AreaRefusal } from '../../core/areas/acts.ts'
 import { OWN_DAY_NO } from '../../core/view/ownDayView.ts'
 import { lent } from '../../core/areas/site.ts'
-import { areaOf, type Area, type Isle } from '../../core/areas/state.ts'
+import { areaName, areaOf, zoneOn, type Area, type Isle } from '../../core/areas/state.ts'
 import { HATCHERY, NET, RANGE, type HeartId } from '../../core/data/areas.ts'
 import type { Refusal } from '../../core/frontback/actions.ts'
-import { KIND, isPath } from '../../core/frontback/park.ts'
+import { KIND, isPath, xOf, yOf } from '../../core/frontback/park.ts'
+import { blockOf, blockSquares, holders, squareOfCell } from '../../core/squares/zones.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { noSays, type Purse } from '../../core/view/noWords.ts'
 import { NO_WHY, handNo as zooNo } from '../../core/view/refusals.ts'
@@ -57,9 +58,16 @@ const OWN: { readonly [C in Own]: By<C> } = {
   room: (r, { a }) => (a.do === 'mast' ? `The net would hold only ${r.room} of ${r.have} pteranodons.` : r.room >= NET.flyersMost ? `Only ${NET.flyersMost} pteranodons per zone.` : 'The net is full: add a mast.'),
 }
 
+/** A plot in this zone's frame that is another zone's of his: "Not your land yet." was said of it, under his own net (the strangers' pictures 62 and 66, 2026-12-29). Null of any other ground. */
+function elsewhere(isle: Isle, a: AreaAct, r: AreaRefusal): string | null {
+  if (r.code !== 'parcel-closed' || !('area' in a)) return null
+  const plot = blockSquares(blockOf(a.area as HeartId))[squareOfCell(xOf(r.cell), yOf(r.cell))], whose = plot === undefined ? undefined : holders(isle.areas.map(zoneOn)).get(plot)
+  return whose === undefined || whose === a.area ? null : `Part of ${areaName(isle, whose).replace(/^The /, 'the ')}. Move the map there to build.`
+}
+
 /** Beside what is in hand; `turnsItself`: every way round was tried there. */
 export const handNo = (isle: Isle, a: AreaAct, r: AreaRefusal, turnsItself = false): string =>
-  r.code === 'cash' ? NO_WHY.cash(money(r.priceM), money(isle.cashM)) : r.code in OWN ? isleNo(isle, a, r) : zooNo(r.code as Refusal['code'], turnsItself) ?? isleNo(isle, a, r)
+  r.code === 'cash' ? NO_WHY.cash(money(r.priceM), money(isle.cashM)) : r.code in OWN ? isleNo(isle, a, r) : elsewhere(isle, a, r) ?? zooNo(r.code as Refusal['code'], turnsItself) ?? isleNo(isle, a, r)
 
 /** At the thing pressed: a sentence for every refusal there is. */
 export function isleNo(isle: Isle, a: AreaAct, r: AreaRefusal, purse: Purse = islePurse(isle)): string {
@@ -72,5 +80,5 @@ export function isleNo(isle: Isle, a: AreaAct, r: AreaRefusal, purse: Purse = is
   }
   // What is in the way is called by the island's own names for it.
   if (area && r.code === 'occupied') { const k = area.site.kind[r.cell]!; return NO_WHY.inTheWay(isPath(k) ? 'a path' : k === KIND.lane ? 'a staff path' : THING(area, area.site.owner[r.cell]!)) }
-  return noSays(area ? lent(area, isle.day) : lent(isle.areas[0]!, isle.day), a.do === 'site' ? a.action : null, r as Refusal, purse)
+  return elsewhere(isle, a, r) ?? noSays(area ? lent(area, isle.day) : lent(isle.areas[0]!, isle.day), a.do === 'site' ? a.action : null, r as Refusal, purse)
 }

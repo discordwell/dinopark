@@ -5,7 +5,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { statueOf } from '../frontback/pieces.ts'
-import { PIECE_NAME, PLATE, PRETTY_SAYS, RESTING } from './gardenWords.ts'
+import { PIECE_NAME, PLATE, PRETTY_SAYS, RESTING, SCREENS } from './gardenWords.ts'
 import { momentTold } from './momentWords.ts'
 import { onTheSpot } from '../frontback/moments.ts'
 import { BRIDGE, FB_FENCE, FB_SPECIES, MOVE, NEAR_MISS, NOVELTY, ROUNDS, TOWER, type PartyId } from '../data/frontBack.ts'
@@ -390,7 +390,8 @@ export function penSays(run: Run, pen: number): PenSaysView | null {
   if (r?.broken) return { count, held: !r.seen ? { icon: 'path', text: PEN_SAYS.downUnseen } : !r.kept ? { icon: 'bowl', text: PEN_SAYS.downHungry } : { icon: 'shut', text: PEN_SAYS.down } }
   if (r?.lack === 'path' || !s) return { count, held: { icon: 'path', text: PEN_SAYS.path } }
   if (s.lack === 'bowl') return { count, held: { icon: 'bowl', text: PEN_SAYS.bowl } }
-  if (s.lack === 'eye') return { count, held: { icon: 'eye', text: PEN_SAYS.eye } }
+  const by = s.lack === 'eye' ? screenKind(park, pen) : null
+  if (s.lack === 'eye') return { count, held: { icon: 'eye', text: PEN_SAYS.eye(by ? SCREENS[by] : null) } }
   const worst = now ? worstOf(now.gaveUp) : null
   const d = run.draw.get(pen)
   if (worst && now && worst.n * 10 > now.looked) return { count, held: { icon: worst.why, text: [HELD_BY[worst.why](worst.n), worst.why === 'full' ? roomHelps(park, pen) : ''].filter(Boolean).join(' ') } }

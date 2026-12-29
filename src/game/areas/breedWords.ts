@@ -146,7 +146,8 @@ export function stepSays(s: Step, species: SpeciesId, lab: boolean): { readonly 
     case 'two': return only(`Needs a pair: buy a ${kind}.`)
     case 'missing': return only(lacks(s.what))
     case 'pair': {
-      const pair = `Breed ${s.a.name} with ${s.b.name}${[s.a, s.b].some((o) => o.wait > 0) ? ', once grown up' : ''}`
+      const waits = [s.a, s.b].filter((o) => o.wait > 0).map((o) => o.name)
+      const pair = `${s.first ? 'First breed' : 'Breed'} ${s.a.name} with ${s.b.name}${waits.length ? `, once ${waits.join(' and ')} ${waits.length > 1 ? 'are' : 'is'} grown up` : ''}`
       // What nobody here has is said first where it is for sale now, for one click brings it; the pair is what goes on meanwhile.
       const sale = s.besides?.from === 'sale' ? `${lacks(s.besides)} ` : '', then = [...(s.besides && !sale ? [lacks(s.besides)] : []), ...(s.help ? [`With the lab: ${oneIn(s.help.oneIn)}.`] : [])]
       // The chance of all of it at once gets smaller the more is asked for: what stands there is the egg that comes nearer (breeds-1, breeds-3: "one in 16", then "one in 60", after things had got better).
