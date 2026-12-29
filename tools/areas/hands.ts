@@ -239,18 +239,25 @@ await driveBuild(6000, async (page, url) => {
       const ends = [line.posts[0]!, line.posts.at(-1)!] as const, foot = (p: FarPost, m: number): { x: number; z: number } => { const s = areaSpec(p.zone), q = postAt(p.post), t = p.post.what === 'station' ? { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[p.post.turn] : 0; return { x: s.x + q.x * M + Math.sin(t) * m, z: s.z + q.y * M + Math.cos(t) * m } }
       await page.evaluate(() => { const r = (window as Hooked).__areas!.run() as unknown as { isle: Isle }; r.isle = { ...r.isle, cashM: 900 } })
       const laid = await act({ do: 'far', what: 'lay', id: null, posts: line.posts, ring: false, set: { open: true } }), what = `a gondola of ${line.all.toFixed(0)} m from ${ends[0].zone} to ${ends[1].zone}, ${line.wild.toFixed(0)} m of it over nobody's land`
+      /** In a small window, where he only waits or sits: with no graphics card a picture of the whole one takes a second. */
+      const small = async (goes: () => Promise<void>): Promise<void> => { const size = page.viewportSize()!; await page.setViewportSize({ width: 320, height: 192 }); await goes(); await page.setViewportSize(size); await step(0.1) }
+      /** Till those words stand there, or do not. */
+      const till = (w: string, stands: boolean): Promise<void> => small(() => page.evaluate(({ w, stands }) => {
+        const g = (window as Hooked).__areas!, says = (): boolean => [...document.querySelectorAll('.seat-says b.on')].some((e) => (e.textContent ?? '').includes(w))
+        for (let i = 0; i < 6000 && says() !== stands; i++) g.step(0.1)
+      }, { w, stands }))
       /** Down before a station, up its stairs, and into a cabin that has just come in. */
       const boards = async (p: FarPost): Promise<boolean> => {
         if (!(await down(foot(p, 25))) || !(await walks(foot(p, 9.5)))) return false
-        for (let i = 0; i < 900 && (await told()).includes('get on'); i++) await step(0.5)
-        for (let i = 0; i < 900 && !(await told()).includes('get on'); i++) await step(0.5)
+        await till('get on', false)
+        await till('get on', true)
         await page.keyboard.press('KeyE'); await step(2)
         return (await told()).includes('get off')
       }
       if (!laid || !(await boards(ends[0]))) { await shot('fails-cross-boards'); says(false, `${what}: ${laid ? `nothing takes him: "${await told()}"` : 'it cannot be laid'}`) }
       else {
-        while ((await told()).includes('get off')) await step(0.5)
-        for (let i = 0; i < 1200 && !(await told()).includes('get off'); i++) await step(0.5)
+        await till('get off', false)
+        await till('get off', true)
         await page.keyboard.press('KeyE'); await step(1.6)
         const zone = await tray(), at = await where(), stands = foot(ends[1], 0), off = Math.hypot(at.x - stands.x, at.z - stands.z), down_ = await walks(foot(ends[1], 25)), low = (await where()).feet
         await page.keyboard.press('Escape'); await step(1.6)
@@ -259,8 +266,11 @@ await driveBuild(6000, async (page, url) => {
         if (!(await boards(ends[1]))) says(false, `${what}: nothing takes him back`)
         else {
           let p = await where()
-          for (let i = 0; i < 1200 && (areaUnder(await isle(), p) || (await told()).includes('get off')); i++) { await step(0.5); p = await where(); if (line.wild < 1 && i > 60) break }
-          const nearest = zonesRound(await isle(), p)[0]!
+          const lies = await isle()
+          await till('get off', false)
+          await small(async () => { for (let i = 0; i < 1200 && areaUnder(lies, p); i++) { await step(0.5); p = await where(); if (line.wild < 1 && i > 60) break } })
+          p = await where()
+          const nearest = zonesRound(lies, p)[0]!
           await page.keyboard.press('Escape'); await step(1.6)
           const up = await viewed(), over = await tray()
           says(!(await on()) && Math.hypot(up.x - p.x, up.z - p.z) < 12 && over === nearest.id, `${what}: Escape at ${p.x.toFixed(0)},${p.z.toFixed(0)}, ${nearest.metres.toFixed(0)} m from any land of his, brings him up over that place, ${Math.hypot(up.x - p.x, up.z - p.z).toFixed(0)} m off, and the zone in view is ${over}, the nearest is ${nearest.id}`)
