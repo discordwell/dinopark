@@ -169,7 +169,7 @@ function createPage(overlay: HTMLElement): BarPage {
     let at = 0
     for (let t = time - paged.since; at < parts.length && t > readFor(parts[at]!); at++) t -= readFor(parts[at]!)
     const shown = parts[at] ?? (parts.length > 1 ? `${parts[0]!.replace(/ …$/, '')} …` : says)
-    news.dataset.tip = parts.length > 1 || (n?.who && !who) ? `${n?.who ? `${n.who}: ` : ''}${says}` : ''
+    news.dataset.tip = !alarmed && (parts.length > 1 || (n?.who && !who)) ? `${n?.who ? `${n.who}: ` : ''}${says}` : ''
     set(news, says === '' ? '' : `<button data-b="news" class="${alarmed ? (view?.threatOpen ? '' : 'goes') : n?.go ? 'goes' : ''}">${face === undefined ? '' : `<span class="face">${face}</span>`}<p>${who ? `<b>${esc(who)}:</b> ` : ''}${esc(shown)}</p></button>${act ? `<button class="b-act b-key" data-b="news-act" ${act.no ?? ''}>${esc(act.says)}</button>` : ''}`)
   }
 
