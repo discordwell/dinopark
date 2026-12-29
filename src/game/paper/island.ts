@@ -13,6 +13,7 @@ import { slanted } from '../../core/paper/slant.ts'
 import { compass, plaque } from './areaSheet.ts'
 import { INK, SHEET_FACES, TYPE, say, sizeOf, type Ctx, type Set as TypeSet } from './brochure/ink.ts'
 import { wear } from './brochure/wear.ts'
+import { printCableways, signsOnIsle } from './cablewaySign.ts'
 import { cross, ring, scribble, sketch, trail, type Guess } from './ink.ts'
 import { FOLDS, lie, offSheet, onSheet, SIZE, type Box, type PrintedThing, type PrintedWord, type SheetDrawing, type SheetShape } from './sheet.ts'
 
@@ -62,6 +63,7 @@ export const islandSheet = (isle: IslePaper): SheetDrawing => ({
     const { ctx } = c, words: PrintedWord[] = [], things: PrintedThing[] = []
     bare(c)
     ctx.drawImage(day, 0, 0, SIZE.width, SIZE.height)
+    printCableways(ctx, signsOnIsle(isle, at))
     for (const a of isle.areas) {
       const { set, box } = caption(ctx, isle, a)
       words.push({ of: `area:${a.id}`, text: a.name, box: say(ctx, set, box.x, box.y) })

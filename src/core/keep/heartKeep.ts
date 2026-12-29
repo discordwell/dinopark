@@ -7,6 +7,7 @@ import { NURSERY, RANGE, RESORT } from '../data/areas.ts'
 import { FB_BUILDING } from '../data/frontBack.ts'
 import { KIND, N, cellOf, draftOf, xOf, yOf, type FbPark, type FbPen } from '../frontback/park.ts'
 import { prune } from '../frontback/ways.ts'
+import { isFar } from '../areas/farGround.ts'
 import { PIECE_ID, fromDraft, layPath, theLanding } from '../areas/site.ts'
 import type { Area } from '../areas/state.ts'
 import { leads, type Gone } from './keep.ts'
@@ -37,8 +38,8 @@ export function onItsHeart(seed: number, area: Area, arches: readonly number[] =
   // A zone of squares is kept with the house that was fitted onto it (squares/heart.ts): it stands as it stood.
   if (area.heart !== undefined) return { area, pens: [], gone: [] }
   const { site } = area, now = theLanding(seed), h = now.site, ids = new Set(h.buildings.map((b) => b.id))
-  /** What of a site is the heart's: a house, or a root of its paths or lanes. */
-  const house = (s: FbPark, c: number): boolean => s.owner[c]! >= PIECE_ID || ids.has(s.owner[c]!)
+  /** What of a site is the heart's: a house, or a root of its paths or lanes. A gondola from zone to zone stands on it as his own things do. */
+  const house = (s: FbPark, c: number): boolean => (s.owner[c]! >= PIECE_ID && !isFar(s.owner[c]!)) || ids.has(s.owner[c]!)
   const root = (parent: Int16Array, c: number): boolean => parent[c] === -1
   const cells = Array.from({ length: N }, (_, c) => c)
   // Every walk of today's is there. One more is that which joins the landing to the zone beside it (areas/joins.ts), a root as they are: until 2026-12-28 that made it one of another version, and it was laid anew at each opening.

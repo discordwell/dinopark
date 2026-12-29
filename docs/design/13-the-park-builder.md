@@ -52,6 +52,19 @@ Paths, rides, gardens and guard posts go into any of them.
 
 A fence runs round each zone by itself. Where his path crosses into the next one stands an arch with its name. Over land he has not bought goes a road with buses. He can lay a gondola over anything, and a railway on the ground (his: "transport between the park areas"). On foot and by bus 85 of 100 guests go on at each step, by gondola or train 95.
 
+The gondola, as built (home/far-line, 2026-12-29):
+
+- No new tool: the gondola's drawing goes on over the zone's line. Its stations and pylons stand on his land in any zone; between two high pylons the cable goes up to 22 squares (`LINE.beyond`) where the ground below is not his. Over his land spans, roofs, nets and other rides are as they are for a gondola of one zone.
+- It is kept once, with the island (`Isle.far`, posts by zone and cell); every zone it touches sees the part over it, by its own squares (`site.farLines`, derived and never saved). One frame a zone stays true everywhere else.
+- It is one step at 95 (`ROAD.line`), however long it is and however many stations it has, with at most one step by road before it and one after; two lines one after the other are two such steps. Riders, view, thrill, fare and upkeep are today's over the whole length, shared evenly by the zones with a station.
+- Its own numbers (`tools/areas/far-table.ts`, 2026-12-29): a square of its cable costs $0.02M and its cabins nothing to run, or their upkeep alone ate a long one.
+- Over nobody's land the hand holds the cable's end, white for as long as it reaches, with "Next pylon on your own land."; red only where it cannot go on.
+- From far off its two cables are drawn as one thin gray-blue line and its cabins as drops in their own colour under a white roof, never under six pixels: the cabins are what one sees.
+- For every gondola: a gold square is one whose click is taken, with reach, turns, roofs and the station's own path reckoned in (`stationsTaken`; `src/core/areas/goldIsTrue.test.ts` asks 20 islands). What is in the hand stands under the pointer, or within two squares of it with "Nearest place where it fits", or is refused.
+- Its window opens from either station and names both ends. It has no themes, no glass and no posters yet. A zone that is sold takes a line with a station in it along, for half its price.
+- By night its stations, pylons and cables stand in each zone to the zone's edge, still, with no lever and no ladder; the printed maps have the line as a hiking map has it, dark with small strokes across and a mark at each station. Over the roads between zones no cable is seen: a road's leg is laid in a place of its own, not at its true place on the island.
+- To come: riding it by day from zone to zone, and by night.
+
 ## People
 
 "People doing their own things, and an option for each one to build something for them" (his). Ten, at most three about at once, found by looking: painter and easel, boy and kite, small child and swing, star-gazer and telescope, camper and stove, bandmaster and gramophone, reporter and telephone, gardener and tap, walker and shelter, postman and bicycle rack. A click, one line, one button; it costs little, pays little, and nobody gives thanks. These ten things are what the night has always left standing by its roads. From now on they are there because he built them, where he put them, still going.

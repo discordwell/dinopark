@@ -9,7 +9,7 @@ import { heartOf, NURSERY } from '../data/areas.ts'
 import { BUILDING_SIDE, type BuildingKind } from '../data/frontBack.ts'
 import { LINE } from '../data/gondola.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
-import { xOf, yOf, type FbPark } from '../frontback/park.ts'
+import { linesHere, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 
 export interface DayThing {
@@ -44,7 +44,7 @@ export function dayThings(day: PaperDay): readonly DayThing[] {
       ...area.resorts.filter((r) => !r.given).map((r): DayThing => ({ key: `resort:${r.id}`, kind: 'resort', name: hisOwn(r.name), at: corner(r.corner), size: { x: r.side * M, z: r.side * M }, high: 34 })),
       ...(area.nursery ? [{ key: 'nursery', kind: 'nursery', name: null, at: corner(area.nursery.corner), size: { x: NURSERY.side * M, z: NURSERY.side * M }, high: 20 } satisfies DayThing] : []),
     ]),
-    ...(site.lines ?? []).flatMap((l) => l.posts.flatMap((p) => (p.what === 'station' ? [p.corner] : [])).map((c, i): DayThing => ({ key: `gondola:${l.id}:${i}`, kind: 'gondola', name: i === 0 ? l.name : null, at: corner(c), size: { x: LINE.side * M, z: LINE.side * M }, high: 14 }))),
+    ...linesHere(site).flatMap((l) => l.posts.flatMap((p) => (p.what === 'station' && !p.at ? [p.corner] : [])).map((c, i): DayThing => ({ key: `gondola:${l.id}:${i}`, kind: 'gondola', name: i === 0 ? l.name : null, at: corner(c), size: { x: LINE.side * M, z: LINE.side * M }, high: 14 }))),
     ...(site.coasters ?? []).map((c): DayThing => ({ key: `coaster:${c.id}`, kind: 'coaster', name: c.name, at: corner(c.station.corner), size: square, high: 14 })),
   ]
 }

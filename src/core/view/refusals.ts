@@ -51,6 +51,8 @@ export const NO_WHY = {
   name: 'Enter a name.',
 } as const
 
+/** The thing in hand stands beside the pointer, on the nearest ground that takes it (D294). */
+export const FITS_ASIDE = 'Nearest place where it fits'
 /** As a label on the ground or behind a colon: without its full stop, and there with a small letter. */
 export const bare = (no: string): string => no.replace(/\.$/, '')
 export const after = (no: string): string => { const t = bare(no); return t.charAt(0).toLowerCase() + t.slice(1) }

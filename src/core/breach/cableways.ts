@@ -38,7 +38,8 @@ function wayPast(before: Vec2 | null, at: Vec2, after: Vec2 | null): number {
   return exact.hypot2(v.x, v.z) < 0.05 ? facingOf({ x: a!.z, z: -a!.x }) : facingOf(v)
 }
 const beside = (h: Hung, side: 1 | -1): Vec2 => ({ x: h.at.x + exact.cos(h.way) * G * side, z: h.at.z - exact.sin(h.way) * G * side })
-const sagOf = (a: Vec2, b: Vec2): number => C.sagM * exact.square(distance(a, b) / (LINE.reach * CELL_WORLD_METRES))
+/** One that goes on farther than the longest over a herd is drawn tighter, as by day (frontback/line.ts sagOf). */
+const sagOf = (a: Vec2, b: Vec2): number => C.sagM * exact.square(Math.min(distance(a, b), LINE.overHerd * CELL_WORLD_METRES + 2 * G) / (LINE.reach * CELL_WORLD_METRES))
 
 type Point = { x: number; z: number; y: number; m: number }
 /** The closed cable round its posts, and the metres along it at which it passes each: out, and home. `dip`: the post a span begins at that hangs lower than the rest, and how far (R402). */
@@ -138,7 +139,8 @@ const crossings = (path: readonly Vec2[], at: Vec2, side: OwnTurn): number[] => 
 const farthest = (from: readonly number[], of: readonly number[]): { readonly at: number; readonly room: number } =>
   of.map((at) => ({ at, room: Math.min(9, ...from.map((x) => Math.abs(x - at))) - Math.abs(at) * 0.01 })).sort((a, b) => b.room - a.room)[0]!
 
-function stationOf(post: number, at: Vec2, turn: OwnTurn, y: number, path: readonly Vec2[], stops: readonly number[]): CableStation {
+/** `climbed`: the keepers' ladder is there, and an opening for it. */
+function stationOf(post: number, at: Vec2, turn: OwnTurn, y: number, path: readonly Vec2[], stops: readonly number[], climbed = true): CableStation {
   const H: number = C.deck.half, deck = y + C.floorM.station
   const onEdge = (side: OwnTurn, s: number, out = H): Vec2 => add(at, add(scale(OUT[side], out), scale(alongEdge(side), s)))
   const over = Object.fromEntries(TURNS.map((t) => [t, crossings(path, at, t)])) as Record<OwnTurn, number[]>
@@ -152,7 +154,7 @@ function stationOf(post: number, at: Vec2, turn: OwnTurn, y: number, path: reado
     .map((p) => ({ p, room: Math.min(...near.map((q) => distance(p, q)), distance(p, head) * 0.9, distance(p, top)) })).sort((a, b) => b.room - a.room)[0]!.p
   const facing = facingOf({ x: Math.abs(at.x - lever.x) < 1e-6 ? 0 : at.x - lever.x, z: 0 })
   const rails = TURNS.flatMap((side) => {
-    const gaps = [...over[side].map((s) => [s - C.deck.gap, s + C.deck.gap]), ...(side === turn ? [[stair - C.stair.half, stair + C.stair.half]] : []), ...(side === ladder.side ? [[ladder.at - 0.55, ladder.at + 0.55]] : [])].sort((a, b) => a[0]! - b[0]!)
+    const gaps = [...over[side].map((s) => [s - C.deck.gap, s + C.deck.gap]), ...(side === turn ? [[stair - C.stair.half, stair + C.stair.half]] : []), ...(climbed && side === ladder.side ? [[ladder.at - 0.55, ladder.at + 0.55]] : [])].sort((a, b) => a[0]! - b[0]!)
     const runs: [number, number][] = []
     let from = -H
     for (const [a, b] of [...gaps, [H, H]]) { if (a! - from > 0.5) runs.push([from, a!]); from = Math.max(from, b!) }
@@ -235,9 +237,10 @@ export function cablewayOf(line: OwnLine, ground: (p: Vec2) => number, under: re
   const hung = hang(), laid = cableOf(hung, line.ring, dip), { path, long, passes } = laid
   return {
     line, path, long, ...(lift === undefined ? {} : { lift: liftOn(line, lift, { path, long }, passes, spots, y, floor) }),
-    stations: posts.flatMap((p, i) => (p.what === 'station' ? [stationOf(i, spots[i]!, p.turn ?? 'south', y[i]!, path, passes[i]!)] : [])),
+    // Of one from zone to zone what stands here.
+    stations: posts.flatMap((p, i) => (p.what === 'station' && !p.away ? [stationOf(i, spots[i]!, p.turn ?? 'south', y[i]!, path, passes[i]!, line.within === undefined)] : [])),
     masts: posts.flatMap((p, i): CableMast[] => {
-      if (p.what === 'station' || p.what === 'shaft') return []
+      if (p.what === 'station' || p.what === 'shaft' || p.away) return []
       const u = { x: exact.sin(ways[i]!), z: exact.cos(ways[i]!) }, board = add(spots[i]!, scale(u, C.board.out))
       return [{ post: i, at: spots[i]!, high: p.what === 'high', y: y[i]!, head: hung[i]!.y, way: ways[i]!, board: { ...board, y: hung[i]!.y - HANG }, foot: add(spots[i]!, scale(u, C.board.out + C.board.along + 0.3)), ms: passes[i]! }]
     }),
@@ -250,8 +253,11 @@ const isLine = (c: Pick<Collider, 'id'>): boolean => c.id.startsWith('line:')
 const box = (min: Vec2, max: Vec2): Shape => ({ kind: 'box', min: { x: Math.min(min.x, max.x), z: Math.min(min.z, max.z) }, max: { x: Math.max(min.x, max.x), z: Math.max(min.z, max.z) } })
 const about = (p: Vec2, x: number, z = x): Shape => box({ x: p.x - x, z: p.z - z }, { x: p.x + x, z: p.z + z })
 
+/** All his lines of which something stands or hangs here: this zone's own, and those from zone to zone. */
+const allLines = (park: ParkState): readonly OwnLine[] => [...(park.own?.lines ?? []), ...(park.own?.passing ?? [])]
 /** The flat footprints of his stations, stair and landing with them, and of his towers, for what the night lays before the land. */
-export const flatPosts = (park: ParkState): Collider[] => (park.own?.lines ?? []).flatMap((l) => l.posts.flatMap((p, i): Collider[] => {
+export const flatPosts = (park: ParkState): Collider[] => allLines(park).flatMap((l) => l.posts.flatMap((p, i): Collider[] => {
+  if (p.away) return []
   const solid = (part: string, shape: Shape): Collider => ({ id: `line:${l.id}:${i}:${part}`, shape, blocksMove: true, blocksSight: false })
   if (p.what === 'shaft') return [solid('house', about(l.lift!.shaft, LIFT.shaft.half + 0.2)), solid('foot', { kind: 'circle', center: { x: p.x, z: p.z }, radius: LIFT.shaft.pole + 0.3 })]
   if (p.what !== 'station') return [solid('foot', { kind: 'circle', center: { x: p.x, z: p.z }, radius: C.mast.foot + 0.6 })]
@@ -262,7 +268,8 @@ export const flatPosts = (park: ParkState): Collider[] => (park.own?.lines ?? []
 export const withPostsOf = (level: BreachLevel, park: ParkState): BreachLevel => ({ ...level, own: level.own ?? { pieces: [], water: [] }, geometry: { ...level.geometry, colliders: [...level.geometry.colliders.filter((c) => !isLine(c)), ...flatPosts(park)] } })
 /** Ground kept level under a station and its stair (the land's pads), and about a tower. */
 export function linePads(level: Pick<BreachLevel, 'own'>, park: ParkState): { readonly box: Bounds; readonly round: number }[] {
-  return level.own === undefined ? [] : (park.own?.lines ?? []).flatMap((l) => l.posts.flatMap((p) => {
+  return level.own === undefined ? [] : allLines(park).flatMap((l) => l.posts.flatMap((p) => {
+    if (p.away) return []
     if (p.what === 'shaft') { const { x, z } = l.lift!.shaft, R = LIFT.shaft.level; return [{ round: 2, box: { min: { x: x - R, z: z - R }, max: { x: x + R, z: z + R } } }] }
     if (p.what !== 'station') return []
     const o = OUT[p.turn ?? 'south'], H = C.deck.half + 1.5, R = C.deck.half + C.stair.run + 2.5
@@ -271,7 +278,7 @@ export function linePads(level: Pick<BreachLevel, 'own'>, park: ParkState): { re
   }))
 }
 export const lineSpots = (level: Pick<BreachLevel, 'own' | 'animals' | 'cellWorldMetres'>, park: ParkState): { readonly at: Vec2; readonly radius: number; readonly keep: number }[] =>
-  level.own === undefined ? [] : (park.own?.lines ?? []).flatMap((l) => [...l.posts.flatMap((p) => (p.what === 'station' || p.what === 'shaft' ? [] : [{ at: { x: p.x, z: p.z }, radius: C.levelM, keep: 2.6 }])), ...liftSpots(level, l)])
+  level.own === undefined ? [] : allLines(park).flatMap((l) => [...l.posts.flatMap((p) => (p.what === 'station' || p.what === 'shaft' || p.away ? [] : [{ at: { x: p.x, z: p.z }, radius: C.levelM, keep: 2.6 }])), ...liftSpots(level, l)])
 /**
  * R402: the ground the high land's cabin comes low over: under the bottom of the dip, where what looks up at him stands, and before the last wheel, which is no higher than a deck. No earth is thrown up there; what is
  * dug stays dug. Where a pen is, its floor is as it is.
@@ -329,7 +336,7 @@ function shaftSolids(id: string, { shaft: s }: CableLift): Collider[] {
 /** What of a line stops a body or an eye. */
 export const cableSolids = (c: Cableway): Collider[] => [
   ...(c.lift === undefined ? [] : shaftSolids(`line:${c.line.id}:lift`, c.lift)),
-  ...c.stations.flatMap((s) => stationSolids(`line:${c.line.id}:${s.post}`, s, c.lift === undefined)),
+  ...c.stations.flatMap((s) => stationSolids(`line:${c.line.id}:${s.post}`, s, c.lift === undefined && c.line.within === undefined)),
   ...c.masts.flatMap((m): Collider[] => [
     { id: `line:${c.line.id}:${m.post}:mast#foot`, shape: { kind: 'circle', center: m.at, radius: C.mast.foot }, blocksMove: true, blocksSight: true, band: { from: m.y - 0.6, to: m.y + 1.1 } },
     { id: `line:${c.line.id}:${m.post}:mast#pole`, shape: { kind: 'circle', center: m.at, radius: C.mast.pole }, blocksMove: true, blocksSight: true, band: { from: m.y + 1.1, to: m.head } },
@@ -358,10 +365,12 @@ export function cableTops(park: ParkState, m: number, grid: BreachLevel['grid'])
 
 /** The level with his gondolas standing over its ground, in place of their flat footprints. `under`: what of his stands so high that a cabin has to clear it. */
 export function withCableways(level: BreachLevel, park: ParkState, under: readonly Under[]): BreachLevel {
-  const lines = park.own?.lines
-  if (lines === undefined || level.own === undefined) return level
-  const laid = lines.map((l) => cablewayOf(l, (p) => groundAt(level, p), under))
-  const own: OwnLevel = { ...level.own, lines: laid, floors: [...(level.own.floors ?? []), ...laid.flatMap(cableFloors)] }
+  const lines = park.own?.lines, passing = park.own?.passing
+  if ((lines === undefined && passing === undefined) || level.own === undefined) return level
+  // Beyond the zone nothing lies under a cable that this night knows of.
+  const { min, max } = level.geometry.bounds, ground = (p: Vec2): number => (p.x < min.x || p.z < min.z || p.x > max.x || p.z > max.z ? 0 : groundAt(level, p))
+  const own_ = lines?.map((l) => cablewayOf(l, (p) => groundAt(level, p), under)), by = passing?.map((l) => cablewayOf(l, ground, under)), laid = [...(own_ ?? []), ...(by ?? [])]
+  const own: OwnLevel = { ...level.own, ...(own_ === undefined ? {} : { lines: own_ }), ...(by === undefined ? {} : { passing: by }), floors: [...(level.own.floors ?? []), ...laid.flatMap(cableFloors)] }
   return { ...level, own, geometry: { ...level.geometry, colliders: [...level.geometry.colliders.filter((c) => !isLine(c)), ...laid.flatMap(cableSolids)] } }
 }
 

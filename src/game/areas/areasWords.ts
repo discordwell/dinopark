@@ -8,6 +8,7 @@ import type { Found } from '../../core/areas/places.ts'
 import type { NoRoomHere } from '../../core/areas/roomHere.ts'
 import { windowSees, type IsleReading, type ResortReading } from '../../core/areas/reading.ts'
 import { BROUGHT_TO } from '../../core/view/lineWords.ts'
+import { FITS_ASIDE } from '../../core/view/refusals.ts'
 import type { RideReading, Sight } from '../../core/areas/ride.ts'
 import type { Shy } from '../../core/areas/rideHere.ts'
 import type { IsleRun } from '../../core/areas/run.ts'
@@ -20,7 +21,7 @@ import { HOLD, LOUD, NET, WISH, heartOf, kindOf, type HeartId, type LetterId, ty
 import type { Tag } from '../../core/data/frontBack.ts'
 import type { NightReport } from '../../core/frontback/morning.ts'
 import type { Shelf, Where } from '../../core/areas/where.ts'
-import type { FbPen } from '../../core/frontback/park.ts'
+import { linesHere, type FbPen } from '../../core/frontback/park.ts'
 import { monthNamed } from '../../core/running/clock.ts'
 import { isleDate } from '../../core/areas/state.ts'
 import { YARD_DOES, animalName } from '../../core/view/fbWords.ts'
@@ -207,7 +208,7 @@ export function THING(area: Area, id: number): string {
   if (hotel) return houseName(hotel)
   if (range) return RANGE_OF(range)
   if (area.sky?.lookouts.some((l) => l.id === id)) return 'the lookout'
-  if (site.lines?.some((l) => l.id === id)) return 'the gondola'
+  if (linesHere(site).some((l) => l.id === id)) return 'the gondola'
   if (site.coasters?.some((l) => l.id === id)) return 'the coaster'
   const piece = heartOf(area).pieces[id - PIECE_ID]
   return piece ? PIECE[piece.what] : 'a building'
@@ -347,7 +348,7 @@ export const SAY = {
   /** With a new one in the hand, over a zone where another lies half laid: a zone has one at a time. */
   rideBegun: (zone: string): string => `Finish the ride in ${inWords(zone)} first.`,
   /** The thing in hand stands beside the pointer, on the nearest ground that takes it (D294). */
-  aside: 'Nearest place where it fits',
+  aside: FITS_ASIDE,
   /** With a hedge, a wall or trees in hand, for every violet spot at once. */
   layRow: 'Fill all marked squares',
 

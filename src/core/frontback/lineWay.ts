@@ -4,8 +4,9 @@
  * way of what is worth seeing where that costs little; it is a fair line, not the best there is.
  */
 import { LINE } from '../data/gondola.ts'
-import { cableFault, postFault, reaches } from './lineAct.ts'
-import { postAt } from './line.ts'
+import type { Refusal } from './actions.ts'
+import { cableFault, leaves, lineFault, postFault, reaches, stationSpots, turnFault, waysTo, type StationSpot } from './lineAct.ts'
+import { elsewhere, goesOut, postAt, ropeOf } from './line.ts'
 import { plantedOn } from './pieces.ts'
 import { thingsOf } from './rideSight.ts'
 import { KIND, W, H, cellOf, isLane, type FbPark, type LinePost } from './park.ts'
@@ -60,7 +61,71 @@ export function towersBetween(park: FbPark, from: LinePost, to: LinePost, high: 
   for (let i = prev[last]!; i > 0; i = prev[i]!) out.push(spots[i]!.post)
   return out.reverse()
 }
-/** The same, low if it can and high where a house stands in the way, or the other way about. */
+/** The same, low if it can and high where a house stands in the way, or the other way about; to a post on other ground as the island finds it (areas/farWay.ts). */
 export const towersToward = (park: FbPark, from: LinePost, to: LinePost, high: boolean, own = -1, already: readonly LinePost[] = []): LinePost[] | null =>
-  reaches(from, to, park) && !cableFault(park, from, to, own) ? [] : towersBetween(park, from, to, high, own, already) ?? towersBetween(park, from, to, !high, own, already)
+  reaches(from, to, park) && !cableFault(park, from, to, own) ? [] : leaves(from, to) ? park.about?.beyond?.towers(from, to, high, own, already) ?? null : towersBetween(park, from, to, high, own, already) ?? towersBetween(park, from, to, !high, own, already)
 export const SPAN = LINE.reach
+
+/** A tower that a line can be gone on to, and the towers it takes from the post it goes on from, that one last; the first is that post itself, and takes none. */
+export interface Reached { readonly post: LinePost; readonly by: readonly LinePost[] }
+/**
+ * Every square a line can be gone on to from its last post, tower by tower, each cable of it one the act lays: long enough, over whatever stands there, no turn too sharp. Not every way there is, but
+ * each a true one: what is lit for the hand is asked of this (a stranger, 2026-12-29: ten gold squares one after the other refused as too far).
+ */
+export function reached(park: FbPark, from: LinePost, high: boolean, own: number, already: readonly LinePost[]): readonly Reached[] {
+  const out: Reached[] = [{ post: from, by: [] }], far = (p: LinePost): number => Math.ceil(leaves(p, p) ? LINE.beyond : park.about?.herds.length ? LINE.overHerd : LINE.reach)
+  const left = new Set(Array.from({ length: W * H }, (_, c) => c).filter((c) => (park.kind[c] === KIND.free || (own >= 0 && park.owner[c] === own)) && !postFault(park, { what: 'mast', cell: c, high }, own, already)))
+  for (const at of out) {
+    const { x, y } = postAt(at.post), r = far(at.post), before = [...already, ...at.by]
+    for (let row = Math.max(0, Math.floor(y - r)); row <= Math.min(H - 1, y + r); row++) for (let col = Math.max(0, Math.floor(x - r)); col <= Math.min(W - 1, x + r); col++) {
+      const cell = row * W + col
+      if (!left.has(cell)) continue
+      for (const up of high ? [true] : [false, true]) {
+        const post: LinePost = { what: 'mast', cell, high: up }
+        if (!reaches(at.post, post, park) || turnFault(park, before, post, own) || cableFault(park, at.post, post, own)) continue
+        left.delete(cell)
+        out.push({ post, by: [...at.by, post] })
+        break
+      }
+    }
+    if (left.size === 0) break
+  }
+  return out
+}
+
+/** A place where a station ends the line that is drawn, and the towers it takes to get there. */
+export interface StationTaken extends StationSpot { readonly way: readonly LinePost[] }
+interface Drawn { readonly all: readonly Reached[]; /** Of each place that was asked for: how it is taken, or null. */ readonly ways: Map<StationSpot, StationTaken | null> }
+const takenKept = new WeakMap<FbPark, Map<string, Drawn>>()
+/** How many ways to one place are looked at before it counts as none; and how many squares off the pointer a place may be to be asked for on a mere hover. */
+const WAYS_TRIED = 6, ABOUT = 4
+/**
+ * Every place whose click ends a line drawn so far, as the act has it; with nothing drawn yet, every place a first station stands. `at`: only those about a pointer (all of a large zone take a tenth of a
+ * second, once for each post).
+ */
+export function stationsTaken(park: FbPark, posts: readonly LinePost[], high: boolean, own: number, at?: { readonly x: number; readonly y: number }): readonly StationTaken[] {
+  const last = posts.at(-1), all = stationSpots(park, own, posts), spots = at ? all.filter((s) => { const q = postAt(s.post); return Math.abs(q.x - at.x) <= ABOUT && Math.abs(q.y - at.y) <= ABOUT }) : all
+  if (!last) return spots.map((s) => ({ ...s, way: [] }))
+  let of = takenKept.get(park)
+  if (!of) takenKept.set(park, (of = new Map()))
+  const key = `${own}:${high}:${JSON.stringify(posts)}`
+  let drawn = of.get(key)
+  if (!drawn) of.set(key, (drawn = { all: reached(park, last, high, own, posts), ways: new Map() }))
+  const { all: towers, ways } = drawn, asked = (s: StationSpot): StationTaken | null => {
+    let tried = 0
+    for (const { post, by } of towers) {
+      if (!reaches(post, s.post, park) || turnFault(park, [...posts, ...by], s.post, own) || cableFault(park, post, s.post, own)) continue
+      if (!endsFault(park, [...posts, ...by, s.post], own)) return { ...s, way: by }
+      if (++tried === WAYS_TRIED) break
+    }
+    return null
+  }
+  return spots.flatMap((s) => { let is = ways.get(s); if (is === undefined) ways.set(s, (is = asked(s))); return is ?? [] })
+}
+/** Why a whole line would not be laid, or null. Of one that goes to another zone the island's own ground says the rest (areas/farLine.ts). */
+export function endsFault(park: FbPark, posts: readonly LinePost[], own: number, ring = false): Refusal | null {
+  if (!goesOut(posts)) return lineFault(park, posts, ring, own)
+  if (ropeOf(park, { posts, ring }).long < LINE.least) return { code: 'half-line' }
+  for (let i = 1; i < posts.length; i++) { const fault = turnFault(park, posts.slice(0, i), posts[i]!, own) ?? (elsewhere(posts[i]!) ? null : postFault(park, posts[i]!, own, posts.slice(0, i))); if (fault) return fault }
+  return waysTo(park, posts, ring, own)
+}

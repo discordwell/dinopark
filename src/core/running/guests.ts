@@ -17,8 +17,8 @@ import { stopsFor } from '../frontback/moments.ts'
 import { alongOf } from '../frontback/scenery.ts'
 import { nextCell } from '../frontback/ways.ts'
 import { gateOf, sightsIn, sightsOf, stepsTo, wordShare, type Sight } from './sights.ts'
-import { readingOf, rideById } from '../frontback/rides.ts'
-import { joinHop, joinTour, putOff } from './ride.ts'
+import { rideById } from '../frontback/rides.ts'
+import { joinHop, joinTour, putOff, rideRead } from './ride.ts'
 import { eveningFame, eveningLit, eveningNow, eveningPull } from './evening.ts'
 import { lastDayPull } from './lastDay.ts'
 import { childrenOf, playFor } from './playground.ts'
@@ -186,7 +186,7 @@ const tooDark = (run: Run, s: Pick<Sight, 'pen' | 'lit'>): boolean => ofMonth(ru
 const homeOf = (run: Run, p: Party): number => (isPath(run.park.kind[p.home]!) ? p.home : gateOf(run.park))
 
 /** Why a party would not ride that one. */
-const offRide = (run: Run, p: Party, ride: number): 'tame' | 'wild' | null => putOff(run, p, readingOf(run.park, ride)!.thrill, rideById(run.park, ride)!.kind === 'coaster')
+const offRide = (run: Run, p: Party, ride: number): 'tame' | 'wild' | null => putOff(run, p, rideRead(run, ride)!.thrill, rideById(run.park, ride)!.kind === 'coaster')
 
 /** What a party would see next: near, well thought of, not seen yet, and within its legs with the way home kept. */
 function nextSight(run: Run, p: Party, not = -1): Sight | null {
@@ -253,7 +253,7 @@ function rode(run: Run, p: Party): void {
   p.seen.push(line)
   p.wants--
   if (line === p.came) answer(run, p, true)
-  const r = readingOf(run.park, line)
+  const r = rideRead(run, line)
   think(run, p, r && r.fareM > r.worthM * 1.2 ? 'dear' : r?.worst?.mark === 'works' && p.id % 3 === 0 ? 'works' : 'rode')
   p.about = line
   const next = nextSight(run, p)

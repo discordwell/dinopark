@@ -13,7 +13,7 @@ import { endsOfStation, longOf, roundsAMonth, runFor, sameEnd, shapeOf, trainsMo
 import { coasterById, readCoaster } from './coasterRead.ts'
 import { LINE_STANDS, postFault, standsOn } from './lineAct.ts'
 import { OVER_GLASS, TRACK_SLACK, cabinsOver, cableOver, glassUp, trackOver, wayDownOver } from './overhead.ts'
-import { H, KIND, W, buildingById, cellOf, draftOf, inParcel, isLane, isPath, penById, squareCells, xOf, yOf, type Chalk, type CoasterBack, type CoasterStation, type Draft, type Drawing, type FbCoaster, type FbPark, type LinePost, type TrackNode, type Turn, type Way8 } from './park.ts'
+import { H, KIND, W, buildingById, cellOf, draftOf, inParcel, isLane, isPath, linesHere, penById, squareCells, xOf, yOf, type Chalk, type CoasterBack, type CoasterStation, type Draft, type Drawing, type FbCoaster, type FbPark, type LinePost, type TrackNode, type Turn, type Way8 } from './park.ts'
 import { glassM, placeAt, sound, soundAfter, together, trackFaults, trackTunnels, tunnelsBy, wornNow, type Tunnel } from './tunnel.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import { setOut } from './pieces.ts'
@@ -102,7 +102,7 @@ export function needsAt(park: FbPark, cell: number, own: number): { readonly m: 
   if (k === KIND.building) {
     const house = buildingById(park, park.owner[cell]!)
     if (house) return { m: ROOF_M[house.kind] + 2 }
-    const line = park.lines?.find((l) => l.id === park.owner[cell])
+    const line = linesHere(park).find((l) => l.id === park.owner[cell])
     if (line) return { m: standsOn(park, line.posts.find((p) => p.what === 'mast' && p.cell === cell) ?? line.posts[0]!) }
     if (coasterById(park, park.owner[cell]!)) return { m: 0 }
     return { code: 'occupied', cell }
@@ -128,7 +128,7 @@ export function crossedBy(park: FbPark, own: number): Crossed {
     // A track that stands among them already may be changed as it stands.
     const mine = own < 0 ? undefined : park.coasters?.find((c) => c.id === own), met = mine ? crossesOf(runFor(mine)?.points ?? []) : []
     const meets = (o: Over): boolean => met.some((p) => p.cell === o.cell && p.low < o.high + COASTER_CLEAR.track - TRACK_SLACK && p.high > o.low - COASTER_CLEAR.track + TRACK_SLACK)
-    for (const l of park.lines ?? []) for (const f of cabinsOver(park, l)) if (!met.some((o) => o.cell === f.cell && o.low < f.high + CABIN_CLEAR.over && o.high > f.low - CABIN_CLEAR.under)) all.set(f.cell, [...(all.get(f.cell) ?? []), { low: f.low - CABIN_CLEAR.under - TRACK_SLACK + COASTER_CLEAR.track, high: f.high + CABIN_CLEAR.over - COASTER_CLEAR.track, cable: true, by: l.id }])
+    for (const l of linesHere(park)) for (const f of cabinsOver(park, l)) if (!met.some((o) => o.cell === f.cell && o.low < f.high + CABIN_CLEAR.over && o.high > f.low - CABIN_CLEAR.under)) all.set(f.cell, [...(all.get(f.cell) ?? []), { low: f.low - CABIN_CLEAR.under - TRACK_SLACK + COASTER_CLEAR.track, high: f.high + CABIN_CLEAR.over - COASTER_CLEAR.track, cable: true, by: l.id }])
     // Its glass as well, which is taller than its cabins and climbs with them.
     for (const l of park.lines ?? []) for (const f of glassUp(park, l)) if (!met.some((o) => o.cell === f.cell && o.low < f.high + OVER_GLASS && o.high > f.low - CABIN_CLEAR.under)) all.set(f.cell, [...(all.get(f.cell) ?? []), { low: f.low - CABIN_CLEAR.under - TRACK_SLACK + COASTER_CLEAR.track, high: f.high + OVER_GLASS - COASTER_CLEAR.track, cable: true, by: l.id }])
     for (const c of park.coasters ?? []) {
@@ -168,7 +168,7 @@ export function besideM(park: FbPark, c: number, own: number): number {
   if (park.about?.tall.has(c)) return Infinity
   const high = park.about?.high.get(c), up = high === undefined ? 0 : high + 0.5
   if (park.kind[c] !== KIND.building) return up
-  const house = buildingById(park, park.owner[c]!), post = house ? undefined : park.lines?.find((l) => l.id === park.owner[c])?.posts.find((p) => p.what === 'station' && squareCells(p.corner, LINE.side)?.includes(c))
+  const house = buildingById(park, park.owner[c]!), post = house ? undefined : linesHere(park).find((l) => l.id === park.owner[c])?.posts.find((p) => p.what === 'station' && !p.at && squareCells(p.corner, LINE.side)?.includes(c))
   return Math.max(up, house ? ROOF_M[house.kind] + 1 : post ? LINE_STANDS.station : 0)
 }
 /** The squares a train leans out over within a stretch of track, its middle on another or on the very edge: how low it is there, and where along it. */
@@ -238,7 +238,7 @@ export function stood(park: FbPark, station: CoasterStation): Stood | Refusal {
       const way = isPath(draft.kind[station.door]!) ? { cells: [], priceM: 0 } : lay(draft, park, 'path', station.door, cells)
       // People come by it under a track that stands there: high enough, or not at all.
       // Nor does it stand under the cabins of a gondola that go lower than its roof.
-      const roof = (park.lines ?? []).flatMap((l) => cabinsOver(park, l)).find((f) => cells.includes(f.cell) && f.low < STATION_ROOF + CABIN_CLEAR.spare)
+      const roof = linesHere(park).flatMap((l) => cabinsOver(park, l)).find((f) => cells.includes(f.cell) && f.low < STATION_ROOF + CABIN_CLEAR.spare)
       const low = roof ? { code: 'under-line' as const, cell: roof.cell } : way && (way.cells.reduce<Refusal | null>((no, c) => no ?? trackOver(park, c, COASTER_CLEAR.path), null) ?? wayDownOver(park, way.cells))
       out = low ? low : way ? { park: draft, id, path: way.cells, pathM: way.priceM } : { code: 'no-path', cell: station.door }
     }

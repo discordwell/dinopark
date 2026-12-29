@@ -7,6 +7,8 @@
 //           `hut:N:FAR` a hut from FAR metres off along the road or the walk; `mark:N:FAR` a tall mark the same
 //           `stub:N:FAR` a road that is shut (R437), from FAR metres before it leaves, or, less than nothing, so far up it; any of them with `+map` after it: the paper held up before him there
 //   --road=hatchery>stables,high   in place of a leg of that island's own night: its road from the one area to the others; --chance: as it was laid before R437
+//   --far=2  with so many gondolas from zone to zone (tools/areas/farOn.ts); `post:N:FAR` one of their stations and towers here from FAR metres off, along the walk; `post:N:FAR,on` back along the cable from there, to where it leaves the zone
+//   --lit   in a light that is not the night's, to see what stands there
 //   --map   with the paper held up before him: on a road the island's sheet; `--map=15,10` at his face, over that cell of 30 by 20
 //   --struck  the roads that are shut are struck out on the paper (R445)
 //   --one=KIND[ --off=9] one hunter of that kind so far before him and nobody else
@@ -30,18 +32,21 @@ import { layLeg, onToLeg } from '../../src/core/journey/legs.ts'
 import { offLine, pointAlong } from '../../src/core/journey/roadLine.ts'
 import { groundOf, surfaceAt } from '../../src/core/land/ground.ts'
 import { smokeOver } from '../../src/core/view/roadView.ts'
+import { withFar } from '../areas/farOn.ts'
 import { driveBuild, root } from '../drive.ts'
 
 const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const k = a.indexOf('='); return [a.slice(2, k < 0 ? undefined : k), k < 0 ? '' : a.slice(k + 1)] }))
 const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root, '.audit', 'leg-frames')
 const seed = Number(flags.get('seed') ?? 7), days = Number(flags.get('days') ?? 22), leg = Number(flags.get('leg') ?? 1), eyes = (flags.get('eyes') ?? '0/40').split(';')
-const isle = playIsle(seed, landingZoo(seed), (flags.get('player') ?? 'sensible') as IslePlayer, days, { desk: 'good' }).isle
+const played = playIsle(seed, landingZoo(seed), (flags.get('player') ?? 'sensible') as IslePlayer, days, { desk: 'good' }).isle, isle = flags.has('far') ? withFar(played, Number(flags.get('far') || 1)).isle : played
 const asked = flags.get('road')?.split('>'), named = (word: string): HeartId => hisZone(isle, kindOf(word as HeartId)).id, from = asked && named(asked[0]!), to = (asked?.[1]?.split(',') ?? []).map((w): Goal => (w === 'town' ? w : named(w)))
 /** The night as he comes out on the road from the one area to the others. */
 const onRoad = (): Journey => { const j: Journey = { ...startJourney(isle), areas: [from!, ...to.filter((g): g is HeartId => g !== 'town')], seen: [from!], done: [from!] }; return { ...j, leg: { kind: 'road', road: { ...roadFrom(isle, j), ...(flags.has('chance') ? { byChance: true as const } : {}) } } } }
 const first = asked === undefined ? layLeg(isle, startJourney(isle)) : layLeg(isle, onRoad()), act = leg === 0 || asked !== undefined ? first : onToLeg(isle, first, leg)
 const { level } = act, land = level.land!, g = groundOf(land), road = level.road
 console.log(`seed ${seed}, leg ${leg}: ${road === undefined ? act.journey?.seen.at(-1) : `road from ${road.spec.from} to ${road.spec.to.join(', ')}; country ${road.country.join(', ')}; arms ${road.lines.map((l) => Math.round(l.length * 4)).join(', ')} m`}`)
+
+if (flags.has('far')) console.log(`here of gondolas from zone to zone: ${(level.own?.passing ?? []).flatMap((c) => [...c.stations.map((s) => ['station', s] as const), ...c.masts.map((s) => ['tower', s] as const)].map(([what, s]) => `${c.line.name} ${what} ${s.at.x.toFixed(0)},${s.at.z.toFixed(0)}`)).map((s, i) => `${i} ${s}`).join('; ') || 'nothing'}`)
 
 interface P { readonly x: number; readonly z: number }
 interface Eye extends P { readonly y: number; readonly yaw: number; readonly pitch: number }
@@ -90,6 +95,13 @@ function eyeOf(name: string): Eye {
     const h = level.rooms!.flatMap((r) => r.hatches).find((q) => q.stall !== undefined)!, { at, inside, outside } = h.gate, k = n === 0 ? 2.2 : -0.6
     return toward({ x: at.x + (outside.x - inside.x) * k, z: at.z + (outside.z - inside.z) * k }, h.bed!, n === 0 ? 1.6 : 0.6)
   }
+  if (kind === 'post') {
+    const all = (level.own?.passing ?? []).flatMap((c) => [...c.stations, ...c.masts].map((s) => ({ c, s }))), { c, s } = all[n]!, [far = 18, on] = (off ?? '18').split(',')
+    if (on === undefined) return fromAfar(s.at, Number(far), 4)
+    // Beside it, and out along its cable.
+    const next = [...c.path].sort((p, q) => Math.abs(Math.hypot(p.x - s.at.x, p.z - s.at.z) - 90) - Math.abs(Math.hypot(q.x - s.at.x, q.z - s.at.z) - 90))[0]!, l = Math.hypot(next.x - s.at.x, next.z - s.at.z), back = Number(far)
+    return toward({ x: s.at.x - ((next.x - s.at.x) / l) * back + 3, z: s.at.z - ((next.z - s.at.z) / l) * back }, next, 9)
+  }
   if (kind === 'mark') return fromAfar(land.stands.filter((s) => s.kind === 'mark')[n]!.at, Number(off ?? 45), 4)
   const slope = (p: P): P => ({ x: surfaceAt(g, p.x - 1.2, p.z) - surfaceAt(g, p.x + 1.2, p.z), z: surfaceAt(g, p.x, p.z - 1.2) - surfaceAt(g, p.x, p.z + 1.2) })
   if (kind === 'smoke') {
@@ -125,6 +137,7 @@ else {
   await driveBuild(3600, async (page, url) => {
     await page.setViewportSize({ width, height })
     page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.message}`))
+    if (flags.has('lit')) await page.addInitScript(() => { Object.assign(window, { __fpLit: true }) })
     if (!flags.has('map')) await page.addInitScript(() => { Object.assign(window, { __fpNoHeld: true }) })
     for (const [i, spec] of eyes.entries()) {
       let eye: Eye

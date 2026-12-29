@@ -5,6 +5,8 @@
  * game is put away, goes home from where he stands.
  */
 import { areaSpec, type HeartId } from '../data/areas.ts'
+import { rideById } from '../frontback/rides.ts'
+import { ridesOver, roomFor } from '../running/ride.ts'
 import { goesOver } from '../running/cameOver.ts'
 import { enters } from '../running/guests.ts'
 import { stepsTo } from '../running/sights.ts'
@@ -16,17 +18,22 @@ import type { Area, Isle } from './state.ts'
 /** Of those who come for a zone so many walk over from one beside it at the least, where a path leads through; more where they sleep there; and at the most. [guess] */
 const OVER = { least: 0.4, most: 0.85 } as const
 
-interface Way { readonly from: HeartId; /** The door they leave there, and the walk's last cell before the line and first beyond it. */ readonly door: number; readonly out: number; readonly into: number; readonly steps: number; readonly rooms: number }
+interface Way { readonly from: HeartId; /** The door they leave there, and the walk's last cell before the line and first beyond it: at an arch, or at the stairs of a gondola's two stations. */ readonly door: number; readonly out: number; readonly into: number; readonly steps: number; readonly rooms: number; /** The gondola they go over by, and its posts there. */ readonly line?: { readonly id: number; readonly out: number; readonly into: number } }
 const known = new WeakMap<IsleReading, ReadonlyMap<HeartId, readonly Way[]>>()
-/** For each zone the ways one can walk over to it. */
-export function waysOver(isle: Pick<Isle, 'areas'>, read: IsleReading): ReadonlyMap<HeartId, readonly Way[]> {
+/** For each zone the ways one can go over to it: on foot where the walks meet, and by a gondola that has a station in both. */
+export function waysOver(isle: Pick<Isle, 'areas' | 'far'>, read: IsleReading): ReadonlyMap<HeartId, readonly Way[]> {
   let out = known.get(read)
   if (out) return out
   const at = new Map(read.areas.map((a) => [a.area.id, a])), all = new Map<HeartId, Way[]>()
-  for (const c of crossingsOn(isle)) for (const [from, to] of [[c.a, c.b], [c.b, c.a]] as const) {
+  const add = (from: { readonly id: HeartId; readonly cell: number }, to: typeof from, line?: Way['line']): void => {
     const a = at.get(from.id)!, door = a.homes[from.cell]!
-    if (door < 0) continue
-    all.set(to.id, [...(all.get(to.id) ?? []), { from: from.id, door, out: from.cell, into: to.cell, steps: stepsTo(a.area.site, door)[from.cell]!, rooms: a.resorts.reduce((n, r) => n + r.rooms, 0) }])
+    if (door < 0) return
+    all.set(to.id, [...(all.get(to.id) ?? []), { from: from.id, door, out: from.cell, into: to.cell, steps: stepsTo(a.area.site, door)[from.cell]!, rooms: a.resorts.reduce((n, r) => n + r.rooms, 0), ...(line ? { line } : {}) }])
+  }
+  for (const c of crossingsOn(isle)) { add(c.a, c.b); add(c.b, c.a) }
+  for (const l of isle.far ?? []) {
+    const stops = l.open ? l.posts.flatMap((p, post) => (p.post.what === 'station' ? [{ id: p.zone, cell: p.post.door, post }] : [])) : []
+    for (const from of stops) for (const to of stops) if (from.id !== to.id) add(from, to, { id: l.id, out: from.post, into: to.post })
   }
   known.set(read, (out = all))
   return out
@@ -38,7 +45,7 @@ export function shareOver(a: AreaReading, ways: readonly Way[]): number {
   return Math.max(OVER.least, Math.min(OVER.most, Math.min(rooms, Math.max(0, a.wanted - own)) / a.wanted))
 }
 
-interface Trip { readonly to: HeartId; readonly way: Way; readonly came: number; readonly wants: number; readonly legs: number; readonly spentM: number; there: boolean; party: Party }
+interface Trip { readonly to: HeartId; readonly way: Way; readonly came: number; readonly wants: number; readonly legs: number; readonly spentM: number; there: boolean; /** In the line for a cabin, or in one. */ rides: boolean; party: Party }
 type Walks = ReadonlyMap<HeartId, { readonly run: Run; readonly of: Area }>
 const under = new WeakMap<Walks, Trip[]>()
 
@@ -53,14 +60,16 @@ function entersUncounted(run: Run, p: Parameters<typeof enters>[1]): Party {
 export function setsOver(walks: Walks, to: HeartId, ways: readonly Way[], p: { readonly size: number; readonly came: number; readonly front: number; readonly wants: number; readonly legs: number }, roll: number, share: number, roomM: number): boolean {
   if (roll >= share) return false
   const run = walks.get(to)!.run, on = (w: Way): number => { const d = stepsTo(run.park, w.into)[p.front]!; return d < 0 ? Infinity : d + w.steps }
-  const way = ways.reduce<Way | null>((a, w) => (on(w) < (a === null ? Infinity : on(a)) ? w : a), null)
+  // Not by a gondola so many wait for already.
+  const open = ways.filter((w) => { if (!w.line) return true; const there = walks.get(w.from)!.run, line = rideById(there.park, w.line.id); return line !== undefined && roomFor(there, line, w.line.out) })
+  const way = open.reduce<Way | null>((a, w) => (on(w) < (a === null ? Infinity : on(a)) ? w : a), null)
   if (way === null || (on(way) - way.steps) * 2 > p.legs) return false
   const there = walks.get(way.from)!.run, spentM = p.size * roomM
   const party = entersUncounted(there, { id: there.nextParty++, size: p.size, home: way.out, came: -1, wants: 0, legs: 2 * way.steps + p.legs })
   party.at = party.to = way.door
   run.today.guests += p.size
   pay(there, spentM, way.door, 'rooms')
-  under.set(walks, [...(under.get(walks) ?? []), { to, way, came: p.came, wants: p.wants, legs: p.legs, spentM, there: false, party }])
+  under.set(walks, [...(under.get(walks) ?? []), { to, way, came: p.came, wants: p.wants, legs: p.legs, spentM, there: false, rides: false, party }])
   return true
 }
 
@@ -74,6 +83,15 @@ export function crossOver(walks: Walks): void {
     if (run.parties.includes(t.party)) return true
     // Whom an alarm has sent home on the way is not on the other side of the arch.
     if ((!t.there && t.party.thought === 'scared') || t.party.at !== t.party.home) return false
+    // At the stairs of a gondola: up them, and over once it has set them down on the other side.
+    if (t.way.line && !t.rides) {
+      const line = rideById(run.park, t.way.line.id), { out, into } = t.way.line
+      if (!line?.open) return false
+      ridesOver(run, t.party, line, t.there ? into : out, t.there ? out : into)
+      return (t.rides = true)
+    }
+    if (t.rides && !t.party.ride?.done) return false
+    t.rides = false
     const was = t.party, a = areaSpec(here), b = areaSpec(beyond), sight = t.there ? null : next.offers?.sights.find((s) => s.pen === t.came)
     if (!t.there && !sight) return false
     t.party = entersUncounted(next, t.there ? { id: next.nextParty++, size: was.size, home: t.way.door, came: -1, wants: 0, legs: 2 * t.way.steps } : { id: next.nextParty++, size: was.size, home: t.way.into, came: t.came, wants: t.wants, legs: t.legs })

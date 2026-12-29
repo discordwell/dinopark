@@ -8,7 +8,7 @@ import { LINE } from '../../core/data/gondola.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { pointAt, runFor } from '../../core/frontback/coaster.ts'
 import { ropeAt, ropeOf } from '../../core/frontback/line.ts'
-import type { FbPark } from '../../core/frontback/park.ts'
+import { H, W, linesHere, type FbPark } from '../../core/frontback/park.ts'
 
 /** Metres under the rails and under a cabin's floor that nothing reaches, how far to either side of its middle a ride takes up room, and the least that is left of a tree. */
 const CLEAR = { rails: 1, cabin: 0.6, side: 1.9, least: 0.3 } as const
@@ -17,13 +17,13 @@ const GATE = { half: 10, high: 9.1 } as const
 /** Squares from one place looked at along a ride to the next. */
 const STEP = 0.1
 
-type Rides = Pick<FbPark, 'coasters' | 'lines' | 'terrain'>
+type Rides = Pick<FbPark, 'coasters' | 'lines' | 'farLines' | 'terrain'>
 const kept = new WeakMap<readonly EntityView[], { readonly of: Rides; readonly out: readonly EntityView[] }>()
 /** `views`: as they stand on the ground, the raised lawn's own height under each. The same views over the same rides give the same answer. */
 export function clearOfRides(views: readonly EntityView[], site: Rides): readonly EntityView[] {
-  if (!site.coasters?.length && !site.lines?.length) return views
+  if (!site.coasters?.length && !linesHere(site).length) return views
   const was = kept.get(views)
-  if (was && was.of.coasters === site.coasters && was.of.lines === site.lines) return was.out
+  if (was && was.of.coasters === site.coasters && linesHere(was.of) === linesHere(site)) return was.out
   const out = cutBack(views, site)
   kept.set(views, { of: site, out })
   return out
@@ -32,7 +32,8 @@ function cutBack(views: readonly EntityView[], site: Rides): readonly EntityView
   const under = new Map<number, { x: number; z: number; y: number }[]>(), at = (x: number, z: number): number => Math.floor(z / M) * 64 + Math.floor(x / M)
   const add = (x: number, z: number, y: number): void => { const k = at(x, z), all = under.get(k); if (all) all.push({ x, z, y }); else under.set(k, [{ x, z, y }]) }
   for (const c of site.coasters ?? []) { const run = runFor(c); if (run) for (let s = 0; s < run.long; s += STEP) { const p = pointAt(run, s); add(p.x * M, p.y * M, p.h - CLEAR.rails) } }
-  for (const l of site.lines ?? []) { const rope = ropeOf(site, l); for (let s = 0; s < rope.long; s += STEP) { const p = ropeAt(rope, s); add(p.x * M, p.y * M, p.h - LINE.hangM - CLEAR.cabin) } }
+  // Of a line from zone to zone what lies over this ground, or just beside it.
+  for (const l of linesHere(site)) { const rope = ropeOf(site, l); for (let s = 0; s < rope.long; s += STEP) { const p = ropeAt(rope, s); if (p.x > -1 && p.y > -1 && p.x < W + 1 && p.y < H + 1) add(p.x * M, p.y * M, p.h - LINE.hangM - CLEAR.cabin) } }
   return views.map((e) => {
     const gate = e.asset === 'gate.keeper'
     if (!gate && !e.asset.startsWith('plant.')) return e

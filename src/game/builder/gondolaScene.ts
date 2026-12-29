@@ -14,7 +14,7 @@ import { LINE } from '../../core/data/gondola.ts'
 import { TUNNEL } from '../../core/data/tunnel.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { cabinAt, roundFor } from '../../core/frontback/cabins.ts'
-import { postersOf } from '../../core/frontback/line.ts'
+import { elsewhere, goesOut, postersOf } from '../../core/frontback/line.ts'
 import { blindsDown, inGlass, mouthsIn } from '../../core/frontback/tunnel.ts'
 import { rideRoomOf } from './rideRoom.ts'
 import { IN_GLASS_GAUGE, cabinPlace, gaugesOf, hungOf, mouthAt, waysOf, type Placed, type Shape } from './rideWays.ts'
@@ -44,12 +44,14 @@ export interface GondolaModel {
   readonly face?: { readonly ride: number; readonly species: SpeciesId } | null
   /** Lines not open yet: their cable is empty. */
   readonly resting?: ReadonlySet<number>
+  /** Of lines from zone to zone only the posts that stand on this ground, and no cable: a printed map has a sign for that (paper/cablewaySign.ts). */
+  readonly postsOnly?: boolean
   /** Ticks the cables have run. */
   readonly clock: number
   /** The cabin he sits in himself (R405): his guests stand behind him, and the cables are as thick as they are. */
   readonly mine?: { readonly line: number; readonly cabin: number } | null
   /** A cabin going round by itself, on a standing line or the drawn one: squares along the cable, and which way. */
-  readonly test: { readonly line: number | null; readonly s: number; readonly way: 1 | -1 } | null
+  readonly test: { readonly line: number | null; readonly s: number; readonly way: 1 | -1; /** The line it is on, where another scene has that. */ readonly on?: FbLine } | null
   /** Half the view's height in metres, and how many metres a CSS pixel spans. */
   readonly half: number
   readonly mpp: number
@@ -59,6 +61,12 @@ export type { Placed } from './rideWays.ts'
 const YAW: Readonly<Record<Turn, number>> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }
 /** Metres a cable is thick as it is: from above it is drawn as thick as one sees. */
 const THIN = 0.09
+/**
+ * A line from far off (the coordinator, 2026-12-29: "the CABINS are what one sees", the cable "a thin gray-blue line, thinner than the edge of a road"): once its two cables run together to the eye they are one,
+ * so many CSS pixels thick and in this ink, and a cabin is a drop of its own colour under a white roof, so many metres across and never less than so many pixels. Those that go out hang to one side of it
+ * and those that come home to the other, by so many pixels: each row keeps even distances, and two that pass are two.
+ */
+const AFAR = { ink: '#64809a', px: 1.1, /** Metres to a pixel past which the two cables, still two, are drawn so already. */ soft: 0.6, cabinM: 2.6, cabinPx: 6, asidePx: 3 }
 /** Seconds a post takes to rise out of the ground once clicked, and how far past its height it springs. */
 const RISES = 0.42
 /** Chalk: how far a drawn line's inks are from their own. */
@@ -120,7 +128,10 @@ export function createGondolaScene(): GondolaScene {
   let time = 0, model: GondolaModel | null = null, tested: Placed | null = null
   let places = new Map<number, { at: Placed[]; look: FbLine['cabin'] }>()
   const drop = (a: AssetInstance): void => { a.root.removeFromParent(); a.dispose() }
-  const scaleOf = (half: number): number => Math.min(2.2, Math.max(1, half / 46))
+  /** Whether it is far enough off for that. */
+  const isAfar = (mpp: number): boolean => 1.5 * mpp > GONDOLA.gaugeM * 0.4
+  const scaleOf = (half: number, mpp = 0): number => (isAfar(mpp) ? (AFAR.cabinPx * mpp) / AFAR.cabinM : Math.min(2.2, Math.max(1, half / 46)))
+  const cabinAfar = (ink: LineInks): AssetInstance => cut((m) => { const r = AFAR.cabinM / 2; m.lathe((_, row) => (row < 2 ? ink.cabins : '#fff8e8'), [[-r * 2.1, r * 0.6, r * 0.6], [-r * 1.8, r, r], [-r * 0.95, r, r], [-r * 0.9, r * 1.08, r * 1.08], [-r * 0.2, r * 0.55, r * 0.55], [0, 0.05, 0.05]], 10) })
 
   /** `gauge`: how far from its middle its cables go past it: a tower's arms reach out as far. */
   const post = (m: Cut, p: LinePost, h: HungAt, way: number, ink: LineInks, last: boolean, room: RideRoom | null = null, gauge: number = GONDOLA.gaugeM): void => {
@@ -134,13 +145,13 @@ export function createGondolaScene(): GondolaScene {
   const hoard = (m: Cut, line: Shape, hung: readonly HungAt[], ink: LineInks, who: readonly SpeciesId[]): void => {
     if (who.length) line.posts.forEach((p, i) => { if (p.what === 'station') m.at([hung[i]!.x, 0, hung[i]!.z], Math.PI / 4, () => themeBoard(m, who, ink)) })
   }
-  const cable = (m: Cut, land: Pick<FbPark, 'terrain'>, line: Shape, hung: readonly HungAt[], wide: number, inkOf: (from: number, to: number) => string = () => gondola.cable.ink): void => {
+  const cable = (m: Cut, land: Pick<FbPark, 'terrain'>, line: Shape, hung: readonly HungAt[], wide: number, inkOf: (from: number, to: number) => string = () => gondola.cable.ink, one = false): void => {
     const n = hung.length, ring = line.ring && n > 2
     let s = 0
     for (let i = 0; i < (ring ? n : n - 1); i++) {
       const j = (i + 1) % n, long = Math.hypot(hung[i]!.x - hung[j]!.x, hung[i]!.z - hung[j]!.z) / M, bits = Math.max(6, Math.ceil(long * 5))
       // Where its cabins hang from it, all along.
-      for (const way of ring ? [1] as const : [1, -1] as const) run(m, inkOf(i, j), wide, Array.from({ length: bits + 1 }, (_, k) => { const p = cabinPlace(land, line, { s: s + (long * k) / bits, way, stand: null, turns: false, t: 0 }); return [p.x, p.y, p.z] }))
+      for (const way of ring || one ? [1] as const : [1, -1] as const) run(m, inkOf(i, j), wide, Array.from({ length: bits + 1 }, (_, k) => { const c = { s: s + (long * k) / bits, stand: null, turns: false, t: 0 }, p = cabinPlace(land, line, { ...c, way }), q = one && !ring ? cabinPlace(land, line, { ...c, way: -1 }) : p; return [(p.x + q.x) / 2, p.y, (p.z + q.z) / 2] }))
       s += long
     }
   }
@@ -159,18 +170,18 @@ export function createGondolaScene(): GondolaScene {
         stood.forEach(drop)
         stood = m.lines.map((l) => {
           const hung = hungOf(park, l), ways = waysOf(hung, l.ring), gauges = gaugesOf(l, hung), ink = inksOf(l.ink), glass = l.glass ? mouthWays(park, l) : []
-          const asset = cut((c) => { l.posts.forEach((p, i) => post(c, p, ...(p.what === 'mouth' ? mouthAt(park, l, hung, i) : [hung[i]!, ways[i]!] as const), ink, !l.ring && i === l.posts.length - 1, rideRoomOf(park), gauges[i])); hoard(c, l, hung, ink, posters.get(l.id)!); layFrames(c, park, glass, framesOf(ink), blindsDown(park, l)) }), panes = panesOf(park, glass)
+          const asset = cut((c) => { l.posts.forEach((p, i) => m.postsOnly && elsewhere(p) ? undefined : post(c, p, ...(p.what === 'mouth' ? mouthAt(park, l, hung, i) : [hung[i]!, ways[i]!] as const), ink, !l.ring && i === l.posts.length - 1, rideRoomOf(park), gauges[i])); hoard(c, l, hung, ink, posters.get(l.id)!); layFrames(c, park, glass, framesOf(ink), blindsDown(park, l)) }), panes = panesOf(park, glass)
           if (panes) asset.root.add(panes)
           return asset
         })
         for (const a of stood) still.add(a.root)
       }
-      const wide = m.mine ? THIN : Math.max(gondola.cable.wide, 1.5 * m.mpp), band = Math.round(Math.log2(wide) * 4)
-      const rk = `${key}#${band}`
+      const afar = !m.mine && isAfar(m.mpp), soft = !m.mine && m.mpp > AFAR.soft, wide = m.mine ? THIN : Math.max(gondola.cable.wide, 1.5 * m.mpp), band = Math.round(Math.log2(wide) * 4)
+      const rk = `${key}#${band}${afar}${soft}`
       if (rk !== ropeKey) {
         ropeKey = rk
         ropes.forEach(drop)
-        ropes = m.lines.map((l) => { const hung = hungOf(park, l); return cut((c) => cable(c, park, l, hung, wide)) })
+        ropes = m.lines.filter((l) => !(m.postsOnly && goesOut(l.posts))).map((l) => { const hung = hungOf(park, l); return cut((c) => soft ? cable(c, park, l, hung, AFAR.px * m.mpp, () => AFAR.ink, afar) : cable(c, park, l, hung, wide)) })
         for (const a of ropes) { a.root.name = 'cable'; still.add(a.root) }
       }
 
@@ -180,6 +191,8 @@ export function createGondolaScene(): GondolaScene {
       if (d) {
         const hung = hungOf(park, d), ways = waysOf(hung, d.ring), ink = inksOf(d.ink)
         d.posts.forEach((p, i) => {
+          // The cable's end in his hand is no post.
+          if (elsewhere(p)?.hand) return
           const held = d.inHand.has(i), bad = held && d.bad
           const id = `${JSON.stringify(p)}${held ? 'h' : d.chalk ? 'c' : ''}${bad ? 'b' : ''}${Object.values(d.ink).join()}`
           wanted.add(id)
@@ -217,14 +230,14 @@ export function createGondolaScene(): GondolaScene {
       for (const [id, c] of chalk) if (!wanted.has(id)) { drop(c.asset); chalk.delete(id) }
 
       // The cabins, copies of one for each line.
-      const ck = m.lines.map((l) => `${posters.get(l.id)!.join()}:${l.id}:${l.cabin}:${l.cabins}:${Object.values(l.ink).join()}`).join('|')
+      const ck = `${afar}|${m.lines.map((l) => `${posters.get(l.id)!.join()}:${l.id}:${l.cabin}:${l.cabins}:${Object.values(l.ink).join()}`).join('|')}`
       if (ck !== (cars?.key ?? '')) {
         if (cars) { cars.batch.root.removeFromParent(); cars.batch.dispose(); cars.copies.forEach((c) => c.dispose()) }
-        const copies = m.lines.flatMap((l) => Array.from({ length: l.cabins }, (_, i) => { const who = posters.get(l.id)!, crest = who.length ? who[i % who.length] : undefined; return { key: `cabin:${l.cabin}:${Object.values(l.ink).join()}:${crest ?? ''}`, asset: gondola.cabin(stock, l.cabin, inksOf(l.ink), crest) } }))
+        const copies = m.lines.flatMap((l) => Array.from({ length: l.cabins }, (_, i) => { if (afar) return { key: `afar:${l.ink.cabins}`, asset: cabinAfar(inksOf(l.ink)) }; const who = posters.get(l.id)!, crest = who.length ? who[i % who.length] : undefined; return { key: `cabin:${l.cabin}:${Object.values(l.ink).join()}:${crest ?? ''}`, asset: gondola.cabin(stock, l.cabin, inksOf(l.ink), crest) } }))
         cars = copies.length ? { key: ck, copies: copies.map((c) => c.asset), batch: batchCopies(copies) } : null
         if (cars) moving.add(cars.batch.root)
       }
-      const size = scaleOf(m.half)
+      const size = scaleOf(m.half, m.mpp)
       places = new Map()
       let k = 0
       for (const l of m.lines) {
@@ -232,7 +245,10 @@ export function createGondolaScene(): GondolaScene {
         for (let i = 0; i < l.cabins; i++) {
           const c = cabinAt(round, l, i, m.clock), p = cabinPlace(park, l, c), o = cars!.copies[k++]!.root
           at.push(p)
-          o.position.set(p.x, p.y, p.z)
+          if (afar && !l.ring) {
+            const q = cabinPlace(park, l, { ...c, way: c.way === 1 ? -1 : 1 }), [dx, dz] = [p.x - q.x, p.z - q.z], long = Math.hypot(dx, dz), k_ = long > 0.01 ? (AFAR.asidePx * m.mpp) / long : 0
+            o.position.set((p.x + q.x) / 2 + dx * k_, p.y, (p.z + q.z) / 2 + dz * k_)
+          } else o.position.set(p.x, p.y, p.z)
           // It swings a little as it goes, and stands still in a station.
           o.rotation.set(0, p.facing, c.stand === null ? 0.035 * Math.sin(time * 1.7 + i * 2.1) : 0, 'YXZ')
           // Between its panes a cabin is no larger than fits.
@@ -243,7 +259,7 @@ export function createGondolaScene(): GondolaScene {
       cars?.batch.update()
 
       // The one that goes round alone.
-      const of = m.test ? (m.test.line === null ? d : m.lines.find((l) => l.id === m.test!.line)) ?? null : null
+      const of = m.test ? m.test.on ?? (m.test.line === null ? d : m.lines.find((l) => l.id === m.test!.line)) ?? null : null
       const tk = of ? `${of.cabin}:${Object.values(of.ink).join()}` : ''
       if (rider?.key !== tk) { if (rider) drop(rider.asset); rider = of ? { key: tk, asset: gondola.cabin(stock, of.cabin, inksOf(of.ink)) } : null; if (rider) moving.add(rider.asset.root) }
       tested = of && m.test ? cabinPlace(park, of, { s: m.test.s, way: m.test.way, stand: null, turns: false, t: 0 }) : null
@@ -258,7 +274,7 @@ export function createGondolaScene(): GondolaScene {
         const across = (k % 2 ? 1 : -1) * (0.55 + 0.35 * ((k >> 1) % 2)), back = -0.95 - 0.55 * (k >> 1), c = Math.cos(at.facing), s = Math.sin(at.facing), y = l.look === 'chair' ? -60 : 0.1 - GONDOLA.hangM
         return { x: at.x + across * c + back * s, y: at.y + y, z: at.z - across * s + back * c, facing: at.facing }
       }
-      const p = gondola.seat(l.look, k, at.facing, scaleOf(model.half))
+      const p = gondola.seat(l.look, k, at.facing, scaleOf(model.half, model.mpp))
       return { x: at.x + p.x, y: at.y + p.y, z: at.z + p.z, facing: p.facing }
     },
     cabin(line, k) {

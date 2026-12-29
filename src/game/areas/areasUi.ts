@@ -85,7 +85,7 @@ export const tabOfShelf = (s: OwnShelf): Tab => (s === 'loop' ? 'rides' : s)
 export function tabsOf(isle: Isle): Tab[] {
   const some = (is: (a: Area) => unknown): boolean => isle.areas.some((a) => Boolean(is(a)))
   // A herd is as good to look down on as three pens are (R383).
-  const rides = some((a) => a.site.pens.length >= (a.sky ? 1 : 3) || a.ranges.some((r) => r.prey || r.pack) || a.site.lines?.length || a.site.coasters?.length || heartOf(a).ride) || Boolean(isle.drawings?.length)
+  const rides = some((a) => a.site.pens.length >= (a.sky ? 1 : 3) || a.ranges.some((r) => r.prey || r.pack) || a.site.lines?.length || a.site.coasters?.length || heartOf(a).ride) || Boolean(isle.drawings?.length || isle.far?.length)
   return ['animals', 'build', 'range', ...(rides || some((a) => a.sky) ? ['net' as const] : []), ...(some((a) => a.brood) ? ['young' as const] : []), ...(some((a) => a.site.pens.length) ? ['garden' as const] : []), ...(rides ? ['rides' as const] : [])]
 }
 /** What only one kind of zone has a house for: the trail goes out from the stables' gate, the net hangs from the cliffs. */

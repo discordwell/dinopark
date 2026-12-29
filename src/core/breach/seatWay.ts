@@ -66,5 +66,5 @@ export const cableInHisWay = (c: Pick<CoasterWay, 'path'>, line: Pick<Cableway, 
 export function withFreeSeats(level: BreachLevel): BreachLevel {
   const { own } = level
   if (own?.coasters === undefined) return level
-  return { ...level, own: { ...own, coasters: own.coasters.map((c): CoasterWay => (solidsInHisWay(level, c).length === 0 && !(own.lines ?? []).some((l) => cableInHisWay(c, l)) ? { ...c, free: true } : c)) } }
+  return { ...level, own: { ...own, coasters: own.coasters.map((c): CoasterWay => (solidsInHisWay(level, c).length === 0 && ![...(own.lines ?? []), ...(own.passing ?? [])].some((l) => cableInHisWay(c, l)) ? { ...c, free: true } : c)) } }
 }

@@ -6,8 +6,8 @@
 import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, LINE_INKS, LINE_NAME_MAX, LINE_TUNES, ROOF_M, type CabinKind, type LineInk, type LineTune } from '../data/gondola.ts'
 import type { Tag } from '../data/frontBack.ts'
 import { cachedField, lay, type Laid, type Outcome, type Refusal } from './actions.ts'
-import { cabinsFirst, cabinsMost, headM, lineById, passesOf, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
-import { H, KIND, TURNS, W, buildingById, cellOf, cheb, draftOf, endsOf, inParcel, isLane, isPath, isSolid, penEnds, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type LineBack, type LinePost, type Turn } from './park.ts'
+import { cabinsFirst, cabinsMost, elsewhere, goesOut, headM, lineById, onRidge, passesOf, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
+import { H, KIND, TURNS, W, buildingById, cellOf, cheb, draftOf, endsOf, inParcel, isLane, isPath, isSolid, linesHere, penEnds, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type GoneOn, type LineBack, type LinePost, type Turn } from './park.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import { CABIN_CLEAR, besideCorner, crossedBy } from './coasterAct.ts'
 import { OVER_GLASS, cabinsAt, floorsOf, glassUp, passedOf, trackOver, wayDownOver } from './overhead.ts'
@@ -32,13 +32,13 @@ export interface LineSet {
 }
 export type LineAction =
   /** Built (`id` null) or changed: the whole line as it is to stand. */
-  | { readonly type: 'line'; readonly do: 'lay'; readonly id: number | null; readonly posts: readonly LinePost[]; readonly ring: boolean; readonly set?: LineSet }
+  | { readonly type: 'line'; readonly do: 'lay'; readonly id: number | null; readonly posts: readonly LinePost[]; readonly ring: boolean; readonly set?: LineSet; /** It was a line of another zone's (GoneOn): for the island, which lays those that go from zone to zone. */ readonly home?: GoneOn['home'] }
   | { readonly type: 'line'; readonly do: 'set'; readonly id: number; readonly set: LineSet }
   /** The last thing done to a line, undone whole: the money, the posts, all of it. */
   | { readonly type: 'line'; readonly do: 'back' }
 
-/** The ground a post stands on. */
-export const postCells = (p: LinePost): readonly number[] => (p.what === 'station' ? squareCells(p.corner, LINE.side) ?? [] : [p.cell])
+/** The ground a post stands on: none of this one where it stands elsewhere. */
+export const postCells = (p: LinePost): readonly number[] => (elsewhere(p) ? [] : p.what === 'station' ? squareCells(p.corner, LINE.side) ?? [] : [p.cell])
 /** The ground a line stands on, all of it. */
 export const lineCells = (line: Pick<FbLine, 'posts'>): number[] => line.posts.flatMap(postCells)
 
@@ -54,7 +54,7 @@ export function doorsOfStation(corner: number, turn: Turn): readonly number[] {
 export const LINE_STANDS = { station: 23, low: 18, high: 30 } as const
 export const standsM = (p: LinePost): number => (p.what === 'mast' ? (p.high ? LINE_STANDS.high : LINE_STANDS.low) : LINE_STANDS.station)
 /** The same where it stands: a tower on a ridge has that under it. */
-export const standsOn = (park: Pick<FbPark, 'terrain'>, p: LinePost): number => standsM(p) + (p.what === 'mast' && park.terrain[p.cell] === 'ridge' ? LINE.ridgeM : 0)
+export const standsOn = (park: Pick<FbPark, 'terrain'>, p: LinePost): number => standsM(p) + (p.what === 'mast' && onRidge(park, p) ? LINE.ridgeM : 0)
 /** The least of a straight way on, as the cosine of its turn, that a cable has at a mouth and at a tower: a cabin that turned more sharply went through the glass beside it, or the mast (R405). */
 const TURNS_BY = { mouth: 0.26, mast: -0.35 } as const
 /** Whether a line that comes from `a` and goes on to `b` turns more sharply at the post between them than a cabin can. */
@@ -65,6 +65,8 @@ export function sharpAt(a: LinePost, post: LinePost, b: LinePost): boolean {
 }
 /** Why a post cannot stand there, or null. `own`: the line being changed, whose own ground is free to it; `with`: posts it already has. */
 export function postFault(park: FbPark, p: LinePost, own = -1, already: readonly LinePost[] = []): Refusal | null {
+  // Of one that stands elsewhere its own ground is asked (areas/farLine.ts).
+  if (elsewhere(p)) return null
   const cells = p.what === 'station' ? squareCells(p.corner, LINE.side) : p.cell >= 0 ? [p.cell] : null
   if (!cells) return { code: 'off-site' }
   const taken = new Set(already.flatMap(postCells))
@@ -79,6 +81,7 @@ export function postFault(park: FbPark, p: LinePost, own = -1, already: readonly
     const under = trackOver(park, c, standsOn(park, p))
     if (under) return under
     if (cabinsAt(park, c, own).some((o) => o.low < standsOn(park, p) + CABIN_CLEAR.spare)) return { code: 'under-line', cell: c }
+    if (cutsWay(park, already, own).has(c)) return { code: 'no-path', cell: c }
   }
   if (p.what === 'station') {
     const { door } = p, k = door >= 0 ? park.kind[door]! : KIND.building
@@ -90,22 +93,23 @@ export function postFault(park: FbPark, p: LinePost, own = -1, already: readonly
 }
 /** A line that stands turns so already. */
 const turnsSo = (park: FbPark, own: number, a: LinePost, b: LinePost, c: LinePost): boolean => {
-  const line = lineById(park, own), posts = line?.posts ?? [], at = (i: number): LinePost | undefined => posts[i] ?? (line?.ring ? posts[(i + posts.length) % posts.length] : undefined)
+  const line = linesHere(park).find((l) => l.id === own), posts = line?.posts ?? [], at = (i: number): LinePost | undefined => posts[i] ?? (line?.ring ? posts[(i + posts.length) % posts.length] : undefined)
   return posts.some((p, i) => same(p, b) && ((same(at(i - 1) ?? p, a) && same(at(i + 1) ?? p, c)) || (same(at(i - 1) ?? p, c) && same(at(i + 1) ?? p, a))))
 }
 /** Whether the next post of a line would have its cabins turn more sharply at the last one than they can, or null. `own`: the line that is changed, which may go on turning as it does. */
 export function turnFault(park: FbPark, posts: readonly LinePost[], next: LinePost, own = -1): Refusal | null {
   const [before, last] = posts.slice(-2)
   if (!before || !last || !sharpAt(before, last, next) || (own >= 0 && turnsSo(park, own, before, last, next))) return null
-  return { code: 'turn', cell: postCells(next)[0]!, glass: last.what === 'mouth' }
+  return { code: 'turn', cell: postCells(next)[0] ?? -1, glass: last.what === 'mouth' }
 }
 /** What the path to a station's door would cost, nothing where it stands on one. */
-export const doorPathM = (park: FbPark, p: LinePost): number => (p.what === 'station' && p.door >= 0 ? cachedField(park, 'path').dist[p.door]! : 0)
+export const doorPathM = (park: FbPark, p: LinePost): number => (elsewhere(p) ? park.about?.beyond?.wayM(p) ?? 0 : p.what === 'station' && p.door >= 0 ? cachedField(park, 'path').dist[p.door]! : 0)
 
 /** Squares a little over the reach are the reach: a span is measured from middle to middle. */
 export function reaches(a: LinePost, b: LinePost, park?: Pick<FbPark, 'about'>): boolean {
   const long = spanOf(a, b)
   if (long <= LINE.reach + 1e-9) return true
+  if (leaves(a, b)) return long <= LINE.beyond + 1e-9 && a.what === 'mast' && b.what === 'mast' && a.high && b.high && park?.about?.beyond?.spans(a, b) === true
   if (long > LINE.overHerd + 1e-9 || !park?.about?.herds.length || a.what !== 'mast' || b.what !== 'mast' || !a.high || !b.high) return false
   const p = postAt(a), q = postAt(b), middle = cellOf(Math.floor((p.x + q.x) / 2), Math.floor((p.y + q.y) / 2))
   return park.about.herds.some((g) => g.cells.includes(middle))
@@ -114,10 +118,12 @@ export function reaches(a: LinePost, b: LinePost, park?: Pick<FbPark, 'about'>):
 /** Metres between the floors of the cabins of two lines where one goes over the other. */
 const CABINS_APART = 4.7
 /** The first house or ride a span's cabins would strike, or on the island what no cable passes over, or null. `own`: the line it is of, where that stands. */
-export const cableFault = (park: FbPark, a: LinePost, b: LinePost, own = -1): Refusal | null => groundFault(park, a, b) ?? ridesFault(park, a, b, own)
+export const cableFault = (park: FbPark, a: LinePost, b: LinePost, own = -1): Refusal | null => groundFault(park, a, b) ?? ridesFault(park, a, b, own) ?? (leaves(a, b) ? park.about?.beyond?.strikes(a, b, own) ?? null : null)
+/** Whether a span has an end on other ground than this. */
+export const leaves = (a: LinePost, b: LinePost): boolean => elsewhere(a) !== undefined || elsewhere(b) !== undefined
 /** The other rides a span's cabins would strike. Asked while one is laid, and not again of a cable that stands: whoever lays a ride by it asks for his own, and he is let a little nearer (`TRACK_SLACK`). */
 function ridesFault(park: FbPark, a: LinePost, b: LinePost, own: number): Refusal | null {
-  const others = (park.lines ?? []).filter((l) => l.id !== own), tracks = park.coasters?.length ? crossedBy(park, -1) : null
+  const others = linesHere(park).filter((l) => l.id !== own), tracks = park.coasters?.length ? crossedBy(park, -1) : null
   if (!others.length && !tracks) return null
   for (const { cell: c, low, high } of passedOf(park, a, b, true)) {
     const cell = c < 0 ? besideCorner(c) : c
@@ -139,7 +145,8 @@ function groundFault(park: FbPark, a: LinePost, b: LinePost): Refusal | null {
   // What stands beside the middle of a cable stands in the way of a cabin as well as what is under it.
   for (const { cell: c, low: h } of passedOf(park, a, b)) {
     // R449: over a corner of the block that is not his, where the zone beside this one may have a ride that these rules know nothing of.
-    if (!inParcel(park, c)) return { code: 'parcel-closed', cell: c }
+    // One that goes on to other ground goes over whatever lies between: of that `beyond` is asked, or the island's own act (areas/farLine.ts).
+    if (!inParcel(park, c)) { if (leaves(a, b)) continue; return { code: 'parcel-closed', cell: c } }
     if (park.about?.tall.has(c)) return { code: 'tall', cell: c }
     if (roofs.has(c) && h < TUNNEL.topM + LINE.clearM) return { code: 'house', cell: c }
     const stands = Math.max(park.about?.high.get(c) ?? 0, park.terrain[c] === 'ridge' ? LINE.ridgeM : 0), house = park.kind[c] === KIND.building ? buildingById(park, park.owner[c]!) : undefined
@@ -186,7 +193,7 @@ export function lineFault(park: FbPark, posts: readonly LinePost[], ring: boolea
   return waysTo(park, posts, ring, own)
 }
 /** Whether a path comes to every station of it, with the posts themselves standing: a last station shut in by its own first towers had been drawn, and could not be built. And whether one goes under a track that is too low for people. */
-function waysTo(park: FbPark, posts: readonly LinePost[], ring: boolean, own: number): Refusal | null {
+export function waysTo(park: FbPark, posts: readonly LinePost[], ring: boolean, own: number): Refusal | null {
   const doors = posts.flatMap((p) => (p.what === 'station' && p.door >= 0 && !isPath(park.kind[p.door]!) ? [p.door] : []))
   if (!doors.length) return null
   // One after the other on the ground as it will be, as the order itself lays them (lineAct): the second goes by the first.
@@ -198,16 +205,34 @@ function waysTo(park: FbPark, posts: readonly LinePost[], ring: boolean, own: nu
     const way = lay(stood, park, 'path', d, mine)?.cells
     if (!way) return { code: 'no-path', cell: d }
     for (const c of way) { const under = trackOver(park, c, COASTER_CLEAR.path); if (under) return under }
-    const low = wayDownOver(park, way, [{ posts, ring }, ...(park.lines ?? []).filter((l) => l.id !== own)])
+    const low = wayDownOver(park, way, [{ posts, ring }, ...linesHere(park).filter((l) => l.id !== own)])
     if (low) return low
   }
   return null
 }
 
+const cutsKept = new WeakMap<FbPark, Map<string, ReadonlySet<number>>>(), NO_CUTS: ReadonlySet<number> = new Set()
+/** The squares on which one post more would leave a station drawn already without its path: only one of the way it has now can. */
+function cutsWay(park: FbPark, posts: readonly LinePost[], own: number): ReadonlySet<number> {
+  const doors = posts.flatMap((p) => (p.what === 'station' && p.door >= 0 && !isPath(park.kind[p.door]!) ? [p.door] : []))
+  if (!doors.length) return NO_CUTS
+  let of = cutsKept.get(park)
+  if (!of) cutsKept.set(park, (of = new Map()))
+  const key = `${own}:${JSON.stringify(posts)}`, had = of.get(key)
+  if (had) return had
+  const mine = lineCells({ posts }), stood = draftOf(park)
+  if (own >= 0) lift(stood, own)
+  for (const c of mine) stood.kind[c] = KIND.building
+  const way = doors.flatMap((d) => [d, ...(isPath(stood.kind[d]!) ? [] : lay(stood, park, 'path', d, mine)?.cells ?? [])])
+  const out = new Set(way.filter((c) => doors.includes(c) || waysTo(park, [...posts, { what: 'mast', cell: c, high: true }], false, own) !== null))
+  of.set(key, out)
+  return out
+}
+
 /** Whether every standing line still clears what stands under it: asked after a house goes up. What was wrong with a cable before (`was`) is not the fault of what is built now. */
 export function linesClear(park: FbPark, was?: FbPark): Refusal | null {
-  for (const l of park.lines ?? []) {
-    const old = was && lineById(was, l.id)
+  for (const l of linesHere(park)) {
+    const old = was && linesHere(was).find((x) => x.id === l.id)
     for (let i = 0; i < (l.ring ? l.posts.length : l.posts.length - 1); i++) {
       const a = l.posts[i]!, b = l.posts[(i + 1) % l.posts.length]!, fault = groundFault(park, a, b)
       if (!fault) continue
@@ -222,20 +247,23 @@ export function linesClear(park: FbPark, was?: FbPark): Refusal | null {
 // ------------------------------------------------------------------ what it costs
 
 const priceOf = (p: LinePost): number => (p.what === 'station' ? LINE.priceM.station : p.what === 'mouth' ? TUNNEL.priceM.mouths / 2 : p.high ? LINE.priceM.high : LINE.priceM.low)
-const same = (a: LinePost, b: LinePost): boolean => (a.what === 'station' ? b.what === 'station' && a.corner === b.corner && a.turn === b.turn && a.door === b.door : a.what === 'mouth' ? b.what === 'mouth' && a.cell === b.cell : b.what === 'mast' && a.cell === b.cell && a.high === b.high)
+export const same = (a: LinePost, b: LinePost): boolean => { const p = elsewhere(a), q = elsewhere(b); return alike(a, b) && p?.zone === q?.zone && p?.cell === q?.cell && p?.door === q?.door }
+const alike = (a: LinePost, b: LinePost): boolean => (a.what === 'station' ? b.what === 'station' && a.corner === b.corner && a.turn === b.turn && a.door === b.door : a.what === 'mouth' ? b.what === 'mouth' && a.cell === b.cell : b.what === 'mast' && a.cell === b.cell && a.high === b.high)
 const cents = (m: number): number => Math.round(m * 100) / 100
 /** Squares of cable as they are paid for: whole ones. */
 export const cableSquares = (park: Pick<FbPark, 'terrain'>, posts: readonly LinePost[], ring: boolean): number => (posts.length < 2 ? 0 : Math.ceil(ropeOf(park, { posts, ring }).long - 1e-6))
 
 /** Squares of cable that run in glass, from mouth to mouth. */
 const glassSquares = (posts: readonly LinePost[]): number => mouthsIn(posts).reduce((n, i) => n + spanOf(posts[i]!, posts[i + 1]!), 0)
+/** The least a whole line costs: two stations, and as little cable as it may have. */
+export const LEAST_LINE_M = cents(2 * LINE.priceM.station + LINE.least * LINE.priceM.cable)
 export interface LinePrice { readonly priceM: number; /** What went into the line as it will stand. */ readonly costM: number }
 /**
  * What a line costs to build, or to change into: a post that is new at its price, one taken down half back, one set
  * somewhere else its small fee and what a higher one costs more; cable by the square, half back for what is left over.
  */
 export function linePrice(park: FbPark, posts: readonly LinePost[], ring: boolean, was: FbLine | null): LinePrice {
-  const cable = cableSquares(park, posts, ring) * LINE.priceM.cable + glassSquares(posts) * TUNNEL.priceM.square
+  const cableM = (at: readonly LinePost[], round: boolean): number => cableSquares(park, at, round) * (goesOut(at) ? LINE.priceM.farCable : LINE.priceM.cable) + glassSquares(at) * TUNNEL.priceM.square, cable = cableM(posts, ring)
   const whole = cents(posts.reduce((n, p) => n + priceOf(p), 0) + cable)
   if (!was) return { priceM: whole, costM: whole }
   // Not open yet, it is still being built: what is new at its price, what is taken away back whole.
@@ -254,12 +282,12 @@ export function linePrice(park: FbPark, posts: readonly LinePost[], ring: boolea
     }
     for (const q of out) priceM -= priceOf(q) * LINE.sellShare
   }
-  const more = cable - cableSquares(park, was.posts, was.ring) * LINE.priceM.cable - glassSquares(was.posts) * TUNNEL.priceM.square
+  const more = cable - cableM(was.posts, was.ring)
   priceM += more > 0 ? more : more * LINE.sellShare
   return { priceM: cents(priceM), costM }
 }
 /** What the cabins beyond those that come with so much cable cost. */
-const extraCabinsM = (cabins: number, long: number): number => Math.max(0, cabins - cabinsFirst(long)) * LINE_CABINS.priceM
+export const extraCabinsM = (cabins: number, long: number): number => Math.max(0, cabins - cabinsFirst(long)) * LINE_CABINS.priceM
 
 // ------------------------------------------------------------------ the act
 
@@ -267,7 +295,7 @@ const NAMES = ['The High Line', 'The Long Way Round', 'The Treetop', 'The Blue L
 const freeName = (park: FbPark): string => { const worn = new Set((park.lines ?? []).map((l) => l.name)); return NAMES.find((n) => !worn.has(n)) ?? `Gondola ${(park.lines?.length ?? 0) + 1}` }
 
 /** Takes a line's ground, its posts' doors and the path only they kept off the draft. */
-function lift(draft: Draft, id: number): void {
+export function lift(draft: Draft, id: number): void {
   for (let c = 0; c < draft.owner.length; c++) if (draft.owner[c] === id) { draft.kind[c] = KIND.free; draft.owner[c] = -1 }
 }
 const shown = (park: FbPark, l: Drawn): string => readLine(park, l).marks.flatMap((m) => (m.mark === 'sight' ? [m.thing.key] : [])).sort().join()
@@ -296,6 +324,8 @@ export function lineAct(park: FbPark, action: LineAction, { lay: layTo, finish }
       const was = action.id === null ? null : lineById(park, action.id) ?? null
       if (action.id !== null && !was) return refuse({ code: 'unknown', id: action.id })
       const id = was?.id ?? park.nextId
+      // One that stands on other ground as well is the island's to lay (areas/farLine.ts).
+      if (action.posts.some((p) => elsewhere(p))) return refuse({ code: 'off-site' })
       const fault = lineFault(park, action.posts, action.ring, was ? id : -1)
       if (fault) return refuse(fault)
       if (was && was.ring === action.ring && was.posts.length === action.posts.length && was.posts.every((p, i) => same(p, action.posts[i]!))) return refuse({ code: 'same' })
@@ -388,7 +418,7 @@ function glazed(park: FbPark, l: FbLine, was: FbLine | null, tunnels: readonly T
 }
 
 /** A line with what is set on it; null for a name no board takes. */
-function dressed(l: FbLine, set: LineSet): FbLine | null {
+export function dressed(l: FbLine, set: LineSet): FbLine | null {
   const name = set.name?.trim()
   if (name !== undefined && (!name || name.length > LINE_NAME_MAX)) return null
   const ink = { ...l.ink, ...set.ink }
@@ -453,30 +483,33 @@ export function stationSpots(park: FbPark, own = -1, already: readonly LinePost[
   return out
 }
 
-/** Squares off the pointer a station may stand and still be the one pointed at. */
-const NEAR = 4.2
+/** Squares off the pointer a station's middle may be and still be the one pointed at (the coordinator, 2026-12-29: "only within two squares does it go to the nearest fit"). */
+const NEAR = 2
 /** What $1M of path to its stairs weighs against a square nearer the pointer: it stands by a path there is, if one is near. */
 const WAY = 7
-/** And ground with something he planted on it, against a square nearer: as far as a station goes from the pointer at all, so that his trees stand in its way as a pen does (day-5, 2026-12-26, nine hovers for a free one). */
-const PLANTED = NEAR * NEAR
+/** A place that is not under the pointer, against any that is; and ground with something he planted on it, against any without: his trees stand in its way as a pen does (day-5, 2026-12-26, nine hovers for a free one). */
+const ASIDE = 100, PLANTED = 1000
 /**
  * The station the hand holds with the pointer at `at`, facing `turn` where the player has said so: on a path, beside it with its door there if it can; on open ground,
- * about the pointer, its path laid as far as it needs. The nearest that fits; none within a few squares is said as such.
+ * about the pointer, its path laid as far as it needs. Under the pointer, or the nearest that fits within two squares of it (`aside`: the hand says so); none there is said as such. `among`: the places
+ * that would do, where the whole line has a say in it. (To 2026-12-29 it went as far as four squares, without a word, and the line no longer passed what he had drawn it for.)
  */
-export function stationNear(park: FbPark, at: { readonly x: number; readonly y: number }, own = -1, already: readonly LinePost[] = [], turn: Turn | null = null): { readonly post: LinePost; readonly fault: Refusal | null } | null {
+export function stationNear<S extends StationSpot>(park: FbPark, at: { readonly x: number; readonly y: number }, own = -1, already: readonly LinePost[] = [], turn: Turn | null = null, among: readonly S[] = stationSpots(park, own, already) as readonly S[]): { readonly post: LinePost; readonly fault: Refusal | null; readonly aside?: true; readonly spot?: S } | null {
   const under = cellOf(Math.floor(at.x), Math.floor(at.y)), onPath = under >= 0 && isPath(park.kind[under]!)
   const his = plantedOn(park)
-  let best: StationSpot | null = null, bestRank = Infinity
-  for (const s of stationSpots(park, own, already)) {
+  let best: S | null = null, bestRank = Infinity
+  /** It stands under the pointer, or its stairs do. */
+  const isUnder = (s: S): boolean => postCells(s.post).includes(under) || (onPath && s.post.door === under)
+  for (const s of among) {
     const { corner, door } = s.post
     if (turn && s.post.turn !== turn) continue
     const mx = xOf(corner) + LINE.side / 2 - at.x, my = yOf(corner) + LINE.side / 2 - at.y, d = mx * mx + my * my
-    if (d > NEAR * NEAR) continue
+    if (d > NEAR * NEAR && !isUnder(s)) continue
     const dx = xOf(door) + 0.5 - at.x, dy = yOf(door) + 0.5 - at.y
-    const rank = (onPath ? dx * dx + dy * dy + 0.3 * d : d) + WAY * s.wayM + (postCells(s.post).some((c) => his.has(c)) ? PLANTED : 0)
+    const rank = (onPath ? dx * dx + dy * dy + 0.3 * d : d) + WAY * s.wayM + (isUnder(s) ? 0 : ASIDE) + (postCells(s.post).some((c) => his.has(c)) ? PLANTED : 0)
     if (rank < bestRank - 1e-9) { best = s; bestRank = rank }
   }
-  if (best) return { post: best.post, fault: null }
+  if (best) return { post: best.post, fault: null, spot: best, ...(isUnder(best) ? {} : { aside: true as const }) }
   // None: the ground under the pointer, with the reason.
   const corner = cellOf(Math.min(W - LINE.side, Math.max(0, Math.round(at.x - LINE.side / 2))), Math.min(H - LINE.side, Math.max(0, Math.round(at.y - LINE.side / 2))))
   if (corner < 0) return null
@@ -485,9 +518,9 @@ export function stationNear(park: FbPark, at: { readonly x: number; readonly y: 
 }
 
 /** The ground nearest the pointer that takes a station, however far; null where none does. */
-export function stationNearest(park: FbPark, at: { readonly x: number; readonly y: number }, own = -1, already: readonly LinePost[] = []): StationSpot | null {
+export function stationNearest(park: FbPark, at: { readonly x: number; readonly y: number }, own = -1, already: readonly LinePost[] = [], among: readonly StationSpot[] = stationSpots(park, own, already)): StationSpot | null {
   let best: StationSpot | null = null, least = Infinity
-  for (const s of stationSpots(park, own, already)) {
+  for (const s of among) {
     const dx = xOf(s.post.corner) + LINE.side / 2 - at.x, dy = yOf(s.post.corner) + LINE.side / 2 - at.y, d = dx * dx + dy * dy + s.wayM
     if (d < least - 1e-9) { best = s; least = d }
   }
@@ -510,7 +543,7 @@ export function stationBy(park: FbPark, pen: number): StationSpot | null {
 
 /** Every square a tower could stand on in reach of `from`, for the hand to light before the click. */
 export function squaresInReach(park: FbPark, from: LinePost, high: boolean, own = -1, already: readonly LinePost[] = []): number[] {
-  const out: number[] = [], f = postAt(from), r = (park.about?.herds.length ? LINE.overHerd : LINE.reach) + 1
+  const out: number[] = [], f = postAt(from), r = (elsewhere(from) ? LINE.beyond : park.about?.herds.length ? LINE.overHerd : LINE.reach) + 1
   for (let y = Math.max(0, Math.floor(f.y - r)); y <= f.y + r; y++) for (let x = Math.max(0, Math.floor(f.x - r)); x <= f.x + r; x++) {
     const cell = cellOf(x, y)
     if (cell < 0) continue

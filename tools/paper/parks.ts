@@ -4,6 +4,8 @@ import type { Journey } from '../../src/contract/journey.ts'
 import type { IslePaper, ParkPaper } from '../../src/contract/paper.ts'
 import type { Seed } from '../../src/contract/ids.ts'
 import { cutArea } from '../../src/core/areas/night.ts'
+import type { HeartId } from '../../src/core/data/areas.ts'
+import { withFar } from '../areas/farOn.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { isleSheetOf } from '../../src/core/paper/isle.ts'
@@ -26,8 +28,11 @@ function keptNight(): { readonly isle: Isle; readonly journey: Journey } {
   const { stands } = JSON.parse(items['dinopark.game']!) as { stands: { isle: string; night: string } }, { isle } = openIsle(stands.isle)!.run
   return { isle, journey: journeyIn(stands.night, isle)! }
 }
+/** `far-5`: the island of seed 5 with two gondolas from zone to zone, and of it the zone the first begins in. */
+const farNamed = (seed: number): { readonly isle: Isle; readonly id: HeartId } => { const { isle, acts } = withFar(playIsle(seed, landingZoo(seed), 'squares', 27, { breeds: 'goal' }).isle, 2), [first] = acts; if (first?.what !== 'lay') throw new Error('no line between two of its zones'); return { isle, id: first.posts[0]!.zone } }
 /** The island a park of those names lies on, for the back of its sheet; null for a zoo. */
 export function isleNamed(name: string): IslePaper | null {
+  if (/^far-\d+$/.test(name)) { const { isle } = farNamed(Number(name.slice(4))); return { ...isleSheetOf(startJourney(isle)), asLeft: isle.areas.map((area) => ({ seed: isle.seed, area, breeds: isle.bred.breeds })) } }
   const seed = Number(/^(?:isle|leg)-(\d+)-/.exec(name)?.[1] ?? NaN), { isle, journey } = name.startsWith('his-') ? keptNight() : Number.isNaN(seed) ? { isle: null, journey: null } : ((i) => ({ isle: i, journey: startJourney(i) }))(playIsle(seed, landingZoo(seed), 'squares', 27, { breeds: 'goal' }).isle)
   return isle === null ? null : { ...isleSheetOf(journey), asLeft: isle.areas.map((area) => ({ seed: isle.seed, area, breeds: isle.bred.breeds })) }
 }
@@ -65,6 +70,7 @@ export function paperNamed(name: string): ParkPaper {
     const { isle, journey: j } = keptNight(), n = Number(his[1]), order = [...j.seen, ...j.areas.filter((a) => !j.seen.includes(a))]
     return layLeg(isle, { ...j, seen: order.slice(0, n + 1), done: order.slice(0, n), leg: { kind: 'area', area: order[n]! } }).level.paper!
   }
+  if (/^far-\d+$/.test(name)) { const { isle, id } = farNamed(Number(name.slice(4))), cut = cutArea(isle, id)!; return withOneNight(atTheDoor(cut.act), { built: cut.park }).level.paper! }
   const isle = /^isle-(\d+)-([a-z]+)$/.exec(name)
   if (isle) {
     const seed = Number(isle[1]), there = zoneNamed(playIsle(seed, landingZoo(seed), 'squares', 27, { breeds: 'goal' }).isle, isle[2]!), cut = cutArea(there.isle, there.id)

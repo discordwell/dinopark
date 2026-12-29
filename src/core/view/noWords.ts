@@ -119,7 +119,7 @@ const NO: { readonly [C in Refusal['code']]: By<C> } = {
   lacks: (r) => (r.lack === 'path' ? 'Needs a path to its front.' : 'Needs a keeper yard nearby.'),
   'walls-in': () => 'It would leave no room for the next one.',
   'no-view': (r) => (r.want === 3 ? 'Needs 3 animals of one theme in view.' : 'Needs 5 animals of one theme in view.'),
-  span: (_, { park, action }) => (changes(park, action) === 'out' ? `Cable too long without this pylon: ${LINE.reach} squares at most.` : `${TOO_FAR((park.about?.herds.length ?? 0) > 0)} Add a pylon between.`),
+  span: (_, { park, action }) => (changes(park, action) === 'out' ? `Cable too long without this pylon: ${LINE.reach} squares at most.` : `${TOO_FAR(LINE.reach, (park.about?.herds.length ?? 0) > 0)} Add a pylon between.`),
   house: (r, { park, action }) => { const how = changes(park, action), it = thingAt(park, r.cell) ?? 'a building'; return how === 'low' ? `Cabins would hit ${it}: keep this pylon high.` : how === 'out' ? `Cabins would hit ${it} without this pylon.` : `Cabins would hit ${it}. Use a high pylon.` },
   tall: () => NO_WHY.over,
   'half-line': () => NO_WHY.apart,
