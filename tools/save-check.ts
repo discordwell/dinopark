@@ -565,6 +565,8 @@ await driveBuild(3000, async (page, url) => {
       return { night: g.seat.night(), tick: g.run().tick, cash: g.isle().cashM, tickets: [...document.querySelectorAll<HTMLElement>('.lock')].some((e) => !e.hidden), said: [...document.querySelectorAll('.seat-says .on')].map((e) => e.textContent).join(' ') }
     })
     await page.waitForFunction(() => (window as Win).__areas!.seat.night() !== null, undefined, { timeout: 300_000, polling: 200 })
+    // Its words come with its first picture, which is a while where no graphics card is.
+    await page.waitForFunction(() => document.querySelector('.seat-says .on')?.textContent, undefined, { timeout: 60_000, polling: 50 }).catch(() => {})
     const first = await has()
     check(Math.hypot(first.night!.x + spec.x - spot.x, first.night!.z + spec.z - spot.z) < 14, 'the night takes over where he came down')
     check(first.said.includes(SEAT_WORDS.back) && !first.tickets, `it says: ${SEAT_WORDS.back}, and nothing is in its way (there stands "${first.said}"${first.tickets ? ', and a ticket over it' : ''})`)
