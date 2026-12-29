@@ -74,11 +74,15 @@ function field(spec: RoadSpec, lies: Lies, keeps: readonly Kept[]): Float64Array
     lies.stubs.forEach((s, n) => { const q = sub(p, s.at), into = q.x * s.out.x + q.z * s.out.z, aside = Math.abs(q.z * s.out.x - q.x * s.out.z); if (into > 6 && aside < 60) d = Math.min(d, Math.max(s.far + Math.max(0, aside - B.across) * B.comesIn - into, into - s.far - B.behind, (aside < B.wire ? ends[n]! : B.leaves) - Math.min(...off.map((o) => o[k]!)))) })
     // Within its ground; and at a gate no farther than the gate, but for the way through it and round its wings.
     d = Math.min(d, p.x - min.x - E.edge, max.x - E.edge - p.x, p.z - min.z - E.edge, max.z - E.edge - p.z)
+    let open = -FAR
     for (const e of lies.ends) {
       const f = forward(e.yaw), r = right(e.yaw), q = sub(p, e.at), into = q.x * f.x + q.z * f.z, aside = Math.abs(q.x * r.x + q.z * r.z)
       if (aside > E.off + E.more || into > 40) continue
       d = into < 12 && aside < E.gate + 2 ? Math.max(Math.min(d, into), E.gate - aside) : Math.min(d, into)
+      if (Math.abs(into) < 12 && aside < E.gate) open = Math.max(open, E.gate - aside)
     }
+    // Two gates by one another, one a little behind the other: the land's end at the second had closed the first again (island 598 of squares, day 22, the stables' gate; 2026-12-29).
+    d = Math.max(d, open)
     out[k] = d
   }
   // Land that hangs together with no road is none of it: a pocket between three arms had a place in it that nobody could come to.

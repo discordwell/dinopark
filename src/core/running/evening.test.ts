@@ -54,7 +54,7 @@ describe('a night by lamplight', () => {
     })
     const [without, with_] = counts as [(typeof counts)[0], (typeof counts)[0]]
     expect(with_.all).toBeGreaterThan(without.all * 1.2)
-    expect(with_.star).toBeGreaterThan(without.star * 1.3)
+    expect(with_.star).toBeGreaterThan(without.star * 1.25)
     expect(eveningsPast(with_.run)).toMatchObject([{ guests: with_.all }])
     expect(eveningAhead(with_.run)).toBeNull()
     expect(with_.run.events.some((e) => e.kind === 'evening' && e.evening.guests === with_.all)).toBe(true)

@@ -6,13 +6,13 @@
 import { book } from './books.ts'
 import { DAY } from '../data/frontBack.ts'
 import { MONTH_TICKS, UNREST } from '../data/breaks.ts'
-import { RUN_ESCAPE, RUN_OFFERS } from '../data/running.ts'
+import { RUN_ESCAPE } from '../data/running.ts'
 import { createRng } from '../rng.ts'
 import { afterEscape, cleanEnd, type EscapeResult } from '../control/result.ts'
 import { happenedTo } from '../frontback/moments.ts'
 import { leadsOut } from '../control/cases.ts'
 import type { Case } from '../control/state.ts'
-import { draftOf, penById, penEnds } from '../frontback/park.ts'
+import { draftOf, penById, penEnds, type FbPark } from '../frontback/park.ts'
 import { dateOf, months } from './clock.ts'
 import { scatter } from './guests.ts'
 import { lastDayNow } from './lastDay.ts'
@@ -20,46 +20,84 @@ import { eveningOn } from './light.ts'
 import { setPark, settled } from './rounds.ts'
 import { tell, type Run } from './state.ts'
 import { talkAfter } from './weight.ts'
-import { STEP_TICKS, breakOf, moment, nextOf, owedOf, quieted, steppedOn, ticksTo, type Herd, type Next } from './unrest.ts'
+import { STEP_TICKS, breakOf, comingOf, isOwed, moment, namedOn, nextOf, owedOf, quieted, steppedOn, type Goes, type Herd, type Next } from './unrest.ts'
+import { STORM } from '../data/storm.ts'
+import { canGo, hasCurrent, isClosed, outOfMonth, soonerOf, stirsMost, stormShut, stormsOn, withStorm } from './storm.ts'
+import { eveningAhead } from './evening.ts'
 
 /**
  * The zoo's animals; null while none of them goes: before the first round with keepers, and on the day he has given the town, when all the
- * keepers are about (R382). The first of all is owed to everybody, and it is a quiet one: he learns the screen by it.
+ * keepers are about (R382). The first of all is owed to everybody, and it is a quiet one: he learns the screen by it. With a strong fence round that
+ * one the first is a storm (storm.ts), or whoever is restless by himself before it.
  */
 function herdOf(run: Run): Herd | null {
   if ((lastDayNow(run)?.paidM ?? 0) > 0 || run.park.round < DAY.firstSirenRound || (run.firstEscapeOn !== null && run.park.day + 1 < run.firstEscapeOn)) return null
-  const h = { park: run.park, unrest: run.unrest, shut: (pen: number): boolean => run.shut.has(pen) || !leadsOut(run.park, pen) }, only = run.met.length === 0
-  return { ...h, only, owed: only ? owedOf(h)?.pen ?? null : null }
+  const h = { park: run.park, unrest: run.unrest, shut: (pen: number): boolean => run.shut.has(pen) || !leadsOut(run.park, pen) }
+  const owed = run.met.length ? null : run.first === undefined ? owedOf(h)?.pen ?? null : isOwed(h, run.first) ? run.first : null
+  return { ...h, named: new Map([...(run.named ?? [])].map(([pen, since]) => [pen, (run.tick - since) / MONTH_TICKS])), only: owed !== null, owed }
 }
 /** Months until another can go: none does so soon after the last. */
 const restLeft = (run: Pick<Run, 'met' | 'tick' | 'lastOver'>): number => (run.met.length ? Math.max(0, UNREST.rests - (run.tick - run.lastOver) / MONTH_TICKS) : 0)
+/** Who goes next, by itself or in a storm, and in how many ticks, as the zoo stands. */
+function nextIn(run: Run): { readonly next: Next | null; readonly ticks: number } {
+  const h = herdOf(run)
+  return h ? soonerOf(nextOf(h), run.storms?.now, run.tick, moment(run.seed, run.met.length), run.met.length ? run.tick - run.lastOver : null, (_, next) => next) : { next: null, ticks: Infinity }
+}
 /** Who is next as the zoo stands, and in how many months; null where nobody can go. */
 export function nextNow(run: Run): Next | null {
-  const h = herdOf(run), next = h && nextOf(h)
+  const { next } = nextIn(run)
   return next && { ...next, months: Math.max(next.months, restLeft(run)) }
+}
+const comes = new WeakMap<Run, { readonly park: FbPark; readonly tick: number; readonly unrest: Run['unrest']; readonly storms: Run['storms']; readonly all: readonly Goes[] }>()
+/** Whom the Threat window names (unrest.ts `comingOf`); asked for several times a frame. */
+export function comingNow(run: Run): readonly Goes[] {
+  const { park, tick, unrest, storms } = run, was = comes.get(run)
+  if (was && was.park === park && was.tick === tick && was.unrest === unrest && was.storms === storms) return was.all
+  const h = herdOf(run), rest = restLeft(run), all = h ? withStorm(comingOf(h).map((g) => (g.months < rest ? { ...g, months: rest } : g)), storms?.now, tick, (g) => g.pen === storms!.now!.pen, (_, g) => g) : []
+  comes.set(run, { park, tick, unrest, storms, all })
+  return all
 }
 /** Each step of the clock: the zoo's animals grow more restless, or less. While people camp by a fence it goes twice as fast. */
 export function unrestTick(run: Run): void {
   if (run.tick % STEP_TICKS !== 0) return
   const h = herdOf(run)
-  if (h) run.unrest = steppedOn(h, (run.tick < run.campers ? 2 : 1) / UNREST.steps)
+  if (!h) return
+  run.unrest = steppedOn(h, (run.tick < run.campers ? 2 : 1) / UNREST.steps)
+  run.named = namedOn({ ...h, unrest: run.unrest }, run.named ?? new Map(), run.tick)
+  if (run.first === undefined && h.owed !== null) run.first = h.owed
+  stormTick(run, h)
 }
-/** What the THREAT needle says, 0 to 1: how near the next one is, and people who camp by a fence on top of it. */
-export const threatNow = (run: Run): number => { const next = nextNow(run); return next ? Math.min(1, next.near + (run.tick < run.campers ? RUN_OFFERS.campThreat : 0)) : 0 }
+/** The storms: from the first escape on, which is one itself where the one that was to go has a strong fence already. */
+function stormTick(run: Run, h: Herd): void {
+  const first = run.met.length === 0, { tick, seed } = run
+  if (first && h.owed !== null) return
+  const kept = run.storms ?? { n: 0, since: first ? tick : run.lastOver }, { within, from, by } = STORM.first
+  run.storms = stormsOn(kept, {
+    seed, tick,
+    first: first ? Math.min(Math.max(kept.since + months(STORM.told + createRng(seed).fork('storm:first').next() * within), months(from)), months(by - STORM.lasts)) : null,
+    soonest: (on) => outOfMonth(Math.max(on, first ? 0 : run.lastOver + months(UNREST.rests)), eveningAhead(run)?.on ?? null),
+    pick() { const pen = hasCurrent(h) ? stirsMost(h, first) : null; return pen === null ? null : { pen } },
+    stands: (s) => hasCurrent(h) && canGo(h, s.pen),
+  })
+}
+/** He closes the zoo for the storm that is told, or opens it again. */
+export function closesForStorm(run: Run, shut: boolean): boolean {
+  const storms = stormShut(run.storms, shut, run.tick)
+  if (storms) run.storms = storms
+  return storms !== null
+}
 
 /** The break this zoo would have now, by its pens, its fences and how they are fed alone. */
 export function caseNow(run: Run): Case | null {
   const next = nextNow(run)
-  return next && breakOf(run.park, next.pens, createRng(run.seed).fork(`case:${run.met.length}`).int(2147483648))
+  return next && { ...breakOf(run.park, next.pens, createRng(run.seed).fork(`case:${run.met.length}`).int(2147483648), next.storm), ...(isClosed(run.storms?.now, run.tick) ? { empty: true as const } : {}) }
 }
 /** Ticks until the next one goes, as the zoo stands; Infinity where nobody ever does. */
-export function goesIn(run: Run): number {
-  const h = run.escape || run.cut || run.stage === 'moved' ? null : herdOf(run), next = h && nextOf(h)
-  return next ? ticksTo(next, moment(run.seed, run.met.length), run.met.length ? run.tick - run.lastOver : null) : Infinity
-}
-/** The break that begins at this tick, or null; asked at every tick, answered as unrest is reckoned, only while there are people, and never once the light has gone on an evening of his. */
+export const goesIn = (run: Run): number => (run.escape || run.cut || run.stage === 'moved' ? Infinity : nextIn(run).ticks)
+/** The break that begins at this tick, or null; asked at every tick, answered as unrest is reckoned, only while there are people, or in a storm, and never once the light has gone on an evening of his. */
 export function dueEscape(run: Run): Case | null {
-  return run.tick % STEP_TICKS === 0 && run.parties.length > 0 && !eveningOn(run) && goesIn(run) === 0 ? caseNow(run) : null
+  if (run.tick % STEP_TICKS !== 0 || eveningOn(run) || goesIn(run) !== 0) return null
+  return run.parties.length > 0 || nextNow(run)!.storm ? caseNow(run) : null
 }
 
 /** It is out: people near its pen run for the gate. */
@@ -68,6 +106,7 @@ export function breakOut(run: Run, c: Case): boolean {
   run.escape = { case: c, tick: run.tick }
   run.met.push(c.kind)
   run.lastOut = c.pens[0]!
+  if (c.rain && run.storms?.now) run.storms = { ...run.storms, now: { ...run.storms.now, went: true } }
   for (const id of c.pens) {
     scatter(run, penEnds(penById(run.park, id)!).front, RUN_ESCAPE.scareCells)
     tell(run, { kind: 'out', pen: id })

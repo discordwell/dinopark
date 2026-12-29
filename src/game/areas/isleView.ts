@@ -13,7 +13,8 @@ import { carersHere } from '../../core/areas/carers.ts'
 import { crateSellsM, tryAct } from '../../core/areas/acts.ts'
 import { kinOf } from '../../core/areas/bred.ts'
 import { fenceM } from '../../core/areas/empty.ts'
-import { nextOn, roadTo, talkOf, threatOn } from '../../core/areas/escapes.ts'
+import { comingOn, nextOn, roadTo, stormOn, talkOf } from '../../core/areas/escapes.ts'
+import { isStorming } from '../../core/running/storm.ts'
 import { UNREST } from '../../core/data/breaks.ts'
 import { leftOf } from '../../core/running/weight.ts'
 import { ownDayNow, staying } from '../../core/areas/ownDay.ts'
@@ -28,14 +29,15 @@ import { areaName, areaOf, isleDate, letterNow, type Area, type Isle } from '../
 import type { SpeciesId } from '../../contract/park.ts'
 import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
 import { furnished } from '../../core/frontback/furnish.ts'
-import { penById } from '../../core/frontback/park.ts'
+import { buildingsOf, penById } from '../../core/frontback/park.ts'
 import { FINE, animalView, keeperOn, wellOf, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
 /** For so many months an animal's card tells of the big night. */
 const NIGHT_NOTE = 8
-import { TALK_OF, THREAT_SAYS } from '../../core/view/runWords.ts'
+import { TALK_OF } from '../../core/view/runWords.ts'
+import { stormRow, threatRow, type StormRow, type ThreatRow } from '../../core/view/threatRows.ts'
 
 import { parentSays } from './broodWords.ts'
-import { ANIMAL_NOTE, KIND_SEEN, LOOSE_SAYS, SAFER, HOME_AFTER, THREAT_NEXT, THREAT_WARNS, type SafetyIs } from './areasWords.ts'
+import { ANIMAL_NOTE, KIND_SEEN, LOOSE_SAYS, SAFER, HOME_AFTER, STORM_WARNS, THREAT_WARNS } from './areasWords.ts'
 
 export interface IsleAsk { readonly ask: number; readonly byDay: number; /** Why it is not met by those who are here. */ readonly says?: string }
 /** What the letter that counts guests asks for. */
@@ -90,8 +92,8 @@ export function headsOf(a: Area): Head[] {
 export interface Goes { readonly area: HeartId; readonly pen: number }
 /** `warns`: whoever looks after the animal, aloud, once it is about to begin (R332); null while nothing is. `why` is the reason and the cure in one word, for what is said again. */
 export interface IsleThreat {
-  readonly needle: number; readonly at: { readonly area: HeartId; readonly pen: number } | null; readonly says: string
-  /** Everybody the line names (R387). */
+  readonly at: { readonly area: HeartId; readonly pen: number } | null
+  /** Everybody the Threat window names, the soonest first. */
   readonly all: readonly Goes[]
   /** Those of them that can go at any hour now: they look over their fence. */
   readonly soon: readonly Goes[]
@@ -99,11 +101,9 @@ export interface IsleThreat {
   /** With `warns`, where an electric fence is what would hold them: round whom one goes, for the button beside it. */
   readonly wired: readonly Goes[]
 }
-/** Worked out once a frame, however many ask: a fence tried on every pen it speaks of is a whole island read anew. */
-/** A keeper's word for these, here (runView.ts wellOf). */
-export const wellAt = (isle: Isle, area: HeartId, pens: readonly number[]): string | null => wellOf(areaOf(isle, area)!.site, pens)
+/** Worked out once a frame, however many ask: a fence tried on a pen is a whole island read anew. */
 let asked: { readonly isle: Isle; readonly tick: number; readonly out: IsleThreat | null } | null = null
-/** Which animal goes next as the island stands, where it is, why, and what would hold it: the THREAT dial's words, pointed at and clicked (R332). */
+/** Who may escape as the island stands, and of the one that goes next where it is, why, and what would hold it (R332). */
 export function threatOf(r: IsleRun): IsleThreat | null {
   if (asked?.isle !== r.isle || asked.tick !== r.tick) asked = { isle: r.isle, tick: r.tick, out: dialOf(r) }
   return asked.out
@@ -111,30 +111,54 @@ export function threatOf(r: IsleRun): IsleThreat | null {
 function dialOf(r: IsleRun): IsleThreat | null {
   const { isle } = r
   if (!isle.areas.some((a) => a.site.pens.length)) return null
-  const next = nextOn(isle, r.tick), needle = threatOn(isle, r.tick)
-  if (!next || next.months === Infinity) return { needle, at: null, says: THREAT_SAYS.calm, all: [], soon: [], why: 'none', warns: null, wired: [] }
-  const { site } = areaOf(isle, next.area)!, pens = next.pens.map((id) => penById(site, id)!), names = pens.map((p) => p.name), all = next.pens.map((pen): Goes => ({ area: next.area, pen }))
-  const wired = pens.filter((p) => p.fence === 'wire'), wires = wired.map((p) => p.name), safe = wired.length ? tooSafeWith(isle, next.area, wired.map((p) => p.id)) : null, soon = next.months <= UNREST.within
+  const next = nextOn(isle, r.tick), coming = comingOn(isle, r.tick), all = coming.map(({ area, pen }): Goes => ({ area, pen })), any = coming.flatMap(({ area, pen, months, storm }): Goes[] => (storm ? isStorming(isle.storms?.now, r.tick) : months <= UNREST.within) ? [{ area, pen }] : [])
+  if (!next) return { at: null, all, soon: any, why: 'none', warns: null, wired: [] }
+  // In a storm no fence helps, and it is said by itself (stormTold).
+  if (next.storm) return { at: { area: next.area, pen: next.pens[0]! }, all, soon: any, why: 'storm', warns: null, wired: [] }
+  const { site } = areaOf(isle, next.area)!, pens = next.pens.map((id) => penById(site, id)!), names = pens.map((p) => p.name)
+  const wired = pens.filter((p) => p.fence === 'wire'), wires = wired.map((p) => p.name), soon = next.months <= UNREST.within, safe = soon && wired.length > 0 && tooSafeWith(isle, wired.map((p) => ({ area: next.area, pen: p.id })))
   const cure = next.why === 'hungry' ? 'feed' : safe ? 'thrill' : wired.length ? 'fence' : roadTo(isle, next.area) > 0 ? 'station' : 'none'
   return {
-    needle, at: { area: next.area, pen: (wired[0] ?? pens[0]!).id }, why: `${next.area}:${next.pens.join()}:${cure}`,
-    says: THREAT_NEXT(names, areaName(isle, next.area), next.months, next.why, cure, safe),
-    all, soon: soon ? all : [], warns: soon && cure !== 'thrill' ? THREAT_WARNS(names, cure, wires) : null,
+    at: { area: next.area, pen: (wired[0] ?? pens[0]!).id }, why: `${next.area}:${next.pens.join()}:${cure}`,
+    all, soon: any, warns: soon && cure !== 'thrill' ? THREAT_WARNS(names, cure, wires) : null,
     wired: soon && cure === 'fence' ? wired.map((p): Goes => ({ area: next.area, pen: p.id })) : [],
   }
 }
 
-/** An electric fence round each of these pens, tried: how safe the area is before and after, and guests more or fewer who would want to come. */
-function fencedAll(isle: Isle, area: HeartId, pens: readonly number[]): { readonly now: number; readonly then: number; readonly more: number } | null {
+const costsOf = (f: ReturnType<typeof fencing>): { readonly guests: number; readonly why: string } | null => (f && f.more < 0 ? { guests: -f.more, why: SAFER(f.now, f.then, f.more) } : null)
+/** The storm that is told: its row in the Threat window, and what is said of it aloud once. */
+export function stormTold(r: IsleRun): { readonly row: StormRow; readonly on: number; readonly area: HeartId; readonly warns: string } | null {
+  const s = stormOn(r.isle), site = s && !s.went && areaOf(r.isle, s.area)?.site, where = s ? areaName(r.isle, s.area) : ''
+  return s && site ? { row: stormRow(s, r.tick, r.isle.since, { where, station: buildingsOf(site, 'station').length > 0 }), on: s.on, area: s.area, warns: STORM_WARNS(where) } : null
+}
+/** The Threat window's rows, for whoever it names or has named: with what a fence does to who comes, which is worked out while the window is open. */
+export function threatRowOf(r: IsleRun, area: HeartId, pen: number, open = true): ThreatRow | null {
+  const { isle } = r, site = areaOf(isle, area)?.site, p = site && penById(site, pen), priceM = fenceM('electric')
+  if (!p) return null
+  return threatRow(p, comingOn(isle, r.tick).find((g) => g.area === area && g.pen === pen) ?? null, {
+    key: `${area}:${pen}`, where: areaName(isle, area), fence: p.fence === 'wire' ? { priceM, affordable: priceM <= isle.cashM, costs: open ? costsOf(fencedAll(isle, area, [pen])) : null } : null,
+  })
+}
+
+const fenced = new WeakMap<Isle['areas'], Map<string, ReturnType<typeof fencing>>>()
+/** An electric fence round each of these pens, tried: how safe the area is before and after, and guests more or fewer who would want to come. Kept while nothing is built: each is the island read anew. */
+function fencedAll(isle: Isle, area: HeartId, pens: readonly number[]): ReturnType<typeof fencing> {
+  let known = fenced.get(isle.areas)
+  if (!known) fenced.set(isle.areas, (known = new Map()))
+  const key = `${area}:${pens.join()}`
+  if (!known.has(key)) known.set(key, fencing(isle, area, pens))
+  return known.get(key)!
+}
+function fencing(isle: Isle, area: HeartId, pens: readonly number[]): { readonly now: number; readonly then: number; readonly more: number } | null {
   let next = isle
   for (const id of pens) { const t = tryAct({ ...next, cashM: 99 }, { do: 'site', area, action: { type: 'fence', id, fence: 'electric' } }); if (!t.ok) return null; next = t.isle }
   const of = (i: Isle): AreaReading => readIsle(i).areas.find((a) => a.area.id === area)!
   return { now: of(isle).rating, then: of(next).rating, more: Math.round(readIsle(next).wanted - readIsle(isle).wanted) }
 }
-/** The same where it makes the place too safe to be a thrill, and people stay away for it; null where it does not. */
-function tooSafeWith(isle: Isle, area: HeartId, pens: readonly number[]): SafetyIs | null {
-  const f = fencedAll(isle, area, pens)
-  return f && f.then > f.now && f.more < 0 ? { now: f.now, then: f.then, fewer: -f.more } : null
+/** Whether that makes the place too safe to be a thrill, and people stay away for it. */
+function tooSafeWith(isle: Isle, of: readonly Goes[]): boolean {
+  const f = fencedAll(isle, of[0]!.area, of.map((g) => g.pen))
+  return f !== null && f.then > f.now && f.more < 0
 }
 /** What a tower at this pen's front would see on the island, and the guests that brings; null where it would see no three. */
 export function towerAt(isle: Isle, area: HeartId, id: number): { readonly says: string; readonly guests: number } | null {
@@ -148,7 +172,7 @@ export function towerAt(isle: Isle, area: HeartId, id: number): { readonly says:
 function keeperAt(r: IsleRun, area: HeartId, pen: number): string | null {
   const { isle } = r, p = penById(areaOf(isle, area)!.site, pen)
   const last = isle.outs && isle.lastOut?.area === area ? { tick: isle.lastOver, day: isleDate(isle, Math.floor(isle.lastOver / MONTH_TICKS)) } : null
-  return p && keeperOn(p, r.tick, threatOf(r)?.soon.flatMap((g) => (g.area === area ? [g.pen] : [])) ?? [], last) ? wellAt(isle, area, [pen]) : null
+  return p && keeperOn(p, r.tick, threatOf(r)?.soon.flatMap((g) => (g.area === area ? [g.pen] : [])) ?? [], last) ? wellOf(areaOf(isle, area)!.site, [pen]) : null
 }
 
 /** One that runs loose on a range (R425), as the same card says it: where it is and who looks after it. It has no pen, and nothing is said of one. */
@@ -169,7 +193,7 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
   const run = walkOf(r, area), at = areaOf(r.isle, area)
   if (!run || !at) return null
   const site = run.park
-  const v = animalView({ ...run, flowM: r.isle.cashM }, pen, doing, { signs: gateSigns(site), mends: site.broken.length ? mendOrder(site) : [], need: { kind: 'open' } }, r.isle.areas.reduce((n, a) => n + (a.id === area ? 0 : furnished(a.site)), 0), keeperAt(r, area, pen), carersHere(r.isle))
+  const v = animalView({ ...run, flowM: r.isle.cashM }, pen, doing, { signs: gateSigns(site), mends: site.broken.length ? mendOrder(site) : [], need: { kind: 'open' } }, r.isle.areas.reduce((n, a) => n + (a.id === area ? 0 : furnished(a.site)), 0), keeperAt(r, area, pen), carersHere(r.isle), threatRowOf(r, area, pen, false))
   if (!v) return null
   const read = readIsle(r.isle).areas.find((a) => a.area.id === area)!, row = read.pens.find((p) => p.pen === pen)
   const own = site.pens.find((p) => p.id === pen)!

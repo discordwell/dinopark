@@ -5,7 +5,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { USE, USES, type Use } from '../data/squares.ts'
 import { N, TURNS, W, cellOf, doorOf, isPath } from '../frontback/park.ts'
 import { areasOfTheNight } from '../journey/areas.ts'
-import { withKind, withPen } from '../testing/isleWith.ts'
+import { isleWith, withKind, withPen } from '../testing/isleWith.ts'
 import { SCENERY, SCENERY_SELLS } from '../data/scenery.ts'
 import { cornerSpot } from '../frontback/pieces.ts'
 import { stepsFrom } from '../frontback/ways.ts'
@@ -20,7 +20,7 @@ import { isLoop, readRide, rideGates, rideOn } from './ride.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { squareSets } from './landPlayers.ts'
 import { groundOf } from './site.ts'
-import { areaOf, type Isle, type ZooLeft } from './state.ts'
+import { areaOf, type Area, type Isle, type ZooLeft } from './state.ts'
 import { startIsle } from './run.ts'
 
 const crate = (species: SpeciesId, name: string): ZooLeft['crates'][number] => ({ species, name })
@@ -223,7 +223,8 @@ describe('beds and what holds the guests back', () => {
     expect(r.wanted).toBeGreaterThan(0)
   })
   it('sends no guest away for a resort, however far it stands from what they come for', () => {
-    const i: Isle = { ...playIsle(2, { cashM: 100, crates: ZOO.crates }, 'sensible', 8).isle, cashM: 400 }, { wanted } = readIsle(i)
+    const rich = (i: Isle): Isle => ({ ...i, cashM: 400 }), room = (i: Isle, area: Area['id']): boolean => Array.from({ length: N }, (_, corner) => corner).some((corner) => tryAct(i, { do: 'resort', area, corner, turn: 'south' }).ok)
+    const i = rich(isleWith((x) => x.areas.filter((a) => room(rich(x), a.id)).length > 2, 8, 2)), { wanted } = readIsle(i)
     let asked = 0
     for (const { id: area } of i.areas) {
       const stood = Array.from({ length: N }, (_, corner) => tryAct(i, { do: 'resort', area, corner, turn: 'south' })).flatMap((t) => (t.ok ? [readIsle(t.isle).wanted] : []))

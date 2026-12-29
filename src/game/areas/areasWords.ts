@@ -1,7 +1,6 @@
 /** Every word the areas' screen says. No coined word stands without the thing it names; the people who run a heart speak for it. */
 import type { Says } from '../app/gameSave.ts'
-import type { Restless } from '../../core/running/unrest.ts'
-import { BEST_PLACE, CARD_WORDS, whenSays } from '../../core/view/runWords.ts'
+import { BEST_PLACE, CARD_WORDS } from '../../core/view/runWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 import { emptyOf } from '../../core/areas/empty.ts'
 import type { Found } from '../../core/areas/places.ts'
@@ -80,17 +79,10 @@ export const LOOSE_SAYS = {
 /** 'thrill': a strong fence would, and make the place so safe that fewer come: it is said, and nobody presses for it (day-3, D93: "the game itself had asked for the fences"). */
 export type Cure = 'feed' | 'fence' | 'thrill' | 'station' | 'none'
 const two = (names: readonly string[]): string => names.join(' and ')
-/** How safe an area is, how safe it would be, and how many fewer would come for it. */
-export interface SafetyIs { readonly now: number; readonly then: number; readonly fewer: number }
 /** Under what makes a place safer, before the click: guests like it from 3 to 7 (RATING.comfort). `more`: guests more or fewer for the safety alone; a station costs guests for its place as well, and says the rating and no more. */
 export const SAFER = (now: number, then: number, more = 0): string => `Safety ${now} → ${then}/10${more ? `: ${Math.abs(more)} ${more < 0 ? 'fewer' : 'more'} ${Math.abs(more) === 1 ? 'guest' : 'guests'}` : ''}`
-/** THREAT, pointed at and clicked (R332): who, where, and what to do about it; where that is an electric fence, its button stands under this line with what it does and costs. */
-export const THREAT_NEXT = (names: readonly string[], area: string, months: number, why: Restless | null, cure: Cure, safe: SafetyIs | null = null): string => {
-  const because = why === 'stirred' ? 'Too close to a coaster.' : why === 'cabins' ? 'Too close to a gondola.' : why === 'maneater' ? 'Maneaters escape sooner.' : ''
-  const does = cure === 'feed' ? 'Hungry: build a keeper yard nearer.' : cure === 'thrill' ? `Electric fence: ${safe?.fewer} fewer ${safe?.fewer === 1 ? 'guest' : 'guests'}, the zone gets too safe.`
-    : cure === 'station' ? 'Build a security station there.' : cure === 'none' ? 'Electric fence already.' : ''
-  return [`May escape next: ${two(names)}, at ${area.replace(/^The /, 'the ')}, ${whenSays(months)}.`, because, does].filter(Boolean).join(' ')
-}
+/** A storm that is told, aloud once: in which zone. */
+export const STORM_WARNS = (area: string): string => `Storm coming at ${area.replace(/^The /, 'the ')}. Click the shield.`
 /** The button in the warning where a fence is what holds them, for as many as go behind wire (31 of the strangers' pictures, 2026-12-29: both wanted to press the sentence that named it). */
 export const FENCE_BUYS = (n: number, m: number): string => `${CARD_WORDS.fence}${n > 1 ? 's' : ''} ${money(m)}`
 /** Whoever looks after it, aloud, once, as it begins. */

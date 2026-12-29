@@ -4,7 +4,7 @@
  * (builder/topDownScene.ts): the still scenery with one projected shadow, what moves with another, the part in hand on
  * a layer of its own. Kept while the island's screen is open, hidden when another area is in view.
  */
-import { Group, type Mesh, type Object3D } from 'three'
+import { Group, type Mesh, type Object3D, type Raycaster } from 'three'
 import { isQuiet, type Hangs } from '../bar/boards.ts'
 import { batchWays, commandGlow, guestOutfits, guestScale, penDisplay, setCoat, shadowPass, spaceSigns } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
@@ -102,6 +102,7 @@ export interface Place { readonly x: number; readonly z: number }
 const NO_ARCHES: readonly Place[] = [], NOTHING_BEYOND: Beyond = { walks: [], joins: new Map() }
 /** People made ahead at a time: a millisecond and a half of them. */
 const WARMS = 20
+const shows = (o: Object3D | null): boolean => o === null || (o.visible && shows(o.parent))
 const NO_COATS: ReadonlyMap<string, string> = new Map()
 /** What another hand has laid over the area: things that stand, things that move, and what each changes with. */
 export interface Also { readonly still: Object3D; readonly moving: Object3D; readonly keys: { readonly still: string; readonly moving: string } }
@@ -118,6 +119,8 @@ export interface AreaStage {
   animalAt(pen: number): Body | null
   /** Where a young one in the yard is now, by its key, in the site's metres. */
   youngAt(key: number): { readonly x: number; readonly z: number } | null
+  /** Where a line of sight meets what stands here as it is drawn, in the site's metres, the nearest first. */
+  struck(ray: Raycaster): readonly { readonly x: number; readonly y: number; readonly z: number }[]
   /** It carries somebody round the riding loop now. */
   rides(pen: number): boolean
   /** All who are, by their pens, and where each is, in the site's metres. */
@@ -427,6 +430,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       glow.visible = seat !== null
       if (seat) { glow.position.set(seat.x, PLAN_LOOK.glow.y, seat.z); const s = Math.max(1, seat.span / M); glow.scale.set(s, 1, s) }
     },
+    struck: (ray) => ray.intersectObject(stillRoot, true).filter((h) => shows(h.object)).map((h) => root.worldToLocal(h.point)),
     rides: (pen) => herds.riding().has(pen),
     riding: () => herds.riding(),
     chasing: () => herds.chasing(),

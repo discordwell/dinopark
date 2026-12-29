@@ -12,7 +12,8 @@ export const MONTH_TICKS = RUN_CLOCK.monthTicks
 
 /**
  * An animal's unrest climbs each month by its temper, and faster by what it lacks. Its fence says how high it can climb: at the top it
- * goes. So whoever feeds them, gives them room and a fence that is high enough has few of these, and sees each one coming on THREAT.
+ * goes. Behind a strong fence it climbs only while it is hungry or a ride is about it. So whoever feeds them, gives them room and a fence
+ * that is high enough has few of these, and sees each one coming in the Threat window.
  */
 export const UNREST = {
   temper: { gallimimus: 0.1, stegosaurus: 0.08, triceratops: 0.1, diplodocus: 0.05, dilophosaurus: 0.22, velociraptor: 0.28, tyrannosaurus: 0.25 } satisfies Readonly<Record<SpeciesId, number>>,
@@ -21,23 +22,24 @@ export const UNREST = {
   stirred: 2,
   /** A Maneater's. */
   maneater: 2,
-  /** What it loses in a month in which it lacks nothing: a plant-eater all of its temper. */
+  /** What a plant-eater, or whoever is behind a strong fence, loses in a month in which it lacks nothing: all of a plant-eater's temper. Food does not calm what hunts. */
   calms: 0.1,
   /** The command center close by: its people see it at the fence, and are there. */
   watched: 0.5,
   height: { wire: 1, electric: 2, moat: 3 } satisfies Readonly<Record<FenceKind, number>>,
   /** At the top it goes at some moment within so many months, its own each time. */
   within: 0.6,
+  /** The Threat window names everybody who may go within so many months; and nobody goes whom it has not named for so many (the coordinating session, 2026-12-29: Louie got out, and it had named five others). */
+  tells: 2,
+  named: 0.5,
   /** The one that is owed him, the first of all, is at its top after so many months; and whoever was out in the great night begins so high after it. */
   owed: 0.5,
   night: 0.5,
   /** Another that is this near its own top goes with it. */
   with: 0.94,
   /** After a break nobody goes for so many months, and the others are so much quieter. */
-  rests: 1,
+  rests: 2,
   quieter: 0.7,
-  /** The share of those that come in the rain. */
-  rain: 0.25,
   /** It is reckoned so many times a month. */
   steps: 30,
   /** On the island, for whoever has met none there: one that hurts nobody by itself goes in this month, so that nobody comes to the great one without having sat at the screen (the coordinating session, 2026-12-27). */

@@ -25,7 +25,7 @@ try {
       const el = document.querySelector<HTMLElement>('.ctl-clear')
       if (!el) return null
       const b = el.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2
-      return { x, y, wide: b.width, says: (el.querySelector('b')?.textContent ?? '').trim(), under: document.elementFromPoint(x, y)?.className ?? '' }
+      return { x, y, wide: b.width, says: el.classList.contains('waits') ? 'waits' : 'ready', under: document.elementFromPoint(x, y)?.className ?? '' }
     })
     let first = await button()
     for (let k = 0; k < 900 && !first; k++) { await run(2); first = await button() }

@@ -9,7 +9,7 @@ import { TURNS, penEnds, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { parkAtRound } from '../frontback/play.ts'
 import { penOptions } from '../frontback/players.ts'
 import { isAt, months } from '../running/clock.ts'
-import { threatNow } from '../running/escapes.ts'
+import { isAbout, threatRows } from './threatRows.ts'
 import { playRunning } from '../running/play.ts'
 import { drawsOf } from '../running/sights.ts'
 import { startRun, tickRun } from '../running/step.ts'
@@ -106,11 +106,20 @@ it('says of a second tower whose tower it takes from, and what it brings with th
   expect(shared).toBeGreaterThan(0)
 }, 180_000)
 
-it('names the animal the THREAT needle means', () => {
-  const run = open(3, 3)
-  const t = threatView(run)!
-  expect(t.says).toContain(run.park.pens.find((p) => p.id === t.pen)!.name)
-  expect(threatNow(run)).toBeGreaterThan(0)
+// Two strangers of 2026-12-29 read "Restless" on the card of one that was fed and had its strong fence, and could find neither why nor what would help.
+it('calls an animal restless only while there is something he can do about it, and says what', () => {
+  const row = { key: '1', name: 'Daisy', species: 'stegosaurus' as const, where: null, when: 'any time now', soon: true, lacks: null, why: null, fence: { priceM: 1, affordable: false }, fenced: false }
+  expect(isAbout('gazes', row)).toEqual({ does: 'Restless', doesWhy: 'May escape any time now. An electric fence holds it.' })
+  expect(isAbout('gazes', { ...row, fence: null, fenced: true, lacks: 'feed', why: 'Hungry' }).doesWhy).toBe('May escape any time now. Hungry: build a keeper yard nearby.')
+  for (const none of [null, { ...row, when: null }, { ...row, fence: null, fenced: true }]) expect(isAbout('gazes', none)).toEqual({ does: '' })
+  // One that is not fed: the card's first words say so and why, and it is not said twice.
+  expect(isAbout('paces', null)).toEqual({ does: '' })
+})
+
+it('has the animal that goes next in the Threat window, with its fence or what else would help', () => {
+  const run = open(3, 3), t = threatView(run)!, row = threatRows(run).find((r) => r.key === String(t.pen))!
+  expect(row.name).toBe(run.park.pens.find((p) => p.id === t.pen)!.name)
+  expect(row.fence !== null || row.lacks !== null).toBe(true)
 })
 
 // a11, a16, a36, a40 of the fifteen jobs, 2026-12-29: the first animal went hungry for months, its card had no word of food, and only the handbook said why.

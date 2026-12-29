@@ -3,7 +3,7 @@ import type { HudView } from '../running/hud.ts'
 import { dateNow, moneyShort, readsOf } from './reads.ts'
 
 const view = (over: Partial<HudView> = {}): HudView => ({
-  ask: null, shut: null, since: 0, why: { ahead: null, pen: null, kind: null, text: '' }, counted: 0, cashM: 0, inM: 0, outM: 0, threat: null,
+  ask: null, shut: null, since: 0, why: { ahead: null, pen: null, kind: null, text: '' }, counted: 0, cashM: 0, inM: 0, outM: 0, coming: null, threatOpen: false,
   day: 1, speed: 0, closing: null, came: null, letters: [], money: [], guests: [], short: () => [], pens: () => [], rating: null, passing: false, alarm: null, ...over,
 })
 
@@ -52,15 +52,16 @@ describe('what the bar reads', () => {
 
   it('is red only while somebody goes for its fence', () => {
     expect(readsOf(view()).danger).toBeNull()
-    expect([0.1, 0.5, 0.99].map((threat) => readsOf(view({ threat })).danger)).toEqual([1, 2, 2])
-    expect(readsOf(view({ threat: 0.1, alarm: { names: ['Basil'], at: null } })).danger).toBe(3)
+    expect([[], ['Basil'], ['Basil', 'Otto', 'Nell']].map((coming) => readsOf(view({ coming })).danger)).toEqual([1, 2, 2])
+    expect(readsOf(view({ coming: ['Basil'], alarm: { names: ['Basil'], at: null } })).danger).toBe(3)
   })
 })
 
-it('says on the shield who may go next, or that all fences hold', () => {
+it('says on the shield who may escape, or how many of them, or that all fences hold', () => {
   const says = (over: Partial<HudView>): string | null => readsOf(view(over)).dangerIs
-  expect(says({ threat: 0, restless: ['Rosie'] })).toBe('Threat: all fences hold')
-  expect(says({ threat: 1, restless: ['Rosie', 'Otto'] })).toBe('Threat: Rosie and Otto are restless')
-  expect(says({ threat: 1, restless: ['Rosie'] })).toBe('Threat: Rosie is restless')
-  expect(says({ threat: null })).toBeNull()
+  expect(says({ coming: [] })).toBe('Threat: all fences hold')
+  expect(says({ coming: ['Rosie', 'Otto'] })).toBe('Threat: Rosie and Otto may escape')
+  expect(says({ coming: ['Rosie'] })).toBe('Threat: Rosie may escape')
+  expect(says({ coming: ['Rosie', 'Otto', 'Nell'] })).toBe('Threat: 3 animals may escape')
+  expect(says({ coming: null })).toBeNull()
 })

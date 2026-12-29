@@ -177,8 +177,6 @@ export const RUN_OFFERS = {
   paysM: { film: 2, sign: 1, museum: 5, camp: 3 },
   /** How many more come to an animal once the film crew, or those who said goodbye to it, have gone. */
   fame: { film: 0.4, class: 0.25 },
-  /** What singing by the fence every night adds to the THREAT needle. */
-  campThreat: 0.35,
 } as const
 
 export interface RunRound {

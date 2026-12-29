@@ -11,7 +11,7 @@ import { createRng } from '../rng.ts'
 import { AS_PRINTED } from '../data/journey.ts'
 import type { ZoneOn } from '../squares/zones.ts'
 import { MANY_ISLES, manyMore } from '../testing/manyOfAKind.ts'
-import { distance, type Vec2 } from '../geom/vec2.ts'
+import { distance, right, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { isReached, PERSON, reached } from '../ground/ways.ts'
 import { armsOnIsle, looksOnIsle, placeOnIsle, together } from '../paper/onIsle.ts'
@@ -20,6 +20,7 @@ import { AT, ZONES } from '../testing/zonesThere.ts'
 import { branchesOf } from './isleWays.ts'
 import { wayBetween, waysFor } from './place.ts'
 import { roadNight } from './road.ts'
+import { endsOf } from './roadLand.ts'
 import { roadLies, type Lies } from './roadLies.ts'
 import { metresOf, offLine, pointAlong } from './roadLine.ts'
 
@@ -178,6 +179,18 @@ it('a road between any of an island’s zones is laid as the paper has it, howev
     }
   }
 }, 120_000)
+
+it('two gates on one side of a road, however near each other, are both open in the land’s end', () => {
+  // The later of two within 69 m walled up the earlier: on one island of squares nobody came to his stables (2026-12-29; found by tools/play/noWayOut.ts).
+  const road = spec(2, 'landing', [AT.stables, AT.hatchery, AT.woods]), lies = roadLies(road), [, one] = lies.ends as [unknown, Lies['ends'][number]], r = right(one.yaw)
+  for (const by of [30, 45, 55, 68]) for (const hand of [-1, 1]) {
+    const beside = lies.ends.map((e, i) => (i === 2 ? { ...e, yaw: one.yaw, at: { x: one.at.x + r.x * by * hand, z: one.at.z + r.z * by * hand } } : e))
+    for (const ends of [beside, [beside[0]!, beside[2]!, beside[1]!, ...beside.slice(3)]]) {
+      const land = endsOf(road, { ...lies, ends }, [])
+      for (const e of [beside[1]!, beside[2]!]) expect(land.inside(e.at), `${by} m apart, to the ${hand < 0 ? 'left' : 'right'}, ${e === beside[1] ? 'the first' : 'the second'}`).toBeGreaterThan(2)
+    }
+  }
+})
 
 describe('a road that is shut', () => {
   const from = oneNight('compact')

@@ -16,14 +16,11 @@ export const count = (n: number): string => Math.round(n).toLocaleString('en-US'
 
 export type Way = 'up' | 'down' | null
 const way = (n: number): Way => (n > 0 ? 'up' : n < 0 ? 'down' : null)
-/** How it stands with the fences: 1 calm, 2 restless, 3 somebody goes for its fence. */
+/** How it stands with the fences: 1 calm, 2 somebody may escape within two months, 3 somebody goes for its fence. */
 export type Danger = 1 | 2 | 3
 /** What the shield says of itself to the pointer (the coordinator, 2026-12-28: it said only "Threat"). */
 export const FENCES_HOLD = `${THREAT_NAME}: all fences hold`
-export const RESTLESS_ARE = (names: readonly string[]): string => `${THREAT_NAME}: ${names.join(' and ')} ${names.length > 1 ? 'are' : 'is'} restless`
-
-/** Of the needle's whole way (hud.ts `threat`), from where on it is restless. */
-export const RESTLESS = 0.5
+export const MAY_ESCAPE = (names: readonly string[]): string => `${THREAT_NAME}: ${names.length > 2 ? `${names.length} animals` : names.join(' and ')} may escape`
 export interface Reads {
   readonly money: string
   readonly moneyWay: Way
@@ -45,7 +42,7 @@ export interface Reads {
   readonly date: ReturnType<typeof dateNow>
 }
 export function readsOf(v: HudView): Reads {
-  const ask = v.ask, danger: Danger | null = v.alarm ? 3 : v.threat === null ? null : v.threat >= RESTLESS ? 2 : 1
+  const ask = v.ask, danger: Danger | null = v.alarm ? 3 : v.coming === null ? null : v.coming.length ? 2 : 1
   return {
     money: moneyShort(v.cashM), moneyWay: way(v.inM - v.outM), low: v.cashM < 0,
     guests: count(v.counted), guestsWay: way(v.why.ahead ?? 0), onLast: v.why.ahead || null,
@@ -53,7 +50,7 @@ export function readsOf(v: HudView): Reads {
     goal: ask ? { of: count(ask.ask), by: monthNamed(v.since + ask.byDay), share: Math.max(0, Math.min(1, v.counted / Math.max(1, ask.ask))) } : null,
     weight: v.why.left === undefined ? null : { left: Math.max(0, Math.min(1, v.why.left)), says: v.why.text },
     rating: v.rating ?? null,
-    danger, dangerIs: danger === null ? null : danger > 1 && v.restless?.length ? RESTLESS_ARE(v.restless) : danger === 1 ? FENCES_HOLD : null,
+    danger, dangerIs: v.coming?.length ? MAY_ESCAPE(v.coming) : danger === 1 ? FENCES_HOLD : null,
     date: dateNow(v.since + v.day),
   }
 }

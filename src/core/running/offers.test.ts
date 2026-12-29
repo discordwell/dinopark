@@ -9,7 +9,8 @@ import { penOptions } from '../frontback/players.ts'
 import { act } from '../frontback/actions.ts'
 import { penById } from '../frontback/park.ts'
 import { DAY_TICKS, months, ofMonth } from './clock.ts'
-import { threatNow } from './escapes.ts'
+import { unrestTick } from './escapes.ts'
+import { STEP_TICKS } from './unrest.ts'
 import { fameOf, pull, staysOn } from './guests.ts'
 import { giftGoes, offerOf, saleOf } from './offers.ts'
 import { playRunning } from './play.ts'
@@ -229,16 +230,17 @@ describe('the closing year', () => {
     expect(said).toEqual([CLOSING_LINE, PACK_READY])
   })
 
-  it('has the needle up while people camp by a fence', () => {
+  it('makes them restless twice as fast while people camp by a fence', () => {
     const run = closing(1)
     for (const s of ['velociraptor', 'dilophosaurus'] as const) if (!run.park.pens.some((p) => FB_SPECIES[p.species].tags.includes('hunter'))) {
       const rich = { ...settled(run), cashM: 1e6 }, out = penOptions(rich, [s], () => 'wire', 200, false, false).map((a) => act(rich, a)).find((x) => x.ok)
       if (out?.ok) run.park = out.park
     }
-    const before = threatNow(run)
+    const climbs = (): number => { run.unrest = new Map(); run.tick -= run.tick % STEP_TICKS; unrestTick(run); return Math.max(...run.unrest.values()) }, before = climbs()
+    expect(before).toBeGreaterThan(0)
     standing(run, 'camp')
     expect(yes(run)).toBe(true)
-    expect(threatNow(run)).toBeGreaterThan(Math.min(0.99, before))
+    expect(climbs()).toBeCloseTo(2 * before, 9)
   })
 
   it('brings everybody once when the town is told goodbye, and fewer the month after than a zoo that says nothing', () => {

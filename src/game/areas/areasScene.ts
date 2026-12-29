@@ -8,7 +8,7 @@ import { quietPens, type Hangs } from '../bar/boards.ts'
 import { boardHangs } from '../builder/fbScene.ts'
 import { boardsOnPage, type DrawnBoard } from '../builder/boards.ts'
 import {
-  Color, DoubleSide, Group, HemisphereLight, LinearFilter, Mesh, OrthographicCamera as OrthoLens, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderTarget,
+  Color, DoubleSide, Group, HemisphereLight, LinearFilter, Mesh, OrthographicCamera as OrthoLens, PlaneGeometry, Raycaster, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget,
   type Light, type Object3D, type OrthographicCamera, type PerspectiveCamera,
 } from 'three'
 import { lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
@@ -123,6 +123,8 @@ export interface AreasScene {
   /** Island metres to the page, and back. */
   toScreen(x: number, z: number, y?: number): { x: number; y: number }
   groundAt(px: number, py: number): { x: number; z: number } | null
+  /** What is drawn under a place of the page of all that stands in an area: where the line of sight meets it, in its metres, the nearest first. */
+  struck(id: HeartId, px: number, py: number): ReturnType<AreaStage['struck']>
   /** Metres the ground is drawn over the lawn at a place of the area in view, in its own metres. */
   up(x: number, z: number): number
   /** The active area's stage: where its animals stand. */
@@ -166,6 +168,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   stock.setLights({ sun: [...PLAN_LOOK.kitSun] })
 
   const camera: OrthographicCamera = createIsoCamera()
+  const ray = new Raycaster()
   camera.near = 1
   camera.far = 24000
   stage.useCamera(camera)
@@ -500,6 +503,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     },
     toScreen: (x, z, y = 0) => isoScreenAt(camera, innerWidth, innerHeight, x - base.x, z - base.z, y),
     groundAt(px, py) { const g = isoGroundAt(camera, innerWidth, innerHeight, px, py); return g && { x: g.x + base.x, z: g.z + base.z } },
+    struck(id, px, py) { ray.setFromCamera(new Vector2((2 * px) / innerWidth - 1, 1 - (2 * py) / innerHeight), camera); return stages.get(id)?.struck(ray) ?? [] },
     up: (x, z) => (shownNow ? stages.get(shownNow)?.up(x, z) ?? 0 : 0),
     stageOf: (id) => stages.get(id),
     boards: (id) => boardsOnPage(stages.get(id)?.boards() ?? [], stage, camera).map((b) => ({ ...b, x: b.x + base.x, z: b.z + base.z })),

@@ -1,0 +1,100 @@
+/**
+ * The Threat window: a row for everybody that may escape within two months (running/unrest.ts `comingOf`), the soonest first. It had named one at a time, and
+ * whoever that one hid came as a surprise (the coordinating session, 2026-12-29: $5.0M where the window had said $1.0M, and then one got out that it had never named).
+ * The words of the window, and the zoo's rows; the island's are game/areas/isleView.ts's.
+ */
+import type { SpeciesId } from '../../contract/park.ts'
+import { FB_BUILDING, FB_FENCE } from '../data/frontBack.ts'
+import { STAR_ROUND } from '../frontback/rules.ts'
+import { buildingsOf, penById, type FbPen } from '../frontback/park.ts'
+import { comingNow } from '../running/escapes.ts'
+import { cashOf, type Run } from '../running/state.ts'
+import { monthOf } from '../running/clock.ts'
+import { MONTH_TICKS } from '../data/breaks.ts'
+import type { Storm } from '../running/storm.ts'
+import type { Goes, Restless } from '../running/unrest.ts'
+import type { Doing } from './runView.ts'
+import { DOING_SAYS, whenSays } from './runWords.ts'
+
+export interface ThreatRow {
+  /** Its own on this ground, and on the island its zone's with it. */
+  readonly key: string
+  readonly name: string
+  readonly species: SpeciesId
+  /** Its zone; null in the zoo. */
+  readonly where: string | null
+  /** When it may go, and whether that is any time; null for one that the window named when it was opened and that stays now. */
+  readonly when: string | null
+  readonly soon: boolean
+  /** What drives it that no fence ends: a click on it leads to the remedy. */
+  readonly lacks: 'feed' | 'move' | null
+  /** That in a word or two, and of a Maneater that it is one. */
+  readonly why: string | null
+  /** An electric fence for it; `costs`: the guests who would stay away because the zone gets too safe, and that for the pointer. Null where it has one, or where there is none to be had yet. */
+  readonly fence: { readonly priceM: number; readonly affordable: boolean; readonly costs?: { readonly guests: number; readonly why: string } | null } | null
+  readonly fenced: boolean
+}
+
+/** Over the rows, while a storm is told: where the fences lose their power, and what helps, for no fence does. */
+export interface StormRow {
+  readonly where: string
+  /** The month it comes in; null once it is there. */
+  readonly month: string | null
+  /** Whether a security station stands there; null where none can be had yet. */
+  readonly station: boolean | null
+  readonly shut: boolean
+}
+/** `since`: months gone by before the first of this ground's. */
+export const stormRow = (s: Storm, tick: number, since: number, own: Pick<StormRow, 'where' | 'station'>): StormRow => ({ ...own, month: tick < s.on ? monthOf(since + Math.floor(s.on / MONTH_TICKS)) : null, shut: s.shut === true })
+
+export const THREAT_WORDS = {
+  zoo: 'The zoo',
+  storm: (month: string | null): string => `Storm${month ? ` in ${month}` : ''}: fences without power`,
+  /** When the animal goes that it lets out. */
+  inIt: 'in the storm',
+  station: 'Security station',
+  stationDoes: 'Guards there in seconds',
+  close: 'Close it',
+  closed: 'Closed',
+  closeDoes: 'No guests, no takings during the storm',
+  fence: 'Fence',
+  all: 'Fence all',
+  /** Nobody may go within two months. */
+  calm: 'All fences hold.',
+  fewer: (n: number): string => `−${n} ${n === 1 ? 'guest' : 'guests'}`,
+  /** Under the pointer on what drives it. */
+  feed: 'Build a keeper yard nearby',
+  move: 'Move the pen or the ride',
+  /** Under the pointer on "Restless", on its card: why, and what helps. */
+  restless: (when: string, why: string | null, helps: string): string => `May escape ${when}. ${why ? `${why}: ${helps.charAt(0).toLowerCase()}${helps.slice(1)}` : helps}.`,
+  holds: 'An electric fence holds it',
+} as const
+const WHY: Readonly<Partial<Record<Restless, string>>> = { hungry: 'Hungry', stirred: 'Near a coaster', cabins: 'Near a gondola', maneater: 'Maneater' }
+
+/** What the window says of an animal, and what can be done: `goes` is null for one that stays. */
+export const threatRow = (p: FbPen, goes: Goes | null, own: Pick<ThreatRow, 'key' | 'where' | 'fence'>): ThreatRow => ({
+  ...own, name: p.name, species: p.species, fenced: p.fence !== 'wire',
+  when: goes && (goes.storm ? THREAT_WORDS.inIt : whenSays(goes.months)), soon: goes !== null && (goes.storm === true || whenSays(goes.months) === whenSays(0)),
+  lacks: goes?.why === 'hungry' ? 'feed' : goes?.why === 'stirred' || goes?.why === 'cabins' ? 'move' : null, why: (goes && WHY[goes.why]) ?? null,
+})
+
+/** What an animal is about, on its card. That it is restless stands there only while there is something he can do about it, which is for the pointer. */
+export function isAbout(what: Doing | undefined, goes: ThreatRow | null): { readonly does: string; readonly doesWhy?: string } {
+  const does = (what && DOING_SAYS[what]) ?? ''
+  if (what !== 'gazes') return { does }
+  const helps = goes?.lacks ? THREAT_WORDS[goes.lacks] : goes?.fence ? THREAT_WORDS.holds : null
+  return goes?.when && helps ? { does, doesWhy: THREAT_WORDS.restless(goes.when, goes.lacks && goes.why, helps) } : { does: '' }
+}
+
+/** The zoo's storm. */
+export function stormIn(run: Run): StormRow | null {
+  const s = run.storms?.now
+  return s && !s.went ? stormRow(s, run.tick, 0, { where: THREAT_WORDS.zoo, station: run.park.round >= FB_BUILDING.station.round ? buildingsOf(run.park, 'station').length > 0 : null }) : null
+}
+/** The zoo's: everybody the window names, and one of them by its pen, named or not. */
+export const threatRows = (run: Run): readonly ThreatRow[] => comingNow(run).flatMap((g) => rowOf(run, g.pen) ?? [])
+export function rowOf(run: Run, pen: number): ThreatRow | null {
+  const p = penById(run.park, pen), priceM = FB_FENCE.electric.priceM - FB_FENCE[p?.fence ?? 'wire'].priceM
+  const fence = p?.fence === 'wire' && run.park.round >= STAR_ROUND.kept ? { priceM, affordable: priceM <= cashOf(run) + 1e-9 } : null
+  return p ? threatRow(p, comingNow(run).find((g) => g.pen === pen) ?? null, { key: String(pen), where: null, fence }) : null
+}

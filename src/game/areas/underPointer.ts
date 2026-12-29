@@ -1,7 +1,8 @@
 /**
  * What he points at on his land: what the pointer is over in the picture, and not what lies on the ground behind it (2026-12-29: of five people new to the game two clicked on a stable, a hall, a round house of
  * glass, a tower and an animal of the zone next door, and nothing answered). Everything that stands up is a box here, as high as the day draws it; the plan is seen along one line, so the box that
- * line meets first is what he sees there.
+ * line meets first is what he sees there. But a box is larger than what is drawn in it: a hall without its roof, a round silo, a rock. So where something small lies behind a large one's box, the picture itself is asked
+ * which of them is there (the mouse test of 301: a lamp behind the breeding hall, in plain sight, could not be taken up again).
  */
 import type { ParkStand } from '../../contract/park.ts'
 import { areaSpec, heartOf, type HeartId } from '../../core/data/areas.ts'
@@ -19,7 +20,9 @@ import { houseWindow } from './houseCard.ts'
 /** A window that opens on a click, a piece of the garden, somebody in a crate, or the hall guests come in by. */
 export type Stands = Inspect | { readonly kind: 'piece'; readonly id: number } | { readonly kind: 'crate'; readonly id: number } | { readonly kind: 'gate' }
 export interface Pointed { readonly on: HeartId; readonly is: Stands }
-interface Box { readonly x0: number; readonly z0: number; readonly x1: number; readonly z1: number; readonly high: number; readonly is: Stands }
+interface Box { readonly x0: number; readonly z0: number; readonly x1: number; readonly z1: number; readonly high: number; readonly is: Stands; /** A piece of the garden, an animal or a crate. */ readonly small?: true }
+/** Where the line of sight meets what is drawn in a zone, in its metres, the nearest to the eye first. */
+export type Drawing = (on: HeartId) => readonly { readonly x: number; readonly y: number; readonly z: number }[]
 /** An animal as it is drawn now, in the metres of its zone. */
 export interface Drawn { readonly pen: number; readonly x: number; readonly z: number; readonly long: number; readonly tall: number }
 
@@ -61,7 +64,7 @@ function boxesOf(area: Area): readonly Box[] {
   for (const p of site.pens) { const { front } = penEnds(p); if (front >= 0) out.push({ x0: (xOf(front) + 0.15) * M, x1: (xOf(front) + 0.85) * M, z0: (yOf(front) + 0.15) * M, z1: (yOf(front) + 0.85) * M, high: p.tower ? TOWER_M : PLATFORM_M, is: { kind: 'pen', id: p.id } }) }
   for (const p of site.decor ?? []) {
     const [w, d] = spanOf(p.kind, p.turn), x0 = sxOf(p.spot) * SPOT.metres, z0 = syOf(p.spot) * SPOT.metres
-    out.push({ x0, z0, x1: x0 + w * SPOT.metres, z1: z0 + d * SPOT.metres, high: TALL[p.kind], is: { kind: 'piece', id: p.id } })
+    out.push({ x0, z0, x1: x0 + w * SPOT.metres, z1: z0 + d * SPOT.metres, high: TALL[p.kind], is: { kind: 'piece', id: p.id }, small: true })
   }
   boxes.set(area, out)
   return out
@@ -73,25 +76,37 @@ function met(b: Box, x: number, z: number): number | null {
   return from <= to ? to : null
 }
 
+/** What lies lower than this is ground, or paint on it. */
+const GROUND_M = 0.4
+const within = (b: Box, p: { readonly x: number; readonly y: number; readonly z: number }, by: number): boolean => p.x > b.x0 - by && p.x < b.x1 + by && p.z > b.z0 - by && p.z < b.z1 + by && p.y < b.high + by
+
 /**
  * What stands under a place of the picture, whose ground is `at` (the island's metres), in whichever of his zones; null: it is bare ground, and what lies there is asked of its square.
- * `drawn`: the animals of a zone as they stand now; `pieces`: only the garden's, whatever stands before them.
+ * `drawn`: the animals of a zone as they stand now; `pieces`: only the garden's, whatever stands before them; `picture`: asked only where something small may be in sight behind a large box.
  */
-export function standsUnder(areas: readonly Area[], at: { readonly x: number; readonly z: number }, drawn: (id: HeartId) => readonly Drawn[] = () => [], crates: readonly Crate[] = [], pieces = false): Pointed | null {
-  let best: Pointed | null = null, up = -1
+export function standsUnder(areas: readonly Area[], at: { readonly x: number; readonly z: number }, drawn: (id: HeartId) => readonly Drawn[] = () => [], crates: readonly Crate[] = [], pieces = false, picture: Drawing | null = null): Pointed | null {
+  const under: { readonly on: HeartId; readonly b: Box; readonly up: number }[] = []
   for (const area of areas) {
     const s = areaSpec(area.id), x = at.x - s.x, z = at.z - s.z
     const alive = pieces ? [] : [
-      ...drawn(area.id).map((a): Box => { const half = Math.max(1.5, a.long * 0.3); return { x0: a.x - half, x1: a.x + half, z0: a.z - half, z1: a.z + half, high: a.tall, is: { kind: 'pen', id: a.pen } } }),
-      ...crateStands(area, crates).map((c): Box => ({ x0: c.x - 4, x1: c.x + 4, z0: c.z - 4, z1: c.z + 4, high: CRATE_M, is: { kind: 'crate', id: c.crate.key } })),
+      ...drawn(area.id).map((a): Box => { const half = Math.max(1.5, a.long * 0.3); return { x0: a.x - half, x1: a.x + half, z0: a.z - half, z1: a.z + half, high: a.tall, is: { kind: 'pen', id: a.pen }, small: true } }),
+      ...crateStands(area, crates).map((c): Box => ({ x0: c.x - 4, x1: c.x + 4, z0: c.z - 4, z1: c.z + 4, high: CRATE_M, is: { kind: 'crate', id: c.crate.key }, small: true })),
     ]
     for (const b of [...boxesOf(area), ...alive]) {
       if (pieces && b.is.kind !== 'piece') continue
       const y = met(b, x, z)
-      if (y !== null && y > up) { up = y; best = { on: area.id, is: b.is } }
+      if (y !== null) under.push({ on: area.id, b, up: y })
     }
   }
-  return best
+  under.sort((p, q) => q.up - p.up)
+  const first = under[0], small = under.find((u) => u.b.small)
+  let there = first
+  if (first && !first.b.small && small && picture) {
+    const hit = picture(first.on).find((p) => p.y > GROUND_M), of = (u: typeof first): boolean => u.on === first.on && within(u.b, hit!, 0.5)
+    // Its own picture, or nobody's but the ground's: it is the small one. With another thing drawn there it is that one's.
+    there = hit ? under.find((u) => u.b.small && of(u)) ?? under.find(of) ?? small : small
+  }
+  return there ? { on: there.on, is: there.b.is } : null
 }
 
 /** The window of the house a zone came with whose ground this square is: its yards lie flat, and are asked for by their squares. */

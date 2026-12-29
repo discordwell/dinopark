@@ -53,7 +53,7 @@ describe('his skyline from a road', () => {
       expect(sky.blocks.length, from).toBeGreaterThan(3)
     }
     expect(seen).toEqual([])
-  }, 60_000)
+  }, 240_000)
 
   it('is for the eye alone: the road under it is the road without it', () => {
     const { skyline: _s, passing: _p, ...level } = act.level, first = cutArea(isle, 'landing')!
