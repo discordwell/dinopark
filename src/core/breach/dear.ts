@@ -33,7 +33,7 @@ export const dearsOf = (level: Pick<BreachLevel, 'road'>, b: Pick<BreachState, '
 
 /** The place of the fence, inside it, that is nearest to him: where its head is over it; never behind the leaves of the gate, which hide it. */
 export function placeBy(g: ShutGate, you: Vec2): Vec2 {
-  const half = Math.min(S.deep / 2 - 1, assetSpec(SPECIES[g.dear!.species].asset).size[2] / 2 + DEAR.inside), p = inGateFrame(g, you), [left, right] = sidesOf(g), [front, back] = [S.front - half, -S.deep + half]
+  const half = g.small === true ? DEAR.by.small : Math.min(S.deep / 2 - 1, assetSpec(SPECIES[g.dear!.species].asset).size[2] / 2 + DEAR.inside), p = inGateFrame(g, you), [left, right] = sidesOf(g), [front, back] = [S.front - half, -S.deep + half]
   const clamp = (v: number, a: number, b: number): number => Math.max(Math.min(a, b), Math.min(Math.max(a, b), v))
   const x = clamp(p.x, left + half, right - half), z = clamp(p.z, back, front)
   if (p.z <= S.front || Math.abs(x) >= S.wing + 1.5) return byGate(g, x, z)

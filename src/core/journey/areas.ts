@@ -72,9 +72,9 @@ function shutOn(isle: Pick<Isle, 'areas' | 'bred'>, j: Journey, to: readonly Goa
   if (j.seenTo !== true) return j.owns.filter((id) => !j.areas.includes(id)).flatMap((area) => { const a = areaOf(isle, area), dear = a === undefined || j.met?.includes(area) === true ? undefined : dearestIn(isle, a); return [{ area, ...(dear === undefined ? {} : { dear }) }] })
   const from = j.seen.at(-1)!, road = { from, to, zones: j.zones }, comes = comesOn(j)
   return j.owns.filter((id) => id !== from && (j.done.includes(id) || !j.areas.includes(id))).flatMap((area) => {
-    const arms = goesBy(road, area).length, a = areaOf(isle, area), its = comes && a !== undefined && j.done.includes(area) && j.met?.includes(area) !== true ? dearestPen(isle, a, canCome(j, a)) : undefined
+    const arms = goesBy(road, area).length, a = areaOf(isle, area), lives = a !== undefined && j.done.includes(area) ? dearestPen(isle, a, canCome(j, a)) : undefined, its = comes && j.met?.includes(area) !== true ? lives : undefined
     // He takes one arm, nobody knows which: one behind an entrance on every arm counts for as much more as he is likelier to come by it.
-    return arms === 0 ? [] : [{ arms, worth: its === undefined ? 0 : arms * (1 + doneFor(isle, a!)(its)), one: { area, near: true as const, ...(its === undefined ? {} : { dear: asDear(its) }) } }]
+    return arms === 0 ? [] : [{ arms, worth: its === undefined ? 0 : arms * (1 + doneFor(isle, a!)(its)), one: { area, near: true as const, ...(its === undefined ? {} : { dear: asDear(its) }), ...(lives !== undefined && SPECIES[lives.species].breach.role.kind === 'flock' ? { small: true as const } : {}) } }]
   }).sort((p, q) => q.worth - p.worth || q.arms - p.arms).map(({ one }) => one)
 }
 
